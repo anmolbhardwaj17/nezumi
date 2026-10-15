@@ -169,6 +169,8 @@ export interface BuiltRegion {
   exposureBoost?: number;
   /** Night rim light colour and intensity factor for this region (render only, `SceneSetup.rim`). */
   rim?: { color: number; scale: number };
+  /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
+  ao?: boolean;
   /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */
   actors?: ActorSpawn[];
   /** Sleeping alley cats (P2-023, `actors/cat`): where each one curls up; the runtime spawns them on load. */

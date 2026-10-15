@@ -15,7 +15,8 @@ import {
   ToneMappingMode,
   VignetteEffect,
 } from 'postprocessing';
-import type { QualityPreset } from './quality';
+import { type AoMode, aoModeFor, type QualityPreset } from './quality';
+import { LeanAo } from './ao';
 
 /** Flashback grade: maps luminance onto the sepia_dark to sepia_light ramp from STYLE_BIBLE. */
 class SepiaGradeEffect extends Effect {
@@ -98,8 +99,10 @@ export class PostStack {
   private readonly mainPass: EffectPass;
   private readonly smaaPass: EffectPass | null;
   private readonly compact: boolean;
+  /** Screen space AO (P2B-005), null when the preset (or `?ao=off`) builds none: then no AO target exists at all. */
+  readonly ao: LeanAo | null;
 
-  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset) {
+  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset, aoOverride: AoMode | null = null) {
     // HDR frame buffers stay RGBA16F: R11G11B10F halves them but its conversion rounds down, which darkened the whole
     // picture by about 1.5/255 (measured). The bloom targets are blurred glow, so those use the compact format.
     this.compact = renderer.extensions.has('EXT_color_buffer_float');
@@ -114,8 +117,32 @@ export class PostStack {
     this.noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false });
     this.noise.blendMode.opacity.value = 0;
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-    this.mainPass = new EffectPass(camera, this.bloom, tone, this.grade, this.vignette, this.noise);
+    const aoMode = aoModeFor(quality, aoOverride);
+    this.ao = aoMode !== 'off' && (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? new LeanAo(camera as THREE.PerspectiveCamera, aoMode, quality.aoIntensity) : null;
+    // The AO composite goes first, so bloom (which reads the scene before any effect) and everything after it are untouched.
+    this.mainPass = this.ao
+      ? new EffectPass(camera, this.ao.effect, this.bloom, tone, this.grade, this.vignette, this.noise)
+      : new EffectPass(camera, this.bloom, tone, this.grade, this.vignette, this.noise);
     this.composer.addPass(this.renderPass);
+    if (this.ao) {
+      // P2B-005: the output buffer only ever holds the main pass's tone mapped colour (SMAA reads it and draws to the
+      // screen), so with the AO built it is 8 bit sRGB (4 bytes a pixel, hardware encode and decode) instead of RGBA16F.
+      // That frees 8.3 MB on Medium and 14.7 MB on High at DPR 2, the room the AO targets take (shotengai_west Medium was
+      // at 255.6 of 256 MB). Without AO (`?ao=off`) the stack is exactly the one before P2B-005.
+      this.composer.outputBuffer.texture.type = THREE.UnsignedByteType;
+      this.composer.outputBuffer.texture.colorSpace = THREE.SRGBColorSpace;
+      this.composer.outputBuffer.dispose();
+      // The AO reads the render pass's own depth: a depth texture in place of the input buffer's depth renderbuffer (same
+      // bytes). The AO pass never asks the composer for depth, so it makes no depth textures of its own and no depth blit.
+      const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+      depth.format = THREE.DepthFormat;
+      depth.name = 'Post.SceneDepth';
+      this.composer.inputBuffer.depthTexture = depth;
+      this.composer.inputBuffer.dispose();
+      this.ao.pass.setSceneDepth(depth);
+      this.ao.pass.setScene(scene);
+      this.composer.addPass(this.ao.pass);
+    }
     this.composer.addPass(this.mainPass);
     if (quality.smaa) {
       const smaa = new SMAAEffect({ preset: SMAAPreset.MEDIUM });
@@ -150,6 +177,10 @@ export class PostStack {
     this.renderPass.mainScene = scene;
     this.renderPass.mainCamera = camera;
     this.mainPass.mainCamera = camera;
+    if (this.ao) {
+      this.ao.pass.mainCamera = camera;
+      this.ao.pass.setScene(scene);
+    }
     if (this.smaaPass) this.smaaPass.mainCamera = camera;
   }
 
@@ -164,6 +195,11 @@ export class PostStack {
 
   setSize(w: number, h: number): void {
     this.composer.setSize(w, h);
+  }
+
+  /** AO on or off for the current look (off in the flashback, in art bench stills, or pinned by debug). */
+  setAoEnabled(on: boolean): void {
+    this.ao?.setEnabled(on);
   }
 
   /** Debug only (P2B-003 cost ablation): turns the SMAA pass or the bloom off and on. */
@@ -184,8 +220,9 @@ export class PostStack {
       p.dispose();
     }
     // A spike pass may have rewired the composer's depth textures: drop them all so the next state starts from the plain stack.
+    // (Not with the P2B-005 AO built: it owns the input buffer's depth texture; run the spike with `?ao=off`.)
     const c = this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget; deleteDepthTexture(): void };
-    if (c.inputBuffer.depthTexture) {
+    if (c.inputBuffer.depthTexture && !this.ao) {
       c.deleteDepthTexture();
       c.inputBuffer.dispose();
     }

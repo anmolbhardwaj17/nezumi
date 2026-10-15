@@ -533,6 +533,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     groundY: 0,
     cameraRig,
     lightFocus,
+    // P2B-005: the stills judge delivered art, so no screen space AO on them unless `?benchao=1` asks for it.
+    ao: typeof location !== 'undefined' && new URLSearchParams(location.search).get('benchao') === '1',
     debugCommand,
     update: (_t, dt) => {
       if (rat?.model.object.visible) rat.anim.update(Math.min(dt, 0.05), { speed: 0, forced: 'idle' });

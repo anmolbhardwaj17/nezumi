@@ -8,7 +8,7 @@ import { ditherWarmed, takeDitherWarmups, withDitherVariant } from './occluderDi
 import { GpuPacer, waitGpuIdle } from './gpuFence';
 import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
-import { QUALITY_PRESETS, effectivePixelRatio, renderScaleFor, type QualityLevel, type QualityPreset } from './quality';
+import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
 
@@ -31,6 +31,8 @@ export interface SceneLookSetup {
    * intensity. The den's candle rim (P2-114): Haru gets a warm edge from behind instead of the street's cool one.
    */
   rim?: { color: number; scale: number };
+  /** False turns the screen space AO off in this scene (P2B-005: art bench stills unless their flag asks for it). */
+  ao?: boolean;
 }
 
 /**
@@ -65,6 +67,21 @@ export class RenderSystem {
   /** Debug only (P2B-003 cost ablation): the post stack's SMAA or bloom off and on. */
   debugPost(opts: { smaa?: boolean; bloom?: boolean }): void {
     this.post?.debugToggle(opts);
+  }
+
+  /** `?ao=` (P2B-005): the AO the page builds whatever the preset says (`off` is the no AO look proof), else null. */
+  private readonly aoOverride: AoMode | null = typeof location === 'undefined' ? null : readAoOverride(location.search);
+  /** Debug pin of the AO (`region('ao', {on})`), null: the look decides. */
+  private aoPin: boolean | null = null;
+
+  /** Debug (P2B-005): pins the AO on or off (null: the look decides again) and reports what is built. */
+  debugAo(pin?: boolean | null): { mode: AoMode; built: boolean; enabled: boolean; pinned: boolean | null; targetMB: number } {
+    if (pin !== undefined) {
+      this.aoPin = pin;
+      this.applyPostLook(this.scene && this.setup ? this.look : null);
+    }
+    const ao = this.post?.ao ?? null;
+    return { mode: ao ? ao.mode : aoModeFor(this.quality, this.aoOverride), built: ao !== null, enabled: ao?.enabled ?? false, pinned: this.aoPin, targetMB: ao ? Math.round(ao.pass.targetBytes() / 1e4) / 100 : 0 };
   }
 
   /** Debug only (P2B-004 lighting spike): the post stack, null on Low. */
@@ -252,6 +269,8 @@ export class RenderSystem {
 
   private applyPostLook(l: ResolvedLook | null): void {
     if (!this.post) return;
+    // AO (P2B-005): off in the flashback's sepia look and in scenes that ask for none (art bench stills).
+    this.post.setAoEnabled(this.aoPin ?? (l !== null && !l.flashback && this.setup?.ao !== false));
     if (!l) {
       this.post.setLook({ bloomIntensity: 0.6, bloomThreshold: 0.9, vignette: 0.4, sepia: 0, grain: 0, saturation: 1 });
       return;
@@ -280,7 +299,7 @@ export class RenderSystem {
 
   private ensurePost(): void {
     if (this.post || !this.quality.post || !this.scene || !this.camera) return;
-    this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality);
+    this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality, this.aoOverride);
     this.post.setSize(this.size.x, this.size.y);
   }
 

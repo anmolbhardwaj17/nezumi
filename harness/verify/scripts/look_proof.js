@@ -6,6 +6,9 @@
 // camYaw, arm: the real follow camera at rat height) or, for a talk pose, respawns on the anchor and talks (the hub talk
 // two-shot), hides the HUD and shoots look_<view>_<pose>. Returns summary.shots with the camera of every shot, so two runs
 // can be compared (lookproof.mjs --diff). Timing (P2-122): sim waits only, shots hold the sim.
+// P2B-005: `lookquality=high` shoots the same poses on another preset (switched through the settings before the first
+// load, so every region is built on it); `lookrepeat=1` also shoots each pose a second time on the same held step
+// (look_<view>_<pose>__again), so two consecutive held frames can be diffed (flicker check).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const P = window.__scriptData;
@@ -26,8 +29,17 @@ const grounded = () => D.state().player && D.state().player.grounded;
 try {
   if (window.innerWidth !== P.viewport[0] || window.innerHeight !== P.viewport[1]) return fail(`viewport ${window.innerWidth}x${window.innerHeight}, poses.json wants ${P.viewport.join('x')}`);
   if (window.devicePixelRatio !== P.dpr) return fail(`devicePixelRatio ${window.devicePixelRatio}, poses.json wants ${P.dpr}`);
-  const q = new URLSearchParams(location.search).get('quality');
+  const params = new URLSearchParams(location.search);
+  const q = params.get('quality');
   if (q !== P.quality) return fail(`quality ${q}, poses.json wants ${P.quality}`);
+  const lookQuality = params.get('lookquality');
+  const repeat = params.get('lookrepeat') === '1';
+  if (lookQuality && lookQuality !== q) {
+    D.ui('setting', { path: 'graphics.quality', value: lookQuality });
+    await S.frames(3);
+    if (D.ui('state').applied.quality !== lookQuality) return fail(`lookquality ${lookQuality} not applied (got ${D.ui('state').applied.quality})`);
+    note(`quality switched to ${lookQuality}`);
+  }
   // Region visuals that run on the global sim clock (the den's candle flicker, drips) look the same on every run only when
   // every shot lands on the same sim step: start from a fixed sim time; with lockstep and sim waits the rest follows.
   const START_T = 3;
@@ -78,7 +90,20 @@ try {
       const pos = D.state().player ? D.state().player.pos : null;
       const rec = { name, view: v.id, pose: p.id, region: v.region, cam: ci.pos ? r3(ci.pos) : null, dir: ci.dir ? r3(ci.dir) : null, rat: pos ? r3(pos) : null, clear: ci.clear !== false, t: Math.round(D.clock().t * 1000) / 1000 };
       if (!rec.clear) note(`${name}: camera not clear`);
-      await S.shot(`look_${name}`);
+      if (repeat) {
+        // Two consecutive frames of one held step: anything that differs is flicker (AO noise, unstable post). The same
+        // two frames before the hold as S.shot, so the shots land on the same step as a plain run's.
+        await S.frames(2);
+        const paused = await S.holdNow();
+        try {
+          await S.frames(1);
+          await window.__shot(`look_${name}`);
+          await S.frames(1);
+          await window.__shot(`look_${name}__again`);
+        } finally {
+          if (paused) D.region('simHold', { release: true });
+        }
+      } else await S.shot(`look_${name}`);
       shots.push(rec);
       note(`${name}: cam ${JSON.stringify(rec.cam)} rat ${JSON.stringify(rec.rat)}`);
       if (p.talk) await S.until('the talk to end', () => D.ui('den').talkCamera === null, 15).catch(() => note(`${name}: the talk did not end in 15 s`));

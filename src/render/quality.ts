@@ -1,6 +1,13 @@
 /** Quality presets (TECH.md performance section). Pure data, no DOM except `readQualityLevel`. */
 export type QualityLevel = 'low' | 'medium' | 'high';
 
+/**
+ * Screen space AO (P2B-005, TECH "Lighting standard (P2B)"): `off` builds no AO target at all, `half` runs the AO at half
+ * the drawing buffer's width and height, `full` at full resolution. No preset uses `full` (it cost 4.0 ms on High in the
+ * P2B-004 spike for detail an 8 cm radius does not show); it stays an allowed value for a debug `?ao=full`.
+ */
+export type AoMode = 'off' | 'half' | 'full';
+
 export interface QualityPreset {
   level: QualityLevel;
   /** Upper bound for devicePixelRatio. */
@@ -21,13 +28,36 @@ export interface QualityPreset {
   /** Capacity of the rain streak and splash instance buffers. */
   rainStreaks: number;
   rainSplashes: number;
+  /** Screen space AO resolution (P2B-005). Needs `post`. */
+  ao: AoMode;
+  /**
+   * AO strength: the exponent on the AO term (N8AO's `intensity`). Tuned so the mean luminance of the look proof poses
+   * drops by at most 0.02 and the drawn rat by at most 5 percent (TECH "Lighting standard (P2B)").
+   */
+  aoIntensity: number;
 }
 
 export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
-  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160 },
-  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420 },
-  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800 },
+  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, ao: 'off', aoIntensity: 0 },
+  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, ao: 'half', aoIntensity: 1.3 },
+  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, ao: 'half', aoIntensity: 1.3 },
 };
+
+export function isAoMode(v: unknown): v is AoMode {
+  return v === 'off' || v === 'half' || v === 'full';
+}
+
+/** `?ao=off|half|full` (debug and look proofs: `ao=off` is the no AO comparison set), else null (the preset decides). */
+export function readAoOverride(search: string): AoMode | null {
+  const v = new URLSearchParams(search).get('ao');
+  return isAoMode(v) ? v : null;
+}
+
+/** The AO a preset builds: the override if one is given, never without the post stack. */
+export function aoModeFor(preset: QualityPreset, override: AoMode | null = null): AoMode {
+  if (!preset.post) return 'off';
+  return override ?? preset.ao;
+}
 
 /**
  * The renderer pixel ratio for a window of `cssW` x `cssH` CSS pixels on a display with `devicePixelRatio`. `scale`

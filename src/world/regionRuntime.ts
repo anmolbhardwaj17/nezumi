@@ -149,6 +149,7 @@ const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setSc
   ...(built.env ? { env: built.env } : {}),
   ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}),
   ...(built.rim ? { rim: built.rim } : {}),
+  ...(built.ao === false ? { ao: false } : {}),
 });
 
 /** P2-076: a `pass` trip (debug) stays in the connector at least this long before it hands over (s of sim). */
@@ -2324,6 +2325,8 @@ export class RegionRuntime {
       this.debugScaleOff = Number(a['k'] ?? 1) < 1 ? scaleRender(level, Number(a['k'])) : null;
       return renderScaleFor(level);
     }
+    // Debug (P2B-005): the screen space AO: `{on}` pins it on or off (null: the look decides again); returns what is built.
+    if (cmd === 'ao') return this.render.debugAo(typeof a['on'] === 'boolean' ? a['on'] : a['on'] === null ? null : undefined);
     // Debug (P2B-003): pins the see-through dither's discard programs on or off (`on` null: the fade drives them again).
     if (cmd === 'ditherVariant') return pinDitherVariant(typeof a['on'] === 'boolean' ? a['on'] : null);
     if (cmd === 'lightToggle' && this.world) return toggleLights(this.world.scene, typeof a['match'] === 'string' ? a['match'] : null, a['visible'] === true);
