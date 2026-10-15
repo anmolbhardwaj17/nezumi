@@ -5,7 +5,7 @@ import { boxFromBounds } from '../../physics/colliders';
 import type { Vec3Tuple } from '../../core/events';
 import { HumanNav, HUMAN_AGENT, addObstacle, buildHumanNav, colliderBounds, humanNavConfig, navInputFromRegion, type NavInput, type Tris } from './navmesh';
 import { initNav } from './recast';
-import { describeCost, measureCpu, withinBudget } from '../../testing/cpuBudget';
+import { medianSteady } from '../../testing/cpuBudget';
 import { BUDGETS, NAV_ROOM } from '../../testing/budgets';
 
 beforeAll(async () => {
@@ -54,8 +54,10 @@ describe('navmesh on a flat room with one table and a tall fridge', () => {
 
   it('builds polygons quickly (in CPU time against a calibration loop, so a busy machine does not fail it: P2B-108)', async () => {
     expect(nav.info.polygons).toBeGreaterThan(4);
-    const cost = await measureCpu(() => buildHumanNav(input)?.dispose(), { repeat: BUDGETS.navRoom.repeat });
-    expect(withinBudget(cost, BUDGETS.navRoom.units), describeCost(`${BUDGETS.navRoom.repeat} navmesh builds`, cost, BUDGETS.navRoom.units)).toBe(true);
+    // P2B-109: the median of 3 steady measurements (a core change mid measurement can move one reading 1.5x).
+    const { repeat, units } = BUDGETS.navRoom;
+    const cost = await medianSteady(() => buildHumanNav(input)?.dispose(), { repeat });
+    expect(cost.units, `${repeat} navmesh builds: ${cost.detail} of ${units}`).toBeLessThanOrEqual(units);
   });
 
   it('routes around the table without a segment through its footprint (grown by the agent radius)', () => {

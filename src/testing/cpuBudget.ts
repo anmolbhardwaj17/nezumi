@@ -8,7 +8,8 @@
  *   2. divided by a calibration loop run right before and right after it, so a slower core (an efficiency core under
  *      load, a clocked down performance core, shared caches) slows the reference by the same factor.
  * The result is in "calibration units" (cu): about 1 cu is the cost of one `calibrate()` loop.
- * Budgets are set at about 2x the measured cost so a 3x slowdown fails (`cpuBudget.test.ts` proves it bites).
+ * Budgets sit about halfway (in ratio) between the most a normal run reads and the least the same work done 3 times
+ * reads, so a 3x slowdown fails (`cpuBudget.test.ts` proves it bites, with the median of steady measurements).
  * Vitest runs each test file in its own forked process (the default `forks` pool), so the CPU time is this test's.
  */
 import process from 'node:process';
@@ -56,8 +57,19 @@ export interface CpuCost {
   calMs: number;
   /** cpuMs / calMs: the work's cost in calibration units, about the same on a busy machine as on an idle one. */
   units: number;
+  /**
+   * The slower of the before and after calibration medians over the faster one: 1 when the core speed held through the
+   * measurement. Over `STEADY_DRIFT` the units are not trustworthy (P2B-109: one side on a slow core read 0.5x).
+   */
+  drift: number;
   /** Wall ms, for messages only: never compare it to a budget. */
   wallMs: number;
+}
+
+function calibrated(cpuMs: number, before: number, after: number): { calMs: number; units: number; drift: number } {
+  const calMs = Math.max(0.5, (before + after) / 2);
+  const drift = Math.max(before, after) / Math.max(0.01, Math.min(before, after));
+  return { calMs, units: cpuMs / calMs, drift };
 }
 
 /** Measures `fn` (sync or async) in CPU time and calibration units. `repeat` runs it that many times in one measurement. */
@@ -69,9 +81,7 @@ export async function measureCpu<T>(fn: () => T | Promise<T>, opts: { repeat?: n
   for (let i = 0; i < Math.max(1, opts.repeat ?? 1); i++) value = await fn();
   const cpuMs = cpuNow() - c0;
   const wallMs = performance.now() - w0;
-  const after = calibrationMs();
-  const calMs = Math.max(0.5, (before + after) / 2);
-  return { value, cpuMs, calMs, units: cpuMs / calMs, wallMs };
+  return { value, cpuMs, wallMs, ...calibrated(cpuMs, before, calibrationMs()) };
 }
 
 /** Sync variant for `beforeAll` blocks that build something synchronously. */
@@ -83,14 +93,48 @@ export function measureCpuSync<T>(fn: () => T, opts: { repeat?: number } = {}): 
   for (let i = 0; i < Math.max(1, opts.repeat ?? 1); i++) value = fn();
   const cpuMs = cpuNow() - c0;
   const wallMs = performance.now() - w0;
-  const after = calibrationMs();
-  const calMs = Math.max(0.5, (before + after) / 2);
-  return { value, cpuMs, calMs, units: cpuMs / calMs, wallMs };
+  return { value, cpuMs, wallMs, ...calibrated(cpuMs, before, calibrationMs()) };
+}
+
+/**
+ * The most the before and after calibrations may differ for a measurement to count as steady (P2B-109). Measured at a
+ * load of 5 to 11 and beside `flakecheck --load 4`: steady measurements stayed within 0.9x to 1.15x of the median, while
+ * a drift of 1.4 to 2.9 (the process moved between performance and efficiency cores) read as low as 0.5x.
+ */
+export const STEADY_DRIFT = 1.25;
+
+/**
+ * Measures pure work (no side effects that matter, since it may run again) until the calibration held steady, up to
+ * `tries` times, and returns the steadiest measurement.
+ */
+export async function measureSteady(fn: () => unknown, opts: { repeat?: number; tries?: number } = {}): Promise<CpuCost> {
+  let best: CpuCost | undefined;
+  for (let t = 0; t < Math.max(1, opts.tries ?? 3); t++) {
+    const { value: _v, ...c } = await measureCpu(fn, { repeat: opts.repeat });
+    if (!best || c.drift < best.drift) best = c;
+    if (c.drift <= STEADY_DRIFT) break;
+  }
+  return best as CpuCost;
+}
+
+/**
+ * The median of `runs` steady measurements of pure work (P2B-109): the robust reading the budget guards use. A single
+ * measurement can still read low or high when the core changes mid work. Beside `flakecheck --load 4`, 10 medians each of
+ * the navmesh and three region builds stayed within 0.8x to 1.15x of their median, and 3x over 1x read 2.3 to 3.6.
+ */
+export async function medianSteady(
+  fn: () => unknown,
+  opts: { repeat?: number; runs?: number; tries?: number } = {},
+): Promise<{ units: number; costs: CpuCost[]; detail: string }> {
+  const costs: CpuCost[] = [];
+  for (let r = 0; r < Math.max(1, opts.runs ?? 3); r++) costs.push(await measureSteady(fn, opts));
+  const detail = costs.map((c) => `${c.units.toFixed(1)} cu (drift ${c.drift.toFixed(2)})`).join(', ');
+  return { units: median(costs.map((c) => c.units)), costs, detail };
 }
 
 /** A one line description of a cost against its budget, for `expect(..., message)`. */
 export function describeCost(what: string, c: CpuCost, budgetUnits: number): string {
-  return `${what}: ${c.units.toFixed(2)} cu of ${budgetUnits} (cpu ${c.cpuMs.toFixed(0)} ms, calibration ${c.calMs.toFixed(1)} ms, wall ${c.wallMs.toFixed(0)} ms)`;
+  return `${what}: ${c.units.toFixed(2)} cu of ${budgetUnits} (cpu ${c.cpuMs.toFixed(0)} ms, calibration ${c.calMs.toFixed(1)} ms, drift ${c.drift.toFixed(2)}, wall ${c.wallMs.toFixed(0)} ms)`;
 }
 
 /** True when the cost is within its budget. Tests assert `expect(withinBudget(c, B), describeCost(...)).toBe(true)`. */

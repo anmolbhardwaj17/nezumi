@@ -1,26 +1,28 @@
 /**
  * Speed budgets shared by the tests that guard them and by cpuBudget.test.ts, which proves each one still fails on a
  * 3x slowdown (P2B-108). All in calibration units (cu, src/testing/cpuBudget.ts): CPU time over a reference loop, so a
- * busy machine does not move them. Each budget is about 2x the measured cost.
+ * busy machine does not move them. Each budget sits between the most a normal run reads and the least a 3x run reads.
  */
 import type { RegionModule, RegionVariant } from '../world/region';
 import type { NavInput } from '../world/nav/navmesh';
-import { measureCpu, median, type CpuCost } from './cpuBudget';
+import { measureCpu, medianSteady, median, type CpuCost } from './cpuBudget';
 import { QUALITY_PRESETS } from '../render/quality';
 
 export const BUDGETS = {
   /**
    * `navRoom.repeat` warm navmesh builds (and disposes) of NAV_ROOM (8 x 6 m, a table and a tall fridge). Measured
-   * (2026-10-15, alone and beside a full test run): 20 builds 3.2 to 5.5 cu, so 40 builds about 6.5 to 11.
+   * (P2B-109, 2026-10-16, 10 steady runs each at a load of 5 to 11 and beside `flakecheck --load 4`): 40 builds 6.0 to
+   * 9.7 cu, 120 builds 17.6 to 22.4. 13 sits 1.35x over the first and under the second.
    */
-  navRoom: { repeat: 40, units: 16 },
+  navRoom: { repeat: 40, units: 13 },
   /**
    * The median cost of one region build (medium quality, build plus dispose) over the variants a region test builds.
-   * Measured (2026-10-15, warm, alone and beside a full test run; wall time was 2 to 4 times longer under load, these
-   * moved under 10%): back alley 49 to 60 cu, kitchen 61 to 75, shotengai 59 to 77. A cold first build (JIT) is up to
-   * 100, which the median leaves out. Budgets are 2x the typical cost.
+   * Measured (P2B-109, 2026-10-16, night clear, warm, 10 runs each idle and beside `flakecheck --load 4`, steady
+   * calibration only): back alley 51 to 62 cu (3 builds 149 to 174), kitchen 66 to 81 (197 to 220), shotengai 65 to 76
+   * (159 to 208). A cold first build (JIT) is up to 100, which the median leaves out. Each budget is about 1.6x the most a
+   * normal build read and about 1.35 to 1.5x under the least 3 builds read.
    */
-  regionBuild: { back_alley: 110, ramen_kitchen: 140, shotengai: 135 },
+  regionBuild: { back_alley: 100, ramen_kitchen: 130, shotengai: 120 },
 } as const;
 
 /** The navmesh test room: 8 x 6 m of floor, a 0.75 m table and a 1.8 m fridge. */
@@ -41,6 +43,11 @@ export const REGION_CTX = { quality: QUALITY_PRESETS.medium };
 /** Builds and disposes a region `repeat` times in one measurement (dispose is a small part of it). */
 export async function measureRegionBuild(mod: RegionModule, v: RegionVariant, repeat = 1): Promise<CpuCost> {
   return measureCpu(async () => (await mod.build(REGION_CTX, v)).dispose(), { repeat });
+}
+
+/** The median of 3 steady measurements of `repeat` region builds (P2B-109; the build is pure, so a retry is safe). */
+export async function steadyRegionBuild(mod: RegionModule, v: RegionVariant, repeat = 1): Promise<{ units: number; detail: string }> {
+  return medianSteady(async () => (await mod.build(REGION_CTX, v)).dispose(), { repeat, runs: 3 });
 }
 
 /** Median calibration units of a list of costs, with a message listing each one. */
