@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T04:05:01.611Z",
+  "updated": "2026-10-15T04:21:49.519Z",
   "phases": [
     {
       "id": "P0",
@@ -6805,14 +6805,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-004 standard: AO is half resolution on BOTH Medium and High (full res cost 4.0 ms on High), lean N8AO config; keep emissives (candle flame) out of the AO darkening; shotengai_west Medium is at 255.6 of 256 MB, so AO there fits only after P2B-008 frees memory."
       ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 50,
-      "started": "2026-10-15T02:46:36.922Z"
+      "started": "2026-10-15T02:46:36.922Z",
+      "done": "2026-10-15T04:21:49.457Z",
+      "summary": "src/render/ao.ts lean N8AO with its own half-res depth; quality ao off/half/half (Low/Medium/High) with aoIntensity; art bench off unless benchao=1; flashback off; 8-bit sRGB post output when AO is built frees more memory than AO uses (shotengai Medium 255.6 to 253.7 MB). Builder: gpuCost +0.63 ms Medium (cap 1.2), +1.24 High (cap 2.0), luminance drop at most 0.004 over 27 poses, light gem identical, 7 missions ok. Verifier on d3b72c3: no new banding in dark gradients (level counts and step fractions match AO off on 4 night spots), AO in corners and contacts, no halos, emissives spared, Low builds no AO, perf within budgets, M02 M10 ok, 1960 tests, quick OK.",
+      "commit": "9f412cb"
     },
     {
       "id": "P2B-006",
@@ -7162,7 +7165,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-005 verifier: AO is very subtle at 1x (visible mainly in diffs); during the den look pass consider raising aoIntensity for a more grounded look, within the 0.02 luminance rule. Note: shoot.mjs region id is 'shotengai', not 'shotengai_west'."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
