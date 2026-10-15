@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T01:49:52.014Z",
+  "updated": "2026-10-15T02:46:31.443Z",
   "phases": [
     {
       "id": "P0",
@@ -6776,12 +6776,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 40,
-      "started": "2026-10-15T01:49:52.013Z"
+      "started": "2026-10-15T01:49:52.013Z",
+      "done": "2026-10-15T02:46:31.298Z",
+      "summary": "Spike in the den at DPR 2 with gpuCost: stock N8AO +1.30/+4.81 ms (Medium/High), lean N8AO half res +1.01/+1.78 ms and 14/25 MB, pmndrs SSAO over the High call and triangle lines, vertex bake +0.14/+0.10 ms and 0 texture MB (698 KB raw, 346 KB gzip), probes about 0 ms; all three +1.14/+1.94 ms. Pick: lean N8AO half res on Medium and High, vertex bake AO plus one bounce, ambient cube probe grid; no lightmap atlas. decisions.md table, 8 spike shots, TECH 'Lighting standard (P2B)' with per preset caps; spike code debug-only chunk. Self-check: section and entry present, 8 shots, builder 1954 tests, quick OK, light gem 0.284 unchanged.",
+      "commit": "14fafbf"
     },
     {
       "id": "P2B-005",
@@ -6804,7 +6807,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-004 standard: AO is half resolution on BOTH Medium and High (full res cost 4.0 ms on High), lean N8AO config; keep emissives (candle flame) out of the AO darkening; shotengai_west Medium is at 255.6 of 256 MB, so AO there fits only after P2B-008 frees memory."
+      ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 50
     },
@@ -6829,7 +6834,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-004: den bake is 698 KB raw, over the 400 KB limit; ship gzip (346 KB) or leave small props out. tessellate.ts is kept for this task."
+      ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 60
     },
@@ -6854,7 +6861,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-004: probes alone changed the rat by 0.5%; also scale the follow fill by the probe to reach the 1.6x contrast."
+      ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 70
     },
