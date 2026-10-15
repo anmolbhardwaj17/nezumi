@@ -4,7 +4,7 @@ import type { Surface } from '../../../systems/noise';
 import type { PropSpec } from '../../../systems/props';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
-import { createPuddle } from '../../../render/puddle';
+import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import { createRng } from '../../../core/rng';
 import type { AmbienceSpec, BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -460,20 +460,21 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
 
-  // ---- Puddles: wet floor by the mop bucket and under the drain, a leak in front of the range.
-  const addPuddle = (x: number, z: number, rx: number, rz: number, seed: number): void => {
-    const p = createPuddle(ctx.quality, { rx, rz, seed, y: 0.003, tint: 0x5c6c7c });
-    p.position.x = x;
-    p.position.z = z;
+  // ---- Puddles: wet floor by the mop bucket and under the drain, a leak in front of the range. P2B-008: one puddle set on
+  // the one floor plane, so High renders ONE planar reflection for all of them (each `createPuddle` was its own 1024 px
+  // Reflector, a whole scene render each).
+  const puddleSpots: PuddleSpot[] = [
+    { x: -1.75, z: 1.35, rx: 0.34, rz: 0.2, seed: 3.3 },
+    { x: -1.25, z: 0.55, rx: 0.16, rz: 0.1, seed: 5.2 },
+  ];
+  if (!past) puddleSpots.push({ x: 0.5, z: -0.95, rx: 0.22, rz: 0.13, seed: 8.1 });
+  {
+    const p = createPuddleSet(ctx.quality, puddleSpots, { y: 0.003, tint: 0x5c6c7c });
     root.add(p);
-    p.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.isMesh) geos.push(m.geometry);
-    });
-  };
-  addPuddle(-1.75, 1.35, 0.34, 0.2, 3.3);
-  addPuddle(-1.25, 0.55, 0.16, 0.1, 5.2);
-  if (!past) addPuddle(0.5, -0.95, 0.22, 0.13, 8.1);
+    geos.push(p.geometry);
+    const r = p as THREE.Mesh & { dispose?: () => void };
+    if (typeof r.dispose === 'function') disposers.push(() => r.dispose?.());
+  }
 
   // P2-088: 0.8 still read like a lit room (rk_rain_* 0.24 to 0.31).
   const KITCHEN_NIGHT_EXPOSURE = 0.7;

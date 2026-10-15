@@ -127,7 +127,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Den floor (P2-072): warm neutral grey under the lanterns (the old cool tint plus the neon env read purple and teal), only
   // damp in rain (a sheltered vault floor, not a street), real size grit and faint bumps from materials.json.
   // P2-114 attempt 2: a cool grey slab as bright as before (it was warm 0xd9d2c8: with the brick and the nest the whole frame was one brown); the candles warm it in their pools.
-  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: 0xd0d6de, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7 } });
+  const concrete = kit.surface({ texture: 'tex_concrete_wet', tint: 0xd0d6de, wet: { wetRoughness: 0.72, darken: 0.82, envBoost: 0.7, cover: 0.2 } });
   const slime = kit.surface({ texture: 'tex_drain_slime', tint: 0x6f8478 });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0x9aa0a8 });
   const rust = kit.surface({ texture: 'tex_metal_rust', tint: 0xcdbba5 });

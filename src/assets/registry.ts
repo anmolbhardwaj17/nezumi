@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLACEHOLDER_HINTS, type ImageId, type MusicId, type SfxId, type TextureId, type VoiceId } from './ids.generated';
 import { makePlaceholderPixels, type PlaceholderHint } from './placeholders';
+import { roughnessField, type RoughnessSpec } from './roughnessField';
 
 export type AudioId = SfxId | MusicId | VoiceId;
 
@@ -9,6 +10,8 @@ export interface ManifestImage {
   w?: number;
   h?: number;
   normal?: string | null;
+  /** P2B-008: 'roughness' when ingest packed the roughness field into the normal map's alpha. */
+  normalAlpha?: string;
   kind?: string;
 }
 export interface ManifestAudio {
@@ -49,6 +52,8 @@ interface TextureEntry {
   texture: THREE.Texture;
   /** The ingested normal map, when the manifest lists one. Lives and dies with the entry. */
   normal?: THREE.Texture;
+  /** P2B-008: the normal map's alpha holds the roughness field. */
+  packed?: boolean;
   refs: number;
 }
 
@@ -211,14 +216,32 @@ export class AssetRegistry {
     const file = this.manifest.images[id];
     const texture = file ? this.fromFile(id, file) : this.placeholderTexture(id);
     const entry: TextureEntry = { texture, refs: 1 };
-    if (file?.normal) entry.normal = this.normalFromFile(id, file.normal);
+    if (file?.normal) {
+      entry.normal = this.normalFromFile(id, file.normal);
+      entry.packed = file.normalAlpha === 'roughness';
+    }
     this.textures.set(id, entry);
     return texture;
   }
 
-  /** The normal map of a texture that is currently acquired (null for placeholders and ids without one). No ref-count of its own. */
-  getNormalTexture(id: TextureId | ImageId): THREE.Texture | null {
-    return this.textures.get(id)?.normal ?? null;
+  /**
+   * The normal map of a texture that is currently acquired. No ref-count of its own. A placeholder has none, unless a
+   * roughness spec is given (P2B-008): then it gets a flat normal map carrying the roughness field of its own pattern, the
+   * same field ingest packs for a delivered file.
+   */
+  getNormalTexture(id: TextureId | ImageId, rough?: RoughnessSpec): THREE.Texture | null {
+    const e = this.textures.get(id);
+    if (!e) return null;
+    if (!e.normal && rough && e.texture.name.startsWith('placeholder:')) {
+      e.normal = this.placeholderNormal(id, rough);
+      e.packed = true;
+    }
+    return e.normal ?? null;
+  }
+
+  /** True when the acquired texture's normal map carries the roughness field in its alpha (P2B-008). */
+  hasPackedRoughness(id: TextureId | ImageId): boolean {
+    return this.textures.get(id)?.packed === true;
   }
 
   /** Ref-count -1; disposes at zero. Releasing an unknown id is a no-op. */
@@ -286,6 +309,25 @@ export class AssetRegistry {
     const tex = new THREE.DataTexture(new Uint8Array(px.buffer, px.byteOffset, px.byteLength), PLACEHOLDER_SIZE, PLACEHOLDER_SIZE, THREE.RGBAFormat);
     this.configure(tex);
     tex.name = `placeholder:${id}`;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  /** P2B-008: flat normal (128, 128, 255) with the placeholder pattern's roughness field in alpha. */
+  private placeholderNormal(id: string, rough: RoughnessSpec): THREE.DataTexture {
+    const px = this.placeholderPixels(id);
+    const field = roughnessField(px, PLACEHOLDER_SIZE, PLACEHOLDER_SIZE, rough, true);
+    const data = new Uint8Array(PLACEHOLDER_SIZE * PLACEHOLDER_SIZE * 4);
+    for (let i = 0; i < field.length; i++) {
+      data[i * 4] = 128;
+      data[i * 4 + 1] = 128;
+      data[i * 4 + 2] = 255;
+      data[i * 4 + 3] = field[i] as number;
+    }
+    const tex = new THREE.DataTexture(data, PLACEHOLDER_SIZE, PLACEHOLDER_SIZE, THREE.RGBAFormat);
+    this.configure(tex);
+    tex.colorSpace = THREE.NoColorSpace;
+    tex.name = `placeholder:${id}:normal`;
     tex.needsUpdate = true;
     return tex;
   }
@@ -398,6 +440,7 @@ function closeBitmap(tex: THREE.Texture): void {
 /** Shared registry instance used by the game. Tests may construct their own `AssetRegistry`. */
 export const assets = new AssetRegistry();
 export const getTexture = (id: TextureId | ImageId): THREE.Texture => assets.getTexture(id);
-export const getNormalTexture = (id: TextureId | ImageId): THREE.Texture | null => assets.getNormalTexture(id);
+export const getNormalTexture = (id: TextureId | ImageId, rough?: RoughnessSpec): THREE.Texture | null => assets.getNormalTexture(id, rough);
+export const hasPackedRoughness = (id: TextureId | ImageId): boolean => assets.hasPackedRoughness(id);
 export const releaseTexture = (id: TextureId | ImageId): void => assets.releaseTexture(id);
 export const getAudioUrl = (id: AudioId): string | null => assets.getAudioUrl(id);

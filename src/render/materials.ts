@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { roughUniforms, setPackedWet } from './roughness';
 
 /** How a surface changes when wet: smoother, darker, more reflective. */
 export interface WetSpec {
@@ -8,6 +9,11 @@ export interface WetSpec {
   darken: number;
   /** envMapIntensity multiplier when fully wet. */
   envBoost: number;
+  /**
+   * P2B-008, surfaces with a packed roughness field only: the share of the surface that turns to mirror patches when wet
+   * (default 0.5). The rest keeps its dry roughness; the mirror roughness keeps the mean at `wetRoughness`.
+   */
+  cover?: number;
 }
 
 export const WET_DEFAULT: WetSpec = { dryRoughness: 0.9, wetRoughness: 0.28, darken: 0.6, envBoost: 2.4 };
@@ -53,7 +59,11 @@ export function applyWetness(mat: THREE.Material, wetness: number, env?: EnvSett
   const data = mat.userData[WET_KEY] as WetData | undefined;
   if (data) {
     const s = wetState(data.spec, wetness);
-    mat.roughness = s.roughness;
+    if (roughUniforms(mat)) {
+      // P2B-008: the packed field keeps its dry roughness; the world space mask lowers it in patches (roughness.ts).
+      mat.roughness = data.spec.dryRoughness;
+      setPackedWet(mat, wetness, data.spec.dryRoughness, data.spec.wetRoughness, data.spec.cover);
+    } else mat.roughness = s.roughness;
     mat.color.copy(data.baseColor).multiplyScalar(s.colorMul);
     mat.envMapIntensity = s.envMapIntensity * (env?.scale ?? 1);
     if (env && mat.envMap !== env.map) {

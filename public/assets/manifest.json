@@ -6,7 +6,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_cardboard_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:42:18.403Z"
+      "ingestedAt": "2026-10-06T15:42:18.403Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.95,
+        "std": 0.028,
+        "range": [
+          0.8,
+          1
+        ]
+      }
     },
     "tex_concrete_wet": {
       "path": "assets/textures/tex_concrete_wet.webp",
@@ -14,7 +23,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_concrete_wet_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T21:44:15.265Z"
+      "ingestedAt": "2026-10-06T21:44:15.265Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.9,
+        "std": 0.058,
+        "range": [
+          0.62,
+          1
+        ]
+      }
     },
     "tex_sewer_brick_wet": {
       "path": "assets/textures/tex_sewer_brick_wet.webp",
@@ -22,7 +40,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_sewer_brick_wet_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:42:38.059Z"
+      "ingestedAt": "2026-10-06T15:42:38.059Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.88,
+        "std": 0.058,
+        "range": [
+          0.68,
+          1
+        ]
+      }
     },
     "tex_steel_brushed": {
       "path": "assets/textures/tex_steel_brushed.webp",
@@ -30,7 +57,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_steel_brushed_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T21:44:29.601Z"
+      "ingestedAt": "2026-10-06T21:44:29.601Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.35,
+        "std": 0.086,
+        "range": [
+          0.18,
+          0.55
+        ]
+      }
     },
     "tex_tatami": {
       "path": "assets/textures/tex_tatami.webp",
@@ -38,7 +74,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_tatami_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:42:47.728Z"
+      "ingestedAt": "2026-10-06T15:42:47.728Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.997,
+        "std": 0.01,
+        "range": [
+          0.82,
+          1
+        ]
+      }
     },
     "tex_tile_kitchen_grimy": {
       "path": "assets/textures/tex_tile_kitchen_grimy.webp",
@@ -46,7 +91,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_tile_kitchen_grimy_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:42:53.814Z"
+      "ingestedAt": "2026-10-06T15:42:53.814Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.821,
+        "std": 0.137,
+        "range": [
+          0.55,
+          0.98
+        ]
+      }
     },
     "tex_wood_old": {
       "path": "assets/textures/tex_wood_old.webp",
@@ -54,7 +108,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_wood_old_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:42:58.299Z"
+      "ingestedAt": "2026-10-06T15:42:58.299Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.8,
+        "std": 0.061,
+        "range": [
+          0.6,
+          0.95
+        ]
+      }
     },
     "icon_buff": {
       "path": "assets/icons/icon_buff.webp",
@@ -190,7 +253,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_corrugated_metal_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:59:05.239Z"
+      "ingestedAt": "2026-10-06T15:59:05.239Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.55,
+        "std": 0.129,
+        "range": [
+          0.35,
+          0.8
+        ]
+      }
     },
     "tex_linoleum_konbini": {
       "path": "assets/textures/tex_linoleum_konbini.webp",
@@ -198,7 +270,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_linoleum_konbini_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:59:11.875Z"
+      "ingestedAt": "2026-10-06T15:59:11.875Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.45,
+        "std": 0.041,
+        "range": [
+          0.30000000000000004,
+          0.55
+        ]
+      }
     },
     "tex_metal_rust": {
       "path": "assets/textures/tex_metal_rust.webp",
@@ -206,7 +287,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_metal_rust_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:59:19.239Z"
+      "ingestedAt": "2026-10-06T15:59:19.239Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.7,
+        "std": 0.066,
+        "range": [
+          0.5,
+          0.88
+        ]
+      }
     },
     "tex_shutter_painted": {
       "path": "assets/textures/tex_shutter_painted.webp",
@@ -214,7 +304,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_shutter_painted_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T15:59:23.540Z"
+      "ingestedAt": "2026-10-06T15:59:23.540Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.109,
+        "range": [
+          0.4,
+          0.85
+        ]
+      }
     },
     "decal_cigarette_butts": {
       "path": "assets/decals/decal_cigarette_butts.webp",
@@ -455,7 +554,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_asphalt_wet_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T16:59:06.846Z"
+      "ingestedAt": "2026-10-06T16:59:06.846Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.92,
+        "std": 0.051,
+        "range": [
+          0.7,
+          1
+        ]
+      }
     },
     "tex_carpet_pachinko": {
       "path": "assets/textures/tex_carpet_pachinko.webp",
@@ -463,7 +571,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_carpet_pachinko_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T16:59:11.825Z"
+      "ingestedAt": "2026-10-06T16:59:11.825Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.997,
+        "std": 0.009,
+        "range": [
+          0.85,
+          1
+        ]
+      }
     },
     "tex_container_steel": {
       "path": "assets/textures/tex_container_steel.webp",
@@ -471,7 +588,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_container_steel_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T16:59:34.300Z"
+      "ingestedAt": "2026-10-06T16:59:34.300Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.5,
+        "std": 0.05,
+        "range": [
+          0.35,
+          0.6
+        ]
+      }
     },
     "tex_dock_planks_wet": {
       "path": "assets/textures/tex_dock_planks_wet.webp",
@@ -479,7 +605,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_dock_planks_wet_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-07T15:04:10.755Z"
+      "ingestedAt": "2026-10-07T15:04:10.755Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.75,
+        "std": 0.04,
+        "range": [
+          0.6,
+          0.85
+        ]
+      }
     },
     "tex_drain_slime": {
       "path": "assets/textures/tex_drain_slime.webp",
@@ -487,7 +622,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_drain_slime_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T16:59:48.585Z"
+      "ingestedAt": "2026-10-06T16:59:48.585Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.108,
+        "range": [
+          0.35,
+          0.8
+        ]
+      }
     },
     "tex_gravel_shrine": {
       "path": "assets/textures/tex_gravel_shrine.webp",
@@ -495,7 +639,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_gravel_shrine_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T17:00:03.020Z"
+      "ingestedAt": "2026-10-06T17:00:03.020Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.95,
+        "std": 0.027,
+        "range": [
+          0.7999999999999999,
+          1
+        ]
+      }
     },
     "tex_red_lacquer": {
       "path": "assets/textures/tex_red_lacquer.webp",
@@ -503,7 +656,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_red_lacquer_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T17:00:07.185Z"
+      "ingestedAt": "2026-10-06T17:00:07.185Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.4,
+        "std": 0.089,
+        "range": [
+          0.25,
+          0.7
+        ]
+      }
     },
     "tex_stone_shrine": {
       "path": "assets/textures/tex_stone_shrine.webp",
@@ -511,7 +673,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_stone_shrine_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T17:01:46.048Z"
+      "ingestedAt": "2026-10-06T17:01:46.048Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.9,
+        "std": 0.047,
+        "range": [
+          0.75,
+          1
+        ]
+      }
     },
     "tex_styrofoam": {
       "path": "assets/textures/tex_styrofoam.webp",
@@ -519,7 +690,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_styrofoam_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T17:02:03.465Z"
+      "ingestedAt": "2026-10-06T17:02:03.465Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.9,
+        "std": 0.049,
+        "range": [
+          0.78,
+          1
+        ]
+      }
     },
     "tex_tile_bathhouse": {
       "path": "assets/textures/tex_tile_bathhouse.webp",
@@ -527,7 +707,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_tile_bathhouse_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T17:02:07.849Z"
+      "ingestedAt": "2026-10-06T17:02:07.849Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.35,
+        "std": 0.054,
+        "range": [
+          0.19999999999999998,
+          0.44999999999999996
+        ]
+      }
     },
     "icon_dish_antidote_stew": {
       "path": "assets/icons/icon_dish_antidote_stew.webp",
@@ -781,7 +970,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_burlap_climb_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T17:15:11.487Z"
+      "ingestedAt": "2026-10-06T17:15:11.487Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.997,
+        "std": 0.011,
+        "range": [
+          0.82,
+          1
+        ]
+      }
     },
     "tex_bamboo_mat": {
       "path": "assets/textures/tex_bamboo_mat.webp",
@@ -789,7 +987,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_bamboo_mat_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-06T21:47:51.686Z"
+      "ingestedAt": "2026-10-06T21:47:51.686Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.75,
+        "std": 0.065,
+        "range": [
+          0.6,
+          0.88
+        ]
+      }
     },
     "icon_candle_stub": {
       "path": "assets/icons/icon_candle_stub.webp",
@@ -981,7 +1188,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_brick_railway_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:24:17.714Z"
+      "ingestedAt": "2026-10-08T13:24:17.714Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.901,
+        "std": 0.04,
+        "range": [
+          0.75,
+          1
+        ]
+      }
     },
     "tex_ceiling_tile": {
       "path": "assets/textures/tex_ceiling_tile.webp",
@@ -989,7 +1205,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_ceiling_tile_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:24:23.283Z"
+      "ingestedAt": "2026-10-08T13:24:23.283Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.9,
+        "std": 0.045,
+        "range": [
+          0.75,
+          1
+        ]
+      }
     },
     "tex_concrete_oily": {
       "path": "assets/textures/tex_concrete_oily.webp",
@@ -997,7 +1222,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_concrete_oily_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:36:42.393Z"
+      "ingestedAt": "2026-10-08T13:36:42.393Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.8,
+        "std": 0.076,
+        "range": [
+          0.5,
+          0.95
+        ]
+      }
     },
     "tex_pachinko_cabinet": {
       "path": "assets/textures/tex_pachinko_cabinet.webp",
@@ -1005,7 +1239,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_pachinko_cabinet_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:25:17.518Z"
+      "ingestedAt": "2026-10-08T13:25:17.518Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.551,
+        "std": 0.039,
+        "range": [
+          0.4,
+          0.65
+        ]
+      }
     },
     "tex_paper_lantern": {
       "path": "assets/textures/tex_paper_lantern.webp",
@@ -1013,7 +1256,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_paper_lantern_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:25:22.067Z"
+      "ingestedAt": "2026-10-08T13:25:22.067Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.047,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_plastic_crate": {
       "path": "assets/textures/tex_plastic_crate.webp",
@@ -1021,7 +1273,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_plastic_crate_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:25:31.288Z"
+      "ingestedAt": "2026-10-08T13:25:31.288Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.064,
+        "range": [
+          0.44999999999999996,
+          0.7
+        ]
+      }
     },
     "tex_steel_balls": {
       "path": "assets/textures/tex_steel_balls.webp",
@@ -1029,7 +1290,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_steel_balls_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:25:37.008Z"
+      "ingestedAt": "2026-10-08T13:25:37.008Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.35,
+        "std": 0.051,
+        "range": [
+          0.19999999999999998,
+          0.44999999999999996
+        ]
+      }
     },
     "tex_steel_girder": {
       "path": "assets/textures/tex_steel_girder.webp",
@@ -1037,7 +1307,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_steel_girder_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:25:43.334Z"
+      "ingestedAt": "2026-10-08T13:25:43.334Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.037,
+        "range": [
+          0.44999999999999996,
+          0.7
+        ]
+      }
     },
     "tex_vinyl_koban_floor": {
       "path": "assets/textures/tex_vinyl_koban_floor.webp",
@@ -1045,7 +1324,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_vinyl_koban_floor_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:25:54.684Z"
+      "ingestedAt": "2026-10-08T13:25:54.684Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.651,
+        "std": 0.04,
+        "range": [
+          0.5,
+          0.75
+        ]
+      }
     },
     "tex_wall_navy_paint": {
       "path": "assets/textures/tex_wall_navy_paint.webp",
@@ -1053,7 +1341,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_wall_navy_paint_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:25:57.933Z"
+      "ingestedAt": "2026-10-08T13:25:57.933Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.801,
+        "std": 0.027,
+        "range": [
+          0.65,
+          0.9
+        ]
+      }
     },
     "tex_wall_panel_konbini": {
       "path": "assets/textures/tex_wall_panel_konbini.webp",
@@ -1061,7 +1358,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_wall_panel_konbini_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:26:15.874Z"
+      "ingestedAt": "2026-10-08T13:26:15.874Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.7,
+        "std": 0.057,
+        "range": [
+          0.5499999999999999,
+          0.7999999999999999
+        ]
+      }
     },
     "tex_laminate_shelf": {
       "path": "assets/textures/tex_laminate_shelf.webp",
@@ -1069,7 +1375,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_laminate_shelf_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:32:24.115Z"
+      "ingestedAt": "2026-10-08T13:32:24.115Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.5,
+        "std": 0.031,
+        "range": [
+          0.35,
+          0.6
+        ]
+      }
     },
     "tex_desk_veneer": {
       "path": "assets/textures/tex_desk_veneer.webp",
@@ -1077,7 +1392,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_desk_veneer_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:32:24.661Z"
+      "ingestedAt": "2026-10-08T13:32:24.661Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.6,
+        "std": 0.04,
+        "range": [
+          0.44999999999999996,
+          0.7
+        ]
+      }
     },
     "tex_concrete_soot": {
       "path": "assets/textures/tex_concrete_soot.webp",
@@ -1085,7 +1409,16 @@
       "h": 1024,
       "normal": "assets/textures/tex_concrete_soot_n.webp",
       "kind": "texture",
-      "ingestedAt": "2026-10-08T13:32:25.214Z"
+      "ingestedAt": "2026-10-08T13:32:25.214Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.95,
+        "std": 0.029,
+        "range": [
+          0.78,
+          1
+        ]
+      }
     },
     "decal_ashtray_spill": {
       "path": "assets/decals/decal_ashtray_spill.webp",
@@ -1385,7 +1718,16 @@
       "normal": "assets/textures/tex_tile_arcade_wet_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T18:08:51.187Z"
+      "ingestedAt": "2026-10-14T18:08:51.187Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.75,
+        "std": 0.092,
+        "range": [
+          0.5,
+          0.95
+        ]
+      }
     },
     "tex_floor_grating_metal": {
       "path": "assets/textures/tex_floor_grating_metal.webp",
@@ -1394,7 +1736,16 @@
       "normal": "assets/textures/tex_floor_grating_metal_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T18:08:58.300Z"
+      "ingestedAt": "2026-10-14T18:08:58.300Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.551,
+        "std": 0.049,
+        "range": [
+          0.4,
+          0.65
+        ]
+      }
     },
     "tex_wall_plaster_nicotine": {
       "path": "assets/textures/tex_wall_plaster_nicotine.webp",
@@ -1403,7 +1754,16 @@
       "normal": "assets/textures/tex_wall_plaster_nicotine_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T18:09:06.247Z"
+      "ingestedAt": "2026-10-14T18:09:06.247Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.901,
+        "std": 0.042,
+        "range": [
+          0.75,
+          1
+        ]
+      }
     },
     "tex_wood_counter_izakaya": {
       "path": "assets/textures/tex_wood_counter_izakaya.webp",
@@ -1412,7 +1772,16 @@
       "normal": "assets/textures/tex_wood_counter_izakaya_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T18:09:12.192Z"
+      "ingestedAt": "2026-10-14T18:09:12.192Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.451,
+        "std": 0.037,
+        "range": [
+          0.30000000000000004,
+          0.55
+        ]
+      }
     },
     "tex_grill_ash_charcoal": {
       "path": "assets/textures/tex_grill_ash_charcoal.webp",
@@ -1421,7 +1790,16 @@
       "normal": "assets/textures/tex_grill_ash_charcoal_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T18:09:16.383Z"
+      "ingestedAt": "2026-10-14T18:09:16.383Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.997,
+        "std": 0.008,
+        "range": [
+          0.85,
+          1
+        ]
+      }
     },
     "tex_wall_pachinko_glitter": {
       "path": "assets/textures/tex_wall_pachinko_glitter.webp",
@@ -1430,7 +1808,16 @@
       "normal": "assets/textures/tex_wall_pachinko_glitter_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T18:09:37.460Z"
+      "ingestedAt": "2026-10-14T18:09:37.460Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.5,
+        "std": 0.036,
+        "range": [
+          0.35,
+          0.6
+        ]
+      }
     },
     "tex_wall_station_beige": {
       "path": "assets/textures/tex_wall_station_beige.webp",
@@ -1439,7 +1826,16 @@
       "normal": "assets/textures/tex_wall_station_beige_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T18:09:44.334Z"
+      "ingestedAt": "2026-10-14T18:09:44.334Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.75,
+        "std": 0.028,
+        "range": [
+          0.6,
+          0.85
+        ]
+      }
     },
     "tex_fluorescent_diffuser": {
       "path": "assets/textures/tex_fluorescent_diffuser.webp",
@@ -1448,7 +1844,16 @@
       "normal": "assets/textures/tex_fluorescent_diffuser_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T18:09:52.327Z"
+      "ingestedAt": "2026-10-14T18:09:52.327Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.301,
+        "std": 0.059,
+        "range": [
+          0.15,
+          0.4
+        ]
+      }
     },
     "portrait_human_takoyaki_vendor": {
       "path": "assets/portraits/portrait_human_takoyaki_vendor.webp",
@@ -1562,7 +1967,16 @@
       "normal": "assets/textures/tex_billboard_panel_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:15:29.474Z"
+      "ingestedAt": "2026-10-14T19:15:29.474Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.039,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_concrete_market_wet": {
       "path": "assets/textures/tex_concrete_market_wet.webp",
@@ -1571,7 +1985,16 @@
       "normal": "assets/textures/tex_concrete_market_wet_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:15:34.255Z"
+      "ingestedAt": "2026-10-14T19:15:34.255Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.451,
+        "std": 0.036,
+        "range": [
+          0.30000000000000004,
+          0.55
+        ]
+      }
     },
     "tex_ice_crushed": {
       "path": "assets/textures/tex_ice_crushed.webp",
@@ -1580,7 +2003,16 @@
       "normal": "assets/textures/tex_ice_crushed_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:16:04.238Z"
+      "ingestedAt": "2026-10-14T19:16:04.238Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.451,
+        "std": 0.053,
+        "range": [
+          0.30000000000000004,
+          0.55
+        ]
+      }
     },
     "tex_laundry_cloth": {
       "path": "assets/textures/tex_laundry_cloth.webp",
@@ -1589,7 +2021,16 @@
       "normal": "assets/textures/tex_laundry_cloth_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T20:42:07.839Z"
+      "ingestedAt": "2026-10-14T20:42:07.839Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.04,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_moss_stone_path": {
       "path": "assets/textures/tex_moss_stone_path.webp",
@@ -1598,7 +2039,16 @@
       "normal": "assets/textures/tex_moss_stone_path_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:16:14.038Z"
+      "ingestedAt": "2026-10-14T19:16:14.038Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.046,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_roof_tar_gravel": {
       "path": "assets/textures/tex_roof_tar_gravel.webp",
@@ -1607,7 +2057,16 @@
       "normal": "assets/textures/tex_roof_tar_gravel_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:21:23.338Z"
+      "ingestedAt": "2026-10-14T19:21:23.338Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.035,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_roof_tile_kawara": {
       "path": "assets/textures/tex_roof_tile_kawara.webp",
@@ -1616,7 +2075,16 @@
       "normal": "assets/textures/tex_roof_tile_kawara_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:21:29.933Z"
+      "ingestedAt": "2026-10-14T19:21:29.933Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.45,
+        "std": 0.046,
+        "range": [
+          0.30000000000000004,
+          0.55
+        ]
+      }
     },
     "tex_rubber_mat_ribbed": {
       "path": "assets/textures/tex_rubber_mat_ribbed.webp",
@@ -1625,7 +2093,16 @@
       "normal": "assets/textures/tex_rubber_mat_ribbed_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:21:39.744Z"
+      "ingestedAt": "2026-10-14T19:21:39.744Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.849,
+        "std": 0.047,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_tarp_blue": {
       "path": "assets/textures/tex_tarp_blue.webp",
@@ -1634,7 +2111,16 @@
       "normal": "assets/textures/tex_tarp_blue_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:21:43.827Z"
+      "ingestedAt": "2026-10-14T19:21:43.827Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.038,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_tatami_aged_sepia": {
       "path": "assets/textures/tex_tatami_aged_sepia.webp",
@@ -1643,7 +2129,16 @@
       "normal": "assets/textures/tex_tatami_aged_sepia_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:21:48.183Z"
+      "ingestedAt": "2026-10-14T19:21:48.183Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.041,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_tile_bathhouse_blue": {
       "path": "assets/textures/tex_tile_bathhouse_blue.webp",
@@ -1652,7 +2147,16 @@
       "normal": "assets/textures/tex_tile_bathhouse_blue_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:22:48.317Z"
+      "ingestedAt": "2026-10-14T19:22:48.317Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.45,
+        "std": 0.044,
+        "range": [
+          0.30000000000000004,
+          0.55
+        ]
+      }
     },
     "tex_towel_terry": {
       "path": "assets/textures/tex_towel_terry.webp",
@@ -1661,7 +2165,16 @@
       "normal": "assets/textures/tex_towel_terry_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:23:21.141Z"
+      "ingestedAt": "2026-10-14T19:23:21.141Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.85,
+        "std": 0.049,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_water_tank_steel": {
       "path": "assets/textures/tex_water_tank_steel.webp",
@@ -1670,7 +2183,16 @@
       "normal": "assets/textures/tex_water_tank_steel_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:23:31.348Z"
+      "ingestedAt": "2026-10-14T19:23:31.348Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.7,
+        "std": 0.032,
+        "range": [
+          0.5499999999999999,
+          0.7999999999999999
+        ]
+      }
     },
     "tex_wood_hinoki_shrine": {
       "path": "assets/textures/tex_wood_hinoki_shrine.webp",
@@ -1679,7 +2201,16 @@
       "normal": "assets/textures/tex_wood_hinoki_shrine_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:23:43.398Z"
+      "ingestedAt": "2026-10-14T19:23:43.398Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.849,
+        "std": 0.044,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "tex_wood_locker": {
       "path": "assets/textures/tex_wood_locker.webp",
@@ -1688,7 +2219,16 @@
       "normal": "assets/textures/tex_wood_locker_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:23:48.221Z"
+      "ingestedAt": "2026-10-14T19:23:48.221Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.849,
+        "std": 0.043,
+        "range": [
+          0.7,
+          0.95
+        ]
+      }
     },
     "decal_bird_dropping_roof": {
       "path": "assets/decals/decal_bird_dropping_roof.webp",

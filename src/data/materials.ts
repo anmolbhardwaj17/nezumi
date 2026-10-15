@@ -1,6 +1,7 @@
 import raw from './materials.json';
 import type { ImageId, TextureId } from '../assets/ids.generated';
 import type { WetSpec } from '../render/materials';
+import { roughnessSpecFor, type RoughnessSpec } from '../assets/roughnessField';
 
 /**
  * World scale and surface parameters per texture and decal id (src/data/materials.json). Regions never hard code a tile
@@ -18,10 +19,19 @@ export interface PropSpec {
 export interface TextureMaterial {
   /** Meters of world surface covered by one repeat of the texture. */
   tile: number;
+  /** Dry roughness, also the mean of the packed roughness field (P2B-008). */
   roughness: number;
   metalness: number;
+  /** P2B-008: lowest and highest roughness of the field ingest packs into the normal map's alpha (default roughness -0.15 to +0.1). */
+  roughnessRange?: [number, number];
+  /** P2B-008: bright texels are smooth (glazed tile, paint over rust) instead of rough. */
+  roughnessInvert?: boolean;
+  /** P2B-008: contrast of the field about its middle (default 1). */
+  roughnessContrast?: number;
+  /** P2B-008: edge wear weight (default 0.25; positive: grout and cracks rougher, negative: worn edges smoother). */
+  roughnessEdge?: number;
   /** How the surface changes in rain; null = never wet (cloth, foam, mats). */
-  wet: Pick<WetSpec, 'wetRoughness' | 'darken' | 'envBoost'> | null;
+  wet: Pick<WetSpec, 'wetRoughness' | 'darken' | 'envBoost' | 'cover'> | null;
   /** Strength of the ingested normal map (three normalScale). */
   normalScale: number;
   /** A typical object this surface belongs to; the art bench puts the texture on one. */
@@ -59,6 +69,9 @@ export const DEFAULT_NORMAL_SCALE = 0.25;
 const DEFAULT_MATERIAL: TextureMaterial = { tile: 1, roughness: 0.85, metalness: 0, wet: null, normalScale: DEFAULT_NORMAL_SCALE, note: 'no entry in materials.json' };
 
 export const materialFor = (id: TextureId): TextureMaterial => TEXTURE_MATERIALS[id] ?? DEFAULT_MATERIAL;
+
+/** The roughness field settings of a texture (ingest and placeholders use the same). */
+export const roughnessSpec = (id: TextureId): RoughnessSpec => roughnessSpecFor(materialFor(id));
 
 /** Meters per texture repeat for `id`. */
 export const tileMeters = (id: TextureId): number => materialFor(id).tile;

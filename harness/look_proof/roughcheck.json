@@ -1,0 +1,217 @@
+{
+  "measuredAt": "2026-10-15T07:47:34.613Z",
+  "commit": "1140af4",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "loadAtStart": 3.168,
+  "rows": [
+    {
+      "view": "den",
+      "preset": "medium",
+      "materials": 17,
+      "wet": 14,
+      "on": 4.171,
+      "off": 3.994,
+      "delta": 0.178,
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.175,
+          "spread": 0.013,
+          "drawCalls": 143,
+          "programs": 77,
+          "textureMB": 228.4
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.006,
+          "spread": 0.014,
+          "drawCalls": 144,
+          "programs": 80,
+          "textureMB": 228.4
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.175,
+          "spread": 0.007,
+          "drawCalls": 144,
+          "programs": 80,
+          "textureMB": 228.4
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.981,
+          "spread": 0.011,
+          "drawCalls": 144,
+          "programs": 80,
+          "textureMB": 228.4
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.163,
+          "spread": 0.01,
+          "drawCalls": 143,
+          "programs": 80,
+          "textureMB": 228.4
+        }
+      ],
+      "consoleErrors": []
+    },
+    {
+      "view": "den",
+      "preset": "high",
+      "materials": 17,
+      "wet": 14,
+      "on": 7.474,
+      "off": 7.163,
+      "delta": 0.312,
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 7.481,
+          "spread": 0.012,
+          "drawCalls": 240,
+          "programs": 77,
+          "textureMB": 303.1
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.169,
+          "spread": 0.007,
+          "drawCalls": 238,
+          "programs": 80,
+          "textureMB": 303.1
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.475,
+          "spread": 0.006,
+          "drawCalls": 240,
+          "programs": 80,
+          "textureMB": 303.1
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.156,
+          "spread": 0.005,
+          "drawCalls": 238,
+          "programs": 80,
+          "textureMB": 303.1
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.466,
+          "spread": 0.018,
+          "drawCalls": 238,
+          "programs": 80,
+          "textureMB": 303.1
+        }
+      ],
+      "consoleErrors": []
+    },
+    {
+      "view": "ramen_kitchen",
+      "preset": "medium",
+      "materials": 20,
+      "wet": 11,
+      "on": 3.723,
+      "off": 3.543,
+      "delta": 0.18,
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 3.731,
+          "spread": 0.009,
+          "drawCalls": 120,
+          "programs": 63,
+          "textureMB": 234.5
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.544,
+          "spread": 0.013,
+          "drawCalls": 120,
+          "programs": 67,
+          "textureMB": 234.5
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.709,
+          "spread": 0.014,
+          "drawCalls": 120,
+          "programs": 67,
+          "textureMB": 234.5
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.541,
+          "spread": 0.011,
+          "drawCalls": 120,
+          "programs": 67,
+          "textureMB": 234.5
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.728,
+          "spread": 0.009,
+          "drawCalls": 120,
+          "programs": 67,
+          "textureMB": 234.5
+        }
+      ],
+      "consoleErrors": []
+    },
+    {
+      "view": "ramen_kitchen",
+      "preset": "high",
+      "materials": 20,
+      "wet": 11,
+      "on": 7.293,
+      "off": 6.863,
+      "delta": 0.43,
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 7.322,
+          "spread": 0.023,
+          "drawCalls": 201,
+          "programs": 63,
+          "textureMB": 315.2
+        },
+        {
+          "label": "off",
+          "gpuCost": 6.853,
+          "spread": 0.01,
+          "drawCalls": 201,
+          "programs": 67,
+          "textureMB": 315.2
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.278,
+          "spread": 0.003,
+          "drawCalls": 201,
+          "programs": 67,
+          "textureMB": 315.2
+        },
+        {
+          "label": "off",
+          "gpuCost": 6.872,
+          "spread": 0.006,
+          "drawCalls": 201,
+          "programs": 67,
+          "textureMB": 315.2
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.278,
+          "spread": 0.005,
+          "drawCalls": 201,
+          "programs": 67,
+          "textureMB": 315.2
+        }
+      ],
+      "consoleErrors": []
+    }
+  ],
+  "loadAtEnd": 2.557
+}

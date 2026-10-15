@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { Image_IDS, Texture_IDS } from '../assets/ids.generated';
 import { SurfaceKit } from '../world/prefabs/geom';
+import { roughUniforms } from '../render/roughness';
 import { DECAL_MATERIALS, DEFAULT_NORMAL_SCALE, TEXTURE_MATERIALS, materialFor, tileMeters, wetSpecFor } from './materials';
 
 // SurfaceKit asks the registry for textures; in Node every id gets a plain texture and a normal map, as a delivered file would.
 vi.mock('../assets/registry', () => ({
   getTexture: () => new THREE.Texture(),
   getNormalTexture: () => new THREE.Texture(),
+  hasPackedRoughness: () => true,
   releaseTexture: () => undefined,
 }));
 
@@ -84,6 +86,8 @@ describe('normal map strength (P2-072, VERIFY.md rubric 16)', () => {
       expect(m.normalMap, id).not.toBeNull();
       expect(m.normalScale.x, id).toBeCloseTo(materialFor(id).normalScale, 6);
       expect(m.normalScale.y, id).toBeCloseTo(materialFor(id).normalScale, 6);
+      // P2B-008: every textured surface reads its roughness from the normal map's alpha, around the table's roughness.
+      expect(roughUniforms(m)?.roughRef.value, id).toBeCloseTo(Math.max(0.02, materialFor(id).roughness), 6);
     }
     expect(kit.surface({ texture: 'tex_concrete_wet', normalScale: 0.05 }).normalScale.x).toBeCloseTo(0.05, 6);
     kit.dispose();

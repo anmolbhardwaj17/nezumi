@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { getNormalTexture, getTexture, releaseTexture } from '../../assets/registry';
+import { getNormalTexture, getTexture, hasPackedRoughness, releaseTexture } from '../../assets/registry';
 import type { TextureId } from '../../assets/ids.generated';
 import { makeWettable, type WetSpec } from '../../render/materials';
-import { DEFAULT_NORMAL_SCALE, materialFor, tileMeters, wetSpecFor } from '../../data/materials';
+import { usePackedRoughness } from '../../render/roughness';
+import { DEFAULT_NORMAL_SCALE, materialFor, roughnessSpec, tileMeters, wetSpecFor } from '../../data/materials';
 
 /** Meters per texture repeat for a texture id, from src/data/materials.json. Use it for every tiledBox and tiledPlane. */
 export const tileOf = (id: TextureId): number => tileMeters(id);
@@ -74,7 +75,8 @@ export class SurfaceKit {
       mat.map = getTexture(o.texture);
       this.ids.push(o.texture);
       mat.userData['tileMeters'] = tileMeters(o.texture);
-      const normal = getNormalTexture(o.texture);
+      // P2B-008: the normal map's alpha is the roughness field (ingested files and placeholders alike).
+      const normal = getNormalTexture(o.texture, roughnessSpec(o.texture));
       if (normal) {
         mat.normalMap = normal;
         const n = o.normalScale ?? spec?.normalScale ?? DEFAULT_NORMAL_SCALE;
@@ -88,6 +90,7 @@ export class SurfaceKit {
     else if (o.wet === true) wet = table ?? {};
     else wet = { ...table, ...o.wet };
     if (wet) makeWettable(mat, wet);
+    if (o.texture && mat.normalMap && hasPackedRoughness(o.texture)) usePackedRoughness(mat, spec?.roughness ?? mat.roughness);
     this.materials.push(mat);
     return mat;
   }

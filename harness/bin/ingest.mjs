@@ -6,12 +6,19 @@
 //   audio:  loudness-normalise and convert to MP3 with ffmpeg when available, else copy.
 //   models: rigged character .glb (kind model): validated (glTF parses, skinned mesh, humanoid skeleton), reduced to the triangle
 //           budget when over it, copied to public/assets/models/<id>.glb. A bad file is rejected with a plain message on the card.
+//   roughness (P2B-008): every texture's normal map carries a roughness field in its alpha, made from the delivered albedo
+//           (src/assets/roughnessField.ts, per material numbers in src/data/materials.json). The normal map's colour is
+//           never re-encoded: the field goes into the file's alpha chunk (webpalpha.mjs). Re-running gives the same bytes.
 // Usage: node harness/bin/ingest.mjs [--id <id>] [--reprocess] [--normal-strength <0.3..3>]
+//        node harness/bin/ingest.mjs --roughness [--id <id>]   (re)packs the roughness of delivered textures, no inbox needed
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { PATHS, readJSON, writeJSON, nowISO, parseArgs, withLock } from './lib.mjs';
 import { validateModel, decimateModel } from './glb.mjs';
+import { packAlpha } from './webpalpha.mjs';
+import { roughnessField, roughnessSpecFor, fieldStats } from '../../src/assets/roughnessField.ts';
 
 const args = parseArgs(process.argv.slice(2));
 const IMG = new Set(['png', 'jpg', 'jpeg', 'webp']);
@@ -176,7 +183,56 @@ async function ingestImage(file, id, req, sharp) {
     await sharp(normalMap(px, t.w, t.h, t.tileable, strength), { raw: { width: t.w, height: t.h, channels: 4 } }).webp({ quality: 90 }).toFile(path.join(PATHS.publicAssets, normalRel));
     note += ` normal ${strength}`;
   }
-  return { entry: { path: `assets/${t.out}`, w: t.w, h: t.h, normal: normalRel ? `assets/${normalRel}` : null, kind: req.kind, quality: TEXTURE_QUALITY, ingestedAt: nowISO() }, note };
+  const entry = { path: `assets/${t.out}`, w: t.w, h: t.h, normal: normalRel ? `assets/${normalRel}` : null, kind: req.kind, quality: TEXTURE_QUALITY, ingestedAt: nowISO() };
+  if (normalRel && req.kind === 'texture') note += await packRoughness(id, entry, sharp, t.tileable !== false);
+  return { entry, note };
+}
+
+// ---- Roughness (P2B-008). The material numbers live with the game code, not the scratch root of a test (NEZUMI_ROOT).
+const MATERIALS_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'data', 'materials.json');
+let materialsCache = null;
+function textureMaterial(id) {
+  materialsCache ??= readJSON(MATERIALS_FILE, { textures: {} });
+  return materialsCache.textures?.[id];
+}
+
+/**
+ * Packs the roughness field of texture `id` into the alpha of its normal map. Reads the albedo as delivered (the file in
+ * public/assets, so a backfill and a fresh ingest compute the same field), writes the normal map only when its bytes change,
+ * and records `normalAlpha` and the field's mean and spread in the manifest entry. Returns a note for the log.
+ */
+async function packRoughness(id, entry, sharp, tileable = true) {
+  if (!entry?.normal) return '';
+  const albedo = path.join(PATHS.publicAssets, entry.path.replace(/^assets\//, ''));
+  const normal = path.join(PATHS.publicAssets, entry.normal.replace(/^assets\//, ''));
+  const { data, info } = await sharp(albedo).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const spec = roughnessSpecFor(textureMaterial(id));
+  const field = roughnessField(data, info.width, info.height, spec, tileable);
+  const before = fs.readFileSync(normal);
+  const after = await packAlpha(before, field, sharp);
+  if (Buffer.compare(before, after) !== 0) fs.writeFileSync(normal, after);
+  const st = fieldStats(field);
+  entry.normalAlpha = 'roughness';
+  entry.roughness = { mean: Math.round(st.mean * 1000) / 1000, std: Math.round(st.std * 1000) / 1000, range: spec.range };
+  return ` roughness ${entry.roughness.mean} +-${entry.roughness.std}`;
+}
+
+/** --roughness: (re)packs every delivered texture (or --id) from the files already in public/assets. */
+async function packAllRoughness(only) {
+  let sharp;
+  try { sharp = (await import('sharp')).default; } catch { log('sharp is not installed: run npm install.'); process.exit(1); }
+  const man = readJSON(PATHS.manifest, { images: {}, audio: {} });
+  const reqs = readJSON(PATHS.reqAssets, { requests: [] }).requests;
+  let n = 0;
+  for (const [id, e] of Object.entries(man.images ?? {})) {
+    if (e.kind !== 'texture' || !e.normal || (only && id !== only)) continue;
+    const tileable = reqs.find((r) => r.id === id)?.target?.tileable !== false;
+    const note = await packRoughness(id, e, sharp, tileable);
+    console.log(`${id}${note}`);
+    n++;
+  }
+  writeJSON(PATHS.manifest, man);
+  console.log(`roughness packed for ${n} texture${n === 1 ? '' : 's'}`);
 }
 
 function ingestAudio(file, id, type) {
@@ -248,6 +304,7 @@ function rejectModel(file, id, base, reason) {
 }
 
 async function main() {
+  if (args.roughness) return packAllRoughness(args.id && args.id !== true ? String(args.id) : null);
   fs.mkdirSync(PATHS.inboxDir, { recursive: true });
   const sources = [];
   const listDir = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => !n.startsWith('.') && fs.statSync(path.join(dir, n)).isFile()).map((n) => path.join(dir, n)) : []);

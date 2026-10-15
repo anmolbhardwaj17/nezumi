@@ -1,0 +1,491 @@
+{
+  "set": "rough_before",
+  "commit": "e2615ac",
+  "dirty": true,
+  "madeAt": "2026-10-15T06:56:46.332Z",
+  "quality": "medium",
+  "dpr": 1,
+  "viewport": [
+    1280,
+    720
+  ],
+  "width": 960,
+  "simStart": {
+    "t": 2.9999999999999942,
+    "steps": 180,
+    "scale": 1,
+    "lockstep": true
+  },
+  "encode": {
+    "blur": 0.7,
+    "dither": 0.5
+  },
+  "totalBytes": 3198106,
+  "shots": {
+    "den_m01_spawn_nest": {
+      "view": "den_m01",
+      "pose": "spawn_nest",
+      "region": "den",
+      "cam": [
+        -2.418,
+        0.302,
+        1.357
+      ],
+      "dir": [
+        0.651,
+        -0.265,
+        -0.711
+      ],
+      "rat": [
+        -2.1,
+        0,
+        1.01
+      ],
+      "clear": true,
+      "simT": 9.633,
+      "mean": 0.159,
+      "dark": 0.16,
+      "verdict": "ok",
+      "rgb": [
+        72.068,
+        32.425,
+        22.95
+      ],
+      "bytes": 269148
+    },
+    "den_m01_ladder": {
+      "view": "den_m01",
+      "pose": "ladder",
+      "region": "den",
+      "cam": [
+        -2.01,
+        0.219,
+        -0.164
+      ],
+      "dir": [
+        0,
+        0.082,
+        -0.997
+      ],
+      "rat": [
+        -2.01,
+        0,
+        -0.85
+      ],
+      "clear": true,
+      "simT": 10.317,
+      "mean": 0.125,
+      "dark": 0.2,
+      "verdict": "ok",
+      "rgb": [
+        61.752,
+        24.381,
+        11.918
+      ],
+      "bytes": 292988
+    },
+    "den_m01_shrine": {
+      "view": "den_m01",
+      "pose": "shrine",
+      "region": "den",
+      "cam": [
+        -2.01,
+        0.987,
+        -0.781
+      ],
+      "dir": [
+        0,
+        -0.031,
+        -1
+      ],
+      "rat": [
+        -2.01,
+        0.7,
+        -1.45
+      ],
+      "clear": true,
+      "simT": 11,
+      "mean": 0.163,
+      "dark": 0.17,
+      "verdict": "ok",
+      "rgb": [
+        82.409,
+        32.011,
+        7.999
+      ],
+      "bytes": 319755
+    },
+    "kitchen_spawn": {
+      "view": "kitchen",
+      "pose": "spawn",
+      "region": "ramen_kitchen",
+      "cam": [
+        -1.2,
+        0.287,
+        1.519
+      ],
+      "dir": [
+        0,
+        -0.031,
+        -1
+      ],
+      "rat": [
+        -1.2,
+        0,
+        0.85
+      ],
+      "clear": true,
+      "simT": 15.633,
+      "mean": 0.197,
+      "dark": 0.12,
+      "verdict": "ok",
+      "rgb": [
+        48.041,
+        49.701,
+        53.971
+      ],
+      "bytes": 205992
+    },
+    "kitchen_under_counter": {
+      "view": "kitchen",
+      "pose": "under_counter",
+      "region": "ramen_kitchen",
+      "cam": [
+        -2.086,
+        0.219,
+        -1.15
+      ],
+      "dir": [
+        0.997,
+        0.082,
+        0
+      ],
+      "rat": [
+        -1.4,
+        0,
+        -1.15
+      ],
+      "clear": true,
+      "simT": 16.317,
+      "mean": 0.233,
+      "dark": 0.08,
+      "verdict": "ok",
+      "rgb": [
+        59.225,
+        58.667,
+        60.319
+      ],
+      "bytes": 231756
+    },
+    "kitchen_fridge": {
+      "view": "kitchen",
+      "pose": "fridge",
+      "region": "ramen_kitchen",
+      "cam": [
+        0.941,
+        0.192,
+        -0.373
+      ],
+      "dir": [
+        0.802,
+        0.129,
+        -0.584
+      ],
+      "rat": [
+        1.5,
+        0,
+        -0.78
+      ],
+      "clear": true,
+      "simT": 17,
+      "mean": 0.217,
+      "dark": 0.06,
+      "verdict": "ok",
+      "rgb": [
+        56.816,
+        54.382,
+        54.372
+      ],
+      "bytes": 221345
+    },
+    "sg_night_rain_m04_start": {
+      "view": "sg_night_rain",
+      "pose": "m04_start",
+      "region": "shotengai",
+      "cam": [
+        6,
+        0.219,
+        -3.486
+      ],
+      "dir": [
+        0,
+        0.082,
+        0.997
+      ],
+      "rat": [
+        6,
+        0,
+        -2.8
+      ],
+      "clear": true,
+      "simT": 21.633,
+      "mean": 0.153,
+      "dark": 0.36,
+      "verdict": "ok",
+      "rgb": [
+        57.515,
+        34.046,
+        28.28
+      ],
+      "bytes": 161709
+    },
+    "sg_night_rain_lantern_line": {
+      "view": "sg_night_rain",
+      "pose": "lantern_line",
+      "region": "shotengai",
+      "cam": [
+        8.471,
+        2.453,
+        -1.102
+      ],
+      "dir": [
+        -0.642,
+        -0.087,
+        0.762
+      ],
+      "rat": [
+        8.048,
+        2.133,
+        -0.599
+      ],
+      "clear": true,
+      "simT": 22.317,
+      "mean": 0.136,
+      "dark": 0.45,
+      "verdict": "ok",
+      "rgb": [
+        45.44,
+        31.459,
+        31.221
+      ],
+      "bytes": 147563
+    },
+    "sg_night_rain_noren": {
+      "view": "sg_night_rain",
+      "pose": "noren",
+      "region": "shotengai",
+      "cam": [
+        6,
+        0.122,
+        -0.551
+      ],
+      "dir": [
+        0,
+        0.238,
+        -0.971
+      ],
+      "rat": [
+        6,
+        0,
+        -1.25
+      ],
+      "clear": true,
+      "simT": 23,
+      "mean": 0.107,
+      "dark": 0.49,
+      "verdict": "ok",
+      "rgb": [
+        46.348,
+        22.463,
+        12.579
+      ],
+      "bytes": 190239
+    },
+    "sg_night_clear_noren": {
+      "view": "sg_night_clear",
+      "pose": "noren",
+      "region": "shotengai",
+      "cam": [
+        6,
+        0.122,
+        -0.551
+      ],
+      "dir": [
+        0,
+        0.238,
+        -0.971
+      ],
+      "rat": [
+        6,
+        0,
+        -1.25
+      ],
+      "clear": true,
+      "simT": 27.633,
+      "mean": 0.117,
+      "dark": 0.49,
+      "verdict": "ok",
+      "rgb": [
+        49.771,
+        24.791,
+        15.324
+      ],
+      "bytes": 189917
+    },
+    "sg_night_clear_drain_grate": {
+      "view": "sg_night_clear",
+      "pose": "drain_grate",
+      "region": "shotengai",
+      "cam": [
+        9.181,
+        0.287,
+        0.1
+      ],
+      "dir": [
+        1,
+        -0.031,
+        0
+      ],
+      "rat": [
+        9.85,
+        0,
+        0.1
+      ],
+      "clear": true,
+      "simT": 28.317,
+      "mean": 0.138,
+      "dark": 0.3,
+      "verdict": "ok",
+      "rgb": [
+        56.161,
+        29.406,
+        23.658
+      ],
+      "bytes": 198066
+    },
+    "sg_night_clear_vending_row": {
+      "view": "sg_night_clear",
+      "pose": "vending_row",
+      "region": "shotengai",
+      "cam": [
+        6.15,
+        0.219,
+        1.514
+      ],
+      "dir": [
+        0,
+        0.082,
+        0.997
+      ],
+      "rat": [
+        6.15,
+        0,
+        2.2
+      ],
+      "clear": true,
+      "simT": 29,
+      "mean": 0.409,
+      "dark": 0.1,
+      "verdict": "ok",
+      "rgb": [
+        115.909,
+        100.333,
+        104.266
+      ],
+      "bytes": 132638
+    },
+    "alley_m05_start": {
+      "view": "alley",
+      "pose": "m05_start",
+      "region": "back_alley",
+      "cam": [
+        0.369,
+        0.419,
+        0.482
+      ],
+      "dir": [
+        0.989,
+        0.083,
+        -0.119
+      ],
+      "rat": [
+        1.05,
+        0.2,
+        0.4
+      ],
+      "clear": true,
+      "simT": 33.633,
+      "mean": 0.18,
+      "dark": 0.11,
+      "verdict": "ok",
+      "rgb": [
+        63.172,
+        42.038,
+        28.96
+      ],
+      "bytes": 197200
+    },
+    "alley_crates": {
+      "view": "alley",
+      "pose": "crates",
+      "region": "back_alley",
+      "cam": [
+        6.231,
+        0.931,
+        0.732
+      ],
+      "dir": [
+        0.561,
+        0.107,
+        0.821
+      ],
+      "rat": [
+        6.62,
+        0.726,
+        1.3
+      ],
+      "clear": true,
+      "simT": 34.317,
+      "mean": 0.229,
+      "dark": 0.05,
+      "verdict": "ok",
+      "rgb": [
+        79.268,
+        54.186,
+        33.168
+      ],
+      "bytes": 221272
+    },
+    "alley_kitchen_door": {
+      "view": "alley",
+      "pose": "kitchen_door",
+      "region": "back_alley",
+      "cam": [
+        4.897,
+        0.399,
+        -0.522
+      ],
+      "dir": [
+        0.149,
+        0.083,
+        -0.985
+      ],
+      "rat": [
+        5,
+        0.18,
+        -1.2
+      ],
+      "clear": true,
+      "simT": 35,
+      "mean": 0.227,
+      "dark": 0.09,
+      "verdict": "ok",
+      "rgb": [
+        82.816,
+        52.964,
+        27.401
+      ],
+      "bytes": 218518
+    }
+  }
+}

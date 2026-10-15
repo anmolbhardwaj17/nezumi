@@ -64,6 +64,7 @@ import type { FreezeApi } from '../ui/freezeFrame';
 import { bakeStatus, reapplyBake, removeBake, sampleBake, setBakeAmount, setBakeLook, setBakeShader } from '../render/bake';
 import { ProbeSystem, probeSample, probeStatus, sampleProbeGrid, setProbeShader } from '../render/probes';
 import { encodeBake } from '../render/bakeData';
+import { setPackedRoughnessOn } from '../render/roughness';
 import { encodeProbes } from '../render/probeData';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
@@ -2326,6 +2327,10 @@ export class RegionRuntime {
     // P2B-006 baked light: what the build hook did (`state`, hashes, ms); `{on}` fades it in or out without a recompile (A/B
     // in one page); `{op: 'compute'}` traces a new bake of the current build (the bake tool, `harness/bin/bakelight.mjs`, on a
     // page with `?bake=0`), loaded on demand so normal play never fetches the tracer.
+    if (cmd === 'roughness' && this.built) {
+      // P2B-008 debug A/B: packed roughness patch on or off for every material of the region (`{on}`), else the status.
+      return setPackedRoughnessOn(this.built.root, typeof a['on'] === 'boolean' ? a['on'] : null);
+    }
     if (cmd === 'bake' && this.built) {
       const built = this.built;
       if (a['op'] === 'compute') {
