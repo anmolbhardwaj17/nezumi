@@ -497,6 +497,10 @@ try {
   await goto(exitA[0], exitA[2], { tol: 0.06, keep: true, done: () => region() !== ID });
   stop();
   const upDone = await arrive(up, 'ramen_kitchen');
+  // P2B-010: the kitchen's grade LUT was built in the background build (the build hook), the hand over only fades to it.
+  const gradeUp = D.region('grade');
+  note(`grade at the hand over: ${gradeUp.from} > ${gradeUp.to}, blend ${gradeUp.blend} over ${gradeUp.fadeSec} s, LUTs built late ${gradeUp.lateBuilds}`);
+  if (gradeUp.built && gradeUp.lateBuilds > 0) return fail(`a grade LUT was built when it was first shown, not in the background build (${gradeUp.lateBuilds})`);
   await S.waitSim(1.0);
   rec.on = false;
   const upFrames = rec.frames.splice(0);

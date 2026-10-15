@@ -13,6 +13,8 @@ import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type Reso
 import { RainFx } from './weather';
 import { reflectWet } from './ssrMarker';
 import { CARD_GAIN_UNDER_SSR, updateReflectionCards } from './reflectionCards';
+import { GradeRuntime } from './gradePass';
+import { GRADE_FADE, type Grade } from './grade';
 
 /** What a scene needs from the render system besides its objects. */
 export interface SceneLookSetup {
@@ -37,6 +39,8 @@ export interface SceneLookSetup {
   ao?: boolean;
   /** P2B-009: the floor turns wet with the weather, so the SSR (High) and the reflection cards (Medium) mirror on it. */
   wetFloor?: boolean;
+  /** P2B-010: the region id the colour grade is keyed by (grades.json `region/time/weather`); none is the neutral grade. */
+  region?: string;
 }
 
 /**
@@ -71,6 +75,42 @@ export class RenderSystem {
   /** Debug only (P2B-003 cost ablation): the post stack's SMAA or bloom off and on. */
   debugPost(opts: { smaa?: boolean; bloom?: boolean }): void {
     this.post?.debugToggle(opts);
+  }
+
+  /**
+   * P2B-010 colour grade: the LUTs and the cross-fade (outlive a post stack rebuild). `?grade=off` builds the post stack
+   * without the LUT (exactly the stack before P2B-010: the old per time saturation in the sepia effect).
+   */
+  readonly grade = new GradeRuntime();
+  private readonly gradeOff: boolean = typeof location !== 'undefined' && new URLSearchParams(location.search).get('grade') === 'off';
+  /** The fade the next `applyVariant` uses for a new grade (set by `setScene`: a region swap), null: a weather change. */
+  private gradeFadeNext: number | null = null;
+  private gradeSim: number | null = null;
+
+  /** P2B-010 build hook: builds and uploads the LUT `region` will use (null on Low or with `?grade=off`: no LUT). */
+  gradePrepare(region: string, variant: RegionVariant): string | null {
+    if (!this.quality.post || this.gradeOff) return null;
+    return this.grade.prepare(region, variant, this.renderer);
+  }
+
+  /**
+   * P7-097 hook: a cutscene shot or end card grade over the region's (a grades.json key such as `time:dawn` or a partial
+   * grade over neutral, e.g. `{gain: [1.15, 1.15, 1.15], toe: 0.1}` to lift a dim shot); null goes back to the region's.
+   * Render only, like `setExposureScale`: the light gem never sees it.
+   */
+  setGradeOverride(g: string | Partial<Grade> | null, fadeSec: number = GRADE_FADE.region): void {
+    this.grade.setOverride(g, fadeSec);
+  }
+
+  /** Debug (`region('grade')`): the active key and blend; `{on}` takes the LUT out of the pass and back (A/B). */
+  debugGrade(opts: { on?: boolean; override?: string | Partial<Grade> | null; fade?: number } = {}): Record<string, unknown> {
+    const lut = this.post?.lut ?? null;
+    if (typeof opts.on === 'boolean' && lut && lut.on !== opts.on) {
+      lut.setOn(opts.on);
+      this.applyPostLook(this.scene && this.setup ? this.look : null);
+    }
+    if (opts.override !== undefined) this.grade.setOverride(opts.override, opts.fade ?? GRADE_FADE.region);
+    return { ...this.grade.info(), quality: this.quality.level, built: lut !== null, on: lut?.on ?? false, off: this.gradeOff, lutKB: lut ? Math.round(this.grade.bytes() / 1024) : 0 };
   }
 
   /** `?ao=` (P2B-005): the AO the page builds whatever the preset says (`off` is the no AO look proof), else null. */
@@ -127,6 +167,7 @@ export class RenderSystem {
 
   constructor(parent: HTMLElement, level: QualityLevel) {
     this.quality = QUALITY_PRESETS[level];
+    this.grade.setActive(this.quality.post && !this.gradeOff);
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(effectivePixelRatio(window.devicePixelRatio, this.quality, window.innerWidth, window.innerHeight, renderScaleFor(this.quality.level)));
     this.renderer.shadowMap.enabled = true;
@@ -139,7 +180,9 @@ export class RenderSystem {
   }
 
   /** Switches the scene being rendered. `setup` is given for regions (lighting rig, rain, wetness); null for plain scenes. */
-  setScene(scene: THREE.Scene, camera: THREE.PerspectiveCamera, setup: SceneLookSetup | null): void {
+  setScene(scene: THREE.Scene, camera: THREE.PerspectiveCamera, setup: SceneLookSetup | null, opts: { gradeFade?: number } = {}): void {
+    // P2B-010: a region swap fades the grade over `gradeFade` (a connector hand over), any other load cuts to it.
+    this.gradeFadeNext = opts.gradeFade ?? 0;
     // The old rain goes after the new one exists (P2-076): three numbers a shader's code by the materials alive that use it,
     // so disposing the only rain material first gave the new one fresh numbers and a program compile in the swap frame.
     const oldRain = this.rain;
@@ -253,8 +296,14 @@ export class RenderSystem {
   }
 
   applyVariant(variant: RegionVariant): void {
+    const eraChange = variant.era !== this.variant.era;
     this.variant = variant;
     this.look = this.lookFor(variant, this.setup);
+    // P2B-010: the grade of this region and look. A region swap fades as `setScene` said; a weather or time change in a
+    // region fades over 3 s; the era (flashback) cuts with its sepia.
+    const fade = this.gradeFadeNext ?? (eraChange ? 0 : GRADE_FADE.weather);
+    this.gradeFadeNext = null;
+    this.grade.target(this.setup ? (this.setup.region ?? null) : null, variant, fade);
     if (!this.scene || !this.setup || !this.rig) return;
     const l = this.look;
     this.rig.apply(l.lighting, true);
@@ -332,7 +381,8 @@ export class RenderSystem {
       vignette: l.lighting.vignette,
       sepia: l.flashback ? 1 : 0,
       grain: l.grain,
-      saturation: l.lighting.saturation,
+      // P2B-010: with the grade LUT on, the time's saturation is in the LUT (grades.json `times`), so not applied twice.
+      saturation: this.post.lut?.on ? 1 : l.lighting.saturation,
     });
   }
 
@@ -343,6 +393,7 @@ export class RenderSystem {
     this.renderer.setSize(this.size.x, this.size.y);
     this.post?.dispose();
     this.post = null;
+    this.grade.setActive(false); // Low: no LUT; ensurePost turns it back on with a stack that has one
     this.ensurePost(); // builds with the scene and camera already set
     // Rig and rain buffers are sized per preset; the active region is rebuilt by its owner (see RegionRuntime).
     this.applyVariant(this.variant);
@@ -350,7 +401,8 @@ export class RenderSystem {
 
   private ensurePost(): void {
     if (this.post || !this.quality.post || !this.scene || !this.camera) return;
-    this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality, this.aoOverride);
+    this.post = new PostStack(this.renderer, this.scene, this.camera, this.quality, this.aoOverride, this.gradeOff ? null : this.grade);
+    this.grade.setActive(this.post.lut !== null);
     this.post.setSize(this.size.x, this.size.y);
   }
 
@@ -878,6 +930,9 @@ export class RenderSystem {
     camera.getWorldPosition(this.camScratch);
     const cardGain = this.cardsPin === false || this.quality.reflections === 'none' ? 0 : this.quality.reflections === 'ssr' ? CARD_GAIN_UNDER_SSR : 1;
     updateReflectionCards(scene, this.camScratch, dt, this.reflectK, this.setup?.wetFloor ? this.reflectK : 1, cardGain, this.clearance);
+    // P2B-010: the grade fade runs on the sim clock (a held sim holds it, so shots repeat); a clock reset counts as no time.
+    this.grade.update(this.gradeSim === null ? 0 : simTime - this.gradeSim, this.post?.lut ?? null);
+    this.gradeSim = simTime;
     this.renderer.info.reset();
     // Debug (P2B-003, `region('gpuStress', {n})`): the frame drawn n times, so the GPU runs flat out at its top clock and
     // `debug.perf` GPU ms over n is what one frame costs (at 60 fps a light frame lets the GPU clock down and its ms say little).

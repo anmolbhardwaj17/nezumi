@@ -17,6 +17,12 @@
 //       at full clock), the number the gate and every before/after compare use, and `vsBase`: the change against the same row
 //       of --base <set> (default before_v2, the phase-P2 baseline, when that file exists and is not the set being written).
 //   node harness/bin/lookproof.mjs --check    validates poses.json (exit 1 on any problem)
+//   node harness/bin/lookproof.mjs --grades [--shoot] [--set grade_on] [--base grade_base] [--no-build]
+//       P2B-010: the colour grade table. --shoot first takes both sets in one sitting from one build: <base> with
+//       `?grade=off` (no LUT: the post stack before P2B-010, exactly HEAD's) and <set> with the grades. Each look proof shot
+//       records the grade key on screen; every grade of src/data/grades.json is checked on the poses where it is active:
+//       near black within 5 points and mean luminance within 0.03 of the base shot (exit 1 above). A grade with no pose
+//       is listed as such.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -145,7 +151,7 @@ async function runSet(set) {
     const file = path.join(raw, `look_${name}.png`);
     const lc = await measure(file);
     const s = got.get(name);
-    items.push({ name, raw: file, rec: { view: s.view, pose: s.pose, region: s.region, cam: s.cam, dir: s.dir, rat: s.rat, clear: s.clear, simT: s.t ?? null, mean: lc.mean, dark: lc.dark, verdict: lc.verdict, rgb: await channelMeans(file) } });
+    items.push({ name, raw: file, rec: { view: s.view, pose: s.pose, region: s.region, cam: s.cam, dir: s.dir, rat: s.rat, clear: s.clear, simT: s.t ?? null, grade: s.grade ?? null, mean: lc.mean, dark: lc.dark, verdict: lc.verdict, rgb: await channelMeans(file) } });
   }
   // Every png of the set counts toward the budget (with --views the others stay as they are).
   const others = Object.keys(prev.shots).filter((n) => !want.includes(n)).reduce((a, n) => a + (fs.existsSync(path.join(out, `${n}.png`)) ? fs.statSync(path.join(out, `${n}.png`)).size : 0), 0);
@@ -374,6 +380,75 @@ async function perfRun(set) {
   for (const r of over) console.log(`  ${r.region} ${r.preset}: ${r.over.join('; ')}`);
 }
 
+/** P2B-010 limits of a grade against the same shot without it: near black fraction (points) and mean luminance. */
+export const GRADE_LIMITS = { dark: 0.05, mean: 0.03 };
+
+/** Every grade key of a grades.json document: `time:<t>` for each default, then each override key. */
+export function gradeKeys(doc) {
+  return [...Object.keys(doc.times || {}).map((t) => `time:${t}`), ...Object.keys(doc.overrides || {}).filter((k) => !k.startsWith('_'))];
+}
+
+/**
+ * The grade table (pure, for the test): for each grade key the shots of `graded` where it was on screen, each against the
+ * same shot of `base` (no grade). Returns rows and the problems over `limits`.
+ */
+export function gradeTable(doc, base, graded, limits = GRADE_LIMITS) {
+  const problems = [];
+  const rows = [];
+  for (const key of gradeKeys(doc)) {
+    const shots = [];
+    for (const [name, g] of Object.entries(graded.shots || {})) {
+      if (g.grade !== key) continue;
+      const b = base.shots?.[name];
+      if (!b) {
+        problems.push(`${key}: ${name} has no base shot`);
+        continue;
+      }
+      const dDark = g.dark - b.dark;
+      const dMean = g.mean - b.mean;
+      const ok = Math.abs(dDark) <= limits.dark + 1e-9 && Math.abs(dMean) <= limits.mean + 1e-9;
+      if (!ok) problems.push(`${key}: ${name} near black ${(b.dark * 100).toFixed(1)}% to ${(g.dark * 100).toFixed(1)}%, mean ${b.mean.toFixed(3)} to ${g.mean.toFixed(3)}`);
+      shots.push({ name, baseMean: b.mean, mean: g.mean, dMean, baseDark: b.dark, dark: g.dark, dDark, ok });
+    }
+    const worst = (k) => shots.reduce((m, x) => (Math.abs(x[k]) > Math.abs(m) ? x[k] : m), 0);
+    rows.push({ key, shots, worstDark: worst('dDark'), worstMean: worst('dMean'), ok: shots.every((x) => x.ok) });
+  }
+  const unknown = [...new Set(Object.values(graded.shots || {}).map((g) => g.grade).filter((k) => k && !gradeKeys(doc).includes(k)))];
+  for (const k of unknown) problems.push(`shots with grade ${k}, which is not in grades.json`);
+  return { rows, problems };
+}
+
+async function gradesRun() {
+  const setName = String(args.set || 'grade_on');
+  const baseName = String(args.base || 'grade_base');
+  if (args.shoot) {
+    const q = process.env.NEZUMI_QUERY;
+    process.env.NEZUMI_QUERY = [q, 'grade=off'].filter(Boolean).join('&');
+    await runSet(baseName);
+    if (q === undefined) delete process.env.NEZUMI_QUERY;
+    else process.env.NEZUMI_QUERY = q;
+    args['no-build'] = true; // the same build for both sets
+    await runSet(setName);
+  }
+  const doc = readJSON(path.join(ROOT, 'src', 'data', 'grades.json'));
+  const base = readJSON(path.join(resolveSet(baseName), 'shots.json'), null);
+  const graded = readJSON(path.join(resolveSet(setName), 'shots.json'), null);
+  if (!base || !graded) die(`--grades needs both sets (${baseName}, ${setName}): run with --shoot`);
+  if (Object.values(base.shots).some((x) => x.grade)) die(`${baseName} was shot with a grade on (it must be the ?grade=off set)`);
+  const { rows, problems } = gradeTable(doc, base, graded);
+  console.log(`\nGRADES ${setName} vs ${baseName} (no grade, commit ${base.commit}${base.dirty ? ' dirty' : ''}, ${base.madeAt}); limits: near black ${GRADE_LIMITS.dark * 100} points, mean ${GRADE_LIMITS.mean}`);
+  console.log(`  ${'grade'.padEnd(30)} ${'shot'.padEnd(30)} ${'mean'.padStart(14)} ${'d'.padStart(7)} ${'near black'.padStart(13)} ${'d'.padStart(7)}`);
+  for (const r of rows) {
+    if (!r.shots.length) {
+      console.log(`  ${r.key.padEnd(30)} (no look_proof pose)`);
+      continue;
+    }
+    for (const x of r.shots) console.log(`  ${r.key.padEnd(30)} ${x.name.padEnd(30)} ${`${x.baseMean.toFixed(3)} > ${x.mean.toFixed(3)}`.padStart(14)} ${(x.dMean >= 0 ? '+' : '') + x.dMean.toFixed(3)} ${`${(x.baseDark * 100).toFixed(1)} > ${(x.dark * 100).toFixed(1)}%`.padStart(13)} ${((x.dDark >= 0 ? '+' : '') + (x.dDark * 100).toFixed(1)).padStart(7)}${x.ok ? '' : '  OVER'}`);
+  }
+  console.log(`\nLOOKPROOF GRADES: ${problems.length ? `FAIL (${problems.length})\n  ${problems.join('\n  ')}` : 'OK'}`);
+  if (problems.length) process.exit(1);
+}
+
 const args = parseArgs(process.argv.slice(2));
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
@@ -381,11 +456,12 @@ if (isMain) {
     const errs = validatePoses(loadPoses());
     console.log(errs.length ? `poses.json: ${errs.length} problem(s)\n  ${errs.join('\n  ')}` : 'poses.json: ok');
     process.exit(errs.length ? 1 : 0);
-  } else if (args.set) await runSet(String(args.set));
+  } else if (args.grades) await gradesRun();
+  else if (args.set) await runSet(String(args.set));
   else if (args.sheet) await sheets();
   else if (args.diff) diff();
   else if (args.perf) await perfRun(String(args.perf));
   else {
-    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 19).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 25).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   }
 }

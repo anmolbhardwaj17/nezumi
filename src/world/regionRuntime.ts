@@ -67,6 +67,7 @@ import { encodeBake } from '../render/bakeData';
 import { cardsOf } from '../render/reflectionCards';
 import { setPackedRoughnessOn } from '../render/roughness';
 import { encodeProbes } from '../render/probeData';
+import { GRADE_FADE } from '../render/grade';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -157,6 +158,7 @@ const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setSc
   ...(built.rim ? { rim: built.rim } : {}),
   ...(built.ao === false ? { ao: false } : {}),
   wetFloor: built.wetFloor ?? built.indoor !== true,
+  region: built.id,
 });
 
 /** P2-076: a `pass` trip (debug) stays in the connector at least this long before it hands over (s of sim). */
@@ -555,7 +557,8 @@ export class RegionRuntime {
     this.applyPose(world, 'default');
     this.render.variant = variant;
     this.sceneSetup = setupOf(built);
-    this.render.setScene(scene, camera, this.sceneSetup);
+    // P2B-010: a background hand over (a connector trip) cross-fades the colour grade; a plain load cuts to it.
+    this.render.setScene(scene, camera, this.sceneSetup, { gradeFade: background ? GRADE_FADE.region : 0 });
     lap('setScene');
     this.onWorld(world, id);
     lap('onWorld');
@@ -2340,6 +2343,15 @@ export class RegionRuntime {
     // P2B-006 baked light: what the build hook did (`state`, hashes, ms); `{on}` fades it in or out without a recompile (A/B
     // in one page); `{op: 'compute'}` traces a new bake of the current build (the bake tool, `harness/bin/bakelight.mjs`, on a
     // page with `?bake=0`), loaded on demand so normal play never fetches the tracer.
+    if (cmd === 'grade') {
+      // P2B-010 probe: the active grade key and blend; `{on}` A/B (the LUT out of the pass and back), `{override, fade}`
+      // the P7-097 cutscene hook (a grades.json key or a partial grade; null back to the region's).
+      return this.render.debugGrade({
+        ...(typeof a['on'] === 'boolean' ? { on: a['on'] } : {}),
+        ...(a['override'] !== undefined ? { override: a['override'] as NonNullable<Parameters<RenderSystem['debugGrade']>[0]>['override'] } : {}),
+        ...(typeof a['fade'] === 'number' ? { fade: a['fade'] } : {}),
+      });
+    }
     if (cmd === 'reflections') {
       // P2B-009 debug A/B: `{ssr}` / `{cards}` pin either off (false) or back to the look (null); reports what is built.
       const info = this.render.debugReflections({

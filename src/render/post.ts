@@ -19,6 +19,7 @@ import { type AoMode, aoModeFor, type QualityPreset } from './quality';
 import { LeanAo } from './ao';
 import { SsrSystem } from './ssr';
 import { skipInReflections } from './puddle';
+import { GradeEffect, type GradeRuntime } from './gradePass';
 
 /** Flashback grade: maps luminance onto the sepia_dark to sepia_light ramp from STYLE_BIBLE. */
 class SepiaGradeEffect extends Effect {
@@ -89,7 +90,8 @@ export interface PostLook {
 
 /**
  * Post stack: HDR scene, then one pass of selective bloom (luminance threshold so only emissives and hot highlights
- * bloom), ACES tone mapping, flashback grade, vignette, grain; then SMAA. Only built for presets with `post`.
+ * bloom), ACES tone mapping, the colour grade LUT (P2B-010, `gradePass.ts`), flashback grade, vignette, grain; then SMAA.
+ * Only built for presets with `post`.
  */
 export class PostStack {
   readonly composer: EffectComposer;
@@ -97,6 +99,8 @@ export class PostStack {
   private readonly bloom: BloomEffect;
   private readonly vignette: VignetteEffect;
   private readonly grade: SepiaGradeEffect;
+  /** P2B-010 colour grade (3D LUT after the tone map), null with `?grade=off` (the stack before P2B-010). */
+  readonly lut: GradeEffect | null;
   private readonly noise: NoiseEffect;
   private readonly mainPass: EffectPass;
   private readonly smaaPass: EffectPass | null;
@@ -107,7 +111,7 @@ export class PostStack {
   readonly ssr: SsrSystem | null;
   private ssrSkip: (() => void) | null = null;
 
-  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset, aoOverride: AoMode | null = null) {
+  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset, aoOverride: AoMode | null = null, gradeLuts: GradeRuntime | null = null) {
     // HDR frame buffers stay RGBA16F: R11G11B10F halves them but its conversion rounds down, which darkened the whole
     // picture by about 1.5/255 (measured). The bloom targets are blurred glow, so those use the compact format.
     this.compact = renderer.extensions.has('EXT_color_buffer_float');
@@ -130,7 +134,10 @@ export class PostStack {
     const first: Effect[] = [];
     if (this.ao) first.push(this.ao.effect);
     if (this.ssr) first.push(this.ssr.effect);
-    this.mainPass = new EffectPass(camera, ...first, this.bloom, tone, this.grade, this.vignette, this.noise);
+    // P2B-010: the grade LUT right after the tone map (it works on display values, the sepia and vignette after it as before).
+    this.lut = gradeLuts ? new GradeEffect(gradeLuts.identityTexture) : null;
+    const graded: Effect[] = this.lut ? [tone, this.lut] : [tone];
+    this.mainPass = new EffectPass(camera, ...first, this.bloom, ...graded, this.grade, this.vignette, this.noise);
     this.composer.addPass(this.renderPass);
     if (this.ao) {
       // P2B-005: the output buffer only ever holds the main pass's tone mapped colour (SMAA reads it and draws to the

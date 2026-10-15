@@ -1,7 +1,7 @@
 // P2B-002 look proof: poses.json validation (unknown region, variant or pose anchor fails), the set diff and the perf budget notes.
 import { describe, it, expect } from 'vitest';
 import { loadPoses, validatePoses, anchorNames, knownRegions } from './lookposes.mjs';
-import { diffSets, overBudget } from './lookproof.mjs';
+import { diffSets, overBudget, gradeTable, gradeKeys } from './lookproof.mjs';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -77,5 +77,23 @@ describe('look proof perf budget notes', () => {
     expect(overBudget(row)).toEqual(['p95 frame 18.2 ms over 16.6 (gpu)', '260 draw calls (limit 250)']);
     expect(overBudget({ ...row, preset: 'high', frameP95: 12, gate: 'ok' })).toEqual([]);
     expect(overBudget({ ...row, preset: 'high', frameP95: 12, gate: 'ok', triangles: 1_100_000, gpuMB: 400 })).toEqual(['1100k triangles (limit 1000k)', '400 MB GPU memory (limit 384)']);
+  });
+});
+
+describe('gradeTable (P2B-010)', () => {
+  const doc = { times: { night: {}, day: {} }, overrides: { _note: 'x', 'den/night/*': {} } };
+  const base = { shots: { a: { mean: 0.12, dark: 0.4 }, b: { mean: 0.1, dark: 0.5 }, c: { mean: 0.2, dark: 0.3 } } };
+  it('groups shots by the grade on screen and checks them against the base', () => {
+    expect(gradeKeys(doc)).toEqual(['time:night', 'time:day', 'den/night/*']);
+    const graded = { shots: { a: { mean: 0.13, dark: 0.42, grade: 'den/night/*' }, b: { mean: 0.11, dark: 0.52, grade: 'den/night/*' }, c: { mean: 0.2, dark: 0.3, grade: 'time:night' } } };
+    const t = gradeTable(doc, base, graded);
+    expect(t.problems).toEqual([]);
+    expect(t.rows.map((r) => [r.key, r.shots.length])).toEqual([['time:night', 1], ['time:day', 0], ['den/night/*', 2]]);
+  });
+  it('fails a shot over the limits and a grade not in the book', () => {
+    const graded = { shots: { a: { mean: 0.16, dark: 0.4, grade: 'den/night/*' }, b: { mean: 0.1, dark: 0.56, grade: 'den/night/*' }, c: { mean: 0.2, dark: 0.3, grade: 'x/y/z' } } };
+    const t = gradeTable(doc, base, graded);
+    expect(t.problems.length).toBe(3);
+    expect(t.problems.join()).toMatch(/x\/y\/z/);
   });
 });

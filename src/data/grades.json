@@ -1,0 +1,131 @@
+{
+ "_doc": "P2B-010 colour grades (src/render/grade.ts). A grade is {lift, gamma, gain, saturation, contrast, shadowTint, highlightTint, toe, shoulder}; tints keep luminance (only their hue and amount count). `times` are the defaults per time of day (their saturation is the old per time post saturation). `overrides` are keyed region/time/weather (any part may be *): the most specific key wins and is filled over its time's default (base: neutral starts from no grade). Keep every grade within 5 points of near black and 0.03 of mean luminance of the no grade shots (lookproof.mjs --grades). Colours come from the STYLE_BIBLE palette: ink, night, sodium #FF9E3D, neon_cyan #2EE6D6, neon_magenta #FF3D8B, moss #5E7A4C, day_sky #B9C3CC.",
+ "times": {
+  "night": {
+   "saturation": 1.05,
+   "contrast": 1.03,
+   "shadowTint": {
+    "color": "#2a3d78",
+    "amount": 0.05
+   },
+   "highlightTint": {
+    "color": "#ff9e3d",
+    "amount": 0.03
+   }
+  },
+  "dusk": {
+   "saturation": 1.05,
+   "contrast": 1.02,
+   "shadowTint": {
+    "color": "#6a3a8a",
+    "amount": 0.06
+   },
+   "highlightTint": {
+    "color": "#ff8a4a",
+    "amount": 0.05
+   }
+  },
+  "dawn": {
+   "saturation": 0.9,
+   "contrast": 1.0,
+   "shadowTint": {
+    "color": "#5a7fc0",
+    "amount": 0.06
+   },
+   "highlightTint": {
+    "color": "#ffc58a",
+    "amount": 0.04
+   }
+  },
+  "day": {
+   "saturation": 0.72,
+   "contrast": 0.98,
+   "shadowTint": {
+    "color": "#8fa3b8",
+    "amount": 0.02
+   },
+   "highlightTint": {
+    "color": "#b9c3cc",
+    "amount": 0.0
+   }
+  }
+ },
+ "overrides": {
+  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp).",
+  "den/night/*": {
+   "saturation": 1.06,
+   "shadowTint": {
+    "color": "#c8743a",
+    "amount": 0.065
+   },
+   "highlightTint": {
+    "color": "#2ee6d6",
+    "amount": 0.05
+   }
+  },
+  "_kitchen": "Cool green shadows under the steel, amber highs from the fridge leak and the pilot glow.",
+  "ramen_kitchen/night/*": {
+   "saturation": 1.04,
+   "contrast": 1.04,
+   "shadowTint": {
+    "color": "#3f8a62",
+    "amount": 0.065
+   },
+   "highlightTint": {
+    "color": "#ff9e3d",
+    "amount": 0.06
+   }
+  },
+  "_shotengai_night": "Neon noir: magenta in the shadows, cyan on the highs.",
+  "shotengai/night/*": {
+   "saturation": 1.07,
+   "contrast": 1.04,
+   "shadowTint": {
+    "color": "#e040c0",
+    "amount": 0.075
+   },
+   "highlightTint": {
+    "color": "#2ee6d6",
+    "amount": 0.07
+   }
+  },
+  "_shotengai_dawn": "Cold blue shadows and a warm low sun.",
+  "shotengai/dawn/*": {
+   "saturation": 0.9,
+   "contrast": 1.02,
+   "shadowTint": {
+    "color": "#4d7fd0",
+    "amount": 0.1
+   },
+   "highlightTint": {
+    "color": "#ffb565",
+    "amount": 0.05
+   }
+  },
+  "_alley": "Heavy rain: washed out, everything under the one sodium lamp.",
+  "back_alley/night/heavy_rain": {
+   "saturation": 0.7,
+   "contrast": 1.02,
+   "shadowTint": {
+    "color": "#ff9e3d",
+    "amount": 0.06
+   },
+   "highlightTint": {
+    "color": "#ff9e3d",
+    "amount": 0.1
+   }
+  },
+  "_art_bench": "Delivered art shown as it is: the time's saturation only (exactly the post look before P2B-010).",
+  "art_bench/*/*": {
+   "contrast": 1.0,
+   "shadowTint": {
+    "color": "#808080",
+    "amount": 0
+   },
+   "highlightTint": {
+    "color": "#808080",
+    "amount": 0
+   }
+  }
+ }
+}
