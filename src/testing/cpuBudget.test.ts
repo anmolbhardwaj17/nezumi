@@ -25,7 +25,9 @@ describe('CPU budgets (P2B-108)', () => {
     expect(one.units).toBeLessThan(6.5);
     const ratio = three.units / one.units;
     expect(ratio, `${three.units.toFixed(2)} cu / ${one.units.toFixed(2)} cu`).toBeGreaterThan(2.2);
-    expect(ratio).toBeLessThan(4);
+    // Upper bound is loose: when load falls during the run, the calibration loop gets faster and the
+    // ratio overshoots (4.5 seen once at a falling load of 33 to 7). The guard that matters is the lower bound.
+    expect(ratio).toBeLessThan(5.5);
   });
 
   it('the navmesh budget passes the real build and fails it three times slower', async () => {
