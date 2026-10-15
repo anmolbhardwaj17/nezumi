@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T19:16:50.438Z",
+  "updated": "2026-10-15T19:16:55.661Z",
   "phases": [
     {
       "id": "P0",
@@ -7023,12 +7023,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-011: a file loop's gain is fixed at start (does not follow distance or volume; blip loops do); the mixer owns this. Probe occlusion, send and reverb read 0/none until those systems exist."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-15T19:16:55.661Z"
     },
     {
       "id": "P2B-013",
