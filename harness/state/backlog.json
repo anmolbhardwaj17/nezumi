@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T06:50:15.478Z",
+  "updated": "2026-10-15T06:51:00.099Z",
   "phases": [
     {
       "id": "P0",
@@ -6895,14 +6895,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-003: kitchen High builds one 1024 px reflection per puddle; merge them (createPuddleSet).",
         "From P2B-003: shotengai_west_medium_dpr2 GPU memory is 255.6 MB against the 256 MB Medium budget (textures 244.7 MB, up 10.6 MB with Anmol's new art). Packing roughness maps must free memory, not add; the next shotengai texture on Medium goes over otherwise."
       ],
       "created": "2026-10-14T15:58:05.215Z",
-      "order": 80
+      "order": 80,
+      "started": "2026-10-15T06:51:00.098Z"
     },
     {
       "id": "P2B-009",
