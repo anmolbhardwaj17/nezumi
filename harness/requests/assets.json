@@ -7862,7 +7862,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:48.974Z"
+      "created": "2026-10-08T20:38:48.974Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.286Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:33:11.394Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_plank_sodden",
@@ -7891,7 +7899,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.024Z"
+      "created": "2026-10-08T20:38:49.024Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.388Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:33:38.439Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_silt_flood",
@@ -7920,7 +7936,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.066Z"
+      "created": "2026-10-08T20:38:49.066Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.447Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:34:06.805Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_pipe_rust_wet",
@@ -7948,7 +7972,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.113Z"
+      "created": "2026-10-08T20:38:49.113Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.524Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:33:18.563Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_tile_subway_white",
@@ -7976,7 +8008,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.161Z"
+      "created": "2026-10-08T20:38:49.161Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.592Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:35:34.739Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_tactile_paving_yellow",
@@ -8004,7 +8044,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.215Z"
+      "created": "2026-10-08T20:38:49.215Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.679Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:34:20.152Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_platform_floor_speckled",
@@ -8032,7 +8080,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.277Z"
+      "created": "2026-10-08T20:38:49.277Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.753Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:33:47.696Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_rail_ballast",
@@ -8060,7 +8116,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.322Z"
+      "created": "2026-10-08T20:38:49.322Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.813Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:33:55.600Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_train_seat_fabric",
@@ -8088,7 +8152,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.366Z"
+      "created": "2026-10-08T20:38:49.366Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.935Z",
+        "verdict": "ok",
+        "note": "Seam metric 0.094 but no visible line in the 2x2 tile.",
+        "ingestedAt": "2026-10-15T13:35:44.361Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_train_wall_laminate",
@@ -8116,7 +8188,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.411Z"
+      "created": "2026-10-08T20:38:49.411Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.911Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:36:23.737Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_boiler_iron",
@@ -8145,7 +8225,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.454Z"
+      "created": "2026-10-08T20:38:49.454Z",
+      "review": {
+        "at": "2026-10-15T13:50:26.981Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:33:05.267Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "tex_steel_locker_grey",
@@ -8174,7 +8262,15 @@
       ],
       "priority": 5,
       "batch": "B26 textures: Chapter 4",
-      "created": "2026-10-08T20:38:49.497Z"
+      "created": "2026-10-08T20:38:49.497Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.044Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:34:15.296Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_pulltab_chain_scatter",
@@ -8203,7 +8299,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.540Z"
+      "created": "2026-10-08T20:38:49.540Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.202Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:42:52.489Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_lighter_lamp_glow",
@@ -8231,7 +8335,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.585Z"
+      "created": "2026-10-08T20:38:49.585Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.998Z",
+        "verdict": "ok",
+        "note": "Reads a bit like a fireball disc; keep it low opacity on the floor.",
+        "ingestedAt": "2026-10-15T13:42:33.168Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_current_foam",
@@ -8260,7 +8372,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.632Z"
+      "created": "2026-10-08T20:38:49.632Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.261Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:42:14.854Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_olive_paw_marks",
@@ -8289,7 +8409,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.675Z"
+      "created": "2026-10-08T20:38:49.675Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.329Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:42:37.948Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_rope_frayed",
@@ -8318,7 +8446,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.718Z"
+      "created": "2026-10-08T20:38:49.718Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.394Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:42:57.801Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_third_rail_sparks",
@@ -8346,7 +8482,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.762Z"
+      "created": "2026-10-08T20:38:49.762Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.491Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:44:50.613Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_wet_shoeprints_subway",
@@ -8374,7 +8518,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.806Z"
+      "created": "2026-10-08T20:38:49.806Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.669Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:44:57.782Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_gum_spots",
@@ -8402,7 +8554,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.851Z"
+      "created": "2026-10-08T20:38:49.851Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.747Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:42:28.535Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_evidence_tags",
@@ -8429,7 +8589,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.896Z"
+      "created": "2026-10-08T20:38:49.896Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.831Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:42:24.221Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_boiler_steam_drips",
@@ -8458,7 +8626,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.940Z"
+      "created": "2026-10-08T20:38:49.940Z",
+      "review": {
+        "at": "2026-10-15T13:50:27.995Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:42:06.554Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_spilled_antidote_stew",
@@ -8485,7 +8661,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:49.984Z"
+      "created": "2026-10-08T20:38:49.984Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.092Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:44:25.671Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_poisoned_crumbs",
@@ -8512,7 +8696,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:50.029Z"
+      "created": "2026-10-08T20:38:50.029Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.250Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:42:45.035Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "decal_scratch_claw_cat",
@@ -8539,7 +8731,15 @@
       ],
       "priority": 5,
       "batch": "B27 decals: Chapter 4",
-      "created": "2026-10-08T20:38:50.072Z"
+      "created": "2026-10-08T20:38:50.072Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.327Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:43:02.738Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "icon_eel_scrap",
@@ -8565,7 +8765,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.577Z"
+      "created": "2026-10-08T20:38:57.577Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.389Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:49:29.726Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "icon_miso_dab",
@@ -8617,7 +8825,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.661Z"
+      "created": "2026-10-08T20:38:57.661Z",
+      "review": {
+        "at": "2026-10-15T13:50:39.665Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:49:51.931Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 consumer not built yet"
+      }
     },
     {
       "id": "icon_wasabi_dab",
@@ -8695,7 +8911,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.789Z"
+      "created": "2026-10-08T20:38:57.789Z",
+      "review": {
+        "at": "2026-10-15T13:50:39.726Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:49:59.217Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 consumer not built yet"
+      }
     },
     {
       "id": "icon_evidence_capsule",
@@ -8721,7 +8945,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.832Z"
+      "created": "2026-10-08T20:38:57.832Z",
+      "review": {
+        "at": "2026-10-15T13:50:39.796Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:49:45.177Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 consumer not built yet"
+      }
     },
     {
       "id": "icon_bottle_raft",
@@ -8747,7 +8979,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.872Z"
+      "created": "2026-10-08T20:38:57.872Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.454Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:49:11.917Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "icon_sneak_takedown",
@@ -8799,7 +9039,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.978Z"
+      "created": "2026-10-08T20:38:57.978Z",
+      "review": {
+        "at": "2026-10-15T13:50:39.860Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:49:37.574Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 consumer not built yet"
+      }
     },
     {
       "id": "icon_valve_wheel",
@@ -8879,7 +9127,15 @@
       ],
       "priority": 5,
       "batch": "B28 portraits: Chapter 4 (one chat)",
-      "created": "2026-10-08T20:38:58.121Z"
+      "created": "2026-10-08T20:38:58.121Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.594Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:46:42.191Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "portrait_dobu_swimmer",
@@ -8905,7 +9161,15 @@
       ],
       "priority": 5,
       "batch": "B28 portraits: Chapter 4 (one chat)",
-      "created": "2026-10-08T20:38:58.168Z"
+      "created": "2026-10-08T20:38:58.168Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.661Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:46:50.831Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "portrait_dobu_lieutenant",
@@ -8932,7 +9196,15 @@
       ],
       "priority": 5,
       "batch": "B28 portraits: Chapter 4 (one chat)",
-      "created": "2026-10-08T20:38:58.212Z"
+      "created": "2026-10-08T20:38:58.212Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.728Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:46:33.680Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "portrait_human_station_staff",
@@ -8958,7 +9230,15 @@
       ],
       "priority": 5,
       "batch": "B28 portraits: Chapter 4 (one chat)",
-      "created": "2026-10-08T20:38:58.271Z"
+      "created": "2026-10-08T20:38:58.271Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.788Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:47:08.496Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "portrait_human_commuter",
@@ -8985,7 +9265,15 @@
       ],
       "priority": 5,
       "batch": "B28 portraits: Chapter 4 (one chat)",
-      "created": "2026-10-08T20:38:58.316Z"
+      "created": "2026-10-08T20:38:58.316Z",
+      "review": {
+        "at": "2026-10-15T13:50:28.858Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:47:00.771Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench, Chapter 4 region not built yet"
+      }
     },
     {
       "id": "keyart_m38_bathhouse_trap",
