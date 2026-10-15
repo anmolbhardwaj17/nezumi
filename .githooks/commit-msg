@@ -1,0 +1,7 @@
+#!/bin/sh
+# Strip any Claude attribution lines from commit messages (Anmol, 2026-10-15).
+# Removes "Co-Authored-By: ... Claude/Anthropic" trailers and "Generated with Claude Code" footers,
+# then trims trailing blank lines.
+grep -viE '^[[:space:]]*co-authored-by:.*(claude|anthropic)|generated with \[?claude code' "$1" \
+  | awk 'NF{n=NR} {l[NR]=$0} END{for(i=1;i<=n;i++)print l[i]}' > "$1.strip"
+mv "$1.strip" "$1"

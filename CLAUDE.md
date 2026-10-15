@@ -24,6 +24,8 @@ A browser 3D rat stealth-adventure (Three.js, TypeScript, Vite) built autonomous
 4. **Stay in the repo.** No sudo, no global installs (except `npx playwright install chromium`), no edits outside this folder, no force pushes, no history rewrites. To discard a failed attempt use `git stash push -u -m "<task id> failed attempt"` (recoverable), never `git reset --hard`.
 5. **Writing style for anything Anmol or players read** (dashboard text, journal, inbox replies, playtest checklists, docs, dialogue): plain direct English, short sentences, **no em dashes** (use commas, colons or separate sentences).
 6. **Keep learning in files**, not in context: gotchas to `knowledge.md` (one line each), architecture choices to `decisions.md`, module map to `docs/ARCHITECTURE.md`.
+7. **No Claude attribution in git (Anmol 2026-10-15).** Commit messages and PR descriptions never carry a Claude co-author line or a "Generated with Claude Code" footer. `.claude/settings.json` sets `attribution` to empty, and the versioned `commit-msg` hook in `.githooks/` (enabled with `git config core.hooksPath .githooks`) strips any such line.
+8. **GitHub (Anmol 2026-10-15).** Remote `origin` is https://github.com/anmolbhardwaj17/nezumi.git, private, branch `main`. Never change its visibility. Push after every verified commit (`git push origin main --follow-tags`). If a push fails, do not wait: add a Needs-you note on the dashboard and keep working. Never commit files over 50 MB, secrets or `.env` files.
 
 ## The loop (main session = orchestrator)
 
