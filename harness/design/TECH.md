@@ -123,7 +123,7 @@ Every core mission, and every side job once it is added back, must have a matchi
 
 ### Audio
 
-`AudioBus` channels: master, music, sfx, voice, ambience. `sfx(id, {pos?})`, `voice(id)` (returns duration, used by dialogue to time subtitles; if no file, duration is estimated from text length), `music(id, {layer})`, ambience loops per region. Missing files: sfx plays a soft synthesized blip with pitch derived from the id hash; voice is silent (subtitles still show).
+`AudioBus` channels: master, music, sfx, voice, ambience. `sfx(id, {pos?})`, `voice(id)` (returns duration, used by dialogue to time subtitles; if no file, duration is estimated from text length), `music(id, {layer})`, ambience loops per region. Missing files: sfx plays a soft synthesized blip with pitch derived from the id hash; voice is silent (subtitles still show). Every sound goes through one master bus per context (gain, then an `AnalyserNode`, then the speakers); `debug.audio` (P2B-011, VERIFY.md "Audio probe") reads the mix and the master meter, so sound tasks are checked with numbers.
 
 ### Rat rig (mentor, 2026-10-08)
 

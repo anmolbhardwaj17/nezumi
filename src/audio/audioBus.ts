@@ -1,5 +1,20 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import { blipFor } from './blip';
+import {
+  EventRing,
+  MeterWindow,
+  distanceTo,
+  newSamples,
+  panFor,
+  r4,
+  type AudioLogEvent,
+  type ListenerPose,
+  type MeterReading,
+  type ProbeContextState,
+  type ProbeLoop,
+  type ProbeOneShot,
+  type ProbeState,
+} from './probe';
 
 export type AudioChannel = 'master' | 'music' | 'sfx' | 'voice' | 'ambience';
 
@@ -21,7 +36,29 @@ export interface AudioDeps {
   createSound?: (url: string, opts: { loop: boolean; volume: number }) => Promise<SoundLike | null>;
   /** Audio context for blips. Default: a lazily created AudioContext once the user has interacted with the page. */
   context?: () => AudioContext | null;
+  /** Sim seconds, for the probe's one-shots and log (P2B-011). Default: wall seconds. */
+  now?: () => number;
+  /** Polls the master meter (debug pages only, P2B-011). The analyser on the master bus exists either way. */
+  meter?: boolean;
 }
+
+/** One loop that is playing, for the probe. */
+interface LoopEntry {
+  stop: () => void;
+  pos: Vec3Tuple | null;
+  /** The event's own gain (before distance and volumes). */
+  base: number;
+  /** The gain it plays at now. */
+  gain: number;
+  channel: 'sfx' | 'ambience';
+}
+
+/** One-shots the probe keeps (sim seconds). */
+const ONE_SHOT_SEC = 5;
+const ONE_SHOT_MAX = 400;
+/** Analyser frame on the master bus (170 ms at 48 kHz) and how often the debug meter reads it. */
+const METER_FRAME = 8192;
+const METER_POLL_MS = 50;
 
 export interface VoiceHandle {
   /** Playing a real file. False for a missing file (silent; subtitles use their estimated time). */
@@ -42,23 +79,56 @@ const SILENT_VOICE: VoiceHandle = { real: false, duration: Promise.resolve(null)
 export class AudioBus {
   private readonly volumes: Record<AudioChannel, number> = { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, ambience: 0.7 };
   private ctx: AudioContext | null = null;
-  private listener: Vec3Tuple = [0, 0, 0];
+  private readonly listener: ListenerPose = { pos: [0, 0, 0], forward: [0, 0, -1], up: [0, 1, 0] };
   private readonly cache = new Map<string, Promise<SoundLike | null>>();
-  private readonly loops = new Map<string, () => void>();
+  private readonly loops = new Map<string, LoopEntry>();
   private currentVoice: VoiceHandle | null = null;
   private music_: { id: string; sound: SoundLike } | null = null;
+  /** The track asked for (with or without a file), for the probe. */
+  private musicTrack: string | null = null;
   /** Counters for tests and the debug overlay. */
   readonly stats = { blips: 0, files: 0, voiceMissing: 0 };
+  // P2B-011 probe: the master bus (input gain, analyser), the event log, recent one-shots and the meter window.
+  private master: { ctx: AudioContext; input: AudioNode; gain: GainNode | null; analyser: AnalyserNode | null } | null = null;
+  private muted = false;
+  private readonly log = new EventRing<AudioLogEvent>(2000);
+  private readonly oneShots: ProbeOneShot[] = [];
+  private readonly meterWin = new MeterWindow(1);
+  private meterBuf: Float32Array<ArrayBuffer> | null = null;
+  private meterPrevT: number | null = null;
+  private meterTimer: ReturnType<typeof setInterval> | null = null;
+  /** The room's reverb (no reverb system yet: a dry 'none'). */
+  private readonly reverb = { space: 'none', wet: 0, decay: 0 };
+
+  /**
+   * P2B-011: had the page a user gesture when this module loaded (boot), and when the context was made. The probe reports
+   * both so a scenario can show the deferral holds: no gesture at boot, the context only after one. (Playwright's
+   * page.evaluate counts as a gesture, so "no context yet" alone cannot be read from a script.)
+   */
+  private readonly gestureAtBoot = GESTURE_AT_LOAD === true;
+  private ctxAfterGesture: boolean | null = null;
 
   constructor(private readonly deps: AudioDeps) {}
+
+  private now(): number {
+    if (this.deps.now) return this.deps.now();
+    return typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
+  }
 
   /** Plays the bus's `sfx:play` events. Returns the unsubscribe. */
   attach(bus: EventBus<GameEvents>): () => void {
     this.warmOnGesture();
     return bus.on('sfx:play', (e) => {
       if (e.loop === 'stop') return this.stopLoop(e.id);
-      this.sfx(e.id, { pos: e.pos, ...(e.gain !== undefined ? { gain: e.gain } : {}), ...(e.loop === 'start' ? { loop: true } : {}) });
+      this.sfx(e.id, { pos: e.pos, ...(e.gain !== undefined ? { gain: e.gain } : {}), ...(e.loop === 'start' ? { loop: true } : {}), ...(e.surface ? { surface: e.surface } : {}) });
     });
+  }
+
+  /** Silences the master bus (URL `mute=1`, the probe's negative control): everything still runs, nothing is heard. */
+  setMuted(on: boolean): void {
+    this.muted = on;
+    const g = this.master?.gain;
+    if (g) g.gain.value = on ? 0 : 1;
   }
 
   setVolume(channel: AudioChannel, v: number): void {
@@ -69,22 +139,37 @@ export class AudioBus {
     return this.volumes[channel];
   }
 
-  /** Where the listener (the rat) is; sounds with a position get quieter with distance. */
-  setListener(pos: Vec3Tuple): void {
-    this.listener = pos;
+  /**
+   * Where the listener (the rat) is; sounds with a position get quieter with distance. `forward` and `up` (the camera's
+   * view) set the probe's pan.
+   */
+  setListener(pos: Vec3Tuple, forward?: Vec3Tuple, up?: Vec3Tuple): void {
+    this.listener.pos = pos;
+    if (forward) this.listener.forward = forward;
+    if (up) this.listener.up = up;
   }
 
   /** Distance falloff: full volume within 1 m, then 1 / (1 + 0.5 d) so a rat sized world still carries sound. */
-  private attenuate(pos?: Vec3Tuple): number {
+  private attenuate(pos?: Vec3Tuple | null): number {
     if (!pos) return 1;
-    const d = Math.hypot(pos[0] - this.listener[0], pos[1] - this.listener[1], pos[2] - this.listener[2]);
+    const d = distanceTo(this.listener, pos);
     return d <= 1 ? 1 : 1 / (1 + 0.5 * (d - 1));
   }
 
-  sfx(id: string, opts: { pos?: Vec3Tuple; gain?: number; loop?: boolean } = {}): void {
-    const gain = (opts.gain ?? 1) * this.attenuate(opts.pos) * this.volumes.sfx * this.volumes.master;
-    if (gain <= 0.0005) return;
-    if (opts.loop) return this.startLoop(id, gain);
+  private channelOf(id: string): 'sfx' | 'ambience' {
+    return id.startsWith('amb_') ? 'ambience' : 'sfx';
+  }
+
+  private gainFor(id: string, base: number, pos?: Vec3Tuple | null): number {
+    return base * this.attenuate(pos) * this.volumes[this.channelOf(id)] * this.volumes.master;
+  }
+
+  sfx(id: string, opts: { pos?: Vec3Tuple; gain?: number; loop?: boolean; surface?: string } = {}): void {
+    const gain = this.gainFor(id, opts.gain ?? 1, opts.pos);
+    const skipped = gain <= 0.0005;
+    if (!opts.loop) this.recordShot(id, gain, opts.pos ?? null, opts.surface, skipped);
+    if (skipped) return;
+    if (opts.loop) return this.startLoop(id, opts.gain ?? 1, opts.pos ?? null);
     const url = this.deps.urlFor(id);
     if (url) {
       this.stats.files++;
@@ -96,8 +181,20 @@ export class AudioBus {
     } else this.blip(id, gain);
   }
 
-  private startLoop(id: string, gain: number): void {
+  private recordShot(id: string, gain: number, pos: Vec3Tuple | null, surface: string | undefined, skipped: boolean): void {
+    const t = this.now();
+    const file = this.deps.urlFor(id) !== null;
+    const shot: ProbeOneShot = { id, t, gain: r4(gain), pos, file, ...(surface ? { surface } : {}), ...(skipped ? { skipped: true as const } : {}) };
+    this.oneShots.push(shot);
+    while (this.oneShots.length > ONE_SHOT_MAX || (this.oneShots.length > 0 && (this.oneShots[0] as ProbeOneShot).t < t - ONE_SHOT_SEC)) this.oneShots.shift();
+    this.log.push({ t, type: 'sfx:play', id, pos, gain: r4(gain), ...(surface ? { surface } : {}), ...(skipped ? { skipped: true as const } : {}) });
+  }
+
+  private startLoop(id: string, base: number, pos: Vec3Tuple | null): void {
     if (this.loops.has(id)) return;
+    const channel = this.channelOf(id);
+    const gain = this.gainFor(id, base, pos);
+    this.log.push({ t: this.now(), type: channel === 'ambience' ? 'ambience:start' : 'loop:start', id, pos, gain: r4(gain) });
     const url = this.deps.urlFor(id);
     if (url) {
       let stopped = false;
@@ -110,21 +207,34 @@ export class AudioBus {
         s.volume(gain);
         s.play();
       });
-      this.loops.set(id, () => {
-        stopped = true;
-        snd?.stop();
+      this.loops.set(id, {
+        stop: () => {
+          stopped = true;
+          snd?.stop();
+        },
+        pos,
+        base,
+        gain,
+        channel,
       });
       return;
     }
-    // No file: a slow soft blip train stands in for the loop.
+    // No file: a slow soft blip train stands in for the loop (each blip at the volumes and distance of its moment).
     this.blip(id, gain);
-    const timer = setInterval(() => this.blip(id, gain), 280);
-    this.loops.set(id, () => clearInterval(timer));
+    const entry: LoopEntry = { stop: () => clearInterval(timer), pos, base, gain, channel };
+    const timer = setInterval(() => {
+      entry.gain = this.gainFor(id, base, pos);
+      if (entry.gain > 0.0005) this.blip(id, entry.gain);
+    }, 280);
+    this.loops.set(id, entry);
   }
 
   stopLoop(id: string): void {
-    this.loops.get(id)?.();
+    const e = this.loops.get(id);
+    if (!e) return;
+    e.stop();
     this.loops.delete(id);
+    this.log.push({ t: this.now(), type: e.channel === 'ambience' ? 'ambience:stop' : 'loop:stop', id });
   }
 
   /** Plays a voice line by id. Silent (and quiet in the console) when the file has not been delivered. */
@@ -166,7 +276,9 @@ export class AudioBus {
 
   /** Starts a music track (one at a time, no crossfade yet). No file: silence. */
   music(id: string, _opts: { layer?: number } = {}): void {
-    if (this.music_?.id === id) return;
+    if (this.musicTrack === id) return;
+    this.log.push({ t: this.now(), type: 'music:change', track: id, from: this.musicTrack });
+    this.musicTrack = id;
     this.music_?.sound.stop();
     this.music_ = null;
     const url = this.deps.urlFor(id);
@@ -182,6 +294,8 @@ export class AudioBus {
   }
 
   stopMusic(): void {
+    if (this.musicTrack !== null) this.log.push({ t: this.now(), type: 'music:change', track: null, from: this.musicTrack });
+    this.musicTrack = null;
     this.music_?.sound.stop();
     this.music_ = null;
   }
@@ -190,8 +304,8 @@ export class AudioBus {
     const key = `${url}|${loop}`;
     let p = this.cache.get(key);
     if (!p) {
-      const make = this.deps.createSound ?? defaultCreateSound;
-      p = make(url, { loop, volume }).catch(() => null);
+      const route = this.master && !this.deps.context ? { ctx: this.master.ctx, input: this.master.input } : undefined;
+      p = (this.deps.createSound ? this.deps.createSound(url, { loop, volume }) : defaultCreateSound(url, { loop, volume }, route)).catch(() => null);
       this.cache.set(key, p);
     }
     return p;
@@ -212,10 +326,100 @@ export class AudioBus {
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(peak, now + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, now + p.duration);
-    osc.connect(g).connect(ctx.destination);
+    osc.connect(g).connect(this.output(ctx));
     osc.start(now);
     osc.stop(now + p.duration + 0.02);
     this.stats.blips++;
+  }
+
+  /**
+   * The master bus of a context (P2B-011): every blip (and Howler, when we made its context) goes into a gain (0 when
+   * muted), then an AnalyserNode for the probe's meter, then the speakers. Made once per context; a fake context in tests
+   * without these nodes plays straight to its destination.
+   */
+  private output(ctx: AudioContext): AudioNode {
+    if (this.master?.ctx === ctx) return this.master.input;
+    try {
+      if (typeof ctx.createAnalyser !== 'function') throw new Error('no analyser');
+      const gain = ctx.createGain();
+      gain.gain.value = this.muted ? 0 : 1;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = METER_FRAME;
+      gain.connect(analyser);
+      analyser.connect(ctx.destination);
+      this.master = { ctx, input: gain, gain, analyser };
+      this.meterWin.clear();
+      this.meterPrevT = null;
+      this.startMeter();
+    } catch {
+      this.master = { ctx, input: ctx.destination, gain: null, analyser: null };
+    }
+    return this.master.input;
+  }
+
+  private startMeter(): void {
+    if (!this.deps.meter || this.meterTimer !== null || typeof setInterval !== 'function') return;
+    this.meterTimer = setInterval(() => this.pollMeter(), METER_POLL_MS);
+  }
+
+  /** Reads the analyser's newest samples into the 1 s window (only the ones new since the last poll). */
+  private pollMeter(): void {
+    const m = this.master;
+    if (!m?.analyser || m.ctx.state !== 'running') return;
+    const buf = (this.meterBuf ??= new Float32Array(m.analyser.fftSize));
+    m.analyser.getFloatTimeDomainData(buf);
+    const t = m.ctx.currentTime;
+    const n = newSamples(this.meterPrevT, t, m.ctx.sampleRate, buf.length);
+    this.meterPrevT = t;
+    this.meterWin.add(buf, n, t);
+  }
+
+  /** RMS and peak dBFS of the master bus over the last 1 s (floor -120: no context, suspended, or silence). */
+  meter(): MeterReading & { running: boolean } {
+    const m = this.master;
+    const running = !!m?.analyser && m.ctx.state === 'running';
+    if (!m || !running) return { rmsDb: -120, peakDb: -120, sec: 0, samples: 0, running };
+    this.pollMeter();
+    return { ...this.meterWin.read(m.ctx.currentTime, m.ctx.sampleRate), running };
+  }
+
+  /** The probe's view of the mix (`debug.audio('state')`). Read only. */
+  probeState(): ProbeState {
+    const ctx = this.ctx ?? (this.deps.context ? this.deps.context() : null);
+    const now = this.now();
+    const loops: ProbeLoop[] = [...this.loops.entries()].map(([id, e]) => ({
+      id,
+      channel: e.channel,
+      gain: r4(e.gain),
+      pan: panFor(this.listener, e.pos ?? undefined),
+      distance: r4(distanceTo(this.listener, e.pos ?? undefined)),
+      occlusion: 0,
+      send: 0,
+      pos: e.pos,
+    }));
+    return {
+      context: {
+        state: ctx ? (ctx.state as ProbeContextState) : 'suspended',
+        created: ctx !== null,
+        sampleRate: ctx?.sampleRate ?? null,
+        time: ctx ? r4(ctx.currentTime) : null,
+        gestureAtBoot: this.gestureAtBoot,
+        afterGesture: this.ctxAfterGesture,
+      },
+      listener: { pos: [...this.listener.pos], forward: [...this.listener.forward], up: [...this.listener.up] },
+      loops,
+      oneShots: this.oneShots.filter((s) => s.t >= now - ONE_SHOT_SEC).map((s) => ({ ...s })),
+      reverb: { ...this.reverb },
+      music: { track: this.musicTrack, layers: this.musicTrack ? [{ id: this.musicTrack, gain: r4(this.volumes.music * this.volumes.master) }] : [] },
+      meter: this.meter(),
+      muted: this.muted,
+      volumes: { ...this.volumes },
+    };
+  }
+
+  /** Every sfx, loop, ambience, music and context event since the last call (`debug.audio('log')`); clears the log. */
+  drainLog(): { events: AudioLogEvent[]; dropped: number } {
+    return this.log.drain();
   }
 
   /**
@@ -249,18 +453,47 @@ export class AudioBus {
       if (ua && !ua.hasBeenActive) return null;
       const Ctor = window.AudioContext;
       if (!Ctor) return null;
-      this.ctx = new Ctor();
-      if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
-      return this.ctx;
+      const ctx = new Ctor();
+      this.ctx = ctx;
+      this.ctxAfterGesture = userActivated() !== false;
+      this.log.push({ t: this.now(), type: 'context', state: ctx.state as ProbeContextState });
+      ctx.addEventListener?.('statechange', () => this.log.push({ t: this.now(), type: 'context', state: ctx.state as ProbeContextState }));
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+      this.output(ctx);
+      return ctx;
     } catch {
       return null;
     }
   }
 }
 
-async function defaultCreateSound(url: string, opts: { loop: boolean; volume: number }): Promise<SoundLike | null> {
+/** `navigator.userActivation.hasBeenActive`, or null where the browser (or test) has no such API. */
+function userActivated(): boolean | null {
+  if (typeof navigator === 'undefined') return null;
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  return ua ? ua.hasBeenActive : null;
+}
+
+/**
+ * Read when the module is evaluated, before the page's load event (main.ts imports this statically), so before any test
+ * harness call: Playwright waits for load, and every page.evaluate after it counts as a user gesture.
+ */
+const GESTURE_AT_LOAD = userActivated();
+
+async function defaultCreateSound(url: string, opts: { loop: boolean; volume: number }, route?: { ctx: AudioContext; input: AudioNode }): Promise<SoundLike | null> {
   try {
-    const { Howl } = await import('howler');
+    const { Howl, Howler } = await import('howler');
+    // P2B-011: Howler plays through our context and master bus when it has none yet, so the meter hears files too.
+    const h = Howler as unknown as { ctx?: AudioContext; masterGain?: GainNode };
+    if (route && !h.ctx) {
+      try {
+        h.ctx = route.ctx;
+        h.masterGain = route.ctx.createGain();
+        h.masterGain.connect(route.input);
+      } catch {
+        // Howler makes its own context instead.
+      }
+    }
     return await new Promise<SoundLike | null>((resolve) => {
       const h = new Howl({ src: [url], loop: opts.loop, volume: opts.volume, onload: () => resolve(h), onloaderror: () => resolve(null) });
     });

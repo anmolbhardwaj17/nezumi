@@ -147,8 +147,9 @@ const TEXTURE_BUDGET_MB = 256;
 const SLOW_FRAME_MS = Math.max(0, Number(process.env.NEZUMI_SLOW_FRAME_MS) || 0);
 // Negative controls for scenario checks (P2-139): NEZUMI_QUERY='retryfade=900' adds those URL params to every scenario page
 // (a 900 ms caught flow fade, so m02_caught_flow and caught_flow_reasons must fail). Printed at the start when set.
-const EXTRA_QUERY = String(process.env.NEZUMI_QUERY || '').replace(/^[?&]+/, '');
-if (EXTRA_QUERY) console.log(`verify: NEZUMI_QUERY negative control on: every scenario page gets ?${EXTRA_QUERY}`);
+// P2B-011: NEZUMI_MUTE=1 adds `mute=1` (the master bus gain is 0), so audio_probe's meter checks must fail.
+const EXTRA_QUERY = [String(process.env.NEZUMI_QUERY || '').replace(/^[?&]+/, ''), process.env.NEZUMI_MUTE === '1' ? 'mute=1' : ''].filter(Boolean).join('&');
+if (EXTRA_QUERY) console.log(`verify: negative control on (NEZUMI_QUERY / NEZUMI_MUTE): every scenario page gets ?${EXTRA_QUERY}`);
 // NEZUMI_PERF_STRICT=1: the GPU timer p95 over 22 ms fails on its own (default: only when frames really drop, see perfgate.mjs).
 const PERF_STRICT = process.env.NEZUMI_PERF_STRICT === '1';
 // P2B-102: after the raw window every perf block gets the stable GPU cost (`perf.gpuCost`, harness/bin/gpucost.mjs: the

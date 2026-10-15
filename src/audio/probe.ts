@@ -1,0 +1,213 @@
+/**
+ * The audio probe's pure parts (P2B-011): the event log ring, the master meter maths and the pan of a positioned sound.
+ * `AudioBus` owns the live state and `debug.audio(cmd)` reads it (VERIFY.md "Debug API contract", `audio`). Nothing here
+ * touches Web Audio, so vitest covers it.
+ */
+import type { Vec3Tuple } from '../core/events';
+
+/** The lowest level the meter reports: silence (and a meter with no samples yet) reads this, never -Infinity. */
+export const FLOOR_DB = -120;
+
+/** dBFS of a linear amplitude (1 is full scale), floored at `FLOOR_DB`. */
+export function toDbfs(amp: number): number {
+  if (!(amp > 0)) return FLOOR_DB;
+  return Math.max(FLOOR_DB, 20 * Math.log10(amp));
+}
+
+/** A fixed size ring of events: `push` drops the oldest past the capacity (and counts it), `drain` returns and clears. */
+export class EventRing<T> {
+  private readonly items: T[] = [];
+  /** Events pushed out by the capacity since the last drain. */
+  dropped = 0;
+
+  constructor(readonly capacity = 2000) {}
+
+  push(e: T): void {
+    this.items.push(e);
+    if (this.items.length > this.capacity) {
+      this.items.shift();
+      this.dropped++;
+    }
+  }
+
+  get size(): number {
+    return this.items.length;
+  }
+
+  /** Every event since the last drain, oldest first; the ring is empty afterwards. */
+  drain(): { events: T[]; dropped: number } {
+    const out = { events: this.items.splice(0, this.items.length), dropped: this.dropped };
+    this.dropped = 0;
+    return out;
+  }
+}
+
+/** One block of master bus samples the meter has seen: its end time (context seconds), sum of squares, count and peak. */
+interface MeterChunk {
+  t: number;
+  sumSq: number;
+  n: number;
+  peak: number;
+}
+
+export interface MeterReading {
+  /** RMS over the window, dBFS (floor -120). */
+  rmsDb: number;
+  /** Highest absolute sample over the window, dBFS (floor -120). */
+  peakDb: number;
+  /** Seconds of audio the reading covers (up to the window; less right after the context started). */
+  sec: number;
+  /** Samples in the reading. */
+  samples: number;
+}
+
+/**
+ * Rolling RMS and peak over the last `windowSec` of the master bus. The bus polls an AnalyserNode and adds only the
+ * samples that are new since the previous poll (`newSamples`), so overlapping analyser frames are never counted twice.
+ */
+export class MeterWindow {
+  private readonly chunks: MeterChunk[] = [];
+
+  constructor(readonly windowSec = 1) {}
+
+  /** Adds the last `count` samples of `data` (the newest), ending at context time `t`. */
+  add(data: ArrayLike<number>, count: number, t: number): void {
+    const n = Math.max(0, Math.min(count, data.length));
+    if (n === 0) return;
+    let sumSq = 0;
+    let peak = 0;
+    for (let i = data.length - n; i < data.length; i++) {
+      const v = data[i] as number;
+      sumSq += v * v;
+      const a = Math.abs(v);
+      if (a > peak) peak = a;
+    }
+    this.chunks.push({ t, sumSq, n, peak });
+    this.prune(t);
+  }
+
+  private prune(now: number): void {
+    while (this.chunks.length > 0 && (this.chunks[0] as MeterChunk).t <= now - this.windowSec) this.chunks.shift();
+  }
+
+  /** The reading over the window that ends at `now` (context seconds). */
+  read(now: number, sampleRate: number): MeterReading {
+    this.prune(now);
+    let sumSq = 0;
+    let n = 0;
+    let peak = 0;
+    for (const c of this.chunks) {
+      sumSq += c.sumSq;
+      n += c.n;
+      if (c.peak > peak) peak = c.peak;
+    }
+    return { rmsDb: n > 0 ? toDbfs(Math.sqrt(sumSq / n)) : FLOOR_DB, peakDb: toDbfs(peak), sec: sampleRate > 0 ? n / sampleRate : 0, samples: n };
+  }
+
+  clear(): void {
+    this.chunks.length = 0;
+  }
+}
+
+/**
+ * How many samples of an analyser frame of `frame` samples are new since the last poll: the context time that passed
+ * times the rate, at most one frame (a longer gap loses samples, it never counts any twice).
+ */
+export function newSamples(prevT: number | null, t: number, sampleRate: number, frame: number): number {
+  if (prevT === null) return frame;
+  return Math.max(0, Math.min(frame, Math.round((t - prevT) * sampleRate)));
+}
+
+export interface ListenerPose {
+  pos: Vec3Tuple;
+  /** Unit vector the listener faces (the camera's view direction). */
+  forward: Vec3Tuple;
+  up: Vec3Tuple;
+}
+
+/** Distance from the listener to `pos` (0 for a sound with no position). */
+export function distanceTo(l: ListenerPose, pos: Vec3Tuple | undefined): number {
+  if (!pos) return 0;
+  return Math.hypot(pos[0] - l.pos[0], pos[1] - l.pos[1], pos[2] - l.pos[2]);
+}
+
+/** Stereo pan of a sound at `pos`: -1 hard left, 1 hard right, 0 ahead, behind or on the listener. */
+export function panFor(l: ListenerPose, pos: Vec3Tuple | undefined): number {
+  if (!pos) return 0;
+  const d = [pos[0] - l.pos[0], pos[1] - l.pos[1], pos[2] - l.pos[2]];
+  const len = Math.hypot(d[0] as number, d[1] as number, d[2] as number);
+  if (len < 1e-6) return 0;
+  const [fx, fy, fz] = l.forward;
+  const [ux, uy, uz] = l.up;
+  // right = forward x up
+  const rx = fy * uz - fz * uy;
+  const ry = fz * ux - fx * uz;
+  const rz = fx * uy - fy * ux;
+  const rl = Math.hypot(rx, ry, rz);
+  if (rl < 1e-6) return 0;
+  const p = ((d[0] as number) * rx + (d[1] as number) * ry + (d[2] as number) * rz) / (len * rl);
+  return Math.max(-1, Math.min(1, Math.round(p * 1000) / 1000));
+}
+
+/** The context state the probe reports. No context yet (no user gesture) reads `suspended` with `created: false`. */
+export type ProbeContextState = 'suspended' | 'running' | 'closed' | 'interrupted';
+
+export interface ProbeLoop {
+  id: string;
+  /** sfx or ambience (ids that start with `amb_`). */
+  channel: 'sfx' | 'ambience';
+  gain: number;
+  pan: number;
+  distance: number;
+  /** 0 open air to 1 fully blocked (no occlusion system yet: 0). */
+  occlusion: number;
+  /** Reverb send level (no reverb yet: 0). */
+  send: number;
+  pos: Vec3Tuple | null;
+}
+
+export interface ProbeOneShot {
+  id: string;
+  /** Sim seconds when it played. */
+  t: number;
+  /** Final gain after distance, channel and master volume (0 when the volume silenced it). */
+  gain: number;
+  pos: Vec3Tuple | null;
+  surface?: string;
+  /** A delivered file (true) or the synthesized blip (false). */
+  file: boolean;
+  /** Below audible after the volumes, so nothing played. */
+  skipped?: true;
+}
+
+export interface ProbeState {
+  context: {
+    state: ProbeContextState;
+    created: boolean;
+    sampleRate: number | null;
+    time: number | null;
+    /** The page had a user gesture when the game booted (a player's page: false). */
+    gestureAtBoot: boolean;
+    /** The context was made after the page's first user gesture (null: no context made yet). */
+    afterGesture: boolean | null;
+  };
+  listener: ListenerPose;
+  loops: ProbeLoop[];
+  oneShots: ProbeOneShot[];
+  reverb: { space: string; wet: number; decay: number };
+  music: { track: string | null; layers: Array<{ id: string; gain: number }> };
+  meter: MeterReading;
+  muted: boolean;
+  volumes: Record<'master' | 'music' | 'sfx' | 'voice' | 'ambience', number>;
+}
+
+export type AudioLogEvent =
+  | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; skipped?: true }
+  | { t: number; type: 'loop:start' | 'loop:stop' | 'ambience:start' | 'ambience:stop'; id: string; pos?: Vec3Tuple | null; gain?: number }
+  | { t: number; type: 'music:change'; track: string | null; from: string | null }
+  | { t: number; type: 'context'; state: ProbeContextState };
+
+/** Rounds a gain or distance for the probe (4 decimals keeps a footstep blip's gain readable). */
+export function r4(v: number): number {
+  return Math.round(v * 10000) / 10000;
+}

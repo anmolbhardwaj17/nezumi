@@ -128,11 +128,25 @@ async function boot(): Promise<void> {
   // P2B-010: the region's colour grade LUT, built and uploaded ahead (none on Low or with ?grade=off).
   regions.addBuildHook(createGradeHook(render));
   save.load();
-  const audio = new AudioBus({ urlFor: (id) => assets.getAudioUrl(id as AudioId) });
+  // P2B-011: the probe's clock is the sim; the master meter is polled on debug pages only. `mute=1` silences the master bus.
+  const audioQuery = new URLSearchParams(location.search);
+  const audio = new AudioBus({ urlFor: (id) => assets.getAudioUrl(id as AudioId), now: () => game.loop.simTime, meter: audioQuery.has('debug') });
+  if (audioQuery.get('mute') === '1') audio.setMuted(true);
   audio.attach(game.bus);
+  const listenerDir = new THREE.Vector3();
+  const listenerFwd: [number, number, number] = [0, 0, -1];
+  const listenerUp: [number, number, number] = [0, 1, 0];
   game.addSystem(() => {
     const p = regions.playerFeet();
-    if (p) audio.setListener(p);
+    if (!p) return;
+    world.camera.getWorldDirection(listenerDir);
+    listenerFwd[0] = listenerDir.x;
+    listenerFwd[1] = listenerDir.y;
+    listenerFwd[2] = listenerDir.z;
+    listenerUp[0] = world.camera.up.x;
+    listenerUp[1] = world.camera.up.y;
+    listenerUp[2] = world.camera.up.z;
+    audio.setListener(p, listenerFwd, listenerUp);
   });
   // P2-134: portraits are decoded before they show (preloaded per mission under its loading screen; a late one stays hidden).
   const portraitCache = new PortraitCache();
@@ -933,6 +947,12 @@ async function boot(): Promise<void> {
           for (let i = 0; i < 1200 && !cutscenes.playing && missions.facts().status !== 'running'; i++) await painted();
         },
         missionCommand: (cmd, args) => missions.command(cmd, args),
+        audioCommand: (cmd) => {
+          if (cmd === 'state') return audio.probeState();
+          if (cmd === 'log') return audio.drainLog();
+          if (cmd === 'meter') return audio.meter();
+          throw new Error(`unknown audio command: ${cmd} (state, log, meter)`);
+        },
         uiCommand: (cmd, args = {}) => {
           const describeShell = (sh: MenuShell | null): unknown =>
             sh && sh.visible

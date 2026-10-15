@@ -37,6 +37,11 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
     // P2-016: the cooking minigame's state is read only (the one ui command the bot may call); frames for its ticks.
     cooking: () => d.ui('cooking'),
     frames: (n) => d.frames(n),
+    // P2B-011: the audio probe is read only.
+    audio: (cmd) => {
+      if (cmd !== 'state' && cmd !== 'log' && cmd !== 'meter') throw new Error(`autopilot may not call audio command ${String(cmd)}`);
+      return d.audio(cmd);
+    },
   };
 }
 

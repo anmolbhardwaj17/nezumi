@@ -514,8 +514,8 @@ export class PlayerSystem {
     return [f[0], f[1], f[2]];
   }
 
-  private sfx(id: SfxId, loop?: 'start' | 'stop'): void {
-    this.ctx?.bus.emit('sfx:play', loop ? { id, pos: this.pos3(), loop } : { id, pos: this.pos3() });
+  private sfx(id: SfxId, loop?: 'start' | 'stop', surface?: string): void {
+    this.ctx?.bus.emit('sfx:play', { id, pos: this.pos3(), ...(loop ? { loop } : {}), ...(surface ? { surface } : {}) });
   }
 
   private noise(kind: NoiseKind, radius: number, extra: { lure?: boolean } = {}): void {
@@ -1791,7 +1791,7 @@ export class PlayerSystem {
         const v = onLine && this.balancing ? Math.abs(this.balancing.v) : this.velocity;
         for (let i = 0; i < n; i++) {
           this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul, v) * k);
-          this.sfx(SURFACE_INFO[this.surface].step);
+          this.sfx(SURFACE_INFO[this.surface].step, undefined, this.surface);
         }
       }
     } else if (this.mode !== 'ground' && this.mode !== 'balance') {

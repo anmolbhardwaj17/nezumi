@@ -3192,6 +3192,26 @@
    ]
   },
   {
+   "name": "audio_probe",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/audio_probe_pre.js",
+     "timeout": 20000
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_probe.js",
+     "timeout": 150000
+    }
+   ]
+  },
+  {
    "name": "ui_hud_mission",
    "lockstep": true,
    "steps": [

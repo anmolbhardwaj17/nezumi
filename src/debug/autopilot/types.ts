@@ -24,6 +24,8 @@ export interface AutopilotDebug {
   cooking?(): unknown;
   /** Resolves after `n` render frames (the cook bot acts once per frame while the game is paused under the cooking). */
   frames?(n: number): Promise<unknown>;
+  /** P2B-011, read only: the audio probe (`state`, `log`, `meter`). */
+  audio?(cmd: 'state' | 'log' | 'meter'): unknown;
 }
 
 /** Read only view of the game that solution scripts see inside `waitUntil` predicates. */

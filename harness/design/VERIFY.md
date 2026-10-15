@@ -80,9 +80,29 @@ window.__nezumi = {
     input(action: string, value: boolean | number | null | [number, number] | {x:number;y:number}): void,  // injects through the real action layer; buttons true/false, axes (move, look) [x,y]; held until released
     ui(cmd: string, args?: object): unknown,  // UI state: open menu page and rows, HUD facts, stored and applied settings, bindings; demoObjective, light, setting
     screenshotPoses(): string[],          // named camera poses for the current region (for visual review)
+    audio(cmd: 'state' | 'log' | 'meter'): unknown,  // P2B-011 audio probe, read only (the autopilot may use it); fields below
   }
 }
 ```
+
+### Audio probe (`debug.audio`, P2B-011)
+
+The verifier cannot hear, so sound is measured. The probe is read only and never changes gameplay. Code: `src/audio/probe.ts` (pure parts, vitest) and `AudioBus` (`src/audio/audioBus.ts`). Times `t` are sim seconds; gains are linear 0..1 after distance, channel and master volume; positions are world meters.
+
+- `audio('state')` returns:
+  - `context: {state, created, sampleRate, time, gestureAtBoot, afterGesture}`: `state` is `running`, `suspended`, `closed` or `interrupted`. With no context yet (no user gesture) it says `suspended` with `created: false`, and the rest of the probe still works. `gestureAtBoot` says whether the page had a user gesture when the game loaded (a player's page: false); `afterGesture` whether the context was made after the first gesture (null: none made yet). Playwright's `page.evaluate` counts as a gesture, so scripts check these two instead of "no context yet".
+  - `listener: {pos, forward, up}`: the rat's feet and the camera's view direction and up.
+  - `loops: [{id, channel, gain, pan, distance, occlusion, send, pos}]`: every playing loop. `channel` is `ambience` for `amb_` ids, else `sfx`. `pan` -1 left to 1 right from the listener. `occlusion` and `send` are 0 until the occlusion and reverb systems exist.
+  - `oneShots: [{id, t, gain, pos, surface?, file, skipped?}]`: one-shots of the last 5 s. `surface` is the floor of a footstep. `file` true for a delivered file, false for the synthesized blip. `skipped: true` when the volume made it inaudible (nothing played).
+  - `reverb: {space, wet, decay}`: `{space: 'none', wet: 0, decay: 0}` until the reverb system exists.
+  - `music: {track, layers: [{id, gain}]}`: the track asked for (null: none) and its layers.
+  - `meter`: the same as `audio('meter')`.
+  - `muted`, `volumes: {master, music, sfx, voice, ambience}`.
+- `audio('log')` returns `{events, dropped}` and clears the log (a ring of 2000; `dropped` counts events pushed out since the last call). Events: `{t, type: 'sfx:play', id, pos, gain, surface?, skipped?}`, `{t, type: 'loop:start' | 'loop:stop' | 'ambience:start' | 'ambience:stop', id, pos?, gain?}`, `{t, type: 'music:change', track, from}`, `{t, type: 'context', state}`.
+- `audio('meter')` returns `{rmsDb, peakDb, sec, samples, running}`: RMS and peak dBFS of the master bus over the last 1 s of audio, from an `AnalyserNode` after the master gain, polled every 50 ms on debug pages. Silence, no context or a suspended one read -120 (the floor). `sec` is the audio the reading covers.
+- Harness: `browser.mjs` launches Chromium with `--autoplay-policy=no-user-gesture-required` (verify, shoot and every tool that uses `launch`), so the meter is real. It is a test launch option only: the game still makes no AudioContext before a user gesture.
+- Negative controls: `mute=1` on the URL (verify: `NEZUMI_MUTE=1`) sets the master bus gain to 0, so `audio_probe` must fail its "above -90 dBFS" check; master volume 0 (`ui('setting', {path: 'audio.master', value: 0})`) must read under -80 dBFS.
+- Scenario `audio_probe` (quick set for `src/audio/`): no context before the first gesture, a key press, the context runs; in the den the rat walks to a laid item (`region('debugItem')`) and picks it up with interact (the log has the footsteps with position and surface, and the pickup); the meter is above -90 dBFS while it walks and under -80 at master 0; then ramen_kitchen, shotengai (west) and back_alley each answer after 3 s of sim with the context running.
 
 ## Autopilot rules (anti-cheat for our own bot)
 

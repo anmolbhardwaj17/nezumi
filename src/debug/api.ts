@@ -53,6 +53,8 @@ export interface DebugHost {
   missionFacts(): { id: string | null; status: string; objective: string | null };
   /** P2-032: the cutscene playing (id, shot, seconds in), or null. */
   cutsceneFacts?(): { id: string; shot: string | null; t: number; shotT?: number } | null;
+  /** P2B-011: the audio probe (`state`, `log`, `meter`); read only. */
+  audioCommand?(cmd: string, args?: Record<string, unknown>): unknown;
 }
 
 /** What the player system tells the debug API (a subset of PlayerSnapshot). */
@@ -236,6 +238,12 @@ export interface NezumiApi {
      * objective without a mission (null clears it), `ui('light', {v})` sets the light gem.
      */
     ui(cmd: string, args?: Record<string, unknown>): unknown;
+    /**
+     * P2B-011, read only (the autopilot may use it): `audio('state')` the mix (context, listener, loops, one-shots of the
+     * last 5 s, reverb, music, master meter), `audio('log')` every sfx, loop, ambience, music and context event since the
+     * last call (clears it), `audio('meter')` RMS and peak dBFS of the master bus over the last 1 s. VERIFY.md has the fields.
+     */
+    audio(cmd: 'state' | 'log' | 'meter', args?: Record<string, unknown>): unknown;
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
     autopilot(
       id: string,
@@ -404,6 +412,10 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       startMission: (id, opts) => host.startMission(id, opts),
       mission: (cmd, args) => host.missionCommand(cmd, args),
       ui: (cmd, args) => host.uiCommand(cmd, args),
+      audio: (cmd, args) => {
+        if (!host.audioCommand) throw new Error('audio probe not available');
+        return host.audioCommand(cmd, args);
+      },
       loadRegion: (id, variant) => host.loadRegion(id, variant),
       autopilot: async (id, opts) => (await import('./autopilot')).runAutopilot(api.debug, id, opts),
       cook: async (opts) => (await import('./autopilot')).runCookBot(api.debug, opts.grade, opts.waitOpen !== undefined ? { waitOpen: opts.waitOpen } : {}),

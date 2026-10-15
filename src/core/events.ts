@@ -18,8 +18,11 @@ export interface GameEvents {
    * masking; `lure` marks a deliberate squeak the player uses to pull attention to `pos`.
    */
   'noise:emit': { kind: NoiseKind; pos: Vec3Tuple; radius: number; surface?: string; lure?: boolean; source?: string };
-  /** Sound request for the future AudioBus. `loop` start/stop is used by gnaw and climb. No playback exists yet. */
-  'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop' };
+  /**
+   * Sound request, played by the AudioBus (src/audio/audioBus.ts). `loop` start/stop is used by gnaw and climb. `surface`
+   * (P2B-011): the floor a footstep sounds on, for the audio probe and surface foley.
+   */
+  'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop'; surface?: string };
   /** Player verb state machine transition (see actors/player/playerMode.ts). */
   'player:mode': { from: string; to: string; reason: string };
   /** P2-066: the rat reared up (up true) or dropped back to all fours (false). M01 beat 5 reads it (the pups are spotted reared). */

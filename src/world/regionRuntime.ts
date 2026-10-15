@@ -2254,6 +2254,18 @@ export class RegionRuntime {
       const prop = this.props.pickup(id);
       return { carrying: prop ? this.player.debugCarry(prop) : this.player.snapshot().carrying };
     }
+    if (cmd === 'debugItem' && this.props) {
+      // Debug (P2B-011 audio_probe): a small carryable test item lying at `pos` (default 12 cm ahead of the rat), so a
+      // scenario can walk to it and pick it up with the real interact button. `{remove: true}` takes it out again.
+      const id = 'debug_pickup_item';
+      if (this.props.get(id)) this.props.remove(id);
+      if (a['remove'] === true) return { id: null };
+      const snap = this.player?.snapshot();
+      const p = a['pos'];
+      const at: Vec3Tuple = Array.isArray(p) ? [Number(p[0]), Number(p[1]), Number(p[2])] : snap ? [snap.pos[0] + Math.sin(snap.yaw) * 0.12, snap.pos[1], snap.pos[2] + Math.cos(snap.yaw) * 0.12] : [0, 0, 0];
+      this.props.add({ id, shape: 'box', half: [0.012, 0.005, 0.005], pos: [at[0], at[1] + 0.006, at[2]], mass: 0.01, mesh: new THREE.Group(), carry: { bulky: false } });
+      return { id, pos: at };
+    }
     if (cmd === 'playerTuning' && this.player) {
       // Reads or patches the tuning (speedMul, noiseMul, gnawSpeedMul, staminaMaxMul, scale).
       for (const k of Object.keys(this.player.tuning) as Array<keyof typeof this.player.tuning>) if (typeof a[k] === 'number') this.player.tuning[k] = a[k] as number;
