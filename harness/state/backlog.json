@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T00:34:57.182Z",
+  "updated": "2026-10-15T00:52:57.930Z",
   "phases": [
     {
       "id": "P0",
@@ -6744,7 +6744,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Work landed (dither program variant, reflection cull and scissor, carrier lights, hub scale; street_high -27%, shotengai_west medium -22%, hub texture memory 310 to 247 MB; criteria 2-5 pass) but criterion 1 is unproven: den_high and den_hub_high GPU p95 swing 12 to 20 ms run to run with GPU clock scaling, so -15% cannot be shown. Next attempt: after P2B-102 (stable GPU metric), re-measure against perf_before re-taken with that metric, and cut more on den High and the hub only if still needed.",
@@ -6752,7 +6752,10 @@
       ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 30,
-      "started": "2026-10-15T00:34:57.182Z"
+      "started": "2026-10-15T00:34:57.182Z",
+      "done": "2026-10-15T00:52:57.833Z",
+      "summary": "GPU cuts from attempt 1 (dither-free program variant, reflection 3 m cull and scissor, hidden carrier lights, hub render scale 0.75 on High, hub texture memory 310 to 247 MB). Proven with the P2B-102 stable gpuCost metric, 3 alternating runs each at HEAD and phase-P2 in one sitting: den_high 7.12 to 5.97 ms (-16%), den_hub_high 7.76 to 4.27 (-45%), street_high 5.49 to 5.34 (-3%, well under 16.6), shotengai_west_medium 8.36 to 4.08 (-51%); calls and triangles equal or lower; framing and puddle mirror unchanged; 1945 tests, quick OK.",
+      "commit": "75806a7"
     },
     {
       "id": "P2B-004",
@@ -6875,7 +6878,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2B-003: kitchen High builds one 1024 px reflection per puddle; merge them (createPuddleSet)."
+        "From P2B-003: kitchen High builds one 1024 px reflection per puddle; merge them (createPuddleSet).",
+        "From P2B-003: shotengai_west_medium_dpr2 GPU memory is 255.6 MB against the 256 MB Medium budget (textures 244.7 MB, up 10.6 MB with Anmol's new art). Packing roughness maps must free memory, not add; the next shotengai texture on Medium goes over otherwise."
       ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 80
@@ -7605,10 +7609,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-14T23:39:43.785Z"
+      "created": "2026-10-14T23:39:43.785Z",
+      "started": "2026-10-15T00:52:57.929Z"
     }
   ]
 }
