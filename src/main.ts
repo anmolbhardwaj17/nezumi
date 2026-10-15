@@ -42,6 +42,7 @@ import { createFreezeFrame } from './ui/freezeFrame';
 import { RetryFlow, type RetryHoldPoint } from './ui/retryFlow';
 import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
+import { createBakeHook } from './render/bake';
 import { buildTestScene, type TestScene } from './world/testScene';
 import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, isChapterStart } from './data/chapters';
 import { REGION_DEFS } from './data/regions';
@@ -114,6 +115,8 @@ async function boot(): Promise<void> {
     loading.fadeApi,
     save,
   );
+  // P2B-006: baked AO and bounce on each region's static meshes (off on Low and with ?bake=0).
+  regions.addBuildHook(createBakeHook(() => render.quality, location.search));
   save.load();
   const audio = new AudioBus({ urlFor: (id) => assets.getAudioUrl(id as AudioId) });
   audio.attach(game.bus);

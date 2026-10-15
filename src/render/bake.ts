@@ -1,0 +1,428 @@
+import * as THREE from 'three';
+import type { RegionBuildHook } from '../world/region';
+import type { QualityPreset } from './quality';
+import { bakeCommand, bakeKeyOf, decodeBake, layoutHash, litMaterial, type BakeFile } from './bakeData';
+import { Refiner } from './tessellate';
+
+/**
+ * P2B-006 baked light at runtime: a region build hook (`RegionRuntime.addBuildHook`) that loads the region's bake file for
+ * the time of day (`src/data/bake/<region>.<time>.bin`, gzip), checks its layout hash against the fresh build, splits the
+ * targets' triangles as the bake tool did (`tessellate.ts` `Refiner`) and puts the data on them as a normalized RGBA8 vertex
+ * attribute `bakeLight` (RGB = sqrt(bounce / max), A = AO). The splits are the file's own (the tool records each pass; the
+ * runtime replays them without measuring anything), so the build pays only for the new vertices. Every lit material of the region is patched in place (one
+ * program per material, as before: no new draw call, texture or program) to multiply its indirect light by the AO, its
+ * direct diffuse a little (`BAKE_LOOK.directAo`, the soft contact shadows), and to add the bounce. Meshes that share a
+ * patched material but have no bake (instanced props, decals) get a neutral attribute (no AO, no bounce).
+ *
+ * Off on Low, with `?bake=0` (A/B shots) and for a time of day or era without a matching file (AO only). A stale file
+ * (the layout changed since the bake) is ignored; `npm test` fails with the command to bake it again. Weather never
+ * changes the bake. Nothing here feeds the light gem: `systems/light.ts` samples light sources, never vertex data.
+ */
+
+/** How strongly the baked data shades (render only). */
+export const BAKE_LOOK = {
+  /** Share of the AO applied to direct diffuse light (point lights here cast no shadows, so contact shade comes from this). */
+  directAo: 1.0,
+  /**
+   * Gain on the bounce, times the file's max (P2B-006 tuning in the den at night: below about 20 the colour of a lamp's
+   * spill does not read at rat height; 40 lifts the floor by a candle too much).
+   */
+  bounceGain: 30,
+  /** AO contrast: the shader uses AO to this power (contact shade reads at night without darkening open floor). */
+  aoPow: 2.0,
+  /**
+   * Bounce curve: the file holds s = sqrt(bounce / max); the shader adds max x gain x s^bouncePow. 2 is the traced energy;
+   * lower lifts the faint bounce far from a lamp (a coloured local ambient) without burning the walls beside it.
+   */
+  bouncePow: 1.4,
+} as const;
+
+const FILES = import.meta.glob<string>('../data/bake/*.bin', { query: '?url', import: 'default', eager: true });
+
+/** URL of the bake file for a region and time, or null. */
+export function bakeUrl(region: string, time: string): string | null {
+  for (const [path, url] of Object.entries(FILES)) {
+    const k = bakeKeyOf(path);
+    if (k && k.region === region && k.time === time) return url;
+  }
+  return null;
+}
+
+/** `?bake=0` turns the bake off (A/B shots). */
+export function readBakeOff(search: string): boolean {
+  return new URLSearchParams(search).get('bake') === '0';
+}
+
+/** The bake is built on Medium and High, never on Low (TECH.md "Lighting standard (P2B)"). */
+export function bakeOnFor(quality: QualityPreset): boolean {
+  return quality.level !== 'low';
+}
+
+export interface BakeUniforms {
+  bakeAmt: THREE.IUniform<number>;
+  bakeBounce: THREE.IUniform<number>;
+  bakeDirect: THREE.IUniform<number>;
+  bakePow: THREE.IUniform<number>;
+  bakeBouncePow: THREE.IUniform<number>;
+}
+
+export interface BakeStatus {
+  region: string;
+  time: string;
+  state: 'applied' | 'off' | 'low' | 'none' | 'stale' | 'mismatch' | 'error';
+  reason?: string;
+  hash?: string;
+  fileHash?: string;
+  command?: string;
+  meshes?: number;
+  verts?: number;
+  addedTriangles?: number;
+  materials?: number;
+  neutral?: number;
+  /** Wall ms: file fetch and inflate (async), then the synchronous work on the build (hash, split, attributes, patch). */
+  ms?: { load: number; hash: number; tess: number; apply: number; sync: number };
+  bounceMax?: number;
+  uniforms?: BakeUniforms;
+  /** Only with `?bakeab=1` (bakecheck.mjs): what `removeBake` needs to put the build back as it was. */
+  restore?: BakeRestore;
+}
+
+interface BakeRestore {
+  geos: Array<{ mesh: THREE.Mesh; geo: THREE.BufferGeometry }>;
+  mats: THREE.Material[];
+  neutral: THREE.BufferGeometry[];
+  file: BakeFile;
+}
+
+const statuses = new WeakMap<THREE.Object3D, BakeStatus>();
+
+/**
+ * Debug A/B on one page (`region('bake', {op: 'remove'})`, then `{op: 'reapply'}`; needs `?bakeab=1`): puts the original
+ * geometry and materials back (the programs recompile), so the GPU cost of the bake is measured against the same page and
+ * frame (`harness/bin/bakecheck.mjs`). Returns false when there is nothing to remove.
+ */
+export function removeBake(root: THREE.Object3D): boolean {
+  const s = statuses.get(root);
+  const r = s?.restore;
+  if (!s || !r || s.state !== 'applied') return false;
+  for (const { mesh, geo } of r.geos) {
+    const baked = mesh.geometry;
+    mesh.geometry = geo;
+    baked.dispose();
+  }
+  for (const g of r.neutral) g.deleteAttribute('bakeLight');
+  for (const m of r.mats) {
+    m.userData['bakeOff'] = true;
+    m.needsUpdate = true;
+  }
+  statuses.set(root, { region: s.region, time: s.time, state: 'off', reason: 'removed (debug A/B)', hash: s.hash, restore: r });
+  return true;
+}
+
+/** Debug A/B (`{op: 'shader', on}`, needs `?bakeab=1`): only the material patch off or on, the split geometry kept. */
+export function setBakeShader(root: THREE.Object3D, on: boolean): boolean {
+  const r = statuses.get(root)?.restore;
+  if (!r) return false;
+  for (const m of r.mats) {
+    m.userData['bakeOff'] = !on;
+    m.needsUpdate = true;
+  }
+  return true;
+}
+
+/** Debug A/B: applies the bake again after `removeBake` (same file, kept originals). */
+export async function reapplyBake(root: THREE.Object3D): Promise<BakeStatus | null> {
+  const s = statuses.get(root);
+  if (!s?.restore || s.state !== 'off') return null;
+  const st = await applyBake(root, s.restore.file, s.time, s.region, { keepOriginals: true });
+  statuses.set(root, st);
+  return st;
+}
+
+/** What the hook did to the region whose root this is (debug `region('bake')`). */
+export function bakeStatus(root: THREE.Object3D): BakeStatus | null {
+  return statuses.get(root) ?? null;
+}
+
+/** Debug tuning (no recompile): the look numbers of an applied bake (`region('bake', {look: {directAo, bounceGain, aoPow}})`). */
+export function setBakeLook(root: THREE.Object3D, look: Partial<Record<keyof typeof BAKE_LOOK, number>>, bounceMax: number): boolean {
+  const s = statuses.get(root);
+  if (!s?.uniforms) return false;
+  if (look.directAo !== undefined) s.uniforms.bakeDirect.value = look.directAo;
+  if (look.aoPow !== undefined) s.uniforms.bakePow.value = look.aoPow;
+  if (look.bouncePow !== undefined) s.uniforms.bakeBouncePow.value = look.bouncePow;
+  if (look.bounceGain !== undefined) s.uniforms.bakeBounce.value = bounceMax * look.bounceGain;
+  return true;
+}
+
+/**
+ * Debug probe: the baked vertices within `r` of `at` (root space) with their AO and bounce bytes, nearest first (at most
+ * `max`). `region('bake', {op: 'sample', at, r})`.
+ */
+export function sampleBake(root: THREE.Object3D, at: [number, number, number], r: number, max = 24): Array<{ mesh: string; pos: [number, number, number]; ao: number; rgb: [number, number, number] }> {
+  const out: Array<{ mesh: string; pos: [number, number, number]; ao: number; rgb: [number, number, number]; d: number }> = [];
+  const p = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || m.userData['bake'] !== 'target') return;
+    const bl = m.geometry.getAttribute('bakeLight') as THREE.BufferAttribute | undefined;
+    if (!bl || bl.array === neutralBytes.subarray(0, bl.array.length)) return;
+    const pos = m.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      const d = Math.hypot(p.x - at[0], p.y - at[1], p.z - at[2]);
+      if (d > r) continue;
+      const a = bl.array as Uint8Array;
+      const r3 = (v: number): number => Math.round(v * 1000) / 1000;
+      out.push({ mesh: m.name, pos: [r3(p.x), r3(p.y), r3(p.z)], ao: r3((a[i * 4 + 3] ?? 255) / 255), rgb: [a[i * 4] ?? 0, a[i * 4 + 1] ?? 0, a[i * 4 + 2] ?? 0], d });
+    }
+  });
+  out.sort((x, y) => x.d - y.d);
+  return out.slice(0, max).map(({ d: _d, ...rest }) => rest);
+}
+
+/** Fades the applied bake (1 = on, 0 = as if there was none; no recompile). Returns false when nothing is applied. */
+export function setBakeAmount(root: THREE.Object3D, k: number): boolean {
+  const s = statuses.get(root);
+  if (!s?.uniforms) return false;
+  s.uniforms.bakeAmt.value = Math.max(0, Math.min(1, k));
+  return true;
+}
+
+const files = new Map<string, Promise<BakeFile>>();
+
+async function inflate(buf: ArrayBuffer): Promise<Uint8Array> {
+  const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Fetches and decodes a bake file once per page (a checkpoint reload reuses it). */
+export function loadBakeFile(url: string): Promise<BakeFile> {
+  let p = files.get(url);
+  if (!p) {
+    p = fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`bake file ${url}: HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then(inflate)
+      .then(decodeBake);
+    p.catch(() => files.delete(url));
+    files.set(url, p);
+  }
+  return p;
+}
+
+// ---- Material patch.
+
+const VERT_DECL = 'attribute vec4 bakeLight;\nvarying vec4 vBakeLight;\n';
+const FRAG_DECL = 'varying vec4 vBakeLight;\nuniform float bakeAmt;\nuniform float bakeBounce;\nuniform float bakeDirect;\nuniform float bakePow;\nuniform float bakeBouncePow;\n';
+const FRAG_BODY = `
+	float bakeAo = mix( 1.0, pow( vBakeLight.a, bakePow ), bakeAmt );
+	reflectedLight.indirectDiffuse *= bakeAo;
+	reflectedLight.indirectSpecular *= bakeAo;
+	reflectedLight.directDiffuse *= mix( 1.0, bakeAo, bakeDirect );
+	reflectedLight.indirectDiffuse += pow( vBakeLight.rgb, vec3( bakeBouncePow ) ) * ( bakeBounce * bakeAmt ) * BRDF_Lambert( material.diffuseColor );`;
+/** Program cache key suffix: the same patched code everywhere, so regions share programs (uniforms are per material). */
+export const BAKE_PROGRAM_KEY = 'bake1';
+
+const patched = new WeakSet<THREE.Material>();
+
+/** Patches one lit material in place (idempotent). Chains whatever patch it already has. */
+export function patchBakeMaterial(m: THREE.Material, u: BakeUniforms): boolean {
+  if (!litMaterial(m)) return false;
+  // Uniforms live on the material (a debug remove and reapply swaps them); `bakeOff` (debug A/B only) compiles it plain.
+  m.userData['bakeUniforms'] = u;
+  if (patched.has(m)) {
+    if (m.userData['bakeOff'] === true) {
+      m.userData['bakeOff'] = false;
+      m.needsUpdate = true;
+      return true;
+    }
+    return false;
+  }
+  patched.add(m);
+  const prev = m.onBeforeCompile;
+  const prevKey = m.customProgramCacheKey;
+  m.onBeforeCompile = function (shader, renderer) {
+    prev.call(this, shader, renderer);
+    if (this.userData['bakeOff'] === true) return;
+    Object.assign(shader.uniforms, this.userData['bakeUniforms'] as BakeUniforms);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvBakeLight = bakeLight;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_DECL}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${FRAG_BODY}`);
+  };
+  m.customProgramCacheKey = function () {
+    return this.userData['bakeOff'] === true ? prevKey.call(this) : `${prevKey.call(this)}|${BAKE_PROGRAM_KEY}`;
+  };
+  m.needsUpdate = true;
+  return true;
+}
+
+/** A geometry that shares `g`'s buffers (attributes, index), so a new attribute on it leaves `g` alone. */
+function shareGeometry(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  out.name = g.name;
+  for (const [k, a] of Object.entries(g.attributes)) out.setAttribute(k, a);
+  if (g.index) out.setIndex(g.index);
+  for (const gr of g.groups) out.addGroup(gr.start, gr.count, gr.materialIndex);
+  out.setDrawRange(g.drawRange.start, g.drawRange.count);
+  return out;
+}
+
+let neutralBytes = new Uint8Array(0);
+/** A (0, 0, 0, 255) per vertex attribute: no bounce, no AO. Views of one shared array. */
+function neutralAttribute(count: number): THREE.BufferAttribute {
+  if (neutralBytes.length < count * 4) {
+    neutralBytes = new Uint8Array(Math.max(count * 4, neutralBytes.length * 2, 4096));
+    for (let i = 3; i < neutralBytes.length; i += 4) neutralBytes[i] = 255;
+  }
+  return new THREE.BufferAttribute(neutralBytes.subarray(0, count * 4), 4, true);
+}
+
+/**
+ * Applies a decoded bake file to a fresh build. Returns the status (applied, or why not). Pure three.js: also runs in
+ * Node (the freshness test checks a file applies to the region built there). `slice` (a background build, P7-098) ends the
+ * frame's share of the work whenever about 4 ms were spent, so a connector trip never carries the whole bake in one frame;
+ * `ms` counts the work only, not the waits.
+ */
+export async function applyBake(root: THREE.Object3D, file: BakeFile, time: string, region: string, opts: { keepOriginals?: boolean; slice?: () => Promise<void> } = {}): Promise<BakeStatus> {
+  let since = performance.now();
+  let waited = 0;
+  const t0 = since;
+  const yieldIfLong = async (): Promise<void> => {
+    if (!opts.slice || performance.now() - since < 4) return;
+    const w0 = performance.now();
+    await opts.slice();
+    since = performance.now();
+    waited += since - w0;
+  };
+  const restore: BakeRestore | null = opts.keepOriginals ? { geos: [], mats: [], neutral: [], file } : null;
+  const layout = layoutHash(root);
+  const tHash = performance.now();
+  await yieldIfLong();
+  const base: BakeStatus = { region, time, state: 'stale', hash: layout.hash, fileHash: file.header.hash, command: bakeCommand(region, time) };
+  if (layout.hash !== file.header.hash) return { ...base, reason: 'the layout changed since the bake' };
+  if (layout.targets.length !== file.header.meshes.length) return { ...base, state: 'mismatch', reason: `${layout.targets.length} targets, the file has ${file.header.meshes.length}` };
+  // Split first, repeating the bake tool's passes (nothing changes until every mesh matches the file).
+  const geos: THREE.BufferGeometry[] = [];
+  let added = 0;
+  for (const [i, t] of layout.targets.entries()) {
+    const passes = file.splits[i] ?? [];
+    let g: THREE.BufferGeometry;
+    if (passes.length) {
+      const r = new Refiner(t.geometry);
+      for (const pass of passes) r.replay(pass);
+      g = r.build();
+    } else g = shareGeometry(t.geometry);
+    const want = file.header.meshes[i]?.verts ?? -1;
+    if (g.getAttribute('position').count !== want) {
+      for (const x of geos) x.dispose();
+      g.dispose();
+      return { ...base, state: 'mismatch', reason: `mesh ${i} (${t.name}) has ${g.getAttribute('position').count} vertices after the split, the file ${want}` };
+    }
+    const tri = (x: THREE.BufferGeometry): number => (x.index ? x.index.count : x.getAttribute('position').count) / 3;
+    added += tri(g) - tri(t.geometry);
+    geos.push(g);
+    await yieldIfLong();
+  }
+  const tTess = performance.now();
+  const waitedBeforeApply = waited;
+  // Who else draws each geometry (an old geometry is only freed when the target was its one user).
+  const users = new Map<THREE.BufferGeometry, number>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) users.set(m.geometry, (users.get(m.geometry) ?? 0) + 1);
+  });
+  let off = 0;
+  for (const [i, t] of layout.targets.entries()) {
+    const g = geos[i] as THREE.BufferGeometry;
+    const n = g.getAttribute('position').count;
+    g.setAttribute('bakeLight', new THREE.BufferAttribute(file.rgba.subarray(off * 4, (off + n) * 4), 4, true));
+    off += n;
+    const old = t.geometry;
+    g.boundingBox = old.boundingBox ? old.boundingBox.clone() : null;
+    g.boundingSphere = old.boundingSphere ? old.boundingSphere.clone() : null;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    t.geometry = g;
+    if (restore) restore.geos.push({ mesh: t, geo: old });
+    else if ((users.get(old) ?? 0) <= 1) old.dispose();
+  }
+  const u: BakeUniforms = { bakeAmt: { value: 1 }, bakeBounce: { value: file.header.bounceMax * BAKE_LOOK.bounceGain }, bakeDirect: { value: BAKE_LOOK.directAo }, bakePow: { value: BAKE_LOOK.aoPow }, bakeBouncePow: { value: BAKE_LOOK.bouncePow } };
+  let materials = 0;
+  let neutral = 0;
+  const mats = (m: THREE.Mesh): THREE.Material[] => (Array.isArray(m.material) ? m.material : [m.material]);
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    for (const x of mats(m)) {
+      if (!patchBakeMaterial(x, u)) continue;
+      materials++;
+      restore?.mats.push(x);
+    }
+  });
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || m.geometry.getAttribute('bakeLight')) return;
+    if (!mats(m).some((x) => patched.has(x))) return;
+    m.geometry.setAttribute('bakeLight', neutralAttribute(m.geometry.getAttribute('position').count));
+    restore?.neutral.push(m.geometry);
+    neutral++;
+  });
+  const t1 = performance.now();
+  const r1 = (v: number): number => Math.round(v * 10) / 10;
+  return {
+    ...base,
+    state: 'applied',
+    meshes: geos.length,
+    verts: off,
+    addedTriangles: added,
+    materials,
+    neutral,
+    bounceMax: file.header.bounceMax,
+    uniforms: u,
+    ...(restore ? { restore } : {}),
+    ms: { load: 0, hash: r1(tHash - t0), tess: r1(tTess - tHash - waitedBeforeApply), apply: r1(t1 - tTess), sync: r1(t1 - t0 - waited) },
+  };
+}
+
+/** The build hook (main.ts adds it). `quality` is read at each build; `search` is the page's query string. */
+export function createBakeHook(quality: () => QualityPreset, search: string): RegionBuildHook {
+  const urlOff = readBakeOff(search);
+  // The bake tool's page (?bake=0&bakehash=1) records the layout hash of each fresh build to check its own against.
+  const wantHash = new URLSearchParams(search).get('bakehash') === '1';
+  const keepOriginals = new URLSearchParams(search).get('bakeab') === '1';
+  // The files are small (about 130 KB a region and time): fetch and inflate them while the page is idle, so a region build
+  // does not wait on the network (`loadBakeFile` keeps one promise per file).
+  if (!urlOff && typeof window !== 'undefined') {
+    const prefetch = (): void => {
+      for (const url of Object.values(FILES)) void loadBakeFile(url).catch(() => undefined);
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 3000 });
+    else setTimeout(prefetch, 500);
+  }
+  return async (job) => {
+    const time = job.variant.time;
+    const root = job.built.root;
+    const record = (s: BakeStatus): void => {
+      statuses.set(root, s);
+    };
+    if (urlOff) return record({ region: job.id, time, state: 'off', reason: '?bake=0', ...(wantHash ? { hash: layoutHash(root).hash } : {}) });
+    if (!bakeOnFor(quality())) return record({ region: job.id, time, state: 'low', reason: 'no bake on Low' });
+    const url = bakeUrl(job.id, time);
+    if (!url) return record({ region: job.id, time, state: 'none', reason: `no bake for ${job.id} at ${time} (AO only)` });
+    const tl = performance.now();
+    let file: BakeFile;
+    try {
+      file = await loadBakeFile(url);
+    } catch (e) {
+      return record({ region: job.id, time, state: 'error', reason: String(e instanceof Error ? e.message : e) });
+    }
+    const load = Math.round((performance.now() - tl) * 10) / 10;
+    if (job.background) await job.slice();
+    const s = await applyBake(root, file, time, job.id, { keepOriginals, ...(job.background ? { slice: job.slice } : {}) });
+    if (s.ms) s.ms.load = load;
+    record(s);
+  };
+}
+

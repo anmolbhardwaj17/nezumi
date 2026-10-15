@@ -3605,6 +3605,38 @@
    ]
   },
   {
+   "name": "den_bake_light",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/den_bake_light.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2B-006: state().player.light at 8 fixed den positions, each on one held sim step (fixed absolute times), read with the bake on and faded off: max difference 0.0 (the light gem never reads vertex data). Logs the bake status, layout hash and build ms. Run with NEZUMI_QUERY=bake=0 for the same numbers from a page without the bake."
+  },
+  {
    "name": "nav_test_room",
    "steps": [
     {

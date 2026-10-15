@@ -1,0 +1,145 @@
+{
+  "measuredAt": "2026-10-15T05:24:46.427Z",
+  "commit": "6e0079c",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "region": "den",
+  "time": "night",
+  "view": {
+    "feet": [
+      -2.3,
+      0,
+      0.95
+    ],
+    "yaw": 1.5707963267948966,
+    "pitch": 0.45
+  },
+  "loadAtStart": 10.435,
+  "otherRuns": [],
+  "presets": {
+    "medium": {
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.084,
+          "spread": 0.032,
+          "drawCalls": 143,
+          "triangles": 384022,
+          "programs": 75,
+          "textureMB": 228.4,
+          "light": 0.291
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.969,
+          "spread": 0.063,
+          "drawCalls": 144,
+          "triangles": 363212,
+          "programs": 97,
+          "textureMB": 228.4,
+          "light": 0.284
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.119,
+          "spread": 0.021,
+          "drawCalls": 144,
+          "triangles": 384070,
+          "programs": 97,
+          "textureMB": 228.4,
+          "light": 0.289
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.006,
+          "spread": 0.02,
+          "drawCalls": 144,
+          "triangles": 363212,
+          "programs": 97,
+          "textureMB": 228.4,
+          "light": 0.297
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.084,
+          "spread": 0.015,
+          "drawCalls": 143,
+          "triangles": 384022,
+          "programs": 97,
+          "textureMB": 228.4,
+          "light": 0.283
+        }
+      ],
+      "delta": 0.108,
+      "cap": 0.2,
+      "ok": true,
+      "sameCalls": false,
+      "samePrograms": false,
+      "sameTextureMB": true,
+      "addedTriangles": 20810,
+      "consoleErrors": []
+    },
+    "high": {
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 7.353,
+          "spread": 0.031,
+          "drawCalls": 240,
+          "triangles": 667238,
+          "programs": 75,
+          "textureMB": 303.1,
+          "light": 0.287
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.225,
+          "spread": 0.025,
+          "drawCalls": 238,
+          "triangles": 626286,
+          "programs": 96,
+          "textureMB": 303.1,
+          "light": 0.295
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.391,
+          "spread": 0.021,
+          "drawCalls": 240,
+          "triangles": 667238,
+          "programs": 96,
+          "textureMB": 303.1,
+          "light": 0.277
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.216,
+          "spread": 0.02,
+          "drawCalls": 238,
+          "triangles": 626286,
+          "programs": 96,
+          "textureMB": 303.1,
+          "light": 0.293
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.366,
+          "spread": 0.02,
+          "drawCalls": 238,
+          "triangles": 667142,
+          "programs": 96,
+          "textureMB": 303.1,
+          "light": 0.283
+        }
+      ],
+      "delta": 0.15,
+      "cap": 0.2,
+      "ok": true,
+      "sameCalls": false,
+      "samePrograms": false,
+      "sameTextureMB": true,
+      "addedTriangles": 40952,
+      "consoleErrors": []
+    }
+  },
+  "loadAtEnd": 7.042
+}

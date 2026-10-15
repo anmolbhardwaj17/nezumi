@@ -133,6 +133,9 @@ export class PropBatch {
           mesh.castShadow = cast && castsShadow(mat);
           mesh.receiveShadow = true;
           mesh.name = `${first.id}:${mat}:x${list.length}`;
+          // P2B-006: props get no per vertex bake (the file would be over its size limit, and the screen space AO shades them);
+          // they shade the baked walls and floor around them.
+          mesh.userData['bake'] = 'occluder';
           group.add(mesh);
           stats.instancedMeshes++;
         }
@@ -163,6 +166,7 @@ export class PropBatch {
       mesh.castShadow = slot.cast && castsShadow(slot.mat);
       mesh.receiveShadow = true;
       mesh.name = `merged:${mk}`;
+      mesh.userData['bake'] = 'occluder';
       group.add(mesh);
       stats.mergedMeshes++;
     }

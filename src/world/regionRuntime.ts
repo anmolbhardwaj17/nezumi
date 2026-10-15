@@ -61,6 +61,8 @@ import { liftOverSubtitle } from '../narrative/cutsceneFrame';
 import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
 import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
 import type { FreezeApi } from '../ui/freezeFrame';
+import { bakeStatus, reapplyBake, removeBake, sampleBake, setBakeAmount, setBakeLook, setBakeShader } from '../render/bake';
+import { encodeBake } from '../render/bakeData';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -478,9 +480,13 @@ export class RegionRuntime {
     const requested = parseVariant(input, this.lastVariant ?? this.render.variant);
     const variant = this.manager.variantFor(id, requested);
     await opts.onProgress?.(0.08, 'region');
+    const tb = performance.now();
     const built = await this.manager.prepare(id, variant, opts.onProgress);
+    const buildMs = round1(performance.now() - tb);
     // P7-098: the build hooks, unless the background build of a connector trip ran them already.
+    const th = performance.now();
     await this.runBuildHooks(id, built, variant, false);
+    const hooksMs = round1(performance.now() - th);
     // P7-098: textures decode off the main thread (ImageBitmaps): a region is not drawn before its pixels are there (no
     // surface shows for a few frames without its texture). A background build waited in `prewarm`.
     const tw = performance.now();
@@ -575,7 +581,7 @@ export class RegionRuntime {
     }
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
-    this.loadProfile = { region: id, texWaitMs, ...prof };
+    this.loadProfile = { region: id, buildMs, hooksMs, texWaitMs, ...prof };
   }
 
   /** P2B-103: the bus scope each built region was handed in `onPhysics`. */
@@ -2026,6 +2032,14 @@ export class RegionRuntime {
       if (!pos) return null;
       return a['detail'] === true ? this.lightDetail(pos) : Number(this.sampleLight(pos).toFixed(4));
     }
+    // P2B-006 (debug, staging): take the player's light sample now (as its 10 Hz step does), so `state().player.light` can be
+    // read twice on one held step (the bake on and off: the gem never reads materials or vertex data).
+    if (cmd === 'lightResample') {
+      const pos = this.playerFeet();
+      if (!pos) return null;
+      this.lightSampler.level = this.sampleLight(pos);
+      return this.playerSnapshot()?.light ?? null;
+    }
     if (cmd === 'lightInfo') {
       return { ambient: Number(ambientFromLook(this.render.look).toFixed(4)), sources: this.lights.sources.map((s) => ({ id: s.id, kind: s.kind, pos: s.pos, intensity: Number(s.intensity.toFixed(3)), distance: s.distance, decay: s.decay })), sampled: this.playerLight() };
     }
@@ -2292,6 +2306,34 @@ export class RegionRuntime {
         out.push(Math.round(ms * 1000) / 1000);
       }
       return out;
+    }
+    // P2B-006 baked light: what the build hook did (`state`, hashes, ms); `{on}` fades it in or out without a recompile (A/B
+    // in one page); `{op: 'compute'}` traces a new bake of the current build (the bake tool, `harness/bin/bakelight.mjs`, on a
+    // page with `?bake=0`), loaded on demand so normal play never fetches the tracer.
+    if (cmd === 'bake' && this.built) {
+      const built = this.built;
+      if (a['op'] === 'compute') {
+        const variant = this.currentVariant();
+        const practicalScale = this.render.look.lighting.practicals;
+        return import('../render/bakeTrace').then(async (m) => {
+          const lights = m.regionTraceLights(built.root, built.practicals, practicalScale);
+          const out = await m.computeBake(built.root, lights, { region: built.id, time: variant.time }, () => new Promise<void>((r) => setTimeout(r, 0)));
+          const bytes = encodeBake(out.header, out.splits, out.rgba);
+          let s = '';
+          for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+          return { header: out.header, stats: out.stats, hookHash: bakeStatus(built.root)?.hash ?? null, data: btoa(s) };
+        });
+      }
+      if (a['op'] === 'remove') return removeBake(built.root);
+      if (a['op'] === 'shader') return setBakeShader(built.root, a['on'] !== false);
+      if (a['op'] === 'reapply') return reapplyBake(built.root).then((st) => st?.state ?? null);
+      if (a['op'] === 'sample' && Array.isArray(a['at'])) return sampleBake(built.root, a['at'] as [number, number, number], Number(a['r'] ?? 0.2), Number(a['max'] ?? 24));
+      if (typeof a['on'] === 'boolean') setBakeAmount(built.root, a['on'] ? 1 : 0);
+      if (a['look'] && typeof a['look'] === 'object') setBakeLook(built.root, a['look'] as Record<string, number>, bakeStatus(built.root)?.bounceMax ?? 0);
+      const st = bakeStatus(built.root);
+      if (!st) return null;
+      const { uniforms, restore, ...rest } = st;
+      return { ...rest, amount: uniforms ? uniforms.bakeAmt.value : 0, ab: !!restore };
     }
     // Debug only (P2B-004 lighting spike, off unless called): AO, vertex bake and probe options, measured by
     // harness/bin/lightspike.mjs. Loaded on demand, so normal play never fetches it.

@@ -60,7 +60,11 @@ export function mergeStaticMeshes(into: THREE.Object3D, meshes: readonly THREE.M
   const out: MergeStaticResult = { meshes: [], geos: [], removed: 0 };
   const rel = new THREE.Matrix4();
   for (const list of groups.values()) {
-    if (list.length < 2) continue;
+    if (list.length < 2) {
+      // P2B-006: a listed mesh never moves, merged or not: it gets the region's baked light (`src/render/bake.ts`).
+      for (const m of list) m.userData['bake'] = 'target';
+      continue;
+    }
     const parts: THREE.BufferGeometry[] = [];
     for (const m of list) {
       rel.multiplyMatrices(toInto, m.matrixWorld);
@@ -87,6 +91,7 @@ export function mergeStaticMeshes(into: THREE.Object3D, meshes: readonly THREE.M
     mm.frustumCulled = first.frustumCulled;
     mm.matrixAutoUpdate = false;
     mm.updateMatrix();
+    mm.userData['bake'] = 'target';
     into.add(mm);
     for (const m of list) {
       m.parent?.remove(m);
