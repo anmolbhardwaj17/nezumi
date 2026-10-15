@@ -8799,7 +8799,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.621Z"
+      "created": "2026-10-08T20:38:57.621Z",
+      "review": {
+        "at": "2026-10-15T19:17:23.109Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:51:36.944Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / when consumer lands"
+      }
     },
     {
       "id": "icon_fish_bone",
@@ -8859,7 +8867,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.705Z"
+      "created": "2026-10-08T20:38:57.705Z",
+      "review": {
+        "at": "2026-10-15T19:17:23.161Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:52:24.551Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / when consumer lands"
+      }
     },
     {
       "id": "icon_magnet_part",
@@ -8885,7 +8901,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.746Z"
+      "created": "2026-10-08T20:38:57.746Z",
+      "review": {
+        "at": "2026-10-15T19:17:23.211Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:51:15.221Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / when consumer lands"
+      }
     },
     {
       "id": "icon_ledger",
@@ -9013,7 +9037,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:57.922Z"
+      "created": "2026-10-08T20:38:57.922Z",
+      "review": {
+        "at": "2026-10-15T19:17:23.261Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:51:50.261Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / when consumer lands"
+      }
     },
     {
       "id": "icon_electric_hazard",
@@ -9073,7 +9105,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:58.030Z"
+      "created": "2026-10-08T20:38:58.030Z",
+      "review": {
+        "at": "2026-10-15T19:17:23.308Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:52:14.704Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / when consumer lands"
+      }
     },
     {
       "id": "icon_train_timetable",
@@ -9100,7 +9140,15 @@
       ],
       "priority": 5,
       "batch": "B29 icons: Chapter 4",
-      "created": "2026-10-08T20:38:58.075Z"
+      "created": "2026-10-08T20:38:58.075Z",
+      "review": {
+        "at": "2026-10-15T19:17:23.355Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:52:06.237Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / when consumer lands"
+      }
     },
     {
       "id": "portrait_dobu_sentry",
@@ -9299,7 +9347,15 @@
       ],
       "priority": 5,
       "batch": "B30 key art: Chapter 4",
-      "created": "2026-10-08T20:38:58.358Z"
+      "created": "2026-10-08T20:38:58.358Z",
+      "review": {
+        "at": "2026-10-15T19:17:23.406Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T14:22:21.110Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / when consumer lands"
+      }
     },
     {
       "id": "keyart_m40_gonzo_defeated",
@@ -9325,7 +9381,15 @@
       ],
       "priority": 5,
       "batch": "B30 key art: Chapter 4",
-      "created": "2026-10-08T20:38:58.401Z"
+      "created": "2026-10-08T20:38:58.401Z",
+      "review": {
+        "at": "2026-10-15T19:17:23.458Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-15T13:54:33.287Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / when consumer lands"
+      }
     },
     {
       "id": "decal_plaster_crumble_dust",

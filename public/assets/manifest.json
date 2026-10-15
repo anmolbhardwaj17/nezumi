@@ -3043,6 +3043,82 @@
       "kind": "icon",
       "quality": 85,
       "ingestedAt": "2026-10-15T13:49:59.217Z"
+    },
+    "icon_magnet_part": {
+      "path": "assets/icons/icon_magnet_part.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-15T13:51:15.221Z"
+    },
+    "icon_miso_dab": {
+      "path": "assets/icons/icon_miso_dab.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-15T13:51:36.944Z"
+    },
+    "icon_sneak_takedown": {
+      "path": "assets/icons/icon_sneak_takedown.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-15T13:51:50.261Z"
+    },
+    "icon_train_timetable": {
+      "path": "assets/icons/icon_train_timetable.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-15T13:52:06.237Z"
+    },
+    "icon_valve_wheel": {
+      "path": "assets/icons/icon_valve_wheel.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-15T13:52:14.704Z"
+    },
+    "icon_wasabi_dab": {
+      "path": "assets/icons/icon_wasabi_dab.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-15T13:52:24.551Z"
+    },
+    "keyart_m40_gonzo_defeated": {
+      "path": "assets/keyart/keyart_m40_gonzo_defeated.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 941118,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-15T13:54:33.287Z"
+    },
+    "keyart_m38_bathhouse_trap": {
+      "path": "assets/keyart/keyart_m38_bathhouse_trap.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 981914,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-15T14:22:21.110Z"
     }
   },
   "audio": {},
