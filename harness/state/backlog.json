@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T17:12:55.822Z",
+  "updated": "2026-10-15T17:22:58.145Z",
   "phases": [
     {
       "id": "P0",
@@ -7756,11 +7756,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-15T14:05:31.860Z",
-      "started": "2026-10-15T15:16:32.230Z"
+      "started": "2026-10-15T15:16:32.230Z",
+      "done": "2026-10-15T17:22:58.127Z",
+      "summary": "Cause: per-file vi.setConfig 30 and 60 s limits plus wall-clock asserts. New src/testing/cpuBudget.ts (CPU time divided by a calibration loop, in calibration units), shared budgets, a 2000 cu cap per test and 120 s timeout; navmesh and three region build tests use CPU budgets; about 40 files lose their low timeouts. Builder: npm test 3/3 (2060) at load 25 to 55 with a flakecheck --load 4 alongside, guard test fails on 3x work, quick OK. Self-check: typecheck, src/testing tests.",
+      "commit": "b1f8087"
     }
   ]
 }
