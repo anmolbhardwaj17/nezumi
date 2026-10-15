@@ -68,6 +68,8 @@ import { cardsOf } from '../render/reflectionCards';
 import { setPackedRoughnessOn } from '../render/roughness';
 import { encodeProbes } from '../render/probeData';
 import { GRADE_FADE } from '../render/grade';
+import type { ReverbSpace } from '../audio/reverb';
+import { segmentBoxChord } from '../audio/occlusion';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -487,6 +489,23 @@ export class RegionRuntime {
   /** P2B-012: the current region's looping ambience sources (the audio bus's ambience mixer plays them). */
   ambience(): readonly AmbienceSpec[] {
     return this.built?.ambience ?? [];
+  }
+
+  /** P2B-013: the current region's reverb space (null: dry). */
+  reverbSpace(): ReverbSpace | null {
+    return this.built?.reverb ?? null;
+  }
+
+  /**
+   * P2B-014: the solid thickness (m) between two points for sound occlusion: the physics world's walls, shutters,
+   * counters and doors (`PhysicsWorld.soundThickness`) plus the region's sound only boxes. Null with no physics world.
+   */
+  soundRay(from: Vec3Tuple, to: Vec3Tuple): number | null {
+    const physics = this.physics;
+    if (!physics) return null;
+    let m = physics.soundThickness({ x: from[0], y: from[1], z: from[2] }, { x: to[0], y: to[1], z: to[2] }).thickness;
+    for (const b of this.built?.soundOccluders ?? []) m += segmentBoxChord(from, to, b.min, b.max);
+    return m;
   }
 
   /** The look (time, weather, era) the current region was requested with. */

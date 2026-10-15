@@ -2,6 +2,8 @@ import './debug/installRegistry';
 import * as THREE from 'three';
 import { assets, type AudioId } from './assets/registry';
 import { AudioBus } from './audio/audioBus';
+import { REVERB_FADE, offlineTail, type IrKind } from './audio/reverb';
+import { CONNECTORS } from './world/connectors/defs';
 import { DialogueSystem } from './narrative/dialogueSystem';
 import { BarkSystem } from './narrative/barks';
 import { DialogueQueue } from './narrative/queue';
@@ -133,12 +135,17 @@ async function boot(): Promise<void> {
   const audio = new AudioBus({ urlFor: (id) => assets.getAudioUrl(id as AudioId), now: () => game.loop.simTime, meter: audioQuery.has('debug') });
   if (audioQuery.get('mute') === '1') audio.setMuted(true);
   audio.attach(game.bus);
+  // P2B-013: each region's reverb IR is made in its build hook (a connector trip's background build), not in the swap.
+  regions.addBuildHook(({ built }) => audio.reverb.prepare(built.reverb));
+  // P2B-014: occlusion rays go through the current region's physics world (and its sound only boxes).
+  audio.setSoundRay((from, to) => regions.soundRay(from, to));
   const listenerDir = new THREE.Vector3();
   const listenerCam = new THREE.Vector3();
   const listenerFwd: [number, number, number] = [0, 0, -1];
   const listenerUp: [number, number, number] = [0, 1, 0];
   const camPos: [number, number, number] = [0, 0, 0];
   game.addSystem(() => {
+    audio.setLowQuality(render.quality.level === 'low');
     world.camera.getWorldDirection(listenerDir);
     listenerFwd[0] = listenerDir.x;
     listenerFwd[1] = listenerDir.y;
@@ -157,12 +164,22 @@ async function boot(): Promise<void> {
   });
   // P2B-012: each region load (a swap, a connector hand over) cross-fades the ambience to the new region's sources; the
   // title stops it (quit to title), leaving the title starts the loaded region's again.
+  // P2B-013: the wet bus cross-fades to the new region's space: 0.6 s into or out of a connector, 1.0 s otherwise.
+  const isConnector = (id: string | null): boolean => id !== null && CONNECTORS.some((c) => c.id === id);
+  let reverbRegion: string | null = null;
   game.bus.on('region:loaded', ({ id }) => {
     if (game.scene !== 'title') audio.setAmbience(id, regions.ambience());
+    audio.reverb.setSpace(regions.reverbSpace(), isConnector(id) || isConnector(reverbRegion) ? REVERB_FADE.connector : REVERB_FADE.region);
+    reverbRegion = id;
   });
   game.bus.on('scene:change', ({ scene, from }) => {
-    if (scene === 'title') audio.stopAmbience();
-    else if (from === 'title' && regions.regionId && audio.ambience.regionId === null) audio.setAmbience(regions.regionId, regions.ambience());
+    if (scene === 'title') {
+      audio.stopAmbience();
+      audio.reverb.setSpace(null, REVERB_FADE.region);
+    } else if (from === 'title' && regions.regionId && audio.ambience.regionId === null) {
+      audio.setAmbience(regions.regionId, regions.ambience());
+      audio.reverb.setSpace(regions.reverbSpace(), REVERB_FADE.region);
+    }
   });
   // P2-134: portraits are decoded before they show (preloaded per mission under its loading screen; a late one stays hidden).
   const portraitCache = new PortraitCache();
@@ -870,6 +887,8 @@ async function boot(): Promise<void> {
     slowFrameWork();
     const tB = performance.now();
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
+    // P2B-013/P2B-014: once a frame, the occlusion rays (at most 8) and the wet bus.
+    audio.frame();
     const tC = performance.now();
     // Cutscenes (P2-032): the camera on its rail, bars, still pan, fades and the skip hold; the HUD is hidden meanwhile.
     if (!pause.visible && !resultsScreen.shell.visible) cutscenes.frame(alpha, dtMs / 1000);
@@ -963,11 +982,22 @@ async function boot(): Promise<void> {
           for (let i = 0; i < 1200 && !cutscenes.playing && missions.facts().status !== 'running'; i++) await painted();
         },
         missionCommand: (cmd, args) => missions.command(cmd, args),
-        audioCommand: (cmd) => {
+        audioCommand: (cmd, args = {}) => {
           if (cmd === 'state') return audio.probeState();
           if (cmd === 'log') return audio.drainLog();
           if (cmd === 'meter') return audio.meter();
-          throw new Error(`unknown audio command: ${cmd} (state, log, meter)`);
+          // P2B-013: an offline render of a click through a space's IR ({kind}), and the wet bus footprint reset.
+          if (cmd === 'reverbOffline') return offlineTail(String(args['kind'] ?? 'kitchen') as IrKind, typeof args['sampleRate'] === 'number' ? args['sampleRate'] : 48000);
+          if (cmd === 'reverbResetPeak') {
+            audio.reverb.resetPeak();
+            return audio.reverb.probe();
+          }
+          // P2B-014: the occlusion schedule's stats (`reset: true` starts a new window).
+          if (cmd === 'occlusion') {
+            if (args['reset'] === true) audio.occlusion.resetStats();
+            return audio.occlusion.stats();
+          }
+          throw new Error(`unknown audio command: ${cmd} (state, log, meter, reverbOffline, reverbResetPeak, occlusion)`);
         },
         uiCommand: (cmd, args = {}) => {
           const describeShell = (sh: MenuShell | null): unknown =>

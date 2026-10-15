@@ -84,7 +84,9 @@ try {
   const loud = D.audio('meter');
   D.ui('setting', { path: 'audio.ambience', value: 0 });
   const wall0 = performance.now();
-  await S.until('1.3 s of wall time at Ambience 0', () => performance.now() - wall0 > 1300, 30);
+  // P2B-013: the kitchen's reverb tail (RT60 0.7 s) rings on after the loops fall silent: the 1 s meter window starts
+  // 1.2 s after the change (the tail is then 100 dB down).
+  await S.until('2.2 s of wall time at Ambience 0', () => performance.now() - wall0 > 2200, 30);
   const quiet = D.audio('meter');
   const g2 = loopsById();
   const other = D.audio('log').events.filter((e) => e.type === 'sfx:play' && !e.skipped && e.t > 0).length;

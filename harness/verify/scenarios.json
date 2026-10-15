@@ -3228,6 +3228,60 @@
    ]
   },
   {
+   "name": "audio_reverb",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_reverb.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-013: reverb per space. den, ramen_kitchen, shotengai and back_alley answer with their space, wet level, IR and decay; ambience sends 0.1, footsteps 0.3. The kitchen pipe trip (pass) goes vault > pipe > kitchen with the wet level falling monotonically (no step over 0.2 per 0.1 s), at most 2 convolvers, every IR made ahead by the build hook. An offline render: the kitchen tail is longer than the alley tail, RT60 ratio within 25 percent of 0.7 / 0.5."
+  },
+  {
+   "name": "audio_reverb_low",
+   "lockstep": true,
+   "quality": "low",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_reverb.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-013: Low uses the one shared short IR (probe ir low_shared), one convolver and no cross-fade; no frame over 40 ms of CPU round the pipe hand over."
+  },
+  {
+   "name": "audio_occlusion",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_occlusion.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-014: occlusion. The kitchen dining cooler behind the noren wall and the arcade ramen shop behind its front read above 0.7 behind the wall and below 0.1 in the doorway line, cutoff at least 4x apart; the cook steps behind the island are filtered; the alley TV and the den kitchen above read occluded; shotengai west: at most 8 rays a frame and at most 0.2 ms of occlusion CPU a frame."
+  },
+  {
    "name": "ui_hud_mission",
    "lockstep": true,
    "steps": [

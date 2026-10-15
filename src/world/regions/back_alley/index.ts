@@ -516,7 +516,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   const ambience: AmbienceSpec[] = [
     { id: 'sfx_amb_ac_hum', pos: [2.2, 1.0, -1.3], radius: 5 },
-    { id: 'sfx_amb_distant_tv', pos: [17.0, 3.6, 1.5], radius: 7 },
+    // P2B-014: the TV is in the flat behind the apartment wall (its window at 3.6 m): heard through the wall, muffled.
+    { id: 'sfx_amb_distant_tv', pos: [17.0, 3.6, BA.zS + 0.9], radius: 7.5 },
     ...(rainy ? [{ id: 'sfx_amb_alley_rain' as const, pos: [12, 4, 0] as V3, radius: 25 }] : []),
     ...(flood ? [{ id: 'sfx_water_rush' as const, pos: [BA.curbX, 0, 0] as V3, radius: 6 }, { id: 'sfx_water_drain' as const, pos: [CULVERT.x, 0.1, BA.zN] as V3, radius: 3 }] : []),
   ];
@@ -550,6 +551,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     linkRadius: { arcade_back: 0.45 },
     water: flood ? [{ ...FLOOD_ZONE }] : [],
     ambience,
+    // P2B-013: narrow and open to the rain.
+    reverb: 'alley',
     practicals,
     // Night lift (render only): the alley is lit by a handful of practicals and must stay readable (lightcheck).
     exposureBoost: 1.85,

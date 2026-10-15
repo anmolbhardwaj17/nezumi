@@ -14,6 +14,7 @@ import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
 import type { HideSpot } from '../systems/hide';
 import type { SfxId } from '../assets/ids.generated';
+import type { ReverbSpace } from '../audio/reverb';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import type { CatSpawn } from '../actors/cat/cat';
 import type { MaskingZone } from '../actors/ai/hearing';
@@ -190,6 +191,17 @@ export interface BuiltRegion {
   cats?: CatSpawn[];
   /** Looping ambience sources of the region (ids from sfx.json). */
   ambience?: AmbienceSpec[];
+  /**
+   * P2B-013: the kind of space the region is for the reverb (`src/audio/reverb.ts`): `kitchen` (small tiled steel room),
+   * `vault` (concrete den), `arcade` (long hall, glass roof), `alley` (narrow, open to the rain), `pipe` (connector).
+   * None: dry (debug regions). The same value is in the region's regions.json entry (`reverb`).
+   */
+  reverb?: ReverbSpace;
+  /**
+   * P2B-014: solid boxes that only block sound (world m, axis aligned): mass the physics world has no collider for, such
+   * as the earth and brick over the den's vault (the vault is a drawn shell). Never collide, never in the bake or probes.
+   */
+  soundOccluders?: Array<{ min: [number, number, number]; max: [number, number, number] }>;
   /** Ambient noise (running water, a pachinko hall) that masks what guards hear. */
   masking?: MaskingZone[];
   gnawables?: Gnawable[];

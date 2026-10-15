@@ -1,6 +1,8 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import { AmbienceMixer, webAudioBackend, type AmbienceSource } from './ambience';
 import { blipFor } from './blip';
+import { OPEN, OcclusionTracker, type OcclusionRay, type OcclusionValue } from './occlusion';
+import { ReverbBus, sendFor } from './reverb';
 import {
   EventRing,
   MeterWindow,
@@ -56,6 +58,9 @@ interface LoopEntry {
   channel: 'sfx' | 'ambience';
   /** P2B-012: a file loop follows distance and volume (set each `update`). */
   refresh?: () => void;
+  /** P2B-014: the occlusion it plays with (positional loops), and its reverb send. */
+  occ: OcclusionValue;
+  send: number;
 }
 
 /** One-shots the probe keeps (sim seconds). */
@@ -102,8 +107,8 @@ export class AudioBus {
   private meterBuf: Float32Array<ArrayBuffer> | null = null;
   private meterPrevT: number | null = null;
   private meterTimer: ReturnType<typeof setInterval> | null = null;
-  /** The room's reverb (no reverb system yet: a dry 'none'). */
-  private readonly reverb = { space: 'none', wet: 0, decay: 0 };
+  /** P2B-013/P2B-014: the Low preset (one shared reverb, loops re-tested every 0.5 s). */
+  private low = false;
 
   /**
    * P2B-011: had the page a user gesture when this module loaded (boot), and when the context was made. The probe reports
@@ -118,15 +123,44 @@ export class AudioBus {
    * `update` each step. Its loops are on the ambience channel and in the probe's `loops`.
    */
   readonly ambience: AmbienceMixer;
+  /**
+   * P2B-013: the wet bus (one ConvolverNode per space, cross-fading on region swaps). Sources send into `reverb.input`;
+   * main.ts sets the region's space on each load and the build hook makes its IR ahead.
+   */
+  readonly reverb: ReverbBus;
+  /** P2B-014: occlusion of positioned sounds by the world between the camera and the source (what the player hears only). */
+  readonly occlusion: OcclusionTracker;
 
   constructor(private readonly deps: AudioDeps) {
     const wall = deps.wallNow ?? ((): number => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0));
+    this.reverb = new ReverbBus({ context: () => this.getContext(), output: (ctx) => this.output(ctx), now: wall, low: () => this.low });
+    this.occlusion = new OcclusionTracker({ now: wall, low: () => this.low, clock: () => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) });
     this.ambience = new AmbienceMixer({
-      backend: webAudioBackend({ context: () => this.getContext(), output: (ctx) => this.output(ctx), urlFor: (id) => deps.urlFor(id) }),
+      backend: webAudioBackend({ context: () => this.getContext(), output: (ctx) => this.output(ctx), urlFor: (id) => deps.urlFor(id), send: (ctx) => this.reverb.input(ctx) }),
       volume: () => this.volumes.ambience * this.volumes.master,
       now: wall,
       log: (e) => this.log.push({ t: this.now(), ...e }),
+      occlusion: this.occlusion,
     });
+  }
+
+  /** P2B-013/P2B-014: the Low preset (one shared short reverb, no cross-fade; loops re-tested every 0.5 s). */
+  setLowQuality(on: boolean): void {
+    this.low = on;
+  }
+
+  /** P2B-014: the world's sound ray (the region runtime's `soundRay`), or null when no region is loaded. */
+  setSoundRay(ray: OcclusionRay | null): void {
+    this.occlusion.setRay(ray);
+  }
+
+  /**
+   * Once per rendered frame (P2B-013, P2B-014): the occlusion schedule (budget, loop re-tests, smoothing) and the wet bus
+   * (the deferred convolver, the cross-fade gains).
+   */
+  frame(): void {
+    this.occlusion.frame();
+    this.reverb.update();
   }
 
   /** P2B-012: the active region's ambience sources (cross-fades from the loops playing now). */
@@ -144,9 +178,16 @@ export class AudioBus {
    * follow distance and volume like the blip loops do.
    */
   update(camPos?: Vec3Tuple, camForward?: Vec3Tuple): void {
-    if (camPos && camForward) this.ambience.setListener(camPos, camForward);
+    if (camPos && camForward) {
+      this.ambience.setListener(camPos, camForward);
+      // P2B-014: occlusion rays start at the camera; sounds at the rat's feet (its own) stay open.
+      this.occlusion.setListener(camPos, this.listener.pos);
+    }
     this.ambience.update();
-    for (const e of this.loops.values()) e.refresh?.();
+    for (const [id, e] of this.loops) {
+      if (e.pos) e.occ = this.occlusion.track(`sfx:${id}`, e.pos);
+      e.refresh?.();
+    }
   }
 
   private now(): number {
@@ -206,7 +247,10 @@ export class AudioBus {
   sfx(id: string, opts: { pos?: Vec3Tuple; gain?: number; loop?: boolean; surface?: string } = {}): void {
     const gain = this.gainFor(id, opts.gain ?? 1, opts.pos);
     const skipped = gain <= 0.0005;
-    if (!opts.loop) this.recordShot(id, gain, opts.pos ?? null, opts.surface, skipped);
+    // P2B-014: a positioned one-shot is tested for walls between the camera and it when it starts; P2B-013: its send.
+    const occ = !opts.loop && !skipped && opts.pos ? this.occlusion.oneShot(opts.pos) : OPEN;
+    const send = sendFor(id);
+    if (!opts.loop) this.recordShot(id, gain, opts.pos ?? null, opts.surface, skipped, occ, send);
     if (skipped) return;
     if (opts.loop) return this.startLoop(id, opts.gain ?? 1, opts.pos ?? null);
     const url = this.deps.urlFor(id);
@@ -214,19 +258,20 @@ export class AudioBus {
       this.stats.files++;
       void this.sound(url, false, gain).then((s) => {
         if (!s) return;
-        s.volume(gain);
+        s.volume(gain * occ.gain);
         s.play();
       });
-    } else this.blip(id, gain);
+    } else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send });
   }
 
-  private recordShot(id: string, gain: number, pos: Vec3Tuple | null, surface: string | undefined, skipped: boolean): void {
+  private recordShot(id: string, gain: number, pos: Vec3Tuple | null, surface: string | undefined, skipped: boolean, occ: OcclusionValue, send: number): void {
     const t = this.now();
     const file = this.deps.urlFor(id) !== null;
-    const shot: ProbeOneShot = { id, t, gain: r4(gain), pos, file, ...(surface ? { surface } : {}), ...(skipped ? { skipped: true as const } : {}) };
+    const occFields = pos && !skipped ? { occlusion: r4(occ.occlusion), cutoff: Math.round(occ.cutoff) } : {};
+    const shot: ProbeOneShot = { id, t, gain: r4(gain), pos, file, ...(surface ? { surface } : {}), ...(skipped ? { skipped: true as const } : {}), ...occFields, send };
     this.oneShots.push(shot);
     while (this.oneShots.length > ONE_SHOT_MAX || (this.oneShots.length > 0 && (this.oneShots[0] as ProbeOneShot).t < t - ONE_SHOT_SEC)) this.oneShots.shift();
-    this.log.push({ t, type: 'sfx:play', id, pos, gain: r4(gain), ...(surface ? { surface } : {}), ...(skipped ? { skipped: true as const } : {}) });
+    this.log.push({ t, type: 'sfx:play', id, pos, gain: r4(gain), ...(surface ? { surface } : {}), ...(skipped ? { skipped: true as const } : {}), ...occFields, send });
   }
 
   private startLoop(id: string, base: number, pos: Vec3Tuple | null): void {
@@ -238,6 +283,7 @@ export class AudioBus {
     if (url) {
       let stopped = false;
       let snd: SoundLike | null = null;
+      let heard = gain;
       const entry: LoopEntry = {
         stop: () => {
           stopped = true;
@@ -247,11 +293,15 @@ export class AudioBus {
         base,
         gain,
         channel,
+        occ: OPEN,
+        send: sendFor(id, channel),
         refresh: () => {
           const g = this.gainFor(id, base, pos);
-          if (Math.abs(g - entry.gain) < 1e-4) return;
           entry.gain = g;
-          snd?.volume(g);
+          const h = g * entry.occ.gain;
+          if (Math.abs(h - heard) < 1e-4) return;
+          heard = h;
+          snd?.volume(h);
         },
       };
       void this.sound(url, true, gain).then((s) => {
@@ -265,12 +315,13 @@ export class AudioBus {
       this.loops.set(id, entry);
       return;
     }
-    // No file: a slow soft blip train stands in for the loop (each blip at the volumes and distance of its moment).
-    this.blip(id, gain);
-    const entry: LoopEntry = { stop: () => clearInterval(timer), pos, base, gain, channel };
+    // No file: a slow soft blip train stands in for the loop (each blip at the volumes, distance and occlusion of its moment).
+    const send = sendFor(id, channel);
+    this.blip(id, gain, { send });
+    const entry: LoopEntry = { stop: () => clearInterval(timer), pos, base, gain, channel, occ: OPEN, send };
     const timer = setInterval(() => {
       entry.gain = this.gainFor(id, base, pos);
-      if (entry.gain > 0.0005) this.blip(id, entry.gain);
+      if (entry.gain > 0.0005) this.blip(id, entry.gain * entry.occ.gain, { cutoff: entry.occ.cutoff, send });
     }, 280);
     this.loops.set(id, entry);
   }
@@ -280,6 +331,7 @@ export class AudioBus {
     if (!e) return;
     e.stop();
     this.loops.delete(id);
+    this.occlusion.release(`sfx:${id}`);
     this.log.push({ t: this.now(), type: e.channel === 'ambience' ? 'ambience:stop' : 'loop:stop', id });
   }
 
@@ -350,15 +402,18 @@ export class AudioBus {
     const key = `${url}|${loop}`;
     let p = this.cache.get(key);
     if (!p) {
-      const route = this.master && !this.deps.context ? { ctx: this.master.ctx, input: this.master.input } : undefined;
+      const route = this.master && !this.deps.context ? { ctx: this.master.ctx, input: this.master.input, send: this.reverb.input(this.master.ctx) } : undefined;
       p = (this.deps.createSound ? this.deps.createSound(url, { loop, volume }) : defaultCreateSound(url, { loop, volume }, route)).catch(() => null);
       this.cache.set(key, p);
     }
     return p;
   }
 
-  /** A soft synthesized blip. Skipped quietly until the page has had a user gesture (browsers block audio before). */
-  private blip(id: string, gain: number): void {
+  /**
+   * A soft synthesized blip. Skipped quietly until the page has had a user gesture (browsers block audio before).
+   * P2B-014: a cutoff under 20 kHz puts a low-pass after it (behind a wall); P2B-013: `send` feeds the reverb's input.
+   */
+  private blip(id: string, gain: number, o: { cutoff?: number; send?: number } = {}): void {
     const ctx = this.getContext();
     if (!ctx) return;
     const p = blipFor(id);
@@ -372,7 +427,22 @@ export class AudioBus {
     g.gain.setValueAtTime(0.0001, now);
     g.gain.linearRampToValueAtTime(peak, now + 0.008);
     g.gain.exponentialRampToValueAtTime(0.0001, now + p.duration);
-    osc.connect(g).connect(this.output(ctx));
+    let head: AudioNode = osc;
+    if (o.cutoff !== undefined && o.cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = o.cutoff;
+      lp.Q.value = 0.5;
+      osc.connect(lp);
+      head = lp;
+    }
+    head.connect(g).connect(this.output(ctx));
+    const sendIn = o.send && o.send > 0 ? this.reverb.input(ctx) : null;
+    if (sendIn && o.send) {
+      const sg = ctx.createGain();
+      sg.gain.value = o.send;
+      g.connect(sg).connect(sendIn);
+    }
     osc.start(now);
     osc.stop(now + p.duration + 0.02);
     this.stats.blips++;
@@ -440,8 +510,10 @@ export class AudioBus {
         gain: r4(e.gain),
         pan: panFor(this.listener, e.pos ?? undefined),
         distance: r4(distanceTo(this.listener, e.pos ?? undefined)),
-        occlusion: 0,
-        send: 0,
+        occlusion: r4(e.occ.occlusion),
+        cutoff: Math.round(e.occ.cutoff),
+        heard: r4(e.gain * e.occ.gain),
+        send: e.send,
         pos: e.pos,
       })),
       // P2B-012: the region ambience (distance and pan from the camera, the mixer's listener).
@@ -460,7 +532,8 @@ export class AudioBus {
       ambience: { region: this.ambience.regionId, listener: this.ambience.listenerPose() },
       loops,
       oneShots: this.oneShots.filter((s) => s.t >= now - ONE_SHOT_SEC).map((s) => ({ ...s })),
-      reverb: { ...this.reverb },
+      reverb: this.reverb.probe(),
+      occlusion: this.occlusion.stats(),
       music: { track: this.musicTrack, layers: this.musicTrack ? [{ id: this.musicTrack, gain: r4(this.volumes.music * this.volumes.master) }] : [] },
       meter: this.meter(),
       muted: this.muted,
@@ -531,7 +604,7 @@ function userActivated(): boolean | null {
  */
 const GESTURE_AT_LOAD = userActivated();
 
-async function defaultCreateSound(url: string, opts: { loop: boolean; volume: number }, route?: { ctx: AudioContext; input: AudioNode }): Promise<SoundLike | null> {
+async function defaultCreateSound(url: string, opts: { loop: boolean; volume: number }, route?: { ctx: AudioContext; input: AudioNode; send?: AudioNode | null }): Promise<SoundLike | null> {
   try {
     const { Howl, Howler } = await import('howler');
     // P2B-011: Howler plays through our context and master bus when it has none yet, so the meter hears files too.
@@ -541,6 +614,14 @@ async function defaultCreateSound(url: string, opts: { loop: boolean; volume: nu
         h.ctx = route.ctx;
         h.masterGain = route.ctx.createGain();
         h.masterGain.connect(route.input);
+        // P2B-013: delivered files play through Howler's one master gain, so they share one send into the reverb
+        // (footsteps and impacts level); per source sends for files need the mixer's own decode path.
+        if (route.send) {
+          const sg = route.ctx.createGain();
+          sg.gain.value = 0.25;
+          h.masterGain.connect(sg);
+          sg.connect(route.send);
+        }
       } catch {
         // Howler makes its own context instead.
       }

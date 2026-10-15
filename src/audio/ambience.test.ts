@@ -269,7 +269,7 @@ describe('AudioBus ambience', () => {
     };
     tick();
     const loop = bus.probeState().loops.find((l) => l.id === 'sfx_amb_fridge_hum');
-    expect(loop).toMatchObject({ channel: 'ambience', occlusion: 0, send: 0, distance: 0.3 });
+    expect(loop).toMatchObject({ channel: 'ambience', occlusion: 0, send: 0.1, distance: 0.3 });
     expect(loop?.gain).toBeCloseTo(0.7 * 0.8, 4);
     bus.setVolume('ambience', 0.35);
     tick();

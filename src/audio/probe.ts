@@ -4,6 +4,8 @@
  * touches Web Audio, so vitest covers it.
  */
 import type { Vec3Tuple } from '../core/events';
+import type { OcclusionStats } from './occlusion';
+import type { ReverbProbe } from './reverb';
 
 /** The lowest level the meter reports: silence (and a meter with no samples yet) reads this, never -Infinity. */
 export const FLOOR_DB = -120;
@@ -159,9 +161,12 @@ export interface ProbeLoop {
   gain: number;
   pan: number;
   distance: number;
-  /** 0 open air to 1 fully blocked (no occlusion system yet: 0). */
+  /** 0 open air to 1 fully blocked behind walls (P2B-014; the smoothed value it plays with). */
   occlusion: number;
-  /** Reverb send level (no reverb yet: 0). */
+  /** P2B-014: the occlusion low-pass cutoff (Hz, 20000 open) and the gain heard after the occlusion drop (`gain` is before it). */
+  cutoff?: number;
+  heard?: number;
+  /** Reverb send level (P2B-013, `sendFor`). */
   send: number;
   pos: Vec3Tuple | null;
   /** P2B-012 region ambience loops: the loop's key (an id may play at several spots), bed, fade envelope, leaving. */
@@ -184,6 +189,10 @@ export interface ProbeOneShot {
   file: boolean;
   /** Below audible after the volumes, so nothing played. */
   skipped?: true;
+  /** P2B-014: occlusion tested when it started (positioned one-shots), its low-pass cutoff (Hz); P2B-013: its reverb send. */
+  occlusion?: number;
+  cutoff?: number;
+  send?: number;
 }
 
 export interface ProbeState {
@@ -202,7 +211,10 @@ export interface ProbeState {
   ambience: { region: string | null; listener: { pos: Vec3Tuple; forward: Vec3Tuple } };
   loops: ProbeLoop[];
   oneShots: ProbeOneShot[];
-  reverb: { space: string; wet: number; decay: number };
+  /** P2B-013: the wet bus (`ReverbBus.probe`): space, wet level, decay, IR in use, convolvers alive, fade. */
+  reverb: ReverbProbe;
+  /** P2B-014: the occlusion schedule's rays and CPU cost per frame. */
+  occlusion: OcclusionStats;
   music: { track: string | null; layers: Array<{ id: string; gain: number }> };
   meter: MeterReading;
   muted: boolean;
@@ -210,7 +222,7 @@ export interface ProbeState {
 }
 
 export type AudioLogEvent =
-  | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; skipped?: true }
+  | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; skipped?: true; occlusion?: number; cutoff?: number; send?: number }
   | { t: number; type: 'loop:start' | 'loop:stop' | 'ambience:start' | 'ambience:stop'; id: string; pos?: Vec3Tuple | null; gain?: number }
   | { t: number; type: 'music:change'; track: string | null; from: string | null }
   | { t: number; type: 'context'; state: ProbeContextState };

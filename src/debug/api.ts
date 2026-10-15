@@ -242,8 +242,11 @@ export interface NezumiApi {
      * P2B-011, read only (the autopilot may use it): `audio('state')` the mix (context, listener, loops, one-shots of the
      * last 5 s, reverb, music, master meter), `audio('log')` every sfx, loop, ambience, music and context event since the
      * last call (clears it), `audio('meter')` RMS and peak dBFS of the master bus over the last 1 s. VERIFY.md has the fields.
+     * P2B-013: `audio('reverbOffline', {kind})` renders a click through a space's IR offline (a promise of its RT60 and
+     * tail), `audio('reverbResetPeak')` restarts the most-convolvers count. P2B-014: `audio('occlusion', {reset?})` the
+     * occlusion rays and CPU per frame.
      */
-    audio(cmd: 'state' | 'log' | 'meter', args?: Record<string, unknown>): unknown;
+    audio(cmd: 'state' | 'log' | 'meter' | 'reverbOffline' | 'reverbResetPeak' | 'occlusion', args?: Record<string, unknown>): unknown;
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
     autopilot(
       id: string,

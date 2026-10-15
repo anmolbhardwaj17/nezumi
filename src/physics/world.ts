@@ -10,6 +10,31 @@ const SURFACE_PROBE: ReadonlyArray<readonly [number, number]> = [[0.025, 0], [-0
 
 export const FIXED_DT = 1 / 60;
 
+/**
+ * P2B-014: a collider's size for sound occlusion, its second largest extent (m): a wall, a shutter, a counter or a door
+ * is large in two directions; a pole, a cable or a small prop is not.
+ */
+export function soundSize(d: ColliderDesc): number {
+  let ext: number[];
+  if (d.shape === 'box') ext = d.half.map((h) => 2 * h);
+  else if (d.shape === 'cylinder') ext = [2 * d.radius, 2 * d.halfHeight, 2 * d.radius];
+  else {
+    const pts = d.shape === 'convex' ? d.points : d.vertices;
+    const lo = [Infinity, Infinity, Infinity];
+    const hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i + 2 < pts.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const v = pts[i + k] as number;
+        if (v < (lo[k] as number)) lo[k] = v;
+        if (v > (hi[k] as number)) hi[k] = v;
+      }
+    }
+    ext = hi.map((h, k) => (Number.isFinite(h) ? h - (lo[k] as number) : 0));
+  }
+  ext.sort((a, b) => b - a);
+  return ext[1] ?? 0;
+}
+
 export interface Vec3 {
   x: number;
   y: number;
@@ -45,7 +70,7 @@ export class PhysicsWorld {
   readonly world: RAPIERNS.World;
   private readonly statics: RAPIERNS.Collider[] = [];
   private readonly staticTags = new Map<string, RAPIERNS.Collider[]>();
-  private readonly staticInfo = new Map<number, { surface: Surface; tag?: string }>();
+  private readonly staticInfo = new Map<number, { surface: Surface; tag?: string; size: number }>();
   private readonly controllers: RatController[] = [];
 
   constructor(R: Rapier = rapier()) {
@@ -65,7 +90,8 @@ export class PhysicsWorld {
       if (d.sensor) cd.setSensor(true);
       const col = this.world.createCollider(cd);
       out.push(col);
-      this.staticInfo.set(col.handle, d.tag === undefined ? { surface: d.surface ?? 'concrete' } : { surface: d.surface ?? 'concrete', tag: d.tag });
+      const size = soundSize(d);
+      this.staticInfo.set(col.handle, d.tag === undefined ? { surface: d.surface ?? 'concrete', size } : { surface: d.surface ?? 'concrete', tag: d.tag, size });
       if (d.tag) {
         const list = this.staticTags.get(d.tag) ?? [];
         list.push(col);
@@ -125,7 +151,7 @@ export class PhysicsWorld {
       cd.setCollisionGroups(bulkyBlockGroups());
       cd.setFriction(0);
       const col = this.world.createCollider(cd);
-      this.staticInfo.set(col.handle, { surface: 'wood', tag: 'squeeze_blocker' });
+      this.staticInfo.set(col.handle, { surface: 'wood', tag: 'squeeze_blocker', size: 0 });
       this.statics.push(col);
       out.push(col);
     }
@@ -148,6 +174,46 @@ export class PhysicsWorld {
 
   hasStatics(tag: string): boolean {
     return (this.staticTags.get(tag)?.length ?? 0) > 0;
+  }
+
+  /**
+   * P2B-014, what the player hears: the solid thickness (m) of `world` colliders on the line from `from` to `to` (walls,
+   * shutters, counters, fridges, doors). Not the rat, AI, items, triggers or squeeze blockers (the camera's query
+   * groups), and not a collider whose second largest extent is under `minSize` (props under 0.3 m, poles and cables). A
+   * collider holding either end (the fridge round its own hum) is skipped. Each collider counts its chord along the line
+   * (one forward world query, then a ray back from `to` on that collider alone), at least `minLayer` (a thin shutter, a
+   * trimesh surface). Returns the sum and how many colliders it crossed.
+   */
+  soundThickness(from: Vec3, to: Vec3, minSize = 0.3, minLayer = 0.04): { thickness: number; hits: number } {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dz = to.z - from.z;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 1e-4) return { thickness: 0, hits: 0 };
+    const dir = { x: dx / len, y: dy / len, z: dz / len };
+    const ray = new this.R.Ray(from, dir);
+    const back = new this.R.Ray(to, { x: -dir.x, y: -dir.y, z: -dir.z });
+    let thickness = 0;
+    let hits = 0;
+    this.world.intersectionsWithRay(
+      ray,
+      len,
+      false,
+      (hit) => {
+        const col = hit.collider;
+        const info = this.staticInfo.get(col.handle);
+        if (!info || info.size < minSize) return true;
+        if (col.containsPoint(to) || col.containsPoint(from)) return true;
+        const tb = col.castRay(back, len, false);
+        const chord = tb >= 0 ? len - hit.timeOfImpact - tb : 0;
+        thickness += Math.max(minLayer, chord);
+        hits++;
+        return true;
+      },
+      this.R.QueryFilterFlags.EXCLUDE_SENSORS,
+      cameraQueryGroups(),
+    );
+    return { thickness, hits };
   }
 
   /**

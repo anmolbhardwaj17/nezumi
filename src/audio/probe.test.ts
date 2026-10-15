@@ -107,7 +107,7 @@ describe('AudioBus probe', () => {
     bus.setListener([0, 0, 0], [0, 0, -1], [0, 1, 0]);
     bus.sfx('amb_test_rain', { loop: true, pos: [3, 0, 0] });
     const [loop] = bus.probeState().loops;
-    expect(loop).toMatchObject({ id: 'amb_test_rain', channel: 'ambience', pan: 1, distance: 3, occlusion: 0, send: 0 });
+    expect(loop).toMatchObject({ id: 'amb_test_rain', channel: 'ambience', pan: 1, distance: 3, occlusion: 0, send: 0.1 });
     expect(loop?.gain).toBeGreaterThan(0);
     bus.stopLoop('amb_test_rain');
     expect(bus.probeState().loops).toEqual([]);

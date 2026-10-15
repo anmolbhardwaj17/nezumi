@@ -980,6 +980,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     balanceLines,
     squeezeGaps: [CHEST_GAP],
     hideSpots: DEN_HIDE_SPOTS,
+    // P2B-013: the den is a concrete and brick vault (long, dark reverb).
+    reverb: 'vault',
+    // P2B-014: Hotaru Ramen's kitchen is overhead, heard muffled through the vault (regions.json ambience kitchen_above).
+    ambience: [{ id: 'sfx_amb_kitchen_above_hum', pos: [KITCHEN_PIPE.x, DEN.vaultTop + 0.8, KITCHEN_PIPE.z + 0.8], radius: 6 }],
+    // The brick and earth over the vault (the vault is a drawn shell with no collider): sound only.
+    soundOccluders: [{ min: [DEN.x0 - 0.3, DEN.vaultTop, DEN.z0 - 0.3], max: [DEN.x1 + 0.3, DEN.vaultTop + 0.6, DEN.z1 + 0.3] }],
     indoor: true,
     // P2B-009 Medium: the puddles mirror the den's bulbs and flames (lit by lights, not practical materials, so listed here).
     reflectionCards: DEN_REFLECTION_CARDS,

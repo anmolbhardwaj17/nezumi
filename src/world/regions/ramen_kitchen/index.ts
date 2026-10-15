@@ -567,6 +567,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     { id: 'sfx_amb_pot_simmer', pos: [0.25, 1.1, -1.7], radius: 3 },
     // P2B-012: rain on the window carries across the whole 5 m kitchen (quiet at the fridge, full at the sink).
     ...(rainy ? [{ id: 'sfx_amb_rain_on_window' as const, pos: [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.1] as V3, radius: 6 }] : []),
+    // P2B-014: the dining room's drinks cooler behind the noren wall: muffled from most of the kitchen, clear in line with
+    // the doorway (scenario audio_occlusion).
+    { id: 'sfx_amb_dining_cooler_hum', pos: [VX + 0.2, 1.0, (NOREN.z0 + NOREN.z1) / 2], radius: 4.5 },
   ];
 
   let lastDrops = 0;
@@ -612,6 +615,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     linkRadius: { noren_doorway: 0.45 },
     props,
     ambience,
+    // P2B-013: a small tiled steel room.
+    reverb: 'kitchen',
     indoor: true,
     env: 'interior',
     // P2-047: the pale tile under two tubes read near day bright at night (mean luminance 0.30, STYLE_BIBLE wants 0.10 to

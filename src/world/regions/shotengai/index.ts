@@ -807,6 +807,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   const ambience: AmbienceSpec[] = [
     { id: 'sfx_amb_vending_hum', pos: [6.1, 0.8, 3.2], radius: 5 },
+    // P2B-014: inside Hotaru Ramen behind its front (the north row): muffled through the wooden front and the shutters,
+    // clear in line with the doorway (scenario audio_occlusion).
+    { id: 'sfx_amb_ramen_shop_hum', pos: [RAMEN_DOOR_X, 1.3, -(SG.front + RAMEN.alcove - 0.35)], radius: 6 },
     { id: 'sfx_amb_neon_buzz', pos: [18, 3.15, -3.8], radius: 6 },
     { id: 'sfx_amb_pachinko', pos: [26, 1.2, -4.0], radius: 9 },
     ...(rainy
@@ -868,6 +871,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     linkRadius: { alley_mouth: 0.7, ramen_noren: 0.45 },
     interactables: [TOBACCO_DROP],
     ambience,
+    // P2B-013: a long covered hall with a glass roof.
+    reverb: 'arcade',
     // Covered by the glass roof: no rain falls inside; the floor stays wet from the weather (wetness is the look's).
     indoor: true,
     // P2B-009: the tiles are wet from the weather under the roof: the SSR (High) and reflection cards (Medium) mirror on them.

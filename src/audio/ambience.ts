@@ -15,8 +15,10 @@
  * is the browser one (a delivered file decoded once per id, else the procedural placeholder of `placeholders.ts`).
  */
 import type { Vec3Tuple } from '../core/events';
+import { OPEN, type OcclusionValue } from './occlusion';
 import { placeholderBuffer } from './placeholders';
 import { panFor, r4 } from './probe';
+import { SEND } from './reverb';
 
 /** One looping source of a region (the same shape as `AmbienceSpec` in src/world/region.ts). */
 export interface AmbienceSource {
@@ -68,8 +70,11 @@ export const isBed = (s: AmbienceSource): boolean => s.bed ?? s.radius >= BED_RA
 
 /** A playing loop's output, as the backend made it. */
 export interface AmbienceVoice {
-  /** Final linear gain (envelope, distance and volumes) and pan (-1 left to 1 right). */
-  set(gain: number, pan: number): void;
+  /**
+   * Final linear gain (envelope, distance, volumes and the occlusion drop), pan (-1 left to 1 right) and, P2B-014, the
+   * occlusion low-pass cutoff (Hz; 20 kHz open).
+   */
+  set(gain: number, pan: number, cutoff?: number): void;
   /** Ramps to silence over `fadeSec` and frees its nodes. */
   stop(fadeSec: number): void;
 }
@@ -85,6 +90,8 @@ export interface AmbienceMixerDeps {
   now: () => number;
   /** The probe's log (bus `ambience:start` and `ambience:stop`). */
   log?: (e: { type: 'ambience:start' | 'ambience:stop'; id: string; pos?: Vec3Tuple | null; gain?: number }) => void;
+  /** P2B-014: occlusion of point sources (beds are not positional: always open). */
+  occlusion?: { track(key: string, pos: Vec3Tuple): OcclusionValue; release(key: string): void };
 }
 
 interface Loop {
@@ -104,6 +111,8 @@ interface Loop {
   d: number;
   pos: Vec3Tuple | null;
   gain: number;
+  /** P2B-014: the occlusion it plays with (frozen once it leaves). */
+  occ: OcclusionValue;
 }
 
 export interface AmbienceProbeLoop {
@@ -114,6 +123,9 @@ export interface AmbienceProbeLoop {
   pan: number;
   distance: number;
   occlusion: number;
+  /** P2B-014: the occlusion low-pass cutoff (Hz) and the gain heard after the occlusion drop. */
+  cutoff: number;
+  heard: number;
   send: number;
   pos: Vec3Tuple | null;
   bed: boolean;
@@ -208,17 +220,20 @@ export class AmbienceMixer {
       for (const [key, l] of this.current) {
         if (want.has(key)) continue;
         this.current.delete(key);
+        this.deps.occlusion?.release(key);
         this.kill(l, 0.05);
       }
       for (const [key, w] of want) {
         let l = this.current.get(key);
         if (!l) {
-          l = { key, id: w.id, bed: w.bed, region: this.region, specs: w.specs, voice: null, x: 0, dir: 1, dist: 0, pan: 0, d: w.d, pos: w.pos, gain: 0 };
+          l = { key, id: w.id, bed: w.bed, region: this.region, specs: w.specs, voice: null, x: 0, dir: 1, dist: 0, pan: 0, d: w.d, pos: w.pos, gain: 0, occ: OPEN };
           this.current.set(key, l);
           this.deps.log?.({ type: 'ambience:start', id: w.id, pos: w.pos, gain: 0 });
         }
         l.dist = w.dist;
         l.d = w.d;
+        // P2B-014: a point source behind a wall is muffled and quieter (beds are everywhere: open).
+        l.occ = !w.bed && w.pos && this.deps.occlusion ? this.deps.occlusion.track(key, w.pos) : OPEN;
         l.pan = w.bed ? BED_PAN_DEPTH * Math.sin((2 * Math.PI * now) / BED_PAN_PERIOD + (hash01(w.id) * 2 * Math.PI)) : this.panOf(w.pos as Vec3Tuple, w.d);
       }
     }
@@ -254,12 +269,13 @@ export class AmbienceMixer {
       l.voice = this.deps.backend(l.id, { bed: l.bed, key: l.key });
       if (l.voice) this.stats.started++;
     }
-    l.voice?.set(l.gain, l.pan);
+    l.voice?.set(l.gain * l.occ.gain, l.pan, l.occ.cutoff);
   }
 
   /** Moves a loop of the current region to the leaving list: it fades out with its distance and pan frozen. */
   private retire(l: Loop): void {
     l.dir = -1;
+    this.deps.occlusion?.release(l.key);
     this.leaving.push(l);
   }
 
@@ -283,8 +299,10 @@ export class AmbienceMixer {
         gain: r4(l.gain),
         pan: r4(l.pan),
         distance: r4(l.d),
-        occlusion: 0,
-        send: 0,
+        occlusion: r4(l.occ.occlusion),
+        cutoff: Math.round(l.occ.cutoff),
+        heard: r4(l.gain * l.occ.gain),
+        send: SEND.ambience,
         pos: l.pos,
         bed: l.bed,
         fade: r4(fadeCurve(l.x)),
@@ -319,12 +337,15 @@ export interface WebAudioHost {
   output: (ctx: AudioContext) => AudioNode;
   /** URL of a delivered file in the manifest, or null (then the procedural placeholder plays). */
   urlFor: (id: string) => string | null;
+  /** P2B-013: the reverb's send input of a context (null: no reverb, dry). */
+  send?: (ctx: AudioContext) => AudioNode | null;
 }
 
 /**
- * The browser backend: a looping AudioBufferSourceNode into a gain and an equal-power StereoPannerNode, into the master
- * bus. The buffer is the delivered file (fetched and decoded once per id) or the placeholder. Gain changes glide over
- * 30 ms (no zipper noise). A fake context without these nodes (tests) gets no voice.
+ * The browser backend: a looping AudioBufferSourceNode into a low-pass (P2B-014 occlusion), a gain and an equal-power
+ * StereoPannerNode, into the master bus; the gain also feeds the reverb's send input at the ambience send (P2B-013). The
+ * buffer is the delivered file (fetched and decoded once per id) or the placeholder. Gain changes glide over 30 ms (no
+ * zipper noise). A fake context without these nodes (tests) gets no voice.
  */
 export function webAudioBackend(host: WebAudioHost): AmbienceBackend {
   const decoded = new Map<string, Promise<AudioBuffer | null>>();
@@ -341,13 +362,26 @@ export function webAudioBackend(host: WebAudioHost): AmbienceBackend {
   };
   return (id, o) => {
     const ctx = host.context();
-    if (!ctx || typeof ctx.createBufferSource !== 'function' || typeof ctx.createStereoPanner !== 'function') return null;
+    if (!ctx || typeof ctx.createBufferSource !== 'function' || typeof ctx.createStereoPanner !== 'function' || typeof ctx.createBiquadFilter !== 'function') return null;
     try {
       const gain = ctx.createGain();
       gain.gain.value = 0;
       const pan = ctx.createStereoPanner();
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 20000;
+      lp.Q.value = 0.5;
+      lp.connect(gain);
       gain.connect(pan);
       pan.connect(host.output(ctx));
+      const sendIn = host.send?.(ctx) ?? null;
+      let sendGain: GainNode | null = null;
+      if (sendIn) {
+        sendGain = ctx.createGain();
+        sendGain.gain.value = SEND.ambience;
+        gain.connect(sendGain);
+        sendGain.connect(sendIn);
+      }
       let src: AudioBufferSourceNode | null = null;
       let stopped = false;
       const play = (buf: AudioBuffer): void => {
@@ -355,7 +389,7 @@ export function webAudioBackend(host: WebAudioHost): AmbienceBackend {
         src = ctx.createBufferSource();
         src.buffer = buf;
         src.loop = true;
-        src.connect(gain);
+        src.connect(lp);
         // Start somewhere in the loop (by key) so two loops of one id (two drips) do not play in step.
         src.start(ctx.currentTime, hash01(o.key) * buf.duration);
       };
@@ -364,10 +398,15 @@ export function webAudioBackend(host: WebAudioHost): AmbienceBackend {
       else play(placeholderBuffer(ctx, id));
       let lastGain = -1;
       let lastPan = 2;
+      let lastCut = 20000;
       return {
-        set(g: number, p: number): void {
+        set(g: number, p: number, cutoff = 20000): void {
           if (stopped) return;
           const t = ctx.currentTime;
+          if (Math.abs(cutoff - lastCut) > lastCut * 0.01) {
+            lp.frequency.setTargetAtTime(cutoff, t, 0.02);
+            lastCut = cutoff;
+          }
           if (Math.abs(g - lastGain) > 1e-5) {
             gain.gain.setTargetAtTime(g, t, 0.03);
             lastGain = g;
@@ -387,8 +426,10 @@ export function webAudioBackend(host: WebAudioHost): AmbienceBackend {
           gain.gain.linearRampToValueAtTime(0, end);
           const s = src as AudioBufferSourceNode | null;
           const free = (): void => {
+            lp.disconnect();
             gain.disconnect();
             pan.disconnect();
+            sendGain?.disconnect();
           };
           if (s) {
             s.onended = free;

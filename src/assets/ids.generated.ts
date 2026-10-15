@@ -303,6 +303,7 @@ export type ModelId = never;
 export const Sfx_IDS = [
   'sfx_amb_ac_hum',
   'sfx_amb_alley_rain',
+  'sfx_amb_dining_cooler_hum',
   'sfx_amb_distant_tv',
   'sfx_amb_drains_water',
   'sfx_amb_festival_crowd',
@@ -311,6 +312,7 @@ export const Sfx_IDS = [
   'sfx_amb_gadoshita_chatter',
   'sfx_amb_grill_sizzle',
   'sfx_amb_harbor_storm',
+  'sfx_amb_kitchen_above_hum',
   'sfx_amb_kitchen_night',
   'sfx_amb_koban_radio',
   'sfx_amb_konbini_fluorescent',
@@ -320,6 +322,7 @@ export const Sfx_IDS = [
   'sfx_amb_pot_simmer',
   'sfx_amb_rain_glass_roof',
   'sfx_amb_rain_on_window',
+  'sfx_amb_ramen_shop_hum',
   'sfx_amb_rooftop_wind',
   'sfx_amb_sewer_drips',
   'sfx_amb_shrine_night',

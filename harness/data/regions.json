@@ -1,5 +1,5 @@
 {
-  "_doc": "The world of Kurohama as reusable regions. Each region is one playable space built in code. Missions pick regions and anchors from here. Builders may add anchors as missions need them; never rename an anchor that a mission uses.",
+  "_doc": "The world of Kurohama as reusable regions. Each region is one playable space built in code. Missions pick regions and anchors from here. Builders may add anchors as missions need them; never rename an anchor that a mission uses. `reverb` (P2B-013) is the kind of space for the reverb: kitchen (small tiled room), vault (concrete chamber), arcade (long covered hall), alley (narrow, open air), pipe (pipes and drains); a built region returns the same value as `BuiltRegion.reverb`.",
   "regions": [
     {
       "id": "den",
@@ -11,7 +11,7 @@
       "links": [{"to": "ramen_kitchen", "via": "kitchen_pipe"}, {"to": "back_alley", "via": "drain_exit"}, {"to": "storm_drains", "via": "drain_exit"}],
       "times": ["night", "day"], "weathers": ["clear", "rain", "storm"], "eras": ["present", "past"],
       "props": ["bottle-cap shrine", "candle stubs", "receipt nests", "thimble cups", "matchbox drawers", "chopstick ladders", "LED bead strings", "sushi-mat tatami"],
-      "hazards": [], "ambience": ["drip", "distant_traffic", "kitchen_above"],
+      "hazards": [], "ambience": ["drip", "distant_traffic", "kitchen_above"], "reverb": "vault",
       "notes": "Hub between missions. Must feel warm: sodium candlelight against the cold sewer. Past era: younger clan, no Denki workshop, flood marks fresh. P2-066: the drain basin is 2.2 m wide (no jump clears it), so the den is 7.8 m long; the wet pipe (balance line wet_pipe, a_bridge_west to a_bridge_east) is the floor crossing, flooded in M01 beat 4; the shrine dais is 70 cm (the chopstick ladder, or a double jump and a ledge grab; its drop is a landing roll). Traversal routes (scenario den_routes): (1) Pantry shelf run: a_route_pantry, a full jump and a grab onto Miso's pantry (0.53 m), wall shelves shelf_jars_1, shelf_jars_2, shelf_jars_3 along the north wall over the drain (single jumps), a jump down onto Denki's bench (denki_bench): crosses the drain high and dry. (2) LED bead string: a_route_bench, a hop onto the bench, a_route_led, the string (balance line led_string, modern era only) over the pups' corner to a chopstick post, off its end onto the hatch towel, hatch: the quiet way past the pups (used by the M01 solution). Also the soft route of M01 beat 5: a cloth runner and towel from a_bridge_east to hatch (cloth steps are a quarter of concrete)."
     },
     {
@@ -25,7 +25,7 @@
       "times": ["night", "day"], "weathers": ["clear", "rain"], "eras": ["present", "past"],
       "props": ["stock pots", "ladles", "bowl stacks", "scallions", "menma jars", "chashu tray", "glue traps", "cage trap", "mop bucket", "rubber clogs"],
       "hazards": ["hot stove", "glue traps", "cage trap", "night cook"],
-      "ambience": ["fridge_hum", "pot_simmer", "rain_on_window"],
+      "ambience": ["fridge_hum", "pot_simmer", "rain_on_window"], "reverb": "kitchen",
       "notes": "Shiny wet steel needs good reflections. Past era (30 years ago): older fixtures, a kitten basket by the back door. Traversal routes (P2-067, scenario ramen_kitchen_routes; both keep out of the night cook's lane, the north lane z -0.65 of M02): (1) Stove run: a_cord, up the power strip cord (pole cord_counter) onto counter A (counter_edge), sneak east, a jump onto the east end of the spice shelf's low board (spice_shelf, 1.2 m, east of its wobbly jars), a short hop onto the range's steel back shelf behind the stock pots (stove_back, 1.27 m), along it, walk off its east end onto counter B (rice_cooker), round the rice cooker and off its front edge to the tile at the fridge slot (under_fridge). Moves: pole climb, jump onto a ledge, hop, drops. Quiet and out of sight if the rat sneaks and hops; a full jump landing on the back shelf rings the steel 1.3 m over the cook's feet and he looks up (scenario ramen_kitchen_lookup). M02's chashu end lies on the back shelf (the M02 solution takes this route up and back down); M03 climbs the towel from counter A to the same low board. (2) Rack and fridge top: a_rack, up the steel rack's south west post (pole rack_post, from the south only) onto its top board (rack_top, 1.65 m), north along it, along the fridge's power conduit (balance line fridge_conduit) up onto the fridge top (fridge_top, 1.85 m, the lookout over the whole kitchen), off its north edge down onto counter B (rice_cooker). Moves: pole climb, balance line, drop. Fast to the counters from the east lane but loud: steel all the way and a 0.95 m landing on steel at the end."
     },
     {
@@ -39,7 +39,7 @@
       "times": ["night", "dawn", "day"], "weathers": ["clear", "rain", "heavy_rain"], "eras": ["present"],
       "props": ["vending machines", "bicycles", "shutters", "lanterns", "hanging signs", "cables", "flyers", "coins", "cigarette butts", "umbrella stand"],
       "hazards": ["patrol officer on bicycle", "sweeper", "crowds (festival)", "Inspector Mori"],
-      "ambience": ["rain_on_glass_roof", "vending_hum", "neon_buzz", "distant_train"],
+      "ambience": ["rain_on_glass_roof", "vending_hum", "neon_buzz", "distant_train"], "reverb": "arcade",
       "notes": "Heaviest region. Must stream in two halves if over budget. Festival variant adds lantern strings, stalls and crowds. Built in two halves (P2-019, x 0 to 20 dressed, 20 to 40 plain). Routes off the floor: A lantern line (quiet, slow, above the eye line): ramen_noren, climb the drainpipe (pole) and mantle onto the ramen awning, balance the lantern_line rope across the arcade to the tobacconist awning, drop 2.2 m onto the cardboard, drop_tobacco_machine (cloth, rope, cardboard). B bike rail (fast, low, loud): drop_tobacco_machine, jump and ledge grab onto the cans bin (0.62 m), step onto the bicycle_rack steel rail and sprint it (balance line), drop off its end, alley_mouth (steel bin, steel rail). Proof: scenario shotengai_routes."
     },
     {
@@ -53,7 +53,7 @@
       "times": ["night", "dusk", "day"], "weathers": ["clear", "rain", "heavy_rain", "storm", "fog"], "eras": ["present", "past"],
       "props": ["AC units", "trash bags", "beer crates", "laundry", "gas meters", "pipes", "puddles", "cables"],
       "hazards": ["sleeping cat", "exterminators", "live wires", "crows (day)"],
-      "ambience": ["ac_hum", "rain_gutter", "distant_tv"],
+      "ambience": ["ac_hum", "rain_gutter", "distant_tv"], "reverb": "alley",
       "notes": "Vertical: laundry lines and pipes are climb routes. Past era: no junction box, a dogcatcher van parks here. Built in P2-022: x 0 (arcade back) to 25 (street), z -1.5 (arcade backs) to +1.5 (apartments). In heavy_rain and storm the floor is a water flow zone (3 cm, flowing east at 0.5 m/s; a rat swept off the curb climbs out on the stairs' first step). Routes off the floor: A AC stack and laundry line (quiet, above the eye line, slow): arcade_back, climb AC1's coil guard, mantle, climb AC2's side, mantle onto its steel top (sneak it), balance the laundry_line rope across the alley (cloth), step off onto AC4, drop onto the beer crates (cat_crate), step down onto the vent ledge, denki_vent. B gas pipe (fast, low, loud): arcade_back, the gas pipe at the south wall's foot (steel balance line, sprint, at a guard's eye level), jump onto the steel meter box, climb AC4's bracket and pipes, mantle, the same drop to cat_crate, denki_vent. Back up from the vent: hop onto the crates and climb the towel hung over AC4 (climbable laundry). Proof: scenario back_alley_route."
     },
     {
@@ -67,7 +67,7 @@
       "times": ["night"], "weathers": ["clear"], "eras": ["present"],
       "props": ["pachinko machines", "steel balls", "ball boxes", "ashtrays", "stools", "carpet", "prize shelves"],
       "hazards": ["rolling balls", "staff", "Dobu-kai thieves"],
-      "ambience": ["pachinko_roar", "jingle_loop"],
+      "ambience": ["pachinko_roar", "jingle_loop"], "reverb": "arcade",
       "notes": "Ambient noise masks player noise strongly. Machine lights flash constantly (respect no-flash setting)."
     },
     {
@@ -81,7 +81,7 @@
       "times": ["night"], "weathers": ["clear", "rain"], "eras": ["present"],
       "props": ["red lanterns", "grills", "skewers", "beer crates", "sake bottles", "noren", "posters"],
       "hazards": ["drunk humans", "grill heat", "train shake (items fall)"],
-      "ambience": ["train_overhead_periodic", "grill_sizzle", "chatter"],
+      "ambience": ["train_overhead_periodic", "grill_sizzle", "chatter"], "reverb": "arcade",
       "notes": "Train every ~45 s: big noise mask window and items may fall."
     },
     {
@@ -95,7 +95,7 @@
       "times": ["night"], "weathers": ["clear", "rain"], "eras": ["present"],
       "props": ["shelves", "onigiri", "cup noodles", "magazines", "umbrella stand", "oden pot"],
       "hazards": ["bright light everywhere", "CCTV", "clerk", "freezer cold"],
-      "ambience": ["fluorescent_buzz", "door_chime", "fridge_hum"],
+      "ambience": ["fluorescent_buzz", "door_chime", "fridge_hum"], "reverb": "kitchen",
       "notes": "The brightness inverts the usual stealth: hide under shelves, use shadows of products."
     },
     {
@@ -109,7 +109,7 @@
       "times": ["night"], "weathers": ["clear", "rain"], "eras": ["present"],
       "props": ["desks", "files", "radios", "coffee cups", "lockers", "evidence bags", "wanted posters"],
       "hazards": ["officers", "cameras", "Mori"],
-      "ambience": ["radio_chatter", "typing", "ceiling_fan"],
+      "ambience": ["radio_chatter", "typing", "ceiling_fan"], "reverb": "kitchen",
       "notes": "Koban is small and used in Ch2; station interior opens in Ch4 heist."
     },
     {
@@ -123,7 +123,7 @@
       "times": ["dawn", "night"], "weathers": ["clear", "fog", "rain", "storm"], "eras": ["present"],
       "props": ["styrofoam crates", "ice", "fish", "hoses", "boots", "pallets", "forklifts"],
       "hazards": ["forklifts", "market cats", "wet slides", "gulls", "hoses"],
-      "ambience": ["market_bustle", "forklift_beep", "gulls", "hose_spray"],
+      "ambience": ["market_bustle", "forklift_beep", "gulls", "hose_spray"], "reverb": "arcade",
       "notes": "Slippery floor material: low friction."
     },
     {
@@ -137,7 +137,7 @@
       "times": ["night", "dusk"], "weathers": ["clear", "rain", "fog"], "eras": ["present"],
       "props": ["torii", "fox statues", "ema plaques", "gravel", "stone lanterns", "offerings"],
       "hazards": ["gravel (loud)", "priest", "Shiro"],
-      "ambience": ["wind_chime", "crickets", "rain_on_leaves"],
+      "ambience": ["wind_chime", "crickets", "rain_on_leaves"], "reverb": "alley",
       "notes": "Gravel is the loudest surface in the game. Torii tunnel is a strong composition for screenshots."
     },
     {
@@ -151,7 +151,7 @@
       "times": ["night", "day", "dusk"], "weathers": ["clear", "rain", "heavy_rain", "storm", "fog"], "eras": ["present"],
       "props": ["water tanks", "antennas", "laundry", "billboards", "neon sign", "AC fans", "pigeon spikes"],
       "hazards": ["falls", "wind gusts", "crows", "Shiro"],
-      "ambience": ["wind", "rain_on_metal", "city_hum", "neon_buzz"],
+      "ambience": ["wind", "rain_on_metal", "city_hum", "neon_buzz"], "reverb": "alley",
       "notes": "Big sky backdrop cards of the city skyline. Falling = checkpoint restart."
     },
     {
@@ -165,7 +165,7 @@
       "times": ["night"], "weathers": ["clear"], "eras": ["present"],
       "props": ["tiles", "buckets", "stools", "lockers", "towels", "shoe cubbies"],
       "hazards": ["wet tiles", "bathers", "attendant"],
-      "ambience": ["water_splash", "echo_chatter", "boiler_rumble"],
+      "ambience": ["water_splash", "echo_chatter", "boiler_rumble"], "reverb": "kitchen",
       "notes": "Steam volumes reduce vision ranges strongly."
     },
     {
@@ -179,7 +179,7 @@
       "times": ["night"], "weathers": ["clear", "storm"], "eras": ["present"],
       "props": ["junk walls", "bottle rafts", "pull-tab chains", "lighters", "broken umbrellas", "drain grates with light shafts"],
       "hazards": ["currents", "Dobu-kai patrols", "deep water", "Gonzo"],
-      "ambience": ["water_rush", "drips_echo", "rat_chatter_far"],
+      "ambience": ["water_rush", "drips_echo", "rat_chatter_far"], "reverb": "pipe",
       "notes": "Light comes only from grates above (shafts) and Dobu-kai lighter lamps."
     },
     {
@@ -193,7 +193,7 @@
       "times": ["night"], "weathers": ["clear"], "eras": ["present"],
       "props": ["benches", "posters", "ticket gates", "rails", "cables", "train seats"],
       "hazards": ["trains", "third rail", "station staff", "Dobu-kai"],
-      "ambience": ["station_announcement_jp", "train_arrive", "tunnel_wind"],
+      "ambience": ["station_announcement_jp", "train_arrive", "tunnel_wind"], "reverb": "vault",
       "notes": "Trains are lethal and on a visible schedule (lights in the tunnel, rail hum)."
     },
     {
@@ -207,7 +207,7 @@
       "times": ["night", "day"], "weathers": ["clear", "rain", "storm"], "eras": ["present"],
       "props": ["containers", "ropes", "nets", "buoys", "pallets", "forklifts", "floodlights"],
       "hazards": ["dock workers", "Kujo staff", "water", "typhoon wind"],
-      "ambience": ["waves", "ship_horn", "chains_clank", "wind"],
+      "ambience": ["waves", "ship_horn", "chains_clank", "wind"], "reverb": "alley",
       "notes": "Typhoon variant: extreme wind gusts push the rat, loose objects fly."
     },
     {
@@ -221,7 +221,7 @@
       "times": ["night"], "weathers": ["clear", "storm"], "eras": ["present"],
       "props": ["cages", "clipboards", "gas canisters", "hazmat suits", "lab glassware"],
       "hazards": ["Kujo staff", "gas clouds", "cameras", "conveyor"],
-      "ambience": ["ventilation", "caged_rats", "machinery"],
+      "ambience": ["ventilation", "caged_rats", "machinery"], "reverb": "vault",
       "notes": "Cold clinical blue-white light, the least noir place in the game on purpose."
     },
     {
@@ -235,7 +235,7 @@
       "times": ["night"], "weathers": ["clear", "rain", "storm"], "eras": ["present"],
       "props": ["tatami", "low tables", "calligraphy scrolls", "koi pond", "shoes", "sake sets", "neon sign letters"],
       "hazards": ["yakuza guards", "koi pond", "typhoon wind", "Shiro"],
-      "ambience": ["shishi_odoshi", "rain", "neon_buzz", "storm_wind"],
+      "ambience": ["shishi_odoshi", "rain", "neon_buzz", "storm_wind"], "reverb": "kitchen",
       "notes": "Rooftop sign letters are large glowing kanji 黒沢 that can be toppled in the boss fight."
     }
   ]

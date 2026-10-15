@@ -27,11 +27,17 @@ describe('region anchors match harness/data/regions.json', () => {
       try {
         expect(missingAnchors(def, built)).toEqual([]);
         for (const link of def.links) expect(def.anchors).toContain(link.via);
+        // P2B-013: the region's reverb space is the one regions.json gives it.
+        expect(built.reverb ?? null, `${id} reverb`).toBe(def.reverb ?? null);
       } finally {
         built.dispose();
       }
     });
   }
+
+  it('every region in regions.json names a reverb space (P2B-013)', () => {
+    for (const def of Object.values(REGION_DEFS)) expect(def.reverb, def.id).not.toBeNull();
+  });
 
   it('every link in regions.json points at a region that is defined', () => {
     for (const def of Object.values(REGION_DEFS)) for (const l of def.links) expect(REGION_DEFS[l.to], `${def.id} -> ${l.to}`).toBeDefined();
