@@ -8,6 +8,7 @@ import { beginReflectionFrame, setPuddleWet } from './puddle';
 import { ditherWarmed, takeDitherWarmups, withDitherVariant } from './occluderDither';
 import { GpuPacer, waitGpuIdle } from './gpuFence';
 import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
+import { materialPrograms } from './materialPrograms';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
@@ -437,12 +438,17 @@ export class RenderSystem {
    * the extras is drawn twice the way the swap frame draws it (the shadow pass picks a skinned body's depth program with
    * the scene's lights), and it resolves only once a GPU fence says the GPU has worked through all of it.
    */
-  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string }; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
+  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string; draws: number; bytes: number; made: number; slow: number; slowName: string }; bigBuffer: { bytes: number; name: string }; overSlices: string[]; slowDraws: string[]; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
     const r = this.renderer;
     this.precompileState = { phase: 'setup' };
     // P7-098: the longest stretch of work between two frames (it is a frame the player feels), and the phase it was in.
     let sliceAt = performance.now();
-    const longest = { ms: 0, phase: 'setup' };
+    // P2B-111: what the slice in progress did (draws, new buffer bytes, programs three made, its slowest draw); the longest
+    // slice keeps a copy, so a long one says whether a draw, an upload or a link was in it.
+    const progCount = (): number => (r.info as { programs?: unknown[] | null }).programs?.length ?? 0;
+    const slice = { draws: 0, bytes: 0, programs: progCount(), slow: 0, slowName: '' };
+    const longest = { ms: 0, phase: 'setup', draws: 0, bytes: 0, made: 0, slow: 0, slowName: '' };
+    const overSlices: string[] = [];
     let frames = 0;
     // P2B-103: each slice's GPU work is fenced, and the next slice waits (up to 3 frames) until the GPU is through it, so
     // the background work never queues up ahead of the GPU: a sync call (a program's first use) or the game's own frame
@@ -451,9 +457,11 @@ export class RenderSystem {
     const frame = async (): Promise<void> => {
       const ms = performance.now() - sliceAt;
       if (ms > longest.ms) {
-        longest.ms = Math.round(ms * 10) / 10;
-        longest.phase = String(this.precompileState?.['phase'] ?? '?');
+        const made = progCount() - slice.programs;
+        Object.assign(longest, { ms: Math.round(ms * 10) / 10, phase: String(this.precompileState?.['phase'] ?? '?'), draws: slice.draws, bytes: slice.bytes, made, slow: Math.round(slice.slow * 10) / 10, slowName: slice.slowName });
       }
+      if (ms > 50 && overSlices.length < 8) overSlices.push(`${String(this.precompileState?.['phase'] ?? '?')} ${Math.round(ms)} ms (${slice.draws} draws, ${Math.round(slice.bytes / 1024)} KB, slowest ${Math.round(slice.slow)} ms ${slice.slowName})`);
+      Object.assign(slice, { draws: 0, bytes: 0, programs: progCount(), slow: 0, slowName: '' });
       frames++;
       pacer.mark();
       await nextFrame();
@@ -489,8 +497,8 @@ export class RenderSystem {
     const textures = new Set<THREE.Texture>();
     const collect = (mats: Set<THREE.Material>): void => {
       for (const m of mats) {
-        const p = (r.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram;
-        if (p) programs.add(p);
+        // P2B-111: all of the material's programs (a transparent double sided one has a back and a front program).
+        for (const p of materialPrograms(r.properties.get(m) as Parameters<typeof materialPrograms<{ isReady(): boolean }>>[0])) programs.add(p);
         for (const v of Object.values(m as unknown as Record<string, unknown>)) if (v && (v as THREE.Texture).isTexture) textures.add(v as THREE.Texture);
       }
     };
@@ -595,11 +603,21 @@ export class RenderSystem {
     const culled = list.map((o) => o.frustumCulled);
     // P2B-103: the buffers counted against a slice's upload budget (each once, in the depth capture or the geometry pass).
     const uploadSeen = new Set<unknown>();
+    const bigBuffer = { bytes: 0, name: '' };
+    const slowDraws: string[] = [];
     const slowDraw = { ms: 0, name: '', phase: '' };
     const timeDraw = (o: THREE.Object3D, phase: string, fn: () => void): void => {
       const d0 = performance.now();
       fn();
       const ms = performance.now() - d0;
+      slice.draws++;
+      if (ms > slice.slow) Object.assign(slice, { slow: ms, slowName: o.name || (o.parent?.name ?? o.type) });
+      // P2B-111: a draw over 3 ms says what it was (a program first used in the draw is the usual cause).
+      if (ms > 3 && slowDraws.length < 12) {
+        const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+        const m = materialsOf(o)[0] as THREE.Material | undefined;
+        slowDraws.push(`${phase} #${list.indexOf(o)}/${slice.draws - 1} ${Math.round(ms * 10) / 10} ${o.name || '?'}<${o.parent?.name ?? ''} ${o.type} v${g?.attributes['position']?.count ?? 0} i${g?.index?.count ?? 0} ${m?.type ?? ''}:${m?.name ?? ''} cs${o.castShadow ? 1 : 0} tr${m?.transparent ? 1 : 0} side${m?.side ?? '-'}${(o as THREE.InstancedMesh).isInstancedMesh ? ` n${(o as THREE.InstancedMesh).count}` : ''}`);
+      }
       if (ms > slowDraw.ms) Object.assign(slowDraw, { ms: Math.round(ms * 10) / 10, name: o.name || (o.parent?.name ?? o.type), phase });
     };
     for (const o of list) o.visible = false;
@@ -624,7 +642,9 @@ export class RenderSystem {
           while (i < list.length && performance.now() - t0 < 4 && bytes < UPLOAD_BYTES_PER_SLICE) {
             const o = list[i] as THREE.Object3D;
             if (shown[i]) {
-              bytes += newGeometryBytes(o, uploadSeen);
+              const nb = newGeometryBytes(o, uploadSeen, bigBuffer);
+              bytes += nb;
+              slice.bytes += nb;
               o.visible = true;
               o.frustumCulled = false;
               try {
@@ -729,7 +749,9 @@ export class RenderSystem {
           while (i < list.length && performance.now() - t0 < 4 && bytes < UPLOAD_BYTES_PER_SLICE) {
             const o = list[i] as THREE.Object3D;
             if (shown[i]) {
-              bytes += newGeometryBytes(o, uploadSeen);
+              const nb = newGeometryBytes(o, uploadSeen, bigBuffer);
+              bytes += nb;
+              slice.bytes += nb;
               o.visible = true;
               o.frustumCulled = false;
               const mats = materialsOf(o);
@@ -797,8 +819,8 @@ export class RenderSystem {
     const gpu = stillOurs() ? await waitGpuIdle(r.getContext(), frame, 120, stillOurs) : { frames: 0, ms: 0, signalled: false };
     pacer.drop();
     const paced = { frames: pacer.waited, most: pacer.most };
-    this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, gpuIdle: gpu.signalled, longest, slowUpload, slowDraw, slowFirstUse, paced };
-    return { programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, longest, slowUpload, slowDraw, slowFirstUse, paced };
+    this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, gpuIdle: gpu.signalled, longest, bigBuffer, overSlices, slowDraws, slowUpload, slowDraw, slowFirstUse, paced };
+    return { programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, longest, bigBuffer, overSlices, slowDraws, slowUpload, slowDraw, slowFirstUse, paced };
   }
 
   /**

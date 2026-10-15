@@ -539,6 +539,12 @@ try {
   const downWorst = Math.max(...downFrames.map((f) => f.ms));
   note(`DOWN repeat trip: ${downRec.seconds} s (mode ${downRec.mode}), den ready after ${downRec.readyAfter} s, swap ${downRec.swapMs} ms; worst frame ${downWorst} ms; swap stages ${JSON.stringify(D.region('loadProfile'))}`);
   note(`down frames (c connector, d den): ${frameText(downFrames)}; background compile ${JSON.stringify(D.region('connector').prewarm)}`);
+  // P2B-111: the den's background build, its longest slice (a frame the player feels) and what was in it.
+  {
+    const pw = D.region('connector').prewarm || {};
+    const lg = pw.longest || {};
+    note(`den background build: longest slice ${lg.ms} ms (${lg.phase}, ${lg.draws} draws, ${lg.bytes} new buffer bytes, ${lg.made} programs made, slowest draw ${lg.slow} ms ${lg.slowName || '-'}); slices over 50 ms ${JSON.stringify(pw.overSlices || [])}; draws over 3 ms ${JSON.stringify(pw.slowDraws || [])}`);
+  }
   const downMade = rec.made.splice(0);
   const downLinks = rec.links.splice(0).filter((l) => l.region === 'den');
   note(`hand over to the den: long frames ${longText(downFrames)}; long tasks ${rec.long.splice(0).join(' ') || 'none'}`);
