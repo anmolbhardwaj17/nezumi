@@ -9,7 +9,7 @@
 //   3 no hiding place: the rat stays in the open by the machine. Mori comes back, finds the cup empty and searches round it:
 //     he finds the rat (alert, `detected` by mori), and the run fails through the caught flow (reason capsule_seen: the M04
 //     rule, an alert with the capsule in the mouth; it counts as a catch), no results page, the toast "Seen with the
-//     capsule", control back within 2 s at cp_cover, the capsule back in the cup, Times caught 1.
+//     capsule" (its `hud:toast` event, P2B-106: never a read at a fixed time), control back within 2 s at cp_cover, the capsule back in the cup, Times caught 1.
 // Shots: m09_found_open (the rat in the open with the capsule as Mori comes back), m09_found_caught (back at cp_cover).
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -102,21 +102,26 @@ try {
   if (!['caught', 'capsule_seen'].includes(retry.data.reason) || retry.data.caught !== 1) return fail(`the fail is not a catch: ${JSON.stringify(retry.data)}`);
   await until('the restart', () => since(e0).find((e) => e.type === 'restart'), 10);
   let resultsFrames = 0;
+  let toastSeen = null;
   await until('the caught flow to end', () => {
     const u = ui();
     if (u.results !== null || u.screen === 'results') resultsFrames++;
+    if (u.hud.toast && toastSeen === null) toastSeen = u.hud.toast;
     return u.retry.phase === 'idle' && M().status === 'running';
   }, 10);
+  // P2B-106: the toast is wall clock (1.5 s): on a loaded page it can be gone before a read at a fixed time (sweep 860e0ca
+  // read null). Wait for the HUD's own `hud:toast` event after the catch (by wall time, so a shifted event log is fine).
+  const toastEv = await until('the reason toast (hud:toast after the catch)', () => D.events().find((e) => e.type === 'hud:toast' && e.w >= retry.w), 5);
   const rec = ui().retry.last;
   await S.waitSim(0.3);
   const m1 = M();
-  result.caught = { checkpoint: m1.checkpoint, objective: m1.objective && m1.objective.id, timesCaught: m1.timesCaught, toControlMs: rec.toControlMs, toast: ui().hud.toast, at: +flat(pos(), cover).toFixed(3), carrying: player().carrying };
+  result.caught = { checkpoint: m1.checkpoint, objective: m1.objective && m1.objective.id, timesCaught: m1.timesCaught, toControlMs: rec.toControlMs, toast: toastEv.data.text, toastSeen, at: +flat(pos(), cover).toFixed(3), carrying: player().carrying };
   note(`after the catch: ${JSON.stringify(result.caught)}`);
   if (resultsFrames) return fail('the results page opened on the catch');
   if (result.caught.at > 0.15 || m1.checkpoint !== 'cp_cover' || m1.objective?.id !== 'm09_lure') return fail('the catch did not restart at cp_cover on the lure objective');
   if (m1.timesCaught !== 1) return fail(`timesCaught ${m1.timesCaught}`);
   if (!(rec.toControlMs <= 2000)) return fail(`control came back ${rec.toControlMs} ms after the catch (over 2 s)`);
-  if (ui().hud.toast !== 'Seen with the capsule') return fail(`toast reads ${JSON.stringify(ui().hud.toast)}`);
+  if (toastEv.data.text !== 'Seen with the capsule') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
   if (player().carrying !== null) return fail('the capsule is still in the mouth after the restart (it goes back in the cup)');
   await S.shot('m09_found_caught');
   return { ok: true, log, result };

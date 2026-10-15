@@ -102,6 +102,11 @@ export interface GameEvents {
   'cat:state': { id: string; from: string; to: string; reason: string; meter: number };
   /** The mission ended (complete or failed); the results screen reads this. */
   'mission:results': MissionResults;
+  /**
+   * P2B-106: the HUD put a toast on screen (the caught flow's reason, a knock out). Scripts wait for this event instead of
+   * reading `hud.toast` at a fixed time: the toast runs on the wall clock and is gone after `ms` on a loaded page.
+   */
+  'hud:toast': { text: string; ms: number };
 }
 
 type Handler<T> = (payload: T) => void;

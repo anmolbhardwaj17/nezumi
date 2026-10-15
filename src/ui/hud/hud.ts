@@ -344,6 +344,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     toast.style.animation = 'none';
     void toast.offsetWidth;
     toast.style.animation = '';
+    // P2B-106: scripts wait for this (the toast is wall clock and can be gone before a fixed time read on a loaded page).
+    src.bus.emit('hud:toast', { text, ms });
   }
 
   function flashTracker(): void {

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // NEZUMI build monitor for Anmol. Zero dependencies. http://localhost:4477
-// Read-only view of the harness state, plus two writes: mentor messages (inbox) and file uploads (assets_inbox).
+// Read-only view of the harness state (with notices from harness/state/notices.jsonl), plus two writes: mentor messages
+// (inbox) and file uploads (assets_inbox).
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { PATHS, ROOT, R, H, readJSON, readJSONL, appendJSONL, nowISO, git, manifest, manifestEntry, statusOf } from './lib.mjs';
 import { perfSummary } from './perfgate.mjs';
+import { readNotices, openNotices } from './notice.mjs';
 import { solutionIds, countedInRange, missionCounts, isCore } from './missionset.mjs';
 
 const PORT = Number(process.env.NEZUMI_DASHBOARD_PORT || 4477);
@@ -155,6 +157,8 @@ function buildState() {
     live: { builder: liveShots(PATHS.shots), verifier: liveShots(VERIFY_SHOTS) },
     requests: { images: req(PATHS.reqAssets, 'requests'), sfx: req(PATHS.reqSfx, 'requests'), music: req(PATHS.reqMusic, 'requests'), voices: voice.voices || [], lines: (voice.lines || []).map((l) => ({ ...l, status: statusOf(l.id, l, man), file: man.audio?.[l.id]?.path || null })) },
     inbox,
+    // P2B-106: open notices (push failures and similar) for the top of "Needs you"; notice.mjs adds and resolves them.
+    notices: openNotices(readNotices()),
     journal: tail(PATHS.journal, 80),
     commits: git('log --oneline -12').split('\n').filter(Boolean),
     playUrl: fs.existsSync(R('dist', 'index.html')) ? '/play/' : null,

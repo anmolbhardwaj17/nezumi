@@ -18,6 +18,8 @@ export const PATHS = {
   knowledge: H('state', 'knowledge.md'),
   inbox: H('state', 'inbox.jsonl'),
   inboxAcks: H('state', 'inbox_acks.jsonl'),
+  // P2B-106: dashboard notices (push failures and similar), managed with harness/bin/notice.mjs.
+  notices: H('state', 'notices.jsonl'),
   missionStatus: H('state', 'missions_status.json'),
   missions: H('data', 'missions.json'),
   regions: H('data', 'regions.json'),

@@ -105,6 +105,9 @@
   .msg .reply { border-left: 3px solid var(--cyan); padding-left: 12px; margin-top: 8px; color: #cfe9e5; }
   .playtest { border: 1px solid rgba(255,158,61,.5); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; background: #1a1610; }
   .playtest label { display: block; padding: 3px 0; }
+  /* P2B-106: notices (a failed push and similar) at the top of Needs you. */
+  .notice { border: 1px solid rgba(226,56,43,.6); border-left: 4px solid var(--lantern); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; background: #1c1214; }
+  .notice .text { white-space: pre-wrap; overflow-wrap: anywhere; }
   .lightbox { position: fixed; inset: 0; background: rgba(5,7,10,.92); display: none; align-items: center; justify-content: center; z-index: 10; padding: 24px; cursor: zoom-out; flex-direction: column; gap: 10px; }
   .lightbox.on { display: flex; }
   .lightbox img { max-width: 100%; max-height: 88vh; border-radius: 6px; }
@@ -306,7 +309,8 @@ function renderSide() {
     + `<div class="count" style="grid-column:1/-1"><strong>${p.tasksDone}<span class="muted small"> / ${p.tasksTotal}</span></strong><span class="small muted">tasks done</span><div class="bar"><i style="width:${(100 * p.tasksDone / Math.max(1, p.tasksTotal)).toFixed(1)}%"></i></div></div>`;
   $('#lanterns').innerHTML = S.phases.map((ph) => `<li class="${esc(ph.status)}"><span class="orb"></span>${esc(ph.id)} ${esc(ph.name)}</li>`).join('');
   $('#play').classList.toggle('off', !S.playUrl);
-  const need = needsCount(true);
+  // P2B-106: open notices count in the badge too.
+  const need = needsCount(true) + (S.notices || []).length;
   $('#needsBadge').hidden = !need; $('#needsBadge').textContent = need;
   const unread = S.inbox.filter((m) => !m.ack).length;
   $('#msgBadge').hidden = !unread; $('#msgBadge').textContent = unread;
@@ -404,6 +408,12 @@ function reviewSummary() {
   if (!redo.length && !checking.length && !ok.length) return '';
   return `<div class="howto"><strong>Upload check.</strong> ${ok.length} checked and fine. ${checking.length ? `${checking.length} being checked now. ` : ''}${redo.length ? `<strong>${redo.length} need a new version:</strong> ${redo.map((x) => esc(x.id)).join(', ')}. Their cards say what to change.` : 'Nothing needs a redo.'}</div>`;
 }
+// P2B-106: open notices from harness/state/notices.jsonl (node harness/bin/notice.mjs add / resolve), newest first.
+function renderNotices() {
+  const list = S.notices || [];
+  if (!list.length) return '';
+  return `<h2 style="margin-top:0">Notices <span class="muted small">${list.length} open</span></h2>${list.map((n) => `<div class="notice"><div class="muted small">${esc(n.id)}, ${ago(n.ts)}</div><div class="text">${esc(n.text)}</div></div>`).join('')}`;
+}
 function renderNeeds() {
   const r = S.requests; const open = (x) => x.status === 'waiting' || x.status === 'redo';
   const keep = (x) => needsFilter === 'all' || (needsFilter === 'todo' ? open(x) : x.status === needsFilter);
@@ -420,7 +430,7 @@ function renderNeeds() {
   const sounds = [...r.sfx.map((x) => ({ ...x, _t: 'sfx' })), ...r.music.map((x) => ({ ...x, _t: 'music' }))].filter(keep);
   const pts = S.phases.filter((p) => p.playtest && p.playtest.length);
   const filters = ['todo', 'received', 'ready', 'all'].map((f) => `<button data-filter="${f}" class="${needsFilter === f ? 'on' : ''}">${{ todo: 'To make', received: 'Processing', ready: 'In the game', all: 'All' }[f]}</button>`).join('');
-  return `${pts.map((p) => `<div class="playtest" data-pt="${esc(p.id)}"><h3 style="margin-top:0">Play ${esc(p.id)}: ${esc(p.name)}</h3><p class="muted small">Open "Play latest build" and check what feels right. Unchecked items are sent as "not ok".</p>${p.playtest.map((i) => `<label><input type="checkbox"> ${esc(i)}</label>`).join('')}<textarea placeholder="Anything else you noticed" style="min-height:70px;margin-top:8px"></textarea><p><button data-playtest="${esc(p.id)}">Send playtest notes</button></p></div>`).join('')}
+  return `${renderNotices()}${pts.map((p) => `<div class="playtest" data-pt="${esc(p.id)}"><h3 style="margin-top:0">Play ${esc(p.id)}: ${esc(p.name)}</h3><p class="muted small">Open "Play latest build" and check what feels right. Unchecked items are sent as "not ok".</p>${p.playtest.map((i) => `<label><input type="checkbox"> ${esc(i)}</label>`).join('')}<textarea placeholder="Anything else you noticed" style="min-height:70px;margin-top:8px"></textarea><p><button data-playtest="${esc(p.id)}">Send playtest notes</button></p></div>`).join('')}
     <div class="howto"><strong>How this works.</strong> Keep one ChatGPT chat per batch so the style stays consistent. Paste the prompt, download the PNG, then press Upload file on the same card. Claude turns it into game-ready files (resizing, seamless tiling, normal maps) and uses it on its next build. Voice lines and sounds work the same way with ElevenLabs. Nothing here blocks Claude: the game uses placeholders until your file arrives.</div>
     <p><strong>${needsCount(true)} to make</strong> <span class="muted">(${needsCount(false)} most useful now: priority 1, redo requests and voice lines). Batches stay in order. Uploaded cards stay in their batch and show as done.</span></p>
     ${reviewSummary()}
@@ -470,7 +480,7 @@ function renderJournal() { return `<h2>Journal</h2><ul class="journal">${S.journ
 
 const panels = {
   overview: [() => ({ r: S.report, pf: S.perf, s: S.shots.slice(0, 12), lv: S.live, j: S.journal.slice(-10), c: S.commits, p: S.phases.map((p) => p.status) }), renderOverview, '#p-overview'],
-  needs: [() => ({ r: S.requests, f: needsFilter, p: S.phases.map((p) => p.playtest) }), renderNeeds, '#p-needs'],
+  needs: [() => ({ r: S.requests, f: needsFilter, p: S.phases.map((p) => p.playtest), n: S.notices }), renderNeeds, '#p-needs'],
   missions: [() => ({ m: S.missions, s: S.shots.filter((x) => /^M\d\d_(start|end)/.test(x.name)) }), renderMissions, '#p-missions'],
   tasks: [() => ({ t: S.tasks, p: S.phases }), renderTasks, '#p-tasks'],
   messages: [() => S.inbox, renderMessages, '#p-messages'],
