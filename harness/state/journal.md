@@ -909,3 +909,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-15 18:58 [P2B-106] start (attempt 1): Sweep 860e0ca: m09_found 'toast reads null'
 - 2026-10-15 19:19 [P2B-106] done: Cause: timing. The caught toast runs 1.5 s on the wall clock but m09_found read it at a fixed sim time, after it had gone under sweep load; the toast does appear. New hud:toast event; script waits for it. Also dashboard notices: notice.mjs add/resolve/list writes harness/state/notices.jsonl, shown at the top of the Needs you tab and in its badge. Builder: flakecheck m09_found 5/5 at load 2, M09 ok, 2043 tests, quick OK. Self-check: typecheck, notice tests.
 - 2026-10-15 19:19 [P2B-107] added: Late toast reads in 8 scripts: switch to the hud:toast event
+- 2026-10-15 19:19 [P2B-107] start (attempt 1): Late toast reads in 8 scripts: switch to the hud:toast event
