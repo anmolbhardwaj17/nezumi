@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T13:28:12.482Z",
+  "updated": "2026-10-15T13:49:09.170Z",
   "phases": [
     {
       "id": "P0",
@@ -7707,11 +7707,29 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-15T10:11:20.061Z",
-      "started": "2026-10-15T13:28:12.479Z"
+      "started": "2026-10-15T13:28:12.479Z",
+      "done": "2026-10-15T13:49:09.104Z",
+      "summary": "Cause: timing. The caught toast runs 1.5 s on the wall clock but m09_found read it at a fixed sim time, after it had gone under sweep load; the toast does appear. New hud:toast event; script waits for it. Also dashboard notices: notice.mjs add/resolve/list writes harness/state/notices.jsonl, shown at the top of the Needs you tab and in its badge. Builder: flakecheck m09_found 5/5 at load 2, M09 ok, 2043 tests, quick OK. Self-check: typecheck, notice tests.",
+      "commit": "3df4777"
+    },
+    {
+      "id": "P2B-107",
+      "phase": "P2B",
+      "title": "Late toast reads in 8 scripts: switch to the hud:toast event",
+      "desc": "From P2B-106: m05_cat_wakes, m07_cage, m02_caught, stealth_lab_cat, stealth_lab_alert, m04_capsule_seen, caught_flow_reasons and ui_hud_mission read ui().hud.toast after a waitSim, which can miss a wall-clock toast under load (the m09_found sweep flake). Switch each to waiting for the hud:toast event filtered by wall time. Accept: flakecheck on all 8 --runs 3 --load 2 clean; quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-15T13:49:09.169Z"
     }
   ]
 }
