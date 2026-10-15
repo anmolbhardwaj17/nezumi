@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T19:16:55.661Z",
+  "updated": "2026-10-15T19:51:48.010Z",
   "phases": [
     {
       "id": "P0",
@@ -7023,13 +7023,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-011: a file loop's gain is fixed at start (does not follow distance or volume; blip loops do); the mixer owns this. Probe occlusion, send and reverb read 0/none until those systems exist."
       ],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-15T19:16:55.661Z"
+      "started": "2026-10-15T19:16:55.661Z",
+      "done": "2026-10-15T19:51:47.957Z",
+      "summary": "src/audio/ambience.ts starts one positioned loop per AmbienceSpec (panner, rolloff to silence at radius, camera listener, 0.8 s fades, cross-fade at swap and hand-over, stop on quit, out-of-radius not started, beds non-positional); placeholders.ts synthesises seamless loops by id class (noise rain, wind, crowd; hum; simmer; drips), max 353 KB; Ambience slider (settings v4, default 0.7). Builder: audio_mix fridge 8.9 dB louder at the fridge and pot 10.6 dB louder at the stove, slider scales gains, 0 gives -120 dBFS, quit leaves 0 loops, 7 missions ok, 2107 tests, quick OK. Self-check: typecheck, audio and settings tests.",
+      "commit": "354fd44"
     },
     {
       "id": "P2B-013",
@@ -7172,7 +7175,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-012: the den region has no ambience specs (M01 is silent apart from the connector); kitchen rain_on_window radius is now 6 m. Playtest note: placeholders and mix balance need a listen."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
