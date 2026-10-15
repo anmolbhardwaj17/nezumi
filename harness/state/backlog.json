@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T22:34:46.271Z",
+  "updated": "2026-10-15T23:17:15.175Z",
   "phases": [
     {
       "id": "P0",
@@ -7847,11 +7847,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-15T22:34:34.809Z",
-      "started": "2026-10-15T22:34:46.271Z"
+      "started": "2026-10-15T22:34:46.271Z",
+      "done": "2026-10-15T23:17:15.159Z",
+      "summary": "Cause: the den's transparent DoubleSide drip rings have a back and a front program; precompile only waited for the front one, so the back program's first use landed in a background geometry slice (186 ms under GPU load). materialPrograms() returns every program for a material and precompile waits for and first-uses them all; prewarm stats now show what a long slice held. Builder: Low and Medium flakecheck connector_kitchen_pipe 10/10 each at load 2, longest slice 5 to 21 ms, no draw over 3 ms, hand-over 16.8 ms, M01 M02 ok, 2143 tests, quick OK. Self-check: materialPrograms test.",
+      "commit": "149ba97"
     }
   ]
 }
