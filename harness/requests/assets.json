@@ -6100,11 +6100,12 @@
       },
       "promptAt": "2026-10-14T20:37:46.931Z",
       "review": {
-        "at": "2026-10-14T20:37:46.931Z",
-        "verdict": "redo",
-        "note": "The wall shows a clear grid: the same pale patches repeat every tile. Make the cloth even, with no single standout patch.",
-        "ingestedAt": "2026-10-14T19:16:08.890Z",
-        "removed": false
+        "at": "2026-10-15T06:50:51.765Z",
+        "verdict": "ok",
+        "note": "Even weave, no standout patch. Seam borderline but not visible.",
+        "ingestedAt": "2026-10-14T20:42:07.839Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
       }
     },
     {
@@ -6839,11 +6840,12 @@
       },
       "promptAt": "2026-10-14T20:37:47.016Z",
       "review": {
-        "at": "2026-10-14T20:37:47.016Z",
-        "verdict": "redo",
-        "note": "The cables run off the edge of the image, so the decal would show hard cut lines. Keep everything inside the frame with empty space around it.",
-        "ingestedAt": "2026-10-14T19:27:30.759Z",
-        "removed": false
+        "at": "2026-10-15T06:50:51.816Z",
+        "verdict": "ok",
+        "note": "Fully inside frame now.",
+        "ingestedAt": "2026-10-14T20:42:15.857Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
       }
     },
     {
@@ -7507,11 +7509,12 @@
       },
       "promptAt": "2026-10-14T20:37:46.975Z",
       "review": {
-        "at": "2026-10-14T20:37:46.975Z",
-        "verdict": "redo",
-        "note": "This is a medical caduceus with wings, not a gnawing icon. Draw a rat tooth biting a small stick with slow motion lines instead.",
-        "ingestedAt": "2026-10-14T19:53:52.250Z",
-        "removed": false
+        "at": "2026-10-15T06:50:51.866Z",
+        "verdict": "ok",
+        "note": "Tooth on stick with cyan arcs, reads at 64 px.",
+        "ingestedAt": "2026-10-14T20:43:33.583Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
       }
     },
     {

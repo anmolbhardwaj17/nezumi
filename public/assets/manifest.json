@@ -1589,7 +1589,7 @@
       "normal": "assets/textures/tex_laundry_cloth_n.webp",
       "kind": "texture",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:16:08.890Z"
+      "ingestedAt": "2026-10-14T20:42:07.839Z"
     },
     "tex_moss_stone_path": {
       "path": "assets/textures/tex_moss_stone_path.webp",
@@ -1715,7 +1715,7 @@
       "normal": null,
       "kind": "decal",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:27:30.759Z"
+      "ingestedAt": "2026-10-14T20:42:15.857Z"
     },
     "decal_ema_plaques": {
       "path": "assets/decals/decal_ema_plaques.webp",
@@ -2048,7 +2048,7 @@
       "normal": null,
       "kind": "icon",
       "quality": 85,
-      "ingestedAt": "2026-10-14T19:53:52.250Z"
+      "ingestedAt": "2026-10-14T20:43:33.583Z"
     },
     "keyart_m23_shiro_fox": {
       "path": "assets/keyart/keyart_m23_shiro_fox.webp",
