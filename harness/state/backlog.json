@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-14T23:39:43.822Z",
+  "updated": "2026-10-15T00:02:22.658Z",
   "phases": [
     {
       "id": "P0",
@@ -7567,11 +7567,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T19:58:59.526Z",
-      "started": "2026-10-14T21:58:22.909Z"
+      "started": "2026-10-14T21:58:22.909Z",
+      "done": "2026-10-15T00:02:22.637Z",
+      "summary": "RegionRuntime.load disposed the old region before warm(), freeing shared programs so a same-region retry recompiled everything; now disposed right after warm (background hand-overs keep the 2-frame deferral), quiet checkpoint reloads skip the reading hold, physics api guarded against a freed world. Camera frames the drawn body (bodyBack from the P2-150 nose stop) so subtitles clear the rat. Verifier on 919dfd0: flakecheck camera_den, m04_capsule_seen, caught flows, results_next 3/3 at load 2 (M04 control back 1.03 to 1.09 s, was 2.47), camden shot read, all 7 missions ok, camera scenarios and move_feel cam rows ok, 1929 tests, quick OK.",
+      "commit": "1798f84"
     },
     {
       "id": "P2B-102",
