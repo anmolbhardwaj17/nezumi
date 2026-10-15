@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T00:02:22.658Z",
+  "updated": "2026-10-15T00:34:53.695Z",
   "phases": [
     {
       "id": "P0",
@@ -7586,11 +7586,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T21:58:17.666Z",
-      "started": "2026-10-14T23:39:43.821Z"
+      "started": "2026-10-14T23:39:43.821Z",
+      "done": "2026-10-15T00:34:53.677Z",
+      "summary": "gpucost.mjs plus renderSystem.benchFrames and region('gpuBench'): draws the frame back to back between GPU-waiting 1 px reads, 7 interleaved runs of 8 and 40 draws, slope of medians; perfgate gates on it when present (16.6 warn, 22 fail) with raw p95 kept; verify adds it per perf block; lookproof --perf writes vsBase against perf_before_v2.json (measured at phase-P2 in a temp worktree). Spread over 5 runs: den_high 0.5%, street_high 0.6%, den_hub_high 3.1%, shotengai medium 0.3%. Self-check: gpucost and perfgate tests 34/34, typecheck; builder 1945 tests, quick OK.",
+      "commit": "2fde8ad"
     },
     {
       "id": "P2B-103",
