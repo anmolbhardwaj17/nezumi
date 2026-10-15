@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T04:21:49.519Z",
+  "updated": "2026-10-15T05:37:51.483Z",
   "phases": [
     {
       "id": "P0",
@@ -6864,13 +6864,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-004: probes alone changed the rat by 0.5%; also scale the follow fill by the probe to reach the 1.6x contrast."
       ],
       "created": "2026-10-14T15:58:05.215Z",
-      "order": 70
+      "order": 70,
+      "started": "2026-10-15T05:37:51.482Z"
     },
     {
       "id": "P2B-008",
@@ -7191,7 +7192,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-006: bake this region at night (and dawn where used) with bakelight.mjs: needs mergeStaticMeshes bake targets; props cast AO but are not baked (400 KB limit); adaptive density 20k triangle budget."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
@@ -7216,7 +7219,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2B-002: shotengai at dawn looks almost the same as night (sg_dawn_noren vs sg_night_clear_noren); sg_heavy_rain_m09_start baseline is dim (mean 0.085, 51% near black)."
+        "From P2B-002: shotengai at dawn looks almost the same as night (sg_dawn_noren vs sg_night_clear_noren); sg_heavy_rain_m09_start baseline is dim (mean 0.085, 51% near black).",
+        "From P2B-006: bake this region at night (and dawn where used) with bakelight.mjs: needs mergeStaticMeshes bake targets; props cast AO but are not baked (400 KB limit); adaptive density 20k triangle budget."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
@@ -7241,7 +7245,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-006: bake this region at night (and dawn where used) with bakelight.mjs: needs mergeStaticMeshes bake targets; props cast AO but are not baked (400 KB limit); adaptive density 20k triangle budget."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
@@ -7265,7 +7271,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-006: bake this region at night (and dawn where used) with bakelight.mjs: needs mergeStaticMeshes bake targets; props cast AO but are not baked (400 KB limit); adaptive density 20k triangle budget."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
