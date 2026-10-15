@@ -9,6 +9,10 @@
 //  - Average fps under 45 FAILS on its own (the old fps floor), whatever the CPU and GPU timers say.
 //  - On a loaded machine (1 minute load average over LOAD_PER_CORE_MAX per core, perf.load) every fail above becomes a
 //    "not judged: machine loaded" warning, except when the slow frame control is on (a control must always fail).
+//  - P2B-102: when the block has a stable GPU cost (`perf.gpuCost.ms`, harness/bin/gpucost.mjs: ms per frame drawn back to
+//    back between GPU syncs, so at full clock), THAT is the GPU number of the gate instead of the raw timer p95, which swings
+//    12 to 20 ms on one build as the GPU clocks down on light frames. A stable cost over 22 ms fails on its own (it is real
+//    work at full clock, not overlap); the raw p95 stays in the message and the table.
 
 export const FRAME_MS_WARN = 16.6;
 export const FRAME_MS_FAIL = 22;
@@ -17,6 +21,13 @@ export const LOAD_PER_CORE_MAX = 1.0;
 
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const f1 = (v) => (num(v) ? v.toFixed(1) : '-');
+const f2 = (v) => (num(v) ? v.toFixed(2) : '-');
+
+/** The stable GPU cost in ms of a perf block (P2B-102, `perf.gpuCost.ms`), or null when it was not measured. */
+export function stableGpuMs(perf) {
+  const v = perf?.gpuCost?.ms;
+  return num(v) && v > 0 ? v : null;
+}
 
 /** The machine load stored in a perf block ({avg1, cores}), or null. `loaded` is over LOAD_PER_CORE_MAX per core. */
 export function machineLoad(perf, max = LOAD_PER_CORE_MAX) {
@@ -40,9 +51,12 @@ export function loadText(perf) {
  */
 export function frameTimeGate(perf, { warnMs = FRAME_MS_WARN, failMs = FRAME_MS_FAIL, fpsFloor = FPS_FLOOR, strict, loadMax = LOAD_PER_CORE_MAX } = {}) {
   const cpu = perf?.cpuMs?.p95;
-  const gpu = perf?.gpuMs?.p95;
+  const raw = perf?.gpuMs?.p95;
   if (!num(cpu)) return { level: 'fail', reason: 'no_data', p95: null, bound: null, message: 'no frame time measured (cpuMs missing: an old build or zero frames)' };
   const isStrict = strict ?? perf?.strict === true;
+  // P2B-102: the stable cost replaces the raw timer p95 as the GPU number when it was measured.
+  const stable = stableGpuMs(perf);
+  const gpu = stable ?? raw;
   const gpuOk = num(gpu);
   const bound = gpuOk && gpu > cpu ? 'gpu' : 'cpu';
   const p95 = bound === 'gpu' ? gpu : cpu;
@@ -50,19 +64,21 @@ export function frameTimeGate(perf, { warnMs = FRAME_MS_WARN, failMs = FRAME_MS_
   const fps = perf?.avgFps;
   const fpsLow = num(fps) && fps < fpsFloor;
   const framesDropped = (num(raf) && raf > failMs) || fpsLow;
-  const both = `cpu p95 ${f1(cpu)} ms, gpu p95 ${gpuOk ? `${f1(gpu)} ms` : `n/a (${perf?.gpuNote || 'gpu timer unavailable'})`}, rAF p95 ${f1(raf)} ms, ${f1(fps)} fps`;
+  const costText = stable != null ? `gpu cost ${f2(stable)} ms (stable), ` : '';
+  const both = `cpu p95 ${f1(cpu)} ms, ${costText}gpu p95 ${num(raw) ? `${f1(raw)} ms` : `n/a (${perf?.gpuNote || 'gpu timer unavailable'})`}${stable != null ? ' (raw)' : ''}, rAF p95 ${f1(raf)} ms, ${f1(fps)} fps`;
   const slow = perf?.slowFrameMs ? `; slow frame control on: ${perf.slowFrameMs} ms busy loop per frame` : '';
-  const out = (level, reason, message) => ({ level, reason, p95, bound, message: `${message}: ${both}${slow}` });
+  const out = (level, reason, message) => ({ level, reason, p95, bound, gpuSource: stable != null ? 'cost' : gpuOk ? 'raw' : null, message: `${message}: ${both}${slow}` });
 
   let res;
   if (cpu > failMs) res = out('fail', 'cpu', `cpu p95 ${f1(cpu)} ms is over the ${failMs} ms limit (45 fps)`);
-  else if (gpuOk && gpu > failMs && (framesDropped || isStrict)) {
+  else if (stable != null && stable > failMs) res = out('fail', 'gpu', `stable gpu cost ${f2(stable)} ms is over the ${failMs} ms limit (45 fps) at full clock`);
+  else if (stable == null && gpuOk && gpu > failMs && (framesDropped || isStrict)) {
     const why = isStrict && !framesDropped ? 'strict GPU limit (NEZUMI_PERF_STRICT=1)' : 'frames dropped';
     res = out('fail', 'gpu', `gpu p95 ${f1(gpu)} ms is over the ${failMs} ms limit (45 fps), ${why}`);
   } else if (fpsLow) res = out('fail', 'fps', `average ${f1(fps)} fps is under the ${fpsFloor} fps floor`);
-  else if (gpuOk && gpu > failMs) res = out('warn', 'gpu_overlap', `gpu timer over budget but 60 fps held (GPU overlap or contention), gpu p95 ${f1(gpu)} ms`);
-  else if (p95 > warnMs) res = out('warn', 'budget', `p95 frame time ${f1(p95)} ms (${bound} bound) is over the ${warnMs} ms budget (60 fps)`);
-  else res = out('ok', 'ok', `p95 frame time ${f1(p95)} ms (${bound} bound)`);
+  else if (stable == null && gpuOk && gpu > failMs) res = out('warn', 'gpu_overlap', `gpu timer over budget but 60 fps held (GPU overlap or contention), gpu p95 ${f1(gpu)} ms`);
+  else if (p95 > warnMs) res = out('warn', 'budget', `${bound === 'gpu' && stable != null ? 'stable gpu cost' : 'p95 frame time'} ${f1(p95)} ms (${bound} bound) is over the ${warnMs} ms budget (60 fps)`);
+  else res = out('ok', 'ok', `${bound === 'gpu' && stable != null ? 'frame time (stable gpu cost)' : 'p95 frame time'} ${f1(p95)} ms (${bound} bound)`);
 
   const load = machineLoad(perf, loadMax);
   if (res.level === 'fail' && load?.loaded && !perf?.slowFrameMs) {
@@ -92,6 +108,7 @@ export function perfSummary(perf) {
   return {
     cpuMs: perf.cpuMs || null,
     gpuMs: perf.gpuMs || null,
+    gpuCost: perf.gpuCost ? (num(perf.gpuCost.ms) ? { ms: perf.gpuCost.ms, spread: perf.gpuCost.spread ?? null } : { error: perf.gpuCost.error || 'not measured' }) : null,
     gpuNote: perf.gpuNote || null,
     rafP95: num(perf.p95FrameMs) ? Math.round(perf.p95FrameMs * 10) / 10 : null,
     fps: typeof perf.avgFps === 'number' ? Math.round(perf.avgFps * 10) / 10 : null,
@@ -111,10 +128,13 @@ export function perfSummary(perf) {
 
 /** Text table of perf rows ({name, perf}) for the verify and sweep console summaries. Gate comes right after the name. */
 export function perfTable(rows) {
-  const head = `    ${'scenario'.padEnd(26)} ${'gate'.padEnd(20)} ${'cpu ms p50/p95/max'.padEnd(20)} ${'gpu ms p50/p95/max'.padEnd(20)} ${'rAF p95'.padStart(7)} ${'fps'.padStart(5)} ${'calls'.padStart(5)}  load`;
+  // P2B-102: `gpu cost` is the stable GPU cost (ms per frame at full clock), the gate's GPU number.
+  const head = `    ${'scenario'.padEnd(26)} ${'gate'.padEnd(20)} ${'cpu ms p50/p95/max'.padEnd(20)} ${'gpu cost'.padEnd(9)} ${'raw gpu p50/p95/max'.padEnd(20)} ${'rAF p95'.padStart(7)} ${'fps'.padStart(5)} ${'calls'.padStart(5)}  load`;
   const lines = rows.map(({ name, perf }) => {
     const gpu = msTriple(perf?.gpuMs, 'unavailable');
-    return `    ${name.padEnd(26)} ${gateLabel(perf).padEnd(20)} ${msTriple(perf?.cpuMs).padEnd(20)} ${gpu.padEnd(20)} ${f1(perf?.p95FrameMs).padStart(7)} ${f1(perf?.avgFps).padStart(5)} ${String(perf?.drawCalls ?? '-').padStart(5)}  ${loadText(perf)}`;
+    const st = stableGpuMs(perf);
+    const cost = st != null ? f2(st) : '-';
+    return `    ${name.padEnd(26)} ${gateLabel(perf).padEnd(20)} ${msTriple(perf?.cpuMs).padEnd(20)} ${cost.padEnd(9)} ${gpu.padEnd(20)} ${f1(perf?.p95FrameMs).padStart(7)} ${f1(perf?.avgFps).padStart(5)} ${String(perf?.drawCalls ?? '-').padStart(5)}  ${loadText(perf)}`;
   });
   const notes = [...new Set(rows.map(({ perf }) => (perf && !perf.gpuMs && perf.gpuNote) || null).filter(Boolean))].map((n) => `    gpu: ${n}`);
   return [head, ...lines, ...notes];

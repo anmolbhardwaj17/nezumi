@@ -20,6 +20,7 @@ import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
 import { pickQuick, describePick, changedScenarioNames } from './quickset.mjs';
 import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable, runOrder } from './perfgate.mjs';
+import { gpuCostText, measureGpuCost } from './gpucost.mjs';
 
 // --help or -h prints the usage above and exits without running anything (verifiers started real runs by asking for help).
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
@@ -150,11 +151,18 @@ const EXTRA_QUERY = String(process.env.NEZUMI_QUERY || '').replace(/^[?&]+/, '')
 if (EXTRA_QUERY) console.log(`verify: NEZUMI_QUERY negative control on: every scenario page gets ?${EXTRA_QUERY}`);
 // NEZUMI_PERF_STRICT=1: the GPU timer p95 over 22 ms fails on its own (default: only when frames really drop, see perfgate.mjs).
 const PERF_STRICT = process.env.NEZUMI_PERF_STRICT === '1';
+// P2B-102: after the raw window every perf block gets the stable GPU cost (`perf.gpuCost`, harness/bin/gpucost.mjs: the
+// frame drawn back to back between two GPU syncs, so the GPU is at full clock; the slope of the median times at 8 and 40
+// draws), which the gate judges in place of the raw GPU p95. NEZUMI_GPU_COST=0 skips it (the gate then uses the raw p95).
+const GPU_COST = process.env.NEZUMI_GPU_COST !== '0';
 /** One perf window with the machine load around it: the larger 1 minute load average of before and after, and the cores. */
 async function measurePerf(ctx) {
   const before = os.loadavg()[0];
   const r = await runStep(ctx, { perf: 5000 });
   if (r.ok && ctx.perf) {
+    const raw = ctx.perf;
+    if (GPU_COST && raw.gpuMs && !report.gl.software) raw.gpuCost = await measureGpuCost((name, args) => debugCall(ctx.page, name, args, 40000));
+    ctx.perf = raw;
     const after = os.loadavg()[0];
     ctx.perf.load = { avg1: Math.round(Math.max(before, after) * 100) / 100, cores: os.cpus().length, before: Math.round(before * 100) / 100, after: Math.round(after * 100) / 100 };
     ctx.perf.strict = PERF_STRICT;
@@ -289,7 +297,7 @@ async function runScenario(browser, base, sc, solo) {
   if (ovServer) await ovServer.close();
   res.ms = Date.now() - scT0;
   res.parallel = !solo;
-  console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (cpu p95 ${res.perf.cpuMs ? res.perf.cpuMs.p95.toFixed(1) : '-'} ms, gpu p95 ${res.perf.gpuMs ? `${res.perf.gpuMs.p95.toFixed(1)} ms` : 'unavailable'}, rAF p95 ${typeof res.perf.p95FrameMs === 'number' ? res.perf.p95FrameMs.toFixed(1) : '-'} ms, ${res.perf.avgFps.toFixed(1)} fps, ${res.perf.drawCalls} calls, ${Math.round(res.perf.triangles / 1000)}k tris${texNote}, power ${res.perf.power?.source ?? '?'}${res.perf.power?.batteryPct != null ? ` ${res.perf.power.batteryPct}%` : ''}, ${loadText(res.perf)}${res.perf.judged === false ? ', frame time not judged (software GL)' : ''})` : ''}`);
+  console.log(`  scenario ${sc.name}: ${res.ok ? 'ok' : 'FAIL ' + res.errors.join('; ')}${res.perf ? ` (cpu p95 ${res.perf.cpuMs ? res.perf.cpuMs.p95.toFixed(1) : '-'} ms, gpu p95 ${res.perf.gpuMs ? `${res.perf.gpuMs.p95.toFixed(1)} ms` : 'unavailable'}, ${gpuCostText(res.perf)}, rAF p95 ${typeof res.perf.p95FrameMs === 'number' ? res.perf.p95FrameMs.toFixed(1) : '-'} ms, ${res.perf.avgFps.toFixed(1)} fps, ${res.perf.drawCalls} calls, ${Math.round(res.perf.triangles / 1000)}k tris${texNote}, power ${res.perf.power?.source ?? '?'}${res.perf.power?.batteryPct != null ? ` ${res.perf.power.batteryPct}%` : ''}, ${loadText(res.perf)}${res.perf.judged === false ? ', frame time not judged (software GL)' : ''})` : ''}`);
   for (const l of extra) console.log(l);
   return { res, log };
 }

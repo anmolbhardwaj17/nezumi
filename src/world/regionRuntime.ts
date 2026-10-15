@@ -2257,6 +2257,18 @@ export class RegionRuntime {
     }
     // Debug (P2B-003): each frame drawn `n` times (1 to 6; 1 is normal), so `debug.perf` GPU ms / n is the cost at full clock.
     if (cmd === 'gpuStress') return (this.render.gpuStress = Math.max(1, Math.min(6, Math.round(Number(a['n'] ?? 1)))));
+    // Debug (P2B-102): wall ms of `n` back to back draws of the current frame between two GPU syncs, `reps` times.
+    if (cmd === 'gpuBench') {
+      const n = Math.max(1, Math.min(64, Math.round(Number(a['n'] ?? 8))));
+      const reps = Math.max(1, Math.min(20, Math.round(Number(a['reps'] ?? 1))));
+      const out: number[] = [];
+      for (let i = 0; i < reps; i++) {
+        const ms = this.render.benchFrames(n);
+        if (ms === null) return null;
+        out.push(Math.round(ms * 1000) / 1000);
+      }
+      return out;
+    }
     if (cmd === 'drawToggle' && this.world) {
       // Debug (P2B-003): hide draws whose drawStats label matches `match` (visible false) or show them again (visible true).
       return toggleDraws(this.world.scene, String(a['match'] ?? '^$'), a['visible'] === true);

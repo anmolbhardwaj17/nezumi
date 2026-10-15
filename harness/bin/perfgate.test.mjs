@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { frameTimeGate, gateLabel, machineLoad, perfSummary, perfTable } from './perfgate.mjs';
+import { frameTimeGate, gateLabel, machineLoad, perfSummary, perfTable, stableGpuMs } from './perfgate.mjs';
 
 // A perf block as debug.perf returns it. rAF p95 16.7 ms and 60 fps (frames held) unless `extra` says otherwise.
 const block = (cpuP95, gpuP95, extra = {}) => ({
@@ -120,10 +120,50 @@ describe('perf summary and table', () => {
   });
   it('puts the gate right after the name and the load last', () => {
     const lines = perfTable([{ name: 'den_high_dpr2', perf: block(8, null, { load: busy }) }, { name: 'street_high_dpr2', perf: block(5, 30) }]);
-    expect(lines[0]).toMatch(/scenario\s+gate\s+cpu ms p50\/p95\/max\s+gpu ms p50\/p95\/max\s+rAF p95\s+fps\s+calls\s+load/);
-    expect(lines[1]).toMatch(/den_high_dpr2\s+ok\s+4\.0 \/ 8\.0 \/ 12\.0\s+unavailable\s+16\.7\s+60\.0\s+200\s+load 15\.3 \/ 12 cores/);
+    expect(lines[0]).toMatch(/scenario\s+gate\s+cpu ms p50\/p95\/max\s+gpu cost\s+raw gpu p50\/p95\/max\s+rAF p95\s+fps\s+calls\s+load/);
+    expect(lines[1]).toMatch(/den_high_dpr2\s+ok\s+4\.0 \/ 8\.0 \/ 12\.0\s+-\s+unavailable\s+16\.7\s+60\.0\s+200\s+load 15\.3 \/ 12 cores/);
     expect(lines[2]).toMatch(/street_high_dpr2\s+warn \(gpu overlap\)/);
     expect(lines[3]).toMatch(/gpu: gpu timer unavailable/);
+  });
+});
+
+describe('stable GPU cost in the gate (P2B-102)', () => {
+  const cost = (ms) => ({ gpuCost: { ms, perFrameHi: ms * 1.04, fixedMs: 3, spread: 0.03, pairs: [] } });
+  it('uses the stable cost instead of the raw p95 as the GPU number', () => {
+    expect(stableGpuMs(block(5, 19, cost(9.2)))).toBe(9.2);
+    expect(stableGpuMs(block(5, 19))).toBeNull();
+    expect(stableGpuMs(block(5, 19, { gpuCost: { error: 'no GPU timer results under stress' } }))).toBeNull();
+    // A raw p95 of 19 ms (a clocked down GPU) warned; the stable cost 9.2 ms is under budget.
+    expect(frameTimeGate(block(5, 19)).reason).toBe('budget');
+    const g = frameTimeGate(block(5, 19, cost(9.2)));
+    expect(g.level).toBe('ok');
+    expect(g.p95).toBe(9.2);
+    expect(g.bound).toBe('gpu');
+    expect(g.gpuSource).toBe('cost');
+    expect(g.message).toMatch(/gpu cost 9\.20 ms \(stable\), gpu p95 19\.0 ms \(raw\)/);
+    // CPU over the stable cost is CPU bound.
+    expect(frameTimeGate(block(12, 19, cost(9.2))).bound).toBe('cpu');
+  });
+  it('warns over 16.6 ms and fails over 22 ms on its own, frames held or not', () => {
+    expect(frameTimeGate(block(5, 30, cost(17.5))).reason).toBe('budget');
+    expect(frameTimeGate(block(5, 30, cost(17.5))).message).toMatch(/stable gpu cost 17\.5 ms/);
+    const f = frameTimeGate(block(5, 30, cost(23)));
+    expect(f.level).toBe('fail');
+    expect(f.reason).toBe('gpu');
+    expect(f.message).toMatch(/stable gpu cost 23\.00 ms is over the 22 ms limit/);
+    // A raw p95 over 22 ms with a stable cost under it is not GPU overlap any more: it is the clock.
+    expect(frameTimeGate(block(5, 30, cost(12))).level).toBe('ok');
+  });
+  it('a fail is still not judged on a loaded machine', () => {
+    const g = frameTimeGate(block(5, 30, { ...cost(23), load: busy }));
+    expect(g.level).toBe('warn');
+    expect(g.downgraded).toBe('gpu');
+  });
+  it('the summary and the table carry the cost', () => {
+    expect(perfSummary(block(5, 19, cost(9.2))).gpuCost).toEqual({ ms: 9.2, spread: 0.03 });
+    expect(perfSummary(block(5, 19, { gpuCost: { error: 'x' } })).gpuCost).toEqual({ error: 'x' });
+    expect(perfSummary(block(5, 19)).gpuCost).toBeNull();
+    expect(perfTable([{ name: 'den_high_dpr2', perf: block(5, 19, cost(9.2)) }])[1]).toMatch(/den_high_dpr2\s+ok\s+2\.5 \/ 5\.0 \/ 7\.5\s+9\.20\s+9\.5 \/ 19\.0/);
   });
 });
 

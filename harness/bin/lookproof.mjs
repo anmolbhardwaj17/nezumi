@@ -13,6 +13,9 @@
 //       harness/look_proof/perf_<set>.json: each perf view at DPR 2 on each preset, a 5 s window per row (cpu and gpu p50/p95,
 //       rAF p95, fps, draw calls, triangles, texture MB, power, battery, machine load), strict GPU gate. A row waits until
 //       the 1 minute load is under --max-load (up to --wait-load s) and records the load either way.
+//       P2B-102: each row also has `gpuCost` (harness/bin/gpucost.mjs: ms per frame drawn back to back between GPU syncs, so
+//       at full clock), the number the gate and every before/after compare use, and `vsBase`: the change against the same row
+//       of --base <set> (default before_v2, the phase-P2 baseline, when that file exists and is not the set being written).
 //   node harness/bin/lookproof.mjs --check    validates poses.json (exit 1 on any problem)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,8 +26,9 @@ import sharp from 'sharp';
 import { ROOT, H, readJSON, writeJSON, nowISO, parseArgs, git, powerInfo } from './lib.mjs';
 import { measure } from './lightcheck.mjs';
 import { loadPoses, validatePoses, shotName } from './lookposes.mjs';
-import { npmRun, startServer, launch, openPage, waitReady, runStep } from './browser.mjs';
+import { npmRun, startServer, launch, openPage, waitReady, runStep, debugCall } from './browser.mjs';
 import { frameTimeGate, FRAME_MS_WARN } from './perfgate.mjs';
+import { costChange, measureGpuCost } from './gpucost.mjs';
 
 export const LOOK_DIR = H('look_proof');
 export const SHEET_DIR = H('reports', 'look');
@@ -230,15 +234,27 @@ function diff() {
   process.exit(problems.length ? 1 : 0);
 }
 
-/** The 1 minute load, waiting (polling every 15 s) up to `waitSec` for it to drop under `max`. */
+/** P2B-102: other harness runs that open browser pages (a verifier, a sweep, a shoot), not this process. */
+export function otherHarnessRuns() {
+  const r = spawnSync('pgrep', ['-fl', 'harness/bin/(verify|shoot|sweep|flakecheck|lookproof|screencast)\\.mjs'], { encoding: 'utf8' });
+  // Only node processes count (the shell that started a run, this one included, has the script in its command line too).
+  return String(r.stdout || '').split('\n').map((l) => l.trim()).filter(Boolean).filter((l) => {
+    const [pid, exe] = l.split(/\s+/);
+    return Number(pid) !== process.pid && /(^|\/)node$/.test(exe || '');
+  });
+}
+
+/** The 1 minute load, waiting (polling every 15 s) up to `waitSec` for it to drop under `max` with no other harness run going. */
 async function waitLoad(max, waitSec) {
   const t0 = Date.now();
   let l = os.loadavg()[0];
-  while (l >= max && Date.now() - t0 < waitSec * 1000) {
+  let others = otherHarnessRuns().length;
+  while ((l >= max || others > 0) && Date.now() - t0 < waitSec * 1000) {
     await new Promise((r) => setTimeout(r, 15000));
     l = os.loadavg()[0];
+    others = otherHarnessRuns().length;
   }
-  return { avg1: r2(l), waitedSec: Math.round((Date.now() - t0) / 1000), under: l < max };
+  return { avg1: r2(l), waitedSec: Math.round((Date.now() - t0) / 1000), under: l < max, others };
 }
 
 /** Over budget notes for one perf row (TECH.md "Performance budgets"). */
@@ -267,6 +283,12 @@ async function perfRun(set) {
   const { browser, gl } = await launch();
   console.log(`lookproof --perf ${set}: ${gl.renderer}${gl.software ? ' (software GL: numbers not judged)' : ''}, DPR ${P.dpr}, ${presets.join('/')}, strict GPU gate, measure under load ${maxLoad}`);
   const prev = want || args.presets ? readJSON(outFile, { rows: [] }) : { rows: [] };
+  // P2B-102: the baseline set whose stable GPU cost each row is compared against.
+  const baseName = args.base ? String(args.base).replace(/[^a-z0-9_]/g, '') : 'before_v2';
+  const baseFile = path.join(LOOK_DIR, `perf_${baseName}.json`);
+  const base = baseFile !== outFile && fs.existsSync(baseFile) ? readJSON(baseFile, { rows: [] }) : { rows: [] };
+  if (args.base && !base.rows.length) die(`--base ${baseName}: ${rel(baseFile)} has no rows`);
+  const baseRow = (region, preset) => base.rows.find((r) => r.region === region && r.preset === preset && r.gpuCost && typeof r.gpuCost.ms === 'number') || null;
   const rows = [];
   try {
     for (const v of P.views) {
@@ -296,8 +318,10 @@ async function perfRun(set) {
           const before = os.loadavg()[0];
           const r = await runStep(ctx, { perf: P.windowMs });
           if (!r.ok) die(`${v.id} ${preset}: perf failed: ${r.error}`);
+          const raw = ctx.perf;
+          if (!gl.software) raw.gpuCost = await measureGpuCost((name, a) => debugCall(page, name, a, 40000));
           const after = os.loadavg()[0];
-          return { ...ctx.perf, load: { avg1: r2(Math.max(before, after)), cores: os.cpus().length, before: r2(before), after: r2(after) }, strict: true };
+          return { ...raw, load: { avg1: r2(Math.max(before, after)), cores: os.cpus().length, before: r2(before), after: r2(after) }, strict: true };
         };
         const power = powerInfo();
         let perf = await one();
@@ -312,18 +336,21 @@ async function perfRun(set) {
           cpuMs: perf.cpuMs ? { p50: r2(perf.cpuMs.p50), p95: r2(perf.cpuMs.p95) } : null,
           gpuMs: perf.gpuMs ? { p50: r2(perf.gpuMs.p50), p95: r2(perf.gpuMs.p95) } : null,
           gpuNote: perf.gpuNote || null,
+          gpuCost: perf.gpuCost || null,
           rafP95: r2(perf.p95FrameMs), fps: r1(perf.avgFps),
           drawCalls: perf.drawCalls, triangles: perf.triangles, textureMB: r1(perf.textureMB), renderbufferMB: r1(perf.renderbufferMB), gpuMB,
           power: { source: power.source, batteryPct: power.batteryPct },
           // `atStart` is the 1 minute load when the row began (the gate: under `max`); avg1 is the larger of the window's ends, which
           // includes the browser's own work.
-          load: { ...perf.load, atStart: lw.avg1, waitedSec: lw.waitedSec, underMax: lw.under, max: maxLoad },
+          load: { ...perf.load, atStart: lw.avg1, waitedSec: lw.waitedSec, underMax: lw.under, max: maxLoad, otherRuns: lw.others },
           gate: g.level, gateReason: g.reason, frameP95: r2(g.p95), bound: g.bound, firstP95: r2(firstP95), judged: !gl.software,
           consoleErrors: log.errors.length,
         };
         row.over = overBudget(row);
+        const br = baseRow(v.id, preset);
+        if (br && typeof row.gpuCost?.ms === 'number') row.vsBase = { set: baseName, ms: br.gpuCost.ms, change: costChange(row.gpuCost.ms, br.gpuCost.ms) };
         rows.push(row);
-        console.log(`  ${v.id.padEnd(15)} ${preset.padEnd(6)} cpu ${row.cpuMs?.p50 ?? '-'}/${row.cpuMs?.p95 ?? '-'} gpu ${row.gpuMs?.p50 ?? '-'}/${row.gpuMs?.p95 ?? '-'} rAF95 ${row.rafP95} ${row.fps} fps ${row.drawCalls} calls ${Math.round(row.triangles / 1000)}k tris ${row.textureMB} MB tex, ${power.source} ${power.batteryPct ?? '-'}%, load ${row.load.atStart} at start, ${row.load.avg1} in the window${row.load.underMax ? '' : ' (start OVER the max)'} ${row.over.length ? `OVER: ${row.over.join('; ')}` : 'within budget'}`);
+        console.log(`  ${v.id.padEnd(15)} ${preset.padEnd(6)} cpu ${row.cpuMs?.p50 ?? '-'}/${row.cpuMs?.p95 ?? '-'} gpu ${row.gpuMs?.p50 ?? '-'}/${row.gpuMs?.p95 ?? '-'} cost ${row.gpuCost?.ms ?? row.gpuCost?.error ?? '-'} (spread ${row.gpuCost?.spread ?? '-'})${row.vsBase ? ` ${row.vsBase.change >= 0 ? '+' : ''}${Math.round(row.vsBase.change * 100)}% vs ${baseName}` : ''} rAF95 ${row.rafP95} ${row.fps} fps ${row.drawCalls} calls ${Math.round(row.triangles / 1000)}k tris ${row.textureMB} MB tex, ${power.source} ${power.batteryPct ?? '-'}%, load ${row.load.atStart} at start, ${row.load.avg1} in the window${row.load.underMax ? '' : ' (start OVER the max)'} ${row.over.length ? `OVER: ${row.over.join('; ')}` : 'within budget'}`);
         await page.close();
       }
     }
@@ -337,6 +364,7 @@ async function perfRun(set) {
   const doc = {
     set, commit: git('rev-parse --short HEAD') || null, dirty: !!git('status --porcelain'), measuredAt: nowISO(), gl: gl.renderer, software: gl.software,
     dpr: P.dpr, viewport: P.viewport, windowMs: P.windowMs, strict: true, maxLoad, cores: os.cpus().length,
+    metric: 'gpuCost.ms: ms per frame at full clock (the frame drawn back to back between GPU syncs, slope of the median times at 8 and 40 draws, harness/bin/gpucost.mjs); gpuMs is the raw GPU timer at whatever clock the GPU chose',
     note: all.some((r) => !r.load.underMax) ? `some rows were measured over load ${maxLoad} (see load.atStart): the machine never got under it in ${waitSec} s` : `every row started under load ${maxLoad} (load.atStart; load.avg1 is the window and includes the browser itself)`,
     budgets: PERF_BUDGET, rows: all,
   };

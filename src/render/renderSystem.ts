@@ -68,6 +68,33 @@ export class RenderSystem {
 
   /** Debug (P2B-003): draw each frame this many times (1 normally); see `renderInner`. */
   gpuStress = 1;
+
+  /**
+   * Debug (P2B-102, `region('gpuBench', {n})`): the wall ms to draw the current frame `n` times back to back, timed between
+   * two 1 pixel reads (each waits until the GPU has finished everything before it). The GPU is saturated for the whole run,
+   * so it is at full clock, and the time is real throughput: the GPU timer query overlaps passes on Apple GPUs and reads 2 to
+   * 3 times the cost under load. Null without a scene.
+   */
+  benchFrames(n: number): number | null {
+    const scene = this.scene;
+    const camera = this.camera;
+    if (!scene || !camera) return null;
+    const gl = this.renderer.getContext();
+    const px = new Uint8Array(4);
+    const sync = (): void => {
+      this.renderer.setRenderTarget(null);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    };
+    sync();
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) {
+      beginReflectionFrame();
+      if (this.post) this.post.render(0);
+      else this.renderer.render(scene, camera);
+    }
+    sync();
+    return performance.now() - t0;
+  }
   /** The render scale the drawing buffer was sized with (P2B-003, `scaleRender`). */
   private scaleNow = 1;
 
