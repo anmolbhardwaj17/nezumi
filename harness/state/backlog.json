@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T18:46:03.838Z",
+  "updated": "2026-10-15T19:16:50.438Z",
   "phases": [
     {
       "id": "P0",
@@ -7792,11 +7792,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-15T18:45:46.168Z",
-      "started": "2026-10-15T18:46:03.838Z"
+      "started": "2026-10-15T18:46:03.838Z",
+      "done": "2026-10-15T19:16:50.421Z",
+      "summary": "Cause: a single reading drops to about 0.5x when the CPU clock changes between the before and after calibrations. measureSteady reruns until calibration drift is under 1.25, medianSteady takes 3; budgets tightened (navmesh 13, back alley 100, kitchen 130, shotengai 120) from 10 measurements idle and under load (spreads in decisions.md); normal and 3x guards are separate tests. Builder: npm test 3/3 with flakecheck --load 4 alongside, budget files 6/6 more, quick OK. Self-check: src/testing tests.",
+      "commit": "2e0f2bb"
     }
   ]
 }
