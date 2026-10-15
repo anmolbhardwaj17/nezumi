@@ -25,7 +25,7 @@ describe('applySettings', () => {
     s.access.lightning = false;
     s.access.subtitleSize = 'large';
     applySettings(s, f.targets as never);
-    expect(f.vol).toEqual({ master: 0.8, music: 0.25, sfx: 0.9, voice: 1 });
+    expect(f.vol).toEqual({ master: 0.8, music: 0.25, sfx: 0.9, voice: 1, ambience: 0.7 });
     expect(f.targets.dialogue.subtitles).toBe(false);
     expect(f.targets.render.lightningEnabled).toBe(false);
     expect(f.dataset['subSize']).toBe('large');

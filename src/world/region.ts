@@ -27,12 +27,17 @@ export interface CameraPose {
   target: [number, number, number];
 }
 
-/** A looping ambience source (a fridge hum, a simmering pot, rain on glass). Data only until the ambience mixer lands; ids are in sfx.json. */
+/**
+ * A looping ambience source (a fridge hum, a simmering pot, rain on glass); ids are in sfx.json. The audio bus's ambience
+ * mixer (P2B-012, `src/audio/ambience.ts`) plays it: silent at `radius`, full within 20 percent of it.
+ */
 export interface AmbienceSpec {
   id: SfxId;
   /** World position of the source and the distance (m) it carries. */
   pos: [number, number, number];
   radius: number;
+  /** A non-positional bed with a slow pan (rain on a roof). Default: a radius of 15 m or more. */
+  bed?: boolean;
 }
 
 export interface BuildContext {

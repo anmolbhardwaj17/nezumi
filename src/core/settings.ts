@@ -28,6 +28,8 @@ export interface AudioSettings {
   music: number;
   sfx: number;
   voice: number;
+  /** Region ambience loops (P2B-012). Files older than version 4 have none: they load with the default 0.7. */
+  ambience: number;
 }
 
 export interface AccessSettings {
@@ -65,8 +67,8 @@ export interface DisplaySettings {
 }
 
 export interface Settings {
-  /** 3 (P2-106): `controls.movementFeelPicked`. */
-  version: 3;
+  /** 3 (P2-106): `controls.movementFeelPicked`. 4 (P2B-012): `audio.ambience`. */
+  version: 4;
   camera: CameraSettings;
   audio: AudioSettings;
   graphics: { quality: QualityName };
@@ -82,9 +84,9 @@ export const SUBTITLE_SIZES: readonly SubtitleSize[] = ['small', 'medium', 'larg
 export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
 
 export const defaultSettings = (): Settings => ({
-  version: 3,
+  version: 4,
   camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
-  audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1 },
+  audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, ambience: 0.7 },
   graphics: { quality: 'medium' },
   access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false },
   controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
@@ -111,7 +113,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const vol = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : fallback);
   const audio = rec((raw as { audio?: unknown }).audio);
   if (audio) {
-    for (const k of ['master', 'music', 'sfx', 'voice'] as const) d.audio[k] = vol(audio[k], d.audio[k]);
+    for (const k of ['master', 'music', 'sfx', 'voice', 'ambience'] as const) d.audio[k] = vol(audio[k], d.audio[k]);
   }
   const gfx = rec((raw as { graphics?: unknown }).graphics);
   if (gfx && (QUALITY_NAMES as readonly unknown[]).includes(gfx['quality'])) d.graphics.quality = gfx['quality'] as QualityName;

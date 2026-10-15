@@ -16,8 +16,8 @@ const focusId = () => (ui().pause || ui().title || {}).focus;
 const page = () => (ui().pause || {}).page;
 const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
 // Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
-// P2-059 added Camera follow to Controls, P2-101 Movement feel).
-const ROWS = { pause: 5, settings: 6, settings_audio: 5, settings_graphics: 3, settings_controls: 10, settings_access: 7, settings_bindings: 11 };
+// P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio).
+const ROWS = { pause: 5, settings: 6, settings_audio: 6, settings_graphics: 3, settings_controls: 10, settings_access: 7, settings_bindings: 11 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;
@@ -54,7 +54,8 @@ try {
   await uiShot('ui_settings');
   await key('Enter'); // Audio
   if (page() !== 'settings_audio') return fail(`expected audio page, got ${page()}`);
-  rowsOk();
+  rowsOk(['vol_master', 'vol_ambience']);
+  if (item('vol_ambience').label !== 'Ambience' || item('vol_ambience').kind !== 'slider') return fail(`Ambience row ${JSON.stringify(item('vol_ambience'))}`);
   const before = item('vol_master').value;
   await key('ArrowLeft');
   await key('ArrowLeft');

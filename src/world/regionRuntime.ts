@@ -52,7 +52,7 @@ import { actorOnLines, type ActorOccluder } from '../render/actorOccluders';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
 import { RegionManager, disposeRegion } from './regionManager';
-import type { BuiltRegion, RegionAnchor, RegionBuildHook, RegionHint } from './region';
+import type { AmbienceSpec, BuiltRegion, RegionAnchor, RegionBuildHook, RegionHint } from './region';
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
@@ -482,6 +482,11 @@ export class RegionRuntime {
 
   private get built(): BuiltRegion | null {
     return this.manager.currentRegion;
+  }
+
+  /** P2B-012: the current region's looping ambience sources (the audio bus's ambience mixer plays them). */
+  ambience(): readonly AmbienceSpec[] {
+    return this.built?.ambience ?? [];
   }
 
   /** The look (time, weather, era) the current region was requested with. */

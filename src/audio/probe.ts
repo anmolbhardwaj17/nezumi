@@ -164,6 +164,12 @@ export interface ProbeLoop {
   /** Reverb send level (no reverb yet: 0). */
   send: number;
   pos: Vec3Tuple | null;
+  /** P2B-012 region ambience loops: the loop's key (an id may play at several spots), bed, fade envelope, leaving. */
+  key?: string;
+  bed?: boolean;
+  fade?: number;
+  leaving?: boolean;
+  region?: string;
 }
 
 export interface ProbeOneShot {
@@ -192,6 +198,8 @@ export interface ProbeState {
     afterGesture: boolean | null;
   };
   listener: ListenerPose;
+  /** P2B-012: the ambience mixer's region and listener (the camera's position and horizontal view direction). */
+  ambience: { region: string | null; listener: { pos: Vec3Tuple; forward: Vec3Tuple } };
   loops: ProbeLoop[];
   oneShots: ProbeOneShot[];
   reverb: { space: string; wet: number; decay: number };

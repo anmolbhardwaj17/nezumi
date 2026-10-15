@@ -3212,6 +3212,22 @@
    ]
   },
   {
+   "name": "audio_mix",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_mix.js",
+     "timeout": 150000
+    }
+   ]
+  },
+  {
    "name": "ui_hud_mission",
    "lockstep": true,
    "steps": [

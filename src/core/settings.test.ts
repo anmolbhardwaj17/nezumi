@@ -74,7 +74,7 @@ describe('full settings', () => {
       access: { subtitleSize: 'huge', subtitles: false, lightning: 3, objectiveMarker: false, colorblind: 'yes' },
       controls: { toggleSneak: true },
     });
-    expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25 });
+    expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25, ambience: 0.7 });
     expect(s.graphics.quality).toBe('medium');
     expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, colorblind: false });
     expect(s.controls.toggleSneak).toBe(true);
@@ -84,7 +84,18 @@ describe('full settings', () => {
     const s = normalizeSettings({ version: 1, camera: { sensitivity: 2, invertX: true, invertY: false } });
     expect(s.camera).toEqual({ sensitivity: 2, invertX: true, invertY: false, follow: 'strong' });
     expect(s.audio).toEqual(defaultSettings().audio);
-    expect(s.version).toBe(3);
+    expect(s.version).toBe(4);
+  });
+
+  it('P2B-012: Ambience volume, default 0.7; a version 2 or 3 file (no field) loads with the default, a bad one clamps', () => {
+    expect(defaultSettings().audio.ambience).toBe(0.7);
+    const v2 = normalizeSettings({ version: 2, audio: { master: 0.5, music: 0.4, sfx: 0.3, voice: 0.2 } });
+    expect(v2.audio).toEqual({ master: 0.5, music: 0.4, sfx: 0.3, voice: 0.2, ambience: 0.7 });
+    expect(v2.version).toBe(4);
+    expect(normalizeSettings({ version: 3, audio: { master: 0.5 } }).audio.ambience).toBe(0.7);
+    expect(normalizeSettings({ version: 4, audio: { ambience: 0.25 } }).audio.ambience).toBe(0.25);
+    expect(normalizeSettings({ version: 4, audio: { ambience: 3 } }).audio.ambience).toBe(1);
+    expect(normalizeSettings({ version: 4, audio: { ambience: 'loud' } }).audio.ambience).toBe(0.7);
   });
 
   it('every block persists across a reload and reset restores defaults', () => {

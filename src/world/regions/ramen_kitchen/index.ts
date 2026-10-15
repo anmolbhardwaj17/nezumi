@@ -565,7 +565,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const ambience: AmbienceSpec[] = [
     { id: 'sfx_amb_fridge_hum', pos: [FRIDGE.x0 + 0.2, 0.9, FRIDGE_CZ], radius: 3.5 },
     { id: 'sfx_amb_pot_simmer', pos: [0.25, 1.1, -1.7], radius: 3 },
-    ...(rainy ? [{ id: 'sfx_amb_rain_on_window' as const, pos: [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.1] as V3, radius: 3.5 }] : []),
+    // P2B-012: rain on the window carries across the whole 5 m kitchen (quiet at the fridge, full at the sink).
+    ...(rainy ? [{ id: 'sfx_amb_rain_on_window' as const, pos: [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.1] as V3, radius: 6 }] : []),
   ];
 
   let lastDrops = 0;

@@ -21,6 +21,7 @@ export function applySettings(s: Settings, t: SettingsTargets, prev?: Settings):
   t.audio.setVolume('music', s.audio.music);
   t.audio.setVolume('sfx', s.audio.sfx);
   t.audio.setVolume('voice', s.audio.voice);
+  t.audio.setVolume('ambience', s.audio.ambience);
   t.dialogue.subtitles = s.access.subtitles;
   t.render.lightningEnabled = s.access.lightning;
   if (t.doc) t.doc.documentElement.dataset['subSize'] = s.access.subtitleSize;

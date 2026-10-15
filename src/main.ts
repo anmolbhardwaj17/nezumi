@@ -134,11 +134,11 @@ async function boot(): Promise<void> {
   if (audioQuery.get('mute') === '1') audio.setMuted(true);
   audio.attach(game.bus);
   const listenerDir = new THREE.Vector3();
+  const listenerCam = new THREE.Vector3();
   const listenerFwd: [number, number, number] = [0, 0, -1];
   const listenerUp: [number, number, number] = [0, 1, 0];
+  const camPos: [number, number, number] = [0, 0, 0];
   game.addSystem(() => {
-    const p = regions.playerFeet();
-    if (!p) return;
     world.camera.getWorldDirection(listenerDir);
     listenerFwd[0] = listenerDir.x;
     listenerFwd[1] = listenerDir.y;
@@ -146,7 +146,23 @@ async function boot(): Promise<void> {
     listenerUp[0] = world.camera.up.x;
     listenerUp[1] = world.camera.up.y;
     listenerUp[2] = world.camera.up.z;
-    audio.setListener(p, listenerFwd, listenerUp);
+    const p = regions.playerFeet();
+    if (p) audio.setListener(p, listenerFwd, listenerUp);
+    // P2B-012: the ambience mixer hears from the camera (position and yaw); fades, distances, starts and stops.
+    world.camera.getWorldPosition(listenerCam);
+    camPos[0] = listenerCam.x;
+    camPos[1] = listenerCam.y;
+    camPos[2] = listenerCam.z;
+    audio.update(p ? camPos : undefined, listenerFwd);
+  });
+  // P2B-012: each region load (a swap, a connector hand over) cross-fades the ambience to the new region's sources; the
+  // title stops it (quit to title), leaving the title starts the loaded region's again.
+  game.bus.on('region:loaded', ({ id }) => {
+    if (game.scene !== 'title') audio.setAmbience(id, regions.ambience());
+  });
+  game.bus.on('scene:change', ({ scene, from }) => {
+    if (scene === 'title') audio.stopAmbience();
+    else if (from === 'title' && regions.regionId && audio.ambience.regionId === null) audio.setAmbience(regions.regionId, regions.ambience());
   });
   // P2-134: portraits are decoded before they show (preloaded per mission under its loading screen; a late one stays hidden).
   const portraitCache = new PortraitCache();

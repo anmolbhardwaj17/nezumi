@@ -1,4 +1,5 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
+import { AmbienceMixer, webAudioBackend, type AmbienceSource } from './ambience';
 import { blipFor } from './blip';
 import {
   EventRing,
@@ -40,6 +41,8 @@ export interface AudioDeps {
   now?: () => number;
   /** Polls the master meter (debug pages only, P2B-011). The analyser on the master bus exists either way. */
   meter?: boolean;
+  /** Seconds for the ambience fades (P2B-012). Default: wall seconds, so fades keep their length under any time scale. */
+  wallNow?: () => number;
 }
 
 /** One loop that is playing, for the probe. */
@@ -51,6 +54,8 @@ interface LoopEntry {
   /** The gain it plays at now. */
   gain: number;
   channel: 'sfx' | 'ambience';
+  /** P2B-012: a file loop follows distance and volume (set each `update`). */
+  refresh?: () => void;
 }
 
 /** One-shots the probe keeps (sim seconds). */
@@ -108,7 +113,41 @@ export class AudioBus {
   private readonly gestureAtBoot = GESTURE_AT_LOAD === true;
   private ctxAfterGesture: boolean | null = null;
 
-  constructor(private readonly deps: AudioDeps) {}
+  /**
+   * P2B-012: the region ambience (positional loops, beds, cross-fades), fed by `setAmbience` on each region load and
+   * `update` each step. Its loops are on the ambience channel and in the probe's `loops`.
+   */
+  readonly ambience: AmbienceMixer;
+
+  constructor(private readonly deps: AudioDeps) {
+    const wall = deps.wallNow ?? ((): number => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0));
+    this.ambience = new AmbienceMixer({
+      backend: webAudioBackend({ context: () => this.getContext(), output: (ctx) => this.output(ctx), urlFor: (id) => deps.urlFor(id) }),
+      volume: () => this.volumes.ambience * this.volumes.master,
+      now: wall,
+      log: (e) => this.log.push({ t: this.now(), ...e }),
+    });
+  }
+
+  /** P2B-012: the active region's ambience sources (cross-fades from the loops playing now). */
+  setAmbience(region: string, sources: readonly AmbienceSource[]): void {
+    this.ambience.setRegion(region, sources);
+  }
+
+  /** P2B-012: quit to title: every ambience loop stops. */
+  stopAmbience(): void {
+    this.ambience.stopAll();
+  }
+
+  /**
+   * P2B-012: once per step. The ambience listener is the camera (position and yaw); file loops started by `sfx:play`
+   * follow distance and volume like the blip loops do.
+   */
+  update(camPos?: Vec3Tuple, camForward?: Vec3Tuple): void {
+    if (camPos && camForward) this.ambience.setListener(camPos, camForward);
+    this.ambience.update();
+    for (const e of this.loops.values()) e.refresh?.();
+  }
 
   private now(): number {
     if (this.deps.now) return this.deps.now();
@@ -199,15 +238,7 @@ export class AudioBus {
     if (url) {
       let stopped = false;
       let snd: SoundLike | null = null;
-      void this.sound(url, true, gain).then((s) => {
-        snd = s;
-        if (!s) return;
-        if (stopped) return s.stop();
-        s.loop(true);
-        s.volume(gain);
-        s.play();
-      });
-      this.loops.set(id, {
+      const entry: LoopEntry = {
         stop: () => {
           stopped = true;
           snd?.stop();
@@ -216,7 +247,22 @@ export class AudioBus {
         base,
         gain,
         channel,
+        refresh: () => {
+          const g = this.gainFor(id, base, pos);
+          if (Math.abs(g - entry.gain) < 1e-4) return;
+          entry.gain = g;
+          snd?.volume(g);
+        },
+      };
+      void this.sound(url, true, gain).then((s) => {
+        snd = s;
+        if (!s) return;
+        if (stopped) return s.stop();
+        s.loop(true);
+        s.volume(entry.gain);
+        s.play();
       });
+      this.loops.set(id, entry);
       return;
     }
     // No file: a slow soft blip train stands in for the loop (each blip at the volumes and distance of its moment).
@@ -387,16 +433,20 @@ export class AudioBus {
   probeState(): ProbeState {
     const ctx = this.ctx ?? (this.deps.context ? this.deps.context() : null);
     const now = this.now();
-    const loops: ProbeLoop[] = [...this.loops.entries()].map(([id, e]) => ({
-      id,
-      channel: e.channel,
-      gain: r4(e.gain),
-      pan: panFor(this.listener, e.pos ?? undefined),
-      distance: r4(distanceTo(this.listener, e.pos ?? undefined)),
-      occlusion: 0,
-      send: 0,
-      pos: e.pos,
-    }));
+    const loops: ProbeLoop[] = [
+      ...[...this.loops.entries()].map(([id, e]) => ({
+        id,
+        channel: e.channel,
+        gain: r4(e.gain),
+        pan: panFor(this.listener, e.pos ?? undefined),
+        distance: r4(distanceTo(this.listener, e.pos ?? undefined)),
+        occlusion: 0,
+        send: 0,
+        pos: e.pos,
+      })),
+      // P2B-012: the region ambience (distance and pan from the camera, the mixer's listener).
+      ...this.ambience.probeLoops(),
+    ];
     return {
       context: {
         state: ctx ? (ctx.state as ProbeContextState) : 'suspended',
@@ -407,6 +457,7 @@ export class AudioBus {
         afterGesture: this.ctxAfterGesture,
       },
       listener: { pos: [...this.listener.pos], forward: [...this.listener.forward], up: [...this.listener.up] },
+      ambience: { region: this.ambience.regionId, listener: this.ambience.listenerPose() },
       loops,
       oneShots: this.oneShots.filter((s) => s.t >= now - ONE_SHOT_SEC).map((s) => ({ ...s })),
       reverb: { ...this.reverb },
