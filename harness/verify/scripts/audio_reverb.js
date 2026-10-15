@@ -5,7 +5,7 @@
 // 2. The kitchen pipe trip (den > connector > kitchen, a pass trip): the space goes vault > pipe > kitchen and the wet
 //    level, read every frame, moves monotonically down from the vault's to the kitchen's with no step over 0.2 per 0.1 s
 //    of wall time; at most 2 convolvers at once (Low: 1, the shared IR, no cross-fade); every IR was made by the build
-//    hook ahead of its swap (lateBuilds unchanged); Medium: no frame over 40 ms of CPU round the hand over.
+//    hook ahead of its swap (lateBuilds unchanged); no frame over 40 ms of CPU round the hand over.
 // 3. Medium: an offline render (OfflineAudioContext) of a click through the kitchen and the alley IRs: the kitchen's tail
 //    is longer, and the RT60 ratio is within 25 percent of the table's 0.7 / 0.5.
 const D = window.__nezumi.debug;
@@ -100,7 +100,10 @@ try {
   const frames = D.region('renderTimes').cpu;
   const cpu = frames.map((f) => f.ms);
   const worst = frames.reduce((m, f, i) => (f.ms > (frames[m] ? frames[m].ms : -1) ? i : m), 0);
-  note(`worst frame round the hand over ${JSON.stringify(frames[worst])}, ${worst - frames.length} frames from the end`);
+  // P2B-110: and that frame's render call (the same offset from the newest), to tell a render stall from game work.
+  const renders = D.region('renderTimes').render;
+  const renderMs = renders[renders.length - (frames.length - worst)];
+  note(`worst frame round the hand over ${JSON.stringify(frames[worst])} (render ${renderMs} ms), ${worst - frames.length} frames from the end`);
   const after = rv();
   const spaces = [];
   for (const s of samples) if (spaces[spaces.length - 1] !== s.space) spaces.push(s.space);
@@ -128,9 +131,9 @@ try {
   if (low && (after.ir !== 'low_shared' || after.fadeSec !== 0)) return fail(`Low: IR ${after.ir}, fade ${after.fadeSec} s (want the shared IR, no fade)`);
   if (after.lateBuilds !== late0) return fail(`${after.lateBuilds - late0} IR(s) made in a swap, not ahead by the build hook`);
   // The wet bus adds no long frame to the trip (its IRs are made in the build hook, its node two frames after the swap).
-  // Medium only: Low's first kitchen frame after the hand over renders for 170 to 200 ms with or without the reverb (the
-  // same on HEAD 257433f before P2B-013; a render follow-up), so on Low it is logged, not judged here.
-  if (!low && Math.max(...cpu) > 40) return fail(`a frame of ${r3(Math.max(...cpu))} ms CPU round the hand over (want none over 40)`);
+  // Judged on Low too since P2B-110 (Low's ahead compile made the post variants, so its first kitchen frame compiled the
+  // real programs: 170 to 200 ms, 2.4 s under a sweep's load).
+  if (Math.max(...cpu) > 40) return fail(`a frame of ${r3(Math.max(...cpu))} ms CPU round the hand over (want none over 40)`);
 
   // ---- 3. The offline render (Medium).
   if (!low) {

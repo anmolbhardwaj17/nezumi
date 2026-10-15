@@ -3,6 +3,7 @@ import { buildEnvironment, type EnvKind } from './environment';
 import { LightingRig, type ShadowBounds } from './lightingRig';
 import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
+import { screenAlikeTarget } from './screenTarget';
 import { beginReflectionFrame, setPuddleWet } from './puddle';
 import { ditherWarmed, takeDitherWarmups, withDitherVariant } from './occluderDither';
 import { GpuPacer, waitGpuIdle } from './gpuFence';
@@ -479,11 +480,11 @@ export class RenderSystem {
     prepare?.(staging);
     const camera = this.camera ?? new THREE.PerspectiveCamera();
     await frame();
-    this.compileTarget ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     // The post pipeline's own input buffer when there is one: the driver keys its pipeline states on the target's
     // formats, and a look alike target left every program's first real draw to the swap frame (about 25 ms). The next
-    // frame's render pass clears and redraws it, so drawing into it between frames is harmless.
-    const target = this.post?.composer.inputBuffer ?? this.compileTarget;
+    // frame's render pass clears and redraws it, so drawing into it between frames is harmless. Low has no post stack and
+    // draws to the screen: its target is a screen alike (P2B-110, `programTarget`).
+    const target = this.programTarget();
     const programs = new Set<{ isReady(): boolean }>();
     const textures = new Set<THREE.Texture>();
     const collect = (mats: Set<THREE.Material>): void => {
@@ -494,11 +495,11 @@ export class RenderSystem {
       }
     };
     /** Runs `fn` drawing into the 1 px target, the shadow pass off unless `shadow` (the live frames keep theirs). */
-    const offscreen = <T>(fn: () => T, shadow = false): T => {
+    const offscreen = <T>(fn: () => T, shadow = false, into: THREE.WebGLRenderTarget = target): T => {
       const prev = r.getRenderTarget();
       const auto = r.shadowMap.autoUpdate;
       r.shadowMap.autoUpdate = shadow;
-      r.setRenderTarget(target);
+      r.setRenderTarget(into);
       try {
         return fn();
       } finally {
@@ -657,9 +658,10 @@ export class RenderSystem {
       let u = 0;
       while (u < uses.length && stillOurs()) {
         const t0 = performance.now();
+        // Into a plain target (no tone mapping, linear), as the shadow pass draws: Low's screen alike target is not one.
         offscreen(() => {
           while (u < uses.length && performance.now() - t0 < 4) collect(new Set([compileShadowDepth(r, uses[u++] as DepthUse, camera, staging)]));
-        });
+        }, false, this.quality.post ? target : this.plainTarget());
         this.precompileState = { phase: 'depth', captured: uses.length, compiled: u };
         await frame();
       }
@@ -801,7 +803,7 @@ export class RenderSystem {
 
   /**
    * P2-076: gets the programs of `objects` (a new player's rat, plain and in each `variants` look) for the current scene
-   * now, in the post pipeline's variant (no tone mapping, linear output). Called before the old rat's materials are
+   * now, in the variant the live frames draw (`programTarget`). Called before the old rat's materials are
    * disposed: three frees a program with its last material, and the new rat would have compiled the same programs again.
    */
   holdPrograms(objects: readonly THREE.Object3D[], variants: ReadonlyArray<() => () => void> = []): void {
@@ -809,9 +811,8 @@ export class RenderSystem {
     const camera = this.camera;
     if (!scene || !camera) return;
     const r = this.renderer;
-    this.compileTarget ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     const prev = r.getRenderTarget();
-    r.setRenderTarget(this.post?.composer.inputBuffer ?? this.compileTarget);
+    r.setRenderTarget(this.programTarget());
     try {
       for (const v of [null, ...variants]) {
         const undo = v ? v() : null;
@@ -852,6 +853,26 @@ export class RenderSystem {
   }
 
   private compileTarget: THREE.WebGLRenderTarget | null = null;
+  private screenTarget: THREE.WebGLRenderTarget | null = null;
+
+  /**
+   * Where programs are compiled and drawn ahead (`precompile`, `holdPrograms`, the dither warm ups): the target the live
+   * frames draw into, so the programs (three keys them on tone mapping and output colour space) and the driver's pipeline
+   * states (keyed on the target's formats) are the ones the next frame uses. With a post stack that is its input buffer
+   * (no tone mapping, linear output, half float). P2B-110: Low has no post stack and draws straight to the screen (ACES
+   * tone mapping, sRGB output, an 8 bit canvas), so it gets `screenAlikeTarget`; the half float target compiled every
+   * program in the post variant, and the first Low frame after a hand over compiled the region's real ones (170 to 200 ms).
+   */
+  private programTarget(): THREE.WebGLRenderTarget {
+    if (this.post) return this.post.composer.inputBuffer;
+    if (!this.quality.post) return (this.screenTarget ??= screenAlikeTarget());
+    return this.plainTarget();
+  }
+
+  /** A 1 px half float target: programs compiled into it have no tone mapping and linear output (the shadow pass's). */
+  private plainTarget(): THREE.WebGLRenderTarget {
+    return (this.compileTarget ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+  }
   /** Debug: where the last `precompile` is. */
   precompileState: Record<string, unknown> | null = null;
 
@@ -965,9 +986,8 @@ export class RenderSystem {
     const list = takeDitherWarmups(2, scene);
     if (list.length === 0) return;
     const r = this.renderer;
-    this.compileTarget ??= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     const prev = r.getRenderTarget();
-    r.setRenderTarget(this.post?.composer.inputBuffer ?? this.compileTarget);
+    r.setRenderTarget(this.programTarget());
     try {
       for (const { material, object } of list) {
         withDitherVariant(() => r.compile(object, camera, scene), false, [material]);
@@ -1015,6 +1035,7 @@ export class RenderSystem {
     this.teardownRig();
     this.dropPrepared();
     this.compileTarget?.dispose();
+    this.screenTarget?.dispose();
     this.post?.dispose();
     for (const t of this.envs.values()) t.dispose();
     this.renderer.dispose();
