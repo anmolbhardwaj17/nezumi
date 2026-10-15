@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T05:55:29.126Z",
+  "updated": "2026-10-15T06:50:15.478Z",
   "phases": [
     {
       "id": "P0",
@@ -7171,7 +7171,8 @@
       "attempts": 0,
       "notes": [
         "From P2B-005 verifier: AO is very subtle at 1x (visible mainly in diffs); during the den look pass consider raising aoIntensity for a more grounded look, within the 0.02 luminance rule. Note: shoot.mjs region id is 'shotengai', not 'shotengai_west'.",
-        "From P2B-005 and P2B-006 verifiers: AO and the bake are both correct but subtle at 1x (bake mean diff 1.5 to 4.6 of 255). The den look pass should make the lighting step clearly visible side by side: tune aoIntensity and the bake look (region('bake',{look}) bounceGain, directAo), then recheck banding and the 0.02 night luminance rule; the cool grate bounce is drowned by Tetsu's candle."
+        "From P2B-005 and P2B-006 verifiers: AO and the bake are both correct but subtle at 1x (bake mean diff 1.5 to 4.6 of 255). The den look pass should make the lighting step clearly visible side by side: tune aoIntensity and the bake look (region('bake',{look}) bounceGain, directAo), then recheck banding and the 0.02 night luminance rule; the cool grate bounce is drowned by Tetsu's candle.",
+        "From P2B-007: the vertex bake stops shadow rays only 0.02 m short of a light, so the den lantern's paper body likely blocks its own pool's bounce (probes needed 0.2 m clearance); rebake the den with a clearance. Cats do not use probes yet."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
