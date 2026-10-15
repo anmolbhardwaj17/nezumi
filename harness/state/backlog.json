@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T08:33:28.585Z",
+  "updated": "2026-10-15T08:44:00.095Z",
   "phases": [
     {
       "id": "P0",
@@ -7668,11 +7668,29 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-15T08:07:56.587Z",
-      "started": "2026-10-15T08:08:15.567Z"
+      "started": "2026-10-15T08:08:15.567Z",
+      "done": "2026-10-15T08:44:00.034Z",
+      "summary": "Bake fills (addBakeFill markers, not lights: only the vertex bake writes them, the light gem, probes and GPU never see them) at the den culvert, gnawed hole and pier arch; den rebaked. Dark shots before to after: culvert 0.057 to 0.079, culvert_close 0.060 to 0.084, mouse_hole_close 0.061 to 0.078, pier_arch_close 0.068 to 0.075 (74 to 62% dark). Builder: region_openings 5 runs all den shots 0.075 or more, den_light_gem and den_bake_light ok, lookproof den poses within 0.002, M01 M02 ok, 2024 tests, quick OK. Self-check: culvert shot read (wall, arch and rat readable).",
+      "commit": "818cf61"
+    },
+    {
+      "id": "P2B-105",
+      "phase": "P2B",
+      "title": "Flake: region_openings close-ups lit by the rat at the region's last view (kitchen mouse_hole_close 0.065 once, 0.098 to 0.101 otherwise)",
+      "desc": "From P2B-104: region_openings close-up shots are lit by the follow fill of the rat standing at the region's LAST view (den: pier_arch; kitchen: drain), so values depend on view order, and open_ramen_kitchen_mouse_hole_close read 0.065 once (four other runs 0.098 to 0.101, same build; tube flicker and probe smoothing ruled out). Make each close-up place the rat at its own opening and wait for settle, then re-baseline. Accept: flakecheck region_openings --runs 5 --load 2 clean with every shot at least 0.07; typecheck, test, quick.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-15T08:44:00.094Z"
     }
   ]
 }
