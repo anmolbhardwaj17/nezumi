@@ -10,6 +10,7 @@ import { cloneArrays, ratShapeFor, TORSO_SOCKETS, type RatLandmarks, type ShapeA
 import { boneKind, boneLength, buildRatSkeleton, EAR, RAT_BODY_LENGTH, RAT_LIFT, TAIL_BONES, tailRadius, type BoneKind, type RatSkeletonDef } from './skeleton';
 import { VerletChain, type TailStepOpts } from './tail';
 import type { FaceFrame } from './face/faceRig';
+import { PROBE_FRAG_DECL, probeFragBody, probeProgramKey, probeUniforms, registerProbeActor, type ProbeUniforms } from '../../render/probes';
 import { eyeUniforms, furFaceUniforms, FUR_FACE_FRAGMENT, FUR_FACE_FRAGMENT_DECL, FUR_FACE_VERTEX, FUR_FACE_VERTEX_DECL, patchEyeShader, type EyeUniforms, type FurFaceUniforms } from './face/faceShader';
 
 /**
@@ -163,6 +164,8 @@ export class RatModel {
   /** Face rig uniforms (P2-073): the eye material (lids, gaze, iris) and the fur material (brows, nose, wrinkles). */
   readonly eyeU: EyeUniforms = eyeUniforms();
   readonly furU: FurFaceUniforms = furFaceUniforms();
+  /** P2B-007: the light probe term of the fur shader (written each frame by `ProbeSystem`). */
+  readonly probeU: ProbeUniforms = probeUniforms();
   private whiskerFloored = false;
   private readonly tmpM = new THREE.Matrix4();
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -256,7 +259,7 @@ export class RatModel {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>\nattribute float ratTail;\nattribute float ratLimb;\nvarying vec3 vRatP;\nvarying float vRatTail;\nvarying float vRatLimb;${FUR_FACE_VERTEX_DECL}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRatP = position;\nvRatTail = ratTail;\nvRatLimb = ratLimb;${FUR_FACE_VERTEX}`);
-      Object.assign(shader.uniforms, this.furU);
+      Object.assign(shader.uniforms, this.furU, this.probeU);
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
@@ -317,9 +320,10 @@ export class RatModel {
         if (ratFold < 0.0) normal = normalize(normal - ratView * (ratFold * 1.1));
         diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.05, 0.4, -ratFold);`,
         )
+        .replace('#include <common>', `#include <common>${PROBE_FRAG_DECL}`)
         .replace(
           '#include <lights_fragment_end>',
-          `#include <lights_fragment_end>
+          `#include <lights_fragment_end>${probeFragBody()}
         // Where a leg meets the body its edge is turned away from the camera inside the crease, and a light from behind (a
         // rim) drew a thin bright line there that read as a tear (P2-054 attempt 2): grazing direct light on the limbs is
         // dimmed, as the body would shade it.
@@ -341,7 +345,9 @@ export class RatModel {
         totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * ratWorldN.y, 0.0, 1.0);`,
         );
     };
-    furMat.customProgramCacheKey = (): string => 'rat_fur_v9_nearcut';
+    furMat.customProgramCacheKey = (): string => `rat_fur_v10_${probeProgramKey()}`;
+    // P2B-007: the light probe grid's ambient cube at the rat (`render/probes.ts`); 0 keeps the flat ambient (Low, no grid).
+    this.disposables.push({ dispose: registerProbeActor(this.object, this.probeU, 0.05, [furMat]) });
     const eyeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.15 });
     eyeMat.onBeforeCompile = (shader): void => patchEyeShader(shader, this.eyeU);
     eyeMat.customProgramCacheKey = (): string => 'rat_eye_v1_face';

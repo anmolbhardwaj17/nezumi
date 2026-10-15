@@ -62,7 +62,9 @@ import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRou
 import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
 import type { FreezeApi } from '../ui/freezeFrame';
 import { bakeStatus, reapplyBake, removeBake, sampleBake, setBakeAmount, setBakeLook, setBakeShader } from '../render/bake';
+import { ProbeSystem, probeSample, probeStatus, sampleProbeGrid, setProbeShader } from '../render/probes';
 import { encodeBake } from '../render/bakeData';
+import { encodeProbes } from '../render/probeData';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -1407,6 +1409,7 @@ export class RegionRuntime {
     if (!world.manualCamera && this.built?.cameraRig?.(world.camera, simTime)) {
       const focus = this.built.lightFocus?.();
       if (focus) this.render.setFocus(focus.feet, focus.toCamera);
+      this.updateProbes(world, simTime);
       this.debugDraw?.update();
       return;
     }
@@ -1442,7 +1445,20 @@ export class RegionRuntime {
       this.toCamScratch.set(world.camera.position.x - feet.x, 0, world.camera.position.z - feet.z);
       this.render.setFocus(this.focusScratch, this.toCamScratch, world.manualCamera ? 0 : p.rig.last.tunnel);
     }
+    this.updateProbes(world, simTime);
     this.debugDraw?.update();
+  }
+
+  /** P2B-007 light probes: every character in the scene samples the region's grid, the player's sample drives the fill. */
+  private readonly probes = new ProbeSystem();
+  private lastProbeSim = -1;
+
+  private updateProbes(world: World, simTime: number): void {
+    const dt = this.lastProbeSim < 0 ? 0 : Math.min(0.1, Math.max(0, simTime - this.lastProbeSim));
+    this.lastProbeSim = simTime;
+    const grid = this.built ? (probeStatus(this.built.root)?.grid ?? null) : null;
+    const fill = this.probes.update(world.scene, grid, dt, this.player?.model.object ?? null, this.render.quality.level !== 'low', this.render.fillPresetColor, this.render.rimPresetColor);
+    this.render.setFillProbe(fill);
   }
 
   private readonly focusScratch = new THREE.Vector3();
@@ -2334,6 +2350,41 @@ export class RegionRuntime {
       if (!st) return null;
       const { uniforms, restore, ...rest } = st;
       return { ...rest, amount: uniforms ? uniforms.bakeAmt.value : 0, ab: !!restore };
+    }
+    // P2B-007 light probes: what the hook found (state, hashes, grid), the per frame CPU cost (`usMean`, `usMax`, actors;
+    // `{reset: true}` starts a new window), the player's smoothed sample and the fill. `{on}` pins them on or off on this
+    // page (null: quality and grid decide again); `{shader}` leaves the term out of the actors' programs (GPU A/B only, they
+    // recompile); `{at: [x, y, z]}` reads the raw grid there; `{op: 'compute'}` traces a new
+    // probe grid of the current build (the bake tool, `harness/bin/bakelight.mjs`).
+    if (cmd === 'probes' && this.built) {
+      const built = this.built;
+      if (a['op'] === 'compute') {
+        const variant = this.currentVariant();
+        const practicalScale = this.render.look.lighting.practicals;
+        return import('../render/bakeTrace').then(async (m) => {
+          const lights = m.regionTraceLights(built.root, built.practicals, practicalScale);
+          const out = await m.computeProbes(built.root, built, lights, { region: built.id, time: variant.time }, () => new Promise<void>((r) => setTimeout(r, 0)));
+          const bytes = encodeProbes(out.header, out.bytes);
+          let s = '';
+          for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+          return { header: out.header, stats: out.stats, hookHash: probeStatus(built.root)?.hash ?? null, data: btoa(s) };
+        });
+      }
+      if (typeof a['on'] === 'boolean' || a['on'] === null) this.probes.pinned = a['on'] as boolean | null;
+      if (typeof a['shader'] === 'boolean') setProbeShader(a['shader']);
+      const st = probeStatus(built.root);
+      const r3 = (v: number): number => Math.round(v * 1000) / 1000;
+      const sampleOut = (x: { faces: Float32Array; direct: Float32Array }): Record<string, number[]> => ({ ao: [0, 1, 2, 3, 4, 5].map((k) => r3(x.faces[k * 4 + 3] ?? 1)), bounce: [0, 1, 2, 3, 4, 5].map((k) => [0, 1, 2].map((c) => r3(x.faces[k * 4 + c] ?? 0))).flat(), direct: Array.from(x.direct, r3) });
+      if (Array.isArray(a['at'])) {
+        const g = st?.grid;
+        if (!g) return null;
+        const [x, y, z] = a['at'] as number[];
+        return sampleOut(sampleProbeGrid(g, Number(x), Number(y), Number(z), probeSample()));
+      }
+      const ps = this.probes.playerSample;
+      const fill = this.render.rigInfo();
+      const { grid: _grid, ...rest } = st ?? { region: built.id, time: this.currentVariant().time, state: 'none' as const };
+      return { ...rest, ...(st?.grid ? { ref: r3(st.grid.ref), refColor: st.grid.refColor.map(r3) } : {}), pinned: this.probes.pinned, cpu: this.probes.stats(a['reset'] === true), player: ps ? sampleOut(ps) : null, fill };
     }
     // Debug only (P2B-004 lighting spike, off unless called): AO, vertex bake and probe options, measured by
     // harness/bin/lightspike.mjs. Loaded on demand, so normal play never fetches it.

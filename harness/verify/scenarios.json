@@ -3637,6 +3637,71 @@
    "_note": "P2B-006: state().player.light at 8 fixed den positions, each on one held sim step (fixed absolute times), read with the bake on and faded off: max difference 0.0 (the light gem never reads vertex data). Logs the bake status, layout hash and build ms. Run with NEZUMI_QUERY=bake=0 for the same numbers from a page without the bake."
   },
   {
+   "name": "den_probes",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/den_probes.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2B-007: the den's character probe grid is applied, actors sample it (CPU us logged, cap 300), the follow fill follows it, and state().player.light at the 8 den positions of den_bake_light is identical with the probes on and pinned off."
+  },
+  {
+   "name": "den_probes_low",
+   "quality": "low",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/den_probes.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2B-007: on Low the probes stay off (no actor sampled) and the follow fill is the night preset's colour; the light gem is unchanged."
+  },
+  {
    "name": "nav_test_room",
    "steps": [
     {

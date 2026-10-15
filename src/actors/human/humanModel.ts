@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { assets } from '../../assets/registry';
 import { makeWettable } from '../../render/materials';
+import { PROBE_FRAG_DECL, probeFragBody, probeProgramKey, probeUniforms, registerProbeActor, type ProbeUniforms } from '../../render/probes';
 import type { HumanPose } from './gait';
 import { GlbHuman } from './glbRig';
 import { buildHumanArrays } from './outfits';
@@ -72,15 +73,16 @@ float creaseBands(vec3 p, float cr){
   return 1.0 - cr * 0.24 * smoothstep(0.35, 1.0, v) * (1.0 - smoothstep(0.004, 0.012, foot));
 }`;
 
-function addCloth(mat: THREE.MeshStandardMaterial, id: HumanVariantId, face: boolean): void {
+function addCloth(mat: THREE.MeshStandardMaterial, id: HumanVariantId, face: boolean, probe: ProbeUniforms): void {
   const uniforms = faceUniforms(id);
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms);
+    Object.assign(sh.uniforms, uniforms, probe);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 detail;\nattribute vec3 rest;\nvarying vec2 vDetail;\nvarying vec3 vRest;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDetail = detail; vRest = rest;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 uStainC;\n${WEAVE_GLSL}${face ? FACE_GLSL : ''}`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 uStainC;\n${WEAVE_GLSL}${face ? FACE_GLSL : ''}${PROBE_FRAG_DECL}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${probeFragBody()}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -97,7 +99,7 @@ function addCloth(mat: THREE.MeshStandardMaterial, id: HumanVariantId, face: boo
         ${face ? 'if (isFace) diffuseColor.rgb = facePaint(diffuseColor.rgb, vRest);' : ''}`,
       );
   };
-  mat.customProgramCacheKey = () => `human-cloth-v2-${face ? id : 'x'}`;
+  mat.customProgramCacheKey = () => `human-cloth-v3-${face ? id : 'x'}-${probeProgramKey()}`;
 }
 
 /** A geometry of contiguous groups (vertex arrays copied, indices rebased to the slice). */
@@ -143,6 +145,8 @@ export class HumanModel {
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly tmpE = new THREE.Euler();
   private fade = 1;
+  /** P2B-007: the light probe term of the cloth and skin shaders (written each frame by `ProbeSystem`). */
+  readonly probeU: ProbeUniforms = probeUniforms();
 
   constructor(id: HumanVariantId, opts: HumanModelOptions = {}) {
     const v = opts.bareHands ? bareHanded(humanVariant(id)) : humanVariant(id);
@@ -232,8 +236,10 @@ export class HumanModel {
 
     const matte = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide }), wetMatte);
     const gloss = makeWettable(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.13, metalness: 0.15, side: THREE.DoubleSide }), wetGloss);
-    addCloth(matte, id, true);
-    addCloth(gloss, id, true);
+    addCloth(matte, id, true, this.probeU);
+    addCloth(gloss, id, true, this.probeU);
+    // P2B-007: the light probe grid's ambient cube at the hips (`render/probes.ts`); 0 keeps the flat ambient.
+    this.disposables.push({ dispose: registerProbeActor(this.object, this.probeU, 0.8 * scale, [matte, gloss]) });
     this.disposables.push(matte, gloss);
     const body = arrays.groups.filter((g) => g.group !== 'fx');
     const fx = arrays.groups.find((g) => g.group === 'fx');

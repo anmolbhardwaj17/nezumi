@@ -3,6 +3,7 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeOccluders, layoutHash, type BakeHeader, type BakeSplits } from './bakeData';
 import { Refiner } from './tessellate';
 import { practicalLevel, type Practical } from './materials';
+import { PROBE_PARAMS, PROBE_STRIDE, PROBE_VERSION, probeCommand, probeGridFor, probeHash, type ProbeHeader } from './probeData';
 
 /**
  * P2B-006 bake tracer (the P2B-004 spike's tracer, shared): cosine rays through a `three-mesh-bvh` of a region's opaque
@@ -36,6 +37,11 @@ export interface Tracer {
   knee: number;
   /** Bounce colour from the light only (albedo luminance), not the bouncing surface's colour (the bake's look; the spike: false). */
   lightHue: boolean;
+  /**
+   * Shadow rays stop this far short of the light (m). The vertex bake keeps 0.02; probes use `PROBE_PARAMS.lightClear`, so a
+   * light inside its own fixture (the den's paper lanterns) still lights the floor under it.
+   */
+  lightClear: number;
 }
 
 const texAvg = new Map<string, THREE.Color>();
@@ -162,7 +168,7 @@ export function buildTracer(meshes: readonly THREE.Mesh[], lights: TraceLight[],
   geo.setIndex(new THREE.BufferAttribute(I, 1));
   const bvh = new MeshBVH(geo, { maxLeafSize: 8 });
   geo.computeBoundingBox();
-  return { bvh, albedo: A, lights, bounds: geo.boundingBox ?? new THREE.Box3(), triangles: ni / 3, buildMs: performance.now() - t0, cache: new Map(), rays: 0, knee: 0, lightHue: false };
+  return { bvh, albedo: A, lights, bounds: geo.boundingBox ?? new THREE.Box3(), triangles: ni / 3, buildMs: performance.now() - t0, cache: new Map(), rays: 0, knee: 0, lightHue: false, lightClear: 0.02 };
 }
 
 /** Cosine weighted directions in tangent space (z up), Hammersley points: deterministic, stratified. */
@@ -229,7 +235,7 @@ export function directAt(t: Tracer, p: THREE.Vector3, n: THREE.Vector3): THREE.V
       }
     }
     if (ndl <= 0 || fall <= 1e-4) continue;
-    if (occluded(t, from, L, dist - 0.02)) continue;
+    if (occluded(t, from, L, dist - t.lightClear)) continue;
     // Soft knee per light (P2B-006): a surface a hand's width from a candle would otherwise outshine every other bounce in
     // the room by a hundred times; compressed, a dim cold source (a grate, a culvert leak) still tints its corner.
     let k = 1;
@@ -584,4 +590,197 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
     rgba,
     stats: { tracerTriangles: tracer.triangles, tracerMs: Math.round(tracer.buildMs), rays: tracer.rays, bakeMs, meanAo: verts ? Math.round((aoSum / verts) * 1000) / 1000 : 1, lights: lights.length, addedTriangles: added, rounds },
   };
+}
+
+// ---- P2B-007 character probes: a grid of ambient cubes over the region (`probeData.ts`), traced with the same rays.
+
+/** Opaque, shown, non skinned meshes of a region (whatever is tagged or not): what a probe's rays can hit. */
+export function probeOccluders(root: THREE.Object3D): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as unknown as THREE.SkinnedMesh).isSkinnedMesh) return;
+    if (/puddle|water|flood|rain|splash|drip|haze|glow|beam|steam|smoke|mote|cone/i.test(m.name)) return;
+    const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+    if (!mat || (mat.transparent && mat.opacity < 0.6) || mat.blending === THREE.AdditiveBlending || !mat.depthWrite || !mat.visible) return;
+    if (!m.geometry.getAttribute('position')) return;
+    for (let p: THREE.Object3D | null = m; p && p !== root.parent; p = p.parent) if (!p.visible) return;
+    out.push(m);
+  });
+  return out;
+}
+
+const pdL = new THREE.Vector3();
+const pdFrom = new THREE.Vector3();
+const pdOut = new THREE.Vector3();
+
+/**
+ * Direct light of the practicals at a probe (three's units, soft kneed per light like `directAt`), where a light the shadow
+ * ray finds blocked still gives `floor` of its light: the game draws these point lights without shadows, so a character
+ * behind a wall from a lamp is still lit by it, only less than in its open pool. Not cached (one call per probe face).
+ */
+export function probeDirect(t: Tracer, p: THREE.Vector3, n: THREE.Vector3, floor: number): THREE.Vector3 {
+  const e = pdOut.set(0, 0, 0);
+  const from = pdFrom.copy(p).addScaledVector(n, 0.003);
+  for (const l of t.lights) {
+    let ndl: number;
+    let fall = 1;
+    let dist = 30;
+    const L = pdL;
+    if (l.sun) {
+      L.copy(l.sun);
+      ndl = n.dot(L);
+    } else {
+      L.copy(l.pos).sub(p);
+      dist = L.length();
+      if (l.cutoff > 0 && dist >= l.cutoff) continue;
+      L.divideScalar(dist);
+      ndl = n.dot(L);
+      fall = 1 / Math.max(Math.pow(dist, l.decay), 0.01);
+      if (l.cutoff > 0) fall *= Math.pow(Math.min(1, Math.max(0, 1 - Math.pow(dist / l.cutoff, 4))), 2);
+      if (l.spot) {
+        const c = -L.dot(l.spot.dir);
+        const x = Math.min(1, Math.max(0, (c - l.spot.coneCos) / Math.max(1e-4, l.spot.penCos - l.spot.coneCos)));
+        fall *= x * x * (3 - 2 * x);
+      }
+    }
+    if (ndl <= 0 || fall <= 1e-4) continue;
+    const vis = occluded(t, from, L, dist - t.lightClear) ? floor : 1;
+    let k = 1;
+    if (t.knee > 0) k = t.knee / (t.knee + lum(l.col.x, l.col.y, l.col.z) * fall * ndl);
+    e.x += l.col.x * fall * ndl * k * vis;
+    e.y += l.col.y * fall * ndl * k * vis;
+    e.z += l.col.z * fall * ndl * k * vis;
+  }
+  return e;
+}
+
+export interface ProbeComputeOut {
+  header: ProbeHeader;
+  bytes: Uint8Array;
+  stats: { probes: number; filled: number; occluders: number; tracerTriangles: number; tracerMs: number; rays: number; bakeMs: number; lights: number };
+}
+
+const PROBE_FACES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1)];
+
+/**
+ * Traces the probe grid of a freshly built region: per probe, per cube face, AO (floors under the probe do not occlude:
+ * the hemisphere's ground colour is already that bounce) and one bounce of the practicals in their own hue, plus the direct
+ * light of the practicals at the probe (the mean over the faces, shadow rays). Probes inside solid geometry take the mean of
+ * their free neighbours. Quantized as the file stores it (sqrt of the share of the max).
+ */
+export async function computeProbes(
+  root: THREE.Object3D,
+  built: { colliders: Parameters<typeof probeGridFor>[1]; groundY: number },
+  lights: TraceLight[],
+  meta: { region: string; time: string },
+  onProgress?: (k: number) => Promise<void> | void,
+): Promise<ProbeComputeOut> {
+  const spec = probeGridFor(meta.region, built.colliders, built.groundY);
+  if (!spec) throw new Error(`${meta.region} has no colliders to place a probe grid`);
+  const hash = probeHash(root, built.colliders, spec);
+  root.updateMatrixWorld(true);
+  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const occ = probeOccluders(root);
+  const tracer = buildTracer(occ, lights, toRoot);
+  tracer.knee = PROBE_PARAMS.knee;
+  tracer.lightHue = true;
+  tracer.lightClear = PROBE_PARAMS.lightClear;
+  const set = cosineSet(PROBE_PARAMS.rays);
+  const [nx, ny, nz] = spec.dims;
+  const count = nx * ny * nz;
+  const faces = new Float32Array(count * 24);
+  const direct = new Float32Array(count * 3);
+  const bad = new Uint8Array(count);
+  const p = new THREE.Vector3();
+  const t0 = performance.now();
+  for (let iz = 0; iz < nz; iz++) {
+    for (let iy = 0; iy < ny; iy++)
+      for (let ix = 0; ix < nx; ix++) {
+        const pi = ix + nx * (iy + ny * iz);
+        p.set(spec.origin[0] + ix * spec.step[0], spec.origin[1] + iy * spec.step[1], spec.origin[2] + iz * spec.step[2]);
+        let inside = 0;
+        for (const [f, n] of PROBE_FACES.entries()) {
+          const g = gather(tracer, set, p, n, spinAt(p.x, p.y, p.z) + f, PROBE_PARAMS.aoRadius, PROBE_PARAMS.far, true);
+          inside += g.inside;
+          const o = (pi * 6 + f) * 4;
+          faces[o] = g.bounce.x;
+          faces[o + 1] = g.bounce.y;
+          faces[o + 2] = g.bounce.z;
+          faces[o + 3] = g.ao;
+          const d = probeDirect(tracer, p, n, PROBE_PARAMS.shadowFloor);
+          direct[pi * 3] = (direct[pi * 3] ?? 0) + d.x / 6;
+          direct[pi * 3 + 1] = (direct[pi * 3 + 1] ?? 0) + d.y / 6;
+          direct[pi * 3 + 2] = (direct[pi * 3 + 2] ?? 0) + d.z / 6;
+        }
+        if (inside / 6 > 0.3) bad[pi] = 1;
+      }
+    await onProgress?.((iz + 1) / nz);
+  }
+  // Probes inside solid geometry (a wall, a crate) take the mean of their free neighbours, a few rings inward.
+  let filled = 0;
+  for (let i = 0; i < count; i++) filled += bad[i] ?? 0;
+  const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const;
+  for (let round = 0; round < 6; round++) {
+    let any = false;
+    const next = bad.slice();
+    for (let iz = 0; iz < nz; iz++)
+      for (let iy = 0; iy < ny; iy++)
+        for (let ix = 0; ix < nx; ix++) {
+          const pi = ix + nx * (iy + ny * iz);
+          if (!bad[pi]) continue;
+          const acc = new Float32Array(27);
+          let k = 0;
+          for (const [dx, dy, dz] of N6) {
+            const x = ix + dx;
+            const y = iy + dy;
+            const z = iz + dz;
+            if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) continue;
+            const q = x + nx * (y + ny * z);
+            if (bad[q]) continue;
+            for (let j = 0; j < 24; j++) acc[j] = (acc[j] ?? 0) + (faces[q * 24 + j] ?? 0);
+            for (let j = 0; j < 3; j++) acc[24 + j] = (acc[24 + j] ?? 0) + (direct[q * 3 + j] ?? 0);
+            k++;
+          }
+          if (!k) continue;
+          for (let j = 0; j < 24; j++) faces[pi * 24 + j] = (acc[j] ?? 0) / k;
+          for (let j = 0; j < 3; j++) direct[pi * 3 + j] = (acc[24 + j] ?? 0) / k;
+          next[pi] = 0;
+          any = true;
+        }
+    bad.set(next);
+    if (!any) break;
+  }
+  let bounceMax = 1e-4;
+  let directMax = 1e-4;
+  for (let i = 0; i < count * 24; i++) if (i % 4 !== 3) bounceMax = Math.max(bounceMax, faces[i] ?? 0);
+  for (let i = 0; i < count * 3; i++) directMax = Math.max(directMax, direct[i] ?? 0);
+  bounceMax = Math.round(bounceMax * 1e4) / 1e4;
+  directMax = Math.round(directMax * 1e4) / 1e4;
+  const bytes = new Uint8Array(count * PROBE_STRIDE);
+  const q = (v: number, max: number): number => Math.round(Math.sqrt(Math.min(1, Math.max(0, v / max))) * 255);
+  for (let i = 0; i < count; i++) {
+    const o = i * PROBE_STRIDE;
+    for (let f = 0; f < 6; f++) {
+      for (let c = 0; c < 3; c++) bytes[o + f * 4 + c] = q(faces[(i * 6 + f) * 4 + c] ?? 0, bounceMax);
+      bytes[o + f * 4 + 3] = Math.round(Math.min(1, Math.max(0, faces[(i * 6 + f) * 4 + 3] ?? 1)) * 255);
+    }
+    for (let c = 0; c < 3; c++) bytes[o + 24 + c] = q(direct[i * 3 + c] ?? 0, directMax);
+  }
+  const header: ProbeHeader = {
+    v: PROBE_VERSION,
+    region: meta.region,
+    time: meta.time,
+    hash,
+    origin: spec.origin,
+    step: spec.step,
+    dims: spec.dims,
+    bounceMax,
+    directMax,
+    rays: PROBE_PARAMS.rays,
+    filled,
+    command: probeCommand(meta.region, meta.time),
+    lights: lights.length,
+  };
+  return { header, bytes, stats: { probes: count, filled, occluders: occ.length, tracerTriangles: tracer.triangles, tracerMs: Math.round(tracer.buildMs), rays: tracer.rays, bakeMs: Math.round(performance.now() - t0), lights: lights.length } };
 }

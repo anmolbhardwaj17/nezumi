@@ -177,6 +177,21 @@ export class RenderSystem {
     this.rig?.setFocus(feet, toCamera, low);
   }
 
+  /** P2B-007: the follow fill's probe factor and colour (null: the preset's). */
+  setFillProbe(f: { scale: number; color: THREE.Color; rimColor: THREE.Color } | null): void {
+    this.rig?.setProbeFill(f);
+  }
+
+  /** The preset's follow fill colour (linear; white without a lighting rig). */
+  get fillPresetColor(): THREE.Color {
+    return this.rig?.fillPresetColor ?? WHITE;
+  }
+
+  /** The look's follow rim colour (linear; white without a lighting rig). */
+  get rimPresetColor(): THREE.Color {
+    return this.rig?.rimPresetColor ?? WHITE;
+  }
+
   /**
    * Ray query the rig uses to keep the rim light off walls (P2-047): free distance from `origin` along unit `dir` up to
    * `max`, or null. The region runtime passes its physics world; null turns the clamp off.
@@ -255,11 +270,11 @@ export class RenderSystem {
   }
 
   /** Debug: where the follow lights are and how bright (null without a lighting rig). */
-  rigInfo(): { fill: number[]; fillIntensity: number; rim: number[]; rimIntensity: number } | null {
+  rigInfo(): { fill: number[]; fillIntensity: number; fillColor: string; rim: number[]; rimIntensity: number; rimColor: string } | null {
     const r = this.rig;
     if (!r) return null;
     const p = (v: THREE.Vector3): number[] => [v.x, v.y, v.z].map((n) => Number(n.toFixed(3)));
-    return { fill: p(r.fill.position), fillIntensity: Number(r.fill.intensity.toFixed(3)), rim: p(r.rim.position), rimIntensity: Number(r.rim.intensity.toFixed(3)) };
+    return { fill: p(r.fill.position), fillIntensity: Number(r.fill.intensity.toFixed(3)), fillColor: `#${r.fill.color.getHexString()}`, rim: p(r.rim.position), rimIntensity: Number(r.rim.intensity.toFixed(3)), rimColor: `#${r.rim.color.getHexString()}` };
   }
 
   private applyReadability(): void {
@@ -905,3 +920,5 @@ const nextFrame = (): Promise<void> =>
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
     else setTimeout(resolve, 16);
   });
+
+const WHITE = new THREE.Color(1, 1, 1);

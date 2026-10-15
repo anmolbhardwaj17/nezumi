@@ -107,6 +107,10 @@
     { "path": "src/world/regions/index", "scenarios": ["region_leak_negative", "loading_fast"] },
     { "path": "src/world/", "scenarios": ["region_leak_kitchen", "region_openings", "nav_test_room"] },
 
+    { "path": "src/render/probes.ts", "scenarios": ["den_probes", "den_probes_low", "den_light_gem", "rat_front_night_den", "human_lab", "den_hub_shots", "ui_quality_switch"] },
+    { "path": "src/render/probeData.ts", "scenarios": ["den_probes", "den_probes_low"] },
+    { "path": "src/data/probes/", "scenarios": ["den_probes", "den_night_views", "back_alley_night_views", "shotengai_west_night_views"] },
+    { "path": "src/render/lightingRig", "scenarios": ["den_probes", "rat_front_night_den", "den_light_gem", "camera_den", "den_night_views"] },
     { "path": "src/render/bake.ts", "scenarios": ["den_bake_light", "den_light_gem", "den_hub_shots", "camera_den", "den_night_views", "region_leak"] },
     { "path": "src/render/bakeData.ts", "scenarios": ["den_bake_light", "den_light_gem", "den_night_views"] },
     { "path": "src/render/bakeTrace.ts", "scenarios": ["den_bake_light"] },

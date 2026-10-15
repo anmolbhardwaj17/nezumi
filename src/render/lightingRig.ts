@@ -198,9 +198,12 @@ export class LightingRig {
       this.bounds.center.y + Math.sin(el) * d,
       this.bounds.center.z + Math.cos(az) * Math.cos(el) * d,
     );
-    this.fill.color.setHex(p.fillColor);
+    this.fillPreset.setHex(p.fillColor);
+    this.fill.color.copy(this.fillPreset);
+    if (this.probeFill) this.fill.color.copy(this.probeFill.color);
     this.fill.visible = p.fillIntensity > 0;
-    this.rim.color.setHex(p.rimColor);
+    this.rimPreset.setHex(p.rimColor);
+    this.rim.color.copy(this.probeFill ? this.probeFill.rimColor : this.rimPreset);
     this.rim.visible = p.rimIntensity > 0;
     this.setReadability(p.fillIntensity, p.rimIntensity);
     this.fog.color.setHex(p.fogColor);
@@ -216,8 +219,30 @@ export class LightingRig {
   setReadability(fill: number, rim: number): void {
     this.fillBase = fill;
     this.rimBase = rim;
-    this.fill.intensity = fill * this.fillScale;
+    this.fill.intensity = fill * this.fillScale * this.probeScale;
     this.rim.intensity = rim * this.rimScale;
+  }
+
+  /**
+   * P2B-007: the follow fill follows the light around the rat (`render/probes.ts` `fillFromProbe`): a factor on its
+   * intensity and the colour it takes. Null puts the preset's colour and full intensity back (Low, no probe grid).
+   */
+  setProbeFill(f: { scale: number; color: THREE.Color; rimColor: THREE.Color } | null): void {
+    this.probeFill = f;
+    this.probeScale = f ? f.scale : 1;
+    this.fill.color.copy(f ? f.color : this.fillPreset);
+    this.rim.color.copy(f ? f.rimColor : this.rimPreset);
+    this.fill.intensity = this.fillBase * this.fillScale * this.probeScale;
+  }
+
+  /** The preset's fill colour (linear), before any probe tint. */
+  get fillPresetColor(): THREE.Color {
+    return this.fillPreset;
+  }
+
+  /** The look's rim colour (linear), before any probe tint. */
+  get rimPresetColor(): THREE.Color {
+    return this.rimPreset;
   }
 
   /**
@@ -275,7 +300,7 @@ export class LightingRig {
       const hit = this.clearance(this.rayOrigin, this.rayDir, FILL_WALL_CLEAR);
       this.fillScale *= fillWallScale(hit === null ? Infinity : hit);
     }
-    this.fill.intensity = this.fillBase * this.fillScale;
+    this.fill.intensity = this.fillBase * this.fillScale * this.probeScale;
     this.rim.intensity = this.rimBase * this.rimScale;
   }
 
@@ -287,6 +312,11 @@ export class LightingRig {
   private rimBase = 0;
   private fillScale = 1;
   private rimScale = 1;
+  /** P2B-007 probe factor on the fill and the preset's fill colour (`setProbeFill`). */
+  private probeScale = 1;
+  private probeFill: { scale: number; color: THREE.Color; rimColor: THREE.Color } | null = null;
+  private readonly fillPreset = new THREE.Color(0xffffff);
+  private readonly rimPreset = new THREE.Color(0xffffff);
 
   /** Keeps the sky dome centred on the camera so it never parallaxes. */
   follow(camera: THREE.Camera): void {
