@@ -67,6 +67,11 @@ export class RenderSystem {
     this.post?.debugToggle(opts);
   }
 
+  /** Debug only (P2B-004 lighting spike): the post stack, null on Low. */
+  debugPostStack(): PostStack | null {
+    return this.post;
+  }
+
   /** Debug (P2B-003): draw each frame this many times (1 normally); see `renderInner`. */
   gpuStress = 1;
 

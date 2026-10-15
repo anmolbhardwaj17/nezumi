@@ -359,6 +359,46 @@ As built (P2-105, `cameraRig.ts` `CAMERA.lag`, `lagStep`): the lag is on the piv
 - Use InstancedMesh for repeated props, merge static geometry per region, LOD or culling for far props, shadows only from the key light with a tight frustum.
 - Low preset: no post except tone mapping, half-res shadows, fewer rain streaks. High: SMAA, planar puddle reflections on hero puddles.
 
+## Lighting standard (P2B)
+
+Picked by the P2B-004 spike (numbers and reasons in `harness/state/decisions.md`, 2026-10-15 "P2B-004 lighting approach"; raw data in `harness/look_proof/spike/spike.json`, shots beside it). Every P2B lighting task builds on this. High is the ceiling: there is no Ultra preset.
+
+**Approaches.**
+- **Ambient occlusion: screen space, N8AO (`n8ao` 2.0.1), half resolution on Medium and High.** Depth only (normals from depth), so no second geometry pass. Wired lean (P2B-005): the AO reads the render pass's own depth texture (not the composer's three depth textures and per frame depth blit), composites straight into the composer's output buffer (no own full resolution HDR target and copy) and keeps its history in RGBA8. Start values at rat scale: radius 0.08 m, distance falloff 0.5, intensity 1.5, quality Medium (16 samples, 8 denoise). N8AO darkens the final colour, so it must spare emissives and keep the rat's darkening small (the box of the drawn rat at most 5 percent darker); off in `art_bench` stills and the flashback look. Full resolution on High is not used: it cost 4.0 ms for detail that does not show at an 8 cm radius.
+- **Static light: a vertex bake of AO plus one bounce.** For every static lit opaque mesh of a region (walls, floors, merged statics, prop batches; not water, instanced, skinned or moving things): cosine rays through a `three-mesh-bvh` of the region's opaque meshes give AO (0.3 m radius) and one bounce of the region's practical lights (shadow rays, the follow fill and rim left out). Stored per vertex as normalized RGBA8 (RGB = sqrt of bounce over the file's max, A = AO) and applied in a `lights_fragment_end` patch to the indirect light only (indirect diffuse and specular times AO, plus bounce times the Lambert term). Wide triangles are split to 0.25 m first (`src/render/tessellate.ts`); slivers keep their own density. No texture, no draw call, one program variant per patched material.
+- **Characters: an ambient cube probe grid.** Per region a grid (0.5 m across, 0.25 m up, from the floor to 1.3 m) of 6 faces each holding AO and bounce (RGBA8, 24 bytes a probe), from the same rays; floors under a probe do not occlude it (the hemisphere's ground colour is already that bounce). Sampled trilinearly on the CPU at each actor every frame and fed to the fur, skin and cloth shaders as a 6 entry uniform in the same `lights_fragment_end` patch. At night the follow fill and rim light the rat far more than ambient, so P2B-007 also scales the fill by the probe's irradiance (inside the readability floor) to reach its pool to shadow contrast.
+- **Not used: a lightmap atlas with UV2.** The texture memory is not there on Medium (den 233 of 256 MB, shotengai_west 255.6), it needs an unwrap after `mergeStaticMeshes` and per instance UVs for prop batches, and an atlas per time of day. Revisit only for one hero region with spare memory.
+- **Stored per region and per time of day:** `src/data/bake/<region>.<time>.bin` holds the vertex bake and the probe grid with a layout hash; a stale hash is ignored at runtime and fails `npm test`. Weather does not change it; a time without a bake falls back to AO only. Brotli or gzip on the wire: the den's vertex data is 698 KB raw, 346 KB gzip.
+- **Stealth:** none of this feeds the light gem. `systems/light.ts` samples the light sources, never materials, vertex data or probes (the spike's 8 shots at one held pose all read light 0.284).
+
+**File paths for the tasks that follow.**
+
+| Task | Files |
+|---|---|
+| P2B-005 AO | `src/render/ao.ts` (lean N8AO wrapper), `src/render/post.ts`, `src/render/quality.ts` (`ao: 'off' \| 'half'`) |
+| P2B-006 bake | `harness/bin/bakelight.mjs` (node, `three-mesh-bvh` 0.9.15, same tracer as the spike), `src/render/bake.ts` (attribute, shader patch, hash check), `src/render/tessellate.ts`, `src/data/bake/<region>.<time>.bin` |
+| P2B-007 probes | `src/render/probes.ts` (grid sampling and smoothing), the same bake file, patches in `src/actors/rat/ratModel.ts` and `src/actors/human/humanModel.ts` |
+| P2B-009 reflections | `src/render/ssr.ts` (High), `src/render/reflectionCards.ts` (Medium), `src/render/puddle.ts` (planar hero puddles stay) |
+| P2B-010 grade | `src/render/grade.ts`, `src/data/grades.json` |
+| P2B-024 shafts | `src/render/volumes.ts`, `BuiltRegion.volumes` |
+| Spike (reference) | `src/render/lightSpike.ts` (debug only, `region('lightSpike')`), `harness/bin/lightspike.mjs`, `harness/look_proof/spike/` |
+
+**Per preset budget.** GPU caps are the stable cost (`perf.gpuCost.ms`, P2B-102) a feature adds on `den_medium_dpr2` and `den_high_dpr2` (the pinned den view, DPR 2), measured against the same page without it. Memory caps are GPU memory at DPR 2 (`textureMB + renderbufferMB`). A task that goes over its cap fails, or cuts the feature on that preset and says so here.
+
+| Feature | Low | Medium | High | GPU cap Medium | GPU cap High | Memory cap (Medium / High) | Measured in the spike (Medium / High) |
+|---|---|---|---|---|---|---|---|
+| AO (N8AO, lean) | off | half res | half res | 1.2 ms | 2.0 ms | 15 MB / 26 MB | 1.01 ms, 14.0 MB / 1.78 ms, 24.6 MB |
+| Bake (vertex AO and bounce) | off | on | on | 0.2 ms | 0.2 ms | 0 MB texture (vertex data under 1 MB a region; at most 45k more triangles) | 0.14 ms / 0.10 ms; +39k / +76k triangles |
+| Probes (characters) | off | on | on | 0.05 ms (CPU 0.3 ms for 6 actors) | 0.05 ms (CPU 0.3 ms) | 0 MB | 0.01 / 0.02 ms (noise); 3 to 6 microseconds a sample |
+| Reflections | none | sign reflection cards | half res SSR on wet materials, planar hero puddles kept | 0.3 ms | 2.5 ms | 1 MB / 16 MB | not in the spike (P2B-009) |
+| Grade (3D LUT) | none | on | on | 0.3 ms | 0.3 ms | 1 MB / 1 MB | not in the spike (P2B-010) |
+| Shafts and motes | none | on (120 motes) | on (300 motes) | 0.4 ms | 1.0 ms | 4 MB / 4 MB | not in the spike (P2B-024) |
+| All new lighting together | 0 | at most 2.45 ms | at most 6.05 ms | | | | AO + bake + probes: 1.14 ms, +14.0 MB / 1.94 ms, +24.6 MB |
+
+- Headroom check (today's stable costs): den Medium 3.33 + 2.45 = 5.8 ms; den High 5.97 + 6.05 = 12.0 ms; shotengai_west High 7.34 + 6.05 = 13.4 ms. All stay under the 16.6 ms warn line.
+- Medium texture memory is the binding limit: the den on Medium with AO is 247.3 of 256 MB, and shotengai_west Medium is already at 255.6 MB, so AO fits there only after P2B-008 frees memory (packing must free, not add). Draw call and triangle budgets are unchanged (Medium 250 and 600k, High 500 and 1.0M).
+- Low builds none of these targets or attributes (texture memory on a Low page is not higher than before).
+
 ## Conventions
 
 - Strict TS, no `any` without a comment. Small modules. Pure logic (detection math, objective graph, cooking scoring, save migration) gets vitest tests.

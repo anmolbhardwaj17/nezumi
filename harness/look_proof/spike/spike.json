@@ -1,0 +1,1138 @@
+{
+  "measuredAt": "2026-10-15T02:30:38.748Z",
+  "commit": "54691f8",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "dpr": 2,
+  "viewport": [
+    1280,
+    720
+  ],
+  "loadAtStart": 3.21,
+  "otherRuns": [],
+  "metric": "perf.gpuCost.ms (stable metric, P2B-102); delta = state minus the plain frame measured just before it on the same page",
+  "presets": {
+    "medium": {
+      "rows": [
+        {
+          "id": "base",
+          "label": "no new lighting (today)",
+          "gpuCost": 3.328,
+          "spread": 0.01,
+          "costError": null,
+          "drawCalls": 139,
+          "triangles": 363160,
+          "textureMB": 222.4,
+          "renderbufferMB": 10.9,
+          "gpuMB": 233.3,
+          "cpuP50": 3.5,
+          "light": 0.288
+        },
+        {
+          "id": "a_n8ao",
+          "label": "(a) N8AO half res",
+          "gpuCost": 4.625,
+          "spread": 0.009,
+          "costError": null,
+          "drawCalls": 146,
+          "triangles": 363167,
+          "textureMB": 275.9,
+          "renderbufferMB": 5,
+          "gpuMB": 280.9,
+          "cpuP50": 3.1,
+          "light": 0.283,
+          "baseCost": 3.325,
+          "delta": 1.3,
+          "deltaMB": 47.6,
+          "deltaCalls": 7,
+          "lightDelta": 0.00599999999999995,
+          "applyWallMs": 16,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 1.4,
+              "size": [
+                1920,
+                1080
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_alt",
+          "label": "(a) N8AO full res",
+          "gpuCost": 5.931,
+          "spread": 0.011,
+          "costError": null,
+          "drawCalls": 145,
+          "triangles": 363166,
+          "textureMB": 293.7,
+          "renderbufferMB": 3,
+          "gpuMB": 296.7,
+          "cpuP50": 3.4,
+          "light": 0.288,
+          "baseCost": 3.316,
+          "delta": 2.62,
+          "deltaMB": 63.4,
+          "deltaCalls": 5,
+          "lightDelta": 0.0020000000000000018,
+          "applyWallMs": 2,
+          "applied": [
+            {
+              "ao": "n8ao",
+              "createMs": 0.9,
+              "size": [
+                1920,
+                1080
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_lean",
+          "label": "(a) N8AO half res, lean (no own HDR target or copy, RGBA8 history)",
+          "gpuCost": 4.341,
+          "spread": 0.009,
+          "costError": null,
+          "drawCalls": 145,
+          "triangles": 363166,
+          "textureMB": 242.3,
+          "renderbufferMB": 5,
+          "gpuMB": 247.3,
+          "cpuP50": 3,
+          "light": 0.284,
+          "baseCost": 3.334,
+          "delta": 1.01,
+          "deltaMB": 14,
+          "deltaCalls": 5,
+          "lightDelta": 0.01200000000000001,
+          "applyWallMs": 2,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 0.9,
+              "size": [
+                1920,
+                1080
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_lean_alt",
+          "label": "(a) N8AO full res, lean",
+          "gpuCost": 5.503,
+          "spread": 0.009,
+          "costError": null,
+          "drawCalls": 145,
+          "triangles": 363213,
+          "textureMB": 254.1,
+          "renderbufferMB": 3,
+          "gpuMB": 257.1,
+          "cpuP50": 3.3,
+          "light": 0.292,
+          "baseCost": 3.316,
+          "delta": 2.19,
+          "deltaMB": 23.8,
+          "deltaCalls": 4,
+          "lightDelta": 0.01599999999999996,
+          "applyWallMs": 1,
+          "applied": [
+            {
+              "ao": "n8ao",
+              "createMs": 0.5,
+              "size": [
+                1920,
+                1080
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_lean_low",
+          "label": "(a) N8AO half res, lean, quality Low (16 samples, 4 denoise)",
+          "gpuCost": 4.247,
+          "spread": 0.017,
+          "costError": null,
+          "drawCalls": 145,
+          "triangles": 363166,
+          "textureMB": 242.3,
+          "renderbufferMB": 5,
+          "gpuMB": 247.3,
+          "cpuP50": 3.8,
+          "light": 0.281,
+          "baseCost": 3.341,
+          "delta": 0.91,
+          "deltaMB": 14,
+          "deltaCalls": 5,
+          "lightDelta": 0.006999999999999951,
+          "applyWallMs": 2,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 0.9,
+              "size": [
+                1920,
+                1080
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_lean_hq",
+          "label": "(a) N8AO half res, lean, quality High (64 samples, 8 denoise)",
+          "gpuCost": 5.053,
+          "spread": 0.01,
+          "costError": null,
+          "drawCalls": 146,
+          "triangles": 363214,
+          "textureMB": 242.3,
+          "renderbufferMB": 5,
+          "gpuMB": 247.3,
+          "cpuP50": 3.7,
+          "light": 0.293,
+          "baseCost": 3.325,
+          "delta": 1.73,
+          "deltaMB": 14,
+          "deltaCalls": 7,
+          "lightDelta": 0.01100000000000001,
+          "applyWallMs": 2,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 0.8,
+              "size": [
+                1920,
+                1080
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_pmndrs",
+          "label": "(a) pmndrs SSAOEffect + NormalPass half res",
+          "gpuCost": 4.063,
+          "spread": 0.017,
+          "costError": null,
+          "drawCalls": 238,
+          "triangles": 626535,
+          "textureMB": 258,
+          "renderbufferMB": 5,
+          "gpuMB": 263,
+          "cpuP50": 4,
+          "light": 0.285,
+          "baseCost": 3.341,
+          "delta": 0.72,
+          "deltaMB": 29.7,
+          "deltaCalls": 99,
+          "lightDelta": 0,
+          "applyWallMs": 4,
+          "applied": [
+            {
+              "ao": "pmndrs_half",
+              "createMs": 2.7,
+              "size": [
+                1920,
+                1080
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d_probes",
+          "label": "(d) ambient cube probe grid on the rat",
+          "gpuCost": 3.331,
+          "spread": 0.02,
+          "costError": null,
+          "drawCalls": 140,
+          "triangles": 363208,
+          "textureMB": 222.4,
+          "renderbufferMB": 10.9,
+          "gpuMB": 233.3,
+          "cpuP50": 3.7,
+          "light": 0.28,
+          "baseCost": 3.322,
+          "delta": 0.01,
+          "deltaMB": 0,
+          "deltaCalls": 0,
+          "lightDelta": 0,
+          "applyWallMs": 1307,
+          "applied": [
+            {
+              "probes": 1188,
+              "dims": [
+                18,
+                6,
+                11
+              ],
+              "invalid": 286,
+              "rays": 32,
+              "spacing": [
+                0.5,
+                0.25
+              ],
+              "aoRadius": 0.5,
+              "bakeMs": 1242,
+              "raysCast": 419195,
+              "bytes": 28512,
+              "bounceMax": 1.28,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 61,
+                "lights": 10
+              }
+            }
+          ],
+          "file": {
+            "rawBytes": 28512,
+            "gzipBytes": 20233,
+            "brotliBytes": 17697
+          },
+          "probeSample": {
+            "samples": 213,
+            "usPerSample": 6.1
+          }
+        },
+        {
+          "id": "b_bake",
+          "label": "(b) vertex AO + bounce on the merged statics",
+          "gpuCost": 3.459,
+          "spread": 0.016,
+          "costError": null,
+          "drawCalls": 139,
+          "triangles": 402584,
+          "textureMB": 222.4,
+          "renderbufferMB": 10.9,
+          "gpuMB": 233.3,
+          "cpuP50": 3.5,
+          "light": 0.279,
+          "baseCost": 3.322,
+          "delta": 0.14,
+          "deltaMB": 0,
+          "deltaCalls": 0,
+          "lightDelta": 0.0030000000000000027,
+          "applyWallMs": 19530,
+          "applied": [
+            {
+              "meshes": 53,
+              "verts": 174448,
+              "triangles": 90028,
+              "areaM2": 366.27,
+              "rays": 24,
+              "aoRadius": 0.3,
+              "tess": 0.25,
+              "tessMs": 183,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 61,
+                "lights": 10
+              },
+              "bakeMs": 19336,
+              "raysCast": 4344192,
+              "applyMs": 4.7,
+              "bytes": 697792,
+              "bounceMax": 15.25,
+              "meanAo": 0.4
+            }
+          ],
+          "file": {
+            "rawBytes": 697792,
+            "gzipBytes": 348067,
+            "brotliBytes": 284614
+          }
+        },
+        {
+          "id": "c_preview",
+          "label": "(c) preview: the same bake on statics split to 10 cm (the detail of a 10 cm texel lightmap; a real atlas is estimated)",
+          "gpuCost": 4.153,
+          "spread": 0.015,
+          "costError": null,
+          "drawCalls": 139,
+          "triangles": 639772,
+          "textureMB": 222.4,
+          "renderbufferMB": 10.9,
+          "gpuMB": 233.3,
+          "cpuP50": 3.6,
+          "light": 0.289,
+          "baseCost": 3.313,
+          "delta": 0.84,
+          "deltaMB": 0,
+          "deltaCalls": 0,
+          "lightDelta": 0.0010000000000000009,
+          "applyWallMs": 25771,
+          "applied": [
+            {
+              "meshes": 53,
+              "verts": 293543,
+              "triangles": 309983,
+              "areaM2": 366.27,
+              "rays": 24,
+              "aoRadius": 0.3,
+              "tess": 0.1,
+              "tessMs": 1078,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 61,
+                "lights": 10
+              },
+              "bakeMs": 24576,
+              "raysCast": 7122380,
+              "applyMs": 5.5,
+              "bytes": 1174172,
+              "bounceMax": 15.25,
+              "meanAo": 0.54
+            },
+            {
+              "texel": 0.025,
+              "texels": 901588,
+              "atlas": "1024x1024",
+              "gpuMB_rgba16f": 10.67,
+              "gpuMB_rgbm8": 5.33,
+              "fileMB_est": 1.03,
+              "bakeS_est": 119.46
+            },
+            {
+              "texel": 0.05,
+              "texels": 225397,
+              "atlas": "512x512",
+              "gpuMB_rgba16f": 2.67,
+              "gpuMB_rgbm8": 1.33,
+              "fileMB_est": 0.26,
+              "bakeS_est": 29.87
+            }
+          ]
+        },
+        {
+          "id": "all",
+          "label": "chosen set: lean N8AO half res + vertex bake + probes",
+          "gpuCost": 4.453,
+          "spread": 0.008,
+          "costError": null,
+          "drawCalls": 145,
+          "triangles": 402590,
+          "textureMB": 242.3,
+          "renderbufferMB": 5,
+          "gpuMB": 247.3,
+          "cpuP50": 3.4,
+          "light": 0.287,
+          "baseCost": 3.316,
+          "delta": 1.14,
+          "deltaMB": 14,
+          "deltaCalls": 5,
+          "lightDelta": 0.008999999999999952,
+          "applyWallMs": 19425,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 0.9,
+              "size": [
+                1920,
+                1080
+              ]
+            },
+            {
+              "meshes": 53,
+              "verts": 174448,
+              "triangles": 90028,
+              "areaM2": 366.27,
+              "rays": 24,
+              "aoRadius": 0.3,
+              "tess": 0.25,
+              "tessMs": 173,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 61,
+                "lights": 10
+              },
+              "bakeMs": 18542,
+              "raysCast": 4186752,
+              "applyMs": 10,
+              "bytes": 697792,
+              "bounceMax": 15.25,
+              "meanAo": 0.4
+            },
+            {
+              "probes": 1188,
+              "dims": [
+                18,
+                6,
+                11
+              ],
+              "invalid": 286,
+              "rays": 32,
+              "spacing": [
+                0.5,
+                0.25
+              ],
+              "aoRadius": 0.5,
+              "bakeMs": 593,
+              "raysCast": 228096,
+              "bytes": 28512,
+              "bounceMax": 1.28,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 61,
+                "lights": 10
+              }
+            }
+          ]
+        },
+        {
+          "id": "base_end",
+          "label": "no new lighting, measured again at the end",
+          "gpuCost": 3.322,
+          "spread": 0.019,
+          "costError": null,
+          "drawCalls": 141,
+          "triangles": 363256,
+          "textureMB": 222.4,
+          "renderbufferMB": 10.9,
+          "gpuMB": 233.3,
+          "cpuP50": 3.6,
+          "light": 0.286
+        }
+      ],
+      "consoleErrors": []
+    },
+    "high": {
+      "rows": [
+        {
+          "id": "base",
+          "label": "no new lighting (today)",
+          "gpuCost": 5.981,
+          "spread": 0.01,
+          "costError": null,
+          "drawCalls": 235,
+          "triangles": 626330,
+          "textureMB": 292.5,
+          "renderbufferMB": 18.1,
+          "gpuMB": 310.6,
+          "cpuP50": 4.3,
+          "light": 0.281
+        },
+        {
+          "id": "a_n8ao",
+          "label": "(a) N8AO full res",
+          "gpuCost": 10.763,
+          "spread": 0.009,
+          "costError": null,
+          "drawCalls": 240,
+          "triangles": 626288,
+          "textureMB": 419.1,
+          "renderbufferMB": 4,
+          "gpuMB": 423.1,
+          "cpuP50": 4.6,
+          "light": 0.289,
+          "baseCost": 5.953,
+          "delta": 4.81,
+          "deltaMB": 112.5,
+          "deltaCalls": 5,
+          "lightDelta": 0.008999999999999952,
+          "applyWallMs": 15,
+          "applied": [
+            {
+              "ao": "n8ao",
+              "createMs": 1.1,
+              "size": [
+                2560,
+                1440
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_alt",
+          "label": "(a) N8AO half res",
+          "gpuCost": 8.303,
+          "spread": 0.008,
+          "costError": null,
+          "drawCalls": 243,
+          "triangles": 626385,
+          "textureMB": 387.5,
+          "renderbufferMB": 7.5,
+          "gpuMB": 395,
+          "cpuP50": 4.2,
+          "light": 0.291,
+          "baseCost": 5.941,
+          "delta": 2.36,
+          "deltaMB": 84.4,
+          "deltaCalls": 7,
+          "lightDelta": 0.0040000000000000036,
+          "applyWallMs": 3,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 1,
+              "size": [
+                2560,
+                1440
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_lean",
+          "label": "(a) N8AO full res, lean (no own HDR target or copy, RGBA8 history)",
+          "gpuCost": 9.956,
+          "spread": 0.013,
+          "costError": null,
+          "drawCalls": 239,
+          "triangles": 626287,
+          "textureMB": 348.8,
+          "renderbufferMB": 4,
+          "gpuMB": 352.8,
+          "cpuP50": 4.7,
+          "light": 0.287,
+          "baseCost": 5.941,
+          "delta": 4.01,
+          "deltaMB": 42.2,
+          "deltaCalls": 5,
+          "lightDelta": 0.0010000000000000009,
+          "applyWallMs": 2,
+          "applied": [
+            {
+              "ao": "n8ao",
+              "createMs": 0.8,
+              "size": [
+                2560,
+                1440
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_lean_alt",
+          "label": "(a) N8AO half res, lean",
+          "gpuCost": 7.753,
+          "spread": 0.008,
+          "costError": null,
+          "drawCalls": 242,
+          "triangles": 626384,
+          "textureMB": 327.7,
+          "renderbufferMB": 7.5,
+          "gpuMB": 335.2,
+          "cpuP50": 4.4,
+          "light": 0.278,
+          "baseCost": 5.972,
+          "delta": 1.78,
+          "deltaMB": 24.6,
+          "deltaCalls": 8,
+          "lightDelta": 0.007999999999999952,
+          "applyWallMs": 1,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 0.5,
+              "size": [
+                2560,
+                1440
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_lean_low",
+          "label": "(a) N8AO half res, lean, quality Low (16 samples, 4 denoise)",
+          "gpuCost": 7.641,
+          "spread": 0.011,
+          "costError": null,
+          "drawCalls": 240,
+          "triangles": 626288,
+          "textureMB": 327.7,
+          "renderbufferMB": 7.5,
+          "gpuMB": 335.2,
+          "cpuP50": 4.8,
+          "light": 0.293,
+          "baseCost": 5.972,
+          "delta": 1.67,
+          "deltaMB": 24.6,
+          "deltaCalls": 6,
+          "lightDelta": 0.008000000000000007,
+          "applyWallMs": 3,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 0.7,
+              "size": [
+                2560,
+                1440
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_n8ao_lean_hq",
+          "label": "(a) N8AO half res, lean, quality High (64 samples, 8 denoise)",
+          "gpuCost": 8.997,
+          "spread": 0.008,
+          "costError": null,
+          "drawCalls": 242,
+          "triangles": 626384,
+          "textureMB": 327.7,
+          "renderbufferMB": 7.5,
+          "gpuMB": 335.2,
+          "cpuP50": 4.6,
+          "light": 0.289,
+          "baseCost": 5.938,
+          "delta": 3.06,
+          "deltaMB": 24.6,
+          "deltaCalls": 8,
+          "lightDelta": 0,
+          "applyWallMs": 2,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 0.6,
+              "size": [
+                2560,
+                1440
+              ]
+            }
+          ]
+        },
+        {
+          "id": "a_pmndrs",
+          "label": "(a) pmndrs SSAOEffect + NormalPass full res",
+          "gpuCost": 9.497,
+          "spread": 0.015,
+          "costError": null,
+          "drawCalls": 427,
+          "triangles": 1152739,
+          "textureMB": 419.1,
+          "renderbufferMB": 18.1,
+          "gpuMB": 437.2,
+          "cpuP50": 5,
+          "light": 0.283,
+          "baseCost": 5.938,
+          "delta": 3.56,
+          "deltaMB": 126.6,
+          "deltaCalls": 191,
+          "lightDelta": 0.0030000000000000027,
+          "applyWallMs": 4,
+          "applied": [
+            {
+              "ao": "pmndrs",
+              "createMs": 2.4,
+              "size": [
+                2560,
+                1440
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d_probes",
+          "label": "(d) ambient cube probe grid on the rat",
+          "gpuCost": 5.963,
+          "spread": 0.012,
+          "costError": null,
+          "drawCalls": 235,
+          "triangles": 626330,
+          "textureMB": 292.5,
+          "renderbufferMB": 18.1,
+          "gpuMB": 310.6,
+          "cpuP50": 4.5,
+          "light": 0.275,
+          "baseCost": 5.944,
+          "delta": 0.02,
+          "deltaMB": 0,
+          "deltaCalls": 0,
+          "lightDelta": 0.011999999999999955,
+          "applyWallMs": 1290,
+          "applied": [
+            {
+              "probes": 1188,
+              "dims": [
+                18,
+                6,
+                11
+              ],
+              "invalid": 286,
+              "rays": 32,
+              "spacing": [
+                0.5,
+                0.25
+              ],
+              "aoRadius": 0.5,
+              "bakeMs": 1234,
+              "raysCast": 419195,
+              "bytes": 28512,
+              "bounceMax": 1.47,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 52,
+                "lights": 10
+              }
+            }
+          ],
+          "file": {
+            "rawBytes": 28512,
+            "gzipBytes": 20121,
+            "brotliBytes": 17536
+          },
+          "probeSample": {
+            "samples": 211,
+            "usPerSample": 4.74
+          }
+        },
+        {
+          "id": "b_bake",
+          "label": "(b) vertex AO + bounce on the merged statics",
+          "gpuCost": 6.063,
+          "spread": 0.026,
+          "costError": null,
+          "drawCalls": 234,
+          "triangles": 702868,
+          "textureMB": 292.5,
+          "renderbufferMB": 18.1,
+          "gpuMB": 310.6,
+          "cpuP50": 4.7,
+          "light": 0.284,
+          "baseCost": 5.966,
+          "delta": 0.1,
+          "deltaMB": 0,
+          "deltaCalls": 0,
+          "lightDelta": 0.009000000000000008,
+          "applyWallMs": 19245,
+          "applied": [
+            {
+              "meshes": 53,
+              "verts": 174448,
+              "triangles": 90028,
+              "areaM2": 366.27,
+              "rays": 24,
+              "aoRadius": 0.3,
+              "tess": 0.25,
+              "tessMs": 181,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 52,
+                "lights": 10
+              },
+              "bakeMs": 19053,
+              "raysCast": 4344193,
+              "applyMs": 4.5,
+              "bytes": 697792,
+              "bounceMax": 19.42,
+              "meanAo": 0.4
+            }
+          ],
+          "file": {
+            "rawBytes": 697792,
+            "gzipBytes": 342991,
+            "brotliBytes": 279814
+          }
+        },
+        {
+          "id": "c_preview",
+          "label": "(c) preview: the same bake on statics split to 10 cm (the detail of a 10 cm texel lightmap; a real atlas is estimated)",
+          "gpuCost": 7.025,
+          "spread": 0.006,
+          "costError": null,
+          "drawCalls": 236,
+          "triangles": 1159975,
+          "textureMB": 292.5,
+          "renderbufferMB": 18.1,
+          "gpuMB": 310.6,
+          "cpuP50": 4.6,
+          "light": 0.281,
+          "baseCost": 5.947,
+          "delta": 1.08,
+          "deltaMB": 0,
+          "deltaCalls": 0,
+          "lightDelta": 0.009999999999999953,
+          "applyWallMs": 25114,
+          "applied": [
+            {
+              "meshes": 53,
+              "verts": 293543,
+              "triangles": 309983,
+              "areaM2": 366.27,
+              "rays": 24,
+              "aoRadius": 0.3,
+              "tess": 0.1,
+              "tessMs": 1029,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 52,
+                "lights": 10
+              },
+              "bakeMs": 23961,
+              "raysCast": 7122386,
+              "applyMs": 5.6,
+              "bytes": 1174172,
+              "bounceMax": 19.42,
+              "meanAo": 0.54
+            },
+            {
+              "texel": 0.025,
+              "texels": 901588,
+              "atlas": "1024x1024",
+              "gpuMB_rgba16f": 10.67,
+              "gpuMB_rgbm8": 5.33,
+              "fileMB_est": 1.03,
+              "bakeS_est": 116.47
+            },
+            {
+              "texel": 0.05,
+              "texels": 225397,
+              "atlas": "512x512",
+              "gpuMB_rgba16f": 2.67,
+              "gpuMB_rgbm8": 1.33,
+              "fileMB_est": 0.26,
+              "bakeS_est": 29.12
+            }
+          ]
+        },
+        {
+          "id": "all",
+          "label": "chosen set: lean N8AO half res + vertex bake + probes",
+          "gpuCost": 7.875,
+          "spread": 0.006,
+          "costError": null,
+          "drawCalls": 240,
+          "triangles": 702874,
+          "textureMB": 327.7,
+          "renderbufferMB": 7.5,
+          "gpuMB": 335.2,
+          "cpuP50": 4.7,
+          "light": 0.286,
+          "baseCost": 5.938,
+          "delta": 1.94,
+          "deltaMB": 24.6,
+          "deltaCalls": 6,
+          "lightDelta": 0.0020000000000000018,
+          "applyWallMs": 19176,
+          "applied": [
+            {
+              "ao": "n8ao_half",
+              "createMs": 0.6,
+              "size": [
+                2560,
+                1440
+              ]
+            },
+            {
+              "meshes": 53,
+              "verts": 174448,
+              "triangles": 90028,
+              "areaM2": 366.27,
+              "rays": 24,
+              "aoRadius": 0.3,
+              "tess": 0.25,
+              "tessMs": 178,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 52,
+                "lights": 10
+              },
+              "bakeMs": 18290,
+              "raysCast": 4186752,
+              "applyMs": 1.3,
+              "bytes": 697792,
+              "bounceMax": 19.42,
+              "meanAo": 0.4
+            },
+            {
+              "probes": 1188,
+              "dims": [
+                18,
+                6,
+                11
+              ],
+              "invalid": 286,
+              "rays": 32,
+              "spacing": [
+                0.5,
+                0.25
+              ],
+              "aoRadius": 0.5,
+              "bakeMs": 594,
+              "raysCast": 228096,
+              "bytes": 28512,
+              "bounceMax": 1.47,
+              "tracer": {
+                "triangles": 80598,
+                "buildMs": 52,
+                "lights": 10
+              }
+            }
+          ]
+        },
+        {
+          "id": "base_end",
+          "label": "no new lighting, measured again at the end",
+          "gpuCost": 5.928,
+          "spread": 0.018,
+          "costError": null,
+          "drawCalls": 234,
+          "triangles": 626282,
+          "textureMB": 292.5,
+          "renderbufferMB": 18.1,
+          "gpuMB": 310.6,
+          "cpuP50": 4.7,
+          "light": 0.282
+        }
+      ],
+      "consoleErrors": []
+    }
+  },
+  "shotPose": {
+    "feet": [
+      -2.1,
+      0,
+      1.01
+    ],
+    "yaw": 5,
+    "pitch": 0.44,
+    "camYaw": 2.4,
+    "arm": 0.52
+  },
+  "ratBox": {
+    "x0": 532.6075937791579,
+    "y0": 448.34834529997266,
+    "x1": 712.4360584935275,
+    "y1": 593.3878276574609,
+    "w": 1280,
+    "h": 720,
+    "visible": true,
+    "frac": 0.2014,
+    "tail": [
+      767.3,
+      437
+    ]
+  },
+  "shots": [
+    {
+      "id": "base",
+      "file": "harness/look_proof/spike/base.png",
+      "lightcheck": {
+        "mean": 0.183,
+        "dark": 0.13,
+        "verdict": "ok"
+      },
+      "meanLum": 0.1816,
+      "ratBoxLum": 0.3237,
+      "light": 0.291
+    },
+    {
+      "id": "a_n8ao",
+      "file": "harness/look_proof/spike/a_n8ao.png",
+      "lightcheck": {
+        "mean": 0.181,
+        "dark": 0.13,
+        "verdict": "ok"
+      },
+      "meanLum": 0.1797,
+      "ratBoxLum": 0.3114,
+      "light": 0.291,
+      "diffMean": 0.0019,
+      "changedShare": 0.082,
+      "lumDelta": -0.0019,
+      "ratBoxRatio": 0.962,
+      "diff": "harness/look_proof/spike/diff_a_n8ao.jpg"
+    },
+    {
+      "id": "a_n8ao_lean",
+      "file": "harness/look_proof/spike/a_n8ao_lean.png",
+      "lightcheck": {
+        "mean": 0.181,
+        "dark": 0.13,
+        "verdict": "ok"
+      },
+      "meanLum": 0.1797,
+      "ratBoxLum": 0.3115,
+      "light": 0.291,
+      "diffMean": 0.0019,
+      "changedShare": 0.081,
+      "lumDelta": -0.0019,
+      "ratBoxRatio": 0.962,
+      "diff": "harness/look_proof/spike/diff_a_n8ao_lean.jpg"
+    },
+    {
+      "id": "a_pmndrs",
+      "file": "harness/look_proof/spike/a_pmndrs.png",
+      "lightcheck": {
+        "mean": 0.181,
+        "dark": 0.13,
+        "verdict": "ok"
+      },
+      "meanLum": 0.1798,
+      "ratBoxLum": 0.314,
+      "light": 0.291,
+      "diffMean": 0.0019,
+      "changedShare": 0.059,
+      "lumDelta": -0.0018,
+      "ratBoxRatio": 0.97,
+      "diff": "harness/look_proof/spike/diff_a_pmndrs.jpg"
+    },
+    {
+      "id": "d_probes",
+      "file": "harness/look_proof/spike/d_probes.png",
+      "lightcheck": {
+        "mean": 0.183,
+        "dark": 0.13,
+        "verdict": "ok"
+      },
+      "meanLum": 0.1816,
+      "ratBoxLum": 0.322,
+      "light": 0.291,
+      "diffMean": 0.0001,
+      "changedShare": 0.002,
+      "lumDelta": 0,
+      "ratBoxRatio": 0.995,
+      "diff": "harness/look_proof/spike/diff_d_probes.jpg"
+    },
+    {
+      "id": "b_bake",
+      "file": "harness/look_proof/spike/b_bake.png",
+      "lightcheck": {
+        "mean": 0.179,
+        "dark": 0.14,
+        "verdict": "ok"
+      },
+      "meanLum": 0.1777,
+      "ratBoxLum": 0.3224,
+      "light": 0.291,
+      "diffMean": 0.004,
+      "changedShare": 0.12,
+      "lumDelta": -0.0039,
+      "ratBoxRatio": 0.996,
+      "diff": "harness/look_proof/spike/diff_b_bake.jpg"
+    },
+    {
+      "id": "c_preview",
+      "file": "harness/look_proof/spike/c_preview.png",
+      "lightcheck": {
+        "mean": 0.179,
+        "dark": 0.14,
+        "verdict": "ok"
+      },
+      "meanLum": 0.1778,
+      "ratBoxLum": 0.3226,
+      "light": 0.291,
+      "diffMean": 0.0039,
+      "changedShare": 0.106,
+      "lumDelta": -0.0038,
+      "ratBoxRatio": 0.997,
+      "diff": "harness/look_proof/spike/diff_c_preview.jpg"
+    },
+    {
+      "id": "all",
+      "file": "harness/look_proof/spike/all.png",
+      "lightcheck": {
+        "mean": 0.176,
+        "dark": 0.14,
+        "verdict": "ok"
+      },
+      "meanLum": 0.1755,
+      "ratBoxLum": 0.3083,
+      "light": 0.291,
+      "diffMean": 0.0062,
+      "changedShare": 0.215,
+      "lumDelta": -0.0061,
+      "ratBoxRatio": 0.952,
+      "diff": "harness/look_proof/spike/diff_all.jpg"
+    }
+  ],
+  "loadAtEnd": 3.17
+}

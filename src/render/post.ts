@@ -7,6 +7,7 @@ import {
   EffectComposer,
   EffectPass,
   NoiseEffect,
+  type Pass,
   RenderPass,
   SMAAEffect,
   SMAAPreset,
@@ -173,6 +174,23 @@ export class PostStack {
       this.smaaPass.renderToScreen = opts.smaa;
     }
     if (typeof opts.bloom === 'boolean') this.bloom.blendMode.opacity.value = opts.bloom ? 1 : 0;
+  }
+
+  /** P2B-004 lighting spike (debug only, `region('lightSpike')`): extra passes after the render pass, or none. */
+  private spikePasses: Pass[] = [];
+  debugSpikePasses(passes: Pass[]): void {
+    for (const p of this.spikePasses) {
+      this.composer.removePass(p);
+      p.dispose();
+    }
+    // A spike pass may have rewired the composer's depth textures: drop them all so the next state starts from the plain stack.
+    const c = this.composer as unknown as { inputBuffer: THREE.WebGLRenderTarget; deleteDepthTexture(): void };
+    if (c.inputBuffer.depthTexture) {
+      c.deleteDepthTexture();
+      c.inputBuffer.dispose();
+    }
+    this.spikePasses = passes;
+    passes.forEach((p, i) => this.composer.addPass(p, 1 + i));
   }
 
   render(dt: number): void {

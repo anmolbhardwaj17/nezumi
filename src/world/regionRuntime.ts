@@ -2292,6 +2292,15 @@ export class RegionRuntime {
       }
       return out;
     }
+    // Debug only (P2B-004 lighting spike, off unless called): AO, vertex bake and probe options, measured by
+    // harness/bin/lightspike.mjs. Loaded on demand, so normal play never fetches it.
+    if (cmd === 'lightSpike' && this.world && this.built) {
+      const world = this.world;
+      const built = this.built;
+      return import('../render/lightSpike').then((m) =>
+        m.lightSpike({ renderer: this.render.renderer, scene: world.scene, camera: world.camera, root: built.root, rat: this.player?.model.mesh ?? null, post: this.render.debugPostStack(), region: built.id }, a),
+      );
+    }
     if (cmd === 'drawToggle' && this.world) {
       // Debug (P2B-003): hide draws whose drawStats label matches `match` (visible false) or show them again (visible true).
       return toggleDraws(this.world.scene, String(a['match'] ?? '^$'), a['visible'] === true);
