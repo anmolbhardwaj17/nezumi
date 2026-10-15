@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type * as THREE from 'three';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
@@ -15,9 +15,6 @@ import type { PlayerView } from './guard';
 import type { AiState } from './brain';
 import type { Movement } from './tuning';
 import { cornersOf, type SearchCandidate } from './search';
-
-// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const AMBIENT = 0.195; // indoor night (ambientFromLook of the lab look)
 const DT = 1 / 60;

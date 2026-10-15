@@ -1,10 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../../core/events';
 import { Guard, SEAT } from './guard';
 import { guardLookKey } from './guard';
 import { resolveSpawn, type ActorSpawn } from './spawn';
-
-vi.setConfig({ testTimeout: 30_000 });
 
 // P2-034: a guard on a seat (M10's night cook drinking at the counter): he sits while calm at home, keeps his senses (with
 // his eyes lower), swivels to the seat's yaw, gets up when something makes him suspicious and sits down again once home.

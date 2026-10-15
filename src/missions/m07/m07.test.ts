@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { Gnawable } from '../../systems/gnaw';
@@ -11,8 +11,6 @@ import { scriptHostDefaults } from '../runtime/testHost';
 import { COOK_ID, EV, KOBU_AT, M07, NEVER_SPOTTED, PAPER, SPOTTED_KEY, STRING } from './data';
 import { composeFinale, createM07Script, FINALE_ID } from './script';
 import { insideCage } from './traps';
-
-vi.setConfig({ testTimeout: 30_000 });
 
 function setup(opts: { fresh?: boolean; current?: string; done?: string[]; region?: string; feet?: Vec3Tuple } = {}) {
   const bus = new EventBus<GameEvents>();

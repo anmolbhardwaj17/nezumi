@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../../core/events';
 import { InputManager } from '../../core/input';
 import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
@@ -7,8 +7,6 @@ import { PhysicsWorld } from '../../physics/world';
 import { activeMove, LANDING, MOVE } from './moveTuning';
 import { PlayerSystem } from './player';
 import type { KillVolume, VerbContext } from './verbs';
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 beforeAll(async () => {
   await initRapier();

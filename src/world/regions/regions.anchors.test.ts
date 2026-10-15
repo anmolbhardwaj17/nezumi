@@ -30,7 +30,7 @@ describe('region anchors match harness/data/regions.json', () => {
       } finally {
         built.dispose();
       }
-    }, 30_000); // a full region build (the den timed out once at the 5 s default under a heavy parallel load, P2-090)
+    });
   }
 
   it('every link in regions.json points at a region that is defined', () => {
@@ -54,5 +54,5 @@ describe('region anchors match harness/data/regions.json', () => {
         built.dispose();
       }
     }
-  }, 30_000); // builds every region (about 4 s alone, over 5 s under a parallel test load)
+  });
 });

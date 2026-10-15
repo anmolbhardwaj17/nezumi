@@ -28,7 +28,7 @@ describe('ingest.mjs packs roughness into the normal map (P2B-008)', () => {
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) px.fill(x % 32 < 2 || y % 32 < 2 ? 40 : 120 + ((x * 7 + y * 13) % 90), (y * 256 + x) * 3, (y * 256 + x) * 3 + 3);
     await sharp(px, { raw: { width: 256, height: 256, channels: 3 } }).png().toFile(path.join(SCRATCH, 'assets_inbox', 'tex_rough_test.png'));
     out = run();
-  }, 60000);
+  });
   afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
 
   it('writes the field into the normal map alpha and records it in the manifest', async () => {

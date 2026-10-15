@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
@@ -13,7 +13,6 @@ import { GuardSystem } from './guards';
 import type { PlayerView } from './guard';
 
 // The real lab (physics, navmesh, lights) headless, with the flashlight officer (P2-020).
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const AMBIENT = 0.195;
 const DT = 1 / 60;

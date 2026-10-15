@@ -1,4 +1,6 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { measureCpu, type CpuCost } from '../../../testing/cpuBudget';
+import { BUDGETS, medianUnits } from '../../../testing/budgets';
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../../../core/events';
 import { REGION_DEFS } from '../../../data/regions';
@@ -38,8 +40,6 @@ import {
   VENDING_GAPS,
 } from './layout';
 import { SHOTENGAI_PREFABS } from './props';
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 beforeAll(async () => {
   await initRapier();
@@ -135,8 +135,11 @@ describe('shotengai build', () => {
   it('builds in every variant with every anchor; rain adds the drips ambience; under the light budget', async () => {
     const def = REGION_DEFS['shotengai'];
     if (!def) throw new Error('no def');
+    const costs: CpuCost[] = [];
     for (const v of [RAIN, { time: 'night', weather: 'heavy_rain', era: 'present' }, { time: 'night', weather: 'clear', era: 'present' }, { time: 'day', weather: 'clear', era: 'present' }] as RegionVariant[]) {
-      const built = await shotengai.build(ctx, v);
+      const cost = await measureCpu(() => shotengai.build(ctx, v));
+      costs.push(cost);
+      const built = cost.value;
       try {
         expect(missingAnchors(def, built)).toEqual([]);
         expect(built.indoor).toBe(true);
@@ -148,6 +151,9 @@ describe('shotengai build', () => {
         built.dispose();
       }
     }
+    // P2B-108: the build speed in CPU time against a calibration loop (a busy machine does not move it, a 3x slower build fails).
+    const m = medianUnits(costs);
+    expect(m.units, `median build of ${costs.length} variants: ${m.detail}`).toBeLessThanOrEqual(BUDGETS.regionBuild.shotengai);
   });
 
   it('every drawn mesh belongs to one half: the west group holds only x < 20, the east only x >= 20', async () => {

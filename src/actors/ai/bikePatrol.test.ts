@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
@@ -16,7 +16,6 @@ import type { PlayerView } from './guard';
 import type { ActorSpawn } from './spawn';
 
 // The bicycle patrol (P2-020) headless on the real arcade: colliders, navmesh, lights, the officer's brain and ride.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const DT = 1 / 60;
 /** About the arcade's night ambient (the browser scenario reads the real one). */

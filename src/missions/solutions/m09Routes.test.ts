@@ -10,7 +10,7 @@ import type { Vec3Tuple } from '../../core/events';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { alongStrip, COVER, cupToGap, CUP_FRONT, GAP_OUT, gapToNoren, NOREN, stripToCup, toCover } from './m09Routes';
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 60_000 });
+vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 let arcade: BuiltRegion;
 
 beforeAll(async () => {

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../../core/events';
 import { InputManager } from '../../core/input';
 import { boxFromBounds } from '../../physics/colliders';
@@ -13,8 +13,6 @@ import { CameraRig, type CameraProbe } from './cameraRig';
 import { PlayerSystem } from './player';
 import { newRear, REAR, stepRear, type RearInput, type RearState } from './rear';
 import type { VerbContext } from './verbs';
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 beforeAll(async () => {
   await initRapier();

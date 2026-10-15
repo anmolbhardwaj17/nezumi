@@ -2,13 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import manifest from '../../public/assets/manifest.json';
 import { TEXTURE_MATERIALS } from '../data/materials';
 import type { TextureId } from './ids.generated';
 import { ROUGHNESS_LEVELS, fieldStats, roughnessField, roughnessSpecFor } from './roughnessField';
-
-vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * P2B-008: ingest.mjs packs a roughness field (made from the albedo) into the alpha of every texture's normal map. The pure

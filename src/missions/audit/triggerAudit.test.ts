@@ -14,7 +14,7 @@ import { MISSION_DEFS } from '../defs/index';
 import type { MissionDef, MissionScriptHost } from '../runtime/def';
 import { auditMission, formatTable, TRIGGER_FLOOR, violations, type RegionFacts, type ScriptAdds, type TriggerRow } from './triggerAudit';
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 });
+vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
 /**
  * P2-172 trigger audit (`node harness/bin/triggers.mjs [M01,M02,...]` runs this file and prints the table). Lists every place the

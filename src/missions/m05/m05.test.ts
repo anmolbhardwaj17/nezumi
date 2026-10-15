@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
@@ -11,8 +11,6 @@ import { scriptHostDefaults } from '../runtime/testHost';
 import { hoseStream } from '../../actors/human/hoseJet';
 import { CAT_ID, HOSE_ZONE, M05, SWEEPER_ID, SWEEPER_SPAWN } from './data';
 import { composeFinale, createM05Script, FINALE_ID, hoseZone } from './script';
-
-vi.setConfig({ testTimeout: 30_000 });
 
 function setup(opts: { fresh?: boolean; current?: string; done?: string[]; region?: string; feet?: Vec3Tuple } = {}) {
   const bus = new EventBus<GameEvents>();

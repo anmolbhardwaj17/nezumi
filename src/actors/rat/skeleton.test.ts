@@ -1,13 +1,10 @@
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { neutralPose, solveGait } from './gait';
 import { RAT_VARIANT_IDS, RAT_VARIANTS } from './params';
 import { RatModel } from './ratModel';
 import { boneKind, buildRatSkeleton, RAT_BODY_LENGTH, TAIL_BL, tailRadius } from './skeleton';
 import { chainShares, limitInfluences, polylineLengths, polylineParam, smoothSkin } from './skinning';
-
-// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 describe('rat skeleton (P2-051)', () => {
   it('every variant has the anatomy rig: skull, jaw, neck, spine, shoulders, hips, 3 bone front legs, 4 bone hind legs, tail', () => {
@@ -83,7 +80,7 @@ describe('rat skeleton (P2-051)', () => {
       expect(tipR).toBeLessThanOrEqual(0.2 * tailRadius(0));
       m.dispose();
     }
-  }, 60_000);
+  });
 });
 
 describe('rat skinning (P2-051)', () => {
@@ -153,7 +150,7 @@ describe('rat skinning (P2-051)', () => {
       expect(m.anatomy().maxInfluences).toBeLessThanOrEqual(4);
       m.dispose();
     }
-  }, 60_000);
+  });
 
   it('bending any spine bone 30 degrees (flex, extend, either side) stretches no triangle edge past 2x its rest length', () => {
     for (const id of RAT_VARIANT_IDS) {
@@ -218,7 +215,7 @@ describe('rat skinning (P2-051)', () => {
       expect(worst, worstAt).toBeLessThan(2);
       m.dispose();
     }
-  }, 120_000);
+  });
 
   it('the pose adapter keeps the old joints: chest pitch bends the front spine, the head turns on neck and skull', () => {
     const m = new RatModel('haru');

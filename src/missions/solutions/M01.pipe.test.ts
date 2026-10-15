@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { InputManager } from '../../core/input';
 import { initRapier } from '../../physics/rapier';
@@ -16,7 +16,6 @@ import { Pilot, type PilotDeps } from '../../debug/autopilot/runner';
 import type { AutopilotDebug, Step } from '../../debug/autopilot/types';
 import { M01_SOLUTION } from './M01.solution';
 
-vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 });
 const DT = 1 / 60;
 let built: BuiltRegion;
 

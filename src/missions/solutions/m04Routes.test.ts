@@ -11,7 +11,7 @@ import type { BuiltRegion } from '../../world/region';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { CARD_LAND, denToPipe, routeADrop, routeALine, routeAUp } from './m04Routes';
 
-vi.setConfig({ testTimeout: 240_000, hookTimeout: 60_000 });
+vi.setConfig({ testTimeout: 240_000 }); // above the vite.config.ts default (P2B-108)
 let denBuilt: BuiltRegion;
 let arcade: BuiltRegion;
 

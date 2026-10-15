@@ -12,7 +12,7 @@ import { driveRoute, LOADED_TIMINGS } from './headless';
 import { routeADrop, routeALine, routeAUp } from './m04Routes';
 import { ALLEY_MOUTH, cratesPastCat, MEET, routeBToAlley, routeOverFlood } from './m05Routes';
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 60_000 });
+vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 let arcade: BuiltRegion;
 let alley: BuiltRegion;
 

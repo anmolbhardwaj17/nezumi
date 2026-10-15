@@ -35,7 +35,7 @@ describe('ears are seated in the head (P2-082)', () => {
       m.dispose();
     }
     expect(problems, rows.join('\n')).toEqual([]);
-  }, 60_000);
+  });
 });
 
 /**
@@ -81,5 +81,5 @@ describe('the ear mound never overhangs the head (P2-082)', () => {
       m.dispose();
     }
     expect(problems, rows.join('\n')).toEqual([]);
-  }, 60_000);
+  });
 });

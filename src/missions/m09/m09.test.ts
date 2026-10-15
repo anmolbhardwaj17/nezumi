@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import type { GuardAct, GuardInfo } from '../../actors/ai/guard';
 import type { Interactable } from '../../systems/interact';
@@ -11,8 +11,6 @@ import { scriptHostDefaults } from '../runtime/testHost';
 import { CAPSULE } from '../m04/capsule';
 import { BIKE_CHECK, CANS, EV, M09, MACHINE_SEARCH, MORI_ID, OFFICER_ID, SUSPICIOUS_KEY, WRAPPER_CUT } from './data';
 import { composeFinale, composeSuspicious, createM09Script, CUT_TIMES, FINALE_ID, M09_COMPOSED, moriBarks } from './script';
-
-vi.setConfig({ testTimeout: 30_000 });
 
 const anchor = (n: string): Vec3Tuple => SHOTENGAI_ANCHORS[n]?.pos as Vec3Tuple;
 const ORDER: string[] = [M09.watch, M09.wrapper, M09.lure, M09.capsule, M09.hide, M09.escape, M09.end];

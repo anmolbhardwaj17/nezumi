@@ -46,7 +46,7 @@ describe('clip poses keep the body whole (P2-053)', () => {
       }
       m.dispose();
       expect(problems).toEqual([]);
-    }, 60_000);
+    });
   }
 
   it('land_roll curls into a ball: nose to rump at mid roll is 60% of standing or less, on Haru and Gonzo', () => {
@@ -119,7 +119,7 @@ describe('props stay clear of the head and body (P2-084)', () => {
       m.dispose();
       expect(problems, rows.join('\n')).toEqual([]);
       expect(minHead).toBeGreaterThanOrEqual(CORD_HEAD);
-    }, 60_000);
+    });
   }
 
   it('the check fails a deliberately bad pose: the old forward peak (head on the cord line, back curled 0.55)', () => {
@@ -160,7 +160,7 @@ describe('props stay clear of the head and body (P2-084)', () => {
       }
       m.dispose();
       expect(problems, rows.join('\n')).toEqual([]);
-    }, 60_000);
+    });
   }
 
   it('a ledge box through the chest reads as negative body clearance', () => {

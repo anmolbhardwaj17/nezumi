@@ -1,4 +1,6 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { measureCpu, type CpuCost } from '../../../testing/cpuBudget';
+import { BUDGETS, medianUnits } from '../../../testing/budgets';
 import type { Vec3Tuple } from '../../../core/events';
 import { REGION_DEFS } from '../../../data/regions';
 import { initRapier } from '../../../physics/rapier';
@@ -40,9 +42,6 @@ import {
   TOWEL_CLIMB,
 } from './layout';
 import { KITCHEN_PREFABS } from './props';
-
-// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 beforeAll(async () => {
   await initRapier();
@@ -163,8 +162,11 @@ describe('kitchen build', () => {
   it('builds in every variant, with every anchor, and disposes', async () => {
     const def = REGION_DEFS['ramen_kitchen'];
     if (!def) throw new Error('no def');
+    const costs: CpuCost[] = [];
     for (const v of [NIGHT, { time: 'night', weather: 'clear', era: 'present' }, { time: 'day', weather: 'clear', era: 'present' }, { time: 'day', weather: 'rain', era: 'past' }] as RegionVariant[]) {
-      const built = await ramenKitchen.build(ctx, v);
+      const cost = await measureCpu(() => ramenKitchen.build(ctx, v));
+      costs.push(cost);
+      const built = cost.value;
       try {
         expect(missingAnchors(def, built)).toEqual([]);
         expect(built.indoor).toBe(true);
@@ -178,6 +180,9 @@ describe('kitchen build', () => {
         built.dispose();
       }
     }
+    // P2B-108: the build speed in CPU time against a calibration loop (a busy machine does not move it, a 3x slower build fails).
+    const m = medianUnits(costs);
+    expect(m.units, `median build of ${costs.length} variants: ${m.detail}`).toBeLessThanOrEqual(BUDGETS.regionBuild.ramen_kitchen);
   });
 
   it('the past has no rice cooker and a kitten basket, the present the opposite', async () => {

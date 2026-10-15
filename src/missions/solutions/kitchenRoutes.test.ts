@@ -11,7 +11,7 @@ import { driveRoute, LOADED_TIMINGS } from './headless';
 import { rackUp, stoveBack, stoveEast, stoveUp } from './kitchenRoutes';
 import { goto } from '../../debug/autopilot/steps';
 
-vi.setConfig({ testTimeout: 180_000, hookTimeout: 60_000 });
+vi.setConfig({ testTimeout: 180_000 }); // above the vite.config.ts default (P2B-108)
 let built: BuiltRegion;
 
 beforeAll(async () => {

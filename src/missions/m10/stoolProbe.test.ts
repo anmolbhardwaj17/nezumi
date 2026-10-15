@@ -8,7 +8,7 @@ import type { BuiltRegion } from '../../world/region';
 import { candleCollider, m10Colliders } from './props';
 import { stoolApproach, type StoolApproach } from './stoolProbe';
 
-vi.setConfig({ testTimeout: 240_000, hookTimeout: 60_000 });
+vi.setConfig({ testTimeout: 240_000 }); // above the vite.config.ts default (P2B-108)
 
 /**
  * P2-175: the jump onto M10's empty stool with plain inputs (the stick held at the cushion, jump pressed at a distance and

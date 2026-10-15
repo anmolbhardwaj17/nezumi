@@ -1,4 +1,6 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { measureCpu, type CpuCost } from '../../../testing/cpuBudget';
+import { BUDGETS, medianUnits } from '../../../testing/budgets';
 import type { Vec3Tuple } from '../../../core/events';
 import { REGION_DEFS } from '../../../data/regions';
 import { findBalance } from '../../../actors/player/balance';
@@ -39,8 +41,6 @@ import {
   WEST_LANDING,
 } from './layout';
 import { BACK_ALLEY_PREFABS } from './props';
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 beforeAll(async () => {
   await initRapier();
@@ -167,8 +167,11 @@ describe('back alley build', () => {
       { time: 'night', weather: 'clear', era: 'past' },
       { time: 'day', weather: 'clear', era: 'present' },
     ];
+    const costs: CpuCost[] = [];
     for (const v of variants) {
-      const built = await backAlley.build(ctx, v);
+      const cost = await measureCpu(() => backAlley.build(ctx, v));
+      costs.push(cost);
+      const built = cost.value;
       try {
         expect(missingAnchors(def, built)).toEqual([]);
         const flooded = v.weather === 'heavy_rain' || v.weather === 'storm';
@@ -182,6 +185,9 @@ describe('back alley build', () => {
         built.dispose();
       }
     }
+    // P2B-108: the build speed in CPU time against a calibration loop (a busy machine does not move it, a 3x slower build fails).
+    const m = medianUnits(costs);
+    expect(m.units, `median build of ${costs.length} variants: ${m.detail}`).toBeLessThanOrEqual(BUDGETS.regionBuild.back_alley);
   });
 
   it('physics: the landing, AC tops, crates, vent ledge and stairs landing are where the routes need them', async () => {

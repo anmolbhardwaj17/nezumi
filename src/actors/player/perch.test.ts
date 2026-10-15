@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { EventBus, type GameEvents } from '../../core/events';
 import { InputManager } from '../../core/input';
@@ -14,8 +14,6 @@ import { setMovePreset } from './moveTuning';
 import { PERCH, perchVelocity } from './perch';
 import { PlayerSystem } from './player';
 import type { VerbContext } from './verbs';
-
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 /**
  * P2-179: a rat perched on the corner of the kitchen's low spice board (its centre about 2 cm past the board's face, as the

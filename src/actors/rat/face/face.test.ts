@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { RatAnimator } from '../animator';
 import { earGap } from '../clips/probe';
 import { RAT_VARIANT_IDS } from '../params';
@@ -7,8 +7,6 @@ import { BLEND, FaceBlend } from './blend';
 import { BlinkClock } from './blink';
 import { clampGaze, FACE, RatFace } from './faceRig';
 import { blinkSpec, channelRange, FACE_CHANNELS, FACE_PRESETS, resolvePreset } from './presets';
-
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 describe('blinks (P2-073)', () => {
   it('a calm rat blinks every 2 to 6 s over a long sample, for every variant', () => {

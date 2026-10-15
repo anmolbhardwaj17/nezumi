@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import type { GuardInfo, GuardSeat } from '../../actors/ai/guard';
 import type { ColliderDesc } from '../../physics/colliders';
@@ -9,8 +9,6 @@ import type { MissionCookOptions, MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { COOK_ID, DISH_ID, EV, GRADE_A, GRADE_A_KEY, LOOK_RADIO, M10, TAKE } from './data';
 import { COMPOSED, createM10Script, STOVE_COOK } from './script';
-
-vi.setConfig({ testTimeout: 30_000 });
 
 function setup(opts: { current?: string; done?: string[]; region?: string } = {}) {
   const bus = new EventBus<GameEvents>();

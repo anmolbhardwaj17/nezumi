@@ -49,7 +49,7 @@ describe('ingest.mjs full screen art quality (P2-080)', () => {
     const run = spawnSync(process.execPath, [path.join(ROOT, 'harness', 'bin', 'ingest.mjs')], { env: { ...process.env, NEZUMI_ROOT: SCRATCH }, encoding: 'utf8' });
     out = `${run.stdout}${run.stderr}`;
     manifest = JSON.parse(fs.readFileSync(path.join(SCRATCH, 'public', 'assets', 'manifest.json'), 'utf8'));
-  }, 60000);
+  });
   afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
 
   it.each(['keyart_test', 'backdrop_test'])('%s is upscaled to 2560 wide at quality 94 and stays under 1.5 MB', async (id) => {

@@ -32,7 +32,7 @@ import { pantryUp, pipeToNest } from './m07Routes';
 import { binUp, cupToUmbrella } from './m09Routes';
 import { backShelfCheese, benchUp, saltUp } from './m10Routes';
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 120_000 });
+vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
 /**
  * P2-173: every hidden cheese of the built missions can be reached by a player. Each wedge gets a route (input only, the real

@@ -1,13 +1,10 @@
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { RatAnimator } from './animator';
 import { makeChain, makeSunglasses } from './cosmetics';
 import { neutralPose, solveGait } from './gait';
 import { RAT_VARIANT_IDS, RAT_VARIANTS, resolveRatParams } from './params';
 import { RatModel, SOCKET_NAMES } from './ratModel';
-
-// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 describe('RatModel', () => {
   it('builds every variant as one skinned mesh with valid skin data', () => {
@@ -28,7 +25,7 @@ describe('RatModel', () => {
       expect(g.groups.length).toBe(2);
       m.dispose();
     }
-  }, 30_000); // builds the smooth mesh of every variant; about 1 s alone, over 5 s under a parallel verify load
+  });
 
   it('is smooth shaded: shared vertices and neighbouring normals that barely turn (no facets)', () => {
     for (const id of RAT_VARIANT_IDS) {

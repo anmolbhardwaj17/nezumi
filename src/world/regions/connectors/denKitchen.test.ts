@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initRapier } from '../../../physics/rapier';
 import { PhysicsWorld } from '../../../physics/world';
 import { QUALITY_PRESETS } from '../../../render/quality';
@@ -8,8 +8,6 @@ import type { V3 } from '../../prefabs/parts';
 import { connDenKitchen } from './denKitchen';
 import { BEND_R, CAVITY, CONNECTOR_ANCHORS, DRIP_SPEC, FOOTING, GRATE, LINE, PIPE, PIPE_A, PIPE_C, SHELF, SLAB, STACK, STEP, TROUGH } from './denKitchenLayout';
 import * as THREE from 'three';
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 beforeAll(async () => {
   await initRapier();

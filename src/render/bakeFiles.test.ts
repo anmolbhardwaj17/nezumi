@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { REGION_LOADERS } from '../world/regions';
 import type { RegionModule } from '../world/region';
 import { QUALITY_PRESETS } from './quality';
@@ -14,7 +14,6 @@ import { applyBake } from './bake';
  * is built here in Node (present era, clear: weather never changes a bake) and its layout hash compared with the file's.
  * A stale file fails with the command that bakes it again.
  */
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const DIR = path.resolve(__dirname, '..', 'data', 'bake');
 const files = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter((f) => f.endsWith('.bin')) : [];

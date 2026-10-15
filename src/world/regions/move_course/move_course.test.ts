@@ -1,11 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { QUALITY_PRESETS } from '../../../render/quality';
 import type { BoxColliderDesc } from '../../../physics/colliders';
 import { moveCourse } from './index';
 import { PROOF_ANCHORS, SLALOM, SNAG, SNAG_ANCHORS, STATIONS, STATION_GROUPS, type Vec3 } from './layout';
-
-// Heavy builds (rat meshes, whole regions): 3 to 4 s alone, slower when the suite runs beside a verify build.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 /** TECH.md "How it is measured": the stations the course must have (ids in layout.ts; a group counts for its members). */
 const TECH_STATIONS = [

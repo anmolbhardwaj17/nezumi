@@ -1,10 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { FootPlanner, FOOT_GAITS, pairLag, type FootEvent, type GroundFn, type PlanInput } from './feet';
 import { measureFootSlide, measureGallop, measureLook, measureTail, measureTurn } from './lab/anatomyProbe';
 import { labGround, stepLevel } from './lab/gaitCourse';
 import { LookChooser } from './lookTargets';
-
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const flat: GroundFn = () => ({ y: 0, nx: 0, ny: 1, nz: 0 });
 const HOMES = [

@@ -1,10 +1,8 @@
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { RatModel } from './ratModel';
 import { ratBodyField } from './ratShape';
 import { lensFrame, makeSunglasses, SUNGLASSES, sunglassesPieces } from './sunglasses';
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 /**
  * P2-154: Haru's sunglasses stand clear of his face. In socket space (the `eyes` socket of the rest pose) every lens

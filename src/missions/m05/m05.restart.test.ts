@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { SaveStore } from '../../meta/save';
@@ -8,8 +8,6 @@ import { M05_MISSION } from '../defs/M05';
 import { MissionRuntime, type DialogueHost, type MissionHost } from '../runtime/mission';
 import type { LinkSpot } from '../runtime/triggers';
 import { CAT_CALM, CAT_ID, M05 } from './data';
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 /**
  * P2-173: "The cat never stirs" through the real mission runtime and M05's def: the script is remade on a checkpoint restart,

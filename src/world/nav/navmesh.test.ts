@@ -5,15 +5,11 @@ import { boxFromBounds } from '../../physics/colliders';
 import type { Vec3Tuple } from '../../core/events';
 import { HumanNav, HUMAN_AGENT, addObstacle, buildHumanNav, colliderBounds, humanNavConfig, navInputFromRegion, type NavInput, type Tris } from './navmesh';
 import { initNav } from './recast';
+import { describeCost, measureCpu, withinBudget } from '../../testing/cpuBudget';
+import { BUDGETS, NAV_ROOM } from '../../testing/budgets';
 
 beforeAll(async () => {
   await initNav();
-});
-
-const floorQuad = (x0: number, z0: number, x1: number, z1: number, y = 0): Tris => ({
-  positions: [x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1],
-  // (0,2,1) faces up: cross((x1-x0,0,0), (x1-x0,0,z1-z0)) points down, so reverse it.
-  indices: [0, 2, 1, 0, 3, 2],
 });
 
 describe('nav input', () => {
@@ -48,13 +44,7 @@ describe('nav input', () => {
 });
 
 describe('navmesh on a flat room with one table and a tall fridge', () => {
-  const input: NavInput = {
-    floors: floorQuad(0, 0, 8, 6),
-    obstacles: [
-      { min: [3, 0, 2], max: [5, 0.75, 4] }, // table
-      { min: [6.5, 0, 0.2], max: [7.5, 1.8, 1.2] }, // fridge, 1.8 m: a hollow box would leave an island inside
-    ],
-  };
+  const input: NavInput = NAV_ROOM;
   let nav: HumanNav;
   beforeAll(() => {
     const n = buildHumanNav(input);
@@ -62,9 +52,10 @@ describe('navmesh on a flat room with one table and a tall fridge', () => {
     nav = n;
   });
 
-  it('builds polygons quickly', () => {
+  it('builds polygons quickly (in CPU time against a calibration loop, so a busy machine does not fail it: P2B-108)', async () => {
     expect(nav.info.polygons).toBeGreaterThan(4);
-    expect(nav.info.buildMs).toBeLessThan(200);
+    const cost = await measureCpu(() => buildHumanNav(input)?.dispose(), { repeat: BUDGETS.navRoom.repeat });
+    expect(withinBudget(cost, BUDGETS.navRoom.units), describeCost(`${BUDGETS.navRoom.repeat} navmesh builds`, cost, BUDGETS.navRoom.units)).toBe(true);
   });
 
   it('routes around the table without a segment through its footprint (grown by the agent radius)', () => {

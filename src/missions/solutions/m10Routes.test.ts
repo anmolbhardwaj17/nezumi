@@ -15,7 +15,7 @@ import { candleCollider, m10Colliders, STOOL_TOP } from '../m10/props';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { backShelfCheese, CUP_SIDE, matToPipe, saltDown, saltUp, stoolDown, stoolUp, stoveToMat, STOOL_WAIT } from './m10Routes';
 
-vi.setConfig({ testTimeout: 240_000, hookTimeout: 60_000 });
+vi.setConfig({ testTimeout: 240_000 }); // above the vite.config.ts default (P2B-108)
 
 /**
  * P2-034: M10's routes on a loaded page's frame timing, headless (the real player and Pilot in the regions' colliders plus

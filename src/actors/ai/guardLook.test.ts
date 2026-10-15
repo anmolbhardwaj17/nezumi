@@ -5,8 +5,6 @@ import { buildGuardLook, Guard, guardLookKey } from './guard';
 import { GuardSystem } from './guards';
 import { resolveSpawn, type ActorSpawn } from './spawn';
 
-vi.setConfig({ testTimeout: 30_000 });
-
 // P2-164: a guard's body, cone and stomp shadow can be built ahead (a connector trip's background compile) and taken by
 // the spawn they were built for.
 const COOK: ActorSpawn = { id: 'cook', archetype: 'night_cook', at: 'a', overrides: { walkSpeed: 0.85, fillRate: 1.3 } };
