@@ -1,3 +1,4 @@
+import { gradeLiftProblems, type GradeLift } from '../render/grade';
 import { LINE_GAP_SEC, lineSeconds, type DialogueLine } from './dialogue';
 
 /**
@@ -160,6 +161,12 @@ export interface ShotDef {
    */
   exposure?: number;
   /**
+   * P7-097: a render only grade lift for this shot, layered on the region's grade (`GradeLift`: toe and gain open the darks
+   * of a dim night shot and keep its tints; e.g. `{gain: [1.15, 1.15, 1.15], toe: 0.1}`). Cut on with the shot, off at the
+   * next shot without one and at the end. Never changes lights, so the stealth light level is untouched.
+   */
+  grade?: GradeLift;
+  /**
    * P2-121: the shot hands over to play (the intro's last shot, on the follow camera's framing): after its last line the
    * subtitle tilt eases out, so its last frame is the camera play starts with.
    */
@@ -262,6 +269,7 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (a.do === 'hold' && (!a.hold || a.hold.item === undefined || isPlayerName(a.who))) out.push(`${s.id}: hold needs a cast rat and an item (or item null)`);
     }
     if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= 2)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to 2`);
+    if (s.grade !== undefined) out.push(...gradeLiftProblems(s.grade, `${s.id}: grade`));
   }
   return out;
 }

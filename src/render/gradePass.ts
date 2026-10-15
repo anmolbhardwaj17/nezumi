@@ -10,6 +10,8 @@ import type { RegionVariant } from './look';
 import {
   buildLut,
   GradeFader,
+  liftGrade,
+  liftKey,
   LUT_SIZE,
   mergeGrade,
   mixLut,
@@ -18,6 +20,7 @@ import {
   resolveGrade,
   SNAPSHOT_KEY,
   type Grade,
+  type GradeLift,
 } from './grade';
 
 const N = LUT_SIZE;
@@ -119,6 +122,8 @@ export class GradeRuntime {
   private variant: RegionVariant | null = null;
   /** P7-097 hook: a cutscene or end card grade over the region's (null: the region's own). */
   private override: { key: string; grade: Grade } | null = null;
+  /** P7-097: a lift on whatever grade is up (a dim cutscene shot, the end card's scene), null: none. */
+  private lift: GradeLift | null = null;
   /** Last LUT build in ms (debug). */
   lastBuildMs = 0;
   /** False on Low and with `?grade=off`: keys and the fade are tracked (the probe), no LUT is built. */
@@ -144,18 +149,20 @@ export class GradeRuntime {
       const t0 = performance.now();
       const data = buildLut(grade);
       this.lastBuildMs = Math.round((performance.now() - t0) * 100) / 100;
-      e = { data, tex: makeTexture(data, key), grade, used: 0 };
+      // Marked as used before the eviction (P7-097): a new entry with `used` 0 was the oldest and was evicted at once when
+      // the cache was full, so its key drew the identity LUT (no grade at all).
+      e = { data, tex: makeTexture(data, key), grade, used: ++this.use };
       this.cache.set(key, e);
       if (renderer) renderer.initTexture(e.tex);
-      this.evict();
+      this.evict(key);
     }
     e.used = ++this.use;
     return e;
   }
 
-  private evict(): void {
+  private evict(fresh: string): void {
     if (this.cache.size <= CACHE_MAX) return;
-    const keep = new Set([this.fader.from, this.fader.to]);
+    const keep = new Set([this.fader.from, this.fader.to, fresh]);
     const old = [...this.cache.entries()].filter(([k]) => !keep.has(k)).sort((a, b) => a[1].used - b[1].used);
     while (this.cache.size > CACHE_MAX && old.length) {
       const [k, e] = old.shift() as [string, LutEntry];
@@ -172,8 +179,21 @@ export class GradeRuntime {
   }
 
   private resolved(): { key: string; grade: Grade } {
-    if (this.override) return this.override;
-    return this.variant ? resolveGrade(this.region, this.variant) : { key: NEUTRAL_KEY, grade: NEUTRAL_GRADE };
+    const base = this.override ?? (this.variant ? resolveGrade(this.region, this.variant) : { key: NEUTRAL_KEY, grade: NEUTRAL_GRADE });
+    if (!this.lift) return base;
+    return { key: `${base.key} + lift ${liftKey(this.lift)}`, grade: liftGrade(base.grade, this.lift) };
+  }
+
+  /**
+   * P7-097: lifts whatever grade is up (the region's own or an override) with a toe, gain, lift or gamma layered on it, so a
+   * dim cutscene shot or the end card's scene reads without losing the region's tints; null takes the lift off. A lifted
+   * LUT is built when first shown (a camera cut or the card: about 2 ms, not counted as a late build).
+   */
+  setLift(lift: GradeLift | null, fadeSec: number): void {
+    const same = lift === null ? this.lift === null : this.lift !== null && liftKey(lift) === liftKey(this.lift);
+    if (same) return;
+    this.lift = lift ? { ...lift } : null;
+    this.apply(fadeSec);
   }
 
   /** Targets the grade of `region` (null: neutral) in `variant`, fading over `fadeSec` (0 cuts). */
@@ -219,7 +239,7 @@ export class GradeRuntime {
     const from = this.fader.draw;
     // A new key's LUT exists before the fade starts (normally built ahead by the build hook).
     if (r.key !== this.fader.to) {
-      if (r.key !== NEUTRAL_KEY && !this.cache.has(r.key)) this.lateBuilds++;
+      if (r.key !== NEUTRAL_KEY && !this.cache.has(r.key) && !this.lift) this.lateBuilds++;
       this.entry(r.key, r.grade);
     }
     if (this.fader.set(r.key, fadeSec)) {
@@ -251,7 +271,7 @@ export class GradeRuntime {
   }
 
   /** The probe (`region('grade')`): active key and blend. */
-  info(): { key: string; from: string; to: string; blend: number; fading: boolean; fadeSec: number; region: string | null; override: string | null; cached: string[]; lastBuildMs: number; lateBuilds: number } {
+  info(): { key: string; from: string; to: string; blend: number; fading: boolean; fadeSec: number; region: string | null; override: string | null; lift: string | null; cached: string[]; lastBuildMs: number; lateBuilds: number } {
     const d = this.fader;
     return {
       key: d.to,
@@ -262,6 +282,7 @@ export class GradeRuntime {
       fadeSec: d.dur,
       region: this.region,
       override: this.override?.key ?? null,
+      lift: this.lift ? liftKey(this.lift) : null,
       cached: [...this.cache.keys()],
       lastBuildMs: this.lastBuildMs,
       lateBuilds: this.lateBuilds,

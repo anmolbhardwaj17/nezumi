@@ -182,5 +182,11 @@ At the end of every `verify.mjs` run, each screenshot taken by scenarios and mis
 - WARN (mean below 0.09 or more than 55% near-black) prints `WARN too dim:` and does not fail. Verifiers should still look at WARN shots and report them.
 - Run it alone on the latest report: `node harness/bin/lightcheck.mjs` (prints `LIGHTCHECK: OK` or `FAIL`), or on files: `node harness/bin/lightcheck.mjs a.png b.png`.
 - Numbers and the lighting rules behind them: STYLE_BIBLE.md, "Readability floor".
+- A dim night cutscene shot (P7-097) is lifted in its data, render only: `ShotDef.grade` (a `GradeLift`: toe and gain layered on the region's grade, so its tints stay), e.g. `"grade": {"gain": [1.15, 1.15, 1.15], "toe": 0.16}`. The end card lifts the paused scene behind it (`END_CARD_LIFT`) over a pinned frame (`RegionRuntime.pinEndCamera`, `END_CAMERA`), so `<Mxx>_end` shots repeat run to run. Try a lift live with `region('grade', {lift})` and an end frame with `region('endCamera', {pitch, yawOff})`. Gameplay shots are never lifted this way: a dark gameplay view needs light in the region.
+- Stills that must show the HUD toast (wall clock, 1.5 s): `ui('toastHold', {on: true})` before the event keeps the toast up once shown, `{on: false}` lets it go (like the caught flow's `retryHold`).
+
+### Frame sequence contact sheets (`seqsheet.mjs`)
+
+`node harness/bin/seqsheet.mjs [--report harness/reports/latest.json] [--scenario move_proof] [--shots <dir>] [--out <dir>]` redraws the contact sheets of a `move_proof`, `move_seq_*` or other `{sheets: true}` scenario from its report, without running the game again: one PNG per move, one row per preset or pose, a header with the frame times, a label column with the row's own numbers, and an optional plot strip (top down paths or a value over time). In a scenario, the browser step `{sheets: true}` draws every sheet the page script returned in `summary.sheets` into the shots folder. Sheet spec and options: the header of `harness/bin/seqsheet.mjs`. Read the sheets (downscaled to about 1600 px) instead of each frame.
 
 - Framing rule (2026-10-10, P2-151 verifier): "rat inside the central 70%" means the rat box middle stays within 0.15 to 0.85 of the screen height and no edge cuts the body (move_feel cam_framing uses the same rule).

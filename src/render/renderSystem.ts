@@ -14,7 +14,7 @@ import { RainFx } from './weather';
 import { reflectWet } from './ssrMarker';
 import { CARD_GAIN_UNDER_SSR, updateReflectionCards } from './reflectionCards';
 import { GradeRuntime } from './gradePass';
-import { GRADE_FADE, type Grade } from './grade';
+import { GRADE_FADE, type Grade, type GradeLift } from './grade';
 
 /** What a scene needs from the render system besides its objects. */
 export interface SceneLookSetup {
@@ -102,14 +102,23 @@ export class RenderSystem {
     this.grade.setOverride(g, fadeSec);
   }
 
+  /**
+   * P7-097: a lift layered on the grade that is up (`GradeLift`: toe, gain, lift, gamma), for a dim night cutscene shot
+   * (`ShotDef.grade`) or the scene behind the end card; null takes it off. Render only: the light gem never sees it.
+   */
+  setGradeLift(lift: GradeLift | null, fadeSec = 0): void {
+    this.grade.setLift(lift, fadeSec);
+  }
+
   /** Debug (`region('grade')`): the active key and blend; `{on}` takes the LUT out of the pass and back (A/B). */
-  debugGrade(opts: { on?: boolean; override?: string | Partial<Grade> | null; fade?: number } = {}): Record<string, unknown> {
+  debugGrade(opts: { on?: boolean; override?: string | Partial<Grade> | null; lift?: GradeLift | null; fade?: number } = {}): Record<string, unknown> {
     const lut = this.post?.lut ?? null;
     if (typeof opts.on === 'boolean' && lut && lut.on !== opts.on) {
       lut.setOn(opts.on);
       this.applyPostLook(this.scene && this.setup ? this.look : null);
     }
     if (opts.override !== undefined) this.grade.setOverride(opts.override, opts.fade ?? GRADE_FADE.region);
+    if (opts.lift !== undefined) this.grade.setLift(opts.lift, opts.fade ?? 0);
     return { ...this.grade.info(), quality: this.quality.level, built: lut !== null, on: lut?.on ?? false, off: this.gradeOff, lutKB: lut ? Math.round(this.grade.bytes() / 1024) : 0 };
   }
 

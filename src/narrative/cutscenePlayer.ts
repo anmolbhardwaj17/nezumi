@@ -1,4 +1,5 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
+import type { GradeLift } from '../render/grade';
 import type { DialogueLine } from './dialogue';
 import {
   buildTimeline,
@@ -51,6 +52,8 @@ export interface CutsceneHost {
   setCamera(pose: CamPose | null, opts?: { lines: boolean; tilt?: number }): void;
   /** P2-181: a shot's render only exposure lift (`ShotDef.exposure`), 1 when the shot has none and at the end. */
   setExposure?(k: number): void;
+  /** P7-097: a shot's render only grade lift (`ShotDef.grade`), null when the shot has none and at the end. */
+  setGrade?(lift: GradeLift | null): void;
   player: {
     feet(): Vec3Tuple | null;
     place(anchor: string): boolean;
@@ -383,6 +386,7 @@ export class CutscenePlayer {
     }
     this.shot = { index, def: s, from: null, to: null, fallback, still, clear: true, done: new Set(), dialogue: null };
     this.host.setExposure?.(still ? 1 : (s.exposure ?? 1));
+    this.host.setGrade?.(still ? null : (s.grade ?? null));
     // The shot's first actions before its camera: a follow framing (P2-121) is the follow camera on the rat where it is put.
     this.runActions(0);
     let from: CamPose | null = null;
@@ -655,6 +659,7 @@ export class CutscenePlayer {
     this.host.player.pose(null);
     this.host.setCamera(null);
     this.host.setExposure?.(1);
+    this.host.setGrade?.(null);
     this.host.view.hide();
     this.host.input.mute(false);
     this.host.hud(true);

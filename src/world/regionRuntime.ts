@@ -178,6 +178,13 @@ const onGrid = (k: number): number => {
  * owns its physics world and player, keeps the render look (time, weather, era) in sync, and walks the player through
  * region links with a fade.
  */
+/**
+ * P7-097: the frame pinned behind the mission end card: the orbit pitch (rad, + lifts the camera) and a yaw offset from the
+ * rat's facing (0: from behind, along its look). A three quarter view from the rat's side: at a mission's end the rat
+ * usually faces a door or a wall (the goal), and the side view shows the street or the room it crossed.
+ */
+export const END_CAMERA = { pitch: 0.4, yawOff: -1.2 };
+
 /** P2-025: the night exposure boost the vision cones were tuned in (the ramen kitchen's). */
 const CONE_TUNED_BOOST = 0.7;
 
@@ -2343,12 +2350,19 @@ export class RegionRuntime {
     // P2B-006 baked light: what the build hook did (`state`, hashes, ms); `{on}` fades it in or out without a recompile (A/B
     // in one page); `{op: 'compute'}` traces a new bake of the current build (the bake tool, `harness/bin/bakelight.mjs`, on a
     // page with `?bake=0`), loaded on demand so normal play never fetches the tracer.
+    if (cmd === 'endCamera') {
+      // P7-097: the pinned frame behind the end card (`{pitch, yawOff}` try another one); returns the camera info.
+      const ok = this.pinEndCamera({ ...(typeof a['pitch'] === 'number' ? { pitch: a['pitch'] } : {}), ...(typeof a['yawOff'] === 'number' ? { yawOff: a['yawOff'] } : {}) });
+      return { ok, ...this.cameraInfo() };
+    }
     if (cmd === 'grade') {
       // P2B-010 probe: the active grade key and blend; `{on}` A/B (the LUT out of the pass and back), `{override, fade}`
-      // the P7-097 cutscene hook (a grades.json key or a partial grade; null back to the region's).
+      // the P7-097 cutscene hook (a grades.json key or a partial grade; null back to the region's), `{lift}` the P7-097 lift
+      // layered on the grade that is up (toe, gain, lift, gamma; null takes it off).
       return this.render.debugGrade({
         ...(typeof a['on'] === 'boolean' ? { on: a['on'] } : {}),
         ...(a['override'] !== undefined ? { override: a['override'] as NonNullable<Parameters<RenderSystem['debugGrade']>[0]>['override'] } : {}),
+        ...(a['lift'] !== undefined ? { lift: a['lift'] as NonNullable<Parameters<RenderSystem['debugGrade']>[0]>['lift'] } : {}),
         ...(typeof a['fade'] === 'number' ? { fade: a['fade'] } : {}),
       });
     }
@@ -2857,6 +2871,30 @@ export class RegionRuntime {
     const pick = pickRespawnAim(aim.yaw, settle, { walk, minArm: CAMERA.minArm });
     settle(pick.camYaw, pick.arm);
     this.lastAim = { ...pick, yaw: aim.yaw, face: aim.face, tried };
+  }
+
+  /**
+   * P7-097: pins the frame behind the end card. The sim is paused under the results, so the follow camera would freeze
+   * wherever its smoothing was on the last step (mid turn, against a wall). Instead it is settled at `END_CAMERA` (a three
+   * quarter view from the rat's side, looking a little down) with the respawn aim's free yaw and arm choice
+   * (`pickRespawnAim`): the same frame every run for the same final pose. False without a player or while a cutscene owns the camera.
+   */
+  pinEndCamera(o: { pitch?: number; yawOff?: number } = {}): boolean {
+    const p = this.player;
+    const w = this.world;
+    if (!p || !w || w.manualCamera) return false;
+    const feet = p.sync(1, 0);
+    const walk = CAMERA.distance.walk;
+    const settle = (camYaw: number, arm: number): { lift: number; length: number } => {
+      p.rig.snap(camYaw, o.pitch ?? END_CAMERA.pitch);
+      if (arm < walk - 1e-6) p.rig.setOpening(arm);
+      const st = p.rig.settle({ feet }, 30);
+      return { lift: st.lift, length: st.length };
+    };
+    const pick = pickRespawnAim(p.snapshot().yaw + (o.yawOff ?? END_CAMERA.yawOff), settle, { walk, minArm: CAMERA.minArm });
+    settle(pick.camYaw, pick.arm);
+    p.rig.applyTo(w.camera, 1);
+    return true;
   }
 
   /** An anchor's own camera (P2-114): its orbit pitch, an orbit yaw other than the rat's facing, and an opening arm. */

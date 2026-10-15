@@ -46,6 +46,7 @@ import { createBakeHook } from './render/bake';
 import { createProbeHook } from './render/probes';
 import { createReflectionCardHook } from './render/reflectionCards';
 import { createGradeHook } from './render/gradePass';
+import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
 import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, isChapterStart } from './data/chapters';
 import { REGION_DEFS } from './data/regions';
@@ -475,6 +476,7 @@ async function boot(): Promise<void> {
     probe: (pos, target) => regions.cameraProbe(pos, target),
     setCamera: (pose, opts) => regions.setCutsceneCamera(pose, opts),
     setExposure: (k) => render.setExposureScale(k),
+    setGrade: (g) => render.setGradeLift(g, 0),
     player: {
       feet: () => regions.playerFeet(),
       place: (anchor) => regions.respawn(anchor),
@@ -700,6 +702,7 @@ async function boot(): Promise<void> {
   function leaveResults(): void {
     if (!resultsScreen.shell.visible) return;
     resultsScreen.hide();
+    render.setGradeLift(null, 0);
     game.setPaused(false);
     input.endStep();
   }
@@ -799,6 +802,10 @@ async function boot(): Promise<void> {
     wasLocked = locked;
   });
   game.bus.on('mission:results', (r) => {
+    // P7-097: the scene behind the card is a pinned frame (not wherever the follow smoothing stopped) with the end card lift,
+    // so the place the mission ended stays readable through the backdrop.
+    regions.pinEndCamera();
+    render.setGradeLift(END_CARD_LIFT, 0);
     resultsScreen.show(r);
     game.setPaused(true);
   });
@@ -1019,6 +1026,11 @@ async function boot(): Promise<void> {
               // Debug (shots): stop the next caught flow at the end of a phase or half way to black ({phase: 'midfade'}), then
               // {phase: null} to go on. The held time is reported apart (`retry.last.heldMs`), never in the timed numbers.
               retryFlow.setDebugHold(typeof args['phase'] === 'string' ? (args['phase'] as RetryHoldPoint) : null);
+              return true;
+            case 'toastHold':
+              // Debug (shots, P7-097): keep the HUD toast up once shown ({on: true}: the current one or the next) until {on:
+              // false}, so a still meant to show it never misses it on a loaded page (the toast is wall clock).
+              hud.debugToastHold(args['on'] === true);
               return true;
             case 'loadingHold':
               // Debug: keep the next finished load's screen up for a shot ({on: true}), then {on: false}.

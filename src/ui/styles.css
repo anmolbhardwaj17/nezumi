@@ -64,7 +64,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-shell.variant-pause, .menu-shell.variant-results, .menu-shell.variant-brief {
   justify-content: center; padding: 16px; background: rgba(5, 7, 11, 0.4); animation: title-in 180ms ease-out both;
 }
-.menu-shell.variant-results { background: rgba(5, 7, 11, 0.62); }
+/* P7-097: the end card's backdrop is darkest behind the card (the rows read) and opens toward the edges, so the place the
+   mission ended (a pinned frame with the end card grade lift) stays readable around it. */
+.menu-shell.variant-results { background: radial-gradient(ellipse 58% 70% at 50% 50%, rgba(5, 7, 11, 0.58) 0%, rgba(5, 7, 11, 0.4) 60%, rgba(5, 7, 11, 0.18) 100%); }
 /* Ginko's briefing card (P2-026): the den stays visible behind it, a little darker; the card sits right of centre so Ginko shows. */
 .menu-shell.variant-brief { background: linear-gradient(90deg, rgba(5, 7, 11, 0.25) 0%, rgba(5, 7, 11, 0.7) 55%); justify-content: flex-end; padding: 16px clamp(16px, 6vw, 96px); }
 

@@ -59,6 +59,7 @@
         "region": "shotengai",
         "anchor": "mori_post"
       },
+      "grade": { "gain": [1.15, 1.15, 1.15], "toe": 0.2 },
       "framing": "Medium from the arcade, a little below his eyes and to his left: Mori has turned from the machine into the light and frowns at the wrapper laid on his notebook, the flashlight low in the other hand; the teal coin return glows behind him. A slow drift in.",
       "camera": {
         "from": {

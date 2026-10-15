@@ -107,6 +107,11 @@ export interface Hud {
   ratRect(): Rect | null;
   /** P2-113: a short message (the caught flow's reason) for `ms`. */
   toast(text: string, ms?: number): void;
+  /**
+   * Debug (shots, P7-097): `true` keeps a toast up once shown (the current one, or the next) until `false`, so a still meant
+   * to show it is never late on a loaded page (the toast is wall clock, like the caught flow's `retryHold`).
+   */
+  debugToastHold(on: boolean): void;
   destroy(): void;
 }
 
@@ -240,6 +245,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' } | null = null;
   let cheeseUntil = 0;
   let toastUntil = 0;
+  let toastHold = false;
   let cheeseText = '';
   let frame = 0;
   let panelRects: Rect[] | null = null;
@@ -488,7 +494,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
 
   function update(dt: number): void {
     frame++;
-    toast.hidden = performance.now() >= toastUntil;
+    toast.hidden = performance.now() >= toastUntil && !(toastHold && toastUntil > 0);
     // The floor noise ring lives in the world: it goes with the HUD (menus, results, debug.hud(false) for sequences).
     if (!active || root.closest('#hud-root.hud-hidden')) {
       src.noiseRing?.(null);
@@ -720,6 +726,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     },
     toast(text, ms = TOAST_MS) {
       showToast(text, ms);
+    },
+    debugToastHold(on) {
+      // On: a toast already gone stays gone; the next one shown stays up. Off: the toast hides on its own clock again.
+      if (on && performance.now() >= toastUntil) toastUntil = 0;
+      toastHold = on;
     },
     setCatSees(v) {
       catOverride = v;

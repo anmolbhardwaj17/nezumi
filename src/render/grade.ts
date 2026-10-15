@@ -292,6 +292,55 @@ export function mergeGrade(base: Grade, over: Partial<Grade>): Grade {
   };
 }
 
+/**
+ * P7-097: a lift layered on a grade (a dim cutscene shot, the end card's scene): the region's own grade keeps its tints,
+ * saturation and contrast, and the lift opens the darks with the toe and the gain, so the night mood stays (not a flat
+ * grey). `toe` and `lift` add to the base's, `gain` and `gamma` multiply it.
+ */
+export interface GradeLift {
+  gain?: Rgb;
+  toe?: number;
+  lift?: Rgb;
+  gamma?: Rgb;
+}
+
+/** Problems with a lift: the combined values must stay in the grade's monotone ranges over any base near neutral. */
+export function gradeLiftProblems(l: GradeLift, where: string): string[] {
+  const keys = Object.keys(l).filter((k) => !['gain', 'toe', 'lift', 'gamma'].includes(k));
+  const out = keys.map((k) => `${where}: ${k} is not a lift field (gain, toe, lift, gamma)`);
+  return out.concat(gradeProblems({ ...(l.gain ? { gain: l.gain } : {}), ...(l.toe !== undefined ? { toe: l.toe } : {}), ...(l.lift ? { lift: l.lift } : {}), ...(l.gamma ? { gamma: l.gamma } : {}) }, where));
+}
+
+const clampTo = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+
+/** `base` with `lift` layered on (clamped to the documented ranges, so the curves stay monotone). */
+export function liftGrade(base: Grade, lift: GradeLift): Grade {
+  const out = mergeGrade(base, {});
+  const each = (a: Rgb, b: Rgb, op: (x: number, y: number) => number, lo: number, hi: number): Rgb => [clampTo(op(a[0], b[0]), lo, hi), clampTo(op(a[1], b[1]), lo, hi), clampTo(op(a[2], b[2]), lo, hi)];
+  if (lift.gain) out.gain = each(base.gain, lift.gain, (x, y) => x * y, 0.6, 1.4);
+  if (lift.gamma) out.gamma = each(base.gamma, lift.gamma, (x, y) => x * y, 0.6, 1.6);
+  if (lift.lift) out.lift = each(base.lift, lift.lift, (x, y) => x + y, -0.2, 0.2);
+  if (lift.toe !== undefined) out.toe = clampTo(base.toe + lift.toe, -0.5, 0.5);
+  return out;
+}
+
+/**
+ * P7-097: the lift on the scene behind the mission end card (the results screen over the paused frame), so the place the
+ * mission ended reads through the backdrop. Toe and gain only: the region's tints stay.
+ */
+export const END_CARD_LIFT: GradeLift = { gain: [1.22, 1.22, 1.22], toe: 0.18 };
+
+/** A short stable key for a lift (the LUT cache key part). */
+export function liftKey(l: GradeLift): string {
+  const r = (v: number): string => String(Math.round(v * 1000) / 1000);
+  const parts: string[] = [];
+  if (l.gain) parts.push(`g${l.gain.map(r).join(',')}`);
+  if (l.toe !== undefined) parts.push(`t${r(l.toe)}`);
+  if (l.lift) parts.push(`l${l.lift.map(r).join(',')}`);
+  if (l.gamma) parts.push(`y${l.gamma.map(r).join(',')}`);
+  return parts.join(' ');
+}
+
 /** Reads grades.json: each time default is filled over neutral, overrides are checked. Throws on any problem. */
 export function parseGradeBook(raw: unknown): GradeBook {
   const doc = raw as { times?: Record<string, Partial<Grade>>; overrides?: Record<string, GradeOverride> };
