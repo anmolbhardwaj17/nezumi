@@ -911,3 +911,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-15 19:19 [P2B-107] added: Late toast reads in 8 scripts: switch to the hud:toast event
 - 2026-10-15 19:19 [P2B-107] start (attempt 1): Late toast reads in 8 scripts: switch to the hud:toast event
 - 2026-10-15 19:34 [P2B-107] done: m05_cat_wakes, m07_cage, m02_caught, stealth_lab_cat, stealth_lab_alert, m04_capsule_seen, caught_flow_reasons and ui_hud_mission now wait for the first hud:toast event after the catch instead of reading the toast after a waitSim. Builder: flakecheck all 8 x3 at load 2 = 24/24, 2043 tests, quick OK; toast shots read.
+- 2026-10-15 19:35 [P2B-010] start (attempt 1): Colour grade system: filmic tone map and a procedural 3D LUT per region, time and weather
