@@ -180,6 +180,12 @@ const CONE_TUNED_BOOST = 0.7;
 export class RegionRuntime {
   readonly manager: RegionManager;
   private lastVariant: RegionVariant | null = null;
+  /**
+   * Debug (P2B-105): a held clock for the region's per frame visuals (tube and candle flicker, drips, sway). Null runs them on
+   * the sim clock. Stills that must read the same on every run hold it, since a shot that lands in a tube's dip reads a
+   * third darker. Kept across region loads until cleared (`region('visualClock', {at: null})`).
+   */
+  private visualHold: number | null = null;
   private travelling = false;
   private shadowFollowing = false;
   private physics: PhysicsWorld | null = null;
@@ -535,7 +541,7 @@ export class RegionRuntime {
       scene,
       camera,
       manualCamera: false,
-      update: (t) => built.update?.(t, 1 / 60, this.render.look),
+      update: (t) => built.update?.(this.visualHold ?? t, 1 / 60, this.render.look),
       pose: (t) => this.pose(world, t),
       resize: (w, h) => {
         camera.aspect = w / h;
@@ -2043,6 +2049,11 @@ export class RegionRuntime {
       return this.nav && p ? this.nav.closestPoint(p) : null;
     }
     if (cmd === 'navDebug') return { on: this.setNavDebug(a['on'] !== false) };
+    if (cmd === 'visualClock') {
+      // Debug (P2B-105): `{at: seconds}` holds the region visuals' clock there, `{at: null}` gives it back to the sim clock.
+      if ('at' in a) this.visualHold = typeof a['at'] === 'number' && Number.isFinite(a['at']) ? a['at'] : null;
+      return { held: this.visualHold };
+    }
     if (cmd === 'lightAt') {
       // Light level at `pos` (default: the player's feet) now, not the 10 Hz sample.
       const pos = (a['pos'] as Vec3Tuple | undefined) ?? this.playerFeet();

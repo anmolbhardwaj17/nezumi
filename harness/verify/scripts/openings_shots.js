@@ -15,14 +15,16 @@ if (hash.get('time')) fromHash.time = hash.get('time');
 const cfg = Object.assign({ prefix: 'open', regions: ['den', 'ramen_kitchen', 'test_street', 'stealth_lab'], only: null, time: 'night' }, window.__openings || {}, fromHash);
 const P = Math.PI;
 const H = P / 2;
-// view: rat feet, yaw (0 faces +z, the camera sits behind), pitch; close: camera pos and target for the close up.
+// view: rat feet, yaw (0 faces +z, the camera sits behind), pitch; close: camera pos and target for the close up, and
+// optional close feet where the rat waits for the close up when its view spot is in the lens (same yaw).
 const REGIONS = {
   den: [
     { name: 'culvert', feet: [1.55, -0.1, 1.45], yaw: 0, pitch: 0.22, close: { pos: [1.65, 0.04, 1.55], target: [1.52, 0.08, 2.05] } },
     { name: 'kitchen_pipe', feet: [0.02, 0, -1.45], yaw: P, pitch: 0.2, close: { pos: [0.1, 0.12, -1.6], target: [0, 0.08, -2.0] } },
     { name: 'hatch', feet: [4.35, 0, -0.3], yaw: H, pitch: 0.2, close: { pos: [4.42, 0.16, -0.18], target: [4.8, 0.13, -0.32] } },
-    { name: 'chest_slot', feet: [-0.5, 0, 1.285], yaw: -H, pitch: 0.16, close: { pos: [-0.5, 0.07, 1.18], target: [-0.7, 0.045, 1.29] } },
-    { name: 'chest_slot_west', feet: [-1.2, 0, 1.285], yaw: H, pitch: 0.16, close: { pos: [-1.2, 0.07, 1.39], target: [-1.0, 0.045, 1.28] } },
+    // The slot close ups sit 10 cm from the rat's head: the rat steps back 20 cm behind the lens for them (closeFeet).
+    { name: 'chest_slot', feet: [-0.5, 0, 1.285], yaw: -H, pitch: 0.16, close: { pos: [-0.5, 0.07, 1.18], target: [-0.7, 0.045, 1.29], feet: [-0.3, 0, 1.15] } },
+    { name: 'chest_slot_west', feet: [-1.2, 0, 1.285], yaw: H, pitch: 0.16, close: { pos: [-1.2, 0.07, 1.39], target: [-1.0, 0.045, 1.28], feet: [-1.4, 0, 1.42] } },
     { name: 'mouse_hole', feet: [-2.66, 0, 0.02], yaw: -H + 0.1, pitch: 0.18, close: { pos: [-2.72, 0.07, 0.38], target: [-3.0, 0.06, 0.3] } },
     { name: 'pier_arch', feet: [-0.3, 0, 1.0], yaw: -H - 0.3, pitch: 0.5, close: { pos: [0.45, 0.28, 0.55], target: [-0.85, 0.85, 1.4] } },
   ],
@@ -44,30 +46,39 @@ const REGIONS = {
 };
 const log = [];
 const problems = [];
+// P2B-105: the region visuals (the kitchen's failing tube, the den's candles) run on a held clock, so no shot lands in a
+// flicker dip by chance (a close up read a third darker in one run of five). 1 s is a steady part of the tube's cycle.
+const VISUAL_T = 1;
 try {
   for (const region of cfg.regions) {
     const views = (REGIONS[region] || []).filter((v) => !cfg.only || cfg.only.includes(v.name));
     if (!views.length) continue;
     await D.loadRegion(region, { time: cfg.time, weather: region === 'test_street' ? 'rain' : 'clear' });
+    D.region('visualClock', { at: VISUAL_T });
     await S.until('the rat on the ground', () => D.state().player && D.state().player.grounded, 10).catch(() => null);
     for (const v of views) {
-      const info = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
-      // About 1.2 s for the rat's pose and the follow camera to settle after the teleport (P2-086).
+      D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
+      // About 1.2 s for the rat's pose, the follow camera, the probe fill and any fade to settle after the teleport (P2-086).
       await S.waitSim(1.2);
       const ci = D.region('cameraInfo') || {};
       log.push(`${region}/${v.name}: arm ${ci.arm != null ? Number(ci.arm).toFixed(2) : '?'} clear ${ci.clear}`);
       if (ci.clear === false) problems.push(`${region}/${v.name}: camera not clear`);
       await S.shot(`${cfg.prefix}_${region}_${v.name}`);
-      void info;
-    }
-    for (const v of views) {
       if (!v.close) continue;
-      D.setCamera(v.close);
-      await S.waitSim(0.35);
+      // P2B-105: the close up comes right after its own follow view, so the rat (and the follow fill and probe sample that
+      // go with it) stands at this opening, never at the region's last view. The fill moves to the new camera in a frame.
+      if (v.close.feet) {
+        D.region('cameraPlace', { feet: v.close.feet, yaw: v.yaw, pitch: v.pitch });
+        await S.waitSim(1.2);
+      }
+      D.setCamera({ pos: v.close.pos, target: v.close.target });
+      await S.waitSim(0.5);
       await S.shot(`${cfg.prefix}_${region}_${v.name}_close`);
     }
   }
   return { ok: problems.length === 0, reason: problems.join('; '), log };
 } catch (e) {
   return { ok: false, reason: String(e && e.message ? e.message : e), log };
+} finally {
+  D.region('visualClock', { at: null });
 }

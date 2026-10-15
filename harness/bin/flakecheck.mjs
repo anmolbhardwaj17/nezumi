@@ -3,7 +3,8 @@
 //   node harness/bin/flakecheck.mjs test_course_run,camera_settings --runs 10 --jobs 2 --load 2
 // Options: --runs N (default 10), --jobs N (pages side by side, default 2), --load N (a second verify with N pages runs
 // heavy scenarios over and over in another browser while the check runs, so the GPU and CPU are shared; default 0),
-// --load-set a,b (scenarios for the load run), --no-build (reuse dist; the default builds once first).
+// --load-set a,b (scenarios for the load run), --no-build (reuse dist; the default builds once first). Every run's shots are
+// measured (P2B-105, shots/r<k>/): a lightcheck FAIL fails that run, --min-mean N also fails a run with a shot under N.
 // A mission id in the list (M07, TEST; P2-180) runs `verify --mission <id>` N times, --jobs at a time, beside the scenarios.
 // It never runs typecheck or the unit tests (use npm test), never writes harness/reports/latest.json: the report is
 // harness/reports/flakecheck/last.json (the load run is stopped at the end and keeps no report). Exit 1 if any run failed.
@@ -13,7 +14,7 @@ import { ROOT, readJSON, parseArgs } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 if (args.help || args.h || !args._.length) {
-  console.log(String((await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8')).split('\n').slice(1, 8).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(String((await import('node:fs')).readFileSync(new URL(import.meta.url), 'utf8')).split('\n').slice(1, 10).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(args._.length ? 0 : 1);
 }
 const names = args._.join(',').split(',').map((s) => s.trim()).filter(Boolean);
@@ -41,7 +42,7 @@ if (load) {
 }
 
 const t0 = Date.now();
-const main = list ? spawnSync(process.execPath, [verify, '--only', list, '--repeat', String(runs), '--jobs', String(jobs), '--no-build', '--no-checks'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, NEZUMI_NO_GALLERY: '1' } }) : { status: 0 };
+const main = list ? spawnSync(process.execPath, [verify, '--only', list, '--repeat', String(runs), '--jobs', String(jobs), '--no-build', '--no-checks', ...(args['min-mean'] != null ? ['--min-mean', String(args['min-mean'])] : [])], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, NEZUMI_NO_GALLERY: '1' } }) : { status: 0 };
 const rep = list ? readJSON(path.join(fcDir, 'last.json'), null) : null;
 const table = { ...(rep?.repeat?.table || {}) };
 // Missions (P2-180): each run is its own verify --mission (own browser and report), --jobs of them side by side.

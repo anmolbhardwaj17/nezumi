@@ -219,7 +219,8 @@ async function runScenario(browser, base, sc, solo) {
   // A scenario with an overlay gets a static server of its own, so it can run next to the others.
   const ovServer = sc.overlay ? await startServer({ overlay: path.join(ROOT, sc.overlay) }) : null;
   const { page, log, ready } = await freshPage(browser, ovServer ? ovServer.url : base, sc.quality, sc.dpr || 1, { showInput: sc.showInput === true, lockstep: sc.lockstep === true, query: [typeof sc.query === 'string' ? sc.query : '', SLOW_FRAME_MS && measuresPerf(sc) ? `slowframe=${SLOW_FRAME_MS}` : '', EXTRA_QUERY].filter(Boolean).join('&') });
-  const ctx = { page, shotsDir, shots: [], perf: null };
+  // P2B-105: a repeat run keeps its shots in its own folder (r<k>), so every run's shots can be measured, not only the last.
+  const ctx = { page, shotsDir: sc.baseName ? path.join(shotsDir, `r${sc.name.split('#').pop()}`) : shotsDir, shots: [], perf: null };
   const res = { ok: true, shots: ctx.shots, errors: [] };
   const extra = []; // lines printed once the scenario is done
   if (!ready.ok) { res.ok = false; res.errors.push(ready.reason); }
@@ -254,6 +255,7 @@ async function runScenario(browser, base, sc, solo) {
   }
   if (ctx.problems && ctx.problems.length) { res.ok = false; res.errors.push(...ctx.problems.slice(0, 3)); }
   if (log.errors.length) { res.ok = false; res.errors.push(`${log.errors.length} console error(s)`); }
+  if (REPEAT && ctx.shots.length) await repeatLight(sc, res);
   if (sc.name === 'art_bench' && ready.ok && res.ok) artBenchCheck(res, Date.now() - scT0);
   // The budget is GPU memory: textures plus renderbuffers (depth and multisample buffers count too).
   const gpuMB = res.perf ? Math.round(((res.perf.textureMB || 0) + (res.perf.renderbufferMB || 0)) * 10) / 10 : 0;
@@ -541,21 +543,41 @@ async function lightPass() {
   if (fails.length) fail(`${fails.length} screenshot(s) too dark to play or unreadable (lightcheck), first: ${fails[0]}`);
 }
 
+// --repeat (P2B-105): every run's shots are measured as lightcheck would (the full pass is skipped in a repeat). A FAIL
+// verdict fails the run unless the scenario allows it (darkOk, darkOkShots); --min-mean N also fails a run whose darkest
+// shot reads under N. The darkest shot of each run is kept as res.light for the table.
+const MIN_MEAN = args['min-mean'] != null ? Number(args['min-mean']) : null;
+async function repeatLight(sc, res) {
+  const rows = await checkShots(res.shots);
+  let dark = null;
+  res.lightShots = Object.fromEntries(rows.map((r) => [path.basename(r.file), r.mean ?? null]));
+  for (const r of rows) {
+    const ok = sc.darkOk || sc.darkOkShots?.[path.basename(r.file)];
+    if (r.verdict === 'ERROR') { res.ok = false; res.errors.push(`unreadable shot ${path.basename(r.file)}`); continue; }
+    if (ok) continue;
+    if (!dark || r.mean < dark.mean) dark = { mean: r.mean, file: path.basename(r.file) };
+    if (r.verdict === 'FAIL') { res.ok = false; res.errors.push(`too dark (lightcheck): ${path.basename(r.file)} mean ${r.mean} dark ${Math.round(r.dark * 100)}%`); }
+  }
+  if (dark) res.light = dark;
+  if (dark && MIN_MEAN != null && dark.mean < MIN_MEAN) { res.ok = false; res.errors.push(`darkest shot ${dark.file} mean ${dark.mean} is under --min-mean ${MIN_MEAN}`); }
+}
+
 // --repeat: pass counts per scenario and the distinct failure reasons, the proof table of a flake check.
 function printRepeat() {
   const by = new Map();
   for (const [n, r] of Object.entries(report.scenarios)) {
     const base = n.split('#')[0];
-    const row = by.get(base) || { runs: 0, pass: 0, reasons: new Map(), ms: [] };
+    const row = by.get(base) || { runs: 0, pass: 0, reasons: new Map(), ms: [], dark: null };
+    if (r.light && (!row.dark || r.light.mean < row.dark.mean)) row.dark = { ...r.light, run: n.split('#')[1] ?? '1' };
     row.runs++; if (r.ok) row.pass++; else { const k = String(r.errors?.[0] ?? 'failed').slice(0, 160); row.reasons.set(k, (row.reasons.get(k) || 0) + 1); }
     row.ms.push(r.ms || 0);
     by.set(base, row);
   }
-  report.repeat = { runs: REPEAT, jobs: JOBS, table: Object.fromEntries([...by].map(([n, r]) => [n, { pass: r.pass, runs: r.runs, reasons: Object.fromEntries(r.reasons), msMax: Math.max(...r.ms) }])) };
+  report.repeat = { runs: REPEAT, jobs: JOBS, table: Object.fromEntries([...by].map(([n, r]) => [n, { pass: r.pass, runs: r.runs, reasons: Object.fromEntries(r.reasons), msMax: Math.max(...r.ms), darkest: r.dark }])) };
   console.log(`\n  FLAKECHECK (${REPEAT} runs each, --jobs ${JOBS})`);
   console.log(`    ${'scenario'.padEnd(26)} pass   slowest`);
   for (const [n, r] of by) {
-    console.log(`    ${n.padEnd(26)} ${`${r.pass}/${r.runs}`.padEnd(6)} ${(Math.max(...r.ms) / 1000).toFixed(1)} s${r.pass < r.runs ? '  FLAKY' : ''}`);
+    console.log(`    ${n.padEnd(26)} ${`${r.pass}/${r.runs}`.padEnd(6)} ${(Math.max(...r.ms) / 1000).toFixed(1)} s${r.dark ? `  darkest ${r.dark.mean} ${r.dark.file} (run ${r.dark.run})` : ''}${r.pass < r.runs ? '  FLAKY' : ''}`);
     for (const [why, c] of r.reasons) console.log(`      ${c}x ${why}`);
   }
 }
