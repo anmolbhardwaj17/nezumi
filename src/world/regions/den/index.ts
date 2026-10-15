@@ -8,6 +8,7 @@ import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
+import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import { SurfaceKit, tileForMaterial, tileOf, tiledBox } from '../../prefabs/geom';
 import { wallSconce } from '../../prefabs/lamp';
 import { PartBuilder, projectUV, type V3 } from '../../prefabs/parts';
@@ -81,6 +82,12 @@ const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing
 const PIER_ARCH_RISE = 0.35;
 /** The gnawed mouse hole in the west wall of Haru's room (P2-048), z of its centre. */
 const MOUSE_HOLE_Z = 0.3;
+/** P2B-104: soft fills only the vertex bake sees, at the openings a player must read at night (see the light block). */
+const DEN_BAKE_FILLS: ReadonlyArray<readonly [[number, number, number], BakeFill]> = [
+  [[(TRENCH.x0 + TRENCH.x1) / 2, 0.3, DEN.z1 - 0.7], { color: 0x9fd4d0, intensity: 1.7, distance: 1.8, decay: 1.7 }],
+  [[DEN.x0 + 0.4, 0.2, MOUSE_HOLE_Z], { color: 0xff9a55, intensity: 0.3, distance: 1.5, decay: 1.7 }],
+  [[STALL.cx - 0.35, 1.0, STALL.cz - 0.5], { color: 0xffa04a, intensity: 1.1, distance: 2.2, decay: 1.7 }],
+];
 
 interface FlickerLight {
   practical: Practical;
@@ -846,6 +853,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     root.add(leak);
     practicals.push({ light: leak, lightBase: 0.65, minOn: 0.6 });
   }
+  // P2B-104 bake fills (render only: no light gem, no probes, no GPU cost; `addBakeFill`): the spill a player needs to read
+  // the openings at night, motivated by the light already there. The culvert leak off the trench water onto the brick round
+  // the mouth; the warm glow inside the gnawed hole onto the floor and wall before it; Miso's stall lantern up the pier face
+  // and into the arch over the chest. Rebake the den after changing any (bakelight.mjs den --time night).
+  for (const [pos, fill] of DEN_BAKE_FILLS) addBakeFill(root, pos, fill);
   const hatchLamp = wallSconce(kit, { pos: [DEN.x1 - 0.015, 0.78, HATCH.z], yaw: -HALF_PI, color: 0x5ff2c8, intensity: 1.35, distance: 3.8 });
   root.add(hatchLamp.group);
   practicals.push(...hatchLamp.practicals);

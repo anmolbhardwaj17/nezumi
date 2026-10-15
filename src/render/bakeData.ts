@@ -76,6 +76,42 @@ export interface BakeHeader {
   lights?: number;
 }
 
+/**
+ * P2B-104 bake fill: a light that only the vertex bake sees. It is no `THREE.Light` (no GPU cost, never in the light gem's
+ * `collectRegionLights`, never in the character probes): a plain marker under the region root whose direct diffuse light
+ * (shadow rays through the bake's occluders, three's falloff, no specular) is written into the baked vertices of the static
+ * meshes, scaled so it renders like a real point light of the same numbers. Use it for a soft motivated spill a player
+ * needs to read a dark corner (the light round an opening) where a real light would move the stealth light or cost every
+ * lit pixel. Statics only: props and characters do not get it.
+ */
+export interface BakeFill {
+  color: number;
+  /** Candela, as a `THREE.PointLight` (the colour times this, diffuse only). */
+  intensity: number;
+  /** Cutoff (m), as a `THREE.PointLight.distance` (0 = none). */
+  distance: number;
+  /** As a `THREE.PointLight.decay`. */
+  decay: number;
+}
+
+const FILL_KEY = 'bakeFill';
+
+/** Adds a bake fill marker at `pos` (root space) under `root` and returns it. */
+export function addBakeFill(root: THREE.Object3D, pos: readonly [number, number, number], fill: BakeFill, name = 'bake_fill'): THREE.Object3D {
+  const o = new THREE.Object3D();
+  o.name = name;
+  o.position.set(pos[0], pos[1], pos[2]);
+  o.userData[FILL_KEY] = { ...fill };
+  root.add(o);
+  return o;
+}
+
+/** The bake fill of a marker object, or null. */
+export function bakeFillOf(o: THREE.Object3D): BakeFill | null {
+  const f = o.userData?.[FILL_KEY] as BakeFill | undefined;
+  return f && typeof f.intensity === 'number' ? f : null;
+}
+
 export function bakeCommand(region: string, time: string): string {
   return `node harness/bin/bakelight.mjs ${region} --time ${time}`;
 }
@@ -271,6 +307,20 @@ export function layoutHash(root: THREE.Object3D): BakeLayout {
     h.int(Math.round(p.y * 1000));
     h.int(Math.round(p.z * 1000));
     h.int(Math.round(l.distance * 1000));
+  });
+  // P2B-104 bake fills: nothing changes them at runtime, so their colour and intensity go in too.
+  root.traverse((o) => {
+    const f = bakeFillOf(o);
+    if (!f) return;
+    o.getWorldPosition(p).applyMatrix4(toRoot);
+    h.str('fill');
+    h.int(Math.round(p.x * 1000));
+    h.int(Math.round(p.y * 1000));
+    h.int(Math.round(p.z * 1000));
+    h.int(f.color);
+    h.int(Math.round(f.intensity * 1000));
+    h.int(Math.round(f.distance * 1000));
+    h.int(Math.round(f.decay * 1000));
   });
   return { hash: h.hex(), targets, verts };
 }

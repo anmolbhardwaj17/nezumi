@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeOccluders, layoutHash, type BakeHeader, type BakeSplits } from './bakeData';
+import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeFillOf, bakeOccluders, layoutHash, type BakeHeader, type BakeSplits } from './bakeData';
+import { BAKE_LOOK } from './bake';
 import { Refiner } from './tessellate';
 import { practicalLevel, type Practical } from './materials';
 import { PROBE_PARAMS, PROBE_STRIDE, PROBE_VERSION, probeCommand, probeGridFor, probeHash, type ProbeHeader } from './probeData';
@@ -21,6 +22,8 @@ export interface TraceLight {
   spot: { dir: THREE.Vector3; coneCos: number; penCos: number } | null;
   /** Directional: unit vector toward the light. */
   sun: THREE.Vector3 | null;
+  /** P2B-104 bake fill (`addBakeFill`): direct light written into the vertex bake only; it never bounces and probes skip it. */
+  fill?: boolean;
 }
 
 export interface Tracer {
@@ -358,6 +361,14 @@ export function regionTraceLights(root: THREE.Object3D, practicals: readonly Pra
     }
     out.push({ pos, col, cutoff: l.distance, decay: l.decay, spot, sun: null });
   });
+  // P2B-104 bake fills (markers, not lights): only the vertex bake uses them.
+  root.traverse((o) => {
+    const f = bakeFillOf(o);
+    if (!f || f.intensity <= 0) return;
+    const c = new THREE.Color(f.color);
+    const col = new THREE.Vector3(c.r, c.g, c.b).multiplyScalar(f.intensity);
+    out.push({ pos: o.getWorldPosition(new THREE.Vector3()).applyMatrix4(toRoot), col, cutoff: f.distance, decay: f.decay, spot: null, sun: null, fill: true });
+  });
   return out;
 }
 
@@ -371,13 +382,18 @@ export interface ComputeOut {
 /** Per vertex bake values while tracing: bounce RGB, AO, and whether the vertex is covered (inside or under something). */
 class Values {
   v = new Float32Array(4096 * 4);
+  /** P2B-104: the bake fills' direct irradiance per vertex (RGB, three's units), kept apart from the bounce. */
+  f = new Float32Array(4096 * 3);
   covered = new Uint8Array(4096);
   n = 0;
-  push(g: GatherOut): void {
+  push(g: GatherOut, fill: THREE.Vector3 | null): void {
     if ((this.n + 1) * 4 > this.v.length) {
       const nv = new Float32Array(this.v.length * 2);
       nv.set(this.v);
       this.v = nv;
+      const nf = new Float32Array(this.f.length * 2);
+      nf.set(this.f);
+      this.f = nf;
       const nc = new Uint8Array(this.covered.length * 2);
       nc.set(this.covered);
       this.covered = nc;
@@ -387,9 +403,23 @@ class Values {
     this.v[o + 1] = g.bounce.y;
     this.v[o + 2] = g.bounce.z;
     this.v[o + 3] = g.ao;
+    const q = this.n * 3;
+    this.f[q] = fill ? fill.x : 0;
+    this.f[q + 1] = fill ? fill.y : 0;
+    this.f[q + 2] = fill ? fill.z : 0;
     this.covered[this.n] = g.inside > 0.25 || g.ao < 0.05 ? 1 : 0;
     this.n++;
   }
+}
+
+/**
+ * P2B-104: the file value that renders a fill's irradiance `e` like a real light. The shader adds
+ * bounceMax x gain x (v / bounceMax)^(pow / 2) x albedo / pi, a real light adds e x albedo / pi, so
+ * v = bounceMax x (e / (bounceMax x gain))^(2 / pow).
+ */
+export function fillValue(e: number, bounceMax: number): number {
+  if (e <= 0 || bounceMax <= 0) return 0;
+  return bounceMax * Math.pow(e / (bounceMax * BAKE_LOOK.bounceGain), 2 / BAKE_LOOK.bouncePow);
 }
 
 const lum = (r: number, g: number, b: number): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -401,6 +431,7 @@ function fillCovered(idx: readonly number[], vals: Values): void {
   for (let i = 0; i < vals.n; i++) done[i] = vals.covered[i] ? 0 : 1;
   for (let ring = 0; ring < 4; ring++) {
     const acc = new Float32Array(vals.n * 4);
+    const accF = new Float32Array(vals.n * 3);
     const cnt = new Uint16Array(vals.n);
     for (let t = 0; t + 2 < idx.length; t += 3) {
       for (let e = 0; e < 3; e++) {
@@ -410,6 +441,7 @@ function fillCovered(idx: readonly number[], vals: Values): void {
           const j = idx[t + ((e + f) % 3)] ?? 0;
           if (!done[j]) continue;
           for (let c = 0; c < 4; c++) acc[i * 4 + c] = (acc[i * 4 + c] ?? 0) + (V[j * 4 + c] ?? 0);
+          for (let c = 0; c < 3; c++) accF[i * 3 + c] = (accF[i * 3 + c] ?? 0) + (vals.f[j * 3 + c] ?? 0);
           cnt[i] = (cnt[i] ?? 0) + 1;
         }
       }
@@ -419,6 +451,7 @@ function fillCovered(idx: readonly number[], vals: Values): void {
       const k = cnt[i] ?? 0;
       if (done[i] || !k) continue;
       for (let c = 0; c < 3; c++) V[i * 4 + c] = (acc[i * 4 + c] ?? 0) / k;
+      for (let c = 0; c < 3; c++) vals.f[i * 3 + c] = (accF[i * 3 + c] ?? 0) / k;
       V[i * 4 + 3] = ((acc[i * 4 + 3] ?? 0) / k) * 0.8;
       done[i] = 2;
       any = true;
@@ -437,7 +470,10 @@ function fillCovered(idx: readonly number[], vals: Values): void {
 export async function computeBake(root: THREE.Object3D, lights: TraceLight[], meta: { region: string; time: string }, onProgress?: (k: number) => Promise<void> | void): Promise<ComputeOut> {
   const layout = layoutHash(root);
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
-  const tracer = buildTracer(bakeOccluders(root), lights, toRoot);
+  const tracer = buildTracer(bakeOccluders(root), lights.filter((l) => !l.fill), toRoot);
+  // P2B-104 bake fills: direct light at the vertex itself (shadow rays, no knee, no bounce), through the same BVH.
+  const fills = lights.filter((l) => l.fill);
+  const fillTracer: Tracer | null = fills.length ? { ...tracer, lights: fills, cache: new Map(), knee: 0, lightHue: false } : null;
   tracer.knee = BAKE_PARAMS.bounceKnee;
   tracer.lightHue = BAKE_PARAMS.lightHue;
   const set = cosineSet(BAKE_PARAMS.rays);
@@ -458,7 +494,8 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
     for (let i = from; i < r.vertexCount; i++) {
       p.set(P[i * 3] ?? 0, P[i * 3 + 1] ?? 0, P[i * 3 + 2] ?? 0).applyMatrix4(m);
       n.set(N[i * 3] ?? 0, N[i * 3 + 1] ?? 0, N[i * 3 + 2] ?? 1).applyMatrix3(nm).normalize();
-      vals.push(gather(tracer, set, p, n, spinAt(p.x, p.y, p.z), BAKE_PARAMS.aoRadius, BAKE_PARAMS.far, false));
+      const g = gather(tracer, set, p, n, spinAt(p.x, p.y, p.z), BAKE_PARAMS.aoRadius, BAKE_PARAMS.far, false);
+      vals.push(g, fillTracer ? directAt(fillTracer, p, n).clone() : null);
     }
   };
   // The AO a triangle's middle really has (big triangles only: a small prop in the middle of a wide floor triangle).
@@ -500,7 +537,8 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
       const P = r.positions;
       const idx = r.idx;
       const V = vals.v;
-      const s = (i: number): number => Math.sqrt(lum(V[i * 4] ?? 0, V[i * 4 + 1] ?? 0, V[i * 4 + 2] ?? 0) / bounceRef);
+      const F = vals.f;
+      const s = (i: number): number => Math.sqrt((lum(V[i * 4] ?? 0, V[i * 4 + 1] ?? 0, V[i * 4 + 2] ?? 0) + fillValue(lum(F[i * 3] ?? 0, F[i * 3 + 1] ?? 0, F[i * 3 + 2] ?? 0), bounceRef)) / bounceRef);
       for (let t = 0; t < idx.length; t += 3) {
         const a = idx[t] ?? 0;
         const b = idx[t + 1] ?? 0;
@@ -562,8 +600,10 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
   let o = 0;
   for (const { vals } of per) {
     const V = vals.v;
-    for (let i = 0; i < vals.n * 4; i += 4) {
-      for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(Math.sqrt(Math.max(0, (V[i + c] ?? 0) / bounceMax)) * 255);
+    const F = vals.f;
+    for (let i = 0, q = 0; i < vals.n * 4; i += 4, q += 3) {
+      // The bounce alone sets bounceMax (a fill never rescales the rest of the room); a fill on top clamps at it.
+      for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(Math.min(1, Math.sqrt(Math.max(0, ((V[i + c] ?? 0) + fillValue(F[q + c] ?? 0, bounceMax)) / bounceMax))) * 255);
       rgba[o + 3] = Math.round(Math.min(1, Math.max(0, V[i + 3] ?? 1)) * 255);
       o += 4;
     }
@@ -682,7 +722,7 @@ export async function computeProbes(
   root.updateMatrixWorld(true);
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const occ = probeOccluders(root);
-  const tracer = buildTracer(occ, lights, toRoot);
+  const tracer = buildTracer(occ, lights.filter((l) => !l.fill), toRoot);
   tracer.knee = PROBE_PARAMS.knee;
   tracer.lightHue = true;
   tracer.lightClear = PROBE_PARAMS.lightClear;
@@ -780,7 +820,7 @@ export async function computeProbes(
     rays: PROBE_PARAMS.rays,
     filled,
     command: probeCommand(meta.region, meta.time),
-    lights: lights.length,
+    lights: tracer.lights.length,
   };
-  return { header, bytes, stats: { probes: count, filled, occluders: occ.length, tracerTriangles: tracer.triangles, tracerMs: Math.round(tracer.buildMs), rays: tracer.rays, bakeMs: Math.round(performance.now() - t0), lights: lights.length } };
+  return { header, bytes, stats: { probes: count, filled, occluders: occ.length, tracerTriangles: tracer.triangles, tracerMs: Math.round(tracer.buildMs), rays: tracer.rays, bakeMs: Math.round(performance.now() - t0), lights: tracer.lights.length } };
 }
