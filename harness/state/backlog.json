@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T06:51:00.099Z",
+  "updated": "2026-10-15T07:04:58.614Z",
   "phases": [
     {
       "id": "P0",
@@ -6551,7 +6551,8 @@
         "From P2-181: shotengai_west_medium_dpr2 GPU p95 moved from ok (16.2 ms) to warn (17.2 to 18.7 ms) after the noren and steam; watch in the perf pass.",
         "P2B tier: verifier. Accept: (1) all nine shots named in the description (m10_cut_s7_arcade, m10_cut_s8_mori, M10_end, M02_end, M04_end, m04_beat3_line, m09_cut_frown, M09_01_objective_complete, M09_end) are at mean luminance 0.09 or higher and lightcheck prints no WARN for them, Read, without lifting gameplay shots by more than 0.02; (2) end card backdrop keeps the Chapter art readable (Read); (3) the permanent contact sheet tool for move_seq frames exists (node harness/bin/seqsheet.mjs documented in VERIFY.md) or is noted as already present; (4) the shotengai GPU warn note is handled by P2B-003, not here; (5) npm run typecheck && npm test && verify --quick pass. The remaining cutscene lighting items of P7-095 (finale rain streaks, flashlight beam banding, Ginko teal) are done in P2B-023.",
         "From P7-098: hand-over frame (swap plus first step) is 14 to 18 ms page work under load, a little over 16.6 in 4 of 5 runs (summary.handOverPageMs); re-measure idle.",
-        "From P2B-103: under a 4-page pool the den is ready 1.4 to 3 s into the short down trip (rat may wait up to about 1.5 s at the exit); alone about 1 s as before."
+        "From P2B-103: under a 4-page pool the den is ready 1.4 to 3 s into the short down trip (rat may wait up to about 1.5 s at the exit); alone about 1 s as before.",
+        "From P2B-007 verifier: M07_end borderline WARN (mean 0.089) varies with the end camera frame; pin the end frame or lighten the end-card backdrop. probecheck 'box lum undefined' for the cook and officer (human box measurement broken); kitchen_cook on/off shots differ in cook pose."
       ],
       "created": "2026-10-14T09:57:01.010Z",
       "order": 110
@@ -6867,14 +6868,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-004: probes alone changed the rat by 0.5%; also scale the follow fill by the probe to reach the 1.6x contrast."
       ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 70,
-      "started": "2026-10-15T05:37:51.482Z"
+      "started": "2026-10-15T05:37:51.482Z",
+      "done": "2026-10-15T07:04:58.558Z",
+      "summary": "Per-region ambient cube probe grid (src/data/probes/*.night.bin for den, ramen_kitchen, shotengai, back_alley), sampled per actor with 0.15 s smoothing (src/render/probes.ts), driving rat and human ambient, fill and rim; Low keeps flat ambient. Verifier on 6de19dc: probe tests 10/10, lantern/pantry 2.23 (off 1.96), hue gap 28 deg (off 5), walk step at most 0.02, hub CPU 23 us for 7 actors, calls/triangles/memory identical to base, shots read (kitchen cook cool from the tubes, street rat warm at the vending machine), light gem unchanged, M07 ok, 1985 tests, quick OK.",
+      "commit": "747bfcb"
     },
     {
       "id": "P2B-008",
