@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T00:52:57.930Z",
+  "updated": "2026-10-15T01:49:49.271Z",
   "phases": [
     {
       "id": "P0",
@@ -6550,7 +6550,8 @@
       "notes": [
         "From P2-181: shotengai_west_medium_dpr2 GPU p95 moved from ok (16.2 ms) to warn (17.2 to 18.7 ms) after the noren and steam; watch in the perf pass.",
         "P2B tier: verifier. Accept: (1) all nine shots named in the description (m10_cut_s7_arcade, m10_cut_s8_mori, M10_end, M02_end, M04_end, m04_beat3_line, m09_cut_frown, M09_01_objective_complete, M09_end) are at mean luminance 0.09 or higher and lightcheck prints no WARN for them, Read, without lifting gameplay shots by more than 0.02; (2) end card backdrop keeps the Chapter art readable (Read); (3) the permanent contact sheet tool for move_seq frames exists (node harness/bin/seqsheet.mjs documented in VERIFY.md) or is noted as already present; (4) the shotengai GPU warn note is handled by P2B-003, not here; (5) npm run typecheck && npm test && verify --quick pass. The remaining cutscene lighting items of P7-095 (finale rain streaks, flashlight beam banding, Ginko teal) are done in P2B-023.",
-        "From P7-098: hand-over frame (swap plus first step) is 14 to 18 ms page work under load, a little over 16.6 in 4 of 5 runs (summary.handOverPageMs); re-measure idle."
+        "From P7-098: hand-over frame (swap plus first step) is 14 to 18 ms page work under load, a little over 16.6 in 4 of 5 runs (summary.handOverPageMs); re-measure idle.",
+        "From P2B-103: under a 4-page pool the den is ready 1.4 to 3 s into the short down trip (rat may wait up to about 1.5 s at the exit); alone about 1 s as before."
       ],
       "created": "2026-10-14T09:57:01.010Z",
       "order": 110
@@ -7609,11 +7610,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T23:39:43.785Z",
-      "started": "2026-10-15T00:52:57.929Z"
+      "started": "2026-10-15T00:52:57.929Z",
+      "done": "2026-10-15T01:49:49.211Z",
+      "summary": "Cause: one slice of the den background geometry pass took 141 to 233 ms when first-use sync calls waited behind uploads and other pages in the shared Chrome GPU process. precompile now paces each slice with a GPU fence, runs first-use before textures and geometry, caps new buffers at 2 MB per slice; region listeners go through a ScopedBus released at swap (GPU frees keep the 2-frame deferral). Builder: pooled connector_kitchen_pipe 5/8 before, 10/10 after (worst 67 ms), flakecheck --load 2 10/10, 7 missions ok, gpuCost unchanged 5.97 ms, negative control fails without the bus release, 1950 tests, quick OK. Self-check: typecheck, new unit tests.",
+      "commit": "4c61bc9"
     }
   ]
 }
