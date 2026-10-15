@@ -4,6 +4,7 @@ import type { Surface } from '../../../systems/noise';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
+import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
@@ -71,6 +72,19 @@ import { buildDampPatches } from './damp';
 
 const HALF_PI = Math.PI / 2;
 const pick = <T>(list: readonly T[], i: number): T => list[((i % list.length) + list.length) % list.length] as T;
+/**
+ * P2B-009: the den's visible light sources for the Medium reflection cards (its glow props are merged prop batches, and
+ * its practicals are lights): the bare bulb over the drain, the hanging lantern over Haru's nest, Tetsu's candle, the
+ * stove's fire mouth and Denki's bench lamp. The puddles mirror them; the floor itself stays matt (`wetFloor` is off).
+ */
+const DEN_REFLECTION_CARDS: ReflectionCardSpec[] = [
+  { center: [DRAIN_LAMP.x, DRAIN_LAMP.y, DRAIN_LAMP.z], half: [0.02, 0.025, 0.02], color: 0xffc890, intensity: 4 },
+  { center: [-1.75, 1.12, 0.35], half: [0.07, 0.09, 0.07], color: 0xff7a4a, intensity: 1.6 },
+  { center: [TETSU.cx + 0.35, TETSU.top + 0.06, TETSU.cz + 0.15], half: [0.012, 0.03, 0.012], color: 0xffb061, intensity: 3 },
+  { center: [STOVE.cx - 0.08, 0.1, STOVE.cz + 0.3], half: [0.08, 0.04, 0.02], color: 0xff8a3a, intensity: 1.2 },
+  { center: [BENCH.cx + 0.327, BENCH_TOP + 0.29, BENCH.cz - 0.163], half: [0.015, 0.015, 0.015], color: 0xbfeaff, intensity: 3 },
+];
+
 /** Edge of the den's planar puddle reflection target on High (P2-119: 1024 before). */
 const DEN_REFLECTION_PX = 512;
 /** The den puddles' look (P2-135, `PuddleLook`): see the puddle build. */
@@ -967,6 +981,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     squeezeGaps: [CHEST_GAP],
     hideSpots: DEN_HIDE_SPOTS,
     indoor: true,
+    // P2B-009 Medium: the puddles mirror the den's bulbs and flames (lit by lights, not practical materials, so listed here).
+    reflectionCards: DEN_REFLECTION_CARDS,
     // P2-072: the damp floor mirrored the street neon env (cyan and magenta blotches); the den reflects its own warm lanterns.
     env: 'lantern',
     // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).

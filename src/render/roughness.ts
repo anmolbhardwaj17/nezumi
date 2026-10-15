@@ -61,6 +61,11 @@ float roughPatch( vec3 w ) {
 }
 `;
 
+/** The wet patch mask's GLSL (`roughPatch(vec3 world)`), for other shaders that follow the same patches (P2B-009 cards). */
+export function roughPatchGlsl(): string {
+  return GLSL_NOISE;
+}
+
 const fract = (x: number): number => x - Math.floor(x);
 function hash(x: number, y: number): number {
   const px = 50 * fract(x * 0.3183099 + 0.71);

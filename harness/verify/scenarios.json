@@ -9507,6 +9507,51 @@
      "timeout": 420000
     }
    ]
+  },
+  {
+   "name": "reflections_low",
+   "lockstep": true,
+   "quality": "low",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/reflections.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-009: wet surface reflections on Low at rat height: the shotengai vending row in rain, clear and day (dry shows none), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_low.png."
+  },
+  {
+   "name": "reflections_medium",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/reflections.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-009: wet surface reflections on Medium at rat height: the shotengai vending row in rain, clear and day (dry shows none), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_medium.png."
+  },
+  {
+   "name": "reflections_high",
+   "lockstep": true,
+   "quality": "high",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/reflections.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-009: wet surface reflections on High at rat height: the shotengai vending row in rain, clear and day (dry shows none), M04's start, the arcade under the lanterns, the back alley's sodium lamp in heavy rain and the den's drain bulb over a puddle. Checks what is built per preset (Low none, Medium cards in 1 draw call, High SSR only on a wet look) and that the light gem is the same with the reflections pinned off. Shots refl_<view>_high.png."
   }
  ]
 }

@@ -35,12 +35,20 @@ export interface QualityPreset {
    * drops by at most 0.02 and the drawn rat by at most 5 percent (TECH "Lighting standard (P2B)").
    */
   aoIntensity: number;
+  /**
+   * Wet surface reflections (P2B-009): `ssr` half resolution screen space reflections on wet materials (needs the AO's half
+   * depth; the planar hero puddles stay), `cards` the reflection cards under emissive signs, lamps and vending machines,
+   * `none` nothing beyond the environment map.
+   */
+  reflections: ReflectionMode;
 }
 
+export type ReflectionMode = 'none' | 'cards' | 'ssr';
+
 export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
-  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, ao: 'off', aoIntensity: 0 },
-  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, ao: 'half', aoIntensity: 1.3 },
-  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, ao: 'half', aoIntensity: 1.3 },
+  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, ao: 'off', aoIntensity: 0, reflections: 'none' },
+  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, ao: 'half', aoIntensity: 1.3, reflections: 'cards' },
+  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, ao: 'half', aoIntensity: 1.3, reflections: 'ssr' },
 };
 
 export function isAoMode(v: unknown): v is AoMode {

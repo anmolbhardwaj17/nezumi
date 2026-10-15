@@ -284,6 +284,11 @@ export class AoPass extends Pass {
     this.aoB.setSize(s.w, s.h);
   }
 
+  /** The half (or full) resolution nearest depth the AO traces (P2B-009: the SSR traces it too). */
+  get halfDepthTexture(): THREE.Texture {
+    return this.halfDepth.texture;
+  }
+
   /** Bytes of the AO targets now (debug `region('ao')`). */
   targetBytes(): number {
     return this.size.x * this.size.y * 12;

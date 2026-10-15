@@ -4,6 +4,7 @@ import type { Surface } from '../../../systems/noise';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, skipInReflections, type PuddleSpot } from '../../../render/puddle';
+import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { AmbienceSpec, BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
@@ -97,6 +98,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const geos: THREE.BufferGeometry[] = [];
   const textures: THREE.Texture[] = [];
   const practicals: Practical[] = [];
+  const reflectionCards: ReflectionCardSpec[] = [];
   const disposers: Array<() => void> = [];
   const hasDom = typeof document !== 'undefined';
   /** What each practical light of the arcade is (debug info and the light budget test). */
@@ -513,7 +515,18 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     tex.needsUpdate = true;
     textures.push(tex);
     const panelMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x20262e, map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.5 }));
-    practicals.push({ material: panelMat, emissiveBase: 1.6, minOn: 0.45 });
+    const panelPractical: Practical = { material: panelMat, emissiveBase: 1.6, minOn: 0.45 };
+    practicals.push(panelPractical);
+    // P2B-009 Medium reflection cards, per machine: the display (dimmer than its emissive: the bright white otherwise
+    // swamps the body colours in the wet tiles) and the painted body lit by it, so the row's white, blue, red and cream
+    // read in the floor. The display meshes themselves are left out of the automatic cards.
+    VENDING.xs.forEach((x, i) => {
+      const front = VENDING.back - VENDING.d - 0.01;
+      reflectionCards.push(
+        { center: [x + 0.06, VENDING_PANEL.y, front], half: [VENDING_PANEL.w / 2, VENDING_PANEL.h / 2, 0.01], color: 0xeef2ff, intensity: 0.8, facing: [0, 0, -1], practical: panelPractical },
+        { center: [x, 0.62, front], half: [VENDING.w / 2 - 0.04, 0.48, 0.01], color: vendingTints[i] ?? 0xffffff, intensity: 0.9, facing: [0, 0, -1], practical: panelPractical },
+      );
+    });
     const P = VENDING_PANEL;
     VENDING.xs.forEach((x, i) => {
       const g = new THREE.PlaneGeometry(P.w, P.h);
@@ -521,7 +534,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       const uv = g.getAttribute('uv') as THREE.BufferAttribute;
       for (let k = 0; k < uv.count; k++) uv.setX(k, i % 2 ? 1 - uv.getX(k) : uv.getX(k));
       // The machine is turned to face -z: its local -x (the window's offset) is world +x.
-      mesh(g, panelMat, [x + 0.06, P.y, VENDING.back - VENDING.d / 2 - P.z], { rot: [0, Math.PI, 0], receive: false, dynamic: true, half: 'west' });
+      const m = mesh(g, panelMat, [x + 0.06, P.y, VENDING.back - VENDING.d / 2 - P.z], { rot: [0, Math.PI, 0], receive: false, dynamic: true, half: 'west' });
+      m.userData['reflectCard'] = false;
     });
   }
 
@@ -856,6 +870,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     ambience,
     // Covered by the glass roof: no rain falls inside; the floor stays wet from the weather (wetness is the look's).
     indoor: true,
+    // P2B-009: the tiles are wet from the weather under the roof: the SSR (High) and reflection cards (Medium) mirror on them.
+    wetFloor: true,
+    reflectionCards,
     // The street neon environment washed the whole wet floor teal and magenta; the arcade reflects its warm sodium lamps.
     env: 'lantern',
     // Render only night lift (the stealth light is unchanged): with the warm env the views sat at mean 0.07 (lightcheck WARN).

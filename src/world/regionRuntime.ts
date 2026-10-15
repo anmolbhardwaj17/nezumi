@@ -64,6 +64,7 @@ import type { FreezeApi } from '../ui/freezeFrame';
 import { bakeStatus, reapplyBake, removeBake, sampleBake, setBakeAmount, setBakeLook, setBakeShader } from '../render/bake';
 import { ProbeSystem, probeSample, probeStatus, sampleProbeGrid, setProbeShader } from '../render/probes';
 import { encodeBake } from '../render/bakeData';
+import { cardsOf } from '../render/reflectionCards';
 import { setPackedRoughnessOn } from '../render/roughness';
 import { encodeProbes } from '../render/probeData';
 
@@ -155,6 +156,7 @@ const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setSc
   ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}),
   ...(built.rim ? { rim: built.rim } : {}),
   ...(built.ao === false ? { ao: false } : {}),
+  wetFloor: built.wetFloor ?? built.indoor !== true,
 });
 
 /** P2-076: a `pass` trip (debug) stays in the connector at least this long before it hands over (s of sim). */
@@ -2338,6 +2340,16 @@ export class RegionRuntime {
     // P2B-006 baked light: what the build hook did (`state`, hashes, ms); `{on}` fades it in or out without a recompile (A/B
     // in one page); `{op: 'compute'}` traces a new bake of the current build (the bake tool, `harness/bin/bakelight.mjs`, on a
     // page with `?bake=0`), loaded on demand so normal play never fetches the tracer.
+    if (cmd === 'reflections') {
+      // P2B-009 debug A/B: `{ssr}` / `{cards}` pin either off (false) or back to the look (null); reports what is built.
+      const info = this.render.debugReflections({
+        ...(a['ssr'] !== undefined ? { ssr: a['ssr'] as boolean | null } : {}),
+        ...(a['cards'] !== undefined ? { cards: a['cards'] as boolean | null } : {}),
+        ...(typeof a['focusRadius'] === 'number' ? { focusRadius: a['focusRadius'] } : {}),
+      });
+      const cards = this.built ? cardsOf(this.built.root) : null;
+      return { ...info, cards: cards ? cards.stats() : null };
+    }
     if (cmd === 'roughness' && this.built) {
       // P2B-008 debug A/B: packed roughness patch on or off for every material of the region (`{on}`), else the status.
       return setPackedRoughnessOn(this.built.root, typeof a['on'] === 'boolean' ? a['on'] : null);

@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Practical } from '../render/materials';
+import type { ReflectionCardSpec } from '../render/reflectionCards';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
 import type { RegionVariant, ResolvedLook } from '../render/look';
@@ -169,6 +170,13 @@ export interface BuiltRegion {
   exposureBoost?: number;
   /** Night rim light colour and intensity factor for this region (render only, `SceneSetup.rim`). */
   rim?: { color: number; scale: number };
+  /**
+   * P2B-009: the region's floor turns wet with the weather (wet streets, the arcade's tiles): the High SSR and the Medium
+   * reflection cards mirror on it. Default: not `indoor`. Puddles reflect either way.
+   */
+  wetFloor?: boolean;
+  /** P2B-009: reflection cards for emitters the practicals do not list (a bulb lit only by its light), Medium only. */
+  reflectionCards?: ReflectionCardSpec[];
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
   /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */

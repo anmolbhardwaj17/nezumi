@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { roughUniforms, setPackedWet } from './roughness';
+import { useSsrMarker } from './ssrMarker';
 
 /** How a surface changes when wet: smoother, darker, more reflective. */
 export interface WetSpec {
@@ -58,6 +59,8 @@ export function applyWetness(mat: THREE.Material, wetness: number, env?: EnvSett
   if (!(mat instanceof THREE.MeshStandardMaterial)) return;
   const data = mat.userData[WET_KEY] as WetData | undefined;
   if (data) {
+    // P2B-009: wet opaque surfaces write their mirror share for the High SSR (a uniform, 0 off High: no program variant).
+    if (!mat.transparent) useSsrMarker(mat);
     const s = wetState(data.spec, wetness);
     if (roughUniforms(mat)) {
       // P2B-008: the packed field keeps its dry roughness; the world space mask lowers it in patches (roughness.ts).

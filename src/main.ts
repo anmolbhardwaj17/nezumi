@@ -44,6 +44,7 @@ import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
 import { createBakeHook } from './render/bake';
 import { createProbeHook } from './render/probes';
+import { createReflectionCardHook } from './render/reflectionCards';
 import { buildTestScene, type TestScene } from './world/testScene';
 import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, isChapterStart } from './data/chapters';
 import { REGION_DEFS } from './data/regions';
@@ -120,6 +121,8 @@ async function boot(): Promise<void> {
   regions.addBuildHook(createBakeHook(() => render.quality, location.search));
   // P2B-007: the region's light probe grid for its characters (flat ambient on Low, with ?probes=0 or without a file).
   regions.addBuildHook(createProbeHook(location.search));
+  // P2B-009: Medium's reflection cards (emissive signs, lamps and vending displays mirrored in wet floors and puddles).
+  regions.addBuildHook(createReflectionCardHook(() => render.quality));
   save.load();
   const audio = new AudioBus({ urlFor: (id) => assets.getAudioUrl(id as AudioId) });
   audio.attach(game.bus);

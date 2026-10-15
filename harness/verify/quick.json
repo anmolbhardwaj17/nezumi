@@ -123,7 +123,10 @@
     { "path": "src/render/drawnOccluders", "scenarios": ["camera_den", "camera_actors", "camera_chest"] },
     { "path": "src/render/actorOccluders", "scenarios": ["camera_actors", "camera_den"] },
     { "path": "src/render/weather", "scenarios": ["test_street_rain_toggle", "shotengai_heavy_rain", "den_night_rain", "back_alley_rain_views"] },
-    { "path": "src/render/puddle", "scenarios": ["shotengai_high_puddle", "shotengai_heavy_rain", "back_alley_rain_views"] },
+    { "path": "src/render/ssr.ts", "scenarios": ["reflections_high", "reflections_medium", "street_high_dpr2", "test_street_high_night_rain", "ui_quality_switch"] },
+    { "path": "src/render/ssrMarker.ts", "scenarios": ["reflections_high", "reflections_medium", "shotengai_west_night_views", "back_alley_night_views"] },
+    { "path": "src/render/reflectionCards.ts", "scenarios": ["reflections_medium", "reflections_low", "shotengai_west_night_views", "ui_quality_switch"] },
+    { "path": "src/render/puddle", "scenarios": ["shotengai_high_puddle", "shotengai_heavy_rain", "back_alley_rain_views", "reflections_high", "reflections_medium"] },
     { "path": "src/render/", "scenarios": ["test_street_day", "den_night_rain", "den_day", "rat_front_night_den", "back_alley_night_views", "shotengai_west_night_views", "ui_quality_switch", "camera_den"] },
 
     { "path": "src/ui/hud/", "scenarios": ["hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts"] },

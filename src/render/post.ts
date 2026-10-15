@@ -17,6 +17,8 @@ import {
 } from 'postprocessing';
 import { type AoMode, aoModeFor, type QualityPreset } from './quality';
 import { LeanAo } from './ao';
+import { SsrSystem } from './ssr';
+import { skipInReflections } from './puddle';
 
 /** Flashback grade: maps luminance onto the sepia_dark to sepia_light ramp from STYLE_BIBLE. */
 class SepiaGradeEffect extends Effect {
@@ -101,6 +103,9 @@ export class PostStack {
   private readonly compact: boolean;
   /** Screen space AO (P2B-005), null when the preset (or `?ao=off`) builds none: then no AO target exists at all. */
   readonly ao: LeanAo | null;
+  /** Wet surface SSR (P2B-009, High only, needs the AO's half depth), null when the preset or `?ao=off` builds none. */
+  readonly ssr: SsrSystem | null;
+  private ssrSkip: (() => void) | null = null;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset, aoOverride: AoMode | null = null) {
     // HDR frame buffers stay RGBA16F: R11G11B10F halves them but its conversion rounds down, which darkened the whole
@@ -119,10 +124,13 @@ export class PostStack {
     const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
     const aoMode = aoModeFor(quality, aoOverride);
     this.ao = aoMode !== 'off' && (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? new LeanAo(camera as THREE.PerspectiveCamera, aoMode, quality.aoIntensity) : null;
-    // The AO composite goes first, so bloom (which reads the scene before any effect) and everything after it are untouched.
-    this.mainPass = this.ao
-      ? new EffectPass(camera, this.ao.effect, this.bloom, tone, this.grade, this.vignette, this.noise)
-      : new EffectPass(camera, this.bloom, tone, this.grade, this.vignette, this.noise);
+    this.ssr = this.ao && quality.reflections === 'ssr' ? new SsrSystem(camera as THREE.PerspectiveCamera, this.compact, renderer) : null;
+    // The AO composite goes first, then the SSR's (it adds light the AO must not darken), so bloom (which reads the scene
+    // before any effect) and everything after them are untouched: a reflected sign never blooms (rubric 11).
+    const first: Effect[] = [];
+    if (this.ao) first.push(this.ao.effect);
+    if (this.ssr) first.push(this.ssr.effect);
+    this.mainPass = new EffectPass(camera, ...first, this.bloom, tone, this.grade, this.vignette, this.noise);
     this.composer.addPass(this.renderPass);
     if (this.ao) {
       // P2B-005: the output buffer only ever holds the main pass's tone mapped colour (SMAA reads it and draws to the
@@ -142,6 +150,12 @@ export class PostStack {
       this.ao.pass.setSceneDepth(depth);
       this.ao.pass.setScene(scene);
       this.composer.addPass(this.ao.pass);
+      if (this.ssr) {
+        this.ssr.pass.setInputs(this.composer.inputBuffer, this.ao.pass.halfDepthTexture);
+        this.composer.addPass(this.ssr.pass);
+        this.ssr.setScene(scene);
+        this.ssrSkip = skipInReflections(this.ssr.sentinel);
+      }
     }
     this.composer.addPass(this.mainPass);
     if (quality.smaa) {
@@ -181,6 +195,10 @@ export class PostStack {
       this.ao.pass.mainCamera = camera;
       this.ao.pass.setScene(scene);
     }
+    if (this.ssr) {
+      this.ssr.pass.mainCamera = camera;
+      this.ssr.setScene(scene);
+    }
     if (this.smaaPass) this.smaaPass.mainCamera = camera;
   }
 
@@ -200,6 +218,14 @@ export class PostStack {
   /** AO on or off for the current look (off in the flashback, in art bench stills, or pinned by debug). */
   setAoEnabled(on: boolean): void {
     this.ao?.setEnabled(on);
+    this.ssr?.setAllowed(on && this.ssrPin !== false);
+  }
+
+  /** Debug pin of the SSR (`region('reflections', {ssr})`): false holds it off, null lets the look decide. */
+  private ssrPin: boolean | null = null;
+  pinSsr(on: boolean | null): void {
+    this.ssrPin = on;
+    this.ssr?.setAllowed((this.ao?.enabled ?? false) && on !== false);
   }
 
   /** Debug only (P2B-003 cost ablation): turns the SMAA pass or the bloom off and on. */
@@ -235,6 +261,8 @@ export class PostStack {
   }
 
   dispose(): void {
+    this.ssrSkip?.();
+    this.ssr?.dispose();
     this.composer.dispose();
   }
 }

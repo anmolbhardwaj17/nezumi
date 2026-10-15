@@ -393,6 +393,29 @@ export interface PuddleLook {
   cap?: number;
 }
 
+/**
+ * P2B-009: weather drives the puddles of a region whose floor gets wet (`wetFloor`): every puddle set under `root` shows
+ * at `k` of its built cover (the look's `reflectWet`), and is hidden at 0 (a dry or clear look: no puddle, no planar
+ * reflection pass). Indoor puddles (the den's drips) are always at 1. Returns how many puddle meshes it set.
+ */
+export function setPuddleWet(root: THREE.Object3D, k: number): number {
+  const w = Math.min(1, Math.max(0, k));
+  let n = 0;
+  root.traverse((o) => {
+    if (!o.userData['puddleSpots']) return;
+    const mesh = o as THREE.Mesh;
+    const mat = mesh.material as THREE.Material & { uniforms?: Record<string, THREE.IUniform<number>> };
+    const u = mat.uniforms?.['opacity'];
+    const base = (o.userData['puddleBase'] as number | undefined) ?? (u ? u.value : mat.opacity);
+    o.userData['puddleBase'] = base;
+    if (u) u.value = base * w;
+    else mat.opacity = base * w;
+    mesh.visible = w > 0.01;
+    n++;
+  });
+  return n;
+}
+
 /** One puddle of a `createPuddleSet`: centre (x, z) on the shared ground plane. */
 export interface PuddleSpot {
   x: number;
@@ -418,7 +441,10 @@ export function createPuddleSet(quality: QualityPreset, spots: readonly PuddleSp
   const geo = parts.length === 1 ? (parts[0] as THREE.BufferGeometry) : mergeGeometries(parts, false);
   if (parts.length > 1) for (const g of parts) g.dispose();
   if (!geo) throw new Error('createPuddleSet: puddle geometries did not merge');
-  return puddleMesh(quality, geo, opts);
+  const mesh = puddleMesh(quality, geo, opts);
+  // P2B-009: the Medium reflection cards treat these spots as always wet (world x and z: the set sits at the origin).
+  mesh.userData['puddleSpots'] = spots.map((p) => ({ x: p.x, z: p.z, rx: p.rx, rz: p.rz }));
+  return mesh;
 }
 
 function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: PuddleLook): THREE.Mesh {

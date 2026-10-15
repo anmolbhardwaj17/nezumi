@@ -3,7 +3,7 @@ import { buildEnvironment, type EnvKind } from './environment';
 import { LightingRig, type ShadowBounds } from './lightingRig';
 import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
-import { beginReflectionFrame } from './puddle';
+import { beginReflectionFrame, setPuddleWet } from './puddle';
 import { ditherWarmed, takeDitherWarmups, withDitherVariant } from './occluderDither';
 import { GpuPacer, waitGpuIdle } from './gpuFence';
 import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
@@ -11,6 +11,8 @@ import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type Dept
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
+import { reflectWet } from './ssrMarker';
+import { CARD_GAIN_UNDER_SSR, updateReflectionCards } from './reflectionCards';
 
 /** What a scene needs from the render system besides its objects. */
 export interface SceneLookSetup {
@@ -33,6 +35,8 @@ export interface SceneLookSetup {
   rim?: { color: number; scale: number };
   /** False turns the screen space AO off in this scene (P2B-005: art bench stills unless their flag asks for it). */
   ao?: boolean;
+  /** P2B-009: the floor turns wet with the weather, so the SSR (High) and the reflection cards (Medium) mirror on it. */
+  wetFloor?: boolean;
 }
 
 /**
@@ -175,6 +179,26 @@ export class RenderSystem {
   /** Moves the readability lights to the rat. `toCamera` is the world direction from the rat toward the camera. */
   setFocus(feet: THREE.Vector3, toCamera: THREE.Vector3, low = 0): void {
     this.rig?.setFocus(feet, toCamera, low);
+    this.post?.ssr?.pass.setFocus(feet);
+  }
+
+  private readonly camScratch = new THREE.Vector3();
+
+  /**
+   * Debug (P2B-009, `region('reflections', {ssr, cards})`): pins the SSR or the cards off (false) or back to the look
+   * (null), and reports what is built and on.
+   */
+  debugReflections(opts: { ssr?: boolean | null; cards?: boolean | null; focusRadius?: number } = {}): { mode: string; strength: number; ssr: { built: boolean; active: boolean; copies: number; targetMB: number; focusRadius: number } | null; cardsOn: boolean } {
+    if (opts.ssr !== undefined) this.post?.pinSsr(opts.ssr);
+    if (opts.cards !== undefined) this.cardsPin = opts.cards;
+    if (typeof opts.focusRadius === 'number') this.post?.ssr?.pass.setFocusRadius(opts.focusRadius);
+    const ssr = this.post?.ssr ?? null;
+    return {
+      mode: this.quality.reflections,
+      strength: Math.round(this.reflectK * 1000) / 1000,
+      ssr: ssr ? { built: true, active: ssr.active, copies: ssr.pass.copies, targetMB: Math.round(ssr.pass.targetBytes() / 1e4) / 100, focusRadius: ssr.pass.focusRadius } : null,
+      cardsOn: this.quality.reflections !== 'none' && this.cardsPin !== false,
+    };
   }
 
   /** P2B-007: the follow fill's probe factor and colour (null: the preset's). */
@@ -238,6 +262,8 @@ export class RenderSystem {
     const env = this.envFor(this.setup, l, variant);
     setWetness(this.scene, l.wetness, { map: env, scale: l.lighting.envIntensity });
     applyPracticals(this.setup.practicals, l.lighting.practicals);
+    // P2B-009: in a region whose floor gets wet, its puddles come and go with the weather (none on a dry look).
+    setPuddleWet(this.scene, this.setup.wetFloor && !l.flashback ? reflectWet(l.wetness) : 1);
     this.renderer.toneMappingExposure = l.lighting.exposure * this.exposureScale;
     const rainTint = variant.time === 'day' || l.flashback ? 0x8e99a4 : 0xaecbe0;
     this.rain?.setAmount(l.rain);
@@ -282,8 +308,18 @@ export class RenderSystem {
     this.rig.setReadability(this.look.lighting.fillIntensity * this.readability, this.look.lighting.rimIntensity * this.readability);
   }
 
+  /**
+   * P2B-009: how strongly wet floors mirror now (0..1): the weather's wetness (`reflectWet`: none on a dry or clear look),
+   * only in a region whose floor gets wet, never in the flashback. Drives the High SSR and the Medium cards' floor share.
+   */
+  private reflectK = 0;
+  /** Debug pin of the reflection cards (`region('reflections', {cards})`), null: the quality decides. */
+  private cardsPin: boolean | null = null;
+
   private applyPostLook(l: ResolvedLook | null): void {
+    this.reflectK = l && !l.flashback && this.setup?.wetFloor ? reflectWet(l.wetness) : 0;
     if (!this.post) return;
+    this.post.ssr?.setStrength(this.reflectK);
     // AO (P2B-005): off in the flashback's sepia look and in scenes that ask for none (art bench stills).
     this.post.setAoEnabled(this.aoPin ?? (l !== null && !l.flashback && this.setup?.ao !== false));
     if (!l) {
@@ -776,6 +812,8 @@ export class RenderSystem {
         culled.push(o);
       }
     });
+    // P2B-009: the SSR's passes drawn in the warm up whatever the weather, so a wet look later compiles nothing.
+    this.post?.ssr?.setForced(true);
     try {
       // P2B-003: once without and once with the see-through dither's discard, whatever the dither does now, so neither
       // its first use nor its end compiles anything.
@@ -784,6 +822,7 @@ export class RenderSystem {
       ditherWarmed();
     } finally {
       for (const o of culled) o.frustumCulled = true;
+      this.post?.ssr?.setForced(false);
     }
   }
 
@@ -835,6 +874,10 @@ export class RenderSystem {
     // P2B-003: a place that asked for another render scale (the den hub on High) gets it on its next frame.
     if (renderScaleFor(this.quality.level) !== this.scaleNow) this.setSize(this.size.x, this.size.y);
     this.warmDitherVariants(scene, camera);
+    // P2B-009 reflection cards (Medium; High under its SSR): levels, visibility from the camera and the floor's wetness.
+    camera.getWorldPosition(this.camScratch);
+    const cardGain = this.cardsPin === false || this.quality.reflections === 'none' ? 0 : this.quality.reflections === 'ssr' ? CARD_GAIN_UNDER_SSR : 1;
+    updateReflectionCards(scene, this.camScratch, dt, this.reflectK, this.setup?.wetFloor ? this.reflectK : 1, cardGain, this.clearance);
     this.renderer.info.reset();
     // Debug (P2B-003, `region('gpuStress', {n})`): the frame drawn n times, so the GPU runs flat out at its top clock and
     // `debug.perf` GPU ms over n is what one frame costs (at 60 fps a light frame lets the GPU clock down and its ms say little).
