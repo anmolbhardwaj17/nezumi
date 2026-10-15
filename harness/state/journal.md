@@ -906,3 +906,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-15 14:33 [P2B-105] done: Cause was the kitchen tube flicker timed by the sim clock, not view order. Close-ups now shot right after their own follow view (drawer-slot close-ups step the rat behind the lens), region('visualClock',{at}) holds flicker, drips and sway during shots (gameplay unchanged), verify --repeat saves and measures each run's shots with --min-mean. Builder: flakecheck region_openings 5/5 at load 2, every shot within 0.001 across runs, darkest 0.074, 2024 tests, quick OK. Self-check: typecheck.
 - 2026-10-15 14:34 [P2B-009] start (attempt 1): Wet surface reflections: screen-space on High, sign reflection cards on Medium
 - 2026-10-15 15:41 [P2B-106] added: Sweep 860e0ca: m09_found 'toast reads null'
+- 2026-10-15 18:58 [P2B-106] start (attempt 1): Sweep 860e0ca: m09_found 'toast reads null'
