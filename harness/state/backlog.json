@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T07:04:58.614Z",
+  "updated": "2026-10-15T08:07:56.587Z",
   "phases": [
     {
       "id": "P0",
@@ -7653,6 +7653,21 @@
       "done": "2026-10-15T01:49:49.211Z",
       "summary": "Cause: one slice of the den background geometry pass took 141 to 233 ms when first-use sync calls waited behind uploads and other pages in the shared Chrome GPU process. precompile now paces each slice with a GPU fence, runs first-use before textures and geometry, caps new buffers at 2 MB per slice; region listeners go through a ScopedBus released at swap (GPU frees keep the 2-frame deferral). Builder: pooled connector_kitchen_pipe 5/8 before, 10/10 after (worst 67 ms), flakecheck --load 2 10/10, 7 missions ok, gpuCost unchanged 5.97 ms, negative control fails without the bus release, 1950 tests, quick OK. Self-check: typecheck, new unit tests.",
       "commit": "4c61bc9"
+    },
+    {
+      "id": "P2B-104",
+      "phase": "P2B",
+      "title": "region_openings lightcheck FAIL: den culvert, pier_arch_close and mouse_hole close-ups too dark",
+      "desc": "From P2B-008: verify --quick fails region_openings lightcheck. HEAD before P2B-008 already failed (culvert 0.058, pier_arch_close dark 74%); after it culvert_close 0.061 to 0.060 and mouse_hole_close 0.061 to 0.058/0.059 also cross the 0.06 floor (same-build reruns of mouse_hole_close read 0.061 and 0.058, so they sit on the line). Likely the AO, bake and probe work darkened tight openings. Fix the lighting at the openings so a player can read them (a small motivated fill or bounce at each opening, or tune AO and bake there), not by exempting the shots. Accept: region_openings passes 3 runs with margin (every shot mean at least 0.07); den light gem unchanged; lookproof den poses within 0.02; quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-15T08:07:56.587Z"
     }
   ]
 }
