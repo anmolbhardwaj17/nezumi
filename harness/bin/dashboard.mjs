@@ -197,10 +197,29 @@ function knownRequest(id) {
   return ids.includes(id);
 }
 
+// Phone access through a tunnel (Anmol 2026-10-15): requests that come through a proxy (cloudflared adds
+// cf-connecting-ip, others x-forwarded-for) need the secret from harness/state/.dash_token, given once as ?k=
+// and then kept in a cookie. Direct localhost requests are unchanged.
+const TOKEN_FILE = H('state', '.dash_token');
+const dashToken = () => { try { return fs.readFileSync(TOKEN_FILE, 'utf8').trim(); } catch { return ''; } };
+function tunnelAllowed(req, url, res) {
+  if (!req.headers['cf-connecting-ip'] && !req.headers['x-forwarded-for']) return true;
+  const tok = dashToken();
+  if (!tok) return false;
+  const cookie = /(?:^|;\s*)nzk=([^;]+)/.exec(req.headers.cookie || '');
+  if (cookie && cookie[1] === tok) return true;
+  if (url.searchParams.get('k') === tok) {
+    res.setHeader('Set-Cookie', `nzk=${tok}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`);
+    return true;
+  }
+  return false;
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     const p = url.pathname;
+    if (!tunnelAllowed(req, url, res)) return send(res, 403, 'Forbidden', 'text/plain');
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) return serveFile(res, [H('dashboard')], 'index.html') || send(res, 404, 'missing dashboard', 'text/plain');
     if (req.method === 'GET' && p === '/api/ping') return send(res, 200, { ok: true });
     if (req.method === 'GET' && p === '/api/state') return send(res, 200, buildState());

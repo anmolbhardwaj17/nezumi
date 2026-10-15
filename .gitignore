@@ -27,3 +27,4 @@ logs/
 coverage/
 .vite/
 *.local
+harness/state/.dash_token
