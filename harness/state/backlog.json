@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T05:37:51.483Z",
+  "updated": "2026-10-15T05:55:29.126Z",
   "phases": [
     {
       "id": "P0",
@@ -6836,14 +6836,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-004: den bake is 698 KB raw, over the 400 KB limit; ship gzip (346 KB) or leave small props out. tessellate.ts is kept for this task."
       ],
       "created": "2026-10-14T15:58:05.215Z",
       "order": 60,
-      "started": "2026-10-15T04:05:01.611Z"
+      "started": "2026-10-15T04:05:01.611Z",
+      "done": "2026-10-15T05:55:29.069Z",
+      "summary": "bakelight.mjs writes per-vertex AO (traced through drawn meshes) plus coloured bounce for the den's merged statics into src/data/bake/den.night.bin (91 KB); bake.ts applies it as a vertex attribute (no textures, no extra draws); stale layout hash ignored at runtime and a test names the rebake command; ?bake=0; past era ignores it. Verifier on 644dcf2: contact shadows, warm stove and lantern bounce, teal near the hatch lamp, no seams or banding (2.2x boosted crops), light gem identical, gpuCost +0.16 Medium and +0.12 High (cap 0.2), calls and programs within 1 to 2 noise, +21k triangles Medium, build about 32 ms under load (cap 40), den_hub_shots, camera_den, den_past, M01 and M02 ok, 1970 tests, quick OK.",
+      "commit": "ca874a0"
     },
     {
       "id": "P2B-007",
@@ -7167,7 +7170,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2B-005 verifier: AO is very subtle at 1x (visible mainly in diffs); during the den look pass consider raising aoIntensity for a more grounded look, within the 0.02 luminance rule. Note: shoot.mjs region id is 'shotengai', not 'shotengai_west'."
+        "From P2B-005 verifier: AO is very subtle at 1x (visible mainly in diffs); during the den look pass consider raising aoIntensity for a more grounded look, within the 0.02 luminance rule. Note: shoot.mjs region id is 'shotengai', not 'shotengai_west'.",
+        "From P2B-005 and P2B-006 verifiers: AO and the bake are both correct but subtle at 1x (bake mean diff 1.5 to 4.6 of 255). The den look pass should make the lighting step clearly visible side by side: tune aoIntensity and the bake look (region('bake',{look}) bounceGain, directAo), then recheck banding and the 0.02 night luminance rule; the cool grate bounce is drowned by Tetsu's candle."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
