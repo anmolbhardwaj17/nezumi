@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T02:46:36.922Z",
+  "updated": "2026-10-15T04:05:01.611Z",
   "phases": [
     {
       "id": "P0",
@@ -6833,13 +6833,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-004: den bake is 698 KB raw, over the 400 KB limit; ship gzip (346 KB) or leave small props out. tessellate.ts is kept for this task."
       ],
       "created": "2026-10-14T15:58:05.215Z",
-      "order": 60
+      "order": 60,
+      "started": "2026-10-15T04:05:01.611Z"
     },
     {
       "id": "P2B-007",
