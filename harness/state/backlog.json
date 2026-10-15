@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T18:24:16.787Z",
+  "updated": "2026-10-15T18:45:26.475Z",
   "phases": [
     {
       "id": "P0",
@@ -6545,7 +6545,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "polish",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-181: shotengai_west_medium_dpr2 GPU p95 moved from ok (16.2 ms) to warn (17.2 to 18.7 ms) after the noren and steam; watch in the perf pass.",
@@ -6558,7 +6558,10 @@
       ],
       "created": "2026-10-14T09:57:01.010Z",
       "order": 110,
-      "started": "2026-10-15T17:23:51.645Z"
+      "started": "2026-10-15T17:23:51.645Z",
+      "done": "2026-10-15T18:45:26.413Z",
+      "summary": "Grade lift for night cutscene shots (ShotDef.grade in CH1_end s7, s8 and M09_wrapper s2) and the results screen (END_CARD_LIFT, radial backdrop), pinned end camera, debug toast hold; fixed a P2B-010 GradeRuntime bug that evicted a just-built LUT when the cache was full. Verifier on 14639a3: cutscenes 0.098 to 0.115 and end cards 0.093 to 0.127 with no WARN, night mood kept, card text and scene readable; gameplay mean change -0.002; more than 4 grade keys each draw their own tint; seqsheet documented; M02 M04 M07 M09 M10 ok; 2065 tests; quick OK. m04_beat3_line (gameplay, 0.093) deferred to P2B-021 facade light.",
+      "commit": "37b8208"
     },
     {
       "id": "P2-180",
@@ -7549,7 +7552,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P7-097 verifier: in VERIFY.md the 'Frame sequence contact sheets' heading was inserted inside the lightcheck bullets; move the 'Framing rule (2026-10-10, P2-151)' bullet back above it."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
