@@ -54,3 +54,53 @@ export async function waitGpuIdle(gl: unknown, frame: () => Promise<void>, maxFr
     gl.deleteSync(sync as never);
   }
 }
+
+/**
+ * P2B-103: paces background GPU work (the precompile's slices) so it never queues up ahead of the GPU. `mark()` fences what
+ * a slice issued; `settle(frame)`, before the next slice, waits a frame at a time (at most `maxFrames`) until the GPU passed
+ * that fence. A sync call of the next slice (a program's first use reads its link info) then waits on nothing of ours, and
+ * neither does the game's own frame. Without fences (WebGL1) it does nothing.
+ */
+export class GpuPacer {
+  private sync: unknown = null;
+  /** Frames waited on fences in all, and the most for one slice. */
+  waited = 0;
+  most = 0;
+
+  constructor(
+    private readonly gl: unknown,
+    private readonly maxFrames = 3,
+  ) {}
+
+  /** Fences everything issued so far (replaces an earlier fence not waited on). */
+  mark(): void {
+    const gl = this.gl;
+    if (!hasFences(gl)) return;
+    this.drop();
+    this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) ?? null;
+    gl.flush();
+  }
+
+  /** Waits (a `frame()` at a time, at most `maxFrames`) until the GPU passed the last mark. Returns the frames waited. */
+  async settle(frame: () => Promise<void>): Promise<number> {
+    const gl = this.gl;
+    if (!this.sync || !hasFences(gl)) return 0;
+    let n = 0;
+    while (gl.getSyncParameter(this.sync as never, gl.SYNC_STATUS) !== gl.SIGNALED && n < this.maxFrames) {
+      n++;
+      await frame();
+      if (!this.sync) break;
+    }
+    this.drop();
+    this.waited += n;
+    this.most = Math.max(this.most, n);
+    return n;
+  }
+
+  /** Frees a fence still held. */
+  drop(): void {
+    const gl = this.gl;
+    if (this.sync && hasFences(gl)) gl.deleteSync(this.sync as never);
+    this.sync = null;
+  }
+}

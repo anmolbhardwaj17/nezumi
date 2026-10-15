@@ -147,3 +147,67 @@ export class EventBus<E extends object = GameEvents> {
     this.anyHandlers.clear();
   }
 }
+
+/**
+ * P2B-103: a bus a region is handed (`RegionPhysicsApi.bus`): it listens and emits on the game's bus, and `release()`
+ * takes every listener it added off at once and drops its later emits. A region left behind by a connector hand over is
+ * released in the swap, so it never hears (or answers) the next region's events while its GPU frees wait two frames.
+ */
+export class ScopedBus<E extends object = GameEvents> extends EventBus<E> {
+  private readonly offs = new Set<() => void>();
+  private released = false;
+
+  constructor(private readonly target: EventBus<E>) {
+    super();
+  }
+
+  override on<K extends keyof E>(type: K, fn: Handler<E[K]>): () => void {
+    if (this.released) return () => undefined;
+    const off = this.target.on(type, fn);
+    const o = (): void => {
+      off();
+      this.offs.delete(o);
+    };
+    this.offs.add(o);
+    return o;
+  }
+
+  override off<K extends keyof E>(type: K, fn: Handler<E[K]>): void {
+    this.target.off(type, fn);
+  }
+
+  override onAny(fn: AnyHandler): () => void {
+    if (this.released) return () => undefined;
+    const off = this.target.onAny(fn);
+    const o = (): void => {
+      off();
+      this.offs.delete(o);
+    };
+    this.offs.add(o);
+    return o;
+  }
+
+  override emit<K extends keyof E>(type: K, payload: E[K]): void {
+    if (!this.released) this.target.emit(type, payload);
+  }
+
+  /** Only this scope's listeners: the game's bus keeps everyone else's. */
+  override clear(): void {
+    for (const o of [...this.offs]) o();
+  }
+
+  /** Every listener added through this scope off, and its later emits dropped. */
+  release(): void {
+    this.clear();
+    this.released = true;
+  }
+
+  /** Listeners this scope still has on the game's bus (tests, debug). */
+  get listeners(): number {
+    return this.offs.size;
+  }
+
+  get isReleased(): boolean {
+    return this.released;
+  }
+}

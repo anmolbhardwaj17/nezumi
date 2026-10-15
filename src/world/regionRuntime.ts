@@ -15,7 +15,7 @@ import { NO_BUFF, type BuffEffects } from '../meta/kitchen';
 import { STAMINA } from '../systems/stamina';
 import type { Interactable } from '../systems/interact';
 import type { Gnawable } from '../systems/gnaw';
-import type { Vec3Tuple } from '../core/events';
+import { ScopedBus, type Vec3Tuple } from '../core/events';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
 import type { ColliderDesc } from '../physics/colliders';
@@ -510,6 +510,8 @@ export class RegionRuntime {
     // state too, so it cannot run earlier than the meshes).
     const background = this.prewarmed.has(built);
     const old = this.manager.commit(built, variant, true);
+    // P2B-103: the old region stops listening (and talking) on the bus now, in the swap; only its GPU frees wait.
+    if (old) this.releaseRegionBus(old);
     if (old && background) this.leftBehind.push(old);
     const oldNow = old && !background ? old : null;
     lap('commit');
@@ -573,6 +575,21 @@ export class RegionRuntime {
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
     this.loadProfile = { region: id, texWaitMs, ...prof };
+  }
+
+  /** P2B-103: the bus scope each built region was handed in `onPhysics`. */
+  private readonly regionBuses = new WeakMap<BuiltRegion, ScopedBus>();
+
+  private releaseRegionBus(built: BuiltRegion): void {
+    this.regionBuses.get(built)?.release();
+  }
+
+  /** Debug (P2B-103): the regions a hand over left behind, waiting for their GPU frees, and their listeners on the bus. */
+  leftBehindInfo(): Array<{ id: string; listeners: number; released: boolean }> {
+    return this.leftBehind.filter((x): x is BuiltRegion => 'root' in x && 'anchors' in x).map((b) => {
+      const scope = this.regionBuses.get(b);
+      return { id: b.id, listeners: scope?.listeners ?? 0, released: scope?.isReleased ?? true };
+    });
   }
 
   /** P7-098: what a background swap left behind (the old region, the old rat model and noise ring), disposed after it. */
@@ -665,7 +682,12 @@ export class RegionRuntime {
     for (const spec of built.props ?? []) props.add(spec);
     // P2B-101: a region left behind still listens on the bus until it is disposed; its physics world is freed by then.
     const live = (): boolean => this.physics === physics;
-    built.onPhysics?.({ bus: this.game.bus, removeStatics: (tag) => (live() ? physics.removeStatics(tag) : 0), addStatics: (descs) => void (live() && physics.addStatics(descs)) });
+    // P2B-103: the region listens through a scope of its own, released the moment it stops being current (a reload of the
+    // same build takes the earlier scope off first).
+    this.releaseRegionBus(built);
+    const regionBus = new ScopedBus(this.game.bus);
+    this.regionBuses.set(built, regionBus);
+    built.onPhysics?.({ bus: regionBus, removeStatics: (tag) => (live() ? physics.removeStatics(tag) : 0), addStatics: (descs) => void (live() && physics.addStatics(descs)) });
     this.checkpointsSeen = new Set();
     this.lights.clear();
     for (const src of collectRegionLights(built.root)) this.lights.add(src);
@@ -1833,6 +1855,7 @@ export class RegionRuntime {
       marks: this.tripMarks,
       marksAt: this.tripT0,
       resident: this.manager.resident(),
+      leftBehind: this.leftBehindInfo(),
     };
   }
 

@@ -238,7 +238,15 @@ const allLong = [];
 // P7-098: the frames of each trip's start (from the travel call until 10 frames after the rat stands in the connector):
 // the main thread's longest gap and the slowest frame. The den start built the connector in one 138 ms task before.
 const start = { on: false, lag: 0, worst: 0, frames: 0, prev: undefined };
+// P2B-103: at every region change, the regions the swap left behind (their GPU frees wait two frames): each must be off the
+// bus already (the den's pups and flood listeners went on hearing the next region's events for those frames).
+const leftWatch = { region: undefined, list: [] };
 const tick = (t) => {
+  {
+    const regNow = D.state().region;
+    if (leftWatch.region !== undefined && regNow !== leftWatch.region) leftWatch.list.push({ from: leftWatch.region, to: regNow, left: D.region('connector').leftBehind ?? null });
+    leftWatch.region = regNow;
+  }
   if (start.on) {
     start.lag = Math.max(start.lag, draws.lag);
     if (start.prev !== undefined) start.worst = Math.max(start.worst, t - start.prev);
@@ -557,6 +565,11 @@ try {
   note(`UP repeat trip: ${againRec.seconds} s (mode ${againRec.mode}), kitchen ready after ${againRec.readyAfter} s, swap ${againRec.swapMs} ms`);
   if (againRec.mode !== 'short' || !(againRec.seconds < upRec.seconds)) return fail(`the repeat trip up was not shorter: ${JSON.stringify(againRec)}`);
   if (loadingSeen) return fail(`the loading screen showed during a connector trip: ${JSON.stringify(loadingSeen)}`);
+  note(`regions left behind at each swap: ${leftWatch.list.map((x) => `${x.from}>${x.to} ${JSON.stringify(x.left)}`).join('; ')}`);
+  const denLeft = leftWatch.list.filter((x) => x.from === 'den');
+  if (denLeft.length === 0 || denLeft.some((x) => !x.left || !x.left.some((l) => l.id === 'den'))) return fail(`leaving the den left no den behind to check: ${JSON.stringify(denLeft)}`);
+  const liveLeft = leftWatch.list.flatMap((x) => x.left ?? []).filter((l) => l.listeners > 0 || !l.released);
+  if (liveLeft.length > 0) return fail(`a region left behind still listens on the bus: ${JSON.stringify(liveLeft)}`);
   note('no loading screen on any trip');
 
   // ---- Look nudges in the pipe (P2-076 attempt 2, rubric 13): at the bend and in the squeeze under the slab, a look of

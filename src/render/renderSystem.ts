@@ -5,7 +5,8 @@ import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
 import { beginReflectionFrame } from './puddle';
 import { ditherWarmed, takeDitherWarmups, withDitherVariant } from './occluderDither';
-import { waitGpuIdle } from './gpuFence';
+import { GpuPacer, waitGpuIdle } from './gpuFence';
+import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { QUALITY_PRESETS, effectivePixelRatio, renderScaleFor, type QualityLevel, type QualityPreset } from './quality';
 import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
@@ -299,13 +300,17 @@ export class RenderSystem {
    * the extras is drawn twice the way the swap frame draws it (the shadow pass picks a skinned body's depth program with
    * the scene's lights), and it resolves only once a GPU fence says the GPU has worked through all of it.
    */
-  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string }; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null }> {
+  async precompile(root: THREE.Object3D, setup: SceneLookSetup, variant: RegionVariant, extras: ReadonlyArray<THREE.Object3D> = [], variants: ReadonlyArray<() => () => void> = [], prepare?: (scene: THREE.Scene) => void): Promise<{ programs: number; waited: number; textures: number; meshes: number; frames: number; gpuMs: number; gpuFrames: number; longest: { ms: number; phase: string }; slowUpload: { ms: number; name: string; size: string; mips: boolean } | null; slowDraw: { ms: number; name: string; phase: string }; slowFirstUse: { ms: number; n: number }; paced: { frames: number; most: number } }> {
     const r = this.renderer;
     this.precompileState = { phase: 'setup' };
     // P7-098: the longest stretch of work between two frames (it is a frame the player feels), and the phase it was in.
     let sliceAt = performance.now();
     const longest = { ms: 0, phase: 'setup' };
     let frames = 0;
+    // P2B-103: each slice's GPU work is fenced, and the next slice waits (up to 3 frames) until the GPU is through it, so
+    // the background work never queues up ahead of the GPU: a sync call (a program's first use) or the game's own frame
+    // would wait behind that backlog (166 to 250 ms frames on the trip to the den with other pages on the same GPU).
+    const pacer = new GpuPacer(r.getContext(), 3);
     const frame = async (): Promise<void> => {
       const ms = performance.now() - sliceAt;
       if (ms > longest.ms) {
@@ -313,7 +318,9 @@ export class RenderSystem {
         longest.phase = String(this.precompileState?.['phase'] ?? '?');
       }
       frames++;
+      pacer.mark();
       await nextFrame();
+      await pacer.settle(nextFrame);
       sliceAt = performance.now();
     };
     this.dropPrepared();
@@ -449,6 +456,15 @@ export class RenderSystem {
     });
     const shown = list.map((o) => o.visible);
     const culled = list.map((o) => o.frustumCulled);
+    // P2B-103: the buffers counted against a slice's upload budget (each once, in the depth capture or the geometry pass).
+    const uploadSeen = new Set<unknown>();
+    const slowDraw = { ms: 0, name: '', phase: '' };
+    const timeDraw = (o: THREE.Object3D, phase: string, fn: () => void): void => {
+      const d0 = performance.now();
+      fn();
+      const ms = performance.now() - d0;
+      if (ms > slowDraw.ms) Object.assign(slowDraw, { ms: Math.round(ms * 10) / 10, name: o.name || (o.parent?.name ?? o.type), phase });
+    };
     for (const o of list) o.visible = false;
     const restore = (): void =>
       list.forEach((o, k) => {
@@ -465,14 +481,17 @@ export class RenderSystem {
       let i = 0;
       while (i < list.length && stillOurs()) {
         const t0 = performance.now();
+        let bytes = 0;
         offscreen(() => {
-          while (i < list.length && performance.now() - t0 < 4) {
+          // P2B-103: also at most UPLOAD_BYTES_PER_SLICE of new buffers a slice (the first object always goes).
+          while (i < list.length && performance.now() - t0 < 4 && bytes < UPLOAD_BYTES_PER_SLICE) {
             const o = list[i] as THREE.Object3D;
             if (shown[i]) {
+              bytes += newGeometryBytes(o, uploadSeen);
               o.visible = true;
               o.frustumCulled = false;
               try {
-                capture(() => r.render(staging, camera));
+                timeDraw(o, 'depth', () => capture(() => r.render(staging, camera)));
               } finally {
                 o.visible = false;
               }
@@ -522,6 +541,24 @@ export class RenderSystem {
       waited++;
       await frame();
     }
+    // P2B-103: each program's first use (three reads its link status, info logs, uniforms and attributes: sync calls that
+    // wait for the GPU process) here, a few a frame, each slice after the GPU is through the last one. In the geometry pass
+    // below, the first draws did it, behind that pass's uploads and draws (the 141 to 233 ms slices).
+    const firstUse = [...programs].filter((p) => (p as { program?: unknown }).program !== undefined) as unknown as Array<{ getUniforms(): unknown; getAttributes(): unknown }>;
+    const slowFirstUse = { ms: 0, n: 0 };
+    for (let k = 0; k < firstUse.length && stillOurs(); ) {
+      const t0 = performance.now();
+      while (k < firstUse.length && performance.now() - t0 < 4) {
+        const p = firstUse[k++] as { getUniforms(): unknown; getAttributes(): unknown };
+        const u0 = performance.now();
+        p.getUniforms();
+        p.getAttributes();
+        slowFirstUse.ms = Math.max(slowFirstUse.ms, Math.round((performance.now() - u0) * 10) / 10);
+        slowFirstUse.n++;
+      }
+      this.precompileState = { phase: 'first use', done: k, of: firstUse.length };
+      await frame();
+    }
     this.precompileState = { phase: 'textures', programs: programs.size, waited, textures: textures.size };
     let slowUpload: { ms: number; name: string; size: string; mips: boolean } | null = null;
     for (const t of textures) {
@@ -549,15 +586,19 @@ export class RenderSystem {
       let i = 0;
       while (i < list.length && stillOurs()) {
         const t0 = performance.now();
+        let bytes = 0;
         offscreen(() => {
-          while (i < list.length && performance.now() - t0 < 4) {
+          while (i < list.length && performance.now() - t0 < 4 && bytes < UPLOAD_BYTES_PER_SLICE) {
             const o = list[i] as THREE.Object3D;
             if (shown[i]) {
+              bytes += newGeometryBytes(o, uploadSeen);
               o.visible = true;
               o.frustumCulled = false;
               const mats = materialsOf(o);
-              withDitherVariant(() => r.render(staging, camera), false, mats);
-              withDitherVariant(() => r.render(staging, camera), true, mats);
+              timeDraw(o, 'geometry', () => {
+                withDitherVariant(() => r.render(staging, camera), false, mats);
+                withDitherVariant(() => r.render(staging, camera), true, mats);
+              });
               o.visible = false;
               meshes++;
             }
@@ -616,8 +657,10 @@ export class RenderSystem {
     // backlog was still running at the swap, and the first frame of the new region waited behind it on the black.
     this.precompileState = { phase: 'gpu', programs: programs.size, waited, textures: uploaded, meshes, frames };
     const gpu = stillOurs() ? await waitGpuIdle(r.getContext(), frame, 120, stillOurs) : { frames: 0, ms: 0, signalled: false };
-    this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, gpuIdle: gpu.signalled, longest, slowUpload };
-    return { programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, longest, slowUpload };
+    pacer.drop();
+    const paced = { frames: pacer.waited, most: pacer.most };
+    this.precompileState = { phase: 'done', programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, gpuIdle: gpu.signalled, longest, slowUpload, slowDraw, slowFirstUse, paced };
+    return { programs: programs.size, waited, textures: uploaded, meshes, frames, gpuMs: gpu.ms, gpuFrames: gpu.frames, longest, slowUpload, slowDraw, slowFirstUse, paced };
   }
 
   /**

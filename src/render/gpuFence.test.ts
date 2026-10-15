@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { hasFences, waitGpuIdle, type FenceGl } from './gpuFence';
+import { GpuPacer, hasFences, waitGpuIdle, type FenceGl } from './gpuFence';
 
 /** A fake WebGL2 fence that signals after `after` status checks. */
 function fakeGl(after: number): FenceGl & { checks: number; deleted: number; flushed: number } {
@@ -50,5 +50,37 @@ describe('waitGpuIdle (P2-164)', () => {
     expect(hasFences({})).toBe(false);
     expect(await waitGpuIdle({}, frame)).toEqual({ frames: 0, ms: 0, signalled: false });
     expect(frame).not.toHaveBeenCalled();
+  });
+});
+
+describe('GpuPacer (P2B-103)', () => {
+  it('waits for the last mark a frame at a time, at most maxFrames, and frees each fence', async () => {
+    const gl = fakeGl(2);
+    const pacer = new GpuPacer(gl, 3);
+    const frame = vi.fn(async () => undefined);
+    expect(await pacer.settle(frame)).toBe(0);
+    pacer.mark();
+    expect(await pacer.settle(frame)).toBe(2);
+    expect(gl.flushed).toBe(1);
+    expect(gl.deleted).toBe(1);
+    const slow = fakeGl(1000);
+    const p2 = new GpuPacer(slow, 3);
+    p2.mark();
+    expect(await p2.settle(frame)).toBe(3);
+    expect(slow.deleted).toBe(1);
+    expect(p2.most).toBe(3);
+  });
+
+  it('a second mark replaces a fence not waited on; no fences, no waiting', async () => {
+    const gl = fakeGl(0);
+    const pacer = new GpuPacer(gl);
+    pacer.mark();
+    pacer.mark();
+    expect(gl.deleted).toBe(1);
+    pacer.drop();
+    expect(gl.deleted).toBe(2);
+    const none = new GpuPacer({});
+    none.mark();
+    expect(await none.settle(async () => undefined)).toBe(0);
   });
 });
