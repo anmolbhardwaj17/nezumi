@@ -12,3 +12,18 @@ harness/state/.requests.lock
 .claude/settings.local.json
 # regression sweep checkout (harness/bin/sweep.mjs)
 .worktrees/
+# dependencies and build output are listed at the top (node_modules/, dist/)
+# environment files (keep the example)
+.env
+.env.*
+!.env.example
+# logs
+*.log
+logs/
+# editors
+.vscode/
+.idea/
+# tool caches and local overrides
+coverage/
+.vite/
+*.local
