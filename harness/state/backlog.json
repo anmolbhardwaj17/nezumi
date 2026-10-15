@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T22:01:43.595Z",
+  "updated": "2026-10-15T22:34:34.809Z",
   "phases": [
     {
       "id": "P0",
@@ -7826,13 +7826,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Sweep f28a909 (load 10 to 37): audio_reverb failed 'a frame of 175 ms CPU round the hand over (want none over 40)', the same 170 to 200 ms size as this bug. Include audio_reverb in the acceptance: flakecheck audio_reverb --runs 5 --load 2 clean."
       ],
       "created": "2026-10-15T20:44:32.743Z",
-      "started": "2026-10-15T20:44:50.831Z"
+      "started": "2026-10-15T20:44:50.831Z",
+      "done": "2026-10-15T22:34:34.756Z",
+      "summary": "Cause: Low draws straight to the screen (ACES, sRGB) but ahead compiles went into the half-float target (no tone map, linear), so the first kitchen frame built 22 programs (170 to 217 ms). Low now compiles ahead into a 1 px screen-alike target (screenTarget.ts); shadow depth stays on the plain target; Medium and High unchanged. Builder: Low connector_kitchen_pipe and loading_m01_m02 hand-over 16.8 to 21 ms in 10 runs, 0 programs made after the swap, Medium same, audio_reverb and audio_reverb_low 5/5 twice (worst frame 8 to 11 ms; Low was 2380 ms in the sweep), M01 M02 ok, 2141 tests, quick OK. Self-check: screenTarget test. The sweep's Medium 175 ms frame did not repeat in 10 runs (load 10 to 37); audio_reverb now logs render-call ms.",
+      "commit": "9cd5ff0"
+    },
+    {
+      "id": "P2B-111",
+      "phase": "P2B",
+      "title": "Flake: Low connector_kitchen_pipe 350 ms frame during the den background build (geometry slice 186 ms)",
+      "desc": "From P2B-110: one Low run of connector_kitchen_pipe failed 'a frame of 350 ms during the hand over to the den'; the long frames came in the connector during the den background build, geometry phase, longest slice 186 ms (P2B-103 paces slices with a GPU fence and caps uploads at 2 MB). Did not repeat in 10 more runs; may coincide with the load browser starting. Find why one geometry slice can take 186 ms (a single large buffer, a sync GPU call, or the fence waiting on the other page) and cap it. Accept: flakecheck connector_kitchen_pipe --runs 10 --load 2 on Low and Medium clean, longest background slice under 50 ms (logged); quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-15T22:34:34.809Z"
     }
   ]
 }
