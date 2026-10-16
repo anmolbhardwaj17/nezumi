@@ -984,3 +984,4 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-16 19:43 [P2B-116] start (attempt 1): Guard every script that stages a catch then takes a still: hold the caught flow or assert the overlay is clear
 - 2026-10-16 19:43 [P2B-029] start (attempt 1): Living world: loose clutter reacts to the rat (caps, coins, receipts, butts, scallion offcuts)
 - 2026-10-16 20:30 [P2B-116] done: harness/bin/catchlint.mjs (+test) fails a script that takes a still after a staged aiAlert or mission('fail') without clearShot (wall-capped wait for #fade-overlay clear) or a retryHold at 'hold'; guarded caught_flow_reasons, checkpoint_facing, m04_capsule_seen, stealth_lab_dark_stomp and ui_hud_mission. Builder: lint test passes and bites on 6 planted cases, flakecheck on the 5 scripts 15/15 at load 2. Self-check: catchlint and clutter tests.
+- 2026-10-16 20:30 [P2B-032] start (attempt 1): Atmosphere: subtle glare on bright lamps and the dawn sun
