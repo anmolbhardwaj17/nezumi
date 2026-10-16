@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T02:30:16.894Z",
+  "updated": "2026-10-16T02:30:49.746Z",
   "phases": [
     {
       "id": "P0",
@@ -7230,15 +7230,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-005 verifier: AO is very subtle at 1x (visible mainly in diffs); during the den look pass consider raising aoIntensity for a more grounded look, within the 0.02 luminance rule. Note: shoot.mjs region id is 'shotengai', not 'shotengai_west'.",
         "From P2B-005 and P2B-006 verifiers: AO and the bake are both correct but subtle at 1x (bake mean diff 1.5 to 4.6 of 255). The den look pass should make the lighting step clearly visible side by side: tune aoIntensity and the bake look (region('bake',{look}) bounceGain, directAo), then recheck banding and the 0.02 night luminance rule; the cool grate bounce is drowned by Tetsu's candle.",
         "From P2B-007: the vertex bake stops shadow rays only 0.02 m short of a light, so the den lantern's paper body likely blocks its own pool's bounce (probes needed 0.2 m clearance); rebake the den with a clearance. Cats do not use probes yet.",
         "From P2B-010 verifier: den teal highlight tint (0.05) only shows in the diff; at 1x the den reads as slightly rustier shadows. Strengthen within the luminance rule if the look pass wants a clearer mood."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T02:30:49.708Z"
     },
     {
       "id": "P2B-020",
@@ -7508,12 +7509,13 @@
       "agent": "art-director",
       "priority": 3,
       "kind": "art",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-015: retire the old single ids no longer played (sfx_rat_step_tile, _soft, _gravel, _metal, _water, sfx_rat_land, sfx_rat_climb_loop, sfx_rat_gnaw_loop, sfx_rat_claw_*); the new foley set is 81 ids with _a/_b/_c variants."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T02:30:49.746Z"
     },
     {
       "id": "P2B-031",
