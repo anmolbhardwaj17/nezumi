@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T12:20:11.903Z",
+  "updated": "2026-10-16T12:37:00.597Z",
   "phases": [
     {
       "id": "P0",
@@ -7446,11 +7446,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T11:07:25.689Z"
+      "started": "2026-10-16T11:07:25.689Z",
+      "done": "2026-10-16T12:37:00.524Z",
+      "summary": "flicker.ts seeded generators (neon buzz drops, vending dips, TV, safe tube as two dips, candle) with a flashStats photosensitive check, lightMotion.ts sweep cards (den vault headlights, alley mouth, train band synced to the audio ambience:peak), calm under no-flashing or reduced motion, stealth reads its own intensity. Verifier on d5e88eb: unit tests plus extra seeds over 120 s all within the 0.15 at 3 Hz rule (vending exactly at 3 flashes per second), den sweep diff 8.2, TV colour shift measurable, train light 0 s from the audio peak, light gem identical, darkest phases readable, reduced motion steady, M04 M05 ok, 2282 tests, quick OK.",
+      "commit": "51b1b69"
     },
     {
       "id": "P2B-027",
@@ -7635,7 +7638,8 @@
       "notes": [
         "From P7-097 verifier: in VERIFY.md the 'Frame sequence contact sheets' heading was inserted inside the lightcheck bullets; move the 'Framing rule (2026-10-10, P2-151)' bullet back above it.",
         "From P2B-019 verifier: the STYLE_BIBLE den paragraph line 'Only colours changed, never intensity, reach or place' is stale after attempt 2 (bake-only fill intensities, fill reach, exposure knobs).",
-        "harness/look_proof is 84 MB in git after P2B-019 to P2B-021 (PNG sets per task); when writing the standard, prune superseded per-task sets (head019, grade_*0xx PNGs) to JPG sheets plus shots.json, and set a size rule in VERIFY.md."
+        "harness/look_proof is 84 MB in git after P2B-019 to P2B-021 (PNG sets per task); when writing the standard, prune superseded per-task sets (head019, grade_*0xx PNGs) to JPG sheets plus shots.json, and set a size rule in VERIFY.md.",
+        "From P2B-026 verifier: vending stutter sits exactly at the 3 flashes per second limit; add a guard test that VENDING_FLICKER.gap stays at or above 0.4 s and record the photosensitive rule in the standard. Alley TV colour change and alley mouth sweep are subtle."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
