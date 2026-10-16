@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T05:22:47.876Z",
+  "updated": "2026-10-16T05:42:17.059Z",
   "phases": [
     {
       "id": "P0",
@@ -7231,7 +7231,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "From P2B-005 verifier: AO is very subtle at 1x (visible mainly in diffs); during the den look pass consider raising aoIntensity for a more grounded look, within the 0.02 luminance rule. Note: shoot.mjs region id is 'shotengai', not 'shotengai_west'.",
@@ -7241,7 +7241,10 @@
         "attempt 1 failed: Verifier on 3012404: everything green (M01 flood reads, faces readable, light gem unchanged, perf +0.2 to 1.0 ms, STYLE_BIBLE para, tests, quick) EXCEPT the point of the task: the look step is not clearly visible. Same-sitting diff vs head019 only 2.6 to 4.6 of 255, luminance moves 0.000 to 0.014, sheets look the same at normal size; no visible cyan grate pool, hatch rim or stronger candle and lantern pools in the six proof poses (the new bake-only lights are not framed). Next attempt: aim for a mean diff of 8 to 12 of 255 per pose while staying in 0.10 to 0.25 mean: more contrast (darker falloff on brick, brighter warm pools), stronger grade split, visible hatch teal rim and grate cyan pool; add or point a proof pose where those lights show; keep light gem, 9 lights and gpuCost. The 'darkest shots must not get darker' self-limit is not a rule: the floor is the lightcheck 0.06 and region_openings 0.07; the den is a night scene and can have deeper shadows. Show a normal-size side-by-side sheet."
       ],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T04:12:51.889Z"
+      "started": "2026-10-16T04:12:51.889Z",
+      "done": "2026-10-16T05:42:16.924Z",
+      "summary": "Attempt 2: den look with brick tints and relief, render-only follow fill reach, exposure 2.1, AO 2.0, stronger bake and grade split (warm 0.13, teal 0.24), hatch rim and grate pool fills, rebake, new den_east proof view framing the hatch and grate; still 9 lights. Verifier on 23fd06d: reproducible, diff 7.5 to 12.0 of 255, wider dynamic range (p95 up 13 to 28 while the median drops), clearly visible in the east, hub talk and stove views, subtle in the M01 corners; means 0.149 to 0.241; M01 flood and markers read; light gem within 0.02; openings at least 0.072; perf +0.5 ms; 2203 tests; quick OK.",
+      "commit": "ff05464"
     },
     {
       "id": "P2B-020",
@@ -7607,7 +7610,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P7-097 verifier: in VERIFY.md the 'Frame sequence contact sheets' heading was inserted inside the lightcheck bullets; move the 'Framing rule (2026-10-10, P2-151)' bullet back above it."
+        "From P7-097 verifier: in VERIFY.md the 'Frame sequence contact sheets' heading was inserted inside the lightcheck bullets; move the 'Framing rule (2026-10-10, P2-151)' bullet back above it.",
+        "From P2B-019 verifier: the STYLE_BIBLE den paragraph line 'Only colours changed, never intensity, reach or place' is stale after attempt 2 (bake-only fill intensities, fill reach, exposure knobs)."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
@@ -7634,7 +7638,8 @@
       "attempts": 0,
       "notes": [
         "From P2B-003: the before set (phase-P2) predates Anmol's 2026-10-15 texture uploads and P7-098; shotengai is about R+4 B-4 warmer at HEAD (lookproof diff up to 4.97). Re-shoot a before set at phase-P2 code with current art, or judge the final diff knowing this drift.",
-        "From P2B-020 verifier: kitchen_spawn right counter block reads as a flat dark-green mass (about 25% near black); the floor tiles stay warm beige against the green walls; kitchen Medium gpuCost margin about 0.35 ms under load, re-measure quiet in the final proof."
+        "From P2B-020 verifier: kitchen_spawn right counter block reads as a flat dark-green mass (about 25% near black); the floor tiles stay warm beige against the green walls; kitchen Medium gpuCost margin about 0.35 ms under load, re-measure quiet in the final proof.",
+        "From P2B-019 verifier: the M01 corner poses (ladder, spawn_nest, shrine) and clan_row change only 7.5 to 8.6 of 255 and read 'a bit darker'; consider more fill falloff on the corner and ladder walls. Darkest den shots sit at WARN (culvert 0.072, pier_arch_close 0.074, campipe 0.064 to 0.094, camera_den corners 0.082 to 0.088)."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
