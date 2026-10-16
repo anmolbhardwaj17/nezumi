@@ -3,6 +3,11 @@ import * as THREE from 'three';
 import { assets, type AudioId } from './assets/registry';
 import { AudioBus } from './audio/audioBus';
 import { REVERB_FADE, offlineTail, type IrKind } from './audio/reverb';
+import type { MusicUpdate } from './audio/music';
+import { offlineMusicMix } from './audio/musicPlayer';
+import type { Vec3Tuple } from './core/events';
+import type { SfxId } from './assets/ids.generated';
+import { EYE_RANGE } from './ui/hud/eyes';
 import { CONNECTORS } from './world/connectors/defs';
 import { DialogueSystem } from './narrative/dialogueSystem';
 import { BarkSystem } from './narrative/barks';
@@ -863,6 +868,29 @@ async function boot(): Promise<void> {
     }
   });
 
+  // P2B-016: what the music director reads each frame: the scene (title, den hub, mission, cooking, results, cutscene,
+  // flashback), the mission's chapter, a cutscene's own track, the AI states in view (the HUD eyes' range) and the
+  // chapter card. Debug regions loaded outside a mission, the hub and the title play no music.
+  const musicAi: string[] = [];
+  const musicInput = (): MusicUpdate => {
+    if (game.scene === 'title') return { scene: 'title', chapterCard: chapterCards.visible };
+    const past = regions.currentVariant().era === 'past';
+    if (cutscenes.playing) return { scene: past ? 'flashback' : 'cutscene', ...(cutscenes.music !== undefined ? { cutsceneMusic: cutscenes.music } : {}), chapterCard: chapterCards.visible };
+    if (cooking.visible) return { scene: 'cooking', chapterCard: chapterCards.visible };
+    if (resultsScreen.shell.visible) return { scene: 'results', chapterCard: chapterCards.visible };
+    if (hub.isActive) return { scene: 'den', chapterCard: chapterCards.visible };
+    const st = missions.status;
+    if (st === 'idle' || st === 'complete' || st === 'failed') return { scene: 'none', chapterCard: chapterCards.visible };
+    musicAi.length = 0;
+    const rat = regions.playerFeet();
+    if (rat) {
+      const near = (p: readonly number[]): boolean => Math.hypot((p[0] as number) - rat[0], (p[1] as number) - rat[1], (p[2] as number) - rat[2]) <= EYE_RANGE;
+      for (const g of regions.aiInfo()) if (!g.away && near(g.pos)) musicAi.push(g.state);
+      for (const c of regions.catEyes()) if (near(c.pos)) musicAi.push(c.state);
+    }
+    return { scene: past ? 'flashback' : 'mission', chapter: chapterOf(missions.facts().id)?.n ?? 1, ai: musicAi, chapterCard: chapterCards.visible };
+  };
+
   let hudWasOn = false;
   let renderFrame = 0;
   let last = performance.now();
@@ -888,7 +916,7 @@ async function boot(): Promise<void> {
     const tB = performance.now();
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
     // P2B-013/P2B-014: once a frame, the occlusion rays (at most 8) and the wet bus.
-    audio.frame();
+    audio.frame(musicInput());
     const tC = performance.now();
     // Cutscenes (P2-032): the camera on its rail, bars, still pan, fades and the skip hold; the HUD is hidden meanwhile.
     if (!pause.visible && !resultsScreen.shell.visible) cutscenes.frame(alpha, dtMs / 1000);
@@ -997,7 +1025,21 @@ async function boot(): Promise<void> {
             if (args['reset'] === true) audio.occlusion.resetStats();
             return audio.occlusion.stats();
           }
-          throw new Error(`unknown audio command: ${cmd} (state, log, meter, reverbOffline, reverbResetPeak, occlusion)`);
+          // P2B-016/017: the music's own CPU a frame (`reset: true` starts a new window), the offline render of placeholder
+          // stems through the master limiter ({ids, gains?, loops?}), and staging for checks only (never for the autopilot,
+          // which may call state, log and meter alone): `emit` plays an sfx event as the game would ({id, gain?, pos?}).
+          if (cmd === 'musicCpu') return audio.musicCpu(args['reset'] === true);
+          if (cmd === 'musicOffline') {
+            const ids = Array.isArray(args['ids']) ? (args['ids'] as unknown[]).map(String) : ['mus_stealth_ch1'];
+            const gains = Array.isArray(args['gains']) ? (args['gains'] as unknown[]).map(Number) : undefined;
+            return offlineMusicMix(ids, { ...(gains ? { gains } : {}), ...(typeof args['loops'] === 'number' ? { loops: args['loops'] } : {}), ...(typeof args['sampleRate'] === 'number' ? { sampleRate: args['sampleRate'] } : {}) });
+          }
+          if (cmd === 'emit') {
+            const pos = (Array.isArray(args['pos']) ? args['pos'] : (regions.playerFeet() ?? [0, 0, 0])) as Vec3Tuple;
+            game.bus.emit('sfx:play', { id: String(args['id'] ?? '') as SfxId, pos: [pos[0], pos[1], pos[2]], ...(typeof args['gain'] === 'number' ? { gain: args['gain'] } : {}) });
+            return true;
+          }
+          throw new Error(`unknown audio command: ${cmd} (state, log, meter, reverbOffline, reverbResetPeak, occlusion, musicCpu, musicOffline, emit)`);
         },
         uiCommand: (cmd, args = {}) => {
           const describeShell = (sh: MenuShell | null): unknown =>

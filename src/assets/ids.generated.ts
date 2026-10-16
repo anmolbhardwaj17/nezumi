@@ -516,6 +516,7 @@ export const Sfx_IDS = [
   'sfx_sneaker_step_jog',
   'sfx_spark_zap',
   'sfx_steel_ball_roll_single',
+  'sfx_stinger_chapter',
   'sfx_stinger_complete',
   'sfx_stinger_detected',
   'sfx_stinger_fail',

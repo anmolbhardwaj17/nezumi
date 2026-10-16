@@ -2,6 +2,7 @@
   "id": "CH1_intro",
   "mission": "M01",
   "note": "In engine intro cutscene before M01 (New Game: intro, then the Chapter 1 card, then M01). Letterbox on, subtitles on. Tetsu narrates; his voice-over runs over the shots. Painted stills (place.image) use a slow pan; region places use anchor based camera poses with the sequencer's safe fallback. Last shot ends on Haru asleep at den.spawn_nest, matching the M01 opening beat. P2-121: shots s5 and s6 swapped (street, kitchen, den: one load each, a descent from the arcade through the kitchen to the den under it); the clan, Ginko's map and Kobu are cast rats; the last shot ends on the follow camera's own framing of Haru in the nest (M01 opens on it).",
+  "music": null,
   "region": "den",
   "variant": {
     "time": "night",

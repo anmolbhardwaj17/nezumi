@@ -3210,6 +3210,19 @@
       ],
       "priority": 2,
       "created": "2026-10-15T23:27:54.309Z"
+    },
+    {
+      "id": "sfx_stinger_chapter",
+      "desc": "chapter card stinger: one deep temple bell strike, low and solemn, long natural ring out, noir mood, no music bed",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "chapter_card"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T00:39:30.446Z"
     }
   ]
 }

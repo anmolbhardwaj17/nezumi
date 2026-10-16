@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import {
+  MUSIC_RATE,
+  STEM_IDS,
+  STEM_SPECS,
+  STINGER_KINDS,
+  StemJob,
+  bandShare,
+  barSeconds,
+  dominantPitchClass,
+  loopSamples,
+  peakDb,
+  renderStem,
+  renderStinger,
+  stemSeed,
+  stingerSeconds,
+  type StemId,
+} from './placeholderMusic';
+import { ceiling, limiterCurveDb, limiterTrim } from './music';
+
+/** Two loops of a stem as a looping player plays them (the offline render of 2 loops). */
+const twoLoops = (x: Float32Array): Float32Array => {
+  const out = new Float32Array(x.length * 2);
+  out.set(x, 0);
+  out.set(x, x.length);
+  return out;
+};
+const stems = new Map<StemId, Float32Array>(STEM_IDS.map((id) => [id, renderStem(id)]));
+const stem = (id: StemId): Float32Array => stems.get(id) as Float32Array;
+
+describe('placeholder music stems (P2B-017)', () => {
+  it('the same seed gives identical samples (rendered in one go or note by note); another seed differs', () => {
+    for (const id of STEM_IDS) {
+      const again = new StemJob(id, stemSeed(id));
+      while (!again.step(3)) {
+        /* a few notes a slice, as the game renders it */
+      }
+      expect(again.samples).toEqual(stem(id));
+      const other = renderStem(id, stemSeed(id) + 1);
+      let diff = 0;
+      for (let i = 0; i < other.length; i++) diff = Math.max(diff, Math.abs((other[i] as number) - (stem(id)[i] as number)));
+      expect(diff).toBeGreaterThan(1e-4);
+    }
+  });
+
+  it('the loop is the bar grid within 1 sample (at 22.05, 44.1 and 48 kHz)', () => {
+    for (const id of STEM_IDS) {
+      const s = STEM_SPECS[id];
+      for (const rate of [MUSIC_RATE, 44100, 48000]) {
+        const grid = s.bars * barSeconds(s) * rate;
+        expect(Math.abs(loopSamples(s, rate) - grid)).toBeLessThanOrEqual(1);
+      }
+      expect(stem(id).length).toBe(loopSamples(s));
+    }
+    expect(barSeconds(STEM_SPECS.mus_den_theme)).toBeCloseTo((4 * 60) / 70, 9);
+    expect(STEM_SPECS.mus_den_theme.bars).toBe(8);
+    expect(STEM_SPECS.mus_stealth_ch1.bars).toBe(8);
+    expect(STEM_SPECS.mus_chase.bpm).toBe(150);
+    expect(STEM_SPECS.mus_den_theme.bpm).toBe(70);
+    // Tension shares the bed's tempo, and the chase bar divides the bed bar (the layers stack on one grid).
+    expect(STEM_SPECS.mus_tension_layer.bpm).toBe(STEM_SPECS.mus_stealth_ch1.bpm);
+    expect(barSeconds(STEM_SPECS.mus_stealth_ch1) / barSeconds(STEM_SPECS.mus_chase)).toBe(2);
+  });
+
+  it('2 loops play seamlessly: the jump across the loop point is no bigger than the stem\'s own steps', () => {
+    for (const id of STEM_IDS) {
+      const x = twoLoops(stem(id));
+      const n = stem(id).length;
+      const diffs: number[] = [];
+      for (let i = 1; i < x.length; i++) diffs.push(Math.abs((x[i] as number) - (x[i - 1] as number)));
+      const sorted = [...diffs].sort((a, b) => a - b);
+      const p999 = sorted[Math.floor(sorted.length * 0.999)] as number;
+      expect(Math.abs((x[n] as number) - (x[n - 1] as number))).toBeLessThanOrEqual(p999);
+    }
+  });
+
+  it('every stem peaks under -12 dBFS and has no DC offset', () => {
+    for (const id of STEM_IDS) {
+      const x = twoLoops(stem(id));
+      expect(peakDb(x)).toBeLessThan(-12);
+      let sum = 0;
+      for (const v of x) sum += v;
+      expect(Math.abs(sum / x.length)).toBeLessThan(1e-5);
+    }
+  });
+
+  it('every stem has its energy in the expected band', () => {
+    const r = MUSIC_RATE;
+    // The bass stems (the stealth bed: a low pad and a bass walk; the chase: kick and bass): over half under 300 Hz.
+    expect(bandShare(stem('mus_stealth_ch1'), r, 0, 300)).toBeGreaterThan(0.5);
+    expect(bandShare(stem('mus_chase'), r, 0, 300)).toBeGreaterThan(0.5);
+    // Tension (ticks and a high drone): over 0.3 above 2 kHz.
+    expect(bandShare(stem('mus_tension_layer'), r, 2000, r / 2)).toBeGreaterThan(0.3);
+    // The den theme is warm (little over 2 kHz); the cooking plucks sit in the mids; the title is a low pad and plucks.
+    expect(bandShare(stem('mus_den_theme'), r, 2000, r / 2)).toBeLessThan(0.1);
+    expect(bandShare(stem('mus_cooking'), r, 300, 2000)).toBeGreaterThan(0.5);
+    expect(bandShare(stem('mus_title'), r, 0, 2000)).toBeGreaterThan(0.9);
+  });
+
+  it('bed, tension and chase stack: one key (D), under -3 dBFS summed, and the limiter chain never adds level', () => {
+    const bed = stem('mus_stealth_ch1');
+    const tension = stem('mus_tension_layer');
+    const chase = stem('mus_chase');
+    expect(dominantPitchClass(bed, MUSIC_RATE)).toBe(2);
+    expect(dominantPitchClass(tension, MUSIC_RATE)).toBe(dominantPitchClass(bed, MUSIC_RATE));
+    for (const id of ['mus_title', 'mus_cooking'] as const) expect(dominantPitchClass(stem(id), MUSIC_RATE)).toBe(2);
+    // The layers loop on one grid (12.8 s twice in the bed's 25.6 s): sum them sample by sample.
+    let peak = 0;
+    for (let i = 0; i < bed.length; i++) {
+      const v = (bed[i] as number) + (tension[i % tension.length] as number) + (chase[i % chase.length] as number);
+      // Through the master chain: the compressor curve, its makeup gain and the trim (static), then the ceiling.
+      const a = Math.abs(v);
+      const db = a > 0 ? 20 * Math.log10(a) : -200;
+      const makeup = 1 / limiterTrim();
+      const out = ceiling(Math.sign(v) * Math.pow(10, limiterCurveDb(db) / 20) * makeup * limiterTrim());
+      peak = Math.max(peak, Math.abs(out));
+    }
+    expect(20 * Math.log10(peak)).toBeLessThan(-3);
+  });
+
+  it('stingers: caught, complete, chapter and detected are short, quiet and end in silence', () => {
+    for (const k of STINGER_KINDS) {
+      const x = renderStinger(k);
+      expect(x.length).toBe(Math.round(stingerSeconds(k) * MUSIC_RATE));
+      expect(peakDb(x)).toBeLessThan(-12);
+      expect(peakDb(x)).toBeGreaterThan(-20);
+      expect(Math.abs(x[x.length - 1] as number)).toBeLessThan(1e-3);
+      expect(renderStinger(k)).toEqual(x);
+    }
+    // The caught tone falls (more low energy in its second half), the complete arpeggio rises (more high energy late).
+    const caught = renderStinger('caught');
+    const half = caught.length >> 1;
+    const low = (y: Float32Array): number => bandShare(y, MUSIC_RATE, 0, 120);
+    expect(low(caught.subarray(half))).toBeGreaterThan(low(caught.subarray(0, half)));
+    const done = renderStinger('complete');
+    expect(dominantPitchClass(done, MUSIC_RATE)).toBe(2);
+    // The chapter bell is low: most of its energy under 300 Hz.
+    expect(bandShare(renderStinger('chapter'), MUSIC_RATE, 0, 300)).toBeGreaterThan(0.5);
+  });
+});

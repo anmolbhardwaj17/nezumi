@@ -2,6 +2,7 @@
   "id": "CH1_end",
   "mission": "M10",
   "note": "In engine cutscene after the rice ball is served. Letterbox on. Subtitles on. Camera poses are anchor based and the sequencer falls back to a safe pose if a pose is blocked. P2-035: played as M10's last objective (a cutscene node). The clan, the thimble, the sake cap, the tea tin lid with the chain and the candle stub are the cast; Haru gets the gold chain for keeps (also on a skip). Mori is a staged human at his post in the arcade (rain), the chewed capsule from the coin cup in his hand. freeRegions: the cut to the arcade loads it inside the mission, which ends with the cutscene.",
+  "music": "mus_sakazuki",
   "region": "den",
   "letterbox": true,
   "freeRegions": true,

@@ -6,6 +6,9 @@ import { foleyBuffer } from './placeholders';
 import { SURFACES } from '../systems/noise';
 import { OPEN, OcclusionTracker, type OcclusionRay, type OcclusionValue } from './occlusion';
 import { ReverbBus, sendFor } from './reverb';
+import { LIMITER, MUSIC_LAYERS, MusicDirector, SCENE_FADE_IN, limiterTrim, trackData, type MusicLayer, type MusicUpdate } from './music';
+import { MusicPlayer, buildLimiter } from './musicPlayer';
+import { stingerKindOf } from './placeholderMusic';
 import {
   EventRing,
   MeterWindow,
@@ -101,13 +104,16 @@ export class AudioBus {
   private readonly cache = new Map<string, Promise<SoundLike | null>>();
   private readonly loops = new Map<string, LoopEntry>();
   private currentVoice: VoiceHandle | null = null;
-  private music_: { id: string; sound: SoundLike } | null = null;
-  /** The track asked for (with or without a file), for the probe. */
-  private musicTrack: string | null = null;
+  /**
+   * P2B-016: the music director (scene tracks, stealth layers, ducks, stingers) and its Web Audio player. main.ts feeds
+   * the director once a frame (`frame(music)`); `music(id, {layer})` puts a track on a layer by hand.
+   */
+  readonly musicDirector: MusicDirector;
+  private readonly musicPlayer: MusicPlayer;
   /** Counters for tests and the debug overlay. */
   readonly stats = { blips: 0, files: 0, voiceMissing: 0, foley: 0 };
   // P2B-011 probe: the master bus (input gain, analyser), the event log, recent one-shots and the meter window.
-  private master: { ctx: AudioContext; input: AudioNode; gain: GainNode | null; analyser: AnalyserNode | null } | null = null;
+  private master: { ctx: AudioContext; input: AudioNode; gain: GainNode | null; analyser: AnalyserNode | null; limiter: DynamicsCompressorNode | null } | null = null;
   private muted = false;
   private readonly log = new EventRing<AudioLogEvent>(2000);
   private readonly oneShots: ProbeOneShot[] = [];
@@ -145,10 +151,22 @@ export class AudioBus {
     this.occlusion = new OcclusionTracker({ now: wall, low: () => this.low, clock: () => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0) });
     this.ambience = new AmbienceMixer({
       backend: webAudioBackend({ context: () => this.getContext(), output: (ctx) => this.output(ctx), urlFor: (id) => deps.urlFor(id), send: (ctx) => this.reverb.input(ctx) }),
-      volume: () => this.volumes.ambience * this.volumes.master,
+      // P2B-016: the ambience ducks 3 dB under a stinger.
+      volume: () => this.volumes.ambience * this.volumes.master * this.musicDirector.ambienceDuckGain(),
       now: wall,
       log: (e) => this.log.push({ t: this.now(), ...e }),
       occlusion: this.occlusion,
+    });
+    this.musicDirector = new MusicDirector({
+      now: wall,
+      onTrack: (track, from) => this.log.push({ t: this.now(), type: 'music:change', track, from }),
+      onStinger: (st) => void this.musicPlayer.playStinger(st),
+    });
+    this.musicPlayer = new MusicPlayer(this.musicDirector, {
+      context: () => this.getContext(),
+      output: (ctx) => this.output(ctx),
+      urlFor: (id) => deps.urlFor(id),
+      volume: () => this.volumes.music * this.volumes.master,
     });
   }
 
@@ -166,9 +184,12 @@ export class AudioBus {
    * Once per rendered frame (P2B-013, P2B-014): the occlusion schedule (budget, loop re-tests, smoothing) and the wet bus
    * (the deferred convolver, the cross-fade gains).
    */
-  frame(): void {
+  frame(music?: MusicUpdate): void {
     this.occlusion.frame();
     this.reverb.update();
+    // P2B-016: the director reads the scene and the AI states in view; the player follows it.
+    this.musicDirector.update(music);
+    this.musicPlayer.sync();
   }
 
   /** P2B-012: the active region's ambience sources (cross-fades from the loops playing now). */
@@ -206,10 +227,21 @@ export class AudioBus {
   /** Plays the bus's `sfx:play` events. Returns the unsubscribe. */
   attach(bus: EventBus<GameEvents>): () => void {
     this.warmOnGesture();
-    return bus.on('sfx:play', (e) => {
-      if (e.loop === 'stop') return this.stopLoop(e.id);
-      this.sfx(e.id, { pos: e.pos, ...(e.gain !== undefined ? { gain: e.gain } : {}), ...(e.loop === 'start' ? { loop: true } : {}), ...(e.surface ? { surface: e.surface } : {}), ...(e.rate !== undefined ? { rate: e.rate } : {}) });
-    });
+    const offs = [
+      bus.on('sfx:play', (e) => {
+        if (e.loop === 'stop') return this.stopLoop(e.id);
+        this.sfx(e.id, { pos: e.pos, ...(e.gain !== undefined ? { gain: e.gain } : {}), ...(e.loop === 'start' ? { loop: true } : {}), ...(e.surface ? { surface: e.surface } : {}), ...(e.rate !== undefined ? { rate: e.rate } : {}) });
+      }),
+      // P2B-016: music ducks 6 dB while a dialogue line plays; a completed mission plays the complete stinger.
+      bus.on('dialogue:line', (e) => this.musicDirector.voiceLine(true, e.seconds ?? 4)),
+      bus.on('dialogue:end', () => this.musicDirector.voiceLine(false)),
+      bus.on('mission:results', (r) => {
+        if (r.outcome === 'complete') this.musicDirector.stinger('complete');
+      }),
+    ];
+    return () => {
+      for (const off of offs) off();
+    };
   }
 
   /** Silences the master bus (URL `mute=1`, the probe's negative control): everything still runs, nothing is heard. */
@@ -253,6 +285,15 @@ export class AudioBus {
   }
 
   sfx(id: string, opts: { pos?: Vec3Tuple; gain?: number; loop?: boolean; surface?: string; rate?: number } = {}): void {
+    // P2B-016: stingers (caught, complete, detected, chapter) are music: the music channel, no distance, the director's
+    // placeholder when there is no file (never the blip), and the ambience ducks under them.
+    const sting = opts.loop ? null : stingerKindOf(id);
+    if (sting) {
+      const g = (opts.gain ?? 1) * this.volumes.music * this.volumes.master;
+      this.recordShot(id, g, opts.pos ?? null, undefined, g <= 0.0005, OPEN, 0);
+      this.musicDirector.stinger(sting);
+      return;
+    }
     const gain = this.gainFor(id, opts.gain ?? 1, opts.pos);
     const skipped = gain <= 0.0005;
     // P2B-014: a positioned one-shot is tested for walls between the camera and it when it starts; P2B-013: its send.
@@ -454,30 +495,26 @@ export class AudioBus {
     return handle;
   }
 
-  /** Starts a music track (one at a time, no crossfade yet). No file: silence. */
-  music(id: string, _opts: { layer?: number } = {}): void {
-    if (this.musicTrack === id) return;
-    this.log.push({ t: this.now(), type: 'music:change', track: id, from: this.musicTrack });
-    this.musicTrack = id;
-    this.music_?.sound.stop();
-    this.music_ = null;
-    const url = this.deps.urlFor(id);
-    if (!url) return;
-    const gain = this.volumes.music * this.volumes.master;
-    void this.sound(url, true, gain).then((s) => {
-      if (!s) return;
-      s.loop(true);
-      s.volume(gain);
-      s.play();
-      this.music_ = { id, sound: s };
-    });
+  /**
+   * P2B-016: puts music track `id` on a layer (`bed`, `tension` or `chase`, or 0, 1, 2) at `gain` (0..1, the layer's own
+   * gain under the music volume), reached in `fade` seconds. The same track on its layer only retargets its gain; another
+   * cross-fades. The director's scene logic uses the same layers; a track set here holds until the scene changes. A
+   * delivered file plays through the mixer's decode path, else the id's procedural stem, else silence.
+   */
+  music(id: string, opts: { layer?: MusicLayer | number; gain?: number; fade?: number } = {}): void {
+    const layer = typeof opts.layer === 'number' ? (MUSIC_LAYERS[opts.layer] ?? 'bed') : (opts.layer ?? 'bed');
+    this.musicDirector.setLayer(layer, id, opts.gain ?? 1, opts.fade ?? SCENE_FADE_IN, { manual: true });
   }
 
   stopMusic(): void {
-    if (this.musicTrack !== null) this.log.push({ t: this.now(), type: 'music:change', track: null, from: this.musicTrack });
-    this.musicTrack = null;
-    this.music_?.sound.stop();
-    this.music_ = null;
+    this.musicDirector.stopAll();
+  }
+
+  /** P2B-016: the music CPU stats (the probe's `music.cpu`); `reset` starts a new window. */
+  musicCpu(reset = false): ReturnType<MusicPlayer['cpuStats']> {
+    const s = this.musicPlayer.cpuStats();
+    if (reset) this.musicPlayer.resetCpu();
+    return s;
   }
 
   private sound(url: string, loop: boolean, volume: number): Promise<SoundLike | null> {
@@ -543,14 +580,22 @@ export class AudioBus {
       gain.gain.value = this.muted ? 0 : 1;
       const analyser = ctx.createAnalyser();
       analyser.fftSize = METER_FRAME;
-      gain.connect(analyser);
+      // P2B-016: the master limiter (threshold -3 dB, ratio 12), the trim that takes its makeup gain back out and the
+      // soft ceiling under -1 dBFS (`buildLimiter`).
+      let limiter: DynamicsCompressorNode | null = null;
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        const chain = buildLimiter(ctx);
+        limiter = chain.limiter;
+        gain.connect(chain.input);
+        chain.output.connect(analyser);
+      } else gain.connect(analyser);
       analyser.connect(ctx.destination);
-      this.master = { ctx, input: gain, gain, analyser };
+      this.master = { ctx, input: gain, gain, analyser, limiter };
       this.meterWin.clear();
       this.meterPrevT = null;
       this.startMeter();
     } catch {
-      this.master = { ctx, input: ctx.destination, gain: null, analyser: null };
+      this.master = { ctx, input: ctx.destination, gain: null, analyser: null, limiter: null };
     }
     return this.master.input;
   }
@@ -616,10 +661,56 @@ export class AudioBus {
       oneShots: this.oneShots.filter((s) => s.t >= now - ONE_SHOT_SEC).map((s) => ({ ...s })),
       reverb: this.reverb.probe(),
       occlusion: this.occlusion.stats(),
-      music: { track: this.musicTrack, layers: this.musicTrack ? [{ id: this.musicTrack, gain: r4(this.volumes.music * this.volumes.master) }] : [] },
+      music: this.musicProbe(),
       meter: this.meter(),
       muted: this.muted,
       volumes: { ...this.volumes },
+    };
+  }
+
+  /**
+   * P2B-016: the music part of the probe. Layers: every voice playing or fading out, its envelope (`mix`, 0..1), target,
+   * and `gain` as it plays (envelope x voice duck x music x master volume); `source` what it plays from; `offset` its
+   * playhead (seconds into its loop) and `bar` its bar length, so a scenario can check layers sit on the bed's grid.
+   */
+  private musicProbe(): ProbeState['music'] {
+    const d = this.musicDirector;
+    const p = this.musicPlayer;
+    const vol = this.volumes.music * this.volumes.master;
+    const duck = d.duckGain();
+    const layers = d.allVoices().map((v) => {
+      const mix = d.envelope(v);
+      const src = p.sourceOf(v.key);
+      const kind = p.sourceKind(v.id);
+      const data = trackData(v.id, kind === 'file');
+      return {
+        id: v.id,
+        layer: v.layer,
+        gain: r4(mix * duck * vol),
+        mix: r4(mix),
+        target: r4(v.target),
+        leaving: v.leaving,
+        source: kind,
+        playing: src !== null,
+        offset: src ? r4(src.offset) : null,
+        bar: r4(data.bar),
+        loop: data.loop,
+      };
+    });
+    const lim = this.master?.limiter;
+    return {
+      track: d.track,
+      scene: d.scene,
+      mood: d.mood,
+      chapter: d.chapter,
+      layers,
+      elapsed: ((e) => (e === null ? null : r4(e)))(p.epochElapsed()),
+      duckDb: r4(d.duckDb()),
+      voiceLine: d.voiceActive,
+      ambienceDuckDb: r4(d.ambienceDuckDb()),
+      stingers: d.recentStingers().map((st) => ({ kind: st.kind, id: st.id, t: r4(st.t), sec: st.sec })),
+      limiter: { threshold: LIMITER.threshold, ratio: LIMITER.ratio, trim: r4(limiterTrim()), reduction: lim ? r4(lim.reduction) : null },
+      cpu: p.cpuStats(),
     };
   }
 

@@ -244,9 +244,11 @@ export interface NezumiApi {
      * last call (clears it), `audio('meter')` RMS and peak dBFS of the master bus over the last 1 s. VERIFY.md has the fields.
      * P2B-013: `audio('reverbOffline', {kind})` renders a click through a space's IR offline (a promise of its RT60 and
      * tail), `audio('reverbResetPeak')` restarts the most-convolvers count. P2B-014: `audio('occlusion', {reset?})` the
-     * occlusion rays and CPU per frame.
+     * occlusion rays and CPU per frame. P2B-016/017: `audio('musicCpu', {reset?})` the music's own CPU a frame,
+     * `audio('musicOffline', {ids, gains?, loops?})` placeholder stems rendered offline dry and through the master limiter
+     * (a promise of their peaks), `audio('emit', {id, gain?, pos?})` staging only: plays an sfx event as the game would.
      */
-    audio(cmd: 'state' | 'log' | 'meter' | 'reverbOffline' | 'reverbResetPeak' | 'occlusion', args?: Record<string, unknown>): unknown;
+    audio(cmd: 'state' | 'log' | 'meter' | 'reverbOffline' | 'reverbResetPeak' | 'occlusion' | 'musicCpu' | 'musicOffline' | 'emit', args?: Record<string, unknown>): unknown;
     loadRegion(id: string, variant?: Record<string, string>): Promise<void>;
     autopilot(
       id: string,

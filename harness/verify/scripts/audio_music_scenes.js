@@ -1,0 +1,87 @@
+// P2B-016 audio_music_scenes: the music director picks the track per scene. Page-side script.
+// title > den hub (Ginko's den between missions) > the cooking minigame (demo, in the den) > a cutscene (CH1_end, its own
+// track mus_sakazuki) > a mission (LAB: the chapter 1 bed with its tension and chase layers) > quit to title (every
+// mission track fades out and leaves the probe) > the mission again, its objectives completed > the results screen (the
+// den theme and the complete stinger). Each scene reports its track in the probe (`audio('state').music`).
+const D = window.__nezumi.debug;
+const S = window.__sim;
+const log = [];
+const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
+const fail = (reason) => ({ ok: false, reason, log });
+const st = () => D.audio('state');
+const mus = () => st().music;
+const ui = () => D.ui('state');
+const bed = () => mus().layers.find((l) => l.layer === 'bed' && !l.leaving);
+const desc = () => {
+  const m = mus();
+  return `scene ${m.scene}, track ${m.track}, layers ${m.layers.map((l) => `${l.layer}:${l.id}${l.leaving ? ' (leaving)' : ''} ${l.mix} ${l.source}`).join(', ')}`;
+};
+const wall = (what, fn, sec) => S.until(what, fn, 600, { wallMs: sec * 1000, paused: true, ctx: desc });
+const scene = async (name, want, track, sec = 10) => {
+  await wall(`the ${name} scene playing ${track}`, () => mus().scene === want && mus().track === track && bed() && bed().mix > 0.99, sec);
+  note(`${name}: ${desc()}`);
+};
+
+try {
+  await S.until('a running AudioContext', () => st().context.created && st().context.state === 'running', 10, { paused: true, wallMs: 15000 });
+  // Title.
+  await S.until('the title', () => ui().screen === 'title', 5, { paused: true, wallMs: 10000 });
+  await scene('title', 'title', 'mus_title');
+  if (bed().source !== 'placeholder') return fail(`the title plays from ${bed().source}`);
+
+  // The den hub.
+  await D.ui('den', { enter: true });
+  await scene('den hub', 'den', 'mus_den_theme', 15);
+  if (mus().layers.some((l) => !l.leaving && l.layer !== 'bed')) return fail(`the den has stealth layers: ${desc()}`);
+
+  // The cooking minigame (demo, over the den).
+  if (!D.ui('cookingDemo', { dish: 'cheese_rind_ramen', seed: 1 })) return fail('the cooking demo did not open');
+  await scene('cooking', 'cooking', 'mus_cooking');
+  D.ui('cookingDemo', { close: true });
+  await scene('back in the den', 'den', 'mus_den_theme');
+
+  // A cutscene with its own track (no file and no stem: the probe still names it, it plays silent).
+  if (!D.ui('cutscene', { id: 'CH1_end' })) return fail('no CH1_end cutscene');
+  await wall('the cutscene scene', () => mus().scene === 'cutscene' && mus().track === 'mus_sakazuki', 15);
+  note(`cutscene: ${desc()}`);
+  if (bed().source !== 'silent') return fail(`mus_sakazuki plays from ${bed().source} (no file or stem: silent)`);
+  D.ui('cutscene', { skip: true });
+  await wall('the cutscene to end', () => mus().scene !== 'cutscene', 15);
+
+  // A mission: the chapter 1 bed with its layers.
+  await D.startMission('LAB');
+  await S.until('LAB running', () => D.state().mission === 'LAB' && D.mission('state').status === 'running', 20, { wallMs: 30000 });
+  await scene('mission', 'mission', 'mus_stealth_ch1', 15);
+  const ids = mus().layers.filter((l) => !l.leaving).map((l) => `${l.layer}:${l.id}`).sort().join(' ');
+  if (ids !== 'bed:mus_stealth_ch1 chase:mus_chase tension:mus_tension_layer') return fail(`mission layers ${ids}`);
+  if (mus().chapter !== 1) return fail(`chapter ${mus().chapter}`);
+
+  // Quit to title: the mission tracks fade out and leave the probe.
+  await S.key('Escape');
+  await S.until('the pause menu', () => ui().screen === 'pause', 3, { paused: true });
+  for (let i = 0; i < 10 && ui().pause.focus !== 'quit'; i++) await S.key('ArrowDown');
+  if (ui().pause.focus !== 'quit') return fail(`pause focus ${ui().pause.focus}`);
+  await S.key('Enter');
+  await S.until('the title', () => ui().screen === 'title', 3, { paused: true, wallMs: 10000 });
+  const MISSION_IDS = ['mus_stealth_ch1', 'mus_tension_layer', 'mus_chase'];
+  const w0 = performance.now();
+  await wall('the mission tracks gone', () => mus().layers.every((l) => !MISSION_IDS.includes(l.id)), 4);
+  note(`quit to title: mission tracks gone after ${Math.round(performance.now() - w0)} ms; ${desc()}`);
+  if (mus().scene !== 'title' || mus().track !== 'mus_title') return fail(`after quit: ${desc()}`);
+
+  // Results: the mission again, its objectives done, the results screen plays the den theme and the complete stinger.
+  await D.startMission('LAB');
+  await S.until('LAB running', () => D.state().mission === 'LAB' && D.mission('state').status === 'running', 20, { wallMs: 30000 });
+  await scene('mission again', 'mission', 'mus_stealth_ch1', 15);
+  D.mission('complete', { id: 'reach_crate' });
+  await S.frames(5);
+  D.mission('complete', { id: 'reach_corner' });
+  await S.until('the results screen', () => ui().screen === 'results', 10, { paused: true, wallMs: 20000 });
+  await scene('results', 'results', 'mus_den_theme');
+  const kinds = mus().stingers.map((s) => s.kind);
+  note(`results stingers: ${JSON.stringify(kinds)}`);
+  if (!kinds.includes('complete')) return fail(`no complete stinger at the results: ${JSON.stringify(kinds)}`);
+  return { ok: true, log };
+} catch (e) {
+  return fail(String(e && e.message ? e.message : e));
+}

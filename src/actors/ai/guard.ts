@@ -386,9 +386,12 @@ export class Guard {
     this.torch.update();
   }
 
-  /** Debug staging (review shots): fills the meter as if the rat had just been seen at `at`. */
-  forceAlert(at: Vec3Tuple): void {
-    this.meter.stimulate(1, [at[0], at[1], at[2]]);
+  /**
+   * Debug staging (review shots, music checks): fills the meter as if the rat had just been seen at `at`; `level` (P2B-016)
+   * adds only that much (0.45 makes a calm guard suspicious).
+   */
+  forceAlert(at: Vec3Tuple, level = 1): void {
+    this.meter.stimulate(level, [at[0], at[1], at[2]]);
     this.heard = false;
   }
 

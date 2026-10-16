@@ -181,6 +181,11 @@ export class CutscenePlayer {
     return this.def?.id ?? null;
   }
 
+  /** P2B-016: the playing cutscene's own music (undefined: none named, the music before it carries on; null: silence). */
+  get music(): string | null | undefined {
+    return this.def?.music;
+  }
+
   /**
    * Plays a cutscene; resolves when it ends or is skipped. A second play while one runs skips the first. `from` (debug and
    * shots) starts at that shot, with the earlier shots' actions in the same region applied first.

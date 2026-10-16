@@ -217,7 +217,8 @@ export interface ProbeState {
   reverb: ReverbProbe;
   /** P2B-014: the occlusion schedule's rays and CPU cost per frame. */
   occlusion: OcclusionStats;
-  music: { track: string | null; layers: Array<{ id: string; gain: number }> };
+  /** P2B-016: the music director and player (VERIFY.md "Audio probe"). */
+  music: ProbeMusic;
   meter: MeterReading;
   muted: boolean;
   volumes: Record<'master' | 'music' | 'sfx' | 'voice' | 'ambience', number>;
@@ -232,4 +233,41 @@ export type AudioLogEvent =
 /** Rounds a gain or distance for the probe (4 decimals keeps a footstep blip's gain readable). */
 export function r4(v: number): number {
   return Math.round(v * 10000) / 10000;
+}
+
+/** P2B-016: one music voice as the probe shows it. */
+export interface ProbeMusicLayer {
+  id: string;
+  layer: 'bed' | 'tension' | 'chase';
+  /** As it plays: envelope x voice duck x music x master volume. */
+  gain: number;
+  /** The layer's envelope (0..1) and the target it ramps to. */
+  mix: number;
+  target: number;
+  leaving: boolean;
+  source: 'file' | 'placeholder' | 'silent' | 'pending';
+  /** A source is playing, and its playhead (seconds into its loop). */
+  playing: boolean;
+  offset: number | null;
+  bar: number;
+  loop: boolean;
+}
+
+export interface ProbeMusic {
+  /** The bed's track (null: none). */
+  track: string | null;
+  scene: string;
+  mood: string;
+  chapter: number | null;
+  layers: ProbeMusicLayer[];
+  /** Context seconds since the bed's bar 1 (null before a source started). */
+  elapsed: number | null;
+  /** The voice duck now (0 or down to -6 dB) and whether a dialogue line is on. */
+  duckDb: number;
+  voiceLine: boolean;
+  /** The ambience duck under a stinger (0 or down to -3 dB). */
+  ambienceDuckDb: number;
+  stingers: Array<{ kind: string; id: string; t: number; sec: number }>;
+  limiter: { threshold: number; ratio: number; trim: number; reduction: number | null };
+  cpu: { frames: number; msMean: number; syncMsMean: number; syncMsMax: number; renderMs: number; renderSliceMax: number; stemsRendered: number };
 }

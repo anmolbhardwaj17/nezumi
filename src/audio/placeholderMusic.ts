@@ -1,0 +1,731 @@
+/**
+ * Procedural placeholder music (P2B-017). Music files do not exist yet, so the director (`music.ts`) would be silent. Each
+ * music id with no delivered file that has a stem here plays a small generative loop instead: lo-fi jazz noir sketches in
+ * D (minor for the night, major for the cooking), all on one key so the mission layers stack. Pure (no Web Audio) except
+ * `stemBuffer`, so vitest renders them offline: mono samples at 22.05 kHz, seeded (never Math.random), one loop long and
+ * seamless (a note that rings past the loop end wraps onto its start), DC free and normalized to a quiet peak (under -12
+ * dBFS before the music channel gain). A stem is rendered once per id and seed by a `StemJob`, a few notes at a time, so
+ * the game can spread it over idle moments; no note allocates (shared scratch for the plucked strings).
+ *
+ * The stems:
+ * - `mus_den_theme`: soft electric piano chords (Dm9, Bbmaj7, Gm9, A7sus), a low bass and brushes; 70 bpm, 8 bars.
+ * - `mus_stealth_ch1`: a low pad, a muted bass walk in half notes and a rare high koto-like pluck; 75 bpm, 8 bars, quiet.
+ * - `mus_tension_layer`: a ticking pulse on the eighths, a soft D4 heartbeat and a high D drone; 75 bpm, 4 bars.
+ * - `mus_chase`: a kick-like thump on every beat, a rising driven bass in eighths and off beat ticks; 150 bpm, 8 bars.
+ * - `mus_cooking`: a playful plucked melody in D major pentatonic over a plucked bass and a woodblock; 120 bpm, 4 bars.
+ * - `mus_title`: a slow D minor pad with a koto-like pluck melody and its echo; 60 bpm, 4 bars.
+ * Stingers (one-shots, not loops): caught (a low falling tone), complete (a rising D major arpeggio), chapter (a low
+ * bell) and detected (a short bright stab).
+ */
+import { hashId } from './blip';
+import { rng } from './placeholders';
+
+/** Sample rate of every stem (the context resamples). Mono 22.05 kHz keeps the longest loop (27 s) near 2.4 MB. */
+export const MUSIC_RATE = 22050;
+
+export type StemId = 'mus_title' | 'mus_den_theme' | 'mus_stealth_ch1' | 'mus_tension_layer' | 'mus_chase' | 'mus_cooking';
+export const STEM_IDS: readonly StemId[] = ['mus_title', 'mus_den_theme', 'mus_stealth_ch1', 'mus_tension_layer', 'mus_chase', 'mus_cooking'];
+
+export type StingerKind = 'caught' | 'complete' | 'chapter' | 'detected';
+export const STINGER_KINDS: readonly StingerKind[] = ['caught', 'complete', 'chapter', 'detected'];
+
+/** The sfx ids the stingers stand in for (a delivered file replaces the stinger, like a stem). */
+export const STINGER_IDS: Record<StingerKind, string> = {
+  caught: 'sfx_stinger_fail',
+  complete: 'sfx_stinger_complete',
+  chapter: 'sfx_stinger_chapter',
+  detected: 'sfx_stinger_detected',
+};
+
+export function stingerKindOf(id: string): StingerKind | null {
+  for (const k of STINGER_KINDS) if (STINGER_IDS[k] === id) return k;
+  return null;
+}
+
+export interface StemSpec {
+  id: StemId;
+  bpm: number;
+  /** Beats in a bar (all 4/4). */
+  beats: number;
+  bars: number;
+  /** Peak level (linear) the stem is normalized to, before the music channel gain. */
+  peak: number;
+}
+
+const dbToGain = (db: number): number => Math.pow(10, db / 20);
+
+/** Tempos and grids. The stealth bed, tension and chase share one grid: a 75 bpm bar (3.2 s) is two 150 bpm bars. */
+export const STEM_SPECS: Record<StemId, StemSpec> = {
+  mus_title: { id: 'mus_title', bpm: 60, beats: 4, bars: 4, peak: dbToGain(-15) },
+  mus_den_theme: { id: 'mus_den_theme', bpm: 70, beats: 4, bars: 8, peak: dbToGain(-15) },
+  mus_stealth_ch1: { id: 'mus_stealth_ch1', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-16) },
+  mus_tension_layer: { id: 'mus_tension_layer', bpm: 75, beats: 4, bars: 4, peak: dbToGain(-18) },
+  mus_chase: { id: 'mus_chase', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
+  mus_cooking: { id: 'mus_cooking', bpm: 120, beats: 4, bars: 4, peak: dbToGain(-13) },
+};
+
+export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
+
+/** Seconds in a bar of a stem. */
+export const barSeconds = (s: Pick<StemSpec, 'bpm' | 'beats'>): number => (s.beats * 60) / s.bpm;
+/** Samples in one loop of a stem (the bar grid). */
+export const loopSamples = (s: StemSpec, rate = MUSIC_RATE): number => Math.round(s.bars * barSeconds(s) * rate);
+
+/** Stinger lengths (seconds) and peaks. */
+const STINGER_SEC: Record<StingerKind, number> = { caught: 1.9, complete: 2.4, chapter: 4.5, detected: 0.8 };
+const STINGER_PEAK = dbToGain(-14);
+export const stingerSeconds = (k: StingerKind): number => STINGER_SEC[k];
+
+// ---- Notes ---------------------------------------------------------------------------------------------------------
+
+type Inst = 'epiano' | 'bass' | 'drive' | 'pad' | 'pluck' | 'kick' | 'tick' | 'brush' | 'block' | 'drone' | 'bell' | 'blip' | 'glide';
+
+interface Note {
+  inst: Inst;
+  /** Start (seconds into the loop). */
+  at: number;
+  /** Held length (seconds); the tail rings after it. */
+  dur: number;
+  /** Hz (glide: the start). */
+  f: number;
+  amp: number;
+  /** Instrument parameter: pluck decay seconds, glide end Hz, drone tremolo cycles. */
+  p: number;
+}
+
+const A4 = 440;
+/** Hz of a MIDI note. */
+export const hz = (midi: number): number => A4 * Math.pow(2, (midi - 69) / 12);
+// MIDI numbers (D minor and D major pentatonic material).
+const N = {
+  A1: 33, Bb1: 34, C2: 36, D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, C3: 48, D3: 50, E3: 52, F3: 53, Fs3: 54, G3: 55, A3: 57, Bb3: 58,
+  C4: 60, D4: 62, E4: 64, F4: 65, Fs4: 66, G4: 67, A4: 69, B4: 71, C5: 72, D5: 74, E5: 76, F5: 77, Fs5: 78, G5: 79, A5: 81, B5: 83, C6: 84, D7: 98, A7: 105,
+} as const;
+
+/** The notes of one loop of a stem (seconds), from the seed: humanized timing and velocity, the rare notes' places. */
+export function stemNotes(id: StemId, seed: number): Note[] {
+  const s = STEM_SPECS[id];
+  const r = rng(seed);
+  const beat = 60 / s.bpm;
+  const bar = beat * s.beats;
+  const out: Note[] = [];
+  const add = (inst: Inst, at: number, dur: number, f: number, amp: number, p = 0): void => {
+    out.push({ inst, at, dur, f, amp, p });
+  };
+  const human = (amt: number): number => (r() * 2 - 1) * amt;
+  switch (id) {
+    case 'mus_stealth_ch1': {
+      // Low pad, two bars a chord, ringing into the next (the last wraps onto bar 1).
+      const pads = [[N.D2, N.A2, N.D3], [N.F2, N.C3, N.A3], [N.G2, N.D3, N.G3], [N.D2, N.A2, N.C3]];
+      pads.forEach((ch, i) => ch.forEach((m, j) => add('pad', i * 2 * bar, 2 * bar, hz(m), j === 0 ? 0.55 : 0.4)));
+      // Muted bass walk in half notes.
+      const walk = [N.D2, N.A1, N.D2, N.C2, N.F2, N.C2, N.F2, N.A1, N.G2, N.D2, N.G2, N.F2, N.D2, N.A1, N.C2, N.A1];
+      walk.forEach((m, i) => add('bass', i * 2 * beat + human(0.012), beat * 1.1, hz(m), 0.85 + human(0.08)));
+      // A rare high note: three of four places, each a pluck with an echo.
+      const spots = [1 * bar + 2 * beat, 3 * bar + 1.5 * beat, 5 * bar + 3 * beat, 6 * bar + 0.5 * beat];
+      const highs = [N.D5, N.A5, N.C6, N.G5];
+      const skip = Math.floor(r() * spots.length);
+      spots.forEach((at, i) => {
+        if (i === skip) return;
+        const f = hz(highs[(i + skip) % highs.length] as number);
+        add('pluck', at, 0, f, 0.32, 2.4);
+        add('pluck', at + beat * 0.75, 0, f, 0.11, 2.0);
+      });
+      break;
+    }
+    case 'mus_tension_layer': {
+      const loop = s.bars * bar;
+      // The ticking pulse on every eighth (accent on the beat).
+      for (let i = 0; i < s.bars * s.beats * 2; i++) add('tick', i * beat * 0.5, 0, 0, i % 2 === 0 ? 0.55 : 0.3);
+      // A soft D4 heartbeat on every beat.
+      for (let i = 0; i < s.bars * s.beats; i++) add('blip', i * beat, 0.12, hz(N.D4), i % 4 === 0 ? 0.5 : 0.32);
+      // The high drone over the whole loop: D7 with a slow beating partner and A7 (whole cycles per loop: seamless).
+      add('drone', 0, loop, hz(N.D7), 0.3, 3);
+      add('drone', 0, loop, hz(N.D7) * 1.0021, 0.2, 2);
+      add('drone', 0, loop, hz(N.A7), 0.13, 5);
+      break;
+    }
+    case 'mus_chase': {
+      // Four on the floor.
+      for (let i = 0; i < s.bars * s.beats; i++) add('kick', i * beat, 0, 0, i % 4 === 0 ? 1 : 0.85);
+      // A rising driven bass: the root climbs every two bars, each bar walks up through the pentatonic.
+      const roots = [N.D2, N.F2, N.G2, N.A2];
+      const steps = [0, 0, 3, 0, 5, 0, 7, 10];
+      for (let b = 0; b < s.bars; b++) {
+        const root = roots[Math.floor(b / 2)] as number;
+        for (let e = 0; e < 8; e++) {
+          const lift = b === s.bars - 1 && e >= 4 ? 12 : 0;
+          add('drive', b * bar + e * beat * 0.5 + human(0.004), beat * 0.42, hz(root + (steps[e] as number) + lift - 12), 0.55 + (e % 2 === 0 ? 0.15 : 0) + human(0.05));
+        }
+      }
+      // Off beat ticks.
+      for (let i = 0; i < s.bars * s.beats; i++) add('tick', i * beat + beat * 0.5, 0, 0, 0.28);
+      break;
+    }
+    case 'mus_den_theme': {
+      const chords = [
+        [N.D3, N.F3, N.A3, N.C4, N.E4],
+        [N.Bb2, N.D3, N.F3, N.A3],
+        [N.G2, N.Bb2, N.D3, N.F3, N.A3],
+        [N.A2, N.D3, N.E3, N.G3],
+      ];
+      const roots = [N.D2, N.Bb1, N.G2 - 12, N.A1];
+      const fifths = [N.A2 - 12, N.F2, N.D2, N.E2];
+      for (let b = 0; b < s.bars; b++) {
+        const ch = chords[Math.floor(b / 2)] as number[];
+        // Bar 1 of a pair: beat 1 and the "and" of 2; bar 2: beat 1 and beat 3. A slow strum, humanized.
+        const hits = b % 2 === 0 ? [[0, 1.5], [1.5, 2.3]] : [[0, 1.8], [2, 1.8]];
+        for (const [h, d] of hits) {
+          const at = b * bar + (h as number) * beat + human(0.012);
+          const vel = (h === 0 ? 0.42 : 0.32) * (1 + human(0.1));
+          ch.forEach((m, j) => add('epiano', at + j * 0.014, (d as number) * beat, hz(m), vel * (j === 0 ? 1 : 0.8)));
+        }
+        const root = roots[Math.floor(b / 2)] as number;
+        add('bass', b * bar + human(0.008), 1.6 * beat, hz(root), 0.5);
+        add('bass', b * bar + 2 * beat + human(0.008), 1.2 * beat, hz(b % 2 === 0 ? (fifths[Math.floor(b / 2)] as number) : root), 0.36);
+        // Brushes: a soft swish every beat, accents on 2 and 4, a ghost on the "and" of 4.
+        for (let k = 0; k < s.beats; k++) add('brush', b * bar + k * beat + human(0.01), 0.16, 0, k % 2 === 1 ? 0.5 : 0.26);
+        add('brush', b * bar + 3.5 * beat + human(0.01), 0.08, 0, 0.16);
+      }
+      // A short koto phrase at the end of each half.
+      const phrase = [N.A4, N.G4, N.F4, N.D4];
+      for (const startBar of [3, 7]) phrase.forEach((m, i) => add('pluck', startBar * bar + (2 + i * 0.5) * beat, 0, hz(m), 0.2, 1.8));
+      break;
+    }
+    case 'mus_cooking': {
+      const R = -1; // a rest
+      const tune = [
+        [N.D5, N.Fs5, N.A5, R, N.B5, N.A5, N.Fs5, R],
+        [N.E5, N.Fs5, N.D5, R, N.A4, N.B4, N.D5, R],
+        [N.Fs5, N.A5, N.B5, R, N.D5 + 12, N.B5, N.A5, R],
+        [N.B4, N.A4, N.Fs4, N.E4, N.D4, R, N.D5, R],
+      ];
+      tune.forEach((row, b) =>
+        row.forEach((m, e) => {
+          if (m < 0) return;
+          add('pluck', b * bar + e * beat * 0.5 + human(0.006), 0, hz(m), 0.3 * (e % 2 === 0 ? 1 : 0.8), 0.55);
+        }),
+      );
+      const bass = [[N.D3, N.A2], [N.D3, N.A2], [N.G2, N.D3], [N.A2, N.D3]];
+      bass.forEach((pair, b) => pair.forEach((m, k) => add('pluck', b * bar + k * 2 * beat, 0, hz(m), 0.42, 0.8)));
+      for (let b = 0; b < s.bars; b++) for (const k of [1, 3]) add('block', b * bar + k * beat, 0, hz(N.D5 + 12), 0.22);
+      break;
+    }
+    case 'mus_title': {
+      const pads = [[N.D3, N.A3, N.F4], [N.Bb2, N.F3, N.D4]];
+      pads.forEach((ch, i) => ch.forEach((m, j) => add('pad', i * 2 * bar, 2 * bar, hz(m), j === 0 ? 0.5 : 0.36)));
+      const melody: Array<[number, number]> = [
+        [0, N.D5], [2, N.A4], [4, N.C5], [5.5, N.A4], [8, N.F5], [10, N.D5], [12, N.A4], [13, N.G4], [14, N.D4],
+      ];
+      for (const [b, m] of melody) {
+        const at = b * beat + human(0.01);
+        add('pluck', at, 0, hz(m), 0.34, 3.2);
+        add('pluck', at + 0.75 * beat, 0, hz(m), 0.1, 2.4);
+      }
+      break;
+    }
+  }
+  return out;
+}
+
+/** The notes of a stinger (seconds from its start). */
+export function stingerNotes(kind: StingerKind): Note[] {
+  const out: Note[] = [];
+  const add = (inst: Inst, at: number, dur: number, f: number, amp: number, p = 0): void => {
+    out.push({ inst, at, dur, f, amp, p });
+  };
+  switch (kind) {
+    case 'caught':
+      add('kick', 0, 0, 0, 0.7);
+      add('glide', 0, 1.4, hz(N.D3), 0.7, hz(N.D2));
+      add('glide', 0.02, 1.4, hz(N.A2), 0.35, hz(N.A1));
+      break;
+    case 'complete':
+      [N.D4, N.Fs4, N.A4, N.D5].forEach((m, i) => add('pluck', i * 0.11, 0, hz(m), 0.45, 1.6));
+      [N.D3, N.Fs3, N.A3, N.D4].forEach((m) => add('epiano', 0.44, 1.2, hz(m), 0.3));
+      break;
+    case 'chapter':
+      add('bell', 0, 0, hz(N.D2), 0.8);
+      add('bell', 0, 0, hz(N.D3), 0.25);
+      break;
+    case 'detected':
+      add('tick', 0, 0, 0, 0.6);
+      for (const m of [N.D4, N.D4 + 1, N.A4]) add('pluck', 0, 0, hz(m), 0.4, 0.6);
+      break;
+  }
+  return out;
+}
+
+// ---- Instruments (each adds one note into `out`, wrapping at its end when `wrap`) ----------------------------------
+
+const TAU = Math.PI * 2;
+/** A sine table (4096 steps, linear interpolation: about -90 dB of error), several times faster than Math.sin. */
+const SIN_SIZE = 4096;
+const SIN = new Float32Array(SIN_SIZE + 1);
+for (let i = 0; i <= SIN_SIZE; i++) SIN[i] = Math.sin((TAU * i) / SIN_SIZE);
+/** sin(2 pi c) for a phase in cycles. */
+function sinc(c: number): number {
+  const x = (c - Math.floor(c)) * SIN_SIZE;
+  const i = x | 0;
+  const a = SIN[i] as number;
+  return a + ((SIN[i + 1] as number) - a) * (x - i);
+}
+/** Shared Karplus-Strong delay line (power of two, holds down to about 11 Hz at 22.05 kHz): no allocation per note. */
+const KS = new Float32Array(2048);
+const KS_MASK = KS.length - 1;
+
+interface Target {
+  out: Float32Array;
+  rate: number;
+  /** Loops wrap a note's tail onto the start; one-shots cut it at the end. */
+  wrap: boolean;
+  noise: () => number;
+}
+
+/** Seconds a note's tail rings after its held length. */
+function tailOf(n: Note): number {
+  switch (n.inst) {
+    case 'epiano':
+      return 0.8;
+    case 'bass':
+      return 0.25;
+    case 'drive':
+      return 0.05;
+    case 'pad':
+      return 1.6;
+    case 'pluck':
+      return n.p;
+    case 'kick':
+      return 0.6;
+    case 'tick':
+      return 0.05;
+    case 'brush':
+      return 0.12;
+    case 'block':
+      return 0.12;
+    case 'drone':
+      return 0;
+    case 'bell':
+      return 4.2;
+    case 'blip':
+      return 0.25;
+    case 'glide':
+      return 0.45;
+  }
+}
+
+function addNote(t: Target, n: Note): void {
+  const { out, rate } = t;
+  const len = out.length;
+  const s0 = Math.round(n.at * rate);
+  let count = Math.round((n.dur + tailOf(n)) * rate);
+  if (t.wrap) count = Math.min(count, len);
+  else count = Math.min(count, len - s0);
+  if (count <= 0) return;
+  let idx = ((s0 % len) + len) % len;
+  const held = n.dur * rate;
+  // Phases are in cycles (`sinc`); `c` is cycles per sample of the note's pitch.
+  const c = n.f / rate;
+  switch (n.inst) {
+    case 'epiano': {
+      // FM tine: the modulation index decays fast (the bark of the attack), the body slowly.
+      const att = 0.004 * rate;
+      const dBody = Math.exp(-1 / (1.5 * rate));
+      const dIdx = Math.exp(-1 / (0.22 * rate));
+      const dTine = Math.exp(-1 / (0.12 * rate));
+      const dRel = Math.exp(-1 / (0.16 * rate));
+      let body = n.amp;
+      let index = 1.1 / TAU;
+      let tine = 0.14;
+      let rel = 1;
+      for (let k = 0; k < count; k++) {
+        const ph = c * k;
+        const env = (k < att ? k / att : 1) * body * rel;
+        out[idx] = (out[idx] as number) + env * (sinc(ph + index * sinc(ph)) + tine * sinc(4 * ph));
+        if (++idx >= len) idx = 0;
+        body *= dBody;
+        index *= dIdx;
+        tine *= dTine;
+        if (k > held) rel *= dRel;
+      }
+      return;
+    }
+    case 'bass':
+    case 'drive': {
+      const drive = n.inst === 'drive';
+      const att = 0.008 * rate;
+      const dBody = Math.exp(-1 / ((drive ? 0.3 : 0.55) * rate));
+      const dRel = Math.exp(-1 / (0.03 * rate));
+      let body = n.amp;
+      let rel = 1;
+      for (let k = 0; k < count; k++) {
+        const ph = c * k;
+        const env = (k < att ? k / att : 1) * body * rel;
+        const x = sinc(ph) + 0.3 * sinc(2 * ph) + 0.08 * sinc(3 * ph);
+        out[idx] = (out[idx] as number) + env * (drive ? Math.tanh(1.8 * x) * 0.75 : x);
+        if (++idx >= len) idx = 0;
+        body *= dBody;
+        if (k > held) rel *= dRel;
+      }
+      return;
+    }
+    case 'pad': {
+      // Three detuned sines and a soft octave; slow attack, slow release, a slow swell.
+      const c1 = c * 0.9965;
+      const c3 = c * 1.0035;
+      const att = 1.2 * rate;
+      const dRel = Math.exp(-1 / (0.55 * rate));
+      const swell = 1 / (5.5 * rate);
+      let rel = n.amp;
+      for (let k = 0; k < count; k++) {
+        const env = (k < att ? k / att : 1) * rel * (0.85 + 0.15 * sinc(swell * k));
+        out[idx] = (out[idx] as number) + env * (0.36 * (sinc(c1 * k) + sinc(c * k) + sinc(c3 * k)) + 0.12 * sinc(2 * c * k));
+        if (++idx >= len) idx = 0;
+        if (k > held) rel *= dRel;
+      }
+      return;
+    }
+    case 'pluck': {
+      // Karplus-Strong with a fractional delay: a bright seeded burst, losses set for a 60 dB decay in `p` seconds.
+      const period = rate / n.f;
+      const d = period - 0.5;
+      const di = Math.floor(d);
+      const fr = d - di;
+      const loss = Math.pow(10, -3 / (Math.max(0.05, n.p) * n.f));
+      let lp = 0;
+      for (let i = 0; i <= di + 2; i++) {
+        lp += 0.6 * (t.noise() * 2 - 1 - lp);
+        KS[i] = lp;
+      }
+      let w = di + 1;
+      let prev = 0;
+      const att = 0.002 * rate;
+      for (let k = 0; k < count; k++) {
+        const r1 = (w - di + KS.length) & KS_MASK;
+        const r2 = (r1 - 1 + KS.length) & KS_MASK;
+        const x = (KS[r1] as number) * (1 - fr) + (KS[r2] as number) * fr;
+        const y = loss * 0.5 * (x + prev);
+        prev = x;
+        KS[w] = y;
+        w = (w + 1) & KS_MASK;
+        out[idx] = (out[idx] as number) + n.amp * (k < att ? k / att : 1) * y;
+        if (++idx >= len) idx = 0;
+      }
+      return;
+    }
+    case 'kick': {
+      // A thump: a sine falling from 110 Hz to 52 Hz, with a short click.
+      let ph = 0;
+      const dAmp = Math.exp(-1 / (0.16 * rate));
+      const dPitch = Math.exp(-1 / (0.045 * rate));
+      const clickLen = 0.003 * rate;
+      let amp = n.amp;
+      let sweep = 1;
+      for (let k = 0; k < count; k++) {
+        ph += (52 + 58 * sweep) / rate;
+        const click = k < clickLen ? (t.noise() * 2 - 1) * 0.25 * n.amp * (1 - k / clickLen) : 0;
+        out[idx] = (out[idx] as number) + amp * sinc(ph) + click;
+        if (++idx >= len) idx = 0;
+        amp *= dAmp;
+        sweep *= dPitch;
+      }
+      return;
+    }
+    case 'tick':
+    case 'brush': {
+      // Noise through a first difference (bright) and a one-pole low pass: a clock tick, or a softer brush swish.
+      const tick = n.inst === 'tick';
+      const att = (tick ? 0.0008 : 0.02) * rate;
+      const dAmp = Math.exp(-1 / ((tick ? 0.006 : 0.05) * rate));
+      const a = 1 - Math.exp((-TAU * (tick ? 9000 : 5000)) / rate);
+      let amp = n.amp;
+      let px = 0;
+      let y = 0;
+      for (let k = 0; k < count; k++) {
+        const x = t.noise() * 2 - 1;
+        y += a * (x - px - y);
+        px = x;
+        out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * y;
+        if (++idx >= len) idx = 0;
+        if (k >= att) amp *= dAmp;
+      }
+      return;
+    }
+    case 'block': {
+      const dAmp = Math.exp(-1 / (0.025 * rate));
+      let amp = n.amp;
+      for (let k = 0; k < count; k++) {
+        out[idx] = (out[idx] as number) + amp * (sinc(c * k) + 0.4 * sinc(2.7 * c * k));
+        if (++idx >= len) idx = 0;
+        amp *= dAmp;
+      }
+      return;
+    }
+    case 'drone': {
+      // Whole cycles per loop (frequency rounded) and a tremolo of `p` whole cycles: the loop has no seam.
+      const cw = Math.max(1, Math.round(c * count)) / count;
+      const tw = Math.max(1, Math.round(n.p)) / count;
+      for (let k = 0; k < count; k++) {
+        out[idx] = (out[idx] as number) + n.amp * (0.75 + 0.25 * sinc(tw * k)) * sinc(cw * k);
+        if (++idx >= len) idx = 0;
+      }
+      return;
+    }
+    case 'bell': {
+      // Inharmonic partials, each with its own decay.
+      const ratios = [1, 2, 2.76, 5.4, 8.93];
+      const amps = [1, 0.45, 0.55, 0.22, 0.1];
+      const decays = [3.6, 2.6, 2.0, 1.0, 0.55];
+      const start = idx;
+      const att = 0.003 * rate;
+      for (let p = 0; p < ratios.length; p++) {
+        idx = start;
+        const cp = c * (ratios[p] as number);
+        const dA = Math.exp(-1 / ((decays[p] as number) * rate));
+        let a = (amps[p] as number) * n.amp;
+        for (let k = 0; k < count; k++) {
+          out[idx] = (out[idx] as number) + a * (k < att ? k / att : 1) * sinc(cp * k);
+          if (++idx >= len) idx = 0;
+          a *= dA;
+        }
+      }
+      return;
+    }
+    case 'blip': {
+      const att = 0.006 * rate;
+      const dAmp = Math.exp(-1 / (0.07 * rate));
+      let amp = n.amp;
+      for (let k = 0; k < count; k++) {
+        out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * sinc(c * k);
+        if (++idx >= len) idx = 0;
+        if (k >= att) amp *= dAmp;
+      }
+      return;
+    }
+    case 'glide': {
+      // A low falling tone from `f` to `p` Hz over the held length, with two soft harmonics.
+      let ph = 0;
+      const att = 0.01 * rate;
+      const dAmp = Math.exp(-1 / (0.7 * rate));
+      const ratio = n.p / n.f;
+      let amp = n.amp;
+      for (let k = 0; k < count; k++) {
+        const u = Math.min(1, k / Math.max(1, held));
+        ph += (n.f * Math.pow(ratio, u * u * (3 - 2 * u))) / rate;
+        out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * (sinc(ph) + 0.35 * sinc(2 * ph) + 0.15 * sinc(3 * ph));
+        if (++idx >= len) idx = 0;
+        if (k >= att) amp *= dAmp;
+      }
+      return;
+    }
+  }
+}
+
+/** Removes the DC (the mean) and scales the peak to `peak`; returns the samples. */
+function finish(out: Float32Array, peak: number): Float32Array {
+  let sum = 0;
+  for (let i = 0; i < out.length; i++) sum += out[i] as number;
+  const mean = sum / out.length;
+  let max = 0;
+  for (let i = 0; i < out.length; i++) {
+    const v = (out[i] as number) - mean;
+    out[i] = v;
+    const a = v < 0 ? -v : v;
+    if (a > max) max = a;
+  }
+  if (max > 0) {
+    const k = peak / max;
+    for (let i = 0; i < out.length; i++) out[i] = (out[i] as number) * k;
+  }
+  return out;
+}
+
+// ---- Rendering -----------------------------------------------------------------------------------------------------
+
+/** The seed a stem uses when none is given (stable per id). */
+export const stemSeed = (id: string): number => hashId(id);
+
+/**
+ * Renders one loop of a stem a few notes at a time (`step(n)` renders up to n notes, the last step removes the DC and
+ * normalizes). The samples are ready when `done`.
+ */
+export class StemJob {
+  readonly samples: Float32Array;
+  private readonly notes: Note[];
+  private next = 0;
+  private finished = false;
+  private readonly target: Target;
+
+  constructor(
+    readonly id: StemId,
+    readonly seed = stemSeed(id),
+    readonly rate = MUSIC_RATE,
+  ) {
+    const spec = STEM_SPECS[id];
+    this.samples = new Float32Array(loopSamples(spec, rate));
+    this.notes = stemNotes(id, seed);
+    this.target = { out: this.samples, rate, wrap: true, noise: rng(seed ^ 0x9e3779b9) };
+  }
+
+  get done(): boolean {
+    return this.finished;
+  }
+
+  /** Notes left to render (the finishing pass counts as one). */
+  get remaining(): number {
+    return this.finished ? 0 : this.notes.length - this.next + 1;
+  }
+
+  step(maxNotes = Infinity): boolean {
+    if (this.finished) return true;
+    let n = 0;
+    while (this.next < this.notes.length && n < maxNotes) {
+      addNote(this.target, this.notes[this.next] as Note);
+      this.next++;
+      n++;
+    }
+    if (this.next >= this.notes.length && n < maxNotes) {
+      finish(this.samples, STEM_SPECS[this.id].peak);
+      this.finished = true;
+    }
+    return this.finished;
+  }
+}
+
+/** One loop of a stem, rendered at once (tests; the game uses `StemJob` in slices). */
+export function renderStem(id: StemId, seed = stemSeed(id), rate = MUSIC_RATE): Float32Array {
+  const job = new StemJob(id, seed, rate);
+  job.step();
+  return job.samples;
+}
+
+/** A stinger, rendered at once (short: 0.8 to 4.5 s). */
+export function renderStinger(kind: StingerKind, rate = MUSIC_RATE): Float32Array {
+  const out = new Float32Array(Math.round(STINGER_SEC[kind] * rate));
+  const target: Target = { out, rate, wrap: false, noise: rng(hashId(kind)) };
+  for (const n of stingerNotes(kind)) addNote(target, n);
+  // A 60 ms fade at the very end so nothing clicks off.
+  const fade = Math.round(0.06 * rate);
+  for (let i = 0; i < fade; i++) {
+    const j = out.length - 1 - i;
+    out[j] = (out[j] as number) * (i / fade);
+  }
+  return finish(out, STINGER_PEAK);
+}
+
+// ---- Analysis helpers (tests and the debug probe) ------------------------------------------------------------------
+
+/** Peak of the samples in dBFS (-120 floor). */
+export function peakDb(x: ArrayLike<number>): number {
+  let m = 0;
+  for (let i = 0; i < x.length; i++) {
+    const a = Math.abs(x[i] as number);
+    if (a > m) m = a;
+  }
+  return m > 0 ? Math.max(-120, 20 * Math.log10(m)) : -120;
+}
+
+/** In place radix-2 FFT (re, im of a power of two length). */
+function fft(re: Float64Array, im: Float64Array): void {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      const tr = re[i] as number;
+      re[i] = re[j] as number;
+      re[j] = tr;
+      const ti = im[i] as number;
+      im[i] = im[j] as number;
+      im[j] = ti;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    const wr = Math.cos(ang);
+    const wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1;
+      let ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k;
+        const b = a + len / 2;
+        const xr = (re[b] as number) * cr - (im[b] as number) * ci;
+        const xi = (re[b] as number) * ci + (im[b] as number) * cr;
+        re[b] = (re[a] as number) - xr;
+        im[b] = (im[a] as number) - xi;
+        re[a] = (re[a] as number) + xr;
+        im[a] = (im[a] as number) + xi;
+        const nr = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = nr;
+      }
+    }
+  }
+}
+
+/**
+ * The power spectrum of the samples, summed over Hann windowed frames of `size` (hop size / 2): `power[k]` at
+ * `k * rate / size` Hz.
+ */
+export function powerSpectrum(x: ArrayLike<number>, rate: number, size = 8192): { power: Float64Array; binHz: number } {
+  const power = new Float64Array(size / 2);
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  const hop = size / 2;
+  for (let start = 0; start + size <= x.length; start += hop) {
+    for (let i = 0; i < size; i++) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (size - 1));
+      re[i] = (x[start + i] as number) * w;
+      im[i] = 0;
+    }
+    fft(re, im);
+    for (let k = 0; k < size / 2; k++) power[k] = (power[k] as number) + (re[k] as number) ** 2 + (im[k] as number) ** 2;
+  }
+  return { power, binHz: rate / size };
+}
+
+/** Share (0..1) of the energy between `lo` and `hi` Hz (DC bin left out). */
+export function bandShare(x: ArrayLike<number>, rate: number, lo: number, hi: number): number {
+  const { power, binHz } = powerSpectrum(x, rate);
+  let all = 0;
+  let band = 0;
+  for (let k = 1; k < power.length; k++) {
+    const p = power[k] as number;
+    all += p;
+    const f = k * binHz;
+    if (f >= lo && f < hi) band += p;
+  }
+  return all > 0 ? band / all : 0;
+}
+
+/** Energy per pitch class (0 = C ... 2 = D ... 11 = B) between 50 Hz and 5 kHz. */
+export function chroma(x: ArrayLike<number>, rate: number): number[] {
+  const { power, binHz } = powerSpectrum(x, rate);
+  const out = new Array<number>(12).fill(0);
+  for (let k = 1; k < power.length; k++) {
+    const f = k * binHz;
+    if (f < 50 || f > 5000) continue;
+    const pc = (((Math.round(12 * Math.log2(f / 440) + 69) % 12) + 12) % 12) as number;
+    out[pc] = (out[pc] as number) + (power[k] as number);
+  }
+  return out;
+}
+
+/** The pitch class with the most energy. */
+export function dominantPitchClass(x: ArrayLike<number>, rate: number): number {
+  const c = chroma(x, rate);
+  let best = 0;
+  for (let i = 1; i < 12; i++) if ((c[i] as number) > (c[best] as number)) best = i;
+  return best;
+}
+
+// ---- Web Audio -----------------------------------------------------------------------------------------------------
+
+/** Samples as a mono AudioBuffer of a context. */
+export function toBuffer(ctx: BaseAudioContext, data: Float32Array, rate = MUSIC_RATE): AudioBuffer {
+  const b = ctx.createBuffer(1, data.length, rate);
+  b.copyToChannel(data as Float32Array<ArrayBuffer>, 0);
+  return b;
+}

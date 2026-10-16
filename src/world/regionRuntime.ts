@@ -2020,11 +2020,13 @@ export class RegionRuntime {
       return c.forceWake([p[0], p[1], p[2]]);
     }
     // Staging for review shots only (never whitelisted for the autopilot): the guard `id` spots the rat now, as if it had been seen.
+    // P2B-016: `at` (a point) says where he thinks it is instead of the rat's feet; `level` adds only that much to his meter.
     if (cmd === 'aiAlert') {
       const g = this.guards?.get(typeof a['id'] === 'string' ? a['id'] : 'cook');
       const p = this.player?.snapshot().pos;
       if (!g || !p) return false;
-      g.forceAlert(p);
+      const at = Array.isArray(a['at']) ? ([Number(a['at'][0]), Number(a['at'][1]), Number(a['at'][2])] as Vec3Tuple) : p;
+      g.forceAlert(at, typeof a['level'] === 'number' ? a['level'] : 1);
       return true;
     }
     // Staging for flow checks only (never whitelisted for the autopilot, P2-113): adds a kill volume box {min, max} to the

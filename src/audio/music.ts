@@ -1,0 +1,471 @@
+/**
+ * Music director (P2B-016). Pure: no Web Audio here (`musicPlayer.ts` plays what it decides), so vitest covers it.
+ *
+ * It owns the registered music ids and picks tracks by scene: title, den hub, mission, cooking, results, cutscene and
+ * flashback. In a mission it plays the chapter's stealth bed plus layers driven by the worst AI state in view (the guards
+ * and cats the HUD eyes show):
+ *
+ * | mood          | bed            | tension          | chase           |
+ * |---------------|----------------|------------------|-----------------|
+ * | calm          | 1 (2 s)        | 0 (3 s)          | 0 (2 s)         |
+ * | suspicious    | 1              | 0.5 in 1.5 s     | 0               |
+ * | investigating | -3 dB (1.5 s)  | 1 in 1.5 s       | 0               |
+ * | alert, chase  | 0 out in 1 s   | 0.5 (1 s)        | 1 in 0.6 s      |
+ * | hidden        | 1 back in 3 s  | 0 (a 4 s tail)   | 0 out in 3 s    |
+ *
+ * "hidden" is the way back after an alert or a chase (the guards lost the rat): it holds while they search and until one
+ * notices the rat again. Ramps are linear in gain, from the gain at the moment of the change, over the row's time.
+ * A layer that enters while the bed loops starts with its playhead on the bed's bar grid (offset = time since the bed's bar
+ * 1, modulo the layer's loop), so its bar lines fall on the bed's; a new bed (a scene change) starts at bar 1.
+ *
+ * Mix: music ducks 6 dB while a dialogue line plays (back to 0 dB 0.4 s after it ends), ambience ducks 3 dB under a
+ * stinger, sfx never duck. Times are the director's clock (wall seconds in the game, like the ambience fades).
+ * The director only reads state: the scene, the AI states in view, dialogue events and stingers asked for.
+ */
+import { STEM_SPECS, barSeconds, isStemId, stingerSeconds, STINGER_IDS, type StingerKind } from './placeholderMusic';
+
+export type MusicScene = 'none' | 'title' | 'den' | 'mission' | 'cooking' | 'results' | 'cutscene' | 'flashback';
+export type MusicLayer = 'bed' | 'tension' | 'chase';
+export const MUSIC_LAYERS: readonly MusicLayer[] = ['bed', 'tension', 'chase'];
+export type MusicMood = 'calm' | 'suspicious' | 'investigating' | 'alert' | 'chase' | 'hidden';
+export const MUSIC_MOODS: readonly MusicMood[] = ['calm', 'suspicious', 'investigating', 'alert', 'chase', 'hidden'];
+/** What one AI state asks for before the director's memory (search after a chase is "hidden"). */
+export type RawMood = 'calm' | 'suspicious' | 'search' | 'investigating' | 'alert' | 'chase';
+
+/** The music ids the director plays (all registered). */
+export const MUSIC_IDS = ['mus_title', 'mus_den_theme', 'mus_stealth_ch1', 'mus_tension_layer', 'mus_chase', 'mus_cooking', 'mus_flashback', 'mus_ending', 'mus_sakazuki'] as const;
+
+export const DB3 = Math.pow(10, -3 / 20);
+
+export interface LayerTarget {
+  gain: number;
+  /** Seconds the ramp to `gain` takes. */
+  sec: number;
+}
+
+/** The mission layers per mood (the table above). */
+export const MOOD_TARGETS: Record<MusicMood, Record<MusicLayer, LayerTarget>> = {
+  calm: { bed: { gain: 1, sec: 2 }, tension: { gain: 0, sec: 3 }, chase: { gain: 0, sec: 2 } },
+  suspicious: { bed: { gain: 1, sec: 1.5 }, tension: { gain: 0.5, sec: 1.5 }, chase: { gain: 0, sec: 1 } },
+  investigating: { bed: { gain: DB3, sec: 1.5 }, tension: { gain: 1, sec: 1.5 }, chase: { gain: 0, sec: 1 } },
+  alert: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 1, sec: 0.6 } },
+  chase: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 1, sec: 0.6 } },
+  hidden: { bed: { gain: 1, sec: 3 }, tension: { gain: 0, sec: 4 }, chase: { gain: 0, sec: 3 } },
+};
+
+/** A scene's new bed fades in over this, the old one out over SCENE_FADE_OUT (quit to title, den to mission). */
+export const SCENE_FADE_IN = 1.5;
+export const SCENE_FADE_OUT = 1;
+
+/** Voice duck: -6 dB, in over 0.12 s, back over 0.4 s. Stinger duck of the ambience: -3 dB, in 0.05 s, back 0.5 s. */
+export const VOICE_DUCK = { db: -6, attack: 0.12, release: 0.4 } as const;
+export const STINGER_DUCK = { db: -3, attack: 0.05, release: 0.5 } as const;
+/** A dialogue line with no end event (a stop) stops ducking after its seconds times 2 plus 1 s. */
+const LINE_SAFETY = (sec: number): number => Math.max(2, sec * 2 + 1);
+
+/** Bar length used when the track data names none (a delivered file without a tempo). */
+export const DEFAULT_BAR = 8;
+/**
+ * Track data for delivered files (bar seconds, looping). A file's tempo goes here when it arrives; until then a delivered
+ * file uses DEFAULT_BAR. Placeholder stems use their own grid (`STEM_SPECS`).
+ */
+export const FILE_TRACKS: Record<string, { bar?: number; loop?: boolean }> = {
+  mus_sakazuki: { loop: false },
+};
+
+export interface TrackData {
+  bar: number;
+  loop: boolean;
+  /** Loop length in seconds when known (a placeholder stem), else null (a file's own length). */
+  loopSec: number | null;
+}
+
+/** Bar, looping and loop length of a track as it plays now (a delivered file, or its placeholder stem). */
+export function trackData(id: string, delivered: boolean): TrackData {
+  const file = FILE_TRACKS[id];
+  if (!delivered && isStemId(id)) {
+    const s = STEM_SPECS[id];
+    const bar = barSeconds(s);
+    return { bar, loop: true, loopSec: bar * s.bars };
+  }
+  return { bar: file?.bar ?? DEFAULT_BAR, loop: file?.loop ?? true, loopSec: null };
+}
+
+/**
+ * Where a looping layer starts: `elapsed` seconds after the bed's bar 1, its playhead at the same place of its own loop,
+ * so its bar lines fall on the bed's (both loops are whole bars of one grid). Not a loop (or no epoch): from its start.
+ */
+export function syncOffset(elapsed: number | null, loopSec: number, loop: boolean): number {
+  if (!loop || elapsed === null || !(loopSec > 0)) return 0;
+  const o = elapsed % loopSec;
+  return o < 0 ? o + loopSec : o;
+}
+
+/** The mood one AI state asks for (guards: brain states; cats: their states). */
+export function rawMoodOf(state: string): RawMood {
+  switch (state) {
+    case 'suspicious':
+    case 'stirred':
+      return 'suspicious';
+    case 'investigate':
+    case 'investigating':
+    case 'awake':
+      return 'investigating';
+    case 'search':
+      return 'search';
+    case 'alert':
+    case 'crouch':
+      return 'alert';
+    case 'chase':
+    case 'pounce':
+    case 'land':
+    case 'caught':
+      return 'chase';
+    default:
+      return 'calm';
+  }
+}
+
+const RANK: Record<RawMood, number> = { calm: 0, suspicious: 1, search: 2, investigating: 3, alert: 4, chase: 5 };
+
+/** The worst mood of the AI states in view. */
+export function worstRawMood(states: readonly string[]): RawMood {
+  let best: RawMood = 'calm';
+  for (const s of states) {
+    const m = rawMoodOf(s);
+    if (RANK[m] > RANK[best]) best = m;
+  }
+  return best;
+}
+
+/** The director's mood after `raw`: back to calm or a search after an alert or a chase is "hidden" until a new alarm. */
+export function nextMood(prev: MusicMood, raw: RawMood): MusicMood {
+  if (raw === 'alert' || raw === 'chase') return raw;
+  const afterChase = prev === 'alert' || prev === 'chase' || prev === 'hidden';
+  if (afterChase && (raw === 'calm' || raw === 'search')) return 'hidden';
+  if (raw === 'search') return 'investigating';
+  return raw;
+}
+
+/** The chapter's stealth bed. */
+export function chapterBed(chapter: number | undefined): string {
+  return chapter === 2 ? 'mus_stealth_ch2' : 'mus_stealth_ch1';
+}
+
+export interface MusicUpdate {
+  scene: MusicScene;
+  /** The mission's chapter (mission scenes). */
+  chapter?: number;
+  /** A playing cutscene's own track: undefined keeps the bed playing before it, null is silence. */
+  cutsceneMusic?: string | null;
+  /** AI states in view (guards and cats within the HUD's eye range). */
+  ai?: readonly string[];
+  /** A chapter card is on screen: its appearance plays the chapter stinger. */
+  chapterCard?: boolean;
+}
+
+/** One track playing on a layer (or fading out of it). */
+export interface MusicVoice {
+  readonly key: number;
+  readonly layer: MusicLayer;
+  readonly id: string;
+  /** The ramp: from `from` at `t0` to `target` over `sec`. */
+  from: number;
+  target: number;
+  t0: number;
+  sec: number;
+  leaving: boolean;
+  /** Director time it was made; and the bed's epoch it phase locks to (null: a new bed, starts at bar 1). */
+  readonly createdAt: number;
+  readonly epoch: number | null;
+}
+
+export interface StingerPlay {
+  kind: StingerKind;
+  id: string;
+  t: number;
+  sec: number;
+}
+
+/** A ramp's value at `now`. */
+export function rampAt(v: Pick<MusicVoice, 'from' | 'target' | 't0' | 'sec'>, now: number): number {
+  if (!(v.sec > 0) || now >= v.t0 + v.sec) return v.target;
+  if (now <= v.t0) return v.from;
+  return v.from + (v.target - v.from) * ((now - v.t0) / v.sec);
+}
+
+/** A duck in dB that moves toward its target at the attack or release speed (dB per second from the depth). */
+class Duck {
+  private from = 0;
+  private to = 0;
+  private t0 = 0;
+  private sec = 0;
+  constructor(private readonly spec: { db: number; attack: number; release: number }) {}
+  set(on: boolean, now: number): void {
+    const to = on ? this.spec.db : 0;
+    if (to === this.to) return;
+    const cur = this.db(now);
+    this.from = cur;
+    this.to = to;
+    this.t0 = now;
+    this.sec = (Math.abs(to - cur) / Math.abs(this.spec.db)) * (on ? this.spec.attack : this.spec.release);
+  }
+  db(now: number): number {
+    if (!(this.sec > 0) || now >= this.t0 + this.sec) return this.to;
+    return this.from + (this.to - this.from) * ((now - this.t0) / this.sec);
+  }
+  get on(): boolean {
+    return this.to !== 0;
+  }
+}
+
+export interface MusicDirectorDeps {
+  now: () => number;
+  /** A track change on the bed (the probe's `music:change`). */
+  onTrack?: (track: string | null, from: string | null) => void;
+  /** A stinger asked for (the player plays it). */
+  onStinger?: (s: StingerPlay) => void;
+}
+
+/** Seconds a stinger stays in the probe's list. */
+const STINGER_KEEP = 5;
+
+export class MusicDirector {
+  scene: MusicScene = 'none';
+  mood: MusicMood = 'calm';
+  chapter: number | null = null;
+  /** Director time the current bed started (its bar 1), or null with no bed. */
+  epoch: number | null = null;
+  private readonly voices: MusicVoice[] = [];
+  private serial = 0;
+  private readonly voiceDuck = new Duck(VOICE_DUCK);
+  private readonly stingerDuck = new Duck(STINGER_DUCK);
+  private lineUntil = 0;
+  private lineOn = false;
+  private cardWas = false;
+  private readonly stingers: StingerPlay[] = [];
+  /** A track asked for by `setLayer` from outside the scene logic (AudioBus.music), kept until the scene changes. */
+  private manual = false;
+
+  constructor(private readonly deps: MusicDirectorDeps) {}
+
+  private get now(): number {
+    return this.deps.now();
+  }
+
+  /** The bed's track (null: none). */
+  get track(): string | null {
+    return this.active('bed')?.id ?? null;
+  }
+
+  /** Every voice, playing and leaving. */
+  allVoices(): readonly MusicVoice[] {
+    return this.voices;
+  }
+
+  active(layer: MusicLayer): MusicVoice | undefined {
+    return this.voices.find((v) => v.layer === layer && !v.leaving);
+  }
+
+  /** A voice's envelope (0..1) now. */
+  envelope(v: MusicVoice, now = this.now): number {
+    return rampAt(v, now);
+  }
+
+  /** The music duck now (linear) and in dB. */
+  duckDb(now = this.now): number {
+    this.expireLine(now);
+    return this.voiceDuck.db(now);
+  }
+  duckGain(now = this.now): number {
+    return Math.pow(10, this.duckDb(now) / 20);
+  }
+
+  /** The ambience duck under a stinger (dB and linear). */
+  ambienceDuckDb(now = this.now): number {
+    let end = -Infinity;
+    for (const s of this.stingers) end = Math.max(end, s.t + s.sec);
+    // The release starts when the last stinger ended, whenever this is read.
+    if (this.stingerDuck.on && now >= end) this.stingerDuck.set(false, end);
+    return this.stingerDuck.db(now);
+  }
+  ambienceDuckGain(now = this.now): number {
+    return Math.pow(10, this.ambienceDuckDb(now) / 20);
+  }
+
+  /** A dialogue line is on (its `seconds` bound a line that never gets an end event) or ended. */
+  voiceLine(on: boolean, seconds = 4): void {
+    const now = this.now;
+    this.lineOn = on;
+    this.lineUntil = on ? now + LINE_SAFETY(seconds) : 0;
+    this.voiceDuck.set(on, now);
+  }
+
+  get voiceActive(): boolean {
+    return this.lineOn;
+  }
+
+  private expireLine(now: number): void {
+    if (this.lineOn && now >= this.lineUntil) {
+      this.lineOn = false;
+      this.voiceDuck.set(false, this.lineUntil);
+    }
+  }
+
+  /** Plays a stinger (caught, complete, chapter, detected); the ambience ducks under it. */
+  stinger(kind: StingerKind): StingerPlay {
+    const now = this.now;
+    const s: StingerPlay = { kind, id: STINGER_IDS[kind], t: now, sec: stingerSeconds(kind) };
+    this.stingers.push(s);
+    while (this.stingers.length > 0 && (this.stingers[0] as StingerPlay).t < now - STINGER_KEEP) this.stingers.shift();
+    this.stingerDuck.set(true, now);
+    this.deps.onStinger?.(s);
+    return s;
+  }
+
+  recentStingers(now = this.now): StingerPlay[] {
+    return this.stingers.filter((s) => s.t >= now - STINGER_KEEP);
+  }
+
+  /**
+   * Puts track `id` on `layer` with a target gain reached in `sec` (null fades the layer out). The same track retargets
+   * its ramp; another track fades the old one out (SCENE_FADE_OUT) and comes in from 0. A new bed starts a new epoch.
+   */
+  setLayer(layer: MusicLayer, id: string | null, gain = 1, sec = SCENE_FADE_IN, o: { manual?: boolean } = {}): void {
+    if (o.manual) this.manual = true;
+    const now = this.now;
+    const cur = this.active(layer);
+    if (cur && cur.id === id) {
+      if (Math.abs(cur.target - gain) > 1e-9) this.retarget(cur, gain, sec, now);
+      return;
+    }
+    if (cur) {
+      cur.leaving = true;
+      this.retarget(cur, 0, Math.min(SCENE_FADE_OUT, sec > 0 ? Math.max(sec, 0.3) : SCENE_FADE_OUT), now);
+    }
+    if (layer === 'bed') {
+      this.epoch = id === null ? null : now;
+      if ((cur?.id ?? null) !== id) this.deps.onTrack?.(id, cur?.id ?? null);
+    }
+    if (id === null) return;
+    this.voices.push({ key: ++this.serial, layer, id, from: 0, target: gain, t0: now, sec, leaving: false, createdAt: now, epoch: layer === 'bed' ? null : this.epoch });
+  }
+
+  private retarget(v: MusicVoice, gain: number, sec: number, now: number): void {
+    v.from = rampAt(v, now);
+    v.target = gain;
+    v.t0 = now;
+    v.sec = sec;
+  }
+
+  /** Every layer out (quit, a test's stop). */
+  stopAll(): void {
+    for (const l of MUSIC_LAYERS) this.setLayer(l, null, 0, SCENE_FADE_OUT);
+    this.scene = 'none';
+    this.manual = false;
+  }
+
+  /**
+   * Once a frame: the scene's tracks and (in a mission) the mood's layer targets; drops voices that finished leaving.
+   * Without an input only the envelopes and ducks advance (manual tracks stay).
+   */
+  update(input?: MusicUpdate): void {
+    const now = this.now;
+    if (input) {
+      const card = input.chapterCard === true;
+      if (card && !this.cardWas) this.stinger('chapter');
+      this.cardWas = card;
+      const sceneChanged = input.scene !== this.scene || (input.scene === 'mission' && (input.chapter ?? 1) !== this.chapter);
+      if (sceneChanged || !this.manual) this.applyScene(input, sceneChanged);
+    }
+    this.expireLine(now);
+    for (let i = this.voices.length - 1; i >= 0; i--) {
+      const v = this.voices[i] as MusicVoice;
+      if (v.leaving && now >= v.t0 + v.sec) this.voices.splice(i, 1);
+    }
+  }
+
+  private applyScene(input: MusicUpdate, changed: boolean): void {
+    if (changed) this.manual = false;
+    const prevBed = this.track;
+    this.scene = input.scene;
+    this.chapter = input.scene === 'mission' ? (input.chapter ?? 1) : null;
+    switch (input.scene) {
+      case 'mission': {
+        const mood = nextMood(this.mood, worstRawMood(input.ai ?? []));
+        const t = MOOD_TARGETS[mood];
+        const bed = chapterBed(input.chapter);
+        const fresh = this.track !== bed;
+        this.mood = mood;
+        this.setLayer('bed', bed, t.bed.gain, fresh ? Math.max(SCENE_FADE_IN, t.bed.sec) : t.bed.sec);
+        this.setLayer('tension', 'mus_tension_layer', t.tension.gain, t.tension.sec);
+        this.setLayer('chase', 'mus_chase', t.chase.gain, t.chase.sec);
+        return;
+      }
+      case 'cutscene': {
+        this.mood = 'calm';
+        const id = input.cutsceneMusic === undefined ? prevBed : input.cutsceneMusic;
+        this.setLayer('bed', id, 1, SCENE_FADE_IN);
+        this.setLayer('tension', null, 0, SCENE_FADE_OUT);
+        this.setLayer('chase', null, 0, SCENE_FADE_OUT);
+        return;
+      }
+      default: {
+        this.mood = 'calm';
+        const id = sceneTrack(input.scene);
+        this.setLayer('bed', id, 1, SCENE_FADE_IN);
+        this.setLayer('tension', null, 0, SCENE_FADE_OUT);
+        this.setLayer('chase', null, 0, SCENE_FADE_OUT);
+      }
+    }
+  }
+}
+
+/** The track of a scene that is not a mission or a cutscene. Results play the den theme (the way home). */
+export function sceneTrack(scene: MusicScene): string | null {
+  switch (scene) {
+    case 'title':
+      return 'mus_title';
+    case 'den':
+    case 'results':
+      return 'mus_den_theme';
+    case 'cooking':
+      return 'mus_cooking';
+    case 'flashback':
+      return 'mus_flashback';
+    default:
+      return null;
+  }
+}
+
+// ---- Master limiter (the mix section) ------------------------------------------------------------------------------
+
+/**
+ * The master bus limiter: a DynamicsCompressorNode at threshold -3 dB, ratio 12, hard knee, fast attack, so nothing
+ * clips. Web Audio's compressor adds a makeup gain of (1 / full range gain)^0.6 (spec, "Computing the makeup gain"),
+ * +1.65 dB here; a trim gain after it takes that back out, so the mix under the threshold plays at its own level.
+ */
+export const LIMITER = { threshold: -3, ratio: 12, knee: 0, attack: 0.002, release: 0.2 } as const;
+
+/** The compressor's static curve (dB in to dB out) for a hard knee. */
+export function limiterCurveDb(inDb: number, l: { threshold: number; ratio: number } = LIMITER): number {
+  return inDb <= l.threshold ? inDb : l.threshold + (inDb - l.threshold) / l.ratio;
+}
+
+/** The trim (linear) that cancels the compressor's makeup gain. */
+export function limiterTrim(l: { threshold: number; ratio: number } = LIMITER): number {
+  const fullRangeGain = Math.pow(10, limiterCurveDb(0, l) / 20);
+  return Math.pow(fullRangeGain, 0.6);
+}
+
+/** The soft ceiling after the limiter: never above -1.15 dBFS (0.876), the identity under the knee. */
+export const CEILING = { knee: Math.pow(10, -3 / 20), top: Math.pow(10, -1 / 20) } as const;
+
+/** The ceiling's transfer curve for one sample (inputs past full scale clamp to it, as a WaveShaper does). */
+export function ceiling(x: number): number {
+  const a = Math.abs(Math.max(-1, Math.min(1, x)));
+  if (a <= CEILING.knee) return Math.max(-1, Math.min(1, x));
+  const w = CEILING.top - CEILING.knee;
+  const y = CEILING.knee + w * Math.tanh((a - CEILING.knee) / w);
+  return x < 0 ? -y : y;
+}

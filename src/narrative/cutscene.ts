@@ -206,6 +206,11 @@ export interface CutsceneDef {
   freeRegions?: boolean;
   shots: ShotDef[];
   cards?: CardDef[];
+  /**
+   * P2B-016: the music while it plays (a music id), null for silence; without it the track playing before carries on (its
+   * stealth layers fade out).
+   */
+  music?: string | null;
   /** Fade from black at the start and to black at the end (seconds). */
   fadeIn?: number;
   fadeOut?: number;

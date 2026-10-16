@@ -1,0 +1,352 @@
+import { describe, expect, it } from 'vitest';
+import { EventBus, type GameEvents } from '../core/events';
+import { AudioBus } from './audioBus';
+import {
+  CEILING,
+  DB3,
+  MOOD_TARGETS,
+  MusicDirector,
+  SCENE_FADE_OUT,
+  VOICE_DUCK,
+  ceiling,
+  chapterBed,
+  limiterCurveDb,
+  limiterTrim,
+  nextMood,
+  rawMoodOf,
+  sceneTrack,
+  syncOffset,
+  trackData,
+  worstRawMood,
+  type MusicLayer,
+  type MusicMood,
+  type MusicUpdate,
+} from './music';
+import { MusicPlayer } from './musicPlayer';
+import { STEM_SPECS, barSeconds } from './placeholderMusic';
+
+/** A director on a clock the test moves. */
+function rig(): { d: MusicDirector; clock: { t: number }; tracks: Array<[string | null, string | null]> } {
+  const clock = { t: 0 };
+  const tracks: Array<[string | null, string | null]> = [];
+  const d = new MusicDirector({ now: () => clock.t, onTrack: (a, b) => void tracks.push([a, b]) });
+  return { d, clock, tracks };
+}
+
+const mix = (d: MusicDirector, layer: MusicLayer): number => {
+  const v = d.active(layer);
+  return v ? d.envelope(v) : 0;
+};
+const targets = (d: MusicDirector): Record<MusicLayer, number> => ({
+  bed: d.active('bed')?.target ?? 0,
+  tension: d.active('tension')?.target ?? 0,
+  chase: d.active('chase')?.target ?? 0,
+});
+const mission = (ai: string[]): MusicUpdate => ({ scene: 'mission', chapter: 1, ai });
+
+/** Runs the director at 60 Hz for `sec`, feeding `input` every frame. */
+function run(r: ReturnType<typeof rig>, sec: number, input: MusicUpdate): void {
+  const end = r.clock.t + sec;
+  while (r.clock.t < end - 1e-9) {
+    r.clock.t = Math.round((r.clock.t + 1 / 60) * 1e6) / 1e6;
+    r.d.update(input);
+  }
+}
+
+/** Seconds (at 60 Hz) from now until `layer` is within 1 percent of `want`, feeding `input`. */
+function timeTo(r: ReturnType<typeof rig>, layer: MusicLayer, want: number, input: MusicUpdate, max = 10): number {
+  const t0 = r.clock.t;
+  r.d.update(input);
+  while (Math.abs(mix(r.d, layer) - want) > 0.01 && r.clock.t - t0 < max) {
+    r.clock.t += 1 / 60;
+    r.d.update(input);
+  }
+  return r.clock.t - t0;
+}
+
+describe('music director: the state to layer table (P2B-016)', () => {
+  it('each mood gives the documented target gains', () => {
+    const want: Record<MusicMood, Record<MusicLayer, number>> = {
+      calm: { bed: 1, tension: 0, chase: 0 },
+      suspicious: { bed: 1, tension: 0.5, chase: 0 },
+      investigating: { bed: DB3, tension: 1, chase: 0 },
+      alert: { bed: 0, tension: 0.5, chase: 1 },
+      chase: { bed: 0, tension: 0.5, chase: 1 },
+      hidden: { bed: 1, tension: 0, chase: 0 },
+    };
+    for (const m of Object.keys(want) as MusicMood[]) for (const l of ['bed', 'tension', 'chase'] as const) expect(MOOD_TARGETS[m][l].gain).toBeCloseTo(want[m][l], 6);
+    expect(20 * Math.log10(MOOD_TARGETS.investigating.bed.gain)).toBeCloseTo(-3, 6);
+
+    // Through the director, from the AI states in view (guards, a cat).
+    const r = rig();
+    const seq: Array<[string[], MusicMood]> = [
+      [['patrol'], 'calm'],
+      [['patrol', 'suspicious'], 'suspicious'],
+      [['investigate', 'suspicious'], 'investigating'],
+      [['alert', 'patrol'], 'alert'],
+      [['pounce'], 'chase'],
+      [['search'], 'hidden'],
+      [['return'], 'hidden'],
+      [['patrol'], 'hidden'],
+      [['stirred'], 'suspicious'],
+      [['idle'], 'calm'],
+    ];
+    for (const [ai, mood] of seq) {
+      run(r, 0.1, mission(ai));
+      expect(r.d.mood).toBe(mood);
+      const t = targets(r.d);
+      const w = want[mood];
+      expect(t.bed).toBeCloseTo(w.bed, 6);
+      expect(t.tension).toBeCloseTo(w.tension, 6);
+      expect(t.chase).toBeCloseTo(w.chase, 6);
+    }
+  });
+
+  it('the worst state in view wins; a search after a chase is hidden, without one it is investigating', () => {
+    expect(worstRawMood([])).toBe('calm');
+    expect(worstRawMood(['patrol', 'alert', 'suspicious'])).toBe('alert');
+    expect(worstRawMood(['search', 'investigate'])).toBe('investigating');
+    expect(rawMoodOf('crouch')).toBe('alert');
+    expect(nextMood('calm', 'search')).toBe('investigating');
+    expect(nextMood('alert', 'search')).toBe('hidden');
+    expect(nextMood('hidden', 'calm')).toBe('hidden');
+    expect(nextMood('hidden', 'suspicious')).toBe('suspicious');
+    expect(nextMood('suspicious', 'calm')).toBe('calm');
+  });
+});
+
+describe('music director: transition times and the bar grid (P2B-016)', () => {
+  it('ramps follow their times within 15 percent', () => {
+    const r = rig();
+    run(r, 3, mission(['patrol']));
+    expect(mix(r.d, 'bed')).toBeCloseTo(1, 3);
+    const within = (got: number, want: number): void => {
+      expect(got).toBeGreaterThanOrEqual(want * 0.85);
+      expect(got).toBeLessThanOrEqual(want * 1.15);
+    };
+    // Suspicious: the tension layer in over 1.5 s.
+    within(timeTo(r, 'tension', 0.5, mission(['suspicious'])), 1.5);
+    // Investigating: tension full and the bed 3 dB down, over 1.5 s.
+    within(timeTo(r, 'bed', DB3, mission(['investigate'])), 1.5);
+    expect(mix(r.d, 'tension')).toBeCloseTo(1, 1);
+    // Alert: the chase in over 0.6 s, the bed out over 1 s.
+    const c0 = r.clock.t;
+    within(timeTo(r, 'chase', 1, mission(['alert'])), 0.6);
+    r.clock.t = c0 + 0.6;
+    within(timeTo(r, 'bed', 0, mission(['alert'])) + 0.6, 1);
+    run(r, 1, mission(['alert']));
+    // Hidden: the bed back over 3 s, the chase out over 3 s, a 4 s tension tail.
+    const h0 = r.clock.t;
+    within(timeTo(r, 'bed', 1, mission(['search'])), 3);
+    expect(r.d.mood).toBe('hidden');
+    r.clock.t = h0;
+    within(timeTo(r, 'chase', 0, mission(['search'])), 3);
+    r.clock.t = h0;
+    within(timeTo(r, 'tension', 0, mission(['search'])), 4);
+    // The tail is still sounding at 3 s (it is the slowest of the three).
+    r.clock.t = h0 + 3;
+    expect(mix(r.d, 'tension')).toBeGreaterThan(0.05);
+  });
+
+  it('layers start on the bed grid: offset minus the time since bar 1 is a whole number of bars', () => {
+    for (const id of ['mus_tension_layer', 'mus_chase'] as const) {
+      const d = trackData(id, false);
+      const bed = trackData('mus_stealth_ch1', false);
+      expect(d.loop).toBe(true);
+      // The grids nest: the bed's bar is a whole number of the layer's bars, every loop a whole number of bars.
+      expect(Math.abs(bed.bar / d.bar - Math.round(bed.bar / d.bar))).toBeLessThan(1e-9);
+      for (const elapsed of [0, 0.4, 3.2, 5.31, 17.77, 40.05]) {
+        const off = syncOffset(elapsed, d.loopSec as number, true);
+        expect(off).toBeGreaterThanOrEqual(0);
+        expect(off).toBeLessThan(d.loopSec as number);
+        const bars = (elapsed - off) / d.bar;
+        expect(Math.abs(bars - Math.round(bars))).toBeLessThan(1e-6);
+        // On the bed's grid too: where the layer is in its bar is where the bed is in its bar.
+        expect((off % d.bar).toFixed(6)).toBe((((elapsed % bed.bar) % d.bar)).toFixed(6));
+      }
+    }
+    // A one-shot (or no epoch) starts at its start; a delivered file without a tempo uses the 8 s default bar.
+    expect(syncOffset(5, 10, false)).toBe(0);
+    expect(syncOffset(null, 10, true)).toBe(0);
+    expect(trackData('mus_tension_layer', true).bar).toBe(8);
+    expect(trackData('mus_sakazuki', true).loop).toBe(false);
+    expect(trackData('mus_stealth_ch1', false).bar).toBeCloseTo(barSeconds(STEM_SPECS.mus_stealth_ch1), 9);
+  });
+
+  it('the player starts a layer at the bed epoch offset (a fake context)', async () => {
+    const f = fakeCtx();
+    const clock = { t: 0 };
+    const d = new MusicDirector({ now: () => clock.t });
+    const p = new MusicPlayer(d, { context: () => f.ctx, output: () => f.ctx.destination, urlFor: () => null, volume: () => 0.5 });
+    d.update(mission(['patrol']));
+    p.sync();
+    // The stems render in idle slices (timers here): wait for the three mission stems.
+    for (let i = 0; i < 400 && ['mus_stealth_ch1', 'mus_tension_layer', 'mus_chase'].some((id) => p.sourceKind(id) !== 'placeholder'); i++) {
+      await new Promise((res) => setTimeout(res, 5));
+      p.sync();
+    }
+    f.time.t = 2;
+    clock.t = 2;
+    d.update(mission(['patrol']));
+    p.sync();
+    const bedStart = f.starts.find((s) => s.len === Math.round(25.6 * 22050));
+    expect(bedStart?.offset).toBe(0);
+    const epoch = bedStart?.at as number;
+    f.time.t = epoch + 5.31;
+    clock.t = 7.31;
+    d.update(mission(['suspicious']));
+    p.sync();
+    const tension = f.starts.find((s) => s.len === Math.round(12.8 * 22050));
+    expect(tension).toBeDefined();
+    expect(tension?.offset).toBeCloseTo(5.31, 6);
+    expect(tension?.loop).toBe(true);
+    // Its bar lines fall on the bed's: (offset - elapsed) is a whole number of 3.2 s bars.
+    expect(((tension?.offset as number) - (f.time.t - epoch)) / 3.2).toBeCloseTo(0, 6);
+  }, 60_000);
+});
+
+describe('music director: ducks and stingers (P2B-016)', () => {
+  it('a dialogue line ducks the music 6 dB and it is back at 0 dB within 0.5 s after the line ends', () => {
+    const r = rig();
+    run(r, 3, mission(['patrol']));
+    expect(r.d.duckDb()).toBe(0);
+    r.d.voiceLine(true, 3);
+    r.clock.t += VOICE_DUCK.attack;
+    expect(r.d.duckDb()).toBeCloseTo(-6, 6);
+    expect(r.d.duckGain()).toBeCloseTo(Math.pow(10, -6 / 20), 6);
+    r.clock.t += 2;
+    r.d.voiceLine(false);
+    r.clock.t += 0.2;
+    expect(r.d.duckDb()).toBeLessThan(-0.5);
+    r.clock.t += 0.3;
+    expect(r.d.duckDb()).toBe(0);
+  });
+
+  it('a line with no end event (a stopped dialogue) stops ducking after its safety time', () => {
+    const r = rig();
+    r.d.voiceLine(true, 2);
+    r.clock.t = 4.9;
+    expect(r.d.duckDb()).toBeCloseTo(-6, 6);
+    r.clock.t = 5.0 + 0.41;
+    expect(r.d.duckDb()).toBe(0);
+  });
+
+  it('the bus ducks on dialogue events, and stingers duck the ambience 3 dB (sfx never)', () => {
+    let t = 0;
+    const events = new EventBus<GameEvents>();
+    const bus = new AudioBus({ urlFor: () => null, context: () => null, now: () => t, wallNow: () => t });
+    bus.attach(events);
+    bus.frame({ scene: 'mission', chapter: 1, ai: [] });
+    t = 3;
+    bus.frame({ scene: 'mission', chapter: 1, ai: [] });
+    const g0 = bus.probeState().music.layers.find((l) => l.layer === 'bed')?.gain as number;
+    events.emit('dialogue:line', { speaker: 'ginko', text: 'Hm.', index: 0, total: 1, seconds: 2 });
+    t = 3.5;
+    const g1 = bus.probeState().music.layers.find((l) => l.layer === 'bed')?.gain as number;
+    expect(20 * Math.log10(g1 / g0)).toBeCloseTo(-6, 1);
+    events.emit('dialogue:end', { id: 'x' });
+    t = 4.0;
+    expect(bus.probeState().music.duckDb).toBe(0);
+    // A caught stinger (the guard's sfx id): the director plays it, no blip; the ambience ducks 3 dB, sfx do not.
+    const blips = bus.stats.blips;
+    events.emit('sfx:play', { id: 'sfx_stinger_fail', pos: [0, 0, 0] });
+    expect(bus.stats.blips).toBe(blips);
+    t = 4.1;
+    const m = bus.probeState().music;
+    expect(m.stingers.map((s) => s.kind)).toEqual(['caught']);
+    expect(m.ambienceDuckDb).toBeCloseTo(-3, 6);
+    expect(m.duckDb).toBe(0);
+    expect(bus.drainLog().events.some((e) => e.type === 'sfx:play' && e.id === 'sfx_stinger_fail')).toBe(true);
+    t = 4 + 1.9 + 0.6;
+    expect(bus.probeState().music.ambienceDuckDb).toBe(0);
+  });
+});
+
+describe('music director: scenes and the master limiter (P2B-016)', () => {
+  it('picks the track per scene; quitting to title fades the mission tracks out of the probe', () => {
+    const r = rig();
+    const play = (u: MusicUpdate): string | null => {
+      run(r, 0.05, u);
+      return r.d.track;
+    };
+    expect(play({ scene: 'title' })).toBe('mus_title');
+    expect(play({ scene: 'den' })).toBe('mus_den_theme');
+    expect(play({ scene: 'cooking' })).toBe('mus_cooking');
+    expect(play({ scene: 'results' })).toBe('mus_den_theme');
+    expect(play({ scene: 'flashback' })).toBe('mus_flashback');
+    expect(play({ scene: 'mission', chapter: 1, ai: [] })).toBe('mus_stealth_ch1');
+    expect(r.d.allVoices().filter((v) => !v.leaving).map((v) => v.id).sort()).toEqual(['mus_chase', 'mus_stealth_ch1', 'mus_tension_layer']);
+    // A cutscene without its own track keeps the bed (layers out); with one it plays it; null is silence.
+    expect(play({ scene: 'cutscene' })).toBe('mus_stealth_ch1');
+    expect(r.d.active('tension')).toBeUndefined();
+    expect(play({ scene: 'cutscene', cutsceneMusic: 'mus_sakazuki' })).toBe('mus_sakazuki');
+    expect(play({ scene: 'mission', chapter: 2, ai: [] })).toBe('mus_stealth_ch2');
+    expect(chapterBed(1)).toBe('mus_stealth_ch1');
+    expect(play({ scene: 'title' })).toBe('mus_title');
+    run(r, SCENE_FADE_OUT + 0.1, { scene: 'title' });
+    expect(r.d.allVoices().map((v) => v.id)).toEqual(['mus_title']);
+    expect(sceneTrack('none')).toBeNull();
+    expect(r.tracks.at(-1)).toEqual(['mus_title', 'mus_stealth_ch2']);
+  });
+
+  it('music(A) then music(B) before A is ready: A never starts', async () => {
+    const f = fakeCtx();
+    const clock = { t: 0 };
+    const d = new MusicDirector({ now: () => clock.t });
+    const p = new MusicPlayer(d, { context: () => f.ctx, output: () => f.ctx.destination, urlFor: () => null, volume: () => 0.5 });
+    d.setLayer('bed', 'mus_den_theme', 1, 1, { manual: true });
+    p.sync();
+    d.setLayer('bed', 'mus_cooking', 1, 1, { manual: true });
+    p.sync();
+    for (let i = 0; i < 600 && (p.sourceKind('mus_den_theme') !== 'placeholder' || p.sourceKind('mus_cooking') !== 'placeholder'); i++) {
+      await new Promise((res) => setTimeout(res, 5));
+      clock.t += 0.01;
+      d.update();
+      p.sync();
+    }
+    expect(p.sourceKind('mus_den_theme')).toBe('placeholder');
+    const lens = f.starts.map((s) => s.len);
+    expect(lens).toContain(Math.round(8 * 22050));
+    expect(lens).not.toContain(Math.round((192 / 7) * 22050));
+  }, 60_000);
+
+  it('the limiter trim cancels the compressor makeup gain; the ceiling never passes -1 dBFS', () => {
+    expect(limiterCurveDb(-10)).toBe(-10);
+    expect(limiterCurveDb(0)).toBeCloseTo(-2.75, 9);
+    expect(limiterCurveDb(9)).toBeCloseTo(-2, 9);
+    // Makeup (1 / full range gain)^0.6 is +1.65 dB; the trim takes it back.
+    expect(20 * Math.log10(limiterTrim())).toBeCloseTo(-1.65, 2);
+    let prev = -Infinity;
+    for (let x = -2; x <= 2; x += 0.001) {
+      const y = ceiling(x);
+      expect(Math.abs(y)).toBeLessThanOrEqual(CEILING.top);
+      expect(y).toBeGreaterThanOrEqual(prev - 1e-12);
+      prev = y;
+      if (Math.abs(x) <= CEILING.knee) expect(y).toBeCloseTo(x, 12);
+    }
+  });
+});
+
+/** A context whose buffer sources record their start (context time, offset, loop, buffer length). */
+function fakeCtx(): { ctx: AudioContext; time: { t: number }; starts: Array<{ at: number; offset: number; loop: boolean; len: number }> } {
+  const time = { t: 0 };
+  const starts: Array<{ at: number; offset: number; loop: boolean; len: number }> = [];
+  const noop = (): void => undefined;
+  const param = (): Record<string, unknown> => ({ value: 1, setValueAtTime: noop, setTargetAtTime: noop, linearRampToValueAtTime: noop, exponentialRampToValueAtTime: noop });
+  const node = (): Record<string, unknown> => ({ connect: (n: unknown) => n, disconnect: noop, start: noop, stop: noop, gain: param() });
+  const ctx = {
+    get currentTime() {
+      return time.t;
+    },
+    sampleRate: 48000,
+    destination: {},
+    createGain: node,
+    createBuffer: (_ch: number, len: number, rate: number) => ({ length: len, duration: len / rate, copyToChannel: noop }),
+    createBufferSource: () => {
+      const s: Record<string, unknown> & { buffer: { length: number } | null; loop: boolean } = { ...node(), buffer: null, loop: false };
+      s.start = (at: number, offset = 0): void => void starts.push({ at, offset, loop: s.loop, len: s.buffer?.length ?? 0 });
+      return s;
+    },
+  } as unknown as AudioContext;
+  return { ctx, time, starts };
+}

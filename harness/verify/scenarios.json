@@ -3299,6 +3299,72 @@
    "_note": "P2B-015: claw foley. shotengai: 3 s each at sneak, walk and gallop on dry tile (step ids match the surface table, steps within 1 of the gait's foot plants and 4 a gait cycle, mean gains sneak < walk < gallop by 3 dB, no id twice in a row); a walk over cardboard, a puddle, a drain grate and a cloth mat; wet tile in rain. move_course: one landing event each from 0.2, 1.0 and 2.5 m with gain rising, one skid event, a pole scuff a second, no step airborne, held or in a cutscene. back_alley flooded: water ids. Foley CPU at most 0.1 ms a sound."
   },
   {
+   "name": "audio_music",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "LAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'LAB' && window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 8000
+    },
+    {
+     "script": "harness/verify/scripts/audio_music.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-016/017: the music director in the stealth lab (LAB, chapter 1 bed). The stealth lab hooks drive the cook calm > suspicious > alert > lost: the probe layers reach the documented targets in order (tension 0.5; chase 1, bed 0; bed 1 back over 3 s with a 4 s tension tail), tension and chase start on the bed bar grid. A dialogue line ducks the music 6 dB (back within 0.5 s). The loud case at full volume (chase, hard landings, stingers) stays under -1 dBFS peak, the ambience ducks 3 dB under a stinger. Offline: bed + tension + chase under -3 dBFS after the limiter, each stem 2 loops: seamless, bar grid within 1 sample, peak under -12 dBFS, no DC."
+  },
+  {
+   "name": "audio_music_scenes",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_music_scenes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-016: the track per scene in the probe: title mus_title, den hub mus_den_theme, cooking mus_cooking, a cutscene (CH1_end: mus_sakazuki), a mission (LAB: mus_stealth_ch1 with tension and chase layers), results mus_den_theme with the complete stinger; quit to title stops the mission tracks."
+  },
+  {
+   "name": "audio_music_audible",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_music_audible.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-017: a chapter 1 mission (M02) with only music playing: the master meter above -50 dBFS at music 0.6, under -80 dBFS at music 0. The music CPU a frame (stem renders included) under 0.5 ms, printed with the frame probe; no frame over 100 ms round the mission start and the region swap."
+  },
+  {
    "name": "ui_hud_mission",
    "lockstep": true,
    "steps": [
