@@ -8,8 +8,8 @@
 import { hashId } from './blip';
 import { rng } from './placeholders';
 
-export type OneShotClass = 'train' | 'thunder' | 'bell' | 'mew' | 'clank' | 'clink' | 'clatter' | 'rattle' | 'drip';
-export const ONE_SHOT_CLASSES: readonly OneShotClass[] = ['train', 'thunder', 'bell', 'mew', 'clank', 'clink', 'clatter', 'rattle', 'drip'];
+export type OneShotClass = 'train' | 'thunder' | 'bell' | 'mew' | 'clank' | 'clink' | 'clatter' | 'rattle' | 'drip' | 'flutter' | 'skitter';
+export const ONE_SHOT_CLASSES: readonly OneShotClass[] = ['train', 'thunder', 'bell', 'mew', 'clank', 'clink', 'clatter', 'rattle', 'drip', 'flutter', 'skitter'];
 
 export const ONE_SHOT_RATE = 22050;
 
@@ -24,6 +24,8 @@ export const ONE_SHOT_SECONDS: Record<OneShotClass, number> = {
   clatter: 1.3,
   rattle: 1.6,
   drip: 0.7,
+  flutter: 0.45,
+  skitter: 0.5,
 };
 
 /** Keyword rules, first match wins (clatter before clink; a drip anywhere is a drip). */
@@ -37,6 +39,9 @@ const RULES: Array<[RegExp, OneShotClass]> = [
   [/clink|dish/, 'clink'],
   [/rattle|shutter/, 'rattle'],
   [/drip|plink|plop/, 'drip'],
+  // P2B-028: the small creatures (a moth at a lamp, a cockroach running).
+  [/flutter/, 'flutter'],
+  [/skitter|scuttle/, 'skitter'],
 ];
 
 /** The one-shot class of an ambience one-shot id, or null (then the bus plays its blip). */
@@ -250,6 +255,32 @@ function synthDrip(n: number, rate: number, r: () => number): Float32Array {
   return finish(x, 0.45, rate);
 }
 
+function synthFlutter(n: number, rate: number, r: () => number): Float32Array {
+  // A moth's wings against a lamp: soft papery beats about 30 a second, swelling and fading, with a dry tap on the glass.
+  const x = new Float32Array(n);
+  const beat = 1 / (26 + r() * 8);
+  for (let at = 0.01; at < (n / rate) * 0.9; at += beat * (0.9 + r() * 0.2)) {
+    const u = at / (n / rate);
+    const a = Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.6 + r() * 0.4);
+    burst(x, Math.round(at * rate), 0.5 * a, 0.004, 700, 4200, rate, r);
+  }
+  burst(x, Math.round((0.1 + r() * 0.2) * rate), 0.35, 0.002, 2500, 7000, rate, r);
+  return finish(x, 0.35, rate);
+}
+
+function synthSkitter(n: number, rate: number, r: () => number): Float32Array {
+  // A cockroach running on hard floor: a fast patter of tiny dry ticks, quick then dying away.
+  const x = new Float32Array(n);
+  let at = 0.005;
+  while (at < (n / rate) * 0.85) {
+    const u = at / (n / rate);
+    const a = Math.pow(1 - u, 1.5) * (0.5 + r() * 0.5);
+    burst(x, Math.round(at * rate), 0.6 * a, 0.0015, 2200, 9000, rate, r);
+    at += 0.012 + r() * 0.014;
+  }
+  return finish(x, 0.3, rate);
+}
+
 /** Synthesizes the take of a one-shot id (null when it has no class). Pure and deterministic per id. */
 export function synthOneShot(id: string, rate = ONE_SHOT_RATE): Float32Array | null {
   const cls = oneShotClass(id);
@@ -275,6 +306,10 @@ export function synthOneShot(id: string, rate = ONE_SHOT_RATE): Float32Array | n
       return synthRattle(n, rate, r);
     case 'drip':
       return synthDrip(n, rate, r);
+    case 'flutter':
+      return synthFlutter(n, rate, r);
+    case 'skitter':
+      return synthSkitter(n, rate, r);
   }
 }
 

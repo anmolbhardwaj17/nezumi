@@ -5,6 +5,7 @@ import type { LightVolume } from '../render/volumes';
 import type { DripEmitter } from '../render/drips';
 import type { LightMotionSet } from '../render/lightMotion';
 import type { WindSet } from '../render/wind';
+import type { CreatureSpec } from './creatures/creatureSet';
 import type { SteamEmitter } from './prefabs/steam';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
@@ -225,6 +226,12 @@ export interface BuiltRegion {
    * Probe `region('wind')`.
    */
   wind?: WindSet;
+  /**
+   * P2B-028: small creatures (`src/world/creatures/`): moth swarms at the lamps and cockroach floor zones, drawn in at most
+   * 2 draw calls (a build hook), stepped by the region runtime on the visual clock. Render only: no collider, light, nav
+   * source or noise. Probe `region('creatures')`.
+   */
+  creatures?: CreatureSpec;
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
   /** P2B-019 look pass: factor on the preset's AO intensity in this region (render only). Default 1. */

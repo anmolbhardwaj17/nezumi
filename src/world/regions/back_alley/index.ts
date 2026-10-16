@@ -812,6 +812,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2B-026: the TV's flicker and the headlight sweeps across the alley mouth.
     lightMotion: motion,
     wind,
+    // P2B-028: moths at the door lamp by night and dusk; cockroaches on the floor by the kitchen door, the crates and the
+    // meters (in a flood they keep to the dry stoop and the west landing).
+    creatures: {
+      moths: day ? [] : [{ id: 'alley_door_moths', at: [KITCHEN_DOOR_X, 2.41, BA.zN + 0.42], radius: 0.32, count: 8, size: 0.045, lit: 0xffd2a0, min: [KITCHEN_DOOR_X - 0.6, 1.85, BA.zN + 0.08], max: [KITCHEN_DOOR_X + 0.6, 2.42, BA.zN + 0.95] }],
+      roaches: flood
+        ? [
+            { id: 'alley_stoop', y: KITCHEN_DOOR.stoop.top, min: [KITCHEN_DOOR.stoop.x0, BA.zN], max: [KITCHEN_DOOR.stoop.x1, KITCHEN_DOOR.stoop.z1], count: 3, homes: [[KITCHEN_DOOR.stoop.x0 + 0.12, BA.zN + 0.3], [KITCHEN_DOOR.stoop.x1 - 0.12, BA.zN + 0.3]] },
+            { id: 'alley_landing', y: WEST_LANDING.top, min: [WEST_LANDING.x0, BA.zN], max: [WEST_LANDING.x1, BA.zS], count: 3, homes: [[0.25, BA.zN + 0.2], [1.05, BA.zS - 0.2], [0.25, BA.zS - 0.25]] },
+          ]
+        : [{ id: 'alley_floor', y: 0, min: [2.6, BA.zN], max: [9.4, BA.zS], count: 6, homes: [[3.0, BA.zN + 0.15], [KITCHEN_DOOR.stoop.x0 - 0.12, -1.25], [KITCHEN_DOOR.stoop.x1 + 0.15, -1.3], [CRATES.x0 - 0.1, CRATES.z0 - 0.08], [METER_BOX.x0 - 0.1, 1.3], [8.3, BA.zS - 0.12]] }],
+    },
     // The wet alley reflects its sodium lamps; the street neon env washed the walls teal.
     env: 'lantern',
     shadow: { center: new THREE.Vector3(5, 0, 0), halfSize: 5, follow: true },

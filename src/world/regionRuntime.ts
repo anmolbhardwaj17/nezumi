@@ -74,6 +74,8 @@ import { encodeProbes } from '../render/probeData';
 import { GRADE_FADE, type GradeLift } from '../render/grade';
 import type { ReverbSpace } from '../audio/reverb';
 import { segmentBoxChord } from '../audio/occlusion';
+import { creatureDebug, creaturesOf } from './creatures/creatureSet';
+import { beamFloorPoint } from './creatures/creatures';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -197,6 +199,9 @@ const onGrid = (k: number): number => {
  * usually faces a door or a wall (the goal), and the side view shows the street or the room it crossed.
  */
 export const END_CAMERA = { pitch: 0.4, yawOff: -1.2 };
+
+/** P2B-028: creature sounds play only within this distance of the rat (m). */
+const CREATURE_HEAR = 3;
 
 /** P2-025: the night exposure boost the vision cones were tuned in (the ramen kitchen's). */
 const CONE_TUNED_BOOST = 0.7;
@@ -844,6 +849,7 @@ export class RegionRuntime {
       this.checkCheckpoints(built);
       this.stepHazards(built);
       this.stepDrips(built);
+      this.stepCreatures(built);
       this.stepTrip();
       this.stepKnockout(dt, built);
       this.sampleMove(dt);
@@ -1968,6 +1974,45 @@ export class RegionRuntime {
     }
   }
 
+  /**
+   * P2B-028: the region's small creatures on its visual clock. Cockroaches scatter from the rat's feet, the guards' feet and
+   * the floor pool of any lit carried light (a flashlight, a headlight); their skitters and the moths' flutters play as
+   * quiet positioned one-shots within `CREATURE_HEAR` of the rat. Nothing here reaches the AI, the nav or the light gem.
+   */
+  private creatureLights: { root: THREE.Object3D; lights: THREE.SpotLight[]; at: number } | null = null;
+  private stepCreatures(built: BuiltRegion): void {
+    const set = creaturesOf(built.root);
+    if (!set) return;
+    const feet = this.player?.snapshot().pos ?? null;
+    const threats: Vec3Tuple[] = [];
+    if (feet) threats.push([feet[0], feet[1], feet[2]]);
+    if (set.hasRoaches) {
+      if (this.guards) for (const p of this.guards.positions()) threats.push([p[0], p[1], p[2]]);
+      // Carried lights: found once a second (a guard may add one), their pools on each zone's floor.
+      const now = this.game.loop.simTime;
+      if (!this.creatureLights || this.creatureLights.root !== built.root || now - this.creatureLights.at > 1) this.creatureLights = { root: built.root, lights: findCarrierLights(built.root), at: now };
+      for (const l of this.creatureLights.lights) {
+        if (!l.visible || l.intensity <= 0) continue;
+        l.getWorldPosition(this.creatureV0);
+        l.target.getWorldPosition(this.creatureV1);
+        const d = this.creatureV1.sub(this.creatureV0).normalize();
+        for (const z of set.zones) {
+          const p = beamFloorPoint([this.creatureV0.x, this.creatureV0.y, this.creatureV0.z], [d.x, d.y, d.z], z.world.zone.y, l.distance || 6);
+          if (p) threats.push(p);
+        }
+      }
+    }
+    const t = this.visualHold ?? this.game.loop.simTime;
+    const sounds = set.update(t, { threats, share: this.render.quality.creatureShare, reduced: this.render.reducedMotion });
+    if (!feet) return;
+    for (const s of sounds) {
+      if (Math.hypot(s.pos[0] - feet[0], s.pos[1] - feet[1], s.pos[2] - feet[2]) > CREATURE_HEAR) continue;
+      this.game.bus.emit('sfx:play', { id: s.kind === 'skitter' ? 'sfx_creature_roach_skitter' : 'sfx_creature_moth_flutter', pos: s.pos, gain: s.kind === 'skitter' ? 0.06 : 0.04 });
+    }
+  }
+  private readonly creatureV0 = new THREE.Vector3();
+  private readonly creatureV1 = new THREE.Vector3();
+
   private stepHazards(built: BuiltRegion): void {
     const list = built.hazards;
     const t1 = this.game.loop.simTime;
@@ -2215,6 +2260,23 @@ export class RegionRuntime {
         }
       }
       return { ...set.probe(camera ?? undefined), counts: set.counts(), ...(near ? { near: near.map((p) => ({ at: p, maxMove: Number(set.maxMoveNear(p, r, from, sec).toFixed(4)) })) } : {}), ...(fixed ? { fixed } : {}) };
+    }
+    if (cmd === 'creatures') {
+      // P2B-028: the region's moths and cockroaches now (counts against the preset share, each roach's state and place, the
+      // sounds made, the update's ms). `{on}` shows or hides them (same page A/B), `{reduced: bool|null}` and
+      // `{share: number|null}` force reduced motion or a preset share (null gives them back), `{place: {id, at: [x, z],
+      // heading}}` stages a resting roach on free floor (it scatters once a threat is in range and the clock moves),
+      // `{freeAt: [x, z]}` says whether a roach could stand there and what blocks it, `{resetMax: true}`.
+      if (typeof a['on'] === 'boolean') creatureDebug.on = a['on'];
+      if ('reduced' in a) creatureDebug.reduced = typeof a['reduced'] === 'boolean' ? a['reduced'] : null;
+      if ('share' in a) creatureDebug.share = typeof a['share'] === 'number' ? a['share'] : null;
+      const set = this.built ? creaturesOf(this.built.root) : null;
+      if (!set) return { region: this.regionId, none: true };
+      if (a['resetMax'] === true) set.maxMs = 0;
+      const pl = a['place'] as { id?: string; at?: [number, number]; heading?: number } | undefined;
+      const placed = pl && typeof pl.id === 'string' && Array.isArray(pl.at) ? set.place(pl.id, pl.at, pl.heading ?? 0) : null;
+      if (Array.isArray(a['freeAt'])) return { region: this.regionId, freeAt: set.freeAt(a['freeAt'] as [number, number]) };
+      return { region: this.regionId, ...set.probe(), ...(placed !== null ? { placed } : {}) };
     }
     if (cmd === 'frameGrab') {
       // Debug (P2B-026): the next drawn frame's pixels in a screen box (`rect` x0, y0, x1, y1 in 0..1, y down), scaled to at

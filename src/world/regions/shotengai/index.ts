@@ -1085,6 +1085,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     wind,
     drips,
     steam,
+    // P2B-028: moths round each sodium pendant at night and dusk (under its shade, over the lane).
+    ...(variant.time === 'night' || variant.time === 'dusk'
+      ? { creatures: { moths: SODIUM_LAMPS.map((l) => ({ id: `sg_moths_${l.x}`, at: [l.x, l.y + 0.06, l.z] as [number, number, number], radius: 0.42, count: 9, size: 0.05, lit: 0xffd2a0, min: [l.x - 0.75, l.y - 0.5, l.z - 0.75] as [number, number, number], max: [l.x + 0.75, l.y + 0.07, l.z + 0.75] as [number, number, number] })) } }
+      : {}),
     // The street neon environment washed the whole wet floor teal and magenta; the arcade reflects its warm sodium lamps.
     env: 'lantern',
     // Render only night lift (the stealth light is unchanged): with the warm env the views sat at mean 0.07 (lightcheck WARN).

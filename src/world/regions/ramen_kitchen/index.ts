@@ -49,6 +49,7 @@ import {
   KITCHEN_HIDE_SPOTS,
   KITCHEN_POLES,
   KITCHEN_SIGNS,
+  M07_TRAP,
   MOP_BUCKET,
   MOUSE_HOLE,
   NOREN,
@@ -735,6 +736,27 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     lightMotion: motion,
     wind,
     steam,
+    // P2B-028: cockroaches on the tile, resting along the counter fronts, the bin, the sacks and the west wall; they keep
+    // off the glue traps, Kobu's trap and the drain.
+    creatures: {
+      roaches: [
+        {
+          id: 'kitchen_floor',
+          y: 0,
+          min: [KITCHEN.x0, KITCHEN.z0],
+          max: [KITCHEN.x1, KITCHEN.z1],
+          count: 6,
+          homes: [[-1.55, COUNTER_A.z1 + 0.07], [1.75, COUNTER_B.z1 + 0.07], [BIN.x + 0.2, BIN.z - 0.2], [SACKS.x0 - 0.08, SACKS.z0 + 0.1], [RACK.x0 - 0.06, RACK.z1 + 0.12], [KITCHEN.x0 + 0.12, 0.3]],
+          avoid: [
+            { c: [-1.95, -1.2], r: 0.14 },
+            { c: [1.2, -1.2], r: 0.14 },
+            { c: [-0.15, 1.2], r: 0.14 },
+            { c: [M07_TRAP.x, M07_TRAP.z], r: 0.16 },
+            { c: [DRAIN.x, DRAIN.z], r: 0.2 },
+          ],
+        },
+      ],
+    },
     // P2-047: the pale tile under two tubes read near day bright at night (mean luminance 0.30, STYLE_BIBLE wants 0.10 to
     // 0.25): a lower night exposure keeps the warm pools and the dark under the counters. Render only (stealth unchanged).
     // P2-088: 0.7 with the dimmer tubes and greyer tile puts the views at 0.15 to 0.25.

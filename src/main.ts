@@ -55,6 +55,7 @@ import { createProbeHook } from './render/probes';
 import { createReflectionCardHook } from './render/reflectionCards';
 import { createVolumeHook } from './render/volumes';
 import { createAtmosphereHook } from './render/atmosphere';
+import { createCreatureHook } from './world/creatures/creatureSet';
 import { lightMotionSync } from './render/lightMotion';
 import { createGradeHook } from './render/gradePass';
 import { END_CARD_LIFT } from './render/grade';
@@ -140,6 +141,8 @@ async function boot(): Promise<void> {
   regions.addBuildHook(createVolumeHook(() => render.quality));
   // P2B-025: the region's drips and steam (one draw each).
   regions.addBuildHook(createAtmosphereHook(() => render.quality));
+  // P2B-028: the region's small creatures (moths at the lamps, cockroaches on the floor; at most two draws).
+  regions.addBuildHook(createCreatureHook());
   // P2B-010: the region's colour grade LUT, built and uploaded ahead (none on Low or with ?grade=off).
   regions.addBuildHook(createGradeHook(render));
   save.load();

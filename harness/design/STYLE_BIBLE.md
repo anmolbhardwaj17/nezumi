@@ -40,6 +40,10 @@ Soft shafts where a real light would show its beam in damp air: the den grate's 
 
 Lights move only where something real moves them. The arcade's izakaya and pachinko neon buzz with small irregular drops and now and then drop out for a moment; the third vending display's tube stutters a few times a minute; the alley TV changes colour and brightness like a picture (deep blue to pale cyan, a cut every few seconds); the kitchen's second tube stutters (two dips, never a strobe); the den candles flutter. Now and then a car passes: its headlights fall through the den grate's bars and cross the vault, or sweep into the alley mouth from the street. The distant train throws a band of pale window light along the arcade's roof glass as its rumble peaks. All of it is soft (no hard edges, nothing large blooms), never a strobe (no swing of 0.15 or more faster than 3 Hz) and never part of stealth (the light gem reads the same). With "Lightning flashes" off or reduced motion, flicker holds steady and a sweep only fades in place.
 
+### Small creatures (P2B-028)
+
+Moths circle the arcade's sodium pendants, the alley's door lamp and Denki's bench lamp by night and dusk: dusty wings that catch the lamp's colour close to the bulb and fall to dim silhouettes away from it, never a white glow. Cockroaches live on the kitchen tile and the alley floor (in a flood on the dry stoop and landing): glossy red brown, about 3 cm, resting along walls and under counters, scattering from the rat in a short burst and creeping back. They never climb, never block the rat and never touch stealth. With reduced motion they move slower and never burst.
+
 ### Readability floor (every night, dusk and dawn scene)
 
 Night is moody, never unplayable. The rat, the floor around it and the next objective must always be visible. Numbers are measured by `harness/bin/lightcheck.mjs` on every verify screenshot (mean luminance of a 320x180 downscale, near-black means luminance under 0.05):

@@ -1161,6 +1161,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2B-026: the candles' flutter and the headlight sweep through the grate.
     lightMotion: motion,
     wind,
+    // P2B-028: a few moths round Denki's bench lamp (its cold bulb at the back of the bench, kept off the bench top and the wall).
+    ...(past
+      ? {}
+      : { creatures: { moths: [{ id: 'den_bench_moths', at: [BENCH.cx + 0.327, BENCH_TOP + 0.29, BENCH.cz - 0.163] as [number, number, number], radius: 0.22, count: 7, size: 0.03, lit: 0xe4f4ff, min: [BENCH.cx - 0.05, BENCH_TOP + 0.08, DEN.z0 + 0.05] as [number, number, number], max: [BENCH.cx + 0.7, BENCH_TOP + 0.5, BENCH.cz + 0.15] as [number, number, number] }] } }),
     // P2-072: the damp floor mirrored the street neon env (cyan and magenta blotches); the den reflects its own warm lanterns.
     env: 'lantern',
     // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).

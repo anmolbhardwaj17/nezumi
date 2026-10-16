@@ -381,6 +381,8 @@ export const Sfx_IDS = [
   'sfx_cook_season',
   'sfx_cook_sizzle_loop',
   'sfx_cook_stir',
+  'sfx_creature_moth_flutter',
+  'sfx_creature_roach_skitter',
   'sfx_crow_caw',
   'sfx_crow_dive',
   'sfx_crowd_feet_shuffle',

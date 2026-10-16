@@ -10027,6 +10027,37 @@
     }
    ],
    "_note": "P2B-027 on Low: the laundry still sways (stepped at 30 Hz), the route points stay under 1 cm, reduced motion halves the amplitude on a held clock."
+  },
+  {
+   "name": "creatures",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/creatures.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2B-028 small creatures (Medium): a cockroach staged 0.22 m from the idle rat on the kitchen tile scatters in a 6 frame sequence 0.07 s apart on the visual clock (crit_scatter_0 to _6, each farther from the rat; crit_kitchen_scatter with the rat about 0.3 m away), its skitter in the audio log, no noise event, at most 3 creature draws (same page A/B); moths round an arcade sodium pendant (crit_sg_lamp, crit_sg_lamp_far), the alley door lamp (crit_alley_lamp) and Denki's bench lamp (crit_den_lamp); drawn counts follow the preset share; reduced motion slows the scatter; 20 s of staged scatters with no frame's own work over 40 ms."
+  },
+  {
+   "name": "creatures_low",
+   "lockstep": true,
+   "quality": "low",
+   "query": "critpart=caps",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/creatures.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2B-028 on Low: the page's creature share is 0.2 (a fifth of the moths and cockroaches, at least one), the forced shares draw High 100, Medium 60, Low 20 percent, reduced motion slows the scatter."
   }
  ]
 }

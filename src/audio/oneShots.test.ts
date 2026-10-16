@@ -158,6 +158,8 @@ describe('one-shot placeholder takes (P2B-018)', () => {
       clatter: 'sfx_amb_kitchen_clatter_above',
       rattle: 'sfx_amb_shutter_rattle',
       drip: 'sfx_amb_drip_echo',
+      flutter: 'sfx_creature_moth_flutter',
+      skitter: 'sfx_creature_roach_skitter',
     };
     for (const cls of ONE_SHOT_CLASSES) {
       const id = sample[cls] as string;
