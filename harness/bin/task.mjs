@@ -63,7 +63,8 @@ function taskById(b, id) {
 }
 function depsDone(b, t) { return (t.deps || []).every((d) => { const x = b.tasks.find((y) => y.id === d); return x && DONEISH.has(x.status); }); }
 function nextId(b, phase) {
-  const nums = b.tasks.filter((t) => t.phase === phase).map((t) => parseInt(t.id.split('-')[1], 10)).filter((n) => !isNaN(n));
+  // Match by id prefix, not phase: a task moved to another phase keeps its id, so a phase filter reused ids (P7-097 twice, 2026-10-16).
+  const nums = b.tasks.filter((t) => t.id.startsWith(phase + '-')).map((t) => parseInt(t.id.slice(phase.length + 1), 10)).filter((n) => !isNaN(n));
   return `${phase}-${String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0')}`;
 }
 
