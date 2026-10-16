@@ -2541,6 +2541,35 @@
    "_note": "P2-067 (SHOT script, places the camera for two of its shots): the night cook (aiSpawn at cook_e, facing east) 1.4 m in front of the rat on kitchen route 1's steel back shelf (stove_back, 1.27 m). Meter 0 for 3 s; a careful hop (tap, sneak) makes no look up; a careless full jump lands on steel and he looks up within 0.6 s. Shots rk_lookup_before, rk_lookup_after (follow camera), rk_lookup_face, rk_lookup_side."
   },
   {
+   "name": "ramen_kitchen_look",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "script": "harness/verify/scripts/ramen_kitchen_look.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P2B-020 kitchen look pass: the light gem at 13 stealth stations on two fixed held steps (logged `gem <station> <plain>/<stutter>`, summary.gems: a look pass keeps them within 0.02), the M02 and M07 beats at rat height (rk_look_m02_*, rk_look_m07_*), the night cook staged in the noren doorway against the lit alcove from rat height (rk_look_cook_silhouette), and two held frames 0.3 s apart inside the failing tube's stutter with the visual clock released (rk_look_tube_a, rk_look_tube_b: tube on, tube dipped)."
+  },
+  {
    "name": "kitchen_cord_climb",
    "lockstep": true,
    "steps": [

@@ -1,8 +1,8 @@
 {
   "set": "after",
-  "commit": "41a35d0",
+  "commit": "90e250e",
   "dirty": true,
-  "madeAt": "2026-10-16T03:04:51.272Z",
+  "madeAt": "2026-10-16T03:58:14.964Z",
   "quality": "medium",
   "dpr": 1,
   "viewport": [
@@ -20,7 +20,7 @@
     "blur": 0.7,
     "dither": 0.5
   },
-  "totalBytes": 3813892,
+  "totalBytes": 4414369,
   "shots": {
     "den_m01_spawn_nest": {
       "view": "den_m01",
@@ -585,6 +585,102 @@
         99.263
       ],
       "bytes": 130524
+    },
+    "kitchen_spawn": {
+      "view": "kitchen",
+      "pose": "spawn",
+      "region": "ramen_kitchen",
+      "cam": [
+        -1.2,
+        0.287,
+        1.519
+      ],
+      "dir": [
+        0,
+        -0.031,
+        -1
+      ],
+      "rat": [
+        -1.2,
+        0,
+        0.85
+      ],
+      "clear": true,
+      "simT": 9.633,
+      "grade": "ramen_kitchen/night/*",
+      "mean": 0.189,
+      "dark": 0.25,
+      "verdict": "ok",
+      "rgb": [
+        33.596,
+        52.219,
+        43.724
+      ],
+      "bytes": 196238
+    },
+    "kitchen_under_counter": {
+      "view": "kitchen",
+      "pose": "under_counter",
+      "region": "ramen_kitchen",
+      "cam": [
+        -2.086,
+        0.219,
+        -1.15
+      ],
+      "dir": [
+        0.997,
+        0.082,
+        0
+      ],
+      "rat": [
+        -1.4,
+        0,
+        -1.15
+      ],
+      "clear": true,
+      "simT": 10.317,
+      "grade": "ramen_kitchen/night/*",
+      "mean": 0.189,
+      "dark": 0.18,
+      "verdict": "ok",
+      "rgb": [
+        32.982,
+        52.937,
+        41.069
+      ],
+      "bytes": 212173
+    },
+    "kitchen_fridge": {
+      "view": "kitchen",
+      "pose": "fridge",
+      "region": "ramen_kitchen",
+      "cam": [
+        0.941,
+        0.192,
+        -0.373
+      ],
+      "dir": [
+        0.802,
+        0.129,
+        -0.584
+      ],
+      "rat": [
+        1.5,
+        0,
+        -0.78
+      ],
+      "clear": true,
+      "simT": 11,
+      "grade": "ramen_kitchen/night/*",
+      "mean": 0.207,
+      "dark": 0.09,
+      "verdict": "ok",
+      "rgb": [
+        39.977,
+        57.209,
+        41.314
+      ],
+      "bytes": 192066
     }
   }
 }

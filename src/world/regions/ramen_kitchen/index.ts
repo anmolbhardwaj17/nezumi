@@ -14,6 +14,8 @@ import { PartBuilder, type V3 } from '../../prefabs/parts';
 import { floorSlab, holedSlab, openingShape, OPENING_PREFABS, rectOutline, SILL_SINK, wallSlab, type Pt } from '../../prefabs/openings';
 import { eraFilter, type Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
+import { addBakeFill, type BakeFill } from '../../../render/bakeData';
+import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { scatter, splitScatter } from '../../prefabs/scatter';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
@@ -61,6 +63,32 @@ import {
  * window over the sink and the sodium alley light under the back door. Era `past`: older fridge, no rice cooker, a kitten basket.
  */
 const HALF_PI = Math.PI / 2;
+
+/**
+ * P2B-020 kitchen look pass numbers (render only: none reaches the light gem, the probes or the bake file's hash). `aoScale`
+ * on the preset's AO intensity, `look` the region look (`applyRegionLook`), `bake` the baked light look over `BAKE_LOOK`.
+ * Rebake after changing `bake` (the bake fills are compensated with its gain and curve): bakelight.mjs ramen_kitchen.
+ */
+export const KITCHEN_LOOK = {
+  aoScale: 1.6,
+  look: { envScale: 0.6, fogColor: 0x0c1714, vignette: 0.6 },
+  bake: { bounceGain: 35, bouncePow: 3.0, aoPow: 3.2 },
+} as const;
+
+/** P2B-020 light colours (colour only: the gem reads intensity, reach and place, which stay as they were). */
+/** P2B-020 brushed steel of the counters, range, fridge and frames (was 0.45 metal at 0.45 roughness: it read as planks). */
+const STEEL = { metalness: 0.7, roughness: 0.28 } as const;
+
+export const KITCHEN_LIGHT_COLORS = {
+  /** Cool fluorescent, a touch of green (STYLE_BIBLE kitchen: cool tubes, green shadows). */
+  tube: 0xc6ecea,
+  /** The range's pilot: a deep gas blue. */
+  pilot: 0x3f86ff,
+  /** The amber leak from under the fridge. */
+  fridge: 0xff8a2a,
+  /** The red exit sign over the back door. */
+  exit: 0xff2a1e,
+} as const;
 
 interface Tube {
   practical: Practical;
@@ -132,8 +160,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const tileWall = kit.surface({ texture: 'tex_tile_kitchen_grimy', tint: day ? 0xb8c0c0 : 0x98a0a0, wet: false });
   const plaster = kit.surface({ color: 0x363a40, roughness: 0.95, wet: false });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0xe0e4e8 });
-  steel.metalness = 0.45;
-  steel.roughness = 0.45;
+  steel.metalness = STEEL.metalness;
+  steel.roughness = STEEL.roughness;
   const cardboard = kit.surface({ texture: 'tex_cardboard', tint: 0xe0d0b0 });
   // The doormat is woven coir: the burlap weave, tinted. P2-086: at 7 cm a repeat the weave melted into flat brown from the
   // follow camera and the pale ribs read as wooden boards; at 30 cm a repeat (tufts about 1 cm, a coarse coir mat) with a
@@ -142,6 +170,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const matMud = kit.surface({ texture: 'tex_burlap_climb', tint: 0x6a5e50, wet: false, normalScale: 0.9 });
   for (const m of [matMat, matMud]) m.userData['tileMeters'] = 0.3;
 
+  // P2B-020: every hand built mesh that never moves is merged by material at the end of the build (`mergeStaticMeshes`), as
+  // the den's (P2-119): fewer draw calls, and the merged meshes are the vertex bake's targets (walls, floor, ceiling, frames).
+  const statics: THREE.Mesh[] = [];
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, opts: { cast?: boolean; receive?: boolean; rot?: V3 } = {}): THREE.Mesh => {
     geos.push(geo);
     const m = new THREE.Mesh(geo, mat);
@@ -150,6 +181,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     m.castShadow = opts.cast ?? false;
     m.receiveShadow = opts.receive ?? true;
     root.add(m);
+    statics.push(m);
     return m;
   };
 
@@ -204,7 +236,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // The alcove: side walls, back wall, a low ceiling. A warm lit panel and a stool read as "the dining room".
   solid([VX, 0, NOREN.z0 - 0.1], [KITCHEN.x0 - T, NOREN.h + 0.3, NOREN.z0], plaster, 'alcove_n');
   solid([VX, 0, NOREN.z1], [KITCHEN.x0 - T, NOREN.h + 0.3, NOREN.z1 + 0.1], plaster, 'alcove_s');
-  const dining = solid([VX - 0.1, 0, NOREN.z0 - 0.1], [VX, NOREN.h + 0.3, NOREN.z1 + 0.1], kit.surface({ texture: 'tex_wood_old', tint: 0xd8b890, emissive: 0x6a3c18, emissiveIntensity: 0.9, wet: false }), 'alcove_back', 'wood');
+  // P2B-020: the dining room glows a little warmer at night, so the night cook in the doorway reads as a silhouette on it.
+  const dining = solid([VX - 0.1, 0, NOREN.z0 - 0.1], [VX, NOREN.h + 0.3, NOREN.z1 + 0.1], kit.surface({ texture: 'tex_wood_old', tint: 0xd8b890, emissive: 0x6a3c18, emissiveIntensity: past || day ? 0.9 : 2.6, wet: false }), 'alcove_back', 'wood');
   dining.receiveShadow = false;
   // The doorway is a real opening with a frame (P2-048): wooden jambs and head in the reveal, a worn threshold strip, so
   // the cut wall never reads as a clean hole; the alcove beyond gets a dining counter base and a bottle.
@@ -381,11 +414,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const built = batch.build();
   // Matte steel (STYLE_BIBLE texture rule): the table's 0.8 metalness mirrors the dark room and turns every counter black, so the kitchen's steel is about half metal with a soft grain, reflecting the interior environment (two fluorescent strips) instead of the street neon.
   const steelProp = propKit.material('steel') as THREE.MeshStandardMaterial;
-  steelProp.metalness = 0.45;
-  steelProp.roughness = 0.45;
+  // P2B-020: more metal and a finer grain (the packed brushed roughness field still varies it), so the counters, the range
+  // and the fridge catch the tubes and the pilot as streaks on steel instead of reading as dark planks.
+  steelProp.metalness = STEEL.metalness;
+  steelProp.roughness = STEEL.roughness;
   steelProp.normalScale.set(0.08, 0.08);
   const steelWet = steelProp.userData['wet'] as { spec: { dryRoughness: number } } | undefined;
-  if (steelWet) steelWet.spec.dryRoughness = 0.45;
+  if (steelWet) steelWet.spec.dryRoughness = STEEL.roughness;
   root.add(built.group);
   colliders.push(...built.colliders);
   disposers.push(() => built.dispose());
@@ -467,9 +502,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     { x: -1.75, z: 1.35, rx: 0.34, rz: 0.2, seed: 3.3 },
     { x: -1.25, z: 0.55, rx: 0.16, rz: 0.1, seed: 5.2 },
   ];
-  if (!past) puddleSpots.push({ x: 0.5, z: -0.95, rx: 0.22, rz: 0.13, seed: 8.1 });
+  // P2B-020: the mop's wet trail off the bucket (STYLE_BIBLE: wet floor near the mop bucket), clear of the drain and the rack.
+  if (!past) puddleSpots.push({ x: 0.5, z: -0.95, rx: 0.22, rz: 0.13, seed: 8.1 }, { x: -2.0, z: 1.02, rx: 0.2, rz: 0.11, seed: 6.4, yaw: 0.6 }, { x: -2.22, z: 1.3, rx: 0.13, rz: 0.08, seed: 9.7, yaw: 1.2 });
   {
-    const p = createPuddleSet(ctx.quality, puddleSpots, { y: 0.003, tint: 0x5c6c7c });
+    // P2B-020: darker water (wet tile darkens) and a smoother film, so the tubes and the pilot mirror in it as streaks.
+    const p = createPuddleSet(ctx.quality, puddleSpots, { y: 0.003, tint: past ? 0x5c6c7c : 0x2c3640 });
+    if (!past && p.material instanceof THREE.MeshStandardMaterial) {
+      p.material.roughness = 0.12;
+      const wet = p.material.userData['wet'] as { spec: { dryRoughness: number; wetRoughness: number } } | undefined;
+      if (wet) {
+        wet.spec.dryRoughness = 0.12;
+        wet.spec.wetRoughness = 0.1;
+      }
+    }
     root.add(p);
     geos.push(p.geometry);
     const r = p as THREE.Mesh & { dispose?: () => void };
@@ -489,13 +534,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     practicals.push({ light, lightBase: intensity, minOn });
     return light;
   };
-  const tubeGlass = kit.track(new THREE.MeshStandardMaterial({ color: 0x20262e, emissive: 0xdcecff, emissiveIntensity: 2.4, roughness: 0.4 }));
   const housing = kit.surface({ color: 0x2c3036, roughness: 0.6, metalness: 0.4, wet: false });
   const tubeAt = (x: number, z: number, flicker: number): void => {
+    // P2B-020: each tube has its own glass (one shared material made the healthy tube stutter with the failing one).
+    const tubeGlass = kit.track(new THREE.MeshStandardMaterial({ color: 0x20262e, emissive: past ? 0xdcecff : 0xd6f6f2, emissiveIntensity: 2.4, roughness: 0.4 }));
     mesh(new THREE.BoxGeometry(1.25, 0.04, 0.14), housing, [x, H - 0.05, z]);
     mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.2, 8), tubeGlass, [x, H - 0.085, z], { rot: [0, 0, HALF_PI], receive: false });
     for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.09, 4), housing, [x + s * 0.5, H - 0.015, z]);
-    const light = new THREE.PointLight(past ? 0xffe2b0 : 0xd2e4ff, TUBE_CD, 6.5, 1.6);
+    const light = new THREE.PointLight(past ? 0xffe2b0 : KITCHEN_LIGHT_COLORS.tube, TUBE_CD, 6.5, 1.6);
     light.position.set(x, H - 0.3, z);
     root.add(light);
     const practical: Practical = { light, lightBase: TUBE_CD, material: tubeGlass, emissiveBase: 2.4, minOn: 0.9 };
@@ -506,7 +552,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   tubeAt(1.0, 0.95, 1);
   // The range pilot glow. P2-047: 15 cm over the range top at 1.6 cd it burnt a rat on the stove white; 30 cm up and dimmer
   // it is a cool pool on the plate.
-  addLight([0.25, 1.25, -1.36], 0x58a8ff, 0.7, 1.8);
+  addLight([0.25, 1.25, -1.36], past ? 0x58a8ff : KITCHEN_LIGHT_COLORS.pilot, 0.7, 1.8);
   // The warm pool on the floor in front of the fridge slot: low and 30 cm out. At 12 cm in front of the kickplate (before P2-071)
   // it burnt a blown disc onto the fridge front right beside the camera of a rat tucked in the pocket; inside the pocket it lit the
   // hidden rat to BRIGHT.
@@ -517,13 +563,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2-088: the slot itself now glows from additive haze and a tucked strip in the pocket (props.ts); this cone is a small
   // warm pool on the tile in front of the slot, 15 cm wide, ending 15 cm short of the kickplate (the tile a hiding rat's camera sees).
   const FRIDGE_GLOW = 0.3;
-  const fridgeGlow = new THREE.SpotLight(0xff9a3c, FRIDGE_GLOW, 0.9, 0.45, 0.9, 1.7);
+  const fridgeGlow = new THREE.SpotLight(past ? 0xff9a3c : KITCHEN_LIGHT_COLORS.fridge, FRIDGE_GLOW, 0.9, 0.45, 0.9, 1.7);
   fridgeGlow.position.set(FRIDGE.x0 - 0.3, 0.3, FRIDGE_CZ);
   fridgeGlow.target.position.set(FRIDGE.x0 - 0.32, 0, FRIDGE_CZ);
   fridgeGlow.castShadow = false;
   root.add(fridgeGlow, fridgeGlow.target);
   practicals.push({ light: fridgeGlow, lightBase: FRIDGE_GLOW, minOn: 0.9 });
-  addLight([DOOR.cx, 2.1, KITCHEN.z1 - 0.2], 0xff3a2a, 1.0, 2.2);
+  addLight([DOOR.cx, 2.1, KITCHEN.z1 - 0.2], past ? 0xff3a2a : KITCHEN_LIGHT_COLORS.exit, 1.0, 2.2);
   const windowLight = addLight([WINDOW.cx, WINDOW.cy + 0.2, KITCHEN.z0 + 0.9], day ? 0xdfe8f0 : 0x7fb4ff, day ? 3.5 : 2.4, 3.6);
   // The alley's sodium lamp is outside, behind the door: it lights the alley step seen under the door and leaks onto the
   // kitchen floor in front of it (point lights cast no shadow here), instead of burning a hot spot on the door.
@@ -531,6 +577,21 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // still lights the step and the mat in front of the door.
   addLight([DOOR.cx + 0.2, 0.32, KITCHEN.z1 + 0.55], 0xff9e3d, 2.6, 1.35);
   addLight([VX + 0.25, 1.3, (NOREN.z0 + NOREN.z1) / 2], 0xffb061, 1.0, 2.6);
+  // P2B-020 bake fills (render only: no light gem, no probes, no GPU cost; `addBakeFill`): the spill of the practicals a
+  // player reads the room by, onto the walls and the floor. Rebake after changing any (bakelight.mjs ramen_kitchen --time night).
+  if (!past) {
+    const fills: ReadonlyArray<readonly [V3, BakeFill]> = [
+      // The pilot's blue on the tile behind the range.
+      [[0.25, 1.15, KITCHEN.z0 + 0.25], { color: KITCHEN_LIGHT_COLORS.pilot, intensity: 1.2, distance: 1.4, decay: 1.7 }],
+      // The amber leak on the tile in front of the fridge slot.
+      [[FRIDGE.x0 - 0.12, 0.06, FRIDGE_CZ], { color: KITCHEN_LIGHT_COLORS.fridge, intensity: 0.7, distance: 0.9, decay: 1.7 }],
+      // The exit sign's red down the wall and the door frame round the back door.
+      [[DOOR.cx, 1.75, KITCHEN.z1 - 0.35], { color: KITCHEN_LIGHT_COLORS.exit, intensity: 3.0, distance: 2.2, decay: 1.7 }],
+      // The dining room's warm lamp on the alcove's walls and floor: the lit frame the night cook stands against.
+      [[VX + 0.35, 0.9, (NOREN.z0 + NOREN.z1) / 2], { color: 0xffa04a, intensity: 1.6, distance: 1.6, decay: 1.7 }],
+    ];
+    for (const [pos, fill] of fills) addBakeFill(root, pos, fill);
+  }
 
   await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
@@ -547,6 +608,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       if (b.practical) practicals.push(b.practical);
       if (s.id === 'noren') norenSign = b.group;
     }
+  }
+
+  // P2B-020: merge the static hand built meshes by material (walls, floor, ceiling, frames, the alcove, the alley step).
+  {
+    const merged = mergeStaticMeshes(root, statics, 'kitchen_static');
+    geos.push(...merged.geos);
   }
 
   // ---- Anchors, camera poses.
@@ -620,6 +687,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // 0.25): a lower night exposure keeps the warm pools and the dark under the counters. Render only (stealth unchanged).
     // P2-088: 0.7 with the dimmer tubes and greyer tile puts the views at 0.15 to 0.25.
     ...(past ? {} : { exposureBoost: KITCHEN_NIGHT_EXPOSURE }),
+    // P2B-020 look pass (render only, STYLE_BIBLE "Ramen kitchen"): contact shade under the counters and props, a cool dark
+    // haze, the flat environment light lowered so the tube pools and the practicals' spill read. None of it feeds the gem.
+    aoScale: KITCHEN_LOOK.aoScale,
+    look: KITCHEN_LOOK.look,
+    bakeLook: KITCHEN_LOOK.bake,
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,

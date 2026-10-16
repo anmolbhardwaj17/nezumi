@@ -1,0 +1,122 @@
+{
+  "set": "head020",
+  "commit": "618afa1",
+  "dirty": true,
+  "madeAt": "2026-10-16T03:28:02.556Z",
+  "quality": "medium",
+  "dpr": 1,
+  "viewport": [
+    1280,
+    720
+  ],
+  "width": 960,
+  "simStart": {
+    "t": 2.9999999999999942,
+    "steps": 180,
+    "scale": 1,
+    "lockstep": true
+  },
+  "encode": {
+    "blur": 0.7,
+    "dither": 0.5
+  },
+  "totalBytes": 647145,
+  "shots": {
+    "kitchen_spawn": {
+      "view": "kitchen",
+      "pose": "spawn",
+      "region": "ramen_kitchen",
+      "cam": [
+        -1.2,
+        0.287,
+        1.519
+      ],
+      "dir": [
+        0,
+        -0.031,
+        -1
+      ],
+      "rat": [
+        -1.2,
+        0,
+        0.85
+      ],
+      "clear": true,
+      "simT": 9.633,
+      "grade": "ramen_kitchen/night/*",
+      "mean": 0.194,
+      "dark": 0.12,
+      "verdict": "ok",
+      "rgb": [
+        38.331,
+        52.099,
+        48.798
+      ],
+      "bytes": 204395
+    },
+    "kitchen_under_counter": {
+      "view": "kitchen",
+      "pose": "under_counter",
+      "region": "ramen_kitchen",
+      "cam": [
+        -2.086,
+        0.219,
+        -1.15
+      ],
+      "dir": [
+        0.997,
+        0.082,
+        0
+      ],
+      "rat": [
+        -1.4,
+        0,
+        -1.15
+      ],
+      "clear": true,
+      "simT": 10.317,
+      "grade": "ramen_kitchen/night/*",
+      "mean": 0.233,
+      "dark": 0.08,
+      "verdict": "ok",
+      "rgb": [
+        50.811,
+        61.594,
+        56.208
+      ],
+      "bytes": 227862
+    },
+    "kitchen_fridge": {
+      "view": "kitchen",
+      "pose": "fridge",
+      "region": "ramen_kitchen",
+      "cam": [
+        0.941,
+        0.192,
+        -0.373
+      ],
+      "dir": [
+        0.802,
+        0.129,
+        -0.584
+      ],
+      "rat": [
+        1.5,
+        0,
+        -0.78
+      ],
+      "clear": true,
+      "simT": 11,
+      "grade": "ramen_kitchen/night/*",
+      "mean": 0.216,
+      "dark": 0.06,
+      "verdict": "ok",
+      "rgb": [
+        46.851,
+        57.352,
+        49.919
+      ],
+      "bytes": 214888
+    }
+  }
+}

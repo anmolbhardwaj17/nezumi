@@ -65,17 +65,18 @@
     "amount": 0.18
    }
   },
-  "_kitchen": "Cool green shadows under the steel, amber highs from the fridge leak and the pilot glow.",
+  "_kitchen": "Cool green shadows under the steel, amber highs from the fridge leak and the pilot glow. P2B-020: stronger, so the look pass reads at 1x.",
   "ramen_kitchen/night/*": {
-   "saturation": 1.04,
-   "contrast": 1.04,
+   "saturation": 1.06,
+   "contrast": 1.05,
+   "shoulder": -0.1,
    "shadowTint": {
-    "color": "#3f8a62",
-    "amount": 0.065
+    "color": "#2f9a64",
+    "amount": 0.1
    },
    "highlightTint": {
-    "color": "#ff9e3d",
-    "amount": 0.06
+    "color": "#ff9a3c",
+    "amount": 0.14
    }
   },
   "_shotengai_night": "Neon noir: magenta in the shadows, cyan on the highs.",
