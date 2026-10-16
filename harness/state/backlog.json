@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T17:58:06.539Z",
+  "updated": "2026-10-16T17:58:12.857Z",
   "phases": [
     {
       "id": "P0",
@@ -7653,15 +7653,16 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P7-097 verifier: in VERIFY.md the 'Frame sequence contact sheets' heading was inserted inside the lightcheck bullets; move the 'Framing rule (2026-10-10, P2-151)' bullet back above it.",
         "From P2B-019 verifier: the STYLE_BIBLE den paragraph line 'Only colours changed, never intensity, reach or place' is stale after attempt 2 (bake-only fill intensities, fill reach, exposure knobs).",
         "harness/look_proof is 84 MB in git after P2B-019 to P2B-021 (PNG sets per task); when writing the standard, prune superseded per-task sets (head019, grade_*0xx PNGs) to JPG sheets plus shots.json, and set a size rule in VERIFY.md.",
         "From P2B-026 verifier: vending stutter sits exactly at the 3 flashes per second limit; add a guard test that VENDING_FLICKER.gap stays at or above 0.4 s and record the photosensitive rule in the standard. Alley TV colour change and alley mouth sweep are subtle."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T17:58:12.856Z"
     },
     {
       "id": "P2B-034",
