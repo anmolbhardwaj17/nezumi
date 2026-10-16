@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T13:10:00.650Z",
+  "updated": "2026-10-16T13:34:57.462Z",
   "phases": [
     {
       "id": "P0",
@@ -7474,11 +7474,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T12:20:11.903Z"
+      "started": "2026-10-16T12:20:11.903Z",
+      "done": "2026-10-16T13:34:57.396Z",
+      "summary": "wind.ts seeded gusts (stronger in heavy rain, calm indoors) drive a sway shader on noren strips, laundry, lantern instances, valances and flyers; noren panels merged into one mesh; rain loop follows the gust; ほたる added to words.json; kitchen noren indigo with cream letters. Verifier on f7caef1: lanterns move 0.7 to 5 cm each by its own amount, laundry 0.7 to 4.5 cm, kitchen noren 0.6 to 1.6 mm, wind tests 8/8, route points move at most 3.9 mm, noren strips read, region looks pass after rebakes, M04 M05 ok, 2291 tests, quick OK.",
+      "commit": "bb62243"
     },
     {
       "id": "P2B-028",
@@ -7672,7 +7675,8 @@
         "From P2B-022: back_alley High gpuCost 6.72 ms vs before_v2 4.70 (over +1.5; HEAD was already 6.50 from AO and SSR); High budgets per region need a decision in the final proof. ba_look_tv 0.065 WARN (was FAIL).",
         "From P2B-023 verifier: the den teal grate pool is muted against the original P2B-019 after set (38f3d65); the drift came in with P2B-021 or P2B-022 (shared look or grade code), check it in the final proof. conn_up_slab has a stepped camera-wall dither patch (pre-existing). s8 rain streaks are thin and uniform; beam cone edge steps 11 to 20 levels.",
         "From P2B-024 verifier: dawn motes sit only 1.3 m+ up the shutters (add a low band); kitchen window shaft and fridge fan very faint; the sodium lamp cone reads as haze; shotengai Medium volumes GPU +0.26 to 0.37 of the 0.4 cap, recheck after P2B-025 drips and steam.",
-        "From P2B-025 verifier: the shotengai pane trickle is one thin straight bright line (reads as a wire; dim, bead or wobble it, drips.ts:202); kitchen steam very faint; lens drops cluster on the left with hard edges."
+        "From P2B-025 verifier: the shotengai pane trickle is one thin straight bright line (reads as a wire; dim, bead or wobble it, drips.ts:202); kitchen steam very faint; lens drops cluster on the left with hard edges.",
+        "From P2B-027 verifier: wind sway is small at play distance (lanterns 1 to 5 cm); consider a little more gust on the arcade lanterns; floor mats, cardboard flaps and the den hatch towel do not sway (walk surfaces)."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
