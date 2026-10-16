@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T03:20:48.058Z",
+  "updated": "2026-10-16T03:54:27.371Z",
   "phases": [
     {
       "id": "P0",
@@ -7231,13 +7231,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
         "From P2B-005 verifier: AO is very subtle at 1x (visible mainly in diffs); during the den look pass consider raising aoIntensity for a more grounded look, within the 0.02 luminance rule. Note: shoot.mjs region id is 'shotengai', not 'shotengai_west'.",
         "From P2B-005 and P2B-006 verifiers: AO and the bake are both correct but subtle at 1x (bake mean diff 1.5 to 4.6 of 255). The den look pass should make the lighting step clearly visible side by side: tune aoIntensity and the bake look (region('bake',{look}) bounceGain, directAo), then recheck banding and the 0.02 night luminance rule; the cool grate bounce is drowned by Tetsu's candle.",
         "From P2B-007: the vertex bake stops shadow rays only 0.02 m short of a light, so the den lantern's paper body likely blocks its own pool's bounce (probes needed 0.2 m clearance); rebake the den with a clearance. Cats do not use probes yet.",
-        "From P2B-010 verifier: den teal highlight tint (0.05) only shows in the diff; at 1x the den reads as slightly rustier shadows. Strengthen within the luminance rule if the look pass wants a clearer mood."
+        "From P2B-010 verifier: den teal highlight tint (0.05) only shows in the diff; at 1x the den reads as slightly rustier shadows. Strengthen within the luminance rule if the look pass wants a clearer mood.",
+        "attempt 1 failed: Verifier on 3012404: everything green (M01 flood reads, faces readable, light gem unchanged, perf +0.2 to 1.0 ms, STYLE_BIBLE para, tests, quick) EXCEPT the point of the task: the look step is not clearly visible. Same-sitting diff vs head019 only 2.6 to 4.6 of 255, luminance moves 0.000 to 0.014, sheets look the same at normal size; no visible cyan grate pool, hatch rim or stronger candle and lantern pools in the six proof poses (the new bake-only lights are not framed). Next attempt: aim for a mean diff of 8 to 12 of 255 per pose while staying in 0.10 to 0.25 mean: more contrast (darker falloff on brick, brighter warm pools), stronger grade split, visible hatch teal rim and grate cyan pool; add or point a proof pose where those lights show; keep light gem, 9 lights and gpuCost. The 'darkest shots must not get darker' self-limit is not a rule: the floor is the lightcheck 0.06 and region_openings 0.07; the den is a night scene and can have deeper shadows. Show a normal-size side-by-side sheet."
       ],
       "created": "2026-10-14T15:58:05.216Z",
       "started": "2026-10-16T02:30:49.708Z"
