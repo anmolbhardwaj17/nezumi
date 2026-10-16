@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T17:30:48.395Z",
+  "updated": "2026-10-16T17:58:06.539Z",
   "phases": [
     {
       "id": "P0",
@@ -8055,11 +8055,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-16T17:16:40.492Z",
-      "started": "2026-10-16T17:16:40.604Z"
+      "started": "2026-10-16T17:16:40.604Z",
+      "done": "2026-10-16T17:58:06.429Z",
+      "summary": "Cause: under load the rat overshot the drop spot and walked back facing the arcade, so the cup was behind it and pickFocus dropped it; the creep went back to a goto spot 0.013 m away and did nothing. M04's drop step now uses interact({focus, at: CUP_XZ}) so the rat creeps to the cup and turns; the runner logs skipped creeps; a physics test reproduces the old failure on every preset. Builder: flakecheck M04 5/5 at load 2, one traced run ok.",
+      "commit": "4018a62"
     },
     {
       "id": "P2B-118",
@@ -8071,13 +8074,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-031 verifier: also commit the 0.0001 rad gaze negative control into idlePerception.test.ts (it was not in the repo), and after the mop fix take a lab frame of the cook wiping with the mop held."
       ],
       "created": "2026-10-16T17:16:40.529Z",
-      "started": "2026-10-16T17:16:40.640Z"
+      "started": "2026-10-16T17:16:40.640Z",
+      "done": "2026-10-16T17:58:06.485Z",
+      "summary": "The mop was placed by a holdFrame that ignored arm abduction (head 0.9 m to his left); now placed from the hand's real pose (MOP, mopLayout), upright at his right side with the head beside his foot; mop.test.ts checks idle, look, walk and turn; idlePerception negative control (+0.0001 rad gaze) committed and shown to bite. Builder: M02, M07 and M10 cook stills clip-free, lab wipe with mop held clip-free, 2372 tests, quick OK. Self-check: mop and idlePerception tests, cookmop_M07 shot read (mop upright at his right side, no clipping).",
+      "commit": "4018a62"
     },
     {
       "id": "P7-099",
@@ -8091,7 +8097,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-118: the mop is baked into the hand, so peer, reach (grab) and stomp still swing it with the arm (crosses his thighs in peer, points up behind him in the grab); the cook's portrait shows both hands on the handle in front of his belly, which no longer matches."
+      ],
       "created": "2026-10-16T17:16:40.565Z"
     }
   ]
