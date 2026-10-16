@@ -396,6 +396,8 @@ export class ReverbBus {
   private alive = 0;
   private maxAlive = 0;
   private late = 0;
+  /** Debug negative control (P2B-112, `?reverbslow=50`): ms of busy work each time a convolver is made. 0 in play. */
+  private debugSlowMs = 0;
 
   constructor(private readonly host: ReverbHost) {}
 
@@ -526,6 +528,12 @@ export class ReverbBus {
     if (!ctx) return;
     const input = this.input(ctx);
     if (!input) return;
+    if (this.debugSlowMs > 0) {
+      const until = performance.now() + this.debugSlowMs;
+      while (performance.now() < until) {
+        /* busy: the negative control of audio_reverb's audio part check */
+      }
+    }
     try {
       const ir = this.ir(s.kind, true, ctx.sampleRate);
       const buf = ctx.createBuffer(ir.channels.length, ir.channels[0]?.length ?? 1, ir.sampleRate);
@@ -605,6 +613,11 @@ export class ReverbBus {
   }
 
   /** Resets the probe's most-at-once count (scenarios read the footprint over one trip). */
+  /** Debug (P2B-112): a busy loop of `ms` in every convolver swap, the negative control; 0 turns it off. */
+  setDebugSlowSwap(ms: number): void {
+    this.debugSlowMs = Number.isFinite(ms) && ms > 0 ? Math.min(200, ms) : 0;
+  }
+
   resetPeak(): void {
     this.maxAlive = this.alive;
   }

@@ -3345,7 +3345,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-016: the track per scene in the probe: title mus_title, den hub mus_den_theme, cooking mus_cooking, a cutscene (CH1_end: mus_sakazuki), a mission (LAB: mus_stealth_ch1 with tension and chase layers), results mus_den_theme with the complete stinger; quit to title stops the mission tracks."
+   "_note": "P2B-016: the track per scene in the probe: title mus_title, den hub mus_den_theme, cooking mus_cooking, the M10 finale cutscene (CH1_end: mus_sakazuki, placeholder stem since P2B-113), a flashback (TEST_cut in a past era den: mus_flashback, placeholder), a mission (LAB: mus_stealth_ch1 with tension and chase layers), results mus_den_theme with the complete stinger; quit to title stops the mission tracks."
   },
   {
    "name": "audio_music_audible",

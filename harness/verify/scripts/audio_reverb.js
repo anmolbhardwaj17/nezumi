@@ -5,7 +5,8 @@
 // 2. The kitchen pipe trip (den > connector > kitchen, a pass trip): the space goes vault > pipe > kitchen and the wet
 //    level, read every frame, moves monotonically down from the vault's to the kitchen's with no step over 0.2 per 0.1 s
 //    of wall time; at most 2 convolvers at once (Low: 1, the shared IR, no cross-fade); every IR was made by the build
-//    hook ahead of its swap (lateBuilds unchanged); no frame over 40 ms of CPU round the hand over.
+//    hook ahead of its swap (lateBuilds unchanged); round the hand over the audio part (pose, audio and the swap) stays
+//    under 40 ms and the whole frame under 100 ms (P2B-112: a render call waiting on a shared GPU is logged, not failed).
 // 3. Medium: an offline render (OfflineAudioContext) of a click through the kitchen and the alley IRs: the kitchen's tail
 //    is longer, and the RT60 ratio is within 25 percent of the table's 0.7 / 0.5.
 const D = window.__nezumi.debug;
@@ -85,25 +86,55 @@ try {
     const r = rv();
     samples.push({ w: performance.now() / 1000, wet: r.wet, space: r.space, region: region(), conv: r.convolvers });
   };
+  const programKeys = () => new Set(D.region('memory').programKeys);
+  // P2B-112: the shader programs held while still on the near side (the last sample before the kitchen): a program made
+  // after it means a long render call there was a compile, never a stall from outside the page.
+  let keysBefore = programKeys();
+  // P2B-112: every frame's CPU parts from the trip's start to the end (the ring holds only the last 120 frames, so it is
+  // read as the trip goes; the hand over is always in).
+  const frames = [];
+  let seenFrame = D.clock().frame;
+  const collect = () => {
+    const ring = D.region('renderTimes').cpu;
+    const now = D.clock().frame;
+    const fresh = Math.min(ring.length, Math.max(0, now - seenFrame));
+    for (const f of ring.slice(ring.length - fresh)) frames.push(f);
+    seenFrame = now;
+  };
   const trip = D.region('travel', { via: 'kitchen_pipe', style: 'pass' });
   let arrivedAt = null;
   for (let i = 0; i < 3000; i++) {
     sample();
     const r = rv();
+    collect();
+    if (region() !== 'ramen_kitchen') keysBefore = programKeys();
     if (region() === 'ramen_kitchen' && arrivedAt === null) arrivedAt = performance.now();
     if (arrivedAt !== null && r.space === 'kitchen' && !r.fading && performance.now() - arrivedAt > 300) break;
     await S.frames(1);
   }
   await trip;
   sample();
-  // The CPU of the frames round the hand over (the last 120 frames cover it).
-  const frames = D.region('renderTimes').cpu;
+  collect();
+  // The CPU of every frame of the trip, split into parts (main.ts frameEnd).
+  // P2B-112: the 40 ms limit is for the audio part (the frame's pose and audio work, plus the trip's swap, which runs right
+  // after a frame's render and sets the new space); the whole frame, render call included, has the usual 100 ms limit.
+  // The render call can wait on a GPU that other pages share (51 ms in a 4 page run, 175 ms in a sweep, with 0.5 ms of pose).
   const cpu = frames.map((f) => f.ms);
-  const worst = frames.reduce((m, f, i) => (f.ms > (frames[m] ? frames[m].ms : -1) ? i : m), 0);
-  // P2B-110: and that frame's render call (the same offset from the newest), to tell a render stall from game work.
-  const renders = D.region('renderTimes').render;
-  const renderMs = renders[renders.length - (frames.length - worst)];
-  note(`worst frame round the hand over ${JSON.stringify(frames[worst])} (render ${renderMs} ms), ${worst - frames.length} frames from the end`);
+  const conn = D.region('connector') || {};
+  // The trip swaps twice (den > pipe at its start, pipe > kitchen at the hand over): the longer one counts.
+  const swapMs = Math.max(...[conn.last && conn.last.swapMs, conn.last && conn.last.entrySwapMs].map((v) => (typeof v === 'number' ? v : 0)));
+  const audioPart = (f) => (f.pose || 0) + (f.audio || 0);
+  const worstOf = (key) => frames.reduce((m, f, i) => (key(f) > key(frames[m] || { ms: -1 }) ? i : m), 0);
+  const worst = worstOf((f) => f.ms);
+  const worstAudioAt = worstOf(audioPart);
+  // Conservative: the worst frame's audio part and the whole swap, as if they fell in the same frame.
+  const audioMs = r3(audioPart(frames[worstAudioAt] || {}) + swapMs);
+  const wf = frames[worst] || { ms: 0 };
+  const renderShare = typeof wf.render === 'number' ? wf.render : null;
+  const ownMs = renderShare === null ? wf.ms : r3(wf.ms - renderShare);
+  const madeAfter = [...programKeys()].filter((k) => !keysBefore.has(k));
+  note(`worst of the trip's ${frames.length} frames ${JSON.stringify(wf)}, ${worst - frames.length} frames from the end: render share ${renderShare} ms (${renderShare === null ? '?' : Math.round((100 * renderShare) / Math.max(0.1, wf.ms))} percent), own work ${ownMs} ms; programs made in the kitchen ${madeAfter.length}`);
+  note(`audio part: worst frame pose + audio ${r3(audioPart(frames[worstAudioAt] || {}))} ms ${JSON.stringify(frames[worstAudioAt] || null)} + longest swap ${swapMs} ms = ${audioMs} ms (limit 40)`);
   const after = rv();
   const spaces = [];
   for (const s of samples) if (spaces[spaces.length - 1] !== s.space) spaces.push(s.space);
@@ -133,7 +164,16 @@ try {
   // The wet bus adds no long frame to the trip (its IRs are made in the build hook, its node two frames after the swap).
   // Judged on Low too since P2B-110 (Low's ahead compile made the post variants, so its first kitchen frame compiled the
   // real programs: 170 to 200 ms, 2.4 s under a sweep's load).
-  if (Math.max(...cpu) > 40) return fail(`a frame of ${r3(Math.max(...cpu))} ms CPU round the hand over (want none over 40)`);
+  if (!(audioMs <= 40)) return fail(`the audio part round the hand over took ${audioMs} ms (pose + audio ${r3(audioPart(frames[worstAudioAt] || {}))} ms + swap ${swapMs} ms; want at most 40)`);
+  // A whole frame over 100 ms counts against the page unless the time went elsewhere (as loading_m01_m02's handOverOutside,
+  // P2-184): the page's own work (the frame less its render call) at most 50 ms and no program made. A render call that
+  // waits on a GPU shared with other pages is reported, not hidden.
+  let outside = false;
+  if (wf.ms > 100) {
+    outside = renderShare !== null && ownMs <= 50 && madeAfter.length === 0;
+    if (!outside) return fail(`a frame of ${wf.ms} ms CPU round the hand over (limit 100; render share ${renderShare} ms, own work ${ownMs} ms)`);
+    note(`a ${wf.ms} ms frame with ${ownMs} ms of own work: the render call (${renderShare} ms) waited outside the page`);
+  }
 
   // ---- 3. The offline render (Medium).
   if (!low) {
@@ -145,7 +185,7 @@ try {
     if (!(k.tail40 > a.tail40)) return fail(`the kitchen's tail ${k.tail40} s is not longer than the alley's ${a.tail40} s`);
     if (!(Math.abs(ratio / want - 1) <= 0.25)) return fail(`RT60 ratio ${r3(ratio)} is not within 25 percent of ${r3(want)}`);
   }
-  return { ok: true, log };
+  return { ok: true, log, summary: { worstFrameMs: wf.ms, worstRenderMs: renderShare, worstOwnMs: ownMs, audioPartMs: audioMs, swapMs, handOverOutside: outside } };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
 }

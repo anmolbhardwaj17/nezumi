@@ -915,6 +915,7 @@ async function boot(): Promise<void> {
     slowFrameWork();
     const tB = performance.now();
     world.pose(game.loop.simTime + alpha * game.loop.stepSec);
+    const tP = performance.now();
     // P2B-013/P2B-014: once a frame, the occlusion rays (at most 8) and the wet bus.
     audio.frame(musicInput());
     const tC = performance.now();
@@ -938,7 +939,9 @@ async function boot(): Promise<void> {
     cooking.tick();
     const tD = performance.now();
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
-    frameEnd(performance.now() - now, { pre: tA - now, advance: tB - tA, pose: tC - tB, ui: tD - tC });
+    // P2B-112: the render call is its own part (it can wait on a GPU shared with other pages), and audio is apart from pose.
+    const tE = performance.now();
+    frameEnd(tE - now, { pre: tA - now, advance: tB - tA, pose: tP - tB, audio: tC - tP, ui: tD - tC, render: tE - tD });
     debugFrameDone();
   });
 
@@ -1301,6 +1304,10 @@ async function boot(): Promise<void> {
     // Caught flow fade negative control (P2-139): `retryfade=900` makes the fade to black 900 ms, so the fade checks must fail.
     const retryFade = Number(new URLSearchParams(location.search).get('retryfade'));
     if (retryFade > 0) retryFlow.setDebugFadeMs(retryFade);
+    // Reverb swap negative control (P2B-112): `reverbslow=50` burns 50 ms each time the wet bus makes a convolver (the node
+    // swap two frames after a region swap), so audio_reverb's 40 ms audio part check must fail.
+    const reverbSlow = Number(new URLSearchParams(location.search).get('reverbslow'));
+    if (reverbSlow > 0) audio.reverb.setDebugSlowSwap(reverbSlow);
     api.ready = true;
   }
 }

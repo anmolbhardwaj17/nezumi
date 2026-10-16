@@ -1,6 +1,7 @@
 // P2B-016 audio_music_scenes: the music director picks the track per scene. Page-side script.
-// title > den hub (Ginko's den between missions) > the cooking minigame (demo, in the den) > a cutscene (CH1_end, its own
-// track mus_sakazuki) > a mission (LAB: the chapter 1 bed with its tension and chase layers) > quit to title (every
+// title > den hub (Ginko's den between missions) > the cooking minigame (demo, in the den) > the M10 finale cutscene
+// (CH1_end, its own track mus_sakazuki, a placeholder stem since P2B-113) > a flashback (a cutscene in a past era den:
+// mus_flashback) > a mission (LAB: the chapter 1 bed with its tension and chase layers) > quit to title (every
 // mission track fades out and leaves the probe) > the mission again, its objectives completed > the results screen (the
 // den theme and the complete stinger). Each scene reports its track in the probe (`audio('state').music`).
 const D = window.__nezumi.debug;
@@ -40,13 +41,20 @@ try {
   D.ui('cookingDemo', { close: true });
   await scene('back in the den', 'den', 'mus_den_theme');
 
-  // A cutscene with its own track (no file and no stem: the probe still names it, it plays silent).
+  // The M10 finale cutscene (CH1_end) with its own track: no file yet, so its placeholder stem (P2B-113) plays.
   if (!D.ui('cutscene', { id: 'CH1_end' })) return fail('no CH1_end cutscene');
-  await wall('the cutscene scene', () => mus().scene === 'cutscene' && mus().track === 'mus_sakazuki', 15);
-  note(`cutscene: ${desc()}`);
-  if (bed().source !== 'silent') return fail(`mus_sakazuki plays from ${bed().source} (no file or stem: silent)`);
+  await scene('M10 finale cutscene (CH1_end)', 'cutscene', 'mus_sakazuki', 15);
+  if (bed().source !== 'placeholder') return fail(`mus_sakazuki plays from ${bed().source} (want its placeholder stem)`);
   D.ui('cutscene', { skip: true });
   await wall('the cutscene to end', () => mus().scene !== 'cutscene', 15);
+
+  // A flashback (P2B-113): a cutscene in a past era region plays mus_flashback, from its placeholder stem.
+  await D.loadRegion('den', { time: 'night', weather: 'clear', era: 'past' });
+  if (!D.ui('cutscene', { id: 'TEST_cut' })) return fail('no TEST_cut cutscene');
+  await scene('flashback (TEST_cut in the den, era past)', 'flashback', 'mus_flashback', 15);
+  if (bed().source !== 'placeholder') return fail(`mus_flashback plays from ${bed().source} (want its placeholder stem)`);
+  D.ui('cutscene', { skip: true });
+  await wall('the flashback cutscene to end', () => mus().scene !== 'flashback', 15);
 
   // A mission: the chapter 1 bed with its layers.
   await D.startMission('LAB');

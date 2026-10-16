@@ -97,6 +97,26 @@ describe('placeholder music stems (P2B-017)', () => {
     expect(bandShare(stem('mus_title'), r, 0, 2000)).toBeGreaterThan(0.9);
   });
 
+  it('P2B-113: the flashback, sakazuki and ending stems fit their scenes and sit in D', () => {
+    const r = MUSIC_RATE;
+    // Flashback: the music box carries it (most energy in the mids, 0.64 measured), sepia (almost nothing over 2 kHz).
+    expect(bandShare(stem('mus_flashback'), r, 300, 2000)).toBeGreaterThan(0.5);
+    expect(bandShare(stem('mus_flashback'), r, 2000, r / 2)).toBeLessThan(0.05);
+    // Sakazuki: low and ceremonial (0.76 under 300 Hz), the taiko and the drone under 150 Hz (0.37), the flute above
+    // them (0.24 between 300 Hz and 2 kHz), no bright top.
+    expect(bandShare(stem('mus_sakazuki'), r, 0, 300)).toBeGreaterThan(0.6);
+    expect(bandShare(stem('mus_sakazuki'), r, 0, 150)).toBeGreaterThan(0.25);
+    expect(bandShare(stem('mus_sakazuki'), r, 300, 2000)).toBeGreaterThan(0.1);
+    expect(bandShare(stem('mus_sakazuki'), r, 2000, r / 2)).toBeLessThan(0.05);
+    // Ending: warm like the den theme (little over 2 kHz), a full low end.
+    expect(bandShare(stem('mus_ending'), r, 2000, r / 2)).toBeLessThan(0.05);
+    expect(bandShare(stem('mus_ending'), r, 0, 300)).toBeGreaterThan(0.6);
+    // One key family: D is the strongest pitch class in all three.
+    for (const id of ['mus_flashback', 'mus_sakazuki', 'mus_ending'] as const) expect(dominantPitchClass(stem(id), r)).toBe(2);
+    // Slow scenes: tempos and grids as specified.
+    expect([STEM_SPECS.mus_flashback.bpm, STEM_SPECS.mus_sakazuki.bpm, STEM_SPECS.mus_ending.bpm]).toEqual([60, 64, 70]);
+  });
+
   it('bed, tension and chase stack: one key (D), under -3 dBFS summed, and the limiter chain never adds level', () => {
     const bed = stem('mus_stealth_ch1');
     const tension = stem('mus_tension_layer');

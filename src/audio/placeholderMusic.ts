@@ -14,6 +14,12 @@
  * - `mus_chase`: a kick-like thump on every beat, a rising driven bass in eighths and off beat ticks; 150 bpm, 8 bars.
  * - `mus_cooking`: a playful plucked melody in D major pentatonic over a plucked bass and a woodblock; 120 bpm, 4 bars.
  * - `mus_title`: a slow D minor pad with a koto-like pluck melody and its echo; 60 bpm, 4 bars.
+ * - `mus_flashback` (P2B-113): sepia, a slow music box in D minor (a melody over its own arpeggio), a soft low pad and a
+ *   faint film crackle; 60 bpm, 6 bars.
+ * - `mus_sakazuki` (P2B-113): ceremonial, a low breathy shakuhachi-like flute in D minor pentatonic with long held notes
+ *   and rests, a taiko pulse tuned to D and a low D drone; 64 bpm, 6 bars.
+ * - `mus_ending` (P2B-113): a warm resolve in D major, soft electric piano chords (Gmaj9, A6sus, Bm7, Dmaj9), a low bass,
+ *   a slow koto-like line that lands on D and soft brushes; 70 bpm, 8 bars.
  * Stingers (one-shots, not loops): caught (a low falling tone), complete (a rising D major arpeggio), chapter (a low
  * bell) and detected (a short bright stab).
  */
@@ -23,8 +29,8 @@ import { rng } from './placeholders';
 /** Sample rate of every stem (the context resamples). Mono 22.05 kHz keeps the longest loop (27 s) near 2.4 MB. */
 export const MUSIC_RATE = 22050;
 
-export type StemId = 'mus_title' | 'mus_den_theme' | 'mus_stealth_ch1' | 'mus_tension_layer' | 'mus_chase' | 'mus_cooking';
-export const STEM_IDS: readonly StemId[] = ['mus_title', 'mus_den_theme', 'mus_stealth_ch1', 'mus_tension_layer', 'mus_chase', 'mus_cooking'];
+export type StemId = 'mus_title' | 'mus_den_theme' | 'mus_stealth_ch1' | 'mus_tension_layer' | 'mus_chase' | 'mus_cooking' | 'mus_flashback' | 'mus_sakazuki' | 'mus_ending';
+export const STEM_IDS: readonly StemId[] = ['mus_title', 'mus_den_theme', 'mus_stealth_ch1', 'mus_tension_layer', 'mus_chase', 'mus_cooking', 'mus_flashback', 'mus_sakazuki', 'mus_ending'];
 
 export type StingerKind = 'caught' | 'complete' | 'chapter' | 'detected';
 export const STINGER_KINDS: readonly StingerKind[] = ['caught', 'complete', 'chapter', 'detected'];
@@ -62,6 +68,9 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_tension_layer: { id: 'mus_tension_layer', bpm: 75, beats: 4, bars: 4, peak: dbToGain(-18) },
   mus_chase: { id: 'mus_chase', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
   mus_cooking: { id: 'mus_cooking', bpm: 120, beats: 4, bars: 4, peak: dbToGain(-13) },
+  mus_flashback: { id: 'mus_flashback', bpm: 60, beats: 4, bars: 6, peak: dbToGain(-16) },
+  mus_sakazuki: { id: 'mus_sakazuki', bpm: 64, beats: 4, bars: 6, peak: dbToGain(-15) },
+  mus_ending: { id: 'mus_ending', bpm: 70, beats: 4, bars: 8, peak: dbToGain(-15) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -78,7 +87,7 @@ export const stingerSeconds = (k: StingerKind): number => STINGER_SEC[k];
 
 // ---- Notes ---------------------------------------------------------------------------------------------------------
 
-type Inst = 'epiano' | 'bass' | 'drive' | 'pad' | 'pluck' | 'kick' | 'tick' | 'brush' | 'block' | 'drone' | 'bell' | 'blip' | 'glide';
+type Inst = 'epiano' | 'bass' | 'drive' | 'pad' | 'pluck' | 'kick' | 'tick' | 'brush' | 'block' | 'drone' | 'bell' | 'blip' | 'glide' | 'mbox' | 'flute' | 'taiko';
 
 interface Note {
   inst: Inst;
@@ -211,6 +220,90 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       for (let b = 0; b < s.bars; b++) for (const k of [1, 3]) add('block', b * bar + k * beat, 0, hz(N.D5 + 12), 0.22);
       break;
     }
+    case 'mus_flashback': {
+      // A music box: the melody over its own arpeggio (one tine sound), a soft low pad and a faint crackle, all sepia.
+      const chords = [
+        [62, 65, 69, 65],
+        [58, 62, 65, 62],
+        [55, 58, 62, 58],
+        [57, 61, 64, 61],
+        [62, 65, 69, 65],
+        [62, 65, 69, 74],
+      ];
+      const lows = [[N.D3, N.A3], [N.Bb2, N.F3], [N.G2, N.D3], [N.A2, N.E3], [N.D3, N.A3], [N.D3, N.A3]];
+      chords.forEach((ch, b) => {
+        for (let e = 0; e < 8; e++) add('mbox', b * bar + e * beat * 0.5 + human(0.008), 0, hz(ch[e % 4] as number), (e % 2 === 0 ? 0.13 : 0.1) * (1 + human(0.12)));
+        (lows[b] as number[]).forEach((m, j) => add('pad', b * bar, bar, hz(m), j === 0 ? 0.2 : 0.13));
+      });
+      // The melody (bar, beat, MIDI): a falling D minor line that comes home to D.
+      const tune: Array<[number, number, number]> = [
+        [0, 0, 81], [0, 2, 86], [0, 3, 84],
+        [1, 0, 82], [1, 2, 81], [1, 3, 77],
+        [2, 0, 79], [2, 2, 82], [2, 3, 81],
+        [3, 0, 76], [3, 2, 73],
+        [4, 0, 77], [4, 1, 76], [4, 2, 74], [4, 3, 77],
+        [5, 0, 74],
+      ];
+      for (const [b, k, m] of tune) add('mbox', b * bar + k * beat + human(0.01), 0, hz(m), 0.3 * (1 + human(0.08)));
+      // Film crackle: a few faint seeded ticks a bar.
+      for (let i = 0; i < s.bars * 3; i++) add('tick', r() * s.bars * bar, 0, 0, 0.04 + r() * 0.05);
+      break;
+    }
+    case 'mus_sakazuki': {
+      const loop = s.bars * bar;
+      // A low D drone under the whole loop (whole cycles: seamless), the fifth softer.
+      add('drone', 0, loop, hz(N.D2), 0.2, 2);
+      add('drone', 0, loop, hz(N.A2), 0.08, 3);
+      // The taiko: a strong hit on 1, a softer one on 3, a double on the last bar's 3 (the ceremony's call back to bar 1).
+      for (let b = 0; b < s.bars; b++) {
+        add('taiko', b * bar + human(0.006), 0, hz(N.D2), 0.95);
+        add('taiko', b * bar + 2 * beat + human(0.006), 0, hz(N.D2), b === s.bars - 1 ? 0.55 : 0.45);
+        if (b === s.bars - 1) add('taiko', b * bar + 3 * beat + human(0.006), 0, hz(N.D2), 0.6);
+      }
+      // The flute (bar, beat, beats held, MIDI) in D minor pentatonic, long notes and rests between the phrases.
+      const phrase: Array<[number, number, number, number]> = [
+        [0, 1, 2.5, N.D4],
+        [1, 0, 1, N.F4], [1, 1, 0.5, N.G4], [1, 1.5, 2.2, N.A4],
+        [2, 0, 1.5, N.G4], [2, 1.5, 0.5, N.F4], [2, 2, 1.8, N.D4],
+        [4, 0.5, 1.5, N.A3], [4, 2, 1.8, N.C4],
+        [5, 0, 3.2, N.D4],
+      ];
+      for (const [b, k, d, m] of phrase) add('flute', b * bar + k * beat + human(0.01), d * beat, hz(m), 0.42 * (1 + human(0.06)), 5 + r() * 0.6);
+      break;
+    }
+    case 'mus_ending': {
+      // Warm D major chords, one a bar with a soft answer in the first bar of each pair, landing on Dmaj9.
+      const chords = [
+        [N.G2, N.D3, N.Fs3, N.A3, 71],
+        [N.A2, N.D3, N.E3, N.Fs3],
+        [59, N.D3, N.Fs3, N.A3],
+        [N.D3, N.Fs3, N.A3, 61, N.E4],
+      ];
+      // The A6sus sits over a D pedal (the home note under the turn back), so the key reads as D.
+      const roots = [N.G2 - 12, N.D2, 47 - 12, N.D2];
+      for (let b = 0; b < s.bars; b++) {
+        const ch = chords[Math.floor(b / 2)] as number[];
+        const hits = b % 2 === 0 ? [[0, 2.2], [2.5, 1.4]] : [[0, 2.6]];
+        for (const [h, d] of hits) {
+          const at = b * bar + (h as number) * beat + human(0.012);
+          const vel = (h === 0 ? 0.36 : 0.24) * (1 + human(0.08));
+          ch.forEach((m, j) => add('epiano', at + j * 0.02, (d as number) * beat, hz(m), vel * (j === 0 ? 1 : 0.8)));
+        }
+        const root = roots[Math.floor(b / 2)] as number;
+        add('bass', b * bar + human(0.008), 1.8 * beat, hz(root), 0.48);
+        add('bass', b * bar + 2 * beat + human(0.008), 1.6 * beat, hz(b === s.bars - 1 ? N.D2 : root), 0.3);
+        for (const k of [1, 3]) add('brush', b * bar + k * beat + human(0.01), 0.14, 0, 0.16);
+      }
+      // A slow koto line that comes home to D (bar, beat, MIDI).
+      const line: Array<[number, number, number]> = [
+        [0, 1, N.Fs4], [0, 2.5, N.A4], [1, 2, N.D5],
+        [2, 1, N.E4], [2, 2.5, N.Fs4], [3, 2, N.A4],
+        [4, 1, N.B4], [4, 2.5, N.A4], [5, 2, N.Fs4],
+        [6, 1, N.E4], [6, 2.5, N.Fs4], [7, 0, N.D4], [7, 2, N.D5],
+      ];
+      for (const [b, k, m] of line) add('pluck', b * bar + k * beat + human(0.01), 0, hz(m), 0.24, 2.2);
+      break;
+    }
     case 'mus_title': {
       const pads = [[N.D3, N.A3, N.F4], [N.Bb2, N.F3, N.D4]];
       pads.forEach((ch, i) => ch.forEach((m, j) => add('pad', i * 2 * bar, 2 * bar, hz(m), j === 0 ? 0.5 : 0.36)));
@@ -311,6 +404,12 @@ function tailOf(n: Note): number {
       return 0.25;
     case 'glide':
       return 0.45;
+    case 'mbox':
+      return 2.2;
+    case 'flute':
+      return 0.35;
+    case 'taiko':
+      return 1.1;
   }
 }
 
@@ -499,6 +598,73 @@ function addNote(t: Target, n: Note): void {
         out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * sinc(c * k);
         if (++idx >= len) idx = 0;
         if (k >= att) amp *= dAmp;
+      }
+      return;
+    }
+    case 'mbox': {
+      // A music box tine: a bright attack, a strong fundamental and two quick upper partials (one a little off harmonic).
+      const ratios = [1, 2, 5.4];
+      const amps = [1, 0.14, 0.05];
+      const decays = [1.1, 0.4, 0.12];
+      const start = idx;
+      const att = 0.0015 * rate;
+      for (let p = 0; p < ratios.length; p++) {
+        idx = start;
+        const cp = c * (ratios[p] as number);
+        const dA = Math.exp(-1 / ((decays[p] as number) * rate));
+        let a = (amps[p] as number) * n.amp;
+        for (let k = 0; k < count; k++) {
+          out[idx] = (out[idx] as number) + a * (k < att ? k / att : 1) * sinc(cp * k);
+          if (++idx >= len) idx = 0;
+          a *= dA;
+        }
+      }
+      return;
+    }
+    case 'flute': {
+      // A shakuhachi-like tone: it comes up from a little under the pitch (meri), a vibrato that grows in over the note
+      // (`p` Hz), a soft second and third harmonic and breath noise through a one-pole low pass, a slow swell and release.
+      let ph = 0;
+      const att = 0.16 * rate;
+      const bend = 0.12 * rate;
+      const vibIn = 0.6 * rate;
+      const dRel = Math.exp(-1 / (0.09 * rate));
+      const vc = n.p / rate;
+      const a = 1 - Math.exp((-TAU * 1800) / rate);
+      let rel = 1;
+      let y = 0;
+      for (let k = 0; k < count; k++) {
+        const under = k < bend ? -0.018 * (1 - k / bend) : 0;
+        const vib = 0.006 * Math.min(1, k / vibIn) * sinc(vc * k);
+        ph += c * (1 + under + vib);
+        y += a * (t.noise() * 2 - 1 - y);
+        const env = (k < att ? k / att : 1) * rel * n.amp;
+        const breath = 0.28 * (k < att ? 1.4 - (0.4 * k) / att : 1);
+        out[idx] = (out[idx] as number) + env * (sinc(ph) + 0.22 * sinc(2 * ph) + 0.07 * sinc(3 * ph) + breath * y);
+        if (++idx >= len) idx = 0;
+        if (k > held) rel *= dRel;
+      }
+      return;
+    }
+    case 'taiko': {
+      // A big low drum tuned to `f`: the skin starts 60 percent sharp and settles in 40 ms, a long body, a short slap.
+      let ph = 0;
+      const dAmp = Math.exp(-1 / (0.32 * rate));
+      const dPitch = Math.exp(-1 / (0.04 * rate));
+      const slapLen = 0.012 * rate;
+      const a = 1 - Math.exp((-TAU * 900) / rate);
+      let amp = n.amp;
+      let sweep = 1;
+      let y = 0;
+      for (let k = 0; k < count; k++) {
+        ph += (n.f * (1 + 0.6 * sweep)) / rate;
+        y += a * (t.noise() * 2 - 1 - y);
+        const slap = k < slapLen ? y * 0.5 * n.amp * (1 - k / slapLen) : 0;
+        const env = (k < 0.002 * rate ? k / (0.002 * rate) : 1) * amp;
+        out[idx] = (out[idx] as number) + env * (sinc(ph) + 0.25 * sinc(2 * ph)) + slap;
+        if (++idx >= len) idx = 0;
+        amp *= dAmp;
+        sweep *= dPitch;
       }
       return;
     }
