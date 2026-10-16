@@ -262,6 +262,11 @@ export function updateOccluder(camera: THREE.Vector3, rat: THREE.Vector3, feetY:
   if (variantPin === null) setVariant(offFor < VARIANT_HOLD && (occluderState.on > 0 || occluderState.target > 0 || variantOn));
 }
 
+/** P2B-024: the dither's line (camera to the rat), its radius at the rat and how far it is faded in (the light shafts thin there too). */
+export function occluderLine(): { a: THREE.Vector3; b: THREE.Vector3; radius: number; on: number } {
+  return { a: uniforms.uOccA.value, b: uniforms.uOccB.value, radius: uniforms.uOccR.value, on: uniforms.uOccOn.value };
+}
+
 /** Turns the dither off at once (manual camera, region change). */
 export function clearOccluder(): void {
   occluderState.on = 0;

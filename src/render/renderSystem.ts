@@ -5,7 +5,8 @@ import { applyPracticals, setWetness, type Practical } from './materials';
 import { PostStack } from './post';
 import { screenAlikeTarget } from './screenTarget';
 import { beginReflectionFrame, setPuddleWet } from './puddle';
-import { ditherWarmed, takeDitherWarmups, withDitherVariant } from './occluderDither';
+import { ditherWarmed, occluderLine, takeDitherWarmups, withDitherVariant } from './occluderDither';
+import { updateVolumes, VOLUME_FRAME, volumeFrameInfo, volumeStatus, volumeTune, type VolumeStatus } from './volumes';
 import { GpuPacer, waitGpuIdle } from './gpuFence';
 import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { materialPrograms } from './materialPrograms';
@@ -256,6 +257,38 @@ export class RenderSystem {
       strength: Math.round(this.reflectK * 1000) / 1000,
       ssr: ssr ? { built: true, active: ssr.active, copies: ssr.pass.copies, targetMB: Math.round(ssr.pass.targetBytes() / 1e4) / 100, focusRadius: ssr.pass.focusRadius } : null,
       cardsOn: this.quality.reflections !== 'none' && this.cardsPin !== false,
+    };
+  }
+
+  /** P2B-024 debug pin of the light shafts and motes: false holds them off (the same page A/B), null lets the preset decide. */
+  private volumesPin: boolean | null = null;
+  private readonly bufScratch = new THREE.Vector2();
+
+  /**
+   * Debug (P2B-024, `region('volumes', {on})`): pins the shafts and motes off (false) or back to the preset (null or true),
+   * and reports what the last frame drew.
+   */
+  debugVolumes(opts: { on?: boolean | null; tune?: { strength?: number; moteGain?: number; budget?: number } } = {}): { preset: string; built: boolean; pin: boolean | null; on: boolean; active: number; candidates: number; drawn: string[]; estimate: number; scale: number; motes: { drawn: number; cap: number; perPreset: number }; drawCalls: number; volumes: VolumeStatus[] } {
+    if (opts.on !== undefined) this.volumesPin = opts.on === true ? null : opts.on;
+    if (opts.tune) {
+      const { budget, ...rest } = opts.tune;
+      Object.assign(volumeTune, rest);
+      if (typeof budget === 'number') VOLUME_FRAME.budget = budget;
+    }
+    const i = volumeFrameInfo;
+    return {
+      preset: this.quality.level,
+      built: (this.post?.volumes ?? null) !== null,
+      pin: this.volumesPin,
+      on: i.on,
+      active: i.active,
+      candidates: i.candidates,
+      drawn: [...i.names],
+      estimate: i.estimate,
+      scale: i.scale,
+      motes: { drawn: i.motesDrawn, cap: i.motesCap, perPreset: i.on ? Math.min(i.motesDrawn, i.motesCap) : 0 },
+      drawCalls: i.drawCalls,
+      volumes: this.scene ? volumeStatus(this.scene) : [],
     };
   }
 
@@ -1032,6 +1065,19 @@ export class RenderSystem {
     camera.getWorldPosition(this.camScratch);
     const cardGain = this.cardsPin === false || this.quality.reflections === 'none' ? 0 : this.quality.reflections === 'ssr' ? CARD_GAIN_UNDER_SSR : 1;
     updateReflectionCards(scene, this.camScratch, dt, this.reflectK, this.setup?.wetFloor ? this.reflectK : 1, cardGain, this.clearance);
+    // P2B-024: light shafts and dust motes (the post effect and each region's mote draw), on the sim clock.
+    const fog = scene.fog as THREE.FogExp2 | null;
+    updateVolumes(scene, camera, this.post?.volumes ?? null, {
+      dt,
+      time: simTime,
+      quality: this.quality,
+      exposure: this.renderer.toneMappingExposure,
+      fogDensity: fog && fog.isFogExp2 ? fog.density : 0,
+      calm: !this.lightningEnabled,
+      pin: this.volumesPin,
+      occ: occluderLine(),
+      bufferHeight: this.renderer.getDrawingBufferSize(this.bufScratch).y,
+    });
     // P2B-010: the grade fade runs on the sim clock (a held sim holds it, so shots repeat); a clock reset counts as no time.
     this.grade.update(this.gradeSim === null ? 0 : simTime - this.gradeSim, this.post?.lut ?? null);
     this.gradeSim = simTime;

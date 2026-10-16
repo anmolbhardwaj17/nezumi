@@ -32,6 +32,10 @@ Clan color is lantern red. Dobu-kai color is murky olive (#5B5A2E). Police color
 - **day**: overcast sky, soft shadows, desaturated, neon off, high exposure. Feels exposed and dangerous for a rat.
 - **flashback (era: past)**: day light, sepia LUT, film grain, vignette, slight gate weave, softer bloom.
 
+### Light shafts and dust motes (P2B-024)
+
+Soft shafts where a real light would show its beam in damp air: the den grate's cyan moonlight and the hatch lamp, the kitchen window's cold street light and the fridge slot's amber fan, the arcade's sodium pendants at night and the low sun through the roof glass at dawn, the alley's door lamp, the bike's headlight while it rolls. Never a hard edge, never through a wall (a shaft stops at what it hits), dust motes glinting in them near the camera, and no frame brighter by more than 0.03 mean for them (a camera standing in a shaft sees them thin out). Render only: they never change the light gem.
+
 ### Readability floor (every night, dusk and dawn scene)
 
 Night is moody, never unplayable. The rat, the floor around it and the next objective must always be visible. Numbers are measured by `harness/bin/lightcheck.mjs` on every verify screenshot (mean luminance of a 320x180 downscale, near-black means luminance under 0.05):

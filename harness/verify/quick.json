@@ -130,6 +130,7 @@
     { "path": "src/render/gradePass.ts", "scenarios": ["grade_blend", "grade_low", "connector_kitchen_pipe", "ui_quality_switch", "den_night_views", "shotengai_west_night_views", "back_alley_night_views", "ramen_kitchen_night_views"] },
     { "path": "src/data/grades.json", "scenarios": ["grade_blend", "den_night_views", "shotengai_west_night_views", "back_alley_night_views", "ramen_kitchen_night_views", "test_street_day"] },
     { "path": "src/render/post.ts", "scenarios": ["grade_blend", "ui_quality_switch", "test_street_day", "den_night_rain", "reflections_medium"] },
+    { "path": "src/render/volumes.ts", "scenarios": ["volumes", "volumes_low", "volumes_high", "ui_quality_switch", "region_leak", "shotengai_bike_patrol"] },
     { "path": "src/render/puddle", "scenarios": ["shotengai_high_puddle", "shotengai_heavy_rain", "back_alley_rain_views", "reflections_high", "reflections_medium"] },
     { "path": "src/render/", "scenarios": ["test_street_day", "den_night_rain", "den_day", "rat_front_night_den", "back_alley_night_views", "shotengai_west_night_views", "ui_quality_switch", "camera_den"] },
 

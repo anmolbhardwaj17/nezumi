@@ -2467,6 +2467,12 @@ export class RegionRuntime {
         ...(typeof a['fade'] === 'number' ? { fade: a['fade'] } : {}),
       });
     }
+    if (cmd === 'volumes') {
+      // P2B-024: the light shafts and motes: what the last frame drew, per volume; `{on: false}` holds them off (A/B), `{on: true}` or null back.
+      const on = a['on'];
+      const tune = a['tune'] as { strength?: number; moteGain?: number; budget?: number } | undefined;
+      return this.render.debugVolumes({ ...(on === true || on === false || on === null ? { on } : {}), ...(tune ? { tune } : {}) });
+    }
     if (cmd === 'reflections') {
       // P2B-009 debug A/B: `{ssr}` / `{cards}` pin either off (false) or back to the look (null); reports what is built.
       const info = this.render.debugReflections({

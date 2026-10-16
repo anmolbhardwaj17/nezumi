@@ -5,6 +5,7 @@ import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
+import type { LightVolume } from '../../../render/volumes';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
@@ -94,6 +95,15 @@ const DEN_PUDDLE_LOOK = { opacity: 0.55, reflectTint: 0xd2c6b4, saturation: 0.4,
 const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing leaks light behind them
 /** Rise of the pier's segmental arch (P2-048): the haunches come down to 1.15 m, the crown stays at PIER.archBottom. */
 const PIER_ARCH_RISE = 0.35;
+/**
+ * P2B-024 light shafts (render only, `src/render/volumes.ts`): the grate's cold moonlight slanting down to the floor in
+ * front of Tetsu's mat, and the hatch lamp's pale teal cone over the threshold. Strength is display light per metre.
+ */
+export const DEN_VOLUMES = {
+  grate: { shape: 'box', dir: [-0.04, -0.9, -0.42], length: 2.45, side: [1, 0, 0], color: 0x8fd6ff, strength: 0.9, fade: [0.08, 0.06], noise: { scale: 2.2, scroll: [0.01, -0.04, 0.02], amount: 0.5 }, moteBand: [0.4, 0.95], motes: 1.6 },
+  hatch: { shape: 'cone', dir: [-0.5, -1, 0], length: 1.0, radius: [0.04, 0.45], color: 0xa8f2e0, strength: 1.0, fade: [0.1, 0.3], noise: { scale: 3, scroll: [0, -0.03, 0.01], amount: 0.4 }, motes: 1 },
+} satisfies Record<string, Omit<LightVolume, 'id' | 'from'>>;
+
 /** P2B-023: the hatch lamp's light (its bulb stays teal 0x5ff2c8): pale, so Ginko under it reads silver. */
 const HATCH_LAMP_LIGHT = 0xcfe9e2;
 /** The gnawed mouse hole in the west wall of Haru's room (P2-048), z of its centre. */
@@ -182,6 +192,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const colliders: ColliderDesc[] = [];
   const geos: THREE.BufferGeometry[] = [];
   const practicals: Practical[] = [];
+  const volumes: LightVolume[] = [];
   const flickers: FlickerLight[] = [];
   const disposers: Array<() => void> = [];
   const hasDom = typeof document !== 'undefined';
@@ -847,6 +858,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const coldLight = new THREE.PointLight(0x8fd6ff, 1.6, 4.5, 1.7);
   coldLight.position.set(GRATE.x, gy - 0.35, gz - 0.2);
   root.add(coldLight);
+  // P2B-024: the moonlight shaft through the grate, down across the mat's front edge onto the open floor (the cyan pool).
+  // The aperture is the grate's own plane (tilted with the vault); the scene depth stops it at the mat and the floor.
+  volumes.push({ id: 'den_grate', ...DEN_VOLUMES.grate, from: [GRATE.x, gy - 0.02, gz], up: [0, -Math.sin(gTilt), Math.cos(gTilt)], half: [GRATE.w / 2 - 0.02, GRATE.d / 2 - 0.02], light: coldLight, lightBase: 1.6 });
 
   // Drip: one drop falls from the grate into the catch bowl on the mat; a ring spreads in the bowl. Second drip: the pipe over the trench.
   const dropGeo = new THREE.SphereGeometry(0.0045, 6, 5);
@@ -925,6 +939,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const hatchLamp = wallSconce(kit, { pos: [DEN.x1 - 0.015, 0.78, HATCH.z], yaw: -HALF_PI, color: 0x5ff2c8, lightColor: HATCH_LAMP_LIGHT, intensity: 1.35, distance: 3.8 });
   root.add(hatchLamp.group);
   practicals.push(...hatchLamp.practicals);
+  {
+    // P2B-024: the hatch lamp's cone down over the hatch onto the threshold (follows the lamp's light).
+    const lit = hatchLamp.practicals.find((p) => p.light);
+    volumes.push({ id: 'den_hatch_lamp', ...DEN_VOLUMES.hatch, from: [DEN.x1 - 0.08, 0.72, HATCH.z], ...(lit?.light && lit.lightBase ? { light: lit.light, lightBase: lit.lightBase } : {}) });
+  }
   geos.push(...hatchLamp.geos);
 
   await ctx.slice?.(); // P7-098: a background build spreads over frames
@@ -1041,6 +1060,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     indoor: true,
     // P2B-009 Medium: the puddles mirror the den's bulbs and flames (lit by lights, not practical materials, so listed here).
     reflectionCards: DEN_REFLECTION_CARDS,
+    // P2B-024: the grate's moonlight shaft and the hatch lamp's cone, with dust motes (Medium and High).
+    volumes,
     // P2-072: the damp floor mirrored the street neon env (cyan and magenta blotches); the den reflects its own warm lanterns.
     env: 'lantern',
     // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).

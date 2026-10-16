@@ -53,6 +53,7 @@ import { RegionRuntime } from './world/regionRuntime';
 import { createBakeHook } from './render/bake';
 import { createProbeHook } from './render/probes';
 import { createReflectionCardHook } from './render/reflectionCards';
+import { createVolumeHook } from './render/volumes';
 import { createGradeHook } from './render/gradePass';
 import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
@@ -133,6 +134,8 @@ async function boot(): Promise<void> {
   regions.addBuildHook(createProbeHook(location.search));
   // P2B-009: Medium's reflection cards (emissive signs, lamps and vending displays mirrored in wet floors and puddles).
   regions.addBuildHook(createReflectionCardHook(() => render.quality));
+  // P2B-024: the region's light shafts and dust motes (drawn on Medium and High).
+  regions.addBuildHook(createVolumeHook(() => render.quality));
   // P2B-010: the region's colour grade LUT, built and uploaded ahead (none on Low or with ?grade=off).
   regions.addBuildHook(createGradeHook(render));
   save.load();

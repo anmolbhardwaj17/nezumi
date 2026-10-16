@@ -20,6 +20,7 @@ import { LeanAo } from './ao';
 import { SsrSystem } from './ssr';
 import { skipInReflections } from './puddle';
 import { GradeEffect, type GradeRuntime } from './gradePass';
+import { VolumeEffect } from './volumes';
 
 /** Flashback grade: maps luminance onto the sepia_dark to sepia_light ramp from STYLE_BIBLE. */
 class SepiaGradeEffect extends Effect {
@@ -109,6 +110,8 @@ export class PostStack {
   readonly ao: LeanAo | null;
   /** Wet surface SSR (P2B-009, High only, needs the AO's half depth), null when the preset or `?ao=off` builds none. */
   readonly ssr: SsrSystem | null;
+  /** P2B-024 light shafts (needs the scene depth the AO reads), null without the AO. */
+  readonly volumes: VolumeEffect | null;
   private ssrSkip: (() => void) | null = null;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset, aoOverride: AoMode | null = null, gradeLuts: GradeRuntime | null = null) {
@@ -134,6 +137,10 @@ export class PostStack {
     const first: Effect[] = [];
     if (this.ao) first.push(this.ao.effect);
     if (this.ssr) first.push(this.ssr.effect);
+    // P2B-024: the light shafts add after both (the AO must not darken them, the bloom never sees them: rubric 11). They
+    // read the scene depth the AO reads, so they exist only where it is built. The depth texture is set below.
+    this.volumes = this.ao ? new VolumeEffect(null) : null;
+    if (this.volumes) first.push(this.volumes);
     // P2B-010: the grade LUT right after the tone map (it works on display values, the sepia and vignette after it as before).
     this.lut = gradeLuts ? new GradeEffect(gradeLuts.identityTexture) : null;
     const graded: Effect[] = this.lut ? [tone, this.lut] : [tone];
@@ -155,6 +162,7 @@ export class PostStack {
       this.composer.inputBuffer.depthTexture = depth;
       this.composer.inputBuffer.dispose();
       this.ao.pass.setSceneDepth(depth);
+      this.volumes?.set('tDepth', depth);
       this.ao.pass.setScene(scene);
       this.composer.addPass(this.ao.pass);
       if (this.ssr) {

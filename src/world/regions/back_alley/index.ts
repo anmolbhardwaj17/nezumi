@@ -6,6 +6,7 @@ import type { RegionLook, ResolvedLook } from '../../../render/look';
 import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill } from '../../../render/bakeData';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
+import type { LightVolume } from '../../../render/volumes';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -75,6 +76,14 @@ const HALF_PI = Math.PI / 2;
  * (`applyRegionLook`), `bake` the baked light look per time (rebake after changing it, or a fill: `bakelight.mjs back_alley
  * --time night,dusk`), and the material numbers below, picked per time at build (day keeps the old look).
  */
+/**
+ * P2B-024 light shafts (render only, `src/render/volumes.ts`): the sodium lamp over the kitchen's back door throws a cone
+ * down over the stoop. Strength is display light per metre.
+ */
+export const BACK_ALLEY_VOLUMES = {
+  door: { shape: 'cone', dir: [0, -1, 0.14], length: 2.6, radius: [0.1, 1.0], color: 0xffa24c, strength: 0.5, fade: [0.04, 0.05], noise: { scale: 1.8, scroll: [0.01, -0.06, 0.02], amount: 0.5 }, moteBand: [0.35, 0.95], motes: 1 },
+} satisfies Record<string, Omit<LightVolume, 'id' | 'from'>>;
+
 export const BACK_ALLEY_LOOK = {
   aoScale: 1.5,
   look: {
@@ -545,7 +554,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     return light;
   };
   // The sodium lamp over the kitchen's back door (its fitting below), the arcade passage's warm spill at the west end.
-  addLight('kitchen_sodium', [KITCHEN_DOOR_X, 2.25, -0.95], 0xffa04a, day ? 1 : 14, 9, 0.1, 1.5);
+  const doorLamp = addLight('kitchen_sodium', [KITCHEN_DOOR_X, 2.25, -0.95], 0xffa04a, day ? 1 : 14, 9, 0.1, 1.5);
+  // P2B-024: the sodium cone from the lamp's shade down over the stoop and the door (in rain it is full of drops); it
+  // follows the lamp's light, so by day it is gone.
+  const volumes: LightVolume[] = day ? [] : [{ id: 'alley_door_lamp', ...BACK_ALLEY_VOLUMES.door, from: [KITCHEN_DOOR_X, 2.4, BA.zN + 0.42], light: doorLamp, lightBase: 14 }];
   addLight('arcade_spill', [0.75, 1.5, -0.1], 0xffb36a, 4.0, 4.5, 0.6);
   // The warm window high over the vent lights the line and AC4 from above; the TV flickers cold blue over the stairs.
   addLight('warm_window', [6.6, 3.0, 0.7], 0xff9e5a, 5.0, 6.0, 0.5);
@@ -692,6 +704,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     look: L.look,
     ...(lookOn && L.bake[variant.time] ? { bakeLook: L.bake[variant.time] } : {}),
     reflectionCards,
+    // P2B-024: the door lamp's sodium cone with dust motes (Medium and High).
+    volumes,
     // The wet alley reflects its sodium lamps; the street neon env washed the walls teal.
     env: 'lantern',
     shadow: { center: new THREE.Vector3(5, 0, 0), halfSize: 5, follow: true },

@@ -75,6 +75,8 @@ export interface BuiltRegion {
   balanceLines?: BalanceLine[];                 // P2-061 wires, ropes, chopsticks, pipes: { id, points (centre polyline, world m),
                                                 //   radius 0.002 to 0.03, surface, slack? (rope sway, at most 0.03 m) }; add its collider too
   lights: THREE.Light[]; ambience: AmbienceSpec[];   // looping sfx ids with positions
+  volumes?: LightVolume[];                      // P2B-024 light shafts: { id, shape 'cone'|'box', from, dir, length, radius|half, color,
+                                                //   strength, noise, motes? } drawn as soft additive volumes with dust motes; render only
   links: RegionLink[];                          // portals to other regions (for streaming)
   dispose(): void;
 }
@@ -388,7 +390,7 @@ Picked by the P2B-004 spike (numbers and reasons in `harness/state/decisions.md`
 | P2B-007 probes | `src/render/probes.ts` (grid sampling and smoothing), the same bake file, patches in `src/actors/rat/ratModel.ts` and `src/actors/human/humanModel.ts` |
 | P2B-009 reflections | `src/render/ssr.ts` (High), `src/render/ssrMarker.ts` (the alpha mask, `reflectWet`), `src/render/reflectionCards.ts` (Medium, and under the SSR on High), `src/render/puddle.ts` (planar hero puddles stay, `setPuddleWet`), `harness/bin/reflectcheck.mjs` (GPU A/B on one page); tests `ssr.test.ts`, `reflectionCards.test.ts`; scenarios `reflections_low`, `reflections_medium`, `reflections_high` |
 | P2B-010 grade | `src/render/grade.ts` (pure: grade math, LUT, book, keys, fade), `src/render/gradePass.ts` (effect, LUT cache, build hook), `src/data/grades.json`, `harness/bin/gradecheck.mjs` (GPU A/B), `lookproof.mjs --grades`; tests `grade.test.ts`; scenarios `grade_blend`, `grade_low` |
-| P2B-024 shafts | `src/render/volumes.ts`, `BuiltRegion.volumes` |
+| P2B-024 shafts | `src/render/volumes.ts` (effect, motes, frame budget), `BuiltRegion.volumes` (den, kitchen, shotengai, back alley data), `attachVolume` (the bike headlight), `harness/bin/volumecheck.mjs` (GPU A/B, shot means); tests `volumes.test.ts`, `src/world/regions/volumes.contract.test.ts`; scenarios `volumes`, `volumes_high`, `volumes_low` |
 | Spike (reference) | `src/render/lightSpike.ts` (debug only, `region('lightSpike')`), `harness/bin/lightspike.mjs`, `harness/look_proof/spike/` |
 
 **Per preset budget.** GPU caps are the stable cost (`perf.gpuCost.ms`, P2B-102) a feature adds on `den_medium_dpr2` and `den_high_dpr2` (the pinned den view, DPR 2), measured against the same page without it. Memory caps are GPU memory at DPR 2 (`textureMB + renderbufferMB`). A task that goes over its cap fails, or cuts the feature on that preset and says so here.
@@ -401,7 +403,7 @@ Picked by the P2B-004 spike (numbers and reasons in `harness/state/decisions.md`
 | Reflections | none | reflection cards (1 draw call a region) | half res SSR on wet materials, the cards under it at 0.6, planar hero puddles kept | 0.3 ms | 2.5 ms | 1 MB / 16 MB | built (P2B-009, `reflectcheck.mjs`, same page on/off, load 2.7 to 4.3, wet rain looks): Medium shotengai_west +0.25 ms (+1 to 2 calls), street +0.20, back_alley +0.05, den and kitchen +0.00 (puddles only), 0 MB (shotengai_west stays 250.7 MB); High shotengai_west +1.25 ms, street_high +1.11, back_alley +0.65 (3 m focus would save 0.05 to 0.3: not used), den and kitchen +0.00 (no wet floor), 11.06 MB targets at DPR 2, +2 to 3 calls |
 | Packed roughness and wet patches (P2B-008) | on (a material property like the texture: one program set for every preset; Low is bound by command submission) | on | on | 0.35 ms | 0.5 ms | 0 MB (alpha of the normal maps) | not in the spike; built (`roughcheck.mjs`, same page on/off, load 3) +0.18 ms Medium on the den and the kitchen, +0.31 den High, +0.43 kitchen High (about half the packed read, half the wet mask; on a loaded machine +0.15 to +0.33 Medium); texture MB identical |
 | Grade (3D LUT) | none | on | on | 0.3 ms | 0.3 ms | 1 MB / 1 MB | not in the spike; built (P2B-010, `gradecheck.mjs`, same page on/off, den pinned view, DPR 2, load 6 to 8 on 12 cores): +0.02 ms Medium, +0.10 ms High; LUTs 128 KB each, at most 6 alive (identity, 4 cached, the fade snapshot): 0.75 MB |
-| Shafts and motes | none | on (120 motes) | on (300 motes) | 0.4 ms | 1.0 ms | 4 MB / 4 MB | not in the spike (P2B-024) |
+| Shafts and motes | none | on (120 motes) | on (300 motes) | 0.4 ms | 1.0 ms | 4 MB / 4 MB | not in the spike; built (P2B-024, `volumecheck.mjs`, same page on/off, load 1.6 to 2.6): shotengai_west Medium +0.25 ms (4 lamp cones, 120 motes), den High +0.20 ms (grate and hatch, 300 motes); +1 draw call (the motes), 0 MB (no target, no texture) |
 | All new lighting together | 0 | at most 2.8 ms | at most 6.55 ms | | | | AO + bake + probes: 1.14 ms, +14.0 MB / 1.94 ms, +24.6 MB |
 
 - Headroom check (today's stable costs): den Medium 3.33 + 2.8 = 6.1 ms; den High 5.97 + 6.55 = 12.5 ms; shotengai_west High 7.34 + 6.55 = 13.9 ms. All stay under the 16.6 ms warn line.

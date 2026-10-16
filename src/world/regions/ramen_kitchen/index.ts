@@ -5,6 +5,7 @@ import type { PropSpec } from '../../../systems/props';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
+import type { LightVolume } from '../../../render/volumes';
 import { createRng } from '../../../core/rng';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -76,6 +77,15 @@ export const KITCHEN_LOOK = {
 } as const;
 
 /** P2B-020 light colours (colour only: the gem reads intensity, reach and place, which stay as they were). */
+/**
+ * P2B-024 light shafts (render only, `src/render/volumes.ts`): the window's cold street light slanting into the room, and
+ * the fridge slot's warm leak spread low over the tile (a flat fan). Strength is display light per metre.
+ */
+export const KITCHEN_VOLUMES = {
+  window: { shape: 'box', dir: [0.1, -0.62, 1], length: 3.4, side: [1, 0, 0], up: [0, 1, 0], color: 0x8fb8ff, strength: 0.6, fade: [0.06, 0.12], noise: { scale: 1.8, scroll: [0.03, -0.02, 0.01], amount: 0.5 }, moteBand: [0.2, 0.75], motes: 1.4 },
+  fridge: { shape: 'cone', dir: [-1, -0.06, 0], length: 0.75, radius: [0.05, 0.34], aspect: 0.3, color: 0xff9a3a, strength: 1.0, fade: [0.05, 0.4], noise: { scale: 4, scroll: [-0.02, 0.01, 0], amount: 0.35 }, motes: 0.6 },
+} satisfies Record<string, Omit<LightVolume, 'id' | 'from'>>;
+
 /** P2B-020 brushed steel of the counters, range, fridge and frames (was 0.45 metal at 0.45 roughness: it read as planks). */
 const STEEL = { metalness: 0.7, roughness: 0.28 } as const;
 
@@ -571,6 +581,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   practicals.push({ light: fridgeGlow, lightBase: FRIDGE_GLOW, minOn: 0.9 });
   addLight([DOOR.cx, 2.1, KITCHEN.z1 - 0.2], past ? 0xff3a2a : KITCHEN_LIGHT_COLORS.exit, 1.0, 2.2);
   const windowLight = addLight([WINDOW.cx, WINDOW.cy + 0.2, KITCHEN.z0 + 0.9], day ? 0xdfe8f0 : 0x7fb4ff, day ? 3.5 : 2.4, 3.6);
+  // P2B-024 light shafts (render only): the street light through the window over the sink, slanting down over counter A
+  // onto the floor (the counter stops its lower half), and the amber fan out of the fridge slot along the tile.
+  const volumes: LightVolume[] = [
+    { id: 'kitchen_window', ...KITCHEN_VOLUMES.window, color: day ? 0xdfe8f0 : KITCHEN_VOLUMES.window.color, from: [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.03], half: [WINDOW.w / 2 - 0.03, WINDOW.h / 2 - 0.03], light: windowLight, lightBase: day ? 3.5 : 2.4 },
+    { id: 'kitchen_fridge_gap', ...KITCHEN_VOLUMES.fridge, from: [FRIDGE.x0 + 0.03, 0.045, FRIDGE_CZ], light: fridgeGlow, lightBase: FRIDGE_GLOW },
+  ];
   // The alley's sodium lamp is outside, behind the door: it lights the alley step seen under the door and leaks onto the
   // kitchen floor in front of it (point lights cast no shadow here), instead of burning a hot spot on the door.
   // P2-088: its 1.9 m reach got to the island's steel doors and put a warm glint on them (M02_05, m02_beat4_clang); 1.35 m
@@ -683,6 +699,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     reverb: 'kitchen',
     indoor: true,
     env: 'interior',
+    // P2B-024: the window shaft and the fridge slot's fan, with dust motes (Medium and High).
+    volumes,
     // P2-047: the pale tile under two tubes read near day bright at night (mean luminance 0.30, STYLE_BIBLE wants 0.10 to
     // 0.25): a lower night exposure keeps the warm pools and the dark under the counters. Render only (stealth unchanged).
     // P2-088: 0.7 with the dimmer tubes and greyer tile puts the views at 0.15 to 0.25.

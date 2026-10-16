@@ -1,0 +1,237 @@
+{
+  "measuredAt": "2026-10-16T10:04:19.144Z",
+  "commit": "2a0afe5",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "uptimeAtStart": "15:34  up 14 days, 15:16, 4 users, load averages: 2.80 6.72 5.82",
+  "loadAtStart": 2.803,
+  "rows": [
+    {
+      "view": "den",
+      "preset": "high",
+      "on": 7.981,
+      "off": 7.798,
+      "delta": 0.183,
+      "cap": 1,
+      "callsAdded": 1.333,
+      "texDeltaMB": 0,
+      "drawn": [
+        "den_grate",
+        "den_hatch_lamp"
+      ],
+      "motes": 300,
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 7.969,
+          "spread": 0.018,
+          "drawCalls": 242,
+          "active": 2,
+          "drawn": [
+            "den_grate",
+            "den_hatch_lamp"
+          ],
+          "motes": 300,
+          "textureMB": 313.9,
+          "load": 2.658
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.803,
+          "spread": 0.011,
+          "drawCalls": 239,
+          "active": 0,
+          "drawn": [],
+          "motes": 0,
+          "textureMB": 313.9,
+          "load": 2.63
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.988,
+          "spread": 0.016,
+          "drawCalls": 240,
+          "active": 2,
+          "drawn": [
+            "den_grate",
+            "den_hatch_lamp"
+          ],
+          "motes": 300,
+          "textureMB": 313.9,
+          "load": 2.5
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.797,
+          "spread": 0.014,
+          "drawCalls": 241,
+          "active": 0,
+          "drawn": [],
+          "motes": 0,
+          "textureMB": 313.9,
+          "load": 2.299
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.956,
+          "spread": 0.015,
+          "drawCalls": 240,
+          "active": 2,
+          "drawn": [
+            "den_grate",
+            "den_hatch_lamp"
+          ],
+          "motes": 300,
+          "textureMB": 313.9,
+          "load": 2.115
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.794,
+          "spread": 0.015,
+          "drawCalls": 239,
+          "active": 0,
+          "drawn": [],
+          "motes": 0,
+          "textureMB": 313.9,
+          "load": 2.01
+        },
+        {
+          "label": "on",
+          "gpuCost": 8.012,
+          "spread": 0.01,
+          "drawCalls": 242,
+          "active": 2,
+          "drawn": [
+            "den_grate",
+            "den_hatch_lamp"
+          ],
+          "motes": 300,
+          "textureMB": 313.9,
+          "load": 2.009
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    },
+    {
+      "view": "shotengai_west",
+      "preset": "medium",
+      "on": 4.936,
+      "off": 4.674,
+      "delta": 0.262,
+      "cap": 0.4,
+      "callsAdded": 1.167,
+      "texDeltaMB": 0,
+      "drawn": [
+        "sg_lamp_5",
+        "sg_lamp_15",
+        "sg_lamp_25",
+        "sg_lamp_35"
+      ],
+      "motes": 120,
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.947,
+          "spread": 0.007,
+          "drawCalls": 228,
+          "active": 4,
+          "drawn": [
+            "sg_lamp_5",
+            "sg_lamp_15",
+            "sg_lamp_25",
+            "sg_lamp_35"
+          ],
+          "motes": 120,
+          "textureMB": 251,
+          "load": 1.848
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.669,
+          "spread": 0.013,
+          "drawCalls": 226,
+          "active": 0,
+          "drawn": [],
+          "motes": 0,
+          "textureMB": 251,
+          "load": 1.86
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.928,
+          "spread": 0.006,
+          "drawCalls": 228,
+          "active": 4,
+          "drawn": [
+            "sg_lamp_5",
+            "sg_lamp_15",
+            "sg_lamp_25",
+            "sg_lamp_35"
+          ],
+          "motes": 120,
+          "textureMB": 251,
+          "load": 1.71
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.681,
+          "spread": 0.003,
+          "drawCalls": 227,
+          "active": 0,
+          "drawn": [],
+          "motes": 0,
+          "textureMB": 251,
+          "load": 1.573
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.95,
+          "spread": 0.004,
+          "drawCalls": 226,
+          "active": 4,
+          "drawn": [
+            "sg_lamp_5",
+            "sg_lamp_15",
+            "sg_lamp_25",
+            "sg_lamp_35"
+          ],
+          "motes": 120,
+          "textureMB": 251,
+          "load": 1.447
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.672,
+          "spread": 0.006,
+          "drawCalls": 226,
+          "active": 0,
+          "drawn": [],
+          "motes": 0,
+          "textureMB": 251,
+          "load": 1.571
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.919,
+          "spread": 0.018,
+          "drawCalls": 228,
+          "active": 4,
+          "drawn": [
+            "sg_lamp_5",
+            "sg_lamp_15",
+            "sg_lamp_25",
+            "sg_lamp_35"
+          ],
+          "motes": 120,
+          "textureMB": 251,
+          "load": 1.445
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    }
+  ],
+  "uptimeAtEnd": "15:35  up 14 days, 15:18, 4 users, load averages: 1.44 5.38 5.39",
+  "loadAtEnd": 1.445
+}

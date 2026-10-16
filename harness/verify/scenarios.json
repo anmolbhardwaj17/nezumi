@@ -9844,6 +9844,54 @@
     }
    ],
    "_note": "P2B-010: Low builds no grade LUT (tone mapping only); the probe still names the key."
+  },
+  {
+   "name": "volumes",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/volumes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2B-024 light shafts and dust motes on Medium at rat height, each view shot twice on one held step: vol_<view> with the volumes and vol_<view>__off pinned off (region('volumes', {on: false})), so the pair differs by the shafts and motes alone (volumecheck.mjs --shots: mean rise at most 0.03). Views: the den grate's moonlight shaft, the den hatch lamp, the kitchen window shaft, the kitchen fridge slot fan, the arcade's dawn sun shafts through the roof glass, a sodium pendant's cone at night, the bicycle patrol's headlight while it rides (heavy rain, staged spawn), the back alley's door lamp. With volstress=1 also the worst cases for the mean cap, the camera standing inside a shaft (vol_stress_*: under a pendant, inside the window shaft, under the alley lamp, in the grate shaft, looking up at dawn, a cone against the dark backdrop): the frame budget scales them down (region('volumes').scale). Checks per view: at least one volume drawn, motes at most 120, at most 6 added draw calls, the light gem identical with the volumes on and off.",
+   "query": "volstress=1"
+  },
+  {
+   "name": "volumes_high",
+   "lockstep": true,
+   "quality": "high",
+   "query": "volviews=den_grate,sg_night_lamp",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/volumes.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2B-024 on High: the den grate and a night lamp cone (vol_<view> and __off pairs); motes at most 300 (the probe's motes.drawn; Medium draws 120, 40 percent)."
+  },
+  {
+   "name": "volumes_low",
+   "lockstep": true,
+   "quality": "low",
+   "query": "volviews=den_grate,sg_night_lamp",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/volumes.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2B-024 on Low: no volume effect and no motes (region('volumes') active 0, motes drawn 0)."
   }
  ]
 }

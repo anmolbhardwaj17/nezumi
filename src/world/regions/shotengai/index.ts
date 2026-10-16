@@ -7,6 +7,7 @@ import type { BakeLookTweak } from '../../../render/bake';
 import { createPuddleSet, skipInReflections, type PuddleSpot } from '../../../render/puddle';
 import { addBakeFill } from '../../../render/bakeData';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
+import type { LightVolume } from '../../../render/volumes';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
@@ -125,6 +126,18 @@ export const SHOTENGAI_LOOK = {
   /** Vending row: the lit displays' emissive, their reflection cards (display, body) and the body tints by night. */
   vending: { panel: 0.3, cardPanel: 0.4, cardBody: 0.45, tints: [0x80868c, 0x8c302a, 0x3c5c94, 0x8c887e] as readonly number[] },
 } as const;
+
+/**
+ * P2B-024 light shafts (render only, `src/render/volumes.ts`): a sodium cone under each pendant at night (from the shade's
+ * mouth to the tile), and at dawn broad sun shafts through the south slope of the roof glass (between the trusses).
+ * Strength is display light per metre.
+ */
+export const SHOTENGAI_VOLUMES = {
+  lamp: { shape: 'cone', dir: [0, -1, 0], length: 4.75, radius: [0.2, 1.6], color: 0xffa24c, strength: 0.13, fade: [0.04, 0.03], noise: { scale: 1.2, scroll: [0.02, -0.03, 0.01], amount: 0.45 }, moteBand: [0.74, 0.98], motes: 1 },
+  sun: { shape: 'box', length: 13, side: [1, 0, 0], half: [0.7, 1.5], color: 0xffd8a8, strength: 0.2, fade: [0.05, 0.04], noise: { scale: 0.9, scroll: [0.03, -0.02, 0.02], amount: 0.5 }, moteBand: [0.56, 0.78], motes: 1, moteGain: 2.5 },
+  /** Dawn shaft centres along the arcade (between the trusses, in the west half and the first east bays). */
+  sunXs: [6.0, 10.0, 14.0, 22.0],
+} as const satisfies { lamp: Omit<LightVolume, 'id' | 'from'>; sun: Omit<LightVolume, 'id' | 'from' | 'dir'>; sunXs: readonly number[] };
 
 /** P2B-021: base vertex density of the bake per surface (m; `bakeTessOf`). Rebake after a change (`bakelight.mjs shotengai`). */
 export const SHOTENGAI_BAKE_TESS = { floor: 1.0, upper: 2.5, street: 2.5, front: 1.2 } as const;
@@ -792,7 +805,24 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     lightNames.push(name);
     return light;
   };
-  for (const l of SODIUM_LAMPS) addLight(`sodium_${l.x}`, [l.x, l.y - 0.1, l.z], 0xffa04a, day ? 2 : 13, 12, 0.15, 1.5);
+  const volumes: LightVolume[] = [];
+  for (const l of SODIUM_LAMPS) {
+    const light = addLight(`sodium_${l.x}`, [l.x, l.y - 0.1, l.z], 0xffa04a, day ? 2 : 13, 12, 0.15, 1.5);
+    // P2B-024: at night each pendant's cone of sodium light down to the tile (it follows the lamp's light).
+    if (variant.time === 'night') volumes.push({ id: `sg_lamp_${l.x}`, ...SHOTENGAI_VOLUMES.lamp, from: [l.x, l.y + 0.07, l.z], light, lightBase: 13 });
+  }
+  if (variant.time === 'dawn') {
+    // P2B-024: the low sun through the south slope's glass, slanting down across the arcade onto the north row's shutters
+    // (the key light's direction; the shutters and the floor stop each shaft). Between the trusses, one per bay pair.
+    const az = THREE.MathUtils.degToRad(SHOTENGAI_LOOK.look.times?.dawn?.keyAzimuthDeg ?? 35);
+    const el = THREE.MathUtils.degToRad(SHOTENGAI_LOOK.look.times?.dawn?.keyElevationDeg ?? 32);
+    const sun: [number, number, number] = [-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)];
+    const zc = SG.wall * 0.55;
+    const slope = new THREE.Vector3(0, roofY(SG.wall) - roofY(0), SG.wall).normalize();
+    for (const x of SHOTENGAI_VOLUMES.sunXs) {
+      volumes.push({ id: `sg_sun_${x}`, ...SHOTENGAI_VOLUMES.sun, from: [x, roofY(zc) - 0.15, zc], dir: sun, up: [slope.x, slope.y, slope.z] });
+    }
+  }
   // Out in the arcade, 1.5 m off the machines and the floor (the panels glow by themselves): closer, its specular burnt hot
   // spots into the machine fronts and the wet tile.
   addLight('vending', [6.1, 1.4, 1.6], 0xd8f2ff, 3.0, 5, 0.45);
@@ -995,6 +1025,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       ...[DRAIN_A, DRAIN_B].map((d) => ({ x: d.x, z: d.z, rx: 0.34, rz: 0.12, surface: 'metal' as const })),
     ],
     reflectionCards,
+    // P2B-024: the pendants' cones at night, the sun shafts through the roof glass at dawn, with dust motes (Medium and High).
+    volumes,
     // The street neon environment washed the whole wet floor teal and magenta; the arcade reflects its warm sodium lamps.
     env: 'lantern',
     // Render only night lift (the stealth light is unchanged): with the warm env the views sat at mean 0.07 (lightcheck WARN).

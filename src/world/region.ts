@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { Practical } from '../render/materials';
 import type { ReflectionCardSpec } from '../render/reflectionCards';
+import type { LightVolume } from '../render/volumes';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
 import type { RegionLook, RegionVariant, ResolvedLook } from '../render/look';
@@ -191,6 +192,12 @@ export interface BuiltRegion {
   foleySpots?: FoleySpot[];
   /** P2B-009: reflection cards for emitters the practicals do not list (a bulb lit only by its light), Medium only. */
   reflectionCards?: ReflectionCardSpec[];
+  /**
+   * P2B-024: authored light shafts (`src/render/volumes.ts`): a cone or a box each, a colour, a strength and a noise
+   * scroll, drawn as soft additive volumes that stop at geometry, with dust motes inside them (Medium and High). Render
+   * only: they never reach the light gem. At most `VOLUME_MAX_REGION`; a region picks them per variant (time of day).
+   */
+  volumes?: LightVolume[];
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
   /** P2B-019 look pass: factor on the preset's AO intensity in this region (render only). Default 1. */
