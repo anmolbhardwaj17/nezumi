@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T02:30:49.746Z",
+  "updated": "2026-10-16T02:32:30.142Z",
   "phases": [
     {
       "id": "P0",
@@ -6052,7 +6052,8 @@
         "From P2-171 verify: pale chunks on the ceiling underside by the grate hole look pasted on; shelf light pool very white and flat; add a natural follow-camera shot from the plank and a plain-input leg from the footing over the conduit.",
         "From P2-153: the wardrobe route marker floats over the drawer face; lower it a little so it sits on the slot opening.",
         "From P2B-099: art bench wall_rat_night shows the wall decal decal_wanted_poster_blank lying on the ground (bench behaviour); decal_beer_puddle reads bright amber on asphalt, try brightness about 0.8 once gadoshita is built.",
-        "From P2B-018: delivered one-shot sfx files play through Howler with no pan or reverb send (placeholders have both); one ambience step took 9.2 ms around a region load (placeholder made in the step); move to idle."
+        "From P2B-018: delivered one-shot sfx files play through Howler with no pan or reverb send (placeholders have both); one ambience step took 9.2 ms around a region load (placeholder made in the step); move to idle.",
+        "From P2B-030: change src/assets/placeholders.test.ts and src/audio/probe.test.ts to use an _a foley id, then remove the retired sfx_rat_step_tile request."
       ],
       "created": "2026-10-13T05:03:47.861Z"
     },
@@ -7509,13 +7510,16 @@
       "agent": "art-director",
       "priority": 3,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-015: retire the old single ids no longer played (sfx_rat_step_tile, _soft, _gravel, _metal, _water, sfx_rat_land, sfx_rat_climb_loop, sfx_rat_gnaw_loop, sfx_rat_claw_*); the new foley set is 81 ids with _a/_b/_c variants."
       ],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T02:30:49.746Z"
+      "started": "2026-10-16T02:30:49.746Z",
+      "done": "2026-10-16T02:32:30.082Z",
+      "summary": "28 new ambience, spot and one-shot prompts written; 81 foley ids and the music stems given priorities and batches S1 rat feet, S2 rain on the glass roof, S3 kitchen bed, S4 den bed, S5 alley bed, S6 distant train, S7 music; 14 older loops rewritten to say seamless loop at 10 to 30 s; 13 unused old ids retired (sfx_rat_step_tile kept as Z-retired until two tests move to an _a id). Self-check: sfx.json and music.json parse, no em dashes, assets:sync clean, typecheck passes (commit 9079d4f).",
+      "commit": "9079d4f"
     },
     {
       "id": "P2B-031",
