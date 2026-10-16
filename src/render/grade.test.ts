@@ -191,7 +191,11 @@ describe('grade keys', () => {
     expect(resolveGrade('den', v('night', 'rain')).key).toBe('den/night/*');
     expect(resolveGrade('ramen_kitchen', v('night', 'rain')).key).toBe('ramen_kitchen/night/*');
     const den = resolveGrade('den', v('night', 'rain')).grade;
-    expect(den.contrast).toBe(GRADE_BOOK.times.night.contrast); // not in the override: the night default's
+    expect(den.contrast).toBe(GRADE_BOOK.overrides['den/night/*']?.contrast); // the override's own
+    // Not in the override: the night default's (P2B-019: the den override sets every field the night default sets, so
+    // check a field neither sets against the night default's value).
+    expect(den.gamma).toEqual(GRADE_BOOK.times.night.gamma);
+    expect(den.lift).toEqual(GRADE_BOOK.times.night.lift);
     // The art bench keeps only the time's saturation (the post look before P2B-010).
     const bench = resolveGrade('art_bench', v('day', 'clear')).grade;
     expect(bench).toEqual({ ...NEUTRAL_GRADE, saturation: GRADE_BOOK.times.day.saturation });

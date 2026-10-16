@@ -39,7 +39,7 @@ import { WaterZones, type FlowZone } from '../systems/water';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
 import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
-import { parseVariant, WEATHER_PRESETS, type RegionVariant } from '../render/look';
+import { parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats, toggleDraws, toggleLights } from '../debug/drawStats';
 import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
@@ -159,6 +159,8 @@ const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setSc
   ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}),
   ...(built.rim ? { rim: built.rim } : {}),
   ...(built.ao === false ? { ao: false } : {}),
+  ...(built.aoScale !== undefined ? { aoScale: built.aoScale } : {}),
+  ...(built.look ? { look: built.look } : {}),
   wetFloor: built.wetFloor ?? built.indoor !== true,
   region: built.id,
 });
@@ -2445,7 +2447,7 @@ export class RegionRuntime {
         const practicalScale = this.render.look.lighting.practicals;
         return import('../render/bakeTrace').then(async (m) => {
           const lights = m.regionTraceLights(built.root, built.practicals, practicalScale);
-          const out = await m.computeBake(built.root, lights, { region: built.id, time: variant.time }, () => new Promise<void>((r) => setTimeout(r, 0)));
+          const out = await m.computeBake(built.root, lights, { region: built.id, time: variant.time }, () => new Promise<void>((r) => setTimeout(r, 0)), built.bakeLook ?? {});
           const bytes = encodeBake(out.header, out.splits, out.rgba);
           let s = '';
           for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -2531,6 +2533,9 @@ export class RegionRuntime {
       return renderScaleFor(level);
     }
     // Debug (P2B-005): the screen space AO: `{on}` pins it on or off (null: the look decides again); returns what is built.
+    // Debug (P2B-019 look passes): the region's render only look numbers (`{look: {envScale, hemiGround, fogColor, fogScale,
+    // bloomScale, fillScale, vignette}, aoScale, exposureBoost}` laid over the build's), then what is in force.
+    if (cmd === 'regionLook') return this.render.debugRegionLook({ ...(a['look'] && typeof a['look'] === 'object' ? { look: a['look'] as RegionLook } : {}), ...(typeof a['aoScale'] === 'number' ? { aoScale: a['aoScale'] } : {}), ...(typeof a['exposureBoost'] === 'number' ? { exposureBoost: a['exposureBoost'] } : {}) });
     if (cmd === 'ao') return this.render.debugAo(typeof a['on'] === 'boolean' ? a['on'] : a['on'] === null ? null : undefined);
     // Debug (P2B-003): pins the see-through dither's discard programs on or off (`on` null: the fade drives them again).
     if (cmd === 'ditherVariant') return pinDitherVariant(typeof a['on'] === 'boolean' ? a['on'] : null);

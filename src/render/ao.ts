@@ -407,6 +407,11 @@ export class LeanAo {
     this.setEnabled(true);
   }
 
+  /** AO strength (the exponent on the AO term): the preset's `aoIntensity` times the scene's `aoScale` (P2B-019). */
+  setIntensity(k: number): void {
+    this.effect.set('intensity', k);
+  }
+
   /** Off skips the AO passes and makes the composite a pass through (same programs, no recompile). */
   setEnabled(on: boolean): void {
     this.on = on;

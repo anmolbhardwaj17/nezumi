@@ -89,6 +89,14 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - HUD eye per AI: unaware hidden, suspicious yellow (#F2C14E), investigating orange (#FF9E3D), alert red (#E2382B). Colorblind option: blue (#4D9DE0) to orange with a shape change (open eye, half eye, eye with a bar, eye with a burst), so state never depends on hue alone. For planks, tiles and bricks also add "every plank (tile, brick) different, knots and marks scattered irregularly, never in a row or column" (fixed tex_dock_planks_wet, 2026-10-07).
 - Light gem: dark navy when hidden in shadow, bone white when fully lit, four readable steps.
 
+### Den and hub (night; lighting, P2B-019)
+
+- Mood: a warm, lived-in home under the street. Candle and lantern pools are the brightest things in the room and the brick between them falls off into warm dark. Cold light comes in only at a few places and reads teal or cyan against the warm room: the grate over Tetsu's mat (cyan moonlight on the mat, the floor and the wall under it), the hatch lamp (the clan's teal door light, which also rims the brick round the hatch), Denki's bench lamp and the culvert leak. In M01 the drain bulb turns teal as the water rises and is the brightest cold thing in the den, so the flood reads from across the room.
+- How it is lit: the same 9 point lights as before (never more; the follow rim is tinted, never added). Only colours changed, never intensity, reach or place, so the light gem is the same at every spot. The pools come from the baked bounce kept close to each light (`DEN_LOOK.bake`: traced energy, strong gain), the grounding from AO and the baked AO in corners and under props, and the openings, the ladder, the grate and the hatch get bake only fills (no runtime cost, no gem change).
+- Grade: warm shadows (burnt orange), teal on the brightest highs, a small lift on the very top so the pools glow, contrast kept near 1 so the darkest corners stay above the readability floor. A warm dark haze fills the far vault; the vignette is a little closer than the street's.
+- Clan lanterns and LED beads stay small emissives that bloom; nothing large blooms (rubric 11). Hub talk two-shots stay readable: the speaker's face is lit by the candle on the mat or the probe fill, never in silhouette.
+- Readability: every den and hub look proof pose sits between 0.10 and 0.25 mean; the darkest den shots (camera corner, culvert and pier arch close ups) are no darker than before the look pass.
+
 ### Ramen kitchen (night, rain)
 
 - A steel canyon. Counters 0.90 m, gas range with stock pots, a spice shelf at 1.2 to 1.6 m, fridge with a 6 cm warm gap under it.

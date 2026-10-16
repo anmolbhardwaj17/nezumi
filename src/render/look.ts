@@ -170,6 +170,40 @@ export function resolveLook(variant: RegionVariant): ResolvedLook {
 }
 
 /**
+ * P2B-019: a region's own render only look numbers (its look pass), applied after `indoorLook` and the exposure boost on
+ * night, dusk and dawn looks (never by day or in the flashback). Nothing here may reach what the light gem reads
+ * (`ambientFromLook`: the hemisphere's sky colour and intensity, the key; the practicals' level), so there is no field for
+ * those: a region darkens its flat ambient through the environment map and the hemisphere's ground colour instead.
+ */
+export interface RegionLook {
+  /** Factor on `envIntensity` (the environment map's diffuse and specular light on every surface). */
+  envScale?: number;
+  /** Hemisphere ground colour (the bounce under every downward face). */
+  hemiGround?: number;
+  /** Fog colour and a factor on its density. */
+  fogColor?: number;
+  fogScale?: number;
+  /** Factors on the bloom intensity and the follow fill (render aids only), and the vignette darkness. */
+  bloomScale?: number;
+  fillScale?: number;
+  vignette?: number;
+}
+
+/** The look with a region's `RegionLook` laid over it (pure; day and flashback looks come back unchanged). */
+export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): ResolvedLook {
+  if (!r || look.flashback || look.variant.time === 'day') return look;
+  const l = { ...look.lighting };
+  if (r.envScale !== undefined) l.envIntensity *= r.envScale;
+  if (r.hemiGround !== undefined) l.hemiGround = r.hemiGround;
+  if (r.fogColor !== undefined) l.fogColor = r.fogColor;
+  if (r.fogScale !== undefined) l.fogDensity *= r.fogScale;
+  if (r.bloomScale !== undefined) l.bloomIntensity *= r.bloomScale;
+  if (r.fillScale !== undefined) l.fillIntensity *= r.fillScale;
+  if (r.vignette !== undefined) l.vignette = r.vignette;
+  return { ...look, lighting: l };
+}
+
+/**
  * Windowless interiors (the den under the arcade): no rain inside, no daylight flood and no moonlight shaft. The look keeps its
  * time and weather for the wet materials and the mood, but the light comes from the room: a dim overhead key, a lower
  * ambient by day, practicals that never switch fully off (candles burn in the daytime too) and the readability lights kept

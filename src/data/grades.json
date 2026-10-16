@@ -51,16 +51,18 @@
   }
  },
  "overrides": {
-  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp).",
+  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x.",
   "den/night/*": {
-   "saturation": 1.06,
+   "saturation": 1.02,
+   "contrast": 1.04,
+   "shoulder": -0.12,
    "shadowTint": {
-    "color": "#c8743a",
-    "amount": 0.065
+    "color": "#b8602a",
+    "amount": 0.085
    },
    "highlightTint": {
     "color": "#2ee6d6",
-    "amount": 0.05
+    "amount": 0.18
    }
   },
   "_kitchen": "Cool green shadows under the steel, amber highs from the fridge leak and the pilot glow.",

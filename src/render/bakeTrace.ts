@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeFillOf, bakeOccluders, layoutHash, type BakeHeader, type BakeSplits } from './bakeData';
-import { BAKE_LOOK } from './bake';
+import { BAKE_LOOK, type BakeLookTweak } from './bake';
 import { Refiner } from './tessellate';
 import { practicalLevel, type Practical } from './materials';
 import { PROBE_PARAMS, PROBE_STRIDE, PROBE_VERSION, probeCommand, probeGridFor, probeHash, type ProbeHeader } from './probeData';
@@ -41,8 +41,9 @@ export interface Tracer {
   /** Bounce colour from the light only (albedo luminance), not the bouncing surface's colour (the bake's look; the spike: false). */
   lightHue: boolean;
   /**
-   * Shadow rays stop this far short of the light (m). The vertex bake keeps 0.02; probes use `PROBE_PARAMS.lightClear`, so a
-   * light inside its own fixture (the den's paper lanterns) still lights the floor under it.
+   * Shadow rays stop this far short of the light (m): `BAKE_PARAMS.lightClear` for the vertex bake, `PROBE_PARAMS.lightClear`
+   * for the probes (both 0.2 since P2B-019), so a light inside its own fixture (the den's paper lanterns) still lights the
+   * floor under it.
    */
   lightClear: number;
 }
@@ -417,9 +418,12 @@ class Values {
  * bounceMax x gain x (v / bounceMax)^(pow / 2) x albedo / pi, a real light adds e x albedo / pi, so
  * v = bounceMax x (e / (bounceMax x gain))^(2 / pow).
  */
-export function fillValue(e: number, bounceMax: number): number {
+export function fillValue(e: number, bounceMax: number, look: BakeLookTweak = {}): number {
   if (e <= 0 || bounceMax <= 0) return 0;
-  return bounceMax * Math.pow(e / (bounceMax * BAKE_LOOK.bounceGain), 2 / BAKE_LOOK.bouncePow);
+  // P2B-019: with the region's own bake look (`BuiltRegion.bakeLook`), so a fill still renders like a light of its irradiance.
+  const gain = look.bounceGain ?? BAKE_LOOK.bounceGain;
+  const pow = look.bouncePow ?? BAKE_LOOK.bouncePow;
+  return bounceMax * Math.pow(e / (bounceMax * gain), 2 / pow);
 }
 
 const lum = (r: number, g: number, b: number): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -467,7 +471,7 @@ function fillCovered(idx: readonly number[], vals: Values): void {
  * (adaptive: contact shadows and light edges get vertices, flat open areas do not). Every split pass is recorded so the
  * runtime repeats it exactly (`Refiner.replay`). Values are quantized to RGBA8 (RGB = sqrt(bounce / max), A = AO).
  */
-export async function computeBake(root: THREE.Object3D, lights: TraceLight[], meta: { region: string; time: string }, onProgress?: (k: number) => Promise<void> | void): Promise<ComputeOut> {
+export async function computeBake(root: THREE.Object3D, lights: TraceLight[], meta: { region: string; time: string }, onProgress?: (k: number) => Promise<void> | void, look: BakeLookTweak = {}): Promise<ComputeOut> {
   const layout = layoutHash(root);
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const tracer = buildTracer(bakeOccluders(root), lights.filter((l) => !l.fill), toRoot);
@@ -476,6 +480,7 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
   const fillTracer: Tracer | null = fills.length ? { ...tracer, lights: fills, cache: new Map(), knee: 0, lightHue: false } : null;
   tracer.knee = BAKE_PARAMS.bounceKnee;
   tracer.lightHue = BAKE_PARAMS.lightHue;
+  tracer.lightClear = BAKE_PARAMS.lightClear;
   const set = cosineSet(BAKE_PARAMS.rays);
   const t0 = performance.now();
   const per: Array<{ name: string; vals: Values; passes: number[][] }> = [];
@@ -538,7 +543,7 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
       const idx = r.idx;
       const V = vals.v;
       const F = vals.f;
-      const s = (i: number): number => Math.sqrt((lum(V[i * 4] ?? 0, V[i * 4 + 1] ?? 0, V[i * 4 + 2] ?? 0) + fillValue(lum(F[i * 3] ?? 0, F[i * 3 + 1] ?? 0, F[i * 3 + 2] ?? 0), bounceRef)) / bounceRef);
+      const s = (i: number): number => Math.sqrt((lum(V[i * 4] ?? 0, V[i * 4 + 1] ?? 0, V[i * 4 + 2] ?? 0) + fillValue(lum(F[i * 3] ?? 0, F[i * 3 + 1] ?? 0, F[i * 3 + 2] ?? 0), bounceRef, look)) / bounceRef);
       for (let t = 0; t < idx.length; t += 3) {
         const a = idx[t] ?? 0;
         const b = idx[t + 1] ?? 0;
@@ -603,7 +608,7 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
     const F = vals.f;
     for (let i = 0, q = 0; i < vals.n * 4; i += 4, q += 3) {
       // The bounce alone sets bounceMax (a fill never rescales the rest of the room); a fill on top clamps at it.
-      for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(Math.min(1, Math.sqrt(Math.max(0, ((V[i + c] ?? 0) + fillValue(F[q + c] ?? 0, bounceMax)) / bounceMax))) * 255);
+      for (let c = 0; c < 3; c++) rgba[o + c] = Math.round(Math.min(1, Math.sqrt(Math.max(0, ((V[i + c] ?? 0) + fillValue(F[q + c] ?? 0, bounceMax, look)) / bounceMax))) * 255);
       rgba[o + 3] = Math.round(Math.min(1, Math.max(0, V[i + 3] ?? 1)) * 255);
       o += 4;
     }

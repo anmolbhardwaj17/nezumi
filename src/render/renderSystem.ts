@@ -11,7 +11,7 @@ import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { materialPrograms } from './materialPrograms';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
-import { DEFAULT_VARIANT, indoorLook, resolveLook, type RegionVariant, type ResolvedLook } from './look';
+import { applyRegionLook, DEFAULT_VARIANT, indoorLook, resolveLook, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
 import { reflectWet } from './ssrMarker';
 import { CARD_GAIN_UNDER_SSR, updateReflectionCards } from './reflectionCards';
@@ -39,6 +39,10 @@ export interface SceneLookSetup {
   rim?: { color: number; scale: number };
   /** False turns the screen space AO off in this scene (P2B-005: art bench stills unless their flag asks for it). */
   ao?: boolean;
+  /** P2B-019: factor on the preset's AO intensity in this scene (its look pass; render only). */
+  aoScale?: number;
+  /** P2B-019: the region's own render only look numbers at night, dusk and dawn (`applyRegionLook`). */
+  look?: RegionLook;
   /** P2B-009: the floor turns wet with the weather, so the SSR (High) and the reflection cards (Medium) mirror on it. */
   wetFloor?: boolean;
   /** P2B-010: the region id the colour grade is keyed by (grades.json `region/time/weather`); none is the neutral grade. */
@@ -293,7 +297,7 @@ export class RenderSystem {
     if (boost && boost !== 1 && variant.time !== 'day') look = { ...look, lighting: { ...look.lighting, exposure: look.lighting.exposure * boost } };
     const rim = setup?.rim;
     if (rim && variant.time !== 'day' && !look.flashback) look = { ...look, lighting: { ...look.lighting, rimColor: rim.color, rimIntensity: look.lighting.rimIntensity * rim.scale } };
-    return look;
+    return applyRegionLook(look, setup?.look);
   }
 
   private envFor(setup: SceneLookSetup, look: ResolvedLook, variant: RegionVariant): THREE.Texture {
@@ -346,6 +350,20 @@ export class RenderSystem {
   }
 
   /**
+   * Debug (P2B-019 look passes): lays `look` over the scene's region look numbers and sets its AO scale, then applies the
+   * variant again (render only: no light, gem or program change). Returns what is in force.
+   */
+  debugRegionLook(t: { look?: RegionLook; aoScale?: number; exposureBoost?: number } = {}): { look: RegionLook; aoScale: number; exposureBoost: number; envIntensity: number; exposure: number } | null {
+    if (!this.setup) return null;
+    if (t.look || t.aoScale !== undefined || t.exposureBoost !== undefined) {
+      this.setup = { ...this.setup, look: { ...(this.setup.look ?? {}), ...(t.look ?? {}) }, ...(t.aoScale !== undefined ? { aoScale: t.aoScale } : {}), ...(t.exposureBoost !== undefined ? { exposureBoost: t.exposureBoost } : {}) };
+      this.gradeFadeNext = 0;
+      this.applyVariant(this.variant);
+    }
+    return { look: this.setup.look ?? {}, aoScale: this.setup.aoScale ?? 1, exposureBoost: this.setup.exposureBoost ?? 1, envIntensity: this.look.lighting.envIntensity, exposure: this.renderer.toneMappingExposure };
+  }
+
+  /**
    * Debug: scales the readability fill and rim lights (0 switches them off without hiding them, so no shader recompiles).
    * The stealth light sampling never counts them, and scenarios use this to prove it.
    */
@@ -382,6 +400,7 @@ export class RenderSystem {
     this.post.ssr?.setStrength(this.reflectK);
     // AO (P2B-005): off in the flashback's sepia look and in scenes that ask for none (art bench stills).
     this.post.setAoEnabled(this.aoPin ?? (l !== null && !l.flashback && this.setup?.ao !== false));
+    this.post.ao?.setIntensity(this.quality.aoIntensity * (this.setup?.aoScale ?? 1));
     if (!l) {
       this.post.setLook({ bloomIntensity: 0.6, bloomThreshold: 0.9, vignette: 0.4, sepia: 0, grain: 0, saturation: 1 });
       return;

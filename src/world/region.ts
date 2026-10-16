@@ -3,7 +3,8 @@ import type { Practical } from '../render/materials';
 import type { ReflectionCardSpec } from '../render/reflectionCards';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
-import type { RegionVariant, ResolvedLook } from '../render/look';
+import type { RegionLook, RegionVariant, ResolvedLook } from '../render/look';
+import type { BakeLookTweak } from '../render/bake';
 import type { ColliderDesc } from '../physics/colliders';
 import type { EventBus, GameEvents } from '../core/events';
 import type { BalanceLine } from '../systems/balance';
@@ -192,6 +193,15 @@ export interface BuiltRegion {
   reflectionCards?: ReflectionCardSpec[];
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
+  /** P2B-019 look pass: factor on the preset's AO intensity in this region (render only). Default 1. */
+  aoScale?: number;
+  /**
+   * P2B-019 look pass: the region's render only look numbers at night, dusk and dawn (environment light, hemisphere ground,
+   * fog, bloom, fill, vignette; `applyRegionLook`). None of them reaches the light gem.
+   */
+  look?: RegionLook;
+  /** P2B-019 look pass: the region's baked light look (`BAKE_LOOK` numbers over the defaults; render only). */
+  bakeLook?: BakeLookTweak;
   /** AI humans that live in this region (patrol routes are anchor names of this region); the runtime spawns them on load. */
   actors?: ActorSpawn[];
   /** Sleeping alley cats (P2-023, `actors/cat`): where each one curls up; the runtime spawns them on load. */

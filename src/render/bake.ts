@@ -37,6 +37,9 @@ export const BAKE_LOOK = {
   bouncePow: 1.4,
 } as const;
 
+/** A region's own bake look (P2B-019 look passes): any `BAKE_LOOK` number laid over the defaults (render only). */
+export type BakeLookTweak = Partial<Record<keyof typeof BAKE_LOOK, number>>;
+
 const FILES = import.meta.glob<string>('../data/bake/*.bin', { query: '?url', import: 'default', eager: true });
 
 /** URL of the bake file for a region and time, or null. */
@@ -92,6 +95,7 @@ interface BakeRestore {
   mats: THREE.Material[];
   neutral: THREE.BufferGeometry[];
   file: BakeFile;
+  look?: BakeLookTweak;
 }
 
 const statuses = new WeakMap<THREE.Object3D, BakeStatus>();
@@ -134,7 +138,7 @@ export function setBakeShader(root: THREE.Object3D, on: boolean): boolean {
 export async function reapplyBake(root: THREE.Object3D): Promise<BakeStatus | null> {
   const s = statuses.get(root);
   if (!s?.restore || s.state !== 'off') return null;
-  const st = await applyBake(root, s.restore.file, s.time, s.region, { keepOriginals: true });
+  const st = await applyBake(root, s.restore.file, s.time, s.region, { keepOriginals: true, ...(s.restore.look ? { look: s.restore.look } : {}) });
   statuses.set(root, st);
   return st;
 }
@@ -286,7 +290,7 @@ function neutralAttribute(count: number): THREE.BufferAttribute {
  * frame's share of the work whenever about 4 ms were spent, so a connector trip never carries the whole bake in one frame;
  * `ms` counts the work only, not the waits.
  */
-export async function applyBake(root: THREE.Object3D, file: BakeFile, time: string, region: string, opts: { keepOriginals?: boolean; slice?: () => Promise<void> } = {}): Promise<BakeStatus> {
+export async function applyBake(root: THREE.Object3D, file: BakeFile, time: string, region: string, opts: { keepOriginals?: boolean; slice?: () => Promise<void>; look?: BakeLookTweak } = {}): Promise<BakeStatus> {
   let since = performance.now();
   let waited = 0;
   const t0 = since;
@@ -297,7 +301,7 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
     since = performance.now();
     waited += since - w0;
   };
-  const restore: BakeRestore | null = opts.keepOriginals ? { geos: [], mats: [], neutral: [], file } : null;
+  const restore: BakeRestore | null = opts.keepOriginals ? { geos: [], mats: [], neutral: [], file, ...(opts.look ? { look: opts.look } : {}) } : null;
   const layout = layoutHash(root);
   const tHash = performance.now();
   await yieldIfLong();
@@ -348,7 +352,8 @@ export async function applyBake(root: THREE.Object3D, file: BakeFile, time: stri
     if (restore) restore.geos.push({ mesh: t, geo: old });
     else if ((users.get(old) ?? 0) <= 1) old.dispose();
   }
-  const u: BakeUniforms = { bakeAmt: { value: 1 }, bakeBounce: { value: file.header.bounceMax * BAKE_LOOK.bounceGain }, bakeDirect: { value: BAKE_LOOK.directAo }, bakePow: { value: BAKE_LOOK.aoPow }, bakeBouncePow: { value: BAKE_LOOK.bouncePow } };
+  const look = { ...BAKE_LOOK, ...(opts.look ?? {}) };
+  const u: BakeUniforms = { bakeAmt: { value: 1 }, bakeBounce: { value: file.header.bounceMax * look.bounceGain }, bakeDirect: { value: look.directAo }, bakePow: { value: look.aoPow }, bakeBouncePow: { value: look.bouncePow } };
   let materials = 0;
   let neutral = 0;
   const mats = (m: THREE.Mesh): THREE.Material[] => (Array.isArray(m.material) ? m.material : [m.material]);
@@ -420,7 +425,7 @@ export function createBakeHook(quality: () => QualityPreset, search: string): Re
     }
     const load = Math.round((performance.now() - tl) * 10) / 10;
     if (job.background) await job.slice();
-    const s = await applyBake(root, file, time, job.id, { keepOriginals, ...(job.background ? { slice: job.slice } : {}) });
+    const s = await applyBake(root, file, time, job.id, { keepOriginals, ...(job.background ? { slice: job.slice } : {}), ...(job.built.bakeLook ? { look: job.built.bakeLook } : {}) });
     if (s.ms) s.ms.load = load;
     record(s);
   };

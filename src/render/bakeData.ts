@@ -31,6 +31,12 @@ export const BAKE_PARAMS = {
    * spill their own colour, warm by the sodium lamps and lanterns, cyan by the cold lamps, even off red brick.
    */
   lightHue: true,
+  /**
+   * Shadow rays stop this far short of a light (m), as the probes' (`PROBE_PARAMS.lightClear`): a light inside its own
+   * fixture (the den's paper lanterns, the stove's vent) still lights the floor under it. P2B-019: it was 0.02, and the
+   * lantern over Haru's nest shaded its own pool's bounce with its paper body.
+   */
+  lightClear: 0.2,
   /** Wide triangles are split to this edge length first (`tessellate.ts`, the base density). */
   tess: 0.5,
   /**
@@ -216,6 +222,7 @@ export function layoutHash(root: THREE.Object3D): BakeLayout {
   h.int(Math.round(BAKE_PARAMS.bounceTol * 1000));
   h.int(BAKE_PARAMS.maxRounds);
   h.int(BAKE_PARAMS.maxAddedTriangles);
+  h.int(Math.round(BAKE_PARAMS.lightClear * 1000));
   root.updateMatrixWorld(true);
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const m = new THREE.Matrix4();

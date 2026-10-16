@@ -96,11 +96,32 @@ const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing
 const PIER_ARCH_RISE = 0.35;
 /** The gnawed mouse hole in the west wall of Haru's room (P2-048), z of its centre. */
 const MOUSE_HOLE_Z = 0.3;
+/**
+ * P2B-019 den look pass numbers (render only: none reaches the light gem, the probes or the bake file). `aoScale` on the
+ * preset's AO intensity, `look` the region look (`applyRegionLook`), `bake` the baked light look over `BAKE_LOOK`.
+ */
+export const DEN_LOOK = {
+  aoScale: 1.6,
+  look: { vignette: 0.6, fogColor: 0x1a1209, fogScale: 1.6 },
+  // The bounce is traced energy squared (`bouncePow` 2.6, the default 1.4 spread it over the room as a flat lift) and much
+  // stronger (160), so the spill pools round the candles and the cold lamps instead of lifting every wall. Rebake after
+  // changing `bounceGain` or `bouncePow`: the bake fills are compensated with them (`fillValue`).
+  bake: { bounceGain: 115, bouncePow: 2.3, aoPow: 2.6 },
+} as const;
+
 /** P2B-104: soft fills only the vertex bake sees, at the openings a player must read at night (see the light block). */
 const DEN_BAKE_FILLS: ReadonlyArray<readonly [[number, number, number], BakeFill]> = [
   [[(TRENCH.x0 + TRENCH.x1) / 2, 0.3, DEN.z1 - 0.7], { color: 0x9fd4d0, intensity: 1.7, distance: 1.8, decay: 1.7 }],
   [[DEN.x0 + 0.4, 0.2, MOUSE_HOLE_Z], { color: 0xff9a55, intensity: 0.3, distance: 1.5, decay: 1.7 }],
   [[STALL.cx - 0.35, 1.0, STALL.cz - 0.5], { color: 0xffa04a, intensity: 1.1, distance: 2.2, decay: 1.7 }],
+  // P2B-019 look pass: the shrine candles' spill down the dais face onto the ladder (the M01 climb), warm.
+  [[SHRINE.cx, 0.42, SHRINE.cz + SHRINE.hz + 0.45], { color: 0xffa04a, intensity: 1.1, distance: 1.6, decay: 1.7 }],
+  // The cold grate light on the floor and the wall round Tetsu's mat (Tetsu's candle drowned its bounce), cyan.
+  [[GRATE.x - 0.1, 0.5, GRATE.z - 0.35], { color: 0x6fd8ff, intensity: 0.5, distance: 2.0, decay: 1.7 }],
+  // and its wash down the south wall under the grate, behind Tetsu (the cool edge of the talk two-shot).
+  [[GRATE.x, 0.95, DEN.z1 - 0.3], { color: 0x6fd8ff, intensity: 0.5, distance: 1.8, decay: 1.7 }],
+  // The hatch lamp's teal on the brick round the hatch (the clan's door reads from across the den).
+  [[DEN.x1 - 0.3, 0.6, HATCH.z], { color: 0x5ff2c8, intensity: 0.9, distance: 1.7, decay: 1.7 }],
 ];
 
 interface FlickerLight {
@@ -798,7 +819,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
   root.add(grate);
   for (const c of grate.children) statics.push(c as THREE.Mesh);
-  const coldLight = new THREE.PointLight(0xaecbff, 1.6, 4.5, 1.7);
+  // P2B-019: a cyan moonlight through the grate (was a pale 0xaecbff that Tetsu's candle washed out); colour only, so the
+  // light gem is unchanged.
+  const coldLight = new THREE.PointLight(0x8fd6ff, 1.6, 4.5, 1.7);
   coldLight.position.set(GRATE.x, gy - 0.35, gz - 0.2);
   root.add(coldLight);
 
@@ -856,7 +879,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // over the edge white (den_verb_climb); 32 cm up over the shrine's middle it lights the dais and the climber evenly.
   candle([SHRINE.cx, SHRINE.h + 0.32, SHRINE.cz - 0.05], 0xffa04a, 2.8, 4.4, 1.7);
   candle([STOVE.cx - 0.08, 0.12, STOVE.cz + 0.3], 0xff8a3a, 2.3, 3.4, 2.9);
-  candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xffb061, 1.45, 3.0, 6.1);
+  // P2B-019: a deeper amber than the old 0xffb061 (colour only, the light gem reads the intensity), so the grate's cold
+  // light reads beside it and the tatami no longer burns the talk two-shot.
+  candle([TETSU.cx + 0.35, TETSU.top + 0.1, TETSU.cz + 0.15], 0xff9848, 1.45, 3.0, 6.1);
   // P2-066: the lamp's bulb is 0.3 m over the bench top at its back (the rat runs along the bench's front to the LED string).
   candle(past ? [BENCH.cx + 0.1, 0.4, BENCH.cz + 0.3] : [BENCH.cx + 0.327, BENCH_TOP + 0.285, BENCH.cz - 0.163], past ? 0xffb061 : 0x9fe6ff, past ? 1.2 : 1.5, 3.2, 5.3);
   // Cold light leaking in through the culvert from the drain beyond (P2-048): it lights the tunnel bricks, the bars and the
@@ -999,6 +1024,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     exposureBoost: 1.55,
     // P2-114 attempt 2: a warm candle rim (the street's cool cyan rim made Haru a grey-blue shape against the warm room).
     rim: { color: 0xffa24e, scale: 4.5 },
+    // P2B-019 look pass (render only, STYLE_BIBLE "Den and hub"): grounded contact shade (AO and the baked AO stronger, the
+    // bake's coloured spill doubled), a warm dark haze down the vault and a closer vignette. None of it feeds the light gem.
+    aoScale: DEN_LOOK.aoScale,
+    look: DEN_LOOK.look,
+    bakeLook: DEN_LOOK.bake,
     practicals,
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,
