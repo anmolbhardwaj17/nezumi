@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T16:34:51.548Z",
+  "updated": "2026-10-16T17:16:40.640Z",
   "phases": [
     {
       "id": "P0",
@@ -8041,6 +8041,53 @@
       "done": "2026-10-16T15:00:07.961Z",
       "summary": "harness/bin/catchlint.mjs (+test) fails a script that takes a still after a staged aiAlert or mission('fail') without clearShot (wall-capped wait for #fade-overlay clear) or a retryHold at 'hold'; guarded caught_flow_reasons, checkpoint_facing, m04_capsule_seen, stealth_lab_dark_stomp and ui_hud_mission. Builder: lint test passes and bites on 6 planted cases, flakecheck on the 5 scripts 15/15 at load 2. Self-check: catchlint and clutter tests.",
       "commit": "d9f6f96"
+    },
+    {
+      "id": "P2B-117",
+      "phase": "P2B",
+      "title": "Flake: M04 'timed out waiting for focus drop_tobacco' (traced run, passed on reruns)",
+      "desc": "From P2B-031: the first traced M04 run (aitrace=1) failed 'timed out waiting for focus drop_tobacco', passed on two reruns with no code change. Find why the focus sometimes never arrives (approach pose, prompt radius, timing under load, the trace recorder cost) and make it deterministic. Accept: flakecheck M04 --runs 5 --load 2 clean (also once with NEZUMI_AI_TRACE).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-16T17:16:40.492Z",
+      "started": "2026-10-16T17:16:40.604Z"
+    },
+    {
+      "id": "P2B-118",
+      "phase": "P2B",
+      "title": "Night cook's mop sits 0.9 m to his left and passes through counters (M07 range and island)",
+      "desc": "From P2B-031: the cook's mop prop is held about 0.9 m out to his left and clips through the M07 range and island and any counter he faces (kidle_* shots). Stand the mop against him or a counter when he stops, carry it close while walking; no clipping in the M02, M07 and M10 cook shots (Read); perception unchanged (idlePerception test).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-16T17:16:40.529Z",
+      "started": "2026-10-16T17:16:40.640Z"
+    },
+    {
+      "id": "P7-097",
+      "phase": "P7",
+      "title": "Cook stirs a pot (ladle prop, pot route point); broom leans somewhere real",
+      "desc": "From P2B-031: stirring needs a ladle prop and a pot point on the cook's route; the shopkeeper's broom fades in and out at his side instead of leaning somewhere; optional wipe points for M02's cook; hands briefly limp in front of the chest in transitions.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-16T17:16:40.565Z"
     }
   ]
 }
