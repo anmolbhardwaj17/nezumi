@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T06:36:47.757Z",
+  "updated": "2026-10-16T06:37:21.451Z",
   "phases": [
     {
       "id": "P0",
@@ -7612,7 +7612,8 @@
       "attempts": 0,
       "notes": [
         "From P7-097 verifier: in VERIFY.md the 'Frame sequence contact sheets' heading was inserted inside the lightcheck bullets; move the 'Framing rule (2026-10-10, P2-151)' bullet back above it.",
-        "From P2B-019 verifier: the STYLE_BIBLE den paragraph line 'Only colours changed, never intensity, reach or place' is stale after attempt 2 (bake-only fill intensities, fill reach, exposure knobs)."
+        "From P2B-019 verifier: the STYLE_BIBLE den paragraph line 'Only colours changed, never intensity, reach or place' is stale after attempt 2 (bake-only fill intensities, fill reach, exposure knobs).",
+        "harness/look_proof is 84 MB in git after P2B-019 to P2B-021 (PNG sets per task); when writing the standard, prune superseded per-task sets (head019, grade_*0xx PNGs) to JPG sheets plus shots.json, and set a size rule in VERIFY.md."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
