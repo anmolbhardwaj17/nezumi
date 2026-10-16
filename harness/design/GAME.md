@@ -180,9 +180,11 @@ Title screen (key art, "Continue", "New Game", "Chapter Select", "Settings", "Cr
 
 Each mission sets `time` (night, dusk, dawn, day) and `weather` (clear, rain, heavy_rain, storm, fog). Regions build with a lighting preset per time and add weather layers (rain particles, wet materials, puddle reflections, wind sway, lightning flashes in storms). Flashback missions use `era: "past"` variants with a sepia grade, film grain and different props.
 
+Every region also gets the look and life layer (baked light, AO, a colour grade, light shafts, drips and steam, flicker, wind, small creatures, loose clutter, glare) and its sound (ambience, reverb, occlusion, claw foley): STYLE_BIBLE.md "Look and life standard (P2B)" and the one pass checklist in TECH.md "New region checklist: look and sound". None of it changes stealth.
+
 ## Audio
 
-Music: ambient lo-fi/jazz-noir loops per chapter, a tension layer that rises with detection, chase and boss tracks. SFX by id from `harness/requests/sfx.json`. Voice lines by id from `harness/requests/voice.json`. Positional audio for AI barks and environment loops. If a file is missing, the game plays a short synthesized placeholder blip (or nothing for voice, with subtitles always shown).
+Music: ambient lo-fi/jazz-noir loops per chapter, a tension layer that rises with detection, chase and boss tracks. SFX by id from `harness/requests/sfx.json`. Voice lines by id from `harness/requests/voice.json`. Positional audio for AI barks and environment loops. If a file is missing, the game plays a short synthesized placeholder blip (or nothing for voice, with subtitles always shown); ambience, claw foley and music have procedural placeholders. The mix, reverb spaces, occlusion, foley surfaces and music states: TECH.md "Audio standard".
 
 ## Accessibility
 

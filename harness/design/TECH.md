@@ -74,13 +74,30 @@ export interface BuiltRegion {
   hideSpots: HideSpot[]; climbables: Climbable[]; squeezeGaps: SqueezeGap[]; gnawables: Gnawable[];
   balanceLines?: BalanceLine[];                 // P2-061 wires, ropes, chopsticks, pipes: { id, points (centre polyline, world m),
                                                 //   radius 0.002 to 0.03, surface, slack? (rope sway, at most 0.03 m) }; add its collider too
-  lights: THREE.Light[]; ambience: AmbienceSpec[];   // looping sfx ids with positions
+  lights: THREE.Light[];                        // as built: `practicals` (lights and emissives that follow the time of day)
+  ambience?: AmbienceSpec[];                    // extra looping sfx; a story region's beds, spots and one-shots live in src/data/ambience.json
+  // Look and life (P2B), all optional, all render or sound only (never the light gem, perception or noise):
+  reverb?: 'kitchen'|'vault'|'arcade'|'alley'|'pipe';  // P2B-013 reverb space (also in regions.json); none = dry
+  soundOccluders?: { min, max }[];              // P2B-014 boxes that only block sound (mass with no collider)
+  foleySpots?: FoleySpot[];                     // P2B-015 foley-only puddles (water) and grates (metal), no collider
+  wetFloor?: boolean;                           // P2B-009 the floor gets wet with the weather (SSR, cards, puddle sets); default !indoor
+  reflectionCards?: ReflectionCardSpec[];       // P2B-009 mirror cards for bulbs lit only by a light (emissive practicals get one by themselves)
   volumes?: LightVolume[];                      // P2B-024 light shafts: { id, shape 'cone'|'box', from, dir, length, radius|half, color,
-                                                //   strength, noise, motes? } drawn as soft additive volumes with dust motes; render only
+                                                //   strength, noise, motes? } drawn as soft additive volumes with dust motes
+  drips?: DripEmitter[]; steam?: SteamEmitter[];  // P2B-025 leaks (drops, rings, trickles, landing sfx) and steam vents, one draw each
+  glare?: GlareSource[];                        // P2B-032 bright lamps and the low sun a camera may look into
+  lightMotion?: LightMotionSet;                 // P2B-026 flickers (neon, display, TV, tube, candles) and sweeps (headlights, train)
+  wind?: WindSet;                               // P2B-027 cloth and paper that sway, one merged mesh a region
+  creatures?: CreatureSpec;                     // P2B-028 moth swarms at lamps, cockroach floor zones (at most 2 draws)
+  clutter?: ClutterSet;                         // P2B-029 the reacting share of the scatter (caps, coins, receipts, butts)
+  look?: RegionLook;                            // P2B-019 render only look numbers, with `times` and `weathers` layers (P2B-021)
+  aoScale?: number; bakeLook?: BakeLookTweak; exposureBoost?: number;  // P2B-019 AO strength, bake curve, night exposure
   links: RegionLink[];                          // portals to other regions (for streaming)
   dispose(): void;
 }
 ```
+
+Look and life keys outside `BuiltRegion`: the vertex bake targets are the meshes `mergeStaticMeshes` returns (`userData.bake = 'target'`; prop batches and swaying cloth are `'occluder'`), `userData.bakeTess` sets a big surface's base density, `addBakeFill(root, pos, {color, intensity, distance, decay})` adds a bake only spill (`src/render/bakeData.ts`), the baked files are `src/data/bake/<region>.<time>.bin` and `src/data/probes/<region>.<time>.bin` (`node harness/bin/bakelight.mjs <region> --time <time>`), `PROBE_SPACING[region]` in `src/render/probeData.ts` sets a finer probe grid, and the grade is the `region/time/weather` key in `src/data/grades.json` (`*` for any part). Steps: "New region checklist: look and sound" below.
 
 Regions are built from prefabs in code. Every anchor listed for the region in `regions.json` must exist (unit test checks this). Regions load via dynamic `import()` so each is a separate chunk.
 
@@ -125,7 +142,7 @@ Every core mission, and every side job once it is added back, must have a matchi
 
 ### Audio
 
-`AudioBus` channels: master, music, sfx, voice, ambience. `sfx(id, {pos?})`, `voice(id)` (returns duration, used by dialogue to time subtitles; if no file, duration is estimated from text length), `music(id, {layer})`, ambience loops per region. Missing files: sfx plays a soft synthesized blip with pitch derived from the id hash (rat claw foley ids play a surface placeholder take, below); voice is silent (subtitles still show). Every sound goes through one master bus per context (gain, then an `AnalyserNode`, then the speakers); `debug.audio` (P2B-011, VERIFY.md "Audio probe") reads the mix and the master meter, so sound tasks are checked with numbers. Region ambience (P2B-012, `src/audio/ambience.ts`): the bus's ambience mixer plays the region's `ambience` sources (point loops panned from the camera yaw, silent at their radius, full within 20 percent of it; beds of radius 15 m or more without position), starts only what is in range, fades 0.8 s and cross-fades a region swap. A missing ambience file plays a procedural loop by id class (`src/audio/placeholders.ts`), never the blip. The Ambience slider is the ambience channel. Reverb per space (P2B-013, `src/audio/reverb.ts`): each region declares `reverb` (`kitchen`, `vault`, `arcade`, `alley`, `pipe`; also in regions.json); every sfx and ambience source sends into one wet bus (footsteps and impacts 0.3 to 0.35, voices 0.15, ambience 0.1, music none) whose ConvolverNode plays a procedural IR made once per space in the region build hook; region swaps cross-fade it over 1.0 s, connectors over 0.6 s; Low uses one shared short IR and no fade. Occlusion (P2B-014, `src/audio/occlusion.ts`): positional loops and positioned one-shots are tested with a fan of 3 rays from the camera through the physics world (walls, shutters, counters, fridges, doors; not props under 0.3 m or the rat); the blocked thickness sets a low-pass (20 kHz to 700 Hz) and a drop (0 to -9 dB), at most 8 rays a frame. Only what the player hears: guards hear through `systems/noise.ts`. Claw foley (P2B-015, `src/audio/foley.ts`, `src/actors/player/foley.ts`): every foot plant of the gait (the planner's touch downs, not a timer) plays a step on the surface under that foot (the noise table's step id per surface, plus wet tile and wet concrete in rain, foley-only puddle and grate spots), gain by the gait's speed class (sneak 0.35, walk 0.7, gallop 1.0), a seeded pitch (1 +- 0.06) and gain (1 +- 0.05) jitter, round robin over three variants `_a/_b/_c`; landings (gain 0.3 + 0.5 sqrt(fall)), skid scuffs, climb scuffs (one a second), ledge grab and pull up, balance line steps, wading, gnaw bites and squeeze rustles have their own ids. Nothing plays airborne, while the sim is held or in a cutscene; the noise events are unchanged. Missing files play `synthFoley` takes (tile tick, metal ping, wood knock, concrete and gravel scratch, cloth, cardboard and paper rustle, water splash) with a 0.3 reverb send. Music (P2B-016, `src/audio/music.ts`, `musicPlayer.ts`): a director picks the track per scene (title, den hub, mission, cooking, results, cutscene, flashback) and in a mission plays the chapter's stealth bed with a tension and a chase layer driven by the worst AI state in view (calm: bed; suspicious: tension in 1.5 s; investigating: tension full, bed -3 dB; alert or chase: chase in 0.6 s, bed out 1 s; hidden again: bed back over 3 s with a 4 s tension tail). Layers start on the bed's bar grid. Stingers: caught, complete, chapter card, detected. Mix: music ducks 6 dB under a dialogue line, ambience 3 dB under a stinger, sfx never; the master bus has a limiter (DynamicsCompressor, threshold -3 dB, ratio 12, its makeup gain trimmed out) and a soft ceiling under -1 dBFS. Music and delivered music files play through the mixer's own decode path. A music id with no file plays a procedural stem (P2B-017, `src/audio/placeholderMusic.ts`: lo-fi noir sketches in D, seeded, looping on the bar grid, rendered in idle slices), else silence. Region ambience data (P2B-018, `src/data/ambience.json`, `src/audio/ambienceData.ts`): every Chapter 1 region and the pipe has a bed, 3 to 6 positioned spots and random one-shots (`src/audio/oneShots.ts`: id, min and max interval, a position box, a gain range, a radius around the rat, the take's length; seeded, on sim time, never overlapping itself; the train swells a rumble loop over 8 to 14 s). Sources may follow the time and weather (`when`), the weather's rain (clear 0, rain 0.6, heavy rain 1.0, eased over a change) and Low (`low: false`); at most 12 live loops per region variant, 6 on Low. Missing one-shot files play `oneShotSynth.ts` takes.
+`AudioBus` (`src/audio/audioBus.ts`) channels: master, music, sfx, voice, ambience. `sfx(id, {pos?})`, `voice(id)` (returns duration, used by dialogue to time subtitles; if no file, duration is estimated from text length), `music(id, {layer})`, and the region's ambience. Missing files never block: sfx plays a soft synthesized blip with a pitch from the id hash, rat claw foley plays a surface take, ambience and music play procedural placeholders, voice is silent (subtitles still show). The mixer, ambience data, reverb, occlusion, foley, music and mix numbers are the "Audio standard" below; `debug.audio` (VERIFY.md "Audio probe (`debug.audio`, P2B-011)") measures all of it.
 
 ### Rat rig (mentor, 2026-10-08)
 
@@ -364,6 +381,27 @@ As built (P2-105, `cameraRig.ts` `CAMERA.lag`, `lagStep`): the lag is on the piv
 - Use InstancedMesh for repeated props, merge static geometry per region, LOD or culling for far props, shadows only from the key light with a tight frustum.
 - Low preset: no post except tone mapping, half-res shadows, fewer rain streaks. High: SMAA, planar puddle reflections on hero puddles.
 
+### GPU ms per feature, per preset (P2B, updated 2026-10-16)
+
+Stable GPU cost (`perf.gpuCost.ms`, DPR 2) a feature adds, measured on one page with the feature on and pinned off (the `*check.mjs` tools); caps in brackets. A new feature gets a row and a cap here before it ships; a task over its cap fails or cuts the feature on that preset. Details and the reasons: "Lighting standard (P2B)" below.
+
+| Feature | Low | Medium [cap] | High [cap] | Draws | GPU memory |
+|---|---|---|---|---|---|
+| AO, N8AO half res | none | 0.80 [1.2] | 1.23 [2.0] | +4 passes | -1.9 / -3.5 MB net (sRGB output buffer) |
+| Vertex bake | none | 0.11 [0.2] | 0.15 [0.2] | 0 (up to +20k triangles a region) | 0 |
+| Light probes | none | 0.00 to 0.02 [0.05] | 0.02 to 0.06 [0.05, noise] | 0 | 0 |
+| Packed roughness and wet patches | on (bound by submission) | 0.18 [0.35] | 0.31 to 0.43 [0.5] | 0 | 0 |
+| Reflections: cards (Medium), SSR plus cards (High) | none | 0.00 to 0.25 [0.3] | 0.65 to 1.25 [2.5] | +1 to 3 | 0 / 11.1 MB |
+| Grade LUT | none | 0.02 [0.3] | 0.10 [0.3] | 0 (in the main pass) | 0.75 MB at most |
+| Shafts and motes | none | 0.25 [0.4] | 0.20 [1.0] | +1 (motes) | 0 |
+| Drips, steam, lens drops | caps only | 0.01 to 0.21 | as Medium | +1 or +2 | 0 |
+| Light motion (flicker, sweeps) | on | 0 between passes, 0.01 to 0.06 during one | 0.01 to 0.14 | +1 during a pass | 0 |
+| Glare | none | 0.01 to 0.05 [0.1] | 0.11 to 0.27 [0.3] | +1 tiny (1 x 1 occlusion) | two 1 x 1 targets |
+| Wind | on, 30 Hz | in the region totals | in the region totals | +1, +1 shadow | 0 |
+| Creatures | 20 percent | 60 percent | all | at most +2 | 0 |
+| Clutter | on | CPU 0.05 ms mean a step | same | per prefab surface, inside the region budget | 0 |
+| Audio (CPU, every preset) | shared IR, occlusion every 0.5 s, 6 loops | audio part of a frame under 40 ms at a hand over; occlusion 0.2 ms, foley 0.1 ms a step, music 0.5 ms a frame | same as Medium | none | 0 |
+
 ## Lighting standard (P2B)
 
 Picked by the P2B-004 spike (numbers and reasons in `harness/state/decisions.md`, 2026-10-15 "P2B-004 lighting approach"; raw data in `harness/look_proof/spike/spike.json`, shots beside it). Every P2B lighting task builds on this. High is the ceiling: there is no Ultra preset.
@@ -380,7 +418,9 @@ Picked by the P2B-004 spike (numbers and reasons in `harness/state/decisions.md`
   - Cards (`src/render/reflectionCards.ts`): one instanced mesh a region (1 draw call), no texture. Each emissive practical mesh (each instance, each merged piece) and each `BuiltRegion.reflectionCards` spec (bulbs lit by lights, the vending bodies) is a floor strip covering exactly where it can mirror for the camera, shaded analytically (the mirrored view ray against the emitter's box, a soft falloff stretched up and down with distance, Fresnel, the floor's wet patches softened, the region's puddles), capped at 0.4 (under the bloom threshold). A card fades while a ray from the camera to its emitter is blocked (12 physics rays a frame). High draws them under the SSR at 0.6 of their gain: the SSR's mirror of a lamp lands under the camera as a dot, the card adds the glossy streak.
 - **Colour grade (P2B-010): a procedural 32^3 LUT per grade after the ACES tone map, Medium and High; Low none (tone mapping only).** A grade is lift, gamma, gain, saturation, contrast, a shadow and a highlight tint (luminance kept), toe and shoulder, in display values (`src/render/grade.ts`, data `src/data/grades.json`). Defaults per time of day carry the old per time post saturation (night 1.05, dusk 1.05, dawn 0.9, day 0.72), so the sepia effect's saturation is 1 while the LUT is on; overrides per `region/time/weather` (`*` allowed) fill over the time's default. Chapter 1: den warm shadows and teal highs, kitchen cool green shadows and amber highs, shotengai night magenta shadows and cyan highs, shotengai dawn cold blue shadows and a warm sun, the alley in heavy rain desaturated under sodium. The flashback is neutral (the sepia does that look). Cross-fades: 1.2 s on a connector hand over, 3 s on a weather or time change, a cut on a plain load or an era change; the LUT of the next region is built and uploaded in the background build hook. Every grade keeps near black within 5 points and the mean within 0.03 of the no grade shots (`lookproof.mjs --grades`). Cutscenes and end cards (P7-097) use `RenderSystem.setGradeOverride(keyOrPartialGrade, fadeSec)`.
 - **Not used: a lightmap atlas with UV2.** The texture memory is not there on Medium (den 233 of 256 MB, shotengai_west 255.6), it needs an unwrap after `mergeStaticMeshes` and per instance UVs for prop batches, and an atlas per time of day. Revisit only for one hero region with spare memory.
-- **Stored per region and per time of day:** `src/data/bake/<region>.<time>.bin` holds the vertex bake and the probe grid with a layout hash; a stale hash is ignored at runtime and fails `npm test`. Weather does not change it; a time without a bake falls back to AO only. Brotli or gzip on the wire: the den's vertex data is 698 KB raw, 346 KB gzip.
+- **Stored per region and per time of day:** `src/data/bake/<region>.<time>.bin` holds the vertex bake and `src/data/probes/<region>.<time>.bin` the probe grid (P2B-007 split them: a probes-only bake takes seconds and a visual only prop change does not stale it), each gzip with its own layout hash; a stale hash is ignored at runtime and fails `npm test` (`bakeFiles.test.ts`, `probeFiles.test.ts`, which print the bake command). Weather does not change them; a time without a file falls back to AO only and the flat ambient. Baked at the end of P2B: den night, ramen_kitchen night, shotengai night and dawn, back_alley night and dusk, conn_den_kitchen night (bake files 64 to 115 KB gzip, probe files 18 to 32 KB; every file under the 400 KB cap and every region under 45k added triangles).
+- **Region look passes (P2B-019 to P2B-023).** A look pass tunes only render numbers: light colours (never intensity, reach, decay or place, which the gem reads), `BuiltRegion.look` (`RegionLook`), `aoScale`, `bakeLook`, `exposureBoost`, bake fills, material tints and wet specs, and the region's grade. The gem must read identical at every station before and after (scenarios `ramen_kitchen_look`, `shotengai_look`, `back_alley_look`, `den_bake_light`; max difference 0.000). Iterate on one page with `region('regionLook', {look, aoScale, exposureBoost})`, `region('bake', {look})` and `region('grade', {override, fade: 0})`, then rebuild; prove the step with a same sitting HEAD set (VERIFY.md "Look proof workflow (`lookproof.mjs`)"). Aim for a whole frame difference of 8 to 12 of 255 per pose against HEAD while every look proof pose stays 0.10 to 0.25 mean at night (dawn 0.18 to 0.35). Chapter 1 result: den 7.5 to 12.0, kitchen 7 to 18, arcade 11.6 to 39.5, alley 18.6 to 26.0 of 255 per pose; the arcade needs per time and weather layers (`times`, `weathers`, a slanted dawn key).
+- **Photosensitive rule:** no brightness swing of 0.15 or more of the exposure faster than 3 Hz. Every flicker generator is checked by `flashStats` over 60 s (`flicker.test.ts`); the vending stutter's dips are 0.4 s apart (2.5 Hz) and a guard test keeps `VENDING_FLICKER.gap` at 0.4 s or more (the P2B-026 verifier measured it right at the line). The no flashing setting and reduced motion hold flickers steady and freeze sweeps.
 - **Stealth:** none of this feeds the light gem. `systems/light.ts` samples the light sources, never materials, vertex data or probes (the spike's 8 shots at one held pose all read light 0.284).
 
 **File paths for the tasks that follow.**
@@ -394,6 +434,13 @@ Picked by the P2B-004 spike (numbers and reasons in `harness/state/decisions.md`
 | P2B-010 grade | `src/render/grade.ts` (pure: grade math, LUT, book, keys, fade), `src/render/gradePass.ts` (effect, LUT cache, build hook), `src/data/grades.json`, `harness/bin/gradecheck.mjs` (GPU A/B), `lookproof.mjs --grades`; tests `grade.test.ts`; scenarios `grade_blend`, `grade_low` |
 | P2B-024 shafts | `src/render/volumes.ts` (effect, motes, frame budget), `BuiltRegion.volumes` (den, kitchen, shotengai, back alley data), `attachVolume` (the bike headlight), `harness/bin/volumecheck.mjs` (GPU A/B, shot means); tests `volumes.test.ts`, `src/world/regions/volumes.contract.test.ts`; scenarios `volumes`, `volumes_high`, `volumes_low` |
 | P2B-032 glare | `src/render/glare.ts` (sources, occlusion pass, effect, frame budget), `BuiltRegion.glare` (shotengai, back alley data), `attachGlare` (the bike headlight), `QualityPreset.glare`, `harness/bin/glarecheck.mjs` (GPU A/B, shot means); tests `glare.test.ts`; scenarios `glare`, `glare_medium`, `glare_low` |
+| P2B-008 roughness | `src/render/roughness.ts`, `src/assets/roughnessField.ts`, `harness/bin/webpalpha.mjs`, `harness/bin/roughcheck.mjs`; materials.json `roughnessRange` and friends |
+| P2B-019 to P2B-023 look passes | `BuiltRegion.look`, `aoScale`, `bakeLook`, `exposureBoost` (`src/render/look.ts` `RegionLook`, `regionLookFor`), bake fills (`addBakeFill`), `src/data/grades.json`; scenarios `ramen_kitchen_look`, `shotengai_look`, `back_alley_look`, `region_openings`; `harness/look_proof/head0xx` sheets |
+| P2B-025 drips, steam, lens drops | `src/render/atmosphere.ts` (build hook), `src/render/drips.ts`, `src/world/prefabs/steam.ts`, `src/render/lensDrops.ts`, `BuiltRegion.drips` and `steam`, `QualityPreset.dripDrops`, `steamPuffs`, `lensDrops`, `harness/bin/atmoscheck.mjs`; scenarios `atmosphere`, `atmosphere_low`, `atmosphere_reduced_motion`, `atmosphere_frames` |
+| P2B-026 light motion | `src/render/flicker.ts` (pure generators, `flashStats`), `src/render/lightMotion.ts` (flickers and sweep cards, `setStealthIntensity`), `BuiltRegion.lightMotion`; scenarios `light_motion`, `light_motion_reduced_motion` |
+| P2B-027 wind | `src/render/wind.ts`, `src/world/prefabs/windCloth.ts`, `BuiltRegion.wind`; scenarios `wind`, `wind_low` |
+| P2B-028 creatures | `src/world/creatures/creatures.ts` (pure), `src/world/creatures/creatureSet.ts` (draws, build hook), `BuiltRegion.creatures`, `QualityPreset.creatureShare`; scenarios `creatures`, `creatures_low` |
+| P2B-029 clutter | `src/world/clutter/clutter.ts` (pure seeded sim), `src/world/clutter/clutterSet.ts` (instances), `BuiltRegion.clutter`; scenario `clutter_react` |
 | Spike (reference) | `src/render/lightSpike.ts` (debug only, `region('lightSpike')`), `harness/bin/lightspike.mjs`, `harness/look_proof/spike/` |
 
 **Per preset budget.** GPU caps are the stable cost (`perf.gpuCost.ms`, P2B-102) a feature adds on `den_medium_dpr2` and `den_high_dpr2` (the pinned den view, DPR 2), measured against the same page without it. Memory caps are GPU memory at DPR 2 (`textureMB + renderbufferMB`). A task that goes over its cap fails, or cuts the feature on that preset and says so here.
@@ -410,11 +457,179 @@ Picked by the P2B-004 spike (numbers and reasons in `harness/state/decisions.md`
 | Drips, steam, lens drops (P2B-025) | drips and steam at the Low caps (12 drip instances, 24 puffs), no lens drops | on (32 drip instances, 64 puffs, 6 lens drops) | on (48, 96, 8) | | | 0 MB / 0 MB | built (`atmoscheck.mjs`, same page on/off, Medium DPR 2, load 2.5 to 3.5): shotengai_west +0.01 ms in rain and heavy rain (4.97 ms with everything on, 216 calls: the old per drop meshes are gone), kitchen -0.01, back_alley heavy rain +0.21 (lens drops on); +1 or +2 draw calls a region (drips, steam), no texture |
 | Living world light motion (P2B-026) | on (flickers; sweep cards) | on | on | | | 0 MB / 0 MB | built (same page, sweep card drawn vs hidden at a pass's middle, DPR 2, load 3 to 5): 0 ms between passes (cards hidden, flickers are uniform changes); during a pass Medium +0.01 to +0.02 ms at the perf views (den, shotengai_west, back_alley), +0.05 to +0.06 ms looking at the lit patch (den vault, the arcade roof, the alley mouth); den High +0.01 perf view, +0.14 at the vault; +1 draw call during a pass |
 | Glare (P2B-032) | none | soft: core and halo at 0.7, at most 2 sources, no streak or ghosts | full: core, halo, streak, 3 lens ghosts, at most 3 sources | 0.1 ms | 0.3 ms | 0 MB / 0 MB | built (`glarecheck.mjs`, same page and held step on/off, DPR 2, load 2.3 to 4): den Medium +0.01 to +0.03, den High -0.02 to 0.00 (no source: a branch), shotengai_west Medium +0.03 to +0.04 (2 pendants), back_alley Medium +0.04, looking up at the alley door lamp Medium +0.04 to +0.05, High +0.11 (1 source), the dawn roof panes High +0.23 to +0.27 (3 sources, ghosts; +0.37 with 4, so High draws 3); +1 tiny draw (the 1 x 1 occlusion target) while a source is on screen, two 1 x 1 RGBA8 targets |
-| All new lighting together | 0 | at most 2.8 ms | at most 6.55 ms | | | | AO + bake + probes: 1.14 ms, +14.0 MB / 1.94 ms, +24.6 MB |
+| Wind on cloth and paper (P2B-027) | on (stepped at 30 Hz) | on | on | | | 0 MB / 0 MB | a vertex patch on one merged mesh a region: +1 draw and +1 shadow draw (alley, den), -1 in the arcade (the noren's 4 panels are one mesh now); inside the region totals below, not measured on its own |
+| Creatures (P2B-028) | 20 percent of the authored count | 60 percent | all | | | 0 MB / 0 MB | at most 2 draw calls a region (moth points, cockroach instances), no texture, light or shadow; update CPU capped at 2 ms worst (scenario `creatures`) |
+| Clutter (P2B-029) | on | on | on | | | 0 MB / 0 MB | instances of the scatter (kitchen Medium 109 to 115 calls, arcade 216 to 218); CPU 0.048 ms mean, 0.2 ms worst a step with a full pool of 24 (cap 0.3 mean, scenario `clutter_react`) |
+| All new lighting together | 0 | at most 2.8 ms | at most 6.55 ms | | | | spike AO + bake + probes: 1.14 ms, +14.0 MB / 1.94 ms, +24.6 MB; end of P2B, region totals against phase-P2 (`perf_before_v2.json`), next table |
 
-- Headroom check (today's stable costs): den Medium 3.33 + 2.8 = 6.1 ms; den High 5.97 + 6.55 = 12.5 ms; shotengai_west High 7.34 + 6.55 = 13.9 ms. All stay under the 16.6 ms warn line.
+- Headroom check (planned, P2B-004): den Medium 3.33 + 2.8 = 6.1 ms; den High 5.97 + 6.55 = 12.5 ms; shotengai_west High 7.34 + 6.55 = 13.9 ms. All stay under the 16.6 ms warn line.
+- Measured at the end of P2B (stable `gpuCost.ms` at DPR 2, the look proof perf views, `lookproof --perf`, each row against the phase-P2 baseline `perf_before_v2.json`; from `harness/look_proof/perf_p2b019b.json`, `perf_p2b020.json`, `perf_p2b021.json`, `perf_p2b022.json`). Low builds none of the new lighting, so its rows stay at the baseline (den 1.76 ms, kitchen 1.06, shotengai_west 3.32, back_alley 0.85).
+
+| View | Medium phase-P2 | Medium end of P2B | High phase-P2 | High end of P2B | Calls, triangles, GPU MB (Medium / High) |
+|---|---|---|---|---|---|
+| den | 3.71 ms | 4.23 ms | 7.11 ms | 7.61 ms | 144, 384k, 231.7 MB / 239, 667k, 317.9 MB |
+| den_hub | 4.14 ms | 4.69 ms | 8.11 ms | 5.24 ms | 147, 560k, 231.7 MB / 232, 842k, 256.5 MB |
+| ramen_kitchen | 3.00 ms | 3.60 ms | 7.65 ms | 6.89 ms | 108, 213k, 237.8 MB / 176, 345k, 333.0 MB |
+| shotengai_west | 8.35 ms | 4.58 ms | 14.65 ms | 9.10 ms | 227, 283k, 254.0 MB / 355, 442k, 344.0 MB |
+| back_alley | 2.72 ms | 3.54 ms | 4.70 ms | 6.72 ms | 128, 204k, 205.9 MB / 130, 209k, 289.2 MB |
+
+  Every row is inside the budgets (Medium 250 calls, 600k triangles, 256 MB; High 500, 1.0M, 384 MB; 16.6 ms) on an idle M2 Pro. The P2B-003 cuts paid for the arcade and the hub; the added lighting costs 0.5 to 0.8 ms on Medium and up to 2 ms on High. The drips, light motion, wind, creature, clutter and glare rows were measured after these sets (their own rows above); each adds at most 0.3 ms on any measured view (glare's dawn roof on High +0.27 is the largest; its alley lamp on Medium read +0.12 against the 0.1 cap once under load). P2B-034 remeasures the whole set into `perf_after.json`.
 - Medium texture memory is the binding limit. P2B-005 fit the AO by making the post output buffer 8 bit sRGB: shotengai_west Medium went from 255.6 to 253.7 of 256 MB with the AO on, the den from 233.3 to 231.4. P2B-008 packing must still free, not add. Draw call and triangle budgets are unchanged (Medium 250 and 600k, High 500 and 1.0M).
 - Low builds none of these targets or attributes (texture memory on a Low page is not higher than before).
+
+## Audio standard
+
+Built in P2B-011 to P2B-018 (decisions.md, 2026-10-16 entries). The verifier cannot hear, so every rule below is a number `debug.audio` reads (VERIFY.md "Audio probe (`debug.audio`, P2B-011)"); sound tasks are self-check tier. Every sound has a procedural placeholder, and a delivered file replaces it by id with no code change.
+
+### Mixer
+
+- **One graph per context.** `AudioBus` (`src/audio/audioBus.ts`) makes the AudioContext at the first user gesture, never before. Channels: master, music, sfx, voice, ambience. Every sound goes through one master bus: master gain, the limiter chain (below), an `AnalyserNode` (the meter), the speakers. Channel and master volumes multiply into each sound's gain; `mute=1` zeroes the master gain (the negative control).
+- **Who decodes what.** Ambience loops and music are fetched and decoded by the mixer (`AudioBufferSourceNode`), so they follow distance, occlusion, the reverb send and volume. Delivered sfx and voice files still play through Howler's one master gain (one 0.25 reverb send, no per source occlusion filter yet); synthesized sfx, foley and one-shot takes go through the full graph.
+- **Ambience mixer** (`src/audio/ambience.ts`, `bus.ambience`). Its listener is the camera (position and horizontal view); the probe's own `listener` stays on the rat's feet. A point loop's gain is 1 within 20 percent of its radius R, then `(R/d - 1) / 4` (inverse distance), 0 at R; its pan is a `StereoPannerNode` (equal power) from the camera yaw. A bed (radius 15 m or more, or `bed: true`) has no position: full to 70 percent of its radius, one loop per id, a slow pan drift of 0.3 over 23 s. Only sources in range play. Fades are 0.8 s equal power on the wall clock; a region swap cross-fades (the old loops' distance and pan freeze while they fade); quit to title drops every loop.
+- **Placeholders.** A missing ambience file plays a procedural loop by id class (`src/audio/placeholders.ts`: rain, wind, crowd, hum, simmer, drips, rumble, birds, crackle; mono 22.05 kHz, 2 to 4 s, never the blip). A missing one-shot plays an `oneShotSynth.ts` take; a missing music id a procedural stem (`placeholderMusic.ts`).
+
+### Ambience data format (`src/data/ambience.json`)
+
+Per region (and per connector) three lists, read by `src/audio/ambienceData.ts` and merged with any `BuiltRegion.ambience`:
+
+```json
+"den": {
+  "beds":  [{ "id": "sfx_amb_den_traffic_far", "pos": [0.5, 2.4, 0], "radius": 20, "bed": true, "gain": 0.35 }],
+  "spots": [{ "id": "sfx_amb_sewer_drips", "pos": [2.3, 0.0, 1.5], "radius": 3, "low": false }],
+  "oneShots": [{ "id": "sfx_amb_drip_plop_drain", "min": 4, "max": 9, "box": [[0.6, 0, -1.8], [2.5, 0, 1.8]],
+                 "gain": [0.3, 0.6], "radius": 4, "dur": 0.7 }]
+}
+```
+
+- Source fields: `id` (in `harness/requests/sfx.json`), `pos` (world m of the region's layout), `radius` (m), `gain`, `bed`, `note`; conditions `when: {time: [...], weather: [...]}`, `rain: true` (gain times the weather's rain: clear 0, rain 0.6, heavy rain and storm 1.0, eased at 0.25 a second, so a weather change swells it smoothly), `low: false` (left out on Low), `env` (a one-shot's swell envelope the loop follows: the train rumble).
+- One-shot fields: `id`, `min` and `max` (seconds between plays), `box` (where the position is drawn), `gain` range, `radius` (the rat must be within it, else the draw is skipped), `dur` (the take's length). They run on sim time with a seeded stream per id and load (`OneShotScheduler`, `src/audio/oneShots.ts`): the first play within 0.1 to 1 of `min`, then `min` to `max` after the last draw, never two at once from one id. The train is the one with a swell: its rumble bed rises over 40 percent and falls over 60 percent of 8 to 14 s, and the light motion's train band peaks on the same moment (`ambience:peak`).
+- Rules: at most 12 live loops per region variant (6 on Low), every region has a quiet far bed besides the rain (no region reads bare silence), the meter reads -45 to -18 dBFS in every variant (Chapter 1: -40 to -26), rain loops swing 0.82 to 1.18 with the region's wind gust (`windRainGainAt`, never the `rain` level). Positions tied to the layout are checked against its constants (`ambienceData.test.ts`).
+
+### Reverb spaces (`src/audio/reverb.ts`)
+
+One wet bus. Each region declares `reverb` (also in regions.json); the IR is procedural (decaying shaped noise, sliding damping, pre-delay, early reflections and the space's own flutter, slap or comb), made once per space in the region build hook, the ConvolverNode two frames after the swap. The level of a space is its wet return.
+
+| Space | Used by | RT60 | Pre-delay | Damping (start to tail) | Wet return | Character |
+|---|---|---|---|---|---|---|
+| `kitchen` | ramen_kitchen | 0.7 s | 8 ms | 9500 to 6500 Hz | 0.35 | small tiled steel room: bright, a dense cluster of early tile reflections |
+| `vault` | den | 1.6 s | 20 ms | 2600 to 1300 Hz | 0.6 | concrete and brick vault: long and dark |
+| `arcade` | shotengai | 1.3 s | 15 ms | 6500 to 3400 Hz | 0.5 | long hall under glass: a 45 ms flutter between the shop fronts |
+| `alley` | back_alley | 0.5 s | 5 ms | 7500 to 4800 Hz | 0.28 | narrow and open to the rain: an 85 ms slap off the far wall |
+| `pipe` | conn_den_kitchen | 0.9 s | 3 ms | 8500 to 5200 Hz | 0.48 | a 33 cm pipe: a 1.9 ms comb (feedback 0.55) |
+| `low_shared` | every region on Low | 0.6 s | 6 ms | 6000 to 4000 Hz | 0.3 | one short IR for all |
+
+- Sends (`SEND`): footsteps 0.3, impacts 0.35, voices 0.15, ambience 0.1, other sfx 0.25, music none.
+- Cross-fades: 1.0 s on a region swap, 0.6 s into or out of a connector, the wet level moving in a straight line (monotonic through den > pipe > kitchen); at most 2 ConvolverNodes alive (a third swap drops the oldest). Low: the shared IR and no fade. Debug regions without `reverb` are dry.
+- A new space type: add it to `SPACES` with its RT60, damping and wet level (the kitchen tail must stay longer than the alley's by the RT60 ratio, `audio_reverb`), and to the `ReverbSpace` type.
+
+### Occlusion (`src/audio/occlusion.ts`)
+
+Only what the player hears; guards still hear through `systems/noise.ts`.
+
+- A fan of 3 rays (weights 0.5, 0.25, 0.25) from the camera to the source through the physics world (the camera's query groups: no rat, AI, items or triggers); the blocked thickness on each ray (`PhysicsWorld.soundThickness`) sets occlusion = thickness / 0.15 m (full at 15 cm). Colliders whose second largest extent is under 0.3 m (poles, cables) are ignored; a collider holding either end is skipped (the fridge round its own hum). `BuiltRegion.soundOccluders` adds mass that has no collider (the earth over the den's vault).
+- Occlusion 0 to 1 maps to a low-pass from 20 kHz to 700 Hz (log scale) and a drop from 0 to -9 dB, smoothed 90 percent in 0.15 s.
+- Budget: at most 8 rays a frame (5 for loops), loops re-tested every 0.25 s (0.5 s on Low), a positioned one-shot tested when it starts, anything within 0.6 m of the rat open; occlusion CPU at most 0.2 ms a frame (`audio_occlusion`).
+
+### Claw foley (`src/audio/foley.ts`, `src/actors/player/foley.ts`)
+
+Every foot plant of the gait (the planner's touch downs, read per render frame) plays a step on the surface under that foot. The noise events stay on the distance based `StepCounter`, so the stealth balance never moves.
+
+| Surface | Step id (`_a`, `_b`, `_c`) | Wet in rain | Landing and skid family | Noise loudness (`SURFACE_INFO`) | Placeholder take |
+|---|---|---|---|---|---|
+| tile | `sfx_rat_step_tile` | `sfx_rat_step_tile_wet` | solid | 1.0 | tile tick |
+| metal | `sfx_rat_step_metal` | | metal | 1.4 | metal ping |
+| wood | `sfx_rat_step_wood` | | solid | 0.7 | wood knock |
+| concrete | `sfx_rat_step_concrete` | `sfx_rat_step_concrete_wet` | solid | 0.8 | concrete scratch |
+| gravel | `sfx_rat_step_gravel` | | solid | 1.1 | gravel scratch |
+| cloth | `sfx_rat_step_cloth` | | soft | 0.25 | cloth rustle |
+| cardboard | `sfx_rat_step_cardboard` | | soft | 0.35 | cardboard rustle |
+| paper | `sfx_rat_step_paper` | | soft | 0.3 | paper rustle |
+| water | `sfx_rat_step_water` | | water | 0.6 | water splash |
+
+- Gain by the gait's speed class: sneak 0.35, walk 0.7, gallop 1.0 (at least 3 dB apart); jitter: pitch 1 +- 0.06 (seeded stream), gain 1 +- 0.05 (golden ratio sequence, zero mean); round robin over the three variants with one picker for the whole game (no id twice in a row).
+- Other ids: landings `sfx_rat_land_<solid|metal|soft|water>` at gain 0.3 + 0.5 sqrt(fall m) (capped 1.3; rolls and hard landings keep `sfx_rat_land_roll`, `_hard`), skids `sfx_rat_skid_<solid|metal|soft>` (water: wading), climbs `sfx_rat_climb_<metal|wood|cloth>` one a second, `sfx_rat_ledge_grab`, `sfx_rat_ledge_pullup`, `sfx_rat_balance` (0.6 of a step), `sfx_rat_wade_water`, `sfx_rat_gnaw_bite` every 0.16 s, `sfx_rat_rustle` every 0.35 s in a squeeze.
+- `BuiltRegion.foleySpots`: foley-only puddles (`water`) and grates (`metal`), ellipses on the floor with no collider (a collider would move the noise surface and the probe hash).
+- Nothing plays airborne, while the sim is held or in a cutscene. CPU at most 0.1 ms a step (measured about 0.025, `region('foley', {bench})`).
+
+### Music layers and states (`src/audio/music.ts`, `musicPlayer.ts`, `placeholderMusic.ts`)
+
+The director is pure and reads only state (the scene, the chapter, a cutscene's `music`, the AI states within the HUD eyes' 12 m, the chapter card, dialogue and stingers); nothing in gameplay changes.
+
+| Scene | Track |
+|---|---|
+| title | `mus_title` |
+| den hub, results (the way home) | `mus_den_theme` |
+| cooking | `mus_cooking` |
+| flashback | `mus_flashback` |
+| mission | the chapter's stealth bed (`mus_stealth_ch1`, Chapter 2 `mus_stealth_ch2`) with `mus_tension_layer` and `mus_chase` |
+| cutscene | its def's `music` (CH1_end `mus_sakazuki`; null is silence; unset keeps the bed before it, without layers) |
+| debug region outside a mission | none |
+
+A scene's new bed fades in over 1.5 s, the old one out over 1 s. In a mission the worst AI state in view sets the mood:
+
+| Mood | AI states | Bed | Tension | Chase |
+|---|---|---|---|---|
+| calm | none above calm | 1 in 2 s | 0 in 3 s | 0 in 2 s |
+| suspicious | suspicious, stirred | 1 in 1.5 s | 0.5 in 1.5 s | 0 in 1 s |
+| investigating | investigate, awake, a search before any alert | -3 dB in 1.5 s | 1 in 1.5 s | 0 in 1 s |
+| alert | alert, crouch | 0 in 1 s | 0.5 in 1 s | 1 in 0.6 s |
+| chase | chase, pounce, land, caught | 0 in 1 s | 0.5 in 1 s | 1 in 0.6 s |
+| hidden | calm or a search after an alert or a chase | 1 in 3 s | 0 in 4 s (the tension tail) | 0 in 3 s |
+
+- Ramps are linear in gain from the gain at the change. A layer that enters mid bar starts at once with its playhead on the bed's bar grid (offset = time since the bed's bar 1, modulo its loop); every stem shares one grid.
+- Stingers (`sfx_stinger_fail` on a catch, the complete stinger on `mission:results`, `sfx_stinger_chapter` on the chapter card, the detected stinger) play on the music channel without distance.
+- Placeholder stems: lo-fi noir sketches in D, mono 22.05 kHz, seeded, looping on the bar grid, rendered in idle slices (pieces of 4096 work units, slices of about 2.5 ms, none over 4 ms); music CPU under 0.5 ms a frame.
+
+### Ducking and the limiter
+
+- Dialogue ducks the music 6 dB (in 0.12 s, back in 0.4 s; it is back within 0.5 s of the line's end; a line with no end event stops ducking after twice its length plus 1 s). A stinger ducks the ambience 3 dB (in 0.05 s, back in 0.5 s). Sfx never duck.
+- Master limiter: a DynamicsCompressor at threshold -3 dB, ratio 12, knee 0, attack 2 ms, release 0.2 s, then a trim of 10^(-1.65/20) that cancels its built in makeup gain (the mix under the threshold plays at its own level), then a WaveShaper soft ceiling (identity under -3 dBFS, a tanh knee, never above -1.14 dBFS), so nothing ever passes -1 dBFS. Measured: the loud case (the chase, 8 hard landings and 2 stingers at every volume 1) peaks at -1.45 dBFS with 6.3 dB of reduction; normal play -10 to -11 dBFS; bed, tension and chase together under -3 dBFS after the limiter.
+
+### Preset scaling
+
+| | Low | Medium | High |
+|---|---|---|---|
+| Reverb | one shared 0.6 s IR, no cross-fade | one IR per space, cross-fades | as Medium |
+| Occlusion | loops re-tested every 0.5 s | every 0.25 s, 8 rays a frame | as Medium |
+| Ambience | at most 6 live loops, `low: false` sources off | at most 12 | as Medium |
+| Foley, one-shots, music, ducking, limiter | on | on | on |
+
+Frame rule for every audio check: the audio part of a frame (main.ts frame part `audio`: `AudioBus.frame` and the ambience step work) stays under 40 ms round a hand over, and a frame's own work (less the render call) under 100 ms.
+
+## New region checklist: look and sound
+
+Do it all in one pass when a region is built (STYLE_BIBLE "Look and life standard" has the per preset table and the grade table). Each step names the data field; every field is optional, so leaving one out turns the feature off.
+
+1. **Lights the gem reads first.** Place and set the intensity and reach of every practical for stealth (TECH "Stealth balance", the light gem). From here on only their colours change.
+2. **Reverb:** `reverb` on the build and in the region's regions.json entry (`kitchen`, `vault`, `arcade`, `alley`, `pipe`, or a new space in `SPACES`).
+3. **Ambience:** a `src/data/ambience.json` entry with a far bed, the rain beds (`rain: true`), 3 to 6 spots at the things that hum, drip or simmer, and one-shots; at most 12 live loops (6 on Low). Register new ids with `assets.mjs sfx-add`.
+4. **Foley and occlusion:** every floor collider has its surface; `foleySpots` for puddles and grates; `soundOccluders` for solid mass with no collider.
+5. **Bake:** merge the statics (`mergeStaticMeshes`), mark swaying or moving meshes out of the targets, `userData.bakeTess` on big surfaces of a large region, `addBakeFill` where a dark corner needs a spill, then `node harness/bin/bakelight.mjs <region> --time <time>` for each night, dusk or dawn time it plays. Add a `PROBE_SPACING` entry for a small room or a narrow space.
+6. **Look:** `look` (`RegionLook`, with `times` and `weathers` layers when one region serves several), `aoScale`, `bakeLook`, `exposureBoost`, `wetFloor`, `reflectionCards` for bulbs lit only by lights.
+7. **Grade:** a `grades.json` entry per `region/time/weather`, started from the closest Chapter 1 grade; run `lookproof.mjs --grades --shoot`.
+8. **Atmosphere:** `volumes` (lamps, grates, windows that would show a beam), `drips`, `steam`, `glare` (lamps a rat height camera looks into, the low sun).
+9. **Living world:** `lightMotion` (flickers on things that really buzz, sweeps where cars or trains pass), `wind` (cloth and paper; nothing the rat climbs or balances on; add the region's exposure to `WIND_REGION_SCALE`, default 0.3), `creatures` (moths at lamps, cockroach floor zones), `clutter` (the reacting share of the scatter; mission props and items never).
+10. **Prove it:** add the region's views to `harness/look_proof/poses.json` (3 poses a view), shoot a same sitting HEAD set and the new set, check the gem at the stealth stations (a `<region>_look` scenario), run the `*check.mjs` tools for the features it uses against the caps in "GPU ms per feature, per preset", and `audio_regions` for its variants. Rubric 18 to 21 in VERIFY.md.
+
+Spot check of Chapter 1 (P2B-033):
+
+| Field | den | ramen_kitchen | shotengai | back_alley |
+|---|---|---|---|---|
+| `reverb` | vault | kitchen | arcade | alley |
+| ambience.json entry | yes | yes | yes | yes |
+| bake and probe files | night | night | night, dawn | night, dusk |
+| `look`, `aoScale`, `bakeLook`, `exposureBoost` | yes | yes | yes | yes |
+| grade key | `den/night/*` | `ramen_kitchen/night/*` | `shotengai/night/*`, `/dawn/*`, `/night/heavy_rain` | `back_alley/night/*`, `/night/heavy_rain`, `/dusk/*` |
+| `volumes` | grate, hatch | window, fridge slot | sodium pendants, dawn roof | door lamp |
+| `drips` / `steam` | drips | steam | both | both |
+| `glare` | none (no lamp a rat looks into) | none | pendants, dawn roof panes | door lamp |
+| `lightMotion` | candles, headlights through the grate | failing tube | neon, vending display, train band | TV, headlights across the mouth |
+| `wind` (`WIND_REGION_SCALE`) | stall skirt, valance (0.1) | noren strips (0.12) | noren, lanterns, flyers (0.8) | laundry, flyers (1.0) |
+| `creatures` | moths at Denki's bench lamp | cockroaches | moths at the pendants (night, dusk) | moths at the door lamp, cockroaches |
+| `clutter` | none | yes | yes | none |
+| `reflectionCards` | bulbs and flames lit by lights | none (practicals give theirs) | vending bodies, tobacco cup and strip | AC LEDs, the lamps (cold ones at a lower gain) |
+| `foleySpots` | yes | yes | yes | none |
+| `soundOccluders` | the vault mass | none | none | none |
 
 ## Conventions
 

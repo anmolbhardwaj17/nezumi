@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Flicker, flashStats, neonBuzzStarts, NEON, STEADY, SweepSchedule, sweepEnvelope, tubeStutter, tubeStutterStealth, TvScreen, type FlickerKind } from './flicker';
+import { Flicker, flashStats, neonBuzzStarts, NEON, STEADY, VENDING_FLICKER, SweepSchedule, sweepEnvelope, tubeStutter, tubeStutterStealth, TvScreen, type FlickerKind } from './flicker';
 
 const DT = 1 / 240;
 const SECONDS = 60;
@@ -39,6 +39,15 @@ describe('flicker generators (P2B-026)', () => {
     const st = flashStats(lum, DT, 0.15);
     expect(st.maxRate).toBeLessThanOrEqual(3);
     expect(st.maxPerSecond).toBeLessThanOrEqual(6);
+  });
+
+  it('guard (P2B-033): the vending stutter keeps its dips at least 0.4 s apart (2.5 Hz, under the 3 Hz rule)', () => {
+    // The P2B-026 verifier measured the stutter right at 3 flashes a second over 120 s of seeds: there is no margin, so a
+    // shorter gap must never come in through a tuning change.
+    expect(VENDING_FLICKER.gap).toBeGreaterThanOrEqual(0.4);
+    expect(1 / VENDING_FLICKER.gap).toBeLessThanOrEqual(2.5);
+    // Each dip (plateau plus its two edges) ends well before the next starts.
+    expect(VENDING_FLICKER.dur + 2 * VENDING_FLICKER.edge).toBeLessThan(VENDING_FLICKER.gap);
   });
 
   it('a later minute is safe too (the schedules are not front loaded)', () => {

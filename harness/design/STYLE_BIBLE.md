@@ -56,6 +56,71 @@ Night is moody, never unplayable. The rat, the floor around it and the next obje
 - **Motivated practicals**: a region must still carry its own sources that explain the light: wall lamps (`prefabs/lamp.ts wallSconce`), signs, vending glow, lanterns. Put at least one near the start and one near each objective. The finish or goal gets a distinct colour (teal) so it reads from far away.
 - Keep the light count low (non-shadow point lights only, about 8 live at once) and draw calls under 250.
 
+## Look and life standard (P2B)
+
+What the P2B phase built for Chapter 1 (den and hub, ramen kitchen, shotengai arcade, back alley, the den kitchen pipe) is the standard for every later region. A region gets all of it from a few lines of data; the systems are shared. Code, numbers and costs: TECH.md "Lighting standard (P2B)", "Audio standard" and "New region checklist: look and sound". Checks: VERIFY.md rubric items 18 to 21 and "Look proof workflow (`lookproof.mjs`)".
+
+Three rules hold for all of it:
+
+- **Render only.** Nothing here feeds the light gem, perception or noise. A look pass changes light colours and render numbers (bake, bake fills, AO, environment, fog, follow fill reach, exposure, grade), never the intensity, reach or place of a light the gem reads. Flickers on a gem light keep feeding the gem their old numbers (`setStealthIntensity`). Creatures and clutter never block a route; clutter makes only its own tiny `clutter` noise.
+- **Photosensitive safe.** No brightness swing of 0.15 or more of the exposure faster than 3 Hz (two swings the same way at least 1/3 s apart; `flashStats` in `src/render/flicker.ts` checks every generator). The vending stutter sits at 2.5 Hz (dips 0.4 s apart, a guard test keeps it there). "Lightning flashes" off and reduced motion hold every flicker steady, freeze sweeps in place, slow the glare's ease, calm the creatures and turn off camera raindrops.
+- **Readable.** Every look keeps the readability floor above (lightcheck 0.06 FAIL, 0.09 WARN; good night shots 0.10 to 0.25). Nothing large blooms (rubric 11), shafts and glare never wash the frame (rubric 20).
+
+### Per preset features
+
+| Feature | Low | Medium | High |
+|---|---|---|---|
+| Screen space AO (N8AO, radius 0.15 m) | off | half resolution | half resolution |
+| Vertex bake (AO plus one bounce, bake fills) | off | on | on |
+| Light probes for characters (rat, humans) | off (flat ambient) | on | on |
+| Packed roughness and wet patches | on | on | on |
+| Wet reflections | none | reflection cards | half resolution SSR, cards under it at 0.6, planar hero puddles |
+| Colour grade (3D LUT) | none (tone mapping only) | on | on |
+| Light shafts and dust motes | none | on, 120 motes | on, 300 motes |
+| Drips and steam | 12 drip instances, 24 puffs | 32, 64 | 48, 96 |
+| Camera raindrops (heavy rain, outdoors) | none | 6 | 8 |
+| Glare on bright lamps and the low sun | none | soft: core and halo at 0.7, at most 2 sources | full: core, halo, streak, 3 lens ghosts, at most 3 sources |
+| Flicker and light sweeps | on | on | on |
+| Wind on cloth and paper | on, stepped at 30 Hz | on | on |
+| Moths and cockroaches | 20 percent (at least one) | 60 percent | all |
+| Reactive clutter | on | on | on |
+| Ambience loops | at most 6 live, `low: false` sources off | at most 12 | at most 12 |
+| Reverb | one shared short IR, no cross-fade | one IR per space, cross-fades | same as Medium |
+| Occlusion | loops re-tested every 0.5 s | every 0.25 s, at most 8 rays a frame | same as Medium |
+| Foley, music, ducking, limiter | on | on | on |
+
+### A new region in a few lines of data
+
+Every field below is on `BuiltRegion` (`src/world/region.ts`) unless named otherwise; each is optional and off when left out. The checklist in TECH.md walks through it in order.
+
+- **AO:** on by default; `aoScale` sets its strength (Chapter 1: x1.5 to x1.6).
+- **Bake:** merge the hand built statics with `mergeStaticMeshes` (they become bake targets; prop batches only occlude), add `addBakeFill` markers where a dark corner needs a motivated spill, set `userData.bakeTess` on big surfaces of a large region, then run `node harness/bin/bakelight.mjs <region> --time night` (and each other time it plays). `bakeLook` tunes the bounce and AO curve.
+- **Probes:** come with the bake run (`--probes-only` after moving colliders or lights). A room the rat explores closely or a narrow space adds its grid to `PROBE_SPACING` (`src/render/probeData.ts`; default 1 m across, 0.5 m up).
+- **Reflection cards:** automatic for every emissive practical; `reflectionCards` adds a bulb lit only by a light; `wetFloor` says the floor gets wet with the weather.
+- **Look and grade:** `look` (`RegionLook`: environment, hemisphere ground, fog, bloom, fill, fill reach, vignette, key direction, exposure scale, with `times` and `weathers` layers), `exposureBoost`, and one `grades.json` entry per `region/time/weather` (table below).
+- **Volumes:** `volumes`, a cone or box per lamp, grate or window that would show its beam in damp air.
+- **Drips and steam:** `drips` (a leak, a broken pane, a gutter), `steam` (a pot, a vent, a hood).
+- **Glare:** `glare`, the lamps and the low sun a rat height camera may look into.
+- **Light motion:** `lightMotion`, flickers (neon, a display, a TV, a failing tube, candles) and sweeps (headlights, a train band).
+- **Wind:** `wind`, the cloth and paper that sway (noren, laundry, lanterns, flyers), merged into one mesh.
+- **Creatures:** `creatures`, moth swarms at lamps and cockroach floor zones.
+- **Clutter:** `clutter`, the reacting share of the region's scatter (caps, coins, receipts, butts).
+- **Sound:** `reverb` (the space type, also in regions.json), the region's beds, spots and one-shots in `src/data/ambience.json`, `foleySpots` for puddles and grates, `soundOccluders` for solid mass without a collider.
+
+### Chapter 1 grades (starting points)
+
+Grades live in `src/data/grades.json` (P2B-010). Tints keep luminance: only their hue and amount count, and an amount caps at 0.25. Every grade keeps near black within 5 points and the mean within 0.03 of the no grade shots (`lookproof.mjs --grades`). A later region starts from the Chapter 1 grade whose mood it shares, then tunes it on its own look proof poses.
+
+| Key | Mood | Saturation | Contrast | Shoulder | Shadow tint (amount) | Highlight tint (amount) | Start point for |
+|---|---|---|---|---|---|---|---|
+| `den/night/*` | warm lived in home, cold accents | 1.02 | 1.10 | -0.12 | burnt orange #a8501e (0.13) | teal #2ee6d6 (0.24, grey 0.15) | warm, lamp lit interiors (`kurosawa_hq` tatami office) |
+| `ramen_kitchen/night/*` | cold steel canyon | 1.06 | 1.05 | -0.10 | green #2f9a64 (0.10) | amber #ff9a3c (0.14) | tiled and steel interiors under tubes (`konbini`, `sento`, `kujo_facility`) |
+| `shotengai/night/*` | neon noir street | 1.10 | 1.06 | 0 | magenta #c040d0 (0.11) | cyan #2ee6d6 (0.10) | lit streets and halls at night (`pachinko`, `gadoshita`, `koban`) |
+| `shotengai/dawn/*` | cold dawn, warm low sun | 0.85 | 1.04 | 0 | blue #4d7fd0 (0.16) | warm #ffb565 (0.12) | dawn exteriors (`fish_market` at dawn) |
+| `back_alley/night/heavy_rain` | washed out storm, one sodium lamp | 0.50 | 1.05 | 0 | slate #3a5670 (0.10) | sodium #ff9e3d (0.05) | storm and heavy rain exteriors (`harbor`, `rooftops`) |
+
+Also in Chapter 1: `shotengai/night/heavy_rain` (saturation 0.72, navy #3a4a78 0.08, pale cyan #9fd8e0 0.05), `back_alley/night/*` (0.68, slate 0.09, sodium 0.05), `back_alley/dusk/*` (0.88, #4a5a88 0.08) and `conn_den_kitchen/night/*` (dark teal tunnel: 0.96, contrast 1.06, shoulder -0.08, teal #2a8aa8 0.11, pale cyan #9fe0ea 0.08; the start point for `storm_drains` and the `subway` tunnels). Time defaults (`times`) carry the old per time saturation: night 1.05, dusk 1.05, dawn 0.9, day 0.72. The flashback stays neutral (the sepia does that look).
+
 ## Weather
 
 - **rain**: instanced rain streaks near camera, splash particles on surfaces, wet material variant (roughness down, darker albedo), puddles with reflection (cheap: env map + planar for hero puddles on high preset).
@@ -104,7 +169,7 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 ### Den and hub (night; lighting, P2B-019)
 
 - Mood: a warm, lived-in home under the street. Candle and lantern pools are the brightest things in the room and the brick between them falls off into warm dark. Cold light comes in only at a few places and reads teal or cyan against the warm room: the grate over Tetsu's mat (cyan moonlight on the mat, the floor and the wall under it), the hatch lamp (the clan's teal door light, which also rims the brick round the hatch), Denki's bench lamp and the culvert leak. In M01 the drain bulb turns teal as the water rises and is the brightest cold thing in the den, so the flood reads from across the room.
-- How it is lit: the same 9 point lights as before (never more; the follow rim is tinted, never added). Only colours changed, never intensity, reach or place, so the light gem is the same at every spot. The candles reach far, so the falloff comes from the surfaces and the render aids: soot dark wall brick (a brown tint, about 0.62 of the texture, a little less red; the pier and the vault 0.68), deeper brick relief, half the flat environment light and a follow fill that reaches 2 m (the rat and the floor round it, not the far walls). A higher exposure then lifts the candle and lantern pools above where they were, so the room reads as bright pools and dark brick, not as a darker room. The pools also come from the baked bounce kept close to each light (`DEN_LOOK.bake`), the grounding from AO and the baked AO, and the openings, the ladder, the grate pool and the hatch rim get bake only fills (no runtime cost, no gem change).
+- How it is lit: the same 9 point lights as before (never more; the follow rim is tinted, never added). Those lights changed only their colours, never their intensity, reach or place, so the light gem is the same at every spot. What did change are render only numbers the gem never reads: the bake fill intensities, the follow fill's reach, the exposure boost, the bake look, the AO strength and the grade (attempt 2). The candles reach far, so the falloff comes from the surfaces and the render aids: soot dark wall brick (a brown tint, about 0.62 of the texture, a little less red; the pier and the vault 0.68), deeper brick relief, half the flat environment light and a follow fill that reaches 2 m (the rat and the floor round it, not the far walls). A higher exposure then lifts the candle and lantern pools above where they were, so the room reads as bright pools and dark brick, not as a darker room. The pools also come from the baked bounce kept close to each light (`DEN_LOOK.bake`), the grounding from AO and the baked AO, and the openings, the ladder, the grate pool and the hatch rim get bake only fills (no runtime cost, no gem change).
 - Cold accents: the hatch lamp throws a tight teal rim on the hatch's jambs and sill, and the grate's moonlight makes a cyan pool on the open floor in front of Tetsu's mat (it shows in the talk two-shot as the cool floor round Haru). Look proof view `den_east` frames both.
 - Grade: warm burnt orange shadows (0.13), teal on the brightest highs (0.24, the most the grade takes), contrast 1.1 and a small lift on the very top so the pools glow. A warm dark haze fills the far vault; the vignette is a little closer than the street's.
 - Clan lanterns and LED beads stay small emissives that bloom; nothing large blooms (rubric 11). Hub talk two-shots stay readable: the speaker's face is lit by the candle on the mat or the probe fill, never in silhouette. Tetsu's tatami is an older, darker straw so the two-shot stays under 0.25 mean.

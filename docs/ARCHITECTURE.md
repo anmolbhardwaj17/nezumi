@@ -130,6 +130,61 @@ Physics wiring: `RegionRuntime.load` builds a `PhysicsWorld` from `built.collide
 | `src/world/regions/test_room.ts` | Adds human scale furniture (`TEST_ROOM_FURNITURE`: table with legs, chair, 1.8 m fridge, crates) and poses `under_table`, `towering`. |
 | `src/world/regionRuntime.ts` | Debug commands `cameraPlace`, `cameraAim`, `cameraInfo`, `cameraSettings`, `cameraShot`. Scenarios `camera_poses` (7 shots, each must report `clear`) and `camera_settings` (sensitivity ratio, invert flips). |
 
+## Look and life module map (P2B)
+
+One row per module the P2B phase added or made the standard (STYLE_BIBLE "Look and life standard", TECH "Lighting standard (P2B)", "Audio standard", "New region checklist: look and sound"). The detailed rows are in "Source map" above and in "Mission runtime, save, dialogue, audio (P1-009)"; this table is the index. Every module under `src/render`, `src/audio`, `src/world/clutter` and `src/world/creatures` must be named in this file and in docs/READ_MAP.md (`harness/bin/docpaths.test.mjs`). Everything here is render or sound only: none of it feeds the light gem, perception or noise (clutter makes only its own `clutter` noise).
+
+| Path | What | Region data | Probe and check |
+|---|---|---|---|
+| `src/render/grade.ts` | Grade math (pure): lift, gamma, gain, saturation, contrast, luminance kept tints (`grey`), toe, shoulder; 32^3 LUT; the book of `region/time/weather` keys; fades; `GradeLift` | `src/data/grades.json` | `region('grade')`, `gradecheck.mjs`, `lookproof.mjs --grades`; `grade_blend`, `grade_low` |
+| `src/render/gradePass.ts` | `GradeEffect` after the ACES tone map in the main EffectPass, LUT cache, the build hook that builds and uploads the next region's LUT, cross-fades (1.2 s connector, 3 s weather or time) | as above | as above |
+| `src/render/ao.ts` | Lean N8AO screen space AO at half resolution (Medium, High), composited first in the main pass, sparing emissives and thin things | `aoScale`, `ao` | `aocheck.mjs`, `?ao=off` |
+| `src/render/bake.ts` | Vertex bake runtime: the build hook, the attribute, the `lights_fragment_end` patch, `BAKE_LOOK`, stale checks, idle prefetch | `bakeLook`, `src/data/bake/<region>.<time>.bin` | `region('bake')`, `bakecheck.mjs`, `?bake=0`; `bakeFiles.test.ts` |
+| `src/render/bakeData.ts` | Bake targets and occluders, the layout hash, the file container, `addBakeFill`, `bakeTessOf`, `fillValue` (pure, Node safe) | `userData.bake`, `userData.bakeTess`, bake fills | `bakeFill.test.ts` |
+| `src/render/bakeTrace.ts` | The tracer (tool only, own chunk, three-mesh-bvh): AO, one bounce, probes | none | `node harness/bin/bakelight.mjs <region> --time <time>` |
+| `src/render/tessellate.ts` | `Refiner`: adaptive splits recorded in the file and replayed at load | `userData.bakeTess` | `tessellate.test.ts` |
+| `src/render/probes.ts` | Character probes runtime: trilinear sample per actor, the fill scale and colour shift | `src/data/probes/<region>.<time>.bin` | `region('probes')`, `probecheck.mjs`, `?probes=0`; `den_probes` |
+| `src/render/probeData.ts` | Probe grid, hash and file (pure); `PROBE_SPACING` per region | `PROBE_SPACING` | `probeFiles.test.ts` |
+| `src/render/roughness.ts` | Packed roughness from the normal map's alpha, wet patches (`WetSpec.cover`) | materials.json | `roughcheck.mjs` |
+| `src/render/ssr.ts` | High's half resolution SSR on wet materials (sentinel copy, 24 + 4 step trace, Fresnel f0 0.1) | `wetFloor` | `region('reflections')`, `reflectcheck.mjs`; `reflections_high` |
+| `src/render/ssrMarker.ts` | The wet mask a wettable opaque material writes into the scene alpha; `reflectWet` | `wetFloor` | `ssr.test.ts` |
+| `src/render/reflectionCards.ts` | Medium's analytic reflection cards (one instanced draw a region), under the SSR on High at 0.6 | `reflectionCards` | `reflections_medium` |
+| `src/render/volumes.ts` | Light shafts in the main post pass over the AO's depth, dust motes (one `Points` draw), the CPU frame budget | `volumes`, `attachVolume` | `region('volumes')`, `volumecheck.mjs`; `volumes`, `volumes_high`, `volumes_low` |
+| `src/render/atmosphere.ts` | The build hook that makes a region's drips and steam (one instanced draw each) | `drips`, `steam` | `region('particles')`, `atmoscheck.mjs`; `atmosphere*` |
+| `src/render/drips.ts` | Drip lanes, splash rings and trickles (pure timing `dripLaneAt`, `dripLandingsIn`; landing sfx on the sim step) | `drips` | `drips.test.ts` |
+| `src/render/lensDrops.ts` | Camera raindrops in heavy rain outdoors (main pass effect; off on Low, with the setting off or reduced motion) | weather | `lensDrops.test.ts` |
+| `src/render/glare.ts` | Glare on bright lamps and the low sun: 1 x 1 occlusion pass over the depth, eased; soft on Medium, full on High | `glare`, `attachGlare` | `region('glare')`, `glarecheck.mjs`; `glare`, `glare_medium`, `glare_low` |
+| `src/render/flicker.ts` | Seeded flicker generators (neon, vending, TV, failing tube, candle) and `flashStats`, the photosensitive check | `lightMotion` | `flicker.test.ts` (the vending gap guard) |
+| `src/render/lightMotion.ts` | Steps flickers and sweep cards on the visual clock; `setStealthIntensity` keeps the gem on the old numbers; the train band synced to `ambience:peak` | `lightMotion` | `region('lightMotion')`; `light_motion`, `light_motion_reduced_motion` |
+| `src/render/wind.ts` | One wind per region (weather x `WIND_REGION_SCALE`, seeded gusts), the sway vertex patch, the rain loop gust gain | `wind` | `region('wind')`; `wind`, `wind_low` |
+| `src/world/prefabs/windCloth.ts` | `addWindPiece`: swaying cloth and paper pieces with their hinge in vertex attributes | `wind` | `wind.test.ts` |
+| `src/world/prefabs/groundMist.ts` | Dawn ground mist banks (one instanced draw) | shotengai dawn | `shotengai_look` |
+| `src/world/prefabs/steam.ts` | `SteamPool`: one soft sprite pool a region, lit on the CPU from the region's lights, capped | `steam` | `atmosphere` |
+| `src/world/creatures/creatures.ts` | Moth orbits and cockroach wander, scatter and gather (pure, seeded), floor footprints | `creatures` | `creatures.test.ts` |
+| `src/world/creatures/creatureSet.ts` | The draws (moth points, roach instances), the build hook, the per preset share, placeholder sounds via `sfx:play` | `creatures` | `region('creatures')`; `creatures`, `creatures_low` |
+| `src/world/clutter/clutter.ts` | The one way seeded clutter sim (no Rapier), profiles, protected ids | `clutter` | `clutter.test.ts` |
+| `src/world/clutter/clutterSet.ts` | One InstancedMesh per prefab surface, matrices written back, step cost | `clutter` | `region('clutter')`; `clutter_react` |
+| `src/render/lightSpike.ts` | The P2B-004 lighting spike (debug only, own chunk) | none | `region('lightSpike')`, `lightspike.mjs` |
+| `src/render/materialPrograms.ts` | Every program three holds for a material (both passes of a double sided transparent), for precompile | none | `materialPrograms.test.ts` |
+| `src/render/screenTarget.ts` | Low's screen alike 1 px target, so programs compiled ahead match what Low draws | none | `screenTarget.test.ts` |
+| `src/render/uploadBudget.ts` | Bytes of new geometry a precompile slice may upload | none | `uploadBudget.test.ts` |
+| `src/render/gpuFence.ts` | Waits for the GPU between precompile slices (`GpuPacer`) | none | `gpuFence.test.ts` |
+| `src/render/n8ao.d.ts` | Types for `n8ao` 2.0.1 (pinned internals) | none | none |
+| `src/audio/audioBus.ts` | The mixer: one context and master bus (gain, limiter, analyser), channels, voices, the reverb and occlusion owners, `frame` | none | `debug.audio('state')` |
+| `src/audio/blip.ts` | The soft synthesized blip a missing sfx file plays | none | `audio.test.ts` |
+| `src/audio/probe.ts` | The audio probe's pure parts: the event ring, the meter window | none | `audio('log')`, `audio('meter')`; `audio_probe` |
+| `src/audio/ambience.ts` | `AmbienceMixer`: beds and point loops from the camera, distance curve, fades, rain level, conditions | ambience.json | `audio('state').ambience`; `audio_mix` |
+| `src/audio/ambienceData.ts` | Reads `src/data/ambience.json`, loop caps, merges with `BuiltRegion.ambience` | ambience.json | `ambienceData.test.ts` |
+| `src/audio/oneShots.ts` | `OneShotScheduler`: seeded ambience one-shots on sim time, the train swell | ambience.json `oneShots` | `audio_regions` |
+| `src/audio/oneShotSynth.ts` | Placeholder takes for one-shots with no file | none | `oneShots.test.ts` |
+| `src/audio/reverb.ts` | `SPACES`, procedural IRs, the wet bus, cross-fades, the Low shared IR | `reverb` | `audio('state').reverb`, `audio('reverbOffline')`; `audio_reverb`, `audio_reverb_low` |
+| `src/audio/occlusion.ts` | Occlusion curves and the ray schedule (3 ray fan, 8 rays a frame) | `soundOccluders` | `audio('occlusion')`; `audio_occlusion` |
+| `src/audio/placeholders.ts` | Procedural ambience loops by id class and the foley surface takes | none | `placeholders.test.ts` |
+| `src/audio/foley.ts` | Claw foley ids, surfaces, gains and jitter (pure) | `foleySpots` | `region('foley')`; `audio_foley` |
+| `src/audio/music.ts` | The music director (pure): scenes, moods, layer targets, ducks, the limiter numbers | cutscene `music` | `audio('state').music`; `audio_music`, `audio_music_scenes` |
+| `src/audio/musicPlayer.ts` | The director's Web Audio half: voices on the bar grid, stingers | none | `audio('musicCpu')`; `audio_music_audible` |
+| `src/audio/placeholderMusic.ts` | Procedural stems in D rendered in idle slices | none | `audio('musicOffline')`; `placeholderMusic.test.ts` |
+
 ## Player verbs (P1-004)
 
 Step order in `RegionRuntime`: `player.preStep` (sense, pick the mode, move or drive the body), `physics.step`, `props.step`, `player.postStep` (latch position, footstep cadence), checkpoint zones.
@@ -902,7 +957,7 @@ TECH.md "Traversal" (Balance line, As built), GAME.md "Rat anatomy" (Tail balanc
 | `src/actors/player/player.ts` | Senses lines (`ctx.balanceLines`), steps every slack line's sway, `runBalance` (`driveTo(lineTop + snap)`), `landOnLine` (a landing on a line is a normal one), the run along the line carried into a jump or a step off, the double jump back on a line, `footGround` (the feet stand on the line while balancing), half footsteps on the line's surface, squeak and interact on a line (P2-158, no hide prompt there), the nose stop on lines too, the camera treats a line like the floor, `place()` on a line starts balancing (lines rest), `snapshot().grounded` true on a line. Debug `balanceInfo()`, `lineRadius()`. |
 | `src/actors/rat/animator.ts`, `locomotion.ts`, `clips/library.ts` | `RatMotion.balance {on, half}` (eased `balanceW`): `RatLocomotion.narrow`/`narrowHalf` close the foot homes in onto the line, the additive `balance` clip (driven: crouch, a little hunch, head level, ears half back), the tail's rest line `TAIL_BALANCE_LINE` (held out behind, no floor, stiffer; held level in the body frame against the gallop's hip pitch through `RatModel.setTailAir(..., level)`, P2-061 attempt 2) with `TAIL_BALANCE.lean` swinging it against `RatMotion.lean`. |
 | `src/world/regions/move_course/` | `BALANCE`, `balancePoints`, `balanceTop`, `BALANCE_LINES`: wire, slack rope (a swaying tube, `update`), chopstick bridge (0.4 m chopsticks on rests), pipe, each 4 m with end platforms; anchors `on_<id>` on each line; close poses `wire_close_side`, `wire_close_three_quarter`. `WIRE_BELL` (P2-158): a brass bell on a post beside the wire's far end, interactable `wire_bell` (prompt Ring, swings, `courseInfo.bellRings`). |
-| `src/actors/rat/lab/gaitCourse.ts`, `rat_lab.ts` | Lab surface `wire` (`LAB_WIRE`, 2 mm at 0.25 m): `region('hero', {surface: 'wire', lean})` balances along it. `measureTail` adds `wireSide` and `wireSprintPitchMax`/`Mean` (a 1.4 m/s gallop on the wire). |
+| `src/actors/rat/lab/gaitCourse.ts`, `src/world/regions/rat_lab.ts` | Lab surface `wire` (`LAB_WIRE`, 2 mm at 0.25 m): `region('hero', {surface: 'wire', lean})` balances along it. `measureTail` adds `wireSide` and `wireSprintPitchMax`/`Mean` (a 1.4 m/s gallop on the wire). |
 | `src/world/regionRuntime.ts` | `region('balanceInfo')` (read only); move samples get `line`, `roll`, `tailSide` on a line; the noise ring sits on the floor under a line, never on the wire. |
 | Scenarios | `move_feel` rows `balance_*` (enforced; `detail.balance` per preset; `balance_sprint_tail_pitch` under 35 deg), `move_seq_balance_wire` (close side and three quarter), `rat_seq_wire_balance` (lab, walk and `wire_sprint` frames), `balance_verbs` (P2-158: squeak and ring the bell on the wire), `rat_gait` row `tail_lean_counter_wire`. Headless `player.balance.test.ts`. |
 
@@ -1308,7 +1363,7 @@ Fifth core mission (chapter 1, night, rain): the den, up the kitchen pipe connec
 
 ### M09 "The Watcher" (P2-033)
 
-Sixth core mission (chapter 1, night, heavy rain): the shotengai only. Inspector Mori's first appearance: he stands at the tobacco machine with his flashlight in the coin return; Haru watches him from behind the bike rack, he picks up M04's chewed wrapper (a cutscene), a squeak or a knocked can sends him out to the bikes, Haru takes the capsule from the coin return, hides while he searches round the machine and carries it back to the ramen noren. Flow: `defs/M09.ts` (seven objectives, the header comment maps the four beats to ids), `m09/script.ts` (the director), `m09/data.ts`, `m09/wrapper.ts`, `m09/cans.ts`, `src/data/cutscenes/M09_wrapper.json`, `solutions/M09.solution.ts` and `solutions/m09Routes.ts` (the bot).
+Sixth core mission (chapter 1, night, heavy rain): the shotengai only. Inspector Mori's first appearance: he stands at the tobacco machine with his flashlight in the coin return; Haru watches him from behind the bike rack, he picks up M04's chewed wrapper (a cutscene), a squeak or a knocked can sends him out to the bikes, Haru takes the capsule from the coin return, hides while he searches round the machine and carries it back to the ramen noren. Flow: `defs/M09.ts` (seven objectives, the header comment maps the four beats to ids), `m09/script.ts` (the director), `m09/data.ts`, `m09/wrapper.ts`, `m09/cans.ts`, `src/data/cutscenes/M09_wrapper.json`, `src/missions/solutions/M09.solution.ts` and `m09Routes.ts` (the bot).
 
 | Path | What |
 |---|---|

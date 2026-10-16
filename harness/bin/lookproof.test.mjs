@@ -97,3 +97,28 @@ describe('gradeTable (P2B-010)', () => {
     expect(t.problems.join()).toMatch(/x\/y\/z/);
   });
 });
+
+describe('look proof folder size (P2B-033, VERIFY "Look proof workflow" size rule)', () => {
+  it('harness/look_proof stays under 40 MB on disk (rule: 30 MB; only before and after keep PNG sets)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { LOOK_DIR } = await import('./lookproof.mjs');
+    const sizes = {};
+    let total = 0;
+    const walk = (d, top) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const f = path.join(d, e.name);
+        if (e.isDirectory()) walk(f, top ?? e.name);
+        else {
+          const n = fs.statSync(f).size;
+          total += n;
+          sizes[top ?? '.'] = (sizes[top ?? '.'] ?? 0) + n;
+        }
+      }
+    };
+    walk(LOOK_DIR, null);
+    const mb = total / 1048576;
+    const top = Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${(v / 1048576).toFixed(1)} MB`).join(', ');
+    expect(mb, `harness/look_proof is ${mb.toFixed(1)} MB (biggest: ${top}); replace finished sets' PNGs with a JPG sheet`).toBeLessThan(40);
+  });
+});
