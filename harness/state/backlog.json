@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T17:16:40.640Z",
+  "updated": "2026-10-16T17:30:48.395Z",
   "phases": [
     {
       "id": "P0",
@@ -7587,11 +7587,14 @@
       "agent": "builder",
       "priority": 5,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T16:04:38.252Z"
+      "started": "2026-10-16T16:04:38.252Z",
+      "done": "2026-10-16T17:30:48.343Z",
+      "summary": "idleLayer.ts layers left-arm idle acts (cook wipe with towel and neck scratch, shopkeeper sweep with broom, officer cap touch incl. on the bike) on calm stands, pauses and dwells via rig FK and 4-joint IK; seeded picker; skipped in suspicious, investigate, alert and search; 0.2 s fade; head, eyes, cone and facing untouched. Verifier on 6b8f7cc: idlePerception.test.ts replays real M02/M04/M07 traces through the real GuardSystem and compares full g.info() every step (identical; a 0.0001 rad gaze control made by the verifier fails all 4), wipe, sweep, cap and scratch read without clipping, feet planted, human labs and 10 stealth labs ok, M02 M04 M07 ok, 2363 tests, quick OK.",
+      "commit": "4b3372a"
     },
     {
       "id": "P2B-032",
@@ -8070,7 +8073,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "From P2B-031 verifier: also commit the 0.0001 rad gaze negative control into idlePerception.test.ts (it was not in the repo), and after the mop fix take a lab frame of the cook wiping with the mop held."
+      ],
       "created": "2026-10-16T17:16:40.529Z",
       "started": "2026-10-16T17:16:40.640Z"
     },
