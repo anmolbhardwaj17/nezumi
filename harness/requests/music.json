@@ -12,7 +12,9 @@
         "den"
       ],
       "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "S7-music-1-den",
+      "promptAt": "2026-10-16T02:31:55.530Z"
     },
     {
       "id": "mus_title",
@@ -37,8 +39,10 @@
       "used_by": [
         "missions ch1"
       ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "S7-music-2-stealth",
+      "promptAt": "2026-10-16T02:31:55.562Z"
     },
     {
       "id": "mus_tension_layer",
@@ -50,8 +54,10 @@
       "used_by": [
         "stealth"
       ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "S7-music-3-tension",
+      "promptAt": "2026-10-16T02:31:55.594Z"
     },
     {
       "id": "mus_chase",
@@ -63,8 +69,10 @@
       "used_by": [
         "chases"
       ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "S7-music-4-chase",
+      "promptAt": "2026-10-16T02:31:55.626Z"
     },
     {
       "id": "mus_cooking",

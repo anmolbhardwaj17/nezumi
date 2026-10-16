@@ -2,71 +2,6 @@
   "_doc": "Sound effect requests for Anmol (ElevenLabs sound effects). Paste the prompt, set the duration, download, upload on the dashboard.",
   "requests": [
     {
-      "id": "sfx_rat_step_tile",
-      "desc": "tiny rapid rat footsteps on hard ceramic tile",
-      "prompt": "tiny rapid rat footsteps on hard ceramic tile, light clicky claws, close, dry",
-      "duration_s": 1.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_rat_step_soft",
-      "desc": "tiny rat footsteps on cardboard and cloth",
-      "prompt": "tiny rat footsteps on cardboard and cloth, very soft pats, close",
-      "duration_s": 1.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_rat_step_metal",
-      "desc": "tiny rat claws pattering on thin tin metal sheet",
-      "prompt": "tiny rat claws pattering on thin tin metal sheet, slightly ringing, close",
-      "duration_s": 1.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_rat_step_water",
-      "desc": "tiny feet splashing through shallow puddles",
-      "prompt": "tiny feet splashing through shallow puddles, small wet pats, close",
-      "duration_s": 1.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_rat_step_gravel",
-      "desc": "tiny feet on loose gravel",
-      "prompt": "tiny feet on loose gravel, crunchy small stones shifting, close",
-      "duration_s": 1.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
       "id": "sfx_rat_squeak_short",
       "desc": "single short rat squeak",
       "prompt": "single short rat squeak, cute but real, close",
@@ -93,19 +28,6 @@
       "created": "2026-10-06T11:00:00.000Z"
     },
     {
-      "id": "sfx_rat_gnaw_loop",
-      "desc": "rat gnawing rope with rapid incisor scraping",
-      "prompt": "rat gnawing rope with rapid incisor scraping, continuous, close, dry",
-      "duration_s": 3,
-      "loop": true,
-      "mood": null,
-      "used_by": [
-        "gnaw"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
       "id": "sfx_rat_gnaw_snap",
       "desc": "rope or string snapping after being chewed through",
       "prompt": "rope or string snapping after being chewed through, small and crisp",
@@ -124,32 +46,6 @@
       "prompt": "small quick whoosh of a tiny animal leaping",
       "duration_s": 0.4,
       "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_rat_land",
-      "desc": "tiny soft thump of a small animal landing",
-      "prompt": "tiny soft thump of a small animal landing",
-      "duration_s": 0.3,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_rat_climb_loop",
-      "desc": "small claws scratching up fabric and rough wood",
-      "prompt": "small claws scratching up fabric and rough wood, continuous, close",
-      "duration_s": 2.5,
-      "loop": true,
       "mood": null,
       "used_by": [
         "player"
@@ -670,7 +566,7 @@
     {
       "id": "sfx_amb_rain_glass_roof",
       "desc": "heavy rain drumming on a glass arcade roof",
-      "prompt": "heavy rain drumming on a glass arcade roof, distant traffic, loopable",
+      "prompt": "heavy rain drumming on a glass arcade roof, distant traffic, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -678,12 +574,14 @@
         "shotengai"
       ],
       "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "S2-rain-glass-roof",
+      "promptAt": "2026-10-16T02:31:55.402Z"
     },
     {
       "id": "sfx_amb_sewer_drips",
       "desc": "sewer chamber ambience",
-      "prompt": "sewer chamber ambience, slow water drips echoing, distant rumble, loopable",
+      "prompt": "sewer chamber ambience, slow water drips echoing, distant rumble, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -691,12 +589,14 @@
         "den"
       ],
       "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "S4-den-bed",
+      "promptAt": "2026-10-16T02:31:55.466Z"
     },
     {
       "id": "sfx_amb_kitchen_night",
       "desc": "empty restaurant kitchen at night",
-      "prompt": "empty restaurant kitchen at night, fridge hum, a pot ticking as it cools, rain on a window, loopable",
+      "prompt": "empty restaurant kitchen at night, fridge hum, a pot ticking as it cools, rain on a window, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -704,25 +604,29 @@
         "ramen_kitchen"
       ],
       "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "S3-kitchen-bed",
+      "promptAt": "2026-10-16T02:31:55.433Z"
     },
     {
       "id": "sfx_amb_alley_rain",
       "desc": "narrow back alley in rain",
-      "prompt": "narrow back alley in rain, gutters overflowing, air conditioner hum, distant TV, loopable",
+      "prompt": "narrow back alley in rain, gutters overflowing, air conditioner hum, distant TV, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
       "used_by": [
         "back_alley"
       ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "S5-alley-bed",
+      "promptAt": "2026-10-16T02:31:55.499Z"
     },
     {
       "id": "sfx_amb_pachinko",
       "desc": "inside a busy pachinko parlor",
-      "prompt": "inside a busy pachinko parlor, roaring steel balls, electronic jingles, muffled, loopable",
+      "prompt": "inside a busy pachinko parlor, roaring steel balls, electronic jingles, muffled, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -735,7 +639,7 @@
     {
       "id": "sfx_amb_under_tracks",
       "desc": "izakaya stalls under a railway",
-      "prompt": "izakaya stalls under a railway, chatter and laughter, grill sizzle, loopable",
+      "prompt": "izakaya stalls under a railway, chatter and laughter, grill sizzle, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -761,7 +665,7 @@
     {
       "id": "sfx_amb_fish_market",
       "desc": "early morning fish market",
-      "prompt": "early morning fish market, workers calling, forklift beeps, hoses, gulls, loopable",
+      "prompt": "early morning fish market, workers calling, forklift beeps, hoses, gulls, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -774,7 +678,7 @@
     {
       "id": "sfx_amb_shrine_night",
       "desc": "hillside shrine at night",
-      "prompt": "hillside shrine at night, crickets, wind chimes, leaves rustling, loopable",
+      "prompt": "hillside shrine at night, crickets, wind chimes, leaves rustling, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -787,7 +691,7 @@
     {
       "id": "sfx_amb_rooftop_wind",
       "desc": "city rooftop at night",
-      "prompt": "city rooftop at night, wind gusts, rain on metal, distant city hum, loopable",
+      "prompt": "city rooftop at night, wind gusts, rain on metal, distant city hum, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -800,7 +704,7 @@
     {
       "id": "sfx_amb_drains_water",
       "desc": "flooded storm drain tunnels",
-      "prompt": "flooded storm drain tunnels, rushing water, echoing drips, loopable",
+      "prompt": "flooded storm drain tunnels, rushing water, echoing drips, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -813,7 +717,7 @@
     {
       "id": "sfx_amb_harbor_storm",
       "desc": "harbor in a typhoon",
-      "prompt": "harbor in a typhoon, howling wind, waves slamming, chains clanking, loopable",
+      "prompt": "harbor in a typhoon, howling wind, waves slamming, chains clanking, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -1228,7 +1132,7 @@
       "id": "sfx_amb_fridge_hum",
       "desc": "old kitchen fridge compressor hum, low steady loop with a faint rattle",
       "prompt": "Old kitchen fridge compressor hum, low steady drone with a faint metal rattle. Close, 10 seconds, small room reverb, seamless loop.",
-      "duration_s": 8,
+      "duration_s": 10,
       "loop": true,
       "mood": null,
       "used_by": [
@@ -1243,7 +1147,7 @@
       "id": "sfx_amb_pot_simmer",
       "desc": "big stock pot at a slow simmer, soft bubbling and a little lid rattle, loopable",
       "prompt": "Large steel stock pot at a slow simmer, soft bubbling and an occasional light lid rattle. Medium distance, 10 seconds, small kitchen room tone, seamless loop.",
-      "duration_s": 8,
+      "duration_s": 10,
       "loop": true,
       "mood": null,
       "used_by": [
@@ -1258,7 +1162,7 @@
       "id": "sfx_amb_rain_on_window",
       "desc": "steady rain on a small kitchen window glass, close, with the odd heavy drop, loopable",
       "prompt": "Steady rain on a small glass kitchen window, with an odd heavy drop now and then. Close, 10 seconds, dry, seamless loop.",
-      "duration_s": 8,
+      "duration_s": 10,
       "loop": true,
       "mood": null,
       "used_by": [
@@ -1553,96 +1457,6 @@
       "priority": 2,
       "created": "2026-10-13T22:03:52.854Z",
       "promptAt": "2026-10-14T17:16:42.701Z"
-    },
-    {
-      "id": "sfx_rat_claw_tile",
-      "desc": "tiny rat claws ticking on hard tile",
-      "prompt": "Very small rat claws ticking and scrabbling quickly on a hard glazed tile floor, four light taps in a row, close to the microphone, dry, no reverb, 0.6 seconds, one-shot.",
-      "duration_s": 0.6,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "all"
-      ],
-      "priority": 1,
-      "created": "2026-10-14T17:17:35.871Z",
-      "batch": "B6-claw-foley",
-      "promptAt": "2026-10-14T17:17:35.907Z"
-    },
-    {
-      "id": "sfx_rat_claw_wood",
-      "desc": "rat claws on wood",
-      "prompt": "Tiny rat claws scratching and tapping on dry wooden boards, soft dull light ticks, close, dry, no reverb, 0.6 seconds, one-shot.",
-      "duration_s": 0.6,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "all"
-      ],
-      "priority": 1,
-      "created": "2026-10-14T17:17:35.944Z",
-      "batch": "B6-claw-foley",
-      "promptAt": "2026-10-14T17:17:35.981Z"
-    },
-    {
-      "id": "sfx_rat_claw_metal",
-      "desc": "rat claws on metal",
-      "prompt": "Tiny rat claws clicking on thin sheet metal, bright light metallic ticks with a faint tin ring, close, dry, 0.6 seconds, one-shot.",
-      "duration_s": 0.6,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "all"
-      ],
-      "priority": 1,
-      "created": "2026-10-14T17:17:36.016Z",
-      "batch": "B6-claw-foley",
-      "promptAt": "2026-10-14T17:17:36.054Z"
-    },
-    {
-      "id": "sfx_rat_claw_cardboard",
-      "desc": "rat claws on cardboard",
-      "prompt": "Tiny rat claws scratching and scuffing across dry corrugated cardboard, papery scraping with soft taps, close, dry, 0.8 seconds, one-shot.",
-      "duration_s": 0.8,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "all"
-      ],
-      "priority": 2,
-      "created": "2026-10-14T17:17:36.091Z",
-      "batch": "B6-claw-foley",
-      "promptAt": "2026-10-14T17:17:36.125Z"
-    },
-    {
-      "id": "sfx_rat_claw_fabric",
-      "desc": "rat claws on cloth",
-      "prompt": "Tiny rat claws snagging and padding across thick cloth or carpet, very soft muffled pats with faint thread pulls, close, dry, 0.7 seconds, one-shot.",
-      "duration_s": 0.7,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "pachinko"
-      ],
-      "priority": 2,
-      "created": "2026-10-14T17:17:36.158Z",
-      "batch": "B6-claw-foley",
-      "promptAt": "2026-10-14T17:17:36.191Z"
-    },
-    {
-      "id": "sfx_rat_claw_climb_wall",
-      "desc": "claw scrabble up a wall",
-      "prompt": "A small rat scrabbling quickly up a rough concrete wall, rapid light claw scratches with a little grit falling, close, dry, 1.0 second, one-shot.",
-      "duration_s": 1,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "all"
-      ],
-      "priority": 2,
-      "created": "2026-10-14T17:17:36.223Z",
-      "batch": "B6-claw-foley",
-      "promptAt": "2026-10-14T17:17:36.256Z"
     },
     {
       "id": "sfx_rat_fur_brush",
@@ -2119,7 +1933,7 @@
     {
       "id": "sfx_amb_dining_cooler_hum",
       "desc": "a glass door drinks cooler humming in an empty ramen shop dining room at night: low compressor hum, a faint bottle rattle. Recorded clean and close; the game muffles it when a wall is in between",
-      "prompt": null,
+      "prompt": "A glass door drinks cooler humming in an empty ramen shop dining room at night: a low steady compressor hum with a faint bottle rattle now and then. Close to the microphone, dry, no voices, no music, quiet to medium loudness, 10 seconds, seamless loop.",
       "duration_s": 10,
       "loop": true,
       "mood": null,
@@ -2127,12 +1941,14 @@
         "ramen_kitchen"
       ],
       "priority": 2,
-      "created": "2026-10-15T20:10:15.992Z"
+      "created": "2026-10-15T20:10:15.992Z",
+      "batch": "S3-kitchen-bed",
+      "promptAt": "2026-10-16T02:31:54.492Z"
     },
     {
       "id": "sfx_amb_ramen_shop_hum",
       "desc": "inside a closed ramen shop at night heard from its doorway: a drinks cooler humming, a stock pot ticking on low heat, a radio very faint. Recorded clean; the game muffles it through the shop front",
-      "prompt": null,
+      "prompt": "The inside of a closed ramen shop at night heard from its doorway: a drinks cooler humming, a stock pot ticking on low heat, a radio so faint it is only a murmur of static. Medium distance, dry, no clear voices, quiet, 10 seconds, seamless loop.",
       "duration_s": 10,
       "loop": true,
       "mood": null,
@@ -2140,12 +1956,14 @@
         "shotengai"
       ],
       "priority": 2,
-      "created": "2026-10-15T20:10:16.027Z"
+      "created": "2026-10-15T20:10:16.027Z",
+      "batch": "S3-kitchen-bed",
+      "promptAt": "2026-10-16T02:31:54.527Z"
     },
     {
       "id": "sfx_amb_kitchen_above_hum",
       "desc": "a ramen kitchen at night in the room above: fridge and fluorescent hum, a pot lid tapping now and then, a far radio. Recorded clean; the game muffles it through the den's vault ceiling",
-      "prompt": null,
+      "prompt": "A ramen kitchen at night heard from the room below: fridge and fluorescent tube hum, a pot lid tapping now and then, a far radio murmur with no clear words. Far, dry, quiet, 10 seconds, seamless loop.",
       "duration_s": 10,
       "loop": true,
       "mood": null,
@@ -2153,7 +1971,9 @@
         "den"
       ],
       "priority": 2,
-      "created": "2026-10-15T20:10:16.062Z"
+      "created": "2026-10-15T20:10:16.062Z",
+      "batch": "S3-kitchen-bed",
+      "promptAt": "2026-10-16T02:31:54.559Z"
     },
     {
       "id": "sfx_rat_step_tile_a",
@@ -2166,7 +1986,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:51.853Z"
+      "created": "2026-10-15T23:27:51.853Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.659Z"
     },
     {
       "id": "sfx_rat_step_tile_b",
@@ -2179,7 +2001,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:51.884Z"
+      "created": "2026-10-15T23:27:51.884Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.692Z"
     },
     {
       "id": "sfx_rat_step_tile_c",
@@ -2192,7 +2016,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:51.915Z"
+      "created": "2026-10-15T23:27:51.915Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.725Z"
     },
     {
       "id": "sfx_rat_step_metal_a",
@@ -2205,7 +2031,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:51.947Z"
+      "created": "2026-10-15T23:27:51.947Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.758Z"
     },
     {
       "id": "sfx_rat_step_metal_b",
@@ -2218,7 +2046,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:51.977Z"
+      "created": "2026-10-15T23:27:51.977Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.789Z"
     },
     {
       "id": "sfx_rat_step_metal_c",
@@ -2231,7 +2061,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:52.006Z"
+      "created": "2026-10-15T23:27:52.006Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.821Z"
     },
     {
       "id": "sfx_rat_step_wood_a",
@@ -2361,7 +2193,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:52.313Z"
+      "created": "2026-10-15T23:27:52.313Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.853Z"
     },
     {
       "id": "sfx_rat_step_cloth_b",
@@ -2374,7 +2208,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:52.345Z"
+      "created": "2026-10-15T23:27:52.345Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.886Z"
     },
     {
       "id": "sfx_rat_step_cloth_c",
@@ -2387,7 +2223,9 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-15T23:27:52.377Z"
+      "created": "2026-10-15T23:27:52.377Z",
+      "batch": "S1-rat-feet",
+      "promptAt": "2026-10-16T02:31:55.918Z"
     },
     {
       "id": "sfx_rat_step_cardboard_a",
@@ -3214,7 +3052,7 @@
     {
       "id": "sfx_stinger_chapter",
       "desc": "chapter card stinger: one deep temple bell strike, low and solemn, long natural ring out, noir mood, no music bed",
-      "prompt": null,
+      "prompt": "One deep temple bell strike, low and solemn, with a long natural ring out and a touch of hall reverb. Noir mood, no music bed, no voices, medium loudness, 4 seconds, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -3222,12 +3060,13 @@
         "chapter_card"
       ],
       "priority": 2,
-      "created": "2026-10-16T00:39:30.446Z"
+      "created": "2026-10-16T00:39:30.446Z",
+      "promptAt": "2026-10-16T02:31:54.591Z"
     },
     {
       "id": "sfx_amb_den_traffic_far",
       "desc": "distant city traffic heard through a brick sewer vault at night: a low far wash of cars and a rare horn, muffled, no close detail",
-      "prompt": null,
+      "prompt": "Distant city traffic heard through a brick sewer vault at night: a low far wash of cars and a rare muffled horn. Far, muffled, reverberant, no close detail, no voices, very quiet, 20 seconds, seamless loop.",
       "duration_s": 20,
       "loop": true,
       "mood": null,
@@ -3236,12 +3075,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.614Z"
+      "created": "2026-10-16T01:57:42.614Z",
+      "batch": "S4-den-bed",
+      "promptAt": "2026-10-16T02:31:54.624Z"
     },
     {
       "id": "sfx_amb_den_drain_trickle",
       "desc": "a shallow stream of water running along a narrow stone drain trench in a sewer chamber, soft steady lapping",
-      "prompt": null,
+      "prompt": "A shallow stream of water running along a narrow stone drain trench in a sewer chamber: soft steady lapping. Close, a little stone reverb, no voices, quiet, 15 seconds, seamless loop.",
       "duration_s": 15,
       "loop": true,
       "mood": null,
@@ -3249,13 +3090,15 @@
         "den",
         "P2B-018"
       ],
-      "priority": 2,
-      "created": "2026-10-16T01:57:42.647Z"
+      "priority": 1,
+      "created": "2026-10-16T01:57:42.647Z",
+      "batch": "S4-den-bed",
+      "promptAt": "2026-10-16T02:31:54.656Z"
     },
     {
       "id": "sfx_amb_candle_flicker",
       "desc": "a small candle flame very close: a faint breathy flutter and rare soft wax ticks, almost silent",
-      "prompt": null,
+      "prompt": "A small candle flame very close to the microphone: a faint breathy flutter and rare soft wax ticks. Dry, almost silent, no voices, 10 seconds, seamless loop.",
       "duration_s": 10,
       "loop": true,
       "mood": null,
@@ -3264,12 +3107,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.678Z"
+      "created": "2026-10-16T01:57:42.678Z",
+      "batch": "S4-den-bed",
+      "promptAt": "2026-10-16T02:31:54.689Z"
     },
     {
       "id": "sfx_amb_tube_buzz_failing",
       "desc": "a failing fluorescent tube in a small kitchen: an electrical buzz that stutters and ticks now and then",
-      "prompt": null,
+      "prompt": "A failing fluorescent tube in a small tiled kitchen: an electrical buzz that stutters and ticks now and then. Close, dry, quiet to medium, no voices, 10 seconds, seamless loop.",
       "duration_s": 10,
       "loop": true,
       "mood": null,
@@ -3278,12 +3123,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.710Z"
+      "created": "2026-10-16T01:57:42.710Z",
+      "batch": "S3-kitchen-bed",
+      "promptAt": "2026-10-16T02:31:54.722Z"
     },
     {
       "id": "sfx_amb_exhaust_fan",
       "desc": "a kitchen hood exhaust fan running low at night: steady motor whir with a faint duct rattle",
-      "prompt": null,
+      "prompt": "A kitchen hood exhaust fan running low at night: a steady motor whir with a faint duct rattle. Medium distance, dry, steady, no voices, 12 seconds, seamless loop.",
       "duration_s": 12,
       "loop": true,
       "mood": null,
@@ -3292,12 +3139,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.741Z"
+      "created": "2026-10-16T01:57:42.741Z",
+      "batch": "S3-kitchen-bed",
+      "promptAt": "2026-10-16T02:31:54.754Z"
     },
     {
       "id": "sfx_amb_birds_dawn",
       "desc": "city sparrows and a few crows at dawn under a glass arcade roof, sparse chirps, light and early",
-      "prompt": null,
+      "prompt": "City sparrows and a few crows at dawn under a glass arcade roof: sparse light chirps and one far caw. Medium distance, airy glass roof reverb, no voices, quiet, 20 seconds, seamless loop.",
       "duration_s": 20,
       "loop": true,
       "mood": null,
@@ -3306,12 +3155,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.773Z"
+      "created": "2026-10-16T01:57:42.773Z",
+      "promptAt": "2026-10-16T02:31:54.790Z"
     },
     {
       "id": "sfx_amb_train_rumble",
       "desc": "the low rumble of a train passing a few streets away, felt more than heard, steady low roll for looping",
-      "prompt": null,
+      "prompt": "The low rumble of a train passing a few streets away, felt more than heard: a steady low roll with no clear start or end and no wheel clacks. Far, dry, quiet, no voices, 10 seconds, seamless loop.",
       "duration_s": 10,
       "loop": true,
       "mood": null,
@@ -3319,13 +3169,15 @@
         "shotengai",
         "P2B-018"
       ],
-      "priority": 2,
-      "created": "2026-10-16T01:57:42.805Z"
+      "priority": 1,
+      "created": "2026-10-16T01:57:42.805Z",
+      "batch": "S6-distant-train",
+      "promptAt": "2026-10-16T02:31:54.822Z"
     },
     {
       "id": "sfx_amb_gutter_rain",
       "desc": "rain water pouring along a metal roof gutter and splashing from a downpipe into a narrow alley, steady",
-      "prompt": null,
+      "prompt": "Rain water pouring along a metal roof gutter and splashing from a downpipe into a narrow brick alley: steady, with a splashy edge. Close, wet, slight alley echo, no voices, medium loudness, 15 seconds, seamless loop.",
       "duration_s": 15,
       "loop": true,
       "mood": null,
@@ -3334,12 +3186,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.837Z"
+      "created": "2026-10-16T01:57:42.837Z",
+      "batch": "S5-alley-bed",
+      "promptAt": "2026-10-16T02:31:54.853Z"
     },
     {
       "id": "sfx_amb_rain_on_metal",
       "desc": "rain drumming on the metal tops of air conditioner units in a narrow alley, close, tinny",
-      "prompt": null,
+      "prompt": "Rain drumming on the metal tops of air conditioner units in a narrow alley: tinny, close, steady. Dry, no voices, medium loudness, 15 seconds, seamless loop.",
       "duration_s": 15,
       "loop": true,
       "mood": null,
@@ -3348,12 +3202,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.868Z"
+      "created": "2026-10-16T01:57:42.868Z",
+      "batch": "S5-alley-bed",
+      "promptAt": "2026-10-16T02:31:54.887Z"
     },
     {
       "id": "sfx_amb_pipe_drip",
       "desc": "a slow drip from a leaking pipe into a puddle in an alley, single drops every second or two",
-      "prompt": null,
+      "prompt": "A slow drip from a leaking pipe into a puddle in an alley: single drops every second or two with a soft wet plink. Close, a little alley echo, no voices, quiet, 12 seconds, seamless loop.",
       "duration_s": 12,
       "loop": true,
       "mood": null,
@@ -3362,12 +3218,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.900Z"
+      "created": "2026-10-16T01:57:42.900Z",
+      "batch": "S5-alley-bed",
+      "promptAt": "2026-10-16T02:31:54.918Z"
     },
     {
       "id": "sfx_amb_pipe_wind",
       "desc": "a low moaning draught of air through a narrow drain pipe under a building, hollow and soft",
-      "prompt": null,
+      "prompt": "A low moaning draught of air through a narrow drain pipe under a building: hollow, soft, slowly rising and falling. Medium distance, pipe reverb, no voices, quiet, 15 seconds, seamless loop.",
       "duration_s": 15,
       "loop": true,
       "mood": null,
@@ -3376,12 +3234,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:42.935Z"
+      "created": "2026-10-16T01:57:42.935Z",
+      "batch": "S5-alley-bed",
+      "promptAt": "2026-10-16T02:31:54.951Z"
     },
     {
       "id": "sfx_amb_kitchen_clatter_above",
       "desc": "pans and bowls set down in a kitchen in the room above, heard muffled through a brick ceiling, one short clatter",
-      "prompt": null,
+      "prompt": "Pans and bowls set down in a kitchen in the room above, heard muffled through a brick ceiling: one short clatter and a settle. Far, muffled, no voices, medium loudness, 1.3 seconds, one-shot.",
       "duration_s": 1.3,
       "loop": false,
       "mood": null,
@@ -3390,12 +3250,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:51.951Z"
+      "created": "2026-10-16T01:57:51.951Z",
+      "promptAt": "2026-10-16T02:31:54.983Z"
     },
     {
       "id": "sfx_amb_drip_plop_drain",
       "desc": "one fat water drop falling into a shallow stone drain trench, a soft plop with a little echo",
-      "prompt": null,
+      "prompt": "One fat water drop falling into a shallow stone drain trench: a soft plop with a little echo. Close, stone reverb, quiet, 0.7 seconds, one-shot.",
       "duration_s": 0.7,
       "loop": false,
       "mood": null,
@@ -3404,12 +3265,14 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:51.984Z"
+      "created": "2026-10-16T01:57:51.984Z",
+      "batch": "S4-den-bed",
+      "promptAt": "2026-10-16T02:31:55.017Z"
     },
     {
       "id": "sfx_amb_dish_clink_far",
       "desc": "a single dish or bowl set on a counter in the next room of a closed ramen shop, short clink, a little far",
-      "prompt": null,
+      "prompt": "A single ceramic bowl set down on a counter in the next room of a closed ramen shop: one short clink. Far, a little muffled, quiet, 0.5 seconds, one-shot.",
       "duration_s": 0.5,
       "loop": false,
       "mood": null,
@@ -3418,12 +3281,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:52.016Z"
+      "created": "2026-10-16T01:57:52.016Z",
+      "promptAt": "2026-10-16T02:31:55.048Z"
     },
     {
       "id": "sfx_amb_train_distant",
       "desc": "a commuter train passing a few streets away at night, a broad swell with the wheels clacking over rail joints, rising and fading over about 7 seconds",
-      "prompt": null,
+      "prompt": "A commuter train passing a few streets away at night: a broad swell with the wheels clacking over rail joints, rising and fading. Far, slightly reverberant between buildings, no horn, no voices, medium loudness, 7 seconds, one-shot, silence at both ends.",
       "duration_s": 7,
       "loop": false,
       "mood": null,
@@ -3431,13 +3295,15 @@
         "shotengai",
         "P2B-018"
       ],
-      "priority": 2,
-      "created": "2026-10-16T01:57:52.047Z"
+      "priority": 1,
+      "created": "2026-10-16T01:57:52.047Z",
+      "batch": "S6-distant-train",
+      "promptAt": "2026-10-16T02:31:55.080Z"
     },
     {
       "id": "sfx_amb_bike_bell_far",
       "desc": "a bicycle bell rung twice far down a covered shopping street, small and distant",
-      "prompt": null,
+      "prompt": "A bicycle bell rung twice far down a covered shopping street: small, bright and distant. Far, glass arcade reverb, quiet, 1.2 seconds, one-shot.",
       "duration_s": 1.2,
       "loop": false,
       "mood": null,
@@ -3446,12 +3312,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:52.077Z"
+      "created": "2026-10-16T01:57:52.077Z",
+      "promptAt": "2026-10-16T02:31:55.112Z"
     },
     {
       "id": "sfx_amb_shutter_rattle",
       "desc": "a closed steel roller shutter rattling in a gust of wind and heavy rain, a short run of metallic knocks",
-      "prompt": null,
+      "prompt": "A closed steel roller shutter rattling in a gust of wind and heavy rain: a short run of metallic knocks and a loose slat shake. Medium distance, steel and wet concrete, medium loudness, 1.6 seconds, one-shot.",
       "duration_s": 1.6,
       "loop": false,
       "mood": null,
@@ -3460,12 +3327,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:52.109Z"
+      "created": "2026-10-16T01:57:52.109Z",
+      "promptAt": "2026-10-16T02:31:55.144Z"
     },
     {
       "id": "sfx_amb_cat_mew_far",
       "desc": "an alley cat mewing once far away over a wall at night, small and distant",
-      "prompt": null,
+      "prompt": "An alley cat mewing once far away over a wall at night: small and distant. Far, narrow alley echo, quiet, 0.9 seconds, one-shot.",
       "duration_s": 0.9,
       "loop": false,
       "mood": null,
@@ -3474,12 +3342,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:52.142Z"
+      "created": "2026-10-16T01:57:52.142Z",
+      "promptAt": "2026-10-16T02:31:55.177Z"
     },
     {
       "id": "sfx_amb_thunder_far",
       "desc": "distant thunder rolling over a city in heavy rain, no sharp crack, a long low roll",
-      "prompt": null,
+      "prompt": "Distant thunder rolling over a city in heavy rain: a long low roll with no sharp crack. Far, wide open reverb, medium loudness, 4.5 seconds, one-shot, fades to silence.",
       "duration_s": 4.5,
       "loop": false,
       "mood": null,
@@ -3488,12 +3357,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:52.175Z"
+      "created": "2026-10-16T01:57:52.175Z",
+      "promptAt": "2026-10-16T02:31:55.210Z"
     },
     {
       "id": "sfx_amb_pipe_clank_far",
       "desc": "a metal knock far down a drain pipe, a dull clank and a short hollow ring and echo",
-      "prompt": null,
+      "prompt": "A metal knock far down a drain pipe: a dull clank and a short hollow ring with echo. Far, pipe reverb, quiet to medium, 1.1 seconds, one-shot.",
       "duration_s": 1.1,
       "loop": false,
       "mood": null,
@@ -3502,12 +3372,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:52.211Z"
+      "created": "2026-10-16T01:57:52.211Z",
+      "promptAt": "2026-10-16T02:31:55.241Z"
     },
     {
       "id": "sfx_amb_drip_echo",
       "desc": "a single water drop falling in a long pipe tunnel, a plink and two soft echoes",
-      "prompt": null,
+      "prompt": "A single water drop falling in a long concrete pipe tunnel: a plink and two soft echoes. Medium distance, strong pipe reverb, quiet, 0.7 seconds, one-shot.",
       "duration_s": 0.7,
       "loop": false,
       "mood": null,
@@ -3516,12 +3387,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T01:57:52.244Z"
+      "created": "2026-10-16T01:57:52.244Z",
+      "promptAt": "2026-10-16T02:31:55.272Z"
     },
     {
       "id": "sfx_amb_kitchen_room_tone",
       "desc": "the quiet room tone of a small tiled ramen kitchen at night with the machines off: soft air, faint building rumble, no hums, no rain",
-      "prompt": null,
+      "prompt": "The quiet room tone of a small tiled ramen kitchen at night with the machines off: soft air and a faint building rumble. No hums, no rain, no voices. Medium distance, tile reverb, very quiet, 20 seconds, seamless loop.",
       "duration_s": 20,
       "loop": true,
       "mood": null,
@@ -3529,13 +3401,15 @@
         "ramen_kitchen",
         "P2B-018"
       ],
-      "priority": 2,
-      "created": "2026-10-16T02:01:11.622Z"
+      "priority": 1,
+      "created": "2026-10-16T02:01:11.622Z",
+      "batch": "S3-kitchen-bed",
+      "promptAt": "2026-10-16T02:31:55.305Z"
     },
     {
       "id": "sfx_amb_arcade_street_far",
       "desc": "a covered shopping arcade late at night: the far murmur of the city beyond its ends, a distant car, air under a glass roof, no close detail",
-      "prompt": null,
+      "prompt": "A covered shopping arcade late at night: the far murmur of the city beyond its ends, one distant car, air under a glass roof. No close detail, no clear voices. Far, glass roof reverb, quiet, 30 seconds, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -3544,12 +3418,13 @@
         "P2B-018"
       ],
       "priority": 2,
-      "created": "2026-10-16T02:08:52.932Z"
+      "created": "2026-10-16T02:08:52.932Z",
+      "promptAt": "2026-10-16T02:31:55.337Z"
     },
     {
       "id": "sfx_amb_alley_street_far",
       "desc": "a narrow back alley at night: the far murmur of the city and a distant road at the alley's end, quiet, no close detail",
-      "prompt": null,
+      "prompt": "A narrow back alley at night: the far murmur of the city and a distant road at the alley end. No close detail, no clear voices. Far, narrow brick alley reverb, quiet, 30 seconds, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -3557,8 +3432,24 @@
         "back_alley",
         "P2B-018"
       ],
-      "priority": 2,
-      "created": "2026-10-16T02:08:52.968Z"
+      "priority": 1,
+      "created": "2026-10-16T02:08:52.968Z",
+      "batch": "S5-alley-bed",
+      "promptAt": "2026-10-16T02:31:55.369Z"
+    },
+    {
+      "id": "sfx_rat_step_tile",
+      "desc": "RETIRED, no longer played. Kept only because two tests still name this id. Skip it. tiny rapid rat footsteps on hard ceramic tile",
+      "prompt": "tiny rapid rat footsteps on hard ceramic tile, light clicky claws, close, dry",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 3,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "Z-retired"
     }
   ]
 }
