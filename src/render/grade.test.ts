@@ -181,11 +181,13 @@ describe('grade keys', () => {
     }
     // A region with an override for one time only falls back for the others.
     expect(resolveGrade('ramen_kitchen', v('day', 'rain')).key).toBe('time:day');
-    expect(resolveGrade('back_alley', v('night', 'rain')).key).toBe('time:night');
+    expect(resolveGrade('back_alley', v('day', 'rain')).key).toBe('time:day');
   });
 
   it('the most specific key wins and fills over the time default', () => {
     expect(resolveGrade('back_alley', v('night', 'heavy_rain')).key).toBe('back_alley/night/heavy_rain');
+    // P2B-022: the alley's other nights take its region wide night grade.
+    expect(resolveGrade('back_alley', v('night', 'rain')).key).toBe('back_alley/night/*');
     expect(resolveGrade('shotengai', v('night', 'clear')).key).toBe('shotengai/night/*');
     expect(resolveGrade('shotengai', v('dawn', 'clear')).key).toBe('shotengai/dawn/*');
     expect(resolveGrade('den', v('night', 'rain')).key).toBe('den/night/*');

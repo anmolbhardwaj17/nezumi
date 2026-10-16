@@ -118,17 +118,37 @@
     "amount": 0.05
    }
   },
-  "_alley": "Heavy rain: washed out, everything under the one sodium lamp.",
+  "_alley": "P2B-022: the back alley is cold and washed out by night (the one sodium lamp over the kitchen door is the warm thing): heavy rain (M05) the most desaturated, cold slate shadows, a little sodium kept on the highs; rain and clear nights a little less.",
   "back_alley/night/heavy_rain": {
-   "saturation": 0.7,
-   "contrast": 1.02,
+   "saturation": 0.5,
+   "contrast": 1.05,
    "shadowTint": {
-    "color": "#ff9e3d",
-    "amount": 0.06
+    "color": "#3a5670",
+    "amount": 0.1
    },
    "highlightTint": {
     "color": "#ff9e3d",
-    "amount": 0.1
+    "amount": 0.05
+   }
+  },
+  "back_alley/night/*": {
+   "saturation": 0.68,
+   "contrast": 1.04,
+   "shadowTint": {
+    "color": "#3a5670",
+    "amount": 0.09
+   },
+   "highlightTint": {
+    "color": "#ff9e3d",
+    "amount": 0.05
+   }
+  },
+  "_alley_dusk": "P2B-022: dusk in the alley (M16, M27): the sky's warmth kept, a little less saturated, cool shadows between the walls.",
+  "back_alley/dusk/*": {
+   "saturation": 0.88,
+   "shadowTint": {
+    "color": "#4a5a88",
+    "amount": 0.08
    }
   },
   "_art_bench": "Delivered art shown as it is: the time's saturation only (exactly the post look before P2B-010).",

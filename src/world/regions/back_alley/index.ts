@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import { practicalLevel, type Practical } from '../../../render/materials';
-import type { ResolvedLook } from '../../../render/look';
+import type { RegionLook, ResolvedLook } from '../../../render/look';
+import type { BakeLookTweak } from '../../../render/bake';
+import { addBakeFill } from '../../../render/bakeData';
+import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -33,6 +36,7 @@ import {
   BACK_ALLEY_SIGNS,
   CRATES,
   CULVERT,
+  FLOOD,
   FLOOD_ZONE,
   floods,
   GAS_PIPE,
@@ -65,6 +69,73 @@ import {
  */
 const HALF_PI = Math.PI / 2;
 
+/**
+ * P2B-022 back alley look pass numbers (render only: none reaches the light gem; light intensities, reaches and places stay
+ * as they were, only colours change). `aoScale` on the preset's AO, `look` the region look with a layer per time and weather
+ * (`applyRegionLook`), `bake` the baked light look per time (rebake after changing it, or a fill: `bakelight.mjs back_alley
+ * --time night,dusk`), and the material numbers below, picked per time at build (day keeps the old look).
+ */
+export const BACK_ALLEY_LOOK = {
+  aoScale: 1.5,
+  look: {
+    envScale: 0.55,
+    hemiGround: 0x141a24,
+    fogColor: 0x161d28,
+    fillReach: 2.2,
+    vignette: 0.6,
+    // A little more exposure by night: the cold grade and the dry soot walls left the alley's east end (the TV, the stairs)
+    // at the lightcheck floor.
+    exposureScale: 1.1,
+    weathers: {
+      // Heavy rain: a denser cold haze down the alley; the upper floors sink into it.
+      heavy_rain: { fogColor: 0x18202c, fogScale: 1.25 },
+      storm: { fogColor: 0x18202c, fogScale: 1.25 },
+    },
+  } as RegionLook,
+  bake: {
+    night: { bounceGain: 70, bouncePow: 2.2, aoPow: 2.4 },
+    dusk: { bounceGain: 70, bouncePow: 2.2, aoPow: 2.4 },
+  } as Partial<Record<string, BakeLookTweak>>,
+  /** Cold grey concrete instead of the warm brown tints (night and dusk; day keeps its own). */
+  tints: { floor: 0x9a9ea2, step: 0xb4b8bc, wallN: 0x8a9098, wallS: 0x7c828c, corrugated: 0x8c98a4, rust: 0xc0b6aa, gutter: 0x5c6066, plinth: 0x40444a },
+  /** Wet specs per surface (laid over materials.json's), and the rust's dry roughness. */
+  rough: {
+    floor: { wetRoughness: 0.34, cover: 0.65 },
+    asphalt: { wetRoughness: 0.5 },
+    corrugated: { wetRoughness: 0.26, darken: 0.72 },
+    rust: { wetRoughness: 0.5, darken: 0.8 },
+    rustDry: 0.82,
+  },
+  /** Light colours (never intensity, reach or place): the far street lamp and the stair bulkhead are cold LED and fluorescent. */
+  colors: { street: 0xbcd0ec, bulkhead: 0xd2e2f0, bulkheadGlow: 0xdce8f4 },
+  /** The lit window glass by night (emissive colours). */
+  windows: { warm: 0xff8e3a, tv: 0x4a7aff },
+  /** The police tag on the junction box: a saturated blue that survives the grade. */
+  tag: 0x2a6cff,
+  /**
+   * Bake fills by night and dusk (render only: no light gem, no probes, no GPU cost), cd and reach (m): the sodium lamp's
+   * spill on the arcade wall and door round it, the AC LEDs' green on the wall round each unit, the warm window's and the
+   * TV's spill down the apartment wall (the TV static: its flicker is the living world's), and a cold rim of city glow
+   * along both roof lines so the upper floors fade into the dark, never to black.
+   */
+  fills: { sodium: 4.0, sodiumReach: 3.2, led: 0.5, ledReach: 1.0, window: 2.6, windowReach: 2.8, tv: 4.0, tvReach: 3.4, rim: 2.2, rimReach: 3.6 },
+  /** Reflection cards for the AC units' green LEDs (the beads are too small to make their own). */
+  ledCard: 0.6,
+  /** The cold lamps' own reflection cards (their bulbs' emissive is 2.2 and 3). */
+  lampCards: { bulkhead: 0.7, street: 1.0 },
+} as const;
+
+/** P2B-022: base vertex density of the bake per surface (m; `bakeTessOf`). Rebake after a change. */
+export const BACK_ALLEY_BAKE_TESS = { floor: 0.5, wall: 1.0, street: 2.5 } as const;
+
+/** World positions of the AC units' green status LEDs (from `acUnit` in props.ts: the panel's corner, 7 mm proud). */
+const AC_LEDS: ReadonlyArray<{ pos: V3; row: -1 | 1 }> = [
+  { pos: [1.44, 0.28, -1.156], row: -1 },
+  { pos: [1.94, 1.106, -1.156], row: -1 },
+  { pos: [3.09, 3.046, -1.156], row: -1 },
+  { pos: [5.57, 1.106, 1.156], row: 1 },
+];
+
 async function build(ctx: BuildContext, variant: { time: string; weather: string; era: string }): Promise<BuiltRegion> {
   const day = variant.time === 'day';
   const past = variant.era === 'past';
@@ -85,13 +156,26 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // ---- Materials (STYLE_BIBLE: tex_concrete_wet, tex_asphalt_wet, tex_corrugated_metal, tex_metal_rust). Textured
   // surfaces take tile size, roughness, metalness and wetness from materials.json. GPU memory (256 MB at Medium DPR 2):
   // five delivered textures, everything else plain or procedural.
-  const floorMat = kit.surface({ texture: 'tex_concrete_wet', tint: day ? 0xc8c4bc : 0xb4b0a8 });
-  const stepMat = kit.surface({ texture: 'tex_concrete_wet', tint: 0xd0ccc4 });
-  const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8 });
-  const wallN = kit.surface({ texture: 'tex_concrete_soot', tint: 0xa49c92 });
-  const wallS = kit.surface({ texture: 'tex_concrete_soot', tint: 0x8e8478 });
-  const corrugated = kit.surface({ texture: 'tex_corrugated_metal', tint: 0x9aa4a8 });
-  const rust = kit.surface({ texture: 'tex_metal_rust', tint: 0xb0a090 });
+  // P2B-022: by night and dusk the concrete, the cladding and the rust are cold greys (the look pass); day keeps the old tints.
+  const L = BACK_ALLEY_LOOK;
+  const lookOn = !day && !past;
+  const T = lookOn ? L.tints : { floor: 0xb4b0a8, step: 0xd0ccc4, wallN: 0xa49c92, wallS: 0x8e8478, corrugated: 0x9aa4a8, rust: 0xb0a090, gutter: 0x6a6660, plinth: 0x4a4640 };
+  // Roughness (the look pass, night and dusk): the wet floor a crisper mirror in wider patches (the sodium lamp, the LEDs
+  // and the windows lie in it), the asphalt a duller one, the stair rust matte and the cladding a little glossier where
+  // wet. The soot walls stay dry (wet patches on them made the SSR trace the walls: +1 ms on High).
+  const R = lookOn ? L.rough : null;
+  const floorMat = kit.surface({ texture: 'tex_concrete_wet', tint: day ? 0xc8c4bc : T.floor, ...(R ? { wet: R.floor } : {}) });
+  const stepMat = kit.surface({ texture: 'tex_concrete_wet', tint: T.step, ...(R ? { wet: R.floor } : {}) });
+  const asphalt = kit.surface({ texture: 'tex_asphalt_wet', tint: 0x9aa0a8, ...(R ? { wet: R.asphalt } : {}) });
+  const wallN = kit.surface({ texture: 'tex_concrete_soot', tint: T.wallN });
+  const wallS = kit.surface({ texture: 'tex_concrete_soot', tint: T.wallS });
+  const corrugated = kit.surface({ texture: 'tex_corrugated_metal', tint: T.corrugated, ...(R ? { wet: R.corrugated } : {}) });
+  const rust = kit.surface({ texture: 'tex_metal_rust', tint: T.rust, ...(R ? { wet: R.rust } : {}) });
+  if (R) {
+    rust.roughness = R.rustDry;
+    const w = rust.userData['wet'] as { spec: { dryRoughness: number } } | undefined;
+    if (w) w.spec.dryRoughness = R.rustDry;
+  }
   const bracketMat = kit.surface({ color: 0x3a3e44, roughness: 0.55, metalness: 0.45 });
   const railMat = kit.surface({ color: 0x2e3238, roughness: 0.5, metalness: 0.5 });
   const insul = kit.surface({ color: 0x5a5e62, roughness: 0.9, wet: false });
@@ -102,8 +186,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const cable = kit.surface({ color: 0x15171c, roughness: 0.7, wet: false });
   const frameMat = kit.surface({ color: 0x2a2c30, roughness: 0.6, metalness: 0.3 });
   // A warm window high on the apartments and the TV's cold flicker in another (lit from inside).
-  const warmWin = kit.track(new THREE.MeshStandardMaterial({ color: 0x1a120a, emissive: 0xffa858, emissiveIntensity: 0.75, roughness: 1 }));
-  const tvWin = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e18, emissive: 0x6a90ff, emissiveIntensity: 0.7, roughness: 1 }));
+  // P2B-022: by night their glass is a deeper amber and a deeper blue, so they stay warm and cold under the washed out grade.
+  const warmWin = kit.track(new THREE.MeshStandardMaterial({ color: 0x1a120a, emissive: lookOn ? L.windows.warm : 0xffa858, emissiveIntensity: 0.75, roughness: 1 }));
+  const tvWin = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e18, emissive: lookOn ? L.windows.tv : 0x6a90ff, emissiveIntensity: 0.7, roughness: 1 }));
   practicals.push({ material: warmWin, emissiveBase: 0.75, minOn: 0.6 }, { material: tvWin, emissiveBase: 0.7, minOn: 0.6 });
 
   const statics: THREE.Mesh[] = [];
@@ -149,7 +234,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   navFloor.visible = false;
   root.add(navFloor);
   // A shallow gutter channel down the middle of the alley (a darker strip of worn concrete) and the curb's edge.
-  mesh(new THREE.BoxGeometry(BA.curbX - WEST_LANDING.x1, 0.002, 0.14), kit.surface({ texture: 'tex_concrete_wet', tint: 0x6a6660 }), [(WEST_LANDING.x1 + BA.curbX) / 2, 0.001, 0.05]);
+  mesh(new THREE.BoxGeometry(BA.curbX - WEST_LANDING.x1, 0.002, 0.14), kit.surface({ texture: 'tex_concrete_wet', tint: T.gutter }), [(WEST_LANDING.x1 + BA.curbX) / 2, 0.001, 0.05]);
   solid([BA.curbX - 0.12, -0.3, BA.zN], [BA.curbX, 0.004, BA.zS], stepMat, 'curb', 'concrete');
 
   // ---- Walls: the arcade backs (north) with the drain culvert cut in their foot, the apartments (south) with the broken
@@ -164,7 +249,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Corrugated sheet cladding over the arcade backs' lower wall east of the culvert (a storeroom's fence).
   mesh(tiledBox(6.6, 2.4, 0.02, tileForMaterial(corrugated)), corrugated, [16.9, 1.2, BA.zN + 0.012]);
   // Plinths: a darker damp band at the foot of both walls (the flood line), a stained wet band in rain.
-  for (const z of [BA.zN + 0.004, BA.zS - 0.004]) mesh(new THREE.BoxGeometry(BA.curbX - WEST_LANDING.x1, 0.22, 0.004), kit.surface({ texture: 'tex_concrete_soot', tint: 0x4a4640 }), [(WEST_LANDING.x1 + BA.curbX) / 2, 0.11, z]);
+  for (const z of [BA.zN + 0.004, BA.zS - 0.004]) mesh(new THREE.BoxGeometry(BA.curbX - WEST_LANDING.x1, 0.22, 0.004), kit.surface({ texture: 'tex_concrete_soot', tint: T.plinth }), [(WEST_LANDING.x1 + BA.curbX) / 2, 0.11, z]);
   // The street's far side: a low dark backdrop wall of buildings with lit windows, past the barrier.
   solid([BA.x1 + 5.5, -0.3, -8], [BA.x1 + 6, 10, 8], wallS, 'street_far', null);
   // Across the street: a shop's closed shutter with a warm light under it and its fascia.
@@ -446,6 +531,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     geos.push(set.geometry);
   }
 
+  /** Materials whose meshes get no automatic reflection card, and the explicit cards that replace them (P2B-022). */
+  const noAutoCard = new Set<THREE.Material>();
+  const lampCards: ReflectionCardSpec[] = [];
   // ---- Light. Motivated practicals only (STYLE_BIBLE "Back alley"); never added or hidden at runtime.
   const addLight = (name: string, pos: V3, color: number, intensity: number, distance: number, minOn = 0.9, decay = 1.7): THREE.PointLight => {
     const light = new THREE.PointLight(color, intensity, distance, decay);
@@ -463,8 +551,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   addLight('warm_window', [6.6, 3.0, 0.7], 0xff9e5a, 5.0, 6.0, 0.5);
   const tvLight = addLight('tv_flicker', [17.0, 3.0, 0.7], 0x7a9aff, 5.0, 7.0, 0.5);
   // A bulkhead lamp on the stairs' landing wall, the street lamp past the east end, the teal glow in the broken vent.
-  addLight('stairs_bulkhead', [12.2, STAIR_LANDING_Y + 0.9, 1.1], 0xffe2b0, 7.0, 6.5, 0.3);
-  addLight('street_lamp', [BA.x1 + 0.6, 3.6, 0.2], 0xffa04a, day ? 2 : 16, 11, 0.1, 1.5);
+  addLight('stairs_bulkhead', [12.2, STAIR_LANDING_Y + 0.9, 1.1], lookOn ? L.colors.bulkhead : 0xffe2b0, 7.0, 6.5, 0.3);
+  addLight('street_lamp', [BA.x1 + 0.6, 3.6, 0.2], lookOn ? L.colors.street : 0xffa04a, day ? 2 : 16, 11, 0.1, 1.5);
   // P2-025: out over the alley, 0.3 m off the (deeper) ledge's front edge: the rats stand on the ledge, a practical closer than
   // 0.3 m burns them teal white.
   addLight('vent_teal', [VENT.x, VENT_SILL.top + 0.32, VENT_SILL.z0 - 0.3], 0x2ee6d6, 1.0, 1.8, 0.8);
@@ -473,16 +561,45 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Fittings for the two wall lamps.
   {
     const lampMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: 0xffa04a, emissiveIntensity: 3 }));
-    const bulkMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a3428, emissive: 0xffe2b0, emissiveIntensity: 2.2 }));
+    const bulkMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a3428, emissive: lookOn ? L.colors.bulkheadGlow : 0xffe2b0, emissiveIntensity: 2.2 }));
+    // The street lamp's own bulb (P2B-022: a cold LED head by night; it shared the sodium bulb's material before).
+    const streetMat = lookOn ? kit.track(new THREE.MeshStandardMaterial({ color: 0x2a3038, emissive: L.colors.street, emissiveIntensity: 3 })) : lampMat;
     practicals.push({ material: lampMat, emissiveBase: 3, minOn: 0.1 }, { material: bulkMat, emissiveBase: 2.2, minOn: 0.3 });
+    if (streetMat !== lampMat) practicals.push({ material: streetMat, emissiveBase: 3, minOn: 0.1 });
     mesh(new THREE.BoxGeometry(0.03, 0.03, 0.42), frameMat, [KITCHEN_DOOR_X, 2.5, BA.zN + 0.21]);
     const shade = mesh(new THREE.ConeGeometry(0.13, 0.08, 14, 1, true), frameMat, [KITCHEN_DOOR_X, 2.44, BA.zN + 0.42]);
     (shade.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
     mesh(new THREE.SphereGeometry(0.035, 10, 8), lampMat, [KITCHEN_DOOR_X, 2.41, BA.zN + 0.42], { receive: false });
     mesh(new THREE.BoxGeometry(0.16, 0.1, 0.06), bulkMat, [12.2, STAIR_LANDING_Y + 1.25, BA.zS - 0.03], { receive: false });
     mesh(new THREE.BoxGeometry(0.03, 2.2, 0.03), frameMat, [BA.x1 + 0.6, 2.5, 0.6]);
-    mesh(new THREE.SphereGeometry(0.06, 10, 8), lampMat, [BA.x1 + 0.6, 3.62, 0.25], { receive: false });
+    mesh(new THREE.SphereGeometry(0.06, 10, 8), streetMat, [BA.x1 + 0.6, 3.62, 0.25], { receive: false });
+    // P2B-022: the cold bulkhead and street lamp mirror at rat height right round the rat (a lamp h up at D mirrors
+    // D c / (c + h) from the camera): their own cards at a lower gain, so the wet floor shows a soft cold glint, not a white
+    // column; the meshes' automatic cards are left out after the merge.
+    if (lookOn) {
+      noAutoCard.add(bulkMat).add(streetMat);
+      const level = (m: THREE.MeshStandardMaterial): Practical | undefined => practicals.find((p) => p.material === m);
+      lampCards.push(
+        { center: [12.2, STAIR_LANDING_Y + 1.25, BA.zS - 0.03], half: [0.08, 0.05, 0.03], color: L.colors.bulkheadGlow, intensity: L.lampCards.bulkhead, facing: [0, 0, -1], floorY: flood ? FLOOD.depth : 0, ...(level(bulkMat) ? { practical: level(bulkMat) as Practical } : {}) },
+        { center: [BA.x1 + 0.6, 3.62, 0.25], half: [0.06, 0.06, 0.06], color: L.colors.street, intensity: L.lampCards.street, floorY: BA.street, ...(level(streetMat) ? { practical: level(streetMat) as Practical } : {}) },
+      );
+    }
   }
+
+  // ---- P2B-022 bake fills (night and dusk; render only: the bake sees them, the gem, the probes and the GPU do not).
+  if (lookOn) {
+    const F = L.fills;
+    addBakeFill(root, [KITCHEN_DOOR_X, 1.9, BA.zN + 0.45], { color: 0xffa04a, intensity: F.sodium, distance: F.sodiumReach, decay: 1.6 }, 'fill_sodium_door');
+    AC_LEDS.forEach((l, i) => addBakeFill(root, [l.pos[0], l.pos[1], l.pos[2] - l.row * 0.12], { color: 0x3aff6a, intensity: F.led, distance: F.ledReach, decay: 1.7 }, `fill_ac_led_${i}`));
+    addBakeFill(root, [6.6, 3.3, BA.zS - 0.45], { color: 0xff9e5a, intensity: F.window, distance: F.windowReach, decay: 1.6 }, 'fill_warm_window');
+    addBakeFill(root, [17.0, 3.3, BA.zS - 0.45], { color: 0x7a9aff, intensity: F.tv, distance: F.tvReach, decay: 1.6 }, 'fill_tv_window');
+    for (let x = 2.5; x < BA.x1; x += 5) addBakeFill(root, [x, 7.6, 0], { color: 0x7088b0, intensity: F.rim, distance: F.rimReach, decay: 1.5 }, `fill_roof_rim_${x}`);
+  }
+
+  // ---- P2B-022 reflection cards for the AC units' green LEDs (the beads are under the cards' smallest emitter).
+  const reflectionCards: ReflectionCardSpec[] = lookOn
+    ? [...AC_LEDS.map((l) => ({ center: l.pos, half: [0.03, 0.02, 0.006] as V3, color: 0x3aff6a, intensity: L.ledCard, facing: [0, 0, -l.row] as V3, floorY: flood ? FLOOD.depth : 0 })), ...lampCards]
+    : [];
 
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
@@ -501,6 +618,26 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // ---- Merge the static hand built meshes by material.
   const merged = mergeStaticMeshes(root, statics, 'back_alley_static');
   geos.push(...merged.geos);
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && !Array.isArray(m.material) && noAutoCard.has(m.material)) m.userData['reflectCard'] = false;
+  });
+  // P2B-022: the bake's base density per surface (the 25 m alley and its 10 m walls; `bakeTessOf`).
+  {
+    const tess = new Map<THREE.Material, number>([
+      [floorMat, BACK_ALLEY_BAKE_TESS.floor],
+      [stepMat, BACK_ALLEY_BAKE_TESS.floor],
+      [wallN, BACK_ALLEY_BAKE_TESS.wall],
+      [wallS, BACK_ALLEY_BAKE_TESS.wall],
+      [asphalt, BACK_ALLEY_BAKE_TESS.street],
+    ]);
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || m.userData['bake'] !== 'target' || Array.isArray(m.material)) return;
+      const t = tess.get(m.material);
+      if (t !== undefined) m.userData['bakeTess'] = t;
+    });
+  }
 
   // ---- Anchors, camera poses.
   const anchors: BuiltRegion['anchors'] = {};
@@ -550,6 +687,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     practicals,
     // Night lift (render only): the alley is lit by a handful of practicals and must stay readable (lightcheck).
     exposureBoost: 1.85,
+    // P2B-022 look pass (render only, STYLE_BIBLE "Back alley"): none of it feeds the light gem.
+    aoScale: L.aoScale,
+    look: L.look,
+    ...(lookOn && L.bake[variant.time] ? { bakeLook: L.bake[variant.time] } : {}),
+    reflectionCards,
     // The wet alley reflects its sodium lamps; the street neon env washed the walls teal.
     env: 'lantern',
     shadow: { center: new THREE.Vector3(5, 0, 0), halfSize: 5, follow: true },

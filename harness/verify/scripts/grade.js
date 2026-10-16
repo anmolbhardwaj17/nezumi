@@ -66,7 +66,8 @@ if (at12.lateBuilds !== late0) return fail(`${at12.lateBuilds - late0} LUT(s) bu
 await D.loadRegion('back_alley', { time: 'night', weather: 'rain' });
 await S.until('the alley', ground('back_alley'), 20);
 const a0 = g();
-if (a0.key !== 'time:night' || a0.fading) return fail(`alley in rain ${JSON.stringify(a0)}`);
+// P2B-022: the alley's rain and clear nights have their own grade (back_alley/night/*).
+if (a0.key !== 'back_alley/night/*' || a0.fading) return fail(`alley in rain ${JSON.stringify(a0)}`);
 D.setWeather('heavy_rain');
 await S.frames(1);
 const a1 = g();

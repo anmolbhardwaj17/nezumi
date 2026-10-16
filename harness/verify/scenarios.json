@@ -2584,6 +2584,35 @@
    "_note": "P2B-021 shotengai look pass: the light gem at the arcade's stealth stations in all four Chapter 1 variants (night rain, heavy rain, dawn clear, night clear) on one fixed held step each (logged `gem <variant> <station> <value>`, summary.gems: a look pass keeps them within 0.02), the north row's fronts from the lantern line (sg_look_facade, the m04_beat3_line view), the arcade at dawn down its length (sg_look_dawn_long), and M04 from its arcade checkpoint with the HUD on: the start view (sg_look_m04_start) and the teal drop accent with its objective marker from 20 m (sg_look_drop_20m)."
   },
   {
+   "name": "back_alley_look",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_look.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-022 back alley look pass (Medium): the light gem at 20 stealth stations in the four variants the alley missions use (night heavy rain, night rain, night clear, dusk clear) on one fixed held step each (logged `gem <variant> <station> <value>`, summary.gems: a look pass keeps them within 0.02); heavy rain shots at rat height: the sodium lamp mirrored in the flood (ba_look_reflect_medium, the reflection cards), the tall vertical space (ba_look_upper), the junction box blue tag (ba_look_junction), the TV window over the stairs (ba_look_tv), the AC stack green LEDs (ba_look_ac); and the alley down its length in rain, clear and at dusk (ba_look_rain, ba_look_clear, ba_look_dusk)."
+  },
+  {
+   "name": "back_alley_look_high",
+   "lockstep": true,
+   "quality": "high",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_look.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P2B-022 back alley look pass (High): the sodium lamp mirrored in the flood in heavy rain at rat height (ba_look_reflect_high): the SSR mirror with the card streak under it, no ghost copy. FAILS when the SSR is not tracing."
+  },
+  {
    "name": "kitchen_cord_climb",
    "lockstep": true,
    "steps": [

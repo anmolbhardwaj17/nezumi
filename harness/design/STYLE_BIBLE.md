@@ -123,12 +123,16 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
   - Always: the Hotaru noren is lit warm from inside, the lantern line glows red over the lane, and the tobacco machine's teal (its top strip, the coin cup, a teal pool on the tile and the shutter round it, and its streak in the wet floor) reads from 20 m down the arcade together with the objective marker.
   - Readability: every shotengai look proof pose sits between 0.10 and 0.25 mean at night and 0.18 to 0.35 at dawn; the shutters never fall under 0.06; the view from the lantern line across to the north row (m04_beat3_line) reads at 0.09 or more.
 
-### Back alley (night, heavy rain)
+### Back alley (night, heavy rain, rain, clear, dusk; lighting P2B-022)
 
 - 25 m long, 3 m wide, tall and vertical: AC units stacked on brackets, a laundry line across at 1.4 m with clothes hanging, external metal stairs, gas meters, beer crates (yellow and red plastic), trash bags, the police junction box with a blue tag.
 - Light: one sodium lamp over the kitchen back door, green LEDs on the AC units, a warm window high up, a cold blue TV flicker from a second floor window.
 - Heavy rain floods the floor: dark moving water with foam streaks (reuse the den flood overlay approach), the route goes up and over it.
 - Materials: `tex_concrete_wet`, `tex_asphalt_wet`, `tex_corrugated_metal`, `tex_metal_rust`.
+- Lighting (P2B-022): a cold, washed out canyon with one warm thing in it. By night the concrete, the soot walls, the cladding and the stair rust are cold greys, and the grade takes most of the colour out (heavy rain saturation 0.5, slate blue shadows); the sodium lamp over the kitchen back door is the warm accent: an amber pool on the stoop, the door and the wall round it, and its long streak in the wet floor. The far street lamp and the stair bulkhead are cold LED and fluorescent white, so the east end reads cold. Small coloured lights stay distinct: the AC units' green status LEDs (a green glint on their brackets and in the water), the warm window high over the vent (deep amber glass and a spill down the wall) and the TV window over the stairs (a cold blue square and a blue spill under it; its flicker is the living world's). The police junction box carries a saturated blue tag.
+- How it is lit: the same 8 lights in the same places at the same intensities (colours only, so the light gem is the same at every station: scenario `back_alley_look`). A vertex bake (night and dusk) gives contact shade and a bounce kept near each lamp, bake only fills carry the sodium spill, the LED glints, the window and TV spills and a faint cold rim of city glow along both roof lines, so the upper floors fade into the dark but never to black. Less flat environment light, a 2.2 m follow fill and a cold dark fog let the walls fall off between the lamps.
+- Wet floor: in rain the concrete is a crisper mirror in wider patches; in heavy rain and storm the flood itself is the mirror (the whole sheet on High's SSR, and the reflection cards treat it as always wet), with its moving dark water and foam on top. The sodium lamp, the LEDs, the windows and the cold lamps lie in it as soft streaks; the cold lamps' cards are toned down so no white column stands round the rat.
+- Readability: every alley look proof pose sits between 0.10 and 0.25 mean (heavy rain 0.18 to 0.24); the darkest corner, the east end under the TV window, reads about 0.065.
 
 ## UI
 

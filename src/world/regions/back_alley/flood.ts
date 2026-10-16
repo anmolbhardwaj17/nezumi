@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ssrWetUniform } from '../../../render/ssrMarker';
 import { BA, FLOOD } from './layout';
 
 /**
@@ -46,6 +47,9 @@ void main() {
   gl_FragColor = vec4(col * 0.75, clamp(a, 0.0, 0.7));
 }`;
 
+/** Scene alpha factor under the flood while the SSR traces (High): 0.5 marks the whole sheet a mirror (`ssrMarker.ts`). */
+export const FLOOD_MIRROR_ALPHA = 0.5;
+
 export interface FloodFx {
   update(t: number): void;
 }
@@ -57,6 +61,17 @@ export function createAlleyFlood(root: THREE.Object3D, geos: THREE.BufferGeometr
   const y = FLOOD.depth;
   // The water itself: dark blue grey and glossy (it mirrors the lamps), thin enough that the floor's shape shows.
   const waterMat = track(new THREE.MeshStandardMaterial({ color: 0x1a222c, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.62, depthWrite: false }));
+  // P2B-022: the water is the mirror. Its colour blends as before, but its alpha never covers the floor's SSR mark (a film
+  // lowers the mirror by its cover): on High with the SSR tracing it scales the scene alpha by `FLOOD_MIRROR_ALPHA` (the
+  // whole sheet mirrors, not just the floor's wet patches under it); otherwise it keeps the alpha under it (1 on an opaque
+  // floor, exactly what normal blending gave). Blend state only: no program change.
+  waterMat.blending = THREE.CustomBlending;
+  waterMat.blendEquation = THREE.AddEquation;
+  waterMat.blendSrc = THREE.SrcAlphaFactor;
+  waterMat.blendDst = THREE.OneMinusSrcAlphaFactor;
+  waterMat.blendSrcAlpha = THREE.ZeroFactor;
+  waterMat.blendDstAlpha = THREE.ConstantAlphaFactor;
+  waterMat.blendAlpha = 1;
   const sheet = new THREE.PlaneGeometry(len, w);
   sheet.rotateX(-Math.PI / 2);
   geos.push(sheet);
@@ -65,6 +80,10 @@ export function createAlleyFlood(root: THREE.Object3D, geos: THREE.BufferGeometr
   water.name = 'alley_flood_water';
   water.renderOrder = 1;
   water.receiveShadow = false;
+  // The reflection cards treat the flood as always wet (P2B-022): ellipses down the alley that cover it wall to wall.
+  const spots: Array<{ x: number; z: number; rx: number; rz: number }> = [];
+  for (let x = FLOOD.x0 + 2; x < BA.curbX + 1; x += 4) spots.push({ x, z: (BA.zN + BA.zS) / 2, rx: 3, rz: 2.2 });
+  water.userData['puddleSpots'] = spots;
   root.add(water);
   // Where it pours off the curb into the street: a short falling sheet.
   const fallGeo = new THREE.PlaneGeometry(w, -BA.street + y);
@@ -98,6 +117,7 @@ export function createAlleyFlood(root: THREE.Object3D, geos: THREE.BufferGeometr
   return {
     update(t) {
       (flowMat.uniforms['uTime'] as { value: number }).value = t;
+      waterMat.blendAlpha = ssrWetUniform.value > 0 ? FLOOD_MIRROR_ALPHA : 1;
     },
   };
 }

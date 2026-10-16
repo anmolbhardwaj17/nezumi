@@ -1,0 +1,150 @@
+{
+  "measuredAt": "2026-10-16T07:13:39.154Z",
+  "commit": "9c92553",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "region": "back_alley",
+  "time": "night",
+  "view": {
+    "feet": [
+      -2.3,
+      0,
+      0.95
+    ],
+    "yaw": 1.5707963267948966,
+    "pitch": 0.45
+  },
+  "loadAtStart": 7.109,
+  "otherRuns": [
+    "31148 /bin/zsh -c source /Users/apple/.claude/shell-snapshots/snapshot-zsh-1791884482342-1m6l3z.sh 2>/dev/null || true && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL 2>/dev/null || true && { \\builtin unalias -- 'unsetenv'; \\builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd /Users/apple/code/nezumi-game/.worktrees/verify && rm -f harness/reports/shots/bb_*; cat > /private/tmp/claude-501/-Users-apple-code-nezumi-game/f2b9d795-b6de-4f1b-ab72-b3769f0daa2a/scratchpad/bb.sh <<'\"'\"'EOF'\"'\"'",
+    "for q in medium high; do for t in night:rain night:clear dawn:clear night:heavy_rain; do ti=${t%%:*}; we=${t#*:}; for v in \"e:9.0,0.25,0.1;14,0.5,0.1\" \"w:11.5,0.25,0.1;6,0.8,0.1\" \"up:9.4,0.4,0.1;16,4.5,-1.5\" \"upw:11,0.4,0.1;5,5,2\" \"wall:9.85,0.3,0.1;10,3,4\"; do n=${v%%:*}; c=${v#*:}; node harness/bin/shoot.mjs --region shotengai --time $ti --weather $we --quality $q --camera \"$c\" --hud off --wait 2500 --out bb_${q}_${ti}_${we}_$n 2>&1 | grep -iE \"console errors: [1-9]|fail\" ; done; done; done",
+    "EOF",
+    "bash /private/tmp/claude-501/-Users-apple-code-nezumi-game/f2b9d795-b6de-4f1b-ab72-b3769f0daa2a/scratchpad/bb.sh; ls harness/reports/shots | grep ^bb_ | head -3' && pwd -P >| /tmp/claude-ce11-cwd"
+  ],
+  "presets": {
+    "medium": {
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 1.694,
+          "spread": 0.138,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 59,
+          "textureMB": 204.3,
+          "light": 0.132
+        },
+        {
+          "label": "off",
+          "gpuCost": 1.644,
+          "spread": 0.076,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 59,
+          "textureMB": 204.3,
+          "light": 0.132
+        },
+        {
+          "label": "on",
+          "gpuCost": 1.813,
+          "spread": 0.058,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 59,
+          "textureMB": 204.3,
+          "light": 0.132
+        },
+        {
+          "label": "off",
+          "gpuCost": 1.688,
+          "spread": 0.138,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 59,
+          "textureMB": 204.3,
+          "light": 0.132
+        },
+        {
+          "label": "on",
+          "gpuCost": 1.85,
+          "spread": 0.086,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 59,
+          "textureMB": 204.3,
+          "light": 0.132
+        }
+      ],
+      "delta": 0.12,
+      "cap": 0.2,
+      "ok": true,
+      "sameCalls": true,
+      "samePrograms": true,
+      "sameTextureMB": true,
+      "addedTriangles": 0,
+      "consoleErrors": []
+    },
+    "high": {
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 2.859,
+          "spread": 0.061,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 61,
+          "textureMB": 287.5,
+          "light": 0.132
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.731,
+          "spread": 0.118,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 61,
+          "textureMB": 287.5,
+          "light": 0.132
+        },
+        {
+          "label": "on",
+          "gpuCost": 2.866,
+          "spread": 0.135,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 61,
+          "textureMB": 287.5,
+          "light": 0.132
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.859,
+          "spread": 0.038,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 61,
+          "textureMB": 287.5,
+          "light": 0.132
+        },
+        {
+          "label": "on",
+          "gpuCost": 2.703,
+          "spread": 0.085,
+          "drawCalls": 25,
+          "triangles": 105454,
+          "programs": 61,
+          "textureMB": 287.5,
+          "light": 0.132
+        }
+      ],
+      "delta": 0.014,
+      "cap": 0.2,
+      "ok": true,
+      "sameCalls": true,
+      "samePrograms": true,
+      "sameTextureMB": true,
+      "addedTriangles": 0,
+      "consoleErrors": []
+    }
+  },
+  "loadAtEnd": 6.85
+}

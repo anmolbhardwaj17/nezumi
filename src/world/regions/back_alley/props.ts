@@ -111,7 +111,8 @@ function junctionBox(b: PartBuilder): void {
   b.box('metal', 0xc8a040, [0.03, 0.035, 0.014], { at: [w / 2 - 0.04, h / 2 - 0.05, d + 0.008] });
   b.torus('metal', 0xc8ccd2, 0.011, 0.0025, { at: [w / 2 - 0.04, h / 2 - 0.025, d + 0.008] }, 4, 10);
   b.cyl('metal', 0x9a9a9a, 0.0012, 0.0012, 0.05, { at: [w / 2 - 0.04, h / 2 - 0.09, d + 0.01] }, 4);
-  b.box('paint', 0x2a62c8, [0.035, 0.06, 0.002], { at: [w / 2 - 0.04, h / 2 - 0.14, d + 0.012], rot: [0, 0, 0.12] });
+  // P2B-022: a saturated police blue (the cold grade keeps it), a little larger so it reads from the floor.
+  b.box('paint', 0x2a6cff, [0.04, 0.07, 0.002], { at: [w / 2 - 0.04, h / 2 - 0.145, d + 0.012], rot: [0, 0, 0.12] });
   b.box('paper', 0xe8e0d0, [0.012, 0.012, 0.0022], { at: [w / 2 - 0.044, h / 2 - 0.12, d + 0.0135] });
   // Conduits: grey pipes from the box down the wall to the floor and up to the cable run, a black cable off its side.
   b.cyl('paint', 0x8a9094, 0.016, 0.016, JUNCTION_BOX.y0, { at: [-w / 4, -JUNCTION_BOX.y0 / 2, 0.03] }, 10);
