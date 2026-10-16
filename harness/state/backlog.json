@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T19:03:10.825Z",
+  "updated": "2026-10-16T19:16:31.491Z",
   "phases": [
     {
       "id": "P0",
@@ -7686,7 +7686,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-003: the before set (phase-P2) predates Anmol's 2026-10-15 texture uploads and P7-098; shotengai is about R+4 B-4 warmer at HEAD (lookproof diff up to 4.97). Re-shoot a before set at phase-P2 code with current art, or judge the final diff knowing this drift.",
@@ -7702,7 +7702,10 @@
         "From P2B-032 verifier: re-measure glarecheck --views alley_lamp --rounds 8 at low load; if over 0.1 ms on Medium, cut the soft-mode occlusion cost or restate the TECH cap; consider raising the alley lamp glare gain (barely visible at 1x, mean rise 0.001 of 0.03); dawn roof blooms a little blobby."
       ],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T18:18:47.200Z"
+      "started": "2026-10-16T18:18:47.200Z",
+      "done": "2026-10-16T19:16:31.439Z",
+      "summary": "Final proof: harness/look_proof/after 30 poses at 960 px (all lightcheck ok, heavy-rain M09 start lifted 0.085 to 0.124), before_art (phase-P2 code with current art: drift only in the shotengai), perf_after.json 15 rows on AC at load under 2 (Low at most +0.40 ms, Medium inside budget, High 60 fps with a new 10.5 ms per region budget), grade_all and look_proof gates with a negative control, quick.json areas, journal summary with the 4 best pairs and the fps table. Verifier on 5115b77: sheets show a clearly richer, readable Chapter 1; after set reproduces; gates and stealth pass; 2380 tests; quick OK.",
+      "commit": "9006f21"
     },
     {
       "id": "P2B-099",
@@ -8120,7 +8123,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2B-034: the den grade's teal highlight tint makes the Miso stove flame and the shrine rat's tail read teal-green; the den grate pool warmed because P2B-023 changed HATCH_LAMP_LIGHT from teal 0x5ff2c8 to pale 0xcfe9e2."
+        "From P2B-034: the den grade's teal highlight tint makes the Miso stove flame and the shrine rat's tail read teal-green; the den grate pool warmed because P2B-023 changed HATCH_LAMP_LIGHT from teal 0x5ff2c8 to pale 0xcfe9e2.",
+        "From P2B-034 verifier: den_m01 ladder and shrine read almost fully red-orange (low colour variety); alley grade turns the yellow bucket and crates washed-out beige; shotengai dawn poses got much cooler and darker (vending_row 0.438 to 0.277) and read more like dusk."
       ],
       "created": "2026-10-16T18:19:12.972Z"
     }
