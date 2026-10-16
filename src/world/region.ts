@@ -6,6 +6,7 @@ import type { DripEmitter } from '../render/drips';
 import type { LightMotionSet } from '../render/lightMotion';
 import type { WindSet } from '../render/wind';
 import type { CreatureSpec } from './creatures/creatureSet';
+import type { ClutterSet } from './clutter/clutterSet';
 import type { SteamEmitter } from './prefabs/steam';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
@@ -232,6 +233,12 @@ export interface BuiltRegion {
    * source or noise. Probe `region('creatures')`.
    */
   creatures?: CreatureSpec;
+  /**
+   * P2B-029: the region's reactive clutter (`src/world/clutter/`): caps, coins, butts, receipts, bands and pull tabs out of
+   * its scatter, drawn as instances, pushed by the rat (never the other way), stepped by the region runtime each sim step.
+   * A reaction plays a quiet tick and makes a tiny noise (kind `clutter`, at most 0.38 m). Probe `region('clutter')`.
+   */
+  clutter?: ClutterSet;
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
   /** P2B-019 look pass: factor on the preset's AO intensity in this region (render only). Default 1. */

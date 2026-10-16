@@ -366,6 +366,8 @@ export const Sfx_IDS = [
   'sfx_cat_purr_asleep',
   'sfx_cat_wake_chirp',
   'sfx_cctv_servo_sweep',
+  'sfx_clutter_scuff_paper',
+  'sfx_clutter_tick_metal',
   'sfx_coin_bag_drag',
   'sfx_coin_pickup',
   'sfx_combat_bite',

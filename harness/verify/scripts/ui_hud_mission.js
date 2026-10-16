@@ -5,6 +5,16 @@
 // so their waits count wall time only and a UI shot waits for the CSS animations to finish (S.uiIdle), never a fixed sleep.
 const D = window.__nezumi.debug;
 const S = window.__sim;
+// P2B-116: a still after a staged catch must never land in the caught flow's wall clock fade to black (P2B-115): every
+// such still goes through clearShot, which waits for #fade-overlay to be clear (wall capped, so a held sim is fine).
+const fadeNow = () => {
+  const el = document.getElementById('fade-overlay');
+  return el ? Number(getComputedStyle(el).opacity) || 0 : 0;
+};
+const clearShot = async (name, take = S.shot) => {
+  await S.until(`the black overlay clear for ${name}`, () => fadeNow() <= 0.01, 5, { paused: true, wallMs: 8000 });
+  return take(name);
+};
 const log = [];
 const fail = (reason) => ({ ok: false, reason, log });
 const key = S.key;
@@ -101,7 +111,7 @@ try {
   if (!(await until('the fail toast (hud:toast)', failToast, 5))) return fail('no hud:toast after the fail');
   if (failToast().data.text !== 'Mission failed') return fail(`fail toast reads ${JSON.stringify(failToast().data.text)}`);
   log.push(`fail: toast ${failToast().data.text} (on screen now ${JSON.stringify(ui().hud.toast)}), flow ${JSON.stringify(ui().retry.last)}`);
-  await S.shot('ui_fail_toast');
+  await clearShot('ui_fail_toast');
   // Quit to title from the pause menu (Restart checkpoint and Quit stay there).
   await key('Escape');
   if (!(await until('pause', () => ui().screen === 'pause', 4, menu))) return fail(`pause did not open: ${ui().screen}`);
@@ -113,7 +123,7 @@ try {
   if (!(await until('title', () => ui().screen === 'title', 4, menu))) return fail(`quit did not reach the title: ${ui().screen}`);
   if (ui().title.focus !== 'continue') return fail(`title should focus Continue when a save exists, got ${ui().title.focus}`);
   await S.uiIdle('the title to draw in');
-  await window.__shot('ui_title_continue');
+  await clearShot('ui_title_continue', window.__shot);
   await key('Enter');
   // P2-026: TEST was completed, so the save is between missions: Continue opens the den hub (an unfinished mission resumes).
   if (!(await until('continue', () => ui().screen === 'play' && D.ui('den').active, 30, { paused: true, wallMs: 60000 }))) return fail(`Continue did not open the den hub: ${ui().screen} ${D.state().mission} ${D.state().region}`);

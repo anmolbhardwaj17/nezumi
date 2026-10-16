@@ -5,6 +5,16 @@
 // `cp_<mission>_<checkpoint>`. No input: the shot is the frame the player gets back.
 const D = window.__nezumi.debug;
 const S = window.__sim;
+// P2B-116: a still after a staged catch must never land in the caught flow's wall clock fade to black (P2B-115): every
+// such still goes through clearShot, which waits for #fade-overlay to be clear (wall capped, so a held sim is fine).
+const fadeNow = () => {
+  const el = document.getElementById('fade-overlay');
+  return el ? Number(getComputedStyle(el).opacity) || 0 : 0;
+};
+const clearShot = async (name, take = S.shot) => {
+  await S.until(`the black overlay clear for ${name}`, () => fadeNow() <= 0.01, 5, { paused: true, wallMs: 8000 });
+  return take(name);
+};
 const log = [];
 const note = (s) => log.push(s);
 const fail = (reason) => ({ ok: false, reason, log, checkpoints: rows });
@@ -108,7 +118,7 @@ try {
     };
     rows.push(row);
     note(JSON.stringify(row));
-    await S.shot(`cp_${mission}_${id}`);
+    await clearShot(`cp_${mission}_${id}`);
     if (!goalAt) problems.push(`${mission} ${id}: no objective target or face anchor after the respawn (${m.objective?.id})`);
     else if (!inMiddle) problems.push(`${mission} ${id}: the next objective is not in the central 60% (marker ${JSON.stringify(row.marker)}, goal ${JSON.stringify(row.goalOnScreen)}, screen ${window.innerWidth}x${window.innerHeight})`);
     if (!ci.respawnAim || ci.respawnAim.lift > 0.05) problems.push(`${mission} ${id}: the respawn camera lifted (${JSON.stringify(ci.respawnAim)})`);

@@ -135,6 +135,7 @@
     { "path": "src/render/flicker.ts", "scenarios": ["light_motion", "light_motion_reduced_motion"] },
     { "path": "src/render/wind.ts", "scenarios": ["wind", "wind_low", "region_leak", "audio_regions", "audio_mix"] },
     { "path": "src/world/creatures/", "scenarios": ["creatures", "creatures_low", "region_leak", "ui_quality_switch", "audio_regions"] },
+    { "path": "src/world/clutter/", "scenarios": ["clutter_react", "shotengai_routes", "ramen_kitchen_routes", "region_leak", "shotengai_noise"] },
     { "path": "src/world/prefabs/noren.ts", "scenarios": ["wind", "shotengai_west_night_views", "ramen_kitchen_night_views"] },
     { "path": "src/world/prefabs/windCloth.ts", "scenarios": ["wind"] },
     { "path": "src/systems/lightSources", "scenarios": ["den_light_gem", "stealth_lab_sight", "light_motion"] },

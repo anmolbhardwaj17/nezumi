@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { actionRadius, isSurface, knockRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, SURFACES } from './noise';
+import { actionRadius, CLUTTER_NOISE, clutterNoiseRadius, isSurface, knockRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, SURFACES } from './noise';
+import { ARCHETYPES } from '../actors/ai/tuning';
 
 describe('noise model', () => {
   it('sneak is much quieter than walk, and sprint louder', () => {
@@ -32,6 +33,23 @@ describe('noise model', () => {
     expect(knockRadius(0.75, 'metal')).toBeGreaterThan(5);
     expect(knockRadius(0.75, 'metal')).toBeLessThan(6);
     expect(knockRadius(0.7, 'cloth')).toBeLessThan(knockRadius(0.75, 'metal') / 1.8);
+  });
+
+  it('clutter (P2B-029): a brushed cap or receipt is at most 0.5 m, and no human ear hears it past 0.5 m', () => {
+    expect(CLUTTER_NOISE.max).toBeLessThanOrEqual(0.5);
+    const humans = Object.entries(ARCHETYPES).filter(([id]) => id !== 'cat');
+    const keenest = Math.max(...humans.map(([, a]) => a.hearing));
+    for (const sound of ['metal', 'paper'] as const) {
+      for (const v of [0, 0.1, 0.5, 1.2, 3, 50]) {
+        const r = clutterNoiseRadius(v, sound);
+        expect(r).toBeGreaterThan(0);
+        expect(r).toBeLessThanOrEqual(0.5);
+        expect(r * keenest).toBeLessThan(0.5);
+      }
+    }
+    // Quieter than any footstep the rat makes walking past it, and paper quieter than metal.
+    expect(clutterNoiseRadius(1.2, 'metal')).toBeLessThan(stepRadius('tile', 'walk'));
+    expect(clutterNoiseRadius(0.5, 'paper')).toBeLessThan(clutterNoiseRadius(0.5, 'metal'));
   });
 
   it('every surface has a step sound id and isSurface agrees', () => {

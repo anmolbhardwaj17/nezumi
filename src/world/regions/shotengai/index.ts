@@ -18,6 +18,8 @@ import { floorSlab, holedSlab, openingShape, OPENING_PREFABS } from '../../prefa
 import type { Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
 import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
+import { clutterCluster, splitClutter } from '../../clutter/clutter';
+import { ClutterSet } from '../../clutter/clutterSet';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { lightMotionFor, quadCard } from '../../../render/lightMotion';
@@ -53,6 +55,7 @@ import {
   roofY,
   ROUTES,
   SCATTER_AVOID,
+  SG_CLUSTERS,
   SG,
   SHOTENGAI_ANCHORS,
   SHOTENGAI_BALANCE,
@@ -579,7 +582,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     scattered.push(...scatter({ seed: `shotengai_${id}`, area: { min: [h.x0 + 0.3, -SG.pillar + 0.1], max: [h.x1 - 0.3, SG.pillar - 0.1] }, theme: 'street', density: id === 'west' ? 1.4 : 0.45, avoid: SCATTER_AVOID, avoidMargin: 0.06 }));
   }
   const split = splitScatter(scattered);
-  place.push(...split.props);
+  // P2B-029: the scatter's caps, coins, butts, receipts, bands and tabs react to the rat (their own instanced set per half,
+  // out of the batches); the hand placed dressing above stays put. Two clusters by the west entrance (dropped change and
+  // receipts) lie on the rat's way in. The bodies keep off the open drain pits.
+  const loose = splitClutter(split.props);
+  place.push(...loose.rest);
+  const clutterPlaced = [...loose.reactive, ...clutterCluster('sg_coins', 'coins', SG_CLUSTERS.coins), ...clutterCluster('sg_receipts', 'receipts', SG_CLUSTERS.receipts, 0.09)];
+  const clutterSet = new ClutterSet(propKit, clutterPlaced, {
+    seed: 'shotengai',
+    groupOf: (p) => halfOf(p.pos[0]),
+    keepOut: [DRAIN_A, DRAIN_B].map((d) => ({ kind: 'rect' as const, c: [d.x, d.z] as [number, number], h: [0.4, 0.17] as [number, number], yaw: 0 })),
+  });
+  for (const [id, g] of clutterSet.groups) halves[id as HalfId].add(g);
+  disposers.push(() => clutterSet.dispose());
   const byHalf = (list: readonly Placement[], id: HalfId): Placement[] => list.filter((p) => halfOf(p.pos[0]) === id);
   let batchStats = { west: 0, east: 0 };
   for (const id of ['west', 'east'] as HalfId[]) {
@@ -1053,6 +1068,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const smallIds = new Set(['coin', 'cigarette_butt', 'bottle_cap', 'paper_ball', 'paper_scrap', 'can_drink', 'can_crushed', 'pull_tab', 'rubber_band', 'chopsticks']);
   return {
     id: 'shotengai',
+    clutter: clutterSet,
     root,
     colliders,
     navSources: [navFloor],
@@ -1103,7 +1119,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     debugCommand: (cmd, arg) => {
       if (cmd === 'hideSpots') return SHOTENGAI_HIDE_SPOTS;
       // The small things (coins, butts, caps, cans, clutter) with their positions: the views check some lie within 2 m of the rat.
-      if (cmd === 'shotengaiSmall') return place.filter((p) => smallIds.has(p.id) || propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]);
+      if (cmd === 'shotengaiSmall') return [...place, ...clutterPlaced].filter((p) => smallIds.has(p.id) || propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]);
       if (cmd === 'shotengaiLook') {
         // P2B-021 debug: retune the look pass's material numbers live ({shutterLift, shutterMetal, shutterRough, tileTint,
         // tileWetRough, panel, noren, lanterns}); a region look change afterwards (`regionLook`) reapplies the wetness.

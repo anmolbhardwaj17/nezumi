@@ -76,6 +76,10 @@ import type { ReverbSpace } from '../audio/reverb';
 import { segmentBoxChord } from '../audio/occlusion';
 import { creatureDebug, creaturesOf } from './creatures/creatureSet';
 import { beamFloorPoint } from './creatures/creatures';
+import type { ClutterHit, ClutterLanding } from './clutter/clutter';
+import type { ClutterSet } from './clutter/clutterSet';
+import { clutterNoiseRadius } from '../systems/noise';
+import type { FootCollider } from './creatures/creatures';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -276,6 +280,8 @@ export class RegionRuntime {
     });
     // Movement metrics probe (debug, read only): noise and mode changes of the player while a recording runs.
     this.game.bus.on('noise:emit', (e) => {
+      // P2B-029: the rat's landings push the clutter round them (`stepClutter`).
+      if (e.kind === 'land' && e.source === 'player' && this.clutterLandings.length < 8) this.clutterLandings.push({ pos: [e.pos[0], e.pos[1], e.pos[2]], radius: e.radius });
       if (this.moveRec.recording && e.source === 'player') this.moveRec.noise({ t: this.game.loop.simTime, kind: e.kind, radius: e.radius, surface: e.surface ?? null, pos: [e.pos[0], e.pos[1], e.pos[2]] });
     });
     this.game.bus.on('player:mode', (e) => {
@@ -850,6 +856,7 @@ export class RegionRuntime {
       this.stepHazards(built);
       this.stepDrips(built);
       this.stepCreatures(built);
+      this.stepClutter(built, dt);
       this.stepTrip();
       this.stepKnockout(dt, built);
       this.sampleMove(dt);
@@ -2011,6 +2018,49 @@ export class RegionRuntime {
     }
   }
   private readonly creatureV0 = new THREE.Vector3();
+
+  /**
+   * P2B-029: the region's loose clutter, after the physics step. The rat (feet, heading, the step's velocity, grounded) and
+   * its landings push the caps, coins, butts and receipts near it; each reaction plays a quiet tick (`sfx_clutter_*`, gain
+   * by speed) and makes a tiny noise (kind `clutter`, source `clutter`, `clutterNoiseRadius`, at most 0.38 m).
+   */
+  private readonly clutterLandings: ClutterLanding[] = [];
+  private clutterPrev: { root: THREE.Object3D; feet: Vec3Tuple } | null = null;
+  private readonly clutterWired = new WeakSet<ClutterSet>();
+  private readonly clutterLog = { ticks: 0, noises: 0, last: [] as Array<ClutterHit & { t: number; radius: number; gain: number }> };
+  private stepClutter(built: BuiltRegion, dt: number): void {
+    const set = built.clutter;
+    const landings = this.clutterLandings.splice(0);
+    if (!set) return;
+    if (!this.clutterWired.has(set)) {
+      set.setColliders(built.colliders as readonly FootCollider[]);
+      this.clutterWired.add(set);
+    }
+    const snap = this.player?.snapshot() ?? null;
+    let rat = null;
+    if (snap) {
+      const f = snap.pos;
+      const prev = this.clutterPrev && this.clutterPrev.root === built.root ? this.clutterPrev.feet : f;
+      let vx = (f[0] - prev[0]) / dt;
+      let vz = (f[2] - prev[2]) / dt;
+      // A teleport or respawn is not a push.
+      if (Math.hypot(vx, vz) > 6) vx = vz = 0;
+      this.clutterPrev = { root: built.root, feet: [f[0], f[1], f[2]] };
+      rat = { pos: [f[0], f[1], f[2]] as const, yaw: snap.yaw, vel: [vx, vz] as const, grounded: snap.grounded && !snap.hidden };
+    }
+    const hits = set.step(dt, rat, landings);
+    for (const h of hits) {
+      const metal = h.sound === 'metal';
+      const gain = Math.round(Math.min(metal ? 0.1 : 0.07, (metal ? 0.025 : 0.018) + (metal ? 0.07 : 0.05) * h.speed) * 1000) / 1000;
+      this.game.bus.emit('sfx:play', { id: metal ? 'sfx_clutter_tick_metal' : 'sfx_clutter_scuff_paper', pos: h.pos, gain });
+      const radius = clutterNoiseRadius(h.speed, h.sound);
+      this.game.bus.emit('noise:emit', { kind: 'clutter', pos: h.pos, radius, source: 'clutter' });
+      this.clutterLog.ticks++;
+      this.clutterLog.noises++;
+      this.clutterLog.last.push({ ...h, t: Math.round(this.game.loop.simTime * 1000) / 1000, radius: Math.round(radius * 1000) / 1000, gain });
+      if (this.clutterLog.last.length > 40) this.clutterLog.last.shift();
+    }
+  }
   private readonly creatureV1 = new THREE.Vector3();
 
   private stepHazards(built: BuiltRegion): void {
@@ -2260,6 +2310,66 @@ export class RegionRuntime {
         }
       }
       return { ...set.probe(camera ?? undefined), counts: set.counts(), ...(near ? { near: near.map((p) => ({ at: p, maxMove: Number(set.maxMoveNear(p, r, from, sec).toFixed(4)) })) } : {}), ...(fixed ? { fixed } : {}) };
+    }
+    if (cmd === 'clutter') {
+      // P2B-029: the region's reactive clutter now: items, the live bodies (place, speed, rim roll, age, travel), pool
+      // counters, the step cost (ms: last, worst, mean while live, worst and mean with a full pool), reactions by kind and the
+      // last ticks with their noise radius and gain. `{near: [x, z], r}` lists resting items there (index, id, pos);
+      // `{bench: n}` promotes the n items nearest the rat with seeded pushes as if the rat stood by each (a cost probe that
+      // fills the pool; debug only); `{resetCost: true}`; `{matrices: true}` checks every drawn instance matrix is finite and
+      // equals the sim's.
+      const set = this.built?.clutter;
+      if (!set) return { region: this.regionId, none: true };
+      if (a['resetCost'] === true) set.resetCost();
+      const out: Record<string, unknown> = { region: this.regionId };
+      if (Array.isArray(a['near'])) {
+        const [x, z] = a['near'] as [number, number];
+        const r = typeof a['r'] === 'number' ? a['r'] : 0.3;
+        out['near'] = set.sim.itemsNear(x, z, r).map((it) => ({ index: it.index, id: it.id, live: it.live, pos: [it.pos.x, it.pos.y, it.pos.z].map((v) => Math.round(v * 10000) / 10000) }));
+      }
+      if (typeof a['bench'] === 'number') {
+        const feet = this.player?.snapshot().pos;
+        if (feet) {
+          const n = Math.min(a['bench'], 24);
+          const list = set.sim.itemsNear(feet[0], feet[2], 3.5).filter((it) => !it.live);
+          list.sort((p, q) => Math.hypot(p.pos.x - feet[0], p.pos.z - feet[2]) - Math.hypot(q.pos.x - feet[0], q.pos.z - feet[2]));
+          let k = 0;
+          for (const it of list) {
+            if (set.sim.live >= n) break;
+            const ang = (k++ * 2.399) % (2 * Math.PI);
+            set.sim.promote(it.index, [it.pos.x, it.pos.y, it.pos.z], [Math.sin(ang) * 0.6, Math.cos(ang) * 0.6]);
+          }
+        }
+      }
+      if (a['matrices'] === true) {
+        const m = new THREE.Matrix4();
+        const s = new THREE.Matrix4();
+        let bad = 0;
+        let worst = 0;
+        for (let i = 0; i < set.count; i++) {
+          const d = set.drawnMatrix(i, m);
+          set.sim.matrixOf(i, s);
+          if (!d || !d.elements.every((v) => Number.isFinite(v))) bad++;
+          else for (let k = 0; k < 16; k++) worst = Math.max(worst, Math.abs((d.elements[k] as number) - (s.elements[k] as number)));
+        }
+        out['matrices'] = { count: set.count, notFinite: bad, worstDiff: worst };
+      }
+      const c = set.cost;
+      const r4 = (v: number): number => Math.round(v * 10000) / 10000;
+      return {
+        ...out,
+        items: set.count,
+        meshes: set.meshes.length,
+        live: set.sim.live,
+        pool: 24,
+        bodies: set.sim.bodiesInfo(),
+        stats: { ...set.sim.stats },
+        cost: { last: r4(c.last), max: r4(c.max), meanLive: r4(c.meanLive), liveSteps: c.liveSteps, fullMax: r4(c.fullMax), fullMean: r4(c.fullMean), fullSteps: c.fullSteps },
+        hits: { ...set.hitCount },
+        ticks: this.clutterLog.ticks,
+        noises: this.clutterLog.noises,
+        last: this.clutterLog.last.slice(-12),
+      };
     }
     if (cmd === 'creatures') {
       // P2B-028: the region's moths and cockroaches now (counts against the preset share, each roach's state and place, the

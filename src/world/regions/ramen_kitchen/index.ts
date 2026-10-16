@@ -24,6 +24,8 @@ import { PropKit } from '../../prefabs/propKit';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { scatter, splitScatter } from '../../prefabs/scatter';
+import { clutterCluster, splitClutter } from '../../clutter/clutter';
+import { ClutterSet } from '../../clutter/clutterSet';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { JAR_IDS, KITCHEN_PREFABS } from './props';
@@ -46,6 +48,7 @@ import {
   KITCHEN_ANCHORS,
   KITCHEN_BALANCE,
   KITCHEN_CLIMBABLES,
+  KITCHEN_CLUSTERS,
   KITCHEN_HIDE_SPOTS,
   KITCHEN_POLES,
   KITCHEN_SIGNS,
@@ -426,7 +429,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // Clutter: seeded scatter of the kitchen theme over the free floor.
   const clutter = scatter({ seed: past ? 'kitchen_past' : 'kitchen_present', area: { min: [KITCHEN.x0 + 0.08, KITCHEN.z0 + 0.08], max: [KITCHEN.x1 - 0.08, KITCHEN.z1 - 0.08] }, theme: 'kitchen', density: past ? 2.4 : 4.4, avoid: SCATTER_AVOID, avoidMargin: 0.06 });
   const split = splitScatter(clutter);
-  place.push(...split.props);
+  // P2B-029: the caps, butts, receipts and bands react to the rat (their own instanced set, out of the batch), plus two hand
+  // placed clusters on the open tile north of the drain (dropped change and receipts the rat walks through on its way out).
+  const loose = splitClutter(split.props);
+  place.push(...loose.rest);
+  const reactive = [...loose.reactive, ...(past ? [] : [...clutterCluster('kitchen_coins', 'coins', KITCHEN_CLUSTERS.coins), ...clutterCluster('kitchen_receipts', 'receipts', KITCHEN_CLUSTERS.receipts, 0.09)])];
+  const clutterSet = new ClutterSet(propKit, eraFilter(reactive, past ? 'past' : 'present', (id) => propKit.def(id)), { seed: past ? 'kitchen_past' : 'kitchen_present' });
+  for (const g of clutterSet.groups.values()) root.add(g);
+  disposers.push(() => clutterSet.dispose());
   const placed = eraFilter(place, past ? 'past' : 'present', (id) => propKit.def(id));
   batch.placeAll(placed);
   await batch.prebuild(ctx.slice);
@@ -738,6 +748,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     steam,
     // P2B-028: cockroaches on the tile, resting along the counter fronts, the bin, the sacks and the west wall; they keep
     // off the glue traps, Kobu's trap and the drain.
+    clutter: clutterSet,
     creatures: {
       roaches: [
         {

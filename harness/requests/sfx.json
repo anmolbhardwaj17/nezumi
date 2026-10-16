@@ -3531,6 +3531,34 @@
       ],
       "priority": 3,
       "created": "2026-10-16T13:22:18.333Z"
+    },
+    {
+      "id": "sfx_clutter_tick_metal",
+      "desc": "a bottle cap or coin knocked across a hard floor by a small animal: one tiny bright metal tick and a short roll, close, very quiet",
+      "prompt": null,
+      "duration_s": 0.25,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen",
+        "shotengai"
+      ],
+      "priority": 3,
+      "created": "2026-10-16T14:25:17.189Z"
+    },
+    {
+      "id": "sfx_clutter_scuff_paper",
+      "desc": "a paper receipt or cigarette butt nudged across a floor by a small animal: one soft dry paper scuff, close, very quiet",
+      "prompt": null,
+      "duration_s": 0.25,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen",
+        "shotengai"
+      ],
+      "priority": 3,
+      "created": "2026-10-16T14:25:17.222Z"
     }
   ]
 }

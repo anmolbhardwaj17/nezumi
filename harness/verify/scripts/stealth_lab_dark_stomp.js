@@ -6,6 +6,16 @@
 // condition or sim time with a timeout in sim seconds (window.__sim, harness/verify/scripts/lib/sim.js). Shots hold the sim.
 const D = window.__nezumi.debug;
 const S = window.__sim;
+// P2B-116: a still after a staged catch must never land in the caught flow's wall clock fade to black (P2B-115): every
+// such still goes through clearShot, which waits for #fade-overlay to be clear (wall capped, so a held sim is fine).
+const fadeNow = () => {
+  const el = document.getElementById('fade-overlay');
+  return el ? Number(getComputedStyle(el).opacity) || 0 : 0;
+};
+const clearShot = async (name, take = S.shot) => {
+  await S.until(`the black overlay clear for ${name}`, () => fadeNow() <= 0.01, 5, { paused: true, wallMs: 8000 });
+  return take(name);
+};
 const log = [];
 const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const SCALE = 2;
@@ -125,7 +135,7 @@ try {
       // Hold the sim 0.4 s into the wind-up (foot raised) for the shot, so a slow frame cannot step past it (P2-070).
       if (g.attackT <= 0.4) {
         await S.holdAt(S.hold().t + (0.4 - g.attackT));
-        await window.__shot('stealth_lab_stomp_dark');
+        await clearShot('stealth_lab_stomp_dark', window.__shot);
         simRelease();
       } else note(`wind-up shot missed (polled at ${g.attackT})`);
     }

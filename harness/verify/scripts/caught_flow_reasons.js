@@ -7,6 +7,16 @@
 // black before the reload), never on rAF samples or the fade phase's wall ms, which a loaded page stretches (logged only).
 const D = window.__nezumi.debug;
 const S = window.__sim;
+// P2B-116: a still after a staged catch must never land in the caught flow's wall clock fade to black (P2B-115): every
+// such still goes through clearShot, which waits for #fade-overlay to be clear (wall capped, so a held sim is fine).
+const fadeNow = () => {
+  const el = document.getElementById('fade-overlay');
+  return el ? Number(getComputedStyle(el).opacity) || 0 : 0;
+};
+const clearShot = async (name, take = S.shot) => {
+  await S.until(`the black overlay clear for ${name}`, () => fadeNow() <= 0.01, 5, { paused: true, wallMs: 8000 });
+  return take(name);
+};
 const log = [];
 const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const fail = (reason) => ({ ok: false, reason, log });
@@ -65,7 +75,7 @@ try {
   if (flat(pos(), cp) > 0.1 || m1.checkpoint !== 'cp_crate' || m1.objective?.id !== 'reach_corner') return fail('the capsule fail did not restart at cp_crate with progress kept');
   if (m1.timesCaught !== 1) return fail(`a capsule sighting must count as a catch: timesCaught ${m1.timesCaught}`);
   if (capsule.toast !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(capsule.toast)}`);
-  await S.shot('caught_flow_capsule');
+  await clearShot('caught_flow_capsule');
   await S.until('the toast to go', () => !ui().hud.toast, 4);
 
   // ---- 2. Knocked out: walk into a kill volume just ahead.
@@ -87,7 +97,7 @@ try {
   if (m2.timesCaught !== 1 || m2.retries !== 2) return fail(`a knock out is a retry, not a catch: timesCaught ${m2.timesCaught}, retries ${m2.retries}`);
   // The free roam knock out message never shows in a mission: the flow names it.
   if (frames.some((f) => f.toast && f.toast.startsWith('Knocked out.')) || D.events().some((e) => e.type === 'hud:toast' && e.data.text.startsWith('Knocked out.'))) return fail('the free roam knock out message showed in a mission');
-  await S.shot('caught_flow_knockout');
+  await clearShot('caught_flow_knockout');
   sampling = false;
   return { ok: true, log, reasons: { capsule, knockout: knock } };
 } catch (e) {

@@ -318,6 +318,15 @@ export const FLOOR_SURFACES: Array<{ id: string; surface: Surface; min: [number,
   { id: 'card_vending', surface: 'cardboard', min: [4.35, 2.2], max: [6.0, 2.95] },
 ];
 
+/**
+ * P2B-029: two hand placed clusters of reacting clutter on the open tile in from the west entrance (the rat's way in from
+ * the street): dropped change (coins and caps) and receipts (strips, a crumpled one, a butt).
+ */
+export const SG_CLUSTERS = {
+  coins: [2.4, 0, 0.9] as [number, number, number],
+  receipts: [2.85, 0, 0.78] as [number, number, number],
+} as const;
+
 /** Footprints the clutter scatter must leave alone (x then z). */
 export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number] }> = [
   { min: [4.2, VENDING_FRONT - 0.1], max: [8.05, 4] },

@@ -11,6 +11,16 @@
 // Timing (P2-093): lockstep, the script steers once per render frame, every wait is a game condition with a sim timeout.
 const D = window.__nezumi.debug;
 const S = window.__sim;
+// P2B-116: a still after a staged catch must never land in the caught flow's wall clock fade to black (P2B-115): every
+// such still goes through clearShot, which waits for #fade-overlay to be clear (wall capped, so a held sim is fine).
+const fadeNow = () => {
+  const el = document.getElementById('fade-overlay');
+  return el ? Number(getComputedStyle(el).opacity) || 0 : 0;
+};
+const clearShot = async (name, take = S.shot) => {
+  await S.until(`the black overlay clear for ${name}`, () => fadeNow() <= 0.01, 5, { paused: true, wallMs: 8000 });
+  return take(name);
+};
 const log = [];
 const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const SCALE = 2;
@@ -92,7 +102,7 @@ try {
       await S.frames(1);
     }
     D.input('look', [0, 0]);
-    if (!retried()) await S.shot('m04_seen_officer');
+    if (!retried()) await clearShot('m04_seen_officer');
   }
   const retry = await until('the capsule_seen retry', () => {
     watch();
@@ -125,7 +135,7 @@ try {
   if (!(rec.toControlMs <= 2000)) return fail(`control came back ${rec.toControlMs} ms after the fail (over 2 s)`);
   await until('the capsule back in the mouth after the restart', () => player().carrying === CAPSULE, 3);
   if (toastEv.data.text !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(toastEv.data.text)}`);
-  await S.shot('m04_capsule_seen');
+  await clearShot('m04_capsule_seen');
 
   // ---- B. Without the capsule an alert is only an alert.
   await until('the toast to go', () => !ui().hud.toast, 4);

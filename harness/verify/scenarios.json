@@ -10058,6 +10058,24 @@
     }
    ],
    "_note": "P2B-028 on Low: the page's creature share is 0.2 (a fifth of the moths and cockroaches, at least one), the forced shares draw High 100, Medium 60, Low 20 percent, reduced motion slows the scatter."
+  },
+  {
+   "name": "clutter_react",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/clutter_react.js",
+     "timeout": 300000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P2B-029 loose clutter reacts to the rat (Medium, night, rain): in the kitchen and the arcade the rat walks (debug.input, steered every frame) through a coin cluster and a receipt cluster; 6 frames 0.1 s apart from the first push (clutter_k_1 to _6, clutter_sg_1 to _6, sheets sheet_clutter_k and sheet_clutter_sg) show a cap or coin rolling on its rim and a receipt sliding; the probe shows the bodies moving, then asleep within 4 s of the last push, at most 24 live; the audio log has sfx_clutter_tick_metal and sfx_clutter_scuff_paper at gain 0.1 or less; every clutter noise is kind clutter, at most 0.5 m; the rat keeps its line. guard: a cook 2 m away (sight off) stays calm with meter 0 while the rat brushes the coins. cost: a full pool for 1.5 s, the clutter step's mean with 24 bodies at most 0.3 ms, printed beside the frame probe's CPU."
   }
  ]
 }

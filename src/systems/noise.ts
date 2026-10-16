@@ -115,8 +115,19 @@ export const landRadius = (surface: Surface, fallHeight: number, noiseMul = 1): 
 export const knockRadius = (impactSpeed: number, surface: Surface = 'tile'): number =>
   (ACTION_RADIUS.knockBase + ACTION_RADIUS.knockPerSpeed * Math.max(0, impactSpeed)) * SURFACE_INFO[surface].loud;
 
+/**
+ * Loose clutter the rat brushes or lands by (P2B-029, TECH.md "Stealth balance"): a cap or coin ticking away, a receipt
+ * sliding. r = `base` + `perSpeed` x the clutter's speed (m/s), times `metal` or `paper`, capped at `max`. The cap keeps it
+ * under 0.5 m for every human ear (the keenest, Mori, hears 1.3x: 0.38 x 1.3 = 0.49 m), so clutter never draws a guard who
+ * is not within 0.5 m. Its source is `clutter`, never `player`: the HUD noise meter and the move probes ignore it.
+ */
+export const CLUTTER_NOISE = { base: 0.08, perSpeed: 0.3, metal: 1.0, paper: 0.6, max: 0.38 } as const;
+
+export const clutterNoiseRadius = (speed: number, sound: 'metal' | 'paper'): number =>
+  Math.min(CLUTTER_NOISE.max, (CLUTTER_NOISE.base + CLUTTER_NOISE.perSpeed * Math.max(0, speed)) * CLUTTER_NOISE[sound]);
+
 /** Radius of a fixed-size action noise on a surface. */
-export const actionRadius = (kind: Exclude<NoiseKind, 'step' | 'land' | 'knock'>, surface: Surface = 'tile', noiseMul = 1): number => {
+export const actionRadius = (kind: Exclude<NoiseKind, 'step' | 'land' | 'knock' | 'clutter'>, surface: Surface = 'tile', noiseMul = 1): number => {
   const base = ACTION_RADIUS[kind];
   // A squeak is made with the throat, so the floor does not change it.
   return kind === 'squeak' ? base * noiseMul : base * SURFACE_INFO[surface].loud * noiseMul;
