@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import { WindGeometry } from '../../render/wind';
 
 /**
  * A noren (P2-181): the split cloth curtain over a shop door. Panels hang from a rod with soft vertical folds that deepen
  * toward the hem, a sleeve band where the cloth wraps the rod and a hemmed bottom (vertex colours shade the folds), and
  * one picture is spread across all the panels (the sign's text runs over the slits like a real noren's). Each panel swings
- * on its own from the rod (`update`). The group origin is the top centre (the rod line); the cloth faces +z.
+ * on its own from the rod in the region's wind (P2B-027, `src/render/wind.ts`). The group origin is the top centre (the rod line); the cloth faces +z.
  */
 export interface NorenOpts {
   panels?: number;
@@ -15,13 +16,22 @@ export interface NorenOpts {
   seed?: number;
   /** The band of the picture (v, bottom to top) the cloth shows: a poster's tape strips at both ends stay off the cloth. */
   v?: [number, number];
+  /** How far a panel swings in the wind (laundry 1). Default 0.7. */
+  stiffness?: number;
+  /**
+   * A rod in the cloth's own mesh (no draw of its own, never sways): `overhang` past each side, `wall` the distance back to
+   * a wall behind (two hooks hold it there), `uv` a dark spot of the picture it takes its colour from, `shade` its darkness.
+   */
+  rod?: { overhang: number; wall?: number; uv: [number, number]; shade?: number };
 }
 
 export interface Noren {
   group: THREE.Group;
-  panels: THREE.Mesh[];
-  /** Sways the panels (seconds); `draft` > 0 billows the hems out (+z). */
-  update(t: number, draft?: number): void;
+  /** All panels in one mesh (one draw): each panel's vertices carry its hinge on the rod for the wind sway (P2B-027). */
+  mesh: THREE.Mesh;
+  /** The panels' hinges (`WindSet.adoptMesh`). */
+  pieces: WindGeometry['pieces'];
+  panels: number;
   dispose(): void;
 }
 
@@ -75,39 +85,79 @@ export function norenPanelGeometry(pw: number, h: number, u0: number, u1: number
   return g;
 }
 
+/**
+ * P2B-027: the panels are merged into one mesh (one draw, was one per panel) and sway in the region's wind on the GPU
+ * (`useWindSway`, adopted by the region's `WindSet`): each panel turns about the rod, out of step with the next, the hems
+ * billowing out (+z) in a gust. Panel stiffness `stiffness` (a lined cotton noren is heavier than laundry).
+ */
 export function createNoren(width: number, height: number, material: THREE.Material, o: NorenOpts = {}): Noren {
   const n = Math.max(1, Math.round(o.panels ?? 4));
   const gap = o.gap ?? 0.012;
   const fold = o.fold ?? 0.009;
   const seed = o.seed ?? 1;
+  const k = o.stiffness ?? 0.7;
   const pw = (width - gap * (n - 1)) / n;
   const group = new THREE.Group();
   group.name = 'noren';
-  const panels: THREE.Mesh[] = [];
+  const wind = new WindGeometry();
   for (let i = 0; i < n; i++) {
     const x0 = -width / 2 + i * (pw + gap);
     const tone = 0.96 + 0.08 * Math.sin(seed * 3.1 + i * 2.3);
     const geo = norenPanelGeometry(pw, height, (x0 + width / 2) / width, (x0 + pw + width / 2) / width, fold, seed + i * 1.9, tone, o.v?.[0] ?? 0, o.v?.[1] ?? 1);
-    const m = new THREE.Mesh(geo, material);
-    m.name = `noren_panel_${i}`;
-    m.position.set(x0 + pw / 2, 0, 0);
-    m.castShadow = false;
-    m.receiveShadow = true;
-    group.add(m);
-    panels.push(m);
+    const cx = x0 + pw / 2;
+    geo.translate(cx, 0, 0);
+    // A panel a little stiffer or lighter than the next, each out of step.
+    wind.add(`noren_panel_${i}`, 'noren', geo, { pivot: [cx, 0, 0], axis: [0, 0, k * (0.9 + 0.2 * Math.sin(seed + i * 2.7))], phase: seed * 0.7 + i * 1.9, ripple: true });
   }
+  if (o.rod) {
+    const r = o.rod;
+    const parts: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.011, 0.011, width + 2 * r.overhang, 8).rotateZ(Math.PI / 2).translate(0, -0.004, 0)];
+    if (r.wall !== undefined) for (const sx of [-1, 1]) parts.push(new THREE.BoxGeometry(0.014, 0.018, r.wall).translate(sx * (width / 2 + r.overhang * 0.6), -0.004, -r.wall / 2));
+    for (const g of parts) {
+      const n = g.getAttribute('position').count;
+      const uv = new Float32Array(n * 2);
+      for (let i = 0; i < n; i++) uv.set(r.uv, i * 2);
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(r.shade ?? 0.3), 3));
+      wind.add('noren_rod', 'rod', g, { pivot: [0, 0, 0], axis: [0, 0, 0], phase: 0 });
+    }
+  }
+  const pieces = [...wind.pieces];
+  const g = wind.build() as THREE.BufferGeometry;
+  const mesh = new THREE.Mesh(g, material);
+  mesh.name = 'noren_cloth';
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  group.add(mesh);
   return {
     group,
-    panels,
-    update: (t, draft = 0.4) => {
-      panels.forEach((p, i) => {
-        // A slow swing in the draught from the door, each panel a little out of step, the hems billowed out.
-        p.rotation.x = -0.025 * draft - 0.03 * Math.sin(t * 0.9 + i * 1.3) * (0.7 + 0.3 * Math.sin(t * 0.37 + i));
-        p.rotation.z = 0.012 * Math.sin(t * 0.6 + i * 2.1);
-      });
-    },
-    dispose: () => {
-      for (const p of panels) p.geometry.dispose();
-    },
+    mesh,
+    pieces,
+    panels: n,
+    dispose: () => g.dispose(),
   };
+}
+
+/**
+ * P2-181 / P2B-027: a poster sign's flat face becomes a split cloth noren hung from a rod 2 cm over the sign's top: the face
+ * mesh is removed, its material (the sign's picture) is made a double sided cloth with the dye glowing in the shop light.
+ * Returns null when the sign has no face mesh.
+ */
+export function clothNorenFromSign(group: THREE.Group, width: number, height: number, o: NorenOpts & { emissive?: number; emissiveIntensity?: number } = {}): { noren: Noren; material: THREE.MeshStandardMaterial } | null {
+  const face = group.children.find((c) => (c as THREE.Mesh).isMesh) as THREE.Mesh | undefined;
+  const mat = face?.material as THREE.MeshStandardMaterial | undefined;
+  if (!face || !mat) return null;
+  face.removeFromParent();
+  face.geometry.dispose();
+  mat.vertexColors = true;
+  mat.side = THREE.DoubleSide;
+  mat.roughness = 0.92;
+  mat.emissiveMap = mat.map;
+  mat.emissive.setHex(o.emissive ?? 0xa86a3a);
+  mat.emissiveIntensity = o.emissiveIntensity ?? 0.28;
+  mat.needsUpdate = true;
+  const n = createNoren(width, height + 0.02, mat, o);
+  n.group.position.set(0, height / 2 + 0.02, 0);
+  group.add(n.group);
+  return { noren: n, material: mat };
 }

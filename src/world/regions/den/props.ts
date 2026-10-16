@@ -295,26 +295,15 @@ function stall(b: PartBuilder): void {
   for (const s of [-1, 1]) b.box('wood', 0xbfa27a, [0.025, 0.14, 0.4], { at: [s * 0.3875, 0.07, 0] });
   b.box('wood', 0xcdb28a, [0.8, 0.03, 0.4], { at: [0, 0.155, 0] });
   b.box('wood', 0xa88a64, [0.82, 0.014, 0.02], { at: [0, 0.178, -0.195] });
-  // Skirt hanging from the front edge, ragged at the hem: overlapping indigo strips like a split curtain (P2-135: seven
-  // flat dark navy squares with dark gaps between them read as panels, not cloth, from across the room).
-  for (let i = 0; i < 7; i++) {
-    const h = 0.13 - (hashNoise(i, 3, 5) * 0.5 + 0.5) * 0.03;
-    const sway = hashNoise(i, 3, 6) * 0.12;
-    b.box('cloth', pick([0x3d5786, 0x4a6496, 0x34497a], i), [0.126, h, 0.004], { at: [-0.36 + i * 0.12, 0.14 - h / 2, -0.21 - (i % 2) * 0.003], rot: [0.04 + sway * 0.3, sway, 0] });
-  }
-  // A pale sewn band along the top of the skirt, so it reads as cloth hung from the counter.
-  b.box('cloth', 0xcfc4a8, [0.8, 0.012, 0.005], { at: [0, 0.132, -0.214] });
-  // Awning on four chopstick poles: seven stripes tilted toward the front, scalloped valance.
+  // The skirt and the awning's valance sway in the den's draught: the region builds them into its wind mesh (`stallCloth`,
+  // P2B-027).
+  // Awning on four chopstick poles: seven stripes tilted toward the front.
   for (const x of [-0.39, 0.39]) {
     b.cyl('wood', 0xe0c88e, 0.005, 0.006, 0.5, { at: [x, 0.43, -0.19] }, 5);
     b.cyl('wood', 0xe0c88e, 0.005, 0.006, 0.6, { at: [x, 0.48, 0.17] }, 5);
   }
   b.group({ at: [0, 0.72, -0.01], rot: [-0.12, 0, 0] }, () => {
-    for (let i = 0; i < 8; i++) {
-      const col = i % 2 === 0 ? 0xb8281f : 0xe6dcc0;
-      b.box('cloth', col, [0.11, 0.008, 0.4], { at: [-0.385 + i * 0.11, 0, 0] });
-      b.box('cloth', col, [0.11, 0.05, 0.004], { at: [-0.385 + i * 0.11, -0.03, -0.2] });
-    }
+    for (let i = 0; i < 8; i++) b.box('cloth', i % 2 === 0 ? 0xb8281f : 0xe6dcc0, [0.11, 0.008, 0.4], { at: [-0.385 + i * 0.11, 0, 0] });
   });
   // Goods on the counter: coin stacks, a tray of beads, a row of caps, thimble cups, a tied bundle.
   for (let i = 0; i < 4; i++) for (let k = 0; k < 2 + (i % 3); k++) b.cyl('metal', pick([0xdfe3ea, 0xd8b04a], i), 0.0115, 0.0115, 0.0022, { at: [-0.3 + i * 0.026, 0.17 + k * 0.0022 + 0.0011, -0.1] }, 12);
@@ -324,6 +313,56 @@ function stall(b: PartBuilder): void {
   for (let i = 0; i < 3; i++) b.lathe('metal', pick([0xd4d4dc, 0xd9a93a, 0xc0c4cc], i), [[0, 0.0216], [0.0078, 0.0188], [0.0092, 0.0035], [0.0102, 0], [0.0092, 0.012], [0.0085, 0.0205], [0, 0.024]], { at: [0.28 + (i - 1) * 0.0, 0.17, -0.02 + i * 0.03] }, 10);
   b.sphere('burlap', 0xd8c090, 0.035, { at: [0.0, 0.17 + 0.03, 0.08], scale: [1, 0.8, 0.9] }, 9);
   b.box('paper', 0xe8e0d0, [0.07, 0.002, 0.05], { at: [0.18, 0.1715, 0.05], rot: [0, 0.3, 0] });
+}
+
+/** One swaying piece of the stall's cloth, in the stall's coordinates (P2B-027). */
+export interface StallCloth {
+  id: string;
+  build: (b: PartBuilder) => void;
+  pivot: V3;
+  /** Swing direction x stiffness. */
+  axis: V3;
+  oneSided: boolean;
+}
+
+/**
+ * The stall's skirt (seven overlapping indigo strips hanging from the counter's front edge, ragged at the hem, P2-135) and
+ * the awning's scalloped valance (eight stripes), each strip its own piece hinged at its top.
+ */
+export function stallCloth(): StallCloth[] {
+  const out: StallCloth[] = [];
+  for (let i = 0; i < 7; i++) {
+    const h = 0.13 - (hashNoise(i, 3, 5) * 0.5 + 0.5) * 0.03;
+    const sway = hashNoise(i, 3, 6) * 0.12;
+    const x = -0.36 + i * 0.12;
+    const z = -0.21 - (i % 2) * 0.003;
+    out.push({
+      id: `stall_skirt_${i}`,
+      pivot: [x, 0.14, z],
+      axis: [0, 0, -0.8],
+      oneSided: false,
+      build: (b) => {
+        b.box('cloth', pick([0x3d5786, 0x4a6496, 0x34497a], i), [0.126, h, 0.004], { at: [x, 0.14 - h / 2, z], rot: [0.04 + sway * 0.3, sway, 0] });
+      },
+    });
+  }
+  // A pale sewn band along the top of the skirt, so it reads as cloth hung from the counter (still: it is sewn on).
+  out.push({ id: 'stall_band', pivot: [0, 0.14, -0.214], axis: [0, 0, 0], oneSided: false, build: (b) => b.box('cloth', 0xcfc4a8, [0.8, 0.012, 0.005], { at: [0, 0.132, -0.214] }) });
+  // The awning's valance: on the awning's tilted frame (0.72 up, 1 cm back, tipped 0.12 rad toward the front).
+  const a = -0.12;
+  const frame = (v: V3): V3 => [v[0], 0.72 + v[1] * Math.cos(a) - v[2] * Math.sin(a), -0.01 + v[1] * Math.sin(a) + v[2] * Math.cos(a)];
+  for (let i = 0; i < 8; i++) {
+    const col = i % 2 === 0 ? 0xb8281f : 0xe6dcc0;
+    const x = -0.385 + i * 0.11;
+    out.push({
+      id: `stall_valance_${i}`,
+      pivot: frame([x, -0.005, -0.2]),
+      axis: [0, 0, -0.6],
+      oneSided: true,
+      build: (b) => b.group({ at: [0, 0.72, -0.01], rot: [a, 0, 0] }, () => b.box('cloth', col, [0.11, 0.05, 0.004], { at: [x, -0.03, -0.2] })),
+    });
+  }
+  return out;
 }
 
 const stallDef = def({

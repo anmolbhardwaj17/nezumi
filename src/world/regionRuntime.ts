@@ -46,6 +46,7 @@ import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
 import { dripLandingsIn, hashDrip } from '../render/drips';
 import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosphere';
 import { lightMotionCalm } from '../render/lightMotion';
+import { windEnv, windStrength, WIND_REGION_SCALE } from '../render/wind';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
@@ -2181,6 +2182,39 @@ export class RegionRuntime {
       const camera = this.world?.camera;
       if (camera) camera.updateMatrixWorld();
       return { region: this.regionId, ...(set ? set.probe(camera ?? undefined) : { t: null, calm: lightMotionCalm.force ?? lightMotionCalm.on, flickers: [], sweeps: [] }), ...(triggered !== null ? { triggered } : {}) };
+    }
+    if (cmd === 'wind') {
+      // P2B-027: the region's wind now (strength, gust, amplitude, each region's strength in this weather) and each swaying
+      // piece's hem move and screen box. `{reduced: bool|null}` forces reduced motion's half amplitude (null: the setting);
+      // `{near: [[x,y,z], ...], r, from, sec}` the largest move of any swaying vertex within r of each point over a time span.
+      const set = this.built?.wind ?? null;
+      if ('reduced' in a) windEnv.forceReduced = typeof a['reduced'] === 'boolean' ? a['reduced'] : null;
+      const camera = this.world?.camera;
+      if (camera) camera.updateMatrixWorld();
+      const weather = windEnv.weather ?? this.lastVariant?.weather ?? 'clear';
+      if (!set) return { region: this.regionId, weather, strength: null, regions: Object.fromEntries(Object.keys(WIND_REGION_SCALE).map((r) => [r, Number(windStrength(weather, r).toFixed(3))])), items: [] };
+      const near = Array.isArray(a['near']) ? (a['near'] as Vec3Tuple[]) : null;
+      const r = typeof a['r'] === 'number' ? a['r'] : 0.02;
+      const from = typeof a['from'] === 'number' ? a['from'] : 0;
+      const sec = typeof a['sec'] === 'number' ? a['sec'] : 30;
+      // `{fixed: true}`: every route point the rat holds (balance line points, climbable patches, poles): the largest wind
+      // move of any swaying vertex within 3 cm of them over the time span (the brief: under 1 cm).
+      let fixed: { points: number; worst: number; worstAt: Vec3Tuple | null; worstId: string | null } | null = null;
+      if (a['fixed'] === true && this.built) {
+        const pts: Array<{ id: string; p: Vec3Tuple }> = [];
+        for (const l of this.built.balanceLines ?? []) for (const p of l.points) pts.push({ id: l.id, p: [p[0], p[1], p[2]] });
+        for (const c of this.built.climbables ?? []) {
+          const side: Vec3Tuple = [-c.normal[1], 0, c.normal[0]];
+          for (const fy of [0, 0.5, 1]) for (const fx of [-1, 0, 1]) pts.push({ id: c.id, p: [c.base[0] + side[0] * c.halfWidth * fx, c.base[1] + c.height * fy, c.base[2] + side[2] * c.halfWidth * fx] });
+        }
+        for (const pl of this.built.poles ?? []) for (const f of [0, 0.5, 1]) pts.push({ id: pl.id, p: [pl.foot[0] + (pl.top[0] - pl.foot[0]) * f, pl.foot[1] + (pl.top[1] - pl.foot[1]) * f, pl.foot[2] + (pl.top[2] - pl.foot[2]) * f] });
+        fixed = { points: pts.length, worst: 0, worstAt: null, worstId: null };
+        for (const q of pts) {
+          const m = set.maxMoveNear(q.p, 0.03, from, sec);
+          if (m > fixed.worst) fixed = { ...fixed, worst: Number(m.toFixed(4)), worstAt: q.p, worstId: q.id };
+        }
+      }
+      return { ...set.probe(camera ?? undefined), counts: set.counts(), ...(near ? { near: near.map((p) => ({ at: p, maxMove: Number(set.maxMoveNear(p, r, from, sec).toFixed(4)) })) } : {}), ...(fixed ? { fixed } : {}) };
     }
     if (cmd === 'frameGrab') {
       // Debug (P2B-026): the next drawn frame's pixels in a screen box (`rect` x0, y0, x1, y1 in 0..1, y down), scaled to at

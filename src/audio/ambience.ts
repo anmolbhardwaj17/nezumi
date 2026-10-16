@@ -115,6 +115,11 @@ export interface AmbienceMixerDeps {
   occlusion?: { track(key: string, pos: Vec3Tuple): OcclusionValue; release(key: string): void };
   /** P2B-018: a named swell envelope's value now (the one-shot scheduler's train rumble), 0 when none runs. */
   envelope?: (name: string) => number;
+  /**
+   * P2B-027: the rain loops' gain factor from the region's wind gusts now (`windRainGainAt`, on sim time, the same numbers
+   * the cloth sways by), about 0.82 to 1.18; none: 1. The rain level itself (`rain`) is not changed.
+   */
+  gust?: (region: string) => number;
 }
 
 interface Loop {
@@ -234,7 +239,7 @@ export class AmbienceMixer {
   private levelOf(s: AmbienceSource): number {
     if (!conditionsMatch(s.when, s.low, this.cond)) return 0;
     let g = s.gain ?? 1;
-    if (s.rain) g *= this.rainNow;
+    if (s.rain) g *= this.rainNow * (this.region !== null ? (this.deps.gust?.(this.region) ?? 1) : 1);
     if (s.env) g *= this.deps.envelope?.(s.env) ?? 0;
     return g;
   }

@@ -7,6 +7,8 @@ import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { LightVolume } from '../../../render/volumes';
 import { lightMotionFor } from '../../../render/lightMotion';
+import { WindSet } from '../../../render/wind';
+import { clothNorenFromSign } from '../../prefabs/noren';
 import { tubeStutterStealth } from '../../../render/flicker';
 import { setStealthIntensity } from '../../../systems/lightSources';
 import type { SteamEmitter } from '../../prefabs/steam';
@@ -155,6 +157,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const past = variant.era === 'past';
   const day = variant.time === 'day';
   const rainy = variant.weather === 'rain' || variant.weather === 'storm' || variant.weather === 'heavy_rain';
+  // P2B-027: the kitchen's wind is a draught (0.12 of the open alley's): the noren and the flyer barely breathe.
+  const wind = new WindSet('ramen_kitchen', variant.weather);
   const root = new THREE.Group();
   root.name = 'ramen_kitchen';
   const propKit = new PropKit().register(KITCHEN_PREFABS).register(OPENING_PREFABS);
@@ -508,6 +512,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
+  wind.addFlyers(decalsBuilt.group);
 
   // ---- Puddles: wet floor by the mop bucket and under the drain, a leak in front of the range. P2B-008: one puddle set on
   // the one floor plane, so High renders ONE planar reflection for all of them (each `createPuddle` was its own 1024 px
@@ -623,7 +628,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   await ctx.slice?.(); // P7-098: a background build spreads over frames
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
-  let norenSign: THREE.Group | null = null;
   if (hasDom) {
     await ensureSignageFonts();
     for (const s of KITCHEN_SIGNS) {
@@ -633,7 +637,16 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       root.add(b.group);
       signs.push(b);
       if (b.practical) practicals.push(b.practical);
-      if (s.id === 'noren') norenSign = b.group;
+      if (s.id === 'noren') {
+        // P2B-027 (P7-090): the kitchen side of the noren was a stiff flat panel; it is three split cloth strips now (one
+        // mesh, its rod and hooks in it), dyed like the arcade side (indigo, white letters; its white top hid the letters),
+        // lit from the dining room behind, breathing in the draught.
+        const c = clothNorenFromSign(b.group, s.spec.width, s.spec.height, { panels: 3, gap: 0.014, fold: 0.008, seed: 5, v: [0.11, 0.89], rod: { overhang: 0.05, wall: 0.06, uv: [0.03, 0.2], shade: 0.35 } });
+        if (c) {
+          wind.adoptMesh(c.noren.mesh, c.noren.pieces);
+          disposers.push(() => c.noren.dispose());
+        }
+      }
     }
   }
 
@@ -687,8 +700,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       writeDrops(Math.min(0.2, t - lastDrops));
       lastDrops = t;
     }
-    // The noren breathes a little in the draught from the dining room.
-    if (norenSign) (norenSign as THREE.Group).rotation.x = Math.sin(t * 0.9) * 0.012;
+    // P2B-027: the noren breathes in the draught from the dining room (the region's wind).
+    wind.update(t);
   };
 
   return {
@@ -720,6 +733,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     volumes,
     // P2B-026: the failing tube's stutter (photosensitive safe, steady when calm).
     lightMotion: motion,
+    wind,
     steam,
     // P2-047: the pale tile under two tubes read near day bright at night (mean luminance 0.30, STYLE_BIBLE wants 0.10 to
     // 0.25): a lower night exposure keeps the warm pools and the dark under the counters. Render only (stealth unchanged).

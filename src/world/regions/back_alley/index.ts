@@ -22,10 +22,12 @@ import type { V3 } from '../../prefabs/parts';
 import { holedSlab, openingShape, OPENING_PREFABS, wallSlab } from '../../prefabs/openings';
 import type { Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
+import { addWindPiece } from '../../prefabs/windCloth';
+import { WindGeometry, WindSet } from '../../../render/wind';
 import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
-import { BACK_ALLEY_PREFABS } from './props';
+import { BACK_ALLEY_PREFABS, laundryPieces } from './props';
 import { createAlleyFlood, type FloodFx } from './flood';
 import {
   AC1,
@@ -159,6 +161,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   root.name = 'back_alley';
   const propKit = new PropKit().register(BACK_ALLEY_PREFABS).register(OPENING_PREFABS);
   const kit: SurfaceKit = propKit.surfaces;
+  // P2B-027: the open alley takes the full wind (the laundry, the torn flyers).
+  const wind = new WindSet('back_alley', variant.weather);
   const colliders: ColliderDesc[] = [];
   const geos: THREE.BufferGeometry[] = [];
   const textures: THREE.Texture[] = [];
@@ -527,6 +531,21 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   wallDecal('decal_rust_streak', 21.5, 1.4, -1, 1.1);
   const decalBatch = new DecalBatch(30, [-2, -10]).addAll(decals).build();
   root.add(decalBatch.group);
+  // P2B-027: the torn flyers' loose bottoms lift off the walls in the wind (taped at the top).
+  wind.addFlyers(decalBatch.group);
+  // P2B-027: the laundry sways in the wind (one mesh, its own cloth material with the sway patch). The rope, the pegs, the
+  // tie loops and the climbable towel over AC4 stay in the prop batch and never move; every piece is pegged at its top
+  // (its hinge), so the rope's grab points stay still.
+  {
+    const wg = new WindGeometry();
+    const stiff: Record<string, number> = { towel: 0.8, shirt: 1, tshirt: 1, trousers: 0.65, socks: 1.2 };
+    laundryPieces().forEach((p, i) => {
+      const k = stiff[p.kind] ?? 1;
+      addWindPiece(wg, p.id, 'laundry', { at: [0, 0, 0] }, { pivot: p.pivot, axis: [p.normal[0] * k, 0, p.normal[2] * k], phase: 0.6 + i * 1.37 }, p.build);
+    });
+    const m = wind.addMesh(wg, propKit.ownMaterial('cloth', 'wind'), 'wind_laundry', true);
+    if (m) root.add(m);
+  }
   disposers.push(() => decalBatch.dispose());
 
   // ---- Water: the flood in heavy rain and storm; puddles otherwise (one set, cheap env reflections only: a planar set
@@ -756,6 +775,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     floodFx?.update(t);
     practicalScale = look.lighting.practicals;
     motion.update(t);
+    wind.update(t);
     if (tvPractical) setStealthIntensity(tvLight, tvBase * practicalLevel(tvPractical, practicalScale) * tvStealth(t));
   };
 
@@ -791,6 +811,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     volumes,
     // P2B-026: the TV's flicker and the headlight sweeps across the alley mouth.
     lightMotion: motion,
+    wind,
     // The wet alley reflects its sodium lamps; the street neon env washed the walls teal.
     env: 'lantern',
     shadow: { center: new THREE.Vector3(5, 0, 0), halfSize: 5, follow: true },

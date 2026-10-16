@@ -240,9 +240,72 @@ function peg(b: PartBuilder, p: V3, color: number): void {
   for (const s of [-1, 1]) b.box('plastic', color, [0.006, 0.05, 0.012], { at: [p[0] + s * 0.004, p[1] - 0.012, p[2]] });
 }
 
+/** One piece of laundry on the line (P2B-027: it sways in the wind, so the region builds it into its wind mesh). */
+export interface LaundryPiece {
+  id: string;
+  kind: (typeof CLOTHES)[number]['kind'];
+  /** Where it is pegged (the top middle, world). */
+  pivot: V3;
+  /** The cloth's normal (world, unit): the way it swings. */
+  normal: V3;
+  build: (b: PartBuilder) => void;
+}
+
+/** The laundry hanging under the rope, in world coordinates: shirts, towels, trousers and socks, square to the line. */
+export function laundryPieces(): LaundryPiece[] {
+  const a0 = laundryAt(0);
+  const a1 = laundryAt(1);
+  const yaw = Math.atan2(a1[0] - a0[0], a1[2] - a0[2]);
+  const ry = yaw - HALF_PI;
+  return CLOTHES.map((c, i) => {
+    const p = laundryAt(c.u);
+    // Hung from the rope's underside, flat in the vertical plane along the line.
+    const top = p[1] - 0.012;
+    return {
+      id: `laundry_${i}_${c.kind}`,
+      kind: c.kind,
+      pivot: [p[0], top, p[2]] as V3,
+      normal: [Math.sin(ry), 0, Math.cos(ry)] as V3,
+      build: (b: PartBuilder) =>
+        b.group({ at: [p[0], top, p[2]], rot: [0, ry, 0] }, () => {
+          const sway = (i % 2 ? 1 : -1) * 0.04;
+          if (c.kind === 'towel') {
+            b.box('cloth', c.color, [0.32, c.drop, 0.008], { at: [0, -c.drop / 2, 0], rot: [sway, 0, 0] });
+            b.box('cloth', 0xe8e0d0, [0.32, 0.02, 0.009], { at: [0, -c.drop + 0.04, Math.sin(sway) * c.drop] });
+          } else if (c.kind === 'shirt' || c.kind === 'tshirt') {
+            const w = c.kind === 'shirt' ? 0.42 : 0.38;
+            b.box('cloth', c.color, [w * 0.62, c.drop, 0.01], { at: [0, -c.drop / 2, 0], rot: [sway, 0, 0] });
+            for (const s of [-1, 1]) b.box('cloth', c.color, [w * 0.24, c.kind === 'shirt' ? c.drop * 0.8 : 0.14, 0.009], { at: [s * w * 0.38, c.kind === 'shirt' ? -c.drop * 0.42 : -0.08, 0], rot: [sway, 0, s * 0.12] });
+            if (c.kind === 'shirt') {
+              for (let k = 0; k < 4; k++) b.sphere('cloth', 0xe8e0d0, 0.005, { at: [0, -0.06 - k * 0.1, 0.007] }, 6);
+              // The collar folded over the peg line, a breast pocket, the placket seam.
+              b.box('cloth', 0x4a6a88, [w * 0.4, 0.035, 0.012], { at: [0, -0.02, 0.002] });
+              b.box('cloth', 0x5a7a98, [0.07, 0.07, 0.012], { at: [w * 0.15, -0.14, 0.003] });
+              b.box('cloth', 0x5a7a98, [0.008, c.drop - 0.05, 0.0115], { at: [0.012, -c.drop / 2 - 0.02, 0.001] });
+            } else {
+              // A faded print on the T-shirt's chest and its ribbed collar.
+              b.box('cloth', 0xe8d8b0, [0.1, 0.08, 0.0115], { at: [0, -0.14, 0.001] });
+              b.box('cloth', 0x9a2a1e, [0.1, 0.02, 0.012], { at: [0, -0.015, 0.002] });
+            }
+          } else if (c.kind === 'trousers') {
+            for (const s of [-1, 1]) b.box('cloth', c.color, [0.14, c.drop, 0.012], { at: [s * 0.075, -c.drop / 2, 0], rot: [sway, 0, s * 0.05] });
+            b.box('cloth', c.color, [0.3, 0.1, 0.013], { at: [0, -0.05, 0] });
+            b.box('cloth', 0x2a2420, [0.3, 0.025, 0.014], { at: [0, -0.02, 0.001] });
+          } else {
+            for (const s of [-1, 1]) {
+              b.box('cloth', c.color, [0.05, c.drop, 0.012], { at: [s * 0.05, -c.drop / 2, 0] });
+              b.box('cloth', c.color, [0.08, 0.04, 0.012], { at: [s * 0.05 + s * 0.02, -c.drop + 0.02, 0] });
+            }
+          }
+        }),
+    };
+  });
+}
+
 /**
- * The laundry on the line in world coordinates (placed at the origin): shirts, towels, trousers and socks pegged under the
- * rope, hanging square to the line, the bath towel hung over AC4's east side from the line's tie, and the tie loops.
+ * The fixed part of the laundry in world coordinates (placed at the origin): the pegs on the rope over each piece's
+ * corners, the tie loops, and the bath towel hung over AC4's east side from the line's tie (the rat climbs it, so it never
+ * moves). The pieces themselves sway in the wind (`laundryPieces`, built by the region).
  */
 function laundry(b: PartBuilder): void {
   const a0 = laundryAt(0);
@@ -251,46 +314,11 @@ function laundry(b: PartBuilder): void {
   const pegCols = [0x3ab0ff, 0xff6a3a, 0xe8e0d0, 0x5ac85a];
   CLOTHES.forEach((c, i) => {
     const p = laundryAt(c.u);
-    // Hung from the rope's underside, flat in the vertical plane along the line.
-    const top = p[1] - 0.012;
-    const g = b.parts.length;
-    b.group({ at: [p[0], top, p[2]], rot: [0, yaw - HALF_PI, 0] }, () => {
-      const sway = (i % 2 ? 1 : -1) * 0.04;
-      if (c.kind === 'towel') {
-        b.box('cloth', c.color, [0.32, c.drop, 0.008], { at: [0, -c.drop / 2, 0], rot: [sway, 0, 0] });
-        b.box('cloth', 0xe8e0d0, [0.32, 0.02, 0.009], { at: [0, -c.drop + 0.04, Math.sin(sway) * c.drop] });
-      } else if (c.kind === 'shirt' || c.kind === 'tshirt') {
-        const w = c.kind === 'shirt' ? 0.42 : 0.38;
-        b.box('cloth', c.color, [w * 0.62, c.drop, 0.01], { at: [0, -c.drop / 2, 0], rot: [sway, 0, 0] });
-        for (const s of [-1, 1]) b.box('cloth', c.color, [w * 0.24, c.kind === 'shirt' ? c.drop * 0.8 : 0.14, 0.009], { at: [s * w * 0.38, c.kind === 'shirt' ? -c.drop * 0.42 : -0.08, 0], rot: [sway, 0, s * 0.12] });
-        if (c.kind === 'shirt') {
-          for (let k = 0; k < 4; k++) b.sphere('plastic', 0xe8e0d0, 0.005, { at: [0, -0.06 - k * 0.1, 0.007] }, 6);
-          // The collar folded over the peg line, a breast pocket, the placket seam.
-          b.box('cloth', 0x4a6a88, [w * 0.4, 0.035, 0.012], { at: [0, -0.02, 0.002] });
-          b.box('cloth', 0x5a7a98, [0.07, 0.07, 0.012], { at: [w * 0.15, -0.14, 0.003] });
-          b.box('cloth', 0x5a7a98, [0.008, c.drop - 0.05, 0.0115], { at: [0.012, -c.drop / 2 - 0.02, 0.001] });
-        } else {
-          // A faded print on the T-shirt's chest and its ribbed collar.
-          b.box('cloth', 0xe8d8b0, [0.1, 0.08, 0.0115], { at: [0, -0.14, 0.001] });
-          b.box('cloth', 0x9a2a1e, [0.1, 0.02, 0.012], { at: [0, -0.015, 0.002] });
-        }
-      } else if (c.kind === 'trousers') {
-        for (const s of [-1, 1]) b.box('cloth', c.color, [0.14, c.drop, 0.012], { at: [s * 0.075, -c.drop / 2, 0], rot: [sway, 0, s * 0.05] });
-        b.box('cloth', c.color, [0.3, 0.1, 0.013], { at: [0, -0.05, 0] });
-        b.box('cloth', 0x2a2420, [0.3, 0.025, 0.014], { at: [0, -0.02, 0.001] });
-      } else {
-        for (const s of [-1, 1]) {
-          b.box('cloth', c.color, [0.05, c.drop, 0.012], { at: [s * 0.05, -c.drop / 2, 0] });
-          b.box('cloth', c.color, [0.08, 0.04, 0.012], { at: [s * 0.05 + s * 0.02, -c.drop + 0.02, 0] });
-        }
-      }
-    });
     // Pegs on the rope over each piece's corners.
     const half = c.kind === 'socks' ? 0.06 : 0.14;
     const dx = Math.sin(yaw);
     const dz = Math.cos(yaw);
     for (const s of [-1, 1]) peg(b, [p[0] + dx * half * s, p[1] + 0.004, p[2] + dz * half * s], pegCols[(i + (s > 0 ? 1 : 0)) % pegCols.length] ?? 0xe8e0d0);
-    void g;
   });
   // Tie loops: the rope's ends knotted round the AC brackets (a few turns of cord).
   for (const p of [a0, a1]) for (let k = 0; k < 3; k++) b.torus('cloth', 0xc9b088, 0.02, 0.004, { at: [p[0], p[1] - 0.01, p[2] + (p[2] < 0 ? -0.02 : 0.02)], rot: [0, k * 0.6, HALF_PI] }, 4, 12);

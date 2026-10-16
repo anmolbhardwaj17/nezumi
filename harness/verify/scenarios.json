@@ -9996,6 +9996,37 @@
     }
    ],
    "_note": "P2B-026: with the reduced motion preference (the setting still on) the den's flickers hold one value and a headlight pass only fades in place (lm_den_reduced)."
+  },
+  {
+   "name": "wind",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/wind.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2B-027 wind on cloth and paper (Medium): frame pairs 0.5 s apart on the visual clock in the arcade's heavy rain (wind_sg_lanterns_a/_b, wind_sg_noren_a/_b) and the alley's (wind_alley_laundry_a/_b), each object moving by its own amount (probe hem moves) with a frame difference over 0.3 in its box; every route point the rat holds in the alley moves under 1 cm; the kitchen noren (three split strips, wind_kitchen_noren_a/_b) calmer than the arcade's, strength per region kitchen < arcade < alley; reduced motion halves the amplitude."
+  },
+  {
+   "name": "wind_low",
+   "lockstep": true,
+   "quality": "low",
+   "query": "windpart=alley,reduced",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/wind.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2B-027 on Low: the laundry still sways (stepped at 30 Hz), the route points stay under 1 cm, reduced motion halves the amplitude on a held clock."
   }
  ]
 }

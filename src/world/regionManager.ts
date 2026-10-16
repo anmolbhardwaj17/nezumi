@@ -61,6 +61,7 @@ export function disposeRegion(built: BuiltRegion): void {
   } finally {
     // P2B-026: the light sweeps leave the planar reflections' skip list (their cards go with the root below).
     built.lightMotion?.dispose();
+    built.wind?.dispose();
     deepDispose(built.root);
     built.root.removeFromParent();
   }

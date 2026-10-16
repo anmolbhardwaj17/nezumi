@@ -229,13 +229,7 @@ function awning(b: PartBuilder, w: number, depth: number, cloth: number, stripe:
   const top = AWNING_TOP;
   b.box('cloth', cloth, [w, 0.03, depth], { at: [0, top - 0.015, depth / 2] });
   if (stripe !== null) for (let i = 0; i < Math.floor(w / 0.34); i++) b.box('cloth', stripe, [0.15, 0.031, depth + 0.002], { at: [-w / 2 + 0.17 + i * 0.34, top - 0.015, depth / 2] });
-  // Valance (scalloped front), slightly darker, hanging 18 cm.
-  const n = Math.round(w / 0.25);
-  for (let i = 0; i < n; i++) {
-    const x = -w / 2 + (i + 0.5) * (w / n);
-    b.box('cloth', stripe !== null && i % 2 ? stripe : cloth, [w / n - 0.004, 0.16, 0.012], { at: [x, top - 0.1, depth + 0.004] });
-    b.add('cloth', stripe !== null && i % 2 ? stripe : cloth, new THREE.CylinderGeometry(w / n / 2 - 0.002, w / n / 2 - 0.002, 0.012, 10, 1, false, 0, Math.PI), { at: [x, top - 0.18, depth + 0.004], rot: [HALF_PI, 0, 0] });
-  }
+  // The valance (scalloped front) is not part of the prop: it sways in the wind (`awningValance`, P2B-027).
   // Steel arms from the wall to the front corners, wall brackets, the front tube. The brackets sit 28 cm under the top, over
   // the shop's windows (the ramen front's lattice windows end at 1.85 m).
   for (const s of [-1, 1]) {
@@ -246,6 +240,32 @@ function awning(b: PartBuilder, w: number, depth: number, cloth: number, stripe:
   // Rain marks: darker wet edge along the front.
   b.box('cloth', 0x000000, [w, 0.0005, 0.06], { at: [0, top + 0.0003, depth - 0.03] });
 }
+
+/**
+ * P2B-027: an awning's valance, scalloped, hanging 18 cm from its front edge, one panel per 25 cm: each panel's builder and
+ * its hinge (the panel's top, in the awning's coordinates). The region adds them to its wind mesh (they swing out off the
+ * frame in a gust, never back into the front tube).
+ */
+export function awningValance(w: number, depth: number, cloth: number, stripe: number | null): Array<{ build: (b: PartBuilder) => void; pivot: [number, number, number] }> {
+  const top = AWNING_TOP;
+  const n = Math.round(w / 0.25);
+  const out: Array<{ build: (b: PartBuilder) => void; pivot: [number, number, number] }> = [];
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + (i + 0.5) * (w / n);
+    const col = stripe !== null && i % 2 ? stripe : cloth;
+    out.push({
+      pivot: [x, top - 0.02, depth + 0.004],
+      build: (b) => {
+        b.box('cloth', col, [w / n - 0.004, 0.16, 0.012], { at: [x, top - 0.1, depth + 0.004] });
+        b.add('cloth', col, new THREE.CylinderGeometry(w / n / 2 - 0.002, w / n / 2 - 0.002, 0.012, 10, 1, false, 0, Math.PI), { at: [x, top - 0.18, depth + 0.004], rot: [HALF_PI, 0, 0] });
+      },
+    });
+  }
+  return out;
+}
+
+/** The two awnings' looks (the prefabs and their valances share them). */
+export const AWNING_LOOK = { ramen: { cloth: 0x24305a, stripe: null }, tobacco: { cloth: 0x2a5a4a, stripe: 0xd8d0b8 } } as const;
 
 const awningCollider = (w: number, depth: number): ColliderSpec[] => [box([w / 2, 0.015, depth / 2], [0, AWNING_TOP - 0.015, depth / 2])];
 
@@ -387,7 +407,7 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
     usedBy: ['shotengai'],
     surface: 'cloth',
     shadow: true,
-    build: (b) => awning(b, AWNING_RAMEN.x1 - AWNING_RAMEN.x0, AWNING_RAMEN.z1 - AWNING_RAMEN.z0, 0x24305a, null),
+    build: (b) => awning(b, AWNING_RAMEN.x1 - AWNING_RAMEN.x0, AWNING_RAMEN.z1 - AWNING_RAMEN.z0, AWNING_LOOK.ramen.cloth, AWNING_LOOK.ramen.stripe),
     colliders: () => awningCollider(AWNING_RAMEN.x1 - AWNING_RAMEN.x0, AWNING_RAMEN.z1 - AWNING_RAMEN.z0),
   }),
   def({
@@ -398,7 +418,7 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
     usedBy: ['shotengai'],
     surface: 'cloth',
     shadow: true,
-    build: (b) => awning(b, AWNING_TOBACCO.x1 - AWNING_TOBACCO.x0, AWNING_TOBACCO.z1 - AWNING_TOBACCO.z0, 0x2a5a4a, 0xd8d0b8),
+    build: (b) => awning(b, AWNING_TOBACCO.x1 - AWNING_TOBACCO.x0, AWNING_TOBACCO.z1 - AWNING_TOBACCO.z0, AWNING_LOOK.tobacco.cloth, AWNING_LOOK.tobacco.stripe),
     colliders: () => awningCollider(AWNING_TOBACCO.x1 - AWNING_TOBACCO.x0, AWNING_TOBACCO.z1 - AWNING_TOBACCO.z0),
   }),
   def({ id: 'sg_truss', label: 'arcade roof truss', family: 'utility', size: [0.12, 7.99, 8.43], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: truss }),

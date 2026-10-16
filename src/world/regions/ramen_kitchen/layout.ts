@@ -292,5 +292,5 @@ export const KITCHEN_SIGNS: Array<{ id: string; spec: SignSpec; pos: [number, nu
   { id: 'fire', spec: { style: 'plate', lines: ['火気厳禁'], orientation: 'h', width: 0.34, height: 0.12, color: '#e2382b', ground: '#d9d4c8', ink: '#a01c14', hazard: true, seed: 63 }, pos: [0.25, 1.62, KITCHEN.z0 + 0.004], yaw: 0 },
   { id: 'fridge_cold', spec: { style: 'sticker', lines: ['冷'], orientation: 'h', width: 0.1, height: 0.1, color: '#2ee6d6', ground: '#0d1a22', seed: 64 }, pos: [FRIDGE.x0 - 0.004, 1.05, FRIDGE_CZ - 0.18], yaw: -HALF_PI },
   { id: 'wet', spec: { style: 'plate', lines: ['注意'], orientation: 'h', width: 0.22, height: 0.09, color: '#f2c14e', ground: '#f2c14e', ink: '#1a1408', hazard: true, seed: 65 }, pos: [KITCHEN.x0 + 0.004, 1.35, 1.6], yaw: HALF_PI },
-  { id: 'noren', spec: { style: 'poster', lines: ['ラーメン'], orientation: 'h', width: 0.86, height: 0.42, color: '#e8e0d0', ground: '#1d2a55', ink: '#e8e0d0', seed: 66 }, pos: [KITCHEN.x0 + 0.06, (NOREN.hangTop + NOREN.hangBottom) / 2, (NOREN.z0 + NOREN.z1) / 2], yaw: HALF_PI },
+  { id: 'noren', spec: { style: 'poster', lines: ['ラーメン'], orientation: 'h', width: 0.86, height: 0.42, color: '#24305a', ground: '#1d2a55', ink: '#efe6d2', seed: 66 }, pos: [KITCHEN.x0 + 0.06, (NOREN.hangTop + NOREN.hangBottom) / 2, (NOREN.z0 + NOREN.z1) / 2], yaw: HALF_PI },
 ];

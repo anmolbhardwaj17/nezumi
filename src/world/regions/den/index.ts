@@ -27,7 +27,9 @@ import type { SignSpec } from '../../signage/draw';
 import { ensureSignageFonts } from '../../signage/draw';
 import { PupGroup } from '../../../actors/pup/pup';
 import { RAT_VARIANTS } from '../../../actors/rat';
-import { DEN_PREFABS } from './props';
+import { DEN_PREFABS, stallCloth } from './props';
+import { addWindPiece } from '../../prefabs/windCloth';
+import { WindGeometry, WindSet } from '../../../render/wind';
 import { createFloodFx } from './floodFx';
 import {
   BENCH,
@@ -740,6 +742,15 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   root.add(built.group);
   colliders.push(...built.colliders);
   disposers.push(() => built.dispose());
+  // P2B-027: Miso's stall skirt and its awning's valance stir in the den's draught (one wind mesh, its own cloth material;
+  // the den is sheltered: 0.1 of the open alley's wind). The hatch towel and the runner are walked on and stay still.
+  const wind = new WindSet('den', variant.weather);
+  {
+    const wg = new WindGeometry();
+    stallCloth().forEach((c, i) => addWindPiece(wg, c.id, c.id.startsWith('stall_valance') ? 'valance' : 'skirt', { at: [STALL.cx, 0, STALL.cz] }, { pivot: c.pivot, axis: c.axis, phase: 0.4 + i * 0.45, oneSided: c.oneSided }, c.build));
+    const m = wind.addMesh(wg, propKit.ownMaterial('cloth', 'wind'), 'wind_stall', true);
+    if (m) root.add(m);
+  }
 
   // Cords: the middle lantern hangs from the vault, the garlands from hooks in it.
   {
@@ -1103,6 +1114,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // through the light motion set (steady when calm); the stealth light keeps the flutter (the gem is unchanged).
     candleScale = sconcesLevel(look);
     motion.update(t);
+    wind.update(t);
     for (const f of flickers) {
       const p = f.practical;
       if (p.light && p.lightBase !== undefined) setStealthIntensity(p.light, p.lightBase * practicalLevel(p, candleScale) * candleFlicker(t, f.phase));
@@ -1148,6 +1160,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     drips,
     // P2B-026: the candles' flutter and the headlight sweep through the grate.
     lightMotion: motion,
+    wind,
     // P2-072: the damp floor mirrored the street neon env (cyan and magenta blotches); the den reflects its own warm lanterns.
     env: 'lantern',
     // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).

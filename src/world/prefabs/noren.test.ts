@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createNoren, norenPanelGeometry } from './noren';
+import { windOffset, windStateAt } from '../../render/wind';
 import { SteamPool, steamLightAt, steamOrder, vanDerCorput } from './steam';
 import { diningPixels, shojiPixels } from '../regions/shotengai/pixels';
 
@@ -30,16 +31,35 @@ describe('noren cloth and steam (P2-181)', () => {
     g.dispose();
   });
 
-  it('a noren splits into panels with slits that add up to its width, and sways the hems out', () => {
+  it('a noren splits into panels with slits that add up to its width, in ONE mesh, each panel hinged on the rod (P2B-027)', () => {
     const mat = new THREE.MeshStandardMaterial();
     const n = createNoren(0.86, 0.47, mat, { panels: 4, gap: 0.012 });
-    expect(n.panels).toHaveLength(4);
+    expect(n.panels).toBe(4);
+    expect(n.group.children).toHaveLength(1);
     const box = new THREE.Box3().setFromObject(n.group);
     expect(box.max.x - box.min.x).toBeCloseTo(0.86, 2);
-    for (let t = 0; t < 10; t += 0.7) {
-      n.update(t);
-      for (const p of n.panels) expect(p.rotation.x).toBeLessThan(0.03);
+    // Every vertex carries its panel's hinge on the rod line (y 0) and a swing out of the cloth (+z).
+    const piv = n.mesh.geometry.getAttribute('aWindPivot');
+    const ax = n.mesh.geometry.getAttribute('aWindAxis');
+    expect(new Set(Array.from({ length: piv.count }, (_, i) => piv.getX(i).toFixed(4))).size).toBe(4);
+    for (let i = 0; i < piv.count; i += 37) {
+      expect(piv.getY(i)).toBe(0);
+      expect(ax.getZ(i)).toBeGreaterThan(0.5);
     }
+    expect(n.pieces).toHaveLength(4);
+    // The panels move by different amounts at one moment (each its own phase and stiffness).
+    const s = windStateAt(12, 0.3, 7, false);
+    const moves = n.pieces.map((p) => Math.hypot(...windOffset(p.hem, p.tag, s)));
+    expect(new Set(moves.map((m) => m.toFixed(4))).size).toBe(4);
+    n.dispose();
+    mat.dispose();
+  });
+
+  it('P2B-027: a rod in the cloth mesh never sways', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    const n = createNoren(0.86, 0.42, mat, { panels: 3, rod: { overhang: 0.05, wall: 0.06, uv: [0.03, 0.5] } });
+    expect(n.pieces.filter((p) => p.kind === 'rod').every((p) => Math.hypot(...p.tag.axis) === 0)).toBe(true);
+    expect(n.pieces.filter((p) => p.kind === 'noren')).toHaveLength(3);
     n.dispose();
     mat.dispose();
   });

@@ -21,9 +21,11 @@ import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { lightMotionFor, quadCard } from '../../../render/lightMotion';
-import { SHOTENGAI_PREFABS, VENDING_PANEL } from './props';
+import { AWNING_LOOK, awningValance, SHOTENGAI_PREFABS, VENDING_PANEL } from './props';
+import { addWindPiece } from '../../prefabs/windCloth';
 import { diningPixels, shojiPixels, streetBackdropPixels, vendingPixels } from './pixels';
-import { createNoren, type Noren } from '../../prefabs/noren';
+import { clothNorenFromSign } from '../../prefabs/noren';
+import { instanceSwayer, WindGeometry, WindSet } from '../../../render/wind';
 import type { SteamEmitter } from '../../prefabs/steam';
 import type { DripEmitter } from '../../../render/drips';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -181,6 +183,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const tod = variant.time;
   /** Materials the `shotengaiLook` debug command retunes live (look pass iteration on one page). */
   const lookMats: { panel?: THREE.MeshStandardMaterial; panelPractical?: Practical; noren?: THREE.MeshStandardMaterial } = {};
+  // P2B-027: the arcade's wind (open at both ends, the wind funnels down it under the glass roof: 0.8 of the open alley's).
+  const wind = new WindSet('shotengai', variant.weather);
   const tile = kit.surface({ texture: 'tex_tile_arcade_wet', tint: day ? 0xd8d4cc : L.tile.tint[tod] ?? 0xc4beb6, wet: { wetRoughness: L.tile.wetRoughness } });
   const shutterLift = day ? 1 : L.shutter.lift[tod] ?? 1;
   const shutterMats = SHUTTER_TINTS.map((tint) => {
@@ -587,6 +591,23 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     disposers.push(() => built.dispose());
     batchStats = { ...batchStats, [id]: built.stats.meshes };
   }
+  // P2B-027: the awnings' valances sway in the wind (one mesh for both, its own cloth material with the sway patch; the
+  // awnings' tops and their colliders stay in the batch). Each panel swings out off the frame, a little behind the next (a wave runs along the valance).
+  {
+    const wg = new WindGeometry();
+    const awnings = [
+      { id: 'ramen', a: AWNING_RAMEN, look: AWNING_LOOK.ramen, at: [(AWNING_RAMEN.x0 + AWNING_RAMEN.x1) / 2, 0, -SG.front] as V3, yaw: 0 },
+      { id: 'tobacco', a: AWNING_TOBACCO, look: AWNING_LOOK.tobacco, at: [(AWNING_TOBACCO.x0 + AWNING_TOBACCO.x1) / 2, 0, SG.front] as V3, yaw: Math.PI },
+    ];
+    awnings.forEach((aw, j) => {
+      awningValance(aw.a.x1 - aw.a.x0, aw.a.z1 - aw.a.z0, aw.look.cloth, aw.look.stripe).forEach((p, i) => {
+        addWindPiece(wg, `valance_${aw.id}_${i}`, 'valance', { at: aw.at, yaw: aw.yaw }, { pivot: p.pivot, axis: [0, 0, 0.45], phase: j * 2.4 + i * 0.35, oneSided: true }, p.build);
+      });
+    });
+    const m = wind.addMesh(wg, propKit.ownMaterial('cloth', 'wind'), 'wind_valances', true);
+    if (m) halves.west.add(m);
+  }
+
   // The bicycle rack's top rail is Route B's balance line: its collider (steel, loud).
   {
     const R = BIKES.rail;
@@ -679,6 +700,15 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     caps.name = 'lantern_caps';
     bodies.castShadow = false;
     halves.west.add(bodies, caps);
+    // P2B-027: each lantern swings from its top (where the cord ties on) in the wind down the arcade (+x), a little across
+    // it, each out of step: paper and a light frame, stiffer than cloth.
+    wind.addSwayer(
+      instanceSwayer(
+        'lantern',
+        'lantern',
+        spots.map((s, i) => ({ instances: [[bodies, i], [caps, i * 2], [caps, i * 2 + 1]] as Array<[THREE.InstancedMesh, number]>, hinge: [s[0], s[1] + H, s[2]], hem: [s[0], s[1], s[2]], axis: [0.9 + 0.15 * Math.sin(i * 2.3), 0, 0], side: [0, 0, 0.3], phase: 0.8 + i * 2.1 })),
+      ),
+    );
     // The izakaya's bracket the pair hangs from.
     mesh(new THREE.BoxGeometry(2.7, 0.04, 0.04), woodDark, [18, 2.42, -SG.front + 0.25], { half: 'west' });
     for (const x of [16.7, 19.3]) mesh(new THREE.BoxGeometry(0.04, 0.04, 0.3), woodDark, [x, 2.42, -SG.front + 0.12], { half: 'west' });
@@ -744,6 +774,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const decals = new DecalBatch(20, [HALVES[id].x0, -10]).addAll(decalsBy[id]).build();
     halves[id].add(decals.group);
     disposers.push(() => decals.dispose());
+    // P2B-027: the torn flyers' loose bottoms lift off the shutters in the wind (taped at the top).
+    wind.addFlyers(decals.group);
   }
 
   // ---- Puddles: the west set mirrors the vending glow and the lanterns (one planar reflection on High); the east set is
@@ -859,29 +891,16 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   addCarrierLights(root, 2);
 
   /**
-   * P2-181: the noren sign's flat face becomes split cloth (`createNoren`): four panels with folds hung from the rod, the
-   * sign's picture spread over them, warm light from the shop showing through the dye and the white lettering.
+   * P2-181: the noren sign's flat face becomes split cloth (`clothNorenFromSign`): four panels with folds hung from the rod,
+   * the sign's picture spread over them, warm light from the shop showing through the dye and the white lettering. P2B-027:
+   * one mesh, swayed by the region's wind (the draught out of the doorway and the arcade's gusts).
    */
-  const clothNoren = (group: THREE.Group, width: number, height: number): Noren | null => {
-    const face = group.children.find((c) => (c as THREE.Mesh).isMesh) as THREE.Mesh | undefined;
-    const mat = face?.material as THREE.MeshStandardMaterial | undefined;
-    if (!face || !mat) return null;
-    face.removeFromParent();
-    face.geometry.dispose();
-    mat.vertexColors = true;
-    mat.side = THREE.DoubleSide;
-    mat.roughness = 0.92;
-    mat.emissiveMap = mat.map;
-    mat.emissive.setHex(0xa86a3a);
-    mat.emissiveIntensity = 0.28;
-    mat.needsUpdate = true;
-    lookMats.noren = mat;
-    // The cloth starts at the rod (2 cm over the sign's top) and wraps it.
-    const n = createNoren(width, height + 0.02, mat, { panels: 4, gap: 0.012, fold: 0.008, seed: 3, v: [0.11, 0.89] });
-    n.group.position.set(0, height / 2 + 0.02, 0);
-    group.add(n.group);
-    disposers.push(() => n.dispose());
-    return n;
+  const clothNoren = (group: THREE.Group, width: number, height: number): void => {
+    const c = clothNorenFromSign(group, width, height, { panels: 4, gap: 0.012, fold: 0.008, seed: 3, v: [0.11, 0.89] });
+    if (!c) return;
+    lookMats.noren = c.material;
+    wind.adoptMesh(c.noren.mesh, c.noren.pieces);
+    disposers.push(() => c.noren.dispose());
   };
 
   // P2B-021: low mist banks lying on the tile at dawn (STYLE_BIBLE "Shotengai arcade": dawn mist near the floor).
@@ -912,7 +931,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   let motionScale = 1;
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
-  let noren: Noren | null = null;
   if (hasDom) {
     await ensureSignageFonts();
     for (const s of SHOTENGAI_SIGNS) {
@@ -935,7 +953,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
           },
         });
       }
-      if (s.id === 'noren') noren = clothNoren(b.group, s.spec.width, s.spec.height);
+      if (s.id === 'noren') clothNoren(b.group, s.spec.width, s.spec.height);
     }
   }
 
@@ -1025,9 +1043,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
     motionScale = look.lighting.practicals;
     motion.update(t);
-    // The lanterns breathe a little (a candle like flutter in the paper), the noren sways in the draught.
+    // The lanterns breathe a little (a candle like flutter in the paper); P2B-027: the noren, lanterns, valances and flyers
+    // sway in the wind.
     if (lanternLight?.light && lanternLight.lightBase !== undefined) lanternLight.light.intensity = lanternLight.lightBase * practicalLevel(lanternLight, look.lighting.practicals) * (0.94 + 0.06 * Math.sin(t * 5.3) * Math.sin(t * 2.1));
-    (noren as Noren | null)?.update(t);
+    wind.update(t);
     mist?.update(t);
   };
 
@@ -1063,6 +1082,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     volumes,
     // P2B-026: neon buzz, the failing vending display, the train's light through the roof glass.
     lightMotion: motion,
+    wind,
     drips,
     steam,
     // The street neon environment washed the whole wet floor teal and magenta; the arcade reflects its warm sodium lamps.

@@ -2,6 +2,7 @@
   "_doc": "Curated Japanese signage words. Every sign in the game uses text from this list (checked by tests, including font glyph coverage). Add entries only when sure of the reading and meaning. romaji is plain Hepburn without macrons.",
   "words": [
     { "jp": "ラーメン", "romaji": "ramen", "meaning": "ramen noodles", "use": "noodle shop sign, lantern, noren" },
+    { "jp": "ほたる", "romaji": "hotaru", "meaning": "firefly (the name of Hotaru Ramen)", "use": "noren, shop sign of Hotaru Ramen" },
     { "jp": "営業中", "romaji": "eigyochu", "meaning": "open for business", "use": "door or window sign" },
     { "jp": "準備中", "romaji": "junbichu", "meaning": "preparing, not open yet", "use": "hanging door plate" },
     { "jp": "本日休業", "romaji": "honjitsu kyugyo", "meaning": "closed today", "use": "paper note on a shutter" },

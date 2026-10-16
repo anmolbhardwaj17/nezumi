@@ -4,6 +4,7 @@ import type { ReflectionCardSpec } from '../render/reflectionCards';
 import type { LightVolume } from '../render/volumes';
 import type { DripEmitter } from '../render/drips';
 import type { LightMotionSet } from '../render/lightMotion';
+import type { WindSet } from '../render/wind';
 import type { SteamEmitter } from './prefabs/steam';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
@@ -218,6 +219,12 @@ export interface BuiltRegion {
    * never the light gem or perception. Probe `region('lightMotion')`.
    */
   lightMotion?: LightMotionSet;
+  /**
+   * P2B-027: the region's wind on cloth and paper (`src/render/wind.ts`): the noren, laundry, lanterns, valances, flyers,
+   * stepped by the region's own update on its visual clock. Render only: no collider, balance line or climbable moves.
+   * Probe `region('wind')`.
+   */
+  wind?: WindSet;
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
   /** P2B-019 look pass: factor on the preset's AO intensity in this region (render only). Default 1. */

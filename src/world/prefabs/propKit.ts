@@ -45,6 +45,24 @@ export class PropKit {
   material(id: PropMatId): THREE.Material {
     const hit = this.mats.get(id);
     if (hit) return hit;
+    const mat = this.make(id);
+    mat.name = `prop_${id}`;
+    this.mats.set(id, mat);
+    return mat;
+  }
+
+  /**
+   * A new material of a surface, not shared with the batches (P2B-027: a wind mesh patches its own copy with the sway, so
+   * the batches' program stays as it was). Disposed with the kit's other surfaces.
+   */
+  ownMaterial(id: PropMatId, name: string): THREE.Material {
+    const mat = this.make(id);
+    mat.name = `prop_${id}_${name}`;
+    if (!this.surfaces.materials.includes(mat)) this.surfaces.track(mat);
+    return mat;
+  }
+
+  private make(id: PropMatId): THREE.Material {
     const d = propMatDef(id);
     let mat: THREE.Material;
     if (d.overlay === 'haze') {
@@ -84,8 +102,6 @@ export class PropKit {
       std.vertexColors = true;
       mat = std;
     }
-    mat.name = `prop_${id}`;
-    this.mats.set(id, mat);
     return mat;
   }
 

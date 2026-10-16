@@ -18,6 +18,7 @@ import { atmosphereClock, atmosphereInfo, atmospherePin, atmosphereSetsIn, updat
 import { LENS_MAX, lensDropsAt, lensWeatherOn, type LensDrop } from './lensDrops';
 import { MOTES_PER_PRESET } from './volumes';
 import { lightMotionCalm } from './lightMotion';
+import { windEnv } from './wind';
 import { reflectWet } from './ssrMarker';
 import { CARD_GAIN_UNDER_SSR, updateReflectionCards } from './reflectionCards';
 import { GradeRuntime } from './gradePass';
@@ -1124,6 +1125,10 @@ export class RenderSystem {
     this.simTime = simTime;
     // P2B-026: flickers hold steady and sweeps only fade with the no flashing setting or reduced motion (the regions read it).
     lightMotionCalm.on = !this.lightningEnabled || this.reducedMotion;
+    // P2B-027: the wind follows the live weather (a weather change eases it), halves with reduced motion, steps at 30 Hz on Low.
+    windEnv.weather = this.variant.weather;
+    windEnv.reduced = this.reducedMotion;
+    windEnv.low = this.quality.level === 'low';
     this.updateLightning(dt);
     this.rig?.follow(camera);
     this.rain?.update(simTime, camera);

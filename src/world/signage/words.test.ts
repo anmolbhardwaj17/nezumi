@@ -70,6 +70,8 @@ describe('signage word list', () => {
   });
   it('contains the words the brief names', () => {
     for (const j of ['ラーメン', '営業中', '準備中', '居酒屋', '焼き鳥', 'パチンコ', '交番', '酒', '薬', '本日休業', '立入禁止']) expect(isKnownWord(j), j).toBe(true);
+    // P2B-027: the shop's name, for its noren (covered by the font check below like every word).
+    expect(getWord('ほたる')?.romaji).toBe('hotaru');
     expect(getWord('交番')?.meaning).toBe('police box');
   });
   it('every character is covered by the bundled Noto Sans JP 700 font (no tofu)', () => {

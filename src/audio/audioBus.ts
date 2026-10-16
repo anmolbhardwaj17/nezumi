@@ -1,4 +1,5 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
+import { windRainGainAt } from '../render/wind';
 import { AmbienceMixer, bedGain, webAudioBackend, type AmbienceSource } from './ambience';
 import { OneShotScheduler, type OneShotDef, type OneShotPlay } from './oneShots';
 import { oneShotBuffer, oneShotClass } from './oneShotSynth';
@@ -169,6 +170,8 @@ export class AudioBus {
       log: (e) => this.log.push({ t: this.now(), ...e }),
       occlusion: this.occlusion,
       envelope: (name) => this.ambienceShots.envelope(name),
+      // P2B-027: rain swells and dips with the region's wind gusts (sim time, as the cloth sways).
+      gust: (region) => windRainGainAt(region, this.now()),
     });
     // P2B-026: a swell's peak goes in the log (the arcade's train light sweep peaks on it).
     this.ambienceShots = new OneShotScheduler(
