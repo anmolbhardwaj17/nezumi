@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T06:37:21.451Z",
+  "updated": "2026-10-16T07:16:43.344Z",
   "phases": [
     {
       "id": "P0",
@@ -6073,7 +6073,8 @@
       "attempts": 0,
       "notes": [
         "From P2-020: bike headlight pool is a flat yellow wash with a hard edge at low camera angles, soften edge falloff and close-range intensity; dismount is a sideways slide, needs a real dismount pose; flashlight pool has no shadow (table leg unshadowed).",
-        "From P2-172 verify: M09 start shot hides Mori and the tobacco machine behind the bikes while Haru talks about him (nudge m09_start or add an opening shot of Mori); shutter-gap pocket ceiling seam; commit harness/reports/triggers/before.json baseline or make triggers.mjs default to it."
+        "From P2-172 verify: M09 start shot hides Mori and the tobacco machine behind the bikes while Haru talks about him (nudge m09_start or add an opening shot of Mori); shutter-gap pocket ceiling seam; commit harness/reports/triggers/before.json baseline or make triggers.mjs default to it.",
+        "From P2B-021 verifier: dawn arcade end openings are flat pale grey rectangles (add a fade toward the street); heavy rain far-end backdrop shows a hard-edged lighter rectangle; left wall in sg_heavy_rain_m09_start nearly black; shotengai Medium texture headroom only about 5 MB (251 of 256)."
       ],
       "created": "2026-10-13T05:51:44.524Z"
     },
@@ -7295,7 +7296,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-002: shotengai at dawn looks almost the same as night (sg_dawn_noren vs sg_night_clear_noren); sg_heavy_rain_m09_start baseline is dim (mean 0.085, 51% near black).",
@@ -7304,7 +7305,10 @@
         "From P7-097: m04_beat3_line (gameplay shot, 0.096, 66% near black) still WARN: the shop facade across the lantern line sits under L 0.03; fix with facade light in this look pass (a grade toe would lift other shotengai shots 0.025 to 0.03, over the gameplay cap)."
       ],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T05:22:47.875Z"
+      "started": "2026-10-16T05:22:47.875Z",
+      "done": "2026-10-16T07:16:43.286Z",
+      "summary": "SHOTENGAI_LOOK with per-time and per-weather looks, night and dawn bakes with per-mesh density, ground mist, facade and shutter fills, grades for night, dawn and heavy rain, shotengai_look scenario, STYLE_BIBLE section for four variants. Verifier on fd3dc8c: reproducible (diff 0.000), night 0.112 to 0.245 and dawn 0.216 to 0.282, diff 11.6 to 39.5 of 255, dawn reads as dawn (mist, sun through the roof, neon fading), magenta and cyan night, desaturated heavy rain, shutters readable, teal drop and marker at 20 m, bike cone and officer read, m04_beat3_line 0.114, no black box in 40 hunt shots, light gem identical to HEAD at 63 rows, gpuCost Medium 4.56 (-45%) and High 9.03 (-38%), M04 M09 M10 ok, 2210 tests, quick OK.",
+      "commit": "9c92553"
     },
     {
       "id": "P2B-022",
