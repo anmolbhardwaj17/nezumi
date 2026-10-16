@@ -2570,6 +2570,20 @@
    "_note": "P2B-020 kitchen look pass: the light gem at 13 stealth stations on two fixed held steps (logged `gem <station> <plain>/<stutter>`, summary.gems: a look pass keeps them within 0.02), the M02 and M07 beats at rat height (rk_look_m02_*, rk_look_m07_*), the night cook staged in the noren doorway against the lit alcove from rat height (rk_look_cook_silhouette), and two held frames 0.3 s apart inside the failing tube's stutter with the visual clock released (rk_look_tube_a, rk_look_tube_b: tube on, tube dipped)."
   },
   {
+   "name": "shotengai_look",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_look.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2B-021 shotengai look pass: the light gem at the arcade's stealth stations in all four Chapter 1 variants (night rain, heavy rain, dawn clear, night clear) on one fixed held step each (logged `gem <variant> <station> <value>`, summary.gems: a look pass keeps them within 0.02), the north row's fronts from the lantern line (sg_look_facade, the m04_beat3_line view), the arcade at dawn down its length (sg_look_dawn_long), and M04 from its arcade checkpoint with the HUD on: the start view (sg_look_m04_start) and the teal drop accent with its objective marker from 20 m (sg_look_drop_20m)."
+  },
+  {
    "name": "kitchen_cord_climb",
    "lockstep": true,
    "steps": [

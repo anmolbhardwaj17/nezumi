@@ -194,11 +194,32 @@ export interface RegionLook {
   vignette?: number;
   /** Reach of the follow fill in meters (`LightingPreset.fillDistance`): shorter keeps the walls in their own falloff. */
   fillReach?: number;
+  /**
+   * P2B-021: where the key light comes FROM (degrees). The gem reads the key's colour and intensity only, never its
+   * direction, so a region may slant it (the arcade's low dawn sun through the roof glass).
+   */
+  keyElevationDeg?: number;
+  keyAzimuthDeg?: number;
+  /** P2B-021: a factor on the exposure for one time or weather (render only; `BuiltRegion.exposureBoost` is the region's). */
+  exposureScale?: number;
+  /** P2B-021: layers for one time of day, then for one weather, laid over the region's base numbers in that order. */
+  times?: Partial<Record<TimeOfDay, RegionLookLayer>>;
+  weathers?: Partial<Record<Weather, RegionLookLayer>>;
+}
+
+/** One time or weather layer of a `RegionLook` (no nested layers). */
+export type RegionLookLayer = Omit<RegionLook, 'times' | 'weathers'>;
+
+/** P2B-021: the region look in force for a variant: the base numbers, then its time's layer, then its weather's (pure). */
+export function regionLookFor(r: RegionLook, variant: Pick<RegionVariant, 'time' | 'weather'>): RegionLookLayer {
+  const { times, weathers, ...base } = r;
+  return { ...base, ...(times?.[variant.time] ?? {}), ...(weathers?.[variant.weather] ?? {}) };
 }
 
 /** The look with a region's `RegionLook` laid over it (pure; day and flashback looks come back unchanged). */
 export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): ResolvedLook {
   if (!r || look.flashback || look.variant.time === 'day') return look;
+  r = regionLookFor(r, look.variant);
   const l = { ...look.lighting };
   if (r.envScale !== undefined) l.envIntensity *= r.envScale;
   if (r.hemiGround !== undefined) l.hemiGround = r.hemiGround;
@@ -208,6 +229,9 @@ export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): 
   if (r.fillScale !== undefined) l.fillIntensity *= r.fillScale;
   if (r.vignette !== undefined) l.vignette = r.vignette;
   if (r.fillReach !== undefined) l.fillDistance = r.fillReach;
+  if (r.keyElevationDeg !== undefined) l.keyElevationDeg = r.keyElevationDeg;
+  if (r.keyAzimuthDeg !== undefined) l.keyAzimuthDeg = r.keyAzimuthDeg;
+  if (r.exposureScale !== undefined) l.exposure *= r.exposureScale;
   return { ...look, lighting: l };
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyRegionLook, indoorLook, resolveLook, type RegionLook } from './look';
+import { applyRegionLook, indoorLook, regionLookFor, resolveLook, type RegionLook } from './look';
+import { SHOTENGAI_LOOK } from '../world/regions/shotengai/index';
 import { ambientFromLook } from '../systems/light';
 import { DEN_LOOK } from '../world/regions/den/index';
 
@@ -37,5 +38,24 @@ describe('P2B-019 region look (render only)', () => {
     // The follow fill must still reach the rat (0.35 m from it) and the floor round it, and the exposure stays a nudge.
     expect(DEN_LOOK.look.fillReach).toBeGreaterThanOrEqual(1);
     expect(DEN_LOOK.exposureBoost).toBeLessThanOrEqual(2.5);
+  });
+
+  it('P2B-021: time and weather layers lay over the base in that order, and never touch what the gem reads', () => {
+    const r: RegionLook = { envScale: 0.7, fillReach: 2.6, times: { dawn: { envScale: 0.8, keyElevationDeg: 32, keyAzimuthDeg: 35, exposureScale: 1.2 } }, weathers: { heavy_rain: { fogScale: 1.3, envScale: 0.5 } } };
+    expect(regionLookFor(r, { time: 'night', weather: 'clear' })).toEqual({ envScale: 0.7, fillReach: 2.6 });
+    expect(regionLookFor(r, { time: 'dawn', weather: 'clear' })).toEqual({ envScale: 0.8, fillReach: 2.6, keyElevationDeg: 32, keyAzimuthDeg: 35, exposureScale: 1.2 });
+    // The weather layer wins over the time layer.
+    expect(regionLookFor(r, { time: 'dawn', weather: 'heavy_rain' }).envScale).toBe(0.5);
+    for (const [time, weather] of [['night', 'rain'], ['night', 'heavy_rain'], ['dawn', 'clear'], ['night', 'clear']] as const) {
+      const base = indoorLook(resolveLook({ time, weather, era: 'present' }));
+      const out = applyRegionLook(base, SHOTENGAI_LOOK.look);
+      expect(ambientFromLook(out)).toBe(ambientFromLook(base));
+      for (const k of ['hemiSky', 'hemiIntensity', 'keyColor', 'keyIntensity', 'practicals'] as const) expect(out.lighting[k]).toBe(base.lighting[k]);
+    }
+    const dawn = applyRegionLook(indoorLook(resolveLook({ time: 'dawn', weather: 'clear', era: 'present' })), r);
+    expect(dawn.lighting.keyElevationDeg).toBe(32);
+    expect(dawn.lighting.keyAzimuthDeg).toBe(35);
+    const dawnBase = indoorLook(resolveLook({ time: 'dawn', weather: 'clear', era: 'present' }));
+    expect(dawn.lighting.exposure).toBeCloseTo(dawnBase.lighting.exposure * 1.2, 9);
   });
 });

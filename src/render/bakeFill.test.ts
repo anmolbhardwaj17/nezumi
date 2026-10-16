@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { addBakeFill, bakeFillOf, layoutHash } from './bakeData';
+import { addBakeFill, bakeFillOf, bakeTessOf, layoutHash } from './bakeData';
 import { BAKE_LOOK } from './bake';
 import { computeBake, fillValue, regionTraceLights } from './bakeTrace';
 import { collectRegionLights } from '../systems/lightSources';
@@ -62,5 +62,21 @@ describe('bake fills (P2B-104)', () => {
     };
     expect(mean(b.rgba, 1)).toBeGreaterThan(mean(a.rgba, 1) + 5);
     expect(Math.abs(mean(b.rgba, 3) - mean(a.rgba, 3))).toBeLessThan(3);
+  });
+});
+
+describe('per target bake density (P2B-021)', () => {
+  it('a target without bakeTess keeps the hash; a set one changes it and makes fewer splits', async () => {
+    const s = scene();
+    const base = layoutHash(s.root).hash;
+    const floor = s.root.children[0] as THREE.Mesh;
+    expect(bakeTessOf(floor)).toBe(0.5);
+    floor.userData['bakeTess'] = 1.5;
+    expect(bakeTessOf(floor)).toBe(1.5);
+    expect(layoutHash(s.root).hash).not.toBe(base);
+    const coarse = await computeBake(s.root, regionTraceLights(s.root, [], 1), { region: 'test', time: 'night' });
+    const fine = scene();
+    const f = await computeBake(fine.root, regionTraceLights(fine.root, [], 1), { region: 'test', time: 'night' });
+    expect(coarse.stats.addedTriangles).toBeLessThan(f.stats.addedTriangles);
   });
 });

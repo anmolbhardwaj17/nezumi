@@ -1,8 +1,8 @@
 {
   "set": "after",
-  "commit": "0ffd628",
+  "commit": "21e752c",
   "dirty": true,
-  "madeAt": "2026-10-16T04:54:21.449Z",
+  "madeAt": "2026-10-16T06:22:46.495Z",
   "quality": "medium",
   "dpr": 1,
   "viewport": [
@@ -20,7 +20,7 @@
     "blur": 0.7,
     "dither": 0.5
   },
-  "totalBytes": 4930914,
+  "totalBytes": 5081381,
   "shots": {
     "den_m01_spawn_nest": {
       "view": "den_m01",
@@ -234,16 +234,17 @@
         -2.8
       ],
       "clear": true,
-      "simT": 15.633,
-      "mean": 0.145,
-      "dark": 0.36,
+      "simT": 9.633,
+      "grade": "shotengai/night/*",
+      "mean": 0.151,
+      "dark": 0.23,
       "verdict": "ok",
       "rgb": [
-        54.65,
-        32,
-        27.697
+        71.527,
+        27.355,
+        47.552
       ],
-      "bytes": 162760
+      "bytes": 169289
     },
     "sg_night_rain_lantern_line": {
       "view": "sg_night_rain",
@@ -265,16 +266,17 @@
         -0.599
       ],
       "clear": true,
-      "simT": 16.317,
-      "mean": 0.135,
-      "dark": 0.44,
+      "simT": 10.317,
+      "grade": "shotengai/night/*",
+      "mean": 0.119,
+      "dark": 0.4,
       "verdict": "ok",
       "rgb": [
-        45.172,
-        31.135,
-        31.012
+        55.852,
+        20.98,
+        43.695
       ],
-      "bytes": 144922
+      "bytes": 164084
     },
     "sg_night_rain_noren": {
       "view": "sg_night_rain",
@@ -296,16 +298,17 @@
         -1.25
       ],
       "clear": true,
-      "simT": 17,
-      "mean": 0.1,
-      "dark": 0.48,
+      "simT": 11,
+      "grade": "shotengai/night/*",
+      "mean": 0.112,
+      "dark": 0.28,
       "verdict": "ok",
       "rgb": [
-        44.172,
-        20.831,
-        11.372
+        65.078,
+        16.69,
+        31.549
       ],
-      "bytes": 192017
+      "bytes": 216271
     },
     "sg_heavy_rain_m09_start": {
       "view": "sg_heavy_rain",
@@ -327,16 +330,17 @@
         3.55
       ],
       "clear": true,
-      "simT": 21.633,
-      "mean": 0.087,
-      "dark": 0.51,
-      "verdict": "WARN",
+      "simT": 15.633,
+      "grade": "shotengai/night/heavy_rain",
+      "mean": 0.114,
+      "dark": 0.35,
+      "verdict": "ok",
       "rgb": [
-        35.969,
-        18.367,
-        14.002
+        34.067,
+        26.196,
+        38.101
       ],
-      "bytes": 198214
+      "bytes": 200440
     },
     "sg_heavy_rain_drips": {
       "view": "sg_heavy_rain",
@@ -358,16 +362,17 @@
         -0.35
       ],
       "clear": true,
-      "simT": 22.317,
-      "mean": 0.102,
-      "dark": 0.4,
+      "simT": 16.317,
+      "grade": "shotengai/night/heavy_rain",
+      "mean": 0.155,
+      "dark": 0.11,
       "verdict": "ok",
       "rgb": [
-        41.468,
-        21.569,
-        17.992
+        46.133,
+        35.862,
+        48.909
       ],
-      "bytes": 193988
+      "bytes": 200744
     },
     "sg_heavy_rain_bicycle_rack": {
       "view": "sg_heavy_rain",
@@ -389,16 +394,17 @@
         1.55
       ],
       "clear": true,
-      "simT": 23,
-      "mean": 0.101,
-      "dark": 0.43,
+      "simT": 17,
+      "grade": "shotengai/night/heavy_rain",
+      "mean": 0.128,
+      "dark": 0.2,
       "verdict": "ok",
       "rgb": [
-        42.918,
-        21.118,
-        13.555
+        41.125,
+        29.036,
+        37.857
       ],
-      "bytes": 238490
+      "bytes": 273157
     },
     "sg_dawn_vending_row": {
       "view": "sg_dawn",
@@ -420,16 +426,17 @@
         2.2
       ],
       "clear": true,
-      "simT": 27.633,
-      "mean": 0.438,
-      "dark": 0.06,
+      "simT": 21.633,
+      "grade": "shotengai/dawn/*",
+      "mean": 0.282,
+      "dark": 0.16,
       "verdict": "ok",
       "rgb": [
-        121.915,
-        108.117,
-        111.924
+        71.089,
+        69.584,
+        92.288
       ],
-      "bytes": 132625
+      "bytes": 146443
     },
     "sg_dawn_tobacco_drop": {
       "view": "sg_dawn",
@@ -451,16 +458,17 @@
         2.9
       ],
       "clear": true,
-      "simT": 28.317,
-      "mean": 0.2,
-      "dark": 0.08,
+      "simT": 22.317,
+      "grade": "shotengai/dawn/*",
+      "mean": 0.237,
+      "dark": 0.04,
       "verdict": "ok",
       "rgb": [
-        54.122,
-        50.153,
-        44.463
+        51.134,
+        60.655,
+        78.165
       ],
-      "bytes": 171579
+      "bytes": 177754
     },
     "sg_dawn_noren": {
       "view": "sg_dawn",
@@ -482,16 +490,17 @@
         -1.25
       ],
       "clear": true,
-      "simT": 29,
-      "mean": 0.188,
+      "simT": 23,
+      "grade": "shotengai/dawn/*",
+      "mean": 0.216,
       "dark": 0,
       "verdict": "ok",
       "rgb": [
-        63.094,
-        43.592,
-        39.124
+        53.422,
+        52.579,
+        76.971
       ],
-      "bytes": 195682
+      "bytes": 197584
     },
     "sg_night_clear_noren": {
       "view": "sg_night_clear",
@@ -513,16 +522,17 @@
         -1.25
       ],
       "clear": true,
-      "simT": 33.633,
-      "mean": 0.11,
-      "dark": 0.48,
+      "simT": 27.633,
+      "grade": "shotengai/night/*",
+      "mean": 0.12,
+      "dark": 0.26,
       "verdict": "ok",
       "rgb": [
-        47.551,
-        22.957,
-        13.936
+        68.835,
+        18.503,
+        33.825
       ],
-      "bytes": 186335
+      "bytes": 210273
     },
     "sg_night_clear_drain_grate": {
       "view": "sg_night_clear",
@@ -544,16 +554,17 @@
         0.1
       ],
       "clear": true,
-      "simT": 34.317,
-      "mean": 0.127,
-      "dark": 0.3,
+      "simT": 28.317,
+      "grade": "shotengai/night/*",
+      "mean": 0.131,
+      "dark": 0.12,
       "verdict": "ok",
       "rgb": [
-        51.94,
-        27.012,
-        22.712
+        72.958,
+        20.14,
+        43.446
       ],
-      "bytes": 202775
+      "bytes": 211703
     },
     "sg_night_clear_vending_row": {
       "view": "sg_night_clear",
@@ -575,16 +586,17 @@
         2.2
       ],
       "clear": true,
-      "simT": 35,
-      "mean": 0.396,
-      "dark": 0.11,
+      "simT": 29,
+      "grade": "shotengai/night/*",
+      "mean": 0.245,
+      "dark": 0.19,
       "verdict": "ok",
       "rgb": [
-        113.247,
-        96.938,
-        99.263
+        83.775,
+        54.474,
+        72.108
       ],
-      "bytes": 130524
+      "bytes": 132636
     },
     "kitchen_spawn": {
       "view": "kitchen",

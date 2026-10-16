@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import { practicalLevel, type Practical } from '../../../render/materials';
-import type { ResolvedLook } from '../../../render/look';
+import type { RegionLook, ResolvedLook } from '../../../render/look';
+import type { BakeLookTweak } from '../../../render/bake';
 import { createPuddleSet, skipInReflections, type PuddleSpot } from '../../../render/puddle';
+import { addBakeFill } from '../../../render/bakeData';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -21,6 +23,7 @@ import { SHOTENGAI_PREFABS, VENDING_PANEL } from './props';
 import { diningPixels, shojiPixels, streetBackdropPixels, vendingPixels } from './pixels';
 import { createNoren, type Noren } from '../../prefabs/noren';
 import { createSteam } from '../../prefabs/steam';
+import { createGroundMist, mistBanks } from '../../prefabs/groundMist';
 import { addCarrierLights } from '../../../actors/ai/carrierLights';
 import {
   ALLEY,
@@ -77,6 +80,55 @@ import {
 const HALF_PI = Math.PI / 2;
 type Row = -1 | 1;
 
+/**
+ * P2B-021 shotengai look pass numbers (render only: none reaches the light gem, the probes or the bake's layout hash; the
+ * light intensities, reaches and places stay as they were). `aoScale` on the preset's AO, `look` the region look with a
+ * layer per time and weather (`applyRegionLook`), `bake` the baked light look per time (rebake after changing it: the
+ * bake fills are compensated with its gain and curve), and the material numbers below, picked per time at build.
+ */
+export const SHOTENGAI_LOOK = {
+  aoScale: 1.4,
+  look: {
+    envScale: 0.7,
+    fillReach: 2.6,
+    times: {
+      // Night: a shorter follow fill (the rat and the tile round it; the walls keep their own falloff between the lamps).
+      night: { fillReach: 2.2 },
+      // Dawn: a low warm sun slants in through the south slope of the roof glass onto the north row; pale blue mist.
+      dawn: { keyElevationDeg: 32, keyAzimuthDeg: 35, fogColor: 0x8a9ab0, envScale: 0.8 },
+    },
+    weathers: {
+      // Heavy rain: a denser cold grey haze down the arcade (the grade washes the colour out).
+      heavy_rain: { fogColor: 0x252c38, fogScale: 1.3 },
+    },
+  } as RegionLook,
+  bake: {
+    night: { bounceGain: 30, bouncePow: 1.4 },
+    dawn: { bounceGain: 30, bouncePow: 1.4 },
+  } as Partial<Record<string, BakeLookTweak>>,
+  /** Painted roll-up shutters: dielectric paint (was 0.3 metal), and a lift on the dark blue paint (P7-090: near black at night). */
+  shutter: { metalness: 0.1, roughness: 0.5, wetDarken: 0.92, lift: { night: 3.2, dawn: 1.3 } as Partial<Record<string, number>> },
+  /** The floor tile's tint per time, and its wet roughness (a crisper mirror of the signs: the SSR smear and the cards). */
+  tile: { tint: { night: 0x9ea2a6, dawn: 0xa8acb2 } as Partial<Record<string, number>>, wetRoughness: 0.28 },
+  /**
+   * Bake fills by night (render only: no light gem, no probes, no GPU cost): each sodium lamp's spill on the shop fronts
+   * and the upper walls of both rows (`facade`, cd; the lamps light the floor, the fronts stayed under L 0.03), and the
+   * hung pharmacy sign's cold white on the wall behind it. Rebake after changing any.
+   */
+  fills: { facade: 5.0, facadeReach: 6, facadeY: 2.6, sign: 1.0 },
+  /** The pachinko doors' and the koban's lit glass (emissive; their reflection cards follow it). */
+  doors: { pachinko: 0.45, koban: 0.45 },
+  /** The teal drop accent (M04's objective): its reflection card on the wet tile and its teal bake fill by night. */
+  drop: { card: 0.9, fill: 1.2, fillReach: 1.8, halo: 1.6, haloReach: 1.6 },
+  /** Dawn mist banks on the floor (`groundMist.ts`): one every `step` m along the arcade, pale cold blue. */
+  mist: { step: 2.6, color: 0x7c8ca4, opacity: 0.4 },
+  /** Vending row: the lit displays' emissive, their reflection cards (display, body) and the body tints by night. */
+  vending: { panel: 0.3, cardPanel: 0.4, cardBody: 0.45, tints: [0x80868c, 0x8c302a, 0x3c5c94, 0x8c887e] as readonly number[] },
+} as const;
+
+/** P2B-021: base vertex density of the bake per surface (m; `bakeTessOf`). Rebake after a change (`bakelight.mjs shotengai`). */
+export const SHOTENGAI_BAKE_TESS = { floor: 1.0, upper: 2.5, street: 2.5, front: 1.2 } as const;
+
 /** Bay kinds along each row, one per 4 m bay (x = 4 i to 4 i + 4). North row faces +z, south row faces -z. */
 const NORTH = ['shutter', 'ramen', 'shutter', 'pawn', 'shutter', 'shutter', 'pachinko', 'shutter', 'shutter', 'shutter'] as const;
 const SOUTH = ['shutter', 'shutter', 'shutter', 'shutter', 'alley', 'shutter', 'shutter', 'shutter', 'koban', 'shutter'] as const;
@@ -104,8 +156,22 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const lightNames: string[] = [];
 
   // ---- Materials. Textured surfaces take tile size, roughness, metalness and wetness from materials.json.
-  const tile = kit.surface({ texture: 'tex_tile_arcade_wet', tint: day ? 0xd8d4cc : 0xc4beb6 });
-  const shutterMats = SHUTTER_TINTS.map((tint) => kit.surface({ texture: 'tex_shutter_painted', tint }));
+  // P2B-021: the look pass picks the tile tint, the shutters' paint and the vending numbers per time (night, dawn).
+  const L = SHOTENGAI_LOOK;
+  const tod = variant.time;
+  /** Materials the `shotengaiLook` debug command retunes live (look pass iteration on one page). */
+  const lookMats: { panel?: THREE.MeshStandardMaterial; panelPractical?: Practical; noren?: THREE.MeshStandardMaterial } = {};
+  const tile = kit.surface({ texture: 'tex_tile_arcade_wet', tint: day ? 0xd8d4cc : L.tile.tint[tod] ?? 0xc4beb6, wet: { wetRoughness: L.tile.wetRoughness } });
+  const shutterLift = day ? 1 : L.shutter.lift[tod] ?? 1;
+  const shutterMats = SHUTTER_TINTS.map((tint) => {
+    // Under the roof the shutters barely get wet (the rain darkened them like the open street's: 0.75).
+    const m = kit.surface({ texture: 'tex_shutter_painted', tint: new THREE.Color(tint).multiplyScalar(shutterLift), wet: { darken: L.shutter.wetDarken } });
+    m.metalness = L.shutter.metalness;
+    m.roughness = L.shutter.roughness;
+    const wet = m.userData['wet'] as { spec: { dryRoughness: number } } | undefined;
+    if (wet) wet.spec.dryRoughness = L.shutter.roughness;
+    return m;
+  });
   const soot = kit.surface({ texture: 'tex_concrete_soot', tint: 0x9a948c });
   const pillarMat = kit.surface({ texture: 'tex_concrete_soot', tint: 0xc8c0b4 });
   const wood = kit.surface({ texture: 'tex_wood_old', tint: 0xb08a62 });
@@ -137,14 +203,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const shojiGlow = [glowMat(glowTex(shojiPixels(31, true), 80, 96), 0.34), glowMat(glowTex(shojiPixels(57, false), 80, 96), 0.34)];
   const diningGlow = glowMat(glowTex(diningPixels(11), 128, 224), 0.5);
   // The pachinko doors and the koban's front: bright cool glass lit from inside (kept under the bloom knee).
-  const pachinkoGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xfff2d8, emissiveIntensity: 0.7, roughness: 0.2 }));
-  const kobanGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xdceeff, emissiveIntensity: 0.6, roughness: 0.2 }));
+  // P2B-021: by night their glass is a little dimmer, so its mirror in the wet tile is a soft streak, not a white column.
+  const pachinkoK = day ? 0.7 : L.doors.pachinko;
+  const kobanK = day ? 0.6 : L.doors.koban;
+  const pachinkoGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xfff2d8, emissiveIntensity: pachinkoK, roughness: 0.2 }));
+  const kobanGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xdceeff, emissiveIntensity: kobanK, roughness: 0.2 }));
   const redLamp = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a0806, emissive: 0xff2a1a, emissiveIntensity: 2.6, roughness: 0.4 }));
   practicals.push(
     ...shojiGlow.map((material) => ({ material, emissiveBase: 0.34, minOn: 0.9 })),
     { material: diningGlow, emissiveBase: 0.5, minOn: 0.9 },
-    { material: pachinkoGlow, emissiveBase: 0.7, minOn: 0.9 },
-    { material: kobanGlow, emissiveBase: 0.6, minOn: 0.9 },
+    { material: pachinkoGlow, emissiveBase: pachinkoK, minOn: 0.9 },
+    { material: kobanGlow, emissiveBase: kobanK, minOn: 0.9 },
     { material: redLamp, emissiveBase: 2.6, minOn: 0.3 },
   );
 
@@ -196,7 +265,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   backTex.generateMipmaps = false;
   backTex.needsUpdate = true;
   textures.push(backTex);
-  const backMat = kit.track(new THREE.MeshBasicMaterial({ map: backTex, fog: false }));
+  // P2B-021: at dawn the night picture of the street sinks into the morning haze (fog on): unfogged it was a dark box at
+  // the end of a pale arcade.
+  const backMat = kit.track(new THREE.MeshBasicMaterial({ map: backTex, fog: variant.time === 'dawn' }));
   for (const [x, dir, half] of [[0, -1, 'west'], [SG.x1, 1, 'east']] as const) {
     solid([Math.min(x, x + dir * 6), -0.3, -F - 2], [Math.max(x, x + dir * 6), -0.005, F + 2], asphalt, `street_${half}`, 'concrete', { half });
     colliders.push(boxFromBounds([x + dir * 0.35 - 0.05, 0, -F], [x + dir * 0.35 + 0.05, 3, F], { tag: `end_barrier_${half}` }));
@@ -442,7 +513,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const at = (id: string, x: number, y: number, z: number, yaw = 0, extra: Partial<Placement> = {}): void => {
     place.push({ id, pos: [x, y, z], yaw, ...extra });
   };
-  const vendingTints = [0xffffff, 0xe8584a, 0x6a9ae0, 0xf0f0e8];
+  const vendingTints = day ? [0xffffff, 0xe8584a, 0x6a9ae0, 0xf0f0e8] : L.vending.tints;
   VENDING.xs.forEach((x, i) => at('sg_vending', x, 0, VENDING.back - VENDING.d / 2, Math.PI, { tint: vendingTints[i] ?? 0xffffff }));
   at('sg_tobacco', TOBACCO.x, 0, TOBACCO.back - TOBACCO.d / 2, Math.PI);
   at('sg_ashtray', 10.3, 0, 3.7);
@@ -513,8 +584,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     tex.generateMipmaps = false;
     tex.needsUpdate = true;
     textures.push(tex);
-    const panelMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x20262e, map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.6, roughness: 0.5 }));
-    const panelPractical: Practical = { material: panelMat, emissiveBase: 1.6, minOn: 0.45 };
+    const panelK = day ? 1.6 : L.vending.panel;
+    const panelMat = (lookMats.panel = kit.track(new THREE.MeshStandardMaterial({ color: 0x20262e, map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: panelK, roughness: 0.5 })));
+    const panelPractical: Practical = { material: panelMat, emissiveBase: panelK, minOn: 0.45 };
+    lookMats.panelPractical = panelPractical;
     practicals.push(panelPractical);
     // P2B-009 Medium reflection cards, per machine: the display (dimmer than its emissive: the bright white otherwise
     // swamps the body colours in the wet tiles) and the painted body lit by it, so the row's white, blue, red and cream
@@ -522,8 +595,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     VENDING.xs.forEach((x, i) => {
       const front = VENDING.back - VENDING.d - 0.01;
       reflectionCards.push(
-        { center: [x + 0.06, VENDING_PANEL.y, front], half: [VENDING_PANEL.w / 2, VENDING_PANEL.h / 2, 0.01], color: 0xeef2ff, intensity: 0.8, facing: [0, 0, -1], practical: panelPractical },
-        { center: [x, 0.62, front], half: [VENDING.w / 2 - 0.04, 0.48, 0.01], color: vendingTints[i] ?? 0xffffff, intensity: 0.9, facing: [0, 0, -1], practical: panelPractical },
+        { center: [x + 0.06, VENDING_PANEL.y, front], half: [VENDING_PANEL.w / 2, VENDING_PANEL.h / 2, 0.01], color: 0xeef2ff, intensity: L.vending.cardPanel, facing: [0, 0, -1], practical: panelPractical },
+        { center: [x, 0.62, front], half: [VENDING.w / 2 - 0.04, 0.48, 0.01], color: vendingTints[i] ?? 0xffffff, intensity: L.vending.cardBody, facing: [0, 0, -1], practical: panelPractical },
       );
     });
     const P = VENDING_PANEL;
@@ -541,7 +614,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // ---- Lanterns: red paper chochin under the lantern line, and a pair at the izakaya. One instanced body, one for the caps.
   const lanternMat = kit.surface({ texture: 'tex_paper_lantern', tint: 0xffffff, emissive: 0xff5a2a, emissiveIntensity: 1.1, wet: false });
   lanternMat.emissiveMap = lanternMat.map;
-  practicals.push({ material: lanternMat, emissiveBase: 1.1, minOn: 0.2 });
+  const lanternPractical: Practical = { material: lanternMat, emissiveBase: 1.1, minOn: 0.2 };
+  practicals.push(lanternPractical);
   {
     const prof: THREE.Vector2[] = [];
     const H = 0.3;
@@ -609,8 +683,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Decals: receipts, butts, grime and water rings on the tile, flyers and rust on the shutters.
   const decalsBy: Record<HalfId, DecalPlacement[]> = { west: [], east: [] };
+  // P2B-021: the cook's clog prints read as white glowing soles on the cooler tile under the dawn sun: toned down (every copy
+  // of the id gets the same tint, so the batch count is unchanged).
   const d = (id: string, x: number, z: number, yaw: number, scale = 1): void => {
-    decalsBy[halfOf(x)].push({ id, pos: [x, 0, z], yaw, scale, orient: 'ground' });
+    decalsBy[halfOf(x)].push({ id, pos: [x, 0, z], yaw, scale, orient: 'ground', ...(id === 'decal_clog_prints' ? { tint: 0x8c8c8c } : {}) });
   };
   // The scatter's grime smudges read as dark splats (blood or vomit) on the pale tile from rat height: left out here.
   for (const it of split.decals) if (it.id !== 'decal_grime_smudge') d(it.id, it.pos[0], it.pos[2], it.yaw, it.scale);
@@ -724,11 +800,34 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   addLight('ramen', [RAMEN_DOOR_X, 2.0, -2.3], 0xffb061, 2.4, 4.8, 0.9);
   addLight('lanterns', [lanternLineAt(0.5)[0], 1.7, lanternLineAt(0.5)[2]], 0xff5030, 2.6, 4.2, 0.3);
   addLight('drop_teal', [TOBACCO.x + TOBACCO.cup.dx, 0.32, TOBACCO_FRONT - 0.32], 0x2ee6d6, 0.6, 1.3, 0.6);
+  // P2B-021: the objective must read from 20 m down the arcade: the teal cup mirrors in the wet tile (a reflection card, the
+  // drop light's level) and, by night, spills a teal pool on the tile and the shutter round it (a bake fill, below).
+  {
+    const dropPractical = practicals[practicals.length - 1];
+    const dp = dropPractical ? { practical: dropPractical } : {};
+    reflectionCards.push(
+      { center: [TOBACCO.x + TOBACCO.cup.dx, TOBACCO.cup.y + 0.04, TOBACCO_FRONT + 0.03], half: [0.07, 0.05, 0.01], color: 0x2ee6d6, intensity: L.drop.card, facing: [0, 0, -1], ...dp },
+      // The teal strip along the machine's top (props.ts): its long streak in the wet tile reads from down the arcade.
+      { center: [TOBACCO.x, TOBACCO.h - 0.07, TOBACCO_FRONT + 0.01], half: [TOBACCO.w / 2 - 0.03, 0.02, 0.01], color: 0x2ee6d6, intensity: L.drop.card, facing: [0, 0, -1], ...dp },
+    );
+  }
   addLight('pachinko', [26, 1.6, -3.0], 0xfff0d8, 4, 5.5, 0.9);
   // The alley's own sodium lamp over its far end (the turn toward the back alley).
   addLight('alley', [(ALLEY.x0 + ALLEY.x1) / 2, 1.7, SG.front + ALLEY.depth - 1.0], 0xff9e3d, 3.6, 4.2, 0.15);
   // Coloured spill from the neon signs that have one (the izakaya's pink onto the tile in front of it).
   for (const s of SHOTENGAI_SIGNS) if (s.spill) addLight(`spill_${s.id}`, [s.pos[0] + s.spill.offset[0], s.pos[1] + s.spill.offset[1], s.pos[2] + s.spill.offset[2]], new THREE.Color(s.spec.color).getHex(), s.spill.intensity, s.spill.distance, 0.04);
+
+  // P2B-021 bake fills by night: the sodium lamps' spill on the shop fronts and upper walls (a pool per lamp, darker between),
+  // the pharmacy sign's cold white on its wall. Bake only (`addBakeFill`): no gem, no probes, no GPU cost.
+  if (variant.time === 'night') {
+    for (const l of SODIUM_LAMPS) {
+      for (const row of [-1, 1] as Row[]) addBakeFill(halves[halfOf(l.x)], [l.x, L.fills.facadeY, row * 2.7], { color: 0xffa04a, intensity: L.fills.facade, distance: L.fills.facadeReach, decay: 1.5 }, `fill_sodium_${l.x}_${row}`);
+    }
+    addBakeFill(halves.west, [11.8, 3.0, -3.0], { color: 0xd8e6ff, intensity: L.fills.sign, distance: 2.5, decay: 1.7 }, 'fill_pharmacy_sign');
+    addBakeFill(halves.west, [TOBACCO.x + TOBACCO.cup.dx, 0.25, TOBACCO_FRONT - 0.35], { color: 0x2ee6d6, intensity: L.drop.fill, distance: L.drop.fillReach, decay: 1.7 }, 'fill_drop_teal');
+    // The top strip's teal on the shutter over the machine: a patch that shows over the bicycles from down the arcade.
+    addBakeFill(halves.west, [TOBACCO.x, TOBACCO.h + 0.1, TOBACCO_FRONT + 0.12], { color: 0x2ee6d6, intensity: L.drop.halo, distance: L.drop.haloReach, decay: 1.7 }, 'fill_drop_halo');
+  }
 
   // P2-020: pooled carrier lights for the bicycle patrol's headlight (spawned by M04, M05, M09 or a scenario) and, P2-033,
   // Inspector Mori's flashlight (M09): built here at intensity 0 so the load's warm up compiles every shader with them; a
@@ -753,6 +852,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     mat.emissive.setHex(0xa86a3a);
     mat.emissiveIntensity = 0.28;
     mat.needsUpdate = true;
+    lookMats.noren = mat;
     // The cloth starts at the rod (2 cm over the sign's top) and wraps it.
     const n = createNoren(width, height + 0.02, mat, { panels: 4, gap: 0.012, fold: 0.008, seed: 3, v: [0.11, 0.89] });
     n.group.position.set(0, height / 2 + 0.02, 0);
@@ -760,6 +860,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     disposers.push(() => n.dispose());
     return n;
   };
+
+  // P2B-021: low mist banks lying on the tile at dawn (STYLE_BIBLE "Shotengai arcade": dawn mist near the floor).
+  const mist = variant.time === 'dawn' ? createGroundMist(mistBanks(0.5, SG.x1 - 0.5, SG.pillar - 0.6, L.mist.step, 7), { color: L.mist.color, opacity: L.mist.opacity }) : null;
+  if (mist) {
+    root.add(mist.mesh);
+    disposers.push(() => mist.dispose());
+  }
 
   // Steam curling out of the ramen doorway over the noren and up under the awning (P2-181, CH1 intro "behind the steam").
   const steam = createSteam({ count: 14, period: 5, rise: 0.75, drift: [0.05, 0, 0.5], spread: 0.2, size: [0.16, 0.6], color: day ? 0xb8b4ac : 0x9a8b7a, opacity: day ? 0.16 : 0.24, seed: 5 });
@@ -787,6 +894,24 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   for (const id of ['west', 'east'] as HalfId[]) {
     const merged = mergeStaticMeshes(halves[id], statics[id], `shotengai_static_${id}`);
     geos.push(...merged.geos);
+  }
+  // P2B-021: the vertex bake's base density per surface. At 0.5 m everywhere the arcade's 40 m of floor, upper walls and
+  // street added 76k triangles (the bake's cap is 45k): the floor keeps a finer grid than the walls high over the rat.
+  {
+    const tess = new Map<THREE.Material, number>([
+      [tile, SHOTENGAI_BAKE_TESS.floor],
+      [soot, SHOTENGAI_BAKE_TESS.upper],
+      [asphalt, SHOTENGAI_BAKE_TESS.street],
+      [pillarMat, SHOTENGAI_BAKE_TESS.front],
+      [brick, SHOTENGAI_BAKE_TESS.front],
+      ...shutterMats.map((m) => [m, SHOTENGAI_BAKE_TESS.front] as [THREE.Material, number]),
+    ]);
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || m.userData['bake'] !== 'target' || Array.isArray(m.material)) return;
+      const t = tess.get(m.material);
+      if (t !== undefined) m.userData['bakeTess'] = t;
+    });
   }
 
   // ---- Anchors, camera poses.
@@ -839,6 +964,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     if (lanternLight?.light && lanternLight.lightBase !== undefined) lanternLight.light.intensity = lanternLight.lightBase * practicalLevel(lanternLight, look.lighting.practicals) * (0.94 + 0.06 * Math.sin(t * 5.3) * Math.sin(t * 2.1));
     (noren as Noren | null)?.update(t);
     steam.update(t);
+    mist?.update(t);
   };
 
   const smallIds = new Set(['coin', 'cigarette_butt', 'bottle_cap', 'paper_ball', 'paper_scrap', 'can_drink', 'can_crushed', 'pull_tab', 'rubber_band', 'chopsticks']);
@@ -873,13 +999,41 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     env: 'lantern',
     // Render only night lift (the stealth light is unchanged): with the warm env the views sat at mean 0.07 (lightcheck WARN).
     exposureBoost: 1.5,
+    // P2B-021 look pass (render only, STYLE_BIBLE "Shotengai arcade"): none of it feeds the light gem.
+    aoScale: L.aoScale,
+    look: L.look,
+    ...(L.bake[tod] ? { bakeLook: L.bake[tod] } : {}),
     practicals,
     shadow: { center: new THREE.Vector3(6, 0, 0), halfSize: 5, follow: true },
     groundY: 0,
-    debugCommand: (cmd) => {
+    debugCommand: (cmd, arg) => {
       if (cmd === 'hideSpots') return SHOTENGAI_HIDE_SPOTS;
       // The small things (coins, butts, caps, cans, clutter) with their positions: the views check some lie within 2 m of the rat.
       if (cmd === 'shotengaiSmall') return place.filter((p) => smallIds.has(p.id) || propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]);
+      if (cmd === 'shotengaiLook') {
+        // P2B-021 debug: retune the look pass's material numbers live ({shutterLift, shutterMetal, shutterRough, tileTint,
+        // tileWetRough, panel, noren, lanterns}); a region look change afterwards (`regionLook`) reapplies the wetness.
+        const a = (arg ?? {}) as Record<string, number>;
+        const wetOf = (m: THREE.MeshStandardMaterial): { spec: { dryRoughness: number; wetRoughness: number }; baseColor: THREE.Color } | undefined => m.userData['wet'] as never;
+        shutterMats.forEach((m, i) => {
+          if (typeof a['shutterLift'] === 'number') wetOf(m)?.baseColor.set(SHUTTER_TINTS[i] ?? 0xffffff).multiplyScalar(a['shutterLift']);
+          if (typeof a['shutterMetal'] === 'number') m.metalness = a['shutterMetal'];
+          if (typeof a['shutterRough'] === 'number') {
+            m.roughness = a['shutterRough'];
+            const w = wetOf(m);
+            if (w) w.spec.dryRoughness = a['shutterRough'];
+          }
+        });
+        if (typeof a['tileTint'] === 'number') wetOf(tile)?.baseColor.setHex(a['tileTint']);
+        if (typeof a['tileWetRough'] === 'number') {
+          const w = wetOf(tile);
+          if (w) w.spec.wetRoughness = a['tileWetRough'];
+        }
+        if (typeof a['panel'] === 'number' && lookMats.panelPractical) lookMats.panelPractical.emissiveBase = a['panel'];
+        if (typeof a['noren'] === 'number' && lookMats.noren) lookMats.noren.emissiveIntensity = a['noren'];
+        if (typeof a['lanterns'] === 'number') lanternPractical.emissiveBase = a['lanterns'];
+        return true;
+      }
       if (cmd === 'shotengaiSigns') return SHOTENGAI_SIGNS.map((s) => ({ id: s.id, lines: s.spec.lines, pos: s.pos, built: hasDom }));
       if (cmd !== 'shotengaiInfo') return undefined;
       return {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeFillOf, bakeOccluders, layoutHash, type BakeHeader, type BakeSplits } from './bakeData';
+import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeFillOf, bakeTessOf, bakeOccluders, layoutHash, type BakeHeader, type BakeSplits } from './bakeData';
 import { BAKE_LOOK, type BakeLookTweak } from './bake';
 import { Refiner } from './tessellate';
 import { practicalLevel, type Practical } from './materials';
@@ -520,7 +520,7 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
     nm.getNormalMatrix(m);
     const r = new Refiner(mesh.geometry).record();
     const tri0 = r.triangleCount;
-    while (r.passWide(BAKE_PARAMS.tess)) {
+    while (r.passWide(bakeTessOf(mesh))) {
       /* base density */
     }
     const vals = new Values();

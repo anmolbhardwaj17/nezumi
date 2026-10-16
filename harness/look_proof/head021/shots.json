@@ -1,0 +1,410 @@
+{
+  "set": "head021",
+  "commit": "21e752c",
+  "dirty": true,
+  "madeAt": "2026-10-16T06:07:47.905Z",
+  "quality": "medium",
+  "dpr": 1,
+  "viewport": [
+    1280,
+    720
+  ],
+  "width": 960,
+  "simStart": {
+    "t": 2.9999999999999942,
+    "steps": 180,
+    "scale": 1,
+    "lockstep": true
+  },
+  "encode": {
+    "blur": 0.7,
+    "dither": 0.5
+  },
+  "totalBytes": 2158480,
+  "shots": {
+    "sg_night_rain_m04_start": {
+      "view": "sg_night_rain",
+      "pose": "m04_start",
+      "region": "shotengai",
+      "cam": [
+        6,
+        0.219,
+        -3.486
+      ],
+      "dir": [
+        0,
+        0.082,
+        0.997
+      ],
+      "rat": [
+        6,
+        0,
+        -2.8
+      ],
+      "clear": true,
+      "simT": 9.633,
+      "grade": "shotengai/night/*",
+      "mean": 0.179,
+      "dark": 0.37,
+      "verdict": "ok",
+      "rgb": [
+        73.44,
+        36.956,
+        43.943
+      ],
+      "bytes": 155590
+    },
+    "sg_night_rain_lantern_line": {
+      "view": "sg_night_rain",
+      "pose": "lantern_line",
+      "region": "shotengai",
+      "cam": [
+        8.471,
+        2.453,
+        -1.102
+      ],
+      "dir": [
+        -0.642,
+        -0.087,
+        0.762
+      ],
+      "rat": [
+        8.048,
+        2.133,
+        -0.599
+      ],
+      "clear": true,
+      "simT": 10.317,
+      "grade": "shotengai/night/*",
+      "mean": 0.136,
+      "dark": 0.48,
+      "verdict": "ok",
+      "rgb": [
+        56.281,
+        27.424,
+        39.739
+      ],
+      "bytes": 153925
+    },
+    "sg_night_rain_noren": {
+      "view": "sg_night_rain",
+      "pose": "noren",
+      "region": "shotengai",
+      "cam": [
+        6,
+        0.122,
+        -0.551
+      ],
+      "dir": [
+        0,
+        0.238,
+        -0.971
+      ],
+      "rat": [
+        6,
+        0,
+        -1.25
+      ],
+      "clear": true,
+      "simT": 11,
+      "grade": "shotengai/night/*",
+      "mean": 0.106,
+      "dark": 0.52,
+      "verdict": "ok",
+      "rgb": [
+        56.549,
+        18.466,
+        19.491
+      ],
+      "bytes": 197283
+    },
+    "sg_heavy_rain_m09_start": {
+      "view": "sg_heavy_rain",
+      "pose": "m09_start",
+      "region": "shotengai",
+      "cam": [
+        18.735,
+        0.219,
+        3.591
+      ],
+      "dir": [
+        -0.995,
+        0.083,
+        -0.06
+      ],
+      "rat": [
+        18.05,
+        0,
+        3.55
+      ],
+      "clear": true,
+      "simT": 15.633,
+      "grade": "shotengai/night/*",
+      "mean": 0.107,
+      "dark": 0.52,
+      "verdict": "ok",
+      "rgb": [
+        55.609,
+        18.784,
+        24.578
+      ],
+      "bytes": 195819
+    },
+    "sg_heavy_rain_drips": {
+      "view": "sg_heavy_rain",
+      "pose": "drips",
+      "region": "shotengai",
+      "cam": [
+        13.853,
+        0.115,
+        0.141
+      ],
+      "dir": [
+        0.689,
+        0.247,
+        -0.681
+      ],
+      "rat": [
+        14.35,
+        0,
+        -0.35
+      ],
+      "clear": true,
+      "simT": 16.317,
+      "grade": "shotengai/night/*",
+      "mean": 0.112,
+      "dark": 0.41,
+      "verdict": "ok",
+      "rgb": [
+        57.307,
+        19.38,
+        28.43
+      ],
+      "bytes": 182147
+    },
+    "sg_heavy_rain_bicycle_rack": {
+      "view": "sg_heavy_rain",
+      "pose": "bicycle_rack",
+      "region": "shotengai",
+      "cam": [
+        13.432,
+        0.246,
+        0.891
+      ],
+      "dir": [
+        0.247,
+        0.039,
+        0.968
+      ],
+      "rat": [
+        13.6,
+        0,
+        1.55
+      ],
+      "clear": true,
+      "simT": 17,
+      "grade": "shotengai/night/*",
+      "mean": 0.111,
+      "dark": 0.44,
+      "verdict": "ok",
+      "rgb": [
+        58.341,
+        19.555,
+        20.733
+      ],
+      "bytes": 231244
+    },
+    "sg_dawn_vending_row": {
+      "view": "sg_dawn",
+      "pose": "vending_row",
+      "region": "shotengai",
+      "cam": [
+        6.15,
+        0.219,
+        1.514
+      ],
+      "dir": [
+        0,
+        0.082,
+        0.997
+      ],
+      "rat": [
+        6.15,
+        0,
+        2.2
+      ],
+      "clear": true,
+      "simT": 21.633,
+      "grade": "shotengai/dawn/*",
+      "mean": 0.433,
+      "dark": 0.06,
+      "verdict": "ok",
+      "rgb": [
+        121.726,
+        106.281,
+        112.101
+      ],
+      "bytes": 142162
+    },
+    "sg_dawn_tobacco_drop": {
+      "view": "sg_dawn",
+      "pose": "tobacco_drop",
+      "region": "shotengai",
+      "cam": [
+        9.34,
+        0.231,
+        2.214
+      ],
+      "dir": [
+        0,
+        0.082,
+        0.997
+      ],
+      "rat": [
+        9.34,
+        0.012,
+        2.9
+      ],
+      "clear": true,
+      "simT": 22.317,
+      "grade": "shotengai/dawn/*",
+      "mean": 0.197,
+      "dark": 0.1,
+      "verdict": "ok",
+      "rgb": [
+        44.485,
+        50.195,
+        61.295
+      ],
+      "bytes": 174131
+    },
+    "sg_dawn_noren": {
+      "view": "sg_dawn",
+      "pose": "noren",
+      "region": "shotengai",
+      "cam": [
+        6,
+        0.122,
+        -0.551
+      ],
+      "dir": [
+        0,
+        0.238,
+        -0.971
+      ],
+      "rat": [
+        6,
+        0,
+        -1.25
+      ],
+      "clear": true,
+      "simT": 23,
+      "grade": "shotengai/dawn/*",
+      "mean": 0.183,
+      "dark": 0,
+      "verdict": "ok",
+      "rgb": [
+        51.591,
+        43.544,
+        57.801
+      ],
+      "bytes": 198813
+    },
+    "sg_night_clear_noren": {
+      "view": "sg_night_clear",
+      "pose": "noren",
+      "region": "shotengai",
+      "cam": [
+        6,
+        0.122,
+        -0.551
+      ],
+      "dir": [
+        0,
+        0.238,
+        -0.971
+      ],
+      "rat": [
+        6,
+        0,
+        -1.25
+      ],
+      "clear": true,
+      "simT": 27.633,
+      "grade": "shotengai/night/*",
+      "mean": 0.115,
+      "dark": 0.5,
+      "verdict": "ok",
+      "rgb": [
+        60.642,
+        20.306,
+        22.101
+      ],
+      "bytes": 194034
+    },
+    "sg_night_clear_drain_grate": {
+      "view": "sg_night_clear",
+      "pose": "drain_grate",
+      "region": "shotengai",
+      "cam": [
+        9.181,
+        0.287,
+        0.1
+      ],
+      "dir": [
+        1,
+        -0.031,
+        0
+      ],
+      "rat": [
+        9.85,
+        0,
+        0.1
+      ],
+      "clear": true,
+      "simT": 28.317,
+      "grade": "shotengai/night/*",
+      "mean": 0.134,
+      "dark": 0.32,
+      "verdict": "ok",
+      "rgb": [
+        69.925,
+        23.274,
+        31.156
+      ],
+      "bytes": 195013
+    },
+    "sg_night_clear_vending_row": {
+      "view": "sg_night_clear",
+      "pose": "vending_row",
+      "region": "shotengai",
+      "cam": [
+        6.15,
+        0.219,
+        1.514
+      ],
+      "dir": [
+        0,
+        0.082,
+        0.997
+      ],
+      "rat": [
+        6.15,
+        0,
+        2.2
+      ],
+      "clear": true,
+      "simT": 29,
+      "grade": "shotengai/night/*",
+      "mean": 0.405,
+      "dark": 0.11,
+      "verdict": "ok",
+      "rgb": [
+        121.265,
+        97.424,
+        103.758
+      ],
+      "bytes": 138319
+    }
+  }
+}

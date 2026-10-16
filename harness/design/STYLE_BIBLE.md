@@ -109,12 +109,19 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - Grade: cool green shadows under the steel, amber on the highs, a small top lift. The fog is a dark green grey: no warm haze ever washes the far wall. The tubes never light the hood's underside (P2-175 filters stay).
 - Readability: every kitchen look proof pose sits between 0.10 and 0.25 mean; under the counters is green shadow, never black (the darkest kitchen close up, the fridge pocket, reads about 0.09).
 
-### Shotengai arcade (night, rain; dawn and day later)
+### Shotengai arcade (night, rain, heavy rain, dawn; lighting P2B-021)
 
 - 40 m long, 8 m wide, glass roof at 8 m with rain drumming on it and drips falling through two broken panes. Painted shutters (`tex_shutter_painted`) on both sides, floor of wet tiles (loud) with flattened cardboard and cloth mats in front of shops (quiet), so surface noise is visible in the layout.
 - Light: vending machines (cool white and cyan), paper lanterns (lantern red), the Hotaru Ramen noren lit warm from inside, one sodium lamp per 10 m. The tobacco machine drop has its own distinct teal accent so the objective reads from far away.
 - Signs only from `words.json` (ラーメン, 商店街 and others); the noren reads ほたる if it is added to the word list with its glyph test passing.
 - Small details: coins, cigarette butts, flyers, receipts, cable bundles overhead, bicycle locks, umbrella stand, puddles mirroring the vending glow.
+- Lighting (P2B-021), the same lights in all four Chapter 1 variants (colours and render numbers only, never intensity, reach or place, so the light gem is the same at every stealth spot):
+  - Night rain (M04, M08): neon noir. The sodium pendants make warm pools on the tile, one per 10 m, and their spill washes the shop fronts and the upper walls round each lamp (bake fills), so the facades read as dark brick and slats between pools, never as black. The painted shutters are dry paint under the roof (not metal), lifted so their blue slats read at night. The wet tile is a cooler grey and a smoother mirror: the lanterns, the izakaya neon and the vending row lie in it as soft streaks, toned down so no white column or white smear burns the floor. The vending displays and bodies glow, but stay under the frame's brightest highs. Grade: magenta in the shadows, cyan on the highs, a little more contrast.
+  - Heavy rain (M09): the same lamps through a denser cold grey haze, colour washed out (saturation about 0.7), cold navy shadows. The two broken panes drip and trickle; the bike patrol's headlight cone and the officer still read against the wet floor.
+  - Dawn (M06): cold blue light everywhere, and one warm low sun slanting in through the south slope of the roof glass onto the north row's shutters. The neon and the sodium lamps are fading (a quarter on), the vending displays dim. Low mist banks lie on the tile (`groundMist.ts`), and the far end of the arcade and the street beyond sink into a pale blue haze. Grade: cold blue shadows, a warm top.
+  - Clear night (M10): the night rain look on a damp, not wet, floor (no mirrors), so the lamp pools, the lanterns and the noren carry the frame.
+  - Always: the Hotaru noren is lit warm from inside, the lantern line glows red over the lane, and the tobacco machine's teal (its top strip, the coin cup, a teal pool on the tile and the shutter round it, and its streak in the wet floor) reads from 20 m down the arcade together with the objective marker.
+  - Readability: every shotengai look proof pose sits between 0.10 and 0.25 mean at night and 0.18 to 0.35 at dawn; the shutters never fall under 0.06; the view from the lantern line across to the north row (m04_beat3_line) reads at 0.09 or more.
 
 ### Back alley (night, heavy rain)
 

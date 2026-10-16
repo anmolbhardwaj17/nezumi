@@ -136,6 +136,16 @@ export function litMaterial(m: THREE.Material | null | undefined): boolean {
   return !!x && (x['isMeshStandardMaterial'] === true || x['isMeshLambertMaterial'] === true || x['isMeshPhongMaterial'] === true);
 }
 
+/**
+ * P2B-021: a target's own base density (m, `userData.bakeTess`), else `BAKE_PARAMS.tess`. A region marks surfaces the rat
+ * never sees up close (the arcade's upper walls, the street past its ends) coarser, so a long region stays inside the
+ * bake's triangle budget. Only a set value goes into the layout hash, so regions that set none keep their hash.
+ */
+export function bakeTessOf(m: THREE.Object3D): number {
+  const t = m.userData['bakeTess'];
+  return typeof t === 'number' && t > 0 ? t : BAKE_PARAMS.tess;
+}
+
 /** The meshes of `root` the bake writes to, in scene graph order (the order of the data in the file). */
 export function bakeTargets(root: THREE.Object3D): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
@@ -239,6 +249,7 @@ export function layoutHash(root: THREE.Object3D): BakeLayout {
     const nrm = g.getAttribute('normal');
     h.int(pos.count);
     h.int(g.index ? g.index.count : -1);
+    if (typeof t.userData['bakeTess'] === 'number') h.int(7_000_000 + Math.round(bakeTessOf(t) * 1000));
     verts += pos.count;
     const P = plain(pos);
     const N = plain(nrm);

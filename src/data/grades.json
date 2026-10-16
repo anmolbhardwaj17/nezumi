@@ -79,29 +79,42 @@
     "amount": 0.14
    }
   },
-  "_shotengai_night": "Neon noir: magenta in the shadows, cyan on the highs.",
+  "_shotengai_night": "Neon noir: magenta in the shadows, cyan on the highs. P2B-021: stronger and a little more contrast, so the look pass reads at 1x.",
   "shotengai/night/*": {
-   "saturation": 1.07,
-   "contrast": 1.04,
+   "saturation": 1.1,
+   "contrast": 1.06,
    "shadowTint": {
-    "color": "#e040c0",
-    "amount": 0.075
+    "color": "#c040d0",
+    "amount": 0.11
    },
    "highlightTint": {
     "color": "#2ee6d6",
-    "amount": 0.07
+    "amount": 0.1
    }
   },
-  "_shotengai_dawn": "Cold blue shadows and a warm low sun.",
+  "_shotengai_dawn": "Cold blue shadows and a warm low sun. P2B-021: stronger, so dawn never reads as night.",
   "shotengai/dawn/*": {
-   "saturation": 0.9,
-   "contrast": 1.02,
+   "saturation": 0.85,
+   "contrast": 1.04,
    "shadowTint": {
     "color": "#4d7fd0",
-    "amount": 0.1
+    "amount": 0.16
    },
    "highlightTint": {
     "color": "#ffb565",
+    "amount": 0.12
+   }
+  },
+  "_shotengai_heavy_rain": "P2B-021: heavy rain (M09) washes the arcade out: low saturation, cold navy shadows, a pale cold top.",
+  "shotengai/night/heavy_rain": {
+   "saturation": 0.72,
+   "contrast": 1.04,
+   "shadowTint": {
+    "color": "#3a4a78",
+    "amount": 0.08
+   },
+   "highlightTint": {
+    "color": "#9fd8e0",
     "amount": 0.05
    }
   },
