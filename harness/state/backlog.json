@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T00:20:01.096Z",
+  "updated": "2026-10-16T00:20:07.920Z",
   "phases": [
     {
       "id": "P0",
@@ -7135,13 +7135,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-011: music(A) then music(B) before A loads still lets A start late (pre-existing race); fix in the director.",
         "From P2B-014: delivered sfx and voice files go through Howler with one shared 0.25 send and no occlusion filter; route them through the mixer's decode path (occlusion, reverb send) once files arrive."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T00:20:07.844Z"
     },
     {
       "id": "P2B-017",
@@ -7161,10 +7162,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T00:20:07.920Z"
     },
     {
       "id": "P2B-018",
