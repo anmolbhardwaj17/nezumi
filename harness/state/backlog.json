@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T15:46:25.105Z",
+  "updated": "2026-10-16T16:04:38.252Z",
   "phases": [
     {
       "id": "P0",
@@ -7587,10 +7587,11 @@
       "agent": "builder",
       "priority": 5,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T16:04:38.252Z"
     },
     {
       "id": "P2B-032",
@@ -7686,7 +7687,8 @@
         "From P2B-024 verifier: dawn motes sit only 1.3 m+ up the shutters (add a low band); kitchen window shaft and fridge fan very faint; the sodium lamp cone reads as haze; shotengai Medium volumes GPU +0.26 to 0.37 of the 0.4 cap, recheck after P2B-025 drips and steam.",
         "From P2B-025 verifier: the shotengai pane trickle is one thin straight bright line (reads as a wire; dim, bead or wobble it, drips.ts:202); kitchen steam very faint; lens drops cluster on the left with hard edges.",
         "From P2B-027 verifier: wind sway is small at play distance (lanterns 1 to 5 cm); consider a little more gust on the arcade lanterns; floor mats, cardboard flaps and the den hatch towel do not sway (walk surfaces).",
-        "From P2B-028 verifier: moths and roaches cannot be seen from the play camera (real size); consider a larger moth sprite or a pale glint; alley lamp moths read weakly next to the bright sign."
+        "From P2B-028 verifier: moths and roaches cannot be seen from the play camera (real size); consider a larger moth sprite or a pale glint; alley lamp moths read weakly next to the bright sign.",
+        "From P2B-032: the bike headlight P2B-024 shaft shows as a large hard-edged disc in heavy-rain views facing the bike (glare_sg_bike_headlight on and off); look_proof/after was re-shot including glare (30 shots)."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
