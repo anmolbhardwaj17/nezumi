@@ -7,8 +7,8 @@
  */
 import { hashId } from './blip';
 
-export type PlaceholderClass = 'rain' | 'wind' | 'crowd' | 'hum' | 'simmer' | 'drips';
-export const PLACEHOLDER_CLASSES: readonly PlaceholderClass[] = ['rain', 'wind', 'crowd', 'hum', 'simmer', 'drips'];
+export type PlaceholderClass = 'rain' | 'wind' | 'crowd' | 'hum' | 'simmer' | 'drips' | 'rumble' | 'birds' | 'crackle';
+export const PLACEHOLDER_CLASSES: readonly PlaceholderClass[] = ['rain', 'wind', 'crowd', 'hum', 'simmer', 'drips', 'rumble', 'birds', 'crackle'];
 
 /** Sample rate of every placeholder (the context resamples): 22.05 kHz keeps the longest loop under 400 KB. */
 export const PLACEHOLDER_RATE = 22050;
@@ -23,6 +23,10 @@ export interface PlaceholderLoop {
 
 /** Keyword rules, first match wins (drips before rain: "roof_drip" is a drip; simmer before hum). */
 const RULES: Array<[RegExp, PlaceholderClass]> = [
+  // P2B-018: a train's low swell, dawn birds, a candle's soft crackle.
+  [/rumble/, 'rumble'],
+  [/bird|chirp/, 'birds'],
+  [/candle|crackle|flame|ember/, 'crackle'],
   [/drip/, 'drips'],
   [/simmer|boil|bubbl|gurgl|drain|fryer|sizzl/, 'simmer'],
   [/(^|_)rain|drizzle|storm|rush|spray|hose|trickle|gutter|splash|stream/, 'rain'],
@@ -39,7 +43,7 @@ export function placeholderClass(id: string): PlaceholderClass {
 }
 
 /** Seconds of each class (2 to 4 s; the noise classes may end up to 0.1 s shorter where the seam is quietest). */
-const SECONDS: Record<PlaceholderClass, number> = { rain: 3, wind: 3, crowd: 3, hum: 2, simmer: 3, drips: 4 };
+const SECONDS: Record<PlaceholderClass, number> = { rain: 3, wind: 3, crowd: 3, hum: 2, simmer: 3, drips: 4, rumble: 3, birds: 4, crackle: 3 };
 
 /** Deterministic noise (game code never calls Math.random): mulberry32 from a seed. */
 export function rng(seed: number): () => number {
@@ -289,6 +293,72 @@ function synthDrips(id: string, n: number, rate: number, r: () => number): Float
   return out;
 }
 
+function synthRumble(n: number, rate: number, r: () => number): Float32Array {
+  // P2B-018: a heavy train's low roll, felt more than heard: noise under 120 Hz with a slow beat of the wheels.
+  const len = n + Math.round((SEARCH_SEC + XFADE_SEC) * rate) + 2;
+  const x = white(len, r);
+  lowPass(x, 120, rate);
+  lowPass(x, 160, rate);
+  highPass(x, 25, rate);
+  const roll = smoothRandom(len, 2.5, rate, r);
+  for (let i = 0; i < len; i++) x[i] = (x[i] as number) * (0.65 + 0.35 * (roll[i] as number));
+  const out = seamless(x, n, rate);
+  normalize(out, 0.09);
+  return out;
+}
+
+function synthBirds(n: number, rate: number, r: () => number): Float32Array {
+  // P2B-018: dawn sparrows: short rising and falling whistles (2.5 to 5 kHz) in little runs, over a faint air bed.
+  const out = new Float32Array(n);
+  let at = Math.round((0.1 + r() * 0.3) * rate);
+  while (at < n) {
+    const notes = 2 + Math.floor(r() * 4);
+    const f0 = 2500 + r() * 2500;
+    for (let j = 0; j < notes; j++) {
+      const len = Math.round((0.04 + r() * 0.07) * rate);
+      if (at + len >= n - 1) break;
+      const ev = new Float32Array(len);
+      const up = r() < 0.5;
+      const a = 0.35 + r() * 0.5;
+      let ph = 0;
+      for (let k = 0; k < len; k++) {
+        const u = k / len;
+        ph += (2 * Math.PI * f0 * (up ? 0.85 + 0.4 * u : 1.2 - 0.4 * u)) / rate;
+        ev[k] = a * Math.sin(ph) * Math.sin(Math.PI * u);
+      }
+      addEvent(out, at, ev);
+      at += len + Math.round((0.02 + r() * 0.06) * rate);
+    }
+    at += Math.round((0.3 + r() * 0.9) * rate);
+  }
+  const bed = seamless(white(n + Math.round((SEARCH_SEC + XFADE_SEC) * rate) + 2, r), n, rate);
+  lowPass(bed, 2000, rate);
+  for (let i = 0; i < Math.min(n, bed.length); i++) out[i] = (out[i] as number) + 0.01 * (bed[i] as number);
+  normalize(out, 0.06);
+  return out;
+}
+
+function synthCrackle(n: number, rate: number, r: () => number): Float32Array {
+  // P2B-018: a candle: a breathy low flutter of the flame and rare soft wax ticks.
+  const len = n + Math.round((SEARCH_SEC + XFADE_SEC) * rate) + 2;
+  const x = white(len, r);
+  lowPass(x, 250, rate);
+  lowPass(x, 400, rate);
+  const flutter = smoothRandom(len, 6, rate, r);
+  for (let i = 0; i < len; i++) x[i] = (x[i] as number) * (0.3 + 0.7 * (flutter[i] as number));
+  const out = seamless(x, n, rate);
+  normalize(out, 0.03);
+  const tick = Math.round(0.006 * rate);
+  for (let at = Math.round(0.2 * rate); at < n - tick - 1; at += Math.round((0.15 + r() * 0.6) * rate)) {
+    const ev = new Float32Array(tick);
+    const a = 0.05 + r() * 0.1;
+    for (let k = 0; k < tick; k++) ev[k] = a * (r() * 2 - 1) * (1 - k / tick);
+    addEvent(out, at, ev);
+  }
+  normalize(out, 0.04);
+  return out;
+}
+
 /** Synthesizes the placeholder loop of an id (deterministic per id). Pure; prefer the cached `placeholderLoop`. */
 export function synthPlaceholder(id: string, rate = PLACEHOLDER_RATE): PlaceholderLoop {
   const cls = placeholderClass(id);
@@ -313,6 +383,15 @@ export function synthPlaceholder(id: string, rate = PLACEHOLDER_RATE): Placehold
       break;
     case 'drips':
       data = synthDrips(id, n, rate, r);
+      break;
+    case 'rumble':
+      data = synthRumble(n, rate, r);
+      break;
+    case 'birds':
+      data = synthBirds(n, rate, r);
+      break;
+    case 'crackle':
+      data = synthCrackle(n, rate, r);
       break;
   }
   return { id, cls, rate, data };

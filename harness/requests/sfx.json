@@ -3223,6 +3223,342 @@
       ],
       "priority": 2,
       "created": "2026-10-16T00:39:30.446Z"
+    },
+    {
+      "id": "sfx_amb_den_traffic_far",
+      "desc": "distant city traffic heard through a brick sewer vault at night: a low far wash of cars and a rare horn, muffled, no close detail",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "den",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.614Z"
+    },
+    {
+      "id": "sfx_amb_den_drain_trickle",
+      "desc": "a shallow stream of water running along a narrow stone drain trench in a sewer chamber, soft steady lapping",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "den",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.647Z"
+    },
+    {
+      "id": "sfx_amb_candle_flicker",
+      "desc": "a small candle flame very close: a faint breathy flutter and rare soft wax ticks, almost silent",
+      "prompt": null,
+      "duration_s": 10,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "den",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.678Z"
+    },
+    {
+      "id": "sfx_amb_tube_buzz_failing",
+      "desc": "a failing fluorescent tube in a small kitchen: an electrical buzz that stutters and ticks now and then",
+      "prompt": null,
+      "duration_s": 10,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.710Z"
+    },
+    {
+      "id": "sfx_amb_exhaust_fan",
+      "desc": "a kitchen hood exhaust fan running low at night: steady motor whir with a faint duct rattle",
+      "prompt": null,
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.741Z"
+    },
+    {
+      "id": "sfx_amb_birds_dawn",
+      "desc": "city sparrows and a few crows at dawn under a glass arcade roof, sparse chirps, light and early",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "shotengai",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.773Z"
+    },
+    {
+      "id": "sfx_amb_train_rumble",
+      "desc": "the low rumble of a train passing a few streets away, felt more than heard, steady low roll for looping",
+      "prompt": null,
+      "duration_s": 10,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "shotengai",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.805Z"
+    },
+    {
+      "id": "sfx_amb_gutter_rain",
+      "desc": "rain water pouring along a metal roof gutter and splashing from a downpipe into a narrow alley, steady",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "back_alley",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.837Z"
+    },
+    {
+      "id": "sfx_amb_rain_on_metal",
+      "desc": "rain drumming on the metal tops of air conditioner units in a narrow alley, close, tinny",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "back_alley",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.868Z"
+    },
+    {
+      "id": "sfx_amb_pipe_drip",
+      "desc": "a slow drip from a leaking pipe into a puddle in an alley, single drops every second or two",
+      "prompt": null,
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "back_alley",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.900Z"
+    },
+    {
+      "id": "sfx_amb_pipe_wind",
+      "desc": "a low moaning draught of air through a narrow drain pipe under a building, hollow and soft",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "conn_den_kitchen",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:42.935Z"
+    },
+    {
+      "id": "sfx_amb_kitchen_clatter_above",
+      "desc": "pans and bowls set down in a kitchen in the room above, heard muffled through a brick ceiling, one short clatter",
+      "prompt": null,
+      "duration_s": 1.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "den",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:51.951Z"
+    },
+    {
+      "id": "sfx_amb_drip_plop_drain",
+      "desc": "one fat water drop falling into a shallow stone drain trench, a soft plop with a little echo",
+      "prompt": null,
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "den",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:51.984Z"
+    },
+    {
+      "id": "sfx_amb_dish_clink_far",
+      "desc": "a single dish or bowl set on a counter in the next room of a closed ramen shop, short clink, a little far",
+      "prompt": null,
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:52.016Z"
+    },
+    {
+      "id": "sfx_amb_train_distant",
+      "desc": "a commuter train passing a few streets away at night, a broad swell with the wheels clacking over rail joints, rising and fading over about 7 seconds",
+      "prompt": null,
+      "duration_s": 7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "shotengai",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:52.047Z"
+    },
+    {
+      "id": "sfx_amb_bike_bell_far",
+      "desc": "a bicycle bell rung twice far down a covered shopping street, small and distant",
+      "prompt": null,
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "shotengai",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:52.077Z"
+    },
+    {
+      "id": "sfx_amb_shutter_rattle",
+      "desc": "a closed steel roller shutter rattling in a gust of wind and heavy rain, a short run of metallic knocks",
+      "prompt": null,
+      "duration_s": 1.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "shotengai",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:52.109Z"
+    },
+    {
+      "id": "sfx_amb_cat_mew_far",
+      "desc": "an alley cat mewing once far away over a wall at night, small and distant",
+      "prompt": null,
+      "duration_s": 0.9,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "back_alley",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:52.142Z"
+    },
+    {
+      "id": "sfx_amb_thunder_far",
+      "desc": "distant thunder rolling over a city in heavy rain, no sharp crack, a long low roll",
+      "prompt": null,
+      "duration_s": 4.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "back_alley",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:52.175Z"
+    },
+    {
+      "id": "sfx_amb_pipe_clank_far",
+      "desc": "a metal knock far down a drain pipe, a dull clank and a short hollow ring and echo",
+      "prompt": null,
+      "duration_s": 1.1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "conn_den_kitchen",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:52.211Z"
+    },
+    {
+      "id": "sfx_amb_drip_echo",
+      "desc": "a single water drop falling in a long pipe tunnel, a plink and two soft echoes",
+      "prompt": null,
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "conn_den_kitchen",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T01:57:52.244Z"
+    },
+    {
+      "id": "sfx_amb_kitchen_room_tone",
+      "desc": "the quiet room tone of a small tiled ramen kitchen at night with the machines off: soft air, faint building rumble, no hums, no rain",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "ramen_kitchen",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T02:01:11.622Z"
+    },
+    {
+      "id": "sfx_amb_arcade_street_far",
+      "desc": "a covered shopping arcade late at night: the far murmur of the city beyond its ends, a distant car, air under a glass roof, no close detail",
+      "prompt": null,
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "shotengai",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T02:08:52.932Z"
+    },
+    {
+      "id": "sfx_amb_alley_street_far",
+      "desc": "a narrow back alley at night: the far murmur of the city and a distant road at the alley's end, quiet, no close detail",
+      "prompt": null,
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "back_alley",
+        "P2B-018"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T02:08:52.968Z"
     }
   ]
 }

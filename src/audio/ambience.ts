@@ -11,10 +11,16 @@
  *   swap too) fades the old region's loops out while the new region's fade in, so the summed power holds.
  * - `stopAll` (quit to title) removes every loop at once (their nodes ramp down by themselves).
  *
+ * - P2B-018: a source may carry a base `gain`, be scaled by the weather's rain (`rain`: the level eases over a weather
+ *   change at RAIN_RATE a second, so rain swells and dies away smoothly), play only under some times and weathers (`when`),
+ *   be left out on Low (`low: false`) or follow a one-shot's swell envelope (`env`, the train's rumble). A source whose
+ *   conditions stop holding fades out like a swap (0.8 s); one whose rain or envelope reaches 0 stops.
+ *
  * The mixing logic is pure and drives `AmbienceVoice`s from a backend, so vitest covers it with fakes; `webAudioBackend`
  * is the browser one (a delivered file decoded once per id, else the procedural placeholder of `placeholders.ts`).
  */
 import type { Vec3Tuple } from '../core/events';
+import { conditionsMatch, rainLevel, type AmbienceConditions, type AmbienceWhen } from './ambienceData';
 import { OPEN, type OcclusionValue } from './occlusion';
 import { placeholderBuffer } from './placeholders';
 import { panFor, r4 } from './probe';
@@ -27,7 +33,22 @@ export interface AmbienceSource {
   radius: number;
   /** A bed (not positional, slow pan). Default: radius 15 m or more. */
   bed?: boolean;
+  /** P2B-018: linear gain before distance and volumes (default 1). */
+  gain?: number;
+  /** P2B-018: scaled by the weather's rain (clear 0, rain 0.6, heavy rain 1.0), eased over a weather change. */
+  rain?: boolean;
+  /** P2B-018: plays only under these times and weathers. */
+  when?: AmbienceWhen;
+  /** P2B-018: false: not on Low. */
+  low?: boolean;
+  /** P2B-018: follows a named one-shot swell envelope (plays only while it is above 0). */
+  env?: string;
 }
+
+/** P2B-018: how fast the rain level follows a weather change (per second): clear to heavy rain in 4 s. */
+export const RAIN_RATE = 0.25;
+/** Under this a rain or swell loop is not started (and one playing stops). */
+const LEVEL_FLOOR = 0.001;
 
 export const AMBIENCE_FADE_SEC = 0.8;
 /** Inside this fraction of the radius a point source plays at full gain. */
@@ -92,6 +113,8 @@ export interface AmbienceMixerDeps {
   log?: (e: { type: 'ambience:start' | 'ambience:stop'; id: string; pos?: Vec3Tuple | null; gain?: number }) => void;
   /** P2B-014: occlusion of point sources (beds are not positional: always open). */
   occlusion?: { track(key: string, pos: Vec3Tuple): OcclusionValue; release(key: string): void };
+  /** P2B-018: a named swell envelope's value now (the one-shot scheduler's train rumble), 0 when none runs. */
+  envelope?: (name: string) => number;
 }
 
 interface Loop {
@@ -113,6 +136,9 @@ interface Loop {
   gain: number;
   /** P2B-014: the occlusion it plays with (frozen once it leaves). */
   occ: OcclusionValue;
+  /** P2B-018: base gain x rain x envelope (frozen once it leaves) and the rain level part (null: not a rain loop). */
+  level: number;
+  rain: number | null;
 }
 
 export interface AmbienceProbeLoop {
@@ -133,6 +159,9 @@ export interface AmbienceProbeLoop {
   fade: number;
   leaving: boolean;
   region: string;
+  /** P2B-018: the loop's level apart from distance and volumes (base gain x rain x swell); `rain` the rain level (null: not a rain loop). */
+  level: number;
+  rain: number | null;
 }
 
 export class AmbienceMixer {
@@ -145,6 +174,10 @@ export class AmbienceMixer {
   private hasListener = false;
   private startBudget = 1;
   private last: number | null = null;
+  /** P2B-018: the conditions (time, weather, Low) and the rain level easing to the weather's. */
+  private cond: { time: string; weather: string; low: boolean } = { time: 'night', weather: 'clear', low: false };
+  private rainNow = 0;
+  private rainSnap = true;
   /** Counts for tests: voices started and stopped. */
   readonly stats = { started: 0, stopped: 0 };
 
@@ -176,6 +209,53 @@ export class AmbienceMixer {
     this.region = region;
     this.sources = sources.map((s) => ({ ...s, pos: [s.pos[0], s.pos[1], s.pos[2]] }));
     this.hasListener = false;
+    // A new region starts at its weather's rain (its loops fade in anyway); only a change while in it eases.
+    this.rainSnap = true;
+  }
+
+  /** P2B-018: the time, weather and quality the sources are judged by (each step; a change fades loops in and out). */
+  setConditions(time: string, weather: string, low: boolean): void {
+    this.cond.time = time;
+    this.cond.weather = weather;
+    this.cond.low = low;
+  }
+
+  /** P2B-018: the conditions with the rain level now (the one-shot scheduler uses the same). */
+  conditions(): AmbienceConditions {
+    return { ...this.cond, rain: this.rainNow };
+  }
+
+  /** P2B-018: the rain level now and the weather's target. */
+  rainState(): { weather: string; target: number; level: number } {
+    return { weather: this.cond.weather, target: rainLevel(this.cond.weather), level: r4(this.rainNow) };
+  }
+
+  /** P2B-018: the level of a source apart from distance (base gain x rain x envelope); 0 when it must not play. */
+  private levelOf(s: AmbienceSource): number {
+    if (!conditionsMatch(s.when, s.low, this.cond)) return 0;
+    let g = s.gain ?? 1;
+    if (s.rain) g *= this.rainNow;
+    if (s.env) g *= this.deps.envelope?.(s.env) ?? 0;
+    return g;
+  }
+
+  /** P2B-018: the current region's sources that pass their conditions now (in range or not), for the probe. */
+  activeSources(): Array<{ id: string; key: string; inRange: boolean; playing: boolean; level: number }> {
+    const out: Array<{ id: string; key: string; inRange: boolean; playing: boolean; level: number }> = [];
+    const seen = new Set<string>();
+    this.sources.forEach((s, i) => {
+      const lv = this.levelOf(s);
+      if (!(lv > LEVEL_FLOOR)) return;
+      const bed = isBed(s);
+      const key = bed ? `bed:${s.id}` : `${s.id}#${i}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      // In range by the mixer's own rule: a loop starts a little inside its radius and stops at it.
+      const playing = this.current.has(key);
+      const reach = (o: AmbienceSource): boolean => Math.hypot(o.pos[0] - this.listener.pos[0], o.pos[1] - this.listener.pos[1], o.pos[2] - this.listener.pos[2]) < o.radius * (playing ? 1 : START_FRACTION);
+      out.push({ id: s.id, key, inRange: bed ? this.sources.some((o) => o.id === s.id && isBed(o) && reach(o)) : reach(s), playing, level: r4(lv) });
+    });
+    return out;
   }
 
   /** Quit to title: every loop stops (its nodes ramp down over the fade by themselves) and the region is dropped. */
@@ -194,10 +274,21 @@ export class AmbienceMixer {
     this.last = now;
     const step = dt / AMBIENCE_FADE_SEC;
     const vol = Math.max(0, this.deps.volume());
+    // P2B-018: the rain level eases to the weather's (snapped on a region's first update).
+    const rainTarget = rainLevel(this.cond.weather);
+    if (this.rainSnap && this.hasListener) {
+      this.rainNow = rainTarget;
+      this.rainSnap = false;
+    } else if (!this.rainSnap) {
+      const k = RAIN_RATE * dt;
+      this.rainNow = this.rainNow < rainTarget ? Math.min(rainTarget, this.rainNow + k) : Math.max(rainTarget, this.rainNow - k);
+    }
 
     // The current region: what is in range now (one entry per point source, one per bed id with its loudest spec).
     if (this.region !== null && this.hasListener) {
-      const want = new Map<string, { id: string; bed: boolean; specs: AmbienceSource[]; dist: number; d: number; pos: Vec3Tuple | null }>();
+      const want = new Map<string, { id: string; bed: boolean; specs: AmbienceSource[]; dist: number; d: number; pos: Vec3Tuple | null; level: number; rain: number | null }>();
+      // Sources whose conditions or level stopped holding while in range: they fade out (not a 50 ms cut).
+      const lapsed = new Set<string>();
       this.sources.forEach((s, i) => {
         const bed = isBed(s);
         const key = bed ? `bed:${s.id}` : `${s.id}#${i}`;
@@ -205,9 +296,14 @@ export class AmbienceMixer {
         const playing = this.current.has(key);
         const inRange = d < s.radius * (playing ? 1 : START_FRACTION);
         if (!inRange) return;
+        const level = this.levelOf(s);
+        if (!(level > LEVEL_FLOOR)) {
+          if (playing) lapsed.add(key);
+          return;
+        }
         const g = bed ? bedGain(d, s.radius) : distanceGain(d, s.radius);
         const w = want.get(key);
-        if (!w) want.set(key, { id: s.id, bed, specs: [s], dist: g, d, pos: bed ? null : s.pos });
+        if (!w) want.set(key, { id: s.id, bed, specs: [s], dist: g, d, pos: bed ? null : s.pos, level, rain: s.rain ? this.rainNow : null });
         else {
           w.specs.push(s);
           if (g > w.dist) {
@@ -216,22 +312,25 @@ export class AmbienceMixer {
           }
         }
       });
-      // Out of range: stop (the gain there is already about 0).
       for (const [key, l] of this.current) {
         if (want.has(key)) continue;
         this.current.delete(key);
         this.deps.occlusion?.release(key);
-        this.kill(l, 0.05);
+        // A loop whose condition lapsed fades out where it is; out of range it stops (the gain there is already about 0).
+        if (lapsed.has(key)) this.retire(l);
+        else this.kill(l, 0.05);
       }
       for (const [key, w] of want) {
         let l = this.current.get(key);
         if (!l) {
-          l = { key, id: w.id, bed: w.bed, region: this.region, specs: w.specs, voice: null, x: 0, dir: 1, dist: 0, pan: 0, d: w.d, pos: w.pos, gain: 0, occ: OPEN };
+          l = { key, id: w.id, bed: w.bed, region: this.region, specs: w.specs, voice: null, x: 0, dir: 1, dist: 0, pan: 0, d: w.d, pos: w.pos, gain: 0, occ: OPEN, level: w.level, rain: w.rain };
           this.current.set(key, l);
           this.deps.log?.({ type: 'ambience:start', id: w.id, pos: w.pos, gain: 0 });
         }
         l.dist = w.dist;
         l.d = w.d;
+        l.level = w.level;
+        l.rain = w.rain;
         // P2B-014: a point source behind a wall is muffled and quieter (beds are everywhere: open).
         l.occ = !w.bed && w.pos && this.deps.occlusion ? this.deps.occlusion.track(key, w.pos) : OPEN;
         l.pan = w.bed ? BED_PAN_DEPTH * Math.sin((2 * Math.PI * now) / BED_PAN_PERIOD + (hash01(w.id) * 2 * Math.PI)) : this.panOf(w.pos as Vec3Tuple, w.d);
@@ -263,7 +362,7 @@ export class AmbienceMixer {
   }
 
   private drive(l: Loop, vol: number, mayStart = true): void {
-    l.gain = fadeCurve(l.x) * l.dist * vol;
+    l.gain = fadeCurve(l.x) * l.dist * l.level * vol;
     if (!l.voice && mayStart && this.startBudget > 0) {
       this.startBudget--;
       l.voice = this.deps.backend(l.id, { bed: l.bed, key: l.key });
@@ -308,6 +407,8 @@ export class AmbienceMixer {
         fade: r4(fadeCurve(l.x)),
         leaving,
         region: l.region,
+        level: r4(l.level),
+        rain: l.rain === null ? null : r4(l.rain),
       });
     };
     for (const l of this.current.values()) add(l, false);

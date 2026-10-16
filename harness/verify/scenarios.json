@@ -3348,6 +3348,23 @@
    "_note": "P2B-016: the track per scene in the probe: title mus_title, den hub mus_den_theme, cooking mus_cooking, the M10 finale cutscene (CH1_end: mus_sakazuki, placeholder stem since P2B-113), a flashback (TEST_cut in a past era den: mus_flashback, placeholder), a mission (LAB: mus_stealth_ch1 with tension and chase layers), results mus_den_theme with the complete stinger; quit to title stops the mission tracks."
   },
   {
+   "name": "audio_regions",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/audio_regions.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P2B-018: region ambience. Each Chapter 1 region variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley heavy rain; the pipe) lists its expected sources, every one in range plays, rain loops at the weather's rain level (0, 0.6, 1.0 +-0.1); the meter with only ambience between -45 and -18 dBFS (a table), no bare silence over 4 s. 120 s of sim in shotengai west: 2 or more trains and 3 other one-shots, intervals in range, the rumble swell 8 to 14 s. No frame's audio part over 40 ms; a pipe trip keeps the 100 ms frame rule."
+  },
+  {
    "name": "audio_music_audible",
    "lockstep": true,
    "steps": [
@@ -3362,7 +3379,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-017: a chapter 1 mission (M02) with only music playing: the master meter above -50 dBFS at music 0.6, under -80 dBFS at music 0. The music CPU a frame (stem renders included) under 0.5 ms, printed with the frame probe; no frame over 100 ms round the mission start and the region swap."
+   "_note": "P2B-017: a chapter 1 mission (M02) with only music playing: the master meter above -50 dBFS at music 0.6, under -80 dBFS at music 0. The music CPU a frame (stem renders included) under 0.5 ms, printed with the frame probe. P2B-114: every stem render slice under 4 ms (long notes are split into pieces; a longer slice passes only when it did fewer pieces than the median: it waited); round the mission start and the region swap no frame's audio part over 40 ms and no frame's own work (less the render call) over 100 ms, whole frames over 100 ms printed."
   },
   {
    "name": "ui_hud_mission",

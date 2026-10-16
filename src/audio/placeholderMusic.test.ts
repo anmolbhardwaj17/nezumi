@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MUSIC_RATE,
   STEM_IDS,
+  STEM_PIECE,
   STEM_SPECS,
   STINGER_KINDS,
   StemJob,
@@ -17,6 +18,7 @@ import {
   type StemId,
 } from './placeholderMusic';
 import { ceiling, limiterCurveDb, limiterTrim } from './music';
+import { calibrationMs, cpuNow } from '../testing/cpuBudget';
 
 /** Two loops of a stem as a looping player plays them (the offline render of 2 loops). */
 const twoLoops = (x: Float32Array): Float32Array => {
@@ -29,11 +31,12 @@ const stems = new Map<StemId, Float32Array>(STEM_IDS.map((id) => [id, renderStem
 const stem = (id: StemId): Float32Array => stems.get(id) as Float32Array;
 
 describe('placeholder music stems (P2B-017)', () => {
-  it('the same seed gives identical samples (rendered in one go or note by note); another seed differs', () => {
+  it('the same seed gives identical samples (rendered in one go or in pieces); another seed differs', () => {
     for (const id of STEM_IDS) {
       const again = new StemJob(id, stemSeed(id));
-      while (!again.step(3)) {
-        /* a few notes a slice, as the game renders it */
+      // P2B-114: pieces of an odd size split notes, partials and the finishing passes anywhere.
+      while (!again.step(STEM_PIECE + 777)) {
+        /* a piece a slice, as the game renders it */
       }
       expect(again.samples).toEqual(stem(id));
       const other = renderStem(id, stemSeed(id) + 1);
@@ -156,5 +159,39 @@ describe('placeholder music stems (P2B-017)', () => {
     expect(dominantPitchClass(done, MUSIC_RATE)).toBe(2);
     // The chapter bell is low: most of its energy under 300 Hz.
     expect(bandShare(renderStinger('chapter'), MUSIC_RATE, 0, 300)).toBeGreaterThan(0.5);
+  });
+});
+
+describe('stem render pieces (P2B-114)', () => {
+  /** CPU ms of every piece of a render of `id` in pieces of `budget` work units. */
+  const pieces = (id: StemId, budget: number): number[] => {
+    const job = new StemJob(id);
+    const xs: number[] = [];
+    for (;;) {
+      const c0 = cpuNow();
+      const done = job.step(budget);
+      xs.push(cpuNow() - c0);
+      if (done) return xs;
+    }
+  };
+  /** The costliest piece of `id`: each piece's least CPU over `runs` renders (the same piece does the same work). */
+  const costliest = (id: StemId, budget: number, runs = 3): number => {
+    const all = Array.from({ length: runs }, () => pieces(id, budget));
+    const first = all[0] as number[];
+    return Math.max(...first.map((_, i) => Math.min(...all.map((xs) => xs[i] ?? Infinity))));
+  };
+
+  it('a piece is a small fraction of a slice on CPU (and a whole note would not be)', () => {
+    // Judged in calibration units (CPU time over a reference loop, P2B-108), never wall ms. The process's CPU time also
+    // counts V8's compiler and GC threads (single pieces read 1 to 4 ms in a cold run), so each piece reads its least
+    // over three renders.
+    for (const id of STEM_IDS) pieces(id, STEM_PIECE);
+    const cal = calibrationMs();
+    const worst = Math.max(...STEM_IDS.map((id) => costliest(id, STEM_PIECE)));
+    // 0.05 cu is about 0.5 ms: a 2.5 ms slice plus a piece stays well under 4 ms.
+    expect(worst / cal, `costliest piece ${worst.toFixed(3)} ms, calibration ${cal.toFixed(2)} ms`).toBeLessThan(0.05);
+    // The guard bites: the stealth bed's low pad and bass rendered as whole notes (no split) cost far more.
+    const whole = Math.max(...pieces('mus_stealth_ch1', 600_000));
+    expect(whole / cal).toBeGreaterThan(0.05);
   });
 });

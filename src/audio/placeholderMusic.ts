@@ -363,9 +363,12 @@ function sinc(c: number): number {
   const a = SIN[i] as number;
   return a + ((SIN[i + 1] as number) - a) * (x - i);
 }
-/** Shared Karplus-Strong delay line (power of two, holds down to about 11 Hz at 22.05 kHz): no allocation per note. */
-const KS = new Float32Array(2048);
-const KS_MASK = KS.length - 1;
+/**
+ * Karplus-Strong delay line length (power of two, holds down to about 11 Hz at 22.05 kHz). One per render target, not one
+ * per note: since P2B-114 a note may stop mid way in one slice while another target (a stinger) renders.
+ */
+const KS_SIZE = 2048;
+const KS_MASK = KS_SIZE - 1;
 
 interface Target {
   out: Float32Array;
@@ -373,6 +376,8 @@ interface Target {
   /** Loops wrap a note's tail onto the start; one-shots cut it at the end. */
   wrap: boolean;
   noise: () => number;
+  /** The plucks' delay line. */
+  ks: Float32Array;
 }
 
 /** Seconds a note's tail rings after its held length. */
@@ -413,14 +418,64 @@ function tailOf(n: Note): number {
   }
 }
 
-function addNote(t: Target, n: Note): void {
+/**
+ * A note being rendered (P2B-114): `run(budget)` adds up to `budget` work units (a sample of one partial each) and
+ * returns how many it did; `done` once the whole note is in. A note's state lives in its closure, so a full loop drone
+ * (600k samples) is spread over many render slices and gives exactly the samples one call would.
+ */
+export interface NoteRun {
+  done: boolean;
+  run(budget: number): number;
+}
+
+/** A run over `total` work units, `body(from, to)` rendering units [from, to) in order. */
+function span(total: number, body: (from: number, to: number) => void): NoteRun {
+  let at = 0;
+  const r: NoteRun = {
+    done: total <= 0,
+    run(budget: number): number {
+      const to = Math.min(total, at + Math.max(1, Math.floor(budget)));
+      const from = at;
+      body(from, to);
+      at = to;
+      r.done = at >= total;
+      return to - from;
+    },
+  };
+  return r;
+}
+
+/**
+ * A note with several partials, each its own pass over the note (bell, music box): work unit u is sample u % count of
+ * partial floor(u / count). `start(p)` resets the per partial state, `body(p, from, to)` renders samples [from, to).
+ */
+function partials(count: number, n: number, start: (p: number) => void, body: (p: number, from: number, to: number) => void): NoteRun {
+  let cur = -1;
+  return span(count * n, (from, to) => {
+    let u = from;
+    while (u < to) {
+      const p = Math.floor(u / count);
+      const k = u - p * count;
+      if (p !== cur) {
+        start(p);
+        cur = p;
+      }
+      const end = Math.min(count, k + (to - u));
+      body(p, k, end);
+      u += end - k;
+    }
+  });
+}
+
+/** Starts a note (null when it has no samples in the target). */
+function startNote(t: Target, n: Note): NoteRun | null {
   const { out, rate } = t;
   const len = out.length;
   const s0 = Math.round(n.at * rate);
   let count = Math.round((n.dur + tailOf(n)) * rate);
   if (t.wrap) count = Math.min(count, len);
   else count = Math.min(count, len - s0);
-  if (count <= 0) return;
+  if (count <= 0) return null;
   let idx = ((s0 % len) + len) % len;
   const held = n.dur * rate;
   // Phases are in cycles (`sinc`); `c` is cycles per sample of the note's pitch.
@@ -437,17 +492,18 @@ function addNote(t: Target, n: Note): void {
       let index = 1.1 / TAU;
       let tine = 0.14;
       let rel = 1;
-      for (let k = 0; k < count; k++) {
-        const ph = c * k;
-        const env = (k < att ? k / att : 1) * body * rel;
-        out[idx] = (out[idx] as number) + env * (sinc(ph + index * sinc(ph)) + tine * sinc(4 * ph));
-        if (++idx >= len) idx = 0;
-        body *= dBody;
-        index *= dIdx;
-        tine *= dTine;
-        if (k > held) rel *= dRel;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          const ph = c * k;
+          const env = (k < att ? k / att : 1) * body * rel;
+          out[idx] = (out[idx] as number) + env * (sinc(ph + index * sinc(ph)) + tine * sinc(4 * ph));
+          if (++idx >= len) idx = 0;
+          body *= dBody;
+          index *= dIdx;
+          tine *= dTine;
+          if (k > held) rel *= dRel;
+        }
+      });
     }
     case 'bass':
     case 'drive': {
@@ -457,16 +513,17 @@ function addNote(t: Target, n: Note): void {
       const dRel = Math.exp(-1 / (0.03 * rate));
       let body = n.amp;
       let rel = 1;
-      for (let k = 0; k < count; k++) {
-        const ph = c * k;
-        const env = (k < att ? k / att : 1) * body * rel;
-        const x = sinc(ph) + 0.3 * sinc(2 * ph) + 0.08 * sinc(3 * ph);
-        out[idx] = (out[idx] as number) + env * (drive ? Math.tanh(1.8 * x) * 0.75 : x);
-        if (++idx >= len) idx = 0;
-        body *= dBody;
-        if (k > held) rel *= dRel;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          const ph = c * k;
+          const env = (k < att ? k / att : 1) * body * rel;
+          const x = sinc(ph) + 0.3 * sinc(2 * ph) + 0.08 * sinc(3 * ph);
+          out[idx] = (out[idx] as number) + env * (drive ? Math.tanh(1.8 * x) * 0.75 : x);
+          if (++idx >= len) idx = 0;
+          body *= dBody;
+          if (k > held) rel *= dRel;
+        }
+      });
     }
     case 'pad': {
       // Three detuned sines and a soft octave; slow attack, slow release, a slow swell.
@@ -476,16 +533,18 @@ function addNote(t: Target, n: Note): void {
       const dRel = Math.exp(-1 / (0.55 * rate));
       const swell = 1 / (5.5 * rate);
       let rel = n.amp;
-      for (let k = 0; k < count; k++) {
-        const env = (k < att ? k / att : 1) * rel * (0.85 + 0.15 * sinc(swell * k));
-        out[idx] = (out[idx] as number) + env * (0.36 * (sinc(c1 * k) + sinc(c * k) + sinc(c3 * k)) + 0.12 * sinc(2 * c * k));
-        if (++idx >= len) idx = 0;
-        if (k > held) rel *= dRel;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          const env = (k < att ? k / att : 1) * rel * (0.85 + 0.15 * sinc(swell * k));
+          out[idx] = (out[idx] as number) + env * (0.36 * (sinc(c1 * k) + sinc(c * k) + sinc(c3 * k)) + 0.12 * sinc(2 * c * k));
+          if (++idx >= len) idx = 0;
+          if (k > held) rel *= dRel;
+        }
+      });
     }
     case 'pluck': {
       // Karplus-Strong with a fractional delay: a bright seeded burst, losses set for a 60 dB decay in `p` seconds.
+      const KS = t.ks;
       const period = rate / n.f;
       const d = period - 0.5;
       const di = Math.floor(d);
@@ -499,18 +558,19 @@ function addNote(t: Target, n: Note): void {
       let w = di + 1;
       let prev = 0;
       const att = 0.002 * rate;
-      for (let k = 0; k < count; k++) {
-        const r1 = (w - di + KS.length) & KS_MASK;
-        const r2 = (r1 - 1 + KS.length) & KS_MASK;
-        const x = (KS[r1] as number) * (1 - fr) + (KS[r2] as number) * fr;
-        const y = loss * 0.5 * (x + prev);
-        prev = x;
-        KS[w] = y;
-        w = (w + 1) & KS_MASK;
-        out[idx] = (out[idx] as number) + n.amp * (k < att ? k / att : 1) * y;
-        if (++idx >= len) idx = 0;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          const r1 = (w - di + KS.length) & KS_MASK;
+          const r2 = (r1 - 1 + KS.length) & KS_MASK;
+          const x = (KS[r1] as number) * (1 - fr) + (KS[r2] as number) * fr;
+          const y = loss * 0.5 * (x + prev);
+          prev = x;
+          KS[w] = y;
+          w = (w + 1) & KS_MASK;
+          out[idx] = (out[idx] as number) + n.amp * (k < att ? k / att : 1) * y;
+          if (++idx >= len) idx = 0;
+        }
+      });
     }
     case 'kick': {
       // A thump: a sine falling from 110 Hz to 52 Hz, with a short click.
@@ -520,15 +580,16 @@ function addNote(t: Target, n: Note): void {
       const clickLen = 0.003 * rate;
       let amp = n.amp;
       let sweep = 1;
-      for (let k = 0; k < count; k++) {
-        ph += (52 + 58 * sweep) / rate;
-        const click = k < clickLen ? (t.noise() * 2 - 1) * 0.25 * n.amp * (1 - k / clickLen) : 0;
-        out[idx] = (out[idx] as number) + amp * sinc(ph) + click;
-        if (++idx >= len) idx = 0;
-        amp *= dAmp;
-        sweep *= dPitch;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          ph += (52 + 58 * sweep) / rate;
+          const click = k < clickLen ? (t.noise() * 2 - 1) * 0.25 * n.amp * (1 - k / clickLen) : 0;
+          out[idx] = (out[idx] as number) + amp * sinc(ph) + click;
+          if (++idx >= len) idx = 0;
+          amp *= dAmp;
+          sweep *= dPitch;
+        }
+      });
     }
     case 'tick':
     case 'brush': {
@@ -540,86 +601,81 @@ function addNote(t: Target, n: Note): void {
       let amp = n.amp;
       let px = 0;
       let y = 0;
-      for (let k = 0; k < count; k++) {
-        const x = t.noise() * 2 - 1;
-        y += a * (x - px - y);
-        px = x;
-        out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * y;
-        if (++idx >= len) idx = 0;
-        if (k >= att) amp *= dAmp;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          const x = t.noise() * 2 - 1;
+          y += a * (x - px - y);
+          px = x;
+          out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * y;
+          if (++idx >= len) idx = 0;
+          if (k >= att) amp *= dAmp;
+        }
+      });
     }
     case 'block': {
       const dAmp = Math.exp(-1 / (0.025 * rate));
       let amp = n.amp;
-      for (let k = 0; k < count; k++) {
-        out[idx] = (out[idx] as number) + amp * (sinc(c * k) + 0.4 * sinc(2.7 * c * k));
-        if (++idx >= len) idx = 0;
-        amp *= dAmp;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          out[idx] = (out[idx] as number) + amp * (sinc(c * k) + 0.4 * sinc(2.7 * c * k));
+          if (++idx >= len) idx = 0;
+          amp *= dAmp;
+        }
+      });
     }
     case 'drone': {
       // Whole cycles per loop (frequency rounded) and a tremolo of `p` whole cycles: the loop has no seam.
       const cw = Math.max(1, Math.round(c * count)) / count;
       const tw = Math.max(1, Math.round(n.p)) / count;
-      for (let k = 0; k < count; k++) {
-        out[idx] = (out[idx] as number) + n.amp * (0.75 + 0.25 * sinc(tw * k)) * sinc(cw * k);
-        if (++idx >= len) idx = 0;
-      }
-      return;
-    }
-    case 'bell': {
-      // Inharmonic partials, each with its own decay.
-      const ratios = [1, 2, 2.76, 5.4, 8.93];
-      const amps = [1, 0.45, 0.55, 0.22, 0.1];
-      const decays = [3.6, 2.6, 2.0, 1.0, 0.55];
-      const start = idx;
-      const att = 0.003 * rate;
-      for (let p = 0; p < ratios.length; p++) {
-        idx = start;
-        const cp = c * (ratios[p] as number);
-        const dA = Math.exp(-1 / ((decays[p] as number) * rate));
-        let a = (amps[p] as number) * n.amp;
-        for (let k = 0; k < count; k++) {
-          out[idx] = (out[idx] as number) + a * (k < att ? k / att : 1) * sinc(cp * k);
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          out[idx] = (out[idx] as number) + n.amp * (0.75 + 0.25 * sinc(tw * k)) * sinc(cw * k);
           if (++idx >= len) idx = 0;
-          a *= dA;
         }
-      }
-      return;
+      });
+    }
+    case 'bell':
+    case 'mbox': {
+      // bell: inharmonic partials, each with its own decay. mbox: a music box tine, a bright attack, a strong
+      // fundamental and two quick upper partials (one a little off harmonic).
+      const bell = n.inst === 'bell';
+      const ratios = bell ? [1, 2, 2.76, 5.4, 8.93] : [1, 2, 5.4];
+      const amps = bell ? [1, 0.45, 0.55, 0.22, 0.1] : [1, 0.14, 0.05];
+      const decays = bell ? [3.6, 2.6, 2.0, 1.0, 0.55] : [1.1, 0.4, 0.12];
+      const start = idx;
+      const att = (bell ? 0.003 : 0.0015) * rate;
+      let cp = 0;
+      let dA = 1;
+      let a = 0;
+      return partials(
+        count,
+        ratios.length,
+        (p) => {
+          idx = start;
+          cp = c * (ratios[p] as number);
+          dA = Math.exp(-1 / ((decays[p] as number) * rate));
+          a = (amps[p] as number) * n.amp;
+        },
+        (_p, from, to) => {
+          for (let k = from; k < to; k++) {
+            out[idx] = (out[idx] as number) + a * (k < att ? k / att : 1) * sinc(cp * k);
+            if (++idx >= len) idx = 0;
+            a *= dA;
+          }
+        },
+      );
     }
     case 'blip': {
       const att = 0.006 * rate;
       const dAmp = Math.exp(-1 / (0.07 * rate));
       let amp = n.amp;
-      for (let k = 0; k < count; k++) {
-        out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * sinc(c * k);
-        if (++idx >= len) idx = 0;
-        if (k >= att) amp *= dAmp;
-      }
-      return;
-    }
-    case 'mbox': {
-      // A music box tine: a bright attack, a strong fundamental and two quick upper partials (one a little off harmonic).
-      const ratios = [1, 2, 5.4];
-      const amps = [1, 0.14, 0.05];
-      const decays = [1.1, 0.4, 0.12];
-      const start = idx;
-      const att = 0.0015 * rate;
-      for (let p = 0; p < ratios.length; p++) {
-        idx = start;
-        const cp = c * (ratios[p] as number);
-        const dA = Math.exp(-1 / ((decays[p] as number) * rate));
-        let a = (amps[p] as number) * n.amp;
-        for (let k = 0; k < count; k++) {
-          out[idx] = (out[idx] as number) + a * (k < att ? k / att : 1) * sinc(cp * k);
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * sinc(c * k);
           if (++idx >= len) idx = 0;
-          a *= dA;
+          if (k >= att) amp *= dAmp;
         }
-      }
-      return;
+      });
     }
     case 'flute': {
       // A shakuhachi-like tone: it comes up from a little under the pitch (meri), a vibrato that grows in over the note
@@ -633,18 +689,19 @@ function addNote(t: Target, n: Note): void {
       const a = 1 - Math.exp((-TAU * 1800) / rate);
       let rel = 1;
       let y = 0;
-      for (let k = 0; k < count; k++) {
-        const under = k < bend ? -0.018 * (1 - k / bend) : 0;
-        const vib = 0.006 * Math.min(1, k / vibIn) * sinc(vc * k);
-        ph += c * (1 + under + vib);
-        y += a * (t.noise() * 2 - 1 - y);
-        const env = (k < att ? k / att : 1) * rel * n.amp;
-        const breath = 0.28 * (k < att ? 1.4 - (0.4 * k) / att : 1);
-        out[idx] = (out[idx] as number) + env * (sinc(ph) + 0.22 * sinc(2 * ph) + 0.07 * sinc(3 * ph) + breath * y);
-        if (++idx >= len) idx = 0;
-        if (k > held) rel *= dRel;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          const under = k < bend ? -0.018 * (1 - k / bend) : 0;
+          const vib = 0.006 * Math.min(1, k / vibIn) * sinc(vc * k);
+          ph += c * (1 + under + vib);
+          y += a * (t.noise() * 2 - 1 - y);
+          const env = (k < att ? k / att : 1) * rel * n.amp;
+          const breath = 0.28 * (k < att ? 1.4 - (0.4 * k) / att : 1);
+          out[idx] = (out[idx] as number) + env * (sinc(ph) + 0.22 * sinc(2 * ph) + 0.07 * sinc(3 * ph) + breath * y);
+          if (++idx >= len) idx = 0;
+          if (k > held) rel *= dRel;
+        }
+      });
     }
     case 'taiko': {
       // A big low drum tuned to `f`: the skin starts 60 percent sharp and settles in 40 ms, a long body, a short slap.
@@ -656,17 +713,18 @@ function addNote(t: Target, n: Note): void {
       let amp = n.amp;
       let sweep = 1;
       let y = 0;
-      for (let k = 0; k < count; k++) {
-        ph += (n.f * (1 + 0.6 * sweep)) / rate;
-        y += a * (t.noise() * 2 - 1 - y);
-        const slap = k < slapLen ? y * 0.5 * n.amp * (1 - k / slapLen) : 0;
-        const env = (k < 0.002 * rate ? k / (0.002 * rate) : 1) * amp;
-        out[idx] = (out[idx] as number) + env * (sinc(ph) + 0.25 * sinc(2 * ph)) + slap;
-        if (++idx >= len) idx = 0;
-        amp *= dAmp;
-        sweep *= dPitch;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          ph += (n.f * (1 + 0.6 * sweep)) / rate;
+          y += a * (t.noise() * 2 - 1 - y);
+          const slap = k < slapLen ? y * 0.5 * n.amp * (1 - k / slapLen) : 0;
+          const env = (k < 0.002 * rate ? k / (0.002 * rate) : 1) * amp;
+          out[idx] = (out[idx] as number) + env * (sinc(ph) + 0.25 * sinc(2 * ph)) + slap;
+          if (++idx >= len) idx = 0;
+          amp *= dAmp;
+          sweep *= dPitch;
+        }
+      });
     }
     case 'glide': {
       // A low falling tone from `f` to `p` Hz over the held length, with two soft harmonics.
@@ -675,51 +733,106 @@ function addNote(t: Target, n: Note): void {
       const dAmp = Math.exp(-1 / (0.7 * rate));
       const ratio = n.p / n.f;
       let amp = n.amp;
-      for (let k = 0; k < count; k++) {
-        const u = Math.min(1, k / Math.max(1, held));
-        ph += (n.f * Math.pow(ratio, u * u * (3 - 2 * u))) / rate;
-        out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * (sinc(ph) + 0.35 * sinc(2 * ph) + 0.15 * sinc(3 * ph));
-        if (++idx >= len) idx = 0;
-        if (k >= att) amp *= dAmp;
-      }
-      return;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          const u = Math.min(1, k / Math.max(1, held));
+          ph += (n.f * Math.pow(ratio, u * u * (3 - 2 * u))) / rate;
+          out[idx] = (out[idx] as number) + (k < att ? (n.amp * k) / att : amp) * (sinc(ph) + 0.35 * sinc(2 * ph) + 0.15 * sinc(3 * ph));
+          if (++idx >= len) idx = 0;
+          if (k >= att) amp *= dAmp;
+        }
+      });
     }
+  }
+}
+
+/** Adds a whole note at once (stingers). */
+function addNote(t: Target, n: Note): void {
+  const r = startNote(t, n);
+  while (r && !r.done) r.run(Infinity);
+}
+
+/**
+ * Removes the DC (the mean) and scales the peak to `peak`, in three passes over the samples that can be spread over
+ * slices (P2B-114: a 27 s loop is 600k samples): sum, centre and peak, scale. `run(budget)` returns the samples it did.
+ */
+class Finish {
+  private pass = 0;
+  private i = 0;
+  private sum = 0;
+  private mean = 0;
+  private max = 0;
+  constructor(
+    private readonly out: Float32Array,
+    private readonly peak: number,
+  ) {}
+
+  get done(): boolean {
+    return this.pass >= 3;
+  }
+
+  run(budget: number): number {
+    const out = this.out;
+    const end = Math.min(out.length, this.i + Math.max(1, Math.floor(budget)));
+    const from = this.i;
+    if (this.pass === 0) {
+      let s = this.sum;
+      for (let i = from; i < end; i++) s += out[i] as number;
+      this.sum = s;
+    } else if (this.pass === 1) {
+      const mean = this.mean;
+      let max = this.max;
+      for (let i = from; i < end; i++) {
+        const v = (out[i] as number) - mean;
+        out[i] = v;
+        const a = v < 0 ? -v : v;
+        if (a > max) max = a;
+      }
+      this.max = max;
+    } else if (this.pass === 2 && this.max > 0) {
+      const k = this.peak / this.max;
+      for (let i = from; i < end; i++) out[i] = (out[i] as number) * k;
+    }
+    this.i = end;
+    if (this.i >= out.length) {
+      this.i = 0;
+      if (this.pass === 0) this.mean = this.sum / out.length;
+      this.pass++;
+      if (this.pass === 2 && !(this.max > 0)) this.pass = 3;
+    }
+    return end - from;
   }
 }
 
 /** Removes the DC (the mean) and scales the peak to `peak`; returns the samples. */
 function finish(out: Float32Array, peak: number): Float32Array {
-  let sum = 0;
-  for (let i = 0; i < out.length; i++) sum += out[i] as number;
-  const mean = sum / out.length;
-  let max = 0;
-  for (let i = 0; i < out.length; i++) {
-    const v = (out[i] as number) - mean;
-    out[i] = v;
-    const a = v < 0 ? -v : v;
-    if (a > max) max = a;
-  }
-  if (max > 0) {
-    const k = peak / max;
-    for (let i = 0; i < out.length; i++) out[i] = (out[i] as number) * k;
-  }
+  const f = new Finish(out, peak);
+  while (!f.done) f.run(Infinity);
   return out;
 }
 
 // ---- Rendering -----------------------------------------------------------------------------------------------------
 
+/**
+ * Work units per render piece in the game (P2B-114): about 0.05 ms warm (0.003 to 0.03 ms a 2048 unit piece measured in
+ * node), so the music player's 2.5 ms slices end within a fraction of a millisecond of their limit.
+ */
+export const STEM_PIECE = 4096;
+
 /** The seed a stem uses when none is given (stable per id). */
 export const stemSeed = (id: string): number => hashId(id);
 
 /**
- * Renders one loop of a stem a few notes at a time (`step(n)` renders up to n notes, the last step removes the DC and
- * normalizes). The samples are ready when `done`.
+ * Renders one loop of a stem in pieces: `step(budget)` does up to `budget` work units (one unit is one sample of one
+ * note partial, or one sample of a finishing pass), so a long note is split across render slices (P2B-114: a full loop
+ * drone took 5 to 15 ms as one piece). Any split gives the same samples. The samples are ready when `done`.
  */
 export class StemJob {
   readonly samples: Float32Array;
   private readonly notes: Note[];
   private next = 0;
-  private finished = false;
+  private current: NoteRun | null = null;
+  private readonly finisher: Finish;
   private readonly target: Target;
 
   constructor(
@@ -730,31 +843,36 @@ export class StemJob {
     const spec = STEM_SPECS[id];
     this.samples = new Float32Array(loopSamples(spec, rate));
     this.notes = stemNotes(id, seed);
-    this.target = { out: this.samples, rate, wrap: true, noise: rng(seed ^ 0x9e3779b9) };
+    this.target = { out: this.samples, rate, wrap: true, noise: rng(seed ^ 0x9e3779b9), ks: new Float32Array(KS_SIZE) };
+    this.finisher = new Finish(this.samples, spec.peak);
   }
 
   get done(): boolean {
-    return this.finished;
+    return this.finisher.done;
   }
 
-  /** Notes left to render (the finishing pass counts as one). */
+  /** Notes left to start (the finishing pass counts as one). */
   get remaining(): number {
-    return this.finished ? 0 : this.notes.length - this.next + 1;
+    return this.finisher.done ? 0 : this.notes.length - this.next + (this.current ? 1 : 0) + 1;
   }
 
-  step(maxNotes = Infinity): boolean {
-    if (this.finished) return true;
-    let n = 0;
-    while (this.next < this.notes.length && n < maxNotes) {
-      addNote(this.target, this.notes[this.next] as Note);
-      this.next++;
-      n++;
+  /** Renders up to `budget` work units (Infinity: all of it). True when the stem is done. */
+  step(budget = Infinity): boolean {
+    let left = budget;
+    while (left > 0 && !this.finisher.done) {
+      if (this.current && !this.current.done) {
+        left -= this.current.run(left);
+        continue;
+      }
+      this.current = null;
+      if (this.next < this.notes.length) {
+        this.current = startNote(this.target, this.notes[this.next] as Note);
+        this.next++;
+        continue;
+      }
+      left -= this.finisher.run(left);
     }
-    if (this.next >= this.notes.length && n < maxNotes) {
-      finish(this.samples, STEM_SPECS[this.id].peak);
-      this.finished = true;
-    }
-    return this.finished;
+    return this.finisher.done;
   }
 }
 
@@ -768,7 +886,7 @@ export function renderStem(id: StemId, seed = stemSeed(id), rate = MUSIC_RATE): 
 /** A stinger, rendered at once (short: 0.8 to 4.5 s). */
 export function renderStinger(kind: StingerKind, rate = MUSIC_RATE): Float32Array {
   const out = new Float32Array(Math.round(STINGER_SEC[kind] * rate));
-  const target: Target = { out, rate, wrap: false, noise: rng(hashId(kind)) };
+  const target: Target = { out, rate, wrap: false, noise: rng(hashId(kind)), ks: new Float32Array(KS_SIZE) };
   for (const n of stingerNotes(kind)) addNote(target, n);
   // A 60 ms fade at the very end so nothing clicks off.
   const fade = Math.round(0.06 * rate);

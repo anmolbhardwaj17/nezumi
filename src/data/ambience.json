@@ -1,0 +1,91 @@
+{
+  "_doc": "P2B-018: region ambience. Per region: beds (non-positional, radius 15 m or more or bed: true), spots (positioned loops, silent at radius, full within 20 percent of it) and oneShots (random one-shots: id, min and max interval in sim seconds, a box the position is drawn in, a gain range, a radius the player must be within, dur the take length; the same id never overlaps). Conditions: when {time: [...], weather: [...]}; rain: true scales the gain by the weather's rain (clear 0, rain 0.6, heavy_rain and storm 1.0) and follows a weather change smoothly; low: false leaves it out on Low; env names a one-shot swell envelope the loop follows (the train's rumble). Positions are world meters of each region's layout. Ids are in harness/requests/sfx.json (ambience.test.ts checks it, and at most 12 live loops per region variant, 6 on Low). Read by src/audio/ambienceData.ts.",
+  "regions": {
+    "den": {
+      "beds": [
+        { "id": "sfx_amb_den_traffic_far", "pos": [0.5, 2.4, 0], "radius": 20, "bed": true, "gain": 0.35, "note": "distant traffic through the vault" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_kitchen_above_hum", "pos": [0, 3.3, -1.2], "radius": 6, "note": "Hotaru Ramen's kitchen overhead, muffled through the vault (P2B-014 sound occluder)" },
+        { "id": "sfx_amb_sewer_drips", "pos": [1.0, 0.0, -1.7], "radius": 3.5, "note": "drips into the drain, north end" },
+        { "id": "sfx_amb_sewer_drips", "pos": [2.3, 0.0, 1.5], "radius": 3, "low": false, "note": "drips into the drain, south end" },
+        { "id": "sfx_amb_den_drain_trickle", "pos": [1.55, -0.05, 0.0], "radius": 4, "gain": 0.45, "note": "the drain water running in the trench" },
+        { "id": "sfx_amb_candle_flicker", "pos": [-1.75, 0.08, 0.89], "radius": 1.5, "gain": 0.6, "low": false, "note": "the candle by Haru's nest" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_kitchen_clatter_above", "min": 14, "max": 32, "box": [[-0.6, 3.0, -1.6], [0.6, 3.3, -0.8]], "gain": [0.25, 0.5], "radius": 9, "dur": 1.3 },
+        { "id": "sfx_amb_drip_plop_drain", "min": 4, "max": 9, "box": [[0.6, 0.0, -1.8], [2.5, 0.0, 1.8]], "gain": [0.3, 0.6], "radius": 4, "dur": 0.7 }
+      ]
+    },
+    "ramen_kitchen": {
+      "beds": [
+        { "id": "sfx_amb_kitchen_room_tone", "pos": [0, 1.5, 0], "radius": 15, "bed": true, "gain": 0.4, "note": "the empty kitchen's room tone" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_fridge_hum", "pos": [2.05, 0.9, -1.05], "radius": 3.5 },
+        { "id": "sfx_amb_pot_simmer", "pos": [0.25, 1.1, -1.7], "radius": 3 },
+        { "id": "sfx_amb_rain_on_window", "pos": [-1.95, 1.7, -1.9], "radius": 6, "rain": true, "note": "carries across the whole 5 m kitchen (P2B-012)" },
+        { "id": "sfx_amb_dining_cooler_hum", "pos": [-3.0, 1.0, 0.55], "radius": 4.5, "note": "behind the noren wall (P2B-014 audio_occlusion)" },
+        { "id": "sfx_amb_tube_buzz_failing", "pos": [1.0, 2.9, 0.95], "radius": 3, "gain": 0.5, "low": false, "note": "the failing fluorescent tube" },
+        { "id": "sfx_amb_exhaust_fan", "pos": [0.25, 2.3, -1.85], "radius": 4, "gain": 0.55, "low": false, "note": "the hood's exhaust fan over the range" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_dish_clink_far", "min": 10, "max": 26, "box": [[-4.2, 0.9, 0.0], [-3.2, 1.0, 1.3]], "gain": [0.3, 0.55], "radius": 9, "dur": 0.5, "note": "a dish set down in the dining room" }
+      ]
+    },
+    "shotengai": {
+      "beds": [
+        { "id": "sfx_amb_rain_glass_roof", "pos": [10, 7.5, 0], "radius": 30, "rain": true },
+        { "id": "sfx_amb_rain_glass_roof", "pos": [30, 7.5, 0], "radius": 30, "rain": true },
+        { "id": "sfx_amb_arcade_street_far", "pos": [20, 3, 0], "radius": 40, "bed": true, "gain": 0.5, "note": "the city beyond the arcade's ends" },
+        { "id": "sfx_amb_birds_dawn", "pos": [20, 6, 0], "radius": 30, "bed": true, "gain": 0.5, "when": { "time": ["dawn"] } },
+        { "id": "sfx_amb_train_rumble", "pos": [45, 2, 0], "radius": 60, "bed": true, "gain": 0.8, "env": "train", "note": "the low swell of a passing train" }
+      ],
+      "spots": [
+        { "id": "sfx_roof_drip_puddle", "pos": [10.55, 0.1, 0.05], "radius": 3, "rain": true, "low": false, "note": "broken pane A" },
+        { "id": "sfx_roof_drip_puddle", "pos": [15.2, 0.1, -1.25], "radius": 3, "rain": true, "low": false, "note": "broken pane B" },
+        { "id": "sfx_amb_vending_hum", "pos": [6.1, 0.8, 3.2], "radius": 5 },
+        { "id": "sfx_amb_ramen_shop_hum", "pos": [6.0, 1.3, -4.55], "radius": 6, "low": false, "note": "inside Hotaru Ramen behind its front (P2B-014 audio_occlusion)" },
+        { "id": "sfx_amb_neon_buzz", "pos": [18, 3.15, -3.8], "radius": 6, "when": { "time": ["night", "dusk"] }, "note": "the neon is off at dawn and in the day" },
+        { "id": "sfx_amb_pachinko", "pos": [26, 1.2, -4.0], "radius": 12, "note": "the parlour at the far end" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_train_distant", "min": 40, "max": 70, "first": [0.1, 0.6], "box": [[44, 5, -12], [50, 7, 12]], "gain": [0.5, 0.8], "radius": 80, "dur": 7, "swell": { "env": "train", "sec": [8, 14] } },
+        { "id": "sfx_amb_bike_bell_far", "min": 18, "max": 40, "box": [[-6, 0.9, -2], [-3, 1.1, 2]], "gain": [0.2, 0.4], "radius": 60, "dur": 1.2 },
+        { "id": "sfx_amb_shutter_rattle", "min": 8, "max": 20, "box": [[2, 1.2, -3.95], [38, 2.4, -3.75]], "gain": [0.3, 0.6], "radius": 14, "dur": 1.6, "when": { "weather": ["heavy_rain", "storm"] } }
+      ]
+    },
+    "back_alley": {
+      "beds": [
+        { "id": "sfx_amb_alley_rain", "pos": [12, 4, 0], "radius": 25, "rain": true },
+        { "id": "sfx_amb_alley_street_far", "pos": [12, 3, 0], "radius": 30, "bed": true, "gain": 0.3, "note": "the city beyond the alley" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_ac_hum", "pos": [2.2, 1.0, -1.3], "radius": 5 },
+        { "id": "sfx_amb_distant_tv", "pos": [17, 3.6, 2.4], "radius": 7.5, "note": "the TV in the flat behind the apartment wall (P2B-014 audio_occlusion)" },
+        { "id": "sfx_amb_gutter_rain", "pos": [9.0, 0.3, -1.45], "radius": 5, "rain": true, "gain": 0.7, "note": "rain pouring along the gutter" },
+        { "id": "sfx_amb_rain_on_metal", "pos": [2.0, 1.2, -1.3], "radius": 4, "rain": true, "gain": 0.6, "low": false, "note": "rain on the AC units' tops" },
+        { "id": "sfx_amb_pipe_drip", "pos": [14.5, 0.1, 2.2], "radius": 3, "low": false, "note": "a dripping pipe" },
+        { "id": "sfx_water_rush", "pos": [24, 0, 0], "radius": 6, "when": { "weather": ["heavy_rain", "storm"] }, "note": "the flood at the street end" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_cat_mew_far", "min": 20, "max": 45, "box": [[18, 2.5, 4], [26, 3.5, 8]], "gain": [0.2, 0.4], "radius": 40, "dur": 0.9 },
+        { "id": "sfx_amb_thunder_far", "min": 25, "max": 60, "box": [[-20, 40, -60], [40, 60, 60]], "gain": [0.4, 0.7], "radius": 200, "dur": 4.5, "when": { "weather": ["heavy_rain", "storm"] } }
+      ]
+    },
+    "conn_den_kitchen": {
+      "beds": [
+        { "id": "sfx_amb_pipe_wind", "pos": [1.5, 1.0, 1.5], "radius": 15, "bed": true, "gain": 0.5, "note": "wind in the pipe" }
+      ],
+      "spots": [
+        { "id": "sfx_kitchen_through_grate", "pos": [2.82, 2.35, 2.9], "radius": 4 },
+        { "id": "sfx_amb_sewer_drips", "pos": [1.9, 0.3, 2.4], "radius": 3, "note": "echoing drips" },
+        { "id": "sfx_amb_sewer_drips", "pos": [0.3, 0.2, 0.9], "radius": 2.5, "low": false, "note": "drips by the den end" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_pipe_clank_far", "min": 10, "max": 24, "box": [[-1, 0, 0], [4, 2, 3]], "gain": [0.25, 0.5], "radius": 10, "dur": 1.1 },
+        { "id": "sfx_amb_drip_echo", "min": 3.5, "max": 8, "box": [[0, 1, 0.5], [3.5, 1.8, 3]], "gain": [0.3, 0.6], "radius": 6, "dur": 0.7 }
+      ]
+    }
+  }
+}

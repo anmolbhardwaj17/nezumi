@@ -171,8 +171,8 @@ describe('kitchen build', () => {
         expect(missingAnchors(def, built)).toEqual([]);
         expect(built.indoor).toBe(true);
         expect(built.env).toBe('interior');
-        expect((built.ambience ?? []).map((a) => a.id)).toEqual(expect.arrayContaining(['sfx_amb_fridge_hum', 'sfx_amb_pot_simmer']));
-        expect((built.ambience ?? []).some((a) => a.id === 'sfx_amb_rain_on_window')).toBe(v.weather === 'rain');
+        // P2B-018: the ambience (fridge, pot, rain on the window in rain) is region data now: src/audio/ambienceData.test.ts.
+        expect(built.ambience ?? []).toEqual([]);
         const lights = built.practicals.filter((p) => p.light).length;
         expect(lights).toBeLessThanOrEqual(9);
         expect(built.props?.length).toBe(3);

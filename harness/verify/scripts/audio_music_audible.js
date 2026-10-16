@@ -3,9 +3,11 @@
 //    only music playing (sfx, ambience and voice volumes 0): the master meter reads above -50 dBFS at the music channel's
 //    0.6, and under -80 dBFS at music 0 (after the room's reverb tail).
 // 2. The music's own CPU a frame (the per frame sync plus every stem render slice, `audio('musicCpu')`) averaged from
-//    the mission start is under 0.5 ms; printed with the frame probe's CPU.
-// 3. No frame over 100 ms round the mission start (title > loading > kitchen, the bed, tension and chase stems render
-//    meanwhile) and round a region swap (a second mission start: kitchen > den, M01).
+//    the mission start is under 0.5 ms; printed with the frame probe's CPU. P2B-114: every stem render slice under 4 ms
+//    (a longer one passes only when it did fewer pieces than the median slice: it waited, it did not work).
+// 3. Round the mission start (title > loading > kitchen, the bed, tension and chase stems render meanwhile) and round a
+//    region swap (a second mission start: kitchen > den, M01): no frame's audio part over 40 ms and no frame's own work
+//    (less its render call) over 100 ms; a whole frame over 100 ms is printed (P2B-114).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -43,9 +45,13 @@ const worstWhile = async (what, fn) => {
   await p;
   sampleFrames();
   const top = frameLog.reduce((m, f) => (m === null || f.ms > m.ms ? f : m), null);
-  // `pose` holds the audio frame (occlusion, reverb, the music director and player).
-  note(`${what}: ${frameLog.length} frames, worst CPU frame ${top === null ? 'n/a' : `${r2(top.ms)} ms ${JSON.stringify(top)}`}`);
-  return top === null ? null : top.ms;
+  // `audio` is the audio frame (occlusion, reverb, the music director and player); `render` the render call.
+  const own = (f) => f.ms - (f.render ?? 0);
+  const audioMax = frameLog.reduce((m, f) => Math.max(m, f.audio ?? 0), 0);
+  const ownMax = frameLog.reduce((m, f) => Math.max(m, own(f)), 0);
+  const over = frameLog.filter((f) => f.ms >= 100);
+  note(`${what}: ${frameLog.length} frames, worst CPU frame ${top === null ? 'n/a' : `${r2(top.ms)} ms ${JSON.stringify(top)}`}; audio part max ${r2(audioMax)} ms; own work (less the render call) max ${r2(ownMax)} ms; ${over.length} frames over 100 ms`);
+  return top === null ? null : { ms: top.ms, audioMax, ownMax, over };
 };
 
 try {
@@ -95,9 +101,27 @@ try {
   note(`music CPU from the title through both starts: ${cpuAll.msMean} ms a frame over ${cpuAll.frames} frames (sync ${cpuAll.syncMsMean} ms, longest ${cpuAll.syncMsMax} ms; stem renders ${cpuAll.renderMs} ms in all, longest slice ${cpuAll.renderSliceMax} ms, ${cpuAll.stemsRendered} stems); steady play ${cpuSteady.msMean} ms a frame over ${cpuSteady.frames} frames; frame probe CPU ${fp && fp.cpuMs ? `p50 ${r2(fp.cpuMs.p50)} p95 ${r2(fp.cpuMs.p95)} ms` : 'n/a'}`);
   if (!(cpuAll.msMean < 0.5)) return fail(`the music CPU is ${cpuAll.msMean} ms a frame (want under 0.5)`);
   if (!(cpuSteady.msMean < 0.5)) return fail(`the music CPU in steady play is ${cpuSteady.msMean} ms a frame (want under 0.5)`);
-  if (!(cpuAll.renderSliceMax < 8)) return fail(`a stem render slice took ${cpuAll.renderSliceMax} ms`);
-  if (worstStart !== null && !(worstStart < 100)) return fail(`a frame of ${r2(worstStart)} ms round the mission start (limit 100)`);
-  if (worstSwap !== null && !(worstSwap < 100)) return fail(`a frame of ${r2(worstSwap)} ms round the region swap (limit 100)`);
+  // P2B-114: long notes are split into pieces of about 0.05 ms and a slice stops at the first piece past 2.5 ms, so a
+  // working slice ends near 2.6 ms. The limit is 4 ms; a slice over it passes only when it did fewer pieces than the
+  // median slice (the page was kept from the core: the time was not render work) and no single piece took 4 ms.
+  const sliceNote = `stem render: ${cpuAll.slices} slices, longest ${cpuAll.renderSliceMax} ms with ${cpuAll.longestSlicePieces} pieces (median ${cpuAll.slicePiecesMedian} a slice), longest piece ${cpuAll.pieceMsMax} ms`;
+  note(sliceNote);
+  if (!(cpuAll.renderSliceMax < 4)) {
+    const waited = cpuAll.longestSlicePieces <= cpuAll.slicePiecesMedian && cpuAll.pieceMsMax < 4;
+    if (!waited) return fail(`a stem render slice took ${cpuAll.renderSliceMax} ms (limit 4): ${sliceNote}`);
+    note(`the ${cpuAll.renderSliceMax} ms slice did ${cpuAll.longestSlicePieces} pieces (median ${cpuAll.slicePiecesMedian}): outside the page`);
+  }
+  // P2B-114: the stems render in idle tasks (judged by their slices above), never in a frame; a frame's music work is its
+  // `audio` part (the director and player sync), judged against 40 ms like audio_reverb. A frame over 100 ms passes when
+  // its own work (the frame less its render call, which waits on a GPU other pages share: 60 to 150 ms in a 4 page
+  // flakecheck) is under 100 ms and its audio part under 40: it is logged as outside the music (loading_m01_m02 owns
+  // the mission start frames).
+  for (const [what, w] of [['the mission start', worstStart], ['the region swap', worstSwap]]) {
+    if (w === null) continue;
+    if (!(w.audioMax < 40)) return fail(`an audio frame part of ${r2(w.audioMax)} ms round ${what} (limit 40)`);
+    if (!(w.ownMax < 100)) return fail(`a frame with ${r2(w.ownMax)} ms of its own work round ${what} (limit 100)`);
+    if (w.over.length > 0) note(`${what}: ${w.over.length} frames over 100 ms outside the music (${w.over.map((f) => `${r2(f.ms)} ms, render ${r2(f.render ?? 0)}, audio ${r2(f.audio ?? 0)}`).join('; ')})`);
+  }
   for (const k of ['sfx', 'ambience', 'voice']) set(k, k === 'sfx' ? 0.9 : k === 'ambience' ? 0.7 : 1);
   return { ok: true, log };
 } catch (e) {

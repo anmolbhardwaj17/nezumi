@@ -6,7 +6,7 @@ import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import { createRng } from '../../../core/rng';
-import type { AmbienceSpec, BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
+import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { SurfaceKit, tileForMaterial, tiledBox, tiledPlane } from '../../prefabs/geom';
@@ -562,15 +562,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     back_door: pose([0.6, 0.2, 0.9], [0.1, 0.15, 1.9]),
   };
 
-  const ambience: AmbienceSpec[] = [
-    { id: 'sfx_amb_fridge_hum', pos: [FRIDGE.x0 + 0.2, 0.9, FRIDGE_CZ], radius: 3.5 },
-    { id: 'sfx_amb_pot_simmer', pos: [0.25, 1.1, -1.7], radius: 3 },
-    // P2B-012: rain on the window carries across the whole 5 m kitchen (quiet at the fridge, full at the sink).
-    ...(rainy ? [{ id: 'sfx_amb_rain_on_window' as const, pos: [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.1] as V3, radius: 6 }] : []),
-    // P2B-014: the dining room's drinks cooler behind the noren wall: muffled from most of the kitchen, clear in line with
-    // the doorway (scenario audio_occlusion).
-    { id: 'sfx_amb_dining_cooler_hum', pos: [VX + 0.2, 1.0, (NOREN.z0 + NOREN.z1) / 2], radius: 4.5 },
-  ];
+  // P2B-018: the kitchen's ambience (fridge, pot, rain on the window, tube, fan, cooler, a far dish) is in src/data/ambience.json.
 
   let lastDrops = 0;
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
@@ -611,10 +603,15 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     balanceLines: KITCHEN_BALANCE,
     squeezeGaps: [FRIDGE_GAP],
     hideSpots: KITCHEN_HIDE_SPOTS,
+    // P2B-018 (P2B-015 foley spots): the claws splash in the puddles and ring on the floor drain's grate; foley only, the
+    // floor collider and the noise stay tile.
+    foleySpots: [
+      ...puddleSpots.map((p) => ({ x: p.x, z: p.z, rx: p.rx * 0.85, rz: p.rz * 0.85, surface: 'water' as const })),
+      { x: DRAIN.x, z: DRAIN.z, rx: DRAIN.size / 2, rz: DRAIN.size / 2, surface: 'metal' as const },
+    ],
     // P2-172: the dining room doorway is 0.9 m wide: walking out anywhere across it takes the link.
     linkRadius: { noren_doorway: 0.45 },
     props,
-    ambience,
     // P2B-013: a small tiled steel room.
     reverb: 'kitchen',
     indoor: true,

@@ -4,7 +4,7 @@ import type { Surface } from '../../../systems/noise';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
-import type { AmbienceSpec, BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
+import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
@@ -514,13 +514,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     vent: pose([7.2, 0.7, 0.2], [7.45, 0.75, 1.5]),
   };
 
-  const ambience: AmbienceSpec[] = [
-    { id: 'sfx_amb_ac_hum', pos: [2.2, 1.0, -1.3], radius: 5 },
-    // P2B-014: the TV is in the flat behind the apartment wall (its window at 3.6 m): heard through the wall, muffled.
-    { id: 'sfx_amb_distant_tv', pos: [17.0, 3.6, BA.zS + 0.9], radius: 7.5 },
-    ...(rainy ? [{ id: 'sfx_amb_alley_rain' as const, pos: [12, 4, 0] as V3, radius: 25 }] : []),
-    ...(flood ? [{ id: 'sfx_water_rush' as const, pos: [BA.curbX, 0, 0] as V3, radius: 6 }, { id: 'sfx_water_drain' as const, pos: [CULVERT.x, 0.1, BA.zN] as V3, radius: 3 }] : []),
-  ];
+  // P2B-018: the alley's ambience (AC, TV, rain on the gutter and metal, a dripping pipe, the flood, a far cat, thunder) is
+  // in src/data/ambience.json.
 
   const tvBase = tvLight.intensity;
   const tvPractical = practicals.find((p) => p.light === tvLight);
@@ -550,7 +545,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2-172: the arcade's back door is 0.9 m wide.
     linkRadius: { arcade_back: 0.45 },
     water: flood ? [{ ...FLOOD_ZONE }] : [],
-    ambience,
     // P2B-013: narrow and open to the rain.
     reverb: 'alley',
     practicals,

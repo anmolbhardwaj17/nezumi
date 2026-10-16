@@ -448,10 +448,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     ],
     cameraGuide,
     tubeAt,
-    ambience: [
-      { id: 'sfx_kitchen_through_grate', pos: [GRATE.x, ceiling + 0.2, GRATE.z], radius: 4 },
-      { id: 'sfx_amb_sewer_drips', pos: [1.9, 0.3, 2.4], radius: 3 },
-    ],
+    // P2B-018: the pipe's ambience (the kitchen through the grate, echoing drips, wind, a far clank) is in src/data/ambience.json.
     // P2B-013: the pipe: metallic, short pre-delay.
     reverb: 'pipe',
     indoor: true,

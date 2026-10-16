@@ -1,11 +1,14 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
-import { AmbienceMixer, webAudioBackend, type AmbienceSource } from './ambience';
+import { AmbienceMixer, bedGain, webAudioBackend, type AmbienceSource } from './ambience';
+import { OneShotScheduler, type OneShotDef, type OneShotPlay } from './oneShots';
+import { oneShotBuffer, oneShotClass } from './oneShotSynth';
+import { placeholderBuffer } from './placeholders';
 import { blipFor } from './blip';
 import { foleyBases, isFoleyId, VARIANTS } from './foley';
 import { foleyBuffer } from './placeholders';
 import { SURFACES } from '../systems/noise';
 import { OPEN, OcclusionTracker, type OcclusionRay, type OcclusionValue } from './occlusion';
-import { ReverbBus, sendFor } from './reverb';
+import { ReverbBus, SEND, sendFor } from './reverb';
 import { LIMITER, MUSIC_LAYERS, MusicDirector, SCENE_FADE_IN, limiterTrim, trackData, type MusicLayer, type MusicUpdate } from './music';
 import { MusicPlayer, buildLimiter } from './musicPlayer';
 import { stingerKindOf } from './placeholderMusic';
@@ -111,7 +114,16 @@ export class AudioBus {
   readonly musicDirector: MusicDirector;
   private readonly musicPlayer: MusicPlayer;
   /** Counters for tests and the debug overlay. */
-  readonly stats = { blips: 0, files: 0, voiceMissing: 0, foley: 0 };
+  readonly stats = { blips: 0, files: 0, voiceMissing: 0, foley: 0, ambienceShots: 0 };
+  /**
+   * P2B-018: the region's random one-shots (train, bell, thunder...), scheduled on sim time each step; they play on the
+   * ambience channel with the camera's distance and pan, like the mixer's loops.
+   */
+  readonly ambienceShots: OneShotScheduler;
+  /** P2B-018: ms of ambience work (mixer and one-shots) in the steps since the last `takeStepMs`, and stats. */
+  private stepMs = 0;
+  private readonly ambCpu = { steps: 0, ms: 0, max: 0 };
+  private prewarmGen = 0;
   // P2B-011 probe: the master bus (input gain, analyser), the event log, recent one-shots and the meter window.
   private master: { ctx: AudioContext; input: AudioNode; gain: GainNode | null; analyser: AnalyserNode | null; limiter: DynamicsCompressorNode | null } | null = null;
   private muted = false;
@@ -156,7 +168,9 @@ export class AudioBus {
       now: wall,
       log: (e) => this.log.push({ t: this.now(), ...e }),
       occlusion: this.occlusion,
+      envelope: (name) => this.ambienceShots.envelope(name),
     });
+    this.ambienceShots = new OneShotScheduler((p) => this.ambienceShot(p));
     this.musicDirector = new MusicDirector({
       now: wall,
       onTrack: (track, from) => this.log.push({ t: this.now(), type: 'music:change', track, from }),
@@ -192,14 +206,115 @@ export class AudioBus {
     this.musicPlayer.sync();
   }
 
-  /** P2B-012: the active region's ambience sources (cross-fades from the loops playing now). */
-  setAmbience(region: string, sources: readonly AmbienceSource[]): void {
+  /**
+   * P2B-012: the active region's ambience sources (cross-fades from the loops playing now); P2B-018: and its random
+   * one-shots. The placeholders the region needs are made ahead in idle moments (one per idle callback).
+   */
+  setAmbience(region: string, sources: readonly AmbienceSource[], oneShots: readonly OneShotDef[] = []): void {
     this.ambience.setRegion(region, sources);
+    this.ambienceShots.setRegion(region, oneShots);
+    this.prewarmAmbience([...new Set(sources.map((s) => s.id))], [...new Set(oneShots.map((o) => o.id))]);
+  }
+
+  /** P2B-018: the time of day, weather and quality the region's ambience is judged by (each step). */
+  setAmbienceConditions(time: string, weather: string, low: boolean): void {
+    this.ambience.setConditions(time, weather, low);
   }
 
   /** P2B-012: quit to title: every ambience loop stops. */
   stopAmbience(): void {
     this.ambience.stopAll();
+    this.ambienceShots.setRegion(null, []);
+  }
+
+  /**
+   * P2B-018: ms of ambience work (the mixer and the one-shot schedule, run in the sim steps) since the last call; main.ts
+   * moves it from a frame's `advance` part into its `audio` part.
+   */
+  takeStepMs(): number {
+    const ms = this.stepMs;
+    this.stepMs = 0;
+    return ms;
+  }
+
+  /** P2B-018: a random ambience one-shot: distance (bed curve over its radius) and pan from the camera, the ambience volume. */
+  private ambienceShot(p: OneShotPlay): void {
+    const cam = this.ambience.listenerPose();
+    const d = Math.hypot(p.pos[0] - cam.pos[0], p.pos[1] - cam.pos[1], p.pos[2] - cam.pos[2]);
+    const gain = p.gain * bedGain(d, p.radius) * this.volumes.ambience * this.volumes.master * this.musicDirector.ambienceDuckGain();
+    const skipped = gain <= 0.0005;
+    const occ = skipped ? OPEN : this.occlusion.oneShot(p.pos);
+    const send = SEND.ambience;
+    this.recordShot(p.id, gain, p.pos, undefined, skipped, occ, send);
+    if (skipped) return;
+    this.stats.ambienceShots++;
+    const heard = gain * occ.gain;
+    const url = this.deps.urlFor(p.id);
+    if (url) {
+      this.stats.files++;
+      void this.sound(url, false, heard).then((snd) => {
+        if (!snd) return;
+        snd.volume(heard);
+        snd.play();
+      });
+      return;
+    }
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const buf = oneShotClass(p.id) && typeof ctx.createBufferSource === 'function' && typeof ctx.createBuffer === 'function' ? oneShotBuffer(ctx, p.id) : null;
+    if (!buf) return this.blip(p.id, heard, { cutoff: occ.cutoff, send });
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = Math.min(1.5, heard);
+    let head: AudioNode = src;
+    if (occ.cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = occ.cutoff;
+      lp.Q.value = 0.5;
+      src.connect(lp);
+      head = lp;
+    }
+    head.connect(g);
+    let out: AudioNode = g;
+    if (typeof ctx.createStereoPanner === 'function') {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = panFor({ pos: cam.pos, forward: cam.forward, up: [0, 1, 0] }, p.pos);
+      g.connect(pan);
+      out = pan;
+    }
+    out.connect(this.output(ctx));
+    const sg = this.sharedSend(ctx, send);
+    if (sg) g.connect(sg);
+    src.start();
+  }
+
+  /** P2B-018: makes a region's placeholder loops and one-shot takes in idle moments, one per callback. */
+  private prewarmAmbience(loopIds: string[], shotIds: string[]): void {
+    const gen = ++this.prewarmGen;
+    const work: Array<(ctx: AudioContext) => void> = [
+      ...loopIds.filter((id) => this.deps.urlFor(id) === null).map((id) => (ctx: AudioContext) => void placeholderBuffer(ctx, id)),
+      ...shotIds.filter((id) => this.deps.urlFor(id) === null && oneShotClass(id)).map((id) => (ctx: AudioContext) => void oneShotBuffer(ctx, id)),
+    ];
+    const idle = typeof window !== 'undefined' ? (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback : undefined;
+    const next = (i: number): void => {
+      if (gen !== this.prewarmGen || i >= work.length) return;
+      const run = (): void => {
+        if (gen !== this.prewarmGen) return;
+        const ctx = this.getContext();
+        if (!ctx || typeof ctx.createBuffer !== 'function') return;
+        try {
+          (work[i] as (c: AudioContext) => void)(ctx);
+        } catch {
+          return;
+        }
+        next(i + 1);
+      };
+      if (typeof idle === 'function') idle(run, { timeout: 1000 });
+      else if (typeof setTimeout === 'function') setTimeout(run, 0);
+    };
+    next(0);
   }
 
   /**
@@ -207,16 +322,36 @@ export class AudioBus {
    * follow distance and volume like the blip loops do.
    */
   update(camPos?: Vec3Tuple, camForward?: Vec3Tuple): void {
+    const t0 = clockMs();
     if (camPos && camForward) {
       this.ambience.setListener(camPos, camForward);
       // P2B-014: occlusion rays start at the camera; sounds at the rat's feet (its own) stay open.
       this.occlusion.setListener(camPos, this.listener.pos);
     }
+    // P2B-018: the one-shots first (they set the swell envelopes the mixer reads), on sim time, near the rat.
+    this.ambienceShots.setConditions(this.ambience.conditions());
+    this.ambienceShots.update(this.now(), camPos ? this.listener.pos : null);
     this.ambience.update();
     for (const [id, e] of this.loops) {
       if (e.pos) e.occ = this.occlusion.track(`sfx:${id}`, e.pos);
       e.refresh?.();
     }
+    const ms = clockMs() - t0;
+    this.stepMs += ms;
+    this.ambCpu.steps++;
+    this.ambCpu.ms += ms;
+    if (ms > this.ambCpu.max) this.ambCpu.max = ms;
+  }
+
+  /** P2B-018: the ambience step CPU (mixer and one-shots) since the last reset. */
+  ambienceCpu(reset = false): { steps: number; msMean: number; msMax: number } {
+    const out = { steps: this.ambCpu.steps, msMean: r4(this.ambCpu.ms / Math.max(1, this.ambCpu.steps)), msMax: r4(this.ambCpu.max) };
+    if (reset) {
+      this.ambCpu.steps = 0;
+      this.ambCpu.ms = 0;
+      this.ambCpu.max = 0;
+    }
+    return out;
   }
 
   private now(): number {
@@ -656,7 +791,18 @@ export class AudioBus {
         afterGesture: this.ctxAfterGesture,
       },
       listener: { pos: [...this.listener.pos], forward: [...this.listener.forward], up: [...this.listener.up] },
-      ambience: { region: this.ambience.regionId, listener: this.ambience.listenerPose() },
+      ambience: {
+        region: this.ambience.regionId,
+        listener: this.ambience.listenerPose(),
+        // P2B-018: what the sources are judged by, the rain level, the sources playing or able to play now, the one-shot
+        // schedule, the swells running and the ambience step CPU.
+        conditions: this.ambience.conditions(),
+        rain: this.ambience.rainState(),
+        active: this.ambience.activeSources(),
+        oneShots: this.ambienceShots.probe(),
+        swells: this.ambienceShots.swellState(),
+        cpu: this.ambienceCpu(),
+      },
       loops,
       oneShots: this.oneShots.filter((s) => s.t >= now - ONE_SHOT_SEC).map((s) => ({ ...s })),
       reverb: this.reverb.probe(),
@@ -807,6 +953,8 @@ async function defaultCreateSound(url: string, opts: { loop: boolean; volume: nu
     return null;
   }
 }
+
+const clockMs = (): number => (typeof performance !== 'undefined' ? performance.now() : 0);
 
 /** The shared bus for the running game; main.ts wires the asset registry in. */
 export function createAudioBus(urlFor: (id: string) => string | null): AudioBus {

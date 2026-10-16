@@ -40,7 +40,8 @@ async function at(anchor) {
   const cur = loopsById();
   for (const id of IDS) {
     const l = cur[id];
-    const want = distGain(l.distance, RADIUS[id]) * vol;
+    // P2B-018: times the loop's level (its base gain, and the weather's rain for the rain on the window: 0.6 in rain).
+    const want = distGain(l.distance, RADIUS[id]) * vol * (l.level ?? 1);
     if (Math.abs(l.gain - want) > 0.002 + 0.02 * want) throw new Error(`${anchor}: ${id} gain ${l.gain} is not its distance gain ${r2(want)} (distance ${l.distance} m, volume ${vol})`);
   }
   note(`${anchor}: listener (camera) ${JSON.stringify(s.ambience.listener.pos.map(r2))}; ${IDS.map((id) => `${id.replace('sfx_amb_', '')} ${cur[id].gain} at ${cur[id].distance} m pan ${cur[id].pan}`).join(', ')}`);
@@ -66,7 +67,8 @@ try {
   if (!(potDiff >= 6)) return fail(`the pot is only ${r2(potDiff)} dB louder at the stove than at the fridge (want 6)`);
   for (const [spot, ls] of [['fridge', fridge], ['stove', stove]]) {
     const order = IDS.slice().sort((a, b) => ls[a].distance / RADIUS[a] - ls[b].distance / RADIUS[b]);
-    for (let i = 1; i < order.length; i++) if (ls[order[i]].gain > ls[order[i - 1]].gain + 1e-4) return fail(`${spot}: gains out of order by distance: ${order.map((id) => `${id} ${ls[id].gain}`).join(', ')}`);
+    const dg = (id) => ls[id].gain / (ls[id].level || 1);
+    for (let i = 1; i < order.length; i++) if (dg(order[i]) > dg(order[i - 1]) + 1e-4) return fail(`${spot}: distance gains out of order by distance: ${order.map((id) => `${id} ${r2(dg(id))}`).join(', ')}`);
   }
 
   // 2. The Ambience slider: half the volume halves every loop's gain; 0 is silence on the meter.

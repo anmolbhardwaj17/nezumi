@@ -132,7 +132,7 @@ describe('shotengai layout (pure data)', () => {
 });
 
 describe('shotengai build', () => {
-  it('builds in every variant with every anchor; rain adds the drips ambience; under the light budget', async () => {
+  it('builds in every variant with every anchor; under the light budget', async () => {
     const def = REGION_DEFS['shotengai'];
     if (!def) throw new Error('no def');
     const costs: CpuCost[] = [];
@@ -143,9 +143,8 @@ describe('shotengai build', () => {
       try {
         expect(missingAnchors(def, built)).toEqual([]);
         expect(built.indoor).toBe(true);
-        const ids = (built.ambience ?? []).map((a) => a.id);
-        expect(ids.includes('sfx_amb_rain_glass_roof')).toBe(v.weather !== 'clear');
-        expect(ids.includes('sfx_roof_drip_puddle')).toBe(v.weather !== 'clear');
+        // P2B-018: the ambience (roof rain and pane drips in rain) is region data now: src/audio/ambienceData.test.ts.
+        expect(built.ambience ?? []).toEqual([]);
         expect(built.practicals.filter((p) => p.light).length).toBeLessThanOrEqual(12);
       } finally {
         built.dispose();

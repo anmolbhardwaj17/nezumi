@@ -980,10 +980,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     balanceLines,
     squeezeGaps: [CHEST_GAP],
     hideSpots: DEN_HIDE_SPOTS,
+    // P2B-018 (P2B-015 foley spots): the claws splash in the puddles (a little inside their drawn edge); foley only, the
+    // floor collider and the noise stay concrete.
+    foleySpots: puddleSpots.map((p) => ({ x: p.x, z: p.z, rx: p.rx * 0.85, rz: p.rz * 0.85, surface: 'water' as const })),
     // P2B-013: the den is a concrete and brick vault (long, dark reverb).
     reverb: 'vault',
-    // P2B-014: Hotaru Ramen's kitchen is overhead, heard muffled through the vault (regions.json ambience kitchen_above).
-    ambience: [{ id: 'sfx_amb_kitchen_above_hum', pos: [KITCHEN_PIPE.x, DEN.vaultTop + 0.8, KITCHEN_PIPE.z + 0.8], radius: 6 }],
+    // P2B-018: the den's ambience (the kitchen overhead, drips, the drain, the candle, traffic) is in src/data/ambience.json.
     // The brick and earth over the vault (the vault is a drawn shell with no collider): sound only.
     soundOccluders: [{ min: [DEN.x0 - 0.3, DEN.vaultTop, DEN.z0 - 0.3], max: [DEN.x1 + 0.3, DEN.vaultTop + 0.6, DEN.z1 + 0.3] }],
     indoor: true,

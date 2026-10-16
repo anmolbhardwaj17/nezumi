@@ -301,3 +301,99 @@ describe('AudioBus file loops (P2B-012)', () => {
     expect(vols[vols.length - 1]).toBeCloseTo(g1 / 2, 5);
   });
 });
+
+describe('conditions, rain and swells (P2B-018)', () => {
+  const RAIN: AmbienceSource = { id: 'sfx_amb_rain_on_window', pos: [0, 1, -2], radius: 6, rain: true };
+  const HUM: AmbienceSource = { id: 'sfx_amb_fridge_hum', pos: [1, 1, 0], radius: 4, gain: 0.5 };
+  const NEON: AmbienceSource = { id: 'sfx_amb_neon_buzz', pos: [-1, 2, 0], radius: 4, when: { time: ['night'] }, low: false };
+  const RUMBLE: AmbienceSource = { id: 'sfx_amb_train_rumble', pos: [40, 2, 0], radius: 60, bed: true, env: 'train' };
+  const loop = (m: AmbienceMixer, id: string) => m.probeLoops().find((l) => l.id === id && !l.leaving);
+
+  it('rain loops play at the weather rain level: 0 clear, 0.6 rain, 1.0 heavy rain', () => {
+    for (const [weather, level] of [['clear', 0], ['rain', 0.6], ['heavy_rain', 1]] as const) {
+      const { mixer, step } = rig(1);
+      mixer.setRegion('ramen_kitchen', [RAIN, HUM]);
+      mixer.setConditions('night', weather, false);
+      at(mixer, [0, 1, 0]);
+      step(1.5);
+      const l = loop(mixer, RAIN.id);
+      if (level === 0) expect(l).toBeUndefined();
+      else {
+        expect(l?.rain).toBeCloseTo(level, 6);
+        expect(l?.level).toBeCloseTo(level, 6);
+        expect(l?.gain).toBeCloseTo(distanceGain(2, 6) * level, 4);
+      }
+      // A base gain multiplies too.
+      expect(loop(mixer, HUM.id)?.gain).toBeCloseTo(distanceGain(Math.hypot(1, 0, 0), 4) * 0.5, 4);
+    }
+  });
+
+  it('a weather change eases the rain level (no jump), and clear fades the rain loop out', () => {
+    const { mixer, step } = rig(1);
+    mixer.setRegion('ramen_kitchen', [RAIN]);
+    mixer.setConditions('night', 'rain', false);
+    at(mixer, [0, 1, 0]);
+    step(1.5);
+    mixer.setConditions('night', 'heavy_rain', false);
+    let prev = loop(mixer, RAIN.id)?.rain ?? 0;
+    expect(prev).toBeCloseTo(0.6, 6);
+    for (let i = 0; i < 120; i++) {
+      step(1 / 60);
+      const r = loop(mixer, RAIN.id)?.rain ?? 0;
+      expect(r - prev).toBeLessThanOrEqual(0.25 / 60 + 1e-4);
+      expect(r).toBeGreaterThanOrEqual(prev);
+      prev = r;
+    }
+    step(2);
+    expect(loop(mixer, RAIN.id)?.rain).toBeCloseTo(1, 6);
+    mixer.setConditions('night', 'clear', false);
+    step(2);
+    expect(loop(mixer, RAIN.id)?.rain ?? 0).toBeGreaterThan(0.3);
+    step(3);
+    expect(loop(mixer, RAIN.id)).toBeUndefined();
+  });
+
+  it('a source fades out when its time stops matching, and Low leaves out what it marks', () => {
+    const { mixer, step } = rig(1);
+    mixer.setRegion('shotengai', [NEON, HUM]);
+    mixer.setConditions('night', 'clear', false);
+    at(mixer, [0, 1, 0]);
+    step(1.5);
+    expect(loop(mixer, NEON.id)).toBeDefined();
+    mixer.setConditions('dawn', 'clear', false);
+    step(1 / 60);
+    const leaving = mixer.probeLoops().find((l) => l.id === NEON.id);
+    expect(leaving?.leaving).toBe(true);
+    expect(leaving?.fade).toBeGreaterThan(0.9);
+    step(1);
+    expect(mixer.probeLoops().some((l) => l.id === NEON.id)).toBe(false);
+    mixer.setConditions('night', 'clear', true);
+    step(1.5);
+    expect(loop(mixer, NEON.id)).toBeUndefined();
+    expect(loop(mixer, HUM.id)).toBeDefined();
+    expect(mixer.activeSources().map((s) => s.id)).toEqual([HUM.id]);
+  });
+
+  it('a swell loop plays only while its envelope is up, at its value', () => {
+    const env = { v: 0 };
+    const t = { now: 0 };
+    const mixer = new AmbienceMixer({ backend: () => ({ set() {}, stop() {} }), volume: () => 1, now: () => t.now, envelope: (n) => (n === 'train' ? env.v : 0) });
+    mixer.setRegion('shotengai', [RUMBLE]);
+    mixer.setConditions('night', 'rain', false);
+    at(mixer, [2, 1, 0]);
+    const tick = (sec: number): void => {
+      for (let i = 0; i < Math.round(sec * 60); i++) {
+        t.now += 1 / 60;
+        mixer.update();
+      }
+    };
+    tick(1);
+    expect(loop(mixer, RUMBLE.id)).toBeUndefined();
+    env.v = 0.5;
+    tick(1.5);
+    expect(loop(mixer, RUMBLE.id)?.level).toBeCloseTo(0.5, 6);
+    env.v = 0;
+    tick(1.5);
+    expect(mixer.probeLoops().some((l) => l.id === RUMBLE.id)).toBe(false);
+  });
+});

@@ -5,7 +5,7 @@ import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, skipInReflections, type PuddleSpot } from '../../../render/puddle';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
-import type { AmbienceSpec, BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
+import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
@@ -85,7 +85,6 @@ const SHUTTER_TINTS = [0xffffff, 0xc8c4bc, 0xb8d0c4, 0xd8b8a8, 0xe0e4e8, 0xa8b0c
 
 async function build(ctx: BuildContext, variant: { time: string; weather: string; era: string }): Promise<BuiltRegion> {
   const day = variant.time === 'day';
-  const rainy = variant.weather === 'rain' || variant.weather === 'heavy_rain' || variant.weather === 'storm';
   const root = new THREE.Group();
   root.name = 'shotengai';
   const halves: Record<HalfId, THREE.Group> = { west: new THREE.Group(), east: new THREE.Group() };
@@ -805,21 +804,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     lantern_line: pose([5.0, 1.2, 2.0], [8.2, 2.1, -0.2]),
   };
 
-  const ambience: AmbienceSpec[] = [
-    { id: 'sfx_amb_vending_hum', pos: [6.1, 0.8, 3.2], radius: 5 },
-    // P2B-014: inside Hotaru Ramen behind its front (the north row): muffled through the wooden front and the shutters,
-    // clear in line with the doorway (scenario audio_occlusion).
-    { id: 'sfx_amb_ramen_shop_hum', pos: [RAMEN_DOOR_X, 1.3, -(SG.front + RAMEN.alcove - 0.35)], radius: 6 },
-    { id: 'sfx_amb_neon_buzz', pos: [18, 3.15, -3.8], radius: 6 },
-    { id: 'sfx_amb_pachinko', pos: [26, 1.2, -4.0], radius: 9 },
-    ...(rainy
-      ? [
-          { id: 'sfx_amb_rain_glass_roof' as const, pos: [10, 7.5, 0] as V3, radius: 30 },
-          { id: 'sfx_amb_rain_glass_roof' as const, pos: [30, 7.5, 0] as V3, radius: 30 },
-          ...BROKEN_PANES.map((p) => ({ id: 'sfx_roof_drip_puddle' as const, pos: [p.x, 0.1, p.z] as V3, radius: 3 })),
-        ]
-      : []),
-  ];
+  // P2B-018: the arcade's ambience (roof rain, pane drips, hums, pachinko, the train, a far bell, shutters, dawn birds) is
+  // in src/data/ambience.json.
 
   const lanternLight = practicals.find((p) => p.light?.name === 'lanterns');
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
@@ -870,7 +856,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2-172: the alley mouth is 1.4 m wide and the ramen doorway 0.9 m: walking in anywhere across them takes the link.
     linkRadius: { alley_mouth: 0.7, ramen_noren: 0.45 },
     interactables: [TOBACCO_DROP],
-    ambience,
     // P2B-013: a long covered hall with a glass roof.
     reverb: 'arcade',
     // Covered by the glass roof: no rain falls inside; the floor stays wet from the weather (wetness is the look's).

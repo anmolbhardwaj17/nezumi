@@ -2,6 +2,7 @@ import './debug/installRegistry';
 import * as THREE from 'three';
 import { assets, type AudioId } from './assets/registry';
 import { AudioBus } from './audio/audioBus';
+import { ambienceFor } from './audio/ambienceData';
 import { REVERB_FADE, offlineTail, type IrKind } from './audio/reverb';
 import type { MusicUpdate } from './audio/music';
 import { offlineMusicMix } from './audio/musicPlayer';
@@ -151,6 +152,8 @@ async function boot(): Promise<void> {
   const camPos: [number, number, number] = [0, 0, 0];
   game.addSystem(() => {
     audio.setLowQuality(render.quality.level === 'low');
+    // P2B-018: the region ambience follows the time of day and weather now (rain loops ease with the weather) and Low.
+    audio.setAmbienceConditions(render.variant.time, render.variant.weather, render.quality.level === 'low');
     world.camera.getWorldDirection(listenerDir);
     listenerFwd[0] = listenerDir.x;
     listenerFwd[1] = listenerDir.y;
@@ -171,9 +174,14 @@ async function boot(): Promise<void> {
   // title stops it (quit to title), leaving the title starts the loaded region's again.
   // P2B-013: the wet bus cross-fades to the new region's space: 0.6 s into or out of a connector, 1.0 s otherwise.
   const isConnector = (id: string | null): boolean => id !== null && CONNECTORS.some((c) => c.id === id);
+  // P2B-018: the region's authored beds, spots and one-shots (src/data/ambience.json) plus any its build lists.
+  const setRegionAmbience = (id: string): void => {
+    const a = ambienceFor(id, regions.ambience());
+    audio.setAmbience(id, a.loops, a.oneShots);
+  };
   let reverbRegion: string | null = null;
   game.bus.on('region:loaded', ({ id }) => {
-    if (game.scene !== 'title') audio.setAmbience(id, regions.ambience());
+    if (game.scene !== 'title') setRegionAmbience(id);
     audio.reverb.setSpace(regions.reverbSpace(), isConnector(id) || isConnector(reverbRegion) ? REVERB_FADE.connector : REVERB_FADE.region);
     reverbRegion = id;
   });
@@ -182,7 +190,7 @@ async function boot(): Promise<void> {
       audio.stopAmbience();
       audio.reverb.setSpace(null, REVERB_FADE.region);
     } else if (from === 'title' && regions.regionId && audio.ambience.regionId === null) {
-      audio.setAmbience(regions.regionId, regions.ambience());
+      setRegionAmbience(regions.regionId);
       audio.reverb.setSpace(regions.reverbSpace(), REVERB_FADE.region);
     }
   });
@@ -941,7 +949,9 @@ async function boot(): Promise<void> {
     render.render(dtMs / 1000, game.loop.simTime + alpha * game.loop.stepSec);
     // P2B-112: the render call is its own part (it can wait on a GPU shared with other pages), and audio is apart from pose.
     const tE = performance.now();
-    frameEnd(tE - now, { pre: tA - now, advance: tB - tA, pose: tP - tB, audio: tC - tP, ui: tD - tC, render: tE - tD });
+    // P2B-018: the ambience work done in this frame's sim steps (mixer, one-shot schedule) counts as audio, not advance.
+    const ambMs = Math.min(tB - tA, audio.takeStepMs());
+    frameEnd(tE - now, { pre: tA - now, advance: tB - tA - ambMs, pose: tP - tB, audio: tC - tP + ambMs, ui: tD - tC, render: tE - tD });
     debugFrameDone();
   });
 

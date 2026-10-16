@@ -9,7 +9,7 @@
  * Stingers are one-shots on the music channel (file or placeholder), no duck on themselves.
  */
 import { LIMITER, MusicDirector, ceiling, limiterTrim, syncOffset, trackData, type MusicVoice, type StingerPlay } from './music';
-import { MUSIC_RATE, STEM_SPECS, StemJob, STINGER_KINDS, barSeconds, isStemId, renderStinger, stingerKindOf, toBuffer, type StemId } from './placeholderMusic';
+import { MUSIC_RATE, STEM_PIECE, STEM_SPECS, StemJob, STINGER_KINDS, barSeconds, isStemId, renderStinger, stingerKindOf, toBuffer, type StemId, type StingerKind } from './placeholderMusic';
 
 export interface MusicHost {
   context: () => AudioContext | null;
@@ -19,10 +19,13 @@ export interface MusicHost {
   volume: () => number;
 }
 
-/** Time a stem render may take in one idle slice (ms). */
-const SLICE_MS = 3;
-/** Notes per render step inside a slice (a note is 0.05 to 1.5 ms). */
-const NOTES_PER_STEP = 2;
+/** Time a stem render may take in one idle slice (ms); the clock is read between pieces. */
+const SLICE_MS = 2.5;
+/**
+ * Work units (samples of a note partial) per render piece inside a slice (P2B-114: long notes are split, a full loop
+ * drone was one 5 to 15 ms piece), so a slice ends within a piece of SLICE_MS.
+ */
+const WORK_PER_STEP = STEM_PIECE;
 /** Gain smoothing time constant (s) for envelope updates. */
 const SMOOTH = 0.03;
 
@@ -53,6 +56,15 @@ export interface MusicCpu {
   renderMs: number;
   renderSliceMax: number;
   stemsRendered: number;
+  /**
+   * P2B-114: render slices since the reset, the median pieces a slice did, the longest slice's pieces, and the longest
+   * single piece (ms). A slice stops at the first piece past 2.5 ms, so a long slice that did fewer pieces than the median
+   * was waiting, not working.
+   */
+  slices: number;
+  slicePiecesMedian: number;
+  longestSlicePieces: number;
+  pieceMsMax: number;
 }
 
 export class MusicPlayer {
@@ -65,7 +77,7 @@ export class MusicPlayer {
   /** Context time of the current bed epoch's bar 1 (set when its first source starts). */
   private epochKey: number | null = null;
   private epochCtx: number | null = null;
-  private readonly cpu = { frames: 0, syncMs: 0, syncMax: 0, renderMs: 0, renderSliceMax: 0, stems: 0 };
+  private readonly cpu = { frames: 0, syncMs: 0, syncMax: 0, renderMs: 0, renderSliceMax: 0, stems: 0, slices: 0, slicePieces: [] as number[], longest: { ms: 0, pieces: 0 }, pieceMax: 0 };
 
   constructor(
     private readonly director: MusicDirector,
@@ -115,8 +127,15 @@ export class MusicPlayer {
     this.bufCtx = ctx;
     this.buffers.clear();
     this.stingerBufs = null;
-    // Stingers are short (at most 4.5 s): made in an idle moment once the context exists.
-    idle(() => this.stingerBuffers(ctx));
+    // Stingers are short (at most 4.5 s): made once the context exists, one per idle moment (P2B-114: the four at once
+    // were one 5 to 10 ms task).
+    const warm = (i: number): void => {
+      const k = STINGER_KINDS[i];
+      if (k === undefined || this.bufCtx !== ctx) return;
+      this.stingerBuffer(ctx, k);
+      idle(() => warm(i + 1));
+    };
+    idle(() => warm(0));
   }
 
   private start(ctx: AudioContext, v: MusicVoice, buf: AudioBuffer, file: boolean, now: number): Entry | undefined {
@@ -201,32 +220,45 @@ export class MusicPlayer {
         return;
       }
       const t0 = clock();
-      while (this.jobs.length > 0 && clock() - t0 < SLICE_MS) {
+      let pieces = 0;
+      let last = t0;
+      while (this.jobs.length > 0 && last - t0 < SLICE_MS) {
         const j = this.jobs[0] as { id: StemId; job: StemJob };
-        if (j.job.step(NOTES_PER_STEP)) {
+        pieces++;
+        if (j.job.step(WORK_PER_STEP)) {
           this.jobs.shift();
           this.buffers.set(j.id, { state: 'ready', buf: toBuffer(ctx, j.job.samples, MUSIC_RATE), file: false });
           this.cpu.stems++;
         }
+        const now = clock();
+        this.cpu.pieceMax = Math.max(this.cpu.pieceMax, now - last);
+        last = now;
       }
-      const ms = clock() - t0;
+      const ms = last - t0;
       this.cpu.renderMs += ms;
-      this.cpu.renderSliceMax = Math.max(this.cpu.renderSliceMax, ms);
+      this.cpu.slices++;
+      // P2B-114: each slice's pieces, so a check can tell a slice the page was kept from (few pieces, long wall time:
+      // another page or the GPU process had the core) from a slice that did too much work.
+      if (this.cpu.slicePieces.length < 4096) this.cpu.slicePieces.push(pieces);
+      if (ms > this.cpu.renderSliceMax) {
+        this.cpu.renderSliceMax = ms;
+        this.cpu.longest = { ms, pieces };
+      }
       this.pump(ctx);
     });
   }
 
-  private stingerBuffers(ctx: AudioContext): Map<string, AudioBuffer> {
-    if (this.stingerBufs && this.bufCtx === ctx) return this.stingerBufs;
-    const m = new Map<string, AudioBuffer>();
-    for (const k of STINGER_KINDS) {
+  /** A stinger's placeholder buffer, rendered on first use (or by the idle warm up). */
+  private stingerBuffer(ctx: AudioContext, k: StingerKind): AudioBuffer {
+    if (!this.stingerBufs || this.bufCtx !== ctx) this.stingerBufs = new Map();
+    let buf = this.stingerBufs.get(k);
+    if (!buf) {
       const t0 = clock();
-      const buf = toBuffer(ctx, renderStinger(k), MUSIC_RATE);
+      buf = toBuffer(ctx, renderStinger(k), MUSIC_RATE);
       this.cpu.renderMs += clock() - t0;
-      m.set(k, buf);
+      this.stingerBufs.set(k, buf);
     }
-    this.stingerBufs = m;
-    return m;
+    return buf;
   }
 
   /** Plays a stinger now: its delivered file, else its placeholder. Returns false when there is no context. */
@@ -249,8 +281,7 @@ export class MusicPlayer {
     if (b && b.state === 'ready') play(b.buf);
     else {
       const kind = stingerKindOf(s.id) ?? s.kind;
-      const buf = this.stingerBuffers(ctx).get(kind);
-      if (buf) play(buf);
+      play(this.stingerBuffer(ctx, kind));
     }
     return true;
   }
@@ -293,6 +324,10 @@ export class MusicPlayer {
       renderMs: Math.round(this.cpu.renderMs * 100) / 100,
       renderSliceMax: Math.round(this.cpu.renderSliceMax * 100) / 100,
       stemsRendered: this.cpu.stems,
+      slices: this.cpu.slices,
+      slicePiecesMedian: medianOf(this.cpu.slicePieces),
+      longestSlicePieces: this.cpu.longest.pieces,
+      pieceMsMax: Math.round(this.cpu.pieceMax * 100) / 100,
     };
   }
 
@@ -302,6 +337,10 @@ export class MusicPlayer {
     this.cpu.syncMax = 0;
     this.cpu.renderMs = 0;
     this.cpu.renderSliceMax = 0;
+    this.cpu.slices = 0;
+    this.cpu.slicePieces = [];
+    this.cpu.longest = { ms: 0, pieces: 0 };
+    this.cpu.pieceMax = 0;
   }
 }
 
@@ -336,6 +375,12 @@ function ceilingCurve(): Float32Array<ArrayBuffer> {
   for (let i = 0; i < n; i++) c[i] = ceiling(-1 + (2 * i) / (n - 1));
   curve = c;
   return c;
+}
+
+function medianOf(xs: readonly number[]): number {
+  if (xs.length === 0) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)] as number;
 }
 
 const clock = (): number => (typeof performance !== 'undefined' ? performance.now() : 0);

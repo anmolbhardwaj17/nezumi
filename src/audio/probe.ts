@@ -175,6 +175,9 @@ export interface ProbeLoop {
   fade?: number;
   leaving?: boolean;
   region?: string;
+  /** P2B-018: base gain x rain x swell (apart from distance and volumes); the rain level of a rain loop (else null). */
+  level?: number;
+  rain?: number | null;
 }
 
 export interface ProbeOneShot {
@@ -210,7 +213,17 @@ export interface ProbeState {
   };
   listener: ListenerPose;
   /** P2B-012: the ambience mixer's region and listener (the camera's position and horizontal view direction). */
-  ambience: { region: string | null; listener: { pos: Vec3Tuple; forward: Vec3Tuple } };
+  ambience: {
+    region: string | null;
+    listener: { pos: Vec3Tuple; forward: Vec3Tuple };
+    /** P2B-018 (see `audioBus.probeState`). */
+    conditions?: { time: string; weather: string; low: boolean; rain: number };
+    rain?: { weather: string; target: number; level: number };
+    active?: Array<{ id: string; key: string; inRange: boolean; playing: boolean; level: number }>;
+    oneShots?: Array<{ id: string; next: number | null; last: number | null; busyUntil: number; plays: number; skipped: number; min: number; max: number; dur: number }>;
+    swells?: Array<{ env: string; start: number; sec: number; value: number }>;
+    cpu?: { steps: number; msMean: number; msMax: number };
+  };
   loops: ProbeLoop[];
   oneShots: ProbeOneShot[];
   /** P2B-013: the wet bus (`ReverbBus.probe`): space, wet level, decay, IR in use, convolvers alive, fade. */
@@ -269,5 +282,5 @@ export interface ProbeMusic {
   ambienceDuckDb: number;
   stingers: Array<{ kind: string; id: string; t: number; sec: number }>;
   limiter: { threshold: number; ratio: number; trim: number; reduction: number | null };
-  cpu: { frames: number; msMean: number; syncMsMean: number; syncMsMax: number; renderMs: number; renderSliceMax: number; stemsRendered: number };
+  cpu: { frames: number; msMean: number; syncMsMean: number; syncMsMax: number; renderMs: number; renderSliceMax: number; stemsRendered: number; slices?: number; slicePiecesMedian?: number; longestSlicePieces?: number; pieceMsMax?: number };
 }
