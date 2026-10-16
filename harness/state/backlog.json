@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T01:38:57.249Z",
+  "updated": "2026-10-16T01:39:03.799Z",
   "phases": [
     {
       "id": "P0",
@@ -7194,13 +7194,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-012: the den region has no ambience specs (M01 is silent apart from the connector); kitchen rain_on_window radius is now 6 m. Playtest note: placeholders and mix balance need a listen.",
         "From P2B-015: foley spots (puddles, grates) exist only in shotengai; add them to the den and kitchen puddles. audio_foley gallop over walk margin is only 3.1 dB against a 3 dB check; watch for a flake."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T01:39:03.799Z"
     },
     {
       "id": "P2B-019",
@@ -7919,10 +7920,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-16T01:38:57.249Z"
+      "created": "2026-10-16T01:38:57.249Z",
+      "started": "2026-10-16T01:39:03.762Z"
     }
   ]
 }
