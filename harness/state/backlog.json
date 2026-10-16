@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T04:12:51.890Z",
+  "updated": "2026-10-16T04:40:17.126Z",
   "phases": [
     {
       "id": "P0",
@@ -7262,13 +7262,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-006: bake this region at night (and dawn where used) with bakelight.mjs: needs mergeStaticMeshes bake targets; props cast AO but are not baked (400 KB limit); adaptive density 20k triangle budget."
       ],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T03:20:48.057Z"
+      "started": "2026-10-16T03:20:48.057Z",
+      "done": "2026-10-16T04:40:17.068Z",
+      "summary": "Kitchen statics baked (92 KB) with probes, KITCHEN_LOOK, light colours and 4 bake fills, per-tube glass, steel 0.7 metal / 0.28 roughness, mop wet trail, warmer alcove, kitchen grade (green shadows, amber highs), ramen_kitchen_look scenario, STYLE_BIBLE kitchen section. Verifier on b527bb9: change clearly visible (diff 7.7 to 17.5 of 255, reproducible), means 0.189 to 0.207, under counter 0.189, darkest opening 0.102, cook silhouette readable, tube flickers, light gem unchanged by design, gpuCost within baseline + 1.5 ms, M02 M07 M10 ok, 2203 tests, quick OK.",
+      "commit": "7f9cc98"
     },
     {
       "id": "P2B-021",
@@ -7629,7 +7632,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2B-003: the before set (phase-P2) predates Anmol's 2026-10-15 texture uploads and P7-098; shotengai is about R+4 B-4 warmer at HEAD (lookproof diff up to 4.97). Re-shoot a before set at phase-P2 code with current art, or judge the final diff knowing this drift."
+        "From P2B-003: the before set (phase-P2) predates Anmol's 2026-10-15 texture uploads and P7-098; shotengai is about R+4 B-4 warmer at HEAD (lookproof diff up to 4.97). Re-shoot a before set at phase-P2 code with current art, or judge the final diff knowing this drift.",
+        "From P2B-020 verifier: kitchen_spawn right counter block reads as a flat dark-green mass (about 25% near black); the floor tiles stay warm beige against the green walls; kitchen Medium gpuCost margin about 0.35 ms under load, re-measure quiet in the final proof."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
