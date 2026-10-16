@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T18:18:39.791Z",
+  "updated": "2026-10-16T18:18:47.200Z",
   "phases": [
     {
       "id": "P0",
@@ -7686,8 +7686,8 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-003: the before set (phase-P2) predates Anmol's 2026-10-15 texture uploads and P7-098; shotengai is about R+4 B-4 warmer at HEAD (lookproof diff up to 4.97). Re-shoot a before set at phase-P2 code with current art, or judge the final diff knowing this drift.",
         "From P2B-020 verifier: kitchen_spawn right counter block reads as a flat dark-green mass (about 25% near black); the floor tiles stay warm beige against the green walls; kitchen Medium gpuCost margin about 0.35 ms under load, re-measure quiet in the final proof.",
@@ -7701,7 +7701,8 @@
         "From P2B-032: the bike headlight P2B-024 shaft shows as a large hard-edged disc in heavy-rain views facing the bike (glare_sg_bike_headlight on and off); look_proof/after was re-shot including glare (30 shots).",
         "From P2B-032 verifier: re-measure glarecheck --views alley_lamp --rounds 8 at low load; if over 0.1 ms on Medium, cut the soft-mode occlusion cost or restate the TECH cap; consider raising the alley lamp glare gain (barely visible at 1x, mean rise 0.001 of 0.03); dawn roof blooms a little blobby."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T18:18:47.200Z"
     },
     {
       "id": "P2B-099",
