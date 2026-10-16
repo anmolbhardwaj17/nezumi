@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T13:34:57.462Z",
+  "updated": "2026-10-16T13:41:03.359Z",
   "phases": [
     {
       "id": "P0",
@@ -7987,6 +7987,21 @@
       "done": "2026-10-16T02:30:16.839Z",
       "summary": "Stem notes render in resumable pieces (bit-identical output), 2.5 ms slices; audio_music_audible judges each frame's audio part against 40 ms and own work minus the render call against 100 ms (same rule as P2B-112). Builder: flakecheck audio_music_audible --runs 10 --jobs 4 10/10, longest slice 2.6 to 3.1 ms (was 7.3 to 19), CPU-unit test fails an unsplit render.",
       "commit": "ea8e0c4"
+    },
+    {
+      "id": "P2B-115",
+      "phase": "P2B",
+      "title": "Sweep 51b1b69: portrait_first_bark shot portrait_late_ready too dark (lightcheck FAIL)",
+      "desc": "SWEEP FAIL 51b1b69 (80 min, load up to 58): the only failure in the whole run is lightcheck on harness/reports/shots/portrait_late_ready.png from scenario portrait_first_bark. Likely from the P2B den look (darker brick falloff, grade contrast) or a flicker or sweep dark phase landing on the shot. Find which (bisect P2B-019, P2B-023, P2B-026 with ?grade=off and region('lightMotion') calm), and fix so the shot reads: lift the scene where the bark plays (a bake fill or framing), or hold the visual clock for the still; do not exempt it. Accept: --only portrait_first_bark passes 3 runs with every shot above the lightcheck floor and the portrait readable (Read); den look poses unchanged within 0.02; quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-16T13:41:03.354Z"
     }
   ]
 }
