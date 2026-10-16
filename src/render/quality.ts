@@ -54,14 +54,22 @@ export interface QualityPreset {
    * `none` nothing beyond the environment map.
    */
   reflections: ReflectionMode;
+  /**
+   * P2B-032 glare on bright lamps and the low sun (`src/render/glare.ts`, needs the AO's scene depth): `full` core, halo,
+   * streak and faint lens ghosts, up to 3 sources (High); `soft` a fainter core and halo, no streak or ghosts, 2 sources
+   * (Medium); `off` none (Low: no post stack).
+   */
+  glare: GlareMode;
 }
+
+export type GlareMode = 'off' | 'soft' | 'full';
 
 export type ReflectionMode = 'none' | 'cards' | 'ssr';
 
 export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
-  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, dripDrops: 12, steamPuffs: 24, lensDrops: 0, creatureShare: 0.2, ao: 'off', aoIntensity: 0, reflections: 'none' },
-  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, dripDrops: 32, steamPuffs: 64, lensDrops: 6, creatureShare: 0.6, ao: 'half', aoIntensity: 1.3, reflections: 'cards' },
-  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, dripDrops: 48, steamPuffs: 96, lensDrops: 8, creatureShare: 1, ao: 'half', aoIntensity: 1.3, reflections: 'ssr' },
+  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, dripDrops: 12, steamPuffs: 24, lensDrops: 0, creatureShare: 0.2, ao: 'off', aoIntensity: 0, reflections: 'none', glare: 'off' },
+  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, dripDrops: 32, steamPuffs: 64, lensDrops: 6, creatureShare: 0.6, ao: 'half', aoIntensity: 1.3, reflections: 'cards', glare: 'soft' },
+  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, dripDrops: 48, steamPuffs: 96, lensDrops: 8, creatureShare: 1, ao: 'half', aoIntensity: 1.3, reflections: 'ssr', glare: 'full' },
 };
 
 /** P2B-025: every particle cap of a preset by name (the rain's, the drips', the steam's, the lens drops'). */

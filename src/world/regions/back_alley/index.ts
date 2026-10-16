@@ -7,6 +7,7 @@ import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill } from '../../../render/bakeData';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
+import type { GlareSource } from '../../../render/glare';
 import type { DripEmitter } from '../../../render/drips';
 import { lightMotionFor, quadCard } from '../../../render/lightMotion';
 import { tvStealth } from '../../../render/flicker';
@@ -90,6 +91,15 @@ const HALF_PI = Math.PI / 2;
 export const BACK_ALLEY_VOLUMES = {
   door: { shape: 'cone', dir: [0, -1, 0.14], length: 2.6, radius: [0.1, 1.0], color: 0xffa24c, strength: 0.5, fade: [0.04, 0.05], noise: { scale: 1.8, scroll: [0.01, -0.06, 0.02], amount: 0.5 }, moteBand: [0.35, 0.95], motes: 1 },
 } satisfies Record<string, Omit<LightVolume, 'id' | 'from'>>;
+
+/**
+ * P2B-032 glare (render only, `src/render/glare.ts`): the sodium bulb under the door lamp's shade (strongest looking up from
+ * the stoop) and the cold street lamp past the east end (a bare head on a pole: the same all round, fainter).
+ */
+export const BACK_ALLEY_GLARE = {
+  door: { kind: 'point', color: 0xffa24c, strength: 0.8, axis: [0, -1, 0.15], spread: [0.5, -0.2], side: 0.3, clear: 0.5, size: 0.05 },
+  street: { kind: 'point', color: 0xcfe0ff, strength: 0.45, clear: 0.5, size: 0.07 },
+} satisfies Record<string, Omit<GlareSource, 'id' | 'at'>>;
 
 export const BACK_ALLEY_LOOK = {
   aoScale: 1.5,
@@ -584,13 +594,16 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-024: the sodium cone from the lamp's shade down over the stoop and the door (in rain it is full of drops); it
   // follows the lamp's light, so by day it is gone.
   const volumes: LightVolume[] = day ? [] : [{ id: 'alley_door_lamp', ...BACK_ALLEY_VOLUMES.door, from: [KITCHEN_DOOR_X, 2.4, BA.zN + 0.42], light: doorLamp, lightBase: 14 }];
+  // P2B-032: the door lamp's bulb glares by night and dusk (it follows the lamp's light, so by day it is gone).
+  const glare: GlareSource[] = day ? [] : [{ id: 'alley_door_lamp', ...BACK_ALLEY_GLARE.door, at: [KITCHEN_DOOR_X, 2.41, BA.zN + 0.42], light: doorLamp, lightBase: 14 }];
   addLight('arcade_spill', [0.75, 1.5, -0.1], 0xffb36a, 4.0, 4.5, 0.6);
   // The warm window high over the vent lights the line and AC4 from above; the TV flickers cold blue over the stairs.
   addLight('warm_window', [6.6, 3.0, 0.7], 0xff9e5a, 5.0, 6.0, 0.5);
   const tvLight = addLight('tv_flicker', [17.0, 3.0, 0.7], 0x7a9aff, 5.0, 7.0, 0.5);
   // A bulkhead lamp on the stairs' landing wall, the street lamp past the east end, the teal glow in the broken vent.
   addLight('stairs_bulkhead', [12.2, STAIR_LANDING_Y + 0.9, 1.1], lookOn ? L.colors.bulkhead : 0xffe2b0, 7.0, 6.5, 0.3);
-  addLight('street_lamp', [BA.x1 + 0.6, 3.6, 0.2], lookOn ? L.colors.street : 0xffa04a, day ? 2 : 16, 11, 0.1, 1.5);
+  const streetLamp = addLight('street_lamp', [BA.x1 + 0.6, 3.6, 0.2], lookOn ? L.colors.street : 0xffa04a, day ? 2 : 16, 11, 0.1, 1.5);
+  if (!day) glare.push({ id: 'alley_street_lamp', ...BACK_ALLEY_GLARE.street, at: [BA.x1 + 0.6, 3.62, 0.25], light: streetLamp, lightBase: 16 });
   // P2-025: out over the alley, 0.3 m off the (deeper) ledge's front edge: the rats stand on the ledge, a practical closer than
   // 0.3 m burns them teal white.
   addLight('vent_teal', [VENT.x, VENT_SILL.top + 0.32, VENT_SILL.z0 - 0.3], 0x2ee6d6, 1.0, 1.8, 0.8);
@@ -809,6 +822,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     reflectionCards,
     // P2B-024: the door lamp's sodium cone with dust motes (Medium and High).
     volumes,
+    // P2B-032: glare on the door lamp's sodium bulb and the street lamp's head (Medium fainter, High with ghosts).
+    glare,
     // P2B-026: the TV's flicker and the headlight sweeps across the alley mouth.
     lightMotion: motion,
     wind,

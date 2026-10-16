@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { Practical } from '../render/materials';
 import type { ReflectionCardSpec } from '../render/reflectionCards';
 import type { LightVolume } from '../render/volumes';
+import type { GlareSource } from '../render/glare';
 import type { DripEmitter } from '../render/drips';
 import type { LightMotionSet } from '../render/lightMotion';
 import type { WindSet } from '../render/wind';
@@ -204,6 +205,12 @@ export interface BuiltRegion {
    * only: they never reach the light gem. At most `VOLUME_MAX_REGION`; a region picks them per variant (time of day).
    */
   volumes?: LightVolume[];
+  /**
+   * P2B-032: glare sources (`src/render/glare.ts`): the bright lamps and the low sun a camera may look into, each a point
+   * (or the sun's direction), a colour, a strength and the axis a lamp shines along. Drawn as a faint screen space glare,
+   * occlusion tested on the scene depth (High with ghosts, Medium fainter, Low none). Render only.
+   */
+  glare?: GlareSource[];
   /**
    * P2B-025: leaks that drip (`src/render/drips.ts`): a broken roof pane, a gutter, an AC unit's drip pan, a pipe joint.
    * Drawn as one instanced draw (falling drops, splash rings, trickles in heavy rain), capped by the preset's `dripDrops`;

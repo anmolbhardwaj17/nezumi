@@ -143,6 +143,7 @@
     { "path": "src/render/lensDrops.ts", "scenarios": ["atmosphere", "atmosphere_reduced_motion", "atmosphere_low", "ui_quality_switch"] },
     { "path": "src/world/prefabs/steam.ts", "scenarios": ["atmosphere", "atmosphere_low"] },
     { "path": "src/render/volumes.ts", "scenarios": ["volumes", "volumes_low", "volumes_high", "ui_quality_switch", "region_leak", "shotengai_bike_patrol"] },
+    { "path": "src/render/glare.ts", "scenarios": ["glare", "glare_medium", "glare_low", "ui_quality_switch", "region_leak", "shotengai_bike_patrol"] },
     { "path": "src/render/puddle", "scenarios": ["shotengai_high_puddle", "shotengai_heavy_rain", "back_alley_rain_views", "reflections_high", "reflections_medium"] },
     { "path": "src/render/", "scenarios": ["test_street_day", "den_night_rain", "den_day", "rat_front_night_den", "back_alley_night_views", "shotengai_west_night_views", "ui_quality_switch", "camera_den"] },
 

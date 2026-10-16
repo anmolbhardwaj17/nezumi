@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T15:22:52.286Z",
+  "updated": "2026-10-16T15:46:25.105Z",
   "phases": [
     {
       "id": "P0",
@@ -3725,7 +3725,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "2026-10-14 P2B plan: light shafts and dust motes (P2B-024), drips, steam and camera raindrops (P2B-025) and subtle glare (P2B-032, stretch) are done for Chapter 1 in P2B. Still here: sun flare on day missions, the scripted weather change step (setWeather), and the same effects for later chapters' regions."
+        "2026-10-14 P2B plan: light shafts and dust motes (P2B-024), drips, steam and camera raindrops (P2B-025) and subtle glare (P2B-032, stretch) are done for Chapter 1 in P2B. Still here: sun flare on day missions, the scripted weather change step (setWeather), and the same effects for later chapters' regions.",
+        "P2B-032 (2026-10-16) moved the Chapter 1 glare slice here into P2B: screen space glare and faint lens ghosts on bright lamps (alley sodium and street lamps, the arcade pendants, the bicycle headlight) and the low dawn sun through the arcade roof glass, depth occlusion tested, High full, Medium soft, Low none. Still in P7: sun flare on day missions, the scripted weather change step (setWeather: rain starting and stopping, fog rolling in), and these effects for later chapters' regions."
       ],
       "created": "2026-10-08T21:07:23.094Z"
     },

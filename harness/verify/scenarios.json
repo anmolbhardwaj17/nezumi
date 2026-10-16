@@ -9894,6 +9894,52 @@
    "_note": "P2B-024 on Low: no volume effect and no motes (region('volumes') active 0, motes drawn 0)."
   },
   {
+   "name": "glare",
+   "lockstep": true,
+   "quality": "high",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/glare.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2B-032 glare on High at rat height, each view shot twice on one held step: glare_<view> with the glare and glare_<view>__off pinned off (region('glare', {on: false})), so the pair differs by the glare alone (glarecheck.mjs --shots: mean rise at most 0.03). Views: the alley's sodium door lamp (M05), the same lamp in the open beside a hanging shirt and behind it (occlusion: vis over 0.8, then under 0.25), a sodium pendant in the arcade (M04), the sunlit roof panes at dawn (M06), the bicycle patrol's headlight (M09, staged spawn). Checks: mode full with ghosts and the streak, at most 3 sources, the light gem identical with the glare on and off, and with the no flashing setting a steady glare (40 running frames, gain x vis range under 5 percent)."
+  },
+  {
+   "name": "glare_medium",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/glare.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2B-032 on Medium: the same views (glare_<view>_medium pairs); mode soft, no ghosts or streak (probe flags), at most 2 sources, occlusion and steady checks as on High."
+  },
+  {
+   "name": "glare_low",
+   "lockstep": true,
+   "quality": "low",
+   "query": "glareviews=alley_lamp,sg_night_lamp",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/glare.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2B-032 on Low: no glare effect built and nothing drawn (region('glare') built false, active 0)."
+  },
+  {
    "name": "atmosphere",
    "lockstep": true,
    "quality": "medium",

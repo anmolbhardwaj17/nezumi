@@ -17,6 +17,7 @@ import { RainFx } from './weather';
 import { atmosphereClock, atmosphereInfo, atmospherePin, atmosphereSetsIn, updateAtmosphere } from './atmosphere';
 import { LENS_MAX, lensDropsAt, lensWeatherOn, type LensDrop } from './lensDrops';
 import { MOTES_PER_PRESET } from './volumes';
+import { GLARE_SOURCES, glareFrameInfo, glareSources, glareTune, updateGlare, type GlareDrawn } from './glare';
 import { lightMotionCalm } from './lightMotion';
 import { windEnv } from './wind';
 import { reflectWet } from './ssrMarker';
@@ -364,6 +365,39 @@ export class RenderSystem {
       motes: { drawn: i.motesDrawn, cap: i.motesCap, perPreset: i.on ? Math.min(i.motesDrawn, i.motesCap) : 0 },
       drawCalls: i.drawCalls,
       volumes: this.scene ? volumeStatus(this.scene) : [],
+    };
+  }
+
+  /** P2B-032 debug pin of the glare: false holds it off (the same page A/B), null lets the preset decide. */
+  private glarePin: boolean | null = null;
+
+  /**
+   * Debug (P2B-032, `region('glare', {on, tune})`): pins the glare off (false) or back to the preset (null or true), and
+   * reports what the last frame drew with each slot's eased occlusion read back from the GPU (`vis`, 0 hidden .. 1 clear).
+   */
+  debugGlare(opts: { on?: boolean | null; tune?: { strength?: number } } = {}): { preset: string; mode: string; built: boolean; ghosts: boolean; streak: boolean; maxSources: number; pin: boolean | null; on: boolean; calm: boolean; candidates: number; active: number; drawn: Array<GlareDrawn & { vis: number | null }>; estimate: number; scale: number; sources: ReturnType<typeof glareSources> } {
+    if (opts.on !== undefined) this.glarePin = opts.on === true ? null : opts.on;
+    if (opts.tune && typeof opts.tune.strength === 'number') glareTune.strength = opts.tune.strength;
+    const fx = this.post?.glare ?? null;
+    const vis = fx && fx.count > 0 ? fx.readVisibility() : [];
+    const i = glareFrameInfo;
+    const mode = fx ? fx.mode : 'off';
+    return {
+      preset: this.quality.level,
+      mode,
+      built: fx !== null,
+      ghosts: mode === 'full',
+      streak: mode === 'full',
+      maxSources: GLARE_SOURCES[mode],
+      pin: this.glarePin,
+      on: i.on,
+      calm: i.calm,
+      candidates: i.candidates,
+      active: i.active,
+      drawn: i.drawn.map((d) => ({ ...d, vis: vis[d.slot] ?? null })),
+      estimate: i.estimate,
+      scale: i.scale,
+      sources: this.scene ? glareSources(this.scene) : [],
     };
   }
 
@@ -1158,6 +1192,15 @@ export class RenderSystem {
       pin: this.volumesPin,
       occ: occluderLine(),
       bufferHeight: this.renderer.getDrawingBufferSize(this.bufScratch).y,
+    });
+    // P2B-032: glare on the brightest lamps (and the low sun) on screen, occlusion tested on the scene depth.
+    updateGlare(scene, camera, this.post?.glare ?? null, {
+      dt,
+      quality: this.quality,
+      exposure: this.renderer.toneMappingExposure,
+      fogDensity: fog && fog.isFogExp2 ? fog.density : 0,
+      calm: !this.lightningEnabled || this.reducedMotion,
+      pin: this.glarePin,
     });
     // P2B-025: the region's drips and steam (one draw each, capped by the preset) and the drops on the lens.
     updateAtmosphere(scene, camera, {

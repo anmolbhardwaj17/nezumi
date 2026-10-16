@@ -54,6 +54,7 @@ import { createBakeHook } from './render/bake';
 import { createProbeHook } from './render/probes';
 import { createReflectionCardHook } from './render/reflectionCards';
 import { createVolumeHook } from './render/volumes';
+import { createGlareHook } from './render/glare';
 import { createAtmosphereHook } from './render/atmosphere';
 import { createCreatureHook } from './world/creatures/creatureSet';
 import { lightMotionSync } from './render/lightMotion';
@@ -139,6 +140,8 @@ async function boot(): Promise<void> {
   regions.addBuildHook(createReflectionCardHook(() => render.quality));
   // P2B-024: the region's light shafts and dust motes (drawn on Medium and High).
   regions.addBuildHook(createVolumeHook(() => render.quality));
+  // P2B-032: the region's glare sources (data only; the glare effect lives in the post stack).
+  regions.addBuildHook(createGlareHook());
   // P2B-025: the region's drips and steam (one draw each).
   regions.addBuildHook(createAtmosphereHook(() => render.quality));
   // P2B-028: the region's small creatures (moths at the lamps, cockroaches on the floor; at most two draws).

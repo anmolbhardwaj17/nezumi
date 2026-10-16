@@ -8,6 +8,7 @@ import { createPuddleSet, skipInReflections, type PuddleSpot } from '../../../re
 import { addBakeFill } from '../../../render/bakeData';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
+import type { GlareSource } from '../../../render/glare';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
@@ -150,6 +151,18 @@ export const SHOTENGAI_VOLUMES = {
   /** Dawn shaft centres along the arcade (between the trusses, in the west half and the first east bays). */
   sunXs: [6.0, 10.0, 14.0, 22.0],
 } as const satisfies { lamp: Omit<LightVolume, 'id' | 'from'>; sun: Omit<LightVolume, 'id' | 'from' | 'dir'>; sunXs: readonly number[] };
+
+/**
+ * P2B-032 glare (render only, `src/render/glare.ts`): each sodium pendant's bulb (strongest from under the shade, a third
+ * of it from the side) and, at dawn, the sunlit roof panes where each sun shaft comes through the south slope's glass. The
+ * sun itself (32 degrees up) is always behind the south facade from the arcade floor (its eave is 41 degrees up from the
+ * north shutters), so the dawn glare is the low sun through the glass: brightest looking up along a shaft, never faded by
+ * distance (sunlit glass is as bright from anywhere), hidden by the trusses and purlins (the glass writes no depth).
+ */
+export const SHOTENGAI_GLARE = {
+  lamp: { kind: 'point', color: 0xffa24c, strength: 0.75, axis: [0, -1, 0], spread: [0.55, -0.15], side: 0.35, clear: 0.5, size: 0.06 },
+  sun: { kind: 'point', color: 0xffd2a0, strength: 0.75, spread: [0.92, 0.55], side: 0.3, clear: 0.6, size: 0.5, near: 30, spreadScale: 1.2 },
+} as const satisfies { lamp: Omit<GlareSource, 'id' | 'at'>; sun: Omit<GlareSource, 'id' | 'at' | 'axis'> };
 
 /** P2B-021: base vertex density of the bake per surface (m; `bakeTessOf`). Rebake after a change (`bakelight.mjs shotengai`). */
 export const SHOTENGAI_BAKE_TESS = { floor: 1.0, upper: 2.5, street: 2.5, front: 1.2 } as const;
@@ -846,8 +859,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     return light;
   };
   const volumes: LightVolume[] = [];
+  const glare: GlareSource[] = [];
   for (const l of SODIUM_LAMPS) {
     const light = addLight(`sodium_${l.x}`, [l.x, l.y - 0.1, l.z], 0xffa04a, day ? 2 : 13, 12, 0.15, 1.5);
+    // P2B-032: the bulb's glare follows the lamp's light (faint at dawn, gone by day).
+    glare.push({ id: `sg_lamp_${l.x}`, ...SHOTENGAI_GLARE.lamp, at: [l.x, l.y + 0.06, l.z], light, lightBase: 13 });
     // P2B-024: at night each pendant's cone of sodium light down to the tile (it follows the lamp's light).
     if (variant.time === 'night') volumes.push({ id: `sg_lamp_${l.x}`, ...SHOTENGAI_VOLUMES.lamp, from: [l.x, l.y + 0.07, l.z], light, lightBase: 13 });
   }
@@ -861,6 +877,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const slope = new THREE.Vector3(0, roofY(SG.wall) - roofY(0), SG.wall).normalize();
     for (const x of SHOTENGAI_VOLUMES.sunXs) {
       volumes.push({ id: `sg_sun_${x}`, ...SHOTENGAI_VOLUMES.sun, from: [x, roofY(zc) - 0.15, zc], dir: sun, up: [slope.x, slope.y, slope.z] });
+      // P2B-032: the sunlit pane where the shaft comes through the glass, glaring down along the light's travel.
+      glare.push({ id: `sg_sun_${x}`, ...SHOTENGAI_GLARE.sun, at: [x, roofY(zc) + 0.05, zc], axis: sun });
     }
   }
   // Out in the arcade, 1.5 m off the machines and the floor (the panels glow by themselves): closer, its specular burnt hot
@@ -1096,6 +1114,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     reflectionCards,
     // P2B-024: the pendants' cones at night, the sun shafts through the roof glass at dawn, with dust motes (Medium and High).
     volumes,
+    // P2B-032: glare on the pendants' bulbs and, at dawn, the sun through the roof glass (Medium fainter, High with ghosts).
+    glare,
     // P2B-026: neon buzz, the failing vending display, the train's light through the roof glass.
     lightMotion: motion,
     wind,

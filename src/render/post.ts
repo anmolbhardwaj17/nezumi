@@ -22,6 +22,7 @@ import { skipInReflections } from './puddle';
 import { GradeEffect, type GradeRuntime } from './gradePass';
 import { VolumeEffect } from './volumes';
 import { LensDropEffect } from './lensDrops';
+import { GlareEffect } from './glare';
 
 /** Flashback grade: maps luminance onto the sepia_dark to sepia_light ramp from STYLE_BIBLE. */
 class SepiaGradeEffect extends Effect {
@@ -115,6 +116,8 @@ export class PostStack {
   readonly volumes: VolumeEffect | null;
   /** P2B-025 raindrops on the camera lens (presets with a `lensDrops` cap), null otherwise. */
   readonly lens: LensDropEffect | null;
+  /** P2B-032 glare on bright lamps and the low sun (needs the scene depth the AO reads; `quality.glare`), null otherwise. */
+  readonly glare: GlareEffect | null;
   private ssrSkip: (() => void) | null = null;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset, aoOverride: AoMode | null = null, gradeLuts: GradeRuntime | null = null) {
@@ -148,6 +151,10 @@ export class PostStack {
     // and the tone map, so they never bloom; with no drop (`dropCount` 0) a pixel pays one branch.
     this.lens = quality.lensDrops > 0 ? new LensDropEffect() : null;
     if (this.lens) first.push(this.lens);
+    // P2B-032: the glare is a lens effect too: after the drops (on top of what the lens sees), before the bloom reads
+    // anything and before the tone map (ACES rolls it off: it never clips to white). Its occlusion reads the scene depth.
+    this.glare = this.ao && quality.glare !== 'off' ? new GlareEffect(quality.glare, null) : null;
+    if (this.glare) first.push(this.glare);
     // P2B-010: the grade LUT right after the tone map (it works on display values, the sepia and vignette after it as before).
     this.lut = gradeLuts ? new GradeEffect(gradeLuts.identityTexture) : null;
     const graded: Effect[] = this.lut ? [tone, this.lut] : [tone];
@@ -170,6 +177,7 @@ export class PostStack {
       this.composer.inputBuffer.dispose();
       this.ao.pass.setSceneDepth(depth);
       this.volumes?.set('tDepth', depth);
+      this.glare?.setDepth(depth);
       this.ao.pass.setScene(scene);
       this.composer.addPass(this.ao.pass);
       if (this.ssr) {

@@ -1,0 +1,624 @@
+{
+  "measuredAt": "2026-10-16T15:53:37.562Z",
+  "commit": "3855fd1",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "uptimeAtStart": "21:23  up 14 days, 21:05, 4 users, load averages: 2.58 6.43 7.26",
+  "loadAtStart": 2.582,
+  "rows": [
+    {
+      "view": "den",
+      "preset": "medium",
+      "mode": "soft",
+      "on": 4.486,
+      "off": 4.459,
+      "delta": 0.027,
+      "cap": 0.1,
+      "callsAdded": 0,
+      "texDeltaMB": 0,
+      "drawn": [],
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.469,
+          "spread": 0.009,
+          "drawCalls": 145,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 228.7,
+          "load": 2.793
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.459,
+          "spread": 0.011,
+          "drawCalls": 145,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 228.7,
+          "load": 2.889
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.481,
+          "spread": 0.018,
+          "drawCalls": 145,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 228.7,
+          "load": 2.889
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.459,
+          "spread": 0.012,
+          "drawCalls": 145,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 228.7,
+          "load": 2.898
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.488,
+          "spread": 0.023,
+          "drawCalls": 145,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 228.7,
+          "load": 2.906
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.459,
+          "spread": 0.014,
+          "drawCalls": 145,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 228.7,
+          "load": 2.913
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.506,
+          "spread": 0.014,
+          "drawCalls": 145,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 228.7,
+          "load": 2.92
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    },
+    {
+      "view": "den",
+      "preset": "high",
+      "mode": "full",
+      "on": 8.024,
+      "off": 8.028,
+      "delta": -0.004,
+      "cap": 0.3,
+      "callsAdded": 0,
+      "texDeltaMB": 0,
+      "drawn": [],
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 8.025,
+          "spread": 0.016,
+          "drawCalls": 239,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 313.9,
+          "load": 2.926
+        },
+        {
+          "label": "off",
+          "gpuCost": 8.012,
+          "spread": 0.019,
+          "drawCalls": 239,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 313.9,
+          "load": 2.777
+        },
+        {
+          "label": "on",
+          "gpuCost": 8.031,
+          "spread": 0.007,
+          "drawCalls": 239,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 313.9,
+          "load": 2.795
+        },
+        {
+          "label": "off",
+          "gpuCost": 8.034,
+          "spread": 0.014,
+          "drawCalls": 239,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 313.9,
+          "load": 2.891
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.994,
+          "spread": 0.01,
+          "drawCalls": 239,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 313.9,
+          "load": 2.819
+        },
+        {
+          "label": "off",
+          "gpuCost": 8.038,
+          "spread": 0.012,
+          "drawCalls": 239,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 313.9,
+          "load": 2.673
+        },
+        {
+          "label": "on",
+          "gpuCost": 8.047,
+          "spread": 0.014,
+          "drawCalls": 239,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 313.9,
+          "load": 2.619
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    },
+    {
+      "view": "shotengai_west",
+      "preset": "medium",
+      "mode": "soft",
+      "on": 5.033,
+      "off": 4.992,
+      "delta": 0.041,
+      "cap": 0.1,
+      "callsAdded": 1,
+      "texDeltaMB": 0,
+      "drawn": [
+        "sg_lamp_15",
+        "sg_lamp_25"
+      ],
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 5.028,
+          "spread": 0.016,
+          "drawCalls": 219,
+          "mode": "soft",
+          "active": 2,
+          "drawn": [
+            "sg_lamp_15",
+            "sg_lamp_25"
+          ],
+          "textureMB": 251,
+          "load": 2.979
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.981,
+          "spread": 0.007,
+          "drawCalls": 218,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 251,
+          "load": 2.98
+        },
+        {
+          "label": "on",
+          "gpuCost": 5.028,
+          "spread": 0.018,
+          "drawCalls": 219,
+          "mode": "soft",
+          "active": 2,
+          "drawn": [
+            "sg_lamp_15",
+            "sg_lamp_25"
+          ],
+          "textureMB": 251,
+          "load": 2.98
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.994,
+          "spread": 0.011,
+          "drawCalls": 218,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 251,
+          "load": 3.222
+        },
+        {
+          "label": "on",
+          "gpuCost": 5.041,
+          "spread": 0.01,
+          "drawCalls": 219,
+          "mode": "soft",
+          "active": 2,
+          "drawn": [
+            "sg_lamp_15",
+            "sg_lamp_25"
+          ],
+          "textureMB": 251,
+          "load": 2.963
+        },
+        {
+          "label": "off",
+          "gpuCost": 5,
+          "spread": 0.012,
+          "drawCalls": 218,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 251,
+          "load": 2.886
+        },
+        {
+          "label": "on",
+          "gpuCost": 5.034,
+          "spread": 0.015,
+          "drawCalls": 219,
+          "mode": "soft",
+          "active": 2,
+          "drawn": [
+            "sg_lamp_15",
+            "sg_lamp_25"
+          ],
+          "textureMB": 251,
+          "load": 2.735
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    },
+    {
+      "view": "back_alley",
+      "preset": "medium",
+      "mode": "soft",
+      "on": 4.015,
+      "off": 3.976,
+      "delta": 0.039,
+      "cap": 0.1,
+      "callsAdded": 1,
+      "texDeltaMB": 0,
+      "drawn": [
+        "alley_door_lamp"
+      ],
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.059,
+          "spread": 0.007,
+          "drawCalls": 136,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.676
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.969,
+          "spread": 0.014,
+          "drawCalls": 135,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 2.542
+        },
+        {
+          "label": "on",
+          "gpuCost": 4,
+          "spread": 0.015,
+          "drawCalls": 136,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.338
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.975,
+          "spread": 0.019,
+          "drawCalls": 135,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 2.338
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.997,
+          "spread": 0.01,
+          "drawCalls": 136,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.471
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.984,
+          "spread": 0.019,
+          "drawCalls": 135,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 2.513
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.003,
+          "spread": 0.005,
+          "drawCalls": 136,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.471
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    },
+    {
+      "view": "alley_lamp",
+      "preset": "medium",
+      "mode": "soft",
+      "on": 4.169,
+      "off": 4.12,
+      "delta": 0.049,
+      "cap": 0.1,
+      "callsAdded": 1,
+      "texDeltaMB": 0,
+      "drawn": [
+        "alley_door_lamp"
+      ],
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.241,
+          "spread": 0.015,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.593
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.122,
+          "spread": 0.014,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 2.625
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.15,
+          "spread": 0.014,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.625
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.116,
+          "spread": 0.013,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 2.655
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.147,
+          "spread": 0.014,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.683
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.122,
+          "spread": 0.021,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 2.628
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.138,
+          "spread": 0.008,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.628
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    },
+    {
+      "view": "sg_dawn_roof",
+      "preset": "high",
+      "mode": "full",
+      "on": 7.869,
+      "off": 7.602,
+      "delta": 0.266,
+      "cap": 0.3,
+      "callsAdded": 1,
+      "texDeltaMB": 0,
+      "drawn": [
+        "sg_sun_14",
+        "sg_sun_10",
+        "sg_sun_6"
+      ],
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 7.841,
+          "spread": 0.009,
+          "drawCalls": 215,
+          "mode": "full",
+          "active": 3,
+          "drawn": [
+            "sg_sun_14",
+            "sg_sun_10",
+            "sg_sun_6"
+          ],
+          "textureMB": 334.2,
+          "load": 2.912
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.613,
+          "spread": 0.013,
+          "drawCalls": 214,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 334.2,
+          "load": 3.079
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.878,
+          "spread": 0.009,
+          "drawCalls": 215,
+          "mode": "full",
+          "active": 3,
+          "drawn": [
+            "sg_sun_10",
+            "sg_sun_14",
+            "sg_sun_6"
+          ],
+          "textureMB": 334.2,
+          "load": 3.073
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.594,
+          "spread": 0.013,
+          "drawCalls": 214,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 334.2,
+          "load": 3.067
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.875,
+          "spread": 0.016,
+          "drawCalls": 215,
+          "mode": "full",
+          "active": 3,
+          "drawn": [
+            "sg_sun_10",
+            "sg_sun_14",
+            "sg_sun_6"
+          ],
+          "textureMB": 334.2,
+          "load": 2.983
+        },
+        {
+          "label": "off",
+          "gpuCost": 7.6,
+          "spread": 0.013,
+          "drawCalls": 214,
+          "mode": "full",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 334.2,
+          "load": 2.984
+        },
+        {
+          "label": "on",
+          "gpuCost": 7.881,
+          "spread": 0.011,
+          "drawCalls": 215,
+          "mode": "full",
+          "active": 3,
+          "drawn": [
+            "sg_sun_10",
+            "sg_sun_14",
+            "sg_sun_6"
+          ],
+          "textureMB": 334.2,
+          "load": 2.745
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    }
+  ],
+  "uptimeAtEnd": "21:27  up 14 days, 21:09, 4 users, load averages: 2.74 4.60 6.28",
+  "loadAtEnd": 2.745
+}

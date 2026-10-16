@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CARRIED_DECAY } from '../../render/lightingRig';
 import { attachVolume, type LightVolume } from '../../render/volumes';
+import { attachGlare, type GlareSource } from '../../render/glare';
 import type { Vec3Tuple } from '../../core/events';
 import { BicycleRig } from '../human/bikeRig';
 import { BIKE } from '../human/bikeSpec';
@@ -46,6 +47,9 @@ export const HEADLIGHT: Partial<FlashlightSpec> = {
  */
 export const HEADLIGHT_VOLUME = { shape: 'cone', dir: [0, 0, 1], length: 3.4, radius: [0.03, 1.15], aspect: 0.75, color: 0xffd9a0, strength: 0.4, fade: [0.04, 0.45], noise: { scale: 2.2, scroll: [0, -0.02, 0.04], amount: 0.35 }, motes: 0 } as const satisfies Omit<LightVolume, 'id' | 'from'>;
 
+/** P2B-032: the headlight's glare at its lens, strong only looking into the beam (a little from its side). */
+export const HEADLIGHT_GLARE = { kind: 'point', color: 0xffe2b8, strength: 1.0, axis: [0, 0, 1], spread: [0.9, 0.35], side: 0.06, clear: 0.25, size: 0.03 } as const satisfies Omit<GlareSource, 'id' | 'at'>;
+
 /** Headlight pitch below horizontal (rad): the pool centre about 2.3 m ahead of the lamp, cut off at 6 m. */
 export const HEADLIGHT_PITCH = 0.33;
 /** Where the rider stands when he steps off: this far to the bike's left (m). */
@@ -63,6 +67,8 @@ export class BikeRider {
   private readonly unregister: () => void;
   /** P2B-024: removes the headlight's light shaft. */
   private readonly unvolume: () => void;
+  /** P2B-032: removes the headlight's glare. */
+  private readonly unglare: () => void;
   /** Bike pose now and at the previous step (render interpolation). */
   readonly pos: Vec3Tuple = [0, 0, 0];
   yaw = 0;
@@ -84,6 +90,7 @@ export class BikeRider {
     this.rig.object.add(this.headlight.object);
     this.unregister = host.register(this.headlight.source);
     // P2B-024: a soft light shaft along the beam while the bike rolls (render only: the stealth sampler reads `source`).
+    this.unglare = attachGlare(this.headlight.object, { id: `bike_headlight:${id}`, ...HEADLIGHT_GLARE, at: [0, 0, HEADLIGHT.lens ?? 0.03] }, () => (this.visible && this.ride.mounted ? 1 : 0));
     this.unvolume = attachVolume(this.headlight.object, { id: `bike_headlight:${id}`, ...HEADLIGHT_VOLUME, from: [0, 0, HEADLIGHT.lens ?? 0.03] }, () => (this.visible && this.ride.mounted && this.ride.speed > 0.25 ? 1 : 0));
     this.place(this.lane.pointAt(0), this.lane.yawAt(0));
     this.snapPrev();
@@ -181,6 +188,7 @@ export class BikeRider {
 
   dispose(): void {
     this.unvolume();
+    this.unglare();
     this.unregister();
     this.headlight.dispose();
     this.host.give(this.light);
