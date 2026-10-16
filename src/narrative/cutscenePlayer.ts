@@ -54,6 +54,10 @@ export interface CutsceneHost {
   setExposure?(k: number): void;
   /** P7-097: a shot's render only grade lift (`ShotDef.grade`), null when the shot has none and at the end. */
   setGrade?(lift: GradeLift | null): void;
+  /** P2B-023: a shot's rain streaks (`ShotDef.rain`), null when the shot has none and at the end. */
+  setRain?(amount: number | null): void;
+  /** P2B-023: a shot's key light (`ShotDef.key`), null when the shot has none and at the end. */
+  setKey?(key: { at: [number, number, number]; scale?: number } | null): void;
   player: {
     feet(): Vec3Tuple | null;
     place(anchor: string): boolean;
@@ -392,6 +396,8 @@ export class CutscenePlayer {
     this.shot = { index, def: s, from: null, to: null, fallback, still, clear: true, done: new Set(), dialogue: null };
     this.host.setExposure?.(still ? 1 : (s.exposure ?? 1));
     this.host.setGrade?.(still ? null : (s.grade ?? null));
+    this.host.setRain?.(still ? null : (s.rain ?? null));
+    this.host.setKey?.(still ? null : (s.key ?? null));
     // The shot's first actions before its camera: a follow framing (P2-121) is the follow camera on the rat where it is put.
     this.runActions(0);
     let from: CamPose | null = null;
@@ -665,6 +671,8 @@ export class CutscenePlayer {
     this.host.setCamera(null);
     this.host.setExposure?.(1);
     this.host.setGrade?.(null);
+    this.host.setRain?.(null);
+    this.host.setKey?.(null);
     this.host.view.hide();
     this.host.input.mute(false);
     this.host.hud(true);

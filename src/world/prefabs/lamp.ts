@@ -14,6 +14,11 @@ export interface SconceOpts {
   distance?: number;
   /** Day level: indoor lamps keep a little glow in daylight. */
   minOn?: number;
+  /**
+   * P2B-023: the colour of the light itself when it differs from the bulb's glow (default `color`): a saturated bulb that
+   * reads from across the room can cast a paler light, so the characters under it keep their own colours.
+   */
+  lightColor?: number;
 }
 
 /**
@@ -38,7 +43,7 @@ export function wallSconce(kit: SurfaceKit, o: SconceOpts): { group: THREE.Group
   shade.position.set(0, 0, 0.14);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), bulbMat);
   bulb.position.set(0, 0, 0.14);
-  const light = new THREE.PointLight(color, intensity, o.distance ?? 6, 1.7);
+  const light = new THREE.PointLight(o.lightColor ?? color, intensity, o.distance ?? 6, 1.7);
   light.position.set(0, -0.05, 0.3);
   g.add(plate, arm, shade, bulb, light);
   return {

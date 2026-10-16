@@ -11,7 +11,7 @@ import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { materialPrograms } from './materialPrograms';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
-import { applyRegionLook, DEFAULT_VARIANT, indoorLook, resolveLook, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
+import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
 import { reflectWet } from './ssrMarker';
 import { CARD_GAIN_UNDER_SSR, updateReflectionCards } from './reflectionCards';
@@ -330,13 +330,44 @@ export class RenderSystem {
     setPuddleWet(this.scene, this.setup.wetFloor && !l.flashback ? reflectWet(l.wetness) : 1);
     this.renderer.toneMappingExposure = l.lighting.exposure * this.exposureScale;
     const rainTint = variant.time === 'day' || l.flashback ? 0x8e99a4 : 0xaecbe0;
-    this.rain?.setAmount(l.rain);
+    this.rain?.setAmount(this.rainOverride ?? l.rain);
     this.rain?.setWind(l.wind, rainTint, variant.time === 'day' || l.flashback ? 0.3 : 0.4);
     this.applyPostLook(l);
   }
 
   private readability = 1;
   private exposureScale = 1;
+  /** P2B-023: a cutscene shot's rain streaks where the look has none (`ShotDef.rain`), null: the look's rain. */
+  private rainOverride: number | null = null;
+  /** P2B-023: a cutscene shot's key light: a factor on the follow fill while it is aimed at the shot's subject. */
+  private keyScale = 1;
+
+  /**
+   * P2B-023: rain streaks from the weather system for a cutscene shot whose region draws none (the covered arcade's
+   * finale close-up is staged in the rain); null gives the look's rain back. Render only.
+   */
+  setRainOverride(amount: number | null): void {
+    const v = amount === null || !Number.isFinite(amount) ? null : Math.min(1, Math.max(0, amount));
+    if (v === this.rainOverride) return;
+    this.rainOverride = v;
+    this.rain?.setAmount(v ?? this.look.rain);
+  }
+
+  /**
+   * P2B-023: the cutscene key light's strength, a factor on the follow fill (1: the look's own). The fill is a readability
+   * light, so the light gem never sees it. Clamped to `CUT_KEY_MAX`.
+   */
+  setKeyScale(k: number): void {
+    const v = Math.min(CUT_KEY_MAX, Math.max(0, Number.isFinite(k) ? k : 1));
+    if (v === this.keyScale) return;
+    this.keyScale = v;
+    this.applyReadability();
+  }
+
+  /** P2B-023 debug: the render lifts a cutscene shot has on (exposure, grade lift, rain, key factor). */
+  cutsceneLook(): { exposure: number; lift: GradeLift | null; rain: number | null; key: number } {
+    return { exposure: this.exposureScale, lift: this.grade.currentLift, rain: this.rainOverride, key: this.keyScale };
+  }
 
   /**
    * P2-181: a render only lift on the look's exposure (a cutscene shot's `exposure`; 1 is the look's own). Lights stay as
@@ -383,7 +414,7 @@ export class RenderSystem {
 
   private applyReadability(): void {
     if (!this.rig) return;
-    this.rig.setReadability(this.look.lighting.fillIntensity * this.readability, this.look.lighting.rimIntensity * this.readability);
+    this.rig.setReadability(this.look.lighting.fillIntensity * this.readability * this.keyScale, this.look.lighting.rimIntensity * this.readability);
   }
 
   /**

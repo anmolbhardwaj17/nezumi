@@ -537,6 +537,8 @@ async function boot(): Promise<void> {
     setCamera: (pose, opts) => regions.setCutsceneCamera(pose, opts),
     setExposure: (k) => render.setExposureScale(k),
     setGrade: (g) => render.setGradeLift(g, 0),
+    setRain: (a) => render.setRainOverride(a),
+    setKey: (k) => regions.setCutsceneKey(k),
     player: {
       feet: () => regions.playerFeet(),
       place: (anchor) => regions.respawn(anchor),

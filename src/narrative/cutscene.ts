@@ -1,4 +1,5 @@
 import { gradeLiftProblems, type GradeLift } from '../render/grade';
+import { CUT_EXPOSURE_MAX, CUT_GAIN_MAX, CUT_KEY_MAX } from '../render/look';
 import { LINE_GAP_SEC, lineSeconds, type DialogueLine } from './dialogue';
 
 /**
@@ -167,6 +168,18 @@ export interface ShotDef {
    */
   grade?: GradeLift;
   /**
+   * P2B-023: rain streaks for this shot from the weather system (0 to 1, as `WeatherPreset.rain`), for a shot staged in
+   * the rain whose region draws none (the covered arcade). Render only; off at the next shot without one and at the end.
+   */
+  rain?: number;
+  /**
+   * P2B-023: the shot's key light. The follow fill (a readability light: the light gem never sees it) leaves the rat and
+   * lights the subject at `at` (world m) from the camera side, times `scale` (at most `CUT_KEY_MAX`). With the exposure
+   * and grade lifts (at most `CUT_EXPOSURE_MAX` and `CUT_GAIN_MAX`) a shot stays within about 20 percent of the gameplay
+   * look in the same place.
+   */
+  key?: { at: [number, number, number]; scale?: number };
+  /**
    * P2-121: the shot hands over to play (the intro's last shot, on the follow camera's framing): after its last line the
    * subtitle tilt eases out, so its last frame is the camera play starts with.
    */
@@ -273,8 +286,16 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (a.do === 'human' && (!a.archetype || !a.anchor)) out.push(`${s.id}: human ${a.who} needs an archetype and an anchor`);
       if (a.do === 'hold' && (!a.hold || a.hold.item === undefined || isPlayerName(a.who))) out.push(`${s.id}: hold needs a cast rat and an item (or item null)`);
     }
-    if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= 2)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to 2`);
-    if (s.grade !== undefined) out.push(...gradeLiftProblems(s.grade, `${s.id}: grade`));
+    if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= CUT_EXPOSURE_MAX)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to ${CUT_EXPOSURE_MAX}`);
+    if (s.grade !== undefined) {
+      out.push(...gradeLiftProblems(s.grade, `${s.id}: grade`));
+      if (s.grade.gain && s.grade.gain.some((g) => g > CUT_GAIN_MAX)) out.push(`${s.id}: grade gain over ${CUT_GAIN_MAX}`);
+    }
+    if (s.rain !== undefined && !(s.rain > 0 && s.rain <= 1)) out.push(`${s.id}: rain ${s.rain} is outside 0 to 1`);
+    if (s.key !== undefined) {
+      if (!Array.isArray(s.key.at) || s.key.at.length !== 3 || !s.key.at.every((n) => Number.isFinite(n))) out.push(`${s.id}: key needs a point at [x, y, z]`);
+      if (s.key.scale !== undefined && !(s.key.scale > 0 && s.key.scale <= CUT_KEY_MAX)) out.push(`${s.id}: key scale ${s.key.scale} is outside 0 to ${CUT_KEY_MAX}`);
+    }
   }
   return out;
 }

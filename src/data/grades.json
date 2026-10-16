@@ -51,7 +51,7 @@
   }
  },
  "overrides": {
-  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x. Attempt 2: contrast 1.1 and a stronger split (warm 0.13, teal 0.24, the most the grade takes) over a higher den exposure.",
+  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x. Attempt 2: contrast 1.1 and a stronger split (warm 0.13, teal 0.24, the most the grade takes) over a higher den exposure. P2B-023: grey 0.15, so white and silver highs (Ginko's fur, paper) keep their colour; the teal goes on the coloured highs.",
   "den/night/*": {
    "saturation": 1.02,
    "contrast": 1.1,
@@ -62,7 +62,8 @@
    },
    "highlightTint": {
     "color": "#2ee6d6",
-    "amount": 0.24
+    "amount": 0.24,
+    "grey": 0.15
    }
   },
   "_kitchen": "Cool green shadows under the steel, amber highs from the fridge leak and the pilot glow. P2B-020: stronger, so the look pass reads at 1x.",
@@ -148,6 +149,20 @@
    "saturation": 0.88,
    "shadowTint": {
     "color": "#4a5a88",
+    "amount": 0.08
+   }
+  },
+  "_conn_den_kitchen": "P2B-023: the den kitchen pipe and the cavity are dark teal (teal shadows over the rust, a cold white goal at the drain); a little less colour so the den's warm light behind the start stays an accent.",
+  "conn_den_kitchen/night/*": {
+   "saturation": 0.96,
+   "contrast": 1.06,
+   "shoulder": -0.08,
+   "shadowTint": {
+    "color": "#2a8aa8",
+    "amount": 0.11
+   },
+   "highlightTint": {
+    "color": "#9fe0ea",
     "amount": 0.08
    }
   },

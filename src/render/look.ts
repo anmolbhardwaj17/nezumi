@@ -32,6 +32,17 @@ export function parseVariant(input: Record<string, string> | undefined, base: Re
   };
 }
 
+/**
+ * P2B-023 cutscene look limits: a cutscene shot uses its region's own look and grade, plus at most these render only
+ * lifts (`ShotDef.exposure`, `ShotDef.grade` gain, `ShotDef.key`), so a shot never reads more than about 20 percent
+ * brighter than gameplay in the same place (measured: verify script p2b023_cuts, the shot against its `__base` frame).
+ */
+export const CUT_EXPOSURE_MAX = 1.2;
+/** Largest grade lift gain a cutscene shot may use (each channel). */
+export const CUT_GAIN_MAX = 1.2;
+/** Largest factor on the follow fill when a cutscene shot aims it at its subject as a key light. */
+export const CUT_KEY_MAX = 3;
+
 export interface LightingPreset {
   skyTop: number;
   skyHorizon: number;

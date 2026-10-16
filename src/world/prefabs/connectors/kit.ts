@@ -263,6 +263,8 @@ export interface PipeRunOpts {
   /** Liner surface and tint. */
   mat?: PropMatId;
   color?: number;
+  /** P2B-023: the silt bed's tint (default 0x8a7660, a warm brown). */
+  bedColor?: number;
   /** Light coming in at an end: haze on the outer wall of the last bend toward it. */
   glow?: Array<{ end: 'start' | 'end'; color: number; peak: number; reach: number }>;
   /** Ceiling of the walkable box inside (collider), default the axis height plus 0.8 r. */
@@ -305,7 +307,7 @@ export function pipeRun(k: ConnectorKit, o: PipeRunOpts): number {
   // The silt bed the rat walks on: a flat strip at y 0, tucked into the curve, darker and wet down the middle.
   const floorHalf = Math.sqrt(Math.max(0, r * r - cy * cy));
   const bed = floorRibbon(o.path, 0.001, floorHalf + 0.004, (s, u) => (0.65 + 0.35 * glowAt(s)) * (0.75 + 0.25 * Math.abs(u)) * (0.9 + 0.1 * hashNoise(s * 13, u * 4, 0.2, seed)), 4);
-  k.pb.add('concrete', 0x8a7660, bed);
+  k.pb.add('concrete', o.bedColor ?? 0x8a7660, bed);
   // Light from a lit end: additive haze just inside the liner on the walls and crown (not the floor), rising toward the end.
   for (const gl of o.glow ?? []) {
     const hz = sweepTube(centre, r * 0.985, 28, (s, a) => {
@@ -442,7 +444,9 @@ export function verticalClimb(k: ConnectorKit, o: { id: string; foot: V3; top: V
  * above, concrete walls lit brighter toward the top, the grate's bars against the room's light, a broken lip round the
  * opening. The region adds the light itself (a spot down through the grate).
  */
-export function drainGrateExit(k: ConnectorKit, o: { x: number; z: number; y: number; w: number; depth: number; light: number; seed: number }): void {
+export function drainGrateExit(k: ConnectorKit, o: { x: number; z: number; y: number; w: number; depth: number; light: number; seed: number; glow?: number }): void {
+  /** P2B-023: a factor on the haze on the pit walls and on the lit ceiling seen through the bars (the exit's glow). */
+  const glow = o.glow ?? 1;
   const hw = o.w / 2;
   const from = k.pb.parts.length;
   const wall = (w: number, x: number, z: number, ry: number): void => {
@@ -462,7 +466,7 @@ export function drainGrateExit(k: ConnectorKit, o: { x: number; z: number; y: nu
   hz(o.w, o.x, o.z + hw - 0.002, Math.PI);
   hz(o.w, o.x - hw + 0.002, o.z, Math.PI / 2);
   hz(o.w, o.x + hw - 0.002, o.z, -Math.PI / 2);
-  k.pb.shade(hzFrom, (_x, y) => 0.45 * smoothstep(o.y + o.depth * 0.2, o.y + o.depth, y));
+  k.pb.shade(hzFrom, (_x, y) => 0.45 * glow * smoothstep(o.y + o.depth * 0.2, o.y + o.depth, y));
   // The grate at the top: frame and bars (one bent down into the pit), seen against the room's light.
   const gy = o.y + o.depth - 0.006;
   const bars = Math.max(5, Math.round(o.w / 0.04));
@@ -482,7 +486,7 @@ export function drainGrateExit(k: ConnectorKit, o: { x: number; z: number; y: nu
   sky.rotateX(Math.PI / 2);
   const skyFrom = k.pb.parts.length;
   k.pb.add('haze', o.light, sky, { at: [o.x, o.y + o.depth + 0.12, o.z] });
-  k.pb.shade(skyFrom, (x, _y, z) => 0.55 * (1 - smoothstep(0, o.w * 0.75, Math.hypot(x - o.x, z - o.z))));
+  k.pb.shade(skyFrom, (x, _y, z) => 0.55 * glow * (1 - smoothstep(0, o.w * 0.75, Math.hypot(x - o.x, z - o.z))));
   // The broken lip round the opening on the ceiling: chipped concrete chunks still stuck to the slab's underside along the
   // four edges, outside the opening (P2-171: a ring of chunks at 1.15 half widths put the corner ones under the open pit,
   // floating in the air). Flat ones, barely tilted, their tops sunk into the slab.

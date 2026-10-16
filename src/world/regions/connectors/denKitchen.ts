@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { BuildContext, BuiltRegion, CameraPose, RegionHazard, RegionModule, RegionVariant } from '../../region';
 import type { Practical } from '../../../render/materials';
 import { practicalLevel } from '../../../render/materials';
-import type { ResolvedLook } from '../../../render/look';
+import type { RegionLook, ResolvedLook } from '../../../render/look';
+import { addBakeFill, litMaterial, type BakeFill } from '../../../render/bakeData';
+import type { BakeLookTweak } from '../../../render/bake';
 import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -29,6 +31,32 @@ const HALF_PI = Math.PI / 2;
 const DEN_WARM = 0xc06a24;
 const KITCHEN_COOL = 0x7fb8c8;
 
+/**
+ * P2B-023 connector look pass (render only, as the region passes P2B-019 to P2B-022: none of it reaches the light gem, the
+ * probes' hash or the bake's layout hash). The pipe is dark teal (a teal grey liner tint, a teal shadow grade in
+ * grades.json `conn_den_kitchen/night/*`), the den's warm light stays a small accent behind the start, and the kitchen's
+ * cold light is the goal: a stronger glow down the drain pit and on the shelf (P7-092). Rebake after changing `bake` or a
+ * fill: node harness/bin/bakelight.mjs conn_den_kitchen --time night.
+ */
+export const CONN_LOOK = {
+  /** Night lift (render only; was 2.0): the teal liner and grade are darker than the old rust. */
+  exposureBoost: 2.3,
+  aoScale: 1.5,
+  look: { envScale: 0.6, fogColor: 0x0a1a1c, vignette: 0.55 } satisfies RegionLook,
+  bake: { bounceGain: 40, bouncePow: 2.6, aoPow: 2.8 } satisfies BakeLookTweak,
+  /** Liner tint over the rust texture (was the kit's warm 0xf0d8c0) and the silt bed's. */
+  liner: 0xa6c8cc,
+  bed: 0x7a8682,
+  /** The drain pit's haze, the kitchen ceiling seen through the bars and the pool on the shelf (P7-092: the exit reads). */
+  exitGlow: 2.4,
+  /** The kitchen's tube light seen down the pit (paler than the light's own colour, so the goal reads white-teal). */
+  exitColor: 0xb4e2ee,
+  pool: 0.8,
+} as const;
+
+/** P2B-023 bake fills (bake only: no gem, no probes, no GPU): teal cold spill a player reads the way by. */
+const TEAL = 0x5fc8c0;
+
 async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltRegion> {
   const root = new THREE.Group();
   root.name = ID;
@@ -48,9 +76,11 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     ceiling: PIPE.ceiling,
     halfWidth: PIPE.halfW,
     glow: [
-      { end: 'start', color: DEN_WARM, peak: 0.7, reach: 1.3 },
-      { end: 'end', color: KITCHEN_COOL, peak: 0.45, reach: 1.35 },
+      { end: 'start', color: DEN_WARM, peak: 0.5, reach: 1.1 },
+      { end: 'end', color: KITCHEN_COOL, peak: 0.6, reach: 1.5 },
     ],
+    color: CONN_LOOK.liner,
+    bedColor: CONN_LOOK.bed,
     tag: 'pipe',
   });
   // The den end, round its bend: closed by the liner itself, dark (never a glow cap), and a plug so nobody walks out.
@@ -131,7 +161,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     k.solid([gx1, ceiling, z0 - wallT], [x1 + wallT, top, z1 + wallT], 'soot', 0x8a8780, { tag: 'slab' });
     k.solid([gx0, ceiling, z0 - wallT], [gx1, top, gz0], 'soot', 0x8a8780, { tag: 'slab' });
     k.solid([gx0, ceiling, gz1], [gx1, top, z1 + wallT], 'soot', 0x8a8780, { tag: 'slab' });
-    drainGrateExit(k, { x: GRATE.x, z: GRATE.z, y: ceiling, w: GRATE.w, depth: GRATE.depth, light: KITCHEN_COOL, seed: 13 });
+    drainGrateExit(k, { x: GRATE.x, z: GRATE.z, y: ceiling, w: GRATE.w, depth: GRATE.depth, light: CONN_LOOK.exitColor, seed: 13, glow: CONN_LOOK.exitGlow });
     // P2-171: the pool of kitchen light on the shelf under the grate, the size of the exit zone (`exitRadius` 0.35 m): a
     // player walks into the bright patch, and there the kitchen takes over. Additive haze on the board, kept on its top.
     {
@@ -139,7 +169,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
       pool.rotateX(-HALF_PI);
       const poolFrom = pb.parts.length;
       pb.add('haze', 0xcfe8f0, pool, { at: [GRATE.x, SHELF.top + 0.0025, (SHELF.z0 + SHELF.z1) / 2] });
-      pb.shade(poolFrom, (px, _py, pz) => 0.5 * (1 - smooth01(Math.hypot(px - GRATE.x, (pz - GRATE.z) * 1.15) / 0.37)));
+      pb.shade(poolFrom, (px, _py, pz) => CONN_LOOK.pool * (1 - smooth01(Math.hypot(px - GRATE.x, (pz - GRATE.z) * 1.15) / 0.37)));
     }
     // The grate is a lid for the camera too: nothing goes up through the pit into the kitchen's floor.
     k.solid([gx0 - 0.05, ceiling + GRATE.depth - 0.012, gz0 - 0.05], [gx1 + 0.05, ceiling + GRATE.depth + 0.2, gz1 + 0.05], 'soot', 0, { draw: false, tag: 'grate_lid' });
@@ -370,8 +400,24 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     m.castShadow = castsShadow(mat) && mat !== 'haze';
     m.receiveShadow = true;
     m.name = `conn_${mat}`;
+    // P2B-023: every opaque lit surface is a bake target (the liner, the bed, the brick, the slab); overlays (haze, dust,
+    // scratches), the water film and the glass beads are not.
+    if (litMaterial(m.material) && !(m.material as THREE.Material).transparent && mat !== 'glue' && mat !== 'glass') m.userData['bake'] = 'target';
     root.add(m);
   }
+  // P2B-023 bake fills: the kitchen's cold light leaking back round the east bend onto the slab and the squeeze (P7-092:
+  // conn_up_slab read 0.078), a teal sheen down the straight, the drain pit and the shelf under it (the exit reads from
+  // the cavity floor), and the footing's face under the conduit.
+  const fills: ReadonlyArray<readonly [V3, BakeFill]> = [
+    [[SLAB.x1 + 0.12, 0.2, PIPE_C.z], { color: TEAL, intensity: 1.4, distance: 0.9, decay: 1.7 }],
+    [[SLAB.x0 - 0.18, 0.18, PIPE_C.z], { color: TEAL, intensity: 0.8, distance: 0.7, decay: 1.7 }],
+    [[0, 0.2, 1.3], { color: TEAL, intensity: 1.0, distance: 1.0, decay: 1.7 }],
+    [[0, 0.2, 0.55], { color: TEAL, intensity: 0.7, distance: 0.8, decay: 1.7 }],
+    [[GRATE.x, ceiling + 0.1, GRATE.z], { color: 0xcfeef2, intensity: 2.6, distance: 1.1, decay: 1.7 }],
+    [[GRATE.x - 0.1, SHELF.top + 0.35, GRATE.z - 0.15], { color: 0xbfe6ee, intensity: 1.6, distance: 1.2, decay: 1.7 }],
+    [[FOOTING.x0 - 0.3, 0.45, 2.4], { color: TEAL, intensity: 0.9, distance: 1.3, decay: 1.7 }],
+  ];
+  for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'conn_bake_fill');
 
   const anchors: BuiltRegion['anchors'] = {};
   for (const [name, a] of Object.entries(CONNECTOR_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
@@ -453,7 +499,10 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     reverb: 'pipe',
     indoor: true,
     env: 'interior',
-    exposureBoost: 2.0,
+    exposureBoost: CONN_LOOK.exposureBoost,
+    aoScale: CONN_LOOK.aoScale,
+    look: CONN_LOOK.look,
+    bakeLook: CONN_LOOK.bake,
     practicals,
     shadow: { center: new THREE.Vector3(1.2, 0.5, 1.6), halfSize: 3, follow: true },
     groundY: 0,

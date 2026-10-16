@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import intro from '../data/cutscenes/CH1_intro.json';
 import ending from '../data/cutscenes/CH1_end.json';
+import wrapper from '../data/cutscenes/M09_wrapper.json';
+import { CUT_EXPOSURE_MAX, CUT_GAIN_MAX, CUT_KEY_MAX } from '../render/look';
 import ch1 from '../data/dialogue/CH1.json';
 import m10 from '../data/dialogue/M10.json';
 import { RAT_VARIANTS } from '../actors/rat/params';
@@ -94,8 +96,22 @@ describe('Chapter 1 cutscene files (P2-121, P2-035)', () => {
     expect(s7?.exposure).toBeGreaterThan(1);
     expect(validateCutscene({ id: 'x', shots: [{ id: 'a', camera: { from: { at: [0, 0, 0], look: { at: [1, 0, 0] } } }, exposure: 3, actors: [{ who: 'haru', do: 'hold', hold: { item: 'cap' } }] }] } as unknown as CutsceneDef)).toEqual([
       'a: hold needs a cast rat and an item (or item null)',
-      'a: exposure 3 is outside 0.5 to 2',
+      'a: exposure 3 is outside 0.5 to 1.2',
     ]);
+  });
+
+  it('P2B-023: the finale arcade shots are in the rain, keyed on Mori, and lift at most 20 percent over the gameplay look', () => {
+    for (const id of ['CH1_end_s7', 'CH1_end_s8']) {
+      const s = e.shots.find((x) => x.id === id);
+      expect(s?.rain ?? 0).toBeGreaterThan(0);
+      expect(s?.key?.at).toHaveLength(3);
+      expect(s?.exposure ?? 1).toBeLessThanOrEqual(CUT_EXPOSURE_MAX);
+      for (const g of s?.grade?.gain ?? []) expect(g).toBeLessThanOrEqual(CUT_GAIN_MAX);
+    }
+    // Every cutscene file keeps its shots inside the limits.
+    for (const d of [i, e, parseCutscene(wrapper) as CutsceneDef]) expect(validateCutscene(d)).toEqual([]);
+    const bad = { id: 'x', shots: [{ id: 'a', camera: { from: { at: [0, 0, 0], look: { at: [1, 0, 0] } } }, grade: { gain: [1.3, 1.3, 1.3] }, rain: 2, key: { at: [0, 1], scale: 9 } }] } as unknown as CutsceneDef;
+    expect(validateCutscene(bad)).toEqual([`a: grade gain over ${CUT_GAIN_MAX}`, 'a: rain 2 is outside 0 to 1', 'a: key needs a point at [x, y, z]', `a: key scale 9 is outside 0 to ${CUT_KEY_MAX}`]);
   });
 
   it('a card reads its chapter and kind from its heading; a card may follow a card', () => {

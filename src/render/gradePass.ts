@@ -189,6 +189,11 @@ export class GradeRuntime {
    * dim cutscene shot or the end card's scene reads without losing the region's tints; null takes the lift off. A lifted
    * LUT is built when first shown (a camera cut or the card: about 2 ms, not counted as a late build).
    */
+  /** P2B-023: the lift on now (a cutscene shot's or the end card's), null for none. */
+  get currentLift(): GradeLift | null {
+    return this.lift;
+  }
+
   setLift(lift: GradeLift | null, fadeSec: number): void {
     const same = lift === null ? this.lift === null : this.lift !== null && liftKey(lift) === liftKey(this.lift);
     if (same) return;

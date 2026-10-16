@@ -67,7 +67,7 @@ import { encodeBake } from '../render/bakeData';
 import { cardsOf } from '../render/reflectionCards';
 import { setPackedRoughnessOn } from '../render/roughness';
 import { encodeProbes } from '../render/probeData';
-import { GRADE_FADE } from '../render/grade';
+import { GRADE_FADE, type GradeLift } from '../render/grade';
 import type { ReverbSpace } from '../audio/reverb';
 import { segmentBoxChord } from '../audio/occlusion';
 
@@ -137,6 +137,11 @@ const nextFrame = (): Promise<void> =>
 
 /** Debug (P7-098): how many steps and render poses after a load are timed part by part. */
 const AFTER_LOAD_PROFILE = 3;
+/**
+ * P2B-023: a cutscene key light's focus sits this far under its subject point, so the follow fill (0.45 m over its focus,
+ * 0.35 m toward the camera) lights the subject from a little above, camera side.
+ */
+const KEY_RISE = 0.35;
 /** Wall ms laps: each call returns the row so far with the time since the last call under `k`. */
 const lapper = (): ((k: string) => Record<string, number>) => {
   const row: Record<string, number> = {};
@@ -1347,6 +1352,39 @@ export class RegionRuntime {
     w.camera.updateMatrixWorld();
   }
 
+  /** P2B-023: the cutscene shot's key light (`ShotDef.key`): the follow fill aimed at `at`, scaled by `scale`; null: on the rat. */
+  private cutsceneKey: { at: Vec3Tuple; scale: number } | null = null;
+  /** P2B-023 debug (`region('cutsceneLook', {off})`): the shot's lifts parked while they are off. */
+  private cutsceneLookParked: { exposure: number; lift: GradeLift | null; key: { at: Vec3Tuple; scale: number } | null } | null = null;
+
+  setCutsceneKey(k: { at: Vec3Tuple; scale?: number } | null): void {
+    this.cutsceneKey = k ? { at: [k.at[0], k.at[1], k.at[2]], scale: k.scale ?? 1 } : null;
+    this.render.setKeyScale(this.cutsceneKey ? this.cutsceneKey.scale : 1);
+  }
+
+  /**
+   * P2B-023 debug: the render lifts of the cutscene shot on screen (exposure, grade lift, key light; its rain is the
+   * weather, not a lift, so it stays); `{off: true}` takes them off (the region's gameplay look on the same frame, as it
+   * would be in that weather), `{off: false}` puts them back.
+   */
+  private debugCutsceneLook(off: unknown): Record<string, unknown> {
+    if (off === true && !this.cutsceneLookParked) {
+      const l = this.render.cutsceneLook();
+      this.cutsceneLookParked = { exposure: l.exposure, lift: l.lift, key: this.cutsceneKey };
+      this.render.setExposureScale(1);
+      this.render.setGradeLift(null, 0);
+      this.setCutsceneKey(null);
+    } else if (off === false && this.cutsceneLookParked) {
+      const p = this.cutsceneLookParked;
+      this.cutsceneLookParked = null;
+      this.render.setExposureScale(p.exposure);
+      this.render.setGradeLift(p.lift, 0);
+      this.setCutsceneKey(p.key);
+    }
+    const l = this.render.cutsceneLook();
+    return { ...l, keyAt: this.cutsceneKey ? this.cutsceneKey.at : null, off: this.cutsceneLookParked !== null };
+  }
+
   /** P2-032 cutscene actor actions on the player rat: a forced pose state (null: back to normal) and a cosmetic. */
   setPlayerPose(state: string | null): boolean {
     if (!this.player) return false;
@@ -1497,8 +1535,11 @@ export class RegionRuntime {
         installOccluderDither(world.scene, [p.object, this.noiseFx?.object]);
       }
       this.followShadow(world.manualCamera ? null : feet);
-      this.focusScratch.set(feet.x, feet.y, feet.z);
-      this.toCamScratch.set(world.camera.position.x - feet.x, 0, world.camera.position.z - feet.z);
+      // P2B-023: a cutscene shot's key light is the follow fill aimed at its subject (camera side, at the subject's height).
+      const key = world.manualCamera ? this.cutsceneKey : null;
+      if (key) this.focusScratch.set(key.at[0], key.at[1] - KEY_RISE, key.at[2]);
+      else this.focusScratch.set(feet.x, feet.y, feet.z);
+      this.toCamScratch.set(world.camera.position.x - this.focusScratch.x, 0, world.camera.position.z - this.focusScratch.z);
       this.render.setFocus(this.focusScratch, this.toCamScratch, world.manualCamera ? 0 : p.rig.last.tunnel);
     }
     this.updateProbes(world, simTime);
@@ -2532,6 +2573,8 @@ export class RegionRuntime {
       this.debugScaleOff = Number(a['k'] ?? 1) < 1 ? scaleRender(level, Number(a['k'])) : null;
       return renderScaleFor(level);
     }
+    // Debug (P2B-023): the cutscene shot's render lifts and key light (`{off}` A/B on one frame).
+    if (cmd === 'cutsceneLook') return this.debugCutsceneLook(a['off']);
     // Debug (P2B-005): the screen space AO: `{on}` pins it on or off (null: the look decides again); returns what is built.
     // Debug (P2B-019 look passes): the region's render only look numbers (`{look: {envScale, hemiGround, fogColor, fogScale,
     // bloomScale, fillScale, vignette}, aoScale, exposureBoost}` laid over the build's), then what is in force.

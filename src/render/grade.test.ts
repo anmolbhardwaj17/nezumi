@@ -9,7 +9,9 @@ import {
   allGrades,
   buildLut,
   gradeColor,
+  gradeProblems,
   luminance,
+  mergeGrade,
   mixLut,
   parseGradeBook,
   resolveGrade,
@@ -236,5 +238,23 @@ describe('mixLut', () => {
     expect(inPlace).toEqual(fresh);
     expect(mixLut(a, b, 0)).toEqual(a);
     expect(mixLut(a, b, 1)).toEqual(b);
+  });
+});
+
+describe('P2B-023 highlight tint grey share', () => {
+  it('keeps near grey highs nearly untinted and tints coloured highs in full', () => {
+    const base = mergeGrade(NEUTRAL_GRADE, { highlightTint: { color: '#2ee6d6', amount: 0.24 } });
+    const spare = mergeGrade(NEUTRAL_GRADE, { highlightTint: { color: '#2ee6d6', amount: 0.24, grey: 0.15 } });
+    const sat = (c: number[]): number => (Math.max(...c) - Math.min(...c)) / Math.max(...c);
+    const silver: [number, number, number] = [0.82, 0.82, 0.83];
+    expect(sat(gradeColor(base, silver))).toBeGreaterThan(0.2);
+    expect(sat(gradeColor(spare, silver))).toBeLessThan(0.06);
+    const teal: [number, number, number] = [0.45, 0.85, 0.8];
+    const a = gradeColor(base, teal);
+    const b = gradeColor(spare, teal);
+    for (let i = 0; i < 3; i++) expect(b[i]).toBeCloseTo(a[i] as number, 3);
+    expect(gradeProblems({ highlightTint: { color: '#2ee6d6', amount: 0.1, grey: 2 } }, 'x')).toEqual(['x: highlightTint.grey 2 is outside 0 to 1']);
+    // The den keeps its teal on coloured highs and spares grey ones (grades.json den/night/*).
+    expect(resolveGrade('den', { time: 'night', weather: 'clear', era: 'present' }).grade.highlightTint.grey).toBe(0.15);
   });
 });

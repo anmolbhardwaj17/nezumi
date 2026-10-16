@@ -136,8 +136,10 @@ export class Flashlight {
   }
 
   /**
-   * The soft visible cone: three nested open cones from the lens, fading with distance (vertex colour carries the strength,
-   * additive), plus the bright lens disc. One mesh, one draw call, no shadow, no fog (additive haze).
+   * The soft visible cone: one open cone from the lens (P2B-023: was three nested cones whose rims and 6 linear steps
+   * along the length read as hard bands up close in the cutscenes). Shaded per pixel as a glowing volume
+   * (`BEAM_SHADE_GLSL`: `along` 0 at the lens, 1 at the tip; the chord through the cone across it). Plus the bright lens
+   * disc (`along` -1: drawn flat). Additive, one mesh, one draw call, no shadow, no fog.
    */
   private addBeam(): void {
     const s = this.spec;
@@ -145,18 +147,20 @@ export class Flashlight {
     const parts: THREE.BufferGeometry[] = [];
     const len = s.beamLength;
     const r1 = Math.tan(s.angle) * len * 0.9;
-    for (const [k, a] of [[1, 0.55], [0.72, 0.8], [0.45, 1]] as const) {
-      const g = new THREE.CylinderGeometry(0.028 * k, r1 * k, len, 20, 6, true);
+    {
+      const g = new THREE.CylinderGeometry(0.028, r1, len, 48, 16, true);
       g.rotateX(Math.PI / 2);
       g.translate(0, 0, s.lens + len / 2);
       const p = g.getAttribute('position') as THREE.BufferAttribute;
       const col = new Float32Array(p.count * 3);
+      const along = new Float32Array(p.count);
+      const k = s.beamAlpha * BEAM_GAIN;
       for (let i = 0; i < p.count; i++) {
-        const z = (p.getZ(i) - s.lens) / len;
-        const fade = Math.max(0, 1 - z) ** 1.6 * s.beamAlpha * a;
-        col.set([tint.r * fade, tint.g * fade, tint.b * fade], i * 3);
+        along[i] = Math.min(1, Math.max(0, (p.getZ(i) - s.lens) / len));
+        col.set([tint.r * k, tint.g * k, tint.b * k], i * 3);
       }
       g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.setAttribute('along', new THREE.BufferAttribute(along, 1));
       g.deleteAttribute('uv');
       parts.push(g.toNonIndexed());
       g.dispose();
@@ -168,6 +172,7 @@ export class Flashlight {
     const lit = new THREE.Color(s.color);
     for (let i = 0; i < dp.count; i++) dc.set([lit.r * 2.2, lit.g * 2.2, lit.b * 2.2], i * 3);
     disc.setAttribute('color', new THREE.BufferAttribute(dc, 3));
+    disc.setAttribute('along', new THREE.BufferAttribute(new Float32Array(dp.count).fill(-1), 1));
     disc.deleteAttribute('uv');
     parts.push(disc.toNonIndexed());
     disc.dispose();
@@ -241,15 +246,133 @@ export class Flashlight {
  * The cone's material: additive, the vertex colour is the strength, and each layer fades out where it is seen edge on
  * (|n . v| small), so the nested cones read as a soft shaft of light instead of hard edged wedges. No fog (additive haze).
  */
+/**
+ * P2B-023: how a drawn beam cone is shaded (GLSL, shared by the guard torch's cone and the beam baked into Mori's body).
+ * A glowing volume, not a shell: `f` is the view angle term at the surface, `sinT` the sine between the view ray and the
+ * beam's axis. Across the beam the light follows the chord through the cone (`f / sinT`, 0 at the silhouette, cubed so it
+ * starts with no slope: over a dark street a linear start reads as a rim after the display curve); a beam seen end on
+ * glows more (the ray runs further through it, capped). `along` is 0 at the lens and 1 at the tip; the first 8 percent
+ * fades in (the narrow neck by the lens would be a steep bright core).
+ * A relative dither breaks the 8 bit steps without adding light where there is none.
+ */
+export const BEAM_SHADE_GLSL = `
+  float beamShade(vec3 n, vec3 v, vec3 axis, float along) {
+    float f = abs(dot(n, v));
+    float sinT = length(cross(v, axis));
+    float c = clamp(f / max(sinT, 0.15), 0.0, 1.0);
+    float across = c * c * c;
+    float path = 1.0 / max(sinT, 0.5);
+    float len = pow(max(0.0, 1.0 - along), 1.6) * smoothstep(0.0, 0.08, along);
+    float d = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    return across * path * len * (1.0 + 0.03 * d);
+  }
+`;
+
+/**
+ * P2B-023: the drawn beam baked into a human's body (Mori's torch, `items.ts`, the `fx` group of a `fx: 'beam'` variant):
+ * a skinned additive cone whose vertex colour is the linear length fade (1 at the lens). Shaded as `BEAM_SHADE_GLSL`, the
+ * axis in view space set each draw by `trackBeamAxis`. Was a flat `MeshBasicMaterial` on five nested cones, which read as
+ * hard bands up close.
+ */
+export function humanBeamMaterial(color = 0xb5d4ff, gain = 0.3): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTint: { value: new THREE.Color(color).multiplyScalar(gain) }, uAxis: { value: new THREE.Vector3(0, 0, -1) } },
+    vertexColors: true,
+    vertexShader: `
+      #include <common>
+      #include <color_pars_vertex>
+      #include <skinning_pars_vertex>
+      varying vec3 vNormalV;
+      varying vec3 vViewV;
+      void main() {
+        #include <color_vertex>
+        #include <beginnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <defaultnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        #include <project_vertex>
+        vNormalV = normalize(transformedNormal);
+        vViewV = -mvPosition.xyz;
+      }`,
+    fragmentShader: `
+      uniform vec3 uTint;
+      uniform vec3 uAxis;
+      #include <color_pars_fragment>
+      varying vec3 vNormalV;
+      varying vec3 vViewV;
+      ${BEAM_SHADE_GLSL}
+      void main() {
+        float along = 1.0 - clamp(vColor.r, 0.0, 1.0);
+        gl_FragColor = vec4(uTint * beamShade(normalize(vNormalV), normalize(vViewV), uAxis, along), 1.0);
+      }`,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
+  });
+}
+
+/**
+ * P2B-023: keeps a skinned beam's `uAxis` (the cone's axis in view space) up to date: the axis is read once from the rest
+ * geometry (the lens ring's centre to the tip ring's, by the vertex colour fade) and carried each draw through the bone
+ * the lens is skinned to, the mesh and the camera.
+ */
+export function trackBeamAxis(mesh: THREE.SkinnedMesh, mat: THREE.ShaderMaterial): void {
+  const geo = mesh.geometry;
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const col = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
+  const skin = geo.getAttribute('skinIndex') as THREE.BufferAttribute | undefined;
+  if (!col || !skin || pos.count === 0) return;
+  const lens = new THREE.Vector3();
+  const tip = new THREE.Vector3();
+  let nl = 0;
+  let nt = 0;
+  let lensVertex = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const k = col.getX(i);
+    if (k > 0.97) {
+      lens.add(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+      nl++;
+      lensVertex = i;
+    } else if (k < 0.03) {
+      tip.add(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+      nt++;
+    }
+  }
+  if (!nl || !nt) return;
+  const rest = tip.multiplyScalar(1 / nt).sub(lens.multiplyScalar(1 / nl)).normalize();
+  const bone = skin.getX(lensVertex);
+  const m = new THREE.Matrix4();
+  const axis = mat.uniforms['uAxis']?.value as THREE.Vector3;
+  mesh.onBeforeRender = (_r, _s, camera) => {
+    const b = mesh.skeleton.bones[bone];
+    const inv = mesh.skeleton.boneInverses[bone];
+    if (!b || !inv) return;
+    m.copy(camera.matrixWorldInverse).multiply(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(b.matrixWorld).multiply(inv).multiply(mesh.bindMatrix);
+    axis.copy(rest).transformDirection(m);
+  };
+}
+
+/** P2B-023: the one cone's strength over the old three nested cones' (0.55 + 0.8 + 1 of `beamAlpha`). */
+const BEAM_GAIN = 2.6;
+
 function beamMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: `
       attribute vec3 color;
+      attribute float along;
       varying vec3 vColor;
       varying vec3 vNormal;
       varying vec3 vView;
+      varying float vAlong;
+      varying vec3 vAxis;
       void main() {
         vColor = color;
+        vAlong = along;
+        vAxis = normalize((modelViewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * normal);
         vView = normalize(-mv.xyz);
@@ -259,9 +382,15 @@ function beamMaterial(): THREE.ShaderMaterial {
       varying vec3 vColor;
       varying vec3 vNormal;
       varying vec3 vView;
+      varying float vAlong;
+      varying vec3 vAxis;
+      ${BEAM_SHADE_GLSL}
       void main() {
-        float f = abs(dot(normalize(vNormal), normalize(vView)));
-        gl_FragColor = vec4(vColor * f * f, 1.0);
+        if (vAlong < 0.0) {
+          gl_FragColor = vec4(vColor, 1.0);
+          return;
+        }
+        gl_FragColor = vec4(vColor * beamShade(normalize(vNormal), normalize(vView), normalize(vAxis), vAlong), 1.0);
       }`,
     transparent: true,
     blending: THREE.AdditiveBlending,

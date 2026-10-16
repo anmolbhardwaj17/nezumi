@@ -94,6 +94,8 @@ const DEN_PUDDLE_LOOK = { opacity: 0.55, reflectTint: 0xd2c6b4, saturation: 0.4,
 const WALL_EXTRA = 0.6; // gable walls and pier reach above the vault so nothing leaks light behind them
 /** Rise of the pier's segmental arch (P2-048): the haunches come down to 1.15 m, the crown stays at PIER.archBottom. */
 const PIER_ARCH_RISE = 0.35;
+/** P2B-023: the hatch lamp's light (its bulb stays teal 0x5ff2c8): pale, so Ginko under it reads silver. */
+const HATCH_LAMP_LIGHT = 0xcfe9e2;
 /** The gnawed mouse hole in the west wall of Haru's room (P2-048), z of its centre. */
 const MOUSE_HOLE_Z = 0.3;
 /**
@@ -918,7 +920,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // the mouth; the warm glow inside the gnawed hole onto the floor and wall before it; Miso's stall lantern up the pier face
   // and into the arch over the chest. Rebake the den after changing any (bakelight.mjs den --time night).
   for (const [pos, fill] of DEN_BAKE_FILLS) addBakeFill(root, pos, fill);
-  const hatchLamp = wallSconce(kit, { pos: [DEN.x1 - 0.015, 0.78, HATCH.z], yaw: -HALF_PI, color: 0x5ff2c8, intensity: 1.35, distance: 3.8 });
+  // P2B-023: the bulb glows teal (the clan's door reads from across the den, with the teal bake fills round the hatch), but
+  // its light is a pale teal white: Ginko waits under it, and her silver fur read teal (colour only: the gem reads intensity).
+  const hatchLamp = wallSconce(kit, { pos: [DEN.x1 - 0.015, 0.78, HATCH.z], yaw: -HALF_PI, color: 0x5ff2c8, lightColor: HATCH_LAMP_LIGHT, intensity: 1.35, distance: 3.8 });
   root.add(hatchLamp.group);
   practicals.push(...hatchLamp.practicals);
   geos.push(...hatchLamp.geos);

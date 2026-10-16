@@ -4,6 +4,7 @@ import { makeWettable } from '../../render/materials';
 import { PROBE_FRAG_DECL, probeFragBody, probeProgramKey, probeUniforms, registerProbeActor, type ProbeUniforms } from '../../render/probes';
 import type { HumanPose } from './gait';
 import { GlbHuman } from './glbRig';
+import { humanBeamMaterial, trackBeamAxis } from './flashlight';
 import { buildHumanArrays } from './outfits';
 import { FACE_GLSL, faceUniforms } from './face';
 import { BODY, WRIST_Y, type HumanVariant, type HumanVariantId, bareHanded, humanVariant } from './params';
@@ -207,7 +208,7 @@ export class HumanModel {
         const fx = arrays.groups.find((g) => g.group === 'fx');
         if (fx) {
           const geo = sliceGeometry(arrays, [fx]);
-          const mat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xb5d4ff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+          const mat = humanBeamMaterial();
           this.disposables.push(geo, mat, skeleton);
           fxMesh = new THREE.SkinnedMesh(geo, mat);
           fxMesh.name = `human:${id}:fx`;
@@ -215,6 +216,7 @@ export class HumanModel {
           fxMesh.frustumCulled = false;
           this.rig.add(fxMesh);
           fxMesh.bind(skeleton);
+          trackBeamAxis(fxMesh, mat);
           fxTris = fx.iCount / 3;
         }
       }
@@ -264,7 +266,7 @@ export class HumanModel {
       const geo = sliceGeometry(arrays, [fx]);
       const mat =
         v.fx === 'beam'
-          ? new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xb5d4ff, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+          ? humanBeamMaterial()
           : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.6, emissive: 0xc2d0e2, emissiveIntensity: 0.55 });
       this.disposables.push(geo, mat);
       fxMesh = new THREE.SkinnedMesh(geo, mat);
@@ -273,6 +275,7 @@ export class HumanModel {
       fxMesh.frustumCulled = false;
       this.rig.add(fxMesh);
       fxMesh.bind(skeleton);
+      if (mat instanceof THREE.ShaderMaterial) trackBeamAxis(fxMesh, mat);
     }
     this.fxMesh = fxMesh;
     this.buildSockets();

@@ -78,18 +78,21 @@ function flashlight(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   add(P, side, f, 'gloss', 0x2a2d33, cylBetween(at(-0.09), at(0.07), 0.021, 0.021, 18));
   add(P, side, f, 'gloss', 0xb7bcc4, cylBetween(at(0.07), at(0.15), 0.03, 0.03, 18));
   const lens = at(0.152);
-  // Beam: three nested additive cones (a soft edge), fading with distance (the vertex colour is the alpha of an additive material).
+  // Beam: one open cone (P2B-023: was five nested cones of 10 sides, which read as hard bands in the M09 and finale close
+  // ups), with rings every 0.3 m so the length fade is smooth. The vertex colour is the linear fade (1 at the lens, 0 at
+  // the tip); `humanBeamMaterial` shapes it and fades the silhouette per pixel.
   const len = 2.6;
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
   const place = new THREE.Matrix4().compose(new THREE.Vector3(lens[0], lens[1], lens[2]), q, new THREE.Vector3(1, 1, 1));
-  for (const k of [1, 0.8, 0.6, 0.4, 0.2]) {
+  {
+    const rings = 10;
     const beam = loft(
-      [
-        { y: 0, rx: 0.03 * k, rz: 0.03 * k },
-        { y: 1, rx: 0.3 * k, rz: 0.3 * k },
-        { y: 2, rx: 0.62 * k, rz: 0.62 * k },
-      ],
-      { n: 10, step: 0 },
+      Array.from({ length: rings }, (_, i) => {
+        const y = (2 * i) / (rings - 1);
+        const r = 0.03 + 0.295 * y;
+        return { y, rx: r, rz: r };
+      }),
+      { n: 48, step: 0 },
     );
     beam.scale(1, len / 2, 1);
     beam.applyMatrix4(place);
@@ -97,7 +100,7 @@ function flashlight(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
     const col: number[] = [];
     for (let i = 0; i < pos.count; i++) {
       const dist = Math.hypot(pos.getX(i) - lens[0], pos.getY(i) - lens[1], pos.getZ(i) - lens[2]);
-      const fade = Math.max(0, 1 - dist / len) ** 1.5;
+      const fade = Math.max(0, 1 - dist / len);
       col.push(fade, fade, fade);
     }
     beam.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

@@ -19,6 +19,12 @@ export interface GradeTint {
   color: string;
   /** 0 = none. 0.1 pushes the most saturated channel of the tint by 0.1 at full weight. */
   amount: number;
+  /**
+   * P2B-023: the share of the tint a near grey pixel gets (1, the default: all of it). Below 1 the split tone colours the
+   * coloured highs (a lamp's own spill) and leaves white and silver ones nearly as they are: the den's teal highs turned
+   * Ginko's silver fur and white paper teal.
+   */
+  grey?: number;
 }
 
 export interface Grade {
@@ -155,7 +161,14 @@ function finishColor(g: Grade, c: Rgb, tints: { s: Rgb; h: Rgb }, lin: Rgb | nul
     // Shadows: rises over the first 0.04 (true black stays black), falls away from 0.08 to 0.55 (the dark half of a night
     // frame, where the mood is); highlights from 0.35 to 1.
     const ws = sa * smoothstep(0, 0.04, l) * (1 - smoothstep(0.08, 0.55, l));
-    const wh = ha * smoothstep(0.35, 1, l);
+    let wh = ha * smoothstep(0.35, 1, l);
+    const grey = g.highlightTint.grey ?? 1;
+    if (grey < 1 && wh > 0) {
+      // P2B-023: how coloured the pixel is (HSV saturation of the display value); grey ones keep only `grey` of the tint.
+      const mx = Math.max(r, gg, b);
+      const sat = mx > 1e-4 ? (mx - Math.min(r, gg, b)) / mx : 0;
+      wh *= grey + (1 - grey) * smoothstep(0.04, 0.2, sat);
+    }
     r += ws * tints.s[0] + wh * tints.h[0];
     gg += ws * tints.s[1] + wh * tints.h[1];
     b += ws * tints.s[2] + wh * tints.h[2];
@@ -272,7 +285,10 @@ export function gradeProblems(g: Partial<Grade>, where: string): string[] {
     const t = g[k];
     if (t === undefined) continue;
     if (!isTint(t)) out.push(`${where}: ${k} must be {color: "#rrggbb", amount}`);
-    else range(`${k}.amount`, t.amount, 0, 0.25);
+    else {
+      range(`${k}.amount`, t.amount, 0, 0.25);
+      if (t.grey !== undefined) range(`${k}.grey`, t.grey, 0, 1);
+    }
   }
   return out;
 }
