@@ -8,12 +8,26 @@
 //      (portrait_first_bark) and must show the cook's portrait (preloaded, so it is drawn).
 //   C  a speaker the mission did not preload (Tetsu, CH1_den_tetsu_pup via ui('say')): the first frame shows no portrait box
 //      (pending) or a decoded one, never an empty box; the portrait appears once decoded while the line is up.
+// P2B-115: the staged sighting is a catch, and the caught flow fades to black on the wall clock (src/ui/retryFlow.ts). On a
+// loaded page (sweep 51b1b69, load 58) portrait_late_ready landed in that fade (mean 0.052). The flow is held at the end of
+// its hold phase (debug ui('retryHold')) for both stills, each still asserts the overlay is clear, and finally releases it.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
 const note = (s) => log.push(`${S.clock().t.toFixed(2)}s ${s}`);
 const fail = (reason, extra = {}) => ({ ok: false, reason, log, ...extra });
 const ui = () => D.ui('state');
+/** The black overlay's opacity (src/ui/fade.ts): a still must not land in a caught flow's fade. */
+const fadeNow = () => {
+  const el = document.getElementById('fade-overlay');
+  return el ? Number(getComputedStyle(el).opacity) || 0 : 0;
+};
+const clearStill = async (name) => {
+  const f = fadeNow();
+  if (f > 0.01) return `${name}: the black overlay is at ${f.toFixed(2)} (caught flow ${JSON.stringify(ui().retry)})`;
+  await S.shot(name);
+  return null;
+};
 
 const cacheState = (url) => ui().portraits.cache[url] ?? null;
 const urlOf = (el) => {
@@ -63,9 +77,11 @@ try {
   }, 10);
   requestAnimationFrame(sample);
   const e0 = D.events().length;
+  D.ui('retryHold', { phase: 'hold' });
   if (!D.region('aiAlert', { id: 'cook' })) return fail('no cook to stage the sighting');
   await S.until('the first night cook line', () => frames.some((f) => f.speaker === 'night_cook'), 5);
-  await S.shot('portrait_first_bark');
+  const darkA = await clearStill('portrait_first_bark');
+  if (darkA) return fail(darkA);
   const bark = frames.find((f) => f.speaker === 'night_cook');
   const barkEv = D.events().slice(e0).find((e) => e.type === 'dialogue:line' || e.type === 'dialogue:start');
   note(`first bark frame: ${JSON.stringify(bark)}; event ${JSON.stringify(barkEv?.data ?? null)}`);
@@ -86,7 +102,9 @@ try {
   await S.until('the Tetsu portrait to appear while the line is up', () => frames.slice(n0).some((f) => f.speaker === 'tetsu' && f.shown), 5);
   const shownT = frames.slice(n0).find((f) => f.speaker === 'tetsu' && f.shown);
   note(`Tetsu portrait shown: ${JSON.stringify(shownT)} after ${frames.slice(n0).filter((f) => f.speaker === 'tetsu' && !f.shown).length} frames without the box`);
-  await S.shot('portrait_late_ready');
+  const darkC = await clearStill('portrait_late_ready');
+  if (darkC) return fail(darkC);
+  note(`caught flow at the stills: ${JSON.stringify({ phase: ui().retry?.phase, holdAt: ui().retry?.holdAt })}`);
 
   // Every frame of the run: a shown portrait box is always a decoded image.
   sampling = false;
@@ -100,4 +118,5 @@ try {
   return fail(String(e && e.message ? e.message : e));
 } finally {
   sampling = false;
+  D.ui('retryHold', { phase: null });
 }
