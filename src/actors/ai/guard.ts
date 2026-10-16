@@ -6,6 +6,8 @@ import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders
 import { HumanActor } from '../human/actor';
 import { HUMAN_VARIANTS } from '../human/params';
 import type { HumanMotion } from '../human/animator';
+import { idleAllowedInAi, type IdleContext } from '../human/idleLayer';
+import { hashSeed } from '../../core/rng';
 import { FLASHLIGHT_HOLD, FLASHLIGHT_PITCH, Flashlight, handMount } from '../human/flashlight';
 import { HoseJet, hoseNozzleLocal, hoseStream, type HoseStream } from '../human/hoseJet';
 import type { LightSource } from '../../systems/light';
@@ -24,7 +26,7 @@ import { humanBand, LookUp } from './lookUp';
 import { facesPoint, perceive, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
-import type { ResolvedSpawn } from './spawn';
+import type { ActorSpawn, ResolvedSpawn } from './spawn';
 import { ARCHETYPE_PACE, ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
 
 /**
@@ -230,6 +232,8 @@ const smoothK = (x: number): number => {
  * following. `step` runs in the fixed step before `physics.step`; `sync` interpolates the visual for a render frame.
  */
 export class Guard {
+  /** P2B-031: the spawn data he was made from (the AI trace records it). */
+  sourceSpec: ActorSpawn | null = null;
   readonly actor: HumanActor;
   readonly brain: Brain;
   readonly meter: DetectionMeter;
@@ -301,6 +305,8 @@ export class Guard {
     const parts = look && look.key === guardLookKey(spec) ? look : buildGuardLook(spec, bus);
     if (parts !== look) look?.dispose();
     this.actor = parts.actor;
+    // P2B-031: his own idle rhythm (arms only: never read by perception).
+    this.actor.anim.idleSeed = hashSeed(`idle:${spec.id}`);
     this.object = this.actor.object;
     this.shadow = parts.shadow;
     // P2-020: a flashlight in the right hand. Mori's torch (and its drawn beam) is part of his body: he only gets the light.
@@ -693,6 +699,7 @@ export class Guard {
     const engaged = !onBike && this.brain.state === 'alert' && visible && !!tv && hypot2(this.pos, tv.pos) <= COMBAT.standOff && tv.pos[1] - this.pos[1] <= COMBAT.maxRise;
     const motion = onBike ? this.bikeMotion() : this.attack.busy ? this.attackMotion(tv) : engaged && tv ? this.faceRat(dt, tv) : (this.seatMotion(dt, c) ?? this.move(dt, c));
     motion.lookUp = this.lookUp.pitch;
+    motion.idle = this.attack.busy || engaged ? null : this.idleContext();
     if (!onBike) this.stickToFloor();
     this.arrived = c.goal === null || this.follower.done;
     this.place();
@@ -976,6 +983,31 @@ export class Guard {
     } else this.turn = 0;
     this.mode = 'idle';
     return { state: c.lookAround ? 'look' : 'idle', turn: this.turn };
+  }
+
+  private readonly idleCtx: IdleContext = { ok: false, counter: null };
+  private readonly idleCounter = { x: 0, y: 0, z: 0 };
+  /**
+   * P2B-031: what his arm idles may do now. Calm (not suspicious, investigating, chasing or searching) allows one; the route point
+   * he waits at may offer a counter to wipe (world point, turned into his root frame). Written after his move, read only by the
+   * animator: nothing here feeds perception.
+   */
+  private idleContext(): IdleContext {
+    const ctx = this.idleCtx;
+    ctx.ok = !this.caught && idleAllowedInAi(this.brain.state);
+    ctx.counter = null;
+    const c = this.brain.dwellPoint?.idle?.counter;
+    if (ctx.ok && c) {
+      const dx = c[0] - this.pos[0];
+      const dz = c[2] - this.pos[2];
+      const cs = Math.cos(this.yaw);
+      const sn = Math.sin(this.yaw);
+      this.idleCounter.x = dx * cs - dz * sn;
+      this.idleCounter.y = c[1] - this.pos[1];
+      this.idleCounter.z = dx * sn + dz * cs;
+      ctx.counter = this.idleCounter;
+    }
+    return ctx;
   }
 
   /** Puts the visual root on the logical position (the model faces +z, so `rotation.y` is the yaw). */

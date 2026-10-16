@@ -323,9 +323,9 @@ export class HumanModel {
     b.thighR.rotation.set(-p.thighR, 0, p.rollR);
     b.shinR.rotation.set(p.kneeR, 0, 0);
     b.footR.rotation.set(-p.footR + p.thighR - p.kneeR, -toeOut, 0);
-    b.armL.rotation.set(-p.armL, 0, p.abL);
+    b.armL.rotation.set(-p.armL, p.twistL, p.abL, 'XZY');
     b.foreL.rotation.set(-p.elbowL, 0, 0);
-    b.armR.rotation.set(-p.armR, 0, -p.abR);
+    b.armR.rotation.set(-p.armR, -p.twistR, -p.abR, 'XZY');
     b.foreR.rotation.set(-p.elbowR, 0, 0);
     b.coatFL.rotation.set(p.coatFL, p.coatYaw, p.coatRoll);
     b.coatFR.rotation.set(p.coatFR, p.coatYaw, p.coatRoll);
@@ -339,6 +339,25 @@ export class HumanModel {
       this.hipsDelta.set(p.hipsX, p.hipsY, p.hipsZ).multiplyScalar(this.rigScale);
       this.glb.retarget(this.bones, this.hipsDelta);
     }
+  }
+
+  private towelOff = false;
+  /**
+   * P2B-031: the cook's towel off its hip (the wipe idle): the towel bone's local matrix under the apron flap bone, or null to
+   * put it back at rest. A rigged GLB model has no towel bone to move: nothing happens.
+   */
+  setTowel(local: THREE.Matrix4 | null): void {
+    const b = this.bones.towel;
+    if (!local) {
+      if (!this.towelOff) return;
+      this.towelOff = false;
+      b.position.copy(this.restLocal.towel);
+      b.quaternion.identity();
+      b.scale.set(1, 1, 1);
+      return;
+    }
+    this.towelOff = true;
+    local.decompose(b.position, b.quaternion, b.scale);
   }
 
   /** Mori's flashlight beam on or off (no effect on other variants). */

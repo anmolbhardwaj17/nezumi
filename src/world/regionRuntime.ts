@@ -1,4 +1,5 @@
 import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
+import { AI_TRACE } from '../actors/ai/aiTrace';
 import { activeMoveValues, movePresetEdited, movePresetName, setMovePreset, setMoveValue } from '../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES } from '../actors/player/movePresets';
 import { SlideMeter } from '../actors/rat/locomotion';
@@ -981,6 +982,7 @@ export class RegionRuntime {
       findCarrierLights(built.root),
     );
     this.guards = guards;
+    if (AI_TRACE.on) guards.startTrace(built.id);
     // P2-025: the cones are drawn with the region's exposure boost in the post pass. They were tuned in the kitchen (boost 0.7):
     // a brighter night region (the arcade's 1.5) dims their colour back to that, or the fan reads as a sheet of pale ice.
     const boost = built.exposureBoost ?? 1;
@@ -2229,6 +2231,23 @@ export class RegionRuntime {
       }
       return this.escortInfo();
     }
+    // Staging for review shots only (never whitelisted for the autopilot, P2B-031): guard `id` starts the arm idle `act` now (it plays
+    // only while he is calm and standing); no `act` returns what plays.
+    if (cmd === 'aiIdle') {
+      const g = this.guards?.get(typeof a['id'] === 'string' ? a['id'] : 'cook');
+      if (!g) return false;
+      const act = a['act'];
+      if (act === 'wipe' || act === 'scratch' || act === 'sweep' || act === 'cap') g.actor.anim.forceIdle(act);
+      const m = g.actor.model;
+      const w = (o: THREE.Object3D): Vec3Tuple => {
+        const v = o.getWorldPosition(new THREE.Vector3());
+        return [Number(v.x.toFixed(3)), Number(v.y.toFixed(3)), Number(v.z.toFixed(3))];
+      };
+      m.object.updateMatrixWorld(true);
+      return { ...g.actor.anim.idleAct, handL: w(m.sockets.handL), handR: w(m.sockets.handR), towel: w(m.bones.towel) };
+    }
+    // Debug (P2B-031): the AI trace of this page (`aitrace=1`): every region's guard inputs since the page loaded.
+    if (cmd === 'aiTrace') return AI_TRACE.runs;
     if (cmd === 'aiSpawn') {
       const spec = a['spec'] as ActorSpawn | undefined;
       if (!spec || !this.guards) return false;

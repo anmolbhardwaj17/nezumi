@@ -1,7 +1,11 @@
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { Vec3Tuple } from '../../core/events';
 import { DRAIN } from '../../world/regions/ramen_kitchen/layout';
-import { M07_CAGE, M07_TRAP } from '../../world/regions/ramen_kitchen/layout';
+import { COUNTER_H, M07_CAGE, M07_TRAP, RANGE_H } from '../../world/regions/ramen_kitchen/layout';
+
+/** P2B-031: where the cook wipes at his two stops (world, the surface height): the range plate and the island's north edge. */
+export const M07_WIPE_RANGE: Vec3Tuple = [0.19, RANGE_H, -1.285];
+export const M07_WIPE_ISLAND: Vec3Tuple = [0.46, COUNTER_H, 0.135];
 
 /** Objective ids of M07 (the def in `defs/M07.ts` builds the graph from these). */
 export const M07 = {
@@ -48,9 +52,11 @@ export const COOK_SPAWN: ActorSpawn = {
   id: COOK_ID,
   archetype: 'night_cook',
   at: 'cook_range',
+  // P2B-031: what each stop offers his idle layer: the range plate between the front burners and the island's north edge (clear of
+  // the ramen bowl), a little to his left, a towel's wipe from where he stands. Arms only: never read by his senses.
   route: [
-    { anchor: 'cook_range', wait: 10, yaw: Math.PI },
-    { anchor: 'cook_island', wait: 5, yaw: 0 },
+    { anchor: 'cook_range', wait: 10, yaw: Math.PI, idle: { counter: M07_WIPE_RANGE } },
+    { anchor: 'cook_island', wait: 5, yaw: 0, idle: { counter: M07_WIPE_ISLAND } },
   ],
   mode: 'pingpong',
   overrides: { walkSpeed: 0.85, fillRate: 1.3, hearing: 1.25 },

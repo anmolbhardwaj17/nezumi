@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash, powerInfo } from './lib.mjs';
 import { checkShots, shotsFromReport } from './lightcheck.mjs';
@@ -442,6 +443,20 @@ async function runMission(browser, base, id) {
       if (ev.ok && Array.isArray(ev.value)) res.aiChanges = ev.value.filter((e) => e.type === 'ai:state').length;
     }
     if (args.trace) res.trace = ctx.trace ?? [];
+    if (process.env.NEZUMI_AI_TRACE) {
+      // P2B-031: with the page param aitrace=1 (--query aitrace=1), the guards' inputs of every region with a guard, saved gzipped
+      // to $NEZUMI_AI_TRACE/aitrace_<id>.json.gz (the fixtures of src/actors/ai/idlePerception.test.ts).
+      const tr = await debugCall(page, 'region', ['aiTrace'], 30000);
+      if (tr.ok && Array.isArray(tr.value)) {
+        const runs = tr.value.filter((r) => r.steps.some((st) => st.s && st.s.length));
+        const dir = process.env.NEZUMI_AI_TRACE;
+        fs.mkdirSync(dir, { recursive: true });
+        const file = path.join(dir, `aitrace_${id}.json.gz`);
+        fs.writeFileSync(file, zlib.gzipSync(JSON.stringify({ mission: id, ok: res.ok, runs })));
+        res.aiTrace = file;
+        console.log(`  ai trace ${id}: ${runs.map((r) => `${r.region} ${r.steps.length} steps`).join(', ')} -> ${file}`);
+      }
+    }
     if (!res.ok) {
       // What the AI and the mission did last (a failed run is easier to read with the guards' state changes next to it).
       res.trace = ctx.trace ?? [];

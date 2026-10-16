@@ -7,6 +7,7 @@ import { COMBAT } from './combat';
 import { Guard, guardLookKey, type GuardAct, type GuardSeat, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
 import { hypot2 } from './math';
 import { resolveSpawn, type ActorSpawn, type AnchorLookup } from './spawn';
+import { TraceRecorder } from './aiTrace';
 
 /**
  * The guards of the current region. Spawns come from `BuiltRegion.actors` and from the mission (`MissionDef.actors`);
@@ -35,15 +36,28 @@ export class GuardSystem {
     this.carriers = new CarrierLights(scene, carrierLights, env.addLight ? (src) => (env.addLight as NonNullable<GuardEnv['addLight']>)(src) : null);
   }
 
+  /** P2B-031 (debug, page param `aitrace=1`): records what the guards are told, step by step (`aiTrace.ts`). */
+  private trace: TraceRecorder | null = null;
+  private traceOff: (() => void) | null = null;
+  startTrace(region: string): void {
+    if (this.trace) return;
+    const t = new TraceRecorder(region, [...(this.env.searchSpots?.() ?? [])]);
+    this.trace = t;
+    this.traceOff = this.bus.on('noise:emit', (e) => t.noise(e));
+    for (const g of this.list.values()) if (g.sourceSpec) t.spawn(g.sourceSpec);
+  }
+
   /** Spawns one guard. Returns it, or null when an anchor is missing or the id is taken (reported in `missing`). */
   spawn(spec: ActorSpawn): { guard: Guard | null; missing: string[] } {
     if (this.list.has(spec.id)) return { guard: null, missing: [] };
+    this.trace?.spawn(spec);
     const { spawn, missing } = resolveSpawn(spec, this.anchor);
     if (!spawn) return { guard: null, missing };
     const key = guardLookKey(spawn);
     const look = this.looks.get(key) ?? null;
     this.looks.delete(key);
     const guard = new Guard(spawn, this.bus, this.physics, this.nav, this.carriers, look);
+    guard.sourceSpec = spec;
     guard.onAlert = (g, at) => this.call(g, at);
     guard.meter.detectionRate = this.detectionRate;
     this.scene.add(guard.object);
@@ -70,6 +84,7 @@ export class GuardSystem {
   remove(id: string): boolean {
     const g = this.list.get(id);
     if (!g) return false;
+    if (!this.stepping) this.trace?.remove(id);
     if (this.stepping) {
       if (!this.pending.includes(id)) this.pending.push(id);
       return true;
@@ -126,6 +141,7 @@ export class GuardSystem {
   }
 
   step(dt: number): void {
+    const rec = this.trace?.step(dt, this.env) ?? null;
     this.stepping = true;
     try {
       for (const g of this.list.values()) g.step(dt, this.env);
@@ -133,6 +149,7 @@ export class GuardSystem {
       this.stepping = false;
       for (const id of this.pending.splice(0)) this.remove(id);
     }
+    if (rec) rec.g = [...this.list.values()].map((g) => [g.spec.id, g.state, Math.round(g.meter.value * 1e4) / 1e4]);
   }
 
   sync(alpha: number): void {
@@ -175,6 +192,9 @@ export class GuardSystem {
   private readonly looks = new Map<string, GuardLook>();
 
   dispose(): void {
+    this.traceOff?.();
+    this.traceOff = null;
+    this.trace = null;
     for (const g of this.list.values()) g.dispose();
     this.list.clear();
     for (const l of this.looks.values()) l.dispose();

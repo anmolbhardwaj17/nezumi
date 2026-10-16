@@ -29,6 +29,9 @@ export const POSE_KEYS = [
   'armR', 'abR', 'elbowR',
   'coatFL', 'coatFR', 'coatBL', 'coatBR', 'coatYaw', 'coatRoll',
   'coatFL2', 'coatFR2', 'coatBL2', 'coatBR2',
+  // P2B-031: the upper arm's turn about its own length (humeral twist, + turns the elbow of the left arm forward and up). Only the
+  // idle layer sets it (a hand behind the head); every solver leaves it 0.
+  'twistL', 'twistR',
 ] as const;
 
 export type PoseKey = (typeof POSE_KEYS)[number];

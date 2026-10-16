@@ -3,6 +3,8 @@ import {
   smooth, solveGait, solveIdle, solveLook, solvePeer, solveReach, solveRide, solveSit, solveStomp, solveTurn,
 } from './gait';
 import type { HumanModel } from './humanModel';
+import { HUMAN_IDLES, IdleLayer, type IdleAct, type IdleContext } from './idleLayer';
+import { BroomProp } from './idleProps';
 
 export interface HumanMotion {
   state: HumanState;
@@ -24,6 +26,11 @@ export interface HumanMotion {
   handZ?: number;
   /** P2-065: how far the head is pitched up (rad, + up, already eased): a guard looking up at a noise from above. The chest takes a share. */
   lookUp?: number;
+  /**
+   * P2B-031: idle layers on the arms (`idleLayer.ts`): whether an idle may play now (calm, standing) and what the place offers
+   * (a counter point, root frame meters). Missing: no idle starts and a running one fades out.
+   */
+  idle?: IdleContext | null;
 }
 
 export type HumanEvent =
@@ -60,6 +67,14 @@ export class HumanAnimator {
   private started = false;
   private coat = { yaw: 0, yawV: 0, roll: 0, rollV: 0 };
   private readonly style: HumanStyle;
+
+  /** P2B-031: the arm idle layer (made on the first step that asks for idles) and the shopkeeper's broom. */
+  private idleLayer: IdleLayer | null = null;
+  private broom: BroomProp | null = null;
+  private readonly idleCtx: IdleContext = { ok: false, counter: null };
+  private readonly idleCounter = { x: 0, y: 0, z: 0 };
+  /** Seed of this human's idle picker (a guard sets it from its id, so each person has his own rhythm). */
+  idleSeed = 1;
 
   constructor(readonly model: HumanModel, timeOffset = 0) {
     this.time = timeOffset;
@@ -194,8 +209,57 @@ export class HumanAnimator {
       this.pose.chestPitch -= chest;
       this.pose.headPitch -= up - chest + base * Math.min(1, up / 0.2);
     }
+    // P2B-031: the idle layer moves the left arm (and the towel or the broom), never the torso or the head.
+    if (HUMAN_IDLES.on && (this.idleLayer || m.idle)) this.applyIdle(h, m);
     this.started = true;
     this.model.applyPose(this.pose);
     return events;
+  }
+
+  /** The idle act playing now (or fading out), for the debug API. */
+  get idleAct(): { act: IdleAct | null; t: number; weight: number } {
+    const p = this.idleLayer?.picker;
+    return { act: p?.act ?? null, t: p?.t ?? 0, weight: p?.weight ?? 0 };
+  }
+
+  /** Debug staging (human lab): starts an idle act now (the next steps must allow idles, `HumanMotion.idle.ok`). */
+  forceIdle(act: IdleAct): void {
+    this.layer().picker.force(act);
+  }
+
+  private layer(): IdleLayer {
+    const model = this.model;
+    if (!this.idleLayer) this.idleLayer = new IdleLayer(model.variant.id, this.idleSeed, model.source === 'procedural' && model.variant.id === 'night_cook');
+    return this.idleLayer;
+  }
+
+  private applyIdle(h: number, m: HumanMotion): void {
+    const model = this.model;
+    const layer = this.layer();
+    const k = 1.7 / model.variant.height;
+    const ctx = this.idleCtx;
+    ctx.ok = !!m.idle?.ok;
+    const c = m.idle?.counter;
+    if (c) {
+      this.idleCounter.x = c.x * k;
+      this.idleCounter.y = c.y * k;
+      this.idleCounter.z = c.z * k;
+      ctx.counter = this.idleCounter;
+    } else ctx.counter = null;
+    const out = layer.update(h, this.pose, m.state, ctx);
+    model.setTowel(out.towel);
+    if (out.broom) {
+      if (!this.broom) {
+        this.broom = new BroomProp();
+        model.rig.add(this.broom.object);
+      }
+      this.broom.update(out.broom.palm, out.broom.tip, out.broom.opacity);
+    } else if (this.broom) this.broom.object.visible = false;
+  }
+
+  /** Frees what the idle layer made (the broom). */
+  dispose(): void {
+    this.broom?.dispose();
+    this.broom = null;
   }
 }

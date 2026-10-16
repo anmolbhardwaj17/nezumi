@@ -6,6 +6,7 @@ export const BONE_NAMES = [
   'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR',
   'coatFL', 'coatFR', 'coatBL', 'coatBR',
   'coatFL2', 'coatFR2', 'coatBL2', 'coatBR2',
+  'towel',
 ] as const;
 export type BoneName = (typeof BONE_NAMES)[number];
 
@@ -18,6 +19,12 @@ type V = [number, number, number];
  * the lower one (`coatFL2` ...) hangs from it under gravity, so a crouch drapes instead of opening a rigid tent.
  */
 export const COAT_KNEE_Y = BODY.hipY - 0.34;
+
+/**
+ * P2B-031: the night cook's hand towel, tucked in at his left hip. It has a bone of its own (a child of the apron flap, so it
+ * swings with it as before) that the idle layer can put in his left hand to wipe a counter (`HumanModel.setTowel`).
+ */
+export const TOWEL_REST: V = [0.17, 0.92, 0.12];
 
 const sx = BODY.shoulderX;
 const hx = BODY.hipHalf;
@@ -50,6 +57,7 @@ export const REST: Record<BoneName, V> = {
   coatFR2: [0, COAT_KNEE_Y, 0],
   coatBL2: [0, COAT_KNEE_Y, 0],
   coatBR2: [0, COAT_KNEE_Y, 0],
+  towel: TOWEL_REST,
 };
 
 export const PARENT: Record<BoneName, BoneName | null> = {
@@ -58,6 +66,7 @@ export const PARENT: Record<BoneName, BoneName | null> = {
   thighL: 'hips', shinL: 'thighL', footL: 'shinL', thighR: 'hips', shinR: 'thighR', footR: 'shinR',
   coatFL: 'pelvis', coatFR: 'pelvis', coatBL: 'pelvis', coatBR: 'pelvis',
   coatFL2: 'coatFL', coatFR2: 'coatFR', coatBL2: 'coatBL', coatBR2: 'coatBR',
+  towel: 'coatFL',
 };
 
 /** How a part is attached to the skeleton. A chain blends neighbouring bones by height around each joint. */

@@ -42,7 +42,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - TECH: "Performance budgets (medium preset, 1080p, M1 MacBook Air class)".
 - GAME: "AI archetypes".
 - STYLE: "Characters", "Humans (seen from rat height)".
-- Source: `src/actors/human/humanModel.ts`, `body.ts`, `outfits.ts`, `parts.ts`, `params.ts`, `gait.ts`, `animator.ts`, `skeleton.ts`, `face.ts`, `items.ts`, `actor.ts`, `bikeRig.ts`, `glbRig.ts`, `src/world/regions/human_lab.ts`; scripts `human_lab.js`, `human_char_dev.js`; tool `harness/bin/humansheet.mjs`.
+- Source: `src/actors/human/humanModel.ts`, `body.ts`, `outfits.ts`, `parts.ts`, `params.ts`, `gait.ts`, `animator.ts`, `skeleton.ts`, `face.ts`, `items.ts`, `actor.ts`, `bikeRig.ts`, `glbRig.ts`, `idleLayer.ts`, `poseFk.ts`, `idleProps.ts` (P2B-031 arm idles, ARCH "Human idle layers (P2B-031)"), `src/world/regions/human_lab.ts`; scripts `human_lab.js`, `human_char_dev.js`, `human_idles.js`; tool `harness/bin/humansheet.mjs`.
 
 ## Regions and prefabs
 - Shared for every region task: ARCH "Region streaming (P1-006)", "Prefab library and small-detail scatter (P1-005)", "Openings: gnawed holes, gaps, pits (P2-048)"; TECH "RegionModule", "Region streaming", "Level design rules that follow", "Performance budgets (medium preset, 1080p, M1 MacBook Air class)"; GAME "Traversal routes in every region (mentor, 2026-10-08)", "Day/night and weather"; VERIFY "Visual review rubric (verifier agent)", "Light check (automatic)", "Perf probes"; STYLE "Palette", "Lighting presets (per time of day)", "Readability floor (every night, dusk and dawn scene)", "Weather", "Shapes and materials", "Scale and camera".

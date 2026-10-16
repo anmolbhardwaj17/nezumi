@@ -26,6 +26,8 @@ export interface RoutePoint {
   look?: boolean;
   /** Face this yaw while waiting (default: keep the arrival heading). */
   yaw?: number;
+  /** P2B-031: what the place offers his idle layer while he waits here (a counter point to wipe, world meters). Never read by the brain. */
+  idle?: { counter?: Vec3Tuple };
 }
 
 export interface BrainConfig {
@@ -141,6 +143,11 @@ export class Brain {
     this.state = cfg.route.length > 0 ? 'patrol' : 'idle';
     this.command = { state: this.state, goal: null, face: null, lookAround: false, chase: false, searchAt: null, goalSerial: 0 };
     this.enter(this.state, null, null);
+  }
+
+  /** P2B-031: the route point he is waiting at now (patrol, standing), or null. Read only. */
+  get dwellPoint(): RoutePoint | null {
+    return this.state === 'patrol' && this.waited !== null ? (this.point ?? null) : null;
   }
 
   private get point(): RoutePoint | undefined {

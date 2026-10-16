@@ -14,13 +14,16 @@ import type { BuildContext, BuiltRegion, RegionModule } from '../region';
  *  - humanLineup {view, pose, steps, hold}: all six variants in a row (rat view: camera 0.1 m high, 2.6 m away).
  *  - humanPose {variant, pose, view, t, phase, amount, speed, rat, hold}: one human in any state and view.
  *  - humanBike {view, parked}: the officer riding the white bicycle, plus a parked one.
+ *  - humanIdle {variant, act, t, view, look, yaw} (P2B-031): one human t seconds into an idle act (`wipe` puts a 0.92 m counter
+ *    0.3 m in front of him); `{bike: true, act: 'cap', t}` the officer adjusting his cap while riding.
  *  - humanInfo: budget numbers, bounds, sockets and the foot plant log, measured from the scene graph.
  */
 
 export type HumanLabView =
   | 'rat' | 'high'
   | 'rat_front' | 'rat_side' | 'rat_34' | 'rat_back' | 'high_front' | 'high_side' | 'high_34' | 'feet' | 'feet_row' | 'stomp' | 'cutscene' | 'bike' | 'bike_rat' | 'bike_side'
-  | 'sheet' | 'sheet_r' | 'bust' | 'face' | 'cutscene_up' | 'front' | 'shoulders' | 'shoulders_34';
+  | 'sheet' | 'sheet_r' | 'bust' | 'face' | 'cutscene_up' | 'front' | 'shoulders' | 'shoulders_34'
+  | 'wipe_34' | 'wipe_side' | 'sweep_34' | 'sweep_side';
 
 interface ViewDef {
   /** World fixed (lineup) or in the subject's frame (z along its heading). */
@@ -55,6 +58,11 @@ const VIEWS: Record<HumanLabView, ViewDef> = {
   front: { frame: 'subject', pos: [0, 1.0, 2.9], look: [0, 0.86, 0], fov: 38 },
   shoulders: { frame: 'subject', pos: [0, 1.5, 1.0], look: [0, 1.38, 0], fov: 36 },
   shoulders_34: { frame: 'subject', pos: [0.7, 1.55, 0.85], look: [0, 1.38, 0], fov: 36 },
+  // P2B-031 idle acts: the counter and the towel from his left front and side, the broom from his left front and side.
+  wipe_34: { frame: 'subject', pos: [1.25, 1.6, 1.75], look: [-0.02, 1.08, 0.2], fov: 40 },
+  wipe_side: { frame: 'subject', pos: [2.0, 1.3, 0.3], look: [0.0, 1.1, 0.2], fov: 40 },
+  sweep_34: { frame: 'subject', pos: [1.9, 1.25, 2.4], look: [0.15, 0.75, 0.35], fov: 46 },
+  sweep_side: { frame: 'subject', pos: [2.7, 1.05, 0.5], look: [0.15, 0.75, 0.35], fov: 46 },
   bike: { frame: 'world', pos: [3.6, 0.9, 3.7], look: [-0.7, 0.55, 0.45], fov: 52 },
   bike_rat: { frame: 'world', pos: [2.0, 0.12, 1.6], look: [0, 0.5, 0], fov: 58 },
   bike_side: { frame: 'world', pos: [4.2, 0.7, 0], look: [0, 0.6, 0], fov: 40 },
@@ -176,6 +184,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
     counter.visible = false;
     counterFront.visible = false;
+    counter.position.set(0, 0.895, 0.78);
+    counterFront.position.set(0, 0.435, 1.01);
     if (stool) {
       stool.removeFromParent();
       stool = null;
@@ -207,8 +217,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     return g;
   };
 
-  const spawn = (id: HumanVariantId, x: number, z: number, yaw: number, motion: HumanMotion, offset: number): Slot => {
-    const actor = new HumanActor(id, bus, offset, { procedural: labProcedural });
+  const spawn = (id: HumanVariantId, x: number, z: number, yaw: number, motion: HumanMotion, offset: number, bareHands = false): Slot => {
+    const actor = new HumanActor(id, bus, offset, { procedural: labProcedural, ...(bareHands ? { bareHands: true } : {}) });
     actor.onEvent = (e) => record(id, e);
     root.add(actor.object);
     if (labItem) actor.model.sockets.handR.add(makeBaton());
@@ -392,6 +402,68 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     return { view, parked: !!parked };
   };
 
+  // P2B-031: an idle act staged at a time. The human stands (or looks around) with idles allowed; a wipe gets a counter whose
+  // front edge is 0.3 m in front of him (top 0.92 m) and the wipe point 0.355 m out, a little to his left.
+  interface IdleOpts {
+    variant?: string;
+    act?: string;
+    t?: number;
+    view?: string;
+    look?: boolean;
+    yaw?: number;
+    bike?: boolean;
+    bareHands?: boolean;
+    steps?: number;
+    hold?: boolean;
+  }
+  const IDLE_COUNTER = { x: 0.06, y: 0.92, z: 0.335 };
+  const setIdle = (o: IdleOpts): unknown => {
+    const act = (['wipe', 'scratch', 'sweep', 'cap'] as const).find((a) => a === o.act) ?? 'cap';
+    const t = Math.max(0, o.t ?? 1);
+    if (o.bike) {
+      setBike({ view: o.view ?? 'bike_side', parked: false, steps: o.steps ?? 60, hold: false });
+      const b = bike;
+      if (!b) return null;
+      b.rider.anim.forceIdle(act);
+      held = false;
+      const n = Math.round(t * 60);
+      for (let i = 0; i < n; i++) {
+        simTime += 1 / 60;
+        b.rider.update(1 / 60, { state: 'ride', speed: b.speed, idle: { ok: true } });
+        b.rig.update(1 / 60, b.speed, b.rider.anim.cycle);
+      }
+      held = o.hold !== false;
+      return { bike: true, act, t, idle: b.rider.anim.idleAct };
+    }
+    labProcedural = false;
+    labItem = false;
+    clearActors();
+    mode = 'pose';
+    radius = 0;
+    circleSpeed = 0;
+    const defaults: Record<string, HumanVariantId> = { wipe: 'night_cook', scratch: 'night_cook', sweep: 'shopkeeper', cap: 'officer' };
+    const id: HumanVariantId = o.variant && isHumanVariantId(o.variant) ? o.variant : (defaults[act] as HumanVariantId);
+    view = o.view && isView(o.view) ? o.view : 'rat_34';
+    const state: HumanState = o.look === false ? 'idle' : 'look';
+    const counterPt = act === 'wipe' ? IDLE_COUNTER : null;
+    if (counterPt) {
+      counter.visible = true;
+      counterFront.visible = true;
+      // Front edge 0.3 m ahead of him, top at 0.92 m; it ends 0.3 m to his left.
+      counter.position.set(-0.5, counterPt.y - 0.025, 0.3 + 0.25);
+      counterFront.position.set(-0.5, 0.435, 0.32);
+    }
+    // The wipe is staged bare handed (the M10 cook): the cook's mop leans 0.9 m out to his left, through any counter.
+    const s = spawn(id, 0, 0, o.yaw ?? 0, { state, idle: { ok: false } }, 0.3, act === 'wipe' && o.bareHands !== false);
+    held = false;
+    settle(o.steps ?? 60);
+    s.motion = { state, idle: { ok: true, counter: counterPt } };
+    s.actor.anim.forceIdle(act);
+    settle(Math.round(t * 60));
+    held = o.hold !== false;
+    return { variant: id, act, t, view, idle: s.actor.anim.idleAct };
+  };
+
   // ---------------------------------------------------------------------------------------------------------------
   // Info, measured from the scene graph so it checks what is really drawn.
 
@@ -565,6 +637,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return setPose(a as PoseOpts);
       case 'humanBike':
         return setBike(a as { view?: string; parked?: boolean; speed?: number; steps?: number; hold?: boolean });
+      case 'humanIdle':
+        return setIdle(a as IdleOpts);
       case 'humanInfo':
         return info();
       case 'humanView': {

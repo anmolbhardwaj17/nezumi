@@ -15,7 +15,7 @@ export interface ActorSpawn {
   /** Anchor to start on (default: the first route point, else it must be given). */
   at?: string;
   /** Patrol route: anchor names, or an anchor with a wait, a look around flag and a facing. Empty: stands at `at`. */
-  route?: Array<string | { anchor: string; wait?: number; look?: boolean; yaw?: number }>;
+  route?: Array<string | { anchor: string; wait?: number; look?: boolean; yaw?: number; idle?: RoutePoint['idle'] }>;
   /** `pingpong` (default) walks back along the route, `loop` wraps to the first point. */
   mode?: 'loop' | 'pingpong';
   /** Overrides of the archetype's senses (a more alert cook, a deaf jogger) and of the walking speed. */
@@ -72,7 +72,7 @@ export function resolveSpawn(spec: ActorSpawn, anchor: AnchorLookup): { spawn: R
     const name = typeof r === 'string' ? r : r.anchor;
     const a = get(name);
     if (!a) continue;
-    route.push(typeof r === 'string' ? { pos: a.pos } : { pos: a.pos, ...(r.wait !== undefined ? { wait: r.wait } : {}), ...(r.look !== undefined ? { look: r.look } : {}), ...(r.yaw !== undefined ? { yaw: r.yaw } : {}) });
+    route.push(typeof r === 'string' ? { pos: a.pos } : { pos: a.pos, ...(r.wait !== undefined ? { wait: r.wait } : {}), ...(r.look !== undefined ? { look: r.look } : {}), ...(r.yaw !== undefined ? { yaw: r.yaw } : {}), ...(r.idle ? { idle: r.idle } : {}) });
   }
   // A bike lane: anchor names or world points.
   const lane: Vec3Tuple[] = [];

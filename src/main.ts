@@ -1,4 +1,5 @@
 import './debug/installRegistry';
+import { AI_TRACE } from './actors/ai/aiTrace';
 import * as THREE from 'three';
 import { assets, type AudioId } from './assets/registry';
 import { AudioBus } from './audio/audioBus';
@@ -1326,6 +1327,8 @@ async function boot(): Promise<void> {
     );
     // Scenario option `lockstep: true` (P2-093): fixed sim per render frame from the first step of the scenario.
     if (new URLSearchParams(location.search).get('lockstep') === '1') game.loop.setLockstep(true);
+    // P2B-031: `aitrace=1` records what the guards are told (`region('aiTrace')`), for the idle layer perception test fixtures.
+    if (new URLSearchParams(location.search).get('aitrace') === '1') AI_TRACE.on = true;
     // Slow frame negative control (P2-118): `slowframe=25` burns 25 ms inside every frame's update, so the frame time gate must fail.
     const slow = Number(new URLSearchParams(location.search).get('slowframe'));
     if (slow > 0) setSlowFrame(slow);

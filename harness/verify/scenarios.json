@@ -4040,6 +4040,38 @@
    "_note": "P2-010 human actor kit: budget, bounds, foot plants, stomp timing, bicycle, six humans fps, review shots human_*.png"
   },
   {
+   "name": "human_idles",
+   "allOnly": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "human_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'human_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/human_idles.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2B-031 human idle layers: frame sequences idle_<act>_<view>_<t>.png of the cook wiping (towel, counter) and scratching, the shopkeeper sweeping, the officer adjusting his cap standing and riding"
+  },
+  {
    "name": "human_lab_glb",
    "steps": [
     {

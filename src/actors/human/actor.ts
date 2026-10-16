@@ -72,6 +72,7 @@ export class HumanActor {
   }
 
   dispose(): void {
+    this.anim.dispose();
     this.model.dispose();
   }
 }

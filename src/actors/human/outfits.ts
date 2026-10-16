@@ -395,9 +395,9 @@ function nightCook(P: HumanParts, v: HumanVariant): void {
   P.add('matte', apronC, ballGeo([0.02, 0.016, 0.014], [-0.05, 1.07, kz], 10), bone('spine'));
   P.add('matte', apronC, ballGeo([0.011, 0.07, 0.006], [-0.06, 0.995, kz - 0.006], 8, [0.1, 0, 0.1]), bone('coatFR'));
   P.add('matte', apronC, ballGeo([0.011, 0.055, 0.006], [-0.035, 1.0, kz - 0.006], 8, [0.1, 0, -0.15]), bone('coatFR'));
-  // Grey towel tucked in at the left hip.
-  P.add('matte', 0x8e8d8c, ballGeo([0.045, 0.1, 0.01], [0.17, 0.92, 0.12], 12, [0.05, 0.1, 0.12]), bone('coatFL'), undefined, { detail: 1.4, shade: dirt(1.0, 0.25) });
-  P.add('matte', 0x76797c, ballGeo([0.04, 0.01, 0.011], [0.172, 0.82, 0.121], 10, [0.05, 0.1, 0.12]), bone('coatFL'));
+  // Grey towel tucked in at the left hip, on its own bone (P2B-031: he takes it in his left hand to wipe a counter).
+  P.add('matte', 0x8e8d8c, ballGeo([0.045, 0.1, 0.01], [0.17, 0.92, 0.12], 12, [0.05, 0.1, 0.12]), bone('towel'), undefined, { detail: 1.4, shade: dirt(1.0, 0.25) });
+  P.add('matte', 0x76797c, ballGeo([0.04, 0.01, 0.011], [0.172, 0.82, 0.121], 10, [0.05, 0.1, 0.12]), bone('towel'));
   // Hair and the white towel headband (knotted at the side, with two tails).
   hair(P, { color: 0x15151a, crown: 0.026, volume: 0.007, front: 1.636, sideburn: 1.64, ear: 1.636, nape: 1.615 });
   band(P, 0xe2ded2, 1.634, 0.026, 0.0125);
