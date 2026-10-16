@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T18:19:12.973Z",
+  "updated": "2026-10-16T19:03:10.825Z",
   "phases": [
     {
       "id": "P0",
@@ -8119,7 +8119,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-034: the den grade's teal highlight tint makes the Miso stove flame and the shrine rat's tail read teal-green; the den grate pool warmed because P2B-023 changed HATCH_LAMP_LIGHT from teal 0x5ff2c8 to pale 0xcfe9e2."
+      ],
       "created": "2026-10-16T18:19:12.972Z"
     }
   ]
