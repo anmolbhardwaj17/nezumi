@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MOVE_PRESET } from '../actors/player/movePresets';
-import { SETTINGS_KEY, SettingsStore, defaultSettings, lookDelta, normalizeSettings } from './settings';
+import { SETTINGS_KEY, SettingsStore, cameraRaindropsOn, defaultSettings, lookDelta, normalizeSettings } from './settings';
 
 const mem = (): Pick<Storage, 'getItem' | 'setItem'> & { data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -76,7 +76,7 @@ describe('full settings', () => {
     });
     expect(s.audio).toEqual({ master: 1, music: 0, sfx: 0.9, voice: 0.25, ambience: 0.7 });
     expect(s.graphics.quality).toBe('medium');
-    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, colorblind: false });
+    expect(s.access).toEqual({ subtitles: false, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: false, colorblind: false, cameraRaindrops: true });
     expect(s.controls.toggleSneak).toBe(true);
   });
 
@@ -84,14 +84,14 @@ describe('full settings', () => {
     const s = normalizeSettings({ version: 1, camera: { sensitivity: 2, invertX: true, invertY: false } });
     expect(s.camera).toEqual({ sensitivity: 2, invertX: true, invertY: false, follow: 'strong' });
     expect(s.audio).toEqual(defaultSettings().audio);
-    expect(s.version).toBe(4);
+    expect(s.version).toBe(5);
   });
 
   it('P2B-012: Ambience volume, default 0.7; a version 2 or 3 file (no field) loads with the default, a bad one clamps', () => {
     expect(defaultSettings().audio.ambience).toBe(0.7);
     const v2 = normalizeSettings({ version: 2, audio: { master: 0.5, music: 0.4, sfx: 0.3, voice: 0.2 } });
     expect(v2.audio).toEqual({ master: 0.5, music: 0.4, sfx: 0.3, voice: 0.2, ambience: 0.7 });
-    expect(v2.version).toBe(4);
+    expect(v2.version).toBe(5);
     expect(normalizeSettings({ version: 3, audio: { master: 0.5 } }).audio.ambience).toBe(0.7);
     expect(normalizeSettings({ version: 4, audio: { ambience: 0.25 } }).audio.ambience).toBe(0.25);
     expect(normalizeSettings({ version: 4, audio: { ambience: 3 } }).audio.ambience).toBe(1);
@@ -167,5 +167,33 @@ describe('full settings', () => {
     a.setControls({ movementFeel: 'snappy' });
     const b = new SettingsStore(storage).load();
     expect(b.controls).toMatchObject({ movementFeel: 'snappy', movementFeelPicked: true });
+  });
+});
+
+describe('P2B-025 camera raindrops setting', () => {
+  it('defaults on; a version 4 file (no field) migrates to version 5 with it on; a bad value falls back', () => {
+    expect(defaultSettings().access.cameraRaindrops).toBe(true);
+    const v4 = normalizeSettings({ version: 4, access: { subtitles: false, lightning: false } });
+    expect(v4.version).toBe(5);
+    expect(v4.access).toMatchObject({ subtitles: false, lightning: false, cameraRaindrops: true });
+    expect(normalizeSettings({ version: 5, access: { cameraRaindrops: false } }).access.cameraRaindrops).toBe(false);
+    expect(normalizeSettings({ version: 5, access: { cameraRaindrops: 'yes' } }).access.cameraRaindrops).toBe(true);
+  });
+
+  it('saves and loads', () => {
+    const storage = mem();
+    const a = new SettingsStore(storage);
+    a.load();
+    a.setAccess({ cameraRaindrops: false });
+    expect(JSON.parse(storage.data.get(SETTINGS_KEY) ?? '{}').access.cameraRaindrops).toBe(false);
+    expect(new SettingsStore(storage).load().access.cameraRaindrops).toBe(false);
+  });
+
+  it('is off on Low and under reduced motion whatever the setting says', () => {
+    const s = defaultSettings();
+    expect(cameraRaindropsOn(s, false)).toBe(true);
+    expect(cameraRaindropsOn(s, true)).toBe(false);
+    expect(cameraRaindropsOn({ ...s, graphics: { quality: 'low' } }, false)).toBe(false);
+    expect(cameraRaindropsOn({ ...s, access: { ...s.access, cameraRaindrops: false } }, false)).toBe(false);
   });
 });

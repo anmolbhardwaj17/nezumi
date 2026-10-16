@@ -43,6 +43,11 @@ export interface AccessSettings {
   objectiveMarker: boolean;
   /** Detection eyes in the blue to orange set with a shape per state (open, half, bar, burst) instead of yellow, orange and red. */
   colorblind: boolean;
+  /**
+   * P2B-025: raindrops forming and sliding on the camera lens in heavy rain and storm. Off on Low (no post effects) and
+   * under the reduced motion preference whatever this says (`cameraRaindropsOn`). Files older than version 5 load with on.
+   */
+  cameraRaindrops: boolean;
 }
 
 export interface ControlSettings {
@@ -67,8 +72,8 @@ export interface DisplaySettings {
 }
 
 export interface Settings {
-  /** 3 (P2-106): `controls.movementFeelPicked`. 4 (P2B-012): `audio.ambience`. */
-  version: 4;
+  /** 3 (P2-106): `controls.movementFeelPicked`. 4 (P2B-012): `audio.ambience`. 5 (P2B-025): `access.cameraRaindrops`. */
+  version: 5;
   camera: CameraSettings;
   audio: AudioSettings;
   graphics: { quality: QualityName };
@@ -84,11 +89,11 @@ export const SUBTITLE_SIZES: readonly SubtitleSize[] = ['small', 'medium', 'larg
 export const QUALITY_NAMES: readonly QualityName[] = ['low', 'medium', 'high'];
 
 export const defaultSettings = (): Settings => ({
-  version: 4,
+  version: 5,
   camera: { sensitivity: 1, invertX: false, invertY: false, follow: 'strong' },
   audio: { master: 0.8, music: 0.6, sfx: 0.9, voice: 1, ambience: 0.7 },
   graphics: { quality: 'medium' },
-  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false },
+  access: { subtitles: true, subtitleSize: 'medium', lightning: true, cameraShake: true, objectiveMarker: true, colorblind: false, cameraRaindrops: true },
   controls: { toggleSneak: false, rumble: true, rumbleStrength: 0.8, movementFeel: DEFAULT_MOVE_PRESET, movementFeelPicked: false },
   display: { fullscreen: false },
 });
@@ -125,6 +130,7 @@ export function normalizeSettings(raw: unknown): Settings {
     if (typeof acc['cameraShake'] === 'boolean') d.access.cameraShake = acc['cameraShake'];
     if (typeof acc['objectiveMarker'] === 'boolean') d.access.objectiveMarker = acc['objectiveMarker'];
     if (typeof acc['colorblind'] === 'boolean') d.access.colorblind = acc['colorblind'];
+    if (typeof acc['cameraRaindrops'] === 'boolean') d.access.cameraRaindrops = acc['cameraRaindrops'];
   }
   const ctl = rec((raw as { controls?: unknown }).controls);
   if (ctl && typeof ctl['toggleSneak'] === 'boolean') d.controls.toggleSneak = ctl['toggleSneak'];
@@ -144,6 +150,23 @@ export function normalizeSettings(raw: unknown): Settings {
   const disp = rec((raw as { display?: unknown }).display);
   if (disp && typeof disp['fullscreen'] === 'boolean') d.display.fullscreen = disp['fullscreen'];
   return d;
+}
+
+/**
+ * P2B-025: whether the camera raindrops show: the setting, and never on Low (no post effects) or under the reduced motion
+ * preference.
+ */
+export function cameraRaindropsOn(s: Pick<Settings, 'access' | 'graphics'>, reducedMotion: boolean): boolean {
+  return s.access.cameraRaindrops && !reducedMotion && s.graphics.quality !== 'low';
+}
+
+/** The browser's reduced motion preference (false where there are no media queries). Never throws. */
+export function prefersReducedMotion(): boolean {
+  try {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
 }
 
 /** Converts a look-axis sample (radians: +x looks right, +y looks down) into camera yaw and pitch deltas. */

@@ -23,7 +23,9 @@ import { ensureSignageFonts } from '../../signage/draw';
 import { SHOTENGAI_PREFABS, VENDING_PANEL } from './props';
 import { diningPixels, shojiPixels, streetBackdropPixels, vendingPixels } from './pixels';
 import { createNoren, type Noren } from '../../prefabs/noren';
-import { createSteam } from '../../prefabs/steam';
+import type { SteamEmitter } from '../../prefabs/steam';
+import type { DripEmitter } from '../../../render/drips';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createGroundMist, mistBanks } from '../../prefabs/groundMist';
 import { addCarrierLights } from '../../../actors/ai/carrierLights';
 import {
@@ -43,6 +45,7 @@ import {
   LANTERN_LINE,
   RAMEN,
   RAMEN_DOOR_X,
+  RAMEN_VENT,
   RECYCLE_BIN,
   roofY,
   ROUTES,
@@ -759,39 +762,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // The west puddles never see the far east half: leave it out of their reflection pass.
   disposers.push(skipInReflections(halves.east));
 
-  // ---- Drips through the two broken panes (rain and heavy rain): drops fall 8 m, a ring spreads where they land.
-  // A falling drop reads as a short bright streak (motion blur) at rat height; a 4 mm bead was invisible.
-  const dropGeo = new THREE.BoxGeometry(0.0035, 0.13, 0.0035);
-  const ringGeo = new THREE.RingGeometry(0.6, 1, 18);
-  geos.push(dropGeo, ringGeo);
-  const dropMat = kit.track(new THREE.MeshBasicMaterial({ color: 0xd8e8ff, transparent: true, opacity: 0.75, depthWrite: false, fog: false }));
-  const drips: Array<{ drop: THREE.Mesh; ring: THREE.Mesh; mat: THREE.MeshBasicMaterial; x: number; z: number; top: number; floor: number; period: number; offset: number; stream: number }> = [];
-  // In heavy rain each broken pane also leaks a thin steady trickle from the roof to the floor (a falling drop crosses a
-  // rat height view in a frame or two; the trickle reads in a still).
-  const trickleMat = kit.track(new THREE.MeshBasicMaterial({ color: 0xc8dcf4, transparent: true, opacity: 0.32, depthWrite: false, fog: false }));
-  const trickles: THREE.Mesh[] = [];
-  BROKEN_PANES.forEach((p, i) => {
-    {
-      const floor = p.id === 'pane_a' ? -0.12 : 0;
-      const top = roofY(p.z) - 0.05;
-      const t = mesh(new THREE.CylinderGeometry(0.0022, 0.0016, top - floor, 5, 1, true), trickleMat, [p.x, (top + floor) / 2, p.z], { receive: false, dynamic: true, half: halfOf(p.x) });
-      t.visible = false;
-      trickles.push(t);
-    }
-    for (let k = 0; k < 3; k++) {
-      const x = p.x + (k - 1) * p.spread * 0.8;
-      const z = p.z + ((k * 7) % 3 - 1) * p.spread * 0.5;
-      const drop = new THREE.Mesh(dropGeo, dropMat);
-      const mat = kit.track(new THREE.MeshBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-      const ring = new THREE.Mesh(ringGeo, mat);
-      ring.rotation.x = -HALF_PI;
-      // pane_a falls into the drain pit, pane_b onto the tile (its puddle).
-      const floor = p.id === 'pane_a' ? -0.12 : 0.004;
-      ring.position.set(x, floor, z);
-      drop.visible = false;
-      halves[halfOf(p.x)].add(drop, ring);
-      drips.push({ drop, ring, mat, x, z, top: roofY(z) - 0.05, floor, period: 1.3 + k * 0.37 + i * 0.21, offset: k * 0.53 + i * 0.29, stream: k });
-    }
+  // ---- Drips through the two broken panes (rain and heavy rain): drops fall 8 m, a ring spreads where they land (P2B-025:
+  // `BuiltRegion.drips`, one instanced draw). One lane per pane in rain, three and a steady trickle in heavy rain; none dry.
+  // pane_a falls into the drain pit, pane_b onto the tile (its puddle). A drop at the landing is the pane's drip sound.
+  const drips: DripEmitter[] = BROKEN_PANES.map((p) => {
+    const floor = p.id === 'pane_a' ? -0.12 : 0.004;
+    const top = roofY(p.z) - 0.05;
+    return { id: `drip_${p.id}`, pos: [p.x, top, p.z], height: top - floor, rate: 2.1, heavy: 1.9, lanes: 3, lanesRain: 1, spread: p.spread * 0.8, ring: 0.078, weather: 'wet', stream: 'heavy', sfx: 'sfx_drip_pane', hear: 4 };
   });
 
   // ---- Light. Motivated practicals (STYLE_BIBLE): sodium pendants, the vending glow, the ramen front, the lanterns, the
@@ -898,11 +875,21 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     disposers.push(() => mist.dispose());
   }
 
-  // Steam curling out of the ramen doorway over the noren and up under the awning (P2-181, CH1 intro "behind the steam").
-  const steam = createSteam({ count: 14, period: 5, rise: 0.75, drift: [0.05, 0, 0.5], spread: 0.2, size: [0.16, 0.6], color: day ? 0xb8b4ac : 0x9a8b7a, opacity: day ? 0.16 : 0.24, seed: 5 });
-  steam.mesh.position.set(RAMEN_DOOR_X, RAMEN.hangBottom + 0.05, -SG.front + 0.14);
-  halves.west.add(steam.mesh);
-  disposers.push(() => steam.dispose());
+  // Steam curling out of the ramen doorway over the noren and up under the awning (P2-181, CH1 intro "behind the steam"),
+  // and out of the shop's kitchen vent high on its front (P2B-025: one steam pool for the region, lit by the lights).
+  const steam: SteamEmitter[] = [
+    { id: 'ramen_noren', pos: [RAMEN_DOOR_X, RAMEN.hangBottom + 0.05, -SG.front + 0.14], count: 14, period: 5, rise: 0.75, drift: [0.05, 0, 0.5], spread: 0.2, size: [0.16, 0.6], opacity: day ? 0.16 : 0.26, albedo: 0xe0d8cc, glow: day ? undefined : 0x3a2412 },
+    { id: 'ramen_vent', pos: [RAMEN_VENT.x, RAMEN_VENT.y - 0.04, -SG.front + RAMEN_VENT.d + 0.02], count: 10, period: 4.2, rise: 0.9, drift: [0.12, 0, 0.45], spread: 0.08, size: [0.1, 0.55], opacity: day ? 0.14 : 0.22, albedo: 0xd8d2c8 },
+  ];
+  {
+    // The vent: a small steel hood with a louvred face on the shop's front over the awning.
+    const ventMat = kit.surface({ color: 0x6a6e74, roughness: 0.5, metalness: 0.35, wet: false });
+    const parts: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.34, 0.24, RAMEN_VENT.d).translate(0, 0, RAMEN_VENT.d / 2)];
+    for (let k = 0; k < 4; k++) parts.push(new THREE.BoxGeometry(0.3, 0.012, 0.03).rotateX(0.6).translate(0, -0.08 + k * 0.05, RAMEN_VENT.d + 0.006));
+    const g = mergeGeometries(parts);
+    for (const p of parts) p.dispose();
+    if (g) mesh(g, ventMat, [RAMEN_VENT.x, RAMEN_VENT.y, -SG.front], { dynamic: true, receive: false });
+  }
 
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
@@ -964,36 +951,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   const lanternLight = practicals.find((p) => p.light?.name === 'lanterns');
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
-    const w = look.variant.weather;
-    const heavy = w === 'heavy_rain' || w === 'storm';
-    const wet = heavy || w === 'rain';
-    // Drips: one stream per pane in rain, three and a steady trickle in heavy rain; none when it is dry.
-    for (const tr of trickles) tr.visible = heavy;
-    for (const dp of drips) {
-      const on = wet && (heavy || dp.stream === 0);
-      if (!on) {
-        dp.drop.visible = false;
-        dp.mat.opacity = 0;
-        continue;
-      }
-      const rate = heavy ? 1.9 : 1;
-      const u = (((t * rate + dp.offset) % dp.period) + dp.period) % dp.period;
-      const fall = Math.sqrt((2 * (dp.top - dp.floor)) / 9.81);
-      if (u < fall) {
-        dp.drop.visible = true;
-        dp.drop.position.set(dp.x, dp.top - 0.5 * 9.81 * u * u, dp.z);
-        dp.mat.opacity = 0;
-      } else {
-        dp.drop.visible = false;
-        const s = Math.min(1, (u - fall) / 0.4);
-        dp.ring.scale.setScalar(0.008 + s * 0.07);
-        dp.mat.opacity = (1 - s) * 0.6;
-      }
-    }
     // The lanterns breathe a little (a candle like flutter in the paper), the noren sways in the draught.
     if (lanternLight?.light && lanternLight.lightBase !== undefined) lanternLight.light.intensity = lanternLight.lightBase * practicalLevel(lanternLight, look.lighting.practicals) * (0.94 + 0.06 * Math.sin(t * 5.3) * Math.sin(t * 2.1));
     (noren as Noren | null)?.update(t);
-    steam.update(t);
     mist?.update(t);
   };
 
@@ -1027,6 +987,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     reflectionCards,
     // P2B-024: the pendants' cones at night, the sun shafts through the roof glass at dawn, with dust motes (Medium and High).
     volumes,
+    drips,
+    steam,
     // The street neon environment washed the whole wet floor teal and magenta; the arcade reflects its warm sodium lamps.
     env: 'lantern',
     // Render only night lift (the stealth light is unchanged): with the warm env the views sat at mean 0.07 (lightcheck WARN).

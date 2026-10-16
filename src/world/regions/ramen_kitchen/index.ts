@@ -6,6 +6,7 @@ import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { LightVolume } from '../../../render/volumes';
+import type { SteamEmitter } from '../../prefabs/steam';
 import { createRng } from '../../../core/rng';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -583,6 +584,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const windowLight = addLight([WINDOW.cx, WINDOW.cy + 0.2, KITCHEN.z0 + 0.9], day ? 0xdfe8f0 : 0x7fb4ff, day ? 3.5 : 2.4, 3.6);
   // P2B-024 light shafts (render only): the street light through the window over the sink, slanting down over counter A
   // onto the floor (the counter stops its lower half), and the amber fan out of the fridge slot along the tile.
+  // P2B-025: steam off the broth in the open stock pot, and wisps leaking round the lid of the other one on the range (one
+  // steam pool, lit by the tubes, the pilot and the window). It rises into the hood.
+  const POT_TOP = 0.984 + 0.34;
+  const steam: SteamEmitter[] = [
+    { id: 'pot_open', pos: [-0.02, POT_TOP - 0.02, POT_Z], count: 16, period: 3.8, rise: 0.6, drift: [0.04, 0, 0.12], spread: 0.11, size: [0.12, 0.5], opacity: 0.5, albedo: 0xe4e0d8 },
+    { id: 'pot_lid', pos: [0.52 + 0.14, POT_TOP - 0.01, POT_Z + 0.05], count: 6, period: 3.2, rise: 0.4, drift: [0.06, 0, 0.08], spread: 0.04, size: [0.06, 0.28], opacity: 0.3, albedo: 0xe4e0d8 },
+  ];
   const volumes: LightVolume[] = [
     { id: 'kitchen_window', ...KITCHEN_VOLUMES.window, color: day ? 0xdfe8f0 : KITCHEN_VOLUMES.window.color, from: [WINDOW.cx, WINDOW.cy, KITCHEN.z0 + 0.03], half: [WINDOW.w / 2 - 0.03, WINDOW.h / 2 - 0.03], light: windowLight, lightBase: day ? 3.5 : 2.4 },
     { id: 'kitchen_fridge_gap', ...KITCHEN_VOLUMES.fridge, from: [FRIDGE.x0 + 0.03, 0.045, FRIDGE_CZ], light: fridgeGlow, lightBase: FRIDGE_GLOW },
@@ -701,6 +709,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     env: 'interior',
     // P2B-024: the window shaft and the fridge slot's fan, with dust motes (Medium and High).
     volumes,
+    steam,
     // P2-047: the pale tile under two tubes read near day bright at night (mean luminance 0.30, STYLE_BIBLE wants 0.10 to
     // 0.25): a lower night exposure keeps the warm pools and the dark under the counters. Render only (stealth unchanged).
     // P2-088: 0.7 with the dimmer tubes and greyer tile puts the views at 0.15 to 0.25.

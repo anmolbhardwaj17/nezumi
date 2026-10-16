@@ -9892,6 +9892,74 @@
     }
    ],
    "_note": "P2B-024 on Low: no volume effect and no motes (region('volumes') active 0, motes drawn 0)."
+  },
+  {
+   "name": "atmosphere",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/atmosphere.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P2B-025 drips, steam and lens drops on Medium. Shots: atm_pane_drip (a drop mid fall and splash rings under the arcade's broken pane B, heavy rain), atm_kitchen_steam (the open stock pot on the range), atm_alley_vent_steam (warm air out of Denki's broken vent, M05's heavy rain), atm_alley_lens (lens drops at the alley's west end, M05's alley start), atm_sg_clear (a clear night: no lens drops, no pane drips). Then 10 s in each Chapter 1 variant with particles: region('particles') live counts at or under the preset caps every frame. Then the Camera raindrops setting turns the lens drops off, is saved, and back on."
+  },
+  {
+   "name": "atmosphere_low",
+   "lockstep": true,
+   "quality": "low",
+   "query": "atmpart=caps,off",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/atmosphere.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P2B-025 on Low: the particle caps (Low at most 30 percent of High) hold over 10 s in each region, and no lens drops in the alley's heavy rain (no post stack) while the setting itself stays on."
+  },
+  {
+   "name": "atmosphere_reduced_motion",
+   "lockstep": true,
+   "quality": "medium",
+   "query": "atmpart=off",
+   "steps": [
+    {
+     "emulate": {
+      "reducedMotion": "reduce"
+     }
+    },
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/atmosphere.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2B-025: with the reduced motion preference the lens drops never show in the alley's heavy rain (Medium), the setting itself still on."
+  },
+  {
+   "name": "atmosphere_frames",
+   "lockstep": true,
+   "quality": "medium",
+   "query": "atmpart=frames",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/atmosphere.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P2B-025: 30 s of the alley's heavy rain among the drips, steam and lens drops: no frame's own work (the frame less its render call, P2B-112) over 40 ms; the atmosphere update's worst frame under 5 ms."
   }
  ]
 }

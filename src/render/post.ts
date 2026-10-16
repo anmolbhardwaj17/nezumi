@@ -21,6 +21,7 @@ import { SsrSystem } from './ssr';
 import { skipInReflections } from './puddle';
 import { GradeEffect, type GradeRuntime } from './gradePass';
 import { VolumeEffect } from './volumes';
+import { LensDropEffect } from './lensDrops';
 
 /** Flashback grade: maps luminance onto the sepia_dark to sepia_light ramp from STYLE_BIBLE. */
 class SepiaGradeEffect extends Effect {
@@ -112,6 +113,8 @@ export class PostStack {
   readonly ssr: SsrSystem | null;
   /** P2B-024 light shafts (needs the scene depth the AO reads), null without the AO. */
   readonly volumes: VolumeEffect | null;
+  /** P2B-025 raindrops on the camera lens (presets with a `lensDrops` cap), null otherwise. */
+  readonly lens: LensDropEffect | null;
   private ssrSkip: (() => void) | null = null;
 
   constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, quality: QualityPreset, aoOverride: AoMode | null = null, gradeLuts: GradeRuntime | null = null) {
@@ -141,6 +144,10 @@ export class PostStack {
     // read the scene depth the AO reads, so they exist only where it is built. The depth texture is set below.
     this.volumes = this.ao ? new VolumeEffect(null) : null;
     if (this.volumes) first.push(this.volumes);
+    // P2B-025: the lens drops last of these: they refract the scene as drawn (the render pass's colour), before the bloom
+    // and the tone map, so they never bloom; with no drop (`dropCount` 0) a pixel pays one branch.
+    this.lens = quality.lensDrops > 0 ? new LensDropEffect() : null;
+    if (this.lens) first.push(this.lens);
     // P2B-010: the grade LUT right after the tone map (it works on display values, the sepia and vignette after it as before).
     this.lut = gradeLuts ? new GradeEffect(gradeLuts.identityTexture) : null;
     const graded: Effect[] = this.lut ? [tone, this.lut] : [tone];

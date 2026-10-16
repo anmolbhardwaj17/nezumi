@@ -43,6 +43,8 @@ import { parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } fr
 import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats, toggleDraws, toggleLights } from '../debug/drawStats';
 import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
+import { dripLandingsIn, hashDrip } from '../render/drips';
+import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosphere';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
@@ -808,6 +810,7 @@ export class RegionRuntime {
     this.applyBuff();
     // P2-076: timed hazards (a connector's drip) run on the sim clock from the first step after the load.
     this.hazardLast = this.game.loop.simTime;
+    this.dripLast = this.hazardLast;
     for (const h of built.hazards ?? []) h.start(this.hazardLast);
     // One fixed-step system: player intent, guards (they queue their next position), then the physics step, then latch the new position for rendering.
     this.afterLoad = { steps: [], poses: [] };
@@ -838,6 +841,7 @@ export class RegionRuntime {
       lap?.('light');
       this.checkCheckpoints(built);
       this.stepHazards(built);
+      this.stepDrips(built);
       this.stepTrip();
       this.stepKnockout(dt, built);
       this.sampleMove(dt);
@@ -1938,6 +1942,30 @@ export class RegionRuntime {
   }
 
   /** P2-076: every strike of the region's timed hazards this step: its sound, the event, and a splash on a rat inside its box. */
+  /**
+   * P2B-025: a drip's sound at each landing (`DripEmitter.sfx`, positioned at the splash) while the rat is within its
+   * `hear` radius, from the same timing the drawn drops use (`dripLandingsIn`), on the sim clock.
+   */
+  private dripLast = 0;
+  private stepDrips(built: BuiltRegion): void {
+    const t1 = this.game.loop.simTime;
+    const t0 = this.dripLast;
+    this.dripLast = t1;
+    const list = built.drips;
+    if (!list || list.length === 0 || !(t1 > t0) || t1 - t0 > 1) return;
+    const feet = this.player?.snapshot().pos ?? null;
+    if (!feet) return;
+    const weather = this.render.variant.weather;
+    for (const e of list) {
+      if (!e.sfx) continue;
+      const r = e.hear ?? 4;
+      for (const l of dripLandingsIn(e, weather, t0, t1, 2)) {
+        if (Math.hypot(l.pos[0] - feet[0], l.pos[1] - feet[1], l.pos[2] - feet[2]) > r) continue;
+        this.game.bus.emit('sfx:play', { id: e.sfx, pos: l.pos, gain: 0.25 + 0.2 * hashDrip(e.id, Math.round(l.t * 100)) });
+      }
+    }
+  }
+
   private stepHazards(built: BuiltRegion): void {
     const list = built.hazards;
     const t1 = this.game.loop.simTime;
@@ -2144,6 +2172,8 @@ export class RegionRuntime {
     if (cmd === 'visualClock') {
       // Debug (P2B-105): `{at: seconds}` holds the region visuals' clock there, `{at: null}` gives it back to the sim clock.
       if ('at' in a) this.visualHold = typeof a['at'] === 'number' && Number.isFinite(a['at']) ? a['at'] : null;
+      // P2B-025: the drips, steam and lens drops follow the held clock too.
+      atmosphereClock.hold = this.visualHold;
       return { held: this.visualHold };
     }
     if (cmd === 'lightAt') {
@@ -2466,6 +2496,14 @@ export class RegionRuntime {
         ...(a['lift'] !== undefined ? { lift: a['lift'] as NonNullable<Parameters<RenderSystem['debugGrade']>[0]>['lift'] } : {}),
         ...(typeof a['fade'] === 'number' ? { fade: a['fade'] } : {}),
       });
+    }
+    if (cmd === 'particles') {
+      // P2B-025: live particle counts against the preset's caps (rain, drips, steam, lens drops, motes), the lens drops'
+      // switches and the steam's light per emitter. `{resetMax: true}` clears the update time's maximum; `{on: false}` holds
+      // them all off (a same page A/B), `{on: true}` back.
+      if (a['resetMax'] === true) atmosphereInfo.maxMs = 0;
+      if (typeof a['on'] === 'boolean') atmospherePin.on = a['on'];
+      return this.render.particleInfo();
     }
     if (cmd === 'volumes') {
       // P2B-024: the light shafts and motes: what the last frame drew, per volume; `{on: false}` holds them off (A/B), `{on: true}` or null back.

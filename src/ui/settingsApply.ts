@@ -6,7 +6,8 @@ import type { Settings, SettingsStore } from '../core/settings';
 export interface SettingsTargets {
   audio: Pick<AudioBus, 'setVolume'>;
   dialogue: { subtitles: boolean };
-  render: { lightningEnabled: boolean };
+  /** P2B-025: `cameraRaindrops` the setting (the render system adds reduced motion and the preset). */
+  render: { lightningEnabled: boolean; cameraRaindrops?: boolean };
   /** Switches the quality preset at runtime (render system plus the active region's rig and rain). */
   setQuality(level: QualityLevel): void;
   /** Switches the movement preset (P2-101; moveTuning `setMovePreset`), only when the setting changed. */
@@ -24,6 +25,7 @@ export function applySettings(s: Settings, t: SettingsTargets, prev?: Settings):
   t.audio.setVolume('ambience', s.audio.ambience);
   t.dialogue.subtitles = s.access.subtitles;
   t.render.lightningEnabled = s.access.lightning;
+  t.render.cameraRaindrops = s.access.cameraRaindrops;
   if (t.doc) t.doc.documentElement.dataset['subSize'] = s.access.subtitleSize;
   if (prev && prev.graphics.quality !== s.graphics.quality) t.setQuality(s.graphics.quality);
   // Only on a change (or the first apply), so a script's region('movePreset') survives other settings changes.

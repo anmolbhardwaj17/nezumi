@@ -1,0 +1,326 @@
+{
+  "measuredAt": "2026-10-16T10:50:04.923Z",
+  "commit": "f3f7ee5",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "uptimeAtStart": "16:20  up 14 days, 16:02, 4 users, load averages: 3.09 4.47 4.54",
+  "loadAtStart": 3.089,
+  "rows": [
+    {
+      "view": "ramen_kitchen",
+      "preset": "medium",
+      "variant": {
+        "time": "night",
+        "weather": "rain"
+      },
+      "on": 3.911,
+      "off": 3.917,
+      "delta": -0.006,
+      "callsAdded": 1,
+      "texDeltaMB": 0,
+      "live": {
+        "rainStreaks": 0,
+        "rainSplashes": 0,
+        "dripDrops": 0,
+        "steamPuffs": 22,
+        "lensDrops": 0,
+        "motes": 120
+      },
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 3.919,
+          "spread": 0.02,
+          "drawCalls": 110,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 22,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 234.8,
+          "load": 3.482
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.912,
+          "spread": 0.012,
+          "drawCalls": 109,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 0,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 234.8,
+          "load": 3.443
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.9,
+          "spread": 0.014,
+          "drawCalls": 110,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 22,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 234.8,
+          "load": 3.327
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.922,
+          "spread": 0.016,
+          "drawCalls": 109,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 0,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 234.8,
+          "load": 3.381
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.913,
+          "spread": 0.018,
+          "drawCalls": 110,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 22,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 234.8,
+          "load": 3.35
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    },
+    {
+      "view": "shotengai_west",
+      "preset": "medium",
+      "variant": {
+        "time": "night",
+        "weather": "rain"
+      },
+      "on": 4.977,
+      "off": 4.965,
+      "delta": 0.012,
+      "callsAdded": 2,
+      "texDeltaMB": 0,
+      "live": {
+        "rainStreaks": 0,
+        "rainSplashes": 0,
+        "dripDrops": 2,
+        "steamPuffs": 24,
+        "lensDrops": 0,
+        "motes": 120
+      },
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.972,
+          "spread": 0.007,
+          "drawCalls": 216,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 2,
+            "steamPuffs": 24,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 3.242
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.963,
+          "spread": 0.011,
+          "drawCalls": 214,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 0,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 3.062
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.975,
+          "spread": 0.011,
+          "drawCalls": 216,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 2,
+            "steamPuffs": 24,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 3.057
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.966,
+          "spread": 0.013,
+          "drawCalls": 214,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 0,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 3.052
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.984,
+          "spread": 0.007,
+          "drawCalls": 216,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 2,
+            "steamPuffs": 24,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 3.127
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    },
+    {
+      "view": "back_alley",
+      "preset": "medium",
+      "variant": {
+        "time": "night",
+        "weather": "heavy_rain"
+      },
+      "on": 3.955,
+      "off": 3.75,
+      "delta": 0.205,
+      "callsAdded": 2,
+      "texDeltaMB": 0,
+      "live": {
+        "rainStreaks": 2200,
+        "rainSplashes": 420,
+        "dripDrops": 16,
+        "steamPuffs": 30,
+        "lensDrops": 5,
+        "motes": 120
+      },
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.022,
+          "spread": 0.023,
+          "drawCalls": 131,
+          "live": {
+            "rainStreaks": 2200,
+            "rainSplashes": 420,
+            "dripDrops": 16,
+            "steamPuffs": 30,
+            "lensDrops": 5,
+            "motes": 120
+          },
+          "textureMB": 202.9,
+          "load": 3.037
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.756,
+          "spread": 0.005,
+          "drawCalls": 129,
+          "live": {
+            "rainStreaks": 2200,
+            "rainSplashes": 420,
+            "dripDrops": 0,
+            "steamPuffs": 0,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 202.9,
+          "load": 2.874
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.856,
+          "spread": 0.028,
+          "drawCalls": 131,
+          "live": {
+            "rainStreaks": 2200,
+            "rainSplashes": 420,
+            "dripDrops": 17,
+            "steamPuffs": 30,
+            "lensDrops": 3,
+            "motes": 120
+          },
+          "textureMB": 202.9,
+          "load": 2.643
+        },
+        {
+          "label": "off",
+          "gpuCost": 3.744,
+          "spread": 0.013,
+          "drawCalls": 129,
+          "live": {
+            "rainStreaks": 2200,
+            "rainSplashes": 420,
+            "dripDrops": 0,
+            "steamPuffs": 0,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 202.9,
+          "load": 2.751
+        },
+        {
+          "label": "on",
+          "gpuCost": 3.988,
+          "spread": 0.02,
+          "drawCalls": 131,
+          "live": {
+            "rainStreaks": 2200,
+            "rainSplashes": 420,
+            "dripDrops": 16,
+            "steamPuffs": 30,
+            "lensDrops": 6,
+            "motes": 120
+          },
+          "textureMB": 202.9,
+          "load": 2.771
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    }
+  ],
+  "uptimeAtEnd": "16:21  up 14 days, 16:03, 4 users, load averages: 2.77 4.10 4.40",
+  "loadAtEnd": 2.771
+}

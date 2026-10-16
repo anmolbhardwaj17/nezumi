@@ -6,6 +6,7 @@ import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
+import type { DripEmitter } from '../../../render/drips';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
@@ -862,25 +863,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // The aperture is the grate's own plane (tilted with the vault); the scene depth stops it at the mat and the floor.
   volumes.push({ id: 'den_grate', ...DEN_VOLUMES.grate, from: [GRATE.x, gy - 0.02, gz], up: [0, -Math.sin(gTilt), Math.cos(gTilt)], half: [GRATE.w / 2 - 0.02, GRATE.d / 2 - 0.02], light: coldLight, lightBase: 1.6 });
 
-  // Drip: one drop falls from the grate into the catch bowl on the mat; a ring spreads in the bowl. Second drip: the pipe over the trench.
-  const dropGeo = new THREE.SphereGeometry(0.0045, 6, 5);
-  const dropMat = kit.track(new THREE.MeshBasicMaterial({ color: 0xcfe4ff }));
-  const ringGeo = new THREE.RingGeometry(0.6, 1, 20);
-  geos.push(dropGeo, ringGeo);
+  // Drip: one drop falls from the grate into the catch bowl on the mat; a ring spreads in the bowl. Second drip: the pipe over
+  // the trench (the den drain drip). P2B-025: `BuiltRegion.drips` (one instanced draw); faster when it rains above and in
+  // the flood, the ring wider in the flood.
   const bowlPos = new THREE.Vector3(TETSU.cx + 0.18, TETSU.top + 0.004, TETSU.cz + 0.2);
-  const drips: Array<{ drop: THREE.Mesh; ring: THREE.Mesh; mat: THREE.MeshBasicMaterial; from: THREE.Vector3; to: THREE.Vector3; period: number; offset: number }> = [];
-  const addDrip = (from: THREE.Vector3, to: THREE.Vector3, period: number, offset: number): void => {
-    const drop = new THREE.Mesh(dropGeo, dropMat);
-    drop.scale.set(1, 2.2, 1);
-    const mat = kit.track(new THREE.MeshBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    const ring = new THREE.Mesh(ringGeo, mat);
-    ring.rotation.x = -HALF_PI;
-    ring.position.copy(to);
-    root.add(drop, ring);
-    drips.push({ drop, ring, mat, from, to, period, offset });
-  };
-  addDrip(new THREE.Vector3(bowlPos.x, gy - 0.04, bowlPos.z), bowlPos, 1.7, 0);
-  addDrip(new THREE.Vector3(0.6, BRIDGE.topH - 0.04, BRIDGE.z + 0.1), new THREE.Vector3(0.6, -TRENCH.depth + WATER.depth + WATER.rain + 0.002, BRIDGE.z + 0.1), 2.3, 0.9);
+  const dripScale = (): number => 1 + 3 * flood.shown;
+  const dripRing = (): number => 1 + 1.2 * flood.shown;
+  const trenchWater = -TRENCH.depth + WATER.depth + WATER.rain + 0.002;
+  const drips: DripEmitter[] = [
+    { id: 'den_grate', pos: [bowlPos.x, gy - 0.04, bowlPos.z], height: gy - 0.04 - (TETSU.top + 0.02), rate: 1 / 1.7, rain: 1.8, ring: 0.026, scale: dripScale, ringScale: dripRing },
+    { id: 'den_trench_pipe', pos: [0.6, BRIDGE.topH - 0.04, BRIDGE.z + 0.1], height: BRIDGE.topH - 0.04 - trenchWater, rate: 1 / 2.3, rain: 1.8, ring: 0.026, scale: dripScale, ringScale: dripRing, sfx: 'sfx_drip_pipe', hear: 3.5 },
+  ];
   // Catch bowl on the mat.
   {
     const outer: Array<[number, number]> = [[0, 0], [0.026, 0], [0.034, 0.012], [0.04, 0.03]];
@@ -897,7 +890,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     root.add(wm);
     statics.push(wm);
     bowlPos.y = TETSU.top + 0.02;
-    drips[0]?.ring.position.copy(bowlPos);
   }
 
   await ctx.slice?.(); // P7-098: a background build spreads over frames
@@ -1007,26 +999,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       if (p.light && p.lightBase !== undefined) p.light.intensity = p.lightBase * practicalLevel(p, sconcesLevel(look)) * k;
     }
     const bright = look.variant.time === 'day' || look.flashback;
-    const rainy = look.variant.weather === 'rain' || look.variant.weather === 'storm' || look.variant.weather === 'heavy_rain';
     panelMat.emissiveIntensity = bright ? 2.8 : 1.1;
     coldLight.intensity = bright ? 2.4 : 1.4;
-    // Drips: faster when it rains above; the ring only shows while it spreads.
-    const rate = (rainy ? 1.8 : 1) * (1 + 3 * flood.shown);
-    for (const dp of drips) {
-      const u = (((t * rate + dp.offset) % dp.period) + dp.period) % dp.period;
-      const fall = 0.55;
-      if (u < fall) {
-        const k = (u / fall) ** 2;
-        dp.drop.visible = true;
-        dp.drop.position.lerpVectors(dp.from, dp.to, k);
-        dp.mat.opacity = 0;
-      } else {
-        dp.drop.visible = false;
-        const s = Math.min(1, (u - fall) / 0.45);
-        dp.ring.scale.setScalar((0.004 + s * 0.022) * (1 + 1.2 * flood.shown));
-        dp.mat.opacity = (1 - s) * 0.7;
-      }
-    }
     // Storm: the trench water rises a little and shivers.
     const lift = look.variant.weather === 'storm' ? WATER.storm : look.variant.weather === 'rain' ? WATER.rain : 0;
     const baseWater = -TRENCH.depth + WATER.depth + lift;
@@ -1062,6 +1036,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     reflectionCards: DEN_REFLECTION_CARDS,
     // P2B-024: the grate's moonlight shaft and the hatch lamp's cone, with dust motes (Medium and High).
     volumes,
+    drips,
     // P2-072: the damp floor mirrored the street neon env (cyan and magenta blotches); the den reflects its own warm lanterns.
     env: 'lantern',
     // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).

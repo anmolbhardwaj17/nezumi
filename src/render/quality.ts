@@ -28,6 +28,14 @@ export interface QualityPreset {
   /** Capacity of the rain streak and splash instance buffers. */
   rainStreaks: number;
   rainSplashes: number;
+  /**
+   * P2B-025 particle caps per region, siblings of the rain's: drip instances (falling drops, splash rings, trickles), steam
+   * puffs (one soft sprite pool a region) and drops on the camera lens (heavy rain and storm; Low has no post stack: 0).
+   * Low stays at most 30 percent of High (quality.test.ts).
+   */
+  dripDrops: number;
+  steamPuffs: number;
+  lensDrops: number;
   /** Screen space AO resolution (P2B-005). Needs `post`. */
   ao: AoMode;
   /**
@@ -46,10 +54,14 @@ export interface QualityPreset {
 export type ReflectionMode = 'none' | 'cards' | 'ssr';
 
 export const QUALITY_PRESETS: Record<QualityLevel, QualityPreset> = {
-  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, ao: 'off', aoIntensity: 0, reflections: 'none' },
-  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, ao: 'half', aoIntensity: 1.3, reflections: 'cards' },
-  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, ao: 'half', aoIntensity: 1.3, reflections: 'ssr' },
+  low: { level: 'low', pixelRatioCap: 1, maxPixels: Infinity, shadowMapSize: 512, post: false, smaa: false, planarPuddles: false, rainStreaks: 700, rainSplashes: 160, dripDrops: 12, steamPuffs: 24, lensDrops: 0, ao: 'off', aoIntensity: 0, reflections: 'none' },
+  medium: { level: 'medium', pixelRatioCap: 1.5, maxPixels: 3.2e6, shadowMapSize: 1024, post: true, smaa: true, planarPuddles: false, rainStreaks: 2200, rainSplashes: 420, dripDrops: 32, steamPuffs: 64, lensDrops: 6, ao: 'half', aoIntensity: 1.3, reflections: 'cards' },
+  high: { level: 'high', pixelRatioCap: 2, maxPixels: 6.2e6, shadowMapSize: 2048, post: true, smaa: true, planarPuddles: true, rainStreaks: 4200, rainSplashes: 800, dripDrops: 48, steamPuffs: 96, lensDrops: 8, ao: 'half', aoIntensity: 1.3, reflections: 'ssr' },
 };
+
+/** P2B-025: every particle cap of a preset by name (the rain's, the drips', the steam's, the lens drops'). */
+export const PARTICLE_CAPS = ['rainStreaks', 'rainSplashes', 'dripDrops', 'steamPuffs', 'lensDrops'] as const;
+export type ParticleCap = (typeof PARTICLE_CAPS)[number];
 
 export function isAoMode(v: unknown): v is AoMode {
   return v === 'off' || v === 'half' || v === 'full';

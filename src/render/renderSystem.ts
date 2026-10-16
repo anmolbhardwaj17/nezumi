@@ -14,6 +14,9 @@ import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type Dept
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
 import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
+import { atmosphereClock, atmosphereInfo, atmospherePin, atmosphereSetsIn, updateAtmosphere } from './atmosphere';
+import { LENS_MAX, lensDropsAt, lensWeatherOn, type LensDrop } from './lensDrops';
+import { MOTES_PER_PRESET } from './volumes';
 import { reflectWet } from './ssrMarker';
 import { CARD_GAIN_UNDER_SSR, updateReflectionCards } from './reflectionCards';
 import { GradeRuntime } from './gradePass';
@@ -60,6 +63,8 @@ function materialsOf(o: THREE.Object3D): THREE.Material[] {
   return m ? (Array.isArray(m) ? m : [m]) : [];
 }
 
+const r3 = (n: number): number => Math.round(n * 1000) / 1000;
+
 export class RenderSystem {
   readonly renderer: THREE.WebGLRenderer;
   quality: QualityPreset;
@@ -67,6 +72,10 @@ export class RenderSystem {
   look: ResolvedLook = resolveLook(DEFAULT_VARIANT);
   /** Accessibility switch for the storm flash. */
   lightningEnabled = true;
+  /** P2B-025 Camera raindrops setting (Accessibility); the reduced motion preference and Low turn them off too. */
+  cameraRaindrops = true;
+  /** P2B-025: the browser's reduced motion preference (followed live). */
+  reducedMotion = false;
 
   private scene: THREE.Scene | null = null;
   private camera: THREE.PerspectiveCamera | null = null;
@@ -193,6 +202,70 @@ export class RenderSystem {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.info.autoReset = false; // multi-pass frames: count the whole frame, reset manually in render()
     parent.appendChild(this.renderer.domElement);
+    // P2B-025: reduced motion turns the lens drops off (followed live: an OS change or a test's emulateMedia).
+    try {
+      const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+      if (mq) {
+        this.reducedMotion = mq.matches;
+        mq.addEventListener?.('change', (e) => {
+          this.reducedMotion = e.matches;
+        });
+      }
+    } catch {
+      /* no media queries here */
+    }
+  }
+
+  /** P2B-025: whether lens drops may show at all (the setting, reduced motion, a preset with a post stack and a cap). */
+  get lensDropsAllowed(): boolean {
+    return this.cameraRaindrops && !this.reducedMotion && this.quality.lensDrops > 0 && (this.post?.lens ?? null) !== null;
+  }
+
+  private lensAmount = 0;
+  private lensDrawn = 0;
+  private readonly lensList: LensDrop[] = [];
+
+  /** P2B-025: the lens drops for this frame: fade in and out with the weather (outdoors, heavy rain and storm). */
+  private updateLens(dt: number, time: number): void {
+    const fx = this.post?.lens ?? null;
+    if (!fx) {
+      this.lensAmount = 0;
+      this.lensDrawn = 0;
+      return;
+    }
+    const want = atmospherePin.on && this.lensDropsAllowed && this.setup !== null && !this.look.flashback && lensWeatherOn(this.variant.weather, this.look.rain) ? 1 : 0;
+    // The look's own rain only: a cutscene's staged rain under the arcade roof (`setRainOverride`) puts none on the lens.
+    // About 2 s to fade in or out; the drops' own cycles do the rest.
+    this.lensAmount += (want - this.lensAmount) * (1 - Math.exp(-Math.max(0, dt) / 0.7));
+    if (want === 0 && this.lensAmount < 0.01) this.lensAmount = 0;
+    if (!this.lensDropsAllowed || !atmospherePin.on) this.lensAmount = 0;
+    const slots = Math.min(LENS_MAX, this.quality.lensDrops);
+    lensDropsAt(time, this.lensAmount > 0 ? slots : 0, this.lensList);
+    const glint = 0.35 / Math.max(0.05, this.renderer.toneMappingExposure);
+    this.lensDrawn = fx.setDrops(this.lensList, this.lensAmount, glint);
+  }
+
+  /**
+   * Debug (P2B-025, `region('particles')`): live particle counts of the last frame against the preset's caps (the rain's
+   * streaks and splashes, the region's drips and steam, the lens drops, the motes), the lens drops' switches and the steam's
+   * light per emitter.
+   */
+  particleInfo(): Record<string, unknown> {
+    const q = this.quality;
+    const rain = this.rain?.live() ?? { streaks: 0, splashes: 0, capStreaks: q.rainStreaks, capSplashes: q.rainSplashes };
+    return {
+      quality: q.level,
+      on: atmospherePin.on,
+      caps: { rainStreaks: q.rainStreaks, rainSplashes: q.rainSplashes, dripDrops: q.dripDrops, steamPuffs: q.steamPuffs, lensDrops: q.lensDrops, motes: MOTES_PER_PRESET[q.level] },
+      live: { rainStreaks: rain.streaks, rainSplashes: rain.splashes, dripDrops: atmosphereInfo.drips, steamPuffs: atmosphereInfo.steamDrawn, lensDrops: this.lensDrawn, motes: volumeFrameInfo.motesDrawn },
+      steamLive: atmosphereInfo.steam,
+      sets: atmosphereInfo.sets,
+      updateMs: atmosphereInfo.ms,
+      maxUpdateMs: atmosphereInfo.maxMs,
+      lens: { setting: this.cameraRaindrops, reducedMotion: this.reducedMotion, built: (this.post?.lens ?? null) !== null, allowed: this.lensDropsAllowed, weather: this.variant.weather, rain: this.look.rain, amount: Math.round(this.lensAmount * 1000) / 1000, drops: this.lensList.slice(0, this.lensDrawn).map((d) => ({ x: r3(d.x), y: r3(d.y), r: r3(d.r), a: r3(d.a) })) },
+      steam: this.scene ? atmosphereSetsIn(this.scene).flatMap((s) => s.steam?.probe() ?? []) : [],
+      drips: this.scene ? atmosphereSetsIn(this.scene).map((s) => ({ emitters: s.drips?.emitters.map((e) => e.id) ?? [], live: s.drips?.live ?? 0, max: s.drips?.max ?? 0, instances: s.drips?.probe() ?? [] })) : [],
+    };
   }
 
   /** Switches the scene being rendered. `setup` is given for regions (lighting rig, rain, wetness); null for plain scenes. */
@@ -1078,6 +1151,18 @@ export class RenderSystem {
       occ: occluderLine(),
       bufferHeight: this.renderer.getDrawingBufferSize(this.bufScratch).y,
     });
+    // P2B-025: the region's drips and steam (one draw each, capped by the preset) and the drops on the lens.
+    updateAtmosphere(scene, camera, {
+      time: simTime,
+      dt,
+      quality: this.quality,
+      variant: this.variant,
+      calm: !this.lightningEnabled,
+      exposure: this.renderer.toneMappingExposure,
+      rigLights: this.rig ? [this.rig.hemi, this.rig.key] : [],
+      bufferHeight: this.renderer.getDrawingBufferSize(this.bufScratch).y,
+    });
+    this.updateLens(dt, atmosphereClock.hold ?? simTime);
     // P2B-010: the grade fade runs on the sim clock (a held sim holds it, so shots repeat); a clock reset counts as no time.
     this.grade.update(this.gradeSim === null ? 0 : simTime - this.gradeSim, this.post?.lut ?? null);
     this.gradeSim = simTime;

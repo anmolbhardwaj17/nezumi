@@ -3450,6 +3450,58 @@
       "priority": 3,
       "created": "2026-10-06T11:00:00.000Z",
       "batch": "Z-retired"
+    },
+    {
+      "id": "sfx_drip_pane",
+      "desc": "one fat rain drop falling from a high roof splatting into a shallow puddle on tile, single drop, close",
+      "prompt": null,
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T10:29:42.458Z"
+    },
+    {
+      "id": "sfx_drip_gutter",
+      "desc": "one heavy drop from an overflowing roof gutter smacking wet concrete, single drop, close, outdoors in rain",
+      "prompt": null,
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T10:29:42.496Z"
+    },
+    {
+      "id": "sfx_drip_ac",
+      "desc": "one small water drop from an air conditioner drip pan tapping a steel unit top, a soft metallic tick, close",
+      "prompt": null,
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T10:29:42.535Z"
+    },
+    {
+      "id": "sfx_drip_pipe",
+      "desc": "one water drop from a leaking pipe plopping into still water in a concrete drain, small, close, damp room",
+      "prompt": null,
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "den"
+      ],
+      "priority": 2,
+      "created": "2026-10-16T10:29:42.572Z"
     }
   ]
 }

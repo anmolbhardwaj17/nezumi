@@ -7,6 +7,8 @@ import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill } from '../../../render/bakeData';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
+import type { DripEmitter } from '../../../render/drips';
+import type { SteamEmitter } from '../../prefabs/steam';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -663,6 +665,24 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     vent: pose([7.2, 0.7, 0.2], [7.45, 0.75, 1.5]),
   };
 
+  // ---- P2B-025: drips and steam (render only, one draw each). Gutters overflow off both roofs in rain (a steady spout in
+  // heavy rain), the AC units drip condensate: AC2 onto AC1's top, AC4 onto the floor (faster in rain). The kitchen's
+  // exhaust hood breathes steam over its door under the sodium lamp; warm air curls out of the drain culvert.
+  const landY = flood ? FLOOD.depth + 0.001 : 0.001;
+  const drips: DripEmitter[] = [
+    { id: 'gutter_n_a', pos: [9.0, BA.hN - 0.1, BA.zN + 0.14], height: BA.hN - 0.1 - landY, rate: 1.6, heavy: 1.8, lanes: 2, lanesRain: 1, spread: 0.1, ring: 0.06, weather: 'wet', stream: 'heavy', sfx: 'sfx_drip_gutter', hear: 5 },
+    { id: 'gutter_s', pos: [13.6, BA.hS - 0.1, BA.zS - 0.14], height: BA.hS - 0.1 - landY, rate: 1.2, heavy: 1.8, lanes: 2, lanesRain: 1, spread: 0.08, ring: 0.06, weather: 'wet', stream: 'heavy', sfx: 'sfx_drip_gutter', hear: 5 },
+    { id: 'gutter_n_b', pos: [16.4, BA.hN - 0.1, BA.zN + 0.14], height: BA.hN - 0.1 - landY, rate: 0.9, heavy: 1.6, ring: 0.05, weather: 'wet', sfx: 'sfx_drip_gutter', hear: 5 },
+    { id: 'ac2_pan', pos: [1.9, AC2.y0 - 0.006, BA.zN + AC2.d - 0.04], height: AC2.y0 - 0.006 - AC1.y1, rate: 0.55, rain: 1.6, ring: 0.022, sfx: 'sfx_drip_ac', hear: 3 },
+    { id: 'ac4_edge', pos: [6.18, AC4.y0 - 0.006, BA.zS - AC4.d + 0.04], height: AC4.y0 - 0.006 - landY, rate: 0.45, rain: 2.2, lanes: 2, lanesRain: 2, spread: 0.06, ring: 0.03, sfx: 'sfx_drip_ac', hear: 3 },
+  ];
+  const steam: SteamEmitter[] = [
+    { id: 'kitchen_hood', pos: [KITCHEN_DOOR_X, KITCHEN_DOOR.stoop.top + 2.5, BA.zN + 0.33], count: 14, period: 4.4, rise: 0.55, drift: [0.06, 0, 0.75], spread: 0.12, size: [0.16, 0.7], opacity: day ? 0.18 : 0.36, albedo: 0xdcd8d0 },
+    // Warm air from Denki's workshop curling out of the broken vent into the cold rain (M05's goal), lit teal by its LEDs.
+    { id: 'denki_vent', pos: [VENT.x, VENT_SILL.top + 0.14, BA.zS - 0.05], count: 8, period: 4.6, rise: 0.45, drift: [0.03, 0, -0.35], spread: 0.07, size: [0.08, 0.38], opacity: day ? 0.12 : 0.24, albedo: 0xd8dcdc },
+    { id: 'culvert', pos: [CULVERT.x, (flood ? FLOOD.depth : 0) + 0.06, BA.zN + 0.16], count: 8, period: 5.2, rise: 0.5, drift: [0.04, 0, 0.25], spread: 0.12, size: [0.1, 0.45], opacity: day ? 0.1 : 0.17, albedo: 0xd0d4d4 },
+  ];
+
   // P2B-018: the alley's ambience (AC, TV, rain on the gutter and metal, a dripping pipe, the flood, a far cat, thunder) is
   // in src/data/ambience.json.
 
@@ -694,6 +714,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2-172: the arcade's back door is 0.9 m wide.
     linkRadius: { arcade_back: 0.45 },
     water: flood ? [{ ...FLOOD_ZONE }] : [],
+    drips,
+    steam,
     // P2B-013: narrow and open to the rain.
     reverb: 'alley',
     practicals,

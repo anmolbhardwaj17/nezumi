@@ -259,28 +259,38 @@ export class AudioBus {
       });
       return;
     }
+    if (!this.playTake(p.id, heard, occ.cutoff, send, p.pos)) this.blip(p.id, heard, { cutoff: occ.cutoff, send });
+  }
+
+  /**
+   * P2B-018 (P2B-025: also the drips' `sfx_drip_*`): a one-shot's placeholder take (`oneShotBuffer`) through the occlusion
+   * low-pass, panned from the camera, with its reverb send. False when there is no take or the context cannot play
+   * buffers (the caller plays the blip).
+   */
+  private playTake(id: string, heard: number, cutoff: number, send: number, pos: Vec3Tuple | null | undefined): boolean {
     const ctx = this.getContext();
-    if (!ctx) return;
-    const buf = oneShotClass(p.id) && typeof ctx.createBufferSource === 'function' && typeof ctx.createBuffer === 'function' ? oneShotBuffer(ctx, p.id) : null;
-    if (!buf) return this.blip(p.id, heard, { cutoff: occ.cutoff, send });
+    if (!ctx) return true;
+    const buf = oneShotClass(id) && typeof ctx.createBufferSource === 'function' && typeof ctx.createBuffer === 'function' ? oneShotBuffer(ctx, id) : null;
+    if (!buf) return false;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const g = ctx.createGain();
     g.gain.value = Math.min(1.5, heard);
     let head: AudioNode = src;
-    if (occ.cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
+    if (cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = occ.cutoff;
+      lp.frequency.value = cutoff;
       lp.Q.value = 0.5;
       src.connect(lp);
       head = lp;
     }
     head.connect(g);
     let out: AudioNode = g;
-    if (typeof ctx.createStereoPanner === 'function') {
+    if (pos && typeof ctx.createStereoPanner === 'function') {
+      const cam = this.ambience.listenerPose();
       const pan = ctx.createStereoPanner();
-      pan.pan.value = panFor({ pos: cam.pos, forward: cam.forward, up: [0, 1, 0] }, p.pos);
+      pan.pan.value = panFor({ pos: cam.pos, forward: cam.forward, up: [0, 1, 0] }, pos);
       g.connect(pan);
       out = pan;
     }
@@ -288,6 +298,7 @@ export class AudioBus {
     const sg = this.sharedSend(ctx, send);
     if (sg) g.connect(sg);
     src.start();
+    return true;
   }
 
   /** P2B-018: makes a region's placeholder loops and one-shot takes in idle moments, one per callback. */
@@ -448,6 +459,7 @@ export class AudioBus {
         s.play();
       });
     } else if (isFoleyId(id) && this.foley(id, gain * occ.gain, { cutoff: occ.cutoff, send, rate, ...(opts.surface ? { surface: opts.surface } : {}) })) return;
+    else if (id.startsWith('sfx_drip_') && this.playTake(id, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
     else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send });
   }
 

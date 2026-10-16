@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createNoren, norenPanelGeometry } from './noren';
-import { createSteam } from './steam';
+import { SteamPool, steamLightAt, steamOrder, vanDerCorput } from './steam';
 import { diningPixels, shojiPixels } from '../regions/shotengai/pixels';
 
 describe('noren cloth and steam (P2-181)', () => {
@@ -45,11 +45,40 @@ describe('noren cloth and steam (P2-181)', () => {
   });
 
   it('steam is one instanced draw of soft puffs; the paper pictures are their stated sizes', () => {
-    const s = createSteam({ count: 14 });
+    const root = new THREE.Group();
+    const s = new SteamPool(root, [{ id: 'noren', pos: [0, 1.5, 0], count: 14 }]);
     expect((s.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount).toBe(14);
-    s.update(3);
+    s.update(3, 96, 'night', 'rain', [], 1, 1);
+    expect(s.live).toBe(14);
     s.dispose();
+    expect(root.children).toHaveLength(0);
     expect(shojiPixels(1, true)).toHaveLength(80 * 96 * 4);
     expect(diningPixels(1)).toHaveLength(128 * 224 * 4);
+  });
+
+  it('P2B-025: a capped pool draws a fair share of every emitter, phases spread evenly', () => {
+    const order = steamOrder([16, 6, 2]);
+    expect(order).toHaveLength(24);
+    const first = order.slice(0, 12);
+    const share = [0, 1, 2].map((e) => first.filter((o) => o.e === e).length);
+    expect(share[0]).toBeGreaterThanOrEqual(7);
+    expect(share[1]).toBeGreaterThanOrEqual(2);
+    expect(share[2]).toBeGreaterThanOrEqual(1);
+    // Any prefix of the puffs of one emitter keeps its phases spread over the whole life.
+    const ph = [1, 2, 3, 4].map((i) => vanDerCorput(i)).sort();
+    expect(ph).toEqual([0.125, 0.25, 0.5, 0.75]);
+  });
+
+  it('P2B-025: steam is lit by the lights near it (three falloff, spot cones), never a flat colour', () => {
+    const lamp = { kind: 'point' as const, pos: [0, 2, 0] as [number, number, number], color: [1, 0.6, 0.3] as [number, number, number], intensity: 4, distance: 5, decay: 2 };
+    const near = steamLightAt([0, 1, 0], [lamp], [1, 1, 1]);
+    const far = steamLightAt([0, -1, 0], [lamp], [1, 1, 1]);
+    expect(near[0]).toBeGreaterThan(far[0] * 4);
+    expect(near[0]).toBeGreaterThan(near[2]); // warm lamp, warm steam
+    // Out of range (past the cutoff) and out of a spot's cone: nothing.
+    expect(steamLightAt([0, 8, 0], [lamp], [1, 1, 1])[0]).toBe(0);
+    const spot = { ...lamp, kind: 'spot' as const, axis: [0, -1, 0] as [number, number, number], cosOuter: Math.cos(0.4), cosInner: Math.cos(0.3) };
+    expect(steamLightAt([0, 1, 0], [spot], [1, 1, 1])[0]).toBeGreaterThan(0.1);
+    expect(steamLightAt([1.5, 1.9, 0], [spot], [1, 1, 1])[0]).toBe(0);
   });
 });

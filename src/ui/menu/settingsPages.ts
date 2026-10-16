@@ -1,6 +1,6 @@
 import { actionLabel, actionName, applyRebind, defaultBindings, primarySource, REBINDABLE_ACTIONS, saveBindings, type InputManager, type RebindableAction } from '../../core/input';
 import type { FullscreenController } from '../fullscreen';
-import { CAMERA_FOLLOW_MODES, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
+import { CAMERA_FOLLOW_MODES, prefersReducedMotion, QUALITY_NAMES, SENSITIVITY_RANGE, SUBTITLE_SIZES, type CameraFollowMode, type SettingsStore } from '../../core/settings';
 import type { MenuItem, MenuPage, MenuStack, PageFactory } from './model';
 import { MOVE_PRESET_NAMES, type MovePresetName } from '../../actors/player/movePresets';
 
@@ -10,6 +10,8 @@ export interface SettingsServices {
   input: Pick<InputManager, 'getBindings' | 'setBindings'> & { readonly padFamily?: InputManager['padFamily'] };
   /** Waits for the next key or pad button (the menu shell shows the banner). `null` means cancelled. */
   capture(text: string, done: (source: string | null) => void): void;
+  /** P2B-025: the reduced motion preference now (default: the browser's media query). */
+  reducedMotion?: () => boolean;
   /** Fullscreen on and off (P2-075). Without it the row is not shown (art bench). */
   fullscreen?: Pick<FullscreenController, 'active' | 'set' | 'supported'>;
 }
@@ -189,6 +191,13 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
     ],
   });
 
+  // P2B-025: drops on the lens in heavy rain. Low has no post effects and reduced motion turns them off: the row says so.
+  const cameraRaindropsRow = (): MenuItem => {
+    const forced = s.graphics.quality === 'low' ? 'Off on Low' : (svc.reducedMotion ?? prefersReducedMotion)() ? 'Off: reduced motion' : null;
+    if (forced) return { kind: 'button', id: 'camera_raindrops', label: 'Camera raindrops', tag: forced, disabled: true, run: () => undefined };
+    return { kind: 'toggle', id: 'camera_raindrops', label: 'Camera raindrops', get: () => s.access.cameraRaindrops, set: (v) => void s.setAccess({ cameraRaindrops: v }), help: 'Raindrops form and slide on the camera lens in heavy rain and storms.' };
+  };
+
   const access: PageFactory = () => ({
     id: 'settings_access',
     title: 'Accessibility',
@@ -207,6 +216,7 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
       { kind: 'toggle', id: 'lightning', label: 'Lightning flashes', get: () => s.access.lightning, set: (v) => void s.setAccess({ lightning: v }) },
       { kind: 'toggle', id: 'colorblind', label: 'Colorblind detection icons', get: () => s.access.colorblind, set: (v) => void s.setAccess({ colorblind: v }) },
       { kind: 'toggle', id: 'cameraShake', label: 'Camera shake', get: () => s.access.cameraShake, set: (v) => void s.setAccess({ cameraShake: v }) },
+      cameraRaindropsRow(),
       back,
     ],
   });

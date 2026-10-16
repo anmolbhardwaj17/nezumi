@@ -56,6 +56,8 @@ export const roofY = (z: number): number => SG.ridge - (SG.ridge - SG.eave) * Ma
 /** Hotaru Ramen front (N1): a lit wooden front with a door opening 0.9 m wide behind the noren, a dining alcove behind. */
 export const RAMEN = { x0: 4.15, x1: 7.85, door: { x0: 5.55, x1: 6.45, h: 2.0 }, alcove: 1.0, hangTop: 1.9, hangBottom: 1.45 } as const;
 export const RAMEN_DOOR_X = (RAMEN.door.x0 + RAMEN.door.x1) / 2;
+/** P2B-025: the ramen shop's kitchen vent on its front over the awning, east of the sign box (steam curls out of it). */
+export const RAMEN_VENT = { x: 7.35, y: 3.0, d: 0.12 } as const;
 
 /** Cloth awnings (flat canvas tops at 2.2 m on steel arms): over the ramen front and over the tobacconist (Route A). */
 export const AWNING_TOP = 2.2;

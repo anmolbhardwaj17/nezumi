@@ -16,8 +16,8 @@ const focusId = () => (ui().pause || ui().title || {}).focus;
 const page = () => (ui().pause || {}).page;
 const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
 // Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
-// P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio).
-const ROWS = { pause: 5, settings: 6, settings_audio: 6, settings_graphics: 3, settings_controls: 10, settings_access: 7, settings_bindings: 11 };
+// P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio, P2B-025 Camera raindrops to Accessibility).
+const ROWS = { pause: 5, settings: 6, settings_audio: 6, settings_graphics: 3, settings_controls: 10, settings_access: 8, settings_bindings: 11 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;

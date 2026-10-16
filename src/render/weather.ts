@@ -201,6 +201,12 @@ export class RainFx {
     return this.amount > 0;
   }
 
+  /** P2B-025: instances drawn now (0 while hidden) and the buffers' caps. */
+  live(): { streaks: number; splashes: number; capStreaks: number; capSplashes: number } {
+    const on = this.group.visible;
+    return { streaks: on ? this.streaks.geometry.instanceCount : 0, splashes: on ? this.splashes.geometry.instanceCount : 0, capStreaks: this.capStreaks, capSplashes: this.capSplashes };
+  }
+
   /** Wind 0..1 slants the streaks. Tint follows the scene so day rain is grey and night rain is cool. */
   setWind(wind: number, tint: THREE.ColorRepresentation, alpha: number): void {
     (this.streakMat.uniforms.uWind?.value as THREE.Vector2).set(wind * 0.45, wind * 0.12);

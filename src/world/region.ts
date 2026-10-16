@@ -2,6 +2,8 @@ import type * as THREE from 'three';
 import type { Practical } from '../render/materials';
 import type { ReflectionCardSpec } from '../render/reflectionCards';
 import type { LightVolume } from '../render/volumes';
+import type { DripEmitter } from '../render/drips';
+import type { SteamEmitter } from './prefabs/steam';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
 import type { RegionLook, RegionVariant, ResolvedLook } from '../render/look';
@@ -198,6 +200,17 @@ export interface BuiltRegion {
    * only: they never reach the light gem. At most `VOLUME_MAX_REGION`; a region picks them per variant (time of day).
    */
   volumes?: LightVolume[];
+  /**
+   * P2B-025: leaks that drip (`src/render/drips.ts`): a broken roof pane, a gutter, an AC unit's drip pan, a pipe joint.
+   * Drawn as one instanced draw (falling drops, splash rings, trickles in heavy rain), capped by the preset's `dripDrops`;
+   * an emitter with `sfx` plays it at each landing near the rat (the region runtime, on the sim step). Render only.
+   */
+  drips?: DripEmitter[];
+  /**
+   * P2B-025: steam emitters (`src/world/prefabs/steam.ts`): a stock pot, a shop vent, an exhaust hood. One soft sprite pool a
+   * region (one draw), lit by the region's lights, capped by the preset's `steamPuffs`. At most `STEAM_MAX_EMITTERS`.
+   */
+  steam?: SteamEmitter[];
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
   /** P2B-019 look pass: factor on the preset's AO intensity in this region (render only). Default 1. */

@@ -54,6 +54,7 @@ import { createBakeHook } from './render/bake';
 import { createProbeHook } from './render/probes';
 import { createReflectionCardHook } from './render/reflectionCards';
 import { createVolumeHook } from './render/volumes';
+import { createAtmosphereHook } from './render/atmosphere';
 import { createGradeHook } from './render/gradePass';
 import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
@@ -136,6 +137,8 @@ async function boot(): Promise<void> {
   regions.addBuildHook(createReflectionCardHook(() => render.quality));
   // P2B-024: the region's light shafts and dust motes (drawn on Medium and High).
   regions.addBuildHook(createVolumeHook(() => render.quality));
+  // P2B-025: the region's drips and steam (one draw each).
+  regions.addBuildHook(createAtmosphereHook(() => render.quality));
   // P2B-010: the region's colour grade LUT, built and uploaded ahead (none on Low or with ?grade=off).
   regions.addBuildHook(createGradeHook(render));
   save.load();
@@ -1112,6 +1115,7 @@ async function boot(): Promise<void> {
                   subtitles: dialogue.subtitles,
                   subtitleSize: document.documentElement.dataset['subSize'] ?? null,
                   lightning: render.lightningEnabled,
+                  cameraRaindrops: { setting: render.cameraRaindrops, reducedMotion: render.reducedMotion, on: render.lensDropsAllowed },
                   movePreset: movePresetName(),
                 },
                 // P2-112 and P2-111: the story screens, the last region change (timings) and the recent ones.

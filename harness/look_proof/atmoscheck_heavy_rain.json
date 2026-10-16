@@ -1,0 +1,116 @@
+{
+  "measuredAt": "2026-10-16T10:51:19.240Z",
+  "commit": "f3f7ee5",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "uptimeAtStart": "16:21  up 14 days, 16:03, 4 users, load averages: 2.77 4.10 4.40",
+  "loadAtStart": 2.771,
+  "rows": [
+    {
+      "view": "shotengai_west",
+      "preset": "medium",
+      "variant": {
+        "time": "night",
+        "weather": "heavy_rain"
+      },
+      "on": 4.972,
+      "off": 4.958,
+      "delta": 0.015,
+      "callsAdded": 2,
+      "texDeltaMB": 0,
+      "live": {
+        "rainStreaks": 0,
+        "rainSplashes": 0,
+        "dripDrops": 18,
+        "steamPuffs": 24,
+        "lensDrops": 0,
+        "motes": 120
+      },
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.969,
+          "spread": 0.008,
+          "drawCalls": 216,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 18,
+            "steamPuffs": 24,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 2.949
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.959,
+          "spread": 0.011,
+          "drawCalls": 214,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 0,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 2.793
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.972,
+          "spread": 0.011,
+          "drawCalls": 216,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 17,
+            "steamPuffs": 24,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 2.649
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.956,
+          "spread": 0.02,
+          "drawCalls": 214,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 0,
+            "steamPuffs": 0,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 2.757
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.975,
+          "spread": 0.013,
+          "drawCalls": 216,
+          "live": {
+            "rainStreaks": 0,
+            "rainSplashes": 0,
+            "dripDrops": 17,
+            "steamPuffs": 24,
+            "lensDrops": 0,
+            "motes": 120
+          },
+          "textureMB": 251,
+          "load": 2.536
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    }
+  ],
+  "uptimeAtEnd": "16:21  up 14 days, 16:04, 4 users, load averages: 2.54 3.94 4.33",
+  "loadAtEnd": 2.536
+}
