@@ -17,6 +17,7 @@ import { RainFx } from './weather';
 import { atmosphereClock, atmosphereInfo, atmospherePin, atmosphereSetsIn, updateAtmosphere } from './atmosphere';
 import { LENS_MAX, lensDropsAt, lensWeatherOn, type LensDrop } from './lensDrops';
 import { MOTES_PER_PRESET } from './volumes';
+import { lightMotionCalm } from './lightMotion';
 import { reflectWet } from './ssrMarker';
 import { CARD_GAIN_UNDER_SSR, updateReflectionCards } from './reflectionCards';
 import { GradeRuntime } from './gradePass';
@@ -1121,6 +1122,8 @@ export class RenderSystem {
     const camera = this.camera;
     if (!scene || !camera) return false;
     this.simTime = simTime;
+    // P2B-026: flickers hold steady and sweeps only fade with the no flashing setting or reduced motion (the regions read it).
+    lightMotionCalm.on = !this.lightningEnabled || this.reducedMotion;
     this.updateLightning(dt);
     this.rig?.follow(camera);
     this.rain?.update(simTime, camera);

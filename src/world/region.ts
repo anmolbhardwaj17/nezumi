@@ -3,6 +3,7 @@ import type { Practical } from '../render/materials';
 import type { ReflectionCardSpec } from '../render/reflectionCards';
 import type { LightVolume } from '../render/volumes';
 import type { DripEmitter } from '../render/drips';
+import type { LightMotionSet } from '../render/lightMotion';
 import type { SteamEmitter } from './prefabs/steam';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
@@ -211,6 +212,12 @@ export interface BuiltRegion {
    * region (one draw), lit by the region's lights, capped by the preset's `steamPuffs`. At most `STEAM_MAX_EMITTERS`.
    */
   steam?: SteamEmitter[];
+  /**
+   * P2B-026: the living world's light motion (`src/render/lightMotion.ts`): flickers (neon, a vending display, the TV, the
+   * failing tube, candles) and light sweeps (headlights, the train), stepped by the region's own update. Render only:
+   * never the light gem or perception. Probe `region('lightMotion')`.
+   */
+  lightMotion?: LightMotionSet;
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
   /** P2B-019 look pass: factor on the preset's AO intensity in this region (render only). Default 1. */

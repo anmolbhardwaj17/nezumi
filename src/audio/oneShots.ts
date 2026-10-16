@@ -63,6 +63,22 @@ interface Slot {
 interface Swell {
   start: number;
   sec: number;
+  /** The one-shot that started it. */
+  id: string;
+  /** P2B-026: whether its peak (40 percent in) has been announced. */
+  peaked: boolean;
+}
+
+/** P2B-026: where a swell peaks, as a share of its length (the rise is 40 percent). */
+export const SWELL_PEAK = 0.4;
+
+/** P2B-026: a swell reaching its peak (the train's rumble at its loudest: the arcade's light sweep peaks with it). */
+export interface SwellPeak {
+  env: string;
+  id: string;
+  /** Sim seconds of the peak step, and the exact peak (start + 0.4 x length). */
+  t: number;
+  peak: number;
 }
 
 export interface OneShotProbe {
@@ -82,7 +98,7 @@ export interface OneShotProbe {
 export function swellShape(u: number): number {
   if (!(u > 0) || !(u < 1)) return 0;
   const s = (x: number): number => x * x * (3 - 2 * x);
-  return u < 0.4 ? s(u / 0.4) : s((1 - u) / 0.6);
+  return u < SWELL_PEAK ? s(u / SWELL_PEAK) : s((1 - u) / (1 - SWELL_PEAK));
 }
 
 export class OneShotScheduler {
@@ -93,7 +109,10 @@ export class OneShotScheduler {
   private loads = 0;
   private cond: AmbienceConditions = { time: 'night', weather: 'clear', low: false, rain: 0 };
 
-  constructor(private readonly play: (p: OneShotPlay) => void) {}
+  constructor(
+    private readonly play: (p: OneShotPlay) => void,
+    private readonly onPeak?: (p: SwellPeak) => void,
+  ) {}
 
   get regionId(): string | null {
     return this.region;
@@ -137,9 +156,24 @@ export class OneShotScheduler {
       s.last = t;
       s.plays++;
       s.busyUntil = t + d.dur;
-      if (d.swell) this.swells.set(d.swell.env, { start: t, sec: lerp(d.swell.sec[0], d.swell.sec[1], s.r()) });
+      if (d.swell) this.swells.set(d.swell.env, { start: t, sec: lerp(d.swell.sec[0], d.swell.sec[1], s.r()), id: d.id, peaked: false });
       this.play({ id: d.id, pos, gain: g * rain, radius: d.radius, t });
     }
+    // P2B-026: announce each swell's peak on the first step at or after it.
+    for (const [env, w] of this.swells) {
+      const peak = w.start + SWELL_PEAK * w.sec;
+      if (!w.peaked && t >= peak) {
+        w.peaked = true;
+        this.onPeak?.({ env, id: w.id, t, peak: r3(peak) });
+      }
+    }
+  }
+
+  /** P2B-026: a named swell's start and length while it runs (the light sweep that follows it), or null. */
+  swell(name: string): { start: number; sec: number; peak: number } | null {
+    const s = this.swells.get(name);
+    if (!s || this.t - s.start >= s.sec) return null;
+    return { start: s.start, sec: s.sec, peak: s.start + SWELL_PEAK * s.sec };
   }
 
   /** A named swell's envelope now (0 when none runs). */
@@ -152,8 +186,8 @@ export class OneShotScheduler {
   }
 
   /** The swells running now: name, start (sim s) and length. */
-  swellState(): Array<{ env: string; start: number; sec: number; value: number }> {
-    return [...this.swells].map(([env, s]) => ({ env, start: r3(s.start), sec: r3(s.sec), value: r3(swellShape((this.t - s.start) / s.sec)) }));
+  swellState(): Array<{ env: string; start: number; sec: number; peak: number; value: number }> {
+    return [...this.swells].map(([env, s]) => ({ env, start: r3(s.start), sec: r3(s.sec), peak: r3(s.start + SWELL_PEAK * s.sec), value: r3(swellShape((this.t - s.start) / s.sec)) }));
   }
 
   probe(): OneShotProbe[] {

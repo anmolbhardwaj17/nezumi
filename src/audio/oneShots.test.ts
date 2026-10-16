@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OneShotScheduler, swellShape, type OneShotDef, type OneShotPlay } from './oneShots';
+import { OneShotScheduler, SWELL_PEAK, swellShape, type OneShotDef, type OneShotPlay, type SwellPeak } from './oneShots';
 import { regionAmbience } from './ambienceData';
 import { ONE_SHOT_CLASSES, ONE_SHOT_RATE, ONE_SHOT_SECONDS, oneShotClass, synthOneShot } from './oneShotSynth';
 
@@ -111,6 +111,38 @@ describe('ambience one-shots (P2B-018)', () => {
       times.push(plays.map((p) => `${p.id}@${p.t.toFixed(3)}`));
     }
     expect(times[0]).not.toEqual(times[1]);
+  });
+});
+
+describe('swell peaks (P2B-026: the arcade light sweep follows the train)', () => {
+  it('each train swell announces its peak once, on the step it is reached, at the envelope maximum', () => {
+    const peaks: SwellPeak[] = [];
+    const plays: OneShotPlay[] = [];
+    const s = new OneShotScheduler((p) => plays.push(p), (p) => peaks.push(p));
+    s.setRegion('shotengai', shotengai());
+    s.setConditions({ time: 'night', weather: 'rain', low: false, rain: 0.6 });
+    let best: [number, number] = [0, 0];
+    for (let i = 0; i <= 120 * 60; i++) {
+      const t = i * STEP;
+      s.update(t, [2, 0, 0.9]);
+      const sw = s.swell('train');
+      if (sw && peaks.length === 0) {
+        const v = s.envelope('train');
+        if (v > best[1]) best = [t, v];
+      }
+    }
+    const trains = plays.filter((p) => p.id === 'sfx_amb_train_distant');
+    expect(peaks.length).toBe(trains.length);
+    const p0 = peaks[0] as SwellPeak;
+    expect(p0.env).toBe('train');
+    expect(p0.id).toBe('sfx_amb_train_distant');
+    expect(p0.t - p0.peak).toBeGreaterThanOrEqual(-1e-9);
+    expect(p0.t - p0.peak).toBeLessThan(STEP + 1e-6);
+    // The peak is 40 percent into the swell: 3.2 to 5.6 s after the train's one-shot.
+    const t0 = (trains[0] as OneShotPlay).t;
+    expect(p0.peak - t0).toBeGreaterThanOrEqual(8 * SWELL_PEAK - 0.01);
+    expect(p0.peak - t0).toBeLessThanOrEqual(14 * SWELL_PEAK + 0.01);
+    expect(Math.abs(best[0] - p0.peak)).toBeLessThan(2 * STEP);
   });
 });
 

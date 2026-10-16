@@ -45,6 +45,7 @@ import { captureDrawStats, toggleDraws, toggleLights } from '../debug/drawStats'
 import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
 import { dripLandingsIn, hashDrip } from '../render/drips';
 import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosphere';
+import { lightMotionCalm } from '../render/lightMotion';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
@@ -2169,6 +2170,46 @@ export class RegionRuntime {
       return this.nav && p ? this.nav.closestPoint(p) : null;
     }
     if (cmd === 'navDebug') return { on: this.setNavDebug(a['on'] !== false) };
+    if (cmd === 'lightMotion') {
+      // P2B-026: the region's flickers and sweeps now (`{trigger: id}` starts a headlight pass now, `{calm: bool|null}`
+      // forces the no flashing look on or gives it back to the settings); each one's screen box in the current camera.
+      const set = this.built?.lightMotion ?? null;
+      if ('calm' in a) lightMotionCalm.force = typeof a['calm'] === 'boolean' ? a['calm'] : null;
+      const triggered = set && typeof a['trigger'] === 'string' ? set.trigger(a['trigger'], typeof a['at'] === 'number' ? a['at'] : undefined) : null;
+      const dk = a['darkest'] as { from?: number; to?: number; id?: string } | undefined;
+      if (set && dk) return { region: this.regionId, darkest: set.darkest(dk.from ?? 0, dk.to ?? 30, dk.id) };
+      const camera = this.world?.camera;
+      if (camera) camera.updateMatrixWorld();
+      return { region: this.regionId, ...(set ? set.probe(camera ?? undefined) : { t: null, calm: lightMotionCalm.force ?? lightMotionCalm.on, flickers: [], sweeps: [] }), ...(triggered !== null ? { triggered } : {}) };
+    }
+    if (cmd === 'frameGrab') {
+      // Debug (P2B-026): the next drawn frame's pixels in a screen box (`rect` x0, y0, x1, y1 in 0..1, y down), scaled to at
+      // most `w` px wide: a promise of {w, h, rgb} (0..255). Scripts diff two held frames in one place (a flicker, a sweep).
+      const r = Array.isArray(a['rect']) ? (a['rect'] as number[]) : [0, 0, 1, 1];
+      const maxW = typeof a['w'] === 'number' ? a['w'] : 160;
+      return new Promise((resolve) => {
+        this.render.afterNextRender((canvas) => {
+          const cw = canvas.width;
+          const ch = canvas.height;
+          const x0 = Math.max(0, Math.floor((r[0] ?? 0) * cw));
+          const y0 = Math.max(0, Math.floor((r[1] ?? 0) * ch));
+          const sw = Math.max(1, Math.min(cw - x0, Math.ceil(((r[2] ?? 1) - (r[0] ?? 0)) * cw)));
+          const sh = Math.max(1, Math.min(ch - y0, Math.ceil(((r[3] ?? 1) - (r[1] ?? 0)) * ch)));
+          const w = Math.max(1, Math.min(maxW, sw));
+          const h = Math.max(1, Math.round((sh * w) / sw));
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          if (!g) return resolve(null);
+          g.drawImage(canvas, x0, y0, sw, sh, 0, 0, w, h);
+          const d = g.getImageData(0, 0, w, h).data;
+          const rgb: number[] = [];
+          for (let i = 0; i < d.length; i += 4) rgb.push(d[i] as number, d[i + 1] as number, d[i + 2] as number);
+          resolve({ w, h, rgb });
+        });
+      });
+    }
     if (cmd === 'visualClock') {
       // Debug (P2B-105): `{at: seconds}` holds the region visuals' clock there, `{at: null}` gives it back to the sim clock.
       if ('at' in a) this.visualHold = typeof a['at'] === 'number' && Number.isFinite(a['at']) ? a['at'] : null;

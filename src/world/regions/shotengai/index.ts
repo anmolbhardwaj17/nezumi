@@ -20,6 +20,7 @@ import { PropKit } from '../../prefabs/propKit';
 import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
+import { lightMotionFor, quadCard } from '../../../render/lightMotion';
 import { SHOTENGAI_PREFABS, VENDING_PANEL } from './props';
 import { diningPixels, shojiPixels, streetBackdropPixels, vendingPixels } from './pixels';
 import { createNoren, type Noren } from '../../prefabs/noren';
@@ -66,6 +67,9 @@ import {
   VENDING_GAPS,
   type HalfId,
 } from './layout';
+
+/** P2B-026: the vending machine whose display stutters (index in `VENDING.xs`). */
+const VENDING_FAILING = 2;
 
 /**
  * Kurohama Shotengai (regions.json "shotengai", P2-019): a 40 x 8 m covered shopping arcade at rat scale. Numbers live in
@@ -591,6 +595,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     colliders.push({ shape: 'cylinder', pos: [(R.x0 + R.x1) / 2, R.top - R.r, R.z], halfHeight: len / 2, radius: R.r, rot: [q.x, q.y, q.z, q.w], tag: 'bike_rail', surface: 'metal' });
   }
 
+  // P2B-026: the vending display that stutters (its practical and mesh, for the light motion set).
+  let vendingFailing: Practical | null = null;
+  let vendingFailingMesh: THREE.Mesh | undefined;
   // ---- The vending machines' lit displays: one textured panel per machine, one mesh for the row.
   {
     const tex = new THREE.DataTexture(vendingPixels(7), 64, 96, THREE.RGBAFormat);
@@ -605,14 +612,22 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const panelPractical: Practical = { material: panelMat, emissiveBase: panelK, minOn: 0.45 };
     lookMats.panelPractical = panelPractical;
     practicals.push(panelPractical);
+    // P2B-026: the third machine's display has its own material (same program): its tube is going, so it stutters now and
+    // then (`vendingLevel`), its reflection cards with it.
+    const failingMat = kit.track(panelMat.clone());
+    const failing: Practical = { material: failingMat, emissiveBase: panelK, minOn: 0.45 };
+    practicals.push(failing);
+    vendingFailing = failing;
     // P2B-009 Medium reflection cards, per machine: the display (dimmer than its emissive: the bright white otherwise
     // swamps the body colours in the wet tiles) and the painted body lit by it, so the row's white, blue, red and cream
     // read in the floor. The display meshes themselves are left out of the automatic cards.
     VENDING.xs.forEach((x, i) => {
       const front = VENDING.back - VENDING.d - 0.01;
+      // P2B-026: the failing machine's cards follow its own display.
+      const pr = i === VENDING_FAILING ? failing : panelPractical;
       reflectionCards.push(
-        { center: [x + 0.06, VENDING_PANEL.y, front], half: [VENDING_PANEL.w / 2, VENDING_PANEL.h / 2, 0.01], color: 0xeef2ff, intensity: L.vending.cardPanel, facing: [0, 0, -1], practical: panelPractical },
-        { center: [x, 0.62, front], half: [VENDING.w / 2 - 0.04, 0.48, 0.01], color: vendingTints[i] ?? 0xffffff, intensity: L.vending.cardBody, facing: [0, 0, -1], practical: panelPractical },
+        { center: [x + 0.06, VENDING_PANEL.y, front], half: [VENDING_PANEL.w / 2, VENDING_PANEL.h / 2, 0.01], color: 0xeef2ff, intensity: L.vending.cardPanel, facing: [0, 0, -1], practical: pr },
+        { center: [x, 0.62, front], half: [VENDING.w / 2 - 0.04, 0.48, 0.01], color: vendingTints[i] ?? 0xffffff, intensity: L.vending.cardBody, facing: [0, 0, -1], practical: pr },
       );
     });
     const P = VENDING_PANEL;
@@ -622,8 +637,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       const uv = g.getAttribute('uv') as THREE.BufferAttribute;
       for (let k = 0; k < uv.count; k++) uv.setX(k, i % 2 ? 1 - uv.getX(k) : uv.getX(k));
       // The machine is turned to face -z: its local -x (the window's offset) is world +x.
-      const m = mesh(g, panelMat, [x + 0.06, P.y, VENDING.back - VENDING.d / 2 - P.z], { rot: [0, Math.PI, 0], receive: false, dynamic: true, half: 'west' });
+      const m = mesh(g, i === VENDING_FAILING ? failingMat : panelMat, [x + 0.06, P.y, VENDING.back - VENDING.d / 2 - P.z], { rot: [0, Math.PI, 0], receive: false, dynamic: true, half: 'west' });
       m.userData['reflectCard'] = false;
+      if (i === VENDING_FAILING) vendingFailingMesh = m;
     });
   }
 
@@ -891,6 +907,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     if (g) mesh(g, ventMat, [RAMEN_VENT.x, RAMEN_VENT.y, -SG.front], { dynamic: true, receive: false });
   }
 
+  // P2B-026 living world (`src/render/lightMotion.ts`): neon buzz, a failing vending display, the train through the roof.
+  const motion = lightMotionFor(root);
+  let motionScale = 1;
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
   let noren: Noren | null = null;
@@ -903,6 +922,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       halves[halfOf(s.pos[0])].add(b.group);
       signs.push(b);
       if (b.practical) practicals.push(b.practical);
+      // P2B-026: the izakaya's and the pachinko parlour's neon buzz (irregular small drops, now and then a drop out).
+      const neon = b.practical;
+      if (neon && s.spec.style === 'neon') {
+        motion.addFlicker({
+          id: `neon_${s.id}`,
+          kind: 'neon',
+          seed: s.spec.seed ?? 1,
+          where: b.group,
+          apply: (sm) => {
+            if (neon.material && neon.emissiveBase !== undefined) neon.material.emissiveIntensity = neon.emissiveBase * practicalLevel(neon, motionScale) * sm.level;
+          },
+        });
+      }
       if (s.id === 'noren') noren = clothNoren(b.group, s.spec.width, s.spec.height);
     }
   }
@@ -949,8 +981,50 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-018: the arcade's ambience (roof rain, pane drips, hums, pachinko, the train, a far bell, shutters, dawn birds) is
   // in src/data/ambience.json.
 
+  // P2B-026: the failing vending display.
+  const failingVending = vendingFailing as Practical | null;
+  if (failingVending) {
+    motion.addFlicker({
+      id: 'vending_failing',
+      kind: 'vending',
+      seed: 6607,
+      ...(vendingFailingMesh ? { where: vendingFailingMesh } : {}),
+      apply: (sm) => {
+        if (failingVending.material && failingVending.emissiveBase !== undefined) failingVending.material.emissiveIntensity = failingVending.emissiveBase * practicalLevel(failingVending, motionScale) * sm.level;
+      },
+    });
+  }
+  // P2B-026: the distant train (the ambience one-shot, 45 m east) throws its lit windows through the roof glass: a band of
+  // pale light runs along the glass and the upper walls, east to west, peaking with the train's rumble (the audio swell's
+  // peak, `lightMotionSync.train`). At night only; cheap: one card, drawn only while the train passes.
+  if (variant.time === 'night') {
+    const ry = (z: number): number => roofY(z) - 0.03;
+    const wallY0 = 4.0;
+    const geo = quadCard([
+      { o: [SG.x0, ry(-SG.wall), -SG.wall], a: [SG.x1 - SG.x0, 0, 0], b: [0, ry(0) - ry(-SG.wall), SG.wall] },
+      { o: [SG.x0, ry(0), 0], a: [SG.x1 - SG.x0, 0, 0], b: [0, ry(SG.wall) - ry(0), SG.wall] },
+      { o: [SG.x0, wallY0, -SG.front + 0.012], a: [SG.x1 - SG.x0, 0, 0], b: [0, SG.eave - 0.05 - wallY0, 0] },
+      { o: [SG.x0, wallY0, SG.front - 0.012], a: [SG.x1 - SG.x0, 0, 0], b: [0, SG.eave - 0.05 - wallY0, 0] },
+    ]);
+    const band = { from: SG.x1 + 8, to: SG.x0 - 8, half: 6, period: 1.6, duty: 0.45, y: [wallY0, SG.eave] as [number, number] };
+    motion.addSweep({
+      id: 'train_roof',
+      kind: 'train',
+      mode: 'band',
+      geometry: geo,
+      color: 0xcfe2ff,
+      gain: 0.085,
+      train: { dur: 6 },
+      band,
+      focus: (u) => [band.from + (band.to - band.from) * u, SG.eave, 0],
+      focusRadius: 4,
+    });
+  }
+
   const lanternLight = practicals.find((p) => p.light?.name === 'lanterns');
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
+    motionScale = look.lighting.practicals;
+    motion.update(t);
     // The lanterns breathe a little (a candle like flutter in the paper), the noren sways in the draught.
     if (lanternLight?.light && lanternLight.lightBase !== undefined) lanternLight.light.intensity = lanternLight.lightBase * practicalLevel(lanternLight, look.lighting.practicals) * (0.94 + 0.06 * Math.sin(t * 5.3) * Math.sin(t * 2.1));
     (noren as Noren | null)?.update(t);
@@ -987,6 +1061,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     reflectionCards,
     // P2B-024: the pendants' cones at night, the sun shafts through the roof glass at dawn, with dust motes (Medium and High).
     volumes,
+    // P2B-026: neon buzz, the failing vending display, the train's light through the roof glass.
+    lightMotion: motion,
     drips,
     steam,
     // The street neon environment washed the whole wet floor teal and magenta; the arcade reflects its warm sodium lamps.

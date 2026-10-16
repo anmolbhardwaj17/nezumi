@@ -6,6 +6,9 @@ import { practicalLevel, type Practical } from '../../../render/materials';
 import type { ResolvedLook } from '../../../render/look';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { LightVolume } from '../../../render/volumes';
+import { lightMotionFor } from '../../../render/lightMotion';
+import { tubeStutterStealth } from '../../../render/flicker';
+import { setStealthIntensity } from '../../../systems/lightSources';
 import type { SteamEmitter } from '../../prefabs/steam';
 import { createRng } from '../../../core/rng';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
@@ -655,21 +658,27 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // P2B-018: the kitchen's ambience (fridge, pot, rain on the window, tube, fan, cooler, a far dish) is in src/data/ambience.json.
 
+  // P2B-026 living world (`src/render/lightMotion.ts`): the failing tube's stutter is drawn photosensitive safe (two dips
+  // 0.37 s apart instead of a 10 Hz flicker; steady with the no flashing setting or reduced motion). The light gem keeps
+  // reading the old stutter (`tubeStutterStealth`), so stealth is unchanged.
+  const motion = lightMotionFor(root);
+  let tubeScale = 1;
+  const drawTube = (p: Practical, f: number): void => {
+    if (p.light && p.lightBase !== undefined) p.light.intensity = p.lightBase * practicalLevel(p, tubeScale) * f;
+    if (p.material && p.emissiveBase !== undefined) p.material.emissiveIntensity = p.emissiveBase * practicalLevel(p, tubeScale) * (0.35 + 0.65 * f);
+  };
+  for (const tb of tubes) if (tb.flicker) motion.addFlicker({ id: 'kitchen_tube', kind: 'tube', seed: 0, apply: (sm) => drawTube(tb.practical, sm.level) });
   let lastDrops = 0;
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
     const level = look.lighting.practicals;
-    // Tubes: the second one stutters now and then (a failing starter): quick dips with a short run of fast flicker.
+    tubeScale = level;
+    // Tubes: the second one stutters now and then (a failing starter); the healthy one only hums.
+    motion.update(t);
     for (const tb of tubes) {
       const p = tb.practical;
-      let f = 1;
       if (tb.flicker) {
-        const phase = (t * 0.17) % 1;
-        if (phase > 0.88) f = Math.sin(t * 61) > -0.2 ? 1 : 0.28;
-        else if (phase > 0.4 && phase < 0.42) f = 0.55;
-        f *= 0.97 + 0.03 * Math.sin(t * 120);
-      } else f = 0.985 + 0.015 * Math.sin(t * 100);
-      if (p.light && p.lightBase !== undefined) p.light.intensity = p.lightBase * practicalLevel(p, level) * f;
-      if (p.material && p.emissiveBase !== undefined) p.material.emissiveIntensity = p.emissiveBase * practicalLevel(p, level) * (0.35 + 0.65 * f);
+        if (p.light && p.lightBase !== undefined) setStealthIntensity(p.light, p.lightBase * practicalLevel(p, level) * tubeStutterStealth(t));
+      } else drawTube(p, 0.985 + 0.015 * Math.sin(t * 100));
     }
     // The window light shivers with the rain; the day light is steady.
     windowLight.intensity = (day ? 3.5 : 2.4) * practicalLevel({ minOn: 0.9 }, level) * (rainy ? 0.9 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 3.1) : 1);
@@ -709,6 +718,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     env: 'interior',
     // P2B-024: the window shaft and the fridge slot's fan, with dust motes (Medium and High).
     volumes,
+    // P2B-026: the failing tube's stutter (photosensitive safe, steady when calm).
+    lightMotion: motion,
     steam,
     // P2-047: the pale tile under two tubes read near day bright at night (mean luminance 0.30, STYLE_BIBLE wants 0.10 to
     // 0.25): a lower night exposure keeps the warm pools and the dark under the counters. Render only (stealth unchanged).

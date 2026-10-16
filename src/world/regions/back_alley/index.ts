@@ -8,6 +8,9 @@ import { addBakeFill } from '../../../render/bakeData';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
 import type { DripEmitter } from '../../../render/drips';
+import { lightMotionFor, quadCard } from '../../../render/lightMotion';
+import { tvStealth } from '../../../render/flicker';
+import { setStealthIntensity } from '../../../systems/lightSources';
 import type { SteamEmitter } from '../../prefabs/steam';
 import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
@@ -201,6 +204,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const warmWin = kit.track(new THREE.MeshStandardMaterial({ color: 0x1a120a, emissive: lookOn ? L.windows.warm : 0xffa858, emissiveIntensity: 0.75, roughness: 1 }));
   const tvWin = kit.track(new THREE.MeshStandardMaterial({ color: 0x0a0e18, emissive: lookOn ? L.windows.tv : 0x6a90ff, emissiveIntensity: 0.7, roughness: 1 }));
   practicals.push({ material: warmWin, emissiveBase: 0.75, minOn: 0.6 }, { material: tvWin, emissiveBase: 0.7, minOn: 0.6 });
+  /** P2B-026: the TV window's pane (the probe's screen box). */
+  let tvWinMesh: THREE.Mesh | undefined;
 
   const statics: THREE.Mesh[] = [];
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3, opts: { cast?: boolean; receive?: boolean; rot?: V3; dynamic?: boolean } = {}): THREE.Mesh => {
@@ -298,7 +303,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     for (const w of list) mesh(new THREE.BoxGeometry(1.0, 0.05, 0.08), frameMat, [w.x, w.y - 0.4, w.z + (w.z < 0 ? 0.03 : -0.03)]);
     // The warm window over the vent and the TV window over the stairs (their own lit planes, a sill each).
     mesh(new THREE.PlaneGeometry(0.9, 0.75), warmWin, [6.6, 3.6, BA.zS - 0.006], { rot: [0, Math.PI, 0], receive: false, dynamic: true });
-    mesh(new THREE.PlaneGeometry(0.9, 0.75), tvWin, [17.0, 3.6, BA.zS - 0.006], { rot: [0, Math.PI, 0], receive: false, dynamic: true });
+    tvWinMesh = mesh(new THREE.PlaneGeometry(0.9, 0.75), tvWin, [17.0, 3.6, BA.zS - 0.006], { rot: [0, Math.PI, 0], receive: false, dynamic: true });
     for (const x of [6.6, 17.0]) mesh(new THREE.BoxGeometry(1.0, 0.05, 0.08), frameMat, [x, 3.2, BA.zS - 0.03]);
   }
 
@@ -688,14 +693,70 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   const tvBase = tvLight.intensity;
   const tvPractical = practicals.find((p) => p.light === tvLight);
+  // P2B-026 living world (`src/render/lightMotion.ts`): the TV's screen changes colour and brightness like a picture (scene
+  // cuts every 1.5 to 5 s, a slow drift, a faint shimmer; steady with the no flashing setting), on the window and its drawn
+  // spill. The light gem keeps reading the TV's old numbers (`tvStealth`), so stealth is unchanged.
+  const motion = lightMotionFor(root);
+  const tvWinBase = tvWin.emissive.clone();
+  const tvLightBase = tvLight.color.clone();
+  const tvSteady = new THREE.Color(0.55, 0.7, 1.0);
+  let practicalScale = 1;
+  if (tvPractical) {
+    motion.addFlicker({
+      id: 'alley_tv',
+      kind: 'tv',
+      seed: 1709,
+      where: tvWinMesh,
+      apply: (s) => {
+        const c = s.color ?? [tvSteady.r, tvSteady.g, tvSteady.b];
+        // The palette relative to the steady colour tints the look pass's deep blue (so the steady TV is the old colour).
+        const kr = c[0] / tvSteady.r;
+        const kg = c[1] / tvSteady.g;
+        const kb = c[2] / tvSteady.b;
+        tvWin.emissive.setRGB(tvWinBase.r * kr, tvWinBase.g * kg, tvWinBase.b * kb);
+        tvLight.color.setRGB(tvLightBase.r * kr, tvLightBase.g * kg, tvLightBase.b * kb);
+        tvWin.emissiveIntensity = 0.7 * s.level * practicalLevel({ material: tvWin, emissiveBase: 0.7, minOn: 0.6 }, practicalScale);
+        // The spill swings half as much as the screen (a dark scene never sinks the corner under it, the alley's darkest).
+        tvLight.intensity = tvBase * practicalLevel(tvPractical, practicalScale) * (0.5 + 0.5 * s.level);
+      },
+    });
+  }
+  // P2B-026: now and then (every 25 to 60 s) a car passes along the street across the alley mouth: its headlight cone sweeps
+  // over the street, the far wall and into the mouth (a card on those surfaces, no light). Night and dusk.
+  if (!day && !past) {
+    const fy = (flood ? FLOOD.depth : 0) + 0.008;
+    const x1 = BA.x1;
+    const geo = quadCard([
+      // The far wall across the street (its face at x1 + 5.5), the street floor, the alley floor and walls by the mouth.
+      { o: [x1 + 5.44, BA.street, -6], a: [0, 0, 12], b: [0, 4.2, 0], fade: [1.5, 1.5, 0, 1.6] },
+      { o: [x1 - 0.32, BA.street + 0.006, -6], a: [5.74, 0, 0], b: [0, 0, 12], fade: [0, 0, 1.5, 1.5] },
+      { o: [x1 - 4.2, fy, BA.zN + 0.01], a: [3.2, 0, 0], b: [0, 0, BA.zS - BA.zN - 0.02], fade: [2.0, 0, 0, 0] },
+      { o: [x1 - 4.2, 0, BA.zN + 0.012], a: [3.9, 0, 0], b: [0, 2.6, 0], fade: [2.2, 0, 0, 1.4] },
+      { o: [x1 - 4.2, 0, BA.zS - 0.012], a: [3.9, 0, 0], b: [0, 2.6, 0], fade: [2.2, 0, 0, 1.4] },
+    ]);
+    const laneX = x1 + 2.6;
+    const lampY = BA.street + 0.65;
+    motion.addSweep({
+      id: 'alley_mouth_headlights',
+      kind: 'headlight',
+      mode: 'spot',
+      geometry: geo,
+      color: 0xfff0d8,
+      gain: variant.time === 'dusk' ? 0.22 : 0.4,
+      every: { min: 25, max: 60, dur: 3.6, seed: 4407 },
+      spot: { cone: [30, 8], spill: 0, reach: 4 },
+      // Driving along the street (+z) and turning in toward the curb past the alley: the lamps 0.65 m up, the beam a little
+      // down and angled into the mouth, so it slides across the mouth's floor and walls and on along the far side.
+      path: (u) => ({ lamp: [laneX, lampY, -8 + 14 * u], dir: [-0.6, -0.07, 1] }),
+      focus: (u) => [x1 - 0.6, 0.5, -8 + 14 * u + 4.4],
+      focusRadius: 1.6,
+    });
+  }
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
     floodFx?.update(t);
-    // The TV flickers: cuts and brightness jumps at a few Hz, a slow scene change under it.
-    if (tvPractical) {
-      const k = 0.7 + 0.2 * Math.sin(t * 0.7) + 0.12 * Math.sign(Math.sin(t * 5.3 + Math.sin(t * 1.7) * 3)) * Math.abs(Math.sin(t * 11.0));
-      tvLight.intensity = tvBase * practicalLevel(tvPractical, look.lighting.practicals) * k;
-      tvWin.emissiveIntensity = 0.7 * Math.max(0.3, k) * practicalLevel({ material: tvWin, emissiveBase: 0.7, minOn: 0.6 }, look.lighting.practicals);
-    }
+    practicalScale = look.lighting.practicals;
+    motion.update(t);
+    if (tvPractical) setStealthIntensity(tvLight, tvBase * practicalLevel(tvPractical, practicalScale) * tvStealth(t));
   };
 
   const smallIds = new Set(['coin', 'cigarette_butt', 'bottle_cap', 'paper_ball', 'paper_scrap', 'can_drink', 'can_crushed', 'pull_tab', 'rubber_band', 'lighter', 'bottle_beer']);
@@ -728,6 +789,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     reflectionCards,
     // P2B-024: the door lamp's sodium cone with dust motes (Medium and High).
     volumes,
+    // P2B-026: the TV's flicker and the headlight sweeps across the alley mouth.
+    lightMotion: motion,
     // The wet alley reflects its sodium lamps; the street neon env washed the walls teal.
     env: 'lantern',
     shadow: { center: new THREE.Vector3(5, 0, 0), halfSize: 5, follow: true },

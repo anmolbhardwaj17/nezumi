@@ -170,7 +170,11 @@ export class AudioBus {
       occlusion: this.occlusion,
       envelope: (name) => this.ambienceShots.envelope(name),
     });
-    this.ambienceShots = new OneShotScheduler((p) => this.ambienceShot(p));
+    // P2B-026: a swell's peak goes in the log (the arcade's train light sweep peaks on it).
+    this.ambienceShots = new OneShotScheduler(
+      (p) => this.ambienceShot(p),
+      (p) => this.log.push({ t: p.t, type: 'ambience:peak', env: p.env, id: p.id, peak: p.peak }),
+    );
     this.musicDirector = new MusicDirector({
       now: wall,
       onTrack: (track, from) => this.log.push({ t: this.now(), type: 'music:change', track, from }),

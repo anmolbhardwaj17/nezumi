@@ -55,6 +55,7 @@ import { createProbeHook } from './render/probes';
 import { createReflectionCardHook } from './render/reflectionCards';
 import { createVolumeHook } from './render/volumes';
 import { createAtmosphereHook } from './render/atmosphere';
+import { lightMotionSync } from './render/lightMotion';
 import { createGradeHook } from './render/gradePass';
 import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
@@ -147,6 +148,8 @@ async function boot(): Promise<void> {
   const audio = new AudioBus({ urlFor: (id) => assets.getAudioUrl(id as AudioId), now: () => game.loop.simTime, meter: audioQuery.has('debug') });
   if (audioQuery.get('mute') === '1') audio.setMuted(true);
   audio.attach(game.bus);
+  // P2B-026: the arcade's train light sweep peaks with the train's rumble (the one-shot's swell, same sim clock).
+  lightMotionSync.train = () => audio.ambienceShots.swell('train');
   // P2B-013: each region's reverb IR is made in its build hook (a connector trip's background build), not in the swap.
   regions.addBuildHook(({ built }) => audio.reverb.prepare(built.reverb));
   // P2B-014: occlusion rays go through the current region's physics world (and its sound only boxes).

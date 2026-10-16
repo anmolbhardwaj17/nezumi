@@ -213,7 +213,8 @@ export function settingsRoot(svc: SettingsServices, stack: () => MenuStack, kick
         set: (v) => void s.setAccess({ subtitleSize: v as (typeof SUBTITLE_SIZES)[number] }),
       },
       { kind: 'toggle', id: 'marker', label: 'Objective marker', get: () => s.access.objectiveMarker, set: (v) => void s.setAccess({ objectiveMarker: v }) },
-      { kind: 'toggle', id: 'lightning', label: 'Lightning flashes', get: () => s.access.lightning, set: (v) => void s.setAccess({ lightning: v }) },
+      // P2B-026: off also holds flickering lights (neon, a TV, a failing tube) steady and turns passing headlights into a fade.
+      { kind: 'toggle', id: 'lightning', label: 'Lightning flashes', help: 'Off: no lightning flashes, flickering lights hold steady and passing lights only fade.', get: () => s.access.lightning, set: (v) => void s.setAccess({ lightning: v }) },
       { kind: 'toggle', id: 'colorblind', label: 'Colorblind detection icons', get: () => s.access.colorblind, set: (v) => void s.setAccess({ colorblind: v }) },
       { kind: 'toggle', id: 'cameraShake', label: 'Camera shake', get: () => s.access.cameraShake, set: (v) => void s.setAccess({ cameraShake: v }) },
       cameraRaindropsRow(),

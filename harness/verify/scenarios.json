@@ -9960,6 +9960,42 @@
     }
    ],
    "_note": "P2B-025: 30 s of the alley's heavy rain among the drips, steam and lens drops: no frame's own work (the frame less its render call, P2B-112) over 40 ms; the atmosphere update's worst frame under 5 ms."
+  },
+  {
+   "name": "light_motion",
+   "lockstep": true,
+   "quality": "medium",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/light_motion.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P2B-026 living world (Medium): the den candles at their darkest phase (lm_den_dark) and a car's headlights through the grate crossing the vault (lm_den_sweep_a/_b, 0.4 s apart: frame difference over 2 in the patch's box); the alley TV at its darkest scene (lm_alley_tv_dark) and across a scene cut (lm_alley_tv_a/_b: difference over 2 in the window's box) and the headlights into the alley mouth (lm_alley_mouth); the arcade's failing vending display and izakaya neon at their darkest (lm_sg_vending_dark, lm_sg_neon_dark) and the train light through the roof glass peaking within 0.5 s of the audio probe's train event (ambience:peak; shot lm_sg_train); the kitchen tube in its dip (lm_kitchen_tube_dark); the light at stealth stations identical with the drawn flicker steady or moving; the Lightning flashes setting off holds every flicker steady and turns a sweep into a fade in place (lm_den_calm)."
+  },
+  {
+   "name": "light_motion_reduced_motion",
+   "lockstep": true,
+   "quality": "medium",
+   "query": "lmpart=reduced",
+   "steps": [
+    {
+     "emulate": {
+      "reducedMotion": "reduce"
+     }
+    },
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/light_motion.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P2B-026: with the reduced motion preference (the setting still on) the den's flickers hold one value and a headlight pass only fades in place (lm_den_reduced)."
   }
  ]
 }

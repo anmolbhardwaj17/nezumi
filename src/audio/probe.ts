@@ -221,7 +221,7 @@ export interface ProbeState {
     rain?: { weather: string; target: number; level: number };
     active?: Array<{ id: string; key: string; inRange: boolean; playing: boolean; level: number }>;
     oneShots?: Array<{ id: string; next: number | null; last: number | null; busyUntil: number; plays: number; skipped: number; min: number; max: number; dur: number }>;
-    swells?: Array<{ env: string; start: number; sec: number; value: number }>;
+    swells?: Array<{ env: string; start: number; sec: number; peak: number; value: number }>;
     cpu?: { steps: number; msMean: number; msMax: number };
   };
   loops: ProbeLoop[];
@@ -241,7 +241,9 @@ export type AudioLogEvent =
   | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; rate?: number; skipped?: true; occlusion?: number; cutoff?: number; send?: number }
   | { t: number; type: 'loop:start' | 'loop:stop' | 'ambience:start' | 'ambience:stop'; id: string; pos?: Vec3Tuple | null; gain?: number }
   | { t: number; type: 'music:change'; track: string | null; from: string | null }
-  | { t: number; type: 'context'; state: ProbeContextState };
+  | { t: number; type: 'context'; state: ProbeContextState }
+  /** P2B-026: a one-shot's swell at its peak (the train's rumble at its loudest; `peak` is the exact time, `t` the step). */
+  | { t: number; type: 'ambience:peak'; env: string; id: string; peak: number };
 
 /** Rounds a gain or distance for the probe (4 decimals keeps a footstep blip's gain readable). */
 export function r4(v: number): number {

@@ -36,6 +36,10 @@ Clan color is lantern red. Dobu-kai color is murky olive (#5B5A2E). Police color
 
 Soft shafts where a real light would show its beam in damp air: the den grate's cyan moonlight and the hatch lamp, the kitchen window's cold street light and the fridge slot's amber fan, the arcade's sodium pendants at night and the low sun through the roof glass at dawn, the alley's door lamp, the bike's headlight while it rolls. Never a hard edge, never through a wall (a shaft stops at what it hits), dust motes glinting in them near the camera, and no frame brighter by more than 0.03 mean for them (a camera standing in a shaft sees them thin out). Render only: they never change the light gem.
 
+### Living world light motion (P2B-026)
+
+Lights move only where something real moves them. The arcade's izakaya and pachinko neon buzz with small irregular drops and now and then drop out for a moment; the third vending display's tube stutters a few times a minute; the alley TV changes colour and brightness like a picture (deep blue to pale cyan, a cut every few seconds); the kitchen's second tube stutters (two dips, never a strobe); the den candles flutter. Now and then a car passes: its headlights fall through the den grate's bars and cross the vault, or sweep into the alley mouth from the street. The distant train throws a band of pale window light along the arcade's roof glass as its rumble peaks. All of it is soft (no hard edges, nothing large blooms), never a strobe (no swing of 0.15 or more faster than 3 Hz) and never part of stealth (the light gem reads the same). With "Lightning flashes" off or reduced motion, flicker holds steady and a sweep only fades in place.
+
 ### Readability floor (every night, dusk and dawn scene)
 
 Night is moody, never unplayable. The rat, the floor around it and the next objective must always be visible. Numbers are measured by `harness/bin/lightcheck.mjs` on every verify screenshot (mean luminance of a 320x180 downscale, near-black means luminance under 0.05):

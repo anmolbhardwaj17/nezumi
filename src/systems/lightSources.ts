@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import type { LightSource } from './light';
 
+/**
+ * P2B-026: the intensity stealth reads for `light` (the light gem, perception), apart from what is drawn. A practical whose
+ * drawn flicker changed for the living world (the kitchen tube, the alley TV) or holds steady with the no flashing setting
+ * (the den candles) keeps feeding the gem its old numbers, so the gem never changes with a render setting.
+ */
+export function setStealthIntensity(light: THREE.Light, intensity: number): void {
+  light.userData['stealthIntensity'] = intensity;
+}
+
 /** Wraps a three.js point or spot light as a live source: intensity and visibility are read each sample, position is fixed at call time. */
 export function sourceFromLight(light: THREE.PointLight | THREE.SpotLight): LightSource {
   const pos = light.getWorldPosition(new THREE.Vector3());
@@ -8,7 +17,10 @@ export function sourceFromLight(light: THREE.PointLight | THREE.SpotLight): Ligh
     kind: 'isSpotLight' in light ? 'spot' : 'point',
     pos: [pos.x, pos.y, pos.z],
     get intensity(): number {
-      return light.visible ? light.intensity : 0;
+      if (!light.visible) return 0;
+      // P2B-026: a light whose drawn flicker is render only gives stealth its own number (`setStealthIntensity`).
+      const s = light.userData['stealthIntensity'];
+      return typeof s === 'number' ? s : light.intensity;
     },
     distance: light.distance,
     decay: light.decay,

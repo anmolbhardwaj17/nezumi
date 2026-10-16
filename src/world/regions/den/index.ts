@@ -7,6 +7,9 @@ import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { LightVolume } from '../../../render/volumes';
 import type { DripEmitter } from '../../../render/drips';
+import { lightMotionFor } from '../../../render/lightMotion';
+import { candleFlicker } from '../../../render/flicker';
+import { setStealthIntensity } from '../../../systems/lightSources';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule } from '../../region';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
 import { PropBatch } from '../../prefabs/batch';
@@ -181,6 +184,43 @@ function floodBandGeometry(length: number, topY: number, jag: number, seed: numb
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array<number>(pos.length / 3 * 3).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
   g.setIndex(idx);
+  return g;
+}
+
+/**
+ * P2B-026: a sweep card over the vault's north part and the top of the north wall, 1.5 cm in from them: the vault arc from
+ * the wall top (z0) to `zEnd`, then the wall face from y `wallFrom` up to the wall top. Normals point into the room.
+ */
+function vaultCard(xa: number, xb: number, wallZ: number, zEnd: number, wallFrom: number, v: { radius: number; centerY: number }): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  const rows: Array<[number, number, number, number]> = [];
+  // The wall strip (y up the north wall face), then the arc.
+  rows.push([wallZ, wallFrom, 0, 0], [wallZ, DEN.wallTop, 0, 0]);
+  const steps = 22;
+  for (let i = 0; i <= steps; i++) {
+    const z = DEN.z0 + 0.02 + ((zEnd - DEN.z0 - 0.02) * i) / steps;
+    const y = v.centerY + Math.sqrt(Math.max(0, v.radius * v.radius - z * z)) - 0.015;
+    rows.push([z, Math.max(y, DEN.wallTop), -z, -(y - v.centerY)]);
+  }
+  for (const [r, [z, y, nz, ny]] of rows.entries()) {
+    const n = r < 2 ? [0, 0, 1] : [0, ny, nz];
+    const len = Math.hypot(n[0] as number, n[1] as number, n[2] as number) || 1;
+    for (const x of [xa, xb]) {
+      pos.push(x, y, z);
+      nrm.push((n[0] as number) / len, (n[1] as number) / len, (n[2] as number) / len);
+    }
+    if (r > 0) {
+      const a = (r - 1) * 2;
+      idx.push(a, a + 1, a + 3, a, a + 3, a + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
   return g;
 }
 
@@ -986,17 +1026,86 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   const waterTint = new THREE.Color(0x0f3d44);
   const sconcesLevel = (look: ResolvedLook): number => look.lighting.practicals;
+  // P2B-026 living world (`src/render/lightMotion.ts`): the candles flutter as before (steady with the no flashing setting or
+  // reduced motion; the light gem keeps reading the flutter either way), and now and then (every 25 to 60 s, at night) a
+  // car's headlights pass over the grate: the light falls through its bars and crosses the vault on the far side.
+  const motion = lightMotionFor(root);
+  let candleScale = 1;
+  flickers.forEach((f, i) => {
+    const p = f.practical;
+    motion.addFlicker({
+      id: `den_candle_${i}`,
+      kind: 'candle',
+      seed: f.phase,
+      apply: (sm) => {
+        if (p.light && p.lightBase !== undefined) p.light.intensity = p.lightBase * practicalLevel(p, candleScale) * sm.level;
+      },
+    });
+  });
+  if (variant.time === 'night') {
+    const g0 = new THREE.Vector3(GRATE.x, gy, gz);
+    const ax = new THREE.Vector3(1, 0, 0);
+    const az = new THREE.Vector3(0, -Math.sin(gTilt), Math.cos(gTilt));
+    // The lit patch lands on the north half of the vault and the top of the north wall; the card follows them 1.5 cm off.
+    const tz = -1.15;
+    // West of the grate, so the patch fades out (the cone) before the end bay's rib at x 4.55, which would cut it.
+    const target = new THREE.Vector3(GRATE.x - 0.6, ceilingAt(tz) - 0.015, tz);
+    const out = g0.clone().sub(target).normalize();
+    const lamp0 = g0.clone().addScaledVector(out, 1.8);
+    const xa = Math.max(DEN.x0 + 0.05, GRATE.x - 2.7);
+    const xb = Math.min(DEN.x1 - 0.03, GRATE.x + 2.7);
+    const geo = vaultCard(xa, xb, DEN.z0 + 0.012, 0.75, 1.05, v);
+    const span = 1.5;
+    motion.addSweep({
+      id: 'den_vault_headlights',
+      kind: 'headlight',
+      mode: 'aperture',
+      geometry: geo,
+      color: 0xfff0d6,
+      gain: 0.34,
+      every: { min: 25, max: 60, dur: 3.2, seed: 1103 },
+      aperture: {
+        center: [g0.x, g0.y, g0.z],
+        x: [ax.x, ax.y, ax.z],
+        z: [az.x, az.y, az.z],
+        half: [GRATE.w / 2, GRATE.d / 2],
+        // Soft: two headlights a car's width apart, seen through the grate, blur its edges and its bars.
+        soft: 0.045,
+        bars: { first: -GRATE.w / 2 + 0.03, step: (GRATE.w - 0.06) / 8, halfWidth: 0.008, count: 9 },
+        reach: 4,
+      },
+      spot: { cone: [19, 5], spill: 0, reach: 4 },
+      // The car drives east to west over the grate: the patch runs west to east across the vault.
+      path: (u) => {
+        const l = lamp0.clone();
+        l.x += span * (1 - 2 * u);
+        const d = target.clone().sub(l).normalize();
+        return { lamp: [l.x, l.y, l.z], dir: [d.x, d.y, d.z] };
+      },
+      focus: (u) => {
+        // Where the ray from the lamp through the grate centre meets the vault (the patch's middle).
+        const l = lamp0.clone();
+        l.x += span * (1 - 2 * u);
+        const d = g0.clone().sub(l).normalize();
+        const hit = g0.clone().addScaledVector(d, g0.distanceTo(target));
+        return [hit.x, hit.y, hit.z];
+      },
+      focusRadius: 0.7,
+    });
+  }
   const update = (t: number, dt: number, look: ResolvedLook): void => {
     pups.update(dt);
     // The flood level eases toward what the mission asked for (a wave, not a pop).
     flood.shown += (flood.level - flood.shown) * Math.min(1, dt * 3);
     floodSheetMat.opacity = Math.max(0, Math.min(1, (flood.shown - 0.5) / 0.3)) * 0.55;
     floodSheet.visible = floodSheetMat.opacity > 0.01;
-    // Candle flicker: two slow sines per flame; the base level follows the look (candles never go fully out).
+    // Candle flicker: three sines per flame; the base level follows the look (candles never go fully out). P2B-026: drawn
+    // through the light motion set (steady when calm); the stealth light keeps the flutter (the gem is unchanged).
+    candleScale = sconcesLevel(look);
+    motion.update(t);
     for (const f of flickers) {
-      const k = 1 + 0.1 * Math.sin(t * 9.1 + f.phase * 3) + 0.06 * Math.sin(t * 23.7 + f.phase * 7) + 0.03 * Math.sin(t * 41.3 + f.phase);
       const p = f.practical;
-      if (p.light && p.lightBase !== undefined) p.light.intensity = p.lightBase * practicalLevel(p, sconcesLevel(look)) * k;
+      if (p.light && p.lightBase !== undefined) setStealthIntensity(p.light, p.lightBase * practicalLevel(p, candleScale) * candleFlicker(t, f.phase));
     }
     const bright = look.variant.time === 'day' || look.flashback;
     panelMat.emissiveIntensity = bright ? 2.8 : 1.1;
@@ -1037,6 +1146,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2B-024: the grate's moonlight shaft and the hatch lamp's cone, with dust motes (Medium and High).
     volumes,
     drips,
+    // P2B-026: the candles' flutter and the headlight sweep through the grate.
+    lightMotion: motion,
     // P2-072: the damp floor mirrored the street neon env (cyan and magenta blotches); the den reflects its own warm lanterns.
     env: 'lantern',
     // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).
