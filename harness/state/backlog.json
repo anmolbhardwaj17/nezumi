@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T18:18:47.200Z",
+  "updated": "2026-10-16T18:19:12.973Z",
   "phases": [
     {
       "id": "P0",
@@ -8106,6 +8106,21 @@
         "From P2B-118: the mop is baked into the hand, so peer, reach (grab) and stomp still swing it with the arm (crosses his thighs in peer, points up behind him in the grab); the cook's portrait shows both hands on the handle in front of his belly, which no longer matches."
       ],
       "created": "2026-10-16T17:16:40.565Z"
+    },
+    {
+      "id": "P7-100",
+      "phase": "P7",
+      "title": "Look and life polish from the P2B verifiers",
+      "desc": "Collected cosmetic items from the P2B verifier reports (see P2B-034 notes): M01 corner poses and clan_row only 'a bit darker' (more fill falloff); kitchen_spawn right counter block a flat dark-green mass and warm beige floor; den teal grate pool muted since P2B-021/022; dawn motes only high on the shutters (add a low band); kitchen window shaft and fridge fan faint; sodium lamp cone reads as haze; bike headlight shaft is a hard-edged disc in heavy rain facing the bike; shotengai pane trickle reads as a wire (drips.ts:202); kitchen steam faint; lens drops cluster left with hard edges; wind sway small at play distance (lanterns); moths and roaches invisible from the play camera (larger moth sprite or glint); alley lamp glare barely visible, dawn roof blooms blobby; s8 rain streaks thin and uniform; beam cone edge steps; conn_up_slab camera-wall dither patch.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-16T18:19:12.972Z"
     }
   ]
 }
