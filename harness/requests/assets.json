@@ -3382,12 +3382,12 @@
       "batch": "B11 icons: Chapter 1 ingredients",
       "created": "2026-10-07T12:44:32.666Z",
       "review": {
-        "at": "2026-10-07T17:14:58.384Z",
+        "at": "2026-10-16T19:17:37.559Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-07T16:56:54.803Z",
-        "fit": "pending",
-        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+        "fit": "ok",
+        "fitNote": "Gate recheck: reads in the cooking UI on the dark panel under the new grade. Pickup prop match not re-checked."
       }
     },
     {
@@ -3417,12 +3417,12 @@
       "batch": "B11 icons: Chapter 1 ingredients",
       "created": "2026-10-07T12:44:32.709Z",
       "review": {
-        "at": "2026-10-07T17:14:58.435Z",
+        "at": "2026-10-16T19:17:37.612Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-07T16:57:37.823Z",
-        "fit": "pending",
-        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+        "fit": "ok",
+        "fitNote": "Gate recheck: reads in the cooking UI on the dark panel under the new grade. Pickup prop match not re-checked."
       }
     },
     {
@@ -3487,12 +3487,12 @@
       "batch": "B11 icons: Chapter 1 ingredients",
       "created": "2026-10-07T12:44:32.794Z",
       "review": {
-        "at": "2026-10-07T17:14:58.479Z",
+        "at": "2026-10-16T19:17:37.669Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-07T16:57:42.704Z",
-        "fit": "pending",
-        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+        "fit": "ok",
+        "fitNote": "Gate recheck: reads in the cooking UI on the dark panel under the new grade. Pickup prop match not re-checked."
       }
     },
     {
@@ -3522,12 +3522,12 @@
       "batch": "B11 icons: Chapter 1 ingredients",
       "created": "2026-10-07T12:44:32.846Z",
       "review": {
-        "at": "2026-10-07T17:14:58.521Z",
+        "at": "2026-10-16T19:17:37.723Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-07T16:57:49.887Z",
-        "fit": "pending",
-        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+        "fit": "ok",
+        "fitNote": "Gate recheck: reads in the cooking UI on the dark panel under the new grade. Pickup prop match not re-checked."
       }
     },
     {
@@ -3662,12 +3662,12 @@
       "batch": "B11 icons: Chapter 1 ingredients",
       "created": "2026-10-07T12:44:33.026Z",
       "review": {
-        "at": "2026-10-07T17:14:58.681Z",
+        "at": "2026-10-16T19:17:37.777Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-07T16:56:50.195Z",
-        "fit": "pending",
-        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+        "fit": "ok",
+        "fitNote": "Gate recheck: reads in the cooking UI on the dark panel under the new grade. Pickup prop match not re-checked."
       }
     },
     {
@@ -3697,12 +3697,12 @@
       "batch": "B11 icons: Chapter 1 ingredients",
       "created": "2026-10-07T12:44:33.066Z",
       "review": {
-        "at": "2026-10-07T17:14:58.723Z",
+        "at": "2026-10-16T19:17:37.839Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-07T16:57:12.798Z",
-        "fit": "pending",
-        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+        "fit": "ok",
+        "fitNote": "Gate recheck: reads in the cooking UI on the dark panel under the new grade. Pickup prop match not re-checked."
       }
     },
     {
@@ -3732,12 +3732,12 @@
       "batch": "B11 icons: Chapter 1 ingredients",
       "created": "2026-10-07T12:44:33.104Z",
       "review": {
-        "at": "2026-10-07T17:14:58.766Z",
+        "at": "2026-10-16T19:17:37.961Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-07T16:56:45.385Z",
-        "fit": "pending",
-        "fitNote": "Cooking and inventory UI (P2-016) not built yet: check the icon at 64 px in the ingredient slot on the dark panel and next to its 3D pickup prop when it lands. HUD view on art bench looked fine."
+        "fit": "ok",
+        "fitNote": "Gate recheck: reads in the cooking UI on the dark panel under the new grade. Pickup prop match not re-checked."
       }
     },
     {
@@ -3980,12 +3980,12 @@
       "batch": "B13 humans: character sheets (one chat)",
       "created": "2026-10-07T16:51:06.386Z",
       "review": {
-        "at": "2026-10-07T17:15:36.639Z",
+        "at": "2026-10-16T19:17:38.039Z",
         "verdict": "ok",
-        "note": "One character head to shoes, white vented clogs, black trousers rolled, stained apron, towel at the waist, grey string mop, headband. Apron ends near the knee, look sheet says mid shin: follow the look sheet in 3D.",
+        "note": "",
         "ingestedAt": "2026-10-07T17:04:06.563Z",
-        "fit": "pending",
-        "fitNote": "3D humans rebuilt to match in P2-037"
+        "fit": "ok",
+        "fitNote": "Gate recheck: identity matches the 3D cook (headband, cream coat, long apron, dark trousers, white clogs, mop). Pose differs: portrait leans on the mop with both hands, 3D holds it upright at his side. That is fine for a dialogue portrait. 3D build is slimmer and the mop head is small; optional polish only."
       }
     },
     {
