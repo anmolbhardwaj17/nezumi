@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-15T23:17:32.758Z",
+  "updated": "2026-10-16T00:20:01.096Z",
   "phases": [
     {
       "id": "P0",
@@ -7107,11 +7107,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-15T23:17:32.758Z"
+      "started": "2026-10-15T23:17:32.758Z",
+      "done": "2026-10-16T00:20:01.004Z",
+      "summary": "foley.ts plays a step per gait touch-down with the surface under that foot (11 surfaces incl. wet), speed-class gain, seeded jitter and round robin over _a/_b/_c; landings by fall height, skids, climb scuffs (1/s), ledge, balance, wading, gnaw and rustle; placeholders.ts synthesises foley per surface (centroids metal 4890 > tile 3648 > wood 929 > cloth 355 Hz); muted while held or in cutscenes; noise rows unchanged; 81 sfx ids registered. Builder: audio_foley steps = plants (54, 114, 104), walk +6.0 dB over sneak, gallop +3.1 over walk, landings 0.40/0.59/0.78, pole scuffs 1 s apart, 7 missions ok, 2159 tests, quick OK. Self-check: typecheck, audio tests.",
+      "commit": "7af3362"
     },
     {
       "id": "P2B-016",
@@ -7186,7 +7189,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P2B-012: the den region has no ambience specs (M01 is silent apart from the connector); kitchen rain_on_window radius is now 6 m. Playtest note: placeholders and mix balance need a listen."
+        "From P2B-012: the den region has no ambience specs (M01 is silent apart from the connector); kitchen rain_on_window radius is now 6 m. Playtest note: placeholders and mix balance need a listen.",
+        "From P2B-015: foley spots (puddles, grates) exist only in shotengai; add them to the den and kitchen puddles. audio_foley gallop over walk margin is only 3.1 dB against a 3 dB check; watch for a flake."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
@@ -7493,7 +7497,9 @@
       "kind": "art",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2B-015: retire the old single ids no longer played (sfx_rat_step_tile, _soft, _gravel, _metal, _water, sfx_rat_land, sfx_rat_climb_loop, sfx_rat_gnaw_loop, sfx_rat_claw_*); the new foley set is 81 ids with _a/_b/_c variants."
+      ],
       "created": "2026-10-14T15:58:05.216Z"
     },
     {
