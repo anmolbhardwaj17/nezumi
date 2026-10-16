@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T07:50:28.843Z",
+  "updated": "2026-10-16T09:16:46.802Z",
   "phases": [
     {
       "id": "P0",
@@ -6454,7 +6454,8 @@
         "From P2-181 verifier: s3 Haru's body cropped at the left edge; s7 Mori's left coat flap reads as a flat wedge from the low angle; teal round shape between Mori's knees under the coat split; s8 still borderline dim (lift 1.25 a bit more); flashlight beam hard-banded.",
         "From GATE P2 run 3: m10_cut_s1_clan has a clan rat cut off at the left edge and a white blob (near rat) at the bottom right; Mori's forearm and hand chunky with an odd phone grip and a detached-looking second hand in m10_cut_s8_mori and m09_cut_frown; M09_01_objective_complete is shot during the cutscene (same frame as m09_cut_frown).",
         "2026-10-14 P2B plan: the lighting items (finale s8 rain streaks and dim lift, flashlight beam banding, Ginko teal from the hatch light) move to P2B-023. This task keeps the staging, framing and character items.",
-        "From P2B-100: chapter 5 card at 1280x720, the last kana of 溝の誓い ends just left of the white cat's paws (tightest of the five); placeholder share jpg still drawn on the old chapter 1 art (fallback only)."
+        "From P2B-100: chapter 5 card at 1280x720, the last kana of 溝の誓い ends just left of the white cat's paws (tightest of the five); placeholder share jpg still drawn on the old chapter 1 art (fallback only).",
+        "P2B-023 did the lighting items (finale s8 rain streaks, flashlight banding, Ginko teal, cutscene key). s8 reads 0.140 (HEAD 0.171) because the 20 percent cutscene exposure cap wins; the beam can still step 10 to 17 levels at the lens neck in close-ups. Staging items remain here."
       ],
       "created": "2026-10-14T06:03:42.763Z"
     },
@@ -7386,10 +7387,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T09:16:46.802Z"
     },
     {
       "id": "P2B-025",
