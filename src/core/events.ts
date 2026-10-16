@@ -20,9 +20,10 @@ export interface GameEvents {
   'noise:emit': { kind: NoiseKind; pos: Vec3Tuple; radius: number; surface?: string; lure?: boolean; source?: string };
   /**
    * Sound request, played by the AudioBus (src/audio/audioBus.ts). `loop` start/stop is used by gnaw and climb. `surface`
-   * (P2B-011): the floor a footstep sounds on, for the audio probe and surface foley.
+   * (P2B-011): the floor a footstep sounds on, for the audio probe and surface foley (P2B-015: a foley surface such as
+   * `tile_wet`, or the line or thing climbed). `rate` (P2B-015): the playback rate, a foley sound's pitch jitter.
    */
-  'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop'; surface?: string };
+  'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop'; surface?: string; rate?: number };
   /** Player verb state machine transition (see actors/player/playerMode.ts). */
   'player:mode': { from: string; to: string; reason: string };
   /** P2-066: the rat reared up (up true) or dropped back to all fours (false). M01 beat 5 reads it (the pups are spotted reared). */

@@ -20,6 +20,7 @@ import type { CatSpawn } from '../actors/cat/cat';
 import type { MaskingZone } from '../actors/ai/hearing';
 import type { KillVolume } from '../actors/player/verbs';
 import type { FlowZone } from '../systems/water';
+import type { FoleySpot } from '../audio/foley';
 
 export type { RegionVariant } from '../render/look';
 
@@ -181,6 +182,12 @@ export interface BuiltRegion {
    * reflection cards mirror on it. Default: not `indoor`. Puddles reflect either way.
    */
   wetFloor?: boolean;
+  /**
+   * P2B-015: foley-only floor patches (no collider, so the noise radius and the light probes are unchanged): a puddle the
+   * claws splash in (`water`), a drain grate that rings (`metal`). Ellipses on the floor; a mat or box on top keeps its own
+   * sound. Steps on the floor itself sound wet in rain when `wetFloor` is on.
+   */
+  foleySpots?: FoleySpot[];
   /** P2B-009: reflection cards for emitters the practicals do not list (a bulb lit only by its light), Medium only. */
   reflectionCards?: ReflectionCardSpec[];
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */

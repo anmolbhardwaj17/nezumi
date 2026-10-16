@@ -10,7 +10,9 @@ import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } fro
 import { pickFocus, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideFeet, hideIdle, hideFits, hideInteractable, hideYaw, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
-import { actionRadius, landRadius, MOVE_NOISE, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
+import { actionRadius, landRadius, MOVE_NOISE, StepCounter, stepRadius, type MoveStyle, type Surface } from '../../systems/noise';
+import { BALANCE, BALANCE_GAIN, climbBase, GNAW, GNAW_EVERY, landBase, landGain, LEDGE_GRAB, LEDGE_PULLUP, RUSTLE, RUSTLE_EVERY, skidBase, SPEED_GAIN, speedClass, stepBase, WADE } from '../../audio/foley';
+import { now as foleyNow, PlayerFoley } from './foley';
 import type { Prop } from '../../systems/props';
 import { canSprint, newStamina, STAMINA, stepStamina, type StaminaState } from '../../systems/stamina';
 import { balanceHalf, lineAt, lineGround, lineTop, resetSway, stepSway, type BalanceLine } from '../../systems/balance';
@@ -286,6 +288,8 @@ export class PlayerSystem {
   private speedFx = 0;
   /** Dust puffs behind the hind feet at a gallop (world space, added to the scene next to `object`). */
   readonly dust = new DustPuffs();
+  /** P2B-015: claw foley (foot plants, landings, skids, climbs, ledges, wading, gnawing, squeezing). */
+  readonly foley = new PlayerFoley(() => this.ctx?.bus ?? null);
   private strideCycle = -1;
   /**
    * Body weight (P2-103, `bodyWeight.ts`): bank, lean, gathers and follow-through, stepped on the sim clock in `postStep`
@@ -430,17 +434,97 @@ export class PlayerSystem {
     this.listen(ctx);
   }
 
+  /** P2B-015: the claw foley of this step (`PlayerFoley`): every foot the gait planted since the last frame. */
+  private foleyPlants(): void {
+    const pl = this.animator.loco.planner;
+    const fresh = pl.downs - this.foley.seenDowns;
+    this.foley.seenDowns = pl.downs;
+    if (fresh <= 0) return;
+    const f = this.foley;
+    f.stats.plants += fresh;
+    const onLine = this.mode === 'balance' && this.balancing !== null;
+    const grounded = this.mode === 'ground' && this.controller.grounded;
+    if (f.muted || !(grounded || onLine) || !this.ctx) {
+      f.stats.gated += fresh;
+      return;
+    }
+    const gain = SPEED_GAIN[speedClass(this.animator.state)];
+    // The newest `fresh` touch downs, oldest first (the planner keeps its last 64 events).
+    const evs = pl.events;
+    let k = evs.length - 1;
+    const downs: number[] = [];
+    while (k >= 0 && downs.length < fresh) {
+      if ((evs[k] as (typeof evs)[number]).kind === 'down') downs.push(k);
+      k--;
+    }
+    f.stats.gated += fresh - downs.length;
+    for (let i = downs.length - 1; i >= 0; i--) {
+      const t0 = foleyNow();
+      const p = (evs[downs[i] as number] as (typeof evs)[number]).pos;
+      const pos: Vec3Tuple = [p.x, p.y, p.z];
+      f.stats.steps++;
+      if (onLine && this.balancing) {
+        f.play(BALANCE, pos, gain * BALANCE_GAIN, this.balancing.line.surface, t0);
+        continue;
+      }
+      if (this.wading) {
+        f.play(WADE, pos, gain, 'water', t0);
+        continue;
+      }
+      const s = f.surfaceAt(p.x, p.y, p.z, this.physics.surfaceBelow(p.x, p.y, p.z));
+      f.play(stepBase(s), pos, gain, s, t0);
+    }
+  }
+
+  /**
+   * P2B-015 debug bench (read only for the game: it plays `n` footsteps at the feet): wall ms of `n` surface rays, then of
+   * `n` footstep sounds (pick, jitter, emit, the bus's start), each timed as one block so the timer's coarse steps do not
+   * matter.
+   */
+  foleyBench(n: number): { n: number; rayMs: number; soundMs: number; perStepMs: number } {
+    const f = this.pos3();
+    let s: Surface = 'tile';
+    const t0 = foleyNow();
+    for (let i = 0; i < n; i++) s = this.physics.surfaceBelow(f[0] + (i % 7) * 0.001, f[1], f[2]);
+    const t1 = foleyNow();
+    const fs = this.foley.surfaceAt(f[0], f[1], f[2], s);
+    for (let i = 0; i < n; i++) this.foley.play(stepBase(fs), f, 0.35, fs);
+    const t2 = foleyNow();
+    const r = (x: number): number => Math.round(x * 10000) / 10000;
+    return { n, rayMs: r((t1 - t0) / n), soundMs: r((t2 - t1) / n), perStepMs: r((t2 - t0) / n) };
+  }
+
+  /** P2B-015: one claw scuff on what the rat climbs (a pole or pipe rings, cloth rustles): the grab, then one a second. */
+  private climbScuff(): void {
+    if (this.foley.muted || !this.climbing) return;
+    this.foley.play(climbBase(this.climbing.c.kind), this.pos3(), 0.7, this.climbing.c.kind);
+  }
+
+  /** P2B-015: the landing's foley: by kind (a roll and a hard landing have their own), louder from higher. */
+  private foleyLand(kind: LandingKind, height: number, soft: boolean, lineSurface?: Surface): void {
+    const t0 = foleyNow();
+    const pos = this.pos3();
+    const s = lineSurface ?? this.foley.surfaceAt(pos[0], pos[1], pos[2], this.surface);
+    const gain = landGain(height) * (soft ? 0.6 : 1);
+    if (kind === 'roll') this.foley.emit('sfx_rat_land_roll', pos, gain, s, t0);
+    else if (kind === 'hard') this.foley.emit('sfx_rat_land_hard', pos, gain, s, t0);
+    else this.foley.play(landBase(s), pos, gain, s, t0);
+  }
+
   /**
    * P2-055: the head turns toward noises the rat hears (not its own). P2-105: impacts shake the camera: a stomp's contact
    * or a heavy prop knock within `SHAKE.range` of the rat, a hit on the rat.
    */
   private listen(ctx: VerbContext | null): void {
     this.unlisten?.();
+    // P2B-015: the region's floor for the claw foley (and whether a cutscene plays: then no footsteps).
+    this.foley.env = ctx?.foley ?? null;
     if (!ctx) {
       this.unlisten = null;
       return;
     }
     const offs = [
+
       ctx.bus.on('noise:emit', (e) => {
         if (e.source === 'player') return;
         this.looks.hear({ x: e.pos[0], y: e.pos[1], z: e.pos[2] }, this.lookClock);
@@ -1014,8 +1098,6 @@ export class PlayerSystem {
     // P2-175: a lip hold lasts only through one free move (a grab, climb or any verb ends it).
     if (r.mode !== 'air' && r.mode !== 'ground') this.lip = this.lipCarry = null;
     // Leaving a mode.
-    if (from === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
-    if (from === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
     // Off a balance line (P2-061): the run along it carries into the next mode (a jump, a step off, the floor at its end).
     const bal = from === 'balance' ? this.balancing : null;
     const offSide = this.balanceStep.off;
@@ -1107,8 +1189,15 @@ export class PlayerSystem {
         this.fallSpeed = 0;
         this.vel = [0, 0];
         if (s.ledge) this.facing = Math.atan2(-s.ledge.normal[0], -s.ledge.normal[1]);
+        // P2B-015: the paws catch the edge.
+        if (s.ledge && !this.foley.muted) this.foley.play(LEDGE_GRAB, this.pos3(), 0.8, this.physics.surfaceBelow(s.ledge.land[0], s.ledge.land[1], s.ledge.land[2]));
         break;
       case 'pull_up':
+        // P2B-015: the scrabble of the pull up, on what the ledge's top is made of.
+        if (this.hanging && !this.foley.muted) {
+          const l = this.hanging.ledge.land;
+          this.foley.play(LEDGE_PULLUP, this.pos3(), 0.8, this.physics.surfaceBelow(l[0], l[1], l[2]));
+        }
         // P2-109: the climb top mantle over the ledge's edge (MOVE.ledge.pull): the surface follow arches the back over
         // the edge and the crest clip plays the pull up's limbs. From where the feet are (a pull up during the catch
         // starts there, not at the hang).
@@ -1167,9 +1256,9 @@ export class PlayerSystem {
           this.facing = ps.theta + Math.PI;
         }
         if (this.climbing) {
-          this.sfx('sfx_rat_climb_loop', 'start');
           // The grab; then a pulse every second of climbing (postStep). Claws on the thing itself: no floor surface.
           this.noise('climb', MOVE_NOISE.climbPerSec * this.tuning.noiseMul);
+          this.climbScuff();
           this.climbNoiseT = 0;
         }
         this.fallSpeed = 0;
@@ -1226,7 +1315,11 @@ export class PlayerSystem {
         break;
       case 'gnaw_start':
         this.gnawing = s.gnawTarget;
-        if (s.gnawTarget) this.sfx('sfx_rat_gnaw_loop', 'start');
+        // P2B-015: the bites play while gnawing (postStep), the first one now.
+        if (s.gnawTarget) {
+          this.foley.gnawT = 0;
+          if (!this.foley.muted) this.foley.play(GNAW, this.pos3(), 0.6, this.surface);
+        }
         break;
       case 'gnaw_end':
         this.gnawing = null;
@@ -1306,7 +1399,7 @@ export class PlayerSystem {
     this.kick = [0, 0];
     this.flipT = 0;
     if (v > 0.8) {
-      this.sfx('sfx_rat_land');
+      if (!this.foley.muted) this.foleyLand('normal', height, soft, this.surface);
       this.noise('land', landRadius(this.surface, height, this.tuning.noiseMul) * landingNoiseMul('normal', soft));
     }
     if (v > 1.0) {
@@ -1321,7 +1414,7 @@ export class PlayerSystem {
     if (drop < MOVE_NOISE.coyoteLandFrom) return;
     const f = this.pos3();
     this.surface = this.physics.surfaceBelow(f[0], f[1], f[2]);
-    this.sfx('sfx_rat_land');
+    if (!this.foley.muted) this.foleyLand('normal', drop, this.sneakWanted);
     this.noise('land', landRadius(this.surface, drop, this.tuning.noiseMul) * landingNoiseMul('normal', this.sneakWanted));
   }
 
@@ -1335,6 +1428,13 @@ export class PlayerSystem {
     const stopStart = !stick && !this.skidDone && v >= MOVE_NOISE.skidFrom && this.style !== 'sneak';
     if (turnStart || stopStart) {
       this.noise('skid', actionRadius('skid', this.surface, this.tuning.noiseMul));
+      // P2B-015: the scuff of the claws, on the floor's own surface (a splash in water).
+      if (!this.foley.muted) {
+        const t0 = foleyNow();
+        const p = this.pos3();
+        const fs = this.wading ? 'water' : this.foley.surfaceAt(p[0], p[1], p[2], this.surface);
+        this.foley.play(skidBase(fs), p, SPEED_GAIN[speedClass(this.animator.state)], fs, t0);
+      }
       this.skidDone = true;
     } else if (stick || v < MOVE_NOISE.skidRearm) this.skidDone = false;
   }
@@ -1399,7 +1499,7 @@ export class PlayerSystem {
     this.kick = [0, 0];
     this.flipT = 0;
     if (kind !== 'knockout' && v > 0.8) {
-      this.sfx(kind === 'hard' ? 'sfx_rat_land_hard' : kind === 'roll' ? 'sfx_rat_land_roll' : 'sfx_rat_land');
+      if (!this.foley.muted) this.foleyLand(kind, height, soft);
       this.noise('land', landRadius(this.surface, height, this.tuning.noiseMul) * landingNoiseMul(kind, soft));
     }
     // Camera shake by preset (P2-105): hard landings, rolls and crouches from over 1 m; off with the Camera shake setting.
@@ -1789,10 +1889,8 @@ export class PlayerSystem {
         const k = onLine ? MOVE.balance.noise : 1;
         // P2-065: a footstep grows with the ground speed, 1.4 m at a trot to 3.0 m at a gallop on tile (`footstepRadius`).
         const v = onLine && this.balancing ? Math.abs(this.balancing.v) : this.velocity;
-        for (let i = 0; i < n; i++) {
-          this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul, v) * k);
-          this.sfx(SURFACE_INFO[this.surface].step, undefined, this.surface);
-        }
+        // P2B-015: the footstep SOUND plays from each foot plant of the gait (`foleyPlants`); this is the noise only.
+        for (let i = 0; i < n; i++) this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul, v) * k);
       }
     } else if (this.mode !== 'ground' && this.mode !== 'balance') {
       this.steps.reset();
@@ -1803,8 +1901,24 @@ export class PlayerSystem {
       if (this.climbNoiseT >= MOVE_NOISE.climbEvery - 1e-9) {
         this.climbNoiseT -= MOVE_NOISE.climbEvery;
         this.noise('climb', MOVE_NOISE.climbPerSec * this.tuning.noiseMul);
+        this.climbScuff();
       }
     } else if (this.mode !== 'climb') this.climbNoiseT = 0;
+    // P2B-015: gnaw bites while gnawing, a fur rustle while crawling through a squeeze gap.
+    if (this.mode === 'gnaw' && this.gnawing && !this.foley.muted) {
+      this.foley.gnawT += dt;
+      if (this.foley.gnawT >= GNAW_EVERY - 1e-9) {
+        this.foley.gnawT -= GNAW_EVERY;
+        this.foley.play(GNAW, this.pos3(), 0.6, this.surface);
+      }
+    } else this.foley.gnawT = 0;
+    if (this.mode === 'squeeze' && this.speed3 > 0.02 && !this.foley.muted) {
+      this.foley.rustleT += dt;
+      if (this.foley.rustleT >= RUSTLE_EVERY - 1e-9) {
+        this.foley.rustleT -= RUSTLE_EVERY;
+        this.foley.play(RUSTLE, this.pos3(), 0.5, this.surface);
+      }
+    } else if (this.mode !== 'squeeze') this.foley.rustleT = 0;
     // Body weight (P2-103) on the sim clock: what the probe reads is what the next frames draw.
     const onGround = (this.mode === 'ground' && this.controller.grounded) || onLine;
     const turning = this.turnKindNow === 'skid' || this.turnKindNow === 'pivot';
@@ -2038,8 +2152,11 @@ export class PlayerSystem {
       if (this.settleNext) {
         this.settleNext = false;
         for (let i = 0; i < SETTLE_FRAMES; i++) this.animator.update(1 / 60, motion(1 / 60));
+        // P2B-015: the feet planted while settling at a new place make no sound.
+        this.foley.seenDowns = this.animator.loco.planner.downs;
       }
       this.animator.update(animDt, motion(animDt));
+      this.foleyPlants();
       this.measureTip(animDt);
       // The step's hold back was found with the last frame's head; a head that whipped round since (a Snappy turn) can
       // reach further now: hold the body back that much more on this frame (never less).
@@ -2350,8 +2467,6 @@ export class PlayerSystem {
    */
   place(feet: [number, number, number], yaw: number, pitch?: number): void {
     this.lip = this.lipCarry = this.perch = null;
-    if (this.mode === 'climb') this.sfx('sfx_rat_climb_loop', 'stop');
-    if (this.mode === 'gnaw') this.sfx('sfx_rat_gnaw_loop', 'stop');
     if (this.mode === 'hide') this.leaveHide();
     this.mode = 'ground';
     this.hideRequest = null;

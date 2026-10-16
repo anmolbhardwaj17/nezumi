@@ -1,6 +1,9 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import { AmbienceMixer, webAudioBackend, type AmbienceSource } from './ambience';
 import { blipFor } from './blip';
+import { foleyBases, isFoleyId, VARIANTS } from './foley';
+import { foleyBuffer } from './placeholders';
+import { SURFACES } from '../systems/noise';
 import { OPEN, OcclusionTracker, type OcclusionRay, type OcclusionValue } from './occlusion';
 import { ReverbBus, sendFor } from './reverb';
 import {
@@ -28,6 +31,8 @@ export interface SoundLike {
   volume(v?: number): unknown;
   duration(): number;
   loop(v?: boolean): unknown;
+  /** P2B-015: playback rate (Howler's `rate`), for a foley file's pitch jitter. */
+  rate?(v: number): unknown;
   once(event: string, fn: () => void): unknown;
   unload(): void;
 }
@@ -78,6 +83,9 @@ export interface VoiceHandle {
   stop(): void;
 }
 
+/** P2B-015: the foley placeholders' level under the event gain (a gallop step on tile peaks near -19 dBFS at the default volumes). */
+const FOLEY_LEVEL = 0.3;
+
 const SILENT_VOICE: VoiceHandle = { real: false, duration: Promise.resolve(null), stop: () => undefined };
 
 /**
@@ -97,7 +105,7 @@ export class AudioBus {
   /** The track asked for (with or without a file), for the probe. */
   private musicTrack: string | null = null;
   /** Counters for tests and the debug overlay. */
-  readonly stats = { blips: 0, files: 0, voiceMissing: 0 };
+  readonly stats = { blips: 0, files: 0, voiceMissing: 0, foley: 0 };
   // P2B-011 probe: the master bus (input gain, analyser), the event log, recent one-shots and the meter window.
   private master: { ctx: AudioContext; input: AudioNode; gain: GainNode | null; analyser: AnalyserNode | null } | null = null;
   private muted = false;
@@ -200,7 +208,7 @@ export class AudioBus {
     this.warmOnGesture();
     return bus.on('sfx:play', (e) => {
       if (e.loop === 'stop') return this.stopLoop(e.id);
-      this.sfx(e.id, { pos: e.pos, ...(e.gain !== undefined ? { gain: e.gain } : {}), ...(e.loop === 'start' ? { loop: true } : {}), ...(e.surface ? { surface: e.surface } : {}) });
+      this.sfx(e.id, { pos: e.pos, ...(e.gain !== undefined ? { gain: e.gain } : {}), ...(e.loop === 'start' ? { loop: true } : {}), ...(e.surface ? { surface: e.surface } : {}), ...(e.rate !== undefined ? { rate: e.rate } : {}) });
     });
   }
 
@@ -244,13 +252,14 @@ export class AudioBus {
     return base * this.attenuate(pos) * this.volumes[this.channelOf(id)] * this.volumes.master;
   }
 
-  sfx(id: string, opts: { pos?: Vec3Tuple; gain?: number; loop?: boolean; surface?: string } = {}): void {
+  sfx(id: string, opts: { pos?: Vec3Tuple; gain?: number; loop?: boolean; surface?: string; rate?: number } = {}): void {
     const gain = this.gainFor(id, opts.gain ?? 1, opts.pos);
     const skipped = gain <= 0.0005;
     // P2B-014: a positioned one-shot is tested for walls between the camera and it when it starts; P2B-013: its send.
     const occ = !opts.loop && !skipped && opts.pos ? this.occlusion.oneShot(opts.pos) : OPEN;
     const send = sendFor(id);
-    if (!opts.loop) this.recordShot(id, gain, opts.pos ?? null, opts.surface, skipped, occ, send);
+    const rate = opts.rate !== undefined && Number.isFinite(opts.rate) && opts.rate > 0 ? opts.rate : 1;
+    if (!opts.loop) this.recordShot(id, gain, opts.pos ?? null, opts.surface, skipped, occ, send, rate);
     if (skipped) return;
     if (opts.loop) return this.startLoop(id, opts.gain ?? 1, opts.pos ?? null);
     const url = this.deps.urlFor(id);
@@ -259,19 +268,92 @@ export class AudioBus {
       void this.sound(url, false, gain).then((s) => {
         if (!s) return;
         s.volume(gain * occ.gain);
+        s.rate?.(rate);
         s.play();
       });
-    } else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send });
+    } else if (isFoleyId(id) && this.foley(id, gain * occ.gain, { cutoff: occ.cutoff, send, rate, ...(opts.surface ? { surface: opts.surface } : {}) })) return;
+    else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send });
   }
 
-  private recordShot(id: string, gain: number, pos: Vec3Tuple | null, surface: string | undefined, skipped: boolean, occ: OcclusionValue, send: number): void {
+  private recordShot(id: string, gain: number, pos: Vec3Tuple | null, surface: string | undefined, skipped: boolean, occ: OcclusionValue, send: number, rate = 1): void {
     const t = this.now();
     const file = this.deps.urlFor(id) !== null;
     const occFields = pos && !skipped ? { occlusion: r4(occ.occlusion), cutoff: Math.round(occ.cutoff) } : {};
-    const shot: ProbeOneShot = { id, t, gain: r4(gain), pos, file, ...(surface ? { surface } : {}), ...(skipped ? { skipped: true as const } : {}), ...occFields, send };
+    const rateField = rate !== 1 ? { rate: r4(rate) } : {};
+    const shot: ProbeOneShot = { id, t, gain: r4(gain), pos, file, ...(surface ? { surface } : {}), ...rateField, ...(skipped ? { skipped: true as const } : {}), ...occFields, send };
     this.oneShots.push(shot);
     while (this.oneShots.length > ONE_SHOT_MAX || (this.oneShots.length > 0 && (this.oneShots[0] as ProbeOneShot).t < t - ONE_SHOT_SEC)) this.oneShots.shift();
-    this.log.push({ t, type: 'sfx:play', id, pos, gain: r4(gain), ...(surface ? { surface } : {}), ...(skipped ? { skipped: true as const } : {}), ...occFields, send });
+    this.log.push({ t, type: 'sfx:play', id, pos, gain: r4(gain), ...(surface ? { surface } : {}), ...rateField, ...(skipped ? { skipped: true as const } : {}), ...occFields, send });
+  }
+
+  /**
+   * P2B-015: a rat foley sound with no file: the surface placeholder take (`placeholders.ts` `foleyBuffer`) at its pitch,
+   * through the occlusion low-pass and the reverb send like a blip. False when the context cannot play buffers (test
+   * fakes): the caller plays the blip instead.
+   */
+  private foley(id: string, gain: number, o: { cutoff?: number; send?: number; rate?: number; surface?: string }): boolean {
+    const ctx = this.getContext();
+    if (!ctx) return true;
+    if (typeof ctx.createBufferSource !== 'function' || typeof ctx.createBuffer !== 'function') return false;
+    const src = ctx.createBufferSource();
+    src.buffer = foleyBuffer(ctx, id, o.surface);
+    src.playbackRate.value = o.rate ?? 1;
+    const g = ctx.createGain();
+    g.gain.value = Math.min(1.5, gain) * FOLEY_LEVEL;
+    let head: AudioNode = src;
+    if (o.cutoff !== undefined && o.cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = o.cutoff;
+      lp.Q.value = 0.5;
+      src.connect(lp);
+      head = lp;
+    }
+    head.connect(g).connect(this.output(ctx));
+    // The send goes through one shared gain per level (a node less per sound: the graph is most of a step's cost).
+    const sg = o.send && o.send > 0 ? this.sharedSend(ctx, o.send) : null;
+    if (sg) g.connect(sg);
+    src.start();
+    this.stats.foley++;
+    return true;
+  }
+
+  /** P2B-015: one send gain per level into the reverb input, made once per context (null when there is no wet bus). */
+  private readonly sends = new WeakMap<AudioContext, Map<number, GainNode>>();
+  private sharedSend(ctx: AudioContext, level: number): GainNode | null {
+    const input = this.reverb.input(ctx);
+    if (!input) return null;
+    let m = this.sends.get(ctx);
+    if (!m) {
+      m = new Map();
+      this.sends.set(ctx, m);
+    }
+    let g = m.get(level);
+    if (!g) {
+      g = ctx.createGain();
+      g.gain.value = level;
+      g.connect(input);
+      m.set(level, g);
+    }
+    return g;
+  }
+
+  /**
+   * P2B-015: makes every foley placeholder take of a context in an idle moment after the context exists, so the first step
+   * on a surface does not synthesize its take in the frame it plays (about 2 ms for all of them).
+   */
+  private prewarmFoley(ctx: AudioContext): void {
+    const run = (): void => {
+      try {
+        for (const base of foleyBases()) for (const v of VARIANTS) foleyBuffer(ctx, `${base}_${v}`);
+        for (const s of SURFACES) for (const id of ['sfx_rat_land_roll', 'sfx_rat_land_hard', 'sfx_rat_balance_a', 'sfx_rat_balance_b', 'sfx_rat_balance_c']) foleyBuffer(ctx, id, s);
+      } catch {
+        // A context that cannot make buffers plays blips instead.
+      }
+    };
+    const idle = typeof window !== 'undefined' ? (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback : undefined;
+    if (typeof idle === 'function') idle(run, { timeout: 2000 });
+    else setTimeout(run, 0);
   }
 
   private startLoop(id: string, base: number, pos: Vec3Tuple | null): void {
@@ -584,6 +666,7 @@ export class AudioBus {
       ctx.addEventListener?.('statechange', () => this.log.push({ t: this.now(), type: 'context', state: ctx.state as ProbeContextState }));
       if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
       this.output(ctx);
+      this.prewarmFoley(ctx);
       return ctx;
     } catch {
       return null;

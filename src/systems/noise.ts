@@ -1,4 +1,3 @@
-import type { SfxId } from '../assets/ids.generated';
 import type { NoiseKind } from '../core/events';
 
 /**
@@ -12,22 +11,25 @@ export const SURFACES: readonly Surface[] = ['tile', 'metal', 'wood', 'concrete'
 
 export const isSurface = (s: string): s is Surface => (SURFACES as readonly string[]).includes(s);
 
+/** The footstep sound of a surface (P2B-015): the base of its three variants `<base>_a`, `_b`, `_c` (`src/audio/foley.ts`). */
+export type StepBase = `sfx_rat_step_${Surface}`;
+
 export interface SurfaceInfo {
   /** Multiplier on every noise radius made on this surface. */
   loud: number;
-  /** Footstep sound id (from harness/requests/sfx.json). */
-  step: SfxId;
+  /** Footstep sound (P2B-015): the base id of its round robin variants in harness/requests/sfx.json. */
+  step: StepBase;
 }
 
 export const SURFACE_INFO: Record<Surface, SurfaceInfo> = {
   tile: { loud: 1.0, step: 'sfx_rat_step_tile' },
   metal: { loud: 1.4, step: 'sfx_rat_step_metal' },
-  wood: { loud: 0.7, step: 'sfx_rat_step_tile' },
-  concrete: { loud: 0.8, step: 'sfx_rat_step_gravel' },
+  wood: { loud: 0.7, step: 'sfx_rat_step_wood' },
+  concrete: { loud: 0.8, step: 'sfx_rat_step_concrete' },
   gravel: { loud: 1.1, step: 'sfx_rat_step_gravel' },
-  cloth: { loud: 0.25, step: 'sfx_rat_step_soft' },
-  cardboard: { loud: 0.35, step: 'sfx_rat_step_soft' },
-  paper: { loud: 0.3, step: 'sfx_rat_step_soft' },
+  cloth: { loud: 0.25, step: 'sfx_rat_step_cloth' },
+  cardboard: { loud: 0.35, step: 'sfx_rat_step_cardboard' },
+  paper: { loud: 0.3, step: 'sfx_rat_step_paper' },
   water: { loud: 0.6, step: 'sfx_rat_step_water' },
 };
 

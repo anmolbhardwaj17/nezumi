@@ -877,6 +877,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     indoor: true,
     // P2B-009: the tiles are wet from the weather under the roof: the SSR (High) and reflection cards (Medium) mirror on them.
     wetFloor: true,
+    // P2B-015: the claws splash in the puddles (drawn a little larger than where they are deep enough to splash) and ring
+    // on the drain grates; foley only, the floor colliders and the noise stay tile.
+    foleySpots: [
+      ...[...westSpots, ...eastSpots].map((p) => ({ x: p.x, z: p.z, rx: p.rx * 0.85, rz: p.rz * 0.85, ...(p.yaw !== undefined ? { yaw: p.yaw } : {}), surface: 'water' as const })),
+      ...[DRAIN_A, DRAIN_B].map((d) => ({ x: d.x, z: d.z, rx: 0.34, rz: 0.12, surface: 'metal' as const })),
+    ],
     reflectionCards,
     // The street neon environment washed the whole wet floor teal and magenta; the arcade reflects its warm sodium lamps.
     env: 'lantern',

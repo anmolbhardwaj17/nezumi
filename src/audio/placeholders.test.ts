@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PLACEHOLDER_CLASSES, PLACEHOLDER_RATE, placeholderClass, placeholderCount, placeholderLoop, synthPlaceholder, type PlaceholderClass } from './placeholders';
+import { FOLEY_RATE, foleySpec, foleyTake, foleyTimbre, PLACEHOLDER_CLASSES, PLACEHOLDER_RATE, placeholderClass, placeholderCount, placeholderLoop, synthFoley, synthPlaceholder, type PlaceholderClass } from './placeholders';
+import { foleyIds } from './foley';
+import { SURFACES } from '../systems/noise';
 
 /** In place radix-2 FFT (re, im of a power of two length). */
 function fft(re: Float64Array, im: Float64Array): void {
@@ -124,5 +126,85 @@ describe('ambience placeholders', () => {
     const first = placeholderLoop('sfx_amb_fridge_hum');
     expect(placeholderLoop('sfx_amb_fridge_hum')).toBe(first);
     expect(placeholderCount()).toBe(n0 + 1);
+  });
+});
+
+
+/** Spectral centroid (Hz) of a short take: one Hann windowed FFT over the whole take, zero padded to a power of two. */
+function centroid(data: Float32Array, rate: number): number {
+  let n = 1;
+  while (n < data.length) n <<= 1;
+  const re = new Float64Array(n);
+  const im = new Float64Array(n);
+  for (let i = 0; i < data.length; i++) re[i] = (data[i] as number) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (data.length - 1)));
+  fft(re, im);
+  let num = 0;
+  let den = 0;
+  for (let k = 1; k < n / 2; k++) {
+    const m = Math.hypot(re[k] as number, im[k] as number);
+    num += m * ((k * rate) / n);
+    den += m;
+  }
+  return num / den;
+}
+
+describe('foley placeholders (P2B-015)', () => {
+  it('pick the timbre by surface, the kind by id', () => {
+    expect(foleyTimbre('tile')).toBe('tile');
+    expect(foleyTimbre('tile_wet')).toBe('tile');
+    expect(foleyTimbre('metal')).toBe('metal');
+    expect(foleyTimbre('wood')).toBe('wood');
+    expect(foleyTimbre('concrete')).toBe('scratch');
+    expect(foleyTimbre('gravel')).toBe('gravel');
+    expect(foleyTimbre('cloth')).toBe('cloth');
+    expect(foleyTimbre('water')).toBe('splash');
+    expect(foleySpec('sfx_rat_step_tile_wet_b')).toEqual({ kind: 'step', timbre: 'tile', wet: true, variant: 1 });
+    expect(foleySpec('sfx_rat_step_metal_c')).toEqual({ kind: 'step', timbre: 'metal', wet: false, variant: 2 });
+    expect(foleySpec('sfx_rat_land_roll', 'metal')).toMatchObject({ kind: 'roll', timbre: 'metal' });
+    expect(foleySpec('sfx_rat_land_soft_a', 'cardboard')).toMatchObject({ kind: 'land', timbre: 'cardboard' });
+    expect(foleySpec('sfx_rat_climb_metal_a', 'pipe')).toMatchObject({ kind: 'climb', timbre: 'metal' });
+    expect(foleySpec('sfx_rat_wade_water_b')).toMatchObject({ kind: 'wade', timbre: 'splash' });
+  });
+
+  it('every foley id makes a short, clean, deterministic take; the three variants differ', () => {
+    for (const id of foleyIds()) {
+      const d = foleyTake(id);
+      expect(d.length / FOLEY_RATE, id).toBeGreaterThanOrEqual(0.05);
+      expect(d.length / FOLEY_RATE, id).toBeLessThanOrEqual(0.3);
+      let peak = 0;
+      for (const v of d) {
+        expect(Number.isFinite(v)).toBe(true);
+        peak = Math.max(peak, Math.abs(v));
+      }
+      expect(peak, id).toBeGreaterThan(0.2);
+      expect(peak, id).toBeLessThanOrEqual(0.6);
+      expect(Math.abs(d[d.length - 1] as number), id).toBeLessThan(0.01);
+    }
+    const a = synthFoley(foleySpec('sfx_rat_step_tile_a'));
+    expect(synthFoley(foleySpec('sfx_rat_step_tile_a'))).toEqual(a);
+    const b = synthFoley(foleySpec('sfx_rat_step_tile_b'));
+    expect(b).not.toEqual(a);
+  });
+
+  it('the surfaces are told apart: spectral centroid metal > tile > wood > cloth, by at least 15 percent each', () => {
+    const out: Record<string, number[]> = {};
+    for (const s of ['metal', 'tile', 'wood', 'cloth']) {
+      out[s] = ['a', 'b', 'c'].map((v) => centroid(foleyTake(`sfx_rat_step_${s}_${v}`), FOLEY_RATE));
+    }
+    const mean = (s: string): number => (out[s] as number[]).reduce((x, y) => x + y, 0) / 3;
+    console.log(`foley step centroids (Hz): ${['metal', 'tile', 'wood', 'cloth'].map((s) => `${s} ${mean(s).toFixed(0)} [${(out[s] as number[]).map((c) => c.toFixed(0)).join(', ')}]`).join('; ')}`);
+    const order = ['metal', 'tile', 'wood', 'cloth'];
+    for (let i = 0; i + 1 < order.length; i++) {
+      const hi = order[i] as string;
+      const lo = order[i + 1] as string;
+      // Every take of the brighter class above every take of the darker one, means 15 percent apart.
+      expect(Math.min(...(out[hi] as number[])), `${hi} vs ${lo}`).toBeGreaterThan(Math.max(...(out[lo] as number[])));
+      expect(mean(hi) / mean(lo), `${hi} vs ${lo}`).toBeGreaterThanOrEqual(1.15);
+    }
+    // The same order holds for landings, skids and wet tile steps.
+    const c = (id: string, s?: string): number => centroid(foleyTake(id, s), FOLEY_RATE);
+    expect(c('sfx_rat_land_metal_a')).toBeGreaterThan(c('sfx_rat_land_soft_a') * 1.15);
+    expect(c('sfx_rat_step_tile_wet_a')).toBeGreaterThan(c('sfx_rat_step_cloth_a') * 1.15);
+    for (const s of SURFACES) expect(Number.isFinite(c('sfx_rat_land_roll', s))).toBe(true);
   });
 });

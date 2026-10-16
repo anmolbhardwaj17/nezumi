@@ -41,7 +41,8 @@ export function placeholderClass(id: string): PlaceholderClass {
 /** Seconds of each class (2 to 4 s; the noise classes may end up to 0.1 s shorter where the seam is quietest). */
 const SECONDS: Record<PlaceholderClass, number> = { rain: 3, wind: 3, crowd: 3, hum: 2, simmer: 3, drips: 4 };
 
-function rng(seed: number): () => number {
+/** Deterministic noise (game code never calls Math.random): mulberry32 from a seed. */
+export function rng(seed: number): () => number {
   let a = seed >>> 0 || 1;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -349,6 +350,274 @@ export function placeholderBuffer(ctx: BaseAudioContext, id: string): AudioBuffe
     b = ctx.createBuffer(1, p.data.length, p.rate);
     b.copyToChannel(p.data as Float32Array<ArrayBuffer>, 0);
     m.set(id, b);
+  }
+  return b;
+}
+
+// ---- Foley placeholders (P2B-015) ----------------------------------------------------------------------------------
+
+/**
+ * A rat foley sound with no delivered file plays a short synthesized one-shot by surface, never the blip:
+ * - tile: a short dry tick with a tiny ring; metal: a ping with a ring; wood: a soft knock;
+ * - concrete and gravel: a scratch; cloth, cardboard and paper: a rustle; water: a splash.
+ * The kind (step, landing, skid, climb, ledge, balance, wade, gnaw, squeeze) shapes the length and the body of it. Each
+ * variant (`_a`, `_b`, `_c`) is its own seeded take. Mono at 32 kHz (metal rings up to 9 kHz), 30 to 260 ms, made once per
+ * timbre, kind and variant and kept (about 60 buffers, under 1.2 MB in all).
+ */
+export type FoleyTimbre = 'tile' | 'metal' | 'wood' | 'scratch' | 'gravel' | 'cloth' | 'cardboard' | 'paper' | 'splash';
+export type FoleyKind = 'step' | 'land' | 'roll' | 'skid' | 'climb' | 'grab' | 'pullup' | 'balance' | 'wade' | 'gnaw' | 'rustle';
+
+export const FOLEY_RATE = 32000;
+
+export interface FoleySpec {
+  kind: FoleyKind;
+  timbre: FoleyTimbre;
+  wet: boolean;
+  /** 0, 1, 2 for the variants a, b, c (0 for an id without one). */
+  variant: number;
+}
+
+/** The timbre of a foley surface (`tile_wet` is tile plus a squelch). */
+export function foleyTimbre(surface: string | undefined): FoleyTimbre {
+  switch ((surface ?? 'tile').replace(/_wet$/, '')) {
+    case 'metal':
+      return 'metal';
+    case 'wood':
+      return 'wood';
+    case 'concrete':
+      return 'scratch';
+    case 'gravel':
+      return 'gravel';
+    case 'cloth':
+      return 'cloth';
+    case 'cardboard':
+      return 'cardboard';
+    case 'paper':
+      return 'paper';
+    case 'water':
+      return 'splash';
+    default:
+      return 'tile';
+  }
+}
+
+const FAMILY_TIMBRE: Record<string, FoleyTimbre> = { solid: 'tile', metal: 'metal', soft: 'cloth', water: 'splash', wood: 'wood', cloth: 'cloth' };
+
+/**
+ * What a foley id sounds like. The surface (the event's `surface`) wins where the id does not name one (a roll, a hard
+ * landing, a balance line); otherwise the id's own family or surface does.
+ */
+export function foleySpec(id: string, surface?: string): FoleySpec {
+  const vm = /_([abc])$/.exec(id);
+  const variant = vm ? 'abc'.indexOf(vm[1] as string) : 0;
+  const bare = vm ? id.slice(0, -2) : id;
+  const wet = /_wet$/.test(bare) || /_wet$/.test(surface ?? '');
+  const fromSurface = foleyTimbre(surface);
+  let m: RegExpExecArray | null;
+  if ((m = /^sfx_rat_step_([a-z]+)(_wet)?$/.exec(bare))) return { kind: 'step', timbre: foleyTimbre(m[1]), wet: !!m[2], variant };
+  if ((m = /^sfx_rat_land_(solid|metal|soft|water)$/.exec(bare))) return { kind: 'land', timbre: surface ? fromSurface : (FAMILY_TIMBRE[m[1] as string] as FoleyTimbre), wet, variant };
+  if (bare === 'sfx_rat_land_roll') return { kind: 'roll', timbre: fromSurface, wet, variant };
+  if (bare === 'sfx_rat_land_hard' || bare === 'sfx_rat_land') return { kind: 'land', timbre: fromSurface, wet, variant };
+  if ((m = /^sfx_rat_skid_(solid|metal|soft)$/.exec(bare))) return { kind: 'skid', timbre: surface ? fromSurface : (FAMILY_TIMBRE[m[1] as string] as FoleyTimbre), wet, variant };
+  if ((m = /^sfx_rat_climb_(metal|wood|cloth)$/.exec(bare))) return { kind: 'climb', timbre: FAMILY_TIMBRE[m[1] as string] as FoleyTimbre, wet: false, variant };
+  if (bare === 'sfx_rat_ledge_grab') return { kind: 'grab', timbre: surface ? fromSurface : 'scratch', wet: false, variant };
+  if (bare === 'sfx_rat_ledge_pullup') return { kind: 'pullup', timbre: surface ? fromSurface : 'scratch', wet: false, variant };
+  if (bare === 'sfx_rat_balance') return { kind: 'balance', timbre: surface ? fromSurface : 'metal', wet: false, variant };
+  if (bare === 'sfx_rat_wade_water') return { kind: 'wade', timbre: 'splash', wet: true, variant };
+  if (bare === 'sfx_rat_gnaw_bite') return { kind: 'gnaw', timbre: 'wood', wet: false, variant };
+  return { kind: 'rustle', timbre: 'cloth', wet: false, variant };
+}
+
+/** Peak level of each timbre (cloth is quiet, metal rings out), before the event's gain. */
+const TIMBRE_LEVEL: Record<FoleyTimbre, number> = { tile: 0.5, metal: 0.55, wood: 0.45, scratch: 0.4, gravel: 0.42, cloth: 0.3, cardboard: 0.36, paper: 0.34, splash: 0.45 };
+
+/** Adds a decaying sine (Hz, amplitude, tau s) at `at` s. */
+function addRing(x: Float32Array, at: number, hz: number, amp: number, tau: number, rate: number, glide = 0): void {
+  const i0 = Math.round(at * rate);
+  let ph = 0;
+  for (let k = 0; i0 + k < x.length; k++) {
+    const t = k / rate;
+    const env = Math.exp(-t / tau);
+    if (env < 1e-4) break;
+    ph += (2 * Math.PI * hz * (1 + glide * Math.min(1, t / (tau * 3)))) / rate;
+    x[i0 + k] = (x[i0 + k] as number) + amp * env * Math.sin(ph) * Math.min(1, k / 8);
+  }
+}
+
+/**
+ * Adds a burst of filtered noise at `at` s: decay tau s, band between `hp` and `lp` Hz (one-pole stages: 2 each, `soft`
+ * 4 low-pass stages and a 6 ms attack, for a muffled rustle with no click).
+ */
+function addNoise(x: Float32Array, at: number, amp: number, tau: number, hp: number, lp: number, rate: number, r: () => number, len = tau * 6, soft = false): void {
+  const n = Math.min(x.length - Math.round(at * rate), Math.round(len * rate));
+  if (n <= 0) return;
+  const b = white(n, r);
+  if (hp > 0) {
+    highPass(b, hp, rate);
+    highPass(b, hp, rate);
+  }
+  if (lp > 0) for (let k = 0; k < (soft ? 4 : 2); k++) lowPass(b, lp, rate);
+  const i0 = Math.round(at * rate);
+  const att = Math.max(1, Math.round((soft ? 0.006 : 0.001) * rate));
+  for (let k = 0; k < n; k++) x[i0 + k] = (x[i0 + k] as number) + amp * (b[k] as number) * Math.min(1, k / att) * Math.exp(-k / rate / tau);
+}
+
+/** One contact of a timbre at `at` s (a claw tick, a knock, a scrape grain); `s` scales it (0..1), `p` the pitch. */
+function contact(x: Float32Array, timbre: FoleyTimbre, at: number, s: number, p: number, rate: number, r: () => number): void {
+  switch (timbre) {
+    case 'tile':
+      addNoise(x, at, 0.9 * s, 0.0012, 1800, 6000, rate, r);
+      addRing(x, at, 2200 * p, 0.35 * s, 0.009, rate);
+      addRing(x, at, 3600 * p, 0.1 * s, 0.006, rate);
+      break;
+    case 'metal':
+      addNoise(x, at, 0.6 * s, 0.001, 3500, 0, rate, r);
+      addRing(x, at, 3150 * p, 0.42 * s, 0.045, rate);
+      addRing(x, at, 4920 * p, 0.34 * s, 0.035, rate);
+      addRing(x, at, 7230 * p, 0.26 * s, 0.025, rate);
+      addRing(x, at, 9100 * p, 0.12 * s, 0.015, rate);
+      break;
+    case 'wood':
+      addNoise(x, at, 0.5 * s, 0.0025, 150, 1600, rate, r);
+      addRing(x, at, 540 * p, 0.55 * s, 0.014, rate);
+      addRing(x, at, 1180 * p, 0.25 * s, 0.009, rate);
+      break;
+    case 'scratch':
+      addNoise(x, at, 0.7 * s, 0.006, 1200, 6500, rate, r, 0.03);
+      break;
+    case 'gravel':
+      for (let g = 0; g < 4; g++) addNoise(x, at + g * (0.004 + r() * 0.006), (0.5 + r() * 0.4) * s, 0.002, 900, 5500, rate, r, 0.012);
+      break;
+    case 'cloth':
+      addNoise(x, at, 0.7 * s, 0.018, 90, 420, rate, r, 0.07, true);
+      break;
+    case 'cardboard':
+      addNoise(x, at, 0.6 * s, 0.012, 250, 1500, rate, r, 0.05, true);
+      addNoise(x, at + 0.004, 0.25 * s, 0.002, 1500, 4000, rate, r, 0.01);
+      break;
+    case 'paper':
+      addNoise(x, at, 0.55 * s, 0.01, 1000, 5500, rate, r, 0.045);
+      break;
+    case 'splash':
+      addNoise(x, at, 0.6 * s, 0.02, 500, 3200, rate, r, 0.09);
+      addRing(x, at + 0.01, 650 * p, 0.25 * s, 0.03, rate, 0.9);
+      addRing(x, at + 0.03, 1100 * p, 0.12 * s, 0.02, rate, 0.7);
+      break;
+  }
+}
+
+const FOLEY_SEC: Record<FoleyKind, number> = { step: 0.09, balance: 0.07, land: 0.2, roll: 0.26, skid: 0.24, climb: 0.18, grab: 0.16, pullup: 0.26, wade: 0.2, gnaw: 0.1, rustle: 0.2 };
+
+/** Synthesizes one foley take (mono, `FOLEY_RATE`), peak at the timbre's level. Pure and deterministic per spec. */
+export function synthFoley(spec: FoleySpec, rate = FOLEY_RATE): Float32Array {
+  const r = rng(hashId(`foley:${spec.kind}:${spec.timbre}:${spec.wet ? 1 : 0}:${spec.variant}`));
+  const x = new Float32Array(Math.round(FOLEY_SEC[spec.kind] * rate));
+  const p = 1 + (spec.variant - 1) * 0.045 + (r() - 0.5) * 0.02;
+  const t = spec.timbre;
+  switch (spec.kind) {
+    case 'step':
+      contact(x, t, 0.002, 1, p, rate, r);
+      // A second claw a few ms behind the first (four toes do not land at once).
+      contact(x, t, 0.008 + r() * 0.006, 0.35, p * 1.04, rate, r);
+      break;
+    case 'balance':
+      contact(x, t, 0.002, 0.7, p * 1.15, rate, r);
+      break;
+    case 'land':
+    case 'roll':
+      // The body's thump under the floor's own sound, then (a roll) a patter of paws.
+      addRing(x, 0.002, 95 * p, 0.7, 0.04, rate, -0.3);
+      addNoise(x, 0.002, 0.35, 0.015, 60, 600, rate, r, 0.08);
+      contact(x, t, 0.004, 1, p * 0.94, rate, r);
+      contact(x, t, 0.02, 0.5, p, rate, r);
+      if (spec.kind === 'roll') for (let k = 0; k < 4; k++) contact(x, t, 0.07 + k * 0.035, 0.4, p, rate, r);
+      break;
+    case 'skid':
+      // A drag: grains of the surface over 0.2 s, fading out.
+      for (let k = 0; k < 14; k++) contact(x, t === 'metal' || t === 'tile' ? 'scratch' : t, 0.004 + k * 0.014, 0.9 * (1 - k / 15), p, rate, r);
+      if (t === 'metal') addRing(x, 0.004, 2600 * p, 0.12, 0.12, rate);
+      if (t === 'tile') addRing(x, 0.004, 2350 * p, 0.1, 0.05, rate);
+      break;
+    case 'climb':
+      // A scrabble: three or four claw hits on the thing climbed.
+      for (let k = 0; k < 4; k++) contact(x, t, 0.004 + k * (0.03 + r() * 0.012), k === 0 ? 1 : 0.6, p * (1 + (r() - 0.5) * 0.06), rate, r);
+      break;
+    case 'grab':
+      contact(x, t, 0.003, 1, p, rate, r);
+      contact(x, t, 0.025, 0.7, p, rate, r);
+      contact(x, 'cloth', 0.03, 0.5, p, rate, r);
+      break;
+    case 'pullup':
+      for (let k = 0; k < 4; k++) contact(x, t, 0.004 + k * 0.045, 0.8, p, rate, r);
+      contact(x, 'cloth', 0.05, 0.8, p, rate, r);
+      break;
+    case 'wade':
+      contact(x, 'splash', 0.002, 1, p, rate, r);
+      contact(x, 'splash', 0.05, 0.5, p * 1.2, rate, r);
+      break;
+    case 'gnaw':
+      // A rasp: incisors scraping in short bursts.
+      for (let k = 0; k < 4; k++) addNoise(x, 0.003 + k * 0.02, 0.7, 0.004, 1800, 6000, rate, r, 0.015);
+      addRing(x, 0.003, 900 * p, 0.15, 0.01, rate);
+      break;
+    case 'rustle':
+      addNoise(x, 0.005, 0.8, 0.05, 150, 900, rate, r, 0.19, true);
+      addNoise(x, 0.04, 0.3, 0.02, 600, 3000, rate, r, 0.1);
+      break;
+  }
+  // The wet squelch of a wet floor: a soft low splash under the step.
+  if (spec.wet && spec.kind !== 'wade' && t !== 'splash') {
+    addNoise(x, 0.004, 0.25, 0.012, 300, 1500, rate, r, 0.05);
+    addRing(x, 0.01, 800 * p, 0.08, 0.015, rate, 0.6);
+  }
+  // Fade the last 4 ms so the take ends clean, then set the peak.
+  const f = Math.round(0.004 * rate);
+  for (let k = 0; k < f; k++) x[x.length - 1 - k] = (x[x.length - 1 - k] as number) * (k / f);
+  let peak = 0;
+  for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i] as number));
+  const want = TIMBRE_LEVEL[t] * (spec.kind === 'balance' ? 0.8 : 1);
+  if (peak > 0) for (let i = 0; i < x.length; i++) x[i] = ((x[i] as number) / peak) * want;
+  return x;
+}
+
+const foleyTakes = new Map<string, Float32Array>();
+const foleyKey = (s: FoleySpec): string => `${s.kind}|${s.timbre}|${s.wet ? 1 : 0}|${s.variant}`;
+
+/** The foley take of an id and surface, made on first use and kept. */
+export function foleyTake(id: string, surface?: string): Float32Array {
+  const spec = foleySpec(id, surface);
+  const key = foleyKey(spec);
+  let d = foleyTakes.get(key);
+  if (!d) {
+    d = synthFoley(spec);
+    foleyTakes.set(key, d);
+  }
+  return d;
+}
+
+const foleyBuffers = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
+/** The take key of an id and surface (the regex parse once per pair, not per sound). */
+const specKeys = new Map<string, string>();
+
+/** The foley take as an AudioBuffer of a context (made once per take and context). */
+export function foleyBuffer(ctx: BaseAudioContext, id: string, surface?: string): AudioBuffer {
+  let m = foleyBuffers.get(ctx);
+  if (!m) {
+    m = new Map();
+    foleyBuffers.set(ctx, m);
+  }
+  const ref = `${id}|${surface ?? ''}`;
+  let key = specKeys.get(ref);
+  if (key === undefined) {
+    key = foleyKey(foleySpec(id, surface));
+    specKeys.set(ref, key);
+  }
+  let b = m.get(key);
+  if (!b) {
+    const d = foleyTake(id, surface);
+    b = ctx.createBuffer(1, d.length, FOLEY_RATE);
+    b.copyToChannel(d as Float32Array<ArrayBuffer>, 0);
+    m.set(key, b);
   }
   return b;
 }

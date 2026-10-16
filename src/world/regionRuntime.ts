@@ -39,7 +39,7 @@ import { WaterZones, type FlowZone } from '../systems/water';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
 import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
-import { parseVariant, type RegionVariant } from '../render/look';
+import { parseVariant, WEATHER_PRESETS, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats, toggleDraws, toggleLights } from '../debug/drawStats';
 import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
@@ -250,6 +250,13 @@ export class RegionRuntime {
     });
     this.game.bus.on('dialogue:end', () => {
       this.storyLineUp = false;
+    });
+    // P2B-015: no footsteps while a cutscene plays (a cutscene may load regions, so the flag lives here, not on the player).
+    this.game.bus.on('cutscene:start', () => {
+      this.cutscenePlaying = true;
+    });
+    this.game.bus.on('cutscene:end', () => {
+      this.cutscenePlaying = false;
     });
     // Movement metrics probe (debug, read only): noise and mode changes of the player while a recording runs.
     this.game.bus.on('noise:emit', (e) => {
@@ -730,6 +737,8 @@ export class RegionRuntime {
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
       water: (f: Vec3Tuple) => this.water.sample(f),
+      // P2B-015: the claw foley's floor: wet in rain where the region's floor gets wet, plus its puddles and grates.
+      foley: { muted: () => this.cutscenePlaying, wet: () => (built.wetFloor ?? built.indoor !== true) && WEATHER_PRESETS[this.render.variant.weather].rain > 0, groundY: built.groundY, spots: built.foleySpots ?? [] },
     };
     for (const spec of built.props ?? []) props.add(spec);
     // P2B-101: a region left behind still listens on the bus until it is disposed; its physics world is freed by then.
@@ -1262,6 +1271,8 @@ export class RegionRuntime {
   onKnockout: (() => boolean) | null = null;
   /** Set by the game: where the current objective is (the head glances at it when close). */
   objectiveSource: (() => Vec3Tuple | null) | null = null;
+  /** P2B-015: a cutscene plays (between `cutscene:start` and `cutscene:end`): the claw foley is quiet. */
+  private cutscenePlaying = false;
   /** P2-032: a cutscene's look at point for the player's head (null: the usual picks). */
   lookOverride: Vec3Tuple | null = null;
   /** P2-032: the cutscene camera's aim point while a cutscene owns the camera (cameraInfo checks the line from it). */
@@ -2209,6 +2220,15 @@ export class RegionRuntime {
     // Debug timing aid for measurement scripts and frame sequences (never whitelisted for the autopilot): `{at: simSeconds}` pauses
     // the loop at the end of the first fixed step at or after that time, `{release: true}` resumes (an armed hold stays armed, so
     // `{at}` then `{release}` runs on to the next hold), `{cancel: true}` disarms, no args reports.
+    // P2B-015 claw foley probe (read only): the gait's foot plants (touch downs) and cycles, the footsteps and foley sounds
+    // played and their wall ms; `{reset: true}` zeroes the counters first.
+    if (cmd === 'foley' && this.player) {
+      const p = this.player;
+      if (typeof a['bench'] === 'number') return p.foleyBench(Math.max(1, Math.min(2000, Math.round(a['bench']))));
+      if (a['reset'] === true) p.foley.resetStats();
+      const st = p.foley.stats;
+      return { ...st, ms: Math.round(st.ms * 10000) / 10000, maxMs: Math.round(st.maxMs * 10000) / 10000, msPerSound: st.sounds > 0 ? Math.round((st.ms / st.sounds) * 10000) / 10000 : null, downs: p.animator.loco.planner.downs, cycles: Math.round((p.animator.phase / (Math.PI * 2)) * 1000) / 1000, gait: p.animator.state, muted: p.foley.muted, wet: p.foley.env?.wet() ?? false, spots: p.foley.env?.spots.length ?? 0 };
+    }
     if (cmd === 'simHold') {
       if (a['cancel'] === true) this.holdAt = null;
       if (typeof a['at'] === 'number') this.holdAt = a['at'];

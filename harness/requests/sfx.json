@@ -2154,6 +2154,1062 @@
       ],
       "priority": 2,
       "created": "2026-10-15T20:10:16.062Z"
+    },
+    {
+      "id": "sfx_rat_step_tile_a",
+      "desc": "one rat footstep on hard glazed tile (take a)",
+      "prompt": "One single tiny rat footstep on a hard glazed ceramic tile floor: a short dry claw tick with a tiny ring of the tile. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:51.853Z"
+    },
+    {
+      "id": "sfx_rat_step_tile_b",
+      "desc": "one rat footstep on hard glazed tile (take b)",
+      "prompt": "One single tiny rat footstep on a hard glazed ceramic tile floor: a short dry claw tick with a tiny ring of the tile. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:51.884Z"
+    },
+    {
+      "id": "sfx_rat_step_tile_c",
+      "desc": "one rat footstep on hard glazed tile (take c)",
+      "prompt": "One single tiny rat footstep on a hard glazed ceramic tile floor: a short dry claw tick with a tiny ring of the tile. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:51.915Z"
+    },
+    {
+      "id": "sfx_rat_step_metal_a",
+      "desc": "one rat footstep on thin sheet metal (take a)",
+      "prompt": "One single tiny rat footstep on thin sheet metal: a light claw ping with a short bright metal ring. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:51.947Z"
+    },
+    {
+      "id": "sfx_rat_step_metal_b",
+      "desc": "one rat footstep on thin sheet metal (take b)",
+      "prompt": "One single tiny rat footstep on thin sheet metal: a light claw ping with a short bright metal ring. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:51.977Z"
+    },
+    {
+      "id": "sfx_rat_step_metal_c",
+      "desc": "one rat footstep on thin sheet metal (take c)",
+      "prompt": "One single tiny rat footstep on thin sheet metal: a light claw ping with a short bright metal ring. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.006Z"
+    },
+    {
+      "id": "sfx_rat_step_wood_a",
+      "desc": "one rat footstep on wooden boards (take a)",
+      "prompt": "One single tiny rat footstep on dry wooden boards: a soft dull knock of a small paw with a faint claw tick. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.039Z"
+    },
+    {
+      "id": "sfx_rat_step_wood_b",
+      "desc": "one rat footstep on wooden boards (take b)",
+      "prompt": "One single tiny rat footstep on dry wooden boards: a soft dull knock of a small paw with a faint claw tick. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.069Z"
+    },
+    {
+      "id": "sfx_rat_step_wood_c",
+      "desc": "one rat footstep on wooden boards (take c)",
+      "prompt": "One single tiny rat footstep on dry wooden boards: a soft dull knock of a small paw with a faint claw tick. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.099Z"
+    },
+    {
+      "id": "sfx_rat_step_concrete_a",
+      "desc": "one rat footstep on rough concrete (take a)",
+      "prompt": "One single tiny rat footstep on rough dry concrete: a tiny gritty claw scratch. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.129Z"
+    },
+    {
+      "id": "sfx_rat_step_concrete_b",
+      "desc": "one rat footstep on rough concrete (take b)",
+      "prompt": "One single tiny rat footstep on rough dry concrete: a tiny gritty claw scratch. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.161Z"
+    },
+    {
+      "id": "sfx_rat_step_concrete_c",
+      "desc": "one rat footstep on rough concrete (take c)",
+      "prompt": "One single tiny rat footstep on rough dry concrete: a tiny gritty claw scratch. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.192Z"
+    },
+    {
+      "id": "sfx_rat_step_gravel_a",
+      "desc": "one rat footstep on loose gravel (take a)",
+      "prompt": "One single tiny rat footstep on loose fine gravel: two or three small stones shifting with a crunch. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.222Z"
+    },
+    {
+      "id": "sfx_rat_step_gravel_b",
+      "desc": "one rat footstep on loose gravel (take b)",
+      "prompt": "One single tiny rat footstep on loose fine gravel: two or three small stones shifting with a crunch. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.254Z"
+    },
+    {
+      "id": "sfx_rat_step_gravel_c",
+      "desc": "one rat footstep on loose gravel (take c)",
+      "prompt": "One single tiny rat footstep on loose fine gravel: two or three small stones shifting with a crunch. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.284Z"
+    },
+    {
+      "id": "sfx_rat_step_cloth_a",
+      "desc": "one rat footstep on thick cloth (take a)",
+      "prompt": "One single tiny rat footstep on a thick cloth mat: a very soft muffled pat with a faint fabric rustle. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.313Z"
+    },
+    {
+      "id": "sfx_rat_step_cloth_b",
+      "desc": "one rat footstep on thick cloth (take b)",
+      "prompt": "One single tiny rat footstep on a thick cloth mat: a very soft muffled pat with a faint fabric rustle. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.345Z"
+    },
+    {
+      "id": "sfx_rat_step_cloth_c",
+      "desc": "one rat footstep on thick cloth (take c)",
+      "prompt": "One single tiny rat footstep on a thick cloth mat: a very soft muffled pat with a faint fabric rustle. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.377Z"
+    },
+    {
+      "id": "sfx_rat_step_cardboard_a",
+      "desc": "one rat footstep on cardboard (take a)",
+      "prompt": "One single tiny rat footstep on flattened corrugated cardboard: a soft papery tap with a little scuff. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.408Z"
+    },
+    {
+      "id": "sfx_rat_step_cardboard_b",
+      "desc": "one rat footstep on cardboard (take b)",
+      "prompt": "One single tiny rat footstep on flattened corrugated cardboard: a soft papery tap with a little scuff. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.438Z"
+    },
+    {
+      "id": "sfx_rat_step_cardboard_c",
+      "desc": "one rat footstep on cardboard (take c)",
+      "prompt": "One single tiny rat footstep on flattened corrugated cardboard: a soft papery tap with a little scuff. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.468Z"
+    },
+    {
+      "id": "sfx_rat_step_paper_a",
+      "desc": "one rat footstep on paper (take a)",
+      "prompt": "One single tiny rat footstep on a sheet of paper: a crisp light paper crinkle. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.499Z"
+    },
+    {
+      "id": "sfx_rat_step_paper_b",
+      "desc": "one rat footstep on paper (take b)",
+      "prompt": "One single tiny rat footstep on a sheet of paper: a crisp light paper crinkle. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.528Z"
+    },
+    {
+      "id": "sfx_rat_step_paper_c",
+      "desc": "one rat footstep on paper (take c)",
+      "prompt": "One single tiny rat footstep on a sheet of paper: a crisp light paper crinkle. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.560Z"
+    },
+    {
+      "id": "sfx_rat_step_water_a",
+      "desc": "one rat footstep in a shallow puddle (take a)",
+      "prompt": "One single tiny rat footstep in a shallow puddle: a small wet pat with a tiny splash. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.589Z"
+    },
+    {
+      "id": "sfx_rat_step_water_b",
+      "desc": "one rat footstep in a shallow puddle (take b)",
+      "prompt": "One single tiny rat footstep in a shallow puddle: a small wet pat with a tiny splash. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.619Z"
+    },
+    {
+      "id": "sfx_rat_step_water_c",
+      "desc": "one rat footstep in a shallow puddle (take c)",
+      "prompt": "One single tiny rat footstep in a shallow puddle: a small wet pat with a tiny splash. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.649Z"
+    },
+    {
+      "id": "sfx_rat_step_tile_wet_a",
+      "desc": "one rat footstep on wet tile (take a)",
+      "prompt": "One single tiny rat footstep on a wet glazed tile floor: a short claw tick with a small wet squelch. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.681Z"
+    },
+    {
+      "id": "sfx_rat_step_tile_wet_b",
+      "desc": "one rat footstep on wet tile (take b)",
+      "prompt": "One single tiny rat footstep on a wet glazed tile floor: a short claw tick with a small wet squelch. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.711Z"
+    },
+    {
+      "id": "sfx_rat_step_tile_wet_c",
+      "desc": "one rat footstep on wet tile (take c)",
+      "prompt": "One single tiny rat footstep on a wet glazed tile floor: a short claw tick with a small wet squelch. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.743Z"
+    },
+    {
+      "id": "sfx_rat_step_concrete_wet_a",
+      "desc": "one rat footstep on wet concrete (take a)",
+      "prompt": "One single tiny rat footstep on wet rough concrete: a gritty claw scratch with a small wet slap. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.776Z"
+    },
+    {
+      "id": "sfx_rat_step_concrete_wet_b",
+      "desc": "one rat footstep on wet concrete (take b)",
+      "prompt": "One single tiny rat footstep on wet rough concrete: a gritty claw scratch with a small wet slap. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.806Z"
+    },
+    {
+      "id": "sfx_rat_step_concrete_wet_c",
+      "desc": "one rat footstep on wet concrete (take c)",
+      "prompt": "One single tiny rat footstep on wet rough concrete: a gritty claw scratch with a small wet slap. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.836Z"
+    },
+    {
+      "id": "sfx_rat_land_solid_a",
+      "desc": "small rat landing on a hard floor (take a)",
+      "prompt": "A small rat landing on a hard tile or concrete floor after a jump: a light body thump with four paws and claws hitting at once. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.867Z"
+    },
+    {
+      "id": "sfx_rat_land_solid_b",
+      "desc": "small rat landing on a hard floor (take b)",
+      "prompt": "A small rat landing on a hard tile or concrete floor after a jump: a light body thump with four paws and claws hitting at once. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.899Z"
+    },
+    {
+      "id": "sfx_rat_land_solid_c",
+      "desc": "small rat landing on a hard floor (take c)",
+      "prompt": "A small rat landing on a hard tile or concrete floor after a jump: a light body thump with four paws and claws hitting at once. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.929Z"
+    },
+    {
+      "id": "sfx_rat_land_metal_a",
+      "desc": "small rat landing on sheet metal (take a)",
+      "prompt": "A small rat landing on thin sheet metal after a jump: a light body thump with a short tinny ring. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.959Z"
+    },
+    {
+      "id": "sfx_rat_land_metal_b",
+      "desc": "small rat landing on sheet metal (take b)",
+      "prompt": "A small rat landing on thin sheet metal after a jump: a light body thump with a short tinny ring. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:52.991Z"
+    },
+    {
+      "id": "sfx_rat_land_metal_c",
+      "desc": "small rat landing on sheet metal (take c)",
+      "prompt": "A small rat landing on thin sheet metal after a jump: a light body thump with a short tinny ring. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.023Z"
+    },
+    {
+      "id": "sfx_rat_land_soft_a",
+      "desc": "small rat landing on cloth or cardboard (take a)",
+      "prompt": "A small rat landing on cloth or cardboard after a jump: a soft muffled body thump with a papery rustle. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.053Z"
+    },
+    {
+      "id": "sfx_rat_land_soft_b",
+      "desc": "small rat landing on cloth or cardboard (take b)",
+      "prompt": "A small rat landing on cloth or cardboard after a jump: a soft muffled body thump with a papery rustle. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.084Z"
+    },
+    {
+      "id": "sfx_rat_land_soft_c",
+      "desc": "small rat landing on cloth or cardboard (take c)",
+      "prompt": "A small rat landing on cloth or cardboard after a jump: a soft muffled body thump with a papery rustle. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.113Z"
+    },
+    {
+      "id": "sfx_rat_land_water_a",
+      "desc": "small rat landing in a puddle (take a)",
+      "prompt": "A small rat landing in a shallow puddle after a jump: a small wet splat and splash. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.144Z"
+    },
+    {
+      "id": "sfx_rat_land_water_b",
+      "desc": "small rat landing in a puddle (take b)",
+      "prompt": "A small rat landing in a shallow puddle after a jump: a small wet splat and splash. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.174Z"
+    },
+    {
+      "id": "sfx_rat_land_water_c",
+      "desc": "small rat landing in a puddle (take c)",
+      "prompt": "A small rat landing in a shallow puddle after a jump: a small wet splat and splash. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.204Z"
+    },
+    {
+      "id": "sfx_rat_skid_solid_a",
+      "desc": "rat claws skidding to a stop on a hard floor (take a)",
+      "prompt": "A small rat skidding to a stop on a hard tile floor: a short claw scrape of four paws, about a fifth of a second. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.236Z"
+    },
+    {
+      "id": "sfx_rat_skid_solid_b",
+      "desc": "rat claws skidding to a stop on a hard floor (take b)",
+      "prompt": "A small rat skidding to a stop on a hard tile floor: a short claw scrape of four paws, about a fifth of a second. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.265Z"
+    },
+    {
+      "id": "sfx_rat_skid_solid_c",
+      "desc": "rat claws skidding to a stop on a hard floor (take c)",
+      "prompt": "A small rat skidding to a stop on a hard tile floor: a short claw scrape of four paws, about a fifth of a second. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.295Z"
+    },
+    {
+      "id": "sfx_rat_skid_metal_a",
+      "desc": "rat claws skidding on sheet metal (take a)",
+      "prompt": "A small rat skidding to a stop on thin sheet metal: a short bright claw scrape with a faint ring. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.326Z"
+    },
+    {
+      "id": "sfx_rat_skid_metal_b",
+      "desc": "rat claws skidding on sheet metal (take b)",
+      "prompt": "A small rat skidding to a stop on thin sheet metal: a short bright claw scrape with a faint ring. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.357Z"
+    },
+    {
+      "id": "sfx_rat_skid_metal_c",
+      "desc": "rat claws skidding on sheet metal (take c)",
+      "prompt": "A small rat skidding to a stop on thin sheet metal: a short bright claw scrape with a faint ring. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.387Z"
+    },
+    {
+      "id": "sfx_rat_skid_soft_a",
+      "desc": "rat skidding on cloth or cardboard (take a)",
+      "prompt": "A small rat skidding to a stop on cloth or cardboard: a short soft fabric and paper scuff. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.417Z"
+    },
+    {
+      "id": "sfx_rat_skid_soft_b",
+      "desc": "rat skidding on cloth or cardboard (take b)",
+      "prompt": "A small rat skidding to a stop on cloth or cardboard: a short soft fabric and paper scuff. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.448Z"
+    },
+    {
+      "id": "sfx_rat_skid_soft_c",
+      "desc": "rat skidding on cloth or cardboard (take c)",
+      "prompt": "A small rat skidding to a stop on cloth or cardboard: a short soft fabric and paper scuff. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.479Z"
+    },
+    {
+      "id": "sfx_rat_climb_metal_a",
+      "desc": "rat claws gripping a metal pole (take a)",
+      "prompt": "A small rat climbing a metal pipe: three or four quick claw grips ticking on the metal with a faint ring. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.511Z"
+    },
+    {
+      "id": "sfx_rat_climb_metal_b",
+      "desc": "rat claws gripping a metal pole (take b)",
+      "prompt": "A small rat climbing a metal pipe: three or four quick claw grips ticking on the metal with a faint ring. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.542Z"
+    },
+    {
+      "id": "sfx_rat_climb_metal_c",
+      "desc": "rat claws gripping a metal pole (take c)",
+      "prompt": "A small rat climbing a metal pipe: three or four quick claw grips ticking on the metal with a faint ring. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.574Z"
+    },
+    {
+      "id": "sfx_rat_climb_wood_a",
+      "desc": "rat claws gripping wood (take a)",
+      "prompt": "A small rat climbing a wooden post: three or four quick claw grips scratching dry wood. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.604Z"
+    },
+    {
+      "id": "sfx_rat_climb_wood_b",
+      "desc": "rat claws gripping wood (take b)",
+      "prompt": "A small rat climbing a wooden post: three or four quick claw grips scratching dry wood. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.635Z"
+    },
+    {
+      "id": "sfx_rat_climb_wood_c",
+      "desc": "rat claws gripping wood (take c)",
+      "prompt": "A small rat climbing a wooden post: three or four quick claw grips scratching dry wood. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.664Z"
+    },
+    {
+      "id": "sfx_rat_climb_cloth_a",
+      "desc": "rat claws gripping a towel (take a)",
+      "prompt": "A small rat climbing a hanging towel: three or four quick claw pulls snagging the terry cloth. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.695Z"
+    },
+    {
+      "id": "sfx_rat_climb_cloth_b",
+      "desc": "rat claws gripping a towel (take b)",
+      "prompt": "A small rat climbing a hanging towel: three or four quick claw pulls snagging the terry cloth. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.728Z"
+    },
+    {
+      "id": "sfx_rat_climb_cloth_c",
+      "desc": "rat claws gripping a towel (take c)",
+      "prompt": "A small rat climbing a hanging towel: three or four quick claw pulls snagging the terry cloth. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.758Z"
+    },
+    {
+      "id": "sfx_rat_ledge_grab_a",
+      "desc": "rat paws catching a ledge (take a)",
+      "prompt": "A small rat catching the edge of a ledge with its front paws after a jump: a quick double claw grab and a soft fur brush. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.789Z"
+    },
+    {
+      "id": "sfx_rat_ledge_grab_b",
+      "desc": "rat paws catching a ledge (take b)",
+      "prompt": "A small rat catching the edge of a ledge with its front paws after a jump: a quick double claw grab and a soft fur brush. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.820Z"
+    },
+    {
+      "id": "sfx_rat_ledge_grab_c",
+      "desc": "rat paws catching a ledge (take c)",
+      "prompt": "A small rat catching the edge of a ledge with its front paws after a jump: a quick double claw grab and a soft fur brush. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.852Z"
+    },
+    {
+      "id": "sfx_rat_ledge_pullup_a",
+      "desc": "rat pulling itself up over a ledge (take a)",
+      "prompt": "A small rat pulling itself up over a ledge: a scrabble of claws on the edge and a soft fur scrape, about a quarter second. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.881Z"
+    },
+    {
+      "id": "sfx_rat_ledge_pullup_b",
+      "desc": "rat pulling itself up over a ledge (take b)",
+      "prompt": "A small rat pulling itself up over a ledge: a scrabble of claws on the edge and a soft fur scrape, about a quarter second. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.912Z"
+    },
+    {
+      "id": "sfx_rat_ledge_pullup_c",
+      "desc": "rat pulling itself up over a ledge (take c)",
+      "prompt": "A small rat pulling itself up over a ledge: a scrabble of claws on the edge and a soft fur scrape, about a quarter second. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.942Z"
+    },
+    {
+      "id": "sfx_rat_balance_a",
+      "desc": "rat paw gripping a thin wire (take a)",
+      "prompt": "One tiny rat paw gripping a thin wire or rope while balancing on it: a very light claw tick with a faint wire creak. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:53.974Z"
+    },
+    {
+      "id": "sfx_rat_balance_b",
+      "desc": "rat paw gripping a thin wire (take b)",
+      "prompt": "One tiny rat paw gripping a thin wire or rope while balancing on it: a very light claw tick with a faint wire creak. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:54.004Z"
+    },
+    {
+      "id": "sfx_rat_balance_c",
+      "desc": "rat paw gripping a thin wire (take c)",
+      "prompt": "One tiny rat paw gripping a thin wire or rope while balancing on it: a very light claw tick with a faint wire creak. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:54.034Z"
+    },
+    {
+      "id": "sfx_rat_wade_water_a",
+      "desc": "rat wading through shallow water (take a)",
+      "prompt": "One tiny rat paw wading through ankle deep water: a small splash and slosh. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player",
+        "back_alley"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:54.065Z"
+    },
+    {
+      "id": "sfx_rat_wade_water_b",
+      "desc": "rat wading through shallow water (take b)",
+      "prompt": "One tiny rat paw wading through ankle deep water: a small splash and slosh. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player",
+        "back_alley"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:54.097Z"
+    },
+    {
+      "id": "sfx_rat_wade_water_c",
+      "desc": "rat wading through shallow water (take c)",
+      "prompt": "One tiny rat paw wading through ankle deep water: a small splash and slosh. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player",
+        "back_alley"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:54.127Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_bite_a",
+      "desc": "one rat gnawing bite (take a)",
+      "prompt": "One quick rat gnawing bite: incisors scraping and rasping on rope or plastic, a tenth of a second. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gnaw"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:54.158Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_bite_b",
+      "desc": "one rat gnawing bite (take b)",
+      "prompt": "One quick rat gnawing bite: incisors scraping and rasping on rope or plastic, a tenth of a second. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gnaw"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:54.188Z"
+    },
+    {
+      "id": "sfx_rat_gnaw_bite_c",
+      "desc": "one rat gnawing bite (take c)",
+      "prompt": "One quick rat gnawing bite: incisors scraping and rasping on rope or plastic, a tenth of a second. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gnaw"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:54.218Z"
+    },
+    {
+      "id": "sfx_rat_rustle_a",
+      "desc": "rat fur rustle in a tight gap (take a)",
+      "prompt": "A small rat crawling through a tight gap: a soft fur rustle and a light scrape against the sides. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:54.248Z"
+    },
+    {
+      "id": "sfx_rat_rustle_b",
+      "desc": "rat fur rustle in a tight gap (take b)",
+      "prompt": "A small rat crawling through a tight gap: a soft fur rustle and a light scrape against the sides. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:54.279Z"
+    },
+    {
+      "id": "sfx_rat_rustle_c",
+      "desc": "rat fur rustle in a tight gap (take c)",
+      "prompt": "A small rat crawling through a tight gap: a soft fur rustle and a light scrape against the sides. Take C of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 2,
+      "created": "2026-10-15T23:27:54.309Z"
     }
   ]
 }

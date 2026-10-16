@@ -1,4 +1,5 @@
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
+import type { FoleyEnv } from './foley';
 import type { BalanceLine } from '../../systems/balance';
 import type { Climbable, ClimbPole } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
@@ -42,6 +43,8 @@ export interface VerbContext {
   tubeAt?: (feet: Vec3Tuple, behind?: { yaw: number; dist: number }) => { yaw: number; halfWidth: number; side?: number; heading?: number; rail?: [number, number] } | null;
   /** P2-022: the water at the feet (a flow zone: wading slows the rat, the flow carries it), or null when dry. */
   water?: (feet: Vec3Tuple) => WaterSample | null;
+  /** P2B-015: the floor's wetness and foley-only spots (puddles, grates) the claw foley sounds on. */
+  foley?: FoleyEnv;
 }
 
 /** An axis aligned box (world meters). */

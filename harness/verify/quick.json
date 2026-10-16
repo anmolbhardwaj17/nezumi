@@ -192,7 +192,9 @@
     { "path": "src/core/settings", "scenarios": ["ui_settings_persist", "ui_quality_switch", "move_presets"] },
     { "path": "src/core/", "scenarios": ["ui_settings_persist", "move_presets", "test_room_colliders"] },
     { "path": "src/main.ts", "scenarios": ["core_next", "loading_screen", "loading_m01_m02", "chapter_card", "results_next", "den_hub_flow", "portrait_first_bark", "checkpoint_facing", "title_keyart"] },
-    { "path": "src/audio/", "scenarios": ["ui_settings_persist", "audio_probe", "audio_mix", "audio_reverb", "audio_occlusion"] },
+    { "path": "src/audio/", "scenarios": ["ui_settings_persist", "audio_probe", "audio_mix", "audio_reverb", "audio_occlusion", "audio_foley"] },
+    { "path": "src/audio/foley.ts", "scenarios": ["audio_foley", "audio_probe"] },
+    { "path": "src/actors/player/foley.ts", "scenarios": ["audio_foley", "audio_probe"] },
     { "path": "src/audio/reverb.ts", "scenarios": ["audio_reverb", "audio_reverb_low", "audio_mix"] },
     { "path": "src/audio/occlusion.ts", "scenarios": ["audio_occlusion", "audio_mix", "shotengai_noise"] },
 

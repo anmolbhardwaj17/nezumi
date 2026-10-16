@@ -186,6 +186,8 @@ export class FootPlanner {
   readonly events: FootEvent[] = [];
   /** Every lift off since the planner was made (a counter for probes: `events` keeps only the last 64). */
   lifts = 0;
+  /** Every touch down since the planner was made (P2B-015: each one is a foot plant the claw foley sounds). */
+  downs = 0;
   /** Sim clock (s), for events. */
   t = 0;
   /**
@@ -442,6 +444,7 @@ export class FootPlanner {
     copy(f.plant, f.to);
     copy(f.plantNormal, f.toNormal);
     f.yaw = f.toYaw;
+    this.downs++;
     this.events.push({ kind: 'down', foot: i, t: this.t, cycle: inp.cycle, pos: { ...f.plant } });
   }
 

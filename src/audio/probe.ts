@@ -185,7 +185,9 @@ export interface ProbeOneShot {
   gain: number;
   pos: Vec3Tuple | null;
   surface?: string;
-  /** A delivered file (true) or the synthesized blip (false). */
+  /** P2B-015: the playback rate (a foley sound's pitch jitter), when it is not 1. */
+  rate?: number;
+  /** A delivered file (true) or the synthesized blip or foley placeholder (false). */
   file: boolean;
   /** Below audible after the volumes, so nothing played. */
   skipped?: true;
@@ -222,7 +224,7 @@ export interface ProbeState {
 }
 
 export type AudioLogEvent =
-  | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; skipped?: true; occlusion?: number; cutoff?: number; send?: number }
+  | { t: number; type: 'sfx:play'; id: string; pos: Vec3Tuple | null; gain: number; surface?: string; rate?: number; skipped?: true; occlusion?: number; cutoff?: number; send?: number }
   | { t: number; type: 'loop:start' | 'loop:stop' | 'ambience:start' | 'ambience:stop'; id: string; pos?: Vec3Tuple | null; gain?: number }
   | { t: number; type: 'music:change'; track: string | null; from: string | null }
   | { t: number; type: 'context'; state: ProbeContextState };
