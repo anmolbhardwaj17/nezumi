@@ -944,3 +944,5 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-16 06:40 [P2B-017] done: placeholderMusic.ts: six seeded stems in D on one bar grid (den theme 70 bpm, stealth bed, tension, chase 150 bpm, cooking, title) and 4 stingers; deterministic, seamless loops, peak under -12 dBFS, bed+tension+chase -9.7 dBFS after the limiter. Builder: audio_music_audible -40 dBFS at music 0.6 and -120 at 0, CPU 0.15 ms per frame including renders (0.004 ms steady), worst frame 65.6 ms at mission start. Self-check: typecheck, placeholderMusic tests.
 - 2026-10-16 06:40 [P2B-112] added: Flake: audio_reverb 40 ms hand-over check fails on a GPU render stall under parallel pages (51 ms)
 - 2026-10-16 06:40 [P2B-113] added: Placeholder stems for mus_flashback, mus_sakazuki and mus_ending
+- 2026-10-16 06:40 [P2B-112] start (attempt 1): Flake: audio_reverb 40 ms hand-over check fails on a GPU render stall under parallel pages (51 ms)
+- 2026-10-16 06:40 [P2B-113] start (attempt 1): Placeholder stems for mus_flashback, mus_sakazuki and mus_ending
