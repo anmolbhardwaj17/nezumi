@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { BODY, WRIST_Y, type ArmHold, type HeldItemId } from './params';
 import { type HumanParts, type V3, ballGeo, boxGeo, cylBetween, cylGeo, loft, tubeGeo } from './parts';
 import { bone } from './skeleton';
+import { neutralPose } from './gait';
+import { PoseFrames, palmOf } from './poseFk';
 
 /**
  * Held items. Each is authored where it sits in the arm's hold pose (model space, the human standing, the arm at its
@@ -52,21 +54,75 @@ const add = (P: HumanParts, side: 'L' | 'R', f: HoldFrame, group: 'matte' | 'glo
 
 const add3 = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
-/** Mop: a long shaft from above the hand down to a string head lying on the floor in front of the cook. */
-function mop(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
-  const g = f.grip;
-  const head: V3 = [g[0] + 0.02, 0.03, g[2] + 0.5];
-  const dir = new THREE.Vector3(g[0] - head[0], g[1] - head[1], g[2] - head[2]).normalize();
-  const top = add3(g, [dir.x * 0.3, dir.y * 0.3, dir.z * 0.3]);
-  add(P, side, f, 'matte', 0x9c7a4a, cylBetween(head, top, 0.012, 0.012, 12));
-  // Holder block and the string head: strands fan out on the floor, longest at the front.
-  add(P, side, f, 'matte', 0x6d737c, boxGeo([0.2, 0.03, 0.05], [head[0], 0.045, head[2]]));
-  for (let i = 0; i < 9; i++) {
-    const a = ((i - 4) / 4) * 0.55;
-    const len = 0.2 - 0.02 * Math.abs(i - 4) * 0.5;
-    const cx = head[0] + Math.sin(a) * len * 0.5 + (i - 4) * 0.02;
-    const cz = head[2] + Math.cos(a) * len * 0.5 + 0.02;
-    add(P, side, f, 'matte', i % 2 ? 0xa4a49c : 0x8d8d88, ballGeo([0.0095, 0.0075, len / 2], [cx, 0.009 + 0.002 * (i % 3), cz], 8, [0, a, 0]));
+/**
+ * P2B-118: the mop stands upright at the cook's right side, its head on the floor beside his right foot and a little ahead of
+ * it, the shaft up through his fist to above the hip. The arm hold (`HUMAN_VARIANTS.night_cook.holdR`) keeps the hand at his
+ * side, so nothing reaches out past his belly: a counter he faces or wipes no longer meets the mop, walking or standing.
+ * Authored in the hold pose by real forward kinematics of the hand (`PoseFrames`): `holdFrame` ignores the abduction, and on a
+ * 1.2 m shaft that put the head 0.9 m out to his left (the old hold crossed the hand over to the belly).
+ */
+export const MOP = {
+  /** The hole of the fist in the hand's frame (m): in from the palm line toward the thumb side's fingers, below the knuckles. */
+  hole: { inward: 0.017, down: 0.077 },
+  /** The shaft leans forward at the top by this much (rad), part way to the line through the fist, and its foot a little out. */
+  lean: 0.08,
+  splay: 0.05,
+  /** Head height (the holder's middle) and how far the shaft runs on above the fist. */
+  headY: 0.05,
+  above: 0.42,
+  /** Strand length and the fan of their directions: angles from straight out (his right), positive toward the back. */
+  strand: 0.12,
+  fan: [-0.7, 1.45] as const,
+} as const;
+
+/** Where the fist, the head and the top of the shaft are in the hold pose (rig space), and the hand's hold to bind matrix. */
+export function mopLayout(side: 'L' | 'R', hold: ArmHold): { grip: THREE.Vector3; head: THREE.Vector3; top: THREE.Vector3; toBind: THREE.Matrix4 } {
+  const p = neutralPose();
+  if (side === 'L') {
+    p.armL = hold.arm;
+    p.abL = hold.ab;
+    p.elbowL = hold.elbow;
+  } else {
+    p.armR = hold.arm;
+    p.abR = hold.ab;
+    p.elbowR = hold.elbow;
+  }
+  const f = new PoseFrames().update(p);
+  // Out is the hand's own side (+x is the human's left); the fingers curl in toward the body.
+  const out = side === 'L' ? 1 : -1;
+  const grip = palmOf(f, side, new THREE.Vector3(), new THREE.Vector3(-out * MOP.hole.inward, -MOP.hole.down, 0.004));
+  const up = new THREE.Vector3(-out * MOP.splay, Math.cos(MOP.lean), Math.sin(MOP.lean)).normalize();
+  const head = grip.clone().addScaledVector(up, -(grip.y - MOP.headY) / up.y);
+  const top = grip.clone().addScaledVector(up, MOP.above);
+  const hand = side === 'L' ? f.handL : f.handR;
+  const rest = new PoseFrames().update(neutralPose());
+  const bind = (side === 'L' ? rest.handL : rest.handR).clone();
+  return { grip, head, top, toBind: bind.multiply(hand.clone().invert()) };
+}
+
+function mop(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const { head, top, toBind } = mopLayout(side, hold);
+  const put = (color: number, geo: THREE.BufferGeometry): void => {
+    geo.applyMatrix4(toBind);
+    geo.computeVertexNormals();
+    P.add('matte', color, geo, bone(side === 'L' ? 'handL' : 'handR'));
+  };
+  const h: V3 = [head.x, head.y, head.z];
+  put(0x9c7a4a, cylBetween([head.x, head.y + 0.01, head.z], [top.x, top.y, top.z], 0.012, 0.012, 12));
+  // Holder block along the walk (its long side fore and aft, clear of his stride), and the string head splayed round it on the
+  // floor: out to his side and back, none in toward his feet.
+  const out = side === 'L' ? 1 : -1;
+  put(0x6d737c, boxGeo([0.05, 0.03, 0.13], h));
+  const n = 9;
+  for (let i = 0; i < n; i++) {
+    const th = MOP.fan[0] + ((MOP.fan[1] - MOP.fan[0]) * i) / (n - 1);
+    const dx = out * Math.cos(th);
+    const dz = -Math.sin(th);
+    const len = MOP.strand * (0.85 + 0.15 * ((i * 7) % 3));
+    const r0 = 0.03;
+    const cx = head.x + dx * (r0 + len / 2);
+    const cz = head.z + dz * (r0 + len / 2);
+    put(i % 2 ? 0xa4a49c : 0x8d8d88, ballGeo([0.012, 0.009, len / 2], [cx, head.y - 0.037 + 0.002 * (i % 3), cz], 8, [0, Math.atan2(dx, dz), 0]));
   }
 }
 
@@ -185,7 +241,7 @@ export function addHeldItem(P: HumanParts, item: HeldItemId, side: 'L' | 'R', ho
   const f = holdFrame(side, hold);
   switch (item) {
     case 'mop':
-      mop(P, side, f);
+      mop(P, side, hold);
       break;
     case 'flashlight':
       flashlight(P, side, f);

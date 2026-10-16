@@ -918,3 +918,11 @@ Decision: remote origin https://github.com/anmolbhardwaj17/nezumi.git (private, 
 
 ## 2026-10-16 task.mjs id fix
 Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another phase (P7-097, P7-098 into P2B) kept their ids, so a P7 add reused P7-097. The duplicate new task was renamed to P7-099 by a one-time direct edit of backlog.json (task.mjs has no rename command).
+
+## 2026-10-16 P2B-117 M04 drop focus flake
+- Decision: M04's drop step creeps toward the coin return cup itself (`interact({focus, at: CUP_XZ})`), as M09 and every pickup already do, and the runner logs a creep it skips because the rat is already on the spot. Why: on a loaded page (traced run) the Weighty rat overshot the goto spot toward the machine and walked back onto it facing the arcade; the cup was behind it (`pickFocus` facing test), and the creep back to the goto spot (0.013 m away) did nothing, so all three tries timed out. Not retries: a physics test (`pilot.physics.test.ts`, every preset on a loaded page) shows the old step fails deterministically from that pose and the new one turns and presses.
+
+## 2026-10-16 P2B-118 the night cook's mop at his side
+- Decision: the cook holds the mop upright at his right side, walking and standing (hold `arm(-0.04, 0.18, 0.7)`, head on the floor beside his right foot, shaft through the fist hole), and his idle left hand hangs loose instead of resting on the handle. Why: anything in front of his belly meets the counter he faces or wipes; the old hold put the hand in front of his chest and the shaft through the range and island. A side stand needs one hold for both walk and idle, so the baked mop (no draw call) still works.
+- Decision: the mop is authored with real forward kinematics of the hand (`PoseFrames`) instead of `holdFrame`. Why: `holdFrame` ignores the arm's abduction; with a 1.2 m shaft that error put the head 0.9 m out to his left. Other items keep `holdFrame` (the flashlight and hose feed perception and are unchanged).
+- Decision: the human lab now stages the wipe with the mop held (`bareHands: true` for the M10 cook). Peer, reach (the grab) and stomp still swing the baked mop with the arm (follow-up).

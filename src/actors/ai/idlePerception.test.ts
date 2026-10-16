@@ -17,6 +17,7 @@ import { HUMAN_IDLES } from '../human/idleLayer';
 import type { HumanVariantId } from '../human/params';
 import { traceToView, type TraceRun } from './aiTrace';
 import { findCarrierLights } from './carrierLights';
+import { Guard } from './guard';
 import { GuardSystem } from './guards';
 import type { ActorSpawn } from './spawn';
 
@@ -219,4 +220,33 @@ describe('P2B-031 idle layers never change perception (recorded solution runs, i
       expect(checked).toBeGreaterThan(0);
     }, 240000);
   }
+});
+
+describe('P2B-031 negative control: the comparison catches a 0.0001 rad gaze change while an idle plays', () => {
+  it('M02 night cook: a gaze nudged by +0.0001 rad during idle acts makes the snapshots (and so the test above) differ', async () => {
+    const fx = load('M02');
+    const run = fx.runs.find((r) => r.steps.some((s) => (s.s ?? []).length > 0));
+    expect(run).toBeDefined();
+    if (!run) return;
+    const proto = Guard.prototype as unknown as { gaze: (this: Guard) => number };
+    const gaze = proto.gaze;
+    // Only while an idle act shows, as a layer that leaked into the torso or the head would.
+    proto.gaze = function (this: Guard): number {
+      const idle = this.actor.anim.idleAct;
+      return gaze.call(this) + (idle.act && idle.weight > 0 ? 1e-4 : 0);
+    };
+    let on: Replay;
+    try {
+      on = await replay(run, true);
+    } finally {
+      proto.gaze = gaze;
+    }
+    const off = await replay(run, false);
+    const id = 'cook';
+    expect(on.idleSteps.get(id) ?? 0).toBeGreaterThan(60);
+    const i = firstMismatch(on.lines.get(id) ?? [], off.lines.get(id) ?? []);
+    const dm = maxDiff(on.meter.get(id) ?? [], off.meter.get(id) ?? []);
+    // Either the snapshot lines or the meter timeline must tell the runs apart (the real test asserts both are identical).
+    expect(i >= 0 || dm > 0, `first mismatch ${i}, meter max difference ${dm}`).toBe(true);
+  }, 240000);
 });

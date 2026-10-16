@@ -93,11 +93,13 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     archetype: 'night_cook',
     stepSfx: 'sfx_human_step_clogs',
     stepRadius: 3.2,
-    holdR: { item: 'mop', pose: arm(0.42, -0.5, 0.8) },
+    // P2B-118: the mop stands upright at his right side (hand by the hip, the head beside his right foot), walking and
+    // standing: the old hold (0.42, -0.5, 0.8) put the hand in front of his chest and the mop through any counter he faced.
+    holdR: { item: 'mop', pose: arm(-0.04, 0.18, 0.7) },
     holdL: { pose: arm(0, 0.1, 0.2) },
     swing: { L: 1, R: 0.08 },
-    // Leaning on the mop: both hands stacked on the handle in front of the belly, weight on one hip.
-    idle: { handL: arm(0.8, -0.3, 0.9), post: { hipsX: 0.025, pelvisRoll: -0.03, spineRoll: 0.035, headRoll: 0.04, pelvisPitch: 0.04, spinePitch: 0.05, headPitch: 0.03 } },
+    // Standing with the mop upright against his right side, the left arm loose, weight on one hip.
+    idle: { post: { hipsX: 0.025, pelvisRoll: -0.03, spineRoll: 0.035, headRoll: 0.04, pelvisPitch: 0.04, spinePitch: 0.05, headPitch: 0.03 } },
     toeOut: 0.12,
     heavy: 1.05,
     fx: null,

@@ -453,8 +453,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       counter.position.set(-0.5, counterPt.y - 0.025, 0.3 + 0.25);
       counterFront.position.set(-0.5, 0.435, 0.32);
     }
-    // The wipe is staged bare handed (the M10 cook): the cook's mop leans 0.9 m out to his left, through any counter.
-    const s = spawn(id, 0, 0, o.yaw ?? 0, { state, idle: { ok: false } }, 0.3, act === 'wipe' && o.bareHands !== false);
+    // P2B-118: the wipe is staged with the cook's mop in his right hand (it stands at his side now); `bareHands: true` stages
+    // the M10 cook without it.
+    const s = spawn(id, 0, 0, o.yaw ?? 0, { state, idle: { ok: false } }, 0.3, o.bareHands === true);
     held = false;
     settle(o.steps ?? 60);
     s.motion = { state, idle: { ok: true, counter: counterPt } };

@@ -264,6 +264,12 @@ export class Pilot {
   private async nudge(at: [number, number], done: () => boolean, limit: number): Promise<void> {
     const p0 = this.d.state().player?.pos;
     if (!p0 || dist2d(p0, at[0], at[1]) > NUDGE.from) return;
+    if (dist2d(p0, at[0], at[1]) < NUDGE.close) {
+      // P2B-117: already on the spot, so a creep cannot turn the rat; a step that can stop facing away from its target names
+      // the target itself in `at`. Logged so a timeout here reads as that, not as a missed prompt.
+      this.stepLog.push(`${this.simNow().toFixed(0)} no creep: on the spot (${dist2d(p0, at[0], at[1]).toFixed(3)} m), prompt not up`);
+      return;
+    }
     // In the report's step list, so a run shows when the prompt was missed after a skid.
     this.stepLog.push(`${this.simNow().toFixed(0)} creep back ${dist2d(p0, at[0], at[1]).toFixed(3)} m for the prompt`);
     const end = this.simNow() + limit;

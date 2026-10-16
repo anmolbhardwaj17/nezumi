@@ -11,7 +11,9 @@ import type { MissionFacts } from '../../missions/runtime/mission';
 import type { VerbContext } from '../../actors/player/verbs';
 import { Pilot, type PilotDeps } from './runner';
 import { stopDistance } from './nav';
-import { goto, hold, wait, waitUntil } from './steps';
+import { goto, hold, interact, wait, waitUntil } from './steps';
+import type { Interactable } from '../../systems/interact';
+import type { Vec3Tuple } from '../../core/events';
 import type { AutopilotDebug, Step } from './types';
 
 beforeAll(async () => {
@@ -26,16 +28,16 @@ afterAll(() => void setMovePreset(DEFAULT_MOVE_PRESET));
 const DT = 1 / 60;
 
 /** `load` x the time scale is the sim steps per waited 60 Hz frame (load 3 at scale 4: a loaded page's 12 step frames). */
-function rig(preset: MovePresetName, load = 1, botScale = 2) {
+function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; interactables?: Interactable[]; walls?: [Vec3Tuple, Vec3Tuple][] } = {}) {
   setMovePreset(preset);
   let scale = 1;
   const phys = new PhysicsWorld();
-  phys.addStatics([boxFromBounds([-6, -0.3, -6], [6, 0, 6], { tag: 'floor', surface: 'tile' })]);
+  phys.addStatics([boxFromBounds([-6, -0.3, -6], [6, 0, 6], { tag: 'floor', surface: 'tile' }), ...(o.walls ?? []).map(([a, b]) => boxFromBounds(a, b, { tag: 'wall', surface: 'tile' }))]);
   phys.step(DT);
   const input = new InputManager();
   const bus = new EventBus<GameEvents>();
-  const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: [], props: null, hideSpots: [], killVolumes: [] };
-  const player = new PlayerSystem(phys, input, [0, 0, 0], 0, 'haru', ctx);
+  const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: o.interactables ?? [], props: null, hideSpots: [], killVolumes: [] };
+  const player = new PlayerSystem(phys, input, [0, 0, 0], o.yaw ?? 0, 'haru', ctx);
   let t = 0;
   let top = 0;
   const step = (): void => {
@@ -61,7 +63,7 @@ function rig(preset: MovePresetName, load = 1, botScale = 2) {
     },
     state: () => {
       const s = player.snapshot();
-      return { scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: s.pos, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: preset } };
+      return { scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: s.pos, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: preset, focus: s.focus } };
     },
     events: () => [],
     region: (cmd) => (cmd === 'cameraYaw' ? player.rig.moveBase : cmd === 'aiState' ? [] : null),
@@ -137,6 +139,26 @@ describe('autopilot goto plans its stop and its arcs with the active preset (P2-
         expect(r.scale()).toBe(1);
         if (mode !== 'sprint') expect(Math.hypot(r.pos()[0] - x, r.pos()[2] - z)).toBeLessThan(0.04);
       }
+    });
+  }
+});
+
+describe('autopilot interact turns a rat that stands on its spot facing away (P2B-117)', () => {
+  // M04's coin return: the cup 0.167 m in front of the goto spot, the machine's front behind it. On a loaded page the rat
+  // overshot toward the machine and walked back onto the spot facing the arcade; the cup was behind it (no prompt) and the
+  // creep back to a spot it already stood on did nothing.
+  const cup: Interactable = { id: 'cup', kind: 'generic', pos: [0, 0.11, 0.167], radius: 0.2, prompt: 'Drop' };
+  const machine: [Vec3Tuple, Vec3Tuple] = [[-0.4, 0, 0.2], [0.4, 1.5, 0.65]];
+  for (const preset of MOVE_PRESET_NAMES) {
+    it(`${preset}: no prompt facing away; an interact with \`at\` on the target creeps round to it and presses`, async () => {
+      const away = rig(preset, 3, 4, { yaw: Math.PI, interactables: [cup], walls: [machine] });
+      const a = await away.run([goto([0, 0], { tol: 0.06 }), interact({ focus: 'cup', timeout: 2 })]);
+      expect(a.ok).toBe(false);
+      expect(a.reason).toContain('focus cup');
+      const r = rig(preset, 3, 4, { yaw: Math.PI, interactables: [cup], walls: [machine] });
+      const b = await r.run([goto([0, 0], { tol: 0.06 }), interact({ focus: 'cup', at: [0, 0.167], timeout: 4 })]);
+      expect(b.ok, b.reason).toBe(true);
+      expect(r.pos()[1]).toBeLessThan(0.05);
     });
   }
 });

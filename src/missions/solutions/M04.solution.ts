@@ -3,6 +3,7 @@ import type { Solution, World } from '../../debug/autopilot/types';
 import { CAPSULE } from '../m04/capsule';
 import { CAPSULE_SPOT, DROP_ID, M04, OFFICER_ID } from '../m04/data';
 import { CONNECTOR, connectorUp, inConnectorOrDen } from './M02.solution';
+import { TOBACCO_DROP } from '../../world/regions/shotengai/layout';
 import { denToPipe, LINE_START, onAwning, routeADrop, routeALine, routeAUp, TOBACCO_WEST } from './m04Routes';
 
 type P = [number, number];
@@ -34,6 +35,8 @@ const clearFor = (sec: number) => (w: World): boolean => lapIn(w) > sec;
 
 /** Where the capsule waits by the kitchen's floor drain. */
 const CAPSULE_XZ: P = [CAPSULE_SPOT[0], CAPSULE_SPOT[2]];
+/** The coin return cup (the deliver point), x then z. */
+const CUP_XZ: P = [TOBACCO_DROP.pos[0], TOBACCO_DROP.pos[2]];
 /** The flattened cardboard in front of the vending row (quiet underfoot), and the tile a step out from the noren. */
 const VENDING_CARD: P = [5.3, 2.55];
 const NOREN_OUT: P = [6.0, -2.9];
@@ -89,7 +92,10 @@ export const M04_SOLUTION: Solution = {
     // Beat 4: the coin return.
     waitUntil('the drop objective', objective(M04.drop), { timeout: 10 }),
     shot('m04_beat4_drop'),
-    retry([goto('drop_tobacco_machine', { tol: 0.06, timeout: 15 }), interact({ focus: DROP_ID, timeout: 4 })], (w) => w.mission().done.includes(M04.drop), { tries: 3 }),
+    // P2B-117: creep toward the cup itself (`at`), never back to the goto spot. On a loaded page the Weighty rat overshot
+    // the spot toward the machine and walked back onto it facing the arcade, so the cup was behind it (pickFocus's facing
+    // test) and a creep to a spot it already stood on did nothing: all three tries timed out. Toward the cup it turns round.
+    retry([goto('drop_tobacco_machine', { tol: 0.06, timeout: 15 }), interact({ focus: DROP_ID, at: CUP_XZ, timeout: 4 })], (w) => w.mission().done.includes(M04.drop), { tries: 3 }),
     waitUntil('the way back objective', objective(M04.back), { timeout: 10 }),
     shot('m04_beat4_delivered'),
 
