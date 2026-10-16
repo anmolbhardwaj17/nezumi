@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T14:08:41.515Z",
+  "updated": "2026-10-16T14:12:55.310Z",
   "phases": [
     {
       "id": "P0",
@@ -8002,11 +8002,29 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-16T13:41:03.354Z",
-      "started": "2026-10-16T13:57:27.762Z"
+      "started": "2026-10-16T13:57:27.762Z",
+      "done": "2026-10-16T14:12:55.255Z",
+      "summary": "Cause: not the look. The staged aiAlert is a catch, and the caught flow's wall-clock fade to black ran into the stills at sweep load (whole frame and HUD dimmed, mean 0.052). The script now holds ui('retryHold',{phase:'hold'}) before the alert, releases it in finally, and asserts #fade-overlay is 0 before each still. Builder: 4 runs ok, shots 0.25 to 0.28, negative control fails with a named reason, 2307 tests, quick OK. Self-check: only the script changed (no src or look change).",
+      "commit": "70f8118"
+    },
+    {
+      "id": "P2B-116",
+      "phase": "P2B",
+      "title": "Guard every script that stages a catch then takes a still: hold the caught flow or assert the overlay is clear",
+      "desc": "From P2B-115: stills taken after a staged aiAlert or catch can land in the caught flow's wall-clock fade under sweep load. Find every harness/verify/scripts file that stages a catch (aiAlert next to the rat, mission fail) and then shoots, and make each hold ui('retryHold',{phase:'hold'}) or assert #fade-overlay opacity 0 before the shot; add a lint-style test (grep) that fails when a script shoots after a staged catch without one of the two. Accept: the test passes and bites on a planted example; flakecheck on the touched scripts --runs 3 --load 2 clean; quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-16T14:12:55.309Z"
     }
   ]
 }
