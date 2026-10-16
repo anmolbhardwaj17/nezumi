@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T05:42:17.059Z",
+  "updated": "2026-10-16T06:36:47.757Z",
   "phases": [
     {
       "id": "P0",
@@ -7325,13 +7325,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-006: bake this region at night (and dawn where used) with bakelight.mjs: needs mergeStaticMeshes bake targets; props cast AO but are not baked (400 KB limit); adaptive density 20k triangle budget.",
         "From P2B-010 verifier: the back_alley heavy-rain grade is barely visible (chroma 0.64 to 0.62); the sodium tints re-saturate the orange. For 'desaturated with a sodium tint' lower saturation to about 0.5 or reduce the tints (grades.json key back_alley/night/heavy_rain)."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T06:36:47.757Z"
     },
     {
       "id": "P2B-023",
