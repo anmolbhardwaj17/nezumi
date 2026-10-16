@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T14:13:02.735Z",
+  "updated": "2026-10-16T15:00:07.979Z",
   "phases": [
     {
       "id": "P0",
@@ -8022,11 +8022,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-16T14:12:55.309Z",
-      "started": "2026-10-16T14:13:02.699Z"
+      "started": "2026-10-16T14:13:02.699Z",
+      "done": "2026-10-16T15:00:07.961Z",
+      "summary": "harness/bin/catchlint.mjs (+test) fails a script that takes a still after a staged aiAlert or mission('fail') without clearShot (wall-capped wait for #fade-overlay clear) or a retryHold at 'hold'; guarded caught_flow_reasons, checkpoint_facing, m04_capsule_seen, stealth_lab_dark_stomp and ui_hud_mission. Builder: lint test passes and bites on 6 planted cases, flakecheck on the 5 scripts 15/15 at load 2. Self-check: catchlint and clutter tests.",
+      "commit": "d9f6f96"
     }
   ]
 }
