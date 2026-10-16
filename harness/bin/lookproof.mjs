@@ -4,9 +4,9 @@
 //       runs scenario look_proof (harness/look_proof/poses.json) into harness/look_proof/<set>/<view>_<pose>.png (960 px wide,
 //       the set under 6 MB) and <set>/shots.json (the camera of every shot, light check mean and near black, mean RGB of the
 //       full size shot), and prints the light check per shot. --views reshoots only those views (merged into the set).
-//   node harness/bin/lookproof.mjs --sheet [--sheets den,shotengai]
-//       one contact sheet per region in harness/reports/look/<region>.jpg: before left, after right (before on both sides
-//       while there is no after shot), 1600 px wide, under 2 MB.
+//   node harness/bin/lookproof.mjs --sheet [--sheets den,shotengai] [--cols before,before_art,after] [--tag x]
+//       one contact sheet per region in harness/reports/look/<region>[_<tag>].jpg: one column per set of --cols (default
+//       before left, after right), a labelled empty cell where a set has no such shot, 1600 px wide, under 2 MB.
 //   node harness/bin/lookproof.mjs --diff before <set or dir>
 //       compares two sets: the cameras must match (1 mm, 0.002 in direction) and the mean of every channel within 1.0.
 //   node harness/bin/lookproof.mjs --perf before|after [--views den,den_hub] [--presets low,medium] [--max-load 2] [--wait-load 900] [--no-build]
@@ -46,11 +46,12 @@ export const SHEET_BUDGET_MB = 2;
 // textured region is about 650 KB, 27 of them 18 MB). The numbers in shots.json come from the full size shot, never from
 // these files, so the encode does not change the comparison.
 export const ENCODES = [{ blur: 0.7, dither: 0.5 }, { blur: 0.9, dither: 0.5 }, { blur: 1.1, dither: 0.3 }];
-// TECH.md "Performance budgets" per preset (low is judged against medium's numbers).
+// TECH.md "Performance budgets" per preset (low is judged against medium's numbers). `gpuCostMs` (P2B-034): the High
+// per region budget, stable gpuCost.ms of a pinned perf view at DPR 2 (TECH "GPU ms per feature, per preset").
 export const PERF_BUDGET = {
   low: { drawCalls: 250, triangles: 600_000, gpuMB: 256 },
   medium: { drawCalls: 250, triangles: 600_000, gpuMB: 256 },
-  high: { drawCalls: 500, triangles: 1_000_000, gpuMB: 384 },
+  high: { drawCalls: 500, triangles: 1_000_000, gpuMB: 384, gpuCostMs: 10.5 },
 };
 
 const die = (msg) => { console.error(`lookproof: ${msg}`); process.exit(1); };
@@ -182,45 +183,48 @@ function labelSvg(text, w, h) {
 async function sheets() {
   const poses = loadPoses();
   validateOrDie(poses);
-  const before = readJSON(path.join(LOOK_DIR, 'before', 'shots.json'), null);
-  if (!before) die('no before set yet: run lookproof.mjs --set before');
-  const after = readJSON(path.join(LOOK_DIR, 'after', 'shots.json'), null);
+  // --cols before,before_art,after (P2B-034): one column per set, left to right; a shot a set lacks (a view added
+  // after that set was taken, like den_east) is drawn as a labelled empty cell instead of stopping the sheet.
+  const cols = String(args.cols || 'before,after').split(',').map((c) => c.trim()).filter(Boolean);
+  const sets = cols.map((c) => ({ name: path.basename(c), dir: resolveSet(c), doc: readJSON(path.join(resolveSet(c), 'shots.json'), null) }));
+  if (!sets[0].doc) die(`no ${cols[0]} set yet: run lookproof.mjs --set ${cols[0]}`);
+  const plain = cols.join(',') === 'before,after';
   const pick = args.sheets ? String(args.sheets).split(',') : null;
   const groups = new Map();
   for (const v of poses.views) { if (!groups.has(v.sheet)) groups.set(v.sheet, []); groups.get(v.sheet).push(v); }
   fs.mkdirSync(SHEET_DIR, { recursive: true });
-  const cellW = SHEET_WIDTH / 2;
+  const cellW = Math.floor(SHEET_WIDTH / cols.length);
   const cellH = Math.round((cellW * poses.viewport[1]) / poses.viewport[0]);
   const labelH = 26;
   const headH = 34;
+  const empty = (text) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cellW}" height="${cellH}"><rect width="100%" height="100%" fill="#111"/><text x="50%" y="50%" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#8a8578">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text></svg>`);
   for (const [sheet, views] of groups) {
     if (pick && !pick.includes(sheet)) continue;
     const rows = views.flatMap((v) => v.poses.map((p) => ({ v, p, name: shotName(v, p) })));
     const H_ = headH + rows.length * (labelH + cellH);
-    const parts = [{ input: labelSvg(`${sheet}: before (left) | after (right)${after ? '' : ', no after set yet: before on both sides'}`, SHEET_WIDTH, headH), left: 0, top: 0 }];
+    const head = plain ? `${sheet}: before (left) | after (right)` : `${sheet}: ${cols.join(' | ')} (left to right)`;
+    const parts = [{ input: labelSvg(head, SHEET_WIDTH, headH), left: 0, top: 0 }];
     let y = headH;
     for (const r of rows) {
-      const b = path.join(LOOK_DIR, 'before', `${r.name}.png`);
-      const aFile = path.join(LOOK_DIR, 'after', `${r.name}.png`);
-      const a = after && fs.existsSync(aFile) ? aFile : b;
-      if (!fs.existsSync(b)) die(`missing ${rel(b)}`);
-      const bm = before.shots?.[r.name];
-      const am = a === b ? bm : after?.shots?.[r.name];
       const variant = `${r.v.variant.time} ${r.v.variant.weather.replace('_', ' ')}`;
-      parts.push({ input: labelSvg(`${r.v.id} / ${r.p.id}  (${r.v.region}, ${variant})   before mean ${bm?.mean ?? '-'}   after mean ${am?.mean ?? '-'}${a === b ? ' (before)' : ''}`, SHEET_WIDTH, labelH), left: 0, top: y });
+      const means = sets.map((s) => `${s.name} ${s.doc?.shots?.[r.name]?.mean ?? '-'}`).join('   ');
+      parts.push({ input: labelSvg(`${r.v.id} / ${r.p.id}  (${r.v.region}, ${variant})   mean: ${means}`, SHEET_WIDTH, labelH), left: 0, top: y });
       y += labelH;
-      parts.push({ input: await sharp(b).resize(cellW, cellH).toBuffer(), left: 0, top: y });
-      parts.push({ input: await sharp(a).resize(cellW, cellH).toBuffer(), left: cellW, top: y });
+      for (let i = 0; i < sets.length; i++) {
+        const f = path.join(sets[i].dir, `${r.name}.png`);
+        const input = fs.existsSync(f) ? await sharp(f).resize(cellW, cellH).toBuffer() : empty(`no ${sets[i].name} shot`);
+        parts.push({ input, left: i * cellW, top: y });
+      }
       y += cellH;
     }
     const base = sharp({ create: { width: SHEET_WIDTH, height: H_, channels: 3, background: '#000' } }).composite(parts);
     const flat = await base.png().toBuffer();
     let buf = null;
-    for (const q of [86, 80, 72, 64, 56]) {
+    for (const q of [86, 80, 72, 64, 56, 48]) {
       buf = await sharp(flat).jpeg({ quality: q, mozjpeg: true }).toBuffer();
       if (buf.length < SHEET_BUDGET_MB * 1e6) break;
     }
-    const file = path.join(SHEET_DIR, `${sheet}.jpg`);
+    const file = path.join(SHEET_DIR, `${sheet}${args.tag ? `_${args.tag}` : ''}.jpg`);
     fs.writeFileSync(file, buf);
     console.log(`  sheet ${rel(file)}: ${rows.length} rows, ${SHEET_WIDTH}x${H_}, ${(buf.length / 1e6).toFixed(2)} MB`);
   }
@@ -272,6 +276,8 @@ export function overBudget(row) {
   if (b && row.drawCalls >= b.drawCalls) out.push(`${row.drawCalls} draw calls (limit ${b.drawCalls})`);
   if (b && row.triangles >= b.triangles) out.push(`${Math.round(row.triangles / 1000)}k triangles (limit ${Math.round(b.triangles / 1000)}k)`);
   if (b && row.gpuMB > b.gpuMB) out.push(`${row.gpuMB} MB GPU memory (limit ${b.gpuMB})`);
+  const cost = row.gpuCost?.ms;
+  if (b?.gpuCostMs && typeof cost === 'number' && cost > b.gpuCostMs) out.push(`gpuCost ${cost.toFixed(2)} ms (limit ${b.gpuCostMs})`);
   return out;
 }
 

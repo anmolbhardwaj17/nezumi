@@ -113,6 +113,12 @@ try {
       if (p.talk) await S.until('the talk to end', () => D.ui('den').talkCamera === null, 15).catch(() => note(`${name}: the talk did not end in 15 s`));
     }
   }
+  // P2B-034 gate: every pose of the views run was shot, each with a clear camera (the light check of every shot runs
+  // after the scenario, in verify).
+  const want = views.reduce((n, v) => n + v.poses.length, 0);
+  if (shots.length !== want) return fail(`${shots.length} of ${want} poses shot`);
+  const blocked = shots.filter((s) => !s.clear).map((s) => s.name);
+  if (blocked.length) return fail(`camera not clear at ${blocked.join(', ')}`);
   return { ok: true, log, summary: { shots, start: { t: t0.t, steps: t0.steps, scale: t0.scale, lockstep: t0.lockstep } } };
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));

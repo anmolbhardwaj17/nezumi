@@ -233,9 +233,11 @@ async function runAction(ctx, step) {
         ctx.shotExposed = true;
       }
       // `data`: a JSON file the script reads as window.__scriptData (move_feel reads harness/verify/move_targets.json this way,
-      // so a changed target range needs no rebuild).
+      // so a changed target range needs no rebuild). An object of files ({poses: 'a.json', grades: 'b.json'}, P2B-034) gives
+      // the script an object with each file parsed under its key.
       if (step.data) {
-        const data = JSON.parse(fs.readFileSync(path.resolve(ROOT, step.data), 'utf8'));
+        const readData = (f) => JSON.parse(fs.readFileSync(path.resolve(ROOT, f), 'utf8'));
+        const data = typeof step.data === 'string' ? readData(step.data) : Object.fromEntries(Object.entries(step.data).map(([k, f]) => [k, readData(f)]));
         await page.evaluate((d) => { window.__scriptData = d; }, data);
       }
       // The sim timed helpers (harness/verify/scripts/lib/sim.js, P2-093) as window.__sim, fresh for every script step.

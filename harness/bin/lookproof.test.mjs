@@ -77,6 +77,10 @@ describe('look proof perf budget notes', () => {
     expect(overBudget(row)).toEqual(['p95 frame 18.2 ms over 16.6 (gpu)', '260 draw calls (limit 250)']);
     expect(overBudget({ ...row, preset: 'high', frameP95: 12, gate: 'ok' })).toEqual([]);
     expect(overBudget({ ...row, preset: 'high', frameP95: 12, gate: 'ok', triangles: 1_100_000, gpuMB: 400 })).toEqual(['1100k triangles (limit 1000k)', '400 MB GPU memory (limit 384)']);
+    // P2B-034: the High per region stable GPU cost budget (10.5 ms at DPR 2); Medium has no such row.
+    expect(overBudget({ ...row, preset: 'high', frameP95: 12, gate: 'ok', gpuCost: { ms: 9.98 } })).toEqual([]);
+    expect(overBudget({ ...row, preset: 'high', frameP95: 12, gate: 'ok', gpuCost: { ms: 10.8 } })).toEqual(['gpuCost 10.80 ms (limit 10.5)']);
+    expect(overBudget({ ...row, frameP95: 12, gate: 'ok', drawCalls: 200, gpuCost: { ms: 10.8 } })).toEqual([]);
   });
 });
 

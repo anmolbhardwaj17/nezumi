@@ -1,8 +1,8 @@
 {
   "set": "after",
-  "commit": "3855fd1",
+  "commit": "8eddaf3",
   "dirty": true,
-  "madeAt": "2026-10-16T15:53:19.866Z",
+  "madeAt": "2026-10-16T18:22:51.034Z",
   "quality": "medium",
   "dpr": 1,
   "viewport": [
@@ -20,7 +20,7 @@
     "blur": 1.1,
     "dither": 0.3
   },
-  "totalBytes": 5853429,
+  "totalBytes": 5853381,
   "shots": {
     "den_m01_spawn_nest": {
       "view": "den_m01",
@@ -148,7 +148,7 @@
         62.318,
         44.316
       ],
-      "bytes": 189881
+      "bytes": 187871
     },
     "den_hub_clan_row": {
       "view": "den_hub",
@@ -244,7 +244,7 @@
         58.086,
         52.586
       ],
-      "bytes": 167719
+      "bytes": 168165
     },
     "kitchen_under_counter": {
       "view": "kitchen",
@@ -274,9 +274,9 @@
       "rgb": [
         33.195,
         53.146,
-        41.313
+        41.314
       ],
-      "bytes": 185504
+      "bytes": 184996
     },
     "kitchen_fridge": {
       "view": "kitchen",
@@ -304,11 +304,11 @@
       "dark": 0.13,
       "verdict": "ok",
       "rgb": [
-        37.131,
-        52.501,
-        36.219
+        37.13,
+        52.5,
+        36.218
       ],
-      "bytes": 167749
+      "bytes": 170765
     },
     "sg_night_rain_m04_start": {
       "view": "sg_night_rain",
@@ -596,7 +596,7 @@
         54.069,
         77.473
       ],
-      "bytes": 178903
+      "bytes": 176787
     },
     "sg_night_clear_noren": {
       "view": "sg_night_clear",
@@ -724,7 +724,7 @@
         46.37,
         56.598
       ],
-      "bytes": 201131
+      "bytes": 202420
     },
     "alley_crates": {
       "view": "alley",
@@ -756,7 +756,7 @@
         60.334,
         66.677
       ],
-      "bytes": 188616
+      "bytes": 188451
     },
     "alley_kitchen_door": {
       "view": "alley",

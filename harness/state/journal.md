@@ -1000,3 +1000,32 @@ One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads o
 - 2026-10-16 23:48 [P2B-033] done: STYLE_BIBLE 'Look and life standard (P2B)' (rules, per preset table, region data, Chapter 1 grade table, stale den line fixed); TECH RegionModule P2B fields, GPU ms per feature per preset, finished Lighting standard, new Audio standard, New region checklist with a spot check table; VERIFY rubric 18 to 21, debug.audio contract, Look proof workflow with a 40 MB size rule; ARCHITECTURE and READ_MAP Look and life maps; docpaths.mjs (+test) checks 1243 doc paths; flicker guard for VENDING_FLICKER.gap; look_proof tracked size 88.3 to 26.5 MB (before and after kept whole). Self-check: docpaths OK, headings present, no em dash added, builder 2378 tests and quick OK.
 - 2026-10-16 23:48 [P2B-034] start (attempt 1): Look and life proof: after shots from the same poses, fps per preset, new gate scenarios
 - 2026-10-16 23:49 [P7-100] added: Look and life polish from the P2B verifiers
+
+## 2026-10-17 P2B-034 look and life proof (summary for Anmol)
+
+What changed in Chapter 1, shot from the same 27 camera poses as at the end of phase P2 (plus 3 den_east poses added in P2B-019). Every after shot passes the light check (no FAIL, no WARN; the one old WARN, heavy rain at the M09 start, went from 0.085 to 0.124). Sheets: `harness/reports/look/<region>.jpg` (before left, after right) and `harness/look_proof/before_art/<region>_3way.jpg` (before, before with today's art, after).
+
+Fair comparison: the textures you uploaded on 2026-10-15 changed only the shotengai poses (mainly the arcade floor tiles). The den, den hub, kitchen, alley and pipe shots at phase P2 come out the same with the new art (every channel mean identical), so for those the before set is fair. For the shotengai I judged against `before_art` (phase P2 code with the current art, shot in a temporary worktree and then removed).
+
+The 4 best pairs:
+1. Den hub, clan row: a cold light shaft with dust motes falls through the grate onto the clan, against warm brick, with contact shadows under the nests. `harness/look_proof/before/den_hub_clan_row.png` and `harness/look_proof/after/den_hub_clan_row.png` (judged against before).
+2. Shotengai night rain, M04 start: the wet tiles now mirror the vending machines and the cyan sign, under a magenta and cyan grade. `harness/look_proof/before/sg_night_rain_m04_start.png` and `harness/look_proof/after/sg_night_rain_m04_start.png` (judged against before_art, in `harness/look_proof/before_art/shotengai_3way.jpg`, first row).
+3. Ramen kitchen, spawn: a shaft of street light through the rainy window, a cool green grade and darker corners. `harness/look_proof/before/kitchen_spawn.png` and `harness/look_proof/after/kitchen_spawn.png` (judged against before).
+4. Back alley, M05 start: the orange alley is now cold and wet with one sodium lamp mirrored under the rat and steam from the vent. `harness/look_proof/before/alley_m05_start.png` and `harness/look_proof/after/alley_m05_start.png` (judged against before).
+
+GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 then now). Idle M2 Pro on AC power, battery 78 percent, load 1.6 to 2.0 at each row. Every row held 60 fps.
+
+| View | Low P2 | Low now | Medium P2 | Medium now | High P2 | High now |
+|---|---|---|---|---|---|---|
+| den | 1.76 | 2.16 | 3.71 | 4.44 | 7.11 | 8.00 |
+| den hub | 2.86 | 3.06 | 4.14 | 5.04 | 8.11 | 5.63 |
+| ramen kitchen | 1.06 | 1.20 | 3.00 | 3.90 | 7.65 | 7.43 |
+| shotengai west | 3.32 | 2.24 | 8.35 | 5.02 | 14.65 | 9.98 |
+| back alley | 0.85 | 0.96 | 2.72 | 3.98 | 4.70 | 7.69 |
+
+- Low is at most 0.4 ms slower (den). Low has none of the new lighting; the 0.4 ms is the packed roughness (0.17 ms, kept on Low by the P2B-008 decision) plus the small living world bits.
+- Medium is inside every budget (most calls 219 of 250, most GPU memory 254 of 256 MB, in the arcade).
+- High: new rule, at most 10.5 ms per region on this machine. The arcade is the most expensive at 9.98. The alley grew the most (4.70 to 7.69) because it was the cheapest and got the whole set on its flooded floor.
+- Two open numbers re-measured: the alley lamp glare on Medium costs 0.03 ms (cap 0.1; the old 0.12 was a warm up round), and the kitchen on Medium is 3.90 ms (3.60 at P2B-020, before steam, shafts, creatures and clutter were added).
+- Den teal grate drift: commit aed67d8 (P2B-023) made the hatch lamp's light a pale teal white so Ginko reads silver. That light also falls on the grate pool, so the den_east pool is warmer than in the first P2B-019 after set. It is the light, not the grade. Left as is; the P7 polish task can tint the pool back with a bake fill if wanted.
+- New gate checks so this cannot quietly get worse: `look_proof` (every pose shot, light check OK) and `grade_all` (every grade keeps black levels and brightness) now run in every sweep and phase gate, with the audio checks.

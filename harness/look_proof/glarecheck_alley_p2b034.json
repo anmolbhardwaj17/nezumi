@@ -1,0 +1,234 @@
+{
+  "measuredAt": "2026-10-16T18:34:29.757Z",
+  "commit": "8eddaf3",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "uptimeAtStart": "0:04  up 14 days, 23:46, 4 users, load averages: 1.60 2.12 2.81",
+  "loadAtStart": 1.598,
+  "rows": [
+    {
+      "view": "alley_lamp",
+      "preset": "medium",
+      "mode": "soft",
+      "on": 4.116,
+      "off": 4.082,
+      "delta": 0.034,
+      "cap": 0.1,
+      "callsAdded": 1,
+      "texDeltaMB": 0,
+      "drawn": [
+        "alley_door_lamp"
+      ],
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 4.206,
+          "spread": 0.003,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 1.653
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.081,
+          "spread": 0.009,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 1.653
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.1,
+          "spread": 0.014,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 1.84
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.081,
+          "spread": 0.009,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 1.773
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.109,
+          "spread": 0.012,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 1.711
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.081,
+          "spread": 0.01,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 1.711
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.113,
+          "spread": 0.007,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 1.814
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.097,
+          "spread": 0.008,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 1.749
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.1,
+          "spread": 0.009,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 1.769
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.084,
+          "spread": 0.008,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 1.769
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.097,
+          "spread": 0.021,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 1.787
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.075,
+          "spread": 0.018,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 1.723
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.109,
+          "spread": 0.014,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 1.665
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.072,
+          "spread": 0.011,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 1.665
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.113,
+          "spread": 0.011,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 1.531
+        },
+        {
+          "label": "off",
+          "gpuCost": 4.084,
+          "spread": 0.008,
+          "drawCalls": 110,
+          "mode": "soft",
+          "active": 0,
+          "drawn": [],
+          "textureMB": 202.9,
+          "load": 1.969
+        },
+        {
+          "label": "on",
+          "gpuCost": 4.1,
+          "spread": 0.014,
+          "drawCalls": 111,
+          "mode": "soft",
+          "active": 1,
+          "drawn": [
+            "alley_door_lamp"
+          ],
+          "textureMB": 202.9,
+          "load": 2.131
+        }
+      ],
+      "consoleErrors": [],
+      "ok": true
+    }
+  ],
+  "uptimeAtEnd": "0:05  up 14 days, 23:47, 4 users, load averages: 2.13 2.14 2.76",
+  "loadAtEnd": 2.131
+}

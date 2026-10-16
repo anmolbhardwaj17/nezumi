@@ -109,6 +109,26 @@ describe('harness/verify/quick.json', () => {
     expect(pick(['src/world/regionRuntime.ts']).extras.map((e) => e.name)).toContain('connector_kitchen_pipe');
     expect(pick(['src/render/renderSystem.ts']).extras.map((e) => e.name)).toContain('connector_kitchen_pipe');
   });
+  // P2B-034: the look and life systems keep their own checks in --quick, and the standard's gate scenarios stay in the full set.
+  it('the P2B grade, bake, probe and audio files pick their scenarios', () => {
+    const extras = (f) => pick([f]).extras.map((e) => e.name);
+    for (const f of ['src/render/grade.ts', 'src/render/gradePass.ts', 'src/data/grades.json']) expect(extras(f), f).toContain('grade_blend');
+    for (const f of ['src/render/bake.ts', 'src/data/bake/den.night.bin']) expect(extras(f), f).toContain('den_bake_light');
+    for (const f of ['src/data/bake/back_alley.night.bin', 'src/data/probes/shotengai.night.bin']) expect(extras(f), f).toEqual(expect.arrayContaining(['shotengai_look', 'back_alley_look', 'ramen_kitchen_look']));
+    for (const f of ['src/render/probes.ts', 'src/render/probeData.ts', 'src/data/probes/den.night.bin']) expect(extras(f), f).toContain('den_probes');
+    for (const f of ['src/audio/probe.ts', 'src/audio/blip.ts']) expect(extras(f), f).toEqual(expect.arrayContaining(['audio_probe', 'audio_regions']));
+    expect(extras('src/audio/ambience.ts')).toContain('audio_regions');
+    expect(extras('src/audio/music.ts')).toContain('audio_music');
+    expect(extras('src/audio/foley.ts')).toContain('audio_foley');
+  });
+  it('the look and life gate: look_proof and grade_all are allOnly, the audio scenarios run in every full set', () => {
+    for (const n of ['look_proof', 'grade_all']) expect(all.find((s) => s.name === n)?.allOnly, n).toBe(true);
+    for (const n of ['audio_probe', 'audio_regions', 'audio_music', 'audio_foley']) {
+      const s = all.find((x) => x.name === n);
+      expect(s, n).toBeTruthy();
+      expect(s.allOnly, n).toBeFalsy();
+    }
+  });
   it('move_feel (the slowest quick scenario) only runs for movement files, not for a camera file', () => {
     expect(quick.core).not.toContain('move_feel');
     expect(pick(['src/actors/player/cameraRig.ts']).picked.map((s) => s.name)).not.toContain('move_feel');

@@ -9790,7 +9790,7 @@
    "allOnly": true,
    "quality": "medium",
    "lockstep": true,
-   "_note": "P2B-002 look proof: the fixed camera poses of harness/look_proof/poses.json (9 views x 3 poses: den M01 night rain, the den hub, ramen kitchen night rain, shotengai west in night rain, heavy rain, dawn and night clear, back alley heavy rain, the den kitchen connector) at Medium, DPR 1, HUD hidden; shots look_<view>_<pose>. Run it through node harness/bin/lookproof.mjs --set before|after (it downscales the shots into harness/look_proof/<set>/ and prints the light check), never alone in --quick.",
+   "_note": "P2B-002 look proof: the fixed camera poses of harness/look_proof/poses.json (10 views x 3 poses: den M01 night rain, the den hub, ramen kitchen night rain, shotengai west in night rain, heavy rain, dawn and night clear, back alley heavy rain, the den kitchen connector, den_east) at Medium, DPR 1, HUD hidden; shots look_<view>_<pose>. Run it through node harness/bin/lookproof.mjs --set before|after (it downscales the shots into harness/look_proof/<set>/ and prints the light check), never alone in --quick. P2B-034 gate (allOnly, sweep and phase gates): fails unless every pose was shot with a clear camera; verify's light check judges every shot (no FAIL).",
    "steps": [
     {
      "wait": 500
@@ -9876,6 +9876,26 @@
     }
    ],
    "_note": "P2B-010: Low builds no grade LUT (tone mapping only); the probe still names the key."
+  },
+  {
+   "name": "grade_all",
+   "allOnly": true,
+   "quality": "medium",
+   "lockstep": true,
+   "_note": "P2B-034 gate (allOnly): every grade of src/data/grades.json keeps the P2B-010 rule on screen. The look proof poses (all views but the hub) and, for a grade no pose shows, its region's spawn view (time defaults on test_street): one held step grabbed with the LUT on and pinned off, near black within 5 points and mean luminance within 0.03; the key on screen is the one grades.json resolves, the LUT built ahead, no fade running, every key measured once. No shots (frame grabs only).",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/grade_all.js",
+     "data": {
+      "poses": "harness/look_proof/poses.json",
+      "grades": "src/data/grades.json"
+     },
+     "timeout": 420000
+    }
+   ]
   },
   {
    "name": "volumes",
