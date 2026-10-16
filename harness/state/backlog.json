@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T17:58:12.857Z",
+  "updated": "2026-10-16T18:18:39.791Z",
   "phases": [
     {
       "id": "P0",
@@ -7653,7 +7653,7 @@
       "agent": "builder",
       "priority": 4,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P7-097 verifier: in VERIFY.md the 'Frame sequence contact sheets' heading was inserted inside the lightcheck bullets; move the 'Framing rule (2026-10-10, P2-151)' bullet back above it.",
@@ -7662,7 +7662,10 @@
         "From P2B-026 verifier: vending stutter sits exactly at the 3 flashes per second limit; add a guard test that VENDING_FLICKER.gap stays at or above 0.4 s and record the photosensitive rule in the standard. Alley TV colour change and alley mouth sweep are subtle."
       ],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T17:58:12.856Z"
+      "started": "2026-10-16T17:58:12.856Z",
+      "done": "2026-10-16T18:18:39.772Z",
+      "summary": "STYLE_BIBLE 'Look and life standard (P2B)' (rules, per preset table, region data, Chapter 1 grade table, stale den line fixed); TECH RegionModule P2B fields, GPU ms per feature per preset, finished Lighting standard, new Audio standard, New region checklist with a spot check table; VERIFY rubric 18 to 21, debug.audio contract, Look proof workflow with a 40 MB size rule; ARCHITECTURE and READ_MAP Look and life maps; docpaths.mjs (+test) checks 1243 doc paths; flicker guard for VENDING_FLICKER.gap; look_proof tracked size 88.3 to 26.5 MB (before and after kept whole). Self-check: docpaths OK, headings present, no em dash added, builder 2378 tests and quick OK.",
+      "commit": "e0ed6d2"
     },
     {
       "id": "P2B-034",
