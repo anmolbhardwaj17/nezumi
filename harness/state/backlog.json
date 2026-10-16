@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T02:32:30.142Z",
+  "updated": "2026-10-16T03:20:48.058Z",
   "phases": [
     {
       "id": "P0",
@@ -7261,12 +7261,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P2B-006: bake this region at night (and dawn where used) with bakelight.mjs: needs mergeStaticMeshes bake targets; props cast AO but are not baked (400 KB limit); adaptive density 20k triangle budget."
       ],
-      "created": "2026-10-14T15:58:05.216Z"
+      "created": "2026-10-14T15:58:05.216Z",
+      "started": "2026-10-16T03:20:48.057Z"
     },
     {
       "id": "P2B-021",
