@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T00:20:07.920Z",
+  "updated": "2026-10-16T01:10:38.657Z",
   "phases": [
     {
       "id": "P0",
@@ -7135,14 +7135,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2B-011: music(A) then music(B) before A loads still lets A start late (pre-existing race); fix in the director.",
         "From P2B-014: delivered sfx and voice files go through Howler with one shared 0.25 send and no occlusion filter; route them through the mixer's decode path (occlusion, reverb send) once files arrive."
       ],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T00:20:07.844Z"
+      "started": "2026-10-16T00:20:07.844Z",
+      "done": "2026-10-16T01:10:38.504Z",
+      "summary": "music.ts director picks tracks by scene and layers by the worst AI state in view (calm, suspicious, investigating, alert/chase, hidden) on the bar grid; stingers; voice ducks music 6 dB, stingers duck ambience 3 dB, sfx never; DynamicsCompressor limiter on master; AudioBus.music layers real; music(A)-then-(B) race fixed. Builder: audio_music ramps 1.45/0.98/2.95 s, voice duck -6.0 dB released in 0.4 s, loud case peak -1.45 dBFS; audio_music_scenes right track per scene, quit clears in 0.97 s; stealth labs unchanged; 7 missions ok; 2177 tests; quick OK. Self-check: typecheck, audio tests.",
+      "commit": "282401b"
     },
     {
       "id": "P2B-017",
@@ -7162,11 +7165,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T00:20:07.920Z"
+      "started": "2026-10-16T00:20:07.920Z",
+      "done": "2026-10-16T01:10:38.559Z",
+      "summary": "placeholderMusic.ts: six seeded stems in D on one bar grid (den theme 70 bpm, stealth bed, tension, chase 150 bpm, cooking, title) and 4 stingers; deterministic, seamless loops, peak under -12 dBFS, bed+tension+chase -9.7 dBFS after the limiter. Builder: audio_music_audible -40 dBFS at music 0.6 and -120 at 0, CPU 0.15 ms per frame including renders (0.004 ms steady), worst frame 65.6 ms at mission start. Self-check: typecheck, placeholderMusic tests.",
+      "commit": "282401b"
     },
     {
       "id": "P2B-018",
@@ -7864,6 +7870,36 @@
       "done": "2026-10-15T23:17:15.159Z",
       "summary": "Cause: the den's transparent DoubleSide drip rings have a back and a front program; precompile only waited for the front one, so the back program's first use landed in a background geometry slice (186 ms under GPU load). materialPrograms() returns every program for a material and precompile waits for and first-uses them all; prewarm stats now show what a long slice held. Builder: Low and Medium flakecheck connector_kitchen_pipe 10/10 each at load 2, longest slice 5 to 21 ms, no draw over 3 ms, hand-over 16.8 ms, M01 M02 ok, 2143 tests, quick OK. Self-check: materialPrograms test.",
       "commit": "149ba97"
+    },
+    {
+      "id": "P2B-112",
+      "phase": "P2B",
+      "title": "Flake: audio_reverb 40 ms hand-over check fails on a GPU render stall under parallel pages (51 ms)",
+      "desc": "From P2B-016: audio_reverb failed once in a 10-scenario parallel run: 'frame of 51.3 ms CPU round the hand over' where that frame's render call took 50.3 ms and pose 0.5 ms; passed alone at 10.9 ms. Sweep f28a909 saw 175 ms the same way. The 40 ms check measures the whole frame including render calls that wait on the shared GPU. Judge the audio part (pose, audio, swap work) against 40 ms and the full frame against the usual 100 ms frame limit, logging the render share, like loading_m01_m02's handOverOutside rule. Accept: flakecheck audio_reverb --runs 10 --jobs 4 clean; a deliberate 50 ms busy loop in the audio swap path still fails it (negative control); quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-16T01:10:38.616Z"
+    },
+    {
+      "id": "P2B-113",
+      "phase": "P2B",
+      "title": "Placeholder stems for mus_flashback, mus_sakazuki and mus_ending",
+      "desc": "From P2B-017: these scenes are silent until files arrive (the M10 finale uses mus_sakazuki, flashbacks use mus_flashback). Add seeded stems in the same style and key family: flashback (sepia, slow music box), sakazuki (ceremonial, low shakuhachi-like tone and taiko pulse), ending (warm resolve). Same tests as P2B-017 (deterministic, loop grid, peak, band).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-16T01:10:38.656Z"
     }
   ]
 }
