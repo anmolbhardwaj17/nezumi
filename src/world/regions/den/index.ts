@@ -97,31 +97,52 @@ const PIER_ARCH_RISE = 0.35;
 /** The gnawed mouse hole in the west wall of Haru's room (P2-048), z of its centre. */
 const MOUSE_HOLE_Z = 0.3;
 /**
- * P2B-019 den look pass numbers (render only: none reaches the light gem, the probes or the bake file). `aoScale` on the
- * preset's AO intensity, `look` the region look (`applyRegionLook`), `bake` the baked light look over `BAKE_LOOK`.
+ * P2B-019 den look pass numbers (render only: none reaches the light gem; the tints colour the bake's bounce). `aoScale` on the
+ * preset's AO intensity, `look` the region look (`applyRegionLook`), `bake` the baked light look over `BAKE_LOOK`, the
+ * exposure on the night look, and the brick tints.
+ * Attempt 2: the den is a night scene with deep shadows between the pools. The candles reach 3 to 4.4 m and the light gem
+ * reads that reach, so the falloff comes from the surfaces and the render aids: a darker soot brown wall brick (tint about
+ * 0.62, less red; the pier and vault 0.68 so the arch close up keeps its readability floor), a shorter follow fill (2 m: it
+ * lights the rat and the floor round it, no longer the far walls) and half the flat environment light; then a higher
+ * exposure brings the candle and lantern pools up brighter than before, so the step reads as darker walls and brighter
+ * pools, not as a darker room. A dark hemisphere ground and a 1.4 m fill were tried: they put the pier arch close up under
+ * the lightcheck floor (70% near black).
  */
 export const DEN_LOOK = {
-  aoScale: 1.6,
-  look: { vignette: 0.6, fogColor: 0x1a1209, fogScale: 1.6 },
-  // The bounce is traced energy squared (`bouncePow` 2.6, the default 1.4 spread it over the room as a flat lift) and much
-  // stronger (160), so the spill pools round the candles and the cold lamps instead of lifting every wall. Rebake after
-  // changing `bounceGain` or `bouncePow`: the bake fills are compensated with them (`fillValue`).
-  bake: { bounceGain: 115, bouncePow: 2.3, aoPow: 2.6 },
+  aoScale: 2.0,
+  exposureBoost: 2.1,
+  look: { vignette: 0.6, fogColor: 0x1a1209, fogScale: 1.6, fillReach: 2.0, envScale: 0.5 },
+  // The bounce is traced energy to the power 1.6 (`bouncePow` 3.2: the default 1.4 spread it over the room as a flat lift)
+  // and much stronger (160), so the spill pools round the candles and the cold lamps instead of lifting every wall. Rebake
+  // after changing `bounceGain` or `bouncePow`: the bake fills are compensated with them (`fillValue`).
+  bake: { bounceGain: 160, bouncePow: 3.2, aoPow: 3.2 },
+  /** Brick tints (the walls, the pier and ribs, the vault): soot dark and a little less red than the texture. */
+  brick: 0xa8a098,
+  brickDark: 0xb2aaa2,
+  vault: 0xb2aaa2,
+  /** Brick relief (materials.json has 0.3): the darker brick lost its mortar lines in the grazing candle light at 0.3. */
+  brickNormal: 0.6,
 } as const;
 
 /** P2B-104: soft fills only the vertex bake sees, at the openings a player must read at night (see the light block). */
 const DEN_BAKE_FILLS: ReadonlyArray<readonly [[number, number, number], BakeFill]> = [
-  [[(TRENCH.x0 + TRENCH.x1) / 2, 0.3, DEN.z1 - 0.7], { color: 0x9fd4d0, intensity: 1.7, distance: 1.8, decay: 1.7 }],
+  // Attempt 2: 1.7 to 2.6 and the arch fill 1.1 to 2.0, so the darker brick keeps both openings above the readability floor.
+  [[(TRENCH.x0 + TRENCH.x1) / 2, 0.3, DEN.z1 - 0.7], { color: 0x9fd4d0, intensity: 2.6, distance: 1.8, decay: 1.7 }],
   [[DEN.x0 + 0.4, 0.2, MOUSE_HOLE_Z], { color: 0xff9a55, intensity: 0.3, distance: 1.5, decay: 1.7 }],
-  [[STALL.cx - 0.35, 1.0, STALL.cz - 0.5], { color: 0xffa04a, intensity: 1.1, distance: 2.2, decay: 1.7 }],
+  [[STALL.cx - 0.35, 1.0, STALL.cz - 0.5], { color: 0xffa04a, intensity: 2.0, distance: 2.2, decay: 1.7 }],
   // P2B-019 look pass: the shrine candles' spill down the dais face onto the ladder (the M01 climb), warm.
-  [[SHRINE.cx, 0.42, SHRINE.cz + SHRINE.hz + 0.45], { color: 0xffa04a, intensity: 1.1, distance: 1.6, decay: 1.7 }],
+  [[SHRINE.cx, 0.42, SHRINE.cz + SHRINE.hz + 0.45], { color: 0xffa04a, intensity: 2.0, distance: 1.6, decay: 1.7 }],
   // The cold grate light on the floor and the wall round Tetsu's mat (Tetsu's candle drowned its bounce), cyan.
   [[GRATE.x - 0.1, 0.5, GRATE.z - 0.35], { color: 0x6fd8ff, intensity: 0.5, distance: 2.0, decay: 1.7 }],
   // and its wash down the south wall under the grate, behind Tetsu (the cool edge of the talk two-shot).
   [[GRATE.x, 0.95, DEN.z1 - 0.3], { color: 0x6fd8ff, intensity: 0.5, distance: 1.8, decay: 1.7 }],
+  // Attempt 2: the grate's moonlight pool on the open floor in front of Tetsu's mat (cyan, tight: the den's one cold pool,
+  // read from the hatch side and the clan row).
+  [[GRATE.x + 0.1, 0.25, TETSU.cz - TETSU.hz - 0.3], { color: 0x6fd8ff, intensity: 0.9, distance: 1.1, decay: 1.7 }],
   // The hatch lamp's teal on the brick round the hatch (the clan's door reads from across the den).
   [[DEN.x1 - 0.3, 0.6, HATCH.z], { color: 0x5ff2c8, intensity: 0.9, distance: 1.7, decay: 1.7 }],
+  // Attempt 2: a tight teal rim on the hatch's jambs and sill, so the opening reads as a lit doorway from the clan row.
+  [[DEN.x1 - 0.12, 0.3, HATCH.z], { color: 0x5ff2c8, intensity: 1.4, distance: 0.8, decay: 1.7 }],
 ];
 
 interface FlickerLight {
@@ -164,8 +185,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const hasDom = typeof document !== 'undefined';
 
   // ---- Materials. Albedo is pulled down so the candle pools carry the scene (noir, not flat).
-  const brick = kit.surface({ texture: 'tex_sewer_brick_wet', tint: 0xffffff });
-  const brickDark = kit.surface({ texture: 'tex_sewer_brick_wet', tint: 0xf0e8e0 });
+  const brick = kit.surface({ texture: 'tex_sewer_brick_wet', tint: DEN_LOOK.brick, normalScale: DEN_LOOK.brickNormal });
+  const brickDark = kit.surface({ texture: 'tex_sewer_brick_wet', tint: DEN_LOOK.brickDark, normalScale: DEN_LOOK.brickNormal });
   // Den floor (P2-072): warm neutral grey under the lanterns (the old cool tint plus the neon env read purple and teal), only
   // damp in rain (a sheltered vault floor, not a street), real size grit and faint bumps from materials.json.
   // P2-114 attempt 2: a cool grey slab as bright as before (it was warm 0xd9d2c8: with the brick and the nest the whole frame was one brown); the candles warm it in their pools.
@@ -291,7 +312,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (arc / tile), uv.getY(i) * ((DEN.x1 - DEN.x0) / tile));
     g.rotateZ(-HALF_PI);
     const vault = new THREE.Mesh(g, (() => {
-      const m = kit.surface({ texture: 'tex_sewer_brick_wet', tint: 0xf0e6dc });
+      const m = kit.surface({ texture: 'tex_sewer_brick_wet', tint: DEN_LOOK.vault, normalScale: DEN_LOOK.brickNormal });
       m.side = THREE.BackSide;
       return m;
     })());
@@ -342,7 +363,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       }),
     );
     const lineMat = kit.track(
-      new THREE.MeshStandardMaterial({ color: past ? 0xa89470 : 0x3a342c, roughness: 0.8, transparent: true, opacity: past ? 0.75 : 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
+      new THREE.MeshStandardMaterial({ color: past ? 0xa89470 : 0x221d18, roughness: 0.8, transparent: true, opacity: past ? 0.75 : 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
     );
     const level = past ? 0.62 : 0.5;
     const walls: Array<{ len: number; pos: V3; yaw: number }> = [
@@ -1021,7 +1042,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2-071 follow up: the night overview and the follow shot sat at mean 0.084 to 0.086 (WARN below 0.09).
     // P2-047: the tighter bloom (it no longer spreads candle glow over the whole vault) and the follow lights without specular
     // took about 18% off the dark den shots and the rim no longer lights the wall in front of the rat; the exposure gives it back without making any glow bigger.
-    exposureBoost: 1.55,
+    // P2B-019 attempt 2: 1.55 to 2.1 with the darker brick and the shorter fill (DEN_LOOK): brighter pools, darker walls.
+    exposureBoost: DEN_LOOK.exposureBoost,
     // P2-114 attempt 2: a warm candle rim (the street's cool cyan rim made Haru a grey-blue shape against the warm room).
     rim: { color: 0xffa24e, scale: 4.5 },
     // P2B-019 look pass (render only, STYLE_BIBLE "Den and hub"): grounded contact shade (AO and the baked AO stronger, the

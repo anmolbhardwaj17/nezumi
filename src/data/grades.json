@@ -51,18 +51,18 @@
   }
  },
  "overrides": {
-  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x.",
+  "_den": "Warm shadows from the candles and the stove, a teal edge on the brightest highs (the cold leak at the grate and the hatch lamp). P2B-019: stronger, with more contrast, so the look pass reads at 1x. Attempt 2: contrast 1.1 and a stronger split (warm 0.13, teal 0.24, the most the grade takes) over a higher den exposure.",
   "den/night/*": {
    "saturation": 1.02,
-   "contrast": 1.04,
+   "contrast": 1.1,
    "shoulder": -0.12,
    "shadowTint": {
-    "color": "#b8602a",
-    "amount": 0.085
+    "color": "#a8501e",
+    "amount": 0.13
    },
    "highlightTint": {
     "color": "#2ee6d6",
-    "amount": 0.18
+    "amount": 0.24
    }
   },
   "_kitchen": "Cool green shadows under the steel, amber highs from the fridge leak and the pilot glow. P2B-020: stronger, so the look pass reads at 1x.",

@@ -111,6 +111,18 @@
     { "id": "middle", "from": "a_line_west", "feet": [2.4, 0.55, 2.25], "yaw": 1.5708, "pitch": 0.3 },
     { "id": "exit", "from": "a_shelf_east", "feet": [3.25, 1.75, 2.88], "yaw": 1.5708, "pitch": 0.3 }
    ]
+  },
+  {
+   "id": "den_east",
+   "_note": "P2B-019 attempt 2: the east room's cold lights, which no other pose framed: the hatch lamp's teal rim on the clan's door and the grate's cyan pool in front of Tetsu's mat. Last in the list so no other view's slot moved.",
+   "region": "den",
+   "sheet": "den",
+   "variant": { "time": "night", "weather": "clear" },
+   "poses": [
+    { "id": "hatch_grate", "feet": [3.0, 0, -1.2], "yaw": 0.75, "pitch": 0.25 },
+    { "id": "hatch", "feet": [4.0, 0, -0.6], "yaw": 1.21, "pitch": 0.2 },
+    { "id": "grate_pool", "feet": [3.4, 0, -0.2], "yaw": 0.64, "pitch": 0.35 }
+   ]
   }
  ],
  "perf": {

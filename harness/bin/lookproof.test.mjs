@@ -8,10 +8,10 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 describe('look proof poses.json', () => {
   const poses = loadPoses();
 
-  it('the committed poses are valid: 9 views of 3 poses, 5 perf views', () => {
+  it('the committed poses are valid: 10 views of 3 poses (P2B-019 added den_east), 5 perf views', () => {
     expect(validatePoses(poses)).toEqual([]);
-    expect(poses.views.length).toBe(9);
-    expect(poses.views.flatMap((v) => v.poses).length).toBe(27);
+    expect(poses.views.length).toBe(10);
+    expect(poses.views.flatMap((v) => v.poses).length).toBe(30);
     expect(poses.perf.views.map((v) => v.id)).toEqual(['den', 'den_hub', 'ramen_kitchen', 'shotengai_west', 'back_alley']);
   });
 

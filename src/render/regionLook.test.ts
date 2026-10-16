@@ -3,7 +3,7 @@ import { applyRegionLook, indoorLook, resolveLook, type RegionLook } from './loo
 import { ambientFromLook } from '../systems/light';
 import { DEN_LOOK } from '../world/regions/den/index';
 
-const TWEAK: RegionLook = { envScale: 0.4, hemiGround: 0x2a1a12, fogColor: 0x1a1209, fogScale: 2, bloomScale: 0.8, fillScale: 1.2, vignette: 0.7 };
+const TWEAK: RegionLook = { envScale: 0.4, hemiGround: 0x2a1a12, fogColor: 0x1a1209, fogScale: 2, bloomScale: 0.8, fillScale: 1.2, vignette: 0.7, fillReach: 1.4 };
 
 describe('P2B-019 region look (render only)', () => {
   it('changes only render numbers, never what the light gem reads', () => {
@@ -15,6 +15,9 @@ describe('P2B-019 region look (render only)', () => {
       expect(out.lighting.envIntensity).toBeCloseTo(base.lighting.envIntensity * 0.4, 9);
       expect(out.lighting.fogDensity).toBeCloseTo(base.lighting.fogDensity * 2, 9);
       expect(out.lighting.vignette).toBe(0.7);
+      // Attempt 2: the follow fill's reach (its point light distance) is a render aid too.
+      expect(base.lighting.fillDistance).toBeUndefined();
+      expect(out.lighting.fillDistance).toBe(1.4);
     }
   });
 
@@ -31,5 +34,8 @@ describe('P2B-019 region look (render only)', () => {
     expect(DEN_LOOK.aoScale).toBeGreaterThanOrEqual(1);
     expect(DEN_LOOK.aoScale).toBeLessThanOrEqual(2);
     expect(DEN_LOOK.look.vignette).toBeLessThanOrEqual(0.75);
+    // The follow fill must still reach the rat (0.35 m from it) and the floor round it, and the exposure stays a nudge.
+    expect(DEN_LOOK.look.fillReach).toBeGreaterThanOrEqual(1);
+    expect(DEN_LOOK.exposureBoost).toBeLessThanOrEqual(2.5);
   });
 });

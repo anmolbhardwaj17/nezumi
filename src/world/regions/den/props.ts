@@ -408,7 +408,8 @@ const benchPastDef = def({
 function tetsuMat(b: PartBuilder): void {
   const { hx, hz, top } = TETSU;
   b.box('wood', 0xbfa888, [hx * 2, 0.06, hz * 2], { at: [0, 0.03, 0] });
-  b.box('tatami', 0xf0ead8, [hx * 2 - 0.1, 0.015, hz * 2 - 0.1], { at: [0, 0.0675, 0] });
+  // P2B-019 attempt 2: a slightly older, darker straw (was 0xf0ead8) under the brighter den exposure (talk two-shot cap 0.25).
+  b.box('tatami', 0xd6cdb8, [hx * 2 - 0.1, 0.015, hz * 2 - 0.1], { at: [0, 0.0675, 0] });
   const bw = 0.05;
   const y = 0.0675;
   b.box('cloth', 0x1d2a22, [hx * 2 - 0.1, 0.0162, 0.012], { at: [0, y, -(hz - 0.05) + 0.006] });

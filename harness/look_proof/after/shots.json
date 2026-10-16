@@ -1,8 +1,8 @@
 {
   "set": "after",
-  "commit": "90e250e",
+  "commit": "0ffd628",
   "dirty": true,
-  "madeAt": "2026-10-16T03:58:14.964Z",
+  "madeAt": "2026-10-16T04:54:21.449Z",
   "quality": "medium",
   "dpr": 1,
   "viewport": [
@@ -20,7 +20,7 @@
     "blur": 0.7,
     "dither": 0.5
   },
-  "totalBytes": 4414369,
+  "totalBytes": 4930914,
   "shots": {
     "den_m01_spawn_nest": {
       "view": "den_m01",
@@ -44,15 +44,15 @@
       "clear": true,
       "simT": 9.633,
       "grade": "den/night/*",
-      "mean": 0.166,
-      "dark": 0.14,
+      "mean": 0.184,
+      "dark": 0.16,
       "verdict": "ok",
       "rgb": [
-        89.897,
-        30.349,
-        13.553
+        100.952,
+        33.479,
+        16.133
       ],
-      "bytes": 270904
+      "bytes": 262881
     },
     "den_m01_ladder": {
       "view": "den_m01",
@@ -76,15 +76,15 @@
       "clear": true,
       "simT": 10.317,
       "grade": "den/night/*",
-      "mean": 0.134,
-      "dark": 0.18,
+      "mean": 0.149,
+      "dark": 0.17,
       "verdict": "ok",
       "rgb": [
-        80.29,
-        22.41,
-        7.483
+        88.574,
+        25.035,
+        10.658
       ],
-      "bytes": 297304
+      "bytes": 276994
     },
     "den_m01_shrine": {
       "view": "den_m01",
@@ -108,15 +108,15 @@
       "clear": true,
       "simT": 11,
       "grade": "den/night/*",
-      "mean": 0.16,
-      "dark": 0.17,
+      "mean": 0.149,
+      "dark": 0.26,
       "verdict": "ok",
       "rgb": [
-        95.737,
-        27.536,
-        5.731
+        92.076,
+        24.518,
+        6.584
       ],
-      "bytes": 320070
+      "bytes": 300850
     },
     "den_hub_talk_two_shot": {
       "view": "den_hub",
@@ -138,17 +138,17 @@
         0.86
       ],
       "clear": true,
-      "simT": 15.917,
+      "simT": 21.917,
       "grade": "den/night/*",
-      "mean": 0.244,
-      "dark": 0.07,
+      "mean": 0.241,
+      "dark": 0.08,
       "verdict": "ok",
       "rgb": [
-        85.969,
-        57.382,
-        32.347
+        82.875,
+        57.034,
+        36.65
       ],
-      "bytes": 242142
+      "bytes": 210841
     },
     "den_hub_clan_row": {
       "view": "den_hub",
@@ -170,17 +170,17 @@
         -1.4
       ],
       "clear": true,
-      "simT": 21.267,
+      "simT": 27.267,
       "grade": "den/night/*",
-      "mean": 0.183,
-      "dark": 0.31,
+      "mean": 0.197,
+      "dark": 0.33,
       "verdict": "ok",
       "rgb": [
-        50.464,
-        45.997,
-        36.144
+        53.644,
+        49.795,
+        40.455
       ],
-      "bytes": 236962
+      "bytes": 224611
     },
     "den_hub_miso_stove": {
       "view": "den_hub",
@@ -202,17 +202,17 @@
         -0.724
       ],
       "clear": true,
-      "simT": 21.95,
+      "simT": 27.95,
       "grade": "den/night/*",
-      "mean": 0.174,
-      "dark": 0.15,
+      "mean": 0.158,
+      "dark": 0.26,
       "verdict": "ok",
       "rgb": [
-        95.513,
-        31.854,
-        11.774
+        90.348,
+        27.677,
+        12.711
       ],
-      "bytes": 296599
+      "bytes": 288050
     },
     "sg_night_rain_m04_start": {
       "view": "sg_night_rain",
@@ -681,6 +681,102 @@
         41.314
       ],
       "bytes": 192066
+    },
+    "den_east_hatch_grate": {
+      "view": "den_east",
+      "pose": "hatch_grate",
+      "region": "den",
+      "cam": [
+        2.538,
+        0.253,
+        -1.696
+      ],
+      "dir": [
+        0.681,
+        0.025,
+        0.731
+      ],
+      "rat": [
+        3,
+        0,
+        -1.2
+      ],
+      "clear": true,
+      "simT": 15.633,
+      "grade": "den/night/*",
+      "mean": 0.174,
+      "dark": 0.23,
+      "verdict": "ok",
+      "rgb": [
+        54.854,
+        42.173,
+        29.813
+      ],
+      "bytes": 213379
+    },
+    "den_east_hatch": {
+      "view": "den_east",
+      "pose": "hatch",
+      "region": "den",
+      "cam": [
+        3.358,
+        0.219,
+        -0.842
+      ],
+      "dir": [
+        0.932,
+        0.087,
+        0.352
+      ],
+      "rat": [
+        4,
+        0,
+        -0.6
+      ],
+      "clear": true,
+      "simT": 16.317,
+      "grade": "den/night/*",
+      "mean": 0.21,
+      "dark": 0.06,
+      "verdict": "ok",
+      "rgb": [
+        53.999,
+        54.746,
+        35.641
+      ],
+      "bytes": 206029
+    },
+    "den_east_grate_pool": {
+      "view": "den_east",
+      "pose": "grate_pool",
+      "region": "den",
+      "cam": [
+        3.007,
+        0.32,
+        -0.727
+      ],
+      "dir": [
+        0.595,
+        -0.086,
+        0.799
+      ],
+      "rat": [
+        3.4,
+        0,
+        -0.2
+      ],
+      "clear": true,
+      "simT": 17,
+      "grade": "den/night/*",
+      "mean": 0.222,
+      "dark": 0.13,
+      "verdict": "ok",
+      "rgb": [
+        59.834,
+        56.573,
+        42.418
+      ],
+      "bytes": 196891
     }
   }
 }

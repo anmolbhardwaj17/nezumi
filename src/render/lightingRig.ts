@@ -63,6 +63,9 @@ export function patchSpotLightLoop(chunk: string): string {
 // Before any material compiles (this module is imported by the render system).
 THREE.ShaderChunk.lights_fragment_begin = patchSpotLightLoop(patchPointLightLoop(THREE.ShaderChunk.lights_fragment_begin));
 
+/** Default reach of the follow fill (m); a region's look may shorten it (`LightingPreset.fillDistance`, P2B-019). */
+export const FILL_DISTANCE = 4;
+
 /** Readability light placement around the rat (m): fill height; rim height, distance behind and to the side. */
 const FILL_HEIGHT = 0.45;
 const RIM_HEIGHT = 0.3;
@@ -117,7 +120,7 @@ export class LightingRig {
   readonly hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
   readonly key = new THREE.DirectionalLight(0xffffff, 1);
   /** Readability lights that follow the rat: soft fill on the camera side, cool rim on the far side. No shadows, no visible source. */
-  readonly fill = new THREE.PointLight(0xffffff, 0, 4, READABILITY_DECAY);
+  readonly fill = new THREE.PointLight(0xffffff, 0, FILL_DISTANCE, READABILITY_DECAY);
   readonly rim = new THREE.PointLight(0xffffff, 0, 4, READABILITY_DECAY);
   readonly fog = new THREE.FogExp2(0x000000, 0.05);
   private readonly sky: THREE.Mesh;
@@ -202,6 +205,7 @@ export class LightingRig {
     this.fill.color.copy(this.fillPreset);
     if (this.probeFill) this.fill.color.copy(this.probeFill.color);
     this.fill.visible = p.fillIntensity > 0;
+    this.fill.distance = p.fillDistance ?? FILL_DISTANCE;
     this.rimPreset.setHex(p.rimColor);
     this.rim.color.copy(this.probeFill ? this.probeFill.rimColor : this.rimPreset);
     this.rim.visible = p.rimIntensity > 0;

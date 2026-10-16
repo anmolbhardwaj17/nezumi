@@ -66,6 +66,11 @@ export interface LightingPreset {
   fillIntensity: number;
   rimColor: number;
   rimIntensity: number;
+  /**
+   * P2B-019: reach of the follow fill (m, its point light `distance`; default 4). A region's look pass shortens it so the
+   * fill lights the rat and the floor round it but no longer lifts the walls across the room (render only).
+   */
+  fillDistance?: number;
 }
 
 export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
@@ -187,6 +192,8 @@ export interface RegionLook {
   bloomScale?: number;
   fillScale?: number;
   vignette?: number;
+  /** Reach of the follow fill in meters (`LightingPreset.fillDistance`): shorter keeps the walls in their own falloff. */
+  fillReach?: number;
 }
 
 /** The look with a region's `RegionLook` laid over it (pure; day and flashback looks come back unchanged). */
@@ -200,6 +207,7 @@ export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): 
   if (r.bloomScale !== undefined) l.bloomIntensity *= r.bloomScale;
   if (r.fillScale !== undefined) l.fillIntensity *= r.fillScale;
   if (r.vignette !== undefined) l.vignette = r.vignette;
+  if (r.fillReach !== undefined) l.fillDistance = r.fillReach;
   return { ...look, lighting: l };
 }
 
