@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T11:07:25.692Z",
+  "updated": "2026-10-16T11:21:44.544Z",
   "phases": [
     {
       "id": "P0",
@@ -7417,11 +7417,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-14T15:58:05.216Z",
-      "started": "2026-10-16T10:15:11.650Z"
+      "started": "2026-10-16T10:15:11.650Z",
+      "done": "2026-10-16T11:21:44.488Z",
+      "summary": "drips.ts (instanced drops, splash rings, positioned sfx_drip_* takes), SteamPool lit by scene lights, lensDrops.ts (heavy rain and storm, edge drops slide and fade, screen distortion), caps per preset in quality.ts (Low at most 30 percent of High), settings v5 'Camera raindrops' (off on Low and under reduced motion), region('particles') probe, 4 scenarios. Verifier on eeb9b4b: drip and ring under the pane at play distance, lit kitchen and alley vent steam, lens drops in alley heavy rain, none in clear, settings scenarios ok, caps held over 10 s, worst own work 9 ms, shotengai 216 calls (down from 226), 2248 tests, quick OK, M05 M09 ok, no new WARN.",
+      "commit": "9a8411f"
     },
     {
       "id": "P2B-026",
@@ -7662,7 +7665,8 @@
         "From P2B-019 verifier: the M01 corner poses (ladder, spawn_nest, shrine) and clan_row change only 7.5 to 8.6 of 255 and read 'a bit darker'; consider more fill falloff on the corner and ladder walls. Darkest den shots sit at WARN (culvert 0.072, pier_arch_close 0.074, campipe 0.064 to 0.094, camera_den corners 0.082 to 0.088).",
         "From P2B-022: back_alley High gpuCost 6.72 ms vs before_v2 4.70 (over +1.5; HEAD was already 6.50 from AO and SSR); High budgets per region need a decision in the final proof. ba_look_tv 0.065 WARN (was FAIL).",
         "From P2B-023 verifier: the den teal grate pool is muted against the original P2B-019 after set (38f3d65); the drift came in with P2B-021 or P2B-022 (shared look or grade code), check it in the final proof. conn_up_slab has a stepped camera-wall dither patch (pre-existing). s8 rain streaks are thin and uniform; beam cone edge steps 11 to 20 levels.",
-        "From P2B-024 verifier: dawn motes sit only 1.3 m+ up the shutters (add a low band); kitchen window shaft and fridge fan very faint; the sodium lamp cone reads as haze; shotengai Medium volumes GPU +0.26 to 0.37 of the 0.4 cap, recheck after P2B-025 drips and steam."
+        "From P2B-024 verifier: dawn motes sit only 1.3 m+ up the shutters (add a low band); kitchen window shaft and fridge fan very faint; the sodium lamp cone reads as haze; shotengai Medium volumes GPU +0.26 to 0.37 of the 0.4 cap, recheck after P2B-025 drips and steam.",
+        "From P2B-025 verifier: the shotengai pane trickle is one thin straight bright line (reads as a wire; dim, bead or wobble it, drips.ts:202); kitchen steam very faint; lens drops cluster on the left with hard edges."
       ],
       "created": "2026-10-14T15:58:05.216Z"
     },
