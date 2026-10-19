@@ -271,6 +271,37 @@
       "created": "2026-10-14T17:17:38.633Z",
       "batch": "B9-ch2-music",
       "promptAt": "2026-10-14T17:17:38.670Z"
+    },
+    {
+      "id": "mus_rat_fight",
+      "desc": "Chapter 2 rat fight loop",
+      "prompt": "Fast tense instrumental loop, driving taiko and low shamisen with scratchy percussion, neon noir, 140 bpm, no vocals, 60 seconds, seamless loop.",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "fighting, urgent",
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.790Z",
+      "batch": "B33-ch2-music",
+      "promptAt": "2026-10-19T21:52:25.828Z"
+    },
+    {
+      "id": "mus_ch2_finale_sting",
+      "desc": "Chapter 2 finale sting",
+      "prompt": "A short dramatic sting: a taiko hit, a dark shamisen run and a low brass swell, then silence, neon noir, no vocals, 8 seconds, one-shot.",
+      "duration_s": 8,
+      "loop": false,
+      "mood": "dread, reveal",
+      "used_by": [
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.867Z",
+      "batch": "B33-ch2-music",
+      "promptAt": "2026-10-19T21:52:25.904Z"
     }
   ]
 }

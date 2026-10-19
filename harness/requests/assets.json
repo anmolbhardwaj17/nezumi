@@ -10159,6 +10159,236 @@
         "fit": "pending",
         "fitNote": "scene check on art bench; materials entries being added in P2B-099"
       }
+    },
+    {
+      "id": "icon_health_pip_full",
+      "kind": "icon",
+      "intent": "HUD health pip, full (Chapter 2 health)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a single small rat-paw shaped heart pip, solid lantern red with one bone white highlight, plump and readable at small size, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_health_pip_full.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "M16",
+        "M17",
+        "M20",
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B30-ch2-hud-icons",
+      "created": "2026-10-19T21:52:24.542Z"
+    },
+    {
+      "id": "icon_health_pip_empty",
+      "kind": "icon",
+      "intent": "HUD health pip, empty (Chapter 2 health)",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, the same small rat-paw shaped heart pip but hollow, only a thick ink outline with a dark gray empty inside and a faint red edge, readable at small size, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_health_pip_empty.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "M16",
+        "M17",
+        "M20",
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B30-ch2-hud-icons",
+      "created": "2026-10-19T21:52:24.584Z"
+    },
+    {
+      "id": "icon_hook_point",
+      "kind": "icon",
+      "intent": "Thread-Line hook point marker shown on a hook",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small round ring-and-hook anchor marker, bone white metal ring with a neon cyan glow outline and a tiny curved hook, simple and bold, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_hook_point.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M18",
+        "gadoshita",
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B30-ch2-hud-icons",
+      "created": "2026-10-19T21:52:24.624Z"
+    },
+    {
+      "id": "icon_gas_warning",
+      "kind": "icon",
+      "intent": "HUD warning for exterminator gas cloud",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a drifting sickly green-yellow gas cloud with a small bone white swirl and three sodium orange warning dashes around it, bold and simple, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_gas_warning.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M16",
+        "M17",
+        "back_alley",
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B30-ch2-hud-icons",
+      "created": "2026-10-19T21:52:24.666Z"
+    },
+    {
+      "id": "icon_heat_warning",
+      "kind": "icon",
+      "intent": "HUD warning for grill heat zone",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a red-orange flame above a glowing charcoal glow line, lantern red and sodium orange, with a bone white highlight on the flame, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_heat_warning.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M12",
+        "M16",
+        "gadoshita",
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B30-ch2-hud-icons",
+      "created": "2026-10-19T21:52:24.705Z"
+    },
+    {
+      "id": "icon_cctv_eye",
+      "kind": "icon",
+      "intent": "HUD eye for a CCTV camera that can see you",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small dome security camera with one large round neon cyan lens eye in the center and a short sweeping view wedge beside it, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_cctv_eye.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M18",
+        "M20",
+        "shotengai",
+        "hud"
+      ],
+      "priority": 1,
+      "batch": "B30-ch2-hud-icons",
+      "created": "2026-10-19T21:52:24.747Z"
+    },
+    {
+      "id": "tex_exterminator_suit_print",
+      "kind": "texture",
+      "intent": "Kujo Pest Control exterminator suit fabric, worn print",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, pale gray-green hazmat coverall fabric with a faint repeated pattern of small abstract yellow hazard chevrons and tiny round marks, stitched seams, light chemical stains spread evenly, matte, even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_exterminator_suit_print.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M16",
+        "M17",
+        "back_alley"
+      ],
+      "priority": 2,
+      "batch": "B31-ch2-textures-decals",
+      "created": "2026-10-19T21:52:24.799Z"
+    },
+    {
+      "id": "decal_bait_box_label",
+      "kind": "decal",
+      "intent": "Label sticker on a poison bait box (suggested size 0.2 m)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a small square warning label stuck on a cardboard bait box, yellow and black diagonal hazard stripes around a plain red circle with a rat silhouette, peeling corners and grime, no readable writing, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_bait_box_label.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M16",
+        "back_alley"
+      ],
+      "priority": 2,
+      "batch": "B31-ch2-textures-decals",
+      "created": "2026-10-19T21:52:24.839Z"
     }
   ]
 }

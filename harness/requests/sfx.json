@@ -3559,6 +3559,198 @@
       ],
       "priority": 3,
       "created": "2026-10-16T14:25:17.222Z"
+    },
+    {
+      "id": "sfx_rat_lunge",
+      "desc": "rat lunge bite",
+      "prompt": "A tiny rat lunging forward with a quick snapping bite: a short sharp whoosh then a dry teeth click and a small squeak, close, dry, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:24.879Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:24.917Z"
+    },
+    {
+      "id": "sfx_rat_squeal_windup",
+      "desc": "rat squeal wind-up telegraph",
+      "prompt": "A large angry rat rearing back with a rising shrill squeal and a rasp of breath, close, dry, 0.8 seconds, one-shot.",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:24.954Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:24.993Z"
+    },
+    {
+      "id": "sfx_steel_ball_spill",
+      "desc": "steel ball box spill",
+      "prompt": "A box of about forty small steel pachinko balls spilling onto a hard floor: a burst of bright metallic clinks that scatter and fade, medium distance, slightly reverberant, 2.5 seconds, one-shot.",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M11",
+        "pachinko"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.032Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.070Z"
+    },
+    {
+      "id": "sfx_steel_ball_roll_loop",
+      "desc": "steel balls rolling loop",
+      "prompt": "Many small steel balls rolling and trickling across a hard floor with soft occasional clicks, close, dry, 4 seconds, seamless loop.",
+      "duration_s": 4,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M11",
+        "pachinko"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.106Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.141Z"
+    },
+    {
+      "id": "sfx_ball_box_knock",
+      "desc": "ball box knock",
+      "prompt": "A plastic pachinko ball box knocked over: a hollow plastic thud and a rattle of a few steel balls inside, close, dry, 1 second, one-shot.",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M11",
+        "pachinko"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.178Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.216Z"
+    },
+    {
+      "id": "sfx_cable_gnaw_spark",
+      "desc": "cctv cable gnaw spark",
+      "prompt": "A rat gnawing through a thin plastic cable: a short rubbery chewing crunch ending in a crackling electric spark and a small pop, close, dry, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M18",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.253Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.291Z"
+    },
+    {
+      "id": "sfx_rat_cough",
+      "desc": "rat cough in gas",
+      "prompt": "A tiny rat coughing and wheezing twice with a raspy squeak, close, dry, 1.2 seconds, one-shot.",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M16",
+        "back_alley"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.330Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.365Z"
+    },
+    {
+      "id": "sfx_grill_sizzle_burst",
+      "desc": "grill sizzle burst",
+      "prompt": "A hot charcoal grill flaring up: a sudden loud sizzle with a short crackle of fat hitting coals and a puff of fire, medium distance, dry, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M12",
+        "gadoshita"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.407Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.447Z"
+    },
+    {
+      "id": "sfx_train_shake_rattle",
+      "desc": "train overhead shake rattle",
+      "prompt": "Loose small objects like bottles, cans and chopsticks rattling on a shelf under a passing elevated train, with a low rumble beneath, medium distance, reverberant, 5 seconds, one-shot.",
+      "duration_s": 5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M12",
+        "gadoshita"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.485Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.522Z"
+    },
+    {
+      "id": "sfx_thread_line_fire",
+      "desc": "thread line fire",
+      "prompt": "A thin fishing line shot from a small launcher: a sharp quick zip, a light metal tick as a tiny hook latches, then a taut twang, close, dry, 0.7 seconds, one-shot.",
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M18",
+        "gadoshita"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.560Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.599Z"
+    },
+    {
+      "id": "sfx_cord_creak",
+      "desc": "cord creak under swing",
+      "prompt": "A thin hanging cord taking weight and creaking softly, with fibers stretching, close, dry, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M18",
+        "gadoshita"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.637Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.677Z"
+    },
+    {
+      "id": "sfx_rat_wall_kick_scuff",
+      "desc": "wall kick scuff",
+      "prompt": "A tiny rat kicking off a wall: a quick dry scuff of claws on concrete with a soft thud, close, dry, 0.4 seconds, one-shot.",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M18",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-19T21:52:25.715Z",
+      "batch": "B32-ch2-sfx",
+      "promptAt": "2026-10-19T21:52:25.751Z"
     }
   ]
 }

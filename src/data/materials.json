@@ -1,6 +1,7 @@
 {
   "_doc": "World size and surface parameters per image id. tile = meters of world surface covered by one repeat of the texture (rat is about 0.2 m long). roughness and metalness are dry values. wet = how it changes in rain (null = not wettable). normalScale is the strength of the ingested normal map. prop = a typical object this surface belongs to (the art bench puts it on one). decals: size = meters across the square image, surface = where it lies. Regions read this through src/data/materials.ts; change a number here, not in a region. roughnessRange, roughnessInvert, roughnessContrast and roughnessEdge (P2B-008) shape the roughness field ingest.mjs packs into the normal map's alpha (src/assets/roughnessField.ts): the field follows the albedo's luminance (invert: bright is smooth) plus edge wear (positive: grout and cracks rougher), stays inside the range and keeps `roughness` as its mean. Entries without them get a range of roughness -0.15 to +0.1. Change one and rerun `node harness/bin/ingest.mjs --roughness --id <id>`.",
   "textures": {
+    "tex_exterminator_suit_print": { "tile": 1, "roughness": 0.8, "metalness": 0, "wet": null, "normalScale": 0.2, "note": "exterminator suit fabric, repeat size 1 m; footsteps: cloth" },
     "tex_asphalt_wet": {
       "tile": 1.2,
       "roughness": 0.92,
@@ -849,6 +850,7 @@
     }
   },
   "decals": {
+    "decal_bait_box_label": { "size": 0.2, "surface": "ground", "roughness": 0.8, "note": "bait box label sticker, about 0.2 m" },
     "decal_puddle_oil": {
       "size": 0.5,
       "surface": "ground",
