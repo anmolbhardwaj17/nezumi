@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-19T21:55:36.750Z",
+  "updated": "2026-10-19T21:59:36.655Z",
   "phases": [
     {
       "id": "P0",
@@ -8190,11 +8190,15 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-10-19T21:55:44.047Z",
+      "done": "2026-10-19T21:59:36.509Z",
+      "summary": "M18 33 lines (Thread-Line, hachimaki from Denki), M20 30 lines (ambush, chase, dive), CH2.json +10 barks incl dobu_thief states, CH2_end.json 7 shots and 2 cards, dobu_thief voice profile, 80 voice lines. Verified: parse, validateCutscene [] (writer run), Gonzo line matches STORY.md, 0 voice missing, no em dashes, npm test 2386 pass.",
+      "commit": "5737bb7"
     },
     {
       "id": "P3-005",
@@ -8936,7 +8940,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end)."
+      ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 290
     },
@@ -8970,7 +8976,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Plan refs: 'task #13' in the desc is P3-015 (thief run), 'task #34' is P3-036 (the finale cutscene)."
+        "Plan refs: 'task #13' in the desc is P3-015 (thief run), 'task #34' is P3-036 (the finale cutscene).",
+        "P3-004 events for M20: rain_heavy, parlor_quiet, ambush, fight_open, group_combat_hint, group_combat_hint_2, grunt_down, thief_grab, thief_taunt_2, chase_rows, chase_alley, thief_lost, thief_regained, thief_dive, five_hits, detected, retry. Barks: taunt, fight_hit, grunt_hurt, thief_taunt, thief_shove."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 310
@@ -8996,7 +9003,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P3-004: CH2_end.json (7 shots, shots 1-2 back_alley.drain_entrance, 3-7 storm_drains.entrance_grate, night rain, music mus_ch2_finale_sting). Dobu-kai and Gonzo appear only as action text (no rat variants yet); cutscene_* events tie M20_180..280 lines to shots. Chapter 3 card has no image; add keyart_chapter3 if it exists."
+      ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 320
     },
