@@ -1039,3 +1039,9 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-20 03:20 order set: P3-019, P3-020, P3-021, P3-018, P3-022
 - 2026-10-20 03:20 phase P3 planned
 - 2026-10-20 03:20 P3 planned: 34 new P3 tasks (P3-003 to P3-036) plus P7-101; P2-024 split; GAME.md 'Chapter 2 systems' added.
+- 2026-10-20 03:21 [P3-001] start (attempt 1): barkId() hardcodes CH1_: make bark ids chapter-aware
+- 2026-10-20 03:21 [P3-008] start (attempt 1): Scheduled noise windows: trains overhead, roar zones and the shake
+- 2026-10-20 03:21 [P3-003] start (attempt 1): Chapter 2 core dialogue part 1: M11 camera, M16 flood story, M17 fight, trains and pickups
+- 2026-10-20 03:21 [P3-005] start (attempt 1): Chapter 2 core art and sound gap pass
+- 2026-10-20 03:24 [P3-005] done: Added 8 images (B30 HUD icons, B31 textures and decals), 12 sfx (B32), 2 music (B33); kept existing dobu portraits, pachinko carpet, thread-line icon, chase music and the rest. Wired tex_exterminator_suit_print and decal_bait_box_label in materials.json. Verified: requests parse, 0 bad prompts, no em dashes, typecheck and materials/artBench tests pass.
+- 2026-10-20 03:25 [P3-003] done: M11 +13 lines (camera, cigarette box), M16 +19 (pup lost to van, den flood scene, Tetsu never names Shiro), M17 +34 (combat tutorial, trains, smoke, heat, pickups), CH2_080 rewritten, M16_flood.json 5 shots, 10 Chapter 2 tips, 64 voice lines. Verified: all files parse, every cutscene line id exists in M16.json, 0 voice ids missing, no em dashes. Builder must emit the event names listed in the M11, M16 and M17 trigger comments.
