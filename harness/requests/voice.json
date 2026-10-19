@@ -210,6 +210,11 @@
       "speaker": "dobu_envoy",
       "name": "Dobu-kai Envoy",
       "profile": "Adult male voice, rough, slow and smug, rat speech in English."
+    },
+    {
+      "speaker": "dobu_thief",
+      "name": "Dobu-kai thief",
+      "profile": "Fast young adult voice, cocky and breathless, laughing taunts, street-gang rat, natural English with a rough accent."
     }
   ],
   "lines": [
@@ -4560,10 +4565,14 @@
     {
       "id": "vo_M18_010",
       "speaker": "denki",
-      "text": "Haru! Haru! I built a thing! A thread-line! You will love it!",
+      "text": "Haru! Haru! I built a thing! A Thread-Line! You will love it!",
       "direction": "very fast, high",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:32.869Z"
+      "updated": "2026-10-19T21:57:57.857Z",
+      "redo": {
+        "at": "2026-10-19T21:57:57.858Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_020",
@@ -4571,7 +4580,7 @@
       "text": "You say that before every thing.",
       "direction": "dry, fond",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:32.911Z"
+      "updated": "2026-10-19T21:57:57.893Z"
     },
     {
       "id": "vo_M18_030",
@@ -4579,31 +4588,43 @@
       "text": "This time I am correct! Probably!",
       "direction": "very fast, giggling",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:32.950Z"
+      "updated": "2026-10-19T21:57:57.931Z"
     },
     {
       "id": "vo_M18_040",
       "speaker": "denki",
-      "text": "Spool, grapple hook, tension spring. You hold the line, you swing. No big deal.",
+      "text": "Spool, hook, spring. Throw the hook, hold on, and the line carries you.",
       "direction": "fast, technical",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.002Z"
+      "updated": "2026-10-19T21:57:57.968Z",
+      "redo": {
+        "at": "2026-10-19T21:57:57.969Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_050",
       "speaker": "ginko",
-      "text": "No fear, no falls. Test it on the laundry line first.",
+      "text": "Zip lines for going fast. Hooks for going up. Test it on the laundry line.",
       "direction": "calm",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.041Z"
+      "updated": "2026-10-19T21:57:58.006Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.006Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_060",
       "speaker": "denki",
-      "text": "Ride the laundry line! The rope handles ninety percent of the friction!",
+      "text": "Clip on and ride the laundry line! It is a zip line, it pulls you along!",
       "direction": "fast",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.081Z"
+      "updated": "2026-10-19T21:57:58.042Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.042Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_070",
@@ -4611,151 +4632,223 @@
       "text": "Whoa, whoa, whoa!",
       "direction": "yelling, delighted",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.123Z"
+      "updated": "2026-10-19T21:57:58.076Z"
     },
     {
       "id": "vo_M18_080",
       "speaker": "denki",
-      "text": "Aim at the AC hook, and let the line do the pulling!",
+      "text": "See that AC hook? Aim, throw, and let the line do the pulling!",
       "direction": "fast, high",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.162Z"
+      "updated": "2026-10-19T21:57:58.110Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.111Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_090",
       "speaker": "denki",
-      "text": "Oh no, oh no. That was within tolerances!",
-      "direction": "fast, sheepish",
+      "text": "Swing! Let go at the top! Trust the spring!",
+      "direction": "fast, cheering",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.205Z"
+      "updated": "2026-10-19T21:57:58.145Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.145Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_100",
-      "speaker": "denki",
-      "text": "It works! It actually works! I should write that down.",
-      "direction": "very fast, thrilled",
+      "speaker": "haru",
+      "text": "Trust the spring. Trust the spring.",
+      "direction": "breathless, laughing",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.251Z"
+      "updated": "2026-10-19T21:57:58.180Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.180Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_110",
       "speaker": "denki",
-      "text": "Now I need three parts. A spring, an LED bead and a wire coil. All up on the arcade roof.",
-      "direction": "fast",
+      "text": "Oh no, oh no. That was within tolerances!",
+      "direction": "fast, sheepish",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.295Z"
+      "updated": "2026-10-19T21:57:58.215Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.216Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_120",
-      "speaker": "ginko",
-      "text": "The roof walkway. High and exposed. Be careful.",
-      "direction": "calm, warning",
+      "speaker": "denki",
+      "text": "It works! It actually works! I should write that down.",
+      "direction": "very fast, thrilled",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.336Z"
+      "updated": "2026-10-19T21:57:58.249Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.250Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_130",
-      "speaker": "haru",
-      "text": "One spring. Bouncy.",
-      "direction": "whisper, pleased",
+      "speaker": "denki",
+      "text": "Now I need three parts: a spring, an LED bead, a wire coil. All up on the arcade roof.",
+      "direction": "fast",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.373Z"
+      "updated": "2026-10-19T21:57:58.285Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.285Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_140",
-      "speaker": "haru",
-      "text": "LED bead. Shiny. Karasu would trade a feather for this.",
-      "direction": "whisper",
+      "speaker": "ginko",
+      "text": "The roof walkway. High and exposed. Use the hooks.",
+      "direction": "calm, warning",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.416Z"
+      "updated": "2026-10-19T21:57:58.321Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.322Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_150",
       "speaker": "haru",
-      "text": "Wire coil. That is the last one.",
-      "direction": "pleased",
+      "text": "One spring. Bouncy.",
+      "direction": "whisper, pleased",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.458Z"
+      "updated": "2026-10-19T21:57:58.357Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.358Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_160",
-      "speaker": "ginko",
-      "text": "A maintenance worker is checking the roof lights. Stay out of his beam.",
-      "direction": "low",
+      "speaker": "haru",
+      "text": "LED bead. Shiny. Karasu would trade a feather for this.",
+      "direction": "whisper",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.496Z"
+      "updated": "2026-10-19T21:57:58.393Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.393Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_170",
-      "speaker": "ginko",
-      "text": "He turns your way. Down, behind the vent.",
-      "direction": "sharp, low",
+      "speaker": "haru",
+      "text": "Wire coil. That is the last one.",
+      "direction": "pleased",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.536Z"
+      "updated": "2026-10-19T21:57:58.428Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.428Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_180",
       "speaker": "ginko",
-      "text": "All three. Back to Denki.",
-      "direction": "calm",
+      "text": "A maintenance worker is checking the roof lights. Stay out of his beam.",
+      "direction": "low",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.575Z"
+      "updated": "2026-10-19T21:57:58.462Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.462Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_190",
-      "speaker": "denki",
-      "text": "The spring, the bead, the coil! Give them here, give them here!",
-      "direction": "very fast, breathless",
+      "speaker": "ginko",
+      "text": "He turns your way. Down, behind the vent.",
+      "direction": "sharp, low",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.615Z"
+      "updated": "2026-10-19T21:57:58.496Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.496Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_200",
-      "speaker": "denki",
-      "text": "Thread-line, upgraded. Do not sell it to Karasu.",
-      "direction": "fast, laughing",
+      "speaker": "ginko",
+      "text": "He is past. Go, quietly.",
+      "direction": "calm, low",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.654Z"
+      "updated": "2026-10-19T21:57:58.531Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.532Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_210",
-      "speaker": "haru",
-      "text": "Never. Probably.",
-      "direction": "light, grinning",
+      "speaker": "ginko",
+      "text": "All three. Back to Denki.",
+      "direction": "calm",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.693Z"
+      "updated": "2026-10-19T21:57:58.566Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.567Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_220",
       "speaker": "denki",
-      "text": "No falls! The legend of Haru grows.",
-      "direction": "fast, delighted",
+      "text": "The spring, the bead, the coil! Give them here, give them here!",
+      "direction": "very fast, breathless",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.731Z"
+      "updated": "2026-10-19T21:57:58.602Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.602Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_230",
-      "speaker": "ginko",
-      "text": "He saw you. Find shade and wait.",
-      "direction": "sharp, low",
+      "speaker": "denki",
+      "text": "Thread-Line, upgraded. Do not sell it to Karasu.",
+      "direction": "fast, laughing",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.772Z"
+      "updated": "2026-10-19T21:57:58.639Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.640Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_240",
-      "speaker": "denki",
-      "text": "Again, again! Data is data!",
-      "direction": "very fast",
+      "speaker": "haru",
+      "text": "Never. Probably.",
+      "direction": "light, grinning",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.811Z"
+      "updated": "2026-10-19T21:57:58.676Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.677Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M18_250",
       "speaker": "denki",
-      "text": "The line likes a clean angle. Think of the angle!",
-      "direction": "fast, helpful",
+      "text": "Oh, and Obaa Miso left this for you. A hachimaki. For luck, she says.",
+      "direction": "fast, warm",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.851Z"
+      "updated": "2026-10-19T21:57:58.712Z",
+      "redo": {
+        "at": "2026-10-19T21:57:58.713Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_bark_maintenance_rain",
@@ -4763,7 +4856,7 @@
       "text": "Ame ga furu na.",
       "direction": "low, tired mutter, Japanese only",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.888Z"
+      "updated": "2026-10-19T21:57:58.973Z"
     },
     {
       "id": "vo_M18_b02",
@@ -4771,7 +4864,7 @@
       "text": "Yare yare.",
       "direction": "sigh, tired, Japanese only",
       "mission": "M18",
-      "updated": "2026-10-08T12:25:33.927Z"
+      "updated": "2026-10-19T21:57:59.007Z"
     },
     {
       "id": "vo_M19_010",
@@ -5027,7 +5120,7 @@
       "text": "A routine drop at the Golden Dragon. Same route as before.",
       "direction": "calm",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.212Z"
+      "updated": "2026-10-19T21:57:59.043Z"
     },
     {
       "id": "vo_M20_020",
@@ -5035,7 +5128,7 @@
       "text": "Machines, duct, bagman. I know it.",
       "direction": "light",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.252Z"
+      "updated": "2026-10-19T21:57:59.079Z"
     },
     {
       "id": "vo_M20_030",
@@ -5043,7 +5136,7 @@
       "text": "Which is why I do not like it. Eyes open.",
       "direction": "low, uneasy",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.293Z"
+      "updated": "2026-10-19T21:57:59.115Z"
     },
     {
       "id": "vo_M20_040",
@@ -5051,7 +5144,7 @@
       "text": "This rain is going to wash the whole city away.",
       "direction": "awed, uneasy",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.334Z"
+      "updated": "2026-10-19T21:57:59.150Z"
     },
     {
       "id": "vo_M20_050",
@@ -5059,7 +5152,7 @@
       "text": "Staff room next. Go in the usual way.",
       "direction": "calm",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.374Z"
+      "updated": "2026-10-19T21:57:59.184Z"
     },
     {
       "id": "vo_M20_060",
@@ -5067,7 +5160,7 @@
       "text": "The floor is empty. Where are the staff?",
       "direction": "tense",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.416Z"
+      "updated": "2026-10-19T21:57:59.220Z"
     },
     {
       "id": "vo_M20_070",
@@ -5075,7 +5168,7 @@
       "text": "Surprise, runner. Nice delivery you have there.",
       "direction": "rough, male, amused",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.466Z"
+      "updated": "2026-10-19T21:57:59.257Z"
     },
     {
       "id": "vo_M20_080",
@@ -5083,7 +5176,7 @@
       "text": "Dobu-kai! They knew I was coming!",
       "direction": "shout, tense",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.507Z"
+      "updated": "2026-10-19T21:57:59.293Z"
     },
     {
       "id": "vo_M20_090",
@@ -5091,7 +5184,7 @@
       "text": "Three of them. Fight smart or run. Choose now.",
       "direction": "sharp, urgent",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.565Z"
+      "updated": "2026-10-19T21:57:59.328Z"
     },
     {
       "id": "vo_M20_100",
@@ -5099,7 +5192,7 @@
       "text": "Do not stand where all three can reach you. Move.",
       "direction": "sharp, teacherly",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.607Z"
+      "updated": "2026-10-19T21:57:59.364Z"
     },
     {
       "id": "vo_M20_110",
@@ -5107,7 +5200,7 @@
       "text": "Got it! Run, boys, run!",
       "direction": "rough, male, triumphant",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.683Z"
+      "updated": "2026-10-19T21:57:59.470Z"
     },
     {
       "id": "vo_M20_120",
@@ -5115,7 +5208,7 @@
       "text": "My capsule! Hey!",
       "direction": "shout",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.727Z"
+      "updated": "2026-10-19T21:57:59.503Z"
     },
     {
       "id": "vo_M20_130",
@@ -5123,7 +5216,7 @@
       "text": "He is heading out the back. After him. Do not lose him.",
       "direction": "sharp, urgent",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.772Z"
+      "updated": "2026-10-19T21:57:59.537Z"
     },
     {
       "id": "vo_M20_140",
@@ -5131,7 +5224,7 @@
       "text": "Machines, machines, machines!",
       "direction": "breathless",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.826Z"
+      "updated": "2026-10-19T21:57:59.573Z"
     },
     {
       "id": "vo_M20_150",
@@ -5139,7 +5232,7 @@
       "text": "He is fast, but you are faster. Do not stop.",
       "direction": "sharp",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.872Z"
+      "updated": "2026-10-19T21:57:59.611Z"
     },
     {
       "id": "vo_M20_160",
@@ -5147,7 +5240,7 @@
       "text": "He went into the drain!",
       "direction": "shouting, breathless",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.913Z"
+      "updated": "2026-10-19T21:57:59.749Z"
     },
     {
       "id": "vo_M20_170",
@@ -5155,7 +5248,7 @@
       "text": "Five hits. Remarkable.",
       "direction": "rare smile audible, impressed",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.954Z"
+      "updated": "2026-10-19T21:57:59.783Z"
     },
     {
       "id": "vo_M20_180",
@@ -5163,7 +5256,7 @@
       "text": "Who... who are you?",
       "direction": "small, shaken",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:35.999Z"
+      "updated": "2026-10-19T21:57:59.818Z"
     },
     {
       "id": "vo_M20_190",
@@ -5171,7 +5264,7 @@
       "text": "So this is the courier. Smaller than I thought.",
       "direction": "very deep, booming, wet growl, amused",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.038Z"
+      "updated": "2026-10-19T21:57:59.854Z"
     },
     {
       "id": "vo_M20_200",
@@ -5179,7 +5272,7 @@
       "text": "Tell the old man the gutters belong to the Dobu-kai now.",
       "direction": "very deep, slow, menacing, wet growl",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.078Z"
+      "updated": "2026-10-19T21:57:59.893Z"
     },
     {
       "id": "vo_M20_210",
@@ -5187,7 +5280,7 @@
       "text": "He took the capsule. And the gutters.",
       "direction": "low, shaken",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.121Z"
+      "updated": "2026-10-19T21:57:59.929Z"
     },
     {
       "id": "vo_M20_220",
@@ -5195,7 +5288,7 @@
       "text": "Come home. Tetsu must hear this tonight.",
       "direction": "serious, quiet",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.164Z"
+      "updated": "2026-10-19T21:57:59.964Z"
     },
     {
       "id": "vo_M20_230",
@@ -5203,7 +5296,7 @@
       "text": "Do not stay in the open. Get out of reach.",
       "direction": "sharp, low",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.208Z"
+      "updated": "2026-10-19T21:58:00.001Z"
     },
     {
       "id": "vo_M20_240",
@@ -5211,7 +5304,7 @@
       "text": "Not this time, Dobu-kai.",
       "direction": "determined, low",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.248Z"
+      "updated": "2026-10-19T21:58:00.036Z"
     },
     {
       "id": "vo_M20_250",
@@ -5219,7 +5312,7 @@
       "text": "You do not have time to rest. Move.",
       "direction": "quiet, urgent",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.287Z"
+      "updated": "2026-10-19T21:58:00.072Z"
     },
     {
       "id": "vo_bark_dobu_nowhere",
@@ -5227,7 +5320,7 @@
       "text": "Nowhere to run!",
       "direction": "rough, male, shouting",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.331Z"
+      "updated": "2026-10-19T21:58:00.212Z"
     },
     {
       "id": "vo_bark_dobu_bite",
@@ -5235,7 +5328,7 @@
       "text": "Bite him!",
       "direction": "rough, female, shouting",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.372Z"
+      "updated": "2026-10-19T21:58:00.247Z"
     },
     {
       "id": "vo_bark_dobu_thief_catch",
@@ -5243,7 +5336,7 @@
       "text": "Catch me if you can!",
       "direction": "fast, cocky, laughing",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.418Z"
+      "updated": "2026-10-19T21:58:00.283Z"
     },
     {
       "id": "vo_bark_dobu_thief_slow",
@@ -5251,7 +5344,7 @@
       "text": "Too slow, runner!",
       "direction": "fast, cocky, breathless",
       "mission": "M20",
-      "updated": "2026-10-08T12:25:36.461Z"
+      "updated": "2026-10-19T21:58:00.318Z"
     },
     {
       "id": "vo_bark_staff_suspicious",
@@ -16208,6 +16301,198 @@
       "direction": "slurred, happy, Japanese only",
       "mission": "M17",
       "updated": "2026-10-19T21:54:52.116Z"
+    },
+    {
+      "id": "vo_M18_260",
+      "speaker": "haru",
+      "text": "A hachimaki! Do I look serious?",
+      "direction": "proud, grinning",
+      "mission": "M18",
+      "updated": "2026-10-19T21:57:58.752Z"
+    },
+    {
+      "id": "vo_M18_270",
+      "speaker": "denki",
+      "text": "You look like a noodle. A brave noodle.",
+      "direction": "fast, giggling",
+      "mission": "M18",
+      "updated": "2026-10-19T21:57:58.788Z"
+    },
+    {
+      "id": "vo_M18_280",
+      "speaker": "denki",
+      "text": "No falls! The legend of Haru grows.",
+      "direction": "fast, delighted",
+      "mission": "M18",
+      "updated": "2026-10-19T21:57:58.826Z"
+    },
+    {
+      "id": "vo_M18_290",
+      "speaker": "ginko",
+      "text": "He saw you. Find shade and wait.",
+      "direction": "sharp, low",
+      "mission": "M18",
+      "updated": "2026-10-19T21:57:58.862Z"
+    },
+    {
+      "id": "vo_M18_300",
+      "speaker": "denki",
+      "text": "Again, again! Data is data!",
+      "direction": "very fast",
+      "mission": "M18",
+      "updated": "2026-10-19T21:57:58.899Z"
+    },
+    {
+      "id": "vo_M18_310",
+      "speaker": "denki",
+      "text": "The line likes a clean angle. Think of the angle!",
+      "direction": "fast, helpful",
+      "mission": "M18",
+      "updated": "2026-10-19T21:57:58.936Z"
+    },
+    {
+      "id": "vo_M20_105",
+      "speaker": "ginko",
+      "text": "Back to a wall. Take them one at a time.",
+      "direction": "sharp, teacherly",
+      "mission": "M20",
+      "updated": "2026-10-19T21:57:59.400Z"
+    },
+    {
+      "id": "vo_M20_106",
+      "speaker": "haru",
+      "text": "One down! Two to go!",
+      "direction": "breathless, fierce",
+      "mission": "M20",
+      "updated": "2026-10-19T21:57:59.436Z"
+    },
+    {
+      "id": "vo_M20_152",
+      "speaker": "haru",
+      "text": "Where did he go? I lost him!",
+      "direction": "breathless",
+      "mission": "M20",
+      "updated": "2026-10-19T21:57:59.646Z"
+    },
+    {
+      "id": "vo_M20_154",
+      "speaker": "ginko",
+      "text": "Listen. Pull tabs rattle. Follow the sound.",
+      "direction": "low, calm",
+      "mission": "M20",
+      "updated": "2026-10-19T21:57:59.682Z"
+    },
+    {
+      "id": "vo_M20_156",
+      "speaker": "haru",
+      "text": "Got you in sight!",
+      "direction": "breathless, determined",
+      "mission": "M20",
+      "updated": "2026-10-19T21:57:59.716Z"
+    },
+    {
+      "id": "vo_M20_260",
+      "speaker": "haru",
+      "text": "Come back! That is not yours!",
+      "direction": "shouting, breathless",
+      "mission": "M20",
+      "updated": "2026-10-19T21:58:00.107Z"
+    },
+    {
+      "id": "vo_M20_270",
+      "speaker": "haru",
+      "text": "Black water. He is gone.",
+      "direction": "small, shaken",
+      "mission": "M20",
+      "updated": "2026-10-19T21:58:00.142Z"
+    },
+    {
+      "id": "vo_M20_280",
+      "speaker": "gonzo",
+      "text": "You run well. Not well enough.",
+      "direction": "very deep, slow, wet growl",
+      "mission": "M20",
+      "updated": "2026-10-19T21:58:00.178Z"
+    },
+    {
+      "id": "vo_bark_dobu_thief_suspicious",
+      "speaker": "dobu_thief",
+      "text": "Huh? Who is there?",
+      "direction": "fast, cocky suspicious, rat speech",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.353Z"
+    },
+    {
+      "id": "vo_bark_dobu_thief_investigating",
+      "speaker": "dobu_thief",
+      "text": "Come on out, runner.",
+      "direction": "fast, cocky investigating, rat speech",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.388Z"
+    },
+    {
+      "id": "vo_bark_dobu_thief_alert",
+      "speaker": "dobu_thief",
+      "text": "Found you! Get him!",
+      "direction": "fast, cocky alert, rat speech",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.426Z"
+    },
+    {
+      "id": "vo_bark_dobu_thief_lost",
+      "speaker": "dobu_thief",
+      "text": "Where did he go?",
+      "direction": "fast, cocky lost, rat speech",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.460Z"
+    },
+    {
+      "id": "vo_bark_dobu_thief_back_to_work",
+      "speaker": "dobu_thief",
+      "text": "Fine. Keep your eyes open.",
+      "direction": "fast, cocky back_to_work, rat speech",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.493Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_taunt",
+      "speaker": "dobu_grunt",
+      "text": "Nice cheese, runner. Is it yours?",
+      "direction": "rough, male, amused",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.527Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_fight",
+      "speaker": "dobu_grunt",
+      "text": "Get him! Bite his tail!",
+      "direction": "rough, shouting",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.564Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_hurt",
+      "speaker": "dobu_grunt",
+      "text": "Ow! That one bites back!",
+      "direction": "rough, pained, short",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.601Z"
+    },
+    {
+      "id": "vo_bark_dobu_thief_taunt",
+      "speaker": "dobu_thief",
+      "text": "Too slow, too slow!",
+      "direction": "fast, cocky, laughing",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.637Z"
+    },
+    {
+      "id": "vo_bark_dobu_thief_fight",
+      "speaker": "dobu_thief",
+      "text": "Out of my way!",
+      "direction": "fast, shouting",
+      "mission": "CH2",
+      "updated": "2026-10-19T21:58:00.674Z"
     }
   ]
 }

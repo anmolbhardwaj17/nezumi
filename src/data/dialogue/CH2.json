@@ -683,6 +683,96 @@
       "trigger": "ai:back_to_work",
       "voice": "vo_bark_dobu_grunt_back_to_work",
       "note": "rough back_to_work, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_thief_suspicious",
+      "speaker": "dobu_thief",
+      "text": "Huh? Who is there?",
+      "emotion": "wary",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dobu_thief_suspicious",
+      "note": "fast, cocky suspicious, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_thief_investigating",
+      "speaker": "dobu_thief",
+      "text": "Come on out, runner.",
+      "emotion": "wary",
+      "trigger": "ai:investigating",
+      "voice": "vo_bark_dobu_thief_investigating",
+      "note": "fast, cocky investigating, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_thief_alert",
+      "speaker": "dobu_thief",
+      "text": "Found you! Get him!",
+      "emotion": "angry",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dobu_thief_alert",
+      "note": "fast, cocky alert, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_thief_lost",
+      "speaker": "dobu_thief",
+      "text": "Where did he go?",
+      "emotion": "confused",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dobu_thief_lost",
+      "note": "fast, cocky lost, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_thief_back_to_work",
+      "speaker": "dobu_thief",
+      "text": "Fine. Keep your eyes open.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dobu_thief_back_to_work",
+      "note": "fast, cocky back_to_work, rat speech"
+    },
+    {
+      "id": "CH2_bark_dobu_grunt_taunt",
+      "speaker": "dobu_grunt",
+      "text": "Nice cheese, runner. Is it yours?",
+      "emotion": "mocking",
+      "trigger": "event:taunt",
+      "voice": "vo_bark_dobu_grunt_taunt",
+      "note": "rough, male, amused"
+    },
+    {
+      "id": "CH2_bark_dobu_grunt_fight",
+      "speaker": "dobu_grunt",
+      "text": "Get him! Bite his tail!",
+      "emotion": "angry",
+      "trigger": "event:fight_hit",
+      "voice": "vo_bark_dobu_grunt_fight",
+      "note": "rough, shouting"
+    },
+    {
+      "id": "CH2_bark_dobu_grunt_hurt",
+      "speaker": "dobu_grunt",
+      "text": "Ow! That one bites back!",
+      "emotion": "angry",
+      "trigger": "event:grunt_hurt",
+      "voice": "vo_bark_dobu_grunt_hurt",
+      "note": "rough, pained, short"
+    },
+    {
+      "id": "CH2_bark_dobu_thief_taunt",
+      "speaker": "dobu_thief",
+      "text": "Too slow, too slow!",
+      "emotion": "mocking",
+      "trigger": "event:thief_taunt",
+      "voice": "vo_bark_dobu_thief_taunt",
+      "note": "fast, cocky, laughing"
+    },
+    {
+      "id": "CH2_bark_dobu_thief_fight",
+      "speaker": "dobu_thief",
+      "text": "Out of my way!",
+      "emotion": "angry",
+      "trigger": "event:thief_shove",
+      "voice": "vo_bark_dobu_thief_fight",
+      "note": "fast, shouting"
     }
   ]
 }

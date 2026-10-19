@@ -953,3 +953,8 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - Decision: M16's flood story ends on Tetsu saying "Once... I had to choose" and nothing more; Shiro is never named. A pup lost to the van changes the last beat to M16_410 ("One bed is empty"). Why: foreshadowing only (STORY.md); the count of four only works if all pups live.
 - Decision: the combat tutorial in M17 names dodge, bite and lunge in words through Ginko, one hint per first event (rear back, dodge ok, bite, lunge), never a key. Why: teach through character.
 - Decision: CH2_080 (Miso) now sells the onigiri bite ingredients (rice, seaweed, plum) since M14's banquet is held back. M11 corridor camera and cigarette box lines use new events listed in the task summary.
+
+## 2026-10-20 P3-004 Chapter 2 dialogue part 2 (content-writer)
+- Decision: CH2_end has 7 shots (alley, grate, entrance chamber x4, a quiet last) plus two cards. Gonzo, the thief and grunts are not cast rats, so they appear as `action` text only; Haru is placed by anchor. Why: the cast has no Dobu-kai rat variants yet. The builder decides how to show them (shape, splash, or a new variant).
+- Decision: the hachimaki reward is handed over by Denki in M18 (event:reward_hachimaki), as a gift left by Obaa Miso. Why: M14's banquet was held back, Miso is not in the alley.
+- Decision: pachinko staff barks reuse the existing `staff` archetype; dobu_thief got a full five state set plus taunt and fight barks; dobu_grunt got taunt, fight and hurt event barks.

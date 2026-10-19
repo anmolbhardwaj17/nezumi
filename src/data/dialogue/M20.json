@@ -8,10 +8,14 @@
     "M20_ambush": "event:ambush",
     "M20_fight": "beat:2",
     "M20_hint": "event:group_combat_hint",
+    "M20_hint2": "event:group_combat_hint_2",
+    "M20_down": "event:grunt_down",
     "M20_grab": "event:thief_grab",
     "M20_chase": "beat:3",
     "M20_chase_rows": "event:chase_rows",
     "M20_chase_alley": "event:chase_alley",
+    "M20_thief_lost": "event:thief_lost",
+    "M20_thief_found": "event:thief_regained",
     "M20_grate": "event:thief_dive",
     "M20_hits": "event:five_hits",
     "M20_gonzo1": "event:cutscene_gonzo",
@@ -19,7 +23,10 @@
     "M20_end": "end",
     "M20_caught": "event:detected",
     "M20_retry": "event:retry",
-    "M20_idle": "idle:30"
+    "M20_idle": "idle:30",
+    "M20_cut_dive": "event:cutscene_dive",
+    "M20_cut_edge": "event:cutscene_edge",
+    "M20_cut_rise": "event:cutscene_rise"
   },
   "dialogues": {
     "M20_open": {
@@ -140,6 +147,32 @@
         }
       ]
     },
+    "M20_hint2": {
+      "lines": [
+        {
+          "id": "M20_105",
+          "speaker": "ginko",
+          "text": "Back to a wall. Take them one at a time.",
+          "emotion": "tense",
+          "trigger": "event:group_combat_hint_2",
+          "voice": "vo_M20_105",
+          "note": "sharp, teacherly"
+        }
+      ]
+    },
+    "M20_down": {
+      "lines": [
+        {
+          "id": "M20_106",
+          "speaker": "haru",
+          "text": "One down! Two to go!",
+          "emotion": "excited",
+          "trigger": "event:grunt_down",
+          "voice": "vo_M20_106",
+          "note": "breathless, fierce"
+        }
+      ]
+    },
     "M20_grab": {
       "lines": [
         {
@@ -198,6 +231,41 @@
           "trigger": "event:chase_alley",
           "voice": "vo_M20_150",
           "note": "sharp"
+        }
+      ]
+    },
+    "M20_thief_lost": {
+      "lines": [
+        {
+          "id": "M20_152",
+          "speaker": "haru",
+          "text": "Where did he go? I lost him!",
+          "emotion": "alarmed",
+          "trigger": "event:thief_lost",
+          "voice": "vo_M20_152",
+          "note": "breathless"
+        },
+        {
+          "id": "M20_154",
+          "speaker": "ginko",
+          "text": "Listen. Pull tabs rattle. Follow the sound.",
+          "emotion": "tense",
+          "trigger": "event:thief_lost",
+          "voice": "vo_M20_154",
+          "note": "low, calm"
+        }
+      ]
+    },
+    "M20_thief_found": {
+      "lines": [
+        {
+          "id": "M20_156",
+          "speaker": "haru",
+          "text": "Got you in sight!",
+          "emotion": "excited",
+          "trigger": "event:thief_regained",
+          "voice": "vo_M20_156",
+          "note": "breathless, determined"
         }
       ]
     },
@@ -320,6 +388,45 @@
           "trigger": "idle:30",
           "voice": "vo_M20_250",
           "note": "quiet, urgent"
+        }
+      ]
+    },
+    "M20_cut_dive": {
+      "lines": [
+        {
+          "id": "M20_260",
+          "speaker": "haru",
+          "text": "Come back! That is not yours!",
+          "emotion": "alarmed",
+          "trigger": "event:cutscene_dive",
+          "voice": "vo_M20_260",
+          "note": "shouting, breathless"
+        }
+      ]
+    },
+    "M20_cut_edge": {
+      "lines": [
+        {
+          "id": "M20_270",
+          "speaker": "haru",
+          "text": "Black water. He is gone.",
+          "emotion": "whisper",
+          "trigger": "event:cutscene_edge",
+          "voice": "vo_M20_270",
+          "note": "small, shaken"
+        }
+      ]
+    },
+    "M20_cut_rise": {
+      "lines": [
+        {
+          "id": "M20_280",
+          "speaker": "gonzo",
+          "text": "You run well. Not well enough.",
+          "emotion": "mocking",
+          "trigger": "event:cutscene_rise",
+          "voice": "vo_M20_280",
+          "note": "very deep, slow, wet growl"
         }
       ]
     }

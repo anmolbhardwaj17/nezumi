@@ -1,0 +1,413 @@
+{
+  "id": "CH2_end",
+  "mission": "M20",
+  "note": "In engine cutscene after the thief dives (M20's last objective). Letterbox on, subtitles on. Gonzo, the thief and the grunts are not cast rats yet, so they are `action` text only: the builder shows them as shapes, a splash or a dobu archetype if one exists. Haru is placed by anchor. Cameras are anchor based and fall back to a safe pose if blocked. Events used by the lines: cutscene_dive, cutscene_edge, cutscene_gonzo, cutscene_rise, cutscene_gonzo_2.",
+  "music": "mus_ch2_finale_sting",
+  "region": "back_alley",
+  "variant": {
+    "time": "night",
+    "weather": "rain"
+  },
+  "letterbox": true,
+  "freeRegions": true,
+  "shots": [
+    {
+      "id": "CH2_end_s1",
+      "place": {
+        "region": "back_alley",
+        "anchor": "drain_entrance",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Low and wide at the alley mouth. Rain hammers the wet stones. The thief sprints toward the storm grate with the capsule in his teeth, Haru a few strides behind.",
+      "duration": 4,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "drain_entrance"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "alarmed"
+        },
+        {
+          "who": "dobu_thief",
+          "action": "sprints for the grate, capsule in his teeth, pull tabs rattling"
+        }
+      ],
+      "lines": [],
+      "camera": {
+        "from": {
+          "anchor": "drain_entrance",
+          "dist": 1.4,
+          "height": 0.12,
+          "angle": 40,
+          "look": {
+            "anchor": "drain_entrance",
+            "height": 0.1
+          },
+          "fov": 56
+        },
+        "to": {
+          "anchor": "drain_entrance",
+          "dist": 1.1,
+          "height": 0.14,
+          "angle": 25,
+          "look": {
+            "anchor": "drain_entrance",
+            "height": 0.1
+          },
+          "fov": 53
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH2_end_s2",
+      "place": {
+        "region": "back_alley",
+        "anchor": "drain_entrance",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Tight on the grate. The thief leaps between the bars and drops into the dark. A ripple, then nothing.",
+      "duration": 3.4,
+      "actors": [
+        {
+          "who": "dobu_thief",
+          "action": "dives through the grate into the black water"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "drain_entrance",
+            "height": 0.05
+          }
+        }
+      ],
+      "lines": [
+        "M20_260"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "drain_entrance",
+          "dist": 0.7,
+          "height": 0.25,
+          "angle": 0,
+          "look": {
+            "anchor": "drain_entrance",
+            "height": 0.1
+          },
+          "fov": 46
+        },
+        "to": {
+          "anchor": "drain_entrance",
+          "dist": 0.6,
+          "height": 0.35,
+          "angle": 10,
+          "look": {
+            "anchor": "drain_entrance",
+            "height": 0.1
+          },
+          "fov": 43
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH2_end_s3",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "entrance_grate",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Inside the entrance chamber. Haru stands at the lip of the black water, rain dripping from the grate above. The thief is gone.",
+      "duration": 4.5,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "entrance_grate"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "worried"
+        }
+      ],
+      "lines": [
+        "M20_270"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "entrance_grate",
+          "dist": 1.2,
+          "height": 0.18,
+          "angle": 160,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.1
+          },
+          "fov": 48
+        },
+        "to": {
+          "anchor": "entrance_grate",
+          "dist": 1.0,
+          "height": 0.16,
+          "angle": 150,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.1
+          },
+          "fov": 45
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH2_end_s4",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "entrance_grate",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Wide and low across the water. Bubbles. The surface bulges. Haru shrinks back from the edge.",
+      "duration": 3.8,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "entrance_grate",
+            "height": 0.03
+          }
+        },
+        {
+          "who": "gonzo",
+          "action": "a huge shape stirs under the black water"
+        }
+      ],
+      "lines": [
+        "M20_180"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "entrance_grate",
+          "dist": 1.8,
+          "height": 0.08,
+          "angle": 20,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.1
+          },
+          "fov": 54
+        },
+        "to": {
+          "anchor": "entrance_grate",
+          "dist": 1.5,
+          "height": 0.1,
+          "angle": 15,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.1
+          },
+          "fov": 51
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH2_end_s5",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "entrance_grate",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Gonzo rises from the water, wet and enormous, gold tooth catching the grate light. Haru is small in the corner of the frame.",
+      "duration": 5.5,
+      "actors": [
+        {
+          "who": "gonzo",
+          "action": "rises from the water, a pull-tab chain streaming, gold tooth shining"
+        },
+        {
+          "who": "haru",
+          "action": "freezes, ears flat"
+        }
+      ],
+      "lines": [
+        "M20_190",
+        "M20_280"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "entrance_grate",
+          "dist": 1.2,
+          "height": 0.06,
+          "angle": 15,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.14
+          },
+          "fov": 52
+        },
+        "to": {
+          "anchor": "entrance_grate",
+          "dist": 0.9,
+          "height": 0.12,
+          "angle": 10,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.14
+          },
+          "fov": 49
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH2_end_s6",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "entrance_grate",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Close on Gonzo's grin and the gold tooth. The capsule dangles from his claws.",
+      "duration": 6.5,
+      "key_line": "Tell the old man the gutters belong to the Dobu-kai now.",
+      "actors": [
+        {
+          "who": "gonzo",
+          "action": "grins, holds the stolen capsule up between two claws"
+        }
+      ],
+      "lines": [
+        "M20_200"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "entrance_grate",
+          "dist": 0.8,
+          "height": 0.15,
+          "angle": 15,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.16
+          },
+          "fov": 40
+        },
+        "to": {
+          "anchor": "entrance_grate",
+          "dist": 0.55,
+          "height": 0.18,
+          "angle": 10,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.16
+          },
+          "fov": 37
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "CH2_end_s7",
+      "place": {
+        "region": "storm_drains",
+        "anchor": "entrance_grate",
+        "variant": {
+          "time": "night",
+          "weather": "rain"
+        }
+      },
+      "framing": "Haru alone at the water's edge as the ripples settle. Rain on the grate. A long, quiet beat before the card.",
+      "duration": 5,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "worried"
+        },
+        {
+          "who": "gonzo",
+          "action": "sinks back under the water, only bubbles left"
+        }
+      ],
+      "lines": [],
+      "camera": {
+        "from": {
+          "anchor": "entrance_grate",
+          "dist": 1.6,
+          "height": 0.3,
+          "angle": 170,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.1
+          },
+          "fov": 46
+        },
+        "to": {
+          "anchor": "entrance_grate",
+          "dist": 2.2,
+          "height": 0.5,
+          "angle": 160,
+          "look": {
+            "anchor": "entrance_grate",
+            "height": 0.1
+          },
+          "fov": 43
+        },
+        "ease": "inOut"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "CH2_card_complete",
+      "after": "CH2_end_s7",
+      "duration": 5,
+      "title": {
+        "ja": "提灯",
+        "en": "Paper Lanterns"
+      },
+      "heading": "Chapter 2 complete",
+      "text": "Chapter 2 complete: 提灯 Paper Lanterns",
+      "chapter": 2,
+      "kind": "complete"
+    },
+    {
+      "id": "CH2_card_next",
+      "after": "CH2_card_complete",
+      "duration": 4,
+      "title": {
+        "ja": "白猫",
+        "en": "The White Cat"
+      },
+      "heading": "Chapter 3",
+      "text": "Chapter 3: 白猫 The White Cat",
+      "chapter": 3,
+      "kind": "start"
+    }
+  ],
+  "key_line": "Tell the old man the gutters belong to the Dobu-kai now.",
+  "tetsu_line": "So. Gonzo shows his face at last."
+}
