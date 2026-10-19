@@ -37,7 +37,7 @@ const missionNumber = (id: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 
-const RAW_MISSIONS = missionsJson.missions as Array<{ id: string; core?: boolean }>;
+const RAW_MISSIONS = missionsJson.missions as Array<{ id: string; core?: boolean; chapter?: number }>;
 
 export const CHAPTERS: readonly Chapter[] = (missionsJson.chapters as RawChapter[]).map((c) => {
   const lo = missionNumber(c.missions[0]) ?? 0;
@@ -55,6 +55,17 @@ export function chapterOf(missionId: string | null | undefined): Chapter | null 
   const k = missionId ? missionNumber(missionId) : null;
   if (k === null) return null;
   return CHAPTERS.find((c) => k >= (missionNumber(c.first) ?? 0) && k <= (missionNumber(c.last) ?? 0)) ?? null;
+}
+
+/**
+ * P3-001: the chapter number of a mission: its own `chapter` in missions.json, else the chapter whose mission range
+ * holds it, else null (TEST, LAB and other non story ids).
+ */
+export function missionChapterNumber(missionId: string | null | undefined): number | null {
+  if (!missionId) return null;
+  const own = RAW_MISSIONS.find((m) => m.id === missionId)?.chapter;
+  if (typeof own === 'number' && own > 0) return own;
+  return chapterOf(missionId)?.n ?? null;
 }
 
 /**

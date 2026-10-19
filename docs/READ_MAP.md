@@ -35,7 +35,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - GAME: "Stealth model", "AI archetypes".
 - VERIFY: "Autopilot rules (anti-cheat for our own bot)".
 - STYLE: "Detection colors".
-- Source: `src/actors/ai/brain.ts`, `guard.ts`, `guards.ts`, `perception.ts`, `lookUp.ts`, `detection.ts`, `hearing.ts`, `tuning.ts`, `combat.ts`, `search.ts`, `follow.ts`, `coneView.ts`, `src/systems/light.ts`, `lightSources.ts`, `noise.ts`, `hide.ts`, `impact.ts`, `wake.ts`, `src/world/nav/navmesh.ts`, `src/world/regions/stealth_lab.ts`, `src/narrative/barks.ts`; scripts `stealth_lab_*.js`, `hud_eyes.js`.
+- Source: `src/actors/ai/brain.ts`, `guard.ts`, `guards.ts`, `perception.ts`, `lookUp.ts`, `detection.ts`, `hearing.ts`, `tuning.ts`, `combat.ts`, `search.ts`, `follow.ts`, `coneView.ts`, `src/systems/light.ts`, `lightSources.ts`, `noise.ts`, `noiseWindows.ts` (P3-008 scheduled masking), `hide.ts`, `impact.ts`, `wake.ts`, `src/world/nav/navmesh.ts`, `src/world/regions/stealth_lab.ts`, `src/narrative/barks.ts`; scripts `stealth_lab_*.js`, `hud_eyes.js`.
 
 ## Humans
 - ARCH: "Human actor kit (P2-010)", "Rigged GLB humans (P2-042)" (parked, read only if the task touches models).

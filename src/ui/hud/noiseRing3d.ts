@@ -17,6 +17,12 @@ export interface NoiseRingState {
    * width), so the flat disc never cuts across the round pipe walls. Null or missing: the whole ring.
    */
   strip?: { yaw: number; halfWidth: number } | null;
+  /**
+   * P3-008: the masking factor at the rat while a zone masks there (a train overhead: 0.2), else null. The ring then draws
+   * the masked radius (how far the noise carries for a guard in the zone) in its own tint, with a faint cyan ghost at the
+   * unmasked radius.
+   */
+  masked?: number | null;
 }
 
 
@@ -41,6 +47,11 @@ export function ringOnFloor(feetY: number, floorY: number | null): { y: number; 
 
 const CYAN = 0x2ee6d6;
 const SODIUM = 0xff9e3d;
+/**
+ * P3-008: the masked ring's tint: a soft violet between the HUD cyan and the sign magenta, so it reads as "not the usual
+ * ring" on pale tile (warm) and on dark asphalt alike; the ink edge is stronger while masked.
+ */
+export const MASKED_TINT = 0xb08cff;
 /** Lift over the floor (m): above the floor's own decals, far under the rat's 13 mm belly. */
 const LIFT = 0.004;
 
@@ -57,8 +68,10 @@ export class NoiseRingFx {
   private readonly pulse: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   /** A thin ink edge just outside the cyan band, so the ring reads on pale floors too (kitchen tiles). */
   private readonly ink: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
-  /** What was drawn last (for `debug.ui('state')` and the shots). */
-  last: { radius: number; pulse: number | null; visible: boolean; y?: number; strip?: number | null } = { radius: 0, pulse: null, visible: false };
+  /** P3-008: a thin faint cyan ring at the unmasked radius while masked. */
+  private readonly ghost: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  /** What was drawn last (for `debug.ui('state')` and the shots). P3-008: `masked` the factor, `full` the unmasked radius. */
+  last: { radius: number; pulse: number | null; visible: boolean; y?: number; strip?: number | null; masked?: number | null; full?: number | null; tint?: string } = { radius: 0, pulse: null, visible: false };
 
   /** Rest positions of each mesh's geometry, for the floor strip (`strip`), keyed by mesh. */
   private readonly base = new Map<THREE.Mesh, Float32Array>();
@@ -72,7 +85,8 @@ export class NoiseRingFx {
     this.fill = new THREE.Mesh(new THREE.CircleGeometry(0.93, 72), mat(CYAN, 0.07));
     this.pulse = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 72, 1), mat(SODIUM, 0.7));
     this.ink = new THREE.Mesh(new THREE.RingGeometry(1, 1.045, 72, 1), mat(0x0b0e14, 0.4));
-    for (const m of [this.ink, this.ring, this.fill, this.pulse]) {
+    this.ghost = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 72, 1), mat(CYAN, 0.3));
+    for (const m of [this.ink, this.ghost, this.ring, this.fill, this.pulse]) {
       m.rotation.x = -Math.PI / 2;
       m.renderOrder = 2;
       m.castShadow = false;
@@ -84,7 +98,7 @@ export class NoiseRingFx {
     this.object.name = 'hud_noise_ring';
     // Visible but fully transparent until the HUD first sets it: the region's warm up frame (culling off) compiles its
     // program at load, so the program count never depends on whether a noise was made (region_travel leak check).
-    for (const m of [this.ink, this.ring, this.fill, this.pulse]) m.material.opacity = 0;
+    for (const m of [this.ink, this.ghost, this.ring, this.fill, this.pulse]) m.material.opacity = 0;
     this.object.visible = true;
   }
 
@@ -94,7 +108,7 @@ export class NoiseRingFx {
    * a noise at that moment; a ring hidden then had its two programs linked in the swap frame instead (15 to 60 ms under load).
    */
   showAll(): () => void {
-    const parts = [this.object, this.ink, this.ring, this.fill, this.pulse];
+    const parts = [this.object, this.ink, this.ghost, this.ring, this.fill, this.pulse];
     const was = parts.map((o) => o.visible);
     for (const o of parts) o.visible = true;
     return () => parts.forEach((o, i) => (o.visible = was[i] as boolean));
@@ -110,19 +124,29 @@ export class NoiseRingFx {
     this.object.position.set(s.pos[0], s.pos[1] + LIFT, s.pos[2]);
 
     const showRing = s.opacity > 0.01;
-    const r = noiseRingMeters(s.level);
+    // P3-008: masked, the ring shows how far the noise carries for a guard in the zone (the level times the factor).
+    const mask = s.masked !== undefined && s.masked !== null && s.masked < 0.999 ? Math.max(0, s.masked) : null;
+    const full = noiseRingMeters(s.level);
+    const r = mask === null ? full : noiseRingMeters(s.level * mask);
+    const tint = mask === null ? CYAN : MASKED_TINT;
+    this.ring.material.color.setHex(tint);
+    this.fill.material.color.setHex(tint);
+    this.pulse.material.color.setHex(mask === null ? SODIUM : MASKED_TINT);
     this.ring.visible = showRing;
     this.fill.visible = showRing;
     this.ink.visible = showRing;
+    this.ghost.visible = showRing && mask !== null;
     this.ring.scale.setScalar(r);
     this.fill.scale.setScalar(r);
     this.ink.scale.setScalar(r);
+    this.ghost.scale.setScalar(full);
     this.ring.material.opacity = 0.8 * s.opacity;
-    this.ink.material.opacity = 0.4 * s.opacity;
-    this.fill.material.opacity = 0.045 * s.opacity;
+    this.ink.material.opacity = (mask === null ? 0.4 : 0.6) * s.opacity;
+    this.fill.material.opacity = (mask === null ? 0.045 : 0.07) * s.opacity;
+    this.ghost.material.opacity = 0.35 * s.opacity;
     let pr: number | null = null;
     if (s.pulse) {
-      pr = noiseRingMeters(s.pulse.meters) * (0.7 + 0.5 * s.pulse.k);
+      pr = noiseRingMeters(s.pulse.meters * (mask ?? 1)) * (0.7 + 0.5 * s.pulse.k);
       this.pulse.visible = true;
       this.pulse.scale.setScalar(pr);
       this.pulse.material.opacity = 0.65 * (1 - s.pulse.k);
@@ -131,13 +155,22 @@ export class NoiseRingFx {
     // joined along the floor's edges), so the flat ring never cuts across the round walls. Geometry only: a shader clip
     // made a program of its own that region_travel counted as a leak.
     if (s.strip) {
-      for (const m of [this.ink, this.ring, this.fill, this.pulse]) if (m.visible) this.pressToStrip(m, s.strip.yaw, s.strip.halfWidth);
+      for (const m of [this.ink, this.ghost, this.ring, this.fill, this.pulse]) if (m.visible) this.pressToStrip(m, s.strip.yaw, s.strip.halfWidth);
       this.stripOn = true;
     } else if (this.stripOn) {
-      for (const m of [this.ink, this.ring, this.fill, this.pulse]) this.restore(m);
+      for (const m of [this.ink, this.ghost, this.ring, this.fill, this.pulse]) this.restore(m);
       this.stripOn = false;
     }
-    this.last = { radius: showRing ? Number(r.toFixed(3)) : 0, pulse: pr === null ? null : Number(pr.toFixed(3)), visible: showRing || pr !== null, y: Number(s.pos[1].toFixed(4)), strip: s.strip ? Number(s.strip.halfWidth.toFixed(3)) : null };
+    this.last = {
+      radius: showRing ? Number(r.toFixed(3)) : 0,
+      pulse: pr === null ? null : Number(pr.toFixed(3)),
+      visible: showRing || pr !== null,
+      y: Number(s.pos[1].toFixed(4)),
+      strip: s.strip ? Number(s.strip.halfWidth.toFixed(3)) : null,
+      masked: mask === null ? null : Number(mask.toFixed(3)),
+      full: mask === null ? null : Number(full.toFixed(3)),
+      tint: mask === null ? 'cyan' : 'masked',
+    };
   }
 
   /**
@@ -178,7 +211,7 @@ export class NoiseRingFx {
 
   dispose(): void {
     this.object.removeFromParent();
-    for (const m of [this.ink, this.ring, this.fill, this.pulse]) {
+    for (const m of [this.ink, this.ghost, this.ring, this.fill, this.pulse]) {
       m.geometry.dispose();
       m.material.dispose();
     }

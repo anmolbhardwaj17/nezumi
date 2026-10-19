@@ -34,7 +34,11 @@ const calmNow = (): boolean => lightMotionCalm.force ?? lightMotionCalm.on;
  * Sync sources outside the render (main.ts sets them): the train's swell from the audio one-shots (start and length in
  * sim seconds, while it runs), so the arcade's train light peaks with the rumble.
  */
-export const lightMotionSync: { train: (() => { start: number; sec: number; peak: number } | null) | null } = { train: null };
+export const lightMotionSync: {
+  train: (() => { start: number; sec: number; peak: number } | null) | null;
+  /** P3-008: a noise window's pass for a zone (seconds into it and its length), set by the region runtime. */
+  window: ((zone: string) => { elapsed: number; dur: number } | null) | null;
+} = { train: null, window: null };
 
 export interface FlickerEntry {
   id: string;
@@ -66,6 +70,8 @@ export interface SweepSpec {
   every?: { min: number; max: number; dur: number; seed: number };
   /** The train: a pass of `dur` s centred on the audio train swell's peak (`lightMotionSync.train`). */
   train?: { dur: number };
+  /** P3-008: a pass over a noise window of the zone (its warning and window, `lightMotionSync.window`). */
+  window?: { zone: string };
   /** Spot and aperture: the lamp along the pass (u 0..1); calm holds u at 0.5. */
   path?: (u: number) => SweepPose;
   /** Spot: cone (outer, inner) in degrees, the spill share outside it, the reach (m) where it is at half. */
@@ -286,6 +292,13 @@ export class LightMotionSet {
       const p = w.schedule.at(t);
       w.next = w.schedule.next(t);
       return p ? { start: p.start, dur: w.schedule.dur, peak: p.start + w.schedule.dur / 2 } : null;
+    }
+    if (sp.window) {
+      const cue = lightMotionSync.window?.(sp.window.zone) ?? null;
+      w.next = null;
+      if (!cue || cue.dur <= 0) return null;
+      const start = t - cue.elapsed;
+      return { start, dur: cue.dur, peak: start + cue.dur / 2 };
     }
     if (sp.train) {
       const sw = lightMotionSync.train?.() ?? null;

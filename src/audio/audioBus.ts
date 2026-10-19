@@ -13,6 +13,7 @@ import { ReverbBus, SEND, sendFor } from './reverb';
 import { LIMITER, MUSIC_LAYERS, MusicDirector, SCENE_FADE_IN, limiterTrim, trackData, type MusicLayer, type MusicUpdate } from './music';
 import { MusicPlayer, buildLimiter } from './musicPlayer';
 import { stingerKindOf } from './placeholderMusic';
+import { noiseWindowSync } from '../systems/noiseWindows';
 import {
   EventRing,
   MeterWindow,
@@ -169,7 +170,8 @@ export class AudioBus {
       now: wall,
       log: (e) => this.log.push({ t: this.now(), ...e }),
       occlusion: this.occlusion,
-      envelope: (name) => this.ambienceShots.envelope(name),
+      // P3-008: a noise window's rumble (`window:<zone>`) comes from the region's noise windows.
+      envelope: (name) => (name.startsWith('window:') ? (noiseWindowSync.envelope?.(name) ?? 0) : this.ambienceShots.envelope(name)),
       // P2B-027: rain swells and dips with the region's wind gusts (sim time, as the cloth sways).
       gust: (region) => windRainGainAt(region, this.now()),
     });

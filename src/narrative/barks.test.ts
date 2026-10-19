@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../core/events';
 import type { DialogueDef } from './dialogue';
-import { BARK_STATES, BarkSystem, ESCORT_FALLBACK_BARKS, FALLBACK_BARKS, barkId, barkStateFor, escortBarkId } from './barks';
+import { BARK_STATES, BarkSystem, ESCORT_FALLBACK_BARKS, FALLBACK_BARKS, barkChapterOf, barkId, barkIdsFor, barkStateFor, escortBarkId } from './barks';
+import ch2 from '../data/dialogue/CH2.json';
 import m07 from '../data/dialogue/M07.json';
 import { defsFromFile } from './dialogueData';
 import { DialogueQueue, type QueuePlayer } from './queue';
@@ -9,7 +10,7 @@ import ch1 from '../data/dialogue/CH1.json';
 
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
-const rig = (known: DialogueDef[] = []) => {
+const rig = (known: DialogueDef[] = [], chapter?: () => number | null) => {
   const bus = new EventBus<GameEvents>();
   const played: string[] = [];
   const registered = new Map<string, DialogueDef>(known.map((d) => [d.id, d]));
@@ -21,7 +22,7 @@ const rig = (known: DialogueDef[] = []) => {
     },
   };
   const queue = new DialogueQueue(player);
-  const barks = new BarkSystem(bus, queue, { load: async (id) => registered.get(id) ?? null, register: (d) => void registered.set(d.id, d) });
+  const barks = new BarkSystem(bus, queue, { load: async (id) => registered.get(id) ?? null, register: (d) => void registered.set(d.id, d), ...(chapter ? { chapter } : {}) });
   const emit = (from: string, to: string, reason: string, archetype = 'night_cook'): void => bus.emit('ai:state', { id: 'cook', from, to, reason, archetype });
   return { bus, barks, queue, played, registered, emit };
 };
@@ -121,5 +122,57 @@ describe('escort barks (P2-029)', () => {
   it('the M07 file has a Kobu bark for every escort state the follower says', () => {
     const ids = new Set(defsFromFile(m07).map((d) => d.id));
     for (const s of ['follow', 'freeze', 'left_behind', 'spotted', 'stuck', 'happy']) expect(ids.has(escortBarkId('M07', 'kobu', s))).toBe(true);
+  });
+});
+
+describe('P3-001 chapter aware bark ids', () => {
+  it('a Chapter 2 mission resolves CH2_ bark ids (missions.json chapter)', () => {
+    expect(barkChapterOf('M11')).toBe(2);
+    expect(barkChapterOf('M17')).toBe(2);
+    expect(barkId('staff', 'alert', barkChapterOf('M11'))).toBe('CH2_bark_staff_alert');
+    expect(barkId('night_cook', 'lost', barkChapterOf('M23'))).toBe('CH3_bark_night_cook_lost');
+    const ids = new Set(defsFromFile(ch2).map((d) => d.id));
+    for (const s of BARK_STATES) expect(ids.has(barkId('staff', s, barkChapterOf('M11')))).toBe(true);
+  });
+
+  it('Chapter 1 and non story ids keep CH1_ ids', () => {
+    expect(barkChapterOf('M01')).toBe(1);
+    expect(barkChapterOf('M10')).toBe(1);
+    for (const id of ['LAB', 'TEST', null, undefined, 'M99']) expect(barkChapterOf(id)).toBe(1);
+    expect(barkId('night_cook', 'alert')).toBe('CH1_bark_night_cook_alert');
+    expect(barkId('night_cook', 'alert', null)).toBe('CH1_bark_night_cook_alert');
+    expect(barkIdsFor('night_cook', 'alert', 1)).toEqual(['CH1_bark_night_cook_alert']);
+    expect(barkIdsFor('officer', 'alert', 2)).toEqual(['CH2_bark_officer_alert', 'CH1_bark_officer_alert']);
+  });
+
+  it('in a Chapter 2 mission the system plays the CH2 line', async () => {
+    const r = rig([{ id: 'CH2_bark_staff_alert', lines: [{ speaker: 'staff', text: 'x' }] }], () => barkChapterOf('M11'));
+    r.emit('investigate', 'alert', 'spotted', 'staff');
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['CH2_bark_staff_alert']);
+    expect(r.barks.fallbacks).toEqual([]);
+  });
+
+  it('a Chapter 2 archetype the CH2 file lacks falls back to its CH1 line, then the built in one', async () => {
+    const r = rig([{ id: 'CH1_bark_night_cook_alert', lines: [{ speaker: 'night_cook', text: 'Nezumi da!' }] }], () => 2);
+    r.emit('investigate', 'alert', 'spotted', 'night_cook');
+    await tick();
+    r.barks.step();
+    await tick();
+    expect(r.played).toEqual(['CH1_bark_night_cook_alert']);
+    r.emit('patrol', 'suspicious', 'seen', 'mori');
+    await tick();
+    expect(r.barks.fallbacks).toEqual(['CH2_bark_mori_suspicious']);
+  });
+
+  it('a chapter callback that throws (no mission yet) counts as Chapter 1', async () => {
+    const r = rig([], () => {
+      throw new Error('no mission');
+    });
+    r.emit('patrol', 'suspicious', 'seen');
+    await tick();
+    expect(r.barks.requested).toEqual(['CH1_bark_night_cook_suspicious']);
   });
 });

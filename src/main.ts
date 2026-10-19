@@ -12,7 +12,7 @@ import type { SfxId } from './assets/ids.generated';
 import { EYE_RANGE } from './ui/hud/eyes';
 import { CONNECTORS } from './world/connectors/defs';
 import { DialogueSystem } from './narrative/dialogueSystem';
-import { BarkSystem } from './narrative/barks';
+import { BarkSystem, barkChapterOf } from './narrative/barks';
 import { DialogueQueue } from './narrative/queue';
 import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
@@ -215,8 +215,9 @@ async function boot(): Promise<void> {
   let portraitPreload: PortraitPreload | null = null;
   const subtitleBox = createSubtitleBox(uiRoot, (speaker) => portraitUrlFor(speaker, (id) => assets.getImageUrl(id)), input, portraitCache);
   const dialogue = new DialogueSystem(game.bus, audio, subtitleBox);
-  // AI barks on state changes (CH1_bark_<archetype>_<state>, built in fallback), played only when no other dialogue is up.
-  const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue));
+  // AI barks on state changes (CH<n>_bark_<archetype>_<state> for the active mission's chapter, then CH1, then a built in
+  // fallback), played only when no other dialogue is up. `missions` is declared below; barks only fire once it runs.
+  const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue), { chapter: () => barkChapterOf(missions.facts().id) });
   game.addSystem(() => barks.step());
   const onResize = (): void => {
     render.setSize(window.innerWidth, window.innerHeight);

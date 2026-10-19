@@ -1,5 +1,6 @@
 import type { GameEvents, NoiseKind, Vec3Tuple } from '../../core/events';
 import { ARCHETYPES, type ArchetypeId } from './tuning';
+import { zoneActive } from '../../systems/noiseWindows';
 
 /**
  * Hearing (pure). A noise carries a radius (meters, already scaled by surface and move style, see systems/noise.ts).
@@ -11,6 +12,24 @@ export interface MaskingZone {
   radius: number;
   /** Multiplier on the heard radius for a listener inside (0.5 halves it). */
   factor: number;
+  /** P3-008: a name for debug and the noise window cues (`train_overhead`). */
+  id?: string;
+  /** P3-008: masks only inside the windows of this schedule (`systems/noiseWindows.ts`); none: all the time. */
+  schedule?: MaskSchedule;
+}
+
+/**
+ * P3-008: a noise window schedule on the region clock (sim seconds since the load): a window every `period +- jitter`
+ * seconds (a seeded hash per interval), `warning` seconds of warning before each, each window `window` seconds long.
+ */
+export interface MaskSchedule {
+  period: number;
+  jitter: number;
+  warning: number;
+  window: number;
+  seed: number | string;
+  /** Region clock of the first window's start (default `period`). */
+  first?: number;
 }
 
 export interface Stimulus {
@@ -39,10 +58,15 @@ export const stimulusFromNoise = (e: GameEvents['noise:emit']): Stimulus => ({
   ...(e.source !== undefined ? { source: e.source } : {}),
 });
 
-/** Masking multiplier at a listener position: the strongest (smallest factor) zone that contains it, 1 outside all. */
-export function maskingAt(zones: readonly MaskingZone[], pos: Vec3Tuple): number {
+/**
+ * Masking multiplier at a listener position: the strongest (smallest factor) zone that contains it, 1 outside all. P3-008:
+ * a scheduled zone counts only inside one of its windows at region clock `t` (never without a time); the region runtime
+ * hands guards and cats the zones that mask now (`NoiseWindows.zonesNow`), so they call this without one.
+ */
+export function maskingAt(zones: readonly MaskingZone[], pos: Vec3Tuple, t?: number): number {
   let m = 1;
   for (const z of zones) {
+    if (!zoneActive(z, t)) continue;
     const d = Math.hypot(pos[0] - z.center[0], pos[1] - z.center[1], pos[2] - z.center[2]);
     if (d <= z.radius) m = Math.min(m, z.factor);
   }

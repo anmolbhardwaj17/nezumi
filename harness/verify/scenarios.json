@@ -4180,6 +4180,42 @@
    "_note": "P2-020 input only: stealth_lab_flashlight (a patrol officer with a flashlight looking around at a post facing the dark west wall). The flashlight is a registered spot light source from the region's carrier pool, under 4 draw calls; the rat sneaking north along the wall reads under 0.3 until the beam sweeps over it, then over 0.7; the officer turns suspicious within 2.5 s of that with the rat inside his beam. Shots flashlight_lab_beam, flashlight_lab_overview."
   },
   {
+   "name": "noise_window_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_noise",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_noise'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/noise_window_lab.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P3-008 input only (the script moves the region clock with region('masking', {seek})): stealth_lab_noise, a train zone over the room (45 +- 5 s, 2 s warning, 6 s at 0.2). region('masking') lists it; the warning comes 2 s ahead of the window with the light band running; the shake drops the two cans by the pillar; a sprint up the lane 1.5 m from the still cook is unheard inside a window (meter stays 0, masked ring tint) and heard outside it (meter over 0.1, a heard reaction). Shots noise_window_masked, noise_window_unmasked."
+  },
+  {
    "name": "stealth_lab_lure",
    "lockstep": true,
    "steps": [

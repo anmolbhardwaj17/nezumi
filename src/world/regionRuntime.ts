@@ -46,7 +46,9 @@ import { captureDrawStats, toggleDraws, toggleLights } from '../debug/drawStats'
 import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
 import { dripLandingsIn, hashDrip } from '../render/drips';
 import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosphere';
-import { lightMotionCalm } from '../render/lightMotion';
+import { lightMotionCalm, lightMotionSync } from '../render/lightMotion';
+import { NoiseWindows, clockFor, noiseWindowSync, shakeFalls, type NoisePhaseChange, type ShakeSpec } from '../systems/noiseWindows';
+import { maskingAt } from '../actors/ai/hearing';
 import { windEnv, windStrength, WIND_REGION_SCALE } from '../render/wind';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
@@ -231,6 +233,8 @@ export class RegionRuntime {
   private ratBox: RatBodyBox | null = null;
   private debugDraw: ColliderDebugDraw | null = null;
   private props: PropWorld | null = null;
+  /** P3-008: the region's masking zones and their noise windows (the region clock). */
+  private noiseWindows: NoiseWindows | null = null;
   /** AI humans of the current region (spawned from `BuiltRegion.actors` and by the mission). */
   private guards: GuardSystem | null = null;
   private cats: CatSystem | null = null;
@@ -764,6 +768,12 @@ export class RegionRuntime {
       foley: { muted: () => this.cutscenePlaying, wet: () => (built.wetFloor ?? built.indoor !== true) && WEATHER_PRESETS[this.render.variant.weather].rain > 0, groundY: built.groundY, spots: built.foleySpots ?? [] },
     };
     for (const spec of built.props ?? []) props.add(spec);
+    // P3-008: the masking zones, scheduled ones on the region clock from 0 at the load (the rumble and the light band read them).
+    const windows = new NoiseWindows(built.masking ?? []);
+    this.noiseWindows = windows;
+    noiseWindowSync.envelope = windows.scheduled ? (name) => windows.envelope(name) : null;
+    noiseWindowSync.band = windows.scheduled ? (zone) => windows.bandCue(zone) : null;
+    lightMotionSync.window = noiseWindowSync.band;
     // P2B-101: a region left behind still listens on the bus until it is disposed; its physics world is freed by then.
     const live = (): boolean => this.physics === physics;
     // P2B-103: the region listens through a scope of its own, released the moment it stops being current (a reload of the
@@ -832,6 +842,8 @@ export class RegionRuntime {
     this.stopStep = this.game.addSystem((dt) => {
       // Debug (P7-098): the first steps after a load are timed part by part (`region('loadProfile').after`).
       const lap = this.afterLoad && this.afterLoad.steps.length < AFTER_LOAD_PROFILE ? lapper() : null;
+      // P3-008: noise windows first, so this step's noises are heard through the zones that mask now.
+      if (this.noiseWindows?.scheduled) this.applyNoiseWindowChanges(this.noiseWindows.step(dt));
       this.player?.preStep(dt);
       lap?.('pre');
       this.guards?.step(dt);
@@ -974,7 +986,7 @@ export class RegionRuntime {
         player: () => this.playerView(),
         light: () => this.lightSampler.level,
         occluded: this.occluder(),
-        masking: () => built.masking ?? [],
+        masking: () => this.noiseWindows?.zonesNow() ?? built.masking ?? [],
         searchSpots: () => spots,
         addLight: (src) => this.addLight(src),
         escort: () => this.escort?.view() ?? null,
@@ -1497,6 +1509,10 @@ export class RegionRuntime {
     this.ratBox = null;
     this.props?.dispose();
     this.props = null;
+    this.noiseWindows = null;
+    noiseWindowSync.envelope = null;
+    noiseWindowSync.band = null;
+    lightMotionSync.window = null;
     this.debugDraw?.dispose();
     this.debugDraw = null;
     this.render.setFocusClearance(null);
@@ -1946,6 +1962,44 @@ export class RegionRuntime {
    * P2-022: a rat wading into a flow zone's sweep box (the water pouring off the zone's end) is carried off: it is placed
    * on the zone's reset anchor (`respawn`, the camera snaps with it) and `water:swept` tells the mission and the HUD.
    */
+  /** P3-008: a scheduled zone's phase changes: its cue sounds, the shake at a window's start, and a `noise:window` event. */
+  private applyNoiseWindowChanges(changes: readonly NoisePhaseChange[]): void {
+    const nw = this.noiseWindows;
+    if (!nw) return;
+    for (const c of changes) {
+      const z = nw.zone(c.zone);
+      if (!z) continue;
+      let falls: string[] | undefined;
+      if (c.to === 'window') {
+        if (z.sfx?.window) this.game.bus.emit('sfx:play', { id: z.sfx.window, pos: z.center });
+        if (z.shake) falls = this.shakeProps(z.shake, c.window.index, `${this.regionId ?? ''}|${c.zone}`);
+      } else if (c.to === 'warning' && z.sfx?.warning) this.game.bus.emit('sfx:play', { id: z.sfx.warning, pos: z.center });
+      const r3 = (n: number): number => Math.round(n * 1000) / 1000;
+      this.game.bus.emit('noise:window', { zone: c.zone, from: c.from, to: c.to, clock: r3(nw.clock), start: r3(c.window.start), end: r3(c.window.end), factor: z.factor, ...(falls ? { falls } : {}) });
+    }
+  }
+
+  /** P3-008: the shake at a window's start: shakeable props within reach of a pillar may fall (seeded per window). */
+  private shakeProps(shake: ShakeSpec, windowIndex: number, seed: string): string[] {
+    const props = this.props;
+    if (!props) return [];
+    const loose: Array<{ id: string; pos: Vec3Tuple }> = [];
+    for (const p of props.all()) {
+      if (!p.spec.shakeable || p.carried || p.delivered) continue;
+      const t = p.body.translation();
+      loose.push({ id: p.spec.id, pos: [t.x, t.y, t.z] });
+    }
+    const falls = shakeFalls(shake, loose, windowIndex, seed);
+    const v = shake.push ?? 1.0;
+    for (const f of falls) {
+      const p = props.get(f.id);
+      if (!p) continue;
+      p.body.setLinvel({ x: f.dir[0] * v, y: 0.2, z: f.dir[1] * v }, true);
+      p.body.setAngvel({ x: f.dir[1] * 4, y: 0, z: -f.dir[0] * 4 }, true);
+    }
+    return falls.map((f) => f.id);
+  }
+
   private stepWater(): void {
     const p = this.player;
     if (!p || this.water.list().length === 0) return;
@@ -2285,6 +2339,42 @@ export class RegionRuntime {
       return this.nav && p ? this.nav.closestPoint(p) : null;
     }
     if (cmd === 'navDebug') return { on: this.setNavDebug(a['on'] !== false) };
+    if (cmd === 'masking') {
+      // P3-008: every masking zone with its factor now and its next window, on the region clock. `{clock: s}` sets the
+      // clock; `{seek: 'warning' | 'window' | 'quiet', offset, zone}` moves it to the next such moment of a scheduled zone.
+      const nw = this.noiseWindows;
+      if (!nw) return { region: this.regionId, clock: null, zones: [] };
+      if (typeof a['clock'] === 'number' && Number.isFinite(a['clock'])) this.applyNoiseWindowChanges(nw.setClock(a['clock']));
+      const seek = a['seek'];
+      if (seek === 'warning' || seek === 'window' || seek === 'quiet') {
+        const id = typeof a['zone'] === 'string' ? a['zone'] : null;
+        const z = nw.zones.find((q, i) => q.schedule && (id === null || (q.id ?? `zone_${i}`) === id));
+        const off = typeof a['offset'] === 'number' ? a['offset'] : 0;
+        if (z?.schedule) {
+          const c = clockFor(z.schedule);
+          const now = nw.clock;
+          const st = c.at(now);
+          let k = st.current.index;
+          let t = now;
+          if (seek === 'quiet') t = st.phase === 'quiet' ? now : st.current.end;
+          else {
+            const key = seek === 'warning' ? 'warning' : 'start';
+            while (c.windowOf(k)[key] <= now) k++;
+            t = c.windowOf(k)[key];
+          }
+          this.applyNoiseWindowChanges(nw.setClock(t + off));
+        }
+      }
+      const feet = this.playerFeet();
+      // The shakeable props and where they are now (a can the shake dropped lies on the floor).
+      const shakeable: Array<{ id: string; pos: Vec3Tuple }> = [];
+      for (const p of this.props?.all() ?? []) {
+        if (!p.spec.shakeable) continue;
+        const t = p.body.translation();
+        shakeable.push({ id: p.spec.id, pos: [Number(t.x.toFixed(3)), Number(t.y.toFixed(3)), Number(t.z.toFixed(3))] });
+      }
+      return { region: this.regionId, ...nw.probe(), atRat: feet ? Number(maskingAt(nw.zonesNow(), feet).toFixed(3)) : null, shakeable };
+    }
     if (cmd === 'lightMotion') {
       // P2B-026: the region's flickers and sweeps now (`{trigger: id}` starts a headlight pass now, `{calm: bool|null}`
       // forces the no flashing look on or gives it back to the settings); each one's screen box in the current camera.
@@ -2965,7 +3055,9 @@ export class RegionRuntime {
     const floor = ringOnFloor(y, hit ? hit.point.y : this.physics ? null : y);
     // P2-076 attempt 2: in a tube (a connector's pipe) only on the floor strip.
     const strip = this.built?.tubeAt?.([x, y, z]) ?? null;
-    this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null, strip });
+    // P3-008: inside a zone that masks now the ring draws the masked radius in its own tint.
+    const masked = this.noiseWindows ? maskingAt(this.noiseWindows.zonesNow(), [x, y, z]) : 1;
+    this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null, strip, masked: masked < 0.999 ? masked : null });
   }
 
   /** What the floor noise ring shows now (debug and the HUD's describe). */

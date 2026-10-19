@@ -1,5 +1,5 @@
 import type { ImageId } from '../../assets/ids.generated';
-import { BARK_STATES, barkId } from '../../narrative/barks';
+import { BARK_STATES, barkChapterOf, barkId, barkIdsFor } from '../../narrative/barks';
 import { defsFromFile, dialogueFileFor, loadDialogueFile } from '../../narrative/dialogueData';
 import type { PortraitCache } from './portraitCache';
 import { portraitIdFor } from './portraits';
@@ -8,25 +8,31 @@ import { portraitIdFor } from './portraits';
  * P2-134: the portraits a mission can show, preloaded under its loading screen so the first line of a session (the night
  * cook's first "Nezumi da!") never shows an empty portrait box. The speakers are everyone in the mission's dialogue file
  * (its dialogues and barks) plus the AI humans that can bark in it: their bark lines in the chapter file
- * (`CH1_bark_<archetype>_<state>`, see `barks.ts`) and the archetype itself (the built in fallback bark speaks as it).
+ * (`CH<n>_bark_<archetype>_<state>` and the CH1 line it falls back to, see `barks.ts`) and the archetype itself (the built
+ * in fallback bark speaks as it).
  */
 
-/** The chapter dialogue file the barks of these archetypes live in (`CH1`), from the bark id scheme. */
-export const barkFileFor = (archetype: string): string => dialogueFileFor(barkId(archetype, 'alert'));
+/** The chapter dialogue file the barks of these archetypes live in (`CH1`, `CH2`), from the bark id scheme. */
+export const barkFileFor = (archetype: string, chapter: number | null = 1): string => dialogueFileFor(barkId(archetype, 'alert', chapter));
+
+/** The chapter files a mission's barks can come from: its chapter's file, then CH1 (P3-001 fallback). */
+const barkFilesOf = (archetype: string, chapter: number | null): string[] => [...new Set(barkIdsFor(archetype, 'alert', chapter).map(dialogueFileFor))];
 
 /**
  * Every speaker a mission may show, sorted and unique: the mission file's dialogue and bark speakers, and for each barking
  * archetype its own name and the speakers of its bark lines in `barkFiles` (the chapter files, by name).
  */
-export function missionSpeakers(missionFile: unknown, barkFiles: Readonly<Record<string, unknown>>, archetypes: readonly string[]): string[] {
+export function missionSpeakers(missionFile: unknown, barkFiles: Readonly<Record<string, unknown>>, archetypes: readonly string[], chapter: number | null = 1): string[] {
   const out = new Set<string>();
   for (const d of defsFromFile(missionFile)) for (const l of d.lines) out.add(l.speaker);
   for (const a of archetypes) {
     out.add(a);
-    const file = barkFiles[barkFileFor(a)];
-    if (!file) continue;
-    const ids = new Set(BARK_STATES.map((s) => barkId(a, s)));
-    for (const d of defsFromFile(file)) if (ids.has(d.id)) for (const l of d.lines) out.add(l.speaker);
+    const ids = new Set(BARK_STATES.flatMap((s) => barkIdsFor(a, s, chapter)));
+    for (const name of barkFilesOf(a, chapter)) {
+      const file = barkFiles[name];
+      if (!file) continue;
+      for (const d of defsFromFile(file)) if (ids.has(d.id)) for (const l of d.lines) out.add(l.speaker);
+    }
   }
   return [...out].sort();
 }
@@ -70,11 +76,12 @@ export async function preloadMissionPortraits(o: {
 }): Promise<PortraitPreload> {
   const load = o.loadFile ?? loadDialogueFile;
   const archetypes = [...new Set(o.archetypes)].sort();
-  const names = [...new Set(archetypes.map(barkFileFor))];
+  const chapter = barkChapterOf(o.mission);
+  const names = [...new Set(archetypes.flatMap((a) => barkFilesOf(a, chapter)))];
   const [missionFile, ...files] = await Promise.all([load(o.mission), ...names.map((n) => load(n))]);
   const barkFiles: Record<string, unknown> = {};
   names.forEach((n, i) => (barkFiles[n] = files[i]));
-  const speakers = missionSpeakers(missionFile, barkFiles, archetypes);
+  const speakers = missionSpeakers(missionFile, barkFiles, archetypes, chapter);
   const ids = portraitIdsFor(speakers);
   const urls = ids.map((id) => o.imageUrl(id)).filter((u): u is string => !!u);
   const ready = await o.cache.preload(urls);

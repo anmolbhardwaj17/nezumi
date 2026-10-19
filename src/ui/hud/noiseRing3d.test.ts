@@ -31,9 +31,26 @@ describe('NoiseRingFx.showAll (P2-169)', () => {
     fx.object.traverse((o) => {
       if (o.visible) shown++;
     });
-    expect(shown).toBe(5);
+    // The group plus the ink, P3-008 ghost, ring, fill and pulse.
+    expect(shown).toBe(6);
     undo();
     expect(fx.object.visible).toBe(false);
+    fx.dispose();
+  });
+});
+
+describe('NoiseRingFx masked (P3-008)', () => {
+  it('draws the masked radius in its own tint with the unmasked radius as a ghost, and goes back to cyan after', () => {
+    const fx = new NoiseRingFx();
+    fx.set({ pos: [0, 0, 0], level: 2.2, opacity: 1, pulse: null, masked: 0.2 });
+    const m = fx.last;
+    expect(m.tint).toBe('masked');
+    expect(m.masked).toBeCloseTo(0.2, 6);
+    expect(m.full).toBeGreaterThan(m.radius);
+    fx.set({ pos: [0, 0, 0], level: 2.2, opacity: 1, pulse: null });
+    expect(fx.last.tint).toBe('cyan');
+    expect(fx.last.radius).toBeCloseTo(m.full ?? 0, 6);
+    expect(fx.last.masked).toBeNull();
     fx.dispose();
   });
 });

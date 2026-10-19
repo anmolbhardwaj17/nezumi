@@ -26,6 +26,13 @@ describe('mission portrait preload list (P2-134)', () => {
     expect(barkFileFor('night_cook')).toBe('CH1');
   });
 
+  it('P3-001: barks of chapter 2 live in CH2, and the CH1 line is a fallback speaker source', () => {
+    expect(barkFileFor('staff', 2)).toBe('CH2');
+    const speakers = missionSpeakers(null, { CH2: file('CH2'), CH1: file('CH1') }, ['staff', 'night_cook'], 2);
+    expect(speakers).toContain('staff');
+    expect(speakers).toContain('night_cook');
+  });
+
   it('M02: every speaker of its dialogue and barks, plus the night cook it spawns, and nobody else', () => {
     const archetypes = missionArchetypes(M02_MISSION);
     expect(archetypes).toEqual([COOK_SPAWN.archetype]);

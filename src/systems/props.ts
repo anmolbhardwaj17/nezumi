@@ -41,6 +41,8 @@ export interface PropSpec {
    * tile: a tipped can lands at under 1 m/s (it rolls off the edge), which the plain rule makes a 4 m tap.
    */
   ring?: number;
+  /** P3-008: loose enough to fall in a train's shake when within reach of a pillar (`ShakeSpec`). */
+  shakeable?: boolean;
 }
 
 export interface Prop {

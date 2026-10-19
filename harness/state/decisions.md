@@ -958,3 +958,12 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - Decision: CH2_end has 7 shots (alley, grate, entrance chamber x4, a quiet last) plus two cards. Gonzo, the thief and grunts are not cast rats, so they appear as `action` text only; Haru is placed by anchor. Why: the cast has no Dobu-kai rat variants yet. The builder decides how to show them (shape, splash, or a new variant).
 - Decision: the hachimaki reward is handed over by Denki in M18 (event:reward_hachimaki), as a gift left by Obaa Miso. Why: M14's banquet was held back, Miso is not in the alley.
 - Decision: pachinko staff barks reuse the existing `staff` archetype; dobu_thief got a full five state set plus taunt and fight barks; dobu_grunt got taunt, fight and hurt event barks.
+
+## 2026-10-20 P3-001 chapter aware barks (builder)
+- Decision: a bark tries `CH<n>_bark_<archetype>_<state>` for the active mission's chapter (missions.json `chapter`, `missionChapterNumber` in src/data/chapters.ts), then the CH1 line, then the built in fallback. Why: Chapter 2 humans that also appear in Chapter 1 (officer, night cook) keep a line before their chapter file covers them; no mission (labs) is Chapter 1.
+
+## 2026-10-20 P3-008 scheduled noise windows (builder)
+- Decision: a schedule is data on `MaskingZone` (`schedule`), resolved once per sim step by the region runtime's `NoiseWindows` into plain zones (`zonesNow`) that guards and cats read as before. Why: hearing, cats and every Chapter 1 path stay untouched; one place owns the region clock.
+- Decision: window k starts at `first` plus k intervals of `period +- jitter` (seeded hash per interval, clamped so a window never overlaps the next warning). Why: the 45 +- 5 s rule is about the gap between trains; a jitter on absolute times would give 35 to 55 s gaps.
+- Decision: the rumble is an ambience loop with `env: 'window:<zone>'` and the light band a sweep with `window: {zone}`; both read the noise windows through module sync objects (`noiseWindowSync`, `lightMotionSync.window`), like the arcade train. The masked noise ring is violet (#B08CFF) with a faint cyan ghost at the full radius. Why: bone read poorly on pale tile; violet reads on tile and asphalt and is clearly not the normal cyan ring.
+- Decision: the gadoshita and pachinko regions do not exist yet, so the system ships with presets (`trainZone`, `roarZone`) and a lab (`stealth_lab_noise`); P3-024 and P3-026 place the zones. Shake chance is 0.5 by default (1 in the lab).

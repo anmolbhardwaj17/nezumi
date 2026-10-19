@@ -19,6 +19,11 @@ export interface GameEvents {
    */
   'noise:emit': { kind: NoiseKind; pos: Vec3Tuple; radius: number; surface?: string; lure?: boolean; source?: string };
   /**
+   * P3-008: a scheduled masking zone changed phase (`systems/noiseWindows.ts`): `warning` (the rumble builds), `window`
+   * (it masks at `factor`), `quiet`. `start`/`end` are the window's region clock times; `falls` the props its shake dropped.
+   */
+  'noise:window': { zone: string; from: string; to: string; clock: number; start: number; end: number; factor: number; falls?: string[] };
+  /**
    * Sound request, played by the AudioBus (src/audio/audioBus.ts). `loop` start/stop is used by gnaw and climb. `surface`
    * (P2B-011): the floor a footstep sounds on, for the audio probe and surface foley (P2B-015: a foley surface such as
    * `tile_wet`, or the line or thing climbed). `rate` (P2B-015): the playback rate, a foley sound's pitch jitter.

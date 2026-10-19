@@ -26,7 +26,7 @@ import type { SfxId } from '../assets/ids.generated';
 import type { ReverbSpace } from '../audio/reverb';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import type { CatSpawn } from '../actors/cat/cat';
-import type { MaskingZone } from '../actors/ai/hearing';
+import type { RegionMaskingZone } from '../systems/noiseWindows';
 import type { KillVolume } from '../actors/player/verbs';
 import type { FlowZone } from '../systems/water';
 import type { FoleySpot } from '../audio/foley';
@@ -49,6 +49,10 @@ export interface AmbienceSpec {
   radius: number;
   /** A non-positional bed with a slow pan (rain on a roof). Default: a radius of 15 m or more. */
   bed?: boolean;
+  /** Linear gain (default 1). */
+  gain?: number;
+  /** A swell envelope the loop follows (P3-008: `window:<zone id>`, a noise window's rumble). */
+  env?: string;
 }
 
 export interface BuildContext {
@@ -274,8 +278,11 @@ export interface BuiltRegion {
    * as the earth and brick over the den's vault (the vault is a drawn shell). Never collide, never in the bake or probes.
    */
   soundOccluders?: Array<{ min: [number, number, number]; max: [number, number, number] }>;
-  /** Ambient noise (running water, a pachinko hall) that masks what guards hear. */
-  masking?: MaskingZone[];
+  /**
+   * Ambient noise (running water, a pachinko hall) that masks what guards hear. P3-008: a zone with a `schedule` masks only
+   * in its windows (the gadoshita train, `trainZone`), with its cues and shake; the runtime's `NoiseWindows` resolves them.
+   */
+  masking?: RegionMaskingZone[];
   gnawables?: Gnawable[];
   interactables?: Interactable[];
   props?: PropSpec[];

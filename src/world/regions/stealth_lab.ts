@@ -11,6 +11,8 @@ import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
 import { PropKit } from '../prefabs/propKit';
 import { holedSlab, openingShape, OPENING_PREFABS } from '../prefabs/openings';
+import { lightMotionFor, quadCard, type LightMotionSet } from '../../render/lightMotion';
+import { trainZone, type RegionMaskingZone } from '../../systems/noiseWindows';
 
 /**
  * stealth_lab: the AI test room (a debug region, not in the story). 6 x 6 m, real meters, x east, z north:
@@ -62,6 +64,20 @@ export const LAB = {
    * wall, looking around (his beam sweeps the wall strip from z -0.4 to 2.4); no cook. Scenario flashlight_lab.
    */
   torchPost: { x: 0.3, z: 1.2, yaw: -Math.PI / 2 },
+  /**
+   * stealth_lab_noise (P3-008): a train runs over the room (a scheduled masking zone over all of it: every 45 +- 5 s, a
+   * 2 s warning, 6 s at 0.2). The cook stands still at `noisePost` facing the east wall; the sprint lane runs north along
+   * x 0.1, 1.5 m west of him at its middle (z 1.2). A concrete pillar in the north west with a low crate beside it: two
+   * shakeable cans on the crate fall in the shake. A light band runs along the north wall in each pass.
+   */
+  noisePost: { x: 1.6, z: 1.2, yaw: Math.PI / 2 },
+  noiseLane: { x: 0.1, z0: 0.6, z1: 2.5 },
+  pillar: { x: -2.1, z: 1.0, half: 0.15 },
+  pillarCrate: { min: [-1.9, 0.75] as [number, number], max: [-1.45, 1.25] as [number, number], h: 0.3 },
+  shakeCans: [
+    { id: 'shake_can_a', x: -1.49, z: 0.88 },
+    { id: 'shake_can_b', x: -1.49, z: 1.12 },
+  ],
 } as const;
 
 interface Visual {
@@ -73,9 +89,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : 'stealth_lab';
+  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : 'stealth_lab';
   root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
@@ -137,6 +153,13 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   if (opts.cat) {
     const C = LAB.catCrate;
     addBox([C.min[0], 0, C.min[1]], [C.max[0], C.h, C.max[1]], cardboard, 'cat_crate', 'obstacle', 'cardboard');
+  }
+  if (opts.noise) {
+    // P3-008: a viaduct pillar (concrete, full height) and a low crate against it for the cans the shake drops.
+    const PL = LAB.pillar;
+    addBox([PL.x - PL.half, 0, PL.z - PL.half], [PL.x + PL.half, LAB.wallHeight, PL.z + PL.half], kit.surface({ color: 0x8a8f96, roughness: 0.95 }), 'pillar', 'obstacle', 'concrete');
+    const PC = LAB.pillarCrate;
+    addBox([PC.min[0], 0, PC.min[1]], [PC.max[0], PC.h, PC.max[1]], cardboard, 'pillar_crate', 'obstacle', 'cardboard');
   }
 
   // Pocket partition: along z = -2.0 from x0 to the east wall with a 12 x 9 cm slot, and along x0 down to the south wall.
@@ -238,6 +261,13 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   const canMesh = new THREE.Mesh(canGeo, tinMat);
   canMesh.castShadow = true;
   props.push({ id: 'can', shape: 'cylinder', half: [0.03, 0.04, 0.03], pos: [LAB.can.x, LAB.tray.h + LAB.book.h + 0.042, LAB.can.z], mass: 0.05, mesh: canMesh });
+  if (opts.noise) {
+    for (const c of LAB.shakeCans) {
+      const m = new THREE.Mesh(canGeo, tinMat);
+      m.castShadow = true;
+      props.push({ id: c.id, shape: 'cylinder', half: [0.03, 0.04, 0.03], pos: [c.x, LAB.pillarCrate.h + 0.042, c.z], mass: 0.05, mesh: m, shakeable: true });
+    }
+  }
 
   // ---- Small things within 2 m of the rat: bottle caps, a chopstick wrapper, a coin.
   const capGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.01, 12);
@@ -285,9 +315,22 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   }
 
   if (opts.flashlight) anchors['torch_post'] = { pos: new THREE.Vector3(LAB.torchPost.x, 0, LAB.torchPost.z), yaw: LAB.torchPost.yaw };
+  if (opts.noise) {
+    anchors['noise_post'] = { pos: new THREE.Vector3(LAB.noisePost.x, 0, LAB.noisePost.z), yaw: LAB.noisePost.yaw };
+    anchors['lane_s'] = { pos: new THREE.Vector3(LAB.noiseLane.x, 0, LAB.noiseLane.z0), yaw: 0 };
+    anchors['lane_n'] = { pos: new THREE.Vector3(LAB.noiseLane.x, 0, LAB.noiseLane.z1), yaw: 0 };
+    anchors['pillar'] = { pos: new THREE.Vector3(LAB.pillar.x, 0, LAB.pillar.z), yaw: 0 };
+  }
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
   if (opts.flashlight) addCarrierLights(root, 1, { shown: true });
-  const actors: ActorSpawn[] = opts.cat ? [] : opts.flashlight ? [
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.noise ? [
+    {
+      id: 'cook',
+      archetype: 'night_cook',
+      at: 'noise_post',
+      route: [{ anchor: 'noise_post', wait: 9999, look: false, yaw: LAB.noisePost.yaw }],
+    },
+  ] : opts.flashlight ? [
     {
       id: 'officer',
       archetype: 'officer',
@@ -308,6 +351,35 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   ];
 
   const cats: CatSpawn[] = opts.cat ? [{ id: 'cat', at: [LAB.cat.x, LAB.catCrate.h, LAB.cat.z], yaw: LAB.cat.yaw }] : [];
+
+  // P3-008: the train over the noise lab: one scheduled zone over the whole room, the first window 20 s after the load
+  // (scripts seek the region clock), the shake drops the cans by the pillar every pass (chance 1 here, 0.5 by default).
+  let masking: RegionMaskingZone[] | undefined;
+  let motion: LightMotionSet | undefined;
+  if (opts.noise) {
+    masking = [trainZone({ center: [0, 1, 0], radius: 6, seed: 'stealth_lab_noise', first: 20, shake: { pillars: [[LAB.pillar.x, 0, LAB.pillar.z]], chance: 1 } })];
+    // The light band: the train's lit windows thrown along the north wall (and the west wall) through the sleepers.
+    motion = lightMotionFor(root);
+    const y0 = 0.9;
+    const y1 = 2.5;
+    const geo = quadCard([
+      { o: [-H, y0, H - 0.012], a: [2 * H, 0, 0], b: [0, y1 - y0, 0] },
+      { o: [-H + 0.012, y0, -H], a: [0, 0, 2 * H], b: [0, y1 - y0, 0] },
+    ]);
+    const band = { from: H + 3, to: -H - 3, half: 2.2, period: 0.9, duty: 0.45, y: [y0, y1] as [number, number] };
+    motion.addSweep({
+      id: 'train_band',
+      kind: 'train',
+      mode: 'band',
+      geometry: geo,
+      color: 0xcfe2ff,
+      gain: 0.16,
+      window: { zone: 'train_overhead' },
+      band,
+      focus: (u) => [band.from + (band.to - band.from) * u, 1.7, H],
+      focusRadius: 1.5,
+    });
+  }
 
   return {
     id,
@@ -332,6 +404,15 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     props,
     actors,
     cats,
+    ...(masking ? { masking } : {}),
+    ...(motion
+      ? {
+          lightMotion: motion,
+          update: (t: number) => motion?.update(t),
+          // The rumble builds in the warning and peaks in the window (`window:<zone>` follows the noise window).
+          ambience: [{ id: 'sfx_amb_train_rumble' as const, pos: [0, 2.6, 0] as [number, number, number], radius: 20, bed: true, gain: 0.8, env: 'window:train_overhead' }],
+        }
+      : {}),
     dispose: () => {
       for (const g of geos) g.dispose();
       kit.dispose();
@@ -352,6 +433,12 @@ export const stealthLabFlashlight: RegionModule = {
 };
 
 /** The stealth lab with a sleeping alley cat on a crate and no cook (P2-023, scenario stealth_lab_cat, mission CATLAB). */
+/** P3-008: the stealth lab under a train line: a scheduled masking zone, a still cook, a pillar with shakeable cans (scenario noise_window_lab). */
+export const stealthLabNoise: RegionModule = {
+  id: 'stealth_lab_noise',
+  build: (ctx) => build(ctx, { noise: true }),
+};
+
 export const stealthLabCat: RegionModule = {
   id: 'stealth_lab_cat',
   build: (ctx) => build(ctx, { cat: true }),

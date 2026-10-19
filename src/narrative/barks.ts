@@ -2,18 +2,33 @@ import type { EventBus, GameEvents } from '../core/events';
 import type { DialogueDef } from './dialogue';
 import { loadDialogue, registerDialogue } from './dialogueData';
 import type { DialogueQueue } from './queue';
+import { missionChapterNumber } from '../data/chapters';
 
 /**
  * AI barks: a short line when a human changes state (GAME.md: "Guards bark short lines when their state changes"). The
- * line is the dialogue `CH1_bark_<archetype>_<state>` from `src/data/dialogue/CH1.json` (the content writer's file,
- * played through `DialogueQueue.bark`, so a bark never talks over a story line). A human the file does not cover (Mori
- * and the cat have their own lines) gets a short built in fallback, so a state change is never silent.
+ * line is the dialogue `CH<n>_bark_<archetype>_<state>` from `src/data/dialogue/CH<n>.json` (the content writer's chapter
+ * file, played through `DialogueQueue.bark`, so a bark never talks over a story line). P3-001: n is the active mission's
+ * chapter (missions.json, `missionChapterNumber`), 1 when there is none; an archetype the chapter file does not cover
+ * tries the CH1 line next. A human no file covers gets a short built in fallback, so a state change is never silent.
  */
 export type BarkState = 'suspicious' | 'investigating' | 'alert' | 'lost' | 'back_to_work';
 
 export const BARK_STATES: readonly BarkState[] = ['suspicious', 'investigating', 'alert', 'lost', 'back_to_work'];
 
-export const barkId = (archetype: string, state: BarkState): string => `CH1_bark_${archetype}_${state}`;
+/** A chapter number to use for bark ids: a positive whole number, else 1 (no mission, a lab or test id). */
+export const barkChapter = (chapter: number | null | undefined): number => (typeof chapter === 'number' && Number.isInteger(chapter) && chapter > 0 ? chapter : 1);
+
+/** The bark dialogue id of an archetype's state in a chapter (default Chapter 1): `CH2_bark_staff_alert`. */
+export const barkId = (archetype: string, state: BarkState, chapter: number | null = 1): string => `CH${barkChapter(chapter)}_bark_${archetype}_${state}`;
+
+/** The bark chapter of a mission id (missions.json), 1 for a mission with none (TEST, LAB). */
+export const barkChapterOf = (missionId: string | null | undefined): number => barkChapter(missionChapterNumber(missionId));
+
+/** The bark ids to try for a state in a chapter, best first: the chapter's own line, then the Chapter 1 line. */
+export const barkIdsFor = (archetype: string, state: BarkState, chapter: number | null = 1): string[] => {
+  const c = barkChapter(chapter);
+  return c === 1 ? [barkId(archetype, state, 1)] : [barkId(archetype, state, c), barkId(archetype, state, 1)];
+};
 
 /** The bark a transition earns, or null (a guard that walks on, a wake up from idle and so on say nothing). */
 export function barkStateFor(t: { from: string; to: string; reason: string }): BarkState | null {
@@ -64,12 +79,15 @@ export interface BarkDeps {
   load?: (id: string) => Promise<DialogueDef | null>;
   /** Adds a dialogue at runtime. */
   register?: (def: DialogueDef) => void;
+  /** P3-001: the active mission's chapter number (null or missing: Chapter 1). */
+  chapter?: () => number | null;
 }
 
 export class BarkSystem {
   private readonly off: () => void;
   private readonly load: (id: string) => Promise<DialogueDef | null>;
   private readonly register: (def: DialogueDef) => void;
+  private readonly chapter: () => number | null;
   /** Ids requested, oldest first (debug and tests), and which of them used the fallback. */
   readonly requested: string[] = [];
   readonly fallbacks: string[] = [];
@@ -77,6 +95,7 @@ export class BarkSystem {
   constructor(bus: EventBus<GameEvents>, private readonly queue: DialogueQueue, deps: BarkDeps = {}) {
     this.load = deps.load ?? loadDialogue;
     this.register = deps.register ?? registerDialogue;
+    this.chapter = deps.chapter ?? (() => 1);
     const offAi = bus.on('ai:state', (e) => {
       const state = barkStateFor(e);
       if (state) void this.bark(e.archetype ?? 'night_cook', state);
@@ -105,15 +124,31 @@ export class BarkSystem {
     return this.queue.bark(id);
   }
 
-  /** Asks for a bark: the file's line, else the fallback. Resolves once it was queued or dropped (a story line was up). */
+  /**
+   * Asks for a bark: the chapter file's line, else the Chapter 1 line, else the fallback (registered under the chapter's
+   * id). Resolves once it was queued or dropped (a story line was up).
+   */
   async bark(archetype: string, state: BarkState): Promise<boolean> {
-    const id = barkId(archetype, state);
+    let chapter = 1;
+    try {
+      chapter = barkChapter(this.chapter());
+    } catch {
+      chapter = 1;
+    }
+    const tries = barkIdsFor(archetype, state, chapter);
+    let id = tries[0]!;
     this.requested.push(id);
     let def: DialogueDef | null = null;
-    try {
-      def = await this.load(id);
-    } catch {
-      def = null;
+    for (const t of tries) {
+      try {
+        def = await this.load(t);
+      } catch {
+        def = null;
+      }
+      if (def) {
+        id = t;
+        break;
+      }
     }
     if (!def) {
       const fb = FALLBACK_BARKS[state];
