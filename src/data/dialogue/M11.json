@@ -14,7 +14,14 @@
     "M11_end": "end",
     "M11_caught": "event:detected",
     "M11_retry": "event:retry",
-    "M11_idle": "idle:35"
+    "M11_idle": "idle:35",
+    "M11_cam": "event:camera_seen_first",
+    "M11_cam_spotted": "event:camera_spotted",
+    "M11_cam_gnaw": "event:camera_gnaw_start",
+    "M11_cam_off": "event:camera_off",
+    "M11_cam_passed": "event:camera_passed",
+    "M11_cigbox": "event:cigarette_box_near",
+    "M11_cigarette": "event:cigarette_unlocked"
   },
   "dialogues": {
     "M11_open": {
@@ -279,6 +286,142 @@
           "note": "quiet nudge"
         }
       ]
+    },
+    "M11_cam": {
+      "lines": [
+        {
+          "id": "M11_240",
+          "speaker": "ginko",
+          "text": "Camera on the staff corridor. It sweeps. Count the sweeps.",
+          "emotion": "dry",
+          "trigger": "event:camera_seen_first",
+          "voice": "vo_M11_240",
+          "note": "low, precise"
+        },
+        {
+          "id": "M11_250",
+          "speaker": "haru",
+          "text": "One... two... it keeps looking back at me.",
+          "emotion": "nervous",
+          "trigger": "event:camera_seen_first",
+          "voice": "vo_M11_250",
+          "note": "whispered, a little cheeky"
+        },
+        {
+          "id": "M11_260",
+          "speaker": "ginko",
+          "text": "Time it. Cross while it faces the wall. Or chew its cable, if you are brave.",
+          "emotion": "dry",
+          "trigger": "event:camera_seen_first",
+          "voice": "vo_M11_260",
+          "note": "deadpan, a hint of challenge"
+        }
+      ]
+    },
+    "M11_cam_spotted": {
+      "lines": [
+        {
+          "id": "M11_270",
+          "speaker": "ginko",
+          "text": "The eye saw you. Back behind the crate. Wait for it to turn.",
+          "emotion": "tense",
+          "trigger": "event:camera_spotted",
+          "voice": "vo_M11_270",
+          "note": "low, quick"
+        }
+      ]
+    },
+    "M11_cam_gnaw": {
+      "lines": [
+        {
+          "id": "M11_280",
+          "speaker": "haru",
+          "text": "Gnaw, gnaw. Sorry, little eye.",
+          "emotion": "cheeky",
+          "trigger": "event:camera_gnaw_start",
+          "voice": "vo_M11_280",
+          "note": "muttered through a mouthful of cable"
+        }
+      ]
+    },
+    "M11_cam_off": {
+      "lines": [
+        {
+          "id": "M11_290",
+          "speaker": "ginko",
+          "text": "The red light is dead. Denki would be proud.",
+          "emotion": "dry",
+          "trigger": "event:camera_off",
+          "voice": "vo_M11_290",
+          "note": "a rare smile in the voice"
+        }
+      ]
+    },
+    "M11_cam_passed": {
+      "lines": [
+        {
+          "id": "M11_300",
+          "speaker": "haru",
+          "text": "Past the eye. It never even blinked.",
+          "emotion": "smug",
+          "trigger": "event:camera_passed",
+          "voice": "vo_M11_300",
+          "note": "light, pleased"
+        }
+      ]
+    },
+    "M11_cigbox": {
+      "lines": [
+        {
+          "id": "M11_310",
+          "speaker": "ginko",
+          "text": "Silver cigarette box, by his elbow. Drop the capsule in when he looks away.",
+          "emotion": "dry",
+          "trigger": "event:cigarette_box_near",
+          "voice": "vo_M11_310",
+          "note": "quiet, steady"
+        },
+        {
+          "id": "M11_320",
+          "speaker": "haru",
+          "text": "It smells awful. Paper and old smoke.",
+          "emotion": "disgusted",
+          "trigger": "event:cigarette_box_near",
+          "voice": "vo_M11_320",
+          "note": "sniffing, whispered"
+        }
+      ]
+    },
+    "M11_cigarette": {
+      "lines": [
+        {
+          "id": "M11_330",
+          "speaker": "ginko",
+          "text": "Take one. Unlit. It is for style, not for lungs.",
+          "emotion": "dry",
+          "trigger": "event:cigarette_unlocked",
+          "voice": "vo_M11_330",
+          "note": "deadpan"
+        },
+        {
+          "id": "M11_340",
+          "speaker": "haru",
+          "text": "Do I look dangerous?",
+          "emotion": "smug",
+          "trigger": "event:cigarette_unlocked",
+          "voice": "vo_M11_340",
+          "note": "cocky, hopeful"
+        },
+        {
+          "id": "M11_350",
+          "speaker": "ginko",
+          "text": "You look like a rat with a stick.",
+          "emotion": "dry",
+          "trigger": "event:cigarette_unlocked",
+          "voice": "vo_M11_350",
+          "note": "flat, fond underneath"
+        }
+      ]
     }
   },
   "barks": [
@@ -324,6 +467,28 @@
       "emotion": "grumpy",
       "trigger": "idle:55",
       "voice": "vo_M11_b04",
+      "note": "low grumble, Japanese only"
+    },
+    {
+      "id": "M11_b05",
+      "speaker": "staff",
+      "text": "Kamera ga okashii zo.",
+      "romaji": "Kamera ga okashii zo.",
+      "meaning": "The camera is acting strange.",
+      "emotion": "puzzled",
+      "trigger": "event:camera_off",
+      "voice": "vo_M11_b05",
+      "note": "frowning mutter, Japanese only"
+    },
+    {
+      "id": "M11_b06",
+      "speaker": "bagman",
+      "text": "Tabako wa doko da?",
+      "romaji": "Tabako wa doko da?",
+      "meaning": "Where is my cigarette?",
+      "emotion": "grumpy",
+      "trigger": "idle:70",
+      "voice": "vo_M11_b06",
       "note": "low grumble, Japanese only"
     }
   ]

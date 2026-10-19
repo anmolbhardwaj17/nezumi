@@ -18,7 +18,11 @@
     "M16_end": "end",
     "M16_caught": "event:detected",
     "M16_retry": "event:retry",
-    "M16_idle": "idle:35"
+    "M16_idle": "idle:35",
+    "M16_pup_lost": "event:pup_lost_van",
+    "M16_onigiri": "event:onigiri_unlocked",
+    "M16_flood": "event:den_flood_scene",
+    "M16_flood_lost": "event:den_flood_pup_lost"
   },
   "dialogues": {
     "M16_open": {
@@ -317,6 +321,166 @@
           "note": "quiet nudge"
         }
       ]
+    },
+    "M16_pup_lost": {
+      "lines": [
+        {
+          "id": "M16_260",
+          "speaker": "haru",
+          "text": "No! The van took one!",
+          "emotion": "scared",
+          "trigger": "event:pup_lost_van",
+          "voice": "vo_M16_260",
+          "note": "sharp, cracking"
+        },
+        {
+          "id": "M16_270",
+          "speaker": "ginko",
+          "text": "Keep moving. Count the ones still with you. Grieve at home.",
+          "emotion": "tense",
+          "trigger": "event:pup_lost_van",
+          "voice": "vo_M16_270",
+          "note": "low, firm, gentle underneath"
+        }
+      ]
+    },
+    "M16_onigiri": {
+      "lines": [
+        {
+          "id": "M16_280",
+          "speaker": "miso",
+          "text": "Rice, seaweed, a bit of plum. Eat before a job and you take one more knock.",
+          "emotion": "warm",
+          "trigger": "event:onigiri_unlocked",
+          "voice": "vo_M16_280",
+          "note": "raspy, proud"
+        },
+        {
+          "id": "M16_290",
+          "speaker": "miso",
+          "text": "Itadakimasu first! I will not have you eating like a gutter rat.",
+          "emotion": "scolding",
+          "trigger": "event:onigiri_unlocked",
+          "voice": "vo_M16_290",
+          "note": "raspy, loving"
+        }
+      ]
+    },
+    "M16_flood": {
+      "lines": [
+        {
+          "id": "M16_300",
+          "speaker": "tetsu",
+          "text": "Look at them. Asleep as if the world were kind.",
+          "emotion": "warm",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_300",
+          "note": "slow, low, gravelly, a long pause after"
+        },
+        {
+          "id": "M16_310",
+          "speaker": "haru",
+          "text": "Tetsu-san? You came out to watch them?",
+          "emotion": "curious",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_310",
+          "note": "quiet, careful not to wake the pups"
+        },
+        {
+          "id": "M16_320",
+          "speaker": "tetsu",
+          "text": "Old rats do not sleep much. We count heads instead.",
+          "emotion": "warm",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_320",
+          "note": "slow, dry amusement"
+        },
+        {
+          "id": "M16_330",
+          "speaker": "tetsu",
+          "text": "Thirty years ago the river came up in one night. The whole den went under.",
+          "emotion": "grave",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_330",
+          "note": "slow, distant, looking at nothing"
+        },
+        {
+          "id": "M16_340",
+          "speaker": "tetsu",
+          "text": "I carried pups until my arms shook. There was always one more than I could carry.",
+          "emotion": "grave",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_340",
+          "note": "slow, a pause before the last words"
+        },
+        {
+          "id": "M16_350",
+          "speaker": "haru",
+          "text": "But you saved them. All of them.",
+          "emotion": "earnest",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_350",
+          "note": "hopeful, young"
+        },
+        {
+          "id": "M16_360",
+          "speaker": "tetsu",
+          "text": "I saved the ones I could reach.",
+          "emotion": "grave",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_360",
+          "note": "very slow, quiet"
+        },
+        {
+          "id": "M16_370",
+          "speaker": "tetsu",
+          "text": "Once... I had to choose.",
+          "emotion": "grave",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_370",
+          "note": "barely above a whisper, long pause, then silence"
+        },
+        {
+          "id": "M16_380",
+          "speaker": "haru",
+          "text": "Choose what?",
+          "emotion": "curious",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_380",
+          "note": "soft, uncertain"
+        },
+        {
+          "id": "M16_390",
+          "speaker": "tetsu",
+          "text": "Another night, Haru. Tonight we count them. One, two, three, four.",
+          "emotion": "warm",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_390",
+          "note": "slow, warm again, counting gently"
+        },
+        {
+          "id": "M16_400",
+          "speaker": "haru",
+          "text": "Four. All home.",
+          "emotion": "warm",
+          "trigger": "event:den_flood_scene",
+          "voice": "vo_M16_400",
+          "note": "soft, a small proud breath"
+        }
+      ]
+    },
+    "M16_flood_lost": {
+      "lines": [
+        {
+          "id": "M16_410",
+          "speaker": "tetsu",
+          "text": "One bed is empty. That weight is mine to carry, not yours.",
+          "emotion": "grave",
+          "trigger": "event:den_flood_pup_lost",
+          "voice": "vo_M16_410",
+          "note": "slow, soft, heavy"
+        }
+      ]
     }
   },
   "barks": [
@@ -327,7 +491,9 @@
       "emotion": "professional",
       "trigger": "idle:25",
       "voice": "vo_bark_exterminator_kaishi",
-      "note": "flat, businesslike"
+      "note": "flat, businesslike",
+      "romaji": "Yoshi, kaishi da.",
+      "meaning": "Right, let us begin."
     },
     {
       "id": "M16_b02",
@@ -336,7 +502,9 @@
       "emotion": "professional",
       "trigger": "idle:50",
       "voice": "vo_bark_exterminator_inai",
-      "note": "low, scanning"
+      "note": "low, scanning",
+      "romaji": "Nezumi wa inai ka?",
+      "meaning": "Are there no rats?"
     },
     {
       "id": "M16_b03",
@@ -355,6 +523,26 @@
       "trigger": "idle:30",
       "voice": "vo_bark_pup_cold",
       "note": "tiny squeak, shivering"
+    },
+    {
+      "id": "M16_b05",
+      "speaker": "pup1",
+      "text": "Haru! The van!",
+      "emotion": "scared",
+      "trigger": "event:pup_lost_van",
+      "voice": "vo_bark_pup_van",
+      "note": "tiny squeak, terrified"
+    },
+    {
+      "id": "M16_b06",
+      "speaker": "exterminator",
+      "text": "Mitsuketa. Hitotsu.",
+      "romaji": "Mitsuketa. Hitotsu.",
+      "meaning": "Found one. One.",
+      "emotion": "professional",
+      "trigger": "event:pup_lost_van",
+      "voice": "vo_bark_exterminator_mitsuketa",
+      "note": "flat, businesslike"
     }
   ]
 }

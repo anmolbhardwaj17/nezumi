@@ -948,3 +948,8 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - Decision: P2-024 is replaced by a night only east half task; the dawn and day arcade variants go to P7 (only side job M06 and the P6 epilogue M50 use them; the P6 planner folds the day half in).
 - Decision: M20 ends in a first slice of `storm_drains` (the entrance chamber under the alley grate). Its later anchors sit as stubs behind a junk wall so the anchor contract test holds; P5 builds the rest. No connector for the alley drain in P3: the chase ends in a cutscene there.
 - Decision: the east arch of gadoshita (to the konbini) is a closed shutter in P3; the konbini, the koban interior, drunks and festival crowds are side job only and get no P3 task.
+
+## 2026-10-20 P3-003 Chapter 2 dialogue part 1 (content-writer)
+- Decision: M16's flood story ends on Tetsu saying "Once... I had to choose" and nothing more; Shiro is never named. A pup lost to the van changes the last beat to M16_410 ("One bed is empty"). Why: foreshadowing only (STORY.md); the count of four only works if all pups live.
+- Decision: the combat tutorial in M17 names dodge, bite and lunge in words through Ginko, one hint per first event (rear back, dodge ok, bite, lunge), never a key. Why: teach through character.
+- Decision: CH2_080 (Miso) now sells the onigiri bite ingredients (rice, seaweed, plum) since M14's banquet is held back. M11 corridor camera and cigarette box lines use new events listed in the task summary.

@@ -95,11 +95,11 @@
         {
           "id": "CH2_080",
           "speaker": "miso",
-          "text": "Banquet leftovers! Half price, because I like you.",
+          "text": "Rice, seaweed, plum! Make an onigiri and you can take one more knock.",
           "emotion": "warm",
           "trigger": "event:den_miso_shop_1",
           "voice": "vo_CH2_080",
-          "note": "raspy, teasing"
+          "note": "raspy, proud, teasing"
         }
       ]
     },

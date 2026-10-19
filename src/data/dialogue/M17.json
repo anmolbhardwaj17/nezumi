@@ -17,7 +17,26 @@
     "M17_end": "end",
     "M17_caught": "event:detected",
     "M17_retry": "event:retry",
-    "M17_idle": "idle:30"
+    "M17_idle": "idle:30",
+    "M17_train": "event:train_window_first",
+    "M17_train_warn": "event:train_warning",
+    "M17_smoke": "event:smoke_enter",
+    "M17_heat_near": "event:heat_near",
+    "M17_heat_hurt": "event:heat_hurt",
+    "M17_stall": "event:yakitori_stall_near",
+    "M17_fight_start": "event:combat_start",
+    "M17_telegraph": "event:combat_telegraph",
+    "M17_dodge": "event:dodge_ok",
+    "M17_bite": "event:bite_hit",
+    "M17_lunge": "event:lunge_hit",
+    "M17_hurt": "event:hurt_first",
+    "M17_low": "event:health_low",
+    "M17_beaten": "event:dobu_beaten",
+    "M17_scrap": "event:chicken_scrap_taken",
+    "M17_tare": "event:tare_taken",
+    "M17_charcoal": "event:charcoal_taken",
+    "M17_tsukune": "event:recipe_tsukune",
+    "M17_bandana": "event:bandana_unlocked"
   },
   "dialogues": {
     "M17_open": {
@@ -276,6 +295,325 @@
           "note": "quiet nudge"
         }
       ]
+    },
+    "M17_train": {
+      "lines": [
+        {
+          "id": "M17_220",
+          "speaker": "ginko",
+          "text": "Trains run over the tracks on a schedule. When one roars past, the noise hides you.",
+          "emotion": "dry",
+          "trigger": "event:train_window_first",
+          "voice": "vo_M17_220",
+          "note": "teacherly"
+        },
+        {
+          "id": "M17_230",
+          "speaker": "haru",
+          "text": "So I wait for the rumble, then go.",
+          "emotion": "curious",
+          "trigger": "event:train_window_first",
+          "voice": "vo_M17_230",
+          "note": "thinking aloud"
+        },
+        {
+          "id": "M17_240",
+          "speaker": "ginko",
+          "text": "You get a few seconds. Not many. Do not dawdle.",
+          "emotion": "dry",
+          "trigger": "event:train_window_first",
+          "voice": "vo_M17_240",
+          "note": "flat, a little stern"
+        }
+      ]
+    },
+    "M17_train_warn": {
+      "lines": [
+        {
+          "id": "M17_250",
+          "speaker": "haru",
+          "text": "Rumble! Here it comes!",
+          "emotion": "excited",
+          "trigger": "event:train_warning",
+          "voice": "vo_M17_250",
+          "note": "quick, whispered shout"
+        }
+      ]
+    },
+    "M17_smoke": {
+      "lines": [
+        {
+          "id": "M17_260",
+          "speaker": "haru",
+          "text": "Smoke! I can barely see my own tail.",
+          "emotion": "cheeky",
+          "trigger": "event:smoke_enter",
+          "voice": "vo_M17_260",
+          "note": "coughing a little"
+        },
+        {
+          "id": "M17_270",
+          "speaker": "ginko",
+          "text": "Then they cannot see you either. Their ears still work. Be quiet.",
+          "emotion": "dry",
+          "trigger": "event:smoke_enter",
+          "voice": "vo_M17_270",
+          "note": "low, patient"
+        }
+      ]
+    },
+    "M17_heat_near": {
+      "lines": [
+        {
+          "id": "M17_280",
+          "speaker": "ginko",
+          "text": "The grill glows. Do not walk across it. Go around.",
+          "emotion": "tense",
+          "trigger": "event:heat_near",
+          "voice": "vo_M17_280",
+          "note": "quick, warning"
+        }
+      ]
+    },
+    "M17_heat_hurt": {
+      "lines": [
+        {
+          "id": "M17_290",
+          "speaker": "haru",
+          "text": "Hot! Hot hot hot!",
+          "emotion": "scared",
+          "trigger": "event:heat_hurt",
+          "voice": "vo_M17_290",
+          "note": "yelping, hopping"
+        }
+      ]
+    },
+    "M17_stall": {
+      "lines": [
+        {
+          "id": "M17_300",
+          "speaker": "ginko",
+          "text": "Yakitori stall ahead. Scraps on the floor are free. The grill is not.",
+          "emotion": "dry",
+          "trigger": "event:yakitori_stall_near",
+          "voice": "vo_M17_300",
+          "note": "a dry little joke"
+        }
+      ]
+    },
+    "M17_fight_start": {
+      "lines": [
+        {
+          "id": "M17_310",
+          "speaker": "dobu_grunt",
+          "text": "End of the alley, runner. Hand it over.",
+          "emotion": "angry",
+          "trigger": "event:combat_start",
+          "voice": "vo_M17_310",
+          "note": "rough, male, cornering"
+        },
+        {
+          "id": "M17_320",
+          "speaker": "haru",
+          "text": "Ginko? He is alone. And big.",
+          "emotion": "nervous",
+          "trigger": "event:combat_start",
+          "voice": "vo_M17_320",
+          "note": "quick, tight"
+        },
+        {
+          "id": "M17_330",
+          "speaker": "ginko",
+          "text": "Then fight smart. When he rears back, dodge.",
+          "emotion": "tense",
+          "trigger": "event:combat_start",
+          "voice": "vo_M17_330",
+          "note": "low, calm, precise"
+        }
+      ]
+    },
+    "M17_telegraph": {
+      "lines": [
+        {
+          "id": "M17_340",
+          "speaker": "ginko",
+          "text": "He is rearing back. Dodge now.",
+          "emotion": "tense",
+          "trigger": "event:combat_telegraph",
+          "voice": "vo_M17_340",
+          "note": "sharp"
+        }
+      ]
+    },
+    "M17_dodge": {
+      "lines": [
+        {
+          "id": "M17_350",
+          "speaker": "ginko",
+          "text": "Good. Straight after a dodge, lunge. Quick and hard.",
+          "emotion": "dry",
+          "trigger": "event:dodge_ok",
+          "voice": "vo_M17_350",
+          "note": "approving, fast"
+        }
+      ]
+    },
+    "M17_bite": {
+      "lines": [
+        {
+          "id": "M17_360",
+          "speaker": "ginko",
+          "text": "A quick bite is small. It still makes him stumble.",
+          "emotion": "dry",
+          "trigger": "event:bite_hit",
+          "voice": "vo_M17_360",
+          "note": "matter of fact"
+        }
+      ]
+    },
+    "M17_lunge": {
+      "lines": [
+        {
+          "id": "M17_370",
+          "speaker": "haru",
+          "text": "Lunge! Take that!",
+          "emotion": "excited",
+          "trigger": "event:lunge_hit",
+          "voice": "vo_M17_370",
+          "note": "bright, breathless"
+        },
+        {
+          "id": "M17_380",
+          "speaker": "ginko",
+          "text": "That is the rhythm. Dodge, lunge, step back. Repeat.",
+          "emotion": "dry",
+          "trigger": "event:lunge_hit",
+          "voice": "vo_M17_380",
+          "note": "a hint of pride"
+        }
+      ]
+    },
+    "M17_hurt": {
+      "lines": [
+        {
+          "id": "M17_390",
+          "speaker": "ginko",
+          "text": "You can take three hits. Stay clear and they come back.",
+          "emotion": "dry",
+          "trigger": "event:hurt_first",
+          "voice": "vo_M17_390",
+          "note": "calm"
+        }
+      ]
+    },
+    "M17_low": {
+      "lines": [
+        {
+          "id": "M17_400",
+          "speaker": "ginko",
+          "text": "One hit left. Back off, breathe, let it heal.",
+          "emotion": "tense",
+          "trigger": "event:health_low",
+          "voice": "vo_M17_400",
+          "note": "urgent but level"
+        }
+      ]
+    },
+    "M17_beaten": {
+      "lines": [
+        {
+          "id": "M17_410",
+          "speaker": "dobu_grunt",
+          "text": "Ow! The boss will hear about this!",
+          "emotion": "angry",
+          "trigger": "event:dobu_beaten",
+          "voice": "vo_M17_410",
+          "note": "rough, male, running away"
+        },
+        {
+          "id": "M17_420",
+          "speaker": "haru",
+          "text": "Tell him! Tell him Haru bit you!",
+          "emotion": "smug",
+          "trigger": "event:dobu_beaten",
+          "voice": "vo_M17_420",
+          "note": "cocky, out of breath"
+        },
+        {
+          "id": "M17_430",
+          "speaker": "ginko",
+          "text": "Do not brag. Deliver.",
+          "emotion": "dry",
+          "trigger": "event:dobu_beaten",
+          "voice": "vo_M17_430",
+          "note": "flat"
+        }
+      ]
+    },
+    "M17_scrap": {
+      "lines": [
+        {
+          "id": "M17_440",
+          "speaker": "haru",
+          "text": "Chicken scrap. Itadakimasu!",
+          "emotion": "happy",
+          "trigger": "event:chicken_scrap_taken",
+          "voice": "vo_M17_440",
+          "note": "quick, delighted"
+        }
+      ]
+    },
+    "M17_tare": {
+      "lines": [
+        {
+          "id": "M17_450",
+          "speaker": "haru",
+          "text": "A drop of tare. Sweet and salty.",
+          "emotion": "happy",
+          "trigger": "event:tare_taken",
+          "voice": "vo_M17_450",
+          "note": "licking his whiskers"
+        }
+      ]
+    },
+    "M17_charcoal": {
+      "lines": [
+        {
+          "id": "M17_460",
+          "speaker": "haru",
+          "text": "A bit of charcoal. Still warm. Denki will love it.",
+          "emotion": "cheeky",
+          "trigger": "event:charcoal_taken",
+          "voice": "vo_M17_460",
+          "note": "light"
+        }
+      ]
+    },
+    "M17_tsukune": {
+      "lines": [
+        {
+          "id": "M17_470",
+          "speaker": "ginko",
+          "text": "Chicken, tare, charcoal. Take them to Obaa Miso. She will know what to do.",
+          "emotion": "dry",
+          "trigger": "event:recipe_tsukune",
+          "voice": "vo_M17_470",
+          "note": "a smile in the voice"
+        }
+      ]
+    },
+    "M17_bandana": {
+      "lines": [
+        {
+          "id": "M17_480",
+          "speaker": "ginko",
+          "text": "A red bandana, tied to the counter leg. Take it. You earned it.",
+          "emotion": "dry",
+          "trigger": "event:bandana_unlocked",
+          "voice": "vo_M17_480",
+          "note": "quiet, warm"
+        }
+      ]
     }
   },
   "barks": [
@@ -296,6 +634,46 @@
       "trigger": "ai:alert",
       "voice": "vo_bark_dobu_there",
       "note": "rough, female, shouting"
+    },
+    {
+      "id": "M17_b03",
+      "speaker": "dobu_grunt",
+      "text": "Too small a gap! Curse it!",
+      "emotion": "angry",
+      "trigger": "event:dobu_blocked_gap",
+      "voice": "vo_bark_dobu_gap",
+      "note": "rough, male, frustrated"
+    },
+    {
+      "id": "M17_b04",
+      "speaker": "dobu_grunt",
+      "text": "Got you cornered, runner!",
+      "emotion": "angry",
+      "trigger": "event:dobu_cornered",
+      "voice": "vo_bark_dobu_cornered",
+      "note": "rough, female, gloating"
+    },
+    {
+      "id": "M17_b05",
+      "speaker": "izakaya_cook",
+      "text": "Irasshaimase!",
+      "romaji": "Irasshaimase!",
+      "meaning": "Welcome!",
+      "emotion": "cheerful",
+      "trigger": "idle:25",
+      "voice": "vo_bark_izakaya_irasshai",
+      "note": "loud, cheerful, Japanese only"
+    },
+    {
+      "id": "M17_b06",
+      "speaker": "drunk",
+      "text": "Mou ippai!",
+      "romaji": "Mou ippai!",
+      "meaning": "One more drink!",
+      "emotion": "cheerful",
+      "trigger": "idle:45",
+      "voice": "vo_bark_drunk_mouippai",
+      "note": "slurred, happy, Japanese only"
     }
   ]
 }

@@ -5712,10 +5712,14 @@
     {
       "id": "vo_CH2_080",
       "speaker": "miso",
-      "text": "Banquet leftovers! Half price, because I like you.",
-      "direction": "raspy, teasing",
+      "text": "Rice, seaweed, plum! Make an onigiri and you can take one more knock.",
+      "direction": "raspy, proud, teasing",
       "mission": "CH2",
-      "updated": "2026-10-08T12:25:38.843Z"
+      "updated": "2026-10-19T21:54:52.162Z",
+      "redo": {
+        "at": "2026-10-19T21:54:52.163Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_CH2_090",
@@ -15700,6 +15704,510 @@
       "direction": "quiet",
       "mission": "CH5",
       "updated": "2026-10-13T23:28:01.368Z"
+    },
+    {
+      "id": "vo_M11_240",
+      "speaker": "ginko",
+      "text": "Camera on the staff corridor. It sweeps. Count the sweeps.",
+      "direction": "low, precise",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.596Z"
+    },
+    {
+      "id": "vo_M11_250",
+      "speaker": "haru",
+      "text": "One... two... it keeps looking back at me.",
+      "direction": "whispered, a little cheeky",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.633Z"
+    },
+    {
+      "id": "vo_M11_260",
+      "speaker": "ginko",
+      "text": "Time it. Cross while it faces the wall. Or chew its cable, if you are brave.",
+      "direction": "deadpan, a hint of challenge",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.668Z"
+    },
+    {
+      "id": "vo_M11_270",
+      "speaker": "ginko",
+      "text": "The eye saw you. Back behind the crate. Wait for it to turn.",
+      "direction": "low, quick",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.705Z"
+    },
+    {
+      "id": "vo_M11_280",
+      "speaker": "haru",
+      "text": "Gnaw, gnaw. Sorry, little eye.",
+      "direction": "muttered through a mouthful of cable",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.743Z"
+    },
+    {
+      "id": "vo_M11_290",
+      "speaker": "ginko",
+      "text": "The red light is dead. Denki would be proud.",
+      "direction": "a rare smile in the voice",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.782Z"
+    },
+    {
+      "id": "vo_M11_300",
+      "speaker": "haru",
+      "text": "Past the eye. It never even blinked.",
+      "direction": "light, pleased",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.818Z"
+    },
+    {
+      "id": "vo_M11_310",
+      "speaker": "ginko",
+      "text": "Silver cigarette box, by his elbow. Drop the capsule in when he looks away.",
+      "direction": "quiet, steady",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.854Z"
+    },
+    {
+      "id": "vo_M11_320",
+      "speaker": "haru",
+      "text": "It smells awful. Paper and old smoke.",
+      "direction": "sniffing, whispered",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.891Z"
+    },
+    {
+      "id": "vo_M11_330",
+      "speaker": "ginko",
+      "text": "Take one. Unlit. It is for style, not for lungs.",
+      "direction": "deadpan",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.926Z"
+    },
+    {
+      "id": "vo_M11_340",
+      "speaker": "haru",
+      "text": "Do I look dangerous?",
+      "direction": "cocky, hopeful",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.960Z"
+    },
+    {
+      "id": "vo_M11_350",
+      "speaker": "ginko",
+      "text": "You look like a rat with a stick.",
+      "direction": "flat, fond underneath",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:49.995Z"
+    },
+    {
+      "id": "vo_M11_b05",
+      "speaker": "staff",
+      "text": "Kamera ga okashii zo.",
+      "direction": "frowning mutter, Japanese only",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:50.031Z"
+    },
+    {
+      "id": "vo_M11_b06",
+      "speaker": "bagman",
+      "text": "Tabako wa doko da?",
+      "direction": "low grumble, Japanese only",
+      "mission": "M11",
+      "updated": "2026-10-19T21:54:50.069Z"
+    },
+    {
+      "id": "vo_M16_260",
+      "speaker": "haru",
+      "text": "No! The van took one!",
+      "direction": "sharp, cracking",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.104Z"
+    },
+    {
+      "id": "vo_M16_270",
+      "speaker": "ginko",
+      "text": "Keep moving. Count the ones still with you. Grieve at home.",
+      "direction": "low, firm, gentle underneath",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.141Z"
+    },
+    {
+      "id": "vo_M16_280",
+      "speaker": "miso",
+      "text": "Rice, seaweed, a bit of plum. Eat before a job and you take one more knock.",
+      "direction": "raspy, proud",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.176Z"
+    },
+    {
+      "id": "vo_M16_290",
+      "speaker": "miso",
+      "text": "Itadakimasu first! I will not have you eating like a gutter rat.",
+      "direction": "raspy, loving",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.213Z"
+    },
+    {
+      "id": "vo_M16_300",
+      "speaker": "tetsu",
+      "text": "Look at them. Asleep as if the world were kind.",
+      "direction": "slow, low, gravelly, a long pause after",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.249Z"
+    },
+    {
+      "id": "vo_M16_310",
+      "speaker": "haru",
+      "text": "Tetsu-san? You came out to watch them?",
+      "direction": "quiet, careful not to wake the pups",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.285Z"
+    },
+    {
+      "id": "vo_M16_320",
+      "speaker": "tetsu",
+      "text": "Old rats do not sleep much. We count heads instead.",
+      "direction": "slow, dry amusement",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.321Z"
+    },
+    {
+      "id": "vo_M16_330",
+      "speaker": "tetsu",
+      "text": "Thirty years ago the river came up in one night. The whole den went under.",
+      "direction": "slow, distant, looking at nothing",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.359Z"
+    },
+    {
+      "id": "vo_M16_340",
+      "speaker": "tetsu",
+      "text": "I carried pups until my arms shook. There was always one more than I could carry.",
+      "direction": "slow, a pause before the last words",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.397Z"
+    },
+    {
+      "id": "vo_M16_350",
+      "speaker": "haru",
+      "text": "But you saved them. All of them.",
+      "direction": "hopeful, young",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.433Z"
+    },
+    {
+      "id": "vo_M16_360",
+      "speaker": "tetsu",
+      "text": "I saved the ones I could reach.",
+      "direction": "very slow, quiet",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.468Z"
+    },
+    {
+      "id": "vo_M16_370",
+      "speaker": "tetsu",
+      "text": "Once... I had to choose.",
+      "direction": "barely above a whisper, long pause, then silence",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.503Z"
+    },
+    {
+      "id": "vo_M16_380",
+      "speaker": "haru",
+      "text": "Choose what?",
+      "direction": "soft, uncertain",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.539Z"
+    },
+    {
+      "id": "vo_M16_390",
+      "speaker": "tetsu",
+      "text": "Another night, Haru. Tonight we count them. One, two, three, four.",
+      "direction": "slow, warm again, counting gently",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.576Z"
+    },
+    {
+      "id": "vo_M16_400",
+      "speaker": "haru",
+      "text": "Four. All home.",
+      "direction": "soft, a small proud breath",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.613Z"
+    },
+    {
+      "id": "vo_M16_410",
+      "speaker": "tetsu",
+      "text": "One bed is empty. That weight is mine to carry, not yours.",
+      "direction": "slow, soft, heavy",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.648Z"
+    },
+    {
+      "id": "vo_bark_pup_van",
+      "speaker": "pup1",
+      "text": "Haru! The van!",
+      "direction": "tiny squeak, terrified",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.682Z"
+    },
+    {
+      "id": "vo_bark_exterminator_mitsuketa",
+      "speaker": "exterminator",
+      "text": "Mitsuketa. Hitotsu.",
+      "direction": "flat, businesslike",
+      "mission": "M16",
+      "updated": "2026-10-19T21:54:50.717Z"
+    },
+    {
+      "id": "vo_M17_220",
+      "speaker": "ginko",
+      "text": "Trains run over the tracks on a schedule. When one roars past, the noise hides you.",
+      "direction": "teacherly",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:50.752Z"
+    },
+    {
+      "id": "vo_M17_230",
+      "speaker": "haru",
+      "text": "So I wait for the rumble, then go.",
+      "direction": "thinking aloud",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:50.788Z"
+    },
+    {
+      "id": "vo_M17_240",
+      "speaker": "ginko",
+      "text": "You get a few seconds. Not many. Do not dawdle.",
+      "direction": "flat, a little stern",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:50.824Z"
+    },
+    {
+      "id": "vo_M17_250",
+      "speaker": "haru",
+      "text": "Rumble! Here it comes!",
+      "direction": "quick, whispered shout",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:50.859Z"
+    },
+    {
+      "id": "vo_M17_260",
+      "speaker": "haru",
+      "text": "Smoke! I can barely see my own tail.",
+      "direction": "coughing a little",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:50.904Z"
+    },
+    {
+      "id": "vo_M17_270",
+      "speaker": "ginko",
+      "text": "Then they cannot see you either. Their ears still work. Be quiet.",
+      "direction": "low, patient",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:50.954Z"
+    },
+    {
+      "id": "vo_M17_280",
+      "speaker": "ginko",
+      "text": "The grill glows. Do not walk across it. Go around.",
+      "direction": "quick, warning",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.038Z"
+    },
+    {
+      "id": "vo_M17_290",
+      "speaker": "haru",
+      "text": "Hot! Hot hot hot!",
+      "direction": "yelping, hopping",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.078Z"
+    },
+    {
+      "id": "vo_M17_300",
+      "speaker": "ginko",
+      "text": "Yakitori stall ahead. Scraps on the floor are free. The grill is not.",
+      "direction": "a dry little joke",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.127Z"
+    },
+    {
+      "id": "vo_M17_310",
+      "speaker": "dobu_grunt",
+      "text": "End of the alley, runner. Hand it over.",
+      "direction": "rough, male, cornering",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.171Z"
+    },
+    {
+      "id": "vo_M17_320",
+      "speaker": "haru",
+      "text": "Ginko? He is alone. And big.",
+      "direction": "quick, tight",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.217Z"
+    },
+    {
+      "id": "vo_M17_330",
+      "speaker": "ginko",
+      "text": "Then fight smart. When he rears back, dodge.",
+      "direction": "low, calm, precise",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.257Z"
+    },
+    {
+      "id": "vo_M17_340",
+      "speaker": "ginko",
+      "text": "He is rearing back. Dodge now.",
+      "direction": "sharp",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.299Z"
+    },
+    {
+      "id": "vo_M17_350",
+      "speaker": "ginko",
+      "text": "Good. Straight after a dodge, lunge. Quick and hard.",
+      "direction": "approving, fast",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.341Z"
+    },
+    {
+      "id": "vo_M17_360",
+      "speaker": "ginko",
+      "text": "A quick bite is small. It still makes him stumble.",
+      "direction": "matter of fact",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.385Z"
+    },
+    {
+      "id": "vo_M17_370",
+      "speaker": "haru",
+      "text": "Lunge! Take that!",
+      "direction": "bright, breathless",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.428Z"
+    },
+    {
+      "id": "vo_M17_380",
+      "speaker": "ginko",
+      "text": "That is the rhythm. Dodge, lunge, step back. Repeat.",
+      "direction": "a hint of pride",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.467Z"
+    },
+    {
+      "id": "vo_M17_390",
+      "speaker": "ginko",
+      "text": "You can take three hits. Stay clear and they come back.",
+      "direction": "calm",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.506Z"
+    },
+    {
+      "id": "vo_M17_400",
+      "speaker": "ginko",
+      "text": "One hit left. Back off, breathe, let it heal.",
+      "direction": "urgent but level",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.551Z"
+    },
+    {
+      "id": "vo_M17_410",
+      "speaker": "dobu_grunt",
+      "text": "Ow! The boss will hear about this!",
+      "direction": "rough, male, running away",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.593Z"
+    },
+    {
+      "id": "vo_M17_420",
+      "speaker": "haru",
+      "text": "Tell him! Tell him Haru bit you!",
+      "direction": "cocky, out of breath",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.653Z"
+    },
+    {
+      "id": "vo_M17_430",
+      "speaker": "ginko",
+      "text": "Do not brag. Deliver.",
+      "direction": "flat",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.698Z"
+    },
+    {
+      "id": "vo_M17_440",
+      "speaker": "haru",
+      "text": "Chicken scrap. Itadakimasu!",
+      "direction": "quick, delighted",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.758Z"
+    },
+    {
+      "id": "vo_M17_450",
+      "speaker": "haru",
+      "text": "A drop of tare. Sweet and salty.",
+      "direction": "licking his whiskers",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.806Z"
+    },
+    {
+      "id": "vo_M17_460",
+      "speaker": "haru",
+      "text": "A bit of charcoal. Still warm. Denki will love it.",
+      "direction": "light",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.851Z"
+    },
+    {
+      "id": "vo_M17_470",
+      "speaker": "ginko",
+      "text": "Chicken, tare, charcoal. Take them to Obaa Miso. She will know what to do.",
+      "direction": "a smile in the voice",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.897Z"
+    },
+    {
+      "id": "vo_M17_480",
+      "speaker": "ginko",
+      "text": "A red bandana, tied to the counter leg. Take it. You earned it.",
+      "direction": "quiet, warm",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.940Z"
+    },
+    {
+      "id": "vo_bark_dobu_gap",
+      "speaker": "dobu_grunt",
+      "text": "Too small a gap! Curse it!",
+      "direction": "rough, male, frustrated",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:51.982Z"
+    },
+    {
+      "id": "vo_bark_dobu_cornered",
+      "speaker": "dobu_grunt",
+      "text": "Got you cornered, runner!",
+      "direction": "rough, female, gloating",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:52.024Z"
+    },
+    {
+      "id": "vo_bark_izakaya_irasshai",
+      "speaker": "izakaya_cook",
+      "text": "Irasshaimase!",
+      "direction": "loud, cheerful, Japanese only",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:52.066Z"
+    },
+    {
+      "id": "vo_bark_drunk_mouippai",
+      "speaker": "drunk",
+      "text": "Mou ippai!",
+      "direction": "slurred, happy, Japanese only",
+      "mission": "M17",
+      "updated": "2026-10-19T21:54:52.116Z"
     }
   ]
 }

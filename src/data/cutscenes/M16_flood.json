@@ -1,0 +1,416 @@
+{
+  "id": "M16_flood",
+  "mission": "M16",
+  "note": "In engine cutscene after M16_end, in the den. Letterbox on, subtitles on. Played on event:den_flood_scene (the builder emits it when the last objective is done and M16_end has played). Quiet: candle stub, sleeping pups, Tetsu on his mat. He tells the old flood story and never names Shiro: he only says he once had to choose. Pup bodies in the nests are the den pups already in the region. If a pup was lost, play dialogue M16_flood_lost (M16_410) after the last shot instead of the count in M16_390/M16_400 (the builder may skip those two lines in that case).",
+  "music": "mus_den_theme",
+  "region": "den",
+  "letterbox": true,
+  "freeRegions": false,
+  "shots": [
+    {
+      "id": "M16_flood_s1",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Wide and low from the den floor. Four little rats asleep in the east nests, one candle stub, Tetsu on his mat watching them. Rain far above.",
+      "duration": 5,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            3.63,
+            0.075,
+            1.2
+          ],
+          "yaw": 2.34
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              4.2,
+              0.05,
+              0.65
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            4.2,
+            0,
+            0.65
+          ],
+          "yaw": 0.8
+        },
+        {
+          "who": "kobu",
+          "do": "face",
+          "face": "sleepy"
+        },
+        {
+          "who": "candle",
+          "do": "prop",
+          "prop": "candle_stub",
+          "at": [
+            3.45,
+            0.075,
+            1.02
+          ]
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "at": [
+            3.95,
+            0,
+            0.85
+          ],
+          "yaw": 3.9
+        },
+        {
+          "who": "tetsu",
+          "action": "watches the pups breathe, very still"
+        }
+      ],
+      "lines": [
+        "M16_300"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.2,
+            0.14,
+            0.1
+          ],
+          "look": {
+            "at": [
+              3.95,
+              0.08,
+              0.9
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            3.24,
+            0.14,
+            0.14
+          ],
+          "look": {
+            "at": [
+              3.95,
+              0.08,
+              0.9
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M16_flood_s2",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Two shot at rat height. Haru has crept up beside the tatami; Tetsu does not look away from the pups.",
+      "duration": 6,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "walk",
+          "anchor": "a_pups",
+          "mode": "sneak"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.12,
+              1.2
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "action": "sits down on the floor beside the mat"
+        },
+        {
+          "who": "tetsu",
+          "action": "a small tired smile, eyes on the nests"
+        }
+      ],
+      "lines": [
+        "M16_310",
+        "M16_320"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            4.05,
+            0.13,
+            0.7
+          ],
+          "look": {
+            "at": [
+              3.65,
+              0.12,
+              1.15
+            ]
+          },
+          "fov": 44
+        },
+        "to": {
+          "at": [
+            4.09,
+            0.13,
+            0.74
+          ],
+          "look": {
+            "at": [
+              3.65,
+              0.12,
+              1.15
+            ]
+          },
+          "fov": 42
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M16_flood_s3",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Close on Tetsu, candle glow on his scar and cloudy eye. He stares past the pups at something thirty years away.",
+      "duration": 9,
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              4.6,
+              0.2,
+              0.4
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "action": "his gaze goes far away; his paws tighten on the mat"
+        }
+      ],
+      "lines": [
+        "M16_330",
+        "M16_340"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.28,
+            0.15,
+            0.78
+          ],
+          "look": {
+            "at": [
+              3.63,
+              0.14,
+              1.2
+            ]
+          },
+          "fov": 38
+        },
+        "to": {
+          "at": [
+            3.32,
+            0.15,
+            0.8200000000000001
+          ],
+          "look": {
+            "at": [
+              3.63,
+              0.14,
+              1.2
+            ]
+          },
+          "fov": 35
+        },
+        "ease": "inOut"
+      },
+      "exposure": 1.05
+    },
+    {
+      "id": "M16_flood_s4",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Over Haru's shoulder at Tetsu. Haru asks, hopeful; Tetsu answers slowly. On the last line he does not look at Haru at all.",
+      "duration": 10,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "surprised",
+          "t": 4
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              3.63,
+              0.08,
+              0.55
+            ]
+          },
+          "t": 5
+        },
+        {
+          "who": "haru",
+          "action": "turns to Tetsu, hopeful"
+        },
+        {
+          "who": "tetsu",
+          "action": "long silence after the last line; the candle flame shivers"
+        }
+      ],
+      "lines": [
+        "M16_350",
+        "M16_360",
+        "M16_370"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.97,
+            0.14,
+            0.9
+          ],
+          "look": {
+            "at": [
+              3.62,
+              0.15,
+              1.25
+            ]
+          },
+          "fov": 44
+        },
+        "to": {
+          "at": [
+            4.01,
+            0.14,
+            0.9400000000000001
+          ],
+          "look": {
+            "at": [
+              3.62,
+              0.15,
+              1.25
+            ]
+          },
+          "fov": 40
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M16_flood_s5",
+      "place": {
+        "region": "den",
+        "anchor": "tetsu_mat"
+      },
+      "framing": "Wide again, slow pull back. Tetsu and Haru side by side facing the sleeping pups, counting them with a nod. Candle gutters low. Hold on the quiet.",
+      "duration": 9,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "face",
+          "face": null
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              4.2,
+              0.05,
+              0.65
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              4.2,
+              0.05,
+              0.65
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "action": "counts the pups with a slow nod, a warm look at last"
+        }
+      ],
+      "lines": [
+        "M16_380",
+        "M16_390",
+        "M16_400"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            3.3,
+            0.12,
+            0.2
+          ],
+          "look": {
+            "at": [
+              3.95,
+              0.08,
+              0.85
+            ]
+          },
+          "fov": 44
+        },
+        "to": {
+          "at": [
+            3.1,
+            0.2,
+            0
+          ],
+          "look": {
+            "at": [
+              3.95,
+              0.08,
+              0.85
+            ]
+          },
+          "fov": 48
+        },
+        "ease": "inOut"
+      }
+    }
+  ],
+  "tetsu_line": "I saved the ones I could reach."
+}

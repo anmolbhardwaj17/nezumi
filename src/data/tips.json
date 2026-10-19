@@ -144,6 +144,56 @@
       "id": "tip_ch1_29",
       "chapter": 1,
       "text": "Press {interact} at a hiding spot to tuck in and wait."
+    },
+    {
+      "id": "tip_ch2_01",
+      "chapter": 2,
+      "text": "Three health pips. Stay clear of a fight and they come back."
+    },
+    {
+      "id": "tip_ch2_02",
+      "chapter": 2,
+      "text": "Dodge when the big rat rears back. Dodge, then bite."
+    },
+    {
+      "id": "tip_ch2_03",
+      "chapter": 2,
+      "text": "A lunge right after a dodge hits twice as hard."
+    },
+    {
+      "id": "tip_ch2_04",
+      "chapter": 2,
+      "text": "Trains drown out your footsteps. Move when the rumble comes."
+    },
+    {
+      "id": "tip_ch2_05",
+      "chapter": 2,
+      "text": "Grill smoke hides you from eyes. Ears still hear."
+    },
+    {
+      "id": "tip_ch2_06",
+      "chapter": 2,
+      "text": "Dobu-kai rats are too big to squeeze. Find a gap."
+    },
+    {
+      "id": "tip_ch2_07",
+      "chapter": 2,
+      "text": "A glowing grill burns. Go around it."
+    },
+    {
+      "id": "tip_ch2_08",
+      "chapter": 2,
+      "text": "Pups wait when you wait. Squeak and they follow."
+    },
+    {
+      "id": "tip_ch2_09",
+      "chapter": 2,
+      "text": "Gas thins out. Hold your breath and cross when it does."
+    },
+    {
+      "id": "tip_ch2_10",
+      "chapter": 2,
+      "text": "A camera sweeps on a timer. Count it, then cross."
     }
   ]
 }
