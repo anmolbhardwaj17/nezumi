@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-16T19:16:31.491Z",
+  "updated": "2026-10-19T21:37:16.994Z",
   "phases": [
     {
       "id": "P0",
@@ -95,14 +95,26 @@
       "goal": "Cinematic lighting, atmosphere, living world and sound on all Chapter 1 regions, written into STYLE_BIBLE and TECH as the standard for every later region",
       "exit": [],
       "missions": [],
-      "status": "active",
-      "playtest": [],
-      "planned": true
+      "status": "done",
+      "playtest": [
+        "Moods: walk the den, kitchen, shotengai, alley and the den pipe. Does each place have its own colour? Den warm with teal at the grate, kitchen green steel and amber, shotengai magenta and cyan at night and cold blue at dawn, alley a cold storm with one sodium lamp, pipe teal. Is any place too dark to read, or too bright?",
+        "Wet floors: on High, then Medium, stand in the shotengai in rain and in the alley. Do the puddles and tiles mirror the signs and lamps on High, and is Medium's softer version still good enough?",
+        "Light and weather: look for light shafts with dust (grate in the hub, kitchen window), drips, steam from vents and pots, and raindrops on the lens in heavy rain. Do they add mood, or do they get in the way of seeing the rat and guards?",
+        "Flicker and sweeps: watch the flickering lamps, vending stutter, and the car and train light sweeps. Do they feel alive but calm? Then switch on the no-flashing setting (Lightning flashes off) and reduced motion. Do all flicker and sweeps hold steady?",
+        "Living world: do curtains, laundry and lanterns move in the wind? Do moths and cockroaches show up and look right? Brush past bottles and cans: do they roll and clatter when you touch them, and are they ever in your way?",
+        "Guards and glare: do the idles read at a glance (cook wiping, shopkeeper sweeping, bicycle officer touching his cap)? Does glare on bright lamps and the low sun look good, and does it ever wash out the screen?",
+        "Sound in the world (placeholders, so judge the mix and balance, not the sound quality): ambience per area, the distant train, footsteps changing with the surface, the echo in each room, and sound muffled behind walls. Does each place sound different? Try the Ambience slider: is it too loud or quiet at the default, and does it do what it says?",
+        "Music: let a guard notice you, then hide. Does the music build when you are spotted, duck under dialogue, and calm down when you hide? Is it ever too loud, too busy, or annoying over a long session?",
+        "Presets: play the same 5 minutes on Low, Medium and High. Compare the look and the smoothness. Which one feels right on your Mac, and does any stutter or heat build up?",
+        "How to report: sounds are generated placeholders until your files arrive. The one page before and after summary is in harness/state/journal.md (2026-10-17 P2B-034). Type notes in the terminal or the dashboard inbox. Name the place and the setting, for example: shotengai, High, rain."
+      ],
+      "planned": true,
+      "doneAt": "2026-10-19T21:37:16.993Z"
     },
     {
       "id": "P3",
       "name": "Chapter 2: Paper Lanterns",
-      "status": "planned",
+      "status": "active",
       "missions": [
         "M11",
         "M20"
