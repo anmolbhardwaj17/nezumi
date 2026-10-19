@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-19T22:24:29.331Z",
+  "updated": "2026-10-19T22:36:45.746Z",
   "phases": [
     {
       "id": "P0",
@@ -4066,7 +4066,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-008 verifier: the masked (violet) noise ring is small and faint on tile floors (noise_window_masked.png); make it a touch stronger."
+      ],
       "created": "2026-10-09T13:55:05.058Z"
     },
     {
@@ -4984,13 +4986,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P3 plan 2026-10-20: the Chapter 2 route that uses the wall kick is pachinko route B (chimney up the 0.4 m service gap between back to back machine islands), built in P3-024, which depends on this task. Here, prove the move on the move_course single wall and chimney stations; the route criterion is met and checked in P3-024, so do not move this task on."
       ],
       "created": "2026-10-09T19:00:22.125Z",
-      "order": 70
+      "order": 70,
+      "started": "2026-10-19T22:24:50.189Z"
     },
     {
       "id": "P7-085",
@@ -8287,12 +8290,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 50,
-      "started": "2026-10-19T21:51:27.550Z"
+      "started": "2026-10-19T21:51:27.550Z",
+      "done": "2026-10-19T22:36:38.461Z",
+      "summary": "Masking zones take a schedule (period, seeded jitter, warning, window, factor) on a region clock; presets trainZone (0.2 for 6 s every 45+-5 s, 2 s warning, rumble and light band) and roarZone; shake drops shakeable props near pillars; violet masked noise ring; region('masking') debug; lab stealth_lab_noise. Verifier PASS on 4b65fec: 8 vitest tests, noise_window_lab maxMeter 0 inside vs 1 outside at 1.5 m, shots read, M04 ok, quick ok, 2395 tests.",
+      "commit": "c80da08"
     },
     {
       "id": "P3-009",
