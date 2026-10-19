@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-19T21:59:36.655Z",
+  "updated": "2026-10-19T22:24:29.331Z",
   "phases": [
     {
       "id": "P0",
@@ -4552,14 +4552,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P3 plan 2026-10-20: small; batch it with the next small ready builder task. P3-011 and P3-012 (new human archetypes with CH2 barks) depend on it."
       ],
       "created": "2026-10-09T18:03:21.643Z",
       "order": 40,
-      "started": "2026-10-19T21:51:27.509Z"
+      "started": "2026-10-19T21:51:27.509Z",
+      "done": "2026-10-19T22:24:29.309Z",
+      "summary": "barkId takes the chapter from the active mission (missions.json chapter), falls back to CH1 then built-in; portraits preload from chapter file and CH1. Verified: unit test M11 resolves CH2_bark_staff_*, M01/M10/labs stay CH1; typecheck, barks and portraitPreload tests, verify --mission M01,M02,M04 OK (builder).",
+      "commit": "4b65fec"
     },
     {
       "id": "P2-108",
