@@ -27,5 +27,25 @@
   "M10": {
     "status": "playable",
     "updated": "2026-10-14T06:03:42.721Z"
+  },
+  "M11": {
+    "status": "planned",
+    "updated": "2026-10-19T21:50:20.316Z"
+  },
+  "M16": {
+    "status": "planned",
+    "updated": "2026-10-19T21:50:20.351Z"
+  },
+  "M17": {
+    "status": "planned",
+    "updated": "2026-10-19T21:50:20.385Z"
+  },
+  "M18": {
+    "status": "planned",
+    "updated": "2026-10-19T21:50:20.421Z"
+  },
+  "M20": {
+    "status": "planned",
+    "updated": "2026-10-19T21:50:20.455Z"
   }
 }

@@ -134,6 +134,27 @@ Every region gets traversal routes that give alternative stealth paths: shelf ru
 - High routes are safe from a guard's eyes until the rat makes noise above him (guards look up). Put loud surfaces (tin, steel) on some high routes so landing choices matter.
 - Every route is drawn in the region's notes (anchor names, which moves), has at least one shot from rat height, and is used by at least one autopilot solution or route scenario so it is proven traversable.
 
+## Chapter 2 systems (planner, 2026-10-20)
+
+The design contract for the systems Chapter 2 adds. Numbers are starting values: a builder may tune them, records the change in decisions.md and keeps this table in step.
+
+| System | Contract |
+|---|---|
+| Health | Haru has 3 pips (Onigiri Bite gives +1 for the next mission). Bites, lunges, gas and grill heat take 1 pip each. One pip comes back after 10 s with no damage. At 0 the rat is knocked out: the caught flow with the toast "Knocked out", back at the last checkpoint with full pips. HUD: pips next to the stamina arc, shown only while not full or in a fight. |
+| Dodge | `dodge`: a 0.35 s roll about 0.6 m along the stick (backwards with no stick), no damage for its first 0.25 s, 15 stamina, noise 0.8 m times the surface. |
+| Bite | `attack` tap: a quick bite 0.12 m ahead, 1 damage, staggers a rat for 0.4 s. |
+| Lunge | `attack` pressed within 0.3 s after a dodge ends, or while galloping: a 0.7 m dash bite, 2 damage and a knockback, 30 stamina, 0.5 s recovery on a miss. Both ways are one button at a time (input rule), so touch needs no combo. |
+| Dobu-kai rats | Same rig, bigger (`dobu` variant). Walk 1.0 and run 2.8 m/s (faster than Haru on straights), hop up 0.25 m, drop up to 1 m. They never squeeze (too big), never walk balance lines, never climb poles, towels or cords, never swing. Fight: circle at 0.35 to 0.5 m, telegraphed bite (0.35 s rear back and a squeal) and lunge (0.6 s crouch), only one of a group attacks at a time, 3 health (the thief 2), a beaten rat runs off. |
+| Tail and lose | A tailing rat keeps 3 to 5 m behind on Haru's trail. It loses Haru when it has not seen him for 5 s and has no path to his last seen spot (a squeeze gap, a high route, a bicycle line). |
+| Pups (group escort) | 4 pups follow in a line on Haru's trail. A squeak calls every pup within 6 m. Sneaking or standing still for 1.5 s makes them sit and wait. Pups walk, squeeze and hop 0.15 m only. A pup in gas runs back to its nest (gather it again); a pup grabbed by an exterminator is lost to the van. The mission fails only when all four are lost. |
+| Gas clouds | Drifting volumes (radius 0.6 to 1.2 m, 0.1 to 0.3 m/s, 12 to 20 s). Inside, Haru holds his breath: stamina drains 25 per s and does not refill. At 0 he coughs (noise 2.0 m) and loses 1 pip every 1.5 s. |
+| Heat zones | Grill fronts and charcoal boxes: 1 pip after 0.6 s inside, then every 1.2 s, with a shimmer and glow cue so they read before you touch them. |
+| Smoke cover | Grill smoke volumes: sight through smoke counts x0.25 for every AI. Hearing is unchanged. |
+| Noise windows | A masking zone can follow a schedule. Gadoshita trains pass every 45 s (+-5) with a 2 s warning (rumble build and a light band) and a 6 s window at masking 0.2. Loose things near a pillar can fall in the shake. The noise ring shows the masked radius in its own tint. |
+| Steel balls | Pachinko balls are a seeded sim like the clutter. A knocked ball box spills about 40 balls (noise 3 m, and staff go to sweep it up for about 8 s, seen or heard, masking ignored). Running over 3 or more balls slips the rat (0.5 s, noise 1.2 m); sneaking over them is safe. |
+| CCTV camera | A fixed camera sweeps +-45 degrees every 8 s: 30 degree cone, 4 m range, light and occlusion like a human, its own HUD eye and floor cone. Alert calls the nearest staff to the spot. Gnawing its cable (2.5 s) turns it off for the mission. |
+| Thread-Line | `gadget` once owned (M18). Hook points (`hooks` in a region) show a prompt within 3 m and in front with a clear line: the line fires in 0.15 s and Haru swings from the hook as on a cord (length 0.4 to 2.0 m, the cord swing rules), jump releases. Zip lines (`zipLines`, a sloped laundry line or cable, at least 5 degrees): `gadget` under or on the high end hangs Haru under it and he slides down at up to 2.5 m/s; jump or `gadget` drops off. Zip whirr noise 0.6 m. |
+
 ## Cooking (minigame)
 
 A 30 to 60 second stovetop minigame played on a bottle-cap stove in the den kitchen (and once in the human kitchen).

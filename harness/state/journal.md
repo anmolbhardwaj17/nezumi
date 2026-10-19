@@ -1032,3 +1032,10 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-17 00:46 [P2B-034] done: Final proof: harness/look_proof/after 30 poses at 960 px (all lightcheck ok, heavy-rain M09 start lifted 0.085 to 0.124), before_art (phase-P2 code with current art: drift only in the shotengai), perf_after.json 15 rows on AC at load under 2 (Low at most +0.40 ms, Medium inside budget, High 60 fps with a new 10.5 ms per region budget), grade_all and look_proof gates with a negative control, quick.json areas, journal summary with the 4 best pairs and the fps table. Verifier on 5115b77: sheets show a clearly richer, readable Chapter 1; after set reproduces; gates and stealth pass; 2380 tests; quick OK.
 - 2026-10-20 03:06 mentor message mmvfrxuqu handled: Done: dashboard and phone tunnel restarted (new link given in the terminal). Work continues: P2B gate passed, playtest checklist being written, then P2B closes and Chapter 2 planning starts.
 - 2026-10-20 03:07 PHASE P2B DONE: Look and life. Next: P3 Chapter 2: Paper Lanterns
+- 2026-10-20 03:19 added 35 tasks: P3-003, P3-004, P3-005, P3-006, P3-007, P3-008, P3-009, P3-010, P3-011, P3-012, P3-013, P3-014, P3-015, P3-016, P3-017, P3-018, P3-019, P3-020, P3-021, P3-022, P3-023, P3-024, P3-025, P3-026, P3-027, P3-028, P3-029, P3-030, P3-031, P3-032, P3-033, P3-034, P3-035, P3-036, P7-101
+- 2026-10-20 03:20 [P2-024] skipped: P3 plan 2026-10-20: split. The night east half, routes and perf are P3-023; the dawn and day variants are P7-101 (only side job M06 and the P6 epilogue use them).
+- 2026-10-20 03:20 [P3-002] moved P3 -> P3, priority 2
+- 2026-10-20 03:20 order set: P3-003, P3-004, P3-005, P3-001, P3-008, P3-009, P3-002, P3-010, P3-011, P3-023, P3-024, P3-025, P3-030, P3-006, P3-013, P3-014, P3-015, P2-063, P3-007, P3-026, P3-027, P3-033, P3-012, P3-016, P3-017, P3-029, P3-031, P3-032, P3-034, P3-028, P3-035, P3-036
+- 2026-10-20 03:20 order set: P3-019, P3-020, P3-021, P3-018, P3-022
+- 2026-10-20 03:20 phase P3 planned
+- 2026-10-20 03:20 P3 planned: 34 new P3 tasks (P3-003 to P3-036) plus P7-101; P2-024 split; GAME.md 'Chapter 2 systems' added.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-19T21:37:16.994Z",
+  "updated": "2026-10-19T21:50:13.578Z",
   "phases": [
     {
       "id": "P0",
@@ -126,7 +126,7 @@
         "playtest checklist written"
       ],
       "playtest": [],
-      "planned": false
+      "planned": true
     },
     {
       "id": "P4",
@@ -1894,13 +1894,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
+      "status": "skipped",
       "attempts": 0,
       "notes": [
         "Mentor 2026-10-08 (movement rework): this region must include traversal routes as alternative stealth paths, per GAME.md 'Traversal routes in every region': at least 2 routes off the floor connecting the main anchors (shelf runs, balance lines on wires, cables or pipes, poles and towels, cords, gutters or rails to slide, launch points), each using 2 or more different moves, each a real choice (quiet or hidden but slower, fast but loud). Obey the reach rule (0.86 m highest reach, gaps over 2.1 m never jumpable) and put loud surfaces on some high routes (guards look up). Acceptance adds: routes listed with anchor names in regions.json notes, a rat height shot of each, and a scenario that drives each route end to end with input only. Use test_street (P2-068) as the reference.",
         "Just-in-time moves (Anmol 2026-10-10): this task no longer waits for the movement audit P2-069. It depends on the moves it uses (ledge P2-109, balance P2-061, poles and towels P2-062, noise P2-065, or the region and route tasks that carry them). Swing, slides, launchers and wall kick are not in Chapter 1: do not design routes or solutions that need them.",
         "Core 30 (2026-10-13, docs/CORE_30.md): moved from P2 because its only Chapter 1 user was M06 (held back). Core needs the east half for M11 (pachinko entrance) and M18 (roof walkway ladder) in P3, and the day variant for M50 in P6. The dawn variant is only for side jobs (M06): the P3 planner may split it off to P7.",
-        "From P2-019 verifier: the high routes are all quiet (Route A cloth, rope, cardboard). Give the east half's high routes at least one loud segment (steel or glass) so a guard looking up matters. Draw calls are 215 of 250 at Medium DPR 2: merge shutters per material or cull by half before dressing the east half."
+        "From P2-019 verifier: the high routes are all quiet (Route A cloth, rope, cardboard). Give the east half's high routes at least one loud segment (steel or glass) so a guard looking up matters. Draw calls are 215 of 250 at Medium DPR 2: merge shutters per material or cull by half before dressing the east half.",
+        "skipped: P3 plan 2026-10-20: split. The night east half, routes and perf are P3-023; the dawn and day variants are P7-101 (only side job M06 and the P6 epilogue use them)."
       ],
       "created": "2026-10-07T12:42:29.512Z",
       "order": 200
@@ -3100,9 +3101,11 @@
       "attempts": 0,
       "notes": [
         "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too.",
-        "Moved to P3 (Anmol 2026-10-10, just-in-time moves): no Chapter 1 mission swings on a cord. First use: M18 Denki's Toy (grapple to AC hook points, laundry line) in Chapter 2. The P3 planner ties it to the M18 task and a Chapter 2 region route."
+        "Moved to P3 (Anmol 2026-10-10, just-in-time moves): no Chapter 1 mission swings on a cord. First use: M18 Denki's Toy (grapple to AC hook points, laundry line) in Chapter 2. The P3 planner ties it to the M18 task and a Chapter 2 region route.",
+        "P3 plan 2026-10-20: used by the gadoshita route B lantern cord swing (P3-026) and by the Thread-Line hook swing (P3-017, M18), which both depend on this task. Keep the swing mode reusable with a cord made at run time (pivot and length set by the hook), since P3-017 builds on it."
       ],
-      "created": "2026-10-08T12:46:14.451Z"
+      "created": "2026-10-08T12:46:14.451Z",
+      "order": 180
     },
     {
       "id": "P2-064",
@@ -4551,8 +4554,11 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-09T18:03:21.643Z"
+      "notes": [
+        "P3 plan 2026-10-20: small; batch it with the next small ready builder task. P3-011 and P3-012 (new human archetypes with CH2 barks) depend on it."
+      ],
+      "created": "2026-10-09T18:03:21.643Z",
+      "order": 40
     },
     {
       "id": "P2-108",
@@ -4972,12 +4978,15 @@
         "P2-109"
       ],
       "agent": "builder",
-      "priority": 3,
+      "priority": 2,
       "kind": "mentor",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-09T19:00:22.125Z"
+      "notes": [
+        "P3 plan 2026-10-20: the Chapter 2 route that uses the wall kick is pachinko route B (chimney up the 0.4 m service gap between back to back machine islands), built in P3-024, which depends on this task. Here, prove the move on the move_course single wall and chimney stations; the route criterion is met and checked in P3-024, so do not move this task on."
+      ],
+      "created": "2026-10-09T19:00:22.125Z",
+      "order": 70
     },
     {
       "id": "P7-085",
@@ -8139,6 +8148,861 @@
         "From P2B-034 verifier: den_m01 ladder and shrine read almost fully red-orange (low colour variety); alley grade turns the yellow bucket and crates washed-out beige; shotengai dawn poses got much cooler and darker (vending_row 0.438 to 0.277) and read more like dusk."
       ],
       "created": "2026-10-16T18:19:12.972Z"
+    },
+    {
+      "id": "P3-003",
+      "phase": "P3",
+      "title": "Chapter 2 core dialogue part 1: M11 camera, M16 flood story, M17 fight, trains and pickups",
+      "desc": "Read docs/CORE_30.md (Chapter 2 and the dialogue list), missions.json M11, M16, M17 (with moved_in), GAME.md 'Chapter 2 systems' and STORY.md. Rework the existing src/data/dialogue/M11.json, M16.json, M17.json for the core missions: M11 adds Ginko's and Haru's lines for the CCTV camera on the staff corridor (timing it, gnawing its cable is optional) and the bagman's cigarette box; M16 adds the closing den scene where Tetsu watches the rescued pups sleep and tells the story of the old flood (foreshadowing only: he does not name Shiro, he says he once had to choose), plus a pup lost to the van line; M17 adds the train noise windows, grill smoke and heat, the combat tutorial (one Dobu-kai rat corners Haru by the izakaya; name dodge, bite and lunge in words, never keys) and the optional chicken scrap, tare drop and charcoal bit. Write the M16 den scene shot list src/data/cutscenes/M16_flood.json (4 to 7 shots in the CH1_end.json shape, den anchors, line ids from M16.json). Rewrite CH2_080 (Miso's 'Banquet leftovers' line, M14 is held back) so it fits the core story. Add 10 Chapter 2 loading tips to src/data/tips.json (health pips, dodge, lunge after a dodge, trains mask noise, smoke hides you, Dobu-kai cannot squeeze). Keep event triggers as event:<name> with a comment list of the names the builder must emit. Register every new or changed line with assets.mjs voice-add.",
+      "accept": [
+        "src/data/dialogue/M11.json, M16.json, M17.json, CH2.json, src/data/cutscenes/M16_flood.json and src/data/tips.json parse (node -e JSON.parse) and npm test passes",
+        "M11 has camera lines, M16 has the flood story scene and a pup-lost line, M17 has combat tutorial, train, smoke, heat and pickup lines (grep finds each); M16_flood.json has 4 to 7 shots and every line id in it exists in M16.json",
+        "Every voice id in the changed files exists in harness/requests/voice.json (a node one-liner prints 0 missing)",
+        "No em dash in the changed files or new voice entries (grep returns nothing); humans speak only short Japanese barks"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 10
+    },
+    {
+      "id": "P3-004",
+      "phase": "P3",
+      "title": "Chapter 2 core dialogue part 2: M18, M20, finale cutscene script, chapter cards, new archetype barks",
+      "desc": "Read missions.json M18 and M20 (with moved_in), GAME.md 'Chapter 2 systems' (Thread-Line, combat) and STORY.md 'Story beats by chapter end'. Rework src/data/dialogue/M18.json (Denki explains the Thread-Line: hooks and zip lines named in words; the three parts; the maintenance worker; the hachimaki reward line) and M20.json (ambush, group fight hints, the thief grabs the capsule, the chase, losing him, the dive). Write the finale shot list src/data/cutscenes/CH2_end.json (5 to 8 shots in the CH1_end.json shape, places in storm_drains.entrance_grate and back_alley.drain_entrance): the thief dives into black water, Gonzo rises, gold tooth shining, with the line exactly as in STORY.md: 'Tell the old man the gutters belong to the Dobu-kai now.'; add the card texts (Chapter 2 complete: 提灯 Paper Lanterns; Chapter 3: 白猫 The White Cat). Add barks to CH2.json for the new archetypes, one per state change (suspicious, investigating, alert, lost, back to work): pachinko staff, bagman, exterminator, maintenance worker (short Japanese), and dobu_grunt and dobu_thief taunts and fight barks (English, rough). Register every line with assets.mjs voice-add and add voice profiles for gonzo, dobu_grunt and dobu_thief if missing.",
+      "accept": [
+        "src/data/dialogue/M18.json, M20.json, CH2.json and src/data/cutscenes/CH2_end.json parse and npm test passes",
+        "CH2_end.json has 5 to 8 shots, every line id exists in M20.json, and Gonzo's line matches STORY.md exactly (grep finds it)",
+        "CH2.json has bark ids CH2_bark_<archetype>_<state> for staff, bagman, exterminator, maintenance_worker, dobu_grunt and dobu_thief (a node check prints 0 missing)",
+        "Every voice id is in voice.json (0 missing); gonzo, dobu_grunt and dobu_thief have voice profiles; no em dash in any changed file"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 20
+    },
+    {
+      "id": "P3-005",
+      "phase": "P3",
+      "title": "Chapter 2 core art and sound gap pass",
+      "desc": "Many Chapter 2 requests already exist (pachinko, gadoshita, storm_drains, M11 to M20). Check them with assets.mjs list against what the core missions now need (GAME.md 'Chapter 2 systems', missions M11, M16, M17, M18, M20, regions pachinko, gadoshita west half, storm_drains entrance, shotengai east half) and register only what is missing, in batches Anmol can make in one sitting: HUD icons (health pip full and empty, Thread-Line gadget, hook point marker, gas warning, heat warning, CCTV eye), portraits for the Dobu-kai thief and grunt if missing, textures for exterminator suit print and pachinko carpet if missing, decals (bait box label, ball spill sheen, soot), sfx (bite, lunge, dodge roll, hit taken, rat squeal wind-up, steel ball spill and roll loop, ball box knock, CCTV servo, cable gnaw spark, gas spray hiss, cough, grill sizzle burst, train overhead pass, train shake rattle, automatic door, thread-line fire, zip whirr, cord creak, wall kick scuff) and music (chase loop, rat fight loop, Chapter 2 finale sting). Each image prompt with its style anchor and technical tail; every request lists used_by. Then npm run assets:sync and commit only harness/requests and src/assets/ids.generated.ts.",
+      "accept": [
+        "node harness/bin/assets.mjs stats before and after shows the new requests; every new image prompt starts with its style anchor and ends with its technical tail (a node check over assets.json prints 0 bad)",
+        "Every new request lists used_by with a Chapter 2 core mission or region id; no duplicate of an existing request id or intent (list the ones found and kept)",
+        "npm run assets:sync && npm run typecheck && npm test pass; any WIRING lines printed are listed in the summary for the builders",
+        "No em dash in any new prompt or description"
+      ],
+      "deps": [],
+      "agent": "art-director",
+      "priority": 2,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 30
+    },
+    {
+      "id": "P3-006",
+      "phase": "P3",
+      "title": "Player health, damage and the knocked out flow",
+      "desc": "GAME.md 'Chapter 2 systems' Health. Add a pure health model (src/systems/health.ts: pips, damage with a source and an invulnerable window, regen 1 pip after 10 s with no damage, max from the active buff) with vitest, a damage API other systems call (player:damage events with source), a short hit reaction on the rat (flinch clip, a camera shake within the Camera shake setting, pad rumble), and at 0 pips the existing caught flow with the reason 'Knocked out' (full pips at the checkpoint). HUD: pips beside the stamina arc, shown while not full or in a fight, colourblind safe. The onigiri_bite buff (health_max +1) raises the max for the next mission. Debug: region('damage', {n, source}) and state().player.health.",
+      "accept": [
+        "vitest for the health model: damage, invulnerable window, regen after 10 s, max from the buff, 0 pips knocks out",
+        "Scenario health_knockout: three staged hits empty the pips, the toast reads 'Knocked out' (read from the hud:toast event), the rat is back at the checkpoint with full pips within 2 s; shots of 3, 2 and 1 pips and the toast; Read them",
+        "Chapter 1 missions are unchanged: verify --mission M01,M04 pass",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass; docs/ARCHITECTURE.md row added"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 140
+    },
+    {
+      "id": "P3-007",
+      "phase": "P3",
+      "title": "Hazard volumes: drifting gas clouds, grill heat zones, smoke cover",
+      "desc": "GAME.md 'Chapter 2 systems' Gas clouds, Heat zones, Smoke cover. Region and mission data: BuiltRegion.heatZones and smokeVolumes, and a GasCloud spawn API a script or the exterminator's sprayer calls (position, radius, drift, life). Gas: breath hold inside drains stamina 25 per s with no refill, at 0 a cough (noise 2.0 m, kind cough) and 1 pip every 1.5 s through the damage API; drawn as a soft green grey volume (no new light, additive or alpha haze within the TECH GPU caps). Heat: shimmer and a glow cue, 1 pip after 0.6 s inside then every 1.2 s. Smoke: every AI sight ray through a smoke volume counts x0.25 (perception reason smoke), hearing unchanged. A hazard_lab stage in stealth_lab with one of each.",
+      "accept": [
+        "vitest: gas breath hold drain and cough timing, heat timing, smoke sight factor (a guard's sight rate through smoke is 0.25 of the open rate)",
+        "Scenario hazard_lab: the rat walks into gas and coughs after the stamina runs out (noise:emit cough 2.0 m), steps into heat and loses a pip after 0.6 s, and a guard facing it through smoke fills his meter at a quarter of the open rate (quote the rates); 4 shots of the volumes from rat height; Read them",
+        "Gas and smoke cost within the TECH GPU caps on Medium (gpucost before and after on stealth_lab, quote both)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P3-006"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 190
+    },
+    {
+      "id": "P3-008",
+      "phase": "P3",
+      "title": "Scheduled noise windows: trains overhead, roar zones and the shake",
+      "desc": "GAME.md 'Chapter 2 systems' Noise windows; hearing.ts MaskingZone exists (static). Add a schedule to masking zones (period, jitter from a seeded hash, warning, window, factor) with a region clock, so the gadoshita train masks at 0.2 for 6 s every 45 s (+-5) with a 2 s warning (rumble build in the ambience, a light band via lightMotion), and the pachinko roar is a constant zone. During the shake, props tagged shakeable within 1 m of a pillar may fall (impact system, their noise masked inside the window). The noise ring draws the masked radius in its own tint while masked. Debug: region('masking') lists zones with their factor now and next window.",
+      "accept": [
+        "vitest: the schedule (window times over 10 minutes stay within 45 +- 5 s, warning 2 s ahead, deterministic for a seed) and maskingAt with a scheduled zone",
+        "Scenario noise_window_lab: a sprint 1.5 m from a guard inside a window goes unheard, the same sprint outside the window is heard (quote both meter values); shots of the noise ring masked and unmasked; Read them",
+        "Chapter 1 masking behaviour is unchanged (stealth tests and verify --mission M04 pass)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 50
+    },
+    {
+      "id": "P3-009",
+      "phase": "P3",
+      "title": "Pachinko steel balls and ball boxes",
+      "desc": "GAME.md 'Chapter 2 systems' Steel balls. A seeded ball sim like the clutter (src/world/clutter is the model: one way, the rat pushes balls, nothing pushes the rat; one instanced draw per region), a knockable ball box prop (push or knock it off a stool or ledge) that spills about 40 balls with a 3 m noise and a spill event that staff attend for about 8 s whatever the masking (a lure kind for humans: walk to the spill, sweep pose, then back), rolling clicks on the sfx ids, and a slip when the rat runs over 3 or more balls (0.5 s, noise 1.2 m; sneak is safe). Test it on a stage in stealth_lab before the pachinko exists.",
+      "accept": [
+        "vitest for the ball sim (deterministic for a seed, balls never inside colliders, the slip rule counts balls under the feet)",
+        "Scenario ball_lab: knocking the box spills balls, a staff stand-in guard walks to the spill and sweeps for about 8 s (ai events quoted), a run across the balls slips, a sneak does not; a 6 frame sequence of the spill and 2 rat height shots; Read them",
+        "Cost: the ball draw is one instanced call, a full spill steps in under 0.2 ms (region('balls', {bench}))",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 60
+    },
+    {
+      "id": "P3-010",
+      "phase": "P3",
+      "title": "CCTV camera archetype with a gnawable cable",
+      "desc": "GAME.md 'Chapter 2 systems' CCTV camera and AI archetypes. A fixed camera actor (src/actors/ai): a low poly wall camera built in code with a red LED, a sweep of +-45 degrees every 8 s, a 30 degree cone 4 m long with the human light and occlusion rules and gaze band, its own HUD eye and floor cone (the guard cone drawing), states unaware to alert with the shared meter, an alert that calls the nearest human to the seen spot (investigate), and a cable gnawable (2.5 s, host.addGnawable) that turns it off for the mission (LED off, cone gone, a spark sfx). Spawn by ActorSpawn kind camera. Stage it in stealth_lab.",
+      "accept": [
+        "vitest: sweep angle over time, sight in light vs dark, the cable gnaw disables it",
+        "Scenario cctv_lab: walking through the sweep in light raises it to alert and a guard comes to the spot; timing the sweep passes unseen; gnawing the cable turns it off (ai events quoted); shots of the camera, its cone on the floor and the HUD eye; Read them",
+        "Audit: the camera respects the no flashing setting (its LED blink under 3 Hz)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass; ARCHITECTURE row"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 80
+    },
+    {
+      "id": "P3-011",
+      "phase": "P3",
+      "title": "Chapter 2 humans part 1: pachinko staff, the bagman and a customer",
+      "desc": "Build in code on the human body kit (src/actors/human, budget 25k triangles): pachinko staff (white shirt, black vest, bow tie, carries a ball tray; patrols the rows, attends ball spills with a sweep pose), the bagman (seated at a desk counting money with GuardSeat: looks down at the cash, glances up now and then, a cigarette box on the desk as a prop the mission uses), and a customer (an ambient walker with no perception who walks in through the doors and sits at a machine, used by M11 to hold the automatic doors open). Barks from CH2.json (barkId tries CH2_ after P3-001). human_lab poses and portraits.",
+      "accept": [
+        "human_lab shots of each (front, side, sheet) and the seated bagman counting; triangle counts under 25k printed by human_lab; Read them",
+        "Scenario human_staff_patrol in stealth_lab: the staff walks a loop and turns to a spill; the bagman's look up schedule is deterministic (vitest)",
+        "Human tests (height, IK clamps, idlePerception) pass unchanged",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P3-001"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 90
+    },
+    {
+      "id": "P3-012",
+      "phase": "P3",
+      "title": "Chapter 2 humans part 2: the exterminator and the maintenance worker",
+      "desc": "Build in code (budget 25k triangles): the Kujo Pest Control exterminator (white suit with the Kujo print or placeholder, mask with filters, gloves, backpack sprayer with a wand; flashlight through the carrier light pool; lays bait boxes at route points, sprays a GasCloud puff at bait spots and toward a seen rat, can grab a pup) and the maintenance worker (blue overalls, hard hat with a headlamp as a carried light, checks the roof lights along a walkway, looks up at the lamps, slow). Barks from CH2.json. Their act poses (spray, kneel to lay bait, look up at a lamp) through actGuard style acts.",
+      "accept": [
+        "human_lab shots of both (front, side, sheet, the spray and kneel poses, the headlamp beam); triangle counts under 25k; Read them",
+        "Scenario exterminator_spray in stealth_lab: he lays a bait box, sprays a gas puff (gas cloud spawned, events quoted) and his flashlight sees the rat in its beam",
+        "Human tests and idlePerception pass unchanged",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P3-007",
+        "P3-001"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 230
+    },
+    {
+      "id": "P3-013",
+      "phase": "P3",
+      "title": "Combat verbs for Haru: dodge roll, bite and lunge",
+      "desc": "GAME.md 'Chapter 2 systems' Dodge, Bite, Lunge and the input rule. Player modes or verbs for dodge (0.35 s roll about 0.6 m, no damage for 0.25 s, 15 stamina, noise 0.8 m), bite (attack tap, 0.12 m reach, 1 damage, stagger 0.4 s) and lunge (attack within 0.3 s after a dodge, or while galloping: 0.7 m dash bite, 2 damage, knockback, 30 stamina, 0.5 s recovery on a miss), hit boxes as pure functions, clips (roll, bite, lunge, hit, stagger) on the shared rig with no interpenetration, bindings on keyboard (add a key for attack), mouse and pad with prompt glyphs, sfx ids, and move_feel rows for the roll distance and lunge reach (enforced). Combat is allowed only vs rats: attack does nothing near humans and cats.",
+      "accept": [
+        "vitest for the hit tests and the lunge window (attack 0.29 s after a dodge lunges, 0.31 s bites)",
+        "verify --only move_feel passes with the dodge and lunge rows enforced (quote them on Weighty, report Balanced and Snappy)",
+        "Frame sequences move_seq_dodge, move_seq_bite, move_seq_lunge side and three_quarter (Read them): no paw or head inside the floor or torso",
+        "Every action has keyboard, mouse and pad bindings and glyphs (labels test), and nothing needs two buttons at once",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P3-006"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 150
+    },
+    {
+      "id": "P3-014",
+      "phase": "P3",
+      "title": "Dobu-kai rats: actor on the shared rig, fight AI, combat lab and bot combat",
+      "desc": "GAME.md 'Chapter 2 systems' Dobu-kai rats. A rival rat actor that uses RatModel with the dobu variant (params.ts) and its own locomotion on the human nav or a rat nav grid (walk 1.0, run 2.8 m/s, hop 0.25 m, drop 1 m; never squeeze, balance, climb or swing: write the move set in the module header). A fight brain: approach, circle at 0.35 to 0.5 m, telegraphed bite (0.35 s rear back and squeal) and lunge (0.6 s crouch), one attack token per group, stagger on hits, 3 health (thief 2), a beaten rat runs off. HUD eye for rats, barks from CH2.json. A combat_lab region (flat floor, crates, one squeeze gap). Autopilot helpers through makeSafeDebug: read rat positions and their wind-up phase, so a bot can dodge then lunge with input only.",
+      "accept": [
+        "vitest for the fight brain (token, telegraph times, stagger, flee at 0 health)",
+        "Scenario combat_lab_1v1 and combat_lab_1v3: an input-only bot (autopilot script) wins both within 60 s of sim on Weighty (quote time and pips left); a still player is knocked out by one grunt",
+        "Scenario combat_lab_gap: a grunt chasing Haru stops at the squeeze gap (too_big) and loses him",
+        "Frame sequences of the grunt's bite and lunge telegraphs (Read them); the dobu rat keeps the anatomy rules (rat_gait style probe passes for the variant)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass; ARCHITECTURE row"
+      ],
+      "deps": [
+        "P3-013"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 160
+    },
+    {
+      "id": "P3-015",
+      "phase": "P3",
+      "title": "Rival rats tail, lose and thief chase behaviours",
+      "desc": "GAME.md 'Chapter 2 systems' Tail and lose. Brain modes for the Dobu-kai actor: tail (keep 3 to 5 m behind on Haru's trail, stop when he stops, never attack), lose (not seen for 5 s and no path to his last seen spot: they give up, taunt bark, walk off), and a scripted thief run (a path of points with authored hops and drops it can do, carries a prop in the mouth, runs at a set lead ahead of Haru and slows when he falls far behind, ends at a goal; events thief:lost when Haru is more than 8 m behind for 6 s). Scenarios on test_street or combat_lab.",
+      "accept": [
+        "vitest: tail distance keeping, the lose rule (5 s unseen plus no path), the thief lead control",
+        "Scenario rival_tail: two grunts tail the rat at 3 to 5 m (distance quoted every second); a squeeze gap and a balance line each lose them (rival:lost events quoted)",
+        "Scenario thief_chase: an input-only bot follows the thief to his goal; standing still for 6 s fires thief:lost",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P3-014"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.404Z",
+      "order": 170
+    },
+    {
+      "id": "P3-016",
+      "phase": "P3",
+      "title": "Group escort: four pups follow the squeak",
+      "desc": "GAME.md 'Chapter 2 systems' Pups. Extend the escort follower (follower.ts, escort.ts) to a group: up to 4 pups in a line on Haru's trail (each follows the one ahead), a squeak calls every pup within 6 m, sneaking or standing still 1.5 s makes them sit and wait, pups walk, squeeze and hop 0.15 m only (never climb, balance or swing: in the module header), a gassed pup runs back to its nest (GasCloud contact), a pup grabbed by a human is lost, guards see pups as escort targets (GuardEnv.escort). Pup models from src/actors/pup with 4 looks. HUD: a pup counter chip (with you, waiting, lost). Stage in the den or test_street.",
+      "accept": [
+        "vitest: the line follow, squeak call radius, the 1.5 s wait, gas flee and grab loss",
+        "Scenario pup_group: a bot squeaks, leads 4 pups 15 m with a squeeze gap and a turn, stops and they sit, squeaks and they come (states quoted); shots of the line from behind and the HUD chip; Read them",
+        "M07 (Kobu escort) still passes: verify --mission M07",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 240
+    },
+    {
+      "id": "P3-017",
+      "phase": "P3",
+      "title": "Thread-Line gadget: hook points and zip lines",
+      "desc": "GAME.md 'Chapter 2 systems' Thread-Line. A gadget slot (save: owned gadgets and the equipped one, migration), the gadget action, a HUD gadget chip, BuiltRegion.hooks (point, facing, optional reach) and zipLines (polyline, radius, surface). Hook: a prompt within 3 m and in front with a clear line; press fires the line in 0.15 s (drawn as a thin taut line from the paws), then Haru swings from the hook with the P2-063 swing mode at the line's length (0.4 to 2.0 m); jump releases with the swing rules; gadget lets go. Zip: gadget under or on the high end hangs Haru under the line and slides him down at up to 2.5 m/s, jump or gadget drops off, the end drops him with the speed. Noise: zip whirr 0.6 m, cord creak 0.5 m. A move_course station with two hooks across a 2.5 m gap and a 4 m zip line; move_feel rows for the zip speed and the hook swing land spot (enforced).",
+      "accept": [
+        "vitest: hook selection (range, facing, clear line), the zip slide speed on a slope",
+        "verify --only move_feel passes with the zip and hook rows enforced (quote them on Weighty, report Balanced and Snappy)",
+        "Frame sequences move_seq_hook and move_seq_zip side and three_quarter (Read them): the line runs from the paws to the hook, the rat hangs under the zip line",
+        "Without the gadget owned the button does nothing and no hook prompt shows (scenario step)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass; ARCHITECTURE row"
+      ],
+      "deps": [
+        "P2-063"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 250
+    },
+    {
+      "id": "P3-018",
+      "phase": "P3",
+      "title": "Denki's workshop in the den hub: gadgets and part upgrades",
+      "desc": "GAME.md 'Progression and economy': Denki's workshop builds gadgets and upgrades with cheese plus parts found in missions. A den hub page for Denki (src/hub, the MenuStack pages like Miso's shop): owned gadgets with icon and help, one Thread-Line upgrade 'Long line' (hook range 3 m to 4 m) for the M18 parts (spring, LED bead, wire coil) plus 30 cheese, parts in the save (migration), a Denki line from CH2.json on open. Walk to Denki's bench in the den hub as the other clan spots do.",
+      "accept": [
+        "vitest: buying the upgrade spends the parts and cheese, raises the hook range, survives a save round trip",
+        "Scenario den_denki_workshop: open Denki's page from the hub, buy the upgrade with a debug save holding the parts, the gadget page shows it; shots of the page at 1280x720 and 1920x1080; Read them",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P3-017"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 40
+    },
+    {
+      "id": "P3-019",
+      "phase": "P3",
+      "title": "Chapter 2 cosmetic makers: cigarette, knit scarf, red bandana, hachimaki, fedora",
+      "desc": "next_phase_notes.md 'Cosmetic makers still missing': for each of cigarette (mouth, unlit, a stub like the toothpick), scarf_knit (neck), bandana_red (head; makeBandana already defaults to red, add a bandanaRed entry), hachimaki (head, a white headband knotted at the back) and fedora (head, must clear the ears): a maker in COSMETIC_MAKERS, the id in save.ts COSMETIC_IDS, the WEARABLE row in src/meta/shop.ts. Follow the cosmetics knowledge lines (sockets on the torso axis, clearance tests like sunglasses.test.ts).",
+      "accept": [
+        "Unit tests: each cosmetic clears the fur and ears (no vertex inside the body field deeper than 2 mm), save round trip of the new ids",
+        "rat_sockets shots of each on Haru (front, side, three quarter) and a den_shop_wardrobe style wardrobe shot listing all five as wearable; Read them",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 10
+    },
+    {
+      "id": "P3-020",
+      "phase": "P3",
+      "title": "Chapter 2 dishes and Miso's Chapter 2 shop list",
+      "desc": "items.json onigiri_bite (rice_clump, nori_scrap, umeboshi_bit; plate, season; buff health_max +1, unlock M16) and yakitori_tsukune (chicken_scrap, tare_drop, scallion_end; chop, heat, plate; buff gnaw_speed 0.35, unlock M17). Make both cookable on the den stove once unlocked, apply their buffs in missions (health_max through the health model, gnaw_speed on the gnaw system), and put rice_clump, nori_scrap and umeboshi_bit on Miso's pantry page from Chapter 2 on (missions.json M16 moved_in notes). M17's charcoal_bit pickup is credited to the pantry and used by no recipe yet (note it in decisions.md).",
+      "accept": [
+        "vitest: the two recipes, their buffs applied and cleared, the Chapter 2 pantry list shows only after M11 is done",
+        "Scenario den_cook_ch2: a debug save with the ingredients cooks both dishes with bot input through the minigame; shots of the recipe cards and the buff chip in a mission; Read them",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P3-006"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 20
+    },
+    {
+      "id": "P3-021",
+      "phase": "P3",
+      "title": "Chapter 2 den hub lines, Ginko cards and the story flow",
+      "desc": "Wire CH2.json den lines (CH2_den_ginko_*, CH2_den_miso_*, CH2_den_denki, CH2_den_tetsu_1) into the den hub by chapter, the Ginko briefing cards for M11, M16, M17, M18 and M20, and check the core story flow: results Next after M10 points to M11, then M16, M17, M18, M20; chapter progress counts the five core missions; held back M12 to M15 and M19 never show. Ginko's card for an unbuilt mission says so and never starts it.",
+      "accept": [
+        "vitest: Next button order through Chapter 2 with STORY_ORDER, chapter progress counts, held back missions hidden",
+        "Scenario den_hub_ch2: a debug save with M10 done shows a Chapter 2 Ginko line and the M11 card; with M11 done the M16 card; shots; Read them",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [
+        "P3-003",
+        "P3-004"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 30
+    },
+    {
+      "id": "P3-022",
+      "phase": "P3",
+      "title": "Music states for chase and fight, Chapter 2 placeholder stems",
+      "desc": "TECH.md 'Music layers and states': add chase and fight states to the music director (enter on a rival chase or a fight start, leave 4 s after it ends, stingers on a win and a knock out) and Chapter 2 placeholder stems for pachinko (busy, bright, masked by the roar ambience), gadoshita (warm, slow) and the chase and fight loops, written like the P2B-017 stems (one loop buffer per id, wrap around notes, rendered in idle slices). Use the mus_ ids the art-director registered or register them.",
+      "accept": [
+        "vitest: state transitions (chase and fight enter and leave) and stem renders under their CPU budgets",
+        "Scenario audio_music_ch2: in combat_lab the fight state rises within 1 s of the first wind-up and falls 4 s after the last grunt flees (audio('state').music quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 50
+    },
+    {
+      "id": "P3-023",
+      "phase": "P3",
+      "title": "Shotengai east half at night: pachinko front, roof walkway, east exit, routes",
+      "desc": "Replaces P2-024 (its night part; dawn and day moved to P7). Read P2-024's notes (task.mjs show P2-024). Dress the arcade's east half (x 20 to 40) at night: the Golden Dragon pachinko front with live neon and automatic glass doors (the pachinko_entrance link; doors open for a walker and stay shut otherwise), the koban corner (police box light and red lamp; its link stays unbuilt), the lantern line, the roof walkway ladder and a walkway along the roof truss with three spots for M18's parts and a maintenance worker lane, the east exit with a street glimpse and backdrop card (the gadoshita link), drain_grate_b, more bicycles. Merge shutters per material or cull by half first (215 of 250 calls at Medium DPR 2). Bake, grade and ambience for the east half at night and rain (TECH new region checklist).",
+      "accept": [
+        "At least 2 routes off the floor connect the main anchors, each using 2 or more different moves, one quiet or hidden but slow and one fast but loud (a steel or tin segment): listed with anchor names and moves in the shotengai notes of harness/data/regions.json",
+        "Each route has an input-only route scenario (shotengai_route_a, shotengai_route_b, ...) that drives it end to end with debug.input only, and a rat height shot of it; Read the shots",
+        "The east half routes connect pachinko_entrance, lantern_line, koban_corner, roof_walkway and east_exit, and at least one high route has a steel or glass segment (the P2-019 verifier note)",
+        "Scenario shotengai_east_night_views: 6 rat height shots (pachinko entrance, koban corner, lantern line, roof walkway, east exit, drain grate b) plus a full length overview: lightcheck no FAIL and at most 1 WARN; Read every PNG",
+        "Perf scenarios shotengai_east_medium_dpr2 and shotengai_full_medium_dpr2 with --only: at least 45 fps, draw calls under 250, triangles under 600k; High gpuCost at most 10.5 ms; decisions.md entry on the split or culling",
+        "Chapter 1 shotengai missions still pass: verify --mission M04,M09; region_leak exact; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Lane note: content-writer P3-003/P3-004 and art-director P3-005 run in parallel with any builder task. P3-019 (cosmetics), P3-020 (dishes) and P3-021 (den hub flow) are small p3 tasks: batch two of them in one builder run."
+      ],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 100
+    },
+    {
+      "id": "P3-024",
+      "phase": "P3",
+      "title": "Region pachinko (Golden Dragon): layout, routes, links",
+      "desc": "regions.json pachinko (20 x 4 x 12 m, anchors entrance, machine_row_a, machine_row_b, ball_tray, prize_counter, staff_door, staff_desk, back_exit, ceiling_duct). Build src/world/regions/pachinko: machine islands back to back with a 0.4 m service gap (a chimney for the wall kick), stools, ball boxes and ball trays, smoky carpet (cloth, quiet) and steel ball rails (metal, loud), the prize counter and shelves, the staff door and corridor (room for M11's CCTV), the staff room with the bagman's desk, a ceiling duct from above the rows to the staff room (tin floor: loud), the back exit door. Links: entrance to shotengai.pachinko_entrance, back_exit to back_alley (pick the alley anchor, add it to regions.json if new). The roar is a constant masking zone; machine lights flash but never swing 0.15 or more faster than 3 Hz and hold steady with no flashing on. Routes: A quiet (prize shelves run, balance along the cable tray to the staff corridor), B fast and loud (chimney kick up the service gap, sprint the island tops on the steel rails, pole up a conduit into the duct). Nav for humans; anchors test passes.",
+      "accept": [
+        "At least 2 routes off the floor connect the main anchors, each using 2 or more different moves, one quiet or hidden but slow and one fast but loud (a steel or tin segment): listed with anchor names and moves in the pachinko notes of harness/data/regions.json",
+        "Each route has an input-only route scenario (pachinko_route_a, pachinko_route_b, ...) that drives it end to end with debug.input only, and a rat height shot of it; Read the shots",
+        "Reach rule holds: nothing a route needs is over 0.86 m from a flat floor without a climb, prop step, balance line or swing; no required jump gap over 2.1 m (a unit test over the route anchors checks the heights and gaps)",
+        "Route B uses the wall kick chimney (P3-002's route criterion; the route scenario quotes the kicks)",
+        "Scenario pachinko_views: 8 rat height shots (entrance, rows, service gap, island tops, prize counter, staff corridor, staff room desk, duct): lightcheck no FAIL; Read them",
+        "Flash audit: a guard test keeps every machine light's swing under 0.15 above 3 Hz and steady with no flashing on",
+        "regions.anchors test passes; region_leak exact; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P3-002",
+        "P3-008",
+        "P3-009",
+        "P3-023"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 110
+    },
+    {
+      "id": "P3-025",
+      "phase": "P3",
+      "title": "Pachinko look and sound pass",
+      "desc": "TECH.md 'New region checklist: look and sound' and STYLE_BIBLE 'Look and life standard (P2B)' for pachinko at night: the roar and jingle ambience (masking matches the sound), arcade reverb, foley on carpet and steel, bake, probes, grade (start from shotengai/night), volumes in the smoke under the ceiling lights, glare on the brightest machine faces, lightMotion on the machine lights within the flash rule, clutter (ball cups, cigarette butts, receipts), creatures none or moths at the door.",
+      "accept": [
+        "TECH.md 'New region checklist: look and sound' done for pachinko: reverb, src/data/ambience.json entry, foley surfaces on every floor collider, bake and probe files for each time it plays (bakelight.mjs), look, aoScale, bakeLook, exposureBoost, a grades.json entry per time and weather it plays, volumes, drips or steam, glare, lightMotion, wind, creatures, clutter as fits; the TECH spot check table gets a pachinko column",
+        "Scenario pachinko_look: the light gem reads the intended value at each stealth station (dark spots under 0.15, lit lanes over 0.35, quote them) and 6 or more rat height shots pass lightcheck with at most 1 WARN; Read them",
+        "Its views are added to harness/look_proof/poses.json (3 poses a view) and verify --only look_proof,grade_all pass",
+        "Perf scenario pachinko_medium_dpr2 (perf, allOnly) with --only: at least 45 fps, draw calls under 250, triangles under 600k, GPU memory under 256 MB; lookproof --perf gives High gpuCost at most 10.5 ms on its pinned view (quote the numbers)",
+        "verify --only audio_regions passes with the pachinko variants; region_leak still exact",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P3-024"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 120
+    },
+    {
+      "id": "P3-026",
+      "phase": "P3",
+      "title": "Region gadoshita west: stalls under the tracks, trains, grills, routes",
+      "desc": "regions.json gadoshita, the west part only (west_arch to izakaya_counter; the east arch to the konbini is a closed shutter, the anchor kept). Build src/world/regions/gadoshita: the brick arches and steel girders under the elevated tracks, red lanterns on wires, the yakitori grill and charcoal box (heat zones, smoke volumes), beer crates, the izakaya counter and noren, the lantern post, the drunk bench (seated salarymen as ambient humans with no perception, or seated guards with low sight: decide and record), the track pillar. The train schedule (task #6) with the shake and a light band. Link west_arch to shotengai.east_exit. Routes: A quiet (beer crate stack, balance the lantern wire, the izakaya noren rod, drop to the counter end; above the eye line, smoke helps), B fast and loud (climb the track pillar conduit (pole), sprint the steel girder (balance line, metal, masked only in train windows), swing on a hanging lantern cord over the 2 m gap (P2-063), drop to the counter). Neither route is open to Dobu-kai rats.",
+      "accept": [
+        "At least 2 routes off the floor connect the main anchors, each using 2 or more different moves, one quiet or hidden but slow and one fast but loud (a steel or tin segment): listed with anchor names and moves in the gadoshita notes of harness/data/regions.json",
+        "Each route has an input-only route scenario (gadoshita_route_a, gadoshita_route_b, ...) that drives it end to end with debug.input only, and a rat height shot of it; Read the shots",
+        "Reach rule holds: nothing a route needs is over 0.86 m from a flat floor without a climb, prop step, balance line or swing; no required jump gap over 2.1 m (a unit test over the route anchors checks the heights and gaps)",
+        "Route B uses the cord swing (the route scenario quotes the swing) and the girder segment is metal",
+        "Scenario gadoshita_views: 8 rat height shots (west arch, grill and smoke, charcoal box, crates, lantern wire, girder, izakaya counter, closed east arch) and one during a train window: lightcheck no FAIL; Read them",
+        "regions.anchors test passes; region_leak exact; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P3-007",
+        "P3-008",
+        "P2-063",
+        "P3-023"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Plan refs: 'task #6' in the desc is P3-008 (scheduled noise windows)."
+      ],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 200
+    },
+    {
+      "id": "P3-027",
+      "phase": "P3",
+      "title": "Gadoshita look and sound pass",
+      "desc": "TECH.md 'New region checklist: look and sound' for gadoshita at night, clear and rain: train overhead ambience tied to the schedule, grill sizzle and chatter spots, arcade reverb, foley, bake, probes, grades (night clear and rain, start from shotengai/night), steam and grill smoke, volumes in the smoke under the lanterns, glare on lanterns a rat looks into, lightMotion (lantern flicker, the train light band), wind on noren and lanterns, moths at the lanterns, clutter (skewers, caps, butts).",
+      "accept": [
+        "TECH.md 'New region checklist: look and sound' done for gadoshita: reverb, src/data/ambience.json entry, foley surfaces on every floor collider, bake and probe files for each time it plays (bakelight.mjs), look, aoScale, bakeLook, exposureBoost, a grades.json entry per time and weather it plays, volumes, drips or steam, glare, lightMotion, wind, creatures, clutter as fits; the TECH spot check table gets a gadoshita column",
+        "Scenario gadoshita_look: the light gem reads the intended value at each stealth station (dark spots under 0.15, lit lanes over 0.35, quote them) and 6 or more rat height shots pass lightcheck with at most 1 WARN; Read them",
+        "Its views are added to harness/look_proof/poses.json (3 poses a view) and verify --only look_proof,grade_all pass",
+        "Perf scenario gadoshita_medium_dpr2 (perf, allOnly) with --only: at least 45 fps, draw calls under 250, triangles under 600k, GPU memory under 256 MB; lookproof --perf gives High gpuCost at most 10.5 ms on its pinned view (quote the numbers)",
+        "verify --only audio_regions passes with the gadoshita variants; region_leak still exact",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P3-026"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 210
+    },
+    {
+      "id": "P3-028",
+      "phase": "P3",
+      "title": "Storm drains entrance chamber (first slice for the M20 finale)",
+      "desc": "regions.json storm_drains, only the entrance chamber under the alley grate: black water in a round brick chamber, light only through the grate above (shafts) and one Dobu-kai lighter lamp, floating trash, junk walls, a spot where the thief dives and Gonzo rises from the water. Every other storm_drains anchor stands as a stub behind a junk wall at the chamber's far end (note in regions.json that P5 builds them) so the anchor contract test passes. Built links: back_alley only (entrance_grate to back_alley.drain_entrance). Pipe reverb, water and drip ambience, bake, grade (start from den/night or a new drain grade), volumes for the grate shafts. Gonzo (gonzo variant, scale 1.55, gold tooth) staged in rat_lab and in the chamber.",
+      "accept": [
+        "Scenario storm_drains_entrance_views: 5 shots (from the grate looking down, water level at rat height, the dive spot, Gonzo half out of the water, the junk wall): lightcheck no FAIL with at most 1 WARN (a dark drain is fine if the subject reads); Read them",
+        "regions.anchors test passes with the stubs; the regions.json note lists them; region_leak exact",
+        "Perf storm_drains_medium_dpr2 with --only: at least 45 fps, calls under 250; High gpuCost at most 10.5 ms",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 300
+    },
+    {
+      "id": "P3-029",
+      "phase": "P3",
+      "title": "Back alley for Chapter 2: dusk van, pup nests, bait spots, the Thread-Line test course",
+      "desc": "Additions to back_alley (it already has night, dusk and heavy_rain): for M16 at dusk, a Kujo Pest Control van at street_end with headlights that sweep the alley (lightMotion sweep plus a stealth light while it shines, the gem reads it), 4 pup nest spots (under the stairs, behind trash bags, in a beer crate, by the gas meters), bait box spots and exterminator lanes; for M18, AC hook points (BuiltRegion.hooks) and the laundry line as a zip line (zipLines) making a test course from denki_vent and back. Keep both existing routes working and add the hook course as a third route.",
+      "accept": [
+        "Scenario back_alley_route still passes; a new back_alley_route_hooks drives the test course with input only (hooks and zip quoted)",
+        "Scenario back_alley_dusk_m16_views: 5 shots (van headlights in the mouth, each pup nest area, a bait spot): lightcheck no FAIL; the gem in the headlight sweep reads lit and dark between sweeps (quote both); Read them",
+        "Chapter 1 alley missions still pass: verify --mission M05,M07; region_leak exact; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P3-017"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 260
+    },
+    {
+      "id": "P3-030",
+      "phase": "P3",
+      "title": "M11 Golden Dragon",
+      "desc": "missions.json M11 (night, clear; shotengai and pachinko; start shotengai.pachinko_entrance, end pachinko.back_exit; moved_in from M13: one CCTV camera on the staff corridor, gnawing its cable optional). Build src/missions/defs/M11.ts, its script and src/missions/solutions/M11.solution.ts (M01 pattern, docs/ARCHITECTURE.md). Beats: slip in under the automatic doors behind a customer (the doors open only while he walks through); cross the machine rows (the roar masks you; knock a ball box to keep staff busy); climb into the ceiling duct to the staff room; the CCTV sweeps the corridor; put the capsule in the bagman's cigarette box while he counts money (an interact while his head is down; seen with the capsule is a catch); leave by the back exit. 3 to 4 humans (staff x3, bagman). Optional: under 6:00. Reward 35 cheese and the cigarette. The bot takes pachinko route B (chimney, island tops, duct) or names the route it uses.",
+      "accept": [
+        "src/missions/defs/M11.ts matches missions.json M11 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather and regions as listed",
+        "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+        "Dialogue from src/data/dialogue/M11.json plays at its beats (dialogue:line events with M11_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M11 passes",
+        "src/missions/solutions/M11.solution.ts drives input only (guard.test.ts passes) and uses at least one named traversal route of its regions; node harness/bin/verify.mjs --mission M11 passes 3 runs in a row, each under 8 minutes of mission clock",
+        "Beat shots m11_beat*_*, start, checkpoint and results shots pass lightcheck (no FAIL) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M11 playable",
+        "Scenario m11_camera_seen: crossing the corridor in the camera's sweep calls a staff (ai events quoted); scenario m11_box_seen: placing the capsule while the bagman looks up is a catch"
+      ],
+      "deps": [
+        "P3-001",
+        "P3-003",
+        "P3-010",
+        "P3-011",
+        "P3-023",
+        "P3-024",
+        "P3-025"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 130
+    },
+    {
+      "id": "P3-031",
+      "phase": "P3",
+      "title": "M16 White Vans",
+      "desc": "missions.json M16 (dusk, clear; back_alley then den; start back_alley.street_end, end den.spawn_nest). Build src/missions/defs/M16.ts, script and solution. Beats: two exterminators lay bait and spray drifting gas clouds (hold your breath); gather 4 pups from their nests (they follow your squeak and wait when you stop); avoid the sprayer and his flashlight while the van headlights sweep; reach the drain entrance and the den (the den-alley link or connector as it exists). Pup rules from GAME.md 'Chapter 2 systems' (a gassed pup runs home, a grabbed one is lost, fail only when all four are lost). Optional: all four pups safe. Reward 40 cheese and scarf_knit; the closing den scene is task #30, end the mission on a placeholder talk node it replaces. The bot uses the alley's AC stack route to scout or distract while the pups take the floor (pups cannot climb).",
+      "accept": [
+        "src/missions/defs/M16.ts matches missions.json M16 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather and regions as listed",
+        "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+        "Dialogue from src/data/dialogue/M16.json plays at its beats (dialogue:line events with M16_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M16 passes",
+        "src/missions/solutions/M16.solution.ts drives input only (guard.test.ts passes) and uses at least one named traversal route of its regions; node harness/bin/verify.mjs --mission M16 passes 3 runs in a row, each under 9 minutes of mission clock",
+        "Beat shots m16_beat*_*, start, checkpoint and results shots pass lightcheck (no FAIL) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M16 playable",
+        "Scenario m16_gas_pup: a pup led into gas runs back to its nest; scenario m16_all_lost: losing all four fails the mission with a toast"
+      ],
+      "deps": [
+        "P3-003",
+        "P3-007",
+        "P3-012",
+        "P3-016",
+        "P3-029"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Plan refs: 'task #30' in the desc is P3-032 (the M16 den ending)."
+      ],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 270
+    },
+    {
+      "id": "P3-032",
+      "phase": "P3",
+      "title": "M16 ending: Tetsu's flood story in the den, onigiri unlock",
+      "desc": "From src/data/cutscenes/M16_flood.json and M16.json: the rescued pups asleep in the den nests, Tetsu watching them, the story of the old flood (foreshadowing; a memory shot may use the past era sepia look on a still of rain on water), Miso promising onigiri. Unlocks onigiri_bite and the Chapter 2 pantry goods (task #18). Replace the M16 placeholder talk node with the cutscene; skipping still awards.",
+      "accept": [
+        "node harness/bin/verify.mjs --mission M16 passes 3 runs in a row including the cutscene",
+        "A shot at every cutscene shot (m16_cut_*.png) passes lightcheck and the rubric: the pups asleep, Tetsu's torn ear and haori readable, subtitles never over a face; Read every PNG",
+        "Skipping the cutscene still unlocks onigiri_bite and scarf_knit (scenario step reads the save)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P3-031",
+        "P3-020"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Plan refs: 'task #18' in the desc is P3-020 (Chapter 2 dishes and pantry)."
+      ],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 280
+    },
+    {
+      "id": "P3-033",
+      "phase": "P3",
+      "title": "M17 Gutter Society",
+      "desc": "missions.json M17 (night, rain; shotengai then gadoshita; start shotengai.ramen_noren, end gadoshita.izakaya_counter; moved_in from M12, M14, M19). Build src/missions/defs/M17.ts, script and solution. Beats: notice the tail (two Dobu-kai keep their distance); lose them (gaps they are too big for, bicycles, shutter gaps, high routes); they taunt; out the east exit to the tracks: trains pass on a schedule (noise windows), grill smoke hides you and the grills are heat zones; a Dobu-kai rat cuts Haru off by the izakaya: combat tutorial (dodge, bite, lunge prompts from M17.json, the fight must be won); optional chicken scrap, tare drop and charcoal bit at the yakitori stall (credited to the pantry); deliver to the izakaya counter. Optional: lose them in under 60 seconds. Unlocks bandana_red and yakitori_tsukune. The bot loses the tail through a squeeze gap or the shotengai lantern line and wins the fight with input only.",
+      "accept": [
+        "src/missions/defs/M17.ts matches missions.json M17 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather and regions as listed",
+        "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+        "Dialogue from src/data/dialogue/M17.json plays at its beats (dialogue:line events with M17_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M17 passes",
+        "src/missions/solutions/M17.solution.ts drives input only (guard.test.ts passes) and uses at least one named traversal route of its regions; node harness/bin/verify.mjs --mission M17 passes 3 runs in a row, each under 8 minutes of mission clock",
+        "Beat shots m17_beat*_*, start, checkpoint and results shots pass lightcheck (no FAIL) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M17 playable",
+        "Scenario m17_tail_kept: staying on open floor keeps the tail on (no rival:lost for 60 s); scenario m17_fight_ko: a still player in the tutorial fight is knocked out and restarts at the fight checkpoint"
+      ],
+      "deps": [
+        "P3-003",
+        "P3-013",
+        "P3-015",
+        "P3-023",
+        "P3-026",
+        "P3-027"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 220
+    },
+    {
+      "id": "P3-034",
+      "phase": "P3",
+      "title": "M18 Denki's Toy",
+      "desc": "missions.json M18 (night, clear; back_alley and shotengai; start and end back_alley.denki_vent; moved_in hachimaki). Build src/missions/defs/M18.ts, script and solution. Beats: Denki gives the Thread-Line and runs the test course (zip along the laundry line, grapple to the AC hook points); collect a spring, an LED bead and a wire coil from high spots along the arcade roof walkway (each needs a hook or a zip to reach); a maintenance worker checks the roof lights with his headlamp: avoid him; bring the parts back to Denki. Optional: no falls (a fall is a landing from 1 m or more, or a knock out). Reward 35 cheese, unlocks thread_line (owned and equipped after the mission) and hachimaki; the parts go to the save for Denki's upgrade.",
+      "accept": [
+        "src/missions/defs/M18.ts matches missions.json M18 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather and regions as listed",
+        "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+        "Dialogue from src/data/dialogue/M18.json plays at its beats (dialogue:line events with M18_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M18 passes",
+        "src/missions/solutions/M18.solution.ts drives input only (guard.test.ts passes) and uses at least one named traversal route of its regions; node harness/bin/verify.mjs --mission M18 passes 3 runs in a row, each under 8 minutes of mission clock",
+        "Beat shots m18_beat*_*, start, checkpoint and results shots pass lightcheck (no FAIL) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M18 playable",
+        "Scenario m18_worker_sees: standing in the headlamp beam on the walkway gets the rat seen; the solution uses at least two hooks and the zip line (player:mode events quoted)"
+      ],
+      "deps": [
+        "P3-004",
+        "P3-012",
+        "P3-017",
+        "P3-023",
+        "P3-029"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 290
+    },
+    {
+      "id": "P3-035",
+      "phase": "P3",
+      "title": "M20 The Ambush",
+      "desc": "missions.json M20 (night, heavy_rain; pachinko, back_alley, storm_drains; start pachinko.entrance, end storm_drains.entrance_grate). Build src/missions/defs/M20.ts, script and solution. Beats: head for the staff room as usual; ambush in the staff corridor by three Dobu-kai rats (fight or flee); the thief grabs the capsule; chase him through the machine rows, out the back exit and down the flooded alley (the thief run from task #13; losing him restarts at the chase checkpoint with a 'Lost him' toast); he dives into the storm drain and the mission ends at storm_drains.entrance_grate, where task #34's finale plays. Decide whether the parlor hears the rain (add heavy_rain to pachinko's weathers or keep the interior dry) and record it. Optional: land 5 hits. Reward 50 cheese, unlocks fedora. End on a placeholder node the finale task replaces.",
+      "accept": [
+        "src/missions/defs/M20.ts matches missions.json M20 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather and regions as listed",
+        "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+        "Dialogue from src/data/dialogue/M20.json plays at its beats (dialogue:line events with M20_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M20 passes",
+        "src/missions/solutions/M20.solution.ts drives input only (guard.test.ts passes) and uses at least one named traversal route of its regions; node harness/bin/verify.mjs --mission M20 passes 3 runs in a row, each under 9 minutes of mission clock",
+        "Beat shots m20_beat*_*, start, checkpoint and results shots pass lightcheck (no FAIL) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M20 playable",
+        "Scenario m20_flee: running from the ambush without fighting still reaches the chase (fight or flee both work); scenario m20_lost_him: stopping during the chase fires thief:lost and restarts at the chase checkpoint"
+      ],
+      "deps": [
+        "P3-004",
+        "P3-014",
+        "P3-015",
+        "P3-024",
+        "P3-028",
+        "P3-030"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Plan refs: 'task #13' in the desc is P3-015 (thief run), 'task #34' is P3-036 (the finale cutscene)."
+      ],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 310
+    },
+    {
+      "id": "P3-036",
+      "phase": "P3",
+      "title": "Chapter 2 finale cutscene: Gonzo rises, chapter cards",
+      "desc": "From src/data/cutscenes/CH2_end.json and M20.json: the thief dives into the black water of the drain chamber; Gonzo rises, gold tooth shining: 'Tell the old man the gutters belong to the Dobu-kai now.'; then the Chapter 2 complete card (提灯 Paper Lanterns) and the Chapter 3 title card (白猫 The White Cat, keyart_chapter3 or its placeholder), results and back to the den. Grate light shafts and one lighter lamp keep Gonzo readable.",
+      "accept": [
+        "node harness/bin/verify.mjs --mission M20 passes 3 runs in a row including the cutscene (the bot waits or skips through input)",
+        "A shot at every cutscene shot (m20_cut_*.png) and both chapter cards pass lightcheck (no FAIL) and the rubric: Gonzo's gold tooth and size read against Haru, the water reads black and wet, subtitles never over a face; Read every PNG",
+        "The subtitle shows the exact STORY.md line; skipping still awards 50 cheese and the fedora; the card Japanese passes the glyph test",
+        "npm run typecheck && npm test && verify --quick pass; then node harness/bin/task.mjs mission M20 playable"
+      ],
+      "deps": [
+        "P3-035",
+        "P3-028",
+        "P3-004"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z",
+      "order": 320
+    },
+    {
+      "id": "P7-101",
+      "phase": "P7",
+      "title": "Shotengai dawn and day variants (split from P2-024)",
+      "desc": "The dawn and day half of P2-024 (task.mjs show P2-024): dawn (cold blue fill, one shutter half open, wet everything) for side job M06, and day (pale, neon off) for M50 in P6 (the P6 planner may move this task into P6). Bake and grade each time (TECH new region checklist), keep the night look unchanged.",
+      "accept": [
+        "Scenarios shotengai_dawn_views and shotengai_day_views: 4 shots each (vending row, bicycle rack, tobacco machine, noren); dawn reads cold and wet, day pale and exposed; lightcheck passes; Read them",
+        "verify --only grade_all,look_proof pass; perf at Medium DPR 2 at least 45 fps and under 250 calls for each time",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-19T21:49:42.405Z"
     }
   ]
 }
