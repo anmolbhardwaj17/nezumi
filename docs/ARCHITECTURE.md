@@ -606,7 +606,7 @@ Layer order (TECH.md "Rat rig"): gait (`solveGait` to `RatPose`, `gaitToBones` t
 | `clips/plant.ts` | Planar two bone leg solver: wrists and heels where they stand (plus reach), hands and feet flat. Authoring aid at bind time. |
 | `clips/player.ts` | `ClipPlayer`: `play`, `stop`, `drive`/`driveToward` (driven layers), `update`, `apply`, `info`. Distance aware fades (`FADE`). |
 | `clips/lookAt.ts` | `HeadLook`: world target, clamps 75/40 degrees, tau 0.13 s; a delta on top of the pose's head (yaw over the last two spine bones, neck0, neck1, skull; pitch over the neck and skull). |
-| `clips/library.ts` | `CLIPS`: flip, land_squash (additive), land_roll (barrel roll), crouch_land, hard_land, pull_up, ledge_hang, wall_kick, swing, rear_up, crawl (the P2-071 crawl as a phase driven loop); `TAIL_POSES` (pup sleep curl); `poseDefFromGait`. |
+| `clips/library.ts` | `CLIPS`: flip, land_squash (additive), land_roll (barrel roll), crouch_land, hard_land, pull_up, ledge_hang, wall_kick (the hang kick back, the climb jump off and the P3-002 wall kick), swing, rear_up, crawl (the P2-071 crawl as a phase driven loop); `TAIL_POSES` (pup sleep curl); `poseDefFromGait`. |
 | `clips/probe.ts` | `probePose(model)`: limb depth in the posed torso field, lowest paw, lowest trunk fur, eye height; `earGap(model)`: how far each ear base pulled off the head fur since the bind pose; `propClearance(model, prop)` (P2-084): closest head (skull, jaw, nose by skin weight) and trunk (no legs) vertex to a cord segment or ledge box, negative inside; `cordThroughPaws(model, top)`: the swing cord line the lab draws and the tests measure. Used by `clipProbe.test.ts`, `earSeat.test.ts` and `clipInfo` (`props`, checked by `rat_clip_seq.js`: head 5 mm off, trunk at most 1 mm in). |
 | `src/actors/rat/animator.ts` | Owns `clips` and `look`; the crawl amount drives the `crawl` clip (no more `applyCrawl` at runtime). `clipClock`: `frame` (default, clip times advance in `update`) or `step` (only `stepClips(dt)` advances them; the player calls it at the start of `preStep`, so clip time is sim exact and frame sequences match across camera poses, P2-058). |
 | `src/actors/rat/ratModel.ts` | `writeBones(bp)` (never a scale), `poseToBones`, `applyPose` = adapter + write; tail curl, stiffness and free hanging from the pose. |
@@ -847,7 +847,7 @@ The movement rework (P2-049 to P2-109, P2-150, P2-175 to P2-179) in one place: w
 
 | What | Where |
 |---|---|
-| Movement numbers (286 rows: 172 enforced, 8 pending for swing, slides, launchers and wall kick, the rest Balanced and Snappy rows that are reported) | `harness/verify/move_targets.json`, scenario `move_feel` (`harness/verify/scripts/move_feel.js`, about 5 min), probe `src/debug/moveMetrics.ts` on `move_course`. `move_feel_twice` checks two identical runs read the same. |
+| Movement numbers (288 rows: 177 enforced, 5 pending for swing, slides and launchers, the rest Balanced and Snappy rows that are reported) | `harness/verify/move_targets.json`, scenario `move_feel` (`harness/verify/scripts/move_feel.js`, about 5 min), probe `src/debug/moveMetrics.ts` on `move_course`. `move_feel_twice` checks two identical runs read the same. |
 | Anatomy numbers (foot slide, spine yaw in turns, gallop flex, tail, head look) | `harness/verify/anatomy_targets.json`, scenario `rat_gait`; rear up eye height in `rear_crate` and `rear.test.ts`. |
 | Frame sequences | `move_seq_*` (player on `move_course`, `seq_<move>_<pose>_<n>.png`) and `rat_seq_*` (rat lab clips and gait, `rat_seq_<move>_<view>_<n>.png`), 6 frames, side and three quarter. P2-069 added `move_seq_rear_up`. |
 | Preset proof | `move_proof` (P2-107): `proof_slalom`, `proof_reversal`, `proof_stop`, `proof_jump` sheets and `move_proof_table.md`. |
@@ -961,6 +961,18 @@ TECH.md "Traversal" (Balance line, As built), GAME.md "Rat anatomy" (Tail balanc
 | `src/actors/rat/lab/gaitCourse.ts`, `src/world/regions/rat_lab.ts` | Lab surface `wire` (`LAB_WIRE`, 2 mm at 0.25 m): `region('hero', {surface: 'wire', lean})` balances along it. `measureTail` adds `wireSide` and `wireSprintPitchMax`/`Mean` (a 1.4 m/s gallop on the wire). |
 | `src/world/regionRuntime.ts` | `region('balanceInfo')` (read only); move samples get `line`, `roll`, `tailSide` on a line; the noise ring sits on the floor under a line, never on the wire. |
 | Scenarios | `move_feel` rows `balance_*` (enforced; `detail.balance` per preset; `balance_sprint_tail_pitch` under 35 deg), `move_seq_balance_wire` (close side and three quarter), `rat_seq_wire_balance` (lab, walk and `wire_sprint` frames), `balance_verbs` (P2-158: squeak and ring the bell on the wire), `rat_gait` row `tail_lean_counter_wire`. Headless `player.balance.test.ts`. |
+
+### Wall kick and chimney (P3-002)
+
+TECH.md "Traversal" (Wall kick, Chimney, As built P3-002), "Stealth balance" (the kick's noise).
+
+| Path | What |
+|---|---|
+| `src/actors/player/wallKick.ts` | `WALL_SENSE` geometry; `senseWall(ray, feet, dirs, climbables, reach)`: a steep (over 70 degrees), flat (side rays), non climbable face along a direction within `reach` past the capsule, with `wallTop` (its top over the feet when 0.42 m or less, else null); `stepTouch` (the touch record: the window runs from the touch and outlives it to 0.15 s), `kickable` (window and same-wall lock), `sameWall`, `kickMotion`; pure arcs `kickArc` and `chimneyKicks` for the unit tests. Numbers in `MOVE.wallKick` (moveTuning.ts). |
+| `src/actors/player/playerMode.ts`, `motion.ts` | Sense `wallKick`, reason `wall_kick` (air to air, before the double jump); jump kind `kick` (rise gravity `MOVE.wallKick.rise`). |
+| `src/actors/player/player.ts` | `wallTouch`, `kickLock`, `kickCtl`, `pushDir`: senses the wall along the last step's wanted move and the stick (never the facing alone), the low wall and clear top rules that keep the double jump, the press kept for a wall ahead; `enter('wall_kick')` turns away, clears the nose stop hold (else the rump goes into the wall), plays the clip, the scuff and the noise; `moveFree` drops the stick while `kickCtl` runs; `snapshot().wallTouch` (also `state().player.wallTouch`). |
+| `src/world/regions/move_course/layout.ts` | Chimney poses down the channel's open end (`chimney_side`) and from over it (`chimney_three_quarter`). |
+| Tests and scenarios | `wallKick.test.ts`, `player.wallKick.test.ts` (single wall, five kicks, chimney, no double jump back, towel); `move_feel` rows `wall_kick_gain`, `wall_kick_land`, `wall_kick_single`, `chimney_kicks`, `noise_wall_kick` (enforced, `detail.wallKick` per preset); `move_seq_wall_kick`, `move_seq_chimney`. The Chapter 2 route that uses it (pachinko route B) is P3-024. |
 
 ### Results Next, objective lines and speaker portraits (P2-110, P2-116)
 

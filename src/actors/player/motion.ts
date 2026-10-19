@@ -221,13 +221,14 @@ export function turnToward(facing: number, want: number, speed: number, dt: numb
 }
 
 /** What the rat is doing vertically, for the gravity it gets. */
-export type JumpKind = 'none' | 'ground' | 'double' | 'other';
+export type JumpKind = 'none' | 'ground' | 'double' | 'other' | 'kick';
 
 /** Gravity (m/s2, positive down) for this step. */
 export function jumpGravity(kind: JumpKind, vy: number, cut: boolean): number {
   if (vy <= 0) return MOVE.jump.fall;
   if (kind === 'double') return MOVE.double.rise;
   if (kind === 'ground') return cut ? MOVE.jump.cut : MOVE.jump.rise;
+  if (kind === 'kick') return MOVE.wallKick.rise;
   return MOVE.otherRise;
 }
 

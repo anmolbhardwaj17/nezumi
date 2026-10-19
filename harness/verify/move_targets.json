@@ -337,7 +337,7 @@
    "station": "jump_wall",
    "measure": "double_jump_restore",
    "expect": true,
-   "note": "landing and a ledge grab give it back (two doubles in a row; jump, grab the 0.60 m ledge, let go, double jump); balance line and cord grab come with P2-061 and P2-063; wall kick: P2-060; unit tests in player.movement.test.ts",
+   "note": "landing and a ledge grab give it back (two doubles in a row; jump, grab the 0.60 m ledge, let go, double jump); balance line and cord grab come with P2-061 and P2-063; a wall kick never gives it back: player.wallKick.test.ts (P3-002); unit tests in player.movement.test.ts",
    "enforced": true
   },
   {
@@ -761,14 +761,14 @@
    "line": "Wall kick",
    "target": "gains 0.15 to 0.30 m above the kick point",
    "station": "single_wall",
-   "measure": null,
+   "measure": "wall_kick_gain",
    "unit": "m",
    "range": [
     0.15,
     0.3
    ],
-   "note": "needs the wall kick: P3-002 (the wall kick and chimney half of P2-060, moved to P3 on 2026-10-10; P2-109 built the ledge half)",
-   "enforced": false
+   "note": "P3-002: measured on the move_course single wall (wall face z 4.4, metal plate) from a walk at it and a full jump 0.2 m short of it, jump pressed on the step the player reports a kickable touch (state().player.wallTouch), the stick let go at the kick; Weighty enforced, Balanced and Snappy in detail.wallKick (the same in every preset)",
+   "enforced": true
   },
   {
    "id": "wall_kick_land",
@@ -777,14 +777,14 @@
    "line": "Wall kick",
    "target": "lands 0.35 to 0.65 m from the wall",
    "station": "single_wall",
-   "measure": null,
+   "measure": "wall_kick_land",
    "unit": "m",
    "range": [
     0.35,
     0.65
    ],
-   "note": "needs the wall kick: P3-002 (the wall kick and chimney half of P2-060, moved to P3 on 2026-10-10; P2-109 built the ledge half)",
-   "enforced": false
+   "note": "P3-002: measured on the move_course single wall (wall face z 4.4, metal plate) from a walk at it and a full jump 0.2 m short of it, jump pressed on the step the player reports a kickable touch (state().player.wallTouch), the stick let go at the kick; Weighty enforced, Balanced and Snappy in detail.wallKick; the feet's distance from the wall face on the touch down step",
+   "enforced": true
   },
   {
    "id": "chimney_kicks",
@@ -793,14 +793,46 @@
    "line": "Chimney",
    "target": "up 1.2 m in 6 kicks or fewer",
    "station": "chimney",
-   "measure": null,
+   "measure": "chimney_kicks",
    "unit": "kicks",
    "range": [
     1,
     6
    ],
-   "note": "needs the wall kick: P3-002 (the wall kick and chimney half of P2-060, moved to P3 on 2026-10-10; P2-109 built the ledge half)",
-   "enforced": false
+   "note": "P3-002: the move_course chimney (inner faces 0.45 m apart, 1.2 m tall): a walk at the +x wall and a full jump 0.12 m short of it, then the stick let go and jump pressed on every kickable touch: the kicks made when the feet first reach 1.2 m. With the stick held toward the next wall: detail.wallKick.<preset>.chimneyHeld. Weighty enforced, Balanced and Snappy reported",
+   "enforced": true
+  },
+  {
+   "id": "wall_kick_single",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Wall kick",
+   "target": "a single wall cannot be climbed by repeated kicks: 5 kicks gain less than 0.35 m in total",
+   "station": "single_wall",
+   "measure": "wall_kick_single",
+   "unit": "m",
+   "range": [
+    0,
+    0.349
+   ],
+   "note": "P3-002: the stick held into the single wall throughout, jump pressed on every kickable touch and again on every landing until 5 kicks were made: the highest feet point minus the first kick point. The stick lock after a kick (MOVE.wallKick.control 0.25 s) and the same-wall lock (0.35 s) keep it to one kick's gain; detail.wallKick.<preset>.single has the kicks",
+   "enforced": true
+  },
+  {
+   "id": "noise_wall_kick",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "wall kick 1.0 m times the wall's surface (the metal plate single wall: 1.4 m, +-10%)",
+   "station": "single_wall",
+   "measure": "noise_wall_kick",
+   "unit": "m",
+   "range": [
+    1.26,
+    1.54
+   ],
+   "note": "P3-002: the kick's noise event (kind jump, at the wall, surface of the wall) on the kick step; MOVE_NOISE.wallKick x SURFACE_INFO loud",
+   "enforced": true
   },
   {
    "preset": "all",
@@ -1832,7 +1864,7 @@
    "station": "single_wall",
    "measure": null,
    "unit": "m",
-   "note": "P2-065: these moves are not in Chapter 1; their radii are MOVE_NOISE in src/systems/noise.ts and are wired with the moves (P3-002, P2-063, P2-064). Skid, climb, balance steps and the double jump have their own rows.",
+   "note": "P2-065: these moves are not in Chapter 1; their radii are MOVE_NOISE in src/systems/noise.ts and are wired with the moves (P2-063, P2-064). The wall kick is wired (P3-002) and has its own enforced row noise_wall_kick. Skid, climb, balance steps and the double jump have their own rows.",
    "enforced": false
   },
   {

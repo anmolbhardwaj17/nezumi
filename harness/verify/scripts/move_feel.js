@@ -683,6 +683,185 @@ await measure('ledges', async () => {
   det[DEFAULT_PRESET].rows = { ledge_grab_010: V.ledge_grab_010, ledge_grab_014: V.ledge_grab_014, ledge_grab_018: V.ledge_grab_018, pull_up_time: r4(V.pull_up_time), shimmy_speed: r4(V.shimmy_speed) };
 });
 
+// ---- Wall kick and chimney (P3-002, TECH.md "Traversal": Wall kick, Chimney; "Stealth balance": the kick's noise). The
+// move_course single wall (face z 4.4, metal plate) and the chimney (inner faces x -1.5 and -1.05, 1.2 m tall). The runs
+// steer step by step on exact holds: jump is pressed on the step the player reports a kickable touch
+// (`state().player.wallTouch`, released for one step first when still down), the way a player presses at the wall. Built
+// and tuned on Weighty (the default, its numbers are the rows); Balanced and Snappy run the same and are reported in
+// detail.wallKick (the kick is the same in every preset).
+const SINGLE_WALL_Z = 4.4;
+const CHIMNEY_AT = { x0: -1.5, x1: -1.05, top: 1.2 };
+/** Respawn on `anchor`, settle on held steps, start the probe, then call `each(player, t)` before every step until it returns true or `end` s pass. */
+async function stepRun(anchor, each, end, o = {}) {
+  release();
+  clearInput();
+  D.timeScale(o.scale ?? 4);
+  if (!D.respawn(anchor)) throw new Error(`no anchor ${anchor}`);
+  await holdAt(hold().t + DT);
+  D.respawn(anchor);
+  await holdAt(hold().t + 0.5);
+  const t0 = hold().t;
+  D.region('moveMetrics', { start: true });
+  while (hold().t < t0 + end - 1e-9) {
+    if (each(player(), hold().t - t0)) break;
+    await holdAt(hold().t + DT);
+  }
+  const r = D.region('moveMetrics', { stop: true });
+  clearInput();
+  release();
+  return r;
+}
+/**
+ * The jump button for one run: `set(v)` presses or lets go; `kick(p)` presses on a kickable touch (letting go for one
+ * step first when the button is still down: a press needs a released step before it) and returns true on the press.
+ * Off a wall it leaves the button as it is (a held take off stays a full jump).
+ */
+function jumpButton() {
+  let down = false;
+  const set = (v) => {
+    down = v;
+    D.input('jump', v);
+  };
+  const kick = (p) => {
+    if (p.mode === 'air' && p.wallTouch !== null && p.wallTouch !== undefined) {
+      if (down) {
+        set(false);
+        return false;
+      }
+      set(true);
+      return true;
+    }
+    return false;
+  };
+  return { set, kick, down: () => down };
+}
+/** The stick that moves the rat along world direction w (x, z) with the current move reference yaw. */
+function stickToward(w) {
+  const c = D.region('cameraYaw');
+  const f = [Math.sin(c), Math.cos(c)];
+  const rt = [-Math.cos(c), Math.sin(c)];
+  return [w[0] * rt[0] + w[1] * rt[1], w[0] * f[0] + w[1] * f[1]];
+}
+const kicksOf = (r) => r.modes.filter((m) => m.reason === 'wall_kick');
+/** The sample of the step before a mode change (its take off point). */
+const before = (r, m) => r.samples.filter((x) => x.t < m.t - 1e-6).pop();
+async function wallKickRows(O, det, o = {}) {
+  // One kick: a walk at the single wall, a full jump 0.2 m short of it, the kick on the touch, then everything let go.
+  const j1 = jumpButton();
+  let jumped = false;
+  let kicked = false;
+  const r1 = await stepRun('s_single_wall', (p) => {
+    if (!jumped) {
+      D.input('move', [0, 1]);
+      if (p.mode === 'ground' && SINGLE_WALL_Z - p.pos[2] <= 0.2) {
+        j1.set(true);
+        jumped = true;
+      }
+      return false;
+    }
+    if (!kicked) {
+      if (j1.kick(p)) {
+        kicked = true;
+        D.input('move', [0, 0]);
+      }
+      return false;
+    }
+    if (j1.down()) j1.set(false);
+    return p.mode === 'ground' && p.grounded;
+  }, 2.5, o);
+  const k = kicksOf(r1)[0];
+  const at = k ? before(r1, k) : null;
+  const after = k ? r1.samples.filter((x) => x.t > k.t - 1e-6) : [];
+  const land = after.find((x) => x.grounded);
+  O.wall_kick_gain = at && after.length ? Math.max(...after.map((x) => x.feet[1])) - at.feet[1] : null;
+  O.wall_kick_land = land ? SINGLE_WALL_Z - land.feet[2] : null;
+  const kn = k ? r1.noises.find((e) => e.kind === 'jump' && Math.abs(e.t - k.t) <= DT * 1.5) : null;
+  O.noise_wall_kick = kn ? kn.radius : null;
+  det.kick = { from: at ? r4(at.feet[1]) : null, top: after.length ? r4(Math.max(...after.map((x) => x.feet[1]))) : null, land: land ? land.feet.map(r4) : null, noise: kn ? { r: r4(kn.radius), surface: kn.surface } : null, modes: r1.modes.map((m) => `${r4(m.t - r1.t0)} ${m.to}:${m.reason}`) };
+
+  // A single wall again and again: the stick held into it, a jump on every landing and a kick on every touch, 5 kicks.
+  const j5 = jumpButton();
+  let presses = 0;
+  let after5 = 0;
+  const r5 = await stepRun('s_single_wall', (p) => {
+    D.input('move', [0, 1]);
+    // Five presses on a touch (each one a kick), then 1 s more for the last flight.
+    if (presses >= 5) {
+      if (j5.down()) j5.set(false);
+      after5 += DT;
+      return after5 >= 1;
+    }
+    // On the floor: walk back at the wall and jump 0.2 m short of it (a fresh press), as for the first kick.
+    if (p.mode === 'ground' && p.grounded) j5.set(SINGLE_WALL_Z - p.pos[2] <= 0.2 && !j5.down());
+    else if (j5.kick(p)) presses++;
+    return false;
+  }, 14, o);
+  const ks = kicksOf(r5);
+  const first = ks[0] ? before(r5, ks[0]) : null;
+  const top5 = first ? Math.max(...r5.samples.filter((x) => x.t >= first.t).map((x) => x.feet[1])) : null;
+  O.wall_kick_single = first && ks.length >= 5 ? top5 - first.feet[1] : null;
+  // Kicks in one air time (between two landings): never more than one off a single wall.
+  let perAir = 0;
+  let run = 0;
+  for (const m of r5.modes) {
+    if (m.reason === 'wall_kick') perAir = Math.max(perAir, ++run);
+    else if (m.to === 'ground') run = 0;
+  }
+  det.single = { kicks: ks.length, perAir, from: first ? r4(first.feet[1]) : null, top: r4(top5), kickHeights: ks.map((m) => r4(before(r5, m)?.feet[1])) };
+
+  // The chimney: a walk at the +x wall (the stick's left with the camera behind the rat facing +z) and a full jump 0.12 m
+  // short of it, then kicks on every touch until the feet reach the top (1.2 m). `held`: after each kick the stick is held
+  // toward the next wall (else let go).
+  const chimney = async (held) => {
+    let up = false;
+    let top = 0;
+    const jc = jumpButton();
+    const r = await stepRun('s_chimney', (p) => {
+      top = Math.max(top, p.pos[1]);
+      if (top >= CHIMNEY_AT.top - 1e-6) return true;
+      if (!up) {
+        D.input('move', [-1, 0]);
+        if (p.mode === 'ground' && CHIMNEY_AT.x1 - p.pos[0] <= 0.12 + 0.032) {
+          jc.set(true);
+          up = true;
+        }
+        return false;
+      }
+      jc.kick(p);
+      // Held: toward the wall the rat is flying at (it faces away from the one it kicked off).
+      D.input('move', held ? stickToward([Math.sin(p.yaw) >= 0 ? 1 : -1, 0]) : [0, 0]);
+      return false;
+    }, 4, o);
+    const ks2 = kicksOf(r);
+    const reach = r.samples.find((x) => x.feet[1] >= CHIMNEY_AT.top - 1e-6);
+    const n = reach ? ks2.filter((m) => m.t <= reach.t + 1e-6).length : null;
+    return { kicks: n, heights: ks2.map((m) => r4(before(r, m)?.feet[1])), top: r4(Math.max(...r.samples.map((x) => x.feet[1]))), floor: r.modes.filter((m) => m.reason.startsWith('land')).map((m) => r4(m.t - r.t0)), modes: r.modes.map((m) => `${r4(m.t - r.t0)} ${m.to}:${m.reason}`) };
+  };
+  const cl = await chimney(false);
+  O.chimney_kicks = cl.kicks;
+  det.chimney = cl;
+  // With the stick held across (the default preset only, to keep the scenario's run time down).
+  if (o.held !== false) det.chimneyHeld = await chimney(true);
+}
+await measure('wall kick', async () => {
+  const det = (detail.wallKick = { [DEFAULT_PRESET]: {} });
+  await wallKickRows(V, det[DEFAULT_PRESET], { camera: false });
+  const keys = ['wall_kick_gain', 'wall_kick_land', 'wall_kick_single', 'chimney_kicks', 'noise_wall_kick'];
+  for (const name of ['weighty', 'balanced', 'snappy']) {
+    if (name === DEFAULT_PRESET) continue;
+    if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+    const O = {};
+    det[name] = {};
+    try {
+      await wallKickRows(O, det[name], { camera: false, held: false });
+    } finally {
+      D.region('movePreset', { name: DEFAULT_PRESET });
+    }
+    det[name].rows = Object.fromEntries(keys.map((k) => [k, r4(O[k])]));
+  }
+  det[DEFAULT_PRESET].rows = Object.fromEntries(keys.map((k) => [k, r4(V[k])]));
+});
+
 // ---- Balance lines (P2-061, TECH.md "Traversal", Balance line): the wire, the slack rope, the chopstick bridge and the
 // pipe on move_course, each 4 m. Built and tuned on Weighty (the default, its numbers are the rows); Balanced and Snappy
 // run the same and are reported in detail.balance (every traversal number is the same in every preset). Runs start on the

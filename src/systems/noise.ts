@@ -59,7 +59,8 @@ export const LAND_NOISE = { base: 0.1, perSqrtM: 2.0 } as const;
  * Other move noises on a loudness 1 surface (TECH.md "Stealth balance", "Other move noises"). `skid`: one scuff for a
  * sprint skid stop or a skid-turn; `double`: the double jump's whoosh (no surface); `climbPerSec`: a pole or towel climb
  * makes one pulse of this radius every `climbEvery` s while it moves; `balanceStep`: a step on a balance line is this share
- * of a footstep. Wall kick, launcher, slide and cord creak are the rows the later moves wire in (P3-002, P2-063, P2-064).
+ * of a footstep. `wallKick` is the wall kick's (P3-002, times the wall's surface, kind jump); launcher, slide and cord creak
+ * are the rows the later moves wire in (P2-063, P2-064).
  */
 export const MOVE_NOISE = {
   skid: 0.8,

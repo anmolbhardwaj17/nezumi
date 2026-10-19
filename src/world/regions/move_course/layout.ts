@@ -391,8 +391,10 @@ export const STATIONS: Station[] = [
     id: 'chimney',
     what: 'wall kick chimney 0.45 m wide, 1.2 m tall',
     anchor: { pos: [(CHIMNEY.inner[0] + CHIMNEY.inner[1]) / 2, 0, (CHIMNEY.z0 + CHIMNEY.z1) / 2], yaw: N },
-    side: pose([-1.275, 0.55, 3.15], [-1.275, 0.5, 4.3]),
-    three_quarter: pose([-0.55, 0.6, 3.35], [-1.275, 0.5, 4.3]),
+    // P3-002: down the open end of the channel (the rat zig-zags across the frame up to the 1.2 m top), and from over the
+    // open end looking down between the walls.
+    side: pose([-1.275, 0.72, 2.75], [-1.275, 0.68, 4.3]),
+    three_quarter: pose([-0.85, 1.75, 3.0], [-1.275, 0.75, 4.3]),
   },
   {
     id: 'single_wall',

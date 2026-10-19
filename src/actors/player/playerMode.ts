@@ -34,6 +34,8 @@ export interface ModeSense {
   ledge: boolean;
   /** air: jump pressed (or buffered) and the double jump is available (once per air time, after its minimum air time). */
   airJump: boolean;
+  /** air: jump pressed (or buffered) within the wall kick window of touching a kickable wall (P3-002). */
+  wallKick: boolean;
   /** hang: the player wants up (jump or forward held a moment). */
   hangPull: boolean;
   /** hang: the player lets go (sneak). */
@@ -70,6 +72,8 @@ export type ModeReason =
   | 'land_knockout'
   /** The double jump (P2-057): air to air. */
   | 'double_jump'
+  /** A kick off a wall touched in the air (P3-002): air to air. */
+  | 'wall_kick'
   | 'grab_ledge'
   | 'pull_up'
   | 'let_go'
@@ -106,6 +110,7 @@ export const noSense = (): ModeSense => ({
   climbEntry: false,
   ledge: false,
   airJump: false,
+  wallKick: false,
   hangPull: false,
   hangDrop: false,
   hangKick: false,
@@ -139,6 +144,7 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.ledge) return to('hang', 'grab_ledge');
       if (s.balanceEntry) return to('balance', 'balance_on');
       if (s.grounded) return to('ground', 'land');
+      if (s.wallKick) return to('air', 'wall_kick');
       if (s.airJump) return to('air', 'double_jump');
       return to('air', 'stay');
     case 'hang':

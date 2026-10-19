@@ -4778,7 +4778,7 @@
     {
      "script": "harness/verify/scripts/move_feel.js",
      "data": "harness/verify/move_targets.json",
-     "timeout": 300000
+     "timeout": 480000
     }
    ],
    "_note": "P2-049 movement contract (TECH.md Movement feel): measures every row of harness/verify/move_targets.json it can on move_course through debug.input and the read only moveMetrics probe; the report has scenarios.move_feel.metrics (value, range or expect, ok, enforced) and pending (rows whose move does not exist yet). Fails only enforced rows out of range."
@@ -4848,12 +4848,12 @@
     {
      "script": "harness/verify/scripts/move_feel.js",
      "data": "harness/verify/move_targets.json",
-     "timeout": 300000
+     "timeout": 480000
     },
     {
      "script": "harness/verify/scripts/move_feel.js",
      "data": "harness/verify/move_targets.json",
-     "timeout": 300000
+     "timeout": 480000
     },
     {
      "script": "harness/verify/scripts/move_feel_same.js",
@@ -7898,6 +7898,210 @@
     }
    ],
    "_note": "P2-109 pull up on Weighty: the same grab with forward held, so the hang pulls up on its own 0.18 s later (about 0.75 s) and the pull up takes 0.35 s (MOVE.ledge.pull). 6 frames every 70 ms of sim from 0.74 s, side and three quarter (seq_pull_up_<pose>_<n>): chest over the edge, the spine following the edge, hind feet pushing, nothing in the ledge. P2-109 attempt 2: then the same pull up with the stick let go in it (0.95 s) and one frame about 1 s after mantle_done (2.1 s, seq_pull_up_settle_<pose>_1): the whole rat on the top, hind feet on it, the back level, nothing down the face."
+  },
+  {
+   "name": "move_seq_wall_kick",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "wall_kick",
+     "station": "single_wall",
+     "frames": 6,
+     "every": 50,
+     "start": 420,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 250,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 400,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 430,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 440,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      },
+      {
+       "at": 600,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P3-002 wall kick on Weighty at the move_course single wall: a walk at it, a full jump pressed 0.25 s in (take off 0.3 s after the gather), jump pressed again at 0.43 s (kept for the touch, the kick at about 0.45 s) and the stick let go. 6 frames every 50 ms of sim from 0.42 s, side and three quarter (seq_wall_kick_<pose>_<n>): the snout stopped at the wall on the touch, the turn away and the hind leg push off (wall_kick clip), the flight out, nothing in the wall. Timings from move_feel detail.wallKick.weighty.kick.modes (jump 0.3, wall_kick 0.45, land_roll 0.88)."
+  },
+  {
+   "name": "move_seq_chimney",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "chimney",
+     "station": "chimney",
+     "frames": 6,
+     "every": 220,
+     "start": 500,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        -1,
+        0
+       ]
+      },
+      {
+       "at": 350,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 400,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      },
+      {
+       "at": 530,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 555,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 830,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 855,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 1130,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 1155,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 1430,
+       "input": "jump",
+       "value": false
+      },
+      {
+       "at": 1455,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 1600,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P3-002 chimney on Weighty (move_course, inner faces 0.45 m apart, 1.2 m tall): toward the +x wall, a full jump, then the stick let go and a press just before each touch (kept for it): kicks at about 0.57, 0.87, 1.17 and 1.47 s, the feet past 1.2 m after the fourth (move_feel detail.wallKick.weighty.chimney.modes). 6 frames every 220 ms of sim from 0.5 s, down the channel (side) and from over its open end (three quarter) (seq_chimney_<pose>_<n>): the rat zig-zags up between the walls, turned away from each wall it leaves, never inside a wall."
   },
   {
    "name": "move_seq_ledge",

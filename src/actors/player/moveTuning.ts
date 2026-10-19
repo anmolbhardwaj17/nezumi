@@ -61,6 +61,18 @@ export const MOVE = {
    */
   ledge: { catch: 0.08, pull: 0.34, autoPull: 0.18, shimmy: 0.3, kickOut: 1.0, kickUp: 1.8 },
   /**
+   * Wall kick (P3-002, TECH.md "Traversal": Wall kick, Chimney; the same in every preset). In the air, touching a steep
+   * (over 70 degrees), flat, non climbable wall (`senseWall`, wallKick.ts), a jump pressed within `window` s of the touch
+   * pushes off it: `out` m/s away along the wall's normal and `up` m/s up, rising under `rise` m/s2 (then the fall
+   * gravity): about 0.29 m above the kick point, landing about 0.6 m out (`rise` is the other rising jumps' 10.8, the most
+   * that keeps the gain under 0.30 m; with less a 0.6 m chimney no longer chains). The body turns away from the wall and the
+   * `wall_kick` clip plays. For `control` s after the kick the stick does not steer (the push off is committed, so a single
+   * wall cannot be climbed by steering back to it), and the same wall is locked for `lock` s. A press while a kickable
+   * wall is close ahead along the flight is kept for the kick (not spent on the double jump). The kick does not give the
+   * double jump back. Its noise is `MOVE_NOISE.wallKick` (1.0 m) times the wall's surface.
+   */
+  wallKick: { window: 0.15, out: 1.6, up: 2.6, rise: 10.8, lock: 0.35, control: 0.25 },
+  /**
    * Balance lines (P2-061, TECH.md "Traversal", Balance line; the same in every preset). Snap onto a line landing within
    * `snapSide` m sideways and `snapUp` m above its top (walking onto it, up to `snapDown` below); speeds along it (m/s,
    * `accel` up and `brake` down, m/s2); the stick moves the rat while it is within `along` rad of the line, more than

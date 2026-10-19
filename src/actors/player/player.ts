@@ -10,7 +10,7 @@ import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } fro
 import { pickFocus, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideFeet, hideIdle, hideFits, hideInteractable, hideYaw, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
-import { actionRadius, landRadius, MOVE_NOISE, StepCounter, stepRadius, type MoveStyle, type Surface } from '../../systems/noise';
+import { actionRadius, landRadius, MOVE_NOISE, StepCounter, stepRadius, SURFACE_INFO, type MoveStyle, type Surface } from '../../systems/noise';
 import { BALANCE, BALANCE_GAIN, climbBase, GNAW, GNAW_EVERY, landBase, landGain, LEDGE_GRAB, LEDGE_PULLUP, RUSTLE, RUSTLE_EVERY, skidBase, SPEED_GAIN, speedClass, stepBase, WADE } from '../../audio/foley';
 import { now as foleyNow, PlayerFoley } from './foley';
 import type { Prop } from '../../systems/props';
@@ -38,6 +38,7 @@ import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
 import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
 import { stepCarry, type WaterSample } from '../../systems/water';
+import { kickable, kickMotion, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -130,6 +131,11 @@ export interface PlayerSnapshot {
   knockedOut: boolean;
   /** The double jump is still available in this air time. */
   airJumps: number;
+  /**
+   * P3-002: seconds since the rat touched a wall it can kick off now (in the air, inside the kick window, not the wall
+   * just kicked off), or null.
+   */
+  wallTouch: number | null;
   /** The double jump flip is playing. */
   flipping: boolean;
   /** The landing clip playing now (land_squash, land_roll, crouch_land, hard_land), or null. */
@@ -309,6 +315,14 @@ export class PlayerSystem {
   private stickNow = 0;
   /** Horizontal speed added by a wall kick, fading out (m/s along x, z). */
   private kick: [number, number] = [0, 0];
+  /**
+   * P3-002 wall kick: the wall touched in the air (the kick window runs from the touch), the wall last kicked off and how
+   * long it stays locked (s), the stick lock after a kick (s), and the horizontal move the last free step wanted (m/s).
+   */
+  private wallTouch: WallTouch | null = null;
+  private kickLock: { hit: WallHit; t: number } | null = null;
+  private kickCtl = 0;
+  private pushDir: [number, number] = [0, 0];
   /** P2-022: the speed a flow zone carries the rat at (m/s along x, z), easing to the water's flow and fading out of it. */
   private waterCarry: [number, number] = [0, 0];
   /** P2-022: the water at the feet this step (wading), or null. */
@@ -619,6 +633,11 @@ export class PlayerSystem {
     this.climbLock = Math.max(0, this.climbLock - dt);
     this.ledgeLock = Math.max(0, this.ledgeLock - dt);
     this.balanceLock = Math.max(0, this.balanceLock - dt);
+    this.kickCtl = Math.max(0, this.kickCtl - dt);
+    if (this.kickLock) {
+      this.kickLock.t -= dt;
+      if (this.kickLock.t <= 0) this.kickLock = null;
+    }
 
     if (!this.input.pressed('interact')) this.interactFresh = true;
     this.interactSpent = false;
@@ -728,6 +747,27 @@ export class PlayerSystem {
       sense.balanceEnd = this.balanceStep.end;
     }
     const facingVec = forwardOf(this.facing);
+    // P3-002: a wall met in the air (flown into, or the stick pushing into it) opens the kick window; a press inside
+    // it kicks off the wall (before the double jump). A press with a kickable wall close ahead along the flight is kept
+    // for the touch instead of firing the double jump (a chimney pressed a moment early still kicks).
+    if (this.mode === 'air' && world && !stunned) {
+      const ray = (o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number, solid?: boolean) => this.physics.raycastWorld(o, d, m, solid);
+      const dirs: Array<readonly [number, number]> = [];
+      if (Math.hypot(this.pushDir[0], this.pushDir[1]) > 0.05) dirs.push(this.pushDir);
+      if (len > 0.3) dirs.push(moveDir);
+      // Not the facing alone: a rat that only hangs by a wall (let go from a ledge, nothing pushing it in) has not met it.
+      this.wallTouch = stepTouch(this.wallTouch, senseWall(ray, feet, dirs, world.climbables), dt);
+      // A low wall (its top within the double jump and the grab) with the stick held into it, or one the double jump alone
+      // clears, is got onto: the press stays the double jump there (M01's dais beside the ladder, a rat let go from a hang).
+      const onto = (h: WallHit): boolean =>
+        sense.airJump && h.top !== null && (h.top <= WALL_SENSE.clearTop || (len > 0.3 && -(moveDir[0] * h.normal[0] + moveDir[1] * h.normal[1]) > 0.5));
+      sense.wallKick = buffered && kickable(this.wallTouch, this.kickLock) && !(this.wallTouch && onto(this.wallTouch.hit));
+      const v = Math.hypot(this.vel[0], this.vel[1]);
+      if (!sense.wallKick && sense.airJump && v > 0.2) {
+        const ahead = senseWall(ray, feet, [[this.vel[0] / v, this.vel[1] / v]], world.climbables, Math.min(WALL_SENSE.aheadMax, v * MOVE.wallKick.window));
+        if (ahead && !onto(ahead) && !(this.kickLock && sameWall(this.kickLock.hit, ahead))) sense.airJump = false;
+      }
+    } else this.wallTouch = null;
     // P2-175: the stick held toward the facing, as a ledge grab wants it (the lip catch in `moveFree` reads it).
     this.lipStick = len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5;
     if (this.mode === 'air' && this.ledgeLock <= 0 && world && len > 0.3 && moveDir[0] * facingVec[0] + moveDir[1] * facingVec[1] > 0.5) {
@@ -782,7 +822,7 @@ export class PlayerSystem {
     if (this.gatherN > 0) sense.jumpPressed = false;
     let r = nextMode(this.mode, sense);
     r = this.gather(r, jumpPressed, stunned, dt);
-    if (r.mode !== this.mode || r.reason === 'double_jump') this.enter(r, { gnawTarget, climbTarget, poleHit, squeezeEntry, ledge, feet, balanceHit });
+    if (r.mode !== this.mode || r.reason === 'double_jump' || r.reason === 'wall_kick') this.enter(r, { gnawTarget, climbTarget, poleHit, squeezeEntry, ledge, feet, balanceHit });
     // Jump buffer: a press kept from the air jumps on the landing frame itself (on the floor or on a balance line).
     const landed = (r.reason === 'land' && this.mode === 'ground') || (r.reason === 'balance_on' && this.mode === 'balance');
     if (landed && this.bufferT > 0 && this.stunT <= 0 && !this.knockedOut) {
@@ -919,6 +959,8 @@ export class PlayerSystem {
    */
   private moveFree(dt: number, dx: number, dz: number, len: number, mag: number, sprintActive: boolean): void {
     const air = this.mode === 'air';
+    // P3-002: just after a wall kick the stick does not steer (the push off is committed).
+    if (air && this.kickCtl > 0) dx = dz = len = mag = 0;
     const sprint = air ? this.airSprint : sprintActive;
     // P2-022: wading in a flow zone slows every ground speed, and the water carries the rat along (`waterCarry`).
     const water = air ? null : (this.ctx?.water?.(this.controller.feetPosition()) ?? null);
@@ -1005,6 +1047,7 @@ export class PlayerSystem {
     this.controller.setBulky(this.carried?.spec.carry?.bulky === true);
     // The water's push rides on top of the rat's own run (out of the water, and in the air, it fades in a few frames).
     this.waterCarry = stepCarry(this.waterCarry, water ? water.flow : null, dt);
+    this.pushDir = [this.vel[0] + this.kick[0], this.vel[1] + this.kick[1]];
     this.controller.step(dt, this.vel[0] + this.kick[0] + this.waterCarry[0], this.vel[1] + this.kick[1] + this.waterCarry[1], g, MOVE.jump.terminal);
     if (this.jumpKind === 'ground') this.jumpHeld += dt;
   }
@@ -1168,6 +1211,41 @@ export class PlayerSystem {
         // A whoosh in the air: no surface under it.
         this.ctx?.bus.emit('noise:emit', { kind: 'jump', pos: this.pos3(), radius: MOVE.double.noise * this.tuning.noiseMul, source: 'player' });
         break;
+      case 'wall_kick': {
+        // P3-002: push off the wall touched in the air with the hind legs, turned away from it: `MOVE.wallKick.out` m/s
+        // along its normal and `up` m/s up (about 0.26 m above the kick, landing about 0.55 m out). The press is spent,
+        // the double jump stays as it was (a kick never gives it back), the stick is locked for a moment and this wall
+        // for `lock` s, so only two walls (a chimney) take the rat up.
+        const hit = this.wallTouch?.hit;
+        if (!hit) break;
+        const k = kickMotion(hit.normal);
+        this.animator.clips.play('wall_kick');
+        this.reachFor(null);
+        this.facing = Math.atan2(hit.normal[0], hit.normal[1]);
+        this.turnRate = 0;
+        // The nose stop held the drawn body back from the wall it faced; turned away, that hold would push the rump into it.
+        this.noseBack = this.noseBackPrev = this.drawnBack = 0;
+        this.kick = [0, 0];
+        this.vel = k.vel;
+        this.takeoffSpeed = MOVE.wallKick.out;
+        this.takeoffY = s.feet[1];
+        this.jumpKind = 'kick';
+        this.jumpCut = false;
+        this.controller.setVerticalSpeed(k.vy);
+        this.coyote = 0;
+        this.bufferT = 0;
+        this.fallSpeed = 0;
+        this.airSprint = false;
+        this.flipT = 0;
+        this.animator.clips.stop('flip');
+        this.kickCtl = MOVE.wallKick.control;
+        this.kickLock = { hit, t: MOVE.wallKick.lock };
+        this.wallTouch = null;
+        // Claws on the wall: the scuff and its noise are the wall's surface (TECH.md "Stealth balance": 1.0 m on tile).
+        this.sfx('sfx_rat_wall_kick_scuff', undefined, hit.surface);
+        this.ctx?.bus.emit('noise:emit', { kind: 'jump', pos: [...hit.point], radius: MOVE_NOISE.wallKick * SURFACE_INFO[hit.surface].loud * this.tuning.noiseMul, surface: hit.surface, source: 'player' });
+        break;
+      }
       case 'fall':
         this.fallSpeed = 0;
         this.airSprint = this.sprinting;
@@ -2481,6 +2559,9 @@ export class PlayerSystem {
     this.leanW = 0;
     this.surfaceDriver.reset();
     this.kick = [0, 0];
+    this.wallTouch = this.kickLock = null;
+    this.kickCtl = 0;
+    this.pushDir = [0, 0];
     this.waterCarry = [0, 0];
     this.wading = null;
     this.facing = yaw;
@@ -2605,6 +2686,7 @@ export class PlayerSystem {
       stun: Math.round(this.stunT * 1000) / 1000,
       knockedOut: this.knockedOut,
       airJumps: this.airJumps,
+      wallTouch: this.mode === 'air' && kickable(this.wallTouch, this.kickLock) && this.wallTouch ? Math.round(this.wallTouch.age * 1000) / 1000 : null,
       flipping: this.flipT > 0,
       landClip: LAND_CLIPS.find((c) => this.animator.clips.isPlaying(c)) ?? null,
       wading: this.wading?.zone.id ?? null,

@@ -83,6 +83,8 @@ export interface PlayerFacts {
   stun?: number;
   knockedOut?: boolean;
   airJumps?: number;
+  /** P3-002: seconds since a kickable wall touch in the air (inside the kick window), else null. */
+  wallTouch?: number | null;
   /** P2-022: the flow zone waded in (or null), the water over the feet (m), the speed the water carries the rat at. */
   wading?: string | null;
   waterDepth?: number;
@@ -126,6 +128,8 @@ export interface NezumiDebugState {
     knockedOut?: boolean;
     /** Double jumps left in this air time (P2-057). */
     airJumps?: number;
+    /** P3-002: seconds since the rat touched a wall it can kick off now (in the air, inside the 0.15 s window), else null. */
+    wallTouch?: number | null;
     /** P2-022: the water flow zone the rat is wading in (null when dry), the depth over the feet (m), its carried speed (m/s). */
     wading?: string | null;
     waterDepth?: number;
@@ -344,6 +348,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.lastLanding !== undefined ? { lastLanding: p.lastLanding } : {}),
                   ...(p.stun !== undefined ? { stun: p.stun, knockedOut: p.knockedOut ?? false } : {}),
                   ...(p.airJumps !== undefined ? { airJumps: p.airJumps } : {}),
+                  ...(p.wallTouch !== undefined ? { wallTouch: p.wallTouch } : {}),
                   ...(p.wading !== undefined ? { wading: p.wading, waterDepth: p.waterDepth ?? 0, waterCarry: p.waterCarry ?? [0, 0] } : {}),
                 },
               }
