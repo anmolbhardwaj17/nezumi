@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T10:22:11.998Z",
+  "updated": "2026-10-20T10:33:54.027Z",
   "phases": [
     {
       "id": "P0",
@@ -1215,7 +1215,8 @@
         "From P3-024 builder: library stool_round seat collider top is 0.50 m but the drawn seat is 0.47 m, so things on a stool float 3 cm. Add a region_leak scenario for stealth_lab_balls (the ball box leak went unseen). Ball sim pairs every awake ball: 120 spilled balls cost 0.83 ms mean, 5.3 ms max per step; a grid would cut it (a real knock spills 40 to 80).",
         "From P3-011 verifier: bagman's counting hands sit apart, palms up, with a small cash wad; bring the hands together over the cash (human_ch2_bagman_counting.png). staff_patrol_*_rat shots are dim in stealth_lab_staff lighting. Trouser crotch panel triangle in the human kit front sheets. Bagman gold shirt texture blotchy (smaller paisley?).",
         "From P3-021 builder: CH1_den_ginko_1 to 4 lines are still unused (Talk to Ginko only opens the card). Denki has no body in the den yet (P3-018 may add one). Bright stove glow beside Obaa Miso in den_hub_miso shots.",
-        "From P3-007: build HazardView from a region build hook so connector background builds compile it ahead. Wire the health_regen buff (Inari Broth, Antidote Stew), e.g. antidote halves gas pips. Add a breath-hold HUD cue. Smoke column reads thin from the cook's view; the konro is a plain box from the side."
+        "From P3-007: build HazardView from a region build hook so connector background builds compile it ahead. Wire the health_regen buff (Inari Broth, Antidote Stew), e.g. antidote halves gas pips. Add a breath-hold HUD cue. Smoke column reads thin from the cook's view; the konro is a plain box from the side.",
+        "From P3-007 verifier: gas volume reads as a flat green slab with a cut-off at the far floor edge (hazard_gas_rat.png); camera inside the cloud gives the floor a strong green-red tint."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -8298,7 +8299,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-006: gas and heat hazards deal damage via the bus event player:damage {n, source}. The health_regen buff (Inari Broth, Antidote Stew) is still unused; wire it if it fits.",
@@ -8306,7 +8307,10 @@
       ],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 190,
-      "started": "2026-10-20T09:24:31.939Z"
+      "started": "2026-10-20T09:24:31.939Z",
+      "done": "2026-10-20T10:33:54.008Z",
+      "summary": "Hazards: pure rules (systems/hazards.ts), HazardSystem (gas breath hold drains 0.25 bar/s, cough 2.0 m and a pip every 1.5 s at empty; heat pip at 0.6 s then 1.2 s; smoke sight x0.25 with reason smoke for guards, CCTV and cats), GasCloud spawn API for scripts, analytic haze view in 2 instanced draws plus a heat card, gas:contact for pups, stealth_lab_hazard. Verifier PASS on 198e89d: hazard vitest, hazard_lab rates quoted (smoke 0.249 to 0.253 of open), 5 shots read, Medium gpu +0.08 outside and +0.28 ms in gas (cap 0.4), region_leak_hazard, stealth lab, cctv, pup_group, health_knockout ok, M04 and M07 ok, quick ok, 2583 tests.",
+      "commit": "d01a60f"
     },
     {
       "id": "P3-008",
