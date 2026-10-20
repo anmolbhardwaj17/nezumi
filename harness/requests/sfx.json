@@ -3816,33 +3816,37 @@
     {
       "id": "sfx_rat_cord_creak",
       "desc": "a thin rope or cord creaking where it is knotted to a beam as a small weight swings on it, short dry fibre creak, close",
-      "prompt": null,
+      "prompt": "A thin hemp rope creaking where it is knotted to a wooden beam as a small weight swings on it. Short dry fibre creak, two or three slow creaks, close to the microphone, no reverb, one-shot, 1.5 seconds.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
       "used_by": [
         "P2-063"
       ],
-      "priority": 2,
-      "created": "2026-10-20T06:23:57.105Z"
+      "priority": 3,
+      "created": "2026-10-20T06:23:57.105Z",
+      "batch": "B-sfx-ch2",
+      "promptAt": "2026-10-20T13:20:43.044Z"
     },
     {
       "id": "sfx_thread_line_whirr",
       "desc": "a tiny loop of fishing line sliding fast down a taut steel cable: a thin continuous whirr and hiss, small, close, dry, seamless loop",
-      "prompt": null,
+      "prompt": "A tiny loop of fishing line sliding fast down a taut steel cable. Thin continuous metallic whirr and hiss, small and light, close to the microphone, dry, no reverb, seamless loop, 3 seconds.",
       "duration_s": 2,
       "loop": true,
       "mood": null,
       "used_by": [
         "M18"
       ],
-      "priority": 2,
-      "created": "2026-10-20T07:41:30.762Z"
+      "priority": 3,
+      "created": "2026-10-20T07:41:30.762Z",
+      "batch": "B-sfx-ch2",
+      "promptAt": "2026-10-20T13:20:43.097Z"
     },
     {
       "id": "sfx_stinger_win",
       "desc": "short music stinger for winning a rat fight or escaping a chase: a bright rising taiko hit and shamisen flourish in D, under 2 s",
-      "prompt": null,
+      "prompt": "Short music stinger for winning a rat fight or escaping a chase: one bright rising taiko drum hit followed by a quick shamisen flourish ending on a held D major chord, triumphant and punchy, dry with a small room tail, one-shot, under 2 seconds.",
       "duration_s": 1.6,
       "loop": false,
       "mood": null,
@@ -3852,12 +3856,14 @@
         "M20"
       ],
       "priority": 2,
-      "created": "2026-10-20T08:21:51.719Z"
+      "created": "2026-10-20T08:21:51.719Z",
+      "batch": "B-sfx-ch2",
+      "promptAt": "2026-10-20T13:20:43.162Z"
     },
     {
       "id": "sfx_stinger_knockout",
       "desc": "short music stinger for being knocked out in a fight: a dull low thud and a falling detuned shamisen bend in D, under 2 s",
-      "prompt": null,
+      "prompt": "Short music stinger for being knocked out in a fight: a dull low thud of a taiko drum then a falling detuned shamisen bend sinking in D minor, defeated and heavy, slight room tail, one-shot, under 2 seconds.",
       "duration_s": 1.8,
       "loop": false,
       "mood": null,
@@ -3867,12 +3873,14 @@
         "M20"
       ],
       "priority": 2,
-      "created": "2026-10-20T08:21:51.765Z"
+      "created": "2026-10-20T08:21:51.765Z",
+      "batch": "B-sfx-ch2",
+      "promptAt": "2026-10-20T13:20:43.222Z"
     },
     {
       "id": "sfx_pup_squeak",
       "desc": "a tiny baby rat pup squeak, high and thin, short, a little scared, close",
-      "prompt": null,
+      "prompt": "A tiny baby rat pup squeak, high and thin, one short chirp, a little scared, close to the microphone, dry, no reverb, one-shot, 0.3 seconds.",
       "duration_s": 0.4,
       "loop": false,
       "mood": null,
@@ -3880,12 +3888,14 @@
         "M16"
       ],
       "priority": 2,
-      "created": "2026-10-20T08:50:41.147Z"
+      "created": "2026-10-20T08:50:41.147Z",
+      "batch": "B-sfx-ch2",
+      "promptAt": "2026-10-20T13:20:43.287Z"
     },
     {
       "id": "sfx_rat_dodge_roll",
       "desc": "a small rat tucking into a quick sideways roll on a hard floor: a soft fur thump, a scuffle of claws, a tiny huff of breath, close, dry, 0.4 seconds",
-      "prompt": null,
+      "prompt": "A small rat tucking into a quick sideways roll on a hard concrete floor: a soft fur thump, a scuffle of tiny claws, a tiny huff of breath. Close to the microphone, dry, no reverb, one-shot, 0.4 seconds.",
       "duration_s": 0.4,
       "loop": false,
       "mood": null,
@@ -3895,12 +3905,14 @@
         "combat"
       ],
       "priority": 2,
-      "created": "2026-10-20T10:40:24.642Z"
+      "created": "2026-10-20T10:40:24.642Z",
+      "batch": "B-sfx-ch2",
+      "promptAt": "2026-10-20T13:20:43.352Z"
     },
     {
       "id": "sfx_bait_box_set",
       "desc": "a small black plastic bait box set down on a concrete floor by a gloved hand, a dull tap and a soft plastic click, close",
-      "prompt": null,
+      "prompt": "A small black plastic pest bait box set down on a concrete floor by a gloved hand: a dull tap then a soft plastic click. Close to the microphone, dry, no reverb, one-shot, 0.5 seconds.",
       "duration_s": 0.6,
       "loop": false,
       "mood": null,
@@ -3908,12 +3920,14 @@
         "M16"
       ],
       "priority": 2,
-      "created": "2026-10-20T11:39:25.995Z"
+      "created": "2026-10-20T11:39:25.995Z",
+      "batch": "B-sfx-ch2",
+      "promptAt": "2026-10-20T13:20:43.413Z"
     },
     {
       "id": "sfx_dobu_growl_crouch",
       "desc": "a big sewer rat crouching to spring: a low rattling chatter of teeth and a short hiss, close, about half a second",
-      "prompt": null,
+      "prompt": "A big sewer rat crouching to spring: a low rattling chatter of teeth and a short menacing hiss. Close to the microphone, dry, no reverb, one-shot, 0.5 seconds.",
       "duration_s": 0.6,
       "loop": false,
       "mood": null,
@@ -3922,7 +3936,9 @@
         "M17"
       ],
       "priority": 2,
-      "created": "2026-10-20T12:21:19.694Z"
+      "created": "2026-10-20T12:21:19.694Z",
+      "batch": "B-sfx-ch2",
+      "promptAt": "2026-10-20T13:20:43.474Z"
     }
   ]
 }

@@ -10421,7 +10421,7 @@
       "id": "portrait_human_staff",
       "kind": "portrait",
       "intent": "Golden Dragon pachinko floor staff, full-body character reference: young man, white long sleeve shirt, black vest, black bow tie, black trousers and polished black shoes, a pale blue plastic ball tray of steel pachinko balls carried by its rim at his right hip, neat short black hair, polite blank face",
-      "prompt": null,
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a young pachinko parlour floor attendant, slim and upright with a neat posture, narrow shoulders, short neat black hair, smooth pale face with a polite blank expression and thin straight mouth, white long sleeve shirt, black vest, black bow tie, black trousers and polished black shoes, a pale blue plastic ball tray full of steel pachinko balls carried by its rim at his right hip, free left hand held flat at his side, palette of white, black and pale blue with a little neon magenta on the rim light, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
       "generate": "portrait 1024x1536",
       "target": {
         "w": 512,
@@ -10440,15 +10440,16 @@
         "M11",
         "pachinko"
       ],
-      "priority": 3,
-      "batch": null,
-      "created": "2026-10-20T05:56:14.195Z"
+      "priority": 1,
+      "batch": "B-pachinko-portraits",
+      "created": "2026-10-20T05:56:14.195Z",
+      "promptAt": "2026-10-20T13:20:42.849Z"
     },
     {
       "id": "portrait_human_customer",
       "kind": "portrait",
       "intent": "pachinko parlour customer, full-body character reference: tired middle-aged regular, open grey-green zip blouson over a teal shirt, baggy grey-khaki trousers, worn brown slip-on loafers, a folded racing paper in his back pocket, thinning hair, stubble, heavy eyes, hands empty",
-      "prompt": null,
+      "prompt": "Character portrait, full-body three-quarter view standing and facing slightly right, human character from a Japanese neon-noir yakuza story, stylized not realistic, painterly noir, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a tired middle-aged pachinko regular, slouched with sagging shoulders and a slight belly, thinning hair, grey stubble on a heavy jaw, heavy droopy eyes with dark bags, open grey-green zip blouson over a teal shirt, baggy grey-khaki trousers, worn brown slip-on loafers, a folded racing paper sticking out of his back pocket, both hands empty and hanging loose, palette of grey-green, teal and khaki with warm sodium orange accents, full body visible head to shoes, no backdrop, one character only, no writing on any surface, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, portrait 1024x1536.",
       "generate": "portrait 1024x1536",
       "target": {
         "w": 512,
@@ -10467,15 +10468,16 @@
         "M11",
         "pachinko"
       ],
-      "priority": 3,
-      "batch": null,
-      "created": "2026-10-20T05:56:14.236Z"
+      "priority": 1,
+      "batch": "B-pachinko-portraits",
+      "created": "2026-10-20T05:56:14.236Z",
+      "promptAt": "2026-10-20T13:20:42.909Z"
     },
     {
       "id": "icon_pup",
       "kind": "icon",
       "intent": "HUD counter icon: the head of a small baby rat pup, big round ears, seen from the front, simple bold shape that reads at 28 px",
-      "prompt": null,
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, the head of a small baby rat pup seen from the front, very big round ears with pink insides, small round face, tiny pink nose, two big shiny dark eyes, a few short whiskers, soft bone-white and light grey fur, one simple bold shape that still reads at 28 px, no neck or body, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 256,
@@ -10494,8 +10496,9 @@
         "M16"
       ],
       "priority": 2,
-      "batch": null,
-      "created": "2026-10-20T08:50:41.189Z"
+      "batch": "B-hud-icons",
+      "created": "2026-10-20T08:50:41.189Z",
+      "promptAt": "2026-10-20T13:20:42.978Z"
     }
   ]
 }

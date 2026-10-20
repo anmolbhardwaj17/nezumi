@@ -306,7 +306,7 @@
     {
       "id": "mus_gadoshita",
       "desc": "Under the tracks bed: warm, slow izakaya night under the railway",
-      "prompt": null,
+      "prompt": "Background music loop for a warm, slow izakaya night under a railway arch: relaxed shamisen and soft upright bass, a brushed snare, a feel of muffled low chatter, a distant train rumble now and then, mellow noir mood, steady slow tempo about 78 BPM, in D minor, no vocals, seamless loop, 90 seconds.",
       "duration_s": 90,
       "loop": true,
       "mood": "warm, slow, smoky",
@@ -316,7 +316,9 @@
         "M19"
       ],
       "priority": 2,
-      "created": "2026-10-20T08:21:51.643Z"
+      "created": "2026-10-20T08:21:51.643Z",
+      "batch": "B-music-ch2",
+      "promptAt": "2026-10-20T13:20:43.540Z"
     }
   ]
 }
