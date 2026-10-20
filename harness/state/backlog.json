@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T00:10:37.397Z",
+  "updated": "2026-10-20T00:45:36.200Z",
   "phases": [
     {
       "id": "P0",
@@ -1209,7 +1209,9 @@
         "From P2-067 verify: m02_beat2_cone shot does not always frame the floor cone (recheck cook facing just before the shot or aim the camera at the cone); rk_route1_back_shelf ceiling fills the top 40%; fridge top reads near black; M02 bot has an internal connector retry at about 206 s ('timed out waiting for a first trip down (on the shelf)', recovers on try 2).",
         "From P2-021 verify: the HUD 'E Drop' pill sits on the rat's ears (m04_beat3_line, m04_capsule_tight); m04_beat3_arcade shot taken mid region fade; the pharmacy cheese needs a faint glint; M04_end results backdrop very dim; autopilot logs optional recovery steps as 'try 1 failed' (reword).",
         "From P2-030: den jar shelves have no colliders, a rat's snout can enter a jar on shelf 1 (colliders blocked the shelf walk line; needs thinner jar colliders set back from the walk line).",
-        "From P2-030 verify: the F GNAW prompt stays up while the rat is inside the snapped cage (m07_cage_snap); Kobu on the glue trap is dark in close-ups under the island; after beat 2 the drain marker is off-screen left while the camera faces north (M07_04/05); M07_start duplicates m07_beat1_den; dialogue:line events carry no line id (add it for id-level checks)."
+        "From P2-030 verify: the F GNAW prompt stays up while the rat is inside the snapped cage (m07_cage_snap); Kobu on the glue trap is dark in close-ups under the island; after beat 2 the drain marker is off-screen left while the camera faces north (M07_04/05); M07_start duplicates m07_beat1_den; dialogue:line events carry no line id (add it for id-level checks).",
+        "From P3-010 builder: the CCTV LED reads red-orange through bloom in close-ups.",
+        "From P3-010 verifier: CCTV housing is flat tan under night light and looks toy-like; the red camera HUD eye over a lamp pole is a little busy."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -8341,12 +8343,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 80,
-      "started": "2026-10-19T23:55:44.641Z"
+      "started": "2026-10-19T23:55:44.641Z",
+      "done": "2026-10-20T00:45:36.066Z",
+      "summary": "SecurityCamera actor (sweep +-45 over 8 s, 30 degree 4 m cone, shared meter, calls the nearest human, cable gnaw 2.5 s turns it off), HUD eye with camera badge, stealth_lab_cctv variant. Verifier PASS on d1e1bed: cctv_lab alert in 7.7 s and cook at the spot 3.3 s after the call, timed pass max meter 0.05, gnaw off 2.5 s, LED 0.5 to 2.5 Hz and steady with no flashing; 8 shots read; M04 and M07 ok; quick ok; 2421 tests.",
+      "commit": "d1e1bed"
     },
     {
       "id": "P3-011",
@@ -8635,13 +8640,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Lane note: content-writer P3-003/P3-004 and art-director P3-005 run in parallel with any builder task. P3-019 (cosmetics), P3-020 (dishes) and P3-021 (den hub flow) are small p3 tasks: batch two of them in one builder run."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 100
+      "order": 100,
+      "started": "2026-10-20T00:35:05.556Z"
     },
     {
       "id": "P3-024",
@@ -8828,7 +8834,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P3-003 events to emit for M11: camera_seen_first, camera_spotted, camera_gnaw_start, camera_off, camera_passed, cigarette_box_near, cigarette_unlocked"
+        "P3-003 events to emit for M11: camera_seen_first, camera_spotted, camera_gnaw_start, camera_off, camera_passed, cigarette_box_near, cigarette_unlocked",
+        "From P3-010: (1) gnaw progress for cctv_cable survives a checkpoint retry, so a respawned camera would come back on with an ungnawable cable: decide whether a cut camera stays off across retries. (2) Decide whether camera_spotted counts as detected for the grade. (3) Several cameras in one region: merge each camera's 25 meshes into 1 or 2 batches."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 130
