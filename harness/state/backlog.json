@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T12:02:51.678Z",
+  "updated": "2026-10-20T12:15:09.845Z",
   "phases": [
     {
       "id": "P0",
@@ -1217,7 +1217,8 @@
         "From P3-021 builder: CH1_den_ginko_1 to 4 lines are still unused (Talk to Ginko only opens the card). Denki has no body in the den yet (P3-018 may add one). Bright stove glow beside Obaa Miso in den_hub_miso shots.",
         "From P3-007: build HazardView from a region build hook so connector background builds compile it ahead. Wire the health_regen buff (Inari Broth, Antidote Stew), e.g. antidote halves gas pips. Add a breath-hold HUD cue. Smoke column reads thin from the cook's view; the konro is a plain box from the side.",
         "From P3-007 verifier: gas volume reads as a flat green slab with a cut-off at the far floor edge (hazard_gas_rat.png); camera inside the cloud gives the floor a strong green-red tint.",
-        "From P3-012: set coneFromLens on the hand torch and bike lamp, then recheck flashlight_lab and the arcade bike shots. Exterminator kneel: left hand stops 8 cm above the box (IK reach), held box drops to the floor on place. Worn-lamp cones bright end-on in front views."
+        "From P3-012: set coneFromLens on the hand torch and bike lamp, then recheck flashlight_lab and the arcade bike shots. Exterminator kneel: left hand stops 8 cm above the box (IK reach), held box drops to the floor on place. Worn-lamp cones bright end-on in front views.",
+        "From P3-012 verifier: exterminator kneel is hunched with the head hanging low (lift the head, lower the hand to the box); maintenance worker tube lamp glows very white; headlamp_beam_rat shot crowded and the head cropped."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -8435,12 +8436,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 230,
-      "started": "2026-10-20T11:10:11.003Z"
+      "started": "2026-10-20T11:10:11.003Z",
+      "done": "2026-10-20T12:15:09.825Z",
+      "summary": "Exterminator (pale coverall with print placeholder, filter mask, gloves, backpack sprayer and wand, chest torch; lays bait boxes on route work, puffs gas at bait and at a seen rat within 2.6 m once per 7 s, pup grab via the taken-escort path) and maintenance worker (blue overalls, hard hat headlamp, slow, looks up at roof lamps on route work 'lamp'); pure humanWork rules, ai:work bus, stealth_lab_pest. Verifier PASS on 713ebf4: tris 22.4k and 24.3k, sheets and poses read, exterminator_spray events quoted (bait placed, gas_1 puff, rat in beam, suspicious, gas_2 at the rat), only the id lists changed in existing tests, human, flashlight, cctv, hazard and staff scenarios ok, M04 and M10 ok, quick ok, 2614 tests.",
+      "commit": "6b102d9"
     },
     {
       "id": "P3-013",
@@ -8490,15 +8494,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P3-022: re-run audio_music_ch2 in combat_lab with the real fight (the scenario stages fight events in a lab for now). Emit the fight and chase bus events P3-022 defines.",
         "From P3-022: emit fight:start {id, foes, by} on the first wind-up and fight:end {id, outcome won|fled|lost|abort}; chase:start/chase:end for rival chases (P3-015). RegionRuntime.setFight follows open fight ids. Re-run audio_music_ch2 in combat_lab.",
         "From P3-013: rats implement FightTarget (src/systems/fight.ts), join via RegionRuntime.addFightTarget, play the stagger clip, and fire M17's dodge_ok hint from player:dodged. Haru's hits arrive as fight:hit. Attack does nothing within 1.2 m of a human or cat unless a rat is nearer."
       ],
       "created": "2026-10-19T21:49:42.404Z",
-      "order": 160
+      "order": 160,
+      "started": "2026-10-20T12:02:51.795Z"
     },
     {
       "id": "P3-015",
@@ -9163,10 +9168,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-20T11:32:32.547Z"
+      "created": "2026-10-20T11:32:32.547Z",
+      "started": "2026-10-20T12:02:51.834Z"
     }
   ]
 }
