@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T06:16:10.033Z",
+  "updated": "2026-10-20T06:55:51.395Z",
   "phases": [
     {
       "id": "P0",
@@ -8537,7 +8537,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P2-063: the hook needs a grab from the ground (nextMode ground to swing). Use RegionRuntime.addSwingCord plus PlayerSystem.hangOnCord for run-time cords. The cord has no swing state of its own in the sim (drawn only), so a grab on a still-swinging cord uses the body's position."
+      ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 250
     },
