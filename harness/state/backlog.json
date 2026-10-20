@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T08:35:42.304Z",
+  "updated": "2026-10-20T08:41:42.044Z",
   "phases": [
     {
       "id": "P0",
@@ -8477,7 +8477,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P3-022: re-run audio_music_ch2 in combat_lab with the real fight (the scenario stages fight events in a lab for now). Emit the fight and chase bus events P3-022 defines."
+        "From P3-022: re-run audio_music_ch2 in combat_lab with the real fight (the scenario stages fight events in a lab for now). Emit the fight and chase bus events P3-022 defines.",
+        "From P3-022: emit fight:start {id, foes, by} on the first wind-up and fight:end {id, outcome won|fled|lost|abort}; chase:start/chase:end for rival chases (P3-015). RegionRuntime.setFight follows open fight ids. Re-run audio_music_ch2 in combat_lab."
       ],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 160
@@ -8663,12 +8664,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 50,
-      "started": "2026-10-20T08:18:53.405Z"
+      "started": "2026-10-20T08:18:53.405Z",
+      "done": "2026-10-20T08:41:42.025Z",
+      "summary": "Music director fight and rival_chase moods from bus events fight:start/end and chase:start/end (4 s hold, fight beats chase beats guard moods), fourth fight layer, win and knockout stingers, Chapter 2 placeholder stems (pachinko bed at -19 dBFS, gadoshita, fight, ambush chase, stealth_ch2) on a 75 bpm grid, REGION_BEDS, region('fight') stage. Self-check: typecheck ok, 2560 tests incl. state transition and stem CPU budget tests, freshreport FRESH quick OK on the same tree with audio_music_ch2 ok (fight layer up 0.52 s after the wind-up, mood hidden 4.02 s after the end; staged in stealth lab, P3-014 re-runs in combat_lab).",
+      "commit": "c73897b"
     },
     {
       "id": "P3-023",
