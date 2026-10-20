@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T06:05:49.303Z",
+  "updated": "2026-10-20T06:16:10.033Z",
   "phases": [
     {
       "id": "P0",
@@ -1212,7 +1212,8 @@
         "From P2-030 verify: the F GNAW prompt stays up while the rat is inside the snapped cage (m07_cage_snap); Kobu on the glue trap is dark in close-ups under the island; after beat 2 the drain marker is off-screen left while the camera faces north (M07_04/05); M07_start duplicates m07_beat1_den; dialogue:line events carry no line id (add it for id-level checks).",
         "From P3-010 builder: the CCTV LED reads red-orange through bloom in close-ups.",
         "From P3-010 verifier: CCTV housing is flat tan under night light and looks toy-like; the red camera HUD eye over a lamp pole is a little busy.",
-        "From P3-024 builder: library stool_round seat collider top is 0.50 m but the drawn seat is 0.47 m, so things on a stool float 3 cm. Add a region_leak scenario for stealth_lab_balls (the ball box leak went unseen). Ball sim pairs every awake ball: 120 spilled balls cost 0.83 ms mean, 5.3 ms max per step; a grid would cut it (a real knock spills 40 to 80)."
+        "From P3-024 builder: library stool_round seat collider top is 0.50 m but the drawn seat is 0.47 m, so things on a stool float 3 cm. Add a region_leak scenario for stealth_lab_balls (the ball box leak went unseen). Ball sim pairs every awake ball: 120 spilled balls cost 0.83 ms mean, 5.3 ms max per step; a grid would cut it (a real knock spills 40 to 80).",
+        "From P3-011 verifier: bagman's counting hands sit apart, palms up, with a small cash wad; bring the hands together over the cash (human_ch2_bagman_counting.png). staff_patrol_*_rat shots are dim in stealth_lab_staff lighting. Trouser crotch panel triangle in the human kit front sheets. Bagman gold shirt texture blotchy (smaller paisley?)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -3100,15 +3101,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too.",
         "Moved to P3 (Anmol 2026-10-10, just-in-time moves): no Chapter 1 mission swings on a cord. First use: M18 Denki's Toy (grapple to AC hook points, laundry line) in Chapter 2. The P3 planner ties it to the M18 task and a Chapter 2 region route.",
         "P3 plan 2026-10-20: used by the gadoshita route B lantern cord swing (P3-026) and by the Thread-Line hook swing (P3-017, M18), which both depend on this task. Keep the swing mode reusable with a cord made at run time (pivot and length set by the hook), since P3-017 builds on it."
       ],
       "created": "2026-10-08T12:46:14.451Z",
-      "order": 180
+      "order": 180,
+      "started": "2026-10-20T06:06:01.834Z"
     },
     {
       "id": "P2-064",
@@ -8387,12 +8389,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 90,
-      "started": "2026-10-20T05:27:12.603Z"
+      "started": "2026-10-20T05:27:12.603Z",
+      "done": "2026-10-20T06:16:10.014Z",
+      "summary": "Chapter 2 humans on the body kit: pachinko staff (vest, bow tie, ball tray, patrols, sweeps spills), the bagman (seated, counts on a seeded GlanceClock; eyes down cuts his cone and range; never sweeps), an ambient customer that walks in and sits; CH2_HUMAN_IDS, HumanSpawn.seat and ambient, cigarette_box prefab, stealth_lab_staff variant, portraits requested. Verifier PASS on 0046635: tris 21.7k/23.3k/18.8k, sheets read, human_staff_patrol ok (loop, spill heard, sweep, back), glance vitest 5/5, Chapter 1 human tests and lineup unchanged, M05 and M07 ok, cctv_lab and ball_lab ok, quick ok, 2500 tests.",
+      "commit": "427f0cf"
     },
     {
       "id": "P3-012",
