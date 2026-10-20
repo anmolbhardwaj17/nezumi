@@ -1,7 +1,8 @@
 import type { Vec3Tuple } from '../../core/events';
-import type { HumanVariantId } from '../human/params';
+import { HUMAN_VARIANTS, type HumanVariantId } from '../human/params';
 import type { ArchetypeTuning } from './tuning';
 import type { RoutePoint } from './brain';
+import type { GuardSeat } from './guard';
 
 /**
  * Spawn data for one AI human (TECH.md `MissionDef.actors`, `BuiltRegion.actors`). Names are region anchor names, so a
@@ -42,6 +43,17 @@ export interface HumanSpawn {
   hose?: boolean;
   /** P2-034: nothing in his hands (the night cook drinking at the counter has put his mop away). */
   bareHands?: boolean;
+  /**
+   * P3-011: a seat he sits on while calm at home (`GuardSeat`): `at` an anchor (its position is the seat's spot on the floor,
+   * its yaw where he faces) or a point and a yaw, the stool and counter heights. `count: true` makes him count money there (the
+   * bagman: eyes on the cash, a seeded glance up now and then, `glance.ts`). Without a route he sits where he spawns.
+   */
+  seat?: { at: string | { pos: Vec3Tuple; yaw: number }; seat: number; counter: number; footZ?: number; handZ?: number; count?: boolean };
+  /**
+   * P3-011: an ambient walker (default: the variant's `ambient`, the pachinko customer): he walks his route and sits, but has
+   * no perception and no hearing, no HUD eye, no cone, no barks; spills and shouts do not call him. Automatic doors open for him.
+   */
+  ambient?: boolean;
 }
 
 /**
@@ -134,6 +146,9 @@ export interface ResolvedSpawn {
   bike?: { lane: Vec3Tuple[]; period: number; offset?: number; speed?: number };
   hose?: boolean;
   bareHands?: boolean;
+  /** P3-011: his seat with its anchor resolved, and whether he is an ambient walker. */
+  seat?: GuardSeat;
+  ambient?: boolean;
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -167,6 +182,24 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
   const startName = spec.at ?? (typeof spec.route?.[0] === 'string' ? spec.route[0] : spec.route?.[0]?.anchor);
   const start = startName ? get(startName) : spec.bike && lane[0] ? { pos: lane[0], yaw: 0 } : null;
   if (!startName && !spec.bike) missing.push('(no start anchor)');
+  // P3-011: the seat's anchor.
+  let seat: GuardSeat | undefined;
+  if (spec.seat) {
+    const at = typeof spec.seat.at === 'string' ? get(spec.seat.at) : spec.seat.at;
+    if (at) {
+      const z = spec.seat;
+      seat = {
+        pos: [at.pos[0], at.pos[1], at.pos[2]],
+        yaw: at.yaw,
+        seat: z.seat,
+        counter: z.counter,
+        ...(z.footZ !== undefined ? { footZ: z.footZ } : {}),
+        ...(z.handZ !== undefined ? { handZ: z.handZ } : {}),
+        ...(z.count ? { count: true } : {}),
+      };
+    }
+  }
+  const ambient = spec.ambient ?? HUMAN_VARIANTS[spec.archetype]?.ambient ?? false;
   if (!start || missing.length > 0) return { spawn: null, missing };
   return {
     spawn: {
@@ -181,6 +214,8 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
       ...(spec.bike ? { bike: { lane, period: spec.bike.period, ...(spec.bike.offset !== undefined ? { offset: spec.bike.offset } : {}), ...(spec.bike.speed !== undefined ? { speed: spec.bike.speed } : {}) } } : {}),
       ...(spec.hose ? { hose: true } : {}),
       ...(spec.bareHands ? { bareHands: true } : {}),
+      ...(seat ? { seat } : {}),
+      ...(ambient ? { ambient: true } : {}),
     },
     missing,
   };

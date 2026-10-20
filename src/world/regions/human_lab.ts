@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  HUMAN_STATES, HUMAN_VARIANT_IDS, HumanActor, type HumanActorEvent, type HumanMotion, type HumanState, type HumanVariantId, STOMP, STOMP_RADIUS, STOMP_SHAPE, isHumanVariantId,
+  ALL_HUMAN_IDS, HUMAN_STATES, HumanActor, type HumanActorEvent, type HumanMotion, type HumanState, type HumanVariantId, STOMP, STOMP_RADIUS, STOMP_SHAPE, isHumanVariantId,
 } from '../../actors/human';
 import { BicycleRig } from '../../actors/human/bikeRig';
 import { RatAnimator, RatModel } from '../../actors/rat';
@@ -12,7 +12,9 @@ import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 /**
  * human_lab: a staging floor for the human actor kit (not a game region). `debug.region(cmd, args)`:
  *  - humanLineup {view, pose, steps, hold}: all six variants in a row (rat view: camera 0.1 m high, 2.6 m away).
- *  - humanPose {variant, pose, view, t, phase, amount, speed, rat, hold}: one human in any state and view.
+ *  - humanPose {variant, pose, view, t, phase, amount, speed, rat, hold}: one human in any state and view. P3-011: `pose: 'sit'`
+ *    with `desk: true` seats him at a 0.72 m desk on an office chair (the bagman's desk: a cigarette box, bundles of notes);
+ *    `count` (0 eyes on the cash .. 1 a glance up) plays the counting pose (`solveCount`).
  *  - humanBike {view, parked}: the officer riding the white bicycle, plus a parked one.
  *  - humanIdle {variant, act, t, view, look, yaw} (P2B-031): one human t seconds into an idle act (`wipe` puts a 0.92 m counter
  *    0.3 m in front of him); `{bike: true, act: 'cap', t}` the officer adjusting his cap while riding.
@@ -23,7 +25,8 @@ export type HumanLabView =
   | 'rat' | 'high'
   | 'rat_front' | 'rat_side' | 'rat_34' | 'rat_back' | 'high_front' | 'high_side' | 'high_34' | 'feet' | 'feet_row' | 'stomp' | 'cutscene' | 'bike' | 'bike_rat' | 'bike_side'
   | 'sheet' | 'sheet_r' | 'bust' | 'face' | 'cutscene_up' | 'front' | 'shoulders' | 'shoulders_34'
-  | 'wipe_34' | 'wipe_side' | 'sweep_34' | 'sweep_side';
+  | 'wipe_34' | 'wipe_side' | 'sweep_34' | 'sweep_side'
+  | 'side' | 'desk_34' | 'desk_side' | 'desk_rat';
 
 interface ViewDef {
   /** World fixed (lineup) or in the subject's frame (z along its heading). */
@@ -63,12 +66,18 @@ const VIEWS: Record<HumanLabView, ViewDef> = {
   wipe_side: { frame: 'subject', pos: [2.0, 1.3, 0.3], look: [0.0, 1.1, 0.2], fov: 40 },
   sweep_34: { frame: 'subject', pos: [1.9, 1.25, 2.4], look: [0.15, 0.75, 0.35], fov: 46 },
   sweep_side: { frame: 'subject', pos: [2.7, 1.05, 0.5], look: [0.15, 0.75, 0.35], fov: 46 },
+  // P3-011: a straight side view of the whole body (like `front`), the seated bagman at his desk from his left front and his
+  // left side, and a rat's eye view from the desk top by the cigarette box (looking up at his face).
+  side: { frame: 'subject', pos: [2.9, 1.0, 0], look: [0, 0.86, 0], fov: 38 },
+  desk_34: { frame: 'subject', pos: [1.35, 1.45, 2.0], look: [0, 0.92, 0.3], fov: 40 },
+  desk_side: { frame: 'subject', pos: [2.3, 1.05, 0.35], look: [0, 0.9, 0.3], fov: 40 },
+  desk_rat: { frame: 'subject', pos: [0.3, 0.8, 0.82], look: [0, 1.2, 0.05], fov: 58 },
   bike: { frame: 'world', pos: [3.6, 0.9, 3.7], look: [-0.7, 0.55, 0.45], fov: 52 },
   bike_rat: { frame: 'world', pos: [2.0, 0.12, 1.6], look: [0, 0.5, 0], fov: 58 },
   bike_side: { frame: 'world', pos: [4.2, 0.7, 0], look: [0, 0.6, 0], fov: 40 },
 };
 
-const SCALED_VIEWS = new Set<HumanLabView>(['sheet', 'sheet_r', 'bust', 'face', 'cutscene_up', 'front', 'shoulders', 'shoulders_34']);
+const SCALED_VIEWS = new Set<HumanLabView>(['sheet', 'sheet_r', 'bust', 'face', 'cutscene_up', 'front', 'shoulders', 'shoulders_34', 'side']);
 const isView = (s: string): s is HumanLabView => s in VIEWS;
 
 interface Slot {
@@ -121,6 +130,56 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   counterFront.position.set(0, 0.435, 1.01);
   counterFront.visible = false;
   root.add(counterFront);
+
+  // P3-011: the bagman's desk (top 0.72 m, the knee space open toward him) with an office chair (seat 0.5 m), a cigarette
+  // box and bundles of notes on it; shown only for `humanPose {pose: 'sit', desk: true}`. He sits at the origin facing +z.
+  const DESK = { top: 0.72, near: 0.2, far: 0.9, half: 0.65, seat: 0.5 } as const;
+  const desk = new THREE.Group();
+  desk.name = 'lab-desk';
+  desk.visible = false;
+  root.add(desk);
+  {
+    const wood = kit.surface({ color: 0x5e4230, roughness: 0.6, wet: false });
+    const panel = kit.surface({ color: 0x40444c, roughness: 0.7, wet: false });
+    const black = kit.surface({ color: 0x1c1c20, roughness: 0.55, wet: false });
+    const steel = kit.surface({ color: 0x8a8c92, roughness: 0.35, metalness: 0.5, wet: false });
+    const notes = kit.surface({ color: 0xb8b49a, roughness: 0.85, wet: false });
+    const band = kit.surface({ color: 0x8a3a2a, roughness: 0.7, wet: false });
+    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, ry = 0, rx = 0): THREE.Mesh => {
+      geos.push(geo);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, 0);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      desk.add(m);
+      return m;
+    };
+    const depth = DESK.far - DESK.near;
+    const zc = (DESK.near + DESK.far) / 2;
+    add(new THREE.BoxGeometry(DESK.half * 2, 0.035, depth), wood, 0, DESK.top - 0.0175, zc);
+    // Pedestals at both ends and a modesty panel on the far side: the knee space stays open toward him.
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.04, DESK.top - 0.035, depth - 0.04), panel, sx * (DESK.half - 0.03), (DESK.top - 0.035) / 2, zc);
+    add(new THREE.BoxGeometry(DESK.half * 2 - 0.1, 0.4, 0.025), panel, 0, DESK.top - 0.235, DESK.far - 0.03);
+    // On the desk: the cigarette box (M11's drop) to his left, bundles of notes to his right, a coin tray.
+    const box = propKit.object('cigarette_box');
+    box.position.set(0.3, DESK.top, 0.5);
+    box.rotation.y = -0.35;
+    desk.add(box);
+    for (let i = 0; i < 4; i++) {
+      add(new THREE.BoxGeometry(0.16, 0.014, 0.075), notes, -0.3 + (i % 2) * 0.012, DESK.top + 0.007 + Math.floor(i / 2) * 0.015, 0.52 - (i % 2) * 0.09, (i % 3) * 0.08);
+      add(new THREE.BoxGeometry(0.018, 0.0155, 0.077), band, -0.3 + (i % 2) * 0.012, DESK.top + 0.007 + Math.floor(i / 2) * 0.015, 0.52 - (i % 2) * 0.09, (i % 3) * 0.08);
+    }
+    add(new THREE.BoxGeometry(0.12, 0.012, 0.09), black, -0.12, DESK.top + 0.006, 0.72, 0.15);
+    // The office chair under him: seat, column, five legged base, a backrest behind his back.
+    add(new THREE.CylinderGeometry(0.23, 0.22, 0.07, 24), black, 0, DESK.seat - 0.035, -0.02);
+    add(new THREE.CylinderGeometry(0.025, 0.025, DESK.seat - 0.1, 10), steel, 0, (DESK.seat - 0.07) / 2 + 0.04, -0.02);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      add(new THREE.BoxGeometry(0.03, 0.025, 0.28), black, Math.sin(a) * 0.14, 0.05, -0.02 + Math.cos(a) * 0.14, a);
+    }
+    add(new THREE.BoxGeometry(0.44, 0.48, 0.07), black, 0, DESK.seat + 0.36, -0.32, 0, -0.12);
+  }
 
   const key = new THREE.SpotLight(0xffe2bd, 20, 14, 0.95, 0.9, 1.6);
   key.castShadow = shadowsOn;
@@ -184,6 +243,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
     counter.visible = false;
     counterFront.visible = false;
+    desk.visible = false;
     counter.position.set(0, 0.895, 0.78);
     counterFront.position.set(0, 0.435, 1.01);
     if (stool) {
@@ -322,6 +382,9 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     /** P2-042: ignore a rigged GLB model, and a test baton in the right hand socket. */
     procedural?: boolean;
     item?: boolean;
+    /** P3-011: seated at the bagman's desk (`sit` only), and counting money (0 eyes on the cash .. 1 looking up). */
+    desk?: boolean;
+    count?: number;
   }
 
   const setPose = (o: PoseOpts): unknown => {
@@ -337,7 +400,14 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     radius = o.radius ?? (moving ? 1.6 : 0);
     angle = 0;
     const motion: HumanMotion = { state, speed: circleSpeed, amount: o.amount };
-    if (state === 'sit') {
+    if (state === 'sit' && o.desk) {
+      desk.visible = true;
+      motion.seat = DESK.seat;
+      motion.counter = DESK.top;
+      motion.footZ = 0.38;
+      motion.handZ = 0.42;
+      if (typeof o.count === 'number') motion.count = Math.min(1, Math.max(0, o.count));
+    } else if (state === 'sit') {
       // A round stool under the hips and the counter in front of the knees.
       stool = propKit.object('stool_round');
       root.add(stool);
@@ -374,7 +444,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       }
     }
     held = o.hold !== false;
-    return { variant: id, pose: state, view };
+    return { variant: id, pose: state, view, ...(motion.count !== undefined ? { count: motion.count } : {}) };
   };
 
   const setBike = (o: { view?: string; parked?: boolean; speed?: number; steps?: number; hold?: boolean }): unknown => {
@@ -530,7 +600,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       bus: { ...busLog },
       stomp: { windup: STOMP.windup, contact: STOMP.contact, radius: STOMP_RADIUS },
       log: log.slice(-24),
-      variants: HUMAN_VARIANT_IDS,
+      variants: ALL_HUMAN_IDS,
     };
   };
 

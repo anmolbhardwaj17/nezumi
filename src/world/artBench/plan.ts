@@ -105,6 +105,8 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_human_sweeper: null,
   // Chapter 2 (B17, B18): no 3D variant yet; map the Dobu-kai rats when their rat variants are built in P3.
   portrait_human_bagman: null,
+  portrait_human_staff: null,
+  portrait_human_customer: null,
   portrait_human_yakitori_master: null,
   portrait_human_drunk_salaryman: null,
   portrait_human_clerk: null,

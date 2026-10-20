@@ -334,6 +334,29 @@ export const SMALL_PREFABS: PrefabDef[] = [
     },
   }),
   def({
+    // P3-011: the bagman's cigarette box on his desk (M11's drop: the capsule goes in it while he counts money). A flip top
+    // pack standing up, the lid open back, gold foil and three filters showing. No writing on it (no invented text).
+    id: 'cigarette_box',
+    label: 'cigarette box, flip top open',
+    family: 'small',
+    size: [0.056, 0.09, 0.043],
+    usedBy: ['pachinko', 'M11'],
+    surface: 'cardboard',
+    shadow: true,
+    build(b) {
+      b.box('paint', 0xe8e4da, [0.055, 0.07, 0.022], { at: [0, 0.035, 0] });
+      b.box('paint', 0x9e2a24, [0.0555, 0.026, 0.0225], { at: [0, 0.019, 0] });
+      b.box('metal', 0xc9a24a, [0.0556, 0.0025, 0.0226], { at: [0, 0.0335, 0] });
+      // Inner collar of foil standing a little above the cut, and three filters.
+      b.box('metal', 0xd8c890, [0.05, 0.008, 0.019], { at: [0, 0.073, 0] });
+      for (let i = 0; i < 3; i++) b.cyl('paint', 0xd09a5a, 0.0039, 0.0039, 0.012, { at: [-0.014 + i * 0.014, 0.077, 0.002 - (i % 2) * 0.004] }, 8);
+      // The lid, hinged at the back of the top and folded back and down.
+      b.box('paint', 0xe8e4da, [0.055, 0.022, 0.017], { at: [0, 0.074, -0.0185], rot: [-1.85, 0, 0] });
+      b.box('paint', 0x9e2a24, [0.0555, 0.006, 0.0172], { at: [0, 0.0805, -0.0225], rot: [-1.85, 0, 0] });
+    },
+    colliders: () => [{ shape: 'box', pos: [0, 0.035, 0], half: [0.0275, 0.035, 0.011] }],
+  }),
+  def({
     id: 'steel_ball',
     label: 'pachinko ball',
     family: 'small',

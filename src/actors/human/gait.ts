@@ -576,6 +576,40 @@ export function solveSit(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE
   return p;
 }
 
+/**
+ * P3-011: counting money at a desk (the bagman). Seated like `solveSit`, but the hands work over the cash in front of his
+ * belly: the left holds the bundle, the right thumbs notes off it (`COUNT.rate` strokes a second), the head and chest bowed
+ * over it. `lift` (0..1, `glance.ts`) is a glance up: the head comes up level, the chest straightens, the hands stop.
+ */
+export const COUNT = {
+  /** Thumbing strokes per second. */
+  rate: 2.4,
+  /** Head bow over the cash (rad, forward positive), and the head pitch looking up. */
+  headDown: 0.5,
+  headUp: -0.06,
+  /** Hands over the desk: height above the desk top, the left a little nearer, both drawn in toward the middle (abduction). */
+  handsUp: 0.05,
+  abL: -0.42,
+  abR: -0.3,
+} as const;
+
+export function solveCount(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.46, counter = 0.72, footZ = 0.44, handZ = 0.42, lift = 0): HumanPose {
+  solveSit(p, t, st, seat, counter, footZ, handZ);
+  const up = clamp01(lift);
+  const down = 1 - up;
+  p.spinePitch += 0.05 * down;
+  p.chestPitch += 0.06 * down - 0.04 * up;
+  p.headPitch = lerp(COUNT.headDown, COUNT.headUp, up) + 0.015 * Math.sin(0.5 * t);
+  p.headYaw = 0.04 * Math.sin(0.4 * t) * (0.3 + 0.7 * up);
+  // A stroke: the right hand comes forward and up off the bundle, then back down onto it.
+  const stroke = down * (0.5 - 0.5 * Math.cos(2 * Math.PI * COUNT.rate * t));
+  const y = counter + COUNT.handsUp;
+  setArm(p, 'L', handZ - 0.05, y, COUNT.abL);
+  setArm(p, 'R', handZ - 0.03 + 0.035 * stroke, y + 0.03 * stroke, COUNT.abR + 0.06 * stroke);
+  coat(p);
+  return p;
+}
+
 /** Riding a bicycle: `crank` is crank revolutions (the pedals at the top at an integer for the left foot). */
 export function solveRide(p: HumanPose, crank: number, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
   stand(p, st, t, 0);

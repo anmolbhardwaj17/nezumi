@@ -66,6 +66,33 @@ export const FACES: Record<HumanVariantId, FaceSpec> = {
     bags: 0.0,
     beard: { stubble: 0.0, goatee: 0.0, mustache: 0.0, hair: 0x15110f },
   },
+  // P3-011: a young floor attendant, clean shaven, a polite blank face.
+  staff: {
+    brow: { color: 0x14100e, thick: 0.0032, tilt: -0.05, arch: 0.18, gap: 0.012 },
+    eye: { color: 0x221610, size: 1.0, droop: 0.12, space: 0.034, tilt: 0.06 },
+    mouth: { halfW: 0.017, corner: -0.1, thick: 0.0014, lip: 0.3, lipColor: 0xa05c4a },
+    age: 0.05,
+    bags: 0.15,
+    beard: { stubble: 0.1, goatee: 0.0, mustache: 0.0, hair: 0x14100e },
+  },
+  // The bagman (portrait_human_bagman): small suspicious narrow eyes, heavy lids and bags, a thin moustache, a downturned mouth.
+  bagman: {
+    brow: { color: 0x14100d, thick: 0.0046, tilt: -0.32, arch: 0.08, gap: 0.01 },
+    eye: { color: 0x1c120c, size: 0.84, droop: 0.42, space: 0.036, tilt: 0.12 },
+    mouth: { halfW: 0.021, corner: -0.55, thick: 0.0017, lip: 0.35, lipColor: 0x965646 },
+    age: 0.5,
+    bags: 0.6,
+    beard: { stubble: 0.3, goatee: 0.0, mustache: 0.85, hair: 0x14100d },
+  },
+  // A tired regular: stubble, heavy eyes, a slack mouth.
+  customer: {
+    brow: { color: 0x2a2420, thick: 0.0036, tilt: 0.12, arch: 0.12, gap: 0.011 },
+    eye: { color: 0x2a1c14, size: 0.92, droop: 0.45, space: 0.034, tilt: -0.04 },
+    mouth: { halfW: 0.019, corner: -0.3, thick: 0.0016, lip: 0.25, lipColor: 0x925848 },
+    age: 0.45,
+    bags: 0.55,
+    beard: { stubble: 0.7, goatee: 0.0, mustache: 0.2, hair: 0x2a2420 },
+  },
 };
 
 /** Colour of the stains and dirt on each variant's cloth (see `detail` above 1 in parts.ts). */
@@ -76,6 +103,9 @@ export const STAIN: Record<HumanVariantId, number> = {
   sweeper: 0x6b5410,
   shopkeeper: 0x7a5026,
   jogger: 0x7a2f0e,
+  staff: 0x3a3a42,
+  bagman: 0x2a1438,
+  customer: 0x5a4a34,
 };
 
 const col = (hex: number): THREE.Color => new THREE.Color(hex);

@@ -169,7 +169,7 @@ describe('vision', () => {
   });
 
   it('every archetype has a sane table row', () => {
-    expect(ARCHETYPE_IDS).toEqual(['night_cook', 'officer', 'officer_bike', 'mori', 'sweeper', 'shopkeeper', 'jogger', 'cat', 'cctv']);
+    expect(ARCHETYPE_IDS).toEqual(['night_cook', 'officer', 'officer_bike', 'mori', 'sweeper', 'shopkeeper', 'jogger', 'cat', 'cctv', 'staff', 'bagman', 'customer']);
     for (const id of ARCHETYPE_IDS) {
       const a = ARCHETYPES[id];
       expect(a.peripheralHalfAngleDeg).toBeGreaterThan(a.visionHalfAngleDeg);

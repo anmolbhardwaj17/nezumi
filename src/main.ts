@@ -495,7 +495,7 @@ async function boot(): Promise<void> {
     // P2-023: the cats of the region get an eye too (asleep it shows only while the wake meter fills).
     // P2-020: a bicycle patrol off stage between laps has no eye.
     // P3-010: CCTV cameras that are on get an eye too (with a camera badge).
-    ais: () => [...regions.aiInfo().filter((g) => !g.away), ...regions.catEyes(), ...regions.cameraEyes()],
+    ais: () => [...regions.aiInfo().filter((g) => !g.away && !g.ambient), ...regions.catEyes(), ...regions.cameraEyes()],
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.
@@ -917,7 +917,7 @@ async function boot(): Promise<void> {
     const rat = regions.playerFeet();
     if (rat) {
       const near = (p: readonly number[]): boolean => Math.hypot((p[0] as number) - rat[0], (p[1] as number) - rat[1], (p[2] as number) - rat[2]) <= EYE_RANGE;
-      for (const g of regions.aiInfo()) if (!g.away && near(g.pos)) musicAi.push(g.state);
+      for (const g of regions.aiInfo()) if (!g.away && !g.ambient && near(g.pos)) musicAi.push(g.state);
       for (const c of regions.catEyes()) if (near(c.pos)) musicAi.push(c.state);
       for (const c of regions.cameraEyes()) if (near(c.pos)) musicAi.push(c.state);
     }

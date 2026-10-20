@@ -22,6 +22,7 @@ import { DetectionMeter } from './detection';
 import { FOLLOW, PathFollower, turnToward, wrapAngle, type Locomotion } from './follow';
 import { DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type MaskingZone } from './hearing';
 import { hypot2 } from './math';
+import { GLANCE, GlanceClock, countingSenses, glanceSeed, type GlanceNow } from './glance';
 import { humanBand, LookUp } from './lookUp';
 import { facesPoint, perceive, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
@@ -165,6 +166,13 @@ export interface GuardInfo {
   away: boolean;
   /** P2-034: sitting on his seat now (`Guard.sit`): calm at home on the stool. */
   seated?: boolean;
+  /** P3-011: an ambient walker (the pachinko customer): perceives nothing, no HUD eye, no cone. */
+  ambient?: boolean;
+  /**
+   * P3-011: counting money on his seat (the bagman): looking up now (a glance, or at a noise from above), the head lift 0..1,
+   * the glance window (index, start, end on his age clock) running or next, and whether the counting senses apply now.
+   */
+  counting?: { up: boolean; lift: number; window: number; start: number; end: number; eyesDown: boolean } | null;
   /** P2-029: what he makes of the escort now (null without one), and which target the meter last filled from. */
   escort?: { sees: boolean; zone: Perception['zone']; blind: Perception['reason']; rate: number } | null;
   focus?: 'player' | 'escort';
@@ -211,6 +219,11 @@ export interface GuardSeat {
   handZ?: number;
   /** Swivel rate on the stool (rad/s), default `SEAT.turnRate`. */
   turnRate?: number;
+  /**
+   * P3-011: he counts money while he sits (the bagman): eyes on the cash with the counting senses (`glance.ts`), a glance up
+   * on a seeded schedule (his id) with his full seated senses, bus `ai:glance` at each change.
+   */
+  count?: boolean;
 }
 
 /** P2-034 seat rules: how close to the stool he sits down, how fast he slides onto it and swivels, eye height over the seat. */
@@ -296,6 +309,8 @@ export class Guard {
   readonly object: THREE.Object3D;
   /** Where he steps off and back on (beside the bike), while the bike is parked. */
   private side: { pos: Vec3Tuple; yaw: number } | null = null;
+  /** P3-011: an ambient walker (`HumanSpawn.ambient`): walks and sits, perceives nothing. */
+  readonly ambient: boolean;
 
   constructor(
     readonly spec: ResolvedSpawn,
@@ -358,7 +373,9 @@ export class Guard {
       this.actor.object.visible = false;
     }
     // Stand on the navmesh when there is one (the anchor may sit a few cm off it).
-    const snapped = nav?.closestPoint(spec.pos) ?? null;
+    // P3-011: a man spawned on his seat stays on it (a chair by a table can lie off the navmesh's agent margin).
+    const onSeat = !!spec.seat && hypot2(spec.seat.pos, spec.pos) < SEAT.reach;
+    const snapped = onSeat ? null : (nav?.closestPoint(spec.pos) ?? null);
     this.pos = snapped ? [snapped[0], spec.pos[1], snapped[2]] : [...spec.pos];
     this.prev = [...this.pos];
     this.yaw = spec.yaw;
@@ -379,11 +396,15 @@ export class Guard {
     this.place();
     this.updateTorch();
     this.offBus = bus.on('noise:emit', (e) => this.onNoise(e));
+    // P3-011: an ambient walker has no cone; a seat from the spawn data (the bagman's desk, the customer's stool).
+    this.ambient = spec.ambient === true;
+    if (this.ambient) this.cone.setSuppressed(true);
+    if (spec.seat) this.sit(spec.seat);
   }
 
   /** The senses he has now: the archetype's, or the bicycle's while he rides (P2-020). */
   senses(): ArchetypeTuning {
-    if (this.seated && this.seatSenses) return this.seatSenses;
+    if (this.seated && this.seatSenses) return this.countSenses && this.eyesDown() ? this.countSenses : this.seatSenses;
     return this.rideTuning && this.bike?.ride.mounted ? this.rideTuning : this.tuning;
   }
 
@@ -412,7 +433,7 @@ export class Guard {
 
   /** A mission tips him off: search these spots now (walk to each, look around). Not while he chases or holds a catch. */
   tipOff(spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
-    if (this.caught) return false;
+    if (this.caught || this.ambient) return false;
     const t = this.brain.beginSearch(spots, { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor }, maxSeconds);
     if (!t) return false;
     this.lastSpots = spots.map((p) => [...p] as Vec3Tuple);
@@ -429,7 +450,7 @@ export class Guard {
    * (`SPILL_SWEEP`). Not while he chases, searches, holds a catch, acts or rides. Returns how he noticed, or null.
    */
   attendSpill(at: Vec3Tuple, radius: number, env: GuardEnv): 'heard' | 'seen' | null {
-    if (this.caught || this.acting || this.bike) return null;
+    if (this.caught || this.acting || this.bike || this.ambient || this.actor.model.variant.noChores) return null;
     const sn = this.senses();
     const d = hypot2(this.pos, at);
     let how: 'heard' | 'seen' | null = d <= radius * sn.hearing ? 'heard' : null;
@@ -480,7 +501,7 @@ export class Guard {
 
   /** Another guard shouted: go and look where he saw the rat (a calm guard goes straight to investigate). */
   called(at: Vec3Tuple): void {
-    if (this.caught) return;
+    if (this.caught || this.ambient) return;
     this.meter.stimulate(DISTRACTION_GAIN, [at[0], at[1], at[2]]);
     this.heard = true;
   }
@@ -546,6 +567,13 @@ export class Guard {
     const fresh = !this.seatSpec;
     this.seatSpec = s ? { ...s, pos: [...s.pos] } : null;
     this.seatSenses = s ? { ...this.tuning, eyeHeight: s.seat + SEAT.eye } : null;
+    // P3-011: counting money on the seat: the counting senses and his glance rhythm (seeded by his id, on his age clock).
+    this.countSenses = s?.count && this.seatSenses ? countingSenses(this.seatSenses) : null;
+    if (s?.count && !this.glance) this.glance = new GlanceClock(glanceSeed(this.spec.id));
+    if (!s?.count) {
+      this.glance = null;
+      this.glanceNow = null;
+    }
     if (!s) this.seated = false;
     else if (fresh) this.seatHands = { z: s.handZ ?? 0.42, y: s.counter };
     return true;
@@ -554,6 +582,37 @@ export class Guard {
   /** P2-034: sitting on his seat now. */
   get isSeated(): boolean {
     return this.seated;
+  }
+
+  /** P3-011: the counting rhythm (a seat with `count`), where it is now, the counting senses and the eased head lift. */
+  private glance: GlanceClock | null = null;
+  private glanceNow: GlanceNow | null = null;
+  private countSenses: ArchetypeTuning | null = null;
+  private countLift = 0;
+  private glanceUp = false;
+
+  /** P3-011: looking up from the cash now: a glance on his schedule, or a noise from above he turned to. */
+  private looksUp(): boolean {
+    return (this.glanceNow?.up ?? false) || this.lookUp.active;
+  }
+
+  /** P3-011: seated counting with his eyes on the cash (the counting senses apply): the head lift is under half. */
+  private eyesDown(): boolean {
+    if (!this.glance || !this.seated) return false;
+    return this.countLift < 0.5 && !this.looksUp();
+  }
+
+  /** P3-011: advances the counting rhythm on his age clock; `ai:glance` when a glance starts or ends while he sits counting. */
+  private stepGlance(dt: number): void {
+    if (!this.glance) return;
+    this.glanceNow = this.glance.at(this.age);
+    const up = this.looksUp();
+    const target = this.lookUp.active ? 1 : this.glanceNow.lift;
+    this.countLift += (target - this.countLift) * (1 - Math.exp(-12 * dt));
+    // A glance that just ended: the clock already points at the next window.
+    const w = this.glanceNow.window.index;
+    if (this.seated && up !== this.glanceUp) this.bus.emit('ai:glance', { id: this.spec.id, up, pos: [...this.pos], window: up || this.glanceNow.up ? w : w - 1 });
+    this.glanceUp = this.seated && up;
   }
 
   /**
@@ -583,7 +642,15 @@ export class Guard {
     const h = 1 - Math.exp(-SEAT.hands * dt);
     this.seatHands.z += ((s.handZ ?? 0.42) - this.seatHands.z) * h;
     this.seatHands.y += (s.counter - this.seatHands.y) * h;
-    return { state: 'sit', seat: s.seat, counter: this.seatHands.y, handZ: this.seatHands.z, ...(s.footZ !== undefined ? { footZ: s.footZ } : {}), turn: this.turn * 0.3 };
+    return {
+      state: 'sit',
+      seat: s.seat,
+      counter: this.seatHands.y,
+      handZ: this.seatHands.z,
+      ...(s.footZ !== undefined ? { footZ: s.footZ } : {}),
+      ...(s.count ? { count: this.countLift } : {}),
+      turn: this.turn * 0.3,
+    };
   }
 
   /** P2-033: one step of a staged act: he stands, turns to its yaw, sees and thinks nothing; the meter cools. */
@@ -616,6 +683,8 @@ export class Guard {
   }
 
   private onNoise(e: GameEvents['noise:emit']): void {
+    // P3-011: an ambient walker hears nothing.
+    if (this.ambient) return;
     // Humans do not investigate each other's footsteps or stomps.
     if ((e.source ?? '').startsWith('human:')) return;
     // Off stage (a bicycle patrol between laps) he hears nothing in the region.
@@ -637,6 +706,8 @@ export class Guard {
   step(dt: number, env: GuardEnv): void {
     this.age += dt;
     this.maskingZones = env.masking();
+    if (this.ambient) return this.stepAmbient(dt);
+    this.stepGlance(dt);
     if (this.bike?.ride.away) return this.stepAway(dt);
     if (this.acting) return this.stepAct(dt, this.acting);
     const a = this.senses();
@@ -773,6 +844,8 @@ export class Guard {
     if (this.bike?.ride.mounted) this.bike.setCrank(this.actor.anim.cycle);
     this.updateTorch();
     this.shadow.update(this.attack, this.pos[1]);
+    // P3-011: counting with his eyes on the cash, the wedge shows the counting senses.
+    if (this.glance) this.cone.setFocus(this.eyesDown() ? { half: GLANCE.counting.halfAngle, range: GLANCE.counting.range } : null);
     this.cone.step(this.pos, this.gaze(), this.brain.state, env.occluded, this.band().down);
     // P2-025: the hose runs while he works; once he goes to look at something (or chases, searches, attacks) it is off.
     if (this.hose) {
@@ -780,6 +853,29 @@ export class Guard {
       const working = (s === 'idle' || s === 'patrol' || s === 'suspicious' || s === 'return') && !this.attack.busy && !this.caught;
       this.stream = hoseStream(this.pos, this.yaw, this.age, working);
     }
+  }
+
+  /**
+   * P3-011: one step of an ambient walker: his route and his seat, nothing seen or heard (the meter stays empty), no attack,
+   * no idle acts, no state events (no barks).
+   */
+  private stepAmbient(dt: number): void {
+    this.perception = null;
+    this.meter.update(dt, null);
+    this.brain.tick(dt, { meter: 0, lastKnown: null, heard: false, pos: this.pos, arrived: this.arrived, unseenFor: Infinity });
+    const c = this.brain.command;
+    if (c.goalSerial !== this.serial) {
+      this.serial = c.goalSerial;
+      this.plan(c.goal);
+    }
+    this.prev = [...this.pos];
+    const motion = this.seatMotion(dt, c) ?? this.move(dt, c);
+    motion.idle = null;
+    this.stickToFloor();
+    this.arrived = c.goal === null || this.follower.done;
+    this.place();
+    this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
+    this.actor.update(dt, motion);
   }
 
   /** P2-025: the drawn jet from the nozzle in his hand (world) to the stream's landing point, after the body is placed. */
@@ -985,6 +1081,10 @@ export class Guard {
       const near = this.nav.closestPoint(goal);
       if (near) path = this.nav.findPath(this.pos, near);
     }
+    // P3-011: walking to his seat (a stool by a machine, a chair at a desk), the last bit off the navmesh goes straight to it.
+    const seat = this.seatSpec;
+    const end = path?.[path.length - 1];
+    if (path && end && seat && hypot2(goal, seat.pos) < 0.05 && hypot2(end, seat.pos) > 0.02 && hypot2(end, seat.pos) < 0.9) path = [...path, [seat.pos[0], end[1], seat.pos[2]]];
     this.follower.setPath(path);
   }
 
@@ -1138,6 +1238,10 @@ export class Guard {
         : null,
       away: !!this.bike?.ride.away,
       ...(this.seatSpec ? { seated: this.seated } : {}),
+      ...(this.ambient ? { ambient: true } : {}),
+      ...(this.glance && this.glanceNow
+        ? { counting: { up: this.looksUp(), lift: Number(this.countLift.toFixed(3)), window: this.glanceNow.window.index, start: Number(this.glanceNow.window.start.toFixed(3)), end: Number(this.glanceNow.window.end.toFixed(3)), eyesDown: this.eyesDown() } }
+        : {}),
       escort: this.escortPerception ? escortSight(this.escortPerception) : null,
       focus: this.focus,
       ...(this.hose ? { hose: this.stream ? { ...this.stream, from: [...this.stream.from] as [number, number], to: [...this.stream.to] as [number, number] } : null } : {}),

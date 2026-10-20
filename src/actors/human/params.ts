@@ -6,11 +6,19 @@ import type { HumanPose } from './gait';
  * Human actor data (STYLE_BIBLE Chapter 1 look sheet). Everything is in meters for the canonical 1.70 m body; a variant
  * with another height scales the whole rig uniformly (Mori, 1.78 m).
  */
-export type HumanVariantId = 'night_cook' | 'officer' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger';
+export type HumanVariantId = 'night_cook' | 'officer' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'staff' | 'bagman' | 'customer';
 
+/** The six humans of the Chapter 1 look sheet (STYLE_BIBLE), the set the Chapter 1 tests and the lineup cover. */
 export const HUMAN_VARIANT_IDS: readonly HumanVariantId[] = ['night_cook', 'officer', 'mori', 'sweeper', 'shopkeeper', 'jogger'];
+/**
+ * P3-011: Chapter 2 humans of the Golden Dragon (M11): pachinko staff, the yakuza bagman and an ambient customer. The ids are
+ * the bark archetypes of `CH2.json` (`CH2_bark_staff_*`, `CH2_bark_bagman_*`).
+ */
+export const CH2_HUMAN_IDS: readonly HumanVariantId[] = ['staff', 'bagman', 'customer'];
+/** Every human variant. */
+export const ALL_HUMAN_IDS: readonly HumanVariantId[] = [...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS];
 
-export const isHumanVariantId = (s: string): s is HumanVariantId => (HUMAN_VARIANT_IDS as readonly string[]).includes(s);
+export const isHumanVariantId = (s: string): s is HumanVariantId => (ALL_HUMAN_IDS as readonly string[]).includes(s);
 
 /** Body proportions of the canonical human (hips joint, leg segments, shoulders), meters. */
 export const BODY = {
@@ -38,7 +46,7 @@ export const BODY = {
 export const WRIST_Y = BODY.shoulderY - BODY.upperArm - BODY.foreArm;
 
 /** Held items (hand sockets). Built into the body mesh, so they cost no draw call. */
-export type HeldItemId = 'mop' | 'flashlight' | 'hose' | 'notebook' | 'cup';
+export type HeldItemId = 'mop' | 'flashlight' | 'hose' | 'notebook' | 'cup' | 'ball_tray' | 'cash';
 
 /** Arm hold: shoulder swing forward, abduction outward, elbow flexion (radians). */
 export interface ArmHold {
@@ -81,6 +89,10 @@ export interface HumanVariant {
   heavy: number;
   /** Third draw group: Mori's flashlight beam, the jogger's reflective strips. */
   fx: 'beam' | 'reflect' | null;
+  /** P3-011: an ambient walker (the pachinko customer): no perception, no hearing, no HUD eye, no cone, no barks. */
+  ambient?: boolean;
+  /** P3-011: never goes to sweep up a spill of steel balls (the bagman: not his job). Everyone else does (P3-009). */
+  noChores?: boolean;
 }
 
 const arm = (a: number, ab: number, elbow: number): ArmHold => ({ arm: a, ab, elbow });
@@ -189,6 +201,59 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     toeOut: 0.05,
     heavy: 0.95,
     fx: 'reflect',
+  },
+  // P3-011 (Chapter 2, the Golden Dragon). Pachinko staff: white shirt, black vest, bow tie; a ball tray carried by its rim
+  // at his right hip (the left hand stays free for the broom when he sweeps up a spill).
+  staff: {
+    id: 'staff',
+    label: 'pachinko staff',
+    height: 1.7,
+    archetype: 'staff',
+    stepSfx: 'sfx_human_step_shoes',
+    stepRadius: 3.2,
+    holdR: { item: 'ball_tray', pose: arm(0.1, 0.16, 0.42) },
+    holdL: { pose: arm(0, 0.07, 0.18) },
+    swing: { L: 0.9, R: 0.12 },
+    // Upright and brisk, chin up.
+    idle: { post: { pelvisPitch: -0.01, spinePitch: -0.01, chestPitch: -0.01, headPitch: -0.02 } },
+    toeOut: 0.08,
+    heavy: 0.97,
+    fx: null,
+  },
+  // The yakuza bagman (portrait_human_bagman): heavy, purple suit jacket over a patterned shirt, a roll of notes in his left hand.
+  bagman: {
+    id: 'bagman',
+    label: 'bagman',
+    height: 1.7,
+    archetype: 'bagman',
+    stepSfx: 'sfx_human_step_shoes',
+    stepRadius: 3.6,
+    holdL: { item: 'cash', pose: arm(0.1, 0.2, 0.5) },
+    holdR: { pose: arm(0.02, 0.16, 0.25) },
+    swing: { L: 0.3, R: 0.7 },
+    // Belly out, weight back on his heels, head up.
+    idle: { post: { hipsX: -0.012, pelvisPitch: -0.03, spinePitch: -0.02, chestPitch: 0.0, headPitch: 0.04, spineRoll: 0.015 } },
+    toeOut: 0.18,
+    heavy: 1.12,
+    fx: null,
+    noChores: true,
+  },
+  // A pachinko customer: an ambient walker in a jacket over a loud shirt, hands empty (used by M11 to hold the doors open).
+  customer: {
+    id: 'customer',
+    label: 'pachinko customer',
+    height: 1.7,
+    archetype: 'customer',
+    stepSfx: 'sfx_human_step_shoes',
+    stepRadius: 3.0,
+    holdL: { pose: arm(0.02, 0.1, 0.22) },
+    holdR: { pose: arm(0.02, 0.1, 0.22) },
+    swing: { L: 0.75, R: 0.75 },
+    idle: { post: { hipsX: 0.015, pelvisRoll: -0.02, spinePitch: 0.03, chestPitch: 0.02, headPitch: 0.02 } },
+    toeOut: 0.14,
+    heavy: 1.03,
+    fx: null,
+    ambient: true,
   },
 };
 

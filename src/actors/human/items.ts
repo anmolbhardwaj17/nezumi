@@ -126,6 +126,73 @@ function mop(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
   }
 }
 
+/**
+ * P3-011: the hand of `side` in the hold pose by real forward kinematics (rig space): the palm, and the matrix that moves a
+ * geometry authored there into the hand's bind frame (like `mopLayout`; `holdFrame` ignores the abduction).
+ */
+export function handLayout(side: 'L' | 'R', hold: ArmHold): { palm: THREE.Vector3; toBind: THREE.Matrix4 } {
+  const p = neutralPose();
+  if (side === 'L') {
+    p.armL = hold.arm;
+    p.abL = hold.ab;
+    p.elbowL = hold.elbow;
+  } else {
+    p.armR = hold.arm;
+    p.abR = hold.ab;
+    p.elbowR = hold.elbow;
+  }
+  const f = new PoseFrames().update(p);
+  const palm = palmOf(f, side, new THREE.Vector3());
+  const hand = side === 'L' ? f.handL : f.handR;
+  const rest = new PoseFrames().update(neutralPose());
+  const bind = (side === 'L' ? rest.handL : rest.handR).clone();
+  return { palm, toBind: bind.multiply(hand.clone().invert()) };
+}
+
+/** Pale blue of the pachinko ball boxes (`BALL_BOX` in world/balls/ballSet.ts), so a carried tray matches the ones on the floor. */
+export const BALL_TRAY = { w: 0.1, h: 0.065, d: 0.15, color: 0x8cc4e6, rim: 0x7cb0d2, ball: 0xc8ccd4 } as const;
+
+/**
+ * P3-011: a ball tray carried by its back rim at the hip (pachinko staff): the fingers hook over the rim, the tray level and
+ * pointing forward, a bed of steel balls in it. Authored level in the hold pose.
+ */
+function ballTray(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const { palm, toBind } = handLayout(side, hold);
+  const put = (group: 'matte' | 'gloss', color: number, geo: THREE.BufferGeometry, detail = 0): void => {
+    geo.applyMatrix4(toBind);
+    geo.computeVertexNormals();
+    P.add(group, color, geo, bone(side === 'L' ? 'handL' : 'handR'), undefined, { detail });
+  };
+  const T = BALL_TRAY;
+  const top = palm.y - 0.006;
+  const c: V3 = [palm.x, top - T.h / 2, palm.z - 0.012 + T.d / 2];
+  // The box (a little wider at the top), its rolled rim, and the bed of balls just under the rim.
+  put('gloss', T.color, boxGeo([T.w, T.h, T.d], c, [0, 0, 0], 0.008));
+  put('gloss', T.rim, boxGeo([T.w + 0.008, 0.008, T.d + 0.008], [c[0], top - 0.003, c[2]], [0, 0, 0], 0.0035));
+  put('matte', 0x6c7078, boxGeo([T.w - 0.012, 0.004, T.d - 0.012], [c[0], top - 0.004, c[2]], [0, 0, 0], 0.0015));
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 5; j++) {
+      const x = c[0] + (i - 1) * 0.026 + (j % 2) * 0.006;
+      const z = c[2] - 0.05 + j * 0.025;
+      put('gloss', T.ball, ballGeo([0.0055, 0.0055, 0.0055], [x, top - 0.0015, z], 6));
+    }
+  }
+}
+
+/** P3-011: a roll of banknotes in the fist (the bagman), a paper band round its middle, sticking out both sides of the hand. */
+function cash(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const { palm, toBind } = handLayout(side, hold);
+  const put = (color: number, geo: THREE.BufferGeometry, detail = 0.4): void => {
+    geo.applyMatrix4(toBind);
+    geo.computeVertexNormals();
+    P.add('matte', color, geo, bone(side === 'L' ? 'handL' : 'handR'), undefined, { detail });
+  };
+  const at: V3 = [palm.x, palm.y + 0.004, palm.z + 0.014];
+  put(0xb8b49a, ballGeo([0.045, 0.017, 0.02], at, 12));
+  put(0xa8a488, boxGeo([0.086, 0.026, 0.032], at, [0, 0, 0], 0.008));
+  put(0x8a3a2a, boxGeo([0.014, 0.0275, 0.0335], at, [0, 0, 0], 0.004));
+}
+
 /** Flashlight in a fist, pointing forward and a little down, with a cold white beam. */
 function flashlight(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   const g = f.grip;
@@ -254,6 +321,12 @@ export function addHeldItem(P: HumanParts, item: HeldItemId, side: 'L' | 'R', ho
       break;
     case 'hose':
       hose(P, side, f);
+      break;
+    case 'ball_tray':
+      ballTray(P, side, hold);
+      break;
+    case 'cash':
+      cash(P, side, hold);
       break;
   }
 }

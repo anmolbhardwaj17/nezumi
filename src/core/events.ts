@@ -130,6 +130,11 @@ export interface GameEvents {
    * walks to `pos`, the spot he sweeps from), `sweep` (he stands there sweeping), `done` (swept, he goes back to work),
    * `abort` (something else took him off it: the rat, another noise).
    */
+  /**
+   * P3-011: a seated man counting money (the bagman, `GuardSeat.count`) looks up from the cash (`up`) or back down to it;
+   * `window` is the glance's index on his seeded schedule (a noise from above also lifts his head).
+   */
+  'ai:glance': { id: string; up: boolean; pos: Vec3Tuple; window: number };
   'ai:sweep': { id: string; phase: 'called' | 'sweep' | 'done' | 'abort'; pos: Vec3Tuple; at?: Vec3Tuple; how?: 'heard' | 'seen' };
   /**
    * P3-009: steel balls (`world/balls`): a ball box spilled (`spill`: `count` balls from `pos`, poured toward `dir`, `how` it

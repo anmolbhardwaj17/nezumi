@@ -171,6 +171,15 @@ export class ConeView {
     this.object.visible = v;
   }
 
+  /** P3-011: the wedge drawn narrower and shorter (multipliers on the half angle and the range) while his eyes are down on his work (the bagman counting money); null is the full cone. */
+  private focus: { half: number; range: number } | null = null;
+  setFocus(f: { half: number; range: number } | null): void {
+    if (f === this.focus || (f && this.focus && f.half === this.focus.half && f.range === this.focus.range)) return;
+    this.focus = f ? { half: f.half, range: f.range } : null;
+    // Redraw on the next step.
+    this.lastState = null;
+  }
+
   /** P2-020: hides the wedge while its guard is off stage (a bicycle patrol between laps), whatever `visible` says. */
   setSuppressed(on: boolean): void {
     this.mesh.visible = !on;
@@ -195,13 +204,14 @@ export class ConeView {
 
   /** Radius (m) of a column at `yaw` (world) for a fan: the farthest the eye still sees the floor, by bisection. */
   private reach(fan: Fan, yaw: number, foot: Vec3Tuple, eye: number, occluded: (from: Vec3Tuple, to: Vec3Tuple) => boolean): number {
+    const range = fan.range * (this.focus?.range ?? 1);
     const from: Vec3Tuple = [foot[0], foot[1] + eye, foot[2]];
     const sx = Math.sin(yaw);
     const sz = Math.cos(yaw);
     const test = (d: number): boolean => !occluded(from, [foot[0] + sx * d, foot[1] + CONE.rayHeight, foot[2] + sz * d]);
-    if (test(fan.range)) return fan.range;
+    if (test(range)) return range;
     let lo = 0;
-    let hi = fan.range;
+    let hi = range;
     for (let i = 0; i < CONE.search; i++) {
       const mid = (lo + hi) / 2;
       if (test(mid)) lo = mid;
@@ -220,7 +230,7 @@ export class ConeView {
     for (const f of this.fans) {
       for (let c = 0; c <= f.columns; c++) {
         const t = c / f.columns;
-        const a = (t * 2 - 1) * f.half;
+        const a = (t * 2 - 1) * f.half * (this.focus?.half ?? 1);
         const reach = this.reach(f, gaze + a, foot, eye, occluded);
         const edge = c === 0 || c === f.columns ? f.edge : 1;
         const sx = Math.sin(a);
@@ -246,7 +256,7 @@ export class ConeView {
   }
 
   /** Debug: is it in the scene, drawn, and how far the central cone reaches along its left edge, middle and right edge (m). */
-  describe(): { visible: boolean; inScene: boolean; reach: number[]; alpha: number; inner: number; tint: number; color: number[] } {
+  describe(): { visible: boolean; drawn: boolean; inScene: boolean; reach: number[]; alpha: number; inner: number; tint: number; color: number[] } {
     const f = this.fans[this.fans.length - 1] as Fan;
     const lastRing = f.rings - 1;
     const at = (c: number, ring = lastRing): number => {
@@ -255,7 +265,7 @@ export class ConeView {
     };
     // `inner`: where the wedge starts along its middle (the blind ring at his feet, P2-067).
     const c0 = (f.start + 1) * 4;
-    return { visible: this.object.visible, inScene: this.object.parent !== null, reach: [at(0), at(Math.floor(f.columns / 2)), at(f.columns)], alpha: this.col[c0 + 3] ?? 0, inner: at(Math.floor(f.columns / 2), 0), tint: this.tint, color: [this.col[c0] ?? 0, this.col[c0 + 1] ?? 0, this.col[c0 + 2] ?? 0].map((n) => Number(n.toFixed(3))) };
+    return { visible: this.object.visible, drawn: this.object.visible && this.mesh.visible, inScene: this.object.parent !== null, reach: [at(0), at(Math.floor(f.columns / 2)), at(f.columns)], alpha: this.col[c0 + 3] ?? 0, inner: at(Math.floor(f.columns / 2), 0), tint: this.tint, color: [this.col[c0] ?? 0, this.col[c0 + 1] ?? 0, this.col[c0 + 2] ?? 0].map((n) => Number(n.toFixed(3))) };
   }
 
   /** Vertices in the buffers (tests). */

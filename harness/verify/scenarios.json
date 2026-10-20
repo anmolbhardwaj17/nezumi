@@ -4040,6 +4040,37 @@
    "_note": "P2-010 human actor kit: budget, bounds, foot plants, stomp timing, bicycle, six humans fps, review shots human_*.png"
   },
   {
+   "name": "human_lab_ch2",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "human_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'human_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/human_lab_ch2.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-011 Chapter 2 humans on the human lab floor: budget (draw calls and triangles printed per human, max 3 and 25000), height 1.70, shoes, held items (staff ball tray, bagman roll of notes, customer nothing); shots human_ch2_<id>_front/_side/_sheet/_bust, lineups, the staff walking and sweeping, the bagman counting at his desk (and from the desk top at rat height) and glancing up, the customer seated."
+  },
+  {
    "name": "human_idles",
    "allOnly": true,
    "steps": [
@@ -4289,6 +4320,42 @@
     }
    ],
    "_note": "P3-009 input only (region('balls') and region('aiState') read only): stealth_lab_balls, the pachinko roar over the room (0.35), a ball box of 40 steel balls on a 16 cm step, the cook still at his post 2.6 m away facing east. A: hop up and push the box off: it spills (world:balls, a 3 m knock noise), 6 frames 0.1 s apart (ball_lab_spill_1 to _6, sheet sheet_ball_lab_spill); the cook is called whatever the masking (ai:state investigate:spill, ai:sweep called heard, sweep, done after about 8 s, investigate>return:swept, back at his post), never suspicious of the rat; rat height still ball_lab_sweep_rat. B: a sneak across the densest line steps on 3 or more balls and does not slip; a run across slips (player:slip, stun and slip 0.5 s, a skid noise of 1.2 m); rat height still ball_lab_slip_rat. C: one InstancedMesh (count = balls out), none inside a solid, region('balls', {bench}) a full spill under 0.2 ms a step; sfx_steel_ball_spill and _roll_single in the audio log."
+  },
+  {
+   "name": "human_staff_patrol",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_staff",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_staff'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/human_staff_patrol.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-011 input only (region('aiState'), region('balls') read only): stealth_lab_staff, the ball lab with the Chapter 2 humans. A: the pachinko staff walks his loop round the table (nw, ne, se, sw, in order, and round again), never suspicious. B: the bagman sits counting (counting pose, eyes down) and glances up (ai:glance); the customer, an ambient walker, walks in and sits on his stool (meter 0, no HUD eye); stills staff_patrol_overview, staff_patrol_bagman_counting_rat, staff_patrol_bagman_glance_rat, staff_patrol_customer_rat. C: at his south west post the rat knocks the ball box off its step: the staff is called (heard), turns to the spill and sweeps it (broom in the left hand, tray in the right), done, then walks his loop again; still staff_patrol_sweep_rat."
   },
   {
    "name": "stealth_lab_lure",

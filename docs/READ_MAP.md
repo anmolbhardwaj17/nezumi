@@ -44,6 +44,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - TECH: "Performance budgets (medium preset, 1080p, M1 MacBook Air class)".
 - GAME: "AI archetypes".
 - STYLE: "Characters", "Humans (seen from rat height)".
+- Chapter 2 humans (P3-011): ARCH "Chapter 2 humans: pachinko staff, the bagman, a customer (P3-011)"; source `src/actors/ai/glance.ts` (the bagman's counting rhythm), `src/actors/human/outfits.ts` (`staff`, `bagman`, `customer`); scenarios `human_lab_ch2`, `human_staff_patrol` (region `stealth_lab_staff`).
 - Source: `src/actors/human/humanModel.ts`, `body.ts`, `outfits.ts`, `parts.ts`, `params.ts`, `gait.ts`, `animator.ts`, `skeleton.ts`, `face.ts`, `items.ts`, `actor.ts`, `bikeRig.ts`, `glbRig.ts`, `idleLayer.ts`, `poseFk.ts`, `idleProps.ts` (P2B-031 arm idles, ARCH "Human idle layers (P2B-031)"), `src/world/regions/human_lab.ts`; scripts `human_lab.js`, `human_char_dev.js`, `human_idles.js`; tool `harness/bin/humansheet.mjs`.
 
 ## Regions and prefabs

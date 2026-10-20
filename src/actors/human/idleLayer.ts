@@ -45,6 +45,10 @@ export const IDLE_ACTS: Record<HumanVariantId, readonly IdleAct[]> = {
   mori: [],
   sweeper: [],
   jogger: [],
+  // P3-011: the staff sweep only on a spill (forced); the bagman counts (his own seated pose); the customer is ambient.
+  staff: [],
+  bagman: [],
+  customer: [],
 };
 
 /** AI states in which no idle plays (and a running one fades out). */

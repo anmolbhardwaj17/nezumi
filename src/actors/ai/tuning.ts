@@ -3,7 +3,7 @@
  * far less well than a human, so `fillRate` is "meter units per second for a walking rat in full light at point blank,
  * straight ahead", already including that the rat is small. Everything else (distance, light, movement, angle) scales it.
  */
-export type ArchetypeId = 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv';
+export type ArchetypeId = 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv' | 'staff' | 'bagman' | 'customer';
 
 export interface ArchetypeTuning {
   /** Eye height above the feet (m); the occlusion ray starts here. */
@@ -50,6 +50,14 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   // lens over the floor and comes from the spawn. Quick fill (a camera does not blink), a slow decay (the operator keeps
   // looking at the spot): a walking rat in a lamp pool 1.5 m out reads about 1 per second, a dark one about 0.15.
   cctv: { eyeHeight: 2.2, visionHalfAngleDeg: 15, visionRange: 4, peripheralHalfAngleDeg: 16, peripheralRange: 0, fillRate: 3.0, lightFloor: 0.05, hearing: 0, decayPerSec: 0.3, decayDelay: 1.5 },
+  // P3-011 pachinko staff: busy on the floor, eyes on the machines and the aisles; the roar dulls everything they hear
+  // (the masking zone does that, the ear itself is average). A spill brings them whatever the roar (GuardSystem.spill).
+  staff: { eyeHeight: 1.58, visionHalfAngleDeg: 50, visionRange: 7, peripheralHalfAngleDeg: 95, peripheralRange: 3, fillRate: 1.6, lightFloor: 0.06, hearing: 1.0, decayPerSec: 0.2, decayDelay: 0.8 },
+  // P3-011 the bagman: sharp and suspicious when he looks up, but seated counting money his eyes are on the cash (the
+  // counting senses, `glance.ts` GLANCE.counting, narrow these while he counts).
+  bagman: { eyeHeight: 1.55, visionHalfAngleDeg: 55, visionRange: 6, peripheralHalfAngleDeg: 100, peripheralRange: 2.5, fillRate: 1.8, lightFloor: 0.05, hearing: 1.0, decayPerSec: 0.17, decayDelay: 1.0 },
+  // P3-011 a pachinko customer: an ambient walker (`HumanVariant.ambient`), who never perceives anything. A sane row only.
+  customer: { eyeHeight: 1.55, visionHalfAngleDeg: 40, visionRange: 4, peripheralHalfAngleDeg: 80, peripheralRange: 1.5, fillRate: 0.5, lightFloor: 0.05, hearing: 0.3, decayPerSec: 0.4, decayDelay: 0.3 },
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];

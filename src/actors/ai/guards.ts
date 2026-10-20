@@ -97,6 +97,7 @@ export class GuardSystem {
     let best: Guard | null = null;
     let bestD = Infinity;
     for (const g of this.list.values()) {
+      if (g.ambient) continue;
       const i = g.info();
       if (i.away || i.caught) continue;
       const d = hypot2(g.pos, at);

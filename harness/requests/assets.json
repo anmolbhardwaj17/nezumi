@@ -10416,6 +10416,60 @@
       "batch": "B10-backdrops",
       "created": "2026-10-20T01:58:01.025Z",
       "promptAt": "2026-10-20T05:02:45.554Z"
+    },
+    {
+      "id": "portrait_human_staff",
+      "kind": "portrait",
+      "intent": "Golden Dragon pachinko floor staff, full-body character reference: young man, white long sleeve shirt, black vest, black bow tie, black trousers and polished black shoes, a pale blue plastic ball tray of steel pachinko balls carried by its rim at his right hip, neat short black hair, polite blank face",
+      "prompt": null,
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_staff.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": null,
+      "created": "2026-10-20T05:56:14.195Z"
+    },
+    {
+      "id": "portrait_human_customer",
+      "kind": "portrait",
+      "intent": "pachinko parlour customer, full-body character reference: tired middle-aged regular, open grey-green zip blouson over a teal shirt, baggy grey-khaki trousers, worn brown slip-on loafers, a folded racing paper in his back pocket, thinning hair, stubble, heavy eyes, hands empty",
+      "prompt": null,
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_human_customer.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M11",
+        "pachinko"
+      ],
+      "priority": 3,
+      "batch": null,
+      "created": "2026-10-20T05:56:14.236Z"
     }
   ]
 }

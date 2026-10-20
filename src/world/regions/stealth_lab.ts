@@ -103,6 +103,28 @@ export const LAB = {
   ballStart: { x: -2.22, z: 0.55 },
   ballPost: { x: -0.3, z: 0.85, yaw: Math.PI / 2 },
   ballHide: { x: -2.6, z: 2.1 },
+  /**
+   * stealth_lab_staff (P3-011, the Chapter 2 humans before M11 places them): the ball lab's step, box and roar, with real
+   * pachinko staff walking a loop round the table (`staffLoop`, north west, north east, south east, south west, waiting 1 s
+   * at each); the bagman seated on a chair at the table's north side facing south, counting money (a cigarette box and
+   * notes on the table); a customer who walks in from the south east and sits on a stool facing the east wall. The north
+   * west and south west posts are within the spill's 3 m, so a box knocked over while he is there brings him to sweep.
+   */
+  staffLoop: [
+    { id: 'staff_nw', x: -1.2, z: 1.75 },
+    { id: 'staff_ne', x: 1.05, z: 1.75 },
+    { id: 'staff_se', x: 1.05, z: -1.05 },
+    { id: 'staff_sw', x: -0.5, z: -1.05 },
+  ],
+  /** Two low stand lamps of the staff variant: by the customer's stool, and by the south wall (on the staff sweeping the spill; the west strip the rat waits in stays dark). */
+  staffLamps: [
+    { id: 'lamp_c', pos: [2.75, -0.55] as [number, number], height: 1.0, intensity: 3.5, distance: 2.6, color: 0xffc27a },
+    { id: 'lamp_d', pos: [-0.75, -2.55] as [number, number], height: 1.0, intensity: 3, distance: 2.2, color: 0xffc27a },
+  ],
+  bagmanChair: { x: 0, z: 0.78, seat: 0.5 },
+  customerStart: { x: 2.55, z: -1.5 },
+  customerAisle: { x: 1.95, z: -0.35 },
+  customerStool: { x: 2.5, z: 0.05, seat: 0.47 },
 } as const;
 
 interface Visual {
@@ -114,9 +136,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.balls ? 'stealth_lab_balls' : 'stealth_lab';
+  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : 'stealth_lab';
   root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
@@ -232,7 +254,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
 
   // ---- Lamps: a stand lamp with a hood, one point light each (a real light source for the light gem and the AI).
   const ironMat = kit.surface({ color: 0x20252c, roughness: 0.5, metalness: 0.6 });
-  for (const L of LAB.lamps) {
+  for (const L of opts.staff ? [...LAB.lamps, ...LAB.staffLamps] : LAB.lamps) {
     const bulbMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2410, emissive: L.color, emissiveIntensity: 3 }));
     const base = new THREE.CylinderGeometry(0.07, 0.08, 0.02, 14);
     const pole = new THREE.CylinderGeometry(0.008, 0.008, L.height, 8);
@@ -303,7 +325,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   let balls: BallField | undefined;
   if (opts.balls) {
     const BB = LAB.ballBox;
-    balls = new BallField({ seed: 'stealth_lab_balls', boxes: [{ id: 'ball_box', pos: [BB.x, LAB.ballStep.h, BB.z], yaw: BB.yaw }] });
+    balls = new BallField({ seed: id, boxes: [{ id: 'ball_box', pos: [BB.x, LAB.ballStep.h, BB.z], yaw: BB.yaw }] });
     props.push(...balls.props);
     root.add(balls.mesh);
   }
@@ -395,9 +417,70 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
       root.add(sc);
     }
   }
+  if (opts.staff) {
+    for (const p of LAB.staffLoop) anchors[p.id] = { pos: new THREE.Vector3(p.x, 0, p.z), yaw: 0 };
+    const BC = LAB.bagmanChair;
+    anchors['bagman_chair'] = { pos: new THREE.Vector3(BC.x, 0, BC.z), yaw: Math.PI };
+    anchors['customer_start'] = { pos: new THREE.Vector3(LAB.customerStart.x, 0, LAB.customerStart.z), yaw: 0 };
+    anchors['customer_aisle'] = { pos: new THREE.Vector3(LAB.customerAisle.x, 0, LAB.customerAisle.z), yaw: 0 };
+    const CS = LAB.customerStool;
+    anchors['customer_stool'] = { pos: new THREE.Vector3(CS.x, 0, CS.z), yaw: Math.PI / 2 };
+    // The bagman's chair (seat, column, base, backrest) and the customer's stool: colliders, not nav obstacles (each man stands
+    // on his own seat's spot), and on the table by the bagman a cigarette box and bundles of notes.
+    const black = kit.surface({ color: 0x202024, roughness: 0.6 });
+    const red = kit.surface({ color: 0x8a2a26, roughness: 0.55 });
+    const steel = kit.surface({ color: 0x8a8c92, roughness: 0.35, metalness: 0.5 });
+    const notes = kit.surface({ color: 0xb8b49a, roughness: 0.85 });
+    const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0): void => {
+      geos.push(geo);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, 0);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      root.add(m);
+    };
+    mesh(new THREE.CylinderGeometry(0.22, 0.21, 0.07, 24), black, BC.x, BC.seat - 0.035, BC.z);
+    mesh(new THREE.CylinderGeometry(0.025, 0.025, BC.seat - 0.1, 10), steel, BC.x, (BC.seat - 0.07) / 2 + 0.04, BC.z);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      mesh(new THREE.BoxGeometry(0.03, 0.025, 0.28), black, BC.x + Math.sin(a) * 0.14, 0.05, BC.z + Math.cos(a) * 0.14, 0, a);
+    }
+    mesh(new THREE.BoxGeometry(0.44, 0.46, 0.07), black, BC.x, BC.seat + 0.35, BC.z + 0.3, 0.12);
+    colliders.push({ shape: 'cylinder', pos: [BC.x, BC.seat / 2, BC.z], halfHeight: BC.seat / 2, radius: 0.22, tag: 'bagman_chair', surface: 'cloth' });
+    colliders.push(boxFromBounds([BC.x - 0.22, BC.seat, BC.z + 0.25], [BC.x + 0.22, BC.seat + 0.58, BC.z + 0.35], { tag: 'bagman_chair_back', surface: 'cloth' }));
+    mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.05, 20), red, CS.x, CS.seat - 0.025, CS.z);
+    mesh(new THREE.CylinderGeometry(0.02, 0.02, CS.seat - 0.05, 8), steel, CS.x, (CS.seat - 0.05) / 2, CS.z);
+    mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.02, 20), steel, CS.x, 0.01, CS.z);
+    colliders.push({ shape: 'cylinder', pos: [CS.x, CS.seat / 2, CS.z], halfHeight: CS.seat / 2, radius: 0.17, tag: 'customer_stool', surface: 'cloth' });
+    const T = LAB.table;
+    const cig = openKit.object('cigarette_box');
+    cig.position.set(BC.x - 0.3, T.top, T.max[1] - 0.18);
+    cig.rotation.y = Math.PI + 0.3;
+    root.add(cig);
+    for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.16, 0.014, 0.075), notes, BC.x + 0.3 + (i % 2) * 0.012, T.top + 0.007 + Math.floor(i / 2) * 0.015, T.max[1] - 0.15 - (i % 2) * 0.09, 0, (i % 3) * 0.08);
+  }
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
   if (opts.flashlight) addCarrierLights(root, 1, { shown: true });
-  const actors: ActorSpawn[] = opts.cat ? [] : opts.balls ? [
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.staff ? [
+    // P3-011: pachinko staff on a loop round the table, the bagman counting at the table, a customer walking in to his stool.
+    {
+      id: 'staff',
+      archetype: 'staff',
+      at: 'staff_nw',
+      mode: 'loop',
+      route: LAB.staffLoop.map((p) => ({ anchor: p.id, wait: 1, look: false })),
+    },
+    { id: 'bagman', archetype: 'bagman', at: 'bagman_chair', seat: { at: 'bagman_chair', seat: LAB.bagmanChair.seat, counter: LAB.table.top, footZ: 0.36, handZ: 0.42, count: true } },
+    {
+      id: 'customer',
+      archetype: 'customer',
+      at: 'customer_start',
+      mode: 'loop',
+      route: [{ anchor: 'customer_aisle', wait: 0.3, look: false }, { anchor: 'customer_stool', wait: 99999, look: false, yaw: Math.PI / 2 }],
+      seat: { at: 'customer_stool', seat: LAB.customerStool.seat, counter: 0.8, footZ: 0.3, handZ: 0.3 },
+    },
+  ] : opts.balls ? [
     // The staff stand-in: the cook without his mop (he sweeps with the broom).
     { id: 'cook', archetype: 'night_cook', at: 'ball_post', bareHands: true, route: [{ anchor: 'ball_post', wait: 9999, look: false, yaw: LAB.ballPost.yaw }] },
   ] : opts.cctv ? [
@@ -533,6 +616,12 @@ export const stealthLabCctv: RegionModule = {
 export const stealthLabBalls: RegionModule = {
   id: 'stealth_lab_balls',
   build: (ctx) => build(ctx, { balls: true }),
+};
+
+/** P3-011: the ball lab with the Chapter 2 humans: staff on a loop, the bagman counting at the table, a customer walking in (scenario human_staff_patrol). */
+export const stealthLabStaff: RegionModule = {
+  id: 'stealth_lab_staff',
+  build: (ctx) => build(ctx, { balls: true, staff: true }),
 };
 
 export const stealthLabCat: RegionModule = {
