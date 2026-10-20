@@ -222,6 +222,11 @@ export interface BuiltRegion {
   env?: 'interior' | 'lantern';
   /** Multiplier on the look's night exposure for this region (default 1, render only). */
   exposureBoost?: number;
+  /**
+   * P3-025: factor on the hemisphere (ambient) light at night, dusk and dawn (default 1). The light gem reads it (its ambient
+   * floor), so it is set with the lamps (checklist step 1), never in a look pass (`SceneLookSetup.ambientScale`).
+   */
+  ambientScale?: number;
   /** Night rim light colour and intensity factor for this region (render only, `SceneSetup.rim`). */
   rim?: { color: number; scale: number };
   /**

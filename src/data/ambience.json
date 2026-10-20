@@ -88,16 +88,24 @@
       ]
     },
     "pachinko": {
-      "_note": "P3-024: a basic bed (the hall's roar and the jingles); the full sound pass is P3-025.",
+      "_note": "P3-025 sound pass. The roar matches the masking: a box bed filling the hall (full wherever the roar zones mask, gone in the staff room) and the jingles along each aisle (point sources at the machine faces: the walls muffle them in the corridor and the staff room); the back of house has its own quiet bed. Checked live by pachinko_look (the roar heard where it masks, quiet where it does not).",
       "beds": [
-        { "id": "sfx_amb_pachinko", "pos": [6.5, 1.2, 6.0], "radius": 16, "bed": true, "gain": 0.8, "note": "the hall's roar: thousands of balls, the machines' music" }
+        { "id": "sfx_amb_pachinko", "pos": [7.0, 1.5, 6.0], "radius": 1.8, "bed": true, "box": [[0, 0, 0], [14, 3.3, 12]], "gain": 0.8, "note": "the hall's roar: thousands of balls, the machines' music; a box bed (P3-025): full anywhere in the hall like its roar zones, gone 1.8 m past its walls" },
+        { "id": "sfx_amb_backroom_tone", "pos": [17.6, 1.4, 9.0], "radius": 6.5, "bed": true, "gain": 0.45, "note": "the staff corridor and room: low air, the roar faint through the wall" }
       ],
       "spots": [
-        { "id": "sfx_amb_pachinko_jingle_loop", "pos": [4.0, 1.2, 4.0], "radius": 5, "gain": 0.6, "note": "island A's machines" },
-        { "id": "sfx_amb_pachinko_jingle_loop", "pos": [8.5, 1.2, 8.0], "radius": 5, "gain": 0.55, "note": "island B's machines" },
-        { "id": "sfx_amb_pachinko", "pos": [14.9, 1.5, 5.4], "radius": 3, "gain": 0.4, "note": "the roar through the staff door" }
+        { "id": "sfx_amb_pachinko_jingle_loop", "pos": [6.5, 1.2, 2.7], "radius": 6, "gain": 0.55, "note": "island A's south row, along the front aisle" },
+        { "id": "sfx_amb_pachinko_jingle_loop", "pos": [6.5, 1.2, 6.0], "radius": 6, "gain": 0.6, "note": "the middle aisle between the islands" },
+        { "id": "sfx_amb_pachinko_jingle_loop", "pos": [6.5, 1.2, 9.3], "radius": 6, "gain": 0.5, "note": "island B's north row, along the back aisle" },
+        { "id": "sfx_amb_prize_counter_hum", "pos": [12.5, 0.45, 1.9], "radius": 3, "gain": 0.35, "low": false, "note": "the lit prize window" },
+        { "id": "sfx_amb_office_ac_hum", "pos": [18.6, 2.39, 11.85], "radius": 7, "gain": 0.5, "note": "the staff room's wall air conditioner" },
+        { "id": "sfx_amb_duct_draft", "pos": [15.6, 2.78, 8.3], "radius": 3.2, "gain": 0.4, "low": false, "note": "the draught in the tin duct" }
       ],
-      "oneShots": []
+      "oneShots": [
+        { "id": "sfx_amb_pachinko_payout_clatter", "min": 9, "max": 22, "box": [[2.5, 1.0, 3.2], [10.5, 1.3, 8.8]], "gain": [0.3, 0.55], "radius": 12, "dur": 2.5 },
+        { "id": "sfx_amb_pachinko_jackpot_bell", "min": 28, "max": 65, "box": [[2.5, 1.2, 3.2], [10.5, 1.5, 8.8]], "gain": [0.25, 0.45], "radius": 14, "dur": 3 },
+        { "id": "sfx_amb_prize_counter_clink", "min": 12, "max": 30, "box": [[12.5, 0.95, 1.2], [12.9, 0.97, 2.4]], "gain": [0.25, 0.45], "radius": 7, "dur": 1 }
+      ]
     },
     "storm_drains": {
       "beds": [

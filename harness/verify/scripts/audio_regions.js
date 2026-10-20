@@ -1,6 +1,6 @@
 // P2B-018 audio_regions: the ambience of every Chapter 1 region in its mission variants. Page-side (an async function body).
 // 1. Each variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley
-//    heavy rain; the den to kitchen pipe) loads with only ambience playing (sfx, music and voice at 0). The probe's sources
+//    heavy rain; the den to kitchen pipe; P3-025 the pachinko hall and its staff room at night) loads with only ambience playing (sfx, music and voice at 0). The probe's sources
 //    that pass their conditions (`ambience.active`) are the expected set, every one in range plays, the rain loops' rain
 //    level is 0 in clear, 0.6 in rain and 1.0 in heavy rain (+-0.1) and each rain loop's gain is its distance gain times
 //    that level. The master meter reads between -45 and -18 dBFS in every variant (printed as a table), and no region has
@@ -32,6 +32,9 @@ const SG_DRY = ['sfx_amb_arcade_street_far', 'sfx_amb_vending_hum', 'sfx_amb_ram
 const SG_WET = ['sfx_amb_rain_glass_roof', 'sfx_roof_drip_puddle', 'sfx_roof_drip_puddle'];
 const ALLEY = ['sfx_amb_alley_rain', 'sfx_amb_alley_street_far', 'sfx_amb_ac_hum', 'sfx_amb_distant_tv', 'sfx_amb_gutter_rain', 'sfx_amb_rain_on_metal', 'sfx_amb_pipe_drip', 'sfx_water_rush'];
 const PIPE = ['sfx_amb_pipe_wind', 'sfx_kitchen_through_grate', 'sfx_amb_sewer_drips', 'sfx_amb_sewer_drips'];
+// P3-025: the Golden Dragon (night clear, its only variant): the hall's roar box bed, the back of house bed, the jingles along
+// the three aisles, the prize window, the office AC, the duct's draught. Heard from the front aisle and the bagman's desk.
+const PACHINKO = ['sfx_amb_pachinko', 'sfx_amb_backroom_tone', 'sfx_amb_pachinko_jingle_loop', 'sfx_amb_pachinko_jingle_loop', 'sfx_amb_pachinko_jingle_loop', 'sfx_amb_prize_counter_hum', 'sfx_amb_office_ac_hum', 'sfx_amb_duct_draft'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },
@@ -41,6 +44,8 @@ const VARIANTS = [
   { name: 'shotengai night clear', region: 'shotengai', time: 'night', weather: 'clear', at: 'drain_grate_a', want: [...SG_DRY, 'sfx_amb_neon_buzz'] },
   { name: 'alley night heavy rain', region: 'back_alley', time: 'night', weather: 'heavy_rain', at: 'trash_bags', want: ALLEY },
   { name: 'pipe night rain', region: 'conn_den_kitchen', time: 'night', weather: 'rain', at: 'a_footing', want: PIPE },
+  { name: 'pachinko night hall', region: 'pachinko', time: 'night', weather: 'clear', at: 'machine_row_a', want: PACHINKO },
+  { name: 'pachinko night office', region: 'pachinko', time: 'night', weather: 'clear', at: 'staff_desk', want: PACHINKO },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1 };
 const sorted = (xs) => [...xs].sort();

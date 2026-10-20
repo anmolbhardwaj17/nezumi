@@ -524,7 +524,7 @@ Per region (and per connector) three lists, read by `src/audio/ambienceData.ts` 
 }
 ```
 
-- Source fields: `id` (in `harness/requests/sfx.json`), `pos` (world m of the region's layout), `radius` (m), `gain`, `bed`, `note`; conditions `when: {time: [...], weather: [...]}`, `rain: true` (gain times the weather's rain: clear 0, rain 0.6, heavy rain and storm 1.0, eased at 0.25 a second, so a weather change swells it smoothly), `low: false` (left out on Low), `env` (a one-shot's swell envelope the loop follows: the train rumble).
+- Source fields: `id` (in `harness/requests/sfx.json`), `pos` (world m of the region's layout), `radius` (m), `gain`, `bed`, `note`, `box` (P3-025, beds only: `[[min], [max]]`, full anywhere inside the box and an equal-power fade to 0 `radius` m outside it: a room's roar that matches its masking); conditions `when: {time: [...], weather: [...]}`, `rain: true` (gain times the weather's rain: clear 0, rain 0.6, heavy rain and storm 1.0, eased at 0.25 a second, so a weather change swells it smoothly), `low: false` (left out on Low), `env` (a one-shot's swell envelope the loop follows: the train rumble).
 - One-shot fields: `id`, `min` and `max` (seconds between plays), `box` (where the position is drawn), `gain` range, `radius` (the rat must be within it, else the draw is skipped), `dur` (the take's length). They run on sim time with a seeded stream per id and load (`OneShotScheduler`, `src/audio/oneShots.ts`): the first play within 0.1 to 1 of `min`, then `min` to `max` after the last draw, never two at once from one id. The train is the one with a swell: its rumble bed rises over 40 percent and falls over 60 percent of 8 to 14 s, and the light motion's train band peaks on the same moment (`ambience:peak`).
 - Rules: at most 12 live loops per region variant (6 on Low), every region has a quiet far bed besides the rain (no region reads bare silence), the meter reads -45 to -18 dBFS in every variant (Chapter 1: -40 to -26), rain loops swing 0.82 to 1.18 with the region's wind gust (`windRainGainAt`, never the `rain` level). Positions tied to the layout are checked against its constants (`ambienceData.test.ts`).
 
@@ -627,7 +627,7 @@ Frame rule for every audio check: the audio part of a frame (main.ts frame part 
 
 Do it all in one pass when a region is built (STYLE_BIBLE "Look and life standard" has the per preset table and the grade table). Each step names the data field; every field is optional, so leaving one out turns the feature off.
 
-1. **Lights the gem reads first.** Place and set the intensity and reach of every practical for stealth (TECH "Stealth balance", the light gem). From here on only their colours change.
+1. **Lights the gem reads first.** Place and set the intensity and reach of every practical for stealth (TECH "Stealth balance", the light gem), and `ambientScale` (P3-025: the night hemisphere over an indoor room's, the gem's ambient floor; the pachinko hall's 0.6 lets its dark spots read under 0.15). From here on only their colours change.
 2. **Reverb:** `reverb` on the build and in the region's regions.json entry (`kitchen`, `vault`, `arcade`, `alley`, `pipe`, or a new space in `SPACES`).
 3. **Ambience:** a `src/data/ambience.json` entry with a far bed, the rain beds (`rain: true`), 3 to 6 spots at the things that hum, drip or simmer, and one-shots; at most 12 live loops (6 on Low). Register new ids with `assets.mjs sfx-add`.
 4. **Foley and occlusion:** every floor collider has its surface; `foleySpots` for puddles and grates; `soundOccluders` for solid mass with no collider.
@@ -638,25 +638,25 @@ Do it all in one pass when a region is built (STYLE_BIBLE "Look and life standar
 9. **Living world:** `lightMotion` (flickers on things that really buzz, sweeps where cars or trains pass), `wind` (cloth and paper; nothing the rat climbs or balances on; add the region's exposure to `WIND_REGION_SCALE`, default 0.3), `creatures` (moths at lamps, cockroach floor zones), `clutter` (the reacting share of the scatter; mission props and items never).
 10. **Prove it:** add the region's views to `harness/look_proof/poses.json` (3 poses a view), shoot a same sitting HEAD set and the new set, check the gem at the stealth stations (a `<region>_look` scenario), run the `*check.mjs` tools for the features it uses against the caps in "GPU ms per feature, per preset", and `audio_regions` for its variants. Rubric 18 to 21 in VERIFY.md.
 
-Spot check of Chapter 1 (P2B-033):
+Spot check of Chapter 1 (P2B-033) and Chapter 2's regions as their look passes land (P3-025 pachinko):
 
-| Field | den | ramen_kitchen | shotengai | back_alley |
-|---|---|---|---|---|
-| `reverb` | vault | kitchen | arcade | alley |
-| ambience.json entry | yes | yes | yes | yes |
-| bake and probe files | night | night | night, dawn | night, dusk |
-| `look`, `aoScale`, `bakeLook`, `exposureBoost` | yes | yes | yes | yes |
-| grade key | `den/night/*` | `ramen_kitchen/night/*` | `shotengai/night/*`, `/dawn/*`, `/night/heavy_rain` | `back_alley/night/*`, `/night/heavy_rain`, `/dusk/*` |
-| `volumes` | grate, hatch | window, fridge slot | sodium pendants, dawn roof | door lamp |
-| `drips` / `steam` | drips | steam | both | both |
-| `glare` | none (no lamp a rat looks into) | none | pendants, dawn roof panes | door lamp |
-| `lightMotion` | candles, headlights through the grate | failing tube | neon, vending display, train band | TV, headlights across the mouth |
-| `wind` (`WIND_REGION_SCALE`) | stall skirt, valance (0.1) | noren strips (0.12) | noren, lanterns, flyers (0.8) | laundry, flyers (1.0) |
-| `creatures` | moths at Denki's bench lamp | cockroaches | moths at the pendants (night, dusk) | moths at the door lamp, cockroaches |
-| `clutter` | none | yes | yes | none |
-| `reflectionCards` | bulbs and flames lit by lights | none (practicals give theirs) | vending bodies, tobacco cup and strip | AC LEDs, the lamps (cold ones at a lower gain) |
-| `foleySpots` | yes | yes | yes | none |
-| `soundOccluders` | the vault mass | none | none | none |
+| Field | den | ramen_kitchen | shotengai | back_alley | pachinko |
+|---|---|---|---|---|---|
+| `reverb` | vault | kitchen | arcade | alley | arcade |
+| ambience.json entry | yes | yes | yes | yes | yes (the roar a box bed over the hall, matching its masking) |
+| bake and probe files | night | night | night, dawn | night, dusk | night |
+| `look`, `aoScale`, `bakeLook`, `exposureBoost` | yes | yes | yes | yes | yes (plus `ambientScale` 0.6, `look.tunnelFill`) |
+| grade key | `den/night/*` | `ramen_kitchen/night/*` | `shotengai/night/*`, `/dawn/*`, `/night/heavy_rain` | `back_alley/night/*`, `/night/heavy_rain`, `/dusk/*` | `pachinko/night/*` |
+| `volumes` | grate, hatch | window, fridge slot | sodium pendants, dawn roof | door lamp | the 5 hall downlights and the prize spot (smoke) |
+| `drips` / `steam` | drips | steam | both | both | steam (cigarette smoke off 3 ashtrays) |
+| `glare` | none (no lamp a rat looks into) | none | pendants, dawn roof panes | door lamp | the row ends' machine crowns |
+| `lightMotion` | candles, headlights through the grate | failing tube | neon, vending display, train band | TV, headlights across the mouth | the machine lamps (6 groups, `machine` flicker) |
+| `wind` (`WIND_REGION_SCALE`) | stall skirt, valance (0.1) | noren strips (0.12) | noren, lanterns, flyers (0.8) | laundry, flyers (1.0) | none (sealed hall) |
+| `creatures` | moths at Denki's bench lamp | cockroaches | moths at the pendants (night, dusk) | moths at the door lamp, cockroaches | moths at the propped back exit's sign |
+| `clutter` | none | yes | yes | none | yes (carpet coins, butts, receipts) |
+| `reflectionCards` | bulbs and flames lit by lights | none (practicals give theirs) | vending bodies, tobacco cup and strip | AC LEDs, the lamps (cold ones at a lower gain) | none (dry carpet) |
+| `foleySpots` | yes | yes | yes | none | yes (back exit plate, mop streaks) |
+| `soundOccluders` | the vault mass | none | none | none | none |
 
 ## Conventions
 

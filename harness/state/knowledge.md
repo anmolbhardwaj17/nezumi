@@ -75,6 +75,9 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Swing cords thinner than 2.5 mm cast no shadows. A pale thin line reads blue-grey under the night grade: give it a warm emissive.
 - AI floor cones draw over transparent floor effects and wash them out: turn them off (`region('aiCones',{on:false})`) before judging a floor glow.
 - Custom ShaderMaterials need `#include <tonemapping_fragment>` and `<colorspace_fragment>`, or Low (draws straight to screen) shows them darker than Medium.
+- BuiltRegion.ambientScale scales the night hemisphere and IS read by the light gem (indoor ambient floor is 0.18 to 0.195, so dark spots under 0.15 need it). Set it with the lamps, never in a look pass.
+- Shadow tints lift near black in dark saturated shots (pachinko gap: 0.07 magenta lifted 8 points, over grade_all's 5). Test with region('grade',{override}) on the pose.
+- RegionLook.tunnelFill tames the follow fill's floor pool in a low duct (render only).
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -143,6 +146,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Foley and music: footstep sounds come from `FootPlanner.downs`, noise events from `StepCounter` by distance: independent. Music envelopes are wall clock: poll `audio('state').music` `mix`. Debug regions outside a mission play no music. Stingers `sfx_stinger_*`. `region('aiAlert', {at, level})` drives the lab cook. Placeholder stems: one loop buffer per id, notes stay in D. (detail: knowledge_archive.md audio-foley-music)
 - An ambience id containing "drain" gets the simmer placeholder even with "rain" or "chatter" in it (placeholders.ts RULES order): choose ids by the placeholder you want.
 - Fight and rival chase music (P3-022): bus `fight:start`/`fight:end` and `chase:start`/`chase:end` (not AI states) drive moods fight and rival_chase; they hold 4 s after the last end. Stage with region('fight', {on, kind, id, outcome}); read `audio('state').music.combat`. The fight layer exists only after a mission's first fight; Chapter 2+ missions prefetch combat stems, Chapter 1 renders them on first use (~0.5 s).
+- A bed with `box` in ambience.json fills that box at full gain and fades over `radius` outside: use it when a roar must match a masking area. Positioned spots inside a collider are fully occluded: put them at the faces.
 
 ## Verify and scripts
 - `npm run build` runs `tsc --noEmit` first: a type error under `src/` stops the build, and with output piped to /dev/null later shots use the old dist. Check for "built in". `shoot.mjs` serves `dist/` (public/ first): `--eval` is split on `;;`; `--script` runs before `--eval` and `--region`; `--no-build` serves the old dist. After `snapshot.mjs`, rebuild in .worktrees/verify before `--no-build` (P2-180). (detail: knowledge_archive.md verify-build-shoot)
@@ -158,6 +162,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - For clean stills: D.ui("setting",{path:"access.subtitles",value:false}) and region("aiCones",{on:false}) keep barks and floor cones out of frame.
 - Sequence actions may be {at, eval} for setup (browser.mjs).
 - rat_gait.js runs on another variant via window.__ratGaitVariant.
+- volumecheck.mjs overwrites harness/look_proof/volumecheck.json: restore it unless you mean to replace it.
 
 ## Assets and ingest
 - After `assets.mjs add` run `npm run assets:sync` and commit `src/assets/ids.generated.ts` (else `placeholders.test.ts` fails). shoot/verify serve `public/` before `dist/`; no code in public/. Key art and backdrops ingest lanczos3 2560 wide, WebP q94; `ingest.mjs --reprocess --id <id>`. Art bench: `region('artBench', {id, view, look})`. (detail: knowledge_archive.md assets-ingest)

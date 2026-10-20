@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T13:38:49.673Z",
+  "updated": "2026-10-20T14:38:19.789Z",
   "phases": [
     {
       "id": "P0",
@@ -8791,14 +8791,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P3-023: ambience for the koban corner and the tracks needs the per-region cap of 6 ambience spots raised per half (audio data test).",
         "From P3-024 verifier and builder: soften the saturated red lacquer end caps in the service gap view; tame the hard white floor pool the tunnel fill makes inside the duct (pk_view_duct, pk_route_b_5); lift route lighting a little (pk_route_a_3 cable balance and route B shots 1 to 4 are borderline dark); give the grey-lavender staff corridor some detail. Add pachinko perf scenarios (Medium and High at DPR 2, like P3-023's); verifier probe at Medium: 60 fps, 107 calls, 310k tris, GPU p95 9.2 ms, 159 MB textures."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 120
+      "order": 120,
+      "started": "2026-10-20T13:39:11.524Z"
     },
     {
       "id": "P3-026",
@@ -9184,6 +9185,23 @@
       "done": "2026-10-20T13:38:49.649Z",
       "summary": "Pointer lock click swallowed on the game root only; bite and lunge need a fight target within 2 m or an open fight, otherwise no act, noise or stamina. Verifier PASS on f4c6ad8: lockClick and player.combat tests, move_feel 0 out of range with combat rows unchanged, move_seq bite/lunge/dodge, ui_prompts and ui_menus ok, quick ok.",
       "commit": "ae0cb27"
+    },
+    {
+      "id": "P3-038",
+      "phase": "P3",
+      "title": "Flake: loading_m01_m02 trip start blocked 105 ms (limit 100) under load",
+      "desc": "Seen in P3-025's verify --quick while another process loaded the machine (load 15 to 26); passed alone with no code change. Find what blocks the main thread at trip start and cut it, or make the scenario measure robustly.",
+      "accept": [
+        "loading_m01_m02 passes 5 of 5 in flakecheck, including under a concurrent --only run"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-20T14:38:19.789Z"
     }
   ]
 }

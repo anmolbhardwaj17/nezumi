@@ -189,6 +189,7 @@ const setupOf = (built: BuiltRegion): NonNullable<Parameters<RenderSystem['setSc
   indoor: built.indoor === true,
   ...(built.env ? { env: built.env } : {}),
   ...(built.exposureBoost ? { exposureBoost: built.exposureBoost } : {}),
+  ...(built.ambientScale !== undefined ? { ambientScale: built.ambientScale } : {}),
   ...(built.rim ? { rim: built.rim } : {}),
   ...(built.ao === false ? { ao: false } : {}),
   ...(built.aoScale !== undefined ? { aoScale: built.aoScale } : {}),

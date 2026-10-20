@@ -43,6 +43,12 @@ export interface AmbienceSource {
   low?: boolean;
   /** P2B-018: follows a named one-shot swell envelope (plays only while it is above 0). */
   env?: string;
+  /**
+   * P3-025: a bed that fills a room (min and max corners, world m): full anywhere inside the box, an equal-power fade to
+   * silence `radius` m outside it (`boxBedGain`). The pachinko hall's roar fills the hall like its masking zones and is gone
+   * two walls away, which no sphere round one point can do. Beds only.
+   */
+  box?: readonly [Vec3Tuple, Vec3Tuple];
 }
 
 /** P2B-018: how fast the rain level follows a weather change (per second): clear to heavy rain in 4 s. */
@@ -79,6 +85,27 @@ export function bedGain(d: number, radius: number): number {
   const from = BED_FULL_FRACTION * radius;
   if (d <= from) return 1;
   return Math.cos(((d - from) / (radius - from)) * (Math.PI / 2));
+}
+
+/** P3-025: distance from `p` to a box (0 inside it). Pure. */
+export function boxDistance(box: readonly [Vec3Tuple, Vec3Tuple], p: Vec3Tuple): number {
+  const [a, b] = box;
+  const dx = Math.max(a[0] - p[0], 0, p[0] - b[0]);
+  const dy = Math.max(a[1] - p[1], 0, p[1] - b[1]);
+  const dz = Math.max(a[2] - p[2], 0, p[2] - b[2]);
+  return Math.hypot(dx, dy, dz);
+}
+
+/** P3-025: gain of a box bed `d` m outside its box: full inside, an equal-power fade to 0 at `fade` m out. Pure. */
+export function boxBedGain(d: number, fade: number): number {
+  if (d <= 0) return 1;
+  if (!(fade > 0) || !(d < fade)) return 0;
+  return Math.cos((d / fade) * (Math.PI / 2));
+}
+
+/** The distance the mixer uses for a source: to its box for a box bed, else to its point. Pure. */
+export function sourceDistance(s: Pick<AmbienceSource, 'pos' | 'box'>, p: Vec3Tuple): number {
+  return s.box ? boxDistance(s.box, p) : Math.hypot(s.pos[0] - p[0], s.pos[1] - p[1], s.pos[2] - p[2]);
 }
 
 /** Equal-power fade envelope of fade progress `x` (0 silent to 1 full): sin(x pi/2). An outgoing loop runs x down. */
@@ -257,7 +284,7 @@ export class AmbienceMixer {
       seen.add(key);
       // In range by the mixer's own rule: a loop starts a little inside its radius and stops at it.
       const playing = this.current.has(key);
-      const reach = (o: AmbienceSource): boolean => Math.hypot(o.pos[0] - this.listener.pos[0], o.pos[1] - this.listener.pos[1], o.pos[2] - this.listener.pos[2]) < o.radius * (playing ? 1 : START_FRACTION);
+      const reach = (o: AmbienceSource): boolean => sourceDistance(o, this.listener.pos) < o.radius * (playing ? 1 : START_FRACTION);
       out.push({ id: s.id, key, inRange: bed ? this.sources.some((o) => o.id === s.id && isBed(o) && reach(o)) : reach(s), playing, level: r4(lv) });
     });
     return out;
@@ -297,7 +324,7 @@ export class AmbienceMixer {
       this.sources.forEach((s, i) => {
         const bed = isBed(s);
         const key = bed ? `bed:${s.id}` : `${s.id}#${i}`;
-        const d = Math.hypot(s.pos[0] - this.listener.pos[0], s.pos[1] - this.listener.pos[1], s.pos[2] - this.listener.pos[2]);
+        const d = sourceDistance(s, this.listener.pos);
         const playing = this.current.has(key);
         const inRange = d < s.radius * (playing ? 1 : START_FRACTION);
         if (!inRange) return;
@@ -306,7 +333,7 @@ export class AmbienceMixer {
           if (playing) lapsed.add(key);
           return;
         }
-        const g = bed ? bedGain(d, s.radius) : distanceGain(d, s.radius);
+        const g = bed ? (s.box ? boxBedGain(d, s.radius) : bedGain(d, s.radius)) : distanceGain(d, s.radius);
         const w = want.get(key);
         if (!w) want.set(key, { id: s.id, bed, specs: [s], dist: g, d, pos: bed ? null : s.pos, level, rain: s.rain ? this.rainNow : null });
         else {

@@ -82,6 +82,11 @@ export interface LightingPreset {
    * fill lights the rat and the floor round it but no longer lifts the walls across the room (render only).
    */
   fillDistance?: number;
+  /**
+   * P3-025: factor on the follow fill under the camera's tunnel framing (a low ceiling over the rat: the fill drops to 7 cm
+   * over the feet; default 1). A tin duct with a pale floor took a hard white pool from it (render only).
+   */
+  tunnelFill?: number;
 }
 
 export const LIGHTING_PRESETS: Record<TimeOfDay, LightingPreset> = {
@@ -205,6 +210,8 @@ export interface RegionLook {
   vignette?: number;
   /** Reach of the follow fill in meters (`LightingPreset.fillDistance`): shorter keeps the walls in their own falloff. */
   fillReach?: number;
+  /** P3-025: factor on the follow fill under the camera's tunnel framing (`LightingPreset.tunnelFill`, render only). */
+  tunnelFill?: number;
   /**
    * P2B-021: where the key light comes FROM (degrees). The gem reads the key's colour and intensity only, never its
    * direction, so a region may slant it (the arcade's low dawn sun through the roof glass).
@@ -240,10 +247,21 @@ export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): 
   if (r.fillScale !== undefined) l.fillIntensity *= r.fillScale;
   if (r.vignette !== undefined) l.vignette = r.vignette;
   if (r.fillReach !== undefined) l.fillDistance = r.fillReach;
+  if (r.tunnelFill !== undefined) l.tunnelFill = r.tunnelFill;
   if (r.keyElevationDeg !== undefined) l.keyElevationDeg = r.keyElevationDeg;
   if (r.keyAzimuthDeg !== undefined) l.keyAzimuthDeg = r.keyAzimuthDeg;
   if (r.exposureScale !== undefined) l.exposure *= r.exposureScale;
   return { ...look, lighting: l };
+}
+
+/**
+ * P3-025: a region's ambient (hemisphere) light at night, dusk and dawn times `k` (`BuiltRegion.ambientScale`). The light
+ * gem reads it (`ambientFromLook`): a region sets it with its lamps, never in a look pass. Day and the flashback keep theirs.
+ * Pure.
+ */
+export function scaleAmbient(look: ResolvedLook, k: number | undefined): ResolvedLook {
+  if (k === undefined || k === 1 || look.variant.time === 'day' || look.flashback) return look;
+  return { ...look, lighting: { ...look.lighting, hemiIntensity: look.lighting.hemiIntensity * k } };
 }
 
 /**

@@ -39,6 +39,8 @@ export interface AmbienceLoopDef {
   low?: boolean;
   /** A swell envelope name: the loop plays only while that envelope is above 0, at its value. */
   env?: string;
+  /** P3-025: a bed that fills this box (min, max corners): full inside, fading to 0 `radius` m outside it. */
+  box?: [Vec3Tuple, Vec3Tuple];
   note?: string;
 }
 

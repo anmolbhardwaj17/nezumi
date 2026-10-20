@@ -357,6 +357,24 @@ export const SMALL_PREFABS: PrefabDef[] = [
     colliders: () => [{ shape: 'box', pos: [0, 0.035, 0], half: [0.0275, 0.035, 0.011] }],
   }),
   def({
+    // P3-025: a player's ball cup (the scoop a pachinko player moves balls with), amber plastic, heaped with steel balls.
+    // Left on the ball tray ledges and knocked over on the carpet by the stools.
+    id: 'ball_cup',
+    label: 'pachinko ball cup',
+    family: 'small',
+    size: [0.066, 0.08, 0.066],
+    usedBy: ['pachinko'],
+    surface: 'tile',
+    shadow: true,
+    build(b) {
+      b.lathe('plastic', 0xd8a838, [[0, 0], [0.025, 0], [0.027, 0.004], [0.033, 0.074], [0.0335, 0.077], [0.031, 0.077], [0.025, 0.006], [0, 0.006]], undefined, 14);
+      // The heap: a steel disc just under the rim and a few balls standing proud of it.
+      b.cyl('metal', 0xb8bcc4, 0.031, 0.031, 0.006, { at: [0, 0.068, 0] }, 12);
+      for (const [x, z, y] of [[0, 0, 0.075], [0.012, 0.006, 0.073], [-0.01, 0.01, 0.073], [0.004, -0.013, 0.073], [-0.014, -0.006, 0.072]] as const) b.sphere('metal', 0xdadde4, 0.0055, { at: [x, y, z] }, 6);
+    },
+    colliders: () => [{ shape: 'box', pos: [0, 0.038, 0], half: [0.026, 0.038, 0.026] }],
+  }),
+  def({
     id: 'steel_ball',
     label: 'pachinko ball',
     family: 'small',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../core/events';
-import { AMBIENCE_FADE_SEC, AmbienceMixer, bedGain, distanceGain, fadeCurve, isBed, type AmbienceSource, type AmbienceVoice } from './ambience';
+import { AMBIENCE_FADE_SEC, AmbienceMixer, bedGain, boxBedGain, boxDistance, distanceGain, fadeCurve, isBed, type AmbienceSource, type AmbienceVoice } from './ambience';
 import { AudioBus } from './audioBus';
 
 interface FakeVoice extends AmbienceVoice {
@@ -229,6 +229,29 @@ describe('AmbienceMixer', () => {
     expect(Math.max(...pans.map(Math.abs))).toBeLessThanOrEqual(0.31);
     // Steps one second apart change the pan only a little: a slow drift.
     for (let i = 1; i < pans.length; i++) expect(Math.abs((pans[i] as number) - (pans[i - 1] as number))).toBeLessThan(0.1);
+  });
+
+  it('P3-025: a box bed fills its box at full gain and fades to silence its radius outside it', () => {
+    const box: [Vec3Tuple, Vec3Tuple] = [[0, 0, 0], [14, 3.3, 12]];
+    expect(boxDistance(box, [13.9, 0.1, 0.1])).toBe(0);
+    expect(boxDistance(box, [15, 1, 6])).toBeCloseTo(1, 9);
+    expect(boxBedGain(0, 2)).toBe(1);
+    expect(boxBedGain(1, 2)).toBeCloseTo(Math.SQRT1_2, 9);
+    expect(boxBedGain(2, 2)).toBe(0);
+    const { mixer, step } = rig();
+    mixer.setRegion('pachinko', [{ id: 'sfx_amb_pachinko', pos: [7, 1.5, 6], radius: 2, bed: true, box }]);
+    // A hall corner 9 m from the box's middle is inside it: full.
+    at(mixer, [13.8, 0.2, 0.2]);
+    step(1);
+    expect(mixer.probeLoops()[0]?.gain).toBeCloseTo(0.56, 5);
+    // A metre past the east wall: the equal-power fade's middle.
+    at(mixer, [15, 0.2, 6]);
+    step(0.5);
+    expect(mixer.probeLoops()[0]?.gain).toBeCloseTo(0.56 * Math.SQRT1_2, 3);
+    // Two metres past it: gone.
+    at(mixer, [17.2, 0.2, 9]);
+    step(0.5);
+    expect(mixer.probeLoops().filter((l) => !l.leaving)).toHaveLength(0);
   });
 
   it('no voice before the audio context exists; it starts once there is one', () => {

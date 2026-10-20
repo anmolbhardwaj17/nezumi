@@ -3939,6 +3939,97 @@
       "created": "2026-10-20T12:21:19.694Z",
       "batch": "B-sfx-ch2",
       "promptAt": "2026-10-20T13:20:43.474Z"
+    },
+    {
+      "id": "sfx_amb_backroom_tone",
+      "desc": "quiet back office room tone behind a loud pachinko hall: low air, the hall's roar faint and muffled through the wall",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T13:51:48.015Z"
+    },
+    {
+      "id": "sfx_amb_prize_counter_hum",
+      "desc": "a lit glass prize display case humming softly, a small fridge compressor under a counter, close",
+      "prompt": null,
+      "duration_s": 10,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 3,
+      "created": "2026-10-20T13:51:48.052Z"
+    },
+    {
+      "id": "sfx_amb_office_ac_hum",
+      "desc": "a small wall mounted air conditioner humming and blowing in a cramped office, steady",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 3,
+      "created": "2026-10-20T13:51:48.085Z"
+    },
+    {
+      "id": "sfx_amb_duct_draft",
+      "desc": "a soft hollow draught moving through a thin tin ventilation duct, faint tinny resonance",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 3,
+      "created": "2026-10-20T13:51:48.120Z"
+    },
+    {
+      "id": "sfx_amb_pachinko_payout_clatter",
+      "desc": "a pachinko machine paying out: a rushing cascade of steel balls into a plastic tray, two seconds, medium distance",
+      "prompt": null,
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T13:51:48.159Z"
+    },
+    {
+      "id": "sfx_amb_pachinko_jackpot_bell",
+      "desc": "a pachinko machine hitting a jackpot: a bright electronic bell and fanfare jingle, medium distance, slightly reverberant, no voice",
+      "prompt": null,
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T13:51:48.194Z"
+    },
+    {
+      "id": "sfx_amb_prize_counter_clink",
+      "desc": "tokens and coins clinking into a tray at a prize counter, a short metallic counting clatter",
+      "prompt": null,
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "pachinko"
+      ],
+      "priority": 3,
+      "created": "2026-10-20T13:51:48.231Z"
     }
   ]
 }

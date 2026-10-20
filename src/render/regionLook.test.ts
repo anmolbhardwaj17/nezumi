@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRegionLook, indoorLook, regionLookFor, resolveLook, type RegionLook } from './look';
+import { applyRegionLook, indoorLook, regionLookFor, resolveLook, scaleAmbient, type RegionLook } from './look';
 import { SHOTENGAI_LOOK } from '../world/regions/shotengai/index';
 import { ambientFromLook } from '../systems/light';
 import { DEN_LOOK } from '../world/regions/den/index';
@@ -19,6 +19,9 @@ describe('P2B-019 region look (render only)', () => {
       // Attempt 2: the follow fill's reach (its point light distance) is a render aid too.
       expect(base.lighting.fillDistance).toBeUndefined();
       expect(out.lighting.fillDistance).toBe(1.4);
+      // P3-025: the fill's factor under tunnel framing is a render aid too.
+      expect(applyRegionLook(base, { tunnelFill: 0.5 }).lighting.tunnelFill).toBe(0.5);
+      expect(base.lighting.tunnelFill).toBeUndefined();
     }
   });
 
@@ -57,5 +60,19 @@ describe('P2B-019 region look (render only)', () => {
     expect(dawn.lighting.keyAzimuthDeg).toBe(35);
     const dawnBase = indoorLook(resolveLook({ time: 'dawn', weather: 'clear', era: 'present' }));
     expect(dawn.lighting.exposure).toBeCloseTo(dawnBase.lighting.exposure * 1.2, 9);
+  });
+
+  it('P3-025: the region ambient scale is the one look number the gem reads, and only at night, dusk and dawn', () => {
+    const night = indoorLook(resolveLook({ time: 'night', weather: 'clear', era: 'present' }));
+    const dark = scaleAmbient(night, 0.6);
+    expect(dark.lighting.hemiIntensity).toBeCloseTo(night.lighting.hemiIntensity * 0.6, 9);
+    expect(ambientFromLook(dark)).toBeLessThan(ambientFromLook(night));
+    for (const k of ['hemiSky', 'keyColor', 'keyIntensity', 'exposure', 'envIntensity'] as const) expect(dark.lighting[k]).toBe(night.lighting[k]);
+    expect(scaleAmbient(night, undefined)).toBe(night);
+    expect(scaleAmbient(night, 1)).toBe(night);
+    const day = resolveLook({ time: 'day', weather: 'clear', era: 'present' });
+    expect(scaleAmbient(day, 0.6)).toBe(day);
+    const past = resolveLook({ time: 'night', weather: 'clear', era: 'past' });
+    expect(scaleAmbient(past, 0.6)).toBe(past);
   });
 });

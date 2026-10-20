@@ -206,6 +206,7 @@ export class LightingRig {
     if (this.probeFill) this.fill.color.copy(this.probeFill.color);
     this.fill.visible = p.fillIntensity > 0;
     this.fill.distance = p.fillDistance ?? FILL_DISTANCE;
+    this.tunnelFill = p.tunnelFill ?? 1;
     this.rimPreset.setHex(p.rimColor);
     this.rim.color.copy(this.probeFill ? this.probeFill.rimColor : this.rimPreset);
     this.rim.visible = p.rimIntensity > 0;
@@ -280,7 +281,7 @@ export class LightingRig {
     const rx = -d.x * RIM_BACK - d.z * RIM_SIDE;
     const rz = -d.z * RIM_BACK + d.x * RIM_SIDE;
     this.rim.position.set(feet.x + rx, feet.y + rimY, feet.z + rz);
-    this.fillScale = tunnelScale(fillY, FILL_HEIGHT);
+    this.fillScale = tunnelScale(fillY, FILL_HEIGHT) * (1 + (this.tunnelFill - 1) * k);
     let wall = 1;
     if (this.clearance) {
       // Near a wall the rim slides in toward the rat so it stays RIM_WALL_CLEAR off the wall, and dims so the rat gets the
@@ -308,6 +309,8 @@ export class LightingRig {
     this.rim.intensity = this.rimBase * this.rimScale;
   }
 
+  /** P3-025: the region look's factor on the fill under tunnel framing (`LightingPreset.tunnelFill`). */
+  private tunnelFill = 1;
   private readonly focusDir = new THREE.Vector3(0, 0, 1);
   private readonly rayOrigin = new THREE.Vector3();
   private readonly rayDir = new THREE.Vector3();

@@ -8,6 +8,12 @@ import type { RegionLook, ResolvedLook } from '../../../render/look';
 import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import { lightMotionFor } from '../../../render/lightMotion';
+import type { LightVolume } from '../../../render/volumes';
+import type { GlareSource } from '../../../render/glare';
+import type { SteamEmitter } from '../../prefabs/steam';
+import type { FoleySpot } from '../../../audio/foley';
+import { clutterCluster, splitClutter } from '../../clutter/clutter';
+import { ClutterSet } from '../../clutter/clutterSet';
 import { roarZone } from '../../../systems/noiseWindows';
 import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
@@ -68,31 +74,69 @@ import {
  * bagman's desk lamp, the vestibule's lamp. The machines' lamps and screens are emissive only (render): the lamps flash on
  * the living world clock (`machine` flickers, held steady with the no flashing setting), none of it reaches the light gem.
  * The hall's roar is a constant masking zone (roarZone, factor 0.35) over the hall only; the staff rooms are quiet.
- * P3-025 is the look and sound pass: this build has a basic bake, grade and ambience.
+ * P3-025 look and sound pass: smoke in the downlights (volumes), glare on the brightest machine faces, cigarette smoke off
+ * the ashtrays (steam), moths at the propped back exit, reacting clutter on the carpet (coins, butts, receipts), the ambience
+ * (src/data/ambience.json) and the grade (grades.json pachinko/night/*).
  */
 const ID = 'pachinko';
 /** How many lamp groups the machines' lamps are split into (one material and one flicker each). */
 const LAMP_GROUPS = 6;
 
-/** Look numbers (render only: none reaches the light gem). Rebake after changing `bake` or a fill. */
+/**
+ * P3-025 look numbers (render only: none reaches the light gem, except `ambient`, see below). Rebake after changing `bake`
+ * or a fill (`node harness/bin/bakelight.mjs pachinko --time night`).
+ */
 export const PACHINKO_LOOK = {
-  exposureBoost: 2.1,
-  aoScale: 1.2,
-  look: { envScale: 0.9, fogColor: 0x1c1020, vignette: 0.4, fillReach: 2.4 } satisfies RegionLook,
+  /**
+   * The hall's ambient (hemisphere) light over an indoor room's (`BuiltRegion.ambientScale`). The gem reads it: the hall is
+   * lit by its lamps and machines, so the service gaps, the corridor and the duct read under 0.15 and the aisles under the
+   * downlights over 0.35 (scenario pachinko_look). Set with the lamps, never in a look pass.
+   */
+  ambient: 0.6,
+  exposureBoost: 2.3,
+  aoScale: 1.3,
+  look: { envScale: 0.85, fogColor: 0x241c24, fogScale: 1.5, vignette: 0.38, fillReach: 2.4, tunnelFill: 0.45 } satisfies RegionLook,
   bake: { bounceGain: 50, bouncePow: 2.3, aoPow: 2.4 } satisfies BakeLookTweak,
   carpet: 0xb8a4a4,
   wall: 0xd8ccd8,
   cabinet: 0xd0c4c8,
-  ceiling: 0x4a4052,
-  cream: 0x9e9688,
+  ceiling: 0x6a5a5a,
+  cream: 0xa49a88,
+  /** The corridor's lower wall (a scuffed green grey wainscot under a rail). */
+  wainscot: 0x6e8074,
   lino: 0x6a665e,
   officeFloor: 0x5a5a62,
+  /**
+   * The red lacquer end caps under a dark grey tint (untinted, the red lacquer texture read as a saturated red sheet
+   * filling the service gap view; flat paint read orange): deep oxblood with the grain still showing.
+   */
+  capTint: 0x4e4040,
+  capGapTint: 0x423838,
   /** Machine lamp gain at full (unlit vertex colour times this; small strips, so a little bloom). */
   lampGain: 1.7,
   /** The machine screens and playfields (steady, under the bloom threshold). */
   screenGain: 0.85,
   fieldGain: 0.55,
 } as const;
+
+/**
+ * P3-025 light shafts (render only, `src/render/volumes.ts`): the cigarette smoke under the ceiling caught in each hall
+ * downlight's cone and the prize counter's spot. Strength is display light per metre (a 3 m cone takes about 0.1).
+ */
+export const PACHINKO_VOLUMES = {
+  hall: { shape: 'cone', dir: [0, -1, 0], length: 3.2, radius: [0.14, 1.45], color: 0xffd8b4, strength: 0.11, fade: [0.03, 0.08], noise: { scale: 1.1, scroll: [0.03, 0.015, -0.02], amount: 0.55 }, moteBand: [0.6, 0.97], motes: 0.25, moteGain: 0.6 },
+  prize: { shape: 'cone', length: 3.1, radius: [0.12, 1.1], color: 0xfff0dc, strength: 0.1, fade: [0.03, 0.1], noise: { scale: 1.3, scroll: [0.02, 0.02, 0.01], amount: 0.5 }, moteBand: [0.5, 0.95], motes: 0.3, moteGain: 0.6 },
+} as const satisfies { hall: Omit<LightVolume, 'id' | 'from'>; prize: Omit<LightVolume, 'id' | 'from' | 'dir'> };
+
+/**
+ * P3-025 glare (render only, `src/render/glare.ts`): the brightest machine faces, the crown lamps of each row's end machines
+ * on the main aisles (a rat height camera looks along a row into them). Faint and small: at most 2 (Medium) or 3 (High) at once.
+ */
+export const PACHINKO_GLARE = {
+  face: { kind: 'point', strength: 0.32, spread: [0.55, -0.25], side: 0.2, clear: 0.25, size: 0.08, near: 2.6 },
+  /** Machines (row index) whose crowns glare: the row ends. */
+  machines: [0, 15],
+} as const satisfies { face: Omit<GlareSource, 'id' | 'at' | 'axis' | 'color'>; machines: readonly number[] };
 
 /** Light colours and strengths (cd). The gem reads these. */
 const LIGHTS = {
@@ -408,6 +452,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   const fields = new QuadSet();
   const screens = new QuadSet();
   const lampPB = Array.from({ length: LAMP_GROUPS }, () => new PartBuilder());
+  const glare: GlareSource[] = [];
   const M = MACHINE;
   const rowsOf = (isl: Island): Array<{ out: 1 | -1; face: number; back: number }> => [
     { out: -1, face: isl.zS, back: isl.gap0 },
@@ -432,8 +477,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
       }
       // The steel back panels in the service gap (riveted seams every machine).
       const bz = row.back - s * 0.004;
-      pbox('enamel', 0x2e323a, [isl.x0 + M.cap, 0.04, Math.min(bz, row.back)], [isl.x1 - M.cap, isl.top - 0.04, Math.max(bz, row.back)]);
-      for (let i = 0; i <= M.n; i++) pbox('steel', 0x50545c, [isl.x0 + M.cap + i * M.w - 0.012, 0.04, Math.min(bz, row.back) - 0.006], [isl.x0 + M.cap + i * M.w + 0.012, isl.top - 0.04, Math.max(bz, row.back) + 0.006]);
+      pbox('enamel', 0x464a52, [isl.x0 + M.cap, 0.04, Math.min(bz, row.back)], [isl.x1 - M.cap, isl.top - 0.04, Math.max(bz, row.back)]);
+      for (let i = 0; i <= M.n; i++) pbox('steel', 0x7a7e86, [isl.x0 + M.cap + i * M.w - 0.012, 0.04, Math.min(bz, row.back) - 0.006], [isl.x0 + M.cap + i * M.w + 0.012, isl.top - 0.04, Math.max(bz, row.back) + 0.006]);
       // A stiffener rib along the back at mid height and a yellow service label on every other panel.
       pbox('steel', 0x50545c, [isl.x0 + M.cap, 0.92, Math.min(bz, row.back) - 0.008], [isl.x1 - M.cap, 0.96, Math.max(bz, row.back) + 0.008]);
       const lz = bz - s * 0.002;
@@ -471,6 +516,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
         const lp = lampPB[group] as PartBuilder;
         for (const sx of [-1, 1]) lp.box('glow', lc, [0.018, 0.5, 0.012], { at: [x + sx * (hw - 0.016), (M.body0 + 0.2 + M.body1 - 0.05) / 2, f1 + s * 0.007] });
         lp.box('glow', LAMP_COLORS[(mi + 2) % LAMP_COLORS.length] as number, [2 * hw - 0.08, 0.03, 0.014], { at: [x, M.body1 - 0.025, f1 + s * 0.008] });
+        // P3-025: the row ends' crown lamps glare into a camera looking along the aisle (render only).
+        if ((PACHINKO_GLARE.machines as readonly number[]).includes(i)) glare.push({ id: `pk_face_${isl.id}_${s > 0 ? 'n' : 's'}_${i}`, ...PACHINKO_GLARE.face, color: LAMP_COLORS[(mi + 2) % LAMP_COLORS.length] as number, at: [x, M.body1 - 0.025, f1 + s * 0.02], axis: [0, 0, s] });
         // The data lamp on the top's front edge: a dark box, a red number display, a round lamp on top.
         const dz = row.face - s * (M.lamp.d / 2 + 0.005);
         col([x - M.lamp.w / 2, isl.top, dz - M.lamp.d / 2], [x + M.lamp.w / 2, isl.top + M.lamp.h, dz + M.lamp.d / 2], `data_lamp_${isl.id}`, 'metal');
@@ -485,7 +532,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
       }
       // The end caps: red lacquer panels with a gold edge, a little proud of the row's face.
       for (const [a, b] of [[isl.x0 - 0.006, isl.x0 + M.cap], [isl.x1 - M.cap, isl.x1 + 0.006]] as const) {
-        pbox('lacquer', 0xc02a2a, [a, 0, Math.min(row.face + s * 0.03, row.back)], [b, isl.top, Math.max(row.face + s * 0.03, row.back)]);
+        pbox('lacquer', LK.capTint, [a, 0, Math.min(row.face + s * 0.03, row.back)], [b, isl.top, Math.max(row.face + s * 0.03, row.back)]);
         pbox('metal', 0xd8b050, [a - 0.004, isl.top - 0.05, Math.min(row.face + s * 0.032, row.back)], [b + 0.004, isl.top - 0.02, Math.max(row.face + s * 0.032, row.back)]);
       }
     }
@@ -494,7 +541,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     pbox('steel', 0xb0b4bc, [isl.chimneyX1, isl.top - 0.03, isl.gap0], [isl.x1, isl.top, isl.gap1]);
     pbox('steel', 0x9a9ea6, [isl.chimneyX1 - 0.02, isl.top - 0.06, isl.gap0], [isl.chimneyX1, isl.top, isl.gap1]);
     col([isl.x1 - M.cap, 0, isl.gap0], [isl.x1, isl.top, isl.gap1], `island_${isl.id}_end`, 'metal');
-    pbox('lacquer', 0xa82424, [isl.x1 - M.cap, 0, isl.gap0], [isl.x1, isl.top, isl.gap1]);
+    pbox('lacquer', LK.capGapTint, [isl.x1 - M.cap, 0, isl.gap0], [isl.x1, isl.top, isl.gap1]);
     // In the gap: the ball supply pipe along the north back, its brackets, a coiled cable on the floor.
     pb.cyl('steel', 0x9aa0a8, 0.018, 0.018, isl.x1 - isl.x0 - 0.5, { at: [(isl.x0 + isl.x1) / 2 + 0.2, 1.12, isl.gap1 - 0.03], rot: [0, 0, HALF_PI] }, 10);
     for (let x = isl.x0 + 1.1; x < isl.x1 - 0.3; x += 1.1) pbox('steel', 0x6a6e76, [x - 0.01, 1.08, isl.gap1 - 0.05], [x + 0.01, 1.14, isl.gap1]);
@@ -563,7 +610,7 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     col([x0, 0, st.z0], [x1, st.top, st.z1], `stand_${st.id}`, st.surface);
     if (st.id === 'plush') {
       // A plush display: a lacquered cabinet with a pink felt top, plush toys along its back edge.
-      pbox('lacquer', 0xb02838, [x0, 0, st.z0], [x1, st.top - 0.03, st.z1]);
+      pbox('lacquer', 0x9a5a5c, [x0, 0, st.z0], [x1, st.top - 0.03, st.z1]);
       pbox('cloth', 0xe890b8, [x0 - 0.01, st.top - 0.03, st.z0 - 0.01], [x1 + 0.01, st.top, st.z1 + 0.01]);
       for (let i = 0; i < 3; i++) {
         const z = st.z0 + 0.15 + i * 0.25;
@@ -658,6 +705,65 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     pb.cyl('wood', 0xb89060, 0.012, 0.012, 1.25, { at: [14.6, 0.75, 4.25], rot: [0.12, 0, -0.1] }, 8);
     pb.cyl('paint', 0xc02020, 0.06, 0.06, 0.45, { at: [15.45, 0.42, 11.3] }, 14);
     pb.cyl('metal', 0x2a2a2e, 0.02, 0.025, 0.06, { at: [15.45, 0.68, 11.3] }, 10);
+    // (P3-025: it hangs on a wall bracket: a steel strap round it and the plate it is screwed to.)
+    pbox('steel', 0x6a6e76, [15.5, 0.5, 11.27], [CORRIDOR.x1, 0.56, 11.33]);
+    pb.cyl('steel', 0x6a6e76, 0.064, 0.064, 0.03, { at: [15.45, 0.53, 11.3] }, 14);
+  }
+  // ---- P3-025: the corridor's dressing (it read as bare grey lavender walls): a scuffed green grey wainscot under a rail and
+  // a dark skirting on both walls, a cork notice board with pinned sheets, the electrical panel with its conduit, the staff
+  // time card rack by the office door, a fire bell, a water pipe on brackets under the ceiling. Drawn parts only (no text).
+  {
+    const xw = CORRIDOR.x0;
+    const xe = CORRIDOR.x1;
+    const runs: Array<[number, number, number]> = [
+      [xw, CORRIDOR.z0, STAFF_DOOR.z0 - 0.03],
+      [xw, STAFF_DOOR.z1 + 0.03, PK.z1],
+      [xe, CORRIDOR.z0, STAFF_ROOM.door.z0 - 0.03],
+      [xe, STAFF_ROOM.door.z1 + 0.03, PK.z1],
+    ];
+    for (const [x, z0, z1] of runs) {
+      const out = x === xw ? 1 : -1;
+      const xa = x + Math.min(0, out * 0.012);
+      const xb = x + Math.max(0, out * 0.012);
+      pbox('paint', LK.wainscot, [xa, 0.1, z0], [xb, 1.02, z1]);
+      pbox('paint', 0x1e1c1c, [x + Math.min(0, out * 0.016), 0, z0], [x + Math.max(0, out * 0.016), 0.1, z1]);
+      pbox('wood', 0x6a5440, [x + Math.min(0, out * 0.022), 1.02, z0], [x + Math.max(0, out * 0.022), 1.06, z1]);
+      // Scuffs on the wainscot at trolley height (darker strokes).
+      for (let z = z0 + 0.4; z < z1 - 0.3; z += 0.9 + ((z * 7) % 3) * 0.2) pbox('paint', 0x4a5850, [x + Math.min(0, out * 0.0135), 0.3 + ((z * 11) % 4) * 0.05, z], [x + Math.max(0, out * 0.0135), 0.33 + ((z * 11) % 4) * 0.05, z + 0.18 + ((z * 5) % 3) * 0.05]);
+    }
+    // The notice board on the west wall (cork in a wood frame), four sheets pinned at slight angles, red pins.
+    const nb = { z0: 7.0, z1: 7.9, y0: 1.22, y1: 1.76 };
+    pbox('wood', 0x5a3e2a, [xw, nb.y0 - 0.025, nb.z0 - 0.025], [xw + 0.02, nb.y1 + 0.025, nb.z1 + 0.025]);
+    pbox('cardboard', 0x9a7448, [xw, nb.y0, nb.z0], [xw + 0.026, nb.y1, nb.z1]);
+    const sheets: Array<[number, number, number, number, number]> = [[7.18, 1.6, 0.21, 0.28, 0.05], [7.46, 1.55, 0.21, 0.3, -0.06], [7.72, 1.62, 0.15, 0.2, 0.08], [7.62, 1.36, 0.2, 0.14, -0.03]];
+    for (const [z, y, w, h, r] of sheets) {
+      pb.box('paper', 0xe6e2d6, [0.003, h, w], { at: [xw + 0.0285, y - h / 2 + 0.04, z], rot: [r, 0, 0] });
+      pb.sphere('plastic', 0xc8281f, 0.006, { at: [xw + 0.032, y + 0.03, z] }, 6);
+    }
+    // The electrical panel on the east wall: a grey steel box, its door seam and latch, a conduit up to the ceiling.
+    pbox('enamel', 0x8a8e88, [xe - 0.09, 1.3, 7.2], [xe, 1.92, 7.62]);
+    pbox('steel', 0x5a5e58, [xe - 0.092, 1.33, 7.408], [xe - 0.09, 1.89, 7.412]);
+    pb.box('metal', 0x2a2a2e, [0.012, 0.05, 0.02], { at: [xe - 0.096, 1.6, 7.5] });
+    pb.cyl('steel', 0x8a8e96, 0.016, 0.016, PK.ceiling - 1.92, { at: [xe - 0.045, (PK.ceiling + 1.92) / 2, 7.41] }, 8);
+    // The time card rack by the office door: a steel frame, slots of buff cards, a clock box over it.
+    pbox('steel', 0x9a9ea6, [xe - 0.04, 1.08, 8.7], [xe, 1.56, 9.12]);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) pb.box('paper', i % 3 === 1 ? 0xd8c890 : 0xe4dcc0, [0.003, 0.09, 0.07], { at: [xe - 0.042, 1.18 + i * 0.06, 8.82 + j * 0.19] });
+    pbox('plastic', 0xd8d4c8, [xe - 0.11, 1.62, 8.78], [xe, 1.84, 9.04]);
+    pbox('plastic', 0x1a1a1e, [xe - 0.112, 1.68, 8.82], [xe - 0.11, 1.8, 9.0]);
+    // A fire bell on the west wall by the back exit, its pull box under it.
+    pb.cyl('paint', 0xc02020, 0.07, 0.07, 0.05, { at: [xw + 0.025, 1.95, 10.9], rot: [0, 0, HALF_PI] }, 16);
+    pbox('paint', 0xc02020, [xw, 1.3, 10.83], [xw + 0.04, 1.44, 10.97]);
+    // The water pipe along the east side under the ceiling (over the duct), on brackets.
+    const pz0 = CORRIDOR.z0 + 0.05;
+    pb.cyl('steel', 0xa8aca8, 0.022, 0.022, PK.z1 - pz0, { at: [xe - 0.12, PK.ceiling - 0.16, (pz0 + PK.z1) / 2], rot: [HALF_PI, 0, 0] }, 10);
+    for (let z = pz0 + 0.4; z < PK.z1; z += 1.1) pbox('steel', 0x6a6e76, [xe - 0.14, PK.ceiling - 0.14, z - 0.012], [xe, PK.ceiling - 0.12, z + 0.012]);
+  }
+  // ---- P3-025: the staff room's wall air conditioner (its hum is in the ambience) over the safe, a drain hose down the wall.
+  {
+    pbox('plastic', 0xe0dcd0, [18.2, 2.25, PK.z1 - 0.22], [19.0, 2.53, PK.z1]);
+    pbox('plastic', 0x9a968c, [18.24, 2.27, PK.z1 - 0.224], [18.96, 2.31, PK.z1 - 0.2]);
+    pb.box('plastic', 0x6ad08a, [0.01, 0.006, 0.004], { at: [18.9, 2.47, PK.z1 - 0.222] });
+    pb.cyl('rubber', 0x8a8a84, 0.008, 0.008, 1.3, { at: [19.03, 1.6, PK.z1 - 0.02] }, 6);
   }
   // ---- The staff room door (open into the room), the staff room: the desk, the box, the chair, the cabinet, the safe.
   {
@@ -724,11 +830,13 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     leaf.rotateY(-1.1);
     pb.add('enamel', 0x6a7078, leaf, { at: [E.x1 - 0.02, 0, PK.z1 + T + 0.03] });
     pb.add('clay', 0xa04a34, new THREE.BoxGeometry(0.2, 0.06, 0.1), { at: [E.x1 + 0.3, 0.03, PK.z1 + T + 0.45], rot: [0, 0.4, 0] });
+    // P3-025: a chequered steel threshold plate on the sill (it rings underfoot: the metal foley spot).
+    pbox('steel', 0x8a8e94, [E.x0 + 0.03, 0, PK.z1 - 0.02], [E.x1 - 0.03, 0.004, PK.z1 + T + 0.02]);
     // Outside: a strip of wet alley floor and a cold wall a metre out (no void through the door).
     tbox([E.x0 - 0.6, -0.1, PK.z1 + T], [E.x1 + 1.4, 0, PK.z1 + T + 1.2], lino, 'alley_step', 'concrete');
     tbox([E.x0 - 0.6, -0.1, PK.z1 + T + 1.2], [E.x1 + 1.4, 2.6, PK.z1 + T + 1.4], cream, 'alley_wall', 'concrete');
-    col([E.x0 - 0.6, 0, PK.z1 + T], [E.x0 - 0.4, 2.6, PK.z1 + T + 1.2], 'alley_side_w');
-    col([E.x1 + 1.2, 0, PK.z1 + T], [E.x1 + 1.4, 2.6, PK.z1 + T + 1.2], 'alley_side_e');
+    col([E.x0 - 0.6, 0, PK.z1 + T], [E.x0 - 0.4, 2.6, PK.z1 + T + 1.2], 'alley_side_w', 'concrete');
+    col([E.x1 + 1.2, 0, PK.z1 + T], [E.x1 + 1.4, 2.6, PK.z1 + T + 1.2], 'alley_side_e', 'concrete');
   }
 
   // ---- The tin duct (route B): floor, walls and roof with flanged joints, hung on rods; open at both ends. The conduit
@@ -745,8 +853,10 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     col([D.x0, yF, zB], [D.x1, yR, zB + D.t], 'duct_wall_n', 'metal');
     // Galvanised sheet: the painted metal surface (the brushed steel grain read as bark at rat height inside it).
     const tin = 0x8a929c;
-    // (The floor darker: the tunnel framing's fill sits low over it.)
-    pbox('enamel', 0x5e666e, [D.x0, yF - D.t, zA - D.t], [D.x1, yF, zB + D.t]);
+    // (The floor dark matte paint: the tunnel framing's fill sits 7 cm over it and burned a white pool into the enamel.)
+    pbox('paint', 0x3e4448, [D.x0, yF - D.t, zA - D.t], [D.x1, yF, zB + D.t]);
+    // Dust and lint along the floor's edges (where the draught leaves it).
+    for (let x = D.x0 + 0.3; x < D.x1 - 0.2; x += 0.7) for (const z of [zA + 0.012, zB - 0.012]) pb.box('paper', 0x6a645c, [0.22 + ((x * 7) % 3) * 0.06, 0.002, 0.018], { at: [x + ((x * 13) % 5) * 0.03, yF + 0.001, z] });
     pbox('enamel', 0x7e868e, [D.x0, yR, zA - D.t], [D.x1, yR + D.t, zB + D.t]);
     pbox('enamel', tin, [D.x0, yF, zA - D.t], [D.x1, yR, zA]);
     pbox('enamel', tin, [D.x0, yF, zB], [D.x1, yR, zB + D.t]);
@@ -826,12 +936,27 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     practicals.push({ light: p, lightBase: l.cd, minOn: 1 });
     return p;
   };
-  spot([4.0, PK.ceiling - 0.05, 1.8], [4.0, 0, 2.2], LIGHTS.hall);
-  spot([9.0, PK.ceiling - 0.05, 1.8], [9.0, 0, 2.2], LIGHTS.hall);
-  spot([4.0, PK.ceiling - 0.05, 6.0], [4.0, 0, 6.0], LIGHTS.hall);
-  spot([9.0, PK.ceiling - 0.05, 6.0], [9.0, 0, 6.0], LIGHTS.hall);
-  spot([6.5, PK.ceiling - 0.05, 10.4], [6.5, 0, 10.2], LIGHTS.hallBack);
-  spot([12.2, PK.ceiling - 0.05, 3.4], [12.8, 0.9, 3.9], LIGHTS.prize);
+  // P3-025: each hall downlight's cone in the smoke under the ceiling (volumes, render only: they follow the light).
+  const volumes: LightVolume[] = [];
+  const hallSpots: Array<[V3, V3, typeof LIGHTS.hall | typeof LIGHTS.hallBack]> = [
+    [[4.0, PK.ceiling - 0.05, 1.8], [4.0, 0, 2.2], LIGHTS.hall],
+    [[9.0, PK.ceiling - 0.05, 1.8], [9.0, 0, 2.2], LIGHTS.hall],
+    [[4.0, PK.ceiling - 0.05, 6.0], [4.0, 0, 6.0], LIGHTS.hall],
+    [[9.0, PK.ceiling - 0.05, 6.0], [9.0, 0, 6.0], LIGHTS.hall],
+    [[6.5, PK.ceiling - 0.05, 10.4], [6.5, 0, 10.2], LIGHTS.hallBack],
+  ];
+  for (const [from, at, l] of hallSpots) {
+    const light = spot(from, at, l);
+    const d = new THREE.Vector3(at[0] - from[0], at[1] - from[1], at[2] - from[2]).normalize();
+    volumes.push({ id: `pk_hall_${from[0]}_${from[2]}`, ...PACHINKO_VOLUMES.hall, from: [from[0], from[1] - 0.02, from[2]], dir: [d.x, d.y, d.z], light, lightBase: l.cd });
+  }
+  {
+    const from: V3 = [12.2, PK.ceiling - 0.05, 3.4];
+    const at: V3 = [12.8, 0.9, 3.9];
+    const light = spot(from, at, LIGHTS.prize);
+    const d = new THREE.Vector3(at[0] - from[0], at[1] - from[1], at[2] - from[2]).normalize();
+    volumes.push({ id: 'pk_prize', ...PACHINKO_VOLUMES.prize, from: [from[0], from[1] - 0.02, from[2]], dir: [d.x, d.y, d.z], light, lightBase: LIGHTS.prize.cd });
+  }
   // Its reach stops short of the duct (a light without shadows leaks through the duct's sheet: a cold spot inside it).
   point([14.9, PK.ceiling - 0.25, 5.8], LIGHTS.corridor);
   point([18.95, DESK.top + 0.32, 9.2], LIGHTS.desk);
@@ -895,11 +1020,31 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   sm('paper_ball', 17.0, 0, 8.4, 0.9);
   sm('steel_ball', 14.8, 0, 9.1, 0);
   // Inside the duct: lint and a rubber band blown in from the hall, a ball a player flicked up there long ago.
-  sm('paper_scrap', 13.2, DUCT.floor, 8.22, 0.7);
+  sm('paper_scrap', 13.2, DUCT.floor, 8.22, 0.7, 0x8a847a);
   sm('rubber_band', 14.4, DUCT.floor, 8.38, 1.3);
   sm('steel_ball', 15.1, DUCT.floor, 8.46, 0);
+  // P3-025: players' ball cups (amber scoops heaped with balls) left on the ledges, one knocked over on the carpet; more
+  // receipts (the prize slips) and butts by the stools.
+  for (const [isl, i, north] of [[ISLAND_A, 2, false], [ISLAND_A, 9, true], [ISLAND_B, 4, false], [ISLAND_B, 12, false], [ISLAND_B, 10, true]] as const) {
+    const z = north ? isl.zN + 0.08 : isl.zS - 0.08;
+    sm('ball_cup', machineX(isl, i) - 0.16, MACHINE.ledge.top, z, i * 0.7);
+  }
+  smalls.push({ id: 'ball_cup', pos: [7.42, 0.033, 2.66], yaw: 1.1, rot: [0, 0, HALF_PI] });
+  for (const [x, z] of [[7.5, 2.58], [7.55, 2.71], [7.6, 2.63]] as const) sm('steel_ball', x, 0, z, 0);
+  for (const [x, z, yaw] of [[2.2, 5.6, 0.3], [8.3, 9.55, 1.7], [10.1, 2.7, 2.4], [12.0, 1.1, 0.9]] as const) sm('paper_scrap', x, 0, z, yaw);
+  for (const [x, z] of [[4.75, 6.75], [8.65, 2.68], [2.55, 9.4], [10.4, 9.35]] as const) sm('cigarette_butt', x, 0, z, x * 3.3);
+  // Reacting clutter (P2B-029): the carpet's coins, caps, butts, receipts and bands move when the rat brushes them (the ones on
+  // the ledges, the island tops and in the duct stay put in the batch); dropped change by the prize counter, receipts by the
+  // entrance.
+  const onFloor = smalls.filter((p) => p.pos[1] === 0);
+  const loose = splitClutter(onFloor);
+  const clutterPlaced = [...loose.reactive, ...clutterCluster('pk_coins', 'coins', [11.62, 0, 1.55]), ...clutterCluster('pk_receipts', 'receipts', [4.25, 0, 1.05], 0.09)];
+  const clutterSet = new ClutterSet(propKit, clutterPlaced, { seed: 'pachinko' });
+  for (const g of clutterSet.groups.values()) root.add(g);
+  disposers.push(() => clutterSet.dispose());
+  const inBatch = [...smalls.filter((p) => p.pos[1] !== 0), ...loose.rest];
   const batch = new PropBatch(propKit, { origin: [-2, -2], cell: 22 });
-  batch.placeAll([...place, ...smalls]);
+  batch.placeAll([...place, ...inBatch]);
   const props = batch.build();
   root.add(props.group);
   disposers.push(() => props.dispose());
@@ -920,6 +1065,13 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     d('decal_cigarette_butts', 7.0, 6.65, 2.2, 0.45),
     d('decal_grime_smudge', 1.0, 8.0, 0.8, 0.8),
     d('decal_grime_smudge', 11.7, 1.5, 2.0, 0.6),
+    // P3-025: an ashtray knocked off a ledge, gum trodden into the carpet, a crumpled receipt; the mop's wet streaks on the
+    // corridor's lino by its bucket (the water foley spot).
+    d('decal_ashtray_spill', 9.15, 2.62, 0.7, 0.4),
+    d('decal_gum_spots', 5.6, 6.3, 1.2, 0.6),
+    d('decal_gum_spots', 10.6, 10.0, 2.6, 0.5),
+    d('decal_receipt_crumpled', 12.0, 1.55, 0.4, 0.3),
+    d('decal_mop_streaks', 14.85, 4.75, 0.1, 0.75),
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
@@ -988,16 +1140,24 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     [[17.5, 1.2, 8.0], { color: 0xffc078, intensity: 0.9, distance: 2.4, decay: 1.7 }],
     // The hall's upper half: the ceiling panels' spill on the ceiling and the walls' top, warm over the aisles.
     // (A fill is not shadowed: none may reach into the duct, or its sheet glows from inside.)
-    ...([[2.5, 1.8], [2.5, 6.0], [2.5, 10.4], [6.5, 1.8], [6.5, 6.0], [6.5, 10.6], [10.5, 1.8], [10.5, 4.6]] as const).map(([x, z]): readonly [V3, BakeFill] => [[x, 2.9, z], { color: 0xffe8d0, intensity: 1.6, distance: 3.2, decay: 1.6 }]),
+    ...([[2.5, 1.8], [2.5, 6.0], [2.5, 10.4], [6.5, 1.8], [6.5, 6.0], [6.5, 10.6], [10.5, 1.8], [10.5, 4.6]] as const).map(([x, z]): readonly [V3, BakeFill] => [[x, 2.9, z], { color: 0xffe8d0, intensity: 3.2, distance: 3.2, decay: 1.6 }]),
+    // P3-025: over the island tops (route B's sprint, the data lamps): the machines' warm spill up onto the ceiling and the
+    // top's steel. Island B's stop 2 m short of the duct's mouth.
+    ...([[3.5, 4.0], [6.5, 4.0], [9.5, 4.0], [3.5, 8.0], [6.5, 8.0], [8.6, 8.0]] as const).map(([x, z]): readonly [V3, BakeFill] => [[x, 2.25, z], { color: 0xffd0b0, intensity: 1.3, distance: 2.0, decay: 1.6 }]),
     // Along the walls (glitter panels) at eye height: a little magenta from the machines.
     [[0.6, 1.4, 6.0], { color: 0xd070d0, intensity: 1.0, distance: 2.6, decay: 1.7 }],
     [[13.4, 1.0, 11.0], { color: 0x60c8ff, intensity: 1.0, distance: 2.2, decay: 1.7 }],
     // Route A's cable line over the staff walkway and its sleeve (the wall and the door frame round it), the corridor side.
-    [[13.5, 2.1, 5.35], { color: 0xffd8b0, intensity: 1.5, distance: 1.8, decay: 1.6 }],
+    [[13.5, 2.1, 5.35], { color: 0xffd8b0, intensity: 3.0, distance: 2.2, decay: 1.6 }],
+    [[13.7, 2.3, 4.9], { color: 0xffd0b0, intensity: 1.6, distance: 1.6, decay: 1.6 }],
     [[14.9, 2.1, 5.35], { color: 0xd8e8f0, intensity: 1.0, distance: 1.6, decay: 1.6 }],
     // Route B's conduit by the duct's mouth (the ceiling and the duct's underside over island B's east end).
-    [[10.6, 2.3, 7.5], { color: 0xffd8b0, intensity: 1.3, distance: 1.6, decay: 1.6 }],
+    [[10.6, 2.3, 7.5], { color: 0xffd8b0, intensity: 2.0, distance: 1.6, decay: 1.6 }],
+    [[10.5, 2.2, 11.4], { color: 0xffc8a0, intensity: 1.6, distance: 2.4, decay: 1.6 }],
     [[6.5, 1.4, 11.5], { color: 0xffc060, intensity: 1.0, distance: 2.6, decay: 1.7 }],
+    // P3-025: the service gaps (render only: the gem keeps them dark): the machines' colour leaking through the back seams,
+    // dim, so the steel backs and the end caps read instead of a black slot.
+    ...ISLANDS.flatMap((isl) => [2.6, 4.4, 6.2, 8.0, 9.8].flatMap((x): Array<readonly [V3, BakeFill]> => [0.6, 1.3].map((y) => [[x, y, (isl.gap0 + isl.gap1) / 2], { color: 0xe0b0c8, intensity: 1.5, distance: 1.6, decay: 1.7 }]))),
   ];
   for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'pk_bake_fill');
 
@@ -1024,6 +1184,19 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     const s = near.s + (fwd ? -behind.dist : behind.dist);
     return { yaw: near.yaw, halfWidth: DUCT.half, side: near.side, heading, rail: pathPointAt(ductPath, s) };
   };
+
+  // ---- P3-025: cigarette smoke curling off three ashtrays on the ledges (steam pool, one draw, lit by the lights).
+  const ashAt = (isl: Island, i: number, out: 1 | -1): V3 => [machineX(isl, i) + 0.2, MACHINE.ledge.top + 0.03, (out < 0 ? isl.zS : isl.zN) + out * 0.085];
+  const steam: SteamEmitter[] = [
+    { id: 'pk_ash_a_s3', pos: ashAt(ISLAND_A, 3, -1), count: 6, period: 5.2, rise: 0.55, drift: [0.05, 0, -0.06], spread: 0.01, size: [0.025, 0.22], opacity: 0.16, albedo: 0xb8bcc4 },
+    { id: 'pk_ash_b_s9', pos: ashAt(ISLAND_B, 9, -1), count: 6, period: 5.6, rise: 0.6, drift: [-0.04, 0, -0.05], spread: 0.01, size: [0.025, 0.24], opacity: 0.15, albedo: 0xb8bcc4 },
+    { id: 'pk_ash_b_n5', pos: ashAt(ISLAND_B, 5, 1), count: 6, period: 5.0, rise: 0.5, drift: [0.03, 0, 0.06], spread: 0.01, size: [0.025, 0.2], opacity: 0.15, albedo: 0xb8bcc4 },
+  ];
+  // ---- P3-025: foley only floor patches: the back exit's steel threshold plate rings, the mop's wet streaks splash.
+  const foleySpots: FoleySpot[] = [
+    { x: BACK_EXIT_X, z: PK.z1 + T / 2, rx: (BACK_EXIT.x1 - BACK_EXIT.x0) / 2 - 0.03, rz: T / 2 + 0.02, surface: 'metal' },
+    { x: 14.85, z: 4.75, rx: 0.32, rz: 0.22, yaw: 0.1, surface: 'water' },
+  ];
 
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
     lampScale = look.lighting.practicals;
@@ -1059,11 +1232,21 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     indoor: true,
     env: 'interior',
     exposureBoost: LK.exposureBoost,
+    // P3-025: the hall's ambient under an indoor room's (the gem reads it; set with the lamps, see PACHINKO_LOOK.ambient).
+    ambientScale: LK.ambient,
     aoScale: LK.aoScale,
     look: LK.look,
     bakeLook: LK.bake,
     reverb: 'arcade',
     lightMotion: motion,
+    // P3-025 look and life (render only): smoke in the downlights, glare on the row ends' crowns, ashtray smoke, moths at the
+    // propped back exit's exit sign (they come in from the alley), the carpet's reacting clutter, the foley spots.
+    volumes,
+    glare,
+    steam,
+    creatures: { moths: [{ id: 'pk_exit_moths', at: [BACK_EXIT_X, BACK_EXIT.h + 0.15, PK.z1 - 0.1], radius: 0.24, count: 6, size: 0.03, lit: 0xc8f0d0, min: [BACK_EXIT_X - 0.5, BACK_EXIT.h - 0.05, PK.z1 - 0.6], max: [BACK_EXIT_X + 0.5, BACK_EXIT.h + 0.42, PK.z1 - 0.08] }] },
+    clutter: clutterSet,
+    foleySpots,
     update,
     debugCommand: (cmd) => {
       if (cmd === 'pachinkoSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);

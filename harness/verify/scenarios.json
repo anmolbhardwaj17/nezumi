@@ -3434,7 +3434,7 @@
      "timeout": 420000
     }
    ],
-   "_note": "P2B-018: region ambience. Each Chapter 1 region variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley heavy rain; the pipe) lists its expected sources, every one in range plays, rain loops at the weather's rain level (0, 0.6, 1.0 +-0.1); the meter with only ambience between -45 and -18 dBFS (a table), no bare silence over 4 s. 120 s of sim in shotengai west: 2 or more trains and 3 other one-shots, intervals in range, the rumble swell 8 to 14 s. No frame's audio part over 40 ms; a pipe trip keeps the 100 ms frame rule."
+   "_note": "P2B-018: region ambience. Each Chapter 1 region variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley heavy rain; the pipe; P3-025 the pachinko hall and its staff room at night) lists its expected sources, every one in range plays, rain loops at the weather's rain level (0, 0.6, 1.0 +-0.1); the meter with only ambience between -45 and -18 dBFS (a table), no bare silence over 4 s. 120 s of sim in shotengai west: 2 or more trains and 3 other one-shots, intervals in range, the rumble swell 8 to 14 s. No frame's audio part over 40 ms; a pipe trip keeps the 100 ms frame rule."
   },
   {
    "name": "audio_music_audible",
@@ -11331,6 +11331,113 @@
     }
    ],
    "_note": "P3-024: the Golden Dragon at night, 8 rat height views with the real follow camera (pk_view_entrance, pk_view_rows, pk_view_service_gap, pk_view_island_tops, pk_view_prize_counter, pk_view_staff_corridor, pk_view_staff_desk, pk_view_duct). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat in a hall view, a listed anchor is missing, the roar does not mask the hall or masks the staff room, or the machine lamps do not hold steady with the no flashing setting. Logs a ball spill bench in the parlour (the P3-009 hitch recheck)."
+  },
+  {
+   "name": "pachinko_look",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/pachinko_look.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-025 pachinko look and sound pass (Medium, night clear): the light gem at the parlour's stealth stations on one held step (logged `gem <dark|lit|route> <station> <value>`, summary.gems): FAILS when a dark spot (service gaps, under the stools, behind the counter, the corridor, the staff room, the duct, the cabinet top, the back exit) reads 0.15 or more or a lit lane (the aisles under the downlights, the prize stands, the desk lamp) 0.35 or less. The roar matches the masking: the heard roar (distance and occlusion) 0.25 or more at every masked hall station, at most a third of that in the unmasked staff room, which plays its own bed and the AC. Ten rat height shots with the visual clock held: pk_look_entrance, _aisle (smoke in the downlights), _glare, _gap, _cable, _top, _duct, _corridor, _exit (moths), _desk."
+  },
+  {
+   "name": "pachinko_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "pachinko",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'pachinko'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view east down the middle aisle: both islands' lit faces, the smoke in the downlights, the back wall */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [1.3, 0, 6.0], yaw: 1.5708, pitch: 0.1 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "pachinko_medium_dpr2"
+    }
+   ],
+   "_note": "P3-025 perf: the Golden Dragon at Medium, DPR 2, a pinned rat height view east down the middle aisle (both islands' 64 machine faces, the downlight volumes, the glare). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "pachinko_high_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "high",
+   "dpr": 2,
+   "budgetMB": 384,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "pachinko",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'pachinko'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view east down the middle aisle: both islands' lit faces, the smoke in the downlights, the back wall */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [1.3, 0, 6.0], yaw: 1.5708, pitch: 0.1 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "pachinko_high_dpr2"
+    }
+   ],
+   "_note": "P3-025 perf: the Golden Dragon at High, DPR 2, a pinned rat height view east down the middle aisle (both islands' 64 machine faces, the downlight volumes, the glare). Budgets: 45 fps, under 500 draw calls, under 1.0 M triangles, 384 MB; the stable perf.gpuCost.ms at most 10.5 ms (TECH 'Lighting standard (P2B)')."
   },
   {
    "name": "region_leak_pachinko",

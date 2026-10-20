@@ -6,6 +6,11 @@ import { initRapier } from '../../../physics/rapier';
 import { PhysicsWorld } from '../../../physics/world';
 import { QUALITY_PRESETS } from '../../../render/quality';
 import { flashStats } from '../../../render/flicker';
+import { validateVolume, VOLUME_MAX_REGION } from '../../../render/volumes';
+import { validateGlare } from '../../../render/glare';
+import { STEAM_MAX_EMITTERS } from '../../prefabs/steam';
+import { conditionsMatch, liveLoops, LOOP_CAP, regionAmbience } from '../../../audio/ambienceData';
+import { boxBedGain, sourceDistance } from '../../../audio/ambience';
 import { lightMotionCalm } from '../../../render/lightMotion';
 import { maskingAt } from '../../../actors/ai/hearing';
 import { chimneyKicks } from '../../../actors/player/wallKick';
@@ -253,5 +258,64 @@ describe('pachinko: the roar, the ball boxes, the human nav', () => {
     } finally {
       nav.dispose();
     }
+  });
+});
+
+describe('pachinko look and sound pass (P3-025)', () => {
+  it('every collider has a foley surface (floors, tops, ledges, props)', () => {
+    const bare = built.colliders.filter((c) => !c.surface).map((c) => c.tag ?? '?');
+    expect(bare).toEqual([]);
+  });
+
+  it('the look and life data is valid and inside the caps', () => {
+    const vols = built.volumes ?? [];
+    expect(vols.length).toBe(6);
+    expect(vols.length).toBeLessThanOrEqual(VOLUME_MAX_REGION);
+    for (const v of vols) expect(validateVolume(v), v.id).toEqual([]);
+    const glare = built.glare ?? [];
+    expect(glare.length).toBeGreaterThanOrEqual(4);
+    for (const g of glare) expect(validateGlare(g), g.id).toEqual([]);
+    expect((built.steam ?? []).length).toBeLessThanOrEqual(STEAM_MAX_EMITTERS);
+    const moths = built.creatures?.moths ?? [];
+    expect(moths.length).toBe(1);
+    for (const m of moths) for (let k = 0; k < 3; k++) {
+      expect(m.at[k]).toBeGreaterThanOrEqual((m.min as number[])[k] as number);
+      expect(m.at[k]).toBeLessThanOrEqual((m.max as number[])[k] as number);
+    }
+    expect(built.clutter).toBeDefined();
+    expect(built.ambientScale).toBeLessThan(1);
+    // Foley spots lie on built floors (the back exit sill and the corridor's lino).
+    for (const f of built.foleySpots ?? []) expect(ground(f.x, f.z, 0), `${f.surface} ${f.x},${f.z}`).not.toBeNull();
+  });
+
+  it('the roar bed matches the masking: full over every roar zone, gone in the staff room; 3 to 6 spots, under the loop cap', () => {
+    const a = regionAmbience('pachinko');
+    expect(a).not.toBeNull();
+    const amb = a as NonNullable<typeof a>;
+    const roar = amb.beds.find((b) => b.id === 'sfx_amb_pachinko');
+    expect(roar).toBeDefined();
+    const r = roar as NonNullable<typeof roar>;
+    expect(r.box).toBeDefined();
+    const g = (p: Vec3Tuple): number => boxBedGain(sourceDistance(r, p), r.radius);
+    const zones = built.masking ?? [];
+    // Every masked point in the hall hears the bed at full gain (the box is the hall), so does each zone's centre.
+    for (let x = 0.2; x < 14; x += 0.9) for (let z = 0.2; z < 12; z += 0.9) for (const y of [0.1, 1.7]) {
+      const p: Vec3Tuple = [x, y, z];
+      if (maskingAt(zones, p) < 1) expect(g(p), p.join(',')).toBe(1);
+    }
+    for (const z of zones) expect(g(z.center), z.id).toBe(1);
+    // The staff room (unmasked) hears none of it (its own quiet bed and the AC instead).
+    for (const p of [[16.0, 0, 9.0], [17.5, 0, 9.0], [18.3, 0.72, 9.0], [19.4, 1.8, 8.3], [16.5, 2.65, 8.3]] as Vec3Tuple[]) {
+      expect(maskingAt(zones, p), p.join(',')).toBe(1);
+      expect(g(p), p.join(',')).toBe(0);
+    }
+    for (const weather of ['clear'] as const) {
+      const spots = amb.spots.filter((s) => conditionsMatch(s.when, s.low, { time: 'night', weather, low: false })).length;
+      expect(spots).toBeGreaterThanOrEqual(3);
+      expect(spots).toBeLessThanOrEqual(6);
+      expect(liveLoops(amb, { time: 'night', weather, low: false }).length).toBeLessThanOrEqual(LOOP_CAP.normal);
+      expect(liveLoops(amb, { time: 'night', weather, low: true }).length).toBeLessThanOrEqual(LOOP_CAP.low);
+    }
+    expect(amb.oneShots.length).toBeGreaterThanOrEqual(2);
   });
 });

@@ -218,6 +218,16 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - Light only from above and from the Dobu-kai: the entrance grate's cold street light on the landing, a second grate's shaft slanting onto the water where Gonzo rises (it catches his face and the gold tooth), and one lighter burning in a wire cage on the junk wall, the only warm thing. Teal grade from the den kitchen pipe's (`storm_drains/night/*`); the black water mirrors the lamps softly and shows ripples only where light falls on it.
 - Readability: the five `storm_drains_entrance_views` shots read 0.10 to 0.16 mean (22 to 47 percent near black) at night in rain.
 
+### Golden Dragon pachinko parlour (night, clear; look and sound P3-025)
+
+- A gold and red hall in cigarette smoke under a low warm ceiling: two islands of bright pixel machines (each a lit playfield, a screen, side strips and a crown lamp that flash on the machine flicker, under 3 Hz), red stools, a swirled red carpet, glitter walls with a chrome band. The downlights over the aisles stand as soft cones in the smoke (volumes), the row ends' crown lamps glare a little into a camera looking along a row, thin smoke curls off the ashtrays on the ball tray ledges. Small things everywhere at rat height: lost balls, amber ball cups heaped with balls (one knocked over), coins, butts, receipts, gum in the carpet; the carpet's loose ones move when the rat brushes them.
+- Dark against lit: the aisles under the downlights are the lit lanes (gem over 0.35); the service gaps, under the stools between the lamps, behind the counter, the corridor, the staff room's floor and the duct are dark (under 0.15). The hall's ambient is lower than an indoor room's (`ambientScale` 0.6) so the contrast reads in the gem; the frame is lifted by render numbers only (exposure, bake fills on the ceiling, the island tops and the gaps).
+- The red end caps are deep oxblood lacquer (a dark tint over the red lacquer), never a saturated red sheet. The service gap reads as steel backs in a dim pink spill from the machines' seams.
+- Back of house is cold and plain: the corridor's cold tube, a scuffed green grey wainscot under a wood rail, a cork notice board, the electrical panel, the time card rack, a fire bell, the water pipe; the bagman's office is the one warm pool (the green desk lamp), a wall air conditioner over the safe. Moths circle the green exit sign over the propped back door.
+- Grade `pachinko/night/*`: saturation 1.06, contrast 1.1, a light magenta shadow (0.035: more lifts the service gap's near black past the rule), a warm gold top.
+- Sound: the roar fills the hall exactly where it masks (a box bed), the jingles sit along the aisles at the machine faces and the walls muffle them; payouts clatter, a jackpot bell now and then, tokens clink at the counter. Through the staff door the corridor still hears the roar; the office has its own quiet room tone, the AC and the duct's draught.
+- Readability: the ten `pachinko_look` shots read 0.08 to 0.25 mean; route B's chimney shots are the darkest (about 0.09 to 0.13, about 60 percent near black).
+
 ## UI
 
 - Dark ink panels with thin neon-cyan borders, slight scanline texture, bone-colored text.

@@ -12,7 +12,7 @@ import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { materialPrograms } from './materialPrograms';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
-import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
+import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, scaleAmbient, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
 import { atmosphereClock, atmosphereInfo, atmospherePin, atmosphereSetsIn, updateAtmosphere } from './atmosphere';
 import { updateHazardViews } from '../world/hazards/hazardView';
@@ -40,6 +40,13 @@ export interface SceneLookSetup {
    * key, never the exposure, so this cannot make the rat easier to see). The den uses it to clear the readability WARN line.
    */
   exposureBoost?: number;
+  /**
+   * P3-025: factor on the hemisphere (ambient) light at night, dusk and dawn. NOT render only: the light gem's ambient floor
+   * is the hemisphere (`ambientFromLook`), so this is a light the gem reads, set with the region's lamps (TECH "New region
+   * checklist" step 1), never in a later look pass. The pachinko hall is lit by its lamps and machines, so its corners and
+   * service gaps fall darker than an indoor room's floor (0.195).
+   */
+  ambientScale?: number;
   /**
    * Region rim light at night (render only, like the exposure): a colour for the follow rim light and a factor on its
    * intensity. The den's candle rim (P2-114): Haru gets a warm edge from behind instead of the street's cool one.
@@ -436,6 +443,7 @@ export class RenderSystem {
   private lookFor(variant: RegionVariant, setup: SceneLookSetup | null): ResolvedLook {
     let look = resolveLook(variant);
     if (setup?.indoor) look = indoorLook(look);
+    look = scaleAmbient(look, setup?.ambientScale);
     const boost = setup?.exposureBoost;
     if (boost && boost !== 1 && variant.time !== 'day') look = { ...look, lighting: { ...look.lighting, exposure: look.lighting.exposure * boost } };
     const rim = setup?.rim;
