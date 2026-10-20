@@ -9,6 +9,9 @@ function fakeView(): LoadingView & { shows: number[] } {
   const v = {
     root: null as unknown as HTMLElement,
     visible: false,
+    get covering() {
+      return v.visible;
+    },
     shownAt: null as number | null,
     shows: [] as number[],
     show(_info: unknown, fadeMs: number) {

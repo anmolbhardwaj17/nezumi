@@ -4,6 +4,7 @@ import type { GlyphSource } from '../glyphs/context';
 import { renderPromptText } from '../glyphs/draw';
 import { promptTextLabel } from '../glyphs/promptText';
 import { inkBackdrop } from './inkScreen';
+import { loadingCoversPlay, type LoadingPhase } from './policy';
 import { createLogo } from '../logo/logo';
 import type { Tip } from './tips';
 
@@ -18,6 +19,8 @@ export interface LoadingInfo {
 export interface LoadingView {
   readonly root: HTMLElement;
   readonly visible: boolean;
+  /** P3-042: fading in or up (a load runs); false while hidden and during the fade out over the started game. */
+  readonly covering: boolean;
   /** performance.now() when it last became visible (null while hidden). */
   readonly shownAt: number | null;
   /** Shows it: with a fade of `fadeMs` (0 is a cut). Resolves at once; the fade runs on the compositor. */
@@ -69,7 +72,7 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
   let glyphLabels: string[] = [];
   let image: string | null = null;
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
-  let phase: 'hidden' | 'in' | 'up' | 'out' = 'hidden';
+  let phase: LoadingPhase = 'hidden';
 
   const drawTip = (): void => {
     promptKey = deps.glyphs.promptKey;
@@ -84,6 +87,9 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
     root,
     get visible() {
       return phase !== 'hidden';
+    },
+    get covering() {
+      return loadingCoversPlay(phase);
     },
     get shownAt() {
       return shownAt;

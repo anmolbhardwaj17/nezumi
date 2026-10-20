@@ -119,3 +119,22 @@ describe('AudioBus', () => {
     expect(bus.volume('sfx')).toBe(0);
   });
 });
+
+describe('ambience prepare in the build hook (P3-043)', () => {
+  it('synthesizes the region placeholder loops and one-shot takes before any voice starts, one a slice', async () => {
+    const { placeholderCount, placeholderLoop } = await import('./placeholders');
+    const loops = ['sfx_amb_p3043_rain_test', 'sfx_amb_p3043_hum_test', 'sfx_amb_p3043_rain_test'];
+    const before = placeholderCount();
+    let slices = 0;
+    const bus = new AudioBus({ urlFor: (id) => (id === 'sfx_amb_p3043_file_test' ? 'assets/audio/x.mp3' : null), context: () => null });
+    await bus.prepareAmbience([...loops, 'sfx_amb_p3043_file_test'], ['sfx_drip_p3043_test'], async () => void slices++);
+    // Two new loops (the duplicate once, the delivered file never), each a slice; the drip take is one more.
+    expect(placeholderCount() - before).toBe(2);
+    expect(slices).toBe(3);
+    // Already made: the voice start finds the same samples (no second synthesis).
+    const a = placeholderLoop('sfx_amb_p3043_rain_test');
+    await bus.prepareAmbience(['sfx_amb_p3043_rain_test'], []);
+    expect(placeholderLoop('sfx_amb_p3043_rain_test')).toBe(a);
+    expect(placeholderCount() - before).toBe(2);
+  });
+});

@@ -135,6 +135,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Region swaps/loading: swaps hold the last frame (`FreezeFrame`); shots wait for `#freeze-frame` (`settleFade`). The new region's first step runs in its own task: never pre-run a pose. The loading screen is up before a region load. Timing policy checks assert the decision record, never wall ms. UI holds use drawn frames (`FrameHold`). Debug input box: `input=1`. (detail: knowledge_archive.md ui-region-swaps)
 - Title art: no 1 px repeating gradient over an image; use `src/ui/keyart.ts`. Fonts: `@fontsource/noto-sans-jp/japanese-<weight>.css` only. Wrap localStorage in try/catch. Logo: `createLogo` (src/ui/logo); the h1 needs `align-self: stretch`; distinct mask ids per logo. (detail: knowledge_archive.md ui-title-logo)
 - A HUD element placed with an inline transform must never use a keyframe that animates transform: it sits at 0,0 while the animation runs (`.hud-health` uses opacity only).
+- P3-042: the pause refuses only while the loading screen covers play (loading.covering: phase in or up); its 320 ms fade out runs over the started mission. Stage it with ui('loadingDemo',{hide:true,fadeMs}).
 
 ## Missions, dialogue and autopilot
 - Game state goes through `Game` (src/core/game.ts); fixed step logic via `game.addSystem`, never `performance.now()`. `ObjectiveGraph` delivers events after the call settles: save checkpoints from a listener. `debug.startMission(id, {checkpoint})` is 1-based. `LinkTrigger` primes on its first update after a load; arriving on a link disarms it until 0.6 m away. (detail: knowledge_archive.md mission-game-state)
@@ -160,6 +161,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - An ambience id containing "drain" gets the simmer placeholder even with "rain" or "chatter" in it (placeholders.ts RULES order): choose ids by the placeholder you want.
 - Fight and rival chase music (P3-022): bus `fight:start`/`fight:end` and `chase:start`/`chase:end` (not AI states) drive moods fight and rival_chase; they hold 4 s after the last end. Stage with region('fight', {on, kind, id, outcome}); read `audio('state').music.combat`. The fight layer exists only after a mission's first fight; Chapter 2+ missions prefetch combat stems, Chapter 1 renders them on first use (~0.5 s).
 - A bed with `box` in ambience.json fills that box at full gain and fades over `radius` outside: use it when a roar must match a masking area. Positioned spots inside a collider are fully occluded: put them at the faces.
+- P3-043: ambience placeholder loops and one-shot takes are synthesized in a region build hook (AudioBus.prepareAmbience); a voice start only copies samples. Judge a long stem slice or piece with audio('retimePiece',{id,index}) (same work timed again), never wall ms alone.
 
 ## Verify and scripts
 - `npm run build` runs `tsc --noEmit` first: a type error under `src/` stops the build, and with output piped to /dev/null later shots use the old dist. Check for "built in". `shoot.mjs` serves `dist/` (public/ first): `--eval` is split on `;;`; `--script` runs before `--eval` and `--region`; `--no-build` serves the old dist. After `snapshot.mjs`, rebuild in .worktrees/verify before `--no-build` (P2-180). (detail: knowledge_archive.md verify-build-shoot)
@@ -178,6 +180,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - volumecheck.mjs overwrites harness/look_proof/volumecheck.json: restore it unless you mean to replace it.
 - loading_m01_m02 prints the owner of an unnamed first-draw program. Trip start blocks were the dust program, the reverb IR (now a step a frame) and precompile first-use calls (50 to 60 ms under load; GPU process contention is excused only with the scenario's evidence rule).
 - Name a moved texture count with region('gpuTextures') (DISPOSED prefix = uploaded again after dispose) and region('textureWatch', {}) + region('reuploads'); region_travel prints these on failure.
+- flakecheck's load run can outlive flakecheck (an orphaned verify --only with ppid 1 ran 18 min after a --load 10 run): check ps after a load run.
 
 ## Assets and ingest
 - After `assets.mjs add` run `npm run assets:sync` and commit `src/assets/ids.generated.ts` (else `placeholders.test.ts` fails). shoot/verify serve `public/` before `dist/`; no code in public/. Key art and backdrops ingest lanczos3 2560 wide, WebP q94; `ingest.mjs --reprocess --id <id>`. Art bench: `region('artBench', {id, view, look})`. (detail: knowledge_archive.md assets-ingest)

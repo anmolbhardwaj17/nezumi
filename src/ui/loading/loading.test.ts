@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chapterCardKey, chapterInfo, chapterOf, CHAPTERS, isChapterStart } from '../../data/chapters';
 import { parsePromptText } from '../glyphs/promptText';
-import { holdMs, LoadEstimator, MAX_ADDED_MS, readMs, SHOW_AFTER_MS } from './policy';
+import { holdMs, LoadEstimator, loadingCoversPlay, MAX_ADDED_MS, readMs, SHOW_AFTER_MS } from './policy';
 import { TipPicker, TIPS, type Tip } from './tips';
 
 describe('tips', () => {
@@ -52,6 +52,13 @@ describe('tips', () => {
 });
 
 describe('load policy', () => {
+  it('P3-042: the screen covers play while it fades in or is up, never during its fade out over the started game', () => {
+    expect(loadingCoversPlay('in')).toBe(true);
+    expect(loadingCoversPlay('up')).toBe(true);
+    expect(loadingCoversPlay('out')).toBe(false);
+    expect(loadingCoversPlay('hidden')).toBe(false);
+  });
+
   it('a never loaded region shows the screen; warm loads use the measured time', () => {
     const e = new LoadEstimator();
     expect(e.estimate('den')).toBeNull();

@@ -2,8 +2,8 @@ import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import { windRainGainAt } from '../render/wind';
 import { AmbienceMixer, bedGain, webAudioBackend, type AmbienceSource } from './ambience';
 import { OneShotScheduler, type OneShotDef, type OneShotPlay } from './oneShots';
-import { oneShotBuffer, oneShotClass } from './oneShotSynth';
-import { placeholderBuffer } from './placeholders';
+import { oneShotBuffer, oneShotClass, oneShotTake } from './oneShotSynth';
+import { placeholderBuffer, placeholderLoop } from './placeholders';
 import { blipFor } from './blip';
 import { foleyBases, isFoleyId, VARIANTS } from './foley';
 import { foleyBuffer } from './placeholders';
@@ -12,7 +12,7 @@ import { OPEN, OcclusionTracker, type OcclusionRay, type OcclusionValue } from '
 import { ReverbBus, SEND, sendFor } from './reverb';
 import { LIMITER, MUSIC_LAYERS, MusicDirector, SCENE_FADE_IN, limiterTrim, trackData, type MusicLayer, type MusicUpdate } from './music';
 import { MusicPlayer, buildLimiter } from './musicPlayer';
-import { stingerKindOf } from './placeholderMusic';
+import { isStemId, stingerKindOf } from './placeholderMusic';
 import { noiseWindowSync } from '../systems/noiseWindows';
 import {
   EventRing,
@@ -308,6 +308,27 @@ export class AudioBus {
     if (sg) g.connect(sg);
     src.start();
     return true;
+  }
+
+  /**
+   * P3-043: synthesizes a region's placeholder loops and one-shot takes (the samples only, no AudioContext) in its build
+   * hook, so the frames after a region load only copy them into buffers. A first placeholder synthesized at a voice start
+   * took 3 to 10 ms (17 to 24 ms on a loaded machine) in each of a region's first frames. With `slice` (a connector trip's
+   * background build) one take a step; without it (under the loading screen) all now. Ids with a delivered file are skipped.
+   */
+  async prepareAmbience(loopIds: readonly string[], shotIds: readonly string[], slice?: () => Promise<void>): Promise<void> {
+    const work: Array<() => void> = [
+      ...[...new Set(loopIds)].filter((id) => this.deps.urlFor(id) === null).map((id) => () => void placeholderLoop(id)),
+      ...[...new Set(shotIds)].filter((id) => this.deps.urlFor(id) === null && oneShotClass(id)).map((id) => () => void oneShotTake(id)),
+    ];
+    for (const w of work) {
+      try {
+        w();
+      } catch {
+        return; // the voice start makes it (or the blip) as before; a region load never fails on a sound
+      }
+      if (slice) await slice();
+    }
   }
 
   /** P2B-018: makes a region's placeholder loops and one-shot takes in idle moments, one per callback. */
@@ -681,6 +702,12 @@ export class AudioBus {
     const s = this.musicPlayer.cpuStats();
     if (reset) this.musicPlayer.resetCpu();
     return s;
+  }
+
+  /** P3-043: times one stem render piece again (debug, `audio('retimePiece', {id, index})`); null for an unknown stem. */
+  retimeMusicPiece(id: string, index: number): number | null {
+    if (!isStemId(id) || !Number.isInteger(index) || index < 0) return null;
+    return this.musicPlayer.retimePiece(id, index);
   }
 
   private sound(url: string, loop: boolean, volume: number): Promise<SoundLike | null> {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T19:39:06.332Z",
+  "updated": "2026-10-20T19:39:12.917Z",
   "phases": [
     {
       "id": "P0",
@@ -9287,10 +9287,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-20T18:37:12.253Z"
+      "created": "2026-10-20T18:37:12.253Z",
+      "started": "2026-10-20T19:39:12.876Z"
     },
     {
       "id": "P3-042",
@@ -9304,10 +9305,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-20T19:20:12.269Z"
+      "created": "2026-10-20T19:20:12.269Z",
+      "started": "2026-10-20T19:39:12.835Z"
     },
     {
       "id": "P3-043",
@@ -9321,10 +9323,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-20T19:20:12.377Z"
+      "created": "2026-10-20T19:20:12.377Z",
+      "started": "2026-10-20T19:39:12.917Z"
     },
     {
       "id": "P3-044",

@@ -85,6 +85,11 @@ export class LoadingDirector {
     return this.deps.view.visible;
   }
 
+  /** P3-042: the screen fades in or is up (a load runs); its fade out over the started game does not count. */
+  get covering(): boolean {
+    return this.deps.view.covering;
+  }
+
   /** The FadeApi the region runtime uses for walks between regions (the plain fade plus `cover`). */
   get fadeApi(): FadeApi {
     return {

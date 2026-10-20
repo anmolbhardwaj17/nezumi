@@ -268,3 +268,17 @@ describe('Chapter 2 stems and the fight stingers (P3-022)', () => {
     expect(stingerSeconds('knockout')).toBeLessThan(2);
   });
 });
+
+describe('stem piece re-time (P3-043)', () => {
+  it('renders the same stem to the same piece and times only that piece', async () => {
+    const { retimePiece } = await import('./musicPlayer');
+    const job = new StemJob('mus_stealth_ch1');
+    let n = 0;
+    while (!job.step(STEM_PIECE)) n++;
+    // Wall ms are never asserted (cpuBudget rule): only that each piece, the first and the finishing one, re-times.
+    for (const index of [0, Math.floor(n / 2), n]) {
+      const ms = retimePiece('mus_stealth_ch1', index, null, 1);
+      expect(Number.isFinite(ms) && ms >= 0, `piece ${index}`).toBe(true);
+    }
+  });
+});

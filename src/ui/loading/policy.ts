@@ -24,6 +24,17 @@ export const HOLD_ONLY_AFTER_MS = 1000;
 export const FADE_IN_MS = 180;
 export const FADE_OUT_MS = 320;
 
+/** The loading screen's phase (loadingScreen.ts). */
+export type LoadingPhase = 'hidden' | 'in' | 'up' | 'out';
+/**
+ * P3-042: whether the screen stands between the player and the game. Only while it fades in or is up (a load runs); its
+ * fade out plays over the started game, so the pause (and anything the player may do in play) must work then. Refusing
+ * the pause for the whole fade out swallowed an Escape pressed over a cutscene that a slow load had just started.
+ */
+export function loadingCoversPlay(phase: LoadingPhase): boolean {
+  return phase === 'in' || phase === 'up';
+}
+
 export class LoadEstimator {
   private readonly cold = new Map<string, number>();
   private readonly warm = new Map<string, number>();

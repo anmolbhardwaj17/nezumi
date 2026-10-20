@@ -65,19 +65,52 @@ export interface MusicCpu {
   slicePiecesMedian: number;
   longestSlicePieces: number;
   pieceMsMax: number;
+  /**
+   * P3-043: which piece the longest slice ended on and which piece was the longest (stem id, the piece's index in its
+   * stem's render, whether it finished the stem: then its time includes the AudioBuffer copy). `retimePiece` renders the
+   * same piece again: the same work, so a short re-time means the long one was the thread kept off the core.
+   */
+  longestSliceLast: PieceAt | null;
+  pieceMaxAt: PieceAt | null;
+}
+
+/** P3-043: one stem render piece (see MusicCpu). */
+export interface PieceAt {
+  id: StemId;
+  index: number;
+  finished: boolean;
+  ms: number;
+}
+
+/**
+ * P3-043: renders stem `id` up to piece `index` (untimed), then times that one piece (with the AudioBuffer copy when it
+ * finishes the stem and `ctx` is given). The render is deterministic, so this is the same work as the piece measured in
+ * play. Returns the fastest of `runs` re-times (noise only ever adds time).
+ */
+export function retimePiece(id: StemId, index: number, ctx?: BaseAudioContext | null, runs = 3): number {
+  let best = Infinity;
+  for (let r = 0; r < Math.max(1, runs); r++) {
+    const job = new StemJob(id);
+    for (let i = 0; i < index && !job.done; i++) job.step(WORK_PER_STEP);
+    const t0 = clock();
+    const done = job.step(WORK_PER_STEP);
+    if (done && ctx) toBuffer(ctx, job.samples, MUSIC_RATE);
+    best = Math.min(best, clock() - t0);
+  }
+  return Math.round(best * 100) / 100;
 }
 
 export class MusicPlayer {
   private readonly buffers = new Map<string, BufferState>();
   private bufCtx: AudioContext | null = null;
   private readonly entries = new Map<number, Entry>();
-  private readonly jobs: Array<{ id: StemId; job: StemJob }> = [];
+  private readonly jobs: Array<{ id: StemId; job: StemJob; pieces: number }> = [];
   private jobTimer = false;
   private stingerBufs: Map<string, AudioBuffer> | null = null;
   /** Context time of the current bed epoch's bar 1 (set when its first source starts). */
   private epochKey: number | null = null;
   private epochCtx: number | null = null;
-  private readonly cpu = { frames: 0, syncMs: 0, syncMax: 0, renderMs: 0, renderSliceMax: 0, stems: 0, slices: 0, slicePieces: [] as number[], longest: { ms: 0, pieces: 0 }, pieceMax: 0 };
+  private readonly cpu = { frames: 0, syncMs: 0, syncMax: 0, renderMs: 0, renderSliceMax: 0, stems: 0, slices: 0, slicePieces: [] as number[], longest: { ms: 0, pieces: 0, last: null as PieceAt | null }, pieceMax: 0, pieceMaxAt: null as PieceAt | null };
 
   constructor(
     private readonly director: MusicDirector,
@@ -206,7 +239,7 @@ export class MusicPlayer {
     }
     const st: BufferState = { state: 'pending' };
     this.buffers.set(id, st);
-    this.jobs.push({ id, job: new StemJob(id) });
+    this.jobs.push({ id, job: new StemJob(id), pieces: 0 });
     this.pump(ctx);
     return st;
   }
@@ -224,16 +257,23 @@ export class MusicPlayer {
       const t0 = clock();
       let pieces = 0;
       let last = t0;
+      let lastPiece: PieceAt | null = null;
       while (this.jobs.length > 0 && last - t0 < SLICE_MS) {
-        const j = this.jobs[0] as { id: StemId; job: StemJob };
+        const j = this.jobs[0] as { id: StemId; job: StemJob; pieces: number };
         pieces++;
-        if (j.job.step(WORK_PER_STEP)) {
+        const index = j.pieces++;
+        const finished = j.job.step(WORK_PER_STEP);
+        if (finished) {
           this.jobs.shift();
           this.buffers.set(j.id, { state: 'ready', buf: toBuffer(ctx, j.job.samples, MUSIC_RATE), file: false });
           this.cpu.stems++;
         }
         const now = clock();
-        this.cpu.pieceMax = Math.max(this.cpu.pieceMax, now - last);
+        lastPiece = { id: j.id, index, finished, ms: now - last };
+        if (lastPiece.ms > this.cpu.pieceMax) {
+          this.cpu.pieceMax = lastPiece.ms;
+          this.cpu.pieceMaxAt = lastPiece;
+        }
         last = now;
       }
       const ms = last - t0;
@@ -244,7 +284,7 @@ export class MusicPlayer {
       if (this.cpu.slicePieces.length < 4096) this.cpu.slicePieces.push(pieces);
       if (ms > this.cpu.renderSliceMax) {
         this.cpu.renderSliceMax = ms;
-        this.cpu.longest = { ms, pieces };
+        this.cpu.longest = { ms, pieces, last: lastPiece };
       }
       this.pump(ctx);
     });
@@ -330,6 +370,8 @@ export class MusicPlayer {
       slicePiecesMedian: medianOf(this.cpu.slicePieces),
       longestSlicePieces: this.cpu.longest.pieces,
       pieceMsMax: Math.round(this.cpu.pieceMax * 100) / 100,
+      longestSliceLast: roundPiece(this.cpu.longest.last),
+      pieceMaxAt: roundPiece(this.cpu.pieceMaxAt),
     };
   }
 
@@ -341,8 +383,14 @@ export class MusicPlayer {
     this.cpu.renderSliceMax = 0;
     this.cpu.slices = 0;
     this.cpu.slicePieces = [];
-    this.cpu.longest = { ms: 0, pieces: 0 };
+    this.cpu.longest = { ms: 0, pieces: 0, last: null };
     this.cpu.pieceMax = 0;
+    this.cpu.pieceMaxAt = null;
+  }
+
+  /** P3-043: `retimePiece` on this player's context (debug, audio_music_audible). */
+  retimePiece(id: StemId, index: number): number {
+    return retimePiece(id, index, this.bufCtx);
   }
 }
 
@@ -385,6 +433,7 @@ function medianOf(xs: readonly number[]): number {
   return s[Math.floor(s.length / 2)] as number;
 }
 
+const roundPiece = (p: PieceAt | null): PieceAt | null => (p ? { ...p, ms: Math.round(p.ms * 100) / 100 } : null);
 const clock = (): number => (typeof performance !== 'undefined' ? performance.now() : 0);
 
 /** Runs `fn` in an idle moment (requestIdleCallback with a timeout, else a timer). */

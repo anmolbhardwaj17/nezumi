@@ -163,6 +163,13 @@ async function boot(): Promise<void> {
   // P2B-013: each region's reverb IR is made in its build hook (a connector trip's background build), not in the swap.
   // P3-038: a background build (a connector trip) makes it a step a frame; a load under the loading screen makes it now.
   regions.addBuildHook(({ built, slice, background }) => audio.reverb.prepare(built.reverb, background ? slice : undefined));
+  // P3-043: the region's placeholder ambience loops and one-shot takes (its drips' too) are synthesized here, not at the
+  // first voice start in a frame (the same rule as the reverb: one a step in a background build, all now otherwise).
+  regions.addBuildHook(({ id, built, slice, background }) => {
+    const a = ambienceFor(id, built.ambience ?? []);
+    const shots = [...a.oneShots.map((o) => o.id), ...(built.drips ?? []).flatMap((d) => (d.sfx ? [d.sfx] : []))];
+    return audio.prepareAmbience(a.loops.map((l) => l.id), shots, background ? slice : undefined);
+  });
   // P2B-014: occlusion rays go through the current region's physics world (and its sound only boxes).
   audio.setSoundRay((from, to) => regions.soundRay(from, to));
   const listenerDir = new THREE.Vector3();
@@ -874,7 +881,9 @@ async function boot(): Promise<void> {
       else cooking.close();
       return;
     }
-    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.visible || chapterCards.visible || retryFlow.active) return;
+    // P3-042: a loading screen only refuses while it covers the game (fading in or up), never during its fade out over a
+    // started mission (an Escape over a cutscene that a slow load had just started was swallowed).
+    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.covering || chapterCards.visible || retryFlow.active) return;
     if (!pause.visible) {
       if (!opens) return;
       backGuard.take();
@@ -895,7 +904,7 @@ async function boot(): Promise<void> {
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement !== null;
-    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.visible && !retryFlow.active && !game.loop.paused) openPause();
+    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.covering && !retryFlow.active && !game.loop.paused) openPause();
     wasLocked = locked;
   });
   game.bus.on('mission:results', (r) => {
@@ -1081,6 +1090,8 @@ async function boot(): Promise<void> {
           // stems through the master limiter ({ids, gains?, loops?}), and staging for checks only (never for the autopilot,
           // which may call state, log and meter alone): `emit` plays an sfx event as the game would ({id, gain?, pos?}).
           if (cmd === 'musicCpu') return audio.musicCpu(args['reset'] === true);
+          // P3-043: one stem render piece timed again ({id, index} from musicCpu's longestSliceLast or pieceMaxAt).
+          if (cmd === 'retimePiece') return audio.retimeMusicPiece(String(args['id']), Number(args['index']));
           if (cmd === 'musicOffline') {
             const ids = Array.isArray(args['ids']) ? (args['ids'] as unknown[]).map(String) : ['mus_stealth_ch1'];
             const gains = Array.isArray(args['gains']) ? (args['gains'] as unknown[]).map(Number) : undefined;
@@ -1091,7 +1102,7 @@ async function boot(): Promise<void> {
             game.bus.emit('sfx:play', { id: String(args['id'] ?? '') as SfxId, pos: [pos[0], pos[1], pos[2]], ...(typeof args['gain'] === 'number' ? { gain: args['gain'] } : {}) });
             return true;
           }
-          throw new Error(`unknown audio command: ${cmd} (state, log, meter, reverbOffline, reverbResetPeak, occlusion, musicCpu, musicOffline, emit)`);
+          throw new Error(`unknown audio command: ${cmd} (state, log, meter, reverbOffline, reverbResetPeak, occlusion, musicCpu, retimePiece, musicOffline, emit)`);
         },
         uiCommand: (cmd, args = {}) => {
           const describeShell = (sh: MenuShell | null): unknown =>
@@ -1198,9 +1209,10 @@ async function boot(): Promise<void> {
               loading.setDebugHold(args['on'] === true);
               return true;
             case 'loadingDemo': {
-              // Debug: the loading screen as a still for shots ({chapter, title, tipId}), or {hide: true}.
+              // Debug: the loading screen as a still for shots ({chapter, title, tipId}), or {hide: true} (a cut; with
+              // `fadeMs` it fades out like a finished load, P3-042: cutscene_test presses Escape during that fade).
               if (args['hide']) {
-                void loadingView.hide(0);
+                void loadingView.hide(typeof args['fadeMs'] === 'number' ? Math.max(0, args['fadeMs']) : 0);
                 return true;
               }
               const ch = chapterInfo(Number(args['chapter'] ?? 1)) ?? null;

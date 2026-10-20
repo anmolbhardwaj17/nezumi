@@ -128,8 +128,20 @@ try {
   e0 = evIndex();
   await D.startMission('CUT');
   await S.until('the CUT cutscene again', () => cut().playing && cut().shot === 'TEST_cut_s1', 15);
+  // P3-042: what stood in front of the game when Escape went in (a loading screen fading out over the started mission
+  // under load swallowed it: the pause was refused while the screen was anything but hidden).
+  const atEsc = () => {
+    const u = D.ui('state');
+    const ll = u.loadingLast;
+    return `screen ${u.screen}, loading ${u.loading.phase}, last load ${ll ? JSON.stringify({ shown: ll.shown, late: ll.late, upfront: ll.upfront, loadMs: Math.round(ll.loadMs) }) : 'none'}, card ${u.chapterCard.visible}, retry ${JSON.stringify(u.retry.phase ?? u.retry)}`;
+  };
+  // Stage that case on every run, on any machine: the screen fading out over the playing cutscene as Escape goes in.
+  D.ui('loadingDemo', { title: 'Cutscene Test' });
+  D.ui('loadingDemo', { hide: true, fadeMs: 1500 });
+  if (D.ui('state').loading.phase !== 'out') return fail(`D: could not stage the loading screen's fade out (${atEsc()})`);
+  note(`D: before Escape: ${atEsc()}`);
   await S.key('Escape');
-  await S.until('the pause menu', () => D.ui('state').screen === 'pause', 3, { paused: true });
+  await S.until('the pause menu', () => D.ui('state').screen === 'pause', 3, { paused: true, ctx: () => `${atEsc()}; at Escape it was: ${log[log.length - 1]}` });
   const items = D.ui('state').pause.items.map((i) => i.id);
   note(`D: pause rows ${items.join(',')}`);
   if (!items.includes('skip_cutscene')) return fail('D: no Skip cutscene row in the pause menu');

@@ -62,12 +62,30 @@ D.input('interact', true);
 await frames(2);
 D.input('interact', false);
 if (!(await until('dialogue to start', () => M().dialogue === 'TEST_chat', 12))) return fail('dialogue did not start');
-await frames(8);
-await window.__shot('mission_dialogue');
+// P3-041: wait (sim seconds, polled every frame) for a line on screen, then hold the sim on that step for the check and the
+// shot. A single sample a few frames in, after a shot, at 4x time missed the line on a loaded machine (the sim ran on
+// through the shot into the gap between lines, or past the last one).
 const box = document.querySelector('.subtitle-box');
-if (!box || box.hidden) return fail('subtitle box should be visible during the dialogue');
-if (!document.querySelector('.sub-text')?.textContent) return fail('subtitle text is empty');
-log.push(`subtitle: ${document.querySelector('.sub-name')?.textContent}: ${document.querySelector('.sub-text')?.textContent}`);
+const lineShown = () => box && !box.hidden && !!document.querySelector('.sub-text')?.textContent;
+// The hold lands on the next step: if that step ended the line, wait for the next one (three tries).
+let heldSub = false;
+for (let k = 0; k < 3; k++) {
+  if (!(await until('the subtitle box', lineShown, 12))) return fail('subtitle box should be visible during the dialogue');
+  heldSub = await S.holdNow();
+  if (lineShown()) break;
+  if (heldSub) D.region('simHold', { release: true });
+  heldSub = false;
+}
+try {
+  if (!box || box.hidden) return fail('subtitle box should be visible during the dialogue');
+  if (!D.events().some((e) => e.type === 'dialogue:line')) return fail('a subtitle is up but no dialogue:line event was sent');
+  if (!document.querySelector('.sub-text')?.textContent) return fail('subtitle text is empty');
+  log.push(`subtitle: ${document.querySelector('.sub-name')?.textContent}: ${document.querySelector('.sub-text')?.textContent}`);
+  await frames(1);
+  await window.__shot('mission_dialogue');
+} finally {
+  if (heldSub) D.region('simHold', { release: true });
+}
 if (!(await until('dialogue to end', () => M().dialogue === null && M().objective?.id === 'reach_course', 80))) return fail('dialogue did not finish and complete the talk objective');
 D.timeScale(1);
 if (M().checkpoint !== 'cp2') return fail(`checkpoint cp2 expected, got ${M().checkpoint}`);

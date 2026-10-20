@@ -2999,7 +2999,8 @@
      "script": "harness/verify/scripts/mission_test.js",
      "timeout": 120000
     }
-   ]
+   ],
+   "_note": "P3-041: the subtitle check waits (sim seconds, every frame) for a line on screen and holds the sim on that step for the check and the mission_dialogue shot."
   },
   {
    "name": "art_bench",
@@ -3482,7 +3483,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-017: a chapter 1 mission (M02) with only music playing: the master meter above -50 dBFS at music 0.6, under -80 dBFS at music 0. The music CPU a frame (stem renders included) under 0.5 ms, printed with the frame probe. P2B-114: every stem render slice under 4 ms (long notes are split into pieces; a longer slice passes only when it did fewer pieces than the median: it waited); round the mission start and the region swap no frame's audio part over 40 ms and no frame's own work (less the render call) over 100 ms, whole frames over 100 ms printed."
+   "_note": "P2B-017: a chapter 1 mission (M02) with only music playing: the master meter above -50 dBFS at music 0.6, under -80 dBFS at music 0. The music CPU a frame (stem renders included) under 0.5 ms, printed with the frame probe. P2B-114: every stem render slice under 4 ms (long notes are split into pieces; a longer slice passes only when it did fewer pieces than the median: it waited); round the mission start and the region swap no frame's audio part over 40 ms and no frame's own work (less the render call) over 100 ms, whole frames over 100 ms printed. P3-043: a slice or piece over 4 ms passes only when the same piece of work, rendered again (audio('retimePiece')), takes under 2 ms; a frame with 100 ms or more of own work fails only when its audio part is a quarter of it or more."
   },
   {
    "name": "audio_music_ch2",
@@ -9133,7 +9134,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2-032: TEST_cut in the den played out (shots cutscene_test_s1..s3: letterbox and a subtitle up, HUD hidden, input muted, cameraInfo clear and reporting the cutscene camera; P2-174: the rat's box above the subtitle box at each, the shot camera tips down while a shot has lines), then skipped by holding confirm (about 1 s, end state applied, shot cutscene_test_skip_hold), TEST_still (painted keyart_chapter1 with a pan, shots cutscene_still_a and _b, then the chapter card), and the CUT debug mission's cutscene objective completing on the end and on the pause menu's Skip cutscene."
+   "_note": "P2-032: TEST_cut in the den played out (shots cutscene_test_s1..s3: letterbox and a subtitle up, HUD hidden, input muted, cameraInfo clear and reporting the cutscene camera; P2-174: the rat's box above the subtitle box at each, the shot camera tips down while a shot has lines), then skipped by holding confirm (about 1 s, end state applied, shot cutscene_test_skip_hold), TEST_still (painted keyart_chapter1 with a pan, shots cutscene_still_a and _b, then the chapter card), and the CUT debug mission's cutscene objective completing on the end and on the pause menu's Skip cutscene. P3-042: before the pause menu's Escape the loading screen is put into its fade out (loadingDemo hide with fadeMs): the pause must open over it (a slow load's 320 ms fade out over the started cutscene swallowed the Escape in a sweep)."
   },
   {
    "name": "ch1_intro",
@@ -11083,7 +11084,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P2B-025: 30 s of the alley's heavy rain among the drips, steam and lens drops: no frame's own work (the frame less its render call, P2B-112) over 40 ms; the atmosphere update's worst frame under 5 ms."
+   "_note": "P2B-025: 30 s of the alley's heavy rain among the drips, steam and lens drops: no frame's own work (the frame less its render call, P2B-112) over 40 ms; the atmosphere update's worst frame under 5 ms. P3-043: the ambience placeholders are synthesized in the region's build hook (the first frames did 3 to 10 ms each); after the first 10 frames one lone frame over 40 ms with normal neighbours and the atmosphere update under 5 ms is logged as outside the page (summary.outsideFrames)."
   },
   {
    "name": "light_motion",
