@@ -49,7 +49,7 @@ describe('region anchors match harness/data/regions.json', () => {
 
   it('built links of existing test regions point at loadable regions', async () => {
     for (const [id, loader] of Object.entries(REGION_LOADERS)) {
-      if (id === 'test_street') continue; // needs a DOM (canvas signage); checked in the browser leak scenario
+      if (id === 'test_street' || id === 'test_street_pups') continue; // needs a DOM (canvas signage); checked in the browser leak scenario
       const built = await (await loader()).build({ quality: QUALITY_PRESETS.medium }, { time: 'night', weather: 'clear', era: 'present' });
       try {
         for (const l of built.links ?? []) {

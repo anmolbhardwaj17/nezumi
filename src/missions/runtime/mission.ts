@@ -2,6 +2,8 @@ import type { Object3D } from 'three';
 import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
+import type { PupSquadSpec } from '../../actors/pup/pupEscort';
+import type { PupCounts } from '../../actors/pup/pupLine';
 import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
@@ -66,6 +68,9 @@ export interface MissionHost {
   /** P2-029: the escort (`MissionScriptHost.spawnEscort`, `escort`). */
   spawnEscort?(spec: EscortSpec): () => void;
   escortInfo?(): EscortInfo | null;
+  /** P3-016: the group escort (`MissionScriptHost.spawnPups`, `pups`). */
+  spawnPups?(spec: PupSquadSpec): () => void;
+  pupCounts?(): PupCounts | null;
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
   /** P2-030: mission gnawables and static colliders (`MissionScriptHost.addGnawable`, `addColliders`). */
@@ -815,6 +820,8 @@ export class MissionRuntime {
       cats: () => host.catInfo?.() ?? [],
       spawnEscort: (spec) => host.spawnEscort?.(spec) ?? (() => undefined),
       escort: () => host.escortInfo?.() ?? null,
+      spawnPups: (spec) => host.spawnPups?.(spec) ?? (() => undefined),
+      pups: () => host.pupCounts?.() ?? null,
       setWater: (zone) => host.setWater?.(zone),
       removeWater: (id) => host.removeWater?.(id),
       setMarker: (pos) => {

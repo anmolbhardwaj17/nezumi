@@ -151,6 +151,36 @@ export interface FollowerWorld {
 
 const DT_JOIN = 1 / 60;
 
+/**
+ * P3-016: what a follower can do, applied as the trail is recorded. Kobu (`KOBU_RULES`) climbs, hangs and balances on wide
+ * lines and takes any single jump; the pups (`PUP_RULES` in `actors/pup/pupLine.ts`) only walk, squeeze and hop.
+ */
+export interface TrailRules {
+  /** Climb, hang and mantle segments. */
+  climb: boolean;
+  /** Balance lines at all, and the thinnest one (m radius). */
+  balance: boolean;
+  minLineRadius: number;
+  /**
+   * A jump (or a drop) is followable only when it lands at most `hopUp` m above its take off, at most `hopDown` m below it
+   * and `hopFar` m away on the floor, and the move after it is on the ground (a walk, a squeeze, a hide). Null: any jump.
+   */
+  hopUp: number | null;
+  hopDown: number | null;
+  hopFar: number | null;
+}
+
+export const KOBU_RULES: TrailRules = { climb: true, balance: true, minLineRadius: ESCORT.minLineRadius, hopUp: null, hopDown: null, hopFar: null };
+
+/** P3-016: the escort follower's behaviour switches (Kobu: all on; the pups: no freeze on a sneak, no tuck in with Haru). */
+export interface FollowerOptions {
+  rules?: TrailRules;
+  /** Freeze while the leader sneaks (Kobu). Default true. */
+  freezeOnSneak?: boolean;
+  /** Tuck into the leader's hide spot (Kobu). Default true. */
+  hideWithLeader?: boolean;
+}
+
 /** P2-030: a sidestep only off a walk sample (never in a climb, a squeeze, a jump or on a line). */
 const tr0Walk = (v: TrailVerb): boolean => v === 'walk';
 
@@ -189,6 +219,10 @@ export class Trail<P = unknown> {
   private nextSeg = 0;
   /** Air jumps left when the open jump segment started. */
   private jumpsAtTakeoff = 1;
+  /** P3-016: feet at the open jump's take off (the hop rules measure the landing from here). */
+  private takeoff: Vec3Tuple = [0, 0, 0];
+
+  constructor(readonly rules: TrailRules = KOBU_RULES) {}
 
   get first(): number {
     return this.base;
@@ -263,8 +297,12 @@ export class Trail<P = unknown> {
     }
     let segId: number;
     if (!cur || verb === null || verb !== cur.verb || !cur.open) {
-      if (verb === 'jump') this.jumpsAtTakeoff = Math.max(f.airJumps, 1);
-      const why = verb === null ? `mode ${f.mode}` : verb === 'balance' && (f.lineRadius ?? 0) < ESCORT.minLineRadius ? 'thin line' : undefined;
+      if (cur && cur.open && cur.verb === 'jump' && cur.followable) this.closeHop(cur, f.pos, verb);
+      if (verb === 'jump') {
+        this.jumpsAtTakeoff = Math.max(f.airJumps, 1);
+        this.takeoff = last ? [...last.pos] : [...f.pos];
+      }
+      const why = verb === null ? `mode ${f.mode}` : this.cannot(verb, f);
       segId = this.open(verb ?? 'walk', why === undefined, why);
     } else segId = cur.id;
     const seg = this.segments[this.segments.length - 1] as TrailSegment;
@@ -279,6 +317,66 @@ export class Trail<P = unknown> {
     // Keep the trail bounded: drop the oldest samples (the follower trims behind itself first).
     if (this.list.length > ESCORT.maxSamples) this.trimBefore(this.end - ESCORT.maxSamples);
     return true;
+  }
+
+  /** P3-016: why the rules forbid a verb (a climb, a line), or undefined when it may be followed. */
+  private cannot(verb: TrailVerb, f: LeaderFrame<P>): string | undefined {
+    const r = this.rules;
+    if ((verb === 'climb' || verb === 'hang') && !r.climb) return 'no climb';
+    if (verb === 'balance') {
+      if (!r.balance) return 'no balance';
+      if ((f.lineRadius ?? 0) < r.minLineRadius) return 'thin line';
+    }
+    return undefined;
+  }
+
+  /** P3-016: a jump closes (it landed at `at`, the next move is `next`): the hop rules may mark it unfollowable. */
+  private closeHop(seg: TrailSegment, at: Vec3Tuple, next: TrailVerb | null): void {
+    const r = this.rules;
+    if (r.hopUp === null && r.hopDown === null && r.hopFar === null) return;
+    const rise = at[1] - this.takeoff[1];
+    let why: string | undefined;
+    if (next !== 'walk' && next !== 'squeeze' && next !== 'hide') why = 'no landing';
+    else if (r.hopUp !== null && rise > r.hopUp + 0.005) why = 'too high';
+    else if (r.hopDown !== null && -rise > r.hopDown + 0.005) why = 'too far down';
+    else if (r.hopFar !== null && flat(at, this.takeoff) > r.hopFar) why = 'too far';
+    if (why) {
+      seg.followable = false;
+      seg.why = why;
+    }
+  }
+
+  /**
+   * P3-016: appends another trail from its absolute index `from` on (a pup in the line left it: the one behind it takes
+   * over its way to the pup ahead). Times and arc lengths continue this trail's; segments keep the source's verdicts.
+   */
+  appendFrom(src: Trail<P>, from: number): void {
+    let srcSeg = -1;
+    for (let i = Math.max(from, src.first); i < src.end; i++) {
+      const s = src.at(i);
+      const last = this.last;
+      const prev = i > Math.max(from, src.first) ? src.at(i - 1) : null;
+      const dtau = prev ? Math.max(0, s.tau - prev.tau) : DT_JOIN;
+      const cur = this.segments[this.segments.length - 1];
+      let segId: number;
+      if (s.seg !== srcSeg || !cur || cur.verb !== s.verb || !cur.open) {
+        const ss = src.segment(s.seg);
+        const ok = ss?.followable ?? true;
+        // The first sample carries on the open segment it matches (the same walk), else a new one opens.
+        if (srcSeg === -1 && cur && cur.open && cur.verb === s.verb && cur.followable === ok && s.verb !== 'jump') segId = cur.id;
+        else segId = this.open(s.verb, ok, ss?.why);
+        srcSeg = s.seg;
+      } else segId = cur.id;
+      this.add({ ...s, pos: [s.pos[0], s.pos[1], s.pos[2]], tau: (last?.tau ?? 0) + dtau, s: (last?.s ?? 0) + (last ? dist3(s.pos, last.pos) : 0), seg: segId });
+      (this.segments[this.segments.length - 1] as TrailSegment).last = this.end - 1;
+    }
+    // The open state of the source's last segment carries over (its jump's take off for the hop rules).
+    this.jumpsAtTakeoff = src.jumpsAtTakeoff;
+    this.takeoff = [...src.takeoff];
+    const tail = this.segments[this.segments.length - 1];
+    const srcTail = src.segments[src.segments.length - 1];
+    if (tail && srcTail) tail.open = srcTail.open;
+    if (this.list.length > ESCORT.maxSamples) this.trimBefore(this.end - ESCORT.maxSamples);
   }
 
   /** Drops samples before absolute index `i` (and segments that end before it). */
@@ -318,7 +416,15 @@ export interface FollowerOut<P = unknown> {
 
 /** Moves Kobu along Haru's trail. Call `step` once per sim step after Haru moved. */
 export class EscortFollower<P = unknown> {
-  readonly trail = new Trail<P>();
+  readonly trail: Trail<P>;
+  /** P3-016: behaviour switches (`FollowerOptions`). */
+  private readonly freezeOnSneak: boolean;
+  private readonly hideWithLeader: boolean;
+  /**
+   * P3-016: held where he is (a pup told to sit and wait): he stops as on a freeze (a jump or a hang already started is
+   * finished first) and reports `wait`; the trail keeps recording, so he walks it once let go.
+   */
+  halt = false;
   /** Cursor in trail time (s) and the absolute index of the sample at or before it. */
   private tau = 0;
   private idx = 0;
@@ -346,6 +452,20 @@ export class EscortFollower<P = unknown> {
   private readonly side: [number, number] = [0, 0];
   /** P2-030: world checks for the teleport placement and the sidestep (none: Haru's spot, no sidestep checks). */
   world: FollowerWorld = {};
+
+  constructor(o: FollowerOptions = {}) {
+    this.trail = new Trail<P>(o.rules ?? KOBU_RULES);
+    this.freezeOnSneak = o.freezeOnSneak ?? true;
+    this.hideWithLeader = o.hideWithLeader ?? true;
+  }
+
+  /**
+   * P3-016: the leader changed (a pup ahead left the line, the one behind now follows the pup ahead of it): its position
+   * is the last seen one, so the jump to it is not taken for a teleport.
+   */
+  setLeaderPos(pos: Vec3Tuple): void {
+    this.lastLeader = [...pos];
+  }
 
   /** Starts at `pos` with a straight walk to the leader (a spawn). `stuck` starts him in a trap. */
   start(pos: Vec3Tuple, yaw: number, leader: Vec3Tuple | null, o: { stuck?: boolean; payload?: P } = {}): void {
@@ -611,8 +731,9 @@ export class EscortFollower<P = unknown> {
         this.rejoin(leader.pos);
         gap = this.gapTo(leader.pos);
       }
-      const hideWanted = leader.hidden;
-      const freeze = leader.sneaking && !leader.hidden && !busy;
+      const hideWanted = leader.hidden && this.hideWithLeader;
+      const sneakFreeze = leader.sneaking && this.freezeOnSneak && !hideWanted;
+      const freeze = (sneakFreeze || this.halt) && !busy;
       let target: number;
       let stopShort: number = ESCORT.minGap;
       if (busy) {
@@ -660,7 +781,7 @@ export class EscortFollower<P = unknown> {
       if (hideWanted && gap <= ESCORT.hideReach + 0.02) this.tucked = true;
       else if (this.tucked && !hideWanted && gap >= ESCORT.goGap) this.tucked = false;
       const stillBlocked = !busy && this.tau >= this.limitTau() - 1e-9 && this.limitTau() < (tr.last as TrailSample<P>).tau;
-      next = this.tucked ? 'hide' : freeze ? 'freeze' : stillBlocked ? 'blocked' : this.rate > 0 ? 'follow' : 'wait';
+      next = this.tucked ? 'hide' : freeze ? (sneakFreeze ? 'freeze' : 'wait') : stillBlocked ? 'blocked' : this.rate > 0 ? 'follow' : 'wait';
       // The freeze bark once per freeze (as soon as the cool downs let it).
       if (next === 'freeze' && !this.freezeBarked) this.freezeBarked = this.bark('freeze', events);
       if (next !== 'freeze') this.freezeBarked = false;

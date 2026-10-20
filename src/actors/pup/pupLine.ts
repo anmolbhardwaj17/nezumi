@@ -1,0 +1,376 @@
+import type { Vec3Tuple } from '../../core/events';
+import { EscortFollower, type FollowerOut, type LeaderFrame, type TrailRules, type TrailSample, type TrailVerb } from '../ai/follower';
+
+/**
+ * Group escort (P3-016, pure): up to four pups follow Haru in a line, each on the trail of the one ahead (the first on
+ * Haru's), using the escort follower (`follower.ts`) with pup rules. GAME.md "Chapter 2 systems", Pups:
+ *
+ * - A squeak (Haru's `noise:emit` kind `squeak`) calls every pup within `PUPS.callRadius` (6 m): a pup in its nest or
+ *   sitting joins (or rejoins) the line. A sitting pup in the line that the squeak does not reach drops out of it and
+ *   keeps waiting; the pup behind it takes over its way to the pup ahead (`Trail.appendFrom`).
+ * - Haru sneaking for `PUPS.sitAfter` (1.5 s) makes every following pup sit and wait at once (`EscortFollower.halt`).
+ *   Haru standing still that long (after he last moved) sits each pup down as soon as it has caught up and stopped, so a
+ *   pup still on its way to him is not left sitting halfway. They stay sat until a squeak calls them.
+ * - Pups walk, squeeze and hop only: a hop lands at most 0.15 m up, 0.3 m down and 0.6 m away (`PUP_RULES`). They never
+ *   climb, hang, balance, swing, double jump, slide or ride a line: such a stretch blocks the pup at its start (state
+ *   `blocked` in the follower, still `follow` here) until Haru comes back to it on the ground.
+ * - Gas: `gas(id)` (the hazard system's contact, bus `gas:contact {actorId}`) sends the pup running back to its nest along
+ *   the way it came (its own breadcrumbs, reversed). At the nest it is gathered again with a squeak.
+ * - A pup grabbed (or stomped) by a human is lost (`grab(id)`), for good.
+ *
+ * States: `nest` (at home, not gathered), `follow` (with Haru), `sit` (waiting where it was told), `flee` (running home
+ * from gas), `lost`. The HUD counts with you (follow), waiting (sit) and lost.
+ */
+
+export const PUPS = {
+  /** A squeak calls every pup within this distance (m, 3D). */
+  callRadius: 6,
+  /** Haru sneaking or standing still this long (s) sits the line down. */
+  sitAfter: 1.5,
+  /** Under this speed (m/s) Haru is standing still. */
+  stillSpeed: 0.05,
+  /** Running home from gas (m/s along its own way back). */
+  fleeSpeed: 1.0,
+  /** Breadcrumb spacing (m) of a pup's way from its nest, and the most kept (halved, every other one, when full). */
+  crumb: 0.04,
+  maxCrumbs: 3000,
+  /** Left behind: at most one pup squeak per this many seconds for the whole group (the HUD hint points at it). */
+  squeakGap: 4,
+} as const;
+
+/** Pups walk, squeeze and hop 0.15 m: never climb, hang, balance (GAME.md "Chapter 2 systems"). */
+export const PUP_RULES: TrailRules = { climb: false, balance: false, minLineRadius: Infinity, hopUp: 0.15, hopDown: 0.3, hopFar: 0.6 };
+
+export type PupState = 'nest' | 'follow' | 'sit' | 'flee' | 'lost';
+
+export interface PupSpot {
+  id: string;
+  /** Its nest (feet) and heading there. */
+  nest: Vec3Tuple;
+  yaw: number;
+}
+
+export type PupEvent =
+  | { kind: 'state'; id: string; from: PupState; to: PupState }
+  | { kind: 'squeak'; id: string; pos: Vec3Tuple }
+  | { kind: 'called'; ids: string[]; pos: Vec3Tuple };
+
+export interface PupCounts {
+  /** Following Haru. */
+  with: number;
+  /** Sitting where they were told (in the line or left behind). */
+  waiting: number;
+  lost: number;
+  /** In the nest (not gathered yet, or back from gas). */
+  home: number;
+  /** Running home from gas. */
+  fleeing: number;
+  total: number;
+}
+
+interface Crumb {
+  pos: Vec3Tuple;
+  verb: TrailVerb;
+  mode: string;
+}
+
+interface Pup<P> {
+  spot: PupSpot;
+  state: PupState;
+  follower: EscortFollower<P>;
+  /** In the line (following, or sat down in it). A pup left sitting is out of it. */
+  inLine: boolean;
+  pos: Vec3Tuple;
+  yaw: number;
+  speed: number;
+  out: FollowerOut<P>;
+  /** Its way from the nest (oldest first), for the run home. */
+  crumbs: Crumb[];
+  /** Running home: how far back along the crumbs it is (m from the newest). */
+  fleeS: number;
+}
+
+const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const dist3 = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** A replay sample for a pup that is not on a trail (in its nest, running home): the follower out's shape. */
+function still<P>(pos: Vec3Tuple, yaw: number, verb: TrailVerb = 'walk', mode = 'ground', speed = 0, sprint = false): TrailSample<P> {
+  return { pos: [...pos], yaw, mode, verb, speed, sneak: false, sprint, tau: 0, s: 0, seg: -1 };
+}
+
+export class PupLine<P = unknown> {
+  private readonly pups: Pup<P>[];
+  /** Ids of the pups in the line, front (right behind Haru) first. */
+  private line: string[] = [];
+  private stillT = 0;
+  /** Haru moved since the last call: only then does standing still sit the line down. */
+  private armed = false;
+  /** Haru has stood still `sitAfter` s: pups that have caught up sit down (until he moves). */
+  private stillSit = false;
+  private clock = 0;
+  private lastSqueak = -Infinity;
+  private pending: PupEvent[] = [];
+
+  constructor(spots: readonly PupSpot[]) {
+    this.pups = spots.map((spot) => {
+      const follower = new EscortFollower<P>({ rules: PUP_RULES, freezeOnSneak: false, hideWithLeader: false });
+      follower.start(spot.nest, spot.yaw, null);
+      return { spot, state: 'nest', follower, inLine: false, pos: [...spot.nest], yaw: spot.yaw, speed: 0, out: this.idleOut(spot.nest, spot.yaw), crumbs: [], fleeS: 0 };
+    });
+  }
+
+  private idleOut(pos: Vec3Tuple, yaw: number, sample: TrailSample<P> = still<P>(pos, yaw)): FollowerOut<P> {
+    return { pos: [...pos], yaw, sample, state: 'wait', rate: 0, gap: 0, hidden: false, events: [] };
+  }
+
+  private pup(id: string): Pup<P> | null {
+    return this.pups.find((p) => p.spot.id === id) ?? null;
+  }
+
+  private setState(p: Pup<P>, to: PupState): void {
+    if (p.state === to) return;
+    this.pending.push({ kind: 'state', id: p.spot.id, from: p.state, to });
+    p.state = to;
+  }
+
+  /** Every pup: id, state, where, its follower's out this step. */
+  get all(): ReadonlyArray<{ id: string; state: PupState; pos: Vec3Tuple; yaw: number; speed: number; inLine: boolean; out: FollowerOut<P> }> {
+    return this.pups.map((p) => ({ id: p.spot.id, state: p.state, pos: p.pos, yaw: p.yaw, speed: p.speed, inLine: p.inLine, out: p.out }));
+  }
+
+  /** The sit timer (debug snapshot): Haru's still or sneaking time, whether he moved since the last call, the still sit on. */
+  get sitClock(): { stillT: number; armed: boolean; stillSit: boolean } {
+    return { stillT: Number(this.stillT.toFixed(3)), armed: this.armed, stillSit: this.stillSit };
+  }
+
+  /** Line order, front first (tests and the debug snapshot). */
+  get order(): readonly string[] {
+    return this.line;
+  }
+
+  state(id: string): PupState | null {
+    return this.pup(id)?.state ?? null;
+  }
+
+  /** The follower of a pup (tests: its trail's segments). */
+  follower(id: string): EscortFollower<P> | null {
+    return this.pup(id)?.follower ?? null;
+  }
+
+  counts(): PupCounts {
+    const c: PupCounts = { with: 0, waiting: 0, lost: 0, home: 0, fleeing: 0, total: this.pups.length };
+    for (const p of this.pups) {
+      if (p.state === 'follow') c.with++;
+      else if (p.state === 'sit') c.waiting++;
+      else if (p.state === 'lost') c.lost++;
+      else if (p.state === 'nest') c.home++;
+      else c.fleeing++;
+    }
+    return c;
+  }
+
+  /** Where the last pup of the line is (or Haru when the line is empty). */
+  private tailPos(leader: Vec3Tuple): Vec3Tuple {
+    const id = this.line[this.line.length - 1];
+    const p = id ? this.pup(id) : null;
+    return p ? p.pos : leader;
+  }
+
+  /**
+   * Takes a pup out of the line. The pup behind it (if any) takes over its trail from where it stands to the pup ahead,
+   * so it walks the same way on and does not cut across.
+   */
+  private detach(p: Pup<P>): void {
+    const i = this.line.indexOf(p.spot.id);
+    if (i < 0) return;
+    const behind = this.pup(this.line[i + 1] ?? '');
+    if (behind) {
+      const tr = p.follower.trail;
+      behind.follower.trail.appendFrom(tr, p.follower.cursor);
+      const ahead = this.pup(this.line[i - 1] ?? '');
+      const last = tr.last;
+      behind.follower.setLeaderPos(ahead ? ahead.pos : last ? last.pos : p.pos);
+    }
+    this.line.splice(i, 1);
+    p.inLine = false;
+    p.follower.halt = false;
+  }
+
+  /** Puts a pup at the end of the line: a straight walk from where it is to the pup (or Haru) it now follows. */
+  private join(p: Pup<P>, leader: Vec3Tuple): void {
+    const to = this.tailPos(leader);
+    p.follower.halt = false;
+    p.follower.start(p.pos, p.yaw, to);
+    p.follower.setLeaderPos(to);
+    if (p.crumbs.length === 0) p.crumbs.push({ pos: [...p.pos], verb: 'walk', mode: 'ground' });
+    this.line.push(p.spot.id);
+    p.inLine = true;
+  }
+
+  /**
+   * Haru squeaked at `pos` (`leader` is where he stands): every pup within `callRadius` that is in its nest or sitting comes.
+   * Returns the ids called (front of the line first for those already in it).
+   */
+  squeak(pos: Vec3Tuple, leader: Vec3Tuple = pos): string[] {
+    const called = this.pups.filter((p) => (p.state === 'nest' || p.state === 'sit') && dist3(p.pos, pos) <= PUPS.callRadius);
+    if (called.length === 0) return [];
+    const set = new Set(called.map((p) => p.spot.id));
+    // Sitting pups in the line out of earshot drop out of it (front to back) and keep waiting where they are.
+    for (const id of [...this.line]) {
+      const p = this.pup(id) as Pup<P>;
+      if (p.state === 'sit' && !set.has(id)) this.detach(p);
+    }
+    const ids: string[] = [];
+    for (const id of this.line) {
+      const p = this.pup(id) as Pup<P>;
+      if (set.has(id)) {
+        p.follower.halt = false;
+        this.setState(p, 'follow');
+        ids.push(id);
+      }
+    }
+    // Pups from their nests and pups left sitting join at the back, nearest first.
+    const outside = called.filter((p) => !p.inLine).sort((a, b) => flat(a.pos, leader) - flat(b.pos, leader));
+    for (const p of outside) {
+      this.join(p, leader);
+      this.setState(p, 'follow');
+      ids.push(p.spot.id);
+    }
+    this.stillT = 0;
+    this.armed = false;
+    this.stillSit = false;
+    this.pending.push({ kind: 'called', ids, pos: [...pos] });
+    return ids;
+  }
+
+  /** The gas contact (P3-007 wires real clouds to it): the pup runs back to its nest. Returns whether it started to run. */
+  gas(id: string): boolean {
+    const p = this.pup(id);
+    if (!p || (p.state !== 'follow' && p.state !== 'sit')) return false;
+    this.detach(p);
+    const lastCrumb = p.crumbs[p.crumbs.length - 1];
+    if (!lastCrumb || dist3(lastCrumb.pos, p.pos) > 1e-3) p.crumbs.push({ pos: [...p.pos], verb: p.out.sample.verb, mode: p.out.sample.mode });
+    p.fleeS = 0;
+    this.setState(p, 'flee');
+    return true;
+  }
+
+  /** A human grabbed (or stomped) the pup: it is lost. Returns whether it was lost now. */
+  grab(id: string): boolean {
+    const p = this.pup(id);
+    if (!p || p.state === 'lost') return false;
+    this.detach(p);
+    this.setState(p, 'lost');
+    return true;
+  }
+
+  /** The frame a pup in the line records of the one ahead of it (as Haru's for the first). */
+  private frameOf(p: Pup<P>): LeaderFrame<P> {
+    const s = p.out.sample;
+    return { pos: [...p.pos], yaw: p.yaw, mode: s.mode, speed: p.speed, sneaking: false, sprinting: s.sprint, airJumps: 1, hidden: false, ...(s.payload !== undefined ? { payload: s.payload } : {}) };
+  }
+
+  private crumb(p: Pup<P>): void {
+    const last = p.crumbs[p.crumbs.length - 1];
+    if (last && dist3(last.pos, p.pos) < PUPS.crumb) return;
+    p.crumbs.push({ pos: [...p.pos], verb: p.out.sample.verb, mode: p.out.sample.mode });
+    if (p.crumbs.length > PUPS.maxCrumbs) p.crumbs = p.crumbs.filter((_, i) => i % 2 === 0 || i === p.crumbs.length - 1);
+  }
+
+  /** Running home: back along its crumbs at `fleeSpeed`; at the first crumb it is home. */
+  private flee(p: Pup<P>, dt: number): void {
+    p.fleeS += PUPS.fleeSpeed * dt;
+    let left = p.fleeS;
+    let i = p.crumbs.length - 1;
+    while (i > 0) {
+      const a = p.crumbs[i] as Crumb;
+      const b = p.crumbs[i - 1] as Crumb;
+      const d = dist3(a.pos, b.pos);
+      if (left <= d) {
+        const t = d > 0 ? left / d : 1;
+        const pos: Vec3Tuple = [a.pos[0] + (b.pos[0] - a.pos[0]) * t, a.pos[1] + (b.pos[1] - a.pos[1]) * t, a.pos[2] + (b.pos[2] - a.pos[2]) * t];
+        const dx = b.pos[0] - a.pos[0];
+        const dz = b.pos[2] - a.pos[2];
+        const yaw = Math.hypot(dx, dz) > 1e-4 ? Math.atan2(dx, dz) : p.yaw;
+        this.place(p, pos, yaw, dt);
+        p.out = this.idleOut(pos, yaw, still<P>(pos, yaw, a.verb, a.mode, PUPS.fleeSpeed, a.verb === 'walk'));
+        p.out.rate = 1;
+        return;
+      }
+      left -= d;
+      i--;
+    }
+    // Home.
+    const nest = p.spot.nest;
+    this.place(p, nest, p.yaw, dt);
+    p.crumbs = [];
+    p.out = this.idleOut(nest, p.yaw);
+    p.follower.start(nest, p.yaw, null);
+    this.setState(p, 'nest');
+  }
+
+  private place(p: Pup<P>, pos: Vec3Tuple, yaw: number, dt: number): void {
+    p.speed = dt > 0 ? flat(pos, p.pos) / dt : 0;
+    p.pos = [...pos];
+    p.yaw = yaw;
+  }
+
+  /** Sits down the following pups of the line that `which` picks. */
+  private sitDown(which: (p: Pup<P>) => boolean): void {
+    for (const id of this.line) {
+      const p = this.pup(id) as Pup<P>;
+      if (p.state !== 'follow' || !which(p)) continue;
+      p.follower.halt = true;
+      this.setState(p, 'sit');
+    }
+  }
+
+  /** One sim step after Haru moved. `leader` is Haru (null: none). Returns this step's events. */
+  step(dt: number, leader: LeaderFrame<P> | null): PupEvent[] {
+    this.clock += dt;
+    const events = this.pending;
+    this.pending = [];
+    // Sit and wait: Haru sneaking or standing still for `sitAfter` s, once he has moved since the last call.
+    if (leader) {
+      const moving = leader.speed > PUPS.stillSpeed && !leader.hidden;
+      if (moving) {
+        this.armed = true;
+        this.stillSit = false;
+      }
+      if (moving && !leader.sneaking) this.stillT = 0;
+      else if (this.armed) this.stillT += dt;
+      if (this.stillT >= PUPS.sitAfter) {
+        this.stillT = 0;
+        this.armed = false;
+        // Sneaking: everyone sits now. Standing still: each pup as soon as it has stopped (below).
+        if (moving) this.sitDown(() => true);
+        else this.stillSit = true;
+      }
+    }
+    // The line, front to back: each pup records the one ahead of it and follows that trail.
+    let ahead: LeaderFrame<P> | null = leader ? { ...leader, sneaking: false, hidden: false } : null;
+    for (const id of this.line) {
+      const p = this.pup(id) as Pup<P>;
+      if (ahead) p.follower.trail.record(ahead, dt);
+      const o = p.follower.step(dt, ahead);
+      this.place(p, o.pos, o.yaw, dt);
+      p.out = o;
+      this.crumb(p);
+      for (const e of o.events) {
+        if (e.kind !== 'squeak' || this.clock - this.lastSqueak < PUPS.squeakGap) continue;
+        this.lastSqueak = this.clock;
+        events.push({ kind: 'squeak', id, pos: [...p.pos] });
+      }
+      ahead = this.frameOf(p);
+    }
+    if (this.stillSit) this.sitDown((p) => p.out.rate === 0);
+    for (const p of this.pups) {
+      if (p.state === 'flee') this.flee(p, dt);
+      else if (!p.inLine) {
+        p.speed = 0;
+        p.out = this.idleOut(p.pos, p.yaw, p.state === 'sit' ? p.out.sample : undefined);
+      }
+    }
+    return events.concat(this.pending.splice(0));
+  }
+}

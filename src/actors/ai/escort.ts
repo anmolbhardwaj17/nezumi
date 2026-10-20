@@ -6,12 +6,13 @@ import type { Climbable } from '../../systems/climb';
 import { PlayerLightSampler } from '../../systems/light';
 import { makeRatGround } from '../player/ratGround';
 import { makeTailCollide } from '../player/tailCollide';
-import { COSMETIC_MAKERS, RatAnimator, RatModel, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
+import { COSMETIC_MAKERS, RatAnimator, RatModel, type ClimbSurface, type RatMotion, type RatParams, type RatState, type RatVariantId } from '../rat';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn } from '../rat/feet';
 import type { PlayerView } from './guard';
 import { EscortFollower, type EscortBark, type EscortState, type FollowerOut, type LeaderFrame, type TrailSample } from './follower';
 import type { Movement } from './tuning';
+import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 
 /**
  * The escort (P2-029): Kobu, on the rat model (the `kobu` variant with his tail bandage), following Haru by replaying his
@@ -52,6 +53,17 @@ export interface EscortSpec {
   behind?: number;
   /** P2-030: with `behind`, turned this far (rad, + to the player's left) off straight behind: out of the follow camera's line. */
   behindTurn?: number;
+  /** P3-016: a look of its own (a pup) instead of `variant`'s. */
+  look?: Partial<RatParams>;
+  /**
+   * P3-016: driven from outside (a pup of `PupEscortSystem`): the owner moves it with `apply` instead of `step`, and it
+   * neither listens for the free and spotted events nor barks.
+   */
+  external?: boolean;
+  /** P3-016: the squeak sound id (default Kobu's). */
+  squeakSfx?: 'sfx_kobu_squeak' | 'sfx_pup_squeak';
+  /** P3-016: a guard who grabs it takes it away (a pup is lost) rather than catching the player (a failed run). */
+  taken?: boolean;
 }
 
 export interface EscortEnv {
@@ -69,6 +81,8 @@ export interface EscortEnv {
 export interface EscortView extends PlayerView {
   id: string;
   light: number;
+  /** P3-016: a catch takes it (a pup lost, `escort:grabbed`), never a caught player. */
+  taken?: boolean;
 }
 
 export interface EscortInfo {
@@ -100,7 +114,6 @@ export interface EscortInfo {
 const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)), Number((v[1] ?? 0).toFixed(3)), Number((v[2] ?? 0).toFixed(3))];
 /** Haru within this distance (m) gets looked at while Kobu stands. */
 const LOOK_RANGE = 1.0;
-const SQUEAK_SFX = 'sfx_kobu_squeak' as const;
 
 export class EscortSystem {
   readonly id: string;
@@ -132,6 +145,12 @@ export class EscortSystem {
   private spotted = 0;
   private haruScale = 1;
   private scaredFace = false;
+  private readonly squeakSfx: 'sfx_kobu_squeak' | 'sfx_pup_squeak';
+  private readonly external: boolean;
+  private readonly taken: boolean;
+  /** P3-016: sat up on its haunches (a pup told to wait): the `sit_up` clip. */
+  private sitting = false;
+  private sitShown = false;
 
   constructor(
     spec: EscortSpec,
@@ -139,9 +158,12 @@ export class EscortSystem {
   ) {
     this.id = spec.id ?? 'kobu';
     this.prefix = spec.barkPrefix ?? 'M07';
+    this.squeakSfx = spec.squeakSfx ?? 'sfx_kobu_squeak';
+    this.external = spec.external === true;
+    this.taken = spec.taken === true;
     const variant = spec.variant ?? 'kobu';
-    this.model = new RatModel(variant);
-    if (variant === 'kobu') this.model.setCosmetic('tail', COSMETIC_MAKERS.bandage());
+    this.model = new RatModel(spec.look ? { ...spec.look } : variant);
+    if (variant === 'kobu' && !spec.look) this.model.setCosmetic('tail', COSMETIC_MAKERS.bandage());
     this.anim = new RatAnimator(this.model, 23);
     this.model.tailCollide = makeTailCollide(env.physics);
     const rg = makeRatGround(env.physics);
@@ -184,7 +206,8 @@ export class EscortSystem {
     this.object.rotation.y = this.curYaw;
     this.object.updateMatrixWorld(true);
     const freeOn = spec.freeOn ?? 'escort_free';
-    this.offs.push(
+    if (!this.external)
+      this.offs.push(
       env.bus.on('mission:event', (e) => {
         if (e.type === freeOn) this.free();
         else if (e.type === 'escort_spotted') {
@@ -244,11 +267,17 @@ export class EscortSystem {
   /** One sim step, after Haru's (`PlayerSystem.postStep`): record his step, move along the trail, sample the light. */
   step(dt: number): void {
     const leader = this.env.leader();
-    if (leader) {
-      this.follower.trail.record(leader, dt);
-      this.haruScale = leader.payload?.scale ?? this.haruScale;
-    }
-    const o = this.follower.step(dt, leader);
+    if (leader) this.follower.trail.record(leader, dt);
+    this.apply(this.follower.step(dt, leader), dt);
+  }
+
+  /**
+   * P3-016: moves the body to a follower's out for this sim step (its own follower's in `step`, or an owner's: a pup of the
+   * line). Events become bus events (state, squeak, bark); an external body only plays its squeaks.
+   */
+  apply(o: FollowerOut<EscortPayload>, dt: number): void {
+    const leader = this.env.leader();
+    if (leader) this.haruScale = leader.payload?.scale ?? this.haruScale;
     this.out = o;
     this.prev = this.cur;
     this.prevYaw = this.curYaw;
@@ -268,15 +297,40 @@ export class EscortSystem {
       if (this.verbs.length > 64) this.verbs.shift();
     }
     for (const e of o.events) {
-      if (e.kind === 'state') this.env.bus.emit('escort:state', { id: this.id, from: e.from, to: e.to });
-      else if (e.kind === 'squeak') {
-        this.squeaks++;
-        const at: Vec3Tuple = [o.pos[0], o.pos[1] + 0.05, o.pos[2]];
-        this.env.bus.emit('sfx:play', { id: SQUEAK_SFX, pos: at });
-        this.env.bus.emit('escort:squeak', { id: this.id, pos: at, reason: e.reason });
-      } else if (e.kind === 'bark') this.say(e.bark);
+      if (e.kind === 'state' && !this.external) this.env.bus.emit('escort:state', { id: this.id, from: e.from, to: e.to });
+      else if (e.kind === 'squeak') this.squeak(e.reason);
+      else if (e.kind === 'bark' && !this.external) this.say(e.bark);
     }
     this.light.step(dt, () => this.env.sampleLight(this.cur));
+  }
+
+  /** It squeaks (left behind, stuck): the sound and the HUD's direction hint. */
+  squeak(reason: 'behind' | 'stuck'): void {
+    this.squeaks++;
+    const at: Vec3Tuple = [this.cur[0], this.cur[1] + 0.05, this.cur[2]];
+    this.env.bus.emit('sfx:play', { id: this.squeakSfx, pos: at });
+    this.env.bus.emit('escort:squeak', { id: this.id, pos: at, reason });
+  }
+
+  /** P3-016: sat up and waiting (the `sit_up` clip once it stands). */
+  setSitting(on: boolean): void {
+    this.sitting = on;
+  }
+
+  /** P3-016: drawn or not (a lost pup is gone). */
+  setVisible(on: boolean): void {
+    this.object.visible = on;
+  }
+
+  get visible(): boolean {
+    return this.object.visible;
+  }
+
+  private occ: ActorOccluder | null = null;
+  /** P3-016: its body as bone space boxes for the follow camera's see-through check (a pup right behind Haru, under the lens). */
+  get occluder(): ActorOccluder {
+    if (!this.occ) this.occ = { id: `escort:${this.id}`, root: this.object, fit: new SkinnedOccluder(this.model.mesh) };
+    return this.occ;
   }
 
   /** How the guards' eyes see him (null while there is no step yet). */
@@ -285,7 +339,7 @@ export class EscortSystem {
     if (!o) return null;
     const v = o.sample.verb;
     const movement: Movement = this.speed < 0.05 ? 'still' : o.sample.sprint ? 'sprint' : o.sample.sneak || v === 'squeeze' ? 'sneak' : 'walk';
-    return { id: this.id, pos: [...this.cur], movement, scale: this.model.params.scale / Math.max(0.1, this.haruScale), hidden: o.hidden, light: this.light.level };
+    return { id: this.id, pos: [...this.cur], movement, scale: this.model.params.scale / Math.max(0.1, this.haruScale), hidden: o.hidden, light: this.light.level, ...(this.taken ? { taken: true } : {}) };
   }
 
   /** The gait state for the replayed verb (null lets the speed decide), as Haru's `verbState`. */
@@ -366,6 +420,13 @@ export class EscortSystem {
     if (scared !== this.scaredFace) {
       this.scaredFace = scared;
       this.anim.face.setPreset(scared ? 'scared' : 'neutral');
+    }
+    // P3-016: a pup told to wait sits up on its haunches once it has stopped.
+    const sit = this.sitting && o.rate === 0 && s.verb === 'walk' && !stuck;
+    if (sit !== this.sitShown) {
+      this.sitShown = sit;
+      if (sit) this.anim.clips.play('sit_up');
+      else this.anim.clips.stop('sit_up');
     }
     if (this.settle) {
       this.settle = false;

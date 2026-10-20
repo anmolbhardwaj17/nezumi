@@ -28,6 +28,8 @@ interface Sim {
   rat: { pos: Vec3Tuple; movement: Movement; scale: number; present: boolean; hidden: boolean };
   /** P2-029: the escort (Kobu), a second target with its own light; absent unless a test puts it there. */
   escort: { pos: Vec3Tuple; movement: Movement; scale: number; present: boolean; hidden: boolean };
+  /** P3-016: pups of a group escort (escort targets that are taken when caught); none unless a test adds them. */
+  pups: Array<{ id: string; pos: Vec3Tuple; movement: Movement; scale: number; hidden: boolean }>;
   events: Array<{ type: string; data: unknown }>;
   time: number;
   /** Steps the world for `seconds`; `each` runs every step (move the rat there). */
@@ -60,6 +62,8 @@ async function makeSim(): Promise<Sim> {
   const light = (): number => lightLevel(rat.pos, lights.sources, AMBIENT, occluded);
   const escort: Sim['escort'] = { pos: [0, 0, 0], movement: 'walk', scale: 0.62, present: false, hidden: false };
   const escortView = () => (escort.present ? { id: 'kobu', pos: escort.pos, movement: escort.movement, scale: escort.scale, hidden: escort.hidden, light: lightLevel(escort.pos, lights.sources, AMBIENT, occluded) } : null);
+  const pups: Sim['pups'] = [];
+  const pupViews = () => pups.map((p) => ({ ...p, light: lightLevel(p.pos, lights.sources, AMBIENT, occluded), taken: true }));
   const anchor = (name: string): { pos: Vec3Tuple; yaw: number } | null => {
     const a = built.anchors[name];
     if (!a) return null;
@@ -71,7 +75,7 @@ async function makeSim(): Promise<Sim> {
     const spots: SearchCandidate[] = (built.hideSpots ?? []).map((h) => ({ pos: [h.pos[0], h.pos[1], h.pos[2]] as Vec3Tuple, kind: 'hide' as const, id: h.id }));
     return [...spots, ...cornersOf([-3, 0, -3], [3, 0, 3])];
   };
-  const guards = new GuardSystem(bus, physics, nav, scene, anchor, { player: view, light, occluded, masking: () => [], searchSpots, escort: escortView });
+  const guards = new GuardSystem(bus, physics, nav, scene, anchor, { player: view, light, occluded, masking: () => [], searchSpots, escort: escortView, escorts: pupViews });
   for (const spec of built.actors ?? []) {
     const r = guards.spawn(spec);
     if (!r.guard) throw new Error(`spawn failed: ${r.missing.join(',')}`);
@@ -84,6 +88,7 @@ async function makeSim(): Promise<Sim> {
     guards,
     rat,
     escort,
+    pups,
     events,
     time: 0,
     run(seconds, each) {
@@ -159,6 +164,41 @@ describe('Escort as a target (P2-029)', () => {
     // The chase goes after Kobu: the last known spot is in the pool, not at Haru.
     const lk = s.cook().lastKnown as Vec3Tuple;
     expect(dist(lk, [-0.7, 0, 1.6])).toBeLessThan(0.5);
+  });
+
+  it('P3-016: one of several pups in the light is seen, chased and grabbed: it is lost (escort:grabbed, pup_lost), the run is not caught', async () => {
+    sim?.dispose();
+    const s = (sim = await makeSim());
+    s.rat.pos = [-2.5, 0, -2.5];
+    s.rat.movement = 'still';
+    // Two pups sit still in the dark west strip, one scampers in lamp A's pool in front of the cook's north post.
+    s.pups.push({ id: 'pup1', pos: [-2.6, 0, 0.4], movement: 'still', scale: 0.6, hidden: false });
+    s.pups.push({ id: 'pup2', pos: [-0.7, 0, 1.6], movement: 'sprint', scale: 0.6, hidden: false });
+    s.pups.push({ id: 'pup3', pos: [-2.6, 0, -0.4], movement: 'still', scale: 0.6, hidden: false });
+    const pup2 = s.pups[1] as Sim['pups'][number];
+    let i = 0;
+    const pace: Vec3Tuple[] = [[-0.5, 0, 1.6], [-0.9, 0, 1.6]];
+    expect(
+      s.until(() => s.cook().state === 'alert', 40, () => {
+        const t = pace[i % 2] as Vec3Tuple;
+        const dx = t[0] - pup2.pos[0];
+        if (Math.abs(dx) < 0.02) i++;
+        pup2.pos = [pup2.pos[0] + Math.sign(dx) * 1.6 * DT, 0, 1.6];
+      }),
+    ).toBe(true);
+    expect(s.cook().focus).toBe('escort');
+    // He goes for pup2, which stands still where it was seen.
+    pup2.movement = 'still';
+    const grabbed = (): Array<GameEvents['escort:grabbed']> => s.events.filter((e) => e.type === 'escort:grabbed').map((e) => e.data as GameEvents['escort:grabbed']);
+    expect(s.until(() => grabbed().length > 0, 12)).toBe(true);
+    expect(grabbed()[0]?.id).toBe('pup2');
+    const mission = s.events.filter((e) => e.type === 'mission:event').map((e) => e.data as { type: string; data?: { id?: string } });
+    expect(mission.find((m) => m.type === 'pup_lost')?.data?.id).toBe('pup2');
+    expect(mission.some((m) => m.type === 'caught')).toBe(false);
+    // The pup is gone (the group escort drops it); he holds the catch, then stands down.
+    s.pups.splice(1, 1);
+    expect(s.until(() => !s.cook().caught, 4)).toBe(true);
+    expect(s.events.some((e) => e.type === 'mission:event' && (e.data as { type: string }).type === 'caught')).toBe(false);
   });
 
   it('a tucked in (hidden) Kobu is not seen in the light', async () => {

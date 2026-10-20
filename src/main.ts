@@ -344,6 +344,8 @@ async function boot(): Promise<void> {
       catInfo: () => regions.catInfo(),
       spawnEscort: (spec) => regions.spawnEscort(spec),
       escortInfo: () => regions.escortInfo(),
+      spawnPups: (spec) => regions.spawnPups(spec),
+      pupCounts: () => regions.pupCounts(),
       setWater: (zone) => regions.water.set(zone),
       removeWater: (id) => void regions.water.remove(id),
       setNeeded: (ids) => regions.manager.setNeeded(ids),
@@ -492,6 +494,7 @@ async function boot(): Promise<void> {
     lightLevel: () => regions.playerLight(),
     // P2-065: cats see in the dark, so while one has the rat in sight the gem says so instead of a plain Hidden.
     catSees: () => regions.catWatching(),
+    pups: () => regions.pupCounts(),
     // P2-023: the cats of the region get an eye too (asleep it shows only while the wake meter fills).
     // P2-020: a bicycle patrol off stage between laps has no eye.
     // P3-010: CCTV cameras that are on get an eye too (with a camera badge).

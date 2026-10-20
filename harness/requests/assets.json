@@ -10470,6 +10470,32 @@
       "priority": 3,
       "batch": null,
       "created": "2026-10-20T05:56:14.236Z"
+    },
+    {
+      "id": "icon_pup",
+      "kind": "icon",
+      "intent": "HUD counter icon: the head of a small baby rat pup, big round ears, seen from the front, simple bold shape that reads at 28 px",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_pup.webp"
+      },
+      "placeholder": {
+        "color": "#c9b8a2",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M16"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-10-20T08:50:41.189Z"
     }
   ]
 }

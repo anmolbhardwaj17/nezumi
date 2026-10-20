@@ -46,8 +46,8 @@
 
     { "path": "src/actors/ai/", "scenarios": ["stealth_lab_lure", "stealth_lab_found", "stealth_lab_escape", "stealth_lab_dark_stomp", "flashlight_lab", "hud_eyes", "look_up_shots", "m02_caught_flow", "human_staff_patrol"] },
     { "path": "src/actors/ai/bike", "scenarios": ["shotengai_bike_patrol"] },
-    { "path": "src/actors/ai/follower.ts", "scenarios": ["escort_den", "escort_freeze"] },
-    { "path": "src/actors/ai/escort.ts", "scenarios": ["escort_den", "escort_freeze"] },
+    { "path": "src/actors/ai/follower.ts", "scenarios": ["escort_den", "escort_freeze", "pup_group"] },
+    { "path": "src/actors/ai/escort.ts", "scenarios": ["escort_den", "escort_freeze", "pup_group"] },
     { "path": "src/actors/ai/lookUp", "scenarios": ["look_up_shots"] },
     { "path": "src/actors/ai/glance.ts", "scenarios": ["human_staff_patrol"] },
     { "path": "src/actors/ai/beam", "scenarios": ["flashlight_lab", "stealth_lab_dark_stomp"] },
@@ -62,6 +62,8 @@
     { "path": "src/actors/human/hoseJet.ts", "scenarios": ["m05_hose"] },
     { "path": "src/actors/ai/coneView", "scenarios": ["m02_lid", "m05_hose", "hud_eyes"] },
     { "path": "src/actors/pup/", "scenarios": ["m01_flood", "m01_subtitles", "results_next_m01"] },
+    { "path": "src/actors/pup/pupLine.ts", "scenarios": ["pup_group"] },
+    { "path": "src/actors/pup/pupEscort.ts", "scenarios": ["pup_group"] },
     { "path": "src/actors/cat/", "scenarios": ["stealth_lab_cat", "cat_shots", "region_leak_cat", "camera_actors", "m05_cat_wakes"] },
 
     { "path": "src/physics/", "scenarios": ["move_feel", "move_snag", "bulky_squeeze", "nose_walls", "tight_spaces_w", "camera_walls_w", "test_room_colliders"] },
@@ -120,6 +122,7 @@
     { "path": "src/world/regions/stealth_lab", "scenarios": ["stealth_lab_lure", "stealth_lab_found", "stealth_lab_escape", "stealth_lab_cat", "stealth_lab_shots", "region_leak_lab", "flashlight_lab", "ball_lab", "human_staff_patrol"] },
     { "path": "src/world/regions/human_lab", "scenarios": ["human_lab", "human_lab_glb", "region_leak_lab_glb"] },
     { "path": "src/world/regions/prefab_gallery", "scenarios": ["prefab_gallery", "prefab_gallery_openings"] },
+    { "path": "src/world/regions/test_street_pups.ts", "scenarios": ["pup_group"] },
     { "path": "src/world/regions/test_room", "scenarios": ["test_room_colliders", "nav_test_room", "region_leak_nav", "camera_poses"] },
     { "path": "src/world/regions/test_course", "scenarios": ["bulky_squeeze"] },
     { "path": "src/world/regions/index", "scenarios": ["region_leak_negative", "loading_fast"] },

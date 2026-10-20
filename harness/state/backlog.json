@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T08:41:42.044Z",
+  "updated": "2026-10-20T08:41:49.509Z",
   "phases": [
     {
       "id": "P0",
@@ -8521,11 +8521,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 240
+      "order": 240,
+      "started": "2026-10-20T08:41:49.508Z"
     },
     {
       "id": "P3-017",

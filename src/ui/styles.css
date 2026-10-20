@@ -396,6 +396,15 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-chip.fade.show { opacity: 1; transform: none; }
 .hud-carry:empty, .hud-buff:empty, .hud-gadget:empty { display: none; }
 .hud-gadget-chip .glyph { margin-left: 2px; }
+/* P3-016: the pup counter of the group escort: three number and word pairs. Lost turns red once a pup is lost. */
+.hud-pups { gap: 12px; }
+.hud-pups[hidden] { display: none; }
+.hud-pups-part { display: inline-flex; align-items: baseline; gap: 5px; }
+.hud-pups-part[hidden] { display: none; }
+.hud-pups-n { font-size: 22px; font-weight: 700; }
+.hud-pups-word { font-size: 14px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }
+.hud-pups-part.zero { opacity: 0.45; }
+.hud-pups-part.bad .hud-pups-n, .hud-pups-part.bad .hud-pups-word { color: #ff6b5e; opacity: 1; }
 .hud-carry-chip { border-color: var(--sodium); }
 
 .hud-marker { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -44px 0 0 -18px; will-change: transform; transition: opacity 140ms ease-out; }

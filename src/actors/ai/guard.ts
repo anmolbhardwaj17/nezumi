@@ -108,8 +108,16 @@ export interface GuardEnv {
    * guard that goes alert while it is in sight emits `mission:event` `escort_spotted`; the chase and the attack go after
    * whichever of the two the meter last filled from.
    */
-  escort?(): (PlayerView & { id: string; light: number }) | null;
+  escort?(): EscortTarget | null;
+  /**
+   * P3-016: more escort targets (the pups of a group escort), seen the same way; the strongest sight among them all counts.
+   * A target with `taken` is carried off when caught (`escort:grabbed`, a pup lost), never a caught player.
+   */
+  escorts?(): readonly EscortTarget[];
 }
+
+/** P2-029 / P3-016: an escort as a guard's eyes see it (`EscortView`). */
+export type EscortTarget = PlayerView & { id: string; light: number; taken?: boolean };
 
 /** Read only snapshot of a guard for the debug API and the autopilot (`region('aiState')`). */
 export interface GuardInfo {
@@ -274,6 +282,8 @@ export class Guard {
   /** P2-029: what the eyes made of the escort this step (null without one), and which target the meter last filled from. */
   private escortPerception: Perception | null = null;
   private focus: 'player' | 'escort' = 'player';
+  /** P3-016: the id of the escort target the meter last filled from (with several, the one he goes after). */
+  private focusEscort: string | null = null;
   /** P2-030: guard age (s) when he last saw the escort clearly (`ESCORT_SEEN.rate`). */
   private escortClearAt = -Infinity;
   private mode: Locomotion = 'idle';
@@ -755,20 +765,35 @@ export class Guard {
       }
     }
     // P2-029: the escort is seen the same way (its own light); the stronger sight fills the meter and becomes the focus.
-    const ev = env.escort?.() ?? null;
+    // P3-016: every escort target (Kobu, the pups of a group escort): the best seen one is the escort this step.
+    const one = env.escort?.() ?? null;
+    const many = env.escorts?.() ?? [];
+    const targets: readonly EscortTarget[] = one ? (many.length > 0 ? [one, ...many] : [one]) : many;
     this.escortPerception = null;
-    if (ev) {
+    let ev: EscortTarget | null = null;
+    for (const t of targets) {
       const per = perceive(
         { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt, band: this.band(), beam: this.beamNow() },
-        { pos: ev.pos, movement: ev.movement, hidden: ev.hidden, scale: ev.scale },
-        { light: ev.light, occluded: env.occluded },
+        { pos: t.pos, movement: t.movement, hidden: t.hidden, scale: t.scale },
+        { light: t.light, occluded: env.occluded },
       );
+      if (ev && this.escortPerception && per.rate <= this.escortPerception.rate) continue;
+      ev = t;
       this.escortPerception = per;
+    }
+    // The focus stays on the escort it filled from last (a pup that walked out of sight is still the one he goes after).
+    if (this.focus === 'escort' && this.focusEscort && ev?.id !== this.focusEscort) {
+      const kept = targets.find((t) => t.id === this.focusEscort);
+      if (kept && !(this.escortPerception && this.escortPerception.rate >= NOTICE_FLOOR)) ev = kept;
+    }
+    if (ev && this.escortPerception) {
+      const per = this.escortPerception;
       if (per.reason === 'seen' && per.rate >= ESCORT_SEEN.rate) this.escortClearAt = this.age;
       if (per.rate >= NOTICE_FLOOR && (!sight || per.rate > sight.rate)) {
         sight = { rate: per.rate, pos: [ev.pos[0], ev.pos[1], ev.pos[2]] };
         this.heard = false;
         this.focus = 'escort';
+        this.focusEscort = ev.id;
       }
     }
     this.meter.update(dt, sight);
@@ -781,6 +806,7 @@ export class Guard {
       this.meter.stimulate(1, [ev.pos[0], ev.pos[1], ev.pos[2]]);
       this.heard = false;
       this.focus = 'escort';
+      this.focusEscort = ev.id;
     }
     // The target the chase and the attack go after: the escort when the meter last filled from it.
     const tv: PlayerView | null = this.focus === 'escort' && ev ? ev : pv;
@@ -827,7 +853,10 @@ export class Guard {
         this.bus.emit('ai:attack', { id: this.spec.id, phase: 'windup', spot: [...e.spot] });
       } else if (e.type === 'contact') this.bus.emit('ai:attack', { id: this.spec.id, phase: 'contact', spot: [...e.spot], hit: e.hit });
       else if (e.type === 'grab_start' || e.type === 'grab_abort') this.bus.emit('ai:attack', { id: this.spec.id, phase: e.type });
-      else if (e.type === 'caught') this.onCaught(e.how, tv, this.focus === 'escort' && ev ? ev.id : null);
+      else if (e.type === 'caught') {
+        if (this.focus === 'escort' && ev?.taken) this.onTaken(e.how, ev);
+        else this.onCaught(e.how, tv, this.focus === 'escort' && ev ? ev.id : null);
+      }
     }
 
     // ---- Move.
@@ -1035,6 +1064,20 @@ export class Guard {
     }
     // Gave up searching: back to work calm, so the return walk is not met by a half full meter.
     if (t.from === 'search' && t.to === 'return') this.meter.calm(0.1);
+  }
+
+  /**
+   * P3-016: he caught a pup (an escort that is `taken`): it is carried off (`escort:grabbed`, the group escort loses it and
+   * a mission hears `mission:event` `pup_lost`). The run goes on: he holds the catch pose, then stands down as after any
+   * catch nobody acts on.
+   */
+  private onTaken(how: 'stomp' | 'grab', t: EscortTarget): void {
+    this.caught = true;
+    this.caughtHow = how;
+    this.focus = 'player';
+    this.focusEscort = null;
+    this.bus.emit('escort:grabbed', { id: t.id, by: this.spec.id, how });
+    this.bus.emit('mission:event', { type: 'pup_lost', data: { id: t.id, by: this.spec.id, how } });
   }
 
   private onCaught(how: 'stomp' | 'grab', pv: PlayerView | null, escort: string | null = null): void {

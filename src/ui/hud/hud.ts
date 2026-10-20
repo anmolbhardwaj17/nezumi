@@ -61,6 +61,8 @@ export interface HudSource {
    * null. It replaces the objective's hint while it applies, and shows on its own (no objective text) outside a mission.
    */
   contextHint?(): string | null;
+  /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
+  pups?(): { with: number; waiting: number; lost: number; total: number } | null;
 }
 
 export interface HudPlayer {
@@ -183,7 +185,20 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // P3-017: the gadget in Haru's slot (owned and equipped): its icon, its name and the button that uses it.
   const gadgetChip = el('div', 'hud-gadget');
   let gadgetKey = '';
-  status.append(cheeseChip, carryChip, buffChip, gadgetChip);
+  // P3-016: the group escort's pup counter: the pup icon (the word Pups until the art exists), then with you, waiting and
+  // lost, each a number and a word (never colour alone), and how many are in a nest while any are. Up while a group escort exists.
+  const pupIcon = src.imageUrl('icon_pup');
+  const pupChip = hudChip(pupIcon, pupIcon ? '' : 'Pups', { cls: 'hud-pups', alt: 'Pups' });
+  pupChip.hidden = true;
+  const pupParts = (['with you', 'waiting', 'lost', 'in a nest'] as const).map((word) => {
+    const part = el('span', 'hud-pups-part');
+    const n = el('b', 'hud-pups-n', '0');
+    part.append(n, el('span', 'hud-pups-word', word));
+    pupChip.append(part);
+    return { part, n };
+  });
+  let pupKey = '';
+  status.append(cheeseChip, carryChip, buffChip, gadgetChip, pupChip);
 
   // ---- World layer: marker, prompt, rings ------------------------------------------------------
   const marker = el('div', 'hud-marker');
@@ -438,6 +453,24 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   }
 
   function renderStatus(p: HudPlayer | null): void {
+    const pc = src.pups?.() ?? null;
+    const pk = pc ? `${pc.with}:${pc.waiting}:${pc.lost}:${pc.total}` : '';
+    if (pk !== pupKey) {
+      pupKey = pk;
+      pupChip.hidden = !pc;
+      if (pc) {
+        const home = Math.max(0, pc.total - pc.with - pc.waiting - pc.lost);
+        const vals = [pc.with, pc.waiting, pc.lost, home];
+        pupParts.forEach((x, i) => {
+          const v = vals[i] ?? 0;
+          x.n.textContent = String(v);
+          x.part.classList.toggle('zero', v === 0);
+        });
+        pupParts[2]?.part.classList.toggle('bad', pc.lost > 0);
+        if (pupParts[3]) pupParts[3].part.hidden = home === 0;
+        pupChip.setAttribute('aria-label', `Pups: ${pc.with} with you, ${pc.waiting} waiting, ${pc.lost} lost, ${home} in a nest`);
+      }
+    }
     const carrying = p?.carrying ?? null;
     carryChip.replaceChildren();
     if (carrying) {
@@ -865,6 +898,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         carry: carryChip.textContent,
         buff: buffChip.textContent,
         gadget: gadgetChip.textContent || null,
+        pups: pupChip.hidden ? null : { with: Number(pupParts[0]?.n.textContent), waiting: Number(pupParts[1]?.n.textContent), lost: Number(pupParts[2]?.n.textContent), nest: pupParts[3]?.part.hidden ? 0 : Number(pupParts[3]?.n.textContent), text: pupChip.textContent },
         light: gem.dataset['light'] ?? null,
         lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),
         lightLabel: gemLabel.textContent,

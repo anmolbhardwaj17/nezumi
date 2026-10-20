@@ -168,6 +168,17 @@ export interface GameEvents {
   'escort:squeak': { id: string; pos: Vec3Tuple; reason: 'behind' | 'stuck' };
   /** P2-029: the escort says a bark: the dialogue `<prefix>_bark_<who>_<state>` (M07_bark_kobu_freeze), else a fallback line. */
   'escort:bark': { id: string; who: string; state: string; prefix: string };
+  /** P3-016: a guard caught an escort that is taken when caught (a pup of the group escort): it is lost. */
+  'escort:grabbed': { id: string; by: string; how: 'stomp' | 'grab' };
+  /**
+   * P3-016: an actor is in a gas cloud. The hazard system (P3-007 gas clouds) emits it for every actor id it finds inside
+   * one each step; a pup of the group escort (`actors/pup/pupEscort.ts`) runs back to its nest.
+   */
+  'gas:contact': { actorId: string; source?: string };
+  /** P3-016: a pup of the group escort changed state (nest, follow, sit, flee, lost). */
+  'pups:state': { id: string; from: string; to: string };
+  /** P3-016: a squeak called these pups (front of the line first). */
+  'pups:called': { ids: string[]; pos: Vec3Tuple };
   /** A cat's state changed (P2-023, `actors/cat`): asleep, stirred, awake, crouch, pounce, land, caught, return, settle. */
   'cat:state': { id: string; from: string; to: string; reason: string; meter: number };
   /** The mission ended (complete or failed); the results screen reads this. */

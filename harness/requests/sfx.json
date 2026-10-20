@@ -3868,6 +3868,19 @@
       ],
       "priority": 2,
       "created": "2026-10-20T08:21:51.765Z"
+    },
+    {
+      "id": "sfx_pup_squeak",
+      "desc": "a tiny baby rat pup squeak, high and thin, short, a little scared, close",
+      "prompt": null,
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M16"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T08:50:41.147Z"
     }
   ]
 }

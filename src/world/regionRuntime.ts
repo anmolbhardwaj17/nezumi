@@ -29,6 +29,8 @@ import { GuardSystem } from '../actors/ai/guards';
 import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights';
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
+import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
+import type { PupCounts } from '../actors/pup/pupLine';
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
@@ -234,6 +236,8 @@ export class RegionRuntime {
   private player: PlayerSystem | null = null;
   /** P2-029: the escort following the player (Kobu in M07), or null. */
   private escort: EscortSystem | null = null;
+  /** P3-016: the group escort (four pups in a line on the player's trail), or null. */
+  private pups: PupEscortSystem | null = null;
   /** P2-115: the floor noise ring and the rat's body screen box (both exist while a player does). */
   private noiseFx: NoiseRingFx | null = null;
   private ratBox: RatBodyBox | null = null;
@@ -944,6 +948,7 @@ export class RegionRuntime {
       lap?.('post');
       if (this.player && !this.player.snapshot().knockedOut && stepHealth(this.health, dt)) this.game.bus.emit('player:heal', { pips: this.health.pips, max: this.health.max });
       this.escort?.step(dt);
+      this.pups?.step(dt);
       this.stepWater();
       if (this.pendingAim) {
         const a0 = performance.now();
@@ -1079,6 +1084,7 @@ export class RegionRuntime {
         searchSpots: () => spots,
         addLight: (src) => this.addLight(src),
         escort: () => this.escort?.view() ?? null,
+        escorts: () => this.pups?.views() ?? [],
       },
       findCarrierLights(built.root),
       (g) => this.addGnawable(g),
@@ -1180,6 +1186,42 @@ export class RegionRuntime {
     return this.escort?.info() ?? null;
   }
 
+  /**
+   * P3-016 mission hook: the group escort (up to four pups in their nests, gathered by a squeak) in this region, replacing
+   * any earlier one. Returns the remover (a no-op once the region changed). Needs a player and a physics world.
+   */
+  spawnPups(spec: PupSquadSpec): () => void {
+    const physics = this.physics;
+    const built = this.built;
+    const scene = built?.root.parent ?? null;
+    if (!physics || !built || !scene || !this.player) return () => undefined;
+    this.pups?.dispose();
+    const sys = new PupEscortSystem(spec, {
+      bus: this.game.bus,
+      physics,
+      scene,
+      climbables: () => built.climbables ?? [],
+      leader: () => this.leaderFrame(),
+      sampleLight: (pos) => this.sampleLight(pos),
+    });
+    this.pups = sys;
+    return () => {
+      if (this.pups !== sys) return;
+      sys.dispose();
+      this.pups = null;
+    };
+  }
+
+  /** P3-016: the group escort's counts for the HUD chip (with you, waiting, lost), or null without one. */
+  pupCounts(): PupCounts | null {
+    return this.pups?.counts() ?? null;
+  }
+
+  /** P3-016: read only snapshot of the group escort, or null. */
+  pupInfo(): ReturnType<PupEscortSystem['info']> | null {
+    return this.pups?.info() ?? null;
+  }
+
   /** P2-029: the player's step as the escort records it (the trail's leader frame), or null without a player. */
   private leaderFrame(): LeaderFrame<EscortPayload> | null {
     const p = this.player;
@@ -1203,6 +1245,7 @@ export class RegionRuntime {
     out.length = 0;
     if (this.guards) for (const g of this.guards.guards) out.push(g.occluder);
     if (this.cats) for (const c of this.cats.cats) out.push(c.occluder);
+    this.pups?.occluders(out);
     return out;
   }
 
@@ -1631,6 +1674,8 @@ export class RegionRuntime {
     this.cats = null;
     this.escort?.dispose();
     this.escort = null;
+    this.pups?.dispose();
+    this.pups = null;
     this.nav = null;
     this.stopStep?.();
     this.stopStep = null;
@@ -1698,6 +1743,7 @@ export class RegionRuntime {
       this.threadView?.update(p.threadLineDraw());
       lap?.('rat');
       this.escort?.sync(alpha, animDt);
+      this.pups?.sync(alpha, animDt);
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
       this.lastPoseWall = now;
@@ -2528,6 +2574,41 @@ export class RegionRuntime {
         return null;
       }
       return this.escortInfo();
+    }
+    // P3-016 group escort (staging, never whitelisted for the autopilot): `{op: 'spawn', pups: [{id, at, yaw}] }` (default: the
+    // region's `pup_nest_1..4` anchors, else four nests in a row 0.6 m in front of the rat), `{op: 'gas', id}` (the gas contact, as the hazard system will send it),
+    // `{op: 'grab', id}` (as a guard's catch), `{op: 'remove'}`; no op (or `info`) is the read only snapshot (null without one).
+    if (cmd === 'pupLine') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      if (op === 'spawn') {
+        const snap = this.player?.snapshot();
+        if (!snap) return null;
+        const list = Array.isArray(a['pups']) ? (a['pups'] as Array<Record<string, unknown>>) : null;
+        const fx = Math.sin(snap.yaw);
+        const fz = Math.cos(snap.yaw);
+        const named = [1, 2, 3, 4].map((n) => this.anchorPose(`pup_nest_${n}`)).filter((x): x is { pos: Vec3Tuple; yaw: number } => x !== null);
+        const pups = list
+          ? list.map((p, i) => {
+              const at = Array.isArray(p['at']) ? (p['at'] as number[]) : [snap.pos[0], snap.pos[1], snap.pos[2]];
+              return { id: typeof p['id'] === 'string' ? p['id'] : `pup${i + 1}`, nest: [Number(at[0]), Number(at[1]), Number(at[2])] as Vec3Tuple, yaw: typeof p['yaw'] === 'number' ? p['yaw'] : snap.yaw + Math.PI };
+            })
+          : named.length > 0
+            ? named.map((n, i) => ({ id: `pup${i + 1}`, nest: n.pos, yaw: n.yaw }))
+            : [0, 1, 2, 3].map((i) => {
+              const side = (i - 1.5) * 0.22;
+              return { id: `pup${i + 1}`, nest: [snap.pos[0] + fx * 0.6 + fz * side, snap.pos[1], snap.pos[2] + fz * 0.6 - fx * side] as Vec3Tuple, yaw: snap.yaw + Math.PI };
+            });
+        this.spawnPups({ pups });
+        return this.pupInfo();
+      }
+      if (op === 'gas' && typeof a['id'] === 'string') this.game.bus.emit('gas:contact', { actorId: a['id'], source: 'debug' });
+      else if (op === 'grab' && typeof a['id'] === 'string') this.game.bus.emit('escort:grabbed', { id: a['id'], by: 'debug', how: 'grab' });
+      else if (op === 'remove') {
+        this.pups?.dispose();
+        this.pups = null;
+        return null;
+      }
+      return this.pupInfo();
     }
     // Staging for review shots only (never whitelisted for the autopilot, P2B-031): guard `id` starts the arm idle `act` now (it plays
     // only while he is calm and standing); no `act` returns what plays.

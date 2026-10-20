@@ -6,6 +6,8 @@ import type { RegionArrival } from '../../world/arrival';
 import type { GuardAct, GuardInfo, GuardSeat } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
+import type { PupSquadSpec } from '../../actors/pup/pupEscort';
+import type { PupCounts } from '../../actors/pup/pupLine';
 import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { Interactable } from '../../systems/interact';
@@ -210,6 +212,13 @@ export interface MissionScriptHost {
   spawnEscort?(spec: EscortSpec): () => void;
   /** P2-029: read only snapshot of the escort, or null. */
   escort?(): EscortInfo | null;
+  /**
+   * P3-016: the group escort (up to four pups in their nests; a squeak gathers them) in the current region
+   * (`actors/pup/pupEscort.ts`); returns the remover. A pup grabbed by a human raises `mission:event` `pup_lost`.
+   */
+  spawnPups?(spec: PupSquadSpec): () => void;
+  /** P3-016: the group escort's counts (with you, waiting, lost, home, fleeing), or null. */
+  pups?(): PupCounts | null;
   /**
    * P2-025: sets (adds or moves, by id) a water flow zone in the current region (`RegionRuntime.water`, M05's sweeper hose is
    * a `stream` set every step), or removes the zone `id`. Optional so script tests need none.

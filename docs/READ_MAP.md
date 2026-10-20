@@ -38,6 +38,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - GAME: "Stealth model", "AI archetypes".
 - VERIFY: "Autopilot rules (anti-cheat for our own bot)".
 - STYLE: "Detection colors".
+- Escort and group escort (P2-029, P3-016): ARCH "Escort follower: Kobu follows Haru's trail (P2-029)", "Group escort: four pups follow the squeak (P3-016)"; GAME "Chapter 2 systems" (Pups); source `src/actors/ai/follower.ts`, `escort.ts`, `src/actors/pup/pupLine.ts`, `pupEscort.ts`, `src/world/regions/test_street_pups.ts`; scenarios `escort_den`, `escort_freeze`, `pup_group`.
 - Steel balls (P3-009): `src/world/balls/balls.ts`, `ballSet.ts` (ARCH "Steel balls and ball boxes (P3-009)"); scenario `ball_lab`.
 - Source: `src/actors/ai/brain.ts`, `guard.ts`, `guards.ts`, `perception.ts`, `lookUp.ts`, `detection.ts`, `hearing.ts`, `tuning.ts`, `combat.ts`, `search.ts`, `follow.ts`, `coneView.ts`, `cctv.ts`, `cctvCamera.ts`, `cctvModel.ts` (P3-010 CCTV camera, ARCH "CCTV camera (P3-010)"), `src/systems/light.ts`, `lightSources.ts`, `noise.ts`, `noiseWindows.ts` (P3-008 scheduled masking), `hide.ts`, `impact.ts`, `wake.ts`, `src/world/nav/navmesh.ts`, `src/world/regions/stealth_lab.ts`, `src/narrative/barks.ts`; scripts `stealth_lab_*.js`, `hud_eyes.js`.
 

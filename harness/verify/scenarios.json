@@ -10322,6 +10322,42 @@
    "_note": "P2-029: Kobu stops within 0.5 s when Haru sneaks and moves again within 0.5 s after; left over 3 m behind he squeaks (escort:squeak, the HUD hint, shot escort_squeak); pacing in lamp A's pool he is seen by the cook and the alert raises mission:event escort_spotted (shot escort_spotted)."
   },
   {
+   "name": "pup_group",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street_pups",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street_pups'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/pup_group.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-016 group escort, input only (staging: respawn pup_start, region('pupLine', {op: 'spawn'}); gas and grab sent through the same staging command at the end): a squeak calls four pups from their nests (nest>follow x4), Haru leads them over 15 m with a 9 cm squeeze notch under a board and two turns (each pup crawls the notch, never crosses the board elsewhere, never climbs), stops and they sit once caught up (follow>sit x4, HUD chip 0 with you, 4 waiting), they stay put while he walks 2 m, a squeak and they come (sit>follow x4); gas on the last pup sends it home through the notch (follow>flee>nest), a grab loses another (HUD 1 lost). Shots pup_line_behind, pup_sit, pup_hud_chip, pup_hud_lost."
+  },
+  {
    "name": "m07_cage",
    "lockstep": true,
    "steps": [
