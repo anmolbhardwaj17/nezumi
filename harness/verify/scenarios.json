@@ -4216,6 +4216,42 @@
    "_note": "P3-008 input only (the script moves the region clock with region('masking', {seek})): stealth_lab_noise, a train zone over the room (45 +- 5 s, 2 s warning, 6 s at 0.2). region('masking') lists it; the warning comes 2 s ahead of the window with the light band running; the shake drops the two cans by the pillar; a sprint up the lane 1.5 m from the still cook is unheard inside a window (meter stays 0, masked ring tint) and heard outside it (meter over 0.1, a heard reaction). Shots noise_window_masked, noise_window_unmasked."
   },
   {
+   "name": "cctv_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_cctv",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_cctv'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/cctv_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-010 input only (region('cctv') read only): stealth_lab_cctv, a CCTV camera on the north wall sweeping +-45 every 8 s over the lamp A pool, a still cook. A: walking in the lit pool takes the camera unaware>suspicious>alert (ai:camera, camera_spotted, camera_seen_first), its HUD eye (camera badge), it calls the cook and he walks to the spot (investigate, within 1 m). B: reload, wait in the dark west, cross under the camera while the cone looks east: meter under 0.3, no state change, camera_passed. C: gnaw the cable under the camera: camera_gnaw_start, camera_off after about 2.5 s, LED dark, no eye, the lit pool no longer fills it. Shots cctv_lab_camera, _cone, _eye, _guard, _pass, _cut, _off."
+  },
+  {
    "name": "stealth_lab_lure",
    "lockstep": true,
    "steps": [

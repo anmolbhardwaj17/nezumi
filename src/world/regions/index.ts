@@ -19,6 +19,7 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   stealth_lab_cat: () => import('./stealth_lab').then((m) => m.stealthLabCat),
   stealth_lab_flashlight: () => import('./stealth_lab').then((m) => m.stealthLabFlashlight),
   stealth_lab_noise: () => import('./stealth_lab').then((m) => m.stealthLabNoise),
+  stealth_lab_cctv: () => import('./stealth_lab').then((m) => m.stealthLabCctv),
   prefab_gallery: () => import('./prefab_gallery').then((m) => m.prefabGallery),
   move_course: () => import('./move_course').then((m) => m.moveCourse),
   // P2-076: playable connectors between regions (src/world/connectors/defs.ts lists which link each one serves).

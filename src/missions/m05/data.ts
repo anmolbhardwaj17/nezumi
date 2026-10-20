@@ -1,4 +1,4 @@
-import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { HumanSpawn } from '../../actors/ai/spawn';
 import type { Vec3Tuple } from '../../core/events';
 import { ALLEY_CAT, VENT, VENT_SILL } from '../../world/regions/back_alley/layout';
 
@@ -25,7 +25,7 @@ export const CAT_ID = ALLEY_CAT.id;
  * north shop fronts (hosing them down), then turns back. Slow (0.7 m/s), so the lane is his for a long time. The rat's routes
  * (the lantern line, the bike rail along the south fronts) pass outside his cone; the floor in between is his.
  */
-export const SWEEPER_SPAWN: ActorSpawn = {
+export const SWEEPER_SPAWN: HumanSpawn = {
   id: SWEEPER_ID,
   archetype: 'sweeper',
   at: 'sweep_e',

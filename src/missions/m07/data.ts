@@ -1,4 +1,4 @@
-import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { HumanSpawn } from '../../actors/ai/spawn';
 import type { Vec3Tuple } from '../../core/events';
 import { DRAIN } from '../../world/regions/ramen_kitchen/layout';
 import { COUNTER_H, M07_CAGE, M07_TRAP, RANGE_H } from '../../world/regions/ramen_kitchen/layout';
@@ -48,7 +48,7 @@ export const EV = {
  * 1.25: a cook on edge after setting traps all evening). The cage by the drain is out of earshot from both stops. A player
  * reads the cycle from his back and his floor cone; the bot gnaws only while he stands at the range.
  */
-export const COOK_SPAWN: ActorSpawn = {
+export const COOK_SPAWN: HumanSpawn = {
   id: COOK_ID,
   archetype: 'night_cook',
   at: 'cook_range',

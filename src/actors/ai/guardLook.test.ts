@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { EventBus, type GameEvents } from '../../core/events';
 import { buildGuardLook, Guard, guardLookKey } from './guard';
 import { GuardSystem } from './guards';
-import { resolveSpawn, type ActorSpawn } from './spawn';
+import { resolveSpawn, type HumanSpawn } from './spawn';
 
 // P2-164: a guard's body, cone and stomp shadow can be built ahead (a connector trip's background compile) and taken by
 // the spawn they were built for.
-const COOK: ActorSpawn = { id: 'cook', archetype: 'night_cook', at: 'a', overrides: { walkSpeed: 0.85, fillRate: 1.3 } };
+const COOK: HumanSpawn = { id: 'cook', archetype: 'night_cook', at: 'a', overrides: { walkSpeed: 0.85, fillRate: 1.3 } };
 const anchor = (name: string): { pos: [number, number, number]; yaw: number } | null => (name === 'a' ? { pos: [1, 0, 2], yaw: 0.5 } : null);
 const env = { player: () => null, light: () => 0, occluded: () => false, masking: () => [] };
 

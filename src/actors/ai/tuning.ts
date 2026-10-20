@@ -3,7 +3,7 @@
  * far less well than a human, so `fillRate` is "meter units per second for a walking rat in full light at point blank,
  * straight ahead", already including that the rat is small. Everything else (distance, light, movement, angle) scales it.
  */
-export type ArchetypeId = 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat';
+export type ArchetypeId = 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv';
 
 export interface ArchetypeTuning {
   /** Eye height above the feet (m); the occlusion ray starts here. */
@@ -45,6 +45,11 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   // Alley cat: 45 cm body so a low eye, fast fill and great hearing, sees in the dark (high light floor), loses interest fast.
   // P2-023: eyes at 0.18 m in the loaf; hearing 1.5 times a pup's (the sleeping cat's wake meter, `actors/cat/catBrain.ts`).
   cat: { eyeHeight: 0.18, visionHalfAngleDeg: 70, visionRange: 7, peripheralHalfAngleDeg: 120, peripheralRange: 3.5, fillRate: 2.4, lightFloor: 0.35, hearing: 1.5, decayPerSec: 0.3, decayDelay: 0.4 },
+  // P3-010 CCTV camera (GAME.md "Chapter 2 systems"): a 30 degree cone 4 m long (floor distance from the wall under it), no
+  // peripheral vision, deaf, the human light floor (a rat in the dark is a faint shape on the screen). The eye height is the
+  // lens over the floor and comes from the spawn. Quick fill (a camera does not blink), a slow decay (the operator keeps
+  // looking at the spot): a walking rat in a lamp pool 1.5 m out reads about 1 per second, a dark one about 0.15.
+  cctv: { eyeHeight: 2.2, visionHalfAngleDeg: 15, visionRange: 4, peripheralHalfAngleDeg: 16, peripheralRange: 0, fillRate: 3.0, lightFloor: 0.05, hearing: 0, decayPerSec: 0.3, decayDelay: 1.5 },
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
@@ -75,14 +80,16 @@ export interface GazeBand {
  * Gaze bands (TECH.md "Stealth balance", P2-065). A human sees from 60 degrees below to 20 above horizontal; a cat 60 and
  * 60. A human who hears a noise 1.0 m or more above his feet looks up (`LOOK_UP`): 30 below to 70 above for 4 s.
  */
-export const GAZE_BAND: { human: GazeBand; cat: GazeBand; lookUp: GazeBand } = {
+export const GAZE_BAND: { human: GazeBand; cat: GazeBand; lookUp: GazeBand; cctv: GazeBand } = {
   human: { down: 60, up: 20 },
   cat: { down: 60, up: 60 },
   lookUp: { down: 30, up: 70 },
+  // P3-010: a wall camera tilted down: from 65 degrees below level to 5 above. Lens 2.2 m up, it is blind within about 1 m of the wall under it.
+  cctv: { down: 65, up: 5 },
 };
 
-/** The normal band of an archetype (cats see high and low alike). */
-export const gazeBandOf = (archetype: ArchetypeId): GazeBand => (archetype === 'cat' ? GAZE_BAND.cat : GAZE_BAND.human);
+/** The normal band of an archetype (cats see high and low alike, a CCTV camera looks down). */
+export const gazeBandOf = (archetype: ArchetypeId): GazeBand => (archetype === 'cat' ? GAZE_BAND.cat : archetype === 'cctv' ? GAZE_BAND.cctv : GAZE_BAND.human);
 
 /**
  * The look up rule (TECH.md "Guards look up", P2-065): a human who hears a noise whose source is `minRise` m or more above

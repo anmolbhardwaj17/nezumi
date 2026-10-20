@@ -78,6 +78,17 @@ export const LAB = {
     { id: 'shake_can_a', x: -1.49, z: 0.88 },
     { id: 'shake_can_b', x: -1.49, z: 1.12 },
   ],
+  /**
+   * stealth_lab_cctv (P3-010): a CCTV camera on the north wall, the lens 2.2 m up and 0.2 m out from the wall at x 0.4,
+   * facing south and sweeping +-45 degrees over the lamp A pool (which lies 4 to 60 degrees to its west). Its cable runs
+   * down the wall and 0.5 m east along the foot of it into a junction box; the bite is under the camera (in its blind ring).
+   * The cook stands still at his south post facing the south wall, the only human the camera can call. The rat waits in
+   * the dark west of the pool (outside the sweep), crosses under the camera while it looks east, and slips east along the
+   * north wall to the pass zone by the tent.
+   */
+  cctv: { x: 0.4, y: 2.2, z: 2.8, yaw: Math.PI },
+  cctvWait: { x: -2.3, z: 1.6 },
+  cctvPass: { x: 2.35, z: 2.55 },
 } as const;
 
 interface Visual {
@@ -89,9 +100,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : 'stealth_lab';
+  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : 'stealth_lab';
   root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
@@ -321,9 +332,33 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     anchors['lane_n'] = { pos: new THREE.Vector3(LAB.noiseLane.x, 0, LAB.noiseLane.z1), yaw: 0 };
     anchors['pillar'] = { pos: new THREE.Vector3(LAB.pillar.x, 0, LAB.pillar.z), yaw: 0 };
   }
+  if (opts.cctv) {
+    const C = LAB.cctv;
+    anchors['cctv'] = { pos: new THREE.Vector3(C.x, C.y, C.z), yaw: C.yaw };
+    anchors['cctv_wait'] = { pos: new THREE.Vector3(LAB.cctvWait.x, 0, LAB.cctvWait.z), yaw: Math.PI / 2 };
+    anchors['cctv_under'] = { pos: new THREE.Vector3(C.x + 0.05, 0, C.z - 0.33), yaw: 0 };
+    anchors['cctv_pass'] = { pos: new THREE.Vector3(LAB.cctvPass.x, 0, LAB.cctvPass.z), yaw: Math.PI / 2 };
+    // Small things by the camera's cable (the small detail rule): a cable tie offcut and two screws by the junction box.
+    const tieGeo = new THREE.BoxGeometry(0.05, 0.002, 0.004);
+    const screwGeo = new THREE.CylinderGeometry(0.003, 0.003, 0.012, 6);
+    geos.push(tieGeo, screwGeo);
+    const tie = new THREE.Mesh(tieGeo, kit.surface({ color: 0xe8e4da, roughness: 0.7 }));
+    tie.position.set(C.x + 0.32, 0.001, C.z + 0.05);
+    tie.rotation.y = 0.6;
+    root.add(tie);
+    for (const [x, z, r] of [[C.x + 0.62, C.z + 0.08, 0.3], [C.x + 0.2, C.z - 0.1, 1.9]] as Array<[number, number, number]>) {
+      const sc = new THREE.Mesh(screwGeo, metal);
+      sc.position.set(x, 0.003, z);
+      sc.rotation.set(Math.PI / 2, 0, r);
+      root.add(sc);
+    }
+  }
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
   if (opts.flashlight) addCarrierLights(root, 1, { shown: true });
-  const actors: ActorSpawn[] = opts.cat ? [] : opts.noise ? [
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.cctv ? [
+    { id: 'cook', archetype: 'night_cook', at: 'cook_a', route: [{ anchor: 'cook_a', wait: 9999, look: false, yaw: Math.PI }] },
+    { kind: 'camera', id: 'cctv', at: 'cctv', cable: { side: -1, run: 0.5 }, passed: { at: 'cctv_pass', radius: 0.4 } },
+  ] : opts.noise ? [
     {
       id: 'cook',
       archetype: 'night_cook',
@@ -437,6 +472,12 @@ export const stealthLabFlashlight: RegionModule = {
 export const stealthLabNoise: RegionModule = {
   id: 'stealth_lab_noise',
   build: (ctx) => build(ctx, { noise: true }),
+};
+
+/** P3-010: the stealth lab with a CCTV camera on the north wall over lamp A and a still cook (scenario cctv_lab). */
+export const stealthLabCctv: RegionModule = {
+  id: 'stealth_lab_cctv',
+  build: (ctx) => build(ctx, { cctv: true }),
 };
 
 export const stealthLabCat: RegionModule = {

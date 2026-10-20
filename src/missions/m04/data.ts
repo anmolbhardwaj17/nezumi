@@ -1,4 +1,4 @@
-import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { HumanSpawn } from '../../actors/ai/spawn';
 import type { Vec3Tuple } from '../../core/events';
 import { DRAIN } from '../../world/regions/ramen_kitchen/layout';
 import { BIKE_LANE, TOBACCO, TOBACCO_FRONT } from '../../world/regions/shotengai/layout';
@@ -42,7 +42,7 @@ export const CUP_CAPSULE = {
  */
 export const BIKE_OFFSET = 20;
 export const BIKE_PERIOD = 60;
-export const BIKE_SPAWN: ActorSpawn = {
+export const BIKE_SPAWN: HumanSpawn = {
   id: OFFICER_ID,
   archetype: 'officer',
   bike: { lane: BIKE_LANE.map((_, i) => `bike_lane_${i}`), period: BIKE_PERIOD, offset: BIKE_OFFSET },

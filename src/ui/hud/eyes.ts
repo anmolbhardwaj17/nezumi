@@ -19,6 +19,8 @@ export interface EyeSource {
   state: string;
   meter: number;
   pos: Vec3Tuple;
+  /** P3-010: `camera` for a CCTV camera (the eye wears a small camera badge; `pos` is the lens, so it is not lifted to head height). */
+  kind?: 'camera';
 }
 
 export const NOTICING_MIN = 0.04;

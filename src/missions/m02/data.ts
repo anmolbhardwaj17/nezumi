@@ -1,4 +1,4 @@
-import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { HumanSpawn } from '../../actors/ai/spawn';
 import type { Vec3Tuple } from '../../core/events';
 import { DRAIN, FRIDGE, FRIDGE_CZ } from '../../world/regions/ramen_kitchen/layout';
 
@@ -20,7 +20,7 @@ export const COOK_ID = 'cook';
  * the west lane: the teaching moment); at the east end he stands 9 s with his back to the west half of the room, facing the fridge side, so the whole west half
  * is free for a rat that waits for it (a window a player can read from across the room, and a bot can use without waiting for ever).
  */
-export const COOK_SPAWN: ActorSpawn = {
+export const COOK_SPAWN: HumanSpawn = {
   id: COOK_ID,
   archetype: 'night_cook',
   at: 'cook_spawn',

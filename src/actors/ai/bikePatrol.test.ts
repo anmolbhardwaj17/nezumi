@@ -13,7 +13,7 @@ import { BIKE_LANE, BIKE_LANE_X_VENDING, BIKE_LANE_Z, VENDING, VENDING_FRONT } f
 import { findCarrierLights } from './carrierLights';
 import { GuardSystem } from './guards';
 import type { PlayerView } from './guard';
-import type { ActorSpawn } from './spawn';
+import type { HumanSpawn } from './spawn';
 
 // The bicycle patrol (P2-020) headless on the real arcade: colliders, navmesh, lights, the officer's brain and ride.
 
@@ -26,7 +26,7 @@ beforeAll(async () => {
   await initNav();
 });
 
-const PATROL: ActorSpawn = {
+const PATROL: HumanSpawn = {
   id: 'bike_officer',
   archetype: 'officer',
   bike: { lane: BIKE_LANE.map((_, i) => `bike_lane_${i}`), period: 60, offset: 2 },

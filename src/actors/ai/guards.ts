@@ -6,7 +6,10 @@ import type { HumanNav } from '../../world/nav/navmesh';
 import { COMBAT } from './combat';
 import { Guard, guardLookKey, type GuardAct, type GuardSeat, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
 import { hypot2 } from './math';
-import { resolveSpawn, type ActorSpawn, type AnchorLookup } from './spawn';
+import { isCameraSpawn, resolveCamera, resolveSpawn, type ActorSpawn, type AnchorLookup, type CameraSpawn } from './spawn';
+import { CCTV } from './cctv';
+import { SecurityCamera, type CameraInfo } from './cctvCamera';
+import type { Gnawable } from '../../systems/gnaw';
 import { TraceRecorder } from './aiTrace';
 
 /**
@@ -16,6 +19,8 @@ import { TraceRecorder } from './aiTrace';
  */
 export class GuardSystem {
   private readonly list = new Map<string, Guard>();
+  /** P3-010: the CCTV cameras (`ActorSpawn` kind camera), with the remover of each one's cable gnawable. */
+  private readonly cams = new Map<string, { cam: SecurityCamera; offGnaw: () => void }>();
   private cones = true;
   private stepping = false;
   /** P2-017: the dish buff's sight fill change (`DetectionMeter.detectionRate`), for every guard now and spawned later. */
@@ -32,6 +37,8 @@ export class GuardSystem {
     private readonly anchor: AnchorLookup,
     private readonly env: GuardEnv,
     carrierLights: readonly THREE.SpotLight[] = [],
+    /** P3-010: registers a camera's cable with the region's gnawables (the list the player reads); returns the remover. */
+    private readonly addGnawable: ((g: Gnawable) => () => void) | null = null,
   ) {
     this.carriers = new CarrierLights(scene, carrierLights, env.addLight ? (src) => (env.addLight as NonNullable<GuardEnv['addLight']>)(src) : null);
   }
@@ -47,9 +54,10 @@ export class GuardSystem {
     for (const g of this.list.values()) if (g.sourceSpec) t.spawn(g.sourceSpec);
   }
 
-  /** Spawns one guard. Returns it, or null when an anchor is missing or the id is taken (reported in `missing`). */
-  spawn(spec: ActorSpawn): { guard: Guard | null; missing: string[] } {
-    if (this.list.has(spec.id)) return { guard: null, missing: [] };
+  /** Spawns one guard (or a camera, `camera` set). Returns it, or null when an anchor is missing or the id is taken (reported in `missing`). */
+  spawn(spec: ActorSpawn): { guard: Guard | null; camera?: SecurityCamera | null; missing: string[] } {
+    if (this.list.has(spec.id) || this.cams.has(spec.id)) return { guard: null, missing: [] };
+    if (isCameraSpawn(spec)) return { guard: null, ...this.spawnCamera(spec) };
     this.trace?.spawn(spec);
     const { spawn, missing } = resolveSpawn(spec, this.anchor);
     if (!spawn) return { guard: null, missing };
@@ -69,6 +77,65 @@ export class GuardSystem {
     return { guard, missing: [] };
   }
 
+  /** P3-010: a CCTV camera: its model and floor cone join the scene, its cable joins the region's gnawables. */
+  private spawnCamera(spec: CameraSpawn): { camera: SecurityCamera | null; missing: string[] } {
+    const { camera, missing } = resolveCamera(spec, this.anchor, { sweepDeg: CCTV.sweepDeg, period: CCTV.period, dwell: CCTV.dwell, wallGap: CCTV.wallGap, gnawTime: CCTV.gnawTime, passRadius: CCTV.passRadius });
+    if (!camera) return { camera: null, missing };
+    const cam = new SecurityCamera(camera, this.bus);
+    cam.onCall = (_c, at) => this.callNearest(at);
+    this.scene.add(cam.model.object);
+    this.scene.add(cam.cone.object);
+    cam.cone.visible = this.cones;
+    cam.cone.tint = this.coneTint;
+    const offGnaw = this.addGnawable?.(cam.gnawable) ?? (() => undefined);
+    this.cams.set(spec.id, { cam, offGnaw });
+    return { camera: cam, missing: [] };
+  }
+
+  /** P3-010: a camera saw the rat: the nearest human (on stage, not holding a catch) goes to investigate the spot. Returns his id. */
+  private callNearest(at: Vec3Tuple): string | null {
+    let best: Guard | null = null;
+    let bestD = Infinity;
+    for (const g of this.list.values()) {
+      const i = g.info();
+      if (i.away || i.caught) continue;
+      const d = hypot2(g.pos, at);
+      if (d < bestD) {
+        bestD = d;
+        best = g;
+      }
+    }
+    if (!best) return null;
+    best.called(at);
+    return best.spec.id;
+  }
+
+  /** P3-010: one camera, or every camera. */
+  camera(id: string): SecurityCamera | undefined {
+    return this.cams.get(id)?.cam;
+  }
+
+  get cameras(): SecurityCamera[] {
+    return [...this.cams.values()].map((c) => c.cam);
+  }
+
+  /** P3-010: read only state of every camera (or one). */
+  cameraInfo(id?: string): CameraInfo[] {
+    const out: CameraInfo[] = [];
+    for (const { cam } of this.cams.values()) if (!id || cam.id === id) out.push(cam.info());
+    return out;
+  }
+
+  /** P3-010: HUD eyes of the cameras that are on. */
+  cameraEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'camera' }> {
+    const out: Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'camera' }> = [];
+    for (const { cam } of this.cams.values()) {
+      const e = cam.eye();
+      if (e) out.push(e);
+    }
+    return out;
+  }
+
   /** A guard shouted: every other human within `COMBAT.callRadius` goes to investigate where the rat was. */
   private call(from: Guard, at: Vec3Tuple): void {
     for (const g of this.list.values()) {
@@ -82,6 +149,17 @@ export class GuardSystem {
    * inside the guard's own step) the removal waits for the end of the step: a disposed body must not be moved again (Rapier panics).
    */
   remove(id: string): boolean {
+    const c = this.cams.get(id);
+    if (c && this.stepping) {
+      if (!this.pending.includes(id)) this.pending.push(id);
+      return true;
+    }
+    if (c) {
+      c.offGnaw();
+      c.cam.dispose();
+      this.cams.delete(id);
+      return true;
+    }
     const g = this.list.get(id);
     if (!g) return false;
     if (!this.stepping) this.trace?.remove(id);
@@ -105,12 +183,14 @@ export class GuardSystem {
   setConeTint(k: number): void {
     this.coneTint = k;
     for (const g of this.list.values()) g.cone.tint = k;
+    for (const { cam } of this.cams.values()) cam.cone.tint = k;
   }
 
   /** Shows or hides the vision cones on the floor of every guard (and of those spawned later). */
   setConesVisible(on: boolean): void {
     this.cones = on;
     for (const g of this.list.values()) g.cone.visible = on;
+    for (const { cam } of this.cams.values()) cam.cone.visible = on;
   }
 
   /** A mission tips guard `id` off: search these spots. */
@@ -145,6 +225,7 @@ export class GuardSystem {
     this.stepping = true;
     try {
       for (const g of this.list.values()) g.step(dt, this.env);
+      for (const { cam } of this.cams.values()) cam.step(dt, this.env);
     } finally {
       this.stepping = false;
       for (const id of this.pending.splice(0)) this.remove(id);
@@ -154,6 +235,7 @@ export class GuardSystem {
 
   sync(alpha: number): void {
     for (const g of this.list.values()) g.sync(alpha);
+    for (const { cam } of this.cams.values()) cam.sync();
   }
 
   /** Read only state of every guard (or one), for `region('aiState')` and the autopilot. */
@@ -197,6 +279,11 @@ export class GuardSystem {
     this.trace = null;
     for (const g of this.list.values()) g.dispose();
     this.list.clear();
+    for (const { cam, offGnaw } of this.cams.values()) {
+      offGnaw();
+      cam.dispose();
+    }
+    this.cams.clear();
     for (const l of this.looks.values()) l.dispose();
     this.looks.clear();
     this.carriers.dispose();

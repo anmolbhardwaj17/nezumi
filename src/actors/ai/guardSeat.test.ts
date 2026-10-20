@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../../core/events';
 import { Guard, SEAT } from './guard';
 import { guardLookKey } from './guard';
-import { resolveSpawn, type ActorSpawn } from './spawn';
+import { resolveSpawn, type HumanSpawn } from './spawn';
 
 // P2-034: a guard on a seat (M10's night cook drinking at the counter): he sits while calm at home, keeps his senses (with
 // his eyes lower), swivels to the seat's yaw, gets up when something makes him suspicious and sits down again once home.
-const COOK: ActorSpawn = { id: 'cook', archetype: 'night_cook', at: 'stool', bareHands: true };
+const COOK: HumanSpawn = { id: 'cook', archetype: 'night_cook', at: 'stool', bareHands: true };
 const anchor = (name: string): { pos: [number, number, number]; yaw: number } | null => (name === 'stool' ? { pos: [0, 0, 0], yaw: Math.PI } : null);
 const SEATED = { pos: [0, 0, 0] as [number, number, number], yaw: Math.PI, seat: 0.47, counter: 0.9, footZ: 0.22, handZ: 0.5 };
 const quiet = { player: () => null, light: () => 0, occluded: () => false, masking: () => [] };

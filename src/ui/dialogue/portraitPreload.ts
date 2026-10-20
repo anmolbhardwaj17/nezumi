@@ -48,9 +48,10 @@ export function portraitIdsFor(speakers: readonly string[], idFor: (speaker: str
 }
 
 /** The AI human archetypes that can bark in a mission: its own actors plus the ones its script spawns (`barkers`). */
-export function missionArchetypes(def: { actors?: ReadonlyArray<{ archetype: string }>; barkers?: readonly string[] }): string[] {
+export function missionArchetypes(def: { actors?: ReadonlyArray<{ kind?: string; archetype?: string }>; barkers?: readonly string[] }): string[] {
   const out = new Set<string>(def.barkers ?? []);
-  for (const a of def.actors ?? []) out.add(a.archetype);
+  // P3-010: a camera spawn has no archetype (no bark portrait).
+  for (const a of def.actors ?? []) if (a.archetype) out.add(a.archetype);
   return [...out].sort();
 }
 

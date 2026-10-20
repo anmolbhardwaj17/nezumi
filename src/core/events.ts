@@ -99,6 +99,13 @@ export interface GameEvents {
    * `lap` is the lap slot (lap k starts `offset + k * period` s after the spawn).
    */
   'ai:bike': { id: string; phase: 'bell' | 'enter' | 'brake' | 'stopped' | 'dismounted' | 'mount' | 'mounted' | 'exit'; lap: number; pos: Vec3Tuple };
+  /**
+   * P3-010: a CCTV camera (`actors/ai/cctvCamera.ts`) moved on: `state` (from, to: unaware, suspicious, investigating, alert,
+   * off), `seen_first` (the rat is near with a clear line to the lens), `spotted` (a fresh alert, `pos` the spot), `call`
+   * (it called the nearest human, `by` his id), `gnaw_start` (its cable is being chewed), `off` (cut), `passed` (the rat
+   * reached the camera's pass zone without an alert).
+   */
+  'ai:camera': { id: string; phase: 'state' | 'seen_first' | 'spotted' | 'call' | 'gnaw_start' | 'off' | 'passed'; from?: string; to?: string; reason?: string; pos?: Vec3Tuple; by?: string };
   /** A guard caught the rat (stomp or grab). */
   'ai:caught': { id: string; how: 'stomp' | 'grab' | 'pounce' };
   /** P2-029: the escort (Kobu, `actors/ai/escort.ts`) changed state: follow, wait, freeze, hide, stuck, blocked. */

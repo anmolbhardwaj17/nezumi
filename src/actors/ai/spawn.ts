@@ -7,7 +7,9 @@ import type { RoutePoint } from './brain';
  * Spawn data for one AI human (TECH.md `MissionDef.actors`, `BuiltRegion.actors`). Names are region anchor names, so a
  * mission or a region only lists where its guards stand and walk; the runtime resolves them when the region is live.
  */
-export interface ActorSpawn {
+export interface HumanSpawn {
+  /** P3-010: a human (the default); `camera` is a `CameraSpawn`. */
+  kind?: 'human';
   /** Unique in the region or mission: events (`ai:state`), `region('aiState')` and the autopilot name the guard by it. */
   id: string;
   /** Which human: body, step sound and the AI archetype (`HumanVariant.archetype`). */
@@ -42,6 +44,83 @@ export interface ActorSpawn {
   bareHands?: boolean;
 }
 
+/**
+ * P3-010: a fixed CCTV camera (`cctvCamera.ts`, GAME.md "Chapter 2 systems"). `at` is the pan joint on its wall bracket: an
+ * anchor (its y is the lens height, its yaw the base heading, out of the wall) or a point and a yaw. The cable runs down the
+ * wall behind it and along the floor to one side (`cable.side` +1 its left, -1 its right, `run` m long), where the rat gnaws it.
+ * `passed` is a zone past it: the rat reaching it while the camera never went alert emits `camera_passed`.
+ */
+export interface CameraSpawn {
+  kind: 'camera';
+  id: string;
+  at: string | { pos: Vec3Tuple; yaw: number };
+  /** Floor height under the camera (default 0). */
+  floorY?: number;
+  /** Sweep amplitude each side (degrees, default 45), full cycle (s, default 8), rest at each end (s), and the sweep clock at spawn (s). */
+  sweepDeg?: number;
+  period?: number;
+  dwell?: number;
+  phase?: number;
+  /** Lens to wall distance (m, default 0.2). */
+  wallGap?: number;
+  cable?: { side?: 1 | -1; run?: number; time?: number };
+  passed?: { at: string | Vec3Tuple; radius?: number };
+  /** Overrides of the `cctv` senses (range, cone, fill rate). */
+  overrides?: Partial<ArchetypeTuning>;
+}
+
+/** Anything the guard system spawns: a human (the default) or a camera. */
+export type ActorSpawn = HumanSpawn | CameraSpawn;
+
+export const isCameraSpawn = (s: ActorSpawn): s is CameraSpawn => s.kind === 'camera';
+
+/** A camera spawn with its anchors turned into positions. */
+export interface ResolvedCamera {
+  id: string;
+  /** Pan joint (world). */
+  pos: Vec3Tuple;
+  baseYaw: number;
+  floorY: number;
+  sweepDeg: number;
+  period: number;
+  dwell: number;
+  phase: number;
+  wallGap: number;
+  cable: { side: 1 | -1; run: number; time: number };
+  passed: { at: Vec3Tuple; radius: number } | null;
+  overrides: Partial<ArchetypeTuning>;
+}
+
+export function resolveCamera(spec: CameraSpawn, anchor: AnchorLookup, defaults: { sweepDeg: number; period: number; dwell: number; wallGap: number; gnawTime: number; passRadius: number }): { camera: ResolvedCamera | null; missing: string[] } {
+  const missing: string[] = [];
+  const at = typeof spec.at === 'string' ? anchor(spec.at) : spec.at;
+  if (!at) missing.push(spec.at as string);
+  let passed: ResolvedCamera['passed'] = null;
+  if (spec.passed) {
+    const p = typeof spec.passed.at === 'string' ? (anchor(spec.passed.at)?.pos ?? null) : spec.passed.at;
+    if (!p) missing.push(spec.passed.at as string);
+    else passed = { at: [p[0], p[1], p[2]], radius: spec.passed.radius ?? defaults.passRadius };
+  }
+  if (!at || missing.length > 0) return { camera: null, missing };
+  return {
+    camera: {
+      id: spec.id,
+      pos: [at.pos[0], at.pos[1], at.pos[2]],
+      baseYaw: at.yaw,
+      floorY: spec.floorY ?? 0,
+      sweepDeg: spec.sweepDeg ?? defaults.sweepDeg,
+      period: spec.period ?? defaults.period,
+      dwell: spec.dwell ?? defaults.dwell,
+      phase: spec.phase ?? 0,
+      wallGap: spec.wallGap ?? defaults.wallGap,
+      cable: { side: spec.cable?.side ?? 1, run: spec.cable?.run ?? 0.5, time: spec.cable?.time ?? defaults.gnawTime },
+      passed,
+      overrides: spec.overrides ?? {},
+    },
+    missing,
+  };
+}
+
 /** A spawn with its anchors turned into positions. */
 export interface ResolvedSpawn {
   id: string;
@@ -50,8 +129,8 @@ export interface ResolvedSpawn {
   yaw: number;
   route: RoutePoint[];
   mode: 'loop' | 'pingpong';
-  overrides: NonNullable<ActorSpawn['overrides']>;
-  flashlight?: ActorSpawn['flashlight'];
+  overrides: NonNullable<HumanSpawn['overrides']>;
+  flashlight?: HumanSpawn['flashlight'];
   bike?: { lane: Vec3Tuple[]; period: number; offset?: number; speed?: number };
   hose?: boolean;
   bareHands?: boolean;
@@ -60,7 +139,7 @@ export interface ResolvedSpawn {
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
 
 /** Looks every anchor up; returns null (and the missing names) when one does not exist in the current region. */
-export function resolveSpawn(spec: ActorSpawn, anchor: AnchorLookup): { spawn: ResolvedSpawn | null; missing: string[] } {
+export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: ResolvedSpawn | null; missing: string[] } {
   const missing: string[] = [];
   const get = (name: string): { pos: Vec3Tuple; yaw: number } | null => {
     const a = anchor(name);

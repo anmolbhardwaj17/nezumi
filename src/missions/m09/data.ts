@@ -1,4 +1,4 @@
-import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { HumanSpawn } from '../../actors/ai/spawn';
 import type { Vec3Tuple } from '../../core/events';
 import { BIKE_LANE, CAN_CRATE, TOBACCO, TOBACCO_DROP, TOBACCO_FRONT } from '../../world/regions/shotengai/layout';
 
@@ -66,7 +66,7 @@ export const MACHINE: Vec3Tuple = [TOBACCO.x, 0, TOBACCO_FRONT];
  * Inspector Mori (P2-033, the `mori` archetype: a long narrow cone, slow and thorough, his own flashlight). He stands at the
  * tobacco machine shining his light into the coin return and looking round (a one point route: he never leaves it on his own).
  */
-export const MORI_SPAWN: ActorSpawn = {
+export const MORI_SPAWN: HumanSpawn = {
   id: MORI_ID,
   archetype: 'mori',
   at: 'mori_post',
@@ -81,7 +81,7 @@ export const MORI_SPAWN: ActorSpawn = {
  */
 export const BIKE_OFFSET = 1;
 export const BIKE_PERIOD = 120;
-export const BIKE_SPAWN: ActorSpawn = {
+export const BIKE_SPAWN: HumanSpawn = {
   id: OFFICER_ID,
   archetype: 'officer',
   bike: { lane: BIKE_LANE.map((_, i) => `bike_lane_${i}`), period: BIKE_PERIOD, offset: BIKE_OFFSET },

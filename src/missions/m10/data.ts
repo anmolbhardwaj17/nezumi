@@ -1,4 +1,4 @@
-import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { HumanSpawn } from '../../actors/ai/spawn';
 import type { GuardSeat } from '../../actors/ai/guard';
 import type { Vec3Tuple } from '../../core/events';
 import { DEN_HUB, TETSU } from '../../world/regions/den/layout';
@@ -60,7 +60,7 @@ export const NOTICED_KEY = 'm10_cook_noticed';
  * He has no route: home is the stool, and he walks off it only to look at something (his brain), then comes back and sits
  * down again (`Guard.sit`).
  */
-export const COOK_SPAWN: ActorSpawn = {
+export const COOK_SPAWN: HumanSpawn = {
   id: COOK_ID,
   archetype: 'night_cook',
   at: 'm10_cook_seat',

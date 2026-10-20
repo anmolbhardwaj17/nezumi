@@ -31,7 +31,7 @@ import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } fr
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
-import type { ActorSpawn } from '../actors/ai/spawn';
+import { isCameraSpawn, type ActorSpawn } from '../actors/ai/spawn';
 import type { RegionArrival } from './arrival';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
@@ -992,6 +992,7 @@ export class RegionRuntime {
         escort: () => this.escort?.view() ?? null,
       },
       findCarrierLights(built.root),
+      (g) => this.addGnawable(g),
     );
     this.guards = guards;
     if (AI_TRACE.on) guards.startTrace(built.id);
@@ -1014,7 +1015,7 @@ export class RegionRuntime {
     }
     for (const spec of built.actors ?? []) {
       const r = guards.spawn(spec);
-      if (!r.guard && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
+      if (!r.guard && !r.camera && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
     }
   }
 
@@ -1116,6 +1117,11 @@ export class RegionRuntime {
     return out;
   }
 
+  /** P3-010: HUD eyes for the CCTV cameras of this region that are on (the lens, a guard-like state and fill). */
+  cameraEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'camera' }> {
+    return this.guards?.cameraEyes() ?? [];
+  }
+
   /** HUD eyes for the cats of this region (a guard-like state and fill per cat). */
   catEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple }> {
     return this.cats?.eyes() ?? [];
@@ -1149,7 +1155,7 @@ export class RegionRuntime {
         installOccluderDither(r.guard.object);
         void r.guard.occluder;
       }
-      if (r?.guard) made.push(spec.id);
+      if (r?.guard || r?.camera) made.push(spec.id);
       else if (r && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
     }
     return () => {
@@ -1726,6 +1732,8 @@ export class RegionRuntime {
     // P7-098: one body a frame (the cook is about 27 ms), then the stand-ins, so no frame of the trip carries them all.
     const looks: GuardLook[] = [];
     for (const spec of arrival?.actors ?? []) {
+      // P3-010: a camera has no human body to build ahead (it is a few boxes, built on spawn).
+      if (isCameraSpawn(spec)) continue;
       looks.push(buildGuardLook(spec, this.game.bus));
       await nextFrame();
     }
@@ -2212,11 +2220,20 @@ export class RegionRuntime {
     // Read only, for the autopilot and the AI scenarios: every guard (or the one named `id`) with state, meter, position, gaze and cone.
     if (cmd === 'aiCones') {
       // Debug: show or hide the vision cones on the floor (on by default).
-      if (a['on'] === undefined) return [...(this.guards?.guards ?? [])].map((g) => ({ id: g.spec.id, ...g.cone.describe() }));
+      if (a['on'] === undefined) return [...[...(this.guards?.guards ?? [])].map((g) => ({ id: g.spec.id, ...g.cone.describe() })), ...(this.guards?.cameras ?? []).map((c) => ({ id: c.id, camera: true, ...c.cone.describe() }))];
       this.guards?.setConesVisible(a['on'] !== false);
       return { on: a['on'] !== false };
     }
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
+    // P3-010 CCTV cameras: read only by default (every camera, or `id`). Staging only (never whitelisted for the autopilot):
+    // `{off: true}` cuts it as a mission would (no gnaw), `{sweepT}` sets its sweep clock (stills at a fixed pan).
+    if (cmd === 'cctv') {
+      const id = typeof a['id'] === 'string' ? a['id'] : undefined;
+      const cam = id ? this.guards?.camera(id) : this.guards?.cameras[0];
+      if (cam && a['off'] === true) cam.turnOff('mission');
+      if (cam && typeof a['sweepT'] === 'number') cam.setSweepClock(a['sweepT']);
+      return this.guards?.cameraInfo(id) ?? [];
+    }
     // Read only (P2-023): every cat (or the one named `id`): state, wake and sight meters, attention, leap.
     if (cmd === 'catState') return this.cats?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
     // Staging for review stills only (never whitelisted for the autopilot): holds cat `id` (default the first) in a pose at a
