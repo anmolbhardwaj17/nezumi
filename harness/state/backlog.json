@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T12:15:09.845Z",
+  "updated": "2026-10-20T13:38:49.673Z",
   "phases": [
     {
       "id": "P0",
@@ -1218,7 +1218,8 @@
         "From P3-007: build HazardView from a region build hook so connector background builds compile it ahead. Wire the health_regen buff (Inari Broth, Antidote Stew), e.g. antidote halves gas pips. Add a breath-hold HUD cue. Smoke column reads thin from the cook's view; the konro is a plain box from the side.",
         "From P3-007 verifier: gas volume reads as a flat green slab with a cut-off at the far floor edge (hazard_gas_rat.png); camera inside the cloud gives the floor a strong green-red tint.",
         "From P3-012: set coneFromLens on the hand torch and bike lamp, then recheck flashlight_lab and the arcade bike shots. Exterminator kneel: left hand stops 8 cm above the box (IK reach), held box drops to the floor on place. Worn-lamp cones bright end-on in front views.",
-        "From P3-012 verifier: exterminator kneel is hunched with the head hanging low (lift the head, lower the hand to the box); maintenance worker tube lamp glows very white; headlamp_beam_rat shot crowded and the head cropped."
+        "From P3-012 verifier: exterminator kneel is hunched with the head hanging low (lift the head, lower the hand to the box); maintenance worker tube lamp glows very white; headlamp_beam_rat shot crowded and the head cropped.",
+        "From P3-014 verifier: the grunt's lunge crouch telegraph is low and flat, less readable than the bite rear-up; add a stronger crouch or head dip. At full rear back the chain hangs a little off the throat. The pocket partition face in combat_lab reads dim from the arena."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -4062,7 +4063,8 @@
         "From P3-002 verifier: in the side view the wall_kick pose reads as a flat leap; make the legs against the wall readable (seq_wall_kick_side_1, _2).",
         "From P2-063 verifier: during a cord swing the follow camera looks along the swing plane, so the rat comes toward the lens at the back peak; nudge the camera sideways while swinging. The cord passes near the snout for a frame during the 0.1 s catch; clear it. A hand playtest of a follow-camera swing is still due.",
         "From P3-017: zip whirr loop stays where the slide started; pass the rat's position to it while it plays. Hook creak shows the teal noise ring; the line passes near the whiskers in the hang pose.",
-        "From P3-017 verifier: hook frame 1 line starts near the nose (flat run pose before the lean); swing frames show only a faint dotted line at the far end."
+        "From P3-017 verifier: hook frame 1 line starts near the nose (flat run pose before the lean); swing frames show only a faint dotted line at the far end.",
+        "From P3-014 verifier: in combat_1v1_windup the grunt is partly hidden behind Haru from the follow camera; consider a fight framing offset."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -8494,7 +8496,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-022: re-run audio_music_ch2 in combat_lab with the real fight (the scenario stages fight events in a lab for now). Emit the fight and chase bus events P3-022 defines.",
@@ -8503,7 +8505,10 @@
       ],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 160,
-      "started": "2026-10-20T12:02:51.795Z"
+      "started": "2026-10-20T12:02:51.795Z",
+      "done": "2026-10-20T13:38:49.576Z",
+      "summary": "Dobu-kai rivals: kinematic dobu rat on the shared rig with a 5 cm rat nav grid (hop, drop, too_big squeeze block), fight brain (one token per group, 0.35 s bite and 0.6 s lunge telegraphs, stagger, 3 health, flee), rival HUD eyes and barks, combat_lab region, input-only fightBot, fight:start/end, FIGHTLAB music check. Verifier PASS on f4c6ad8: 1v1 won 2.42 s and 1v3 won 22.32 s with 3/3 pips, still player KO at 6.98 s, gap blocked too_big and lost, telegraph sequences read, rat_gait_dobu ok, audio_music_combat_lab ok, leaks flat, M01 M04 M10 ok, quick ok, 2636 tests.",
+      "commit": "ae0cb27"
     },
     {
       "id": "P3-015",
@@ -8524,7 +8529,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-014: build rival chases (chase:start/end) and tailing on top of the hunt, block and lose modes. Nav grid for large regions needs multi-layer and cheaper failed searches. Add a thief scenario (only the unit test covers 2 health)."
+      ],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 170
     },
@@ -8969,7 +8976,8 @@
       "notes": [
         "Plan refs: 'task #30' in the desc is P3-032 (the M16 den ending).",
         "From P3-016: pre-build the 4 pup looks at region load (each look builds once, about 0.4 s). The guard's escort_spotted also fires for pups; M16 may want its own pup-spotted event.",
-        "From P3-012: place the exterminator in M16 back_alley (route work: 'bait' at bait spots; sprays seen rats within 2.6 m once per 7 s; GuardEnv.spawnGas). Bait boxes have no collider yet and decal_bait_box_label is not wired (a painted label stands in): add both if M16 needs them."
+        "From P3-012: place the exterminator in M16 back_alley (route work: 'bait' at bait spots; sprays seen rats within 2.6 m once per 7 s; GuardEnv.spawnGas). Bait boxes have no collider yet and decal_bait_box_label is not wired (a painted label stands in): add both if M16 needs them.",
+        "From P3-014: M17-style rival wiring goes through host.spawnRivals and mission events; check M16 or M17 whichever owns the first rival fight."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 270
@@ -9168,11 +9176,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-20T11:32:32.547Z",
-      "started": "2026-10-20T12:02:51.834Z"
+      "started": "2026-10-20T12:02:51.834Z",
+      "done": "2026-10-20T13:38:49.649Z",
+      "summary": "Pointer lock click swallowed on the game root only; bite and lunge need a fight target within 2 m or an open fight, otherwise no act, noise or stamina. Verifier PASS on f4c6ad8: lockClick and player.combat tests, move_feel 0 out of range with combat rows unchanged, move_seq bite/lunge/dodge, ui_prompts and ui_menus ok, quick ok.",
+      "commit": "ae0cb27"
     }
   ]
 }
