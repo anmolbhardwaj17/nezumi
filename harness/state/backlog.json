@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T05:27:12.603Z",
+  "updated": "2026-10-20T05:35:37.985Z",
   "phases": [
     {
       "id": "P0",
@@ -4072,7 +4072,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P3-008 verifier: the masked (violet) noise ring is small and faint on tile floors (noise_window_masked.png); make it a touch stronger."
+        "From P3-008 verifier: the masked (violet) noise ring is small and faint on tile floors (noise_window_masked.png); make it a touch stronger.",
+        "From P3-006 verifier: health pips are about 14 px discs at 1x; a little larger would read better at gamepad or couch distance (health_pips_1.png). Respawn camera at test_room cp1 frames the rat between two dark posts (health_knockout_toast.png)."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -8259,12 +8260,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 140,
-      "started": "2026-10-20T05:02:08.522Z"
+      "started": "2026-10-20T05:02:08.522Z",
+      "done": "2026-10-20T05:35:37.966Z",
+      "summary": "Pure health model (src/systems/health.ts: pips, 0.8 s invulnerable window, regen 1 pip per 10 s, max from Onigiri Bite +1) owned by RegionRuntime; player:damage bus API, player:hurt; flinch additive clip, camera shake within the setting, pad rumble; KO at 0 pips runs the caught flow with 'Knocked out'; HUD pips (solid disc vs slashed ring) under the stamina gauge. Verifier PASS on 9aa550b: health vitest 5 tests, health_knockout OK (toast from hud:toast, back at cp1 with 3/3 within 2 s), shots read, caught_flow_reasons and hud_off_rat ok, M01 and M04 ok, quick ok, 2480 tests.",
+      "commit": "b1e3332"
     },
     {
       "id": "P3-007",
