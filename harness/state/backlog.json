@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T11:10:11.004Z",
+  "updated": "2026-10-20T11:32:32.615Z",
   "phases": [
     {
       "id": "P0",
@@ -4086,7 +4086,8 @@
         "From P3-008 verifier: the masked (violet) noise ring is small and faint on tile floors (noise_window_masked.png); make it a touch stronger.",
         "From P3-006 verifier: health pips are about 14 px discs at 1x; a little larger would read better at gamepad or couch distance (health_pips_1.png). Respawn camera at test_room cp1 frames the rat between two dark posts (health_knockout_toast.png).",
         "From P3-016 verifier: pups are small and dim from the default behind camera, hard to count (pup_line_behind.png); the pup chip background is only partly opaque, the scene shows through behind the text (pup_hud_lost.png).",
-        "From P3-013: attack is not rebindable yet (a keyboard rebind would replace LMB; needs per-slot rebinding). No HUD hint for combat yet ({dodge} and {attack} tokens render). Stagger clip subtle in side view; dodge frame 6 looks low; lunge jaws close 2.5 cm in front of the drawn snout."
+        "From P3-013: attack is not rebindable yet (a keyboard rebind would replace LMB; needs per-slot rebinding). No HUD hint for combat yet ({dodge} and {attack} tokens render). Stagger clip subtle in side view; dodge frame 6 looks low; lunge jaws close 2.5 cm in front of the drawn snout.",
+        "From P3-013 verifier: one-frame whisker spike in seq_bite_three_quarter_6 (floorWhiskers fit near the sack base). Attack is not on the Key Bindings screen (REBINDABLE_ACTIONS lists Dodge only): add an Attack row or a controls help line. No stagger frame sequence yet."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -8458,14 +8459,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-006: bite and lunge damage must emit the bus event player:damage {n, source} and call RegionRuntime.setFight(true/false) so HUD pips show in a fight."
       ],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 150,
-      "started": "2026-10-20T10:22:11.998Z"
+      "started": "2026-10-20T10:22:11.998Z",
+      "done": "2026-10-20T11:32:32.594Z",
+      "summary": "Combat overlay on ground mode: dodge roll (0.6 m in 0.35 s, 0.25 s no damage, 15 stamina, 0.8 m noise), bite (0.12 m reach, 1 damage, 0.4 s stagger), lunge (after a dodge within 0.3 s or from a gallop, 0.7 m, 2 damage, knockback, 30 stamina, 0.5 s miss recovery), pure hit tests, vs-rats-only rule, FightTarget and TrainingDummy, clips, bindings X/Mouse 4/RB and LMB/B/RT with glyphs, sparring corner on move_course. Verifier PASS on 94be4cc: 36 combat and label tests, move_feel 12 new rows enforced and 302 earlier rows unchanged, dodge/bite/lunge sequences read with no interpenetration, no binding clashes, ui_prompts and ui_gamepad ok, M01, M04, M10 ok, quick ok, 2605 tests.",
+      "commit": "e131738"
     },
     {
       "id": "P3-014",
@@ -9143,6 +9147,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z"
+    },
+    {
+      "id": "P3-037",
+      "phase": "P3",
+      "title": "Stray attack presses: ignore the pointer lock click and idle bites",
+      "desc": "From the P3-013 verifier: a stray LMB (including the click that grabs pointer lock) or B in open ground plays a bite and makes 0.3 m of noise, and LMB while sprinting at 1.9 m/s or more lunges and spends 30 stamina. In Chapter 1 stealth this can make noise by accident. Ignore the click that acquires pointer lock, and only bite or lunge when a fight target is within a short aim range (or a fight is on); otherwise attack does nothing.",
+      "accept": [
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-20T11:32:32.547Z"
     }
   ]
 }
