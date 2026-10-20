@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T08:18:53.284Z",
+  "updated": "2026-10-20T08:19:21.715Z",
   "phases": [
     {
       "id": "P0",
@@ -8475,7 +8475,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-022: re-run audio_music_ch2 in combat_lab with the real fight (the scenario stages fight events in a lab for now). Emit the fight and chase bus events P3-022 defines."
+      ],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 160
     },
@@ -8657,11 +8659,12 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 50
+      "order": 50,
+      "started": "2026-10-20T08:18:53.405Z"
     },
     {
       "id": "P3-023",
