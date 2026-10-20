@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T08:19:21.715Z",
+  "updated": "2026-10-20T08:35:42.304Z",
   "phases": [
     {
       "id": "P0",
@@ -4057,7 +4057,8 @@
       "notes": [
         "From P3-002 verifier: in the side view the wall_kick pose reads as a flat leap; make the legs against the wall readable (seq_wall_kick_side_1, _2).",
         "From P2-063 verifier: during a cord swing the follow camera looks along the swing plane, so the rat comes toward the lens at the back peak; nudge the camera sideways while swinging. The cord passes near the snout for a frame during the 0.1 s catch; clear it. A hand playtest of a follow-camera swing is still due.",
-        "From P3-017: zip whirr loop stays where the slide started; pass the rat's position to it while it plays. Hook creak shows the teal noise ring; the line passes near the whiskers in the hang pose."
+        "From P3-017: zip whirr loop stays where the slide started; pass the rat's position to it while it plays. Hook creak shows the teal noise ring; the line passes near the whiskers in the hang pose.",
+        "From P3-017 verifier: hook frame 1 line starts near the nose (flat run pose before the lean); swing frames show only a faint dotted line at the far end."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -8543,14 +8544,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P2-063: the hook needs a grab from the ground (nextMode ground to swing). Use RegionRuntime.addSwingCord plus PlayerSystem.hangOnCord for run-time cords. The cord has no swing state of its own in the sim (drawn only), so a grab on a still-swinging cord uses the body's position."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 250,
-      "started": "2026-10-20T07:18:45.976Z"
+      "started": "2026-10-20T07:18:45.976Z",
+      "done": "2026-10-20T08:35:42.280Z",
+      "summary": "Thread-Line gadget: save v5 gadget slot with v4 migration, gadget action and HUD chip, BuiltRegion.hooks and zipLines, hook fires in 0.15 s then swings on a run-time cord, zip mode slides under the line, whirr and creak noise, move_course station. Verifier PASS on 47dbc5f: thread vitest, move_feel 9 new rows enforced (hook_fire_time 0.15, hook_swing_land 0.56, zip_speed 2.5, zip_hang 0.236, noise 0.5/0.6), all 293 earlier rows unchanged; hook and zip sequences read; locked step quoted; save migration test; HUD and den scenarios ok; M01 and M10 ok; quick ok, 2552 tests.",
+      "commit": "36309c3"
     },
     {
       "id": "P3-018",
