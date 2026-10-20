@@ -105,6 +105,8 @@
   .msg .reply { border-left: 3px solid var(--cyan); padding-left: 12px; margin-top: 8px; color: #cfe9e5; }
   .playtest { border: 1px solid rgba(255,158,61,.5); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; background: #1a1610; }
   .playtest label { display: block; padding: 3px 0; }
+  details.playtest > summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; }
+  details.playtest[open] > summary { margin-bottom: 8px; }
   /* P2B-106: notices (a failed push and similar) at the top of Needs you. */
   .notice { border: 1px solid rgba(226,56,43,.6); border-left: 4px solid var(--lantern); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; background: #1c1214; }
   .notice .text { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -430,7 +432,7 @@ function renderNeeds() {
   const sounds = [...r.sfx.map((x) => ({ ...x, _t: 'sfx' })), ...r.music.map((x) => ({ ...x, _t: 'music' }))].filter(keep);
   const pts = S.phases.filter((p) => p.playtest && p.playtest.length);
   const filters = ['todo', 'received', 'ready', 'all'].map((f) => `<button data-filter="${f}" class="${needsFilter === f ? 'on' : ''}">${{ todo: 'To make', received: 'Processing', ready: 'In the game', all: 'All' }[f]}</button>`).join('');
-  return `${renderNotices()}${pts.map((p) => `<div class="playtest" data-pt="${esc(p.id)}"><h3 style="margin-top:0">Play ${esc(p.id)}: ${esc(p.name)}</h3><p class="muted small">Open "Play latest build" and check what feels right. Unchecked items are sent as "not ok".</p>${p.playtest.map((i) => `<label><input type="checkbox"> ${esc(i)}</label>`).join('')}<textarea placeholder="Anything else you noticed" style="min-height:70px;margin-top:8px"></textarea><p><button data-playtest="${esc(p.id)}">Send playtest notes</button></p></div>`).join('')}
+  return `${renderNotices()}${pts.map((p) => `<details class="playtest" data-pt="${esc(p.id)}" data-key="pt-${esc(p.id)}" ${openDetails.has('pt-' + p.id) ? 'open' : ''}><summary><strong>Play ${esc(p.id)}: ${esc(p.name)}</strong> <span class="muted small">${p.playtest.length} things to check</span></summary><p class="muted small">Open "Play latest build" and check what feels right. Unchecked items are sent as "not ok".</p>${p.playtest.map((i) => `<label><input type="checkbox"> ${esc(i)}</label>`).join('')}<textarea placeholder="Anything else you noticed" style="min-height:70px;margin-top:8px"></textarea><p><button data-playtest="${esc(p.id)}">Send playtest notes</button></p></details>`).join('')}
     <div class="howto"><strong>How this works.</strong> Keep one ChatGPT chat per batch so the style stays consistent. Paste the prompt, download the PNG, then press Upload file on the same card. Claude turns it into game-ready files (resizing, seamless tiling, normal maps) and uses it on its next build. Voice lines and sounds work the same way with ElevenLabs. Nothing here blocks Claude: the game uses placeholders until your file arrives.</div>
     <p><strong>${needsCount(true)} to make</strong> <span class="muted">(${needsCount(false)} most useful now: priority 1, redo requests and voice lines). Batches stay in order. Uploaded cards stay in their batch and show as done.</span></p>
     ${reviewSummary()}
