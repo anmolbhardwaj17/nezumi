@@ -6,6 +6,7 @@ import m05File from '../data/dialogue/M05.json';
 import m07File from '../data/dialogue/M07.json';
 import m09File from '../data/dialogue/M09.json';
 import m10File from '../data/dialogue/M10.json';
+import m11File from '../data/dialogue/M11.json';
 import ch1File from '../data/dialogue/CH1.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
@@ -22,7 +23,7 @@ const saveWith = (done: string[], last: string | null = null): SaveData => {
 const built = (id: string): boolean => getMissionDef(id) !== undefined;
 const info = (id: string): { firstObjective: string | null; built: boolean; ginkoLine: string | null } => {
   const def = getMissionDef(id);
-  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : id === 'M05' ? m05File : id === 'M07' ? m07File : id === 'M09' ? m09File : id === 'M10' ? m10File : null;
+  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : id === 'M05' ? m05File : id === 'M07' ? m07File : id === 'M09' ? m09File : id === 'M10' ? m10File : id === 'M11' ? m11File : null;
   return { firstObjective: def?.objectives[0]?.text ?? null, built: def !== undefined, ginkoLine: firstGinkoLine(file) };
 };
 
@@ -92,10 +93,13 @@ describe('den hub rules', () => {
     // The one after M09 is M10 (built since P2-034): its first objective and Ginko's first line from M10.json.
     const g = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09']), info);
     expect(g).toMatchObject({ id: 'M10', built: true, firstObjective: getMissionDef('M10')?.objectives[0]?.text, ginko: 'Tonight is your sakazuki, Haru.' });
-    // The one after M10 (Chapter 2's first core mission) is not built yet: no objective, Start says coming soon.
+    // The one after M10 is Chapter 2's first core mission M11 (built since P3-030): its first objective and Ginko's first line.
     const h = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10']), info);
-    expect(h.id).not.toBe('M10');
-    expect(h).toMatchObject({ built: false, firstObjective: null });
+    expect(h).toMatchObject({ id: 'M11', built: true, firstObjective: getMissionDef('M11')?.objectives[0]?.text, ginko: 'Golden Dragon. Loud, bright and full of steel balls. Perfect for us.' });
+    // The one after M11 is not built yet: no objective, Start says coming soon.
+    const i = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11']), info);
+    expect(i.id).not.toBe('M11');
+    expect(i).toMatchObject({ built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });
 

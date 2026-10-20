@@ -91,7 +91,7 @@
      "cutscene_end": "Sakazuki: 'Drink, Haru. From tonight the gutter is your family, and your family is the gutter.' Gold chain. Cut to Mori with the chewed capsule."},
 
     {"id": "M11", "chapter": 2, "title": "Golden Dragon", "types": ["courier", "stealth"], "time": "night", "weather": "clear", "era": "present", "play_as": "haru", "core": true,
-     "regions": ["shotengai", "pachinko"], "start": "shotengai.pachinko_entrance", "end": "pachinko.back_exit",
+     "regions": ["shotengai", "pachinko"], "start": "shotengai.pachinko_front", "end": "pachinko.back_exit",
      "summary": "A delivery into the roaring Golden Dragon pachinko parlor. The noise hides your footsteps, but spilled steel balls are everywhere.",
      "beats": ["Slip in under the automatic doors behind a customer.", "Cross the machine rows: ambient noise masks you; rolling balls are hazards and tools (knock a ball box to keep staff busy).", "Climb into the ceiling duct to reach the staff room.", "Put the capsule in the bagman's cigarette box while he counts money.", "Leave by the back exit."],
      "introduces": ["ambient_noise_mask", "rolling_hazards", "ducts"], "enemies": ["staff", "staff", "staff", "bagman"],

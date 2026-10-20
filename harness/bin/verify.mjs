@@ -399,7 +399,7 @@ async function runMission(browser, base, id) {
     await settleFade(page, `${id}_start`);
     await runStep(ctx, { shot: `${id}_start` });
     const timeoutMs = missionTimeout(id);
-    let done = false; let seen = 0; let shotsTaken = 0;
+    let done = false; let seen = 0; let seenW = -Infinity; let shotsTaken = 0;
     const poller = (async () => {
       while (!done) {
         await page.waitForTimeout(2000);
@@ -412,6 +412,10 @@ async function runMission(browser, base, id) {
         const ev = await debugCall(page, 'events', [], 5000);
         if (ev.ok && Array.isArray(ev.value)) {
           const fresh = ev.value.slice(seen); seen = ev.value.length;
+          // P3-030: every dialogue line shown in the run (its line id), the evidence that the mission's lines play at their beats.
+          // The log is a ring of 600: these are taken by the wall stamp `w` (an index stops growing once the ring is full).
+          for (const e of ev.value) if (Number(e.w) > seenW && e.type === 'dialogue:line') (res.dialogueLines ??= []).push(`${Number(e.t).toFixed(1)} ${e.data?.line ?? e.data?.dialogue ?? '?'}`);
+          for (const e of ev.value) seenW = Math.max(seenW, Number(e.w) || 0);
           for (const e of fresh) {
             if (['checkpoint', 'objective_complete'].includes(e.type) && shotsTaken < 8) {
               shotsTaken++; await settleFade(page, `${id}_${e.type}`); await runStep(ctx, { shot: `${id}_${String(shotsTaken).padStart(2, '0')}_${e.type}` }).catch(() => {});
@@ -441,6 +445,7 @@ async function runMission(browser, base, id) {
       const ev = await debugCall(page, 'events', [], 5000);
       if (ev.ok && Array.isArray(ev.value)) res.timeline = ev.value.filter((e) => ['objective_complete', 'checkpoint'].includes(e.type)).map((e) => `${Number(e.t).toFixed(0)} ${e.type} ${e.data?.id ?? ''}`);
       if (ev.ok && Array.isArray(ev.value)) res.aiChanges = ev.value.filter((e) => e.type === 'ai:state').length;
+      if (ev.ok && Array.isArray(ev.value)) for (const e of ev.value) if (Number(e.w) > seenW && e.type === 'dialogue:line') (res.dialogueLines ??= []).push(`${Number(e.t).toFixed(1)} ${e.data?.line ?? e.data?.dialogue ?? '?'}`);
     }
     if (args.trace) res.trace = ctx.trace ?? [];
     if (process.env.NEZUMI_AI_TRACE) {

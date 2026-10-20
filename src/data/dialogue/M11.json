@@ -130,7 +130,7 @@
         {
           "id": "M11_100",
           "speaker": "ginko",
-          "text": "Vent above the change counter. Climb the cable and go in.",
+          "text": "Vent over the end of the row. Climb the pipe and go in.",
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M11_100",

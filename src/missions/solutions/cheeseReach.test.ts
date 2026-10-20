@@ -13,6 +13,8 @@ import { KITCHEN_ANCHORS, SACKS } from '../../world/regions/ramen_kitchen/layout
 import { shotengai } from '../../world/regions/shotengai/index';
 import { SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
 import { backAlley } from '../../world/regions/back_alley/index';
+import { pachinko } from '../../world/regions/pachinko/index';
+import { PACHINKO_ANCHORS } from '../../world/regions/pachinko/layout';
 import { BACK_ALLEY_ANCHORS, STAIRS, STAIR_LANDING_Y } from '../../world/regions/back_alley/layout';
 import type { BuiltRegion } from '../../world/region';
 import { M01_MISSION } from '../defs/M01';
@@ -22,6 +24,7 @@ import { M05_MISSION } from '../defs/M05';
 import { M07_MISSION } from '../defs/M07';
 import { M09_MISSION } from '../defs/M09';
 import { M10_MISSION } from '../defs/M10';
+import { M11_MISSION } from '../defs/M11';
 import type { MissionDef } from '../runtime/def';
 import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
 import { DAIS_JUMP } from './M01.solution';
@@ -31,6 +34,7 @@ import { onAc2, routeOverFlood } from './m05Routes';
 import { pantryUp, pipeToNest } from './m07Routes';
 import { binUp, cupToUmbrella } from './m09Routes';
 import { backShelfCheese, benchUp, saltUp } from './m10Routes';
+import { onTopB } from './m11Routes';
 
 vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -61,6 +65,7 @@ beforeAll(async () => {
   regions['ramen_kitchen'] = { built: await ramenKitchen.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: KITCHEN_ANCHORS };
   regions['shotengai'] = { built: await shotengai.build(q, { time: 'night', weather: 'heavy_rain', era: 'present' }), anchors: SHOTENGAI_ANCHORS };
   regions['back_alley'] = { built: await backAlley.build(q, { time: 'night', weather: 'heavy_rain', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
+  regions['pachinko'] = { built: await pachinko.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: PACHINKO_ANCHORS };
 });
 
 const xz = (c: { at: Vec3Tuple }): P => [c.at[0], c.at[2]];
@@ -100,6 +105,14 @@ const upToAc2 = (): Step[] => {
 };
 
 const ROUTES: Record<string, Record<string, CheeseRoute>> = {
+  M11: {
+    // Beside the pachinko front's west display window: from the mission start a step out from the doors, west along the glass.
+    cheese_window: { region: 'shotengai', start: 'pachinko_front', steps: () => [goto([25.1, -3.3], { tol: 0.08, timeout: 10 }), onto(at(M11_MISSION, 'cheese_window'))] },
+    // In island A's service gap (the chimney's twin): from the entrance (cp_hall) up the west aisle and into the gap's west end.
+    cheese_gap_a: { region: 'pachinko', start: 'entrance', steps: () => [goto([1.0, 1.0], { tol: 0.12, timeout: 20 }), goto([1.0, 4.0], { tol: 0.1, timeout: 20 }), goto([2.0, 4.0], { tol: 0.06, timeout: 10 }), onto(at(M11_MISSION, 'cheese_gap_a'))] },
+    // On island B's steel top past the chimney: from the top by the conduit (route B's end of the sprint), back west along it.
+    cheese_top_b: { region: 'pachinko', start: 'b_top', steps: () => [goto([10.2, 8.1], { tol: 0.08, timeout: 10 }), waitUntil('on the top', onTopB, { timeout: 2 }), onto(at(M11_MISSION, 'cheese_top_b'))] },
+  },
   M01: {
     // On the shrine dais behind the candle: the double jump to the dais edge (M01 beat 2), then along the dais.
     cheese_shrine: {
@@ -205,7 +218,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
   },
 };
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION];
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

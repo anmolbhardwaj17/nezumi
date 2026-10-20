@@ -191,7 +191,34 @@ export const PACHINKO_ANCHORS: Record<string, Anchor> = {
   b_top: A(10.85, ISLAND_B.top, 8.05, HALF_PI),
   /** On the cabinet under the duct's end. */
   b_cabinet: A(19.4, CABINET.top, 8.3, 0),
+  // M11 (P3-030): the three staff's beats (each a pair walked back and forth), the floor in the desk's lee (the drop's
+  // checkpoint, hidden from the bagman by the desk), inside the staff room by its door, the corridor past the camera.
+  /** The front aisle's east half (staff 1). */
+  m11_staff_f0: A(7.0, 0, 2.2, HALF_PI),
+  m11_staff_f1: A(11.4, 0, 2.2, -HALF_PI),
+  /** The middle aisle between the islands (staff 2). */
+  m11_staff_m0: A(6.2, 0, 6.0, HALF_PI),
+  m11_staff_m1: A(11.6, 0, 6.0, -HALF_PI),
+  /** The back aisle behind island B, past the ball boxes (staff 3). */
+  m11_staff_b0: A(6.6, 0, 10.3, HALF_PI),
+  m11_staff_b1: A(12.8, 0, 10.3, -HALF_PI),
+  /** On the staff room floor south of the desk (its body hides a rat there from the bagman's chair), facing west. */
+  m11_room_out: A(18.4, 0, 8.3, -HALF_PI),
+  /** Inside the staff room by its door, facing it (west). */
+  m11_room_door: A(16.15, 0, 9.85, -HALF_PI),
+  /** On the corridor floor between the staff room door and the back exit, past the camera's eye (its `passed` zone). */
+  m11_cam_pass: A(14.95, 0, 11.0, 0),
 };
+
+/**
+ * M11 (P3-030): the CCTV camera over the staff corridor: its lens on the corridor's west wall (the hall's east wall) 2.2 m up
+ * and 0.2 m out, north of the duct, facing east into the corridor; it sweeps from the staff room door (north east) to the
+ * corridor south (south east). Its cable runs down the wall and 0.6 m north along its foot (the bite, under the lens's blind
+ * ring). The bagman's chair (the seat's cushion top) behind the desk, and the cigarette box on the desk in front of him.
+ */
+export const M11_CCTV = { pos: [EAST_WALL.x1 + 0.2, 2.2, 9.0] as Vec3Tuple, yaw: HALF_PI, cable: { side: -1 as const, run: 0.6 } } as const;
+export const M11_CHAIR = { x: 18.55, z: 9.85, seat: 0.52 } as const;
+export const M11_CIG_BOX = { x: 18.55, z: 9.05, yaw: 0.3 } as const;
 
 /** Ids regions.json lists for the parlour (the test checks they match). */
 export const PACHINKO_ANCHOR_IDS = ['entrance', 'machine_row_a', 'machine_row_b', 'ball_tray', 'prize_counter', 'staff_door', 'staff_desk', 'back_exit', 'ceiling_duct'] as const;

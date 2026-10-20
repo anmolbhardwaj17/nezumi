@@ -412,6 +412,13 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   pachinko_front: A(PACHINKO_DOOR_X, 0, -2.9, Math.PI, 0.2),
   pachinko_walk_w: A(23.6, 0, -2.45, HALF_PI),
   pachinko_walk_e: A(28.6, 0, -2.45, -HALF_PI),
+  /**
+   * M11 (P3-030): a customer's way in (on the tile before the doors, then the vestibule's inner end, where he goes on into
+   * the hall), and where Haru waits for him, beside the doors' east half out of his way.
+   */
+  m11_cust_door: A(PACHINKO_DOOR_X - 0.25, 0, -3.35, Math.PI),
+  m11_cust_in: A(PACHINKO_DOOR_X - 0.25, 0, -(SG.front + 0.66), Math.PI),
+  m11_wait: A(PACHINKO_DOOR_X + 0.5, 0, -3.25, Math.PI, 0.2),
   c_awning: A(10.3, AWNING_TOP, (TRAY.z0 + TRAY.cableZ) / 2 - 0.02, HALF_PI),
   c_tray_w: A(TRAY.x0 + 0.15, TRAY.top, TRAY_PATH_Z, HALF_PI),
   c_tray_e: A(TRAY.x1 - 0.12, TRAY.top, TRAY_PATH_Z, HALF_PI),

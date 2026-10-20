@@ -226,6 +226,8 @@
     { "path": "src/missions/defs/M09.ts", "scenarios": ["m09_lure", "m09_found", "m09_playability"] },
     { "path": "src/missions/m10", "scenarios": ["m10_cup", "m10_stool"] },
     { "path": "src/missions/defs/M10.ts", "scenarios": ["m10_cup", "m10_stool"] },
+    { "path": "src/missions/m11", "scenarios": ["m11_camera_seen", "m11_box_seen"] },
+    { "path": "src/missions/defs/M11.ts", "scenarios": ["m11_camera_seen", "m11_box_seen"] },
     { "path": "src/missions/defs/M04.ts", "scenarios": ["m04_capsule_seen", "m04_capsule_tight"] },
     { "path": "src/missions/defs/CUT", "scenarios": ["cutscene_test"] },
     { "path": "src/missions/runtime", "scenarios": ["m02_caught_flow", "caught_flow_reasons", "checkpoint_facing", "results_next", "beat_overlap"] },

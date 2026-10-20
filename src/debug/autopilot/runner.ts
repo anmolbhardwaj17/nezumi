@@ -1,5 +1,6 @@
 import type { GuardInfo } from '../../actors/ai/guard';
 import type { EscortInfo } from '../../actors/ai/escort';
+import type { CameraInfo } from '../../actors/ai/cctvCamera';
 import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } from '../../actors/player/movePresets';
 import { cookBot } from './cook';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
@@ -64,6 +65,10 @@ export class Pilot {
       anchor: (name) => this.anchorOf(name),
       guard: (id) => this.guardOf(id),
       escort: () => (d.region('escort') as EscortInfo | null) ?? null,
+      camera: (id) => {
+        const r = d.region('cctv', { id });
+        return Array.isArray(r) && r.length > 0 ? (r[0] as CameraInfo) : null;
+      },
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };
@@ -135,8 +140,9 @@ export class Pilot {
       case 'hold':
         return this.hold(step.action, step.seconds, step.until, step.timeout ?? (step.seconds ?? 10) + 10);
       case 'gnaw': {
-        const from = this.d.events().length;
-        const done = (): boolean => this.d.events().slice(from).some((e) => e.type === 'gnaw:done' && (!step.id || (e.data as { id?: string } | undefined)?.id === step.id));
+        // The event log is a ring (600 entries): mark by event time, never by index (a full log never grows past the mark).
+        const mark = this.d.events().at(-1)?.t ?? -Infinity;
+        const done = (): boolean => this.d.events().some((e) => e.t > mark && e.type === 'gnaw:done' && (!step.id || (e.data as { id?: string } | undefined)?.id === step.id));
         return this.hold('gnaw', undefined, () => done(), step.timeout ?? 20);
       }
       case 'jump': {
@@ -219,6 +225,8 @@ export class Pilot {
         if (!r.ok) throw new PilotFail(r.reason ?? 'cooking failed');
         return;
       }
+      case 'wallKick':
+        return this.wallKick(step);
       case 'climb': {
         const target = await this.resolve(step.toward);
         const start = this.simNow();
@@ -236,6 +244,79 @@ export class Pilot {
         this.d.input('move', [0, 0]);
         return;
       }
+    }
+  }
+
+  /**
+   * P3-030: a chimney climbed with wall kicks (see `steps.wallKick`). Every press goes through the jump input: the take off
+   * is a full jump (held 0.28 s unless a wall touch comes first), then a press on each kickable touch the game reports
+   * (`player.wallTouch`), released one step before when still down. At time scale 1 at most, so a touch's 0.15 s window is
+   * seen on a loaded page.
+   */
+  private async wallKick(s: Extract<Step, { kind: 'wallKick' }>): Promise<void> {
+    const to = await this.resolve(s.toward);
+    const d = this.d;
+    d.timeScale(Math.min(1, this.scale));
+    let down = false;
+    const set = (v: boolean): void => {
+      down = v;
+      d.input('jump', v);
+    };
+    try {
+      set(false);
+      const p0 = d.state().player?.pos;
+      if (!p0) throw new PilotFail('no player for the wall kicks');
+      const len = Math.hypot(to[0] - p0[0], to[1] - p0[2]) || 1;
+      const ux = (to[0] - p0[0]) / len;
+      const uz = (to[1] - p0[2]) / len;
+      const t0 = this.simNow();
+      const limit = t0 + (s.timeout ?? 8);
+      let jumped = false;
+      let tJump = 0;
+      let kicks = 0;
+      for (;;) {
+        await this.pause();
+        const p = d.state().player;
+        if (!p) throw new PilotFail('no player for the wall kicks');
+        const now = this.simNow();
+        if (p.mode === 'ground' && p.grounded !== false && p.pos[1] > s.top - 0.05) break;
+        if (now > limit) throw new PilotFail(`the wall kicks timed out at ${p.pos.map((n) => n.toFixed(2)).join(',')} (mode ${p.mode}, ${kicks} kicks)`);
+        if (jumped && p.mode === 'ground' && p.pos[1] < 0.05 && now - tJump > 0.6) throw new PilotFail(`fell back down after ${kicks} kicks`);
+        const touch = p.wallTouch !== null && p.wallTouch !== undefined;
+        if (!jumped) {
+          // Toward the wall point; the press `press` m short of it (measured along the line from the start).
+          const along = (p.pos[0] - p0[0]) * ux + (p.pos[2] - p0[2]) * uz;
+          d.input('move', moveAxis(ux, uz, this.yaw()));
+          if (p.mode === 'ground' && len - along <= s.press) {
+            set(true);
+            jumped = true;
+            tJump = now;
+            d.input('move', [0, 0]);
+          }
+        } else {
+          if (down && now - tJump > 0.28 && !touch) set(false);
+          else if (p.mode === 'air' && touch) {
+            if (down) set(false);
+            else {
+              set(true);
+              kicks++;
+            }
+          }
+          // Over the walls: steer on toward the side it flies to (its facing along the first wall's line), onto that top.
+          if (p.pos[1] > s.top - 0.15) {
+            const f = Math.sin(p.yaw ?? 0) * ux + Math.cos(p.yaw ?? 0) * uz >= 0 ? 1 : -1;
+            const dx = f * ux + (s.drift?.[0] ?? 0);
+            const dz = f * uz + (s.drift?.[1] ?? 0);
+            d.input('move', moveAxis(dx, dz, this.yaw()));
+          } else d.input('move', [0, 0]);
+        }
+        await this.deps.sleep(TAP_TICK_MS);
+      }
+      this.stepLog.push(`${this.simNow().toFixed(0)} up the chimney in ${kicks} kicks`);
+    } finally {
+      set(false);
+      d.input('move', [0, 0]);
+      d.timeScale(this.scale);
     }
   }
 

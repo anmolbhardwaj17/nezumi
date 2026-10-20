@@ -103,17 +103,19 @@ export class GuardSystem {
     this.scene.add(cam.cone.object);
     cam.cone.visible = this.cones;
     cam.cone.tint = this.coneTint;
-    const offGnaw = this.addGnawable?.(cam.gnawable) ?? (() => undefined);
+    // P3-030: a camera spawned cut has no cable left to gnaw.
+    const offGnaw = camera.cut ? () => undefined : (this.addGnawable?.(cam.gnawable) ?? (() => undefined));
     this.cams.set(spec.id, { cam, offGnaw });
     return { camera: cam, missing: [] };
   }
 
-  /** P3-010: a camera saw the rat: the nearest human (on stage, not holding a catch) goes to investigate the spot. Returns his id. */
+  /** P3-010: a camera saw the rat: the nearest human (on stage, not holding a catch, not ambient, not one who does no chores) goes to investigate the spot. Returns his id. */
   private callNearest(at: Vec3Tuple): string | null {
     let best: Guard | null = null;
     let bestD = Infinity;
     for (const g of this.list.values()) {
-      if (g.ambient) continue;
+      // P3-030: an ambient walker never comes, nor a man who does no chores (the bagman keeps counting at his desk: his staff go).
+      if (g.ambient || g.actor.model.variant.noChores) continue;
       const i = g.info();
       if (i.away || i.caught) continue;
       const d = hypot2(g.pos, at);

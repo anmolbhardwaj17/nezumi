@@ -42,6 +42,14 @@ export const sneak = (on = true): Step => ({ kind: 'sneak', on });
 export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number } = {}): Step => ({ kind: 'jump', ...o });
 
 /** Push toward a wall until the rat climbs it, and keep going until it stands on top. */
+/**
+ * P3-030: up a chimney (two walls 0.3 to 0.5 m apart, P3-002) with wall kicks: walk at the wall point `toward`, a full jump
+ * `press` m short of it, then a press on every kickable wall touch (released one step first), the stick let go; near the top
+ * the press is the double jump and the stick steers back toward the side it flies to (plus `drift`, a world [x, z]) onto the
+ * top `top` m up. Plays at time scale 1 at most (the kick window is 0.15 s). Input only.
+ */
+export const wallKick = (toward: Target, o: { press: number; top: number; drift?: [number, number]; timeout?: number }): Step => ({ kind: 'wallKick', toward, ...o });
+
 export const climb = (toward: Target, o: { timeout?: number } = {}): Step => ({ kind: 'climb', toward, ...o });
 
 /** Turn the camera (with the look input) until it faces a target, an anchor or [x, z] seen from the rat, or a world yaw. Climbing and squeezing are camera relative. */

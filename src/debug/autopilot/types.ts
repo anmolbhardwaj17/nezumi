@@ -2,6 +2,7 @@ import type { MissionFacts } from '../../missions/runtime/mission';
 import type { NezumiDebugState } from '../api';
 import type { GuardInfo } from '../../actors/ai/guard';
 import type { EscortInfo } from '../../actors/ai/escort';
+import type { CameraInfo } from '../../actors/ai/cctvCamera';
 
 /**
  * The only debug surface the autopilot may touch. `input` is the real action layer; everything else is read only.
@@ -15,7 +16,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -42,6 +43,11 @@ export interface World {
   guard(id: string): GuardInfo | null;
   /** P2-030: read only snapshot of the escort (Kobu in M07: state, gap, stuck), or null when there is none. */
   escort(): EscortInfo | null;
+  /**
+   * P3-030: read only snapshot of the CCTV camera with this id (where it points, its state and meter, its cable), or null.
+   * A player reads the same from its floor cone and its LED.
+   */
+  camera(id: string): CameraInfo | null;
 }
 
 /** A place to walk to: an anchor name of the current region, or a world position [x, z] in meters. */
@@ -67,7 +73,8 @@ export type Step =
   | { kind: 'squeak' }
   | { kind: 'shot'; name: string }
   | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: CutsceneStill[] }
-  | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number };
+  | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }
+  | { kind: 'wallKick'; toward: Target; press: number; top: number; drift?: [number, number]; timeout?: number };
 
 /**
  * A still while a cutscene plays: at `at` seconds of its clock, or (P2-035) `after` seconds into its shot `shot`; `wait` real

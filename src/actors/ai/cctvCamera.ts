@@ -113,6 +113,15 @@ export class SecurityCamera {
     );
     this.applyPan();
     this.model.setLed(ledLevel(0, 'unaware', false));
+    // P3-030: cut earlier in the run (a checkpoint restart after the gnaw): dark and dead from the start, silently.
+    if (spec.cut) {
+      this.stateNow = 'off';
+      this.gnawProgress = 1;
+      this.model.setCut(true);
+      this.model.setLed(0);
+      this.ledNow = 0;
+      this.cone.setSuppressed(true);
+    }
   }
 
   get id(): string {

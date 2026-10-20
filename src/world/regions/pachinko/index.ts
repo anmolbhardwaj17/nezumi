@@ -31,6 +31,8 @@ import {
   BACK_EXIT,
   BACK_EXIT_X,
   BALL_BOXES,
+  M11_CHAIR,
+  M11_CIG_BOX,
   CABINET,
   CABLE,
   CABLE_HOLE,
@@ -779,10 +781,9 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
     pbox('enamel', 0x4a4e56, [K.x0 + 0.02, 0, K.z0 + 0.02], [K.x0 + 0.06, K.top - 0.035, K.z1 - 0.02]);
     pbox('wood', 0x5a3e2a, [K.x0 + 0.06, 0.2, K.z1 - 0.06], [K.x1 - 0.45, K.top - 0.035, K.z1 - 0.03]);
     for (let i = 0; i < 3; i++) pbox('metal', 0xc0c0c4, [K.x1 - 0.3, 0.15 + i * 0.2, K.z0 - 0.005], [K.x1 - 0.17, 0.165 + i * 0.2, K.z0 + 0.01]);
-    // On the desk: the cigarette box (the drop), bundles of notes, a calculator, a cash box, an ashtray, the lamp.
+    // On the desk: bundles of notes, a calculator, a cash box, an ashtray, the lamp (the cigarette box, M11's drop, is the
+    // `cigarette_box` prefab placed with the small things below).
     const T0 = K.top;
-    pb.box('paper', 0x2a4aa0, [0.06, 0.02, 0.09], { at: [18.55, T0 + 0.01, 9.05], rot: [0, 0.3, 0] });
-    pb.box('paper', 0xb8b8b0, [0.05, 0.004, 0.08], { at: [18.55, T0 + 0.022, 9.05], rot: [0, 0.3, 0] });
     for (let i = 0; i < 5; i++) pb.box('paper', i % 2 ? 0xb8c8a8 : 0xc8b8a8, [0.16, 0.012, 0.075], { at: [18.85 + (i % 2) * 0.02, T0 + 0.006 + Math.floor(i / 2) * 0.013, 9.2 - (i % 3) * 0.09], rot: [0, (i % 3) * 0.12, 0] });
     for (let i = 0; i < 3; i++) pb.box('paper', 0xd8d0b0, [0.02, 0.014, 0.08], { at: [18.85, T0 + 0.04, 9.2 - i * 0.09] });
     pb.box('plastic', 0x2a2a30, [0.09, 0.015, 0.13], { at: [18.0, T0 + 0.008, 9.2], rot: [0, -0.2, 0] });
@@ -991,6 +992,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   const sm = (id: string, x: number, y: number, z: number, yaw: number, tint?: number): void => {
     smalls.push({ id, pos: [x, y, z], yaw, ...(tint !== undefined ? { tint } : {}) });
   };
+  // P3-030: the bagman's open cigarette box on his desk (M11's drop), standing in front of his chair.
+  sm('cigarette_box', M11_CIG_BOX.x, DESK.top, M11_CIG_BOX.z, M11_CIG_BOX.yaw);
   // Lost balls along the aisles, coins and butts by the stools, receipts, a lighter, a bottle cap, a drink can.
   const ballSpots: Array<[number, number]> = [[3.2, 2.5], [3.26, 2.47], [5.9, 2.6], [7.7, 2.45], [9.4, 2.62], [2.6, 5.5], [4.4, 5.4], [6.1, 6.55], [8.9, 6.6], [10.2, 5.5], [4.8, 9.5], [5.0, 9.42], [5.6, 9.3], [7.3, 9.6], [1.4, 8.1], [1.2, 7.6], [11.6, 2.3], [11.5, 6.2], [3.8, 1.1], [6.6, 10.6]];
   ballSpots.forEach(([x, z], i) => sm('steel_ball', x, 0, z, i));
@@ -1164,6 +1167,9 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
   // ---- Anchors, camera poses, the duct's tube for the camera.
   const anchors: BuiltRegion['anchors'] = {};
   for (const [name, a] of Object.entries(PACHINKO_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  // M11 (P3-030): the bagman's chair, where he spawns and sits (the spot on the floor under its seat: not a stand on spot, so
+  // not in PACHINKO_ANCHORS, whose test puts every anchor on a floor).
+  anchors['m11_bagman_chair'] = { pos: new THREE.Vector3(M11_CHAIR.x, 0, M11_CHAIR.z), yaw: Math.PI };
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: Record<string, CameraPose> = {
     overview: pose([0.6, 3.0, 0.6], [8.0, 0.6, 7.0]),

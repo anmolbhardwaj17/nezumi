@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T15:13:09.589Z",
+  "updated": "2026-10-20T15:13:17.552Z",
   "phases": [
     {
       "id": "P0",
@@ -8938,8 +8938,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P3-003 events to emit for M11: camera_seen_first, camera_spotted, camera_gnaw_start, camera_off, camera_passed, cigarette_box_near, cigarette_unlocked",
         "From P3-010: (1) gnaw progress for cctv_cable survives a checkpoint retry, so a respawned camera would come back on with an ungnawable cable: decide whether a cut camera stays off across retries. (2) Decide whether camera_spotted counts as detected for the grade. (3) Several cameras in one region: merge each camera's 25 meshes into 1 or 2 batches.",
@@ -8948,7 +8948,8 @@
         "From P3-011: place staff, the bagman (HumanSpawn.seat with count:true at the DESK chair 18.55, 9.85) and the customer (through the doors, holds the AutoDoor open) in pachinko; swap the baked desk cigarette box (pachinko index.ts:678) for the cigarette_box prefab. Bagman eyes-down scales senses (cone 0.45, range 0.3)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 130
+      "order": 130,
+      "started": "2026-10-20T15:13:17.552Z"
     },
     {
       "id": "P3-031",

@@ -10663,6 +10663,68 @@
    "_note": "P2-175: M10 from cp_salt. Input only: while the cook listens to the radio, a plain jump at the empty stool pressed 0.3 m from the cushion's middle (before the lip catch it went in under the cushion) ends up on the cushion; then a placed still of the spice shelf look up (no black void over the tile wall). Shots m10_stool_run, m10_stool_air, m10_stool_hang, m10_stool_up, m10_salt_lookup."
   },
   {
+   "name": "m11_camera_seen",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M11",
+      {
+       "checkpoint": 3
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M11' && window.__nezumi.debug.state().region === 'pachinko' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m11_camera_seen.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-030: M11 from cp_drop (the capsule in the cigarette box, the rat in the desk's lee). Input only: with the bagman's head down to the staff room door, then back and forth across the corridor in front of it in the camera's sweep until it goes alert: camera_spotted, the camera calls a staff member (ai:camera call by staff_*; the bagman does no chores and keeps counting), he goes to look (ai:state investigate), and the run counts a detection (a raw detected from the camera's alert). The events are quoted in the summary. Shot m11_cam_seen."
+  },
+  {
+   "name": "m11_box_seen",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M11",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M11' && window.__nezumi.debug.state().region === 'pachinko' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m11_box_seen.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-030: M11 from cp_duct (in the duct, the capsule in the mouth). Input only: along the duct, onto the cabinet and the desk while the bagman counts, to the cigarette box; when he looks up from the cash, Drop it in under his eyes: bagman_saw_drop, the run fails with capsule_seen through the caught flow (no results page), back at cp_duct with the capsule in the mouth, Times caught 1. Shots m11_box_seen_up, m11_box_seen_back."
+  },
+  {
    "name": "trigger_spots",
    "lockstep": true,
    "steps": [

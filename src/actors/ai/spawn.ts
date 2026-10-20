@@ -88,6 +88,11 @@ export interface CameraSpawn {
   passed?: { at: string | Vec3Tuple; radius?: number };
   /** Overrides of the `cctv` senses (range, cone, fill rate). */
   overrides?: Partial<ArchetypeTuning>;
+  /**
+   * P3-030: spawned already cut (the rat gnawed its cable earlier in the run, before a checkpoint restart): LED dark, cable
+   * cut, no cone and no gnawable; it raises no events.
+   */
+  cut?: boolean;
 }
 
 /** Anything the guard system spawns: a human (the default) or a camera. */
@@ -110,6 +115,8 @@ export interface ResolvedCamera {
   cable: { side: 1 | -1; run: number; time: number };
   passed: { at: Vec3Tuple; radius: number } | null;
   overrides: Partial<ArchetypeTuning>;
+  /** P3-030: spawned already cut. */
+  cut: boolean;
 }
 
 export function resolveCamera(spec: CameraSpawn, anchor: AnchorLookup, defaults: { sweepDeg: number; period: number; dwell: number; wallGap: number; gnawTime: number; passRadius: number }): { camera: ResolvedCamera | null; missing: string[] } {
@@ -137,6 +144,7 @@ export function resolveCamera(spec: CameraSpawn, anchor: AnchorLookup, defaults:
       cable: { side: spec.cable?.side ?? 1, run: spec.cable?.run ?? 0.5, time: spec.cable?.time ?? defaults.gnawTime },
       passed,
       overrides: spec.overrides ?? {},
+      cut: spec.cut === true,
     },
     missing,
   };
