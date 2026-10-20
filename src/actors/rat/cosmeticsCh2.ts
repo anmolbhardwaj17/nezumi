@@ -125,18 +125,26 @@ const rgb = (hex: number): Rgb => {
 };
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-/** A grid sheet (rows x cols vertices) from a vertex function; `wrap` closes the columns into a loop (no seam). */
-function sheet(rows: number, cols: number, vert: (i: number, j: number) => { p: V3; c: Rgb }, wrap = false): THREE.BufferGeometry {
+/**
+ * A grid sheet (rows x cols vertices) from a vertex function; `wrap` closes the columns into a loop (no seam). A vertex
+ * marked `cut` lies in a hole: a triangle whose three corners are all cut is left out.
+ */
+function sheet(rows: number, cols: number, vert: (i: number, j: number) => { p: V3; c: Rgb; cut?: boolean }, wrap = false): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
+  const cut: boolean[] = [];
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
       const v = vert(i, j);
       pos.push(v.p[0], v.p[1], v.p[2]);
       col.push(v.c[0], v.c[1], v.c[2]);
+      cut.push(v.cut === true);
     }
   }
+  const tri = (x: number, y: number, z: number): void => {
+    if (!(cut[x] && cut[y] && cut[z])) idx.push(x, y, z);
+  };
   const jEnd = wrap ? cols : cols - 1;
   for (let i = 0; i < rows - 1; i++) {
     for (let j = 0; j < jEnd; j++) {
@@ -145,7 +153,8 @@ function sheet(rows: number, cols: number, vert: (i: number, j: number) => { p: 
       const b = (i + 1) * cols + j;
       const c = i * cols + j1;
       const d = (i + 1) * cols + j1;
-      idx.push(a, b, c, c, b, d);
+      tri(a, b, c);
+      tri(c, b, d);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -342,9 +351,10 @@ function knot(f: Sdf, F: Frame, r: V3, out: number, col: Rgb): THREE.BufferGeome
 /**
  * A cloth end hanging from a knot: it runs `len` m down the nape (away from the crown, swung by `swing` radians toward
  * the rat's left or right), lying on the fur at `lift`, `w0` wide at the knot narrowing to `w1`, with a shallow cloth
- * section `thick` high. `pointed` ends it in a point (a bandana corner).
+ * section `thick` high. `pointed` ends it in a point (a bandana corner); `rise` (m) lifts it further off the fur toward
+ * its tip (cloth hanging a little free of the neck).
  */
-function ribbonEnd(f: Sdf, F: Frame, swing: number, len: number, w0: number, w1: number, lift: number, thick: number, col: (s: number, v: number) => Rgb, pointed = false): THREE.BufferGeometry {
+function ribbonEnd(f: Sdf, F: Frame, swing: number, len: number, w0: number, w1: number, lift: number, thick: number, col: (s: number, v: number) => Rgb, pointed = false, rise = 0.0006): THREE.BufferGeometry {
   const N = 16;
   const dirDown = add(add([0, 0, 0], F.b, -Math.cos(swing)), F.t, Math.sin(swing));
   const line: V3[] = [];
@@ -367,7 +377,7 @@ function ribbonEnd(f: Sdf, F: Frame, swing: number, len: number, w0: number, w1:
     const v = (i / (rows - 1)) * 2 - 1;
     let w = w0 + (w1 - w0) * s;
     if (pointed) w *= Math.min(1, (1 - s) * 2.2);
-    const h = lift + s * 0.0006 + thick * Math.sqrt(Math.max(0, 1 - v * v));
+    const h = lift + s * rise + thick * Math.sqrt(Math.max(0, 1 - v * v));
     const qq = toSurface(f, add(p0, across, v * w), 8);
     const nq = normalAt(f, qq);
     return { p: clearOut(f, add(qq, nq, h), nq, h * 0.9), c: col(s, v) };
@@ -418,78 +428,159 @@ export function makeHachimaki(): Cosmetic {
 }
 
 /**
- * Red bandana for the `head` socket (P3-019, icon_bandana_red), worn as a head wrap: the folded kerchief covers the
- * forehead and the crown between the ears (a rolled hem over the brows), its back corner comes to a point on the nape
- * and the two side corners are knotted over it, their ends hanging down; a white paisley dot print. (Dobu-kai's olive
- * `bandana` keeps the plain band of `makeBandana`.)
+ * Red bandana cut (P3-019 attempt 2), in azimuth `a` (0 straight ahead, + to the rat's left) and elevation `e` (90
+ * straight up) round the skull's inside point `SKULL_C`. Haru's ears stand at a 108 to 135, e 18 to 60 and his eyes at
+ * a 20 to 48, e 0 to 27, so the wrap is a cap: its rolled hem runs over the brows, behind the eyes and under the ears to
+ * the nape (the hachimaki's line), the cloth fills everything above the hem, and each ear stands in an oval hole cut
+ * round its base. A low camera sees the red on the temples and round the ears, not only the crown.
  */
-export function makeBandanaTied(color = 0xbf4a3e): Cosmetic {
+export const BANDANA_RED = {
+  /** The hem line's elevation (deg) by azimuth (deg, both sides). */
+  hemLine: [
+    [0, 48],
+    [25, 46],
+    [45, 39],
+    [65, 27],
+    [85, 16],
+    [105, 11],
+    [125, 10],
+    [150, 13],
+    [180, 21],
+  ] as ReadonlyArray<readonly [number, number]>,
+  /**
+   * The ear hole: an ellipse round each ear's base, centre (azimuth, elevation, deg), turned `tilt` deg, half axes in
+   * degrees of arc (azimuth scaled by cos e). Fitted to Haru's ear base (half axes 11 and 19.6) plus about 1.3 mm.
+   */
+  hole: { a: 125, e: 40, tilt: 12, ra: 15.2, rb: 23.8 },
+  /** Cloth height off the fur (m): the cap's crown, the rolled hem's radius. */
+  lift: 0.0009,
+  hem: 0.0011,
+  /** The nape knot (its radii and lift, m) and the two corner ends hanging from it (length, widths, swing). */
+  knot: [0.005, 0.0044, 0.0034] as V3,
+  knotOut: 0.0023,
+  end: { len: 0.018, w0: 0.004, w1: 0.0032, swing: 1.0, rise: 0.002 },
+} as const;
+
+/**
+ * Red bandana for the `head` socket (P3-019, icon_bandana_red), worn as a head wrap (cut in `BANDANA_RED`): a cap over
+ * the head from a rolled hem round the brows, temples and nape, the ears standing through holes, the corners knotted on
+ * the nape with two pointed ends hanging down the neck. A calm white dot print. (Dobu-kai's olive `bandana` keeps the
+ * plain band of `makeBandana`.)
+ */
+export function makeBandanaTied(color = 0x951b1e): Cosmetic {
   const geo = once(`bandanaTied:${color}`, () => {
     const f = haruBody();
+    const C = BANDANA_RED;
     const red = rgb(color);
     // Not a pure red: under the blue night fill a fully saturated red goes black on every face turned to the sky.
-    const deep = mix(red, [0.2, 0.06, 0.06], 0.4);
-    const white = rgb(0xf0e6da);
+    const deep = mix(red, [0.2, 0.05, 0.05], 0.4);
+    const white = rgb(0xefe4d6);
     const D2R = Math.PI / 180;
-    // The wrap in angles round the skull's inside point: phi from straight ahead (0) up over the crown to the nape
-    // (180), psi to the side (+ the rat's left). Half width by phi: wide on the forehead, narrow between the ears.
-    const PSI: ReadonlyArray<readonly [number, number]> = [
-      [44, 34],
-      [62, 40],
-      [80, 33],
-      [98, 20],
-      [118, 16],
-      [138, 16],
-      [152, 17],
-    ];
-    const PHI0 = 44;
-    const PHI1 = 152;
-    const TIP = 16;
-    const at = (phiDeg: number, psiDeg: number): Frame => {
-      const ph = phiDeg * D2R;
-      const ps = psiDeg * D2R;
-      const dir: V3 = [Math.sin(ps), Math.cos(ps) * Math.sin(ph), Math.cos(ps) * Math.cos(ph)];
-      const p = add(SKULL_C, dir, rayOut(f, SKULL_C, dir));
-      const n = normalAt(f, p);
-      return { p, n, t: [1, 0, 0], b: norm([0, Math.cos(ph), -Math.sin(ph)]) };
+    const R = 0.018;
+    const dirOf = (aDeg: number, eDeg: number): V3 => {
+      const a = aDeg * D2R;
+      const e = eDeg * D2R;
+      return [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
     };
-    const print = (su: number, sv: number, edge: number): Rgb => {
-      // A sparse white print on the red: small dots and thin rings on a staggered 2.8 mm lattice (paisley at rat scale).
-      const cell = 0.0028;
-      const row = Math.floor(sv / cell);
-      const x = (su / cell + (row % 2) * 0.5) % 1;
-      const fx = x < 0 ? x + 1 : x;
-      const fy = ((sv / cell) % 1 + 1) % 1;
-      const d = Math.hypot((fx - 0.5) * cell, (fy - 0.5) * cell);
-      const ring = hash2(Math.floor(su / cell), row) > 0.55;
-      const ink = ring ? 1 - smooth01(0.00008, 0.00016, Math.abs(d - 0.0005)) : 1 - smooth01(0.00016, 0.00024, d);
-      return mix(mix(red, deep, edge * 0.4), white, ink * 0.75);
+    /** Where the cap starts (deg) at azimuth `a`: just under the hem. */
+    const capLow = (a: number): number => lerpTable(C.hemLine, Math.abs(a)) + 1.5;
+    const H = C.hole;
+    const ct = Math.cos(H.tilt * D2R);
+    const st = Math.sin(H.tilt * D2R);
+    /**
+     * The ear hole at (a, e): `q` < 1 inside, the angular distance (deg) to its rim, and (a, e) moved onto the rim when
+     * inside (so the cut edge is a smooth ellipse, not grid steps).
+     */
+    const hole = (a: number, e: number): { q: number; dist: number; a: number; e: number } => {
+      const sg = a < 0 ? -1 : 1;
+      const x = (Math.abs(a) - H.a) * Math.cos(e * D2R);
+      const y = e - H.e;
+      const u = x * ct + y * st;
+      const v = -x * st + y * ct;
+      const q = Math.hypot(u / H.ra, v / H.rb);
+      const r = Math.hypot(u, v);
+      const dist = q > 0 ? r * (1 - 1 / q) : -1;
+      if (q >= 1) return { q, dist, a, e };
+      const k = q > 1e-6 ? 1 / q : 0;
+      const uu = u * k;
+      const vv = (q > 1e-6 ? v * k : H.rb);
+      const xx = uu * ct - vv * st;
+      const ee = uu * st + vv * ct + H.e;
+      return { q, dist: 0, a: sg * (H.a + xx / Math.cos(ee * D2R)), e: ee };
     };
-    const ROWS = 34;
-    const COLS = 25;
-    const wrap = sheet(ROWS, COLS, (i, j) => {
-      const u = i / (ROWS - 1);
-      const v = (j / (COLS - 1)) * 2 - 1;
-      // The back corner: the middle columns run on down the nape to a point.
-      const phi = PHI0 + (PHI1 - PHI0 + TIP * Math.pow(Math.max(0, 1 - Math.abs(v)), 1.6)) * u;
-      const psi = v * lerpTable(PSI, Math.min(phi, PHI1)) * (phi > PHI1 ? 1 - (phi - PHI1) / (TIP + 1) : 1);
-      const F = at(phi, psi);
-      // A rolled hem along the front, the side edges come down onto the fur.
-      const hem = 0.0007 * (1 - smooth01(0, 0.07, u));
-      const lift = 0.00025 + (0.0009 + hem) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), 8)), 0.5);
-      const su = phi * D2R * 0.02;
-      const sv = psi * D2R * 0.02;
-      const edge = smooth01(0.8, 1, Math.abs(v)) + (1 - smooth01(0, 0.06, u)) * 0.6;
-      return { p: clearOut(f, add(F.p, F.n, lift), F.n, lift * 0.9), c: print(su, sv, Math.min(1, edge)) };
-    });
-    const K = at(PHI1 - 2, 0);
-    const k = knot(f, K, [0.0034, 0.0029, 0.0023], 0.0015, mix(red, deep, 0.5));
-    const ends = [-0.7, 0.7].map((sw) => ribbonEnd(f, K, sw, 0.0098, 0.0028, 0.0017, 0.0009, 0.0005, (s, v) => print(s * 0.0098, v * 0.0028 + sw, 0.2), true));
-    return finish([wrap, k, ...ends], HARU_SOCKET_AT.head, f);
+    /** Angular distance (deg) of (a, e) from the nearest cut edge: the hem or an ear hole. */
+    const edgeDeg = (a: number, e: number): number => Math.min(Math.max(0, hole(a, e).dist), e - capLow(a));
+    /**
+     * Cloth colour: red with a calm, low contrast darker red mottle (the print, read as a pattern only up close) and a
+     * thin white border line `STRIPE` deg above the hem (a red bandana's border), darker where the cloth turns down.
+     */
+    const STRIPE = 3.6;
+    const cloth = (su: number, sv: number, shade: number, fromHem = 90): Rgb => {
+      const cell = 0.003;
+      const gx = su / cell;
+      const gy = sv / cell;
+      const ix = Math.floor(gx);
+      const iy = Math.floor(gy);
+      const tx = smooth01(0, 1, gx - ix);
+      const ty = smooth01(0, 1, gy - iy);
+      const h = (x: number, y: number): number => hash2(x, y);
+      const mottle = (h(ix, iy) * (1 - tx) + h(ix + 1, iy) * tx) * (1 - ty) + (h(ix, iy + 1) * (1 - tx) + h(ix + 1, iy + 1) * tx) * ty;
+      const line = 1 - smooth01(0.5, 0.9, Math.abs(fromHem - STRIPE));
+      return mix(mix(red, deep, Math.min(1, shade + 0.22 * mottle)), white, line * 0.8);
+    };
+    const COLS = 160;
+    const ROWS = 30;
+    const OFFS = [0, 1.5, 2.6, 3.0, 3.6, 4.2, 4.6];
+    const cap = sheet(
+      ROWS,
+      COLS,
+      (i, j) => {
+        const a = (j / COLS) * 360;
+        const aS = a > 180 ? a - 360 : a;
+        const lo = capLow(aS);
+        // The first rows sit at fixed steps over the hem (so the border line is drawn sharp), the rest spread to the crown.
+        const e0 = i < OFFS.length ? lo + OFFS[i]! : lo + 6 + (84 - lo) * (1 - Math.pow(1 - (i - OFFS.length + 1) / (ROWS - OFFS.length), 1.4));
+        const h = hole(aS, e0);
+        const a1 = h.a;
+        const e = h.e;
+        const dir = dirOf(a1, e);
+        const p = add(SKULL_C, dir, rayOut(f, SKULL_C, dir));
+        const n = normalAt(f, p);
+        const ed = h.q < 1 ? 0 : edgeDeg(a1, e);
+        const lift = 0.00025 + C.lift * smooth01(0, 6, ed);
+        // Print coordinates along the surface: azimuth round the head, elevation up it.
+        const su = a1 * D2R * R * Math.cos(e * D2R);
+        const sv = e * D2R * R;
+        const shade = 0.12 + 0.3 * (1 - smooth01(0, 4, ed));
+        return { p: clearOut(f, add(p, n, lift), n, lift * 0.9), c: cloth(su, sv, shade, e - lo), cut: h.q < 1 };
+      },
+      true,
+    );
+    // The rolled hem: a round tube round the head on the hem line (the hachimaki's line, smoothed onto the fur).
+    const L = bandLine(f, C.hemLine, 240);
+    const hemPts = L.p.map((q, j) => new THREE.Vector3(...add(q, L.n[j]!, 0.0003 + C.hem * 0.75)));
+    const curve = new THREE.CatmullRomCurve3(hemPts, true);
+    const SEG = 160;
+    const RAD = 8;
+    const tube = new THREE.TubeGeometry(curve, SEG, C.hem, RAD, true);
+    {
+      const pa = tube.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) {
+        const q: V3 = [pa.getX(i), pa.getY(i), pa.getZ(i)];
+        const qq = clearOut(f, q, normalAt(f, q), 0.0003);
+        pa.setXYZ(i, qq[0], qq[1], qq[2]);
+      }
+    }
+    const hem = painted(tube, (_p, n) => mix(red, deep, 0.3 - 0.25 * Math.max(0, n[1])));
+    const K = frameAt(L, L.back);
+    const k = knot(f, K, C.knot, C.knotOut, mix(red, deep, 0.25));
+    const e = C.end;
+    const ends = [-e.swing, e.swing].map((sw) => ribbonEnd(f, K, sw, e.len, e.w0, e.w1, 0.0012, 0.0006, (s, v) => cloth(v * e.w0 + sw * 0.01, s * e.len, 0.2 + 0.3 * s), true, e.rise));
+    return finish([cap, hem, k, ...ends], HARU_SOCKET_AT.head, f);
   });
   // A faint red floor: the faces turned to a blue night sky get no red light at all and would read as a black hole in
   // the cloth (rat_sockets_ch2 front view); this keeps them a dark red.
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x3a0f0b, emissiveIntensity: 1 });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, emissive: 0x4a120d, emissiveIntensity: 1 });
   return wear('bandanaRed', geo, mat);
 }
 

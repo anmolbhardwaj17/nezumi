@@ -18,6 +18,9 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Chapter 2 cosmetics (cosmeticsCh2.ts) are built in the model frame on haruBody() and moved into the socket frame (HARU_SOCKET_AT). Fully saturated red cloth goes black on faces turned to the blue night sky: add a little emissive or desaturate.
 - Haru's head in head socket space: ears are behind z -2 mm with the inner edge at x 8.6 mm; the forehead drops only 3 mm over 23 mm. A hat must sit ahead of the ears; a forward pitch over about 0.15 rad rests the brim on the brow so the crown floats.
 - A band round Haru's head must pass under the ears, so behind the eye. Find its line with rays from the skull centre (0, 0.0555, 0.084) at an elevation per angle (bandLine).
+- Player cameras are low and never see the top of Haru's skull: a head cosmetic must show on the temples or silhouette (hem under the ears, cloth round them), or it is invisible.
+- Round SKULL_C, Haru's ear base sits at azimuth 108 to 135, elevation 18 to 60 (fitted oval in BANDANA_RED.hole); eyes at azimuth 20 to 48, elevation 0 to 27.
+- Cloth ends that lie down the neck sink into it in walk and sneak (cloth is rigid on the head socket): keep ends near the knot and lift their tips (ribbonEnd rise).
 
 ## Movement and verbs
 - Every movement number is in `moveTuning.ts` (all presets) or `movePresets.ts` (per preset; read `activeMove()` each step); pure rules in `motion.ts`. Speeds sneak 0.45, walk 1.1, sprint 2.6 m/s; a step is heard 1.4 m trot to 3.0 gallop (sneak 0.35); landing 0.1 + 2 sqrt(fall height). Fall gravity 40. (detail: knowledge_archive.md move-tuning)

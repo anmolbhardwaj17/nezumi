@@ -1054,3 +1054,5 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - 2026-10-20 P3-020 Chapter 2 pantry: rice_clump, nori_scrap and umeboshi_bit carry after: M11 (the den's chapter becomes 2 when M10 is done, the brief asks for the list after M11). M17's charcoal_bit pickup goes to the pantry and no recipe uses it until Eel Skewer (M31, Chapter 3).
 
 - 2026-10-20 P3-039: the wall-kick bot fits its time scale to the measured sim per frame (FramePace, sim clock, floor 0.25) instead of adding tries. Why: the miss was latency in frames, not chance, and the fit keeps the bot input only.
+
+- 2026-10-20 P3-019 attempt 2 (replaces the bandana line above): the red bandana is a head-wrap cap; its rolled hem follows the hachimaki line under the ears and the ears stand through oval holes. Why: a crown-only wrap is invisible from player cameras, and with cloth filling above the hem it reads as a wrap, not a cheek strap.
