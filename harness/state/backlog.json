@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T10:33:54.027Z",
+  "updated": "2026-10-20T11:10:11.004Z",
   "phases": [
     {
       "id": "P0",
@@ -4085,7 +4085,8 @@
       "notes": [
         "From P3-008 verifier: the masked (violet) noise ring is small and faint on tile floors (noise_window_masked.png); make it a touch stronger.",
         "From P3-006 verifier: health pips are about 14 px discs at 1x; a little larger would read better at gamepad or couch distance (health_pips_1.png). Respawn camera at test_room cp1 frames the rat between two dark posts (health_knockout_toast.png).",
-        "From P3-016 verifier: pups are small and dim from the default behind camera, hard to count (pup_line_behind.png); the pup chip background is only partly opaque, the scene shows through behind the text (pup_hud_lost.png)."
+        "From P3-016 verifier: pups are small and dim from the default behind camera, hard to count (pup_line_behind.png); the pup chip background is only partly opaque, the scene shows through behind the text (pup_hud_lost.png).",
+        "From P3-013: attack is not rebindable yet (a keyboard rebind would replace LMB; needs per-slot rebinding). No HUD hint for combat yet ({dodge} and {attack} tokens render). Stagger clip subtle in side view; dodge frame 6 looks low; lunge jaws close 2.5 cm in front of the drawn snout."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -8432,11 +8433,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
-      "order": 230
+      "order": 230,
+      "started": "2026-10-20T11:10:11.003Z"
     },
     {
       "id": "P3-013",
@@ -8487,7 +8489,8 @@
       "attempts": 0,
       "notes": [
         "From P3-022: re-run audio_music_ch2 in combat_lab with the real fight (the scenario stages fight events in a lab for now). Emit the fight and chase bus events P3-022 defines.",
-        "From P3-022: emit fight:start {id, foes, by} on the first wind-up and fight:end {id, outcome won|fled|lost|abort}; chase:start/chase:end for rival chases (P3-015). RegionRuntime.setFight follows open fight ids. Re-run audio_music_ch2 in combat_lab."
+        "From P3-022: emit fight:start {id, foes, by} on the first wind-up and fight:end {id, outcome won|fled|lost|abort}; chase:start/chase:end for rival chases (P3-015). RegionRuntime.setFight follows open fight ids. Re-run audio_music_ch2 in combat_lab.",
+        "From P3-013: rats implement FightTarget (src/systems/fight.ts), join via RegionRuntime.addFightTarget, play the stagger clip, and fire M17's dodge_ok hint from player:dodged. Haru's hits arrive as fight:hit. Attack does nothing within 1.2 m of a human or cat unless a rat is nearer."
       ],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 160
