@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T21:53:22.166Z",
+  "updated": "2026-10-20T22:20:04.842Z",
   "phases": [
     {
       "id": "P0",
@@ -4098,7 +4098,8 @@
         "From P3-016 verifier: pups are small and dim from the default behind camera, hard to count (pup_line_behind.png); the pup chip background is only partly opaque, the scene shows through behind the text (pup_hud_lost.png).",
         "From P3-013: attack is not rebindable yet (a keyboard rebind would replace LMB; needs per-slot rebinding). No HUD hint for combat yet ({dodge} and {attack} tokens render). Stagger clip subtle in side view; dodge frame 6 looks low; lunge jaws close 2.5 cm in front of the drawn snout.",
         "From P3-013 verifier: one-frame whisker spike in seq_bite_three_quarter_6 (floorWhiskers fit near the sack base). Attack is not on the Key Bindings screen (REBINDABLE_ACTIONS lists Dodge only): add an Attack row or a controls help line. No stagger frame sequence yet.",
-        "From P3-020 verifier: the PLATE step banner overlaps the plate and ingredient list in the cooking minigame (den_cook_ch2_onigiri_step)."
+        "From P3-020 verifier: the PLATE step banner overlaps the plate and ingredient list in the cooking minigame (den_cook_ch2_onigiri_step).",
+        "From P3-018 verifier: Denki's workshop quote wraps a short 'it!' line at 1280x720 and 1920x1080; the Long line row reuses the Thread-Line icon. Content: Denki needs a line for after the upgrade is built (only one CH2 Denki line exists)."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -8619,14 +8620,17 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-017: gadget upgrades (thread_line_long) and an equip menu are not built; gadget slot is save v5 gadgets.equipped."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 40,
-      "started": "2026-10-20T21:33:11.018Z"
+      "started": "2026-10-20T21:33:11.018Z",
+      "done": "2026-10-20T22:20:04.816Z",
+      "summary": "Denki's workshop page at his den bench (shows once a gadget or part is held): owned gadgets with icon and help, Long line upgrade (spring, LED bead, wire coil + 30 cheese, hook range 3 to 4 m), save v6 parts with M18 reward.parts and backfill, hookRange through applyGadget. Verifier PASS on 7c7bbf0: workshop vitest incl. v5 to v6, den_denki_workshop asserts spend, range 4 in play and no double build, 6 shots read at 1280x720 and 1920x1080, move_feel and hook/zip seqs ok at 3 m, den scenarios and M04 ok, quick ok, 2711 tests.",
+      "commit": "7c7bbf0"
     },
     {
       "id": "P3-019",
@@ -8925,13 +8929,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P3-017: place hooks and zipLines (BuiltRegion.hooks, zipLines) with drawn:false where the region draws its own lines. Hook swings need pumping to cross gaps (no-input swing from a deck is about 30 deg)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 260
+      "order": 260,
+      "started": "2026-10-20T21:53:33.246Z"
     },
     {
       "id": "P3-030",
