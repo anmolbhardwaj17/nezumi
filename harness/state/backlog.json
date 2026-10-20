@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T18:37:12.379Z",
+  "updated": "2026-10-20T19:20:12.378Z",
   "phases": [
     {
       "id": "P0",
@@ -9288,6 +9288,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-20T18:37:12.253Z"
+    },
+    {
+      "id": "P3-042",
+      "phase": "P3",
+      "title": "Sweep 8fdc3b1: cutscene_test times out waiting for the pause menu",
+      "desc": "Sweep FAIL and a solo re-run in .worktrees/sweep both fail the same way: 'timeout waiting for the pause menu after 39 s of wall time (sim moved 38.98 s, paused false) (rat [3.6,0.08,1.3] mode ground)'. Deterministic, so likely a real regression from a recent commit (candidates: P3-037 lockClick input swallowing, P3-039 autopilot pacing, P3-038 trip start changes). Bisect with git log on the commits since the last OK sweep (3adc4d0) and fix the cause.",
+      "accept": [
+        "verify --only cutscene_test passes 3 of 3; the cause is named; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-20T19:20:12.269Z"
+    },
+    {
+      "id": "P3-043",
+      "phase": "P3",
+      "title": "Sweep 8fdc3b1: audio_music_audible and atmosphere_frames frame time limits under load",
+      "desc": "Sweep FAIL: atmosphere_frames 'a frame's own work took 51.9 ms (limit 40)', audio_music_audible 'a frame with 136.5 ms of its own work round the mission start (limit 100)'. A solo re-run at load 24 (a flakecheck running) still failed: atmosphere 44.1 ms, audio 'a stem render slice took 17.6 ms (limit 4)'. creatures passed alone. First re-run both on an idle machine (load under 5); if they pass, make the measurements robust to load with evidence (like P3-038's rule); if not, find and cut the long work.",
+      "accept": [
+        "both pass 5 of 5 in flakecheck with --load 3; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-20T19:20:12.377Z"
     }
   ]
 }
