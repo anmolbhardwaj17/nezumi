@@ -20,6 +20,7 @@ import { PropBatch } from '../../prefabs/batch';
 import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../../prefabs/geom';
 import type { V3 } from '../../prefabs/parts';
+import type { HookPoint, ZipLine } from '../../../systems/threadLine';
 import { holedSlab, openingShape, OPENING_PREFABS, wallSlab } from '../../prefabs/openings';
 import type { Placement } from '../../prefabs/placement';
 import { PropKit } from '../../prefabs/propKit';
@@ -28,14 +29,22 @@ import { WindGeometry, WindSet } from '../../../render/wind';
 import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
-import { BACK_ALLEY_PREFABS, laundryPieces } from './props';
+import { BACK_ALLEY_PREFABS, CRATE_SIDE, laundryPieces } from './props';
+import { buildPestVan, type PestVan } from './pestVan';
+import { DEN_PREFABS } from '../den/props';
+import { BAIT_BOX, disposeBaitBox, makeBaitBox } from '../../../actors/ai/baitBox';
+import type { LightSource } from '../../../systems/light';
 import { createAlleyFlood, type FloodFx } from './flood';
 import {
   AC1,
   AC2,
   AC3,
   AC4,
+  AC5,
+  AC_BRIDGE,
   acZ,
+  BAIT_SPOTS,
+  baitBoxAt,
   ARCADE_DOOR,
   BA,
   BACK_ALLEY_ANCHORS,
@@ -44,6 +53,7 @@ import {
   BACK_ALLEY_HIDE_SPOTS,
   BACK_ALLEY_SIGNS,
   CRATES,
+  COURSE_HOOKS,
   CULVERT,
   FLOOD,
   FLOOD_ZONE,
@@ -52,9 +62,14 @@ import {
   JUNCTION_BOX,
   KITCHEN_DOOR,
   KITCHEN_DOOR_X,
+  HOOK_Y,
   LAUNDRY,
+  LAUNDRY_ZIP,
   laundryPoints,
+  laundryZipPoints,
   METER_BOX,
+  NEST_CRATE,
+  PUP_NESTS,
   ROOF_LADDER,
   ROUTES,
   SCATTER_AVOID,
@@ -112,6 +127,9 @@ export const BACK_ALLEY_LOOK = {
     // A little more exposure by night: the cold grade and the dry soot walls left the alley's east end (the TV, the stairs)
     // at the lightcheck floor.
     exposureScale: 1.1,
+    // P3-029: at dusk the canyon's floor sees a third less sky (ambientScale, a stealth number set with the lamps); the frame
+    // is lifted back by exposure (render only).
+    times: { dusk: { exposureScale: 1.32 } },
     weathers: {
       // Heavy rain: a denser cold haze down the alley; the upper floors sink into it.
       heavy_rain: { fogColor: 0x18202c, fogScale: 1.25 },
@@ -145,6 +163,12 @@ export const BACK_ALLEY_LOOK = {
    * along both roof lines so the upper floors fade into the dark, never to black.
    */
   fills: { sodium: 4.0, sodiumReach: 3.2, led: 0.5, ledReach: 1.0, window: 2.6, windowReach: 2.8, tv: 4.0, tvReach: 3.4, rim: 2.2, rimReach: 3.6 },
+  /**
+   * P3-029 (not a look number: the gem reads it): at dusk the hemisphere on the 3 m wide, 7 to 10 m deep canyon's floor is
+   * this share of the open sky's, so the floor between the lamps reads Hidden (gem about 0.22) and M16's van beam and
+   * torches read against it. Night keeps the preset's.
+   */
+  duskAmbient: 0.5,
   /** Reflection cards for the AC units' green LEDs (the beads are too small to make their own). */
   ledCard: 0.6,
   /** The cold lamps' own reflection cards (their bulbs' emissive is 2.2 and 3). */
@@ -160,16 +184,20 @@ const AC_LEDS: ReadonlyArray<{ pos: V3; row: -1 | 1 }> = [
   { pos: [1.94, 1.106, -1.156], row: -1 },
   { pos: [3.09, 3.046, -1.156], row: -1 },
   { pos: [5.57, 1.106, 1.156], row: 1 },
+  // P3-029: AC5 (a west handed unit like AC2) across from AC4.
+  { pos: [5.99, 1.106, -1.156], row: -1 },
 ];
 
 async function build(ctx: BuildContext, variant: { time: string; weather: string; era: string }): Promise<BuiltRegion> {
   const day = variant.time === 'day';
   const past = variant.era === 'past';
   const flood = floods(variant.weather);
+  /** P3-029: M16 "White Vans" (dusk, present): the Kujo van at the mouth, the pup nests, bait boxes already laid. */
+  const m16 = variant.time === 'dusk' && !past;
   const rainy = flood || variant.weather === 'rain';
   const root = new THREE.Group();
   root.name = 'back_alley';
-  const propKit = new PropKit().register(BACK_ALLEY_PREFABS).register(OPENING_PREFABS);
+  const propKit = new PropKit().register(BACK_ALLEY_PREFABS).register(OPENING_PREFABS).register(DEN_PREFABS.filter((d) => d.id === 'den_nest'));
   const kit: SurfaceKit = propKit.surfaces;
   // P2B-027: the open alley takes the full wind (the laundry, the torn flyers).
   const wind = new WindSet('back_alley', variant.weather);
@@ -334,6 +362,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   acAt(AC2, 'ba_ac_wall_w');
   acAt(AC3, 'ba_ac_wall_w');
   acAt(AC4, 'ba_ac_wall_e');
+  acAt(AC5, 'ba_ac_wall_w');
   /** A wall bracket under a unit: two steel L arms off the wall, an upright on the climb side from `fromY` with the pipes. */
   const bracket = (u: AcUnit, fromY: number | null): void => {
     const [z0, z1] = acZ(u);
@@ -361,6 +390,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   bracket(AC2, AC1.y1);
   bracket(AC3, null);
   bracket(AC4, METER_BOX.top);
+  bracket(AC5, null);
   // AC1's pipes up the wall beside it from the landing, into the wall.
   cyl(0.016, [AC1.x0 - 0.035, WEST_LANDING.top, BA.zN + 0.06], [AC1.x0 - 0.035, AC1.y1 - 0.06, BA.zN + 0.06], insul, 10);
   cyl(0.009, [AC1.x0 - 0.03, WEST_LANDING.top, BA.zN + 0.105], [AC1.x0 - 0.03, AC1.y1 - 0.12, BA.zN + 0.105], copper, 8);
@@ -441,6 +471,58 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     }
   }
 
+  // ---- P3-029 the Thread-Line course (M18). AC5's line set: the insulated pipe pair leaves the unit's east side, runs up the
+  // arcade wall and across the alley on a galvanised steel angle (the messenger) into the apartment wall; Denki's two screw
+  // eyes in the angle are the course's hooks (`hooks`: the runtime draws the eyes and their red tags). The second laundry
+  // line, a thin nylon line strung steeply from a wall hook over AC5 down to one over the crates, is the zip line (drawn
+  // here, `drawn: false`).
+  const hooks: HookPoint[] = COURSE_HOOKS.map((h) => ({ id: h.id, point: [AC_BRIDGE.x, HOOK_Y, h.z] as V3, facing: [0, 0] as [number, number], surface: 'metal' as const }));
+  const zipLines: ZipLine[] = [{ id: 'laundry_zip', points: laundryZipPoints(8), radius: LAUNDRY_ZIP.radius, surface: 'cloth', drawn: false }];
+  {
+    const Br = AC_BRIDGE;
+    const galv = kit.surface({ color: 0x8a9096, roughness: 0.5, metalness: 0.35 });
+    const zA = BA.zN;
+    const zB = BA.zS;
+    // The angle: a flat flange under, an upright flange on its west edge, end plates bolted to each wall.
+    mesh(new THREE.BoxGeometry(Br.w, 0.005, zB - zA), galv, [Br.x, Br.y + 0.0025, (zA + zB) / 2], { cast: true });
+    mesh(new THREE.BoxGeometry(0.005, Br.w, zB - zA), galv, [Br.x - Br.w / 2 + 0.0025, Br.y + Br.w / 2, (zA + zB) / 2], { cast: true });
+    colliders.push(boxFromBounds([Br.x - Br.w / 2, Br.y, zA], [Br.x + Br.w / 2, Br.y + Br.w, zB], { tag: 'ac_bridge', surface: 'metal' }));
+    for (const [z, s] of [[zA, 1], [zB, -1]] as const) {
+      mesh(new THREE.BoxGeometry(0.12, 0.1, 0.008), galv, [Br.x, Br.y + 0.03, z + s * 0.004]);
+      for (const dx of [-0.04, 0.04]) mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.012, 6), bracketMat, [Br.x + dx, Br.y + 0.06, z + s * 0.01], { rot: [HALF_PI, 0, 0] });
+    }
+    // The pipe pair: up the wall from AC5's east side, west along the wall to the angle, across on it, into a wall sleeve.
+    const [a5z0] = acZ(AC5);
+    const px = AC5.x1 + 0.05;
+    const top = Br.y + Br.w + 0.022;
+    const wz = a5z0 + 0.05;
+    cyl(0.019, [AC5.x1 - 0.02, 1.25, wz], [px, 1.25, wz], insul, 10);
+    cyl(0.019, [px, 1.25, wz], [px, top, wz], insul, 10);
+    cyl(0.019, [px, top, wz], [Br.x, top, wz], insul, 10);
+    cyl(0.019, [Br.x, top, wz], [Br.x, top, zB - 0.01], insul, 10);
+    cyl(0.009, [px + 0.03, 1.25, wz + 0.03], [px + 0.03, top - 0.02, wz + 0.03], copper, 8);
+    mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.04, 12), insul, [Br.x, top, zB - 0.02], { rot: [HALF_PI, 0, 0] });
+    for (let z = zA + 0.4; z < zB - 0.2; z += 0.45) mesh(new THREE.BoxGeometry(Br.w + 0.012, 0.006, 0.012), cable, [Br.x, top - 0.006, z]);
+    for (const y of [1.6, 2.1, 2.6]) mesh(new THREE.BoxGeometry(0.05, 0.02, 0.05), bracketMat, [px, y, wz]);
+    // The nylon line (warm emissive a touch, or the grade turns a pale thin line blue grey) and its two wall hooks.
+    const nylon = kit.surface({ color: LAUNDRY_ZIP.color, roughness: 0.75, wet: false });
+    nylon.emissive.setHex(0x2a2218);
+    const zpts = laundryZipPoints(16).map((p) => new THREE.Vector3(...p));
+    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(zpts), 48, LAUNDRY_ZIP.radius, 6, false), nylon, [0, 0, 0]);
+    for (const [p, s] of [[LAUNDRY_ZIP.from, 1], [LAUNDRY_ZIP.to, -1]] as const) {
+      mesh(new THREE.TorusGeometry(0.011, 0.0025, 5, 10), bracketMat, [p[0], p[1], p[2]], { rot: [0, HALF_PI, 0] });
+      cyl(0.003, [p[0], p[1] + 0.011, p[2]], [p[0], p[1] + 0.011, p[2] - s * 0.03], bracketMat, 5);
+    }
+    // Plastic pegs left on the line at both ends (out of the slide: the loop rides between them).
+    const pegMat = kit.surface({ color: 0x3aa0c8, roughness: 0.6, wet: false });
+    const pegRed = kit.surface({ color: 0xd8433a, roughness: 0.6, wet: false });
+    for (const [u, m] of [[0.04, pegMat], [0.065, pegRed], [0.94, pegRed], [0.965, pegMat]] as const) {
+      const n = zpts.length - 1;
+      const q = zpts[Math.round(u * n)] as THREE.Vector3;
+      mesh(new THREE.BoxGeometry(0.008, 0.05, 0.012), m, [q.x, q.y - 0.018, q.z]);
+    }
+  }
+
   // ---- Overhead: cables sagging across the alley between the walls, a downpipe on each wall.
   for (const [x, y, sag, r] of [[3.4, 4.6, 0.25, 0.008], [9.2, 5.1, 0.35, 0.01], [9.4, 5.2, 0.3, 0.006], [15.6, 4.4, 0.3, 0.009], [20.4, 5.4, 0.4, 0.008]] as const) {
     const pts: V3[] = [];
@@ -493,6 +575,20 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('coin', 9.4, 0, 1.25, 0.3, { tint: 0xd8b04a });
   at('can_drink', 8.7, 0, 0.6, 0.4, { rot: [HALF_PI, 0, 0], tint: 0xd8433a });
   at('paper_ball', 11.3, 0, -0.4, 0.3);
+  // P3-029 M16 at dusk: the four pup nests (the den's receipt nest, smaller), nest 3 inside a beer crate on its side.
+  if (m16) {
+    PUP_NESTS.forEach((n, i) => {
+      if (n.id === 'pup_nest_3') {
+        at('ba_crate_side', NEST_CRATE.x, 0, NEST_CRATE.z, 0);
+        at('den_nest', n.at[0], CRATE_SIDE.wall, n.at[2], 0.6, { scale: 0.36, tint: 0xe8dccc });
+      } else at('den_nest', n.at[0], 0, n.at[2], 0.4 + i * 1.7, { scale: 0.6, ...(i % 2 === 1 ? { tint: 0xe8dccc } : {}) });
+    });
+    // Seed husks and a bottle cap by the nests (what the pups dragged in).
+    at('bottle_cap', 11.25, 0, 1.12, 0.3, { tint: 0xd8433a });
+    at('cigarette_butt', 9.25, 0, -1.08, 1.1);
+    at('pull_tab', 14.05, 0, -1.05, 0.4);
+    at('bottle_cap', 3.72, 0, -1.18, 0, { tint: 0x2a62c8 });
+  }
   // Clutter: seeded scatter of the alley theme along the floor.
   const scattered: ScatterItem[] = scatter({ seed: 'back_alley', area: { min: [WEST_LANDING.x1 + 0.2, BA.zN + 0.1], max: [BA.curbX - 0.3, BA.zS - 0.1] }, theme: 'alley', density: 1.1, avoid: SCATTER_AVOID, avoidMargin: 0.06 });
   const split = splitScatter(scattered);
@@ -519,6 +615,23 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
   // AC LEDs light their fronts a little: green emissive is in the prefab; AC3's gets a dim green spill on the stack.
 
+  // ---- P3-029 M16 at dusk: bait boxes from the van's first visit at two of the bait spots (a collider each: the rat walks
+  // round or hops on; the box is lower than the rat).
+  const baitBoxes: THREE.Mesh[] = [];
+  if (m16) {
+    for (const b of BAIT_SPOTS) {
+      if (!b.laid) continue;
+      const p = baitBoxAt(b);
+      const m = makeBaitBox(`bait_box:${b.id}`);
+      m.position.set(p[0], p[1], p[2]);
+      m.rotation.set(0, b.yaw + 0.15, 0);
+      root.add(m);
+      baitBoxes.push(m);
+      const hw = Math.max(BAIT_BOX.w, BAIT_BOX.d) / 2;
+      colliders.push(boxFromBounds([p[0] - hw, 0, p[2] - hw * 0.75], [p[0] + hw, BAIT_BOX.h, p[2] + hw * 0.75], { tag: 'bait_box', surface: 'tile' }));
+    }
+  }
+
   // ---- Decals: grime, rust under the units, water rings and receipts on the floor, flyers on the walls.
   const decals: DecalPlacement[] = [];
   const dg = (id: string, x: number, z: number, yaw: number, scale = 1, y = 0): void => {
@@ -539,6 +652,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   wallDecal('decal_torn_flyer', 11.2, 1.35, -1, 0.7, 0.1);
   wallDecal('decal_rust_streak', 12.8, 0.55, -1, 0.9);
   wallDecal('decal_rust_streak', 21.5, 1.4, -1, 1.1);
+  if (m16) {
+    // P3-029: the van's wet tyre tracks turning in at the mouth, receipts dragged into the nests.
+    dg('decal_van_tire_track', 24.75, -0.35, 1.45, 1.1, BA.street);
+    dg('decal_van_tire_track', 24.85, 1.15, 1.6, 1.0, BA.street);
+    for (const n of PUP_NESTS) if (n.id !== 'pup_nest_3') dg('decal_receipt_crumpled', n.at[0] + 0.2, n.at[2] + (n.at[2] > 0 ? -0.18 : 0.18), 0.7, 0.8);
+  }
   const decalBatch = new DecalBatch(30, [-2, -10]).addAll(decals).build();
   root.add(decalBatch.group);
   // P2B-027: the torn flyers' loose bottoms lift off the walls in the wind (taped at the top).
@@ -784,10 +903,20 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       focusRadius: 1.6,
     });
   }
+  // P3-029 M16: the Kujo van at the mouth (its own group: it turns), its headlight sweep and stealth beam.
+  let van: PestVan | null = null;
+  const stealthLights: LightSource[] = [];
+  if (m16) {
+    van = buildPestVan({ kit, motion, practicals, geos, fy: (flood ? FLOOD.depth : 0) + 0.009 });
+    root.add(van.group);
+    stealthLights.push(van.stealth);
+    disposers.push(() => van?.dispose());
+  }
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
     floodFx?.update(t);
     practicalScale = look.lighting.practicals;
     motion.update(t);
+    van?.update();
     wind.update(t);
     if (tvPractical) setStealthIntensity(tvLight, tvBase * practicalLevel(tvPractical, practicalScale) * tvStealth(t));
   };
@@ -804,6 +933,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     links: [{ to: 'den', via: 'drain_entrance' }],
     climbables: BACK_ALLEY_CLIMBABLES,
     balanceLines: BACK_ALLEY_BALANCE,
+    // P3-029: the Thread-Line course's hooks and the zip line (M18).
+    hooks,
+    zipLines,
     hideSpots: BACK_ALLEY_HIDE_SPOTS,
     // P2-172: the arcade's back door is 0.9 m wide.
     linkRadius: { arcade_back: 0.45 },
@@ -815,6 +947,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     practicals,
     // Night lift (render only): the alley is lit by a handful of practicals and must stay readable (lightcheck).
     exposureBoost: 1.85,
+    ...(variant.time === 'dusk' ? { ambientScale: L.duskAmbient } : {}),
     // P2B-022 look pass (render only, STYLE_BIBLE "Back alley"): none of it feeds the light gem.
     aoScale: L.aoScale,
     look: L.look,
@@ -826,6 +959,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     glare,
     // P2B-026: the TV's flicker and the headlight sweeps across the alley mouth.
     lightMotion: motion,
+    stealthLights,
     wind,
     // P2B-028: moths at the door lamp by night and dusk; cockroaches on the floor by the kitchen door, the crates and the
     // meters (in a flood they keep to the dry stoop and the west landing).
@@ -847,6 +981,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       // The small things (butts, caps, coins, cans, clutter) with their positions: the views check some lie within 2 m.
       if (cmd === 'backAlleySmall') return place.filter((p) => smallIds.has(p.id) || propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]);
       if (cmd === 'backAlleySigns') return BACK_ALLEY_SIGNS.map((s) => ({ id: s.id, lines: s.spec.lines, pos: s.pos, built: hasDom }));
+      // P3-029: the M16 van's pass now (its heading, the pass, the stealth beam's candela and direction).
+      if (cmd === 'pestVan') return van ? van.info() : null;
       if (cmd !== 'backAlleyInfo') return undefined;
       return {
         time: variant.time,
@@ -858,11 +994,15 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
         lights: [...lightNames],
         signs: signs.length,
         routes: ROUTES,
+        m16,
+        hooks: hooks.map((h) => h.id),
+        zipLines: zipLines.map((z) => z.id),
       };
     },
     update,
     dispose: () => {
       for (const fn of disposers) fn();
+      for (const m of baitBoxes) disposeBaitBox(m);
       for (const g of geos) g.dispose();
       for (const t of textures) t.dispose();
       for (const s of signs) s.dispose();

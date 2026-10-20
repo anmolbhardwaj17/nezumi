@@ -927,6 +927,8 @@ export class RegionRuntime {
     this.checkpointsSeen = new Set();
     this.lights.clear();
     for (const src of collectRegionLights(built.root)) this.lights.add(src);
+    // P3-029: stealth only sources (the M16 van's headlights while their sweep shines).
+    for (const src of built.stealthLights ?? []) this.lights.add(src);
     this.lightSampler.level = 0.5;
     const spawnName = opts.spawn ?? (opts.from ? this.manager.arrivalAnchor(built, opts.from) : undefined) ?? this.manager.arrivalAnchor(built, '');
     this.arrivalAnchorName = spawnName ?? null;

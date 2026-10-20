@@ -370,6 +370,16 @@ export class LightMotionSet {
     return { t: r3(best.t), level: r3(best.level), each: each.map((e) => ({ id: e.id, t: r3(e.t), level: r3(e.level) })) };
   }
 
+  /**
+   * P3-029: a sweep's pass now, as the last update left it: progress `u` and strength `level` (both the real pass, never held
+   * by the calm look: stealth reads them), `drawnU` the progress its card is drawn at (0.5 while calm). Null for no such sweep.
+   */
+  sweepNow(id: string): { u: number; level: number; drawnU: number; start: number | null } | null {
+    const w = this.sweeps.find((s) => s.spec.id === id);
+    if (!w) return null;
+    return { u: w.u, level: w.level, drawnU: this.calm ? 0.5 : w.u, start: w.start };
+  }
+
   /** Debug (stills): starts a pass now (or at `at`); in play the train's pass only follows the audio train. */
   trigger(id: string, at?: number): boolean {
     const w = this.sweeps.find((s) => s.spec.id === id);

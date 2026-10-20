@@ -10499,6 +10499,33 @@
       "batch": "B-hud-icons",
       "created": "2026-10-20T08:50:41.189Z",
       "promptAt": "2026-10-20T13:20:42.978Z"
+    },
+    {
+      "id": "decal_kujo_van_logo",
+      "kind": "decal",
+      "intent": "Kujo Pest Control logo for the side of a white work van: a black rat silhouette in a red circle with a red diagonal bar across it, a thin black ring round it, no text, flat vector look, centred with an empty transparent margin",
+      "prompt": null,
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_kujo_van_logo.webp"
+      },
+      "placeholder": {
+        "color": "#c8281f",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M16",
+        "back_alley"
+      ],
+      "priority": 2,
+      "batch": null,
+      "created": "2026-10-20T22:11:45.310Z"
     }
   ]
 }

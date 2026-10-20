@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T22:20:04.842Z",
+  "updated": "2026-10-20T22:40:55.438Z",
   "phases": [
     {
       "id": "P0",
@@ -9014,7 +9014,8 @@
         "Plan refs: 'task #30' in the desc is P3-032 (the M16 den ending).",
         "From P3-016: pre-build the 4 pup looks at region load (each look builds once, about 0.4 s). The guard's escort_spotted also fires for pups; M16 may want its own pup-spotted event.",
         "From P3-012: place the exterminator in M16 back_alley (route work: 'bait' at bait spots; sprays seen rats within 2.6 m once per 7 s; GuardEnv.spawnGas). Bait boxes have no collider yet and decal_bait_box_label is not wired (a painted label stands in): add both if M16 needs them.",
-        "From P3-014: M17-style rival wiring goes through host.spawnRivals and mission events; check M16 or M17 whichever owns the first rival fight."
+        "From P3-014: M17-style rival wiring goes through host.spawnRivals and mission events; check M16 or M17 whichever owns the first rival fight.",
+        "From P3-029: spawn the exterminators on back_alley PEST_LANES with work 'bait' at the bait_* spots; pups at pup_nest_1..4. M16 content shows on every present dusk alley, so M27 (dusk) gets the van too: add a mission flag if it must not."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 270

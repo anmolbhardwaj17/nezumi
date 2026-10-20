@@ -42,6 +42,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Combat (P3-013): stepCombat runs in preStep after the mode decision. A dodge spans 21 moving steps and its act ends on the 22nd step's decision. move_feel presses register on the next step, so press at windowEnd + delay - DT.
 - player.surface stays 'concrete' (0.8 loud) until the first footstep: sample surfaceBelow before the first noise of a fresh spawn.
 - P3-037: attack needs a fight target within 2 m or an open fight id. Open-floor combat tests must place a target or set ctx.fightOn.
+- region('gadget') names the slot gadget (not equipped); aim is {kind, id}. Stage the Thread-Line with region('gadget', {owned: ['thread_line'], equipped: 'thread_line'}) and clear it in finally.
 
 ## Physics and Rapier
 - `await initRapier()` before any world, also in vitest (`beforeAll`); scene queries return null until `world.step()` ran once after adding colliders (`addStatics` primes it, P2-155). Step order: controller.step (queues), physics.step, then read. `setFeet` calls `propagateModifiedBodyPositionsToColliders()` so respawned runs are bit exact. vitest hides console.log: throw an Error with the data.
@@ -87,6 +88,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - three keys unlit programs (ShaderMaterial without lights, MeshBasic) on scene light counts but never re-picks them on a light change: compiling a live object in another scene (precompile extras) leaves it on that scene's program. Wrap such work in keepUnlitPrograms (src/render/unlitPrograms.ts). P3-038.
 - GPU texture count leak checks: anything made lazily on a timing-dependent event (the grade ~snapshot LUT on a fade cut short) moves info.memory.textures mid-check; create and upload it up front (GradeRuntime.prepare). P3-040.
 - three ignores dispose() on render target textures (no __webglInit), so deepDispose disposing the shared PMREM env does nothing; it shows as DISPOSED PMREM in gpuTextures, filter it out.
+- Dusk gem ambient is about 0.28 (0.18 hemisphere + 0.10 key; ambientScale scales only the hemisphere), so an open dusk floor reads Dim unless the region sets ambientScale. BuiltRegion.stealthLights are stealth-only LightSources (no three light); the M16 van beam follows LightMotionSet.sweepNow.
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -104,6 +106,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - storm_drains: stage Gonzo with region("drainStage",{gonzo:0..1|null,face,look,dive}); the water is opaque, so his feet sink (gonzoFeetY) and the sheet hides the rest; sit_up reads best. Water has dive() and rise() ripples.
 - Pachinko: `region('pachinkoLamps')` gives each lamp group level. Pole grabs from a top need a sneak approach (a goto overshoot slides past a 2 cm conduit). Every PACHINKO_ANCHORS entry must stand on a floor (pachinko.test): a spot under a seat is a built anchor outside it (`m11_bagman_chair`). The desk's cigarette box is a batch prop: moving it changes the bake hash (rebake).
 - move_course is capped at 12 lamps (move_course.test.ts). The sparring corner has none of its own and is lit by the south lamp at (3.4, -4.6).
+- Back alley Chapter 2 (P3-029): route C (M18) is AC4 > hook_ac_s (pump 2 s, jump at the far peak) > AC5 > laundry_zip > crates. M16 content builds only at dusk present (m16). The van is its own group (it turns: never a bake occluder). After moving alley geometry, rebake night AND dusk.
 
 ## Humans, AI and stealth
 - Human rig: humans face +z; leg 0.805 m, IK clamps silently (`ankleOf`, `wristOf`). The animator reuses one pose object: never `+=`. `loft` levels strictly monotone in y. Triangle budget 25k is tight (officer 24.7k, sweeper 24.8k): hat wearers `hair({n: 24})`, check human_lab. `headScale`/`stoop` change height (tests 1.70 / 1.78 m within 1.2 cm). A transparent additive group in a SkinnedMesh draws in shadow: own mesh, castShadow false. (detail: knowledge_archive.md ai-human-rig)

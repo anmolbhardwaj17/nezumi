@@ -1068,3 +1068,9 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - 2026-10-21 P3-015: a tailing rat walks Haru's own trail (the escort Trail with Dobu-kai rules); its last seen spot is the trail end, so no path means the trail goes through something it cannot follow. Keep is seeded 3.8 to 4.5 m so the straight distance stays over 3 m round corners. Thief: full run within 2.5 m, slowing to 0.8 m/s by 5.5 m behind (never stops, so standing still reaches 8 m). The combat_lab pole has no collider.
 
 - 2026-10-21 P3-018: thread_line_long in items.json now matches the brief: Long line, 30 cheese, spring + LED bead + wire coil, hook_range 4 (it was Longer line, 60, wire coil). M18 gets reward.parts, so parts arrive with its first completion; save v6 backfills them for saves that already applied M18. Denki stays out of the den (P3-021): the Workshop spot is at his bench and shows only once a gadget is owned or a part is held; his one CH2 line heads the page until every upgrade of owned gadgets is built. Why: the brief's numbers, one rewards path, and the page never shows empty in Chapter 1.
+
+- 2026-10-21 P3-029: back alley dusk ambientScale 0.5 (the 3 m canyon floor's share of sky, a stealth number) plus dusk exposureScale 1.32 (render only). Why: dusk ambient 0.28 left every open floor Dim, so the van sweep and torches could not read. back_alley_look dusk_clear gems now log about 0.08 lower.
+
+- 2026-10-21 P3-029: BuiltRegion.stealthLights for stealth-only sources (the van beam). Why: no three light means no recompile and no draw cost; a card does the look.
+
+- 2026-10-21 P3-029: route C uses a new AC5 on the north wall and its line set at 2.8 m carrying the hooks, plus a second, sloped laundry line as the zip line. Why: the existing line is level (a zip needs 5 degrees or more) and route A walks it as a balance line.

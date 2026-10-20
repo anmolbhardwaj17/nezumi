@@ -66,7 +66,8 @@
         { "id": "sfx_amb_gutter_rain", "pos": [9.0, 0.3, -1.45], "radius": 5, "rain": true, "gain": 0.7, "note": "rain pouring along the gutter" },
         { "id": "sfx_amb_rain_on_metal", "pos": [2.0, 1.2, -1.3], "radius": 4, "rain": true, "gain": 0.6, "low": false, "note": "rain on the AC units' tops" },
         { "id": "sfx_amb_pipe_drip", "pos": [14.5, 0.1, 2.2], "radius": 3, "low": false, "note": "a dripping pipe" },
-        { "id": "sfx_water_rush", "pos": [24, 0, 0], "radius": 6, "when": { "weather": ["heavy_rain", "storm"] }, "note": "the flood at the street end" }
+        { "id": "sfx_water_rush", "pos": [24, 0, 0], "radius": 6, "when": { "weather": ["heavy_rain", "storm"] }, "note": "the flood at the street end" },
+        { "id": "sfx_van_engine_idle", "pos": [27.6, 0.5, 0.7], "radius": 10, "gain": 0.55, "when": { "time": ["dusk"], "weather": ["clear"] }, "note": "P3-029: the Kujo van idling past the end barrier (M16, dusk clear)" }
       ],
       "oneShots": [
         { "id": "sfx_amb_cat_mew_far", "min": 20, "max": 45, "box": [[18, 2.5, 4], [26, 3.5, 8]], "gain": [0.2, 0.4], "radius": 40, "dur": 0.9 },

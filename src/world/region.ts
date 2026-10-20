@@ -27,6 +27,7 @@ import type { SwingCord } from '../systems/swing';
 import type { HookPoint, ZipLine } from '../systems/threadLine';
 import type { FightTarget } from '../systems/fight';
 import type { HideSpot } from '../systems/hide';
+import type { LightSource } from '../systems/light';
 import type { SfxId } from '../assets/ids.generated';
 import type { ReverbSpace } from '../audio/reverb';
 import type { ActorSpawn } from '../actors/ai/spawn';
@@ -276,6 +277,13 @@ export interface BuiltRegion {
    * never the light gem or perception. Probe `region('lightMotion')`.
    */
   lightMotion?: LightMotionSet;
+  /**
+   * P3-029: light sources only stealth sees (the light gem, perception): no three.js light, nothing drawn. Each is read live
+   * (`intensity`, and a spot's `dir`, can be getters), so a moving or pulsing light the region draws some other way (the M16
+   * van's headlights: a light motion sweep card) still lights the rat for the guards while it shines. Added to the region's
+   * light registry after its drawn lights.
+   */
+  stealthLights?: LightSource[];
   /**
    * P2B-027: the region's wind on cloth and paper (`src/render/wind.ts`): the noren, laundry, lanterns, valances, flyers,
    * stepped by the region's own update on its visual clock. Render only: no collider, balance line or climbable moves.

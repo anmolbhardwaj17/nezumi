@@ -1232,6 +1232,12 @@
       "roughness": 0.3,
       "note": "dark glossy grease splat from the yakitori grills (Chapter 2, size from the art request; tune when the region is built)"
     },
+    "decal_kujo_van_logo": {
+      "size": 0.6,
+      "surface": "wall",
+      "roughness": 0.5,
+      "note": "Kujo Pest Control logo on the side of the M16 van (P3-029): a black rat in a red barred circle, about 0.6 m across"
+    },
     "decal_wanted_poster_blank": {
       "size": 0.55,
       "surface": "wall",

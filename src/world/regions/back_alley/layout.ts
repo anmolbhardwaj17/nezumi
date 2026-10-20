@@ -5,6 +5,7 @@ import type { Climbable } from '../../../systems/climb';
 import type { HideSpot } from '../../../systems/hide';
 import type { FlowZone } from '../../../systems/water';
 import type { SignSpec } from '../../signage/draw';
+import { baitSpot } from '../../../actors/ai/humanWork';
 
 /**
  * The back alley (regions.json "back_alley", P2-022) in meters: pure data shared by the build, the unit tests and the
@@ -64,7 +65,12 @@ export const AC1: AcUnit = { id: 'ac1', x0: 1.25, x1: 2.05, y0: 0.1, y1: 0.7, d:
 export const AC2: AcUnit = { id: 'ac2', x0: 1.75, x1: 2.55, y0: 0.98, y1: 1.4, d: AC_DEPTH, row: -1 };
 export const AC3: AcUnit = { id: 'ac3', x0: 2.9, x1: 3.7, y0: 2.92, y1: 3.36, d: AC_DEPTH, row: -1 };
 export const AC4: AcUnit = { id: 'ac4', x0: 5.5, x1: 6.3, y0: 0.98, y1: 1.4, d: AC_DEPTH, row: 1 };
-export const AC_UNITS: readonly AcUnit[] = [AC1, AC2, AC3, AC4];
+/**
+ * P3-029: AC5 hangs on a bracket on the north wall just east of the kitchen's stoop, straight across the alley from AC4 (the
+ * Thread-Line course swings from AC4's top to its top under the line set's hooks, and zips back from it).
+ */
+export const AC5: AcUnit = { id: 'ac5', x0: 5.8, x1: 6.6, y0: 0.98, y1: 1.4, d: AC_DEPTH, row: -1 };
+export const AC_UNITS: readonly AcUnit[] = [AC1, AC2, AC3, AC4, AC5];
 /** The wall side z range of a unit (min, max). */
 export const acZ = (u: AcUnit): [number, number] => (u.row < 0 ? [BA.zN, BA.zN + u.d] : [BA.zS - u.d, BA.zS]);
 
@@ -212,6 +218,100 @@ export const FLOOD_ZONE: FlowZone = {
 /** True when the weather floods the alley floor. */
 export const floods = (weather: string): boolean => weather === 'heavy_rain' || weather === 'storm';
 
+// ---- Chapter 2 (P3-029): the Thread-Line test course (M18) ---------------------------------------------------------------
+
+/**
+ * AC5's line set: its insulated pipe pair runs up the north wall from the unit and across the alley on a galvanised steel
+ * angle (the messenger) to the apartment wall, `y` its underside, at `x` (straight over AC4's top east of the laundry line's
+ * tie and over AC5's middle). Denki screwed two eyes into the angle (the hooks, P3-017 `HookPoint`): `south` over the gap
+ * 0.85 m out from AC4's front, `north` the same out from AC5's, each a screw eye `HOOK_DROP` under the angle.
+ */
+export const AC_BRIDGE = { x: 6.2, y: 2.8, w: 0.045 } as const;
+export const HOOK_DROP = 0.057;
+export const COURSE_HOOKS = [
+  { id: 'hook_ac_s', z: 0.45 },
+  { id: 'hook_ac_n', z: -0.45 },
+] as const;
+export const HOOK_Y = AC_BRIDGE.y - HOOK_DROP;
+
+/**
+ * The second laundry line (M18's zip line, "zip along the laundry line"): a thin nylon line strung steeply from a wall hook
+ * over AC5's east end down across the alley to a hook on the apartment wall over the beer crates. Standing on AC5's top under
+ * its high end the gadget hangs Haru from it; he slides down over the alley and drops off its last 0.25 m onto the crates,
+ * one step from the vent. A slight sag (`sag`) in the middle.
+ */
+export const LAUNDRY_ZIP = {
+  from: [6.76, 2.1, BA.zN + 0.025] as Vec3Tuple,
+  to: [6.92, 1.08, BA.zS - 0.025] as Vec3Tuple,
+  radius: 0.004,
+  sag: 0.03,
+  color: 0xd8d2c4,
+} as const;
+
+/** The zip line as a polyline (`n` pieces, the sag in the middle). */
+export function laundryZipPoints(n = 8): Vec3Tuple[] {
+  const { from: a, to: b, sag } = LAUNDRY_ZIP;
+  const out: Vec3Tuple[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u]);
+  }
+  return out;
+}
+
+// ---- Chapter 2 (P3-029): M16 "White Vans" at dusk -----------------------------------------------------------------------
+
+/**
+ * The Kujo Pest Control van (M16, dusk): a white light van parked in the street past the alley's end barrier, nose in toward
+ * the mouth just north of the street lamp, angled a touch south. Now and then the driver noses it round toward the north
+ * wall and backs it off again (`turn` rad about its rear axle, `axle` m in from the back) with the headlights up: the beams
+ * sweep the alley's east half from its south side to the north wall and back (a light motion sweep card, and a stealth light
+ * the gem reads while it shines, `VAN_BEAM`). `nose` is the front bumper's centre on the street, `yaw` the way the nose
+ * points at rest.
+ */
+export const PEST_VAN = { nose: [26.2, BA.street, -0.25] as Vec3Tuple, yaw: -Math.PI / 2 + 0.06, length: 4.0, width: 1.7, height: 1.95, axle: 0.8, turn: 0.24 } as const;
+
+/**
+ * The van's beams as stealth sees them (P3-029): one spot at the alley mouth just inside the end barrier (the shadow rays
+ * start there; the barrier is a collider), aimed down the alley along the van's heading. Candela at the pass's full strength,
+ * its cone (half angle, rad), penumbra and reach. The pass runs `every` (s) apart, `dur` long.
+ */
+export const VAN_BEAM = { at: [25.45, 0.55, -0.2] as Vec3Tuple, cd: 220, angle: 0.3, penumbra: 0.6, distance: 15, decay: 1.5, every: { min: 14, max: 22, dur: 6, seed: 1607 } } as const;
+
+/**
+ * Four pup nests (M16 gathers them, `pup_nest_1..4`, P3-016 `pupLine`): shredded paper nests under the stairs' lower flight,
+ * tucked behind the trash bags' west end, inside a beer crate lying on its side by the north wall, and under the gas meters.
+ * `at` is the nest's centre on its floor; the pup sits on it.
+ */
+export const PUP_NESTS: ReadonlyArray<{ id: string; label: string; at: Vec3Tuple; yaw: number }> = [
+  { id: 'pup_nest_1', label: 'under the stairs', at: [10.95, 0.012, 1.27], yaw: -HALF_PI },
+  { id: 'pup_nest_2', label: 'behind the trash bags', at: [8.93, 0.012, -1.3], yaw: HALF_PI },
+  { id: 'pup_nest_3', label: 'in a beer crate', at: [14.35, 0.026, -1.31], yaw: 0 },
+  { id: 'pup_nest_4', label: 'by the gas meters', at: [3.4, 0.012, -1.3], yaw: 0.2 },
+];
+/** The beer crate on its side round nest 3 (opening to the alley, +z). */
+export const NEST_CRATE = { x: 14.35, z: -1.3 } as const;
+
+/**
+ * Bait spots and the exterminators' lanes (M16, P3-031 spawns the men; P3-012 route work `bait`): each spot is where a man
+ * kneels facing the wall (`yaw`), and his box goes down under his left hand (`baitSpot`). Two lanes up the alley from the
+ * street end: the north lane past the culvert to the trash corner, the south lane along the apartments to the stairs and the
+ * meter box. `laid` spots already have a box from the van's first visit (with a collider).
+ */
+export const BAIT_SPOTS: ReadonlyArray<{ id: string; at: Vec3Tuple; yaw: number; laid?: boolean }> = [
+  { id: 'bait_culvert', at: [13.3, 0, -0.95], yaw: Math.PI },
+  { id: 'bait_trash', at: [8.6, 0, -0.9], yaw: Math.PI },
+  { id: 'bait_stairs', at: [8.95, 0, 0.95], yaw: 0 },
+  { id: 'bait_meter', at: [4.55, 0, 0.95], yaw: 0, laid: true },
+  { id: 'bait_street', at: [21.2, 0, 0.95], yaw: 0, laid: true },
+];
+/** Where the bait box of a spot goes down (the man's left hand in the kneel, P3-012 `baitSpot`). */
+export const baitBoxAt = (b: { at: Vec3Tuple; yaw: number }): Vec3Tuple => baitSpot(b.at, b.yaw);
+export const PEST_LANES = {
+  north: ['pest_n_mouth', 'pest_n_mid', 'bait_culvert', 'pest_n_trash', 'bait_trash'],
+  south: ['pest_s_mouth', 'bait_street', 'pest_s_mid', 'bait_stairs', 'pest_s_west', 'bait_meter'],
+} as const;
+
 // ---- Anchors -------------------------------------------------------------------------------------------------------------
 
 type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
@@ -257,6 +357,22 @@ export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
   b_box: A(METER_BOX.x1 - 0.07, METER_BOX.top, 1.335, HALF_PI),
   /** In the flood (heavy rain): mid alley on the floor, for the push scenario. */
   w_flood: A(14.0, 0, -0.2, HALF_PI, 0.3),
+  /**
+   * P3-029 route C, the Thread-Line course (M18): on AC4's top east of the laundry line's tie facing the south hook across the
+   * alley; on AC5's top where the swing lands; on AC5's top under the zip line's high end.
+   */
+  c_ac4_hook: A(AC_BRIDGE.x, AC4.y1, 1.31, Math.PI, 0.1),
+  c_ac5_top: A(AC_BRIDGE.x, AC5.y1, -1.33, 0, 0.1),
+  c_zip_start: A(6.52, AC5.y1, -1.3, 0.1, 0.1),
+  // P3-029 M16 at dusk: the pup nests, the bait spots (where a man kneels) and the exterminators' lane points.
+  ...Object.fromEntries(PUP_NESTS.map((n) => [n.id, A(n.at[0], n.at[1], n.at[2], n.yaw, 0.3)])),
+  ...Object.fromEntries(BAIT_SPOTS.map((b) => [b.id, A(b.at[0], b.at[1], b.at[2], b.yaw)])),
+  pest_n_mouth: A(23.2, 0, -0.45, -HALF_PI),
+  pest_n_mid: A(17.5, 0, -0.5, -HALF_PI),
+  pest_n_trash: A(11.6, 0, -0.45, -HALF_PI),
+  pest_s_mouth: A(23.2, 0, 0.5, -HALF_PI),
+  pest_s_mid: A(16.6, 0, 0.45, -HALF_PI),
+  pest_s_west: A(7.6, 0, 0.55, -HALF_PI),
 };
 
 // ---- Stealth data ----------------------------------------------------------------------------------------------------------
@@ -287,6 +403,12 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [9.1, BA.zN], max: [10.8, -0.95] },
   { min: [ROOF_LADDER.x - 0.4, BA.zN], max: [ROOF_LADDER.x + 0.4, -1.0] },
   { min: [BA.curbX - 0.2, BA.zN], max: [BA.x1 + 1, BA.zS] },
+  // P3-029: the pup nests (and the beer crate round nest 3) and where the bait boxes go down.
+  ...PUP_NESTS.map((n) => ({ min: [n.at[0] - 0.32, n.at[2] - 0.3] as [number, number], max: [n.at[0] + 0.32, n.at[2] + 0.3] as [number, number] })),
+  ...BAIT_SPOTS.map((b) => {
+    const c = baitBoxAt(b);
+    return { min: [c[0] - 0.2, c[2] - 0.2] as [number, number], max: [c[0] + 0.2, c[2] + 0.2] as [number, number] };
+  }),
 ];
 
 // ---- Signs -----------------------------------------------------------------------------------------------------------------
@@ -318,7 +440,7 @@ export const BACK_ALLEY_SIGNS: PlacedSign[] = [
 // ---- Traversal routes (GAME.md "Traversal routes in every region") ---------------------------------------------------------
 
 /**
- * Two routes off the floor from arcade_back to denki_vent, each a real choice against wading the flood:
+ * Two routes off the floor from arcade_back to denki_vent (and the Thread-Line course C from the vent and back, P3-029), each a real choice against wading the flood:
  *   A "AC stack and laundry line" (quiet, above the eye line, slow): climb AC1's coil guard, mantle onto AC1, climb AC2's
  *     side, mantle onto AC2 (steel tops: they ring under a run, so sneak), walk onto the laundry line and balance 4.9 m
  *     across the alley over the water, step off onto AC4, drop 0.68 m onto the beer crates (cat_crate), step down onto the
@@ -331,4 +453,11 @@ export const BACK_ALLEY_SIGNS: PlacedSign[] = [
 export const ROUTES = {
   A: { from: 'arcade_back', to: 'denki_vent', via: 'ac_units, laundry_line, cat_crate', moves: ['climb (coil guard)', 'mantle', 'climb (AC bracket)', 'mantle', 'balance line (rope)', 'drop onto the crates'], surfaces: ['metal (sneak)', 'cloth', 'plastic'] },
   B: { from: 'arcade_back', to: 'denki_vent', via: 'gas pipe, meter box, AC4, cat_crate', moves: ['balance line (sprint, steel)', 'jump', 'climb (AC bracket)', 'mantle', 'drop onto the crates'], surfaces: ['metal', 'metal', 'plastic'] },
+  /**
+   * P3-029 C "Thread-Line course" (M18, needs the Thread-Line): denki_vent, hop onto the crates, climb the towel onto AC4,
+   * fire the line at the south hook in AC5's line set over the alley, pump the swing and jump off at its far peak onto AC5's
+   * top, walk under the second laundry line's high end, zip down it across the alley and drop onto the crates, step down to
+   * denki_vent. The north hook swings the other way (AC5 back to AC4).
+   */
+  C: { from: 'denki_vent', to: 'denki_vent', via: 'cat_crate, AC4, hook_ac_s, AC5, laundry_zip', moves: ['climb (towel)', 'hook swing (pump)', 'jump off the swing', 'zip line', 'drop onto the crates'], surfaces: ['cloth', 'metal', 'plastic'] },
 } as const;

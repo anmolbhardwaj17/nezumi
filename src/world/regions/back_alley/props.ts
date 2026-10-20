@@ -333,6 +333,30 @@ function laundry(b: PartBuilder): void {
   peg(b, [tx - 0.02, top + 0.03, tz + 0.08], 0xff6a3a);
 }
 
+/**
+ * P3-029: an empty yellow beer crate lying on its side against a wall, its open top toward +z (M16's pup nest 3 is inside):
+ * the bottom (now the back), the two long sides (now the floor and the roof), the short sides with their hand holes, a
+ * pressed rim round the open face, the stubs of the bottle dividers at the back. 0.4 m long, 0.3 m tall, 0.25 m deep.
+ */
+export const CRATE_SIDE = { w: 0.4, h: 0.3, d: 0.25, wall: 0.012 } as const;
+function crateSide(b: PartBuilder): void {
+  const { w, h, d, wall: t } = CRATE_SIDE;
+  const yel = 0xe3b916;
+  const dk = 0xb8920e;
+  b.box('plastic', dk, [w, h, t], { at: [0, h / 2, -d / 2 + t / 2] });
+  for (const y of [t / 2, h - t / 2]) b.box('plastic', yel, [w, t, d], { at: [0, y, 0] });
+  for (const s of [-1, 1]) {
+    b.box('plastic', yel, [t, h - 2 * t, d], { at: [s * (w / 2 - t / 2), h / 2, 0] });
+    // The hand hole: a dark slot through the short side.
+    b.box('paint', 0x14120c, [t + 0.002, 0.03, 0.11], { at: [s * (w / 2 - t / 2), h * 0.72, 0.01] });
+  }
+  // The rim round the open face and a worn sticker.
+  for (const y of [t + 0.004, h - t - 0.004]) b.box('plastic', 0xf0c82a, [w, 0.008, 0.016], { at: [0, y, d / 2 - 0.008] });
+  for (const s of [-1, 1]) b.box('plastic', 0xf0c82a, [0.016, h - 0.03, 0.016], { at: [s * (w / 2 - 0.008), h / 2, d / 2 - 0.008] });
+  b.box('paint', 0xe8e0d0, [0.07, 0.05, 0.002], { at: [0.1, h * 0.55, -d / 2 + t + 0.001] });
+  for (const x of [-0.1, 0, 0.1]) b.box('plastic', dk, [0.006, h - 2 * t, 0.04], { at: [x, h / 2, -d / 2 + t + 0.02] });
+}
+
 /** Size of the world coordinates laundry (measured; the size test keeps it in step). */
 const LAUNDRY_SIZE: V3 = [4.336, 1.443, 2.985];
 
@@ -360,5 +384,25 @@ export const BACK_ALLEY_PREFABS: readonly PrefabDef[] = [
   def({ id: 'ba_arcade_door', label: 'steel back door ajar, warm passage behind', family: 'utility', size: [1.28, 2.06, 0.56], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: arcadeDoor }),
   def({ id: 'ba_downpipe', label: 'rusty downpipe from the roof gutter', family: 'utility', size: [0.088, 6.26, 0.159], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: (b) => downpipe(b, 6.2) }),
   def({ id: 'ba_laundry', label: 'laundry pegged on the alley line, a towel over AC4', family: 'utility', size: LAUNDRY_SIZE, usedBy: ['back_alley'], surface: 'cloth', shadow: true, build: laundry }),
+  def({
+    id: 'ba_crate_side',
+    label: 'empty beer crate on its side, open to the front',
+    family: 'container',
+    size: [CRATE_SIDE.w, CRATE_SIDE.h, CRATE_SIDE.d],
+    usedBy: ['back_alley', 'M16'],
+    surface: 'wood',
+    shadow: true,
+    build: crateSide,
+    colliders: () => {
+      const { w, h, d, wall: t } = CRATE_SIDE;
+      return [
+        box([w / 2, t / 2, d / 2], [0, t / 2, 0]),
+        box([w / 2, t / 2, d / 2], [0, h - t / 2, 0]),
+        box([w / 2, h / 2, t / 2], [0, h / 2, -d / 2 + t / 2]),
+        box([t / 2, h / 2, d / 2], [-w / 2 + t / 2, h / 2, 0]),
+        box([t / 2, h / 2, d / 2], [w / 2 - t / 2, h / 2, 0]),
+      ];
+    },
+  }),
 ];
 

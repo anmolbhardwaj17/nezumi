@@ -10220,6 +10220,78 @@
    "_note": "P2-022: both routes off the flooded floor with real input only (GAME.md 'Traversal routes in every region'): A arcade_back > climb AC1 > mantle > climb AC2 > mantle > laundry line (balance) > AC4 > drop on the beer crates > vent ledge > denki_vent (quiet, slow); B arcade_back > gas pipe (balance, sprint, steel) > jump onto the meter box > climb AC4 > mantle > the same drop > denki_vent (fast, loud). FAILS when a route touches the flooded floor (wading), does not reach denki_vent, a move does not happen, or A is not quieter and slower than B."
   },
   {
+   "name": "back_alley_route_hooks",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_route_hooks.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-029: route C, M18's Thread-Line test course, with real input only (the Thread-Line staged in the save with region('gadget'), as move_feel does): denki_vent > hop onto the crates > climb the towel onto AC4 > fire the line at the south hook in AC5's line set (hook_ac_s) > pump the swing and jump off at its far peak onto AC5 > walk under the second laundry line's high end > zip down it (laundry_zip) across the alley > drop onto the crates > denki_vent, at night (clear, M18). FAILS when a hook or the zip line is missing, the line does not catch, the swing does not land on AC5, the zip does not end on the crates, or the rat does not get back to denki_vent. Shots ba_route_c_swing, ba_route_c_ac5, ba_route_c_zip, ba_route_c_vent."
+  },
+  {
+   "name": "back_alley_dusk_m16_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "dusk",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_m16_views.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-029: the alley at dusk for M16. The Kujo van's headlight pass (started with region('lightMotion', {trigger})): the rat's light gem on the floor 6 m in from the mouth before, at the pass's brightest and after (logged and in summary; Lit 0.45 or more in the beam, under 0.25 between passes). Shots at rat height: ba_m16_van (the headlights in the mouth mid pass), ba_m16_nest_1 to _4 (the pup nests under the stairs, behind the trash bags, in the beer crate, by the gas meters), ba_m16_bait (a laid bait box). FAILS when the van, its sweep or a nest anchor is missing, the gem is not Lit in the beam or not dark between passes, or a camera is not clear."
+  },
+  {
    "name": "back_alley_water",
    "lockstep": true,
    "steps": [
@@ -10315,6 +10387,22 @@
     }
    ],
    "_note": "P2-022 leak check: the alley in heavy rain (the flood, its shader, signs, the prop and decal batches) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "region_leak_back_alley_dusk",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['back_alley', 'ramen_kitchen', 'test_course'], cycles: 4, variant: { time: 'dusk', weather: 'clear' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-029 leak check: the alley at dusk with M16's additions (the Kujo van and its sweep card, the stealth beam, the pup nests, the beer crate, the laid bait boxes sharing one geometry) loaded and left 4 times beside the kitchen and the test course: exact geometry, texture and program counts."
   },
   {
    "name": "m04_capsule_seen",
