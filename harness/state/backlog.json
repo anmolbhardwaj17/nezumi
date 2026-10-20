@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T03:13:27.486Z",
+  "updated": "2026-10-20T03:51:48.230Z",
   "phases": [
     {
       "id": "P0",
@@ -6147,7 +6147,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-028: add look_proof poses for storm_drains; Gonzo reared or sat reads like a column from the front; stray drip streaks show as thin white lines in single frames; lamp specular glow near the frame corner in low water shots."
+      ],
       "created": "2026-10-13T10:20:39.548Z"
     },
     {
@@ -9044,7 +9046,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P3-004: CH2_end.json (7 shots, shots 1-2 back_alley.drain_entrance, 3-7 storm_drains.entrance_grate, night rain, music mus_ch2_finale_sting). Dobu-kai and Gonzo appear only as action text (no rat variants yet); cutscene_* events tie M20_180..280 lines to shots. Chapter 3 card has no image; add keyart_chapter3 if it exists."
+        "P3-004: CH2_end.json (7 shots, shots 1-2 back_alley.drain_entrance, 3-7 storm_drains.entrance_grate, night rain, music mus_ch2_finale_sting). Dobu-kai and Gonzo appear only as action text (no rat variants yet); cutscene_* events tie M20_180..280 lines to shots. Chapter 3 card has no image; add keyart_chapter3 if it exists.",
+        "From P3-028: cast Gonzo with StagedGonzo or the cast gonzo variant at gonzo_rise (sit pose, rise 0 to 1) and use the water dive() and rise() for ripples; all 5 chamber shots of CH2_end have collider-free camera room (storm_drains.test.ts)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 320
