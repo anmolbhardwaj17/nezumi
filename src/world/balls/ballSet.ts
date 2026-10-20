@@ -52,6 +52,17 @@ interface BoxState {
 const UP = new THREE.Vector3();
 const VEL = new THREE.Vector3();
 
+/**
+ * Merges parts into one non indexed geometry and disposes every input, the non indexed copies included (P3-024: the copies
+ * were left alive, 14 geometries a box per region load, which region_leak_pachinko caught).
+ */
+function mergeFlat(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const flat = parts.map((g) => (g.index ? g.toNonIndexed() : g));
+  const merged = mergeGeometries(flat);
+  for (const g of new Set([...parts, ...flat])) g.dispose();
+  return merged;
+}
+
 /** The box's plastic, its finger slots, and the bed of balls on top (all centred on the body's middle, y up). */
 function buildBox(mats: { plastic: THREE.Material; slot: THREE.Material; steel: THREE.Material }, geos: THREE.BufferGeometry[]): { group: THREE.Group; fill: THREE.Mesh } {
   const [hx, hy, hz] = BALL_BOX.half;
@@ -70,13 +81,11 @@ function buildBox(mats: { plastic: THREE.Material; slot: THREE.Material; steel: 
   parts.push(box(2 * hx + 2 * rim, 0.004, rim + w, 0, hy - 0.002, hz - w / 2 + rim / 2), box(2 * hx + 2 * rim, 0.004, rim + w, 0, hy - 0.002, -hz + w / 2 - rim / 2));
   parts.push(box(rim + w, 0.004, 2 * hz, hx - w / 2 + rim / 2, hy - 0.002, 0), box(rim + w, 0.004, 2 * hz, -hx + w / 2 - rim / 2, hy - 0.002, 0));
   parts.push(box(0.006, 0.003, 2 * hz - 0.012, hx * 0.6, -hy + 0.0015, 0), box(0.006, 0.003, 2 * hz - 0.012, -hx * 0.6, -hy + 0.0015, 0));
-  const plasticGeo = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
-  for (const g of parts) g.dispose();
+  const plasticGeo = mergeFlat(parts);
   // Finger slots in the short ends: dark recesses just proud of the wall face.
   const slots: THREE.BufferGeometry[] = [];
   for (const sx of [-1, 1]) slots.push(box(0.0012, 0.009, 0.034, sx * (hx + 0.0006), hy - 0.014, 0));
-  const slotGeo = mergeGeometries(slots.map((g) => (g.index ? g.toNonIndexed() : g)));
-  for (const g of slots) g.dispose();
+  const slotGeo = mergeFlat(slots);
   // The bed: a hex packed top layer of balls just under the rim, over a flat grey fill.
   const bed: THREE.BufferGeometry[] = [];
   const r = BALLS.radius;
@@ -92,8 +101,7 @@ function buildBox(mats: { plastic: THREE.Material; slot: THREE.Material; steel: 
     }
   }
   bed.push(box(2 * (hx - w), 0.002, 2 * (hz - w), 0, hy - 0.006 - r, 0));
-  const bedGeo = mergeGeometries(bed.map((g) => (g.index ? g.toNonIndexed() : g)));
-  for (const g of bed) g.dispose();
+  const bedGeo = mergeFlat(bed);
   geos.push(plasticGeo, slotGeo, bedGeo);
   const group = new THREE.Group();
   const plastic = new THREE.Mesh(plasticGeo, mats.plastic);

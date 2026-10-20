@@ -10949,6 +10949,136 @@
     }
    ],
    "_note": "P3-028 leak check: the storm drains chamber (its own wall mesh, the water and its overlay shader, the sky panels, the lamp flame, the prop and decal batches) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "pachinko_route_a",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "pachinko",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'pachinko'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__pkRoute = 'A'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/pachinko_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-024 route A 'prize shelves and cable line' (quiet, hidden, slow) with real input only: entrance > the front aisle > the cartons (jump) > the prize counter (double jump) > the plush stand, the prize shelf, the stock shelf (single jumps, 0.38 m each) > the cable line (balance, cloth) over the staff walkway and through the sleeve over the staff door > the carton rack > the carton stack > the corridor floor > the staff room > the box > the desk (staff_desk). FAILS when it does not reach staff_desk, a jump does not land on its top, there is no balance, or the rat touches the floor between the counter and the rack. Shots pk_route_a_1 to _5 (rat height)."
+  },
+  {
+   "name": "pachinko_route_b",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "pachinko",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'pachinko'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__pkRoute = 'B'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/pachinko_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-024 route B 'chimney and duct' (fast, loud) with real input only: entrance > the west aisle > island B's service gap > wall kicks up the 0.4 m chimney between the steel machine backs (P3-002 route criterion: the summary quotes the kicks) and the double jump over the top > a sprint along the steel top > the conduit (pole) > the tin duct (past ceiling_duct) > out onto the steel cabinet > the desk (staff_desk). FAILS when it does not reach staff_desk, there are fewer than 2 wall kicks, no climb, or the rat falls off the top or out of the duct. Shots pk_route_b_1 to _6 (rat height)."
+  },
+  {
+   "name": "pachinko_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "pachinko",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'pachinko'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/pachinko_views.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P3-024: the Golden Dragon at night, 8 rat height views with the real follow camera (pk_view_entrance, pk_view_rows, pk_view_service_gap, pk_view_island_tops, pk_view_prize_counter, pk_view_staff_corridor, pk_view_staff_desk, pk_view_duct). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat in a hall view, a listed anchor is missing, the roar does not mask the hall or masks the staff room, or the machine lamps do not hold steady with the no flashing setting. Logs a ball spill bench in the parlour (the P3-009 hitch recheck)."
+  },
+  {
+   "name": "region_leak_pachinko",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['pachinko', 'shotengai', 'test_course'], cycles: 4, variant: { time: 'night', weather: 'clear' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-024 leak check: the pachinko parlour (its machines' lamp groups, playfield picture and screens, signs, the ball field, the prop and decal batches) loaded and disposed with exact geometry, texture, program and collider counts."
   }
  ]
 }

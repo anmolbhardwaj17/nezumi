@@ -15,6 +15,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   back_alley: () => import('./back_alley').then((m) => m.backAlley),
   // P3-028: the storm drains' entrance chamber (the rest of the Drowned Quarter is P5).
   storm_drains: () => import('./storm_drains').then((m) => m.stormDrains),
+  // P3-024: the Golden Dragon pachinko parlour (Chapter 2: M11, M20).
+  pachinko: () => import('./pachinko').then((m) => m.pachinko),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),

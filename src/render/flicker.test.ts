@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Flicker, flashStats, neonBuzzStarts, NEON, STEADY, VENDING_FLICKER, SweepSchedule, sweepEnvelope, tubeStutter, tubeStutterStealth, TvScreen, type FlickerKind } from './flicker';
+import { Flicker, flashStats, MACHINE_LAMP, neonBuzzStarts, NEON, STEADY, VENDING_FLICKER, SweepSchedule, sweepEnvelope, tubeStutter, tubeStutterStealth, TvScreen, type FlickerKind } from './flicker';
 
 const DT = 1 / 240;
 const SECONDS = 60;
@@ -23,6 +23,9 @@ const KINDS: Array<[FlickerKind, number, [number, number]]> = [
   ['tv', 523, [0.25, 1]],
   ['tube', 0, [0.26, 1]],
   ['candle', 0.7, [0.8, 1.2]],
+  // P3-024: pachinko machine lamps (attract pulse, chase sparkle, reach blinks).
+  ['machine', 3, [MACHINE_LAMP.floor, 1]],
+  ['machine', 4407, [MACHINE_LAMP.floor, 1]],
 ];
 
 describe('flicker generators (P2B-026)', () => {

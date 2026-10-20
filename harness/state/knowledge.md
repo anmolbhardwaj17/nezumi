@@ -42,6 +42,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Overlook (P2-163/168/180, `CAMERA.overlook`): a ledge with a wall behind and a drop ahead turns the camera sideways and caps the view at -0.88; `rig.yaw` is not the view yaw there. `backOn` swings a still rat's camera (`camera_wall_back`). Debug: `cameraPlace`, `cameraInfo`, `cameraAim {yaw, keep}`, `cameraSees`. On awning or shelf edges an autopilot `face` can take 8 s: steer with goto. (detail: knowledge_archive.md cam-overlook)
 - Actor occluders (P2-159, actorOccluders.ts): guards and cats are bone space boxes; on the camera line they turn the dither on (fade in 0.035 s, hold 0.3 s) and the camera never moves for them; a staged cat closer than 0.3 m shoves the rat, so camera_actors fails if the rat moves.
 - A "default" entry in BuiltRegion.cameraPoses makes the region load with a manual camera (no follow camera; debug.setCamera with a pose object is ignored). Name other poses anything else.
+- Tunnel framing only kicks in under 0.28 m of ceiling over the pivot; a taller duct puts rim and fill lights on its roof as a hot spot. Build ducts 0.26 m tall and give them `tubeAt`.
 
 ## Rendering and lights
 - Tone mapping/post: three tone maps only to screen; post uses `ToneMappingEffect`. Bloom (`post.ts BLOOM_*`): night threshold 1.05; signs at emissive 2 to 5 bloom, big emissives stay under 1.0 at night. Programs compiled ahead must match the live target (Low: `screenAlikeTarget()`). (detail: knowledge_archive.md render-tone-post)
@@ -60,6 +61,9 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Sign faces 0.5 mm in front of their frame z-fight into stripes from 10 m: the face material uses polygonOffset (-1,-4). SignSpec.ppm caps canvas size; PlacedSign.faceOf reuses a face. Arcade Medium GPU memory is 254 of 256 MB.
 - Shotengai FAR_DETAIL hides far small things by camera distance; nothing it hides may be a bake occluder (the layout hash reads visible occluders and bakelight fails with "hash moved").
 - Emissive panels get automatic reflection cards that streak across black water: set userData.reflectCard = false. A point light within 0.2 m of an opaque prop burns it white.
+- Bake fills and unshadowed lights leak through thin sheet: keep their reach off ducts and pipes.
+- mergeGeometries over `g.toNonIndexed()` copies leaks the copies; dispose them too. Trace leaks with `region('captureStacks')` and `region('geometrySummary')`.
+- flashStats counts smooth signals now (P3-024 fix); use it for any new flicker kind.
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -75,6 +79,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Triggers (P2-172): a zone with no prompt must be 0.25 m+ and as wide as the opening; `node harness/bin/triggers.mjs [Mxx]` fails otherwise. A new mission goes in `AUDITED` (triggerAudit.test.ts) and declares scripted objective places in `MissionDef.spots`; the audit runs scripts in a bare stub host, so scripts must not throw without optional hooks. `BuiltRegion.linkRadius` (default `LINK_ENTER` 0.3). (detail: knowledge_archive.md region-triggers)
 - Automatic doors: AutoDoor prefab stepped through BuiltRegion.stepActors; pachinko_entrance sits inside the vestibule; headless route runs filter out the pachinko_doors collider.
 - storm_drains: stage Gonzo with region("drainStage",{gonzo:0..1|null,face,look,dive}); the water is opaque, so his feet sink (gonzoFeetY) and the sheet hides the rest; sit_up reads best. Water has dive() and rise() ripples.
+- Pachinko: `region('pachinkoLamps')` gives each lamp group level. Pole grabs from a top need a sneak approach (a goto overshoot slides past a 2 cm conduit).
 
 ## Humans, AI and stealth
 - Human rig: humans face +z; leg 0.805 m, IK clamps silently (`ankleOf`, `wristOf`). The animator reuses one pose object: never `+=`. `loft` levels strictly monotone in y. Triangle budget 25k is tight (officer 24.7k, sweeper 24.8k): hat wearers `hair({n: 24})`, check human_lab. `headScale`/`stoop` change height (tests 1.70 / 1.78 m within 1.2 cm). A transparent additive group in a SkinnedMesh draws in shadow: own mesh, castShadow false. (detail: knowledge_archive.md ai-human-rig)

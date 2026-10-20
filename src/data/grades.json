@@ -180,6 +180,19 @@
     "amount": 0.06
    }
   },
+  "_pachinko": "P3-024: the Golden Dragon's hall, started from shotengai/night/* (STYLE_BIBLE grade table: lit halls at night use the arcade's neon noir grade): magenta shadows, cyan highlights, a touch more saturation for the machines. The look pass is P3-025.",
+  "pachinko/night/*": {
+   "saturation": 1.02,
+   "contrast": 1.06,
+   "shadowTint": {
+    "color": "#c040d0",
+    "amount": 0.1
+   },
+   "highlightTint": {
+    "color": "#2ee6d6",
+    "amount": 0.08
+   }
+  },
   "_art_bench": "Delivered art shown as it is: the time's saturation only (exactly the post look before P2B-010).",
   "art_bench/*/*": {
    "contrast": 1.0,

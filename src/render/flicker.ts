@@ -117,6 +117,41 @@ export function vendingLevel(t: number, seed: number): number {
   return Math.max(V.floor, Math.min(1, v));
 }
 
+/**
+ * P3-024 pachinko machine lamps (the frame strips, the crown, the data lamp on the island top): a slow attract pulse
+ * (`pulse` at `pulseHz`), a small fast chase sparkle (`sparkle` at `sparkleHz`, far under the 0.15 swing on its own) and, in
+ * about `chance` of the `cell` second spells, a reach: the lamps come full on (`easeIn`), hold lit for `hold` s, blink
+ * `cycles` times at `blinkHz` (down to `low`, ending lit) and ease back to the pulse over `easeOut` s. Photosensitive safe:
+ * the blinks' same way swings are 1 / `blinkHz` (0.42 s) apart, the lit hold keeps the first blink 0.4 s from any swing the
+ * pulse made before it, and the pulse plus sparkle cannot rebound 0.15 within 1/3 s of the burst's end.
+ */
+export const MACHINE_LAMP = { base: 0.8, pulse: 0.07, pulseHz: 0.45, sparkle: 0.03, sparkleHz: 6.5, cell: 7, chance: 0.45, cycles: [4, 7] as const, blinkHz: 2.4, low: 0.3, easeIn: 0.12, hold: 0.4, easeOut: 0.6, floor: 0.25 } as const;
+
+export function machineLevel(t: number, seed: number): number {
+  const M = MACHINE_LAMP;
+  const attract = M.base + M.pulse * Math.sin(2 * Math.PI * M.pulseHz * t + hashUnit(1, seed) * 6.283) + M.sparkle * Math.sin(2 * Math.PI * M.sparkleHz * t + hashUnit(2, seed) * 6.283);
+  let v = attract;
+  const c = Math.floor(t / M.cell);
+  for (const k of [c, c - 1]) {
+    if (hashUnit(k * 3 + 11, seed) >= M.chance) continue;
+    const n = M.cycles[0] + Math.floor(hashUnit(k * 3 + 12, seed) * (M.cycles[1] - M.cycles[0] + 1));
+    const blinks = n / M.blinkHz;
+    const start = k * M.cell + 0.3 + hashUnit(k * 3 + 13, seed) * (M.cell - M.hold - blinks - M.easeOut - 0.6);
+    const end = start + M.hold + blinks;
+    if (t < start || t > end + M.easeOut) continue;
+    // Lit at whole cycles, dark at half ones, with soft edges (a smoothstep of the cosine); lit through the hold.
+    const u = Math.max(0, Math.min(n, (t - start - M.hold) * M.blinkHz));
+    const k2 = Math.min(1, Math.max(0, (Math.cos(2 * Math.PI * u) + 0.4) / 0.8));
+    const blink = M.low + (1 - M.low) * k2 * k2 * (3 - 2 * k2);
+    const ein = Math.min(1, (t - start) / M.easeIn);
+    const eout = t <= end ? 1 : 1 - (t - end) / M.easeOut;
+    const e = Math.min(ein, eout * eout * (3 - 2 * eout));
+    v = attract + (blink - attract) * e;
+    break;
+  }
+  return Math.max(M.floor, Math.min(1, v));
+}
+
 /** A TV's colours: cold blues and cyans, deep to pale (normalised so the brightest channel is 1). */
 export const TV_PALETTE: ReadonlyArray<readonly [number, number, number]> = [
   [0.3, 0.55, 1.0],
@@ -242,30 +277,43 @@ export function flashStats(values: readonly number[], dt: number, threshold = 0.
   let max = -Infinity;
   const times: number[] = [];
   const dirs: number[] = [];
+  // P3-024: before the first swing the highest and the lowest value so far are tracked apart (one shared turning point
+  // followed a smooth signal both ways, so a gradual first move never confirmed a swing and a smooth flicker read as 0).
   let dir = 0;
   let ext = values[0] ?? 0;
+  let hi = ext;
+  let lo = ext;
   for (let i = 0; i < values.length; i++) {
     const v = values[i] as number;
     if (v < min) min = v;
     if (v > max) max = v;
-    if (dir >= 0) {
+    if (dir === 0) {
+      if (v > hi) hi = v;
+      if (v < lo) lo = v;
+      if (hi - v >= threshold || v - lo >= threshold) {
+        dir = hi - v >= threshold ? -1 : 1;
+        times.push(i * dt);
+        dirs.push(dir);
+        ext = v;
+      }
+      continue;
+    }
+    if (dir > 0) {
       if (v > ext) ext = v;
       if (ext - v >= threshold) {
         times.push(i * dt);
         dirs.push(-1);
         dir = -1;
         ext = v;
-        continue;
       }
+      continue;
     }
-    if (dir <= 0) {
-      if (v < ext) ext = v;
-      if (v - ext >= threshold) {
-        times.push(i * dt);
-        dirs.push(1);
-        dir = 1;
-        ext = v;
-      }
+    if (v < ext) ext = v;
+    if (v - ext >= threshold) {
+      times.push(i * dt);
+      dirs.push(1);
+      dir = 1;
+      ext = v;
     }
   }
   let shortest = Infinity;
@@ -333,7 +381,7 @@ export function sweepEnvelope(u: number): number {
   return s * s;
 }
 
-export type FlickerKind = 'neon' | 'vending' | 'tv' | 'tube' | 'candle';
+export type FlickerKind = 'neon' | 'vending' | 'tv' | 'tube' | 'candle' | 'machine';
 
 export interface FlickerSample {
   /** Brightness, 0..1 of full (the candle's flutter goes a little over 1). */
@@ -345,7 +393,7 @@ export interface FlickerSample {
 }
 
 /** Steady values with the no flashing setting or reduced motion: near each source's mean, never moving. */
-export const STEADY: Record<FlickerKind, number> = { neon: 0.95, vending: 0.985, tv: TV.steadyLevel, tube: 0.97, candle: 1 };
+export const STEADY: Record<FlickerKind, number> = { neon: 0.95, vending: 0.985, tv: TV.steadyLevel, tube: 0.97, candle: 1, machine: MACHINE_LAMP.base };
 
 /**
  * One flickering source: its kind and seed (the candle's seed is its phase). `sample(t, calm)` is what the region draws;
@@ -381,6 +429,10 @@ export class Flicker {
       }
       case 'tube': {
         const v = tubeStutter(t);
+        return { level: v, color: null, lum: v };
+      }
+      case 'machine': {
+        const v = machineLevel(t, this.seed);
         return { level: v, color: null, lum: v };
       }
       case 'candle': {

@@ -87,6 +87,18 @@
         { "id": "sfx_amb_drip_echo", "min": 3.5, "max": 8, "box": [[0, 1, 0.5], [3.5, 1.8, 3]], "gain": [0.3, 0.6], "radius": 6, "dur": 0.7 }
       ]
     },
+    "pachinko": {
+      "_note": "P3-024: a basic bed (the hall's roar and the jingles); the full sound pass is P3-025.",
+      "beds": [
+        { "id": "sfx_amb_pachinko", "pos": [6.5, 1.2, 6.0], "radius": 16, "bed": true, "gain": 0.8, "note": "the hall's roar: thousands of balls, the machines' music" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_pachinko_jingle_loop", "pos": [4.0, 1.2, 4.0], "radius": 5, "gain": 0.6, "note": "island A's machines" },
+        { "id": "sfx_amb_pachinko_jingle_loop", "pos": [8.5, 1.2, 8.0], "radius": 5, "gain": 0.55, "note": "island B's machines" },
+        { "id": "sfx_amb_pachinko", "pos": [14.9, 1.5, 5.4], "radius": 3, "gain": 0.4, "note": "the roar through the staff door" }
+      ],
+      "oneShots": []
+    },
     "storm_drains": {
       "beds": [
         { "id": "sfx_amb_drains_water", "pos": [0, 0.6, -0.5], "radius": 15, "bed": true, "gain": 0.45, "note": "P3-028: the flooded drains' water rushing far off, past the junk wall" }
