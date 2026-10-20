@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T21:32:48.015Z",
+  "updated": "2026-10-20T21:40:51.712Z",
   "phases": [
     {
       "id": "P0",
@@ -1223,7 +1223,8 @@
         "From P3-019 verifier: the fedora is a little small for Haru's head and the far ear shows under the brim.",
         "From P3-019 attempt 2: the earring ring passes through the bandana hem and the hachimaki band at the ear base (cross-slot clearance). Bandana end tips shadow the neck in sneak; fur shows around the ear holes close up. Fedora still a little small.",
         "From P3-019 verifier: the red bandana's front view is a thin red arc over the brow; a slightly taller front hem would read better. It reads a little like a visor in the head close-up; the nape knot is tiny from the side.",
-        "From P3-043: flakecheck should SIGKILL its load run after a grace period (an orphan ran 18 min). The first kitchen frame from the title still spends 17 to 45 ms in pose and 11 to 20 ms in advance (loading_m01_m02 area)."
+        "From P3-043: flakecheck should SIGKILL its load run after a grace period (an orphan ran 18 min). The first kitchen frame from the title still spends 17 to 45 ms in pose and 11 to 20 ms in advance (loading_m01_m02 area).",
+        "From P3-015 verifier: the thief's carried capsule is a tiny red cluster at normal distance; consider a larger carried prop. Tailing grunts read small from far cameras."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -8535,14 +8536,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-014: build rival chases (chase:start/end) and tailing on top of the hunt, block and lose modes. Nav grid for large regions needs multi-layer and cheaper failed searches. Add a thief scenario (only the unit test covers 2 health)."
       ],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 170,
-      "started": "2026-10-20T20:34:44.138Z"
+      "started": "2026-10-20T20:34:44.138Z",
+      "done": "2026-10-20T21:40:51.692Z",
+      "summary": "Dobu-kai tail mode (walks Haru's trail at 3.8 to 4.5 m, stops when he stops, never attacks), lose rule (5 s unseen plus no path: taunt, walk home), scripted thief run with carried prop and lead control (thief:lost after 6 s over 8 m, thief:goal), chase:start/end; RatGrid component labels, balance lines not floor, stepRoom; combat_lab pole, crates and thief route. Verifier PASS on bfd4a97: chase vitest, rival_tail gaps 3.84 to 4.58 m and lost at the gap and the line, thief_chase goal in 8.63 s and lost at 5.98 s, input-only bot, 7 shots read, combat_lab family and leak ok, quick ok, 2704 tests.",
+      "commit": "bfd4a97"
     },
     {
       "id": "P3-016",
@@ -8615,13 +8619,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P3-017: gadget upgrades (thread_line_long) and an equip menu are not built; gadget slot is save v5 gadgets.equipped."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 40
+      "order": 40,
+      "started": "2026-10-20T21:33:11.018Z"
     },
     {
       "id": "P3-019",
