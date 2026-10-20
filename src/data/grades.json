@@ -166,6 +166,20 @@
     "amount": 0.08
    }
   },
+  "_storm_drains": "P3-028: the drains' entrance chamber, started from conn_den_kitchen: dark teal shadows over the wet brick, the grates' street light pale cyan, a little less colour and a touch more contrast so the lighter lamp's warm pool is the one warm accent.",
+  "storm_drains/night/*": {
+   "saturation": 0.92,
+   "contrast": 1.08,
+   "shoulder": -0.08,
+   "shadowTint": {
+    "color": "#2a7f9a",
+    "amount": 0.12
+   },
+   "highlightTint": {
+    "color": "#9fdcea",
+    "amount": 0.06
+   }
+  },
   "_art_bench": "Delivered art shown as it is: the time's saturation only (exactly the post look before P2B-010).",
   "art_bench/*/*": {
    "contrast": 1.0,

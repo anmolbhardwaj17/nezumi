@@ -86,6 +86,22 @@
         { "id": "sfx_amb_pipe_clank_far", "min": 10, "max": 24, "box": [[-1, 0, 0], [4, 2, 3]], "gain": [0.25, 0.5], "radius": 10, "dur": 1.1 },
         { "id": "sfx_amb_drip_echo", "min": 3.5, "max": 8, "box": [[0, 1, 0.5], [3.5, 1.8, 3]], "gain": [0.3, 0.6], "radius": 6, "dur": 0.7 }
       ]
+    },
+    "storm_drains": {
+      "beds": [
+        { "id": "sfx_amb_drains_water", "pos": [0, 0.6, -0.5], "radius": 15, "bed": true, "gain": 0.45, "note": "P3-028: the flooded drains' water rushing far off, past the junk wall" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_rain_through_grate", "pos": [0, 2.2, 1.2], "radius": 4, "rain": true, "note": "rain through the entrance grate onto the landing (GRATE)" },
+        { "id": "sfx_amb_sewer_drips", "pos": [-1.6, 0.4, 0.2], "radius": 3.5, "note": "echoing drips round the west wall" },
+        { "id": "sfx_water_trickle_loop", "pos": [-0.42, 0.14, 2.4], "radius": 3, "gain": 0.6, "note": "the culvert's trickle over the landing's lip" },
+        { "id": "sfx_amb_water_lap_gurgle", "pos": [0.6, 0, -0.6], "radius": 3, "gain": 0.7, "note": "the black water lapping at the ledge" },
+        { "id": "sfx_amb_rat_chatter_far", "pos": [0, 0.5, -3.4], "radius": 5, "gain": 0.5, "low": false, "note": "Dobu-kai rats far behind the junk wall" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_drip_echo", "min": 3.5, "max": 8, "box": [[-1.8, 1.0, -1.6], [1.8, 2.2, 1.8]], "gain": [0.3, 0.6], "radius": 6, "dur": 0.7 },
+        { "id": "sfx_amb_pipe_clank_far", "min": 12, "max": 26, "box": [[-0.7, 0.3, -4.4], [0.7, 1.2, -2.8]], "gain": [0.2, 0.45], "radius": 10, "dur": 1.1 }
+      ]
     }
   }
 }

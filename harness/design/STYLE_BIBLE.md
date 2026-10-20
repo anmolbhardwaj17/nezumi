@@ -212,6 +212,12 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - Wet floor: in rain the concrete is a crisper mirror in wider patches; in heavy rain and storm the flood itself is the mirror (the whole sheet on High's SSR, and the reflection cards treat it as always wet), with its moving dark water and foam on top. The sodium lamp, the LEDs, the windows and the cold lamps lie in it as soft streaks; the cold lamps' cards are toned down so no white column stands round the rat.
 - Readability: every alley look proof pose sits between 0.10 and 0.25 mean (heavy rain 0.18 to 0.24); the darkest corner, the east end under the TV window, reads about 0.065.
 
+### Storm drains entrance chamber (night, clear, rain, storm; P3-028)
+
+- A round brick well 4.8 m across under the alley drain, half full of black water. A brick landing under the entrance grate, a 24 cm ledge round the wall, the alley's culvert behind the landing, a Dobu-kai junk wall (pallet, drum, crates, bags, barricade boards, pull-tab chains) across the north outflow.
+- Light only from above and from the Dobu-kai: the entrance grate's cold street light on the landing, a second grate's shaft slanting onto the water where Gonzo rises (it catches his face and the gold tooth), and one lighter burning in a wire cage on the junk wall, the only warm thing. Teal grade from the den kitchen pipe's (`storm_drains/night/*`); the black water mirrors the lamps softly and shows ripples only where light falls on it.
+- Readability: the five `storm_drains_entrance_views` shots read 0.10 to 0.16 mean (22 to 47 percent near black) at night in rain.
+
 ## UI
 
 - Dark ink panels with thin neon-cyan borders, slight scanline texture, bone-colored text.

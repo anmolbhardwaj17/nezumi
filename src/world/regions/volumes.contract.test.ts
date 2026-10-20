@@ -9,6 +9,7 @@ import { den } from './den/index';
 import { ramenKitchen } from './ramen_kitchen/index';
 import { shotengai } from './shotengai/index';
 import { backAlley } from './back_alley/index';
+import { stormDrains } from './storm_drains/index';
 
 /**
  * P2B-024 region contract (TECH "RegionModule": `BuiltRegion.volumes`): every Chapter 1 region authors its light shafts as
@@ -23,6 +24,7 @@ const CASES: Array<{ name: string; module: RegionModule; variant: RegionVariant;
   { name: 'shotengai night rain', module: shotengai, variant: v('night', 'rain'), want: ['sg_lamp_5', 'sg_lamp_15', 'sg_lamp_25', 'sg_lamp_35'] },
   { name: 'shotengai dawn', module: shotengai, variant: v('dawn', 'clear'), want: ['sg_sun_6', 'sg_sun_10', 'sg_sun_14'] },
   { name: 'back alley heavy rain', module: backAlley, variant: v('night', 'heavy_rain'), want: ['alley_door_lamp'] },
+  { name: 'storm drains night rain', module: stormDrains, variant: v('night', 'rain'), want: ['drains_grate', 'drains_water_grate'] },
 ];
 
 const built = new Map<string, BuiltRegion>();

@@ -10811,6 +10811,144 @@
     }
    ],
    "_note": "P2B-029 loose clutter reacts to the rat (Medium, night, rain): in the kitchen and the arcade the rat walks (debug.input, steered every frame) through a coin cluster and a receipt cluster; 6 frames 0.1 s apart from the first push (clutter_k_1 to _6, clutter_sg_1 to _6, sheets sheet_clutter_k and sheet_clutter_sg) show a cap or coin rolling on its rim and a receipt sliding; the probe shows the bodies moving, then asleep within 4 s of the last push, at most 24 live; the audio log has sfx_clutter_tick_metal and sfx_clutter_scuff_paper at gain 0.1 or less; every clutter noise is kind clutter, at most 0.5 m; the rat keeps its line. guard: a cook 2 m away (sight off) stays calm with meter 0 while the rat brushes the coins. cost: a full pool for 1.5 s, the clutter step's mean with 24 bodies at most 0.3 ms, printed beside the frame probe's CPU."
+  },
+  {
+   "name": "storm_drains_entrance_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_shots.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P3-028: the storm drains' entrance chamber at night in rain, 5 views: from the entrance grate looking down (sd_grate_down), at rat height across the black water (sd_water_level), the dive spot with the thief's rings (sd_dive_spot), Gonzo staged half out of the water under the water grate (sd_gonzo, the gonzo variant at scale 1.55 with the gold tooth), the junk wall with the lighter lamp from the west ledge (sd_junk_wall). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat, Gonzo is not staged at scale 1.55, the dive rings do not start, or a listed anchor (stubs included) is missing."
+  },
+  {
+   "name": "storm_drains_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view from the landing's lip across the water to the junk wall */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [-0.15, 0.14, 1.0], yaw: 3.24, pitch: 0.12 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "storm_drains_medium_dpr2"
+    }
+   ],
+   "_note": "P3-028 perf: the entrance chamber in rain at Medium, DPR 2, a pinned rat height view from the landing's lip across the water (both grate shafts, the lamp, the junk wall). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "storm_drains_high_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "high",
+   "dpr": 2,
+   "budgetMB": 384,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* the same view as storm_drains_medium_dpr2 */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [-0.15, 0.14, 1.0], yaw: 3.24, pitch: 0.12 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "storm_drains_high_dpr2"
+    }
+   ],
+   "_note": "P3-028 perf: the entrance chamber at High, DPR 2, the same view as storm_drains_medium_dpr2. Budgets: 45 fps, under 500 draw calls, under 1.0 M triangles, 384 MB; the stable perf.gpuCost.ms at most 10.5 ms (TECH 'Lighting standard (P2B)')."
+  },
+  {
+   "name": "region_leak_storm_drains",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['storm_drains', 'back_alley', 'test_course'], cycles: 4, variant: { time: 'night', weather: 'rain' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-028 leak check: the storm drains chamber (its own wall mesh, the water and its overlay shader, the sky panels, the lamp flame, the prop and decal batches) loaded and disposed with exact geometry, texture, program and collider counts."
   }
  ]
 }

@@ -176,11 +176,11 @@
       "size_m": [40, 8, 30],
       "anchors": ["entrance_grate", "current_channel", "junk_gate", "sentry_tower", "ledger_room", "junk_bridge", "bridge_anchor_a", "bridge_anchor_b", "bridge_anchor_c", "arena", "valve_a", "valve_b", "raft_dock", "sento_outflow"],
       "links": [{"to": "back_alley", "via": "entrance_grate"}, {"to": "den", "via": "entrance_grate"}, {"to": "sento", "via": "sento_outflow"}, {"to": "subway", "via": "current_channel"}],
-      "times": ["night"], "weathers": ["clear", "storm"], "eras": ["present"],
+      "times": ["night"], "weathers": ["clear", "rain", "storm"], "eras": ["present"],
       "props": ["junk walls", "bottle rafts", "pull-tab chains", "lighters", "broken umbrellas", "drain grates with light shafts"],
       "hazards": ["currents", "Dobu-kai patrols", "deep water", "Gonzo"],
       "ambience": ["water_rush", "drips_echo", "rat_chatter_far"], "reverb": "pipe",
-      "notes": "Light comes only from grates above (shafts) and Dobu-kai lighter lamps."
+      "notes": "Light comes only from grates above (shafts) and Dobu-kai lighter lamps. Built in P3-028 (first slice, for the M20 finale and CH2_end): only the entrance chamber under the alley drain, a round brick well of deep black water (a rat in it is knocked out), the landing under the entrance grate (entrance_grate at its lip, facing the water), the culvert from the alley behind it, a second grate whose shaft lands on gonzo_rise, one lighter lamp on a junk wall across the north outflow. Built link: entrance_grate to back_alley.drain_entrance only. P5 builds the rest: current_channel, junk_gate, sentry_tower, ledger_room, junk_bridge, bridge_anchor_a, bridge_anchor_b, bridge_anchor_c, arena, valve_a, valve_b, raft_dock and sento_outflow are stubs for now, on a hidden walkway in the outflow stub behind the junk wall (STUB_ANCHOR_IDS in src/world/regions/storm_drains/layout.ts), and the den, sento and subway links are not built. Helper anchors: start, dive_spot, gonzo_rise, junk_wall. Weather rain added for CH2_end (more water through the grates)."
     },
     {
       "id": "subway",

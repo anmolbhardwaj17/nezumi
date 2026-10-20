@@ -3751,6 +3751,45 @@
       "created": "2026-10-19T21:52:25.715Z",
       "batch": "B32-ch2-sfx",
       "promptAt": "2026-10-19T21:52:25.751Z"
+    },
+    {
+      "id": "sfx_amb_rain_through_grate",
+      "desc": "rain pouring through a street grate into a round brick drain chamber, splashing on wet brick and black water below, hollow and echoing",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "storm_drains"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T03:36:12.019Z"
+    },
+    {
+      "id": "sfx_amb_rat_chatter_far",
+      "desc": "faint rat squeaks and chatter echoing from deep in flooded storm drain tunnels behind a junk barricade, far away, muffled",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "storm_drains"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T03:36:12.057Z"
+    },
+    {
+      "id": "sfx_amb_water_lap_gurgle",
+      "desc": "black water lapping softly against brick ledges in a round flooded drain chamber, slow, hollow, close",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "storm_drains"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T03:36:12.094Z"
     }
   ]
 }

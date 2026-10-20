@@ -96,6 +96,7 @@
     { "path": "src/world/artBench", "scenarios": [] },
     { "path": "src/world/connectors/", "scenarios": ["connector_kitchen_pipe", "connector_exit_approach", "camera_tube_look", "loading_m01_m02"] },
     { "path": "src/world/regions/connectors/", "scenarios": ["connector_kitchen_pipe", "connector_exit_approach", "camera_tube_look"] },
+    { "path": "src/world/regions/storm_drains/", "scenarios": ["storm_drains_entrance_views", "region_leak_storm_drains"] },
     { "path": "src/world/prefabs/connectors/", "scenarios": ["connector_kitchen_pipe", "connector_exit_approach", "camera_tube_look"] },
     { "path": "src/world/prefabs/openings", "scenarios": ["prefab_gallery_openings", "region_openings"] },
     { "path": "src/world/prefabs/", "scenarios": ["prefab_gallery", "prefab_gallery_openings", "den_night_rain", "back_alley_night_views", "shotengai_west_night_views"] },
