@@ -3454,59 +3454,67 @@
     {
       "id": "sfx_drip_pane",
       "desc": "one fat rain drop falling from a high roof splatting into a shallow puddle on tile, single drop, close",
-      "prompt": null,
+      "prompt": "One fat rain drop falling from a high roof and splatting into a shallow puddle on tile. Single one-shot, about 0.7 seconds, close microphone, dry, no reverb, no other sounds.",
       "duration_s": 0.6,
       "loop": false,
       "mood": null,
       "used_by": [
         "shotengai"
       ],
-      "priority": 2,
-      "created": "2026-10-16T10:29:42.458Z"
+      "priority": 3,
+      "created": "2026-10-16T10:29:42.458Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:45.615Z"
     },
     {
       "id": "sfx_drip_gutter",
       "desc": "one heavy drop from an overflowing roof gutter smacking wet concrete, single drop, close, outdoors in rain",
-      "prompt": null,
+      "prompt": "One heavy drop from an overflowing roof gutter smacking wet concrete outdoors. Single one-shot, about 0.6 seconds, close, dry with a very short outdoor tail, faint rain hiss only.",
       "duration_s": 0.6,
       "loop": false,
       "mood": null,
       "used_by": [
         "back_alley"
       ],
-      "priority": 2,
-      "created": "2026-10-16T10:29:42.496Z"
+      "priority": 3,
+      "created": "2026-10-16T10:29:42.496Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:45.674Z"
     },
     {
       "id": "sfx_drip_ac",
       "desc": "one small water drop from an air conditioner drip pan tapping a steel unit top, a soft metallic tick, close",
-      "prompt": null,
+      "prompt": "One small water drop from an air conditioner drip pan tapping a thin steel unit top. Soft metallic tick, single one-shot, about 0.4 seconds, close, dry, no reverb.",
       "duration_s": 0.5,
       "loop": false,
       "mood": null,
       "used_by": [
         "back_alley"
       ],
-      "priority": 2,
-      "created": "2026-10-16T10:29:42.535Z"
+      "priority": 3,
+      "created": "2026-10-16T10:29:42.535Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:45.729Z"
     },
     {
       "id": "sfx_drip_pipe",
       "desc": "one water drop from a leaking pipe plopping into still water in a concrete drain, small, close, damp room",
-      "prompt": null,
+      "prompt": "One water drop from a leaking pipe plopping into still water in a concrete drain. Small clean plop, single one-shot, about 1 second, close, slightly damp room reverb with a short echo.",
       "duration_s": 0.6,
       "loop": false,
       "mood": null,
       "used_by": [
         "den"
       ],
-      "priority": 2,
-      "created": "2026-10-16T10:29:42.572Z"
+      "priority": 3,
+      "created": "2026-10-16T10:29:42.572Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:45.784Z"
     },
     {
       "id": "sfx_creature_moth_flutter",
       "desc": "a single moth fluttering against a lamp at night, tiny soft papery wing beats, very close, quiet",
-      "prompt": null,
+      "prompt": "A single moth fluttering against a lamp at night. Tiny soft papery wing beats, irregular, about 2 seconds, very close, quiet, dry, one-shot.",
       "duration_s": 0.45,
       "loop": false,
       "mood": null,
@@ -3516,12 +3524,14 @@
         "den"
       ],
       "priority": 3,
-      "created": "2026-10-16T13:22:18.271Z"
+      "created": "2026-10-16T13:22:18.271Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:45.848Z"
     },
     {
       "id": "sfx_creature_roach_skitter",
       "desc": "a cockroach skittering away fast across a hard tile floor, tiny dry leg ticks, close, quiet",
-      "prompt": null,
+      "prompt": "A cockroach skittering away fast across a hard tile floor. Tiny dry leg ticks speeding up then stopping, about 1 second, close, quiet, dry, one-shot.",
       "duration_s": 0.5,
       "loop": false,
       "mood": null,
@@ -3530,12 +3540,14 @@
         "back_alley"
       ],
       "priority": 3,
-      "created": "2026-10-16T13:22:18.333Z"
+      "created": "2026-10-16T13:22:18.333Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:45.896Z"
     },
     {
       "id": "sfx_clutter_tick_metal",
       "desc": "a bottle cap or coin knocked across a hard floor by a small animal: one tiny bright metal tick and a short roll, close, very quiet",
-      "prompt": null,
+      "prompt": "A bottle cap knocked across a hard concrete floor by a small animal. One tiny bright metal tick then a short roll and settle, about 0.8 seconds, close, very quiet, dry, one-shot.",
       "duration_s": 0.25,
       "loop": false,
       "mood": null,
@@ -3544,12 +3556,14 @@
         "shotengai"
       ],
       "priority": 3,
-      "created": "2026-10-16T14:25:17.189Z"
+      "created": "2026-10-16T14:25:17.189Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:45.957Z"
     },
     {
       "id": "sfx_clutter_scuff_paper",
       "desc": "a paper receipt or cigarette butt nudged across a floor by a small animal: one soft dry paper scuff, close, very quiet",
-      "prompt": null,
+      "prompt": "A paper receipt nudged across a floor by a small animal. One soft dry paper scuff, about 0.5 seconds, close, very quiet, dry, one-shot.",
       "duration_s": 0.25,
       "loop": false,
       "mood": null,
@@ -3558,7 +3572,9 @@
         "shotengai"
       ],
       "priority": 3,
-      "created": "2026-10-16T14:25:17.222Z"
+      "created": "2026-10-16T14:25:17.222Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:46.015Z"
     },
     {
       "id": "sfx_rat_lunge",
@@ -3755,7 +3771,7 @@
     {
       "id": "sfx_amb_rain_through_grate",
       "desc": "rain pouring through a street grate into a round brick drain chamber, splashing on wet brick and black water below, hollow and echoing",
-      "prompt": null,
+      "prompt": "Rain pouring through a street grate into a round brick drain chamber. Splashing on wet brick and black water below, hollow and echoing, steady, strongly reverberant. Seamless loop, 20 seconds, medium distance.",
       "duration_s": 20,
       "loop": true,
       "mood": null,
@@ -3763,12 +3779,14 @@
         "storm_drains"
       ],
       "priority": 2,
-      "created": "2026-10-20T03:36:12.019Z"
+      "created": "2026-10-20T03:36:12.019Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:46.072Z"
     },
     {
       "id": "sfx_amb_rat_chatter_far",
       "desc": "faint rat squeaks and chatter echoing from deep in flooded storm drain tunnels behind a junk barricade, far away, muffled",
-      "prompt": null,
+      "prompt": "Faint rat squeaks and chatter echoing from deep inside flooded storm drain tunnels behind a junk barricade. Far away, muffled, sparse and irregular, very reverberant, low volume. Seamless loop, 20 seconds.",
       "duration_s": 20,
       "loop": true,
       "mood": null,
@@ -3776,12 +3794,14 @@
         "storm_drains"
       ],
       "priority": 2,
-      "created": "2026-10-20T03:36:12.057Z"
+      "created": "2026-10-20T03:36:12.057Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:46.130Z"
     },
     {
       "id": "sfx_amb_water_lap_gurgle",
       "desc": "black water lapping softly against brick ledges in a round flooded drain chamber, slow, hollow, close",
-      "prompt": null,
+      "prompt": "Black water lapping softly against brick ledges in a round flooded drain chamber. Slow, hollow, with occasional small gurgles, close, damp reverberant space. Seamless loop, 20 seconds.",
       "duration_s": 20,
       "loop": true,
       "mood": null,
@@ -3789,7 +3809,9 @@
         "storm_drains"
       ],
       "priority": 2,
-      "created": "2026-10-20T03:36:12.094Z"
+      "created": "2026-10-20T03:36:12.094Z",
+      "batch": "B-sfx-storm-drains",
+      "promptAt": "2026-10-20T05:02:46.184Z"
     }
   ]
 }

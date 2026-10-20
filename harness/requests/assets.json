@@ -10394,7 +10394,7 @@
       "id": "backdrop_gadoshita_tracks_night",
       "kind": "backdrop",
       "intent": "the view out of the shotengai's east exit at night: across a wet street, a steel railway viaduct (dark riveted girder) on brick arches, warm lit yakitori stalls and red paper lanterns in the arch mouths, a lit train window band passing on top, navy sky; wide and low, read from 2 to 12 m away",
-      "prompt": null,
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground. A wide low night view across a wet empty street: a dark riveted steel railway viaduct running left to right on old soot-stained brick arches, warm sodium orange yakitori stall glow and small red paper lanterns (lantern red #E2382B) inside the arch mouths, a thin band of lit pale train windows passing along the top of the viaduct, rain sheen on the street reflecting orange and red, deep navy blue-black sky above with faint haze. Keep the composition horizontal and low, detail concentrated in the lower half, sky simple. No people, no signs. No text, no letters, no watermark, landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -10412,9 +10412,10 @@
       "used_by": [
         "shotengai"
       ],
-      "priority": 3,
-      "batch": null,
-      "created": "2026-10-20T01:58:01.025Z"
+      "priority": 2,
+      "batch": "B10-backdrops",
+      "created": "2026-10-20T01:58:01.025Z",
+      "promptAt": "2026-10-20T05:02:45.554Z"
     }
   ]
 }
