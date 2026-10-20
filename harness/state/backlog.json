@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T19:20:12.378Z",
+  "updated": "2026-10-20T19:39:06.332Z",
   "phases": [
     {
       "id": "P0",
@@ -9266,11 +9266,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-20T18:06:47.018Z",
-      "started": "2026-10-20T18:06:58.224Z"
+      "started": "2026-10-20T18:06:58.224Z",
+      "done": "2026-10-20T19:39:06.267Z",
+      "summary": "Cause: GradeRuntime built its ~snapshot 3D LUT only on the first cut-short fade, which depends on frame timing, so under load it appeared after the leak baseline. Now allocated and uploaded in prepare. Debug texture registry names moved textures on failure. Step timeout 360 s. Self-check: flakecheck pre-fix 2/10, after 10/10 at load 2 and 8/8 at load 3 with a stress run, typecheck, 2692 tests, quick FRESH OK on the same tree.",
+      "commit": "9077272"
     },
     {
       "id": "P3-041",
@@ -9322,6 +9325,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-20T19:20:12.377Z"
+    },
+    {
+      "id": "P3-044",
+      "phase": "P3",
+      "title": "Rare: released tex_red_lacquer re-uploaded after dispose under heavy GPU load",
+      "desc": "From P3-040: in the pre-fix run at the heaviest load, 2 of 10 region_travel runs failed with '+1 tex_red_lacquer 0x0', a released registry texture (ImageBitmap closed) uploaded again. Not seen in 26 later runs. region_travel now prints 'uploads after dispose [...]' naming who uploaded it. If it recurs, fix the holder. Also make deepDispose skip the cached PMREM env textures explicitly.",
+      "accept": [
+        "Either the holder is found and fixed with a unit test, or 20 region_travel runs at --load 3 show no re-upload; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-20T19:39:06.331Z"
     }
   ]
 }
