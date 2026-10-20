@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T07:18:45.976Z",
+  "updated": "2026-10-20T07:28:08.663Z",
   "phases": [
     {
       "id": "P0",
@@ -8630,12 +8630,15 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 30,
-      "started": "2026-10-20T06:55:58.158Z"
+      "started": "2026-10-20T06:55:58.158Z",
+      "done": "2026-10-20T07:28:08.644Z",
+      "summary": "Den hub by chapter: Chapter 2 one-time story lines (Ginko, Tetsu, Denki voice) that go stale once their job is done, Miso talk and shop lines, Ginko cards for M11, M16, M17, M18, M20; unbuilt jobs show Coming soon and launch refuses them; hub talk camera clearance 0.1 m fixes the briefing camera inside the hatch frame. Verifier PASS on 298ba81: chapter2Flow vitest 14/14, den_hub_ch2 shots read (Ginko line, M11 and M16 cards, select shows Chapter 2 1 of 5 with held back missions hidden), den_hub_flow, den_hub_shots, core_next, den_cook, results_next ok, M10 ok, quick ok, 2530 tests.",
+      "commit": "08a871c"
     },
     {
       "id": "P3-022",
