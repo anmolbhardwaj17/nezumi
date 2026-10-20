@@ -12,11 +12,13 @@
  *  - gnaw:    sat up, chewing a gnawable (held)
  *  - hide:    tucked into a hide spot (hidden to the guards until the player moves or acts)
  *  - balance: on a balance line (a wire, rope, chopstick or pipe, P2-061), driven along it, never falling off
- *  - swing:   hanging from a cord (P2-063), a pendulum pumped with the stick; jump lets go
+ *  - swing:   hanging from a cord (P2-063), a pendulum pumped with the stick; jump lets go. The Thread-Line's hook
+ *             (P3-017) swings the same way from a line made at run time; `gadget` lets go of it.
+ *  - zip:     hanging under a zip line by the Thread-Line (P3-017), sliding down it; jump or `gadget` drops off
  */
-export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide' | 'balance' | 'swing';
+export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide' | 'balance' | 'swing' | 'zip';
 
-export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide', 'balance', 'swing'];
+export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide', 'balance', 'swing', 'zip'];
 
 export interface ModeSense {
   /** Standing on something (with coyote time already folded in by the caller). */
@@ -63,6 +65,14 @@ export interface ModeSense {
   swingEntry: boolean;
   /** swing: sneak held at the bottom of the cord long enough: let go without a jump. */
   swingDrop: boolean;
+  /** ground, air, balance (P3-017): the Thread-Line fired at a hook has reached it this step. */
+  hookGrab: boolean;
+  /** ground, air, balance (P3-017): the Thread-Line fired at a zip line has caught it this step. */
+  zipGrab: boolean;
+  /** swing on a Thread-Line hook, zip (P3-017): `gadget` pressed: let go of the line. */
+  gadgetRelease: boolean;
+  /** zip (P3-017): the slide reached the end of the line (or something solid stopped it). */
+  zipEnd: boolean;
 }
 
 export type ModeReason =
@@ -102,7 +112,15 @@ export type ModeReason =
   /** P2-063: a cord grabbed in the air, a jump off it (the swing's velocity) and letting go at its bottom. */
   | 'swing_grab'
   | 'swing_jump'
-  | 'swing_drop';
+  | 'swing_drop'
+  /** P3-017 Thread-Line: onto a hook's line (from the ground, the air or a balance line) and letting go with `gadget`. */
+  | 'hook_grab'
+  | 'hook_release'
+  /** P3-017 Thread-Line: under a zip line, a jump off it, `gadget` dropping off, and its end dropping the rat. */
+  | 'zip_grab'
+  | 'zip_jump'
+  | 'zip_drop'
+  | 'zip_end';
 
 export interface ModeResult {
   mode: PlayerMode;
@@ -134,6 +152,10 @@ export const noSense = (): ModeSense => ({
   balanceEnd: false,
   swingEntry: false,
   swingDrop: false,
+  hookGrab: false,
+  zipGrab: false,
+  gadgetRelease: false,
+  zipEnd: false,
 });
 
 const to = (mode: PlayerMode, reason: ModeReason): ModeResult => ({ mode, reason });
@@ -142,6 +164,8 @@ const to = (mode: PlayerMode, reason: ModeReason): ModeResult => ({ mode, reason
 export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
   switch (mode) {
     case 'ground':
+      if (s.hookGrab) return to('swing', 'hook_grab');
+      if (s.zipGrab) return to('zip', 'zip_grab');
       if (s.grounded && s.gnawHeld && s.gnawTarget && !s.carrying) return to('gnaw', 'gnaw_start');
       if (s.grounded && s.hideEntry) return to('hide', 'hide_in');
       if (s.grounded && s.squeezeEntry) return to('squeeze', 'squeeze_in');
@@ -151,6 +175,8 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (!s.grounded) return to('air', 'fall');
       return to('ground', 'stay');
     case 'air':
+      if (s.hookGrab) return to('swing', 'hook_grab');
+      if (s.zipGrab) return to('zip', 'zip_grab');
       if (s.climbEntry) return to('climb', 'climb_start');
       if (s.swingEntry) return to('swing', 'swing_grab');
       if (s.ledge) return to('hang', 'grab_ledge');
@@ -178,6 +204,8 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (!s.grounded) return to('air', 'fall');
       return to('hide', 'stay');
     case 'balance':
+      if (s.hookGrab) return to('swing', 'hook_grab');
+      if (s.zipGrab) return to('zip', 'zip_grab');
       if (s.jumpPressed) return to('air', 'jump');
       if (s.balanceOff) return to('air', 'balance_off');
       if (s.balanceEnd) return to('ground', 'balance_end');
@@ -185,7 +213,13 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
     case 'swing':
       if (s.jumpPressed) return to('air', 'swing_jump');
       if (s.swingDrop) return to('air', 'swing_drop');
+      if (s.gadgetRelease) return to('air', 'hook_release');
       return to('swing', 'stay');
+    case 'zip':
+      if (s.jumpPressed) return to('air', 'zip_jump');
+      if (s.gadgetRelease) return to('air', 'zip_drop');
+      if (s.zipEnd) return to('air', 'zip_end');
+      return to('zip', 'stay');
     case 'gnaw':
       if (!s.gnawHeld || !s.gnawTarget) return to('ground', 'gnaw_end');
       if (!s.grounded) return to('air', 'fall');

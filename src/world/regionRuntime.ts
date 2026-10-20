@@ -86,6 +86,8 @@ import { clutterNoiseRadius } from '../systems/noise';
 import { floorFootprint, type FootCollider } from './creatures/creatures';
 import { BALLS, shouldSlip, type BallKicker } from './balls/balls';
 import { SwingCordView } from './swingCordView';
+import { ThreadLineView } from './threadLineView';
+import { equippedGadget } from '../meta/save';
 import type { SwingCord } from '../systems/swing';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
@@ -272,7 +274,10 @@ export class RegionRuntime {
     }));
     this.manager.onStage = (id, stage) => this.markTrip(`${id} ${stage}`);
     // Wardrobe: whatever the save says is equipped shows on the rat, now and whenever the save changes.
-    this.saveStore?.subscribe(() => this.applyCosmetics());
+    this.saveStore?.subscribe(() => {
+      this.applyCosmetics();
+      this.applyGadget();
+    });
     // The subtitle box covers the bottom of the screen: the follow camera lifts the rat clear of it while it is up.
     this.game.bus.on('dialogue:line', (e) => {
       this.storyLineUp = !(e.dialogue ?? '').includes('_bark_');
@@ -373,8 +378,20 @@ export class RegionRuntime {
   /** P2-063: the region's swing cords plus any made at run time (`addSwingCord`), the list the player reads, and their drawing. */
   private liveSwingCords: SwingCord[] = [];
   private cordView: SwingCordView | null = null;
+  /** P3-017: the region root the cord view goes under when the first cord is made at run time (a region without cords). */
+  private cordRoot: THREE.Object3D | null = null;
+  /** P3-017: the region's Thread-Line hooks and zip lines drawn, plus the line in flight. */
+  private threadView: ThreadLineView | null = null;
   /** P2-172: prop ids a mission holds in the mouth (no Drop at will), see `holdCarry`. */
   private heldCarry = new Set<string>();
+
+  /** P3-017: puts the save's equipped gadget (when owned) in the player's slot: without it the gadget button does nothing. */
+  applyGadget(): void {
+    const p = this.player;
+    if (!p || !this.saveStore) return;
+    const id = equippedGadget(this.saveStore.get().gadgets);
+    if (p.equippedGadget !== id) p.setGadget(id);
+  }
 
   /** Puts the equipped cosmetics from the save on the player's rat (`ratModel.setCosmetic`). */
   applyCosmetics(): void {
@@ -444,6 +461,10 @@ export class RegionRuntime {
    */
   addSwingCord(c: SwingCord): () => void {
     const list = this.liveSwingCords;
+    if (!this.cordView && this.cordRoot) {
+      this.cordView = new SwingCordView([]);
+      this.cordRoot.add(this.cordView.object);
+    }
     const view = this.cordView;
     list.push(c);
     view?.add(c);
@@ -777,9 +798,17 @@ export class RegionRuntime {
     this.liveSwingCords = [...(built.swingCords ?? [])];
     this.cordView?.dispose();
     this.cordView = null;
+    this.cordRoot = built.root;
     if (this.liveSwingCords.length > 0) {
       this.cordView = new SwingCordView(this.liveSwingCords);
       built.root.add(this.cordView.object);
+    }
+    // P3-017: the Thread-Line's hooks and zip lines are drawn by the runtime (under the region root like the cords).
+    this.threadView?.dispose();
+    this.threadView = null;
+    if ((built.hooks?.length ?? 0) > 0 || (built.zipLines?.length ?? 0) > 0) {
+      this.threadView = new ThreadLineView(built.hooks ?? [], built.zipLines ?? []);
+      built.root.add(this.threadView.object);
     }
     const ctx: VerbContext = {
       bus: this.game.bus,
@@ -787,6 +816,9 @@ export class RegionRuntime {
       poles: built.poles ?? [],
       balanceLines: built.balanceLines ?? [],
       swingCords: this.liveSwingCords,
+      addSwingCord: (c) => this.addSwingCord(c),
+      hooks: built.hooks ?? [],
+      zipLines: built.zipLines ?? [],
       squeezeGaps: built.squeezeGaps ?? [],
       gnawables: this.liveGnawables,
       interactables: this.liveInteractables,
@@ -861,6 +893,7 @@ export class RegionRuntime {
       this.player = player;
       this.appliedCosmetics = {};
       this.applyCosmetics();
+      this.applyGadget();
     }
     ahead?.dispose();
     lap('playerRest');
@@ -1647,6 +1680,7 @@ export class RegionRuntime {
       this.lastPoseSim = simTime;
       const feet = p.sync(alpha, animDt);
       this.cordView?.update(animDt, p.cordGrip());
+      this.threadView?.update(p.threadLineDraw());
       lap?.('rat');
       this.escort?.sync(alpha, animDt);
       const now = performance.now();
@@ -3263,6 +3297,20 @@ export class RegionRuntime {
         this.player.hangOnCord(c, { ...(th !== undefined ? { theta: (th * Math.PI) / 180 } : {}), ...(d !== undefined ? { d } : {}), ...(w !== undefined ? { omega: w } : {}), ...(y !== undefined ? { yaw: y } : {}) });
       }
       return { ok: true, swing: this.player?.swingInfo() ?? null, cords: this.cordView?.info() ?? [] };
+    }
+    if (cmd === 'gadget') {
+      // P3-017: read the Thread-Line state (the gadget in the slot, what it aims at, the line in flight or held, the zip
+      // slide). With `owned` (ids) and or `equipped` (an id or null) it is a stage (setup, never whitelisted for the
+      // autopilot): the save's gadgets are set, and the slot follows.
+      if (this.saveStore && (Array.isArray(a['owned']) || 'equipped' in a)) {
+        this.saveStore.update((d) => {
+          if (Array.isArray(a['owned'])) d.gadgets.owned = (a['owned'] as unknown[]).map(String);
+          if ('equipped' in a) d.gadgets.equipped = typeof a['equipped'] === 'string' ? a['equipped'] : null;
+        });
+        this.applyGadget();
+      }
+      const g = this.saveStore?.get().gadgets ?? null;
+      return { ok: true, save: g ? { owned: g.owned, equipped: g.equipped } : null, ...(this.player?.gadgetInfo() ?? {}) };
     }
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerCosmetics' && this.player) {

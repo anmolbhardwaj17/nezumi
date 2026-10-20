@@ -5,6 +5,7 @@ import type { Surface } from '../../../systems/noise';
 import type { Climbable } from '../../../systems/climb';
 import type { BalanceLine } from '../../../systems/balance';
 import type { SwingCord } from '../../../systems/swing';
+import type { HookPoint, ZipLine } from '../../../systems/threadLine';
 import type { Practical } from '../../../render/materials';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi } from '../../region';
 import type { Interactable } from '../../../systems/interact';
@@ -42,6 +43,7 @@ import {
   STEP_BOXES,
   REAR_CRATE,
   TIGHT,
+  THREAD,
   STEP_Z,
   WIRE_BELL,
   type Vec3,
@@ -156,9 +158,10 @@ class CourseBuilder {
   }
 
   /** A yellow edge band along the top front edge of a box face (station tops read from rat height). */
-  topBand(min: Vec3, max: Vec3, face: '-z' | '+x' | '-x'): void {
+  topBand(min: Vec3, max: Vec3, face: '-z' | '+z' | '+x' | '-x'): void {
     const y = max[1] - 0.008;
     if (face === '-z') this.mark([(min[0] + max[0]) / 2, y, min[2] - 0.002], [max[0] - min[0], 0.016, 0.004], 'yellow');
+    else if (face === '+z') this.mark([(min[0] + max[0]) / 2, y, max[2] + 0.002], [max[0] - min[0], 0.016, 0.004], 'yellow');
     else if (face === '+x') this.mark([max[0] + 0.002, y, (min[2] + max[2]) / 2], [0.004, 0.016, max[2] - min[2]], 'yellow');
     else this.mark([min[0] - 0.002, y, (min[2] + max[2]) / 2], [0.004, 0.016, max[2] - min[2]], 'yellow');
   }
@@ -622,6 +625,39 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const swingCords: SwingCord[] = [{ id: 'course_cord', pivot: [px, py, pz], length: Cd.length, surface: 'cloth', radius: 0.003, color: 0xc9a46a }];
   for (let d = 0.5; d < Cd.deckB.x0 - Cd.deckA.x1 - 0.01; d += 0.5) b.mark([Cd.deckA.x1 + d, 0.0012, (Cd.z0 + Cd.z1) / 2], [0.015, 0.0024, Cd.z1 - Cd.z0 - 0.1], 'dark');
 
+  // ---- Thread-Line (P3-017): two 0.6 m decks over a 2.5 m gap under a beam with two hooks, and a 4 m zip line from a
+  // 1.2 m platform. The hooks and the line are `hooks` and `zipLines`: the runtime draws them (screw eyes with red tags).
+  const Th = THREAD;
+  b.box([Th.x - Th.half, 0, Th.deckA.z0], [Th.x + Th.half, Th.deck, Th.deckA.z1], painted, { tag: 'hook_deck_a' });
+  b.box([Th.x - Th.half, 0, Th.deckB.z0], [Th.x + Th.half, Th.deck, Th.deckB.z1], painted, { tag: 'hook_deck_b' });
+  b.topBand([Th.x - Th.half, 0, Th.deckA.z0], [Th.x + Th.half, Th.deck, Th.deckA.z1], '+z');
+  b.topBand([Th.x - Th.half, 0, Th.deckB.z0], [Th.x + Th.half, Th.deck, Th.deckB.z1], '-z');
+  b.heightMarks(Th.x - Th.half + 0.02, Th.deckA.z1, [0, 1], Th.deck);
+  b.heightMarks(Th.x - Th.half, Th.deckB.z0 + 0.3, [-1, 0], Th.deck);
+  {
+    const Bm = Th.beam;
+    b.box([Th.x - 0.02, Bm.y, Bm.z0 - 0.02], [Th.x + 0.02, Bm.y + 0.04, Bm.z1 + 0.02], iron, { tag: 'hook_beam' });
+    for (const z of [Bm.z0, Bm.z1]) {
+      b.box([Bm.postX - 0.02, 0, z - 0.02], [Bm.postX + 0.02, Bm.y + 0.04, z + 0.02], iron, { tag: 'hook_post' });
+      b.box([Th.x + 0.02, Bm.y, z - 0.02], [Bm.postX - 0.02, Bm.y + 0.04, z + 0.02], iron, { tag: 'hook_arm' });
+    }
+    for (let d = 0.5; d < Th.deckB.z0 - Th.deckA.z1 - 0.01; d += 0.5) b.mark([Th.x, 0.0012, Th.deckA.z1 + d], [Th.half * 2 - 0.1, 0.0024, 0.015], 'dark');
+  }
+  const hooks: HookPoint[] = Th.hooks.map((h) => ({ id: h.id, point: [Th.x, Th.hookY, h.z] as Vec3, facing: [0, 0] as [number, number] }));
+  const Zp = Th.zip;
+  {
+    const P = Zp.platform;
+    b.box([P.x0, 0, P.z0], [P.x1, P.h, P.z1], painted, { tag: 'zip_platform' });
+    b.heightMarks(P.x0, P.z1 - 0.08, [-1, 0], P.h);
+    b.topBand([P.x0, 0, P.z0], [P.x1, P.h, P.z1], '-x');
+    // The high post stands on the platform's south edge (the line leaves its north face); the low end hooks onto an arm
+    // out from a post east of the line, so the rat dropping off the end flies under it.
+    b.box([Zp.x - 0.02, P.h, Zp.from[2] - 0.04], [Zp.x + 0.02, Zp.from[1] + 0.05, Zp.from[2]], iron, { tag: 'zip_post_high' });
+    b.box([Zp.lowPostX - 0.02, 0, Zp.to[2] - 0.02], [Zp.lowPostX + 0.02, Zp.to[1] + 0.03, Zp.to[2] + 0.02], iron, { tag: 'zip_post_low' });
+    b.box([Zp.x - 0.012, Zp.to[1] - 0.012, Zp.to[2] - 0.015], [Zp.lowPostX - 0.02, Zp.to[1] + 0.018, Zp.to[2] + 0.015], iron, { tag: 'zip_arm' });
+  }
+  const zipLines: ZipLine[] = [{ id: 'course_zip', points: [[...Zp.from], [...Zp.to]], radius: Zp.radius, surface: 'metal', color: 0x9aa1a8 }];
+
   // ---- Guard look up: a steel shelf with boards at 0.7, 1.4 and 2.1 m, the cook's spot 1.0 m in front (a teal ring).
   const Lu = LOOK_UP;
   for (const [x, z] of [[Lu.x0, Lu.z0], [Lu.x1 - 0.03, Lu.z0], [Lu.x0, Lu.z1 - 0.03], [Lu.x1 - 0.03, Lu.z1 - 0.03]] as Array<[number, number]>) {
@@ -665,6 +701,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     { pos: [3.4, 2.4, -4.6] },
     // P2-065: the look up station's rat stands in full light on the 2.1 m shelf (TECH.md "Look up check").
     { pos: [LOOK_UP.rat[0], 2.75, LOOK_UP.rat[2] - 0.45] },
+    // P3-017: the zip line's slide (the deck lamp at x 7.0 lights the hook station).
+    { pos: [7.7, 2.4, 7.6] },
   ];
   for (const lp of lamps) {
     const [x, y, z] = lp.pos;
@@ -762,7 +800,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL },
+    numbers: { SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD },
     bellRings,
   });
 
@@ -776,6 +814,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     poles: coursePoles(),
     balanceLines,
     swingCords,
+    hooks,
+    zipLines,
     interactables,
     onPhysics: (a) => {
       api = a;

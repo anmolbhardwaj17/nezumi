@@ -205,6 +205,40 @@ export const SPOON = { x: 0.1, bowlZ: 11.78, handleZ: 11.42, fulcrumZ: 11.56 } a
 export const CORD = { deckA: { x0: 2.0, x1: 2.8 }, deckB: { x0: 4.6, x1: 6.2 }, z0: 12.4, z1: 13.0, deck: 0.6, pivot: [3.4, 1.5, 12.7] as Vec3, length: 0.6 } as const;
 
 /**
+ * Thread-Line (P3-017) in the strip between the drop tower and the east wall. Hooks: two 0.6 m decks with a 2.5 m gap
+ * between them (deck A z -0.8 to 0.4, deck B z 2.9 to 5.2, room for a landing roll) under a steel beam at 2.0 m on two posts (east of the decks,
+ * so the side view from the west sees the whole swing); two hooks hang from the beam over the gap, each 0.6 m in from a
+ * deck's edge. The rat starts on deck A 0.25 m from its edge facing the gap (north). Zip line: 4 m (10 degrees) from a
+ * post on a 1.2 m platform down to a bracket on a low post; the rat starts on the platform under its high end.
+ */
+export const THREAD = {
+  x: 8.0,
+  half: 0.3,
+  deck: 0.6,
+  deckA: { z0: -0.8, z1: 0.4 },
+  deckB: { z0: 2.9, z1: 5.2 },
+  /** Beam bottom (m) and its posts' x (east of the decks) and z. */
+  beam: { y: 2.0, postX: 8.62, z0: 0.25, z1: 3.05 },
+  /** Hook points: the bottom of each screw eye (the beam bottom less the shank and the eye). */
+  hooks: [
+    { id: 'hook_a', z: 1.0 },
+    { id: 'hook_b', z: 2.3 },
+  ],
+  hookY: 1.943,
+  ratZ: 0.15,
+  zip: {
+    x: 8.55,
+    from: [8.55, 1.72, 5.66] as Vec3,
+    to: [8.55, 1.02, 9.65] as Vec3,
+    radius: 0.0035,
+    platform: { x0: 8.3, x1: 8.8, z0: 5.6, z1: 6.2, h: 1.2 },
+    ratZ: 5.92,
+    /** The low end's bracket: a post east of the line and an arm out to it. */
+    lowPostX: 8.86,
+  },
+} as const;
+
+/**
  * Guard look up (P2-065): a steel shelf with its top board at 2.1 m. The rat stands on the top board 6 cm in from its front
  * edge (`s_look_up`, facing out), so the cook's eye line to it passes over the edge, and the cook's spot (anchor
  * `cook_spot`, facing the shelf) is 1.0 m in front of the rat. The cook is spawned by the move_feel look up run
@@ -459,6 +493,21 @@ export const STATIONS: Station[] = [
     three_quarter: pose([2.8, 1.25, 13.65], [3.75, 0.98, 12.7]),
   },
   {
+    id: 'hook',
+    what: 'Thread-Line: two hooks over a 2.5 m gap between 0.6 m decks',
+    anchor: { pos: [THREAD.x, THREAD.deck, THREAD.ratZ], yaw: N },
+    // Side on from the west (the posts are on the east side) and a high three quarter from behind deck A.
+    side: pose([6.5, 1.25, 1.05], [THREAD.x, 1.2, 1.05]),
+    three_quarter: pose([7.3, 1.45, -0.75], [THREAD.x, 1.1, 1.15]),
+  },
+  {
+    id: 'zip',
+    what: 'Thread-Line: a 4 m zip line at 10 degrees from a 1.2 m platform',
+    anchor: { pos: [THREAD.zip.x, THREAD.zip.platform.h, THREAD.zip.ratZ], yaw: N },
+    side: pose([7.0, 1.2, 6.9], [THREAD.zip.x, 1.15, 6.9]),
+    three_quarter: pose([7.65, 1.75, 5.0], [THREAD.zip.x, 1.15, 6.75]),
+  },
+  {
     id: 'gutter',
     what: 'gutter slide 25 degrees, 2 m',
     anchor: { pos: [SLIDES.gutter.x, SLIDES.top, SLIDES.z0 - SLIDES.block / 2], yaw: N },
@@ -514,6 +563,7 @@ export const STATION_GROUPS: Record<string, string[]> = {
   balance: ['wire', 'rope', 'chopstick', 'pipe'],
   landing_pads: PADS.list.map((p) => p.id),
   slides: ['gutter', 'rail'],
+  thread_line: ['hook', 'zip'],
 };
 
 export const stationIds = (): string[] => STATIONS.map((s) => s.id);

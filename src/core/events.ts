@@ -36,6 +36,8 @@ export interface GameEvents {
   'world:door': { id: string; open: boolean; by: string; pos: Vec3Tuple };
   /** Player verb state machine transition (see actors/player/playerMode.ts). */
   'player:mode': { from: string; to: string; reason: string };
+  /** P3-017: a gadget used (the Thread-Line fired at a hook or a zip line). */
+  'player:gadget': { id: string; kind: 'hook' | 'zip'; target: string };
   /** P2-066: the rat reared up (up true) or dropped back to all fours (false). M01 beat 5 reads it (the pups are spotted reared). */
   'player:rear': { up: boolean };
   /** The rat tucked into (hidden true) or left (false) a hide spot. */
@@ -62,7 +64,7 @@ export interface GameEvents {
   /** A verb was refused (for a prompt or a tutorial hint), for example squeezing while carrying a bulky item. */
   'player:blocked': { verb: string; reason: string };
   /** Interact prompt focus changed (HUD reads this). `id` null means nothing in reach. */
-  'interact:focus': { id: string | null; prompt: string | null; /** World position of the focused spot, for the HUD prompt. */ pos?: Vec3Tuple; /** P2-030: the button the prompt names (default interact; a gnawable shows gnaw). */ action?: 'gnaw' };
+  'interact:focus': { id: string | null; prompt: string | null; /** World position of the focused spot, for the HUD prompt. */ pos?: Vec3Tuple; /** P2-030: the button the prompt names (default interact; a gnawable shows gnaw, P3-017 a Thread-Line hook or zip line the gadget). */ action?: 'gnaw' | 'gadget' };
   'interact:use': { id: string; kind: string };
   'item:pickup': { id: string; itemId?: string; bulky: boolean };
   'item:drop': { id: string; pos: Vec3Tuple };

@@ -823,6 +823,7 @@ The movement rework (P2-049 to P2-109, P2-150, P2-175 to P2-179) in one place: w
 | `perch.ts` | A rat perched on a corner is stepped back onto the top (P2-179). |
 | `balance.ts` (+ `src/systems/balance.ts`) | Balance lines: snap on, step along `lineTop`, sway, leave at an end or by a jump (P2-061). |
 | `swing.ts` (+ `src/systems/swing.ts`, `src/world/swingCordView.ts`) | Cord swing: the pendulum, pump, climb and release (P2-063); the drawn cord bends at the paws. |
+| `threadLine.ts` (+ `src/systems/threadLine.ts`, `src/world/threadLineView.ts`) | Thread-Line gadget (P3-017): hook and zip line choice, the zip slide and sway; a hook swings with the cord swing on a run time cord. |
 | `rear.ts` | Rear up: hold or tap to latch, move input drops it (P2-056). |
 | `noseStop.ts` | Holds the drawn body back at a wall so the snout stays out of it; physics unchanged (P2-150). |
 | `ratGround.ts`, `tailCollide.ts` | Ground rays for feet and tail; tail segment rays against walls. |
@@ -990,6 +991,23 @@ TECH.md "Traversal" (Cord swing, As built P2-063), "Stealth balance" (cord creak
 | `src/world/swingCordView.ts` | `SwingCordView`: each cord a render clock verlet chain pinned at its pivot; held, it runs straight from the pivot to the paws, bends there down to the hind feet and hangs free below; smoothed (centripetal Catmull-Rom) into a fixed tube each frame, a knot at its end. Created by `RegionRuntime.setupPhysics` under the region root, stepped after `player.sync`; `RegionRuntime.addSwingCord` adds one at run time. |
 | `src/world/regions/move_course/` | `CORD`: pivot 0.6 m out from deck A (deck B 1.2 to 2.8 m past it), a gallows beam with its post on the south side; poses `cord_side`, `cord_three_quarter`, `cord_close_side`, `cord_close_three_quarter`. |
 | Tests and scenarios | `swing.test.ts` (pump gain, no gain without, decay, time scale 4, climb, grip geometry, release, sensing), `player.swing.test.ts` (grab from a jump, pump and release at the forward peak, climb and drop), `playerMode.test.ts`; `move_feel` rows `cord_arc`, `cord_decay`, `cord_release_land`, `cord_climb_speed`, `cord_grab`, `cord_double_jump`, `noise_cord_creak` (enforced, `detail.swing` per preset); `move_seq_swing`, `move_seq_swing_close` (sequence `eval` actions stage the rat on the cord). |
+
+### Thread-Line: hook points and zip lines (P3-017)
+
+GAME.md "Chapter 2 systems" (Thread-Line); TECH.md "Traversal" (Thread-Line, As built P3-017), "Stealth balance" (zip whirr). The gadget slot is the save's `gadgets.equipped` (save v5); the hook swing is the cord swing (P2-063) on a cord made at run time.
+
+| Path | What |
+|---|---|
+| `src/systems/threadLine.ts` | `HookPoint` (point, facing, optional reach, surface), `ZipLine` (polyline, radius, surface, `drawn`), `THREAD_DRAW`. `BuiltRegion.hooks`, `BuiltRegion.zipLines`, `VerbContext.hooks`, `zipLines`, `addSwingCord`. |
+| `src/actors/player/threadLine.ts` | Pure rules (`MOVE.thread` in moveTuning.ts): `selectHook` (range, over the paws, in front or overhead, the hook's facing, a clear line by a callback), `selectZip`, `zipAt`/`zipNearest`/`zipLength`, `stepZip` (slope pull less drag, capped at 2.5 m/s, the end), `stepSway` (the body under the moving loop). |
+| `src/actors/player/playerMode.ts` | Mode `zip`; senses `hookGrab`, `zipGrab`, `gadgetRelease`, `zipEnd`; reasons `hook_grab`, `hook_release`, `zip_grab`, `zip_jump`, `zip_drop`, `zip_end`. Ground, air and balance go to `swing` or `zip` when the line catches. |
+| `src/actors/player/player.ts` | `setGadget` (the slot; without the Thread-Line the button does nothing and no prompt shows), `threadStep` (aim, the `gadget` press, the 0.15 s flight, letting go), `hookOn` (the line's length from the paws less a 0.3 m lift off a support, the plane through the hook, `startSwing` with a reel in catch), `zipOn`/`runZip`/`letGoZip` (the loop is a cord whose pivot slides along the line; the swing's drawing, clip and camera framing serve both), `holdThread`/`settleThread`/`dropThread` (the cord joins the live cords once the catch is done; until then the line is drawn taut), `threadLineDraw`, `gadgetInfo`; the throw leans the body toward the hook and fades the swing clip in. The prompt is `interact:focus` with `action: 'gadget'` ("Hook", "Zip line"). |
+| `src/world/threadLineView.ts` | `ThreadLineView`: the hooks (a screw eye on a shank with a red tag), zip lines (unless `drawn: false`), the line in flight or reeling back, the loop on a zip line. Made by `RegionRuntime.setupPhysics` when a region has hooks or zip lines. |
+| `src/world/regionRuntime.ts` | Passes hooks, zip lines and `addSwingCord` (which now makes the cord view on demand) to the player; `applyGadget` puts the save's equipped gadget in the player's slot on spawn and on every save change; `region('gadget')` reads the state, `{owned, equipped}` stages the save (never whitelisted for the autopilot). |
+| `src/ui/hud/hud.ts` | The gadget chip in the status column (icon, name, the gadget button's glyph) while one is equipped; the prompt names the gadget button and an off screen hook's prompt is held at the screen's edge toward it. |
+| `src/meta/save.ts`, `progress.ts`, `rewards.ts` | Save v5 `gadgets.equipped` (owned only; `equippedGadget`); migration moves a gadget an old save had as a cosmetic; a mission's gadget unlock (M18) is owned as a gadget and fills an empty slot (`isGadgetId`). |
+| `src/world/regions/move_course/` | `THREAD`: decks A and B over a 2.5 m gap under a beam with hooks A and B (`s_hook`), a 4 m zip line at 10 degrees from a 1.2 m platform (`s_zip`); poses `hook_side`, `hook_three_quarter`, `zip_side`, `zip_three_quarter`; a lamp over the zip line. |
+| Tests and scenarios | `threadLine.test.ts` (hook selection: range, facing, clear line; zip geometry; the slide speed on 10, 5, 1.5 and 30 degree slopes; time scale 4; the sway), `player.threadLine.test.ts` (locked, the hook grab and let go, jump, the zip slide and its drops), `playerMode.test.ts`, `save.test.ts`, `progress.test.ts`; `move_feel` rows `thread_locked`, `hook_prompt`, `hook_fire_time`, `hook_line_length`, `hook_swing_land`, `zip_speed`, `zip_hang`, `noise_hook_creak`, `noise_zip_whirr` (enforced, `detail.thread` per preset); `move_seq_hook`, `move_seq_zip`. |
 
 ### CCTV camera (P3-010)
 

@@ -15,6 +15,9 @@ import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAng
 import { arcDash, awaySide, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import { hudChip, promptPill } from './parts';
+import { glyphEl } from '../glyphs/draw';
+import { equippedGadget } from '../../meta/save';
+import { unlockName } from '../../meta/rewards';
 
 /** What the HUD reads each frame. Everything is injected so the HUD has no idea about regions or missions. */
 export interface HudSource {
@@ -124,6 +127,9 @@ const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<strin
   return e;
 };
 
+/** P3-017: how far from the screen's edge (px) an off screen hook's prompt is held (the pill sits above this point). */
+const PROMPT_EDGE = 72;
+
 /** Stamina gauge beside the rat (P2-115): arc radius and the box it takes on screen (px). */
 const GAUGE_R = 17;
 const GAUGE_BOX = 46;
@@ -174,7 +180,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const carryChip = el('div', 'hud-carry');
   const buffChip = el('div', 'hud-buff');
   let buffKey = '';
-  status.append(cheeseChip, carryChip, buffChip);
+  // P3-017: the gadget in Haru's slot (owned and equipped): its icon, its name and the button that uses it.
+  const gadgetChip = el('div', 'hud-gadget');
+  let gadgetKey = '';
+  status.append(cheeseChip, carryChip, buffChip, gadgetChip);
 
   // ---- World layer: marker, prompt, rings ------------------------------------------------------
   const marker = el('div', 'hud-marker');
@@ -256,7 +265,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let promptLifted = false;
   let toastLowered = false;
   let pulse = { r: 0, age: 9 };
-  let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' } | null = null;
+  let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' | 'gadget' } | null = null;
   let cheeseUntil = 0;
   let toastUntil = 0;
   let toastHold = false;
@@ -443,6 +452,18 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       buffChip.replaceChildren();
       buffChip.title = buff ? buffText(buff.dish) : '';
       if (buff) buffChip.append(hudChip(src.imageUrl(`icon_dish_${buff.dish}`) ?? src.imageUrl('icon_buff'), `${dishName(buff.dish)} ${buff.grade}`, { cls: 'hud-buff-chip', alt: 'Dish buff' }));
+    }
+    const gs = src.save.get().gadgets;
+    const gadget = equippedGadget(gs);
+    const gk = gadget ? `${gadget}:${glyphs.promptKey}` : '';
+    if (gk !== gadgetKey) {
+      gadgetKey = gk;
+      gadgetChip.replaceChildren();
+      if (gadget) {
+        const chip = hudChip(src.imageUrl(`icon_${gadget}`), unlockName(gadget), { cls: 'hud-gadget-chip', alt: 'Gadget' });
+        chip.append(glyphEl(actionGlyph(glyphs.getBindings(), 'gadget', glyphs.promptDevice, glyphs.padFamily), 24));
+        gadgetChip.append(chip);
+      }
     }
   }
 
@@ -649,11 +670,16 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const carrying = (p as HudPlayer).carrying ?? null;
     let promptAt: { x: number; y: number } | null = null;
     let verb = '';
-    let action: 'interact' | 'gnaw' = 'interact';
+    let action: 'interact' | 'gnaw' | 'gadget' = 'interact';
     if (focus) {
       action = focus.action;
       const pt = projectToScreen(camera, [focus.pos[0], focus.pos[1] + 0.07, focus.pos[2]], w, h);
       if (pt.onScreen) promptAt = pt;
+      // P3-017: a Thread-Line hook is often over the top of the frame: its prompt sits on the screen's edge toward it.
+      else if (focus.action === 'gadget' && !pt.behind) {
+        const e = clampToEdge(pt, w, h, PROMPT_EDGE);
+        promptAt = { x: e.x, y: Math.max(e.y, PROMPT_EDGE) };
+      }
       verb = focus.verb;
     } else if (carrying && (p as HudPlayer).canDrop !== false && ratRect) {
       // "Drop" sits just above the rat's box, never on it.
@@ -838,6 +864,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         cheese: cheeseChip.classList.contains('show') ? cheeseText : null,
         carry: carryChip.textContent,
         buff: buffChip.textContent,
+        gadget: gadgetChip.textContent || null,
         light: gem.dataset['light'] ?? null,
         lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),
         lightLabel: gemLabel.textContent,

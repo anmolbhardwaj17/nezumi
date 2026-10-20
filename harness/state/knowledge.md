@@ -32,6 +32,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Teleports: always `PlayerSystem.place(feet, yaw, pitch?)`. Knock out 1.2 s (`player:knockout`, `RegionRuntime.onKnockout`). Every eased value must reset on a teleport (`CameraRig.snap`, `RatFace.restart`, `FootPlanner.forget`, look clock); `pose()` keeps alpha and anim dt on the step grid (`move_feel_twice`). A respawn starts rested at the anchor pitch. (detail: knowledge_archive.md move-teleport)
 - Health (P3-006): RegionRuntime owns the HealthState, not the player (a new PlayerSystem is built per region). Damage goes through the bus `player:damage {n, source}`; landed damage emits `player:hurt`. Stage with region('damage',{n,source}). A health KO holds 0.5 s (HEALTH.koHold); a fall still holds 1.2 s.
 - Swing cords have no collider and the runtime draws them (SwingCordView); do not draw them in the region. Stage with region('swing', {cord, theta(deg), omega, d, yaw}). Run-time cords: RegionRuntime.addSwingCord plus PlayerSystem.hangOnCord. Swing clip leans the body about 16 deg off the cord at the back peak by design; lower cord uses cordBelowPaws.
+- Thread-Line (P3-017): a hook swing is a run-time SwingCord that joins the live cords only after the catch (`settleThread`); until then ThreadLineView draws the line taut from the paws. A hook fired from a deck needs a lift (MOVE.thread.lift 0.3) or runSwing bounces it to a stop. A zip line is a cord whose pivot slides along the line (`runZip`); onLine() treats swing and zip alike.
 
 ## Physics and Rapier
 - `await initRapier()` before any world, also in vitest (`beforeAll`); scene queries return null until `world.step()` ran once after adding colliders (`addStatics` primes it, P2-155). Step order: controller.step (queues), physics.step, then read. `setFeet` calls `propagateModifiedBodyPositionsToColliders()` so respawned runs are bit exact. vitest hides console.log: throw an Error with the data.
@@ -68,6 +69,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Bake fills and unshadowed lights leak through thin sheet: keep their reach off ducts and pipes.
 - mergeGeometries over `g.toNonIndexed()` copies leaks the copies; dispose them too. Trace leaks with `region('captureStacks')` and `region('geometrySummary')`.
 - flashStats counts smooth signals now (P3-024 fix); use it for any new flicker kind.
+- Swing cords thinner than 2.5 mm cast no shadows. A pale thin line reads blue-grey under the night grade: give it a warm emissive.
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)

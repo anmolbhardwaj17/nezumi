@@ -11320,6 +11320,134 @@
     }
    ],
    "_note": "P2-063 the move_seq_swing run close up (cord_close_side from the north, cord_close_three_quarter from behind deck A): seq_swing_close_<pose>_<n>, the grip: the cord straight down from the beam to between the front paws, bent there and running down the belly to the hind feet, the snout clear of it."
+  },
+  {
+   "name": "move_seq_hook",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "eval": "window.__nezumi.debug.region('gadget', {owned: ['thread_line'], equipped: 'thread_line'})"
+    },
+    {
+     "sequence": "hook",
+     "station": "hook",
+     "frames": 6,
+     "every": 150,
+     "start": 50,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "gadget",
+       "value": true
+      },
+      {
+       "at": 100,
+       "input": "gadget",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P3-017 Thread-Line hook on Weighty at the move_course hook station: the rat has the Thread-Line (a save stage, region('gadget')) and stands on deck A facing the two hooks over the 2.5 m gap; the gadget press fires the line at hook A (0.15 s), then it swings from the hook without input. 6 frames every 150 ms of sim from 0.05 s (seq_hook_<pose>_<n>): 1 the line in flight from the paws toward the hook, 2 the catch (lifted off the deck), 3 to 6 the swing through the bottom and up the far side; the thin pale line runs straight from the hook's screw eye (red tag) to between the front paws, nothing through the body."
+  },
+  {
+   "name": "move_seq_zip",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "eval": "window.__nezumi.debug.region('gadget', {owned: ['thread_line'], equipped: 'thread_line'})"
+    },
+    {
+     "sequence": "zip",
+     "station": "zip",
+     "frames": 6,
+     "every": 300,
+     "start": 100,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "gadget",
+       "value": true
+      },
+      {
+       "at": 100,
+       "input": "gadget",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P3-017 Thread-Line zip line on Weighty at the move_course zip station: the rat has the Thread-Line (a save stage) and stands on the 1.2 m platform under the high end of the 4 m line (10 degrees); the gadget press catches the line and it slides. 6 frames every 300 ms of sim from 0.1 s (seq_zip_<pose>_<n>): 1 the catch, 2 to 6 the slide speeding up to about 2 m/s; the rat hangs under the line from its front paws on a short loop of thread, the body swung a little back while it speeds up, nothing through the line."
   }
  ]
 }

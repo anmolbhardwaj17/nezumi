@@ -1331,6 +1331,142 @@
    "enforced": true
   },
   {
+   "id": "thread_locked",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Thread-Line",
+   "target": "the gadget button does nothing and no hook prompt shows until the Thread-Line is owned",
+   "station": "hook",
+   "measure": "thread_locked",
+   "expect": true,
+   "note": "P3-017: the save has no gadget (a stage); on deck A facing the hooks the gadget is pressed for 0.1 s: no aim, no hook prompt (player focus), no mode change in 0.6 s",
+   "enforced": true
+  },
+  {
+   "id": "hook_prompt",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Thread-Line",
+   "target": "a hook within 3 m, over the paws, in front and with a clear line shows a prompt",
+   "station": "hook",
+   "measure": "hook_prompt",
+   "expect": true,
+   "note": "P3-017: with the Thread-Line on deck A (hook A 1.5 m away, hook B 2.6 m): the aim and the prompt (player focus) are hook A, the near one",
+   "enforced": true
+  },
+  {
+   "id": "hook_fire_time",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Thread-Line",
+   "target": "the line fires in 0.15 s",
+   "station": "hook",
+   "measure": "hook_fire_time",
+   "unit": "s",
+   "range": [
+    0.13,
+    0.17
+   ],
+   "note": "P3-017: from the step the press is read to the hook_grab mode change (s)",
+   "enforced": true
+  },
+  {
+   "id": "hook_line_length",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Thread-Line",
+   "target": "swings from the hook at the line's length (0.4 to 2.0 m)",
+   "station": "hook",
+   "measure": "hook_line_length",
+   "unit": "m",
+   "range": [
+    0.4,
+    2.0
+   ],
+   "note": "P3-017: the held line (pivot to paws) fired from deck A: the hook to the paws less the 0.3 m lift off the deck",
+   "enforced": true
+  },
+  {
+   "id": "hook_swing_land",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Thread-Line",
+   "target": "fired from deck A, pumped and released at the forward peak, lands on deck B across the 2.5 m gap",
+   "station": "hook",
+   "measure": "hook_swing_land",
+   "unit": "m",
+   "range": [
+    0.3,
+    2.0
+   ],
+   "note": "P3-017: on hook A the stick pumps along the swing for 2.0 s, then jump on the step the swing turns back at the next forward peak, the stick let go: the landing feet's z past deck B's near edge (deck B is 2.3 m long; a fall into the gap is not measured)",
+   "enforced": true
+  },
+  {
+   "id": "zip_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Thread-Line",
+   "target": "zip line: slides down at up to 2.5 m/s",
+   "station": "zip",
+   "measure": "zip_speed",
+   "unit": "m/s",
+   "range": [
+    2.4,
+    2.5
+   ],
+   "note": "P3-017: the 4 m line at 10 degrees from the 1.2 m platform: the top slide speed (m/s, read from region('gadget')) before the end drops the rat",
+   "enforced": true
+  },
+  {
+   "id": "zip_hang",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Thread-Line",
+   "target": "zip line: hangs under the line from the paws",
+   "station": "zip",
+   "measure": "zip_hang",
+   "unit": "m",
+   "range": [
+    0.2,
+    0.27
+   ],
+   "note": "P3-017: halfway down the line, the line's height over the feet (the loop 0.12 m plus the paws 0.11 m over the feet)",
+   "enforced": true
+  },
+  {
+   "id": "noise_hook_creak",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "hook line creak 0.5 m",
+   "station": "hook",
+   "measure": "noise_hook_creak",
+   "unit": "m",
+   "range": [
+    0.45,
+    0.55
+   ],
+   "note": "P3-017: the creak on the hook grab (kind climb, no surface), as the cord's",
+   "enforced": true
+  },
+  {
+   "id": "noise_zip_whirr",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "zip whirr 0.6 m",
+   "station": "zip",
+   "measure": "noise_zip_whirr",
+   "unit": "m",
+   "range": [
+    0.55,
+    0.65
+   ],
+   "note": "P3-017: the whirr pulses down the zip line (kind climb, no surface, one every 0.3 s while it slides over 0.3 m/s)",
+   "enforced": true
+  },
+  {
    "id": "slide_speed",
    "preset": "all",
    "section": "Traversal",

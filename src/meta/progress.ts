@@ -1,7 +1,7 @@
 import missionsJson from '../../harness/data/missions.json';
 import type { Grade, SaveData } from './save';
 import { emptyMissionRecord, GRADES } from './save';
-import { isDishId, isShopCosmetic, missionRewards, rankIndex } from './rewards';
+import { isDishId, isGadgetId, isShopCosmetic, missionRewards, rankIndex } from './rewards';
 
 /** Every mission id in missions.json order (M01..M50), core and held back. The runtime TEST mission is not part of the story. */
 export const MISSION_ORDER: readonly string[] = (missionsJson.missions as Array<{ id: string }>).map((m) => m.id);
@@ -133,6 +133,10 @@ export function applyMissionRewards(save: SaveData, missionId: string): RunRewar
     if (isDishId(u)) {
       fresh = !save.dishes.includes(u);
       if (fresh) save.dishes = [...save.dishes, u];
+    } else if (isGadgetId(u)) {
+      // P3-017: a gadget (M18's Thread-Line) is owned in the gadget list and goes in the slot when the slot is empty.
+      fresh = !save.gadgets.owned.includes(u);
+      if (fresh) save.gadgets = { ...save.gadgets, owned: [...save.gadgets.owned, u], equipped: save.gadgets.equipped ?? u };
     } else if (isShopCosmetic(u)) {
       // P2-027: a cosmetic Obaa Miso sells is only unlocked (its shop row opens because its items.json mission is done).
       fresh = !ownsItem(save, u) && !before.some((m) => missionRewards(m).unlocks.includes(u));

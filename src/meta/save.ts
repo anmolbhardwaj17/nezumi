@@ -1,14 +1,14 @@
 import type { CosmeticId, SocketName } from '../actors/rat';
-import { isDishId, isShopCosmetic, missionRewards, movedUnlocks, rankIndex } from './rewards';
+import { isDishId, isGadgetId, isShopCosmetic, missionRewards, movedUnlocks, rankIndex } from './rewards';
 
 /**
- * Save data, version 4 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
- * unlocks and `eventsSeen`, P2-160). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
+ * Save data, version 5 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
+ * unlocks and `eventsSeen`, P2-160; v5 the gadget slot `gadgets.equipped`, P3-017). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
  * Reading always goes through `migrate`, which accepts any older shape (or garbage) and returns a valid current save,
  * so a bad or old save can never crash the game. To change the shape: bump `SAVE_VERSION`, add a step to `MIGRATIONS`,
  * add a test in save.test.ts.
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SAVE_KEY = 'nezumi.save.v1';
 
 export type Grade = 'S' | 'A' | 'B' | 'C';
@@ -31,7 +31,8 @@ export interface SaveData {
   cheese: number;
   missions: Record<string, MissionRecord>;
   cosmetics: { owned: string[]; equipped: Partial<Record<SocketName, CosmeticId>> };
-  gadgets: { owned: string[]; upgrades: Record<string, number> };
+  /** Gadgets owned (items.json `gadgets` ids), the one in Haru's slot (P3-017: owned, or null) and upgrade levels. */
+  gadgets: { owned: string[]; equipped: string | null; upgrades: Record<string, number> };
   /** The dish buff for the next mission, if any. */
   buff: { dish: string; grade: Grade } | null;
   /** Mission last started, for "Continue". */
@@ -63,7 +64,7 @@ export const defaultSave = (): SaveData => ({
   cheese: 0,
   missions: {},
   cosmetics: { owned: [], equipped: {} },
-  gadgets: { owned: [], upgrades: {} },
+  gadgets: { owned: [], equipped: null, upgrades: {} },
   buff: null,
   lastMission: null,
   cardsSeen: [],
@@ -153,8 +154,26 @@ function v3ToV4(raw: Obj): Obj {
   return out;
 }
 
+/**
+ * Version 5 (P3-017) adds the gadget slot: `gadgets.equipped`. Mission rewards used to put a gadget unlock (M18's
+ * Thread-Line) in the cosmetics list: it moves to `gadgets.owned`, and the first owned gadget goes in the slot.
+ */
+function v4ToV5(raw: Obj): Obj {
+  const cosmetics = isObj(raw['cosmetics']) ? { ...raw['cosmetics'] } : { owned: [], equipped: {} };
+  const was = strList(cosmetics['owned']);
+  const gadgets = isObj(raw['gadgets']) ? { ...raw['gadgets'] } : { owned: [], upgrades: {} };
+  const owned = strList(gadgets['owned']);
+  for (const id of was) if (isGadgetId(id) && !owned.includes(id)) owned.push(id);
+  return { ...raw, version: 5, cosmetics: { ...cosmetics, owned: was.filter((id) => !isGadgetId(id)) }, gadgets: { ...gadgets, owned, equipped: owned[0] ?? null } };
+}
+
 /** `MIGRATIONS[n]` upgrades a version n save to n+1. */
-export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4 };
+export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5 };
+
+/** P3-017: the gadget in Haru's slot: the equipped one when it is owned, else null. */
+export function equippedGadget(g: { owned: readonly string[]; equipped: string | null }): string | null {
+  return g.equipped !== null && g.owned.includes(g.equipped) ? g.equipped : null;
+}
 
 function cleanRecord(v: unknown): MissionRecord {
   const d = emptyMissionRecord();
@@ -184,6 +203,8 @@ export function normalizeSave(raw: unknown): SaveData {
   }
   if (isObj(raw['gadgets'])) {
     d.gadgets.owned = strList(raw['gadgets']['owned']);
+    const eq = raw['gadgets']['equipped'];
+    d.gadgets.equipped = typeof eq === 'string' && d.gadgets.owned.includes(eq) ? eq : null;
     const up = raw['gadgets']['upgrades'];
     if (isObj(up)) for (const [id, lvl] of Object.entries(up)) d.gadgets.upgrades[id] = Math.floor(num(lvl, 0));
   }

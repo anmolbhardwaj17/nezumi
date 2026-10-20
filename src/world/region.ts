@@ -23,6 +23,7 @@ import type { Interactable } from '../systems/interact';
 import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
 import type { SwingCord } from '../systems/swing';
+import type { HookPoint, ZipLine } from '../systems/threadLine';
 import type { HideSpot } from '../systems/hide';
 import type { SfxId } from '../assets/ids.generated';
 import type { ReverbSpace } from '../audio/reverb';
@@ -187,6 +188,19 @@ export interface BuiltRegion {
    * swing's arc clear and the runtime draws the cord (`world/swingCordView.ts`); do not draw it in the region too.
    */
   swingCords?: SwingCord[];
+  /**
+   * Thread-Line hook points (P3-017, `systems/threadLine.ts`): a point, the way it faces and an optional reach. Once Haru
+   * owns the Thread-Line, a hook within 3 m, over him, in front and with a clear line shows a prompt; `gadget` fires the
+   * line and he swings from it as on a cord (0.4 to 2.0 m). Keep the swing's arc clear. The runtime draws the hook (a
+   * screw eye with a red tag); the region draws what it hangs from.
+   */
+  hooks?: HookPoint[];
+  /**
+   * Thread-Line zip lines (P3-017): a polyline at least 5 degrees down (a laundry line, a cable). `gadget` under it or on
+   * its high end hangs Haru 0.12 m under it and he slides down at up to 2.5 m/s. No collider; keep the 0.4 m under it
+   * clear. The runtime draws the line unless `drawn` is false (the region draws its posts or brackets).
+   */
+  zipLines?: ZipLine[];
   squeezeGaps?: SqueezeGap[];
   /** Places the rat can hide (under cloth, in a bag, behind cans). Data only until the hide verb lands in P2. */
   hideSpots?: HideSpot[];

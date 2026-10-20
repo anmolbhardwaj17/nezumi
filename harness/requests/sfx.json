@@ -3825,6 +3825,19 @@
       ],
       "priority": 2,
       "created": "2026-10-20T06:23:57.105Z"
+    },
+    {
+      "id": "sfx_thread_line_whirr",
+      "desc": "a tiny loop of fishing line sliding fast down a taut steel cable: a thin continuous whirr and hiss, small, close, dry, seamless loop",
+      "prompt": null,
+      "duration_s": 2,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M18"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T07:41:30.762Z"
     }
   ]
 }

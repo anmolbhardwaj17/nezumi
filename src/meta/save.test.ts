@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COSMETIC_MAKERS } from '../actors/rat';
-import { defaultSave, migrate, normalizeSave, SAVE_KEY, SAVE_VERSION, SaveStore } from './save';
+import { defaultSave, equippedGadget, migrate, normalizeSave, SAVE_KEY, SAVE_VERSION, SaveStore } from './save';
 
 class MemStorage {
   data = new Map<string, string>();
@@ -16,6 +16,20 @@ class MemStorage {
 }
 
 describe('save migration', () => {
+  it('v4 to v5 (P3-017) adds the gadget slot: a gadget a mission put in the cosmetics moves to the gadgets and goes in the slot', () => {
+    const v4 = { version: 4, cheese: 5, missions: {}, cosmetics: { owned: ['chain', 'thread_line'], equipped: { neck: 'chain' } }, gadgets: { owned: [], upgrades: {} } };
+    const r = migrate(v4);
+    expect(r.from).toBe(4);
+    expect(r.save.cosmetics.owned).toEqual(['chain']);
+    expect(r.save.gadgets).toEqual({ owned: ['thread_line'], equipped: 'thread_line', upgrades: {} });
+    const none = migrate({ version: 4, cosmetics: { owned: [], equipped: {} }, gadgets: { owned: [], upgrades: {} } });
+    expect(none.save.gadgets.equipped).toBeNull();
+    // The slot only holds an owned gadget.
+    expect(normalizeSave({ gadgets: { owned: [], equipped: 'thread_line' } }).gadgets.equipped).toBeNull();
+    expect(normalizeSave({ gadgets: { owned: ['thread_line'], equipped: 'thread_line' } }).gadgets.equipped).toBe('thread_line');
+    expect(equippedGadget({ owned: ['thread_line'], equipped: 'magnet_charm' })).toBeNull();
+  });
+
   it('turns the unversioned v0 shape into v1', () => {
     const r = migrate({ cheese: 12, completed: ['M01', 'M02', 'M01'], equipped: { eyes: 'sunglasses', head: 'not_a_hat' } });
     expect(r.from).toBe(0);

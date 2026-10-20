@@ -8,6 +8,7 @@ import type { HideSpot } from '../../systems/hide';
 import type { PropWorld } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import type { SwingCord } from '../../systems/swing';
+import type { HookPoint, ZipLine } from '../../systems/threadLine';
 import type { WaterSample } from '../../systems/water';
 
 /** Everything in the world the player verbs act on. Built by the region runtime from the built region. */
@@ -20,6 +21,11 @@ export interface VerbContext {
   balanceLines?: readonly BalanceLine[];
   /** Swing cords (P2-063): grabbed in the air, pumped and let go of. A live list: a gadget may add one at run time. */
   swingCords?: readonly SwingCord[];
+  /** P3-017: adds a swing cord at run time (the Thread-Line's line to a hook, its loop on a zip line); returns the remover. */
+  addSwingCord?: (c: SwingCord) => () => void;
+  /** P3-017: the region's Thread-Line hook points and zip lines (`BuiltRegion.hooks`, `zipLines`). */
+  hooks?: readonly HookPoint[];
+  zipLines?: readonly ZipLine[];
   squeezeGaps: readonly SqueezeGap[];
   gnawables: readonly Gnawable[];
   /** Fixed interactables from the region (levers, delivery spots). Pickups come from `props`. */

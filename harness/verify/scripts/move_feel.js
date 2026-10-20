@@ -1263,6 +1263,131 @@ await measure('swing', async () => {
   det[DEFAULT_PRESET].rows = rows(V);
 });
 
+// ---- Thread-Line (P3-017, GAME.md "Chapter 2 systems", TECH.md "Traversal" Thread-Line): the hook station (two hooks
+// over a 2.5 m gap between 0.6 m decks, the rat on deck A facing them) and the 4 m zip line from a 1.2 m platform. Built and
+// tuned on Weighty (the default, its numbers are the rows); Balanced and Snappy run the same and are reported in
+// detail.thread. The gadget is a stage (`region('gadget', {owned, equipped})` sets the save: setup, like a respawn); every
+// move is debug input only, the numbers come from the probe and the read only `region('gadget')` and `region('swing')`.
+const gadgetNow = () => D.region('gadget');
+const giveThread = (on) => D.region('gadget', on ? { owned: ['thread_line'], equipped: 'thread_line' } : { owned: [], equipped: null });
+const HOOK_DECK_B = 2.9;
+const ZIP_LINE = { from: [8.55, 1.72, 5.66], to: [8.55, 1.02, 9.65] };
+const zipLineY = (z) => ZIP_LINE.from[1] + ((ZIP_LINE.to[1] - ZIP_LINE.from[1]) * (z - ZIP_LINE.from[2])) / (ZIP_LINE.to[2] - ZIP_LINE.from[2]);
+async function threadRows(O, det) {
+  // Locked: without the gadget, on deck A facing the hooks, a press does nothing and no hook prompt shows.
+  giveThread(false);
+  let lockAim = false;
+  let lockFocus = false;
+  const lk = await stepRun('s_hook', (p, t) => {
+    D.input('gadget', t < 0.1);
+    if (gadgetNow().aim) lockAim = true;
+    if (typeof p.focus === 'string' && p.focus.startsWith('hook:')) lockFocus = true;
+    return false;
+  }, 0.6, { camera: false });
+  O.thread_locked = !lockAim && !lockFocus && lk.modes.length === 0 && player().mode === 'ground';
+  det.locked = { aim: lockAim, focus: lockFocus, modes: lk.modes.map((m) => `${m.to}:${m.reason}`) };
+  giveThread(true);
+  // The hook: the prompt shows over hook A (the near one), a press fires the line; on the hook the stick pumps for 2.0 s,
+  // then jump at the next forward peak with the stick let go. Where the feet land, from deck B's near edge (+z).
+  let pressT = null;
+  let prompt = null;
+  let held = null;
+  let grabT = null;
+  let lastW = 0;
+  let released = null;
+  let at = null;
+  const hr = await stepRun('s_hook', (p, t) => {
+    if (pressT === null) {
+      prompt = { aim: gadgetNow().aim, focus: p.focus };
+      D.input('gadget', true);
+      pressT = t;
+      return false;
+    }
+    if (t > pressT + 0.05) D.input('gadget', false);
+    const sw = swingNow();
+    if (released === null) {
+      if (!sw) return false;
+      if (grabT === null) {
+        grabT = t;
+        held = gadgetNow().holding;
+      }
+      if (t - grabT < 2.0 || !(lastW > 0 && sw.omega <= 0 && sw.theta > 0)) {
+        D.input('move', stickToward([0, Math.abs(sw.omega) < 0.05 ? 1 : Math.sign(sw.omega)]));
+        lastW = sw.omega;
+        return false;
+      }
+      D.input('move', [0, 0]);
+      D.input('jump', true);
+      released = t;
+      at = { theta: sw.theta, arc: sw.arc };
+      return false;
+    }
+    if (t > released + 0.15) D.input('jump', false);
+    return p.mode === 'ground' && p.grounded;
+  }, 8.0, { camera: false });
+  const grab = hr.modes.find((m) => m.reason === 'hook_grab');
+  const off = hr.modes.find((m) => m.reason === 'swing_jump');
+  const land = off ? hr.samples.find((x) => x.t > off.t && x.grounded) : null;
+  O.hook_fire_time = grab && pressT !== null ? grab.t - hr.t0 - pressT : null;
+  O.hook_line_length = held ? held.len : null;
+  O.hook_prompt = !!(prompt && prompt.aim && prompt.aim.id === 'hook_a' && prompt.focus === 'hook:hook_a');
+  O.hook_swing_land = land && land.feet[1] > 0.5 ? land.feet[2] - HOOK_DECK_B : null;
+  const cr = grab ? hr.noises.find((e) => e.kind === 'climb' && Math.abs(e.t - grab.t) <= DT * 1.5) : null;
+  O.noise_hook_creak = cr ? cr.radius : null;
+  det.hook = { prompt, fire: r4(O.hook_fire_time), held, release: at ? { t: r4(released), theta: r4(at.theta), arc: r4(at.arc) } : null, land: land ? land.feet.map(r4) : null, kind: hr.summary.landings.map((l) => l.kind), modes: hr.modes.map((m) => `${r4(m.t - hr.t0)} ${m.to}:${m.reason}`) };
+  // The zip line: on the platform under its high end, a press; the slide's top speed, how far the feet hang under the
+  // line halfway down, the whirr, and the drop at the end with the speed.
+  let top = 0;
+  let hang = null;
+  let zPress = null;
+  const zr = await stepRun('s_zip', (p, t) => {
+    if (zPress === null) {
+      D.input('gadget', true);
+      zPress = t;
+      return false;
+    }
+    if (t > zPress + 0.05) D.input('gadget', false);
+    const z = gadgetNow().zip;
+    if (z) {
+      top = Math.max(top, z.speed);
+      if (hang === null && p.pos[2] >= (ZIP_LINE.from[2] + ZIP_LINE.to[2]) / 2) hang = zipLineY(p.pos[2]) - p.pos[1];
+    }
+    return p.mode === 'ground' && p.grounded && t > zPress + 0.5;
+  }, 6.0, { camera: false });
+  const zg = zr.modes.find((m) => m.reason === 'zip_grab');
+  const ze = zr.modes.find((m) => m.reason === 'zip_end');
+  O.zip_speed = zg && ze ? top : null;
+  O.zip_hang = hang;
+  const wh = zr.noises.filter((e) => e.kind === 'climb' && zg && e.t > zg.t + 1e-6);
+  O.noise_zip_whirr = wh.length > 0 ? Math.max(...wh.map((e) => e.radius)) : null;
+  const a1 = ze ? zr.samples.find((x) => x.t > ze.t + 1e-6) : null;
+  det.zip = { top: r4(top), hang: r4(hang), whirrs: wh.length, drop: a1 ? { vel: a1.vel.map(r4), feet: a1.feet.map(r4) } : null, land: zr.summary.landings.map((l) => l.kind), modes: zr.modes.map((m) => `${r4(m.t - zr.t0)} ${m.to}:${m.reason}`) };
+  giveThread(false);
+}
+const THREAD_KEYS = ['thread_locked', 'hook_prompt', 'hook_fire_time', 'hook_line_length', 'hook_swing_land', 'noise_hook_creak', 'zip_speed', 'zip_hang', 'noise_zip_whirr'];
+await measure('thread', async () => {
+  const det = (detail.thread = { [DEFAULT_PRESET]: {} });
+  try {
+    await threadRows(V, det[DEFAULT_PRESET]);
+    const rows = (O) => Object.fromEntries(THREAD_KEYS.map((k) => [k, typeof O[k] === 'number' ? r4(O[k]) : O[k]]));
+    for (const name of ['weighty', 'balanced', 'snappy']) {
+      if (name === DEFAULT_PRESET) continue;
+      if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+      const O = {};
+      det[name] = {};
+      try {
+        await threadRows(O, det[name]);
+      } finally {
+        D.region('movePreset', { name: DEFAULT_PRESET });
+      }
+      det[name].rows = rows(O);
+    }
+    det[DEFAULT_PRESET].rows = rows(V);
+  } finally {
+    giveThread(false);
+  }
+});
+
 // ---- Camera follow (P2-059, TECH.md "Camera (platformer follow)", Anmol 2026-10-09). No look input anywhere here but
 // the look nudge: the 90 degree offset is set with the debug aim (`cameraAim keep` moves only the target yaw, never the
 // move reference).

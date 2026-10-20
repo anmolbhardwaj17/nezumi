@@ -20,6 +20,8 @@ export interface SwingCord {
   radius?: number;
   /** Drawn colour (hex), default a tan rope. */
   color?: number;
+  /** Drawn glow (emissive hex, P3-017): a thin fishing line still reads against a dark wall. Default none. */
+  glow?: number;
 }
 
 export const CORD_DRAW = { radius: 0.003, color: 0xb59a72 } as const;

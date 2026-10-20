@@ -22,6 +22,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - STYLE: "Scale and camera".
 - Health, damage and the knocked out flow (P3-006): ARCH "Player health and the knocked out flow (P3-006)"; GAME "Chapter 2 systems"; source `src/systems/health.ts`, the damage API in `src/world/regionRuntime.ts` (`damagePlayer`, bus `player:damage`), HUD pips in `src/ui/hud/hud.ts`; scenario `health_knockout`.
 - Cord swing (P2-063): ARCH "Cord swing (P2-063)"; TECH "Traversal" (Cord swing, As built P2-063); source `src/actors/player/swing.ts`, `src/systems/swing.ts`, `src/world/swingCordView.ts`; scenarios `move_feel` (cord rows), `move_seq_swing`.
+- Thread-Line gadget (P3-017): ARCH "Thread-Line: hook points and zip lines (P3-017)"; TECH "Traversal" (Thread-Line, As built P3-017); GAME "Chapter 2 systems"; source `src/actors/player/threadLine.ts`, `src/systems/threadLine.ts`, `src/world/threadLineView.ts`; scenarios `move_feel` (thread rows), `move_seq_hook`, `move_seq_zip`.
 - Source: `src/actors/player/moveTuning.ts`, `motion.ts`, `player.ts`, `verbs.ts`, `playerMode.ts`, `ledge.ts`, `balance.ts` (and `src/systems/balance.ts`, P2-061), `rear.ts`, `cameraRig.ts`, `cameraFollow.ts`, `src/render/occluderDither.ts`, `src/debug/moveMetrics.ts`, `src/world/regions/move_course/layout.ts`; targets `harness/verify/move_targets.json`; scripts `move_feel.js`, `camera_walls.js`, `camera_walkoff.js`, `camera_chest.js`, `teleport_pose.js`, `tight_spaces.js`.
 
 ## Physics and squeeze

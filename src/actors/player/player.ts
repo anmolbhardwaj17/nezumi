@@ -41,6 +41,8 @@ import { stepCarry, type WaterSample } from '../../systems/water';
 import { kickable, kickMotion, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
 import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
 import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
+import { selectHook, selectZip, stepSway as stepZipSway, stepZip, THREAD_LINE, zipAt, type HookAim, type ThreadAim, type ZipAim, type ZipSlide } from './threadLine';
+import { THREAD_DRAW, type ZipLine } from '../../systems/threadLine';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -49,6 +51,9 @@ export const PLAYER_SPEED = MOVE.speed;
 export const CARRY_SPEED_MUL = MOVE.carryMul;
 /** P2-030: the HUD prompt of a gnawable (a pseudo interactable at the bite point; the HUD draws the gnaw button). */
 const gnawFocus = (g: Gnawable, prompt: string): Interactable => ({ id: `gnaw:${g.id}`, kind: 'generic', pos: g.pos, radius: g.reach ?? 0.13, prompt });
+/** P3-017: the Thread-Line's prompt over the hook it aims at ("Hook") or where its loop would catch a zip line ("Zip line"). */
+const threadFocus = (a: ThreadAim): Interactable =>
+  a.kind === 'hook' ? { id: `hook:${a.hook.id}`, kind: 'generic', pos: a.hook.point, radius: 0, prompt: 'Hook' } : { id: `zip:${a.line.id}`, kind: 'generic', pos: a.at, radius: 0, prompt: 'Zip line' };
 
 /** rad/s the body turns on its own in a verb (a landing roll along its run, gnaw toward the bite point). */
 const VERB_TURN_RATE = MOVE.verbTurnRate;
@@ -401,11 +406,27 @@ export class PlayerSystem {
    * angle and grip of the step before (the render interpolates the body's tilt between them), and whether the last step
    * asked to let go at the bottom. `cordLock`: the cord just let go of, not taken again for `MOVE.swing.lock` s.
    */
-  private swinging: { s: SwingState; from: Vec3Tuple; c: number; prevTheta: number; drop: boolean } | null = null;
+  private swinging: { s: SwingState; from: Vec3Tuple; c: number; prevTheta: number; drop: boolean; catchT?: number; p0?: number } | null = null;
   private cordLock: { id: string; t: number } | null = null;
   /** The drawn swing tilt (rad, + forward) and the swing clip's time (s), eased back to upright after a release. */
   private swingPitch = 0;
   private swingClipT = 0;
+  /**
+   * P3-017 Thread-Line: the gadget equipped (and owned; `setGadget`), a press used once; what it would fire at now (the
+   * prompt); the line in flight (`t` s of `MOVE.thread.fire`); the line holding the rat (a hook's, or the loop on a zip
+   * line: a swing cord made at run time and its remover); the slide down a zip line (`dir` +1 when downhill is along the
+   * line, the whirr's clock, `end` when it ran out or hit something).
+   */
+  private gadget: string | null = null;
+  private gadgetFresh = true;
+  private threadAim: ThreadAim | null = null;
+  private threadFire: { aim: ThreadAim; t: number } | null = null;
+  private threadHold: { cord: SwingCord; remove: () => void; kind: 'hook' | 'zip'; pending: boolean } | null = null;
+  private zipping: { line: ZipLine; z: ZipSlide; dir: number; whirrT: number; end: boolean } | null = null;
+  /** The drawn line reeling back after a let go (render clock): toward the paws from `to`, `k` 1 to 0. */
+  private threadBack: { to: Vec3Tuple; k: number } | null = null;
+  /** The paws on the last drawn pose (between the front paws), while a line is in flight or reeling back. */
+  private pawsNow: Vec3Tuple | null = null;
   /** The held cord's grip for the cord view (world m, from the last drawn pose): paws, hind feet, or null. */
   private gripNow: { id: string; paws: Vec3Tuple; feet: Vec3Tuple; d: number } | null = null;
   private gnawing: Gnawable | null = null;
@@ -791,6 +812,8 @@ export class PlayerSystem {
       sense.swingEntry = cordHit !== null;
     }
     if (this.mode === 'swing') sense.swingDrop = (this.swinging?.drop ?? true) || stunned;
+    // P3-017: the Thread-Line (once owned): what it aims at, the line in flight, `gadget` letting go of a held line.
+    this.threadStep(dt, feet, stunned, sense);
     const facingVec = forwardOf(this.facing);
     // P3-002: a wall met in the air (flown into, or the stick pushing into it) opens the kick window; a press inside
     // it kicks off the wall (before the double jump). A press with a kickable wall close ahead along the flight is kept
@@ -945,6 +968,9 @@ export class PlayerSystem {
         this.runSwing(dt, pump, climb);
         break;
       }
+      case 'zip':
+        this.runZip(dt);
+        break;
     }
 
     this.bufferT = Math.max(0, this.bufferT - dt);
@@ -959,7 +985,8 @@ export class PlayerSystem {
       const g = this.gnawing;
       const pct = Math.min(99, Math.floor((this.gnawProgress.get(g.id)?.amount ?? 0) * 20) * 5);
       this.setFocus(gnawFocus(g, `Gnaw ${pct}%`), 'gnaw');
-    } else if (this.focusId !== null) this.setFocus(null);
+    } else if (this.threadAim && this.mode === 'air') this.setFocus(threadFocus(this.threadAim), 'gadget');
+    else if (this.focusId !== null) this.setFocus(null);
   }
 
   private blockedTimer = 0;
@@ -1249,7 +1276,7 @@ export class PlayerSystem {
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason });
     // The double jump comes back with support: landing, a ledge grab, a climb, a cord (not a jump off a wall).
-    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance' || r.mode === 'swing') this.airJumps = 1;
+    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance' || r.mode === 'swing' || r.mode === 'zip') this.airJumps = 1;
     if (r.mode !== 'balance') {
       this.balancing = null;
       this.balanceStep = { off: 0, end: false, turn: 0 };
@@ -1530,7 +1557,21 @@ export class PlayerSystem {
         break;
       case 'swing_jump':
       case 'swing_drop':
+      case 'hook_release':
         this.letGoCord(r.reason === 'swing_jump', s.feet);
+        break;
+      case 'hook_grab':
+      case 'zip_grab': {
+        const aim = this.threadFire?.aim ?? null;
+        this.threadFire = null;
+        if (aim?.kind === 'hook') this.hookOn(aim, s.feet);
+        else if (aim?.kind === 'zip') this.zipOn(aim, s.feet);
+        break;
+      }
+      case 'zip_jump':
+      case 'zip_drop':
+      case 'zip_end':
+        this.letGoZip(r.reason === 'zip_jump', s.feet);
         break;
       case 'balance_off': {
         // The stick held across the line: a little hop off to that side (P2-061), the line locked for a moment.
@@ -1553,7 +1594,10 @@ export class PlayerSystem {
       default:
         break;
     }
-    if (this.mode !== 'swing') this.swinging = null;
+    if (this.mode !== 'swing' && this.mode !== 'zip') this.swinging = null;
+    if (this.mode !== 'zip') this.zipping = null;
+    // P3-017: a Thread-Line held only while on it (any other way off lets go of it).
+    if (this.threadHold && !this.swinging) this.dropThread();
   }
 
   /**
@@ -1690,8 +1734,15 @@ export class PlayerSystem {
       const room = Math.max(0, (2 * S.g * (Math.cos(theta) - Math.cos(S.maxArc))) / len);
       omega = Math.sign(omega) * Math.sqrt(room);
     }
-    this.swinging = { s: { cord: h.cord, yaw, theta, omega, d, scale: sc, dropT: 0 }, from: [...feet], c: 0, prevTheta: theta, drop: false };
-    this.facing = yaw;
+    this.startSwing({ cord: h.cord, yaw, theta, omega, d, scale: sc, dropT: 0 }, feet, S.catch);
+    this.creak();
+  }
+
+  /** Onto a cord's swing (a grab, a hook's line, a zip line's loop): the feet ease from where they are over `catchT` s. */
+  private startSwing(st: SwingState, feet: Vec3Tuple, catchT: number): void {
+    // The drawn tilt eases from where it is (a Thread-Line throw has already leaned the body toward its hook).
+    this.swinging = { s: st, from: [...feet], c: 0, prevTheta: st.theta, drop: false, catchT, p0: this.swingPitch };
+    this.facing = st.yaw;
     this.turnRate = 0;
     this.vel = [0, 0];
     this.kick = [0, 0];
@@ -1700,7 +1751,6 @@ export class PlayerSystem {
     this.animator.clips.stop('flip');
     this.reachFor(null);
     this.noseBack = this.noseBackPrev = this.drawnBack = 0;
-    this.creak();
   }
 
   /** The cord creaks (P2-065 "Other move noises": `MOVE_NOISE.cordCreak`, no surface: the knot on the beam). */
@@ -1718,6 +1768,14 @@ export class PlayerSystem {
     if (!sw) return;
     const st = sw.s;
     const v = jump ? releaseVelocity(st) : feetVelocity(st.yaw, st.theta, st.omega, st.d, st.scale);
+    this.launch(v, feet, jump, st.cord.surface);
+    this.cordLock = { id: st.cord.id, t: MOVE.swing.lock };
+    // P3-017: a Thread-Line's line reels back to the paws.
+    if (this.threadHold) this.dropThread();
+  }
+
+  /** Into the air off a cord or a line with velocity `v` (world m/s): a jump (its sound and noise on `surface`) or a drop. */
+  private launch(v: Vec3Tuple, feet: Vec3Tuple, jump: boolean, surface: Surface): void {
     this.vel = [v[0], v[2]];
     this.controller.setVerticalSpeed(v[1]);
     const h = Math.hypot(v[0], v[2]);
@@ -1732,10 +1790,9 @@ export class PlayerSystem {
     this.fallSpeed = 0;
     this.airSprint = false;
     this.airJumps = 1;
-    this.cordLock = { id: st.cord.id, t: MOVE.swing.lock };
     if (jump) {
       this.sfx('sfx_rat_jump');
-      this.noise('jump', actionRadius('jump', st.cord.surface, this.tuning.noiseMul));
+      this.noise('jump', actionRadius('jump', surface, this.tuning.noiseMul));
     }
   }
 
@@ -1780,7 +1837,8 @@ export class PlayerSystem {
       }
     }
     if (r.turned) this.creak();
-    sw.c = Math.min(1, sw.c + dt / MOVE.swing.catch);
+    sw.c = Math.min(1, sw.c + dt / (sw.catchT ?? MOVE.swing.catch));
+    if (sw.c >= 1) this.settleThread();
     const k = smooth(sw.c);
     const f = sw.from;
     this.controller.driveTo(f[0] + (target[0] - f[0]) * k, f[1] + (target[1] - f[1]) * k, f[2] + (target[2] - f[2]) * k);
@@ -1827,6 +1885,283 @@ export class PlayerSystem {
   /** The held cord's grip from the last drawn pose (P2-063, the cord view bends the cord there), or null. */
   cordGrip(): { id: string; paws: Vec3Tuple; feet: Vec3Tuple; d: number } | null {
     return this.gripNow;
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Thread-Line (P3-017, GAME.md "Chapter 2 systems")
+
+  /**
+   * The gadget in Haru's slot (the save's equipped gadget, if owned), or null. Without the Thread-Line the `gadget` button
+   * does nothing and no hook or zip line prompt shows.
+   */
+  setGadget(id: string | null): void {
+    this.gadget = id;
+    if (id !== THREAD_LINE) {
+      this.threadAim = null;
+      this.threadFire = null;
+    }
+  }
+
+  get equippedGadget(): string | null {
+    return this.gadget;
+  }
+
+  /** The line's flight test: nothing solid between `a` and `b` (3 cm short of `b`, the hook's own beam). */
+  private lineClear(a: Vec3Tuple, b: Vec3Tuple): boolean {
+    const d: Vec3Tuple = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const L = Math.hypot(d[0], d[1], d[2]);
+    if (L < 0.04) return true;
+    return this.physics.raycastWorld({ x: a[0], y: a[1], z: a[2] }, { x: d[0] / L, y: d[1] / L, z: d[2] / L }, L - 0.03) === null;
+  }
+
+  /** The swing angle of a line from the rat's middle to `p` along the facing (rad, - when `p` is ahead, as a cord's theta). */
+  private lineLean(p: Vec3Tuple): number {
+    const f = this.cur;
+    const [fx, fz] = forwardOf(this.facing);
+    const along = (f.x - p[0]) * fx + (f.z - p[2]) * fz;
+    return Math.atan2(along, Math.max(0.05, p[1] - f.y - 0.045 * this.model.params.scale));
+  }
+
+  /** Where the paws reach up from (world m): over the feet by the swing clip's grip height. */
+  private pawsReach(feet: Vec3Tuple): Vec3Tuple {
+    return [feet[0], feet[1] + GRIP.y * this.model.params.scale, feet[2]];
+  }
+
+  /**
+   * Per step, sensing (P3-017): what the Thread-Line aims at (the nearer of a hook and a zip line), a fresh `gadget` press
+   * fires the line at it (it flies `MOVE.thread.fire` s, then `hookGrab` or `zipGrab` takes the rat onto it), and on a
+   * held line the press lets go (`gadgetRelease`). The line in flight is dropped when the rat leaves the free modes or is
+   * stunned.
+   */
+  private threadStep(dt: number, feet: Vec3Tuple, stunned: boolean, sense: ReturnType<typeof noSense>): void {
+    if (!this.input.pressed('gadget')) this.gadgetFresh = true;
+    const press = this.input.pressed('gadget') && this.gadgetFresh && this.gadget === THREAD_LINE;
+    if (press) this.gadgetFresh = false;
+    const free = this.mode === 'ground' || this.mode === 'air' || this.mode === 'balance';
+    if (press && this.threadHold && (this.mode === 'swing' || this.mode === 'zip')) sense.gadgetRelease = true;
+    if (this.mode === 'zip') sense.zipEnd = (this.zipping?.end ?? true) || stunned;
+    const w = this.ctx;
+    const armed = this.gadget === THREAD_LINE && w !== null && free && !stunned && this.threadFire === null;
+    this.threadAim = null;
+    if (armed && ((w.hooks?.length ?? 0) > 0 || (w.zipLines?.length ?? 0) > 0)) {
+      const paws = this.pawsReach(feet);
+      const clear = (a: Vec3Tuple, b: Vec3Tuple): boolean => this.lineClear(a, b);
+      const hook = selectHook(w.hooks ?? [], paws, this.facing, clear);
+      const zip = selectZip(w.zipLines ?? [], paws, clear);
+      const zd = zip ? Math.hypot(zip.at[0] - paws[0], zip.at[1] - paws[1], zip.at[2] - paws[2]) : Infinity;
+      this.threadAim = hook && hook.dist <= zd ? hook : zip;
+    }
+    if (press && this.threadAim) {
+      this.threadFire = { aim: this.threadAim, t: 0 };
+      this.threadBack = null;
+      this.sfx('sfx_thread_line_fire');
+      this.ctx?.bus.emit('player:gadget', { id: THREAD_LINE, kind: this.threadAim.kind, target: this.threadAim.kind === 'hook' ? this.threadAim.hook.id : this.threadAim.line.id });
+    }
+    const f = this.threadFire;
+    if (!f) return;
+    if (!free || stunned) {
+      this.threadFire = null;
+      return;
+    }
+    f.t += dt;
+    if (f.t >= MOVE.thread.fire - 1e-9) {
+      sense.hookGrab = f.aim.kind === 'hook';
+      sense.zipGrab = f.aim.kind === 'zip';
+    }
+  }
+
+  /**
+   * Holds the rat on a Thread-Line cord. While the line reels him in (the catch ease) it is drawn taut from the paws to
+   * the hook (`threadLineDraw`); once he hangs from it the cord joins the region's live cords (`settleThread`), so the cord
+   * view draws it bending at the paws.
+   */
+  private holdThread(cord: SwingCord, kind: 'hook' | 'zip'): void {
+    this.dropThread();
+    this.threadHold = { cord, remove: (): void => undefined, kind, pending: true };
+  }
+
+  /** The catch is done: the held line becomes a drawn cord. */
+  private settleThread(): void {
+    const h = this.threadHold;
+    if (!h || !h.pending) return;
+    h.pending = false;
+    h.remove = this.ctx?.addSwingCord?.(h.cord) ?? ((): void => undefined);
+  }
+
+  /** Lets go of the Thread-Line: its cord goes and the drawn line reels back to the paws from where it held. */
+  private dropThread(): void {
+    const h = this.threadHold;
+    if (!h) return;
+    this.threadHold = null;
+    h.remove();
+    if (h.kind === 'zip') this.sfx('sfx_thread_line_whirr', 'stop');
+    this.threadBack = { to: [...h.cord.pivot], k: 1 };
+  }
+
+  /**
+   * The line reached the hook (P3-017): Haru swings from it as on a cord (P2-063) at the line's length. The swing's plane
+   * runs through the rat and the hook (the rat's run when it is right under it), the angle is where the body is, the run
+   * along the plane (and a fall along the arc) becomes the swing, capped at the full arc. A hook farther than the line's
+   * length reels the rat in at `MOVE.thread.reel` m/s (the catch ease takes that long). The line creaks.
+   */
+  private hookOn(aim: HookAim, feet: Vec3Tuple): void {
+    const S = MOVE.swing;
+    const sc = this.model.params.scale;
+    const p = aim.hook.point;
+    // The line's length: from the hook to the paws where the rat is now (its feet stay put), less the lift off a support.
+    const T = MOVE.thread;
+    const reach = Math.hypot(p[0] - feet[0], p[1] - feet[1], p[2] - feet[2]) - GRIP.y * sc;
+    const d = Math.min(T.lenMax, Math.max(T.lenMin, reach - (this.mode === 'air' ? 0 : T.lift)));
+    const cord: SwingCord = { id: `thread:${aim.hook.id}`, pivot: [...p], length: d + S.endKeep, surface: aim.hook.surface ?? 'metal', radius: THREAD_DRAW.radius, color: THREAD_DRAW.color, glow: THREAD_DRAW.glow };
+    this.holdThread(cord, 'hook');
+    const mid: Vec3Tuple = [feet[0], feet[1] + 0.045 * sc, feet[2]];
+    const ox = mid[0] - p[0];
+    const oz = mid[2] - p[2];
+    const oh = Math.hypot(ox, oz);
+    const v = Math.hypot(this.vel[0], this.vel[1]);
+    const yaw = oh > 0.1 ? Math.atan2(-ox, -oz) : v > 0.2 ? Math.atan2(this.vel[0], this.vel[1]) : this.facing;
+    const [fx, fz] = swingForward(yaw);
+    const along = ox * fx + oz * fz;
+    const theta = Math.max(-S.maxArc, Math.min(S.maxArc, Math.atan2(along, Math.max(0.05, p[1] - mid[1]))));
+    const len = pendulumLength(d, sc);
+    const vy = this.mode === 'air' ? this.controller.verticalSpeed : 0;
+    let omega = ((this.vel[0] * fx + this.vel[1] * fz) * Math.cos(theta) + vy * Math.sin(theta)) / len;
+    if (swingArc(theta, omega, len) > S.maxArc) {
+      const room = Math.max(0, (2 * S.g * (Math.cos(theta) - Math.cos(S.maxArc))) / len);
+      omega = Math.sign(omega) * Math.sqrt(room);
+    }
+    const o = feetOffset(yaw, theta, d, sc);
+    const gap = Math.hypot(p[0] + o[0] - feet[0], p[1] + o[1] - feet[1], p[2] + o[2] - feet[2]);
+    this.startSwing({ cord, yaw, theta, omega, d, scale: sc, dropT: 0 }, feet, Math.max(S.catch, gap / MOVE.thread.reel));
+    this.creak();
+  }
+
+  /**
+   * The loop caught the zip line (P3-017): Haru hangs `MOVE.thread.zip.thread` m under it from his paws (pulled up to it
+   * at `reel` m/s), facing down the line, and slides; the run along the line's downhill way carries in (never uphill).
+   * The loop is a cord whose pivot slides along the line (`runZip`), so the body hangs and sways as on a cord.
+   */
+  private zipOn(aim: ZipAim, feet: Vec3Tuple): void {
+    const S = MOVE.swing;
+    const Z = MOVE.thread.zip;
+    const sc = this.model.params.scale;
+    const t = zipAt(aim.line, aim.s).t;
+    const dir = t[1] <= 0 ? 1 : -1;
+    const hx = t[0] * dir;
+    const hz = t[2] * dir;
+    const yaw = Math.hypot(hx, hz) > 1e-6 ? Math.atan2(hx, hz) : this.facing;
+    const run = this.vel[0] * hx + this.vel[1] * hz;
+    const cord: SwingCord = { id: `zip:${aim.line.id}`, pivot: [...aim.at], length: Z.thread + S.endKeep, surface: aim.line.surface, radius: THREAD_DRAW.radius, color: THREAD_DRAW.color, glow: THREAD_DRAW.glow };
+    this.holdThread(cord, 'zip');
+    this.zipping = { line: aim.line, z: { s: aim.s, v: dir * Math.min(Z.max, Math.max(0, run)) }, dir, whirrT: MOVE_NOISE.zipEvery, end: false };
+    const o = feetOffset(yaw, 0, Z.thread, sc);
+    const gap = Math.hypot(aim.at[0] + o[0] - feet[0], aim.at[1] + o[1] - feet[1], aim.at[2] + o[2] - feet[2]);
+    this.startSwing({ cord, yaw, theta: 0, omega: 0, d: Z.thread, scale: sc, dropT: 0 }, feet, Math.max(S.catch, gap / MOVE.thread.reel));
+    this.sfx('sfx_thread_line_zip');
+    this.sfx('sfx_thread_line_whirr', 'start');
+  }
+
+  /**
+   * On a zip line (P3-017): the slide steps (`stepZip`), the loop (the cord's pivot) moves with it, the body sways under
+   * it from the slide's pull and hangs from the paws; the feet are driven onto that (eased in from the grab, like the
+   * swing). Something solid in the way ends the slide (the rat drops off). The line whirrs while it moves.
+   */
+  private runZip(dt: number): void {
+    const zp = this.zipping;
+    const sw = this.swinging;
+    if (!zp || !sw) {
+      this.controller.step(dt, 0, 0);
+      return;
+    }
+    const st = sw.s;
+    sw.prevTheta = st.theta;
+    const r = stepZip(zp.z, zp.line, dt);
+    const at = zipAt(zp.line, zp.z.s);
+    const h = Math.hypot(at.t[0], at.t[2]);
+    if (h > 1e-6) st.yaw = Math.atan2(at.t[0] * zp.dir, at.t[2] * zp.dir);
+    stepZipSway(st, pendulumLength(st.d, st.scale), r.accel * zp.dir * h, dt);
+    const pv = st.cord.pivot;
+    pv[0] = at.p[0];
+    pv[1] = at.p[1];
+    pv[2] = at.p[2];
+    const sc = st.scale;
+    const o = feetOffset(st.yaw, st.theta, st.d, sc);
+    const target: Vec3Tuple = [pv[0] + o[0], pv[1] + o[1], pv[2] + o[2]];
+    let blocked = false;
+    if (sw.c >= 1) {
+      const cur = this.controller.feetPosition();
+      const mx = target[0] - cur[0];
+      const my = target[1] - cur[1];
+      const mz = target[2] - cur[2];
+      const m = Math.hypot(mx, my, mz);
+      if (m > 1e-5) blocked = this.physics.raycastWorld({ x: cur[0], y: cur[1] + 0.045 * sc, z: cur[2] }, { x: mx / m, y: my / m, z: mz / m }, m + 0.03 * sc) !== null;
+    }
+    zp.end = r.end || blocked;
+    zp.whirrT += dt;
+    if (Math.abs(zp.z.v) > 0.3 && zp.whirrT >= MOVE_NOISE.zipEvery - 1e-9) {
+      zp.whirrT = 0;
+      this.noise('climb', MOVE_NOISE.zipWhirr * this.tuning.noiseMul);
+    }
+    if (blocked) return;
+    sw.c = Math.min(1, sw.c + dt / (sw.catchT ?? MOVE.swing.catch));
+    if (sw.c >= 1) this.settleThread();
+    const k = smooth(sw.c);
+    const f = sw.from;
+    this.controller.driveTo(f[0] + (target[0] - f[0]) * k, f[1] + (target[1] - f[1]) * k, f[2] + (target[2] - f[2]) * k);
+    this.facing = st.yaw;
+    this.turnRate = 0;
+    this.surface = zp.line.surface;
+  }
+
+  /** Off a zip line (P3-017): the slide's speed along the line plus the body's sway, plus the jump's lift for a jump. */
+  private letGoZip(jump: boolean, feet: Vec3Tuple): void {
+    const zp = this.zipping;
+    const sw = this.swinging;
+    if (zp && sw) {
+      const st = sw.s;
+      const t = zipAt(zp.line, zp.z.s).t;
+      const fv = feetVelocity(st.yaw, st.theta, st.omega, st.d, st.scale);
+      const v = zp.z.v;
+      this.launch([t[0] * v + fv[0], t[1] * v + fv[1] + (jump ? MOVE.swing.releaseUp : 0), t[2] * v + fv[2]], feet, jump, zp.line.surface);
+    }
+    this.zipping = null;
+    this.dropThread();
+  }
+
+  /**
+   * The Thread-Line drawn this frame (render only, `world/threadLineView.ts`): the line in flight (from the paws toward
+   * the hook or the zip line, `k` of the way), reeling back after a let go, or null. While it holds the rat the line is a
+   * swing cord (the cord view draws it); `loop` is where the loop rides a zip line, with the line's direction there.
+   */
+  threadLineDraw(): { from: Vec3Tuple; to: Vec3Tuple; loop: { at: Vec3Tuple; dir: Vec3Tuple } | null } | null {
+    const zp = this.mode === 'zip' ? this.zipping : null;
+    const loop = zp && this.threadHold ? { at: [...this.threadHold.cord.pivot] as Vec3Tuple, dir: zipAt(zp.line, zp.z.s).t } : null;
+    const from = this.pawsNow;
+    const f = this.threadFire;
+    if (f && from) {
+      const goal = f.aim.kind === 'hook' ? f.aim.hook.point : f.aim.at;
+      const k = Math.min(1, Math.max(0, (f.t + this.alpha * (1 / 60)) / MOVE.thread.fire));
+      return { from, to: [from[0] + (goal[0] - from[0]) * k, from[1] + (goal[1] - from[1]) * k, from[2] + (goal[2] - from[2]) * k], loop };
+    }
+    const h = this.threadHold;
+    if (h?.pending && from) return { from, to: [...h.cord.pivot], loop };
+    const b = this.threadBack;
+    if (b && from) return { from, to: [from[0] + (b.to[0] - from[0]) * b.k, from[1] + (b.to[1] - from[1]) * b.k, from[2] + (b.to[2] - from[2]) * b.k], loop };
+    return loop ? { from: loop.at, to: loop.at, loop } : null;
+  }
+
+  /** Debug read (P3-017): the gadget, what it aims at, the line in flight, the line held and the slide down a zip line. */
+  gadgetInfo(): Record<string, unknown> {
+    const r = (x: number): number => Math.round(x * 10000) / 10000;
+    const a = this.threadAim;
+    const zp = this.mode === 'zip' ? this.zipping : null;
+    return {
+      gadget: this.gadget,
+      aim: a ? (a.kind === 'hook' ? { kind: 'hook', id: a.hook.id, dist: r(a.dist), len: r(a.len) } : { kind: 'zip', id: a.line.id, s: r(a.s) }) : null,
+      firing: this.threadFire ? { kind: this.threadFire.aim.kind, t: r(this.threadFire.t) } : null,
+      holding: this.threadHold ? { kind: this.threadHold.kind, cord: this.threadHold.cord.id, len: r(this.swinging?.s.d ?? this.threadHold.cord.length - MOVE.swing.endKeep), pivot: this.threadHold.cord.pivot.map(r) } : null,
+      zip: zp ? { line: zp.line.id, s: r(zp.z.s), v: r(zp.z.v), speed: r(Math.abs(zp.z.v)), theta: r(((this.swinging?.s.theta ?? 0) * 180) / Math.PI) } : null,
+    };
   }
 
   /**
@@ -2073,7 +2408,7 @@ export class PlayerSystem {
     return this.hiding?.spot.id === h.id ? { ...i, prompt: 'Leave' } : i;
   }
 
-  private setFocus(f: Interactable | null, action?: 'gnaw'): void {
+  private setFocus(f: Interactable | null, action?: 'gnaw' | 'gadget'): void {
     const id = f?.id ?? null;
     const prompt = f?.prompt ?? null;
     if (id === this.focusId && prompt === this.focusPrompt) return;
@@ -2089,6 +2424,8 @@ export class PlayerSystem {
     // While carrying, the prompt for dropping shows when nothing else is in reach. P2-030: with nothing to use in reach, a
     // gnawable in reach shows the Gnaw prompt (the gnaw button's glyph): a player sees where the teeth work.
     if (!focus && this.gnawSeen && this.mode === 'ground') this.setFocus(gnawFocus(this.gnawSeen, 'Gnaw'), 'gnaw');
+    // P3-017: with nothing to use in reach, the Thread-Line's hook or zip line in reach shows its prompt (the gadget button).
+    else if (!focus && this.threadAim) this.setFocus(threadFocus(this.threadAim), 'gadget');
     else this.setFocus(focus);
     if (this.input.pressed('interact') && this.interactFresh && !this.interactSpent) {
       this.interactFresh = false;
@@ -2418,8 +2755,9 @@ export class PlayerSystem {
       case 'hang':
       case 'mantle':
       case 'climb':
-      // P2-063: hanging on a cord is the climb gait under the swing clip (as in the clip lab).
+      // P2-063: hanging on a cord is the climb gait under the swing clip (as in the clip lab); under a zip line too (P3-017).
       case 'swing':
+      case 'zip':
         return 'climb';
       case 'squeeze':
         return 'sneak';
@@ -2451,7 +2789,7 @@ export class PlayerSystem {
     }
     this.object.rotation.y = this.facing;
     const driven = this.mode === 'climb' || this.mode === 'squeeze' || this.mode === 'hang' || this.mode === 'mantle';
-    const onCord = this.mode === 'swing';
+    const onCord = this.onLine();
     // Flatten while squeezing, tilt the body onto the wall while climbing.
     const dtv = animDt > 0 ? animDt : 1 / 60;
     this.flatten += ((this.mode === 'squeeze' ? 1 : 0) - this.flatten) * (1 - Math.exp(-14 * dtv));
@@ -2473,9 +2811,16 @@ export class PlayerSystem {
     }
     // P2-063: on a cord the whole body tilts with the swing about its feet point (so the paws stay on the cord), eased in
     // over the grab's catch; after a release it eases back upright.
-    const sw = this.mode === 'swing' ? this.swinging : null;
-    if (sw) this.swingPitch = (sw.prevTheta + (sw.s.theta - sw.prevTheta) * this.alpha) * smooth(sw.c);
-    else if (this.swingPitch !== 0) {
+    const sw = this.onLine() ? this.swinging : null;
+    const fire = this.threadFire;
+    if (sw) {
+      const p0 = sw.p0 ?? 0;
+      this.swingPitch = p0 + (sw.prevTheta + (sw.s.theta - sw.prevTheta) * this.alpha - p0) * smooth(sw.c);
+    } else if (fire && fire.aim.kind === 'hook') {
+      // P3-017: throwing the line the body leans toward the hook, eased in over the line's flight.
+      const k = Math.min(1, (fire.t + this.alpha / 60) / MOVE.thread.fire);
+      this.swingPitch = this.lineLean(fire.aim.hook.point) * smooth(k);
+    } else if (this.swingPitch !== 0) {
       this.swingPitch *= Math.exp(-dtv / 0.06);
       if (Math.abs(this.swingPitch) < 1e-3) this.swingPitch = 0;
     }
@@ -2519,6 +2864,12 @@ export class PlayerSystem {
       }
       this.animator.update(animDt, motion(animDt));
       this.gripNow = this.readGrip();
+      // P3-017: the Thread-Line in flight or reeling back runs from the paws; the reel back takes 0.12 s.
+      this.pawsNow = this.threadFire || this.threadBack || this.threadHold?.pending ? this.readPaws() : null;
+      if (this.threadBack) {
+        this.threadBack.k -= animDt / 0.12;
+        if (this.threadBack.k <= 0) this.threadBack = null;
+      }
       this.foleyPlants();
       this.measureTip(animDt);
       // The step's hold back was found with the last frame's head; a head that whipped round since (a Snappy turn) can
@@ -2542,7 +2893,13 @@ export class PlayerSystem {
    * its rest pose. The time moves the short way round its 1.2 s loop at no more than 3 clip seconds a second.
    */
   private swingClipTime(dt: number): number | null {
-    const sw = this.mode === 'swing' ? this.swinging : null;
+    // P3-017: throwing the Thread-Line the rat already reaches up into the hanging pose (still), so the line it catches
+    // runs from paws held over the head.
+    if (this.threadFire && !this.onLine()) {
+      this.swingClipT = 0;
+      return 0;
+    }
+    const sw = this.onLine() ? this.swinging : null;
     if (!sw) return null;
     const st = sw.s;
     const len = pendulumLength(st.d, st.scale);
@@ -2556,7 +2913,7 @@ export class PlayerSystem {
 
   /** P2-063: the held cord's grip on the drawn pose: the paws (between the front paws) and the hind feet (between the toes). */
   private readGrip(): { id: string; paws: Vec3Tuple; feet: Vec3Tuple; d: number } | null {
-    const sw = this.mode === 'swing' ? this.swinging : null;
+    const sw = this.onLine() ? this.swinging : null;
     if (!sw) return null;
     const m = this.model;
     const a = m.bone('pawL').getWorldPosition(this.gripA);
@@ -2571,6 +2928,18 @@ export class PlayerSystem {
     const lo = cordBelowPaws([pl.x, pl.y, pl.z], [tl.x, tl.y, tl.z], m.params.scale);
     const fw = o.localToWorld(this.gripC.set(...lo));
     return { id: sw.s.cord.id, paws, feet: [fw.x, fw.y, fw.z], d: sw.s.d };
+  }
+
+  /** Between the front paws on the drawn pose (world m). */
+  private readPaws(): Vec3Tuple {
+    const a = this.model.bone('pawL').getWorldPosition(this.gripA);
+    const b = this.model.bone('pawR').getWorldPosition(this.gripB);
+    return [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2];
+  }
+
+  /** Hanging from a line: a cord or a hook's line (swing), or a zip line (P3-017). */
+  private onLine(): boolean {
+    return this.mode === 'swing' || this.mode === 'zip';
   }
 
   private readonly gripA = new THREE.Vector3();
@@ -2661,7 +3030,7 @@ export class PlayerSystem {
     let feet = hw > 0 ? this.camFeet.set(feetIn.x + this.hangCamN[0] * HANG_CAM.out * hw, feetIn.y - HANG_CAM.drop * hw, feetIn.z + this.hangCamN[1] * HANG_CAM.out * hw) : feetIn;
     // P2-063: on a cord the camera frames the swing, not the swinging feet: a point between the bottom of the arc and the
     // feet (`SWING_CAM`), so the view stays steady while the rat swings across it.
-    const sw = this.mode === 'swing' ? this.swinging : null;
+    const sw = this.onLine() ? this.swinging : null;
     if (sw) {
       const p = sw.s.cord.pivot;
       const by = p[1] - (sw.s.d + GRIP.y * sw.s.scale);
@@ -2914,6 +3283,13 @@ export class PlayerSystem {
     this.swingPitch = 0;
     this.swingClipT = 0;
     this.gripNow = null;
+    // P3-017: a teleport lets go of the Thread-Line (no reel back) and drops a line in flight.
+    this.dropThread();
+    this.zipping = null;
+    this.threadFire = null;
+    this.threadAim = null;
+    this.threadBack = null;
+    this.pawsNow = null;
     this.mantleClimb = null;
     this.mantleLedge = null;
     this.reachLedge = null;
@@ -3100,6 +3476,9 @@ export class PlayerSystem {
 
   /** `keepModel` leaves the rat's model (its materials and so its shader programs) for the caller to dispose later (P2-076). */
   dispose(o: { keepModel?: boolean } = {}): void {
+    // P3-017: a rat taken away mid zip stops the whirr loop (the region's cords go with the region).
+    if (this.threadHold?.kind === 'zip') this.sfx('sfx_thread_line_whirr', 'stop');
+    this.threadHold = null;
     this.unlisten?.();
     this.unlisten = null;
     this.physics.removeRat(this.controller);

@@ -76,6 +76,9 @@ export const MOVE_NOISE = {
   slide: 1.2,
   slideEvery: 0.25,
   cordCreak: 0.5,
+  /** P3-017: the Thread-Line's loop whirring down a zip line, one pulse every `zipEvery` s while it slides (no surface). */
+  zipWhirr: 0.6,
+  zipEvery: 0.3,
   balanceStep: 0.5,
   climbPerSec: 0.5,
   climbEvery: 1.0,

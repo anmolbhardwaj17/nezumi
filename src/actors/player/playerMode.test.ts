@@ -158,3 +158,27 @@ describe('player mode: swing (P2-063)', () => {
     expect(step('swing', { jumpPressed: true, swingDrop: true })).toBe('air:swing_jump');
   });
 });
+
+describe('player mode: Thread-Line (P3-017)', () => {
+  it('the line reaching a hook takes the rat onto it from the ground, the air or a balance line, before anything else', () => {
+    expect(step('ground', { grounded: true, hookGrab: true })).toBe('swing:hook_grab');
+    expect(step('ground', { grounded: true, hookGrab: true, jumpPressed: true, gnawHeld: true, gnawTarget: true })).toBe('swing:hook_grab');
+    expect(step('air', { hookGrab: true, ledge: true, grounded: true })).toBe('swing:hook_grab');
+    expect(step('balance', { hookGrab: true, jumpPressed: true })).toBe('swing:hook_grab');
+    expect(step('hang', { hookGrab: true })).toBe('hang:stay');
+  });
+  it('on a hook the gadget lets go (after a jump and the drop at the bottom)', () => {
+    expect(step('swing', { gadgetRelease: true })).toBe('air:hook_release');
+    expect(step('swing', { gadgetRelease: true, jumpPressed: true })).toBe('air:swing_jump');
+  });
+  it('a zip line: caught from the ground, the air or a balance line; jump, the gadget or its end drops off', () => {
+    expect(step('ground', { grounded: true, zipGrab: true })).toBe('zip:zip_grab');
+    expect(step('air', { zipGrab: true })).toBe('zip:zip_grab');
+    expect(step('balance', { zipGrab: true })).toBe('zip:zip_grab');
+    expect(step('zip', {})).toBe('zip:stay');
+    expect(step('zip', { grounded: true })).toBe('zip:stay');
+    expect(step('zip', { jumpPressed: true, gadgetRelease: true, zipEnd: true })).toBe('air:zip_jump');
+    expect(step('zip', { gadgetRelease: true, zipEnd: true })).toBe('air:zip_drop');
+    expect(step('zip', { zipEnd: true })).toBe('air:zip_end');
+  });
+});

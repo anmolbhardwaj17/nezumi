@@ -144,6 +144,15 @@ describe('applyRun rewards (P2-017)', () => {
     expect(applyRun(defaultSave(), run({ missionId: 'TEST' })).rewards).toEqual({ unlocked: [], rankUp: null });
   });
 
+  it('P3-017: M18 gives the Thread-Line as a gadget (owned and in the empty slot), not a cosmetic', () => {
+    const s = defaultSave();
+    const r = applyMissionRewards(s, 'M18');
+    expect(r.unlocked).toContain('thread_line');
+    expect(s.gadgets.owned).toEqual(['thread_line']);
+    expect(s.gadgets.equipped).toBe('thread_line');
+    expect(s.cosmetics.owned).not.toContain('thread_line');
+  });
+
   it('a side job played before its core twin still gives the unlock, and the core mission then adds nothing', () => {
     const m03 = applyRun(defaultSave(), run({ missionId: 'M03' }));
     expect(m03.rewards.unlocked).toEqual(['cheese_rind_ramen']);

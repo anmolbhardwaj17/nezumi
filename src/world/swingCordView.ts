@@ -72,12 +72,15 @@ class CordRope {
     this.mesh = new THREE.Mesh(this.geo, material);
     this.mesh.name = `swing_cord:${cord.id}`;
     this.mesh.frustumCulled = false;
-    this.mesh.castShadow = true;
-    this.mesh.receiveShadow = true;
     const r = cord.radius ?? CORD_DRAW.radius;
+    // P3-017: a line thinner than 2.5 mm (the Thread-Line's fishing line) neither casts nor takes shadows: on a tube that
+    // thin the shadow map only speckles it dark.
+    const shadows = r >= 0.0025;
+    this.mesh.castShadow = shadows;
+    this.mesh.receiveShadow = shadows;
     this.knot = new THREE.Mesh(new THREE.SphereGeometry(r * 2.8, 8, 6), material);
     this.knot.name = `swing_cord_knot:${cord.id}`;
-    this.knot.castShadow = true;
+    this.knot.castShadow = shadows;
     this.build();
   }
 
@@ -239,18 +242,19 @@ class CordRope {
 export class SwingCordView {
   readonly object = new THREE.Group();
   private readonly ropes = new Map<string, CordRope>();
-  private readonly materials = new Map<number, THREE.Material>();
+  private readonly materials = new Map<string, THREE.Material>();
 
   constructor(cords: readonly SwingCord[] = []) {
     this.object.name = 'swing_cords';
     for (const c of cords) this.add(c);
   }
 
-  private materialFor(color: number): THREE.Material {
-    let m = this.materials.get(color);
+  private materialFor(color: number, glow = 0): THREE.Material {
+    const key = `${color}:${glow}`;
+    let m = this.materials.get(key);
     if (!m) {
-      m = new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0 });
-      this.materials.set(color, m);
+      m = new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, emissive: glow });
+      this.materials.set(key, m);
     }
     return m;
   }
@@ -258,7 +262,7 @@ export class SwingCordView {
   /** Draws a cord (a region's, or one made at run time). Replaces a cord of the same id. */
   add(c: SwingCord): void {
     this.remove(c.id);
-    const rope = new CordRope(c, this.materialFor(c.color ?? CORD_DRAW.color));
+    const rope = new CordRope(c, this.materialFor(c.color ?? CORD_DRAW.color, c.glow ?? 0));
     this.ropes.set(c.id, rope);
     this.object.add(rope.mesh, rope.knot);
   }

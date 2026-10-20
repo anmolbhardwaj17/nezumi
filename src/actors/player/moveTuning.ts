@@ -132,6 +132,31 @@ export const MOVE = {
     lock: 0.35,
     creakArc: (15 * Math.PI) / 180,
   },
+  /**
+   * Thread-Line (P3-017, GAME.md "Chapter 2 systems"; the same in every preset). Hooks: a prompt for a hook within
+   * `range` m of the paws (or its own reach), at least `minAbove` m over them, in front (the way to it within `front` rad
+   * of the facing; one closer than `overhead` m across counts from any facing) and with a clear line. `gadget` fires the
+   * line: it flies `fire` s, then Haru swings from the hook as on a cord (`MOVE.swing`), the line `lenMin` to `lenMax` m
+   * long (a hook farther away reels him in at `reel` m/s; fired from the floor or a balance line it also lifts him `lift`
+   * m up the line, so the swing's arc clears what he stood on); jump lets go with the swing rules, `gadget` drops off.
+   * Zip lines: `gadget` with a line within `zip.reach` m across and `zip.up` m over the paws (under it, or standing on
+   * its high end) hangs him `zip.thread` m under it (the paws to the line), pulled up at `reel`; he slides with the
+   * slope's pull (`zip.g` times the sine) less `zip.drag`, at most `zip.max` m/s, and the line's last `zip.end` m drops
+   * him off with the speed. Jump drops off with `MOVE.swing.releaseUp` m/s up, `gadget` without. Hanging, the body sways
+   * along the slide (a pendulum under the moving loop, `zip.sway` damping 1/s).
+   */
+  thread: {
+    range: 3.0,
+    minAbove: 0.15,
+    front: (70 * Math.PI) / 180,
+    overhead: 0.3,
+    fire: 0.15,
+    lenMin: 0.4,
+    lenMax: 2.0,
+    reel: 4.0,
+    lift: 0.3,
+    zip: { reach: 0.35, up: 2.0, thread: 0.12, g: 9.81, drag: 0.35, max: 2.5, end: 0.25, sway: 3.0 },
+  },
   /** `state().player.speedFx` (0 to 1): 0 at `from` m/s, 1 at `full` m/s and above, eased with `tau` s. */
   speedFx: { from: 1.4, full: 2.2, tau: 0.12 },
 } as const;
