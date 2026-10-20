@@ -289,6 +289,19 @@ export class RegionRuntime {
     this.game.bus.on('player:damage', (e) => {
       this.damagePlayer(e.n, e.source);
     });
+    // P3-022: a fight on the bus keeps the HUD pips up until its last fight ends (or a mission start or restart).
+    this.game.bus.on('fight:start', (e) => {
+      this.fightIds.add(e.id);
+      this.setFight(true);
+    });
+    this.game.bus.on('fight:end', (e) => {
+      if (this.fightIds.delete(e.id) && this.fightIds.size === 0) this.setFight(false);
+    });
+    this.game.bus.on('mission:event', (e) => {
+      if (e.type !== 'start' && e.type !== 'restart') return;
+      if (this.fightIds.size > 0) this.setFight(false);
+      this.fightIds.clear();
+    });
     // P2B-015: no footsteps while a cutscene plays (a cutscene may load regions, so the flag lives here, not on the player).
     this.game.bus.on('cutscene:start', () => {
       this.cutscenePlaying = true;
@@ -1395,6 +1408,8 @@ export class RegionRuntime {
   private readonly health: HealthState = newHealth();
   /** P3-006: a fight is on (the HUD shows the pips even when full). Set by the fight systems; debug `region('health', {fight})`. */
   private fighting = false;
+  /** P3-022: the fights on now (`fight:start` ids not ended yet). */
+  private readonly fightIds = new Set<string>();
 
   /**
    * P3-006 damage API: `n` pips for `source`, through the health model (ignored in the invulnerable window, while knocked out
@@ -2955,6 +2970,27 @@ export class RegionRuntime {
       const before = this.health.pips;
       this.game.bus.emit('player:damage', { n, source });
       return { ...this.healthFacts(), lost: before - this.health.pips, knockedOut: this.player?.snapshot().knockedOut ?? false };
+    }
+    if (cmd === 'fight') {
+      // P3-022 staging: emits the fight or rival chase bus events as the combat systems will. {on: true|false, kind:
+      // 'fight' (default) | 'chase', id (default 'debug'), foes (default 1), by, outcome (fight: won, fled, lost, abort;
+      // chase: won, escaped, lost, abort; default fled / escaped)}. Returns the fights on now and the HUD fight flag.
+      const kind = a['kind'] === 'chase' ? 'chase' : 'fight';
+      const id = typeof a['id'] === 'string' ? a['id'] : 'debug';
+      const by = typeof a['by'] === 'string' ? a['by'] : 'debug';
+      const outcome = typeof a['outcome'] === 'string' ? a['outcome'] : null;
+      if (kind === 'fight') {
+        if (a['on'] === true) this.game.bus.emit('fight:start', { id, foes: typeof a['foes'] === 'number' ? a['foes'] : 1, by });
+        else if (a['on'] === false) {
+          const o = outcome === 'won' || outcome === 'lost' || outcome === 'abort' ? outcome : 'fled';
+          this.game.bus.emit('fight:end', { id, outcome: o });
+        }
+      } else if (a['on'] === true) this.game.bus.emit('chase:start', { id, by });
+      else if (a['on'] === false) {
+        const o = outcome === 'won' || outcome === 'lost' || outcome === 'abort' ? outcome : 'escaped';
+        this.game.bus.emit('chase:end', { id, outcome: o });
+      }
+      return { fights: [...this.fightIds], fight: this.fighting };
     }
     if (cmd === 'health') {
       // P3-006: reads the health; `fight` true/false keeps the HUD pips up as in a fight; `refill` true fills them.

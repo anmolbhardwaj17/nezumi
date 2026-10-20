@@ -14,7 +14,15 @@
  * | hidden        | 1 back in 3 s  | 0 (a 4 s tail)   | 0 out in 3 s    |
  *
  * "hidden" is the way back after an alert or a chase (the guards lost the rat): it holds while they search and until one
- * notices the rat again. Ramps are linear in gain, from the gain at the moment of the change, over the row's time.
+ * notices the rat again.
+ *
+ * P3-022: two combat states sit above the AI moods, driven by bus events (`fight:start`/`fight:end`,
+ * `chase:start`/`chase:end`, see `combat`): "fight" (the fight loop `mus_rat_fight` on the fight layer in 0.5 s, the bed
+ * out) and "rival_chase" (the rival chase loop `mus_ambush_chase` on the chase layer in 0.6 s). Each holds COMBAT_TAIL
+ * (4 s) after its last fight or chase ended, then the director goes on to "hidden" (the bed back in 3 s, the fight layer
+ * out in 3 s, the 4 s tension tail). A fight beats a rival chase. A win (`fight:end` won, `chase:end` won or escaped)
+ * plays the win stinger, a knock out in a fight or by damage the knock out stinger. In a region with its own bed
+ * (`REGION_BEDS`: pachinko, gadoshita) the mission bed is that, else the chapter's. Ramps are linear in gain, from the gain at the moment of the change, over the row's time.
  * A layer that enters while the bed loops starts with its playhead on the bed's bar grid (offset = time since the bed's bar
  * 1, modulo the layer's loop), so its bar lines fall on the bed's; a new bed (a scene change) starts at bar 1.
  *
@@ -25,15 +33,46 @@
 import { STEM_SPECS, barSeconds, isStemId, stingerSeconds, STINGER_IDS, type StingerKind } from './placeholderMusic';
 
 export type MusicScene = 'none' | 'title' | 'den' | 'mission' | 'cooking' | 'results' | 'cutscene' | 'flashback';
-export type MusicLayer = 'bed' | 'tension' | 'chase';
-export const MUSIC_LAYERS: readonly MusicLayer[] = ['bed', 'tension', 'chase'];
-export type MusicMood = 'calm' | 'suspicious' | 'investigating' | 'alert' | 'chase' | 'hidden';
-export const MUSIC_MOODS: readonly MusicMood[] = ['calm', 'suspicious', 'investigating', 'alert', 'chase', 'hidden'];
+export type MusicLayer = 'bed' | 'tension' | 'chase' | 'fight';
+export const MUSIC_LAYERS: readonly MusicLayer[] = ['bed', 'tension', 'chase', 'fight'];
+export type MusicMood = 'calm' | 'suspicious' | 'investigating' | 'alert' | 'chase' | 'hidden' | 'rival_chase' | 'fight';
+export const MUSIC_MOODS: readonly MusicMood[] = ['calm', 'suspicious', 'investigating', 'alert', 'chase', 'hidden', 'rival_chase', 'fight'];
+/** P3-022: the combat states (bus driven) and what ends one. */
+export type CombatKind = 'fight' | 'chase';
+export type CombatOutcome = 'won' | 'escaped' | 'fled' | 'lost' | 'abort';
 /** What one AI state asks for before the director's memory (search after a chase is "hidden"). */
 export type RawMood = 'calm' | 'suspicious' | 'search' | 'investigating' | 'alert' | 'chase';
 
 /** The music ids the director plays (all registered). */
-export const MUSIC_IDS = ['mus_title', 'mus_den_theme', 'mus_stealth_ch1', 'mus_tension_layer', 'mus_chase', 'mus_cooking', 'mus_flashback', 'mus_ending', 'mus_sakazuki'] as const;
+export const MUSIC_IDS = [
+  'mus_title',
+  'mus_den_theme',
+  'mus_stealth_ch1',
+  'mus_tension_layer',
+  'mus_chase',
+  'mus_cooking',
+  'mus_flashback',
+  'mus_ending',
+  'mus_sakazuki',
+  'mus_stealth_ch2',
+  'mus_pachinko_floor',
+  'mus_gadoshita',
+  'mus_ambush_chase',
+  'mus_rat_fight',
+] as const;
+
+/** P3-022: the fight loop (fight layer) and the rival chase loop (it takes the chase layer during a rival chase). */
+export const FIGHT_TRACK = 'mus_rat_fight';
+export const RIVAL_CHASE_TRACK = 'mus_ambush_chase';
+const COMBAT_TRACKS: readonly string[] = [FIGHT_TRACK, RIVAL_CHASE_TRACK];
+const NONE: readonly string[] = [];
+/** P3-022: a combat state holds this long (director seconds) after its last fight or chase ended. */
+export const COMBAT_TAIL = 4;
+/** P3-022: regions with their own mission bed (instead of the chapter's stealth bed). */
+export const REGION_BEDS: Readonly<Record<string, string>> = {
+  pachinko: 'mus_pachinko_floor',
+  gadoshita: 'mus_gadoshita',
+};
 
 export const DB3 = Math.pow(10, -3 / 20);
 
@@ -45,12 +84,15 @@ export interface LayerTarget {
 
 /** The mission layers per mood (the table above). */
 export const MOOD_TARGETS: Record<MusicMood, Record<MusicLayer, LayerTarget>> = {
-  calm: { bed: { gain: 1, sec: 2 }, tension: { gain: 0, sec: 3 }, chase: { gain: 0, sec: 2 } },
-  suspicious: { bed: { gain: 1, sec: 1.5 }, tension: { gain: 0.5, sec: 1.5 }, chase: { gain: 0, sec: 1 } },
-  investigating: { bed: { gain: DB3, sec: 1.5 }, tension: { gain: 1, sec: 1.5 }, chase: { gain: 0, sec: 1 } },
-  alert: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 1, sec: 0.6 } },
-  chase: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 1, sec: 0.6 } },
-  hidden: { bed: { gain: 1, sec: 3 }, tension: { gain: 0, sec: 4 }, chase: { gain: 0, sec: 3 } },
+  calm: { bed: { gain: 1, sec: 2 }, tension: { gain: 0, sec: 3 }, chase: { gain: 0, sec: 2 }, fight: { gain: 0, sec: 2 } },
+  suspicious: { bed: { gain: 1, sec: 1.5 }, tension: { gain: 0.5, sec: 1.5 }, chase: { gain: 0, sec: 1 }, fight: { gain: 0, sec: 1 } },
+  investigating: { bed: { gain: DB3, sec: 1.5 }, tension: { gain: 1, sec: 1.5 }, chase: { gain: 0, sec: 1 }, fight: { gain: 0, sec: 1 } },
+  alert: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 1, sec: 0.6 }, fight: { gain: 0, sec: 1 } },
+  chase: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 1, sec: 0.6 }, fight: { gain: 0, sec: 1 } },
+  hidden: { bed: { gain: 1, sec: 3 }, tension: { gain: 0, sec: 4 }, chase: { gain: 0, sec: 3 }, fight: { gain: 0, sec: 3 } },
+  // P3-022: the combat states. The rival chase plays RIVAL_CHASE_TRACK on the chase layer; a fight its own layer.
+  rival_chase: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 1, sec: 0.6 }, fight: { gain: 0, sec: 1 } },
+  fight: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 0, sec: 0.6 }, fight: { gain: 1, sec: 0.5 } },
 };
 
 /** A scene's new bed fades in over this, the old one out over SCENE_FADE_OUT (quit to title, den to mission). */
@@ -141,7 +183,7 @@ export function worstRawMood(states: readonly string[]): RawMood {
 /** The director's mood after `raw`: back to calm or a search after an alert or a chase is "hidden" until a new alarm. */
 export function nextMood(prev: MusicMood, raw: RawMood): MusicMood {
   if (raw === 'alert' || raw === 'chase') return raw;
-  const afterChase = prev === 'alert' || prev === 'chase' || prev === 'hidden';
+  const afterChase = prev === 'alert' || prev === 'chase' || prev === 'hidden' || prev === 'fight' || prev === 'rival_chase';
   if (afterChase && (raw === 'calm' || raw === 'search')) return 'hidden';
   if (raw === 'search') return 'investigating';
   return raw;
@@ -150,6 +192,18 @@ export function nextMood(prev: MusicMood, raw: RawMood): MusicMood {
 /** The chapter's stealth bed. */
 export function chapterBed(chapter: number | undefined): string {
   return chapter === 2 ? 'mus_stealth_ch2' : 'mus_stealth_ch1';
+}
+
+/** P3-022: the mission bed: the region's own (REGION_BEDS) or the chapter's stealth bed. */
+export function missionBed(chapter: number | undefined, region?: string | null): string {
+  return (region ? REGION_BEDS[region] : undefined) ?? chapterBed(chapter);
+}
+
+/** P3-022: the combat state now: a fight beats a rival chase; each holds COMBAT_TAIL after its last one ended. */
+export function combatMood(c: { fights: number; chases: number; fightEnd: number; chaseEnd: number }, now: number): 'fight' | 'rival_chase' | null {
+  if (c.fights > 0 || now < c.fightEnd + COMBAT_TAIL) return 'fight';
+  if (c.chases > 0 || now < c.chaseEnd + COMBAT_TAIL) return 'rival_chase';
+  return null;
 }
 
 export interface MusicUpdate {
@@ -162,6 +216,8 @@ export interface MusicUpdate {
   ai?: readonly string[];
   /** A chapter card is on screen: its appearance plays the chapter stinger. */
   chapterCard?: boolean;
+  /** P3-022: the region the mission is in (a region with its own bed, `REGION_BEDS`). */
+  region?: string | null;
 }
 
 /** One track playing on a layer (or fading out of it). */
@@ -246,6 +302,16 @@ export class MusicDirector {
   private readonly stingers: StingerPlay[] = [];
   /** A track asked for by `setLayer` from outside the scene logic (AudioBus.music), kept until the scene changes. */
   private manual = false;
+  /** P3-022: the fights and rival chases on now (ids from the bus events) and when the last of each ended. */
+  private readonly fights = new Set<string>();
+  private readonly chases = new Set<string>();
+  private fightEnd = -Infinity;
+  private chaseEnd = -Infinity;
+  /**
+   * P3-022: tracks the player should have ready before any voice asks for them (rendered after the playing ones): the
+   * fight and rival chase loops in a Chapter 2 or later mission, so the first fight's loop is not waiting on its render.
+   */
+  prefetch: readonly string[] = [];
 
   constructor(private readonly deps: MusicDirectorDeps) {}
 
@@ -312,6 +378,50 @@ export class MusicDirector {
     }
   }
 
+  /**
+   * P3-022: a fight or a rival chase starts (`on`) or ends (bus `fight:start`/`fight:end`, `chase:start`/`chase:end`).
+   * The state holds COMBAT_TAIL after the last one of its kind ended. A win (a fight won, a chase won or escaped) plays
+   * the win stinger. An end for an id that never started changes nothing.
+   */
+  combat(kind: CombatKind, id: string, on: boolean, outcome?: CombatOutcome): void {
+    const set = kind === 'fight' ? this.fights : this.chases;
+    if (on) {
+      set.add(id);
+      return;
+    }
+    if (!set.delete(id)) return;
+    const now = this.now;
+    if (set.size === 0) {
+      if (kind === 'fight') this.fightEnd = now;
+      else this.chaseEnd = now;
+    }
+    if (outcome === 'won' || (kind === 'chase' && outcome === 'escaped')) this.stinger('win');
+  }
+
+  /** P3-022: the rat was knocked out: the knock out stinger when it was by damage or during a fight or rival chase. */
+  knockout(cause: string): void {
+    if (cause === 'health' || this.combatState() !== null) this.stinger('knockout');
+  }
+
+  /** P3-022: no fight or chase any more, no tail (a mission start or a checkpoint restart). */
+  clearCombat(): void {
+    this.fights.clear();
+    this.chases.clear();
+    this.fightEnd = -Infinity;
+    this.chaseEnd = -Infinity;
+  }
+
+  /** P3-022: the combat state now (null: none), for the probe and the mood. */
+  combatState(now = this.now): 'fight' | 'rival_chase' | null {
+    return combatMood({ fights: this.fights.size, chases: this.chases.size, fightEnd: this.fightEnd, chaseEnd: this.chaseEnd }, now);
+  }
+
+  /** P3-022: the probe's view of the combat state. */
+  combatInfo(now = this.now): { state: 'fight' | 'rival_chase' | null; fights: string[]; chases: string[]; fightEnded: number | null; chaseEnded: number | null } {
+    const ago = (t: number): number | null => (Number.isFinite(t) ? Math.round((now - t) * 1000) / 1000 : null);
+    return { state: this.combatState(now), fights: [...this.fights], chases: [...this.chases], fightEnded: ago(this.fightEnd), chaseEnded: ago(this.chaseEnd) };
+  }
+
   /** Plays a stinger (caught, complete, chapter, detected); the ambience ducks under it. */
   stinger(kind: StingerKind): StingerPlay {
     const now = this.now;
@@ -363,6 +473,7 @@ export class MusicDirector {
     for (const l of MUSIC_LAYERS) this.setLayer(l, null, 0, SCENE_FADE_OUT);
     this.scene = 'none';
     this.manual = false;
+    this.clearCombat();
   }
 
   /**
@@ -387,19 +498,26 @@ export class MusicDirector {
 
   private applyScene(input: MusicUpdate, changed: boolean): void {
     if (changed) this.manual = false;
+    if (input.scene !== 'mission') this.prefetch = NONE;
     const prevBed = this.track;
     this.scene = input.scene;
     this.chapter = input.scene === 'mission' ? (input.chapter ?? 1) : null;
     switch (input.scene) {
       case 'mission': {
-        const mood = nextMood(this.mood, worstRawMood(input.ai ?? []));
+        this.prefetch = (input.chapter ?? 1) >= 2 ? COMBAT_TRACKS : NONE;
+        const mood = this.combatState() ?? nextMood(this.mood, worstRawMood(input.ai ?? []));
         const t = MOOD_TARGETS[mood];
-        const bed = chapterBed(input.chapter);
+        const bed = missionBed(input.chapter, input.region);
         const fresh = this.track !== bed;
         this.mood = mood;
         this.setLayer('bed', bed, t.bed.gain, fresh ? Math.max(SCENE_FADE_IN, t.bed.sec) : t.bed.sec);
         this.setLayer('tension', 'mus_tension_layer', t.tension.gain, t.tension.sec);
-        this.setLayer('chase', 'mus_chase', t.chase.gain, t.chase.sec);
+        // P3-022: a rival chase puts its own loop on the chase layer; a guard alert or chase the usual one; any other mood
+        // keeps the track that is there and fades it (so the rival loop leaves over the hidden ramp, not a swap).
+        const chaseId = mood === 'rival_chase' ? RIVAL_CHASE_TRACK : mood === 'alert' || mood === 'chase' ? 'mus_chase' : (this.active('chase')?.id ?? 'mus_chase');
+        this.setLayer('chase', chaseId, t.chase.gain, t.chase.sec);
+        // The fight layer exists from the first fight of a mission on (its stem renders then, not at every mission start).
+        if (t.fight.gain > 0 || this.active('fight')) this.setLayer('fight', FIGHT_TRACK, t.fight.gain, t.fight.sec);
         return;
       }
       case 'cutscene': {
@@ -408,6 +526,7 @@ export class MusicDirector {
         this.setLayer('bed', id, 1, SCENE_FADE_IN);
         this.setLayer('tension', null, 0, SCENE_FADE_OUT);
         this.setLayer('chase', null, 0, SCENE_FADE_OUT);
+        this.setLayer('fight', null, 0, SCENE_FADE_OUT);
         return;
       }
       default: {
@@ -416,6 +535,7 @@ export class MusicDirector {
         this.setLayer('bed', id, 1, SCENE_FADE_IN);
         this.setLayer('tension', null, 0, SCENE_FADE_OUT);
         this.setLayer('chase', null, 0, SCENE_FADE_OUT);
+        this.setLayer('fight', null, 0, SCENE_FADE_OUT);
       }
     }
   }

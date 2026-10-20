@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CH2_STEM_IDS,
   MUSIC_RATE,
   STEM_IDS,
   STEM_PIECE,
@@ -193,5 +194,77 @@ describe('stem render pieces (P2B-114)', () => {
     // The guard bites: the stealth bed's low pad and bass rendered as whole notes (no split) cost far more.
     const whole = Math.max(...pieces('mus_stealth_ch1', 600_000));
     expect(whole / cal).toBeGreaterThan(0.05);
+  });
+});
+
+describe('Chapter 2 stems and the fight stingers (P3-022)', () => {
+  it('pachinko is busy and bright and sits low; gadoshita is warm and slow; the fight and chase loops are driving and low', () => {
+    const r = MUSIC_RATE;
+    // Pachinko: most energy in the mids and highs (0.75 over 300 Hz measured), a real share over 1 kHz (0.22), 150 bpm, and
+    // a peak 3 dB under the other beds (the parlor roar masks it).
+    expect(bandShare(stem('mus_pachinko_floor'), r, 300, r / 2)).toBeGreaterThan(0.5);
+    expect(bandShare(stem('mus_pachinko_floor'), r, 1000, r / 2)).toBeGreaterThan(0.12);
+    expect(STEM_SPECS.mus_pachinko_floor.bpm).toBe(150);
+    expect(peakDb(stem('mus_pachinko_floor'))).toBeLessThan(peakDb(stem('mus_stealth_ch2')) - 2.5);
+    // Gadoshita: warm (almost nothing over 2 kHz), a full low end, the slow 75 bpm grid.
+    expect(bandShare(stem('mus_gadoshita'), r, 2000, r / 2)).toBeLessThan(0.03);
+    expect(bandShare(stem('mus_gadoshita'), r, 0, 300)).toBeGreaterThan(0.6);
+    expect(STEM_SPECS.mus_gadoshita.bpm).toBe(75);
+    // Fight and rival chase: taiko and bass carry them (over half under 300 Hz), 150 bpm.
+    for (const id of ['mus_rat_fight', 'mus_ambush_chase'] as const) {
+      expect(bandShare(stem(id), r, 0, 300)).toBeGreaterThan(0.5);
+      expect(STEM_SPECS[id].bpm).toBe(150);
+    }
+    // One key family: D is the strongest pitch class in all five (so tension stacks on any of them).
+    for (const id of CH2_STEM_IDS) expect(dominantPitchClass(stem(id), r), id).toBe(2);
+    // Every Chapter 2 grid nests in the 75 bpm bar (3.2 s): the layers stay on the bed's bar lines.
+    for (const id of CH2_STEM_IDS) {
+      const k = barSeconds(STEM_SPECS.mus_stealth_ch1) / barSeconds(STEM_SPECS[id]);
+      expect(Math.abs(k - Math.round(k))).toBeLessThan(1e-9);
+    }
+  });
+
+  it('every bed with tension, the rival chase and the fight all at once stays under -3 dBFS after the limiter', () => {
+    const tension = stem('mus_tension_layer');
+    const chase = stem('mus_ambush_chase');
+    const fight = stem('mus_rat_fight');
+    for (const id of ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita'] as const) {
+      const bed = stem(id);
+      const n = Math.max(bed.length, fight.length);
+      let peak = 0;
+      for (let i = 0; i < n; i++) {
+        const v = (bed[i % bed.length] as number) + (tension[i % tension.length] as number) + (chase[i % chase.length] as number) + (fight[i % fight.length] as number);
+        const a = Math.abs(v);
+        const db = a > 0 ? 20 * Math.log10(a) : -200;
+        const out = ceiling(Math.sign(v) * Math.pow(10, limiterCurveDb(db) / 20));
+        peak = Math.max(peak, Math.abs(out));
+      }
+      expect(20 * Math.log10(peak), id).toBeLessThan(-3);
+    }
+  });
+
+  it('each Chapter 2 stem renders under its CPU budget (calibration units, least of three renders)', () => {
+    // Measured 1.6 to 4.3 cu (the den theme, the costliest Chapter 1 stem, 8.2): the budget sits between that and 3x.
+    const cal = calibrationMs();
+    for (const id of CH2_STEM_IDS) {
+      let best = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const c0 = cpuNow();
+        renderStem(id);
+        best = Math.min(best, cpuNow() - c0);
+      }
+      expect(best / cal, `${id} ${best.toFixed(1)} ms, calibration ${cal.toFixed(2)} ms`).toBeLessThan(7.5);
+    }
+  });
+
+  it('the win stinger rises and sits in D; the knock out stinger falls', () => {
+    const win = renderStinger('win');
+    expect(dominantPitchClass(win, MUSIC_RATE)).toBe(2);
+    const ko = renderStinger('knockout');
+    const half = ko.length >> 1;
+    const low = (y: Float32Array): number => bandShare(y, MUSIC_RATE, 0, 160);
+    expect(low(ko.subarray(half))).toBeGreaterThan(low(ko.subarray(0, half)));
+    expect(stingerSeconds('win')).toBeLessThan(2);
+    expect(stingerSeconds('knockout')).toBeLessThan(2);
   });
 });

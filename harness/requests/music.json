@@ -302,6 +302,21 @@
       "created": "2026-10-19T21:52:25.867Z",
       "batch": "B33-ch2-music",
       "promptAt": "2026-10-19T21:52:25.904Z"
+    },
+    {
+      "id": "mus_gadoshita",
+      "desc": "Under the tracks bed: warm, slow izakaya night under the railway",
+      "prompt": null,
+      "duration_s": 90,
+      "loop": true,
+      "mood": "warm, slow, smoky",
+      "used_by": [
+        "gadoshita",
+        "M17",
+        "M19"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T08:21:51.643Z"
     }
   ]
 }

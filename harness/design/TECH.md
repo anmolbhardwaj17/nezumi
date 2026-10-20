@@ -569,7 +569,7 @@ The director is pure and reads only state (the scene, the chapter, a cutscene's 
 | den hub, results (the way home) | `mus_den_theme` |
 | cooking | `mus_cooking` |
 | flashback | `mus_flashback` |
-| mission | the chapter's stealth bed (`mus_stealth_ch1`, Chapter 2 `mus_stealth_ch2`) with `mus_tension_layer` and `mus_chase` |
+| mission | the region's own bed (pachinko `mus_pachinko_floor`, gadoshita `mus_gadoshita`), else the chapter's stealth bed (`mus_stealth_ch1`, Chapter 2 `mus_stealth_ch2`), with `mus_tension_layer`, `mus_chase` and (from a mission's first fight) the fight layer `mus_rat_fight` |
 | cutscene | its def's `music` (CH1_end `mus_sakazuki`; null is silence; unset keeps the bed before it, without layers) |
 | debug region outside a mission | none |
 
@@ -582,11 +582,15 @@ A scene's new bed fades in over 1.5 s, the old one out over 1 s. In a mission th
 | investigating | investigate, awake, a search before any alert | -3 dB in 1.5 s | 1 in 1.5 s | 0 in 1 s |
 | alert | alert, crouch | 0 in 1 s | 0.5 in 1 s | 1 in 0.6 s |
 | chase | chase, pounce, land, caught | 0 in 1 s | 0.5 in 1 s | 1 in 0.6 s |
-| hidden | calm or a search after an alert or a chase | 1 in 3 s | 0 in 4 s (the tension tail) | 0 in 3 s |
+| hidden | calm or a search after an alert, a chase, a fight or a rival chase | 1 in 3 s | 0 in 4 s (the tension tail) | 0 in 3 s |
+| rival_chase (P3-022) | a `chase:start` not ended, or under 4 s since the last `chase:end` | 0 in 1 s | 0.5 in 1 s | 1 in 0.6 s, playing `mus_ambush_chase` |
+| fight (P3-022) | a `fight:start` not ended, or under 4 s since the last `fight:end` | 0 in 1 s | 0.5 in 1 s | 0 in 0.6 s; the fight layer 1 in 0.5 s |
+
+- Combat states (P3-022) sit above the AI moods (a fight beats a rival chase beats any AI state) and come from bus events, not AI states: `fight:start {id, foes, by?}` (the first wind-up of an encounter), `fight:end {id, outcome: won, fled, lost, abort}`, `chase:start {id, by}` (rival rats or a thief; guards keep driving the music through their AI states), `chase:end {id, outcome: won, escaped, lost, abort}`. Emitters: the combat verbs and the rival rat AI (P3-013 to P3-015). A state holds 4 s after the last one of its kind ended, then the mood goes on to hidden (the fight layer out over 3 s). The fight layer exists from a mission's first fight on; every other mood fades it (calm 2 s, hidden 3 s, the rest 1 s). Any other mood keeps the rival loop on the chase layer while it fades; a guard alert puts `mus_chase` back. A mission start or restart ends every fight and chase (no tail). Chapter 2 and later missions render the fight and rival chase stems ahead (`MusicDirector.prefetch`). `RegionRuntime` keeps the HUD fight flag (`setFight`) on while a `fight:start` id is open. Stage with `region('fight', {on, kind: 'fight'|'chase', id, foes, by, outcome})`; the probe shows `audio('state').music.combat`.
 
 - Ramps are linear in gain from the gain at the change. A layer that enters mid bar starts at once with its playhead on the bed's bar grid (offset = time since the bed's bar 1, modulo its loop); every stem shares one grid.
-- Stingers (`sfx_stinger_fail` on a catch, the complete stinger on `mission:results`, `sfx_stinger_chapter` on the chapter card, the detected stinger) play on the music channel without distance.
-- Placeholder stems: lo-fi noir sketches in D, mono 22.05 kHz, seeded, looping on the bar grid, rendered in idle slices (pieces of 4096 work units, slices of about 2.5 ms, none over 4 ms); music CPU under 0.5 ms a frame.
+- Stingers (`sfx_stinger_fail` on a catch, the complete stinger on `mission:results`, `sfx_stinger_chapter` on the chapter card, the detected stinger; P3-022 `sfx_stinger_win` on a fight won or a rival chase won or escaped, `sfx_stinger_knockout` on `player:knockout` by damage or during a fight or rival chase) play on the music channel without distance.
+- Placeholder stems: lo-fi noir sketches in D (Chapter 2, P3-022: `mus_stealth_ch2`, `mus_pachinko_floor` busy and bright at a peak 3 dB under the other beds so the parlor roar masks it, `mus_gadoshita` warm and slow, `mus_ambush_chase` and `mus_rat_fight` at 150 bpm), mono 22.05 kHz, seeded, looping on the bar grid, rendered in idle slices (pieces of 4096 work units, slices of about 2.5 ms, none over 4 ms); music CPU under 0.5 ms a frame.
 
 ### Ducking and the limiter
 

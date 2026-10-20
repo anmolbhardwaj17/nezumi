@@ -3454,6 +3454,38 @@
    "_note": "P2B-017: a chapter 1 mission (M02) with only music playing: the master meter above -50 dBFS at music 0.6, under -80 dBFS at music 0. The music CPU a frame (stem renders included) under 0.5 ms, printed with the frame probe. P2B-114: every stem render slice under 4 ms (long notes are split into pieces; a longer slice passes only when it did fewer pieces than the median: it waited); round the mission start and the region swap no frame's audio part over 40 ms and no frame's own work (less the render call) over 100 ms, whole frames over 100 ms printed."
   },
   {
+   "name": "audio_music_ch2",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "LAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'LAB' && window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 8000
+    },
+    {
+     "script": "harness/verify/scripts/audio_music_ch2.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P3-022: the fight and rival chase music states, staged in the stealth lab (mission LAB) through region('fight') (it emits the fight:start / fight:end and chase:start / chase:end bus events the combat systems will emit; P3-014 re-runs it in combat_lab). The first wind-up raises the fight state (mus_rat_fight on the fight layer at 1 and playing) within 1 s, on the bed bar grid, HUD fight flag on; after the last grunt flees it holds 4 s, then falls (hidden, the fight layer out over 3 s, HUD flag off). A rival chase plays mus_ambush_chase on the chase layer within 1 s; escaping plays the win stinger. audio('state').music is quoted at each step."
+  },
+  {
    "name": "ui_hud_mission",
    "lockstep": true,
    "steps": [

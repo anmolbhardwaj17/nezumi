@@ -393,6 +393,16 @@ export class AudioBus {
       bus.on('mission:results', (r) => {
         if (r.outcome === 'complete') this.musicDirector.stinger('complete');
       }),
+      // P3-022: fights and rival chases (the fight and rival chase music states, the win stinger), the knock out
+      // stinger, and a mission start or checkpoint restart ends any fight or chase still on.
+      bus.on('fight:start', (e) => this.musicDirector.combat('fight', e.id, true)),
+      bus.on('fight:end', (e) => this.musicDirector.combat('fight', e.id, false, e.outcome)),
+      bus.on('chase:start', (e) => this.musicDirector.combat('chase', e.id, true)),
+      bus.on('chase:end', (e) => this.musicDirector.combat('chase', e.id, false, e.outcome)),
+      bus.on('player:knockout', (e) => this.musicDirector.knockout(e.cause)),
+      bus.on('mission:event', (e) => {
+        if (e.type === 'start' || e.type === 'restart') this.musicDirector.clearCombat();
+      }),
     ];
     return () => {
       for (const off of offs) off();
@@ -652,7 +662,7 @@ export class AudioBus {
   }
 
   /**
-   * P2B-016: puts music track `id` on a layer (`bed`, `tension` or `chase`, or 0, 1, 2) at `gain` (0..1, the layer's own
+   * P2B-016: puts music track `id` on a layer (`bed`, `tension`, `chase` or `fight`, or 0, 1, 2, 3) at `gain` (0..1, the layer's own
    * gain under the music volume), reached in `fade` seconds. The same track on its layer only retargets its gain; another
    * cross-fades. The director's scene logic uses the same layers; a track set here holds until the scene changes. A
    * delivered file plays through the mixer's decode path, else the id's procedural stem, else silence.
@@ -876,6 +886,7 @@ export class AudioBus {
       voiceLine: d.voiceActive,
       ambienceDuckDb: r4(d.ambienceDuckDb()),
       stingers: d.recentStingers().map((st) => ({ kind: st.kind, id: st.id, t: r4(st.t), sec: st.sec })),
+      combat: d.combatInfo(),
       limiter: { threshold: LIMITER.threshold, ratio: LIMITER.ratio, trim: r4(limiterTrim()), reduction: lim ? r4(lim.reduction) : null },
       cpu: p.cpuStats(),
     };

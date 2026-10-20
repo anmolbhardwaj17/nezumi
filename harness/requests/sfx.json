@@ -3838,6 +3838,36 @@
       ],
       "priority": 2,
       "created": "2026-10-20T07:41:30.762Z"
+    },
+    {
+      "id": "sfx_stinger_win",
+      "desc": "short music stinger for winning a rat fight or escaping a chase: a bright rising taiko hit and shamisen flourish in D, under 2 s",
+      "prompt": null,
+      "duration_s": 1.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M19",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T08:21:51.719Z"
+    },
+    {
+      "id": "sfx_stinger_knockout",
+      "desc": "short music stinger for being knocked out in a fight: a dull low thud and a falling detuned shamisen bend in D, under 2 s",
+      "prompt": null,
+      "duration_s": 1.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M19",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T08:21:51.765Z"
     }
   ]
 }

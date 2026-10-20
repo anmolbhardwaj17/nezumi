@@ -43,6 +43,21 @@ export interface GameEvents {
   /** The rat tucked into (hidden true) or left (false) a hide spot. */
   'player:hide': { hidden: boolean; spot: string; kind: string };
   /**
+   * P3-022: a fight starts: the first wind-up of a rival in an encounter (`id` names the encounter, `foes` how many rats).
+   * The music director plays the fight state; RegionRuntime keeps the HUD pips up (`setFight`). Emitters: the combat
+   * verbs and the rival rat AI (P3-013, P3-014, P3-015); debug `region('fight', {on: true})`.
+   */
+  'fight:start': { id: string; foes: number; by?: string };
+  /**
+   * P3-022: the fight `id` ended: `won` (every foe beaten: the win stinger), `fled` (the last foe ran off), `lost` (the rat
+   * was knocked out) or `abort` (a script stopped it). The music holds the fight state 4 s after the last fight ended.
+   */
+  'fight:end': { id: string; outcome: 'won' | 'fled' | 'lost' | 'abort' };
+  /** P3-022: a rival chase starts (rival rats or a thief, not guards: guards drive the music through their AI states). */
+  'chase:start': { id: string; by: string };
+  /** P3-022: the rival chase `id` ended: `won` (the rat caught the thief) or `escaped` play the win stinger. */
+  'chase:end': { id: string; outcome: 'won' | 'escaped' | 'lost' | 'abort' };
+  /**
    * The rat was knocked out (P2-058): a fall of more than 6 m, a kill volume or its last health pip (P3-006, cause
    * `health`). The world restarts it at the last checkpoint
    * (the mission restart path when a mission runs, else the region's spawn) after a short message.

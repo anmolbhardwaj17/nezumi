@@ -20,8 +20,19 @@
  *   and rests, a taiko pulse tuned to D and a low D drone; 64 bpm, 6 bars.
  * - `mus_ending` (P2B-113): a warm resolve in D major, soft electric piano chords (Gmaj9, A6sus, Bm7, Dmaj9), a low bass,
  *   a slow koto-like line that lands on D and soft brushes; 70 bpm, 8 bars.
+ * - `mus_stealth_ch2` (P3-022): the Chapter 2 stealth bed, a muted upright bass walk in quarters, soft brushes, sparse
+ *   short shamisen-like plucks and a faint vibraphone-like tine; 75 bpm, 8 bars, quiet.
+ * - `mus_pachinko_floor` (P3-022): busy and bright, a chiptune-like arpeggio in sixteenths over a D pedal, four on the
+ *   floor, a driven bass and bright ticks; 150 bpm, 8 bars, quieter than the other beds (it sits under the parlor roar).
+ * - `mus_gadoshita` (P3-022): warm and slow, long electric piano chords, a low bass in half notes, soft brushes on 2 and 4
+ *   and a lazy low pluck line; 75 bpm, 8 bars.
+ * - `mus_ambush_chase` (P3-022, the rival chase loop): taiko on D2 driving the bar, a driven bass riff in eighths and
+ *   sixteenth ticks; 150 bpm, 8 bars.
+ * - `mus_rat_fight` (P3-022, the fight loop): a syncopated taiko pattern, low shamisen-like plucks in eighths, a kick on
+ *   1 and 3 and scratchy brushes on the sixteenths, a fill in the last bar; 150 bpm, 8 bars.
  * Stingers (one-shots, not loops): caught (a low falling tone), complete (a rising D major arpeggio), chapter (a low
- * bell) and detected (a short bright stab).
+ * bell), detected (a short bright stab), and (P3-022) win (a taiko hit under a fast rising D major run) and knockout (a
+ * dull taiko thud under a falling bend).
  */
 import { hashId } from './blip';
 import { rng } from './placeholders';
@@ -29,11 +40,42 @@ import { rng } from './placeholders';
 /** Sample rate of every stem (the context resamples). Mono 22.05 kHz keeps the longest loop (27 s) near 2.4 MB. */
 export const MUSIC_RATE = 22050;
 
-export type StemId = 'mus_title' | 'mus_den_theme' | 'mus_stealth_ch1' | 'mus_tension_layer' | 'mus_chase' | 'mus_cooking' | 'mus_flashback' | 'mus_sakazuki' | 'mus_ending';
-export const STEM_IDS: readonly StemId[] = ['mus_title', 'mus_den_theme', 'mus_stealth_ch1', 'mus_tension_layer', 'mus_chase', 'mus_cooking', 'mus_flashback', 'mus_sakazuki', 'mus_ending'];
+export type StemId =
+  | 'mus_title'
+  | 'mus_den_theme'
+  | 'mus_stealth_ch1'
+  | 'mus_tension_layer'
+  | 'mus_chase'
+  | 'mus_cooking'
+  | 'mus_flashback'
+  | 'mus_sakazuki'
+  | 'mus_ending'
+  | 'mus_stealth_ch2'
+  | 'mus_pachinko_floor'
+  | 'mus_gadoshita'
+  | 'mus_ambush_chase'
+  | 'mus_rat_fight';
+export const STEM_IDS: readonly StemId[] = [
+  'mus_title',
+  'mus_den_theme',
+  'mus_stealth_ch1',
+  'mus_tension_layer',
+  'mus_chase',
+  'mus_cooking',
+  'mus_flashback',
+  'mus_sakazuki',
+  'mus_ending',
+  'mus_stealth_ch2',
+  'mus_pachinko_floor',
+  'mus_gadoshita',
+  'mus_ambush_chase',
+  'mus_rat_fight',
+];
+/** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
+export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
 
-export type StingerKind = 'caught' | 'complete' | 'chapter' | 'detected';
-export const STINGER_KINDS: readonly StingerKind[] = ['caught', 'complete', 'chapter', 'detected'];
+export type StingerKind = 'caught' | 'complete' | 'chapter' | 'detected' | 'win' | 'knockout';
+export const STINGER_KINDS: readonly StingerKind[] = ['caught', 'complete', 'chapter', 'detected', 'win', 'knockout'];
 
 /** The sfx ids the stingers stand in for (a delivered file replaces the stinger, like a stem). */
 export const STINGER_IDS: Record<StingerKind, string> = {
@@ -41,6 +83,8 @@ export const STINGER_IDS: Record<StingerKind, string> = {
   complete: 'sfx_stinger_complete',
   chapter: 'sfx_stinger_chapter',
   detected: 'sfx_stinger_detected',
+  win: 'sfx_stinger_win',
+  knockout: 'sfx_stinger_knockout',
 };
 
 export function stingerKindOf(id: string): StingerKind | null {
@@ -71,6 +115,12 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_flashback: { id: 'mus_flashback', bpm: 60, beats: 4, bars: 6, peak: dbToGain(-16) },
   mus_sakazuki: { id: 'mus_sakazuki', bpm: 64, beats: 4, bars: 6, peak: dbToGain(-15) },
   mus_ending: { id: 'mus_ending', bpm: 70, beats: 4, bars: 8, peak: dbToGain(-15) },
+  // P3-022: Chapter 2, all on the 75 bpm grid (a 150 bpm bar is half a 75 bpm bar) so tension, chase and fight stack.
+  mus_stealth_ch2: { id: 'mus_stealth_ch2', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-16) },
+  mus_pachinko_floor: { id: 'mus_pachinko_floor', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-19) },
+  mus_gadoshita: { id: 'mus_gadoshita', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-16) },
+  mus_ambush_chase: { id: 'mus_ambush_chase', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
+  mus_rat_fight: { id: 'mus_rat_fight', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -81,7 +131,7 @@ export const barSeconds = (s: Pick<StemSpec, 'bpm' | 'beats'>): number => (s.bea
 export const loopSamples = (s: StemSpec, rate = MUSIC_RATE): number => Math.round(s.bars * barSeconds(s) * rate);
 
 /** Stinger lengths (seconds) and peaks. */
-const STINGER_SEC: Record<StingerKind, number> = { caught: 1.9, complete: 2.4, chapter: 4.5, detected: 0.8 };
+const STINGER_SEC: Record<StingerKind, number> = { caught: 1.9, complete: 2.4, chapter: 4.5, detected: 0.8, win: 1.6, knockout: 1.8 };
 const STINGER_PEAK = dbToGain(-14);
 export const stingerSeconds = (k: StingerKind): number => STINGER_SEC[k];
 
@@ -108,7 +158,7 @@ export const hz = (midi: number): number => A4 * Math.pow(2, (midi - 69) / 12);
 // MIDI numbers (D minor and D major pentatonic material).
 const N = {
   A1: 33, Bb1: 34, C2: 36, D2: 38, E2: 40, F2: 41, G2: 43, A2: 45, Bb2: 46, C3: 48, D3: 50, E3: 52, F3: 53, Fs3: 54, G3: 55, A3: 57, Bb3: 58,
-  C4: 60, D4: 62, E4: 64, F4: 65, Fs4: 66, G4: 67, A4: 69, B4: 71, C5: 72, D5: 74, E5: 76, F5: 77, Fs5: 78, G5: 79, A5: 81, B5: 83, C6: 84, D7: 98, A7: 105,
+  Ab1: 32, Cs4: 61, C4: 60, D4: 62, E4: 64, F4: 65, Fs4: 66, G4: 67, A4: 69, B4: 71, C5: 72, D5: 74, E5: 76, F5: 77, Fs5: 78, G5: 79, A5: 81, B5: 83, C6: 84, D7: 98, A7: 105,
 } as const;
 
 /** The notes of one loop of a stem (seconds), from the seed: humanized timing and velocity, the rare notes' places. */
@@ -304,6 +354,130 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       for (const [b, k, m] of line) add('pluck', b * bar + k * beat + human(0.01), 0, hz(m), 0.24, 2.2);
       break;
     }
+    case 'mus_stealth_ch2': {
+      // A muted upright bass walking in quarters, two bars a chord (Dm, Gm, Bb, A), the last note leading home.
+      const walks = [
+        [N.D2, N.F2, N.A2, N.F2, N.D2, N.E2, N.F2, N.A1],
+        [N.G2, N.Bb2, N.D3, N.Bb2, N.G2, N.F2, N.E2, N.D2],
+        [N.Bb1, N.D2, N.F2, N.D2, N.Bb1, N.C2, N.D2, N.F2],
+        [N.A1, N.C2, N.E2, N.G2, N.A2, N.G2, N.E2, N.C2],
+      ];
+      walks.forEach((w, c) => w.forEach((m, i) => add('bass', c * 2 * bar + i * beat + human(0.01), beat * 0.6, hz(m), (i % 4 === 0 ? 0.8 : 0.62) + human(0.06))));
+      // Soft brushes: a swish every beat, 2 and 4 a little stronger.
+      for (let b = 0; b < s.bars; b++) for (let k = 0; k < s.beats; k++) add('brush', b * bar + k * beat + human(0.008), 0.14, 0, k % 2 === 1 ? 0.3 : 0.14);
+      // Sparse short shamisen-like plucks (D minor pentatonic), six places, one left out by the seed.
+      const spots = [0.5 * bar + 2.5 * beat, 1.5 * bar + 3 * beat, 3 * bar + 1.5 * beat, 4.5 * bar + 2 * beat, 6 * bar + 0.5 * beat, 7 * bar + 2.5 * beat];
+      const notes = [N.A4, N.D5, N.C5, N.G4, N.F4, N.D4];
+      const skip = Math.floor(r() * spots.length);
+      spots.forEach((at, i) => {
+        if (i === skip) return;
+        add('pluck', at + human(0.01), 0, hz(notes[i] as number), 0.26, 0.5);
+        add('pluck', at + beat * 0.25, 0, hz(notes[i] as number), 0.12, 0.4);
+      });
+      // A faint vibraphone-like tine on each chord's colour tone.
+      [N.A4, N.F4, N.F4, N.E4].forEach((m, c) => add('mbox', c * 2 * bar + 2 * beat, 0, hz(m), 0.07));
+      break;
+    }
+    case 'mus_pachinko_floor': {
+      // Four on the floor and bright ticks: off beats strong, sixteenths soft.
+      for (let i = 0; i < s.bars * s.beats; i++) add('kick', i * beat, 0, 0, i % 4 === 0 ? 0.3 : 0.24);
+      for (let i = 0; i < s.bars * s.beats * 4; i++) if (i % 4 !== 0) add('tick', i * beat * 0.25, 0, 0, i % 4 === 2 ? 0.5 : 0.2);
+      // A chiptune-like arpeggio in sixteenths over a D pedal: D, G/D, A/D, D (two bars each).
+      const arps = [
+        [N.D5, N.Fs5, N.A5, N.D5 + 12],
+        [N.D5, N.G5, N.B5, N.D5 + 12],
+        [N.D5, N.E5, N.A5, N.Cs4 + 24],
+        [N.D5, N.Fs5, N.A5, N.D5 + 12],
+      ];
+      for (let b = 0; b < s.bars; b++) {
+        const ch = arps[Math.floor(b / 2)] as number[];
+        for (let i = 0; i < 16; i++) {
+          const up = b % 2 === 0 || i < 8;
+          const m = ch[up ? i % 4 : 3 - (i % 4)] as number;
+          add('blip', b * bar + i * beat * 0.25, beat * 0.12, hz(m), (i % 4 === 0 ? 0.5 : 0.36) + human(0.03));
+        }
+      }
+      // A short bright jingle every other bar (a "win" chime the machines keep playing).
+      const jingle = [N.A5, N.D5 + 12, N.Fs5, N.A5];
+      for (const b of [1, 3, 5, 7]) jingle.forEach((m, i) => add('pluck', b * bar + 2 * beat + i * beat * 0.25, 0, hz(m), 0.3, 0.3));
+      // A driven bass on the eighths: the root and its octave.
+      const roots = [N.D2, N.G2 - 12, N.A1, N.D2];
+      for (let b = 0; b < s.bars; b++) {
+        const root = roots[Math.floor(b / 2)] as number;
+        for (let e = 0; e < 8; e++) add('drive', b * bar + e * beat * 0.5 + human(0.003), beat * 0.35, hz(root + (e % 2 === 1 ? 12 : 0)), 0.16 + human(0.02));
+      }
+      break;
+    }
+    case 'mus_gadoshita': {
+      // Long electric piano chords, one each two bars (Dm9, Gm7, Bbmaj7, A7sus), a soft second hit late in the pair.
+      const chords = [
+        [N.D3, N.F3, N.A3, N.C4, N.E4],
+        [N.G2, N.Bb2, N.D3, N.F3],
+        [N.Bb2, N.D3, N.F3, N.A3],
+        [N.A2, N.D3, N.E3, N.G3],
+      ];
+      const roots = [N.D2, N.G2 - 12, N.Bb1, N.D2];
+      chords.forEach((ch, c) => {
+        const t0 = c * 2 * bar;
+        ch.forEach((m, j) => add('epiano', t0 + j * 0.03 + human(0.01), 3.5 * beat, hz(m), 0.34 * (j === 0 ? 1 : 0.78)));
+        ch.forEach((m, j) => add('epiano', t0 + bar + 2.5 * beat + j * 0.03 + human(0.01), 1.4 * beat, hz(m), 0.2 * (j === 0 ? 1 : 0.78)));
+        const root = roots[c] as number;
+        add('bass', t0 + human(0.008), 1.8 * beat, hz(root), 0.6);
+        add('bass', t0 + 2 * beat + human(0.008), 1.6 * beat, hz(c === 0 ? root + 12 : root + 7), 0.4);
+        add('bass', t0 + bar + human(0.008), 1.8 * beat, hz(root), 0.55);
+        add('bass', t0 + bar + 2 * beat + human(0.008), 1.6 * beat, hz(root + (c === 3 ? 4 : 5)), 0.38);
+      });
+      // Soft brushes on 2 and 4 only (slow).
+      for (let b = 0; b < s.bars; b++) for (const k of [1, 3]) add('brush', b * bar + k * beat + human(0.01), 0.2, 0, 0.22);
+      // A lazy low pluck line, late on the beat.
+      const line: Array<[number, number, number]> = [
+        [1, 1.25, N.A3], [1, 2.25, N.C4], [1, 3.25, N.D4],
+        [3, 1.25, N.D4], [3, 2.75, N.F4], [3, 3.5, N.D4],
+        [5, 1.25, N.F4], [5, 2.25, N.E4], [5, 3.25, N.C4],
+        [7, 0.25, N.A3], [7, 1.75, N.G3], [7, 3, N.D4],
+      ];
+      for (const [b, k, m] of line) add('pluck', b * bar + k * beat + human(0.012), 0, hz(m), 0.22, 1.2);
+      break;
+    }
+    case 'mus_ambush_chase': {
+      // Taiko on D2 driving the bar: 1, 3 and the "and" of 4, a ghost on the "and" of 2.
+      for (let b = 0; b < s.bars; b++) {
+        for (const [k, a] of [[0, 1], [1.5, 0.45], [2, 0.85], [3.5, 0.7]] as const) add('taiko', b * bar + k * beat + human(0.003), 0, hz(N.D2), a);
+      }
+      // A driven bass riff in eighths, the root moving every two bars (D, D, Bb, C).
+      const roots = [N.D2, N.D2, N.Bb1, N.C2];
+      const riff = [0, 0, 3, 0, 5, 3, 7, 5];
+      for (let b = 0; b < s.bars; b++) {
+        const root = roots[Math.floor(b / 2)] as number;
+        for (let e = 0; e < 8; e++) add('drive', b * bar + e * beat * 0.5 + human(0.003), beat * 0.4, hz(root + (riff[e] as number)), 0.5 + (e % 2 === 0 ? 0.12 : 0) + human(0.04));
+      }
+      // Sixteenth ticks, the off beats accented.
+      for (let i = 0; i < s.bars * s.beats * 4; i++) add('tick', i * beat * 0.25, 0, 0, i % 4 === 2 ? 0.34 : 0.12);
+      break;
+    }
+    case 'mus_rat_fight': {
+      // A syncopated taiko pattern on D2 (A1 on the pushes), a kick on 1 and 3.
+      const hits: Array<[number, number, number]> = [[0, 1, N.D2], [0.75, 0.5, N.A1], [1.5, 0.7, N.D2], [2, 0.9, N.D2], [2.75, 0.45, N.A1], [3.5, 0.75, N.D2]];
+      for (let b = 0; b < s.bars; b++) {
+        const last = b === s.bars - 1;
+        for (const [k, a, m] of hits) if (!last || k < 2) add('taiko', b * bar + k * beat + human(0.003), 0, hz(m), a);
+        if (last) for (let i = 0; i < 8; i++) add('taiko', b * bar + 2 * beat + i * beat * 0.25, 0, hz(N.D2), 0.4 + i * 0.07);
+        add('kick', b * bar, 0, 0, 0.7);
+        add('kick', b * bar + 2 * beat, 0, 0, 0.6);
+      }
+      // Low shamisen-like plucks in eighths (D minor, the b5 for bite).
+      const riffs = [
+        [N.D3, N.D3, N.F3, N.D3, N.G3, N.F3, N.D3, N.C3],
+        [N.D3, N.D3, N.F3, N.G3, N.Ab1 + 24, N.G3, N.F3, N.D3],
+      ];
+      for (let b = 0; b < s.bars; b++) {
+        const riff = riffs[b % 2] as number[];
+        riff.forEach((m, e) => add('pluck', b * bar + e * beat * 0.5 + human(0.004), 0, hz(m), (e % 2 === 0 ? 0.4 : 0.28) + human(0.04), 0.35));
+      }
+      // Scratchy brushes on every sixteenth.
+      for (let i = 0; i < s.bars * s.beats * 4; i++) add('brush', i * beat * 0.25 + human(0.004), 0.03, 0, i % 4 === 2 ? 0.3 : 0.12 + 0.06 * r());
+      break;
+    }
     case 'mus_title': {
       const pads = [[N.D3, N.A3, N.F4], [N.Bb2, N.F3, N.D4]];
       pads.forEach((ch, i) => ch.forEach((m, j) => add('pad', i * 2 * bar, 2 * bar, hz(m), j === 0 ? 0.5 : 0.36)));
@@ -344,6 +518,19 @@ export function stingerNotes(kind: StingerKind): Note[] {
     case 'detected':
       add('tick', 0, 0, 0, 0.6);
       for (const m of [N.D4, N.D4 + 1, N.A4]) add('pluck', 0, 0, hz(m), 0.4, 0.6);
+      break;
+    case 'win':
+      // P3-022: a taiko hit under a fast rising D major run that lands on a soft chord.
+      add('taiko', 0, 0, hz(N.D2), 0.8);
+      [N.D4, N.Fs4, N.A4, N.D5, N.Fs5].forEach((m, i) => add('pluck', i * 0.06, 0, hz(m), 0.38, 1.0));
+      [N.D3, N.A3, N.D4, N.Fs4].forEach((m) => add('epiano', 0.32, 0.45, hz(m), 0.26));
+      break;
+    case 'knockout':
+      // P3-022: a dull taiko thud and a falling, slightly detuned bend.
+      add('taiko', 0, 0, hz(N.D2), 0.9);
+      add('glide', 0.05, 1.1, hz(N.A3), 0.45, hz(N.D3));
+      add('glide', 0.07, 1.1, hz(N.A3) * 1.012, 0.25, hz(N.D3) * 0.985);
+      add('glide', 0.05, 1.1, hz(N.D3), 0.35, hz(N.D2));
       break;
   }
   return out;

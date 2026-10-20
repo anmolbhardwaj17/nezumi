@@ -10,6 +10,11 @@ import {
   VOICE_DUCK,
   ceiling,
   chapterBed,
+  FIGHT_TRACK,
+  MUSIC_IDS,
+  REGION_BEDS,
+  RIVAL_CHASE_TRACK,
+  missionBed,
   limiterCurveDb,
   limiterTrim,
   nextMood,
@@ -41,6 +46,7 @@ const targets = (d: MusicDirector): Record<MusicLayer, number> => ({
   bed: d.active('bed')?.target ?? 0,
   tension: d.active('tension')?.target ?? 0,
   chase: d.active('chase')?.target ?? 0,
+  fight: d.active('fight')?.target ?? 0,
 });
 const mission = (ai: string[]): MusicUpdate => ({ scene: 'mission', chapter: 1, ai });
 
@@ -67,14 +73,16 @@ function timeTo(r: ReturnType<typeof rig>, layer: MusicLayer, want: number, inpu
 describe('music director: the state to layer table (P2B-016)', () => {
   it('each mood gives the documented target gains', () => {
     const want: Record<MusicMood, Record<MusicLayer, number>> = {
-      calm: { bed: 1, tension: 0, chase: 0 },
-      suspicious: { bed: 1, tension: 0.5, chase: 0 },
-      investigating: { bed: DB3, tension: 1, chase: 0 },
-      alert: { bed: 0, tension: 0.5, chase: 1 },
-      chase: { bed: 0, tension: 0.5, chase: 1 },
-      hidden: { bed: 1, tension: 0, chase: 0 },
+      calm: { bed: 1, tension: 0, chase: 0, fight: 0 },
+      suspicious: { bed: 1, tension: 0.5, chase: 0, fight: 0 },
+      investigating: { bed: DB3, tension: 1, chase: 0, fight: 0 },
+      alert: { bed: 0, tension: 0.5, chase: 1, fight: 0 },
+      chase: { bed: 0, tension: 0.5, chase: 1, fight: 0 },
+      hidden: { bed: 1, tension: 0, chase: 0, fight: 0 },
+      rival_chase: { bed: 0, tension: 0.5, chase: 1, fight: 0 },
+      fight: { bed: 0, tension: 0.5, chase: 0, fight: 1 },
     };
-    for (const m of Object.keys(want) as MusicMood[]) for (const l of ['bed', 'tension', 'chase'] as const) expect(MOOD_TARGETS[m][l].gain).toBeCloseTo(want[m][l], 6);
+    for (const m of Object.keys(want) as MusicMood[]) for (const l of ['bed', 'tension', 'chase', 'fight'] as const) expect(MOOD_TARGETS[m][l].gain).toBeCloseTo(want[m][l], 6);
     expect(20 * Math.log10(MOOD_TARGETS.investigating.bed.gain)).toBeCloseTo(-3, 6);
 
     // Through the director, from the AI states in view (guards, a cat).
@@ -96,6 +104,8 @@ describe('music director: the state to layer table (P2B-016)', () => {
       expect(r.d.mood).toBe(mood);
       const t = targets(r.d);
       const w = want[mood];
+      // No fight layer until a mission's first fight (its stem renders then).
+      expect(r.d.active('fight')).toBeUndefined();
       expect(t.bed).toBeCloseTo(w.bed, 6);
       expect(t.tension).toBeCloseTo(w.tension, 6);
       expect(t.chase).toBeCloseTo(w.chase, 6);
@@ -203,6 +213,164 @@ describe('music director: transition times and the bar grid (P2B-016)', () => {
     // Its bar lines fall on the bed's: (offset - elapsed) is a whole number of 3.2 s bars.
     expect(((tension?.offset as number) - (f.time.t - epoch)) / 3.2).toBeCloseTo(0, 6);
   }, 60_000);
+});
+
+describe('music director: fight and rival chase states (P3-022)', () => {
+  /** A director on a bus (the events the combat systems emit), on a clock the test moves. */
+  function busRig(): { bus: AudioBus; events: EventBus<GameEvents>; t: { v: number }; frame: (sec: number, u?: MusicUpdate) => void; layer: (l: MusicLayer) => { id: string; mix: number } | undefined } {
+    const t = { v: 0 };
+    const events = new EventBus<GameEvents>();
+    const bus = new AudioBus({ urlFor: () => null, context: () => null, now: () => t.v, wallNow: () => t.v });
+    bus.attach(events);
+    const frame = (sec: number, u: MusicUpdate = mission(['patrol'])): void => {
+      const end = t.v + sec;
+      do {
+        t.v = Math.round((t.v + 1 / 60) * 1e6) / 1e6;
+        bus.frame(u);
+      } while (t.v < end - 1e-9);
+    };
+    const layer = (l: MusicLayer): { id: string; mix: number } | undefined => bus.probeState().music.layers.find((x) => x.layer === l && !x.leaving);
+    return { bus, events, t, frame, layer };
+  }
+
+  it('fight:start raises the fight state within 1 s; fight:end holds it 4 s, then hidden fades it out over 3 s', () => {
+    const r = busRig();
+    r.frame(3);
+    expect(r.bus.probeState().music.mood).toBe('calm');
+    expect(r.layer('fight')).toBeUndefined();
+    // The first wind-up: the fight layer (its own loop) in over 0.5 s, the bed out over 1 s.
+    r.events.emit('fight:start', { id: 'alley', foes: 2, by: 'dobu_1' });
+    const t0 = r.t.v;
+    let rise = -1;
+    while (r.t.v - t0 < 2) {
+      r.frame(1 / 60);
+      if (rise < 0 && (r.layer('fight')?.mix ?? 0) >= 0.99) rise = r.t.v - t0;
+    }
+    expect(r.bus.probeState().music.mood).toBe('fight');
+    expect(r.layer('fight')?.id).toBe('mus_rat_fight');
+    expect(rise).toBeGreaterThan(0.4);
+    expect(rise).toBeLessThan(1);
+    expect(r.layer('bed')?.mix).toBe(0);
+    expect(r.bus.probeState().music.combat?.fights).toEqual(['alley']);
+    // A second fight overlapping: only the last end starts the 4 s hold.
+    r.events.emit('fight:start', { id: 'stall', foes: 1 });
+    r.frame(1);
+    r.events.emit('fight:end', { id: 'alley', outcome: 'fled' });
+    r.frame(5);
+    expect(r.bus.probeState().music.mood).toBe('fight');
+    // The last grunt flees: the state holds 4 s, then hidden (fight out in 3 s, the bed back in 3 s).
+    r.events.emit('fight:end', { id: 'stall', outcome: 'fled' });
+    const e0 = r.t.v;
+    r.frame(3.9);
+    expect(r.bus.probeState().music.mood).toBe('fight');
+    expect(r.layer('fight')?.mix).toBe(1);
+    let fall = -1;
+    while (r.t.v - e0 < 9) {
+      r.frame(1 / 60);
+      if (fall < 0 && r.bus.probeState().music.mood !== 'fight') fall = r.t.v - e0;
+    }
+    expect(fall).toBeGreaterThanOrEqual(4);
+    expect(fall).toBeLessThan(4 + 2 / 60);
+    expect(r.bus.probeState().music.mood).toBe('hidden');
+    expect(r.layer('fight')?.mix).toBe(0);
+    expect(r.layer('bed')?.mix).toBe(1);
+    // A fled fight plays no win stinger.
+    expect(r.bus.probeState().music.stingers.map((s) => s.kind)).toEqual([]);
+  });
+
+  it('a win plays the win stinger; a knock out in a fight (or by damage) the knock out stinger; a fall alone does not', () => {
+    const r = busRig();
+    r.frame(1);
+    r.events.emit('fight:start', { id: 'f', foes: 1 });
+    r.frame(1);
+    r.events.emit('fight:end', { id: 'f', outcome: 'won' });
+    r.frame(0.1);
+    expect(r.bus.probeState().music.stingers.map((s) => s.id)).toEqual(['sfx_stinger_win']);
+    // An end for a fight that never started changes nothing (no second stinger).
+    r.events.emit('fight:end', { id: 'nope', outcome: 'won' });
+    r.frame(5.5);
+    expect(r.bus.probeState().music.stingers.length).toBe(0);
+    // A fall knock out outside a fight: no stinger. In a fight: the knock out stinger.
+    r.events.emit('player:knockout', { height: 7, cause: 'fall', pos: [0, 0, 0] });
+    expect(r.bus.probeState().music.stingers.length).toBe(0);
+    r.events.emit('fight:start', { id: 'g', foes: 3 });
+    r.frame(0.5);
+    r.events.emit('player:knockout', { height: 0, cause: 'fall', pos: [0, 0, 0] });
+    expect(r.bus.probeState().music.stingers.map((s) => s.kind)).toEqual(['knockout']);
+    // The checkpoint restart ends the fight at once (no tail).
+    r.events.emit('mission:event', { type: 'restart' });
+    r.frame(0.1);
+    expect(r.bus.probeState().music.combat?.state).toBeNull();
+    expect(r.bus.probeState().music.mood).not.toBe('fight');
+    r.frame(5);
+    r.events.emit('player:knockout', { height: 0, cause: 'health', pos: [0, 0, 0] });
+    expect(r.bus.probeState().music.stingers.map((s) => s.kind)).toEqual(['knockout']);
+  });
+
+  it('a rival chase puts its own loop on the chase layer; a fight beats it; it leaves 4 s after it ends', () => {
+    const r = busRig();
+    r.frame(3);
+    r.events.emit('chase:start', { id: 'thief', by: 'dobu_thief' });
+    r.frame(1.1);
+    const m = r.bus.probeState().music;
+    expect(m.mood).toBe('rival_chase');
+    expect(r.layer('chase')).toMatchObject({ id: 'mus_ambush_chase', mix: 1 });
+    expect(r.layer('bed')?.mix).toBe(0);
+    // A fight during the chase: the fight state wins; the rival loop goes out over 0.6 s (a new track: from 0).
+    r.events.emit('fight:start', { id: 'corner', foes: 1 });
+    r.frame(1.1);
+    expect(r.bus.probeState().music.mood).toBe('fight');
+    expect(r.layer('chase')?.mix).toBe(0);
+    r.events.emit('fight:end', { id: 'corner', outcome: 'won' });
+    r.frame(4.1);
+    // The fight's tail is over, the chase is still on.
+    expect(r.bus.probeState().music.mood).toBe('rival_chase');
+    r.events.emit('chase:end', { id: 'thief', outcome: 'escaped' });
+    r.frame(3.9);
+    expect(r.bus.probeState().music.mood).toBe('rival_chase');
+    // Escaping is a win: the win stinger (the fight's own win stinger is out of the 5 s list by now).
+    expect(r.bus.probeState().music.stingers.map((s) => s.kind)).toEqual(['win']);
+    r.frame(0.2);
+    expect(r.bus.probeState().music.mood).toBe('hidden');
+    // The rival loop stays on the chase layer while it fades (over the hidden 3 s), not swapped back at once.
+    expect(r.layer('chase')?.id).toBe('mus_ambush_chase');
+    expect(r.layer('chase')?.mix).toBeGreaterThan(0.8);
+    r.frame(3.1);
+    expect(r.layer('chase')?.mix).toBe(0);
+    // A guard alert afterwards plays the usual chase loop.
+    r.frame(0.5, mission(['alert']));
+    expect(r.layer('chase')?.id).toBe('mus_chase');
+    expect(nextMood('fight', 'calm')).toBe('hidden');
+    expect(nextMood('rival_chase', 'search')).toBe('hidden');
+  });
+
+  it('pachinko and gadoshita play their own beds in a mission; other regions the chapter bed', () => {
+    expect(missionBed(2, 'pachinko')).toBe('mus_pachinko_floor');
+    expect(missionBed(2, 'gadoshita')).toBe('mus_gadoshita');
+    expect(missionBed(2, 'shotengai')).toBe('mus_stealth_ch2');
+    expect(missionBed(1, null)).toBe('mus_stealth_ch1');
+    const r = rig();
+    run(r, 0.1, { scene: 'mission', chapter: 2, ai: [], region: 'shotengai' });
+    expect(r.d.track).toBe('mus_stealth_ch2');
+    run(r, 0.1, { scene: 'mission', chapter: 2, ai: [], region: 'pachinko' });
+    expect(r.d.track).toBe('mus_pachinko_floor');
+    // A Chapter 2 mission has the fight and rival chase loops rendered ahead; Chapter 1 and the den do not.
+    expect([...r.d.prefetch].sort()).toEqual([FIGHT_TRACK, RIVAL_CHASE_TRACK].sort());
+    run(r, 0.1, { scene: 'mission', chapter: 1, ai: [] });
+    expect(r.d.prefetch).toEqual([]);
+    run(r, 0.1, { scene: 'mission', chapter: 2, ai: [] });
+    run(r, 0.1, { scene: 'den' });
+    expect(r.d.prefetch).toEqual([]);
+    // Every music id the director plays has a placeholder stem (so nothing in Chapter 2 is silent before files arrive).
+    for (const id of [...MUSIC_IDS, FIGHT_TRACK, RIVAL_CHASE_TRACK, ...Object.values(REGION_BEDS)]) expect(trackData(id, false).loopSec).not.toBeNull();
+    // Their loops sit on the stealth bed's grid (a whole number of bars of each other).
+    const bed = trackData('mus_stealth_ch1', false);
+    for (const id of [FIGHT_TRACK, RIVAL_CHASE_TRACK, ...Object.values(REGION_BEDS)]) {
+      const d = trackData(id, false);
+      const k = bed.bar / d.bar;
+      expect(Math.abs(k - Math.round(k)) < 1e-9 || Math.abs(1 / k - Math.round(1 / k)) < 1e-9).toBe(true);
+    }
+  });
 });
 
 describe('music director: ducks and stingers (P2B-016)', () => {

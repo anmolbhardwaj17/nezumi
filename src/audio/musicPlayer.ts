@@ -117,6 +117,8 @@ export class MusicPlayer {
       if (!heard) this.stop(e, now);
     }
     for (const e of this.entries.values()) if (!alive.has(e.key)) this.stop(e, now);
+    // P3-022: tracks to have ready before a voice asks (queued after the playing ones; a lookup once queued).
+    for (const id of this.director.prefetch) this.buffer(ctx, id);
     const ms = clock() - t0;
     this.cpu.syncMs += ms;
     if (ms > this.cpu.syncMax) this.cpu.syncMax = ms;

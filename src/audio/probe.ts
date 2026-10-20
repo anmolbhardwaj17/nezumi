@@ -253,7 +253,7 @@ export function r4(v: number): number {
 /** P2B-016: one music voice as the probe shows it. */
 export interface ProbeMusicLayer {
   id: string;
-  layer: 'bed' | 'tension' | 'chase';
+  layer: 'bed' | 'tension' | 'chase' | 'fight';
   /** As it plays: envelope x voice duck x music x master volume. */
   gain: number;
   /** The layer's envelope (0..1) and the target it ramps to. */
@@ -283,6 +283,11 @@ export interface ProbeMusic {
   /** The ambience duck under a stinger (0 or down to -3 dB). */
   ambienceDuckDb: number;
   stingers: Array<{ kind: string; id: string; t: number; sec: number }>;
+  /**
+   * P3-022: the combat state (bus `fight:*` and `chase:*` events): `state` fight, rival_chase or null, the ids on now and
+   * the seconds since the last fight or chase ended (null: none yet). A state holds 4 s after its last one ended.
+   */
+  combat?: { state: 'fight' | 'rival_chase' | null; fights: string[]; chases: string[]; fightEnded: number | null; chaseEnded: number | null };
   limiter: { threshold: number; ratio: number; trim: number; reduction: number | null };
   cpu: { frames: number; msMean: number; syncMsMean: number; syncMsMax: number; renderMs: number; renderSliceMax: number; stemsRendered: number; slices?: number; slicePiecesMedian?: number; longestSlicePieces?: number; pieceMsMax?: number };
 }
