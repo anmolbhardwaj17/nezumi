@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T03:04:32.567Z",
+  "updated": "2026-10-20T03:13:27.486Z",
   "phases": [
     {
       "id": "P0",
@@ -8324,12 +8324,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
       "order": 60,
-      "started": "2026-10-20T02:25:45.104Z"
+      "started": "2026-10-20T02:25:45.104Z",
+      "done": "2026-10-20T03:13:27.426Z",
+      "summary": "Seeded one-way steel ball sim (one InstancedMesh), ball box that spills 40 balls with a 3 m knock, spill lure that staff attend about 8 s whatever the masking (sweep chore), slip after 3+ balls on a run (0.5 s, 1.2 m skid). Verifier PASS on de0d3e1: 7 ball tests, ball_lab spill 40, cook called under roar and swept 8.03 s, sneak 7 balls no slip, run slip on 4, one mesh, bench mean 0.08 ms; M04 and M07 ok; human_lab ok; quick ok; 2440 tests.",
+      "commit": "582d93f9"
     },
     {
       "id": "P3-010",
@@ -8681,7 +8684,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P3-002: build the pachinko chimney (route B) with gaps 0.3 to 0.5 m; at 0.6 m a kick gains only about 5 cm. The route scenario here closes P3-002 criterion 4."
+        "From P3-002: build the pachinko chimney (route B) with gaps 0.3 to 0.5 m; at 0.6 m a kick gains only about 5 cm. The route scenario here closes P3-002 criterion 4.",
+        "From P3-009 verifier: re-check the first spill hitch (live fullMax 1.3 ms, maybe JIT or shared GPU) in the pachinko on an idle machine; the ball bench max sits at 0.2 ms."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 110
@@ -8783,11 +8787,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 300
+      "order": 300,
+      "started": "2026-10-20T03:04:38.785Z"
     },
     {
       "id": "P3-029",
