@@ -256,6 +256,30 @@ const hardLand: ClipDef = {
   ],
 };
 
+/**
+ * P3-009 slip on steel balls (0.5 s stun): the feet go out from under the rat, legs splayed wide and the belly dropping,
+ * the hips twist one way and back and the tail flicks up for balance, the head jerks up; then it gathers its legs back under it.
+ */
+const SLIP_SPLAY: Bones = merge({ upperArm: [0.12, 0, 0.5], forearm: [-0.25, 0, 0], thigh: [0.38, 0, 0.46], shin: [-0.65, 0, 0], hips: [0, 0.06, 0], spine: [0.06, 0.1, 0], head: [-0.2, -0.12, 0.08] }, EARS_BACK(0.9));
+const slip: ClipDef = {
+  name: 'slip',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.12,
+  fixedFade: true,
+  grounded: true,
+  look: 0.3,
+  note: 'slip on steel balls: legs splay, belly drops, hips twist, tail up, then gathers, 0.5 s',
+  keys: [
+    key(0, { bones: merge(STAND, { hips: [0, 0.03, 0], head: [-0.08, 0, 0] }, EARS_BACK(0.5)), offset: [0, -0.003, 0], tail: { lift: 0.25 }, plant: { front: true, hind: true, reachFront: 0.004, reachHind: -0.003 } }),
+    key(0.11, { bones: SLIP_SPLAY, offset: [0, -0.007, 0], tail: { lift: 0.45 }, plant: { front: true, hind: true, reachFront: 0.012, reachHind: -0.01 } }, 'out'),
+    key(0.24, { bones: merge(SLIP_SPLAY, { hips: [0, -0.05, 0], spine: [0.06, -0.08, 0], head: [-0.12, 0.1, -0.06] }), offset: [0, -0.008, 0], tail: { lift: 0.35 }, plant: { front: true, hind: true, reachFront: 0.012, reachHind: -0.01 } }, 'inOut'),
+    key(0.38, { bones: merge({ upperArm: [0.22, 0, 0.26], forearm: [-0.45, 0, 0], thigh: [0.45, 0, 0.24], shin: [-0.85, 0, 0], hips: [0, 0.02, 0], head: [-0.04, 0.04, 0] }, EARS_BACK(0.5)), offset: [0, -0.006, 0], tail: { lift: 0.15 }, plant: { front: true, hind: true, reachFront: 0.006, reachHind: -0.004 } }, 'inOut'),
+    key(0.5, { bones: merge(STAND, EARS_BACK(0.15)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+};
+
 /** Rat lab staging: the top of the ledge prop (m above the lab floor). */
 export const LAB_LEDGE = 0.3;
 /** Rat lab staging: the ledge's front face, m ahead of the clip's feet frame at rat scale 1 (scaled with the rat). */
@@ -646,6 +670,7 @@ export const CLIPS = {
   land_roll: landRoll,
   crouch_land: crouchLand,
   hard_land: hardLand,
+  slip,
   pull_up: pullUp,
   ledge_hang: ledgeHang,
   wall_kick: wallKick,

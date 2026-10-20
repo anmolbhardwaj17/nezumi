@@ -111,6 +111,19 @@ export interface GameEvents {
    * reached the camera's pass zone without an alert).
    */
   'ai:camera': { id: string; phase: 'state' | 'seen_first' | 'spotted' | 'call' | 'gnaw_start' | 'off' | 'passed'; from?: string; to?: string; reason?: string; pos?: Vec3Tuple; by?: string };
+  /**
+   * P3-009: a guard on the spill chore (`Guard.attendSpill`, steel balls): `called` (he heard or saw the spill, `how`, and
+   * walks to `pos`, the spot he sweeps from), `sweep` (he stands there sweeping), `done` (swept, he goes back to work),
+   * `abort` (something else took him off it: the rat, another noise).
+   */
+  'ai:sweep': { id: string; phase: 'called' | 'sweep' | 'done' | 'abort'; pos: Vec3Tuple; at?: Vec3Tuple; how?: 'heard' | 'seen' };
+  /**
+   * P3-009: steel balls (`world/balls`): a ball box spilled (`spill`: `count` balls from `pos`, poured toward `dir`, `how` it
+   * went: tipped over or fell and hit the floor).
+   */
+  'world:balls': { id: string; phase: 'spill'; pos: Vec3Tuple; dir: [number, number]; count: number; how: 'tip' | 'fall' };
+  /** P3-009: the rat ran over steel balls and slipped (`balls` stepped on in the window, its speed): 0.5 s, a 1.2 m noise. */
+  'player:slip': { pos: Vec3Tuple; balls: number; speed: number };
   /** A guard caught the rat (stomp or grab). */
   'ai:caught': { id: string; how: 'stomp' | 'grab' | 'pounce' };
   /** P2-029: the escort (Kobu, `actors/ai/escort.ts`) changed state: follow, wait, freeze, hide, stuck, blocked. */

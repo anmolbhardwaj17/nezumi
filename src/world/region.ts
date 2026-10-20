@@ -8,6 +8,7 @@ import type { LightMotionSet } from '../render/lightMotion';
 import type { WindSet } from '../render/wind';
 import type { CreatureSpec } from './creatures/creatureSet';
 import type { ClutterSet } from './clutter/clutterSet';
+import type { BallField } from './balls/ballSet';
 import type { SteamEmitter } from './prefabs/steam';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
@@ -250,6 +251,13 @@ export interface BuiltRegion {
    * A reaction plays a quiet tick and makes a tiny noise (kind `clutter`, at most 0.38 m). Probe `region('clutter')`.
    */
   clutter?: ClutterSet;
+  /**
+   * P3-009: the region's steel balls and ball boxes (`src/world/balls/`): its `mesh` (every ball, one InstancedMesh) is in
+   * `root` and its `props` (the boxes) are in `props`. The region runtime steps it after the physics: a box knocked over or
+   * off a ledge spills (noise 3 m, staff go to sweep it up), the rat pushes the balls and slips running over 3 or more.
+   * Probe `region('balls')`.
+   */
+  balls?: BallField;
   /** False: no screen space AO in this region (P2B-005; the art bench stills, unless `?benchao=1`). Default on. */
   ao?: boolean;
   /** P2B-019 look pass: factor on the preset's AO intensity in this region (render only). Default 1. */

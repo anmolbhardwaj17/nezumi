@@ -419,3 +419,49 @@ describe('Brain with the real meter and a lure', () => {
 });
 
 const dist = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+describe('Brain chore (P3-009 spill sweep)', () => {
+  const chore = { spot: [2, 0, 1] as Vec3Tuple, at: [2.6, 0, 1] as Vec3Tuple, face: -2, seconds: 8 };
+
+  it('walks to the spot, sweeps facing the spill for the chore time (not a look around), then returns swept', () => {
+    const r = new Rig(new Brain(cfg()));
+    r.run(0.5);
+    const t = r.brain.beginChore(chore, { meter: 0, lastKnown: null, heard: false, pos: r.pos, arrived: false });
+    expect(t).toEqual({ from: 'patrol', to: 'investigate', reason: 'spill' });
+    expect(r.brain.command.goal).toEqual(chore.spot);
+    expect(r.brain.command.sweep).toBe(false);
+    r.until(() => r.brain.command.sweep);
+    expect(r.brain.state).toBe('investigate');
+    expect(r.brain.command.lookAround).toBe(false);
+    expect(r.brain.command.face).toBe(-2);
+    expect(r.brain.command.searchAt).toEqual(chore.at);
+    const t0 = r.time;
+    r.until(() => r.brain.state !== 'investigate', 20);
+    expect(r.time - t0).toBeGreaterThan(7.8);
+    expect(r.time - t0).toBeLessThan(8.3);
+    expect(r.log.at(-1)).toEqual({ from: 'investigate', to: 'return', reason: 'swept' });
+    expect(r.brain.command.sweep).toBe(false);
+    expect(r.brain.choreNow).toBeNull();
+    r.until(() => r.brain.state === 'patrol', 20);
+  });
+
+  it('the spill noise itself does not take him off it; a stimulus elsewhere does; never while chasing', () => {
+    const r = new Rig(new Brain(cfg()));
+    r.brain.beginChore(chore, { meter: 0, lastKnown: null, heard: false, pos: r.pos, arrived: false });
+    r.meter = 0.62;
+    r.lastKnown = [2.7, 0, 1.2];
+    r.until(() => r.brain.command.sweep);
+    expect(r.brain.choreNow).not.toBeNull();
+    r.lastKnown = [-1, 0, -2];
+    r.step();
+    expect(r.brain.choreNow).toBeNull();
+    expect(r.brain.command.goal).toEqual([-1, 0, -2]);
+    expect(r.brain.command.sweep).toBe(false);
+    const c = new Rig(new Brain(cfg()));
+    c.meter = 1;
+    c.lastKnown = [1, 0, 0];
+    c.step();
+    expect(c.brain.state).toBe('alert');
+    expect(c.brain.beginChore(chore, { meter: 1, lastKnown: [1, 0, 0], heard: false, pos: c.pos, arrived: false })).toBeNull();
+  });
+});

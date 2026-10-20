@@ -82,7 +82,8 @@ import { beamFloorPoint } from './creatures/creatures';
 import type { ClutterHit, ClutterLanding } from './clutter/clutter';
 import type { ClutterSet } from './clutter/clutterSet';
 import { clutterNoiseRadius } from '../systems/noise';
-import type { FootCollider } from './creatures/creatures';
+import { floorFootprint, type FootCollider } from './creatures/creatures';
+import { BALLS, shouldSlip, type BallKicker } from './balls/balls';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -872,6 +873,7 @@ export class RegionRuntime {
       this.stepDrips(built);
       this.stepCreatures(built);
       this.stepClutter(built, dt);
+      this.stepBalls(built, dt);
       this.stepTrip();
       this.stepKnockout(dt, built);
       this.sampleMove(dt);
@@ -2129,6 +2131,98 @@ export class RegionRuntime {
   }
   private readonly creatureV1 = new THREE.Vector3();
 
+  /**
+   * P3-009: the region's steel balls, after the physics step. A ball box that tipped over or landed after a fall spills
+   * (`world:balls`, a 3 m knock noise, the spill sound, and every human who hears it whatever masks it or sees it goes to
+   * sweep it up: `GuardSystem.spill`); the rat's feet and pushes and the humans' shoes act on the balls; a push clicks
+   * (`sfx_steel_ball_roll_single`) and makes a clutter sized noise; a run over 3 or more balls slips the rat (`shouldSlip`).
+   */
+  private ballsWired: object | null = null;
+  private ballPrev: { root: THREE.Object3D; feet: Vec3Tuple } | null = null;
+  private readonly ballGuardPrev = new Map<string, Vec3Tuple>();
+  private ballSoundT = -1;
+  private ballNoiseT = -1;
+  private readonly ballLog = { spills: 0, slips: 0, ticks: 0, noises: 0, called: [] as Array<{ id: string; how: string; t: number }> };
+  private stepBalls(built: BuiltRegion, dt: number): void {
+    const field = built.balls;
+    const physics = this.physics;
+    if (!field || !physics) return;
+    if (this.ballsWired !== field) {
+      const colliders = built.colliders as readonly FootCollider[];
+      field.setWorld({
+        floorAt: (x, z, y) => physics.raycastWorld({ x, y: y + 0.02, z }, { x: 0, y: -1, z: 0 }, 3, true)?.point.y ?? null,
+        blocksAt: (fy) => floorFootprint(colliders, fy),
+      });
+      this.ballsWired = field;
+      this.ballGuardPrev.clear();
+      Object.assign(this.ballLog, { spills: 0, slips: 0, ticks: 0, noises: 0, called: [] });
+    }
+    const t = this.game.loop.simTime;
+    const snap = this.player?.snapshot() ?? null;
+    let rat = null;
+    let speed = 0;
+    if (snap) {
+      const f = snap.pos;
+      const prev = this.ballPrev && this.ballPrev.root === built.root ? this.ballPrev.feet : f;
+      let vx = (f[0] - prev[0]) / dt;
+      let vz = (f[2] - prev[2]) / dt;
+      // A teleport or respawn is not a push.
+      if (Math.hypot(vx, vz) > 6) vx = vz = 0;
+      this.ballPrev = { root: built.root, feet: [f[0], f[1], f[2]] };
+      speed = Math.hypot(vx, vz);
+      rat = { pos: [f[0], f[1], f[2]] as const, yaw: snap.yaw, vel: [vx, vz] as const, grounded: snap.grounded && !snap.hidden && snap.mode === 'ground' };
+    }
+    const kickers: BallKicker[] = [];
+    for (const g of this.guards?.guards ?? []) {
+      const p = g.pos;
+      const q = this.ballGuardPrev.get(g.spec.id) ?? p;
+      kickers.push({ pos: [p[0], p[1], p[2]], vel: [(p[0] - q[0]) / dt, (p[2] - q[2]) / dt] });
+      this.ballGuardPrev.set(g.spec.id, [p[0], p[1], p[2]]);
+    }
+    const props = this.props;
+    const out = field.step(dt, t, {
+      rat,
+      kickers,
+      box: (id) => {
+        const p = props?.get(id);
+        if (!p || p.carried || p.delivered) return null;
+        const tr = p.body.translation();
+        const r = p.body.rotation();
+        const v = p.body.linvel();
+        return { pos: [tr.x, tr.y, tr.z], quat: [r.x, r.y, r.z, r.w], vel: [v.x, v.y, v.z] };
+      },
+    });
+    const bus = this.game.bus;
+    for (const sp of out.spills) {
+      this.ballLog.spills++;
+      bus.emit('world:balls', { id: sp.id, phase: 'spill', pos: sp.pos, dir: sp.dir, count: sp.count, how: sp.how });
+      bus.emit('sfx:play', { id: 'sfx_steel_ball_spill', pos: sp.pos, gain: 0.9 });
+      // GAME.md: the spill is heard 3 m off (cats, pups and masking as any noise) ...
+      bus.emit('noise:emit', { kind: 'knock', pos: sp.center, radius: BALLS.spillNoise, source: `ball_box:${sp.id}` });
+      // ... and staff who hear it (masking ignored) or see it go and sweep it up.
+      for (const c of this.guards?.spill(sp.center, BALLS.spillNoise) ?? []) this.ballLog.called.push({ ...c, t: Math.round(t * 1000) / 1000 });
+    }
+    for (const h of out.hits) {
+      // Clicks: at most one every 0.05 s (a spill is one burst, its own sound); the rat's pushes also make a tiny noise.
+      if (t - this.ballSoundT >= 0.05) {
+        this.ballSoundT = t;
+        this.ballLog.ticks++;
+        bus.emit('sfx:play', { id: 'sfx_steel_ball_roll_single', pos: h.pos, gain: Math.round(Math.min(0.3, 0.05 + 0.2 * h.speed) * 1000) / 1000 });
+      }
+      if (h.why === 'push' && t - this.ballNoiseT >= 0.1) {
+        this.ballNoiseT = t;
+        this.ballLog.noises++;
+        bus.emit('noise:emit', { kind: 'clutter', pos: h.pos, radius: clutterNoiseRadius(h.speed, 'metal'), source: 'balls' });
+      }
+    }
+    if (snap && this.player && shouldSlip({ count: out.underFeet, speed, sneaking: snap.sneaking, grounded: !!rat?.grounded, slipping: snap.slip > 0 })) {
+      if (this.player.slip({ time: BALLS.slipTime, noise: BALLS.slipNoise, balls: out.underFeet })) {
+        this.ballLog.slips++;
+        field.slip.clear();
+      }
+    }
+  }
+
   private stepHazards(built: BuiltRegion): void {
     const list = built.hazards;
     const t1 = this.game.loop.simTime;
@@ -2438,6 +2532,26 @@ export class RegionRuntime {
         }
       }
       return { ...set.probe(camera ?? undefined), counts: set.counts(), ...(near ? { near: near.map((p) => ({ at: p, maxMove: Number(set.maxMoveNear(p, r, from, sec).toFixed(4)) })) } : {}), ...(fixed ? { fixed } : {}) };
+    }
+    if (cmd === 'balls') {
+      // P3-009: the region's steel balls: boxes (spilled: when, how, where, which way), balls out, awake, inside a solid
+      // (must be 0), the draw count, the slip window and feet counters, clicks by kind, the step cost (ms: last, worst,
+      // mean while awake, worst and mean with every ball awake), the runtime's log (spills, slips, clicks, noises, staff
+      // called). `{balls: true}` lists every ball [x, y, z, awake]; `{bench: true}` (or a number of steps) runs a copy of
+      // the sim through a full spill at `at` (default the first box's rest spot) and reports its step cost; `{resetCost}`,
+      // `{resetFeet}` (the feet counters: ball steps, different balls, most in the slip window).
+      const field = this.built?.balls;
+      if (!field) return { region: this.regionId, none: true };
+      if (a['resetCost'] === true) field.resetCost();
+      if (a['resetFeet'] === true) field.resetFeet();
+      const out: Record<string, unknown> = { region: this.regionId, ...field.info(a['balls'] === true), log: { ...this.ballLog, called: [...this.ballLog.called] }, meshes: 1 };
+      if (a['bench'] === true || typeof a['bench'] === 'number') {
+        const box = field.props[0];
+        const at = (Array.isArray(a['at']) ? a['at'] : box ? [box.pos[0], box.pos[1], box.pos[2]] : [0, 0.05, 0]) as [number, number, number];
+        const dir = (Array.isArray(a['dir']) ? a['dir'] : [1, 0]) as [number, number];
+        out['bench'] = field.bench(at, dir, typeof a['bench'] === 'number' ? a['bench'] : 120);
+      }
+      return out;
     }
     if (cmd === 'clutter') {
       // P2B-029: the region's reactive clutter now: items, the live bodies (place, speed, rim roll, age, travel), pool

@@ -151,6 +151,8 @@ export interface GuardInfo {
   /** The spot being searched, and the spots chosen when the search started. */
   searchAt: Vec3Tuple | null;
   searchSpots: Vec3Tuple[];
+  /** P3-009: the spill chore he is on (its middle, the spot he sweeps from, sweeping now), or null. */
+  chore?: { at: Vec3Tuple; spot: Vec3Tuple; sweeping: boolean; idle: string | null } | null;
   /** P2-020: the rat is inside his own beam now (flashlight or headlight; 0 outside, up to 1 in its core). */
   beam: number;
   /** P2-020: his flashlight (lens, direction, on), or null. */
@@ -169,6 +171,13 @@ export interface GuardInfo {
 }
 
 const BODY_RADIUS = 0.22;
+
+/**
+ * P3-009 (GAME.md "Chapter 2 systems", steel balls): staff who hear or see a spill of steel balls go and sweep it up,
+ * whatever masks the noise: `seconds` of sweeping from a spot `standOff` from the spill's middle on his side, turned
+ * `broomYaw` right of it so the broom (left hand, ahead of his left foot) works on the spill.
+ */
+export const SPILL_SWEEP = { seconds: 8, standOff: 0.75, broomYaw: 0.45 } as const;
 
 /**
  * P2-033: a staged act a mission plays on a guard (M09's wrapper cutscene: Mori bends to the floor, picks something up and
@@ -412,6 +421,61 @@ export class Guard {
     this.serial = -1;
     this.arrived = false;
     return true;
+  }
+
+  /**
+   * P3-009: a spill of steel balls at `at` (its middle) made a noise of `radius`: when he hears it (within the radius times
+   * his hearing, masking ignored) or sees the spot (in his wide cone and range with a clear line), he goes and sweeps it up
+   * (`SPILL_SWEEP`). Not while he chases, searches, holds a catch, acts or rides. Returns how he noticed, or null.
+   */
+  attendSpill(at: Vec3Tuple, radius: number, env: GuardEnv): 'heard' | 'seen' | null {
+    if (this.caught || this.acting || this.bike) return null;
+    const sn = this.senses();
+    const d = hypot2(this.pos, at);
+    let how: 'heard' | 'seen' | null = d <= radius * sn.hearing ? 'heard' : null;
+    if (!how && d <= sn.visionRange) {
+      const off = Math.abs(wrapAngle(bearing(this.pos, at) - this.gaze()));
+      const eye: Vec3Tuple = [this.pos[0], this.pos[1] + sn.eyeHeight, this.pos[2]];
+      if (off <= (sn.peripheralHalfAngleDeg * Math.PI) / 180 && !env.occluded(eye, [at[0], at[1] + 0.03, at[2]])) how = 'seen';
+    }
+    if (!how) return null;
+    const away = d > 1e-3 ? [(this.pos[0] - at[0]) / d, (this.pos[2] - at[2]) / d] : [Math.sin(this.yaw + Math.PI), Math.cos(this.yaw + Math.PI)];
+    const spot: Vec3Tuple = [at[0] + (away[0] as number) * SPILL_SWEEP.standOff, this.pos[1], at[2] + (away[1] as number) * SPILL_SWEEP.standOff];
+    const face = wrapAngle(bearing(spot, at) - SPILL_SWEEP.broomYaw);
+    const t = this.brain.beginChore(
+      { spot, at: [at[0], at[1], at[2]], face, seconds: SPILL_SWEEP.seconds },
+      { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor },
+    );
+    if (!t) return null;
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.spec.archetype });
+    this.bus.emit('ai:sweep', { id: this.spec.id, phase: 'called', pos: spot, at: [at[0], at[1], at[2]], how });
+    this.sweeping = false;
+    this.onChore = true;
+    // He has not arrived anywhere yet: `arrived` still describes the old goal.
+    this.serial = -1;
+    this.arrived = false;
+    return how;
+  }
+
+  /** P3-009: on the spill chore (walking to it or sweeping), and sweeping now. */
+  private onChore = false;
+  private sweeping = false;
+
+  /** P3-009: the chore events: `sweep` when he starts sweeping, `done` or `abort` when the chore ends. */
+  private choreEvents(t: { to: string; reason: string } | null): void {
+    if (!this.onChore) return;
+    const c = this.brain.choreNow;
+    const sweep = this.brain.command.sweep;
+    if (sweep && !this.sweeping) this.bus.emit('ai:sweep', { id: this.spec.id, phase: 'sweep', pos: [...this.pos], ...(c ? { at: [...c.at] as Vec3Tuple } : {}) });
+    this.sweeping = sweep;
+    if (!c) {
+      this.onChore = false;
+      this.sweeping = false;
+      const done = !!t && t.reason === 'swept';
+      this.bus.emit('ai:sweep', { id: this.spec.id, phase: done ? 'done' : 'abort', pos: [...this.pos] });
+      // Swept up: back to work calm (the spill's noise left the meter part full).
+      if (done) this.meter.calm(0.1);
+    }
   }
 
   /** Another guard shouted: go and look where he saw the rat (a calm guard goes straight to investigate). */
@@ -661,6 +725,7 @@ export class Guard {
       searchSpots: () => this.pickSearchSpots(env),
     });
     if (t) this.onTransition(t, tv);
+    this.choreEvents(t);
     // P2-020: the bike runs its ride (brakes when he is no longer calm, takes him back on once he is home beside it).
     if (this.bike) this.stepBikeRide(dt);
     const c = this.brain.command;
@@ -985,7 +1050,7 @@ export class Guard {
     return { state: c.lookAround ? 'look' : 'idle', turn: this.turn };
   }
 
-  private readonly idleCtx: IdleContext = { ok: false, counter: null };
+  private readonly idleCtx: IdleContext = { ok: false, counter: null, force: null };
   private readonly idleCounter = { x: 0, y: 0, z: 0 };
   /**
    * P2B-031: what his arm idles may do now. Calm (not suspicious, investigating, chasing or searching) allows one; the route point
@@ -994,7 +1059,10 @@ export class Guard {
    */
   private idleContext(): IdleContext {
     const ctx = this.idleCtx;
-    ctx.ok = !this.caught && idleAllowedInAi(this.brain.state);
+    // P3-009: sweeping up a spill plays the broom act (held) whatever his state allows otherwise.
+    const sweep = this.brain.command.sweep && !this.caught;
+    ctx.ok = !this.caught && (idleAllowedInAi(this.brain.state) || sweep);
+    ctx.force = sweep ? 'sweep' : null;
     ctx.counter = null;
     const c = this.brain.dwellPoint?.idle?.counter;
     if (ctx.ok && c) {
@@ -1062,6 +1130,7 @@ export class Guard {
       band: this.band(),
       searchAt: this.brain.command.searchAt ? [...this.brain.command.searchAt] : null,
       searchSpots: this.lastSpots.map((p) => [...p] as Vec3Tuple),
+      chore: this.brain.choreNow ? { at: r3(this.brain.choreNow.at), spot: r3(this.brain.choreNow.spot), sweeping: this.brain.command.sweep, idle: this.actor.anim.idleAct.act } : null,
       beam: Number((per?.beam ?? 0).toFixed(3)),
       flashlight: this.torch ? { on: this.torch.on, pos: r3(this.torch.source.pos), dir: r3(this.torch.source.dir ?? [0, 0, 1]), calls: this.torch.drawCalls } : null,
       bike: this.bike

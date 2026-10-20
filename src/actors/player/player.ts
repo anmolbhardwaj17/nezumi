@@ -86,6 +86,12 @@ const ACTOR_HOLD = 0.3;
 
 /** P2-076: how long a drip on the floor stops the rat (s). */
 const SPLASH_STUN = 0.3;
+/**
+ * P3-009: a slip on steel balls (the slip itself, its length and noise, come from `world/balls`): the run's speed is kept
+ * at `keep` and dies at `decel` (m/s^2) while the feet go from under the rat, and the body swings round by up to `spin`
+ * rad/s (seeded side) as the hind end slides out.
+ */
+const SLIP = { keep: 0.75, decel: 2.2, spin: 1.4 } as const;
 
 export interface PlayerSnapshot {
   pos: [number, number, number];
@@ -127,6 +133,8 @@ export interface PlayerSnapshot {
   lastLanding: PlayerLanding | null;
   /** A hard landing's stun (s left): no move, no jump. */
   stun: number;
+  /** P3-009: a slip on steel balls (s left; it is a stun with the run's speed sliding on). */
+  slip: number;
   /** Knocked out by a fall over 6 m or a kill volume: lying still until the restart puts the rat back (`place`). */
   knockedOut: boolean;
   /** The double jump is still available in this air time. */
@@ -286,6 +294,11 @@ export class PlayerSystem {
   /** Landing aftermath (P2-058): roll (velocity carried), crouch (slowed), hard stun, knocked out. */
   private rollT = 0;
   private rollVel: V2 = [0, 0];
+  /** P3-009: a slip on steel balls: time left, the sliding speed, the swing of the body (rad/s), slips so far. */
+  private slipT = 0;
+  private slipVel: V2 = [0, 0];
+  private slipSpin = 0;
+  private slips = 0;
   private crouchT = 0;
   private stunT = 0;
   private knockedOut = false;
@@ -983,6 +996,17 @@ export class PlayerSystem {
       this.turnRate = turn / dt;
       this.groundAcc = 0;
       this.turnKindNow = 'none';
+    } else if (this.slipT > 0 && !air) {
+      // P3-009: slipping on steel balls: the run slides on and dies, the stick does nothing, the hind end swings out.
+      const v = Math.hypot(this.slipVel[0], this.slipVel[1]);
+      const k = v > 1e-6 ? Math.max(0, v - SLIP.decel * dt) / v : 0;
+      this.slipVel = [this.slipVel[0] * k, this.slipVel[1] * k];
+      this.vel = [this.slipVel[0], this.slipVel[1]];
+      const turn = this.slipSpin * dt * Math.min(1, this.slipT / 0.25);
+      this.facing += turn;
+      this.turnRate = turn / dt;
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
     } else if (!air && P.ground.facing >= 0.5) {
       // Weighty and Balanced (P2-102): the rat runs where it faces, with momentum, skids, arcs, pivots and turns in place.
       const g = stepGround(
@@ -1108,6 +1132,7 @@ export class PlayerSystem {
     this.rollT = Math.max(0, this.rollT - dt);
     this.crouchT = Math.max(0, this.crouchT - dt);
     this.stunT = Math.max(0, this.stunT - dt);
+    this.slipT = Math.max(0, this.slipT - dt);
     this.flipT = Math.max(0, this.flipT - dt);
     this.recoverT = Math.max(0, this.recoverT - dt);
   }
@@ -2521,6 +2546,28 @@ export class PlayerSystem {
   private snoutIdx: number[] | null = null;
 
   /**
+   * P3-009: the rat ran over steel balls and slips (`world/balls` decides when): on the floor only, not while it already
+   * slips, is knocked out or stunned. For `time` s it cannot move, jump or act (a stun); its run slides on (`SLIP`) with the
+   * legs going from under it (clip `slip`), a scrabble on metal and a noise of `noise` m. Returns whether it slipped.
+   */
+  slip(o: { time: number; noise: number; balls: number }): boolean {
+    if (this.knockedOut || this.mode !== 'ground' || !this.controller.grounded || this.slipT > 0 || this.stunT > 0 || this.rollT > 0) return false;
+    this.slipT = o.time;
+    this.stunT = Math.max(this.stunT, o.time);
+    this.slipVel = [this.vel[0] * SLIP.keep, this.vel[1] * SLIP.keep];
+    this.slips++;
+    // The hind end goes out to one side: alternate sides, fixed per slip (no shared random numbers).
+    this.slipSpin = (this.slips % 2 ? 1 : -1) * SLIP.spin;
+    this.animator.clips.play('slip');
+    // The claws scrabble on the balls: the metal skid foley.
+    if (!this.foley.muted) this.foley.play(skidBase('metal'), this.pos3(), SPEED_GAIN[speedClass(this.animator.state)], 'metal', foleyNow());
+    this.noise('skid', o.noise);
+    const speed = Math.round(Math.hypot(this.vel[0], this.vel[1]) * 1000) / 1000;
+    this.ctx?.bus.emit('player:slip', { pos: this.pos3(), balls: o.balls, speed });
+    return true;
+  }
+
+  /**
    * P2-076: a drop of water (a connector's drip) lands on the rat. On a balance line it hops off to `side` (the P2-061 step
    * off, as if the stick had been held across for 0.5 s); on the floor it flinches (a short stun, no move or jump). Returns
    * what it did.
@@ -2606,6 +2653,8 @@ export class PlayerSystem {
     this.peakY = feet[1];
     this.supportHist.length = 0;
     this.rollT = this.crouchT = this.stunT = this.flipT = 0;
+    this.slipT = 0;
+    this.slipVel = [0, 0];
     this.recoverT = 0;
     this.gatherN = this.gatherK = 0;
     this.heldAtTakeoff = 0;
@@ -2684,6 +2733,7 @@ export class PlayerSystem {
       speedFx: Math.round(this.speedFx * 1000) / 1000,
       lastLanding: this.lastLanding ? { ...this.lastLanding } : null,
       stun: Math.round(this.stunT * 1000) / 1000,
+      slip: Math.round(this.slipT * 1000) / 1000,
       knockedOut: this.knockedOut,
       airJumps: this.airJumps,
       wallTouch: this.mode === 'air' && kickable(this.wallTouch, this.kickLock) && this.wallTouch ? Math.round(this.wallTouch.age * 1000) / 1000 : null,

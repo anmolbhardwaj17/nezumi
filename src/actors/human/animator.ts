@@ -239,6 +239,7 @@ export class HumanAnimator {
     const k = 1.7 / model.variant.height;
     const ctx = this.idleCtx;
     ctx.ok = !!m.idle?.ok;
+    ctx.force = m.idle?.force ?? null;
     const c = m.idle?.counter;
     if (c) {
       this.idleCounter.x = c.x * k;

@@ -4252,6 +4252,45 @@
    "_note": "P3-010 input only (region('cctv') read only): stealth_lab_cctv, a CCTV camera on the north wall sweeping +-45 every 8 s over the lamp A pool, a still cook. A: walking in the lit pool takes the camera unaware>suspicious>alert (ai:camera, camera_spotted, camera_seen_first), its HUD eye (camera badge), it calls the cook and he walks to the spot (investigate, within 1 m). B: reload, wait in the dark west, cross under the camera while the cone looks east: meter under 0.3, no state change, camera_passed. C: gnaw the cable under the camera: camera_gnaw_start, camera_off after about 2.5 s, LED dark, no eye, the lit pool no longer fills it. Shots cctv_lab_camera, _cone, _eye, _guard, _pass, _cut, _off."
   },
   {
+   "name": "ball_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_balls",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_balls'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/ball_lab.js",
+     "timeout": 240000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P3-009 input only (region('balls') and region('aiState') read only): stealth_lab_balls, the pachinko roar over the room (0.35), a ball box of 40 steel balls on a 16 cm step, the cook still at his post 2.6 m away facing east. A: hop up and push the box off: it spills (world:balls, a 3 m knock noise), 6 frames 0.1 s apart (ball_lab_spill_1 to _6, sheet sheet_ball_lab_spill); the cook is called whatever the masking (ai:state investigate:spill, ai:sweep called heard, sweep, done after about 8 s, investigate>return:swept, back at his post), never suspicious of the rat; rat height still ball_lab_sweep_rat. B: a sneak across the densest line steps on 3 or more balls and does not slip; a run across slips (player:slip, stun and slip 0.5 s, a skid noise of 1.2 m); rat height still ball_lab_slip_rat. C: one InstancedMesh (count = balls out), none inside a solid, region('balls', {bench}) a full spill under 0.2 ms a step; sfx_steel_ball_spill and _roll_single in the audio log."
+  },
+  {
    "name": "stealth_lab_lure",
    "lockstep": true,
    "steps": [

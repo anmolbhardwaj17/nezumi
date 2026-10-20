@@ -17,6 +17,8 @@ import { PALM, PoseFrames, palmOf, reachArm, type ArmShape } from './poseFk';
  *  - An act plays only while the AI is calm (idle, patrol, return) and the body stands (`idle`, `look`; the cap also on a calm
  *    `ride`). It is skipped in suspicious, investigate, alert and search, and a running act fades out in `IDLE_FADE_OUT` (0.2 s).
  *  - No colliders, no noise events.
+ *  - P3-009: a guard on a chore (sweeping up a spill of steel balls) forces the sweep act (`IdleContext.force`) whatever his
+ *    variant offers; it loops its middle part (`IDLE_LOOP`) for as long as the chore runs, then plays out its end.
  */
 
 export type IdleAct = 'wipe' | 'scratch' | 'sweep' | 'cap';
@@ -30,6 +32,11 @@ export const IDLE_FADE_OUT = 0.2;
 export const IDLE_GAP: readonly [number, number] = [2.5, 6];
 /** Length of each act (s). */
 export const IDLE_DURATION: Record<IdleAct, number> = { wipe: 5.2, scratch: 3.0, sweep: 5.0, cap: 2.4 };
+/**
+ * P3-009: the part of an act that repeats while it is forced and held (s, a whole number of its strokes so the loop is
+ * seamless): the sweep's broom strokes run at 0.75 Hz.
+ */
+export const IDLE_LOOP: Partial<Record<IdleAct, readonly [number, number]>> = { sweep: [1.0, 1.0 + 2 / 0.75] };
 /** What each person does when calm. */
 export const IDLE_ACTS: Record<HumanVariantId, readonly IdleAct[]> = {
   night_cook: ['wipe', 'scratch'],
@@ -55,6 +62,8 @@ export interface IdleContext {
   ok: boolean;
   /** A work surface point in front of him (root frame): where the towel wipes (`y` is the surface height). */
   counter?: { x: number; y: number; z: number } | null;
+  /** P3-009: play this act now and hold it (its `IDLE_LOOP` repeats) while it is set, whatever the variant offers. */
+  force?: IdleAct | null;
 }
 
 /**
@@ -69,6 +78,8 @@ export class IdlePicker {
   weight = 0;
   /** Seconds left before the next act may start (counts down only while allowed). */
   gap: number;
+  /** P3-009: the forced act being held: its `IDLE_LOOP` repeats instead of ending. */
+  hold: IdleAct | null = null;
   private last: IdleAct | null = null;
   private readonly rng: Rng;
 
@@ -94,6 +105,8 @@ export class IdlePicker {
         return;
       }
       this.t += dt;
+      const loop = this.hold === a ? IDLE_LOOP[a] : undefined;
+      if (loop && this.t >= loop[1]) this.t -= loop[1] - loop[0];
       if (this.t >= IDLE_DURATION[a]) this.end();
       return;
     }
@@ -235,6 +248,10 @@ export class IdleLayer {
     o.broom = null;
     this.counter = ctx?.counter ?? null;
     const ok = !!ctx?.ok;
+    // P3-009: a forced act starts at once (once the body allows it) and is held while forced.
+    const force = ok ? (ctx?.force ?? null) : null;
+    if (force && this.picker.act !== force && idleAllowedInBody(force, state) && this.placeOffers(force)) this.picker.force(force);
+    this.picker.hold = force;
     this.picker.step(dt, (a) => ok && idleAllowedInBody(a, state) && this.placeOffers(a));
     const act = this.picker.act;
     o.act = act;

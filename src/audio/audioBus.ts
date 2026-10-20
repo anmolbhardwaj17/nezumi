@@ -468,7 +468,7 @@ export class AudioBus {
         s.play();
       });
     } else if (isFoleyId(id) && this.foley(id, gain * occ.gain, { cutoff: occ.cutoff, send, rate, ...(opts.surface ? { surface: opts.surface } : {}) })) return;
-    else if ((id.startsWith('sfx_drip_') || id.startsWith('sfx_creature_') || id.startsWith('sfx_clutter_')) && this.playTake(id, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
+    else if ((id.startsWith('sfx_drip_') || id.startsWith('sfx_creature_') || id.startsWith('sfx_clutter_') || id.startsWith('sfx_steel_ball_') || id.startsWith('sfx_ball_box_')) && this.playTake(id, gain * occ.gain, occ.cutoff, send, opts.pos)) return;
     else this.blip(id, gain * occ.gain, { cutoff: occ.cutoff, send });
   }
 

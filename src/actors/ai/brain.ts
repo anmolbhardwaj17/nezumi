@@ -12,6 +12,9 @@ import { THRESHOLDS } from './tuning';
  *   return      walks back to the route (or home), then resumes
  *   alert       meter full: runs after the rat (the actor turns that into a chase, a telegraphed stomp and a grab, `combat.ts`)
  *   search      lost the rat: walks to the 2 or 3 spots nearest the last known position (hide spots, corners) and looks around at each
+ *
+ * P3-009: a chore (`beginChore`, a spill of steel balls staff go to sweep up) is an `investigate` with its own stand spot,
+ * facing and length: he walks to the spot, sweeps (`command.sweep`) instead of looking around, then returns ("swept").
  */
 export type AiState = 'idle' | 'patrol' | 'suspicious' | 'investigate' | 'alert' | 'search' | 'return';
 
@@ -63,7 +66,20 @@ export const BRAIN = {
   searchDwell: 2,
   /** A search never lasts longer than this (s): about 10. */
   searchMax: 10,
+  /** P3-009: a stimulus within this distance of a chore's spot (the spill) is part of it and does not end the chore (m). */
+  choreKeep: 1.2,
 } as const;
+
+/**
+ * P3-009: a chore a guard is sent on (sweeping up a spill): walk to `spot`, face `face`, do it for `seconds` (the actor
+ * plays `command.sweep`), then back to work. `at` is what the chore is about (the spill's middle).
+ */
+export interface Chore {
+  spot: Vec3Tuple;
+  at: Vec3Tuple;
+  face: number;
+  seconds: number;
+}
 
 /** What the actor tells the brain each step. */
 export interface BrainSense {
@@ -102,6 +118,8 @@ export interface BrainCommand {
   chase: boolean;
   /** The spot being searched (a noise point once he stands on it, a search spot), or null. A hidden rat within reach of it is found. */
   searchAt: Vec3Tuple | null;
+  /** P3-009: standing at a chore's spot doing it (sweeping a spill). */
+  sweep: boolean;
   goalSerial: number;
 }
 
@@ -128,6 +146,8 @@ export class Brain {
   private searchDone = false;
   /** Seconds a search may last (`BRAIN.searchMax`, longer for a scripted tip off). */
   private searchLimit: number;
+  /** P3-009: the chore he is on (an `investigate` that sweeps instead of looking around), or null. */
+  private chore: Chore | null = null;
   /** P2-033: the look around, search dwell and search length of this guard (`BrainConfig.pace` over `BRAIN`). */
   private readonly lookAroundT: number;
   private readonly searchDwellT: number;
@@ -141,7 +161,7 @@ export class Brain {
     this.searchMaxT = cfg.pace?.searchMax ?? BRAIN.searchMax;
     this.searchLimit = this.searchMaxT;
     this.state = cfg.route.length > 0 ? 'patrol' : 'idle';
-    this.command = { state: this.state, goal: null, face: null, lookAround: false, chase: false, searchAt: null, goalSerial: 0 };
+    this.command = { state: this.state, goal: null, face: null, lookAround: false, chase: false, searchAt: null, sweep: false, goalSerial: 0 };
     this.enter(this.state, null, null);
   }
 
@@ -184,6 +204,25 @@ export class Brain {
     this.enter('search', { ...s, searchSpots: () => spots.map((p) => [...p] as Vec3Tuple) }, from);
     this.searchLimit = maxSeconds;
     return { from, to: 'search', reason: 'tipped' };
+  }
+
+  /**
+   * P3-009: send him on a chore (sweep up a spill): an `investigate` that walks to `c.spot` and does the chore there for
+   * `c.seconds` instead of looking around. Returns the transition (reason `spill`), or null when he is chasing or searching.
+   */
+  beginChore(c: Chore, s: BrainSense): Transition | null {
+    if (this.state === 'alert' || this.state === 'search') return null;
+    const from = this.state;
+    this.state = 'investigate';
+    this.stateTime = 0;
+    this.enter('investigate', { ...s, lastKnown: [...c.spot] }, from);
+    this.chore = { spot: [...c.spot], at: [...c.at], face: c.face, seconds: c.seconds };
+    return { from, to: 'investigate', reason: 'spill' };
+  }
+
+  /** P3-009: the chore he is on now (read only), or null. */
+  get choreNow(): Readonly<Chore> | null {
+    return this.chore;
   }
 
   /** Advances the brain. Returns the transition that happened this step (at most one), if any. */
@@ -233,7 +272,7 @@ export class Brain {
       }
       case 'investigate': {
         if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
-        if (this.lookT !== null && this.lookT <= 0) return { to: 'return', reason: 'searched' };
+        if (this.lookT !== null && this.lookT <= 0) return { to: 'return', reason: this.chore ? 'swept' : 'searched' };
         return null;
       }
       case 'alert': {
@@ -257,8 +296,11 @@ export class Brain {
     c.face = null;
     c.chase = false;
     c.searchAt = null;
+    c.sweep = false;
     this.waited = null;
     this.lookT = null;
+    // Any state change ends a chore (`beginChore` sets its chore after entering `investigate`).
+    this.chore = null;
     switch (state) {
       case 'idle':
         this.setGoal(null);
@@ -339,24 +381,31 @@ export class Brain {
         if (s.lastKnown) c.face = bearing(s.pos, s.lastKnown);
         break;
       case 'investigate': {
-        // A fresh stimulus somewhere else moves the target (the guard walks on to the new spot).
-        if (s.lastKnown && this.target && dist2(s.lastKnown, this.target) > BRAIN.retarget && s.meter >= THRESHOLDS.suspicious) {
+        // A fresh stimulus somewhere else moves the target (the guard walks on to the new spot). On a chore a stimulus near
+        // its spot (the spill's own noise) is part of it; one elsewhere ends the chore.
+        const ref = this.chore ? this.chore.at : this.target;
+        const keep = this.chore ? BRAIN.choreKeep : BRAIN.retarget;
+        if (s.lastKnown && ref && dist2(s.lastKnown, ref) > keep && s.meter >= THRESHOLDS.suspicious) {
+          this.chore = null;
           this.target = s.lastKnown;
           this.lookT = null;
           c.lookAround = false;
           c.searchAt = null;
+          c.sweep = false;
           this.setGoal(this.target);
           // `arrived` still describes the old goal: wait for the actor to replan before reading it.
           break;
         }
         if (this.lookT === null) {
           if (s.arrived) {
-            this.lookT = this.lookAroundT;
+            const chore = this.chore;
+            this.lookT = chore ? chore.seconds : this.lookAroundT;
             c.goal = null;
-            c.lookAround = true;
-            c.face = this.target ? bearing(s.pos, this.target) : null;
+            c.lookAround = !chore;
+            c.sweep = !!chore;
+            c.face = chore ? chore.face : this.target ? bearing(s.pos, this.target) : null;
             // He searches the spot he came to: a rat within reach of it (hidden or just keeping still) is found.
-            c.searchAt = this.target;
+            c.searchAt = chore ? chore.at : this.target;
           }
         } else {
           this.lookT -= dt;

@@ -12,7 +12,8 @@ import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
 import { PropKit } from '../prefabs/propKit';
 import { holedSlab, openingShape, OPENING_PREFABS } from '../prefabs/openings';
 import { lightMotionFor, quadCard, type LightMotionSet } from '../../render/lightMotion';
-import { trainZone, type RegionMaskingZone } from '../../systems/noiseWindows';
+import { roarZone, trainZone, type RegionMaskingZone } from '../../systems/noiseWindows';
+import { BallField } from '../balls/ballSet';
 
 /**
  * stealth_lab: the AI test room (a debug region, not in the story). 6 x 6 m, real meters, x east, z north:
@@ -89,6 +90,19 @@ export const LAB = {
   cctv: { x: 0.4, y: 2.2, z: 2.8, yaw: Math.PI },
   cctvWait: { x: -2.3, z: 1.6 },
   cctvPass: { x: 2.35, z: 2.55 },
+  /**
+   * stealth_lab_balls (P3-009, before the pachinko hall exists): the hall's roar masks the whole room (factor 0.35). A
+   * 16 cm carton step in the west with a ball box (a pale blue plastic tray of 40 steel balls) at its south edge; the rat
+   * starts north of it, hops up and pushes the box off the south edge: it spills south (noise 3 m). The staff stand-in
+   * (the cook) stands still at `ballPost` facing east, 2.6 m from the spill: the roar hides the noise from his ears, but
+   * the spill brings him over whatever the masking (he sweeps it 8 s from its north east side, looking south west, then
+   * goes back). The rat waits in the dark north west (`ballHide`) meanwhile, then sneaks and runs across the balls.
+   */
+  ballStep: { min: [-2.45, -0.65] as [number, number], max: [-2.0, -0.1] as [number, number], h: 0.16 },
+  ballBox: { x: -2.225, z: -0.569, yaw: Math.PI / 2 },
+  ballStart: { x: -2.22, z: 0.55 },
+  ballPost: { x: -0.3, z: 0.85, yaw: Math.PI / 2 },
+  ballHide: { x: -2.6, z: 2.1 },
 } as const;
 
 interface Visual {
@@ -100,9 +114,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : 'stealth_lab';
+  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.balls ? 'stealth_lab_balls' : 'stealth_lab';
   root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
@@ -171,6 +185,11 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     addBox([PL.x - PL.half, 0, PL.z - PL.half], [PL.x + PL.half, LAB.wallHeight, PL.z + PL.half], kit.surface({ color: 0x8a8f96, roughness: 0.95 }), 'pillar', 'obstacle', 'concrete');
     const PC = LAB.pillarCrate;
     addBox([PC.min[0], 0, PC.min[1]], [PC.max[0], PC.h, PC.max[1]], cardboard, 'pillar_crate', 'obstacle', 'cardboard');
+  }
+  if (opts.balls) {
+    // P3-009: the low wooden step the ball box stands on.
+    const BS = LAB.ballStep;
+    addBox([BS.min[0], 0, BS.min[1]], [BS.max[0], BS.h, BS.max[1]], cardboard, 'ball_step', 'obstacle', 'cardboard');
   }
 
   // Pocket partition: along z = -2.0 from x0 to the east wall with a 12 x 9 cm slot, and along x0 down to the south wall.
@@ -280,6 +299,15 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     }
   }
 
+  // P3-009: the ball box on the step and the field its balls spill into (one instanced draw).
+  let balls: BallField | undefined;
+  if (opts.balls) {
+    const BB = LAB.ballBox;
+    balls = new BallField({ seed: 'stealth_lab_balls', boxes: [{ id: 'ball_box', pos: [BB.x, LAB.ballStep.h, BB.z], yaw: BB.yaw }] });
+    props.push(...balls.props);
+    root.add(balls.mesh);
+  }
+
   // ---- Small things within 2 m of the rat: bottle caps, a chopstick wrapper, a coin.
   const capGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.01, 12);
   const wrapGeo = new THREE.BoxGeometry(0.08, 0.002, 0.02);
@@ -332,6 +360,20 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     anchors['lane_n'] = { pos: new THREE.Vector3(LAB.noiseLane.x, 0, LAB.noiseLane.z1), yaw: 0 };
     anchors['pillar'] = { pos: new THREE.Vector3(LAB.pillar.x, 0, LAB.pillar.z), yaw: 0 };
   }
+  if (opts.balls) {
+    anchors['start'] = { pos: new THREE.Vector3(LAB.ballStart.x, 0, LAB.ballStart.z), yaw: Math.PI };
+    anchors['ball_post'] = { pos: new THREE.Vector3(LAB.ballPost.x, 0, LAB.ballPost.z), yaw: LAB.ballPost.yaw };
+    anchors['ball_box'] = { pos: new THREE.Vector3(LAB.ballBox.x, LAB.ballStep.h, LAB.ballBox.z), yaw: 0 };
+    anchors['ball_hide'] = { pos: new THREE.Vector3(LAB.ballHide.x, 0, LAB.ballHide.z), yaw: Math.PI };
+    // Two loose balls from an older spill under the step's west edge (the small detail rule; not part of the field).
+    const ballGeo = new THREE.IcosahedronGeometry(0.0055, 1);
+    geos.push(ballGeo);
+    for (const [x, z] of [[-2.49, -0.31], [-2.53, -0.18]] as Array<[number, number]>) {
+      const m = new THREE.Mesh(ballGeo, metal);
+      m.position.set(x, 0.0055, z);
+      root.add(m);
+    }
+  }
   if (opts.cctv) {
     const C = LAB.cctv;
     anchors['cctv'] = { pos: new THREE.Vector3(C.x, C.y, C.z), yaw: C.yaw };
@@ -355,7 +397,10 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   }
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
   if (opts.flashlight) addCarrierLights(root, 1, { shown: true });
-  const actors: ActorSpawn[] = opts.cat ? [] : opts.cctv ? [
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.balls ? [
+    // The staff stand-in: the cook without his mop (he sweeps with the broom).
+    { id: 'cook', archetype: 'night_cook', at: 'ball_post', bareHands: true, route: [{ anchor: 'ball_post', wait: 9999, look: false, yaw: LAB.ballPost.yaw }] },
+  ] : opts.cctv ? [
     { id: 'cook', archetype: 'night_cook', at: 'cook_a', route: [{ anchor: 'cook_a', wait: 9999, look: false, yaw: Math.PI }] },
     { kind: 'camera', id: 'cctv', at: 'cctv', cable: { side: -1, run: 0.5 }, passed: { at: 'cctv_pass', radius: 0.4 } },
   ] : opts.noise ? [
@@ -391,6 +436,8 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   // (scripts seek the region clock), the shake drops the cans by the pillar every pass (chance 1 here, 0.5 by default).
   let masking: RegionMaskingZone[] | undefined;
   let motion: LightMotionSet | undefined;
+  // P3-009: the pachinko roar over the whole ball lab (a constant zone): the spill still brings the staff.
+  if (opts.balls) masking = [roarZone({ center: [0, 1, 0], radius: 6 })];
   if (opts.noise) {
     masking = [trainZone({ center: [0, 1, 0], radius: 6, seed: 'stealth_lab_noise', first: 20, shake: { pillars: [[LAB.pillar.x, 0, LAB.pillar.z]], chance: 1 } })];
     // The light band: the train's lit windows thrown along the north wall (and the west wall) through the sleepers.
@@ -439,6 +486,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     props,
     actors,
     cats,
+    ...(balls ? { balls } : {}),
     ...(masking ? { masking } : {}),
     ...(motion
       ? {
@@ -452,6 +500,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
       for (const g of geos) g.dispose();
       kit.dispose();
       openKit.dispose();
+      balls?.dispose();
     },
   };
 }
@@ -478,6 +527,12 @@ export const stealthLabNoise: RegionModule = {
 export const stealthLabCctv: RegionModule = {
   id: 'stealth_lab_cctv',
   build: (ctx) => build(ctx, { cctv: true }),
+};
+
+/** P3-009: the stealth lab under the pachinko roar with a ball box on a low step and a still staff stand-in (scenario ball_lab). */
+export const stealthLabBalls: RegionModule = {
+  id: 'stealth_lab_balls',
+  build: (ctx) => build(ctx, { balls: true }),
 };
 
 export const stealthLabCat: RegionModule = {

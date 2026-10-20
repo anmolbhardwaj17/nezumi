@@ -46,6 +46,10 @@ const RULES: Array<[RegExp, OneShotClass]> = [
   [/skitter|scuttle/, 'skitter'],
   // P2B-029: loose clutter the rat brushes (a cap or coin ticking away, a receipt or butt scuffing).
   [/clutter.*tick/, 'tick'],
+  // P3-009: steel balls: a box spilling (a burst of clinks), one rolling away (ticks), the plastic box knocked over.
+  [/steel_ball_spill/, 'clatter'],
+  [/steel_ball_roll/, 'tick'],
+  [/ball_box_knock/, 'clank'],
   [/clutter.*(scuff|rustle)/, 'scuff'],
 ];
 

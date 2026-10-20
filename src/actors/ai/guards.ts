@@ -136,6 +136,19 @@ export class GuardSystem {
     return out;
   }
 
+  /**
+   * P3-009: steel balls spilled at `at` (their middle) with a noise of `radius`: every human who hears it (masking ignored)
+   * or sees the spot goes to sweep it up (`Guard.attendSpill`). Returns who goes and how each noticed.
+   */
+  spill(at: Vec3Tuple, radius: number): Array<{ id: string; how: 'heard' | 'seen' }> {
+    const out: Array<{ id: string; how: 'heard' | 'seen' }> = [];
+    for (const g of this.list.values()) {
+      const how = g.attendSpill(at, radius, this.env);
+      if (how) out.push({ id: g.spec.id, how });
+    }
+    return out;
+  }
+
   /** A guard shouted: every other human within `COMBAT.callRadius` goes to investigate where the rat was. */
   private call(from: Guard, at: Vec3Tuple): void {
     for (const g of this.list.values()) {

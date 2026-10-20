@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
+import type { SfxId } from '../assets/ids.generated';
 import { interactionGroups } from '../physics/groups';
 import type { PhysicsWorld } from '../physics/world';
 import type { Interactable } from './interact';
@@ -43,6 +44,8 @@ export interface PropSpec {
   ring?: number;
   /** P3-008: loose enough to fall in a train's shake when within reach of a pillar (`ShakeSpec`). */
   shakeable?: boolean;
+  /** P3-009: the sound of its knocks (default `sfx_can_knock`): a ball box thuds. */
+  knockSfx?: SfxId;
 }
 
 export interface Prop {
@@ -126,7 +129,7 @@ export class PropWorld {
       if (p.spec.noisy !== false && p.cooldown <= 0 && lost > PROPS.impactDelta) {
         const surface: Surface = this.physics.surfaceBelow(t.x, t.y - p.halfHeight, t.z);
         this.bus.emit('noise:emit', { kind: 'knock', pos: [t.x, t.y - p.halfHeight, t.z], radius: knockRadius(lost, surface) * (p.spec.ring ?? 1), surface, source: p.spec.id });
-        this.bus.emit('sfx:play', { id: 'sfx_can_knock', pos: [t.x, t.y, t.z] });
+        this.bus.emit('sfx:play', { id: p.spec.knockSfx ?? 'sfx_can_knock', pos: [t.x, t.y, t.z] });
         p.cooldown = PROPS.impactCooldown;
       }
     }
