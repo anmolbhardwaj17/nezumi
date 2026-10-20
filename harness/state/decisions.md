@@ -1064,3 +1064,5 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - 2026-10-21 P3-043: region ambience placeholders are made in the build hook, not at a voice start. Load evidence comes from re-timing the same deterministic stem piece, and from the frame's audio share for audio_music_audible; atmosphere_frames excuses one lone frame over 40 ms after the first 10 and logs it. Why: wall ms under load cannot tell a preempted thread from real work.
 
 - 2026-10-21 P3-044 moved to P7: the rare tex_red_lacquer re-upload was not seen in 26 runs after P3-040; sweeps and gates will catch it with the new named failure. Why: a 20-run load test now costs a lot of machine time for a case with no repro.
+
+- 2026-10-21 P3-015: a tailing rat walks Haru's own trail (the escort Trail with Dobu-kai rules); its last seen spot is the trail end, so no path means the trail goes through something it cannot follow. Keep is seeded 3.8 to 4.5 m so the straight distance stays over 3 m round corners. Thief: full run within 2.5 m, slowing to 0.8 m/s by 5.5 m behind (never stops, so standing still reaches 8 m). The combat_lab pole has no collider.

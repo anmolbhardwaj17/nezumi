@@ -1,6 +1,7 @@
 import type { Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
 import type { SqueezeGap } from '../../systems/squeeze';
+import type { BalanceLine } from '../../systems/balance';
 
 /**
  * P3-014 rat nav grid: where a rat sized body can stand, as a height field of square cells, and paths over it with the
@@ -9,6 +10,11 @@ import type { SqueezeGap } from '../../systems/squeeze';
  * is blocked (`too_big`). One layer: the highest surface under `top` m over the region floor (rats live on the floor and
  * on low things; tables and shelves above `top` are left out). Pure core (`fromSampler`, tests); `fromPhysics` samples the
  * region's colliders once (a ray down per cell and a sphere for the body's room).
+ *
+ * P3-015: a balance line is never a floor (a Dobu-kai rat never walks one): `fromPhysics` looks through a line's collider
+ * to the floor under it (and the body has room there only when the line is high enough to walk under). Cells carry a
+ * connected component label per rule set (`connected`), so a search between two parts of the grid no walk, hop or drop
+ * joins (the far side of a squeeze gap, a pocket behind a wall) fails at once instead of sweeping the whole grid.
  */
 export interface GridRules {
   /** A height change the feet just walk (m). */
@@ -45,6 +51,49 @@ interface SqueezeEdge {
 
 /** A cell sample: the floor height and whether the body has room there. Null: no floor (or a wall). */
 export type CellSampler = (x: number, z: number) => { h: number; room: boolean } | null;
+
+/** The balance line whose collider has the point (x, y, z) on its top (within 1 cm), or null. */
+function lineAt(lines: readonly BalanceLine[], x: number, y: number, z: number): BalanceLine | null {
+  for (const l of lines) {
+    for (let i = 1; i < l.points.length; i++) {
+      const a = l.points[i - 1] as Vec3Tuple;
+      const b = l.points[i] as Vec3Tuple;
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      const dz = b[2] - a[2];
+      const len2 = dx * dx + dy * dy + dz * dz;
+      const u = len2 > 1e-12 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / len2)) : 0;
+      const cy = a[1] + dy * u;
+      const d = Math.hypot(x - (a[0] + dx * u), y - cy, z - (a[2] + dz * u));
+      // On the line's upper half (a ray from above meets its top; a crate top a pole rests on is not the pole).
+      if (d <= l.radius + 0.01 && y >= cy + l.radius * 0.3) return l;
+    }
+  }
+  return null;
+}
+
+/**
+ * A balance line runs through the body standing at (x, h, z): within its radius plus the body's sideways and lower than
+ * `body` m over the floor there (a pole resting on a crate top). Lines have no collider of their own in some regions, so
+ * the room sphere alone would let a rival stand in the pole.
+ */
+function lowLine(lines: readonly BalanceLine[], x: number, h: number, z: number, radius: number, body: number): boolean {
+  for (const l of lines) {
+    for (let i = 1; i < l.points.length; i++) {
+      const a = l.points[i - 1] as Vec3Tuple;
+      const b = l.points[i] as Vec3Tuple;
+      const dx = b[0] - a[0];
+      const dz = b[2] - a[2];
+      const len2 = dx * dx + dz * dz;
+      const u = len2 > 1e-12 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / len2)) : 0;
+      const d = Math.hypot(x - (a[0] + dx * u), z - (a[2] + dz * u));
+      const y = a[1] + (b[1] - a[1]) * u;
+      // A margin of most of a cell: the body's centre may stand anywhere in a cell with room.
+      if (d <= l.radius + radius + 0.035 && y - l.radius < h + body && y + l.radius > h - 0.02) return true;
+    }
+  }
+  return false;
+}
 
 const SQRT2 = Math.SQRT2;
 const NEIGH: ReadonlyArray<readonly [number, number, number]> = [
@@ -118,6 +167,8 @@ export class RatGrid {
   /** Squeeze edges by cell, for the search, and a flag per cell that has one (no map lookup per expanded cell). */
   private readonly squeezeAt = new Map<number, SqueezeEdge[]>();
   private readonly squeezeCell: Uint8Array;
+  /** P3-015: connected component labels per rule set (built on first use; the grid never changes). */
+  private readonly labels = new Map<string, Int32Array>();
 
   private constructor(readonly spec: GridSpec) {
     this.nx = Math.max(1, Math.round((spec.max[0] - spec.min[0]) / spec.cell));
@@ -147,18 +198,34 @@ export class RatGrid {
   /**
    * The grid of a physics world: a ray down from `top` over `floorY` per cell finds the floor, a sphere of `radius` from
    * `lift` over it checks the body has room (walls, crate sides, the lintel of a squeeze slot). Squeeze blockers and the
-   * AI's bodies are not world colliders, so they never count.
+   * AI's bodies are not world colliders, so they never count. P3-015: with `stepRoom` a cell beside a step lower than
+   * that keeps its room (the hop up starts there).
    */
-  static fromPhysics(physics: PhysicsWorld, spec: GridSpec, o: { floorY: number; top: number; radius: number; lift: number; gaps: readonly SqueezeGap[] }): RatGrid {
+  static fromPhysics(
+    physics: PhysicsWorld,
+    spec: GridSpec,
+    o: { floorY: number; top: number; radius: number; lift: number; gaps: readonly SqueezeGap[]; lines?: readonly BalanceLine[]; stepRoom?: number; bodyHeight?: number },
+  ): RatGrid {
     const down = { x: 0, y: -1, z: 0 };
     const from = o.floorY + o.top;
+    const lines = o.lines ?? [];
     return RatGrid.fromSampler(
       spec,
       (x, z) => {
-        const hit = physics.raycastWorld({ x, y: from, z }, down, o.top + 0.5, true);
+        let hit = physics.raycastWorld({ x, y: from, z }, down, o.top + 0.5, true);
+        // A balance line is not a floor: look on down from just under it (P3-015).
+        for (let n = 0; n < 3 && hit; n++) {
+          const line = lineAt(lines, hit.point.x, hit.point.y, hit.point.z);
+          if (!line) break;
+          const y0 = hit.point.y - 2 * line.radius - 0.004;
+          hit = y0 > o.floorY - 0.5 ? physics.raycastWorld({ x, y: y0, z }, down, y0 - (o.floorY - 0.5), true) : null;
+        }
         if (!hit || hit.normal.y < 0.6) return null;
         const h = hit.point.y;
-        const room = hit.toi > 1e-6 && !physics.sphereTouchesWorld({ x, y: h + o.lift + o.radius, z }, o.radius);
+        // P3-015 `stepRoom`: beside a step no higher than that (a low crate it hops) the body still has room, so a hop
+        // edge can start next to the step (the low sphere touches its side, one lifted over it does not).
+        const free = (lift: number): boolean => !physics.sphereTouchesWorld({ x, y: h + lift + o.radius, z }, o.radius);
+        const room = hit.toi > 1e-6 && (free(o.lift) || (o.stepRoom !== undefined && free(o.stepRoom + o.lift))) && !lowLine(lines, x, h, z, o.radius, o.bodyHeight ?? 0.15);
         return { h, room };
       },
       o.gaps,
@@ -235,6 +302,7 @@ export class RatGrid {
     const pa = this.pointOf(a);
     const pb = this.pointOf(b);
     const e: SqueezeEdge = { id: gap.id, a, b, cost: Math.hypot(pa[0] - pb[0], pa[2] - pb[2]) + 0.2 };
+    this.labels.clear();
     this.squeezes.push(e);
     for (const c of [a, b]) {
       const list = this.squeezeAt.get(c) ?? [];
@@ -263,6 +331,9 @@ export class RatGrid {
     const g = this.nearest(to[0], to[2], 0.4, to[1]);
     if (s < 0 || g < 0) return none;
     if (s === g) return { found: true, points: [this.pointOf(g)], squeeze: null, mouth: null };
+    // P3-015: no walk, hop, drop (or allowed squeeze) joins the two cells: no search (a failed one sweeps the whole grid).
+    const lab = this.labelsFor(r);
+    if (lab[s] !== lab[g]) return none;
     const n = this.nx * this.nz;
     const cost = new Float32Array(n).fill(Infinity);
     const prev = new Int32Array(n).fill(-1);
@@ -340,6 +411,70 @@ export class RatGrid {
     }
     cells.reverse();
     return { found: true, points: cells.map((c) => this.pointOf(c)), squeeze, mouth };
+  }
+
+  /**
+   * P3-015: could a path join `a` and `b` (both snapped like `findPath`)? False means certainly not (they lie in parts of
+   * the grid no move of the rule set joins in either direction); true is the cheap answer before a search (a drop is one
+   * way, so a path may still fail). O(1) after the labels are built.
+   */
+  connected(a: Vec3Tuple, b: Vec3Tuple, r: GridRules): boolean {
+    const s = this.nearest(a[0], a[2], 0.4, a[1]);
+    const g = this.nearest(b[0], b[2], 0.4, b[1]);
+    if (s < 0 || g < 0) return false;
+    const lab = this.labelsFor(r);
+    return lab[s] === lab[g];
+  }
+
+  /** May the search step from `c` to its neighbour `b` (offset di, dk)? The same rule as `findPath`: no corner cuts. */
+  private canStep(c: number, b: number, di: number, dk: number, r: GridRules): boolean {
+    if (this.ok[c] !== 1 || !this.edge(c, b, r)) return false;
+    if (di === 0 || dk === 0) return true;
+    const ci = c % this.nx;
+    const ck = (c - ci) / this.nx;
+    return this.edge(c, ck * this.nx + ci + di, r) === 'walk' && this.edge(c, (ck + dk) * this.nx + ci, r) === 'walk';
+  }
+
+  /** Component labels for a rule set: cells joined by a move either way (and by squeeze edges when allowed) share one. */
+  private labelsFor(r: GridRules): Int32Array {
+    const key = `${r.step}|${r.hopUp}|${r.drop}|${r.squeeze ? 1 : 0}`;
+    const have = this.labels.get(key);
+    if (have) return have;
+    const n = this.nx * this.nz;
+    const lab = new Int32Array(n).fill(-1);
+    const stack: number[] = [];
+    let next = 0;
+    for (let c0 = 0; c0 < n; c0++) {
+      if (lab[c0] !== -1 || this.ok[c0] !== 1) continue;
+      const id = next++;
+      lab[c0] = id;
+      stack.push(c0);
+      while (stack.length > 0) {
+        const c = stack.pop() as number;
+        const ci = c % this.nx;
+        const ck = (c - ci) / this.nx;
+        for (const [di, dk] of NEIGH) {
+          const i = ci + di;
+          const k = ck + dk;
+          if (i < 0 || k < 0 || i >= this.nx || k >= this.nz) continue;
+          const b = k * this.nx + i;
+          if (lab[b] !== -1 || this.ok[b] !== 1) continue;
+          if (!this.canStep(c, b, di, dk, r) && !this.canStep(b, c, -di, -dk, r)) continue;
+          lab[b] = id;
+          stack.push(b);
+        }
+        if (r.squeeze && this.squeezeCell[c] === 1) {
+          for (const e of this.squeezeAt.get(c) ?? []) {
+            const b = e.a === c ? e.b : e.a;
+            if (lab[b] !== -1) continue;
+            lab[b] = id;
+            stack.push(b);
+          }
+        }
+      }
+    }
+    this.labels.set(key, lab);
+    return lab;
   }
 
   /** A straight walk from `a` to `b` over cells with room and no height change past `step` (checked every half cell). */

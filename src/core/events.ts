@@ -203,6 +203,16 @@ export interface GameEvents {
   'rival:bark': { id: string; archetype: string; state: string };
   /** P3-014: a rival cannot reach Haru: `why` too_big (only `gap`, a squeeze gap, leads to him) or no_path. */
   'rival:blocked': { id: string; why: string; gap: string | null; pos: Vec3Tuple };
+  /**
+   * P3-015: a rival gave Haru up (GAME.md "Tail and lose": not seen for 5 s and no path to where it saw him last). `was`
+   * tail (a tailing rat: it taunts and walks off) or hunt; `why` what stopped it (too_big at `gap`, balance_line, climb,
+   * too_high, no_path) or unseen.
+   */
+  'rival:lost': { id: string; was: 'tail' | 'hunt'; why: string; gap: string | null; pos: Vec3Tuple; unseen: number };
+  /** P3-015: the thief got away: Haru was more than 8 m behind him for 6 s (his chase ends `lost`). */
+  'thief:lost': { id: string; behind: number; pos: Vec3Tuple };
+  /** P3-015: the thief reached the end of his run (`lost`: he had already got away); he is gone. */
+  'thief:goal': { id: string; behind: number; lost: boolean; pos: Vec3Tuple };
   /** P3-016: a guard caught an escort that is taken when caught (a pup of the group escort): it is lost. */
   'escort:grabbed': { id: string; by: string; how: 'stomp' | 'grab' };
   /**

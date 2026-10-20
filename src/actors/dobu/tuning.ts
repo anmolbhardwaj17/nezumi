@@ -85,6 +85,20 @@ export const DOBU = {
   flee: { speed: 2.8, gone: 4 },
   /** Lose: not seen for `unseen` s with no path to the last seen spot; a search looks round for `search` s. */
   lose: { unseen: 5, search: 4, arrive: 0.3 },
+  /**
+   * P3-015 tail (GAME.md "Tail and lose"): a tailing rat keeps its own gap along Haru's trail, seeded in `keep` (m: 3 to 5
+   * m behind), never attacks, stops when he stops. Speed = Haru's speed + `gain` x (gap - keep), 0 to a run. A rat off the
+   * trail (just spawned) joins it at the nearest sample within `join` m; the station search looks `ahead` samples on. Out of
+   * sight for `closeAfter` s it closes in along the trail (at a walk) to `closeTo` m behind his trail's end. It waits
+   * `waitBack` m short of a segment it cannot do.
+   */
+  tail: { keep: [3.8, 4.5] as const, gain: 1.6, join: 0.5, ahead: 360, closeAfter: 1.5, closeTo: 0.5, waitBack: 0.3 },
+  /**
+   * P3-015 the thief's scripted run: a lead of `lead` m along his route is kept at a full run; further behind he slows
+   * linearly to `slow` m/s at `lead + span`. Haru more than `far` m behind for `farFor` s: `thief:lost` (he got away). A
+   * hop or a drop of the route takes `hopTime` s.
+   */
+  thief: { lead: 2.5, span: 3.0, slow: 0.8, far: 8, farFor: 6, hopTime: 0.3 },
   /** The nav grid (m): cell size and how high over the floor it looks for a surface. */
   nav: { cell: 0.05, top: 0.6, window: 16 },
 } as const;

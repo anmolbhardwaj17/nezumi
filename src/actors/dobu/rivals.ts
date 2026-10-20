@@ -6,6 +6,9 @@ import type { SqueezeGap } from '../../systems/squeeze';
 import type { ActorOccluder } from '../../render/actorOccluders';
 import { installOccluderDither } from '../../render/occluderDither';
 import { RatGrid } from '../../world/nav/ratGrid';
+import type { BalanceLine } from '../../systems/balance';
+import { ESCORT, Trail, type LeaderFrame } from '../ai/follower';
+import { DOBU_TRAIL_RULES } from './chase';
 import { FightGroup } from './fightBrain';
 import { RivalRat, type FoeView, type RivalInfo, type RivalSpec } from './rival';
 import { DOBU } from './tuning';
@@ -22,6 +25,10 @@ import { DOBU } from './tuning';
  *   bite or lunge landed on a rival), `dobu_beaten` (a rival beaten).
  *
  * Each rat joins the region's fight targets (`addTarget`, the runtime's `addFightTarget`) and leaves them when removed.
+ *
+ * P3-015: while any rat tails Haru the system records his trail (the escort's `Trail` with the Dobu-kai rules: no climb,
+ * no balance line, hops up to 0.25 m); a teleport (a step over 1 m) starts it over. A thief run emits its own
+ * `chase:start` / `chase:end` (the rival chase music) and `thief:lost` / `thief:goal`.
  */
 export interface RivalSystemEnv {
   bus: EventBus<GameEvents>;
@@ -35,6 +42,10 @@ export interface RivalSystemEnv {
   /** The area the nav grid covers (default a `nav.window` m square round the first spawn) and the floor height. */
   bounds?: { min: [number, number]; max: [number, number] } | undefined;
   floorY: number;
+  /** P3-015: the region's balance lines (never a floor on the nav grid). */
+  balanceLines?: readonly BalanceLine[];
+  /** P3-015: Haru's step as a trail records it (the escort's leader frame), or null. */
+  leader?(): LeaderFrame | null;
 }
 
 interface GroupState {
@@ -50,6 +61,8 @@ export class RivalSystem {
   private readonly offs: Array<() => void> = [];
   private grid: RatGrid | null = null;
   private gridMs = 0;
+  /** P3-015: Haru's trail for the tailing rats (made when the first one spawns). */
+  private trail: Trail | null = null;
   private readonly log: Array<{ t: number; kind: string; id: string; data?: unknown }> = [];
   private clock = 0;
 
@@ -79,7 +92,7 @@ export class RivalSystem {
     const t0 = performance.now();
     const w = DOBU.nav.window / 2;
     const b = this.env.bounds ?? { min: [near[0] - w, near[2] - w] as [number, number], max: [near[0] + w, near[2] + w] as [number, number] };
-    this.grid = RatGrid.fromPhysics(this.env.physics, { min: b.min, max: b.max, cell: DOBU.nav.cell }, { floorY: this.env.floorY, top: DOBU.nav.top, radius: DOBU.body.radius * 0.9, lift: 0.04, gaps: this.env.squeezeGaps });
+    this.grid = RatGrid.fromPhysics(this.env.physics, { min: b.min, max: b.max, cell: DOBU.nav.cell }, { floorY: this.env.floorY, top: DOBU.nav.top, radius: DOBU.body.radius * 0.9, lift: 0.04, gaps: this.env.squeezeGaps, lines: this.env.balanceLines ?? [], stepRoom: DOBU.move.hopUp, bodyHeight: DOBU.body.height * 1.2 });
     this.gridMs = performance.now() - t0;
   }
 
@@ -107,7 +120,10 @@ export class RivalSystem {
         foe: () => this.env.foe(),
         others: () => this.rats,
         gaps: this.env.squeezeGaps,
+        trail: () => this.trail,
       });
+      // A tail spawned while no rat tails him starts a fresh trail from where he stands.
+      if (spec.tail && (!this.trail || !this.rats.some((r) => r.mode === 'tail'))) this.startTrail();
       installOccluderDither(rat.object);
       void rat.occluder;
       this.rats.push(rat);
@@ -148,9 +164,33 @@ export class RivalSystem {
     this.env.bus.emit('fight:end', { id, outcome });
   }
 
+  /** P3-015: a fresh trail from where Haru stands now. */
+  private startTrail(): void {
+    const f = this.env.leader?.() ?? null;
+    if (!f) return;
+    this.trail = new Trail(DOBU_TRAIL_RULES);
+    this.trail.reset(f.pos, f.yaw);
+  }
+
+  /** P3-015: records Haru's step on the tail trail (only while a rat tails him); a teleport starts it over. */
+  private recordTrail(dt: number): void {
+    if (!this.trail) return;
+    if (!this.rats.some((r) => r.mode === 'tail')) return;
+    const f = this.env.leader?.() ?? null;
+    if (!f) return;
+    const last = this.trail.last;
+    if (last && Math.hypot(f.pos[0] - last.pos[0], f.pos[1] - last.pos[1], f.pos[2] - last.pos[2]) > ESCORT.teleport) {
+      this.trail.reset(f.pos, f.yaw);
+      return;
+    }
+    const { payload: _payload, ...frame } = f;
+    this.trail.record(frame, dt);
+  }
+
   /** One sim step, after Haru's. */
   step(dt: number): void {
     this.clock += dt;
+    this.recordTrail(dt);
     for (const g of this.groups.values()) g.group.step(dt);
     const foe = this.env.foe();
     for (const r of this.rats) {
@@ -205,14 +245,18 @@ export class RivalSystem {
   }
 
   /** Read only snapshot (the debug `region('rivals')`, the fight bot). */
-  info(): { rats: RivalInfo[]; fights: string[]; tokens: Record<string, string | null>; grid: ReturnType<RatGrid['info']> & { ms: number } | null; log: Array<{ t: number; kind: string; id: string; data?: unknown }> } {
+  info(): { rats: RivalInfo[]; fights: string[]; tokens: Record<string, string | null>; grid: ReturnType<RatGrid['info']> & { ms: number } | null; trail: { samples: number; first: number; end: number; length: number; segments: Array<{ verb: string; first: number; last: number; followable: boolean; why?: string }> } | null; log: Array<{ t: number; kind: string; id: string; data?: unknown }> } {
     const tokens: Record<string, string | null> = {};
     const fights: string[] = [];
     for (const [gid, g] of this.groups) {
       tokens[gid] = g.group.holder;
       if (g.fight) fights.push(g.fight);
     }
-    return { rats: this.rats.map((r) => r.info()), fights, tokens, grid: this.grid ? { ...this.grid.info(), ms: Math.round(this.gridMs) } : null, log: [...this.log] };
+    const tr = this.trail;
+    const trail = tr
+      ? { samples: tr.length, first: tr.first, end: tr.end, length: Number((tr.last?.s ?? 0).toFixed(3)), segments: tr.segments.slice(-12).map((g) => ({ verb: g.verb, first: g.first, last: g.last, followable: g.followable, ...(g.why ? { why: g.why } : {}) })) }
+      : null;
+    return { rats: this.rats.map((r) => r.info()), fights, tokens, grid: this.grid ? { ...this.grid.info(), ms: Math.round(this.gridMs) } : null, trail, log: [...this.log] };
   }
 
   dispose(): void {

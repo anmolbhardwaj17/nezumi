@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { boxFromBounds, type ColliderDesc } from '../../physics/colliders';
 import type { SqueezeGap } from '../../systems/squeeze';
+import type { BalanceLine } from '../../systems/balance';
 import type { Practical } from '../../render/materials';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../prefabs/geom';
@@ -13,15 +14,21 @@ import { DecalBatch, type DecalPlacement } from '../prefabs/decals';
  * under the railway, 7 x 7 m, real meters, x east, z north, the floor at y 0 (oily concrete, loud):
  *
  *   arena        the open middle, 3.2 m across with nothing in it (`arena`, the fight spot; Haru starts at `start`, 1.6 m
- *                south of it facing north); four stand lamps light it bright for a fight (the readability floor)
+ *                south of it facing north); four stand lamps light it bright for a fight (the readability floor; P3-015 a fifth by the pole)
  *   crates       a plastic crate stack west (0.42 m), a cardboard box east (0.4 m), a wooden crate south west (0.45 m):
  *                all above the Dobu-kai's 0.25 m hop, so they are walls to a rival and cover to Haru
  *   pocket       a closed pocket in the north east behind a 0.5 m brick partition (z 2.2) with one gnawed squeeze slot
  *                (`pocket_gap`, 9 cm by 12 cm, at x 2.3): Haru crawls in, a Dobu-kai rat is too big and loses him there.
  *                `gap_run` is a chase start 1.4 m south of the slot, `pocket_in` is inside.
+ *   pole         (P3-015) a second way into the pocket: a low crate west of its side wall (`line_step`, 0.2 m: a Dobu-kai rat
+ *                hops it), a thin pole (`pocket_pole`, a balance line, 1.8 cm) leaning from it up onto the wall top and a
+ *                second one down to a low crate inside. A rival cannot walk a line, so Haru loses a tail over it.
+ *   pallet       (P3-015) a 14 cm pallet in the east corridor: the thief's run (`rivalRoutes.thief`) hops it and drops off,
+ *                then hops onto the line step and drops off it, round the room to `thief_goal` behind the crate stack.
  *
  * Scenarios combat_lab_1v1, combat_lab_1v3, combat_lab_still, combat_lab_gap and the telegraph sequences
- * (`harness/verify/scripts/combat_lab.js`); grunts are spawned by `region('rivals', {op: 'spawn'})`, never by the region.
+ * (`harness/verify/scripts/combat_lab.js`), rival_tail and thief_chase (P3-015, `rival_chase.js`); grunts are spawned by
+ * `region('rivals', {op: 'spawn'})`, never by the region.
  */
 export const COMBAT_LAB = {
   half: 3.5,
@@ -35,11 +42,47 @@ export const COMBAT_LAB = {
   ],
   /** The pocket partition (z of its south face), the slot. */
   pocket: { x0: 1.4, z: 2.2, wall: 0.18, h: 0.5, gapX: 2.3, gapHalf: 0.06, gapH: 0.09 },
+  /**
+   * P3-015 the pole over the pocket's west wall (x 1.22 to 1.4): a low crate either side (tops 0.2 m) and the line's
+   * centre points (radius 9 mm: its tops at the crates are 1 cm over them, so a walk steps on).
+   */
+  pole: {
+    z: 2.95,
+    radius: 0.009,
+    stepOut: { min: [0.45, 2.75] as [number, number], max: [0.85, 3.15] as [number, number], h: 0.2 },
+    stepIn: { min: [1.75, 2.75] as [number, number], max: [2.15, 3.15] as [number, number], h: 0.2 },
+    points: [
+      [0.66, 0.201, 2.95],
+      [1.31, 0.509, 2.95],
+      [1.96, 0.201, 2.95],
+    ] as Array<[number, number, number]>,
+  },
+  /** P3-015 the low pallet in the east corridor (the thief hops it). */
+  pallet: { min: [2.95, -2.2] as [number, number], max: [3.45, -1.7] as [number, number], h: 0.14 },
+  /** P3-015 the thief's run: round the room from the south, over the pallet and the line step, to behind the crate stack. */
+  thiefRoute: [
+    { at: [0.8, 0, -3.0] },
+    { at: [3.2, 0, -2.9] },
+    { at: [3.2, 0, -2.4] },
+    { at: [3.2, 0.14, -1.95], move: 'hop' },
+    { at: [3.2, 0, -1.45], move: 'drop' },
+    { at: [3.22, 0, -0.8] },
+    { at: [3.2, 0, 1.6] },
+    { at: [1.0, 0, 1.95] },
+    { at: [0.55, 0, 2.55] },
+    { at: [0.52, 0.2, 2.88], move: 'hop' },
+    { at: [0.1, 0, 2.9], move: 'drop' },
+    { at: [-2.9, 0, 2.95] },
+    { at: [-3.3, 0, 2.4] },
+    { at: [-3.3, 0, 0.3] },
+  ] as Array<{ at: [number, number, number]; move?: 'run' | 'hop' | 'drop' }>,
   lamps: [
     { id: 'lamp_sw', pos: [-1.9, -1.7] as [number, number], height: 1.1, intensity: 7, distance: 4.6, color: 0xffc27a },
     { id: 'lamp_se', pos: [1.9, -1.7] as [number, number], height: 1.1, intensity: 7, distance: 4.6, color: 0xffc27a },
     { id: 'lamp_nw', pos: [-1.9, 1.9] as [number, number], height: 1.1, intensity: 6, distance: 4.4, color: 0xffd09a },
     { id: 'lamp_ne', pos: [1.85, 1.3] as [number, number], height: 1.1, intensity: 6, distance: 4.4, color: 0xffd09a },
+    // P3-015: over the pole course and the thief's run along the north wall.
+    { id: 'lamp_n', pos: [-0.2, 3.25] as [number, number], height: 1.0, intensity: 4.5, distance: 3.6, color: 0xffc88a },
   ],
 } as const;
 
@@ -109,6 +152,49 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   root.add(hole);
   box([P.x0 - P.wall, 0, P.z], [P.x0, P.h, H], brick, 'pocket_w3', 'concrete');
   const squeezeGaps: SqueezeGap[] = [pocketGap()];
+
+  // ---- P3-015 the pole course into the pocket: two low crates and a leaning bamboo pole either side of the side wall.
+  const PL = COMBAT_LAB.pole;
+  const crateLow = kit.surface({ texture: 'tex_wood_old', wet: false, tint: 0xc8a27a });
+  for (const [c, tag] of [[PL.stepOut, 'line_step'], [PL.stepIn, 'line_landing']] as const) box([c.min[0], 0, c.min[1]], [c.max[0], c.h, c.max[1]], crateLow, tag, 'wood');
+  const poleMat = kit.surface({ color: 0x9a8459, roughness: 0.7 });
+  const nodeMat = kit.surface({ color: 0x6a5536, roughness: 0.75 });
+  const nodeGeo = new THREE.CylinderGeometry(PL.radius * 1.25, PL.radius * 1.25, 0.008, 10);
+  geos.push(nodeGeo);
+  for (let i = 1; i < PL.points.length; i++) {
+    const a = new THREE.Vector3(...(PL.points[i - 1] as [number, number, number]));
+    const b = new THREE.Vector3(...(PL.points[i] as [number, number, number]));
+    const len = a.distanceTo(b);
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    // Each pole runs 2 cm past the joint on the wall top (two poles laid across one another, not one bent pole). No
+    // collider: walking along the step onto its low end must not bump the body off it (the balance line carries the rat).
+    const geo = new THREE.CylinderGeometry(PL.radius, PL.radius, len + 0.02, 10);
+    geos.push(geo);
+    const m = new THREE.Mesh(geo, poleMat);
+    m.position.copy(mid);
+    m.quaternion.copy(q);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    root.add(m);
+    // Bamboo nodes every 12 cm.
+    for (let t = 0.12; t < len - 0.04; t += 0.12) {
+      const n = new THREE.Mesh(nodeGeo, nodeMat);
+      n.position.copy(a.clone().lerp(b, t / len));
+      n.quaternion.copy(q);
+      root.add(n);
+    }
+  }
+  const balanceLines: BalanceLine[] = [{ id: 'pocket_pole', points: PL.points.map((p) => [...p] as [number, number, number]), radius: PL.radius, surface: 'wood' }];
+  const pal = COMBAT_LAB.pallet;
+  const palletMat = kit.surface({ texture: 'tex_wood_old', wet: false, tint: 0xe0c098 });
+  // The pallet: three slats on two runners (one collider box: a rat walks its top).
+  colliders.push(boxFromBounds([pal.min[0], 0, pal.min[1]], [pal.max[0], pal.h, pal.max[1]], { tag: 'pallet', surface: 'wood' }));
+  for (const [x0, x1] of [[pal.min[0], pal.min[0] + 0.07], [pal.max[0] - 0.07, pal.max[0]]] as const) box([x0, 0, pal.min[1]], [x1, pal.h - 0.025, pal.max[1]], palletMat, 'pallet_runner', 'wood', { collider: false });
+  for (let k = 0; k < 3; k++) {
+    const z0 = pal.min[1] + 0.02 + k * 0.165;
+    box([pal.min[0], pal.h - 0.025, z0], [pal.max[0], pal.h, z0 + 0.13], palletMat, 'pallet_slat', 'wood', { collider: false });
+  }
 
   // ---- Lamps: a stand lamp with a hood, one point light each.
   const ironMat = kit.surface({ color: 0x20252c, roughness: 0.5, metalness: 0.6 });
@@ -191,6 +277,17 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     gap_grunt: { pos: v([pocketGap().a[0], 0, P.z - 2.4]), yaw: 0 },
     gap_mouth: { pos: v(pocketGap().a), yaw: 0 },
     pocket_in: { pos: v([P.gapX + 0.25, 0, z1 + 0.45]), yaw: 0 },
+    // P3-015 tail course: Haru starts in the south facing west, the two grunts tail him from the south east corner; the
+    // pocket's far corner is out of sight of the slot and of the line step.
+    tail_start: { pos: v([1.9, 0, -3.1]), yaw: -Math.PI / 2 },
+    tail_grunt_1: { pos: v([3.2, 0, -3.25]), yaw: -Math.PI / 2 },
+    tail_grunt_2: { pos: v([3.25, 0, -2.85]), yaw: -Math.PI / 2 },
+    line_step: { pos: v([0.62, 0, 2.5]), yaw: 0 },
+    pocket_hide: { pos: v([3.1, 0, 3.2]), yaw: 0 },
+    // P3-015 thief chase: Haru 2 m behind the thief's start, facing east along the south wall.
+    thief_haru: { pos: v([-1.2, 0, -3.0]), yaw: Math.PI / 2 },
+    thief_start: { pos: v(COMBAT_LAB.thiefRoute[0]?.at ?? [0.8, 0, -3]), yaw: Math.PI / 2 },
+    thief_goal: { pos: v(COMBAT_LAB.thiefRoute[COMBAT_LAB.thiefRoute.length - 1]?.at ?? [-3.3, 0, 0.3]), yaw: Math.PI },
   };
 
   return {
@@ -210,6 +307,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 4.5, follow: true },
     groundY: 0,
     squeezeGaps,
+    balanceLines,
+    rivalRoutes: { thief: COMBAT_LAB.thiefRoute },
     ratNav: { min: [-H, -H], max: [H, H] },
     dispose: () => {
       for (const g of geos) g.dispose();

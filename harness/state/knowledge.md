@@ -127,6 +127,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Rivals (P3-014): staging uses region('rivals', {op: spawn|remove|windup|path}); with no op it is a read only snapshot the autopilot may read. Assert from rival:attack and fight:start/end.
 - A rival treats Haru as out of reach only while he squeezes (FoeView.squeezing). RatGrid.nearest snaps a goal inside a slot to the arena-side mouth.
 - A RatGrid search with no path sweeps the whole grid (about 6 ms on 140x140), so failed paths are cached 1 s. Keep BuiltRegion.ratNav bounds tight.
+- The RatGrid room sphere touches the side of any step, so a hop onto a low crate needs fromPhysics stepRoom. Pass the region's balance lines too (lines), or a pole becomes floor.
+- To test tails, stage region('rivals',{op:'spawn',rats:[{tail:{keep}}]}) or [{kind:'thief',run:'thief',carry:'capsule'}]. Assert from rival:lost, thief:lost, thief:goal and chase:*.
 
 ## UI and input
 - Read actions via `InputManager` (`down`, `pressed`, `released`, `axis`) in fixed steps; `onPress` for UI. move.y +1 forward, look.y +1 down; injected look is rad/s. Headless denies pointer lock. `debug.input(action, value)` holds until released. (detail: knowledge_archive.md ui-input)
@@ -152,6 +154,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Autopilot (P3-030): `wallKick(toward, {press, top, drift})` climbs a chimney (scale 1, a press on each `wallTouch`); `World.camera(id)` reads a CCTV (makeSafeDebug passes only `{id}`). A mission's capsule glint is the last `spec()`'s: call `setLying(false)` after `spec`, or the carried capsule glows.
 - items.json shop_ingredients rows may carry `after` (a mission that must be done too).
 - Autopilot timed presses (P3-039): the bot sets input once a frame, so a release then a press costs 2 frames; on a loaded page at scale 1 that is 12+ steps. Steps timed to a few fixed steps should wait on frames(1) and use FramePace (pace.ts) to keep about 2 steps a frame. Use when(test, steps) for a branch, never optionally([waitUntil(.., {timeout: 0.2}), ..]) (it logs 'try 1 failed').
+- A Weighty rat that turns while moving swings wide: the bot should stop and turn on the spot before walking onto a balance line from a small crate.
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.
@@ -181,6 +184,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - loading_m01_m02 prints the owner of an unnamed first-draw program. Trip start blocks were the dust program, the reverb IR (now a step a frame) and precompile first-use calls (50 to 60 ms under load; GPU process contention is excused only with the scenario's evidence rule).
 - Name a moved texture count with region('gpuTextures') (DISPOSED prefix = uploaded again after dispose) and region('textureWatch', {}) + region('reuploads'); region_travel prints these on failure.
 - flakecheck's load run can outlive flakecheck (an orphaned verify --only with ppid 1 ran 18 min after a --load 10 run): check ps after a load run.
+- verify keeps only ok, reason, log, checkpoints, byId, metrics and summary from a script result, so put failure details in summary.
 
 ## Assets and ingest
 - After `assets.mjs add` run `npm run assets:sync` and commit `src/assets/ids.generated.ts` (else `placeholders.test.ts` fails). shoot/verify serve `public/` before `dist/`; no code in public/. Key art and backdrops ingest lanczos3 2560 wide, WebP q94; `ingest.mjs --reprocess --id <id>`. Art bench: `region('artBench', {id, view, look})`. (detail: knowledge_archive.md assets-ingest)

@@ -12554,6 +12554,84 @@
    "_note": "P3-014: spawning and removing four rivals (three grunts, the thief) in combat_lab gives back every geometry and texture (debug registry counts exact after one warm up cycle)."
   },
   {
+   "name": "rival_tail",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__rivalChase = {case: 'tail'}"
+    },
+    {
+     "script": "harness/verify/scripts/rival_chase.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P3-015 tail and lose in combat_lab: two grunts spawned tailing (staging region('rivals', {op: 'spawn', rats: [{tail: {keep}}]})). Haru walks a 12 m route, input only: both keep 3 to 5 m behind him on his trail (metrics.gapA/gapB; the straight distance and the trail gap are quoted every second in quoteA/quoteB), stop when he stops (metrics.stop), never attack. Part A: he crawls through the 9 cm pocket slot and hides: both wait at the slot (rival:blocked too_big) and lose him after 5 s unseen (metrics.lostA: rival:lost was tail, why too_big, gap pocket_gap). Part B: he jumps onto the line step and walks the bamboo pole over the pocket wall: both lose him (metrics.lostB: why balance_line). The taunt bark, then they walk off. Shots rival_tail_stop, rival_tail_gap_wait, rival_tail_line, rival_tail_line_wait."
+  },
+  {
+   "name": "thief_chase",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__rivalChase = {case: 'thief'}"
+    },
+    {
+     "script": "harness/verify/scripts/rival_chase.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-015 thief chase in combat_lab: the thief's scripted run (rivals: [{kind: 'thief', run: 'thief', carry: 'capsule'}], the region's rivalRoutes.thief: round the room, a hop onto the pallet and a drop, a hop onto the line step and a drop, to thief_goal behind the crate stack) with a lead kept on Haru. An input only bot (reads the read only rivals snapshot, presses move, sprint and jump) follows him to his goal: thief:goal, no thief:lost, chase:start then chase:end won (metrics.follow). Then a fresh run with Haru standing still: thief:lost 6 s after Haru falls more than 8 m behind (metrics.still.after8), chase:end lost. Shots thief_chase_run, thief_chase_hop, thief_chase_goal."
+  },
+  {
    "name": "region_leak_combat_lab",
    "steps": [
     {

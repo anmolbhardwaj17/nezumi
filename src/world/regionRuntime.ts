@@ -1288,8 +1288,10 @@ export class RegionRuntime {
         foe: () => {
           const pl = this.player;
           const p = pl?.snapshot();
-          return p && pl ? { pos: p.pos, yaw: p.yaw, hidden: p.hidden, out: p.knockedOut, squeezing: p.mode === 'squeeze', dodging: pl.combatAct === 'dodge' } : null;
+          return p && pl ? { pos: p.pos, yaw: p.yaw, hidden: p.hidden, out: p.knockedOut, squeezing: p.mode === 'squeeze', dodging: pl.combatAct === 'dodge', speed: p.speed } : null;
         },
+        leader: () => this.leaderFrame(),
+        balanceLines: built.balanceLines ?? [],
         addTarget: (t) => this.addFightTarget(t),
         squeezeGaps: built.squeezeGaps ?? [],
         bounds: built.ratNav,
@@ -2712,7 +2714,8 @@ export class RegionRuntime {
     // `{op: 'grab', id}` (as a guard's catch), `{op: 'remove'}`; no op (or `info`) is the read only snapshot (null without one).
     // P3-014 Dobu-kai rivals. No op (or `info`) is the read only snapshot the autopilot may read (rats: mode, phase, attack,
     // strikeIn, health, token ...; fights; tokens; the nav grid; a log). Staging (never for the autopilot): `{op: 'spawn',
-    // rats: [{id, kind, at: [x, y, z] | anchor, yaw, group, aware}]}`, `{op: 'remove', id?}`, `{op: 'windup', id, attack}`
+    // rats: [{id, kind, at: [x, y, z] | anchor, yaw, group, aware, tail, run, carry}]}` (P3-015: `tail: true | {keep}` tails Haru;
+    // `run: '<BuiltRegion.rivalRoutes name>' | {points}` is a thief's scripted run, `carry: 'capsule'`), `{op: 'remove', id?}`, `{op: 'windup', id, attack}`
     // (that rat winds up now: frame sequences of the telegraphs), `{op: 'path', id, to: [x, y, z]}` (a nav grid query).
     if (cmd === 'rivals') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
@@ -2730,6 +2733,15 @@ export class RegionRuntime {
             yaw: typeof r['yaw'] === 'number' ? r['yaw'] : (anchor?.yaw ?? 0),
             ...(typeof r['group'] === 'string' ? { group: r['group'] } : {}),
             ...(r['aware'] === true ? { aware: true } : {}),
+            // P3-015: `tail: true | {keep}`, `run: '<route name>' | {points}`, `carry: 'capsule'`.
+            ...(r['tail'] === true ? { tail: {} } : r['tail'] && typeof r['tail'] === 'object' ? { tail: typeof (r['tail'] as Record<string, unknown>)['keep'] === 'number' ? { keep: (r['tail'] as Record<string, number>)['keep'] as number } : {} } : {}),
+            ...(() => {
+              const run = r['run'];
+              const pts = typeof run === 'string' ? this.built?.rivalRoutes?.[run] : run && typeof run === 'object' ? ((run as Record<string, unknown>)['points'] as Array<{ at: number[]; move?: string }> | undefined) : undefined;
+              if (!pts || pts.length < 2) return {};
+              return { run: { points: pts.map((q) => ({ at: [Number(q.at[0]), Number(q.at[1]), Number(q.at[2])] as Vec3Tuple, ...(q.move === 'hop' || q.move === 'drop' ? { move: q.move } : {}) })) } };
+            })(),
+            ...(r['carry'] === 'capsule' ? { carry: 'capsule' as const } : {}),
           });
         });
         this.spawnRivals(specs);

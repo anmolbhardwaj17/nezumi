@@ -54,4 +54,17 @@ describe('RatGrid (P3-014 rat nav grid)', () => {
     expect(g.walkable(0, 0)).toBe(true);
     expect(g.heightAt(1.6, -1)).toBeCloseTo(0.2, 5);
   });
+
+  it('P3-015 components: a part only a squeeze gap or a too high step joins is not connected, and its search fails at once', () => {
+    const g = RatGrid.fromSampler(spec, room, [gap]);
+    const from: [number, number, number] = [0, 0, -0.5];
+    const beyond: [number, number, number] = [0, 0, 1.6];
+    expect(g.connected(from, [1.0, 0, -1.5], RULES)).toBe(true);
+    expect(g.connected(from, beyond, RULES)).toBe(false);
+    expect(g.connected(from, beyond, { ...RULES, squeeze: true })).toBe(true);
+    // The 0.4 m box top: no hop reaches it (and no drop leaves it on this rule set's terms: a drop is allowed, so it joins).
+    expect(g.connected(from, [-1.3, 0.4, -0.3], { ...RULES, drop: 0.2 })).toBe(false);
+    // The search between the two parts fails (answered from the labels, no sweep of the grid).
+    expect(g.findPath(from, beyond, RULES).found).toBe(false);
+  });
 });

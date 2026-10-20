@@ -9,6 +9,8 @@ import { makeTailCollide } from '../player/tailCollide';
 import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, type RatMotion, type RatParams } from '../rat';
 import type { GroundFn } from '../rat/feet';
 import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
+import type { Trail } from '../ai/follower';
+import { advanceStation, firstBlock, shouldLose, tailPick, tailSpeed, ThiefRun, type RoutePoint } from './chase';
 import { FightBrain, type BrainEvent, type BrainIntent, type FightGroup, type FightPhase } from './fightBrain';
 import { DOBU, type RivalKind } from './tuning';
 
@@ -23,11 +25,16 @@ import { DOBU, type RivalKind } from './tuning';
  * when it sees him, else it runs to where it saw him last), `blocked` (the only way to him is through a squeeze gap it is
  * too big for: it waits at the gap's mouth, `too_big`), `search` (at his last seen spot, looking round), `return` (lost
  * him: back home), `flee` (beaten: runs off), `gone`. It loses him when it has not seen him for `lose.unseen` s and has no
- * path to where it saw him last (GAME.md "Tail and lose"; P3-015 builds the tailing on top).
+ * path to where it saw him last (GAME.md "Tail and lose").
+ *
+ * P3-015 two more modes: `tail` (keeps its own gap, 3 to 5 m, behind Haru on his trail; stops when he stops; never
+ * attacks; waits before a segment it cannot do, a squeeze or a balance line; loses him by the same rule and then taunts
+ * and walks home) and `run` (the thief's scripted run along authored points with a prop in the mouth, a lead kept on
+ * Haru, `thief:lost` when he falls more than 8 m behind for 6 s, `thief:goal` at the end). Rules in `chase.ts`.
  *
  * No collider (like Kobu and the pups): it keeps off walls by the grid and off the other rats and Haru by itself.
  */
-export type RivalMode = 'idle' | 'hunt' | 'blocked' | 'search' | 'return' | 'flee' | 'gone';
+export type RivalMode = 'idle' | 'hunt' | 'blocked' | 'search' | 'return' | 'flee' | 'gone' | 'tail' | 'run';
 
 export interface RivalSpec {
   id: string;
@@ -39,6 +46,12 @@ export interface RivalSpec {
   group?: string;
   /** Starts knowing where Haru is (a fight lab, an ambush): hunts at once. */
   aware?: boolean;
+  /** P3-015: tails Haru from the start, keeping `keep` m behind him on his trail (default seeded in 3.5 to 4.5 m). */
+  tail?: { keep?: number };
+  /** P3-015: the thief's scripted run (starts at once from the first point; `aware` and `tail` are ignored). */
+  run?: { points: readonly RoutePoint[] };
+  /** P3-015: a prop in the mouth (the thief's stolen capsule), in place of the look's mouth item. */
+  carry?: 'capsule';
 }
 
 /** What a rival reads of Haru each step. */
@@ -52,6 +65,8 @@ export interface FoeView {
   squeezing?: boolean;
   /** Rolling (his dodge): a strike that misses him while he rolls was dodged. */
   dodging?: boolean;
+  /** P3-015: his horizontal speed (m/s), the tail's feed forward. */
+  speed?: number;
 }
 
 export interface RivalEnv {
@@ -64,6 +79,8 @@ export interface RivalEnv {
   others(): readonly RivalRat[];
   /** The region's squeeze gaps (a rat that sees Haru crawl into one waits at its mouth). */
   gaps: readonly SqueezeGap[];
+  /** P3-015: Haru's trail as the rival system records it (tailing rats walk it), or null. */
+  trail(): Trail | null;
 }
 
 export interface RivalInfo {
@@ -95,6 +112,10 @@ export interface RivalInfo {
   bitHaru: number;
   /** Strikes Haru rolled out of. */
   dodged: number;
+  /** P3-015 tail: its own gap, the gap now along the trail, its station, what blocks it (null: none). */
+  tail: { keep: number; gap: number; station: number; on: boolean; block: string | null; blockAt: Vec3Tuple | null } | null;
+  /** P3-015 thief run: arc and length of the route, Haru's place on it, how far behind he is, the far timer, lost, done. */
+  run: { s: number; length: number; foeS: number; behind: number; speed: number; farT: number; lost: boolean; done: boolean; points: RoutePoint[] } | null;
 }
 
 /** The two looks: a grunt (the `dobu` variant with its bandana and chain) and the thief (paler, leaner, a toothpick). */
@@ -175,6 +196,19 @@ export class RivalRat implements FightTarget {
   private occ: ActorOccluder | null = null;
   /** Events of this step for the system (fight bookkeeping). */
   readonly stepEvents: BrainEvent[] = [];
+  /** P3-015 tail: its own gap, its station on the trail, the gap now, what blocks it. */
+  private readonly tailKeep: number;
+  private station = 0;
+  private onTrail = false;
+  private tailGap = 0;
+  private tailBlock: { why: string; index: number; pos: Vec3Tuple; gap: string | null } | null = null;
+  /** Lost him while tailing (the taunt, not the lost line) and gave up for good (it does not take him up again). */
+  private lostWas: 'tail' | 'hunt' = 'hunt';
+  private gaveUp = false;
+  /** P3-015 thief run, its chase id while open, and whether the body is in a hop or drop arc. */
+  readonly run: ThiefRun | null;
+  private chaseOpen = false;
+  private runAir = false;
 
   constructor(
     readonly spec: RivalSpec,
@@ -185,6 +219,13 @@ export class RivalRat implements FightTarget {
     const L = LOOKS[this.ratKind];
     this.model = new RatModel({ ...L.look });
     for (const [slot, id] of L.wear) this.model.setCosmetic(slot, COSMETIC_MAKERS[id]());
+    if (spec.carry) this.model.setCosmetic('mouth', COSMETIC_MAKERS[spec.carry]());
+    // A tailing rat keeps its own gap (seeded in the range when the spec does not say).
+    const k = DOBU.tail.keep;
+    let hk = 0;
+    for (let i = 0; i < spec.id.length; i++) hk = (hk * 31 + spec.id.charCodeAt(i)) >>> 0;
+    this.tailKeep = spec.tail?.keep ?? k[0] + (k[1] - k[0]) * ((hk % 1000) / 999);
+    this.run = spec.run ? new ThiefRun(spec.run.points) : null;
     this.anim = new RatAnimator(this.model, 11 + (spec.id.length % 7));
     this.anim.clipClock = 'step';
     this.model.tailCollide = makeTailCollide(env.physics);
@@ -208,12 +249,28 @@ export class RivalRat implements FightTarget {
     this.object.position.set(...this.pos);
     this.object.rotation.set(0, this.yaw, 0);
     env.scene.add(this.object);
-    if (spec.aware) {
+    if (this.run) {
+      const p = this.run.pose(0);
+      this.pos = [...p.pos];
+      this.prev = [...p.pos];
+      this.yaw = p.yaw;
+      this.prevYaw = p.yaw;
+      this.object.position.set(...this.pos);
+      this.object.rotation.set(0, this.yaw, 0);
+      this.setMode('run', 'scripted');
+    } else if (spec.tail) {
+      this.setMode('tail', 'spawn');
+    } else if (spec.aware) {
       const f = env.foe();
       this.meter = 1;
       if (f) this.lastSeen = [...f.pos];
       this.setMode('hunt', 'aware');
     }
+  }
+
+  /** P3-015: the chase id of a thief run (`chase:start` / `chase:end`). */
+  get chaseId(): string {
+    return `chase:${this.id}`;
   }
 
   get id(): string {
@@ -252,7 +309,12 @@ export class RivalRat implements FightTarget {
       this.meter = 1;
       this.unseen = 0;
     }
-    if (this.mode !== 'hunt' && this.brain.alive) this.setMode('hunt', 'bitten');
+    if (this.mode === 'run' && this.run) {
+      // The thief staggers and runs on (a beaten thief drops the chase: Haru caught him).
+      this.run.hold = Math.max(this.run.hold, h.stagger);
+      this.knock = [0, 0];
+      if (!this.brain.alive) this.endChase('won');
+    } else if (this.mode !== 'hunt' && this.brain.alive) this.setMode('hunt', 'bitten');
     this.handle(ev);
     return true;
   }
@@ -266,7 +328,7 @@ export class RivalRat implements FightTarget {
     this.modeT = 0;
     this.env.bus.emit('rival:state', { id: this.id, from, to, reason });
     if (to === 'hunt' && (from === 'idle' || from === 'return' || from === 'search')) this.bark('alert');
-    if (to === 'return' && reason === 'lost') this.bark('lost', true);
+    if (to === 'return' && reason === 'lost') this.bark(this.lostWas === 'tail' ? 'taunt' : 'lost', true);
   }
 
   /** A bark (the CH2 `dobu_<kind>` lines): at most one every 2.5 s per rat (`force` skips that, the lost line). */
@@ -438,12 +500,20 @@ export class RivalRat implements FightTarget {
     this.anim.stepClips(dt);
     if (this.mode === 'gone') return;
     const f = this.env.foe();
+    if (this.mode === 'run') {
+      this.runStep(dt, f);
+      return;
+    }
     if (f?.out && this.mode === 'hunt') this.calm('foe_out');
     this.see(dt, f);
     const dist = f ? flat(f.pos, this.pos) : null;
-    // Mode changes.
-    if (this.mode === 'idle' && this.meter >= 1) this.setMode('hunt', 'seen');
-    if (this.mode === 'return' && this.meter >= 1) this.setMode('hunt', 'seen');
+    // Mode changes (a rat that gave up a tail does not take him up again).
+    if (this.mode === 'idle' && this.meter >= 1 && !this.gaveUp) this.setMode(this.spec.tail ? 'tail' : 'hunt', 'seen');
+    if (this.mode === 'return' && this.meter >= 1 && !this.gaveUp) this.setMode('hunt', 'seen');
+    if (this.mode === 'tail') {
+      this.tailStep(dt, f);
+      return;
+    }
     // Blocked or searching and it sees him again: back on the hunt if there is a way to him now (checked at most twice a second).
     this.recheckT -= dt;
     if ((this.mode === 'search' || this.mode === 'blocked') && this.sees && f && !f.squeezing && this.recheckT <= 0) {
@@ -514,12 +584,122 @@ export class RivalRat implements FightTarget {
     this.env.bus.emit('rival:blocked', { id: this.id, why: this.blockedBy.why, gap: this.blockedBy.gap, pos: r3(this.pos) });
   }
 
-  /** Lost him: back home. */
-  private lose(): void {
+  /** Lost him: `rival:lost`, back home (a hunt's lost line; a tail's taunt). */
+  private lose(why = this.waitAt?.why ?? 'unseen', gap: string | null = this.waitAt?.gap ?? null): void {
     this.brain.group.release(this.id);
+    this.env.bus.emit('rival:lost', { id: this.id, was: this.lostWas, why, gap, pos: r3(this.pos), unseen: Number(this.unseen.toFixed(2)) });
     this.meter = 0;
     this.path = null;
     this.setMode('return', 'lost');
+  }
+
+  // ---- P3-015 tail
+
+  /**
+   * One step of tailing: walk Haru's trail to its own gap behind him; out of sight for `tail.closeAfter` s it closes in
+   * along the trail (at a walk) to see him again; it waits before what it cannot do; it loses him by the rule.
+   */
+  private tailStep(dt: number, f: FoeView | null): void {
+    const trail = this.env.trail();
+    let goal: Vec3Tuple | null = null;
+    let speed = 0;
+    let reach = true;
+    if (trail && trail.length > 0) {
+      const st = advanceStation(trail, this.station, this.pos);
+      this.station = st.station;
+      this.onTrail = st.on;
+      const closing = this.unseen >= DOBU.tail.closeAfter;
+      const keep = closing ? DOBU.tail.closeTo : this.tailKeep;
+      // Steer at a point a little further on than its gap (the speed keeps the gap), never past a block.
+      const steer = tailPick(trail, this.station, Math.max(DOBU.tail.closeTo, keep - 0.5), this.pos);
+      const pick = tailPick(trail, this.station, keep, this.pos);
+      if (pick && steer) {
+        this.tailGap = pick.gap;
+        const block = steer.block ?? pick.block;
+        if (block && !this.tailBlock) {
+          const at = trail.at(block.index).pos;
+          const gap = block.why === 'too_big' ? this.gapNear(trail, block.index) : null;
+          this.tailBlock = { why: block.why, index: block.index, pos: [...at], gap };
+          this.env.bus.emit('rival:blocked', { id: this.id, why: block.why, gap, pos: r3(this.pos) });
+        } else if (!block && this.tailBlock) this.tailBlock = null;
+        goal = steer.pos;
+        speed = tailSpeed(pick.gap, keep, f?.speed ?? 0);
+        if (closing) speed = Math.min(speed, DOBU.move.walk);
+      }
+      // The spot it knows he went to is his trail's end (it followed him there): no path when the trail on from its
+      // station goes through something it cannot do, the grid does not join them, or it got there and he is not there.
+      const head = (trail.last as NonNullable<typeof trail.last>).pos;
+      const grid = this.env.grid();
+      const blocked = this.tailBlock !== null || firstBlock(trail, this.station + 1) !== null;
+      reach = !blocked && (!grid || grid.connected(this.pos, head, DOBU_RULES)) && flat(head, this.pos) > DOBU.lose.arrive + 0.1;
+    }
+    // Lose: unseen for 5 s and no path to where it knows he went.
+    if (shouldLose(this.unseen, reach)) {
+      this.lostWas = 'tail';
+      this.gaveUp = true;
+      this.lose(this.tailBlock?.why ?? 'unseen', this.tailBlock?.gap ?? null);
+      return;
+    }
+    const intent = this.brain.step(dt, { dist: null }).intent;
+    this.move(dt, intent, f, goal, speed, false, true);
+  }
+
+  /** The squeeze gap nearest a trail sample (the one Haru crawled into), or null. */
+  private gapNear(trail: Trail, index: number): string | null {
+    const p = trail.at(Math.min(trail.end - 1, index + 1)).pos;
+    let best: { id: string; d: number } | null = null;
+    for (const g of this.env.gaps) {
+      const d = Math.min(flat(g.a, p), flat(g.b, p));
+      if (!best || d < best.d) best = { id: g.id, d };
+    }
+    return best && best.d < 0.8 ? best.id : null;
+  }
+
+  // ---- P3-015 thief run
+
+  /** One step of the thief's scripted run: the route sets the body; lost and goal come out as bus events. */
+  private runStep(dt: number, f: FoeView | null): void {
+    const run = this.run;
+    if (!run) return;
+    this.see(dt, f);
+    if (!this.chaseOpen && !run.done && !run.lost) {
+      this.chaseOpen = true;
+      this.env.bus.emit('chase:start', { id: this.chaseId, by: this.id });
+    }
+    const events = run.step(dt, f && !f.out ? f.pos : null);
+    const pose = run.pose(run.s);
+    let y = pose.pos[1];
+    if (!pose.air) {
+      const g = this.ground(pose.pos[0], pose.pos[2], y + 0.06);
+      if (g && Math.abs(g.y - y) < 0.05) y = g.y;
+    }
+    this.vy = (y - this.pos[1]) / dt;
+    this.speed = run.speed;
+    this.runAir = pose.air;
+    const dy = wrap(pose.yaw - this.yaw);
+    const maxTurn = DOBU.move.turnRate * 1.5 * dt;
+    this.yaw = wrap(this.yaw + Math.max(-maxTurn, Math.min(maxTurn, dy)));
+    this.turn = wrap(this.yaw - this.prevYaw) / dt;
+    this.pos = [pose.pos[0], y, pose.pos[2]];
+    for (const e of events) {
+      if (e === 'lost') {
+        this.env.bus.emit('thief:lost', { id: this.id, behind: Number(run.behind.toFixed(2)), pos: r3(this.pos) });
+        this.endChase('lost');
+        this.bark('taunt', true);
+      } else {
+        this.env.bus.emit('thief:goal', { id: this.id, behind: Number(run.behind.toFixed(2)), lost: run.lost, pos: r3(this.pos) });
+        this.endChase('won');
+        this.setMode('gone', 'goal');
+        this.object.visible = false;
+      }
+    }
+  }
+
+  /** Closes the thief's chase once: `won` (Haru kept up to the goal, or beat him), `lost` (he got away), `abort`. */
+  private endChase(outcome: 'won' | 'lost' | 'abort'): void {
+    if (!this.chaseOpen) return;
+    this.chaseOpen = false;
+    this.env.bus.emit('chase:end', { id: this.chaseId, outcome });
   }
 
   /** The fight is over for the foe (knocked out): calm down and go home. */
@@ -559,7 +739,7 @@ export class RivalRat implements FightTarget {
   }
 
   /** Moves the body for this step (no collider: the grid keeps it off walls). */
-  private move(dt: number, intent: BrainIntent, f: FoeView | null, goal: Vec3Tuple | null, goalSpeed: number, fighting: boolean): void {
+  private move(dt: number, intent: BrainIntent, f: FoeView | null, goal: Vec3Tuple | null, goalSpeed: number, fighting: boolean, exact = false): void {
     const M = DOBU.move;
     // A hop or drop in flight finishes first.
     if (this.hop) {
@@ -633,12 +813,17 @@ export class RivalRat implements FightTarget {
     } else if (goal) {
       const p = this.planTo(goal, dt);
       const s = p && p.found ? this.steerPoint(p) : null;
+      const left = flat(goal, this.pos);
       if (s && flat(s, this.pos) > 0.03) {
         const a = yawTo(this.pos, s);
-        const left = flat(goal, this.pos);
-        const v = Math.min(goalSpeed, left > M.runFrom ? goalSpeed : Math.max(M.walk, Math.min(goalSpeed, left * 3)));
+        // P3-015: a tailing rat goes at the speed its gap asks for (slowing into the goal); a hunt or a walk home runs or walks.
+        const v = exact ? Math.min(goalSpeed, left * 4) : Math.min(goalSpeed, left > M.runFrom ? goalSpeed : Math.max(M.walk, Math.min(goalSpeed, left * 3)));
         want = [Math.sin(a) * v, Math.cos(a) * v];
       }
+      // A tailing rat standing still keeps an eye on him.
+      if (exact && foe && Math.hypot(want[0], want[1]) < 0.05) face = toFoe;
+    } else if (this.mode === 'tail' && foe) {
+      face = toFoe;
     } else if (this.mode === 'search') {
       // Looking round: a slow turn on the spot.
       face = this.yaw + 1.2 * dt * 5;
@@ -768,18 +953,19 @@ export class RivalRat implements FightTarget {
     this.object.updateMatrixWorld(true);
     const f = this.env.foe();
     const fighting = this.mode === 'hunt' || this.mode === 'blocked';
-    const near = !!f && fighting && flat(f.pos, p) < 3 && this.brain.phase !== 'strike';
+    // A tailing rat watches him too (the head look at), from further off.
+    const near = !!f && ((fighting && flat(f.pos, p) < 3) || (this.mode === 'tail' && flat(f.pos, p) < 6)) && this.brain.phase !== 'strike';
     if (near && f) {
       this.lookAt.set(f.pos[0], f.pos[1] + 0.06, f.pos[2]);
       this.anim.look.target = this.lookAt;
     } else if (this.looking) this.anim.look.target = null;
     this.looking = near;
-    const face = this.mode === 'flee' ? 'scared' : fighting ? 'angry' : this.mode === 'search' ? 'suspicious' : 'neutral';
+    const face = this.mode === 'flee' ? 'scared' : fighting ? 'angry' : this.mode === 'search' || this.mode === 'tail' ? 'suspicious' : this.mode === 'run' ? 'smug' : 'neutral';
     if (face !== this.faceShown) {
       this.faceShown = face;
       this.anim.face.setPreset(face);
     }
-    const airborne = this.hop !== null;
+    const airborne = this.hop !== null || (this.mode === 'run' && this.runAir);
     const motion: RatMotion = {
       speed: this.brain.phase === 'strike' ? 0 : this.speed,
       sprint: this.speed > 1.8,
@@ -806,8 +992,9 @@ export class RivalRat implements FightTarget {
   /** The HUD eye: a guard-like state and the sight meter. */
   eye(): { id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'rat' } | null {
     if (this.mode === 'gone' || this.mode === 'flee') return null;
-    const state = this.mode === 'hunt' || this.mode === 'blocked' ? 'alert' : this.mode === 'search' ? 'search' : this.mode === 'return' ? 'return' : this.meter >= 0.5 ? 'suspicious' : 'patrol';
-    return { id: this.id, state, meter: this.mode === 'hunt' || this.mode === 'blocked' ? 1 : this.meter, pos: [...this.pos], kind: 'rat' };
+    const hot = this.mode === 'hunt' || this.mode === 'blocked' || this.mode === 'run';
+    const state = hot ? 'alert' : this.mode === 'tail' ? 'suspicious' : this.mode === 'search' ? 'search' : this.mode === 'return' ? 'return' : this.meter >= 0.5 ? 'suspicious' : 'patrol';
+    return { id: this.id, state, meter: hot ? 1 : this.mode === 'tail' ? Math.max(0.6, this.meter) : this.meter, pos: [...this.pos], kind: 'rat' };
   }
 
   info(): RivalInfo {
@@ -838,10 +1025,15 @@ export class RivalRat implements FightTarget {
       hits: this.hits,
       bitHaru: this.bitHaru,
       dodged: this.dodgedBy,
+      tail: this.spec.tail ? { keep: Number(this.tailKeep.toFixed(3)), gap: Number(this.tailGap.toFixed(3)), station: this.station, on: this.onTrail, block: this.tailBlock?.why ?? null, blockAt: this.tailBlock ? r3(this.tailBlock.pos) : null } : null,
+      run: this.run
+        ? { s: Number(this.run.s.toFixed(3)), length: Number(this.run.length.toFixed(3)), foeS: Number(this.run.foeS.toFixed(3)), behind: Number(this.run.behind.toFixed(3)), speed: Number(this.run.speed.toFixed(3)), farT: Number(this.run.farT.toFixed(3)), lost: this.run.lost, done: this.run.done, points: this.run.points.map((q) => ({ at: [...q.at] as Vec3Tuple, ...(q.move ? { move: q.move } : {}) })) }
+        : null,
     };
   }
 
   dispose(): void {
+    this.endChase('abort');
     this.brain.group.release(this.id);
     this.object.removeFromParent();
     this.model.dispose();

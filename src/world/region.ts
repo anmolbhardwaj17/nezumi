@@ -213,6 +213,11 @@ export interface BuiltRegion {
    * first rival spawn). Left out: a 16 m square round the first spawn.
    */
   ratNav?: { min: [number, number]; max: [number, number] };
+  /**
+   * P3-015: authored rival runs by name (a thief's scripted route: points with `move` run, hop or drop, `actors/dobu/chase.ts`),
+   * used by `region('rivals', {op: 'spawn', rats: [{run: '<name>'}]})` and missions.
+   */
+  rivalRoutes?: Record<string, ReadonlyArray<{ at: [number, number, number]; move?: 'run' | 'hop' | 'drop' }>>;
   squeezeGaps?: SqueezeGap[];
   /** Places the rat can hide (under cloth, in a bag, behind cans). Data only until the hide verb lands in P2. */
   hideSpots?: HideSpot[];

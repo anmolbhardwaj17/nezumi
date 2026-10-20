@@ -1121,3 +1121,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-21 02:04 [P3-041] done: mission_test waits on sim seconds polled each frame for a line on screen, holds the sim for the check and shot, asserts a dialogue:line event. Self-check: flakecheck 10/10 at load 3, quick FRESH OK, 2695 tests.
 - 2026-10-21 02:04 [P3-043] done: Real long work: ambience placeholder synthesis at voice start in a region's first frames (11 to 24 ms); now made in a build hook (AudioBus.prepareAmbience), audio part about 1.6 ms. Load evidence rules: stem pieces re-timed, audio share of a long frame, one lone atmosphere frame excused and logged. Self-check: both 5/5 at load 3 and 4/4 at load 10, audio and loading --only runs ok, quick FRESH OK, 2695 tests.
 - 2026-10-21 02:04 [P3-044] moved P3 -> P7, priority 3
+- 2026-10-21 02:04 [P3-015] start (attempt 1): Rival rats tail, lose and thief chase behaviours
