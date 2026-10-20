@@ -564,8 +564,8 @@ function creaseAt(p: THREE.Vector3, n: THREE.Vector3, bind: Bind): number {
   return 0;
 }
 
-/** Stoop and head pitch (P2-037), applied to the rest pose vertices of the upper body. */
-function bend(p: THREE.Vector3, n: THREE.Vector3, bind: Bind, fo: FinishOpts): void {
+/** Stoop and head pitch (P2-037), applied to the rest pose vertices of the upper body. P3-012: exported for `lampMount`. */
+export function bend(p: THREE.Vector3, n: THREE.Vector3, bind: Bind, fo: FinishOpts): void {
   if (chainHas(bind, ['handL', 'handR', 'footL', 'footR', 'thighL', 'thighR'])) {
     if (!('chain' in bind) || !chainHas(bind, ['armL', 'armR'])) return;
   }

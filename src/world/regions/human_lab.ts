@@ -3,6 +3,7 @@ import {
   ALL_HUMAN_IDS, HUMAN_STATES, HumanActor, type HumanActorEvent, type HumanMotion, type HumanState, type HumanVariantId, STOMP, STOMP_RADIUS, STOMP_SHAPE, isHumanVariantId,
 } from '../../actors/human';
 import { BicycleRig } from '../../actors/human/bikeRig';
+import { makeBaitBox, disposeBaitBox } from '../../actors/ai/baitBox';
 import { RatAnimator, RatModel } from '../../actors/rat';
 import { EventBus, type GameEvents } from '../../core/events';
 import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
@@ -220,6 +221,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   let ratYaw = 0;
   let bike: { rig: BicycleRig; rider: HumanActor; parked: THREE.Group | null; speed: number } | null = null;
   let stool: THREE.Group | null = null;
+  // P3-012: a bait box on the floor where the kneeling exterminator lays it (`humanPose {pose: 'kneel', bait: true}`).
+  let bait: THREE.Mesh | null = null;
 
   // Subject placement while circling (walk and run poses).
   let radius = 0;
@@ -249,6 +252,10 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     if (stool) {
       stool.removeFromParent();
       stool = null;
+    }
+    if (bait) {
+      disposeBaitBox(bait);
+      bait = null;
     }
     if (bike) {
       bike.rider.dispose();
@@ -339,6 +346,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     beam?: boolean;
     procedural?: boolean;
     item?: boolean;
+    /** P3-012: the gap between them (default `LINEUP_SPACING`; the bulky exterminator needs more). */
+    spacing?: number;
   }
 
   const setLineup = (o: LineupOpts): unknown => {
@@ -351,7 +360,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     const state = parseState(o.pose, 'idle');
     const ids = (o.variants?.filter(isHumanVariantId) as HumanVariantId[] | undefined) ?? [...LINEUP_ORDER];
     ids.forEach((id, i) => {
-      const x = (i - (ids.length - 1) / 2) * LINEUP_SPACING;
+      const x = (i - (ids.length - 1) / 2) * (o.spacing ?? LINEUP_SPACING);
       // Turn toward the camera by a different amount for each, so shoes show from the front and from the side.
       const yaw = [0.55, -0.4, 0.15, -0.6, 0.5, -0.25][i % 6]!;
       const z = [0, 0.12, -0.05, 0.1, 0.0, 0.08][i % 6]!;
@@ -385,6 +394,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     /** P3-011: seated at the bagman's desk (`sit` only), and counting money (0 eyes on the cash .. 1 looking up). */
     desk?: boolean;
     count?: number;
+    /** P3-012: kneel only: a bait box on the floor under his left hand (the spot he lays it on). */
+    bait?: boolean;
   }
 
   const setPose = (o: PoseOpts): unknown => {
@@ -416,14 +427,22 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       motion.seat = 0.47;
       motion.counter = 0.92;
     }
+    // P3-012: the kneel lays the box under the left hand (the default floor target, a little to his left).
+    if (state === 'kneel') motion.target = { z: 0.44, y: 0.08 };
     const s = spawn(id, 0, 0, o.yaw ?? 0, motion, 0.3);
+    if (state === 'kneel' && o.bait) {
+      bait = makeBaitBox();
+      bait.position.set(0.24, 0, 0.37);
+      bait.rotation.y = 0.12;
+      root.add(bait);
+    }
     if (o.rat ?? (state === 'stomp' || state === 'reach' || state === 'peer')) {
       const model = new RatModel('haru');
       const anim = new RatAnimator(model, 0.2);
       root.add(model.object);
       const ahead = state === 'stomp' ? STOMP_SHAPE.landZ : state === 'reach' ? 0.5 : 0.6;
-      // The rat stands where the foot comes down or the hand reaches, facing the human.
-      model.object.position.set(state === 'stomp' ? -0.09 : 0, 0, ahead);
+      // The rat stands where the foot comes down or the hand reaches, facing the human (P3-012: beside the bait box he lays).
+      model.object.position.set(state === 'stomp' ? -0.09 : state === 'kneel' ? -0.12 : 0, 0, state === 'kneel' ? 0.68 : ahead);
       ratYaw = Math.PI;
       rat = { model, anim };
       model.object.rotation.y = ratYaw;
@@ -584,6 +603,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         })(),
         measured: measure(model.object),
         fx: model.variant.fx,
+        // P3-012: the worn lamp's drawn cone (the exterminator's chest torch, the maintenance worker's headlamp).
+        lamp: model.lamp && model.lampLocal ? { bone: model.lampLocal.bone, on: model.lamp.on, calls: model.lamp.drawCalls, triangles: model.lamp.triangles } : null,
         sockets: Object.keys(model.sockets),
         held: [model.variant.holdL?.item, model.variant.holdR?.item].filter(Boolean),
       };

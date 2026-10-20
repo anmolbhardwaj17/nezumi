@@ -18,7 +18,8 @@ const model = (id: (typeof CH2_HUMAN_IDS)[number]): HumanModel => {
 
 describe('Chapter 2 humans (P3-011)', () => {
   it('are staff, bagman and customer, apart from the Chapter 1 six, and every id is a variant', () => {
-    expect([...CH2_HUMAN_IDS]).toEqual(['staff', 'bagman', 'customer']);
+    // P3-012 added the exterminator and the maintenance worker (M16, M18).
+    expect([...CH2_HUMAN_IDS]).toEqual(['staff', 'bagman', 'customer', 'exterminator', 'maintenance_worker']);
     expect(ALL_HUMAN_IDS).toEqual([...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS]);
     for (const id of ALL_HUMAN_IDS) expect(isHumanVariantId(id)).toBe(true);
     // The bark archetypes of CH2.json are the variant ids.

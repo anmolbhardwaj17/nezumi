@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BODY, WRIST_Y, type ArmHold, type HeldItemId } from './params';
 import { type HumanParts, type V3, ballGeo, boxGeo, cylBetween, cylGeo, loft, tubeGeo } from './parts';
-import { bone } from './skeleton';
+import { bone, type Bind } from './skeleton';
 import { neutralPose } from './gait';
 import { PoseFrames, palmOf } from './poseFk';
 
@@ -303,6 +303,99 @@ function hose(P: HumanParts, side: 'L' | 'R', f: HoldFrame): void {
   P.add('matte', 0x2f8a40, floor, bone('root'));
 }
 
+/**
+ * P3-012: where a fist holds a straight thing (the sprayer's wand, a fluorescent tube) in the hold pose (rig space, real FK like
+ * `mopLayout`): the hole of the fist, and the hold to bind matrix of the hand.
+ */
+function fistLayout(side: 'L' | 'R', hold: ArmHold): { grip: THREE.Vector3; beta: number; toBind: THREE.Matrix4 } {
+  const p = neutralPose();
+  if (side === 'L') {
+    p.armL = hold.arm;
+    p.abL = hold.ab;
+    p.elbowL = hold.elbow;
+  } else {
+    p.armR = hold.arm;
+    p.abR = hold.ab;
+    p.elbowR = hold.elbow;
+  }
+  const f = new PoseFrames().update(p);
+  const out = side === 'L' ? 1 : -1;
+  const grip = palmOf(f, side, new THREE.Vector3(), new THREE.Vector3(-out * MOP.hole.inward, -MOP.hole.down, 0.004));
+  const hand = side === 'L' ? f.handL : f.handR;
+  const rest = new PoseFrames().update(neutralPose());
+  const bind = (side === 'L' ? rest.handL : rest.handR).clone();
+  return { grip, beta: hold.arm + hold.elbow, toBind: bind.multiply(hand.clone().invert()) };
+}
+
+/**
+ * P3-012: the backpack sprayer's wand (the exterminator's right hand). In the hold pose it points `down` rad below level (the
+ * lance hangs ahead of his shin while he walks); the spray pose lifts the forearm level, which turns it to about 40 degrees
+ * down at the floor a metre ahead (`SPRAY` in gait.ts). A valve with a trigger in the fist, a thin steel lance, a nozzle,
+ * and the hose from the valve's back end round behind his hip up to the tank (bound hand to spine, so it bends as the arm moves).
+ */
+export const WAND = { down: 1.25, valve: [-0.075, 0.055] as const, lance: 0.5, nozzle: 0.045, tank: [-0.12, 0.985, -0.255] as const } as const;
+
+function sprayWand(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const { grip, toBind } = fistLayout(side, hold);
+  const hb = bone(side === 'L' ? 'handL' : 'handR');
+  const put = (group: 'matte' | 'gloss', color: number, geo: THREE.BufferGeometry, detail = 0): void => {
+    geo.applyMatrix4(toBind);
+    geo.computeVertexNormals();
+    P.add(group, color, geo, hb, undefined, { detail });
+  };
+  const d = new THREE.Vector3(0, -Math.sin(WAND.down), Math.cos(WAND.down));
+  const at = (t: number): V3 => [grip.x + d.x * t, grip.y + d.y * t, grip.z + d.z * t];
+  const [v0, v1] = WAND.valve;
+  put('gloss', 0x1c1d20, cylBetween(at(v0), at(v1), 0.0145, 0.0145, 12));
+  // Trigger lever under the valve, toward the fingers.
+  put('gloss', 0x2e3036, boxGeo([0.012, 0.008, 0.06], add3(at(0.0), [0, -0.016, 0]), [WAND.down - 0.25, 0, 0], 0.003));
+  put('gloss', 0xb4b8be, cylBetween(at(v1), at(v1 + WAND.lance), 0.0055, 0.005, 8));
+  put('gloss', 0x16171a, cylBetween(at(v1 + WAND.lance), at(v1 + WAND.lance + WAND.nozzle), 0.0075, 0.0105, 10));
+  // The hose, in the bind pose: from the valve's back end (moved into the hand's bind frame) behind the hip to the tank.
+  const back = new THREE.Vector3(...at(v0 - 0.01)).applyMatrix4(toBind);
+  const s = side === 'L' ? 1 : -1;
+  const pts: V3[] = [
+    [back.x, back.y, back.z],
+    [back.x + s * 0.012, back.y + 0.05, back.z - 0.05],
+    [s * 0.235, 0.94, -0.15],
+    [s * 0.19, 0.975, -0.235],
+    [s * Math.abs(WAND.tank[0]), WAND.tank[1], WAND.tank[2]],
+  ];
+  const bind: Bind = { chain: ['spine', side === 'L' ? 'handL' : 'handR'], ys: [0.915], blends: [0.035] };
+  P.add('matte', 0x17181b, tubeGeo(pts, 0.0105, 20, 6), bind, undefined, { detail: 0.4 });
+}
+
+/** P3-012: a spare fluorescent tube hanging from the fist (the maintenance worker's left hand), its pins down by his shin. */
+function lampTube(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const { grip, beta, toBind } = fistLayout(side, hold);
+  const hb = bone(side === 'L' ? 'handL' : 'handR');
+  const put = (group: 'matte' | 'gloss', color: number, geo: THREE.BufferGeometry): void => {
+    geo.applyMatrix4(toBind);
+    geo.computeVertexNormals();
+    P.add(group, color, geo, hb, undefined, { detail: 0 });
+  };
+  const d = new THREE.Vector3(0, -Math.cos(beta), Math.sin(beta));
+  const at = (t: number): V3 => [grip.x + d.x * t, grip.y + d.y * t, grip.z + d.z * t];
+  put('gloss', 0xe6ecee, cylBetween(at(-0.06), at(0.52), 0.0135, 0.0135, 14));
+  for (const [a, b] of [[-0.085, -0.06], [0.52, 0.545]] as const) put('gloss', 0xa8acb2, cylBetween(at(a), at(b), 0.0142, 0.0142, 14));
+  for (const sd of [-1, 1]) put('gloss', 0xc8ccd2, cylBetween(add3(at(0.545), [sd * 0.006, 0, 0]), add3(at(0.56), [sd * 0.006, 0, 0]), 0.0016, 0.0016, 5));
+}
+
+/**
+ * P3-012: the housing of a lamp worn on the body (`HumanVariant.lamp`: the exterminator's chest torch, the maintenance worker's
+ * headlamp): a body `len` m long behind the lens (radius `r`), a bezel and the bright lens, on the lamp's bone. Its drawn cone
+ * is `HumanModel.lamp` (a plain mesh at the finished lens).
+ */
+export function bodyLamp(P: HumanParts, lamp: { bone: 'chest' | 'head'; lens: readonly [number, number, number]; dir: readonly [number, number, number] }, o: { body: number; len: number; r: number }): void {
+  const b = bone(lamp.bone);
+  const d = new THREE.Vector3(...lamp.dir).normalize();
+  const L = new THREE.Vector3(...lamp.lens);
+  const at = (t: number): V3 => [L.x + d.x * t, L.y + d.y * t, L.z + d.z * t];
+  P.add('gloss', o.body, cylBetween(at(-o.len), at(-0.004), o.r * 0.92, o.r, 12), b, undefined, { detail: 0 });
+  P.add('gloss', 0x9aa0a8, cylBetween(at(-0.012), at(-0.001), o.r * 1.08, o.r * 1.08, 12), b, undefined, { detail: 0 });
+  P.add('gloss', 0xf2f4ee, cylBetween(at(-0.002), at(0.0005), o.r * 0.82, o.r * 0.82, 12), b, undefined, { detail: 0 });
+}
+
 /** Adds one held item to the hand of `side` for the given hold pose. */
 export function addHeldItem(P: HumanParts, item: HeldItemId, side: 'L' | 'R', hold: ArmHold): void {
   const f = holdFrame(side, hold);
@@ -327,6 +420,12 @@ export function addHeldItem(P: HumanParts, item: HeldItemId, side: 'L' | 'R', ho
       break;
     case 'cash':
       cash(P, side, hold);
+      break;
+    case 'spray_wand':
+      sprayWand(P, side, hold);
+      break;
+    case 'lamp_tube':
+      lampTube(P, side, hold);
       break;
   }
 }

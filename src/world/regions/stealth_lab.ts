@@ -15,6 +15,7 @@ import { lightMotionFor, quadCard, type LightMotionSet } from '../../render/ligh
 import { roarZone, trainZone, type RegionMaskingZone } from '../../systems/noiseWindows';
 import { BallField } from '../balls/ballSet';
 import { mergeStaticMeshes } from '../prefabs/mergeStatic';
+import { BAIT_BOX, disposeBaitBox, makeBaitBox } from '../../actors/ai/baitBox';
 
 /**
  * stealth_lab: the AI test room (a debug region, not in the story). 6 x 6 m, real meters, x east, z north:
@@ -142,6 +143,14 @@ export const LAB = {
   hazardPost: { x: 2.1, z: 1.55, yaw: -Math.PI / 2 },
   hazardStart: { x: -2.6, z: 0.9 },
   smokeRun: { x: -0.6, z0: 2.1, z1: 1.1 },
+  /**
+   * stealth_lab_pest (P3-012, scenario exterminator_spray): a Kujo exterminator with his chest torch at `pestPost` north of the
+   * table facing the dark west wall (the flashlight officer's post). He kneels and lays a bait box there (it goes down at his
+   * left, north of him), sprays a puff over it, then stands looking round, his beam sweeping the west strip. The rat starts in
+   * the dark south west corner and sneaks north along the wall into the beam. A spent bait box and a torn glove wrapper by the
+   * south wall (the small detail rule).
+   */
+  pestPost: { x: 0.3, z: 1.2, yaw: -Math.PI / 2 },
 } as const;
 
 interface Visual {
@@ -153,9 +162,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean; hazard?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean; hazard?: boolean; pest?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : opts.hazard ? 'stealth_lab_hazard' : 'stealth_lab';
+  const id = opts.pest ? 'stealth_lab_pest' : opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : opts.hazard ? 'stealth_lab_hazard' : 'stealth_lab';
   root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
@@ -396,6 +405,20 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   }
 
   if (opts.flashlight) anchors['torch_post'] = { pos: new THREE.Vector3(LAB.torchPost.x, 0, LAB.torchPost.z), yaw: LAB.torchPost.yaw };
+  let pestBox: THREE.Mesh | null = null;
+  if (opts.pest) {
+    anchors['pest_post'] = { pos: new THREE.Vector3(LAB.pestPost.x, 0, LAB.pestPost.z), yaw: LAB.pestPost.yaw };
+    // An old bait box, knocked on its side by the south wall, and a torn glove packet beside it.
+    pestBox = makeBaitBox('bait_box:old');
+    pestBox.position.set(-0.9, BAIT_BOX.d / 2, -2.86);
+    pestBox.rotation.set(Math.PI / 2, 0.3, 0);
+    root.add(pestBox);
+    const packet = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.003, 0.05), kit.surface({ color: 0x3f7fa6, roughness: 0.6 }));
+    geos.push(packet.geometry);
+    packet.position.set(-0.68, 0.0015, -2.78);
+    packet.rotation.y = 0.9;
+    root.add(packet);
+  }
   if (opts.noise) {
     anchors['noise_post'] = { pos: new THREE.Vector3(LAB.noisePost.x, 0, LAB.noisePost.z), yaw: LAB.noisePost.yaw };
     anchors['lane_s'] = { pos: new THREE.Vector3(LAB.noiseLane.x, 0, LAB.noiseLane.z0), yaw: 0 };
@@ -491,8 +514,17 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     for (let i = 0; i < 4; i++) mesh(new THREE.BoxGeometry(0.16, 0.014, 0.075), notes, BC.x + 0.3 + (i % 2) * 0.012, T.top + 0.007 + Math.floor(i / 2) * 0.015, T.max[1] - 0.15 - (i % 2) * 0.09, 0, (i % 3) * 0.08);
   }
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
-  if (opts.flashlight) addCarrierLights(root, 1, { shown: true });
-  const actors: ActorSpawn[] = opts.cat ? [] : opts.hazard ? [
+  if (opts.flashlight || opts.pest) addCarrierLights(root, 1, { shown: true });
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.pest ? [
+    // P3-012: the exterminator lays a bait box and sprays it at his post, then stands looking round (his chest torch on).
+    {
+      id: 'exterminator',
+      archetype: 'exterminator',
+      at: 'pest_post',
+      route: [{ anchor: 'pest_post', wait: 9999, look: true, yaw: LAB.pestPost.yaw, work: 'bait' }],
+      flashlight: true,
+    },
+  ] : opts.hazard ? [
     // P3-007: the cook stands still facing west across the grill smoke (the smoke cover check).
     { id: 'cook', archetype: 'night_cook', at: 'hazard_post', route: [{ anchor: 'hazard_post', wait: 9999, look: false, yaw: LAB.hazardPost.yaw }] },
   ] : opts.staff ? [
@@ -604,6 +636,8 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     cats,
     ...(balls ? { balls } : {}),
     ...hazardData,
+    // P3-012: the exterminator sprays gas: build the haze at the load.
+    ...(opts.pest ? { gasReady: true } : {}),
     ...(masking ? { masking } : {}),
     ...(motion
       ? {
@@ -618,6 +652,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
       kit.dispose();
       openKit.dispose();
       balls?.dispose();
+      if (pestBox) disposeBaitBox(pestBox);
     },
   };
 }
@@ -656,6 +691,12 @@ export const stealthLabBalls: RegionModule = {
 export const stealthLabStaff: RegionModule = {
   id: 'stealth_lab_staff',
   build: (ctx) => build(ctx, { balls: true, staff: true }),
+};
+
+/** P3-012: the stealth lab with a Kujo exterminator: he lays a bait box and sprays it, his chest torch sweeps the west wall (scenario exterminator_spray). */
+export const stealthLabPest: RegionModule = {
+  id: 'stealth_lab_pest',
+  build: (ctx) => build(ctx, { pest: true }),
 };
 
 /** P3-007: the stealth lab with one of each hazard volume (a charcoal grill's heat and smoke, a standing gas cloud) and a still cook (scenario hazard_lab). */

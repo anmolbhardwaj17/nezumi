@@ -49,6 +49,9 @@ export const IDLE_ACTS: Record<HumanVariantId, readonly IdleAct[]> = {
   staff: [],
   bagman: [],
   customer: [],
+  // P3-012: the exterminator and the maintenance worker work at their route points (`humanWork.ts`), no idle acts.
+  exterminator: [],
+  maintenance_worker: [],
 };
 
 /** AI states in which no idle plays (and a running one fades out). */

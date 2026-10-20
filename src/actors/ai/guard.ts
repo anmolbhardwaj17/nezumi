@@ -8,14 +8,17 @@ import { HUMAN_VARIANTS } from '../human/params';
 import type { HumanMotion } from '../human/animator';
 import { idleAllowedInAi, type IdleContext } from '../human/idleLayer';
 import { hashSeed } from '../../core/rng';
-import { FLASHLIGHT_HOLD, FLASHLIGHT_PITCH, Flashlight, handMount } from '../human/flashlight';
+import { FLASHLIGHT_HOLD, FLASHLIGHT_PITCH, Flashlight, WORN_LAMP, handMount } from '../human/flashlight';
 import { HoseJet, hoseNozzleLocal, hoseStream, type HoseStream } from '../human/hoseJet';
 import type { LightSource } from '../../systems/light';
+import type { GasCloudSpec } from '../../systems/hazards';
+import { disposeBaitBox, makeBaitBox } from './baitBox';
+import { BAIT_WORK, SPRAY_AT_RAT, WorkClock, sprayAtRatCloud, wantsSpray, type WorkEvent } from './humanWork';
 import type { Beam } from './beam';
 import { BikeRider } from './bikeRider';
 import type { BikeEvent, BikePhase } from './bikeRide';
 import type { CarrierHost } from './carrierLights';
-import { Brain, bearing, type AiState, type BrainCommand } from './brain';
+import { Brain, bearing, type AiState, type BrainCommand, type RoutePoint } from './brain';
 import { AIM_OFFSET, Attack, COMBAT, type AttackPhase } from './combat';
 import { ConeView } from './coneView';
 import { DetectionMeter } from './detection';
@@ -116,6 +119,11 @@ export interface GuardEnv {
    * A target with `taken` is carried off when caught (`escort:grabbed`, a pup lost), never a caught player.
    */
   escorts?(): readonly EscortTarget[];
+  /**
+   * P3-012: a gas cloud from his sprayer (the exterminator's puff over a bait box or at a rat he sees; `RegionRuntime.spawnGas`).
+   * Returns the cloud's id, or null when the region has no hazards. None: he sprays nothing.
+   */
+  spawnGas?(spec: GasCloudSpec): string | null;
 }
 
 /** P2-029 / P3-016: an escort as a guard's eyes see it (`EscortView`). */
@@ -188,6 +196,12 @@ export interface GuardInfo {
   /** P2-029: what he makes of the escort now (null without one), and which target the meter last filled from. */
   escort?: { sees: boolean; zone: Perception['zone']; blind: Perception['reason']; rate: number } | null;
   focus?: 'player' | 'escort';
+  /**
+   * P3-012: the job he is doing at his route point (`humanWork.ts`: laying bait, checking a lamp), its clock and pose, and
+   * whether the bait box is in his hand; and his spray at a rat (seconds into it, seconds since the last one). Null when none.
+   */
+  work?: { kind: string; t: number; pose: string; holding: boolean } | null;
+  spray?: { t: number; since: number } | null;
 }
 
 const BODY_RADIUS = 0.22;
@@ -207,7 +221,8 @@ export const SPILL_SWEEP = { seconds: 8, standOff: 0.75, broomYaw: 0.45 } as con
  * `act(null)` ends it and he goes on with what his brain was doing.
  */
 export interface GuardAct {
-  state: 'idle' | 'look' | 'reach' | 'peer';
+  /** P3-012: also the work poses `spray` (a sprayer's wand at the floor), `kneel` (`target` is the left hand's floor point) and `lamp` (looking up). */
+  state: 'idle' | 'look' | 'reach' | 'peer' | 'spray' | 'kneel' | 'lamp';
   amount?: number;
   target?: { z: number; y: number };
   yaw?: number;
@@ -347,8 +362,31 @@ export class Guard {
     this.actor.anim.idleSeed = hashSeed(`idle:${spec.id}`);
     this.object = this.actor.object;
     this.shadow = parts.shadow;
+    // P3-012: a lamp worn on the body (the exterminator's chest torch, the maintenance worker's headlamp): the body draws the
+    // housing and the cone, he gets the light on the lamp's bone at its lens.
+    const worn = spec.flashlight && carriers ? this.actor.model.lampLocal : null;
+    if (worn && carriers) {
+      const opt = typeof spec.flashlight === 'object' ? spec.flashlight : {};
+      const bone = worn.bone === 'head' ? 'head' : 'chest';
+      this.torchLight = carriers.take();
+      this.torch = new Flashlight(
+        {
+          ...WORN_LAMP[bone],
+          beamAlpha: 0,
+          ...(opt.intensity !== undefined ? { intensity: opt.intensity } : {}),
+          ...(opt.angle !== undefined ? { angle: opt.angle } : {}),
+          ...(opt.range !== undefined ? { range: opt.range } : {}),
+        },
+        this.torchLight,
+        `flashlight:${spec.id}`,
+      );
+      this.torch.object.position.copy(worn.pos);
+      this.torch.object.quaternion.copy(worn.quat);
+      this.actor.model.bones[worn.bone].add(this.torch.object);
+      this.torchOff = carriers.register(this.torch.source);
+    }
     // P2-020: a flashlight in the right hand. Mori's torch (and its drawn beam) is part of his body: he only gets the light.
-    if (spec.flashlight && carriers) {
+    if (spec.flashlight && carriers && !worn) {
       const opt = typeof spec.flashlight === 'object' ? spec.flashlight : {};
       const baked = variant.holdR?.item === 'flashlight';
       const hold = baked && variant.holdR ? variant.holdR.pose : FLASHLIGHT_HOLD;
@@ -690,6 +728,163 @@ export class Guard {
     this.cone.step(this.pos, this.gaze(), this.brain.state, () => false, this.band().down);
   }
 
+  // ---- P3-012: work at route points (`humanWork.ts`) and the spray at a rat.
+
+  /** The job at the route point he waits at now, the point it is for (so it runs once per stop), and the box in his hand. */
+  private work: WorkClock | null = null;
+  private workPoint: RoutePoint | null = null;
+  private workStepped = false;
+  private heldBait: THREE.Mesh | null = null;
+  private baitAt: Vec3Tuple | null = null;
+  /** He carries a sprayer (the exterminator: the wand in his hand); seconds into a spray at a rat (-1: none), when it began, at what. */
+  private get sprays(): boolean {
+    return this.actor.model.variant.holdR?.item === 'spray_wand';
+  }
+  private sprayT = -1;
+  private sprayAt = -Infinity;
+  private sprayTarget: Vec3Tuple | null = null;
+  private sprayPuffed = false;
+
+  private workEvent(phase: 'start' | 'place' | 'puff' | 'end', kind: 'bait' | 'lamp' | 'spray', extra: { at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number } = {}): void {
+    this.bus.emit('ai:work', { id: this.spec.id, kind, phase, pos: [...this.pos], ...extra });
+  }
+
+  /** The bait box in his left hand while he kneels (made from the shared box geometry), or back out of it. */
+  private holdBait(on: boolean): void {
+    if (on && !this.heldBait) {
+      const m = makeBaitBox(`bait_box:held:${this.spec.id}`);
+      // Under the palm, its lid toward the wrist (the hand hangs down in the socket's bind frame).
+      m.position.set(0, -0.11, 0.012);
+      this.actor.model.sockets.handL.add(m);
+      this.heldBait = m;
+    } else if (!on) this.dropHeldBait();
+  }
+
+  private dropHeldBait(): void {
+    if (!this.heldBait) return;
+    disposeBaitBox(this.heldBait);
+    this.heldBait = null;
+  }
+
+  /** Ends the job he is on (called away, or the stop is over). */
+  private endWork(): void {
+    if (!this.work) return;
+    this.onWorkEvents(this.work.end());
+    this.work = null;
+    this.holdBait(false);
+  }
+
+  private onWorkEvents(events: WorkEvent[], env?: GuardEnv): void {
+    const w = this.work;
+    if (!w) return;
+    for (const e of events) {
+      if (e.type === 'start') {
+        this.workEvent('start', w.kind, w.spec.at ? { at: [...w.spec.at] as Vec3Tuple } : {});
+        if (w.kind === 'bait') this.holdBait(true);
+      } else if (e.type === 'place') {
+        // The box goes on the floor under his left hand.
+        const hand = this.actor.model.socketWorld('handL', this.tmp);
+        const at: Vec3Tuple = [hand.x, this.pos[1], hand.z];
+        this.baitAt = at;
+        this.holdBait(false);
+        this.workEvent('place', 'bait', { at: [...at] as Vec3Tuple, yaw: this.yaw });
+        this.bus.emit('sfx:play', { id: 'sfx_bait_box_set', pos: [at[0], at[1] + 0.05, at[2]] });
+      } else if (e.type === 'puff') {
+        const at = this.baitAt ?? [this.pos[0], this.pos[1], this.pos[2]];
+        const gas = env?.spawnGas?.({ pos: [at[0], at[1] + BAIT_WORK.lift, at[2]], radius: BAIT_WORK.radius, life: BAIT_WORK.life, drift: [0, 0, 0], source: `sprayer:${this.spec.id}` }) ?? null;
+        this.workEvent('puff', 'bait', { at: [...at] as Vec3Tuple, gas, target: 'bait' });
+        this.bus.emit('sfx:play', { id: 'sfx_gas_spray_hiss', pos: [at[0], at[1] + 0.3, at[2]] });
+      } else if (e.type === 'end') this.workEvent('end', w.kind);
+    }
+  }
+
+  /**
+   * The pose while he does the job of the route point he waits at (patrol, standing at it), or null when there is none. He
+   * first turns to the point's facing (or the lamp); the job's clock runs once he faces it.
+   */
+  private workMotion(dt: number, c: BrainCommand, env: GuardEnv): HumanMotion | null {
+    const dwell = this.brain.dwellPoint;
+    if (!dwell) this.workPoint = null;
+    const spec = dwell?.work;
+    if (!dwell || !spec || this.caught || this.lookUp.active) return null;
+    if (this.workPoint !== dwell) {
+      this.endWork();
+      this.workPoint = dwell;
+      this.work = new WorkClock(spec);
+      this.baitAt = null;
+    }
+    const w = this.work;
+    if (!w || w.done) return null;
+    this.workStepped = true;
+    const face = spec.kind === 'lamp' && spec.at ? bearing(this.pos, spec.at) : c.face;
+    if (face !== null && w.t === 0) {
+      const diff = Math.abs(wrapAngle(face - this.yaw));
+      if (diff > 0.05) {
+        const r = turnToward(this.yaw, face, FOLLOW.turnRate, dt);
+        this.yaw = r.yaw;
+        this.turn = r.turn;
+        this.mode = 'turn';
+        return { state: 'turn', turn: r.turn };
+      }
+    }
+    this.turn = 0;
+    this.mode = 'idle';
+    this.onWorkEvents(w.step(dt), env);
+    const p = w.pose();
+    if (w.done) {
+      this.work = null;
+      return null;
+    }
+    return { state: p.state, amount: p.amount, ...(p.state === 'kneel' ? { target: { z: BAIT_WORK.hand[1] + 0.08, y: 0.08 } } : {}) };
+  }
+
+  /** One step of the spray at a rat: start it when he wants to (`wantsSpray`), the puff, the end. */
+  private stepSpray(dt: number, env: GuardEnv, pv: PlayerView | null): void {
+    if (!this.sprays || this.acting || this.bike) return;
+    const st = this.brain.state;
+    const calm = st === 'idle' || st === 'patrol' || st === 'return';
+    const per = this.perception;
+    const sees = !!pv && !!per && sighted(per) && per.rate >= NOTICE_FLOOR;
+    if (this.sprayT < 0) {
+      if (!pv || !wantsSpray({ calm, sees, dist: hypot2(this.pos, pv.pos), sinceLast: this.age - this.sprayAt, busy: this.attack.busy || this.caught })) return;
+      this.endWork();
+      this.sprayT = 0;
+      this.sprayAt = this.age;
+      this.sprayPuffed = false;
+      this.sprayTarget = [pv.pos[0], pv.pos[1], pv.pos[2]];
+      this.workEvent('start', 'spray', { at: [...this.sprayTarget] as Vec3Tuple, target: 'rat' });
+      return;
+    }
+    this.sprayT += dt;
+    // He keeps aiming at the rat while he sees it.
+    if (pv && sees) this.sprayTarget = [pv.pos[0], pv.pos[1], pv.pos[2]];
+    if (!this.sprayPuffed && this.sprayT >= SPRAY_AT_RAT.puff && this.sprayTarget) {
+      this.sprayPuffed = true;
+      const cloud = sprayAtRatCloud(this.pos, this.sprayTarget);
+      const gas = env.spawnGas?.({ pos: cloud.pos, radius: SPRAY_AT_RAT.radius, life: SPRAY_AT_RAT.life, drift: cloud.drift, source: `sprayer:${this.spec.id}` }) ?? null;
+      this.workEvent('puff', 'spray', { at: cloud.pos, gas, target: 'rat' });
+      this.bus.emit('sfx:play', { id: 'sfx_gas_spray_hiss', pos: [cloud.pos[0], cloud.pos[1] + 0.2, cloud.pos[2]] });
+    }
+    if (this.sprayT >= SPRAY_AT_RAT.seconds || this.caught) {
+      this.sprayT = -1;
+      this.workEvent('end', 'spray');
+    }
+  }
+
+  /** The spray pose at the rat: he stands and turns to it. */
+  private sprayMotion(dt: number): HumanMotion {
+    const at = this.sprayTarget;
+    let turn = 0;
+    if (at) {
+      const r = turnToward(this.yaw, bearing(this.pos, at), FOLLOW.turnRate * 1.2, dt);
+      this.yaw = r.yaw;
+      turn = r.turn;
+    }
+    this.turn = turn;
+    this.mode = 'idle';
+    return { state: 'spray', amount: 1, turn: turn * 0.3 };
+  }
+
   /** World yaw the eyes point along: the body plus the sweep of pelvis, spine, chest and head (a walking head cancels out). */
   gaze(): number {
     const p = this.actor.anim.pose;
@@ -827,6 +1022,8 @@ export class Guard {
     });
     if (t) this.onTransition(t, tv);
     this.choreEvents(t);
+    // P3-012: the spray at a rat he sees (an exterminator, not calm).
+    this.stepSpray(dt, env, pv);
     // P2-020: the bike runs its ride (brakes when he is no longer calm, takes him back on once he is home beside it).
     if (this.bike) this.stepBikeRide(dt);
     const c = this.brain.command;
@@ -849,7 +1046,7 @@ export class Guard {
       dt,
       { pos: this.pos, yaw: this.yaw },
       tv && !walled ? { pos: tv.pos, rise: tv.pos[1] - this.pos[1] } : null,
-      this.brain.state === 'alert' && visible && !onBike,
+      this.brain.state === 'alert' && visible && !onBike && this.sprayT < 0,
     );
     for (const e of events) {
       if (e.type === 'windup') {
@@ -866,7 +1063,17 @@ export class Guard {
     // ---- Move.
     this.prev = [...this.pos];
     const engaged = !onBike && this.brain.state === 'alert' && visible && !!tv && hypot2(this.pos, tv.pos) <= COMBAT.standOff && tv.pos[1] - this.pos[1] <= COMBAT.maxRise;
-    const motion = onBike ? this.bikeMotion() : this.attack.busy ? this.attackMotion(tv) : engaged && tv ? this.faceRat(dt, tv) : (this.seatMotion(dt, c) ?? this.move(dt, c));
+    const motion = onBike
+      ? this.bikeMotion()
+      : this.attack.busy
+        ? this.attackMotion(tv)
+        : this.sprayT >= 0
+          ? this.sprayMotion(dt)
+          : engaged && tv
+            ? this.faceRat(dt, tv)
+            : (this.workMotion(dt, c, env) ?? this.seatMotion(dt, c) ?? this.move(dt, c));
+    if (!this.workStepped) this.endWork();
+    this.workStepped = false;
     motion.lookUp = this.lookUp.pitch;
     motion.idle = this.attack.busy || engaged ? null : this.idleContext();
     if (!onBike) this.stickToFloor();
@@ -1153,7 +1360,8 @@ export class Guard {
    */
   band(): { down: number; up: number } {
     const s = this.brain.state;
-    return humanBand(this.lookUp.active, !(s === 'idle' || s === 'patrol' || s === 'return') || this.brain.command.searchAt !== null);
+    // P3-012: checking a lamp overhead he looks up too.
+    return humanBand(this.lookUp.active || this.work?.kind === 'lamp', !(s === 'idle' || s === 'patrol' || s === 'return') || this.brain.command.searchAt !== null);
   }
 
   private move(dt: number, c: BrainCommand): HumanMotion {
@@ -1293,6 +1501,8 @@ export class Guard {
       escort: this.escortPerception ? escortSight(this.escortPerception) : null,
       focus: this.focus,
       ...(this.hose ? { hose: this.stream ? { ...this.stream, from: [...this.stream.from] as [number, number], to: [...this.stream.to] as [number, number] } : null } : {}),
+      work: this.work ? { kind: this.work.kind, t: Number(this.work.t.toFixed(2)), pose: this.work.pose().state, holding: this.work.holding } : null,
+      ...(this.sprays ? { spray: { t: Number(this.sprayT.toFixed(2)), since: Number((this.age - this.sprayAt).toFixed(2)) } } : {}),
     };
   }
 
@@ -1311,6 +1521,7 @@ export class Guard {
 
   dispose(): void {
     this.offBus();
+    this.dropHeldBait();
     this.shadow.dispose();
     this.cone.dispose();
     this.body?.dispose();

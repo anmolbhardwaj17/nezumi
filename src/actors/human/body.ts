@@ -345,6 +345,10 @@ export interface BodyOpts {
   skin: number;
   /** Colour between the trouser hem and the shoe. */
   sock?: number;
+  /** P3-012: gloved hands in this colour (the exterminator's rubber gloves); default bare skin. */
+  glove?: number;
+  /** P3-012: false leaves out the ankle between the hem and the shoe (it is inside a boot shaft that reaches over the hem). */
+  ankle?: boolean;
   build?: Partial<Build>;
   head?: Partial<HeadSpec>;
   curl?: { L: number; R: number };
@@ -429,7 +433,7 @@ export function body(P: HumanParts, o: BodyOpts): BodyOut {
     });
     P.add(tg, o.trouser, loft(legLevels, { n: 18, step: 0.05, domeTop: 0.02, capBottom: true, domeN: 3 }), legChain(side), undefined, { crease: cloth, shade: o.trouserShade, detail: o.trouserDetail });
     // Ankle between the hem and the shoe.
-    P.add('matte', o.sock ?? o.skin, loft([{ y: o.hemY + 0.02, rx: 0.036, rz: 0.04, cx }, { y: 0.1, rx: 0.035, rz: 0.041, cx }, { y: 0.075, rx: 0.036, rz: 0.044, cx }], { n: 14, domeBottom: 0.01 }), legChain(side), undefined, { detail: 0.3 });
+    if (o.ankle !== false) P.add('matte', o.sock ?? o.skin, loft([{ y: o.hemY + 0.02, rx: 0.036, rz: 0.04, cx }, { y: 0.1, rx: 0.035, rz: 0.041, cx }, { y: 0.075, rx: 0.036, rz: 0.044, cx }], { n: 14, domeBottom: 0.01 }), legChain(side), undefined, { detail: 0.3 });
     // Arm: sleeve first, then skin below the sleeve.
     const ax = s * BODY.shoulderX;
     const sleeve = o.sleeve ?? o.shirt;
@@ -442,7 +446,7 @@ export function body(P: HumanParts, o: BodyOpts): BodyOut {
       const skinYs = ARM_YS.filter((y) => y < o.sleeveEnd);
       P.add('matte', o.skin, loft(armLv([o.sleeveEnd + 0.012, ...skinYs], 1), { n: 16, step: 0.05, domeBottom: 0.012, domeN: 3 }), armChain(side), undefined, { detail: 0.3 });
     }
-    hand(P, side, ax, { curl: (o.curl ?? { L: 0.15, R: 0.15 })[side], skin: o.skin });
+    hand(P, side, ax, { curl: (o.curl ?? { L: 0.15, R: 0.15 })[side], skin: o.glove ?? o.skin });
   }
   // Torso (shirt).
   const tl = levelsDown(1.47, 0.93, 0.045, (y) => {

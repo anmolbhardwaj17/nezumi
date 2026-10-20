@@ -4103,6 +4103,37 @@
    "_note": "P3-011 Chapter 2 humans on the human lab floor: budget (draw calls and triangles printed per human, max 3 and 25000), height 1.70, shoes, held items (staff ball tray, bagman roll of notes, customer nothing); shots human_ch2_<id>_front/_side/_sheet/_bust, lineups, the staff walking and sweeping, the bagman counting at his desk (and from the desk top at rat height) and glancing up, the customer seated."
   },
   {
+   "name": "human_lab_pest",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "human_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'human_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/human_lab_pest.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-012 the Kujo exterminator and the roof maintenance worker on the human lab floor: budget (draw calls and triangles with the worn lamp's cone, printed per human, max 3 and 25000), height 1.70, shoes, held items (sprayer wand, fluorescent tube), the worn lamp (chest torch, headlamp); shots human_pest_<id>_front/_side/_sheet/_bust, lineups, the exterminator walking, spraying and kneeling to lay a bait box (with a rat), the maintenance worker looking up at a lamp and walking, the headlamp and chest torch beams in the dark."
+  },
+  {
    "name": "human_idles",
    "allOnly": true,
    "steps": [
@@ -4352,6 +4383,42 @@
     }
    ],
    "_note": "P3-009 input only (region('balls') and region('aiState') read only): stealth_lab_balls, the pachinko roar over the room (0.35), a ball box of 40 steel balls on a 16 cm step, the cook still at his post 2.6 m away facing east. A: hop up and push the box off: it spills (world:balls, a 3 m knock noise), 6 frames 0.1 s apart (ball_lab_spill_1 to _6, sheet sheet_ball_lab_spill); the cook is called whatever the masking (ai:state investigate:spill, ai:sweep called heard, sweep, done after about 8 s, investigate>return:swept, back at his post), never suspicious of the rat; rat height still ball_lab_sweep_rat. B: a sneak across the densest line steps on 3 or more balls and does not slip; a run across slips (player:slip, stun and slip 0.5 s, a skid noise of 1.2 m); rat height still ball_lab_slip_rat. C: one InstancedMesh (count = balls out), none inside a solid, region('balls', {bench}) a full spill under 0.2 ms a step; sfx_steel_ball_spill and _roll_single in the audio log."
+  },
+  {
+   "name": "exterminator_spray",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_pest",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_pest'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/exterminator_spray.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-012 input only (region('aiState'), region('baitBoxes'), region('hazards'), region('lightInfo') read only): stealth_lab_pest, a Kujo exterminator with his chest torch at a post facing the dark west wall. A: he kneels and lays a bait box (ai:work bait place, one box in region('baitBoxes')), sprays a puff over it (ai:work bait puff with the gas id; the cloud in region('hazards') from sprayer:exterminator), then stands calm; events quoted in the log. B: the rat sneaks north along the west wall into the sweep of his torch: his beam is on the rat (GuardInfo.beam over 0) when he turns suspicious. C: the rat keeps still, he comes closer and sprays at it (ai:work spray puff, target rat, a second cloud). Shots pest_lab_kneel, pest_lab_spray, pest_lab_beam, pest_lab_spray_rat, pest_lab_overview."
   },
   {
    "name": "hazard_lab",

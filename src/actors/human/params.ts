@@ -6,15 +6,16 @@ import type { HumanPose } from './gait';
  * Human actor data (STYLE_BIBLE Chapter 1 look sheet). Everything is in meters for the canonical 1.70 m body; a variant
  * with another height scales the whole rig uniformly (Mori, 1.78 m).
  */
-export type HumanVariantId = 'night_cook' | 'officer' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'staff' | 'bagman' | 'customer';
+export type HumanVariantId = 'night_cook' | 'officer' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker';
 
 /** The six humans of the Chapter 1 look sheet (STYLE_BIBLE), the set the Chapter 1 tests and the lineup cover. */
 export const HUMAN_VARIANT_IDS: readonly HumanVariantId[] = ['night_cook', 'officer', 'mori', 'sweeper', 'shopkeeper', 'jogger'];
 /**
  * P3-011: Chapter 2 humans of the Golden Dragon (M11): pachinko staff, the yakuza bagman and an ambient customer. The ids are
- * the bark archetypes of `CH2.json` (`CH2_bark_staff_*`, `CH2_bark_bagman_*`).
+ * the bark archetypes of `CH2.json` (`CH2_bark_staff_*`, `CH2_bark_bagman_*`). P3-012: the Kujo Pest Control exterminator (M16)
+ * and the arcade roof maintenance worker (M18), `CH2_bark_exterminator_*`, `CH2_bark_maintenance_worker_*`.
  */
-export const CH2_HUMAN_IDS: readonly HumanVariantId[] = ['staff', 'bagman', 'customer'];
+export const CH2_HUMAN_IDS: readonly HumanVariantId[] = ['staff', 'bagman', 'customer', 'exterminator', 'maintenance_worker'];
 /** Every human variant. */
 export const ALL_HUMAN_IDS: readonly HumanVariantId[] = [...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS];
 
@@ -46,7 +47,7 @@ export const BODY = {
 export const WRIST_Y = BODY.shoulderY - BODY.upperArm - BODY.foreArm;
 
 /** Held items (hand sockets). Built into the body mesh, so they cost no draw call. */
-export type HeldItemId = 'mop' | 'flashlight' | 'hose' | 'notebook' | 'cup' | 'ball_tray' | 'cash';
+export type HeldItemId = 'mop' | 'flashlight' | 'hose' | 'notebook' | 'cup' | 'ball_tray' | 'cash' | 'spray_wand' | 'lamp_tube';
 
 /** Arm hold: shoulder swing forward, abduction outward, elbow flexion (radians). */
 export interface ArmHold {
@@ -93,6 +94,13 @@ export interface HumanVariant {
   ambient?: boolean;
   /** P3-011: never goes to sweep up a spill of steel balls (the bagman: not his job). Everyone else does (P3-009). */
   noChores?: boolean;
+  /**
+   * P3-012: a lamp worn on the body (the exterminator's chest torch, the maintenance worker's headlamp): its lens in the rest
+   * pose (model space, m, the 1.70 m body), the beam direction there, and the bone it rides on. The housing is part of the mesh,
+   * the drawn cone a plain mesh on the bone (`HumanModel.lamp`); a guard spawned with `flashlight` puts the real carried light
+   * here (no hand torch).
+   */
+  lamp?: { bone: 'chest' | 'head'; lens: readonly [number, number, number]; dir: readonly [number, number, number] };
 }
 
 const arm = (a: number, ab: number, elbow: number): ArmHold => ({ arm: a, ab, elbow });
@@ -254,6 +262,46 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     heavy: 1.03,
     fx: null,
     ambient: true,
+  },
+  // P3-012 (portrait_human_exterminator, M16): a Kujo Pest Control exterminator, tall and bulky in a pale coverall, a respirator
+  // with two filters, goggles and a cap, a backpack sprayer whose wand he carries in his right hand, a torch clipped on his chest
+  // (his carried light), rubber boots in white covers. Slow and heavy.
+  exterminator: {
+    id: 'exterminator',
+    label: 'Kujo exterminator',
+    height: 1.7,
+    archetype: 'exterminator',
+    stepSfx: 'sfx_boot_step_rubber',
+    stepRadius: 3.4,
+    holdR: { item: 'spray_wand', pose: arm(0.22, 0.2, 0.5) },
+    holdL: { pose: arm(0.02, 0.12, 0.28) },
+    swing: { L: 0.85, R: 0.2 },
+    // Planted wide, the wand low and forward, a little hunched under the tank.
+    idle: { post: { hipsX: 0.012, pelvisPitch: 0.03, spinePitch: 0.04, chestPitch: 0.03, headPitch: 0.06 }, legL: [0.06, BODY.ankleY, 0], legR: [-0.05, BODY.ankleY, 0] },
+    toeOut: 0.16,
+    heavy: 1.1,
+    fx: null,
+    lamp: { bone: 'chest', lens: [0.118, 1.3, 0.178], dir: [0, -0.48, 0.877] },
+  },
+  // P3-012 (portrait_human_maintenance, M18): the arcade roof maintenance worker, lean, in his fifties, faded blue overalls, a
+  // white hard hat with a headlamp (his carried light), a tool belt, a coil of cable over his right shoulder and a spare
+  // fluorescent tube in his left hand. Walks slowly along the roof lights and looks up at each one.
+  maintenance_worker: {
+    id: 'maintenance_worker',
+    label: 'maintenance worker',
+    height: 1.7,
+    archetype: 'maintenance_worker',
+    stepSfx: 'sfx_human_step_shoes',
+    stepRadius: 3.2,
+    holdL: { item: 'lamp_tube', pose: arm(0.04, 0.16, 0.22) },
+    holdR: { pose: arm(0.02, 0.1, 0.3) },
+    swing: { L: 0.15, R: 0.8 },
+    // A loose stoop, weight on one hip, head forward.
+    idle: { post: { hipsX: -0.014, pelvisRoll: 0.02, spinePitch: 0.05, chestPitch: 0.03, headPitch: 0.05, spineRoll: -0.015 } },
+    toeOut: 0.12,
+    heavy: 1.08,
+    fx: null,
+    lamp: { bone: 'head', lens: [0, 1.645, 0.168], dir: [0, -0.42, 0.91] },
   },
 };
 

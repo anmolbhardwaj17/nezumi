@@ -167,6 +167,12 @@ export interface GameEvents {
    * `window` is the glance's index on his seeded schedule (a noise from above also lifts his head).
    */
   'ai:glance': { id: string; up: boolean; pos: Vec3Tuple; window: number };
+  /**
+   * P3-012: a human's work (`humanWork.ts`): the exterminator lays a bait box (`place`, `at` its spot on the floor and his
+   * `yaw`) and sprays a puff over it (`puff`, the gas cloud's id or null), or sprays at a rat he sees (`kind` spray); the
+   * maintenance worker looks up at a lamp (`kind` lamp, `at` the lamp). `start` and `end` frame each job.
+   */
+  'ai:work': { id: string; kind: 'bait' | 'lamp' | 'spray'; phase: 'start' | 'place' | 'puff' | 'end'; pos: Vec3Tuple; at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number };
   'ai:sweep': { id: string; phase: 'called' | 'sweep' | 'done' | 'abort'; pos: Vec3Tuple; at?: Vec3Tuple; how?: 'heard' | 'seen' };
   /**
    * P3-009: steel balls (`world/balls`): a ball box spilled (`spill`: `count` balls from `pos`, poured toward `dir`, `how` it

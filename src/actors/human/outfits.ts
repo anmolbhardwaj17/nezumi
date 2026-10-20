@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { BODY, type HumanVariant, type HumanVariantId } from './params';
-import { type FinishOpts, type FinishedHuman, HumanParts, type LoftLevel, type PartGroup, type V3, type Shade, ballGeo, boxGeo, cylBetween, cylGeo, domeRing, loft, pchip, ringLoft, roundRectRing, tubeGeo } from './parts';
-import { addHeldItem } from './items';
+import { type FinishOpts, type FinishedHuman, HumanParts, bend, type LoftLevel, type PartGroup, type V3, type Shade, ballGeo, boxGeo, cylBetween, cylGeo, domeRing, loft, pchip, ringLoft, roundRectRing, tubeGeo } from './parts';
+import { WAND, addHeldItem, bodyLamp } from './items';
 import { armChain, bone, flapChain, legChain, longFlapChain, type Bind } from './skeleton';
 import { type BodyOut, armAt, armBend, body, legAt, lerp, levelsDown, shoulderLevel, skullLevel, smooth } from './body';
+import { torsoChain, neckChain } from './skeleton';
 
 /**
  * Chapter 1 look sheet and Anmol's six character sheets (portrait_human_*), in code (P2-037). `body.ts` sculpts the shared
@@ -1066,6 +1067,280 @@ function customer(P: HumanParts, v: HumanVariant): void {
   void v;
 }
 
+/** P3-012: a black rubber glove cuff over the sleeve, flared at the top (the exterminator). */
+function gloveCuff(P: HumanParts, B: BodyOut, side: 'L' | 'R', color: number, loose: number): void {
+  const ax = (side === 'L' ? 1 : -1) * BODY.shoulderX;
+  // Over the sleeve at the top (`loose`), tapering to fit the wrist.
+  const at = (y: number, g: number): LoftLevel => {
+    const [rx, rz] = armAt(y, B.build.arm);
+    const k = lerp(1.02, loose, smooth((y - 0.875) / 0.13));
+    return { y, rx: rx * k + g, rz: rz * k + g, cx: ax, cz: armBend(y) };
+  };
+  P.add('gloss', color, loft([at(1.03, 0.006), at(1.018, 0.009), at(0.99, 0.006), at(0.93, 0.003), at(0.875, 0.002), at(0.862, 0.0)], { n: 14, step: 0 }), armChain(side), undefined, { detail: 0 });
+}
+
+/**
+ * P3-012: a flat strap (webbing) along a path over the body: `w` wide and `t` thick, its face turned out from `inner(p)` (a
+ * point inside the body under each path point), a box section swept along a Catmull-Rom curve through the points.
+ */
+function ribbon(points: V3[], inner: (p: THREE.Vector3) => THREE.Vector3, w: number, t: number, seg = 24): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const tan = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    const u = i / seg;
+    const p = curve.getPointAt(u);
+    curve.getTangentAt(u, tan);
+    const out = p.clone().sub(inner(p));
+    out.addScaledVector(tan, -out.dot(tan)).normalize();
+    side.crossVectors(tan, out).normalize();
+    for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]] as const) {
+      const v = p.clone().addScaledVector(side, (a * w) / 2).addScaledVector(out, b * t);
+      pos.push(v.x, v.y, v.z);
+    }
+    if (i === 0) continue;
+    const b0 = (i - 1) * 4;
+    const b1 = i * 4;
+    for (let k = 0; k < 4; k++) {
+      const k2 = (k + 1) % 4;
+      idx.push(b0 + k, b1 + k, b1 + k2, b0 + k, b1 + k2, b0 + k2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * P3-012 (portrait_human_exterminator, STORY Chapter 2): a Kujo Pest Control exterminator. A pale coverall with a faint print
+ * (`tex_exterminator_suit_print` is the art request; the vertex colour print stands in for it), the hood up under a cap,
+ * round goggles and a respirator with two filters, black rubber gloves, black rubber boots in white disposable covers, a
+ * backpack sprayer (tank, cap, straps, pump lever) with the wand in his right hand, a torch clipped on the left strap.
+ */
+function exterminator(P: HumanParts, v: HumanVariant): void {
+  const suit = 0xcfcbb0;
+  const suitDark = 0xb2ae92;
+  const rubber = 0x151618;
+  const webbing = 0x1d1e21;
+  const skin = 0xc49270;
+  const print = dirt(1.15, 0.12, { color: 0xc4b76a, amount: 0.08, scale: 46, seed: 9 });
+  const B = body(P, {
+    trouser: suit,
+    hemY: 0.36,
+    legRows: [
+      [0.99, 0.1, 0.104],
+      [0.93, 0.122, 0.126],
+      [0.85, 0.128, 0.132],
+      [0.72, 0.122, 0.126],
+      [0.56, 0.112, 0.116],
+      [0.47, 0.108, 0.112],
+      [0.4, 0.106, 0.11],
+      [0.36, 0.104, 0.108],
+    ],
+    shirt: suit,
+    sleeve: suit,
+    sleeveEnd: 0.88,
+    sleeveLoose: 1.18,
+    skin,
+    glove: rubber,
+    ankle: false,
+    build: { sh: 1.2, chest: 1.22, belly: 0.9, waist: 1.24, hip: 1.18, neck: 1.25, arm: 1.45 },
+    head: { jaw: 1.12, chin: 0.0, brow: 1.1, nose: 1.0, cheek: 1.08, lips: 0.95, neck: 1.2 },
+    curl: { L: 0.55, R: 0.92 },
+    shirtShade: print,
+    shirtDetail: 1.35,
+    trouserShade: print,
+    trouserDetail: 1.35,
+  });
+  const Tt = B.torso;
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1;
+    const cx = s * BODY.hipHalf;
+    // White disposable boot covers over the feet (crinkled, gathered round the ankle), black rubber boot shafts above them.
+    const sp: ShoeSpec = { len: 0.295, halfW: 0.054, sole: 0.026, collar: 0.084, upper: 0xdedfda, soleColor: 0xc8c9c4, group: 'matte', scuff: 0.18 };
+    shoe(P, side, sp);
+    P.add('gloss', rubber, loft([{ y: 0.41, rx: 0.079, rz: 0.083, cx }, { y: 0.3, rx: 0.069, rz: 0.074, cx }, { y: 0.2, rx: 0.06, rz: 0.066, cx }, { y: 0.12, rx: 0.053, rz: 0.062, cx }, { y: 0.09, rx: 0.05, rz: 0.06, cx }], { n: 18, step: 0.04, capTop: true }), legChain(side), undefined, { detail: 0 });
+    P.add('gloss', 0x0e0f10, loft([{ y: 0.416, rx: 0.079, rz: 0.083, cx }, { y: 0.412, rx: 0.084, rz: 0.088, cx }, { y: 0.396, rx: 0.084, rz: 0.088, cx }, { y: 0.39, rx: 0.08, rz: 0.084, cx }], { n: 22, step: 0 }), legChain(side), undefined, { detail: 0 });
+    // The cover's elastic top bunched round the shaft.
+    P.add('matte', 0xe6e7e2, loft([{ y: 0.15, rx: 0.056, rz: 0.065, cx }, { y: 0.135, rx: 0.064, rz: 0.074, cx }, { y: 0.115, rx: 0.066, rz: 0.08, cx, cz: 0.012 }, { y: 0.1, rx: 0.062, rz: 0.084, cx, cz: 0.022 }], { n: 22, step: 0, radial: (a) => 1 + 0.07 * Math.sin(a * 11) }), legChain(side), undefined, { detail: 1.6 });
+    // The coverall bloused over the boot tops.
+    legCuff(P, side, 0.38, 0.104, 0.108, suitDark, 0.055, 0.016);
+    gloveCuff(P, B, side, rubber, 1.18);
+  }
+  // Coverall: a stand collar, the zip, a chest emblem (a red disc in a dark ring, no lettering), a webbing belt with a buckle.
+  P.add('matte', suit, loft([{ y: 1.43, rx: 0.1, rz: 0.09, cz: -0.012 }, { y: 1.47, rx: 0.106, rz: 0.098, cz: -0.016 }, { y: 1.5, rx: 0.098, rz: 0.094, cz: -0.014 }], { arc: [0.3, Math.PI * 2 - 0.6], n: 24, step: 0.01 }), bone('chest'), undefined, { detail: 1.3 });
+  P.add('matte', 0x5c5a4c, loft(levelsDown(1.42, 1.05, 0.04, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.003, rz: rz + 0.003 }; }), { n: 2, arc: [-0.025, 0.05], step: 0 }), torsoChain, undefined, { detail: 0 });
+  P.add('gloss', 0x2a2a2c, ballGeo([0.024, 0.024, 0.004], [-0.1, 1.31, onTorso(B, -0.1, 1.31, 0.004)], 14, [-0.1, -0.35, 0]), bone('chest'), undefined, { detail: 0 });
+  P.add('gloss', 0xa8302a, ballGeo([0.017, 0.017, 0.004], [-0.1, 1.31, onTorso(B, -0.1, 1.31, 0.0065)], 14, [-0.1, -0.35, 0]), bone('chest'), undefined, { detail: 0 });
+  P.add('matte', webbing, loft(levelsDown(1.045, 1.0, 0.0225, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.01, rz: rz + 0.012 }; }), { n: 28, step: 0 }), bone('pelvis'), undefined, { detail: 0.3 });
+  P.add('gloss', 0x3a3c40, boxGeo([0.05, 0.04, 0.012], [0, 1.022, Tt(1.022)[1] + 0.018], Z0, 0.004), bone('pelvis'), undefined, { detail: 0 });
+  // The backpack sprayer: a yellow tank on his back (cap, a dark base ring), two shoulder straps over the top and down the front.
+  const back = Tt(1.2)[1];
+  const tz = -(back + 0.012 + 0.1);
+  P.add('gloss', 0xc8a83a, cylGeo(0.098, 0.104, 0.44, [0, 1.2, tz], Z0, 22), bone('chest'), undefined, { detail: 0 });
+  P.add('gloss', 0x1b1c1f, cylGeo(0.106, 0.106, 0.03, [0, 0.995, tz], Z0, 22), bone('chest'), undefined, { detail: 0 });
+  P.add('gloss', 0x1b1c1f, cylGeo(0.042, 0.046, 0.034, [0, 1.435, tz + 0.02], Z0, 16), bone('chest'), undefined, { detail: 0 });
+  // The pump lever down his left side to the hip, its handle forward.
+  P.add('gloss', 0x2a2c30, cylBetween([0.115, 1.02, tz + 0.06], [0.215, 0.96, -0.02], 0.009, 0.009, 8), bone('spine'), undefined, { detail: 0 });
+  P.add('gloss', 0x1b1c1f, cylBetween([0.215, 0.96, -0.02], [0.225, 0.955, 0.06], 0.014, 0.014, 10), bone('spine'), undefined, { detail: 0 });
+  const lamp = v.lamp;
+  // Each strap from the tank's top, over the shoulder (on the trapezius) and down the front to under the arm, one flat ribbon.
+  for (const s of [1, -1]) {
+    const pts: V3[] = [[s * 0.11, 1.38, -(back + 0.004)], [s * 0.115, 1.44, -0.085]];
+    const top = shoulderTop(B, 0.115, 1.0);
+    pts.push([s * 0.115, top + 0.004, -0.02], [s * 0.115, top - 0.004, 0.04]);
+    for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      const xx = s * lerp(0.115, 0.165, k);
+      const y = lerp(1.42, 1.07, k);
+      pts.push([xx, y, onTorso(B, xx, y, 0.002)]);
+    }
+    P.add('matte', webbing, ribbon(pts, (p) => new THREE.Vector3(p.x * 0.5, Math.min(p.y, 1.36), 0), 0.036, 0.007, 30), bone('chest'), undefined, { detail: 0.3 });
+  }
+  // The torch clipped on the left strap (the lamp: housing, lens and the drawn cone); a clip behind it.
+  if (lamp) {
+    bodyLamp(P, lamp, { body: 0x2e3034, len: 0.06, r: 0.021 });
+    P.add('gloss', 0x2e3034, boxGeo([0.03, 0.05, 0.03], [lamp.lens[0], lamp.lens[1] + 0.03, onTorso(B, lamp.lens[0], lamp.lens[1] + 0.03, 0.02)], Z0, 0.006), bone('chest'), undefined, { detail: 0 });
+  }
+  // The hood up round the face (closed over the crown, open from the brow down), the cap over it, the goggles and the mask.
+  const hd = bone('head');
+  const hg = 0.012;
+  P.add('matte', suit, loft([skullLevel(1.64, hg), skullLevel(1.668, hg)], { n: 22, step: 0, domeTop: 0.012, domeN: 3 }), hd, undefined, { detail: 1.2 });
+  P.add('matte', suit, loft([skullLevel(1.645, hg), skullLevel(1.61, hg + 0.002), skullLevel(1.575, hg + 0.004), skullLevel(1.54, hg + 0.006), skullLevel(1.51, hg + 0.01), { y: 1.49, rx: 0.07, rz: 0.078, cz: -0.004 }], { arc: [1.0, Math.PI * 2 - 2.0], n: 20, step: 0.015 }), hd, undefined, { detail: 1.2 });
+  P.add('matte', suit, loft([{ y: 1.5, rx: 0.074, rz: 0.08, cz: -0.01 }, { y: 1.47, rx: 0.088, rz: 0.088, cz: -0.012 }, { y: 1.44, rx: 0.106, rz: 0.098, cz: -0.012 }], { arc: [0.7, Math.PI * 2 - 1.4], n: 20, step: 0.015 }), neckChain, undefined, { detail: 1.2 });
+  // Cap: a crown over the hood, a band and a stiff brim.
+  P.add('matte', 0xbfb889, loft([{ y: 1.625, rx: 0.1, rz: 0.112 }, { y: 1.65, rx: 0.1, rz: 0.112 }, { y: 1.672, rx: 0.094, rz: 0.105 }, { y: 1.688, rx: 0.074, rz: 0.084 }], { n: 22, step: 0.015, capBottom: true, domeTop: 0.012, domeN: 3 }), hd, undefined, { detail: 1.2 });
+  P.add('matte', 0xb3ab7c, ballGeo([0.064, 0.0045, 0.05], [0, 1.628, 0.132], 14, [0.18, 0, 0]), hd, undefined, { detail: 1 });
+  // Goggles: two round housings with dark lenses, a bridge, the strap round the hood.
+  band(P, webbing, 1.592, 0.014, hg + 0.006);
+  for (const s of [1, -1]) {
+    const x = s * 0.033;
+    P.add('gloss', 0x3a3c40, cylBetween([x, 1.592, 0.084], [x, 1.592, 0.108], 0.0215, 0.0205, 14), hd, undefined, { detail: 0 });
+    P.add('gloss', 0x0d1218, cylBetween([x, 1.592, 0.107], [x, 1.592, 0.1095], 0.0175, 0.0175, 14), hd, undefined, { detail: 0 });
+  }
+  P.add('gloss', 0x3a3c40, boxGeo([0.022, 0.008, 0.01], [0, 1.594, 0.101], Z0, 0.003), hd, undefined, { detail: 0 });
+  // The respirator over the nose and mouth: a rubber half mask, a front valve, two round filters out at the cheeks.
+  P.add('gloss', 0x2a2c30, ballGeo([0.046, 0.043, 0.036], [0, 1.53, 0.088], 14), hd, undefined, { detail: 0 });
+  P.add('gloss', 0x1b1c1f, cylBetween([0, 1.518, 0.118], [0, 1.514, 0.13], 0.015, 0.0125, 12), hd, undefined, { detail: 0 });
+  for (const s of [1, -1]) {
+    P.add('gloss', 0x8a8e94, cylBetween([s * 0.038, 1.524, 0.104], [s * 0.066, 1.52, 0.124], 0.024, 0.024, 12), hd, undefined, { detail: 0 });
+    P.add('gloss', 0x3a3c40, cylBetween([s * 0.066, 1.52, 0.124], [s * 0.069, 1.5197, 0.1262], 0.02, 0.02, 12), hd, undefined, { detail: 0 });
+  }
+  if (v.holdR?.item) addHeldItem(P, v.holdR.item, 'R', v.holdR.pose);
+  void WAND;
+}
+
+/**
+ * P3-012 (portrait_human_maintenance, STORY Chapter 2, M18): the arcade roof maintenance worker. Faded blue overalls with oil
+ * stains, rolled sleeves, grey work gloves, a tool belt (pouches, screwdriver handles, a tape measure, a carabiner), a coil of
+ * cable slung over his left shoulder and across his body, brown work boots, a white hard hat with a headlamp on an elastic
+ * band (his carried light), and a spare fluorescent tube in his left hand.
+ */
+function maintenanceWorker(P: HumanParts, v: HumanVariant): void {
+  const blue = 0x30558f;
+  const blueDark = 0x274674;
+  const skin = 0xae7653;
+  const oil = { color: 0x3a3428, amount: 0.5, scale: 9, seed: 13 };
+  const B = body(P, {
+    trouser: blue,
+    hemY: 0.15,
+    hem: [0.08, 0.09],
+    legScale: 1.1,
+    shirt: blue,
+    sleeve: blue,
+    sleeveEnd: 1.01,
+    sleeveLoose: 1.18,
+    skin,
+    glove: 0x8f8a80,
+    build: { sh: 1.02, chest: 0.92, belly: 0.55, waist: 0.88, hip: 0.92, neck: 0.95, arm: 0.94 },
+    head: { jaw: 1.1, chin: 0.004, brow: 1.1, nose: 1.1, cheek: 1.1, lips: 0.9, hollow: 0.8, neck: 0.95 },
+    curl: { L: 0.92, R: 0.45 },
+    shirtShade: dirt(1.25, 0.16, oil),
+    shirtDetail: 1.4,
+    trouserShade: dirt(0.8, 0.22, { ...oil, seed: 21 }),
+    trouserDetail: 1.4,
+  });
+  const Tt = B.torso;
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1;
+    const cx = s * BODY.hipHalf;
+    const fb = bone(side === 'L' ? 'footL' : 'footR');
+    // Brown leather work boots: a high padded collar, laces up the front, a thick lugged sole.
+    const sp: ShoeSpec = { len: 0.29, halfW: 0.05, sole: 0.03, collar: 0.1, upper: 0x4c3624, soleColor: 0x1c1610, group: 'matte', scuff: 0.35 };
+    shoe(P, side, sp);
+    for (let i = 0; i < 4; i++) P.add('matte', 0x2a1e14, boxGeo([0.05, 0.005, 0.007], [cx, shoeTop(sp, 0.26 + i * 0.065) + 0.0005, shoeZ(sp, 0.26 + i * 0.065)], [-0.15 - i * 0.05, 0, 0]), fb, undefined, { detail: 0 });
+    P.add('matte', 0x5a4330, boxGeo([0.06, 0.012, 0.05], [cx, shoeTop(sp, 0.92) - 0.004, shoeZ(sp, 0.92)], [-0.4, 0, 0], 0.005), fb, undefined, { detail: 0.6 });
+    legCuff(P, side, 0.16, 0.08, 0.09, blueDark, 0.03, 0.008);
+    // Sleeves rolled to the forearm; grey glove cuffs at the wrist.
+    rolledCuff(P, side, 1.02, blueDark, B, 1.18, 0.05);
+    wristBand(P, B, side, 0.875, 0.915, 0x7f7a70, 0.006, 1.06, 'matte', 1.2);
+  }
+  // Overalls: collar, a dark tee at the neck, two chest pockets with flaps, the front placket with buttons, knee patches.
+  P.add('matte', 0x23252b, ballGeo([0.026, 0.03, 0.005], [0, 1.418, onTorso(B, 0, 1.418) - 0.003], 10), bone('chest'), undefined, { detail: 0.6 });
+  collar(P, B, blue, { y: 1.43, size: 0.95, stand: 0.02, open: 0.6 });
+  for (const s of [1, -1]) {
+    const px = s * 0.09;
+    patchPocket(P, B, blue, px, 1.27, 0.07, 0.075, 0.028);
+    button(P, 0x8a8c90, [px, 1.297, onTorso(B, px, 1.297, 0.011)], bone('chest'), 0.005);
+  }
+  P.add('matte', blueDark, boxGeo([0.022, 0.32, 0.007], [0, 1.2, onTorso(B, 0, 1.2, 0.003)], Z0, 0.003), bone('chest'), undefined, { detail: 1 });
+  buttons(P, B, 0x8a8c90, 0, [1.33, 1.24, 1.15], 0.0055);
+  // Tool belt: brown leather, a steel buckle, a canvas pouch on each hip with handles in it, a tape measure, a carabiner.
+  P.add('matte', 0x4a3424, loft(levelsDown(1.04, 0.995, 0.0225, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.008, rz: rz + 0.01 }; }), { n: 28, step: 0 }), bone('pelvis'), undefined, { detail: 0.8 });
+  P.add('gloss', 0x9a9c9e, boxGeo([0.045, 0.036, 0.008], [0, 1.018, Tt(1.018)[1] + 0.014], Z0, 0.003), bone('pelvis'), undefined, { detail: 0 });
+  for (const s of [1, -1]) {
+    const x = s * 0.15;
+    const z = onTorso(B, x, 0.98, 0.03);
+    const yaw = s * 0.55;
+    P.add('matte', 0x5a5234, boxGeo([0.085, 0.1, 0.035], [x, 0.955, z], [0, yaw, 0], 0.008), bone('pelvis'), undefined, { detail: 1.4 });
+    const tops: Array<[number, number, number]> = s === 1 ? [[-0.018, 0xb02a22, 0.05], [0.006, 0xd8a820, 0.045], [0.026, 0xb02a22, 0.04]] : [[-0.02, 0x2a5aa0, 0.045], [0.012, 0x8a8c90, 0.06]];
+    for (const [dx, col, h] of tops) {
+      const px = x + dx * Math.cos(yaw);
+      const pz = z - dx * Math.sin(yaw);
+      P.add('gloss', col, cylGeo(0.0075, 0.0085, h, [px, 1.005 + h / 2 - 0.01, pz], Z0, 8), bone('pelvis'), undefined, { detail: 0 });
+    }
+  }
+  P.add('gloss', 0xd8661c, cylGeo(0.028, 0.028, 0.03, [0.085, 0.965, Tt(0.97)[1] + 0.03], [Math.PI / 2, 0, 0], 16), bone('pelvis'), undefined, { detail: 0 });
+  P.add('gloss', 0x2a2a2c, cylGeo(0.012, 0.012, 0.032, [0.085, 0.965, Tt(0.97)[1] + 0.032], [Math.PI / 2, 0, 0], 10), bone('pelvis'), undefined, { detail: 0 });
+  P.add('gloss', 0xb0b4b8, tubeGeo([[-0.075, 1.0, Tt(1.0)[1] + 0.02], [-0.082, 0.96, Tt(0.97)[1] + 0.03], [-0.07, 0.94, Tt(0.96)[1] + 0.028], [-0.064, 0.975, Tt(0.98)[1] + 0.024]], 0.0028, 14, 5), bone('pelvis'), undefined, { detail: 0 });
+  // The coil of cable over his left shoulder and across to his right hip: three loose turns round the torso.
+  const c = new THREE.Vector3(-0.025, 1.235, 0);
+  const sh = new THREE.Vector3(0.12, 1.456, 0);
+  const u = sh.clone().sub(c);
+  const R1 = u.length();
+  u.normalize();
+  for (let k = 0; k < 3; k++) {
+    const pts: V3[] = [];
+    for (let i = 0; i <= 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const p = c.clone().addScaledVector(u, Math.cos(a) * (R1 + 0.008 * k));
+      const y = p.y;
+      const [rx, rz] = Tt(Math.min(1.47, Math.max(0.93, y)));
+      const side = Math.sin(a);
+      const rr = Math.max(0.06, rz * Math.sqrt(Math.max(0.05, 1 - Math.min(0.95, (p.x / (rx + 0.02)) ** 2)))) + 0.016 + 0.007 * k;
+      pts.push([p.x, y + 0.004 * k, side * rr]);
+    }
+    P.add('matte', k === 1 ? 0x2a2a2c : 0x202022, tubeGeo(pts, 0.0085, 44, 5), torsoChain, undefined, { detail: 0.5 });
+  }
+  P.add('matte', 0xc8641c, cylBetween([-0.13, 1.11, onTorso(B, -0.13, 1.11, 0.02)], [-0.12, 1.07, onTorso(B, -0.12, 1.07, 0.024)], 0.006, 0.006, 6), torsoChain, undefined, { detail: 0 });
+  // Grey hair under the hard hat, the hat (a white shell, a ridge, the brim), the headlamp band round it and the lamp.
+  hair(P, { color: 0x8a8680, crown: 0.0, volume: -0.002, front: 1.642, sideburn: 1.574, ear: 1.6, nape: 1.545, grow: 0.004, n: 24 });
+  const hd = bone('head');
+  P.add('gloss', 0xdcd9cf, loft([{ y: 1.622, rx: 0.106, rz: 0.12 }, { y: 1.652, rx: 0.106, rz: 0.12 }, { y: 1.676, rx: 0.095, rz: 0.108 }, { y: 1.69, rx: 0.07, rz: 0.08 }], { n: 26, step: 0.012, capBottom: true, domeTop: 0.008, domeN: 3 }), hd, undefined, { detail: 0 });
+  P.add('gloss', 0xd2cfc4, loft([{ y: 1.628, rx: 0.108, rz: 0.122 }, { y: 1.62, rx: 0.124, rz: 0.146, cz: 0.012 }, { y: 1.614, rx: 0.126, rz: 0.15, cz: 0.014 }, { y: 1.611, rx: 0.12, rz: 0.144, cz: 0.012 }], { n: 26, step: 0 }), hd, undefined, { detail: 0 });
+  P.add('gloss', 0xd2cfc4, boxGeo([0.016, 0.01, 0.17], [0, 1.69, 0.0], Z0, 0.004), hd, undefined, { detail: 0 });
+  P.add('matte', 0x1b1b1e, loft([{ y: 1.66, rx: 0.108, rz: 0.122 }, { y: 1.656, rx: 0.111, rz: 0.125 }, { y: 1.642, rx: 0.111, rz: 0.125 }, { y: 1.638, rx: 0.108, rz: 0.122 }], { n: 26, step: 0 }), hd, undefined, { detail: 0.3 });
+  P.add('gloss', 0x1b1b1e, boxGeo([0.045, 0.03, 0.022], [0, 1.65, -0.13], Z0, 0.006), hd, undefined, { detail: 0 });
+  if (v.lamp) {
+    P.add('gloss', 0x2a2b2e, boxGeo([0.05, 0.032, 0.02], [0, v.lamp.lens[1] + 0.006, 0.13], Z0, 0.007), hd, undefined, { detail: 0 });
+    bodyLamp(P, v.lamp, { body: 0x2a2b2e, len: 0.028, r: 0.0145 });
+  }
+  if (v.holdL?.item) addHeldItem(P, v.holdL.item, 'L', v.holdL.pose);
+}
+
 const OUTFITS: Record<HumanVariantId, (P: HumanParts, v: HumanVariant) => void> = {
   night_cook: nightCook,
   officer,
@@ -1076,6 +1351,8 @@ const OUTFITS: Record<HumanVariantId, (P: HumanParts, v: HumanVariant) => void> 
   staff,
   bagman,
   customer,
+  exterminator,
+  maintenance_worker: maintenanceWorker,
 };
 
 /** Posture and head size per variant: the cook stocky, Mori hunched over his notebook, the shopkeeper stooped. */
@@ -1089,6 +1366,8 @@ const FINISH: Record<HumanVariantId, FinishOpts> = {
   staff: { headScale: 1.17, stoop: -0.002 },
   bagman: { headScale: 1.22, stoop: -0.006 },
   customer: { headScale: 1.18, stoop: 0.015, headPitch: 0.02 },
+  exterminator: { headScale: 1.16, stoop: 0.012 },
+  maintenance_worker: { headScale: 1.17, stoop: 0.02, headPitch: 0.03 },
 };
 
 const cache = new Map<string, FinishedHuman>();
@@ -1105,4 +1384,23 @@ export function buildHumanArrays(v: HumanVariant, key: string = v.id): FinishedH
   const out = P.finish(FINISH[v.id]);
   cache.set(key, out);
   return out;
+}
+
+/**
+ * P3-012: where a variant's worn lamp (`HumanVariant.lamp`) ends up on the finished body: the lens and the beam direction in the
+ * rest pose after the head scale, head pitch and stoop of `FINISH` (the same bend the mesh gets), canonical 1.70 m units. The
+ * guard mounts the real carried light here on the lamp's bone. Null without a lamp.
+ */
+export function lampMount(v: HumanVariant): { bone: 'chest' | 'head'; pos: THREE.Vector3; dir: THREE.Vector3 } | null {
+  const l = v.lamp;
+  if (!l) return null;
+  const fo = FINISH[v.id];
+  const b = bone(l.bone);
+  const a = new THREE.Vector3(...l.lens);
+  const d = new THREE.Vector3(...l.dir).normalize();
+  const tip = a.clone().addScaledVector(d, 0.1);
+  const n = new THREE.Vector3(0, 1, 0);
+  bend(a, n.clone(), b, fo);
+  bend(tip, n.clone(), b, fo);
+  return { bone: l.bone, pos: a, dir: tip.sub(a).normalize() };
 }

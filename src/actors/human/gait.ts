@@ -13,9 +13,10 @@ import { COAT_KNEE_Y } from './skeleton';
  *  - hipsY is the hip joint height minus its standing height (negative is lower).
  * Legs are solved with two bone IK in the sagittal plane, so a planted foot stays planted exactly.
  */
-export type HumanState = 'idle' | 'walk' | 'run' | 'turn' | 'look' | 'peer' | 'stomp' | 'reach' | 'sit' | 'ride';
+export type HumanState = 'idle' | 'walk' | 'run' | 'turn' | 'look' | 'peer' | 'stomp' | 'reach' | 'sit' | 'ride' | 'spray' | 'kneel' | 'lamp';
 
-export const HUMAN_STATES: readonly HumanState[] = ['idle', 'walk', 'run', 'turn', 'look', 'peer', 'stomp', 'reach', 'sit', 'ride'];
+/** P3-012: `spray` (a sprayer's wand at the floor), `kneel` (down on one knee to lay something on the floor), `lamp` (looking up at a lamp overhead). */
+export const HUMAN_STATES: readonly HumanState[] = ['idle', 'walk', 'run', 'turn', 'look', 'peer', 'stomp', 'reach', 'sit', 'ride', 'spray', 'kneel', 'lamp'];
 
 export const POSE_KEYS = [
   'hipsX', 'hipsY', 'hipsZ',
@@ -545,6 +546,103 @@ export function solveStomp(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STY
   p.elbowR = st.holdR.elbow + 0.35 * raised;
   p.armL = st.holdL.arm - 0.25 * raised + 0.4 * slam * (1 - after);
   p.armR = st.holdR.arm - 0.25 * raised + 0.4 * slam * (1 - after);
+  coat(p);
+  return p;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Work poses (P3-012)
+
+/**
+ * P3-012: spraying from a backpack sprayer (the exterminator): a wide stance with the left foot forward, a little crouched and
+ * leaning in, the right forearm level so the wand (authored pointing down in the hold, `items.ts`) points at the floor about a
+ * metre ahead, the shoulders sweeping it slowly side to side, the left hand pumping the tank's lever at the hip. `amount` 0 is
+ * standing, 1 the full pose.
+ */
+export const SPRAY = { sweep: 0.2, rate: 0.5, pump: 1.4, armR: 0.78, elbowR: 0.52, abR: 0.12 } as const;
+
+export function solveSpray(p: HumanPose, amount: number, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  const a = smooth(amount);
+  stand(p, st, t, 1 - a);
+  p.hipsY = lerp(p.hipsY, STAND_Y - 0.04 - BODY.hipY, a);
+  p.hipsZ = 0.01 * a;
+  legRoll(p);
+  setLeg(p, 'L', lerp(0.03, 0.17, a), BODY.ankleY, 0);
+  setLeg(p, 'R', lerp(-0.03, -0.13, a), BODY.ankleY, 0);
+  p.pelvisPitch = lerp(p.pelvisPitch, 0.06, a);
+  p.spinePitch = lerp(p.spinePitch, 0.08, a);
+  p.chestPitch = lerp(p.chestPitch, 0.05, a);
+  p.headPitch = lerp(p.headPitch, 0.32, a);
+  const sw = Math.sin(2 * Math.PI * SPRAY.rate * t);
+  p.spineYaw = -0.35 * SPRAY.sweep * sw * a;
+  p.chestYaw = -0.65 * SPRAY.sweep * sw * a;
+  p.headYaw = -0.4 * SPRAY.sweep * sw * a;
+  p.armR = lerp(p.armR, SPRAY.armR + lean(p), a);
+  p.elbowR = lerp(p.elbowR, SPRAY.elbowR, a);
+  p.abR = lerp(p.abR, SPRAY.abR, a);
+  // The pump: the left forearm works a lever at the left hip.
+  const pump = 0.5 - 0.5 * Math.cos(2 * Math.PI * SPRAY.pump * t);
+  p.armL = lerp(p.armL, -0.05 + 0.12 * pump, a);
+  p.elbowL = lerp(p.elbowL, 0.55 + 0.35 * pump, a);
+  p.abL = lerp(p.abL, 0.2, a);
+  coat(p);
+  return p;
+}
+
+/**
+ * P3-012: down on the left knee to lay something on the floor (the exterminator's bait box): the right foot forward and flat,
+ * the left knee on the floor with the shin back along it and the toes tucked, the body bent over the spot, the left hand down
+ * at `target` (root frame: z forward, y height; default 0.42 m ahead), the right forearm resting on the right knee.
+ */
+export const KNEEL = { hipY: 0.47, hipZ: -0.04, footZ: 0.36, backZ: -0.24, backY: 0.15, toe: -0.3 } as const;
+
+export function solveKneel(p: HumanPose, amount: number, t: number, target: { z: number; y: number } = { z: 0.44, y: 0.08 }, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  const a = smooth(amount);
+  stand(p, st, t, 1 - a);
+  p.hipsY = lerp(p.hipsY, KNEEL.hipY - BODY.hipY, a);
+  p.hipsZ = KNEEL.hipZ * a;
+  p.hipsX = lerp(p.hipsX, 0, a);
+  legRoll(p);
+  setLeg(p, 'R', lerp(-0.03, KNEEL.footZ, a), BODY.ankleY, 0);
+  setLeg(p, 'L', lerp(0.03, KNEEL.backZ, a), lerp(BODY.ankleY, KNEEL.backY, a), lerp(0, KNEEL.toe, a));
+  p.pelvisPitch = lerp(p.pelvisPitch, 0.38, a);
+  p.spinePitch = lerp(p.spinePitch, 0.45, a);
+  p.chestPitch = lerp(p.chestPitch, 0.32, a);
+  p.headPitch = lerp(p.headPitch, 0.18 + 0.03 * Math.sin(1.1 * t), a);
+  p.pelvisRoll = lerp(p.pelvisRoll, 0, a);
+  const r = { ...p };
+  setArm(r, 'L', target.z, target.y - 0.02, 0.06);
+  setArm(r, 'R', 0.33, 0.58, 0.04);
+  p.armL = lerp(p.armL, r.armL, a);
+  p.elbowL = lerp(p.elbowL, r.elbowL, a);
+  p.abL = lerp(p.abL, r.abL, a);
+  p.armR = lerp(p.armR, r.armR, a);
+  p.elbowR = lerp(p.elbowR, r.elbowR, a);
+  p.abR = lerp(p.abR, r.abR, a);
+  coat(p);
+  return p;
+}
+
+/**
+ * P3-012: looking up at a lamp overhead (the maintenance worker checking the roof lights): the chest leans back, the head
+ * tips up `LAMP_LOOK.head` (his headlamp goes up with it), the right arm reaches up toward the lamp, a slow sway as he looks it
+ * over. `amount` 0 is standing, 1 the full pose.
+ */
+export const LAMP_LOOK = { head: 0.62, chest: 0.12, reach: { z: 0.36, y: 1.74 } } as const;
+
+export function solveLamp(p: HumanPose, amount: number, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  const a = smooth(amount);
+  stand(p, st, t, 1 - a);
+  p.pelvisPitch = lerp(p.pelvisPitch, -0.02, a);
+  p.spinePitch = lerp(p.spinePitch, -0.05, a);
+  p.chestPitch = lerp(p.chestPitch, -LAMP_LOOK.chest, a);
+  p.headPitch = lerp(p.headPitch, -LAMP_LOOK.head + 0.04 * Math.sin(0.9 * t), a);
+  p.headYaw = lerp(p.headYaw, 0.08 * Math.sin(0.45 * t), a);
+  const r = { ...p };
+  setArm(r, 'R', LAMP_LOOK.reach.z, LAMP_LOOK.reach.y, 0.18);
+  p.armR = lerp(p.armR, r.armR, a);
+  p.elbowR = lerp(p.elbowR, r.elbowR, a);
+  p.abR = lerp(p.abR, r.abR, a);
   coat(p);
   return p;
 }

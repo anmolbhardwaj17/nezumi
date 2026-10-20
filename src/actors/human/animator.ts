@@ -1,6 +1,6 @@
 import {
   type FootPlant, type HumanPose, type HumanState, type HumanStyle, STOMP, copyPose, cycleTime, footPlants, lerpPose, neutralPose,
-  smooth, solveCount, solveGait, solveIdle, solveLook, solvePeer, solveReach, solveRide, solveSit, solveStomp, solveTurn,
+  smooth, solveCount, solveGait, solveIdle, solveKneel, solveLamp, solveLook, solvePeer, solveReach, solveRide, solveSit, solveSpray, solveStomp, solveTurn,
 } from './gait';
 import type { HumanModel } from './humanModel';
 import { HUMAN_IDLES, IdleLayer, type IdleAct, type IdleContext } from './idleLayer';
@@ -146,7 +146,7 @@ export class HumanAnimator {
     if (m.state === 'stomp' && before < STOMP.contact && this.stateTime >= STOMP.contact) events.push({ type: 'stomp_contact' });
 
     // Ease the amount for crouch and reach.
-    const want = m.amount ?? (m.state === 'peer' || m.state === 'reach' ? 1 : 0);
+    const want = m.amount ?? (m.state === 'peer' || m.state === 'reach' || m.state === 'spray' || m.state === 'kneel' || m.state === 'lamp' ? 1 : 0);
     this.amount += (want - this.amount) * (this.started ? 1 - Math.exp(-3 * h) : 1);
 
     const t = this.target;
@@ -178,6 +178,15 @@ export class HumanAnimator {
         break;
       case 'ride':
         solveRide(t, this.cycle, this.time, this.style);
+        break;
+      case 'spray':
+        solveSpray(t, this.amount, this.time, this.style);
+        break;
+      case 'kneel':
+        solveKneel(t, this.amount, this.time, m.target, this.style);
+        break;
+      case 'lamp':
+        solveLamp(t, this.amount, this.time, this.style);
         break;
       default:
         solveIdle(t, this.time, this.style);

@@ -36,6 +36,16 @@ export interface FlashlightSpec {
   torch: boolean;
   /** Lens distance from the mount origin along +z (m). */
   lens: number;
+  /** P3-012: segments round and along the drawn cone (default 48 by 16; a worn lamp's small cone takes fewer). */
+  beamSegments?: readonly [number, number];
+  /**
+   * P3-012: draw the cone narrow at the lens and wide at its tip. The hand torch and the bike lamp (P2B-023) build it the other
+   * way round (the cylinder's narrow top lands at the far end), which reads as a faint wedge; the worn lamps set this. A
+   * follow-up turns it on for every carried light once their shots are rechecked.
+   */
+  coneFromLens?: boolean;
+  /** P3-012: radius of the bright lens disc (default 2.6 cm on a torch, 3 cm without one). */
+  lensRadius?: number;
 }
 
 /** A police flashlight: a cold white, fairly tight beam that lights the floor 2 to 3 m ahead of the holder. */
@@ -148,8 +158,9 @@ export class Flashlight {
     const len = s.beamLength;
     const r1 = Math.tan(s.angle) * len * 0.9;
     {
-      const g = new THREE.CylinderGeometry(0.028, r1, len, 48, 16, true);
-      g.rotateX(Math.PI / 2);
+      const [radial, rings] = s.beamSegments ?? [48, 16];
+      const g = new THREE.CylinderGeometry(s.torch ? 0.028 : 0.018, r1, len, radial, rings, true);
+      g.rotateX(s.coneFromLens ? -Math.PI / 2 : Math.PI / 2);
       g.translate(0, 0, s.lens + len / 2);
       const p = g.getAttribute('position') as THREE.BufferAttribute;
       const col = new Float32Array(p.count * 3);
@@ -165,7 +176,7 @@ export class Flashlight {
       parts.push(g.toNonIndexed());
       g.dispose();
     }
-    const disc = new THREE.CircleGeometry(s.torch ? 0.026 : 0.03, 18);
+    const disc = new THREE.CircleGeometry(s.lensRadius ?? (s.torch ? 0.026 : 0.03), 18);
     disc.translate(0, 0, s.lens + 0.002);
     const dp = disc.getAttribute('position') as THREE.BufferAttribute;
     const dc = new Float32Array(dp.count * 3);
@@ -187,6 +198,16 @@ export class Flashlight {
     this.object.add(mesh);
     this.meshes.push(mesh);
     this.disposables.push(geo, mat);
+  }
+
+  /** P3-012: triangles this light draws (torch and cone). */
+  get triangles(): number {
+    let n = 0;
+    for (const m of this.meshes) {
+      const g = m.geometry;
+      n += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+    }
+    return n;
   }
 
   /** Draw calls this light adds (torch and cone; the spot light draws nothing itself). */
@@ -413,3 +434,12 @@ export function handMount(side: 'L' | 'R', hold: ArmHold, pitch: number = FLASHL
   const pos = new THREE.Vector3(0, -(BODY.hand - 0.04), 0);
   return { pos, quat };
 }
+
+/**
+ * P3-012: the drawn cone of a lamp worn on the body (`HumanVariant.lamp`): the exterminator's chest torch (cold white) and the
+ * maintenance worker's headlamp (warmer), no torch body (the housing is part of the mesh), a lighter cone than a hand torch.
+ */
+export const WORN_LAMP: Record<'chest' | 'head', Partial<FlashlightSpec>> = {
+  chest: { torch: false, lens: 0, angle: 0.34, beamLength: 2.4, beamAlpha: 0.075, beamColor: 0xb5d4ff, color: 0xdde8ff, intensity: 44, range: 7, beamSegments: [32, 8], coneFromLens: true, lensRadius: 0.016 },
+  head: { torch: false, lens: 0, angle: 0.3, beamLength: 2.3, beamAlpha: 0.065, beamColor: 0xffe6c0, color: 0xfff0dc, intensity: 38, range: 7, beamSegments: [32, 8], coneFromLens: true, lensRadius: 0.011 },
+};

@@ -3,6 +3,8 @@ import { HUMAN_VARIANTS, type HumanVariantId } from '../human/params';
 import type { ArchetypeTuning } from './tuning';
 import type { RoutePoint } from './brain';
 import type { GuardSeat } from './guard';
+import { workSeconds, type WorkKind, type WorkSpec } from './humanWork';
+import { BRAIN } from './brain';
 
 /**
  * Spawn data for one AI human (TECH.md `MissionDef.actors`, `BuiltRegion.actors`). Names are region anchor names, so a
@@ -18,7 +20,7 @@ export interface HumanSpawn {
   /** Anchor to start on (default: the first route point, else it must be given). */
   at?: string;
   /** Patrol route: anchor names, or an anchor with a wait, a look around flag and a facing. Empty: stands at `at`. */
-  route?: Array<string | { anchor: string; wait?: number; look?: boolean; yaw?: number; idle?: RoutePoint['idle'] }>;
+  route?: Array<string | { anchor: string; wait?: number; look?: boolean; yaw?: number; idle?: RoutePoint['idle']; work?: RouteWork }>;
   /** `pingpong` (default) walks back along the route, `loop` wraps to the first point. */
   mode?: 'loop' | 'pingpong';
   /** Overrides of the archetype's senses (a more alert cook, a deaf jogger) and of the walking speed. */
@@ -55,6 +57,13 @@ export interface HumanSpawn {
    */
   ambient?: boolean;
 }
+
+/**
+ * P3-012: a job at a route point (`humanWork.ts`): `bait` (the exterminator lays a bait box and sprays it, facing the point's
+ * yaw) or `lamp` (the maintenance worker looks up at the lamp `at`, an anchor name or a point). The point's wait is made long
+ * enough for the job.
+ */
+export type RouteWork = WorkKind | { kind: WorkKind; at?: string | Vec3Tuple };
 
 /**
  * P3-010: a fixed CCTV camera (`cctvCamera.ts`, GAME.md "Chapter 2 systems"). `at` is the pan joint on its wall bracket: an
@@ -166,7 +175,19 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
     const name = typeof r === 'string' ? r : r.anchor;
     const a = get(name);
     if (!a) continue;
-    route.push(typeof r === 'string' ? { pos: a.pos } : { pos: a.pos, ...(r.wait !== undefined ? { wait: r.wait } : {}), ...(r.look !== undefined ? { look: r.look } : {}), ...(r.yaw !== undefined ? { yaw: r.yaw } : {}), ...(r.idle ? { idle: r.idle } : {}) });
+    if (typeof r === 'string') {
+      route.push({ pos: a.pos });
+      continue;
+    }
+    // P3-012: a job here, its lamp anchor resolved, the wait long enough for it.
+    let work: WorkSpec | undefined;
+    if (r.work) {
+      const w = typeof r.work === 'string' ? { kind: r.work } : r.work;
+      const at = typeof w.at === 'string' ? get(w.at)?.pos : w.at;
+      work = { kind: w.kind, ...(at ? { at: [at[0], at[1], at[2]] as Vec3Tuple } : {}) };
+    }
+    const wait = work ? Math.max(r.wait ?? BRAIN.defaultWait, workSeconds(work.kind) + 0.4) : r.wait;
+    route.push({ pos: a.pos, ...(wait !== undefined ? { wait } : {}), ...(r.look !== undefined ? { look: r.look } : {}), ...(r.yaw !== undefined ? { yaw: r.yaw } : {}), ...(r.idle ? { idle: r.idle } : {}), ...(work ? { work } : {}) });
   }
   // A bike lane: anchor names or world points.
   const lane: Vec3Tuple[] = [];

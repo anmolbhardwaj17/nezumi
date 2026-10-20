@@ -1132,6 +1132,8 @@ export class RegionRuntime {
         addLight: (src) => this.addLight(src),
         escort: () => this.escort?.view() ?? null,
         escorts: () => this.pups?.views() ?? [],
+        // P3-012: the exterminator's sprayer (a puff over a bait box, or at a rat he sees).
+        spawnGas: (spec) => this.spawnGas(spec),
       },
       findCarrierLights(built.root),
       (g) => this.addGnawable(g),
@@ -2569,6 +2571,8 @@ export class RegionRuntime {
       return { on: a['on'] !== false };
     }
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
+    // Read only (P3-012): the bait boxes the exterminators laid in this region (where, by whom).
+    if (cmd === 'baitBoxes') return this.guards?.baitBoxes ?? [];
     // P3-010 CCTV cameras: read only by default (every camera, or `id`). Staging only (never whitelisted for the autopilot):
     // `{off: true}` cuts it as a mission would (no gnaw), `{sweepT}` sets its sweep clock (stills at a fixed pan).
     if (cmd === 'cctv') {

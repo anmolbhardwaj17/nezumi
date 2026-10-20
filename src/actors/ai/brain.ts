@@ -1,5 +1,6 @@
 import type { Vec3Tuple } from '../../core/events';
 import { THRESHOLDS } from './tuning';
+import type { WorkSpec } from './humanWork';
 
 /**
  * Human AI brain (pure state machine, GAME.md stealth model). It decides WHAT the guard does; the actor decides how
@@ -31,6 +32,8 @@ export interface RoutePoint {
   yaw?: number;
   /** P2B-031: what the place offers his idle layer while he waits here (a counter point to wipe, world meters). Never read by the brain. */
   idle?: { counter?: Vec3Tuple };
+  /** P3-012: a job he does while he waits here (`humanWork.ts`: lay bait and spray it, look up at a lamp). Never read by the brain. */
+  work?: WorkSpec;
 }
 
 export interface BrainConfig {

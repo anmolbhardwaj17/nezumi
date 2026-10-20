@@ -93,6 +93,24 @@ export const FACES: Record<HumanVariantId, FaceSpec> = {
     bags: 0.55,
     beard: { stubble: 0.7, goatee: 0.0, mustache: 0.2, hair: 0x2a2420 },
   },
+  // P3-012: the exterminator's face is behind goggles and a respirator; what shows (brows over the goggles) is heavy and level.
+  exterminator: {
+    brow: { color: 0x1a1512, thick: 0.0048, tilt: -0.2, arch: 0.06, gap: 0.01 },
+    eye: { color: 0x1c130e, size: 0.9, droop: 0.2, space: 0.035, tilt: 0.0 },
+    mouth: { halfW: 0.019, corner: -0.3, thick: 0.0016, lip: 0.25, lipColor: 0x925848 },
+    age: 0.35,
+    bags: 0.3,
+    beard: { stubble: 0.6, goatee: 0.0, mustache: 0.0, hair: 0x1a1512 },
+  },
+  // The maintenance worker (portrait_human_maintenance): fifties, lined tanned face, bushy grey brows, a grey goatee and stubble.
+  maintenance_worker: {
+    brow: { color: 0x8e8a84, thick: 0.0052, tilt: 0.05, arch: 0.18, gap: 0.011 },
+    eye: { color: 0x241810, size: 0.88, droop: 0.3, space: 0.034, tilt: -0.04 },
+    mouth: { halfW: 0.019, corner: -0.2, thick: 0.0015, lip: 0.2, lipColor: 0x8c5444 },
+    age: 0.8,
+    bags: 0.5,
+    beard: { stubble: 0.7, goatee: 0.55, mustache: 0.45, hair: 0x8a8680 },
+  },
 };
 
 /** Colour of the stains and dirt on each variant's cloth (see `detail` above 1 in parts.ts). */
@@ -106,6 +124,8 @@ export const STAIN: Record<HumanVariantId, number> = {
   staff: 0x3a3a42,
   bagman: 0x2a1438,
   customer: 0x5a4a34,
+  exterminator: 0x6a6440,
+  maintenance_worker: 0x3a3226,
 };
 
 const col = (hex: number): THREE.Color => new THREE.Color(hex);

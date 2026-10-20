@@ -3,7 +3,7 @@
  * far less well than a human, so `fillRate` is "meter units per second for a walking rat in full light at point blank,
  * straight ahead", already including that the rat is small. Everything else (distance, light, movement, angle) scales it.
  */
-export type ArchetypeId = 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv' | 'staff' | 'bagman' | 'customer';
+export type ArchetypeId = 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv' | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker';
 
 export interface ArchetypeTuning {
   /** Eye height above the feet (m); the occlusion ray starts here. */
@@ -58,6 +58,11 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   bagman: { eyeHeight: 1.55, visionHalfAngleDeg: 55, visionRange: 6, peripheralHalfAngleDeg: 100, peripheralRange: 2.5, fillRate: 1.8, lightFloor: 0.05, hearing: 1.0, decayPerSec: 0.17, decayDelay: 1.0 },
   // P3-011 a pachinko customer: an ambient walker (`HumanVariant.ambient`), who never perceives anything. A sane row only.
   customer: { eyeHeight: 1.55, visionHalfAngleDeg: 40, visionRange: 4, peripheralHalfAngleDeg: 80, peripheralRange: 1.5, fillRate: 0.5, lightFloor: 0.05, hearing: 0.3, decayPerSec: 0.4, decayDelay: 0.3 },
+  // P3-012 the Kujo exterminator: a professional rat hunter, but goggles and a respirator narrow his view and muffle his
+  // ears; he looks where his chest torch points (the beam does the work) and keeps looking (slow decay).
+  exterminator: { eyeHeight: 1.6, visionHalfAngleDeg: 42, visionRange: 7, peripheralHalfAngleDeg: 80, peripheralRange: 2, fillRate: 2.0, lightFloor: 0.06, hearing: 0.8, decayPerSec: 0.15, decayDelay: 1.2 },
+  // P3-012 the roof maintenance worker: his mind on the lamps, average eyes, and he forgets fast.
+  maintenance_worker: { eyeHeight: 1.58, visionHalfAngleDeg: 50, visionRange: 7, peripheralHalfAngleDeg: 95, peripheralRange: 2.5, fillRate: 1.4, lightFloor: 0.05, hearing: 0.9, decayPerSec: 0.24, decayDelay: 0.6 },
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
@@ -76,6 +81,9 @@ export interface ArchetypePace {
 }
 export const ARCHETYPE_PACE: Partial<Record<ArchetypeId, ArchetypePace>> = {
   mori: { walkSpeed: 0.8, lookAround: 5, searchDwell: 3.5, searchMax: 24 },
+  // P3-012: the exterminator is heavy under his tank and thorough; the maintenance worker is slow (his mind on the lamps).
+  exterminator: { walkSpeed: 0.85, lookAround: 4, searchDwell: 3, searchMax: 16 },
+  maintenance_worker: { walkSpeed: 0.7, lookAround: 2.5 },
 };
 
 /** Vertical gaze band (degrees below and above horizontal at eye height): a rat outside it is not seen by either cone. */

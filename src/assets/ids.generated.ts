@@ -367,6 +367,7 @@ export const Sfx_IDS = [
   'sfx_amb_under_tracks',
   'sfx_amb_vending_hum',
   'sfx_amb_water_lap_gurgle',
+  'sfx_bait_box_set',
   'sfx_ball_box_knock',
   'sfx_bicycle_bell',
   'sfx_bicycle_pass',

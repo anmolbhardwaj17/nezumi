@@ -3896,6 +3896,19 @@
       ],
       "priority": 2,
       "created": "2026-10-20T10:40:24.642Z"
+    },
+    {
+      "id": "sfx_bait_box_set",
+      "desc": "a small black plastic bait box set down on a concrete floor by a gloved hand, a dull tap and a soft plastic click, close",
+      "prompt": null,
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M16"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T11:39:25.995Z"
     }
   ]
 }

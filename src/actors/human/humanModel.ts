@@ -4,8 +4,8 @@ import { makeWettable } from '../../render/materials';
 import { PROBE_FRAG_DECL, probeFragBody, probeProgramKey, probeUniforms, registerProbeActor, type ProbeUniforms } from '../../render/probes';
 import type { HumanPose } from './gait';
 import { GlbHuman } from './glbRig';
-import { humanBeamMaterial, trackBeamAxis } from './flashlight';
-import { buildHumanArrays } from './outfits';
+import { Flashlight, WORN_LAMP, humanBeamMaterial, trackBeamAxis } from './flashlight';
+import { buildHumanArrays, lampMount } from './outfits';
 import { FACE_GLSL, faceUniforms } from './face';
 import { BODY, WRIST_Y, type HumanVariant, type HumanVariantId, bareHanded, humanVariant } from './params';
 import type { FinishedGroup, FinishedHuman } from './parts';
@@ -141,6 +141,14 @@ export class HumanModel {
   private readonly rigScale: number;
   /** Third draw group (beam or reflective strips), or null. */
   readonly fxMesh: THREE.SkinnedMesh | null;
+  /**
+   * P3-012: the drawn cone of a lamp worn on the body (`HumanVariant.lamp`: the exterminator's chest torch, the maintenance
+   * worker's headlamp), a plain mesh on the lamp's bone at its lens (`lampMount`), one draw call. No light: a guard adds the
+   * carried light at the same place. Null for everyone else.
+   */
+  readonly lamp: Flashlight | null = null;
+  /** P3-012: where the worn lamp's lens sits under its bone (bone space) and its beam direction there. */
+  readonly lampLocal: { bone: BoneName; pos: THREE.Vector3; quat: THREE.Quaternion } | null = null;
   readonly stats: HumanStats;
   private readonly restLocal = {} as Record<BoneName, THREE.Vector3>;
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -279,15 +287,33 @@ export class HumanModel {
     }
     this.fxMesh = fxMesh;
     this.buildSockets();
+    const worn = this.buildLamp(v);
+    this.lamp = worn?.lamp ?? null;
+    this.lampLocal = worn?.local ?? null;
     this.stats = {
       variant: id,
-      drawCalls: body.length + (fx ? 1 : 0),
-      triangles: arrays.dims.triangles,
+      drawCalls: body.length + (fx ? 1 : 0) + (this.lamp ? this.lamp.drawCalls : 0),
+      triangles: arrays.dims.triangles + (this.lamp ? this.lamp.triangles : 0),
       bones: BONE_NAMES.length,
       height: arrays.dims.height * scale,
       shoeLength: arrays.dims.shoeLength * scale,
       shoeWidth: arrays.dims.shoeWidth * scale,
     };
+  }
+
+  /** P3-012: the worn lamp's drawn cone on its bone (see `lamp`). */
+  private buildLamp(v: HumanVariant): { lamp: Flashlight; local: { bone: BoneName; pos: THREE.Vector3; quat: THREE.Quaternion } } | null {
+    const m = lampMount(v);
+    if (!m) return null;
+    const b = REST[m.bone];
+    const pos = new THREE.Vector3(m.pos.x - b[0], m.pos.y - b[1], m.pos.z - b[2]);
+    const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), m.dir);
+    const lamp = new Flashlight(WORN_LAMP[m.bone], null, `lamp:${v.id}`);
+    lamp.object.position.copy(pos);
+    lamp.object.quaternion.copy(quat);
+    this.bones[m.bone].add(lamp.object);
+    this.disposables.push(lamp);
+    return { lamp, local: { bone: m.bone, pos, quat } };
   }
 
   private buildSockets(): void {
@@ -360,9 +386,10 @@ export class HumanModel {
     local.decompose(b.position, b.quaternion, b.scale);
   }
 
-  /** Mori's flashlight beam on or off (no effect on other variants). */
+  /** Mori's flashlight beam on or off; P3-012: the drawn cone of a worn lamp too (no effect on other variants). */
   setBeam(on: boolean): void {
     if (this.fxMesh && this.variant.fx === 'beam') this.fxMesh.visible = on;
+    this.lamp?.setLevel(on ? 1 : 0);
   }
 
   /** Material opacity for fades (the whole body). */

@@ -11,6 +11,7 @@ import { CCTV } from './cctv';
 import { SecurityCamera, type CameraInfo } from './cctvCamera';
 import type { Gnawable } from '../../systems/gnaw';
 import { TraceRecorder } from './aiTrace';
+import { BaitBoxes } from './baitBox';
 
 /**
  * The guards of the current region. Spawns come from `BuiltRegion.actors` and from the mission (`MissionDef.actors`);
@@ -41,6 +42,21 @@ export class GuardSystem {
     private readonly addGnawable: ((g: Gnawable) => () => void) | null = null,
   ) {
     this.carriers = new CarrierLights(scene, carrierLights, env.addLight ? (src) => (env.addLight as NonNullable<GuardEnv['addLight']>)(src) : null);
+    // P3-012: an exterminator lays a bait box (`ai:work` place): it stays on the floor until the region goes.
+    this.offWork = bus.on('ai:work', (e) => {
+      if (e.phase !== 'place' || e.kind !== 'bait' || !e.at) return;
+      this.bait ??= new BaitBoxes(this.scene);
+      this.bait.place(e.at, e.yaw ?? 0, e.id);
+    });
+  }
+
+  /** P3-012: the bait boxes laid in this region (made with the first one). */
+  private bait: BaitBoxes | null = null;
+  private readonly offWork: () => void;
+
+  /** P3-012: where the bait boxes were laid and by whom. */
+  get baitBoxes(): ReadonlyArray<{ pos: Vec3Tuple; by: string }> {
+    return this.bait?.list ?? [];
   }
 
   /** P2B-031 (debug, page param `aitrace=1`): records what the guards are told, step by step (`aiTrace.ts`). */
@@ -301,5 +317,8 @@ export class GuardSystem {
     for (const l of this.looks.values()) l.dispose();
     this.looks.clear();
     this.carriers.dispose();
+    this.offWork();
+    this.bait?.dispose();
+    this.bait = null;
   }
 }
