@@ -12,6 +12,7 @@ import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
 import type { Interactable } from '../../systems/interact';
 import type { Gnawable } from '../../systems/gnaw';
+import type { GasCloudSpec } from '../../systems/hazards';
 import type { ColliderDesc } from '../../physics/colliders';
 import type { Object3D } from 'three';
 import type { CheckpointDef } from './checkpoints';
@@ -166,6 +167,12 @@ export interface MissionScriptHost {
    * `onDone` runs when the rat chews through it (also the bus event `gnaw:done`). Optional so script tests need none.
    */
   addGnawable?(g: Gnawable): () => void;
+  /**
+   * P3-007: sprays a gas cloud in the current region (the exterminator's sprayer, a burst pipe): radius 0.6 to 1.2 m, drift up
+   * to 0.3 m/s, life 12 to 20 s (GAME.md "Gas clouds"). Returns the remover (a no-op once it thinned away or the region
+   * changed). Optional so script tests need none.
+   */
+  spawnGas?(spec: GasCloudSpec): () => void;
   /** P2-030: static colliders under one tag in the current region (M07's cage trap walls); returns the remover. */
   addColliders?(descs: readonly ColliderDesc[], tag: string): () => void;
   /**

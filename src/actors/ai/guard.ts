@@ -24,7 +24,7 @@ import { DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type MaskingZone 
 import { hypot2 } from './math';
 import { GLANCE, GlanceClock, countingSenses, glanceSeed, type GlanceNow } from './glance';
 import { humanBand, LookUp } from './lookUp';
-import { facesPoint, perceive, type Perception } from './perception';
+import { facesPoint, perceive, sighted, type Perception } from './perception';
 import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
 import type { ActorSpawn, ResolvedSpawn } from './spawn';
@@ -97,6 +97,8 @@ export interface GuardEnv {
   light(): number;
   /** True when a world collider lies between two points (eye to rat ray). */
   occluded(from: Vec3Tuple, to: Vec3Tuple): boolean;
+  /** P3-007: the sight factor along a ray (smoke cover: 0.25 through grill smoke, else 1). None: no smoke. */
+  smoke?(from: Vec3Tuple, to: Vec3Tuple): number;
   /** Ambient noise that masks what guards hear. */
   masking(): readonly MaskingZone[];
   /** Hide spots and room corners a guard checks after losing the rat (positions at feet height). */
@@ -138,6 +140,8 @@ export interface GuardInfo {
   zone: Perception['zone'];
   /** Why he does not see the rat when he does not (out_of_range, out_of_cone, hidden, blocked). */
   blind: Perception['reason'];
+  /** P3-007: the meter fill per second his eyes give for the rat this step (`perceive`, before the detection_rate buff; through smoke x0.25). */
+  rate: number;
   cone: { half: number; range: number; periphHalf: number; periphRange: number };
   /** Seconds in the current state. */
   stateTime: number;
@@ -245,7 +249,7 @@ export const SEAT = { reach: 0.3, settle: 6, turnRate: 1.5, eye: 0.74, hands: 4 
 export const ESCORT_SEEN = { rate: 0.15, memory: 1.5 } as const;
 
 const escortSight = (p: Perception): NonNullable<GuardInfo['escort']> => {
-  const sees = p.reason === 'seen' && p.rate >= NOTICE_FLOOR;
+  const sees = sighted(p) && p.rate >= NOTICE_FLOOR;
   return { sees, zone: sees ? p.zone : 'none', blind: p.reason, rate: Number(p.rate.toFixed(4)) };
 };
 /** Mori's baked torch points this far down in his hold (items.ts, d = (0, -0.28, 0.96)). */
@@ -755,7 +759,7 @@ export class Guard {
       const per = perceive(
         { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt, band: this.band(), beam: this.beamNow() },
         { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale, reared: pv.reared === true },
-        { light: env.light(), occluded: env.occluded },
+        { light: env.light(), occluded: env.occluded, ...(env.smoke ? { smoke: env.smoke } : {}) },
       );
       this.perception = per;
       if (per.rate >= NOTICE_FLOOR) {
@@ -775,7 +779,7 @@ export class Guard {
       const per = perceive(
         { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: cmd.searchAt, band: this.band(), beam: this.beamNow() },
         { pos: t.pos, movement: t.movement, hidden: t.hidden, scale: t.scale },
-        { light: t.light, occluded: env.occluded },
+        { light: t.light, occluded: env.occluded, ...(env.smoke ? { smoke: env.smoke } : {}) },
       );
       if (ev && this.escortPerception && per.rate <= this.escortPerception.rate) continue;
       ev = t;
@@ -788,7 +792,7 @@ export class Guard {
     }
     if (ev && this.escortPerception) {
       const per = this.escortPerception;
-      if (per.reason === 'seen' && per.rate >= ESCORT_SEEN.rate) this.escortClearAt = this.age;
+      if (sighted(per) && per.rate >= ESCORT_SEEN.rate) this.escortClearAt = this.age;
       if (per.rate >= NOTICE_FLOOR && (!sight || per.rate > sight.rate)) {
         sight = { rate: per.rate, pos: [ev.pos[0], ev.pos[1], ev.pos[2]] };
         this.heard = false;
@@ -1059,7 +1063,7 @@ export class Guard {
       // is in sight and it was his sight that filled the meter (the focus), not any alert while he happened to be in view.
       // A clear sight of him beside the rat in the last moments counts too (his own rate at least `ESCORT_SEEN.rate`).
       const ep = this.escortPerception;
-      const clear = (ep !== null && ep.reason === 'seen' && ep.rate >= NOTICE_FLOOR && this.focus === 'escort') || this.age - this.escortClearAt <= ESCORT_SEEN.memory;
+      const clear = (ep !== null && sighted(ep) && ep.rate >= NOTICE_FLOOR && this.focus === 'escort') || this.age - this.escortClearAt <= ESCORT_SEEN.memory;
       if (clear) this.bus.emit('mission:event', { type: 'escort_spotted', data: { by: this.spec.id } });
     }
     // Gave up searching: back to work calm, so the return walk is not met by a half full meter.
@@ -1245,7 +1249,7 @@ export class Guard {
   info(): GuardInfo {
     const per = this.perception;
     const a = this.tuning;
-    const sees = !!per && per.reason === 'seen' && per.rate >= NOTICE_FLOOR;
+    const sees = !!per && sighted(per) && per.rate >= NOTICE_FLOOR;
     return {
       id: this.spec.id,
       archetype: this.spec.archetype,
@@ -1259,6 +1263,7 @@ export class Guard {
       sees,
       zone: sees ? (per?.zone ?? 'none') : 'none',
       blind: per?.reason ?? 'out_of_range',
+      rate: Number((per?.rate ?? 0).toFixed(4)),
       cone: { half: a.visionHalfAngleDeg, range: a.visionRange, periphHalf: a.peripheralHalfAngleDeg, periphRange: a.peripheralRange },
       stateTime: Number(this.brain.stateTime.toFixed(2)),
       age: Number(this.age.toFixed(3)),

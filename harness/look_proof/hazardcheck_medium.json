@@ -1,0 +1,297 @@
+{
+  "measuredAt": "2026-10-20T10:15:13.706Z",
+  "commit": "8e3f253",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "preset": "medium",
+  "uptimeAtStart": "15:45  up 2 days, 21:19, 4 users, load averages: 8.04 7.52 7.39",
+  "loadAtStart": 8.044,
+  "rows": [
+    {
+      "view": "outside",
+      "preset": "medium",
+      "on": 2.534,
+      "off": 2.468,
+      "delta": 0.067,
+      "cap": 0.4,
+      "callsAdded": 2,
+      "drawn": {
+        "front": 2,
+        "back": 0,
+        "cards": 2,
+        "ids": [
+          "lab_gas",
+          "grill_smoke"
+        ],
+        "on": true
+      },
+      "before": 2.405,
+      "beforeCalls": 68,
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 2.531,
+          "spread": 0.016,
+          "drawCalls": 91,
+          "view": {
+            "front": 2,
+            "back": 0,
+            "cards": 2,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": true
+          },
+          "load": 6.18
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.456,
+          "spread": 0.014,
+          "drawCalls": 89,
+          "view": {
+            "front": 0,
+            "back": 0,
+            "cards": 0,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": false
+          },
+          "load": 6.18
+        },
+        {
+          "label": "on",
+          "gpuCost": 2.531,
+          "spread": 0.028,
+          "drawCalls": 91,
+          "view": {
+            "front": 2,
+            "back": 0,
+            "cards": 2,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": true
+          },
+          "load": 5.845
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.463,
+          "spread": 0.009,
+          "drawCalls": 89,
+          "view": {
+            "front": 0,
+            "back": 0,
+            "cards": 0,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": false
+          },
+          "load": 5.617
+        },
+        {
+          "label": "on",
+          "gpuCost": 2.534,
+          "spread": 0.011,
+          "drawCalls": 91,
+          "view": {
+            "front": 2,
+            "back": 0,
+            "cards": 2,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": true
+          },
+          "load": 5.617
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.484,
+          "spread": 0.014,
+          "drawCalls": 89,
+          "view": {
+            "front": 0,
+            "back": 0,
+            "cards": 0,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": false
+          },
+          "load": 5.247
+        },
+        {
+          "label": "on",
+          "gpuCost": 2.541,
+          "spread": 0.009,
+          "drawCalls": 91,
+          "view": {
+            "front": 2,
+            "back": 0,
+            "cards": 2,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": true
+          },
+          "load": 4.907
+        }
+      ],
+      "ok": true
+    },
+    {
+      "view": "inside",
+      "preset": "medium",
+      "on": 2.719,
+      "off": 2.444,
+      "delta": 0.275,
+      "cap": 0.4,
+      "callsAdded": 3,
+      "drawn": {
+        "front": 1,
+        "back": 1,
+        "cards": 2,
+        "ids": [
+          "lab_gas",
+          "grill_smoke"
+        ],
+        "on": true
+      },
+      "rows": [
+        {
+          "label": "on",
+          "gpuCost": 2.722,
+          "spread": 0.01,
+          "drawCalls": 67,
+          "view": {
+            "front": 1,
+            "back": 1,
+            "cards": 2,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": true
+          },
+          "load": 4.994
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.441,
+          "spread": 0.006,
+          "drawCalls": 64,
+          "view": {
+            "front": 0,
+            "back": 0,
+            "cards": 0,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": false
+          },
+          "load": 4.994
+        },
+        {
+          "label": "on",
+          "gpuCost": 2.719,
+          "spread": 0.013,
+          "drawCalls": 67,
+          "view": {
+            "front": 1,
+            "back": 1,
+            "cards": 2,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": true
+          },
+          "load": 4.754
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.447,
+          "spread": 0.008,
+          "drawCalls": 64,
+          "view": {
+            "front": 0,
+            "back": 0,
+            "cards": 0,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": false
+          },
+          "load": 4.533
+        },
+        {
+          "label": "on",
+          "gpuCost": 2.713,
+          "spread": 0.007,
+          "drawCalls": 67,
+          "view": {
+            "front": 1,
+            "back": 1,
+            "cards": 2,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": true
+          },
+          "load": 4.41
+        },
+        {
+          "label": "off",
+          "gpuCost": 2.444,
+          "spread": 0.02,
+          "drawCalls": 64,
+          "view": {
+            "front": 0,
+            "back": 0,
+            "cards": 0,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": false
+          },
+          "load": 4.41
+        },
+        {
+          "label": "on",
+          "gpuCost": 2.722,
+          "spread": 0.003,
+          "drawCalls": 67,
+          "view": {
+            "front": 1,
+            "back": 1,
+            "cards": 2,
+            "ids": [
+              "lab_gas",
+              "grill_smoke"
+            ],
+            "on": true
+          },
+          "load": 4.137
+        }
+      ],
+      "ok": true
+    }
+  ],
+  "consoleErrors": [],
+  "uptimeAtEnd": "15:46  up 2 days, 21:20, 4 users, load averages: 4.14 6.46 7.00",
+  "loadAtEnd": 4.137
+}

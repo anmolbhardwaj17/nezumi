@@ -42,6 +42,11 @@ export interface SightEnv {
   light: number;
   /** True when something solid lies between the two points (PhysicsWorld.raycastWorld in the game). */
   occluded(from: Vec3Tuple, to: Vec3Tuple): boolean;
+  /**
+   * P3-007: the factor on the sight rate along the ray (1 clear; `HAZARDS.smoke.sight`, 0.25, through grill smoke). Hearing
+   * never asks it. None: no smoke anywhere.
+   */
+  smoke?(from: Vec3Tuple, to: Vec3Tuple): number;
 }
 
 export type SightZone = 'central' | 'peripheral' | 'none';
@@ -50,8 +55,11 @@ export interface Perception {
   /** Meter fill per second before the detection_rate buff. 0 when not seen. */
   rate: number;
   zone: SightZone;
-  /** Why the rate is 0, for the debug overlay. */
-  reason: 'seen' | 'out_of_range' | 'out_of_cone' | 'out_of_band' | 'hidden' | 'blocked';
+  /**
+   * Why the rate is 0, for the debug overlay; `seen` and (P3-007) `smoke` mean it is not: `smoke` is seen through smoke, at
+   * `HAZARDS.smoke.sight` of the clear rate. Test with `sighted(p)`.
+   */
+  reason: 'seen' | 'smoke' | 'out_of_range' | 'out_of_cone' | 'out_of_band' | 'hidden' | 'blocked';
   distance: number;
   /** Angle between the facing and the target (degrees). */
   angleDeg: number;
@@ -60,6 +68,9 @@ export interface Perception {
   /** P2-020: the target is inside the observer's own beam (0 outside, up to 1 in its core). */
   beam: number;
 }
+
+/** True when the observer sees the target at all (clear or through smoke); its rate may still be under the notice floor. */
+export const sighted = (p: Pick<Perception, 'reason'>): boolean => p.reason === 'seen' || p.reason === 'smoke';
 
 /** Height of the point the occlusion ray aims at (the rat's centre). */
 export const TARGET_AIM_HEIGHT = 0.06;
@@ -168,6 +179,8 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
   if (env.occluded(eye, to)) return none('blocked');
 
   const move = reach > 0 ? Math.max(MOVE_MULT[target.movement], BEAM_SIGHT.moveFloor) : MOVE_MULT[target.movement];
-  const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * move * (target.reared ? REARED_MULT : 1) * sizeFactor(target.scale);
-  return { rate, zone, reason: 'seen', distance: dist, angleDeg, elevDeg, beam: reach };
+  // P3-007: grill smoke on the line of sight thins what he sees (x0.25); a beam does not cut through it either.
+  const smoke = env.smoke ? Math.min(1, Math.max(0, env.smoke(eye, to))) : 1;
+  const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * move * (target.reared ? REARED_MULT : 1) * sizeFactor(target.scale) * smoke;
+  return { rate, zone, reason: smoke < 1 ? 'smoke' : 'seen', distance: dist, angleDeg, elevDeg, beam: reach };
 }

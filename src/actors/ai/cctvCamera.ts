@@ -7,7 +7,7 @@ import { ConeView } from './coneView';
 import { DetectionMeter } from './detection';
 import type { GuardEnv } from './guard';
 import { hypot2 } from './math';
-import { perceive, type Perception } from './perception';
+import { perceive, sighted, type Perception } from './perception';
 import type { ResolvedCamera } from './spawn';
 import { ARCHETYPES, GAZE_BAND, NOTICE_FLOOR, type ArchetypeTuning } from './tuning';
 
@@ -176,7 +176,7 @@ export class SecurityCamera {
       const per = perceive(
         { archetype: 'cctv', pos: this.base, yaw: this.yaw, tuning: this.tuning, band: GAZE_BAND.cctv },
         { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale, reared: pv.reared === true },
-        { light: env.light(), occluded: env.occluded },
+        { light: env.light(), occluded: env.occluded, ...(env.smoke ? { smoke: env.smoke } : {}) },
       );
       this.perception = per;
       if (per.rate >= NOTICE_FLOOR) sight = { rate: per.rate, pos: [pv.pos[0], pv.pos[1], pv.pos[2]] };
@@ -263,7 +263,7 @@ export class SecurityCamera {
       panDeg: Number(((this.pan * 180) / Math.PI).toFixed(1)),
       yaw: r3(this.yaw),
       mode: this.stateNow === 'off' ? 'off' : this.stateNow === 'unaware' ? 'sweep' : 'track',
-      sees: !!p && p.reason === 'seen' && p.rate >= NOTICE_FLOOR,
+      sees: !!p && sighted(p) && p.rate >= NOTICE_FLOOR,
       zone: p?.zone ?? 'none',
       blind: this.stateNow === 'off' ? 'off' : (p?.reason ?? 'out_of_range'),
       rate: r3(p?.rate ?? 0),

@@ -4,7 +4,7 @@ import type { MissionResults } from '../missions/runtime/results';
 export type Vec3Tuple = [number, number, number];
 
 /** What made a noise. The AI (P2) picks reactions by kind. */
-export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter';
+export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough';
 
 /** Typed event bus. Add new event names to GameEvents; payload types are checked at emit and on. */
 export interface GameEvents {
@@ -97,6 +97,12 @@ export interface GameEvents {
   'connector:trip': { phase: 'start' | 'end' | 'abort'; id: string; from: string; to: string; mode: 'full' | 'short'; seconds?: number | null };
   /** A timed region hazard struck (P2-076, a connector's drip): where, its index in the burst, the burst's last, and whether it hit the rat. */
   'hazard:strike': { id: string; pos: Vec3Tuple; n: number; last: boolean; hit: boolean };
+  /**
+   * P3-007: a gas cloud was spawned (`spawn`: by a script, a sprayer, the region or debug) or thinned away (`end`).
+   */
+  'hazard:gas': { id: string; phase: 'spawn' | 'end'; pos: Vec3Tuple; radius: number; life: number; source: string };
+  /** P3-007: the rat went into (`enter`) or out of (`leave`) a hazard volume: a gas cloud, a heat zone, a smoke volume. */
+  'hazard:zone': { kind: 'gas' | 'heat' | 'smoke'; id: string; phase: 'enter' | 'leave'; pos: Vec3Tuple };
   /** P2-022: a flow zone swept the rat off its end (`zone`); it is carried to the reset anchor `anchor` (from `pos`). */
   'water:swept': { zone: string; anchor: string; pos: Vec3Tuple };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
@@ -171,8 +177,9 @@ export interface GameEvents {
   /** P3-016: a guard caught an escort that is taken when caught (a pup of the group escort): it is lost. */
   'escort:grabbed': { id: string; by: string; how: 'stomp' | 'grab' };
   /**
-   * P3-016: an actor is in a gas cloud. The hazard system (P3-007 gas clouds) emits it for every actor id it finds inside
-   * one each step; a pup of the group escort (`actors/pup/pupEscort.ts`) runs back to its nest.
+   * P3-016: an actor is in a gas cloud. The hazard system (P3-007 gas clouds, `world/hazards/hazardSystem.ts`) emits it for
+   * every pup it finds inside one: on the step it goes in, then every `HAZARD_CONTACT_EVERY` (0.25 s) while it stays (the
+   * event log keeps 600 entries); `source` is the cloud id. A pup of the group escort (`actors/pup/pupEscort.ts`) runs back to its nest.
    */
   'gas:contact': { actorId: string; source?: string };
   /** P3-016: a pup of the group escort changed state (nest, follow, sit, flee, lost). */

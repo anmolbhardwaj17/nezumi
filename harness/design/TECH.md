@@ -402,6 +402,7 @@ Stable GPU cost (`perf.gpuCost.ms`, DPR 2) a feature adds, measured on one page 
 | Grade LUT | none | 0.02 [0.3] | 0.10 [0.3] | 0 (in the main pass) | 0.75 MB at most |
 | Shafts and motes | none | 0.25 [0.4] | 0.20 [1.0] | +1 (motes) | 0 |
 | Drips, steam, lens drops | caps only | 0.01 to 0.21 | as Medium | +1 or +2 | 0 |
+| Hazard volumes: gas, smoke haze, heat cues (P3-007) | on: +0.03 outside, +0.16 camera in the gas [0.4] | +0.08 outside, +0.28 camera in the gas [0.4] | +0.14 outside, +0.50 camera in the gas [0.6] | +2 (front haze, heat cards), +3 from inside a cloud | 0 (no texture, no target, no light) |
 | Light motion (flicker, sweeps) | on | 0 between passes, 0.01 to 0.06 during one | 0.01 to 0.14 | +1 during a pass | 0 |
 | Glare | none | 0.01 to 0.05 [0.1] (alley door lamp, 8 rounds at load 1.6 to 2.1: +0.02 to +0.04, median +0.03) | 0.11 to 0.27 [0.3] | +1 tiny (1 x 1 occlusion) | two 1 x 1 targets |
 | Wind | on, 30 Hz | in the region totals | in the region totals | +1, +1 shadow | 0 |

@@ -15,6 +15,9 @@ export const STAMINA = {
   resumeAt: 0.3,
 } as const;
 
+/** P3-007: GAME.md "Gas clouds": 25 per s of a bar of 100 (`HAZARDS.gas.drain`, kept equal by stamina.test.ts). */
+export const BREATH_DRAIN = 0.25;
+
 export interface StaminaState {
   /** 0 to `max * maxMul`. */
   value: number;
@@ -31,6 +34,13 @@ export interface StaminaInput {
   sprinting: boolean;
   /** Dish buffs raise the bar (cheese rind ramen: +0.25). */
   maxMul?: number;
+  /**
+   * P3-007: holding the breath in a gas cloud: the bar drains `HAZARDS.gas.drain` per s on top of any sprint and never
+   * refills while it lasts (the regen delay is held).
+   */
+  holdBreath?: boolean;
+  /** Drain per second while holding the breath (default 0.25, `HAZARDS.gas.drain`). */
+  breathDrain?: number;
 }
 
 /** True when sprint is allowed right now. */
@@ -47,8 +57,13 @@ export function stepStamina(s: StaminaState, i: StaminaInput): boolean {
   } else {
     if (i.sprinting && s.exhausted) s.delay = STAMINA.regenDelay; // holding sprint while winded keeps the delay going
     if (s.delay > 0) s.delay = Math.max(0, s.delay - i.dt);
-    else s.value = Math.min(max, s.value + STAMINA.regen * i.dt);
+    else if (!i.holdBreath) s.value = Math.min(max, s.value + STAMINA.regen * i.dt);
     if (s.exhausted && s.value >= STAMINA.resumeAt * max) s.exhausted = false;
+  }
+  if (i.holdBreath) {
+    s.value = Math.max(0, s.value - (i.breathDrain ?? BREATH_DRAIN) * i.dt);
+    s.delay = STAMINA.regenDelay;
+    if (s.value <= 0) s.exhausted = true;
   }
   if (s.value > max) s.value = max;
   return active;

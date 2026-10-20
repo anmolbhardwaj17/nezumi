@@ -10,6 +10,7 @@ import type { CreatureSpec } from './creatures/creatureSet';
 import type { ClutterSet } from './clutter/clutterSet';
 import type { BallField } from './balls/ballSet';
 import type { SteamEmitter } from './prefabs/steam';
+import type { GasCloudSpec, HeatZone, SmokeVolume } from '../systems/hazards';
 import type { ShadowBounds } from '../render/lightingRig';
 import type { QualityPreset } from '../render/quality';
 import type { RegionLook, RegionVariant, ResolvedLook } from '../render/look';
@@ -320,6 +321,24 @@ export interface BuiltRegion {
   killVolumes?: KillVolume[];
   /** Timed hazards (P2-076: a drip to time in a connector). */
   hazards?: RegionHazard[];
+  /**
+   * P3-007 heat zones (`systems/hazards.ts`): grill fronts and charcoal boxes as boxes; a pip 0.6 s after the rat's feet go
+   * in, then every 1.2 s. The runtime draws a heat shimmer and a glow cue over each (`cue`, default the zone's floor); the
+   * region draws the grill itself (its coals emissive, no new light).
+   */
+  heatZones?: HeatZone[];
+  /**
+   * P3-007 smoke cover: grill smoke as ellipsoids; every AI sight ray through one counts x0.25 (perception reason `smoke`),
+   * hearing unchanged. Drawn by the runtime as a soft grey haze (`world/hazards/hazardView.ts`).
+   */
+  smokeVolumes?: SmokeVolume[];
+  /**
+   * P3-007 gas clouds that are there at the load (a leak, the hazard lab's standing cloud). Scripts and sprayers add drifting
+   * ones at run time (`RegionRuntime.spawnGas`, `MissionScriptHost.spawnGas`). A region that only gets gas at run time sets
+   * `gasReady` so the haze is built and compiled at the load.
+   */
+  gasClouds?: GasCloudSpec[];
+  gasReady?: boolean;
   /**
    * P2-172: walk-onto radius (m) of a link anchor (key: the link's `via`), when the default 0.3 m (`LINK_ENTER`) is smaller than
    * the opening a player walks through (a 1.4 m alley mouth, a 0.9 m doorway).

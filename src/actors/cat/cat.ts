@@ -47,6 +47,8 @@ export interface CatEnv {
   /** Light level at the rat (0..1, the 10 Hz sample). */
   light(): number;
   occluded(from: Vec3Tuple, to: Vec3Tuple): boolean;
+  /** P3-007: the sight factor along a ray (0.25 through grill smoke, else 1). None: no smoke. */
+  smoke?(from: Vec3Tuple, to: Vec3Tuple): number;
   masking(): readonly MaskingZone[];
 }
 
@@ -212,7 +214,7 @@ export class CatActor {
       const p = perceive(
         { archetype: 'cat', pos: feet, yaw: this.yaw + this.look.yaw },
         { pos: pv.pos, movement: pv.movement, hidden: pv.hidden || pv.squeezed, scale: pv.scale, ...(pv.reared ? { reared: true } : {}) },
-        { light: env.light(), occluded: (_from, to) => sightBlocked(feet, to, env.occluded) },
+        { light: env.light(), occluded: (_from, to) => sightBlocked(feet, to, env.occluded), ...(env.smoke ? { smoke: env.smoke } : {}) },
       );
       rate = p.rate;
       this.seeing = rate >= NOTICE_FLOOR;

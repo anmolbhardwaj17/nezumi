@@ -9,6 +9,7 @@ import type { PropSpec } from '../../systems/props';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
 import type { Gnawable } from '../../systems/gnaw';
+import type { GasCloudSpec } from '../../systems/hazards';
 import type { ColliderDesc } from '../../physics/colliders';
 import { isCameraSpawn, type ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
@@ -75,6 +76,8 @@ export interface MissionHost {
   removeWater?(id: string): void;
   /** P2-030: mission gnawables and static colliders (`MissionScriptHost.addGnawable`, `addColliders`). */
   addGnawable?(g: Gnawable): () => void;
+  /** P3-007: a gas cloud in the current region (`MissionScriptHost.spawnGas`); returns the remover. */
+  spawnGas?(spec: GasCloudSpec): () => void;
   addColliders?(descs: readonly ColliderDesc[], tag: string): () => void;
   /** P2-021: adds a prop straight into the rat's mouth (`MissionScriptHost.carryProp`); returns the remover. Optional so tests need none. */
   carryProp?(spec: PropSpec): () => void;
@@ -810,6 +813,7 @@ export class MissionRuntime {
       addObject: (o) => host.addObject(o),
       addInteractable: (i) => host.addInteractable(i),
       addGnawable: (g) => host.addGnawable?.(g) ?? (() => undefined),
+      spawnGas: (spec) => host.spawnGas?.(spec) ?? (() => undefined),
       addColliders: (descs, tag) => host.addColliders?.(descs, tag) ?? (() => undefined),
       guards: () => host.guardInfo?.() ?? [],
       tipGuard: (id, spots, maxSeconds) => host.tipGuard?.(id, spots, maxSeconds) ?? false,

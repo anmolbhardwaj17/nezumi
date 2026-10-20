@@ -15,6 +15,7 @@ import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, render
 import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
 import { RainFx } from './weather';
 import { atmosphereClock, atmosphereInfo, atmospherePin, atmosphereSetsIn, updateAtmosphere } from './atmosphere';
+import { updateHazardViews } from '../world/hazards/hazardView';
 import { LENS_MAX, lensDropsAt, lensWeatherOn, type LensDrop } from './lensDrops';
 import { MOTES_PER_PRESET } from './volumes';
 import { GLARE_SOURCES, glareFrameInfo, glareSources, glareTune, updateGlare, type GlareDrawn } from './glare';
@@ -1213,6 +1214,8 @@ export class RenderSystem {
       rigLights: this.rig ? [this.rig.hemi, this.rig.key] : [],
       bufferHeight: this.renderer.getDrawingBufferSize(this.bufScratch).y,
     });
+    // P3-007: gas, smoke and heat cues (the region runtime's hazard views), lit by the same lights as the steam.
+    updateHazardViews(scene, camera, { time: atmosphereClock.hold ?? simTime, dt, exposure: this.renderer.toneMappingExposure, calm: !this.lightningEnabled, rigLights: this.rig ? [this.rig.hemi, this.rig.key] : [] });
     this.updateLens(dt, atmosphereClock.hold ?? simTime);
     // P2B-010: the grade fade runs on the sim clock (a held sim holds it, so shots repeat); a clock reset counts as no time.
     this.grade.update(this.gradeSim === null ? 0 : simTime - this.gradeSim, this.post?.lut ?? null);

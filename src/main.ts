@@ -311,6 +311,10 @@ async function boot(): Promise<void> {
       holdCarry: (ids) => regions.holdCarry(ids),
       addObject: (o) => regions.addObject(o),
       addGnawable: (g) => regions.addGnawable(g),
+      spawnGas: (spec) => {
+        const id = regions.spawnGas(spec);
+        return () => void (id && regions.removeGas(id));
+      },
       addColliders: (descs, tag) => regions.addColliders(descs, tag),
       spawnActors: (list) => regions.spawnActors(list),
       addProps: (specs) => regions.addProps(specs),

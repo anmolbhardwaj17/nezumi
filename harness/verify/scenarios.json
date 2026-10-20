@@ -4354,6 +4354,58 @@
    "_note": "P3-009 input only (region('balls') and region('aiState') read only): stealth_lab_balls, the pachinko roar over the room (0.35), a ball box of 40 steel balls on a 16 cm step, the cook still at his post 2.6 m away facing east. A: hop up and push the box off: it spills (world:balls, a 3 m knock noise), 6 frames 0.1 s apart (ball_lab_spill_1 to _6, sheet sheet_ball_lab_spill); the cook is called whatever the masking (ai:state investigate:spill, ai:sweep called heard, sweep, done after about 8 s, investigate>return:swept, back at his post), never suspicious of the rat; rat height still ball_lab_sweep_rat. B: a sneak across the densest line steps on 3 or more balls and does not slip; a run across slips (player:slip, stun and slip 0.5 s, a skid noise of 1.2 m); rat height still ball_lab_slip_rat. C: one InstancedMesh (count = balls out), none inside a solid, region('balls', {bench}) a full spill under 0.2 ms a step; sfx_steel_ball_spill and _roll_single in the audio log."
   },
   {
+   "name": "hazard_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_hazard",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_hazard'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/hazard_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-007 input only (staging: respawn at the lab anchors, region('hazards', {smoke}) for the open run, region('aiRemove') after the smoke part, region('hazards', {spawn}) for a sprayed cloud): stealth_lab_hazard, a charcoal grill (heat zone, smoke column over it), a still cook facing west across the smoke, a standing gas cloud. C: the same 24 step walk on the lit strip with the smoke on and off: every step's sight rate through smoke is 0.25 of the open rate (perception reason smoke), the meter fills at about a quarter. A: into the gas: stamina drains 0.25 a second, never refills, a cough (noise:emit cough 2.0 m from the player) and a gas pip about 4 s in, the next 1.5 s later; out of it the bar refills. B: up to the grill: the first heat pip 0.6 s after hazard:zone heat enter, the next 1.2 s later. D: a sprayed cloud drifts 0.2 m/s and ends at its 12 s life. Rat height stills hazard_smoke_rat, hazard_gas_rat, hazard_heat_rat, hazard_overview_rat, plus hazard_gas_follow (the follow camera in the cloud)."
+  },
+  {
+   "name": "region_leak_hazard",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['stealth_lab_hazard', 'test_room'], cycles: 4 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-007 leak check of the hazard lab (the hazard drawing: two haze draws and the heat cards under the region root, the merged grill, a standing gas cloud) against test_room"
+  },
+  {
    "name": "human_staff_patrol",
    "lockstep": true,
    "steps": [

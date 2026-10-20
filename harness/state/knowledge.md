@@ -70,6 +70,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - mergeGeometries over `g.toNonIndexed()` copies leaks the copies; dispose them too. Trace leaks with `region('captureStacks')` and `region('geometrySummary')`.
 - flashStats counts smooth signals now (P3-024 fix); use it for any new flicker kind.
 - Swing cords thinner than 2.5 mm cast no shadows. A pale thin line reads blue-grey under the night grade: give it a warm emissive.
+- AI floor cones draw over transparent floor effects and wash them out: turn them off (`region('aiCones',{on:false})`) before judging a floor glow.
+- Custom ShaderMaterials need `#include <tonemapping_fragment>` and `<colorspace_fragment>`, or Low (draws straight to screen) shows them darker than Medium.
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -102,6 +104,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Steel balls (P3-009, src/world/balls): one InstancedMesh per region; only paws meet balls (belly clears 11 mm); slip counts distinct balls under the feet rectangle within 0.5 s. Probe region("balls",{balls,bench,resetFeet}); assert from world:balls, ai:sweep, player:slip. A spill call ignores masking (GuardSystem.spill). Sweepers must be bareHands (a mop holder sweeps with the broom in the other hand).
 - Chapter 2 humans use ids `staff`/`bagman`/`customer` (= bark archetypes). HUMAN_VARIANT_IDS stays the Chapter 1 six; use ALL_HUMAN_IDS/CH2_HUMAN_IDS. HumanSpawn.seat (anchor, count) seats a man and skips the navmesh snap; HumanSpawn.ambient means no perception, eye, cone or barks. Bagman glances: GlanceClock on his age clock (`ai:glance`, `info().counting.eyesDown`). Variant noChores keeps a human off spill sweeps.
 - Group escort (P3-016, actors/pup/pupLine.ts, pupEscort.ts): each pup follows the one ahead (Trail.appendFrom); a squeak calls nest and sitting pups within 6 m; sneaking 1.5 s sits all at once, standing still sits each once caught up; gas = bus `gas:contact {actorId}`; a guard catch of a `taken` escort emits `escort:grabbed` + `pup_lost`, never `caught`. Stage with region('pupLine', {op:'spawn'|'gas'|'grab'}) (anchors pup_nest_1..4, variant test_street_pups). Pups still 20 s sit down: a script must squeak before it expects 'with you'.
+- Hazards (P3-007): HazardSystem steps after the player and health; sets Player.breathHold and emits player:damage gas/heat. Pups get gas:contact on entry, then every 0.25 s. Probe `region('hazards')`. Smoke uses reason `smoke`: test sight with `sighted(p)`, never `reason === 'seen'`.
+- The light at the rat is sampled at 10 Hz: after a respawn wait about 10 steps before comparing sight rates.
 
 ## UI and input
 - Read actions via `InputManager` (`down`, `pressed`, `released`, `axis`) in fixed steps; `onPress` for UI. move.y +1 forward, look.y +1 down; injected look is rad/s. Headless denies pointer lock. `debug.input(action, value)` holds until released. (detail: knowledge_archive.md ui-input)

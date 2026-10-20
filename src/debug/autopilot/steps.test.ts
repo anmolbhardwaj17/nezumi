@@ -18,6 +18,7 @@ const guardInfo = (over: Partial<GuardInfo> = {}): GuardInfo => ({
   sees: false,
   zone: 'none',
   blind: 'out_of_cone',
+  rate: 0,
   cone: { half: 55, range: 8, periphHalf: 100, periphRange: 3 },
   stateTime: 0,
   age: 0,

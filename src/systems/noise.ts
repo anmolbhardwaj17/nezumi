@@ -131,7 +131,7 @@ export const clutterNoiseRadius = (speed: number, sound: 'metal' | 'paper'): num
   Math.min(CLUTTER_NOISE.max, (CLUTTER_NOISE.base + CLUTTER_NOISE.perSpeed * Math.max(0, speed)) * CLUTTER_NOISE[sound]);
 
 /** Radius of a fixed-size action noise on a surface. */
-export const actionRadius = (kind: Exclude<NoiseKind, 'step' | 'land' | 'knock' | 'clutter'>, surface: Surface = 'tile', noiseMul = 1): number => {
+export const actionRadius = (kind: Exclude<NoiseKind, 'step' | 'land' | 'knock' | 'clutter' | 'cough'>, surface: Surface = 'tile', noiseMul = 1): number => {
   const base = ACTION_RADIUS[kind];
   // A squeak is made with the throat, so the floor does not change it.
   return kind === 'squeak' ? base * noiseMul : base * SURFACE_INFO[surface].loud * noiseMul;

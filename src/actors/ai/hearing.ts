@@ -112,6 +112,8 @@ export const NOISE_METER_GAIN: Record<NoiseKind, number> = {
   skid: 0.2,
   // P2B-029: a cap or receipt the rat brushed (at most 0.38 m): a guard right there only stirs.
   clutter: 0.05,
+  // P3-007: a cough in gas (2.0 m): about a step, a guard close by turns to it.
+  cough: 0.3,
 };
 
 /** Meter gain for a heard stimulus (0 when not heard). A heard lure is worth at least a "suspicious to investigating" step. */

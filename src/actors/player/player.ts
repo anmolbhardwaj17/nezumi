@@ -115,6 +115,8 @@ export interface PlayerSnapshot {
   /** P2-017: the bar's size (1, or more with a dish buff). */
   staminaMax: number;
   exhausted: boolean;
+  /** P3-007: holding the breath in a gas cloud (the bar drains 0.25 a second and does not refill). */
+  holdingBreath: boolean;
   /** Prop id in the mouth, or null. */
   carrying: string | null;
   carryingBulky: boolean;
@@ -256,6 +258,8 @@ export class PlayerSystem {
 
   readonly tuning: PlayerTuning = defaultTuning();
   readonly stamina: StaminaState = newStamina();
+  /** P3-007: in a gas cloud (the region's hazard system sets it each step): the breath is held, stamina drains and does not refill. */
+  breathHold = false;
   mode: PlayerMode = 'ground';
   /**
    * Starts full, as after `place` (P2-123): a rat spawned a few mm over its floor (an M02 restart lands it on the drain
@@ -741,7 +745,7 @@ export class PlayerSystem {
     const climbSprint = this.mode === 'climb' && climbAxes().up > 0.15 && !this.input.down('sneak');
     const wantsSprint = this.input.down('sprint') && (climbSprint || (!this.sneakWanted && len > 0.1 && footed));
     const wasExhausted = this.stamina.exhausted;
-    const sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul });
+    const sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul, holdBreath: this.breathHold && !this.knockedOut });
     if (wasExhausted !== this.stamina.exhausted) this.ctx?.bus.emit('stamina:exhausted', { exhausted: this.stamina.exhausted });
     this.sneaking = this.sneakWanted && footed;
     this.sprinting = sprintActive;
@@ -3247,6 +3251,16 @@ export class PlayerSystem {
   }
 
   /**
+   * P3-007: the rat coughs in gas (the hazard system decides when: the bar is empty in a cloud): a `cough` noise of `radius`
+   * m from the mouth (the floor does not change it) and the cough sound. The pip goes through the damage API, not here.
+   */
+  cough(radius: number): void {
+    if (this.knockedOut) return;
+    this.noise('cough', radius);
+    this.ctx?.bus.emit('sfx:play', { id: 'sfx_rat_cough', pos: this.pos3(), gain: 0.8 });
+  }
+
+  /**
    * P2-076: a drop of water (a connector's drip) lands on the rat. On a balance line it hops off to `side` (the P2-061 step
    * off, as if the stick had been held across for 0.5 s); on the floor it flinches (a short stun, no move or jump). Returns
    * what it did.
@@ -3409,6 +3423,7 @@ export class PlayerSystem {
       stamina: this.stamina.value,
       staminaMax: STAMINA.max * this.tuning.staminaMaxMul,
       exhausted: this.stamina.exhausted || !canSprint(this.stamina),
+      holdingBreath: this.breathHold && !this.knockedOut,
       carrying: this.carried?.spec.id ?? null,
       carryingBulky: this.carried?.spec.carry?.bulky === true,
       canDrop: this.canDrop(),

@@ -14,6 +14,7 @@ import { holedSlab, openingShape, OPENING_PREFABS } from '../prefabs/openings';
 import { lightMotionFor, quadCard, type LightMotionSet } from '../../render/lightMotion';
 import { roarZone, trainZone, type RegionMaskingZone } from '../../systems/noiseWindows';
 import { BallField } from '../balls/ballSet';
+import { mergeStaticMeshes } from '../prefabs/mergeStatic';
 
 /**
  * stealth_lab: the AI test room (a debug region, not in the story). 6 x 6 m, real meters, x east, z north:
@@ -125,6 +126,22 @@ export const LAB = {
   customerStart: { x: 2.55, z: -1.5 },
   customerAisle: { x: 1.95, z: -0.35 },
   customerStool: { x: 2.5, z: 0.05, seat: 0.47 },
+  /**
+   * stealth_lab_hazard (P3-007, scenario hazard_lab): one of each hazard volume. A clay charcoal grill (a konro) in lamp A's
+   * pool with a heat zone round it (13 cm past its sides, 0.42 m up) and a column of grill smoke over it, tall enough to cut
+   * the cook's sight line to the strip west of the lamp (`smokeRun`: he stands still at `hazardPost` facing west, 2.7 m
+   * away). A standing gas cloud in the dimmer floor west of the table over a dented pest spray can (no drift, no end: the
+   * lab's cloud; sprayed ones drift and thin). The rat starts at the west wall, south of the run.
+   */
+  grill: { x: 0.8, z: 1.55, w: 0.36, d: 0.22, h: 0.16 },
+  heatPad: 0.13,
+  heatTop: 0.42,
+  smoke: { pos: [0.8, 0.62, 1.55] as [number, number, number], radii: [0.34, 0.62, 0.4] as [number, number, number] },
+  gas: { pos: [-1.65, 0.22, 0.05] as [number, number, number], radius: 0.7 },
+  sprayCan: { x: -1.7, z: 0.02, yaw: 0.7 },
+  hazardPost: { x: 2.1, z: 1.55, yaw: -Math.PI / 2 },
+  hazardStart: { x: -2.6, z: 0.9 },
+  smokeRun: { x: -0.6, z0: 2.1, z1: 1.1 },
 } as const;
 
 interface Visual {
@@ -136,9 +153,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean; hazard?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : 'stealth_lab';
+  const id = opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : opts.hazard ? 'stealth_lab_hazard' : 'stealth_lab';
   root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
@@ -213,6 +230,9 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     const BS = LAB.ballStep;
     addBox([BS.min[0], 0, BS.min[1]], [BS.max[0], BS.h, BS.max[1]], cardboard, 'ball_step', 'obstacle', 'cardboard');
   }
+
+  let hazardData: Pick<BuiltRegion, 'heatZones' | 'smokeVolumes' | 'gasClouds'> = {};
+  if (opts.hazard) hazardData = buildHazardProps(root, kit, colliders, geos);
 
   // Pocket partition: along z = -2.0 from x0 to the east wall with a 12 x 9 cm slot, and along x0 down to the south wall.
   const P = LAB.pocket;
@@ -417,6 +437,16 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
       root.add(sc);
     }
   }
+  if (opts.hazard) {
+    anchors['start'] = { pos: new THREE.Vector3(LAB.hazardStart.x, 0, LAB.hazardStart.z), yaw: Math.PI / 2 };
+    anchors['hazard_post'] = { pos: new THREE.Vector3(LAB.hazardPost.x, 0, LAB.hazardPost.z), yaw: LAB.hazardPost.yaw };
+    anchors['smoke_run_n'] = { pos: new THREE.Vector3(LAB.smokeRun.x, 0, LAB.smokeRun.z0), yaw: Math.PI };
+    anchors['smoke_run_s'] = { pos: new THREE.Vector3(LAB.smokeRun.x, 0, LAB.smokeRun.z1), yaw: Math.PI };
+    anchors['gas_out'] = { pos: new THREE.Vector3(LAB.gas.pos[0] + 1.05, 0, LAB.gas.pos[2]), yaw: -Math.PI / 2 };
+    anchors['gas_in'] = { pos: new THREE.Vector3(LAB.gas.pos[0] + 0.1, 0, LAB.gas.pos[2] + 0.12), yaw: -Math.PI / 2 };
+    anchors['heat_out'] = { pos: new THREE.Vector3(LAB.grill.x - 0.05, 0, LAB.grill.z - LAB.grill.d / 2 - 0.5), yaw: 0 };
+    anchors['grill'] = { pos: new THREE.Vector3(LAB.grill.x, 0, LAB.grill.z), yaw: 0 };
+  }
   if (opts.staff) {
     for (const p of LAB.staffLoop) anchors[p.id] = { pos: new THREE.Vector3(p.x, 0, p.z), yaw: 0 };
     const BC = LAB.bagmanChair;
@@ -462,7 +492,10 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   }
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
   if (opts.flashlight) addCarrierLights(root, 1, { shown: true });
-  const actors: ActorSpawn[] = opts.cat ? [] : opts.staff ? [
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.hazard ? [
+    // P3-007: the cook stands still facing west across the grill smoke (the smoke cover check).
+    { id: 'cook', archetype: 'night_cook', at: 'hazard_post', route: [{ anchor: 'hazard_post', wait: 9999, look: false, yaw: LAB.hazardPost.yaw }] },
+  ] : opts.staff ? [
     // P3-011: pachinko staff on a loop round the table, the bagman counting at the table, a customer walking in to his stool.
     {
       id: 'staff',
@@ -570,6 +603,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
     actors,
     cats,
     ...(balls ? { balls } : {}),
+    ...hazardData,
     ...(masking ? { masking } : {}),
     ...(motion
       ? {
@@ -623,6 +657,144 @@ export const stealthLabStaff: RegionModule = {
   id: 'stealth_lab_staff',
   build: (ctx) => build(ctx, { balls: true, staff: true }),
 };
+
+/** P3-007: the stealth lab with one of each hazard volume (a charcoal grill's heat and smoke, a standing gas cloud) and a still cook (scenario hazard_lab). */
+export const stealthLabHazard: RegionModule = {
+  id: 'stealth_lab_hazard',
+  build: (ctx) => build(ctx, { hazard: true }),
+};
+
+/**
+ * P3-007: the hazard lab's props: a clay konro (charcoal grill) with a steel grate, glowing coals (emissive only, no light) and
+ * two skewers, ash and a dropped skewer on the floor round it; a dented pest spray can on its side under the gas cloud with
+ * a damp ring round its nozzle. Returns the region's heat zone, smoke volume and standing gas cloud.
+ */
+function buildHazardProps(root: THREE.Group, kit: SurfaceKit, colliders: ColliderDesc[], geos: THREE.BufferGeometry[]): Pick<BuiltRegion, 'heatZones' | 'smokeVolumes' | 'gasClouds'> {
+  const G = LAB.grill;
+  // Every piece is static: merged by material at the end (P2-119 `mergeStaticMeshes`), a handful of draws for the lot.
+  const parts: THREE.Mesh[] = [];
+  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, shadow = true): THREE.Mesh => {
+    geos.push(geo);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = shadow;
+    m.receiveShadow = true;
+    root.add(m);
+    parts.push(m);
+    return m;
+  };
+  // Pale clay, a little warm from the coals inside (it faces away from lamp A: unlit it read as a black box).
+  const clay = kit.surface({ color: 0xd8bc98, roughness: 0.95, emissive: 0x5a3a24, emissiveIntensity: 0.6 });
+  const clayDark = kit.surface({ color: 0x6b5141, roughness: 0.95 });
+  const steel = kit.surface({ color: 0x5d6168, roughness: 0.5, metalness: 0.5 });
+  const ash = kit.track(new THREE.MeshStandardMaterial({ color: 0x1e1b19, roughness: 1, transparent: true, opacity: 0.55, depthWrite: false }));
+  const coal = kit.track(new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.9, emissive: 0xff5a1a, emissiveIntensity: 1.4 }));
+  const ember = kit.track(new THREE.MeshStandardMaterial({ color: 0x241a16, roughness: 0.9, emissive: 0xff7a2a, emissiveIntensity: 0.6 }));
+  const bamboo = kit.surface({ color: 0xc8b083, roughness: 0.8 });
+  const wall = 0.025;
+  // The clay box: four walls (the front one with a low draught vent), a floor, a dark rim on top.
+  const y0 = 0;
+  mesh(new THREE.BoxGeometry(G.w, 0.02, G.d), clay, G.x, y0 + 0.01, G.z);
+  mesh(new THREE.BoxGeometry(G.w, G.h, wall), clay, G.x, G.h / 2, G.z + G.d / 2 - wall / 2);
+  mesh(new THREE.BoxGeometry(wall, G.h, G.d - 2 * wall), clay, G.x - G.w / 2 + wall / 2, G.h / 2, G.z);
+  mesh(new THREE.BoxGeometry(wall, G.h, G.d - 2 * wall), clay, G.x + G.w / 2 - wall / 2, G.h / 2, G.z);
+  // Front (south) wall in three parts round a 9 x 4 cm vent the coals glow through.
+  const vw = 0.09;
+  const vh = 0.04;
+  const vy = 0.03;
+  const fz = G.z - G.d / 2 + wall / 2;
+  mesh(new THREE.BoxGeometry((G.w - vw) / 2, G.h, wall), clay, G.x - (G.w + vw) / 4, G.h / 2, fz);
+  mesh(new THREE.BoxGeometry((G.w - vw) / 2, G.h, wall), clay, G.x + (G.w + vw) / 4, G.h / 2, fz);
+  mesh(new THREE.BoxGeometry(vw, vy, wall), clay, G.x, vy / 2, fz);
+  mesh(new THREE.BoxGeometry(vw, G.h - vy - vh, wall), clay, G.x, vy + vh + (G.h - vy - vh) / 2, fz);
+  // The glow behind the vent and the bed of coals just under the grate.
+  mesh(new THREE.BoxGeometry(vw - 0.01, vh - 0.006, 0.01), ember, G.x, vy + vh / 2, fz + wall / 2 + 0.006, 0, 0, 0, false);
+  mesh(new THREE.BoxGeometry(G.w - 2 * wall - 0.01, 0.025, G.d - 2 * wall - 0.01), coal, G.x, G.h - 0.035, G.z, 0, 0, 0, false);
+  // A dark rim round the top and the steel grate (bars along z).
+  for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.012, 0.012, G.d + 0.004), clayDark, G.x + sx * (G.w / 2 - 0.006), G.h + 0.006, G.z);
+  for (const sz of [-1, 1]) mesh(new THREE.BoxGeometry(G.w + 0.004, 0.012, 0.012), clayDark, G.x, G.h + 0.006, G.z + sz * (G.d / 2 - 0.006));
+  const bar = new THREE.CylinderGeometry(0.0022, 0.0022, G.d - 0.02, 6);
+  geos.push(bar);
+  for (let i = 0; i < 9; i++) {
+    const m = new THREE.Mesh(bar, steel);
+    m.position.set(G.x - G.w / 2 + 0.03 + i * ((G.w - 0.06) / 8), G.h + 0.004, G.z);
+    m.rotation.x = Math.PI / 2;
+    root.add(m);
+    parts.push(m);
+  }
+  // Two yakitori skewers across the grate, one dropped on the floor in front with ash round the grill's feet.
+  const stick = new THREE.CylinderGeometry(0.0018, 0.0018, 0.2, 5);
+  const piece = new THREE.BoxGeometry(0.016, 0.014, 0.016);
+  const meat = kit.surface({ color: 0x7a4126, roughness: 0.7 });
+  for (const [dz, ry] of [[-0.04, 0.05], [0.035, -0.08]] as Array<[number, number]>) {
+    mesh(stick, bamboo, G.x, G.h + 0.012, G.z + dz, 0, ry, Math.PI / 2);
+    for (let k = 0; k < 4; k++) mesh(piece, meat, G.x - 0.045 + k * 0.03, G.h + 0.016, G.z + dz + Math.sin(ry) * (k - 1.5) * 0.03, 0, k * 0.4);
+  }
+  mesh(stick, bamboo, G.x - 0.22, 0.002, G.z - 0.26, 0, 0.9, Math.PI / 2);
+  // A grey smear of ash in front of the vent (an irregular disc, see-through at its rim) and black crumbs of charcoal.
+  const ashGeo = new THREE.CircleGeometry(0.12, 20);
+  const ap = ashGeo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 1; i < ap.count; i++) {
+    const k = 0.7 + 0.3 * Math.sin(i * 2.7) * Math.cos(i * 1.3);
+    ap.setXY(i, ap.getX(i) * k, ap.getY(i) * k);
+  }
+  ashGeo.rotateX(-Math.PI / 2);
+  const ashMesh = mesh(ashGeo, ash, G.x - 0.02, 0.0015, G.z - G.d / 2 - 0.07, 0, 0, 0, false);
+  ashMesh.scale.set(1.6, 1, 0.8);
+  ashMesh.receiveShadow = false;
+  const char = kit.surface({ color: 0x141210, roughness: 1 });
+  const lump = new THREE.DodecahedronGeometry(0.008, 0);
+  for (const [dx, dz] of [[-0.06, -0.17], [0.05, -0.2], [0.11, -0.16], [-0.12, -0.21]] as Array<[number, number]>) mesh(lump, char, G.x + dx, 0.005, G.z + dz, dx * 11, dz * 5);
+  const crumb = new THREE.DodecahedronGeometry(0.006, 0);
+  for (const [dx, dz] of [[-0.24, -0.18], [0.25, -0.2], [0.27, 0.12], [-0.05, -0.25], [0.1, 0.24]] as Array<[number, number]>) mesh(crumb, clayDark, G.x + dx, 0.004, G.z + dz, dx * 9, dz * 7);
+  colliders.push(boxFromBounds([G.x - G.w / 2, 0, G.z - G.d / 2], [G.x + G.w / 2, G.h + 0.012, G.z + G.d / 2], { tag: 'grill', surface: 'concrete' }));
+
+  // The dented spray can on its side (red body, a white band, a black cap and nozzle) with a damp ring of residue.
+  const S = LAB.sprayCan;
+  const can = new THREE.Group();
+  can.position.set(S.x, 0.028, S.z);
+  can.rotation.y = S.yaw;
+  const red = kit.surface({ color: 0x9a2a22, roughness: 0.4, metalness: 0.4 });
+  const white = kit.surface({ color: 0xd8d4c8, roughness: 0.5 });
+  const black = kit.surface({ color: 0x1c1c1e, roughness: 0.6 });
+  const part = (geo: THREE.BufferGeometry, mat: THREE.Material, z: number, sx = 1): void => {
+    geos.push(geo);
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = Math.PI / 2;
+    m.position.z = z;
+    m.scale.x = sx;
+    m.castShadow = true;
+    can.add(m);
+    parts.push(m);
+  };
+  part(new THREE.CylinderGeometry(0.028, 0.028, 0.085, 16), red, -0.012, 0.92);
+  part(new THREE.CylinderGeometry(0.0285, 0.0285, 0.03, 16), white, 0.045, 0.92);
+  part(new THREE.CylinderGeometry(0.022, 0.028, 0.012, 16), red, 0.066);
+  part(new THREE.CylinderGeometry(0.008, 0.01, 0.014, 10), black, 0.079);
+  root.add(can);
+  const damp = kit.track(new THREE.MeshStandardMaterial({ color: 0x2c3326, roughness: 0.35, transparent: true, opacity: 0.45, depthWrite: false }));
+  const dampGeo = new THREE.CircleGeometry(0.07, 16);
+  dampGeo.rotateX(-Math.PI / 2);
+  const d = mesh(dampGeo, damp, S.x + Math.sin(S.yaw) * 0.1, 0.0012, S.z + Math.cos(S.yaw) * 0.1, 0, 0, 0, false);
+  d.scale.set(1.3, 1, 0.8);
+  d.castShadow = false;
+
+  geos.push(...mergeStaticMeshes(root, parts, 'hazard_props').geos);
+  const pad = LAB.heatPad;
+  return {
+    heatZones: [
+      {
+        id: 'grill_heat',
+        min: [G.x - G.w / 2 - pad, 0, G.z - G.d / 2 - pad],
+        max: [G.x + G.w / 2 + pad, LAB.heatTop, G.z + G.d / 2 + pad],
+        cue: { min: [G.x - G.w / 2 + 0.03, G.h, G.z - G.d / 2 + 0.03], max: [G.x + G.w / 2 - 0.03, G.h + 0.02, G.z + G.d / 2 - 0.03] },
+      },
+    ],
+    smokeVolumes: [{ id: 'grill_smoke', pos: [...LAB.smoke.pos], radii: [...LAB.smoke.radii] }],
+    gasClouds: [{ id: 'lab_gas', pos: [...LAB.gas.pos], radius: LAB.gas.radius, life: Infinity, standing: true, source: 'region' }],
+  };
+}
 
 export const stealthLabCat: RegionModule = {
   id: 'stealth_lab_cat',

@@ -89,6 +89,9 @@ import { floorFootprint, type FootCollider } from './creatures/creatures';
 import { BALLS, shouldSlip, type BallKicker } from './balls/balls';
 import { SwingCordView } from './swingCordView';
 import { ThreadLineView } from './threadLineView';
+import { HazardSystem } from './hazards/hazardSystem';
+import { HazardView, hazardPin } from './hazards/hazardView';
+import type { GasCloudSpec } from '../systems/hazards';
 import { equippedGadget } from '../meta/save';
 import type { SwingCord } from '../systems/swing';
 
@@ -399,6 +402,9 @@ export class RegionRuntime {
   private cordRoot: THREE.Object3D | null = null;
   /** P3-017: the region's Thread-Line hooks and zip lines drawn, plus the line in flight. */
   private threadView: ThreadLineView | null = null;
+  /** P3-007: the region's hazard volumes (gas clouds, heat zones, smoke) on the sim step, and their drawing (under the region root). */
+  private hazards: HazardSystem | null = null;
+  private hazardView: HazardView | null = null;
   /** P2-172: prop ids a mission holds in the mouth (no Drop at will), see `holdCarry`. */
   private heldCarry = new Set<string>();
 
@@ -827,6 +833,24 @@ export class RegionRuntime {
       this.threadView = new ThreadLineView(built.hooks ?? [], built.zipLines ?? []);
       built.root.add(this.threadView.object);
     }
+    // P3-007: gas, heat and smoke. The drawing is built now (the load's warm up compiles it) when the region has any, or says
+    // a script will spray gas here (`gasReady`).
+    this.hazardView?.dispose();
+    this.hazardView = null;
+    const hazards = new HazardSystem(built, {
+      bus: this.game.bus,
+      rat: () => {
+        const p = this.player?.snapshot();
+        return p ? { pos: p.pos, stamina: p.stamina, knockedOut: p.knockedOut } : null;
+      },
+      setBreath: (hold) => {
+        if (this.player) this.player.breathHold = hold;
+      },
+      cough: (radius) => this.player?.cough(radius),
+      actors: () => this.pups?.views() ?? [],
+    });
+    this.hazards = hazards;
+    if (hazards.any || built.gasReady) this.hazardView = new HazardView(built.root, hazards, built.groundY ?? 0);
     const ctx: VerbContext = {
       bus: this.game.bus,
       climbables: built.climbables ?? [],
@@ -949,6 +973,8 @@ export class RegionRuntime {
       if (this.player && !this.player.snapshot().knockedOut && stepHealth(this.health, dt)) this.game.bus.emit('player:heal', { pips: this.health.pips, max: this.health.max });
       this.escort?.step(dt);
       this.pups?.step(dt);
+      // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
+      hazards.step(dt);
       this.stepWater();
       if (this.pendingAim) {
         const a0 = performance.now();
@@ -1080,6 +1106,8 @@ export class RegionRuntime {
         player: () => this.playerView(),
         light: () => this.lightSampler.level,
         occluded: this.occluder(),
+        // P3-007: smoke cover: sight through grill smoke counts x0.25.
+        smoke: (from, to) => this.hazards?.sight(from, to) ?? 1,
         masking: () => this.noiseWindows?.zonesNow() ?? built.masking ?? [],
         searchSpots: () => spots,
         addLight: (src) => this.addLight(src),
@@ -1128,6 +1156,7 @@ export class RegionRuntime {
       player: () => this.catPlayerView(),
       light: () => this.lightSampler.level,
       occluded: this.occluder(),
+      smoke: (from, to) => this.hazards?.sight(from, to) ?? 1,
       masking: () => built.masking ?? [],
     });
     this.cats = cats;
@@ -1474,6 +1503,25 @@ export class RegionRuntime {
     fillHealth(this.health);
   }
 
+  /**
+   * P3-007 gas spawn API (mission scripts through `MissionScriptHost.spawnGas`, the exterminator's sprayer, debug): a cloud at
+   * `pos`, radius 0.6 to 1.2 m, drift up to 0.3 m/s, life 12 to 20 s. Returns its id (null with no region loaded). A region
+   * without hazards builds the haze now (a one off compile; regions that expect gas set `BuiltRegion.gasReady`).
+   */
+  spawnGas(spec: GasCloudSpec): string | null {
+    const h = this.hazards;
+    const built = this.built;
+    if (!h || !built) return null;
+    const id = h.spawnGas(spec);
+    if (!this.hazardView) this.hazardView = new HazardView(built.root, h, built.groundY ?? 0);
+    return id;
+  }
+
+  /** P3-007: takes a gas cloud out (a script's clean up). */
+  removeGas(id: string): boolean {
+    return this.hazards?.removeGas(id) ?? false;
+  }
+
   /** P3-006: the rat's health now, for the HUD and `state().player.health`. */
   healthFacts(): { pips: number; max: number; fight: boolean; invulnerable: number; sinceHit: number; lastSource: string | null } {
     const h = this.health;
@@ -1667,6 +1715,8 @@ export class RegionRuntime {
 
   private teardownPhysics(): void {
     this.cutsceneAim = null;
+    this.hazards = null;
+    if (this.player) this.player.breathHold = false;
     this.hideNavHelper();
     this.guards?.dispose();
     this.guards = null;
@@ -3043,6 +3093,22 @@ export class RegionRuntime {
       this.player.object.updateMatrixWorld(true);
       this.player.model.mesh.getWorldScale(v);
       return { x: +v.x.toFixed(5), y: +v.y.toFixed(5), z: +v.z.toFixed(5) };
+    }
+    if (cmd === 'hazards') {
+      // P3-007: the hazard volumes: gas clouds (pos, radius, strength, age, life, drift), heat zones, smoke volumes, the rat
+      // (which cloud, zone, smoke it is in, breath held, out of breath, cough and heat clocks), counters and the drawing.
+      // Staging (never whitelisted for the autopilot): `{spawn: GasCloudSpec}` sprays a cloud through the spawn API, `{remove:
+      // id}`, `{clear: true}` every cloud, `{smoke: false|true}` the smoke volumes off or on (the AI's eyes and the drawing),
+      // `{draw: false|true}` hides or shows the drawing only (a same page GPU A/B).
+      const h = this.hazards;
+      if (!h) return { none: true };
+      let spawned: string | null = null;
+      if (a['spawn'] && typeof a['spawn'] === 'object') spawned = this.spawnGas({ source: 'debug', ...(a['spawn'] as GasCloudSpec) });
+      if (typeof a['remove'] === 'string') h.removeGas(a['remove']);
+      if (a['clear'] === true) for (const c of [...h.clouds]) h.removeGas(c.id);
+      if (typeof a['smoke'] === 'boolean') h.smokeOn = a['smoke'];
+      if (typeof a['draw'] === 'boolean') hazardPin.on = a['draw'];
+      return { region: this.regionId, ...h.info(), ...(spawned ? { spawned } : {}), view: this.hazardView ? { ...this.hazardView.drawn, on: hazardPin.on } : null };
     }
     if (cmd === 'damage') {
       // P3-006: staged damage through the real damage API (`player:damage` on the bus): {n (default 1), source (default debug)}.
