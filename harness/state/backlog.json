@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T20:34:25.405Z",
+  "updated": "2026-10-20T20:34:37.644Z",
   "phases": [
     {
       "id": "P0",
@@ -9341,7 +9341,7 @@
     },
     {
       "id": "P3-044",
-      "phase": "P3",
+      "phase": "P7",
       "title": "Rare: released tex_red_lacquer re-uploaded after dispose under heavy GPU load",
       "desc": "From P3-040: in the pre-fix run at the heaviest load, 2 of 10 region_travel runs failed with '+1 tex_red_lacquer 0x0', a released registry texture (ImageBitmap closed) uploaded again. Not seen in 26 later runs. region_travel now prints 'uploads after dispose [...]' naming who uploaded it. If it recurs, fix the holder. Also make deepDispose skip the cached PMREM env textures explicitly.",
       "accept": [
@@ -9349,11 +9349,13 @@
       ],
       "deps": [],
       "agent": "builder",
-      "priority": 2,
+      "priority": 3,
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Moved to P7 (2026-10-21): not seen in 26 runs after P3-040, and region_travel now names any re-upload holder. Sweeps and gates run region_travel; if it fails there with 'uploads after dispose', bring this back as priority 1. Avoids a 20-run load test now (Anmol asked about too many shells)."
+      ],
       "created": "2026-10-20T19:39:06.331Z"
     }
   ]

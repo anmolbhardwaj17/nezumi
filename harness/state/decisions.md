@@ -1062,3 +1062,5 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - 2026-10-21 P3-042: the loading screen's fade out never blocks the pause (only phases in and up do). Why: the game already runs under the fade, and an Escape there was swallowed.
 
 - 2026-10-21 P3-043: region ambience placeholders are made in the build hook, not at a voice start. Load evidence comes from re-timing the same deterministic stem piece, and from the frame's audio share for audio_music_audible; atmosphere_frames excuses one lone frame over 40 ms after the first 10 and logs it. Why: wall ms under load cannot tell a preempted thread from real work.
+
+- 2026-10-21 P3-044 moved to P7: the rare tex_red_lacquer re-upload was not seen in 26 runs after P3-040; sweeps and gates will catch it with the new named failure. Why: a 20-run load test now costs a lot of machine time for a case with no repro.
