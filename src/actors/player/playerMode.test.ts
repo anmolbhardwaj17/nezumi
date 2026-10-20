@@ -142,3 +142,19 @@ describe('player mode: totality', () => {
     }
   });
 });
+
+describe('player mode: swing (P2-063)', () => {
+  it('a cord touched in the air is grabbed (after a climbable, before a ledge or a landing), never from the ground', () => {
+    expect(step('air', { swingEntry: true })).toBe('swing:swing_grab');
+    expect(step('air', { swingEntry: true, ledge: true, grounded: true })).toBe('swing:swing_grab');
+    expect(step('air', { swingEntry: true, climbEntry: true })).toBe('climb:climb_start');
+    expect(step('ground', { grounded: true, swingEntry: true })).toBe('ground:stay');
+  });
+  it('swinging: a jump lets go with the swing, sneak at the bottom drops, else it holds on', () => {
+    expect(step('swing', {})).toBe('swing:stay');
+    expect(step('swing', { grounded: true })).toBe('swing:stay');
+    expect(step('swing', { jumpPressed: true })).toBe('air:swing_jump');
+    expect(step('swing', { swingDrop: true })).toBe('air:swing_drop');
+    expect(step('swing', { jumpPressed: true, swingDrop: true })).toBe('air:swing_jump');
+  });
+});

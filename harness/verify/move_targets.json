@@ -1233,14 +1233,14 @@
    "line": "Cord swing",
    "target": "from hanging still to a 65 degree (+-5) arc within 3.0 s",
    "station": "cord",
-   "measure": null,
+   "measure": "cord_arc",
    "unit": "deg",
    "range": [
     60,
     70
    ],
-   "note": "needs the cord swing",
-   "enforced": false
+   "note": "P2-063: hanging still on the course cord (a stage), the stick pumping along the swing for 3.0 s: the most arc reached (deg, from the swing's energy). detail.swing.<preset>.arc has the time to 60 degrees",
+   "enforced": true
   },
   {
    "id": "cord_release_land",
@@ -1249,14 +1249,86 @@
    "line": "Cord swing",
    "target": "released at the forward peak lands 1.2 to 2.0 m from the pivot",
    "station": "cord",
-   "measure": null,
+   "measure": "cord_release_land",
    "unit": "m",
    "range": [
     1.2,
     2
    ],
-   "note": "needs the cord swing",
-   "enforced": false
+   "note": "P2-063: pumped to the full arc (3.5 s), jump pressed on the step the swing turns back at the forward peak, the stick let go: the landing feet's x from the pivot (along the swing). A release past 40 degrees throws as from 40 (MOVE.swing.releaseCap)",
+   "enforced": true
+  },
+  {
+   "id": "cord_decay",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Cord swing",
+   "target": "decays to 20 degrees in 4 s without input",
+   "station": "cord",
+   "measure": "cord_decay",
+   "unit": "deg",
+   "range": [
+    17,
+    23
+   ],
+   "note": "P2-063: the cord_arc run, the stick let go at 3.0 s: the arc 4.0 s later",
+   "enforced": true
+  },
+  {
+   "id": "cord_climb_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Cord swing",
+   "target": "climb the cord 0.4 m/s",
+   "station": "cord",
+   "measure": "cord_climb_speed",
+   "unit": "m/s",
+   "range": [
+    0.37,
+    0.43
+   ],
+   "note": "P2-063: sprint held climbs up the cord (sneak down), from a grip of 0.45 m for 0.5 s",
+   "enforced": true
+  },
+  {
+   "id": "cord_grab",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Cord swing",
+   "target": "grab by touching the cord in the air within 0.08 m",
+   "station": "cord",
+   "measure": "cord_grab",
+   "expect": true,
+   "note": "P2-063: a sprint off deck A and a full jump 0.1 m short of its edge is caught on the cord (mode swing, reason swing_grab)",
+   "enforced": true
+  },
+  {
+   "id": "cord_double_jump",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Cord swing",
+   "target": "jump releases and restores the double jump",
+   "station": "cord",
+   "measure": "cord_double_jump",
+   "expect": true,
+   "note": "P2-063: the cord_release_land run: one double jump left on the first air step after the release",
+   "enforced": true
+  },
+  {
+   "id": "noise_cord_creak",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "cord creak 0.5 m",
+   "station": "cord",
+   "measure": "noise_cord_creak",
+   "unit": "m",
+   "range": [
+    0.45,
+    0.55
+   ],
+   "note": "P2-063: the creak on the grab (kind climb, no surface: the knot on the beam); it also creaks at every turn of an arc over 15 degrees",
+   "enforced": true
   },
   {
    "id": "slide_speed",

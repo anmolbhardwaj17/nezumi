@@ -102,6 +102,36 @@ export const MOVE = {
     wobbleHz: 0.9,
     leanTau: 0.15,
   },
+  /**
+   * Cord swing (P2-063, TECH.md "Traversal", Cord swing; the same in every preset). The rat is a pendulum hanging from
+   * the cord's pivot (`actors/player/swing.ts`): its swing gravity `g` (m/s2, half the fall gravity: a 0.6 m cord swings
+   * once in about 1.05 s), the pendulum length is the grip (pivot to paws) plus `bodyDrop` (the hanging body's middle).
+   * Taken in the air when the body touches the cord within `grab` m; the paws hold between `dMin` from the pivot and
+   * `endKeep` from the cord's end (the hind feet hold it lower down), eased onto the cord in `catch` s. Forward or back on
+   * the stick along the swing pushes `pump` m/s2 while it agrees with the swing (or from still), up to an arc of `maxArc`;
+   * `damp` (1/s) takes a 65 degree arc to 20 in 4 s with no input. Sprint climbs up the cord, sneak down (`climb` m/s);
+   * sneak held at the bottom for `dropHold` s lets go. Jump lets go with the swing's velocity plus `releaseUp` m/s up; a
+   * release higher than `releaseCap` rad on a side throws as from that angle (a press at the peak still flies across).
+   * The cord is locked `lock` s after a release. A creak (`MOVE_NOISE.cordCreak`) on the grab and at every turn of an arc
+   * over `creakArc` rad. The rat gets the swing's velocity from the run it grabbed with (along the swing).
+   */
+  swing: {
+    g: 20,
+    grab: 0.08,
+    dMin: 0.12,
+    endKeep: 0.1,
+    bodyDrop: 0.06,
+    catch: 0.1,
+    pump: 3.1,
+    maxArc: (65 * Math.PI) / 180,
+    damp: 0.575,
+    climb: 0.4,
+    dropHold: 0.3,
+    releaseUp: 1.0,
+    releaseCap: (40 * Math.PI) / 180,
+    lock: 0.35,
+    creakArc: (15 * Math.PI) / 180,
+  },
   /** `state().player.speedFx` (0 to 1): 0 at `from` m/s, 1 at `full` m/s and above, eased with `tau` s. */
   speedFx: { from: 1.4, full: 2.2, tau: 0.12 },
 } as const;

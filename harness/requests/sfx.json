@@ -3812,6 +3812,19 @@
       "created": "2026-10-20T03:36:12.094Z",
       "batch": "B-sfx-storm-drains",
       "promptAt": "2026-10-20T05:02:46.184Z"
+    },
+    {
+      "id": "sfx_rat_cord_creak",
+      "desc": "a thin rope or cord creaking where it is knotted to a beam as a small weight swings on it, short dry fibre creak, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P2-063"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T06:23:57.105Z"
     }
   ]
 }

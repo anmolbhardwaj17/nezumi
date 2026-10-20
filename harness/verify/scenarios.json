@@ -11176,6 +11176,136 @@
     }
    ],
    "_note": "P3-006: the debug mission TEST at cp1; three hits through the damage API (region('damage') emits player:damage) take 3 pips to 0 (HUD pips row beside the rat: shots health_pips_3 in a fight, health_pips_2, health_pips_1), a hit inside the invulnerable window takes nothing, the rat flinches; the last pip knocks it out (cause health) and the caught flow brings it back to cp1 with full pips within 2 s of the hit, toast 'Knocked out' read from the hud:toast event (shot health_knockout_toast)."
+  },
+  {
+   "name": "move_seq_swing",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "swing",
+     "station": "cord",
+     "frames": 6,
+     "every": 150,
+     "start": 50,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "eval": "window.__nezumi.debug.region('swing', {cord: 'course_cord', theta: -62, omega: 0, yaw: Math.PI / 2})"
+      },
+      {
+       "at": 560,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 760,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-063 cord swing on Weighty at the move_course cord (0.6 m from the 1.5 m beam, 1.8 m gap): the rat is staged on the cord at the back of a 62 degree swing (setup, `region('swing')`), swings through the bottom to the forward peak (about 52 degrees, 0.57 s) and jumps there (the press at 0.56 s): the release throws it forward and up toward deck B. 6 frames every 150 ms of sim from 0.05 s (seq_swing_<pose>_<n>): 1 to 4 the swing (the cord straight from the beam to the front paws and bent there down the body, the body turned with the cord), 5 the release, 6 the flight; nothing in the cord, the cord never through the head."
+  },
+  {
+   "name": "move_seq_swing_close",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "swing_close",
+     "station": "cord",
+     "frames": 6,
+     "every": 150,
+     "start": 50,
+     "poses": [
+      "close_side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "eval": "window.__nezumi.debug.region('swing', {cord: 'course_cord', theta: -62, omega: 0, yaw: Math.PI / 2})"
+      },
+      {
+       "at": 560,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 760,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-063 the move_seq_swing run close up (cord_close_side from the north, cord_close_three_quarter from behind deck A): seq_swing_close_<pose>_<n>, the grip: the cord straight down from the beam to between the front paws, bent there and running down the belly to the hind feet, the snout clear of it."
   }
  ]
 }

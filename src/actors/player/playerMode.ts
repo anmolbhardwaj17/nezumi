@@ -12,10 +12,11 @@
  *  - gnaw:    sat up, chewing a gnawable (held)
  *  - hide:    tucked into a hide spot (hidden to the guards until the player moves or acts)
  *  - balance: on a balance line (a wire, rope, chopstick or pipe, P2-061), driven along it, never falling off
+ *  - swing:   hanging from a cord (P2-063), a pendulum pumped with the stick; jump lets go
  */
-export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide' | 'balance';
+export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide' | 'balance' | 'swing';
 
-export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide', 'balance'];
+export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide', 'balance', 'swing'];
 
 export interface ModeSense {
   /** Standing on something (with coyote time already folded in by the caller). */
@@ -58,6 +59,10 @@ export interface ModeSense {
   balanceOff: boolean;
   /** balance: walked off an end of the line. */
   balanceEnd: boolean;
+  /** air: the body touches a swing cord (P2-063). */
+  swingEntry: boolean;
+  /** swing: sneak held at the bottom of the cord long enough: let go without a jump. */
+  swingDrop: boolean;
 }
 
 export type ModeReason =
@@ -93,7 +98,11 @@ export type ModeReason =
   /** P2-061: onto a balance line (walked or landed), off its end, or stepped off it sideways. */
   | 'balance_on'
   | 'balance_end'
-  | 'balance_off';
+  | 'balance_off'
+  /** P2-063: a cord grabbed in the air, a jump off it (the swing's velocity) and letting go at its bottom. */
+  | 'swing_grab'
+  | 'swing_jump'
+  | 'swing_drop';
 
 export interface ModeResult {
   mode: PlayerMode;
@@ -123,6 +132,8 @@ export const noSense = (): ModeSense => ({
   balanceEntry: false,
   balanceOff: false,
   balanceEnd: false,
+  swingEntry: false,
+  swingDrop: false,
 });
 
 const to = (mode: PlayerMode, reason: ModeReason): ModeResult => ({ mode, reason });
@@ -141,6 +152,7 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       return to('ground', 'stay');
     case 'air':
       if (s.climbEntry) return to('climb', 'climb_start');
+      if (s.swingEntry) return to('swing', 'swing_grab');
       if (s.ledge) return to('hang', 'grab_ledge');
       if (s.balanceEntry) return to('balance', 'balance_on');
       if (s.grounded) return to('ground', 'land');
@@ -170,6 +182,10 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.balanceOff) return to('air', 'balance_off');
       if (s.balanceEnd) return to('ground', 'balance_end');
       return to('balance', 'stay');
+    case 'swing':
+      if (s.jumpPressed) return to('air', 'swing_jump');
+      if (s.swingDrop) return to('air', 'swing_drop');
+      return to('swing', 'stay');
     case 'gnaw':
       if (!s.gnawHeld || !s.gnawTarget) return to('ground', 'gnaw_end');
       if (!s.grounded) return to('air', 'fall');

@@ -90,9 +90,9 @@ describe('move_targets.json', () => {
     const lines = new Set(feel.map((r) => r.line));
     for (const l of TECH_LINES) expect(lines.has(l), l).toBe(true);
     for (const r of feel) expect(TECH_LINES, `${r.id} line "${r.line}"`).toContain(r.line);
-    expect(feel).toHaveLength(137); // P3-002 wall_kick_single and noise_wall_kick, P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows, P2-127 tail_fall_angle, P2-109 shimmy_speed, P2-061 ten balance rows (attempt 2: balance_sprint_tail_pitch), P2-062 twelve climb rows, P2-065 ten stealth rows (roll and hard landing noise, skid stop and turn, climb radius and pace, squeak, look up meter, time and head pitch)
+    expect(feel).toHaveLength(142); // P2-063 five cord rows (decay, climb speed, grab, double jump, creak noise), P3-002 wall_kick_single and noise_wall_kick, P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows, P2-127 tail_fall_angle, P2-109 shimmy_speed, P2-061 ten balance rows (attempt 2: balance_sprint_tail_pitch), P2-062 twelve climb rows, P2-065 ten stealth rows (roll and hard landing noise, skid stop and turn, climb radius and pace, squeak, look up meter, time and head pitch)
     // P2-101 merged the 151 preset rows (TECH.md "Movement presets") into rows.
-    expect(targets.rows).toHaveLength(288);
+    expect(targets.rows).toHaveLength(293);
   });
 
   it('has preset rows for every TECH.md "Movement presets" line, for every preset, and nothing else', () => {

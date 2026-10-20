@@ -1120,6 +1120,149 @@ await measure('climb', async () => {
   }
 });
 
+// ---- Cord swing (P2-063, TECH.md "Traversal", Cord swing): the 0.6 m cord from the 1.5 m beam over the 1.8 m gap. Built
+// and tuned on Weighty (the default, its numbers are the rows); Balanced and Snappy run the same and are reported in
+// detail.swing. The arc, decay, climb and release runs start hanging on the cord (`region('swing', {cord})`: a stage, like a
+// respawn); the pump is the stick along the swing (forward while it swings forward, back while it swings back), read
+// from the read only `region('swing')` each step. The grab run jumps at the cord from deck A with debug input only.
+const CORD_ID = 'course_cord';
+const swingNow = () => D.region('swing').swing;
+/** Respawn on deck A, settle, then hang on the cord (`stage`), start the probe and call `each(swing, player, t)` before every step. */
+async function swingRun(stage, each, end, o = {}) {
+  release();
+  clearInput();
+  D.timeScale(o.scale ?? 4);
+  if (!D.respawn('s_cord')) throw new Error('no anchor s_cord');
+  await holdAt(hold().t + 0.3);
+  if (stage) D.region('swing', { cord: CORD_ID, yaw: Math.PI / 2, ...stage });
+  await holdAt(hold().t + DT);
+  const t0 = hold().t;
+  D.region('moveMetrics', { start: true });
+  while (hold().t < t0 + end - 1e-9) {
+    if (each(swingNow(), player(), hold().t - t0)) break;
+    await holdAt(hold().t + DT);
+  }
+  const r = D.region('moveMetrics', { stop: true });
+  clearInput();
+  release();
+  return r;
+}
+/** The stick that pumps: along the swing's way (forward from still). */
+const pumpStick = (sw) => D.input('move', stickToward([Math.abs(sw.omega) < 0.05 ? 1 : Math.sign(sw.omega), 0]));
+async function swingRows(O, det) {
+  // From hanging still: pump for 3.0 s, the arc reached; then let go of the stick for 4.0 s, the arc left.
+  let reach60 = null;
+  let arc3 = null;
+  let arcLeft = null;
+  const trace = [];
+  await swingRun({ theta: 0, omega: 0 }, (sw, p, t) => {
+    if (!sw) return true;
+    if (t <= 3.0 + DT / 2) {
+      if (reach60 === null && sw.arc >= 60) reach60 = t;
+      arc3 = Math.max(arc3 ?? 0, sw.arc);
+      pumpStick(sw);
+    } else D.input('move', [0, 0]);
+    // The arc every 0.5 s (30 steps).
+    if (Math.round(t / DT) % 30 === 0) trace.push([r4(t), r4(sw.arc)]);
+    if (t >= 7.0 - DT / 2) {
+      arcLeft = sw.arc;
+      return true;
+    }
+    return false;
+  }, 7.2);
+  O.cord_arc = arc3;
+  O.cord_decay = arcLeft;
+  det.arc = { reach60: r4(reach60), at3s: r4(arc3), after4s: r4(arcLeft), trace };
+  // The release: pump to the full arc (3.5 s), then jump at the forward peak (the swing turning back) with the stick let go;
+  // where the feet land, measured from the pivot along the swing (+x). The double jump is there after the release.
+  let pressed = null;
+  let lastW = 0;
+  let airJ = null;
+  let at = null;
+  const rl = await swingRun({ theta: 0, omega: 0 }, (sw, p, t) => {
+    if (pressed === null) {
+      if (!sw) return true;
+      if (t < 3.5) {
+        pumpStick(sw);
+        lastW = sw.omega;
+        return false;
+      }
+      if (lastW > 0 && sw.omega <= 0 && sw.theta > 0) {
+        D.input('move', [0, 0]);
+        D.input('jump', true);
+        pressed = t;
+        at = { theta: sw.theta, arc: sw.arc };
+        return false;
+      }
+      pumpStick(sw);
+      lastW = sw.omega;
+      return false;
+    }
+    if (airJ === null && p.mode === 'air') airJ = p.airJumps;
+    if (t > pressed + 0.15) D.input('jump', false);
+    return p.mode === 'ground' && p.grounded;
+  }, 6.0);
+  const off = rl.modes.find((m) => m.reason === 'swing_jump');
+  const land = off ? rl.samples.find((x) => x.t > off.t && x.grounded) : null;
+  const PIVOT_X = 3.4;
+  O.cord_release_land = land ? land.feet[0] - PIVOT_X : null;
+  O.cord_double_jump = off ? airJ === 1 : null;
+  const s0 = off ? rl.samples.filter((x) => x.t < off.t - 1e-6).pop() : null;
+  const a1 = off ? rl.samples.find((x) => x.t > off.t + 1e-6) : null;
+  det.release = { at: at ? { theta: r4(at.theta), arc: r4(at.arc) } : null, from: s0 ? s0.feet.map(r4) : null, vel: a1 ? a1.vel.map(r4) : null, land: land ? land.feet.map(r4) : null, kind: rl.summary.landings.map((l) => l.kind), modes: rl.modes.map((m) => `${r4(m.t - rl.t0)} ${m.to}:${m.reason}`) };
+  // Climbing the cord: sprint held from a grip of 0.45 m for 0.5 s.
+  let d0 = null;
+  let d1 = null;
+  await swingRun({ theta: 0, omega: 0, d: 0.45 }, (sw, p, t) => {
+    if (!sw) return true;
+    if (d0 === null) {
+      d0 = sw.d;
+      D.input('sprint', true);
+    }
+    if (t >= 0.5 - DT / 2) {
+      d1 = sw.d;
+      return true;
+    }
+    return false;
+  }, 0.6);
+  O.cord_climb_speed = d0 !== null && d1 !== null ? (d0 - d1) / 0.5 : null;
+  // The grab: a sprint from deck A and a full jump 0.1 m short of its edge, at the cord; the creak on the grab.
+  let jumped = false;
+  const gr = await stepRun('s_cord', (p) => {
+    D.input('sprint', true);
+    D.input('move', [0, 1]);
+    if (!jumped && p.mode === 'ground' && p.pos[0] >= 2.7) {
+      D.input('jump', true);
+      jumped = true;
+    }
+    return p.mode === 'swing';
+  }, 2.0, { camera: false });
+  const g = gr.modes.find((m) => m.reason === 'swing_grab');
+  O.cord_grab = g !== undefined && g !== null;
+  const cr = g ? gr.noises.find((e) => e.kind === 'climb' && Math.abs(e.t - g.t) <= DT * 1.5) : null;
+  O.noise_cord_creak = cr ? cr.radius : null;
+  det.grab = { at: g ? r4(g.t - gr.t0) : null, feet: g ? (gr.samples.filter((x) => x.t < g.t - 1e-6).pop()?.feet ?? []).map(r4) : null, creak: cr ? r4(cr.radius) : null, swing: swingNow() };
+}
+const SWING_KEYS = ['cord_arc', 'cord_decay', 'cord_release_land', 'cord_double_jump', 'cord_climb_speed', 'cord_grab', 'noise_cord_creak'];
+await measure('swing', async () => {
+  const det = (detail.swing = { [DEFAULT_PRESET]: {} });
+  await swingRows(V, det[DEFAULT_PRESET]);
+  const rows = (O) => Object.fromEntries(SWING_KEYS.map((k) => [k, r4(O[k])]));
+  for (const name of ['weighty', 'balanced', 'snappy']) {
+    if (name === DEFAULT_PRESET) continue;
+    if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+    const O = {};
+    det[name] = {};
+    try {
+      await swingRows(O, det[name]);
+    } finally {
+      D.region('movePreset', { name: DEFAULT_PRESET });
+    }
+    det[name].rows = rows(O);
+  }
+  det[DEFAULT_PRESET].rows = rows(V);
+});
+
 // ---- Camera follow (P2-059, TECH.md "Camera (platformer follow)", Anmol 2026-10-09). No look input anywhere here but
 // the look nudge: the 90 degree offset is set with the debug aim (`cameraAim keep` moves only the target yaw, never the
 // move reference).

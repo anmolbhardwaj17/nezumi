@@ -7,6 +7,7 @@ import type { Interactable } from '../../systems/interact';
 import type { HideSpot } from '../../systems/hide';
 import type { PropWorld } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
+import type { SwingCord } from '../../systems/swing';
 import type { WaterSample } from '../../systems/water';
 
 /** Everything in the world the player verbs act on. Built by the region runtime from the built region. */
@@ -17,6 +18,8 @@ export interface VerbContext {
   poles?: readonly ClimbPole[];
   /** Balance lines (P2-061): the player steps their sway and runs along them. */
   balanceLines?: readonly BalanceLine[];
+  /** Swing cords (P2-063): grabbed in the air, pumped and let go of. A live list: a gadget may add one at run time. */
+  swingCords?: readonly SwingCord[];
   squeezeGaps: readonly SqueezeGap[];
   gnawables: readonly Gnawable[];
   /** Fixed interactables from the region (levers, delivery spots). Pickups come from `props`. */

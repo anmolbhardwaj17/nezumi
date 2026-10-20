@@ -6,6 +6,7 @@ import { bindClip, groundedAt, sampleClip } from './pose';
 import * as THREE from 'three';
 import { cordThroughPaws, noseToRump, probePose, propClearance } from './probe';
 import { BonePose, gaitToBones } from './rig';
+import { cordBelowPaws } from '../../player/swing';
 
 /** GAME.md "No interpenetration": limbs no deeper than 3 mm into the torso, paws no deeper than 2 mm under the floor. */
 const TORSO_MAX = 0.003;
@@ -119,6 +120,31 @@ describe('props stay clear of the head and body (P2-084)', () => {
       m.dispose();
       expect(problems, rows.join('\n')).toEqual([]);
       expect(minHead).toBeGreaterThanOrEqual(CORD_HEAD);
+    });
+  }
+
+  // P2-063: the game draws the held cord on down from the paws to the hind feet (`cordBelowPaws`): that part stays out of
+  // the trunk (with room: 2 mm) and off the head in every frame too.
+  for (const variant of ['haru', 'gonzo', 'kobu'] as const) {
+    it(`${variant}: the cord below the paws (to the hind feet) stays out of the trunk in 60 frames of the swing`, () => {
+      const m = new RatModel(variant);
+      const c = bindClip(CLIPS.swing, m.rigInfo);
+      const problems: string[] = [];
+      for (let k = 0; k < 60; k++) {
+        const t = (c.duration * k) / 59;
+        poseAt(m, 'swing', t);
+        m.object.updateMatrixWorld(true);
+        const at = (n: string): THREE.Vector3 => m.object.worldToLocal(m.bone(n).getWorldPosition(new THREE.Vector3()));
+        const paws = at('pawL').add(at('pawR')).multiplyScalar(0.5);
+        const toes = at('toesL').add(at('toesR')).multiplyScalar(0.5);
+        const lo = cordBelowPaws([paws.x, paws.y, paws.z], [toes.x, toes.y, toes.z], m.params.scale);
+        const a = m.object.localToWorld(new THREE.Vector3(...lo));
+        const r = propClearance(m, { kind: 'cord', a, b: m.object.localToWorld(paws.clone()), radius: 0.003 });
+        if (r.body < 0.002) problems.push(`t ${t.toFixed(2)}: lower cord ${(r.body * 1000).toFixed(1)} mm from the trunk`);
+        if (r.head < CORD_HEAD) problems.push(`t ${t.toFixed(2)}: lower cord ${(r.head * 1000).toFixed(1)} mm from the head`);
+      }
+      m.dispose();
+      expect(problems).toEqual([]);
     });
   }
 

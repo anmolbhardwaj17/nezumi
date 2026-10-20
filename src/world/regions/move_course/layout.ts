@@ -7,8 +7,9 @@
  *   middle (z 4 to 9):     ledges, wall kick chimney and single wall, balance lines, pole, broom, landing pads, gutter and rail
  *   north row (z 11 to 13): towel counter, spoon launcher, cord swing, guard look up shelf
  *
- * Stations whose move does not exist yet (cord, slide, launcher, wall kick, look up) are plain geometry; the balance
- * lines (P2-061) are `BuiltRegion.balanceLines`, the pole and the broom handle (P2-062) `BuiltRegion.poles`.
+ * Stations whose move does not exist yet (slide, launcher, look up) are plain geometry; the balance lines (P2-061) are
+ * `BuiltRegion.balanceLines`, the pole and the broom handle (P2-062) `BuiltRegion.poles`, the cord (P2-063)
+ * `BuiltRegion.swingCords`.
  */
 import type { ClimbPole } from '../../../systems/climb';
 
@@ -196,8 +197,12 @@ export const SLIDES = { angle: (25 * Math.PI) / 180, length: 2.0, top: 0.845, z0
 export const COUNTER = { x0: -1.6, x1: 0.4, z0: 12.2, z1: 12.9, h: 0.9, towel: { x: -1.0, half: 0.15 } } as const;
 export const SPOON = { x: 0.1, bowlZ: 11.78, handleZ: 11.42, fulcrumZ: 11.56 } as const;
 
-/** Cord swing: a 0.6 m cord hanging from a 1.5 m beam over a 1.8 m gap between two 0.6 m decks. */
-export const CORD = { deckA: { x0: 2.0, x1: 2.8 }, deckB: { x0: 4.6, x1: 5.4 }, z0: 12.4, z1: 13.0, deck: 0.6, pivot: [3.1, 1.5, 12.7] as Vec3, length: 0.6 } as const;
+/**
+ * Cord swing (P2-063): a 0.6 m cord hanging from a 1.5 m beam over a 1.8 m gap between two 0.6 m decks. The pivot is
+ * 0.6 m out from deck A, so deck B's near edge is 1.2 m past it (TECH.md: a release at the forward peak lands 1.2 to
+ * 2.0 m from the pivot); deck B runs on to 2.8 m past it, room for the landing roll.
+ */
+export const CORD = { deckA: { x0: 2.0, x1: 2.8 }, deckB: { x0: 4.6, x1: 6.2 }, z0: 12.4, z1: 13.0, deck: 0.6, pivot: [3.4, 1.5, 12.7] as Vec3, length: 0.6 } as const;
 
 /**
  * Guard look up (P2-065): a steel shelf with its top board at 2.1 m. The rat stands on the top board 6 cm in from its front
@@ -336,6 +341,10 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   // P2-062: the towel climb from behind one shoulder, and the pole and the broom handle close up: side on and a rear three
   // quarter view at 0.3 to 0.6 m up (the rat climbs the pole's -z side and the front of the broom's handle).
   towel_close_three_quarter: pose([COUNTER.towel.x + 0.34, 0.42, COUNTER.z0 - 0.5], [COUNTER.towel.x, 0.36, COUNTER.z0 - 0.03]),
+  // P2-063: the swing side on from the north (the beam's post is on the south side) and from a front three quarter (over
+  // the gap toward deck B), close enough to see the cord bend at the paws.
+  cord_close_side: pose([CORD.pivot[0] + 0.08, 1.06, CORD.pivot[2] + 0.78], [CORD.pivot[0] + 0.08, 1.03, CORD.pivot[2]]),
+  cord_close_three_quarter: pose([CORD.pivot[0] + 0.7, 1.22, CORD.pivot[2] + 0.75], [CORD.pivot[0] - 0.05, 1.03, CORD.pivot[2]]),
   pole_close_side: pose([POLE.x + 0.52, 0.46, POLE.z - 0.05], [POLE.x, 0.43, POLE.z - 0.04]),
   pole_close_three_quarter: pose([POLE.x + 0.3, 0.58, POLE.z - 0.42], [POLE.x, 0.44, POLE.z - 0.02]),
   broom_close_side: pose([BROOM.foot[0] + 0.6, 0.5, 6.98], [BROOM.foot[0], 0.44, 7.05]),
@@ -446,8 +455,8 @@ export const STATIONS: Station[] = [
     id: 'cord',
     what: 'hanging cord 0.6 m over a 1.8 m gap',
     anchor: { pos: [(CORD.deckA.x0 + CORD.deckA.x1) / 2, CORD.deck, CORD.pivot[2]], yaw: E },
-    side: pose([3.7, 0.95, 11.3], [3.7, 0.8, 12.7]),
-    three_quarter: pose([2.0, 1.05, 11.55], [3.2, 0.8, 12.7]),
+    side: pose([3.95, 1.05, 14.1], [3.95, 0.95, 12.7]),
+    three_quarter: pose([2.8, 1.25, 13.65], [3.75, 0.98, 12.7]),
   },
   {
     id: 'gutter',

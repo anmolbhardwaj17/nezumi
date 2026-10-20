@@ -85,6 +85,8 @@ import type { ClutterSet } from './clutter/clutterSet';
 import { clutterNoiseRadius } from '../systems/noise';
 import { floorFootprint, type FootCollider } from './creatures/creatures';
 import { BALLS, shouldSlip, type BallKicker } from './balls/balls';
+import { SwingCordView } from './swingCordView';
+import type { SwingCord } from '../systems/swing';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
 export type LoadProgress = (fraction: number, stage: string) => Promise<void> | void;
@@ -368,6 +370,9 @@ export class RegionRuntime {
   private liveInteractables: Interactable[] = [];
   /** P2-030: the region's gnawables plus the ones a mission added (`addGnawable`), the list the player reads. */
   private liveGnawables: Gnawable[] = [];
+  /** P2-063: the region's swing cords plus any made at run time (`addSwingCord`), the list the player reads, and their drawing. */
+  private liveSwingCords: SwingCord[] = [];
+  private cordView: SwingCordView | null = null;
   /** P2-172: prop ids a mission holds in the mouth (no Drop at will), see `holdCarry`. */
   private heldCarry = new Set<string>();
 
@@ -430,6 +435,22 @@ export class RegionRuntime {
     return () => {
       const k = list.indexOf(g);
       if (k >= 0) list.splice(k, 1);
+    };
+  }
+
+  /**
+   * P2-063 hook: a swing cord made at run time (a hook's line, P3-017) in the current region: the player can grab it and
+   * it is drawn. Returns the remover (a no-op once the region changed).
+   */
+  addSwingCord(c: SwingCord): () => void {
+    const list = this.liveSwingCords;
+    const view = this.cordView;
+    list.push(c);
+    view?.add(c);
+    return () => {
+      const k = list.indexOf(c);
+      if (k >= 0) list.splice(k, 1);
+      view?.remove(c.id);
     };
   }
 
@@ -751,11 +772,21 @@ export class RegionRuntime {
     this.liveInteractables = [...(built.interactables ?? [])];
     this.liveGnawables = [...(built.gnawables ?? [])];
     this.water = new WaterZones(built.water ?? []);
+    // P2-063: swing cords are drawn by the runtime (the held one bends at the rat's paws); the view lives under the region's
+    // root, so the region's dispose sweep frees it.
+    this.liveSwingCords = [...(built.swingCords ?? [])];
+    this.cordView?.dispose();
+    this.cordView = null;
+    if (this.liveSwingCords.length > 0) {
+      this.cordView = new SwingCordView(this.liveSwingCords);
+      built.root.add(this.cordView.object);
+    }
     const ctx: VerbContext = {
       bus: this.game.bus,
       climbables: built.climbables ?? [],
       poles: built.poles ?? [],
       balanceLines: built.balanceLines ?? [],
+      swingCords: this.liveSwingCords,
       squeezeGaps: built.squeezeGaps ?? [],
       gnawables: this.liveGnawables,
       interactables: this.liveInteractables,
@@ -1613,6 +1644,7 @@ export class RegionRuntime {
       const animDt = this.lastPoseSim < 0 ? 1 / 60 : Math.min(0.1, Math.max(0, onGrid((simTime - this.lastPoseSim) / this.game.loop.stepSec) * this.game.loop.stepSec));
       this.lastPoseSim = simTime;
       const feet = p.sync(alpha, animDt);
+      this.cordView?.update(animDt, p.cordGrip());
       lap?.('rat');
       this.escort?.sync(alpha, animDt);
       const now = performance.now();
@@ -3214,6 +3246,22 @@ export class RegionRuntime {
     if (cmd === 'noseStop') return this.player?.noseStop() ?? null;
     // Read only (P2-061): the balance line the rat is on, where along it, its speed, lean and the tail's side angle.
     if (cmd === 'balanceInfo') return this.player?.balanceInfo() ?? null;
+    if (cmd === 'swing') {
+      // P2-063: read the swing (the cord held, angle and arc in degrees, grip, plane heading) and the drawn cords; with
+      // `cord` it is a stage (setup, like a respawn): the rat hangs on that cord at `theta` (deg), `omega` (rad/s), grip
+      // `d` (m), plane heading `yaw` (rad).
+      if (typeof a['cord'] === 'string' && this.player) {
+        const c = this.liveSwingCords.find((x) => x.id === a['cord']);
+        if (!c) return { ok: false, error: `no swing cord ${String(a['cord'])}` };
+        const num = (k: string): number | undefined => (typeof a[k] === 'number' ? (a[k] as number) : undefined);
+        const th = num('theta');
+        const d = num('d');
+        const w = num('omega');
+        const y = num('yaw');
+        this.player.hangOnCord(c, { ...(th !== undefined ? { theta: (th * Math.PI) / 180 } : {}), ...(d !== undefined ? { d } : {}), ...(w !== undefined ? { omega: w } : {}), ...(y !== undefined ? { yaw: y } : {}) });
+      }
+      return { ok: true, swing: this.player?.swingInfo() ?? null, cords: this.cordView?.info() ?? [] };
+    }
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
     if (cmd === 'playerCosmetics' && this.player) {
       const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;

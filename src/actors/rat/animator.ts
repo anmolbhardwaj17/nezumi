@@ -61,6 +61,11 @@ export interface RatMotion {
    */
   vy?: number;
   fall?: number;
+  /**
+   * Hanging on a cord (P2-063): the `swing` clip's time (s, its 1.2 s pumping loop), set by the owner from the swing's
+   * phase (knees up at the forward peak, legs out behind at the back peak). Null or left out: the clip fades out.
+   */
+  swing?: number | null;
 }
 
 /** What the animator reads of the owner's body weight (P2-103, `BodyWeight` in src/actors/player/bodyWeight.ts). */
@@ -236,6 +241,8 @@ export class RatAnimator {
   private readonly target: RatPose = neutralPose();
   private first = true;
   private first2 = true;
+  /** The swing clip's last time (P2-063): held while it fades out. */
+  private swingT = 0;
   /** P2-109: the next update puts the body on the surface at once (a ledge grab: the paws slap onto the edge). */
   private surfaceSnap = false;
   /** P2-109: the next update lets go of the surface at once (a kick back off a ledge turns the rat round in one step). */
@@ -611,6 +618,13 @@ export class RatAnimator {
       const dur = this.clips.duration('crest');
       this.crestWeight = this.first2 ? cw : this.crestWeight + (cw - this.crestWeight) * Math.min(1, h * 14);
       this.clips.drive('crest', this.crestWeight, dur * Math.min(1, Math.max(0, crest ?? 1)));
+    }
+    // P2-063: hanging on a cord, the swing clip at the owner's time; it fades in and out with its own fades.
+    const swingT = m.swing ?? null;
+    if (swingT !== null || this.clips.weightOf('swing') > 0) {
+      if (swingT !== null) this.swingT = swingT;
+      if (this.first2) this.clips.drive('swing', swingT !== null ? 1 : 0, this.swingT);
+      else this.clips.driveToward('swing', swingT !== null ? 1 : 0, this.swingT, h, this.base);
     }
     this.first2 = false;
     if (snapS) this.surfaceSnap = false;

@@ -39,6 +39,8 @@ import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, 
 import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
 import { stepCarry, type WaterSample } from '../../systems/water';
 import { kickable, kickMotion, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
+import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
+import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -92,6 +94,8 @@ const SPLASH_STUN = 0.3;
  * rad/s (seeded side) as the hind end slides out.
  */
 const SLIP = { keep: 0.75, decel: 2.2, spin: 1.4 } as const;
+/** P2-063: on a cord the camera follows this share of the feet's way from the bottom of the swing's arc. */
+const SWING_CAM = { follow: 0.6 } as const;
 
 export interface PlayerSnapshot {
   pos: [number, number, number];
@@ -392,6 +396,18 @@ export class PlayerSystem {
   private balancing: BalanceState | null = null;
   private balanceStep: BalanceStep = { off: 0, end: false, turn: 0 };
   private balanceLock = 0;
+  /**
+   * P2-063 cord swing: the pendulum (`swing.ts`), the feet where the grab caught them and the catch ease (0..1), the swing
+   * angle and grip of the step before (the render interpolates the body's tilt between them), and whether the last step
+   * asked to let go at the bottom. `cordLock`: the cord just let go of, not taken again for `MOVE.swing.lock` s.
+   */
+  private swinging: { s: SwingState; from: Vec3Tuple; c: number; prevTheta: number; drop: boolean } | null = null;
+  private cordLock: { id: string; t: number } | null = null;
+  /** The drawn swing tilt (rad, + forward) and the swing clip's time (s), eased back to upright after a release. */
+  private swingPitch = 0;
+  private swingClipT = 0;
+  /** The held cord's grip for the cord view (world m, from the last drawn pose): paws, hind feet, or null. */
+  private gripNow: { id: string; paws: Vec3Tuple; feet: Vec3Tuple; d: number } | null = null;
   private gnawing: Gnawable | null = null;
   private readonly gnawProgress = new Map<string, GnawProgress>();
   private carried: Prop | null = null;
@@ -649,6 +665,10 @@ export class PlayerSystem {
     this.climbLock = Math.max(0, this.climbLock - dt);
     this.ledgeLock = Math.max(0, this.ledgeLock - dt);
     this.balanceLock = Math.max(0, this.balanceLock - dt);
+    if (this.cordLock) {
+      this.cordLock.t -= dt;
+      if (this.cordLock.t <= 0) this.cordLock = null;
+    }
     this.kickCtl = Math.max(0, this.kickCtl - dt);
     if (this.kickLock) {
       this.kickLock.t -= dt;
@@ -762,6 +782,15 @@ export class PlayerSystem {
       sense.balanceOff = this.balanceStep.off !== 0;
       sense.balanceEnd = this.balanceStep.end;
     }
+    // P2-063: a swing cord touched in the air (the body within `MOVE.swing.grab` of it) is grabbed; swinging, sneak held at
+    // the cord's bottom lets go, and a knock out drops the rat off it.
+    let cordHit: CordHit | null = null;
+    const cords = world?.swingCords ?? [];
+    if (this.mode === 'air' && cords.length > 0 && !stunned) {
+      cordHit = senseCord(cords, this.cordSensePoints(feet), MOVE.swing.grab, this.cordLock?.id ?? null);
+      sense.swingEntry = cordHit !== null;
+    }
+    if (this.mode === 'swing') sense.swingDrop = (this.swinging?.drop ?? true) || stunned;
     const facingVec = forwardOf(this.facing);
     // P3-002: a wall met in the air (flown into, or the stick pushing into it) opens the kick window; a press inside
     // it kicks off the wall (before the double jump). A press with a kickable wall close ahead along the flight is kept
@@ -833,12 +862,12 @@ export class PlayerSystem {
 
     if (stunned) {
       // Stunned on the floor: no verb, no jump; the rat only stays on the ground (or falls off it).
-      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = sense.balanceEntry = false;
+      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = sense.balanceEntry = sense.swingEntry = false;
     }
     if (this.gatherN > 0) sense.jumpPressed = false;
     let r = nextMode(this.mode, sense);
     r = this.gather(r, jumpPressed, stunned, dt);
-    if (r.mode !== this.mode || r.reason === 'double_jump' || r.reason === 'wall_kick') this.enter(r, { gnawTarget, climbTarget, poleHit, squeezeEntry, ledge, feet, balanceHit });
+    if (r.mode !== this.mode || r.reason === 'double_jump' || r.reason === 'wall_kick') this.enter(r, { gnawTarget, climbTarget, poleHit, squeezeEntry, ledge, feet, balanceHit, cordHit });
     // Jump buffer: a press kept from the air jumps on the landing frame itself (on the floor or on a balance line).
     const landed = (r.reason === 'land' && this.mode === 'ground') || (r.reason === 'balance_on' && this.mode === 'balance');
     if (landed && this.bufferT > 0 && this.stunT <= 0 && !this.knockedOut) {
@@ -908,6 +937,14 @@ export class PlayerSystem {
       case 'balance':
         this.runBalance(dt, held ? null : moveDir[0] !== 0 || moveDir[1] !== 0 ? moveDir : null, held ? 0 : mag, sprintActive);
         break;
+      case 'swing': {
+        // P2-063: the stick along the swing pumps it; sprint climbs up the cord, sneak down.
+        const fw = this.swinging ? swingForward(this.swinging.s.yaw) : ([0, 0] as [number, number]);
+        const pump = held ? 0 : (moveDir[0] * fw[0] + moveDir[1] * fw[1]) * mag;
+        const climb = held ? 0 : this.sneakWanted ? -1 : this.input.down('sprint') ? 1 : 0;
+        this.runSwing(dt, pump, climb);
+        break;
+      }
     }
 
     this.bufferT = Math.max(0, this.bufferT - dt);
@@ -1184,7 +1221,7 @@ export class PlayerSystem {
     this.animator.clips.play('flinch');
   }
 
-  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; poleHit?: { pole: ClimbPole; s: PoleState } | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple; balanceHit?: BalanceHit | null }): void {
+  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; poleHit?: { pole: ClimbPole; s: PoleState } | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple; balanceHit?: BalanceHit | null; cordHit?: CordHit | null }): void {
     const from = this.mode;
     const bus = this.ctx?.bus;
     const reach = this.reachLedge;
@@ -1211,8 +1248,8 @@ export class PlayerSystem {
     // Squeezing and hiding use the short capsule (the model shows it as a crawl pose, never a squash).
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason });
-    // The double jump comes back with support: landing, a ledge grab, a climb (not a jump off a wall).
-    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance') this.airJumps = 1;
+    // The double jump comes back with support: landing, a ledge grab, a climb, a cord (not a jump off a wall).
+    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance' || r.mode === 'swing') this.airJumps = 1;
     if (r.mode !== 'balance') {
       this.balancing = null;
       this.balanceStep = { off: 0, end: false, turn: 0 };
@@ -1488,6 +1525,13 @@ export class PlayerSystem {
         this.controller.setVerticalSpeed(0);
         this.coyote = COYOTE;
         break;
+      case 'swing_grab':
+        if (s.cordHit) this.grabCord(s.cordHit, s.feet);
+        break;
+      case 'swing_jump':
+      case 'swing_drop':
+        this.letGoCord(r.reason === 'swing_jump', s.feet);
+        break;
       case 'balance_off': {
         // The stick held across the line: a little hop off to that side (P2-061), the line locked for a moment.
         const side = offSide || 1;
@@ -1509,6 +1553,7 @@ export class PlayerSystem {
       default:
         break;
     }
+    if (this.mode !== 'swing') this.swinging = null;
   }
 
   /**
@@ -1606,6 +1651,182 @@ export class PlayerSystem {
     const back = -(dx * Math.sin(this.facing) + dz * Math.cos(this.facing));
     const sway = b?.line.sway ? b.line.sway.amp * Math.sin(b.line.sway.phase) : 0;
     return { line: b?.line.id ?? null, s: r(b?.s ?? 0), v: r(b?.v ?? 0), lean: r(((b?.lean ?? 0) * 180) / Math.PI), tailSide: r((Math.atan2(left, back) * 180) / Math.PI), sway: r(sway) };
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Cord swing (P2-063)
+
+  /** Where the body touches a cord from (world m): its middle, its chest and its head, as it flies. */
+  private cordSensePoints(feet: Vec3Tuple): Vec3Tuple[] {
+    const sc = this.model.params.scale;
+    const [fx, fz] = forwardOf(this.facing);
+    const at = (fwd: number, up: number): Vec3Tuple => [feet[0] + fx * fwd * sc, feet[1] + up * sc, feet[2] + fz * fwd * sc];
+    return [at(0, 0.045), at(0.07, 0.05), at(0.13, 0.05)];
+  }
+
+  /**
+   * P2-063: a cord touched in the air. The swing's plane is the way the rat flies (its facing when nearly still); the
+   * paws take the cord where it was touched (within the grip limits); the angle is where the body is from the pivot and
+   * the run along the plane becomes the swing's speed (capped at the full arc), so a running jump grabs a swing already
+   * going. The feet ease onto the cord in `MOVE.swing.catch` s. The cord creaks.
+   */
+  private grabCord(h: CordHit, feet: Vec3Tuple): void {
+    const S = MOVE.swing;
+    const sc = this.model.params.scale;
+    const v = Math.hypot(this.vel[0], this.vel[1]);
+    const yaw = v > 0.2 ? Math.atan2(this.vel[0], this.vel[1]) : this.facing;
+    const [fx, fz] = swingForward(yaw);
+    const [lo, hi] = gripRange(h.cord);
+    const d = Math.min(hi, Math.max(lo, h.s));
+    const p = h.cord.pivot;
+    const mid = [feet[0], feet[1] + 0.045 * sc, feet[2]];
+    const along = ((mid[0] as number) - p[0]) * fx + ((mid[2] as number) - p[2]) * fz;
+    const theta = Math.max(-S.maxArc, Math.min(S.maxArc, Math.atan2(along, Math.max(0.05, p[1] - (mid[1] as number)))));
+    const len = pendulumLength(d, sc);
+    let omega = (this.vel[0] * fx + this.vel[1] * fz) / len;
+    // No more than the full arc's energy from the run.
+    const arc = swingArc(theta, omega, len);
+    if (arc > S.maxArc) {
+      const room = Math.max(0, (2 * S.g * (Math.cos(theta) - Math.cos(S.maxArc))) / len);
+      omega = Math.sign(omega) * Math.sqrt(room);
+    }
+    this.swinging = { s: { cord: h.cord, yaw, theta, omega, d, scale: sc, dropT: 0 }, from: [...feet], c: 0, prevTheta: theta, drop: false };
+    this.facing = yaw;
+    this.turnRate = 0;
+    this.vel = [0, 0];
+    this.kick = [0, 0];
+    this.fallSpeed = 0;
+    this.flipT = 0;
+    this.animator.clips.stop('flip');
+    this.reachFor(null);
+    this.noseBack = this.noseBackPrev = this.drawnBack = 0;
+    this.creak();
+  }
+
+  /** The cord creaks (P2-065 "Other move noises": `MOVE_NOISE.cordCreak`, no surface: the knot on the beam). */
+  private creak(): void {
+    this.sfx('sfx_rat_cord_creak');
+    this.noise('climb', MOVE_NOISE.cordCreak * this.tuning.noiseMul);
+  }
+
+  /**
+   * Off the cord (P2-063): a jump throws with the swing's velocity plus `releaseUp` m/s up (`releaseVelocity`), the double
+   * jump there for later; letting go at the bottom drops with the swing's velocity. The cord is locked for a moment.
+   */
+  private letGoCord(jump: boolean, feet: Vec3Tuple): void {
+    const sw = this.swinging;
+    if (!sw) return;
+    const st = sw.s;
+    const v = jump ? releaseVelocity(st) : feetVelocity(st.yaw, st.theta, st.omega, st.d, st.scale);
+    this.vel = [v[0], v[2]];
+    this.controller.setVerticalSpeed(v[1]);
+    const h = Math.hypot(v[0], v[2]);
+    if (h > 0.2) this.facing = Math.atan2(v[0], v[2]);
+    this.kick = [0, 0];
+    this.takeoffSpeed = h;
+    this.takeoffY = feet[1];
+    this.jumpKind = jump ? 'other' : 'none';
+    this.jumpCut = false;
+    this.coyote = 0;
+    this.bufferT = 0;
+    this.fallSpeed = 0;
+    this.airSprint = false;
+    this.airJumps = 1;
+    this.cordLock = { id: st.cord.id, t: MOVE.swing.lock };
+    if (jump) {
+      this.sfx('sfx_rat_jump');
+      this.noise('jump', actionRadius('jump', st.cord.surface, this.tuning.noiseMul));
+    }
+  }
+
+  /**
+   * Swinging (P2-063): the pendulum steps with the pump and the climb (`stepSwing`), the feet are driven onto the arc (no
+   * gravity, like the climb), eased from the grab. A swing that would carry the body into a solid stops there and swings
+   * back. A turn at a peak with an arc worth it creaks.
+   */
+  private runSwing(dt: number, pump: number, climb: number): void {
+    const sw = this.swinging;
+    if (!sw) {
+      this.controller.step(dt, 0, 0);
+      return;
+    }
+    const st = sw.s;
+    const before = { theta: st.theta, omega: st.omega, d: st.d };
+    sw.prevTheta = st.theta;
+    const r = stepSwing(st, { pump, climb }, dt);
+    sw.drop = r.drop;
+    const p = st.cord.pivot;
+    const sc = st.scale;
+    const at = (theta: number, d: number): Vec3Tuple => {
+      const o = feetOffset(st.yaw, theta, d, sc);
+      return [p[0] + o[0], p[1] + o[1], p[2] + o[2]];
+    };
+    let target = at(st.theta, st.d);
+    if (sw.c >= 1) {
+      // The body's middle along the move: a solid in the way stops the swing (it bounces back a little).
+      const cur = this.controller.feetPosition();
+      const mx = target[0] - cur[0];
+      const my = target[1] - cur[1];
+      const mz = target[2] - cur[2];
+      const m = Math.hypot(mx, my, mz);
+      if (m > 1e-5) {
+        const hit = this.physics.raycastWorld({ x: cur[0], y: cur[1] + 0.045 * sc, z: cur[2] }, { x: mx / m, y: my / m, z: mz / m }, m + 0.03 * sc);
+        if (hit) {
+          st.theta = before.theta;
+          st.d = before.d;
+          st.omega = -0.3 * before.omega;
+          target = at(st.theta, st.d);
+        }
+      }
+    }
+    if (r.turned) this.creak();
+    sw.c = Math.min(1, sw.c + dt / MOVE.swing.catch);
+    const k = smooth(sw.c);
+    const f = sw.from;
+    this.controller.driveTo(f[0] + (target[0] - f[0]) * k, f[1] + (target[1] - f[1]) * k, f[2] + (target[2] - f[2]) * k);
+    this.facing = st.yaw;
+    this.turnRate = 0;
+    this.surface = st.cord.surface;
+  }
+
+  /**
+   * P2-063: hangs the rat on `cord` now, still or swinging (`theta`, `omega`, grip `d` from the pivot, plane heading
+   * `yaw`): a teleport like `place`, for a respawn onto a cord, a gadget's line made at run time and the debug stage.
+   */
+  hangOnCord(cord: SwingCord, o: { d?: number; theta?: number; omega?: number; yaw?: number } = {}): void {
+    const sc = this.model.params.scale;
+    const yaw = o.yaw ?? this.facing;
+    const [lo, hi] = gripRange(cord);
+    const d = Math.min(hi, Math.max(lo, o.d ?? hi));
+    const theta = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, o.theta ?? 0));
+    const off = feetOffset(yaw, theta, d, sc);
+    const feet: [number, number, number] = [cord.pivot[0] + off[0], cord.pivot[1] + off[1], cord.pivot[2] + off[2]];
+    this.place(feet, yaw);
+    this.mode = 'swing';
+    this.swinging = { s: { cord, yaw, theta, omega: o.omega ?? 0, d, scale: sc, dropT: 0 }, from: feet, c: 1, prevTheta: theta, drop: false };
+    this.swingPitch = theta;
+    this.swingClipT = 0;
+    this.airJumps = 1;
+    this.ctx?.bus.emit('player:mode', { from: 'ground', to: 'swing', reason: 'swing_grab' });
+    this.settleNext = true;
+    this.noseBack = this.noseBackPrev = this.drawnBack = 0;
+    const at2 = this.sync(1, 1 / 60);
+    this.rig.settle(this.cameraInput(at2), 40);
+  }
+
+  /** Debug read (P2-063): the cord held, the angle and its rate, the arc (deg), the grip (m) and the plane heading. */
+  swingInfo(): { cord: string; theta: number; omega: number; arc: number; d: number; yaw: number; pivot: Vec3Tuple } | null {
+    const sw = this.mode === 'swing' ? this.swinging : null;
+    if (!sw) return null;
+    const st = sw.s;
+    const r = (x: number): number => Math.round(x * 10000) / 10000;
+    const D = 180 / Math.PI;
+    return { cord: st.cord.id, theta: r(st.theta * D), omega: r(st.omega), arc: r(swingArc(st.theta, st.omega, pendulumLength(st.d, st.scale)) * D), d: r(st.d), yaw: r(st.yaw), pivot: [...st.cord.pivot] };
+  }
+
+  /** The held cord's grip from the last drawn pose (P2-063, the cord view bends the cord there), or null. */
+  cordGrip(): { id: string; paws: Vec3Tuple; feet: Vec3Tuple; d: number } | null {
+    return this.gripNow;
   }
 
   /**
@@ -2197,6 +2418,8 @@ export class PlayerSystem {
       case 'hang':
       case 'mantle':
       case 'climb':
+      // P2-063: hanging on a cord is the climb gait under the swing clip (as in the clip lab).
+      case 'swing':
         return 'climb';
       case 'squeeze':
         return 'sneak';
@@ -2228,6 +2451,7 @@ export class PlayerSystem {
     }
     this.object.rotation.y = this.facing;
     const driven = this.mode === 'climb' || this.mode === 'squeeze' || this.mode === 'hang' || this.mode === 'mantle';
+    const onCord = this.mode === 'swing';
     // Flatten while squeezing, tilt the body onto the wall while climbing.
     const dtv = animDt > 0 ? animDt : 1 / 60;
     this.flatten += ((this.mode === 'squeeze' ? 1 : 0) - this.flatten) * (1 - Math.exp(-14 * dtv));
@@ -2247,12 +2471,21 @@ export class PlayerSystem {
       this.leanQ.setFromUnitVectors(UP_AXIS, this.leanAxis).multiply(this.yawQ);
       this.object.quaternion.copy(this.yawQ).slerp(this.leanQ, this.leanW);
     }
+    // P2-063: on a cord the whole body tilts with the swing about its feet point (so the paws stay on the cord), eased in
+    // over the grab's catch; after a release it eases back upright.
+    const sw = this.mode === 'swing' ? this.swinging : null;
+    if (sw) this.swingPitch = (sw.prevTheta + (sw.s.theta - sw.prevTheta) * this.alpha) * smooth(sw.c);
+    else if (this.swingPitch !== 0) {
+      this.swingPitch *= Math.exp(-dtv / 0.06);
+      if (Math.abs(this.swingPitch) < 1e-3) this.swingPitch = 0;
+    }
+    if (this.swingPitch !== 0) this.object.rotation.x = -this.swingPitch;
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
       this.chooseLook(animDt);
       const motion = (h: number): RatMotion => ({
         // The drawn body's own speed: held back at a wall it stands still while the capsule walks the last centimetres.
-        speed: driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
+        speed: onCord ? 0 : driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
         sneak: this.sneaking,
         sprint: this.sprinting,
         airborne: !this.controller.grounded && this.mode === 'air',
@@ -2273,6 +2506,7 @@ export class PlayerSystem {
         // P2-127: the tail in a jump lifts on the way up, lowers into the landing and falls with the body.
         vy: this.controller.verticalSpeed,
         fall: this.mode === 'air' ? this.airGravity : 0,
+        swing: this.swingClipTime(h),
       });
       // P2-123: the first pose at a new place (a spawn, a restart, a teleport) is settled at once: the verlet tail comes to
       // rest on the floor, the feet plant and the eases finish over a few 60 Hz frames here, so the pose a moment later no
@@ -2284,6 +2518,7 @@ export class PlayerSystem {
         this.foley.seenDowns = this.animator.loco.planner.downs;
       }
       this.animator.update(animDt, motion(animDt));
+      this.gripNow = this.readGrip();
       this.foleyPlants();
       this.measureTip(animDt);
       // The step's hold back was found with the last frame's head; a head that whipped round since (a Snappy turn) can
@@ -2300,6 +2535,47 @@ export class PlayerSystem {
     }
     return this.tmp;
   }
+
+  /**
+   * P2-063: the swing clip's time for this frame, or null off a cord. With an arc the clip follows the swing's phase (the
+   * clip's forward peak at 0.3 s on the swing's forward peak, its back peak at 0.9 s); hanging nearly still it settles on
+   * its rest pose. The time moves the short way round its 1.2 s loop at no more than 3 clip seconds a second.
+   */
+  private swingClipTime(dt: number): number | null {
+    const sw = this.mode === 'swing' ? this.swinging : null;
+    if (!sw) return null;
+    const st = sw.s;
+    const len = pendulumLength(st.d, st.scale);
+    const loop = 1.2;
+    const want = swingArc(st.theta, st.omega, len) >= 0.17 ? 0.3 + (0.6 * Math.atan2(-st.omega * Math.sqrt(len / MOVE.swing.g), st.theta)) / Math.PI : Math.round(this.swingClipT / 0.6) * 0.6;
+    const d = ((((want - this.swingClipT) % loop) + loop * 1.5) % loop) - loop / 2;
+    const max = 3 * Math.max(dt, 1e-3);
+    this.swingClipT = (((this.swingClipT + Math.max(-max, Math.min(max, d))) % loop) + loop) % loop;
+    return this.swingClipT;
+  }
+
+  /** P2-063: the held cord's grip on the drawn pose: the paws (between the front paws) and the hind feet (between the toes). */
+  private readGrip(): { id: string; paws: Vec3Tuple; feet: Vec3Tuple; d: number } | null {
+    const sw = this.mode === 'swing' ? this.swinging : null;
+    if (!sw) return null;
+    const m = this.model;
+    const a = m.bone('pawL').getWorldPosition(this.gripA);
+    const b = m.bone('pawR').getWorldPosition(this.gripB);
+    const paws: Vec3Tuple = [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2];
+    m.bone('toesL').getWorldPosition(a);
+    m.bone('toesR').getWorldPosition(b);
+    // Below the paws the cord runs down the belly to the hind feet (`cordBelowPaws`, in the rat's own frame).
+    const o = m.object;
+    const pl = o.worldToLocal(this.gripC.set(...paws));
+    const tl = o.worldToLocal(a.add(b).multiplyScalar(0.5));
+    const lo = cordBelowPaws([pl.x, pl.y, pl.z], [tl.x, tl.y, tl.z], m.params.scale);
+    const fw = o.localToWorld(this.gripC.set(...lo));
+    return { id: sw.s.cord.id, paws, feet: [fw.x, fw.y, fw.z], d: sw.s.d };
+  }
+
+  private readonly gripA = new THREE.Vector3();
+  private readonly gripB = new THREE.Vector3();
+  private readonly gripC = new THREE.Vector3();
 
   /** A dust puff behind the hind feet on every gallop stride at speed (the speed effect, P2-057). */
   private strideDust(): void {
@@ -2382,7 +2658,16 @@ export class PlayerSystem {
   private cameraInput(feetIn: THREE.Vector3, dt = 0): CameraFrameInput {
     // P2-151: hanging from a ledge the camera frames the body down the face, not the feet at the top.
     const hw = this.hangCam * this.model.params.scale;
-    const feet = hw > 0 ? this.camFeet.set(feetIn.x + this.hangCamN[0] * HANG_CAM.out * hw, feetIn.y - HANG_CAM.drop * hw, feetIn.z + this.hangCamN[1] * HANG_CAM.out * hw) : feetIn;
+    let feet = hw > 0 ? this.camFeet.set(feetIn.x + this.hangCamN[0] * HANG_CAM.out * hw, feetIn.y - HANG_CAM.drop * hw, feetIn.z + this.hangCamN[1] * HANG_CAM.out * hw) : feetIn;
+    // P2-063: on a cord the camera frames the swing, not the swinging feet: a point between the bottom of the arc and the
+    // feet (`SWING_CAM`), so the view stays steady while the rat swings across it.
+    const sw = this.mode === 'swing' ? this.swinging : null;
+    if (sw) {
+      const p = sw.s.cord.pivot;
+      const by = p[1] - (sw.s.d + GRIP.y * sw.s.scale);
+      const k = SWING_CAM.follow;
+      feet = this.camFeet.set(p[0] + (feetIn.x - p[0]) * k, by + (feetIn.y - by) * k, p[2] + (feetIn.z - p[2]) * k);
+    }
     const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
     // The rat's motion over the last step (zero when settling after a teleport).
     const k = dt > 0 ? 1 / dt : 0;
@@ -2624,6 +2909,11 @@ export class PlayerSystem {
     this.balancing = null;
     this.balanceStep = { off: 0, end: false, turn: 0 };
     this.balanceLock = 0;
+    this.swinging = null;
+    this.cordLock = null;
+    this.swingPitch = 0;
+    this.swingClipT = 0;
+    this.gripNow = null;
     this.mantleClimb = null;
     this.mantleLedge = null;
     this.reachLedge = null;

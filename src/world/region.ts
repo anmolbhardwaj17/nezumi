@@ -22,6 +22,7 @@ import type { Gnawable } from '../systems/gnaw';
 import type { Interactable } from '../systems/interact';
 import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
+import type { SwingCord } from '../systems/swing';
 import type { HideSpot } from '../systems/hide';
 import type { SfxId } from '../assets/ids.generated';
 import type { ReverbSpace } from '../audio/reverb';
@@ -180,6 +181,12 @@ export interface BuiltRegion {
    * top, or walking onto it along it. Add its collider (a thin cylinder) to `colliders` as usual.
    */
   balanceLines?: BalanceLine[];
+  /**
+   * Swing cords (P2-063, `systems/swing.ts`): cords, ropes and lantern strings hanging from a pivot (length 0.4 to 2.0 m),
+   * grabbed in the air, pumped to a 65 degree arc and let go of to fly across a gap. No collider: the region keeps the
+   * swing's arc clear and the runtime draws the cord (`world/swingCordView.ts`); do not draw it in the region too.
+   */
+  swingCords?: SwingCord[];
   squeezeGaps?: SqueezeGap[];
   /** Places the rat can hide (under cloth, in a bag, behind cans). Data only until the hide verb lands in P2. */
   hideSpots?: HideSpot[];

@@ -42,7 +42,7 @@ Den (hub between missions: talk, cook, shop, upgrade) -> mission briefing (Ginko
 | Ledge grab | Automatic when a ledge top is within reach in the air; pull up, shimmy, drop. |
 | Wall kick | Kick off a plain wall in the air; chain up between two close walls. |
 | Balance | Run along wires, ropes, chopsticks and pipes without falling while the stick points along the line. |
-| Swing | Grab a hanging cord in the air, pump, release to fly across a gap. |
+| Swing | Grab a hanging cord in the air, pump (the stick forward and back with the swing), release (jump) to fly across a gap. Sprint climbs up the cord, sneak down; sneak held at its bottom lets go. |
 | Slide | Slide down pipes, gutters and rails; jump off with the speed. |
 | Launch | Land on a springy object (spoon on edge, chopstick lever, sponge) to be thrown high. |
 | Rear up | Stand on the hind legs to look over things, nose twitching. Quiet, but easier to see. |

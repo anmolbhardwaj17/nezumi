@@ -4,6 +4,7 @@ import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import type { Climbable } from '../../../systems/climb';
 import type { BalanceLine } from '../../../systems/balance';
+import type { SwingCord } from '../../../systems/swing';
 import type { Practical } from '../../../render/materials';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi } from '../../region';
 import type { Interactable } from '../../../systems/interact';
@@ -613,14 +614,12 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   b.topBand([Cd.deckB.x0, 0, Cd.z0], [Cd.deckB.x1, Cd.deck, Cd.z1], '-x');
   b.heightMarks(Cd.deckA.x1, Cd.z0 + 0.02, [1, 0], Cd.deck);
   const [px, py, pz] = Cd.pivot;
-  b.box([px - 0.02, py, Cd.z0 - 0.1], [px + 0.02, py + 0.04, Cd.z1 + 0.1], iron, { tag: 'cord_beam' });
-  for (const z of [Cd.z0 - 0.1, Cd.z1 + 0.06]) b.box([px - 0.02, 0, z], [px + 0.02, py, z + 0.04], iron, { tag: 'cord_post' });
-  b.bar([px, py, pz], [px, py - Cd.length, pz], 0.003, rope, { collide: false });
-  {
-    const knot = new THREE.SphereGeometry(0.009, 8, 6);
-    knot.translate(px, py - Cd.length, pz);
-    b.geo(knot, rope);
-  }
+  // P2-063: a gallows: one post on the south side and the beam out over the pivot, so a side view from the north sees
+  // the whole swing (two posts in line with the pivot hid it).
+  b.box([px - 0.02, py, Cd.z0 - 0.1], [px + 0.02, py + 0.04, pz + 0.1], iron, { tag: 'cord_beam' });
+  b.box([px - 0.02, 0, Cd.z0 - 0.1], [px + 0.02, py, Cd.z0 - 0.06], iron, { tag: 'cord_post' });
+  // The cord itself is `swingCords` (P2-063): the runtime draws it (bending round the rat that holds it).
+  const swingCords: SwingCord[] = [{ id: 'course_cord', pivot: [px, py, pz], length: Cd.length, surface: 'cloth', radius: 0.003, color: 0xc9a46a }];
   for (let d = 0.5; d < Cd.deckB.x0 - Cd.deckA.x1 - 0.01; d += 0.5) b.mark([Cd.deckA.x1 + d, 0.0012, (Cd.z0 + Cd.z1) / 2], [0.015, 0.0024, Cd.z1 - Cd.z0 - 0.1], 'dark');
 
   // ---- Guard look up: a steel shelf with boards at 0.7, 1.4 and 2.1 m, the cook's spot 1.0 m in front (a teal ring).
@@ -776,6 +775,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     climbables,
     poles: coursePoles(),
     balanceLines,
+    swingCords,
     interactables,
     onPhysics: (a) => {
       api = a;

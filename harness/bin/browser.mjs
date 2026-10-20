@@ -349,11 +349,12 @@ export function shotSizeProblem(name, file) {
 }
 
 // Frame sequence (TECH.md "How it is measured"): `{sequence: '<move>', station, frames: 6, every: <sim ms>, start?: <sim ms>,
-// poses: ['side', 'three_quarter'], actions: [{at: <sim ms>, input, value}], timeScale?: 0.25}` puts the rat on the station
+// poses: ['side', 'three_quarter'], actions: [{at: <sim ms>, input, value} | {at, eval: '<js>'}], timeScale?: 0.25}` puts the rat on the station
 // anchor `s_<station>`, sets the fixed pose `<station>_<pose>` (pose `follow`: the game's follow camera), plays the actions at timeScale 0.25 and shoots
 // `seq_<move>_<pose>_<n>.png` (n = 1..frames) at sim times start, start + every, ... after the first action. The debug sim
 // hold (`region('simHold')`) pauses the loop on the exact step of every action and frame, so the frames do not depend on
-// the frame rate of a busy page. Inputs used by the actions are released at the end of each pose.
+// the frame rate of a busy page. Inputs used by the actions are released at the end of each pose. An `eval` action (P2-063)
+// runs its expression in the page on its step: a setup such as staging the rat on a swing cord, never a move.
 async function runSequence(ctx, step) {
   const { page } = ctx;
   const move = String(step.sequence).replace(/[^a-zA-Z0-9_]/g, '_');
@@ -373,7 +374,7 @@ async function runSequence(ctx, step) {
     await page.waitForFunction((at) => { const h2 = window.__nezumi.debug.region('simHold'); return h2.paused && h2.t >= at - 1e-6; }, t, { timeout: 20000, polling: 16 });
   };
   const release = () => call(() => window.__nezumi.debug.region('simHold', { cancel: true, release: true }));
-  const resetInputs = () => call((names) => { const d = window.__nezumi.debug; for (const n of names) d.input(n, n === 'move' || n === 'look' ? [0, 0] : false); }, [...new Set(actions.map((a) => a.input))]);
+  const resetInputs = () => call((names) => { const d = window.__nezumi.debug; for (const n of names) d.input(n, n === 'move' || n === 'look' ? [0, 0] : false); }, [...new Set(actions.filter((a) => a.input).map((a) => a.input))]);
   try {
     for (const pose of poses) {
       await resetInputs();
@@ -396,7 +397,8 @@ async function runSequence(ctx, step) {
       ].sort((x, y) => x.t - y.t || x.order - y.order);
       for (const e of events) {
         await holdAt(e.t);
-        if (e.a) await call(([n, v]) => window.__nezumi.debug.input(n, v), [e.a.input, e.a.value]);
+        if (e.a && e.a.eval) await page.evaluate(String(e.a.eval));
+        else if (e.a) await call(([n, v]) => window.__nezumi.debug.input(n, v), [e.a.input, e.a.value]);
         else {
           await page.waitForTimeout(60); // two rendered frames of the held state
           const r = await runStep(ctx, { shot: `seq_${move}_${pose}_${e.n}` });

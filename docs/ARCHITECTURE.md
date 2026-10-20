@@ -822,6 +822,7 @@ The movement rework (P2-049 to P2-109, P2-150, P2-175 to P2-179) in one place: w
 | `ledge.ts` | `senseLedge`, `senseLedgeAhead` (jump grab, P2-109) and `senseLip` (thin overhang catch, P2-175, P2-176). |
 | `perch.ts` | A rat perched on a corner is stepped back onto the top (P2-179). |
 | `balance.ts` (+ `src/systems/balance.ts`) | Balance lines: snap on, step along `lineTop`, sway, leave at an end or by a jump (P2-061). |
+| `swing.ts` (+ `src/systems/swing.ts`, `src/world/swingCordView.ts`) | Cord swing: the pendulum, pump, climb and release (P2-063); the drawn cord bends at the paws. |
 | `rear.ts` | Rear up: hold or tap to latch, move input drops it (P2-056). |
 | `noseStop.ts` | Holds the drawn body back at a wall so the snout stays out of it; physics unchanged (P2-150). |
 | `ratGround.ts`, `tailCollide.ts` | Ground rays for feet and tail; tail segment rays against walls. |
@@ -974,6 +975,21 @@ TECH.md "Traversal" (Wall kick, Chimney, As built P3-002), "Stealth balance" (th
 | `src/actors/player/player.ts` | `wallTouch`, `kickLock`, `kickCtl`, `pushDir`: senses the wall along the last step's wanted move and the stick (never the facing alone), the low wall and clear top rules that keep the double jump, the press kept for a wall ahead; `enter('wall_kick')` turns away, clears the nose stop hold (else the rump goes into the wall), plays the clip, the scuff and the noise; `moveFree` drops the stick while `kickCtl` runs; `snapshot().wallTouch` (also `state().player.wallTouch`). |
 | `src/world/regions/move_course/layout.ts` | Chimney poses down the channel's open end (`chimney_side`) and from over it (`chimney_three_quarter`). |
 | Tests and scenarios | `wallKick.test.ts`, `player.wallKick.test.ts` (single wall, five kicks, chimney, no double jump back, towel); `move_feel` rows `wall_kick_gain`, `wall_kick_land`, `wall_kick_single`, `chimney_kicks`, `noise_wall_kick` (enforced, `detail.wallKick` per preset); `move_seq_wall_kick`, `move_seq_chimney`. The Chapter 2 route that uses it (pachinko route B) is P3-024. |
+
+### Cord swing (P2-063)
+
+TECH.md "Traversal" (Cord swing, As built P2-063), "Stealth balance" (cord creak). Built for the gadoshita lantern cord (P3-026) and the Thread-Line hook swing (P3-017), which makes a cord at run time.
+
+| Path | What |
+|---|---|
+| `src/systems/swing.ts` | `SwingCord` (id, pivot, length, surface, drawn radius and colour: plain data, no collider), `senseCord` (the closest cord within reach of the body's sense points, the one just let go of skipped). `BuiltRegion.swingCords`, `VerbContext.swingCords` (a live list). |
+| `src/actors/player/swing.ts` | The pure pendulum (`MOVE.swing` numbers in moveTuning.ts): `SwingState` (plane heading, angle, rate, grip `d`), `stepPendulum` (gravity, damping, the pump only while the stick agrees with the swing and under the 65 degree cap; cut into 1/240 s steps so time scale 4 is the same), `stepSwing` (pump, climb, turn at a peak for the creak, drop at the bottom), `feetOffset`/`feetVelocity` (the feet point `GRIP` under the paws, turned with the swing), `releaseVelocity` (the swing's velocity plus 1.0 m/s up; past 40 degrees as from 40). |
+| `src/actors/player/playerMode.ts` | Mode `swing`; senses `swingEntry` (air) and `swingDrop`; reasons `swing_grab`, `swing_jump`, `swing_drop`. |
+| `src/actors/player/player.ts` | `grabCord` (plane from the flight, grip where touched, angle from where the body is, the run along the plane becomes the swing, catch ease), `runSwing` (drives the feet onto the arc with `driveTo`, a solid in the way bounces the swing), `letGoCord` (jump or drop, cord locked 0.35 s, double jump back), `hangOnCord` (a teleport onto a cord: respawns, gadgets, the `region('swing', {cord})` stage), `swingInfo`, `cordGrip`; the drawn body tilts with the swing about its feet point (`swingPitch`, eased upright after a release); the swing clip's time follows the swing's phase (`swingClipTime`); the camera frames a point between the bottom of the arc and the feet (`SWING_CAM`). |
+| `src/actors/rat/animator.ts` | `RatMotion.swing`: the `swing` clip driven at the owner's time, faded in and out with its own fades. |
+| `src/world/swingCordView.ts` | `SwingCordView`: each cord a render clock verlet chain pinned at its pivot; held, it runs straight from the pivot to the paws, bends there down to the hind feet and hangs free below; smoothed (centripetal Catmull-Rom) into a fixed tube each frame, a knot at its end. Created by `RegionRuntime.setupPhysics` under the region root, stepped after `player.sync`; `RegionRuntime.addSwingCord` adds one at run time. |
+| `src/world/regions/move_course/` | `CORD`: pivot 0.6 m out from deck A (deck B 1.2 to 2.8 m past it), a gallows beam with its post on the south side; poses `cord_side`, `cord_three_quarter`, `cord_close_side`, `cord_close_three_quarter`. |
+| Tests and scenarios | `swing.test.ts` (pump gain, no gain without, decay, time scale 4, climb, grip geometry, release, sensing), `player.swing.test.ts` (grab from a jump, pump and release at the forward peak, climb and drop), `playerMode.test.ts`; `move_feel` rows `cord_arc`, `cord_decay`, `cord_release_land`, `cord_climb_speed`, `cord_grab`, `cord_double_jump`, `noise_cord_creak` (enforced, `detail.swing` per preset); `move_seq_swing`, `move_seq_swing_close` (sequence `eval` actions stage the rat on the cord). |
 
 ### CCTV camera (P3-010)
 
