@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T02:25:22.581Z",
+  "updated": "2026-10-20T02:36:35.650Z",
   "phases": [
     {
       "id": "P0",
@@ -6111,7 +6111,8 @@
         "From P2-020: bike headlight pool is a flat yellow wash with a hard edge at low camera angles, soften edge falloff and close-range intensity; dismount is a sideways slide, needs a real dismount pose; flashlight pool has no shadow (table leg unshadowed).",
         "From P2-172 verify: M09 start shot hides Mori and the tobacco machine behind the bikes while Haru talks about him (nudge m09_start or add an opening shot of Mori); shutter-gap pocket ceiling seam; commit harness/reports/triggers/before.json baseline or make triggers.mjs default to it.",
         "From P2B-021 verifier: dawn arcade end openings are flat pale grey rectangles (add a fade toward the street); heavy rain far-end backdrop shows a hard-edged lighter rectangle; left wall in sg_heavy_rain_m09_start nearly black; shotengai Medium texture headroom only about 5 MB (251 of 256).",
-        "From P3-023: swap the east exit card to backdrop_gadoshita_tracks_night when the file arrives (the procedural street card is flat pixel art); add look proof poses for the shotengai east half; sg_route_b_alley borderline dark (0.071, already 0.073 before)."
+        "From P3-023: swap the east exit card to backdrop_gadoshita_tracks_night when the file arrives (the procedural street card is flat pixel art); add look proof poses for the shotengai east half; sg_route_b_alley borderline dark (0.071, already 0.073 before).",
+        "From P3-023 verifier: koban door and window panes are flat pale-blue emissive (add frame, blinds or a gradient); east exit card has a hard bottom edge; steel cabinet top on route C is a flat olive slab."
       ],
       "created": "2026-10-13T05:51:44.524Z"
     },
@@ -8323,11 +8324,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
-      "order": 60
+      "order": 60,
+      "started": "2026-10-20T02:25:45.104Z"
     },
     {
       "id": "P3-010",
@@ -8641,14 +8643,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Lane note: content-writer P3-003/P3-004 and art-director P3-005 run in parallel with any builder task. P3-019 (cosmetics), P3-020 (dishes) and P3-021 (den hub flow) are small p3 tasks: batch two of them in one builder run."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 100,
-      "started": "2026-10-20T00:35:05.556Z"
+      "started": "2026-10-20T00:35:05.556Z",
+      "done": "2026-10-20T02:36:35.555Z",
+      "summary": "Shotengai east half at night: Golden Dragon front with AutoDoor glass doors, koban corner, lantern line, roof walkway with M18 part spots and worker lane, east exit with backdrop card, drain_grate_b; far half culling, no streaming split. Verifier PASS on e6d3a96: routes C (loud steel), D (quiet), E (hidden, steel grating) input-only, east views 0 WARN, full Medium 223 calls 247k tris 60 fps, High gpuCost 9.18 ms, M04 and M09 ok, quick ok, 2431 tests.",
+      "commit": "bfe34c0"
     },
     {
       "id": "P3-024",
