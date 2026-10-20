@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T17:24:50.671Z",
+  "updated": "2026-10-20T17:33:08.230Z",
   "phases": [
     {
       "id": "P0",
@@ -4065,7 +4065,8 @@
         "From P2-063 verifier: during a cord swing the follow camera looks along the swing plane, so the rat comes toward the lens at the back peak; nudge the camera sideways while swinging. The cord passes near the snout for a frame during the 0.1 s catch; clear it. A hand playtest of a follow-camera swing is still due.",
         "From P3-017: zip whirr loop stays where the slide started; pass the rat's position to it while it plays. Hook creak shows the teal noise ring; the line passes near the whiskers in the hang pose.",
         "From P3-017 verifier: hook frame 1 line starts near the nose (flat run pose before the lean); swing frames show only a faint dotted line at the far end.",
-        "From P3-014 verifier: in combat_1v1_windup the grunt is partly hidden behind Haru from the follow camera; consider a fight framing offset."
+        "From P3-014 verifier: in combat_1v1_windup the grunt is partly hidden behind Haru from the follow camera; consider a fight framing offset.",
+        "From P3-039: use FramePace in jump({takeoff}) and doubleJump autopilot steps too (same frame latency on loaded pages). At slowframe=90 the M11 goto to [3.6, 8.1] on the steel top reports stuck at 8 cm with tol 0.1 (goto convergence on very slow pages)."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -9239,11 +9240,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-20T16:42:29.557Z",
-      "started": "2026-10-20T17:08:02.776Z"
+      "started": "2026-10-20T17:08:02.776Z",
+      "done": "2026-10-20T17:33:08.158Z",
+      "summary": "Root cause: the bot sets input once a frame, so release then press cost 2 frames, which on a loaded page used the 0.15 s kick window. wallKick now waits on frames(1), FramePace fits the time scale to about 2 sim steps a frame (sim clock, floor 0.25), settles before the run-in and must start within 6 cm of GAP_START. Self-check: headless chimney tests at loads 1 to 12 first try, flakecheck M11 10/10 with load 3 and no 'try N failed', typecheck, 2691 tests, quick FRESH OK on the same tree.",
+      "commit": "56af60e"
     }
   ]
 }
