@@ -86,11 +86,14 @@ async function boot(): Promise<void> {
   const game = new Game();
   settings.load();
   const input = new InputManager(loadBindings());
-  input.addDevice(new KeyboardMouseDevice());
+  const keyboardMouse = new KeyboardMouseDevice();
+  input.addDevice(keyboardMouse);
   const pads = new GamepadDevice();
   input.addDevice(pads);
   game.addLateSystem(() => input.endStep());
   attachPointerLock(gameRoot, () => game.scene === 'test');
+  // P3-037: the click that grabs the pointer lock is never an attack (left mouse) or any other mouse action.
+  keyboardMouse.lockClick = { target: gameRoot, canRequest: () => game.scene === 'test' };
 
   // `?quality=` (verification) wins over the saved setting.
   const urlQuality = new URLSearchParams(location.search).get('quality');
@@ -349,6 +352,7 @@ async function boot(): Promise<void> {
       spawnEscort: (spec) => regions.spawnEscort(spec),
       escortInfo: () => regions.escortInfo(),
       spawnPups: (spec) => regions.spawnPups(spec),
+      spawnRivals: (list) => regions.spawnRivals(list),
       pupCounts: () => regions.pupCounts(),
       setWater: (zone) => regions.water.set(zone),
       removeWater: (id) => void regions.water.remove(id),
@@ -502,7 +506,8 @@ async function boot(): Promise<void> {
     // P2-023: the cats of the region get an eye too (asleep it shows only while the wake meter fills).
     // P2-020: a bicycle patrol off stage between laps has no eye.
     // P3-010: CCTV cameras that are on get an eye too (with a camera badge).
-    ais: () => [...regions.aiInfo().filter((g) => !g.away && !g.ambient), ...regions.catEyes(), ...regions.cameraEyes()],
+    // P3-014: the Dobu-kai rival rats get an eye too.
+    ais: () => [...regions.aiInfo().filter((g) => !g.away && !g.ambient), ...regions.catEyes(), ...regions.cameraEyes(), ...regions.rivalEyes()],
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.

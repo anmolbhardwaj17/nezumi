@@ -295,7 +295,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let markerSlid = false;
   /** Detection eyes: one widget per AI id, and what each shows now (for `describe`). */
   const eyeWidgets = new Map<string, EyeWidget>();
-  let eyeState: Array<{ id: string; source?: 'camera'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number }> = [];
+  let eyeState: Array<{ id: string; source?: 'camera' | 'rat'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number }> = [];
   /** Screen rectangles of the HUD panels the world marker must keep off: objective panel, status chips, subtitle box. */
   const hudPanelRects = (): Rect[] => {
     const out: Rect[] = [];
@@ -504,7 +504,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   function updateEyes(camera: THREE.Camera, feet: Vec3Tuple, w: number, h: number): void {
     const cb = src.settings.access.colorblind;
     const near = nearbyEyes(demoAis ?? src.ais?.() ?? [], feet);
-    const raw = near.map(({ ai }) => eyeAngle(projectToScreen(camera, [ai.pos[0], ai.pos[1] + (ai.kind === 'camera' ? 0 : 1.0), ai.pos[2]], w, h), w, h));
+    const lift = (k: EyeSource['kind']): number => (k === 'camera' ? 0 : k === 'rat' ? 0.1 : 1.0);
+    const raw = near.map(({ ai }) => eyeAngle(projectToScreen(camera, [ai.pos[0], ai.pos[1] + lift(ai.kind), ai.pos[2]], w, h), w, h));
     const angles = spreadAngles(raw);
     const seen = new Set<string>();
     eyeState = near.map(({ ai, dist }, i) => {
@@ -526,7 +527,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       }
       const shown = kind !== 'unaware';
       widget.set({ x: at.x, y: at.y, angle, kind, fill: ai.meter, colorblind: cb, shown });
-      return { id: ai.id, ...(ai.kind === 'camera' ? { source: 'camera' as const } : {}), kind, fill: Number(ai.meter.toFixed(2)), state: ai.state, dist: Number(dist.toFixed(1)), shown, angle: Number(angle.toFixed(2)), shape: eyeShape(kind, cb), color: eyeColor(kind, cb), x: Math.round(at.x), y: Math.round(at.y) };
+      return { id: ai.id, ...(ai.kind ? { source: ai.kind } : {}), kind, fill: Number(ai.meter.toFixed(2)), state: ai.state, dist: Number(dist.toFixed(1)), shown, angle: Number(angle.toFixed(2)), shape: eyeShape(kind, cb), color: eyeColor(kind, cb), x: Math.round(at.x), y: Math.round(at.y) };
     });
     for (const [id, widget] of eyeWidgets) {
       if (seen.has(id)) continue;

@@ -35,6 +35,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Thread-Line (P3-017): a hook swing is a run-time SwingCord that joins the live cords only after the catch (`settleThread`); until then ThreadLineView draws the line taut from the paws. A hook fired from a deck needs a lift (MOVE.thread.lift 0.3) or runSwing bounces it to a stop. A zip line is a cord whose pivot slides along the line (`runZip`); onLine() treats swing and zip alike.
 - Combat (P3-013): stepCombat runs in preStep after the mode decision. A dodge spans 21 moving steps and its act ends on the 22nd step's decision. move_feel presses register on the next step, so press at windowEnd + delay - DT.
 - player.surface stays 'concrete' (0.8 loud) until the first footstep: sample surfaceBelow before the first noise of a fresh spawn.
+- P3-037: attack needs a fight target within 2 m or an open fight id. Open-floor combat tests must place a target or set ctx.fightOn.
 
 ## Physics and Rapier
 - `await initRapier()` before any world, also in vitest (`beforeAll`); scene queries return null until `world.step()` ran once after adding colliders (`addStatics` primes it, P2-155). Step order: controller.step (queues), physics.step, then read. `setFeet` calls `propagateModifiedBodyPositionsToColliders()` so respawned runs are bit exact. vitest hides console.log: throw an Error with the data.
@@ -111,6 +112,9 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - The light at the rat is sampled at 10 Hz: after a respawn wait about 10 steps before comparing sight rates.
 - P3-012: a worn lamp (HumanVariant.lamp) is a plain Flashlight cone on the lamp's bone (HumanModel.lamp), not an fx SkinnedMesh (ch2Humans.test requires exactly one skinned mesh). Worn lamps set `coneFromLens`; hand torch and bike lamp cones are wide at the lens. Route work: HumanSpawn route `work: 'bait'|'lamp'|{kind, at}`; the guard does it while patrol waits (GuardInfo.work); the box is laid on `ai:work` place.
 - Judge a wand or prop angle from a camera square to the human's side: a low camera can make a down-pointing wand look raised.
+- Rivals (P3-014): staging uses region('rivals', {op: spawn|remove|windup|path}); with no op it is a read only snapshot the autopilot may read. Assert from rival:attack and fight:start/end.
+- A rival treats Haru as out of reach only while he squeezes (FoeView.squeezing). RatGrid.nearest snaps a goal inside a slot to the arena-side mouth.
+- A RatGrid search with no path sweeps the whole grid (about 6 ms on 140x140), so failed paths are cached 1 s. Keep BuiltRegion.ratNav bounds tight.
 
 ## UI and input
 - Read actions via `InputManager` (`down`, `pressed`, `released`, `axis`) in fixed steps; `onPress` for UI. move.y +1 forward, look.y +1 down; injected look is rad/s. Headless denies pointer lock. `debug.input(action, value)` holds until released. (detail: knowledge_archive.md ui-input)
@@ -130,6 +134,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - A carry does not survive a region change (M04 `carryProp` on each arcade load; `travelGate` reads `now.carrying`). Mission gnawables: `host.addGnawable` (reach 0.13 m); gnaw noise radius comes from the floor under the rat (cloth mat 0.4 m): keep timed gnaw off soft patches; `onDone` fires inside the player's step. A mission Take prompt is an `Interactable` of kind 'generic'. (detail: knowledge_archive.md mission-carry-gnaw)
 - `save.buff` works only during a mission (`syncBuff`); credit pantry ingredients before `graph.handle`. Cosmetics are unlocked by their mission or bought (`src/meta/shop.ts`); `owned` = items.json ids, `equipped` = rat ids (`WEARABLE`); debug save `ui('den', {save: {...}})`. Story order `STORY_ORDER` (core only). Pass `eventsSeen: ['den_miso_runner']` with M04 done. (detail: knowledge_archive.md mission-kitchen-shop)
 - Den lines by chapter (P3-021): one-time lines are DEN_STORY_EVENTS (after, until, dialogue), Talk or shop lines are DEN_CHAPTER_LINES, both in denHubLogic. denChapter = chapter of the next core job (M10 done is Chapter 2). A debug save with Chapter 1 done must pass eventsSeen ['den_miso_runner'], or 'den_ch2_arcade' to skip Ginko's line.
+- Before a timed debug.fightBot run, call fightBot({timeout: 0}) once to load the module, or the run starts on a different step.
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.
@@ -152,6 +157,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - After a drop or with a wall behind the rat the follow camera pitches steeply down: level it with the look stick before a rat height shot. verify --only runs unit tests first, so stale bake files fail it: iterate with --no-checks, rebake before the final run.
 - For clean stills: D.ui("setting",{path:"access.subtitles",value:false}) and region("aiCones",{on:false}) keep barks and floor cones out of frame.
 - Sequence actions may be {at, eval} for setup (browser.mjs).
+- rat_gait.js runs on another variant via window.__ratGaitVariant.
 
 ## Assets and ingest
 - After `assets.mjs add` run `npm run assets:sync` and commit `src/assets/ids.generated.ts` (else `placeholders.test.ts` fails). shoot/verify serve `public/` before `dist/`; no code in public/. Key art and backdrops ingest lanczos3 2560 wide, WebP q94; `ingest.mjs --reprocess --id <id>`. Art bench: `region('artBench', {id, view, look})`. (detail: knowledge_archive.md assets-ingest)

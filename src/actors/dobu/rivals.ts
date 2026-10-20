@@ -1,0 +1,225 @@
+import * as THREE from 'three';
+import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
+import type { PhysicsWorld } from '../../physics/world';
+import type { FightTarget } from '../../systems/fight';
+import type { SqueezeGap } from '../../systems/squeeze';
+import type { ActorOccluder } from '../../render/actorOccluders';
+import { installOccluderDither } from '../../render/occluderDither';
+import { RatGrid } from '../../world/nav/ratGrid';
+import { FightGroup } from './fightBrain';
+import { RivalRat, type FoeView, type RivalInfo, type RivalSpec } from './rival';
+import { DOBU } from './tuning';
+
+/**
+ * P3-014 the rival rats of a region (the Dobu-kai): spawns and owns them, builds the rat nav grid once, keeps one attack
+ * token per group, and turns their acts into the fight events the rest of the game listens to:
+ *
+ * - `fight:start {id, foes, by}` on a group's first windup (the music's fight state, the HUD pips; `RegionRuntime` follows
+ *   open fight ids), and `fight:end {id, outcome}`: `won` (every rat of the group beaten), `lost` (Haru knocked out),
+ *   `fled` (the rats left standing stopped hunting him: they lost him), `abort` (removed or the region unloaded).
+ * - The M17 tutorial's `mission:event` types: `combat_start` (a fight starts), `combat_telegraph` (a windup),
+ *   `dodge_ok` (Haru dodged a rival's strike: bus `player:dodged` with a rival source), `bite_hit` / `lunge_hit` (Haru's
+ *   bite or lunge landed on a rival), `dobu_beaten` (a rival beaten).
+ *
+ * Each rat joins the region's fight targets (`addTarget`, the runtime's `addFightTarget`) and leaves them when removed.
+ */
+export interface RivalSystemEnv {
+  bus: EventBus<GameEvents>;
+  physics: PhysicsWorld;
+  scene: THREE.Object3D;
+  /** Haru now (null without a player). */
+  foe(): FoeView | null;
+  /** Joins a fight target to the region's list; returns the remover. */
+  addTarget(t: FightTarget): () => void;
+  squeezeGaps: readonly SqueezeGap[];
+  /** The area the nav grid covers (default a `nav.window` m square round the first spawn) and the floor height. */
+  bounds?: { min: [number, number]; max: [number, number] } | undefined;
+  floorY: number;
+}
+
+interface GroupState {
+  group: FightGroup;
+  fight: string | null;
+  serial: number;
+}
+
+export class RivalSystem {
+  readonly rats: RivalRat[] = [];
+  private readonly groups = new Map<string, GroupState>();
+  private readonly removers = new Map<string, () => void>();
+  private readonly offs: Array<() => void> = [];
+  private grid: RatGrid | null = null;
+  private gridMs = 0;
+  private readonly log: Array<{ t: number; kind: string; id: string; data?: unknown }> = [];
+  private clock = 0;
+
+  constructor(private readonly env: RivalSystemEnv) {
+    this.offs.push(
+      env.bus.on('player:dodged', (e) => {
+        const [kind, id] = e.source.split(':');
+        if ((kind === 'bite' || kind === 'lunge') && this.rats.some((r) => r.id === id)) {
+          env.bus.emit('rival:attack', { id: id as string, kind, phase: 'dodged', pos: [...e.pos] });
+          env.bus.emit('mission:event', { type: 'dodge_ok', data: { by: id, kind } });
+        }
+      }),
+      env.bus.on('fight:hit', (e) => {
+        if (!e.landed || e.by !== 'haru' || !this.rats.some((r) => r.id === e.target)) return;
+        env.bus.emit('mission:event', { type: e.kind === 'lunge' ? 'lunge_hit' : 'bite_hit', data: { target: e.target } });
+      }),
+    );
+  }
+
+  /** The nav grid (built on the first spawn: about 0.1 s for a 7 m room). */
+  navGrid(): RatGrid | null {
+    return this.grid;
+  }
+
+  private ensureGrid(near: Vec3Tuple): void {
+    if (this.grid) return;
+    const t0 = performance.now();
+    const w = DOBU.nav.window / 2;
+    const b = this.env.bounds ?? { min: [near[0] - w, near[2] - w] as [number, number], max: [near[0] + w, near[2] + w] as [number, number] };
+    this.grid = RatGrid.fromPhysics(this.env.physics, { min: b.min, max: b.max, cell: DOBU.nav.cell }, { floorY: this.env.floorY, top: DOBU.nav.top, radius: DOBU.body.radius * 0.9, lift: 0.04, gaps: this.env.squeezeGaps });
+    this.gridMs = performance.now() - t0;
+  }
+
+  private groupOf(id: string): GroupState {
+    let g = this.groups.get(id);
+    if (!g) {
+      g = { group: new FightGroup(id), fight: null, serial: 0 };
+      this.groups.set(id, g);
+    }
+    return g;
+  }
+
+  /** Spawns rival rats (an id already here is replaced). */
+  spawn(specs: readonly RivalSpec[]): RivalRat[] {
+    const out: RivalRat[] = [];
+    for (const spec of specs) {
+      this.remove(spec.id);
+      this.ensureGrid(spec.at);
+      const g = this.groupOf(spec.group ?? 'dobu');
+      const rat = new RivalRat(spec, g.group, {
+        bus: this.env.bus,
+        physics: this.env.physics,
+        scene: this.env.scene,
+        grid: () => this.grid,
+        foe: () => this.env.foe(),
+        others: () => this.rats,
+        gaps: this.env.squeezeGaps,
+      });
+      installOccluderDither(rat.object);
+      void rat.occluder;
+      this.rats.push(rat);
+      this.removers.set(spec.id, this.env.addTarget(rat));
+      out.push(rat);
+    }
+    return out;
+  }
+
+  /** Removes one rat (or every one): its open fight ends as `abort` once its group has no rat left. */
+  remove(id?: string): void {
+    for (const r of [...this.rats]) {
+      if (id !== undefined && r.id !== id) continue;
+      this.removers.get(r.id)?.();
+      this.removers.delete(r.id);
+      r.dispose();
+      this.rats.splice(this.rats.indexOf(r), 1);
+    }
+    for (const [gid, g] of this.groups) {
+      if (g.fight && !this.rats.some((r) => r.group === g.group)) this.endFight(gid, g, 'abort');
+    }
+  }
+
+  get(id: string): RivalRat | null {
+    return this.rats.find((r) => r.id === id) ?? null;
+  }
+
+  private note(kind: string, id: string, data?: unknown): void {
+    this.log.push({ t: Number(this.clock.toFixed(3)), kind, id, ...(data !== undefined ? { data } : {}) });
+    if (this.log.length > 200) this.log.shift();
+  }
+
+  private endFight(gid: string, g: GroupState, outcome: 'won' | 'fled' | 'lost' | 'abort'): void {
+    if (!g.fight) return;
+    const id = g.fight;
+    g.fight = null;
+    this.note('fight_end', gid, { fight: id, outcome });
+    this.env.bus.emit('fight:end', { id, outcome });
+  }
+
+  /** One sim step, after Haru's. */
+  step(dt: number): void {
+    this.clock += dt;
+    for (const g of this.groups.values()) g.group.step(dt);
+    const foe = this.env.foe();
+    for (const r of this.rats) {
+      r.step(dt);
+      const g = this.groupOf(r.group.id);
+      for (const e of r.stepEvents) {
+        if (e.kind === 'windup') {
+          this.note('windup', r.id, { attack: e.attack });
+          if (!g.fight) {
+            g.serial++;
+            g.fight = `${r.group.id}#${g.serial}`;
+            const foes = this.rats.filter((o) => o.group === r.group && o.alive() && (o.mode === 'hunt' || o.mode === 'blocked')).length;
+            this.note('fight_start', r.group.id, { fight: g.fight, foes });
+            this.env.bus.emit('fight:start', { id: g.fight, foes: Math.max(1, foes), by: r.id });
+            this.env.bus.emit('mission:event', { type: 'combat_start', data: { fight: g.fight, by: r.id } });
+          }
+          this.env.bus.emit('mission:event', { type: 'combat_telegraph', data: { by: r.id, attack: e.attack } });
+        } else if (e.kind === 'strike') this.note('strike', r.id, { attack: e.attack });
+        else if (e.kind === 'recover') this.note(e.hit ? 'hit' : 'miss', r.id, { attack: e.attack });
+        else if (e.kind === 'hurt') this.note('hurt', r.id, { health: e.health });
+        else if (e.kind === 'beaten') {
+          this.note('beaten', r.id);
+          this.env.bus.emit('mission:event', { type: 'dobu_beaten', data: { id: r.id } });
+        }
+      }
+    }
+    // Fights end when the group is beaten, Haru is knocked out, or the rats left lost him.
+    for (const [gid, g] of this.groups) {
+      if (!g.fight) continue;
+      const mine = this.rats.filter((r) => r.group === g.group);
+      if (mine.length > 0 && mine.every((r) => !r.brain.alive)) this.endFight(gid, g, 'won');
+      else if (foe?.out) this.endFight(gid, g, 'lost');
+      else if (mine.filter((r) => r.brain.alive).every((r) => r.mode !== 'hunt' && r.mode !== 'blocked')) this.endFight(gid, g, 'fled');
+    }
+  }
+
+  sync(alpha: number, animDt: number): void {
+    for (const r of this.rats) r.sync(alpha, animDt);
+  }
+
+  occluders(out: ActorOccluder[]): void {
+    for (const r of this.rats) if (r.object.visible) out.push(r.occluder);
+  }
+
+  eyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'rat' }> {
+    const out: Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'rat' }> = [];
+    for (const r of this.rats) {
+      const e = r.eye();
+      if (e) out.push(e);
+    }
+    return out;
+  }
+
+  /** Read only snapshot (the debug `region('rivals')`, the fight bot). */
+  info(): { rats: RivalInfo[]; fights: string[]; tokens: Record<string, string | null>; grid: ReturnType<RatGrid['info']> & { ms: number } | null; log: Array<{ t: number; kind: string; id: string; data?: unknown }> } {
+    const tokens: Record<string, string | null> = {};
+    const fights: string[] = [];
+    for (const [gid, g] of this.groups) {
+      tokens[gid] = g.group.holder;
+      if (g.fight) fights.push(g.fight);
+    }
+    return { rats: this.rats.map((r) => r.info()), fights, tokens, grid: this.grid ? { ...this.grid.info(), ms: Math.round(this.gridMs) } : null, log: [...this.log] };
+  }
+
+  dispose(): void {
+    for (const off of this.offs) off();
+    this.offs.length = 0;
+    this.remove();
+    for (const [gid, g] of this.groups) this.endFight(gid, g, 'abort');
+    this.groups.clear();
+  }
+}

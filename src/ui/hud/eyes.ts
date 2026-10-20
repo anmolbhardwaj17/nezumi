@@ -19,8 +19,11 @@ export interface EyeSource {
   state: string;
   meter: number;
   pos: Vec3Tuple;
-  /** P3-010: `camera` for a CCTV camera (the eye wears a small camera badge; `pos` is the lens, so it is not lifted to head height). */
-  kind?: 'camera';
+  /**
+   * P3-010: `camera` for a CCTV camera (the eye wears a small camera badge; `pos` is the lens, so it is not lifted to head
+   * height). P3-014: `rat` for a Dobu-kai rival (its eye is a rat's head height over its feet, not a human's).
+   */
+  kind?: 'camera' | 'rat';
 }
 
 export const NOTICING_MIN = 0.04;

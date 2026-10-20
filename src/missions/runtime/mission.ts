@@ -3,6 +3,7 @@ import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
+import type { RivalSpec } from '../../actors/dobu/rival';
 import type { PupCounts } from '../../actors/pup/pupLine';
 import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
@@ -72,6 +73,8 @@ export interface MissionHost {
   /** P3-016: the group escort (`MissionScriptHost.spawnPups`, `pups`). */
   spawnPups?(spec: PupSquadSpec): () => void;
   pupCounts?(): PupCounts | null;
+  /** P3-014: the Dobu-kai rival rats (`MissionScriptHost.spawnRivals`). */
+  spawnRivals?(list: readonly RivalSpec[]): () => void;
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
   /** P2-030: mission gnawables and static colliders (`MissionScriptHost.addGnawable`, `addColliders`). */
@@ -826,6 +829,7 @@ export class MissionRuntime {
       escort: () => host.escortInfo?.() ?? null,
       spawnPups: (spec) => host.spawnPups?.(spec) ?? (() => undefined),
       pups: () => host.pupCounts?.() ?? null,
+      spawnRivals: (list) => host.spawnRivals?.(list) ?? (() => undefined),
       setWater: (zone) => host.setWater?.(zone),
       removeWater: (id) => host.removeWater?.(id),
       setMarker: (pos) => {

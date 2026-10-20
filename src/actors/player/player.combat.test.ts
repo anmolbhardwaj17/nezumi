@@ -16,7 +16,7 @@ beforeAll(async () => {
 });
 
 /** P3-013: Haru's combat verbs headless with real Rapier and input: open tile, a sparring sack ahead when asked. */
-function rig(o: { dummyAt?: number | null; humans?: Vec3Tuple[] } = {}) {
+function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tuple[]; fightOn?: boolean } = {}) {
   const phys = new PhysicsWorld();
   phys.addStatics([boxFromBounds([-4, -0.3, -4], [4, 0, 4], { tag: 'floor', surface: 'tile' })]);
   const input = new InputManager();
@@ -26,8 +26,9 @@ function rig(o: { dummyAt?: number | null; humans?: Vec3Tuple[] } = {}) {
   bus.on('player:combat', (e) => combat.push(`${e.act}:${e.phase}${e.target ? `:${e.target}` : ''}`));
   bus.on('noise:emit', (e) => noises.push({ kind: e.kind, radius: e.radius }));
   const props = new PropWorld(phys, bus, new THREE.Group());
-  const dummy = o.dummyAt != null ? new TrainingDummy({ id: 'dummy', pos: [0, 0, o.dummyAt], radius: 0.045, height: 0.11 }) : null;
-  const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: [], props, fightTargets: dummy ? [dummy] : [], nonCombatants: () => o.humans ?? [] };
+  const at: Vec3Tuple | null = o.dummyPos ?? (o.dummyAt != null ? [0, 0, o.dummyAt] : null);
+  const dummy = at ? new TrainingDummy({ id: 'dummy', pos: at, radius: 0.045, height: 0.11 }) : null;
+  const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: [], props, fightTargets: dummy ? [dummy] : [], nonCombatants: () => o.humans ?? [], fightOn: () => o.fightOn === true };
   const player = new PlayerSystem(phys, input, [0, 0, 0], 0, 'haru', ctx);
   const tick = (n: number, each?: (i: number) => void): void => {
     for (let i = 0; i < n; i++) {
@@ -96,7 +97,8 @@ describe('combat verbs in the player (P3-013)', () => {
   });
 
   it('dodge, then attack inside 0.3 s: a 0.7 m lunge (on open floor it misses and leaves a 0.5 s opening)', () => {
-    const r = rig();
+    // P3-037: a fight target within 2 m keeps attack live; the sack stands off to the side, out of the dash.
+    const r = rig({ dummyPos: [1.5, 0, -0.3] });
     r.press('dodge');
     r.tick(25); // the roll ends at 0.35 s; 0.08 s after it
     const z0 = r.player.snapshot().pos[2];
@@ -136,6 +138,48 @@ describe('combat verbs in the player (P3-013)', () => {
     // A dodge is still fine (it is not an attack).
     r.press('dodge');
     expect(r.combat).toEqual(['dodge:start']);
+  });
+
+  it('P3-037: with no fight target near and no fight on, attack does nothing: no act, no noise, no stamina', () => {
+    for (const o of [{}, { dummyPos: [0, 0, 2.3] as Vec3Tuple }]) {
+      const r = rig(o);
+      const st0 = r.player.snapshot().stamina;
+      r.press('attack');
+      r.tick(20);
+      expect(r.combat).toEqual([]);
+      expect(r.noises.filter((n) => n.kind === 'scuffle')).toHaveLength(0);
+      expect(r.player.snapshot().stamina).toBeCloseTo(st0, 6);
+      // After a dodge (the lunge window) it still does nothing: only the dodge's own stamina goes.
+      r.press('dodge');
+      r.tick(22);
+      const st1 = r.player.snapshot().stamina;
+      r.press('attack');
+      r.tick(20);
+      expect(r.combat).toEqual(['dodge:start']);
+      expect(r.noises.filter((n) => n.kind === 'scuffle')).toHaveLength(1);
+      expect(r.player.snapshot().stamina).toBeGreaterThanOrEqual(st1 - 1e-6);
+    }
+  });
+
+  it('P3-037: a gallop with nothing near does not lunge (no 30 stamina gone)', () => {
+    const r = rig();
+    r.input.inject('sprint', true);
+    r.input.inject('move', [0, 1]);
+    r.tick(50);
+    const s0 = r.player.snapshot();
+    expect(s0.speed).toBeGreaterThan(1.9);
+    r.press('attack');
+    r.tick(3);
+    expect(r.combat).toEqual([]);
+    expect(s0.stamina - r.player.snapshot().stamina).toBeLessThan(0.05);
+  });
+
+  it('P3-037: a fight on makes attack live with no target near (the lunge after a dodge misses on open floor)', () => {
+    const r = rig({ fightOn: true });
+    r.press('dodge');
+    r.tick(25);
+    r.press('attack');
+    expect(r.player.combatInfo().act).toBe('lunge');
   });
 
   it('in the air nothing starts', () => {

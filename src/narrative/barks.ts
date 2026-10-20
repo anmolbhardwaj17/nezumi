@@ -74,6 +74,26 @@ export const ESCORT_FALLBACK_BARKS: Record<string, string> = {
 
 export const escortBarkId = (prefix: string, who: string, state: string): string => `${prefix}_bark_${who}_${state}`;
 
+/**
+ * P3-014: the Dobu-kai rivals' barks (`rival:bark`) are rat speech in the content writer's Chapter 2 file: the active
+ * chapter's `CH<n>_bark_<archetype>_<state>` (n of 3 or more, a later file may cover them), then the CH2 line, then these.
+ */
+export const RIVAL_FALLBACK_BARKS: Record<string, string> = {
+  alert: 'Got you now!',
+  fight: 'Get him!',
+  hurt: 'Ow!',
+  lost: 'He is gone. Where?',
+  back_to_work: 'Back to it.',
+  taunt: 'Too slow, runner.',
+};
+
+/** The rival bark ids to try in a chapter, best first. */
+export const rivalBarkIds = (archetype: string, state: string, chapter: number | null = 1): string[] => {
+  const c = barkChapter(chapter);
+  const two = `CH2_bark_${archetype}_${state}`;
+  return c > 2 ? [`CH${c}_bark_${archetype}_${state}`, two] : [two];
+};
+
 export interface BarkDeps {
   /** Finds a dialogue by id (null when there is none). */
   load?: (id: string) => Promise<DialogueDef | null>;
@@ -101,9 +121,11 @@ export class BarkSystem {
       if (state) void this.bark(e.archetype ?? 'night_cook', state);
     });
     const offEscort = bus.on('escort:bark', (e) => void this.escortBark(e.prefix, e.who, e.state));
+    const offRival = bus.on('rival:bark', (e) => void this.rivalBark(e.archetype, e.state));
     this.off = () => {
       offAi();
       offEscort();
+      offRival();
     };
   }
 
@@ -122,6 +144,41 @@ export class BarkSystem {
       this.fallbacks.push(id);
     }
     return this.queue.bark(id);
+  }
+
+  /** P3-014: a rival rat's bark (`rival:bark`): the chapter file's line, else the CH2 line, else the fallback. */
+  async rivalBark(archetype: string, state: string): Promise<boolean> {
+    let chapter = 1;
+    try {
+      chapter = barkChapter(this.chapter());
+    } catch {
+      chapter = 1;
+    }
+    const tries = rivalBarkIds(archetype, state, chapter);
+    let id = tries[tries.length - 1] as string;
+    this.requested.push(tries[0] as string);
+    let def: DialogueDef | null = null;
+    for (const t of tries) {
+      try {
+        def = await this.load(t);
+      } catch {
+        def = null;
+      }
+      if (def) {
+        id = t;
+        break;
+      }
+    }
+    if (!def) {
+      this.register({ id, lines: [{ speaker: archetype, text: RIVAL_FALLBACK_BARKS[state] ?? 'Hss!' }] });
+      this.fallbacks.push(id);
+    }
+    if (this.queue.bark(id)) return true;
+    if (state === 'alert') {
+      this.queue.say(id);
+      return true;
+    }
+    return false;
   }
 
   /**

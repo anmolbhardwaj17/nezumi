@@ -11980,6 +11980,365 @@
     }
    ],
    "_note": "P3-013: pose clip stagger: 6 stills from start to end, side and three_quarter (rat_seq_stagger_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "combat_lab_1v1",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__combatLab = {case: '1v1'}"
+    },
+    {
+     "script": "harness/verify/scripts/combat_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-014 Dobu-kai rivals: one grunt spawned aware north of the arena (staging region('rivals', {op: 'spawn'})); the input only fight bot (debug.fightBot through makeSafeDebug: reads the rivals' positions and wind-up phases, presses dodge, attack and move) wins within 60 s of sim on Weighty. Quotes metrics.sim and metrics.pips. Asserts fight:start on the first windup, fight:end won, one attack token at a time, a HUD rat eye, the fight bark. Shots combat_1v1_windup (the first telegraph), combat_1v1_won."
+  },
+  {
+   "name": "combat_lab_1v3",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__combatLab = {case: '1v3'}"
+    },
+    {
+     "script": "harness/verify/scripts/combat_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-014: three grunts (north, north west, north east) in one group: the input only fight bot wins within 60 s of sim on Weighty (metrics.sim, metrics.pips); never two rats in a windup or strike at once (metrics.tokenOverlap 0, from the rivals' step log). Shots combat_1v3_windup, combat_1v3_won."
+  },
+  {
+   "name": "combat_lab_still",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__combatLab = {case: 'still'}"
+    },
+    {
+     "script": "harness/verify/scripts/combat_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-014: one grunt and Haru standing still (no input): its telegraphed bites and lunges knock him out (player:knockout cause health; every player:hurt source bite: or lunge:grunt_1). metrics.koAfter quotes the time. Shot combat_still_ko."
+  },
+  {
+   "name": "combat_lab_gap",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__combatLab = {case: 'gap'}"
+    },
+    {
+     "script": "harness/verify/scripts/combat_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-014: Haru sprints from gap_run into the pocket through the 9 cm slot (pocket_gap) with a grunt hunting him from 1 m behind: the grunt stops at the slot (rival:blocked too_big pocket_gap), never passes the partition face (metrics.maxZ), and loses him after 5 s unseen (rival:state to return, reason lost; the lost bark). Shot combat_gap_lost."
+  },
+  {
+   "name": "combat_seq_bite",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__combatLab = {case: 'seq_bite'}"
+    },
+    {
+     "script": "harness/verify/scripts/combat_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-014 frame sequence of the grunt's bite telegraph, HUD off, a fixed camera on its right side at rat height: a forced windup (staging region('rivals', {op: 'windup'})) shot on exact sim holds over its 0.35 s rear back (weight on the haunches, front paws up, head back, jaw wide: the squeal) and the 0.15 s snap (combat_seq_bite_1 to _7)."
+  },
+  {
+   "name": "combat_seq_lunge",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__combatLab = {case: 'seq_lunge'}"
+    },
+    {
+     "script": "harness/verify/scripts/combat_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-014 frame sequence of the grunt's lunge telegraph, HUD off, a fixed side camera: a forced windup over its 0.6 s crouch (sinking low and long, head down on Haru, haunches loaded, the tail lashing) and the 0.3 s dash (combat_seq_lunge_1 to _7)."
+  },
+  {
+   "name": "rat_gait_dobu",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__ratGaitVariant = 'dobu'"
+    },
+    {
+     "script": "harness/verify/scripts/rat_gait.js",
+     "data": "harness/verify/anatomy_targets.json",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-014: the rat_gait anatomy probe (every row of harness/verify/anatomy_targets.json) on the dobu variant the Dobu-kai rivals use (scale 1.18): foot slide, trot timing, belly, paws under the ground, limbs in the torso, gallop flex, spine and tail in turns, the tail at a jump, the head look at. Same rows, same ranges as Haru."
+  },
+  {
+   "name": "audio_music_combat_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "FIGHTLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'FIGHTLAB' && window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 8000
+    },
+    {
+     "eval": "window.__combatLab = {case: 'music'}"
+    },
+    {
+     "script": "harness/verify/scripts/combat_lab.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-014 (from P3-022): the fight music with a real Dobu-kai fight, mission FIGHTLAB in combat_lab. A grunt's first windup emits fight:start: the fight layer is at 1 and playing within 1 s (wall clock envelopes), the HUD fight flag on; the input only fight bot wins: fight:end won plays the win stinger, the fight state holds 4 s and falls, the HUD flag off. audio_music_ch2 keeps the staged run (the chase states) in the stealth lab."
+  },
+  {
+   "name": "combat_lab_leak",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "combat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__combatLab = {case: 'leak'}"
+    },
+    {
+     "script": "harness/verify/scripts/combat_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-014: spawning and removing four rivals (three grunts, the thief) in combat_lab gives back every geometry and texture (debug registry counts exact after one warm up cycle)."
+  },
+  {
+   "name": "region_leak_combat_lab",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['combat_lab', 'test_room'], cycles: 4, variant: { time: 'night', weather: 'clear' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-014 leak check: combat_lab (crates, the holed partition, lamps, decals, ceiling) loaded and disposed with exact geometry, texture, program and collider counts."
   }
  ]
 }

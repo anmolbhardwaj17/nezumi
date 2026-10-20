@@ -6,6 +6,7 @@ import type { RegionArrival } from '../../world/arrival';
 import type { GuardAct, GuardInfo, GuardSeat } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
+import type { RivalSpec } from '../../actors/dobu/rival';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
 import type { PupCounts } from '../../actors/pup/pupLine';
 import type { FlowZone } from '../../systems/water';
@@ -226,6 +227,12 @@ export interface MissionScriptHost {
   spawnPups?(spec: PupSquadSpec): () => void;
   /** P3-016: the group escort's counts (with you, waiting, lost, home, fleeing), or null. */
   pups?(): PupCounts | null;
+  /**
+   * P3-014: Dobu-kai rival rats in the current region (`actors/dobu/rival.ts`: grunts and the thief, a group shares one
+   * attack token and one fight); returns the remover. Their fights raise `mission:event` combat_start, combat_telegraph,
+   * dodge_ok, bite_hit, lunge_hit and dobu_beaten.
+   */
+  spawnRivals?(list: readonly RivalSpec[]): () => void;
   /**
    * P2-025: sets (adds or moves, by id) a water flow zone in the current region (`RegionRuntime.water`, M05's sweeper hose is
    * a `stream` set every step), or removes the zone `id`. Optional so script tests need none.

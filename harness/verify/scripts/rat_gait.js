@@ -12,7 +12,9 @@ const log = [];
 const note = (s) => log.push(s);
 const S = window.__sim;
 const r4 = (n) => (typeof n === 'number' ? Math.round(n * 10000) / 10000 : n);
-const A = (o) => D.region('anatomy', o);
+// P3-014: the same probe on another variant (scenario rat_gait_dobu sets window.__ratGaitVariant = 'dobu').
+const VARIANT = typeof window.__ratGaitVariant === 'string' ? window.__ratGaitVariant : null;
+const A = (o) => D.region('anatomy', VARIANT ? { ...o, variant: VARIANT } : o);
 const V = {};
 const detail = {};
 try {
@@ -109,6 +111,6 @@ for (const row of rows) {
   metrics[row.id] = { value: r4(v), ok, enforced: row.enforced, ...want, ...(row.unit ? { unit: row.unit } : {}) };
   if (row.enforced && !ok) failures.push(`${row.id} = ${r4(v)} ${row.unit || ''} (target ${row.range ? `${row.range[0]} to ${row.range[1]}` : row.expect})`);
 }
-note(`${rows.length} rat anatomy rows, ${failures.length} enforced out of range`);
+note(`${rows.length} rat anatomy rows${VARIANT ? ` on the ${VARIANT} variant` : ''}, ${failures.length} enforced out of range`);
 if (failures.length) return { ok: false, reason: `rat anatomy targets out of range: ${failures.join('; ')}`, metrics, detail, log };
 return { ok: true, metrics, detail, log };

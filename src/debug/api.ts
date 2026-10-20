@@ -91,6 +91,8 @@ export interface PlayerFacts {
   waterCarry?: [number, number];
   /** P3-006: health pips now, the max (3, 4 with Onigiri Bite) and whether a fight keeps the HUD pips up. */
   health?: { pips: number; max: number; fight: boolean };
+  /** P3-014: Haru's combat act now (none, dodge, bite, lunge, recover), its time and the time since the last dodge ended. */
+  combat?: { act: string; t: number; sinceDodge: number | null };
 }
 
 export interface NezumiDebugState {
@@ -140,6 +142,8 @@ export interface NezumiDebugState {
     movePreset?: string;
     /** P3-006: health pips now and the max (3; 4 with Onigiri Bite), and whether a fight keeps the HUD pips up. */
     health?: { pips: number; max: number; fight: boolean };
+    /** P3-014: the combat act now (none, dodge, bite, lunge, recover), its time, the time since the last dodge ended (s). */
+    combat?: { act: string; t: number; sinceDodge: number | null };
   };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;
@@ -266,6 +270,12 @@ export interface NezumiApi {
      * P2-016: the autopilot's cook step on the open cooking minigame (or one that opens within `waitOpen` frames): aims for
      * `grade` and closes the final card, through the action layer only. Resolves with the grade and score it got.
      */
+    /**
+     * P3-014: the input only fight bot against the Dobu-kai rivals of the current region (`src/debug/autopilot/fightBot.ts`):
+     * face, dodge the telegraphed strike, lunge in the 0.3 s after the roll. Resolves when every rival is beaten (ok), Haru
+     * is knocked out or `timeout` sim s (default 60) ran out; quotes the sim time, pips left and the presses.
+     */
+    fightBot(opts?: { timeout?: number }): Promise<{ ok: boolean; reason?: string; sim: number; pips: number | null; max: number | null; beaten: number; dodges: number; lunges: number; bites: number; log: string[] }>;
     cook(opts: { grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }): Promise<{ ok: boolean; grade: string | null; score: number | null; steps: Array<{ kind: string; score: number; grade: string }>; frames: number; reason?: string }>;
   };
 }
@@ -355,6 +365,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.wallTouch !== undefined ? { wallTouch: p.wallTouch } : {}),
                   ...(p.wading !== undefined ? { wading: p.wading, waterDepth: p.waterDepth ?? 0, waterCarry: p.waterCarry ?? [0, 0] } : {}),
                   ...(p.health ? { health: { ...p.health } } : {}),
+                  ...(p.combat ? { combat: { ...p.combat } } : {}),
                 },
               }
             : {}),
@@ -434,6 +445,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
       loadRegion: (id, variant) => host.loadRegion(id, variant),
       autopilot: async (id, opts) => (await import('./autopilot')).runAutopilot(api.debug, id, opts),
       cook: async (opts) => (await import('./autopilot')).runCookBot(api.debug, opts.grade, opts.waitOpen !== undefined ? { waitOpen: opts.waitOpen } : {}),
+      fightBot: async (opts) => (await import('./autopilot')).runFightBot(api.debug, opts ?? {}),
     },
   };
   window.__nezumi = api;

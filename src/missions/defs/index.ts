@@ -3,6 +3,7 @@ import type { MissionDef } from '../runtime/def';
 import { CAPSULE_MISSION } from './CAPSULE';
 import { CATLAB_MISSION } from './CATLAB';
 import { CUT_MISSION } from './CUT';
+import { FIGHTLAB_MISSION } from './FIGHTLAB';
 import { LAB_MISSION } from './LAB';
 import { M01_MISSION } from './M01';
 import { M02_MISSION } from './M02';
@@ -23,6 +24,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [CUT_MISSION.id]: CUT_MISSION,
   [CAPSULE_MISSION.id]: CAPSULE_MISSION,
   [CATLAB_MISSION.id]: CATLAB_MISSION,
+  [FIGHTLAB_MISSION.id]: FIGHTLAB_MISSION,
   [M01_MISSION.id]: M01_MISSION,
   [M02_MISSION.id]: M02_MISSION,
   [M04_MISSION.id]: M04_MISSION,

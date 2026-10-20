@@ -30,6 +30,8 @@ import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
+import { RivalSystem } from '../actors/dobu/rivals';
+import type { RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
@@ -242,6 +244,8 @@ export class RegionRuntime {
   private escort: EscortSystem | null = null;
   /** P3-016: the group escort (four pups in a line on the player's trail), or null. */
   private pups: PupEscortSystem | null = null;
+  /** P3-014: the Dobu-kai rival rats of this region (made on the first spawn), or null. */
+  private rivals: RivalSystem | null = null;
   /** P2-115: the floor noise ring and the rat's body screen box (both exist while a player does). */
   private noiseFx: NoiseRingFx | null = null;
   private ratBox: RatBodyBox | null = null;
@@ -889,6 +893,7 @@ export class RegionRuntime {
       humans: () => this.guards?.positions() ?? [],
       fightTargets: this.liveFightTargets,
       nonCombatants: () => [...(this.guards?.positions() ?? []), ...(this.cats?.eyes().map((e) => e.pos) ?? [])],
+      fightOn: () => this.fightIds.size > 0,
       killVolumes: (this.liveKillVolumes = [...(built.killVolumes ?? [])]),
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
@@ -992,6 +997,8 @@ export class RegionRuntime {
       if (this.player && !this.player.snapshot().knockedOut && stepHealth(this.health, dt)) this.game.bus.emit('player:heal', { pips: this.health.pips, max: this.health.max });
       this.escort?.step(dt);
       this.pups?.step(dt);
+      // P3-014: the rivals step after Haru (they read where he is now and bite through the damage bus).
+      this.rivals?.step(dt);
       // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
       hazards.step(dt);
       this.stepWater();
@@ -1262,6 +1269,49 @@ export class RegionRuntime {
     };
   }
 
+  /**
+   * P3-014 mission hook: Dobu-kai rival rats in this region (`actors/dobu`: an id already here is replaced). Returns the
+   * remover (a no-op once the region changed). Needs a player and a physics world.
+   */
+  spawnRivals(list: readonly RivalSpec[]): () => void {
+    const physics = this.physics;
+    const built = this.built;
+    const scene = built?.root.parent ?? null;
+    if (!physics || !built || !scene || !this.player) return () => undefined;
+    if (!this.rivals) {
+      this.rivals = new RivalSystem({
+        bus: this.game.bus,
+        physics,
+        scene,
+        foe: () => {
+          const pl = this.player;
+          const p = pl?.snapshot();
+          return p && pl ? { pos: p.pos, yaw: p.yaw, hidden: p.hidden, out: p.knockedOut, squeezing: p.mode === 'squeeze', dodging: pl.combatAct === 'dodge' } : null;
+        },
+        addTarget: (t) => this.addFightTarget(t),
+        squeezeGaps: built.squeezeGaps ?? [],
+        bounds: built.ratNav,
+        floorY: built.groundY ?? 0,
+      });
+    }
+    const sys = this.rivals;
+    const ids = sys.spawn(list).map((r) => r.id);
+    return () => {
+      if (this.rivals !== sys) return;
+      for (const id of ids) sys.remove(id);
+    };
+  }
+
+  /** P3-014: HUD eyes for the rival rats (a guard-like state and fill per rat). */
+  rivalEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'rat' }> {
+    return this.rivals?.eyes() ?? [];
+  }
+
+  /** P3-014: read only snapshot of the rival rats, or null without any. */
+  rivalInfo(): ReturnType<RivalSystem['info']> | null {
+    return this.rivals?.info() ?? null;
+  }
+
   /** P3-016: the group escort's counts for the HUD chip (with you, waiting, lost), or null without one. */
   pupCounts(): PupCounts | null {
     return this.pups?.counts() ?? null;
@@ -1296,6 +1346,7 @@ export class RegionRuntime {
     if (this.guards) for (const g of this.guards.guards) out.push(g.occluder);
     if (this.cats) for (const c of this.cats.cats) out.push(c.occluder);
     this.pups?.occluders(out);
+    this.rivals?.occluders(out);
     return out;
   }
 
@@ -1749,6 +1800,8 @@ export class RegionRuntime {
     this.escort = null;
     this.pups?.dispose();
     this.pups = null;
+    this.rivals?.dispose();
+    this.rivals = null;
     this.nav = null;
     this.stopStep?.();
     this.stopStep = null;
@@ -1817,6 +1870,7 @@ export class RegionRuntime {
       lap?.('rat');
       this.escort?.sync(alpha, animDt);
       this.pups?.sync(alpha, animDt);
+      this.rivals?.sync(alpha, animDt);
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
       this.lastPoseWall = now;
@@ -2653,6 +2707,51 @@ export class RegionRuntime {
     // P3-016 group escort (staging, never whitelisted for the autopilot): `{op: 'spawn', pups: [{id, at, yaw}] }` (default: the
     // region's `pup_nest_1..4` anchors, else four nests in a row 0.6 m in front of the rat), `{op: 'gas', id}` (the gas contact, as the hazard system will send it),
     // `{op: 'grab', id}` (as a guard's catch), `{op: 'remove'}`; no op (or `info`) is the read only snapshot (null without one).
+    // P3-014 Dobu-kai rivals. No op (or `info`) is the read only snapshot the autopilot may read (rats: mode, phase, attack,
+    // strikeIn, health, token ...; fights; tokens; the nav grid; a log). Staging (never for the autopilot): `{op: 'spawn',
+    // rats: [{id, kind, at: [x, y, z] | anchor, yaw, group, aware}]}`, `{op: 'remove', id?}`, `{op: 'windup', id, attack}`
+    // (that rat winds up now: frame sequences of the telegraphs), `{op: 'path', id, to: [x, y, z]}` (a nav grid query).
+    if (cmd === 'rivals') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      if (op === 'spawn') {
+        const list = Array.isArray(a['rats']) ? (a['rats'] as Array<Record<string, unknown>>) : [];
+        const specs: RivalSpec[] = [];
+        list.forEach((r, i) => {
+          const anchor = typeof r['anchor'] === 'string' ? this.anchorPose(r['anchor']) : null;
+          const at = Array.isArray(r['at']) ? (r['at'] as number[]) : anchor ? anchor.pos : null;
+          if (!at) return;
+          specs.push({
+            id: typeof r['id'] === 'string' ? r['id'] : `dobu_${i + 1}`,
+            kind: r['kind'] === 'thief' ? 'thief' : 'grunt',
+            at: [Number(at[0]), Number(at[1]), Number(at[2])],
+            yaw: typeof r['yaw'] === 'number' ? r['yaw'] : (anchor?.yaw ?? 0),
+            ...(typeof r['group'] === 'string' ? { group: r['group'] } : {}),
+            ...(r['aware'] === true ? { aware: true } : {}),
+          });
+        });
+        this.spawnRivals(specs);
+        return this.rivalInfo();
+      }
+      if (op === 'remove') {
+        this.rivals?.remove(typeof a['id'] === 'string' ? a['id'] : undefined);
+        return this.rivalInfo();
+      }
+      if (op === 'windup' && typeof a['id'] === 'string') {
+        const r = this.rivals?.get(a['id']);
+        if (!r) return null;
+        r.brain.force(a['attack'] === 'lunge' ? 'lunge' : 'bite');
+        return r.info();
+      }
+      if (op === 'path' && typeof a['id'] === 'string' && Array.isArray(a['to'])) {
+        const r = this.rivals?.get(a['id']);
+        const g = this.rivals?.navGrid();
+        if (!r || !g) return null;
+        const to = (a['to'] as number[]).map(Number) as Vec3Tuple;
+        const p = g.findPath(r.feet, to, { step: 0.035, hopUp: 0.25, drop: 1, squeeze: a['squeeze'] === true });
+        return { found: p.found, squeeze: p.squeeze, mouth: p.mouth, points: p.points.length };
+      }
+      return this.rivalInfo();
+    }
     if (cmd === 'pupLine') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
       if (op === 'spawn') {
@@ -3841,10 +3940,12 @@ export class RegionRuntime {
     return this.physics?.colliderCount() ?? 0;
   }
 
-  playerSnapshot(): (PlayerSnapshot & { light: number; health: { pips: number; max: number; fight: boolean } }) | undefined {
+  playerSnapshot(): (PlayerSnapshot & { light: number; health: { pips: number; max: number; fight: boolean }; combat: { act: string; t: number; sinceDodge: number | null } }) | undefined {
     const p = this.player;
     const h = this.health;
-    return p ? { ...p.snapshot(), light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting } } : undefined;
+    if (!p) return undefined;
+    const c = p.combatInfo();
+    return { ...p.snapshot(), light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting }, combat: { act: c.act, t: c.t, sinceDodge: c.sinceDodge } };
   }
 
   /** P2-027 (the wardrobe preview): puts the player at `feet` facing `yaw` (a turn where he stands), camera behind him. */

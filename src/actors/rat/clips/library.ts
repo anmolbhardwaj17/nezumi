@@ -401,6 +401,66 @@ const stagger: ClipDef = {
   ],
 };
 
+/**
+ * P3-014 the Dobu-kai bite telegraph (GAME.md "Chapter 2 systems": a 0.35 s rear back and a squeal before the bite): the
+ * weight goes back onto the haunches, the forequarters lift with the front paws just off the floor, the head goes up and
+ * back with the jaw wide open (the squeal), the ears flat, the tail stiff and low. Held until the snap (the `bite` clip on
+ * top as this one fades: the head comes down and forward onto the foe).
+ */
+const REAR_BACK: PoseDef = {
+  bones: merge({ hips: [-0.24, 0, 0], lumbar: [-0.3, 0, 0], chest: [-0.08, 0, 0], head: [-0.22, 0, 0], jaw: [0.42, 0, 0], upperArm: [-0.32, 0, 0.12], forearm: [-0.7, 0, 0], paw: [0.45, 0, 0], thigh: [0.86, 0, 0.12] }, EARS_BACK(1)),
+  offset: [0, 0.004, -0.014],
+  tail: { lift: -0.05 },
+  whisker: 0.9,
+  plant: { hind: true, reachHind: 0.006 },
+};
+const rearBack: ClipDef = {
+  name: 'rear_back',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.08,
+  fadeOut: 0.12,
+  grounded: true,
+  look: 0.5,
+  note: 'Dobu-kai bite telegraph 0.35 s: rear back on the haunches, front paws up, head back, jaw wide (the squeal), held to the snap',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.05, 0, 0] }, EARS_BACK(0.4)), tail: { lift: 0.05 } }),
+    key(0.12, { bones: merge({ hips: [-0.12, 0, 0], lumbar: [-0.15, 0, 0], head: [-0.12, 0, 0], jaw: [0.22, 0, 0], upperArm: [-0.12, 0, 0.1], forearm: [-0.62, 0, 0], paw: [0.25, 0, 0], thigh: [0.66, 0, 0.1] }, EARS_BACK(0.8)), offset: [0, 0.002, -0.007], tail: { lift: 0 }, whisker: 0.6, plant: { hind: true, reachHind: 0.003 } }, 'linear'),
+    key(0.3, REAR_BACK, 'out'),
+  ],
+  lab: { lift: 0.03 },
+};
+
+/**
+ * P3-014 the Dobu-kai lunge telegraph (GAME.md: a 0.6 s crouch before the lunge): the body sinks low and long, the head
+ * down and pushed forward on the foe, the haunches loaded high over the folded hind legs, the ears flat, and the tail
+ * lashes side to side twice, then holds out low behind. Held until the dash (the `lunge` clip takes over).
+ */
+const COIL = (lash: number): PoseDef => ({
+  bones: merge({ hips: [0.06, 0, 0], spine: [0.06, 0, 0], head: [0.1, 0, 0], upperArm: [0.1, 0, 0.14], forearm: [-0.7, 0, 0], thigh: [0.7, 0, 0.14], shin: [-1.05, 0, 0] }, EARS_BACK(1)),
+  offset: [0, -0.004, -0.004],
+  tail: { lift: -0.1, yaw: lash },
+  whisker: 0.8,
+  plant: { front: true, hind: true, reachFront: 0.006, reachHind: -0.004 },
+});
+const crouchCoil: ClipDef = {
+  name: 'crouch_coil',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.12,
+  fadeOut: 0.08,
+  grounded: true,
+  look: 0.6,
+  note: 'Dobu-kai lunge telegraph 0.6 s: sink low and long, head down on the foe, haunches loaded, tail lashing twice, held to the dash',
+  keys: [
+    key(0, { bones: merge(STAND, { head: [0.05, 0, 0] }, EARS_BACK(0.4)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }),
+    key(0.22, COIL(0.3), 'inOut'),
+    key(0.34, COIL(-0.3), 'inOut'),
+    key(0.46, COIL(0.25), 'inOut'),
+    key(0.58, COIL(0), 'inOut'),
+  ],
+};
+
 /** Rat lab staging: the top of the ledge prop (m above the lab floor). */
 export const LAB_LEDGE = 0.3;
 /** Rat lab staging: the ledge's front face, m ahead of the clip's feet frame at rat scale 1 (scaled with the rat). */
@@ -798,6 +858,8 @@ export const CLIPS = {
   bite,
   lunge,
   stagger,
+  rear_back: rearBack,
+  crouch_coil: crouchCoil,
   pull_up: pullUp,
   ledge_hang: ledgeHang,
   wall_kick: wallKick,

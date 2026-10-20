@@ -291,6 +291,16 @@ export function peaceful(feet: Vec3Tuple, rats: readonly FightBody[], others: re
   return true;
 }
 
+/**
+ * P3-037: attack is live only in a fight: a fight is on (`fightOn`, a rival wound up) or a rat target is within
+ * `engageRange` of the feet (to its body). Otherwise a press does nothing (no bite, no noise, no stamina).
+ */
+export function engaged(feet: Vec3Tuple, rats: readonly FightBody[], fightOn: boolean): boolean {
+  if (fightOn) return true;
+  for (const r of rats) if (Math.hypot(r.pos[0] - feet[0], r.pos[2] - feet[2]) - r.radius <= COMBAT.engageRange + 1e-9) return true;
+  return false;
+}
+
 /** The heading to lunge along: toward the nearest rat target within `aimRange` and `aimCone` of the facing, or null. */
 export function aimLunge(feet: Vec3Tuple, facing: number, rats: readonly FightBody[]): number | null {
   let best: number | null = null;

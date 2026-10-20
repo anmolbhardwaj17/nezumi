@@ -44,7 +44,7 @@ import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLengt
 import { selectHook, selectZip, stepSway as stepZipSway, stepZip, THREAD_LINE, zipAt, type HookAim, type ThreadAim, type ZipAim, type ZipSlide } from './threadLine';
 import { THREAD_DRAW, type ZipLine } from '../../systems/threadLine';
 import type { FightBody, FightTarget } from '../../systems/fight';
-import { aimLunge, biteOpen, cancelCombat, COMBAT, dashing, dashSpeed, firstHit, invulnerable, jawVolume, landHit, lungeOpen, newCombat, peaceful, stepCombat, type CombatState } from './combat';
+import { aimLunge, biteOpen, cancelCombat, COMBAT, dashing, dashSpeed, engaged, firstHit, invulnerable, jawVolume, landHit, lungeOpen, newCombat, peaceful, stepCombat, type CombatState } from './combat';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -1020,7 +1020,8 @@ export class PlayerSystem {
     const can = this.mode === 'ground' && this.controller.grounded && !held && this.gatherN === 0 && this.slipT <= 0 && this.rollT <= 0 && this.hideRequest === null;
     const targets = this.fightTargets();
     const bodies = targets.map((t) => t.body());
-    const canBite = can && this.carried === null && !peaceful(feet, bodies, this.ctx?.nonCombatants?.() ?? []);
+    // P3-037: only in a fight (a rat target near or a fight on) and never at a human's ankle or a cat (combat is vs rats).
+    const canBite = can && this.carried === null && engaged(feet, bodies, this.ctx?.fightOn?.() === true) && !peaceful(feet, bodies, this.ctx?.nonCombatants?.() ?? []);
     const r = stepCombat(
       c,
       {
@@ -1111,6 +1112,11 @@ export class PlayerSystem {
     if (source === 'gas' || source === 'heat' || !invulnerable(this.combat)) return false;
     this.ctx?.bus.emit('player:dodged', { source, pos: this.pos3() });
     return true;
+  }
+
+  /** P3-014: the combat act under way (none, dodge, bite, lunge, recover): the rivals read whether Haru is rolling. */
+  get combatAct(): string {
+    return this.combat.act;
   }
 
   /** P3-013 debug read: the combat act under way, its time, the lunge window and the hits landed. */

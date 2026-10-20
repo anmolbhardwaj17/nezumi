@@ -3909,6 +3909,20 @@
       ],
       "priority": 2,
       "created": "2026-10-20T11:39:25.995Z"
+    },
+    {
+      "id": "sfx_dobu_growl_crouch",
+      "desc": "a big sewer rat crouching to spring: a low rattling chatter of teeth and a short hiss, close, about half a second",
+      "prompt": null,
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P3-014",
+        "M17"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T12:21:19.694Z"
     }
   ]
 }

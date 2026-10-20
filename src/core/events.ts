@@ -189,6 +189,20 @@ export interface GameEvents {
   'escort:squeak': { id: string; pos: Vec3Tuple; reason: 'behind' | 'stuck' };
   /** P2-029: the escort says a bark: the dialogue `<prefix>_bark_<who>_<state>` (M07_bark_kobu_freeze), else a fallback line. */
   'escort:bark': { id: string; who: string; state: string; prefix: string };
+  /**
+   * P3-014: a Dobu-kai rival rat (`actors/dobu/rival.ts`) changed mode: idle, hunt, blocked (only a squeeze gap leads to
+   * Haru: `too_big`), search, return, flee (beaten), gone.
+   */
+  'rival:state': { id: string; from: string; to: string; reason: string };
+  /**
+   * P3-014: a rival's attack moved on: `windup` (the telegraph: a rear back before a bite, a crouch before a lunge),
+   * `strike`, then `hit` (it bit Haru) or `miss`; `dodged` (Haru dodged it). Scripts assert attacks from these.
+   */
+  'rival:attack': { id: string; kind: 'bite' | 'lunge'; phase: 'windup' | 'strike' | 'hit' | 'miss' | 'dodged'; pos: Vec3Tuple };
+  /** P3-014: a rival says a bark: the CH2 line `CH2_bark_<archetype>_<state>` (dobu_grunt: alert, fight, hurt, lost, back_to_work). */
+  'rival:bark': { id: string; archetype: string; state: string };
+  /** P3-014: a rival cannot reach Haru: `why` too_big (only `gap`, a squeeze gap, leads to him) or no_path. */
+  'rival:blocked': { id: string; why: string; gap: string | null; pos: Vec3Tuple };
   /** P3-016: a guard caught an escort that is taken when caught (a pup of the group escort): it is lost. */
   'escort:grabbed': { id: string; by: string; how: 'stomp' | 'grab' };
   /**

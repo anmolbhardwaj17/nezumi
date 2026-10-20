@@ -45,6 +45,8 @@ export interface VerbContext {
   fightTargets?: readonly FightTarget[];
   /** P3-013: feet of the humans and cats near the rat: attack does nothing close to them (combat is vs rats only). */
   nonCombatants?: () => readonly Vec3Tuple[];
+  /** P3-037: a fight is on (a rival wound up: `fight:start` not ended): attack is live even with no target near. */
+  fightOn?: () => boolean;
   /** Feet positions of the AI humans in the region: the hide camera keeps its arm clear of the nearest one. */
   humans?: () => readonly Vec3Tuple[];
   /** Boxes that knock the rat out when its feet enter one (P2-058: a drop into the void, a deep drain). */

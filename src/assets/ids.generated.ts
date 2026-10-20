@@ -407,6 +407,7 @@ export const Sfx_IDS = [
   'sfx_crow_caw',
   'sfx_crow_dive',
   'sfx_crowd_feet_shuffle',
+  'sfx_dobu_growl_crouch',
   'sfx_door_auto_slide',
   'sfx_door_chime_konbini',
   'sfx_drawer_rummage_metal',

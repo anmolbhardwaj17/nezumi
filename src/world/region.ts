@@ -208,6 +208,11 @@ export interface BuiltRegion {
    * `RegionRuntime.addFightTarget` (P3-014).
    */
   fightTargets?: FightTarget[];
+  /**
+   * P3-014: the floor area (x, z corners, m) the rat nav grid of the rival rats covers (`world/nav/ratGrid.ts`, built on the
+   * first rival spawn). Left out: a 16 m square round the first spawn.
+   */
+  ratNav?: { min: [number, number]; max: [number, number] };
   squeezeGaps?: SqueezeGap[];
   /** Places the rat can hide (under cloth, in a bag, behind cans). Data only until the hide verb lands in P2. */
   hideSpots?: HideSpot[];

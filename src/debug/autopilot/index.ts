@@ -2,6 +2,7 @@ import { SOLUTIONS } from '../../missions/solutions';
 import type { MissionFacts } from '../../missions/runtime/mission';
 import type { NezumiApi } from '../api';
 import { cookBot, type CookBotResult } from './cook';
+import { fightBot, type FightBotOptions, type FightBotResult } from './fightBot';
 import { Pilot, type PilotDeps } from './runner';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult } from './types';
 
@@ -10,7 +11,8 @@ export * from './steps';
 
 // moveMetrics is the read only movement probe (it records and summarises, it never changes the game).
 // escort (P2-030) is the escort's read only snapshot: any `op` (spawn, stick, free, remove) is refused below.
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort']);
+// rivals (P3-014) is the Dobu-kai rivals' read only snapshot (where they are, their wind-up phase): any `op` is refused.
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.
@@ -25,7 +27,7 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
     region: (cmd, args) => {
       if (!READ_REGION.has(cmd)) throw new Error(`autopilot may not call region command ${cmd}`);
       const op = (args as { op?: unknown } | undefined)?.op;
-      if (cmd === 'escort' && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region escort op ${String(op)}`);
+      if ((cmd === 'escort' || cmd === 'rivals') && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region ${cmd} op ${String(op)}`);
       return d.region(cmd, args);
     },
     mission: (cmd) => {
@@ -52,6 +54,14 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
 export async function runCookBot(debug: NezumiApi['debug'], grade: 'S' | 'A' | 'B' | 'C', o: { waitOpen?: number } = {}): Promise<CookBotResult> {
   const safe = makeSafeDebug(debug);
   return cookBot({ input: (a, v) => safe.input(a, v), cooking: () => safe.cooking?.(), frames: (n) => debug.frames(n) }, grade, { waitOpenFrames: o.waitOpen ?? 240 });
+}
+
+/**
+ * `debug.fightBot(opts)` (P3-014): the input only fight bot against the Dobu-kai rivals in the current region, through the
+ * same restricted debug view as a mission run (it reads their positions and wind-up phase, presses dodge and attack).
+ */
+export async function runFightBot(debug: NezumiApi['debug'], opts: FightBotOptions = {}): Promise<FightBotResult> {
+  return fightBot(makeSafeDebug(debug), opts, (n: number) => debug.frames(n), () => debug.clock().t);
 }
 
 /** `debug.autopilot(id, opts)`: plays the mission's solution script and reports whether it completed. */

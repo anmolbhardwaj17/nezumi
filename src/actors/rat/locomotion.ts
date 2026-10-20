@@ -833,6 +833,9 @@ export class RatLocomotion {
       return;
     }
     const sc = m.params.scale;
+    // P3-014: a long snout (the Dobu-kai's 1.12) reaches further ahead and lower: keep a little more room under it and look
+    // for the ground further out under its whiskers. A snout of 1 or shorter is unchanged.
+    const long = Math.max(1, m.params.snout);
     const gf = this.groundFn();
     const pts = this.snoutPoints();
     m.rig.updateMatrixWorld(true);
@@ -852,7 +855,7 @@ export class RatLocomotion {
         const g = gf(x, z, p.y + 0.06 * sc);
         if (!g) continue;
         const clear = (p.y + this.vel.y * tau - g.y) * g.ny;
-        const deficit = SNOUT.clear * sc - clear;
+        const deficit = SNOUT.clear * sc * long * long - clear;
         if (deficit > 0) need = Math.max(need, Math.asin(Math.min(1, deficit / lever)));
       }
     }
@@ -869,7 +872,7 @@ export class RatLocomotion {
     let any = false;
     for (let k = 0; k < WHISKER_GRID.length; k++) {
       const [gx, gz] = WHISKER_GRID[k] as readonly [number, number];
-      p.set(gx, 0, gz).applyMatrix4(skull.matrixWorld);
+      p.set(gx * long, 0, gz * long * long).applyMatrix4(skull.matrixWorld);
       const g = gf(p.x, p.z, p.y + 0.06 * sc);
       const cell = grid[k] as { x: number; z: number; plane: THREE.Plane | null };
       cell.x = p.x;

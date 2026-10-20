@@ -178,6 +178,11 @@ export const MOVE = {
     jaw: { front: 0.03, height: 0.035, r: 0.025 },
     /** Attack does nothing while a human or a cat is within this (m) and nearer than any rat target (combat is vs rats only). */
     peaceRange: 1.2,
+    /**
+     * P3-037: attack does nothing unless a fight target is within this (m, feet to its body) or a fight is on: a stray click
+     * or B in open ground makes no bite, no noise and spends no stamina (Chapter 1 stealth).
+     */
+    engageRange: 2.0,
   },
   /** `state().player.speedFx` (0 to 1): 0 at `from` m/s, 1 at `full` m/s and above, eased with `tau` s. */
   speedFx: { from: 1.4, full: 2.2, tau: 0.12 },
