@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T09:48:33.250Z",
+  "updated": "2026-10-20T10:22:11.998Z",
   "phases": [
     {
       "id": "P0",
@@ -1214,7 +1214,8 @@
         "From P3-010 verifier: CCTV housing is flat tan under night light and looks toy-like; the red camera HUD eye over a lamp pole is a little busy.",
         "From P3-024 builder: library stool_round seat collider top is 0.50 m but the drawn seat is 0.47 m, so things on a stool float 3 cm. Add a region_leak scenario for stealth_lab_balls (the ball box leak went unseen). Ball sim pairs every awake ball: 120 spilled balls cost 0.83 ms mean, 5.3 ms max per step; a grid would cut it (a real knock spills 40 to 80).",
         "From P3-011 verifier: bagman's counting hands sit apart, palms up, with a small cash wad; bring the hands together over the cash (human_ch2_bagman_counting.png). staff_patrol_*_rat shots are dim in stealth_lab_staff lighting. Trouser crotch panel triangle in the human kit front sheets. Bagman gold shirt texture blotchy (smaller paisley?).",
-        "From P3-021 builder: CH1_den_ginko_1 to 4 lines are still unused (Talk to Ginko only opens the card). Denki has no body in the den yet (P3-018 may add one). Bright stove glow beside Obaa Miso in den_hub_miso shots."
+        "From P3-021 builder: CH1_den_ginko_1 to 4 lines are still unused (Talk to Ginko only opens the card). Denki has no body in the den yet (P3-018 may add one). Bright stove glow beside Obaa Miso in den_hub_miso shots.",
+        "From P3-007: build HazardView from a region build hook so connector background builds compile it ahead. Wire the health_regen buff (Inari Broth, Antidote Stew), e.g. antidote halves gas pips. Add a breath-hold HUD cue. Smoke column reads thin from the cook's view; the konro is a plain box from the side."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -8451,13 +8452,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P3-006: bite and lunge damage must emit the bus event player:damage {n, source} and call RegionRuntime.setFight(true/false) so HUD pips show in a fight."
       ],
       "created": "2026-10-19T21:49:42.404Z",
-      "order": 150
+      "order": 150,
+      "started": "2026-10-20T10:22:11.998Z"
     },
     {
       "id": "P3-014",
