@@ -77,7 +77,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - VERIFY: "Light check (automatic)", "Perf probes", "High quality street", "Visual review rubric (verifier agent)".
 - STYLE: "Palette", "Lighting presets (per time of day)", "Readability floor (every night, dusk and dawn scene)", "Weather".
 - Source: `src/render/renderSystem.ts`, `lightingRig.ts`, `look.ts`, `post.ts`, `environment.ts`, `materials.ts`, `quality.ts`, `occluderDither.ts`, `puddle.ts`, `weather.ts`, `src/systems/lightSources.ts`; tool `harness/bin/lightcheck.mjs`.
-- Precompile and camera occluder plumbing: `src/render/gpuFence.ts`, `materialPrograms.ts`, `screenTarget.ts`, `shadowPrograms.ts`, `uploadBudget.ts`, `actorOccluders.ts`, `drawnOccluders.ts` (ARCH "Look and life module map (P2B)" and "Source map").
+- Precompile and camera occluder plumbing: `src/render/gpuFence.ts`, `materialPrograms.ts`, `unlitPrograms.ts`, `screenTarget.ts`, `shadowPrograms.ts`, `uploadBudget.ts`, `actorOccluders.ts`, `drawnOccluders.ts` (ARCH "Look and life module map (P2B)" and "Source map").
 - Lighting, atmosphere, living world or sound: the "Look and life" area below.
 
 ## Look and life

@@ -10,6 +10,7 @@ import { updateVolumes, VOLUME_FRAME, volumeFrameInfo, volumeStatus, volumeTune,
 import { GpuPacer, waitGpuIdle } from './gpuFence';
 import { UPLOAD_BYTES_PER_SLICE, newGeometryBytes } from './uploadBudget';
 import { materialPrograms } from './materialPrograms';
+import { keepUnlitPrograms, type ProgramState } from './unlitPrograms';
 import { captureShadowDepth, compileShadowDepth, type CaptureRenderer, type DepthUse } from './shadowPrograms';
 import { QUALITY_PRESETS, aoModeFor, effectivePixelRatio, readAoOverride, renderScaleFor, type AoMode, type QualityLevel, type QualityPreset } from './quality';
 import { applyRegionLook, CUT_KEY_MAX, DEFAULT_VARIANT, indoorLook, resolveLook, scaleAmbient, type RegionLook, type RegionVariant, type ResolvedLook } from './look';
@@ -768,10 +769,15 @@ export class RenderSystem {
     // The extras take this scene's reflection environment and wetness while they are compiled and drawn for it (their
     // programs depend on it), and get the current scene's back in the same turn, before any frame draws them there.
     const env = this.envFor(setup, look, variant);
+    // P3-038: the extras' unlit materials (the dust puffs, the noise ring) go back to their live program after each turn
+    // in the staging scene (`keepUnlitPrograms`): three would leave them on this scene's, not linked yet, for the live frame.
+    const extraMats = new Set<THREE.Material>();
+    for (const o of extras) o.traverse((c) => materialsOf(c).forEach((m) => extraMats.add(m)));
+    const stateOf = (m: THREE.Material): ProgramState => r.properties.get(m) as ProgramState;
     const asTarget = (fn: () => void): void => {
       for (const o of extras) setWetness(o, look.wetness, { map: env, scale: look.lighting.envIntensity });
       try {
-        fn();
+        keepUnlitPrograms(extraMats, stateOf, fn);
       } finally {
         if (this.setup) {
           const here = this.envFor(this.setup, this.look, this.variant);

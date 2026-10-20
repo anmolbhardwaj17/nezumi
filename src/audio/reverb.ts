@@ -129,6 +129,18 @@ function hash(s: string): number {
  * DC is removed along the decay envelope (the pre-delay stays exactly silent) and each channel is scaled to unit energy.
  */
 export function reverbIr(kind: IrKind, sampleRate: number): IrData {
+  const steps = reverbIrSteps(kind, sampleRate);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+/**
+ * P3-038: `reverbIr` in steps (each channel, the DC and energy pass, the RT60 measure): a build hook runs one step a frame,
+ * so the IR (15 ms in one task idle, 60 to 70 ms on a loaded machine) never blocks the trip start in one piece.
+ */
+export function* reverbIrSteps(kind: IrKind, sampleRate: number): Generator<void, IrData, void> {
   const spec = specOf(kind);
   const sr = sampleRate;
   const pre = Math.round(spec.preDelay * sr);
@@ -204,6 +216,7 @@ export function reverbIr(kind: IrKind, sampleRate: number): IrData {
     const fadeN = Math.max(1, Math.round(0.05 * tailN));
     for (let i = n - fadeN; i < n; i++) x[i] = (x[i] as number) * (0.5 + 0.5 * Math.cos((Math.PI * (i - (n - fadeN))) / fadeN));
     channels.push(x);
+    yield;
   }
   // DC removed along the envelope (x -= k * env with sum zero), so the pre-delay and the end stay at 0; then unit energy.
   let envSum = 0;
@@ -221,6 +234,7 @@ export function reverbIr(kind: IrKind, sampleRate: number): IrData {
     const g = e2 > 0 ? 1 / Math.sqrt(e2) : 1;
     for (let i = pre; i < n; i++) x[i] = (x[i] as number) * g;
   }
+  yield;
   return { kind, sampleRate: sr, channels, preSamples: pre, earlyAt, rt60: measureRt60(channels[0] as Float32Array, sr) };
 }
 
@@ -417,10 +431,30 @@ export class ReverbBus {
     return ir;
   }
 
-  /** The region build hook: makes the space's IR ahead (once per space; Low makes the shared one). */
-  prepare(space: ReverbSpace | null | undefined): void {
+  /**
+   * The region build hook: makes the space's IR ahead (once per space; Low makes the shared one). With `slice` (the hook's
+   * next frame) one step of it a frame (P3-038), else now.
+   */
+  async prepare(space: ReverbSpace | null | undefined, slice?: () => Promise<void>): Promise<void> {
     if (!space) return;
-    this.ir(this.host.low() ? LOW_SHARED : space);
+    const kind = this.host.low() ? LOW_SHARED : space;
+    if (!slice) {
+      this.ir(kind);
+      return;
+    }
+    const sr = this.rate();
+    const key = `${kind}@${sr}`;
+    if (this.irs.has(key)) return;
+    const steps = reverbIrSteps(kind, sr);
+    for (;;) {
+      const r = steps.next();
+      if (r.done) {
+        // A late build of the same IR meanwhile (the space was entered first) wins: the same data, already in a node.
+        if (!this.irs.has(key)) this.irs.set(key, r.value);
+        return;
+      }
+      await slice();
+    }
   }
 
   /** The send input of a context (sources connect their send gains here); null without Web Audio nodes (tests). */

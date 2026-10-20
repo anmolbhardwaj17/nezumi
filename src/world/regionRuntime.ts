@@ -2061,6 +2061,7 @@ export class RegionRuntime {
       await nextFrame();
       if (this.manager.preloadedRegion(id) !== built) return;
       this.prebuiltRat = { built, model: new RatModel('haru') };
+      this.markTrip(`${id} next rat built`);
     }
     const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? [])];
     const p = this.player;

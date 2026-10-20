@@ -78,6 +78,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - BuiltRegion.ambientScale scales the night hemisphere and IS read by the light gem (indoor ambient floor is 0.18 to 0.195, so dark spots under 0.15 need it). Set it with the lamps, never in a look pass.
 - Shadow tints lift near black in dark saturated shots (pachinko gap: 0.07 magenta lifted 8 points, over grade_all's 5). Test with region('grade',{override}) on the pose.
 - RegionLook.tunnelFill tames the follow fill's floor pool in a low duct (render only).
+- three keys unlit programs (ShaderMaterial without lights, MeshBasic) on scene light counts but never re-picks them on a light change: compiling a live object in another scene (precompile extras) leaves it on that scene's program. Wrap such work in keepUnlitPrograms (src/render/unlitPrograms.ts). P3-038.
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -163,6 +164,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Sequence actions may be {at, eval} for setup (browser.mjs).
 - rat_gait.js runs on another variant via window.__ratGaitVariant.
 - volumecheck.mjs overwrites harness/look_proof/volumecheck.json: restore it unless you mean to replace it.
+- loading_m01_m02 prints the owner of an unnamed first-draw program. Trip start blocks were the dust program, the reverb IR (now a step a frame) and precompile first-use calls (50 to 60 ms under load; GPU process contention is excused only with the scenario's evidence rule).
 
 ## Assets and ingest
 - After `assets.mjs add` run `npm run assets:sync` and commit `src/assets/ids.generated.ts` (else `placeholders.test.ts` fails). shoot/verify serve `public/` before `dist/`; no code in public/. Key art and backdrops ingest lanczos3 2560 wide, WebP q94; `ingest.mjs --reprocess --id <id>`. Art bench: `region('artBench', {id, view, look})`. (detail: knowledge_archive.md assets-ingest)

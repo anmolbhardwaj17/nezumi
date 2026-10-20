@@ -161,7 +161,8 @@ async function boot(): Promise<void> {
   // P2B-026: the arcade's train light sweep peaks with the train's rumble (the one-shot's swell, same sim clock).
   lightMotionSync.train = () => audio.ambienceShots.swell('train');
   // P2B-013: each region's reverb IR is made in its build hook (a connector trip's background build), not in the swap.
-  regions.addBuildHook(({ built }) => audio.reverb.prepare(built.reverb));
+  // P3-038: a background build (a connector trip) makes it a step a frame; a load under the loading screen makes it now.
+  regions.addBuildHook(({ built, slice, background }) => audio.reverb.prepare(built.reverb, background ? slice : undefined));
   // P2B-014: occlusion rays go through the current region's physics world (and its sound only boxes).
   audio.setSoundRay((from, to) => regions.soundRay(from, to));
   const listenerDir = new THREE.Vector3();

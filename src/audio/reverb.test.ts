@@ -12,6 +12,7 @@ import {
   tailSeconds,
   wetOf,
   type ReverbHost,
+  reverbIrSteps,
 } from './reverb';
 
 const SR = 48000;
@@ -253,6 +254,24 @@ describe('ReverbBus', () => {
     bus.setSpace('alley', 1);
     frames(4);
     expect(bus.probe().lateBuilds).toBe(1);
+  });
+
+  it('P3-038: prepare with a slice makes the IR a step a frame, the same IR as in one go, and no late build', async () => {
+    const { bus, frames } = setup();
+    let slices = 0;
+    await bus.prepare('vault', async () => {
+      slices++;
+    });
+    expect(slices).toBeGreaterThanOrEqual(3);
+    bus.setSpace('vault', 1);
+    frames(4);
+    expect(bus.probe().lateBuilds).toBe(0);
+    const steps = reverbIrSteps('pipe', 22050);
+    let r = steps.next();
+    while (!r.done) r = steps.next();
+    const one = reverbIr('pipe', 22050);
+    expect(r.value.rt60).toBe(one.rt60);
+    expect(Array.from(r.value.channels[1] as Float32Array)).toEqual(Array.from(one.channels[1] as Float32Array));
   });
 
   it('Low: one shared IR for every space, no cross-fade', () => {
