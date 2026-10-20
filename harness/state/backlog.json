@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T02:36:35.650Z",
+  "updated": "2026-10-20T03:04:32.567Z",
   "phases": [
     {
       "id": "P0",
@@ -8844,7 +8844,8 @@
       "notes": [
         "P3-003 events to emit for M11: camera_seen_first, camera_spotted, camera_gnaw_start, camera_off, camera_passed, cigarette_box_near, cigarette_unlocked",
         "From P3-010: (1) gnaw progress for cctv_cable survives a checkpoint retry, so a respawned camera would come back on with an ungnawable cable: decide whether a cut camera stays off across retries. (2) Decide whether camera_spotted counts as detected for the grade. (3) Several cameras in one region: merge each camera's 25 meshes into 1 or 2 batches.",
-        "From P3-023: M11 should start at the shotengai anchor pachinko_front."
+        "From P3-023: M11 should start at the shotengai anchor pachinko_front.",
+        "From P3-009: place ball boxes in the pachinko, give staff bareHands, add a spill-specific staff bark (it plays the investigating line now); staff could collect swept balls (they stay on the floor); sfx_steel_ball_roll_loop not wired yet."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 130
