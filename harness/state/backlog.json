@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T11:32:32.615Z",
+  "updated": "2026-10-20T12:02:51.678Z",
   "phases": [
     {
       "id": "P0",
@@ -1216,7 +1216,8 @@
         "From P3-011 verifier: bagman's counting hands sit apart, palms up, with a small cash wad; bring the hands together over the cash (human_ch2_bagman_counting.png). staff_patrol_*_rat shots are dim in stealth_lab_staff lighting. Trouser crotch panel triangle in the human kit front sheets. Bagman gold shirt texture blotchy (smaller paisley?).",
         "From P3-021 builder: CH1_den_ginko_1 to 4 lines are still unused (Talk to Ginko only opens the card). Denki has no body in the den yet (P3-018 may add one). Bright stove glow beside Obaa Miso in den_hub_miso shots.",
         "From P3-007: build HazardView from a region build hook so connector background builds compile it ahead. Wire the health_regen buff (Inari Broth, Antidote Stew), e.g. antidote halves gas pips. Add a breath-hold HUD cue. Smoke column reads thin from the cook's view; the konro is a plain box from the side.",
-        "From P3-007 verifier: gas volume reads as a flat green slab with a cut-off at the far floor edge (hazard_gas_rat.png); camera inside the cloud gives the floor a strong green-red tint."
+        "From P3-007 verifier: gas volume reads as a flat green slab with a cut-off at the far floor edge (hazard_gas_rat.png); camera inside the cloud gives the floor a strong green-red tint.",
+        "From P3-012: set coneFromLens on the hand torch and bike lamp, then recheck flashlight_lab and the arcade bike shots. Exterminator kneel: left hand stops 8 cm above the box (IK reach), held box drops to the floor on place. Worn-lamp cones bright end-on in front views."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -8962,7 +8963,8 @@
       "attempts": 0,
       "notes": [
         "Plan refs: 'task #30' in the desc is P3-032 (the M16 den ending).",
-        "From P3-016: pre-build the 4 pup looks at region load (each look builds once, about 0.4 s). The guard's escort_spotted also fires for pups; M16 may want its own pup-spotted event."
+        "From P3-016: pre-build the 4 pup looks at region load (each look builds once, about 0.4 s). The guard's escort_spotted also fires for pups; M16 may want its own pup-spotted event.",
+        "From P3-012: place the exterminator in M16 back_alley (route work: 'bait' at bait spots; sprays seen rats within 2.6 m once per 7 s; GuardEnv.spawnGas). Bait boxes have no collider yet and decal_bait_box_label is not wired (a painted label stands in): add both if M16 needs them."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 270
@@ -9060,7 +9062,8 @@
       "notes": [
         "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end).",
         "From P3-023: M18 needs Thread-Line hooks to reach roof_part_a/b/c on the shotengai roof walkway, and a navmesh on the walkway for the maintenance worker lane roof_lane_*.",
-        "From P3-017: place hooks and zipLines (BuiltRegion.hooks, zipLines) with drawn:false where the region draws its own lines. Hook swings need pumping to cross gaps (no-input swing from a deck is about 30 deg)."
+        "From P3-017: place hooks and zipLines (BuiltRegion.hooks, zipLines) with drawn:false where the region draws its own lines. Hook swings need pumping to cross gaps (no-input swing from a deck is about 30 deg).",
+        "From P3-012: place the maintenance worker on the M18 roof walkway with route work: 'lamp' and at per roof lamp; no stealth-lab scenario shows him in game yet, so M18's scenario is his first in-game check."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 290
