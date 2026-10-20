@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COSMETIC_MAKERS, makeBandana, RatAnimator, RatModel, RAT_VARIANTS, type RatVariantId } from '../../actors/rat';
+import { COSMETIC_MAKERS, RatAnimator, RatModel, RAT_VARIANTS, type RatVariantId } from '../../actors/rat';
 import { assets, getTexture, releaseTexture } from '../../assets/registry';
 import { Image_IDS, Texture_IDS, type ImageId, type TextureId } from '../../assets/ids.generated';
 import { DECAL_MATERIALS, materialFor, type PropSpec } from '../../data/materials';
@@ -458,7 +458,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       const cos = entry?.cosmetic ?? null;
       ratView('haru', entry?.frame ?? 'body', (m) => {
         if (!cos) return;
-        const made = cos.id === 'bandanaRed' ? makeBandana(0xe2382b) : COSMETIC_MAKERS[cos.id]();
+        const made = COSMETIC_MAKERS[cos.id]();
         m.setCosmetic(cos.slot, made);
       });
       o.card(ref(id), id.replace(/^icon_/, '').replace(/_/g, ' '));

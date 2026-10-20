@@ -178,6 +178,27 @@ describe('SaveStore', () => {
     expect(s.discarded).toBe(true);
   });
 
+  it('P3-019: the Chapter 2 cosmetics survive a write and a load (owned items.json ids, worn rat ids)', () => {
+    const mem = new MemStorage();
+    const a = new SaveStore(mem);
+    a.load();
+    a.update((s) => {
+      s.cosmetics.owned = ['cigarette', 'scarf_knit', 'bandana_red', 'hachimaki', 'fedora'];
+      s.cosmetics.equipped = { mouth: 'cigarette', neck: 'scarfKnit', head: 'fedora' };
+    });
+    const b = new SaveStore(mem).load();
+    expect(b.cosmetics.owned).toEqual(['cigarette', 'scarf_knit', 'bandana_red', 'hachimaki', 'fedora']);
+    expect(b.cosmetics.equipped).toEqual({ mouth: 'cigarette', neck: 'scarfKnit', head: 'fedora' });
+    for (const head of ['bandanaRed', 'hachimaki'] as const) {
+      const c = new SaveStore(mem);
+      c.load();
+      c.update((s) => {
+        s.cosmetics.equipped.head = head;
+      });
+      expect(new SaveStore(mem).load().cosmetics.equipped.head).toBe(head);
+    }
+  });
+
   it('notifies subscribers and hands out copies', () => {
     const s = new SaveStore(null);
     let seen = 0;

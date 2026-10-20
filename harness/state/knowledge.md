@@ -15,6 +15,9 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Surface follow (P2-081/117): hips sit on the path station. Round convex corners with a bulge circle (`profileFields`). Climbing down: `Trail` eats crumbs and `SpineFollow2D.refill` restores the path, or the rat hangs head down (`kitchen_cord_climb`). Cables and ropes are `isThin` climbables (`standoff`). `CornerRun` runs headless in vitest. (detail: knowledge_archive.md rig-surface-follow)
 - Cast rats (P2-181): set facing with `rotation.set(0, yaw, 0)`, never `rotation.y =` alone (RatModel copies the quaternion back; three re-derives (PI, ~0, PI) for a half turn). A held prop follows the paws (`do: 'hold'`); `sit_up` keeps forepaws about 10 cm up on Tetsu (rear up puts them at the mouth, 16 cm).
 - Additive clips: an 'out' ease on the first key breaks the 0.15 rad per frame crossfade test (the ears jump). Use 'linear' for a fast first key.
+- Chapter 2 cosmetics (cosmeticsCh2.ts) are built in the model frame on haruBody() and moved into the socket frame (HARU_SOCKET_AT). Fully saturated red cloth goes black on faces turned to the blue night sky: add a little emissive or desaturate.
+- Haru's head in head socket space: ears are behind z -2 mm with the inner edge at x 8.6 mm; the forehead drops only 3 mm over 23 mm. A hat must sit ahead of the ears; a forward pitch over about 0.15 rad rests the brim on the brow so the crown floats.
+- A band round Haru's head must pass under the ears, so behind the eye. Find its line with rays from the skull centre (0, 0.0555, 0.084) at an elevation per angle (bandLine).
 
 ## Movement and verbs
 - Every movement number is in `moveTuning.ts` (all presets) or `movePresets.ts` (per preset; read `activeMove()` each step); pure rules in `motion.ts`. Speeds sneak 0.45, walk 1.1, sprint 2.6 m/s; a step is heard 1.4 m trot to 3.0 gallop (sneak 0.35); landing 0.1 + 2 sqrt(fall height). Fall gravity 40. (detail: knowledge_archive.md move-tuning)
@@ -141,6 +144,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Before a timed debug.fightBot run, call fightBot({timeout: 0}) once to load the module, or the run starts on a different step.
 - The debug event log is a ring of 600: never mark it by `events().length` (`slice(from)` stays empty once full); mark by event time `t` or the wall stamp `w` (P3-030: the autopilot gnaw step, verify's `dialogueLines`).
 - Autopilot (P3-030): `wallKick(toward, {press, top, drift})` climbs a chimney (scale 1, a press on each `wallTouch`); `World.camera(id)` reads a CCTV (makeSafeDebug passes only `{id}`). A mission's capsule glint is the last `spec()`'s: call `setLying(false)` after `spec`, or the carried capsule glows.
+- items.json shop_ingredients rows may carry `after` (a mission that must be done too).
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.

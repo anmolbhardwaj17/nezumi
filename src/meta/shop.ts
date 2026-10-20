@@ -9,7 +9,8 @@ import type { SaveData } from './save';
  *
  * Cosmetics (items.json `cosmetics`): a cosmetic with a cost is sold once its `unlock` mission is completed and is bought
  * once (owned forever). A `reward_only` cosmetic is never sold: the mission gives it (progress.applyMissionRewards).
- * Ingredients (items.json `shop_ingredients`): sold from their chapter on, as many as the purse pays for, one per purchase.
+ * Ingredients (items.json `shop_ingredients`): sold from their chapter on (and after their `after` mission, if any), as
+ * many as the purse pays for, one per purchase.
  * The save's `cosmetics.owned` holds items.json ids; `cosmetics.equipped` holds the rat's cosmetic ids (`WEARABLE`).
  */
 
@@ -25,6 +26,8 @@ interface RawShopIngredient {
   id: string;
   cost: number;
   chapter: number;
+  /** P3-020: also only once this mission is done (the Chapter 2 list waits for M11, missions.json M16 moved_in notes). */
+  after?: string;
 }
 
 const COSMETICS = itemsJson.cosmetics as RawCosmetic[];
@@ -39,12 +42,18 @@ export const SLOT_NAMES: Record<WardrobeSlot, string> = { eyes: 'Eyes', neck: 'N
 
 /**
  * The rat model each items.json cosmetic is drawn with (src/actors/rat/cosmetics.ts). An owned item without one cannot be
- * worn yet (the wardrobe lists it as not ready); every Chapter 1 cosmetic has one.
+ * worn yet (the wardrobe lists it as not ready); every Chapter 1 and Chapter 2 cosmetic has one (P3-019).
  */
 export const WEARABLE: Readonly<Record<string, CosmeticId>> = {
   sunglasses: 'sunglasses',
   toothpick: 'toothpick',
   gold_chain: 'chain',
+  // P3-019: Chapter 2.
+  cigarette: 'cigarette',
+  scarf_knit: 'scarfKnit',
+  bandana_red: 'bandanaRed',
+  hachimaki: 'hachimaki',
+  fedora: 'fedora',
 };
 
 /** Item ids are snake_case; names in items.json may carry a note in brackets ("Soy sauce drop (in a fish-shaped ...)"). */
@@ -93,13 +102,16 @@ function cosmeticRefusal(save: Pick<SaveData, 'cheese' | 'missions' | 'cosmetics
   return null;
 }
 
+/** P3-020: an ingredient is on Obaa Miso's pantry page in this chapter on this save (its chapter reached, its `after` done). */
+const ingredientSold = (save: Pick<SaveData, 'missions'>, i: RawShopIngredient, chapter: number): boolean => i.chapter <= chapter && (!i.after || missionDone(save, i.after));
+
 /** Whether an item can be bought now, and why not. `chapter`: the story chapter the save is in (ingredients by chapter). */
 export function buyRefusal(save: Pick<SaveData, 'cheese' | 'missions' | 'cosmetics'>, itemId: string, chapter = 1): BuyRefusal | null {
   const c = cosmeticById(itemId);
   if (c) return cosmeticRefusal(save, c);
   const ing = SHOP_INGREDIENTS.find((i) => i.id === itemId);
   if (!ing) return 'unknown';
-  if (ing.chapter > chapter) return 'locked';
+  if (!ingredientSold(save, ing, chapter)) return 'locked';
   if (save.cheese < ing.cost) return 'poor';
   return null;
 }
@@ -123,9 +135,12 @@ export function shopCosmetics(save: Pick<SaveData, 'cheese' | 'missions' | 'cosm
   return { rows, lockedLeft };
 }
 
-/** The shop's ingredient rows for a chapter (items.json `shop_ingredients` with `chapter` up to it), with the pantry count. */
-export function shopIngredients(save: Pick<SaveData, 'cheese' | 'ingredients'>, chapter = 1): ShopRow[] {
-  return SHOP_INGREDIENTS.filter((i) => i.chapter <= chapter).map((i) => {
+/**
+ * The shop's ingredient rows for a chapter (items.json `shop_ingredients` with `chapter` up to it and their `after` mission
+ * done), with the pantry count.
+ */
+export function shopIngredients(save: Pick<SaveData, 'cheese' | 'ingredients' | 'missions'>, chapter = 1): ShopRow[] {
+  return SHOP_INGREDIENTS.filter((i) => ingredientSold(save, i, chapter)).map((i) => {
     const raw = INGREDIENT_NAMES.get(i.id) ?? i.id.replace(/_/g, ' ');
     const note = /\((.*)\)\s*$/.exec(raw)?.[1];
     return { kind: 'ingredient', id: i.id, name: plainName(raw), cost: i.cost, have: save.ingredients[i.id] ?? 0, state: save.cheese < i.cost ? 'poor' : 'buy', ...(note ? { note } : {}) };

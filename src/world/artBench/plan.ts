@@ -53,7 +53,7 @@ export type IconRole = 'hud' | 'gadget' | 'dish' | 'wardrobe';
 /** Icons that are shop and wardrobe items. Each lists the 3D cosmetic the rat wears for it, or null (no 3D item yet). */
 export interface WardrobeEntry {
   /** Cosmetic socket and maker id (`bandanaRed` is the red bandana, the stock `bandana` is Dobu-kai olive). */
-  cosmetic: { slot: SocketName; id: CosmeticId | 'bandanaRed' } | null;
+  cosmetic: { slot: SocketName; id: CosmeticId } | null;
   /** Camera framing on the rat: the head for things worn on the face, the body otherwise. */
   frame: 'head' | 'body';
 }
@@ -61,12 +61,12 @@ export interface WardrobeEntry {
 export const WARDROBE_ICONS: Record<string, WardrobeEntry> = {
   icon_sunglasses: { cosmetic: { slot: 'eyes', id: 'sunglasses' }, frame: 'head' },
   icon_gold_chain: { cosmetic: { slot: 'neck', id: 'chain' }, frame: 'body' },
-  icon_cigarette: { cosmetic: null, frame: 'head' },
+  icon_cigarette: { cosmetic: { slot: 'mouth', id: 'cigarette' }, frame: 'head' },
   icon_toothpick: { cosmetic: { slot: 'mouth', id: 'toothpick' }, frame: 'head' },
   icon_bandana_red: { cosmetic: { slot: 'head', id: 'bandanaRed' }, frame: 'head' },
-  icon_hachimaki: { cosmetic: null, frame: 'head' },
-  icon_scarf_knit: { cosmetic: null, frame: 'body' },
-  icon_fedora: { cosmetic: null, frame: 'head' },
+  icon_hachimaki: { cosmetic: { slot: 'head', id: 'hachimaki' }, frame: 'head' },
+  icon_scarf_knit: { cosmetic: { slot: 'neck', id: 'scarfKnit' }, frame: 'body' },
+  icon_fedora: { cosmetic: { slot: 'head', id: 'fedora' }, frame: 'head' },
   icon_eye_patch: { cosmetic: null, frame: 'head' },
   icon_leather_vest: { cosmetic: null, frame: 'body' },
   icon_haori_mini: { cosmetic: { slot: 'body', id: 'haori' }, frame: 'body' },

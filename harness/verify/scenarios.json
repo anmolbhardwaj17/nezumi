@@ -1033,6 +1033,37 @@
    ]
   },
   {
+   "name": "rat_sockets_ch2",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "script": "harness/verify/scripts/rat_sockets_ch2.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P3-019: the Chapter 2 cosmetics (cigarette, knit scarf, red bandana, hachimaki, fedora) one at a time on Haru standing still, front, side, three quarter and head (rat_ch2_<id>_<view>), then fedora, scarf and cigarette together walking (rat_ch2_outfit_walk) and hachimaki with the scarf from behind (rat_ch2_outfit_rear)."
+  },
+  {
    "name": "rat_states",
    "steps": [
     {
@@ -8814,6 +8845,20 @@
    "_note": "P2-017: a debug save that knows Cheese Rind Ramen with cheese_rind, scallion_end and menma in the pantry; in the den hub Haru walks to the stove (input only) until the Cook prompt shows, interact opens the dish picker (shot den_cook_picker), Enter cooks, Obaa Miso's chop tip shows on the first chop step (dialogue:line CH1_tip_chop; shot den_cook_minigame), the cook bot finishes at A or S; the ingredients are used up, the buff waits in the save and the HUD buff chip shows the dish with nothing over the rat (shot den_cook_buff_chip); a second cook shows no chop tip; the next TEST run has stamina max 1.25 (playerInfo) and completing it uses the buff up."
   },
   {
+   "name": "den_cook_ch2",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_cook_ch2.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P3-020: a debug save knows Onigiri Bite and the Tsukune Skewer with their six ingredients and a charcoal bit in the pantry; at the stove both picker rows are Ready (recipe card shots den_cook_ch2_card_onigiri, den_cook_ch2_card_tsukune); the cook bot cooks Onigiri Bite at A or S (first step shot den_cook_ch2_onigiri_step); the next TEST run has 4 health pips and the buff chip (shot den_cook_ch2_chip_onigiri), completing it uses the buff up (3 pips); back in the den the Tsukune Skewer cooks, the next TEST run gnaws 1.35 times as fast with its chip (shot den_cook_ch2_chip_tsukune) and completing it clears it; the charcoal bit stays in the pantry."
+  },
+  {
    "name": "den_shop_wardrobe",
    "lockstep": true,
    "steps": [
@@ -8849,6 +8894,20 @@
     }
    ],
    "_note": "P2-027, keyboard: a debug save with 40 cheese and M01 to M06 done; at the stall E opens Obaa Miso's shop (both M06 cosmetics, the two Chapter 1 pantry goods, no reward only gold chain, 64 px icons); arrow keys and Enter buy the sunglasses: 10 cheese left, sfx_ui_purchase, the toothpick row (15) disabled with its price (shot shop_page); at the wardrobe E opens it, Haru turns into the room and a close camera frames him left of the card (shot wardrobe_page); the arrow keys put the sunglasses on (save and rat; shot wardrobe_preview_sunglasses). After a reload the save keeps them and M01 starts with them on the rat (shot shop_gameplay_sunglasses). At 390 x 800 the shop fits with no overflow (shot shop_page_390x800)."
+  },
+  {
+   "name": "den_wardrobe_ch2",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_wardrobe_ch2.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P3-019, keyboard: a debug save owning the five Chapter 2 cosmetics; the wardrobe lists the scarf (neck), the cigarette (mouth) and the red bandana, hachimaki and fedora (head) as wearable options, none Not ready yet; the arrow keys put each on (save and rat; shots wardrobe_ch2_fedora, wardrobe_ch2_bandana, wardrobe_ch2_hachimaki); a TEST run starts with them on the rat."
   },
   {
    "name": "den_wardrobe_hint",

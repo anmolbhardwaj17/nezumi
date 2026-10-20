@@ -1048,3 +1048,7 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - Decision: the bot takes pachinko route B (layout.ts ROUTES.B) end to end and gnaws the camera's cable (the optional moved in beat) while the camera looks south east. The autopilot got a `wallKick` step and a read only `World.camera`. Why: the brief names route B; the chimney needs presses on the game's wall touch.
 - Decision: M11_100's text now fits the built parlour ("Vent over the end of the row. Climb the pipe and go in."; voice request updated). Why: there is no change counter or cable at the duct's mouth.
 
+
+- 2026-10-20 P3-019 Chapter 2 cosmetics: cut only on Haru's field, one mesh each, geometry cached per session. The red bandana is a head wrap over the crown between the ears with a knot on the nape, not a band, because a band under Haru's side-set ears reads as a cheek strap. Dobu-kai's olive bandana keeps makeBandana.
+
+- 2026-10-20 P3-020 Chapter 2 pantry: rice_clump, nori_scrap and umeboshi_bit carry after: M11 (the den's chapter becomes 2 when M10 is done, the brief asks for the list after M11). M17's charcoal_bit pickup goes to the pantry and no recipe uses it until Eel Skewer (M31, Chapter 3).

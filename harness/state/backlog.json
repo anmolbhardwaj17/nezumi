@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T16:42:29.702Z",
+  "updated": "2026-10-20T17:07:50.231Z",
   "phases": [
     {
       "id": "P0",
@@ -9051,7 +9051,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P3-003 events for M17: train_window_first, train_warning, smoke_enter, heat_near, heat_hurt, yakitori_stall_near, combat_start, combat_telegraph, dodge_ok, bite_hit, lunge_hit, hurt_first, health_low, dobu_beaten, chicken_scrap_taken, tare_taken, charcoal_taken, recipe_tsukune, bandana_unlocked, dobu_blocked_gap, dobu_cornered. New bark speakers izakaya_cook and drunk."
+        "P3-003 events for M17: train_window_first, train_warning, smoke_enter, heat_near, heat_hurt, yakitori_stall_near, combat_start, combat_telegraph, dodge_ok, bite_hit, lunge_hit, hurt_first, health_low, dobu_beaten, chicken_scrap_taken, tare_taken, charcoal_taken, recipe_tsukune, bandana_unlocked, dobu_blocked_gap, dobu_cornered. New bark speakers izakaya_cook and drunk.",
+        "From P3-020: M17's def must list charcoal_bit as an on:'deliver' ingredient (credited to the pantry, no recipe yet)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 220

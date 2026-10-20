@@ -74,7 +74,7 @@ describe('art bench plan', () => {
   it('wardrobe icons only point at cosmetics that exist', () => {
     for (const [id, e] of Object.entries(WARDROBE_ICONS)) {
       expect(id.startsWith('icon_')).toBe(true);
-      if (e.cosmetic && e.cosmetic.id !== 'bandanaRed') expect(Object.keys(COSMETIC_MAKERS), id).toContain(e.cosmetic.id);
+      if (e.cosmetic) expect(Object.keys(COSMETIC_MAKERS), id).toContain(e.cosmetic.id);
     }
   });
 

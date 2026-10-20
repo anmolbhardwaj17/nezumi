@@ -5,6 +5,7 @@ import type { Sdf } from './sdf';
 import { resolveRatParams, type RatParams, type RatVariantId } from './params';
 import { ratBodyField, TORSO_SOCKETS } from './ratShape';
 import { buildRatSkeleton } from './skeleton';
+import { makeBandanaTied, makeCigarette, makeFedora, makeHachimaki, makeKnitScarf } from './cosmeticsCh2';
 import { makeSunglasses } from './sunglasses';
 
 /** Sunglasses for the `eyes` socket live in sunglasses.ts (P2-154, round gold wire frame after the key art). */
@@ -546,6 +547,12 @@ export const COSMETIC_MAKERS = {
   apron: () => makeApron('miso'),
   /** P2-025: Denki's LED bead on its head strap. */
   ledBead: makeLedBead,
+  /** P3-019, Chapter 2 shop cosmetics (cosmeticsCh2.ts, cut for Haru). */
+  cigarette: makeCigarette,
+  scarfKnit: makeKnitScarf,
+  bandanaRed: () => makeBandanaTied(),
+  hachimaki: makeHachimaki,
+  fedora: makeFedora,
 } as const;
 export type CosmeticId = keyof typeof COSMETIC_MAKERS;
 
