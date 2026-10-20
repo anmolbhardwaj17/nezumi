@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T07:28:08.663Z",
+  "updated": "2026-10-20T08:18:53.284Z",
   "phases": [
     {
       "id": "P0",
@@ -4056,7 +4056,8 @@
       "attempts": 0,
       "notes": [
         "From P3-002 verifier: in the side view the wall_kick pose reads as a flat leap; make the legs against the wall readable (seq_wall_kick_side_1, _2).",
-        "From P2-063 verifier: during a cord swing the follow camera looks along the swing plane, so the rat comes toward the lens at the back peak; nudge the camera sideways while swinging. The cord passes near the snout for a frame during the 0.1 s catch; clear it. A hand playtest of a follow-camera swing is still due."
+        "From P2-063 verifier: during a cord swing the follow camera looks along the swing plane, so the rat comes toward the lens at the back peak; nudge the camera sideways while swinging. The cord passes near the snout for a frame during the 0.1 s catch; clear it. A hand playtest of a follow-camera swing is still due.",
+        "From P3-017: zip whirr loop stays where the slide started; pass the rat's position to it while it plays. Hook creak shows the teal noise ring; the line passes near the whiskers in the hang pose."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -8567,7 +8568,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-017: gadget upgrades (thread_line_long) and an equip menu are not built; gadget slot is save v5 gadgets.equipped."
+      ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 40
     },
@@ -8778,7 +8781,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Plan refs: 'task #6' in the desc is P3-008 (scheduled noise windows)."
+        "Plan refs: 'task #6' in the desc is P3-008 (scheduled noise windows).",
+        "From P3-017: place hooks and zipLines (BuiltRegion.hooks, zipLines) with drawn:false where the region draws its own lines. Hook swings need pumping to cross gaps (no-input swing from a deck is about 30 deg)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 200
@@ -8851,7 +8855,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-017: place hooks and zipLines (BuiltRegion.hooks, zipLines) with drawn:false where the region draws its own lines. Hook swings need pumping to cross gaps (no-input swing from a deck is about 30 deg)."
+      ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 260
     },
@@ -9021,7 +9027,8 @@
       "attempts": 0,
       "notes": [
         "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end).",
-        "From P3-023: M18 needs Thread-Line hooks to reach roof_part_a/b/c on the shotengai roof walkway, and a navmesh on the walkway for the maintenance worker lane roof_lane_*."
+        "From P3-023: M18 needs Thread-Line hooks to reach roof_part_a/b/c on the shotengai roof walkway, and a navmesh on the walkway for the maintenance worker lane roof_lane_*.",
+        "From P3-017: place hooks and zipLines (BuiltRegion.hooks, zipLines) with drawn:false where the region draws its own lines. Hook swings need pumping to cross gaps (no-input swing from a deck is about 30 deg)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 290
