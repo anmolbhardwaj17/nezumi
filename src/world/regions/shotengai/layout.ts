@@ -22,7 +22,9 @@ import type { SignSpec } from '../../signage/draw';
  *     alley mouth to the back alley (16 to 20)
  *   middle: drain_grate_a under the first broken roof pane, the lantern line strung across from the ramen awning to the
  *     tobacconist's awning
- *   east half (x 20 to 40): plain shutters, the pachinko entrance, the koban corner, drain_grate_b, the roof walkway
+ *   east half (x 20 to 40, P3-023): N6 the Golden Dragon pachinko (canopy, automatic doors, vestibule), S8 the koban out of
+ *     the row, the east lantern line between them, the cable tray along the south row, the roof walkway under the trusses
+ *     (north side, 4.9 m) with its ladder at N7, drain_grate_b, the east exit with the railway over the street past it
  */
 export const SG = {
   x0: 0,
@@ -111,6 +113,101 @@ export const CAN_CRATE = { x: 16.0, z: 3.0, w: 0.5, d: 0.35, h: 0.32 } as const;
 /** The alley mouth (S4): a 1.4 m gap between buildings leading south to the back alley. */
 export const ALLEY = { x0: 17.5, x1: 18.9, depth: 2.6 } as const;
 
+// ---- East half dressing (P3-023) ----------------------------------------------------------------------------------------
+
+/**
+ * The Golden Dragon pachinko parlour (N6, x 24 to 28): a lit front with two display windows looking into the hall, the
+ * automatic glass doors (two panels that slide apart) into a windbreak vestibule 0.8 m deep (red carpet, the hall's inner
+ * glass at its back), a canvas canopy over it at the awnings' height (route D's first top) and the neon over all of it.
+ */
+export const PACHINKO = {
+  x0: 24.15,
+  x1: 27.85,
+  door: { x0: 25.2, x1: 26.8, h: 2.05 },
+  /** Each sliding panel's width, and how far it slides aside when open. */
+  panelW: 0.8,
+  slide: 0.76,
+  /** The panels' glass plane (|z|), just proud of the shop front line. */
+  glassZ: SG.front - 0.04,
+  /** The vestibule's depth behind the front line, and its ceiling. */
+  vestibule: 0.8,
+  vestibuleH: 2.2,
+  /** Display windows either side of the doors (they look into the hall). */
+  windows: [
+    { x0: 24.25, x1: 25.05 },
+    { x0: 26.95, x1: 27.75 },
+  ],
+  windowY: [0.3, 1.95] as const,
+} as const;
+export const PACHINKO_DOOR_X = (PACHINKO.door.x0 + PACHINKO.door.x1) / 2;
+/** The parlour's canvas canopy over the doors (red, a gold stripe): a cloth top at the awnings' 2.2 m. */
+export const AWNING_PACHINKO = { x0: 24.4, x1: 27.6, z0: -SG.front, z1: -3.05 } as const;
+/**
+ * A nobori banner pole beside the canopy's west end (route D's pole): a steel pipe on a weighted foot, its red banner on the
+ * west side. Climbed on its arcade side to the canopy's height and mantled onto the canopy.
+ */
+export const NOBORI = { x: 24.26, z: -3.5, r: 0.016, drawTop: 2.95 } as const;
+
+/**
+ * The koban (S8, x 32 to 36): a small police box standing 1.25 m out of the south row, white walls, a frosted glass door
+ * and window lit from inside, the red lamp on its roof's front edge, a flat roof under a weighted blue tarp (cloth, route
+ * D's landing). Its link stays unbuilt (the koban region comes later).
+ */
+export const KOBAN = { x0: 32.7, x1: 35.7, z0: 2.65, roof: 2.4, door: { x0: 33.75, x1: 34.65, h: 2.0 }, window: { x0: 34.85, x1: 35.5, y0: 0.9, y1: 1.9 }, lamp: [34.2, 2.53, 2.62] as Vec3Tuple } as const;
+
+/**
+ * The east lantern line (route D): a rope strung diagonally across the arcade from the pachinko canopy to the koban's roof,
+ * red lanterns under it (none over the bike lane, where an officer's head passes). Taut like the west line, 0.1 m of sag.
+ */
+export const LANTERN_LINE_EAST = {
+  from: [27.35, AWNING_TOP + 0.006, -3.35] as Vec3Tuple,
+  to: [33.05, KOBAN.roof + 0.006, 2.95] as Vec3Tuple,
+  radius: 0.006,
+  sag: 0.1,
+  lanterns: [0.12, 0.22, 0.44, 0.56, 0.9],
+} as const;
+
+/**
+ * The cable tray (route C, fast and loud): a steel tray on brackets off the south row's pillars at 2.82 m (0.62 m over the
+ * tobacconist's awning, a ledge grab from it), from over that awning all the way east to the arcade's end. Cables are
+ * bundled along its back (shop side) half; the front half is a 12 cm steel path.
+ */
+export const TRAY = { x0: 11.0, x1: 39.3, z0: 3.48, z1: 3.7, top: AWNING_TOP + 0.62, h: 0.06, cableZ: 3.62 } as const;
+/** The middle of the tray's free front half (where a rat runs it). */
+export const TRAY_PATH_Z = (TRAY.z0 + TRAY.cableZ) / 2;
+/** A steel electrical cabinet under the tray's east end (route C drops onto it, then onto the tile). */
+export const CABINET = { x0: 38.85, x1: 39.75, z0: 3.2, z1: 3.75, h: 1.25 } as const;
+
+/**
+ * The roof walkway (route E, M18): a steel grating catwalk hung from the trusses' ties along the north side at 4.9 m (a
+ * maintenance worker walks it to check the pendants; 1.95 m of head room under the ties), a landing against the north row
+ * at its ladder (N7, the ladder's east rail is route E's pole), and at its east end a short ladder up to a roof hatch (the
+ * rooftops link at roof_walkway).
+ */
+export const WALKWAY = { x0: 22.6, x1: 38.2, z0: -2.9, z1: -2.3, top: 4.9, landing: { x0: 28.85, x1: 29.65, z0: -3.85 }, hatchX: 37.95 } as const;
+/** The walkway's ladder against the N7 shutter: two steel rails 0.45 m apart standing 0.28 m off the shutter. */
+export const LADDER = { x0: 28.3, x1: 28.75, z: -3.62, r: 0.02, top: WALKWAY.top + 1.0 } as const;
+/** M18's three part spots: on a junction box on the east pendant's rod, on one on a truss tie, on one on the north wall. */
+export const ROOF_PARTS = {
+  a: { box: { c: [35.0, 5.3, -0.6], s: [0.18, 0.14, 0.14] } },
+  b: { box: { c: [32.0, 6.94, -1.6], s: [0.24, 0.12, 0.16] } },
+  c: { box: { c: [33.6, 5.52, -3.82], s: [0.26, 0.2, 0.15] } },
+} as const;
+/** The maintenance worker's lane along the walkway's middle (west end, the ladder landing, east of the middle, the hatch). */
+export const WORKER_LANE = [23.0, 29.2, 33.5, 37.6].map((x) => [x, WALKWAY.top, (WALKWAY.z0 + WALKWAY.z1) / 2] as Vec3Tuple);
+
+/** More bicycles: the parlour's customers' three at the N5 shutters, the koban's police bicycle and a second one by it. */
+export const EAST_BIKES = [
+  { x: 21.0, z: -2.95, yaw: Math.PI + 0.04 },
+  { x: 21.75, z: -2.95, yaw: Math.PI - 0.05 },
+  { x: 22.5, z: -2.98, yaw: Math.PI + 0.02 },
+  { x: 36.45, z: 2.95, yaw: 0.05 },
+  { x: 37.15, z: 3.0, yaw: -0.04 },
+] as const;
+
+/** The elevated railway seen past the east exit (the gadoshita link): a girder across the street on two steel columns. */
+export const TRACKS = { x: 44.0, y: 5.0, h: 0.7, zCols: [-3.6, 3.6] } as const;
+
 /** Floor drains: street gutter pits under grates (`open_gutter_pit`, 0.66 m along x). */
 export const DRAIN_A = { x: 10.5, z: 0.05 } as const;
 export const DRAIN_B = { x: 30.0, z: 0.45 } as const;
@@ -152,9 +249,21 @@ export const lanternLineAt = (u: number): Vec3Tuple => {
   return [L.from[0] + (L.to[0] - L.from[0]) * u, L.from[1] + (L.to[1] - L.from[1]) * u - L.sag * 4 * u * (1 - u), L.from[2] + (L.to[2] - L.from[2]) * u];
 };
 
+/** P3-023: the points of any taut lantern line (a parabola of `sag` at the middle) and a point along it. */
+export interface LineSpec {
+  readonly from: Vec3Tuple;
+  readonly to: Vec3Tuple;
+  readonly sag: number;
+}
+export const linePointAt = (L: LineSpec, u: number): Vec3Tuple => [L.from[0] + (L.to[0] - L.from[0]) * u, L.from[1] + (L.to[1] - L.from[1]) * u - L.sag * 4 * u * (1 - u), L.from[2] + (L.to[2] - L.from[2]) * u];
+export const linePoints = (L: LineSpec, n = 16): Vec3Tuple[] => Array.from({ length: n + 1 }, (_, i) => linePointAt(L, i / n));
+export const eastLineAt = (u: number): Vec3Tuple => linePointAt(LANTERN_LINE_EAST, u);
+
 export const SHOTENGAI_BALANCE: BalanceLine[] = [
   // Strung taut between the two awnings (no sway): the drawn rope is the line itself.
   { id: 'lantern_line', points: lanternLinePoints(), radius: LANTERN_LINE.radius, surface: 'cloth' },
+  // P3-023: the east line from the pachinko canopy to the koban's roof (route D), the same cotton rope.
+  { id: 'lantern_line_east', points: linePoints(LANTERN_LINE_EAST, 24), radius: LANTERN_LINE_EAST.radius, surface: 'cloth' },
   // The bicycle rack's wheel stop rail: steel, loud under the rat's claws.
   {
     id: 'bike_rail',
@@ -177,6 +286,28 @@ export const SHOTENGAI_POLES: ClimbPole[] = [
     // Against the shop front: the rat climbs on the arcade side of it (radial yaw 0 faces +z).
     arc: { mid: 0, half: (80 * Math.PI) / 180 },
     exit: [AWNING_RAMEN.x0 + 0.2, AWNING_TOP, -3.55],
+  },
+  {
+    // P3-023 route D: the nobori banner's steel pole beside the pachinko canopy's west end, climbed on its arcade side (the
+    // banner hangs on its west side) and mantled onto the canopy.
+    id: 'nobori_pole',
+    kind: 'pipe',
+    foot: [NOBORI.x, 0, NOBORI.z],
+    top: [NOBORI.x, AWNING_TOP, NOBORI.z],
+    radius: NOBORI.r,
+    arc: { mid: 0, half: (70 * Math.PI) / 180 },
+    exit: [AWNING_PACHINKO.x0 + 0.2, AWNING_TOP, NOBORI.z],
+  },
+  {
+    // P3-023 route E: the walkway ladder's east rail, climbed on its east side (the rungs are on its west side) up to the
+    // landing beside it, 4.9 m.
+    id: 'walkway_ladder',
+    kind: 'pipe',
+    foot: [LADDER.x1, 0, LADDER.z],
+    top: [LADDER.x1, WALKWAY.top, LADDER.z],
+    radius: LADDER.r,
+    arc: { mid: Math.PI / 2, half: (70 * Math.PI) / 180 },
+    exit: [WALKWAY.landing.x0 + 0.3, WALKWAY.top, LADDER.z],
   },
 ];
 
@@ -221,10 +352,16 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   drain_grate_b: A(DRAIN_B.x, 0, DRAIN_B.z, -HALF_PI, 0.25),
   /** In the alley mouth, facing out into the arcade (link back_alley). */
   alley_mouth: A((ALLEY.x0 + ALLEY.x1) / 2, 0, 4.3, Math.PI, 0.2),
-  pachinko_entrance: A(26, 0, -3.55, 0, 0.2),
-  koban_corner: A(34.2, 0, 3.4, Math.PI, 0.2),
-  /** On the maintenance catwalk along the roof ridge (link rooftops). */
-  roof_walkway: A(30, SG.ridge + 0.05, 0, HALF_PI),
+  /**
+   * P3-023: in the pachinko's windbreak vestibule behind the automatic doors, facing out (link pachinko): a rat gets here
+   * only through the open doors (they open for walkers, never for a rat outside), and one arriving here is let out by the
+   * vestibule's mat switch.
+   */
+  pachinko_entrance: A(PACHINKO_DOOR_X, 0, -(SG.front + 0.42), 0, 0.2),
+  /** P3-023: on the koban's door mat, facing out into the arcade (link koban, unbuilt). */
+  koban_corner: A(34.2, 0, 2.3, Math.PI, 0.2),
+  /** P3-023: on the roof walkway's east end by the hatch ladder, facing east (link rooftops). */
+  roof_walkway: A(37.6, WALKWAY.top, (WALKWAY.z0 + WALKWAY.z1) / 2, HALF_PI, 0.2),
   /** On the lantern rope, halfway across (a respawn here starts on the line). */
   lantern_line: A(lineMid[0], lineMid[1] + LANTERN_LINE.radius, lineMid[2], 0.11),
   east_exit: A(39.3, 0, 0, -HALF_PI, 0.2),
@@ -265,6 +402,29 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
    */
   m09_start: A(18.05, 0, 3.55, -HALF_PI - 0.06, 0.16),
   m09_gap_out: A((SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front + 0.4, -HALF_PI, 0.2),
+  /**
+   * P3-023 east half helpers. The pachinko front (on the tile a step out from the doors, facing them: M11's start) and a
+   * walker's beat past the doors (they open for him). Route C: on the tobacconist's awning west of the tray, on the tray's
+   * west end, at its east end, on the cabinet under it. Route D: the nobori pole's foot (facing it), on the canopy, at the
+   * east lantern line's start (facing along it), on the koban roof past its end, at the roof's front edge over the mat.
+   * Route E: the ladder's east rail (facing it, from the east), on the landing. M18: the part spots and the worker's lane.
+   */
+  pachinko_front: A(PACHINKO_DOOR_X, 0, -2.9, Math.PI, 0.2),
+  pachinko_walk_w: A(23.6, 0, -2.45, HALF_PI),
+  pachinko_walk_e: A(28.6, 0, -2.45, -HALF_PI),
+  c_awning: A(10.3, AWNING_TOP, (TRAY.z0 + TRAY.cableZ) / 2 - 0.02, HALF_PI),
+  c_tray_w: A(TRAY.x0 + 0.15, TRAY.top, TRAY_PATH_Z, HALF_PI),
+  c_tray_e: A(TRAY.x1 - 0.12, TRAY.top, TRAY_PATH_Z, HALF_PI),
+  c_cabinet: A((CABINET.x0 + CABINET.x1) / 2, CABINET.h, (CABINET.z0 + CABINET.z1) / 2, HALF_PI),
+  d_nobori: A(NOBORI.x, 0, NOBORI.z + 0.14, Math.PI),
+  d_canopy: A(AWNING_PACHINKO.x0 + 0.2, AWNING_TOP, NOBORI.z, HALF_PI),
+  d_line_start: A(LANTERN_LINE_EAST.from[0] - 0.02, AWNING_TOP, LANTERN_LINE_EAST.from[2] - 0.02, Math.atan2(LANTERN_LINE_EAST.to[0] - LANTERN_LINE_EAST.from[0], LANTERN_LINE_EAST.to[2] - LANTERN_LINE_EAST.from[2])),
+  d_line_end: A(33.3, KOBAN.roof, 3.05, HALF_PI),
+  d_roof_edge: A(33.3, KOBAN.roof, KOBAN.z0 + 0.12, Math.PI),
+  e_ladder: A(LADDER.x1 + 0.12, 0, LADDER.z, -HALF_PI),
+  e_landing: A((WALKWAY.landing.x0 + WALKWAY.landing.x1) / 2, WALKWAY.top, -3.4, HALF_PI),
+  ...Object.fromEntries(Object.entries(ROOF_PARTS).map(([k, p]) => [`roof_part_${k}`, A(p.box.c[0], p.box.c[1] + p.box.s[1] / 2, p.box.c[2], 0)])),
+  ...Object.fromEntries(WORKER_LANE.map((p, i) => [`roof_lane_${i}`, A(p[0], p[1], p[2], HALF_PI)])),
   /** P2-020: the bicycle patrol's lane, point by point (`ActorSpawn.bike.lane`). */
   ...Object.fromEntries(BIKE_LANE.map((p, i) => [`bike_lane_${i}`, A(p[0], p[1], p[2], 0)])),
 };
@@ -316,6 +476,9 @@ export const FLOOR_SURFACES: Array<{ id: string; surface: Surface; min: [number,
   { id: 'mat_izakaya', surface: 'cloth', min: [17.3, -3.86], max: [18.7, -3.25] },
   // A strip of cardboard laid in front of the vending row (a shop owner's anti slip).
   { id: 'card_vending', surface: 'cardboard', min: [4.35, 2.2], max: [6.0, 2.95] },
+  // P3-023: the pachinko's door mat out front, and the koban's (route D lands on it off the koban roof).
+  { id: 'mat_pachinko', surface: 'cloth', min: [25.3, -3.82], max: [26.7, -3.35] },
+  { id: 'mat_koban', surface: 'cloth', min: [33.0, 1.7], max: [34.8, KOBAN.z0 - 0.14] },
 ];
 
 /**
@@ -339,6 +502,14 @@ export const SCATTER_AVOID: Array<{ min: [number, number]; max: [number, number]
   { min: [RAMEN.door.x0 - 0.1, -4], max: [RAMEN.door.x1 + 0.1, -3.5] },
   { min: [DRAINPIPE.x - 0.15, -4], max: [DRAINPIPE.x + 0.15, -3.5] },
   { min: [ALLEY.x0, 3.5], max: [ALLEY.x1, 4.5] },
+  // P3-023: the pachinko doors and the nobori, the parked bicycles, the koban, the ladder, the cabinet.
+  { min: [PACHINKO.door.x0 - 0.2, -4], max: [PACHINKO.door.x1 + 0.2, -3.0] },
+  { min: [NOBORI.x - 0.45, -3.8], max: [NOBORI.x + 0.2, -3.2] },
+  { min: [20.4, -4], max: [23.1, -1.9] },
+  { min: [KOBAN.x0 - 0.2, 1.8], max: [KOBAN.x1 + 0.15, 4] },
+  { min: [35.9, 1.9], max: [37.7, 4] },
+  { min: [LADDER.x0 - 0.15, -4], max: [LADDER.x1 + 0.2, -3.35] },
+  { min: [CABINET.x0 - 0.1, CABINET.z0 - 0.1], max: [CABINET.x1 + 0.1, 4] },
   ...FLOOR_SURFACES.map((p) => ({ min: p.min, max: p.max })),
 ];
 
@@ -351,6 +522,8 @@ export interface PlacedSign {
   yaw: number;
   /** Point light that spills the sign's colour onto the floor (counts against the region's light budget). */
   spill?: { intensity: number; distance: number; offset: Vec3Tuple };
+  /** P3-023: draw with this (earlier) sign's face and textures: the same words and look, no second canvas in GPU memory. */
+  faceOf?: string;
 }
 
 /** Signs. Every text is a word from src/data/signage/words.json (the tests check it). */
@@ -372,14 +545,32 @@ export const SHOTENGAI_SIGNS: PlacedSign[] = [
   { id: 'recycle_cans', spec: { style: 'sticker', lines: ['缶'], orientation: 'h', width: 0.1, height: 0.1, color: '#2ee6d6', ground: '#0d1a22', seed: 213 }, pos: [(RECYCLE_BIN.x0 + RECYCLE_BIN.x1) / 2, 0.42, RECYCLE_BIN.z0 - 0.003], yaw: Math.PI },
   { id: 'no_bikes', spec: { style: 'plate', lines: ['駐輪禁止'], orientation: 'h', width: 0.56, height: 0.18, color: '#e8e0d0', ground: '#e8e0d0', ink: '#c8281f', seed: 214 }, pos: [13.9, 1.55, SG.front - 0.01], yaw: Math.PI },
   { id: 'alley_keep_out', spec: { style: 'plate', lines: ['立入禁止'], orientation: 'h', width: 0.46, height: 0.16, color: '#e3b916', hazard: true, seed: 215 }, pos: [ALLEY.x0 - 0.16, 1.2, SG.pillar - 0.005], yaw: Math.PI },
-  // East half (plain until its own task): the pachinko parlor and the police box are marked so they read from the west.
-  { id: 'pachinko_neon', spec: { style: 'neon', lines: ['パチンコ'], orientation: 'v', width: 0.5, height: 1.8, color: '#2ee6d6', seed: 216 }, pos: [27.6, 3.6, -SG.front + 0.02], yaw: 0 },
-  { id: 'koban_box', spec: { style: 'box', lines: ['交番'], orientation: 'h', width: 0.7, height: 0.3, color: '#1d4f8c', ground: '#e6eff5', ink: '#173f73', seed: 217 }, pos: [34.2, 2.7, SG.front - 0.03], yaw: Math.PI },
+  // East half (P3-023): the Golden Dragon's neon over its doors (its name and the parlour's), the automatic door plate on
+  // the door head, the nobori banner beside the canopy, the koban's lit plate over its door, the staff only plate on the
+  // walkway ladder, and the east arch (read from inside, like the west one).
+  { id: 'pachinko_neon', spec: { style: 'neon', lines: ['パチンコ'], orientation: 'v', width: 0.5, height: 1.8, color: '#2ee6d6', seed: 216, ppm: 400 }, pos: [27.6, 3.6, -SG.front + 0.02], yaw: 0 },
+  { id: 'kinryu_neon', spec: { style: 'neon', lines: ['金龍'], orientation: 'h', width: 1.9, height: 0.62, color: '#ffc23d', seed: 218, ppm: 300 }, pos: [25.6, 3.4, -SG.front + 0.02], yaw: 0 },
+  { id: 'pachinko_auto_door', spec: { style: 'plate', lines: ['自動ドア'], orientation: 'h', width: 0.34, height: 0.08, color: '#e8e0d0', ground: '#e8e0d0', ink: '#1a1408', seed: 219 }, pos: [PACHINKO_DOOR_X, PACHINKO.door.h + 0.06, -PACHINKO.glassZ + 0.025], yaw: 0 },
+  { id: 'pachinko_nobori', spec: { style: 'poster', lines: ['金龍'], orientation: 'v', width: 0.34, height: 1.45, color: '#c8281f', ground: '#c8281f', ink: '#ffd84a', seed: 220, ppm: 400 }, pos: [NOBORI.x - 0.2, 2.12, NOBORI.z], yaw: 0 },
+  { id: 'koban_box', spec: { style: 'box', lines: ['交番'], orientation: 'h', width: 0.66, height: 0.22, color: '#1d4f8c', ground: '#e6eff5', ink: '#173f73', seed: 217 }, pos: [34.2, 2.15, KOBAN.z0 - 0.02], yaw: Math.PI },
+  { id: 'walkway_staff', spec: { style: 'plate', lines: ['関係者以外立入禁止'], orientation: 'h', width: 0.4, height: 0.09, color: '#e3b916', hazard: true, seed: 221 }, pos: [(LADDER.x0 + LADDER.x1) / 2, 1.55, LADDER.z + 0.03], yaw: 0 },
+  { id: 'arch_east', spec: { style: 'box', lines: ['黒浜', '商店街'], orientation: 'h', width: 2.6, height: 1.0, color: '#e2382b', ground: '#efe6cc', ink: '#1a1408', seed: 201 }, pos: [SG.x1 - 0.25, 6.0, 0], yaw: -HALF_PI, faceOf: 'arch_west' },
 ];
 
 // ---- Traversal routes (GAME.md "Traversal routes in every region") ---------------------------------------------------------
 
 /**
+ * P3-023 east half: three more routes off the floor (proof: scenarios shotengai_route_c, _d, _e).
+ *   C "cable tray" (fast, loud): lantern_line, walk the rope onto the tobacconist's awning, east along it, jump and pull up
+ *     onto the steel cable tray's west end (0.62 m), sprint it 28 m east along the south row over the bicycles, the alley
+ *     mouth and the koban, drop onto the steel cabinet at its end, drop onto the tile, east_exit. Steel all the way: every
+ *     step rings over a guard's head.
+ *   D "east lantern line" (quiet, slow, above the eye line): pachinko_entrance (the doors let a rat out from inside), climb
+ *     the nobori pole and mantle onto the canvas canopy, balance the east lantern line 8.4 m across the arcade onto the koban
+ *     roof's tarp, walk off its front edge (2.4 m, a roll onto the cloth door mat), koban_corner. Cloth and rope: silent.
+ *   E "roof walkway" (hidden, slow, a steel deck): pachinko_entrance, east along the shop fronts to the walkway ladder, climb
+ *     its rail 4.9 m and mantle onto the landing, walk the steel grating east under the roof, roof_walkway.
+ *
  * The two routes off the floor through the west half, each a real choice against walking the wet tile in the open:
  *   A "lantern line" (quiet, above the eye line, slow): ramen_noren, climb the ramen front's drainpipe (pole) and mantle onto
  *     the cloth awning, walk onto the lantern rope and balance 6.8 m across the arcade, onto the tobacconist's cloth awning,
@@ -391,4 +582,7 @@ export const SHOTENGAI_SIGNS: PlacedSign[] = [
 export const ROUTES = {
   A: { from: 'ramen_noren', to: 'drop_tobacco_machine', moves: ['pole climb', 'mantle', 'balance line', 'drop (roll on cardboard)'], surfaces: ['cloth', 'cloth', 'cardboard'] },
   B: { from: 'drop_tobacco_machine', to: 'alley_mouth', via: 'bicycle_rack', moves: ['jump', 'ledge grab and pull up', 'balance line (sprint)', 'drop'], surfaces: ['metal', 'metal'] },
+  C: { from: 'lantern_line', to: 'east_exit', via: 'cable tray', moves: ['balance line', 'jump', 'ledge grab and pull up', 'sprint (steel tray, 28 m)', 'drop onto the steel cabinet', 'drop'], surfaces: ['cloth', 'cloth', 'metal', 'metal', 'tile'] },
+  D: { from: 'pachinko_entrance', to: 'koban_corner', via: 'lantern_line_east', moves: ['pole climb (nobori)', 'mantle', 'balance line (8.4 m)', 'drop (roll on the koban mat)'], surfaces: ['cloth', 'cloth', 'cloth', 'cloth'] },
+  E: { from: 'pachinko_entrance', to: 'roof_walkway', via: 'walkway ladder', moves: ['pole climb (ladder rail, 4.9 m)', 'mantle', 'walkway (steel grating, under the roof)'], surfaces: ['metal'] },
 } as const;

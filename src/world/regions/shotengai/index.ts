@@ -34,6 +34,9 @@ import type { DripEmitter } from '../../../render/drips';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createGroundMist, mistBanks } from '../../prefabs/groundMist';
 import { addCarrierLights } from '../../../actors/ai/carrierLights';
+import { roarZone } from '../../../systems/noiseWindows';
+import type { DecalPlacement as DecalSpot } from '../../prefabs/decals';
+import { buildEast, type EastBuilt } from './east';
 import {
   ALLEY,
   AWNING_RAMEN,
@@ -84,12 +87,13 @@ const VENDING_FAILING = 2;
  * Two halves (x 0 to 20 and 20 to 40, `HALVES`): every drawn mesh is built into its half's group, merged per half, and
  * the prop and decal batches are one per half, so the region can be split into two streamed regions if perf asks for it.
  * The west half is fully dressed (the ramen front, the vending row, the tobacco machine drop, the bicycle rack, the
- * umbrella stand, the pawn shop's shutter gap, the alley mouth, lanterns, cables and signs); the east half is the plain
- * shell (shutters, the pachinko door, the koban, drain_grate_b, the roof walkway).
+ * umbrella stand, the pawn shop's shutter gap, the alley mouth, lanterns, cables and signs); the east half (P3-023,
+ * `east.ts`) has the Golden Dragon pachinko front and its automatic doors, the koban, the east lantern line, the cable tray,
+ * the roof walkway, drain_grate_b and the railway past the east exit.
  *
  * It is covered (`indoor`: no rain falls inside) but the floor stays wet from the weather; in rain and heavy rain water
  * drips through two broken roof panes. Light: one sodium pendant per 10 m, the vending glow, the warm ramen front, the red
- * lanterns, the izakaya neon, the teal drop light at the tobacco machine.
+ * lanterns, the izakaya neon, the teal drop light at the tobacco machine, the pachinko front.
  */
 const HALF_PI = Math.PI / 2;
 type Row = -1 | 1;
@@ -167,6 +171,15 @@ export const SHOTENGAI_GLARE = {
 /** P2B-021: base vertex density of the bake per surface (m; `bakeTessOf`). Rebake after a change (`bakelight.mjs shotengai`). */
 export const SHOTENGAI_BAKE_TESS = { floor: 1.0, upper: 2.5, street: 2.5, front: 1.2 } as const;
 
+/**
+ * P3-023 far half detail cull (the draw call budget of a full length view, 250 at Medium): the half the camera is more than
+ * `gap` m away from (past the middle) hides its tiny things: the reacting clutter, the decals and the small props' instanced
+ * meshes (coins, butts, caps at 12 m and more are under a pixel), and its puddles (on High the west set is a planar
+ * reflection that re-renders the scene). Render only; it starts after `afterFrames` frames (the load's warm up draws
+ * everything once).
+ */
+export const FAR_DETAIL = { gap: 12, afterFrames: 30 } as const;
+
 /** Bay kinds along each row, one per 4 m bay (x = 4 i to 4 i + 4). North row faces +z, south row faces -z. */
 const NORTH = ['shutter', 'ramen', 'shutter', 'pawn', 'shutter', 'shutter', 'pachinko', 'shutter', 'shutter', 'shutter'] as const;
 const SOUTH = ['shutter', 'shutter', 'shutter', 'shutter', 'alley', 'shutter', 'shutter', 'shutter', 'koban', 'shutter'] as const;
@@ -203,15 +216,33 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const wind = new WindSet('shotengai', variant.weather);
   const tile = kit.surface({ texture: 'tex_tile_arcade_wet', tint: day ? 0xd8d4cc : L.tile.tint[tod] ?? 0xc4beb6, wet: { wetRoughness: L.tile.wetRoughness } });
   const shutterLift = day ? 1 : L.shutter.lift[tod] ?? 1;
-  const shutterMats = SHUTTER_TINTS.map((tint) => {
+  // P3-023: one painted shutter material for the whole arcade (it was one per tint: 12 draws at a full length view); each
+  // shutter's tint rides in its vertex colours (`tintShutter`), so the merged statics are one draw per half.
+  const shutterMat = (() => {
     // Under the roof the shutters barely get wet (the rain darkened them like the open street's: 0.75).
-    const m = kit.surface({ texture: 'tex_shutter_painted', tint: new THREE.Color(tint).multiplyScalar(shutterLift), wet: { darken: L.shutter.wetDarken } });
+    const m = kit.surface({ texture: 'tex_shutter_painted', tint: new THREE.Color(0xffffff).multiplyScalar(shutterLift), wet: { darken: L.shutter.wetDarken } });
     m.metalness = L.shutter.metalness;
     m.roughness = L.shutter.roughness;
+    m.vertexColors = true;
     const wet = m.userData['wet'] as { spec: { dryRoughness: number } } | undefined;
     if (wet) wet.spec.dryRoughness = L.shutter.roughness;
     return m;
-  });
+  })();
+  const shutterMats = [shutterMat];
+  /** Paints a shutter mesh's tint into its vertex colours. */
+  const tintShutter = (m: THREE.Mesh, tint: number): THREE.Mesh => {
+    const g = m.geometry;
+    const n = g.getAttribute('position').count;
+    const c = new THREE.Color(tint);
+    const arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      arr[i * 3] = c.r;
+      arr[i * 3 + 1] = c.g;
+      arr[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    return m;
+  };
   const soot = kit.surface({ texture: 'tex_concrete_soot', tint: 0x9a948c });
   const pillarMat = kit.surface({ texture: 'tex_concrete_soot', tint: 0xc8c0b4 });
   const wood = kit.surface({ texture: 'tex_wood_old', tint: 0xb08a62 });
@@ -248,13 +279,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const kobanK = day ? 0.6 : L.doors.koban;
   const pachinkoGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xfff2d8, emissiveIntensity: pachinkoK, roughness: 0.2 }));
   const kobanGlow = kit.track(new THREE.MeshStandardMaterial({ color: 0x101418, emissive: 0xdceeff, emissiveIntensity: kobanK, roughness: 0.2 }));
-  const redLamp = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a0806, emissive: 0xff2a1a, emissiveIntensity: 2.6, roughness: 0.4 }));
+  // P3-023: the koban's red lamp glows red, kept under the night bloom knee (at 2.6 its bloom burnt it to a pale orange).
+  const redLamp = kit.track(new THREE.MeshStandardMaterial({ color: 0x4a0806, emissive: 0xff1a0c, emissiveIntensity: 0.85, roughness: 0.4 }));
   practicals.push(
     ...shojiGlow.map((material) => ({ material, emissiveBase: 0.34, minOn: 0.9 })),
     { material: diningGlow, emissiveBase: 0.5, minOn: 0.9 },
     { material: pachinkoGlow, emissiveBase: pachinkoK, minOn: 0.9 },
     { material: kobanGlow, emissiveBase: kobanK, minOn: 0.9 },
-    { material: redLamp, emissiveBase: 2.6, minOn: 0.3 },
+    { material: redLamp, emissiveBase: 0.85, minOn: 0.3 },
   );
 
   // P2-119 practice: every hand built mesh that never moves is merged by material at the end of the build, per half.
@@ -308,11 +340,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-021: at dawn the night picture of the street sinks into the morning haze (fog on): unfogged it was a dark box at
   // the end of a pale arcade.
   const backMat = kit.track(new THREE.MeshBasicMaterial({ map: backTex, fog: variant.time === 'dawn' }));
-  for (const [x, dir, half] of [[0, -1, 'west'], [SG.x1, 1, 'east']] as const) {
-    solid([Math.min(x, x + dir * 6), -0.3, -F - 2], [Math.max(x, x + dir * 6), -0.005, F + 2], asphalt, `street_${half}`, 'concrete', { half });
+  const backs: Partial<Record<HalfId, THREE.Mesh>> = {};
+  // P3-023: past the east exit the street runs on under the railway (the gadoshita): its card stands further out and larger.
+  for (const [x, dir, half, far, bw, bh, by, side] of [[0, -1, 'west', 6, 16, 8, 3.6, 2], [SG.x1, 1, 'east', 11, 26, 12, 5.0, 8]] as const) {
+    solid([Math.min(x, x + dir * far), -0.3, -F - side], [Math.max(x, x + dir * far), -0.005, F + side], asphalt, `street_${half}`, 'concrete', { half });
     colliders.push(boxFromBounds([x + dir * 0.35 - 0.05, 0, -F], [x + dir * 0.35 + 0.05, 3, F], { tag: `end_barrier_${half}` }));
-    const back = mesh(new THREE.PlaneGeometry(16, 8), backMat, [x + dir * 6, 3.6, 0], { rot: [0, -dir * HALF_PI, 0], receive: false, dynamic: true, half });
+    const back = mesh(new THREE.PlaneGeometry(bw, bh), backMat, [x + dir * far, by, 0], { rot: [0, -dir * HALF_PI, 0], receive: false, dynamic: true, half });
     back.renderOrder = -1;
+    backs[half] = back;
   }
 
   // ---- Pillars between the bays, the upper walls (second floors) over the shop fronts, the second floor windows.
@@ -355,12 +390,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Shop fronts, bay by bay.
   const shutterBay = (row: Row, i: number, x0: number, x1: number, o: { gap?: { x0: number; x1: number; h: number } } = {}): void => {
-    const mat = shutterMats[(i * 3 + (row < 0 ? 1 : 4)) % shutterMats.length] ?? shutterMats[0] ?? soot;
+    const mat = shutterMat;
+    const tint = SHUTTER_TINTS[(i * 3 + (row < 0 ? 1 : 4)) % SHUTTER_TINTS.length] ?? 0xffffff;
     const zf = SG.front;
     const parts: Array<[number, number, number]> = o.gap ? [[x0, o.gap.x0, 0], [o.gap.x0, o.gap.x1, o.gap.h], [o.gap.x1, x1, 0]] : [[x0, x1, 0]];
     for (const [a, b, y0] of parts) {
       // The shutter's face, its wall behind (the collider covers both), the bottom bar.
-      rowBox(row, a, b, y0, SG.shutterH, zf - 0.03, zf, mat, `shutter_${row}_${i}`, null);
+      tintShutter(rowBox(row, a, b, y0, SG.shutterH, zf - 0.03, zf, mat, `shutter_${row}_${i}`, null), tint);
       const [z0, z1] = zr(row, zf - 0.03, SG.wall);
       colliders.push(boxFromBounds([a, y0, z0], [b, SG.shutterH + 0.25, z1], { tag: `shutter_${row}_${i}`, surface: 'metal' }));
       rowBox(row, a, b, y0, y0 + 0.045, zf - 0.04, zf - 0.03, rail, `shutter_bar_${row}_${i}`, null);
@@ -371,7 +407,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     if (o.gap) {
       // The bent bottom slat over the gap (pushed out and up), the dark pocket behind it.
       const [bz0, bz1] = zr(row, zf - 0.06, zf - 0.035);
-      mesh(tiledBox(o.gap.x1 - o.gap.x0 - 0.04, 0.07, bz1 - bz0, tileForMaterial(mat)), mat, [(o.gap.x0 + o.gap.x1) / 2, o.gap.h + 0.03, (bz0 + bz1) / 2], { rot: [row * 0.35, 0, 0] });
+      tintShutter(mesh(tiledBox(o.gap.x1 - o.gap.x0 - 0.04, 0.07, bz1 - bz0, tileForMaterial(mat)), mat, [(o.gap.x0 + o.gap.x1) / 2, o.gap.h + 0.03, (bz0 + bz1) / 2], { rot: [row * 0.35, 0, 0] }), tint);
       rowBox(row, o.gap.x0, o.gap.x1, 0, o.gap.h, SG.front + 0.15, SG.wall, black, 'pawn_pocket_back', 'metal');
       rowBox(row, o.gap.x0, o.gap.x1, 0, 0.002, SG.front - 0.03, SG.front + 0.15, black, 'pawn_pocket_floor', null);
       // P2-172: the pocket's top and ends (the colliders already close them): the hide view looks straight into it, and the
@@ -435,24 +471,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     rowBox(row, ALLEY.x0 - 0.15, ALLEY.x1 + 0.15, 0, 4.2, SG.front + ALLEY.depth, SG.front + ALLEY.depth + 0.2, brick, 'alley_end', 'concrete');
   };
 
-  /** Pachinko parlour (N6): lit glass doors in a steel frame (closed at this hour; the entrance anchor is in front). */
-  const pachinkoBay = (row: Row, i: number, x0: number, x1: number): void => {
-    shutterBay(row, i, x0, 25.0);
-    shutterBay(row, i + 100, 27.0, x1);
-    rowBox(row, 25.0, 27.0, 0, 2.4, SG.front - 0.01, SG.wall, pachinkoGlow, 'pachinko_doors', 'metal');
-    for (let k = 0; k <= 4; k++) rowBox(row, 25.0 + k * 0.5 - 0.03, 25.0 + k * 0.5 + 0.03, 0, 2.4, SG.front - 0.04, SG.front - 0.01, steelDark, 'pachinko_frame', null);
-    rowBox(row, 25.0, 27.0, 2.4, SG.shutterH + 0.25, SG.front - 0.12, SG.wall, housing, 'pachinko_head', 'metal');
-  };
-
-  /** The koban (S8): a police box's lit glass front and its red lamp. */
-  const kobanBay = (row: Row, i: number, x0: number, x1: number): void => {
-    shutterBay(row, i, x0, 33.4);
-    shutterBay(row, i + 100, 35.0, x1);
-    rowBox(row, 33.4, 35.0, 0, 2.3, SG.front - 0.01, SG.wall, kobanGlow, 'koban_front', 'metal');
-    rowBox(row, 33.4, 35.0, 2.3, SG.shutterH + 0.25, SG.front - 0.1, SG.wall, kit.surface({ color: 0xd8dde2, roughness: 0.6 }), 'koban_head', 'concrete');
-    mesh(new THREE.SphereGeometry(0.07, 14, 10), redLamp, [34.2, 2.95, row * (SG.front - 0.12)]);
-  };
-
   for (const [row, kinds] of [[-1, NORTH], [1, SOUTH]] as Array<[Row, readonly string[]]>) {
     kinds.forEach((kind, i) => {
       const x0 = i * SG.bay + 0.15;
@@ -460,8 +478,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       if (kind === 'ramen') ramenFront(row);
       else if (kind === 'pawn') shutterBay(row, i, x0, x1, { gap: SHUTTER_GAP });
       else if (kind === 'alley') alleyBay(row, i, x0, x1);
-      else if (kind === 'pachinko') pachinkoBay(row, i, x0, x1);
-      else if (kind === 'koban') kobanBay(row, i, x0, x1);
+      // P3-023: the Golden Dragon's front and the koban are the east half's dressing (`east.ts`).
+      else if (kind === 'pachinko' || kind === 'koban') return;
       else shutterBay(row, i, x0, x1);
     });
   }
@@ -526,14 +544,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     shard.computeVertexNormals();
     mesh(shard, glassMat, [0, 0, 0], { receive: false, dynamic: true, half: halfOf(p.x) });
   }
-  // The maintenance catwalk on the ridge (link rooftops at roof_walkway), east half: a grating on posts with a handrail.
-  {
-    const y = SG.ridge + 0.05;
-    solid([24, y - 0.04, -0.3], [36, y, 0.3], kit.surface({ color: 0x5a6068, roughness: 0.6, metalness: 0.5 }), 'catwalk', 'metal', { half: 'east' });
-    for (let x = 24; x <= 36; x += 2) for (const z of [-0.28, 0.28]) mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.9, 6), steelDark, [x, y + 0.45, z], { half: 'east' });
-    for (const z of [-0.28, 0.28]) mesh(new THREE.BoxGeometry(12, 0.03, 0.03), steelDark, [30, y + 0.9, z], { half: 'east' });
-  }
-
   // ---- Floor patches for footstep noise: flattened cardboard (quiet) and cloth mats (quiet) on the wet tile (loud).
   for (const p of FLOOR_SURFACES) {
     const w = p.max[0] - p.min[0];
@@ -553,6 +563,43 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const at = (id: string, x: number, y: number, z: number, yaw = 0, extra: Partial<Placement> = {}): void => {
     place.push({ id, pos: [x, y, z], yaw, ...extra });
   };
+  const decalsBy: Record<HalfId, DecalPlacement[]> = { west: [], east: [] };
+  // Lights (motivated practicals, STYLE_BIBLE): never added or hidden at run time.
+  const addLight = (name: string, pos: V3, color: number, intensity: number, distance: number, minOn = 0.9, decay = 1.7): THREE.PointLight => {
+    const light = new THREE.PointLight(color, intensity, distance, decay);
+    light.position.set(...pos);
+    light.name = name;
+    halves[halfOf(pos[0])].add(light);
+    practicals.push({ light, lightBase: intensity, minOn });
+    lightNames.push(name);
+    return light;
+  };
+  const lanternMat = kit.surface({ texture: 'tex_paper_lantern', tint: 0xffffff, emissive: 0xff5a2a, emissiveIntensity: 1.1, wet: false });
+  lanternMat.emissiveMap = lanternMat.map;
+  const lanternPractical: Practical = { material: lanternMat, emissiveBase: 1.1, minOn: 0.2 };
+  practicals.push(lanternPractical);
+  // P3-023: the east half's dressing (the pachinko front and its doors, the koban, the east lantern line, the cable tray, the
+  // roof walkway, more bicycles, the railway past the exit).
+  const eastBuilt: EastBuilt = buildEast({
+    kit,
+    time: variant.time,
+    halves,
+    colliders,
+    practicals,
+    reflectionCards,
+    geos,
+    textures,
+    mesh,
+    solid,
+    shutterBay: (row, i, x0, x1) => shutterBay(row, i, x0, x1),
+    at,
+    decal: (p: DecalSpot) => decalsBy[halfOf(p.pos[0])].push(p),
+    addLight,
+    glowTex,
+    wind,
+    mats: { housing, rail, steelDark, black, rope, pachinkoGlow, kobanGlow, redLamp, lantern: lanternMat },
+  });
+  if (backs.east) backs.east.material = eastBuilt.tracksBackdrop;
   const vendingTints = day ? [0xffffff, 0xe8584a, 0x6a9ae0, 0xf0f0e8] : L.vending.tints;
   VENDING.xs.forEach((x, i) => at('sg_vending', x, 0, VENDING.back - VENDING.d / 2, Math.PI, { tint: vendingTints[i] ?? 0xffffff }));
   at('sg_tobacco', TOBACCO.x, 0, TOBACCO.back - TOBACCO.d / 2, Math.PI);
@@ -606,7 +653,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     groupOf: (p) => halfOf(p.pos[0]),
     keepOut: [DRAIN_A, DRAIN_B].map((d) => ({ kind: 'rect' as const, c: [d.x, d.z] as [number, number], h: [0.4, 0.17] as [number, number], yaw: 0 })),
   });
-  for (const [id, g] of clutterSet.groups) halves[id as HalfId].add(g);
+  const farDetail: Record<HalfId, THREE.Object3D[]> = { west: [], east: [] };
+  for (const [id, g] of clutterSet.groups) {
+    halves[id as HalfId].add(g);
+    farDetail[id as HalfId].push(g);
+  }
   disposers.push(() => clutterSet.dispose());
   const byHalf = (list: readonly Placement[], id: HalfId): Placement[] => list.filter((p) => halfOf(p.pos[0]) === id);
   let batchStats = { west: 0, east: 0 };
@@ -615,6 +666,15 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     batch.placeAll(byHalf(place, id));
     const built = batch.build();
     halves[id].add(built.group);
+    // The small props' own instanced meshes (named `<prefab>:<surface>:x<n>`) go with the half's far detail.
+    for (const c of built.group.children) {
+      const pid = c.name.split(':')[0] ?? '';
+      if ((c as THREE.InstancedMesh).isInstancedMesh && propKit.def(pid).family === 'small') {
+        farDetail[id].push(c);
+        // Too small to shade the bake, and hidden at run time: out of the bake's occluders (its layout hash reads them).
+        delete c.userData['bake'];
+      }
+    }
     colliders.push(...built.colliders);
     disposers.push(() => built.dispose());
     batchStats = { ...batchStats, [id]: built.stats.meshes };
@@ -693,10 +753,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   // ---- Lanterns: red paper chochin under the lantern line, and a pair at the izakaya. One instanced body, one for the caps.
-  const lanternMat = kit.surface({ texture: 'tex_paper_lantern', tint: 0xffffff, emissive: 0xff5a2a, emissiveIntensity: 1.1, wet: false });
-  lanternMat.emissiveMap = lanternMat.map;
-  const lanternPractical: Practical = { material: lanternMat, emissiveBase: 1.1, minOn: 0.2 };
-  practicals.push(lanternPractical);
   {
     const prof: THREE.Vector2[] = [];
     const H = 0.3;
@@ -772,7 +828,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   // ---- Decals: receipts, butts, grime and water rings on the tile, flyers and rust on the shutters.
-  const decalsBy: Record<HalfId, DecalPlacement[]> = { west: [], east: [] };
   // P2B-021: the cook's clog prints read as white glowing soles on the cooler tile under the dawn sun: toned down (every copy
   // of the id gets the same tint, so the batch count is unchanged).
   const d = (id: string, x: number, z: number, yaw: number, scale = 1): void => {
@@ -801,6 +856,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   for (const id of ['west', 'east'] as HalfId[]) {
     const decals = new DecalBatch(20, [HALVES[id].x0, -10]).addAll(decalsBy[id]).build();
     halves[id].add(decals.group);
+    farDetail[id].push(decals.group);
     disposers.push(() => decals.dispose());
     // P2B-027: the torn flyers' loose bottoms lift off the shutters in the wind (taped at the top).
     wind.addFlyers(decals.group);
@@ -827,12 +883,16 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     const west = createPuddleSet(ctx.quality, westSpots, puddleLook);
     west.name = 'puddles_west';
     halves.west.add(west);
+    // P3-023: far from the west half (a full length view from the east end) its planar puddles (High) would still re-render
+    // the scene for a few far pixels (0.5 ms of High's budget): they go with the half's far detail.
+    farDetail.west.push(west);
     geos.push(west.geometry);
     const r = west as THREE.Mesh & { dispose?: () => void };
     if (typeof r.dispose === 'function') disposers.push(() => r.dispose?.());
     const east = createPuddleSet({ ...ctx.quality, planarPuddles: false }, eastSpots, puddleLook);
     east.name = 'puddles_east';
     halves.east.add(east);
+    farDetail.east.push(east);
     geos.push(east.geometry);
   }
   // The west puddles never see the far east half: leave it out of their reflection pass.
@@ -849,15 +909,6 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Light. Motivated practicals (STYLE_BIBLE): sodium pendants, the vending glow, the ramen front, the lanterns, the
   // izakaya neon, the teal drop light, the pachinko doors, the koban. Lights are never added or hidden at runtime.
-  const addLight = (name: string, pos: V3, color: number, intensity: number, distance: number, minOn = 0.9, decay = 1.7): THREE.PointLight => {
-    const light = new THREE.PointLight(color, intensity, distance, decay);
-    light.position.set(...pos);
-    light.name = name;
-    halves[halfOf(pos[0])].add(light);
-    practicals.push({ light, lightBase: intensity, minOn });
-    lightNames.push(name);
-    return light;
-  };
   const volumes: LightVolume[] = [];
   const glare: GlareSource[] = [];
   for (const l of SODIUM_LAMPS) {
@@ -899,7 +950,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       { center: [TOBACCO.x, TOBACCO.h - 0.07, TOBACCO_FRONT + 0.01], half: [TOBACCO.w / 2 - 0.03, 0.02, 0.01], color: 0x2ee6d6, intensity: L.drop.card, facing: [0, 0, -1], ...dp },
     );
   }
-  addLight('pachinko', [26, 1.6, -3.0], 0xfff0d8, 4, 5.5, 0.9);
+  // P3-023: the pachinko's light is the east half's (`east.ts`, with the koban's).
   // The alley's own sodium lamp over its far end (the turn toward the back alley).
   addLight('alley', [(ALLEY.x0 + ALLEY.x1) / 2, 1.7, SG.front + ALLEY.depth - 1.0], 0xff9e3d, 3.6, 4.2, 0.15);
   // Coloured spill from the neon signs that have one (the izakaya's pink onto the tile in front of it).
@@ -966,8 +1017,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const signs: SignBuild[] = [];
   if (hasDom) {
     await ensureSignageFonts();
+    const byId = new Map<string, SignBuild>();
     for (const s of SHOTENGAI_SIGNS) {
-      const b = buildSign(s.spec, kit);
+      const first = s.faceOf ? byId.get(s.faceOf) : undefined;
+      const b = buildSign(s.spec, kit, first ? { faceOf: first } : {});
+      byId.set(s.id, b);
       b.group.position.set(...s.pos);
       b.group.rotation.y = s.yaw;
       halves[halfOf(s.pos[0])].add(b.group);
@@ -994,6 +1048,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   for (const id of ['west', 'east'] as HalfId[]) {
     const merged = mergeStaticMeshes(halves[id], statics[id], `shotengai_static_${id}`);
     geos.push(...merged.geos);
+    // P3-023: the hall pictures and the koban's glass have explicit cards per pane (one automatic card would span them all).
+    for (const m of merged.meshes) if (eastBuilt.explicitCards.includes(m.material as THREE.Material)) m.userData['reflectCard'] = false;
   }
   // P2B-021: the vertex bake's base density per surface. At 0.5 m everywhere the arcade's 40 m of floor, upper walls and
   // street added 76k triangles (the bake's cap is 45k): the floor keeps a finer grid than the walls high over the rat.
@@ -1021,6 +1077,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const cameraPoses: BuiltRegion['cameraPoses'] = {
     overview: pose([1.4, 4.9, -3.1], [9.8, 0.3, 1.3]),
     overview_east: pose([21.5, 5.2, 2.6], [32, 0.2, -0.4]),
+    // P3-023: down the whole arcade from over the east exit, and the east half's dressing.
+    overview_full: pose([39.0, 3.2, 1.3], [18.0, 0.4, -0.5]),
+    pachinko: pose([26.6, 0.3, -1.2], [25.9, 1.2, -3.9]),
+    koban: pose([33.2, 0.3, 0.6], [34.2, 1.2, 2.8]),
+    walkway: pose([24.0, 5.35, -2.6], [33.0, 4.7, -2.6]),
     ramen: pose([6.0, 0.25, -1.6], [6.0, 1.0, -3.9]),
     vending: pose([6.2, 0.2, 0.6], [6.1, 0.8, 3.6]),
     puddle: pose([6.3, 0.07, -0.3], [6.1, 0.5, 3.4]),
@@ -1073,7 +1134,19 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
 
   const lanternLight = practicals.find((p) => p.light?.name === 'lanterns');
-  const update = (t: number, _dt: number, look: ResolvedLook): void => {
+  let frames = 0;
+  const farShown: Record<HalfId, boolean> = { west: true, east: true };
+  const showFar = (id: HalfId, on: boolean): void => {
+    if (farShown[id] === on) return;
+    farShown[id] = on;
+    for (const o of farDetail[id]) o.visible = on;
+  };
+  const update = (t: number, _dt: number, look: ResolvedLook, camera?: THREE.Camera): void => {
+    if (camera && ++frames > FAR_DETAIL.afterFrames) {
+      const x = camera.position.x;
+      showFar('west', x < SG.mid + FAR_DETAIL.gap);
+      showFar('east', x > SG.mid - FAR_DETAIL.gap);
+    }
     motionScale = look.lighting.practicals;
     motion.update(t);
     // The lanterns breathe a little (a candle like flutter in the paper); P2B-027: the noren, lanterns, valances and flyers
@@ -1081,6 +1154,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     if (lanternLight?.light && lanternLight.lightBase !== undefined) lanternLight.light.intensity = lanternLight.lightBase * practicalLevel(lanternLight, look.lighting.practicals) * (0.94 + 0.06 * Math.sin(t * 5.3) * Math.sin(t * 2.1));
     wind.update(t);
     mist?.update(t);
+    eastBuilt.update(t, look.lighting.practicals);
   };
 
   const smallIds = new Set(['coin', 'cigarette_butt', 'bottle_cap', 'paper_ball', 'paper_scrap', 'can_drink', 'can_crushed', 'pull_tab', 'rubber_band', 'chopsticks']);
@@ -1099,6 +1173,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2-172: the alley mouth is 1.4 m wide and the ramen doorway 0.9 m: walking in anywhere across them takes the link.
     linkRadius: { alley_mouth: 0.7, ramen_noren: 0.45 },
     interactables: [TOBACCO_DROP],
+    // P3-023: the Golden Dragon's roar leaks out through its glass front (a weak constant zone in front of the doors; the
+    // hall's own zone is the pachinko region's).
+    masking: [roarZone({ id: 'pachinko_front_roar', center: [26, 0.5, -3.4], radius: 2.2, factor: 0.7 })],
+    // P3-023: the automatic doors see the walkers and the rat each step and swap their collider through the physics api.
+    stepActors: (dt, humans, rat) => eastBuilt.stepActors(dt, humans, rat),
+    onPhysics: (api) => eastBuilt.onPhysics(api),
     // P2B-013: a long covered hall with a glass roof.
     reverb: 'arcade',
     // Covered by the glass roof: no rain falls inside; the floor stays wet from the weather (wetness is the look's).
@@ -1138,6 +1218,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     groundY: 0,
     debugCommand: (cmd, arg) => {
       if (cmd === 'hideSpots') return SHOTENGAI_HIDE_SPOTS;
+      // P3-023: the pachinko's automatic doors (how open, whether the collider is out, who holds them, how often they opened).
+      if (cmd === 'shotengaiDoors') return eastBuilt.debug();
+      if (cmd === 'shotengaiFar') return { ...farShown, objects: { west: farDetail.west.length, east: farDetail.east.length } };
       // The small things (coins, butts, caps, cans, clutter) with their positions: the views check some lie within 2 m of the rat.
       if (cmd === 'shotengaiSmall') return [...place, ...clutterPlaced].filter((p) => smallIds.has(p.id) || propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]);
       if (cmd === 'shotengaiLook') {

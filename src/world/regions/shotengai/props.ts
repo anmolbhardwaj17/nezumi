@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { def, type ColliderSpec, type PrefabDef } from '../../prefabs/library/types';
 import type { PartBuilder, V3 } from '../../prefabs/parts';
 import { dustPatch, underGap, wallFilm } from '../../prefabs/openings/kit';
-import { AWNING_RAMEN, AWNING_TOBACCO, AWNING_TOP, BIKES, CAN_CRATE, RECYCLE_BIN, SG, TOBACCO, UMBRELLA_STAND, VENDING } from './layout';
+import { AWNING_PACHINKO, AWNING_RAMEN, AWNING_TOBACCO, AWNING_TOP, BIKES, CABINET, CAN_CRATE, RECYCLE_BIN, SG, TOBACCO, UMBRELLA_STAND, VENDING } from './layout';
 
 /**
  * Shotengai only props (P2-019). Same rules as the shared library: real meters, origin on the floor at the middle of the
@@ -265,7 +265,37 @@ export function awningValance(w: number, depth: number, cloth: number, stripe: n
 }
 
 /** The two awnings' looks (the prefabs and their valances share them). */
-export const AWNING_LOOK = { ramen: { cloth: 0x24305a, stripe: null }, tobacco: { cloth: 0x2a5a4a, stripe: 0xd8d0b8 } } as const;
+export const AWNING_LOOK = { ramen: { cloth: 0x24305a, stripe: null }, tobacco: { cloth: 0x2a5a4a, stripe: 0xd8d0b8 }, pachinko: { cloth: 0x8e1a1c, stripe: 0xd8a830 } } as const;
+
+/**
+ * P3-023: the pachinko canopy's fixed fringe (no wind valance in the east half: the wind mesh is the west half's): a red
+ * band with a gold edge hanging 14 cm from the front tube, a gold trim round its ends.
+ */
+function pachinkoFringe(b: PartBuilder, w: number, depth: number): void {
+  const top = AWNING_TOP;
+  b.box('cloth', AWNING_LOOK.pachinko.cloth, [w, 0.14, 0.012], { at: [0, top - 0.08, depth + 0.006] });
+  b.box('cloth', AWNING_LOOK.pachinko.stripe, [w + 0.004, 0.022, 0.014], { at: [0, top - 0.15, depth + 0.006] });
+  for (const s of [-1, 1]) b.box('cloth', AWNING_LOOK.pachinko.stripe, [0.012, 0.14, depth], { at: [s * (w / 2 + 0.004), top - 0.08, depth / 2] });
+}
+
+/**
+ * P3-023: a steel electrical cabinet under the cable tray's east end (route C drops onto its top): grey painted doors with
+ * louvres, a hinge line, a padlock and a hazard sticker (the region draws the conduit from the tray down into its top).
+ */
+function cabinet(b: PartBuilder): void {
+  const w = CABINET.x1 - CABINET.x0;
+  const d = CABINET.z1 - CABINET.z0;
+  const h = CABINET.h;
+  b.box('enamel', 0x5c6a62, [w, h - 0.05, d], { at: [0, 0.05 + (h - 0.05) / 2, 0] });
+  b.box('paint', 0x2a2d31, [w + 0.02, 0.05, d + 0.02], { at: [0, 0.025, 0] });
+  b.box('enamel', 0x4e5a54, [w + 0.03, 0.02, d + 0.03], { at: [0, h - 0.01, 0] });
+  const fz = d / 2;
+  b.box('paint', 0x3a3e44, [0.006, h - 0.15, 0.004], { at: [0, 0.05 + (h - 0.05) / 2, fz + 0.002] });
+  for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) b.box('paint', 0x4a5056, [w / 2 - 0.12, 0.012, 0.006], { at: [sx * (w / 4), 0.25 + i * 0.035, fz + 0.003] });
+  b.box('metal', 0xc8ccd0, [0.03, 0.04, 0.02], { at: [0.04, 0.68, fz + 0.012] });
+  b.box('plastic', 0xe3b916, [0.12, 0.1, 0.002], { at: [-w / 4, 0.92, fz + 0.002] });
+  b.box('paint', 0x1a1408, [0.05, 0.05, 0.003], { at: [-w / 4, 0.92, fz + 0.003], rot: [0, 0, Math.PI / 4] });
+}
 
 const awningCollider = (w: number, depth: number): ColliderSpec[] => [box([w / 2, 0.015, depth / 2], [0, AWNING_TOP - 0.015, depth / 2])];
 
@@ -421,6 +451,21 @@ export const SHOTENGAI_PREFABS: readonly PrefabDef[] = [
     build: (b) => awning(b, AWNING_TOBACCO.x1 - AWNING_TOBACCO.x0, AWNING_TOBACCO.z1 - AWNING_TOBACCO.z0, AWNING_LOOK.tobacco.cloth, AWNING_LOOK.tobacco.stripe),
     colliders: () => awningCollider(AWNING_TOBACCO.x1 - AWNING_TOBACCO.x0, AWNING_TOBACCO.z1 - AWNING_TOBACCO.z0),
   }),
+  def({
+    id: 'sg_awning_pachinko',
+    label: 'red canvas canopy over the pachinko doors',
+    family: 'utility',
+    size: [AWNING_PACHINKO.x1 - AWNING_PACHINKO.x0 + 0.03, AWNING_TOP, 0.87],
+    usedBy: ['shotengai'],
+    surface: 'cloth',
+    shadow: true,
+    build: (b) => {
+      awning(b, AWNING_PACHINKO.x1 - AWNING_PACHINKO.x0, AWNING_PACHINKO.z1 - AWNING_PACHINKO.z0, AWNING_LOOK.pachinko.cloth, AWNING_LOOK.pachinko.stripe);
+      pachinkoFringe(b, AWNING_PACHINKO.x1 - AWNING_PACHINKO.x0, AWNING_PACHINKO.z1 - AWNING_PACHINKO.z0);
+    },
+    colliders: () => awningCollider(AWNING_PACHINKO.x1 - AWNING_PACHINKO.x0, AWNING_PACHINKO.z1 - AWNING_PACHINKO.z0),
+  }),
+  def({ id: 'sg_cabinet', label: 'steel electrical cabinet under the cable tray', family: 'utility', size: [CABINET.x1 - CABINET.x0 + 0.03, CABINET.h, CABINET.z1 - CABINET.z0 + 0.03], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: cabinet, colliders: () => [box([(CABINET.x1 - CABINET.x0) / 2, CABINET.h / 2, (CABINET.z1 - CABINET.z0) / 2], [0, CABINET.h / 2, 0])] }),
   def({ id: 'sg_truss', label: 'arcade roof truss', family: 'utility', size: [0.12, 7.99, 8.43], usedBy: ['shotengai'], surface: 'metal', shadow: true, build: truss }),
   def({ id: 'sg_sodium_lamp', label: 'sodium pendant lamp', family: 'utility', size: [0.52, 3.1, 0.52], usedBy: ['shotengai'], surface: 'metal', shadow: false, build: sodiumLamp }),
   def({ id: 'sg_cables_west', label: 'overhead cable bundles (west half)', family: 'utility', size: [19.52, 3.61, 7.78], usedBy: ['shotengai'], surface: 'cloth', shadow: false, build: cablesWest }),

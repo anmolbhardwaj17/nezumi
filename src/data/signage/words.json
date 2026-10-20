@@ -40,6 +40,7 @@
     { "jp": "温", "romaji": "on", "meaning": "hot, warm (drinks)", "use": "vending machine sticker" },
     { "jp": "温かい", "romaji": "atatakai", "meaning": "warm, hot", "use": "vending machine label" },
     { "jp": "自動販売機", "romaji": "jido hanbaiki", "meaning": "vending machine", "use": "machine header" },
+    { "jp": "自動ドア", "romaji": "jido doa", "meaning": "automatic door", "use": "sticker or plate on a sliding glass door" },
     { "jp": "缶", "romaji": "kan", "meaning": "can", "use": "recycling bin" },
     { "jp": "ゴミ", "romaji": "gomi", "meaning": "trash", "use": "bin label" },
     { "jp": "銭湯", "romaji": "sento", "meaning": "public bath", "use": "bathhouse sign" },

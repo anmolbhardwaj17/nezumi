@@ -610,7 +610,7 @@ export class RegionRuntime {
       scene,
       camera,
       manualCamera: false,
-      update: (t) => built.update?.(this.visualHold ?? t, 1 / 60, this.render.look),
+      update: (t) => built.update?.(this.visualHold ?? t, 1 / 60, this.render.look, camera),
       pose: (t) => this.pose(world, t),
       resize: (w, h) => {
         camera.aspect = w / h;
@@ -848,6 +848,8 @@ export class RegionRuntime {
       lap?.('pre');
       this.guards?.step(dt);
       this.cats?.step(dt);
+      // P3-023: automatic doors and the like see the walkers and the rat before this step's physics.
+      if (built.stepActors) built.stepActors(dt, this.guards?.positions() ?? [], this.player ? this.player.snapshot().pos : null);
       lap?.('actors');
       physics.step(dt);
       lap?.('physics');

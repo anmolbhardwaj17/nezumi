@@ -10389,6 +10389,32 @@
       "priority": 2,
       "batch": "B31-ch2-textures-decals",
       "created": "2026-10-19T21:52:24.839Z"
+    },
+    {
+      "id": "backdrop_gadoshita_tracks_night",
+      "kind": "backdrop",
+      "intent": "the view out of the shotengai's east exit at night: across a wet street, a steel railway viaduct (dark riveted girder) on brick arches, warm lit yakitori stalls and red paper lanterns in the arch mouths, a lit train window band passing on top, navy sky; wide and low, read from 2 to 12 m away",
+      "prompt": null,
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_gadoshita_tracks_night.webp"
+      },
+      "placeholder": {
+        "color": "#3a2418",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "shotengai"
+      ],
+      "priority": 3,
+      "batch": null,
+      "created": "2026-10-20T01:58:01.025Z"
     }
   ]
 }

@@ -199,6 +199,7 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
   - Clear night (M10): the night rain look on a damp, not wet, floor (no mirrors), so the lamp pools, the lanterns and the noren carry the frame.
   - Always: the Hotaru noren is lit warm from inside, the lantern line glows red over the lane, and the tobacco machine's teal (its top strip, the coin cup, a teal pool on the tile and the shutter round it, and its streak in the wet floor) reads from 20 m down the arcade together with the objective marker.
   - Readability: every shotengai look proof pose sits between 0.10 and 0.25 mean at night and 0.18 to 0.35 at dawn; the shutters never fall under 0.06; the view from the lantern line across to the north row (m04_beat3_line) reads at 0.09 or more.
+- East half at night (P3-023): the Golden Dragon is the loudest thing in the arcade, a deep gold and red front with a chasing bulb marquee, the 金龍 and パチンコ neon and its hall glowing through the glass (bright, busy pixel machines); the koban is its cool counterpart (pale concrete, frosted glass lit cold, one small red lamp that reads red, never orange); the east lantern line repeats the west one's red over the lane; the roof walkway is the dark place (hidden, lit only by the pendants and small caged work lamps); past the east exit the railway's arches glow warm and low behind a black girder. The far half's tiny things are culled by distance (render only).
 
 ### Back alley (night, heavy rain, rain, clear, dusk; lighting P2B-022)
 

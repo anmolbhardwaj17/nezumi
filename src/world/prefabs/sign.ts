@@ -7,6 +7,8 @@ export interface SignBuild {
   group: THREE.Group;
   /** Present for glowing signs; push it into the region's practicals. */
   practical?: Practical;
+  /** The face material (its textures are this sign's own unless it was built with `faceOf`). */
+  face: THREE.MeshStandardMaterial;
   dispose(): void;
 }
 
@@ -21,18 +23,27 @@ const GLOW = {
  * face looks along +z, so place it on a wall with `group.position` and `rotation.y` as needed. Signage fonts must be
  * loaded (`ensureSignageFonts`) before calling.
  */
-export function buildSign(spec: SignSpec, kit: SurfaceKit): SignBuild {
-  const tex: SignTextures = makeSignTextures(spec);
+export function buildSign(spec: SignSpec, kit: SurfaceKit, o: { faceOf?: SignBuild } = {}): SignBuild {
+  // P3-023: a second copy of a sign (`faceOf`, the same words and look) draws with the first one's face material and its
+  // textures (no second canvas in GPU memory); the first one's practical drives both.
+  const shared = o.faceOf?.face ?? null;
+  const tex: SignTextures | null = shared ? null : makeSignTextures(spec);
   const glow = spec.style === 'neon' ? GLOW.neon : spec.style === 'box' ? GLOW.box : null;
-  const face = kit.track(
+  const face = shared ?? kit.track(
     new THREE.MeshStandardMaterial({
-      map: tex.map,
+      map: tex?.map ?? null,
       color: 0xffffff,
       roughness: spec.style === 'plate' ? 0.5 : spec.style === 'neon' || spec.style === 'box' ? 0.35 : 0.85,
       metalness: spec.style === 'plate' ? 0.25 : 0,
       emissive: glow ? 0xffffff : 0x000000,
-      emissiveMap: tex.emissiveMap ?? null,
+      emissiveMap: tex?.emissiveMap ?? null,
       emissiveIntensity: glow ? glow.base : 0,
+      // P3-023: the face lies 0.5 mm in front of its frame box; from 10 m and more the depth buffer cannot part them and the
+      // dark frame fought through the face in stripes (the arcade's arch signs seen down its length). A depth bias keeps
+      // the face on top at any distance.
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -4,
     }),
   );
   const group = new THREE.Group();
@@ -53,12 +64,13 @@ export function buildSign(spec: SignSpec, kit: SurfaceKit): SignBuild {
       o.receiveShadow = spec.style !== 'neon';
     }
   });
-  const practical: Practical | undefined = glow ? { material: face, emissiveBase: glow.base, minOn: glow.minOn } : undefined;
+  const practical: Practical | undefined = glow && !shared ? { material: face, emissiveBase: glow.base, minOn: glow.minOn } : undefined;
   return {
     group,
-    practical,
+    face,
+    ...(practical ? { practical } : {}),
     dispose: () => {
-      disposeSignTextures(tex);
+      if (tex) disposeSignTextures(tex);
       group.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) m.geometry.dispose();

@@ -30,6 +30,11 @@ export interface SignSpec {
   /** Diagonal hazard stripes along the bottom of a plate. */
   hazard?: boolean;
   seed?: number;
+  /**
+   * P3-023: the canvas resolution cap in pixels per meter (default 900; the long side is at most 1024 px). A big sign read
+   * from metres away needs far less: GPU memory at Medium is tight (each 1024 px canvas costs about 2 MB with mipmaps).
+   */
+  ppm?: number;
 }
 
 export interface SignTextures {
@@ -199,7 +204,7 @@ function toTexture(c: HTMLCanvasElement): THREE.CanvasTexture {
 }
 
 function canvasSize(spec: SignSpec): { w: number; h: number } {
-  const ppm = Math.min(900, 1024 / Math.max(spec.width, spec.height));
+  const ppm = Math.min(spec.ppm ?? 900, 1024 / Math.max(spec.width, spec.height));
   const w = Math.max(64, Math.round(spec.width * ppm));
   const h = Math.max(64, Math.round(spec.height * ppm));
   return { w, h };

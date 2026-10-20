@@ -236,3 +236,119 @@ export function diningPixels(seed: number, w = 128, h = 224): Uint8Array {
   }
   return out;
 }
+
+/**
+ * P3-023: the Golden Dragon's hall seen through its glass (the vestibule's inner doors and the two display windows): rows of
+ * lit pachinko machines (a chrome frame, a bright playfield of pins and a coloured screen, the ball tray under it), a red
+ * carpet, a mirrored ceiling with light strips. Bright, busy and warm. 128 x 96, sRGB.
+ */
+export function pachinkoHallPixels(seed: number, w = 128, h = 96): Uint8Array {
+  const rng = createRng(seed);
+  const out = new Uint8Array(w * h * 4);
+  const put = (x: number, y: number, c: readonly [number, number, number]): void => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const o = ((h - 1 - y) * w + x) * 4;
+    out[o] = Math.max(0, Math.min(255, c[0]));
+    out[o + 1] = Math.max(0, Math.min(255, c[1]));
+    out[o + 2] = Math.max(0, Math.min(255, c[2]));
+    out[o + 3] = 255;
+  };
+  // y counts from the top here: ceiling (0 to 14), machines (14 to 78), carpet (78 to 96).
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (y < 14) {
+        const strip = y % 7 === 3;
+        put(x, y, strip ? [255, 246, 220] : [70 + y * 2, 52 + y, 40]);
+      } else if (y >= 78) {
+        const v = (y - 78) / 18;
+        const dot = (x * 13 + y * 7) % 11 === 0;
+        put(x, y, dot ? [210, 160, 60] : [120 + v * 30, 22 + v * 8, 30]);
+      } else put(x, y, [40, 30, 26]);
+    }
+  }
+  const screens: Array<[number, number, number]> = [
+    [255, 90, 60],
+    [60, 200, 255],
+    [255, 210, 60],
+    [255, 70, 170],
+    [120, 255, 140],
+  ];
+  // Two rows: the near row big, the far row smaller over it (perspective down the hall).
+  for (const [top, mh, mw] of [
+    [16, 26, 11],
+    [42, 36, 15],
+  ] as const) {
+    for (let x0 = 1; x0 < w; x0 += mw + 1) {
+      const sc = screens[Math.floor(rng() * screens.length)] ?? [255, 255, 255];
+      for (let y = top; y < top + mh; y++) {
+        for (let x = x0; x < Math.min(w, x0 + mw); x++) {
+          const fx = (x - x0) / mw;
+          const fy = (y - top) / mh;
+          const frame = fx < 0.1 || fx > 0.9 || fy < 0.06;
+          const screen = fx > 0.3 && fx < 0.7 && fy > 0.3 && fy < 0.55;
+          const tray = fy > 0.82;
+          const pin = !frame && !screen && !tray && (x * 5 + y * 3) % 4 === 0;
+          if (frame) put(x, y, [200, 196, 188]);
+          else if (screen) put(x, y, sc);
+          else if (tray) put(x, y, fy > 0.9 ? [90, 80, 70] : [230, 220, 200]);
+          else if (pin) put(x, y, [255, 236, 170]);
+          else put(x, y, [Math.round(sc[0] * 0.55 + 80), Math.round(sc[1] * 0.45 + 60), Math.round(sc[2] * 0.4 + 50)]);
+        }
+      }
+      // A data lamp on top of each machine.
+      for (let x = x0 + Math.floor(mw / 2) - 1; x <= x0 + Math.floor(mw / 2) + 1; x++) put(x, top - 2, rng() < 0.5 ? [255, 60, 40] : [255, 220, 80]);
+    }
+  }
+  return out;
+}
+
+/**
+ * P3-023: past the arcade's east exit, the elevated railway over the street (the gadoshita): navy night sky, the dark steel
+ * girder of the viaduct with a lit train window band now and then, brick arches under it with warm lit stalls and red
+ * lanterns, wet asphalt glowing at the bottom. 128 x 64, rows bottom to top like `streetBackdropPixels`.
+ */
+export function tracksBackdropPixels(seed: number, w = 128, h = 64): Uint8Array {
+  const rng = createRng(seed);
+  const out = new Uint8Array(w * h * 4);
+  const lanterns = new Set<number>();
+  for (let i = 0; i < 18; i++) lanterns.add(Math.floor(rng() * w));
+  for (let y = 0; y < h; y++) {
+    const v = y / h; // 0 bottom .. 1 top
+    for (let x = 0; x < w; x++) {
+      let c: [number, number, number];
+      if (v > 0.74) c = [12 + v * 6, 18 + v * 10, 36 + v * 22];
+      else if (v > 0.58) {
+        // The girder: dark steel with rivet rows and a thin lit window band on the deck.
+        const rivet = (y % 4 === 0 && x % 6 === 0) || (y % 4 === 2 && x % 6 === 3);
+        const band = v > 0.7 && v < 0.73 && (x % 9 < 6);
+        c = band ? [150, 162, 150] : rivet ? [58, 60, 62] : [26, 28, 32];
+      } else if (v > 0.12) {
+        // Brick piers and the arches between them, lit warm from the stalls inside.
+        const k = x % 32;
+        const pier = k < 6;
+        const archTop = 0.56 - 0.12 * Math.pow((k - 19) / 13, 2);
+        if (pier || v > archTop) {
+          const brick = (y % 3 === 0) || ((x + (Math.floor(y / 3) % 2) * 2) % 5 === 0);
+          c = brick ? [44, 26, 22] : [70, 40, 30];
+        } else {
+          const glow = 1 - (v - 0.12) / 0.44;
+          c = [64 + glow * 56, 34 + glow * 30, 22 + glow * 14];
+          // Red lanterns hung in the arch mouth.
+          if (lanterns.has(x) && v > archTop - 0.12 && v < archTop - 0.04) c = [230, 60, 36];
+          // A noren strip and a counter.
+          if (v > archTop - 0.06) c = [60, 34, 30];
+          if (v < 0.2) c = [90, 56, 36];
+        }
+      } else {
+        const glow = 1 - v / 0.12;
+        c = [30 + glow * 70, 26 + glow * 40, 30 + glow * 18];
+      }
+      const o = (y * w + x) * 4;
+      out[o] = Math.min(255, Math.round(c[0]));
+      out[o + 1] = Math.min(255, Math.round(c[1]));
+      out[o + 2] = Math.min(255, Math.round(c[2]));
+      out[o + 3] = 255;
+    }
+  }
+  return out;
+}

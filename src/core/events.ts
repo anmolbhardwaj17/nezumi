@@ -29,6 +29,11 @@ export interface GameEvents {
    * `tile_wet`, or the line or thing climbed). `rate` (P2B-015): the playback rate, a foley sound's pitch jitter.
    */
   'sfx:play': { id: SfxId; pos: Vec3Tuple; gain?: number; loop?: 'start' | 'stop'; surface?: string; rate?: number };
+  /**
+   * P3-023: a region's automatic door opened wide enough to pass (`open` true, its collider taken out) or closed again
+   * (`open` false). `by` is who held it: `human`, `rat` (only from inside, the vestibule's mat switch) or `none`.
+   */
+  'world:door': { id: string; open: boolean; by: string; pos: Vec3Tuple };
   /** Player verb state machine transition (see actors/player/playerMode.ts). */
   'player:mode': { from: string; to: string; reason: string };
   /** P2-066: the rat reared up (up true) or dropped back to all fours (false). M01 beat 5 reads it (the pups are spotted reared). */

@@ -26,9 +26,19 @@ import {
   BIKES,
   FLOOR_SURFACES,
   halfOf,
+  AWNING_PACHINKO,
+  CABINET,
+  KOBAN,
+  LADDER,
   LANTERN_LINE,
+  LANTERN_LINE_EAST,
+  NOBORI,
+  PACHINKO,
   RECYCLE_BIN,
   ROUTES,
+  TRAY,
+  TRAY_PATH_Z,
+  WALKWAY,
   SG,
   SHOTENGAI_ANCHORS,
   SHOTENGAI_BALANCE,
@@ -59,7 +69,8 @@ describe('shotengai layout (pure data)', () => {
       if (!a) continue;
       expect(a.pos[0], name).toBeGreaterThanOrEqual(SG.x0);
       expect(a.pos[0], name).toBeLessThanOrEqual(SG.x1);
-      expect(Math.abs(a.pos[2]), name).toBeLessThan(name === 'alley_mouth' ? 6 : SG.front);
+      // P3-023: pachinko_entrance stands in the parlour's vestibule behind the automatic doors.
+      expect(Math.abs(a.pos[2]), name).toBeLessThan(name === 'alley_mouth' ? 6 : name === 'pachinko_entrance' ? SG.front + PACHINKO.vestibule : SG.front);
     }
     for (const l of def?.links ?? []) expect(def?.anchors).toContain(l.via);
   });
@@ -110,6 +121,56 @@ describe('shotengai layout (pure data)', () => {
     expect(SHOTENGAI_BALANCE.find((l) => l.id === 'bike_rail')?.surface).toBe('metal');
     expect(ROUTES.A.moves.length).toBeGreaterThanOrEqual(2);
     expect(ROUTES.B.moves.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('P3-023 east routes follow the reach rule: the tray by a ledge grab, rolls under 2.5 m, poles to their tops, lines on their tops', () => {
+    // C: the tray 0.62 m over the tobacconist's awning (like the bin), its west end over the awning; the cabinet under its east
+    // end; both drops are rolls (under 2.5 m).
+    expect(TRAY.top - AWNING_TOP).toBeLessThanOrEqual(0.62 + 1e-9);
+    expect(TRAY.x0).toBeGreaterThan(AWNING_TOBACCO.x0);
+    expect(TRAY.x0).toBeLessThan(AWNING_TOBACCO.x1 - 0.4);
+    expect(TRAY.x1).toBeGreaterThan(CABINET.x0);
+    expect(TRAY.x1).toBeLessThan(CABINET.x1 - 0.3);
+    expect(TRAY.top - CABINET.h).toBeLessThan(2.5);
+    expect(CABINET.h).toBeLessThan(2.5);
+    expect(TRAY_PATH_Z).toBeGreaterThan(TRAY.z0);
+    // D: the nobori pole to the canopy's top, its exit on the canopy; the line from the canopy to the koban roof (its ends
+    // within 2 cm over each top); the koban roof is a roll onto the mat.
+    const nobori = SHOTENGAI_POLES.find((p) => p.id === 'nobori_pole');
+    expect(nobori?.top[1]).toBeCloseTo(AWNING_TOP, 6);
+    const ex = nobori?.exit as Vec3Tuple;
+    expect(ex[0]).toBeGreaterThan(AWNING_PACHINKO.x0);
+    expect(ex[2]).toBeGreaterThan(AWNING_PACHINKO.z0);
+    expect(ex[2]).toBeLessThan(AWNING_PACHINKO.z1);
+    expect(NOBORI.x).toBeLessThan(AWNING_PACHINKO.x0);
+    const d = SHOTENGAI_ANCHORS['d_nobori']?.pos as Vec3Tuple;
+    expect(findPole(SHOTENGAI_POLES, [d[0], 0, NOBORI.z + NOBORI.r + 0.04], [0, -1])?.pole.id).toBe('nobori_pole');
+    const L = LANTERN_LINE_EAST;
+    expect(L.from[1] - AWNING_TOP).toBeLessThan(0.02);
+    expect(L.from[0]).toBeLessThan(AWNING_PACHINKO.x1);
+    expect(L.from[2]).toBeLessThan(AWNING_PACHINKO.z1);
+    expect(L.to[1] - KOBAN.roof).toBeLessThan(0.02);
+    expect(L.to[0]).toBeGreaterThan(KOBAN.x0);
+    expect(L.to[2]).toBeGreaterThan(KOBAN.z0);
+    expect(KOBAN.roof).toBeLessThanOrEqual(2.5);
+    expect(SHOTENGAI_BALANCE.find((l) => l.id === 'lantern_line_east')?.surface).toBe('cloth');
+    // E: the ladder rail to the walkway's top, its exit on the landing beside it; a worker has head room under the ties.
+    const ladder = SHOTENGAI_POLES.find((p) => p.id === 'walkway_ladder');
+    expect(ladder?.top[1]).toBeCloseTo(WALKWAY.top, 6);
+    const le = ladder?.exit as Vec3Tuple;
+    expect(le[0]).toBeGreaterThan(WALKWAY.landing.x0);
+    expect(LADDER.x1 + LADDER.r + 0.06).toBeLessThan(WALKWAY.landing.x0 + 0.01);
+    const e = SHOTENGAI_ANCHORS['e_ladder']?.pos as Vec3Tuple;
+    expect(findPole(SHOTENGAI_POLES, [LADDER.x1 + LADDER.r + 0.04, 0, e[2]], [-1, 0])?.pole.id).toBe('walkway_ladder');
+    expect(SG.eave - 0.35 - 0.025 - WALKWAY.top).toBeGreaterThan(1.85);
+    // The pachinko_entrance link stands behind the doors, in the vestibule.
+    const pe = SHOTENGAI_ANCHORS['pachinko_entrance']?.pos as Vec3Tuple;
+    expect(pe[2]).toBeLessThan(-PACHINKO.glassZ - 0.2);
+    expect(pe[2]).toBeGreaterThan(-(SG.front + PACHINKO.vestibule));
+    for (const r of [ROUTES.C, ROUTES.D, ROUTES.E]) expect(r.moves.length).toBeGreaterThanOrEqual(2);
+    // One east route is quiet (all cloth), one has a steel segment high up (the P2-019 note).
+    expect(ROUTES.D.surfaces.every((x) => x === 'cloth')).toBe(true);
+    expect(ROUTES.C.surfaces).toContain('metal');
   });
 
   it('prefab sizes match the declared size (5 percent)', () => {
@@ -191,6 +252,13 @@ describe('shotengai build', () => {
       expect(tagged('floor_east')).toBe('tile');
       expect(tagged('bike_rail')).toBe('metal');
       expect(tagged('lantern_line')).toBe('cloth');
+      expect(tagged('lantern_line_east')).toBe('cloth');
+      expect(tagged('cable_tray_west')).toBe('metal');
+      expect(tagged('cable_tray_east')).toBe('metal');
+      expect(tagged('walkway_grating')).toBe('metal');
+      expect(tagged('koban_tarp')).toBe('cloth');
+      expect(tagged('pachinko_vestibule_floor')).toBe('cloth');
+      expect(tagged('pachinko_doors')).toBe('metal');
       for (const p of FLOOR_SURFACES) expect(tagged(p.id), p.id).toBe(p.surface);
     } finally {
       built.dispose();
@@ -214,6 +282,16 @@ describe('shotengai build', () => {
       expect(h(30, -1.5, 1)).toBeCloseTo(0, 3);
       // The pawn shop's shutter gap: open floor 3 cm behind the shutter's face, under 11 cm.
       expect(h(13.8, -SG.front - 0.03, 0.1)).toBeCloseTo(0, 2);
+      // P3-023 east tops: the pachinko canopy, the koban roof's tarp, the cable tray's path (both halves), the cabinet, the
+      // walkway and its landing, the vestibule's carpet.
+      expect(h(25.2, -3.4)).toBeCloseTo(AWNING_TOP, 2);
+      expect(h(34.0, 3.2)).toBeCloseTo(KOBAN.roof, 2);
+      expect(h(15.0, TRAY_PATH_Z, 3.2)).toBeCloseTo(TRAY.top, 2);
+      expect(h(30.0, TRAY_PATH_Z, 3.2)).toBeCloseTo(TRAY.top, 2);
+      expect(h((CABINET.x0 + CABINET.x1) / 2, (CABINET.z0 + CABINET.z1) / 2, 2)).toBeCloseTo(CABINET.h, 2);
+      expect(h(30.0, -2.6, 6)).toBeCloseTo(WALKWAY.top, 2);
+      expect(h(29.25, -3.4, 6)).toBeCloseTo(WALKWAY.top, 2);
+      expect(h(26.0, -4.3, 1)).toBeCloseTo(0.008, 3);
     } finally {
       physics.dispose();
       built.dispose();

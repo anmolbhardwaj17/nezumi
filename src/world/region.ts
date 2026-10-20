@@ -14,7 +14,7 @@ import type { QualityPreset } from '../render/quality';
 import type { RegionLook, RegionVariant, ResolvedLook } from '../render/look';
 import type { BakeLookTweak } from '../render/bake';
 import type { ColliderDesc } from '../physics/colliders';
-import type { EventBus, GameEvents } from '../core/events';
+import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import type { BalanceLine } from '../systems/balance';
 import type { Climbable, ClimbPole } from '../systems/climb';
 import type { Gnawable } from '../systems/gnaw';
@@ -316,6 +316,11 @@ export interface BuiltRegion {
    * feet are off the centre line (m, + to the right of `yaw`): a rat steering outward near the wall turns along the pipe.
    */
   tubeAt?(feet: [number, number, number], behind?: { yaw: number; dist: number }): { yaw: number; halfWidth: number; side?: number; heading?: number; rail?: [number, number] } | null;
+  /**
+   * P3-023: per fixed step, after the guards queued their moves and before the physics step: where the AI humans and the
+   * rat's feet are now. Automatic doors read it (they open for walkers) and swap their colliders through `onPhysics`'s api.
+   */
+  stepActors?(dt: number, humans: readonly Vec3Tuple[], rat: Vec3Tuple | null): void;
   /** Called once after the physics world and props exist; keep the api to run gates and levers from `onDone` and `use`. */
   onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */
@@ -327,8 +332,8 @@ export interface BuiltRegion {
   lightFocus?(): { feet: THREE.Vector3; toCamera: THREE.Vector3 } | null;
   /** Region specific debug commands (`debug.region(cmd, args)`). Returns a JSON-able result. */
   debugCommand?(cmd: string, args: unknown): unknown;
-  /** Per-frame hook (flicker, wind sway). */
-  update?(simTime: number, dt: number, look: ResolvedLook): void;
+  /** Per-frame hook (flicker, wind sway). P3-023: `camera` is the view's camera (a region may cull far detail by it). */
+  update?(simTime: number, dt: number, look: ResolvedLook, camera?: THREE.Camera): void;
   dispose(): void;
 }
 

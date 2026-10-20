@@ -9256,6 +9256,193 @@
    "_note": "P2-019: both routes off the floor with real input only (GAME.md 'Traversal routes in every region'): A ramen_noren > drainpipe (pole) > ramen awning (mantle) > lantern line (balance) > tobacconist's awning > 2.2 m drop on cardboard > drop_tobacco_machine (quiet, slow); B drop_tobacco_machine > cans bin (jump, ledge grab, pull up) > bike rail (balance, sprint) > drop > alley_mouth (fast, loud). FAILS when a route does not reach its end, a move does not happen, or A is not quieter than B."
   },
   {
+   "name": "shotengai_route_c",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sgRoute = 'C'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_east_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-023 route C 'cable tray' (fast, loud) with real input only: lantern_line > the rope onto the tobacconist's awning > jump and ledge grab onto the steel cable tray > sprint 28 m east along it > sneak off its end onto the steel cabinet > the tile > east_exit. FAILS when it does not reach east_exit, the lantern line or the ledge grab does not happen, or the rat falls off the tray. Shots sg_route_c_1..4 (rat height); summary: time and the loudest noise off the floor."
+  },
+  {
+   "name": "shotengai_route_d",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sgRoute = 'D'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_east_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-023 route D 'east lantern line' (quiet, slow) with real input only: pachinko_entrance (the doors let the rat out from the vestibule: a world:door event by rat) > the nobori pole (climb, mantle) > the canopy > the east lantern line across the arcade (balance) > the koban roof's tarp > off its edge onto the door mat > koban_corner. FAILS when it does not reach koban_corner, a move does not happen, the doors stay shut, or the rat touches the floor on the high part. Shots sg_route_d_1..4."
+  },
+  {
+   "name": "shotengai_route_e",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sgRoute = 'E'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_east_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-023 route E 'roof walkway' (hidden, slow, steel deck) with real input only: pachinko_entrance > east along the fronts > the walkway ladder's east rail (climb 4.9 m) > the landing > the steel grating east to roof_walkway. FAILS when it does not reach roof_walkway, there is no climb, or the rat falls off the walkway. Shots sg_route_e_1..3."
+  },
+  {
+   "name": "shotengai_pachinko_doors",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_pachinko_doors.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P3-023: the Golden Dragon's automatic glass doors (the pachinko_entrance link) with real input only after one respawn and one staged walker (a blind, deaf shopkeeper walking past the doors): a rat pushing at the shut doors from the arcade never opens them; they open for the walker (world:door open by human) and the rat slips in behind him; inside, the vestibule's mat switch holds them for the rat; it walks out and they close behind it. Shots sg_doors_shut, sg_doors_open, sg_doors_inside."
+  },
+  {
+   "name": "shotengai_east_night_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { window.__sgShots = { prefix: 'sg_east', only: null, high: true, set: 'east' }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/shotengai_shots.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P3-023: the east half at night in rain, 6 rat height views (the pachinko entrance, the koban corner, on the east lantern line, on the roof walkway, the east exit with the railway past it, drain_grate_b) and a full length overview from over the east exit (sg_east_high). FAILS when a camera is not clear, no small prop lies within 2 m of the rat, or a sign was not built."
+  },
+  {
    "name": "shotengai_bike_patrol",
    "lockstep": true,
    "steps": [
@@ -9371,6 +9558,141 @@
     }
    ],
    "_note": "P2-019 perf: the west half at Medium, DPR 2, a pinned view east along the arcade. Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "shotengai_full_high_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "high",
+   "dpr": 2,
+   "budgetMB": 384,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view west down the whole arcade from the east exit */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [38.4, 0, -0.5], yaw: -1.6, pitch: 0.2 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "shotengai_full_high_dpr2"
+    }
+   ],
+   "_note": "P3-023 perf: the whole arcade at High, DPR 2, the same view as shotengai_full_medium_dpr2. Budgets: 45 fps, under 500 draw calls, under 1.0 M triangles, 384 MB; the stable perf.gpuCost.ms at most 10.5 ms (TECH 'Lighting standard (P2B)')."
+  },
+  {
+   "name": "shotengai_full_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view west down the whole arcade from the east exit */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [38.4, 0, -0.5], yaw: -1.6, pitch: 0.2 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "shotengai_full_medium_dpr2"
+    }
+   ],
+   "_note": "P3-023 perf: the whole arcade at Medium, DPR 2, a pinned rat height view west down its full 40 m from the east exit (both halves in view: the worst case). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "shotengai_east_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shotengai",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shotengai'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view east along the east half from x 21.6 */ const r = window.__nezumi.debug.region('cameraPlace', { feet: [21.6, 0, 0.7], yaw: 1.62, pitch: 0.2 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "shotengai_east_medium_dpr2"
+    }
+   ],
+   "_note": "P3-023 perf: the east half at Medium, DPR 2, a pinned rat height view east along it from its west end (pachinko front, koban, the roof walkway, the east exit). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
   },
   {
    "name": "region_leak_shotengai_west",
