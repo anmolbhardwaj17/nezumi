@@ -16,6 +16,25 @@ const mem = async () => {
   return D.region('memory');
 };
 const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'navMeshes', 'registryTextures'];
+// P3-040: the GPU textures by name (`gpuTextures`) at each baseline, so a texture count that moves names the texture, and a
+// second read 30 frames later tells a late upload or free (transient) from a real leak.
+const texNow = () => D.region('gpuTextures') || {};
+const texDiff = (a, b) => {
+  const out = [];
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const d = (b[k] || 0) - (a[k] || 0);
+    if (d) out.push(`${d > 0 ? '+' : ''}${d} ${k}`);
+  }
+  return out.sort();
+};
+const leak = async (label, k, base, m, baseTex) => {
+  const diff = texDiff(baseTex, texNow());
+  const later = await (async () => (await frames(30), D.region('memory')))();
+  const stale = (D.region('staleTextures') || []).filter((x) => !/PMREM/.test(x));
+  const re = (D.region('reuploads') || []).map((r) => `${r.name} [${r.ctx}] ${r.stack}`);
+  return fail(`${label}: ${k} ${base[k]} -> ${m[k]} (leak; 30 frames later ${later[k]}; textures ${diff.join('; ') || 'same names'}; drawn disposed ${stale.slice(0, 6).join(', ') || 'none'}; uploads after dispose ${re.slice(0, 4).join(' || ') || 'none'}; all ${KEYS.map((x) => `${x}=${m[x]}`).join(' ')})`);
+};
+D.region('textureWatch', {});
 
 await D.loadRegion('test_room', { time: 'night', weather: 'clear' });
 await frames(5);
@@ -65,6 +84,7 @@ for (let i = 0; i < 2; i++) {
   await D.region('travel', { via: 'door_room' });
 }
 const base = await mem();
+const baseTex = texNow();
 if (base.liveGeometries < 1) return fail('geometry registry is off (liveGeometries < 1), the leak check would be blind');
 log.push(`baseline ${KEYS.map((k) => `${k}=${base[k]}`).join(' ')}`);
 for (let i = 1; i <= 10; i++) {
@@ -74,7 +94,7 @@ for (let i = 1; i <= 10; i++) {
   const b = await D.region('travel', { via: 'door_room' });
   if (!b) return fail(`round trip ${i}: travel back failed`);
   const m = await mem();
-  for (const k of KEYS) if (m[k] !== base[k]) return fail(`round trip ${i}: ${k} ${base[k]} -> ${m[k]} (leak)`);
+  for (const k of KEYS) if (m[k] !== base[k]) return leak(`round trip ${i}`, k, base, m, baseTex);
   if (m.regions.length !== 1) return fail(`round trip ${i}: resident regions ${m.regions}`);
 }
 log.push('10 round trips: memory back to baseline');
@@ -112,6 +132,7 @@ for (let i = 0; i < 2; i++) {
   await D.region('travel', { via: 'floor_drain' });
 }
 const kbase = await mem();
+const kbaseTex = texNow();
 log.push(`kitchen baseline ${KEYS.map((k) => `${k}=${kbase[k]}`).join(' ')} regions ${kbase.regions}`);
 for (let i = 1; i <= 6; i++) {
   const a = await D.region('travel', { via: 'kitchen_pipe' });
@@ -119,7 +140,7 @@ for (let i = 1; i <= 6; i++) {
   const b = await D.region('travel', { via: 'floor_drain' });
   if (!b || !b.connector) return fail(`kitchen trip ${i}: travel down failed or skipped the connector ${JSON.stringify(b)}`);
   const m = await mem();
-  for (const k of KEYS) if (m[k] !== kbase[k]) return fail(`kitchen trip ${i}: ${k} ${kbase[k]} -> ${m[k]} (leak)`);
+  for (const k of KEYS) if (m[k] !== kbase[k]) return leak(`kitchen trip ${i}`, k, kbase, m, kbaseTex);
   if (m.regions.length !== 1) return fail(`kitchen trip ${i}: resident regions ${m.regions}`);
 }
 log.push('6 den <> kitchen round trips through the connector: memory exactly back to baseline');
@@ -150,6 +171,7 @@ for (let i = 0; i < 2; i++) {
   await D.region('travel', { via: 'noren_doorway' });
 }
 const sbase = await mem();
+const sbaseTex = texNow();
 log.push(`arcade baseline ${KEYS.map((k) => `${k}=${sbase[k]}`).join(' ')}`);
 for (let i = 1; i <= 4; i++) {
   const a = await D.region('travel', { via: 'ramen_noren' });
@@ -157,7 +179,7 @@ for (let i = 1; i <= 4; i++) {
   const b = await D.region('travel', { via: 'noren_doorway' });
   if (!b || b.to !== 'shotengai') return fail(`noren trip ${i}: travel out failed ${JSON.stringify(b)}`);
   const m = await mem();
-  for (const k of KEYS) if (m[k] !== sbase[k]) return fail(`noren trip ${i}: ${k} ${sbase[k]} -> ${m[k]} (leak)`);
+  for (const k of KEYS) if (m[k] !== sbase[k]) return leak(`noren trip ${i}`, k, sbase, m, sbaseTex);
   if (m.regions.length !== 1) return fail(`noren trip ${i}: resident regions ${m.regions}`);
 }
 log.push('4 arcade <> kitchen round trips through the noren: memory exactly back to baseline');
@@ -200,6 +222,7 @@ try {
     await D.region('travel', { via: 'kitchen_back_door' });
   }
   const abase = await mem();
+  const abaseTex = texNow();
   log.push(`alley baseline ${KEYS.map((k) => `${k}=${abase[k]}`).join(' ')}`);
   for (let i = 1; i <= 3; i++) {
     const a = await D.region('travel', { via: 'back_door_gap' });
@@ -207,7 +230,7 @@ try {
     const b = await D.region('travel', { via: 'kitchen_back_door' });
     if (!b || b.to !== 'ramen_kitchen') return fail(`alley trip ${i}: travel back failed ${JSON.stringify(b)}`);
     const m = await mem();
-    for (const k of KEYS) if (m[k] !== abase[k]) return fail(`alley trip ${i}: ${k} ${abase[k]} -> ${m[k]} (leak)`);
+    for (const k of KEYS) if (m[k] !== abase[k]) return leak(`alley trip ${i}`, k, abase, m, abaseTex);
     if (m.regions.length !== 1) return fail(`alley trip ${i}: resident regions ${m.regions}`);
   }
   log.push('3 kitchen <> alley round trips through the back door: memory exactly back to baseline');

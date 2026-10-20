@@ -115,7 +115,13 @@ export class GradeRuntime {
   readonly fader = new GradeFader();
   private readonly cache = new Map<string, LutEntry>();
   private readonly identity: LutEntry;
-  private snapshot: LutEntry | null = null;
+  /**
+   * P3-040: the snapshot LUT exists from the start and is uploaded with the first region's LUT (`prepare`), not made the
+   * first time a fade is cut short: that moment depends on frame timing (a connector hand over under load), so a lazy one
+   * moved the GPU texture count in the middle of a leak check. 128 KB, written over in place by every cut.
+   */
+  private readonly snapshot: LutEntry;
+  private snapshotUploaded = false;
   private use = 0;
   /** Region and variant last targeted (the probe's request). */
   private region: string | null = null;
@@ -134,6 +140,8 @@ export class GradeRuntime {
   constructor() {
     const data = buildLut(NEUTRAL_GRADE);
     this.identity = { data, tex: makeTexture(data, NEUTRAL_KEY), grade: NEUTRAL_GRADE, used: 0 };
+    const snap = data.slice();
+    this.snapshot = { data: snap, tex: makeTexture(snap, SNAPSHOT_KEY), grade: NEUTRAL_GRADE, used: 0 };
   }
 
   get identityTexture(): THREE.Data3DTexture {
@@ -143,7 +151,7 @@ export class GradeRuntime {
   /** The LUT of a key, built now if not cached (2 ms; the build hook does it ahead for a region's own look). */
   private entry(key: string, grade: Grade, renderer: THREE.WebGLRenderer | null = null): LutEntry {
     if (key === NEUTRAL_KEY) return this.identity;
-    if (key === SNAPSHOT_KEY && this.snapshot) return this.snapshot;
+    if (key === SNAPSHOT_KEY) return this.snapshot;
     let e = this.cache.get(key);
     if (!e) {
       const t0 = performance.now();
@@ -175,6 +183,10 @@ export class GradeRuntime {
   prepare(region: string, variant: RegionVariant, renderer: THREE.WebGLRenderer | null): string {
     const r = resolveGrade(region, variant);
     this.entry(r.key, r.grade, renderer);
+    if (renderer && !this.snapshotUploaded) {
+      renderer.initTexture(this.snapshot.tex);
+      this.snapshotUploaded = true;
+    }
     return r.key;
   }
 
@@ -251,18 +263,13 @@ export class GradeRuntime {
       // Cut during a fade: freeze what is on screen as the snapshot and fade from it (mixLut may write over its input).
       const a = this.lookup(from.a);
       const b = this.lookup(from.b);
-      if (this.snapshot) {
-        mixLut(a.data, b.data, from.mix, this.snapshot.data);
-        this.snapshot.tex.needsUpdate = true;
-      } else {
-        const data = mixLut(a.data, b.data, from.mix);
-        this.snapshot = { data, tex: makeTexture(data, SNAPSHOT_KEY), grade: NEUTRAL_GRADE, used: 0 };
-      }
+      mixLut(a.data, b.data, from.mix, this.snapshot.data);
+      this.snapshot.tex.needsUpdate = true;
     }
   }
 
   private lookup(key: string): LutEntry {
-    if (key === SNAPSHOT_KEY && this.snapshot) return this.snapshot;
+    if (key === SNAPSHOT_KEY) return this.snapshot;
     if (key === NEUTRAL_KEY) return this.identity;
     return this.cache.get(key) ?? this.identity;
   }
@@ -296,14 +303,14 @@ export class GradeRuntime {
 
   /** GPU bytes of the LUT textures alive (identity, cache, snapshot). */
   bytes(): number {
-    return (1 + this.cache.size + (this.snapshot ? 1 : 0)) * N * N * N * 4;
+    return (2 + this.cache.size) * N * N * N * 4;
   }
 
   dispose(): void {
     for (const e of this.cache.values()) e.tex.dispose();
     this.cache.clear();
-    this.snapshot?.tex.dispose();
-    this.snapshot = null;
+    this.snapshot.tex.dispose();
+    this.snapshotUploaded = false;
     this.identity.tex.dispose();
   }
 }

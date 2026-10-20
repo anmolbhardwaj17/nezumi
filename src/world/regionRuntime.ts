@@ -1,4 +1,5 @@
 import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
+import { gpuTextureSummary, reuploadLog, setReuploadContext, setTextureStacks, wasDisposed } from '../debug/textureRegistry';
 import { AI_TRACE } from '../actors/ai/aiTrace';
 import { activeMoveValues, movePresetEdited, movePresetName, setMovePreset, setMoveValue } from '../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES } from '../actors/player/movePresets';
@@ -3086,6 +3087,37 @@ export class RegionRuntime {
     if (cmd === 'rigInfo') return this.render.rigInfo();
     // Negative control for the leak checks: dispose becomes a no-op while on (debug only, off by default).
     if (cmd === 'geometrySummary') return liveGeometrySummary();
+    // P3-040: the textures on the GPU now, by type, name, size (and creation site with captureStacks), to diff a count.
+    if (cmd === 'gpuTextures') return gpuTextureSummary(this.render.renderer);
+    // P3-040: objects of the scene drawn now whose material holds a texture that was disposed (a stale reference: three
+    // uploads it again, and that GPU texture is never freed).
+    if (cmd === 'staleTextures') {
+      const out: string[] = [];
+      this.world?.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+        for (const m of mats) {
+          for (const [k, v] of Object.entries(m)) {
+            const t = v as THREE.Texture | null;
+            if (t && (t as { isTexture?: boolean }).isTexture && wasDisposed(t)) out.push(`${o.name || o.type} (${o.parent?.name ?? ''}) ${m.name || m.type}.${k} = ${t.name}`);
+          }
+          const u = (m as THREE.ShaderMaterial).uniforms;
+          if (u) for (const [k, v] of Object.entries(u)) {
+            const t = v?.value as THREE.Texture | null;
+            if (t && (t as { isTexture?: boolean }).isTexture && wasDisposed(t)) out.push(`${o.name || o.type} (${o.parent?.name ?? ''}) ${m.name || m.type}.uniforms.${k} = ${t.name}`);
+          }
+        }
+      });
+      return out;
+    }
+    // P3-040: `textureWatch` records what the game was doing at each upload of a disposed texture (`reuploads`);
+    // `stacks: true` also keeps each texture's creation stack for `gpuTextures` (minified in a build).
+    if (cmd === 'textureWatch') {
+      setTextureStacks(a['stacks'] === true);
+      setReuploadContext(() => `region ${this.regionId} trip ${this.trip ? this.trip.route.def.id : '-'} precompile ${JSON.stringify(this.render.precompileState)} leftBehind ${this.leftBehind.length}`);
+      return null;
+    }
+    if (cmd === 'reuploads') return reuploadLog().filter((r) => !/PMREM/.test(r.name));
     if (cmd === 'captureStacks') {
       setCaptureStacks(a['on'] === true);
       return null;

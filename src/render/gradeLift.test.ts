@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type * as THREE from 'three';
 import { END_CARD_LIFT, gradeChannel, gradeLiftProblems, liftGrade, liftKey, NEUTRAL_GRADE, resolveGrade, type Grade } from './grade';
 import { GradeRuntime } from './gradePass';
 import type { RegionVariant } from './look';
@@ -64,6 +65,29 @@ describe('GradeRuntime lift and cache (P7-097)', () => {
       const info = rt.info();
       expect(info.cached).toContain(info.key);
     }
+    rt.dispose();
+  });
+
+  it('uploads the snapshot LUT with the first prepare, so a fade cut short makes no new GPU texture (P3-040)', () => {
+    const rt = new GradeRuntime();
+    const uploaded: THREE.Texture[] = [];
+    const renderer = { initTexture: (t: THREE.Texture) => uploaded.push(t) } as unknown as THREE.WebGLRenderer;
+    rt.prepare('den', NIGHT, renderer);
+    rt.prepare('ramen_kitchen', NIGHT, renderer);
+    const snap = uploaded.filter((t) => t.name === 'Grade.~snapshot');
+    expect(snap.length).toBe(1);
+    const bytes = rt.bytes();
+    // A connector hand over: a fade to the kitchen cut short by the next target.
+    const bound: THREE.Texture[] = [];
+    const effect = { bind: (a: THREE.Texture) => bound.push(a) } as unknown as Parameters<GradeRuntime['update']>[1];
+    rt.target('den', NIGHT, 0);
+    rt.target('ramen_kitchen', NIGHT, 1.2);
+    rt.update(0.3, effect);
+    rt.target('den', NIGHT, 1.2);
+    rt.update(0.1, effect);
+    expect(rt.info().from).toBe('~snapshot');
+    expect(bound[bound.length - 1]).toBe(snap[0]);
+    expect(rt.bytes()).toBe(bytes);
     rt.dispose();
   });
 });

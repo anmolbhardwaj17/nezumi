@@ -1056,3 +1056,5 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - 2026-10-20 P3-039: the wall-kick bot fits its time scale to the measured sim per frame (FramePace, sim clock, floor 0.25) instead of adding tries. Why: the miss was latency in frames, not chance, and the fit keeps the bot input only.
 
 - 2026-10-20 P3-019 attempt 2 (replaces the bandana line above): the red bandana is a head-wrap cap; its rolled hem follows the hachimaki line under the ears and the ears stand through oval holes. Why: a crown-only wrap is invisible from player cameras, and with cloth filling above the hem it reads as a wrap, not a cheek strap.
+
+- 2026-10-21 P3-040: the grade snapshot LUT is allocated eagerly, not lazily, so the GPU texture count is the same whatever the fade timing (128 KB). Why: exact leak checks over connector trips under load. region_travel step timeout raised 180 to 360 s (about 40 region swaps took 183 s under load).

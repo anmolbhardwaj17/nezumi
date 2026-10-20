@@ -2934,7 +2934,7 @@
     },
     {
      "script": "harness/verify/scripts/region_travel.js",
-     "timeout": 180000
+     "timeout": 360000
     }
    ]
   },

@@ -1111,3 +1111,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-21 00:43 mentor message mmvh29cra handled: Two jobs, not four. The regression sweep (1 h 48 min so far, slower than usual under load), and the P3-040 builder's flake check, which runs 2 copies plus 3 load pages on purpose to reproduce the flake under load. The verifier has finished. I will not start a new verify while the sweep runs.
 - 2026-10-21 00:50 [P3-042] added: Sweep 8fdc3b1: cutscene_test times out waiting for the pause menu
 - 2026-10-21 00:50 [P3-043] added: Sweep 8fdc3b1: audio_music_audible and atmosphere_frames frame time limits under load
+- 2026-10-21 01:03 mentor message mmvh2z59b handled: Only one job runs now: the P3-040 builder's final quick check (verify --quick, with its unit test workers). The sweep has finished. The other shell you see is a finished one the list has not cleared yet. Nothing new starts until that builder reports.
