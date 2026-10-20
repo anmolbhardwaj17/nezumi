@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T14:38:19.789Z",
+  "updated": "2026-10-20T14:54:52.295Z",
   "phases": [
     {
       "id": "P0",
@@ -6132,7 +6132,8 @@
         "From P2-172 verify: M09 start shot hides Mori and the tobacco machine behind the bikes while Haru talks about him (nudge m09_start or add an opening shot of Mori); shutter-gap pocket ceiling seam; commit harness/reports/triggers/before.json baseline or make triggers.mjs default to it.",
         "From P2B-021 verifier: dawn arcade end openings are flat pale grey rectangles (add a fade toward the street); heavy rain far-end backdrop shows a hard-edged lighter rectangle; left wall in sg_heavy_rain_m09_start nearly black; shotengai Medium texture headroom only about 5 MB (251 of 256).",
         "From P3-023: swap the east exit card to backdrop_gadoshita_tracks_night when the file arrives (the procedural street card is flat pixel art); add look proof poses for the shotengai east half; sg_route_b_alley borderline dark (0.071, already 0.073 before).",
-        "From P3-023 verifier: koban door and window panes are flat pale-blue emissive (add frame, blinds or a gradient); east exit card has a hard bottom edge; steel cabinet top on route C is a flat olive slab."
+        "From P3-023 verifier: koban door and window panes are flat pale-blue emissive (add frame, blinds or a gradient); east exit card has a hard bottom edge; steel cabinet top on route C is a flat olive slab.",
+        "From P3-025 verifier: pachinko route B duct and chimney shots (pk_route_b_2 mean 0.092, _4) and pk_look_cable (0.111) are borderline dark; lift a little or adjust camera. pk_view_duct is dark overall. The service gap's red caps are still strongly saturated. Machine crown glare is faint in stills; dust motes show as specks on the dark ceiling in the glare view."
       ],
       "created": "2026-10-13T05:51:44.524Z"
     },
@@ -8791,7 +8792,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-023: ambience for the koban corner and the tracks needs the per-region cap of 6 ambience spots raised per half (audio data test).",
@@ -8799,7 +8800,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 120,
-      "started": "2026-10-20T13:39:11.524Z"
+      "started": "2026-10-20T13:39:11.524Z",
+      "done": "2026-10-20T14:54:52.270Z",
+      "summary": "Pachinko night look and sound: ambientScale 0.6 (gem input), tunnelFill for the duct, grade, volumes, crown glare, lightMotion, ashtray steam, exit moths, carpet clutter and ball cups, foley on every collider, box roar bed matching the masking, arcade reverb, bake and probes, TECH pachinko column, look_proof poses, Medium and High perf scenarios. Verifier PASS on 27390b3: dark spots 0.128, lit 0.37 to 0.48, 10 shots 0 FAIL 1 WARN read, look_proof and grade_all ok, Medium 60 fps 120 calls 323k tris 203 MB, High gpuCost 8.14 ms, audio_regions and leaks ok, other regions unchanged, M04 M10 ok, quick ok, 2641 tests.",
+      "commit": "27390b3"
     },
     {
       "id": "P3-026",
@@ -9198,10 +9202,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-20T14:38:19.789Z"
+      "created": "2026-10-20T14:38:19.789Z",
+      "started": "2026-10-20T14:38:34.016Z"
     }
   ]
 }
