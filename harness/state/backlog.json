@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T00:45:36.200Z",
+  "updated": "2026-10-20T02:25:22.581Z",
   "phases": [
     {
       "id": "P0",
@@ -6110,7 +6110,8 @@
       "notes": [
         "From P2-020: bike headlight pool is a flat yellow wash with a hard edge at low camera angles, soften edge falloff and close-range intensity; dismount is a sideways slide, needs a real dismount pose; flashlight pool has no shadow (table leg unshadowed).",
         "From P2-172 verify: M09 start shot hides Mori and the tobacco machine behind the bikes while Haru talks about him (nudge m09_start or add an opening shot of Mori); shutter-gap pocket ceiling seam; commit harness/reports/triggers/before.json baseline or make triggers.mjs default to it.",
-        "From P2B-021 verifier: dawn arcade end openings are flat pale grey rectangles (add a fade toward the street); heavy rain far-end backdrop shows a hard-edged lighter rectangle; left wall in sg_heavy_rain_m09_start nearly black; shotengai Medium texture headroom only about 5 MB (251 of 256)."
+        "From P2B-021 verifier: dawn arcade end openings are flat pale grey rectangles (add a fade toward the street); heavy rain far-end backdrop shows a hard-edged lighter rectangle; left wall in sg_heavy_rain_m09_start nearly black; shotengai Medium texture headroom only about 5 MB (251 of 256).",
+        "From P3-023: swap the east exit card to backdrop_gadoshita_tracks_night when the file arrives (the procedural street card is flat pixel art); add look proof poses for the shotengai east half; sg_route_b_alley borderline dark (0.071, already 0.073 before)."
       ],
       "created": "2026-10-13T05:51:44.524Z"
     },
@@ -8701,7 +8702,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-023: ambience for the koban corner and the tracks needs the per-region cap of 6 ambience spots raised per half (audio data test)."
+      ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 120
     },
@@ -8835,7 +8838,8 @@
       "attempts": 0,
       "notes": [
         "P3-003 events to emit for M11: camera_seen_first, camera_spotted, camera_gnaw_start, camera_off, camera_passed, cigarette_box_near, cigarette_unlocked",
-        "From P3-010: (1) gnaw progress for cctv_cable survives a checkpoint retry, so a respawned camera would come back on with an ungnawable cable: decide whether a cut camera stays off across retries. (2) Decide whether camera_spotted counts as detected for the grade. (3) Several cameras in one region: merge each camera's 25 meshes into 1 or 2 batches."
+        "From P3-010: (1) gnaw progress for cctv_cable survives a checkpoint retry, so a respawned camera would come back on with an ungnawable cable: decide whether a cut camera stays off across retries. (2) Decide whether camera_spotted counts as detected for the grade. (3) Several cameras in one region: merge each camera's 25 meshes into 1 or 2 batches.",
+        "From P3-023: M11 should start at the shotengai anchor pachinko_front."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 130
@@ -8965,7 +8969,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end)."
+        "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end).",
+        "From P3-023: M18 needs Thread-Line hooks to reach roof_part_a/b/c on the shotengai roof walkway, and a navmesh on the walkway for the maintenance worker lane roof_lane_*."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 290
