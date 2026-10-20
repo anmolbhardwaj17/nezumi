@@ -1052,3 +1052,5 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - 2026-10-20 P3-019 Chapter 2 cosmetics: cut only on Haru's field, one mesh each, geometry cached per session. The red bandana is a head wrap over the crown between the ears with a knot on the nape, not a band, because a band under Haru's side-set ears reads as a cheek strap. Dobu-kai's olive bandana keeps makeBandana.
 
 - 2026-10-20 P3-020 Chapter 2 pantry: rice_clump, nori_scrap and umeboshi_bit carry after: M11 (the den's chapter becomes 2 when M10 is done, the brief asks for the list after M11). M17's charcoal_bit pickup goes to the pantry and no recipe uses it until Eel Skewer (M31, Chapter 3).
+
+- 2026-10-20 P3-039: the wall-kick bot fits its time scale to the measured sim per frame (FramePace, sim clock, floor 0.25) instead of adding tries. Why: the miss was latency in frames, not chance, and the fit keeps the bot input only.

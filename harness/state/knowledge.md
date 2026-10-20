@@ -145,6 +145,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - The debug event log is a ring of 600: never mark it by `events().length` (`slice(from)` stays empty once full); mark by event time `t` or the wall stamp `w` (P3-030: the autopilot gnaw step, verify's `dialogueLines`).
 - Autopilot (P3-030): `wallKick(toward, {press, top, drift})` climbs a chimney (scale 1, a press on each `wallTouch`); `World.camera(id)` reads a CCTV (makeSafeDebug passes only `{id}`). A mission's capsule glint is the last `spec()`'s: call `setLying(false)` after `spec`, or the carried capsule glows.
 - items.json shop_ingredients rows may carry `after` (a mission that must be done too).
+- Autopilot timed presses (P3-039): the bot sets input once a frame, so a release then a press costs 2 frames; on a loaded page at scale 1 that is 12+ steps. Steps timed to a few fixed steps should wait on frames(1) and use FramePace (pace.ts) to keep about 2 steps a frame. Use when(test, steps) for a branch, never optionally([waitUntil(.., {timeout: 0.2}), ..]) (it logs 'try 1 failed').
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.

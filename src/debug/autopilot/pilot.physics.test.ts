@@ -11,7 +11,7 @@ import type { MissionFacts } from '../../missions/runtime/mission';
 import type { VerbContext } from '../../actors/player/verbs';
 import { Pilot, type PilotDeps } from './runner';
 import { stopDistance } from './nav';
-import { goto, hold, interact, wait, waitUntil } from './steps';
+import { goto, hold, interact, wait, waitUntil, wallKick } from './steps';
 import type { Interactable } from '../../systems/interact';
 import type { Vec3Tuple } from '../../core/events';
 import type { AutopilotDebug, Step } from './types';
@@ -28,7 +28,7 @@ afterAll(() => void setMovePreset(DEFAULT_MOVE_PRESET));
 const DT = 1 / 60;
 
 /** `load` x the time scale is the sim steps per waited 60 Hz frame (load 3 at scale 4: a loaded page's 12 step frames). */
-function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; interactables?: Interactable[]; walls?: [Vec3Tuple, Vec3Tuple][] } = {}) {
+function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; start?: Vec3Tuple; interactables?: Interactable[]; walls?: [Vec3Tuple, Vec3Tuple][] } = {}) {
   setMovePreset(preset);
   let scale = 1;
   const phys = new PhysicsWorld();
@@ -37,7 +37,7 @@ function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; 
   const input = new InputManager();
   const bus = new EventBus<GameEvents>();
   const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: o.interactables ?? [], props: null, hideSpots: [], killVolumes: [] };
-  const player = new PlayerSystem(phys, input, [0, 0, 0], o.yaw ?? 0, 'haru', ctx);
+  const player = new PlayerSystem(phys, input, o.start ?? [0, 0, 0], o.yaw ?? 0, 'haru', ctx);
   let t = 0;
   let top = 0;
   const step = (): void => {
@@ -63,13 +63,17 @@ function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; 
     },
     state: () => {
       const s = player.snapshot();
-      return { scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: s.pos, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: preset, focus: s.focus } };
+      return { scene: 'test', mission: 'X', region: 'r', fps: 60, player: { pos: s.pos, yaw: s.yaw, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: preset, focus: s.focus, wallTouch: s.wallTouch ?? null } };
     },
     events: () => [],
     region: (cmd) => (cmd === 'cameraYaw' ? player.rig.moveBase : cmd === 'aiState' ? [] : null),
     mission: () => facts(),
     timeScale: (k) => void (scale = k),
     startMission: async () => undefined,
+    // A render frame: `load` x the time scale steps (the bot's own time scale counts, as on the page).
+    frames: async (n = 1) => {
+      for (let f = 0; f < Math.max(1, n) * Math.max(1, Math.round(load * scale)); f++) step();
+    },
   };
   const deps: PilotDeps = {
     wall: () => t * 500,
@@ -161,4 +165,38 @@ describe('autopilot interact turns a rat that stands on its spot facing away (P2
       expect(r.pos()[1]).toBeLessThan(0.05);
     });
   }
+});
+
+describe('autopilot wall kicks up a chimney on a loaded page (P3-039)', () => {
+  // M11's island B chimney (pachinko layout.ts): two walls 0.4 m apart, 1.6 m tall, open at the west end; the rat starts
+  // 0.13 m inside the south wall's face and kicks up toward the north back. `load` 6 is a page drawing 10 frames a second
+  // (6 steps a frame at time scale 1): the verifier's M11 failure under a second builder on the GPU.
+  const walls: [Vec3Tuple, Vec3Tuple][] = [
+    [[0, 0, -0.7], [3, 1.6, -0.2]],
+    [[0, 0, 0.2], [3, 1.6, 0.7]],
+  ];
+  const kick = wallKick([0.35, 0.2], { press: 0.18, top: 1.6, drift: [0.2, 0], timeout: 8 });
+  for (const load of [1, 3, 6, 9, 12]) {
+    it(`load ${load}: up the chimney first try, onto a top`, async () => {
+      const r = rig(DEFAULT_MOVE_PRESET, load, 4, { start: [0.35, 0, -0.07], walls });
+      const a = await r.run([wait(0.3), kick]);
+      const log = a.steps ?? [];
+      expect(a.ok, `${a.reason} | ${log.slice(-4).join(' | ')}`).toBe(true);
+      expect(r.pos()[1]).toBeGreaterThan(1.55);
+      expect(log.some((l) => l.includes('up the chimney'))).toBe(true);
+      // The pace fitted to the frames: an idle page keeps time scale 1, a loaded one runs about 2 steps a frame.
+      const k = Number(/time scale ([\d.]+)/.exec(log.find((l) => l.includes('up the chimney')) ?? '')?.[1]);
+      if (load === 1) expect(k).toBe(1);
+      else expect(k).toBeLessThan(1);
+    });
+  }
+  it('with `from`, a rat off the start spot fails the step (a retry walks it back) and one on it climbs', async () => {
+    const off = rig(DEFAULT_MOVE_PRESET, 6, 4, { start: [0.5, 0, -0.07], walls });
+    const a = await off.run([wait(0.3), wallKick([0.35, 0.2], { from: [0.35, -0.07], press: 0.18, top: 1.6, drift: [0.2, 0] })]);
+    expect(a.ok).toBe(false);
+    expect(a.reason).toContain('not on the start spot');
+    const on = rig(DEFAULT_MOVE_PRESET, 6, 4, { start: [0.35, 0, -0.07], walls });
+    const b = await on.run([wait(0.3), wallKick([0.35, 0.2], { from: [0.35, -0.07], press: 0.18, top: 1.6, drift: [0.2, 0] })]);
+    expect(b.ok, b.reason).toBe(true);
+  });
 });

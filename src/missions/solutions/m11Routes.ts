@@ -1,4 +1,4 @@
-import { climb, face, goto, optionally, retry, sneak, wait, waitUntil, wallKick } from '../../debug/autopilot/steps';
+import { climb, face, goto, retry, sneak, wait, waitUntil, wallKick, when } from '../../debug/autopilot/steps';
 import type { Step, World } from '../../debug/autopilot/types';
 import { CABINET, CONDUIT, DESK, DUCT, ISLAND_B, ROUTES } from '../../world/regions/pachinko/layout';
 
@@ -43,14 +43,18 @@ export const entranceToGap = (hold?: Hold): Step[] => [
   face({ yaw: Math.PI / 2 }),
 ];
 
-/** Up the chimney with wall kicks (a full jump at the north back, a press on every touch, the double jump over the top). */
+/**
+ * Up the chimney with wall kicks (a full jump at the north back, a press on every touch, the double jump over the top).
+ * P3-039: every try walks back onto the start spot and faces along the gap; the kick step stands still there first and
+ * fails without a jump when the rat is not on it.
+ */
 export const chimneyUp = (): Step[] => [
   retry(
     [
       // Back to the start spot when a try fell back down.
       goto(GAP_START, { tol: 0.03, timeout: 10 }),
       face({ yaw: Math.PI / 2 }),
-      wallKick(NORTH_BACK, { press: 0.18, top: ISLAND_B.top, drift: [0.2, 0], timeout: 8 }),
+      wallKick(NORTH_BACK, { from: GAP_START, press: 0.18, top: ISLAND_B.top, drift: [0.2, 0], timeout: 8 }),
     ],
     onTopB,
     { tries: 3 },
@@ -59,8 +63,9 @@ export const chimneyUp = (): Step[] => [
 
 /** From wherever the chimney put the rat on the top (north or south row), onto the line over the covered gap. */
 const ontoTopLine = (): Step[] => [
-  optionally([waitUntil('landed on the north row', (w) => z(w) > GAP_Z, { timeout: 0.2 }), goto([3.25, ISLAND_B.zN - 0.25], { tol: 0.1, timeout: 8 })]),
-  optionally([waitUntil('landed on the south row', (w) => z(w) <= GAP_Z, { timeout: 0.2 }), goto([3.25, ISLAND_B.zS + 0.25], { tol: 0.1, timeout: 8 })]),
+  // A branch on the row it landed on (P3-039: not an `optionally` whose wait fails on the other row).
+  when((w) => z(w) > GAP_Z, [goto([3.25, ISLAND_B.zN - 0.25], { tol: 0.1, timeout: 8 })]),
+  when((w) => z(w) <= GAP_Z, [goto([3.25, ISLAND_B.zS + 0.25], { tol: 0.1, timeout: 8 })]),
   goto([3.6, TOP_LINE], { tol: 0.1, timeout: 8 }),
 ];
 

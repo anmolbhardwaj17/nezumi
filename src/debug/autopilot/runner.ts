@@ -3,6 +3,7 @@ import type { EscortInfo } from '../../actors/ai/escort';
 import type { CameraInfo } from '../../actors/ai/cctvCamera';
 import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } from '../../actors/player/movePresets';
 import { cookBot } from './cook';
+import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step, Target, World } from './types';
 
@@ -250,22 +251,50 @@ export class Pilot {
   /**
    * P3-030: a chimney climbed with wall kicks (see `steps.wallKick`). Every press goes through the jump input: the take off
    * is a full jump (held 0.28 s unless a wall touch comes first), then a press on each kickable touch the game reports
-   * (`player.wallTouch`), released one step before when still down. At time scale 1 at most, so a touch's 0.15 s window is
-   * seen on a loaded page.
+   * (`player.wallTouch`), released one frame before when still down.
+   * P3-039: it reads the game after every render frame (`frames`), and the time scale follows the page (`FramePace`): a
+   * frame runs about 2 fixed steps of sim, so a press answers a touch inside its 0.15 s window on a loaded page too (at
+   * time scale 1 and 10 fps a frame was 6 steps, and the release then the press took the whole window). Before the run in
+   * the rat stands still (no input) until it has stopped and the frames are timed; with `from` it must stand on that spot.
    */
   private async wallKick(s: Extract<Step, { kind: 'wallKick' }>): Promise<void> {
     const to = await this.resolve(s.toward);
+    const from = s.from !== undefined ? await this.resolve(s.from) : null;
     const d = this.d;
-    d.timeScale(Math.min(1, this.scale));
+    const pace = new FramePace(Math.min(1, this.scale), Math.min(1, this.scale));
+    let scaleSet = pace.scale;
+    d.timeScale(scaleSet);
     let down = false;
     const set = (v: boolean): void => {
       down = v;
       d.input('jump', v);
     };
+    /** One render frame (or a short tick without the frame channel), the clock fed to the pace, its scale applied. */
+    const frame = async (): Promise<void> => {
+      if (d.frames) await d.frames(1);
+      else await this.deps.sleep(TAP_TICK_MS);
+      const k = pace.frame(this.simNow());
+      if (k !== scaleSet) d.timeScale((scaleSet = k));
+    };
     try {
       set(false);
+      d.input('move', [0, 0]);
+      // Settle: still, until the rat has stopped (under 3 mm in 0.1 s) and at least 6 frames are timed at the scale in use.
+      const settleEnd = this.simNow() + 2;
+      let rest: { t: number; p: [number, number, number] } | null = null;
+      for (;;) {
+        await this.pause();
+        await frame();
+        const p = d.state().player;
+        if (!p) throw new PilotFail('no player for the wall kicks');
+        const now = this.simNow();
+        if (!rest || Math.hypot(p.pos[0] - rest.p[0], p.pos[2] - rest.p[2]) > 0.003 || p.mode !== 'ground') rest = { t: now, p: p.pos };
+        if (now - rest.t >= 0.1 && pace.measured >= 6) break;
+        if (now > settleEnd) break;
+      }
       const p0 = d.state().player?.pos;
       if (!p0) throw new PilotFail('no player for the wall kicks');
+      if (from && Math.hypot(p0[0] - from[0], p0[2] - from[1]) > 0.06) throw new PilotFail(`not on the start spot for the wall kicks (${p0.map((n) => n.toFixed(2)).join(',')})`);
       const len = Math.hypot(to[0] - p0[0], to[1] - p0[2]) || 1;
       const ux = (to[0] - p0[0]) / len;
       const uz = (to[1] - p0[2]) / len;
@@ -281,7 +310,7 @@ export class Pilot {
         const now = this.simNow();
         if (p.mode === 'ground' && p.grounded !== false && p.pos[1] > s.top - 0.05) break;
         if (now > limit) throw new PilotFail(`the wall kicks timed out at ${p.pos.map((n) => n.toFixed(2)).join(',')} (mode ${p.mode}, ${kicks} kicks)`);
-        if (jumped && p.mode === 'ground' && p.pos[1] < 0.05 && now - tJump > 0.6) throw new PilotFail(`fell back down after ${kicks} kicks`);
+        if (jumped && p.mode === 'ground' && p.pos[1] < 0.05 && now - tJump > 0.6) throw new PilotFail(`fell back down after ${kicks} kicks (${this.paceText(pace)})`);
         const touch = p.wallTouch !== null && p.wallTouch !== undefined;
         if (!jumped) {
           // Toward the wall point; the press `press` m short of it (measured along the line from the start).
@@ -310,14 +339,19 @@ export class Pilot {
             d.input('move', moveAxis(dx, dz, this.yaw()));
           } else d.input('move', [0, 0]);
         }
-        await this.deps.sleep(TAP_TICK_MS);
+        await frame();
       }
-      this.stepLog.push(`${this.simNow().toFixed(0)} up the chimney in ${kicks} kicks`);
+      this.stepLog.push(`${this.simNow().toFixed(0)} up the chimney in ${kicks} kicks (${this.paceText(pace)})`);
     } finally {
       set(false);
       d.input('move', [0, 0]);
       d.timeScale(this.scale);
     }
+  }
+
+  /** The pace a timed move ran at, for the step log: its time scale and the fixed steps in a frame. */
+  private paceText(pace: FramePace): string {
+    return `time scale ${pace.scale.toFixed(2)}, ${(pace.perFrame * 60).toFixed(1)} steps a frame`;
   }
 
   /**

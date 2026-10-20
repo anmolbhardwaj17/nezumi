@@ -74,7 +74,7 @@ export type Step =
   | { kind: 'shot'; name: string }
   | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: CutsceneStill[] }
   | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }
-  | { kind: 'wallKick'; toward: Target; press: number; top: number; drift?: [number, number]; timeout?: number };
+  | { kind: 'wallKick'; toward: Target; from?: Target; press: number; top: number; drift?: [number, number]; timeout?: number };
 
 /**
  * A still while a cutscene plays: at `at` seconds of its clock, or (P2-035) `after` seconds into its shot `shot`; `wait` real

@@ -47,8 +47,11 @@ export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; tak
  * `press` m short of it, then a press on every kickable wall touch (released one step first), the stick let go; near the top
  * the press is the double jump and the stick steers back toward the side it flies to (plus `drift`, a world [x, z]) onto the
  * top `top` m up. Plays at time scale 1 at most (the kick window is 0.15 s). Input only.
+ * P3-039: it stands still first (the rat stopped, the page's frames timed) and plays at a time scale fitted to the frame
+ * rate (about 2 fixed steps a frame); `from`: the spot it must stand on (within 6 cm) before the run in, or the step fails
+ * (a `retry` around it walks back there).
  */
-export const wallKick = (toward: Target, o: { press: number; top: number; drift?: [number, number]; timeout?: number }): Step => ({ kind: 'wallKick', toward, ...o });
+export const wallKick = (toward: Target, o: { from?: Target; press: number; top: number; drift?: [number, number]; timeout?: number }): Step => ({ kind: 'wallKick', toward, ...o });
 
 export const climb = (toward: Target, o: { timeout?: number } = {}): Step => ({ kind: 'climb', toward, ...o });
 
@@ -66,6 +69,12 @@ export const retry = (steps: Step[], until: (w: World) => boolean, o: { tries?: 
 
 /** A detour that is allowed to fail (a hidden cheese): play `steps` once and carry on whatever happens, except when the mission ends. */
 export const optionally = (steps: Step[]): Step => ({ kind: 'retry', steps, until: () => false, tries: 1, soft: true });
+
+/**
+ * P3-039: a branch: play `steps` once when `test` holds as the step starts, else skip them (no failure in the step log, as an
+ * `optionally` with a short `waitUntil` gave). A failing step inside is logged and carried on from, as in `optionally`.
+ */
+export const when = (test: (w: World) => boolean, steps: Step[]): Step => ({ kind: 'retry', steps, until: (w) => !test(w), tries: 1, soft: true });
 
 /** Ask the verification harness for a screenshot named `name` (does nothing outside verify). The game slows down for it. */
 export const shot = (name: string): Step => ({ kind: 'shot', name });
