@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T19:39:12.917Z",
+  "updated": "2026-10-20T20:34:25.405Z",
   "phases": [
     {
       "id": "P0",
@@ -1222,7 +1222,8 @@
         "From P3-014 verifier: the grunt's lunge crouch telegraph is low and flat, less readable than the bite rear-up; add a stronger crouch or head dip. At full rear back the chain hangs a little off the throat. The pocket partition face in combat_lab reads dim from the arena.",
         "From P3-019 verifier: the fedora is a little small for Haru's head and the far ear shows under the brim.",
         "From P3-019 attempt 2: the earring ring passes through the bandana hem and the hachimaki band at the ear base (cross-slot clearance). Bandana end tips shadow the neck in sneak; fur shows around the ear holes close up. Fedora still a little small.",
-        "From P3-019 verifier: the red bandana's front view is a thin red arc over the brow; a slightly taller front hem would read better. It reads a little like a visor in the head close-up; the nape knot is tiny from the side."
+        "From P3-019 verifier: the red bandana's front view is a thin red arc over the brow; a slightly taller front hem would read better. It reads a little like a visor in the head close-up; the nape knot is tiny from the side.",
+        "From P3-043: flakecheck should SIGKILL its load run after a grace period (an orphan ran 18 min). The first kitchen frame from the title still spends 17 to 45 ms in pose and 11 to 20 ms in advance (loading_m01_m02 area)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9287,11 +9288,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-20T18:37:12.253Z",
-      "started": "2026-10-20T19:39:12.876Z"
+      "started": "2026-10-20T19:39:12.876Z",
+      "done": "2026-10-20T20:34:25.279Z",
+      "summary": "mission_test waits on sim seconds polled each frame for a line on screen, holds the sim for the check and shot, asserts a dialogue:line event. Self-check: flakecheck 10/10 at load 3, quick FRESH OK, 2695 tests.",
+      "commit": "505428c"
     },
     {
       "id": "P3-042",
@@ -9305,11 +9309,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-20T19:20:12.269Z",
-      "started": "2026-10-20T19:39:12.835Z"
+      "started": "2026-10-20T19:39:12.835Z",
+      "done": "2026-10-20T20:34:25.216Z",
+      "summary": "Cause: the pause refused Escape during the loading screen's 320 ms fade out, which plays over the started mission; under load the screen cut in and its fade overlapped the cutscene start. loadingCoversPlay (phases in and up) now drives the pause and pointer lock; cutscene_test stages the fade every run. Self-check: failed with the staged fade before, 3/3 after and 5/5 at load 3, unit test, typecheck, 2695 tests, quick FRESH OK.",
+      "commit": "505428c"
     },
     {
       "id": "P3-043",
@@ -9323,11 +9330,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-20T19:20:12.377Z",
-      "started": "2026-10-20T19:39:12.917Z"
+      "started": "2026-10-20T19:39:12.917Z",
+      "done": "2026-10-20T20:34:25.343Z",
+      "summary": "Real long work: ambience placeholder synthesis at voice start in a region's first frames (11 to 24 ms); now made in a build hook (AudioBus.prepareAmbience), audio part about 1.6 ms. Load evidence rules: stem pieces re-timed, audio share of a long frame, one lone atmosphere frame excused and logged. Self-check: both 5/5 at load 3 and 4/4 at load 10, audio and loading --only runs ok, quick FRESH OK, 2695 tests.",
+      "commit": "505428c"
     },
     {
       "id": "P3-044",
