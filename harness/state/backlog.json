@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T15:13:17.552Z",
+  "updated": "2026-10-20T16:42:29.702Z",
   "phases": [
     {
       "id": "P0",
@@ -6133,7 +6133,8 @@
         "From P2B-021 verifier: dawn arcade end openings are flat pale grey rectangles (add a fade toward the street); heavy rain far-end backdrop shows a hard-edged lighter rectangle; left wall in sg_heavy_rain_m09_start nearly black; shotengai Medium texture headroom only about 5 MB (251 of 256).",
         "From P3-023: swap the east exit card to backdrop_gadoshita_tracks_night when the file arrives (the procedural street card is flat pixel art); add look proof poses for the shotengai east half; sg_route_b_alley borderline dark (0.071, already 0.073 before).",
         "From P3-023 verifier: koban door and window panes are flat pale-blue emissive (add frame, blinds or a gradient); east exit card has a hard bottom edge; steel cabinet top on route C is a flat olive slab.",
-        "From P3-025 verifier: pachinko route B duct and chimney shots (pk_route_b_2 mean 0.092, _4) and pk_look_cable (0.111) are borderline dark; lift a little or adjust camera. pk_view_duct is dark overall. The service gap's red caps are still strongly saturated. Machine crown glare is faint in stills; dust motes show as specks on the dark ceiling in the glare view."
+        "From P3-025 verifier: pachinko route B duct and chimney shots (pk_route_b_2 mean 0.092, _4) and pk_look_cable (0.111) are borderline dark; lift a little or adjust camera. pk_view_duct is dark overall. The service gap's red caps are still strongly saturated. Machine crown glare is faint in stills; dust motes show as specks on the dark ceiling in the glare view.",
+        "From P3-030 verifier: m11_beat1_customer shot misses the customer (only the rat at the doors); m11_beat3_duct has a black band across the bottom. The bot never knocks a ball box, so the ball_box_knocked and ball_rolling lines lack run coverage, and bark M11_b06 is unused. The drop prompt sits over the bagman's hands in m11_beat4_box."
       ],
       "created": "2026-10-13T05:51:44.524Z"
     },
@@ -8629,11 +8630,12 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 10
+      "order": 10,
+      "started": "2026-10-20T16:16:58.479Z"
     },
     {
       "id": "P3-020",
@@ -8651,11 +8653,12 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 20
+      "order": 20,
+      "started": "2026-10-20T16:16:58.564Z"
     },
     {
       "id": "P3-021",
@@ -8938,7 +8941,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P3-003 events to emit for M11: camera_seen_first, camera_spotted, camera_gnaw_start, camera_off, camera_passed, cigarette_box_near, cigarette_unlocked",
@@ -8949,7 +8952,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 130,
-      "started": "2026-10-20T15:13:17.552Z"
+      "started": "2026-10-20T15:13:17.552Z",
+      "done": "2026-10-20T16:42:29.682Z",
+      "summary": "M11 Golden Dragon: def, script, input-only solution on pachinko route B (chimney wall-kick, island tops, duct), 3 cheese with headless routes, 3 checkpoints, CCTV corridor camera with optional gnaw (stays off across retries), bagman cigarette box drop, M11 dialogue wired, AUDITED. Verifier PASS on 650f93a: --mission M11 ok 10 of 11 runs (clock 3:08, S, 0 detections, cigarette unlocked; one load flake filed as a P1 bug), triggers ok, 15 shots read with lightcheck 0 FAIL, m11_camera_seen and m11_box_seen ok, M01 M04 M10 ok, quick ok, 2668 tests.",
+      "commit": "650f93a"
     },
     {
       "id": "P3-031",
@@ -9118,7 +9124,8 @@
       "attempts": 0,
       "notes": [
         "Plan refs: 'task #13' in the desc is P3-015 (thief run), 'task #34' is P3-036 (the finale cutscene).",
-        "P3-004 events for M20: rain_heavy, parlor_quiet, ambush, fight_open, group_combat_hint, group_combat_hint_2, grunt_down, thief_grab, thief_taunt_2, chase_rows, chase_alley, thief_lost, thief_regained, thief_dive, five_hits, detected, retry. Barks: taunt, fight_hit, grunt_hurt, thief_taunt, thief_shove."
+        "P3-004 events for M20: rain_heavy, parlor_quiet, ambush, fight_open, group_combat_hint, group_combat_hint_2, grunt_down, thief_grab, thief_taunt_2, chase_rows, chase_alley, thief_lost, thief_regained, thief_dive, five_hits, detected, retry. Barks: taunt, fight_hit, grunt_hurt, thief_taunt, thief_shove.",
+        "From P3-030: verify.mjs takes checkpoint shots by event index, so none are taken once the 600 entry event ring is full; switch to time marks if M20 is long. Staff never collect swept balls and sfx_steel_ball_roll_loop is not wired (from P3-009)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 310
@@ -9211,6 +9218,23 @@
       "done": "2026-10-20T15:13:09.569Z",
       "summary": "Cause: precompile left the player's dust (unlit) on the staging scene's program, so the next den frame waited 70 to 130 ms on a link. keepUnlitPrograms restores live programs after staging; reverb IR builds a step a frame in background builds; scenario names program owners and excuses only proven GPU-process waits. Self-check: flakecheck 10/10 (gaps 25 to 35 ms) and 10/10 with a concurrent --only run, typecheck, 2645 tests, quick FRESH OK on the same tree.",
       "commit": "585e000"
+    },
+    {
+      "id": "P3-039",
+      "phase": "P3",
+      "title": "Flake: M11 bot chimney wall-kick falls back after 0 kicks under load",
+      "desc": "P3-030 verifier: 1 of 11 verify --mission M11 runs failed with 'step 26 retry: fell back down after 0 kicks' (runner.ts:284, wallKick via chimneyUp in m11Routes.ts:47, tries 3) under load 10 with another builder on the GPU. Passing runs also show 'try 1 failed: timed out waiting for landed on the north row'. Make the wall-kick robust: re-align at GAP_START, settle before the first jump press, check the wallKick timing against frame time, not just more tries.",
+      "accept": [
+        "verify --mission M11 passes 10 of 10 in a row under a concurrent --only run; no 'try 1 failed' at the chimney in those logs; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-20T16:42:29.557Z"
     }
   ]
 }
