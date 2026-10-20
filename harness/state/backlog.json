@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-19T22:36:45.746Z",
+  "updated": "2026-10-20T00:10:37.397Z",
   "phases": [
     {
       "id": "P0",
@@ -4045,7 +4045,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-002 verifier: in the side view the wall_kick pose reads as a flat leap; make the legs against the wall readable (seq_wall_kick_side_1, _2)."
+      ],
       "created": "2026-10-09T13:11:34.276Z"
     },
     {
@@ -4986,14 +4988,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P3 plan 2026-10-20: the Chapter 2 route that uses the wall kick is pachinko route B (chimney up the 0.4 m service gap between back to back machine islands), built in P3-024, which depends on this task. Here, prove the move on the move_course single wall and chimney stations; the route criterion is met and checked in P3-024, so do not move this task on."
       ],
       "created": "2026-10-09T19:00:22.125Z",
       "order": 70,
-      "started": "2026-10-19T22:24:50.189Z"
+      "started": "2026-10-19T22:24:50.189Z",
+      "done": "2026-10-20T00:10:33.001Z",
+      "summary": "Wall kick (0.15 s window, 1.6 away, 2.6 up, same wall locked 0.35 s) and chimney chaining; double jump wins on low walls. Verifier PASS on 1fc8330: move_feel enforced rows gain 0.2917, land 0.6084, chimney 4 kicks, single wall 5 kicks 0.2986, noise 1.4 m; wall kick and chimney sequences read; M01 ok; quick ok; 2408 tests. Route check deferred to P3-024.",
+      "commit": "90daf53"
     },
     {
       "id": "P7-085",
@@ -8336,11 +8341,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.404Z",
-      "order": 80
+      "order": 80,
+      "started": "2026-10-19T23:55:44.641Z"
     },
     {
       "id": "P3-011",
@@ -8662,7 +8668,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-002: build the pachinko chimney (route B) with gaps 0.3 to 0.5 m; at 0.6 m a kick gains only about 5 cm. The route scenario here closes P3-002 criterion 4."
+      ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 110
     },
