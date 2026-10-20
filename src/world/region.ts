@@ -25,6 +25,7 @@ import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
 import type { SwingCord } from '../systems/swing';
 import type { HookPoint, ZipLine } from '../systems/threadLine';
+import type { FightTarget } from '../systems/fight';
 import type { HideSpot } from '../systems/hide';
 import type { SfxId } from '../assets/ids.generated';
 import type { ReverbSpace } from '../audio/reverb';
@@ -202,6 +203,11 @@ export interface BuiltRegion {
    * clear. The runtime draws the line unless `drawn` is false (the region draws its posts or brackets).
    */
   zipLines?: ZipLine[];
+  /**
+   * P3-013: fight targets the region owns (the debug sparring sack on move_course). Rival rats join at run time through
+   * `RegionRuntime.addFightTarget` (P3-014).
+   */
+  fightTargets?: FightTarget[];
   squeezeGaps?: SqueezeGap[];
   /** Places the rat can hide (under cloth, in a bag, behind cans). Data only until the hide verb lands in P2. */
   hideSpots?: HideSpot[];

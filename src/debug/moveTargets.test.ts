@@ -19,6 +19,8 @@ const TECH_LINES = [
   'under 0.6 m', '0.6 to 2.5 m, horizontal speed 0.6 m/s or more', '0.6 to 2.5 m, slower', '2.5 to 6.0 m', 'over 6.0 m, or a kill volume', 'Sneak held on landing',
   // Traversal
   'Ledge grab', 'Pull up', 'Wall kick', 'Chimney', 'Balance line', 'Pole climb', 'Towel and wall climb', 'Cord swing', 'Slide', 'Spring launcher', 'Thread-Line',
+  // Combat (P3-013)
+  'Dodge roll', 'Bite', 'Lunge',
   // Camera
   'Lookahead', 'Auto follow', 'Vertical deadzone', 'Framing', 'Fast run pull back', 'Collision',
   // Stealth balance
@@ -85,14 +87,14 @@ function techTableLines(heading = '## Movement feel'): string[] {
 
 describe('move_targets.json', () => {
   it('has one or more rows for every TECH.md target line, and nothing else', () => {
-    expect(TECH_LINES).toHaveLength(50);
+    expect(TECH_LINES).toHaveLength(53);
     const feel = targets.rows.filter((r) => !/^[wbs]_/.test(r.id));
     const lines = new Set(feel.map((r) => r.line));
     for (const l of TECH_LINES) expect(lines.has(l), l).toBe(true);
     for (const r of feel) expect(TECH_LINES, `${r.id} line "${r.line}"`).toContain(r.line);
-    expect(feel).toHaveLength(151); // P3-017 nine Thread-Line rows (locked, prompt, fire time, line length, swing land, zip speed and hang, hook creak and zip whirr noise), P2-063 five cord rows (decay, climb speed, grab, double jump, creak noise), P3-002 wall_kick_single and noise_wall_kick, P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows, P2-127 tail_fall_angle, P2-109 shimmy_speed, P2-061 ten balance rows (attempt 2: balance_sprint_tail_pitch), P2-062 twelve climb rows, P2-065 ten stealth rows (roll and hard landing noise, skid stop and turn, climb radius and pace, squeak, look up meter, time and head pitch)
+    expect(feel).toHaveLength(163); // P3-013 twelve combat rows (dodge distance, time, invulnerable, stamina; bite hit; lunge window, reach, stamina, hit, gallop, miss recovery; dodge noise), P3-017 nine Thread-Line rows (locked, prompt, fire time, line length, swing land, zip speed and hang, hook creak and zip whirr noise), P2-063 five cord rows (decay, climb speed, grab, double jump, creak noise), P3-002 wall_kick_single and noise_wall_kick, P2-057 gap_100_cleared, P2-058 knockout_restart, P2-059 twelve cam_follow_* rows and two jump horizon rows, P2-127 tail_fall_angle, P2-109 shimmy_speed, P2-061 ten balance rows (attempt 2: balance_sprint_tail_pitch), P2-062 twelve climb rows, P2-065 ten stealth rows (roll and hard landing noise, skid stop and turn, climb radius and pace, squeak, look up meter, time and head pitch)
     // P2-101 merged the 151 preset rows (TECH.md "Movement presets") into rows.
-    expect(targets.rows).toHaveLength(302);
+    expect(targets.rows).toHaveLength(314);
   });
 
   it('has preset rows for every TECH.md "Movement presets" line, for every preset, and nothing else', () => {

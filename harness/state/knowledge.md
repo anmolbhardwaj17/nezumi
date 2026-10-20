@@ -33,6 +33,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Health (P3-006): RegionRuntime owns the HealthState, not the player (a new PlayerSystem is built per region). Damage goes through the bus `player:damage {n, source}`; landed damage emits `player:hurt`. Stage with region('damage',{n,source}). A health KO holds 0.5 s (HEALTH.koHold); a fall still holds 1.2 s.
 - Swing cords have no collider and the runtime draws them (SwingCordView); do not draw them in the region. Stage with region('swing', {cord, theta(deg), omega, d, yaw}). Run-time cords: RegionRuntime.addSwingCord plus PlayerSystem.hangOnCord. Swing clip leans the body about 16 deg off the cord at the back peak by design; lower cord uses cordBelowPaws.
 - Thread-Line (P3-017): a hook swing is a run-time SwingCord that joins the live cords only after the catch (`settleThread`); until then ThreadLineView draws the line taut from the paws. A hook fired from a deck needs a lift (MOVE.thread.lift 0.3) or runSwing bounces it to a stop. A zip line is a cord whose pivot slides along the line (`runZip`); onLine() treats swing and zip alike.
+- Combat (P3-013): stepCombat runs in preStep after the mode decision. A dodge spans 21 moving steps and its act ends on the 22nd step's decision. move_feel presses register on the next step, so press at windowEnd + delay - DT.
+- player.surface stays 'concrete' (0.8 loud) until the first footstep: sample surfaceBelow before the first noise of a fresh spawn.
 
 ## Physics and Rapier
 - `await initRapier()` before any world, also in vitest (`beforeAll`); scene queries return null until `world.step()` ran once after adding colliders (`addStatics` primes it, P2-155). Step order: controller.step (queues), physics.step, then read. `setFeet` calls `propagateModifiedBodyPositionsToColliders()` so respawned runs are bit exact. vitest hides console.log: throw an Error with the data.
@@ -88,6 +90,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Automatic doors: AutoDoor prefab stepped through BuiltRegion.stepActors; pachinko_entrance sits inside the vestibule; headless route runs filter out the pachinko_doors collider.
 - storm_drains: stage Gonzo with region("drainStage",{gonzo:0..1|null,face,look,dive}); the water is opaque, so his feet sink (gonzoFeetY) and the sheet hides the rest; sit_up reads best. Water has dive() and rise() ripples.
 - Pachinko: `region('pachinkoLamps')` gives each lamp group level. Pole grabs from a top need a sneak approach (a goto overshoot slides past a 2 cm conduit).
+- move_course is capped at 12 lamps (move_course.test.ts). The sparring corner has none of its own and is lit by the south lamp at (3.4, -4.6).
 
 ## Humans, AI and stealth
 - Human rig: humans face +z; leg 0.805 m, IK clamps silently (`ankleOf`, `wristOf`). The animator reuses one pose object: never `+=`. `loft` levels strictly monotone in y. Triangle budget 25k is tight (officer 24.7k, sweeper 24.8k): hat wearers `hair({n: 24})`, check human_lab. `headScale`/`stoop` change height (tests 1.70 / 1.78 m within 1.2 cm). A transparent additive group in a SkinnedMesh draws in shadow: own mesh, castShadow false. (detail: knowledge_archive.md ai-human-rig)

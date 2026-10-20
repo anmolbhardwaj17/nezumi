@@ -4,7 +4,7 @@ import type { MissionResults } from '../missions/runtime/results';
 export type Vec3Tuple = [number, number, number];
 
 /** What made a noise. The AI (P2) picks reactions by kind. */
-export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough';
+export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough' | 'scuffle';
 
 /** Typed event bus. Add new event names to GameEvents; payload types are checked at emit and on. */
 export interface GameEvents {
@@ -38,6 +38,15 @@ export interface GameEvents {
   'player:mode': { from: string; to: string; reason: string };
   /** P3-017: a gadget used (the Thread-Line fired at a hook or a zip line). */
   'player:gadget': { id: string; kind: 'hook' | 'zip'; target: string };
+  /**
+   * P3-013 combat verbs: a dodge, bite or lunge started (`start`), landed (`hit`, on `target`) or a lunge's dash ran out
+   * (`miss`, the 0.5 s opening). Missions (the M17 tutorial hints) and the combat AI read it.
+   */
+  'player:combat': { act: 'dodge' | 'bite' | 'lunge'; phase: 'start' | 'hit' | 'miss'; target?: string; pos: Vec3Tuple };
+  /** P3-013: damage asked for while the dodge's invulnerable window ran was ignored (M17's "dodge ok", M49's dodged pounce). */
+  'player:dodged': { source: string; pos: Vec3Tuple };
+  /** P3-013: a bite or lunge reached a fight target (`landed` false when the target refused it, a rival dodging). */
+  'fight:hit': { target: string; by: string; kind: 'bite' | 'lunge'; n: number; pos: Vec3Tuple; landed: boolean };
   /** P2-066: the rat reared up (up true) or dropped back to all fours (false). M01 beat 5 reads it (the pups are spotted reared). */
   'player:rear': { up: boolean };
   /** The rat tucked into (hidden true) or left (false) a hide spot. */

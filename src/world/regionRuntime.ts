@@ -89,6 +89,7 @@ import { floorFootprint, type FootCollider } from './creatures/creatures';
 import { BALLS, shouldSlip, type BallKicker } from './balls/balls';
 import { SwingCordView } from './swingCordView';
 import { ThreadLineView } from './threadLineView';
+import type { FightTarget } from '../systems/fight';
 import { HazardSystem } from './hazards/hazardSystem';
 import { HazardView, hazardPin } from './hazards/hazardView';
 import type { GasCloudSpec } from '../systems/hazards';
@@ -397,6 +398,8 @@ export class RegionRuntime {
   private liveGnawables: Gnawable[] = [];
   /** P2-063: the region's swing cords plus any made at run time (`addSwingCord`), the list the player reads, and their drawing. */
   private liveSwingCords: SwingCord[] = [];
+  /** P3-013: what Haru's bite and lunge can hit in this region (the region's own, plus rival rats added at run time). */
+  private liveFightTargets: FightTarget[] = [];
   private cordView: SwingCordView | null = null;
   /** P3-017: the region root the cord view goes under when the first cord is made at run time (a region without cords). */
   private cordRoot: THREE.Object3D | null = null;
@@ -474,6 +477,19 @@ export class RegionRuntime {
     list.push(g);
     return () => {
       const k = list.indexOf(g);
+      if (k >= 0) list.splice(k, 1);
+    };
+  }
+
+  /**
+   * P3-013 hook for the combat AI (P3-014): a rival rat joins the targets Haru's bite and lunge can hit in the current
+   * region. Returns the remover.
+   */
+  addFightTarget(t: FightTarget): () => void {
+    const list = this.liveFightTargets;
+    list.push(t);
+    return () => {
+      const k = list.indexOf(t);
       if (k >= 0) list.splice(k, 1);
     };
   }
@@ -819,6 +835,7 @@ export class RegionRuntime {
     // P2-063: swing cords are drawn by the runtime (the held one bends at the rat's paws); the view lives under the region's
     // root, so the region's dispose sweep frees it.
     this.liveSwingCords = [...(built.swingCords ?? [])];
+    this.liveFightTargets = [...(built.fightTargets ?? [])];
     this.cordView?.dispose();
     this.cordView = null;
     this.cordRoot = built.root;
@@ -870,6 +887,8 @@ export class RegionRuntime {
       hideAvailable: () => (this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true),
       canDrop: (id: string) => !this.heldCarry.has(id),
       humans: () => this.guards?.positions() ?? [],
+      fightTargets: this.liveFightTargets,
+      nonCombatants: () => [...(this.guards?.positions() ?? []), ...(this.cats?.eyes().map((e) => e.pos) ?? [])],
       killVolumes: (this.liveKillVolumes = [...(built.killVolumes ?? [])]),
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
@@ -1491,6 +1510,8 @@ export class RegionRuntime {
   damagePlayer(n: number, source: string): DamageResult | null {
     const p = this.player;
     if (!p || p.snapshot().knockedOut) return null;
+    // P3-013: the dodge's first 0.25 s takes no damage (hazards still do).
+    if (p.dodges(source)) return { applied: 0, blocked: 'invulnerable', pips: this.health.pips, max: this.health.max, knockout: false };
     const r = damageHealth(this.health, n, source);
     if (r.applied <= 0) return r;
     this.game.bus.emit('player:hurt', { n: r.applied, source, pips: r.pips, max: r.max, pos: p.snapshot().pos, knockout: r.knockout });
@@ -3117,6 +3138,13 @@ export class RegionRuntime {
       const before = this.health.pips;
       this.game.bus.emit('player:damage', { n, source });
       return { ...this.healthFacts(), lost: before - this.health.pips, knockedOut: this.player?.snapshot().knockedOut ?? false };
+    }
+    if (cmd === 'combat') {
+      // P3-013 read: the player's combat act, the lunge window, hits landed and the fight targets (dummies report their
+      // hits). `{reset: true}` clears the dummies' hit logs (setup, never whitelisted for the autopilot).
+      if (a['reset'] === true) for (const t of this.liveFightTargets) (t as { reset?: () => void }).reset?.();
+      const targets = this.liveFightTargets.map((t) => ({ id: t.id, kind: t.kind, alive: t.alive(), body: t.body(), ...((t as { info?: () => object }).info?.() ?? {}) }));
+      return { player: this.player?.combatInfo() ?? null, targets };
     }
     if (cmd === 'fight') {
       // P3-022 staging: emits the fight or rival chase bus events as the combat systems will. {on: true|false, kind:

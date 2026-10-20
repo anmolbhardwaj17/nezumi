@@ -23,8 +23,18 @@ export class KeyboardMouseDevice implements InputDevice {
     this.latch.set(`key:${e.code}`, 0);
   };
   private onBlur = (): void => this.latch.clearHeld();
-  private onMouseDown = (e: MouseEvent): void => this.latch.set(`mouse:${e.button}`, 1);
-  private onMouseUp = (e: MouseEvent): void => this.latch.set(`mouse:${e.button}`, 0);
+  private onMouseDown = (e: MouseEvent): void => {
+    this.latch.set(`mouse:${e.button}`, 1);
+    this.keepSideButton(e);
+  };
+  private onMouseUp = (e: MouseEvent): void => {
+    this.latch.set(`mouse:${e.button}`, 0);
+    this.keepSideButton(e);
+  };
+  /** P3-013: the back and forward side buttons (dodge on Mouse 4) must not page the browser back or forward in play. */
+  private keepSideButton(e: MouseEvent): void {
+    if ((e.button === 3 || e.button === 4) && this.doc.pointerLockElement) e.preventDefault();
+  }
   private onMouseMove = (e: MouseEvent): void => {
     if (!this.doc.pointerLockElement) return;
     this.latch.addDelta('mouse:dx', e.movementX);

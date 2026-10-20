@@ -461,6 +461,7 @@ export const Sfx_IDS = [
   'sfx_rat_climb_wood_c',
   'sfx_rat_cord_creak',
   'sfx_rat_cough',
+  'sfx_rat_dodge_roll',
   'sfx_rat_eat',
   'sfx_rat_flip_whoosh',
   'sfx_rat_fur_brush',

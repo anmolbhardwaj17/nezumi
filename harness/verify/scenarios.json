@@ -11568,6 +11568,351 @@
     }
    ],
    "_note": "P3-017 Thread-Line zip line on Weighty at the move_course zip station: the rat has the Thread-Line (a save stage) and stands on the 1.2 m platform under the high end of the 4 m line (10 degrees); the gadget press catches the line and it slides. 6 frames every 300 ms of sim from 0.1 s (seq_zip_<pose>_<n>): 1 the catch, 2 to 6 the slide speeding up to about 2 m/s; the rat hangs under the line from its front paws on a short loop of thread, the body swung a little back while it speeds up, nothing through the line."
+  },
+  {
+   "name": "move_seq_dodge",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "dodge",
+     "station": "spar_open",
+     "frames": 6,
+     "every": 60,
+     "start": 30,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "dodge",
+       "value": true
+      },
+      {
+       "at": 50,
+       "input": "dodge",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P3-013 dodge with no stick on Weighty at the sparring corner's open floor (facing west): the 0.35 s barrel roll over to the right while the dash carries the rat 0.6 m straight back (east), the heading kept. 6 frames every 60 ms of sim from 30 ms (seq_dodge_<pose>_<n>): 1 the tuck, 2 to 5 the roll (legs folded under, chin in), 6 back on its feet; no paw or head in the floor or the torso."
+  },
+  {
+   "name": "move_seq_bite",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "bite",
+     "station": "spar",
+     "frames": 6,
+     "every": 50,
+     "start": 30,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "attack",
+       "value": true
+      },
+      {
+       "at": 50,
+       "input": "attack",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P3-013 bite on Weighty: the rat 0.2 m from the sparring sack, an attack tap. 6 frames every 50 ms of sim from 30 ms (seq_bite_<pose>_<n>): 1 the head pulled back with the jaw open, 2 and 3 the snap forward onto the sack (it starts to wobble), 4 to 6 back to the stand; paws planted, the snout touching the sack but not inside it."
+  },
+  {
+   "name": "move_seq_lunge",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "lunge",
+     "station": "spar_lunge",
+     "frames": 6,
+     "every": 70,
+     "start": 380,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 0,
+       "input": "dodge",
+       "value": true
+      },
+      {
+       "at": 50,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      },
+      {
+       "at": 50,
+       "input": "dodge",
+       "value": false
+      },
+      {
+       "at": 330,
+       "input": "attack",
+       "value": true
+      },
+      {
+       "at": 400,
+       "input": "attack",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P3-013 lunge on Weighty: 1.3 m from the sparring sack, a dodge forward (0.6 m toward it), attack pressed late in the roll (queued: the lunge starts as the roll ends, about 0.37 s). 6 frames every 70 ms of sim from 380 ms (seq_lunge_<pose>_<n>): 1 the gather, 2 and 3 the stretched dash low over the floor with the jaw open, 4 the bite on the sack (it rocks back), 5 and 6 the touch down and recovery; no paw inside the floor, nothing inside the torso."
+  },
+  {
+   "name": "rat_seq_dodge_roll",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"dodge_roll\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P3-013: pose clip dodge_roll: 6 stills from start to end, side and three_quarter (rat_seq_dodge_roll_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_bite",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"bite\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P3-013: pose clip bite: 6 stills from start to end, side and three_quarter (rat_seq_bite_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_lunge",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"lunge\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P3-013: pose clip lunge: 6 stills from start to end, side and three_quarter (rat_seq_lunge_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
+  },
+  {
+   "name": "rat_seq_stagger",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__clipSeq = {\"name\":\"stagger\"}"
+    },
+    {
+     "script": "harness/verify/scripts/rat_clip_seq.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P3-013: pose clip stagger: 6 stills from start to end, side and three_quarter (rat_seq_stagger_<view>_<n>); fails a limb 3 mm into the torso or a grounded paw 2 mm under the floor"
   }
  ]
 }

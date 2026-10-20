@@ -16,7 +16,7 @@ const MAX_STEP = 0.15;
  * fixed fade in and out may move a bone up to this much per frame: the paws slam onto the floor at touch down. Outside
  * the fades they keep MAX_STEP like every clip.
  */
-const FIXED_FADE_FROM: Record<string, readonly string[]> = { flip: ['air'], land_roll: ['air', 'walk', 'run'], crouch_land: ['air', 'idle', 'walk', 'sneak'], hard_land: ['air', 'idle', 'walk'] };
+const FIXED_FADE_FROM: Record<string, readonly string[]> = { flip: ['air'], land_roll: ['air', 'walk', 'run'], crouch_land: ['air', 'idle', 'walk', 'sneak'], hard_land: ['air', 'idle', 'walk'], dodge_roll: ['idle', 'walk', 'run', 'sneak'], dodge_roll_left: ['idle', 'walk', 'run', 'sneak'], lunge: ['idle', 'walk', 'run', 'sneak'], stagger: ['idle', 'walk', 'run', 'sneak'] };
 const FIXED_FADE_STEP = 0.6;
 /** Held additive clips the animator drives by weight (never played): P2-061 balance. */
 const DRIVEN: ReadonlySet<string> = new Set(['balance', 'cower']);

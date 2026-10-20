@@ -36,6 +36,8 @@ export const WAKE_GAIN: Record<NoiseKind, number> = {
   skid: 0.25,
   clutter: 0.06,
   cough: 0.35,
+  // P3-013: a dodge roll, a bite or a lunge (0.3 to 0.8 m): about a skid.
+  scuffle: 0.25,
 };
 
 /** 0 when the listener is outside the noise radius, 1 on top of the source. */

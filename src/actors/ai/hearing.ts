@@ -114,6 +114,8 @@ export const NOISE_METER_GAIN: Record<NoiseKind, number> = {
   clutter: 0.05,
   // P3-007: a cough in gas (2.0 m): about a step, a guard close by turns to it.
   cough: 0.3,
+  // P3-013: a dodge roll, a bite or a lunge (0.3 to 0.8 m): about a skid.
+  scuffle: 0.2,
 };
 
 /** Meter gain for a heard stimulus (0 when not heard). A heard lure is worth at least a "suspicious to investigating" step. */

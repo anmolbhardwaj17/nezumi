@@ -157,6 +157,8 @@ As built (P3-007): gas drains 0.25 of a full stamina bar a second (25 of 100), s
 | CCTV camera | A fixed camera sweeps +-45 degrees every 8 s: 30 degree cone, 4 m range, light and occlusion like a human, its own HUD eye and floor cone. Alert calls the nearest staff to the spot. Gnawing its cable (2.5 s) turns it off for the mission. |
 | Thread-Line | `gadget` once owned (M18). Hook points (`hooks` in a region) show a prompt within 3 m and in front with a clear line: the line fires in 0.15 s and Haru swings from the hook as on a cord (length 0.4 to 2.0 m, the cord swing rules), jump releases. Zip lines (`zipLines`, a sloped laundry line or cable, at least 5 degrees): `gadget` under or on the high end hangs Haru under it and he slides down at up to 2.5 m/s; jump or `gadget` drops off. Zip whirr noise 0.6 m. |
 
+As built (P3-013, combat verbs): numbers above, in `MOVE.combat` and TECH.md "Combat". Ground only. The dodge keeps Haru's heading (a barrel roll over to the side the stick leans) and dodges hits only, not gas or heat. Attack during the roll is kept and lunges the moment the roll ends. A lunge needs 30 stamina (with less it is a bite) and turns onto a rat target within 1.0 m and about 35 degrees of the facing. A missed lunge leaves a 0.5 s opening with no dodge. Attack does nothing while a human or a cat is within 1.2 m and nearer than any rat. Bindings: dodge X, Mouse 4, RB; attack left mouse, B, RT. Noise: dodge 0.8 m, bite 0.3 m, lunge 0.8 m, times the surface (kind `scuffle`). The debug sparring sack on `move_course` takes hits until the Dobu-kai rats (P3-014) do.
+
 ## Cooking (minigame)
 
 A 30 to 60 second stovetop minigame played on a bottle-cap stove in the den kitchen (and once in the human kitchen).

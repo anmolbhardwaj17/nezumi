@@ -5,6 +5,7 @@ import type { InputDevice } from './device';
 import { actionLabel, actionName, isCapturable, REBINDABLE_ACTIONS, sourceLabel } from './labels';
 import { InputManager } from './manager';
 import { applyRebind } from './rebind';
+import { sourceGlyph } from '../../ui/glyphs/spec';
 
 const mem = (): Pick<Storage, 'getItem' | 'setItem'> & { data: Map<string, string> } => {
   const data = new Map<string, string>();
@@ -46,6 +47,34 @@ describe('labels', () => {
       expect(used.get(x.source), `${a} and ${used.get(x.source)} share ${x.source}`).toBeUndefined();
       used.set(x.source, a);
     }
+  });
+  it('combat verbs (P3-013): dodge and attack each have a key, a mouse button and a pad button, with glyphs, one button each', () => {
+    const b = defaultBindings();
+    for (const a of ['dodge', 'attack'] as const) {
+      const src = b[a].map((x) => x.source);
+      const key = src.find((s) => s.startsWith('key:'));
+      const mouse = src.find((s) => s.startsWith('mouse:'));
+      const pad = src.find((s) => s.startsWith('pad:'));
+      expect(key, `${a} key`).toBeDefined();
+      expect(mouse, `${a} mouse`).toBeDefined();
+      expect(pad, `${a} pad`).toBeDefined();
+      for (const s of [key, mouse, pad] as string[]) {
+        expect(sourceLabel(s), `${a} ${s}`).not.toBe(s);
+        for (const d of ['keyboard', 'xbox', 'playstation', 'generic'] as const) expect(sourceGlyph(s, d).label, `${a} ${s} ${d}`).not.toBe('');
+      }
+      // Not shared with any other gameplay action (each verb is its own single button).
+      for (const other of [...REBINDABLE_ACTIONS, 'attack'] as const) {
+        if (other === a) continue;
+        for (const x of b[other]) expect(src.includes(x.source), `${a} and ${other} share ${x.source}`).toBe(false);
+      }
+    }
+    expect(actionLabel(b, 'dodge', 'keyboard')).toBe('X');
+    expect(actionLabel(b, 'attack', 'keyboard')).toBe('LMB');
+    expect(sourceLabel('key:KeyB')).toBe('B');
+    expect(sourceLabel('mouse:3')).toBe('Mouse 4');
+    expect(sourceGlyph('mouse:3', 'keyboard').shape).toEqual({ kind: 'mouse', button: 'other' });
+    expect(actionLabel(b, 'dodge', 'gamepad')).toBe('RB');
+    expect(actionLabel(b, 'attack', 'gamepad')).toBe('RT');
   });
   it('sticks and injected sources cannot be captured', () => {
     expect(isCapturable('key:KeyH')).toBe(true);

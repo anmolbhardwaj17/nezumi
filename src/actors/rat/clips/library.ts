@@ -300,6 +300,107 @@ const flinch: ClipDef = {
   ],
 };
 
+/**
+ * P3-013 dodge roll (0.35 s, the `dodge` verb, GAME.md "Chapter 2 systems"): the landing roll's shoulder roll about the
+ * long axis, a little slower, while the dash carries the body 0.6 m along the stick. The body keeps its heading (the rat
+ * keeps facing its foe); `dodge_roll` goes over to the rat's right, `dodge_roll_left` to its left.
+ */
+const rollKeys = (side: 1 | -1): ClipKey[] => [
+  key(0, { bones: merge({ upperArm: [0, 0, 0.1], thigh: [0, 0, 0.1], hips: [0.03, 0, 0], spine: [0.08, 0, 0], head: [0.1, 0, 0] }, EARS_BACK(0.7)), offset: [0, -0.004, 0], tail: { lift: 0.1 }, plant: { front: true, hind: true } }),
+  key(0.06, { bones: ROLL_HALF, root: [-0.5, 0, 0.12 * side], offset: [0, 0.03, 0], tail: { lift: 0.2 } }, 'linear', 'in'),
+  key(0.14, { bones: ROLL_TUCK, root: [-1.0, 0, 1.3 * side], offset: [0, 0.045, 0], tail: { lift: 0.2 } }, 'linear', 'in'),
+  key(0.21, { bones: ROLL_TUCK, root: [-1.0, 0, 4.95 * side], offset: [0, 0.045, 0], tail: { lift: 0.2 } }, 'linear', 'linear'),
+  key(0.28, { bones: ROLL_HALF, root: [-0.5, 0, 6.15 * side], offset: [0, 0.03, 0], tail: { lift: 0.2 } }, 'linear', 'out'),
+  key(0.35, { bones: merge({ upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08], hips: [0.03, 0, 0], spine: [0.05, 0, 0], head: [0.0, 0, 0] }, EARS_BACK(0.4)), root: [0, 0, Math.PI * 2 * side], offset: [0, -0.001, 0], tail: { lift: 0.15 }, plant: { front: true, hind: true } }, 'linear', 'out'),
+];
+const dodgeRollDef = (name: string, side: 1 | -1): ClipDef => ({
+  name,
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.08,
+  fixedFade: true,
+  pivot: [0, 0.036, -0.012],
+  grounded: true,
+  look: 0,
+  note: `dodge roll, 0.35 s barrel roll over to the ${side > 0 ? 'right' : 'left'} while the dash carries the rat 0.6 m`,
+  keys: rollKeys(side),
+  lab: { feet: (t) => [0.6 * side * -(1 - (1 - Math.min(1, t / 0.35)) ** 2), 0, 0] },
+});
+const dodgeRoll = dodgeRollDef('dodge_roll', 1);
+const dodgeRollLeft = dodgeRollDef('dodge_roll_left', -1);
+
+/**
+ * P3-013 bite (the `attack` tap, 0.3 s, additive): the head pulls back with the jaw open, then the shoulders and head
+ * snap forward and the jaw shuts on the 0.12 s key (the hit window is 0.05 to 0.14 s), then back.
+ * The paws stay planted (`plantedDelta`).
+ */
+const bite: ClipDef = {
+  name: 'bite',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive bite 0.3 s: head back with the jaw open, a snap forward and the jaw shut, paws planted',
+  keys: [
+    key(0, { bones: {} }),
+    key(0.06, plantedDelta({ bones: merge({ chest: [-0.06, 0, 0], head: [-0.2, 0, 0], jaw: [0.34, 0, 0] }, EARS_BACK(0.3)), offset: [0, 0.001, -0.002], whisker: 0.3 }), 'linear'),
+    key(0.12, plantedDelta({ bones: merge({ chest: [0.1, 0, 0], head: [0.14, 0, 0], jaw: [0.03, 0, 0] }, EARS_BACK(0.45)), offset: [0, -0.002, 0.007], tail: { lift: 0.12 }, whisker: 0.4 }), 'linear'),
+    key(0.18, plantedDelta({ bones: merge({ chest: [0.06, 0, 0], head: [0.08, 0, 0] }, EARS_BACK(0.4)), offset: [0, -0.002, 0.004], tail: { lift: 0.08 } }), 'inOut'),
+    key(0.3, { bones: {} }, 'inOut'),
+  ],
+};
+
+/**
+ * P3-013 lunge (0.5 s: the 0.3 s dash bite and the touch down): a short gather, then the body stretches out low over the
+ * floor with the forelegs reaching and the hind legs driving back, jaw open, shut on the 0.25 s key, front paws down by
+ * 0.36 s and up into the stand.
+ */
+const LUNGE_REACH: Bones = merge({ upperArm: [-0.3, 0, 0.12], forearm: [-0.62, 0, 0], paw: [0.35, 0, 0], thigh: [0.95, 0, 0.12], shin: [-0.8, 0, 0], foot: [0.45, 0, 0], spine: [-0.16, 0, 0], head: [-0.06, 0, 0] }, EARS_BACK(0.9));
+const lunge: ClipDef = {
+  name: 'lunge',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.09,
+  fadeOut: 0.12,
+  fixedFade: true,
+  grounded: [0.36, 0.5],
+  look: 0.2,
+  note: 'lunge 0.5 s: gather, stretched dash with the jaw open, snap shut at 0.25 s, front paws down at 0.36 s',
+  keys: [
+    key(0, { bones: merge({ spine: [0.08, 0, 0], head: [0.05, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.5)), offset: [0, -0.003, 0], tail: { lift: 0.15 }, plant: { front: true, hind: true } }),
+    key(0.06, { bones: merge({ spine: [0.18, 0, 0], head: [0.08, 0, 0], upperArm: [0, 0, 0.1], thigh: [0, 0, 0.1] }, EARS_BACK(0.8)), offset: [0, -0.008, -0.005], tail: { lift: 0.2 }, plant: { front: true, hind: true } }, 'linear'),
+    key(0.18, { bones: merge(LUNGE_REACH, { jaw: [0.36, 0, 0] }), offset: [0, 0.012, 0.008], tail: { lift: 0.35 }, whisker: 0.6 }, 'linear'),
+    key(0.25, { bones: merge(LUNGE_REACH, { jaw: [0.04, 0, 0], head: [0.02, 0, 0] }), offset: [0, 0.01, 0.01], tail: { lift: 0.35 }, whisker: 0.5 }, 'linear'),
+    key(0.36, { bones: merge({ spine: [0.08, 0, 0], head: [0.06, 0, 0], upperArm: [0, 0, 0.1], thigh: [0, 0, 0.1] }, EARS_BACK(0.6)), offset: [0, -0.006, 0.004], tail: { lift: 0.2 }, plant: { front: true, hind: true } }, 'linear'),
+    key(0.5, { bones: merge({ head: [0.06, 0, 0], upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08] }, EARS_BACK(0.2)), tail: { lift: 0.08 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+  lab: { feet: (t) => [0, 0, 0.7 * (1 - (1 - Math.min(1, t / 0.3)) ** 2)] },
+};
+
+/**
+ * P3-013 stagger (0.4 s, on the shared rig: a rat bitten by Haru, or any rat a bite lands on): it recoils back and twists
+ * away with the head thrown up and aside, legs braced wide, the tail up for balance, then a shake and back on its feet.
+ */
+const stagger: ClipDef = {
+  name: 'stagger',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.1,
+  fadeOut: 0.12,
+  fixedFade: true,
+  grounded: true,
+  look: 0.2,
+  note: 'stagger 0.4 s: recoil back and twist away, head up and aside, legs braced, tail up, a shake, then up',
+  keys: [
+    key(0, { bones: merge({ upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08], head: [0.05, 0, 0] }, EARS_BACK(0.4)), tail: { lift: 0.1 }, plant: { front: true, hind: true } }),
+    key(0.1, { bones: merge({ hips: [0, 0.1, 0], spine: [0.22, 0.12, 0.05], head: [-0.28, 0.28, 0.14], upperArm: [0, 0, 0.24], thigh: [0, 0, 0.22] }, EARS_BACK(1)), offset: [0, -0.005, -0.01], tail: { lift: 0.45 }, plant: { front: true, hind: true, reachFront: -0.003, reachHind: -0.002 } }, 'linear'),
+    key(0.22, { bones: merge({ hips: [0, -0.04, 0], spine: [0.14, -0.08, 0], head: [-0.1, -0.22, -0.1], upperArm: [0, 0, 0.2], thigh: [0, 0, 0.18] }, EARS_BACK(0.8)), offset: [0, -0.004, -0.007], tail: { lift: 0.3 }, plant: { front: true, hind: true, reachFront: -0.002, reachHind: -0.002 } }, 'inOut'),
+    key(0.4, { bones: merge({ upperArm: [0, 0, 0.08], thigh: [0, 0, 0.08], head: [0.05, 0, 0] }, EARS_BACK(0.3)), tail: { lift: 0.1 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+};
+
 /** Rat lab staging: the top of the ledge prop (m above the lab floor). */
 export const LAB_LEDGE = 0.3;
 /** Rat lab staging: the ledge's front face, m ahead of the clip's feet frame at rat scale 1 (scaled with the rat). */
@@ -692,6 +793,11 @@ export const CLIPS = {
   hard_land: hardLand,
   slip,
   flinch,
+  dodge_roll: dodgeRoll,
+  dodge_roll_left: dodgeRollLeft,
+  bite,
+  lunge,
+  stagger,
   pull_up: pullUp,
   ledge_hang: ledgeHang,
   wall_kick: wallKick,

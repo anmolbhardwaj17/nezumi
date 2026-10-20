@@ -3881,6 +3881,21 @@
       ],
       "priority": 2,
       "created": "2026-10-20T08:50:41.147Z"
+    },
+    {
+      "id": "sfx_rat_dodge_roll",
+      "desc": "a small rat tucking into a quick sideways roll on a hard floor: a soft fur thump, a scuffle of claws, a tiny huff of breath, close, dry, 0.4 seconds",
+      "prompt": null,
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M19",
+        "combat"
+      ],
+      "priority": 2,
+      "created": "2026-10-20T10:40:24.642Z"
     }
   ]
 }

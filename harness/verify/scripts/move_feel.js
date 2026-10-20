@@ -1388,6 +1388,301 @@ await measure('thread', async () => {
   }
 });
 
+// ---- Combat (P3-013, GAME.md "Chapter 2 systems" Dodge, Bite, Lunge; TECH.md "Combat"): the sparring corner on the
+// open south east floor: open floor facing west (`s_spar_open`), the sack 0.2 m ahead (`s_spar`), 1.3 m ahead
+// (`s_spar_lunge`), 2.45 m ahead (`s_spar_run`). Every press is debug input; the act and the sack's hits come from the
+// read only `region('combat')` (its `reset` clears the sack's log: setup), staged damage through `region('damage')`.
+// Built on Weighty (the default, its numbers are the rows); Balanced and Snappy run the same into detail.combat.
+const combatNow = () => D.region('combat');
+const combatAct = () => (combatNow().player || {}).act;
+const sparDummy = () => (combatNow().targets || []).find((t) => t.id === 'spar_dummy') || null;
+const clearCombat = () => {
+  D.input('dodge', false);
+  D.input('attack', false);
+};
+/** One press: down on this step, up a step later (the run's callback lets go). */
+function presser() {
+  const at = {};
+  return {
+    press(name, t) {
+      D.input(name, true);
+      at[name] = t;
+    },
+    tick(t) {
+      for (const [name, t0] of Object.entries(at)) if (t > t0 + 1e-6) {
+        D.input(name, false);
+        delete at[name];
+      }
+    },
+  };
+}
+async function combatRows(O, det) {
+  D.region('health', { refill: true });
+  // Dodge with no stick on open floor: distance (east, straight back), time, stamina and the scuffle.
+  {
+    const k = presser();
+    let x0 = null;
+    let st0 = null;
+    let st1 = null;
+    let tStart = null;
+    let tEnd = null;
+    let x1 = null;
+    let lat = null;
+    const r = await stepRun('s_spar_open', (p, t) => {
+      k.tick(t);
+      const act = combatAct();
+      if (x0 === null) {
+        x0 = p.pos[0];
+        lat = p.pos[2];
+        st0 = p.stamina;
+        k.press('dodge', t);
+        return false;
+      }
+      if (tStart === null && act === 'dodge') {
+        tStart = t;
+        st1 = p.stamina;
+      }
+      if (tStart !== null && act !== 'dodge') {
+        tEnd = t;
+        x1 = p.pos[0];
+        lat = p.pos[2] - lat;
+        return true;
+      }
+      return false;
+    }, 1.5, { camera: false });
+    clearCombat();
+    O.dodge_distance = x1 !== null ? x1 - x0 : null;
+    O.dodge_time = tStart !== null && tEnd !== null ? tEnd - tStart : null;
+    O.dodge_stamina = st1 !== null ? st0 - st1 : null;
+    const sc = r.noises.find((e) => e.kind === 'scuffle');
+    O.noise_dodge = sc ? sc.radius : null;
+    det.dodge = { distance: r4(O.dodge_distance), sideways: r4(lat), time: r4(O.dodge_time), stamina: r4(O.dodge_stamina), noise: sc ? { radius: r4(sc.radius), surface: sc.surface } : null };
+  }
+  // The invulnerable window: a staged hit 0.2 s into one roll is dodged, one 0.3 s into another lands.
+  {
+    const lost = {};
+    for (const at of [0.2, 0.3]) {
+      D.region('health', { refill: true });
+      const k = presser();
+      let pressed = false;
+      let done = false;
+      await stepRun('s_spar_open', (p, t) => {
+        k.tick(t);
+        if (!pressed) {
+          k.press('dodge', t);
+          pressed = true;
+          return false;
+        }
+        const c = combatNow().player;
+        if (!done && c.act === 'dodge' && c.t >= at - 1e-6) {
+          lost[at] = D.region('damage', { n: 1, source: 'test_bite' }).lost;
+          done = true;
+        }
+        return done;
+      }, 1.0, { camera: false });
+      clearCombat();
+    }
+    D.region('health', { refill: true });
+    O.dodge_invulnerable = lost[0.2] === 0 && lost[0.3] === 1;
+    det.invulnerable = { at020: lost[0.2], at030: lost[0.3] };
+  }
+  // The lunge window: attack 0.29 s and 0.31 s after a roll ends (the press is read on the next step).
+  {
+    const got = {};
+    for (const delay of [0.29, 0.31]) {
+      const k = presser();
+      let tEnd = null;
+      let seen = false;
+      let pressT = null;
+      await stepRun('s_spar_open', (p, t) => {
+        k.tick(t);
+        const act = combatAct();
+        if (!seen && tEnd === null && act !== 'dodge' && pressT === null) {
+          k.press('dodge', t);
+          pressT = -1;
+          return false;
+        }
+        if (act === 'dodge') seen = true;
+        if (seen && tEnd === null && act !== 'dodge') tEnd = t;
+        if (tEnd !== null && pressT === -1 && t >= tEnd + delay - DT - 1e-6) {
+          k.press('attack', t);
+          pressT = t;
+          return false;
+        }
+        if (pressT !== null && pressT >= 0 && t > pressT + 1e-6) {
+          got[delay] = { act, after: r4(pressT + DT - tEnd) };
+          return true;
+        }
+        return false;
+      }, 2.0, { camera: false });
+      clearCombat();
+    }
+    O.lunge_window = !!(got[0.29] && got[0.31] && got[0.29].act === 'lunge' && got[0.31].act === 'bite');
+    det.window = got;
+  }
+  // A missed lunge over open floor (a dodge, then attack 0.1 s after it ends): the dash, its stamina, the opening.
+  {
+    const k = presser();
+    let tEnd = null;
+    let seen = false;
+    let pressT = null;
+    let x0 = null;
+    let st0 = null;
+    let st1 = null;
+    let missT = null;
+    let missX = null;
+    let doneT = null;
+    let started = false;
+    await stepRun('s_spar_open', (p, t) => {
+      k.tick(t);
+      const c = combatNow().player;
+      if (!seen && pressT === null && tEnd === null && c.act === 'none' && x0 === null) {
+        k.press('dodge', t);
+        x0 = 0;
+        return false;
+      }
+      if (c.act === 'dodge') seen = true;
+      if (seen && tEnd === null && c.act !== 'dodge') tEnd = t;
+      if (tEnd !== null && pressT === null && t >= tEnd + 0.1 - 1e-6) {
+        x0 = p.pos[0];
+        st0 = p.stamina;
+        k.press('attack', t);
+        pressT = t;
+        return false;
+      }
+      if (pressT !== null && !started && c.act === 'lunge') {
+        started = true;
+        st1 = p.stamina;
+      }
+      if (started && missT === null && c.act === 'recover' && c.missed) {
+        missT = t;
+        missX = p.pos[0];
+      }
+      if (missT !== null && doneT === null && c.act === 'none') {
+        doneT = t;
+        return true;
+      }
+      return false;
+    }, 3.0, { camera: false });
+    clearCombat();
+    O.lunge_reach = missX !== null ? x0 - missX : null;
+    O.lunge_stamina = st1 !== null ? st0 - st1 : null;
+    O.lunge_miss_recover = missT !== null && doneT !== null ? doneT - missT : null;
+    det.miss = { reach: r4(O.lunge_reach), stamina: r4(O.lunge_stamina), recover: r4(O.lunge_miss_recover) };
+  }
+  // The bite: the sack 0.2 m ahead takes one bite of 1 with a 0.4 s stagger.
+  {
+    const k = presser();
+    let pressed = false;
+    await stepRun('s_spar', (p, t) => {
+      k.tick(t);
+      if (!pressed) {
+        D.region('combat', { reset: true });
+        k.press('attack', t);
+        pressed = true;
+      }
+      return false;
+    }, 0.6, { camera: false });
+    clearCombat();
+    const d = sparDummy();
+    O.bite_hit = !!(d && d.hits === 1 && d.damage === 1 && d.last && d.last.kind === 'bite' && Math.abs(d.last.stagger - 0.4) < 1e-6);
+    det.bite = d ? { hits: d.hits, damage: d.damage, last: d.last } : null;
+  }
+  // The lunge at the sack: 1.3 m from it, the stick forward and a dodge (0.6 m toward it), attack as the roll ends.
+  {
+    const k = presser();
+    let phase = 0;
+    let seen = false;
+    await stepRun('s_spar_lunge', (p, t) => {
+      k.tick(t);
+      const act = combatAct();
+      if (phase === 0) {
+        D.region('combat', { reset: true });
+        D.input('move', stickToward([0, 1]));
+        k.press('dodge', t);
+        phase = 1;
+        return false;
+      }
+      if (phase === 1) {
+        D.input('move', [0, 0]);
+        if (act === 'dodge') seen = true;
+        if (seen && act !== 'dodge') {
+          k.press('attack', t);
+          phase = 2;
+        }
+        return false;
+      }
+      return false;
+    }, 1.6, { camera: false });
+    clearCombat();
+    const d = sparDummy();
+    O.lunge_hit = !!(d && d.hits === 1 && d.damage === 2 && d.last && d.last.kind === 'lunge' && d.last.knock > 1);
+    det.lungeHit = d ? { hits: d.hits, damage: d.damage, last: d.last } : null;
+  }
+  // The gallop lunge: a sprint at the sack from 2.45 m, attack once over 1.9 m/s and within 0.85 m of it.
+  {
+    const k = presser();
+    let prev = null;
+    let pressAt = null;
+    let act1 = null;
+    let dz = null;
+    await stepRun('s_spar_run', (p, t) => {
+      k.tick(t);
+      const d = sparDummy();
+      if (prev === null) {
+        D.region('combat', { reset: true });
+        D.input('sprint', true);
+        D.input('move', stickToward([0, 1]));
+        prev = p.pos;
+        return false;
+      }
+      const speed = Math.hypot(p.pos[0] - prev[0], p.pos[2] - prev[2]) / DT;
+      prev = p.pos;
+      dz = d ? d.body.pos[2] - p.pos[2] : null;
+      if (pressAt === null && dz !== null && ((speed >= 1.9 && dz <= 0.85) || dz <= 0.45)) {
+        k.press('attack', t);
+        pressAt = { t: r4(t), speed: r4(speed), dz: r4(dz) };
+        return false;
+      }
+      if (pressAt !== null && act1 === null && t > pressAt.t + 1e-6) {
+        act1 = combatAct();
+        D.input('sprint', false);
+        D.input('move', [0, 0]);
+      }
+      return false;
+    }, 2.5, { camera: false });
+    clearCombat();
+    const d = sparDummy();
+    O.lunge_gallop = act1 === 'lunge' && pressAt !== null && pressAt.speed >= 1.9 && !!(d && d.last && d.last.kind === 'lunge');
+    det.gallop = { press: pressAt, act: act1, dummy: d ? { hits: d.hits, damage: d.damage, kind: d.last ? d.last.kind : null } : null };
+  }
+  D.region('health', { refill: true });
+}
+const COMBAT_KEYS = ['dodge_distance', 'dodge_time', 'dodge_invulnerable', 'dodge_stamina', 'noise_dodge', 'bite_hit', 'lunge_window', 'lunge_reach', 'lunge_stamina', 'lunge_hit', 'lunge_gallop', 'lunge_miss_recover'];
+await measure('combat', async () => {
+  const det = (detail.combat = { [DEFAULT_PRESET]: {} });
+  const rows = (O) => Object.fromEntries(COMBAT_KEYS.map((k) => [k, typeof O[k] === 'number' ? r4(O[k]) : O[k]]));
+  try {
+    await combatRows(V, det[DEFAULT_PRESET]);
+    for (const name of ['weighty', 'balanced', 'snappy']) {
+      if (name === DEFAULT_PRESET) continue;
+      if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+      const O = {};
+      det[name] = {};
+      try {
+        await combatRows(O, det[name]);
+      } finally {
+        D.region('movePreset', { name: DEFAULT_PRESET });
+      }
+      det[name].rows = rows(O);
+    }
+    det[DEFAULT_PRESET].rows = rows(V);
+  } finally {
+    clearCombat();
+    D.region('health', { refill: true });
+  }
+});
+
 // ---- Camera follow (P2-059, TECH.md "Camera (platformer follow)", Anmol 2026-10-09). No look input anywhere here but
 // the look nudge: the 90 degree offset is set with the debug aim (`cameraAim keep` moves only the target yaw, never the
 // move reference).

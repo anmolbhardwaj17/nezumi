@@ -43,6 +43,8 @@ import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
 import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
 import { selectHook, selectZip, stepSway as stepZipSway, stepZip, THREAD_LINE, zipAt, type HookAim, type ThreadAim, type ZipAim, type ZipSlide } from './threadLine';
 import { THREAD_DRAW, type ZipLine } from '../../systems/threadLine';
+import type { FightBody, FightTarget } from '../../systems/fight';
+import { aimLunge, biteOpen, cancelCombat, COMBAT, dashing, dashSpeed, firstHit, invulnerable, jawVolume, landHit, lungeOpen, newCombat, peaceful, stepCombat, type CombatState } from './combat';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -467,6 +469,12 @@ export class PlayerSystem {
   private surface: Surface = 'concrete';
   /** Rear up (P2-056, `rear.ts`): hold or tap `rear` on the ground. */
   private rear: RearState = newRear();
+  /** P3-013 combat verbs (`combat.ts`): the act under way (dodge, bite, lunge, recovery), and a press used once each. */
+  private readonly combat: CombatState = newCombat();
+  private dodgeFresh = true;
+  private attackFresh = true;
+  /** P3-013: hits this player landed (bites and lunges), for the probe. */
+  combatHits = 0;
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -928,6 +936,8 @@ export class PlayerSystem {
     if (reared !== wasReared) this.ctx?.bus.emit('player:rear', { up: reared });
     // A landing this step may have just stunned the rat: it acts on that at once.
     const held = this.stunT > 0 || this.knockedOut;
+    // P3-013: dodge, bite and lunge on the floor (the dash itself is driven in `moveFree`).
+    this.combatStep(dt, moveDir, len, sprintActive, held, feet);
 
     // ---- Act in the (possibly new) mode.
     switch (this.mode) {
@@ -991,6 +1001,123 @@ export class PlayerSystem {
       this.setFocus(gnawFocus(g, `Gnaw ${pct}%`), 'gnaw');
     } else if (this.threadAim && this.mode === 'air') this.setFocus(threadFocus(this.threadAim), 'gadget');
     else if (this.focusId !== null) this.setFocus(null);
+  }
+
+  /**
+   * P3-013 combat verbs (GAME.md "Chapter 2 systems", `combat.ts`): fresh `dodge` and `attack` presses, on the floor only.
+   * Starts the dodge (stamina, the scuffle noise, the roll clip), the bite or the lunge (aimed at a rat target in front),
+   * and closes the jaws on the first fight target they reach in a bite's hit window or along the lunge's dash.
+   */
+  private combatStep(dt: number, moveDir: [number, number], len: number, sprintActive: boolean, held: boolean, feet: Vec3Tuple): void {
+    const c = this.combat;
+    if (!this.input.pressed('dodge')) this.dodgeFresh = true;
+    if (!this.input.pressed('attack')) this.attackFresh = true;
+    const dodgeP = this.input.pressed('dodge') && this.dodgeFresh;
+    const attackP = this.input.pressed('attack') && this.attackFresh;
+    if (dodgeP) this.dodgeFresh = false;
+    if (attackP) this.attackFresh = false;
+    if (c.act !== 'none' && (this.mode !== 'ground' || held)) cancelCombat(c);
+    const can = this.mode === 'ground' && this.controller.grounded && !held && this.gatherN === 0 && this.slipT <= 0 && this.rollT <= 0 && this.hideRequest === null;
+    const targets = this.fightTargets();
+    const bodies = targets.map((t) => t.body());
+    const canBite = can && this.carried === null && !peaceful(feet, bodies, this.ctx?.nonCombatants?.() ?? []);
+    const r = stepCombat(
+      c,
+      {
+        dodge: dodgeP,
+        attack: attackP,
+        can,
+        canBite,
+        galloping: sprintActive && this.velocity >= COMBAT.lunge.gallop,
+        stamina: this.stamina.value,
+        stick: len > 0.3 ? moveDir : null,
+        facing: this.facing,
+        aim: aimLunge(feet, this.facing, bodies),
+      },
+      dt,
+    );
+    const bus = this.ctx?.bus;
+    // The scuffle sounds on the floor under the feet now (the footstep's surface may be stale on a fresh start).
+    if (r.start) this.surface = this.physics.surfaceBelow(feet[0], feet[1], feet[2]);
+    const loud = SURFACE_INFO[this.surface].loud * this.tuning.noiseMul;
+    if (r.start) {
+      this.rear = newRear();
+      this.recoverT = 0;
+      bus?.emit('player:combat', { act: r.start, phase: 'start', pos: this.pos3() });
+    }
+    if (r.start === 'dodge') {
+      this.spendStamina(COMBAT.dodge.stamina);
+      this.animator.clips.stop('bite');
+      this.animator.clips.play(c.side > 0 ? 'dodge_roll' : 'dodge_roll_left');
+      this.noise('scuffle', COMBAT.dodge.noise * loud);
+      this.sfx('sfx_rat_dodge_roll', undefined, this.surface);
+    } else if (r.start === 'bite') {
+      this.animator.clips.play('bite');
+      this.noise('scuffle', COMBAT.bite.noise * loud);
+      this.sfx('sfx_combat_whoosh');
+    } else if (r.start === 'lunge') {
+      this.spendStamina(COMBAT.lunge.stamina);
+      this.animator.clips.play('lunge');
+      this.noise('scuffle', COMBAT.lunge.noise * loud);
+      this.sfx('sfx_rat_lunge');
+    }
+    if (r.miss) bus?.emit('player:combat', { act: 'lunge', phase: 'miss', pos: this.pos3() });
+    if (!biteOpen(c) && !lungeOpen(c)) return;
+    const kind = c.act === 'lunge' ? 'lunge' : 'bite';
+    const yaw = kind === 'lunge' ? Math.atan2(c.dir[0], c.dir[1]) : this.facing;
+    const v = jawVolume(feet, yaw, this.tuning.scale);
+    const hit = firstHit(v, bodies);
+    if (!hit) return;
+    const target = targets[bodies.indexOf(hit)] as FightTarget;
+    const dx = hit.pos[0] - feet[0];
+    const dz = hit.pos[2] - feet[2];
+    const dl = Math.hypot(dx, dz);
+    const dir: [number, number] = dl > 1e-6 ? [dx / dl, dz / dl] : [Math.sin(yaw), Math.cos(yaw)];
+    const L = COMBAT.lunge;
+    const n = kind === 'lunge' ? L.damage : COMBAT.bite.damage;
+    const landed = target.takeHit({ by: 'haru', kind, n, dir, knock: kind === 'lunge' ? L.knock : 0, stagger: kind === 'lunge' ? L.stagger : COMBAT.bite.stagger, pos: [...v.b] });
+    landHit(c, target.id);
+    if (kind === 'lunge') this.vel = [0, 0];
+    if (landed) {
+      this.combatHits++;
+      this.sfx('sfx_combat_bite');
+    }
+    bus?.emit('fight:hit', { target: target.id, by: 'haru', kind, n, pos: [...v.b], landed });
+    bus?.emit('player:combat', { act: kind, phase: 'hit', target: target.id, pos: this.pos3() });
+  }
+
+  /** The fight targets the jaws can reach now (alive ones of the region's live list). */
+  private fightTargets(): FightTarget[] {
+    const all = this.ctx?.fightTargets;
+    if (!all || all.length === 0) return [];
+    return all.filter((t) => t.alive());
+  }
+
+  /** P3-013: a combat verb's stamina (a share of the bar), at most what is left; the regen waits as after a sprint. */
+  private spendStamina(cost: number): void {
+    this.stamina.value = Math.max(0, this.stamina.value - cost);
+    this.stamina.delay = STAMINA.regenDelay;
+    if (this.stamina.value <= 0 && !this.stamina.exhausted) {
+      this.stamina.exhausted = true;
+      this.ctx?.bus.emit('stamina:exhausted', { exhausted: true });
+    }
+  }
+
+  /**
+   * P3-013: damage asked for while the dodge's first 0.25 s runs is dodged (the region runtime asks before the health
+   * model). Hazards (gas, heat) are not dodged. Emits `player:dodged`. True when the damage is dodged.
+   */
+  dodges(source: string): boolean {
+    if (source === 'gas' || source === 'heat' || !invulnerable(this.combat)) return false;
+    this.ctx?.bus.emit('player:dodged', { source, pos: this.pos3() });
+    return true;
+  }
+
+  /** P3-013 debug read: the combat act under way, its time, the lunge window and the hits landed. */
+  combatInfo(): { act: string; t: number; invulnerable: boolean; sinceDodge: number | null; queued: boolean; hit: string | null; missed: boolean; side: number; dir: [number, number]; hits: number; targets: FightBody[] } {
+    const c = this.combat;
+    const r = (x: number): number => Math.round(x * 10000) / 10000;
+    return { act: c.act, t: r(c.t), invulnerable: invulnerable(c), sinceDodge: Number.isFinite(c.sinceDodge) ? r(c.sinceDodge) : null, queued: c.queued, hit: c.hit, missed: c.missed, side: c.side, dir: [r(c.dir[0]), r(c.dir[1])], hits: this.combatHits, targets: this.fightTargets().map((t) => t.body()) };
   }
 
   private blockedTimer = 0;
@@ -1057,7 +1184,23 @@ export class PlayerSystem {
     this.style = sprint ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
     const stick = len > 1e-4;
     const P = activeMove();
-    if (this.rollT > 0) {
+    const cb = this.combat;
+    if (!air && dashing(cb)) {
+      // P3-013: the dodge roll and the lunge's dash carry the body on their own ease out profile; the stick does not steer.
+      // The dodge keeps the heading (the rat keeps facing its foe); the lunge turns onto its line.
+      const D = cb.act === 'dodge' ? COMBAT.dodge : null;
+      const sp = D ? dashSpeed(D.dist, D.time, cb.t, dt) : dashSpeed(COMBAT.lunge.dist, COMBAT.lunge.dash, cb.t, dt);
+      this.vel = [cb.dir[0] * sp, cb.dir[1] * sp];
+      let turn = 0;
+      if (!D) {
+        const d = angleDelta(this.facing, Math.atan2(cb.dir[0], cb.dir[1]));
+        turn = Math.sign(d) * Math.min(Math.abs(d), COMBAT.lunge.turnRate * dt);
+      }
+      this.facing += turn;
+      this.turnRate = turn / dt;
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
+    } else if (this.rollT > 0) {
       // Rolling: the body barrels along the run, the speed carried, the stick does not steer it.
       this.vel = [this.rollVel[0], this.rollVel[1]];
       const want = Math.atan2(this.vel[0], this.vel[1]);
@@ -1114,6 +1257,12 @@ export class PlayerSystem {
       this.groundAcc = 0;
       this.turnKindNow = 'none';
     }
+    // P3-013: planted for a bite, slowed in a lunge's recovery (most after a miss: the opening).
+    if (!air && (cb.act === 'bite' || cb.act === 'recover')) {
+      const cap = (cb.act === 'bite' ? COMBAT.bite.slow : cb.missed ? COMBAT.lunge.slow : 0.5) * PLAYER_SPEED.walk * mul;
+      const v = Math.hypot(this.vel[0], this.vel[1]);
+      if (v > cap) this.vel = [(this.vel[0] * cap) / v, (this.vel[1] * cap) / v];
+    }
     // Landing recovery (P2-103): for a moment after a 0.25 to 0.6 m landing the speed is capped (a jump is still allowed).
     if (this.recoverT > 0 && !air) {
       const cap = BODY.recover.cap * speed;
@@ -1122,7 +1271,7 @@ export class PlayerSystem {
     }
     // P2-179: perched on a corner (the centre past a top's edge), the stick toward the top steps the rat on at once, and a
     // still rat settles back onto it, instead of turning in place or creeping off the round of the capsule.
-    if (!air && this.rollT <= 0 && this.gatherN === 0) {
+    if (!air && this.rollT <= 0 && this.gatherN === 0 && !dashing(cb)) {
       this.perch = sensePerch(this.physics, this.controller.feetPosition(), this.perch);
       if (this.perch) this.vel = perchVelocity(this.vel, this.perch, stick ? [dx / len, dz / len] : null, dt);
     } else this.perch = null;
@@ -1130,7 +1279,7 @@ export class PlayerSystem {
     if (!air && (this.turnPrev === 'skid' || this.turnPrev === 'pivot') && this.turnKindNow === 'none' && stick) {
       this.animator.clips.play('push_off');
     }
-    if (!air && this.rollT <= 0) this.skidScuff(stick);
+    if (!air && this.rollT <= 0 && !dashing(cb)) this.skidScuff(stick);
     this.turnPrev = this.turnKindNow;
     this.kick[0] *= Math.exp(-3 * dt);
     this.kick[1] *= Math.exp(-3 * dt);
@@ -1223,6 +1372,7 @@ export class PlayerSystem {
   private knockOut(height: number, cause: 'fall' | 'volume' | 'health'): void {
     this.knockedOut = true;
     this.knockCauseNow = cause;
+    cancelCombat(this.combat);
     this.vel = [0, 0];
     this.rollT = this.crouchT = 0;
     this.stunT = LANDING.stun;
@@ -2568,7 +2718,7 @@ export class PlayerSystem {
       this.coyoteAir = false;
     }
     // Speed effect: 0 to 1 over 1.4 to 2.2 m/s on the ground, held in the air, eased.
-    const fxWant = this.mode === 'ground' ? Math.min(1, Math.max(0, (this.velocity - MOVE.speedFx.from) / (MOVE.speedFx.full - MOVE.speedFx.from))) : this.mode === 'air' ? this.speedFx : 0;
+    const fxWant = this.mode === 'ground' && dashing(this.combat) ? this.speedFx : this.mode === 'ground' ? Math.min(1, Math.max(0, (this.velocity - MOVE.speedFx.from) / (MOVE.speedFx.full - MOVE.speedFx.from))) : this.mode === 'air' ? this.speedFx : 0;
     this.speedFx += (fxWant - this.speedFx) * (1 - Math.exp(-dt / MOVE.speedFx.tau));
     const onLine = this.mode === 'balance' && this.balancing !== null;
     if (((this.mode === 'ground' && this.controller.grounded) || onLine) && this.ctx) {
@@ -2580,7 +2730,8 @@ export class PlayerSystem {
         // P2-065: a footstep grows with the ground speed, 1.4 m at a trot to 3.0 m at a gallop on tile (`footstepRadius`).
         const v = onLine && this.balancing ? Math.abs(this.balancing.v) : this.velocity;
         // P2B-015: the footstep SOUND plays from each foot plant of the gait (`foleyPlants`); this is the noise only.
-        for (let i = 0; i < n; i++) this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul, v) * k);
+        // P3-013: a dodge or a lunge makes its own scuffle noise, not footsteps.
+        if (!dashing(this.combat)) for (let i = 0; i < n; i++) this.noise('step', stepRadius(this.surface, this.style, this.tuning.noiseMul, v) * k);
       }
     } else if (this.mode !== 'ground' && this.mode !== 'balance') {
       this.steps.reset();
@@ -3318,6 +3469,8 @@ export class PlayerSystem {
     this.wading = null;
     this.facing = yaw;
     this.rear = newRear();
+    cancelCombat(this.combat);
+    this.combat.sinceDodge = Infinity;
     // A squeeze slot is too low to stand in: placed inside one, the rat is crawling through it.
     const inGap = this.ctx ? squeezeAt(this.ctx.squeezeGaps, feet, forwardOf(yaw), this.tuning.scale) : null;
     if (inGap && this.carried?.spec.carry?.bulky !== true) {

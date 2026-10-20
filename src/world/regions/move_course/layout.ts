@@ -239,6 +239,21 @@ export const THREAD = {
 } as const;
 
 /**
+ * Sparring corner (P3-013, combat verbs; scenario move_feel combat rows and move_seq_dodge, _bite, _lunge) in the open
+ * south east corner. A stuffed sack (`dummy`: a fight target with a collider, it wobbles when hit) stands on the floor;
+ * `s_spar` faces it from `ratGap` m (in bite reach), `s_spar_lunge` from 1.3 m (a dodge forward, then a lunge), `s_spar_run`
+ * from 2.5 m (a gallop lunge); `s_spar_open` faces west over open floor (the dodge and a missed lunge, nothing in reach).
+ */
+export const SPAR = {
+  x: 7.6,
+  dummy: { z: -4.3, radius: 0.045, height: 0.11 },
+  ratGap: 0.2,
+  lungeZ: -5.6,
+  runZ: -6.75,
+  open: { pos: [6.8, 0, -6.0] as Vec3, yaw: -Math.PI / 2 },
+} as const;
+
+/**
  * Guard look up (P2-065): a steel shelf with its top board at 2.1 m. The rat stands on the top board 6 cm in from its front
  * edge (`s_look_up`, facing out), so the cook's eye line to it passes over the edge, and the cook's spot (anchor
  * `cook_spot`, facing the shelf) is 1.0 m in front of the rat. The cook is spawned by the move_feel look up run
@@ -508,6 +523,34 @@ export const STATIONS: Station[] = [
     three_quarter: pose([7.65, 1.75, 5.0], [THREAD.zip.x, 1.15, 6.75]),
   },
   {
+    id: 'spar',
+    what: 'sparring sack 0.2 m in front (bite reach)',
+    anchor: { pos: [SPAR.x, 0, SPAR.dummy.z - SPAR.ratGap], yaw: N },
+    side: pose([SPAR.x - 0.42, 0.09, SPAR.dummy.z - 0.12], [SPAR.x, 0.05, SPAR.dummy.z - 0.12]),
+    three_quarter: pose([SPAR.x - 0.3, 0.16, SPAR.dummy.z - 0.55], [SPAR.x, 0.05, SPAR.dummy.z - 0.1]),
+  },
+  {
+    id: 'spar_lunge',
+    what: 'sparring sack 1.3 m in front (dodge forward, then lunge)',
+    anchor: { pos: [SPAR.x, 0, SPAR.lungeZ], yaw: N },
+    side: pose([SPAR.x - 0.72, 0.14, -4.85], [SPAR.x, 0.05, -4.85]),
+    three_quarter: pose([SPAR.x - 0.45, 0.22, -5.35], [SPAR.x, 0.05, -4.7]),
+  },
+  {
+    id: 'spar_run',
+    what: 'sparring sack 2.45 m in front (gallop lunge)',
+    anchor: { pos: [SPAR.x, 0, SPAR.runZ], yaw: N },
+    side: pose([SPAR.x - 1.0, 0.22, -5.2], [SPAR.x, 0.05, -5.2]),
+    three_quarter: pose([SPAR.x - 0.5, 0.3, -6.0], [SPAR.x, 0.05, -4.8]),
+  },
+  {
+    id: 'spar_open',
+    what: 'open floor facing west (dodge, missed lunge)',
+    anchor: { pos: SPAR.open.pos, yaw: SPAR.open.yaw },
+    side: pose([SPAR.open.pos[0] + 0.3, 0.11, SPAR.open.pos[2] - 0.5], [SPAR.open.pos[0] + 0.3, 0.04, SPAR.open.pos[2]]),
+    three_quarter: pose([SPAR.open.pos[0] - 0.2, 0.17, SPAR.open.pos[2] + 0.38], [SPAR.open.pos[0] + 0.3, 0.04, SPAR.open.pos[2]]),
+  },
+  {
     id: 'gutter',
     what: 'gutter slide 25 degrees, 2 m',
     anchor: { pos: [SLIDES.gutter.x, SLIDES.top, SLIDES.z0 - SLIDES.block / 2], yaw: N },
@@ -564,6 +607,7 @@ export const STATION_GROUPS: Record<string, string[]> = {
   landing_pads: PADS.list.map((p) => p.id),
   slides: ['gutter', 'rail'],
   thread_line: ['hook', 'zip'],
+  sparring: ['spar', 'spar_lunge', 'spar_run', 'spar_open'],
 };
 
 export const stationIds = (): string[] => STATIONS.map((s) => s.id);

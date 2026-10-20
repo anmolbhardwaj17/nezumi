@@ -45,7 +45,7 @@ export function sourceLabel(source: SourceId, family: PadFamily = 'xbox'): strin
     if (/^F\d{1,2}$/.test(rest)) return rest;
     return rest;
   }
-  if (kind === 'mouse') return ['LMB', 'MMB', 'RMB'][Number(rest)] ?? `Mouse ${rest}`;
+  if (kind === 'mouse') return ['LMB', 'MMB', 'RMB', 'Mouse 4', 'Mouse 5'][Number(rest)] ?? `Mouse ${rest}`;
   if (kind === 'pad') {
     const m = /^b(\d+)$/.exec(rest);
     if (m) return padButtonLabel(Number(m[1]), family);

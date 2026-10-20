@@ -100,6 +100,8 @@ function drawShape(svg: SVGSVGElement, s: GlyphShape): void {
       if (s.button === 'right') g.append(node('path', { d: 'M12 2.8 V13 H20.2 V11 Q20.2 2.8 12 2.8 Z', fill: CYAN }));
       g.append(node('path', { d: 'M12 2.5 V13 M3.5 13 H20.5', stroke: BONE, 'stroke-width': 1.2, fill: 'none' }));
       g.append(node('rect', { x: 10.6, y: 5.5, width: 2.8, height: 5, rx: 1.4, fill: s.button === 'middle' ? CYAN : MUTED }));
+      // P3-013: a side button (Mouse 4, 5) lights a thumb bar on the left flank.
+      if (s.button === 'other') g.append(node('rect', { x: 1.2, y: 15, width: 3.2, height: 8, rx: 1.4, fill: CYAN }));
       svg.append(g);
       if (s.button === 'move') {
         const st = { fill: 'none', stroke: CYAN, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };

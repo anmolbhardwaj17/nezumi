@@ -5,6 +5,7 @@ import type { Climbable, ClimbPole } from '../../systems/climb';
 import type { Gnawable } from '../../systems/gnaw';
 import type { Interactable } from '../../systems/interact';
 import type { HideSpot } from '../../systems/hide';
+import type { FightTarget } from '../../systems/fight';
 import type { PropWorld } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import type { SwingCord } from '../../systems/swing';
@@ -37,6 +38,13 @@ export interface VerbContext {
   hideAvailable?: () => boolean;
   /** P2-172: false for a carry the mission holds in the mouth (M09's capsule): no Drop prompt, interact does not drop it. Default true. */
   canDrop?: (propId: string) => boolean;
+  /**
+   * P3-013: what the bite and the lunge can hit (rival rats, the debug sparring sack). A live list: the combat AI (P3-014)
+   * adds and removes its rats at run time.
+   */
+  fightTargets?: readonly FightTarget[];
+  /** P3-013: feet of the humans and cats near the rat: attack does nothing close to them (combat is vs rats only). */
+  nonCombatants?: () => readonly Vec3Tuple[];
   /** Feet positions of the AI humans in the region: the hide camera keeps its arm clear of the nearest one. */
   humans?: () => readonly Vec3Tuple[];
   /** Boxes that knock the rat out when its feet enter one (P2-058: a drop into the void, a deep drain). */

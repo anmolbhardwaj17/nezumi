@@ -35,6 +35,7 @@ import {
   SLALOM,
   SLIDES,
   SPOON,
+  SPAR,
   PROOF_ANCHORS,
   SNAG,
   SNAG_ANCHORS,
@@ -48,6 +49,7 @@ import {
   WIRE_BELL,
   type Vec3,
 } from './layout';
+import { TrainingDummy } from '../../../systems/fight';
 
 /**
  * move_course (debug region, not story): the movement test hall of TECH.md "Movement feel". Every station is plain tile
@@ -674,6 +676,62 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     b.geo(ring, teal, false);
   }
 
+  // ---- Sparring corner (P3-013): a stuffed burlap sack on a wooden cap, tied at the neck with twine and a red rag tag, a
+  // fight target (`fightTargets`) with a cloth collider. Its own group (not merged): it wobbles about its base when hit.
+  const dummy = new TrainingDummy({ id: 'spar_dummy', pos: [SPAR.x, 0, SPAR.dummy.z], radius: SPAR.dummy.radius, height: SPAR.dummy.height });
+  const dummyRoot = new THREE.Group();
+  dummyRoot.name = 'spar_dummy';
+  dummyRoot.position.set(SPAR.x, 0, SPAR.dummy.z);
+  {
+    const Dm = SPAR.dummy;
+    const burlap = kit.surface({ texture: 'tex_burlap_climb', wet: false, tint: 0xe2cfa6 });
+    const add = (g: THREE.BufferGeometry, m: THREE.Material): void => {
+      b.owned.push(g);
+      const mesh = new THREE.Mesh(g, m);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      dummyRoot.add(mesh);
+    };
+    const cap = new THREE.CylinderGeometry(Dm.radius + 0.006, Dm.radius + 0.008, 0.008, 24);
+    cap.translate(0, 0.004, 0);
+    add(cap, wood);
+    // The sack: a lathe profile, fat at the belly, pinched at the tie, the gathered top flaring out above it.
+    const prof = [[0.001, 0.008], [0.036, 0.009], [0.043, 0.022], [Dm.radius, 0.042], [0.042, 0.066], [0.031, 0.082], [0.017, 0.09], [0.015, 0.095], [0.021, 0.103], [0.026, 0.11], [0.02, 0.112], [0.001, 0.106]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(new THREE.LatheGeometry(prof, 22), burlap);
+    const tie = new THREE.TorusGeometry(0.0172, 0.0028, 6, 20);
+    tie.rotateX(Math.PI / 2);
+    tie.translate(0, 0.0905, 0);
+    add(tie, rope);
+    // The twine's loose ends and a red rag tied on, hanging down the front (toward the rat's start).
+    const end = new THREE.CylinderGeometry(0.0016, 0.0016, 0.022, 5);
+    end.rotateX(0.5);
+    end.translate(0.004, 0.081, -0.022);
+    add(end, rope);
+    const rag = new THREE.BoxGeometry(0.014, 0.026, 0.002);
+    rag.rotateX(0.12);
+    rag.translate(-0.008, 0.074, -0.0335);
+    add(rag, towelStripe);
+    b.root.add(dummyRoot);
+    b.colliders.push({ shape: 'cylinder', pos: [SPAR.x, Dm.height / 2, SPAR.dummy.z], halfHeight: Dm.height / 2, radius: Dm.radius, surface: 'cloth', tag: 'spar_dummy' });
+    b.solids.push([SPAR.x - 0.06, SPAR.dummy.z - 0.06, SPAR.x + 0.06, SPAR.dummy.z + 0.06, Dm.height]);
+    // A painted ring round the sack and a stripe on the floor from each start toward it.
+    const ring = new THREE.RingGeometry(0.075, 0.085, 32);
+    ring.rotateX(-Math.PI / 2);
+    ring.translate(SPAR.x, 0.0012, SPAR.dummy.z);
+    b.geo(ring, paints.yellow, false);
+  }
+  let dummyT: number | null = null;
+  const dummyAxis = new THREE.Vector3();
+  const stepDummy = (simTime: number): void => {
+    const dt = dummyT === null ? 0 : Math.min(0.1, Math.max(0, simTime - dummyT));
+    dummyT = simTime;
+    dummy.step(dt);
+    const w = dummy.tilt();
+    dummyAxis.set(w.dir[1], 0, -w.dir[0]);
+    if (dummyAxis.lengthSq() < 1e-9) dummyAxis.set(1, 0, 0);
+    dummyRoot.quaternion.setFromAxisAngle(dummyAxis.normalize(), w.angle);
+  };
+
   // ---- Start marks: a yellow bar at every station anchor (on its floor or platform).
   for (const st of STATIONS) {
     const [x, y, z] = st.anchor.pos;
@@ -800,7 +858,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD },
+    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD },
     bellRings,
   });
 
@@ -816,6 +874,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     swingCords,
     hooks,
     zipLines,
+    fightTargets: [dummy],
     interactables,
     onPhysics: (a) => {
       api = a;
@@ -830,6 +889,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     update: (simTime) => {
       drawRope();
       swingBell(simTime);
+      stepDummy(simTime);
     },
     dispose: () => {
       for (const g of b.owned) g.dispose();

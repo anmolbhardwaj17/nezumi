@@ -1,0 +1,129 @@
+import type { Vec3Tuple } from '../core/events';
+
+/**
+ * P3-013 fight targets: what Haru's bite and lunge can hit (GAME.md "Chapter 2 systems"; combat is vs rats only). A target
+ * is a vertical body (feet point, radius, height) that takes a hit; the player finds it with the pure hit tests of
+ * `actors/player/combat.ts`, calls `takeHit` and emits `fight:hit` on the bus. The Dobu-kai rats (P3-014) implement this;
+ * until then the `TrainingDummy` (a stuffed sack on `move_course`) does, for tests, probes and frame sequences.
+ */
+export interface FightBody {
+  id: string;
+  /** Feet point (world m): the body stands from here up `height`. */
+  pos: Vec3Tuple;
+  radius: number;
+  height: number;
+}
+
+export interface FightHit {
+  /** Who bit: `haru` (later a rival's id). */
+  by: string;
+  kind: 'bite' | 'lunge';
+  /** Damage (health points of the target: a Dobu-kai rat has 3, the thief 2). */
+  n: number;
+  /** Unit horizontal direction of the hit (from the biter to the target). */
+  dir: [number, number];
+  /** Knockback speed along `dir` (m/s; 0 for a bite), and how long the target is staggered (s). */
+  knock: number;
+  stagger: number;
+  /** Where the jaws closed (world m). */
+  pos: Vec3Tuple;
+}
+
+export interface FightTarget {
+  readonly id: string;
+  /** `rat` (a rival) or `dummy` (the debug sparring sack); both are rats for the combat rules. */
+  readonly kind: 'rat' | 'dummy';
+  body(): FightBody;
+  /** False once beaten (a beaten rat runs off and is no target). */
+  alive(): boolean;
+  /** Applies a hit; returns whether it landed (a dodging rival may refuse it). */
+  takeHit(h: FightHit): boolean;
+}
+
+export interface DummySpec {
+  id: string;
+  pos: Vec3Tuple;
+  radius: number;
+  height: number;
+}
+
+/** Wobble spring of the dummy (rad/s per damage and per m/s of knockback, natural frequency, damping ratio, cap). */
+export const DUMMY_WOBBLE = { perHit: 2.2, perKnock: 1.6, omega: 15, zeta: 0.22, max: 0.45 } as const;
+
+/**
+ * The sparring sack: takes every hit, logs it (the last 20) and wobbles about its base away from the hit (a damped
+ * spring stepped on the sim clock). Pure: the region draws it from `tilt()`.
+ */
+export class TrainingDummy implements FightTarget {
+  readonly kind = 'dummy' as const;
+  readonly hits: FightHit[] = [];
+  /** Hits taken since the last `reset` (the log keeps only 20). */
+  count = 0;
+  damage = 0;
+  private angle = 0;
+  private rate = 0;
+  private dir: [number, number] = [0, 1];
+  /** Seconds of stagger left (the dummy only reports it). */
+  staggerT = 0;
+
+  constructor(readonly spec: DummySpec) {}
+
+  get id(): string {
+    return this.spec.id;
+  }
+
+  body(): FightBody {
+    return { id: this.spec.id, pos: [...this.spec.pos], radius: this.spec.radius, height: this.spec.height };
+  }
+
+  alive(): boolean {
+    return true;
+  }
+
+  takeHit(h: FightHit): boolean {
+    this.hits.push({ ...h, dir: [...h.dir], pos: [...h.pos] });
+    if (this.hits.length > 20) this.hits.shift();
+    this.count++;
+    this.damage += h.n;
+    this.staggerT = Math.max(this.staggerT, h.stagger);
+    // The spring is kicked along the hit: the tilt keeps its sign, the direction follows the newest hit.
+    this.dir = [h.dir[0], h.dir[1]];
+    this.rate += DUMMY_WOBBLE.perHit * h.n + DUMMY_WOBBLE.perKnock * h.knock;
+    return true;
+  }
+
+  step(dt: number): void {
+    if (dt <= 0) return;
+    this.staggerT = Math.max(0, this.staggerT - dt);
+    // Semi implicit spring, cut into small steps so a long frame stays stable.
+    const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+    const h = dt / n;
+    const w = DUMMY_WOBBLE.omega;
+    for (let i = 0; i < n; i++) {
+      this.rate += (-w * w * this.angle - 2 * DUMMY_WOBBLE.zeta * w * this.rate) * h;
+      this.angle += this.rate * h;
+      if (Math.abs(this.angle) > DUMMY_WOBBLE.max) {
+        this.angle = Math.sign(this.angle) * DUMMY_WOBBLE.max;
+        this.rate *= -0.3;
+      }
+    }
+  }
+
+  /** The tilt now: an angle (rad) toward the horizontal direction `dir` (the way the last hit pushed it). */
+  tilt(): { angle: number; dir: [number, number] } {
+    return { angle: this.angle, dir: [...this.dir] };
+  }
+
+  reset(): void {
+    this.hits.length = 0;
+    this.count = 0;
+    this.damage = 0;
+    this.angle = this.rate = 0;
+    this.staggerT = 0;
+  }
+
+  info(): { id: string; hits: number; damage: number; last: FightHit | null; tilt: number; stagger: number } {
+    const last = this.hits[this.hits.length - 1] ?? null;
+    return { id: this.id, hits: this.count, damage: this.damage, last, tilt: Math.round(this.angle * 1000) / 1000, stagger: Math.round(this.staggerT * 1000) / 1000 };
+  }
+}

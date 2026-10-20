@@ -157,6 +157,28 @@ export const MOVE = {
     lift: 0.3,
     zip: { reach: 0.35, up: 2.0, thread: 0.12, g: 9.81, drag: 0.35, max: 2.5, end: 0.25, sway: 3.0 },
   },
+  /**
+   * P3-013 combat verbs (GAME.md "Chapter 2 systems": Dodge, Bite, Lunge; TECH.md "Combat"). The same in every preset.
+   * Stamina is a share of the bar (15 of 100 is 0.15). Dodge and lunge dashes ease out (`dashSpeed`): the distance is exact
+   * on open floor. Reach counts from the front of the 3 cm capsule (`jaw.front`) along the facing, at `jaw.height` over
+   * the feet, a capsule of radius `jaw.r` (about where the drawn snout tip is: 0.156 m ahead of the feet).
+   */
+  combat: {
+    /** `dodge`: a roll of `dist` m in `time` s along the stick (back with no stick), no damage for its first `invuln` s. */
+    dodge: { time: 0.35, dist: 0.6, invuln: 0.25, stamina: 0.15, noise: 0.8 },
+    /** `attack` tap: the jaws snap `reach` m ahead between `hitFrom` and `hitTo` s; the rat is planted (speed x`slow`). */
+    bite: { time: 0.3, hitFrom: 0.05, hitTo: 0.14, reach: 0.12, damage: 1, stagger: 0.4, noise: 0.3, slow: 0.25 },
+    /**
+     * `attack` within `window` s after a dodge ends (or pressed during it), or while galloping (at least `gallop` m/s): a
+     * dash bite of `dist` m in `dash` s, `damage` 2, knockback `knock` m/s on the target, `stamina` 0.3 (without it, a
+     * bite). A hit stops the dash (`hitRecover` s); a miss leaves the rat open for `missRecover` s at speed x`slow`. The dash
+     * turns toward a rat target within `aimRange` m and `aimCone` rad of the facing.
+     */
+    lunge: { window: 0.3, dash: 0.3, dist: 0.7, damage: 2, knock: 1.4, stagger: 0.6, stamina: 0.3, gallop: 1.9, hitRecover: 0.2, missRecover: 0.5, slow: 0.3, noise: 0.8, aimRange: 1.0, aimCone: 0.6, turnRate: 14 },
+    jaw: { front: 0.03, height: 0.035, r: 0.025 },
+    /** Attack does nothing while a human or a cat is within this (m) and nearer than any rat target (combat is vs rats only). */
+    peaceRange: 1.2,
+  },
   /** `state().player.speedFx` (0 to 1): 0 at `from` m/s, 1 at `full` m/s and above, eased with `tau` s. */
   speedFx: { from: 1.4, full: 2.2, tau: 0.12 },
 } as const;
