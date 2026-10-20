@@ -422,6 +422,19 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-stamina .arc { fill: none; stroke: var(--neon-cyan); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(46, 230, 214, 0.7)); }
 .hud-stamina.low .arc { stroke: var(--sodium); filter: drop-shadow(0 0 3px rgba(255, 158, 61, 0.7)); }
 .hud-stamina.exhausted .arc { stroke: var(--lantern-red); filter: drop-shadow(0 0 3px rgba(226, 56, 43, 0.8)); }
+/* P3-006: health pips under the stamina gauge's slot. Full pips are solid, lost ones hollow rings with a slash, so the count
+   never depends on colour; colourblind mode drops the red for bone. */
+.hud-health { position: absolute; left: 0; top: 0; display: flex; gap: 5px; padding: 5px 7px; background: rgba(11, 14, 20, 0.62); border: 1px solid rgba(46, 230, 214, 0.28); border-radius: 12px; will-change: transform; animation: hud-health-in 160ms ease-out; }
+/* Opacity only: the row is placed with an inline transform, which a transform keyframe would override. */
+@keyframes hud-health-in { from { opacity: 0; } to { opacity: 1; } }
+.hud-pip { position: relative; display: block; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgba(232, 224, 208, 0.5); background: transparent; }
+.hud-pip::after { content: ''; position: absolute; left: 50%; top: -1px; width: 2px; height: 14px; margin-left: -1px; background: rgba(232, 224, 208, 0.5); transform: rotate(45deg); }
+.hud-pip.on { border-color: var(--bone); background: var(--lantern-red); box-shadow: 0 0 6px rgba(226, 56, 43, 0.75); }
+.hud-pip.on::after { display: none; }
+.hud-health.cb .hud-pip.on { background: var(--bone); box-shadow: 0 0 6px rgba(232, 224, 208, 0.6); }
+.hud-pip.lost { animation: hud-pip-lost 700ms ease-out; }
+.hud-health.empty { border-color: rgba(226, 56, 43, 0.7); }
+@keyframes hud-pip-lost { 0% { transform: scale(1.6); border-color: #fff; background: rgba(255, 255, 255, 0.85); } 35% { transform: scale(1.15); } 100% { transform: none; } }
 .hud-stamina-icon { position: absolute; left: 0; top: 0; display: block; will-change: transform; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8)); }
 
 .hud-gem { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 14px; --gem: rgb(26, 70, 120); background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); }

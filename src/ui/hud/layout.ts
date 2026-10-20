@@ -146,6 +146,25 @@ export function besideRat(rat: Rect, bw: number, bh: number, w: number, h: numbe
 }
 
 /**
+ * P3-006: centre of the health pips row (`pw` x `ph`) next to the stamina gauge's slot (`slot`, a `size` px square from
+ * `besideRat`): under it with the edges toward the rat lined up, above it when the screen bottom or the rat is in the way,
+ * else beside the rat on its own. The slot is used even while the gauge is hidden, so the pips never jump when it shows.
+ */
+export function pipsBeside(rat: Rect, slot: { x: number; y: number; side: RatSide | 'above' | 'below' }, size: number, pw: number, ph: number, w: number, h: number, gap = 4, margin = 12): { x: number; y: number } {
+  let x = slot.x;
+  if (slot.side === 'right') x = slot.x - size / 2 + pw / 2;
+  else if (slot.side === 'left') x = slot.x + size / 2 - pw / 2;
+  x = Math.min(w - margin - pw / 2, Math.max(margin + pw / 2, x));
+  const fits = (y: number): boolean => y - ph / 2 >= margin && y + ph / 2 <= h - margin && ratOverlaps(rat, [{ name: 'p', rect: rectAt(x, y, pw, ph) }]).length === 0;
+  const below = slot.y + size / 2 + gap + ph / 2;
+  if (fits(below)) return { x, y: below };
+  const above = slot.y - size / 2 - gap - ph / 2;
+  if (fits(above)) return { x, y: above };
+  const own = besideRat(rat, pw, ph, w, h, slot.side === 'left' ? 'left' : 'right', 10, margin);
+  return { x: own.x, y: own.y };
+}
+
+/**
  * Moves a rectangle along `dir` (screen px, any length) in `step` px steps until it is clear of the rat box, at most `max`
  * px. Returns the offset to add (0, 0 when it was already clear; the last tried offset when it never clears).
  */

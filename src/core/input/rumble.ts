@@ -13,7 +13,7 @@ export interface RumbleEffect {
   weak: number;
   ms: number;
 }
-export type RumbleCause = 'stomp' | 'landing' | 'detection' | 'hit';
+export type RumbleCause = 'stomp' | 'landing' | 'detection' | 'hit' | 'hurt';
 
 /** Falls under this make no rumble (steps, tiny hops). */
 export const LANDING_RUMBLE_MIN = 0.3;
@@ -43,6 +43,8 @@ export function stompRumble(dist: number): RumbleEffect | null {
 export const DETECTION_RUMBLE: RumbleEffect = { strong: 0.25, weak: 0.7, ms: 180 };
 /** The rat is stomped or grabbed. */
 export const HIT_RUMBLE: RumbleEffect = { strong: 1, weak: 0.8, ms: 420 };
+/** P3-006: damage that costs a health pip (a bite, gas, heat): a short thump, lighter than a catch. */
+export const HURT_RUMBLE: RumbleEffect = { strong: 0.65, weak: 0.55, ms: 200 };
 
 /** Scales an effect by the strength setting (0..1); null when it comes out too weak to feel. */
 export function scaleRumble(e: RumbleEffect, strength: number): RumbleEffect | null {
@@ -136,6 +138,11 @@ export class RumbleSystem {
         if (eff) this.fire('stomp', eff);
       }),
       bus.on('ai:caught', () => this.hit()),
+      // P3-006: a lost pip; the last one is the knock out's own buzz. A contact hit just felt is not felt twice.
+      bus.on('player:hurt', (e) => {
+        if (e.knockout || this.o.now() - this.lastHitAt < 400) return;
+        this.fire('hurt', HURT_RUMBLE);
+      }),
       bus.on('ai:state', (e) => {
         if (e.to === 'alert' && e.from !== 'alert' && e.from !== 'chase') this.fire('detection', DETECTION_RUMBLE);
       }),

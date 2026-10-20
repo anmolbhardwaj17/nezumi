@@ -11079,6 +11079,36 @@
     }
    ],
    "_note": "P3-024 leak check: the pachinko parlour (its machines' lamp groups, playfield picture and screens, signs, the ball field, the prop and decal batches) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "health_knockout",
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "TEST",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'TEST' && window.__nezumi.debug.state().region === 'test_room' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 15000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "script": "harness/verify/scripts/health_knockout.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P3-006: the debug mission TEST at cp1; three hits through the damage API (region('damage') emits player:damage) take 3 pips to 0 (HUD pips row beside the rat: shots health_pips_3 in a fight, health_pips_2, health_pips_1), a hit inside the invulnerable window takes nothing, the rat flinches; the last pip knocks it out (cause health) and the caught flow brings it back to cp1 with full pips within 2 s of the hit, toast 'Knocked out' read from the hud:toast event (shot health_knockout_toast)."
   }
  ]
 }

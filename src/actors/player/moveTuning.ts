@@ -144,7 +144,14 @@ export type LandingKind = 'normal' | 'roll' | 'crouch' | 'hard' | 'knockout';
  * hit on the rat, a heavy knock from a prop) within `range` m get `shakeImpact`, `edge` less at the edge of the range; a
  * prop knock counts from `knockRadius` m of noise radius (a heavy prop, not a tipped cup).
  */
-export const SHAKE = { from: 1.0, range: 1.0, edge: 0.3, knockRadius: 4 } as const;
+export const SHAKE = {
+  from: 1.0,
+  range: 1.0,
+  edge: 0.3,
+  knockRadius: 4,
+  /** P3-006: damage on the rat (a bite, gas, heat) shakes at least this much on every preset (about 0.6 degrees). */
+  hurt: 0.5,
+} as const;
 
 /** Shake strength (0 to 1) for a landing of `kind` from `height` m with the preset's camera numbers. */
 export function landingShake(kind: LandingKind, height: number, cam: { shakeHard: number; shakeRoll: number }): number {

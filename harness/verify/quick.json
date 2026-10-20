@@ -83,6 +83,7 @@
     { "path": "src/systems/interact", "scenarios": ["ui_prompts", "rear_crate", "m02_lid"] },
     { "path": "src/systems/props", "scenarios": ["rear_crate", "m02_lid", "bulky_squeeze"] },
     { "path": "src/systems/stamina", "scenarios": ["move_seq_sprint", "hud_off_rat"] },
+    { "path": "src/systems/health.ts", "scenarios": ["health_knockout", "caught_flow_reasons"] },
     { "path": "src/systems/", "scenarios": ["bulky_squeeze", "stealth_lab_found", "region_openings"] },
 
     { "path": "src/world/regionRuntime", "scenarios": ["connector_kitchen_pipe", "checkpoint_facing", "loading_m01_m02", "loading_fast", "region_leak_kitchen", "camera_tube_look"] },

@@ -280,6 +280,26 @@ const slip: ClipDef = {
   ],
 };
 
+/**
+ * P3-006 hit flinch (0.34 s, additive): the rat recoils from a hit, the back hunches, the hips pull back, the head jerks up
+ * and aside with the ears flat, the tail flicks up; paws stay planted (`plantedDelta`), then it shakes it off.
+ */
+const flinch: ClipDef = {
+  name: 'flinch',
+  mode: 'additive',
+  end: 'once',
+  fadeIn: 0,
+  fadeOut: 0,
+  grounded: true,
+  note: 'additive hit flinch 0.34 s: back hunched, hips back, head jerks up and aside, ears flat, tail flick, paws planted',
+  keys: [
+    key(0, { bones: {} }),
+    key(0.08, plantedDelta({ bones: merge({ hips: [-0.12, 0, 0], spine: [0.3, 0.08, 0], head: [-0.26, 0.2, 0.1] }, EARS_BACK(0.6)), offset: [0, -0.003, -0.006], tail: { lift: 0.3 } }), 'linear'),
+    key(0.18, plantedDelta({ bones: merge({ hips: [-0.08, 0, 0], spine: [0.2, -0.04, 0], head: [-0.14, -0.08, -0.05] }, EARS_BACK(0.5)), offset: [0, -0.002, -0.004], tail: { lift: 0.18 } }), 'inOut'),
+    key(0.34, { bones: {} }, 'inOut'),
+  ],
+};
+
 /** Rat lab staging: the top of the ledge prop (m above the lab floor). */
 export const LAB_LEDGE = 0.3;
 /** Rat lab staging: the ledge's front face, m ahead of the clip's feet frame at rat scale 1 (scaled with the rat). */
@@ -671,6 +691,7 @@ export const CLIPS = {
   crouch_land: crouchLand,
   hard_land: hardLand,
   slip,
+  flinch,
   pull_up: pullUp,
   ledge_hang: ledgeHang,
   wall_kick: wallKick,

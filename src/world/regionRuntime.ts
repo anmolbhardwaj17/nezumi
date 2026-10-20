@@ -14,6 +14,7 @@ import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticI
 import type { SaveStore } from '../meta/save';
 import { NO_BUFF, type BuffEffects } from '../meta/kitchen';
 import { STAMINA } from '../systems/stamina';
+import { damageHealth, HEALTH, healthMaxFor, newHealth, refillHealth as fillHealth, setHealthMax, stepHealth, type DamageResult, type HealthState } from '../systems/health';
 import type { Interactable } from '../systems/interact';
 import type { Gnawable } from '../systems/gnaw';
 import { ScopedBus, type Vec3Tuple } from '../core/events';
@@ -277,6 +278,10 @@ export class RegionRuntime {
     this.game.bus.on('dialogue:end', () => {
       this.storyLineUp = false;
     });
+    // P3-006 damage API: any system asks for damage on the bus; the health model here decides.
+    this.game.bus.on('player:damage', (e) => {
+      this.damagePlayer(e.n, e.source);
+    });
     // P2B-015: no footsteps while a cutscene plays (a cutscene may load regions, so the flag lives here, not on the player).
     this.game.bus.on('cutscene:start', () => {
       this.cutscenePlaying = true;
@@ -355,6 +360,8 @@ export class RegionRuntime {
       const max = STAMINA.max * t.staminaMaxMul;
       if (wasFull || p.stamina.value > max) p.stamina.value = max;
     }
+    // P3-006: Onigiri Bite raises the health max (a full bar stays full at the new size).
+    setHealthMax(this.health, healthMaxFor(b.healthMax));
     this.guards?.setDetectionRate(b.detectionRate);
   }
   /** Fixed interactables of the current region plus the ones missions add (talk spots). The player reads this array every step. */
@@ -858,6 +865,7 @@ export class RegionRuntime {
       lap?.('props');
       this.player?.postStep(dt);
       lap?.('post');
+      if (this.player && !this.player.snapshot().knockedOut && stepHealth(this.health, dt)) this.game.bus.emit('player:heal', { pips: this.health.pips, max: this.health.max });
       this.escort?.step(dt);
       this.stepWater();
       if (this.pendingAim) {
@@ -1306,7 +1314,9 @@ export class RegionRuntime {
       return;
     }
     this.knockoutT += dt;
-    if (this.knockoutT < LANDING.knockoutHold) return;
+    // P3-006: a knock out by damage holds shorter than a fall (the rat is back at the checkpoint within 2 s of the hit).
+    const hold = p.knockCause === 'health' ? HEALTH.koHold : LANDING.knockoutHold;
+    if (this.knockoutT < hold) return;
     this.knockoutT = 0;
     if (this.onKnockout?.()) return;
     const anchor = this.arrivalAnchorName ?? this.manager.arrivalAnchor(built, '') ?? 'start';
@@ -1314,6 +1324,44 @@ export class RegionRuntime {
   }
 
   private knockoutT = 0;
+  /**
+   * P3-006: the rat's health for the whole run (it survives region changes; a new player per region would reset it). Full
+   * again on a respawn, a mission start or a checkpoint restart (`refillHealth`); the max follows the dish buff.
+   */
+  private readonly health: HealthState = newHealth();
+  /** P3-006: a fight is on (the HUD shows the pips even when full). Set by the fight systems; debug `region('health', {fight})`. */
+  private fighting = false;
+
+  /**
+   * P3-006 damage API: `n` pips for `source`, through the health model (ignored in the invulnerable window, while knocked out
+   * or with no rat). Landed damage emits `player:hurt` and makes the rat flinch; the last pip knocks it out (the caught flow
+   * with "Knocked out", full pips at the checkpoint). Other systems usually emit `player:damage` instead of calling this.
+   */
+  damagePlayer(n: number, source: string): DamageResult | null {
+    const p = this.player;
+    if (!p || p.snapshot().knockedOut) return null;
+    const r = damageHealth(this.health, n, source);
+    if (r.applied <= 0) return r;
+    this.game.bus.emit('player:hurt', { n: r.applied, source, pips: r.pips, max: r.max, pos: p.snapshot().pos, knockout: r.knockout });
+    p.hurt({ knockout: r.knockout });
+    return r;
+  }
+
+  /** P3-006: full pips again (a mission start or checkpoint restart; a respawn does it itself). */
+  refillHealth(): void {
+    fillHealth(this.health);
+  }
+
+  /** P3-006: the rat's health now, for the HUD and `state().player.health`. */
+  healthFacts(): { pips: number; max: number; fight: boolean; invulnerable: number; sinceHit: number; lastSource: string | null } {
+    const h = this.health;
+    return { pips: h.pips, max: h.max, fight: this.fighting, invulnerable: Math.round(h.invulnT * 1000) / 1000, sinceHit: Math.round(h.sinceHit * 1000) / 1000, lastSource: h.lastSource };
+  }
+
+  /** P3-006: a fight starts or ends (the HUD keeps the pips up while one is on). */
+  setFight(on: boolean): void {
+    this.fighting = on;
+  }
   /** The current region's kill volumes (the VerbContext reads this array; debug `killVolume` adds to it). */
   private liveKillVolumes: KillVolume[] = [];
   private arrivalAnchorName: string | null = null;
@@ -2832,6 +2880,20 @@ export class RegionRuntime {
       this.player.model.mesh.getWorldScale(v);
       return { x: +v.x.toFixed(5), y: +v.y.toFixed(5), z: +v.z.toFixed(5) };
     }
+    if (cmd === 'damage') {
+      // P3-006: staged damage through the real damage API (`player:damage` on the bus): {n (default 1), source (default debug)}.
+      const n = typeof a['n'] === 'number' ? a['n'] : 1;
+      const source = typeof a['source'] === 'string' ? a['source'] : 'debug';
+      const before = this.health.pips;
+      this.game.bus.emit('player:damage', { n, source });
+      return { ...this.healthFacts(), lost: before - this.health.pips, knockedOut: this.player?.snapshot().knockedOut ?? false };
+    }
+    if (cmd === 'health') {
+      // P3-006: reads the health; `fight` true/false keeps the HUD pips up as in a fight; `refill` true fills them.
+      if (typeof a['fight'] === 'boolean') this.setFight(a['fight']);
+      if (a['refill'] === true) fillHealth(this.health);
+      return this.healthFacts();
+    }
     if (cmd === 'playerState' && this.player) {
       // Forces a rat state on the player (climb, carry, gnaw ...); `{state: null}` returns to velocity driven gait.
       const st = a['state'];
@@ -3466,9 +3528,10 @@ export class RegionRuntime {
     return this.physics?.colliderCount() ?? 0;
   }
 
-  playerSnapshot(): (PlayerSnapshot & { light: number }) | undefined {
+  playerSnapshot(): (PlayerSnapshot & { light: number; health: { pips: number; max: number; fight: boolean } }) | undefined {
     const p = this.player;
-    return p ? { ...p.snapshot(), light: Number(this.lightSampler.level.toFixed(3)) } : undefined;
+    const h = this.health;
+    return p ? { ...p.snapshot(), light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting } } : undefined;
   }
 
   /** P2-027 (the wardrobe preview): puts the player at `feet` facing `yaw` (a turn where he stands), camera behind him. */
@@ -3486,6 +3549,8 @@ export class RegionRuntime {
     const yaw = 'pos' in a ? a.yaw : this.player.snapshot().yaw;
     // P2-151: a respawn starts from the anchor's pitch or the default one, never the pitch the player last looked at.
     this.player.place([pos.x, pos.y, pos.z], yaw, ('pos' in a ? a.pitch : undefined) ?? CAMERA.pitch.default);
+    // P3-006: back at a checkpoint (or the anchor after a free roam knock out) with full pips.
+    fillHealth(this.health);
     if ('pos' in a) this.openingCamera(this.player, a);
     this.world.manualCamera = false;
     return true;

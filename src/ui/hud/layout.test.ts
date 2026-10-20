@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, awaySide, besideRat, noiseRingMeters, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, projectToScreen, slideAlongBorder, type Rect } from './layout';
+import { arcDash, awaySide, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, projectToScreen, slideAlongBorder, type Rect } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -183,6 +183,19 @@ describe('HUD off the rat (P2-115)', () => {
     const a = besideRat(wide, 46, 46, 1280, 720, 'left');
     expect(a.side).toBe('above');
     expect(a.y + 23).toBeLessThanOrEqual(wide.y0);
+  });
+  it('P3-006 pipsBeside: under the stamina slot, edges toward the rat lined up, never on the rat; above at the bottom', () => {
+    const slot = besideRat(rat, 46, 46, 1280, 720, 'right');
+    const p = pipsBeside(rat, slot, 46, 60, 21, 1280, 720);
+    expect(p.x - 30).toBeCloseTo(slot.x - 23);
+    expect(p.y - 10.5).toBeGreaterThanOrEqual(slot.y + 23);
+    expect(ratOverlaps(rat, [{ name: 'p', rect: rectAt(p.x, p.y, 60, 21) }])).toEqual([]);
+    const left = besideRat(rat, 46, 46, 1280, 720, 'left');
+    const q = pipsBeside(rat, left, 46, 60, 21, 1280, 720);
+    expect(q.x + 30).toBeCloseTo(left.x + 23);
+    // A slot at the bottom edge: the pips go above it.
+    const low = pipsBeside(rat, { x: slot.x, y: 720 - 12 - 23, side: 'right' }, 46, 60, 21, 1280, 720);
+    expect(low.y + 10.5).toBeLessThanOrEqual(720 - 12 - 46 - 4 + 1e-6);
   });
   it('pushClear moves a rect out along a direction until it clears the rat', () => {
     const d = pushClear(rectAt(645, 460, 70, 66), rat, { x: 0, y: 1 });

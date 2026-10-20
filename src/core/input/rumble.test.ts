@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../events';
 import { GamepadDevice, type PadLike } from './gamepad';
-import { HIT_RUMBLE, landingRumble, playRumble, RumbleSystem, scaleRumble, stompRumble, type RumblePad } from './rumble';
+import { HIT_RUMBLE, HURT_RUMBLE, landingRumble, playRumble, RumbleSystem, scaleRumble, stompRumble, type RumblePad } from './rumble';
 
 /** A stubbed actuator that records every effect it is asked to play. */
 const stubPad = (): RumblePad & { calls: Array<{ type: string; params: Record<string, number> }> } => {
@@ -46,6 +46,14 @@ describe('rumble (P2-075)', () => {
       expect(c.params['strongMagnitude']).toBeGreaterThan(0);
     }
     expect(r.pad.calls[3]?.params['strongMagnitude']).toBe(HIT_RUMBLE.strong);
+  });
+  it('P3-006: a lost health pip is a short hurt thump; the last pip is the knock out buzz only', () => {
+    const r = rig({ enabled: true });
+    r.bus.emit('player:hurt', { n: 1, source: 'bite:x', pips: 2, max: 3, pos: [0, 0, 0], knockout: false });
+    r.bus.emit('player:hurt', { n: 1, source: 'bite:x', pips: 0, max: 3, pos: [0, 0, 0], knockout: true });
+    r.bus.emit('player:knockout', { height: 0, cause: 'health', pos: [0, 0, 0] });
+    expect(r.sys.log.map((l) => l.cause)).toEqual(['hurt', 'hit']);
+    expect(r.pad.calls[0]?.params['strongMagnitude']).toBe(HURT_RUMBLE.strong);
   });
   it('does not fire with the toggle off, or while the keyboard is in use', () => {
     const off = rig({ enabled: false });

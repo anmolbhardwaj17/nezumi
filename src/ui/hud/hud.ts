@@ -12,7 +12,7 @@ import { buffText, dishName } from '../../meta/kitchen';
 import { el, iconImg } from '../menu/dom';
 import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
-import { arcDash, awaySide, besideRat, clampToEdge, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
+import { arcDash, awaySide, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import { hudChip, promptPill } from './parts';
 
@@ -71,6 +71,8 @@ export interface HudPlayer {
   canDrop?: boolean;
   /** Tucked into a hide spot: the Hidden badge (icon_hide) shows. */
   hidden?: boolean;
+  /** P3-006: health pips now, the max, and whether a fight is on (the pips stay up while one is, even when full). */
+  health?: { pips: number; max: number; fight?: boolean };
 }
 
 /** An objective shown without a mission (debug `ui('demoObjective')`, and review shots in regions that have no mission yet). */
@@ -126,6 +128,12 @@ const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<strin
 const GAUGE_R = 17;
 const GAUGE_BOX = 46;
 const GAUGE_ICON = 24;
+/** P3-006 health pips: one pip's size, the gap between pips and the row's padding (px). */
+const PIP = 14;
+const PIP_GAP = 5;
+const PIPS_PAD: readonly [number, number] = [7, 5];
+/** How long a pip just lost blinks (ms). */
+const PIP_LOST_MS = 700;
 /** Gap between the rat's box and anything placed beside or above it (px). */
 const RAT_GAP = 10;
 const CHEESE_SHOW_MS = 3200;
@@ -199,6 +207,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     staminaIcon.className = 'hud-stamina-icon';
     staminaIcon.hidden = true;
   }
+  // P3-006: health pips beside the stamina gauge (under its slot), shown while not full or in a fight. Full pips are solid,
+  // lost pips hollow rings with a slash, so the count never depends on colour (colourblind safe).
+  const healthRow = el('div', 'hud-health');
+  healthRow.setAttribute('role', 'img');
+  healthRow.hidden = true;
+  let pipEls: HTMLElement[] = [];
 
   // ---- Light gem, bottom left ------------------------------------------------------------------
   const gem = el('div', 'hud-gem');
@@ -218,7 +232,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // Short message in the upper middle (P2-058: knocked out, back to the checkpoint).
   const toast = el('div', 'hud-toast');
   toast.hidden = true;
-  root.append(world, eyesLayer, tracker, status, marker, squeak, prompt, gem, hideChip, toast);
+  root.append(world, eyesLayer, tracker, status, marker, squeak, prompt, gem, hideChip, healthRow, toast);
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
@@ -238,7 +252,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   /** The rat's screen box this frame (P2-115) and the side the stamina gauge sits on. */
   let ratRect: Rect | null = null;
   let gaugeSide: RatSide = 'right';
-  let gaugeAt: { x: number; y: number; side: string } | null = null;
+  let gaugeAt: { x: number; y: number; side: RatSide | 'above' | 'below' } | null = null;
   let promptLifted = false;
   let toastLowered = false;
   let pulse = { r: 0, age: 9 };
@@ -246,6 +260,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let cheeseUntil = 0;
   let toastUntil = 0;
   let toastHold = false;
+  /** P3-006: what the pips row shows now, and when the last pip was lost (wall ms, for its blink). */
+  let healthShown: { pips: number; max: number; at: { x: number; y: number } | null } | null = null;
+  let pipLostAt = -1e9;
+  let pipLostIndex = -1;
   let cheeseText = '';
   let frame = 0;
   let panelRects: Rect[] | null = null;
@@ -329,6 +347,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     src.bus.on('player:knockout', () => {
       if (src.knockoutToast && !src.knockoutToast()) return;
       showToast('Knocked out. Back to the last checkpoint.', TOAST_MS);
+    }),
+    src.bus.on('player:hurt', (e) => {
+      pipLostAt = performance.now();
+      pipLostIndex = e.pips;
     }),
     src.bus.on('stamina:exhausted', (e) => {
       if (e.exhausted) exhaustedFlash = 1;
@@ -488,8 +510,39 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (!squeak.hidden) add('squeak', squeak);
     if (staminaGroup.style.display !== 'none') add('stamina', staminaGroup);
     if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
+    if (!healthRow.hidden) add('health', healthRow);
     for (const [id, wd] of eyeWidgets) if (eyeState.find((e) => e.id === id)?.shown) add(`eye:${id}`, wd.root);
     return out;
+  }
+
+  /** P3-006: the pips row under the stamina gauge's slot beside the rat (the slot is used even while the gauge is hidden). */
+  function updateHealth(hp: { pips: number; max: number; fight?: boolean } | null, w: number, h: number): void {
+    const show = !!hp && !!ratRect && hp.max > 0 && (hp.pips < hp.max || hp.fight === true);
+    healthRow.hidden = !show;
+    if (!show || !hp || !ratRect) {
+      healthShown = null;
+      return;
+    }
+    if (pipEls.length !== hp.max) {
+      healthRow.replaceChildren();
+      pipEls = Array.from({ length: hp.max }, () => healthRow.appendChild(el('i', 'hud-pip')));
+    }
+    const now = performance.now();
+    const blink = now - pipLostAt < PIP_LOST_MS;
+    pipEls.forEach((e, i) => {
+      e.classList.toggle('on', i < hp.pips);
+      e.classList.toggle('lost', blink && i === pipLostIndex);
+    });
+    healthRow.classList.toggle('empty', hp.pips <= 0);
+    healthRow.classList.toggle('cb', src.settings.access.colorblind);
+    healthRow.setAttribute('aria-label', `Health ${hp.pips} of ${hp.max}`);
+    healthRow.dataset['pips'] = String(hp.pips);
+    const pw = hp.max * PIP + (hp.max - 1) * PIP_GAP + PIPS_PAD[0] * 2;
+    const ph = PIP + PIPS_PAD[1] * 2;
+    const slot = gaugeAt ?? besideRat(ratRect, GAUGE_BOX, GAUGE_BOX, w, h, (gaugeSide = awaySide(ratRect, w, gaugeSide)), RAT_GAP);
+    const at = pipsBeside(ratRect, slot, GAUGE_BOX, pw, ph, w, h);
+    place(healthRow, at.x - pw / 2, at.y - ph / 2);
+    healthShown = { pips: hp.pips, max: hp.max, at: { x: Math.round(at.x), y: Math.round(at.y) } };
   }
 
   function update(dt: number): void {
@@ -522,6 +575,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       noiseShown = { ring: false, level: 0, pulse: null };
       ratRect = null;
       hideChip.hidden = true;
+      healthRow.hidden = true;
+      healthShown = null;
       marker.hidden = true;
       squeak.hidden = true;
       prompt.hidden = true;
@@ -588,6 +643,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       staminaGroup.classList.toggle('low', stamina < 0.3);
       if (staminaIcon) place(staminaIcon, gaugeAt.x - GAUGE_ICON / 2, gaugeAt.y - GAUGE_ICON / 2);
     }
+    updateHealth((p as HudPlayer).health ?? null, w, h);
 
     // Interact prompt in world space, above the focused spot; "Drop" over the rat while carrying with nothing else in reach.
     const carrying = (p as HudPlayer).carrying ?? null;
@@ -772,6 +828,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         noiseRing: noiseShown.ring,
         noisePulse: noiseShown.pulse,
         staminaAt: gaugeAt ? { x: Math.round(gaugeAt.x), y: Math.round(gaugeAt.y), side: gaugeAt.side } : null,
+        // P3-006: the health pips row (null while hidden: full and no fight).
+        health: healthShown ? { ...healthShown } : null,
         promptLifted,
         toastHigh: toastLowered,
         // The rat's screen box this frame and every visible HUD element on it (must stay empty).

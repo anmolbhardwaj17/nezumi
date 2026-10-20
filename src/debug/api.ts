@@ -89,6 +89,8 @@ export interface PlayerFacts {
   wading?: string | null;
   waterDepth?: number;
   waterCarry?: [number, number];
+  /** P3-006: health pips now, the max (3, 4 with Onigiri Bite) and whether a fight keeps the HUD pips up. */
+  health?: { pips: number; max: number; fight: boolean };
 }
 
 export interface NezumiDebugState {
@@ -136,6 +138,8 @@ export interface NezumiDebugState {
     waterCarry?: [number, number];
     /** The active movement preset (P2-101): weighty, balanced or snappy. The autopilot plans its stops with it (P2-106). */
     movePreset?: string;
+    /** P3-006: health pips now and the max (3; 4 with Onigiri Bite), and whether a fight keeps the HUD pips up. */
+    health?: { pips: number; max: number; fight: boolean };
   };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;
@@ -350,6 +354,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
                   ...(p.airJumps !== undefined ? { airJumps: p.airJumps } : {}),
                   ...(p.wallTouch !== undefined ? { wallTouch: p.wallTouch } : {}),
                   ...(p.wading !== undefined ? { wading: p.wading, waterDepth: p.waterDepth ?? 0, waterCarry: p.waterCarry ?? [0, 0] } : {}),
+                  ...(p.health ? { health: { ...p.health } } : {}),
                 },
               }
             : {}),

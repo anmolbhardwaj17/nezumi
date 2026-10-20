@@ -20,6 +20,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - GAME: "Player verbs", "Movement feel (mentor, 2026-10-08)".
 - VERIFY: "Movement feel and rat anatomy (mentor, 2026-10-08)", "Debug API contract (`window.__nezumi`)".
 - STYLE: "Scale and camera".
+- Health, damage and the knocked out flow (P3-006): ARCH "Player health and the knocked out flow (P3-006)"; GAME "Chapter 2 systems"; source `src/systems/health.ts`, the damage API in `src/world/regionRuntime.ts` (`damagePlayer`, bus `player:damage`), HUD pips in `src/ui/hud/hud.ts`; scenario `health_knockout`.
 - Source: `src/actors/player/moveTuning.ts`, `motion.ts`, `player.ts`, `verbs.ts`, `playerMode.ts`, `ledge.ts`, `balance.ts` (and `src/systems/balance.ts`, P2-061), `rear.ts`, `cameraRig.ts`, `cameraFollow.ts`, `src/render/occluderDither.ts`, `src/debug/moveMetrics.ts`, `src/world/regions/move_course/layout.ts`; targets `harness/verify/move_targets.json`; scripts `move_feel.js`, `camera_walls.js`, `camera_walkoff.js`, `camera_chest.js`, `teleport_pose.js`, `tight_spaces.js`.
 
 ## Physics and squeeze

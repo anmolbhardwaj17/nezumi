@@ -41,10 +41,24 @@ export interface GameEvents {
   /** The rat tucked into (hidden true) or left (false) a hide spot. */
   'player:hide': { hidden: boolean; spot: string; kind: string };
   /**
-   * The rat was knocked out (P2-058): a fall of more than 6 m or a kill volume. The world restarts it at the last checkpoint
+   * The rat was knocked out (P2-058): a fall of more than 6 m, a kill volume or its last health pip (P3-006, cause
+   * `health`). The world restarts it at the last checkpoint
    * (the mission restart path when a mission runs, else the region's spawn) after a short message.
    */
-  'player:knockout': { height: number; cause: 'fall' | 'volume'; pos: Vec3Tuple };
+  'player:knockout': { height: number; cause: 'fall' | 'volume' | 'health'; pos: Vec3Tuple };
+  /**
+   * P3-006 damage API: any system asks for `n` pips of damage to the rat for `source` (`bite:<id>`, `lunge:<id>`, `gas`,
+   * `heat`, `debug` ...). The region runtime applies it through the health model (`systems/health.ts`): ignored inside the
+   * invulnerable window or while knocked out. `pos` is where the hit came from (optional, for the flinch direction).
+   */
+  'player:damage': { n: number; source: string; pos?: Vec3Tuple };
+  /**
+   * P3-006: damage landed: pips lost, pips left of the max, and whether it was the last one (the knock out follows at once).
+   * The HUD pips, the flinch, the camera shake and the pad rumble react to this.
+   */
+  'player:hurt': { n: number; source: string; pips: number; max: number; pos: Vec3Tuple; knockout: boolean };
+  /** P3-006: a pip came back (10 s with no damage). */
+  'player:heal': { pips: number; max: number };
   /** A verb was refused (for a prompt or a tutorial hint), for example squeezing while carrying a bulky item. */
   'player:blocked': { verb: string; reason: string };
   /** Interact prompt focus changed (HUD reads this). `id` null means nothing in reach. */

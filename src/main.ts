@@ -377,6 +377,10 @@ async function boot(): Promise<void> {
   game.bus.on('mission:event', syncBuff);
   save.subscribe(syncBuff);
 
+  // P3-006: full health pips at a mission start, a checkpoint restart (the caught flow, a knock out) and when a mission ends.
+  game.bus.on('mission:event', (e) => {
+    if (e.type === 'start' || e.type === 'restart' || e.type === 'complete' || e.type === 'fail') regions.refillHealth();
+  });
   // A knock out (P2-058) restarts a running mission from its checkpoint; in free roam the region puts the rat back itself.
   regions.onKnockout = () => missions.knockout();
   // The rat's head glances at the objective when it is close (P2-057).

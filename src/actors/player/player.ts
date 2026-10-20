@@ -302,6 +302,9 @@ export class PlayerSystem {
   private crouchT = 0;
   private stunT = 0;
   private knockedOut = false;
+  private knockCauseNow: 'fall' | 'volume' | 'health' = 'fall';
+  /** P3-006: hits taken by this player (flinches and the knock out), for the probe. */
+  hurts = 0;
   private lastLanding: PlayerLanding | null = null;
   private flipT = 0;
   private speedFx = 0;
@@ -1149,14 +1152,36 @@ export class PlayerSystem {
   }
 
   /** Knocked out: the rat lies still; whoever runs the world restarts it at the last checkpoint (`player:knockout`). */
-  private knockOut(height: number, cause: 'fall' | 'volume'): void {
+  private knockOut(height: number, cause: 'fall' | 'volume' | 'health'): void {
     this.knockedOut = true;
+    this.knockCauseNow = cause;
     this.vel = [0, 0];
     this.rollT = this.crouchT = 0;
     this.stunT = LANDING.stun;
     this.animator.clips.play('hard_land');
     this.sfx('sfx_rat_knockout');
     this.ctx?.bus.emit('player:knockout', { height, cause, pos: this.pos3() });
+  }
+
+  /** What knocked the rat out (a fall, a kill volume, its last health pip), or null while it is up. */
+  get knockCause(): 'fall' | 'volume' | 'health' | null {
+    return this.knockedOut ? this.knockCauseNow : null;
+  }
+
+  /**
+   * P3-006: damage landed (the region runtime's health model decided it): the hurt squeak, a camera shake (Camera shake
+   * setting), and a flinch; the last pip knocks the rat out instead (cause `health`, the caught flow follows).
+   */
+  hurt(o: { knockout: boolean }): void {
+    if (this.knockedOut) return;
+    this.sfx('sfx_rat_hurt');
+    this.shakeCamera(Math.max(SHAKE.hurt, activeMove().cam.shakeImpact));
+    this.hurts++;
+    if (o.knockout) {
+      this.knockOut(0, 'health');
+      return;
+    }
+    this.animator.clips.play('flinch');
   }
 
   private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; poleHit?: { pole: ClimbPole; s: PoleState } | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple; balanceHit?: BalanceHit | null }): void {

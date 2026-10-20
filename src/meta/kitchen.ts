@@ -74,14 +74,16 @@ export interface BuffEffects {
   gnawSpeedMul: number;
   /** Added to every guard's sight fill rate factor (DetectionMeter.detectionRate; -0.15 fills 15 percent slower). */
   detectionRate: number;
+  /** P3-006: extra health pips (whole pips; Onigiri Bite gives 1 at any grade). */
+  healthMax: number;
 }
 
-export const NO_BUFF: Readonly<BuffEffects> = { staminaMaxMul: 1, noiseMul: 1, speedMul: 1, gnawSpeedMul: 1, detectionRate: 0 };
+export const NO_BUFF: Readonly<BuffEffects> = { staminaMaxMul: 1, noiseMul: 1, speedMul: 1, gnawSpeedMul: 1, detectionRate: 0, healthMax: 0 };
 
 /**
  * The effects of the buff waiting in the save: the dish's items.json `buff` (stat, value) times the grade's strength.
- * Stats without a system yet (health_max, health_regen, cat_distract_seconds) change nothing; `all_minor` nudges stamina,
- * noise, speed and sight together.
+ * Stats without a system yet (health_regen, cat_distract_seconds) change nothing; `all_minor` nudges stamina, noise, speed
+ * and sight together. `health_max` adds whole pips (P3-006): any grade gives at least one.
  */
 export function buffEffects(buff: SaveData['buff']): BuffEffects {
   const out: BuffEffects = { ...NO_BUFF };
@@ -105,6 +107,9 @@ export function buffEffects(buff: SaveData['buff']): BuffEffects {
       break;
     case 'gnaw_speed':
       out.gnawSpeedMul = r(1 + v);
+      break;
+    case 'health_max':
+      out.healthMax = v > 0 ? Math.max(1, Math.round(v)) : 0;
       break;
     case 'all_minor':
       out.staminaMaxMul = r(1 + v);
