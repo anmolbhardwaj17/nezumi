@@ -163,6 +163,7 @@
       <button data-tab="needs">Needs you<span class="badge" id="needsBadge" hidden></span></button>
       <button data-tab="missions">Missions</button>
       <button data-tab="tasks">Tasks</button>
+      <button data-tab="perf">Performance</button>
       <button data-tab="messages">Messages<span class="badge" id="msgBadge" hidden></span></button>
       <button data-tab="journal">Journal</button>
     </nav>
@@ -171,6 +172,7 @@
     <section data-panel="needs" id="p-needs" hidden></section>
     <section data-panel="missions" id="p-missions" hidden></section>
     <section data-panel="tasks" id="p-tasks" hidden></section>
+    <section data-panel="perf" id="p-perf" hidden></section>
     <section data-panel="messages" hidden>
       <h2>Message Claude</h2>
       <p class="muted">Claude reads new messages before it starts its next task, then replies here. You can also type straight into the Claude Code terminal.</p>
@@ -296,11 +298,10 @@ function renderSide() {
   const curPh = (E.phases || []).find((x) => x.status === 'active');
   const doingLine = (E.doing || []).length ? `<div class="small muted" style="margin-top:4px">${E.doing.map((d) => `${esc(d.id)} running ${hm(d.elapsedMin)}`).join(', ')}${E.taskMinutes?.median ? ` (a task usually takes ${hm(E.taskMinutes.median)}, slow ones ${hm(E.taskMinutes.p75)})` : ''}</div>` : '';
   const G = E.gameEta;
-  const gameLine = G ? `<div class="small" style="margin-top:4px">Whole game: about ${G.tasksLeft} tasks left${G.guessedTasks ? ` (${G.guessedTasks} of them guessed for chapters not planned yet)` : ''}, about ${G.lowDays} to ${G.highDays} days of nonstop running at the recent pace (${G.hoursPerTask} h a task). Laptop sleep and new ideas add to this.</div>` : '';
+  const gameLine = G ? `<div class="small" style="margin-top:4px">Whole game: ${G.tasksLeft} tasks left, about ${Math.round(G.lowDays)} to ${Math.round(G.highDays)} days</div>` : '';
   const etaLine = E.phaseEta ? `<div class="small" style="margin-top:4px">${esc(E.phaseEta.phase)}: ${E.phaseEta.tasksLeft} task${E.phaseEta.tasksLeft === 1 ? '' : 's'} left, about ${hm(E.phaseEta.lowMin)} to ${hm(E.phaseEta.highMin)} of work</div>` : '';
-  $('#eta').innerHTML = `<div class="count" style="grid-column:1/-1"><strong>${E.overallPct ?? 0}<span class="muted small">%</span></strong><span class="small muted">whole game done (rough)</span><div class="bar"><i style="width:${E.overallPct || 0}%"></i></div>`
-    + (curPh ? `<div class="small" style="margin-top:6px">${esc(curPh.id)} ${curPh.pct}% (${curPh.done} of ${curPh.total} tasks)</div>` : '') + etaLine + gameLine + doingLine
-    + `<div class="small muted" style="margin-top:4px">Later phases get a time estimate when they are planned. Paused time (usage limits, sleep) is not counted.</div></div>`;
+  $('#eta').innerHTML = `<div class="count" style="grid-column:1/-1"><strong>${E.overallPct ?? 0}<span class="muted small">%</span></strong><span class="small muted">whole game done</span><div class="bar"><i style="width:${E.overallPct || 0}%"></i></div>`
+    + gameLine + (curPh ? `<div class="small" style="margin-top:6px">${esc(curPh.id)} ${curPh.pct}% (${curPh.done} of ${curPh.total} tasks)</div>` : '') + etaLine + doingLine + `</div>`;
   // Core missions out of 30 and side jobs out of 20 (docs/CORE_30.md). A side job counts once it is back in the game.
   const core = p.core || { playable: p.missionsPlayable, total: p.missionsTotal }, side = p.side || { playable: 0, back: 0, total: 0 };
   const tile = (n, total, label) => `<div class="count"><strong>${n}<span class="muted small"> / ${total}</span></strong><span class="small muted">${label}</span><div class="bar"><i style="width:${(100 * n / Math.max(1, total)).toFixed(1)}%"></i></div></div>`;
@@ -364,7 +365,6 @@ function renderOverview() {
   const pt = S.phases.filter((p) => p.status === 'done' && p.playtest && p.playtest.length).slice(-1)[0];
   return `${pt ? `<div class="playtest"><strong>${esc(pt.id)} is ready for you to play.</strong> <span class="muted">Open "Play latest build", then check the list in Needs you.</span></div>` : ''}
     <h2>Verification</h2>${v}
-    ${renderPerf()}
     ${liveStrip()}
     <div class="cols"><div><h2>Recent work</h2><ul class="journal">${S.journal.slice(-10).reverse().map((l) => `<li>${esc(l.slice(2))}</li>`).join('') || '<li class="muted">Nothing yet</li>'}</ul></div>
     <div><h2>Commits</h2><ul class="journal">${S.commits.map((c) => `<li>${esc(c)}</li>`).join('') || '<li class="muted">No commits yet</li>'}</ul></div></div>`;
@@ -479,10 +479,11 @@ function renderMessages() {
 function renderJournal() { return `<h2>Journal</h2><ul class="journal">${S.journal.slice().reverse().map((l) => `<li>${esc(l.slice(2))}</li>`).join('') || '<li class="muted">Empty</li>'}</ul>`; }
 
 const panels = {
-  overview: [() => ({ r: S.report, pf: S.perf, s: S.shots.slice(0, 12), lv: S.live, j: S.journal.slice(-10), c: S.commits, p: S.phases.map((p) => p.status) }), renderOverview, '#p-overview'],
+  overview: [() => ({ r: S.report, s: S.shots.slice(0, 12), lv: S.live, j: S.journal.slice(-10), c: S.commits, p: S.phases.map((p) => p.status) }), renderOverview, '#p-overview'],
   needs: [() => ({ r: S.requests, f: needsFilter, p: S.phases.map((p) => p.playtest), n: S.notices }), renderNeeds, '#p-needs'],
   missions: [() => ({ m: S.missions, s: S.shots.filter((x) => /^M\d\d_(start|end)/.test(x.name)) }), renderMissions, '#p-missions'],
   tasks: [() => ({ t: S.tasks, p: S.phases }), renderTasks, '#p-tasks'],
+  perf: [() => S.perf, renderPerf, '#p-perf'],
   messages: [() => S.inbox, renderMessages, '#p-messages'],
   journal: [() => S.journal, renderJournal, '#p-journal'],
 };
