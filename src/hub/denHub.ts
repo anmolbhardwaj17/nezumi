@@ -18,7 +18,7 @@ import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
 import type { MenuInput } from '../ui/menu/shell';
 import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
 import { markWardrobeSeen, nudgeWanted, untriedWearables, wardrobeGuide, type WardrobeGuide } from './wardrobeNudge';
-import { briefingFor, DEN_EVENT_DELAY, denStoryEvents, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_STOVE_LINE, rankOf, tetsuLineCandidates, chooseTwoShot, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
+import { briefingFor, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -60,8 +60,11 @@ export interface DenHubHost {
   now(): number;
   /** The view's width over height. */
   aspect(): number;
-  /** Whether a camera at `pos` looking at `target` is inside a wall or has a wall on the line (RegionRuntime.cameraProbe). */
-  cameraProbe(pos: Vec3Tuple, target: Vec3Tuple): { inside: boolean; lineBlocked: boolean };
+  /**
+   * Whether a camera at `pos` looking at `target` is within `clearance` m of a wall (default 3 cm) or has a wall on the line
+   * (RegionRuntime.cameraProbe).
+   */
+  cameraProbe(pos: Vec3Tuple, target: Vec3Tuple, clearance?: number): { inside: boolean; lineBlocked: boolean };
   /** A fixed camera (the talk two-shot), or null: back to the follow camera. */
   setTalkCamera(pose: ShotPose | null): void;
   /**
@@ -95,8 +98,7 @@ const SHOP_RADIUS = 0.3;
 export const WARDROBE_SPOT: Vec3Tuple = anchorSpot('wardrobe');
 const WARDROBE_RADIUS = 0.3;
 
-/** Obaa Miso's lines over the shop (CH1.json): one of the first three per visit in turn; the fourth after a cosmetic is bought. */
-const MISO_SHOP_LINES = ['CH1_den_miso_shop_1', 'CH1_den_miso_shop_2', 'CH1_den_miso_shop_3'] as const;
+/** Obaa Miso's line over the shop after a cosmetic is bought (the visit lines are denHubLogic `misoShopLines`). */
 const MISO_SHOP_BOUGHT = 'CH1_den_miso_shop_4';
 /** Haru's lines over the wardrobe: the first, and the sunglasses one once he wears them. */
 const HARU_WARDROBE_LINE = 'CH1_den_wardrobe_1';
@@ -117,9 +119,14 @@ const DISH_STEPS = (dishId: string): string[] => dishById(dishId)?.steps ?? [];
 /** Haru walking this far from where the talk began ends the two-shot (m); a line that never starts ends it after this (s). */
 const TALK_CAM_LEAVE = 0.25;
 const TALK_CAM_MAX_SEC = 15;
+/**
+ * P3-021: a talk camera keeps this far (m) from any collider. With 3 cm the briefing two-shot stood 3.5 cm off the east
+ * wall, inside the hatch's frame (a trim with no collider), and the card showed only the frame and the brick.
+ */
+const TALK_CAM_CLEARANCE = 0.1;
 
 interface TalkRecord {
-  who: ClanId;
+  who: DenSpeaker;
   dialogue: string | null;
   t: number;
 }
@@ -406,7 +413,8 @@ export class DenHub {
   private async prepareBriefing(): Promise<void> {
     // P2-027: the shop's and the wardrobe's lines load on the side (the pages show them once they are in).
     if (this.host.lineText) {
-      for (const id of [...MISO_SHOP_LINES, MISO_SHOP_BOUGHT, HARU_WARDROBE_LINE, HARU_SUNGLASSES_LINE]) {
+      const chapterShop = DEN_CHAPTER_LINES.filter((l) => l.kind === 'shop').map((l) => l.dialogue);
+      for (const id of [...chapterShop, ...MISO_SHOP_LINES, MISO_SHOP_BOUGHT, HARU_WARDROBE_LINE, HARU_SUNGLASSES_LINE]) {
         if (this.lineTexts.has(id)) continue;
         this.lineTexts.set(id, null);
         void this.host.lineText(id).then((t) => {
@@ -506,9 +514,9 @@ export class DenHub {
       return;
     }
     void (async () => {
-      // P2-017: once she has taught a dish, Obaa Miso invites Haru to cook instead of shooing him off the stove.
-      const miso = this.host.save.get().dishes.length > 0 ? [MISO_COOK_LINE, MISO_STOVE_LINE] : [MISO_STOVE_LINE];
-      const ids = who === 'miso' ? miso : tetsuLineCandidates(rankOf(this.host.save.get()).id);
+      // P2-017: once she has taught a dish, Obaa Miso invites Haru to cook instead of shooing him off the stove. P3-021: a
+      // chapter's own line comes first (denHubLogic DEN_CHAPTER_LINES).
+      const ids = denTalkLines(this.host.save.get(), who);
       for (const id of ids) {
         if (!(await loadDialogue(id))) continue;
         this.talks.push({ who, dialogue: id, t: this.host.now() });
@@ -547,7 +555,7 @@ export class DenHub {
       band: wide ? [0.03, 0.49] : [0.06, 0.94],
       clutter: TALK_CLUTTER,
       blocked: (p) => {
-        const probe = this.host.cameraProbe(p.pos, p.target);
+        const probe = this.host.cameraProbe(p.pos, p.target, TALK_CAM_CLEARANCE);
         return probe.inside || probe.lineBlocked;
       },
     });
@@ -634,7 +642,8 @@ export class DenHub {
   /** P2-027: opens Obaa Miso's shop (the stall's Shop prompt; debug `ui('den', {shop: true})`): an over the shoulder view of the stall beside the card. */
   openShop(): void {
     if (!this.active || this.cardVisible || this.cooking !== null) return;
-    this.shopLine = MISO_SHOP_LINES[this.shopVisits++ % MISO_SHOP_LINES.length] ?? null;
+    const lines = misoShopLines(this.host.save.get());
+    this.shopLine = lines[this.shopVisits++ % lines.length] ?? null;
     this.frameMenu(null, SHOP_SHOT);
     this.host.setCardOpen(true);
     this.shop.show();
@@ -740,6 +749,8 @@ export class DenHub {
 
   /** Start or replay: the card closes (the game resumes under the loading screen) and the mission takes over. */
   private launch(id: string): void {
+    // P3-021: a job that is not built (Coming soon) never starts, whatever asks.
+    if (!this.host.mission(id).built) return;
     this.closeCard();
     this.host.startMission(id);
   }

@@ -8549,6 +8549,20 @@
    "_note": "P2-160 Core 30: a fresh save that finishes M02 (debug) shows results Next on M04 (enabled since P2-021, never M03) and Ginko's card Start on M04 (enabled) (shots core_next_results, core_next_briefing); with M01 and the held back M03 added, Mission select shows a Chapter 1 heading '2 of 7' with only the core rows M01 and M02 (shot core_next_select); with M04 done the next hub visit plays Obaa Miso's runner invite CH1_260 once (den:event den_miso_runner, shot core_next_miso_runner) and not on the visit after."
   },
   {
+   "name": "den_hub_ch2",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_ch2.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-021: a debug save with Chapter 1 done enters the den hub: Ginko's Chapter 2 line plays once (den_ch2_arcade, CH2_070), her card names M11 Golden Dragon with its Ginko line and Start Coming soon while not built (a press starts nothing); Obaa Miso's Talk says CH2_090; with M11 and the held back M12 and M13 done, the pest control line (CH2_060) and the M16 White Vans card, Mission select Chapter 2 '1 of 5' with only M11. Shots den_hub_ch2_ginko, den_hub_ch2_m11, den_hub_ch2_miso, den_hub_ch2_m16, den_hub_ch2_select."
+  },
+  {
    "name": "results_next_m01",
    "lockstep": true,
    "steps": [

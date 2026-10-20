@@ -433,7 +433,7 @@ async function boot(): Promise<void> {
     startMission: (id) => void startStory(id),
     now: () => game.loop.simTime,
     aspect: () => window.innerWidth / Math.max(1, window.innerHeight),
-    cameraProbe: (pos, target) => regions.cameraProbe(pos, target),
+    cameraProbe: (pos, target, clearance) => regions.cameraProbe(pos, target, clearance),
     setTalkCamera: (pose) => regions.setCutsceneCamera(pose),
     // P2-016 hook for P2-017 (the stove's Cook entry): opens the minigame for a dish.
     openCooking: (dish, onDone, o) => cooking.open(dish, { seed: Math.floor(gameRandom() * 0x100000000), onDone, ...(o?.tips ? { tips: o.tips } : {}), ...(o?.onTip ? { onTip: o.onTip } : {}) }),

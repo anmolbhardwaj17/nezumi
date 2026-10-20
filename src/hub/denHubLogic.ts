@@ -5,7 +5,8 @@ import type { Grade, SaveData } from '../meta/save';
 
 /**
  * The den hub between missions (P2-026), pure rules: the clan rank, what Continue opens, the briefing card's words, the
- * mission select list and Tetsu's line by rank. No DOM, no three: unit tested in denHubLogic.test.ts.
+ * mission select list, Tetsu's line by rank and the den lines by chapter (P3-021). No DOM, no three: unit tested in
+ * denHubLogic.test.ts and chapter2Flow.test.ts.
  */
 
 /** The look of the den between missions: night, clear (GAME.md core loop). */
@@ -59,18 +60,82 @@ export function tetsuLineCandidates(rank: RankId): string[] {
     .map((r) => `CH1_den_tetsu_${r.id}`);
 }
 
+/** Who speaks a den line: the clan in the hub, or Denki (not in the den yet: his line plays as a voice from his corner). */
+export type DenSpeaker = 'ginko' | 'miso' | 'tetsu' | 'denki';
+
+/** A one time den line (P2-160): it plays on the first hub visit after `after` is done, unless `until` is done too. */
+export interface DenStoryEvent {
+  /** The save key (`eventsSeen`) and the `den:event` type. */
+  event: string;
+  after: string;
+  /**
+   * P3-021: the line is about the job that comes next, so it goes stale once this core mission is done (a player who
+   * went on with results Next and skipped the den never hears it late). Omitted: it never goes stale.
+   */
+  until?: string;
+  /** The dialogue id it plays (CH<n>.json). */
+  dialogue: string;
+  who: DenSpeaker;
+}
+
 /**
  * Den story events (P2-160): a line the den hub plays once per save, on the first hub visit after a core mission is done.
- * The hub emits `den:event` with the event name, then plays the dialogue CH1.json maps to `event:<event>`.
+ * The hub marks the event seen, emits `den:event` with the event name and plays its dialogue.
  * - den_miso_runner (P2-162, CH1_260): after M04 Obaa Miso invites the new runner to her stall (the sunglasses and the
  *   toothpick moved from M06 to M04, Core 30).
+ * - Chapter 2 (P3-021, CH2.json): Ginko warns that brown rats watch the arcade before M11 (Golden Dragon, then the Dobu-kai
+ *   in M17), and that pest control is out before M16 (White Vans); Tetsu praises Haru after he brought the pups home in
+ *   M16; Denki teases his parts (spring, bead, coil) before M18 (Denki's Toy).
  */
-export const DEN_STORY_EVENTS = [{ event: 'den_miso_runner', after: 'M04', dialogue: 'CH1_den_miso_runner', who: 'miso' }] as const;
-export type DenStoryEvent = (typeof DEN_STORY_EVENTS)[number];
+export const DEN_STORY_EVENTS: readonly DenStoryEvent[] = [
+  { event: 'den_miso_runner', after: 'M04', dialogue: 'CH1_den_miso_runner', who: 'miso' },
+  { event: 'den_ch2_arcade', after: 'M10', until: 'M11', dialogue: 'CH2_den_ginko_2', who: 'ginko' },
+  { event: 'den_ch2_pest', after: 'M11', until: 'M16', dialogue: 'CH2_den_ginko_1', who: 'ginko' },
+  { event: 'den_ch2_tetsu', after: 'M16', until: 'M17', dialogue: 'CH2_den_tetsu_1', who: 'tetsu' },
+  { event: 'den_ch2_denki', after: 'M17', until: 'M18', dialogue: 'CH2_den_denki', who: 'denki' },
+];
 
-/** The den story events due on this save, in order: their mission is completed and they have not played yet. */
+/** The den story events due on this save, in order: their mission is completed, they have not played and are not stale. */
 export function denStoryEvents(save: Pick<SaveData, 'missions' | 'eventsSeen'>): DenStoryEvent[] {
-  return DEN_STORY_EVENTS.filter((e) => save.missions[e.after]?.completed === true && !save.eventsSeen.includes(e.event));
+  const isDone = (id: string): boolean => save.missions[id]?.completed === true;
+  return DEN_STORY_EVENTS.filter((e) => isDone(e.after) && !(e.until && isDone(e.until)) && !save.eventsSeen.includes(e.event));
+}
+
+/**
+ * The chapter the den is in (P3-021): the chapter of the next core job (Ginko's briefing), so a save that finished M10
+ * is in Chapter 2. When the story is done, the last chapter.
+ */
+export function denChapter(save: Pick<SaveData, 'missions'>): number {
+  const id = nextMission(save);
+  if (!id) return CHAPTERS[CHAPTERS.length - 1]?.n ?? 1;
+  return rawOf(id)?.chapter ?? 1;
+}
+
+/** A clan member's line that belongs to a chapter (P3-021): said on Talk, or over the shop page. */
+export interface DenChapterLine {
+  who: 'miso' | 'tetsu';
+  kind: 'talk' | 'shop';
+  chapter: number;
+  /** Only once this mission is done (the line is about something it gave). */
+  after?: string;
+  dialogue: string;
+}
+
+/**
+ * Chapter lines (P3-021, CH2.json). In Chapter 2 Obaa Miso scolds Haru for the smoke and rain on Talk, and once M16
+ * taught the Onigiri Bite her shop opens with the rice, seaweed and plum line (the Chapter 2 goods).
+ */
+export const DEN_CHAPTER_LINES: readonly DenChapterLine[] = [
+  { who: 'miso', kind: 'talk', chapter: 2, dialogue: 'CH2_den_miso_2' },
+  { who: 'miso', kind: 'shop', chapter: 2, after: 'M16', dialogue: 'CH2_den_miso_1' },
+];
+
+/** The chapter lines of one speaker and kind that apply now (the den's chapter, `after` done), latest first. */
+export function chapterLines(save: Pick<SaveData, 'missions'>, who: DenChapterLine['who'], kind: DenChapterLine['kind']): string[] {
+  const ch = denChapter(save);
+  return DEN_CHAPTER_LINES.filter((l) => l.who === who && l.kind === kind && l.chapter === ch && (!l.after || save.missions[l.after]?.completed === true))
+    .map((l) => l.dialogue)
+    .reverse();
 }
 
 /** Seconds of free roam in the hub before a due story event plays (the loading screen is gone, Haru is on his feet). */
@@ -80,6 +145,23 @@ export const DEN_EVENT_DELAY = 1.2;
 export const MISO_STOVE_LINE = 'CH1_den_miso_stove';
 /** P2-017: Obaa Miso's line once she has taught a dish (Talk, and over the stove's dish picker). */
 export const MISO_COOK_LINE = 'CH1_den_miso_cook';
+/** Obaa Miso's lines over the shop (CH1.json): one of the first three per visit in turn; the fourth after a cosmetic is bought. */
+export const MISO_SHOP_LINES = ['CH1_den_miso_shop_1', 'CH1_den_miso_shop_2', 'CH1_den_miso_shop_3'] as const;
+
+/**
+ * The lines a Talk tries in order (the first that loads plays): the chapter's own line first (P3-021), then Obaa Miso's
+ * cook invite (once she taught a dish) or her stove line, or Tetsu's line by rank.
+ */
+export function denTalkLines(save: Pick<SaveData, 'missions' | 'dishes'> & { rank?: string }, who: 'miso' | 'tetsu'): string[] {
+  const own = chapterLines(save, who, 'talk');
+  if (who === 'tetsu') return [...own, ...tetsuLineCandidates(rankOf(save).id)];
+  return [...own, ...(save.dishes.length > 0 ? [MISO_COOK_LINE, MISO_STOVE_LINE] : [MISO_STOVE_LINE])];
+}
+
+/** Obaa Miso's shop lines in turn, one per visit (P3-021: the chapter's shop line first). */
+export function misoShopLines(save: Pick<SaveData, 'missions'>): string[] {
+  return [...chapterLines(save, 'miso', 'shop'), ...MISO_SHOP_LINES];
+}
 
 /**
  * What the title's Continue opens: the mission the player left unfinished (it was started and not completed, and it is
@@ -150,14 +232,24 @@ export interface Briefing {
   built: boolean;
 }
 
-/** Ginko's first line in a dialogue file's opening (the dialogues its `triggers` map plays on `start`), or null. */
+/**
+ * Ginko's first line in a dialogue file's opening (the dialogues its `triggers` map plays on `start`), or null. P3-021:
+ * when someone else opens the job (Denki in M18), her first line of the earliest beat (`beat:1`, `beat:2`, ...) instead.
+ */
 export function firstGinkoLine(file: unknown): string | null {
   const f = file as { triggers?: Record<string, string>; dialogues?: Record<string, { lines?: Array<{ speaker?: string; text?: string }> }> } | null;
   if (!f?.dialogues) return null;
-  const opening = Object.entries(f.triggers ?? {})
-    .filter(([, trig]) => trig === 'start')
+  const trig = Object.entries(f.triggers ?? {});
+  const beat = (t: string): number => {
+    const m = /^beat:(\d+)$/.exec(t);
+    return m ? Number(m[1]) : Infinity;
+  };
+  const opening = trig.filter(([, t]) => t === 'start').map(([id]) => id);
+  const beats = trig
+    .filter(([, t]) => beat(t) < Infinity)
+    .sort((a, b) => beat(a[1]) - beat(b[1]))
     .map(([id]) => id);
-  for (const id of opening) {
+  for (const id of [...opening, ...beats]) {
     for (const line of f.dialogues[id]?.lines ?? []) if (line.speaker === 'ginko' && typeof line.text === 'string') return line.text;
   }
   return null;

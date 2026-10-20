@@ -1418,14 +1418,16 @@ export class RegionRuntime {
   }
 
   /**
-   * P2-032: is a camera at `pos` aiming at `target` clear of the world? `inside`: a 3 cm sphere at the camera touches a
-   * collider; `lineBlocked`: a thin sweep from the target to the camera hits one first. No physics: reported clear.
+   * P2-032: is a camera at `pos` aiming at `target` clear of the world? `inside`: a sphere of `clearance` m (3 cm) at the
+   * camera touches a collider; `lineBlocked`: a thin sweep from the target to the camera hits one first. No physics:
+   * reported clear. P3-021: the den hub's talk camera asks for more clearance, since trims that stand off a wall (the
+   * hatch's frame) have no collider of their own.
    */
-  cameraProbe(pos: Vec3Tuple, target: Vec3Tuple): { inside: boolean; lineBlocked: boolean; hit: number | null } {
+  cameraProbe(pos: Vec3Tuple, target: Vec3Tuple, clearance = 0.03): { inside: boolean; lineBlocked: boolean; hit: number | null } {
     const ph = this.physics;
     if (!ph) return { inside: false, lineBlocked: false, hit: null };
     const c = { x: pos[0], y: pos[1], z: pos[2] };
-    const inside = ph.sphereTouchesWorld(c, 0.03);
+    const inside = ph.sphereTouchesWorld(c, clearance);
     const dx = pos[0] - target[0];
     const dy = pos[1] - target[1];
     const dz = pos[2] - target[2];

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import itemsJson from '../../harness/data/items.json';
 import missionsJson from '../../harness/data/missions.json';
 import ch1 from './dialogue/CH1.json';
+import ch2 from './dialogue/CH2.json';
 import { DEN_STORY_EVENTS } from '../hub/denHubLogic';
 import { shopIngredients } from '../meta/shop';
 import { defaultSave } from '../meta/save';
@@ -52,11 +53,16 @@ describe('Core 30 data', () => {
     const ids = new Set((itemsJson.ingredients as Array<{ id: string }>).map((i) => i.id));
     for (const row of itemsJson.shop_ingredients as Array<{ id: string }>) expect(ids.has(row.id), row.id).toBe(true);
   });
-  it('every den story event has its dialogue on event:<name> in CH1.json', () => {
-    const triggers = (ch1 as { triggers: Record<string, string> }).triggers;
+  it('every den story event plays a dialogue of its chapter file, after a core mission', () => {
+    const files: Record<string, { dialogues: Record<string, unknown> }> = { CH1: ch1 as never, CH2: ch2 as never };
     for (const e of DEN_STORY_EVENTS) {
-      expect(triggers[e.dialogue], e.event).toBe(`event:${e.event}`);
+      const file = files[e.dialogue.split('_')[0] ?? ''];
+      expect(file?.dialogues[e.dialogue], `${e.event}: ${e.dialogue}`).toBeDefined();
       expect(MISSIONS.find((m) => m.id === e.after)?.core, e.after).toBe(true);
+      if (e.until) expect(ORDER.indexOf(e.until), `${e.event} until ${e.until}`).toBeGreaterThan(ORDER.indexOf(e.after));
+      if (e.until) expect(MISSIONS.find((m) => m.id === e.until)?.core, e.until).toBe(true);
     }
+    // The Chapter 1 runner invite keeps its CH1 trigger name.
+    expect((ch1 as { triggers: Record<string, string> }).triggers['CH1_den_miso_runner']).toBe('event:den_miso_runner');
   });
 });
