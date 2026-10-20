@@ -263,6 +263,17 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .den-shop .menu-panel, .den-wardrobe .menu-panel { padding-top: 22px; }
 .den-shop .brief-head .menu-title, .den-wardrobe .brief-head .menu-title { margin-bottom: 6px; }
 .den-shop .shop-purse { margin-bottom: 6px; }
+/* Denki's workshop (P3-018): the parts Haru holds as chips under the title; it shares the shop's look (class den-shop). */
+.workshop-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 10px; }
+.workshop-parts-label { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.workshop-parts-none { font-size: 15px; color: var(--muted); }
+.workshop-part {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px 2px 3px; font-size: 15px; font-weight: 600; color: var(--bone);
+  border: 1px solid rgba(232, 224, 208, 0.25); background: rgba(31, 37, 51, 0.65);
+}
+.workshop-part img { display: block; }
+.workshop-part-n { color: var(--sodium); font-weight: 700; }
+.den-workshop .menu-note-row { font-size: 16px; color: var(--muted); padding: 2px 2px 4px; }
 
 /* Den hub corner (P2-026): rank and cheese, top left (the objective tracker's place in a mission). */
 .den-hud {

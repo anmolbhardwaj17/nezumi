@@ -188,7 +188,7 @@
 
     { "path": "src/ui/hud/", "scenarios": ["hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts"] },
     { "path": "src/ui/menu/", "scenarios": ["ui_gamepad", "ui_settings_persist", "ui_mobile", "ui_fullscreen", "core_next", "results_next", "den_shop_gamepad"] },
-    { "path": "src/ui/den/", "scenarios": ["den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_shop_gamepad", "den_cook"] },
+    { "path": "src/ui/den/", "scenarios": ["den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_shop_gamepad", "den_cook", "den_denki_workshop"] },
     { "path": "src/ui/cooking/", "scenarios": ["cooking_keyboard", "cooking_bot", "cooking_shots", "den_cook"] },
     { "path": "src/ui/loading/", "scenarios": ["loading_screen", "loading_fast", "loading_shots", "loading_m01_m02", "chapter_card", "results_next"] },
     { "path": "src/ui/dialogue/", "scenarios": ["hud_eyes", "m01_subtitles", "portrait_first_bark"] },
@@ -237,9 +237,9 @@
     { "path": "src/missions/runtime/triggers", "scenarios": ["trigger_spots", "region_travel", "connector_exit_approach"] },
     { "path": "src/missions/audit", "scenarios": [] },
     { "path": "src/missions/solutions", "scenarios": [] },
-    { "path": "src/meta/", "scenarios": ["core_next", "results_next", "results_next_m01", "den_hub_flow", "den_shop_wardrobe", "den_cook", "den_cook_ch2", "den_wardrobe_ch2"] },
+    { "path": "src/meta/", "scenarios": ["core_next", "results_next", "results_next_m01", "den_hub_flow", "den_shop_wardrobe", "den_cook", "den_cook_ch2", "den_wardrobe_ch2", "den_denki_workshop"] },
     { "path": "src/hub/wardrobeNudge.ts", "scenarios": ["den_wardrobe_hint", "den_shop_wardrobe"] },
-    { "path": "src/hub/", "scenarios": ["core_next", "den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_wardrobe_hint", "results_next", "den_hub_ch2"] },
+    { "path": "src/hub/", "scenarios": ["core_next", "den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_wardrobe_hint", "results_next", "den_hub_ch2", "den_denki_workshop"] },
 
     { "path": "src/core/input/", "scenarios": ["ui_gamepad", "ui_prompts", "ui_settings_persist", "den_shop_gamepad", "debug_input_overlay"] },
     { "path": "src/core/input/manager", "scenarios": ["cutscene_test", "ui_gamepad", "ui_prompts"] },

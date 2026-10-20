@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T21:40:51.712Z",
+  "updated": "2026-10-20T21:53:22.166Z",
   "phases": [
     {
       "id": "P0",
@@ -9109,7 +9109,8 @@
         "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end).",
         "From P3-023: M18 needs Thread-Line hooks to reach roof_part_a/b/c on the shotengai roof walkway, and a navmesh on the walkway for the maintenance worker lane roof_lane_*.",
         "From P3-017: place hooks and zipLines (BuiltRegion.hooks, zipLines) with drawn:false where the region draws its own lines. Hook swings need pumping to cross gaps (no-input swing from a deck is about 30 deg).",
-        "From P3-012: place the maintenance worker on the M18 roof walkway with route work: 'lamp' and at per roof lamp; no stealth-lab scenario shows him in game yet, so M18's scenario is his first in-game check."
+        "From P3-012: place the maintenance worker on the M18 roof walkway with route work: 'lamp' and at per roof lamp; no stealth-lab scenario shows him in game yet, so M18's scenario is his first in-game check.",
+        "From P3-018: M18's parts (spring, LED bead, wire coil) are credited by missions.json reward.parts; the M18 script must not credit them again."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 290

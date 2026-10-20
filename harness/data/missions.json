@@ -148,7 +148,7 @@
      "beats": ["Test course: zip along the laundry line, grapple to AC hook points.", "Collect a spring, an LED bead and a wire coil from the arcade roof walkway.", "A maintenance worker checks the roof lights: avoid him.", "Bring the parts back to Denki."],
      "introduces": ["thread_line", "parts", "gadget_upgrades"], "enemies": ["maintenance_worker"],
      "moved_in": {"from": ["M14"], "unlocks": ["hachimaki"]},
-     "reward": {"cheese": 35, "unlocks": ["thread_line"]}, "optional": "No falls.", "length_min": [6, 8]},
+     "reward": {"cheese": 35, "unlocks": ["thread_line"], "parts": ["spring", "led_bead", "wire_coil"]}, "optional": "No falls.", "length_min": [6, 8]},
 
     {"id": "M19", "chapter": 2, "title": "Red Lantern Night", "types": ["courier", "fight"], "time": "night", "weather": "clear", "era": "present", "play_as": "haru", "core": false, "side_after": "M18",
      "regions": ["shotengai", "gadoshita"], "start": "shotengai.ramen_noren", "end": "shotengai.ramen_noren",

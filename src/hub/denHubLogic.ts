@@ -594,6 +594,9 @@ export const WARDROBE_SHOT: MenuShotSpec = { fov: 40, dists: [0.45, 0.38], swing
 /** The shop: over Haru's shoulder at the stall he faces, so the stall and Haru both show beside the card. */
 export const SHOP_SHOT: MenuShotSpec = { fov: 50, dists: [0.62, 0.48], swings: [Math.PI - 0.6, -(Math.PI - 0.6), Math.PI - 1, -(Math.PI - 1), Math.PI], height: 0.3, lookUp: 0.13 };
 
+/** P3-018: Denki's workshop: over Haru's shoulder at the bench he faces (a little higher than the shop: the bench top is 0.23 m). */
+export const WORKSHOP_SHOT: MenuShotSpec = { ...SHOP_SHOT };
+
 export interface PreviewOpts {
   aspect: number;
   /** Where Haru sits on screen (0.5 centre; screenY from the top). */

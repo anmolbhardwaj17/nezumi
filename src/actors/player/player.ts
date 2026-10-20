@@ -424,6 +424,8 @@ export class PlayerSystem {
    * line, the whirr's clock, `end` when it ran out or hit something).
    */
   private gadget: string | null = null;
+  /** P3-018: the hook range (m) from the save's upgrades (Denki's Long line: 4 m), or the base `MOVE.thread.range`. */
+  private hookRange: number = MOVE.thread.range;
   private gadgetFresh = true;
   private threadAim: ThreadAim | null = null;
   private threadFire: { aim: ThreadAim; t: number } | null = null;
@@ -2054,8 +2056,9 @@ export class PlayerSystem {
    * The gadget in Haru's slot (the save's equipped gadget, if owned), or null. Without the Thread-Line the `gadget` button
    * does nothing and no hook or zip line prompt shows.
    */
-  setGadget(id: string | null): void {
+  setGadget(id: string | null, opts: { hookRange?: number } = {}): void {
     this.gadget = id;
+    this.hookRange = opts.hookRange ?? MOVE.thread.range;
     if (id !== THREAD_LINE) {
       this.threadAim = null;
       this.threadFire = null;
@@ -2064,6 +2067,11 @@ export class PlayerSystem {
 
   get equippedGadget(): string | null {
     return this.gadget;
+  }
+
+  /** P3-018: the Thread-Line's hook range now (m). */
+  get threadRange(): number {
+    return this.hookRange;
   }
 
   /** The line's flight test: nothing solid between `a` and `b` (3 cm short of `b`, the hook's own beam). */
@@ -2106,7 +2114,7 @@ export class PlayerSystem {
     if (armed && ((w.hooks?.length ?? 0) > 0 || (w.zipLines?.length ?? 0) > 0)) {
       const paws = this.pawsReach(feet);
       const clear = (a: Vec3Tuple, b: Vec3Tuple): boolean => this.lineClear(a, b);
-      const hook = selectHook(w.hooks ?? [], paws, this.facing, clear);
+      const hook = selectHook(w.hooks ?? [], paws, this.facing, clear, this.hookRange);
       const zip = selectZip(w.zipLines ?? [], paws, clear);
       const zd = zip ? Math.hypot(zip.at[0] - paws[0], zip.at[1] - paws[1], zip.at[2] - paws[2]) : Infinity;
       this.threadAim = hook && hook.dist <= zd ? hook : zip;
@@ -2317,6 +2325,7 @@ export class PlayerSystem {
     const zp = this.mode === 'zip' ? this.zipping : null;
     return {
       gadget: this.gadget,
+      range: this.hookRange,
       aim: a ? (a.kind === 'hook' ? { kind: 'hook', id: a.hook.id, dist: r(a.dist), len: r(a.len) } : { kind: 'zip', id: a.line.id, s: r(a.s) }) : null,
       firing: this.threadFire ? { kind: this.threadFire.aim.kind, t: r(this.threadFire.t) } : null,
       holding: this.threadHold ? { kind: this.threadHold.kind, cord: this.threadHold.cord.id, len: r(this.swinging?.s.d ?? this.threadHold.cord.length - MOVE.swing.endKeep), pivot: this.threadHold.cord.pivot.map(r) } : null,

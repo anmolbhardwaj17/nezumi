@@ -8897,6 +8897,46 @@
    "_note": "P2-027, keyboard: a debug save with 40 cheese and M01 to M06 done; at the stall E opens Obaa Miso's shop (both M06 cosmetics, the two Chapter 1 pantry goods, no reward only gold chain, 64 px icons); arrow keys and Enter buy the sunglasses: 10 cheese left, sfx_ui_purchase, the toothpick row (15) disabled with its price (shot shop_page); at the wardrobe E opens it, Haru turns into the room and a close camera frames him left of the card (shot wardrobe_page); the arrow keys put the sunglasses on (save and rat; shot wardrobe_preview_sunglasses). After a reload the save keeps them and M01 starts with them on the rat (shot shop_gameplay_sunglasses). At 390 x 800 the shop fits with no overflow (shot shop_page_390x800)."
   },
   {
+   "name": "den_denki_workshop",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_denki_workshop.js",
+     "timeout": 180000
+    },
+    {
+     "reload": true
+    },
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/den_denki_workshop_reload.js",
+     "timeout": 120000
+    },
+    {
+     "viewport": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__workshopTag = '_1920x1080'"
+    },
+    {
+     "script": "harness/verify/scripts/den_denki_workshop.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-018, keyboard: a debug save after M18 (40 cheese, the Thread-Line owned and in the slot, a spring, an LED bead and a wire coil); at Denki's bench E opens the workshop: the purse, the part chips, Denki's CH2.json line with his portrait, the Thread-Line row with its icon, Equipped (shot den_workshop_page); its page says hook range 3 m and the Long line (30) can be built (shot den_workshop_gadget); Enter builds it: 10 cheese, the parts used, the save's upgrade, the jingle, the row Built, hook range 4 m on the page and on the player's Thread-Line (shot den_workshop_built). After a reload the save keeps it and the den's Thread-Line reaches 4 m. The same at 1920 x 1080 (shots *_1920x1080). No scroll bar, nothing clipped, Haru left of the card."
+  },
+  {
    "name": "den_wardrobe_ch2",
    "lockstep": true,
    "steps": [

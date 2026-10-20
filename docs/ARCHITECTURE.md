@@ -994,6 +994,23 @@ TECH.md "Traversal" (Cord swing, As built P2-063), "Stealth balance" (cord creak
 | `src/world/regions/move_course/` | `CORD`: pivot 0.6 m out from deck A (deck B 1.2 to 2.8 m past it), a gallows beam with its post on the south side; poses `cord_side`, `cord_three_quarter`, `cord_close_side`, `cord_close_three_quarter`. |
 | Tests and scenarios | `swing.test.ts` (pump gain, no gain without, decay, time scale 4, climb, grip geometry, release, sensing), `player.swing.test.ts` (grab from a jump, pump and release at the forward peak, climb and drop), `playerMode.test.ts`; `move_feel` rows `cord_arc`, `cord_decay`, `cord_release_land`, `cord_climb_speed`, `cord_grab`, `cord_double_jump`, `noise_cord_creak` (enforced, `detail.swing` per preset); `move_seq_swing`, `move_seq_swing_close` (sequence `eval` actions stage the rat on the cord). |
 
+### Denki's workshop: gadgets, parts and upgrades (P3-018)
+
+GAME.md "Progression and economy" (As built P3-018). In the den hub a Workshop spot at Denki's bench (anchor `denki_bench`, east room) opens a `MenuShell` page in the shop's look, over the paused game, once the save owns a gadget or holds a part. Denki is not in the den (P3-021): his CH2.json line (`CH2_den_denki`) and portrait head the page.
+
+| Path | What |
+|---|---|
+| `src/meta/workshop.ts` | Pure rules (tested in `workshop.test.ts`): `workshopGadgets(save)` (owned gadgets in items.json order: name, desc, icon `icon_<id>`, equipped, `stats` such as "Hook range: 4 m", their upgrade rows), `upgradeRow` (cost, parts with counts, `missing`, state `build`, `built`, `poor`, `parts`), `upgradeRefusal` (`unknown`, `no_gadget`, `built`, `parts`, `poor`), `buildUpgrade(save, id)` (pays, uses the parts, `gadgets.upgrades[id] = 1`), `hookRange(save)` (3 m, or an upgrade's `effect.hook_range` once built: 4 m), `heldParts`, `partName`, `partIcon` (`icon_magnet_part` for the magnet), `workshopOpen`, `equipGadget`, `addParts`. |
+| `harness/data/items.json` | `gadget_upgrades` rows may carry `desc` and `effect` (`hook_range`); `part_names`. `thread_line_long` is "Long line", 30 cheese, spring, LED bead and wire coil. |
+| `harness/data/missions.json`, `src/meta/rewards.ts`, `progress.ts` | `reward.parts` (M18); `missionParts(id)`; `applyMissionRewards` adds them once ever. |
+| `src/meta/save.ts` | v6 `parts` (part id to count, only counts above 0); `v5ToV6` gives the parts of missions already in `rewardsApplied`. |
+| `src/ui/den/workshopPage.ts` | The page: kicker "Denki's bench", the purse, the part chips (icon, name, count), Denki's quote, Gadgets (one row per owned gadget, tag Equipped or Upgrade ready), Leave. A gadget row opens its page: what it does, its stats, Upgrades (a row with the cheese price or Built, disabled unless it can be built, and a note row with the parts it uses or is missing), the gadget slot row, Back. `openGadget(id)`, `describe()`. CSS `.workshop-parts`, `.workshop-part` (styles.css). |
+| `src/hub/denHub.ts` | `WORKSHOP_SPOT` interactable "Workshop", `openWorkshop()` (camera `WORKSHOP_SHOT` from denHubLogic: over Haru's shoulder at the bench), `upgrade(id)` (plays `sfx_ui_purchase`, logs `describe().workshop.built`), `equipGadget(id)`, `describe().workshop` (spot, open, page, built, parts, gadgets, preview). |
+| `src/actors/player/threadLine.ts`, `player.ts`, `src/world/regionRuntime.ts` | `selectHook(..., range)`; `PlayerSystem.setGadget(id, {hookRange})`, `threadRange`, `gadgetInfo().range`; `applyGadget` passes `hookRange(save)` on spawn and every save change (`region('gadget').range`). |
+| `src/main.ts` | Debug `ui('den', {workshop: true, gadgetPage: id, upgrade: id, save: {parts, gadgets: {owned, equipped, upgrades}}})`. |
+
+Scenario `den_denki_workshop` (script `den_denki_workshop.js`, then `den_denki_workshop_reload.js`): a debug save after M18 builds the Long line by keyboard at 1280 x 720 and 1920 x 1080 (shots `den_workshop_page`, `den_workshop_gadget`, `den_workshop_built`, each also `_1920x1080`); after a reload the den's Thread-Line reaches 4 m.
+
 ### Thread-Line: hook points and zip lines (P3-017)
 
 GAME.md "Chapter 2 systems" (Thread-Line); TECH.md "Traversal" (Thread-Line, As built P3-017), "Stealth balance" (zip whirr). The gadget slot is the save's `gadgets.equipped` (save v5); the hook swing is the cord swing (P2-063) on a cord made at run time.

@@ -1,14 +1,15 @@
 import type { CosmeticId, SocketName } from '../actors/rat';
-import { isDishId, isGadgetId, isShopCosmetic, missionRewards, movedUnlocks, rankIndex } from './rewards';
+import { isDishId, isGadgetId, isShopCosmetic, missionParts, missionRewards, movedUnlocks, rankIndex } from './rewards';
+import { addParts } from './workshop';
 
 /**
- * Save data, version 5 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
- * unlocks and `eventsSeen`, P2-160; v5 the gadget slot `gadgets.equipped`, P3-017). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
+ * Save data, version 6 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
+ * unlocks and `eventsSeen`, P2-160; v5 the gadget slot `gadgets.equipped`, P3-017; v6 the gadget `parts`, P3-018). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
  * Reading always goes through `migrate`, which accepts any older shape (or garbage) and returns a valid current save,
  * so a bad or old save can never crash the game. To change the shape: bump `SAVE_VERSION`, add a step to `MIGRATIONS`,
  * add a test in save.test.ts.
  */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const SAVE_KEY = 'nezumi.save.v1';
 
 export type Grade = 'S' | 'A' | 'B' | 'C';
@@ -51,6 +52,8 @@ export interface SaveData {
   tipsSeen: string[];
   /** P2-160: story events that play once per save and have already played (den lines: 'den_miso_runner'). */
   eventsSeen: string[];
+  /** P3-018: gadget parts held for Denki's upgrades (items.json `parts` id to count; only counts above 0 are kept). */
+  parts: Record<string, number>;
 }
 
 export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
@@ -74,6 +77,7 @@ export const defaultSave = (): SaveData => ({
   rewardsApplied: [],
   tipsSeen: [],
   eventsSeen: [],
+  parts: {},
 });
 
 type Obj = Record<string, unknown>;
@@ -167,8 +171,19 @@ function v4ToV5(raw: Obj): Obj {
   return { ...raw, version: 5, cosmetics: { ...cosmetics, owned: was.filter((id) => !isGadgetId(id)) }, gadgets: { ...gadgets, owned, equipped: owned[0] ?? null } };
 }
 
+/**
+ * Version 6 (P3-018) adds the gadget parts for Denki's workshop: `parts`. A mission whose rewards were already applied gives
+ * its missions.json `reward.parts` here once (M18's spring, LED bead and wire coil), so an old save can still build the
+ * Thread-Line's Long line.
+ */
+function v5ToV6(raw: Obj): Obj {
+  let parts: Record<string, number> = {};
+  for (const id of strList(raw['rewardsApplied'])) parts = addParts(parts, missionParts(id));
+  return { ...raw, version: 6, parts };
+}
+
 /** `MIGRATIONS[n]` upgrades a version n save to n+1. */
-export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5 };
+export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6 };
 
 /** P3-017: the gadget in Haru's slot: the equipped one when it is owned, else null. */
 export function equippedGadget(g: { owned: readonly string[]; equipped: string | null }): string | null {
@@ -226,6 +241,12 @@ export function normalizeSave(raw: unknown): SaveData {
   d.rewardsApplied = strList(raw['rewardsApplied']);
   d.tipsSeen = strList(raw['tipsSeen']);
   d.eventsSeen = strList(raw['eventsSeen']);
+  if (isObj(raw['parts'])) {
+    for (const [id, n] of Object.entries(raw['parts'])) {
+      const c = Math.floor(num(n, 0));
+      if (c > 0) d.parts[id] = c;
+    }
+  }
   return d;
 }
 

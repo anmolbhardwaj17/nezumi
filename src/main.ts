@@ -1307,9 +1307,14 @@ async function boot(): Promise<void> {
               if (args['shop'] === true) hub.openShop();
               if (args['wardrobe'] === true) hub.openWardrobe();
               if (typeof args['buy'] === 'string') hub.purchase(args['buy']);
+              // P3-018: {workshop: true} opens Denki's workshop, {gadgetPage: id} its gadget page, {upgrade: id} acts like
+              // the upgrade row; {save: {parts, gadgets: {owned, equipped, upgrades}}} patches the save (a debug save).
+              if (args['workshop'] === true) hub.openWorkshop();
+              if (typeof args['gadgetPage'] === 'string') hub.workshop.openGadget(args['gadgetPage']);
+              if (typeof args['upgrade'] === 'string') hub.upgrade(args['upgrade']);
               const wear = args['wear'] as { slot?: string; item?: string | null } | undefined;
               if (wear && typeof wear.slot === 'string') hub.wear(wear.slot as WardrobeSlot, wear.item ?? null);
-              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[] } | undefined;
+              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[]; parts?: Record<string, number>; gadgets?: { owned?: string[]; equipped?: string | null; upgrades?: Record<string, number> } } | undefined;
               if (sv && typeof sv === 'object') {
                 save.update((d) => {
                   if (typeof sv.cheese === 'number') d.cheese = sv.cheese;
@@ -1318,6 +1323,12 @@ async function boot(): Promise<void> {
                   if (sv.equipped) d.cosmetics.equipped = { ...sv.equipped } as typeof d.cosmetics.equipped;
                   if (sv.cardsSeen) d.cardsSeen = [...sv.cardsSeen];
                   if (sv.eventsSeen) d.eventsSeen = [...sv.eventsSeen];
+                  if (sv.parts) d.parts = { ...sv.parts };
+                  if (sv.gadgets) {
+                    if (sv.gadgets.owned) d.gadgets.owned = [...sv.gadgets.owned];
+                    if (sv.gadgets.equipped !== undefined) d.gadgets.equipped = sv.gadgets.equipped;
+                    if (sv.gadgets.upgrades) d.gadgets.upgrades = { ...sv.gadgets.upgrades };
+                  }
                 });
               }
               const k = args['kitchen'] as { ingredients?: Record<string, number>; dishes?: string[]; buff?: { dish: string; grade: 'S' | 'A' | 'B' | 'C' } | null; tipsSeen?: string[] } | undefined;

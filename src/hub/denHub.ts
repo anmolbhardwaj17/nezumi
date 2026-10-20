@@ -15,10 +15,12 @@ import { DEN_ANCHORS, STOVE, WARDROBE } from '../world/regions/den/layout';
 import { buy, shopCosmetics, shopIngredients, equip, wardrobeSlots, type WardrobeSlot } from '../meta/shop';
 import { createShopPage, type ShopPage } from '../ui/den/shopPage';
 import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
+import { createWorkshopPage, type WorkshopPage } from '../ui/den/workshopPage';
+import { buildUpgrade, equipGadget, heldParts, workshopGadgets, workshopOpen } from '../meta/workshop';
 import type { MenuInput } from '../ui/menu/shell';
 import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
 import { markWardrobeSeen, nudgeWanted, untriedWearables, wardrobeGuide, type WardrobeGuide } from './wardrobeNudge';
-import { briefingFor, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
+import { WORKSHOP_SHOT, briefingFor, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -97,6 +99,11 @@ const SHOP_RADIUS = 0.3;
 /** P2-027: the wardrobe in Haru's room (west room, den anchor `wardrobe`). */
 export const WARDROBE_SPOT: Vec3Tuple = anchorSpot('wardrobe');
 const WARDROBE_RADIUS = 0.3;
+/** P3-018: Denki's workshop: in front of his bench in the east room (den anchor `denki_bench`, facing the bench). */
+export const WORKSHOP_SPOT: Vec3Tuple = anchorSpot('denki_bench');
+const WORKSHOP_RADIUS = 0.3;
+/** P3-018: Denki's line over the workshop (CH2.json; shown until every upgrade of the gadgets Haru owns is built). */
+const DENKI_WORKSHOP_LINE = 'CH2_den_denki';
 
 /** Obaa Miso's line over the shop after a cosmetic is bought (the visit lines are denHubLogic `misoShopLines`). */
 const MISO_SHOP_BOUGHT = 'CH1_den_miso_shop_4';
@@ -173,6 +180,9 @@ export class DenHub {
   private readonly firedEvents: Array<{ event: string; dialogue: string; t: number }> = [];
   /** P2-153: a cosmetic was bought on this visit (the wardrobe nudge then comes before Ginko's job). */
   private boughtThisVisit = false;
+  /** P3-018: Denki's workshop at his bench, and the upgrades built this session (debug `ui('den').workshop.built`). */
+  readonly workshop: WorkshopPage;
+  private readonly upgradesBuilt: Array<{ id: string; spent: number; used: string[]; cheese: number; sfx: string }> = [];
   /** The shop or wardrobe camera in use (debug), or null. */
   private preview: { pose: ShotPose; yaw: number; index: number } | null = null;
 
@@ -221,6 +231,22 @@ export class DenHub {
       onEquip: (slot, item) => void this.wear(slot, item),
       onDone: () => this.closeWardrobe(),
     });
+    this.workshop = createWorkshopPage(host.uiRoot, {
+      input: host.input,
+      portraitUrl: () => host.portraitUrl('denki'),
+      imageUrl: (id) => host.imageUrl(id),
+      cheese: () => host.save.get().cheese,
+      parts: () => heldParts(host.save.get()),
+      gadgets: () => workshopGadgets(host.save.get()),
+      line: () => {
+        const s = host.save.get();
+        const open = workshopGadgets(s).some((g) => g.upgrades.some((u) => u.state !== 'built'));
+        return open ? (this.lineTexts.get(DENKI_WORKSHOP_LINE) ?? null) : null;
+      },
+      onUpgrade: (id) => void this.upgrade(id),
+      onEquip: (id) => void this.equipGadget(id),
+      onLeave: () => this.closeWorkshop(),
+    });
     // Any other region load (a mission start, a debug load, a walk through a link) ends the hub.
     host.bus.on('region:loaded', () => {
       if (!this.loading) this.exit();
@@ -236,7 +262,7 @@ export class DenHub {
 
   /** A hub menu is open (Ginko's card, the stove's dish picker, the shop or the wardrobe): the game is paused under it. */
   get cardVisible(): boolean {
-    return this.card.visible || this.picker.visible || this.shop.visible || this.wardrobe.visible;
+    return this.card.visible || this.picker.visible || this.shop.visible || this.wardrobe.visible || this.workshop.visible;
   }
 
   /** Escape, B or Start over a hub menu: one page back on the card, or closes the picker, the shop or the wardrobe. */
@@ -244,6 +270,7 @@ export class DenHub {
     if (this.picker.visible) this.picker.back();
     else if (this.shop.visible) this.shop.back();
     else if (this.wardrobe.visible) this.wardrobe.back();
+    else if (this.workshop.visible) this.workshop.back();
     else if (this.card.visible) this.card.back();
   }
 
@@ -253,6 +280,7 @@ export class DenHub {
     this.picker.shell.tick();
     this.shop.shell.tick();
     this.wardrobe.shell.tick();
+    this.workshop.shell.tick();
   }
 
   /** Loads the den hub (from the results' Back to den or the title's Continue). */
@@ -277,6 +305,7 @@ export class DenHub {
     if (this.picker.visible) this.closePicker();
     if (this.shop.visible) this.closeShop();
     if (this.wardrobe.visible) this.closeWardrobe();
+    if (this.workshop.visible) this.closeWorkshop();
     this.releaseCamera();
     for (const r of this.removers.splice(0)) r();
     for (const c of this.clan.splice(0)) c.dispose();
@@ -402,6 +431,7 @@ export class DenHub {
       talks: this.talks.slice(-12),
       stove: { spot: STOVE_SPOT, radius: STOVE_RADIUS, picker: this.picker.describe(), cooking: this.cooking, lastCook: this.lastCook, dishes: stoveDishes(s), pantry: { ...s.ingredients }, buff: s.buff, tipsSeen: [...s.tipsSeen] },
       shop: { spot: SHOP_SPOT, radius: SHOP_RADIUS, page: this.shop.describe(), purchases: this.purchases.slice(-12), owned: [...s.cosmetics.owned] },
+      workshop: { spot: WORKSHOP_SPOT, radius: WORKSHOP_RADIUS, open: workshopOpen(s), page: this.workshop.describe(), built: this.upgradesBuilt.slice(-12), parts: { ...s.parts }, gadgets: { owned: [...s.gadgets.owned], equipped: s.gadgets.equipped, upgrades: { ...s.gadgets.upgrades } }, preview: this.preview },
       wardrobe: { spot: WARDROBE_SPOT, radius: WARDROBE_RADIUS, page: this.wardrobe.describe(), slots: wardrobeSlots(s).map((w) => ({ slot: w.slot, equipped: w.equipped, options: w.options.map((o) => o.item) })), equipped: { ...s.cosmetics.equipped }, preview: this.preview },
       // P2-153: the wardrobe nudge (null when off) and the owned wearables not seen in the wardrobe yet.
       wardrobeNudge: this.wardrobeNudge(),
@@ -414,13 +444,14 @@ export class DenHub {
     // P2-027: the shop's and the wardrobe's lines load on the side (the pages show them once they are in).
     if (this.host.lineText) {
       const chapterShop = DEN_CHAPTER_LINES.filter((l) => l.kind === 'shop').map((l) => l.dialogue);
-      for (const id of [...chapterShop, ...MISO_SHOP_LINES, MISO_SHOP_BOUGHT, HARU_WARDROBE_LINE, HARU_SUNGLASSES_LINE]) {
+      for (const id of [...chapterShop, ...MISO_SHOP_LINES, MISO_SHOP_BOUGHT, HARU_WARDROBE_LINE, HARU_SUNGLASSES_LINE, DENKI_WORKSHOP_LINE]) {
         if (this.lineTexts.has(id)) continue;
         this.lineTexts.set(id, null);
         void this.host.lineText(id).then((t) => {
           this.lineTexts.set(id, t);
           if (this.shop.visible) this.shop.refresh();
           if (this.wardrobe.visible) this.wardrobe.refresh();
+          if (this.workshop.visible) this.workshop.refresh();
         });
       }
     }
@@ -492,6 +523,17 @@ export class DenHub {
         anyFacing: true,
         enabled: () => this.active && !this.cardVisible && this.cooking === null && !this.host.dialogue.active,
         use: () => this.openWardrobe(),
+      }),
+      // P3-018: Denki's workshop at his bench, once he has something to show (a gadget owned or a part found).
+      this.host.addInteractable({
+        id: 'hub_workshop',
+        kind: 'generic',
+        pos: WORKSHOP_SPOT,
+        radius: WORKSHOP_RADIUS,
+        prompt: 'Workshop',
+        anyFacing: true,
+        enabled: () => this.active && !this.cardVisible && this.cooking === null && !this.host.dialogue.active && workshopOpen(this.host.save.get()),
+        use: () => this.openWorkshop(),
       }),
     );
     // With the clan in view, two puddles reflecting the den still came to 1.06 M triangles on High: one reflection a frame
@@ -744,6 +786,59 @@ export class DenHub {
     });
     if (ok && item === 'sunglasses') this.wardrobeLine = HARU_SUNGLASSES_LINE;
     if (this.wardrobe.visible) this.wardrobe.refresh();
+    return ok;
+  }
+
+  /**
+   * P3-018: opens Denki's workshop (the bench's Workshop prompt; debug `ui('den', {workshop: true})`): an over the shoulder
+   * view of the bench beside the card, Denki's line, the gadgets Haru owns with their upgrades.
+   */
+  openWorkshop(): void {
+    if (!this.active || this.cardVisible || this.cooking !== null) return;
+    this.frameMenu(null, WORKSHOP_SHOT);
+    this.talks.push({ who: 'denki', dialogue: DENKI_WORKSHOP_LINE, t: this.host.now() });
+    this.host.setCardOpen(true);
+    this.workshop.show();
+  }
+
+  private closeWorkshop(): void {
+    if (!this.workshop.visible) return;
+    this.workshop.hide();
+    this.releasePreview();
+    this.host.setCardOpen(false);
+  }
+
+  /**
+   * P3-018: builds a gadget upgrade (a workshop row; debug `ui('den', {upgrade})`): only what `workshop.buildUpgrade` allows
+   * (the gadget owned, not built yet, the parts and the cheese in). Pays, uses the parts, saves it, plays the purchase
+   * jingle; the player's gadget follows the save (RegionRuntime.applyGadget: the Long line's 4 m hook range).
+   */
+  upgrade(id: string): boolean {
+    if (!this.active) return false;
+    let res: ReturnType<typeof buildUpgrade> = null;
+    this.host.save.update((d) => {
+      res = buildUpgrade(d, id);
+      if (res) Object.assign(d, res.save);
+    });
+    const r = res as ReturnType<typeof buildUpgrade>;
+    if (!r) return false;
+    this.host.sfx?.('sfx_ui_purchase');
+    this.upgradesBuilt.push({ id, spent: r.spent, used: r.used, cheese: r.save.cheese, sfx: 'sfx_ui_purchase' });
+    if (this.workshop.visible) this.workshop.refresh();
+    return true;
+  }
+
+  /** P3-018: puts an owned gadget in Haru's slot (the gadget page's row). */
+  equipGadget(id: string): boolean {
+    let ok = false;
+    this.host.save.update((d) => {
+      const g = equipGadget(d.gadgets, id);
+      if (g) {
+        d.gadgets = g;
+        ok = true;
+      }
+    });
+    if (this.workshop.visible) this.workshop.refresh();
     return ok;
   }
 

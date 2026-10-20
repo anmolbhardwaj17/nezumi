@@ -97,6 +97,7 @@ import { HazardSystem } from './hazards/hazardSystem';
 import { HazardView, hazardPin } from './hazards/hazardView';
 import type { GasCloudSpec } from '../systems/hazards';
 import { equippedGadget } from '../meta/save';
+import { hookRange } from '../meta/workshop';
 import type { SwingCord } from '../systems/swing';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
@@ -421,8 +422,11 @@ export class RegionRuntime {
   applyGadget(): void {
     const p = this.player;
     if (!p || !this.saveStore) return;
-    const id = equippedGadget(this.saveStore.get().gadgets);
-    if (p.equippedGadget !== id) p.setGadget(id);
+    const sv = this.saveStore.get();
+    const id = equippedGadget(sv.gadgets);
+    // P3-018: Denki's Long line upgrade reaches hooks 4 m away instead of 3.
+    const range = hookRange(sv);
+    if (p.equippedGadget !== id || p.threadRange !== range) p.setGadget(id, { hookRange: range });
   }
 
   /** Puts the equipped cosmetics from the save on the player's rat (`ratModel.setCosmetic`). */

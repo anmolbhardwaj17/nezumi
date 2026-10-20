@@ -50,12 +50,13 @@
     {"id": "magnet_charm", "name": "Magnet Charm", "desc": "Pull small metal items (keys, coins, pins) from a short distance.", "unlock": "M35"}
   ],
   "gadget_upgrades": [
-    {"id": "thread_line_long", "gadget": "thread_line", "name": "Longer line", "cost": 60, "parts": ["wire_coil"]},
+    {"id": "thread_line_long", "gadget": "thread_line", "name": "Long line", "cost": 30, "parts": ["spring", "led_bead", "wire_coil"], "effect": {"hook_range": 4}, "desc": "More line on the reel: hooks reach 4 m instead of 3 m."},
     {"id": "pepper_pellet_3", "gadget": "pepper_pellet", "name": "Third pellet", "cost": 50, "parts": ["spring"]},
     {"id": "shield_parry", "gadget": "bottlecap_shield", "name": "Wider parry window", "cost": 80, "parts": ["spring", "magnet"]},
     {"id": "magnet_strong", "gadget": "magnet_charm", "name": "Stronger pull", "cost": 70, "parts": ["magnet"]}
   ],
   "parts": ["spring", "led_bead", "magnet", "wire_coil"],
+  "part_names": {"spring": "Spring", "led_bead": "LED bead", "magnet": "Magnet", "wire_coil": "Wire coil"},
   "cosmetics": [
     {"id": "sunglasses", "name": "Sunglasses", "slot": "eyes", "cost": 30, "unlock": "M04"},
     {"id": "gold_chain", "name": "Gold Chain", "slot": "neck", "cost": 0, "unlock": "M10", "reward_only": true},

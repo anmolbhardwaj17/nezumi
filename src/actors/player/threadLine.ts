@@ -41,10 +41,10 @@ export const hookLength = (dist: number): number => Math.min(T.lenMax, Math.max(
 
 /**
  * The hook the gadget would fire at from the paws at `paws` with the rat facing `facing` (rad, 0 faces +z): within
- * reach, over the paws, in front (or nearly overhead), the rat on the side the hook faces, and a clear line to it. The
+ * reach (the hook's own, else `range`: `MOVE.thread.range`, 4 m with Denki's Long line, P3-018), over the paws, in front (or nearly overhead), the rat on the side the hook faces, and a clear line to it. The
  * closest one most in front wins; the clear line (a ray) is only tested for the candidates in that order.
  */
-export function selectHook(hooks: readonly HookPoint[], paws: Vec3Tuple, facing: number, clear: ClearFn): HookAim | null {
+export function selectHook(hooks: readonly HookPoint[], paws: Vec3Tuple, facing: number, clear: ClearFn, range: number = T.range): HookAim | null {
   const fx = Math.sin(facing);
   const fz = Math.cos(facing);
   const cosFront = Math.cos(T.front);
@@ -54,7 +54,7 @@ export function selectHook(hooks: readonly HookPoint[], paws: Vec3Tuple, facing:
     const dy = h.point[1] - paws[1];
     const dz = h.point[2] - paws[2];
     const dist = Math.hypot(dx, dy, dz);
-    if (dist > (h.reach ?? T.range) + 1e-9 || dy < T.minAbove) continue;
+    if (dist > (h.reach ?? range) + 1e-9 || dy < T.minAbove) continue;
     const dh = Math.hypot(dx, dz);
     let along = 1;
     if (dh > T.overhead) {
