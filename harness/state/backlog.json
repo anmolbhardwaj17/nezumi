@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T23:30:46.378Z",
+  "updated": "2026-10-20T23:40:38.627Z",
   "phases": [
     {
       "id": "P0",
@@ -8855,7 +8855,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Plan refs: 'task #6' in the desc is P3-008 (scheduled noise windows).",
@@ -8863,7 +8863,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 200,
-      "started": "2026-10-20T22:41:08.543Z"
+      "started": "2026-10-20T22:41:08.543Z",
+      "done": "2026-10-20T23:40:38.606Z",
+      "summary": "Gadoshita west: brick arches and steel girders under the tracks, lanterns on wires, yakitori grill and charcoal box (heat and smoke), crates, izakaya counter and noren, two ambient seated salarymen, track pillar, scheduled trains with shake and a floor light band, closed east arch, west_arch linked to shotengai.east_exit, floor-only ratNav. Route A quiet (crates, lantern wire, noren rod), route B loud (conduit pole, metal girder, cord swing). Verifier PASS on 363ddb5: both routes input only (B swing pumped 3.57 s, 65 deg, landed on the counter), reach rule test, 10 route shots and 9 views read with lightcheck 0 FAIL, anchors and leaks ok, shotengai routes and look ok, quick ok, 2733 tests.",
+      "commit": "363ddb5"
     },
     {
       "id": "P3-027",
@@ -8887,7 +8890,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P3-026: bake, grade, ambience beds (sizzle, chatter), wind on lanterns and noren, reactive clutter, puddles by the west arch, camera shake in the train window. Smoke puffs overlap the rat in the girder view and route B shot 3 and still draw as cartoon puffs (P3-007 hazardView look). Noren are flat indigo boxes with no folds; the deck ceiling is mostly black."
+        "From P3-026: bake, grade, ambience beds (sizzle, chatter), wind on lanterns and noren, reactive clutter, puddles by the west arch, camera shake in the train window. Smoke puffs overlap the rat in the girder view and route B shot 3 and still draw as cartoon puffs (P3-007 hazardView look). Noren are flat indigo boxes with no folds; the deck ceiling is mostly black.",
+        "From P3-026 verifier: grill smoke reads as soft beige hand-shaped blobs (gd_view_grill_smoke, charcoal_box); the upper lane is very dark in gd_view_lantern_wire and girder; foreground lantern or sign clutter overlaps the rat in gd_view_girder."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 210
@@ -9015,8 +9019,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Plan refs: 'task #30' in the desc is P3-032 (the M16 den ending).",
         "From P3-016: pre-build the 4 pup looks at region load (each look builds once, about 0.4 s). The guard's escort_spotted also fires for pups; M16 may want its own pup-spotted event.",
@@ -9025,7 +9029,8 @@
         "From P3-029: spawn the exterminators on back_alley PEST_LANES with work 'bait' at the bait_* spots; pups at pup_nest_1..4. M16 content shows on every present dusk alley, so M27 (dusk) gets the van too: add a mission flag if it must not."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 270
+      "order": 270,
+      "started": "2026-10-20T23:30:59.582Z"
     },
     {
       "id": "P3-032",
