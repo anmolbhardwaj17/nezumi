@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-20T06:55:51.395Z",
+  "updated": "2026-10-20T07:14:39.992Z",
   "phases": [
     {
       "id": "P0",
@@ -3101,7 +3101,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too.",
@@ -3110,7 +3110,10 @@
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 180,
-      "started": "2026-10-20T06:06:01.834Z"
+      "started": "2026-10-20T06:06:01.834Z",
+      "done": "2026-10-20T07:14:39.965Z",
+      "summary": "Swing mode on BuiltRegion.swingCords (grab in air within 0.08 m, pump, decay, climb 0.4 m/s, release with +1 m/s up and double jump restored), verlet cord view bending at the paws, cord creak 0.5 m, run-time cords via addSwingCord and hangOnCord, move_course cord station. Verifier PASS on 6006dbb: move_feel ok with 7 cord rows enforced (arc 65.1 at 3 s, decay 19.7, release land 1.55 m, climb 0.40), all 288 earlier rows unchanged; 11 pendulum tests; move_seq_swing and swing_close frames read; hard land seqs, M01 and M04 ok; quick ok, 2516 tests.",
+      "commit": "46982be"
     },
     {
       "id": "P2-064",
@@ -4051,7 +4054,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P3-002 verifier: in the side view the wall_kick pose reads as a flat leap; make the legs against the wall readable (seq_wall_kick_side_1, _2)."
+        "From P3-002 verifier: in the side view the wall_kick pose reads as a flat leap; make the legs against the wall readable (seq_wall_kick_side_1, _2).",
+        "From P2-063 verifier: during a cord swing the follow camera looks along the swing plane, so the rat comes toward the lens at the back peak; nudge the camera sideways while swinging. The cord passes near the snout for a frame during the 0.1 s catch; clear it. A hand playtest of a follow-camera swing is still due."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -8624,11 +8628,12 @@
       "agent": "builder",
       "priority": 3,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 30
+      "order": 30,
+      "started": "2026-10-20T06:55:58.158Z"
     },
     {
       "id": "P3-022",
