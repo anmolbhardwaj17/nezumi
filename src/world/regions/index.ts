@@ -19,6 +19,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   storm_drains: () => import('./storm_drains').then((m) => m.stormDrains),
   // P3-024: the Golden Dragon pachinko parlour (Chapter 2: M11, M20).
   pachinko: () => import('./pachinko').then((m) => m.pachinko),
+  // P3-026: under the tracks, the west part (Chapter 2: M17).
+  gadoshita: () => import('./gadoshita').then((m) => m.gadoshita),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),

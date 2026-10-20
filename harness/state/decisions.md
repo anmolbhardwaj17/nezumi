@@ -1074,3 +1074,9 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - 2026-10-21 P3-029: BuiltRegion.stealthLights for stealth-only sources (the van beam). Why: no three light means no recompile and no draw cost; a card does the look.
 
 - 2026-10-21 P3-029: route C uses a new AC5 on the north wall and its line set at 2.8 m carrying the hooks, plus a second, sloped laundry line as the zip line. Why: the existing line is level (a zip needs 5 degrees or more) and route A walks it as a balance line.
+
+- 2026-10-21 P3-026: the gadoshita drunk bench carries two seated ambient salarymen (customer variant, HumanSpawn.ambient plus seat), not seated guards with low sight. Why: M17 is a rival chase, so set dressing must never catch or bark.
+
+- 2026-10-21 P3-026: the train's light band runs along the lane floor under a 0.3 m gap between the two track decks. Why: the side walls are open arches, so a wall card would float in the arch mouths.
+
+- 2026-10-21 P3-026: gadoshita is indoor (no rain under the deck), env lantern, exposureBoost 2.5, 10 point lights, no bake yet. Why: readable now; bake, grade and ambience belong to P3-027.

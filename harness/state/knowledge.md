@@ -89,6 +89,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - GPU texture count leak checks: anything made lazily on a timing-dependent event (the grade ~snapshot LUT on a fade cut short) moves info.memory.textures mid-check; create and upload it up front (GradeRuntime.prepare). P3-040.
 - three ignores dispose() on render target textures (no __webglInit), so deepDispose disposing the shared PMREM env does nothing; it shows as DISPOSED PMREM in gpuTextures, filter it out.
 - Dusk gem ambient is about 0.28 (0.18 hemisphere + 0.10 key; ambientScale scales only the hemisphere), so an open dusk floor reads Dim unless the region sets ambientScale. BuiltRegion.stealthLights are stealth-only LightSources (no three light); the M16 van beam follows LightMotionSet.sweepNow.
+- A dark cloth or paint panel facing a close point light reads pale grey or lavender under the 'lantern' env at exposure 2.5: environment sheen, not albedo. Set material.envMapIntensity about 0.1 (the noren).
+- Hazard smoke thickness grows with the ellipsoid's radii, so a big volume draws as an opaque puff. Use narrow plumes about 0.5 x 0.75 x 0.35 m, two if needed.
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -107,6 +109,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Pachinko: `region('pachinkoLamps')` gives each lamp group level. Pole grabs from a top need a sneak approach (a goto overshoot slides past a 2 cm conduit). Every PACHINKO_ANCHORS entry must stand on a floor (pachinko.test): a spot under a seat is a built anchor outside it (`m11_bagman_chair`). The desk's cigarette box is a batch prop: moving it changes the bake hash (rebake).
 - move_course is capped at 12 lamps (move_course.test.ts). The sparring corner has none of its own and is lit by the south lamp at (3.4, -4.6).
 - Back alley Chapter 2 (P3-029): route C (M18) is AC4 > hook_ac_s (pump 2 s, jump at the far peak) > AC5 > laundry_zip > crates. M16 content builds only at dusk present (m16). The van is its own group (it turns: never a bake occluder). After moving alley geometry, rebake night AND dusk.
+- Gadoshita (P3-026): routes are ROUTES in layout.ts. A: crate stair (five 0.31 m columns) > lantern_wire (cloth) > noren_rod (wood) > counter. B: pillar_conduit > steel_girder (metal) > deck A > sprint jump into lantern_cord > pump 2 s > release at the forward peak, lands about 2.1 m past the pivot on the counter. Two balance lines meeting end to end hand over with no platform between them.
 
 ## Humans, AI and stealth
 - Human rig: humans face +z; leg 0.805 m, IK clamps silently (`ankleOf`, `wristOf`). The animator reuses one pose object: never `+=`. `loft` levels strictly monotone in y. Triangle budget 25k is tight (officer 24.7k, sweeper 24.8k): hat wearers `hair({n: 24})`, check human_lab. `headScale`/`stoop` change height (tests 1.70 / 1.78 m within 1.2 cm). A transparent additive group in a SkinnedMesh draws in shadow: own mesh, castShadow false. (detail: knowledge_archive.md ai-human-rig)
@@ -159,6 +162,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - items.json shop_ingredients rows may carry `after` (a mission that must be done too).
 - Autopilot timed presses (P3-039): the bot sets input once a frame, so a release then a press costs 2 frames; on a loaded page at scale 1 that is 12+ steps. Steps timed to a few fixed steps should wait on frames(1) and use FramePace (pace.ts) to keep about 2 steps a frame. Use when(test, steps) for a branch, never optionally([waitUntil(.., {timeout: 0.2}), ..]) (it logs 'try 1 failed').
 - A Weighty rat that turns while moving swings wide: the bot should stop and turn on the spot before walking onto a balance line from a small crate.
+- Steering a route script into a pole: steer at the pole's point every frame. A single camera-relative move() while a Weighty rat is still turning swings it past the conduit with no grab.
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.

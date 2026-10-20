@@ -12774,6 +12774,136 @@
     }
    ],
    "_note": "P3-014 leak check: combat_lab (crates, the holed partition, lamps, decals, ceiling) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "gadoshita_route_a",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "gadoshita",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'gadoshita'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__gdRoute = 'A'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/gadoshita_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-026 route A 'crates, lantern wire and noren rod' (quiet, hidden in the grill smoke, slow) with real input only: west_arch > along the lane to the beer crates > five single jumps up the crate stair > the lantern wire (balance, cloth) east through the grill smoke and up to the noren rod > the rod (balance, wood) over the counter's front > a drop off its end onto the izakaya counter end (izakaya_counter). FAILS when it does not reach izakaya_counter, a jump does not land on its crate, there is no balance on both lines, or the rat touches the floor after the stair. Shots gd_route_a_1 to _4 (rat height)."
+  },
+  {
+   "name": "gadoshita_route_b",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "gadoshita",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'gadoshita'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__gdRoute = 'B'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/gadoshita_routes.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-026 route B 'pillar, girder and lantern cord' (fast, loud) with real input only: west_arch > along the lane to track_pillar > up its conduit (pole) and the mantle onto the pillar's seat > a sprint along the steel girder (balance line, metal) to deck A > a jump into the lantern cord, pumped and let go at the forward peak over the 2 m gap (the cord swing, P2-063: the summary quotes the swing: grab, pump time, release angle) > down onto the izakaya counter > izakaya_counter. FAILS when it does not reach izakaya_counter, there is no climb, no balance on the girder, no swing grab or swing jump, or the rat touches the floor after the climb. Shots gd_route_b_1 to _5 (rat height)."
+  },
+  {
+   "name": "gadoshita_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "gadoshita",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'gadoshita'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/gadoshita_views.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P3-026: under the tracks at night, 8 rat height views with the real follow camera (gd_view_west_arch, gd_view_grill_smoke, gd_view_charcoal_box, gd_view_crates, gd_view_lantern_wire, gd_view_girder, gd_view_izakaya_counter, gd_view_east_arch) and one during a train window (gd_view_train_window: the lit windows' band on the floor). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat in a floor view, a listed anchor is missing, the lane is masked out of a train window or not masked in one."
+  },
+  {
+   "name": "region_leak_gadoshita",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['gadoshita', 'test_course'], cycles: 4, variant: { time: 'night', weather: 'clear' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-026 leak check: under the tracks (walls with arches, deck, girders, the stalls, the lanterns, the signs, the prop batch, the shakeable bottles, the light band, the hazard views) loaded and disposed with exact geometry, texture, program and collider counts."
   }
  ]
 }
