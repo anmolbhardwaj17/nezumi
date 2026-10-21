@@ -19,6 +19,11 @@ export interface BoxColliderDesc {
   tag?: string;
   /** What the top of it is made of, for footstep noise. Default concrete. */
   surface?: Surface;
+  /**
+   * P4-004 wet tiles (GAME.md "Chapter 3 systems"): a surface modifier, not a new surface. A wet floor (bath tiles, a mopped
+   * floor) has grip x0.35, slips at a gallop stop or a sharp turn, slides a landing on and its steps sound like water.
+   */
+  wet?: boolean;
 }
 
 export interface CylinderColliderDesc {
@@ -34,6 +39,7 @@ export interface CylinderColliderDesc {
   friction?: number;
   tag?: string;
   surface?: Surface;
+  wet?: boolean;
 }
 
 /** Convex hull of world space points (flat x, y, z list): buckets, bags, bowls. One solid convex piece. */
@@ -46,6 +52,7 @@ export interface ConvexColliderDesc {
   friction?: number;
   tag?: string;
   surface?: Surface;
+  wet?: boolean;
 }
 
 /** Triangle mesh of world space geometry (static only): umbrella canopy, anything hollow or concave. */
@@ -60,6 +67,7 @@ export interface TrimeshColliderDesc {
   friction?: number;
   tag?: string;
   surface?: Surface;
+  wet?: boolean;
 }
 
 export type ColliderDesc = BoxColliderDesc | CylinderColliderDesc | ConvexColliderDesc | TrimeshColliderDesc;

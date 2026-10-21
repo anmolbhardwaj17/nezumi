@@ -1130,6 +1130,9 @@ export class RegionRuntime {
       screenY: scr && scr.visible && scr.h > 0 ? (scr.y0 + scr.y1) / 2 / scr.h : null,
       flip: snap.flipping,
       stun: snap.stun,
+      slip: snap.slip,
+      wet: snap.wet,
+      landSlide: snap.landSlide,
       spine: p.spineFlexDeg(),
       speedFx: snap.speedFx,
       clip: snap.landClip,
@@ -3393,6 +3396,11 @@ export class RegionRuntime {
       if (typeof a['remove'] === 'string') h.removeGas(a['remove']);
       if (a['clear'] === true) for (const c of [...h.clouds]) h.removeGas(c.id);
       if (typeof a['smoke'] === 'boolean') h.smokeOn = a['smoke'];
+      // P4-004 steam staging: `{steam: 'thick' | 'thin', id?}` moves the region clock to the middle of that phase of steam
+      // volume `id` (or the first), `{steamClock: s}` sets the clock, `{steamHold: true|false}` holds it (stills).
+      if (a['steam'] === 'thick' || a['steam'] === 'thin') h.seekSteam(a['steam'], typeof a['id'] === 'string' ? a['id'] : undefined);
+      if (typeof a['steamClock'] === 'number') h.clock = a['steamClock'];
+      if (typeof a['steamHold'] === 'boolean') h.steamHold = a['steamHold'];
       if (typeof a['draw'] === 'boolean') hazardPin.on = a['draw'];
       return { region: this.regionId, ...h.info(), ...(spawned ? { spawned } : {}), view: this.hazardView ? { ...this.hazardView.drawn, on: hazardPin.on } : null };
     }

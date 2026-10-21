@@ -1547,6 +1547,87 @@ await measure('slide', async () => {
   det[DEFAULT_PRESET].rows = rows(V);
 });
 
+// ---- Wet tiles (P4-004, GAME.md "Chapter 3 systems": Wet tiles): the move_course wet lane (`s_wet_lane`, facing east down
+// 5.9 m of wet bath tile, a `wet: true` floor collider) and its 0.4 m landing block at the east end (`s_wet_drop`, facing
+// west onto the lane). Every move is debug input at fixed sim times; the slip and the floor come from the probe's samples
+// (`slip`, `wet`, `landSlide`), the splash from its noises (kind skid on surface water). Built on Weighty (the default).
+const WET_TURN = { sharp: 150, soft: 60 };
+async function wetRows(O, det) {
+  const slips = (r) => {
+    const out = [];
+    let cur = null;
+    for (const x of r.samples) {
+      if (x.slip > 0 && !cur) cur = { from: x.t - DT, to: null };
+      if (!(x.slip > 0) && cur) {
+        cur.to = x.t - DT;
+        out.push(cur);
+        cur = null;
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  };
+  const splashes = (r) => r.noises.filter((e) => e.kind === 'skid' && e.surface === 'water');
+  // Walk 1.6 s, let go: the stop distance, no slip.
+  const w = await run('s_wet_lane', [ev(0, fwd()), ev(1.6, stop())], 2.8, { camera: false });
+  O.wet_walk_stop = w.summary.stopDistance;
+  O.wet_walk_no_slip = slips(w).length === 0;
+  const onWet = w.samples.filter((x) => x.mode === 'ground').every((x) => x.wet === true);
+  // Gallop 1.6 s, let go: it slips (0.5 s, a 1.2 m splash) and stops 0.9 to 1.3 m on.
+  const g = await run('s_wet_lane', [ev(0, sprintFwd()), ev(1.6, both(stop(), () => D.input('sprint', false)))], 3.4, { rest: true, camera: false });
+  O.wet_sprint_stop = g.summary.stopDistance;
+  const gs = slips(g);
+  O.wet_slip_time = gs.length === 1 && gs[0].to !== null ? gs[0].to - gs[0].from : null;
+  const sp = splashes(g);
+  O.wet_slip_noise = sp.length === 1 ? sp[0].radius : null;
+  // Sneak 1.4 s, let go: within 0.08 m, never a slip.
+  const sn = await run('s_wet_lane', [ev(0, both(() => D.input('sneak', true), fwd())), ev(1.4, stop())], 2.0, { camera: false });
+  O.wet_sneak_stop = sn.summary.stopDistance;
+  O.wet_sneak_safe = slips(sn).length === 0 && splashes(sn).length === 0;
+  // A turn at a gallop: the stick 150 degrees off the heading slips; 60 degrees does not.
+  const turnRun = async (deg) => {
+    const a = (deg * Math.PI) / 180;
+    return run('s_wet_lane', [ev(0, sprintFwd()), ev(1.0, () => D.input('move', stickToward([Math.cos(a), Math.sin(a)])))], 1.8, { rest: true, camera: false });
+  };
+  const sharp = await turnRun(WET_TURN.sharp);
+  const soft = await turnRun(WET_TURN.soft);
+  const sharpSpeed = (sharp.samples.find((x) => x.t >= sharp.t0 + 1.0 - 1e-6) || {}).speed;
+  O.wet_turn_slip = slips(sharp).length >= 1 && slips(soft).length === 0 && sharpSpeed >= 1.6;
+  // Walked off the 0.4 m block onto the lane, the stick let go on the landing: the slide on (feet from the touch down to the stop).
+  let landed = null;
+  const ld = await stepRun('s_wet_drop', (p, t) => {
+    if (landed === null && t > 0.1 && p.grounded && p.pos[1] < 0.05) {
+      landed = t;
+      D.input('move', [0, 0]);
+    } else if (landed === null) D.input('move', [0, 1]);
+    return landed !== null && t > landed + 1.2;
+  }, 3.0, { camera: false });
+  const lm = ld.modes.find((m) => m.from === 'air' && /^land/.test(m.reason) && m.t > ld.t0 + 0.05);
+  const lAt = lm ? ld.samples.find((x) => x.t >= lm.t - 1e-6) : null;
+  const lEnd = ld.samples[ld.samples.length - 1];
+  O.wet_land_slide = lAt && lEnd ? Math.hypot(lEnd.feet[0] - lAt.feet[0], lEnd.feet[2] - lAt.feet[2]) : null;
+  // Steps on wet tile: the walk's median step noise over the run lane's (dry tile) on the same walk.
+  const dry = await run('s_run_lane', [ev(0, fwd()), ev(1.6, stop())], 2.0, { camera: false });
+  const wm = w.summary.noise.step ? w.summary.noise.step.median : null;
+  const dm = dry.summary.noise.step ? dry.summary.noise.step.median : null;
+  O.wet_step_noise = wm && dm ? wm / dm : null;
+  det.lane = {
+    onWet,
+    walk: { top: r4(w.summary.topSpeed), stop: r4(O.wet_walk_stop), stopTime: r4(w.summary.stopTime) },
+    sprint: { top: r4(g.summary.topSpeed), stop: r4(O.wet_sprint_stop), stopTime: r4(g.summary.stopTime), slips: gs.map((x) => [r4(x.from - g.t0), x.to === null ? null : r4(x.to - g.t0)]), splash: sp.map((e) => [r4(e.t - g.t0), r4(e.radius)]) },
+    sneak: { stop: r4(O.wet_sneak_stop) },
+    turn: { sharp: { deg: WET_TURN.sharp, speed: r4(sharpSpeed), slips: slips(sharp).length }, soft: { deg: WET_TURN.soft, slips: slips(soft).length } },
+    land: { at: lAt ? lAt.feet.map(r4) : null, end: lEnd ? lEnd.feet.map(r4) : null, slide: r4(O.wet_land_slide), fall: lm ? lm.reason : null },
+    steps: { wet: r4(wm), dry: r4(dm) },
+  };
+}
+const WET_KEYS = ['wet_walk_stop', 'wet_walk_no_slip', 'wet_sprint_stop', 'wet_slip_time', 'wet_slip_noise', 'wet_sneak_stop', 'wet_sneak_safe', 'wet_turn_slip', 'wet_land_slide', 'wet_step_noise'];
+await measure('wet', async () => {
+  const det = (detail.wet = { [DEFAULT_PRESET]: {} });
+  await wetRows(V, det[DEFAULT_PRESET]);
+  det[DEFAULT_PRESET].rows = Object.fromEntries(WET_KEYS.map((k) => [k, typeof V[k] === 'number' ? r4(V[k]) : V[k]]));
+});
+
 // ---- Combat (P3-013, GAME.md "Chapter 2 systems" Dodge, Bite, Lunge; TECH.md "Combat"): the sparring corner on the
 // open south east floor: open floor facing west (`s_spar_open`), the sack 0.2 m ahead (`s_spar`), 1.3 m ahead
 // (`s_spar_lunge`), 2.45 m ahead (`s_spar_run`). Every press is debug input; the act and the sack's hits come from the

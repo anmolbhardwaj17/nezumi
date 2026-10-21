@@ -60,12 +60,15 @@ export class PlayerFoley {
     return this.env?.muted?.() === true;
   }
 
-  /** The foley surface at a world point over a floor of `under` (a foley spot wins over the bare floor; wet near the floor). */
-  surfaceAt(x: number, y: number, z: number, under: Surface): FoleySurface {
+  /**
+   * The foley surface at a world point over a floor of `under` (a foley spot wins over the bare floor; wet near the floor in
+   * rain, or `wetFloor`: P4-004, a wet tile collider, wet at any height).
+   */
+  surfaceAt(x: number, y: number, z: number, under: Surface, wetFloor = false): FoleySurface {
     const env = this.env;
     const spot = spotAt(env?.spots, x, z, under);
     if (spot) return spot.surface;
-    const wet = !!env && Math.abs(y - env.groundY) <= WET_FLOOR_BAND && env.wet();
+    const wet = wetFloor || (!!env && Math.abs(y - env.groundY) <= WET_FLOOR_BAND && env.wet());
     return foleySurface(under, wet);
   }
 

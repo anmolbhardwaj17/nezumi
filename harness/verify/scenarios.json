@@ -13856,6 +13856,155 @@
     }
    ],
    "_note": "P4-008 leak check with Shiro (the standing rig's skinned SDF model with its collar, the kinematic body, the cat nav) in shiro_lab"
+  },
+  {
+   "name": "steam_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/steam_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-004 input only (staging: region('aiSpawn') puts the booth guard at steam_guard, respawn at s_steam_booth, region('hazards', {steam: 'thick'|'thin'}) seeks the steam's phase, {smoke: false} for the clear air walk): move_course steam booth, a night cook 2.55 m east of the duckboard facing west. A: at the thick phase a 3 s walk along the duckboard is seen only through the steam (reason smoke, every step at 0.3 of the clear rate) and his meter stays under suspicious; B: the same walk in clear air (the steam off) takes him past suspicious; C: the thinned out steam hides nothing (sight factor 1). Detection numbers in summary. Stills steam_lab_thick, _thin, _clear (from beside the guard), steam_lab_rat (low across the duckboard)."
+  },
+  {
+   "name": "slow_gnaw_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/slow_gnaw_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-004 input only (staging: respawn at s_gnaw and s_gnaw_b, a fake Xbox pad through the real GamepadDevice): move_course gnaw plank, two delicate pages. The Gnaw prompt with the F key cap and the two bar meter; tapping the one gnaw key (0.3 s on, 0.4 s off) finishes page_a whole (gnaw:done torn false, no gnaw:torn, the tear meter never near full); with the pad the prompt shows Y and holding Y tears page_b about 2 s in (gnaw:torn, then gnaw:done torn true: it still completes). Events in summary. Stills slow_gnaw_meter_tap, slow_gnaw_meter_hot (the tear meter near full at the prompt), slow_gnaw_meter_pad, slow_gnaw_whole, slow_gnaw_torn."
+  },
+  {
+   "name": "move_seq_wet_slip",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "wet_slip",
+     "station": "wet_lane",
+     "frames": 6,
+     "every": 120,
+     "start": 1450,
+     "poses": [
+      "close_side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 1400,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      },
+      {
+       "at": 1400,
+       "input": "sprint",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P4-004 wet tile slip on Weighty at the move_course wet lane: a 1.4 s gallop east, then the stick let go: the gallop stop slips. 6 frames every 120 ms of sim from 1.45 s (seq_wet_slip_<pose>_<n>, poses wet_lane_close_side and _close_three_quarter): 1 to 4 the 0.5 s slip (front paws skating out ahead, hind legs splayed, belly low, the hind end swinging, tail up), 5 and 6 the legs gathered under it as the slide dies. Nothing through the tile, no paw under the floor."
   }
  ]
 }

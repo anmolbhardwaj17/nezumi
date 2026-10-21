@@ -102,8 +102,12 @@ export interface GameEvents {
   'item:pickup': { id: string; itemId?: string; bulky: boolean };
   'item:drop': { id: string; pos: Vec3Tuple };
   'item:deliver': { id: string; at: string };
-  'gnaw:progress': { id: string; progress: number };
-  'gnaw:done': { id: string };
+  /** `tear`: P4-004, a delicate gnawable's tear meter (0 to 1). */
+  'gnaw:progress': { id: string; progress: number; tear?: number };
+  /** `torn`: P4-004, a delicate gnawable came free torn (its tear meter filled first). */
+  'gnaw:done': { id: string; torn?: boolean };
+  /** P4-004 slow gnaw: a delicate gnawable's tear meter filled: it tore at `progress` (it still completes, `gnaw:done` follows). */
+  'gnaw:torn': { id: string; progress: number };
   /** Stamina ran out (sprint is locked until it recovers) or recovered. The HUD arc reads `PlayerSnapshot.stamina` every frame. */
   'stamina:exhausted': { exhausted: boolean };
   /** A region finished loading and is now current (its scene, physics and player exist). */
@@ -189,7 +193,8 @@ export interface GameEvents {
    */
   'world:balls': { id: string; phase: 'spill'; pos: Vec3Tuple; dir: [number, number]; count: number; how: 'tip' | 'fall' };
   /** P3-009: the rat ran over steel balls and slipped (`balls` stepped on in the window, its speed): 0.5 s, a 1.2 m noise. */
-  'player:slip': { pos: Vec3Tuple; balls: number; speed: number };
+  /** P3-009 steel balls (`balls` under the feet); P4-004 a wet floor (`wet`: a gallop stop or a sharp turn, `balls` 0). */
+  'player:slip': { pos: Vec3Tuple; balls: number; speed: number; wet?: 'stop' | 'turn' };
   /** A guard caught the rat (stomp or grab). */
   'ai:caught': { id: string; how: 'stomp' | 'grab' | 'pounce' };
   /** P2-029: the escort (Kobu, `actors/ai/escort.ts`) changed state: follow, wait, freeze, hide, stuck, blocked. */

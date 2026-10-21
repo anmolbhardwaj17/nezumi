@@ -4364,6 +4364,32 @@
       ],
       "priority": 2,
       "created": "2026-10-21T16:12:04.794Z"
+    },
+    {
+      "id": "sfx_rat_slip_wet",
+      "desc": "a small rat's paws skidding out on wet bathhouse tiles: a short wet squeak of claws and a light splash, close, 0.5 s",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P4-004"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T19:25:42.396Z"
+    },
+    {
+      "id": "sfx_paper_tear",
+      "desc": "an old thin paper page tearing in a rat's teeth: a short dry rip, small and close, 0.4 s",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P4-004"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T19:25:42.430Z"
     }
   ]
 }

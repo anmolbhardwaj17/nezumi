@@ -315,6 +315,47 @@ export const SNAG = {
   ],
 } as const;
 
+/**
+ * P4-004 wet tiles (GAME.md "Chapter 3 systems"): a 5.9 m lane of wet bath tile along +x on the open floor north of the pipe
+ * balance line (`wet: true` floor colliders: grip x0.35, slips, the landing slide). The rat starts at `start` facing east
+ * (`s_wet_lane`); a 0.4 m tiled block at the east end (`drop`) is the landing slide's ledge (`s_wet_drop` on it, facing west). The
+ * start has open floor behind it (a block there swung the follow camera off the lane, `backOn`). The lane's collider top is
+ * `top` (0.5 mm over the hall floor: the ground ray meets it first).
+ */
+export const WET_LANE = { x0: -7.1, x1: -1.2, z: 9.6, halfWidth: 0.35, top: 0.0005, start: -6.55, drop: { x0: -1.55, x1: -1.2, half: 0.25, h: 0.4 } } as const;
+
+/**
+ * P4-004 steam booth (GAME.md "Chapter 3 systems": Steam cover): a tiled alcove (a back wall north, a side wall west, open to
+ * the south and east) on a slatted duckboard, a steam volume over the duckboard on a 13 s swell and thin cycle, and a
+ * vent with a wisp of steam. The guard (spawned only by the steam_lab scenario, `region('aiSpawn')` at `steam_guard`) stands
+ * `guard` facing west, so a rat walking the duckboard along `ratX` is 2.55 m from him and his eye line crosses the steam.
+ */
+export const STEAM_BOOTH = {
+  x0: -6.8,
+  x1: -5.5,
+  z0: 10.45,
+  z1: 11.85,
+  wall: 0.06,
+  h: 1.1,
+  board: 0.015,
+  ratX: -5.95,
+  walk: [10.65, 11.65] as [number, number],
+  guard: [-3.4, 0, 11.15] as Vec3,
+  volumes: [
+    // Low over the duckboard and centred on the rat's walk, so the cloud is thickest round a rat on the boards.
+    { id: 'booth_steam', pos: [-5.95, 0.24, 11.15] as Vec3, radii: [0.42, 0.38, 0.6] as Vec3 },
+  ],
+  cycle: { period: 13, offset: 0 },
+  bucket: { x: -6.55, z: 11.6, r: 0.085, h: 0.12 },
+} as const;
+
+/**
+ * P4-004 slow gnaw (GAME.md "Chapter 3 systems"): two delicate old pages on a low plank in the open south west corner, each
+ * weighted at its far end with a pebble, its near edge free to bite (`delicate` gnawables `page_a`, `page_b`). The rat
+ * starts `approach` m south of each bite point facing it (`s_gnaw`, `s_gnaw_b`).
+ */
+export const GNAW_STATION = { z: -5.0, plank: { x0: -7.55, x1: -6.15, z0: -5.06, z1: -4.78, h: 0.012 }, pages: [{ id: 'page_a', x: -7.2 }, { id: 'page_b', x: -6.5 }], page: [0.1, 0.13] as [number, number], approach: 0.1 } as const;
+
 /** The snag lane starts (P2-089): `s_snag_post`, `s_snag_shelf`, `s_snag_table`. */
 export const SNAG_ANCHORS: Record<string, CourseAnchor> = Object.fromEntries(SNAG.items.map((it) => [`s_${it.id}`, { pos: [it.x - SNAG.runup, 0, SNAG.z] as Vec3, yaw: E }]));
 
@@ -443,6 +484,10 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   // P2-061 balance wire: side on and a low front three quarter where the rat steps on and walks the first 0.5 m.
   wire_close_side: pose([BALANCE.startX + 0.36, BALANCE.wire.y + 0.08, BALANCE.wire.z - 0.52], [BALANCE.startX + 0.36, BALANCE.wire.y + 0.025, BALANCE.wire.z]),
   wire_close_three_quarter: pose([BALANCE.startX + 1.05, BALANCE.wire.y + 0.16, BALANCE.wire.z - 0.42], [BALANCE.startX + 0.3, BALANCE.wire.y + 0.025, BALANCE.wire.z]),
+  // P4-004 wet lane: close on the gallop stop's slip (the stick let go 1.4 s into a sprint from s_wet_lane: the slip runs from
+  // about x -3.6 to -2.9), side on from the north and a low three quarter from behind it.
+  wet_lane_close_side: pose([-3.25, 0.2, 10.32], [-3.25, 0.05, 9.6]),
+  wet_lane_close_three_quarter: pose([-4.05, 0.26, 10.12], [-3.15, 0.04, 9.6]),
   // P2-089 snag lane: from above and south of each obstacle, so the slide round it reads (the rat runs left to right).
   ...Object.fromEntries(SNAG.items.map((it) => [`${it.id}_close`, pose([it.x - 0.05, 0.42, SNAG.z - 0.42], [it.x, 0.02, SNAG.z])])),
 };
@@ -589,6 +634,44 @@ export const STATIONS: Station[] = [
   },
   ...PADS.list.map(pad),
   {
+    id: 'wet_lane',
+    what: 'wet tile lane 5.9 m (grip x0.35, slips)',
+    anchor: { pos: [WET_LANE.start, WET_LANE.top, WET_LANE.z], yaw: E },
+    // Side on from the north where a sprint stop slips (about 3 to 4.5 m along; the pipe balance line is on the south side),
+    // and low behind the start down the lane.
+    side: pose([-3.6, 0.42, WET_LANE.z + 1.5], [-3.6, 0.05, WET_LANE.z]),
+    three_quarter: pose([WET_LANE.start - 0.55, 0.32, WET_LANE.z - 0.6], [-4.6, 0.05, WET_LANE.z]),
+  },
+  {
+    id: 'wet_drop',
+    what: 'wet tile landing slide: walk off a 0.4 m block',
+    anchor: { pos: [(WET_LANE.drop.x0 + WET_LANE.drop.x1) / 2, WET_LANE.drop.h, WET_LANE.z], yaw: -E },
+    side: pose([-1.95, 0.4, WET_LANE.z - 1.25], [-1.95, 0.15, WET_LANE.z]),
+    three_quarter: pose([-2.7, 0.45, WET_LANE.z - 0.85], [-1.8, 0.15, WET_LANE.z]),
+  },
+  {
+    id: 'steam_booth',
+    what: 'steam booth: a guard 2.5 m off sees through x0.3 at the thick phase',
+    anchor: { pos: [STEAM_BOOTH.ratX, STEAM_BOOTH.board, STEAM_BOOTH.walk[0]], yaw: N },
+    // From beside the guard looking into the booth, and low from the south east across the duckboard.
+    side: pose([-3.2, 1.25, 11.15], [STEAM_BOOTH.ratX, 0.25, 11.15]),
+    three_quarter: pose([-4.9, 0.45, 9.95], [STEAM_BOOTH.ratX, 0.2, 11.0]),
+  },
+  {
+    id: 'gnaw',
+    what: 'slow gnaw: two delicate pages on a plank',
+    anchor: { pos: [GNAW_STATION.pages[0].x, 0, GNAW_STATION.z - GNAW_STATION.page[1] / 2 - GNAW_STATION.approach], yaw: N },
+    side: pose([GNAW_STATION.pages[0].x + 0.42, 0.16, GNAW_STATION.z - 0.2], [GNAW_STATION.pages[0].x, 0.03, GNAW_STATION.z - 0.12]),
+    three_quarter: pose([GNAW_STATION.pages[0].x - 0.3, 0.24, GNAW_STATION.z - 0.48], [GNAW_STATION.pages[0].x, 0.03, GNAW_STATION.z - 0.1]),
+  },
+  {
+    id: 'gnaw_b',
+    what: 'slow gnaw: the second page (a held gnaw tears it)',
+    anchor: { pos: [GNAW_STATION.pages[1].x, 0, GNAW_STATION.z - GNAW_STATION.page[1] / 2 - GNAW_STATION.approach], yaw: N },
+    side: pose([GNAW_STATION.pages[1].x + 0.42, 0.16, GNAW_STATION.z - 0.2], [GNAW_STATION.pages[1].x, 0.03, GNAW_STATION.z - 0.12]),
+    three_quarter: pose([GNAW_STATION.pages[1].x - 0.3, 0.24, GNAW_STATION.z - 0.48], [GNAW_STATION.pages[1].x, 0.03, GNAW_STATION.z - 0.1]),
+  },
+  {
     id: 'look_up',
     what: 'guard look up: cook spot 1.0 m from a 2.1 m shelf',
     anchor: { pos: LOOK_UP.rat, yaw: Math.PI },
@@ -631,6 +714,7 @@ export const STATION_GROUPS: Record<string, string[]> = {
   slides: ['gutter', 'rail'],
   thread_line: ['hook', 'zip'],
   sparring: ['spar', 'spar_lunge', 'spar_run', 'spar_open'],
+  chapter3: ['wet_lane', 'wet_drop', 'steam_booth', 'gnaw', 'gnaw_b'],
 };
 
 export const stationIds = (): string[] => STATIONS.map((s) => s.id);

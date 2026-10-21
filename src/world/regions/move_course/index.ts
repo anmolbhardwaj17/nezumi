@@ -49,11 +49,17 @@ import {
   REAR_CRATE,
   TIGHT,
   THREAD,
+  WET_LANE,
+  STEAM_BOOTH,
+  GNAW_STATION,
   STEP_Z,
   WIRE_BELL,
   type Vec3,
 } from './layout';
 import { TrainingDummy } from '../../../systems/fight';
+import type { Gnawable } from '../../../systems/gnaw';
+import type { SmokeVolume } from '../../../systems/hazards';
+import type { SteamEmitter } from '../../prefabs/steam';
 
 /**
  * move_course (debug region, not story): the movement test hall of TECH.md "Movement feel". Every station is plain tile
@@ -228,6 +234,10 @@ function details(b: CourseBuilder, kit: SurfaceKit): void {
     if (x > SLALOM.start[0] - 0.3 && x < (SLALOM.posts[SLALOM.posts.length - 1] as number) + 2.5 && Math.abs(z - SLALOM.z) < 0.75) return false;
     // And the snag lane (P2-089): nothing but the three obstacles on the run line.
     if (x > (SNAG.items[0].x as number) - SNAG.runup - 0.3 && x < (SNAG.items[SNAG.items.length - 1]?.x ?? 0) + 1.2 && Math.abs(z - SNAG.z) < 0.3) return false;
+    // P4-004: the wet lane, the steam booth's duckboard and the gnaw plank stay clean (the slip and the pages read).
+    if (x > WET_LANE.x0 - 0.1 && x < WET_LANE.x1 + 0.1 && Math.abs(z - WET_LANE.z) < WET_LANE.halfWidth + 0.12) return false;
+    if (x > STEAM_BOOTH.x0 - 0.1 && x < STEAM_BOOTH.x1 + 0.15 && z > STEAM_BOOTH.z0 - 0.15 && z < STEAM_BOOTH.z1 + 0.1) return false;
+    if (x > GNAW_STATION.plank.x0 - 0.2 && x < GNAW_STATION.plank.x1 + 0.2 && z > GNAW_STATION.plank.z0 - 0.35 && z < GNAW_STATION.plank.z1 + 0.15) return false;
     if (x < ROOM.x0 + 0.1 || x > ROOM.x1 - 0.1 || z < ROOM.z0 + 0.1 || z > ROOM.z1 - 0.1) return false;
     return !b.solids.some(([x0, z0, x1, z1, top]) => top > 0.004 && x > x0 - 0.04 && x < x1 + 0.04 && z > z0 - 0.04 && z < z1 + 0.04);
   });
@@ -294,6 +304,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   // ---- Room: tile floor, four walls, a ceiling (a tall test hall for the 6.5 m tower).
   const R = ROOM;
   b.box([R.x0, -0.3, R.z0], [R.x1, 0, R.z1], floor, { surface: 'tile', tag: 'floor', cast: false });
+  // P4-004: the wet lane is its own floor collider (`wet: true`), its top half a millimetre over the hall's floor so the ground
+  // ray finds it first; the hall's floor collider stays exactly as it was (every other station measures the same).
+  b.colliders.push(boxFromBounds([WET_LANE.x0, -0.01, WET_LANE.z - WET_LANE.halfWidth], [WET_LANE.x1, WET_LANE.top, WET_LANE.z + WET_LANE.halfWidth], { surface: 'tile', tag: 'wet_lane', wet: true }));
   b.box([R.x0 - 0.2, 0, R.z0 - 0.2], [R.x1 + 0.2, R.wallHeight, R.z0], wall, { surface: 'concrete', tag: 'wall', cast: false });
   b.box([R.x0 - 0.2, 0, R.z1], [R.x1 + 0.2, R.wallHeight, R.z1 + 0.2], wall, { surface: 'concrete', tag: 'wall', cast: false });
   b.box([R.x0 - 0.2, 0, R.z0], [R.x0, R.wallHeight, R.z1], wall, { surface: 'concrete', tag: 'wall', cast: false });
@@ -826,6 +839,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     b.box([R2.x - R2.mark.half * 0.5, 0.003, R2.mark.z0 + (R2.mark.z1 - R2.mark.z0) * 0.25], [R2.x + R2.mark.half * 0.5, 0.004, R2.mark.z1 - (R2.mark.z1 - R2.mark.z0) * 0.25], paints.red, { collide: false, cast: false });
   }
 
+  // ---- P4-004 Chapter 3 stations: the wet tile lane, the steam booth, the slow gnaw pages.
+  const ch3 = chapter3Stations(b, kit, { wood, iron, paints });
+
   (iron as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
 
   b.finish(paints);
@@ -834,6 +850,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const anchors: BuiltRegion['anchors'] = {
     start: { pos: new THREE.Vector3(...STATIONS[0]!.anchor.pos), yaw: STATIONS[0]!.anchor.yaw },
     cook_spot: { pos: new THREE.Vector3(...LOOK_UP.cook), yaw: 0 },
+    // P4-004: the steam booth's guard (spawned by steam_lab only), facing west into the booth.
+    steam_guard: { pos: new THREE.Vector3(...STEAM_BOOTH.guard), yaw: -Math.PI / 2 },
     tight_pipe: { pos: new THREE.Vector3(TIGHT.pipe.x0 - TIGHT.approach, 0, TIGHT.pipe.z), yaw: Math.PI / 2 },
     tight_gap: { pos: new THREE.Vector3(TIGHT.gap.x0 - TIGHT.approach, 0, (TIGHT.gap.z0 + TIGHT.gap.z1) / 2), yaw: Math.PI / 2 },
     // On the 0.9 m counter top, 0.35 m from its open south edge, facing it (P2-092 walk off camera, move_seq_camera_counter).
@@ -861,7 +879,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD, SPOON, spoonPad: spoon.launcher.pad },
+    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD, SPOON, spoonPad: spoon.launcher.pad, WET_LANE, STEAM_BOOTH, GNAW_STATION },
+    pages: ch3.pageState(),
     bellRings,
   });
 
@@ -881,6 +900,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     launchers,
     fightTargets: [dummy],
     interactables,
+    gnawables: ch3.gnawables,
+    smokeVolumes: ch3.smokeVolumes,
+    steam: ch3.steam,
     onPhysics: (a) => {
       api = a;
     },
@@ -900,6 +922,221 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
       for (const g of b.owned) g.dispose();
       kit.dispose();
     },
+  };
+}
+
+/** A flat irregular blob (a puddle) in the xz plane at height y: a jittered circle, seeded. */
+function blob(x: number, z: number, rx: number, rz: number, y: number, seed: number): THREE.BufferGeometry {
+  const n = 18;
+  const rng = createRng(hashSeed(`blob_${seed}`));
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const k = 0.78 + rngRange(rng, 0, 0.3);
+    pts.push(new THREE.Vector2(Math.cos(a) * rx * k, Math.sin(a) * rz * k));
+  }
+  const g = new THREE.ShapeGeometry(new THREE.Shape(pts));
+  g.rotateX(-Math.PI / 2);
+  g.translate(x, y, z);
+  return g;
+}
+
+/**
+ * P4-004 (GAME.md "Chapter 3 systems"): the wet tile lane (pale bath tile under a water film with puddles, a caution
+ * A-frame, the 0.4 m landing block), the steam booth (a tiled alcove, a slatted duckboard, a bucket, a vent, two steam
+ * volumes on one swell and thin cycle) and the slow gnaw plank with two delicate old pages. Colliders, the region's
+ * gnawables, smoke (steam) volumes and steam wisps; the pages' looks change when one comes free or tears.
+ */
+function chapter3Stations(
+  b: CourseBuilder,
+  kit: SurfaceKit,
+  m: { wood: THREE.Material; iron: THREE.Material; paints: Record<Paint, THREE.Material> },
+): { gnawables: Gnawable[]; smokeVolumes: SmokeVolume[]; steam: SteamEmitter[]; pageState: () => Record<string, string> } {
+  const W = WET_LANE;
+  const lz0 = W.z - W.halfWidth;
+  const lz1 = W.z + W.halfWidth;
+  // Sento tile: pale blue grey squares (the kitchen tile texture tinted), glossy with water (its packed roughness field
+  // scaled down: `roughness` over the texture's own), standing puddles that mirror the room, and a blue painted edge so the
+  // lane reads from rat height. The lane is opaque: transparent films dim their own highlights.
+  const bathTile = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false, tint: 0xb9d0d6 });
+  const wetTile = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false, tint: 0xa9c2c9 });
+  wetTile.roughness = 0.14;
+  const pool = kit.track(new THREE.MeshStandardMaterial({ color: 0x5f7780, roughness: 0.05, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  // Pale cypress (hinoki) for the duckboard, the bucket and the gnaw plank: the hall's old wood reads black that low.
+  const hinoki = kit.surface({ color: 0xc9a77e, roughness: 0.82 });
+  const edge = kit.surface({ color: 0x2f6f8f, roughness: 0.6 });
+  const caution = kit.surface({ color: 0xe8c23a, roughness: 0.55 });
+  {
+    const tile = new THREE.PlaneGeometry(W.x1 - W.x0, lz1 - lz0);
+    tile.rotateX(-Math.PI / 2);
+    const uv = tile.getAttribute('uv') as THREE.BufferAttribute;
+    const tm = tileForMaterial(bathTile);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (W.x1 - W.x0)) / tm, (uv.getY(i) * (lz1 - lz0)) / tm);
+    tile.translate((W.x0 + W.x1) / 2, W.top + 0.0003, W.z);
+    b.geo(tile, wetTile, false);
+    const rng = createRng(hashSeed('wet_lane_puddles'));
+    for (let i = 0; i < 9; i++) {
+      const x = W.x0 + 0.6 + (i / 8) * (W.x1 - W.x0 - 1.0) + rngRange(rng, -0.15, 0.15);
+      const z = W.z + rngRange(rng, -0.18, 0.18);
+      b.geo(blob(x, z, rngRange(rng, 0.08, 0.2), rngRange(rng, 0.06, 0.13), W.top + 0.0013, i), pool, false);
+    }
+    // The painted edge lines either side.
+    for (const z of [lz0, lz1]) b.box([W.x0, 0, z - 0.012], [W.x1, 0.002, z + 0.012], edge, { collide: false, cast: false });
+    // The landing block: tiled, 0.4 m, a yellow band at its east top edge.
+    const D = W.drop;
+    b.box([D.x0, 0, W.z - D.half], [D.x1, D.h, W.z + D.half], bathTile, { surface: 'tile', tag: 'wet_drop' });
+    b.topBand([D.x0, 0, W.z - D.half], [D.x1, D.h, W.z + D.half], '-x');
+    b.heightMarks(D.x0 + 0.02, W.z - D.half, [0, -1], D.h);
+    // A yellow caution A-frame beside the lane's start (no words: a pictogram stripe).
+    const ax = -6.35;
+    const az = lz0 - 0.2;
+    b.colliders.push(boxFromBounds([ax - 0.07, 0, az - 0.05], [ax + 0.07, 0.24, az + 0.05], { surface: 'wood', tag: 'wet_sign' }));
+    b.solids.push([ax - 0.07, az - 0.05, ax + 0.07, az + 0.05, 0.24]);
+    for (const sgn of [-1, 1]) {
+      const g = new THREE.BoxGeometry(0.13, 0.25, 0.006);
+      // The two boards lean together at the top (an A), spread 5 cm at the floor.
+      g.rotateX(-sgn * 0.2);
+      g.translate(ax, 0.122, az + sgn * 0.025);
+      b.geo(g, caution);
+      // The slipping figure: a head, a body leaning back, a leg kicked up, the floor line under it (no words).
+      const onBoard = (g2: THREE.BufferGeometry, y: number): void => {
+        g2.rotateX(-sgn * 0.2);
+        // The board's outer face at height y (it leans in toward the top), 1 mm proud of it.
+        g2.translate(ax, y, az + sgn * (0.025 - (y - 0.122) * Math.sin(0.2) + 0.0042));
+        b.geo(g2, m.paints.dark);
+      };
+      const head = new THREE.CylinderGeometry(0.009, 0.009, 0.002, 12);
+      head.rotateX(Math.PI / 2);
+      head.translate(0.02, 0, 0);
+      onBoard(head, 0.19);
+      const body = new THREE.BoxGeometry(0.008, 0.045, 0.002);
+      body.rotateZ(-0.55);
+      body.translate(0.006, 0, 0);
+      onBoard(body, 0.158);
+      const leg = new THREE.BoxGeometry(0.007, 0.034, 0.002);
+      leg.rotateZ(1.1);
+      leg.translate(-0.022, 0, 0);
+      onBoard(leg, 0.142);
+      const line = new THREE.BoxGeometry(0.08, 0.005, 0.002);
+      onBoard(line, 0.118);
+    }
+  }
+
+  // ---- The steam booth.
+  const B = STEAM_BOOTH;
+  const boothTile = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false, tint: 0xc4dde2 });
+  b.box([B.x0, 0, B.z1 - B.wall], [B.x1, B.h, B.z1], boothTile, { surface: 'tile', tag: 'booth_wall' });
+  b.box([B.x0, 0, B.z0], [B.x0 + B.wall, B.h, B.z1 - B.wall], boothTile, { surface: 'tile', tag: 'booth_wall' });
+  // Wooden caps on the wall tops (the booth is open above: the hall's lamps light the duckboard).
+  b.box([B.x0 - 0.01, B.h, B.z1 - B.wall - 0.01], [B.x1 + 0.01, B.h + 0.025, B.z1 + 0.01], hinoki, { collide: false });
+  b.box([B.x0 - 0.01, B.h, B.z0 - 0.01], [B.x0 + B.wall + 0.01, B.h + 0.025, B.z1 - B.wall - 0.01], hinoki, { collide: false });
+  // The duckboard: a 1.5 cm collider under slats with dark gaps between them.
+  b.colliders.push(boxFromBounds([B.x0 + B.wall, 0, B.z0], [B.x1, B.board, B.z1 - B.wall], { surface: 'wood', tag: 'duckboard' }));
+  b.solids.push([B.x0 + B.wall, B.z0, B.x1, B.z1 - B.wall, B.board]);
+  b.box([B.x0 + B.wall, 0, B.z0], [B.x1, B.board - 0.006, B.z1 - B.wall], m.paints.dark, { collide: false, cast: false });
+  for (let x = B.x0 + B.wall + 0.01; x + 0.05 <= B.x1; x += 0.065) b.box([x, B.board - 0.006, B.z0 + 0.01], [x + 0.05, B.board, B.z1 - B.wall - 0.01], hinoki, { collide: false });
+  for (const z of [B.z0 + 0.06, (B.z0 + B.z1) / 2, B.z1 - B.wall - 0.08]) b.box([B.x0 + B.wall, B.board - 0.012, z], [B.x1, B.board - 0.006, z + 0.03], hinoki, { collide: false, cast: false });
+  // A wooden bucket (oke) with an iron hoop in the back corner, and the vent pipe the steam comes from.
+  {
+    const K = B.bucket;
+    b.colliders.push({ shape: 'cylinder', pos: [K.x, B.board + K.h / 2, K.z], halfHeight: K.h / 2, radius: K.r, surface: 'wood', tag: 'booth_bucket' });
+    const tub = new THREE.CylinderGeometry(K.r, K.r * 0.88, K.h, 20, 1, true);
+    tub.translate(K.x, B.board + K.h / 2, K.z);
+    b.geo(tub, hinoki);
+    const bottom = new THREE.CircleGeometry(K.r * 0.9, 20);
+    bottom.rotateX(-Math.PI / 2);
+    bottom.translate(K.x, B.board + 0.012, K.z);
+    b.geo(bottom, m.paints.dark, false);
+    for (const y of [0.025, K.h - 0.025]) {
+      const hoop = new THREE.TorusGeometry(K.r * (y < 0.05 ? 0.9 : 0.99) + 0.002, 0.0025, 6, 24);
+      hoop.rotateX(Math.PI / 2);
+      hoop.translate(K.x, B.board + y, K.z);
+      b.geo(hoop, m.iron);
+    }
+    b.bar([B.x0 + 0.12, B.board, B.z1 - 0.1], [B.x0 + 0.12, 0.22, B.z1 - 0.1], 0.02, m.iron, { tag: 'booth_vent', surface: 'metal' });
+  }
+  const smokeVolumes: SmokeVolume[] = B.volumes.map((v) => ({ id: v.id, pos: [...v.pos], radii: [...v.radii], steam: { ...B.cycle }, view: { opacity: 1 } }));
+  const steam: SteamEmitter[] = [{ id: 'booth_vent', pos: [B.x0 + 0.12, 0.23, B.z1 - 0.1], count: 10, period: 3.4, rise: 0.75, drift: [0.12, 0, -0.06], spread: 0.05, size: [0.07, 0.34], opacity: 0.32, albedo: 0xe2e6e8 }];
+
+  // ---- The slow gnaw plank: two old pages, each held by a pebble at its far end.
+  const G = GNAW_STATION;
+  b.box([G.plank.x0, 0, G.plank.z0], [G.plank.x1, G.plank.h, G.plank.z1], hinoki, { surface: 'wood', tag: 'gnaw_plank' });
+  const paper = kit.surface({ color: 0xd9ccaa, roughness: 0.95, emissive: 0x221d12, emissiveIntensity: 0.5 });
+  const ink = kit.surface({ color: 0x7a6c5a, roughness: 0.9 });
+  const pebble = kit.surface({ color: 0x6d6a66, roughness: 0.8 });
+  const [pw, pl] = G.page;
+  const pageZ = G.z;
+  const looks = new Map<string, { whole: THREE.Group; free: THREE.Group; torn: THREE.Group }>();
+  const state: Record<string, string> = {};
+  const sheet = (w: number, l: number, lines: number): THREE.Group => {
+    const g = new THREE.Group();
+    const s = new THREE.BoxGeometry(w, 0.0012, l);
+    b.owned.push(s);
+    const mesh = new THREE.Mesh(s, paper);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+    // Faded lines of handwriting (no letters: a page seen from rat height), ragged lengths, set a little to the left.
+    const lens = [0.7, 0.55, 0.66, 0.42, 0.62, 0.5, 0.68];
+    for (let i = 0; i < lines; i++) {
+      const k = lens[i % lens.length] as number;
+      const ln = new THREE.BoxGeometry(w * k, 0.0004, 0.0018);
+      ln.translate(-w * (0.78 - k) * 0.5, 0.0008, -l / 2 + 0.02 + i * ((l - 0.04) / Math.max(1, lines - 1)));
+      b.owned.push(ln);
+      const lm = new THREE.Mesh(ln, ink);
+      lm.receiveShadow = true;
+      g.add(lm);
+    }
+    return g;
+  };
+  const gnawables: Gnawable[] = [];
+  for (const pg of G.pages) {
+    const top = G.plank.h + 0.0006;
+    const whole = sheet(pw, pl, 7);
+    whole.position.set(pg.x, top, pageZ);
+    const rock = new THREE.SphereGeometry(0.016, 10, 8);
+    rock.scale(1.2, 0.7, 1);
+    rock.translate(pg.x + 0.01, top + 0.011, pageZ + pl / 2 - 0.012);
+    b.geo(rock, pebble);
+    // Come free whole: the page lies loose on the floor in front of the plank. Torn: two ragged halves.
+    const free = sheet(pw, pl, 7);
+    free.position.set(pg.x - 0.03, 0.0006, pageZ - pl / 2 - 0.04);
+    free.rotation.y = 0.35;
+    free.visible = false;
+    const torn = new THREE.Group();
+    const halfA = sheet(pw * 0.55, pl * 0.9, 4);
+    halfA.position.set(pg.x - 0.06, 0.0006, pageZ - pl / 2 - 0.05);
+    halfA.rotation.y = 0.7;
+    const halfB = sheet(pw * 0.5, pl * 0.75, 3);
+    halfB.position.set(pg.x + 0.015, top, pageZ + 0.02);
+    halfB.rotation.y = -0.25;
+    torn.add(halfA, halfB);
+    torn.visible = false;
+    b.root.add(whole, free, torn);
+    looks.set(pg.id, { whole, free, torn });
+    state[pg.id] = 'whole';
+    gnawables.push({
+      id: pg.id,
+      kind: 'paper',
+      delicate: true,
+      pos: [pg.x, top + 0.002, pageZ - pl / 2 + 0.006],
+      time: 4,
+      onDone: (o) => {
+        const l = looks.get(pg.id);
+        if (!l) return;
+        const torn = o?.torn === true;
+        l.whole.visible = false;
+        l.free.visible = !torn;
+        l.torn.visible = torn;
+        state[pg.id] = torn ? 'torn' : 'free';
+      },
+    });
+  }
+  return {
+    gnawables,
+    smokeVolumes,
+    steam,
+    pageState: () => ({ ...state }),
   };
 }
 

@@ -10,7 +10,11 @@ import {
   newHeat,
   segmentInEllipsoid,
   smokeSight,
+  steamSeek,
+  steamSightFactor,
+  steamThickness,
   stepBreath,
+  volumeRadii,
   stepGasCloud,
   stepHeat,
   type BreathState,
@@ -62,6 +66,12 @@ export class HazardSystem {
   readonly smoke: readonly SmokeVolume[];
   /** Staging (`region('hazards', {smoke: false})`): smoke volumes off for the AI's eyes and the drawing (a same page A/B). */
   smokeOn = true;
+  /**
+   * P4-004: the region clock (s of sim since the load) the steam cycles run on; staging can move it (`seekSteam`) or hold it
+   * (`steamHold`, for stills).
+   */
+  clock = 0;
+  steamHold = false;
   readonly breath: BreathState = newBreath();
   private readonly heatState: HeatState = newHeat();
   private readonly env: HazardEnv;
@@ -114,9 +124,22 @@ export class HazardSystem {
     this.env.bus.emit('hazard:gas', { id: c.id, phase: 'end', pos: r3(c.pos), radius: Math.round(gasRadius(c) * 1000) / 1000, life: c.life, source: c.source });
   }
 
-  /** The sight factor along an AI's ray: x0.25 through any smoke volume (`HAZARDS.smoke.sight`), else 1. */
+  /** The sight factor along an AI's ray: x0.25 through any smoke volume (`HAZARDS.smoke.sight`), steam by its cycle, else 1. */
   sight(from: Vec3Tuple, to: Vec3Tuple): number {
-    return this.smokeOn && this.smoke.length > 0 ? smokeSight(this.smoke, from, to) : 1;
+    return this.smokeOn && this.smoke.length > 0 ? smokeSight(this.smoke, from, to, this.clock) : 1;
+  }
+
+  /** P4-004: a steam volume's thickness now (0 thinned out to 1 full); 1 for smoke. */
+  thickness(v: SmokeVolume): number {
+    return v.steam ? steamThickness(v.steam, this.clock) : 1;
+  }
+
+  /** Staging (P4-004): moves the clock to the next middle of steam volume `id`'s (or the first one's) thick or thin phase. */
+  seekSteam(phase: 'thick' | 'thin', id?: string): boolean {
+    const v = this.smoke.find((s) => s.steam && (id === undefined || s.id === id));
+    if (!v?.steam) return false;
+    this.clock = steamSeek(v.steam, this.clock, phase);
+    return true;
   }
 
   /** The cloud the point is in, or null. */
@@ -132,13 +155,14 @@ export class HazardSystem {
 
   smokeAt(p: Vec3Tuple): SmokeVolume | null {
     if (!this.smokeOn) return null;
-    for (const v of this.smoke) if (segmentInEllipsoid(p, p, v.pos, v.radii)) return v;
+    for (const v of this.smoke) if (segmentInEllipsoid(p, p, v.pos, volumeRadii(v, this.clock))) return v;
     return null;
   }
 
   /** One sim step, after the player's (its stamina already stepped with the breath held from the step before). */
   step(dt: number): void {
     const bus = this.env.bus;
+    if (!this.steamHold) this.clock += dt;
     for (const c of [...this.clouds]) if (!stepGasCloud(c, dt)) this.endGas(c);
     const rat = this.env.rat();
     if (rat) {
@@ -210,8 +234,14 @@ export class HazardSystem {
     return {
       gas: this.clouds.map((c) => ({ id: c.id, pos: r3(c.pos), radius: Math.round(gasRadius(c) * 1000) / 1000, strength: Math.round(gasStrength(c) * 1000) / 1000, age: Math.round(c.age * 1000) / 1000, life: c.life === Infinity ? null : c.life, drift: r3(c.drift), source: c.source, standing: c.standing })),
       heat: this.heat.map((z) => ({ id: z.id, min: z.min, max: z.max })),
-      smoke: this.smoke.map((v) => ({ id: v.id, pos: v.pos, radii: v.radii })),
+      smoke: this.smoke.map((v) => {
+        if (!v.steam) return { id: v.id, pos: v.pos, radii: v.radii };
+        const k = steamThickness(v.steam, this.clock);
+        return { id: v.id, pos: v.pos, radii: volumeRadii(v, this.clock).map((x) => Math.round(x * 1000) / 1000), steam: { period: v.steam.period, offset: v.steam.offset ?? 0, thickness: Math.round(k * 1000) / 1000, sight: Math.round(steamSightFactor(k) * 1000) / 1000 } };
+      }),
       smokeOn: this.smokeOn,
+      clock: Math.round(this.clock * 1000) / 1000,
+      steamHold: this.steamHold,
       rat: {
         gas: this.gasIn,
         heat: this.heatIn,

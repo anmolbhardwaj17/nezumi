@@ -47,6 +47,8 @@ export interface RayHit {
   normal: Vec3;
   surface: Surface;
   tag?: string;
+  /** P4-004: the collider is a wet floor (`ColliderDesc.wet`). */
+  wet?: boolean;
 }
 
 /**
@@ -70,7 +72,7 @@ export class PhysicsWorld {
   readonly world: RAPIERNS.World;
   private readonly statics: RAPIERNS.Collider[] = [];
   private readonly staticTags = new Map<string, RAPIERNS.Collider[]>();
-  private readonly staticInfo = new Map<number, { surface: Surface; tag?: string; size: number }>();
+  private readonly staticInfo = new Map<number, { surface: Surface; tag?: string; size: number; wet?: boolean }>();
   private readonly controllers: RatController[] = [];
 
   constructor(R: Rapier = rapier()) {
@@ -91,7 +93,10 @@ export class PhysicsWorld {
       const col = this.world.createCollider(cd);
       out.push(col);
       const size = soundSize(d);
-      this.staticInfo.set(col.handle, d.tag === undefined ? { surface: d.surface ?? 'concrete', size } : { surface: d.surface ?? 'concrete', tag: d.tag, size });
+      const info: { surface: Surface; tag?: string; size: number; wet?: boolean } = { surface: d.surface ?? 'concrete', size };
+      if (d.tag !== undefined) info.tag = d.tag;
+      if (d.wet === true) info.wet = true;
+      this.staticInfo.set(col.handle, info);
       if (d.tag) {
         const list = this.staticTags.get(d.tag) ?? [];
         list.push(col);
@@ -231,22 +236,31 @@ export class PhysicsWorld {
       normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z },
       surface: info?.surface ?? 'concrete',
       ...(info?.tag ? { tag: info.tag } : {}),
+      ...(info?.wet ? { wet: true } : {}),
     };
   }
 
   /** What the ground under (x, y, z) is made of (looks 0.15 m down), or 'concrete' when nothing is there. */
   surfaceBelow(x: number, y: number, z: number): Surface {
+    return this.groundBelow(x, y, z).surface;
+  }
+
+  /**
+   * P4-004: the ground under (x, y, z): its surface and whether it is a wet floor (`ColliderDesc.wet`). Nothing under it is
+   * dry concrete.
+   */
+  groundBelow(x: number, y: number, z: number): { surface: Surface; wet: boolean } {
     const down = { x: 0, y: -1, z: 0 };
     const hit = this.raycastWorld({ x, y: y + 0.03, z }, down, 0.2, false);
-    if (hit) return hit.surface;
+    if (hit) return { surface: hit.surface, wet: hit.wet === true };
     // P2-067: a rat standing on an edge (its capsule on the rim, its centre over the gap: a hop onto the stove's back shelf)
     // is held up by what is under the capsule's side: look there before calling it concrete.
-    let best: { toi: number; surface: Surface } | null = null;
+    let best: RayHit | null = null;
     for (const [dx, dz] of SURFACE_PROBE) {
       const h = this.raycastWorld({ x: x + dx, y: y + 0.03, z: z + dz }, down, 0.2, false);
       if (h && (!best || h.toi < best.toi)) best = h;
     }
-    return best?.surface ?? 'concrete';
+    return { surface: best?.surface ?? 'concrete', wet: best?.wet === true };
   }
 
   createRat(feet: [number, number, number], group: 'player' | 'ai' = 'player'): RatController {

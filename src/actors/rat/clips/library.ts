@@ -281,6 +281,32 @@ const slip: ClipDef = {
 };
 
 /**
+ * P4-004 slip on wet tiles (0.5 s stun): the paws skate out on the water. The front legs shoot out ahead and wide, braced
+ * against the slide, the hind legs splay out behind, the belly drops toward the tile and the hips sit back and swing as the
+ * hind end slides out; the head comes up, the ears go flat and the tail flicks up for balance; then the legs gather back
+ * under it. The run slides on under it (the player moves the body, the paws stay planted on the slide).
+ */
+const WET_SPLAY: Bones = merge({ hips: [-0.12, 0.05, 0], lumbar: [0.06, 0, 0], spine: [0.05, 0.08, 0], head: [-0.24, -0.1, 0.06], upperArm: [-0.5, 0, 0.36], forearm: [-0.1, 0, 0], thigh: [0.85, 0, 0.36], shin: [-0.5, 0, 0] }, EARS_BACK(0.9));
+const slipWet: ClipDef = {
+  name: 'slip_wet',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.12,
+  fixedFade: true,
+  grounded: true,
+  look: 0.3,
+  note: 'slip on wet tiles: front paws skate out ahead, hind legs splay back, belly low, hips swing, tail up, then gathers, 0.56 s',
+  keys: [
+    key(0, { bones: merge(STAND, { hips: [-0.04, 0.02, 0], head: [-0.08, 0, 0] }, EARS_BACK(0.5)), offset: [0, -0.003, 0], tail: { lift: 0.25 }, plant: { front: true, hind: true, reachFront: 0.006, reachHind: -0.002 } }),
+    key(0.12, { bones: WET_SPLAY, offset: [0, -0.011, 0], tail: { lift: 0.5 }, whisker: 0.4, plant: { front: true, hind: true, reachFront: 0.03, reachHind: -0.024 } }, 'linear'),
+    key(0.26, { bones: merge(WET_SPLAY, { hips: [-0.1, -0.06, 0], spine: [0.05, -0.09, 0], head: [-0.18, 0.1, -0.05] }), offset: [0, -0.012, 0], tail: { lift: 0.4 }, whisker: 0.4, plant: { front: true, hind: true, reachFront: 0.03, reachHind: -0.024 } }, 'inOut'),
+    key(0.41, { bones: merge({ upperArm: [-0.12, 0, 0.26], forearm: [-0.35, 0, 0], thigh: [0.62, 0, 0.24], shin: [-0.78, 0, 0], hips: [-0.06, 0.02, 0], head: [-0.08, 0.03, 0] }, EARS_BACK(0.55)), offset: [0, -0.008, 0], tail: { lift: 0.22 }, plant: { front: true, hind: true, reachFront: 0.014, reachHind: -0.01 } }, 'inOut'),
+    key(0.56, { bones: merge(STAND, EARS_BACK(0.15)), tail: { lift: 0.05 }, plant: { front: true, hind: true } }, 'inOut'),
+  ],
+};
+
+/**
  * P3-006 hit flinch (0.34 s, additive): the rat recoils from a hit, the back hunches, the hips pull back, the head jerks up
  * and aside with the ears flat, the tail flicks up; paws stay planted (`plantedDelta`), then it shakes it off.
  */
@@ -918,6 +944,7 @@ export const CLIPS = {
   crouch_land: crouchLand,
   hard_land: hardLand,
   slip,
+  slip_wet: slipWet,
   flinch,
   dodge_roll: dodgeRoll,
   dodge_roll_left: dodgeRollLeft,

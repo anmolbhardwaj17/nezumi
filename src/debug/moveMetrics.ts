@@ -38,6 +38,10 @@ export interface MoveSample {
   /** P2-057/058 (optional, older recordings lack them): the double jump flip is playing, the landing stun left (s), the summed spine pitch of the drawn pose (deg, + flexed / bunched), the speed effect. */
   flip?: boolean;
   stun?: number;
+  /** P4-004 (optional): the slip left (s), the floor under the feet is wet, the wet landing slide left (s). */
+  slip?: number;
+  wet?: boolean;
+  landSlide?: number;
   spine?: number;
   speedFx?: number;
   /** The landing clip playing (land_squash, land_roll, crouch_land, hard_land) or null. */

@@ -6,7 +6,7 @@ import { settings } from '../../core/settings';
 import type { SfxId } from '../../assets/ids.generated';
 import type { NoiseKind, Vec3Tuple } from '../../core/events';
 import { atBottom, atTop, CLIMB, climbFeet, climbStickAxes, climbStickLatch, climbTopExit, findClimbable, findPole, isThin, poleAtTop, poleAxis, poleFace, poleFeet, stepClimb, stepPole, tangentOf, toLocal, type Climbable, type ClimbPole, type ClimbState, type PoleState } from '../../systems/climb';
-import { findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
+import { coolGnaw, DELICATE, findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from '../../systems/gnaw';
 import { pickFocus, type Interactable } from '../../systems/interact';
 import { HIDE, nearestHuman, hideFeet, hideIdle, hideFits, hideInteractable, hideYaw, leavesHide, type HideSpot } from '../../systems/hide';
 import { nextSneak } from '../../systems/sneak';
@@ -32,6 +32,7 @@ import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
 import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
 import { activeMove, impactShake, LANDING, landingShake, MOVE, SHAKE, type LandingKind } from './moveTuning';
+import { landSlide, WET, wetPreset, wetSlip, type WetSlipCause } from './wetTiles';
 import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepGround, stepVelocity, turnToward, type JumpKind, type TurnKind, type V2 } from './motion';
 import { DustPuffs } from './dust';
 import { noseStopTarget, stepNoseBack } from './noseStop';
@@ -104,6 +105,8 @@ const SPLASH_STUN = 0.3;
  * rad/s (seeded side) as the hind end slides out.
  */
 const SLIP = { keep: 0.75, decel: 2.2, spin: 1.4 } as const;
+/** P4-004: seconds after a wet slip before the next one can start (`wetSlipCool`). */
+const WET_SLIP_COOL = 0.3;
 /** P2-063: on a cord the camera follows this share of the feet's way from the bottom of the swing's arc. */
 const SWING_CAM = { follow: 0.6 } as const;
 
@@ -149,8 +152,14 @@ export interface PlayerSnapshot {
   lastLanding: PlayerLanding | null;
   /** A hard landing's stun (s left): no move, no jump. */
   stun: number;
-  /** P3-009: a slip on steel balls (s left; it is a stun with the run's speed sliding on). */
+  /** P3-009: a slip on steel balls (s left; it is a stun with the run's speed sliding on). P4-004: a wet floor slip too. */
   slip: number;
+  /** P4-004: the floor under the feet is a wet one (the last grounded step). */
+  wet: boolean;
+  /** P4-004: the wet landing slide left (s). */
+  landSlide: number;
+  /** P4-004 slow gnaw: the delicate gnawable in reach or in the teeth, its progress and tear meter (the HUD's two bars). */
+  gnawMeter: { id: string; progress: number; tear: number; torn: boolean } | null;
   /** Knocked out by a fall over 6 m or a kill volume: lying still until the restart puts the rat back (`place`). */
   knockedOut: boolean;
   /** The double jump is still available in this air time. */
@@ -317,6 +326,18 @@ export class PlayerSystem {
   private slipVel: V2 = [0, 0];
   private slipSpin = 0;
   private slips = 0;
+  /** P4-004: how fast the slip's slide slows (m/s2): the balls' `SLIP.decel` or the wet floor's `WET.slipDecel`. */
+  private slipDecel: number = SLIP.decel;
+  /** P4-004 wet tiles: the floor under the feet is a wet one (this grounded step), and the slip under way is a wet one. */
+  private onWet = false;
+  private slipWet = false;
+  /** P4-004: after a wet slip ends, no new one for this long (s): a turn held through it does not chain slips. */
+  private wetSlipCool = 0;
+  /** P4-004: the wet landing slide (`landSlide`): time left, its slowing, its velocity; a roll's waits for the roll to end. */
+  private landSlideT = 0;
+  private landSlideA = 0;
+  private landSlideVel: V2 = [0, 0];
+  private landSlidePending: number | null = null;
   private crouchT = 0;
   private stunT = 0;
   private knockedOut = false;
@@ -569,7 +590,8 @@ export class PlayerSystem {
         f.play(WADE, pos, gain, 'water', t0);
         continue;
       }
-      const s = f.surfaceAt(p.x, p.y, p.z, this.physics.surfaceBelow(p.x, p.y, p.z));
+      const g = this.physics.groundBelow(p.x, p.y, p.z);
+      const s = f.surfaceAt(p.x, p.y, p.z, g.surface, g.wet);
       f.play(stepBase(s), pos, gain, s, t0);
     }
   }
@@ -602,7 +624,7 @@ export class PlayerSystem {
   private foleyLand(kind: LandingKind, height: number, soft: boolean, lineSurface?: Surface): void {
     const t0 = foleyNow();
     const pos = this.pos3();
-    const s = lineSurface ?? this.foley.surfaceAt(pos[0], pos[1], pos[2], this.surface);
+    const s = lineSurface ?? this.foley.surfaceAt(pos[0], pos[1], pos[2], this.surface, this.onWet);
     const gain = landGain(height) * (soft ? 0.6 : 1);
     if (kind === 'roll') this.foley.emit('sfx_rat_land_roll', pos, gain, s, t0);
     else if (kind === 'hard') this.foley.emit('sfx_rat_land_hard', pos, gain, s, t0);
@@ -1246,8 +1268,19 @@ export class PlayerSystem {
     if (this.crouchT > 0) speed *= LANDING.crouchMul;
     this.style = sprint ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
     const stick = len > 1e-4;
-    const P = activeMove();
+    // P4-004: a wet floor under the feet: the brakes and the side grip of the preset are scaled (`wetPreset`), and a gallop
+    // stop or a sharp turn at speed slips.
+    if (air) this.onWet = false;
+    else {
+      const f = this.controller.feetPosition();
+      this.onWet = this.physics.groundBelow(f[0], f[1], f[2]).wet;
+    }
+    const P = this.onWet ? wetPreset(activeMove()) : activeMove();
     const cb = this.combat;
+    if (!air && this.onWet && this.mode === 'ground' && this.slipT <= 0 && this.wetSlipCool <= 0 && this.rollT <= 0 && this.stunT <= 0 && this.landSlideT <= 0 && !dashing(cb)) {
+      const cause = wetSlip({ vel: this.vel, stick: stick ? [dx / len, dz / len] : null, sneak: this.style === 'sneak' });
+      if (cause) this.slipOnWet(cause);
+    }
     if (!air && dashing(cb)) {
       // P3-013: the dodge roll and the lunge's dash carry the body on their own ease out profile; the stick does not steer.
       // The dodge keeps the heading (the rat keeps facing its foe); the lunge turns onto its line.
@@ -1276,12 +1309,21 @@ export class PlayerSystem {
     } else if (this.slipT > 0 && !air) {
       // P3-009: slipping on steel balls: the run slides on and dies, the stick does nothing, the hind end swings out.
       const v = Math.hypot(this.slipVel[0], this.slipVel[1]);
-      const k = v > 1e-6 ? Math.max(0, v - SLIP.decel * dt) / v : 0;
+      const k = v > 1e-6 ? Math.max(0, v - this.slipDecel * dt) / v : 0;
       this.slipVel = [this.slipVel[0] * k, this.slipVel[1] * k];
       this.vel = [this.slipVel[0], this.slipVel[1]];
       const turn = this.slipSpin * dt * Math.min(1, this.slipT / 0.25);
       this.facing += turn;
       this.turnRate = turn / dt;
+      this.groundAcc = 0;
+      this.turnKindNow = 'none';
+    } else if (this.landSlideT > 0 && !air) {
+      // P4-004: a landing on a wet floor slides on along the run (`WET.landSlide` m), the stick does not steer it.
+      const v = Math.hypot(this.landSlideVel[0], this.landSlideVel[1]);
+      const k = v > 1e-6 ? Math.max(0, v - this.landSlideA * dt) / v : 0;
+      this.landSlideVel = [this.landSlideVel[0] * k, this.landSlideVel[1] * k];
+      this.vel = [this.landSlideVel[0], this.landSlideVel[1]];
+      this.turnRate = 0;
       this.groundAcc = 0;
       this.turnKindNow = 'none';
     } else if (!air && P.ground.facing >= 0.5) {
@@ -1351,7 +1393,8 @@ export class PlayerSystem {
     if (!air && (this.turnPrev === 'skid' || this.turnPrev === 'pivot') && this.turnKindNow === 'none' && stick) {
       this.animator.clips.play('push_off');
     }
-    if (!air && this.rollT <= 0 && !dashing(cb)) this.skidScuff(stick);
+    // P4-004: a slip's splash replaces the skid's scuff.
+    if (!air && this.rollT <= 0 && this.slipT <= 0 && !dashing(cb)) this.skidScuff(stick);
     this.turnPrev = this.turnKindNow;
     this.kick[0] *= Math.exp(-3 * dt);
     this.kick[1] *= Math.exp(-3 * dt);
@@ -1424,9 +1467,22 @@ export class PlayerSystem {
     this.rollT = Math.max(0, this.rollT - dt);
     this.crouchT = Math.max(0, this.crouchT - dt);
     this.stunT = Math.max(0, this.stunT - dt);
+    if (this.slipT > 0 && this.slipT - dt <= 0 && this.slipWet) this.wetSlipCool = WET_SLIP_COOL;
     this.slipT = Math.max(0, this.slipT - dt);
+    if (this.slipT <= 0) this.slipWet = false;
+    this.wetSlipCool = Math.max(0, this.wetSlipCool - dt);
+    // P4-004: the wet landing slide runs on the ground only; a roll's starts when the roll ends, with the speed it carried.
+    if (this.mode !== 'ground') this.landSlideT = 0;
+    else this.landSlideT = Math.max(0, this.landSlideT - dt);
+    if (this.landSlidePending !== null && (this.mode !== 'ground' || this.rollT <= 0)) {
+      const fall = this.landSlidePending;
+      this.landSlidePending = null;
+      if (this.mode === 'ground') this.startLandSlide(fall);
+    }
     this.flipT = Math.max(0, this.flipT - dt);
     this.recoverT = Math.max(0, this.recoverT - dt);
+    // P4-004: delicate gnawables' tear meters cool while the teeth are not on them.
+    for (const [id, p] of this.gnawProgress) if (p.tear > 0 && !(this.mode === 'gnaw' && this.gnawing?.id === id)) coolGnaw(p, dt);
     this.runOutT = this.mode === 'ground' ? Math.max(0, this.runOutT - dt) : 0;
   }
 
@@ -2556,10 +2612,17 @@ export class PlayerSystem {
     this.fallSpeed = 0;
     this.kick = [0, 0];
     this.flipT = 0;
+    // P4-004: a wet floor under the landing (the slide on comes after the kind's own aftermath, below).
+    const wetLand = this.physics.groundBelow(...feet).wet;
+    this.onWet = wetLand;
+    this.landSlidePending = null;
+    this.landSlideT = 0;
     if (kind !== 'knockout' && v > 0.8) {
       if (!this.foley.muted) this.foleyLand(kind, height, soft);
       this.noise('land', landRadius(this.surface, height, this.tuning.noiseMul) * landingNoiseMul(kind, soft));
     }
+    if (wetLand && (kind === 'normal' || kind === 'crouch')) this.startLandSlide(height);
+    else if (wetLand && kind === 'roll') this.landSlidePending = height;
     // Camera shake by preset (P2-105): hard landings, rolls and crouches from over 1 m; off with the Camera shake setting.
     this.shakeCamera(landingShake(kind, height, activeMove().cam));
     switch (kind) {
@@ -2572,7 +2635,8 @@ export class PlayerSystem {
           this.animator.clips.play('land_squash', { gain });
           this.squashMm = Math.round(BODY.squash.depthMm * gain * this.model.params.scale * 1000) / 1000;
         }
-        this.recoverT = recoverFor(height, P);
+        // The landing recovery's speed cap would eat a wet landing's slide on.
+        this.recoverT = this.landSlideT > 0 ? 0 : recoverFor(height, P);
         return 'land';
       }
       case 'roll':
@@ -2727,14 +2791,19 @@ export class PlayerSystem {
     }
     const res = stepGnaw(g, p, dt, this.tuning.gnawSpeedMul);
     if (res.pulse) {
-      this.noise('gnaw', actionRadius('gnaw', this.surface, this.tuning.noiseMul));
-      this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: p.amount });
+      // P4-004: careful teeth on a delicate one are quieter (x0.5).
+      this.noise('gnaw', actionRadius('gnaw', this.surface, this.tuning.noiseMul) * (g.delicate ? DELICATE.noise : 1));
+      this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: p.amount, ...(g.delicate ? { tear: Math.round(p.tear * 1000) / 1000 } : {}) });
     }
     if (res.finished) {
-      this.sfx('sfx_rat_gnaw_snap');
+      if (res.torn) {
+        // P4-004: the tear meter filled: the page tears, and it still comes free (the item completes).
+        this.sfx('sfx_paper_tear');
+        this.ctx?.bus.emit('gnaw:torn', { id: g.id, progress: Math.round(p.amount * 1000) / 1000 });
+      } else this.sfx('sfx_rat_gnaw_snap');
       this.ctx?.bus.emit('gnaw:progress', { id: g.id, progress: 1 });
-      this.ctx?.bus.emit('gnaw:done', { id: g.id });
-      g.onDone?.();
+      this.ctx?.bus.emit('gnaw:done', { id: g.id, ...(g.delicate ? { torn: res.torn } : {}) });
+      g.onDone?.({ torn: res.torn });
     }
   }
 
@@ -2945,8 +3014,14 @@ export class PlayerSystem {
       const n = this.steps.advance(moved, this.style);
       if (n > 0) {
         // On a balance line the steps sound on the line and are half a footstep (P2-061, TECH.md "Stealth balance").
-        if (!onLine) this.surface = this.physics.surfaceBelow(f[0], f[1], f[2]);
-        const k = onLine ? MOVE.balance.noise : 1;
+        let wetStep = false;
+        if (!onLine) {
+          const g = this.physics.groundBelow(f[0], f[1], f[2]);
+          this.surface = g.surface;
+          wetStep = g.wet;
+        }
+        // P4-004: steps on a wet floor sound like water, x1.1 of the surface's own noise.
+        const k = onLine ? MOVE.balance.noise : wetStep ? WET.stepNoise : 1;
         // P2-065: a footstep grows with the ground speed, 1.4 m at a trot to 3.0 m at a gallop on tile (`footstepRadius`).
         const v = onLine && this.balancing ? Math.abs(this.balancing.v) : this.velocity;
         // P2B-015: the footstep SOUND plays from each foot plant of the gait (`foleyPlants`); this is the noise only.
@@ -3621,6 +3696,8 @@ export class PlayerSystem {
     this.slipT = o.time;
     this.stunT = Math.max(this.stunT, o.time);
     this.slipVel = [this.vel[0] * SLIP.keep, this.vel[1] * SLIP.keep];
+    this.slipDecel = SLIP.decel;
+    this.slipWet = false;
     this.slips++;
     // The hind end goes out to one side: alternate sides, fixed per slip (no shared random numbers).
     this.slipSpin = (this.slips % 2 ? 1 : -1) * SLIP.spin;
@@ -3631,6 +3708,37 @@ export class PlayerSystem {
     const speed = Math.round(Math.hypot(this.vel[0], this.vel[1]) * 1000) / 1000;
     this.ctx?.bus.emit('player:slip', { pos: this.pos3(), balls: o.balls, speed });
     return true;
+  }
+
+  /**
+   * P4-004 wet tiles: a gallop stop or a turn of more than 90 degrees at 1.6 m/s or more on a wet floor (`wetSlip`): for
+   * `WET.slipTime` s the rat cannot move, jump or act (a stun) while its run slides on at `WET.slipDecel` with the legs out
+   * (clip `slip_wet`), the hind end swinging out; a splash noise of `WET.splash` m and the wet skid foley.
+   */
+  private slipOnWet(cause: WetSlipCause): void {
+    this.slipT = WET.slipTime;
+    this.stunT = Math.max(this.stunT, WET.slipTime);
+    this.slipVel = [this.vel[0], this.vel[1]];
+    this.slipDecel = WET.slipDecel;
+    this.slipWet = true;
+    this.slips++;
+    this.slipSpin = (this.slips % 2 ? 1 : -1) * WET.slipSpin;
+    this.animator.clips.play('slip_wet');
+    if (!this.foley.muted) this.foley.emit('sfx_rat_slip_wet', this.pos3(), 0.8, 'tile_wet', foleyNow());
+    this.ctx?.bus.emit('noise:emit', { kind: 'skid', pos: this.pos3(), radius: WET.splash, surface: 'water', source: 'player' });
+    const speed = Math.round(Math.hypot(this.vel[0], this.vel[1]) * 1000) / 1000;
+    this.ctx?.bus.emit('player:slip', { pos: this.pos3(), balls: 0, speed, wet: cause });
+  }
+
+  /** P4-004: the wet landing slide from a `fall` m landing, along the run (nothing when it is too slow or too low). */
+  private startLandSlide(fall: number): void {
+    const v = Math.hypot(this.vel[0], this.vel[1]);
+    const ls = landSlide(fall, v);
+    if (!ls) return;
+    this.landSlideT = ls.time;
+    this.landSlideA = ls.decel;
+    this.landSlideVel = [this.vel[0], this.vel[1]];
+    this.recoverT = 0;
   }
 
   /**
@@ -3751,6 +3859,10 @@ export class PlayerSystem {
     this.rollT = this.crouchT = this.stunT = this.flipT = 0;
     this.slipT = 0;
     this.slipVel = [0, 0];
+    this.slipWet = false;
+    this.wetSlipCool = 0;
+    this.landSlideT = 0;
+    this.landSlidePending = null;
     this.recoverT = 0;
     this.gatherN = this.gatherK = 0;
     this.heldAtTakeoff = 0;
@@ -3831,6 +3943,9 @@ export class PlayerSystem {
       lastLanding: this.lastLanding ? { ...this.lastLanding } : null,
       stun: Math.round(this.stunT * 1000) / 1000,
       slip: Math.round(this.slipT * 1000) / 1000,
+      wet: this.onWet,
+      landSlide: Math.round(this.landSlideT * 1000) / 1000,
+      gnawMeter: this.gnawMeter(),
       knockedOut: this.knockedOut,
       airJumps: this.airJumps,
       wallTouch: this.mode === 'air' && kickable(this.wallTouch, this.kickLock) && this.wallTouch ? Math.round(this.wallTouch.age * 1000) / 1000 : null,
@@ -3871,6 +3986,15 @@ export class PlayerSystem {
     let sum = 0;
     for (const i of ri.spine) sum += this.animator.out.e[i * 3] as number;
     return Math.round((sum * 180) / Math.PI * 10) / 10;
+  }
+
+  /** P4-004: the two bar meter of the delicate gnawable being gnawed or in reach, or null. */
+  private gnawMeter(): { id: string; progress: number; tear: number; torn: boolean } | null {
+    const g = this.mode === 'gnaw' ? this.gnawing : this.gnawSeen;
+    if (!g?.delicate) return null;
+    const p = this.gnawProgress.get(g.id);
+    const r = (x: number): number => Math.round(x * 1000) / 1000;
+    return { id: g.id, progress: r(p?.amount ?? 0), tear: r(p?.tear ?? 0), torn: p?.torn ?? false };
   }
 
   /** Gnaw progress per gnawable id (0 to 1), for debug and the HUD. */

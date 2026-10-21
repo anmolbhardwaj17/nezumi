@@ -160,3 +160,4 @@
 {"id":"mmvi1x8kk","ts":"2026-10-21T11:51:27.896Z","reply":"Taking it first as P3-048: running and pipe steps get much quieter, lower and softer, with small variation so they do not repeat. A builder starts now.","tasks":["P3-048"]}
 {"id":"mmvi5swh2","ts":"2026-10-21T13:40:00.287Z","reply":"Right now: the final full test run for Chapter 2 (about 70 min, nothing else touches the folder). Then Chapter 2 closes and planning for Chapter 3 (P4) starts.","tasks":[]}
 {"id":"mmvidfw6u","ts":"2026-10-21T17:13:54.647Z","reply":"Yes, a spike right now: load about 23 on 12 cores, memory fine (55% free). It is the slides builder's test run (vitest workers). It settles once that finishes.","tasks":[]}
+{"id":"mmviijayz","ts":"2026-10-21T19:36:27.564Z","reply":"Yes. The bathhouse systems builder (P4-004) is working, and the regression sweep runs in the background. P2-064 and P4-008 (Shiro) passed and are done.","tasks":[]}

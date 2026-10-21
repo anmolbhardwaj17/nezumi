@@ -9,6 +9,9 @@ import type { Vec3Tuple } from '../core/events';
  * - Heat zones (grill fronts, charcoal boxes) are boxes: a pip after 0.6 s inside, then one every 1.2 s (`stepHeat`).
  * - Smoke volumes are ellipsoids: every AI sight ray that passes through one counts `HAZARDS.smoke.sight` (x0.25) of its rate
  *   (`smokeSight`, fed to `perceive` as `SightEnv.smoke`). Hearing is unchanged.
+ * - P4-004 steam (GAME.md "Chapter 3 systems": Steam cover) is a smoke volume with a `steam` cycle: it swells and thins over
+ *   10 to 16 s (`steamThickness`), and a sight ray through it counts `HAZARDS.steam.sight` (x0.3) of its rate at its thickest,
+ *   nothing at its thinnest (`steamSightFactor`); the ellipsoid shrinks a little as it thins (`steamRadii`).
  *
  * The region runtime's `HazardSystem` (`src/world/hazards/hazardSystem.ts`) applies these each sim step; the drawing is
  * `src/world/hazards/hazardView.ts`.
@@ -53,6 +56,20 @@ export const HAZARDS = {
   smoke: {
     /** Factor on an AI's sight rate through smoke. */
     sight: 0.25,
+  },
+  steam: {
+    /** Factor on an AI's sight rate through steam at its thickest (GAME.md: x0.3); thinned out it hides nothing. */
+    sight: 0.3,
+    /** The swell and thin cycle (s), clamped into this range. */
+    period: [10, 16] as const,
+    /**
+     * The cycle's wave (0 thinnest to 1 thickest) is shaped: under `thin` it counts as gone, over `thick` as full, so about
+     * 44% of each cycle is full cover and about 30% none.
+     */
+    thin: 0.2,
+    thick: 0.6,
+    /** At its thinnest the volume's radii are this share of its full radii. */
+    swellMin: 0.75,
   },
   /** Height over the feet the rat counts as being at (its middle, like `TARGET_AIM_HEIGHT`). */
   ratAim: 0.06,
@@ -262,6 +279,57 @@ export interface SmokeVolume {
    * (default 1), `albedo` replaces the smoke's warm grey (linear hex). A region whose steam carries the plume draws it thin.
    */
   view?: { opacity?: number; albedo?: number };
+  /** P4-004: a steam volume (a bath, a steam booth): swells and thins on this cycle. None: smoke, always on. */
+  steam?: SteamCycle;
+}
+
+/** P4-004: the swell and thin cycle of a steam volume. */
+export interface SteamCycle {
+  /** Seconds a full cycle takes (10 to 16). */
+  period: number;
+  /** Seconds added to the region clock (volumes out of step with each other); at clock + offset 0 it is at its thinnest. */
+  offset?: number;
+}
+
+const smooth01 = (a: number, b: number, x: number): number => {
+  const t = clamp((x - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+
+/** The cycle's period, inside the contract range. */
+export const steamPeriod = (c: SteamCycle): number => clamp(finite(c.period, 13), HAZARDS.steam.period[0], HAZARDS.steam.period[1]);
+
+/** How thick a steam volume is at region time `t` (0 thinned out to 1 full cover). Thinnest at t + offset = 0 (mod period). */
+export function steamThickness(c: SteamCycle, t: number): number {
+  const p = steamPeriod(c);
+  const ph = (((t + (c.offset ?? 0)) % p) + p) % p;
+  const raw = 0.5 - 0.5 * Math.cos((2 * Math.PI * ph) / p);
+  return smooth01(HAZARDS.steam.thin, HAZARDS.steam.thick, raw);
+}
+
+/** The region time (s, at or after `from`) when a steam volume is next at the middle of its thick (`'thick'`) or thin phase. */
+export function steamSeek(c: SteamCycle, from: number, phase: 'thick' | 'thin'): number {
+  const p = steamPeriod(c);
+  const want = phase === 'thick' ? p / 2 : 0;
+  const ph = (((from + (c.offset ?? 0)) % p) + p) % p;
+  let d = want - ph;
+  if (d < 0) d += p;
+  return from + d;
+}
+
+/** The sight factor through a steam volume of thickness `k`: x0.3 at full, 1 thinned out. */
+export const steamSightFactor = (k: number): number => 1 - (1 - HAZARDS.steam.sight) * clamp(k, 0, 1);
+
+/** A volume's radii now: smoke keeps its own; steam shrinks to `swellMin` of them as it thins. */
+export function volumeRadii(v: SmokeVolume, t: number): Vec3Tuple {
+  if (!v.steam) return v.radii;
+  const s = HAZARDS.steam.swellMin + (1 - HAZARDS.steam.swellMin) * steamThickness(v.steam, t);
+  return [v.radii[0] * s, v.radii[1] * s, v.radii[2] * s];
+}
+
+/** The sight factor of one volume now (smoke x0.25; steam by its cycle). */
+export function volumeSight(v: SmokeVolume, t: number): number {
+  return v.steam ? steamSightFactor(steamThickness(v.steam, t)) : HAZARDS.smoke.sight;
 }
 
 /** True when the segment from `a` to `b` passes through (or starts or ends in) the ellipsoid. */
@@ -283,8 +351,15 @@ export function segmentInEllipsoid(a: Vec3Tuple, b: Vec3Tuple, c: Vec3Tuple, r: 
   return C + 2 * B * t + A * t * t <= 0;
 }
 
-/** The factor on a sight rate along `from` to `to`: `HAZARDS.smoke.sight` when any smoke volume lies on it, else 1. */
-export function smokeSight(volumes: readonly SmokeVolume[], from: Vec3Tuple, to: Vec3Tuple): number {
-  for (const v of volumes) if (segmentInEllipsoid(from, to, v.pos, v.radii)) return HAZARDS.smoke.sight;
-  return 1;
+/**
+ * The factor on a sight rate along `from` to `to` at region time `t`: the lowest of the volumes on it (smoke
+ * `HAZARDS.smoke.sight`; steam by its cycle, P4-004), else 1.
+ */
+export function smokeSight(volumes: readonly SmokeVolume[], from: Vec3Tuple, to: Vec3Tuple, t = 0): number {
+  let f = 1;
+  for (const v of volumes) {
+    const k = volumeSight(v, t);
+    if (k < f && segmentInEllipsoid(from, to, v.pos, volumeRadii(v, t))) f = k;
+  }
+  return f;
 }

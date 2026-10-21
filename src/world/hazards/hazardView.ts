@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../../core/events';
-import { gasRadius, gasStrength, HAZARDS, type HeatZone } from '../../systems/hazards';
+import { gasRadius, gasStrength, HAZARDS, volumeRadii, type HeatZone } from '../../systems/hazards';
 import { steamLightAt, steamLightOf, STEAM_DISPLAY_MAX, type SteamLight } from '../prefabs/steam';
 import { skipInReflections } from '../../render/puddle';
 import type { HazardSystem } from './hazardSystem';
@@ -31,7 +31,11 @@ export const HEAT_MAX = 6;
 export const HAZE_LOOK = {
   gas: { albedo: 0xaac492, glow: 0x5a7444, alpha: 0.7, density: 3.4 },
   smoke: { albedo: 0xb0aba3, glow: 0x4a4846, alpha: 0.7, density: 3.2 },
+  // P4-004: bath steam: near white and soft, billowing like the gas (not a rising smoke column), thick only at its swell.
+  steam: { albedo: 0xd9dee0, glow: 0x50575a, alpha: 0.9, density: 4.6 },
 } as const;
+/** P4-004: the share of a steam volume's opacity left at its thinnest (a faint wisp; it hides nothing then). */
+export const STEAM_FAINT = 0.12;
 /** Heat cue colour (display, before the exposure) and the shimmer's height over the hot surface (m). */
 export const HEAT_LOOK = { color: [1.0, 0.3, 0.06] as Vec3Tuple, shimmer: 0.3, shimmerGain: 0.22, glowGain: 0.7 } as const;
 /** The camera counts as inside a volume within this many of its radii (the back draw takes it over). */
@@ -201,7 +205,7 @@ const toLinear = (hex: number): [number, number, number] => {
 };
 
 interface HazeSlot {
-  kind: 'gas' | 'smoke';
+  kind: 'gas' | 'smoke' | 'steam';
   id: string;
   center: Vec3Tuple;
   radii: Vec3Tuple;
@@ -261,7 +265,11 @@ export class HazardView {
   private readonly unskip: Array<() => void> = [];
   /** Eased lit colour per volume id. */
   private readonly lit = new Map<string, [number, number, number]>();
-  private readonly look = { gas: { albedo: toLinear(HAZE_LOOK.gas.albedo), glow: toLinear(HAZE_LOOK.gas.glow) }, smoke: { albedo: toLinear(HAZE_LOOK.smoke.albedo), glow: toLinear(HAZE_LOOK.smoke.glow) } };
+  private readonly look = {
+    gas: { albedo: toLinear(HAZE_LOOK.gas.albedo), glow: toLinear(HAZE_LOOK.gas.glow) },
+    smoke: { albedo: toLinear(HAZE_LOOK.smoke.albedo), glow: toLinear(HAZE_LOOK.smoke.glow) },
+    steam: { albedo: toLinear(HAZE_LOOK.steam.albedo), glow: toLinear(HAZE_LOOK.steam.glow) },
+  };
   /** What the last update drew (debug). */
   drawn = { front: 0, back: 0, cards: 0, ids: [] as string[] };
 
@@ -325,7 +333,18 @@ export class HazardView {
       const r = gasRadius(c);
       out.push({ kind: 'gas', id: c.id, center: c.pos, radii: [r, r * HAZARDS.gas.flat, r], strength: gasStrength(c), seed: hashSeed(c.id) });
     }
-    if (this.system.smokeOn) for (const v of this.system.smoke) out.push({ kind: 'smoke', id: v.id, center: v.pos, radii: v.radii, strength: v.view?.opacity ?? 1, seed: 2 + hashSeed(v.id), ...(v.view?.albedo !== undefined ? { albedo: toLinear(v.view.albedo) } : {}) });
+    if (this.system.smokeOn) {
+      for (const v of this.system.smoke) {
+        const albedo = v.view?.albedo !== undefined ? { albedo: toLinear(v.view.albedo) } : {};
+        if (!v.steam) {
+          out.push({ kind: 'smoke', id: v.id, center: v.pos, radii: v.radii, strength: v.view?.opacity ?? 1, seed: 2 + hashSeed(v.id), ...albedo });
+          continue;
+        }
+        // P4-004: steam swells and thins: its radii and its opacity follow the cycle (a faint wisp stays at the thinnest).
+        const k = this.system.thickness(v);
+        out.push({ kind: 'steam', id: v.id, center: v.pos, radii: volumeRadii(v, this.system.clock), strength: (v.view?.opacity ?? 1) * (STEAM_FAINT + (1 - STEAM_FAINT) * k), seed: hashSeed(v.id), ...albedo });
+      }
+    }
     return out.slice(0, HAZE_MAX);
   }
 
