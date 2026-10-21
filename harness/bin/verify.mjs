@@ -363,20 +363,51 @@ function printSlowest() {
 
 // A shot taken in the middle of a region transition is a black frame (the fade overlay), not a lighting problem: wait it out.
 // A timeout is not swallowed: it is recorded as a warning in the report (the shot that follows may be a black frame).
-async function settleFade(page, what = 'shot') {
+// P3-049: and the loading screen is gone (hidden, or faded to opacity 0): a region switch mid mission shows it for seconds,
+// and a shot in its crossfade is the dimmed card over the scene (M20_08 failed lightcheck that way). It waits up to 20 s.
+const coverUp = () => {
+  const l = document.getElementById('loading-screen');
+  if (l && !l.hidden && parseFloat(getComputedStyle(l).opacity) > 0.01) return 'loading screen';
+  const f = document.getElementById('fade-overlay');
+  if (f && parseFloat(getComputedStyle(f).opacity) >= 0.04) return 'fade overlay';
+  // P2-182: and the held last frame of a quick region swap (#freeze-frame) has dissolved.
+  const z = document.getElementById('freeze-frame');
+  if (z && z.style.display !== 'none') return 'freeze frame';
+  // P3-049: the HUD is off under the loading screen and fades back in (160 ms) once it is gone: a shot waits for that too.
+  const h = document.querySelector('#hud-root > .hud');
+  if (h && !h.classList.contains('hud-off') && parseFloat(getComputedStyle(h).opacity) < 0.98) return 'HUD fading in';
+  return null;
+};
+const COVER_JS = `(${coverUp.toString()})()`;
+/**
+ * `waits` (optional): each wait that found a cover up gets a line (`res.shotWaits` of a mission run, the evidence it waited).
+ * After a cover goes it waits two drawn frames and looks again: the HUD comes back on the frame after the loading screen hides
+ * (its fade in starts there), and a cover that just came up is caught too.
+ */
+async function settleFade(page, what = 'shot', waits = null) {
+  const t0 = Date.now();
+  const seen = [];
   try {
-    // P2-182: and the held last frame of a quick region swap (#freeze-frame) has dissolved.
-    await page.waitForFunction(() => {
-      const f = document.getElementById('fade-overlay');
-      const z = document.getElementById('freeze-frame');
-      return (!f || parseFloat(getComputedStyle(f).opacity) < 0.04) && (!z || z.style.display === 'none');
-    }, null, { timeout: 3000, polling: 50 });
+    for (let round = 0; round < 6; round++) {
+      const up = await page.evaluate(COVER_JS).catch(() => null);
+      if (!up) {
+        if (round > 0 || seen.length === 0) break;
+      } else if (!seen.includes(up)) seen.push(up);
+      if (up) await page.waitForFunction(`${COVER_JS} === null`, null, { timeout: Math.max(1000, 20000 - (Date.now() - t0)), polling: 50 });
+      if (seen.length === 0) break;
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))).catch(() => null);
+      if (!(await page.evaluate(COVER_JS).catch(() => null))) break;
+    }
+    if (waits && seen.length) waits.push(`${what}: waited ${Date.now() - t0} ms for the ${seen.join(', then the ')}`);
   } catch {
-    const msg = `settleFade: fade overlay still visible after 3 s before ${what}`;
+    const up = await page.evaluate(COVER_JS).catch(() => null);
+    const msg = `settleFade: ${up ?? 'fade overlay'} still visible after 20 s before ${what}`;
     report.warnings.push(msg);
     console.log(`  WARN ${msg}`);
   }
 }
+/** P3-049: the cover up now (loading screen, fade, held frame, HUD fade in) or null: the shot just taken may show it (retaken). */
+const shotCovered = (page) => page.evaluate(COVER_JS).catch(() => null);
 
 /**
  * P3-034: the Thread-Line in a mission run (`res.gadget`): each throw (player:gadget, its hook or zip line) and each catch or
@@ -394,8 +425,11 @@ async function runMission(browser, base, id) {
   const t0 = Date.now();
   // --query (P2-106): extra URL params for the mission page, for example move=snappy (the autopilot reads the active preset).
   const { page, log, ready } = await freshPage(browser, base, undefined, 1, { query: typeof args.query === 'string' ? args.query : '' });
-  const ctx = { page, shotsDir, shots: [], perf: null };
-  const res = { ok: false, ms: 0, reason: null, detections: null, shots: ctx.shots, consoleErrors: 0 };
+  // P3-049: every mission shot (start, objective, checkpoint, end, and the solution's beat shots through __shot) waits for the
+  // loading screen, the fade and the held frame to clear (browser.mjs runStep calls ctx.settleShot), and is retaken when a
+  // cover came up while it was taken.
+  const res = { ok: false, ms: 0, reason: null, detections: null, shots: [], consoleErrors: 0, shotWaits: [] };
+  const ctx = { page, shotsDir, shots: res.shots, perf: null, settleShot: (name) => settleFade(page, name, res.shotWaits), shotCovered: async (name) => { const c = await shotCovered(page); if (c) res.shotWaits.push(`${name}: retaken, the ${c} came up while it was taken`); return !!c; } };
   try {
     if (!ready.ok) throw new Error(ready.reason);
     // Solution scripts may ask for a screenshot at a beat (`shot('name')` in src/debug/autopilot/steps.ts).
@@ -408,7 +442,6 @@ async function runMission(browser, base, id) {
     const pre = await debugCall(page, 'state', [], 5000);
     res.movePreset = pre.ok ? pre.value?.player?.movePreset ?? null : null;
     await page.waitForTimeout(1200);
-    await settleFade(page, `${id}_start`);
     await runStep(ctx, { shot: `${id}_start` });
     const timeoutMs = missionTimeout(id);
     let done = false; let seen = 0; let seenW = -Infinity; let shotW = -Infinity; let shotsTaken = 0;
@@ -433,7 +466,7 @@ async function runMission(browser, base, id) {
           for (const e of ev.value) seenW = Math.max(seenW, Number(e.w) || 0);
           for (const e of fresh) {
             if (['checkpoint', 'objective_complete'].includes(e.type) && shotsTaken < 8) {
-              shotsTaken++; await settleFade(page, `${id}_${e.type}`); await runStep(ctx, { shot: `${id}_${String(shotsTaken).padStart(2, '0')}_${e.type}` }).catch(() => {});
+              shotsTaken++; await runStep(ctx, { shot: `${id}_${String(shotsTaken).padStart(2, '0')}_${e.type}` }).catch(() => {});
             }
           }
         }
@@ -493,7 +526,6 @@ async function runMission(browser, base, id) {
       if (ev.ok && Array.isArray(ev.value)) res.lastEvents = ev.value.filter((e) => e.type === 'ai:state' || e.type === 'mission:event').slice(-16).map((e) => `${Number(e.t).toFixed(1)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 140)}`);
     }
     await page.waitForTimeout(800);
-    await settleFade(page, `${id}_end`);
     await runStep(ctx, { shot: `${id}_end` });
   } catch (e) {
     res.ok = false; res.reason = String(e.message || e);

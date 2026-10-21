@@ -992,7 +992,8 @@ async function boot(): Promise<void> {
     // Cutscenes (P2-032): the camera on its rail, bars, still pan, fades and the skip hold; the HUD is hidden meanwhile.
     if (!pause.visible && !resultsScreen.shell.visible) cutscenes.frame(alpha, dtMs / 1000);
     cutsceneView.tick();
-    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing && !hub.cardVisible && !cooking.visible;
+    // P3-049: and never under the loading screen (in, up or fading out): the objective panel showed through its crossfade.
+    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing && !hub.cardVisible && !cooking.visible && !loading.visible;
     if (hudOn !== hudWasOn) {
       hud.setActive(hudOn);
       hudWasOn = hudOn;

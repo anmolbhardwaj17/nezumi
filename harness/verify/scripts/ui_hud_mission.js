@@ -44,6 +44,17 @@ try {
   if (!s.hud.marker) return fail('objective marker missing');
   await S.shot('hud_mission_start');
 
+  // P3-049: the HUD (the objective panel with it) is off while the loading screen is up and while it fades out, and comes
+  // back once it is gone. A region switch mid mission showed the panel through the card's crossfade.
+  D.ui('loadingDemo', { chapter: 1, title: 'Kitchen After Close' });
+  if (!(await until('the HUD off under the loading screen', () => !ui().hud.active, 1, menu))) return fail('the HUD stays on under the loading screen');
+  D.ui('loadingDemo', { hide: true, fadeMs: 320 });
+  await S.frames(2);
+  const fading = ui();
+  log.push(`loading fade out: phase ${fading.loading?.phase}, hud active ${fading.hud.active}`);
+  if (fading.loading?.phase === 'out' && fading.hud.active) return fail('the HUD came back during the loading screen fade out');
+  if (!(await until('the HUD back after the loading screen', () => ui().hud.active && !ui().loading?.visible && !!ui().hud.tracker, 2, menu))) return fail(`the HUD did not come back: ${JSON.stringify({ hud: ui().hud.active, loading: ui().loading?.phase, tracker: ui().hud.tracker })}`);
+
   // The marker can be switched off in the settings.
   D.ui('setting', { path: 'access.objectiveMarker', value: false });
   // The HUD reads its facts every few frames: wait for it rather than a fixed time.

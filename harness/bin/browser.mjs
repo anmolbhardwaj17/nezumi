@@ -284,6 +284,9 @@ async function runAction(ctx, step) {
     const name = String(step.shot).replace(/[^a-zA-Z0-9_.-]/g, '_');
     const file = path.join(ctx.shotsDir, `${name}.png`);
     fs.mkdirSync(ctx.shotsDir, { recursive: true });
+    // P3-049: a mission run waits for the loading screen and fades to clear first (verify.mjs settleFade), so the checks below
+    // and the shot see the playable frame.
+    if (ctx.settleShot) await ctx.settleShot(name);
     // Readability rule: the subtitle box must never cover the rat. Checked on every shot taken while a line is up. The camera eases into
     // the subtitle framing (about 0.25 s) and the pages of a parallel run are slow, so a box that has only just appeared gets up to
     // 2 s to settle before it counts: the rule is about the framing, not the frame the line pops up in.
@@ -324,7 +327,14 @@ async function runAction(ctx, step) {
       }
       if (over) (ctx.problems ||= []).push(`${name}: HUD covers the rat (rat ${over.rat.join(',')}: ${over.items.join('; ')})`);
     } catch { /* no game page */ }
+    // P3-049: settle again right before the shot (the checks above take up to 2 s, a region switch may start meanwhile), and
+    // retake it (twice at most) when a cover came up while it was taken.
+    if (ctx.settleShot) await ctx.settleShot(name);
     await page.screenshot({ path: file });
+    for (let i = 0; ctx.shotCovered && i < 2 && (await ctx.shotCovered(name)); i++) {
+      await ctx.settleShot?.(name);
+      await page.screenshot({ path: file });
+    }
     ctx.shots.push(path.relative(ROOT, file));
     // A shot named for its size (`..._1024x768`, `..._2560x1440_dpr2`) must really be that size (P2-085: a viewport step that
     // never ran left four "sized" title shots at 1280x720).
