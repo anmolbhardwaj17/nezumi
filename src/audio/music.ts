@@ -30,7 +30,7 @@
  * stinger, sfx never duck. Times are the director's clock (wall seconds in the game, like the ambience fades).
  * The director only reads state: the scene, the AI states in view, dialogue events and stingers asked for.
  */
-import { STEM_SPECS, barSeconds, isStemId, stingerSeconds, STINGER_IDS, type StingerKind } from './placeholderMusic';
+import { STEM_SPECS, barSeconds, isOneShotStem, isStemId, stingerSeconds, STINGER_IDS, type StingerKind } from './placeholderMusic';
 
 export type MusicScene = 'none' | 'title' | 'den' | 'mission' | 'cooking' | 'results' | 'cutscene' | 'flashback';
 export type MusicLayer = 'bed' | 'tension' | 'chase' | 'fight';
@@ -59,6 +59,7 @@ export const MUSIC_IDS = [
   'mus_gadoshita',
   'mus_ambush_chase',
   'mus_rat_fight',
+  'mus_ch2_finale_sting',
 ] as const;
 
 /** P3-022: the fight loop (fight layer) and the rival chase loop (it takes the chase layer during a rival chase). */
@@ -73,6 +74,15 @@ export const REGION_BEDS: Readonly<Record<string, string>> = {
   pachinko: 'mus_pachinko_floor',
   gadoshita: 'mus_gadoshita',
 };
+/**
+ * P3-046: a mission's cutscene tracks to have ready before its cutscene asks for them (a one-shot sting must not start
+ * late while its stem renders). Rendered after the playing tracks, like the combat loops.
+ */
+export const MISSION_CUES: Readonly<Record<string, readonly string[]>> = {
+  M20: ['mus_ch2_finale_sting'],
+};
+/** P3-046: a sting comes in at once (its first hit is the point), not over SCENE_FADE_IN. */
+export const STING_FADE_IN = 0.02;
 
 export const DB3 = Math.pow(10, -3 / 20);
 
@@ -113,7 +123,12 @@ export const DEFAULT_BAR = 8;
  */
 export const FILE_TRACKS: Record<string, { bar?: number; loop?: boolean }> = {
   mus_sakazuki: { loop: false },
+  // P3-046: the Chapter 2 finale sting is a one-shot (8 s) as a file and as its placeholder stem.
+  mus_ch2_finale_sting: { loop: false },
 };
+
+/** P3-046: a track that plays once and comes in at once (a sting): its placeholder stem is a one-shot (file or not). */
+export const isSting = (id: string | null | undefined): boolean => !!id && isOneShotStem(id);
 
 export interface TrackData {
   bar: number;
@@ -128,7 +143,8 @@ export function trackData(id: string, delivered: boolean): TrackData {
   if (!delivered && isStemId(id)) {
     const s = STEM_SPECS[id];
     const bar = barSeconds(s);
-    return { bar, loop: true, loopSec: bar * s.bars };
+    // P3-046: a one-shot stem (a sting) plays once.
+    return { bar, loop: s.oneShot !== true, loopSec: bar * s.bars };
   }
   return { bar: file?.bar ?? DEFAULT_BAR, loop: file?.loop ?? true, loopSec: null };
 }
@@ -189,6 +205,21 @@ export function nextMood(prev: MusicMood, raw: RawMood): MusicMood {
   return raw;
 }
 
+/** P3-022/P3-046: what a mission prefetches: the combat loops in Chapter 2 on, plus its cutscene cues. Stable arrays. */
+const PREFETCH_CACHE = new Map<string, readonly string[]>();
+export function prefetchFor(chapter: number, mission: string | null): readonly string[] {
+  const combat = chapter >= 2;
+  const cues = (mission ? MISSION_CUES[mission] : undefined) ?? NONE;
+  if (cues.length === 0) return combat ? COMBAT_TRACKS : NONE;
+  const key = `${combat ? 1 : 0}:${mission}`;
+  let have = PREFETCH_CACHE.get(key);
+  if (!have) {
+    have = [...(combat ? COMBAT_TRACKS : NONE), ...cues];
+    PREFETCH_CACHE.set(key, have);
+  }
+  return have;
+}
+
 /** The chapter's stealth bed. */
 export function chapterBed(chapter: number | undefined): string {
   return chapter === 2 ? 'mus_stealth_ch2' : 'mus_stealth_ch1';
@@ -218,6 +249,8 @@ export interface MusicUpdate {
   chapterCard?: boolean;
   /** P3-022: the region the mission is in (a region with its own bed, `REGION_BEDS`). */
   region?: string | null;
+  /** P3-046: the mission's id (its cutscene tracks are prefetched, `MISSION_CUES`). */
+  mission?: string | null;
 }
 
 /** One track playing on a layer (or fading out of it). */
@@ -504,7 +537,7 @@ export class MusicDirector {
     this.chapter = input.scene === 'mission' ? (input.chapter ?? 1) : null;
     switch (input.scene) {
       case 'mission': {
-        this.prefetch = (input.chapter ?? 1) >= 2 ? COMBAT_TRACKS : NONE;
+        this.prefetch = prefetchFor(input.chapter ?? 1, input.mission ?? null);
         const mood = this.combatState() ?? nextMood(this.mood, worstRawMood(input.ai ?? []));
         const t = MOOD_TARGETS[mood];
         const bed = missionBed(input.chapter, input.region);
@@ -523,7 +556,8 @@ export class MusicDirector {
       case 'cutscene': {
         this.mood = 'calm';
         const id = input.cutsceneMusic === undefined ? prevBed : input.cutsceneMusic;
-        this.setLayer('bed', id, 1, SCENE_FADE_IN);
+        // P3-046: a sting (a one-shot) comes in at once; any other cutscene track over the scene fade.
+        this.setLayer('bed', id, 1, isSting(id) ? STING_FADE_IN : SCENE_FADE_IN);
         this.setLayer('tension', null, 0, SCENE_FADE_OUT);
         this.setLayer('chase', null, 0, SCENE_FADE_OUT);
         this.setLayer('fight', null, 0, SCENE_FADE_OUT);

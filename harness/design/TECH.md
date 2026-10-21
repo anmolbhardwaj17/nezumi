@@ -585,7 +585,7 @@ The director is pure and reads only state (the scene, the chapter, a cutscene's 
 | cooking | `mus_cooking` |
 | flashback | `mus_flashback` |
 | mission | the region's own bed (pachinko `mus_pachinko_floor`, gadoshita `mus_gadoshita`), else the chapter's stealth bed (`mus_stealth_ch1`, Chapter 2 `mus_stealth_ch2`), with `mus_tension_layer`, `mus_chase` and (from a mission's first fight) the fight layer `mus_rat_fight` |
-| cutscene | its def's `music` (CH1_end `mus_sakazuki`; null is silence; unset keeps the bed before it, without layers) |
+| cutscene | its def's `music` (CH1_end `mus_sakazuki`, CH2_end the one-shot sting `mus_ch2_finale_sting`, P3-046; null is silence; unset keeps the bed before it, without layers) |
 | debug region outside a mission | none |
 
 A scene's new bed fades in over 1.5 s, the old one out over 1 s. In a mission the worst AI state in view sets the mood:

@@ -1,6 +1,7 @@
 // P2B-016 audio_music_scenes: the music director picks the track per scene. Page-side script.
 // title > den hub (Ginko's den between missions) > the cooking minigame (demo, in the den) > the M10 finale cutscene
-// (CH1_end, its own track mus_sakazuki, a placeholder stem since P2B-113) > a flashback (a cutscene in a past era den:
+// (CH1_end, its own track mus_sakazuki, a placeholder stem since P2B-113) > the Chapter 2 finale (CH2_end: the one-shot
+// placeholder sting mus_ch2_finale_sting, P3-046) > a flashback (a cutscene in a past era den:
 // mus_flashback) > a mission (LAB: the chapter 1 bed with its tension and chase layers) > quit to title (every
 // mission track fades out and leaves the probe) > the mission again, its objectives completed > the results screen (the
 // den theme and the complete stinger). Each scene reports its track in the probe (`audio('state').music`).
@@ -47,6 +48,22 @@ try {
   if (bed().source !== 'placeholder') return fail(`mus_sakazuki plays from ${bed().source} (want its placeholder stem)`);
   D.ui('cutscene', { skip: true });
   await wall('the cutscene to end', () => mus().scene !== 'cutscene', 15);
+
+  // P3-046: the Chapter 2 finale (CH2_end, M20) cues mus_ch2_finale_sting: no file yet, so its placeholder stem plays, once
+  // (a one-shot, not a loop) and in at once (no scene fade on a sting).
+  if (!D.ui('cutscene', { id: 'CH2_end' })) return fail('no CH2_end cutscene');
+  const c0 = performance.now();
+  await scene('Chapter 2 finale cutscene (CH2_end)', 'cutscene', 'mus_ch2_finale_sting', 30);
+  // Played here outside M20 nothing rendered it ahead (M20 prefetches it, MISSION_CUES): wait for its stem.
+  await wall('the sting stem rendered and playing', () => bed() && bed().source !== 'pending' && bed().playing, 10);
+  note(`CH2_end sting ready ${Math.round(performance.now() - c0)} ms after the cutscene started`);
+  const sting = bed();
+  note(`CH2_end sting layer: ${JSON.stringify(sting)}`);
+  if (sting.source !== 'placeholder') return fail(`mus_ch2_finale_sting plays from ${sting.source} (want its placeholder stem)`);
+  if (sting.loop !== false) return fail('mus_ch2_finale_sting loops (it is a one-shot sting)');
+  if (!sting.playing) return fail('mus_ch2_finale_sting has no source playing');
+  D.ui('cutscene', { skip: true });
+  await wall('the finale cutscene to end', () => mus().scene !== 'cutscene', 20);
 
   // A flashback (P2B-113): a cutscene in a past era region plays mus_flashback, from its placeholder stem.
   await D.loadRegion('den', { time: 'night', weather: 'clear', era: 'past' });

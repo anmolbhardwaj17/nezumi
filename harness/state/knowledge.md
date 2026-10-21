@@ -205,6 +205,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - P3-043: ambience placeholder loops and one-shot takes are synthesized in a region build hook (AudioBus.prepareAmbience); a voice start only copies samples. Judge a long stem slice or piece with audio('retimePiece',{id,index}) (same work timed again), never wall ms alone.
 - An ambience one-shot id needs an oneShotSynth keyword (clink, dish, rattle, drip, bell, train) or ambienceData.test fails "no placeholder take"; sizzle and laugh have none. (P3-027)
 - audio_regions.js radiusOf takes per-region radii (BY_REGION). (P3-027)
+- A music stem can be a one-shot (StemSpec.oneShot): notes cut at the end, last 60 ms fade, trackData gives loop false. In a cutscene a sting comes in at once (isSting). Prefetch a mission cutscene sting with MISSION_CUES by mission id, or it starts about 1.4 s late while its stem renders. (P3-046)
 
 ## Verify and scripts
 - `npm run build` runs `tsc --noEmit` first: a type error under `src/` stops the build, and with output piped to /dev/null later shots use the old dist. Check for "built in". `shoot.mjs` serves `dist/` (public/ first): `--eval` is split on `;;`; `--script` runs before `--eval` and `--region`; `--no-build` serves the old dist. After `snapshot.mjs`, rebuild in .worktrees/verify before `--no-build` (P2-180). (detail: knowledge_archive.md verify-build-shoot)

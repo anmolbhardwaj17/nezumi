@@ -958,7 +958,7 @@ async function boot(): Promise<void> {
       for (const c of regions.cameraEyes()) if (near(c.pos)) musicAi.push(c.state);
     }
     // P3-022: the region picks its own bed where it has one (pachinko, gadoshita).
-    return { scene: past ? 'flashback' : 'mission', chapter: chapterOf(missions.facts().id)?.n ?? 1, ai: musicAi, chapterCard: chapterCards.visible, region: regions.regionId ?? null };
+    return { scene: past ? 'flashback' : 'mission', chapter: chapterOf(missions.facts().id)?.n ?? 1, ai: musicAi, chapterCard: chapterCards.visible, region: regions.regionId ?? null, mission: missions.facts().id ?? null };
   };
 
   let hudWasOn = false;

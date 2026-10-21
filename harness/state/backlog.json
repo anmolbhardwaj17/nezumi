@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T10:08:55.950Z",
+  "updated": "2026-10-21T10:15:10.547Z",
   "phases": [
     {
       "id": "P0",
@@ -1235,7 +1235,8 @@
         "From P3-034: a glint or art for the small M18 roof parts. Let the hide prompt through during a story line when a guard is within a few metres (Ginko's vent line holds it about 3 s).",
         "From P3-035: the M20 staff-room fight happens in a dim room and the grunts read small; add light there. rival_chase.js keeps its own copy of the chase bot (autopilot chaseBot.ts is the new one): remove the copy.",
         "From P3-036: Gonzo's sit_up pose lifts one forepaw beside his cheek and the chain pendant is a flat grey disc (rig polish); rats under the drains read pale; Gonzo's bubbles in CH2_end s4 are faint; s1 and s5 borderline dim (0.07 to 0.08).",
-        "From P3-036 verifier: CH2_end s5_rise is dark (mean 0.08), Gonzo a silhouette with no gold tooth: lift rim or key; s6 gold tooth small and the lone raised hand looks odd; s1 Haru tiny in the background."
+        "From P3-036 verifier: CH2_end s5_rise is dark (mean 0.08), Gonzo a silhouette with no gold tooth: lift rim or key; s6 gold tooth small and the lone raised hand looks odd; s1 Haru tiny in the background.",
+        "From P3-046: mus_sakazuki stem still loops while its file is a one-shot; making it a one-shot changes how CH1_end sounds."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },

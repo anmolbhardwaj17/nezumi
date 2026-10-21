@@ -30,6 +30,9 @@
  *   sixteenth ticks; 150 bpm, 8 bars.
  * - `mus_rat_fight` (P3-022, the fight loop): a syncopated taiko pattern, low shamisen-like plucks in eighths, a kick on
  *   1 and 3 and scratchy brushes on the sixteenths, a fill in the last bar; 150 bpm, 8 bars.
+ * - `mus_ch2_finale_sting` (P3-046, the Chapter 2 finale `CH2_end`, Gonzo's reveal): a one-shot, not a loop (`oneShot`):
+ *   a double taiko hit, a fast dark shamisen-like run falling down D phrygian, a low brass swell in D minor that is cut
+ *   by a second taiko hit, then a low falling tail into silence; 60 bpm, 2 bars (8 s, the requested file's length).
  * Stingers (one-shots, not loops): caught (a low falling tone), complete (a rising D major arpeggio), chapter (a low
  * bell), detected (a short bright stab), and (P3-022) win (a taiko hit under a fast rising D major run) and knockout (a
  * dull taiko thud under a falling bend).
@@ -54,7 +57,8 @@ export type StemId =
   | 'mus_pachinko_floor'
   | 'mus_gadoshita'
   | 'mus_ambush_chase'
-  | 'mus_rat_fight';
+  | 'mus_rat_fight'
+  | 'mus_ch2_finale_sting';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -70,6 +74,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_gadoshita',
   'mus_ambush_chase',
   'mus_rat_fight',
+  'mus_ch2_finale_sting',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -100,6 +105,11 @@ export interface StemSpec {
   bars: number;
   /** Peak level (linear) the stem is normalized to, before the music channel gain. */
   peak: number;
+  /**
+   * P3-046: a one-shot (a sting): played once from its start, never looped. Its notes are cut at the end (no wrap onto
+   * bar 1) and its last 60 ms fade to silence.
+   */
+  oneShot?: boolean;
 }
 
 const dbToGain = (db: number): number => Math.pow(10, db / 20);
@@ -121,9 +131,13 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_gadoshita: { id: 'mus_gadoshita', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-16) },
   mus_ambush_chase: { id: 'mus_ambush_chase', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
   mus_rat_fight: { id: 'mus_rat_fight', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
+  // P3-046: the Chapter 2 finale sting, a one-shot of 8 s.
+  mus_ch2_finale_sting: { id: 'mus_ch2_finale_sting', bpm: 60, beats: 4, bars: 2, peak: dbToGain(-14), oneShot: true },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
+/** P3-046: a stem that plays once (a sting), not a loop. */
+export const isOneShotStem = (id: string): boolean => isStemId(id) && STEM_SPECS[id].oneShot === true;
 
 /** Seconds in a bar of a stem. */
 export const barSeconds = (s: Pick<StemSpec, 'bpm' | 'beats'>): number => (s.beats * 60) / s.bpm;
@@ -137,7 +151,7 @@ export const stingerSeconds = (k: StingerKind): number => STINGER_SEC[k];
 
 // ---- Notes ---------------------------------------------------------------------------------------------------------
 
-type Inst = 'epiano' | 'bass' | 'drive' | 'pad' | 'pluck' | 'kick' | 'tick' | 'brush' | 'block' | 'drone' | 'bell' | 'blip' | 'glide' | 'mbox' | 'flute' | 'taiko';
+type Inst = 'epiano' | 'bass' | 'drive' | 'pad' | 'pluck' | 'kick' | 'tick' | 'brush' | 'block' | 'drone' | 'bell' | 'blip' | 'glide' | 'mbox' | 'flute' | 'taiko' | 'brass';
 
 interface Note {
   inst: Inst;
@@ -478,6 +492,26 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       for (let i = 0; i < s.bars * s.beats * 4; i++) add('brush', i * beat * 0.25 + human(0.004), 0.03, 0, i % 4 === 2 ? 0.3 : 0.12 + 0.06 * r());
       break;
     }
+    case 'mus_ch2_finale_sting': {
+      // P3-046, a one-shot (8 s). The hit: a taiko on D2 doubled an octave and a fourth under (A1), with a kick.
+      add('taiko', 0, 0, hz(N.D2), 0.95);
+      add('taiko', 0.012, 0, hz(N.A1), 0.6);
+      add('kick', 0, 0, 0, 0.45);
+      // The shamisen-like run: short bright plucks falling down D phrygian (the flat second, Eb, makes it dark), D5 to D4,
+      // then a low D3 that rings.
+      const run = [N.D5, N.C5, 70, N.A4, N.G4, N.F4, 63, N.D4];
+      run.forEach((m, i) => add('pluck', 0.22 + i * 0.085 + human(0.004), 0, hz(m), (0.42 - i * 0.02) * (1 + human(0.05)), 0.45));
+      add('pluck', 0.22 + run.length * 0.085 + 0.06, 0, hz(N.D3), 0.4, 1.6);
+      // The low brass swell (D minor: D2, A2, D3, F3, the F softer) from beat 2, growing for 3 s; the second hit cuts it.
+      const swellAt = beat * 1.2;
+      const cut = beat * 4.6;
+      [N.D2, N.A2, N.D3, N.F3].forEach((m, j) => add('brass', swellAt + j * 0.03, cut - swellAt - j * 0.03, hz(m), j === 3 ? 0.22 : 0.3, 3));
+      // The second hit at the swell's peak, then a low falling tail (D2 down to A1) into silence well before 8 s.
+      add('taiko', cut, 0, hz(N.D2), 1);
+      add('taiko', cut + 0.012, 0, hz(N.A1), 0.7);
+      add('glide', cut + 0.05, 1.8, hz(N.D2), 0.32, hz(N.A1));
+      break;
+    }
     case 'mus_title': {
       const pads = [[N.D3, N.A3, N.F4], [N.Bb2, N.F3, N.D4]];
       pads.forEach((ch, i) => ch.forEach((m, j) => add('pad', i * 2 * bar, 2 * bar, hz(m), j === 0 ? 0.5 : 0.36)));
@@ -602,6 +636,8 @@ function tailOf(n: Note): number {
       return 0.35;
     case 'taiko':
       return 1.1;
+    case 'brass':
+      return 0.18;
   }
 }
 
@@ -913,6 +949,34 @@ function startNote(t: Target, n: Note): NoteRun | null {
         }
       });
     }
+    case 'brass': {
+      // P3-046: a low brass swell: two slightly detuned voices of the first six harmonics (a soft sawtooth), the level
+      // growing over `p` seconds (an ease in) and the top brightening with it, as a brass player pushing harder; a quick
+      // release after the held length.
+      let ph1 = 0;
+      let ph2 = 0;
+      const swell = Math.max(1, n.p * rate);
+      const dRel = Math.exp(-1 / (0.05 * rate));
+      let rel = 1;
+      return span(count, (from, to) => {
+        for (let k = from; k < to; k++) {
+          ph1 += c * 0.997;
+          ph2 += c * 1.003;
+          const u = Math.min(1, k / swell);
+          const env = u * u * (3 - 2 * u) * rel * n.amp;
+          const b = 0.3 + 0.45 * u;
+          let x = 0;
+          let w = 1;
+          for (let h = 1; h <= 6; h++) {
+            x += (w / h) * (sinc(h * ph1) + sinc(h * ph2));
+            w *= b;
+          }
+          out[idx] = (out[idx] as number) + env * 0.5 * x;
+          if (++idx >= len) idx = 0;
+          if (k > held) rel *= dRel;
+        }
+      });
+    }
     case 'glide': {
       // A low falling tone from `f` to `p` Hz over the held length, with two soft harmonics.
       let ph = 0;
@@ -952,6 +1016,8 @@ class Finish {
   constructor(
     private readonly out: Float32Array,
     private readonly peak: number,
+    /** P3-046: samples of a linear fade to silence at the very end (one-shot stems), 0 for a loop. */
+    private readonly fade = 0,
   ) {}
 
   get done(): boolean {
@@ -979,6 +1045,11 @@ class Finish {
     } else if (this.pass === 2 && this.max > 0) {
       const k = this.peak / this.max;
       for (let i = from; i < end; i++) out[i] = (out[i] as number) * k;
+      // A one-shot ends in silence: nothing clicks off at its last sample.
+      const fadeFrom = out.length - this.fade;
+      if (this.fade > 0 && end > fadeFrom) {
+        for (let i = Math.max(from, fadeFrom); i < end; i++) out[i] = (out[i] as number) * ((out.length - 1 - i) / this.fade);
+      }
     }
     this.i = end;
     if (this.i >= out.length) {
@@ -1030,8 +1101,10 @@ export class StemJob {
     const spec = STEM_SPECS[id];
     this.samples = new Float32Array(loopSamples(spec, rate));
     this.notes = stemNotes(id, seed);
-    this.target = { out: this.samples, rate, wrap: true, noise: rng(seed ^ 0x9e3779b9), ks: new Float32Array(KS_SIZE) };
-    this.finisher = new Finish(this.samples, spec.peak);
+    // P3-046: a one-shot stem cuts its notes at the end (no wrap onto its start) and fades its last 60 ms.
+    const once = spec.oneShot === true;
+    this.target = { out: this.samples, rate, wrap: !once, noise: rng(seed ^ 0x9e3779b9), ks: new Float32Array(KS_SIZE) };
+    this.finisher = new Finish(this.samples, spec.peak, once ? Math.round(0.06 * rate) : 0);
   }
 
   get done(): boolean {

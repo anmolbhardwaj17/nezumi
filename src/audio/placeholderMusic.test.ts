@@ -10,6 +10,7 @@ import {
   bandShare,
   barSeconds,
   dominantPitchClass,
+  isOneShotStem,
   loopSamples,
   peakDb,
   renderStem,
@@ -67,7 +68,8 @@ describe('placeholder music stems (P2B-017)', () => {
   });
 
   it('2 loops play seamlessly: the jump across the loop point is no bigger than the stem\'s own steps', () => {
-    for (const id of STEM_IDS) {
+    // P3-046: a one-shot (a sting) is never looped; its own test checks it ends in silence.
+    for (const id of STEM_IDS.filter((i) => !isOneShotStem(i))) {
       const x = twoLoops(stem(id));
       const n = stem(id).length;
       const diffs: number[] = [];
@@ -266,6 +268,39 @@ describe('Chapter 2 stems and the fight stingers (P3-022)', () => {
     expect(low(ko.subarray(half))).toBeGreaterThan(low(ko.subarray(0, half)));
     expect(stingerSeconds('win')).toBeLessThan(2);
     expect(stingerSeconds('knockout')).toBeLessThan(2);
+  });
+});
+
+describe('the Chapter 2 finale sting (P3-046)', () => {
+  const id = 'mus_ch2_finale_sting' as const;
+  const x = (): Float32Array => stem(id);
+  const rms = (a: number, b: number): number => {
+    const y = x().subarray(Math.round(a * MUSIC_RATE), Math.round(b * MUSIC_RATE));
+    let e = 0;
+    for (const v of y) e += v * v;
+    return Math.sqrt(e / Math.max(1, y.length));
+  };
+  const db = (v: number): number => 20 * Math.log10(Math.max(1e-9, v));
+
+  it('is a one-shot of 8 s (the requested file length) that starts on its hit and ends in silence', () => {
+    expect(isOneShotStem(id)).toBe(true);
+    expect(STEM_IDS.filter((i) => isOneShotStem(i))).toEqual([id]);
+    expect(x().length / MUSIC_RATE).toBeCloseTo(8, 3);
+    // The hit is in the first 100 ms: the loudest 0.1 s of the stem's first half is within 6 dB of its peak.
+    expect(peakDb(x().subarray(0, Math.round(0.1 * MUSIC_RATE)))).toBeGreaterThan(peakDb(x()) - 6);
+    // No wrap: the last half second is far below the hit (over 40 dB down) and the last sample is silence.
+    expect(db(rms(7.5, 8))).toBeLessThan(peakDb(x()) - 40);
+    expect(Math.abs(x()[x().length - 1] as number)).toBeLessThan(1e-6);
+  });
+
+  it('the brass swells into the second hit: the level grows from beat 2 to the cut, and it sits low and in D', () => {
+    // 1.4 to 2.4 s (the swell starting, the run gone) against 3.4 to 4.5 s (near the peak, before the second hit).
+    expect(rms(3.4, 4.5)).toBeGreaterThan(rms(1.4, 2.4) * 2);
+    // The second hit at 4.6 s: the loudest place after the first second.
+    expect(peakDb(x().subarray(Math.round(4.55 * MUSIC_RATE), Math.round(4.9 * MUSIC_RATE)))).toBeGreaterThan(peakDb(x().subarray(Math.round(1 * MUSIC_RATE), Math.round(4.5 * MUSIC_RATE))));
+    expect(bandShare(x(), MUSIC_RATE, 0, 300)).toBeGreaterThan(0.6);
+    expect(bandShare(x(), MUSIC_RATE, 2000, MUSIC_RATE / 2)).toBeLessThan(0.05);
+    expect(dominantPitchClass(x(), MUSIC_RATE)).toBe(2);
   });
 });
 

@@ -12,7 +12,11 @@ import {
   chapterBed,
   FIGHT_TRACK,
   MUSIC_IDS,
+  MISSION_CUES,
   REGION_BEDS,
+  SCENE_FADE_IN,
+  isSting,
+  prefetchFor,
   RIVAL_CHASE_TRACK,
   missionBed,
   limiterCurveDb,
@@ -28,6 +32,8 @@ import {
   type MusicUpdate,
 } from './music';
 import { MusicPlayer } from './musicPlayer';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { STEM_SPECS, barSeconds } from './placeholderMusic';
 
 /** A director on a clock the test moves. */
@@ -369,6 +375,45 @@ describe('music director: fight and rival chase states (P3-022)', () => {
       const d = trackData(id, false);
       const k = bed.bar / d.bar;
       expect(Math.abs(k - Math.round(k)) < 1e-9 || Math.abs(1 / k - Math.round(1 / k)) < 1e-9).toBe(true);
+    }
+  });
+});
+
+describe('the Chapter 2 finale sting (P3-046)', () => {
+  const STING = 'mus_ch2_finale_sting';
+
+  it('plays once (placeholder stem and delivered file alike) and comes in at once in a cutscene', () => {
+    expect(isSting(STING)).toBe(true);
+    expect(isSting('mus_sakazuki')).toBe(false);
+    expect(isSting(null)).toBe(false);
+    expect(trackData(STING, false)).toMatchObject({ loop: false, loopSec: 8 });
+    expect(trackData(STING, true).loop).toBe(false);
+    const r = rig();
+    run(r, 2, { scene: 'mission', chapter: 2, ai: [], region: 'back_alley', mission: 'M20' });
+    run(r, 0.1, { scene: 'cutscene', cutsceneMusic: STING });
+    expect(r.d.track).toBe(STING);
+    expect(mix(r.d, 'bed')).toBe(1);
+    // Any other cutscene track still comes in over the scene fade.
+    run(r, 0.1, { scene: 'cutscene', cutsceneMusic: 'mus_sakazuki' });
+    expect(r.d.active('bed')?.sec).toBe(SCENE_FADE_IN);
+  });
+
+  it('M20 renders the sting ahead with the combat loops; other missions do not', () => {
+    expect(MISSION_CUES.M20).toEqual([STING]);
+    expect([...prefetchFor(2, 'M20')].sort()).toEqual([FIGHT_TRACK, RIVAL_CHASE_TRACK, STING].sort());
+    expect(prefetchFor(2, 'M20')).toBe(prefetchFor(2, 'M20'));
+    expect([...prefetchFor(2, 'M17')].sort()).toEqual([FIGHT_TRACK, RIVAL_CHASE_TRACK].sort());
+    expect(prefetchFor(1, 'M02')).toEqual([]);
+    const r = rig();
+    run(r, 0.1, { scene: 'mission', chapter: 2, ai: [], mission: 'M20' });
+    expect(r.d.prefetch).toContain(STING);
+  });
+
+  it('every cutscene track has a placeholder stem (no cutscene plays silent before its file arrives)', () => {
+    const dir = resolve(process.cwd(), 'src/data/cutscenes');
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.json'))) {
+      const music = (JSON.parse(readFileSync(resolve(dir, f), 'utf8')) as { music?: string | null }).music;
+      if (typeof music === 'string') expect(trackData(music, false).loopSec, `${f}: ${music}`).not.toBeNull();
     }
   });
 });
