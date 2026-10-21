@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T10:15:10.705Z",
+  "updated": "2026-10-21T10:16:44.629Z",
   "phases": [
     {
       "id": "P0",
@@ -9477,6 +9477,23 @@
       "done": "2026-10-21T10:15:10.683Z",
       "summary": "8 s one-shot placeholder sting for mus_ch2_finale_sting (taiko hits, dark phrygian run, brass swell, falling tail); StemSpec.oneShot, loop false for the file track, sting enters at once in a cutscene, M20 prefetches it (MISSION_CUES); music test fails if any cutscene names a music id with no stem. Self-check: freshreport FRESH (quick OK, 42 scenarios, 0 console errors), typecheck, 2866 tests; builder's audio trace in a real M20 CH2_end run shows mus_ch2_finale_sting source placeholder, playing, loop false at the first shot; audio_music_scenes, cutscene_test, m20_finale_skip ok.",
       "commit": "3e1803a2"
+    },
+    {
+      "id": "P7-102",
+      "phase": "P7",
+      "title": "Match Chapter 2 cosmetics to the shop icons",
+      "desc": "Delivered icons are the better design. In cosmeticsCh2.ts and cosmetics.ts: bandanaRed needs the paisley kerchief with a side knot and tails; scarfKnit needs a thick chunky ochre knit with two fringed ends hanging at the chest; hachimaki needs the red sun disc on the front and knot tails at the side; fedora needs a wide brim and black band at about 1.3x the current size so it reads at rat height. Check each on the wardrobe view and rat_ch2 shots.",
+      "accept": [
+        "Wardrobe shots of the four items sit beside their icons and show the same shape, colour and marks, readable at rat height"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-21T10:16:44.628Z"
     }
   ]
 }
