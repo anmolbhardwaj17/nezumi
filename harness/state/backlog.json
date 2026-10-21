@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T08:40:46.236Z",
+  "updated": "2026-10-21T09:10:05.915Z",
   "phases": [
     {
       "id": "P0",
@@ -4083,7 +4083,8 @@
         "From P3-031 verifier: in m16_beat3_line and m16_beat3_drain the camera runs ahead of the pup line, so the HUD says 4 pups with you but none are in frame.",
         "From P3-027: gadoshita train-window camera shake not done yet.",
         "From P3-033 verifier: m17_beat2_awning camera is tight on the awning, no floor shows.",
-        "From P3-035 verifier: in the M20 hall chase the thief is a speck at 5 m (m20_beat3_rows, back): a closer camera or a cue; M20_03 and M20_04 are top-down frames after the grab with no thief."
+        "From P3-035 verifier: in the M20 hall chase the thief is a speck at 5 m (m20_beat3_rows, back): a closer camera or a cue; M20_03 and M20_04 are top-down frames after the grab with no thief.",
+        "From P3-034: in a pumped hook swing the back swing comes within about 0.3 m of the camera and fills the frame (SWING_CAM follow 0.6): pull the arm back or follow less on the back swing. Roof vent hide camera is very tight."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },

@@ -227,6 +227,11 @@ export const ROOF_HOOK_SPOTS: Record<RoofPartId, Vec3Tuple> = {
  * walks by; the ladder's top (the pole's exit, x 29.15) stays clear west of it.
  */
 export const ROOF_VENT = { x0: 29.36, x1: 29.62, z0: -3.85, z1: -3.5, under: 0.13, h: 0.27 } as const;
+/**
+ * P3-034: bulkhead lamps on the south row's upper wall between its second floor windows, across the arcade from the roof
+ * hooks (a swing out from the walkway faces this wall: lit, the rat and the wall read against each other).
+ */
+export const SOUTH_WALL_LAMPS = [26.0, 30.0, 34.0, 38.0].map((x) => [x, 5.75, SG.front] as Vec3Tuple);
 /** The caged work lamps on the walkway's north rail (the roof lights the maintenance worker checks). */
 export const WORK_LAMPS = [24.5, 28.0, 32.5, 36.5].map((x) => [x, WALKWAY.top + 0.75, WALKWAY.z0 + 0.05] as Vec3Tuple);
 /**

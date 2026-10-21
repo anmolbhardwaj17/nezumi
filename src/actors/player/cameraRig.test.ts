@@ -1101,3 +1101,33 @@ describe('ledge overlook on a shelf against a wall (P2-163)', () => {
     expect(Math.abs(rig.camYaw)).toBeGreaterThan(1.45);
   });
 });
+
+describe('line over a drop (P3-034)', () => {
+  /** An open world over a floor `floor` m under the feet (a sphere swept down hits it), nothing else. */
+  const overFloor = (floor: number) => ({
+    castSphere: (_o: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, maxDist: number): number | null => (dir.y < -0.99 && floor <= maxDist ? floor : null),
+  });
+  const settle = (rig: CameraRig, line: boolean): number => {
+    let y = 0;
+    for (let i = 0; i < 240; i++) y = rig.update(1 / 60, { feet: { x: 0, y: 5, z: 0 }, line }).position.y;
+    return y - 5;
+  };
+  it('lifts the view on a line with a drop under it, not over a near floor or off the line', () => {
+    const plain = settle(new CameraRig(overFloor(4.9), 0), false);
+    const drop = settle(new CameraRig(overFloor(4.9), 0), true);
+    const near = settle(new CameraRig(overFloor(0.6), 0), true);
+    expect(drop).toBeGreaterThan(plain + 0.1);
+    expect(Math.abs(near - plain)).toBeLessThan(1e-3);
+  });
+  it('gives way to look input', () => {
+    const rig = new CameraRig(overFloor(4.9), 0);
+    const lifted = settle(rig, true);
+    let y = 0;
+    for (let i = 0; i < 30; i++) {
+      rig.applyLook({ x: 0, y: -0.002 }, defaultSettings().camera);
+      y = rig.update(1 / 60, { feet: { x: 0, y: 5, z: 0 }, line: true }).position.y;
+    }
+    expect(y - 5).toBeLessThan(lifted);
+    expect(CAMERA.line.pitch).toBeGreaterThan(CAMERA.pitch.default);
+  });
+});

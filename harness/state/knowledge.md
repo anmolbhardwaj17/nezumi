@@ -61,6 +61,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Tunnel framing only kicks in under 0.28 m of ceiling over the pivot; a taller duct puts rim and fill lights on its roof as a hot spot. Build ducts 0.26 m tall and give them `tubeAt`.
 - The hub talk camera keeps 0.1 m from colliders (cameraProbe clearance). Trims like the hatch frame have no collider; at 3 cm the briefing camera stood inside the frame.
 - The follow camera does not swing behind a running rat by itself; bots must turn it with look (the chase step does). (P3-035)
+- CAMERA.line lifts the orbit pitch to 0.55 when nothing is 1.5 m under the framed point on a hook swing or zip. A swing shot that looks level at a far wall is a framing bug, not a lighting bug. (P3-034)
 
 ## Rendering and lights
 - Tone mapping/post: three tone maps only to screen; post uses `ToneMappingEffect`. Bloom (`post.ts BLOOM_*`): night threshold 1.05; signs at emissive 2 to 5 bloom, big emissives stay under 1.0 at night. Programs compiled ahead must match the live target (Low: `screenAlikeTarget()`). (detail: knowledge_archive.md render-tone-post)
@@ -98,6 +99,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Hazard smoke haze ignores geometry inside its ellipsoid: a volume crossing a girder or wall draws over that face as a pale box. Keep volumes clear of solids. (P3-027)
 - createNoren panels face +z. For different light on each side use two materials (FrontSide, BackSide) on one geometry, both adopted by the WindSet. Emissive multiplies the map, so a dark dye needs a pale emissive colour. (P3-027)
 - Each 1024 textured PropMat costs about 11 MB at Medium DPR 2 (map plus normal); check region('gpuTextures') before adding one. (P3-027)
+- Bake fills on soot dark walls barely show: the shotengai upper wall needed fill 40 for a visible pool (the file clamps at bounceMax). Measure with region('bake',{op:'sample'}). (P3-034)
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -157,6 +159,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - A HUD element placed with an inline transform must never use a keyframe that animates transform: it sits at 0,0 while the animation runs (`.hud-health` uses opacity only).
 - P3-042: the pause refuses only while the loading screen covers play (loading.covering: phase in or up); its 320 ms fade out runs over the started mission. Stage it with ui('loadingDemo',{hide:true,fadeMs}).
 - P3-018 Denki's workshop: parts are save v6 parts (from missions.json reward.parts, applied once in applyMissionRewards); upgrades are gadgets.upgrades[id]=1; hook range comes from hookRange(save) (meta/workshop.ts) through RegionRuntime.applyGadget into PlayerSystem.setGadget(id,{hookRange}). Read it with region('gadget').range. Debug save: ui('den',{save:{parts, gadgets:{owned,equipped,upgrades}}}).
+- .hud-hint is inline flow: a flex hint makes every text run one item, so a glyph or full stop gets stranded on its own line. (P3-034)
 
 ## Missions, dialogue and autopilot
 - Game state goes through `Game` (src/core/game.ts); fixed step logic via `game.addSystem`, never `performance.now()`. `ObjectiveGraph` delivers events after the call settles: save checkpoints from a listener. `debug.startMission(id, {checkpoint})` is 1-based. `LinkTrigger` primes on its first update after a load; arriving on a link disarms it until 0.6 m away. (detail: knowledge_archive.md mission-game-state)

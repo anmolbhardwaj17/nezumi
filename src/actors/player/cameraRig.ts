@@ -239,6 +239,13 @@ export const CAMERA = {
    */
   rear: { rise: 0.09, pitch: 0.14, arm: 0.6, tilt: 0.12, tau: 0.12 },
   /**
+   * P3-034: on a line (a hook swing or a zip line) with nothing under the framed point for `minDrop` m (a swing out over the
+   * arcade from the roof walkway), the orbit pitch lifts to at least `pitch` (eased with `tau`), so the view looks down past
+   * the rat at the deck or the floor it will land on instead of level at the far wall. Look input wins: the lift fades while
+   * the player looked within `afterLook` s.
+   */
+  line: { pitch: 0.55, minDrop: 1.5, tau: 0.45, afterLook: 1.5 },
+  /**
    * Framing guard (P2-059, TECH.md "Framing"): the middle of the rat's screen box (its 9 x 12 x 23 cm box, as
    * `region('ratScreen')` projects it) is kept within `band` of the half height from the centre (0.69: inside the middle
    * 70% with a margin). Outside it the view tips by exactly the missing angle that step (a double jump, a drop past a deck
@@ -291,6 +298,8 @@ export interface CameraFrameInput {
   avoid?: { x: number; z: number };
   /** 0 or 1: the rat is reared up (P2-056). The pivot rises to its eyes and the arm lifts and closes a little, so the view sees over a 0.12 m obstacle. */
   rear?: number;
+  /** P3-034: the rat hangs on a line (hook swing or zip line): over a drop the view looks down (`CAMERA.line`). */
+  line?: boolean;
   /**
    * The rat's motion this step (P2-059): velocity (m/s), whether something holds it up (ground, a climb, a hide spot) and
    * whether it moves freely (ground or air mode). Without it the pivot stays on the feet, there is no lookahead and no
@@ -409,6 +418,8 @@ export class CameraRig {
   private anchorS = 0;
   /** 0 to 1: rear up framing, smoothed. */
   private rearS = 0;
+  /** P3-034: the line over a drop pitch lift's eased weight (`CAMERA.line`). */
+  private lineS = 0;
   /** Hard landing shake (P2-058): strength (0 to 1) and its age (s); a small rotation jitter, never a move into a wall. */
   private shakeK = 0;
   private shakeAge = 9;
@@ -882,7 +893,12 @@ export class CameraRig {
     }
     this.rearS = approach(this.rearS, Math.min(1, Math.max(0, input.rear ?? 0)) * (1 - sq), step, CAMERA.rear.tau);
     const rear = this.rearS;
-    this.sPitch = approach(this.sPitch, this.pitch * (1 - sq) + CAMERA.tunnel.pitch * sq + CAMERA.rear.pitch * rear, step, CAMERA.tau.orbit);
+    // P3-034: on a line over a drop the orbit pitch lifts (CAMERA.line), unless the player looked lately.
+    const Ln = CAMERA.line;
+    const overDrop = !!input.line && this.sinceLook > Ln.afterLook && !this.shot && this.probe.castSphere(this.pivot, { x: 0, y: -1, z: 0 }, Ln.minDrop, CAMERA.probeRadius) === null;
+    this.lineS = approach(this.lineS, overDrop ? 1 : 0, step, Ln.tau);
+    const orbitPitch = this.pitch + Math.max(0, Ln.pitch - this.pitch) * this.lineS;
+    this.sPitch = approach(this.sPitch, orbitPitch * (1 - sq) + CAMERA.tunnel.pitch * sq + CAMERA.rear.pitch * rear, step, CAMERA.tau.orbit);
 
     const off = this.shot?.pivotOffset;
     // Behind the shoulder in tunnels: the pivot moves to the view's right (-cos yaw, sin yaw), so the rat sits a little left.

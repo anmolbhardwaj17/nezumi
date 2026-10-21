@@ -392,10 +392,12 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sodium); }
 .hud-objective { font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: 0.03em; text-shadow: 0 1px 0 var(--ink); }
 .hud-sub { margin-top: 1px; font-size: 17px; font-weight: 600; letter-spacing: 0.12em; color: var(--neon-cyan); }
-/* Tutorial hint under the objective (P2-075): text with the device's button glyphs. */
-.hud-hint { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 0; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--bone); }
+/* Tutorial hint under the objective (P2-075): text with the device's button glyphs. P3-034: inline flow, not flex: a
+   glyph and the words beside it wrap like text (in a flex row every text run was one item, so a long run left its glyph
+   alone on a line, or a full stop after a glyph went to the next line). */
+.hud-hint { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(46, 230, 214, 0.28); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--bone); }
 .hud-hint[hidden] { display: none; }
-.hud-hint .glyph { margin: 0 6px; }
+.hud-hint .glyph { margin: 1px 3px; }
 .hud-tracker.flash { animation: hud-flash 900ms ease-out; }
 @keyframes hud-flash { 0% { box-shadow: 0 0 0 2px var(--neon-cyan), 0 0 30px rgba(46, 230, 214, 0.8); } 100% { box-shadow: var(--glow); } }
 

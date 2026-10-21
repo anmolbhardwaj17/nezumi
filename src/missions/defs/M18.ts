@@ -45,7 +45,7 @@ export const M18_MISSION: MissionDef = {
   start: { region: 'back_alley', anchor: 'denki_vent' },
   variant: { time: 'night', weather: 'clear', era: 'present' },
   objectives: [
-    { id: M18.hook, type: 'scripted', text: 'Swing across the alley on the AC hook', hint: 'On AC4, face the red tag and press {gadget}. Pump with the stick, jump at the top', marker: 'c_ac4_hook', region: 'back_alley' },
+    { id: M18.hook, type: 'scripted', text: 'Swing across the alley on the AC hook', hint: 'On AC4, aim at the red tag and press {gadget}. Pump with {move}, jump at the top', marker: 'c_ac4_hook', region: 'back_alley' },
     { id: M18.zip, type: 'scripted', text: 'Ride the laundry line down to the crates', hint: 'Stand under its high end and press {gadget}', marker: 'c_zip_start', region: 'back_alley', after: [M18.hook] },
     { id: M18.roof, type: 'reach', text: 'Up to the arcade roof walkway', hint: 'The ladder by the pachinko parlour: climb its rail', anchor: 'e_walkway', radius: 0.4, region: 'shotengai', after: [M18.zip] },
     { id: M18.parts, type: 'scripted', text: 'Collect the spring, the LED bead and the wire coil', hint: 'Swing out on the hooks under the roof. Keep out of the worker’s headlamp', marker: 'roof_hook_spring', region: 'shotengai', after: [M18.roof] },

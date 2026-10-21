@@ -33,6 +33,7 @@ import {
   TRACKS,
   TIE_Y,
   TRAY,
+  SOUTH_WALL_LAMPS,
   WALKWAY,
   type HalfId,
 } from './layout';
@@ -92,8 +93,9 @@ export const EAST_LOOK = {
   /** The marquee bulbs: lit and dimmed level, chase rate (steps a second). */
   bulbs: { on: 2.2, off: 0.35, rate: 3.2 },
   /** Bake fills by night: the marquee's gold on the canopy and tile, the doors' warm spill, the koban's red lamp and cool
-   *  front, the walkway's caged work lamps, the gadoshita's warm glow on the street past the exit. */
-  fills: { marquee: 2.6, doors: 1.8, kobanRed: 1.1, kobanFront: 1.4, work: 1.3, street: 3.2, line: 0.9 },
+   *  front, the walkway's caged work lamps, the south upper wall's bulkhead lamps (P3-034, `wall`, `wallReach`), the
+   *  gadoshita's warm glow on the street past the exit. */
+  fills: { marquee: 2.6, doors: 1.8, kobanRed: 1.1, kobanFront: 1.4, work: 1.3, street: 3.2, line: 0.9, wall: 40, wallReach: 4.2 },
   /** The walkway's caged work lamps (emissive). */
   work: 1.6,
 } as const;
@@ -536,6 +538,16 @@ export function buildEast(H: EastHost): EastBuilt {
       H.mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 6, 1, true), M.steelDark, [x, top + 0.75, W.z0 + 0.05], east);
       H.mesh(new THREE.BoxGeometry(0.02, 0.12, 0.05), M.steelDark, [x, top + 0.69, W.z0 + 0.02], east);
     }
+    // P3-034: bulkhead lamps on the south row's upper wall across from the hooks: a steel back plate, a frosted oval glass
+    // (the warm emissive the work lamps use) under two cage bars, a conduit stub up into the wall. Their light is a bake fill.
+    for (const [x, y, zw] of SOUTH_WALL_LAMPS) {
+      const glass = new THREE.SphereGeometry(0.05, 12, 8);
+      glass.scale(1.5, 1, 0.7);
+      H.mesh(new THREE.BoxGeometry(0.19, 0.13, 0.02), M.steelDark, [x, y, zw - 0.01], east);
+      H.mesh(glass, work, [x, y, zw - 0.045], { receive: false, ...east });
+      for (const dy of [-0.025, 0.025]) H.mesh(new THREE.BoxGeometry(0.17, 0.008, 0.008), M.steelDark, [x, y + dy, zw - 0.082], east);
+      H.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), M.steelDark, [x + 0.07, y + 0.21, zw - 0.012], east);
+    }
     // P3-034 M18's part spots: junction boxes the walkway cannot reach (colliders: a part lies on each; a swing that hits one
     // bounces). Two hang on conduit drops from the truss ties out over the arcade, one is bracketed to a tie's side by its hook.
     for (const [k, p] of Object.entries(ROOF_PARTS)) {
@@ -605,6 +617,7 @@ export function buildEast(H: EastHost): EastBuilt {
     addBakeFill(g, [KOBAN.lamp[0], KOBAN.lamp[1] - 0.15, KOBAN.lamp[2] - 0.3], { color: 0xff3a24, intensity: F.kobanRed, distance: 2.2, decay: 1.7 }, 'fill_koban_red');
     addBakeFill(g, [(KOBAN.x0 + KOBAN.x1) / 2, 1.2, KOBAN.z0 - 0.5], { color: 0xdceeff, intensity: F.kobanFront, distance: 2.8, decay: 1.7 }, 'fill_koban_front');
     for (const x of [24.5, 28.0, 32.5, 36.5]) addBakeFill(g, [x, WALKWAY.top + 0.7, WALKWAY.z0 + 0.15], { color: 0xffd49a, intensity: F.work, distance: 2.4, decay: 1.7 }, `fill_walkway_${x}`);
+    for (const [x, y, zw] of SOUTH_WALL_LAMPS) addBakeFill(g, [x, y - 0.05, zw - 0.25], { color: 0xffc888, intensity: F.wall, distance: F.wallReach, decay: 1.5 }, `fill_south_wall_${x}`);
     addBakeFill(g, [TRACKS.x - 1.5, 1.6, 0], { color: 0xff9a5a, intensity: F.street, distance: 6, decay: 1.5 }, 'fill_gadoshita_street');
     const mid = eastLineAt(0.5);
     addBakeFill(g, [mid[0], mid[1] - 0.4, mid[2]], { color: 0xff5030, intensity: F.line, distance: 2.6, decay: 1.7 }, 'fill_lantern_line_east');
