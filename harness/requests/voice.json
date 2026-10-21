@@ -4372,11 +4372,11 @@
     },
     {
       "id": "vo_bark_pup_cold",
-      "speaker": "pup2",
+      "speaker": "pup",
       "text": "So cold...",
-      "direction": "tiny squeak, shivering",
-      "mission": "M16",
-      "updated": "2026-10-08T12:25:31.898Z"
+      "direction": "small, shivering",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.533Z"
     },
     {
       "id": "vo_M17_010",
@@ -7457,10 +7457,14 @@
     {
       "id": "vo_M27_040",
       "speaker": "ginko",
-      "text": "Watch the tail meter. Calm is good. Red means he may turn.",
+      "text": "Watch the tail meter. Green is right. Amber, fix it. Red too long and he is gone.",
       "direction": "teacherly",
       "mission": "M27",
-      "updated": "2026-10-08T19:09:13.739Z"
+      "updated": "2026-10-21T16:19:57.996Z",
+      "redo": {
+        "at": "2026-10-21T16:19:57.997Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M27_050",
@@ -7473,10 +7477,14 @@
     {
       "id": "vo_M27_060",
       "speaker": "ginko",
-      "text": "You are losing him. Close the gap.",
+      "text": "Too far. Close the gap.",
       "direction": "urgent whisper",
       "mission": "M27",
-      "updated": "2026-10-08T19:09:13.816Z"
+      "updated": "2026-10-21T16:19:58.035Z",
+      "redo": {
+        "at": "2026-10-21T16:19:58.036Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M27_070",
@@ -7521,10 +7529,14 @@
     {
       "id": "vo_M27_120",
       "speaker": "haru",
-      "text": "A pedestrian. Stay low. Do not lose Mori.",
+      "text": "Feet everywhere. They do not look down, but they kick.",
       "direction": "tense",
       "mission": "M27",
-      "updated": "2026-10-08T19:09:14.056Z"
+      "updated": "2026-10-21T16:19:58.146Z",
+      "redo": {
+        "at": "2026-10-21T16:19:58.147Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M27_130",
@@ -7537,10 +7549,14 @@
     {
       "id": "vo_M27_140",
       "speaker": "mori",
-      "text": "Tadaima, Shiro.",
-      "direction": "low, warm, Japanese only",
+      "text": "Shiro! Tadaima.",
+      "direction": "low, warm, Japanese only; the first time the name is heard",
       "mission": "M27",
-      "updated": "2026-10-08T19:09:14.134Z"
+      "updated": "2026-10-21T16:19:58.293Z",
+      "redo": {
+        "at": "2026-10-21T16:19:58.293Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M27_150",
@@ -7553,10 +7569,14 @@
     {
       "id": "vo_M27_160",
       "speaker": "haru",
-      "text": "A white cat. In his arms. The white cat is Mori's cat!",
+      "text": "The white cat that hunted me is the Inspector's cat!",
       "direction": "whisper, shaken",
       "mission": "M27",
-      "updated": "2026-10-08T19:09:14.218Z"
+      "updated": "2026-10-21T16:19:58.365Z",
+      "redo": {
+        "at": "2026-10-21T16:19:58.366Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M27_170",
@@ -7600,11 +7620,15 @@
     },
     {
       "id": "vo_M27_220",
-      "speaker": "haru",
-      "text": "Mori and the cat. Mori and the Dobu-kai?",
-      "direction": "low, thinking",
+      "speaker": "denki",
+      "text": "Lob it where you want them to look. Fuse is two and a half seconds. Then run!",
+      "direction": "fast, technical",
       "mission": "M27",
-      "updated": "2026-10-08T19:09:14.460Z"
+      "updated": "2026-10-21T16:19:58.583Z",
+      "redo": {
+        "at": "2026-10-21T16:19:58.583Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M27_230",
@@ -7617,10 +7641,14 @@
     {
       "id": "vo_M27_240",
       "speaker": "ginko",
-      "text": "He spotted you. Break away. Lose him in the alley.",
+      "text": "He saw you. Break away. Lose him in the alley.",
       "direction": "sharp, low",
       "mission": "M27",
-      "updated": "2026-10-08T19:09:14.538Z"
+      "updated": "2026-10-21T16:19:58.801Z",
+      "redo": {
+        "at": "2026-10-21T16:19:58.801Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M27_250",
@@ -7681,18 +7709,26 @@
     {
       "id": "vo_M28_030",
       "speaker": "young_tetsu",
-      "text": "Four pups. One at a time. High shelf, over the shrine.",
+      "text": "Four pups. One at a time. Up to the shrine shelf.",
       "direction": "young, focused",
       "mission": "M28",
-      "updated": "2026-10-08T19:09:14.840Z"
+      "updated": "2026-10-21T16:19:58.943Z",
+      "redo": {
+        "at": "2026-10-21T16:19:58.943Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M28_040",
       "speaker": "young_tetsu",
-      "text": "Watch the water. When it reaches the shelf, we lose.",
+      "text": "Watch the line on the wall. The water does not wait.",
       "direction": "focused",
       "mission": "M28",
-      "updated": "2026-10-08T19:09:14.877Z"
+      "updated": "2026-10-21T16:19:58.981Z",
+      "redo": {
+        "at": "2026-10-21T16:19:58.982Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M28_050",
@@ -7801,10 +7837,14 @@
     {
       "id": "vo_M28_180",
       "speaker": "tetsu",
-      "text": "I chose my own. It was right. I have never forgiven myself.",
+      "text": "I chose my own. I have never forgiven myself for it.",
       "direction": "old, slow, heavy",
       "mission": "M28",
-      "updated": "2026-10-08T19:09:15.438Z"
+      "updated": "2026-10-21T16:19:59.461Z",
+      "redo": {
+        "at": "2026-10-21T16:19:59.461Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M28_190",
@@ -7817,10 +7857,14 @@
     {
       "id": "vo_M28_200",
       "speaker": "young_tetsu",
-      "text": "Not like this! Again!",
+      "text": "The water took them. Not like this! Again!",
       "direction": "shouting",
       "mission": "M28",
-      "updated": "2026-10-08T19:09:15.512Z"
+      "updated": "2026-10-21T16:19:59.497Z",
+      "redo": {
+        "at": "2026-10-21T16:19:59.498Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M28_210",
@@ -8465,66 +8509,98 @@
     {
       "id": "vo_CH3_070",
       "speaker": "ginko",
-      "text": "Fog at dawn. Good for runners, better for cats.",
+      "text": "Karasu says the capsule sits at the Inari shrine. Rest first.",
       "direction": "calm",
       "mission": "CH3",
-      "updated": "2026-10-08T19:09:18.694Z"
+      "updated": "2026-10-21T16:19:59.907Z",
+      "redo": {
+        "at": "2026-10-21T16:19:59.907Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_CH3_080",
       "speaker": "ginko",
-      "text": "The Dobu-kai are cleverer than they look. Do not trust a quiet street.",
-      "direction": "low",
+      "text": "The capsule was empty. They took the message out. Remember that.",
+      "direction": "low, flat",
       "mission": "CH3",
-      "updated": "2026-10-08T19:09:18.731Z"
+      "updated": "2026-10-21T16:19:59.981Z",
+      "redo": {
+        "at": "2026-10-21T16:19:59.982Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_CH3_090",
-      "speaker": "miso",
-      "text": "Bonito flakes! Come, taste. For once, say thank you.",
-      "direction": "raspy, teasing",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:18.771Z"
-    },
-    {
-      "id": "vo_CH3_100",
-      "speaker": "miso",
-      "text": "You smell of shrine and rain. And fear. Eat, then sleep.",
-      "direction": "raspy, loving",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:18.809Z"
-    },
-    {
-      "id": "vo_CH3_110",
-      "speaker": "denki",
-      "text": "Pepper, firecracker, spring: I have a pocket of wonders!",
-      "direction": "very fast, high",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:18.850Z"
-    },
-    {
-      "id": "vo_CH3_120",
-      "speaker": "tetsu",
-      "text": "Walk well, Haru. The roofs are higher than the gutters.",
-      "direction": "low, slow, gravelly",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:18.890Z"
-    },
-    {
-      "id": "vo_CH3_130",
-      "speaker": "tetsu",
-      "text": "Do not worry about an old rat. Worry about the road.",
-      "direction": "weak, slow",
-      "mission": "CH3",
-      "updated": "2026-10-08T19:09:18.927Z"
-    },
-    {
-      "id": "vo_CH3_140",
       "speaker": "kobu",
       "text": "Haru, is there really a white cat on the roofs?",
       "direction": "small, squeaky",
       "mission": "CH3",
-      "updated": "2026-10-08T19:09:18.965Z"
+      "updated": "2026-10-21T16:20:00.057Z",
+      "redo": {
+        "at": "2026-10-21T16:20:00.057Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_CH3_100",
+      "speaker": "ginko",
+      "text": "Tetsu sits by his mat and says nothing. Let him.",
+      "direction": "quiet",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.128Z",
+      "redo": {
+        "at": "2026-10-21T16:20:00.129Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_CH3_110",
+      "speaker": "miso",
+      "text": "Heaters. Hah. A kind word and a bowl of soup, Denki. That is the machine.",
+      "direction": "raspy",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.202Z",
+      "redo": {
+        "at": "2026-10-21T16:20:00.203Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_CH3_120",
+      "speaker": "ginko",
+      "text": "Slowly. First we learn where the Inspector goes when he is not working.",
+      "direction": "calm",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.278Z",
+      "redo": {
+        "at": "2026-10-21T16:20:00.278Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_CH3_130",
+      "speaker": "tetsu",
+      "text": "...Sit, Haru. I will tell it. Not as a story. As a debt.",
+      "direction": "old, very slow, long pause",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.351Z",
+      "redo": {
+        "at": "2026-10-21T16:20:00.352Z",
+        "note": "line text changed"
+      }
+    },
+    {
+      "id": "vo_CH3_140",
+      "speaker": "haru",
+      "text": "You were young. You had four pups, and one kitten.",
+      "direction": "low",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.425Z",
+      "redo": {
+        "at": "2026-10-21T16:20:00.425Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_bark_market_worker_suspicious",
@@ -16713,6 +16789,430 @@
       "direction": "groggy, Japanese only",
       "mission": "M26",
       "updated": "2026-10-21T16:12:44.243Z"
+    },
+    {
+      "id": "vo_M27_065",
+      "speaker": "ginko",
+      "text": "You are losing him. Move, now!",
+      "direction": "urgent whisper",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.074Z"
+    },
+    {
+      "id": "vo_M27_075",
+      "speaker": "ginko",
+      "text": "He looks back every so often. Slow head, you freeze.",
+      "direction": "low, teacherly",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.110Z"
+    },
+    {
+      "id": "vo_M27_125",
+      "speaker": "haru",
+      "text": "Oof! Watch it, tall one!",
+      "direction": "pained whisper",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.184Z"
+    },
+    {
+      "id": "vo_M27_085",
+      "speaker": "haru",
+      "text": "Cop below, wind above. I like this job.",
+      "direction": "light whisper",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.221Z"
+    },
+    {
+      "id": "vo_M27_105",
+      "speaker": "ginko",
+      "text": "Stay level with his coat. Do not pass him.",
+      "direction": "teacherly",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.257Z"
+    },
+    {
+      "id": "vo_M27_155",
+      "speaker": "haru",
+      "text": "Shiro. He called the cat Shiro.",
+      "direction": "stunned whisper",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.329Z"
+    },
+    {
+      "id": "vo_M27_195",
+      "speaker": "ginko",
+      "text": "And the name. Shiro. Tetsu should hear it from you.",
+      "direction": "quiet, thoughtful",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.401Z"
+    },
+    {
+      "id": "vo_M27_212",
+      "speaker": "denki",
+      "text": "Psst! Vent! I heard the whole thing on Ginko's channel!",
+      "direction": "whisper-fast, squeaky",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.438Z"
+    },
+    {
+      "id": "vo_M27_214",
+      "speaker": "denki",
+      "text": "A cat and a cop under one roof. Two problems in one coat!",
+      "direction": "fast, high",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.473Z"
+    },
+    {
+      "id": "vo_M27_216",
+      "speaker": "denki",
+      "text": "So! Present! Firecracker! One bang, loud like a whole shop falling over!",
+      "direction": "very fast",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.508Z"
+    },
+    {
+      "id": "vo_M27_218",
+      "speaker": "haru",
+      "text": "How does it work?",
+      "direction": "whisper",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.545Z"
+    },
+    {
+      "id": "vo_M27_222",
+      "speaker": "denki",
+      "text": "Everyone who hears it goes to look, cat included. Sleepers wake too!",
+      "direction": "fast",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.619Z"
+    },
+    {
+      "id": "vo_M27_224",
+      "speaker": "ginko",
+      "text": "One only. Spend it when it matters.",
+      "direction": "calm, firm",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.657Z"
+    },
+    {
+      "id": "vo_M27_226",
+      "speaker": "haru",
+      "text": "Denki, you are my favourite mouse.",
+      "direction": "whisper",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.692Z"
+    },
+    {
+      "id": "vo_M27_228",
+      "speaker": "denki",
+      "text": "I am your only mouse!",
+      "direction": "squeaky",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.728Z"
+    },
+    {
+      "id": "vo_M27_229",
+      "speaker": "haru",
+      "text": "He called him Shiro. Like a pet. Like family.",
+      "direction": "low, thinking",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.764Z"
+    },
+    {
+      "id": "vo_M27_245",
+      "speaker": "ginko",
+      "text": "Lost him. Back to the corner. Start again.",
+      "direction": "flat, patient",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.838Z"
+    },
+    {
+      "id": "vo_M27_b05",
+      "speaker": "mori",
+      "text": "Ima no oto wa?",
+      "direction": "low, Japanese only",
+      "mission": "M27",
+      "updated": "2026-10-21T16:19:58.872Z"
+    },
+    {
+      "id": "vo_M28_015",
+      "speaker": "tetsu",
+      "text": "The river came up in one night. Four minutes and a half, then the den was gone.",
+      "direction": "old, slow, narrating",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:58.908Z"
+    },
+    {
+      "id": "vo_M28_042",
+      "speaker": "young_tetsu",
+      "text": "Half the time gone. Half the floor gone too!",
+      "direction": "breathless",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.020Z"
+    },
+    {
+      "id": "vo_M28_055",
+      "speaker": "tetsu",
+      "text": "A pup on your back makes you slow. I learned it that night.",
+      "direction": "old, slow",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.056Z"
+    },
+    {
+      "id": "vo_M28_057",
+      "speaker": "young_tetsu",
+      "text": "My legs are lead. Find an edge. Climb out!",
+      "direction": "breathless",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.093Z"
+    },
+    {
+      "id": "vo_M28_075",
+      "speaker": "tetsu",
+      "text": "The cold was in my teeth. I did not feel it.",
+      "direction": "old, quiet",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.130Z"
+    },
+    {
+      "id": "vo_M28_105",
+      "speaker": "tetsu",
+      "text": "He must have followed my scent. He always did.",
+      "direction": "old, very quiet",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.167Z"
+    },
+    {
+      "id": "vo_M28_106",
+      "speaker": "young_tetsu",
+      "text": "The drain leads to the alley. I can swim it!",
+      "direction": "breathless",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.203Z"
+    },
+    {
+      "id": "vo_M28_107",
+      "speaker": "young_tetsu",
+      "text": "Too strong! It throws me back!",
+      "direction": "shouting, choking",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.239Z"
+    },
+    {
+      "id": "vo_M28_108",
+      "speaker": "tetsu",
+      "text": "That drain was a river. No rat alive could swim it. Not even then.",
+      "direction": "old, slow, heavy",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.277Z"
+    },
+    {
+      "id": "vo_M28_135",
+      "speaker": "young_tetsu",
+      "text": "Hang on, little one! Do not let go!",
+      "direction": "shouting",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.314Z"
+    },
+    {
+      "id": "vo_M28_145",
+      "speaker": "tetsu",
+      "text": "One mouth. One breath. One choice. I have made it every night since.",
+      "direction": "old, slow, heavy",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.351Z"
+    },
+    {
+      "id": "vo_M28_146",
+      "speaker": "tetsu",
+      "text": "From the grate I saw the basket. And the lights.",
+      "direction": "old, quiet",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.388Z"
+    },
+    {
+      "id": "vo_M28_175",
+      "speaker": "tetsu",
+      "text": "The van took him. The rain took the sound.",
+      "direction": "old, slow",
+      "mission": "M28",
+      "updated": "2026-10-21T16:19:59.425Z"
+    },
+    {
+      "id": "vo_M30_045",
+      "speaker": "karasu",
+      "text": "They walk one road, cat and Dobu-kai. I trust neither.",
+      "direction": "slow, low",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.571Z"
+    },
+    {
+      "id": "vo_M30_065",
+      "speaker": "karasu",
+      "text": "Your name. Nothing more. A crow keeps some secrets.",
+      "direction": "sly",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.607Z"
+    },
+    {
+      "id": "vo_M30_095",
+      "speaker": "ginko",
+      "text": "White tail flick. A tiny bell tick. That is his tell.",
+      "direction": "low, urgent",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.644Z"
+    },
+    {
+      "id": "vo_M30_102",
+      "speaker": "ginko",
+      "text": "He wiggles before he leaps. Move on the wiggle!",
+      "direction": "sharp",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.680Z"
+    },
+    {
+      "id": "vo_M30_125",
+      "speaker": "karasu",
+      "text": "Kaa! Not on my roof, cat!",
+      "direction": "loud croak",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.717Z"
+    },
+    {
+      "id": "vo_M30_127",
+      "speaker": "shiro",
+      "text": "Move, bird.",
+      "direction": "soft, cold",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.752Z"
+    },
+    {
+      "id": "vo_M30_128",
+      "speaker": "haru",
+      "text": "Karasu! Thank you!",
+      "direction": "breathless",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.790Z"
+    },
+    {
+      "id": "vo_M30_129",
+      "speaker": "karasu",
+      "text": "A favour. Not a habit.",
+      "direction": "sly, far off",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.830Z"
+    },
+    {
+      "id": "vo_M30_175",
+      "speaker": "ginko",
+      "text": "He will not follow you along a cable. Use that.",
+      "direction": "low",
+      "mission": "M30",
+      "updated": "2026-10-21T16:19:59.867Z"
+    },
+    {
+      "id": "vo_CH3_075",
+      "speaker": "miso",
+      "text": "Bonito flakes from a crow! Come, taste. For once, say thank you.",
+      "direction": "raspy, loud, pleased",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:19:59.945Z"
+    },
+    {
+      "id": "vo_CH3_085",
+      "speaker": "miso",
+      "text": "You smell of shrine and rain. And fear. Eat, then sleep.",
+      "direction": "raspy, scolding then tender",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.020Z"
+    },
+    {
+      "id": "vo_CH3_095",
+      "speaker": "haru",
+      "text": "Yes. Quiet as paper. That is the scary part.",
+      "direction": "low",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.092Z"
+    },
+    {
+      "id": "vo_CH3_105",
+      "speaker": "denki",
+      "text": "He drank the broth and went quiet! Is that normal? I can build a heater!",
+      "direction": "very fast, worried",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.165Z"
+    },
+    {
+      "id": "vo_CH3_115",
+      "speaker": "denki",
+      "text": "Mori's notebook page! An evidence room, a night guard, a safe! I love it!",
+      "direction": "very fast",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.240Z"
+    },
+    {
+      "id": "vo_CH3_125",
+      "speaker": "haru",
+      "text": "Boss. The white cat has a name. Mori calls him Shiro.",
+      "direction": "low",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.315Z"
+    },
+    {
+      "id": "vo_CH3_135",
+      "speaker": "miso",
+      "text": "A cat in a policeman's arms. Hmph. Everyone needs somebody, even cats.",
+      "direction": "raspy, softer than she means",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.387Z"
+    },
+    {
+      "id": "vo_CH3_145",
+      "speaker": "tetsu",
+      "text": "That does not make it lighter, Haru.",
+      "direction": "old, slow",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.461Z"
+    },
+    {
+      "id": "vo_CH3_150",
+      "speaker": "ginko",
+      "text": "He remembers it too. That is why he hunts.",
+      "direction": "quiet, thoughtful",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.498Z"
+    },
+    {
+      "id": "vo_CH3_155",
+      "speaker": "miso",
+      "text": "A made rat in my kitchen! Sit. Eat. You are too thin for a haori.",
+      "direction": "raspy, loud, proud",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.536Z"
+    },
+    {
+      "id": "vo_CH3_160",
+      "speaker": "kobu",
+      "text": "Haru! You beat the white cat? Did you? Did you?",
+      "direction": "squeaky",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.572Z"
+    },
+    {
+      "id": "vo_CH3_165",
+      "speaker": "haru",
+      "text": "He let me go, Kobu. That is different.",
+      "direction": "low",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.609Z"
+    },
+    {
+      "id": "vo_CH3_170",
+      "speaker": "denki",
+      "text": "Pepper count! Did you throw them? Please say yes. I have more!",
+      "direction": "very fast",
+      "mission": "CH3",
+      "updated": "2026-10-21T16:20:00.647Z"
     }
   ]
 }

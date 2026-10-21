@@ -4,9 +4,12 @@
     "M30_open": "start",
     "M30_warning": "beat:1",
     "M30_phase1": "beat:2",
+    "M30_tell": "event:shiro_tell",
     "M30_ambush": "event:shiro_ambush",
+    "M30_pounce_tell": "event:shiro_pounce_tell",
     "M30_slide": "event:roof_slope",
     "M30_swing_hint": "event:swing_line",
+    "M30_crow_help": "event:crow_swoop_help",
     "M30_phase2": "beat:3",
     "M30_shiro_lost": "event:shiro_lost",
     "M30_phase3": "beat:4",
@@ -14,7 +17,6 @@
     "M30_tilt": "event:sign_tilt",
     "M30_pinned": "event:cutscene_pin",
     "M30_after": "event:cutscene_after",
-    "M30_end": "end",
     "M30_caught": "event:detected",
     "M30_retry": "event:retry",
     "M30_idle": "idle:30",
@@ -59,6 +61,15 @@
           "trigger": "start",
           "voice": "vo_M30_040",
           "note": "croaky, ominous"
+        },
+        {
+          "id": "M30_045",
+          "speaker": "karasu",
+          "text": "They walk one road, cat and Dobu-kai. I trust neither.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M30_045",
+          "note": "slow, low"
         }
       ]
     },
@@ -71,25 +82,34 @@
           "emotion": "dry",
           "trigger": "beat:1",
           "voice": "vo_M30_050",
-          "note": "slow"
+          "note": "slow, quiet"
         },
         {
           "id": "M30_060",
           "speaker": "haru",
           "text": "How little?",
-          "emotion": "dry",
+          "emotion": "worried",
           "trigger": "beat:1",
           "voice": "vo_M30_060",
           "note": "whisper"
         },
         {
+          "id": "M30_065",
+          "speaker": "karasu",
+          "text": "Your name. Nothing more. A crow keeps some secrets.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M30_065",
+          "note": "sly"
+        },
+        {
           "id": "M30_070",
           "speaker": "karasu",
           "text": "Fly well, Haru.",
-          "emotion": "amused",
+          "emotion": "warm",
           "trigger": "beat:1",
           "voice": "vo_M30_070",
-          "note": "croaky"
+          "note": "croaky, rare warmth"
         }
       ]
     },
@@ -99,19 +119,32 @@
           "id": "M30_080",
           "speaker": "ginko",
           "text": "Water tanks. He ambushes from the shadows. Do not stay still.",
-          "emotion": "tense",
+          "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M30_080",
-          "note": "sharp"
+          "note": "teacherly"
         },
         {
           "id": "M30_090",
           "speaker": "shiro",
           "text": "Little rat. You came back.",
-          "emotion": "cold",
+          "emotion": "calm",
           "trigger": "beat:2",
           "voice": "vo_M30_090",
-          "note": "soft, rain on his voice"
+          "note": "soft, cold, almost whispering"
+        }
+      ]
+    },
+    "M30_tell": {
+      "lines": [
+        {
+          "id": "M30_095",
+          "speaker": "ginko",
+          "text": "White tail flick. A tiny bell tick. That is his tell.",
+          "emotion": "dry",
+          "trigger": "event:shiro_tell",
+          "voice": "vo_M30_095",
+          "note": "low, urgent"
         }
       ]
     },
@@ -124,7 +157,20 @@
           "emotion": "alarmed",
           "trigger": "event:shiro_ambush",
           "voice": "vo_M30_100",
-          "note": "shout"
+          "note": "shout whisper"
+        }
+      ]
+    },
+    "M30_pounce_tell": {
+      "lines": [
+        {
+          "id": "M30_102",
+          "speaker": "ginko",
+          "text": "He wiggles before he leaps. Move on the wiggle!",
+          "emotion": "tense",
+          "trigger": "event:shiro_pounce_tell",
+          "voice": "vo_M30_102",
+          "note": "sharp"
         }
       ]
     },
@@ -137,7 +183,7 @@
           "emotion": "dry",
           "trigger": "event:roof_slope",
           "voice": "vo_M30_110",
-          "note": "slide hint"
+          "note": "teacherly"
         }
       ]
     },
@@ -150,7 +196,47 @@
           "emotion": "dry",
           "trigger": "event:swing_line",
           "voice": "vo_M30_120",
-          "note": "swing hint"
+          "note": "teacherly"
+        }
+      ]
+    },
+    "M30_crow_help": {
+      "lines": [
+        {
+          "id": "M30_125",
+          "speaker": "karasu",
+          "text": "Kaa! Not on my roof, cat!",
+          "emotion": "alarmed",
+          "trigger": "event:crow_swoop_help",
+          "voice": "vo_M30_125",
+          "note": "loud croak"
+        },
+        {
+          "id": "M30_127",
+          "speaker": "shiro",
+          "text": "Move, bird.",
+          "emotion": "calm",
+          "trigger": "event:crow_swoop_help",
+          "voice": "vo_M30_127",
+          "note": "soft, cold"
+        },
+        {
+          "id": "M30_128",
+          "speaker": "haru",
+          "text": "Karasu! Thank you!",
+          "emotion": "relieved",
+          "trigger": "event:crow_swoop_help",
+          "voice": "vo_M30_128",
+          "note": "breathless"
+        },
+        {
+          "id": "M30_129",
+          "speaker": "karasu",
+          "text": "A favour. Not a habit.",
+          "emotion": "dry",
+          "trigger": "event:crow_swoop_help",
+          "voice": "vo_M30_129",
+          "note": "sly, far off"
         }
       ]
     },
@@ -160,19 +246,19 @@
           "id": "M30_130",
           "speaker": "ginko",
           "text": "Laundry maze. Wet sheets block his sight. Break line of sight.",
-          "emotion": "tense",
+          "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M30_130",
-          "note": "urgent"
+          "note": "teacherly"
         },
         {
           "id": "M30_140",
           "speaker": "haru",
           "text": "Hide in the sheets. Brilliant.",
-          "emotion": "cheeky",
+          "emotion": "whisper",
           "trigger": "beat:3",
           "voice": "vo_M30_140",
-          "note": "breathless"
+          "note": "tense"
         }
       ]
     },
@@ -182,10 +268,10 @@
           "id": "M30_150",
           "speaker": "shiro",
           "text": "I can still smell you. Wet linen does not hide fear.",
-          "emotion": "cold",
+          "emotion": "calm",
           "trigger": "event:shiro_lost",
           "voice": "vo_M30_150",
-          "note": "soft, unhurried"
+          "note": "soft, cold"
         }
       ]
     },
@@ -195,10 +281,10 @@
           "id": "M30_160",
           "speaker": "ginko",
           "text": "Billboard catwalk. Lure him out, then gnaw the sign's cable.",
-          "emotion": "tense",
+          "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M30_160",
-          "note": "urgent"
+          "note": "teacherly"
         },
         {
           "id": "M30_170",
@@ -207,7 +293,16 @@
           "emotion": "nervous",
           "trigger": "beat:4",
           "voice": "vo_M30_170",
-          "note": "breathless, small laugh"
+          "note": "whisper"
+        },
+        {
+          "id": "M30_175",
+          "speaker": "ginko",
+          "text": "He will not follow you along a cable. Use that.",
+          "emotion": "dry",
+          "trigger": "beat:4",
+          "voice": "vo_M30_175",
+          "note": "low"
         }
       ]
     },
@@ -217,19 +312,19 @@
           "id": "M30_180",
           "speaker": "shiro",
           "text": "There is nowhere left, little rat.",
-          "emotion": "cold",
+          "emotion": "calm",
           "trigger": "event:shiro_on_catwalk",
           "voice": "vo_M30_180",
-          "note": "soft, closing in"
+          "note": "soft, cold"
         },
         {
           "id": "M30_190",
           "speaker": "haru",
           "text": "Then I will make somewhere.",
-          "emotion": "cocky",
+          "emotion": "determined",
           "trigger": "event:shiro_on_catwalk",
           "voice": "vo_M30_190",
-          "note": "breathless, defiant"
+          "note": "breathless"
         }
       ]
     },
@@ -242,16 +337,16 @@
           "emotion": "alarmed",
           "trigger": "event:sign_tilt",
           "voice": "vo_M30_200",
-          "note": "shout"
+          "note": "shouting"
         },
         {
           "id": "M30_210",
           "speaker": "shiro",
           "text": "Clever.",
-          "emotion": "cold",
+          "emotion": "calm",
           "trigger": "event:sign_tilt",
           "voice": "vo_M30_210",
-          "note": "soft"
+          "note": "soft, a hint of respect"
         }
       ]
     },
@@ -261,10 +356,10 @@
           "id": "M30_220",
           "speaker": "shiro",
           "text": "Your whiskers shake like his did. Tetsu's.",
-          "emotion": "cold",
+          "emotion": "calm",
           "trigger": "event:cutscene_pin",
           "voice": "vo_M30_220",
-          "note": "whispered, close"
+          "note": "almost whispering"
         },
         {
           "id": "M30_230",
@@ -273,25 +368,25 @@
           "emotion": "scared",
           "trigger": "event:cutscene_pin",
           "voice": "vo_M30_230",
-          "note": "small, breathless"
+          "note": "breath, small"
         },
         {
           "id": "M30_240",
           "speaker": "shiro",
           "text": "Go home, little rat.",
-          "emotion": "cold",
+          "emotion": "calm",
           "trigger": "event:cutscene_pin",
           "voice": "vo_M30_240",
-          "note": "whispered"
+          "note": "soft, tired"
         },
         {
           "id": "M30_250",
           "speaker": "shiro",
           "text": "Tell Tetsu I remember the flood.",
-          "emotion": "cold",
+          "emotion": "calm",
           "trigger": "event:cutscene_pin",
           "voice": "vo_M30_250",
-          "note": "whispered, cold, unhurried, final"
+          "note": "very quiet, cold, final"
         }
       ]
     },
@@ -301,32 +396,28 @@
           "id": "M30_260",
           "speaker": "haru",
           "text": "Why did he let me go?",
-          "emotion": "whisper",
+          "emotion": "worried",
           "trigger": "event:cutscene_after",
           "voice": "vo_M30_260",
-          "note": "shaken, small"
-        }
-      ]
-    },
-    "M30_end": {
-      "lines": [
+          "note": "low, shaken"
+        },
         {
           "id": "M30_270",
           "speaker": "ginko",
           "text": "You are a made rat tonight, Haru. You earned it.",
-          "emotion": "dry",
-          "trigger": "end",
+          "emotion": "warm",
+          "trigger": "event:cutscene_after",
           "voice": "vo_M30_270",
-          "note": "quiet, rare warmth"
+          "note": "quiet, rare smile audible"
         },
         {
           "id": "M30_280",
           "speaker": "ginko",
           "text": "Tetsu has to hear that message. All of it.",
-          "emotion": "tense",
-          "trigger": "end",
+          "emotion": "dry",
+          "trigger": "event:cutscene_after",
           "voice": "vo_M30_280",
-          "note": "serious"
+          "note": "quiet"
         }
       ]
     },
@@ -362,10 +453,10 @@
           "id": "M30_310",
           "speaker": "ginko",
           "text": "Staying still on a rooftop is a mistake. Go.",
-          "emotion": "tense",
+          "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M30_310",
-          "note": "quiet, urgent"
+          "note": "deadpan"
         }
       ]
     },
@@ -401,46 +492,66 @@
       "id": "M30_b01",
       "speaker": "shiro",
       "text": "Run. I like the chase.",
-      "emotion": "cold",
+      "emotion": "calm",
       "trigger": "event:shiro_stalking",
       "voice": "vo_M30_b01",
-      "note": "soft, whispered"
+      "note": "soft, cold"
     },
     {
       "id": "M30_b02",
       "speaker": "shiro",
       "text": "Where will you hide?",
-      "emotion": "cold",
+      "emotion": "calm",
       "trigger": "event:shiro_stalking_2",
       "voice": "vo_M30_b02",
-      "note": "soft, curious"
+      "note": "soft, cold"
     },
     {
       "id": "M30_b03",
       "speaker": "shiro",
       "text": "Careful. The roof is wet.",
-      "emotion": "cold",
+      "emotion": "calm",
       "trigger": "event:shiro_stalking_3",
       "voice": "vo_M30_b03",
-      "note": "soft, almost kind"
+      "note": "soft, cold"
     },
     {
       "id": "M30_b04",
       "speaker": "crow",
       "text": "Kaa! Wet rat!",
-      "emotion": "mocking",
+      "emotion": "amused",
       "trigger": "event:crow_swoop",
       "voice": "vo_M30_b04",
-      "note": "harsh, mocking"
+      "note": "croak"
     },
     {
       "id": "M30_b05",
       "speaker": "karasu",
       "text": "Kaa kaa! Yes! Go, go!",
-      "emotion": "amused",
+      "emotion": "excited",
       "trigger": "event:karasu_cheer",
       "voice": "vo_M30_b05",
-      "note": "croaky, excited"
+      "note": "croaky"
     }
-  ]
+  ],
+  "_events": {
+    "shiro_tell": "Shiro's tail flick and bell tick are first in range (once per phase)",
+    "shiro_ambush": "Shiro springs an ambush from his crouch",
+    "shiro_pounce_tell": "Shiro starts a pounce crouch and wiggle (first time per mission)",
+    "roof_slope": "Haru reaches the wet slope",
+    "swing_line": "Haru reaches the swing wire",
+    "crow_swoop_help": "scripted once: a crow dives at Shiro and breaks his lock on Haru (phase 1 to 2)",
+    "shiro_lost": "Shiro loses Haru in the laundry maze",
+    "shiro_on_catwalk": "Shiro steps onto the billboard catwalk",
+    "sign_tilt": "the cable parts and the sign tilts",
+    "cutscene_pin": "cutscene CH3_end plays (its shots play M30_220, 230, 240, 250, 260, 270, 280; no separate end line)",
+    "cutscene_after": "CH3_end's last shot (Haru alone)",
+    "shiro_stalking": "Shiro in stalk state (bark, rotates three lines)",
+    "crow_swoop": "a crow dives (bark)",
+    "karasu_cheer": "Karasu cheers from a distance (bark)",
+    "detected": "Shiro catches Haru",
+    "retry": "restart after a fail",
+    "optional_goal": "the optional objective is shown",
+    "optional_done": "no pepper pellet thrown"
+  }
 }

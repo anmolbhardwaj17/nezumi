@@ -3,11 +3,14 @@
   "triggers": {
     "M28_open": "start",
     "M28_clock": "beat:1",
+    "M28_half": "event:timer_half",
     "M28_swim": "event:swim_hint",
+    "M28_stamina": "event:stamina_low",
     "M28_pup1": "event:pup_saved_1",
     "M28_pup2": "event:pup_saved_2",
     "M28_pup3": "event:pup_saved_3",
     "M28_kitten": "event:kitten_cry",
+    "M28_drain": "event:drain_current",
     "M28_van": "event:van_arrives",
     "M28_choice": "beat:4",
     "M28_basket": "event:cutscene_basket",
@@ -31,6 +34,15 @@
           "note": "old, slow, gravelly"
         },
         {
+          "id": "M28_015",
+          "speaker": "tetsu",
+          "text": "The river came up in one night. Four minutes and a half, then the den was gone.",
+          "emotion": "somber",
+          "trigger": "start",
+          "voice": "vo_M28_015",
+          "note": "old, slow, narrating"
+        },
+        {
           "id": "M28_020",
           "speaker": "young_tetsu",
           "text": "The water is rising! Pups, to me!",
@@ -42,7 +54,7 @@
         {
           "id": "M28_030",
           "speaker": "young_tetsu",
-          "text": "Four pups. One at a time. High shelf, over the shrine.",
+          "text": "Four pups. One at a time. Up to the shrine shelf.",
           "emotion": "tense",
           "trigger": "start",
           "voice": "vo_M28_030",
@@ -55,11 +67,24 @@
         {
           "id": "M28_040",
           "speaker": "young_tetsu",
-          "text": "Watch the water. When it reaches the shelf, we lose.",
+          "text": "Watch the line on the wall. The water does not wait.",
           "emotion": "tense",
           "trigger": "beat:1",
           "voice": "vo_M28_040",
           "note": "focused"
+        }
+      ]
+    },
+    "M28_half": {
+      "lines": [
+        {
+          "id": "M28_042",
+          "speaker": "young_tetsu",
+          "text": "Half the time gone. Half the floor gone too!",
+          "emotion": "alarmed",
+          "trigger": "event:timer_half",
+          "voice": "vo_M28_042",
+          "note": "breathless"
         }
       ]
     },
@@ -73,6 +98,28 @@
           "trigger": "event:swim_hint",
           "voice": "vo_M28_050",
           "note": "swimming, teacherly"
+        },
+        {
+          "id": "M28_055",
+          "speaker": "tetsu",
+          "text": "A pup on your back makes you slow. I learned it that night.",
+          "emotion": "somber",
+          "trigger": "event:swim_hint",
+          "voice": "vo_M28_055",
+          "note": "old, slow"
+        }
+      ]
+    },
+    "M28_stamina": {
+      "lines": [
+        {
+          "id": "M28_057",
+          "speaker": "young_tetsu",
+          "text": "My legs are lead. Find an edge. Climb out!",
+          "emotion": "strained",
+          "trigger": "event:stamina_low",
+          "voice": "vo_M28_057",
+          "note": "breathless"
         }
       ]
     },
@@ -99,6 +146,15 @@
           "trigger": "event:pup_saved_2",
           "voice": "vo_M28_070",
           "note": "breathless"
+        },
+        {
+          "id": "M28_075",
+          "speaker": "tetsu",
+          "text": "The cold was in my teeth. I did not feel it.",
+          "emotion": "somber",
+          "trigger": "event:pup_saved_2",
+          "voice": "vo_M28_075",
+          "note": "old, quiet"
         }
       ]
     },
@@ -134,6 +190,46 @@
           "trigger": "event:kitten_cry",
           "voice": "vo_M28_100",
           "note": "shaken"
+        },
+        {
+          "id": "M28_105",
+          "speaker": "tetsu",
+          "text": "He must have followed my scent. He always did.",
+          "emotion": "somber",
+          "trigger": "event:kitten_cry",
+          "voice": "vo_M28_105",
+          "note": "old, very quiet"
+        }
+      ]
+    },
+    "M28_drain": {
+      "lines": [
+        {
+          "id": "M28_106",
+          "speaker": "young_tetsu",
+          "text": "The drain leads to the alley. I can swim it!",
+          "emotion": "determined",
+          "trigger": "event:drain_current",
+          "voice": "vo_M28_106",
+          "note": "breathless"
+        },
+        {
+          "id": "M28_107",
+          "speaker": "young_tetsu",
+          "text": "Too strong! It throws me back!",
+          "emotion": "strained",
+          "trigger": "event:drain_current",
+          "voice": "vo_M28_107",
+          "note": "shouting, choking"
+        },
+        {
+          "id": "M28_108",
+          "speaker": "tetsu",
+          "text": "That drain was a river. No rat alive could swim it. Not even then.",
+          "emotion": "somber",
+          "trigger": "event:drain_current",
+          "voice": "vo_M28_108",
+          "note": "old, slow, heavy"
         }
       ]
     },
@@ -143,10 +239,12 @@
           "id": "M28_110",
           "speaker": "dogcatcher",
           "text": "Neko ga iru zo.",
+          "romaji": "Neko ga iru zo.",
+          "meaning": "There is a cat!",
           "emotion": "alarmed",
           "trigger": "event:van_arrives",
           "voice": "vo_M28_110",
-          "note": "Neko ga iru zo."
+          "note": "Japanese only, low, a man in the rain"
         },
         {
           "id": "M28_120",
@@ -171,6 +269,15 @@
           "note": "strained"
         },
         {
+          "id": "M28_135",
+          "speaker": "young_tetsu",
+          "text": "Hang on, little one! Do not let go!",
+          "emotion": "panicked",
+          "trigger": "beat:4",
+          "voice": "vo_M28_135",
+          "note": "shouting"
+        },
+        {
           "id": "M28_140",
           "speaker": "young_tetsu",
           "text": "I cannot reach both.",
@@ -178,19 +285,39 @@
           "trigger": "beat:4",
           "voice": "vo_M28_140",
           "note": "broken whisper"
+        },
+        {
+          "id": "M28_145",
+          "speaker": "tetsu",
+          "text": "One mouth. One breath. One choice. I have made it every night since.",
+          "emotion": "somber",
+          "trigger": "beat:4",
+          "voice": "vo_M28_145",
+          "note": "old, slow, heavy"
         }
       ]
     },
     "M28_basket": {
       "lines": [
         {
+          "id": "M28_146",
+          "speaker": "tetsu",
+          "text": "From the grate I saw the basket. And the lights.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_basket",
+          "voice": "vo_M28_146",
+          "note": "old, quiet"
+        },
+        {
           "id": "M28_150",
           "speaker": "dogcatcher",
           "text": "Tsukamaeta zo!",
+          "romaji": "Tsukamaeta zo!",
+          "meaning": "Got you!",
           "emotion": "shouting",
           "trigger": "event:cutscene_basket",
           "voice": "vo_M28_150",
-          "note": "Tsukamaeta zo!"
+          "note": "Japanese only, rough"
         },
         {
           "id": "M28_160",
@@ -209,6 +336,15 @@
           "trigger": "event:cutscene_basket",
           "voice": "vo_M28_170",
           "note": "whisper, broken"
+        },
+        {
+          "id": "M28_175",
+          "speaker": "tetsu",
+          "text": "The van took him. The rain took the sound.",
+          "emotion": "somber",
+          "trigger": "event:cutscene_basket",
+          "voice": "vo_M28_175",
+          "note": "old, slow"
         }
       ]
     },
@@ -217,7 +353,7 @@
         {
           "id": "M28_180",
           "speaker": "tetsu",
-          "text": "I chose my own. It was right. I have never forgiven myself.",
+          "text": "I chose my own. I have never forgiven myself for it.",
           "emotion": "somber",
           "trigger": "end",
           "voice": "vo_M28_180",
@@ -239,7 +375,7 @@
         {
           "id": "M28_200",
           "speaker": "young_tetsu",
-          "text": "Not like this! Again!",
+          "text": "The water took them. Not like this! Again!",
           "emotion": "panicked",
           "trigger": "event:failed",
           "voice": "vo_M28_200",
@@ -346,5 +482,25 @@
       "voice": "vo_M28_b05",
       "note": "kitten cry, SFX only"
     }
-  ]
+  ],
+  "_events": {
+    "timer_half": "the flood clock is half spent (2:15 left)",
+    "swim_hint": "young Tetsu first swims",
+    "stamina_low": "swim stamina under 25 percent",
+    "pup_saved_1": "first pup on the shelf",
+    "pup_saved_2": "second pup on the shelf",
+    "pup_saved_3": "third pup on the shelf",
+    "pup_pickup": "a pup is picked up (bark)",
+    "pup_carried": "a pup is carried through water (bark)",
+    "pup_cold": "a pup is carried in water over 5 s (bark)",
+    "pup_on_shelf": "a pup is set on the shelf (bark)",
+    "kitten_cry": "the kitten's cry is first heard from the alley (after pup 3 is saved)",
+    "drain_current": "young Tetsu tries the drain mouth and the current pushes him back",
+    "van_arrives": "the dogcatcher's van arrives in the alley",
+    "cutscene_basket": "cutscene M28_flood plays (it ends the mission play; its shots play the lines M28_146, M28_150, M28_160, M28_170, M28_175)",
+    "failed": "the fail The water took them (clock at 0 with pups left)",
+    "retry": "restart after a fail",
+    "optional_goal": "the optional objective is shown",
+    "optional_done": "all pups saved with 30 s or more left"
+  }
 }

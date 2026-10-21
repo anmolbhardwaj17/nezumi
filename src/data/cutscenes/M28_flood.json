@@ -1,0 +1,343 @@
+{
+  "id": "M28_flood",
+  "mission": "M28",
+  "note": "Flashback (era past, sepia grade). In engine cutscene after the last pup is in the water and young Tetsu cannot reach the kitten: the M28 script raises cutscene_basket. Letterbox on, subtitles on. Young Tetsu, Young Shiro and the dogcatcher are region staging or staged humans (`do: stage` and `do: human`), not clan cast, since no cast rat variant exists for them yet; `who` of a stage action is a note. Anchors den_grate and shrine (den) and alley_mouth and alley_basket (back_alley, past era) are first guesses for the builder to add or tune. Camera numbers are first guesses. The lines M28_146, 150, 160, 170 and 175 play from the shots (no separate event plays them). The bell jingle in s4 and the van engine in s5 are SFX the builder places. No text names a rescued pup's fate beyond the shelf: the last pup lives.",
+  "music": "mus_flashback",
+  "region": "den",
+  "variant": {
+    "time": "night",
+    "weather": "storm"
+  },
+  "letterbox": true,
+  "freeRegions": true,
+  "fadeIn": 0.5,
+  "fadeOut": 0.6,
+  "shots": [
+    {
+      "id": "M28_flood_s1",
+      "place": {
+        "region": "den",
+        "anchor": "den_grate",
+        "variant": {
+          "time": "night",
+          "weather": "storm"
+        }
+      },
+      "framing": "Through the den grate bars, low and wide. Rain sheets down, the alley beyond is black and flooded. A small basket sits by the wall with a white shape in it. Headlights sweep across the bars. Water laps at the edge of frame.",
+      "duration": 5.5,
+      "actors": [
+        {
+          "who": "young_tetsu",
+          "do": "stage",
+          "stage": {
+            "pose": "hold_pup",
+            "at": "drain_edge",
+            "look": "den_grate"
+          }
+        },
+        {
+          "who": "young_tetsu",
+          "action": "treads water at the drain edge with the last pup in his paws, looking up at the grate"
+        }
+      ],
+      "lines": [
+        "M28_146"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "den_grate",
+          "dist": 1.1,
+          "height": 0.2,
+          "angle": 175,
+          "look": {
+            "anchor": "den_grate",
+            "height": 0.25
+          },
+          "fov": 52
+        },
+        "to": {
+          "anchor": "den_grate",
+          "dist": 0.9,
+          "height": 0.2,
+          "angle": 170,
+          "look": {
+            "anchor": "den_grate",
+            "height": 0.25
+          },
+          "fov": 48
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M28_flood_s2",
+      "place": {
+        "region": "back_alley",
+        "anchor": "alley_mouth",
+        "variant": {
+          "time": "night",
+          "weather": "storm"
+        }
+      },
+      "framing": "The alley in the storm, wide from the gutter. A van noses in, wipers going. A dogcatcher steps out in a rain cap with a catch pole and a flashlight. His boots slap the puddles. The basket sits at the wall.",
+      "duration": 5,
+      "actors": [
+        {
+          "who": "dogcatcher",
+          "do": "human",
+          "archetype": "dogcatcher",
+          "anchor": "alley_mouth",
+          "flashlight": true
+        },
+        {
+          "who": "dogcatcher",
+          "action": "steps down from the van, sweeps the flashlight across the wall"
+        }
+      ],
+      "lines": [],
+      "camera": {
+        "from": {
+          "anchor": "alley_mouth",
+          "dist": 1.8,
+          "height": 0.25,
+          "angle": 25,
+          "look": {
+            "anchor": "alley_mouth",
+            "height": 0.2
+          },
+          "fov": 55
+        },
+        "to": {
+          "anchor": "alley_mouth",
+          "dist": 1.5,
+          "height": 0.25,
+          "angle": 30,
+          "look": {
+            "anchor": "alley_mouth",
+            "height": 0.2
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M28_flood_s3",
+      "place": {
+        "region": "back_alley",
+        "anchor": "alley_basket",
+        "variant": {
+          "time": "night",
+          "weather": "storm"
+        }
+      },
+      "framing": "Close and low on the basket. The flashlight finds the white kitten curled inside, a bell on a red string. The dogcatcher's gloved hand comes down and lifts the basket.",
+      "duration": 5,
+      "actors": [
+        {
+          "who": "dogcatcher",
+          "do": "act",
+          "act": {
+            "state": "reach",
+            "amount": 1,
+            "target": {
+              "z": 0.2,
+              "y": 0.1
+            }
+          }
+        },
+        {
+          "who": "kit_shiro",
+          "do": "stage",
+          "stage": {
+            "basket": "lift",
+            "kitten": "mew"
+          }
+        }
+      ],
+      "lines": [
+        "M28_150",
+        "M28_160"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "alley_basket",
+          "dist": 0.7,
+          "height": 0.12,
+          "angle": 20,
+          "look": {
+            "anchor": "alley_basket",
+            "height": 0.08
+          },
+          "fov": 44
+        },
+        "to": {
+          "anchor": "alley_basket",
+          "dist": 0.55,
+          "height": 0.14,
+          "angle": 25,
+          "look": {
+            "anchor": "alley_basket",
+            "height": 0.1
+          },
+          "fov": 40
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M28_flood_s4",
+      "place": {
+        "region": "back_alley",
+        "anchor": "alley_basket",
+        "variant": {
+          "time": "night",
+          "weather": "storm"
+        }
+      },
+      "framing": "Extreme close on the bell on its red string, swinging inside the basket as it is carried. One small jingle. Rain beads on the brass.",
+      "duration": 3.5,
+      "actors": [
+        {
+          "who": "kit_shiro",
+          "do": "stage",
+          "stage": {
+            "bell": "jingle"
+          }
+        }
+      ],
+      "lines": [],
+      "camera": {
+        "from": {
+          "anchor": "alley_basket",
+          "dist": 0.35,
+          "height": 0.18,
+          "angle": 60,
+          "look": {
+            "anchor": "alley_basket",
+            "height": 0.14
+          },
+          "fov": 34
+        },
+        "to": {
+          "anchor": "alley_basket",
+          "dist": 0.3,
+          "height": 0.2,
+          "angle": 65,
+          "look": {
+            "anchor": "alley_basket",
+            "height": 0.14
+          },
+          "fov": 32
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M28_flood_s5",
+      "place": {
+        "region": "back_alley",
+        "anchor": "alley_mouth",
+        "variant": {
+          "time": "night",
+          "weather": "storm"
+        }
+      },
+      "framing": "Wide from the gutter. The van doors shut. The van pulls away and the tail lights smear red in the rain until the dark swallows them. The empty wall where the basket was.",
+      "duration": 6,
+      "actors": [
+        {
+          "who": "dogcatcher",
+          "do": "stage",
+          "stage": {
+            "van": "leave"
+          }
+        }
+      ],
+      "lines": [
+        "M28_170"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "alley_mouth",
+          "dist": 2.2,
+          "height": 0.3,
+          "angle": 170,
+          "look": {
+            "anchor": "alley_mouth",
+            "height": 0.3
+          },
+          "fov": 50
+        },
+        "to": {
+          "anchor": "alley_mouth",
+          "dist": 2.8,
+          "height": 0.35,
+          "angle": 165,
+          "look": {
+            "anchor": "alley_mouth",
+            "height": 0.3
+          },
+          "fov": 46
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M28_flood_s6",
+      "place": {
+        "region": "den",
+        "anchor": "shrine",
+        "variant": {
+          "time": "night",
+          "weather": "storm"
+        }
+      },
+      "framing": "Back in the den, from behind. Young Tetsu hauls himself and the last pup onto the shrine shelf, soaked, shaking. The pup clings to him. He looks back toward the grate. Water black below.",
+      "duration": 8,
+      "actors": [
+        {
+          "who": "young_tetsu",
+          "do": "stage",
+          "stage": {
+            "pose": "shelf",
+            "with": "pup4",
+            "look": "den_grate"
+          }
+        },
+        {
+          "who": "young_tetsu",
+          "action": "sets the pup down on the shelf and stays there, staring at the grate"
+        }
+      ],
+      "lines": [
+        "M28_175"
+      ],
+      "camera": {
+        "from": {
+          "anchor": "shrine",
+          "dist": 1.2,
+          "height": 0.3,
+          "angle": 170,
+          "look": {
+            "anchor": "shrine",
+            "height": 0.15
+          },
+          "fov": 48
+        },
+        "to": {
+          "anchor": "shrine",
+          "dist": 1.6,
+          "height": 0.35,
+          "angle": 160,
+          "look": {
+            "anchor": "shrine",
+            "height": 0.15
+          },
+          "fov": 44
+        },
+        "ease": "inOut"
+      }
+    }
+  ]
+}

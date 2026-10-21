@@ -5,17 +5,22 @@
     "M27_meter": "beat:1",
     "M27_too_close": "event:meter_close",
     "M27_too_far": "event:meter_far",
+    "M27_losing": "event:meter_red",
     "M27_mori_turn": "event:mori_stops",
+    "M27_pedestrian": "event:pedestrian_near",
+    "M27_kicked": "event:pedestrian_kick",
     "M27_roofs": "beat:2",
+    "M27_roof_run": "event:roof_parallel",
     "M27_gap": "event:roof_gap",
     "M27_rear_up": "event:rear_up_hint",
-    "M27_pedestrian": "event:pedestrian_near",
     "M27_arrive": "beat:3",
     "M27_reveal": "event:shiro_jumps",
     "M27_ginko_radio": "event:report_ginko",
     "M27_shiro_ears": "event:shiro_ears",
+    "M27_vent": "event:denki_vent",
     "M27_end": "end",
     "M27_caught": "event:detected",
+    "M27_lost": "event:tail_lost",
     "M27_retry": "event:retry",
     "M27_idle": "idle:30",
     "M27_optional": "event:optional_goal",
@@ -58,7 +63,7 @@
         {
           "id": "M27_040",
           "speaker": "ginko",
-          "text": "Watch the tail meter. Calm is good. Red means he may turn.",
+          "text": "Watch the tail meter. Green is right. Amber, fix it. Red too long and he is gone.",
           "emotion": "dry",
           "trigger": "beat:1",
           "voice": "vo_M27_040",
@@ -84,10 +89,23 @@
         {
           "id": "M27_060",
           "speaker": "ginko",
-          "text": "You are losing him. Close the gap.",
+          "text": "Too far. Close the gap.",
           "emotion": "tense",
           "trigger": "event:meter_far",
           "voice": "vo_M27_060",
+          "note": "urgent whisper"
+        }
+      ]
+    },
+    "M27_losing": {
+      "lines": [
+        {
+          "id": "M27_065",
+          "speaker": "ginko",
+          "text": "You are losing him. Move, now!",
+          "emotion": "tense",
+          "trigger": "event:meter_red",
+          "voice": "vo_M27_065",
           "note": "urgent whisper"
         }
       ]
@@ -102,6 +120,41 @@
           "trigger": "event:mori_stops",
           "voice": "vo_M27_070",
           "note": "tense"
+        },
+        {
+          "id": "M27_075",
+          "speaker": "ginko",
+          "text": "He looks back every so often. Slow head, you freeze.",
+          "emotion": "dry",
+          "trigger": "event:mori_stops",
+          "voice": "vo_M27_075",
+          "note": "low, teacherly"
+        }
+      ]
+    },
+    "M27_pedestrian": {
+      "lines": [
+        {
+          "id": "M27_120",
+          "speaker": "haru",
+          "text": "Feet everywhere. They do not look down, but they kick.",
+          "emotion": "whisper",
+          "trigger": "event:pedestrian_near",
+          "voice": "vo_M27_120",
+          "note": "tense"
+        }
+      ]
+    },
+    "M27_kicked": {
+      "lines": [
+        {
+          "id": "M27_125",
+          "speaker": "haru",
+          "text": "Oof! Watch it, tall one!",
+          "emotion": "whisper",
+          "trigger": "event:pedestrian_kick",
+          "voice": "vo_M27_125",
+          "note": "pained whisper"
         }
       ]
     },
@@ -124,6 +177,28 @@
           "trigger": "beat:2",
           "voice": "vo_M27_090",
           "note": "whisper"
+        }
+      ]
+    },
+    "M27_roof_run": {
+      "lines": [
+        {
+          "id": "M27_085",
+          "speaker": "haru",
+          "text": "Cop below, wind above. I like this job.",
+          "emotion": "cheeky",
+          "trigger": "event:roof_parallel",
+          "voice": "vo_M27_085",
+          "note": "light whisper"
+        },
+        {
+          "id": "M27_105",
+          "speaker": "ginko",
+          "text": "Stay level with his coat. Do not pass him.",
+          "emotion": "dry",
+          "trigger": "event:roof_parallel",
+          "voice": "vo_M27_105",
+          "note": "teacherly"
         }
       ]
     },
@@ -153,19 +228,6 @@
         }
       ]
     },
-    "M27_pedestrian": {
-      "lines": [
-        {
-          "id": "M27_120",
-          "speaker": "haru",
-          "text": "A pedestrian. Stay low. Do not lose Mori.",
-          "emotion": "whisper",
-          "trigger": "event:pedestrian_near",
-          "voice": "vo_M27_120",
-          "note": "tense"
-        }
-      ]
-    },
     "M27_arrive": {
       "lines": [
         {
@@ -184,11 +246,13 @@
         {
           "id": "M27_140",
           "speaker": "mori",
-          "text": "Tadaima, Shiro.",
-          "emotion": "calm",
+          "text": "Shiro! Tadaima.",
+          "romaji": "Shiro! Tadaima.",
+          "meaning": "Shiro! I am home.",
+          "emotion": "warm",
           "trigger": "event:shiro_jumps",
           "voice": "vo_M27_140",
-          "note": "low, warm, Japanese only"
+          "note": "low, warm, Japanese only; the first time the name is heard"
         },
         {
           "id": "M27_150",
@@ -200,9 +264,18 @@
           "note": "horrified whisper"
         },
         {
+          "id": "M27_155",
+          "speaker": "haru",
+          "text": "Shiro. He called the cat Shiro.",
+          "emotion": "whisper",
+          "trigger": "event:shiro_jumps",
+          "voice": "vo_M27_155",
+          "note": "stunned whisper"
+        },
+        {
           "id": "M27_160",
           "speaker": "haru",
-          "text": "A white cat. In his arms. The white cat is Mori's cat!",
+          "text": "The white cat that hunted me is the Inspector's cat!",
           "emotion": "scared",
           "trigger": "event:shiro_jumps",
           "voice": "vo_M27_160",
@@ -238,6 +311,15 @@
           "trigger": "event:report_ginko",
           "voice": "vo_M27_190",
           "note": "quiet, serious"
+        },
+        {
+          "id": "M27_195",
+          "speaker": "ginko",
+          "text": "And the name. Shiro. Tetsu should hear it from you.",
+          "emotion": "dry",
+          "trigger": "event:report_ginko",
+          "voice": "vo_M27_195",
+          "note": "quiet, thoughtful"
         }
       ]
     },
@@ -256,6 +338,8 @@
           "id": "M27_210",
           "speaker": "mori",
           "text": "Doushita, Shiro?",
+          "romaji": "Doushita, Shiro?",
+          "meaning": "What is it, Shiro?",
           "emotion": "puzzled",
           "trigger": "event:shiro_ears",
           "voice": "vo_M27_210",
@@ -263,15 +347,100 @@
         }
       ]
     },
+    "M27_vent": {
+      "lines": [
+        {
+          "id": "M27_212",
+          "speaker": "denki",
+          "text": "Psst! Vent! I heard the whole thing on Ginko's channel!",
+          "emotion": "excited",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_212",
+          "note": "whisper-fast, squeaky"
+        },
+        {
+          "id": "M27_214",
+          "speaker": "denki",
+          "text": "A cat and a cop under one roof. Two problems in one coat!",
+          "emotion": "excited",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_214",
+          "note": "fast, high"
+        },
+        {
+          "id": "M27_216",
+          "speaker": "denki",
+          "text": "So! Present! Firecracker! One bang, loud like a whole shop falling over!",
+          "emotion": "excited",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_216",
+          "note": "very fast"
+        },
+        {
+          "id": "M27_218",
+          "speaker": "haru",
+          "text": "How does it work?",
+          "emotion": "curious",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_218",
+          "note": "whisper"
+        },
+        {
+          "id": "M27_220",
+          "speaker": "denki",
+          "text": "Lob it where you want them to look. Fuse is two and a half seconds. Then run!",
+          "emotion": "excited",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_220",
+          "note": "fast, technical"
+        },
+        {
+          "id": "M27_222",
+          "speaker": "denki",
+          "text": "Everyone who hears it goes to look, cat included. Sleepers wake too!",
+          "emotion": "excited",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_222",
+          "note": "fast"
+        },
+        {
+          "id": "M27_224",
+          "speaker": "ginko",
+          "text": "One only. Spend it when it matters.",
+          "emotion": "dry",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_224",
+          "note": "calm, firm"
+        },
+        {
+          "id": "M27_226",
+          "speaker": "haru",
+          "text": "Denki, you are my favourite mouse.",
+          "emotion": "amused",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_226",
+          "note": "whisper"
+        },
+        {
+          "id": "M27_228",
+          "speaker": "denki",
+          "text": "I am your only mouse!",
+          "emotion": "excited",
+          "trigger": "event:denki_vent",
+          "voice": "vo_M27_228",
+          "note": "squeaky"
+        }
+      ]
+    },
     "M27_end": {
       "lines": [
         {
-          "id": "M27_220",
+          "id": "M27_229",
           "speaker": "haru",
-          "text": "Mori and the cat. Mori and the Dobu-kai?",
+          "text": "He called him Shiro. Like a pet. Like family.",
           "emotion": "worried",
           "trigger": "end",
-          "voice": "vo_M27_220",
+          "voice": "vo_M27_229",
           "note": "low, thinking"
         },
         {
@@ -290,11 +459,24 @@
         {
           "id": "M27_240",
           "speaker": "ginko",
-          "text": "He spotted you. Break away. Lose him in the alley.",
+          "text": "He saw you. Break away. Lose him in the alley.",
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M27_240",
           "note": "sharp, low"
+        }
+      ]
+    },
+    "M27_lost": {
+      "lines": [
+        {
+          "id": "M27_245",
+          "speaker": "ginko",
+          "text": "Lost him. Back to the corner. Start again.",
+          "emotion": "dry",
+          "trigger": "event:tail_lost",
+          "voice": "vo_M27_245",
+          "note": "flat, patient"
         }
       ]
     },
@@ -395,6 +577,39 @@
       "trigger": "event:mori_at_door",
       "voice": "vo_M27_b04",
       "note": "warm, low, Japanese only"
+    },
+    {
+      "id": "M27_b05",
+      "speaker": "mori",
+      "text": "Ima no oto wa?",
+      "romaji": "Ima no oto wa?",
+      "meaning": "What was that sound just now?",
+      "emotion": "wary",
+      "trigger": "event:mori_looks_back",
+      "voice": "vo_M27_b05",
+      "note": "low, Japanese only"
     }
-  ]
+  ],
+  "_events": {
+    "meter_close": "tail meter amber from being closer than 4 m (once per stretch)",
+    "meter_far": "tail meter amber from being farther than 12 m or unseen 3 to 6 s",
+    "meter_red": "tail meter turns red",
+    "mori_stops": "Mori slows and starts to turn his head (the 1 s tell)",
+    "mori_looks_back": "Mori turns his head and looks back (bark)",
+    "pedestrian_near": "first pedestrian within 3 m of Haru",
+    "pedestrian_kick": "a walker kicks Haru aside",
+    "roof_parallel": "Haru first reaches the rooftop run beside the street",
+    "roof_gap": "Haru reaches the first roof gap",
+    "rear_up_hint": "Haru reaches the first parapet",
+    "shiro_jumps": "at the window Shiro jumps into Mori's arms (Mori says the name first)",
+    "report_ginko": "the reveal has played and Haru reports (radio)",
+    "shiro_ears": "Shiro's ears turn toward Haru while he leaves",
+    "denki_vent": "Haru reaches the vent after leaving the window: Denki hands over the firecracker (pouch slot item firecracker, 1 per mission)",
+    "mori_at_door": "Mori reaches his door and calls the cat (bark)",
+    "tail_lost": "the fail Lost him (tail meter red for 5 s)",
+    "detected": "the fail Seen (Mori's detection reaches alert)",
+    "retry": "restart after a fail",
+    "optional_goal": "the optional objective is shown",
+    "optional_done": "the optional objective is done"
+  }
 }
