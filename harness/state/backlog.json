@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T10:16:44.629Z",
+  "updated": "2026-10-21T11:30:37.597Z",
   "phases": [
     {
       "id": "P0",
@@ -1236,7 +1236,8 @@
         "From P3-035: the M20 staff-room fight happens in a dim room and the grunts read small; add light there. rival_chase.js keeps its own copy of the chase bot (autopilot chaseBot.ts is the new one): remove the copy.",
         "From P3-036: Gonzo's sit_up pose lifts one forepaw beside his cheek and the chain pendant is a flat grey disc (rig polish); rats under the drains read pale; Gonzo's bubbles in CH2_end s4 are faint; s1 and s5 borderline dim (0.07 to 0.08).",
         "From P3-036 verifier: CH2_end s5_rise is dark (mean 0.08), Gonzo a silhouette with no gold tooth: lift rim or key; s6 gold tooth small and the lone raised hand looks odd; s1 Haru tiny in the background.",
-        "From P3-046: mus_sakazuki stem still loops while its file is a one-shot; making it a one-shot changes how CH1_end sounds."
+        "From P3-046: mus_sakazuki stem still loops while its file is a one-shot; making it a one-shot changes how CH1_end sounds.",
+        "GATE P3 polish: M16 den cutscene close-ups, tatami a bit yellow-green and oversaturated (m16_cut_s3_tetsu.png); M20 dive cutscene, Haru pale grey-white under blue light and tail curls over the back (m20_cut_s1_dive.png)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -4087,7 +4088,8 @@
         "From P3-027: gadoshita train-window camera shake not done yet.",
         "From P3-033 verifier: m17_beat2_awning camera is tight on the awning, no floor shows.",
         "From P3-035 verifier: in the M20 hall chase the thief is a speck at 5 m (m20_beat3_rows, back): a closer camera or a cue; M20_03 and M20_04 are top-down frames after the grab with no thief.",
-        "From P3-034: in a pumped hook swing the back swing comes within about 0.3 m of the camera and fills the frame (SWING_CAM follow 0.6): pull the arm back or follow less on the back swing. Roof vent hide camera is very tight."
+        "From P3-034: in a pumped hook swing the back swing comes within about 0.3 m of the camera and fills the frame (SWING_CAM follow 0.6): pull the arm back or follow less on the back swing. Roof vent hide camera is very tight.",
+        "GATE P3 polish: M18 hide-in-vent shot, camera right behind the rat, tail runs under the camera as a wide ringed dithered tube (m18_beat3_vent.png)."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -9494,6 +9496,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-21T10:16:44.628Z"
+    },
+    {
+      "id": "P3-047",
+      "phase": "P3",
+      "title": "Fix audio_foley flake: footsteps counted in a cutscene",
+      "desc": "GATE P3 full run (ca1c8e76) failed only audio_foley: 'footsteps in a cutscene: muted true/true, 2 steps'. Passes alone. Likely race in harness/verify/scripts/audio_foley.js lines ~282-300: steps queued between drain() and cutscene start while rat settles after S.release() + 0.5 s wait. Fix the test (wait until rat still, drain after cutscene start c0, or count only steps after the cutscene mark); if the game really plays a step while muted, fix the game.",
+      "accept": [
+        "flakecheck.mjs audio_foley --runs 10 --jobs 2 --load 2 passes 10/10; typecheck and npm test pass; verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-21T11:30:33.090Z",
+      "started": "2026-10-21T11:30:37.596Z"
     }
   ]
 }
