@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T08:20:48.061Z",
+  "updated": "2026-10-21T08:40:46.236Z",
   "phases": [
     {
       "id": "P0",
@@ -4082,7 +4082,8 @@
         "From P3-039: use FramePace in jump({takeoff}) and doubleJump autopilot steps too (same frame latency on loaded pages). At slowframe=90 the M11 goto to [3.6, 8.1] on the steel top reports stuck at 8 cm with tol 0.1 (goto convergence on very slow pages).",
         "From P3-031 verifier: in m16_beat3_line and m16_beat3_drain the camera runs ahead of the pup line, so the HUD says 4 pups with you but none are in frame.",
         "From P3-027: gadoshita train-window camera shake not done yet.",
-        "From P3-033 verifier: m17_beat2_awning camera is tight on the awning, no floor shows."
+        "From P3-033 verifier: m17_beat2_awning camera is tight on the awning, no floor shows.",
+        "From P3-035 verifier: in the M20 hall chase the thief is a speck at 5 m (m20_beat3_rows, back): a closer camera or a cue; M20_03 and M20_04 are top-down frames after the grab with no thief."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -4111,7 +4112,8 @@
         "From P3-013: attack is not rebindable yet (a keyboard rebind would replace LMB; needs per-slot rebinding). No HUD hint for combat yet ({dodge} and {attack} tokens render). Stagger clip subtle in side view; dodge frame 6 looks low; lunge jaws close 2.5 cm in front of the drawn snout.",
         "From P3-013 verifier: one-frame whisker spike in seq_bite_three_quarter_6 (floorWhiskers fit near the sack base). Attack is not on the Key Bindings screen (REBINDABLE_ACTIONS lists Dodge only): add an Attack row or a controls help line. No stagger frame sequence yet.",
         "From P3-020 verifier: the PLATE step banner overlaps the plate and ingredient list in the cooking minigame (den_cook_ch2_onigiri_step).",
-        "From P3-018 verifier: Denki's workshop quote wraps a short 'it!' line at 1280x720 and 1920x1080; the Long line row reuses the Thread-Line icon. Content: Denki needs a line for after the upgrade is built (only one CH2 Denki line exists)."
+        "From P3-018 verifier: Denki's workshop quote wraps a short 'it!' line at 1280x720 and 1920x1080; the Long line row reuses the Thread-Line icon. Content: Denki needs a line for after the upgrade is built (only one CH2 Denki line exists).",
+        "From P3-035 verifier: objective and checkpoint shots taken during region travel show the loading card fading in under the HUD (objective text over the NEZUMI logo, subtitle over the loading tip; M20_05, M20_07): hide the HUD during loading. The HUD safety label shows HIDDEN during fight and chase frames."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -9149,8 +9151,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end).",
         "From P3-023: M18 needs Thread-Line hooks to reach roof_part_a/b/c on the shotengai roof walkway, and a navmesh on the walkway for the maintenance worker lane roof_lane_*.",
@@ -9161,7 +9163,7 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 290,
-      "started": "2026-10-21T04:44:44.253Z"
+      "started": "2026-10-21T08:20:48.359Z"
     },
     {
       "id": "P3-035",
@@ -9190,7 +9192,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Plan refs: 'task #13' in the desc is P3-015 (thief run), 'task #34' is P3-036 (the finale cutscene).",
@@ -9200,7 +9202,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 310,
-      "started": "2026-10-21T06:59:09.157Z"
+      "started": "2026-10-21T06:59:09.157Z",
+      "done": "2026-10-21T08:40:46.213Z",
+      "summary": "M20 The Ambush: staff corridor ambush by three Dobu-kai (fight or flee), capsule drops and the tough thief grabs it, two-leg chase (machine rows to the back exit, flooded alley to the culvert), Lost him restarts at cp_chase, ends at storm_drains.entrance_grate on a placeholder for P3-036; parlour dry; optional 5 hits; 50 cheese and fedora. Autopilot chaseBot and fight until/arena; rival runOff/callOff/tough; travel picks the link by to. Verifier PASS on 3ece4699: beats map, 3 cheese routes, 3 checkpoints, save cheese 50 and five_hits, 24 M20_ lines, AUDITED and triggers OK, --mission M20 3 in a row at 193 to 207 s with 0 lightcheck FAIL, all shots read, m20_flee and m20_lost_him ok, M11, M16, M17 and rival/combat/back_alley scenarios ok, quick ok, 2855 tests.",
+      "commit": "3ece4699"
     },
     {
       "id": "P3-036",
@@ -9226,7 +9231,8 @@
       "notes": [
         "P3-004: CH2_end.json (7 shots, shots 1-2 back_alley.drain_entrance, 3-7 storm_drains.entrance_grate, night rain, music mus_ch2_finale_sting). Dobu-kai and Gonzo appear only as action text (no rat variants yet); cutscene_* events tie M20_180..280 lines to shots. Chapter 3 card has no image; add keyart_chapter3 if it exists.",
         "From P3-028: cast Gonzo with StagedGonzo or the cast gonzo variant at gonzo_rise (sit pose, rise 0 to 1) and use the water dive() and rise() for ripples; all 5 chamber shots of CH2_end have collider-free camera room (storm_drains.test.ts).",
-        "From P3-035: replace the M20 m20_end placeholder talk in storm_drains (the cutscene_* triggers in M20.json are its events)."
+        "From P3-035: replace the M20 m20_end placeholder talk in storm_drains (the cutscene_* triggers in M20.json are its events).",
+        "From P3-035 verifier: M20.json triggers cutscene_gonzo, cutscene_gonzo_2, cutscene_dive, cutscene_edge, cutscene_rise and thief_taunt_2 are not emitted yet; wire them (thief_taunt_2 is not in the cutscene set, decide its home)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 320
