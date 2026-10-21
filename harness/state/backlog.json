@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T04:19:02.285Z",
+  "updated": "2026-10-21T04:41:41.023Z",
   "phases": [
     {
       "id": "P0",
@@ -1229,7 +1229,8 @@
         "From P3-031 verifier: den floor under the drain trench reads murky green and dim (m16_beat4_den, M16_06_checkpoint). Pups look pale under dusk and den light.",
         "From P3-027 verifier: gadoshita counter fronts and charcoal box read as flat black slabs (gd_look_noren, gd_view_grill_smoke); right-hand deck and pillar run to pure black in gd_look_lane: a faint bounce fill. Street card past the west arch reads as a flat gradient looking west. Noren near the izakaya counter reads grey-lit.",
         "From P3-032: the den's M01 sleeping pups have open eyes (PupGroup has no face rig; reuse CastPup's sleepy face). Optional sepia 'rain on water' memory still for M16_flood shot 3 needs a backdrop asset.",
-        "From P3-032 verifier: m16_cut_s4_choose and s5_count shot names do not match their lines (rename in M16_flood.json and the solution stills). Tetsu is small in the s1 wide shot."
+        "From P3-032 verifier: m16_cut_s4_choose and s5_count shot names do not match their lines (rename in M16_flood.json and the solution stills). Tetsu is small in the s1 wide shot.",
+        "From P3-033 verifier: Dobu-kai rivals read small and dark beyond about 2 m at night (m17_beat1_tail, m17_beat5_ambush): a rim light or fur lift for rivals. Lantern line rope reads as a pale cone under Haru (m17_beat2_line). beat4_stall shot does not show the grill clearly."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -4077,7 +4078,8 @@
         "From P3-014 verifier: in combat_1v1_windup the grunt is partly hidden behind Haru from the follow camera; consider a fight framing offset.",
         "From P3-039: use FramePace in jump({takeoff}) and doubleJump autopilot steps too (same frame latency on loaded pages). At slowframe=90 the M11 goto to [3.6, 8.1] on the steel top reports stuck at 8 cm with tol 0.1 (goto convergence on very slow pages).",
         "From P3-031 verifier: in m16_beat3_line and m16_beat3_drain the camera runs ahead of the pup line, so the HUD says 4 pups with you but none are in frame.",
-        "From P3-027: gadoshita train-window camera shake not done yet."
+        "From P3-027: gadoshita train-window camera shake not done yet.",
+        "From P3-033 verifier: m17_beat2_awning camera is tight on the awning, no floor shows."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -9104,7 +9106,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P3-003 events for M17: train_window_first, train_warning, smoke_enter, heat_near, heat_hurt, yakitori_stall_near, combat_start, combat_telegraph, dodge_ok, bite_hit, lunge_hit, hurt_first, health_low, dobu_beaten, chicken_scrap_taken, tare_taken, charcoal_taken, recipe_tsukune, bandana_unlocked, dobu_blocked_gap, dobu_cornered. New bark speakers izakaya_cook and drunk.",
@@ -9113,7 +9115,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 220,
-      "started": "2026-10-21T03:11:23.838Z"
+      "started": "2026-10-21T03:11:23.838Z",
+      "done": "2026-10-21T04:41:41.000Z",
+      "summary": "M17 Gutter Society: two Dobu-kai tail Haru through the shotengai (lost by any no-follow move: squeeze, climb, line, hide), east exit to gadoshita with trains, smoke and grill heat, yakitori stall scraps to the pantry, the ambusher stares down then fights by the izakaya crates (combat tutorial, must win), deliver to the counter; optional lose in under 60 s; unlocks bandana_red and yakitori_tsukune. Rival hit events now carry over (dobu_beaten fires); hide offered while a rival tails. Verifier PASS on 5f610a7: beats map, 3 cheese routes, 2 checkpoints, results show optional DONE, +40 and unlocks, 30 M17_ lines, AUDITED and triggers OK, --mission M17 4 in a row at 179 to 182 s, 20 shots read, m17_tail_kept and m17_fight_ko ok, M11 and gadoshita/shotengai/combat scenarios ok, quick ok, 2792 tests.",
+      "commit": "5f610a71"
     },
     {
       "id": "P3-034",
@@ -9416,12 +9421,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "From P3-033: a queued mission line fired with the old beat's number is dropped when the next beat starts; fire a beat's reaction lines with the next beat's number. M17 worked around it in its script. Likely the M16_090 cause; consider fixing at the queue so no mission needs the workaround."
       ],
-      "created": "2026-10-21T03:11:19.694Z"
+      "created": "2026-10-21T03:11:19.694Z",
+      "started": "2026-10-21T04:19:05.007Z"
     }
   ]
 }
