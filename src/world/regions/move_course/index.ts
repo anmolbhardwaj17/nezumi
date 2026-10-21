@@ -6,6 +6,9 @@ import type { Climbable } from '../../../systems/climb';
 import type { BalanceLine } from '../../../systems/balance';
 import type { SwingCord } from '../../../systems/swing';
 import type { HookPoint, ZipLine } from '../../../systems/threadLine';
+import type { SlidePath } from '../../../systems/slide';
+import type { Launcher } from '../../../systems/launcher';
+import { spoonLauncherAt, SPOON_LAUNCHER } from '../../prefabs/spoonLauncher';
 import type { Practical } from '../../../render/materials';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi } from '../../region';
 import type { Interactable } from '../../../systems/interact';
@@ -35,6 +38,7 @@ import {
   SLALOM,
   SLIDES,
   SPOON,
+  slidePoints,
   SPAR,
   PROOF_ANCHORS,
   SNAG,
@@ -265,6 +269,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   // Brushed steel only on round bars and boards; big station faces are painted sheet metal so the marks read from rat height.
   const steel = kit.surface({ texture: 'tex_steel_brushed', wet: false, metalness: 0.25, roughness: 0.55, tint: 0xdde1e6 });
   const plate = kit.surface({ color: 0xaab4be, roughness: 0.8, metalness: 0.08 });
+  // P2-064: galvanised sheet for the gutter and the rail (the brushed steel texture read as wood grain down a slope).
+  const galv = kit.surface({ color: 0xb4bbc2, roughness: 0.42, metalness: 0.55 });
   // Matte: the rig's follow lights sit a few cm from the rat, a glossy face beside it shows their hot spot.
   const painted = kit.surface({ color: 0x8c9a92, roughness: 0.92, metalness: 0 });
   const wood = kit.surface({ texture: 'tex_wood_old', wet: false, tint: 0xd9b48a });
@@ -277,8 +283,6 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const iron = kit.surface({ color: 0x20252c, roughness: 0.5, metalness: 0.6 });
   const bristle = kit.surface({ color: 0x9c7a3c, roughness: 1 });
   const lacquer = kit.surface({ texture: 'tex_red_lacquer', wet: false });
-  const spoonSteel = kit.surface({ color: 0xd8dce2, roughness: 0.3, metalness: 0.7 });
-  spoonSteel.side = THREE.DoubleSide;
   const paints: Record<Paint, THREE.Material> = {
     dark: kit.surface({ color: 0x1d2126, roughness: 0.8 }),
     red: kit.surface({ color: 0xc8352b, roughness: 0.7 }),
@@ -578,15 +582,20 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     const mid: Vec3 = [Sl.gutter.x, Sl.top + (dirY * Sl.length) / 2, Sl.z0 + (dirZ * Sl.length) / 2];
     const plate = 0.01;
     const w = Sl.gutter.inner;
-    b.tiltedBox([mid[0], mid[1] - nY * plate * 0.5, mid[2] - nZ * plate * 0.5], [w + 2 * Sl.gutter.wall * 0.25, plate, Sl.length], Sl.angle, steel, { tag: 'gutter' });
+    b.tiltedBox([mid[0], mid[1] - nY * plate * 0.5, mid[2] - nZ * plate * 0.5], [w + 2 * Sl.gutter.wall * 0.25, plate, Sl.length], Sl.angle, galv, { tag: 'gutter' });
     for (const s of [-1, 1]) {
       const h = Sl.gutter.wall;
-      b.tiltedBox([mid[0] + s * (w / 2 + 0.003), mid[1] + nY * h * 0.5, mid[2] + nZ * h * 0.5], [0.006, h, Sl.length], Sl.angle, steel, { tag: 'gutter' });
+      b.tiltedBox([mid[0] + s * (w / 2 + 0.003), mid[1] + nY * h * 0.5, mid[2] + nZ * h * 0.5], [0.006, h, Sl.length], Sl.angle, galv, { tag: 'gutter' });
     }
     const top: Vec3 = [Sl.rail.x, Sl.top - Sl.rail.radius, Sl.z0];
     const bot: Vec3 = [Sl.rail.x, Sl.top - Sl.rail.radius + dirY * Sl.length, Sl.z0 + dirZ * Sl.length];
-    b.bar(top, bot, Sl.rail.radius, steel, { tag: 'rail' });
+    b.bar(top, bot, Sl.rail.radius, galv, { tag: 'rail' });
   }
+  // P2-064: the lines the feet ride down them (the gutter's channel floor along its middle, the rail's top).
+  const slides: SlidePath[] = [
+    { id: 'gutter', points: slidePoints(Sl.gutter.x), width: Sl.gutter.inner, surface: 'metal', kind: 'gutter' },
+    { id: 'rail', points: slidePoints(Sl.rail.x), width: 0, surface: 'metal', kind: 'rail' },
+  ];
 
   // ---- Counter (0.9 m) with a towel down its front (a real climbable), and a spoon launcher beside it.
   const Co = COUNTER;
@@ -597,19 +606,11 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   b.box([Co.towel.x - Co.towel.half, Co.h, Co.z0 - 0.026], [Co.towel.x + Co.towel.half, Co.h + 0.006, Co.z0 + 0.09], towel, { collide: false });
   for (const y of [0.18, 0.22, 0.7]) b.box([Co.towel.x - Co.towel.half, y, Co.z0 - 0.028], [Co.towel.x + Co.towel.half, y + 0.018, Co.z0 - 0.026], towelStripe, { collide: false });
   const climbables: Climbable[] = [{ id: 'towel', kind: 'cloth', base: [Co.towel.x, 0, Co.z0 - 0.026], normal: [0, -1], halfWidth: Co.towel.half, height: Co.h }];
-  {
-    const Sp = SPOON;
-    // A wooden block under the handle is the fulcrum; the bowl rests on the floor.
-    b.box([Sp.x - 0.05, 0, Sp.fulcrumZ - 0.012], [Sp.x + 0.05, 0.026, Sp.fulcrumZ + 0.012], wood, { tag: 'spoon_fulcrum', surface: 'wood' });
-    const bowl = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-    bowl.scale(0.032, 0.012, 0.045);
-    bowl.translate(Sp.x, 0.012, Sp.bowlZ);
-    b.geo(bowl, spoonSteel);
-    b.colliders.push(boxFromBounds([Sp.x - 0.03, 0, Sp.bowlZ - 0.04], [Sp.x + 0.03, 0.012, Sp.bowlZ + 0.04], { tag: 'spoon_bowl', surface: 'metal' }));
-    const handleLen = Math.hypot(Sp.bowlZ - 0.04 - Sp.handleZ, 0.03);
-    const pitch = Math.atan2(0.03, Sp.bowlZ - 0.04 - Sp.handleZ);
-    b.tiltedBox([Sp.x, 0.012 + 0.015, (Sp.bowlZ - 0.04 + Sp.handleZ) / 2], [0.016, 0.004, handleLen], pitch, spoonSteel, { tag: 'spoon_handle' });
-  }
+  // P2-064: the spoon launcher on the edge of its block, pointing at the counter. The runtime draws it (`LauncherView`) and
+  // flips it when it fires; the region adds its colliders and the launcher.
+  const spoon = spoonLauncherAt('spoon', [SPOON.x, 0, SPOON.hingeZ], 0);
+  b.colliders.push(...spoon.colliders);
+  const launchers: Launcher[] = [spoon.launcher];
 
   // ---- Cord swing: two 0.6 m decks 1.8 m apart, a beam at 1.5 m on two posts, a 0.6 m cord with a knot.
   const Cd = CORD;
@@ -837,6 +838,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     tight_gap: { pos: new THREE.Vector3(TIGHT.gap.x0 - TIGHT.approach, 0, (TIGHT.gap.z0 + TIGHT.gap.z1) / 2), yaw: Math.PI / 2 },
     // On the 0.9 m counter top, 0.35 m from its open south edge, facing it (P2-092 walk off camera, move_seq_camera_counter).
     s_counter_edge: { pos: new THREE.Vector3(-0.5, COUNTER.h, COUNTER.z0 + 0.35), yaw: Math.PI },
+    // P2-064: standing in the spoon's bowl (its pad), facing along the throw at the counter.
+    s_spoon_pad: { pos: new THREE.Vector3(SPOON.x, SPOON_LAUNCHER.pad.top, SPOON.hingeZ + SPOON_LAUNCHER.pad.z), yaw: 0 },
   };
   const cameraPoses: Record<string, CameraPose> = {
     overview: { pos: [-8.0, 3.6, -1.6], target: [0.5, 0, 6.5] },
@@ -858,7 +861,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD },
+    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD, SPOON, spoonPad: spoon.launcher.pad },
     bellRings,
   });
 
@@ -874,6 +877,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     swingCords,
     hooks,
     zipLines,
+    slides,
+    launchers,
     fightTargets: [dummy],
     interactables,
     onPhysics: (a) => {

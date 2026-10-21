@@ -169,7 +169,7 @@ The design contract for the systems Chapter 3 (P4) adds for the core missions M2
 
 | System | Contract |
 |---|---|
-| Slides and launchers | P2-064, TECH.md "Traversal" rows. First uses: rooftop gutters (M22) and the sento drain channel (M26). |
+| Slides and launchers | P2-064, TECH.md "Traversal" rows. First uses: rooftop gutters (M22) and the sento drain channel (M26). As built: gutters and rails ride down (2.5 m/s within half a second, cap 3.2, sneak brakes to 1.0, the stick leans across a gutter, jump off with the speed, a run out at the bottom); the spoon launcher is a serving spoon on the edge of a block under an iron weight: land in its bowl from a jump, or jump standing in it, and it flicks Haru 1.1 m up and its throw on (0.8 m for the course spoon). Region builders place one with `spoonLauncherAt` and list it in `launchers`. |
 | Wet tiles (slippery floor) | A floor collider flag `wet`. Grip x0.35: a walk stops over 0.3 to 0.5 m, a gallop over 0.9 to 1.3 m. A gallop stop or a turn over 90 degrees at 1.6 m/s or more slips: 0.5 s slide, splash noise 1.2 m. A landing from over 0.3 m slides 0.3 m on. Sneak is always safe (stops within 0.08 m). Steps on wet tile sound like water (x1.1 of tile). |
 | Steam cover | Steam volumes use the smoke cover rule: sight through steam x0.3 for every AI, hearing unchanged. Bath steam swells and thins on a 10 to 16 s cycle so cover comes and goes. |
 | Slow gnaw | A `delicate` gnawable (Mori's page). Gnawing fills progress at 0.25 per s and a tear meter at 0.5 per s; with gnaw released the tear meter cools at 0.6 per s. Taps and short holds both work (input rule). A full tear meter tears the page: the page still counts, the optional fails. Gnaw noise x0.5. A two bar meter shows at the prompt. |

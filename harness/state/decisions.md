@@ -1112,3 +1112,24 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - Decision: until M27 the white cat speaks as speaker `white_cat`, labelled "White cat" with Shiro's portrait. Why: Haru first hears the name from Mori in M27 and the subtitle label would give it away.
 - Decision: in M28 the drain current is too strong to swim, so young Tetsu saves the last pup and the cutscene shows the dogcatcher taking the basket. Why: the story's choice is Tetsu's, and a playable "save the kitten" branch would contradict it.
 - Decision: gravel step noise is x1.8 (metal x1.4), stone x0.8; rooftop tar is concrete for noise and foley, not gravel. Why: "gravel is the loudest surface" at the shrine; roofs should not inherit it.
+
+## 2026-10-21 P4-001 dialogue (content-writer)
+- Decision: dialogue files carry a top-level `_events` map (event name to meaning) as the builder's list of names to emit, since JSON has no comments. New lines use ids in tens or the gaps between them (M22_055, M22_105, M23_125, M26_075).
+- Decision: M24_broth plays on the new trigger `event:broth_scene` and uses `mus_den_theme`; shot positions are first guesses around the den stove anchor for the builder to tune.
+- Decision: the sleeping bather snore is a bark with no words (`vo_bark_bather_snore`), registered as a voice request in SFX style.
+
+## 2026-10-21 P4-002 Chapter 3 dialogue part 2
+- M23 briefing card is titled "The Offering Table", not "Shiro": the UI never shows the name Shiro before M27, where Haru first hears it.
+- M28_180 is "I chose my own. I have never forgiven myself for it." It stays consistent with M49's "I chose wrong once".
+- Shiro's CH3_end lines (M30_220 to M30_250) are full voiced lines, quiet and cold, never raised.
+- Shiro is `do: stage` in CH3_end; young Tetsu, the kitten and the dogcatcher's van are staged in M28_flood, since no cast variant exists for them.
+- Tutorial tips are plain prose with no key names. Shiro's tells are the tail flick, the faint bell tick and the pounce wiggle.
+
+## 2026-10-21 P2-064 slides and spring launchers
+- A slide is region data (`BuiltRegion.slides`: the line the feet ride, a gutter's width or 0 on a rail) and a driven player mode `slide` (no gravity, like a balance line), not a physics walk down a tilted collider. Why: a 1 cm rail cannot hold a 3 cm capsule, and every TECH.md number (2.5 m/s in time, cap 3.2, brake 1.0, lean 0.15) is then exact on the sim step.
+- The ride's speed is 9.81 x sin(slope) less 0.2 x speed squared, capped at 3.2 m/s, the same in every preset. Why: one rule rides 10 to 50 degree slides (10 degrees never stalls, 50 sits on the cap) and the 2 m course gutter reaches the cap from a walk, so the cap row measures a real cap.
+- Off a slide a jump keeps the ride's horizontal speed (the normal jump speed up, no gather); the run out at the low end carries the whole speed along the floor and eases to the stick's speed (at least a walk) in 0.3 s, never a landing; over a drop it leaves with the ride's velocity.
+- A launcher is no mode: a landing on its pad from 0.15 m or more, or a jump pressed on it, is a `launch` into the air. The take off is solved on the 60 Hz step (`launchArc`), and a launcher's throw is defined as the distance where the arc is back at the pad's height with the stick let go (the air drag counted). Why: the measured apex is the asked 1.1 m on the real integrator, and the throw does not depend on the preset's air control.
+- The runtime draws spoon launchers (`LauncherView`, like swing cords) and flips them from the sim time they fired; the prefab `spoon_launcher` is the same pieces at rest for the gallery and static use. Regions place one with `spoonLauncherAt`. Why: the flip must be on the sim clock for frame sequences, and every region gets the same drawing.
+- prefab_gallery's overview draw budget is 160 (was 150): its camera stands back from the front row, so a prefab that adds a row line pulls it back (149 before the spoon launcher, 154 after, prop meshes 70 both times). The batching is still checked by `propMeshes < naiveMeshes`.
+- move_feel's script timeout is 600 s (was 480): it ran 392 s under sweep load before the slide rows, which add about 17 s.

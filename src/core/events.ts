@@ -79,6 +79,8 @@ export interface GameEvents {
   'player:knockout': { height: number; cause: 'fall' | 'volume' | 'health'; pos: Vec3Tuple };
   /** P3-034: the rat touched down from the air (P2-058 landing): the fall height (m) since its last support and the landing kind. */
   'player:land': { height: number; kind: string; pos: Vec3Tuple };
+  /** P2-064: a spring launcher threw the rat (the runtime's launcher view flips it). */
+  'launcher:fire': { id: string; pos: Vec3Tuple };
   /**
    * P3-006 damage API: any system asks for `n` pips of damage to the rat for `source` (`bite:<id>`, `lunge:<id>`, `gas`,
    * `heat`, `debug` ...). The region runtime applies it through the health model (`systems/health.ts`): ignored inside the

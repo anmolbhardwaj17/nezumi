@@ -92,6 +92,7 @@ import { floorFootprint, type FootCollider } from './creatures/creatures';
 import { BALLS, shouldSlip, type BallKicker } from './balls/balls';
 import { SwingCordView } from './swingCordView';
 import { ThreadLineView } from './threadLineView';
+import { LauncherView } from './launcherView';
 import type { FightTarget } from '../systems/fight';
 import { HazardSystem } from './hazards/hazardSystem';
 import { HazardView, hazardPin } from './hazards/hazardView';
@@ -333,6 +334,8 @@ export class RegionRuntime {
     this.game.bus.on('player:mode', (e) => {
       if (this.moveRec.recording) this.moveRec.mode({ t: this.game.loop.simTime, from: e.from, to: e.to, reason: e.reason });
     });
+    // P2-064: a launcher that fired flips from this sim time on (the drawing reads it per frame).
+    this.game.bus.on('launcher:fire', (e) => this.launcherView?.fire(e.id, this.game.loop.simTime));
     this.game.bus.on('subtitle:visible', (e) => {
       this.subtitleUp = e.visible;
       if (!e.visible) this.storyLineUp = false;
@@ -412,6 +415,8 @@ export class RegionRuntime {
   private cordRoot: THREE.Object3D | null = null;
   /** P3-017: the region's Thread-Line hooks and zip lines drawn, plus the line in flight. */
   private threadView: ThreadLineView | null = null;
+  /** P2-064: the region's spring launchers, drawn and flipped by the runtime (under the region root). */
+  private launcherView: LauncherView | null = null;
   /** P3-007: the region's hazard volumes (gas clouds, heat zones, smoke) on the sim step, and their drawing (under the region root). */
   private hazards: HazardSystem | null = null;
   private hazardView: HazardView | null = null;
@@ -903,6 +908,13 @@ export class RegionRuntime {
       this.threadView = new ThreadLineView(built.hooks ?? [], built.zipLines ?? []);
       built.root.add(this.threadView.object);
     }
+    // P2-064: spring launchers (a spoon launcher is drawn here and flips when it fires).
+    this.launcherView?.dispose();
+    this.launcherView = null;
+    if ((built.launchers?.length ?? 0) > 0) {
+      this.launcherView = new LauncherView(built.launchers ?? []);
+      built.root.add(this.launcherView.object);
+    }
     // P3-007: gas, heat and smoke. The drawing is built now (the load's warm up compiles it) when the region has any, or says
     // a script will spray gas here (`gasReady`).
     this.hazardView?.dispose();
@@ -930,6 +942,8 @@ export class RegionRuntime {
       addSwingCord: (c) => this.addSwingCord(c),
       hooks: built.hooks ?? [],
       zipLines: built.zipLines ?? [],
+      slides: built.slides ?? [],
+      launchers: built.launchers ?? [],
       squeezeGaps: built.squeezeGaps ?? [],
       gnawables: this.liveGnawables,
       interactables: this.liveInteractables,
@@ -1937,6 +1951,7 @@ export class RegionRuntime {
       const feet = p.sync(alpha, animDt);
       this.cordView?.update(animDt, p.cordGrip());
       this.threadView?.update(p.threadLineDraw());
+      this.launcherView?.update(simTime);
       lap?.('rat');
       this.escort?.sync(alpha, animDt);
       this.pups?.sync(alpha, animDt);
@@ -3709,6 +3724,8 @@ export class RegionRuntime {
     if (cmd === 'noseStop') return this.player?.noseStop() ?? null;
     // Read only (P2-061): the balance line the rat is on, where along it, its speed, lean and the tail's side angle.
     if (cmd === 'balanceInfo') return this.player?.balanceInfo() ?? null;
+    // Read only (P2-064): the slide ridden (speed along it, lean, time on it), the launches and each launcher's flip.
+    if (cmd === 'slide') return { ...(this.player?.slideInfo() ?? {}), launchers: this.launcherView?.info(this.game.loop.simTime) ?? [] };
     if (cmd === 'swing') {
       // P2-063: read the swing (the cord held, angle and arc in degrees, grip, plane heading) and the drawn cords; with
       // `cord` it is a stage (setup, like a respawn): the rat hangs on that cord at `theta` (deg), `omega` (rad/s), grip

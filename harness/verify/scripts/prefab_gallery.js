@@ -26,7 +26,10 @@ try {
   await shot('gallery_overview', 500);
   const perf = await D.perf(1500);
   log.push(`overview perf: ${Math.round(perf.avgFps)} fps, ${perf.drawCalls} draw calls, ${perf.triangles} triangles`);
-  need(perf.drawCalls < 150, `draw calls ${perf.drawCalls} (budget 150)`);
+  // P2-064: 160 (was 150). The overview camera stands back from the front row (`overviewPose`), so a prefab that adds a row
+  // line pulls it back and the frame takes in more of the room (149 before the spoon launcher, 154 after, prop meshes 70
+  // both times): the batching itself is held by `propMeshes < naiveMeshes` above.
+  need(perf.drawCalls < 160, `draw calls ${perf.drawCalls} (budget 160)`);
 
   const groups = [
     ['small', 3, 'gallery_small'],
@@ -40,7 +43,9 @@ try {
       await shot(`${name}_${part + 1}`);
     }
   }
-  for (const id of ['bottle_cap', 'can_drink', 'cage_trap', 'pipe_straight', 'bucket', 'umbrella_open', 'thimble', 'sushi_mat', 'shelf_metal', 'stool_round']) {
+  // P2-064: the spoon launcher at real size (a 34 cm serving spoon on a 6 cm block).
+  need(sizes.spoon_launcher && Math.abs(sizes.spoon_launcher[2] - 0.356) < 0.01 && Math.abs(sizes.spoon_launcher[1] - 0.13) < 0.005, 'spoon launcher is not 36 cm long and 13 cm tall');
+  for (const id of ['bottle_cap', 'can_drink', 'cage_trap', 'pipe_straight', 'bucket', 'umbrella_open', 'thimble', 'sushi_mat', 'shelf_metal', 'stool_round', 'spoon_launcher']) {
     const r = await R('frame', { id });
     need(r.ok, `frame ${id}: ${r.error}`);
     await shot(`gallery_close_${id}`);

@@ -43,6 +43,9 @@ import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
 import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
 import { selectHook, selectZip, stepSway as stepZipSway, stepZip, THREAD_LINE, zipAt, type HookAim, type ThreadAim, type ZipAim, type ZipSlide } from './threadLine';
 import { THREAD_DRAW, type ZipLine } from '../../systems/threadLine';
+import { findSlide, slideAt, slideLength, type SlideHit } from '../../systems/slide';
+import { launcherNoise, launchVelocity, padUnder, type Launcher } from '../../systems/launcher';
+import { newSlide, slideTarget, slideVelocity, stepSlide, type SlideState, type SlideStepResult } from './slide';
 import type { FightBody, FightTarget } from '../../systems/fight';
 import { aimLunge, biteOpen, cancelCombat, COMBAT, dashing, dashSpeed, engaged, firstHit, invulnerable, jawVolume, landHit, lungeOpen, newCombat, peaceful, stepCombat, type CombatState } from './combat';
 
@@ -437,6 +440,20 @@ export class PlayerSystem {
   private pawsNow: Vec3Tuple | null = null;
   /** The held cord's grip for the cord view (world m, from the last drawn pose): paws, hind feet, or null. */
   private gripNow: { id: string; paws: Vec3Tuple; feet: Vec3Tuple; d: number } | null = null;
+  /**
+   * P2-064 slides: the ride (where on the slide, its speed, the lean), the last step's result (the low end reached, and
+   * whether a floor is there to run out onto), the re-catch lock after leaving one (s), the run out's ease left (s), and the
+   * drawn body's pitch onto the slope (rad, + nose down, eased on the render clock).
+   */
+  private sliding: SlideState | null = null;
+  private slideStep: SlideStepResult = { end: false, over: 0 };
+  private slideDrop = false;
+  private slideLock = 0;
+  private runOutT = 0;
+  private slidePitch = 0;
+  /** P2-064 spring launchers: the last one fired (id, sim step) and how many fired, for the probe. */
+  private lastLaunch: { id: string; step: number; vel: Vec3Tuple } | null = null;
+  launches = 0;
   private gnawing: Gnawable | null = null;
   private readonly gnawProgress = new Map<string, GnawProgress>();
   private carried: Prop | null = null;
@@ -700,6 +717,7 @@ export class PlayerSystem {
     this.climbLock = Math.max(0, this.climbLock - dt);
     this.ledgeLock = Math.max(0, this.ledgeLock - dt);
     this.balanceLock = Math.max(0, this.balanceLock - dt);
+    this.slideLock = Math.max(0, this.slideLock - dt);
     if (this.cordLock) {
       this.cordLock.t -= dt;
       if (this.cordLock.t <= 0) this.cordLock = null;
@@ -769,7 +787,8 @@ export class PlayerSystem {
     // ---- Sense, then decide.
     const sense = noSense();
     const buffered = this.bufferT > 0 && !stunned;
-    sense.jumpPressed = footed ? buffered : jumpPressed;
+    // On a slide (P2-064) a press is kept like on the floor: a jump pressed just before landing on one jumps on the catch.
+    sense.jumpPressed = footed || this.mode === 'slide' ? buffered : jumpPressed;
     sense.airJump = this.mode === 'air' && buffered && this.airJumps > 0 && this.airT >= MOVE.double.minAir;
     sense.grounded = this.mode === 'ground' ? this.controller.grounded || this.coyote > 0 : this.controller.grounded;
     sense.carrying = this.carried !== null;
@@ -816,6 +835,33 @@ export class PlayerSystem {
     if (this.mode === 'balance') {
       sense.balanceOff = this.balanceStep.off !== 0;
       sense.balanceEnd = this.balanceStep.end;
+    }
+    // P2-064: a slide catches the feet stepped onto it moving downhill (the run, or the stick pushing down it) or landed on
+    // falling; riding, the last step said whether its low end was reached (a floor there: the run out, else a drop).
+    const slides = world?.slides ?? [];
+    let slideHit: SlideHit | null = null;
+    if (slides.length > 0 && this.slideLock <= 0 && !stunned) {
+      const sc = this.tuning.scale;
+      const runAlong = (d: [number, number]): number => this.vel[0] * d[0] + this.vel[1] * d[1];
+      if (this.mode === 'ground' && this.controller.grounded) {
+        const along = (d: [number, number]): number => Math.max(runAlong(d), len > 0.3 ? (moveDir[0] * d[0] + moveDir[1] * d[1]) * mag * PLAYER_SPEED.walk : 0);
+        slideHit = findSlide(slides, feet, { kind: 'walk', along }, sc);
+      } else if (this.mode === 'air' && this.controller.verticalSpeed <= 0) slideHit = findSlide(slides, feet, { kind: 'land', vyStep: this.controller.verticalSpeed * dt, along: runAlong }, sc);
+      sense.slideEntry = slideHit !== null;
+    }
+    if (this.mode === 'slide') {
+      sense.slideEnd = this.slideStep.end && !this.slideDrop;
+      sense.slideOff = this.slideStep.end && this.slideDrop;
+    }
+    // P2-064: a spring launcher fires on a landing on its pad from `MOVE.launcher.minFall` m or more, or a jump pressed
+    // standing on it.
+    const pads = world?.launchers ?? [];
+    let padHit: Launcher | null = null;
+    if (pads.length > 0 && !stunned && this.controller.grounded) {
+      const on = padUnder(pads, feet);
+      if (on && this.mode === 'ground' && buffered && this.gatherN === 0) padHit = on;
+      else if (on && this.mode === 'air' && this.peakY - feet[1] >= MOVE.launcher.minFall - 1e-6) padHit = on;
+      sense.launch = padHit !== null;
     }
     // P2-063: a swing cord touched in the air (the body within `MOVE.swing.grab` of it) is grabbed; swinging, sneak held at
     // the cord's bottom lets go, and a knock out drops the rat off it.
@@ -899,18 +945,19 @@ export class PlayerSystem {
 
     if (stunned) {
       // Stunned on the floor: no verb, no jump; the rat only stays on the ground (or falls off it).
-      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = sense.balanceEntry = sense.swingEntry = false;
+      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = sense.balanceEntry = sense.swingEntry = sense.slideEntry = sense.launch = false;
     }
     if (this.gatherN > 0) sense.jumpPressed = false;
     let r = nextMode(this.mode, sense);
     r = this.gather(r, jumpPressed, stunned, dt);
-    if (r.mode !== this.mode || r.reason === 'double_jump' || r.reason === 'wall_kick') this.enter(r, { gnawTarget, climbTarget, poleHit, squeezeEntry, ledge, feet, balanceHit, cordHit });
+    if (r.mode !== this.mode || r.reason === 'double_jump' || r.reason === 'wall_kick' || r.reason === 'launch') this.enter(r, { gnawTarget, climbTarget, poleHit, squeezeEntry, ledge, feet, balanceHit, cordHit, slideHit, padHit });
     // Jump buffer: a press kept from the air jumps on the landing frame itself (on the floor or on a balance line).
-    const landed = (r.reason === 'land' && this.mode === 'ground') || (r.reason === 'balance_on' && this.mode === 'balance');
+    const landed = (r.reason === 'land' && this.mode === 'ground') || (r.reason === 'balance_on' && this.mode === 'balance') || (r.reason === 'slide_on' && this.mode === 'slide');
     if (landed && this.bufferT > 0 && this.stunT <= 0 && !this.knockedOut) {
       sense.jumpPressed = true;
       sense.grounded = true;
       sense.balanceEntry = sense.balanceOff = sense.balanceEnd = false;
+      sense.slideEntry = sense.slideEnd = sense.slideOff = sense.launch = false;
       const again = nextMode(this.mode, sense);
       if (again.reason === 'jump') this.enter(again, { gnawTarget, climbTarget, poleHit: null, squeezeEntry, ledge, feet, balanceHit: null });
     }
@@ -987,6 +1034,14 @@ export class PlayerSystem {
       case 'zip':
         this.runZip(dt);
         break;
+      case 'slide': {
+        // P2-064: sneak brakes; the stick across leans the feet over a gutter's channel.
+        const st = this.sliding;
+        const left = st ? slideAt(st.path, st.s).left : ([0, 0] as [number, number]);
+        const lean = held || len <= 0.3 ? 0 : (moveDir[0] * left[0] + moveDir[1] * left[1]) * mag;
+        this.runSlide(dt, lean, !held && this.sneakWanted);
+        break;
+      }
     }
 
     this.bufferT = Math.max(0, this.bufferT - dt);
@@ -1271,6 +1326,15 @@ export class PlayerSystem {
       const v = Math.hypot(this.vel[0], this.vel[1]);
       if (v > cap) this.vel = [(this.vel[0] * cap) / v, (this.vel[1] * cap) / v];
     }
+    // P2-064: the run out off a slide's low end eases back to the stick's speed (at least a walk) in `runOutTau` s.
+    if (this.runOutT > 0 && !air) {
+      const want = Math.max(PLAYER_SPEED.walk * mul, stick ? speed * mag : 0);
+      const v = Math.hypot(this.vel[0], this.vel[1]);
+      if (v > want) {
+        const k = (want + (v - want) * Math.exp(-dt / MOVE.slide.runOutTau)) / v;
+        this.vel = [this.vel[0] * k, this.vel[1] * k];
+      }
+    }
     // Landing recovery (P2-103): for a moment after a 0.25 to 0.6 m landing the speed is capped (a jump is still allowed).
     if (this.recoverT > 0 && !air) {
       const cap = BODY.recover.cap * speed;
@@ -1363,6 +1427,7 @@ export class PlayerSystem {
     this.slipT = Math.max(0, this.slipT - dt);
     this.flipT = Math.max(0, this.flipT - dt);
     this.recoverT = Math.max(0, this.recoverT - dt);
+    this.runOutT = this.mode === 'ground' ? Math.max(0, this.runOutT - dt) : 0;
   }
 
   /** A kill volume (a drop into the void, a deep drain) knocks the rat out at once (P2-058). */
@@ -1410,7 +1475,7 @@ export class PlayerSystem {
     this.animator.clips.play('flinch');
   }
 
-  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; poleHit?: { pole: ClimbPole; s: PoleState } | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple; balanceHit?: BalanceHit | null; cordHit?: CordHit | null }): void {
+  private enter(r: ModeResult, s: { gnawTarget: Gnawable | null; climbTarget: Climbable | null; poleHit?: { pole: ClimbPole; s: PoleState } | null; squeezeEntry: SqueezeEntry | null; ledge: LedgeHit | null; feet: Vec3Tuple; balanceHit?: BalanceHit | null; cordHit?: CordHit | null; slideHit?: SlideHit | null; padHit?: Launcher | null }): void {
     const from = this.mode;
     const bus = this.ctx?.bus;
     const reach = this.reachLedge;
@@ -1424,9 +1489,24 @@ export class PlayerSystem {
       const at = lineAt(bal.line, bal.s);
       this.vel = [at.dir[0] * bal.v, at.dir[1] * bal.v];
     }
+    // Off a slide (P2-064): a jump or a drop off its end keeps the ride's horizontal speed; the run out at the low end
+    // carries the whole ride's speed on along the floor (the slide bends onto it there).
+    const sl = from === 'slide' ? this.sliding : null;
+    if (sl) {
+      const at = slideAt(sl.path, sl.s);
+      const h = r.reason === 'slide_end' ? sl.v : sl.v * Math.cos(at.slope);
+      this.vel = [at.dir[0] * h, at.dir[1] * h];
+      this.slideLock = MOVE.slide.catch * 4;
+      this.sfx('sfx_gutter_slide', 'stop');
+    }
     // A landing is classed by its fall height (P2-058): the event carries `land_roll`, `land_hard` ... for the others. A
     // landing on a balance line is always a normal one (its noise, its squash): the line catches the rat.
     if (from === 'air' && r.mode === 'balance') this.landOnLine(s.balanceHit?.line ?? null);
+    // A landing on a slide is a normal landing too (its noise on the slide's surface), then the ride.
+    if (from === 'air' && r.mode === 'slide' && s.slideHit) {
+      this.surface = s.slideHit.path.surface;
+      this.landOnLine(null);
+    }
     const reason = from === 'air' && r.mode === 'ground' ? this.land() : r.reason;
     if (from === 'hide' && r.reason !== 'hide_out') this.leaveHide();
     this.mode = r.mode;
@@ -1438,7 +1518,12 @@ export class PlayerSystem {
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason });
     // The double jump comes back with support: landing, a ledge grab, a climb, a cord (not a jump off a wall).
-    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance' || r.mode === 'swing' || r.mode === 'zip') this.airJumps = 1;
+    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance' || r.mode === 'swing' || r.mode === 'zip' || r.mode === 'slide') this.airJumps = 1;
+    if (r.mode !== 'slide') {
+      this.sliding = null;
+      this.slideStep = { end: false, over: 0 };
+      this.slideDrop = false;
+    }
     if (r.mode !== 'balance') {
       this.balancing = null;
       this.balanceStep = { off: 0, end: false, turn: 0 };
@@ -1717,6 +1802,49 @@ export class PlayerSystem {
       case 'swing_grab':
         if (s.cordHit) this.grabCord(s.cordHit, s.feet);
         break;
+      case 'slide_on':
+        // P2-064: onto the slide where it caught the feet, the run along its downhill direction carried in.
+        if (s.slideHit) {
+          const at = slideAt(s.slideHit.path, s.slideHit.s);
+          const along = Math.max(0, this.vel[0] * at.dir[0] + this.vel[1] * at.dir[1]);
+          this.sliding = newSlide(s.slideHit, s.feet, along, this.tuning.scale);
+          this.slideStep = { end: false, over: 0 };
+          this.slideDrop = false;
+          this.surface = s.slideHit.path.surface;
+          this.facing = at.heading;
+          this.turnRate = 0;
+          this.sfx('sfx_gutter_slide', 'start', this.surface);
+        }
+        this.fallSpeed = 0;
+        this.coyote = COYOTE;
+        this.jumpKind = 'none';
+        this.rollT = this.crouchT = this.recoverT = 0;
+        this.gatherN = this.gatherK = 0;
+        this.reachFor(null);
+        this.noseBack = this.noseBackPrev = this.drawnBack = 0;
+        break;
+      case 'slide_end':
+        // The run out (P2-064): onto the floor at the ride's speed, eased back to a run (`moveFree`); never a landing.
+        this.controller.setVerticalSpeed(0);
+        this.coyote = COYOTE;
+        this.runOutT = MOVE.slide.runOut;
+        this.peakY = s.feet[1];
+        break;
+      case 'slide_off': {
+        // Over a drop at the low end: into the air with the ride's velocity (its horizontal part set above).
+        const v = sl ? slideVelocity(sl) : ([0, 0, 0] as Vec3Tuple);
+        this.controller.setVerticalSpeed(v[1]);
+        this.takeoffSpeed = Math.hypot(this.vel[0], this.vel[1]);
+        this.takeoffY = s.feet[1];
+        this.jumpKind = 'none';
+        this.coyote = 0;
+        this.fallSpeed = 0;
+        this.airSprint = false;
+        break;
+      }
+      case 'launch':
+        if (s.padHit) this.fireLauncher(s.padHit, s.feet);
+        break;
       case 'swing_jump':
       case 'swing_drop':
       case 'hook_release':
@@ -1857,6 +1985,82 @@ export class PlayerSystem {
     const back = -(dx * Math.sin(this.facing) + dz * Math.cos(this.facing));
     const sway = b?.line.sway ? b.line.sway.amp * Math.sin(b.line.sway.phase) : 0;
     return { line: b?.line.id ?? null, s: r(b?.s ?? 0), v: r(b?.v ?? 0), lean: r(((b?.lean ?? 0) * 180) / Math.PI), tailSide: r((Math.atan2(left, back) * 180) / Math.PI), sway: r(sway) };
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Slides and spring launchers (P2-064)
+
+  /**
+   * Riding a slide (P2-064): the ride steps (`stepSlide`: the slope's pull, sneak's brake, the lean), the feet are driven
+   * onto its line (no gravity, like a balance line), the body faces down it. At the low end the next step runs out onto
+   * the floor, or drops off it when nothing is there. It scrapes (`MOVE_NOISE.slide` times its surface) every
+   * `MOVE_NOISE.slideEvery` s while it moves.
+   */
+  private runSlide(dt: number, lean: number, sneak: boolean): void {
+    const st = this.sliding;
+    if (!st) {
+      this.controller.step(dt, 0, 0);
+      return;
+    }
+    this.slideStep = stepSlide(st, { sneak, lean }, dt);
+    const at = slideAt(st.path, st.s);
+    this.facing = at.heading;
+    this.turnRate = 0;
+    this.style = sneak ? 'sneak' : 'walk';
+    this.surface = st.path.surface;
+    const p = slideTarget(st);
+    this.controller.driveTo(p[0], p[1], p[2]);
+    if (this.slideStep.end) {
+      // A floor just past the low end (within a few cm under it): the run out; else the rat drops off the end.
+      const o = { x: p[0] + at.dir[0] * 0.05, y: p[1] + 0.04, z: p[2] + at.dir[1] * 0.05 };
+      this.slideDrop = this.physics.raycastWorld(o, { x: 0, y: -1, z: 0 }, 0.1) === null;
+    }
+    st.noiseT += dt;
+    if (st.v > 0.3 && st.noiseT >= MOVE_NOISE.slideEvery - 1e-9) {
+      st.noiseT = 0;
+      this.noise('skid', MOVE_NOISE.slide * SURFACE_INFO[this.surface].loud * this.tuning.noiseMul);
+    }
+  }
+
+  /**
+   * A spring launcher fires (P2-064): the throw's take off (`launchVelocity`: 1.1 m over the pad, its throw along its
+   * direction), the double jump there for later, the launch clip, the boing and its noise (`launcherNoise`, a metal spoon
+   * 2.8 m) at the pad, and `launcher:fire` for the drawing (the spoon flips).
+   */
+  private fireLauncher(l: Launcher, feet: Vec3Tuple): void {
+    const v = launchVelocity(l);
+    this.launch(v, [feet[0], l.pad[1], feet[2]], false, l.surface);
+    this.facing = Math.atan2(l.dir[0], l.dir[1]);
+    this.turnRate = 0;
+    this.rollT = this.crouchT = this.recoverT = 0;
+    this.flipT = 0;
+    this.animator.clips.stop('flip');
+    this.animator.clips.play('launch');
+    this.reachFor(null);
+    this.noseBack = this.noseBackPrev = this.drawnBack = 0;
+    this.launches++;
+    this.lastLaunch = { id: l.id, step: this.stepN, vel: [...v] };
+    this.ctx?.bus.emit('sfx:play', { id: 'sfx_spoon_boing', pos: [...l.pad], surface: l.surface });
+    this.ctx?.bus.emit('noise:emit', { kind: 'jump', pos: [...l.pad], radius: launcherNoise(l, this.tuning.noiseMul), surface: l.surface, source: 'player' });
+    this.ctx?.bus.emit('launcher:fire', { id: l.id, pos: [...l.pad] });
+  }
+
+  /** Debug read (P2-064): the slide ridden (id, kind, arc length, speed along it, lean, time on it) and the last launch. */
+  slideInfo(): { slide: string | null; kind: string | null; s: number; v: number; side: number; t: number; length: number; runOut: number; launches: number; lastLaunch: { id: string; vel: Vec3Tuple } | null } {
+    const st = this.mode === 'slide' ? this.sliding : null;
+    const r = (x: number): number => Math.round(x * 10000) / 10000;
+    return {
+      slide: st?.path.id ?? null,
+      kind: st?.path.kind ?? null,
+      s: r(st?.s ?? 0),
+      v: r(st?.v ?? 0),
+      side: r(st?.side ?? 0),
+      t: r(st?.t ?? 0),
+      length: r(st ? slideLength(st.path) : 0),
+      runOut: r(this.runOutT),
+      launches: this.launches,
+      lastLaunch: this.lastLaunch ? { id: this.lastLaunch.id, vel: this.lastLaunch.vel.map(r) as Vec3Tuple } : null,
+    };
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -2777,13 +2981,19 @@ export class PlayerSystem {
       }
     } else if (this.mode !== 'squeeze') this.foley.rustleT = 0;
     // Body weight (P2-103) on the sim clock: what the probe reads is what the next frames draw.
-    const onGround = (this.mode === 'ground' && this.controller.grounded) || onLine;
+    const onSlide = this.mode === 'slide' && this.sliding !== null;
+    const onGround = (this.mode === 'ground' && this.controller.grounded) || onLine || onSlide;
     const turning = this.turnKindNow === 'skid' || this.turnKindNow === 'pivot';
     const lineVel: V2 = [0, 0];
     if (onLine && this.balancing) {
       const at = lineAt(this.balancing.line, this.balancing.s);
       lineVel[0] = at.dir[0] * this.balancing.v;
       lineVel[1] = at.dir[1] * this.balancing.v;
+    }
+    if (onSlide && this.sliding) {
+      const v = slideVelocity(this.sliding);
+      lineVel[0] = v[0];
+      lineVel[1] = v[2];
     }
     // The body swings round over its feet in a pivot or skid-turn: a foot it leaves out of reach steps at once, through the
     // turn and its push off, instead of pulling the body down into it (FootPlanner.eager).
@@ -2995,13 +3205,17 @@ export class PlayerSystem {
       this.swingPitch *= Math.exp(-dtv / 0.06);
       if (Math.abs(this.swingPitch) < 1e-3) this.swingPitch = 0;
     }
-    if (this.swingPitch !== 0) this.object.rotation.x = -this.swingPitch;
+    // P2-064: on a slide the drawn body lies on its slope (nose down the slide), eased on and off.
+    const slideWant = this.mode === 'slide' && this.sliding ? slideAt(this.sliding.path, this.sliding.s).slope : 0;
+    this.slidePitch += (slideWant - this.slidePitch) * (1 - Math.exp(-dtv / 0.05));
+    if (Math.abs(this.slidePitch) < 1e-4 && slideWant === 0) this.slidePitch = 0;
+    if (this.swingPitch !== 0 || this.slidePitch !== 0) this.object.rotation.x = this.slidePitch - this.swingPitch;
     if (animDt > 0) {
       this.object.updateMatrixWorld(true);
       this.chooseLook(animDt);
       const motion = (h: number): RatMotion => ({
         // The drawn body's own speed: held back at a wall it stands still while the capsule walks the last centimetres.
-        speed: onCord ? 0 : driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
+        speed: onCord || this.mode === 'slide' ? 0 : driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
         sneak: this.sneaking,
         sprint: this.sprinting,
         airborne: !this.controller.grounded && this.mode === 'air',
@@ -3023,6 +3237,7 @@ export class PlayerSystem {
         vy: this.controller.verticalSpeed,
         fall: this.mode === 'air' ? this.airGravity : 0,
         swing: this.swingClipTime(h),
+        slide: this.mode === 'slide' && this.sliding ? { on: 1, rail: this.sliding.path.kind === 'rail' } : null,
       });
       // P2-123: the first pose at a new place (a spawn, a restart, a teleport) is settled at once: the verlet tail comes to
       // rest on the floor, the feet plant and the eases finish over a few 60 Hz frames here, so the pose a moment later no
@@ -3212,12 +3427,13 @@ export class PlayerSystem {
     // The rat's motion over the last step (zero when settling after a teleport).
     const k = dt > 0 ? 1 / dt : 0;
     // A balance line is walked like the floor (P2-061): the camera follows it as it does the ground.
-    const free = this.mode === 'ground' || this.mode === 'air' || this.mode === 'balance';
+    // A slide too (P2-064): the camera follows the ride like a run.
+    const free = this.mode === 'ground' || this.mode === 'air' || this.mode === 'balance' || this.mode === 'slide';
     const motion = {
       vx: (this.cur.x - this.prev.x) * k,
       vy: (this.cur.y - this.prev.y) * k,
       vz: (this.cur.z - this.prev.z) * k,
-      supported: this.controller.grounded || !free || this.mode === 'balance',
+      supported: this.controller.grounded || !free || this.mode === 'balance' || this.mode === 'slide',
       free,
     };
     // P2-136: the drawn tail tip relative to the drawn feet (the pose is from the last render frame), for the framing guard.
@@ -3462,6 +3678,12 @@ export class PlayerSystem {
     this.swinging = null;
     this.cordLock = null;
     this.swingPitch = 0;
+    this.sliding = null;
+    this.slideStep = { end: false, over: 0 };
+    this.slideDrop = false;
+    this.slideLock = 0;
+    this.runOutT = 0;
+    this.slidePitch = 0;
     this.swingClipT = 0;
     this.gripNow = null;
     // P3-017: a teleport lets go of the Thread-Line (no reel back) and drops a line in flight.
@@ -3586,7 +3808,7 @@ export class PlayerSystem {
       pos: f,
       yaw: this.facing,
       // On a balance line the rat stands on it (the body is driven, so the controller does not report it).
-      grounded: this.controller.grounded || this.mode === 'balance',
+      grounded: this.controller.grounded || this.mode === 'balance' || this.mode === 'slide',
       ratState: this.animator.state,
       mode: this.mode,
       stamina: this.stamina.value,

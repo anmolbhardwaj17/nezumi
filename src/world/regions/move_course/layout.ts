@@ -7,9 +7,9 @@
  *   middle (z 4 to 9):     ledges, wall kick chimney and single wall, balance lines, pole, broom, landing pads, gutter and rail
  *   north row (z 11 to 13): towel counter, spoon launcher, cord swing, guard look up shelf
  *
- * Stations whose move does not exist yet (slide, launcher, look up) are plain geometry; the balance lines (P2-061) are
- * `BuiltRegion.balanceLines`, the pole and the broom handle (P2-062) `BuiltRegion.poles`, the cord (P2-063)
- * `BuiltRegion.swingCords`.
+ * The balance lines (P2-061) are `BuiltRegion.balanceLines`, the pole and the broom handle (P2-062) `BuiltRegion.poles`, the
+ * cord (P2-063) `BuiltRegion.swingCords`, the gutter and the rail (P2-064) `BuiltRegion.slides` and the spoon launcher
+ * `BuiltRegion.launchers`.
  */
 import type { ClimbPole } from '../../../systems/climb';
 
@@ -190,12 +190,23 @@ export const PADS = { deck: { x0: 1.0, x1: 4.0, z0: 9.0, z1: 9.4, h: 0.51 }, z0:
   { id: 'pad_cardboard', surface: 'cardboard', x: 3.7 },
 ] } as const;
 
-/** Gutter (25 degrees, 2 m) and a rail beside it, each from a 0.85 m start block. */
+/** Gutter (25 degrees, 2 m) and a rail beside it, each from a 0.85 m start block; both run out onto the floor (north). */
 export const SLIDES = { angle: (25 * Math.PI) / 180, length: 2.0, top: 0.845, z0: 8.0, gutter: { x: 6.2, inner: 0.16, wall: 0.04 }, rail: { x: 7.4, radius: 0.01 }, block: 0.4 } as const;
+
+/** The line the feet ride down a course slide (P2-064, `SlidePath.points`): from the top of its start block, 2 m at 25 degrees. */
+export const slidePoints = (x: number): [Vec3, Vec3] => [
+  [x, SLIDES.top, SLIDES.z0],
+  [x, SLIDES.top - Math.sin(SLIDES.angle) * SLIDES.length, SLIDES.z0 + Math.cos(SLIDES.angle) * SLIDES.length],
+];
 
 /** Counter 0.9 m with a towel down its front, and a spoon launcher beside it. */
 export const COUNTER = { x0: -1.6, x1: 0.4, z0: 12.2, z1: 12.9, h: 0.9, towel: { x: -1.0, half: 0.15 } } as const;
-export const SPOON = { x: 0.1, bowlZ: 11.78, handleZ: 11.42, fulcrumZ: 11.56 } as const;
+/**
+ * The spoon launcher (P2-064, `spoonLauncherAt`): its block's front edge (the hinge) at `hingeZ`, the spoon pointing north
+ * at the counter, so the bowl (the pad, 9.5 cm past the edge) is 0.49 m short of the counter's face. The rat starts
+ * `runup` m south of the hinge facing it: a walking full jump over the block and its brick lands in the bowl.
+ */
+export const SPOON = { x: 0.1, hingeZ: 11.62, runup: 0.75 } as const;
 
 /**
  * Cord swing (P2-063): a 0.6 m cord hanging from a 1.5 m beam over a 1.8 m gap between two 0.6 m decks. The pivot is
@@ -394,6 +405,18 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   // the gap toward deck B), close enough to see the cord bend at the paws.
   cord_close_side: pose([CORD.pivot[0] + 0.08, 1.06, CORD.pivot[2] + 0.78], [CORD.pivot[0] + 0.08, 1.03, CORD.pivot[2]]),
   cord_close_three_quarter: pose([CORD.pivot[0] + 0.7, 1.22, CORD.pivot[2] + 0.75], [CORD.pivot[0] - 0.05, 1.03, CORD.pivot[2]]),
+  // P2-064: the gutter and the rail side on 0.35 m down (the gutter's walls are 4 cm: the camera looks over the near one),
+  // and the spoon launcher side on and from behind the block, close enough to see the bowl flick up.
+  gutter_close_side: pose([SLIDES.gutter.x - 0.62, 0.8, SLIDES.z0 + 0.35], [SLIDES.gutter.x, 0.66, SLIDES.z0 + 0.35]),
+  gutter_close_three_quarter: pose([SLIDES.gutter.x - 0.55, 1.12, SLIDES.z0 + 0.05], [SLIDES.gutter.x, 0.6, SLIDES.z0 + 0.5]),
+  rail_close_side: pose([SLIDES.rail.x + 0.62, 0.8, SLIDES.z0 + 0.35], [SLIDES.rail.x, 0.66, SLIDES.z0 + 0.35]),
+  rail_close_three_quarter: pose([SLIDES.rail.x + 0.22, 1.2, SLIDES.z0 - 0.05], [SLIDES.rail.x, 0.6, SLIDES.z0 + 0.55]),
+  // The frame sequences start standing in the bowl (anchor `s_spoon_pad`): the whole throw onto the counter side on and from
+  // behind the block, and the spoon close up.
+  spoon_pad_side: pose([SPOON.x + 1.65, 0.62, SPOON.hingeZ + 0.25], [SPOON.x, 0.5, SPOON.hingeZ + 0.25]),
+  spoon_pad_three_quarter: pose([SPOON.x + 0.95, 0.62, SPOON.hingeZ - 0.77], [SPOON.x, 0.45, SPOON.hingeZ + 0.18]),
+  spoon_pad_close_side: pose([SPOON.x + 0.62, 0.26, SPOON.hingeZ + 0.12], [SPOON.x, 0.17, SPOON.hingeZ + 0.12]),
+  spoon_pad_close_three_quarter: pose([SPOON.x + 0.42, 0.36, SPOON.hingeZ - 0.42], [SPOON.x, 0.15, SPOON.hingeZ + 0.12]),
   pole_close_side: pose([POLE.x + 0.52, 0.46, POLE.z - 0.05], [POLE.x, 0.43, POLE.z - 0.04]),
   pole_close_three_quarter: pose([POLE.x + 0.3, 0.58, POLE.z - 0.42], [POLE.x, 0.44, POLE.z - 0.02]),
   broom_close_side: pose([BROOM.foot[0] + 0.6, 0.5, 6.98], [BROOM.foot[0], 0.44, 7.05]),
@@ -496,9 +519,9 @@ export const STATIONS: Station[] = [
   {
     id: 'launcher',
     what: 'spoon launcher beside the 0.9 m counter',
-    anchor: { pos: [SPOON.x, 0, SPOON.handleZ - 0.3], yaw: N },
-    side: pose([0.95, 0.35, 11.6], [SPOON.x, 0.25, 11.65]),
-    three_quarter: pose([0.75, 0.45, 10.85], [SPOON.x, 0.3, 11.75]),
+    anchor: { pos: [SPOON.x, 0, SPOON.hingeZ - SPOON.runup], yaw: N },
+    side: pose([1.75, 0.62, 11.85], [SPOON.x, 0.5, 11.85]),
+    three_quarter: pose([1.05, 0.62, 10.85], [SPOON.x, 0.45, 11.8]),
   },
   {
     id: 'cord',
@@ -554,15 +577,15 @@ export const STATIONS: Station[] = [
     id: 'gutter',
     what: 'gutter slide 25 degrees, 2 m',
     anchor: { pos: [SLIDES.gutter.x, SLIDES.top, SLIDES.z0 - SLIDES.block / 2], yaw: N },
-    side: pose([5.15, 0.6, 8.9], [SLIDES.gutter.x, 0.4, 8.9]),
-    three_quarter: pose([5.4, 0.95, 7.5], [SLIDES.gutter.x, 0.5, 8.6]),
+    side: pose([5.0, 0.95, 8.75], [SLIDES.gutter.x, 0.42, 8.75]),
+    three_quarter: pose([5.25, 1.05, 7.3], [SLIDES.gutter.x, 0.45, 8.65]),
   },
   {
     id: 'rail',
     what: 'rail slide 25 degrees, 2 m',
     anchor: { pos: [SLIDES.rail.x, SLIDES.top, SLIDES.z0 - SLIDES.block / 2], yaw: N },
-    side: pose([8.4, 0.6, 8.9], [SLIDES.rail.x, 0.4, 8.9]),
-    three_quarter: pose([8.3, 0.95, 7.5], [SLIDES.rail.x, 0.5, 8.6]),
+    side: pose([8.6, 0.85, 8.75], [SLIDES.rail.x, 0.42, 8.75]),
+    three_quarter: pose([8.25, 1.05, 7.3], [SLIDES.rail.x, 0.45, 8.65]),
   },
   ...PADS.list.map(pad),
   {

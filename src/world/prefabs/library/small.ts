@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { def, type PrefabDef } from './types';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hashNoise, pointsOf, type V3 } from '../parts';
+import { buildSpoonBase, buildSpoonLever, SPOON_LAUNCHER } from '../spoonLauncher';
 
 const HALF_PI = Math.PI / 2;
 
@@ -81,6 +82,31 @@ export const SMALL_PREFABS: PrefabDef[] = [
       { shape: 'cylinder', pos: [0, 0.075, 0], halfHeight: 0.075, radius: 0.0325 },
       { shape: 'cylinder', pos: [0, 0.205, 0], halfHeight: 0.055, radius: 0.0145 },
     ],
+  }),
+  def({
+    // P2-064: the spoon launcher at rest (a serving spoon on the edge of a block, its handle under an iron weight). Regions
+    // place it with `spoonLauncherAt` and `BuiltRegion.launchers`; the runtime draws the live one and flips it.
+    id: 'spoon_launcher',
+    label: 'spoon launcher, a serving spoon on the edge of a block',
+    family: 'small',
+    size: [0.127, 0.13, 0.356],
+    usedBy: ['rooftops', 'M22'],
+    surface: 'metal',
+    // The live launcher (`LauncherView`) casts its own shadows; the batched copy stays out of the shadow passes like the
+    // other small things (it would turn the gallery's merged metal and wood meshes into shadow casters).
+    shadow: false,
+    build(b) {
+      buildSpoonBase(b);
+      b.group({ at: [0, SPOON_LAUNCHER.block.h, 0] }, () => buildSpoonLever(b));
+    },
+    colliders: () => {
+      const S = SPOON_LAUNCHER;
+      const B = S.block;
+      return [
+        { shape: 'box', pos: [0, B.h / 2, -B.depth / 2], half: [B.half, B.h / 2, B.depth / 2] },
+        { shape: 'box', pos: [0, S.pad.top - 0.004, S.pad.z], half: [S.pad.half[0], 0.004, S.pad.half[1]] },
+      ];
+    },
   }),
   def({
     id: 'chopsticks',

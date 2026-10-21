@@ -772,6 +772,72 @@ const skid: ClipDef = {
 };
 
 /**
+ * Slide (P2-064): riding down a gutter or a rail. Crouched low like a skid held on, the front legs braced out ahead with
+ * the paws flat on the slide, the hind feet tucked in under the haunches, the legs drawn in close to the body (on a rail
+ * the paws sit on its top), the head up and looking down the slide (the player tips the whole body onto the slope, so the
+ * head comes up against it), ears flat back, whiskers swept, the tail trailing low behind along the slide. Driven by the
+ * player's slide weight (held while it rides); the feet ride with the body (no foot IK under it).
+ */
+const SLIDE_POSE: PoseDef = {
+  bones: merge({ hips: [-0.1, 0, 0], lumbar: [0.12, 0, 0], chest: [-0.02, 0, 0], head: [-0.3, 0, 0], upperArm: [0, 0, 0.02], thigh: [0, 0, 0.03] }, EARS_BACK(0.85)),
+  offset: [0, -0.007, 0],
+  // The body lies on the slope, so a level held tail would point up the slide: it trails low along the slide behind.
+  tail: { lift: -0.3 },
+  whisker: 0.15,
+  plant: { front: true, hind: true, reachFront: 0.024, reachHind: 0.012 },
+};
+const slide: ClipDef = {
+  name: 'slide',
+  mode: 'override',
+  end: 'hold',
+  fadeIn: 0.1,
+  fadeOut: 0.16,
+  grounded: true,
+  look: 0.3,
+  note: 'riding a gutter or rail: crouched low, front legs braced ahead, hind feet under, head up, ears back, tail out (driven by the slide weight)',
+  keys: [key(0, SLIDE_POSE), key(0.3, SLIDE_POSE)],
+};
+
+/**
+ * Slide on a rail (P2-064): the slide pose with the legs closed in under the body (rolled toward the midline), so the paws
+ * and the hind feet grip the bar's top from either side instead of standing out over the air beside it.
+ */
+const SLIDE_RAIL_POSE: PoseDef = { ...SLIDE_POSE, bones: merge(SLIDE_POSE.bones ?? {}, { upperArm: [0, 0, -0.16], thigh: [0, 0, -0.14] }) };
+const slideRail: ClipDef = {
+  ...slide,
+  name: 'slide_rail',
+  note: 'riding a rail: the slide pose with the legs closed in on the bar (driven by the slide weight)',
+  keys: [key(0, SLIDE_RAIL_POSE), key(0.3, SLIDE_RAIL_POSE)],
+};
+
+/**
+ * Launch (P2-064): thrown off a spring launcher. From the crouch the pad pressed it into, the body unfolds straight up the
+ * throw in 0.15 s: nose up, back stretched, front paws reaching up past the head, hind legs kicked out long below, ears
+ * flat, the tail held straight out behind the rump (stiffer, so the sudden throw does not fling it to one side); then it
+ * eases into the air pose for the rest of the flight.
+ */
+const launch: ClipDef = {
+  name: 'launch',
+  mode: 'override',
+  end: 'once',
+  fadeIn: 0.06,
+  fadeOut: 0.12,
+  // It starts from the standing gait on the pad and ends on the air pose: a distance aware fade out measured against the
+  // standing pose at the start was longer than the clip and dropped it at once.
+  fixedFade: true,
+  pivot: [0, 0.045, -0.015],
+  grounded: false,
+  look: 0.3,
+  note: 'thrown off a spring launcher: crouch, then a full stretch up the throw (paws up, hind legs long below), then the air pose, 0.5 s',
+  keys: [
+    key(0, { bones: merge({ hips: [0.05, 0, 0], spine: [0.3, 0, 0], head: [0.15, 0, 0], upperArm: [0.3, 0, 0.18], forearm: [-0.75, 0, 0], thigh: [0.6, 0, 0.18], shin: [-1.25, 0, 0], foot: [0.7, 0, 0] }, EARS_BACK(0.7)), offset: [0, -0.006, 0], tail: { lift: 0.1, stiffness: 2 } }),
+    key(0.15, { bones: merge({ hips: [0.1, 0, 0], spine: [-0.3, 0, 0], head: [-0.35, 0, 0], upperArm: [-0.95, 0, 0.12], forearm: [0.25, 0, 0], thigh: [1.15, 0, 0.1], shin: [-0.25, 0, 0], foot: [0.75, 0, 0] }, EARS_BACK(1)), root: [-0.5, 0, 0], tail: { lift: -0.05, stiffness: 3 }, whisker: 0.7 }, 'linear'),
+    key(0.5, { bones: merge(AIR, { hips: [-0.08, 0, 0], head: [-0.05, 0, 0] }, EARS_BACK(0.6)), offset: [0, 0.003, 0], tail: { lift: 0.1, stiffness: 1.5 }, whisker: 0.4 }, 'inOut'),
+  ],
+  lab: { state: 'air', feet: (t) => [0, 0.05 + 4.9 * t - 5.4 * t * t, 0.9 * t], lift: 0.4, zoom: 1.7 },
+};
+
+/**
  * Push off (P2-103): played as a skid-turn or pivot ends with the stick held. Additive and short: the haunches rise and
  * drive forward under an arched back, the head comes up, so the start out of the turn reads as a push from planted hind
  * feet instead of a flat slide away (the foot IK keeps the paws where they are).
@@ -871,6 +937,9 @@ export const CLIPS = {
   climb_pole: climbPole,
   crest,
   skid,
+  slide,
+  slide_rail: slideRail,
+  launch,
   push_off: pushOff,
   balance,
   cower,

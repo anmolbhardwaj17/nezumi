@@ -158,6 +158,23 @@ export const MOVE = {
     zip: { reach: 0.35, up: 2.0, thread: 0.12, g: 9.81, drag: 0.35, max: 2.5, end: 0.25, sway: 3.0 },
   },
   /**
+   * Slides (P2-064, TECH.md "Traversal": Slide; the same in every preset). Down a gutter or rail the speed along it grows
+   * with `g` times the slope's sine less `drag` times the speed squared (a 25 degree slide tends to 4.6 m/s: from a
+   * standstill 2.5 m/s in 0.68 s; walked onto, the 2 m course gutter reaches the cap 1.5 m down), capped at `cap`. Sneak held brakes at `brakeDecel` m/s2 to `brake` m/s and holds it
+   * there. The stick across leans the feet over a gutter's channel at `lean` m/s (none on a rail). The feet ease onto the
+   * line in `catch` s. Off the low end onto the floor the run carries on and eases back to the stick's speed (at least a
+   * walk) with `runOutTau` s for `runOut` s, so the run out is a run, never a landing.
+   */
+  slide: { g: 9.81, drag: 0.2, cap: 3.2, brake: 1.0, brakeDecel: 4.0, lean: 0.15, catch: 0.08, runOut: 0.3, runOutTau: 0.06 },
+  /**
+   * Spring launchers (P2-064, TECH.md "Traversal": Spring launcher; the same in every preset): a landing on the pad from
+   * `minFall` m or more, or a jump pressed standing on it, throws the rat `apex` m up over the pad (rising under
+   * `MOVE.otherRise`, falling under `jump.fall`) and the launcher's own throw along its direction (the distance where the
+   * arc is back at the pad's height with the stick let go, the air drag counted). Air control is the normal one and the
+   * double jump is there after.
+   */
+  launcher: { apex: 1.1, minFall: 0.15 },
+  /**
    * P3-013 combat verbs (GAME.md "Chapter 2 systems": Dodge, Bite, Lunge; TECH.md "Combat"). The same in every preset.
    * Stamina is a share of the bar (15 of 100 is 0.15). Dodge and lunge dashes ease out (`dashSpeed`): the distance is exact
    * on open floor. Reach counts from the front of the 3 cm capsule (`jaw.front`) along the facing, at `jaw.height` over

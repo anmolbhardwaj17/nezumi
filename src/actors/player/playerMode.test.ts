@@ -181,4 +181,18 @@ describe('player mode: Thread-Line (P3-017)', () => {
     expect(step('zip', { gadgetRelease: true, zipEnd: true })).toBe('air:zip_drop');
     expect(step('zip', { zipEnd: true })).toBe('air:zip_end');
   });
+  it('P2-064 a slide: caught from the ground or the air; a jump leaves it, its end runs out or drops off', () => {
+    expect(step('ground', { grounded: true, slideEntry: true, jumpPressed: true })).toBe('slide:slide_on');
+    expect(step('air', { grounded: true, slideEntry: true })).toBe('slide:slide_on');
+    expect(step('slide', {})).toBe('slide:stay');
+    expect(step('slide', { jumpPressed: true, slideEnd: true })).toBe('air:jump');
+    expect(step('slide', { slideEnd: true })).toBe('ground:slide_end');
+    expect(step('slide', { slideOff: true })).toBe('air:slide_off');
+  });
+  it('P2-064 a spring launcher: a landing on its pad or a jump on it throws the rat (air to air too)', () => {
+    expect(step('air', { grounded: true, launch: true })).toBe('air:launch');
+    expect(step('ground', { grounded: true, launch: true, jumpPressed: true })).toBe('air:launch');
+    expect(step('ground', { grounded: false, launch: true })).toBe('air:fall');
+    expect(step('air', { grounded: false, launch: true })).toBe('air:stay');
+  });
 });

@@ -66,6 +66,12 @@ export interface RatMotion {
    * phase (knees up at the forward peak, legs out behind at the back peak). Null or left out: the clip fades out.
    */
   swing?: number | null;
+  /**
+   * Riding a slide (P2-064): `on` 0..1 (eased here with `SLIDE_FADE`) holds the `slide` clip (crouched, legs braced, the
+   * feet riding with the body); on a rail (`rail`) nothing is under the tail but the rail, so it is held out, not laid on
+   * the floor. Null or left out: off.
+   */
+  slide?: { on: number; rail: boolean } | null;
 }
 
 /** What the animator reads of the owner's body weight (P2-103, `BodyWeight` in src/actors/player/bodyWeight.ts). */
@@ -184,6 +190,8 @@ export const TAIL_WAVE_FULL = 1.0;
 
 /** Skid pose fade in and out (s, linear in weight; 6 frames in is under the clips' 0.15 rad per frame rule). */
 export const SKID_FADE = { in: 0.1, out: 0.18 } as const;
+/** P2-064: the slide clip's weight eases in and out over these times (s): quick onto the slide, a little softer off it. */
+export const SLIDE_FADE = { in: 0.1, out: 0.16 } as const;
 /** P2-030: the cower pose eases in and out with this time constant (s): a flinch, quicker than the balance stance. */
 export const COWER_TAU = 0.08;
 
@@ -352,6 +360,7 @@ export class RatAnimator {
     this.climbClip = null;
     this.climbWeight = 0;
     this.skidW = 0;
+    this.slideW = 0;
     this.twitch = 0;
     this.clips.clear();
     this.look.reset();
@@ -390,6 +399,9 @@ export class RatAnimator {
 
   /** The skid clip's weight (P2-103, faded by `SKID_FADE`). */
   private skidW = 0;
+  /** P2-064: the slide clip's weight (faded by `SLIDE_FADE`) and whether the slide is a rail. */
+  slideW = 0;
+  private slideRail = false;
   /** Seconds standing idle in a row (the idle tail sway fades in after `IDLE_SWAY.after`). */
   private stillT = 0;
   /** Running mean of the front's height over the gait (m), the level the steadied head keeps (P2-103). */
@@ -591,6 +603,18 @@ export class RatAnimator {
       this.skidW = this.first2 ? skid : this.skidW + Math.max(-rate, Math.min(rate, skid - this.skidW));
       this.clips.drive('skid', this.skidW, 0);
     }
+    // P2-064: the slide pose, faded in and out by its own rate (like the skid).
+    const sl = m.slide ?? null;
+    const slideWant = sl ? Math.min(1, Math.max(0, sl.on)) : 0;
+    if (sl) this.slideRail = sl.rail;
+    if (slideWant > 0 || this.slideW > 0) {
+      const rate = h / (slideWant > this.slideW ? SLIDE_FADE.in : SLIDE_FADE.out);
+      this.slideW = this.first2 ? slideWant : this.slideW + Math.max(-rate, Math.min(rate, slideWant - this.slideW));
+      if (this.slideW < 1e-4) this.slideW = 0;
+      // A rail rides on the legs closed in on the bar (`slide_rail`), a gutter on the plain slide pose.
+      this.clips.drive(this.slideRail ? 'slide_rail' : 'slide', this.slideW, 0);
+      this.clips.drive(this.slideRail ? 'slide' : 'slide_rail', 0, 0);
+    }
     // P2-061: the balance pose (an additive clip on the gait), driven by the balance weight on the gait clock.
     if (this.balanceW > 0 || this.clips.weightOf('balance') > 0) this.clips.drive('balance', this.balanceW, ct);
     // P2-030: the cower (Kobu frozen), eased in and out, trembling on the free clock.
@@ -660,6 +684,8 @@ export class RatAnimator {
     }
     // On a balance line nothing is under the tail: it is held out, not laid on the floor far below (P2-061).
     if (this.balanceW > 0) this.out.tail.floor *= 1 - this.balanceW;
+    // On a rail (P2-064) the floor is far under the tail too.
+    if (this.slideW > 0 && this.slideRail) this.out.tail.floor *= 1 - this.slideW;
     this.rearWeight = this.clips.weightOf('rear_up');
     this.twitch = 0;
     if (this.rearWeight > 1e-3) {

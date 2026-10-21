@@ -15,10 +15,14 @@
  *  - swing:   hanging from a cord (P2-063), a pendulum pumped with the stick; jump lets go. The Thread-Line's hook
  *             (P3-017) swings the same way from a line made at run time; `gadget` lets go of it.
  *  - zip:     hanging under a zip line by the Thread-Line (P3-017), sliding down it; jump or `gadget` drops off
+ *  - slide:   riding down a gutter or rail (P2-064), driven along it; jump leaves with the ride's speed, the low end runs
+ *             out onto the floor (or drops off it)
+ *
+ * Spring launchers (P2-064) are no mode: a landing on a pad or a jump pressed on one is a `launch` into the air.
  */
-export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide' | 'balance' | 'swing' | 'zip';
+export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide' | 'balance' | 'swing' | 'zip' | 'slide';
 
-export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide', 'balance', 'swing', 'zip'];
+export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide', 'balance', 'swing', 'zip', 'slide'];
 
 export interface ModeSense {
   /** Standing on something (with coyote time already folded in by the caller). */
@@ -73,6 +77,13 @@ export interface ModeSense {
   gadgetRelease: boolean;
   /** zip (P3-017): the slide reached the end of the line (or something solid stopped it). */
   zipEnd: boolean;
+  /** ground, air (P2-064): a slide catches the feet (stepped onto moving downhill, or landed on). */
+  slideEntry: boolean;
+  /** slide: the low end was reached with a floor there (run out), or over a drop (`slideOff`). */
+  slideEnd: boolean;
+  slideOff: boolean;
+  /** ground (a jump pressed on a pad), air (landed on a pad from high enough) (P2-064): a spring launcher fires. */
+  launch: boolean;
 }
 
 export type ModeReason =
@@ -120,7 +131,12 @@ export type ModeReason =
   | 'zip_grab'
   | 'zip_jump'
   | 'zip_drop'
-  | 'zip_end';
+  | 'zip_end'
+  /** P2-064: onto a slide, its low end onto the floor (the run out) or over a drop, and a spring launcher's throw. */
+  | 'slide_on'
+  | 'slide_end'
+  | 'slide_off'
+  | 'launch';
 
 export interface ModeResult {
   mode: PlayerMode;
@@ -156,6 +172,10 @@ export const noSense = (): ModeSense => ({
   zipGrab: false,
   gadgetRelease: false,
   zipEnd: false,
+  slideEntry: false,
+  slideEnd: false,
+  slideOff: false,
+  launch: false,
 });
 
 const to = (mode: PlayerMode, reason: ModeReason): ModeResult => ({ mode, reason });
@@ -171,6 +191,8 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.grounded && s.squeezeEntry) return to('squeeze', 'squeeze_in');
       if (s.climbEntry) return to('climb', 'climb_start');
       if (s.balanceEntry) return to('balance', 'balance_on');
+      if (s.slideEntry) return to('slide', 'slide_on');
+      if (s.grounded && s.launch) return to('air', 'launch');
       if (s.grounded && s.jumpPressed) return to('air', 'jump');
       if (!s.grounded) return to('air', 'fall');
       return to('ground', 'stay');
@@ -181,6 +203,8 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.swingEntry) return to('swing', 'swing_grab');
       if (s.ledge) return to('hang', 'grab_ledge');
       if (s.balanceEntry) return to('balance', 'balance_on');
+      if (s.slideEntry) return to('slide', 'slide_on');
+      if (s.grounded && s.launch) return to('air', 'launch');
       if (s.grounded) return to('ground', 'land');
       if (s.wallKick) return to('air', 'wall_kick');
       if (s.airJump) return to('air', 'double_jump');
@@ -220,6 +244,11 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.gadgetRelease) return to('air', 'zip_drop');
       if (s.zipEnd) return to('air', 'zip_end');
       return to('zip', 'stay');
+    case 'slide':
+      if (s.jumpPressed) return to('air', 'jump');
+      if (s.slideOff) return to('air', 'slide_off');
+      if (s.slideEnd) return to('ground', 'slide_end');
+      return to('slide', 'stay');
     case 'gnaw':
       if (!s.gnawHeld || !s.gnawTarget) return to('ground', 'gnaw_end');
       if (!s.grounded) return to('air', 'fall');

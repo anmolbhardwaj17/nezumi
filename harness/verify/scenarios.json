@@ -5103,7 +5103,7 @@
     {
      "script": "harness/verify/scripts/move_feel.js",
      "data": "harness/verify/move_targets.json",
-     "timeout": 480000
+     "timeout": 600000
     }
    ],
    "_note": "P2-049 movement contract (TECH.md Movement feel): measures every row of harness/verify/move_targets.json it can on move_course through debug.input and the read only moveMetrics probe; the report has scenarios.move_feel.metrics (value, range or expect, ok, enforced) and pending (rows whose move does not exist yet). Fails only enforced rows out of range."
@@ -5173,12 +5173,12 @@
     {
      "script": "harness/verify/scripts/move_feel.js",
      "data": "harness/verify/move_targets.json",
-     "timeout": 480000
+     "timeout": 600000
     },
     {
      "script": "harness/verify/scripts/move_feel.js",
      "data": "harness/verify/move_targets.json",
-     "timeout": 480000
+     "timeout": 600000
     },
     {
      "script": "harness/verify/scripts/move_feel_same.js",
@@ -12181,6 +12181,305 @@
     }
    ],
    "_note": "P3-017 Thread-Line zip line on Weighty at the move_course zip station: the rat has the Thread-Line (a save stage) and stands on the 1.2 m platform under the high end of the 4 m line (10 degrees); the gadget press catches the line and it slides. 6 frames every 300 ms of sim from 0.1 s (seq_zip_<pose>_<n>): 1 the catch, 2 to 6 the slide speeding up to about 2 m/s; the rat hangs under the line from its front paws on a short loop of thread, the body swung a little back while it speeds up, nothing through the line."
+  },
+  {
+   "name": "move_seq_slide",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "slide",
+     "station": "gutter",
+     "frames": 6,
+     "every": 180,
+     "start": 250,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-064 gutter slide on Weighty at the move_course gutter (25 degrees, 2 m from a 0.845 m block): a walk off the block onto it, the ride down and the run out onto the floor. 6 frames every 180 ms of sim from 0.25 s (seq_slide_<pose>_<n>): 1 stepping on, 2 to 5 the ride (crouched low, front legs braced ahead, hind feet under, head up, the body lying on the slope, nothing through the gutter walls), 6 the run out at the bottom."
+  },
+  {
+   "name": "move_seq_slide_close",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "slide",
+     "station": "gutter",
+     "frames": 6,
+     "every": 60,
+     "start": 420,
+     "poses": [
+      "close_side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-064 the gutter ride close up, side on over the near wall and from behind the start block: 6 frames every 60 ms of sim from 0.42 s (seq_slide_close_side_<n>, seq_slide_close_three_quarter_<n>): the slide pose (paws flat on the gutter floor, legs drawn in, ears back, tail held out behind) as it speeds up."
+  },
+  {
+   "name": "move_seq_slide_rail",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "slide_rail",
+     "station": "rail",
+     "frames": 6,
+     "every": 180,
+     "start": 340,
+     "poses": [
+      "side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P2-064 the rail slide (a 1 cm bar, 25 degrees, 2 m) on Weighty: a walk off its start block onto it, the ride and the run out. 6 frames every 180 ms of sim from 0.34 s (just after the catch) (seq_slide_rail_side_<n>, seq_slide_rail_close_three_quarter_<n>): the ride on the bar's top with the legs closed in on it (the slide_rail pose), the tail held out behind (not draped to the floor), the run out at the bottom."
+  },
+  {
+   "name": "move_seq_launch",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "launch",
+     "station": "spoon_pad",
+     "frames": 6,
+     "every": 110,
+     "start": 310,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 300,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 420,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-064 spoon launcher on Weighty: the rat stands in the spoon's bowl (station `spoon_pad`, anchor `s_spoon_pad`), jump pressed at 0.3 s: the spoon flicks up and throws it 1.1 m up and on to the 0.9 m counter. 6 frames every 110 ms of sim from 0.31 s (seq_launch_<pose>_<n>): 1 the shot (the spoon's bowl flicking up under the crouched rat), 2 the rat stretched up the throw over the bowl, 3 to 5 the flight up and over the counter's edge, 6 coming down onto the counter top."
+  },
+  {
+   "name": "move_seq_launch_close",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "launch",
+     "station": "spoon_pad",
+     "frames": 6,
+     "every": 35,
+     "start": 300,
+     "poses": [
+      "close_side",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 300,
+       "input": "jump",
+       "value": true
+      },
+      {
+       "at": 420,
+       "input": "jump",
+       "value": false
+      }
+     ]
+    }
+   ],
+   "_note": "P2-064 the spoon launcher close up: 6 frames every 35 ms of sim from 0.3 s (seq_launch_close_side_<n>, seq_launch_close_three_quarter_<n>): the spoon at rest under the crouched rat, the bowl flicking up as the rat leaves (the flip), its swing back down and the ring out; the handle stays under the brick on the block."
   },
   {
    "name": "move_seq_dodge",

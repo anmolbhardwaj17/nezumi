@@ -1388,6 +1388,165 @@ await measure('thread', async () => {
   }
 });
 
+// ---- Slides and spring launchers (P2-064, TECH.md "Traversal" Slide and Spring launcher): the 25 degree, 2 m gutter and
+// rail from their 0.845 m start blocks (`s_gutter`, `s_rail`, facing down them), and the spoon launcher beside the 0.9 m
+// counter (`s_launcher` 0.75 m south of the block's edge, `s_spoon_pad` standing in the bowl). Every move is debug input
+// at fixed sim times (`run`), the ride read from the probe's samples: on the straight 25 degree slides the speed along the
+// slide is the ground speed over cos 25 and the lean is the feet's x off the slide's line. Built and tuned on Weighty (the
+// default, its numbers are the rows); Balanced and Snappy run the same and are reported in detail.slide.
+const slideNow = () => D.region('slide');
+const CI_NUM = D.region('courseInfo').numbers || {};
+/** The spoon's pad (its middle on top, world m) and the slides' x and slope, from the course's own numbers. */
+const SPOON_PAD = CI_NUM.spoonPad || [0.1, 0.0555, 11.715];
+const SL = CI_NUM.SLIDES || { angle: (25 * Math.PI) / 180, gutter: { x: 6.2 }, rail: { x: 7.4 } };
+const COS_SLIDE = Math.cos(SL.angle);
+async function slideRows(O, det) {
+  const walk = 1.1;
+  const reason = (r, why) => r.modes.find((m) => m.reason === why) || null;
+  const riding = (r) => r.samples.filter((x) => x.mode === 'slide');
+  const along = (x) => x.speed / COS_SLIDE;
+  // The walk entry ride: the time to 2.5 m/s, its top speed, the scrapes, the run out and that nothing lands.
+  const g = await run('s_gutter', [ev(0, fwd())], 2.4, { camera: false });
+  const on = reason(g, 'slide_on');
+  const end = reason(g, 'slide_end');
+  const ride = riding(g);
+  const fast = on ? ride.find((x) => along(x) >= 2.5 - 1e-6) : null;
+  O.slide_time_to_25 = on && fast ? fast.t - on.t : null;
+  O.slide_top = ride.length > 0 ? Math.max(...ride.map(along)) : null;
+  if (end) {
+    const back = g.samples.find((x) => x.t > end.t + 1e-6 && x.mode === 'ground' && Math.abs(x.speed - walk) <= 0.1 * walk);
+    O.slide_run_out = back ? back.t - end.t : null;
+    const lands = g.modes.filter((m) => /^land/.test(m.reason) && on && m.t >= on.t - 1e-6 && m.t <= end.t + 0.6);
+    const after = g.samples.filter((x) => x.t > end.t + 1e-6 && x.t <= end.t + 0.6);
+    O.slide_run_out_safe = lands.length === 0 && after.length > 20 && after.every((x) => x.mode === 'ground' && !(x.stun > 0));
+  } else O.slide_run_out = O.slide_run_out_safe = null;
+  const sc = on && end ? g.noises.filter((e) => e.kind === 'skid' && e.surface === 'metal' && e.t >= on.t - 1e-6 && e.t <= end.t + 1e-6) : [];
+  O.noise_slide = sc.length > 0 ? Math.max(...sc.map((e) => e.radius)) : null;
+  const gaps = sc.slice(1).map((e, i) => e.t - sc[i].t).sort((x, y) => x - y);
+  O.noise_slide_every = gaps.length > 0 ? gaps[Math.floor(gaps.length / 2)] : null;
+  const onAt = on ? on.t - g.t0 : null;
+  det.gutter = { onAt: r4(onAt), fast: r4(O.slide_time_to_25), top: r4(O.slide_top), runOut: r4(O.slide_run_out), scrapes: sc.length, every: r4(O.noise_slide_every), modes: g.modes.map((m) => `${r4(m.t - g.t0)} ${m.to}:${m.reason}`) };
+  // Sneak brakes: pressed 0.4 s into the ride, the mean speed over the ride's last 0.25 s.
+  const tOn = onAt ?? 0.35;
+  const br = await run('s_gutter', [ev(0, fwd()), ev(tOn + 0.4, () => D.input('sneak', true))], 2.6, { camera: false });
+  const brRide = riding(br);
+  const last = brRide.length > 0 ? brRide[brRide.length - 1].t : null;
+  const tail = last === null ? [] : brRide.filter((x) => x.t >= last - 0.25 + 1e-6);
+  O.slide_brake = tail.length > 3 && last - br.t0 - tOn > 0.9 ? tail.reduce((acc, x) => acc + along(x), 0) / tail.length : null;
+  det.brake = { sneakAt: r4(tOn + 0.4), end: r4(last === null ? null : last - br.t0), mean: r4(O.slide_brake), n: tail.length };
+  // The lean: the stick across 0.1 s into the ride, the feet's rate off the line over 0.1 s while inside the channel.
+  const ln = await run('s_gutter', [ev(0, fwd()), ev(tOn + 0.1, () => D.input('move', stickToward([-1, 0])))], tOn + 0.6, { camera: false });
+  const lRide = riding(ln);
+  const s0 = lRide.find((x) => x.t >= ln.t0 + tOn + 0.15 - 1e-6);
+  const s1 = s0 ? lRide.find((x) => x.t >= s0.t + 0.1 - 1e-6) : null;
+  O.slide_lean = s0 && s1 ? Math.abs(s1.feet[0] - s0.feet[0]) / (s1.t - s0.t) : null;
+  det.lean = { from: s0 ? r4(s0.feet[0] - SL.gutter.x) : null, to: s1 ? r4(s1.feet[0] - SL.gutter.x) : null, most: lRide.length > 0 ? r4(Math.max(...lRide.map((x) => Math.abs(x.feet[0] - SL.gutter.x)))) : null };
+  // The rail: rides it down with the stick held across from the catch; no lean, and a run out at the bottom.
+  const rr = await run('s_rail', [ev(0, fwd()), ev(tOn + 0.05, () => D.input('move', stickToward([1, 0.3])))], 1.8, { camera: false });
+  const rRide = riding(rr);
+  O.slide_rail = !!reason(rr, 'slide_on') && !!reason(rr, 'slide_end');
+  O.slide_rail_lean = rRide.length > 0 ? Math.max(...rRide.map((x) => Math.abs(x.feet[0] - SL.rail.x))) : null;
+  det.rail = { modes: rr.modes.map((m) => `${r4(m.t - rr.t0)} ${m.to}:${m.reason}`), lean: r4(O.slide_rail_lean) };
+  // Jump off at about 2.4 m/s (0.4 s into the ride): the horizontal speed kept 0.1 s after the take off; a second press
+  // 0.2 s later is the double jump.
+  const tj = tOn + 0.4;
+  const jr = await run('s_gutter', [ev(0, fwd()), ev(tj, jump(true)), ev(tj + 0.15, jump(false)), ev(tj + 0.2, jump(true)), ev(tj + 0.3, jump(false))], tj + 0.7, { camera: false });
+  const jm = jr.modes.find((m) => m.reason === 'jump' && m.from === 'slide') || null;
+  const a1 = jm ? jr.samples.find((x) => x.t >= jm.t + 0.1 - 1e-6) : null;
+  const b1 = jm ? before(jr, jm) : null;
+  O.slide_jump_keep = a1 && b1 && b1.speed > 0.5 ? a1.speed / b1.speed : null;
+  O.slide_double_jump = !!jm && jr.modes.some((m) => m.reason === 'double_jump' && m.t > jm.t);
+  det.jump = { before: r4(b1 ? b1.speed : null), alongBefore: r4(b1 ? along(b1) : null), after: r4(a1 ? a1.speed : null), modes: jr.modes.map((m) => `${r4(m.t - jr.t0)} ${m.to}:${m.reason}`) };
+}
+async function launcherRows(O, det) {
+  // From the bowl: a press with the stick let go: the apex over the pad, the throw, the boing's noise.
+  const pr = await run('s_spoon_pad', [ev(0.1, jump(true)), ev(0.15, jump(false))], 1.4, { camera: false });
+  const lm = pr.modes.find((m) => m.reason === 'launch');
+  const air = lm ? pr.samples.filter((x) => x.t > lm.t - 1e-6) : [];
+  const take = lm ? before(pr, lm) : null;
+  O.launcher_apex = air.length > 0 ? Math.max(...air.map((x) => x.feet[1])) - SPOON_PAD[1] : null;
+  // The throw: where the arc comes back down to the pad's height. The counter catches the throw first, so it is the flight
+  // carried on from the last step before the landing (its fall gravity and the air drag, as the player's own step does).
+  let cross = null;
+  const landI = air.findIndex((x, k) => k > 0 && x.grounded);
+  for (let i = 1; i < (landI > 0 ? landI : air.length); i++) {
+    const p0 = air[i - 1];
+    const p1 = air[i];
+    if (p0.vel[1] < 0 && p0.feet[1] >= SPOON_PAD[1] && p1.feet[1] < SPOON_PAD[1]) {
+      cross = p0.feet[2] + ((p1.feet[2] - p0.feet[2]) * (p0.feet[1] - SPOON_PAD[1])) / Math.max(1e-9, p0.feet[1] - p1.feet[1]);
+      break;
+    }
+  }
+  if (cross === null && landI > 1) {
+    const q = air[landI - 1];
+    let y = q.feet[1];
+    let z = q.feet[2];
+    let vy = q.vel[1];
+    let vz = q.vel[2];
+    for (let k = 0; k < 200 && y > SPOON_PAD[1]; k++) {
+      vy -= (vy > 0 ? 10.8 : 40) * DT;
+      vz = Math.max(0, vz - 1.2 * DT);
+      const ny = y + vy * DT;
+      const nz = z + vz * DT;
+      if (ny < SPOON_PAD[1]) {
+        cross = z + ((nz - z) * (y - SPOON_PAD[1])) / Math.max(1e-9, y - ny);
+        break;
+      }
+      y = ny;
+      z = nz;
+    }
+  }
+  O.launcher_throw = cross !== null && take ? cross - take.feet[2] : null;
+  const boing = lm ? pr.noises.find((e) => e.kind === 'jump' && Math.abs(e.t - lm.t) <= DT * 1.5) : null;
+  O.noise_launcher = boing ? boing.radius : null;
+  det.press = { apex: r4(O.launcher_apex), throw: r4(O.launcher_throw), boing: boing ? r4(boing.radius) : null, info: slideNow().lastLaunch, modes: pr.modes.map((m) => `${r4(m.t - pr.t0)} ${m.to}:${m.reason}`) };
+  // The double jump after a throw: from the bowl, jump, then again 0.25 s later.
+  const dr = await run('s_spoon_pad', [ev(0.1, jump(true)), ev(0.15, jump(false)), ev(0.35, jump(true)), ev(0.45, jump(false))], 0.8, { camera: false });
+  O.launcher_double_jump = dr.modes.some((m) => m.reason === 'launch') && dr.modes.some((m) => m.reason === 'double_jump');
+  // The landing: from s_launcher a walk at the spoon, a full jump 0.57 m short of the pad over the block and its weight,
+  // the stick held at the counter: the spoon fires on the landing and the first landing after it is on the counter.
+  const padZ = SPOON_PAD[2];
+  let jumped = false;
+  const first = await stepRun('s_launcher', (p) => {
+    D.input('move', stickToward([0, 1]));
+    if (!jumped && p.pos[2] >= padZ - 0.57) {
+      D.input('jump', true);
+      jumped = true;
+    }
+    return jumped && p.mode === 'ground' && p.grounded && p.pos[1] > 0.5;
+  }, 3.0, { camera: false });
+  const fm = first.modes.find((m) => m.reason === 'launch');
+  O.launcher_land_fires = !!fm && fm.from === 'air';
+  const landAfter = fm ? first.modes.find((m) => m.t > fm.t && /^land/.test(m.reason)) : null;
+  const on = landAfter ? first.samples.find((x) => x.t >= landAfter.t - 1e-6) : null;
+  O.launcher_counter = !!on && Math.abs(on.feet[1] - 0.9) < 0.01 && on.feet[2] > 12.2;
+  det.land = { fire: fm ? r4(fm.t - first.t0) : null, fireFeet: fm ? (before(first, fm) || { feet: [] }).feet.map(r4) : null, landing: on ? on.feet.map(r4) : null, modes: first.modes.map((m) => `${r4(m.t - first.t0)} ${m.from}>${m.to}:${m.reason}`) };
+  D.input('jump', false);
+}
+const SLIDE_KEYS = ['slide_time_to_25', 'slide_top', 'slide_brake', 'slide_lean', 'slide_rail_lean', 'slide_rail', 'slide_jump_keep', 'slide_double_jump', 'slide_run_out', 'slide_run_out_safe', 'noise_slide', 'noise_slide_every', 'launcher_apex', 'launcher_throw', 'launcher_land_fires', 'launcher_counter', 'launcher_double_jump', 'noise_launcher'];
+await measure('slide', async () => {
+  const det = (detail.slide = { [DEFAULT_PRESET]: {} });
+  const all = async (O, d) => {
+    await slideRows(O, d);
+    await launcherRows(O, d);
+  };
+  await all(V, det[DEFAULT_PRESET]);
+  const rows = (O) => Object.fromEntries(SLIDE_KEYS.map((k) => [k, typeof O[k] === 'number' ? r4(O[k]) : O[k]]));
+  for (const name of ['weighty', 'balanced', 'snappy']) {
+    if (name === DEFAULT_PRESET) continue;
+    if (D.region('movePreset', { name }).name !== name) throw new Error(`preset ${name} did not switch`);
+    const O = {};
+    det[name] = {};
+    try {
+      await all(O, det[name]);
+    } finally {
+      D.region('movePreset', { name: DEFAULT_PRESET });
+    }
+    det[name].rows = rows(O);
+  }
+  det[DEFAULT_PRESET].rows = rows(V);
+});
+
 // ---- Combat (P3-013, GAME.md "Chapter 2 systems" Dodge, Bite, Lunge; TECH.md "Combat"): the sparring corner on the
 // open south east floor: open floor facing west (`s_spar_open`), the sack 0.2 m ahead (`s_spar`), 1.3 m ahead
 // (`s_spar_lunge`), 2.45 m ahead (`s_spar_run`). Every press is debug input; the act and the sack's hits come from the

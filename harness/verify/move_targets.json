@@ -1473,30 +1473,213 @@
    "line": "Slide",
    "target": "reaches 2.5 m/s within 1.2 s on 25 degrees",
    "station": "gutter",
-   "measure": null,
+   "measure": "slide_time_to_25",
+   "unit": "s",
+   "range": [
+    0.0,
+    1.2
+   ],
+   "note": "P2-064: walked onto the course gutter (25 degrees, 2 m) from its start block, the stick held: seconds from the slide_on mode change to the ride (region('slide').v, along the slide) at 2.5 m/s",
+   "enforced": true
+  },
+  {
+   "id": "slide_cap",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "cap 3.2 m/s",
+   "station": "gutter",
+   "measure": "slide_top",
    "unit": "m/s",
    "range": [
-    2.4,
-    3.2
+    3.15,
+    3.205
    ],
-   "note": "needs slides",
-   "enforced": false
+   "note": "P2-064: the same ride's top speed along the slide: the 2 m gutter reaches the cap about 1.5 m down (MOVE.slide drag) and never passes it (the ground speed over cos 25 from the probe; 3.205 allows its float rounding)",
+   "enforced": true
+  },
+  {
+   "id": "slide_brake",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "sneak brakes to 1.0 m/s",
+   "station": "gutter",
+   "measure": "slide_brake",
+   "unit": "m/s",
+   "range": [
+    0.9,
+    1.1
+   ],
+   "note": "P2-064: walked onto the gutter, sneak pressed 0.4 s into the ride: the mean ride speed over its last 0.25 s",
+   "enforced": true
+  },
+  {
+   "id": "slide_lean",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "lean 0.15 m/s on wide gutters",
+   "station": "gutter",
+   "measure": "slide_lean",
+   "unit": "m/s",
+   "range": [
+    0.14,
+    0.16
+   ],
+   "note": "P2-064: the stick held across the gutter 0.1 s into the ride: the lean's rate (region('slide').side over 0.1 s while it is inside the channel)",
+   "enforced": true
+  },
+  {
+   "id": "slide_rail_lean",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "no lean on rails",
+   "station": "rail",
+   "measure": "slide_rail_lean",
+   "unit": "m",
+   "range": [
+    0,
+    0.0005
+   ],
+   "note": "P2-064: the course rail with the stick held across: the most the feet lean off its line",
+   "enforced": true
+  },
+  {
+   "id": "slide_rail",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "rails slide too",
+   "station": "rail",
+   "measure": "slide_rail",
+   "expect": true,
+   "note": "P2-064: walked onto the course rail: it rides it down and runs out at the bottom (slide_on, then slide_end)",
+   "enforced": true
+  },
+  {
+   "id": "slide_jump_keep",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "jump off keeps the velocity",
+   "station": "gutter",
+   "measure": "slide_jump_keep",
+   "range": [
+    0.9,
+    1.1
+   ],
+   "note": "P2-064: a jump pressed at 2.4 m/s on the gutter: the horizontal speed 0.1 s after the take off over the ride's horizontal speed on the step before it",
+   "enforced": true
+  },
+  {
+   "id": "slide_double_jump",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "a ground jump, double jump allowed",
+   "station": "gutter",
+   "measure": "slide_double_jump",
+   "expect": true,
+   "note": "P2-064: the jump off the gutter, then jump again 0.2 s later: a double_jump mode change",
+   "enforced": true
+  },
+  {
+   "id": "slide_run_out",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "run out at the bottom back to run speed within 0.3 s",
+   "station": "gutter",
+   "measure": "slide_run_out",
+   "unit": "s",
+   "range": [
+    0.0,
+    0.3
+   ],
+   "note": "P2-064: the gutter ride from the walk entry, the stick held: seconds from slide_end to the ground speed within 10% of a walk",
+   "enforced": true
+  },
+  {
+   "id": "slide_run_out_safe",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Slide",
+   "target": "never fall damage at the run out",
+   "station": "gutter",
+   "measure": "slide_run_out_safe",
+   "expect": true,
+   "note": "P2-064: the same run: no landing of any kind from the slide_on to 0.6 s after slide_end and no stun",
+   "enforced": true
   },
   {
    "id": "launcher_apex",
    "preset": "all",
    "section": "Traversal",
    "line": "Spring launcher",
-   "target": "apex 1.1 m (+-0.08) above the pad, the rat ends on the counter",
+   "target": "apex 1.1 m (+-0.08) above the pad",
    "station": "launcher",
-   "measure": null,
+   "measure": "launcher_apex",
    "unit": "m",
    "range": [
     1.02,
     1.18
    ],
-   "note": "needs launchers",
-   "enforced": false
+   "note": "P2-064: standing in the spoon's bowl (s_spoon_pad), jump pressed: the highest feet over the pad's top",
+   "enforced": true
+  },
+  {
+   "id": "launcher_throw",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Spring launcher",
+   "target": "0.4 to 0.9 m horizontal throw along the launcher's set direction (per launcher)",
+   "station": "launcher",
+   "measure": "launcher_throw",
+   "unit": "m",
+   "range": [
+    0.75,
+    0.85
+   ],
+   "note": "P2-064: the same press with the stick let go: how far along the throw the feet are when the arc comes back down to the pad's height (the course spoon throws 0.8 m; the counter catches the rat, so the crossing is taken on the way down)",
+   "enforced": true
+  },
+  {
+   "id": "launcher_land_fires",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Spring launcher",
+   "target": "fires when the rat lands on the pad from 0.15 m or more",
+   "station": "launcher",
+   "measure": "launcher_land_fires",
+   "expect": true,
+   "note": "P2-064: a walking full jump from s_launcher over the block and its brick lands in the bowl: the spoon fires on the landing (a launch mode change, launcher:fire)",
+   "enforced": true
+  },
+  {
+   "id": "launcher_counter",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Spring launcher",
+   "target": "spoon beside the 0.9 m counter puts the rat on the counter",
+   "station": "launcher",
+   "measure": "launcher_counter",
+   "expect": true,
+   "note": "P2-064: that run, the stick held at the counter: the first landing after the launch is on the counter top (feet at 0.9 m)",
+   "enforced": true
+  },
+  {
+   "id": "launcher_double_jump",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Spring launcher",
+   "target": "normal air control, double jump allowed after",
+   "station": "launcher",
+   "measure": "launcher_double_jump",
+   "expect": true,
+   "note": "P2-064: from the bowl, jump pressed, then again 0.25 s later: a double_jump mode change",
+   "enforced": true
   },
   {
    "id": "cam_lookahead_walk",
@@ -2072,8 +2255,56 @@
    "station": "single_wall",
    "measure": null,
    "unit": "m",
-   "note": "P2-065: these moves are not in Chapter 1; their radii are MOVE_NOISE in src/systems/noise.ts and are wired with the moves (P2-063, P2-064). The wall kick is wired (P3-002) and has its own enforced row noise_wall_kick. Skid, climb, balance steps and the double jump have their own rows.",
+   "note": "P2-065: these radii are MOVE_NOISE in src/systems/noise.ts; each move that has one has its own enforced row: noise_wall_kick (P3-002), noise_cord_creak (P2-063), noise_slide, noise_slide_every and noise_launcher (P2-064). Skid, climb, balance steps and the double jump have their own rows.",
    "enforced": false
+  },
+  {
+   "id": "noise_slide",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "slide 1.2 m every 0.25 s",
+   "station": "gutter",
+   "measure": "noise_slide",
+   "unit": "m",
+   "range": [
+    1.6,
+    1.76
+   ],
+   "note": "P2-064: the scrape on the metal gutter (kind skid, 1.2 m times metal 1.4 = 1.68 m) during the walk entry ride",
+   "enforced": true
+  },
+  {
+   "id": "noise_slide_every",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "slide noise every 0.25 s",
+   "station": "gutter",
+   "measure": "noise_slide_every",
+   "unit": "s",
+   "range": [
+    0.23,
+    0.27
+   ],
+   "note": "P2-064: the median time between the scrapes of that ride",
+   "enforced": true
+  },
+  {
+   "id": "noise_launcher",
+   "preset": "all",
+   "section": "Stealth balance",
+   "line": "Other move noises (times surface where it touches one)",
+   "target": "launcher 2.0 m (metal spoon on steel 2.8 m)",
+   "station": "launcher",
+   "measure": "noise_launcher",
+   "unit": "m",
+   "range": [
+    2.7,
+    2.9
+   ],
+   "note": "P2-064: the spoon's boing from the bowl press (kind jump at the pad, 2.0 m times its metal surface)",
+   "enforced": true
   },
   {
    "id": "gaze_band",

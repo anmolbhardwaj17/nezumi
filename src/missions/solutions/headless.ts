@@ -84,6 +84,8 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
     // P3-034: the Thread-Line's hooks, zip lines and the cords it makes at run time.
     hooks: built.hooks ?? [],
     zipLines: built.zipLines ?? [],
+    slides: built.slides ?? [],
+    launchers: built.launchers ?? [],
     swingCords: cords,
     addSwingCord: (c) => {
       cords.push(c);

@@ -25,6 +25,8 @@ import type { PropSpec } from '../systems/props';
 import type { SqueezeGap } from '../systems/squeeze';
 import type { SwingCord } from '../systems/swing';
 import type { HookPoint, ZipLine } from '../systems/threadLine';
+import type { SlidePath } from '../systems/slide';
+import type { Launcher } from '../systems/launcher';
 import type { FightTarget } from '../systems/fight';
 import type { HideSpot } from '../systems/hide';
 import type { LightSource } from '../systems/light';
@@ -205,6 +207,20 @@ export interface BuiltRegion {
    * clear. The runtime draws the line unless `drawn` is false (the region draws its posts or brackets).
    */
   zipLines?: ZipLine[];
+  /**
+   * Slides (P2-064, `systems/slide.ts`): gutters and rails tilted 10 to 50 degrees. Each is the line the feet ride from the
+   * high end down (a rail's top, the floor of a gutter's channel along its middle), the channel's inner width (0 on a
+   * rail), its surface and kind. Stepping onto one moving downhill or landing on it rides it down (2.5 m/s within 1.2 s on
+   * 25 degrees, cap 3.2); its low end runs out onto the floor or drops off. Draw it and add its colliders as usual.
+   */
+  slides?: SlidePath[];
+  /**
+   * Spring launchers (P2-064, `systems/launcher.ts`): spoons on the edge of a block, chopstick levers, sponges. A landing
+   * on the pad from 0.15 m or more, or a jump pressed on it, throws the rat 1.1 m up and the launcher's throw (0.4 to
+   * 0.9 m) along its direction. Add the pad's collider (and what it rests on); the runtime draws a spoon launcher and flips
+   * it when it fires (`world/launcherView.ts`): do not draw it in the region too.
+   */
+  launchers?: Launcher[];
   /**
    * P3-013: fight targets the region owns (the debug sparring sack on move_course). Rival rats join at run time through
    * `RegionRuntime.addFightTarget` (P3-014).

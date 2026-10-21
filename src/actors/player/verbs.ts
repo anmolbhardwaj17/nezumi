@@ -10,6 +10,8 @@ import type { PropWorld } from '../../systems/props';
 import type { SqueezeGap } from '../../systems/squeeze';
 import type { SwingCord } from '../../systems/swing';
 import type { HookPoint, ZipLine } from '../../systems/threadLine';
+import type { SlidePath } from '../../systems/slide';
+import type { Launcher } from '../../systems/launcher';
 import type { WaterSample } from '../../systems/water';
 
 /** Everything in the world the player verbs act on. Built by the region runtime from the built region. */
@@ -27,6 +29,9 @@ export interface VerbContext {
   /** P3-017: the region's Thread-Line hook points and zip lines (`BuiltRegion.hooks`, `zipLines`). */
   hooks?: readonly HookPoint[];
   zipLines?: readonly ZipLine[];
+  /** P2-064: the region's slides (gutters, rails) and spring launchers (`BuiltRegion.slides`, `launchers`). */
+  slides?: readonly SlidePath[];
+  launchers?: readonly Launcher[];
   squeezeGaps: readonly SqueezeGap[];
   gnawables: readonly Gnawable[];
   /** Fixed interactables from the region (levers, delivery spots). Pickups come from `props`. */
