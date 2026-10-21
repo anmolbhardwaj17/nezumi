@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T17:32:11.021Z",
+  "updated": "2026-10-21T17:58:56.998Z",
   "phases": [
     {
       "id": "P0",
@@ -3170,7 +3170,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Weighty movement (decisions.md 2026-10-09 'Weighty movement presets', TECH.md 'Movement presets'): build and tune this on the Weighty default after P2-106. Less air control and longer stops change grab windows and approach run ups; keep this task's numbers, measure them on Weighty, and report the Balanced and Snappy values too.",
@@ -3179,7 +3179,10 @@
       ],
       "created": "2026-10-08T12:46:14.451Z",
       "order": 40,
-      "started": "2026-10-21T16:10:20.045Z"
+      "started": "2026-10-21T16:10:20.045Z",
+      "done": "2026-10-21T17:58:56.924Z",
+      "summary": "Slide mode (driven, 9.81 sin(slope) - 0.2 v^2, cap 3.2) on gutters and rails, spoon launcher prefab with visible flip, BuiltRegion.slides and launchers, slide/launch clips, sfx wired, move_course stations, 18 enforced move_feel rows. Verifier PASS on 18544d04: move_feel slide 2.5 m/s at 0.40 s, cap 3.20, brake 0.99 (Balanced 0.955, Snappy 0.957), jump keep 1.0, apex 1.099 m, lands on the 0.9 m counter; 5 move_seq sheets read (spoon flips, rat flat on the gutter, astride the rail); gallery spoon at real size; move_proof and M04 ok; quick ok, 2891 tests.",
+      "commit": "bb644e6e"
     },
     {
       "id": "P2-065",
@@ -4104,7 +4107,8 @@
         "From P3-033 verifier: m17_beat2_awning camera is tight on the awning, no floor shows.",
         "From P3-035 verifier: in the M20 hall chase the thief is a speck at 5 m (m20_beat3_rows, back): a closer camera or a cue; M20_03 and M20_04 are top-down frames after the grab with no thief.",
         "From P3-034: in a pumped hook swing the back swing comes within about 0.3 m of the camera and fills the frame (SWING_CAM follow 0.6): pull the arm back or follow less on the back swing. Roof vent hide camera is very tight.",
-        "GATE P3 polish: M18 hide-in-vent shot, camera right behind the rat, tail runs under the camera as a wide ringed dithered tube (m18_beat3_vent.png)."
+        "GATE P3 polish: M18 hide-in-vent shot, camera right behind the rat, tail runs under the camera as a wide ringed dithered tube (m18_beat3_vent.png).",
+        "P2-064 polish: rail slide side frames 3 and 4, the rail runs in front of the rat from that angle; non-close launcher sequences show the rat very small."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
