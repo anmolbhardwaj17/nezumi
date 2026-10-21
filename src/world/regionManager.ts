@@ -257,9 +257,9 @@ export class RegionManager {
     });
   }
 
-  /** The link taken from the anchor `via` of the current region, or undefined. */
-  linkVia(via: string): RegionLink | undefined {
-    return this.links().find((l) => l.via === via);
+  /** The link taken from the anchor `via` of the current region (the one to `to` when given), or undefined. */
+  linkVia(via: string, to?: string): RegionLink | undefined {
+    return this.links().find((l) => l.via === via && (to === undefined || l.to === to));
   }
 
   /**

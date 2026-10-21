@@ -1226,6 +1226,8 @@ async function build(ctx: BuildContext, _variant: RegionVariant): Promise<BuiltR
       { to: 'back_alley', via: 'back_exit' },
     ],
     linkRadius: { entrance: 0.5, back_exit: 0.45 },
+    // P3-035: the rival rats' nav grid (M20's ambush in the staff corridor, the thief's way through the hall).
+    ratNav: { min: [0.25, 0.25], max: [19.8, 11.8] },
     poles: PACHINKO_POLES,
     balanceLines: PACHINKO_BALANCE,
     practicals,

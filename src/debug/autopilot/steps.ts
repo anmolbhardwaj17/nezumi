@@ -1,5 +1,5 @@
 import type { AiState } from '../../actors/ai/brain';
-import type { CutsceneStill, MoveMode, Step, Target, World } from './types';
+import type { ChaseStill, CutsceneStill, MoveMode, Step, Target, World } from './types';
 
 /** Solution script DSL (VERIFY.md). Steps are plain data; `runner.ts` plays them through the real input actions. */
 
@@ -113,7 +113,15 @@ export const hideUntil = (spot: string, until: (w: World) => boolean, o: { at?: 
  * telegraphed strike, lunge in the window after the roll, bite an open rat) until every rival is beaten. It plays at time
  * scale 1 (a dodge is timed to a tenth of a second). Fails when Haru is knocked out or after `timeout` sim seconds (default 60).
  */
-export const fight = (o: { timeout?: number } = {}): Step => ({ kind: 'fight', ...o });
+export const fight = (o: { timeout?: number; until?: (w: World) => boolean; arena?: { min: [number, number]; max: [number, number] } } = {}): Step => ({ kind: 'fight', ...o });
+
+/**
+ * P3-035: follows the Dobu-kai thief `id` on his run (`chaseBot.ts`: the way he went from the read only rivals snapshot, a
+ * sprint, a run round sharp corners) until he reached his goal or is gone (out of a door, into a drain). Fails after `timeout`
+ * sim seconds (default 60) or when the mission restarts (he got away). `shots`: a still once the thief's arc on his run passes
+ * `at` m, or he is inside `box` (x0, z0, x1, z1), with the follow camera behind Haru and the thief ahead within 3 m.
+ */
+export const chase = (id: string, o: { timeout?: number; shots?: ChaseStill[] } = {}): Step => ({ kind: 'chase', id, ...o });
 
 // ---- Read only predicates for `waitUntil` (a bot may look at the guards, as a player does) ----------------------------------
 

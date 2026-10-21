@@ -53,8 +53,15 @@ export interface RivalSpec {
   hold?: number;
   /** P3-015: tails Haru from the start, keeping `keep` m behind him on his trail (default seeded in 3.5 to 4.5 m). */
   tail?: { keep?: number };
-  /** P3-015: the thief's scripted run (starts at once from the first point; `aware` and `tail` are ignored). */
-  run?: { points: readonly RoutePoint[] };
+  /**
+   * P3-015: the thief's scripted run (starts at once from the first point; `aware` and `tail` are ignored). P3-035: `wait`
+   * s standing at the first point before he sets off (a restart's breath), and `from`: he starts there instead and the rival
+   * system puts a nav grid path from it (through `via`, M20's dropped capsule) to the first point in front of the route (M20's
+   * grab, wherever Haru stood).
+   */
+  run?: { points: readonly RoutePoint[]; wait?: number; from?: Vec3Tuple; via?: readonly Vec3Tuple[] };
+  /** P3-035: a bite or lunge only staggers him while he runs (M20's thief must get away: he is never beaten in the chase). */
+  tough?: boolean;
   /** P3-015: a prop in the mouth (the thief's stolen capsule), in place of the look's mouth item. */
   carry?: 'capsule';
 }
@@ -128,6 +135,18 @@ const LOOKS: Record<RivalKind, { look: Partial<RatParams>; wear: ReadonlyArray<r
   grunt: { look: { ...RAT_VARIANTS.dobu }, wear: [['neck', 'silverChain'], ['head', 'bandana']] },
   thief: { look: { ...RAT_VARIANTS.dobu, id: 'dobu_thief', fur: 0x6f6152, belly: 0x9a8b78, build: 0.84, scale: 1.16, earDamage: 0.2, scar: false, seed: 71 }, wear: [['mouth', 'toothpick']] },
 };
+
+/**
+ * P3-035: a rival's drawn rat (its kind's look and wear, the carried prop in the mouth). Missions build one ahead in a region's
+ * arrival (`MissionScript.arrivalFor`), so the shape's meshing and the programs are ready before the rats step out.
+ */
+export function rivalModel(kind: RivalKind, carry?: RivalSpec['carry']): RatModel {
+  const L = LOOKS[kind];
+  const model = new RatModel({ ...L.look });
+  for (const [slot, id] of L.wear) model.setCosmetic(slot, COSMETIC_MAKERS[id]());
+  if (carry) model.setCosmetic('mouth', COSMETIC_MAKERS[carry]());
+  return model;
+}
 
 const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)), Number((v[1] ?? 0).toFixed(3)), Number((v[2] ?? 0).toFixed(3))];
 const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -229,16 +248,14 @@ export class RivalRat implements FightTarget {
     private readonly env: RivalEnv,
   ) {
     this.ratKind = spec.kind ?? 'grunt';
-    const L = LOOKS[this.ratKind];
-    this.model = new RatModel({ ...L.look });
-    for (const [slot, id] of L.wear) this.model.setCosmetic(slot, COSMETIC_MAKERS[id]());
-    if (spec.carry) this.model.setCosmetic('mouth', COSMETIC_MAKERS[spec.carry]());
+    this.model = rivalModel(this.ratKind, spec.carry);
     // A tailing rat keeps its own gap (seeded in the range when the spec does not say).
     const k = DOBU.tail.keep;
     let hk = 0;
     for (let i = 0; i < spec.id.length; i++) hk = (hk * 31 + spec.id.charCodeAt(i)) >>> 0;
     this.tailKeep = spec.tail?.keep ?? k[0] + (k[1] - k[0]) * ((hk % 1000) / 999);
     this.run = spec.run ? new ThiefRun(spec.run.points) : null;
+    if (this.run && spec.run?.wait) this.run.hold = spec.run.wait;
     this.anim = new RatAnimator(this.model, 11 + (spec.id.length % 7));
     this.anim.clipClock = 'step';
     this.model.tailCollide = makeTailCollide(env.physics);
@@ -312,6 +329,14 @@ export class RivalRat implements FightTarget {
   takeHit(h: FightHit): boolean {
     if (!this.alive()) return false;
     this.holdT = 0;
+    if (this.mode === 'run' && this.run && this.spec.tough) {
+      // P3-035: a tough thief staggers and runs on, unhurt (M20: he must get away).
+      this.hits++;
+      this.run.hold = Math.max(this.run.hold, h.stagger);
+      this.anim.clips.play('stagger');
+      this.bark('hurt');
+      return true;
+    }
     const ev: BrainEvent[] = [];
     this.brain.takeHit(h.n, h.stagger, ev);
     this.hits++;
@@ -732,6 +757,32 @@ export class RivalRat implements FightTarget {
     if (!this.chaseOpen) return;
     this.chaseOpen = false;
     this.env.bus.emit('chase:end', { id: this.chaseId, outcome });
+  }
+
+  /**
+   * P3-035: what it carries in the mouth now (M20's thief picks the dropped capsule up off the floor); null puts its look's own
+   * mouth item back (the thief's toothpick).
+   */
+  setCarry(carry: RivalSpec['carry'] | null): void {
+    const own = LOOKS[this.ratKind].wear.find(([slot]) => slot === 'mouth')?.[1];
+    const id = carry ?? own;
+    this.model.setCosmetic('mouth', id ? COSMETIC_MAKERS[id]() : null);
+  }
+
+  /**
+   * P3-035: called off (M20: "Run, boys, run!" once the thief has the capsule): it stops fighting and runs off unhurt, gone
+   * after `flee.gone` s like a beaten rat. A thief on his run, a fleeing or gone rat is left as it is.
+   */
+  runOff(reason = 'called_off'): void {
+    if (this.mode === 'run' || this.mode === 'flee' || this.mode === 'gone') return;
+    const ev: BrainEvent[] = [];
+    this.brain.runOff(ev);
+    if (this.telegraph) this.anim.clips.stop(this.telegraph);
+    this.telegraph = null;
+    this.holdT = 0;
+    this.fleeTo = null;
+    this.path = null;
+    this.setMode('flee', reason);
   }
 
   /** The fight is over for the foe (knocked out): calm down and go home. */

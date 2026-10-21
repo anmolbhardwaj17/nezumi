@@ -43,6 +43,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - player.surface stays 'concrete' (0.8 loud) until the first footstep: sample surfaceBelow before the first noise of a fresh spawn.
 - P3-037: attack needs a fight target within 2 m or an open fight id. Open-floor combat tests must place a target or set ctx.fightOn.
 - region('gadget') names the slot gadget (not equipped); aim is {kind, id}. Stage the Thread-Line with region('gadget', {owned: ['thread_line'], equipped: 'thread_line'}) and clear it in finally.
+- Haru cannot bite or lunge with anything in his mouth (canBite needs carried === null): a fight mission that starts with a carry must drop it first. (P3-035)
+- Walking against the heavy rain alley flood makes almost no headway; sprint upstream. (P3-035)
 
 ## Physics and Rapier
 - `await initRapier()` before any world, also in vitest (`beforeAll`); scene queries return null until `world.step()` ran once after adding colliders (`addStatics` primes it, P2-155). Step order: controller.step (queues), physics.step, then read. `setFeet` calls `propagateModifiedBodyPositionsToColliders()` so respawned runs are bit exact. vitest hides console.log: throw an Error with the data.
@@ -58,6 +60,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - A "default" entry in BuiltRegion.cameraPoses makes the region load with a manual camera (no follow camera; debug.setCamera with a pose object is ignored). Name other poses anything else.
 - Tunnel framing only kicks in under 0.28 m of ceiling over the pivot; a taller duct puts rim and fill lights on its roof as a hot spot. Build ducts 0.26 m tall and give them `tubeAt`.
 - The hub talk camera keeps 0.1 m from colliders (cameraProbe clearance). Trims like the hatch frame have no collider; at 3 cm the briefing camera stood inside the frame.
+- The follow camera does not swing behind a running rat by itself; bots must turn it with look (the chase step does). (P3-035)
 
 ## Rendering and lights
 - Tone mapping/post: three tone maps only to screen; post uses `ToneMappingEffect`. Bloom (`post.ts BLOOM_*`): night threshold 1.05; signs at emissive 2 to 5 bloom, big emissives stay under 1.0 at night. Programs compiled ahead must match the live target (Low: `screenAlikeTarget()`). (detail: knowledge_archive.md render-tone-post)
@@ -114,6 +117,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - move_course is capped at 12 lamps (move_course.test.ts). The sparring corner has none of its own and is lit by the south lamp at (3.4, -4.6).
 - Back alley Chapter 2 (P3-029): route C (M18) is AC4 > hook_ac_s (pump 2 s, jump at the far peak) > AC5 > laundry_zip > crates. M16 content builds only at dusk present (m16). The van is its own group (it turns: never a bake occluder). After moving alley geometry, rebake night AND dusk.
 - Gadoshita (P3-026): routes are ROUTES in layout.ts. A: crate stair (five 0.31 m columns) > lantern_wire (cloth) > noren_rod (wood) > counter. B: pillar_conduit > steel_girder (metal) > deck A > sprint jump into lantern_cord > pump 2 s > release at the forward peak, lands about 2.1 m past the pivot on the counter. Two balance lines meeting end to end hand over with no platform between them.
+- travel(via, to): the alley drain_entrance leads to both den and storm_drains; the LinkSpot `to` picks one. (P3-035)
 
 ## Humans, AI and stealth
 - Human rig: humans face +z; leg 0.805 m, IK clamps silently (`ankleOf`, `wristOf`). The animator reuses one pose object: never `+=`. `loft` levels strictly monotone in y. Triangle budget 25k is tight (officer 24.7k, sweeper 24.8k): hat wearers `hair({n: 24})`, check human_lab. `headScale`/`stoop` change height (tests 1.70 / 1.78 m within 1.2 cm). A transparent additive group in a SkinnedMesh draws in shadow: own mesh, castShadow false. (detail: knowledge_archive.md ai-human-rig)
@@ -218,6 +222,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - A cutscene shot with lines fails the still check when the player rat's box touches the subtitle box: keep Haru 0.5 m or more from the camera, or out of frame. liftOverSubtitle also tips the view and pushes other faces out the top. (P3-032)
 - In a scenario, turning the camera by cameraYaw can face the rat instead of what is ahead of it; walk the rat toward the target so the follow camera frames it. (P3-033)
 - verify mission checkpoint stills are taken up to 2 s after the event: a bot should stand still about 2.5 s after a checkpoint. (P3-034)
+- At 2 to 5 m the HUD eye and the objective marker cover a rival rat; zoom into the shot before calling a rival invisible. Mission markers on rivals sit at pos + 0.35 m. (P3-035)
+- Out of stamina, Haru keeps a gap of about 5 m behind the thief, so chase stills need near 5.5 m. (P3-035)
 
 ## Assets and ingest
 - After `assets.mjs add` run `npm run assets:sync` and commit `src/assets/ids.generated.ts` (else `placeholders.test.ts` fails). shoot/verify serve `public/` before `dist/`; no code in public/. Key art and backdrops ingest lanczos3 2560 wide, WebP q94; `ingest.mjs --reprocess --id <id>`. Art bench: `region('artBench', {id, view, look})`. (detail: knowledge_archive.md assets-ingest)

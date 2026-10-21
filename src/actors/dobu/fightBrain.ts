@@ -215,6 +215,17 @@ export class FightBrain {
     return true;
   }
 
+  /**
+   * P3-035: called off (M20's grunts run when the thief has the capsule): the act in hand is cut, the token goes back and it
+   * runs off like a beaten rat, but unhurt (no `beaten` event: it was not beaten).
+   */
+  runOff(events: BrainEvent[] = []): void {
+    if (!this.alive || this.phase === 'flee') return;
+    this.group.release(this.id);
+    this.attack = null;
+    this.go('flee', events);
+  }
+
   /** One sim step. */
   step(dt: number, inp: BrainInput): { intent: BrainIntent; events: BrainEvent[] } {
     const events: BrainEvent[] = this.forced.splice(0);

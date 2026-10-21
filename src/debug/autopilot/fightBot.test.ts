@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fightTick, type FightView, type RivalView } from './fightBot';
+import { arenaDodge, fightTick, type FightView, type RivalView } from './fightBot';
 
 const rat = (o: Partial<RivalView> & { pos: [number, number, number] }): RivalView => ({ id: 'g', alive: true, phase: 'circle', attack: null, strikeIn: null, dist: null, ...o });
 const view = (rivals: RivalView[], o: Partial<FightView> = {}): FightView => ({ pos: [0, 0, 0], yaw: 0, stamina: 1, act: 'none', sinceDodge: null, cameraYaw: 0, rivals, ...o });
@@ -40,5 +40,26 @@ describe('fight bot decisions (P3-014, input only)', () => {
     expect(side.why).toBe('face');
     expect(Math.hypot(side.move[0], side.move[1])).toBeLessThan(0.5);
     expect(fightTick(view([rat({ pos: [0, 0, 0.5] })]), new Set(), key).move).toEqual([0, 0]);
+  });
+});
+
+describe('fight bot in a cramped room (P3-035)', () => {
+  const arena = { min: [0, 0] as [number, number], max: [3, 2] as [number, number] };
+  const base = { pos: [1.5, 0, 1] as [number, number, number], yaw: 0, stamina: 1, act: 'none', sinceDodge: null, cameraYaw: 0, rivals: [] };
+
+  it('rolls straight back when there is room behind, sideways toward the open floor when a wall is behind', () => {
+    // Striker to the north (+z) in the middle of the room: straight back south stays inside.
+    expect(arenaDodge({ ...base, arena }, { id: 'g', pos: [1.5, 0, 1.5], alive: true, phase: 'windup', attack: 'bite', strikeIn: 0.05, dist: 0.5 })).toBe(null);
+    // Against the south wall (z 0.2): straight back would roll out; a side roll (along x) stays in.
+    const side = arenaDodge({ ...base, pos: [1.5, 0, 0.2], arena }, { id: 'g', pos: [1.5, 0, 0.7], alive: true, phase: 'windup', attack: 'bite', strikeIn: 0.05, dist: 0.5 });
+    expect(side).not.toBe(null);
+    expect(Math.abs(side?.[0] ?? 0)).toBeGreaterThan(0.6);
+  });
+
+  it('the tick presses the dodge with the side stick by a wall', () => {
+    const rat = { id: 'g', pos: [1.5, 0, 0.7] as [number, number, number], alive: true, phase: 'windup', attack: 'bite', strikeIn: 0.05, dist: 0.5 };
+    const p = fightTick({ ...base, pos: [1.5, 0, 0.2], arena, rivals: [rat] }, new Set(), (r) => r.id);
+    expect(p.dodge).toBe(true);
+    expect(Math.hypot(p.move[0], p.move[1])).toBeGreaterThan(0.9);
   });
 });

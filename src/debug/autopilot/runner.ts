@@ -3,6 +3,7 @@ import type { EscortInfo } from '../../actors/ai/escort';
 import type { CameraInfo } from '../../actors/ai/cctvCamera';
 import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } from '../../actors/player/movePresets';
 import { cookBot } from './cook';
+import { chaseStart, chaseTick } from './chaseBot';
 import { fightBot } from './fightBot';
 import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
@@ -254,7 +255,8 @@ export class Pilot {
         this.release();
         d.timeScale(1);
         try {
-          const r = await fightBot(d, { timeout: step.timeout ?? 60 }, frames, () => this.simNow());
+          const until = step.until;
+          const r = await fightBot(d, { timeout: step.timeout ?? 60, ...(until ? { stop: () => until(this.world) } : {}), ...(step.arena ? { arena: step.arena } : {}) }, frames, () => this.simNow());
           this.stepLog.push(`${this.simNow().toFixed(0)} fight ${r.ok ? 'won' : 'lost'} in ${r.sim.toFixed(1)} s (pips ${r.pips}/${r.max}, dodges ${r.dodges}, lunges ${r.lunges}, bites ${r.bites})`);
           if (!r.ok) throw new PilotFail(`fight: ${r.reason ?? 'not won'}; ${r.log.slice(-6).join(' | ')}`);
         } finally {
@@ -262,6 +264,8 @@ export class Pilot {
         }
         return;
       }
+      case 'chase':
+        return this.chase(step);
       case 'hookSwing':
         return this.hookSwing(step);
       case 'zipRide':
@@ -283,6 +287,77 @@ export class Pilot {
         this.d.input('move', [0, 0]);
         return;
       }
+    }
+  }
+
+  /**
+   * P3-035: follows a Dobu-kai thief on his run (`chaseBot.ts`), once a render frame when the page has a frame channel, at
+   * time scale 2 at most (a corner is a few tens of centimetres). Ends when he reached his goal or is gone.
+   */
+  private async chase(s: Extract<Step, { kind: 'chase' }>): Promise<void> {
+    const d = this.d;
+    const limit = this.simNow() + (s.timeout ?? 60);
+    const thief = (): RivalSnapshot['rats'][number] | null => (d.region('rivals') as RivalSnapshot | null)?.rats.find((r) => r.id === s.id) ?? null;
+    const mark = d.events().at(-1)?.t ?? -Infinity;
+    const region = d.state().region;
+    let i = -1;
+    const shot = new Set<string>();
+    if (this.lookSign === 0) {
+      // Which way a look input turns the camera (as `face` measures it).
+      const y0 = this.yaw();
+      d.input('look', [1, 0]);
+      await this.deps.sleep(150);
+      d.input('look', [0, 0]);
+      await this.deps.sleep(100);
+      this.lookSign = Math.sign(wrapAngle(this.yaw() - y0)) || 1;
+    }
+    d.timeScale(Math.min(2, this.scale));
+    try {
+      for (;;) {
+        await this.pause();
+        const th = thief();
+        const p = d.state().player;
+        if (!th || th.mode === 'gone' || !th.run || th.run.done || d.state().region !== region) break;
+        if (d.events().some((e) => e.t > mark && e.type === 'thief:goal' && (e.data as { id?: string } | undefined)?.id === s.id)) break;
+        if (this.simNow() > limit) throw new PilotFail(`still chasing ${s.id} after ${s.timeout ?? 60} s (${this.where()})`);
+        // A still once he is past `at` on his run and the follow camera has him ahead (near and in the middle of the view).
+        const ahead = (near = 4.2): boolean => {
+          if (!p) return false;
+          const yaw = this.yaw();
+          const to = Math.atan2(th.pos[0] - p.pos[0], th.pos[2] - p.pos[2]);
+          return Math.hypot(th.pos[0] - p.pos[0], th.pos[2] - p.pos[2]) < near && Math.abs(Math.atan2(Math.sin(to - yaw), Math.cos(to - yaw))) < 0.35;
+        };
+        const inBox = (b?: [number, number, number, number]): boolean => !b || (th.pos[0] >= b[0] && th.pos[0] <= b[2] && th.pos[2] >= b[1] && th.pos[2] <= b[3]);
+        const still = (s.shots ?? []).find((x) => !shot.has(x.name) && (th.run?.s ?? 0) >= (x.at ?? 0) && inBox(x.box) && ahead(x.near));
+
+        if (still) {
+          shot.add(still.name);
+          await this.shot(still.name);
+          d.timeScale(Math.min(2, this.scale));
+          continue;
+        }
+        if (p) {
+          const pts = th.run.points;
+          if (i < 0) i = chaseStart(pts, p.pos, th.run.s);
+          const t = chaseTick(pts, p.pos, i, p.mode === 'ground');
+          i = t.i;
+          const a = moveAxis(t.target[0] - p.pos[0], t.target[1] - p.pos[2], this.yaw());
+          d.input('move', [a[0] * t.k, a[1] * t.k]);
+          d.input('sprint', t.sprint);
+          d.input('jump', t.jump);
+          // The camera kept on him, as a player chasing turns it (the follow camera does not swing round by itself).
+          const off = wrapAngle(Math.atan2(th.pos[0] - p.pos[0], th.pos[2] - p.pos[2]) - this.yaw());
+          d.input('look', [Math.abs(off) > 0.08 ? this.lookSign * Math.max(-2.5, Math.min(2.5, off * 2.5)) : 0, 0]);
+        }
+        if (d.frames) await d.frames(1);
+        else await this.deps.sleep(TICK_MS);
+      }
+    } finally {
+      d.input('jump', false);
+      d.input('sprint', false);
+      d.input('move', [0, 0]);
+      d.input('look', [0, 0]);
+      d.timeScale(this.scale);
     }
   }
 

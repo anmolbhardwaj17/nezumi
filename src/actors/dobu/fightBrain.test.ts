@@ -169,3 +169,19 @@ describe('FightBrain (P3-014, GAME.md Dobu-kai rats)', () => {
     expect(b.phase).toBe('strike');
   });
 });
+
+describe('called off (P3-035)', () => {
+  it('a rat called off gives the token back and runs, unhurt and not beaten', () => {
+    const g = new FightGroup('m20');
+    const b = new FightBrain('g1', 'grunt', g);
+    b.force('bite');
+    expect(b.holdsToken).toBe(true);
+    const ev: BrainEvent[] = [];
+    b.runOff(ev);
+    expect(b.phase).toBe('flee');
+    expect(b.holdsToken).toBe(false);
+    expect(b.alive).toBe(true);
+    expect(ev.some((e) => e.kind === 'beaten')).toBe(false);
+    expect(b.step(DT, { dist: 0.5 }).intent).toMatchObject({ phase: 'flee', move: 'away' });
+  });
+});

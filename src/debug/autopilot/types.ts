@@ -118,9 +118,19 @@ export type Step =
   | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: CutsceneStill[] }
   | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }
   | { kind: 'wallKick'; toward: Target; from?: Target; press: number; top: number; drift?: [number, number]; timeout?: number }
-  | { kind: 'fight'; timeout?: number }
+  | { kind: 'fight'; timeout?: number; until?: (w: World) => boolean; arena?: { min: [number, number]; max: [number, number] } }
+  | { kind: 'chase'; id: string; timeout?: number; shots?: ChaseStill[] }
   | { kind: 'hookSwing'; hook: string; out: 'pump' | 'climb'; until?: (w: World) => boolean; pumpFor?: number; release?: 'back' | 'jump'; land: { x0: number; x1: number; z0: number; z1: number; y: number }; timeout?: number; shot?: string }
   | { kind: 'zipRide'; line: string; timeout?: number };
+
+/** P3-035: a still during a chase: once the thief's arc on his run passes `at` m, or he stands inside `box` (x0, z0, x1, z1). */
+export interface ChaseStill {
+  name: string;
+  at?: number;
+  box?: [number, number, number, number];
+  /** He is at most this far ahead (m, default 4.2). */
+  near?: number;
+}
 
 /**
  * A still while a cutscene plays: at `at` seconds of its clock, or (P2-035) `after` seconds into its shot `shot`; `wait` real

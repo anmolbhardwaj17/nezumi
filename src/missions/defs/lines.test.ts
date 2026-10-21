@@ -8,6 +8,7 @@ import m09Dialogue from '../../data/dialogue/M09.json';
 import m10Dialogue from '../../data/dialogue/M10.json';
 import m11Dialogue from '../../data/dialogue/M11.json';
 import m17Dialogue from '../../data/dialogue/M17.json';
+import m20Dialogue from '../../data/dialogue/M20.json';
 import type { MissionDef } from '../runtime/def';
 import { M01_MISSION } from './M01';
 import { M02_MISSION } from './M02';
@@ -18,6 +19,7 @@ import { M09_MISSION } from './M09';
 import { M10_MISSION } from './M10';
 import { M11_MISSION } from './M11';
 import { M17_MISSION } from './M17';
+import { M20_MISSION } from './M20';
 import { FINALE_ID as M05_FINALE } from '../m05/script';
 import { FINALE_ID as M07_FINALE } from '../m07/script';
 import { FINALE_ID as M09_FINALE, M09_COMPOSED } from '../m09/script';
@@ -58,6 +60,7 @@ const CASES: Array<[MissionDef, RawFile, string[]]> = [
   [M10_MISSION, m10Dialogue as RawFile, [M10_FINALE, M10_COMPOSED.go]],
   [M11_MISSION, m11Dialogue as RawFile, [M11_FINALE]],
   [M17_MISSION, m17Dialogue as RawFile, [M17_FINALE, M17_OPEN, M17_HINT]],
+  [M20_MISSION, m20Dialogue as RawFile, []],
 ];
 
 describe.each(CASES)('%s lines and objectives', (def, file, composed) => {
@@ -97,8 +100,8 @@ describe.each(CASES)('%s lines and objectives', (def, file, composed) => {
       }
     }
     expect(bad).toEqual([]);
-    // M07's lines name no move (its gnawing and the escort are told in the objective text): nothing to check there.
-    if (def.id !== 'M07') expect(checked).toBeGreaterThan(0);
+    // M07's and M20's lines name no move (M07's gnawing and escort, M20's fight and chase, are told in the objective text).
+    if (def.id !== 'M07' && def.id !== 'M20') expect(checked).toBeGreaterThan(0);
   });
 
   it(`${def.id}: instruction ids are real lines and name real objectives`, () => {

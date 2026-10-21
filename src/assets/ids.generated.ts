@@ -584,6 +584,7 @@ export const Sfx_IDS = [
   'sfx_stinger_win',
   'sfx_sweeper_machine_loop',
   'sfx_takoyaki_sizzle',
+  'sfx_thief_drain_dive',
   'sfx_thread_line_fire',
   'sfx_thread_line_whirr',
   'sfx_thread_line_zip',

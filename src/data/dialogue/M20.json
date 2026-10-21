@@ -21,7 +21,7 @@
     "M20_gonzo1": "event:cutscene_gonzo",
     "M20_gonzo2": "event:cutscene_gonzo_2",
     "M20_end": "end",
-    "M20_caught": "event:detected",
+    "M20_caught": "event:health_low",
     "M20_retry": "event:retry",
     "M20_idle": "idle:30",
     "M20_cut_dive": "event:cutscene_dive",
@@ -359,7 +359,7 @@
           "speaker": "ginko",
           "text": "Do not stay in the open. Get out of reach.",
           "emotion": "tense",
-          "trigger": "event:detected",
+          "trigger": "event:health_low",
           "voice": "vo_M20_230",
           "note": "sharp, low"
         }
@@ -437,7 +437,7 @@
       "speaker": "dobu_grunt",
       "text": "Nowhere to run!",
       "emotion": "angry",
-      "trigger": "event:ambush",
+      "trigger": "event:fight_open",
       "voice": "vo_bark_dobu_nowhere",
       "note": "rough, male, shouting"
     },
@@ -446,7 +446,7 @@
       "speaker": "dobu_grunt",
       "text": "Bite him!",
       "emotion": "angry",
-      "trigger": "event:fight_open",
+      "trigger": "event:combat_start",
       "voice": "vo_bark_dobu_bite",
       "note": "rough, female, shouting"
     },

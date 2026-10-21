@@ -245,7 +245,8 @@ export class RatGrid {
     return k * this.nx + i;
   }
 
-  private pointOf(c: number): Vec3Tuple {
+  /** The centre of cell `c` at its floor height. */
+  pointOf(c: number): Vec3Tuple {
     const i = c % this.nx;
     const k = (c - i) / this.nx;
     const [x, z] = this.center(i, k);

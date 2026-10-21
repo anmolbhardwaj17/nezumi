@@ -30,6 +30,7 @@ import { M11_MISSION } from '../defs/M11';
 import { M16_MISSION } from '../defs/M16';
 import { M17_MISSION } from '../defs/M17';
 import { M18_MISSION } from '../defs/M18';
+import { M20_MISSION } from '../defs/M20';
 import type { MissionDef } from '../runtime/def';
 import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
 import { DAIS_JUMP } from './M01.solution';
@@ -265,6 +266,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // At its east end between the hatch ladder's rails: up the ladder, east along the grating under the hatch ladder's rungs.
     cheese_hatch: { region: 'shotengai', start: 'e_ladder', steps: () => [...ladderUp(), goto([37.5, LANE_Z], { tol: 0.1, timeout: 40 }), onto(at(M18_MISSION, 'cheese_hatch'), 8)] },
   },
+  M20: {
+    // In island B's service gap east of the chimney: the west aisle from the entrance, into the gap's west end, along it.
+    cheese_gap_b: { region: 'pachinko', start: 'entrance', steps: () => [goto([1.0, 1.0], { tol: 0.12, timeout: 20 }), goto([1.0, 4.0], { tol: 0.1, timeout: 20 }), goto([1.0, 7.95], { tol: 0.1, timeout: 20 }), goto([1.95, 8.0], { tol: 0.06, timeout: 10 }), onto(at(M20_MISSION, 'cheese_gap_b'))] },
+    // On the carton stack in the staff corridor: route A's drop off the rack (under the cable line's end) onto it.
+    cheese_stack: { region: 'pachinko', start: 'a_rack', steps: () => [sneak(true), retry([goto([15.37, 5.98], { tol: 0.06, timeout: 8 }), waitUntil('on the stack', onStack, { timeout: 3 })], onStack, { tries: 2 }), onto(at(M20_MISSION, 'cheese_stack'), 8), sneak(false)] },
+    // Behind the trash bags' west end by the alley's north wall (after the dive, on the way to the drain), from cp_alley.
+    cheese_trash: { region: 'back_alley', start: 'arcade_back', steps: () => [goto([8.6, -0.45], { tol: 0.1, timeout: 30 }), onto(at(M20_MISSION, 'cheese_trash'), 10)] },
+  },
   M10: {
     // On Denki's bench: from Tetsu's mat (the start), M01's bench hop.
     cheese_bench: { region: 'den', start: 'tetsu_mat', steps: () => [...benchUp(), onto(at(M10_MISSION, 'cheese_bench'), 6)] },
@@ -287,7 +296,10 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
   },
 };
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION];
+/** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
+const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
+
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' } };
 

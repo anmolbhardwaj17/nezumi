@@ -208,6 +208,10 @@ export const PACHINKO_ANCHORS: Record<string, Anchor> = {
   m11_room_door: A(16.15, 0, 9.85, -HALF_PI),
   /** On the corridor floor between the staff room door and the back exit, past the camera's eye (its `passed` zone). */
   m11_cam_pass: A(14.95, 0, 11.0, 0),
+  // M20 (P3-035): the chase's restart (on the corridor floor north of the carton stack, facing south to the staff door, the
+  // thief ahead of him), and the corridor's middle (the ambush beat's marker).
+  m20_chase: A(14.9, 0, 7.7, Math.PI, 0.2),
+  m20_corridor: A(14.9, 0, 8.4, 0, 0.2),
 };
 
 /**

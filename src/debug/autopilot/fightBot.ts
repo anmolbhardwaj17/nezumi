@@ -28,6 +28,11 @@ export interface FightView {
   sinceDodge: number | null;
   cameraYaw: number;
   rivals: readonly RivalView[];
+  /**
+   * P3-035: the open floor of a cramped fight (x, z corners; M20's staff room): a dodge that would roll into a wall or a corner
+   * goes sideways instead, toward the open floor. Left out: an open arena, dodges straight back.
+   */
+  arena?: { min: [number, number]; max: [number, number] };
 }
 
 export interface FightPress {
@@ -59,6 +64,8 @@ export function fightTick(v: FightView, dodged: ReadonlySet<string>, windupKey: 
   const t = threats[0];
   if (t && v.act === 'none' && (t.strikeIn ?? 9) <= (t.attack === 'lunge' ? DODGE_LEAD.lunge : DODGE_LEAD.bite) && v.stamina > 0.01) {
     const facing = Math.abs(off(t)) < 0.6;
+    const side = v.arena ? arenaDodge(v, t) : null;
+    if (side) return { move: moveAxis(side[0], side[1], v.cameraYaw), dodge: true, attack: false, about: windupKey(t), why: `dodge ${t.attack} of ${t.id} sideways (a wall behind)` };
     const away = facing ? ([0, 0] as [number, number]) : moveAxis(v.pos[0] - t.pos[0], v.pos[2] - t.pos[2], v.cameraYaw);
     return { move: away, dodge: true, attack: false, about: windupKey(t), why: `dodge ${t.attack} of ${t.id}` };
   }
@@ -93,9 +100,48 @@ export function fightTick(v: FightView, dodged: ReadonlySet<string>, windupKey: 
   return { ...none, about: target.id, why: 'wait' };
 }
 
+/** How far (m) a dodge rolls, for the arena check (the roll plus the body). */
+const DODGE_ROOM = 0.75;
+
+/**
+ * P3-035: a dodge that keeps to the arena: null when rolling straight away from the striker stays inside it (the usual
+ * dodge), else the open direction (x, z) nearest to straight away: square to the strike first, then 45 degrees off it.
+ */
+export function arenaDodge(v: FightView, t: RivalView): [number, number] | null {
+  const a = v.arena;
+  if (!a) return null;
+  const inside = (dx: number, dz: number): boolean => {
+    const x = v.pos[0] + dx * DODGE_ROOM;
+    const z = v.pos[2] + dz * DODGE_ROOM;
+    return x >= a.min[0] && x <= a.max[0] && z >= a.min[1] && z <= a.max[1];
+  };
+  const away = Math.atan2(v.pos[0] - t.pos[0], v.pos[2] - t.pos[2]);
+  if (inside(Math.sin(away), Math.cos(away))) return null;
+  // Toward the open floor's middle breaks the tie between the two sides.
+  const cx = (a.min[0] + a.max[0]) / 2 - v.pos[0];
+  const cz = (a.min[1] + a.max[1]) / 2 - v.pos[2];
+  let best: [number, number] | null = null;
+  let bd = -Infinity;
+  for (const da of [Math.PI / 2, -Math.PI / 2, Math.PI / 4, -Math.PI / 4, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
+    const dx = Math.sin(away + da);
+    const dz = Math.cos(away + da);
+    if (!inside(dx, dz)) continue;
+    const score = Math.cos(da) * 2 + dx * cx + dz * cz;
+    if (score > bd) {
+      bd = score;
+      best = [dx, dz];
+    }
+  }
+  return best;
+}
+
 export interface FightBotOptions {
   /** Sim seconds before it gives up (default 60). */
   timeout?: number;
+  /** P3-035: ends the fight early, as won (M20: the thief grabbed the capsule and the grunts ran). */
+  stop?: () => boolean;
+  /** P3-035: the open floor of a cramped fight (`FightView.arena`). */
+  arena?: { min: [number, number]; max: [number, number] };
 }
 
 export interface FightBotResult {
@@ -151,6 +197,11 @@ export async function fightBot(d: AutopilotDebug, opts: FightBotOptions, frames:
         note('every rival beaten');
         break;
       }
+      if (opts.stop?.()) {
+        out.ok = true;
+        note('stopped');
+        break;
+      }
       if (p?.knockedOut) {
         out.reason = 'Haru was knocked out';
         break;
@@ -167,7 +218,7 @@ export async function fightBot(d: AutopilotDebug, opts: FightBotOptions, frames:
       const yaw = d.region('cameraYaw');
       const c = p?.combat;
       if (p && c) {
-        const press = fightTick({ pos: p.pos, yaw: p.yaw ?? 0, stamina: p.stamina ?? 1, act: c.act, sinceDodge: c.sinceDodge, cameraYaw: typeof yaw === 'number' ? yaw : 0, rivals: rats }, dodged, key);
+        const press = fightTick({ pos: p.pos, yaw: p.yaw ?? 0, stamina: p.stamina ?? 1, act: c.act, sinceDodge: c.sinceDodge, cameraYaw: typeof yaw === 'number' ? yaw : 0, rivals: rats, ...(opts.arena ? { arena: opts.arena } : {}) }, dodged, key);
         d.input('move', press.move);
         d.input('dodge', press.dodge);
         d.input('attack', press.attack);

@@ -13200,6 +13200,74 @@
     }
    ],
    "_note": "P3-034: M18 from cp_roof (the walkway ladder's foot). Input only: up the ladder's rail once the maintenance worker has left his west lamp walking east, out onto the walkway's middle line, still at x 30.0 in his way. Walking back west from his east lamp his headlamp comes onto the rat (angle off the beam's axis and distance quoted) and he sees it: suspicious, investigate or alert (ai:state quoted) or detected. Shots m18_worker_beam, m18_worker_seen."
+  },
+  {
+   "name": "m20_flee",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M20",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M20' && window.__nezumi.debug.state().region === 'pachinko' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__m20 = {case: 'flee'}"
+    },
+    {
+     "script": "harness/verify/scripts/m20_chase.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-035: M20 from cp_ambush. Input only: into the staff corridor (the grunts step out, the capsule falls from his mouth), then a sprint back out the staff door into the hall with no dodge or attack: the grab still comes (thief_grab, why fled) and the chase objective starts with the thief on his run. Shots m20_flee_ambush, m20_flee_chase."
+  },
+  {
+   "name": "m20_lost_him",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M20",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M20' && window.__nezumi.debug.state().region === 'pachinko' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__m20 = {case: 'lost'}"
+    },
+    {
+     "script": "harness/verify/scripts/m20_chase.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-035: M20 from cp_chase. Haru stands still: the thief gets away (thief:lost), Haru's 'Where did he go?' (M20_152), the caught flow with the toast 'Lost him', back at cp_chase on the chase objective by its anchor with the thief there again. metrics.lostAfter. Shots m20_lost_far, m20_lost_back."
   }
  ]
 }

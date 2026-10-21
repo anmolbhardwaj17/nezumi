@@ -8,9 +8,9 @@ import { installOccluderDither } from '../../render/occluderDither';
 import { RatGrid } from '../../world/nav/ratGrid';
 import type { BalanceLine } from '../../systems/balance';
 import { ESCORT, Trail, type LeaderFrame } from '../ai/follower';
-import { DOBU_TRAIL_RULES } from './chase';
+import { DOBU_TRAIL_RULES, type RoutePoint } from './chase';
 import { FightGroup } from './fightBrain';
-import { RivalRat, type FoeView, type RivalInfo, type RivalSpec } from './rival';
+import { DOBU_RULES, RivalRat, type FoeView, type RivalInfo, type RivalSpec } from './rival';
 import { DOBU } from './tuning';
 
 /**
@@ -112,7 +112,16 @@ export class RivalSystem {
       this.remove(spec.id);
       this.ensureGrid(spec.at);
       const g = this.groupOf(spec.group ?? 'dobu');
-      const rat = new RivalRat(spec, g.group, {
+      // P3-035: a thief run that starts `from` somewhere else: the grid's way from there to the route's first point first.
+      const run = spec.run;
+      let full = spec;
+      if (run?.from && this.grid) {
+        const stops: Vec3Tuple[] = [run.from, ...(run.via ?? []), run.points[0]?.at ?? run.from];
+        const way: RoutePoint[] = [];
+        for (let k = 0; k < stops.length - 1; k++) way.push(...gridApproach(this.grid, stops[k] as Vec3Tuple, stops[k + 1] as Vec3Tuple));
+        full = { ...spec, run: { ...run, points: [...way, ...run.points] } };
+      }
+      const rat = new RivalRat(full, g.group, {
         bus: this.env.bus,
         physics: this.env.physics,
         scene: this.env.scene,
@@ -145,6 +154,19 @@ export class RivalSystem {
     for (const [gid, g] of this.groups) {
       if (g.fight && !this.rats.some((r) => r.group === g.group)) this.endFight(gid, g, 'abort');
     }
+  }
+
+  /** P3-035: these rats stop fighting and run off unhurt (M20: the thief has the capsule, "Run, boys, run!"). */
+  callOff(ids?: readonly string[]): void {
+    for (const r of this.rats) if (!ids || ids.includes(r.id)) r.runOff();
+  }
+
+  /** P3-035: a rat's mouth item now (M20's thief picks the capsule up off the floor); the new prop gets the camera dither too. */
+  setCarry(id: string, carry: RivalSpec['carry'] | null): void {
+    const r = this.get(id);
+    if (!r) return;
+    r.setCarry(carry);
+    installOccluderDither(r.object);
   }
 
   get(id: string): RivalRat | null {
@@ -266,4 +288,38 @@ export class RivalSystem {
     for (const [gid, g] of this.groups) this.endFight(gid, g, 'abort');
     this.groups.clear();
   }
+}
+
+/**
+ * P3-035: a thief's way on the nav grid from `from` (snapped to the nearest cell with room, within 0.6 m) to `to`, as route
+ * points (`to` itself left out): the grid path pulled straight where a Dobu-kai body walks a clear line (`lineClear`), a hop
+ * or a drop where the floor steps. With no cell near `from`, or no way, it is just the snapped start (a straight run on).
+ */
+export function gridApproach(grid: RatGrid, from: Vec3Tuple, to: Vec3Tuple): RoutePoint[] {
+  const c = grid.nearest(from[0], from[2], 0.6, from[1]);
+  if (c < 0) return [];
+  const start = grid.pointOf(c);
+  const path = grid.findPath(start, to, DOBU_RULES);
+  const pts: Vec3Tuple[] = [start, ...(path.found ? path.points.slice(0, -1) : [])];
+  const out: RoutePoint[] = [{ at: start }];
+  let i = 0;
+  while (i < pts.length - 1) {
+    let j = i + 1;
+    // The farthest point a clear straight line reaches (the floor steps at most a walk step on the way).
+    for (let k = pts.length - 1; k > i + 1; k--) {
+      if (grid.lineClear(pts[i] as Vec3Tuple, pts[k] as Vec3Tuple, DOBU.move.step)) {
+        j = k;
+        break;
+      }
+    }
+    const a = pts[i] as Vec3Tuple;
+    const b = pts[j] as Vec3Tuple;
+    const dy = b[1] - a[1];
+    out.push(Math.abs(dy) > DOBU.move.step ? { at: b, move: dy > 0 ? 'hop' : 'drop' } : { at: b });
+    i = j;
+  }
+  // The last leg on to `to` (the route's first point) must clear too; a step there is a hop or a drop.
+  const last = out[out.length - 1]?.at ?? start;
+  if (Math.hypot(last[0] - to[0], last[2] - to[2]) < 0.05) out.pop();
+  return out;
 }

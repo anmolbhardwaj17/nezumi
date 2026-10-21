@@ -10,6 +10,7 @@ import m11File from '../data/dialogue/M11.json';
 import m16File from '../data/dialogue/M16.json';
 import m17File from '../data/dialogue/M17.json';
 import m18File from '../data/dialogue/M18.json';
+import m20File from '../data/dialogue/M20.json';
 import ch1File from '../data/dialogue/CH1.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
@@ -26,7 +27,7 @@ const saveWith = (done: string[], last: string | null = null): SaveData => {
 const built = (id: string): boolean => getMissionDef(id) !== undefined;
 const info = (id: string): { firstObjective: string | null; built: boolean; ginkoLine: string | null } => {
   const def = getMissionDef(id);
-  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : id === 'M05' ? m05File : id === 'M07' ? m07File : id === 'M09' ? m09File : id === 'M10' ? m10File : id === 'M11' ? m11File : id === 'M16' ? m16File : id === 'M17' ? m17File : id === 'M18' ? m18File : null;
+  const file = id === 'M02' ? m02File : id === 'M04' ? m04File : id === 'M05' ? m05File : id === 'M07' ? m07File : id === 'M09' ? m09File : id === 'M10' ? m10File : id === 'M11' ? m11File : id === 'M16' ? m16File : id === 'M17' ? m17File : id === 'M18' ? m18File : id === 'M20' ? m20File : null;
   return { firstObjective: def?.objectives[0]?.text ?? null, built: def !== undefined, ginkoLine: firstGinkoLine(file) };
 };
 
@@ -108,9 +109,12 @@ describe('den hub rules', () => {
     // The one after M17 is M18 (built since P3-034): its first objective and Ginko's first line from M18.json.
     const l = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17']), info);
     expect(l).toMatchObject({ id: 'M18', built: true, firstObjective: getMissionDef('M18')?.objectives[0]?.text, ginko: 'Zip lines for going fast. Hooks for going up. Test it on the laundry line.' });
-    // The one after M18 is not built yet: no objective, Start says coming soon.
-    const j = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18']), info);
-    expect(j.id).not.toBe('M18');
+    // The one after M18 is M20 (built since P3-035): its first objective and Ginko's first line from M20.json.
+    const m = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18']), info);
+    expect(m).toMatchObject({ id: 'M20', built: true, firstObjective: getMissionDef('M20')?.objectives[0]?.text, ginko: 'A routine drop at the Golden Dragon. Same route as before.' });
+    // The one after M20 is not built yet: no objective, Start says coming soon.
+    const j = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20']), info);
+    expect(j.id).not.toBe('M20');
     expect(j).toMatchObject({ built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T06:59:04.318Z",
+  "updated": "2026-10-21T08:20:48.061Z",
   "phases": [
     {
       "id": "P0",
@@ -1232,7 +1232,8 @@
         "From P3-032 verifier: m16_cut_s4_choose and s5_count shot names do not match their lines (rename in M16_flood.json and the solution stills). Tetsu is small in the s1 wide shot.",
         "From P3-033 verifier: Dobu-kai rivals read small and dark beyond about 2 m at night (m17_beat1_tail, m17_beat5_ambush): a rim light or fur lift for rivals. Lantern line rope reads as a pale cone under Haru (m17_beat2_line). beat4_stall shot does not show the grill clearly.",
         "From P3-045: each pup 'behind' squeak is emitted twice in one step (two escort:squeak events from pupEscort/pupLine, likely a doubled sound). M17's workaround (tail_lost lines fired with beat 3) can now be removed.",
-        "From P3-034: a glint or art for the small M18 roof parts. Let the hide prompt through during a story line when a guard is within a few metres (Ginko's vent line holds it about 3 s)."
+        "From P3-034: a glint or art for the small M18 roof parts. Let the hide prompt through during a story line when a guard is within a few metres (Ginko's vent line holds it about 3 s).",
+        "From P3-035: the M20 staff-room fight happens in a dim room and the grunts read small; add light there. rival_chase.js keeps its own copy of the chase bot (autopilot chaseBot.ts is the new one): remove the copy."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9148,14 +9149,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
         "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end).",
         "From P3-023: M18 needs Thread-Line hooks to reach roof_part_a/b/c on the shotengai roof walkway, and a navmesh on the walkway for the maintenance worker lane roof_lane_*.",
         "From P3-017: place hooks and zipLines (BuiltRegion.hooks, zipLines) with drawn:false where the region draws its own lines. Hook swings need pumping to cross gaps (no-input swing from a deck is about 30 deg).",
         "From P3-012: place the maintenance worker on the M18 roof walkway with route work: 'lamp' and at per roof lamp; no stealth-lab scenario shows him in game yet, so M18's scenario is his first in-game check.",
-        "From P3-018: M18's parts (spring, LED bead, wire coil) are credited by missions.json reward.parts; the M18 script must not credit them again."
+        "From P3-018: M18's parts (spring, LED bead, wire coil) are credited by missions.json reward.parts; the M18 script must not credit them again.",
+        "attempt 1 failed: Verifier FAIL on 946957f1: M18_06_objective_complete.png fails lightcheck about 1 run in 5 (mean 0.062 to 0.087, 41 to 68% dark: camera faces the dark purple arcade wall during the roof hook swing, no floor). m18_beat3_led (0.07) and m18_beat3_coil (0.062) are borderline every run. Fix: warm fill near the part junction boxes and/or camera pitch that sees the walkway during walkway hook swings, or take the shot after release facing the open arcade; aim for mean 0.10 or more; run --mission M18 at least 5 times with no WARN or FAIL on those three shots. Also the m18_hook hint wraps badly: '...press [G]' then a new line starting '. Pump with the stick, jump at the top': reword so the key token does not split the sentence. All else passed: 5 runs 340 to 343 s, save ok, 34 M18_ lines, triggers, worker_sees, gadget events, shotengai/M04/M17 reruns ok, quick ok, 2821 tests. Polish: tight hide camera at the vent; beat3 swing shots never show the floor."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 290,
@@ -9188,8 +9190,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Plan refs: 'task #13' in the desc is P3-015 (thief run), 'task #34' is P3-036 (the finale cutscene).",
         "P3-004 events for M20: rain_heavy, parlor_quiet, ambush, fight_open, group_combat_hint, group_combat_hint_2, grunt_down, thief_grab, thief_taunt_2, chase_rows, chase_alley, thief_lost, thief_regained, thief_dive, five_hits, detected, retry. Barks: taunt, fight_hit, grunt_hurt, thief_taunt, thief_shove.",
@@ -9197,7 +9199,8 @@
         "From P3-015: the chase bot lives in harness/verify/scripts/rival_chase.js; move it to src/debug/autopilot for M20. Nav grid is one layer only."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 310
+      "order": 310,
+      "started": "2026-10-21T06:59:09.157Z"
     },
     {
       "id": "P3-036",
@@ -9222,7 +9225,8 @@
       "attempts": 0,
       "notes": [
         "P3-004: CH2_end.json (7 shots, shots 1-2 back_alley.drain_entrance, 3-7 storm_drains.entrance_grate, night rain, music mus_ch2_finale_sting). Dobu-kai and Gonzo appear only as action text (no rat variants yet); cutscene_* events tie M20_180..280 lines to shots. Chapter 3 card has no image; add keyart_chapter3 if it exists.",
-        "From P3-028: cast Gonzo with StagedGonzo or the cast gonzo variant at gonzo_rise (sit pose, rise 0 to 1) and use the water dive() and rise() for ripples; all 5 chamber shots of CH2_end have collider-free camera room (storm_drains.test.ts)."
+        "From P3-028: cast Gonzo with StagedGonzo or the cast gonzo variant at gonzo_rise (sit pose, rise 0 to 1) and use the water dive() and rise() for ripples; all 5 chamber shots of CH2_end have collider-free camera room (storm_drains.test.ts).",
+        "From P3-035: replace the M20 m20_end placeholder talk in storm_drains (the cutscene_* triggers in M20.json are its events)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 320

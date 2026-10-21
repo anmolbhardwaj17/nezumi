@@ -49,7 +49,8 @@ export interface MissionHost {
   anchor(name: string): Vec3Tuple | null;
   /** Walk-onto links of the current region with their positions. */
   links(): LinkSpot[];
-  travel(via: string): Promise<unknown>;
+  /** Walks the rat through the link at `via` (to `to` when that anchor leads to more than one region, P3-035). */
+  travel(via: string, to?: string): Promise<unknown>;
   addInteractable(i: Interactable): () => void;
   /** P2-172: hides a region interactable for this mission (`MissionDef.muteInteractables`); returns the remover. Optional so tests need none. */
   muteInteractable?(id: string): () => void;
@@ -79,6 +80,10 @@ export interface MissionHost {
   spawnRivals?(list: readonly RivalSpec[]): () => void;
   /** P3-033: read only snapshot of the rival rats (`MissionScriptHost.rivals`). */
   rivalInfo?(): RivalInfo[];
+  /** P3-035: rival rats stop fighting and run off (`MissionScriptHost.callOffRivals`). */
+  callOffRivals?(ids?: readonly string[]): void;
+  /** P3-035: a rival rat's mouth item (`MissionScriptHost.rivalCarry`). */
+  rivalCarry?(id: string, carry: 'capsule' | null): void;
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
   /** P2-030: mission gnawables and static colliders (`MissionScriptHost.addGnawable`, `addColliders`). */
@@ -836,6 +841,8 @@ export class MissionRuntime {
       pups: () => host.pupCounts?.() ?? null,
       spawnRivals: (list) => host.spawnRivals?.(list) ?? (() => undefined),
       rivals: () => host.rivalInfo?.() ?? [],
+      callOffRivals: (ids) => host.callOffRivals?.(ids),
+      rivalCarry: (id, carry) => host.rivalCarry?.(id, carry),
       setWater: (zone) => host.setWater?.(zone),
       removeWater: (id) => host.removeWater?.(id),
       setMarker: (pos) => {
@@ -1079,7 +1086,7 @@ export class MissionRuntime {
       this.travelling = true;
       this.emit('travel', { via: link.via, to: link.to });
       void this.deps.host
-        .travel(link.via)
+        .travel(link.via, link.to)
         .catch(() => null)
         .finally(() => {
           this.travelling = false;

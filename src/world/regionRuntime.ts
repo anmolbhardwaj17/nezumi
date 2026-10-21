@@ -546,9 +546,13 @@ export class RegionRuntime {
   /** Mission hook: adds loose props (carryable scraps) to the current region. Returns the remover (safe after the region changed). */
   addProps(specs: readonly PropSpec[]): () => void {
     const world = this.props;
+    const player = this.player;
     for (const spec of specs) world?.add(spec);
     return () => {
-      if (world && world === this.props) for (const spec of specs) world.remove(spec.id);
+      if (!world || world !== this.props) return;
+      // P3-035: one of them may be in the rat's mouth now (M20's capsule, picked up again off the floor): empty it first.
+      if (player && player === this.player && specs.some((s) => s.id === player.carriedId())) player.holdInMouth(null);
+      for (const spec of specs) world.remove(spec.id);
     };
   }
 
@@ -1348,6 +1352,16 @@ export class RegionRuntime {
     };
   }
 
+  /** P3-035 mission hook: these rival rats (every one without ids) stop fighting and run off unhurt (M20's grunts). */
+  callOffRivals(ids?: readonly string[]): void {
+    this.rivals?.callOff(ids);
+  }
+
+  /** P3-035 mission hook: a rival rat's mouth item now (M20's thief picks the dropped capsule up); null its own. */
+  rivalCarry(id: string, carry: 'capsule' | null): void {
+    this.rivals?.setCarry(id, carry);
+  }
+
   /** P3-014: HUD eyes for the rival rats (a guard-like state and fill per rat). */
   rivalEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'rat' }> {
     return this.rivals?.eyes() ?? [];
@@ -1983,9 +1997,10 @@ export class RegionRuntime {
    * out, build the target (a preloaded copy is reused), arrive on the target's matching anchor, fade in. Returns the region
    * it arrived in, or null when there is no such link, a transition is already running, or the trip was cut short.
    */
-  async travel(via: string, o: { style?: TripStyle; mode?: TripMode } = {}): Promise<TravelResult | null> {
+  async travel(via: string, o: { style?: TripStyle; mode?: TripMode; to?: string } = {}): Promise<TravelResult | null> {
     const from = this.regionId;
-    const link = this.manager.linkVia(via);
+    // P3-035: one anchor can lead to two regions (the alley's drain: the den, or the storm drains in M20): `to` picks one.
+    const link = this.manager.linkVia(via, o.to);
     if (!from || !link || this.travelling || !this.manager.has(link.to)) return null;
     const route = o.style === 'off' ? null : connectorFor(from, via);
     if (route && route.to.region === link.to && this.manager.has(route.def.id)) return this.connectorTrip(from, route, o.style ?? 'walk', o.mode);
