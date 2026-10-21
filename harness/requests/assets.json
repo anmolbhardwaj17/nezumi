@@ -10504,7 +10504,7 @@
       "id": "decal_kujo_van_logo",
       "kind": "decal",
       "intent": "Kujo Pest Control logo for the side of a white work van: a black rat silhouette in a red circle with a red diagonal bar across it, a thin black ring round it, no text, flat vector look, centred with an empty transparent margin",
-      "prompt": null,
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a pest control emblem to be painted on the side of a white work van: a black rat silhouette in profile, standing, centred inside a thick lantern red (#E2382B) circle, with a single red diagonal bar crossing the rat from upper left to lower right, and a thin black ring just outside the red circle. Flat vector-like shapes with slightly worn, chipped paint edges and faint grime, matte, only black and red, symbol only. Leave an empty transparent margin around the emblem. Transparent background PNG, isolated subject, no shadow on background, no text, no letters, no numbers, no watermark, square 1024x1024.",
       "generate": "square 1024x1024",
       "target": {
         "w": 512,
@@ -10523,9 +10523,10 @@
         "M16",
         "back_alley"
       ],
-      "priority": 2,
-      "batch": null,
-      "created": "2026-10-20T22:11:45.310Z"
+      "priority": 1,
+      "batch": "B-decals",
+      "created": "2026-10-20T22:11:45.310Z",
+      "promptAt": "2026-10-21T01:03:50.973Z"
     }
   ]
 }
