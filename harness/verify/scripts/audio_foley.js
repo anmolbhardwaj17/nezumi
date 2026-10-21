@@ -280,7 +280,18 @@ try {
   }
 
   // Cutscene: the rat stops under it (input muted) and makes no footstep while it plays.
+  // P3-047: the cutscene starts only after its lines load (async, several frames on a loaded machine). The rat must be
+  // standing still first, or its last plants while it slows from the walk above land in that gap, before the mute, and
+  // read as cutscene steps. Still: no new foot plant and under 2 mm of travel for 0.3 s of sim time.
   {
+    let still = null;
+    await S.until('the rat to stand still', () => {
+      D.input('move', [0, 0]);
+      const f = foley();
+      const p = player().pos;
+      if (!still || f.downs !== still.downs || Math.hypot(p[0] - still.p[0], p[2] - still.p[2]) > 0.002) still = { t: S.clock().t, downs: f.downs, p };
+      return S.clock().t - still.t >= 0.3;
+    }, 3);
     drain();
     if (D.ui('cutscene', { id: 'TEST_cut' }) !== true) return fail('ui(cutscene) refused TEST_cut');
     await S.until('the cutscene to start', () => D.state().cutscene !== undefined || foley().muted, 3);
