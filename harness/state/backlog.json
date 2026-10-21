@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T03:11:19.735Z",
+  "updated": "2026-10-21T03:21:49.575Z",
   "phases": [
     {
       "id": "P0",
@@ -1228,7 +1228,8 @@
         "From P3-029 verifier: back alley ba_m16_nest_4 does not frame the gas meters; the nest 3 beer crate reads as a cabinet (tilt or label it); nests are plain flat straw rings; ba_look_tv (night rain up-angle) is borderline dark. The hook swing lands tight against AC5's back wall edge.",
         "From P3-031 verifier: den floor under the drain trench reads murky green and dim (m16_beat4_den, M16_06_checkpoint). Pups look pale under dusk and den light.",
         "From P3-027 verifier: gadoshita counter fronts and charcoal box read as flat black slabs (gd_look_noren, gd_view_grill_smoke); right-hand deck and pillar run to pure black in gd_look_lane: a faint bounce fill. Street card past the west arch reads as a flat gradient looking west. Noren near the izakaya counter reads grey-lit.",
-        "From P3-032: the den's M01 sleeping pups have open eyes (PupGroup has no face rig; reuse CastPup's sleepy face). Optional sepia 'rain on water' memory still for M16_flood shot 3 needs a backdrop asset."
+        "From P3-032: the den's M01 sleeping pups have open eyes (PupGroup has no face rig; reuse CastPup's sleepy face). Optional sepia 'rain on water' memory still for M16_flood shot 3 needs a backdrop asset.",
+        "From P3-032 verifier: m16_cut_s4_choose and s5_count shot names do not match their lines (rename in M16_flood.json and the solution stills). Tetsu is small in the s1 wide shot."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9062,7 +9063,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Plan refs: 'task #18' in the desc is P3-020 (Chapter 2 dishes and pantry).",
@@ -9071,7 +9072,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 280,
-      "started": "2026-10-21T02:12:34.179Z"
+      "started": "2026-10-21T02:12:34.179Z",
+      "done": "2026-10-21T03:21:49.554Z",
+      "summary": "M16 ending: new last objective m16_flood, a 6-shot cutscene by Tetsu's mat (rescued pups as sleeping cast pups, the den sleepers hidden, flood story, Miso's onigiri); a lost pup is a per-run cutscene edit (M16_410, skips M16_390/400); CutsceneDef.hide, setCutsceneEdit. Verifier PASS on 77f9be3: --mission M16 3 in a row incl. the cutscene, 26 shots lightcheck OK, all 6 cut shots read (pups asleep, torn ear and haori in s3, subtitles off faces), m16_flood_skip asserts save has M16 done, scarf and onigiri_bite, lost-pup test, quick ok, 2764 tests.",
+      "commit": "77f9be3"
     },
     {
       "id": "P3-033",
@@ -9100,15 +9104,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P3-003 events for M17: train_window_first, train_warning, smoke_enter, heat_near, heat_hurt, yakitori_stall_near, combat_start, combat_telegraph, dodge_ok, bite_hit, lunge_hit, hurt_first, health_low, dobu_beaten, chicken_scrap_taken, tare_taken, charcoal_taken, recipe_tsukune, bandana_unlocked, dobu_blocked_gap, dobu_cornered. New bark speakers izakaya_cook and drunk.",
         "From P3-020: M17's def must list charcoal_bit as an on:'deliver' ingredient (credited to the pantry, no recipe yet).",
         "From P3-026: place the rivals and the delivery on gadoshita izakaya_counter; ratNav covers x 0.1 to 19; the bench salarymen are ambient (never catch)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 220
+      "order": 220,
+      "started": "2026-10-21T03:11:23.838Z"
     },
     {
       "id": "P3-034",
