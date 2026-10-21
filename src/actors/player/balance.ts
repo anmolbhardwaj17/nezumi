@@ -2,6 +2,7 @@ import type { Vec3Tuple } from '../../core/events';
 import { lineAt, lineLength, projectLine, type BalanceLine } from '../../systems/balance';
 import type { MoveStyle } from '../../systems/noise';
 import { MOVE } from './moveTuning';
+import { lineGust } from '../../systems/gusts';
 
 /**
  * The player's balance mode (P2-061, TECH.md "Traversal", Balance line). Pure: which line the rat snaps onto, and one
@@ -68,12 +69,15 @@ export interface BalanceState {
   t: number;
   /** The snap: the feet's offset from the line when it caught them (m, world), eased out. */
   snap: Vec3Tuple;
+  /** P4-005: the wind gust's tip meter (0..1; 1 throws the rat off downwind) and the gust's share of the lean (rad). */
+  gustTip: number;
+  gustLean: number;
 }
 
 export function newBalance(hit: BalanceHit, feet: Vec3Tuple, facing: number, line = hit.line): BalanceState {
   const at = lineAt(line, hit.s);
   const top = [at.pos[0], at.pos[1] + line.radius, at.pos[2]];
-  return { line, s: hit.s, v: 0, facing, across: 0, lean: 0, t: 0, snap: [feet[0] - (top[0] as number), feet[1] - (top[1] as number), feet[2] - (top[2] as number)] };
+  return { line, s: hit.s, v: 0, facing, across: 0, lean: 0, t: 0, snap: [feet[0] - (top[0] as number), feet[1] - (top[1] as number), feet[2] - (top[2] as number)], gustTip: 0, gustLean: 0 };
 }
 
 export interface BalanceInput {
@@ -84,6 +88,8 @@ export interface BalanceInput {
   style: MoveStyle;
   /** Carry and buff speed factor. */
   speedMul: number;
+  /** P4-005: a wind gust's push at the feet (m/s, world x z), or null. */
+  gust?: readonly [number, number] | null;
 }
 
 export interface BalanceStep {
@@ -93,6 +99,8 @@ export interface BalanceStep {
   end: boolean;
   /** Turn rate this step (rad/s). */
   turn: number;
+  /** P4-005: true on the step a wind gust throws the rat off (`off` is then the downwind side). */
+  gustThrown?: boolean;
 }
 
 /** Top speed along the line for a move style (m/s). */
@@ -161,10 +169,22 @@ export function stepBalance(st: BalanceState, inp: BalanceInput, dt: number): Ba
   const fwd = Math.cos(wrap(st.facing - at.heading)) >= 0 ? 1 : -1;
   const stickLeft = crossLeft * fwd;
   const wob = B.wobble * Math.sin(2 * Math.PI * B.wobbleHz * st.t) * (0.5 + 0.5 * Math.min(1, Math.abs(st.v) / B.walk));
-  const leanWant = Math.max(-0.25, Math.min(0.25, stickLeft * B.leanStick)) + wob;
+  // P4-005: a wind gust across the line leans the body downwind (less when the stick leans into it) and fills the tip
+  // meter: a gallop is thrown off, a walk that does not counter is thrown off after about 1.5 s, sneaking or still holds.
+  const g = inp.gust ?? null;
+  const gustLeftLine = g ? g[0] * at.dir[1] - g[1] * at.dir[0] : 0;
+  const gl = lineGust({ left: gustLeftLine * fwd, stickLeft: inp.dir ? stickLeft : 0, speed: Math.abs(st.v), sprint: B.sprint * inp.speedMul, walk: B.walk * inp.speedMul, style: inp.style });
+  st.gustTip = Math.max(0, Math.min(1, st.gustTip + gl.tip * dt));
+  let gustThrown = false;
+  if (st.gustTip >= 1 && off === 0 && Math.abs(gustLeftLine) > 1e-4) {
+    off = Math.sign(gustLeftLine);
+    gustThrown = true;
+  }
+  const leanWant = Math.max(-0.25, Math.min(0.25, stickLeft * B.leanStick)) + wob + gl.lean;
   st.lean += (leanWant - st.lean) * (1 - Math.exp(-dt / B.leanTau));
+  st.gustLean += (gl.lean - st.gustLean) * (1 - Math.exp(-dt / B.leanTau));
   // The snap eases out over a few steps (no jump of the body onto the line).
   const k = Math.exp(-dt / 0.05);
   st.snap = [st.snap[0] * k, st.snap[1] * k, st.snap[2] * k];
-  return { off, end, turn };
+  return gustThrown ? { off, end, turn, gustThrown } : { off, end, turn };
 }

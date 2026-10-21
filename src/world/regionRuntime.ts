@@ -61,7 +61,9 @@ import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosp
 import { lightMotionCalm, lightMotionSync } from '../render/lightMotion';
 import { NoiseWindows, clockFor, noiseWindowSync, shakeFalls, type NoisePhaseChange, type ShakeSpec } from '../systems/noiseWindows';
 import { maskingAt } from '../actors/ai/hearing';
-import { windEnv, windStrength, WIND_REGION_SCALE } from '../render/wind';
+import { windEnv, windGustSync, windStrength, WIND_REGION_SCALE } from '../render/wind';
+import { Gusts, gustLevelAt, gustMaskingZone, gustSeek, gustStateAt, GUST } from '../systems/gusts';
+import { GustView } from './gustView';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
@@ -263,6 +265,10 @@ export class RegionRuntime {
   private props: PropWorld | null = null;
   /** P3-008: the region's masking zones and their noise windows (the region clock). */
   private noiseWindows: NoiseWindows | null = null;
+  /** P4-005: the region's wind gust zones (on the noise windows' region clock) and their dust streaks (under the region root). */
+  private gusts: Gusts | null = null;
+  private gustView: GustView | null = null;
+  private readonly gustCam = new THREE.Vector3();
   /** AI humans of the current region (spawned from `BuiltRegion.actors` and by the mission). */
   private guards: GuardSystem | null = null;
   private cats: CatSystem | null = null;
@@ -767,7 +773,11 @@ export class RegionRuntime {
       scene,
       camera,
       manualCamera: false,
-      update: (t) => built.update?.(this.visualHold ?? t, 1 / 60, this.render.look, camera),
+      update: (t) => {
+        built.update?.(this.visualHold ?? t, 1 / 60, this.render.look, camera);
+        // P4-005: the dust streaks on the region clock (a held sim holds them), facing this view's camera.
+        if (this.gustView && this.noiseWindows) this.gustView.update(this.noiseWindows.clock, camera.getWorldPosition(this.gustCam));
+      },
       pose: (t) => this.pose(world, t),
       resize: (w, h) => {
         camera.aspect = w / h;
@@ -943,6 +953,12 @@ export class RegionRuntime {
     });
     this.hazards = hazards;
     if (hazards.any || built.gasReady) this.hazardView = new HazardView(built.root, hazards, built.groundY ?? 0);
+    // P4-005: wind gusts (their masking joins the noise windows below; the dust is drawn under the root, compiled at the load).
+    this.gustView?.dispose();
+    this.gustView = null;
+    const gusts = built.gusts && built.gusts.length > 0 ? new Gusts(built.gusts) : null;
+    this.gusts = gusts;
+    if (gusts) this.gustView = new GustView(built.root, gusts.zones);
     const ctx: VerbContext = {
       bus: this.game.bus,
       climbables: built.climbables ?? [],
@@ -975,13 +991,16 @@ export class RegionRuntime {
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
       water: (f: Vec3Tuple) => this.water.sample(f),
+      ...(gusts ? { gust: (f: Vec3Tuple) => gusts.at(f, this.noiseWindows?.clock ?? 0) } : {}),
       // P2B-015: the claw foley's floor: wet in rain where the region's floor gets wet, plus its puddles and grates.
       foley: { muted: () => this.cutscenePlaying, wet: () => (built.wetFloor ?? built.indoor !== true) && WEATHER_PRESETS[this.render.variant.weather].rain > 0, groundY: built.groundY, spots: built.foleySpots ?? [] },
     };
     for (const spec of built.props ?? []) props.add(spec);
     // P3-008: the masking zones, scheduled ones on the region clock from 0 at the load (the rumble and the light band read them).
-    const windows = new NoiseWindows(built.masking ?? []);
+    const windows = new NoiseWindows([...(built.masking ?? []), ...(built.gusts ?? []).map(gustMaskingZone)]);
     this.noiseWindows = windows;
+    // P4-005: the cloth near a gust zone snaps and leans with it (the wind reads the gust near the rat on the region clock).
+    windGustSync.at = gusts ? () => gustLevelAt(gusts.zones, this.player ? this.player.snapshot().pos : null, windows.clock) : null;
     noiseWindowSync.envelope = windows.scheduled ? (name) => windows.envelope(name) : null;
     noiseWindowSync.band = windows.scheduled ? (zone) => windows.bandCue(zone) : null;
     lightMotionSync.window = noiseWindowSync.band;
@@ -1059,6 +1078,7 @@ export class RegionRuntime {
       const lap = this.afterLoad && this.afterLoad.steps.length < AFTER_LOAD_PROFILE ? lapper() : null;
       // P3-008: noise windows first, so this step's noises are heard through the zones that mask now.
       if (this.noiseWindows?.scheduled) this.applyNoiseWindowChanges(this.noiseWindows.step(dt));
+      if (this.gusts) this.applyGustChanges();
       this.player?.preStep(dt);
       lap?.('pre');
       this.guards?.step(dt);
@@ -2052,6 +2072,10 @@ export class RegionRuntime {
     this.props?.dispose();
     this.props = null;
     this.noiseWindows = null;
+    this.gusts = null;
+    this.gustView?.dispose();
+    this.gustView = null;
+    windGustSync.at = null;
     noiseWindowSync.envelope = null;
     noiseWindowSync.band = null;
     lightMotionSync.window = null;
@@ -2529,6 +2553,15 @@ export class RegionRuntime {
       const r3 = (n: number): number => Math.round(n * 1000) / 1000;
       this.game.bus.emit('noise:window', { zone: c.zone, from: c.from, to: c.to, clock: r3(nw.clock), start: r3(c.window.start), end: r3(c.window.end), factor: z.factor, ...(falls ? { falls } : {}) });
     }
+  }
+
+  /** P4-005: the gust zones' phase changes on the region clock as `gust:phase` events (the whistle is the masking zone's cue). */
+  private applyGustChanges(): void {
+    const g = this.gusts;
+    const nw = this.noiseWindows;
+    if (!g || !nw) return;
+    const r3 = (n: number): number => Math.round(n * 1000) / 1000;
+    for (const c of g.changes(nw.clock)) this.game.bus.emit('gust:phase', { zone: c.zone.id, from: c.from, to: c.to, clock: r3(nw.clock), warning: r3(c.state.warning), start: r3(c.state.start), end: r3(c.state.end) });
   }
 
   /** P3-008: the shake at a window's start: shakeable props within reach of a pillar may fall (seeded per window). */
@@ -3096,6 +3129,49 @@ export class RegionRuntime {
       return this.nav && p ? this.nav.closestPoint(p) : null;
     }
     if (cmd === 'navDebug') return { on: this.setNavDebug(a['on'] !== false) };
+    if (cmd === 'gusts') {
+      // P4-005: the wind gust zones on the region clock (the noise windows' clock): each zone's phase, push envelope and
+      // times, and at the rat its zone, push, carried push, masking and the balance tip meter. `{clock: s}` sets the clock;
+      // `{seek: 'warning' | 'gust' | 'quiet', offset, zone}` moves it to the next such moment of a zone (default the first).
+      const nw = this.noiseWindows;
+      const g = this.gusts;
+      if (!nw || !g) return { region: this.regionId, clock: nw ? nw.clock : null, zones: [] };
+      if (typeof a['clock'] === 'number' && Number.isFinite(a['clock'])) this.applyNoiseWindowChanges(nw.setClock(a['clock']));
+      const seek = a['seek'];
+      if (seek === 'warning' || seek === 'gust' || seek === 'quiet') {
+        const z = typeof a['zone'] === 'string' ? g.zone(a['zone']) : (g.zones[0] ?? null);
+        const off = typeof a['offset'] === 'number' ? a['offset'] : 0;
+        if (z) this.applyNoiseWindowChanges(nw.setClock(gustSeek(z, nw.clock, seek) + off));
+      }
+      const r3 = (n: number): number => Math.round(n * 1000) / 1000;
+      const feet = this.playerFeet();
+      const at = feet ? g.at(feet, nw.clock) : null;
+      const snap = this.player?.snapshot();
+      const bal = this.player?.balanceInfo();
+      return {
+        region: this.regionId,
+        clock: r3(nw.clock),
+        numbers: GUST,
+        zones: g.zones.map((z) => {
+          const st = gustStateAt(z, nw.clock);
+          return { id: z.id, min: z.min, max: z.max, dir: z.dir, strength: z.strength ?? GUST.push, phase: st.phase, level: r3(st.level), warn: r3(st.warn), warning: r3(st.warning), start: r3(st.start), end: r3(st.end), index: st.index, nextWarning: r3(gustSeek(z, nw.clock, 'warning')) };
+        }),
+        atRat: feet
+          ? {
+              zone: at?.zone ?? null,
+              phase: at?.phase ?? null,
+              level: at ? r3(at.level) : 0,
+              push: at ? [r3(at.push[0]), r3(at.push[1])] : [0, 0],
+              carry: snap?.gustCarry ?? [0, 0],
+              masking: Number(maskingAt(nw.zonesNow(), feet).toFixed(3)),
+              mode: snap?.mode ?? null,
+              balance: bal && bal.line ? { line: bal.line, tip: bal.gustTip, lean: bal.lean, gustLean: bal.gustLean, v: bal.v } : null,
+            }
+          : null,
+        view: this.gustView ? { ...this.gustView.drawn, visible: this.gustView.mesh.visible } : null,
+        windBoost: this.built?.wind ? Number(this.built.wind.boostNow().toFixed(3)) : null,
+      };
+    }
     if (cmd === 'masking') {
       // P3-008: every masking zone with its factor now and its next window, on the region clock. `{clock: s}` sets the
       // clock; `{seek: 'warning' | 'window' | 'quiet', offset, zone}` moves it to the next such moment of a scheduled zone.

@@ -5,6 +5,7 @@ import type { LightVolume } from '../render/volumes';
 import type { GlareSource } from '../render/glare';
 import type { DripEmitter } from '../render/drips';
 import type { LightMotionSet } from '../render/lightMotion';
+import type { GustZone } from '../systems/gusts';
 import type { WindSet } from '../render/wind';
 import type { CreatureSpec } from './creatures/creatureSet';
 import type { ClutterSet } from './clutter/clutterSet';
@@ -369,6 +370,13 @@ export interface BuiltRegion {
    * in its windows (the gadoshita train, `trainZone`), with its cues and shake; the runtime's `NoiseWindows` resolves them.
    */
   masking?: RegionMaskingZone[];
+  /**
+   * P4-005 wind gusts (`systems/gusts.ts`, GAME.md "Chapter 3 systems"): boxes over roof gaps and cable bridges where a
+   * seeded gust every 6 to 9 s pushes the rat (0.6 m/s on the ground, a lean on a line) after a 1.0 s warning, and masks
+   * noise to 0.5 while it blows. The runtime adds each zone's masking to the noise windows and draws its dust streaks; a
+   * region's `WindSet` snaps its cloth near one (`windGustSync`).
+   */
+  gusts?: GustZone[];
   gnawables?: Gnawable[];
   interactables?: Interactable[];
   props?: PropSpec[];

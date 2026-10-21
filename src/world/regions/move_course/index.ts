@@ -11,6 +11,10 @@ import type { Launcher } from '../../../systems/launcher';
 import { spoonLauncherAt, SPOON_LAUNCHER } from '../../prefabs/spoonLauncher';
 import type { Practical } from '../../../render/materials';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionPhysicsApi } from '../../region';
+import type { RegionVariant } from '../../../render/look';
+import type { GustZone } from '../../../systems/gusts';
+import { WindGeometry, WindSet } from '../../../render/wind';
+import { addWindPiece } from '../../prefabs/windCloth';
 import type { Interactable } from '../../../systems/interact';
 import { SurfaceKit, tileForMaterial, tiledBox } from '../../prefabs/geom';
 import { createRng, hashSeed, rngInt, rngRange } from '../../../core/rng';
@@ -52,6 +56,8 @@ import {
   WET_LANE,
   STEAM_BOOTH,
   GNAW_STATION,
+  GUST_STATION,
+  gustWirePoints,
   STEP_Z,
   WIRE_BELL,
   type Vec3,
@@ -267,7 +273,7 @@ function details(b: CourseBuilder, kit: SurfaceKit): void {
   });
 }
 
-async function build(_ctx: BuildContext): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, variant?: RegionVariant): Promise<BuiltRegion> {
   const b = new CourseBuilder();
   b.root.name = 'move_course';
   const kit = b.kit;
@@ -841,6 +847,9 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
 
   // ---- P4-004 Chapter 3 stations: the wet tile lane, the steam booth, the slow gnaw pages.
   const ch3 = chapter3Stations(b, kit, { wood, iron, paints });
+  // ---- P4-005 the gust station: a deck, a 3 m wire over a gap, a far deck, one gust zone, a laundry line that snaps.
+  const gust = gustStation(b, kit, { painted, wire, iron, rope }, variant?.weather ?? 'clear');
+  balanceLines.push(gust.line);
 
   (iron as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
 
@@ -850,6 +859,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const anchors: BuiltRegion['anchors'] = {
     start: { pos: new THREE.Vector3(...STATIONS[0]!.anchor.pos), yaw: STATIONS[0]!.anchor.yaw },
     cook_spot: { pos: new THREE.Vector3(...LOOK_UP.cook), yaw: 0 },
+    // P4-005: on the gust wire 0.3 m out from the deck, facing east along it (a respawn within 2 cm starts on the line).
+    s_gust_wire: { pos: new THREE.Vector3(GUST_STATION.wire.x0 + GUST_STATION.wireStart, GUST_STATION.h + 2 * GUST_STATION.wire.radius, GUST_STATION.z), yaw: Math.PI / 2 },
     // P4-004: the steam booth's guard (spawned by steam_lab only), facing west into the booth.
     steam_guard: { pos: new THREE.Vector3(...STEAM_BOOTH.guard), yaw: -Math.PI / 2 },
     tight_pipe: { pos: new THREE.Vector3(TIGHT.pipe.x0 - TIGHT.approach, 0, TIGHT.pipe.z), yaw: Math.PI / 2 },
@@ -879,7 +890,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD, SPOON, spoonPad: spoon.launcher.pad, WET_LANE, STEAM_BOOTH, GNAW_STATION },
+    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD, SPOON, spoonPad: spoon.launcher.pad, WET_LANE, STEAM_BOOTH, GNAW_STATION, GUST_STATION },
     pages: ch3.pageState(),
     bellRings,
   });
@@ -903,6 +914,8 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
     gnawables: ch3.gnawables,
     smokeVolumes: ch3.smokeVolumes,
     steam: ch3.steam,
+    gusts: [gust.zone],
+    wind: gust.wind,
     onPhysics: (a) => {
       api = a;
     },
@@ -917,6 +930,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
       drawRope();
       swingBell(simTime);
       stepDummy(simTime);
+      gust.wind.update(simTime);
     },
     dispose: () => {
       for (const g of b.owned) g.dispose();
@@ -1142,5 +1156,77 @@ function chapter3Stations(
 
 export const moveCourse: RegionModule = {
   id: 'move_course',
-  build: (ctx) => build(ctx),
+  build: (ctx, variant) => build(ctx, variant),
 };
+
+/**
+ * P4-005 (GAME.md "Chapter 3 systems": Wind gusts): the gust station between the landing pads and the cord's decks. A 0.5 m painted deck, a 3 m
+ * wire over the gap to a small far deck (a balance line), the gust zone over both (blowing north, from 0.3 m up), and a
+ * laundry line on two iron posts south of the wire whose cloth snaps in each gust's warning and leans with the push (its own
+ * `WindSet`: the hall's own wind is nearly still, the gust boost does the work).
+ */
+function gustStation(
+  b: CourseBuilder,
+  kit: SurfaceKit,
+  m: { painted: THREE.Material; wire: THREE.Material; iron: THREE.Material; rope: THREE.Material },
+  weather: string,
+): { line: BalanceLine; zone: GustZone; wind: WindSet } {
+  const G = GUST_STATION;
+  const D = G.deck;
+  b.box([D.x0, 0, D.z0], [D.x1, G.h, D.z1], m.painted, { tag: 'gust_deck', surface: 'metal' });
+  b.topBand([D.x0, 0, D.z0], [D.x1, G.h, D.z1], '+z');
+  b.topBand([D.x0, 0, D.z0], [D.x1, G.h, D.z1], '+x');
+  // Ticks every 0.1 m up the north face (the top's own 0.5 m tick would sit on the yellow edge band).
+  b.heightMarks(D.x1 - 0.12, D.z1, [0, 1], G.h - 0.05);
+  const F = G.far;
+  b.box([F.x0, 0, F.z0], [F.x1, G.h, F.z1], m.painted, { tag: 'gust_far', surface: 'metal' });
+  b.topBand([F.x0, 0, F.z0], [F.x1, G.h, F.z1], '+z');
+  b.topBand([F.x0, 0, F.z0], [F.x1, G.h, F.z1], '-x');
+  const [w0, w1] = gustWirePoints();
+  b.bar(w0, w1, G.wire.radius, m.wire, { tag: 'gust_wire' });
+  // The laundry line: two iron posts on the hall floor south of the wire, a cotton line between them (no colliders: the
+  // rat never reaches it from the wire), three pieces pegged on it.
+  const L = G.laundry;
+  for (const [x, z] of L.posts) {
+    b.bar([x, 0, z], [x, L.top, z], 0.009, m.iron, { tag: 'gust_laundry_post' });
+    b.box([x - 0.05, 0, z - 0.05], [x + 0.05, 0.02, z + 0.05], m.iron, { collide: false });
+  }
+  const p0 = L.posts[0] as [number, number];
+  const p1 = L.posts[1] as [number, number];
+  b.bar([p0[0], L.line, p0[1]], [p1[0], L.line, p1[1]], L.r, m.rope, { collide: false });
+  const wind = new WindSet('move_course', weather);
+  const wg = new WindGeometry();
+  // Pieces hang from the line's underside in the x y plane; they swing toward the gust's direction (north, +z).
+  const [xa, xb, xc] = L.pieces;
+  const pieces: Array<{ id: string; x: number; w: number; drop: number; color: number; trim: number; k: number }> = [
+    { id: 'gust_towel', x: xa, w: 0.3, drop: 0.36, color: 0xd8d2c4, trim: 0xb8352c, k: 0.85 },
+    { id: 'gust_tenugui', x: xb, w: 0.18, drop: 0.3, color: 0x3a6fa8, trim: 0xe8e2d4, k: 1.15 },
+    { id: 'gust_shirt', x: xc, w: 0.34, drop: 0.32, color: 0xe2b04a, trim: 0x8a5a1c, k: 1.0 },
+  ];
+  const lineZ = p0[1];
+  const top = L.line - L.r - 0.002;
+  pieces.forEach((pc, i) => {
+    addWindPiece(
+      wg,
+      pc.id,
+      'laundry',
+      { at: [pc.x, top, lineZ] },
+      { pivot: [0, 0, 0], axis: [0, 0, pc.k], phase: 0.4 + i * 1.7 },
+      (pb) => {
+        pb.box('cloth', pc.color, [pc.w, pc.drop, 0.008], { at: [0, -pc.drop / 2, 0] });
+        // A stripe near the hem and the folded top over the line.
+        pb.box('cloth', pc.trim, [pc.w, 0.025, 0.009], { at: [0, -pc.drop + 0.05, 0] });
+        pb.box('cloth', pc.color, [pc.w, 0.03, 0.012], { at: [0, -0.012, 0.001] });
+      },
+    );
+  });
+  const mat = kit.track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, emissive: 0x1a1612, emissiveIntensity: 0.5 }));
+  mat.name = 'gust_laundry';
+  const mesh = wind.addMesh(wg, mat, 'wind_gust_laundry', false);
+  if (mesh) b.root.add(mesh);
+  // Pegs over each piece's corners (still: in the batch).
+  for (const pc of pieces) for (const sx of [-1, 1]) b.box([pc.x + sx * (pc.w / 2 - 0.02) - 0.006, L.line - 0.012, lineZ - 0.007], [pc.x + sx * (pc.w / 2 - 0.02) + 0.006, L.line + 0.016, lineZ + 0.007], m.painted, { collide: false });
+  const line: BalanceLine = { id: 'gust_wire', points: [w0, w1], radius: G.wire.radius, surface: 'metal' };
+  const zone: GustZone = { id: 'gust_station', min: [...G.zone.min], max: [...G.zone.max], dir: [...G.zone.dir], sfx: 'sfx_gust_whistle', dust: G.h };
+  return { line, zone, wind };
+}

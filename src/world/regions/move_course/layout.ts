@@ -356,6 +356,35 @@ export const STEAM_BOOTH = {
  */
 export const GNAW_STATION = { z: -5.0, plank: { x0: -7.55, x1: -6.15, z0: -5.06, z1: -4.78, h: 0.012 }, pages: [{ id: 'page_a', x: -7.2 }, { id: 'page_b', x: -6.5 }], page: [0.1, 0.13] as [number, number], approach: 0.1 } as const;
 
+/**
+ * P4-005 gust station (GAME.md "Chapter 3 systems": Wind gusts) in the open strip between the landing pads (z 9 to 10) and
+ * the cord swing's decks (z 12.4), east of the spoon launcher and west of the gutter's run out (x 6.2): no measuring run
+ * passes here (the south floor is the follow camera runs' lane). A 0.5 m flat deck (`deck`, the push is measured on it,
+ * `s_gust_deck` facing east), a 3 m wire over the gap from its east edge to a small far deck (`wire`, `s_gust_wire` on it
+ * 0.3 m out, facing east), both inside one gust zone (`zone`, from 0.3 m up: a rat on the hall floor under the wire is out
+ * of the wind) blowing north (`dir`). A rat the gust throws off the wire lands on the floor 0.5 m below, north of the wire.
+ * A short laundry line on two posts south of the wire (upwind) snaps and leans with each gust.
+ */
+export const GUST_STATION = {
+  h: 0.5,
+  z: 11.4,
+  deck: { x0: 1.85, x1: 2.6, z0: 10.85, z1: 12.15 },
+  far: { x0: 5.6, x1: 5.85, z0: 11.15, z1: 11.65 },
+  wire: { x0: 2.6, x1: 5.6, radius: 0.002 },
+  /** The rat's start on the deck: 0.2 m in from its south edge, with 1.1 m of deck to drift north over. */
+  deckStart: [2.2, 11.05] as [number, number],
+  wireStart: 0.3,
+  zone: { min: [1.75, 0.3, 10.8] as Vec3, max: [5.95, 1.6, 12.2] as Vec3, dir: [0, 1] as [number, number] },
+  laundry: { posts: [[2.95, 10.98], [4.55, 10.98]] as Array<[number, number]>, top: 1.02, line: 0.98, r: 0.006, pieces: [3.3, 3.75, 4.2] },
+} as const;
+
+/** The wire's centre line (world m): from 1 cm inside the deck to 1 cm inside the far deck, its top 2 r over the deck tops. */
+export function gustWirePoints(): [Vec3, Vec3] {
+  const G = GUST_STATION;
+  const y = G.h + G.wire.radius;
+  return [[G.wire.x0 - 0.01, y, G.z], [G.wire.x1 + 0.01, y, G.z]];
+}
+
 /** The snag lane starts (P2-089): `s_snag_post`, `s_snag_shelf`, `s_snag_table`. */
 export const SNAG_ANCHORS: Record<string, CourseAnchor> = Object.fromEntries(SNAG.items.map((it) => [`s_${it.id}`, { pos: [it.x - SNAG.runup, 0, SNAG.z] as Vec3, yaw: E }]));
 
@@ -488,6 +517,10 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   // about x -3.6 to -2.9), side on from the north and a low three quarter from behind it.
   wet_lane_close_side: pose([-3.25, 0.2, 10.32], [-3.25, 0.05, 9.6]),
   wet_lane_close_three_quarter: pose([-4.05, 0.26, 10.12], [-3.15, 0.04, 9.6]),
+  // P4-005 gust wire: the lean frame sequence close on a rat standing on the wire at `s_gust_wire` (x 2.9): from ahead of it
+  // (looking back west along the wire, so the roll reads) and a three quarter from the north east (downwind).
+  gust_wire_close_front: pose([3.36, GUST_STATION.h + 0.08, GUST_STATION.z + 0.03], [2.9, GUST_STATION.h + 0.04, GUST_STATION.z]),
+  gust_wire_close_three_quarter: pose([3.22, GUST_STATION.h + 0.16, GUST_STATION.z + 0.36], [2.9, GUST_STATION.h + 0.035, GUST_STATION.z]),
   // P2-089 snag lane: from above and south of each obstacle, so the slide round it reads (the rat runs left to right).
   ...Object.fromEntries(SNAG.items.map((it) => [`${it.id}_close`, pose([it.x - 0.05, 0.42, SNAG.z - 0.42], [it.x, 0.02, SNAG.z])])),
 };
@@ -665,6 +698,13 @@ export const STATIONS: Station[] = [
     three_quarter: pose([GNAW_STATION.pages[0].x - 0.3, 0.24, GNAW_STATION.z - 0.48], [GNAW_STATION.pages[0].x, 0.03, GNAW_STATION.z - 0.1]),
   },
   {
+    id: 'gust_deck',
+    what: 'wind gust: the push on a flat deck (the wire over the gap beside it is s_gust_wire)',
+    anchor: { pos: [GUST_STATION.deckStart[0], GUST_STATION.h, GUST_STATION.deckStart[1]], yaw: E },
+    side: pose([GUST_STATION.deckStart[0] + 0.15, GUST_STATION.h + 0.45, 13.3], [GUST_STATION.deckStart[0] + 0.15, GUST_STATION.h, 11.5]),
+    three_quarter: pose([4.0, GUST_STATION.h + 0.55, 12.25], [2.4, GUST_STATION.h, 11.3]),
+  },
+  {
     id: 'gnaw_b',
     what: 'slow gnaw: the second page (a held gnaw tears it)',
     anchor: { pos: [GNAW_STATION.pages[1].x, 0, GNAW_STATION.z - GNAW_STATION.page[1] / 2 - GNAW_STATION.approach], yaw: N },
@@ -714,7 +754,7 @@ export const STATION_GROUPS: Record<string, string[]> = {
   slides: ['gutter', 'rail'],
   thread_line: ['hook', 'zip'],
   sparring: ['spar', 'spar_lunge', 'spar_run', 'spar_open'],
-  chapter3: ['wet_lane', 'wet_drop', 'steam_booth', 'gnaw', 'gnaw_b'],
+  chapter3: ['wet_lane', 'wet_drop', 'steam_booth', 'gnaw', 'gnaw_b', 'gust_deck'],
 };
 
 export const stationIds = (): string[] => STATIONS.map((s) => s.id);

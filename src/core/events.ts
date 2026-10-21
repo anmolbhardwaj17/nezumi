@@ -201,6 +201,10 @@ export interface GameEvents {
   /** P3-009: the rat ran over steel balls and slipped (`balls` stepped on in the window, its speed): 0.5 s, a 1.2 m noise. */
   /** P3-009 steel balls (`balls` under the feet); P4-004 a wet floor (`wet`: a gallop stop or a sharp turn, `balls` 0). */
   'player:slip': { pos: Vec3Tuple; balls: number; speed: number; wet?: 'stop' | 'turn' };
+  /** P4-005: a wind gust threw the rat off a balance line (`side` +1 left of the line, -1 right: downwind). */
+  'player:gust': { what: 'thrown'; zone: string; line: string; pos: Vec3Tuple; side: number; speed: number; style: string };
+  /** P4-005: a gust zone's phase changed (quiet, warning, gust) on the region clock. */
+  'gust:phase': { zone: string; from: string; to: string; clock: number; warning: number; start: number; end: number };
   /** A guard caught the rat (stomp or grab). */
   'ai:caught': { id: string; how: 'stomp' | 'grab' | 'pounce' };
   /** P2-029: the escort (Kobu, `actors/ai/escort.ts`) changed state: follow, wait, freeze, hide, stuck, blocked. */

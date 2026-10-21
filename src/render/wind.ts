@@ -35,6 +35,16 @@ export const WIND_LOW_HZ = 30;
 /** Set each frame by RenderSystem (the live weather, reduced motion, the Low preset). `force*` are debug overrides. */
 export const windEnv: { weather: string | null; reduced: boolean; low: boolean; forceReduced: boolean | null } = { weather: null, reduced: false, low: false, forceReduced: null };
 
+/**
+ * P4-005 wind gusts (`systems/gusts.ts`): the region runtime sets `at` while a region with gust zones is loaded; it returns
+ * the gust near the rat now (`snap` through the 1.0 s warning, `gust` the push envelope, both 0..1 and faded with the
+ * distance from the zone). A `WindSet` adds it on top of the region's own wind: the cloth cracks out at the warning and
+ * leans hard in the push. Render only, like the rest of the wind.
+ */
+export const windGustSync: { at: (() => { snap: number; gust: number } | null) | null } = { at: null };
+/** The gust's extra sway (rad for a stiffness 1 cloth) and lean at full boost, and how much faster the swing clock runs. */
+export const WIND_GUST_BOOST = { amp: 0.32, lean: 0.55, rate: 2.4, flutter: 0.6, attack: 0.05, release: 0.4 } as const;
+
 /** A region's exposure. */
 export function windRegionScale(region: string): number {
   return WIND_REGION_SCALE[region] ?? WIND_DEFAULT_SCALE;
@@ -351,6 +361,8 @@ export interface WindProbe {
   hz: number | null;
   /** Each region's steady strength in the current weather (the brief: strength per region). */
   regions: Record<string, number>;
+  /** P4-005: a nearby gust zone's boost on top of the region's wind now (0..1). */
+  boost: number;
   /** Each swaying piece: its hem's move now (m), and its screen box in the camera (0..1, y down) when given one. */
   items: Array<{ id: string; kind: string; move: number; rest: V3; box?: [number, number, number, number] | null }>;
 }
@@ -367,6 +379,9 @@ export class WindSet {
   private lastT: number | null = null;
   private lastStep: string | null = null;
   private strengthNow: number | null = null;
+  /** P4-005: the gust boost now (eased: a fast attack, a slower release) and the swing clock it has added (s). */
+  private boost = 0;
+  private boostPhase = 0;
 
   constructor(
     readonly region: string,
@@ -461,7 +476,7 @@ export class WindSet {
       const k = 0.25 * dt;
       this.strengthNow = this.strengthNow < target ? Math.min(target, this.strengthNow + k) : Math.max(target, this.strengthNow - k);
     }
-    this.state = windStateAt(t, this.strengthNow, this.seed, this.reducedNow());
+    this.state = this.gusted(windStateAt(t, this.strengthNow, this.seed, this.reducedNow()), dt);
     const u = this.uniforms;
     u.uWind.value.set(this.state.time, this.state.amp, 0, this.state.flutter);
     u.uWindLean.value = this.state.lean;
@@ -470,6 +485,32 @@ export class WindSet {
 
   stateNow(): WindState {
     return this.state;
+  }
+
+  /** P4-005: the wind state with a nearby gust zone's snap and push on top (`windGustSync`). */
+  private gusted(s: WindState, dt: number): WindState {
+    const g = windGustSync.at?.() ?? null;
+    const want = g ? Math.max(0, Math.min(1, Math.max(g.snap, g.gust))) : 0;
+    const B = WIND_GUST_BOOST;
+    this.boost += (want - this.boost) * (1 - Math.exp(-dt / (want > this.boost ? B.attack : B.release)));
+    if (this.boost < 1e-4) this.boost = 0;
+    // The swing clock runs faster in the gust; the added clock is kept (never taken back), so the sway never jumps.
+    this.boostPhase += dt * B.rate * this.boost;
+    if (this.boost === 0 && this.boostPhase === 0) return s;
+    const k = this.reducedNow() ? 0.5 : 1;
+    return {
+      ...s,
+      time: s.time + this.boostPhase,
+      amp: s.amp + B.amp * this.boost * k,
+      lean: s.lean + B.lean * this.boost * k,
+      flutter: Math.max(s.flutter, Math.min(B.flutter, s.flutter + 0.4 * this.boost)),
+      gust: Math.max(s.gust, this.boost),
+    };
+  }
+
+  /** P4-005: the gust boost now (0..1, the probe). */
+  boostNow(): number {
+    return this.boost;
   }
 
   /** Each piece's hem move now. */
@@ -546,6 +587,7 @@ export class WindSet {
       low: windEnv.low,
       hz: windEnv.low ? WIND_LOW_HZ : null,
       regions,
+      boost: r3(this.boost),
       items: this.hems().map((h) => ({ id: h.id, kind: h.kind, move: r4(Math.hypot(h.move[0], h.move[1], h.move[2])), rest: h.rest.map(r3) as V3, ...(camera ? { box: boxOf(h.rest) } : {}) })),
     };
   }

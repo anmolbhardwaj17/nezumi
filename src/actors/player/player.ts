@@ -39,6 +39,8 @@ import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
 import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
 import { stepCarry, type WaterSample } from '../../systems/water';
+import { GUST, type GustAt } from '../../systems/gusts';
+import { RAT_BODY } from '../../physics/ratController';
 import { kickable, kickMotion, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
 import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
 import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
@@ -178,6 +180,9 @@ export interface PlayerSnapshot {
   waterDepth: number;
   /** P2-022: the speed the water is carrying the rat at (m/s, x and z). */
   waterCarry: [number, number];
+  /** P4-005: the gust zone the feet are in (its id) and the push the wind gives the rat now (m/s, x and z). */
+  gust: string | null;
+  gustCarry: [number, number];
 }
 
 export interface PlayerLanding {
@@ -227,6 +232,18 @@ interface Mantle {
   from: Vec3Tuple;
   to: Vec3Tuple;
   t: number;
+}
+
+/**
+ * P4-005: the wind's push eases toward its target (the gust's envelope already ramps; this only smooths the edge guard and a
+ * sneak press) and fades in the air and out of a zone within a few steps.
+ */
+function stepGustCarry(cur: readonly [number, number], target: readonly [number, number] | null, dt: number): [number, number] {
+  const goal = target ?? [0, 0];
+  const k = 1 - Math.exp(-dt / (target ? 0.05 : 0.12));
+  const nx = cur[0] + (goal[0] - cur[0]) * k;
+  const nz = cur[1] + (goal[1] - cur[1]) * k;
+  return Math.abs(nx) + Math.abs(nz) < 1e-5 ? [0, 0] : [nx, nz];
 }
 
 /**
@@ -382,6 +399,9 @@ export class PlayerSystem {
   private waterCarry: [number, number] = [0, 0];
   /** P2-022: the water at the feet this step (wading), or null. */
   private wading: WaterSample | null = null;
+  /** P4-005: the wind gust's push on the ground (m/s along x, z, eased) and the gust at the feet this step. */
+  private gustCarry: [number, number] = [0, 0];
+  private gustNow: GustAt | null = null;
   private climbLock = 0;
   private ledgeLock = 0;
   /** P2-175: the rim a rising jump is held at (the lip catch) last step, or null; the stick held toward the facing then. */
@@ -784,6 +804,8 @@ export class PlayerSystem {
       this.bufferT = MOVE.buffer;
     }
     const feet = this.pos3();
+    // P4-005: the wind gust at the feet this step (the ground push and the lean on a line read it).
+    this.gustNow = this.ctx?.gust?.(this.controller.feetPosition()) ?? null;
     this.landTimers(dt);
     this.checkKill(feet);
     const stunned = this.stunT > 0 || this.knockedOut;
@@ -1406,8 +1428,10 @@ export class PlayerSystem {
     this.controller.setBulky(this.carried?.spec.carry?.bulky === true);
     // The water's push rides on top of the rat's own run (out of the water, and in the air, it fades in a few frames).
     this.waterCarry = stepCarry(this.waterCarry, water ? water.flow : null, dt);
+    // P4-005: a wind gust pushes a rat on the ground along its direction (a sneaking rat braces; never over an edge).
+    this.gustCarry = stepGustCarry(this.gustCarry, air ? null : this.gustPush(), dt);
     this.pushDir = [this.vel[0] + this.kick[0], this.vel[1] + this.kick[1]];
-    this.controller.step(dt, this.vel[0] + this.kick[0] + this.waterCarry[0], this.vel[1] + this.kick[1] + this.waterCarry[1], g, MOVE.jump.terminal);
+    this.controller.step(dt, this.vel[0] + this.kick[0] + this.waterCarry[0] + this.gustCarry[0], this.vel[1] + this.kick[1] + this.waterCarry[1] + this.gustCarry[1], g, MOVE.jump.terminal);
     if (this.jumpKind === 'ground') this.jumpHeld += dt;
   }
 
@@ -2014,12 +2038,32 @@ export class PlayerSystem {
     }
     this.style = sprintActive ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
     const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
-    this.balanceStep = stepBalance(b, { dir, mag, style: this.style, speedMul: mul }, dt);
+    this.balanceStep = stepBalance(b, { dir, mag, style: this.style, speedMul: mul, gust: this.gustNow ? this.gustNow.push : null }, dt);
+    if (this.balanceStep.gustThrown) this.ctx?.bus.emit('player:gust', { what: 'thrown', zone: this.gustNow?.zone ?? '', line: b.line.id, pos: this.pos3(), side: this.balanceStep.off, speed: Math.abs(b.v), style: this.style });
     this.facing = b.facing;
     this.turnRate = this.balanceStep.turn;
     const top = lineTop(b.line, b.s);
     this.controller.driveTo(top[0] + b.snap[0], top[1] + b.snap[1], top[2] + b.snap[2]);
     this.surface = b.line.surface;
+  }
+
+  /**
+   * P4-005: the push a wind gust gives the rat on the ground now (m/s, x z), or null with no gust here. A sneaking rat
+   * braces (no push), and the push alone never carries the feet over an edge: when the floor `GUST.edgeAhead` m along the
+   * push is more than `GUST.edgeDrop` m under the feet, the push's part toward it is dropped (the claws hold at the rim).
+   */
+  private gustPush(): [number, number] | null {
+    const g = this.gustNow;
+    if (!g || g.level <= 0) return null;
+    if (this.sneakWanted) return [0, 0];
+    const f = this.controller.feetPosition();
+    const sp = Math.hypot(g.push[0], g.push[1]);
+    if (sp < 1e-6) return [0, 0];
+    const ux = g.push[0] / sp;
+    const uz = g.push[1] / sp;
+    const ahead = GUST.edgeAhead + RAT_BODY.radius;
+    const hit = this.physics.raycastWorld({ x: f[0] + ux * ahead, y: f[1] + 0.03, z: f[2] + uz * ahead }, { x: 0, y: -1, z: 0 }, 0.03 + GUST.edgeDrop, false);
+    return hit ? [g.push[0], g.push[1]] : [0, 0];
   }
 
   /** The radius of the balance line the rat is on (m), or null when it is on none (P2-061). */
@@ -2028,7 +2072,7 @@ export class PlayerSystem {
   }
 
   /** Debug read (P2-061): the balance line the rat is on, where along it, its speed, the lean and the drawn tail's side angle (deg). */
-  balanceInfo(): { line: string | null; s: number; v: number; lean: number; tailSide: number; sway: number } {
+  balanceInfo(): { line: string | null; s: number; v: number; lean: number; tailSide: number; sway: number; gustTip: number; gustLean: number } {
     const b = this.balancing;
     const r = (x: number): number => Math.round(x * 10000) / 10000;
     // The drawn tail from its base to the 7th point, in the body frame (deg, + left), like the lab's tail probe.
@@ -2040,7 +2084,7 @@ export class PlayerSystem {
     const left = dx * Math.cos(this.facing) - dz * Math.sin(this.facing);
     const back = -(dx * Math.sin(this.facing) + dz * Math.cos(this.facing));
     const sway = b?.line.sway ? b.line.sway.amp * Math.sin(b.line.sway.phase) : 0;
-    return { line: b?.line.id ?? null, s: r(b?.s ?? 0), v: r(b?.v ?? 0), lean: r(((b?.lean ?? 0) * 180) / Math.PI), tailSide: r((Math.atan2(left, back) * 180) / Math.PI), sway: r(sway) };
+    return { line: b?.line.id ?? null, s: r(b?.s ?? 0), v: r(b?.v ?? 0), lean: r(((b?.lean ?? 0) * 180) / Math.PI), tailSide: r((Math.atan2(left, back) * 180) / Math.PI), sway: r(sway), gustTip: r(b?.gustTip ?? 0), gustLean: r(((b?.gustLean ?? 0) * 180) / Math.PI) };
   }
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -2975,7 +3019,7 @@ export class PlayerSystem {
       const ax = (this.cur.x - this.prev.x) / dt;
       const az = (this.cur.z - this.prev.z) / dt;
       const want = Math.hypot(this.vel[0], this.vel[1]);
-      const kicked = Math.abs(this.kick[0]) + Math.abs(this.kick[1]) + Math.abs(this.waterCarry[0]) + Math.abs(this.waterCarry[1]) > 0.02;
+      const kicked = Math.abs(this.kick[0]) + Math.abs(this.kick[1]) + Math.abs(this.waterCarry[0]) + Math.abs(this.waterCarry[1]) + Math.abs(this.gustCarry[0]) + Math.abs(this.gustCarry[1]) > 0.02;
       // Not on the touch down step: the floor contact can shave that step's horizontal move, which is no wall, and the
       // landing (roll or crouch) reads this speed (P2-058: a loaded run once rolled at 0.56 m/s and was a crouch).
       if (this.mode === 'air' && !this.controller.grounded && !kicked && this.velocity < want - 1e-3) this.vel = [ax, az];
@@ -2999,6 +3043,7 @@ export class PlayerSystem {
     } else {
       this.vel = [0, 0];
       this.waterCarry = [0, 0];
+      this.gustCarry = [0, 0];
       this.wading = null;
       this.groundAcc = 0;
       this.turnKindNow = 'none';
@@ -3812,6 +3857,8 @@ export class PlayerSystem {
     this.kickCtl = 0;
     this.pushDir = [0, 0];
     this.waterCarry = [0, 0];
+    this.gustCarry = [0, 0];
+    this.gustNow = null;
     this.wading = null;
     this.facing = yaw;
     this.rear = newRear();
@@ -3954,6 +4001,8 @@ export class PlayerSystem {
       wading: this.wading?.zone.id ?? null,
       waterDepth: Math.round((this.wading?.depth ?? 0) * 1000) / 1000,
       waterCarry: [Math.round(this.waterCarry[0] * 1000) / 1000, Math.round(this.waterCarry[1] * 1000) / 1000],
+      gust: this.gustNow?.zone ?? null,
+      gustCarry: [Math.round(this.gustCarry[0] * 1000) / 1000, Math.round(this.gustCarry[1] * 1000) / 1000],
     };
   }
 

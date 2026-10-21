@@ -14085,6 +14085,116 @@
     }
    ],
    "_note": "P4-006 leak check with the crows (skinned crow models, Karasu's trinket material, the dive shadows) and the skyline ring in crow_lab"
+  },
+  {
+   "name": "gust_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/gust_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-005 wind gusts, input only (staging: respawn at s_gust_deck / s_gust_wire, region('gusts', {seek}) moves the region clock to just before a gust): the move_course gust station (a 0.5 m deck and a 3 m wire over the gap in one gust zone blowing north). A a still rat on the deck: the warning starts 1.0 s (+-0.1) before the push (gust:phase warning event vs the first pushed step, on the region clock), the push is 0.6 m/s (+-0.1) north (positions quoted), masking at the rat 0.5 in the push and 1 in the warning (region('masking').atRat and the noise ring's masked factor). B a gallop east along the wire into a push: thrown off downwind (player:gust thrown, side -1 = north) within 0.6 s, lands on the floor north of the wire. C the same run sneaking: holds the whole push with a visible lean. Stills gust_lab_quiet, gust_lab_warning, gust_lab_gust low over the gap from downwind (the laundry snapping face on, the dust streaks, the rat on the deck) and gust_lab_gust_rat close on the rat in the push."
+  },
+  {
+   "name": "move_seq_gust_lean",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "eval": "window.__nezumi.debug.region('aiCones', {on: false})"
+    },
+    {
+     "sequence": "gust_lean",
+     "station": "gust_wire",
+     "frames": 6,
+     "every": 200,
+     "start": 300,
+     "poses": [
+      "close_front",
+      "close_three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "eval": "window.__nezumi.debug.region('gusts', {seek: 'gust', offset: -0.4})"
+      }
+     ]
+    }
+   ],
+   "_note": "P4-005 the lean on the gust wire: the rat stands still on the wire at s_gust_wire (0.3 m out from the deck, facing east) and a push starts 0.4 s in (the warning already running). 6 frames every 200 ms of sim from 0.3 s (seq_gust_lean_<pose>_<n>, poses gust_wire_close_front looking back west along the wire and gust_wire_close_three_quarter from the north east): 1 the warning (upright, the laundry snapping behind, faint dust), 2 to 6 the push: the body rolls downwind (to its right, north) up to about 18 degrees and the tail swings out upwind (south) against it; the paws stay on the wire, nothing through it, the dust streaks run north. A still rat holds: on the wire at frame 6."
+  },
+  {
+   "name": "region_leak_move_course",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['move_course', 'test_room'], cycles: 3 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-005 leak check with the gust station: the gust dust view (its own geometry and material, freed at the unload), the laundry wind mesh and its WindSet, the gust masking zones in the noise windows."
   }
  ]
 }
