@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T22:40:50.680Z",
+  "updated": "2026-10-21T22:55:37.206Z",
   "phases": [
     {
       "id": "P0",
@@ -9921,11 +9921,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 150
+      "order": 150,
+      "started": "2026-10-21T22:55:37.164Z"
     },
     {
       "id": "P4-015",
@@ -9942,11 +9943,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 160
+      "order": 160,
+      "started": "2026-10-21T22:55:37.205Z"
     },
     {
       "id": "P4-016",
@@ -10019,7 +10021,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P2-064 handoff: add 'slide' to the autopilot READ_REGION list. Place spoons with spoonLauncherAt (colliders plus launchers), never draw them in the region."
+        "P2-064 handoff: add 'slide' to the autopilot READ_REGION list. Place spoons with spoonLauncherAt (colliders plus launchers), never draw them in the region.",
+        "P4-005 handoff: add real gust zones (BuiltRegion.gusts) on the rooftop gaps and cable bridges; laundry pieces are rigid boards today."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 180
