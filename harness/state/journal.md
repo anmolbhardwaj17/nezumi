@@ -1170,3 +1170,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-21 21:39 added 35 tasks: P4-001, P4-002, P4-003, P4-004, P4-005, P4-006, P4-007, P4-008, P4-009, P4-010, P4-011, P4-012, P4-013, P4-014, P4-015, P4-016, P4-017, P4-018, P4-019, P4-020, P4-021, P4-022, P4-023, P4-024, P4-025, P4-026, P4-027, P4-028, P4-029, P4-030, P4-031, P4-032, P4-033, P4-034, P4-035
 - 2026-10-21 21:39 order set: P4-001, P4-002, P4-003, P2-064, P4-004, P4-005, P4-006, P4-007, P4-008, P4-009, P4-010, P4-011, P4-012, P4-013, P4-014, P4-015, P4-017, P4-018, P4-019, P4-020, P4-021, P4-022, P4-023, P4-024, P4-025, P4-026, P4-027, P4-028, P4-029, P4-030, P4-031, P4-032, P4-033, P4-034, P4-035
 - 2026-10-21 21:39 phase P4 planned
+- 2026-10-21 21:40 [P4-001] start (attempt 1): Chapter 3 core dialogue part 1: M22, M23, M24 with Miso's broth scene, M26
+- 2026-10-21 21:40 [P4-003] start (attempt 1): Chapter 3 core art and sound gap pass
+- 2026-10-21 21:40 [P2-064] start (attempt 1): Slides down pipes, gutters and rails, and spring launchers
+- 2026-10-21 21:43 [P4-001] done: M22 to M26 dialogue reworked for the core story (Karasu katsuobushi and shrine tip, white_cat speaker, empty capsule, M24_broth scene, M26 page with no digits, sleeper and tear lines), M24_broth.json 5 shots, 10 Ch3 tips, 39 voice-add. Checked: all files parse, 0 'Shiro' in line text, no em dashes, 0 voice ids missing, narrative and dialogue vitest 95 pass. Builder notes: map white_cat to 'White cat' + Shiro portrait; tune M24_broth shot coords; emit _events names.
+- 2026-10-21 21:43 [P4-002] start (attempt 1): Chapter 3 core dialogue part 2: M27, M28, M30, cutscene scripts, den lines and barks
