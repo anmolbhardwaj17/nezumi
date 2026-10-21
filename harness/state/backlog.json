@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T22:00:01.976Z",
+  "updated": "2026-10-21T22:40:50.680Z",
   "phases": [
     {
       "id": "P0",
@@ -10540,6 +10540,23 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 350
+    },
+    {
+      "id": "P7-103",
+      "phase": "P7",
+      "title": "Light deploy: compressed assets, per-region download, CDN cache",
+      "desc": "Anmol 2026-10-22 asked how the finished game ships without being heavy. Build the deploy pipeline: (1) textures to KTX2 (Basis UASTC for normals, ETC1S for color) via a build step with webp fallback, so GPU memory and download drop; (2) audio to Opus in .webm with an m4a/AAC fallback for Safari, music streamed, sfx in small sprites; (3) per-region asset manifests so the first load is menu + den only and each region downloads in the background before you reach it (regionManager already preloads the next region); (4) hashed file names, long cache headers and a service worker so a repeat visit downloads nothing; (5) a download size report per region in the build; (6) static host on a CDN (Cloudflare Pages or similar; Anmol does the login). Low preset stays the default on weak GPUs (auto pick from a quick GPU probe).",
+      "accept": [
+        "Build prints download size per region and the first load (menu + den) is under 25 MB; textures ship as KTX2 with fallback and GPU texture memory at Medium drops (quoted before and after); audio ships as Opus with fallback; a second visit loads from cache (0 network bytes for assets, measured); verify --all still passes; a DEPLOY.md with the one command and the host steps for Anmol"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-21T22:40:50.680Z"
     }
   ]
 }

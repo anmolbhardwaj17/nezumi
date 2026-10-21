@@ -162,3 +162,4 @@
 {"id":"mmvidfw6u","ts":"2026-10-21T17:13:54.647Z","reply":"Yes, a spike right now: load about 23 on 12 cores, memory fine (55% free). It is the slides builder's test run (vitest workers). It settles once that finishes.","tasks":[]}
 {"id":"mmviijayz","ts":"2026-10-21T19:36:27.564Z","reply":"Yes. The bathhouse systems builder (P4-004) is working, and the regression sweep runs in the background. P2-064 and P4-008 (Shiro) passed and are done.","tasks":[]}
 {"id":"mmvin6us1","ts":"2026-10-21T21:46:44.736Z","reply":"By about 9 am, 3 to 4 more builder tasks: crows and Karasu (running now), wind gusts, throwables (pepper pellet and firecracker), maybe the start of Shiro's hunter brain. Each takes about 1.5 hours to build plus a check.","tasks":[]}
+{"id":"mmvip4fd1","ts":"2026-10-21T22:40:50.725Z","reply":"Answered in the terminal. Plan: compressed textures and audio, download one region at a time, CDN with caching, auto quality. Added as P7-103.","tasks":["P7-103"]}
