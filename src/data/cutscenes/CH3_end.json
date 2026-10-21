@@ -2,7 +2,6 @@
   "id": "CH3_end",
   "mission": "M30",
   "note": "In engine cutscene, M30's last objective (the M30 script raises cutscene_pin on s2 and cutscene_after on s7; the lines are played by the shots). Letterbox on, subtitles on. Rooftops, heavy rain, the tilted neon sign after the cable parted. Haru is placed by anchor. Shiro is region staging (`do: stage`, the rooftops' own staging: he drops, pins, leans, walks the catwalk; `who` of a stage action is a note), not a clan cast rat. Anchors neon_sign and catwalk are first guesses for the builder to add or tune; camera numbers too. Keep Haru 0.5 m or more from the lens in the subtitle shots. The exact key line 'Tell Tetsu I remember the flood.' is M30_250 in s5. Shiro never raises his voice. After the cards the mission ends; the den scene ch3_outro follows.",
-  "music": "mus_ch3_finale_sting",
   "region": "rooftops",
   "variant": {
     "time": "night",
