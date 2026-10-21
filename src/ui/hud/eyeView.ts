@@ -26,10 +26,11 @@ export interface EyeWidget {
  * One detection eye: an almond outline filled from the bottom by the meter, in the state colour, with a pointer that
  * leans toward the AI. Shape changes (half, bar, burst) apply in the colorblind set only.
  */
-export function createEye(id: string, opts: { camera?: boolean } = {}): EyeWidget {
+export function createEye(id: string, opts: { camera?: boolean; crow?: boolean } = {}): EyeWidget {
   const root = el('div', 'hud-eye');
   root.dataset['ai'] = id;
   if (opts.camera) root.dataset['source'] = 'camera';
+  if (opts.crow) root.dataset['source'] = 'crow';
   const pointer = el('span', 'hud-eye-pointer');
   const key = `eye${++uid}`;
   const s = svg('svg', { class: 'hud-eye-svg', viewBox: '-2 -9 52 48', width: '66', height: '61' });
@@ -57,6 +58,16 @@ export function createEye(id: string, opts: { camera?: boolean } = {}): EyeWidge
       svg('rect', { class: 'eye-cam-body', x: '31', y: '28', width: '17', height: '9', rx: '2' }),
       svg('path', { class: 'eye-cam-hood', d: 'M29.5 27 L49 27' }),
       svg('circle', { class: 'eye-cam-lens', cx: '31.5', cy: '32.5', r: '2.6' }),
+    );
+    s.append(badge);
+  }
+  // P4-006: a crow's eye wears a small crow in flight at its lower right (spread wings over a dark disc), so a crow overhead
+  // reads apart from a guard or a camera in either colour set.
+  if (opts.crow) {
+    const badge = svg('g', { class: 'eye-crow' });
+    badge.append(
+      svg('circle', { class: 'eye-crow-disc', cx: '41', cy: '31', r: '9' }),
+      svg('path', { class: 'eye-crow-bird', d: 'M33.5 30.5 Q36.5 26.5 39.5 29.2 L41 27.6 L42.5 29.2 Q45.5 26.5 48.5 30.5 Q45 29.6 43 31.4 L42.2 35 L41 33.8 L39.8 35 L39 31.4 Q37 29.6 33.5 30.5 Z' }),
     );
     s.append(badge);
   }

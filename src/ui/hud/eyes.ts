@@ -21,9 +21,10 @@ export interface EyeSource {
   pos: Vec3Tuple;
   /**
    * P3-010: `camera` for a CCTV camera (the eye wears a small camera badge; `pos` is the lens, so it is not lifted to head
-   * height). P3-014: `rat` for a Dobu-kai rival (its eye is a rat's head height over its feet, not a human's).
+   * height). P3-014: `rat` for a Dobu-kai rival (its eye is a rat's head height over its feet, not a human's). P4-006:
+   * `crow` for a crow locking on or diving (a wing badge; `pos` is the bird, not lifted).
    */
-  kind?: 'camera' | 'rat';
+  kind?: 'camera' | 'rat' | 'crow';
 }
 
 export const NOTICING_MIN = 0.04;

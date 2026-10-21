@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { MISSION_DEFS } from '../../missions/defs';
 import { CarrierLights, addCarrierLights, findCarrierLights, showCarrierLights } from './carrierLights';
+import { isHumanSpawn } from './spawn';
 
 describe('carrier lights hidden until used (P2B-003)', () => {
   it('builds the pool hidden; showCarrierLights shows it before a warm up', () => {
@@ -36,7 +37,7 @@ describe('carrier lights hidden until used (P2B-003)', () => {
       if (!lit) continue;
       const def = MISSION_DEFS[id.toUpperCase()];
       expect(def, `missions/${id} has a lit guard but no def`).toBeDefined();
-      expect((def?.carriedLights ?? []).length > 0 || (def?.actors ?? []).some((a) => a.kind !== 'camera' && (a.flashlight || a.bike)), `${id.toUpperCase()} spawns a guard with a carried light: list its regions in carriedLights`).toBe(true);
+      expect((def?.carriedLights ?? []).length > 0 || (def?.actors ?? []).some((a) => isHumanSpawn(a) && (a.flashlight || a.bike)), `${id.toUpperCase()} spawns a guard with a carried light: list its regions in carriedLights`).toBe(true);
     }
   });
 });

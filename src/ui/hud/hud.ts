@@ -329,7 +329,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let markerSlid = false;
   /** Detection eyes: one widget per AI id, and what each shows now (for `describe`). */
   const eyeWidgets = new Map<string, EyeWidget>();
-  let eyeState: Array<{ id: string; source?: 'camera' | 'rat'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number }> = [];
+  let eyeState: Array<{ id: string; source?: 'camera' | 'rat' | 'crow'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number }> = [];
   /** Screen rectangles of the HUD panels the world marker must keep off: objective panel, status chips, subtitle box. */
   const hudPanelRects = (): Rect[] => {
     const out: Rect[] = [];
@@ -538,7 +538,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   function updateEyes(camera: THREE.Camera, feet: Vec3Tuple, w: number, h: number): void {
     const cb = src.settings.access.colorblind;
     const near = nearbyEyes(demoAis ?? src.ais?.() ?? [], feet);
-    const lift = (k: EyeSource['kind']): number => (k === 'camera' ? 0 : k === 'rat' ? 0.1 : 1.0);
+    const lift = (k: EyeSource['kind']): number => (k === 'camera' || k === 'crow' ? 0 : k === 'rat' ? 0.1 : 1.0);
     const raw = near.map(({ ai }) => eyeAngle(projectToScreen(camera, [ai.pos[0], ai.pos[1] + lift(ai.kind), ai.pos[2]], w, h), w, h));
     const angles = spreadAngles(raw);
     const seen = new Set<string>();
@@ -546,7 +546,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       seen.add(ai.id);
       let widget = eyeWidgets.get(ai.id);
       if (!widget) {
-        widget = createEye(ai.id, ai.kind === 'camera' ? { camera: true } : {});
+        widget = createEye(ai.id, ai.kind === 'camera' ? { camera: true } : ai.kind === 'crow' ? { crow: true } : {});
         eyeWidgets.set(ai.id, widget);
         eyesLayer.append(widget.root);
       }

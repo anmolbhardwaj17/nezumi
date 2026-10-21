@@ -12,7 +12,7 @@ import type { Interactable } from '../../systems/interact';
 import type { Gnawable } from '../../systems/gnaw';
 import type { GasCloudSpec } from '../../systems/hazards';
 import type { ColliderDesc } from '../../physics/colliders';
-import { isCameraSpawn, type ActorSpawn } from '../../actors/ai/spawn';
+import { isHumanSpawn, type ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
 import { addIngredients, applyRun } from '../../meta/progress';
 import { rankName, unlockName } from '../../meta/rewards';
@@ -288,7 +288,7 @@ export class MissionRuntime {
   needsCarriedLights(region: string): boolean {
     const run = this.run;
     if (!run) return false;
-    const lit = (s: ActorSpawn): boolean => !isCameraSpawn(s) && (Boolean(s.flashlight) || Boolean(s.bike));
+    const lit = (s: ActorSpawn): boolean => isHumanSpawn(s) && (Boolean(s.flashlight) || Boolean(s.bike));
     return (run.def.carriedLights ?? []).includes(region) || (run.def.actors ?? []).some(lit) || (this.arrivalFor(region)?.actors ?? []).some(lit);
   }
 

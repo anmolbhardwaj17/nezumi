@@ -169,6 +169,12 @@ export interface GameEvents {
    * (it called the nearest human, `by` his id), `gnaw_start` (its cable is being chewed), `off` (cut), `passed` (the rat
    * reached the camera's pass zone without an alert).
    */
+  /**
+   * P4-006 crows (`actors/crow`): lock (it has the rat), lost (cover, out of range, night), dive (the telegraph starts),
+   * aim (the spot is fixed, 0.4 s before impact), hit, miss (why: dodge, cover, out), roost and wake. `spot` is the dive's
+   * spot, `dist` the rat's distance from it at impact.
+   */
+  'ai:crow': { id: string; phase: 'lock' | 'lost' | 'dive' | 'aim' | 'hit' | 'miss' | 'roost' | 'wake'; why?: string; pos: Vec3Tuple; spot?: Vec3Tuple; dist?: number };
   'ai:camera': { id: string; phase: 'state' | 'seen_first' | 'spotted' | 'call' | 'gnaw_start' | 'off' | 'passed'; from?: string; to?: string; reason?: string; pos?: Vec3Tuple; by?: string };
   /**
    * P3-009: a guard on the spill chore (`Guard.attendSpill`, steel balls): `called` (he heard or saw the spill, `how`, and

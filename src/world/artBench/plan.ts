@@ -135,6 +135,14 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_human_takoyaki_vendor: null,
 };
 
+/**
+ * P4-006: portraits whose character is a 3D crow (`actors/crow`): the vs3d shot shows that model perched beside the card
+ * (the rat variant map above stays rats only).
+ */
+export const PORTRAIT_CROW: Record<string, 'crow' | 'karasu'> = {
+  portrait_karasu: 'karasu',
+};
+
 /** Backdrop id to the look it belongs to (a night skyline is judged under night, a day one under day). */
 export const BACKDROP_LOOK: Record<string, LookName> = {
   backdrop_city_night: 'night',

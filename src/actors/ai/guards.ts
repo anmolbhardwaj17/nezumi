@@ -7,7 +7,7 @@ import { LaneNav } from '../../world/nav/laneNav';
 import { COMBAT } from './combat';
 import { Guard, guardLookKey, type GuardAct, type GuardSeat, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
 import { hypot2 } from './math';
-import { isCameraSpawn, resolveCamera, resolveSpawn, type ActorSpawn, type AnchorLookup, type CameraSpawn } from './spawn';
+import { isCameraSpawn, isHumanSpawn, resolveCamera, resolveSpawn, type ActorSpawn, type AnchorLookup, type CameraSpawn } from './spawn';
 import { CCTV } from './cctv';
 import { SecurityCamera, type CameraInfo } from './cctvCamera';
 import type { Gnawable } from '../../systems/gnaw';
@@ -79,6 +79,8 @@ export class GuardSystem {
   spawn(spec: ActorSpawn): { guard: Guard | null; camera?: SecurityCamera | null; missing: string[] } {
     if (this.list.has(spec.id) || this.cams.has(spec.id)) return { guard: null, missing: [] };
     if (isCameraSpawn(spec)) return { guard: null, ...this.spawnCamera(spec) };
+    // P4-006: crows belong to the region's crow system (the runtime routes them); never a guard.
+    if (!isHumanSpawn(spec)) return { guard: null, missing: [] };
     this.trace?.spawn(spec);
     const { spawn, missing } = resolveSpawn(spec, this.anchor);
     if (!spawn) return { guard: null, missing };

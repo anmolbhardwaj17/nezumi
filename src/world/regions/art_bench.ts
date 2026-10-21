@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { COSMETIC_MAKERS, RatAnimator, RatModel, RAT_VARIANTS, type RatVariantId } from '../../actors/rat';
+import { CrowModel } from '../../actors/crow/crowModel';
+import { perchPose } from '../../actors/crow/crowPose';
 import { assets, getTexture, releaseTexture } from '../../assets/registry';
 import { Image_IDS, Texture_IDS, type ImageId, type TextureId } from '../../assets/ids.generated';
 import { DECAL_MATERIALS, materialFor, type PropSpec } from '../../data/materials';
@@ -16,6 +18,7 @@ import {
   LOOKS,
   OVERVIEW_SHOTS,
   PORTRAIT_VARIANT,
+  PORTRAIT_CROW,
   PROP_SPOT,
   RAT_SPOT,
   RAT_VIEWS,
@@ -265,6 +268,24 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   };
   const hideRat = (): void => {
     if (rat) rat.model.object.visible = false;
+    clearCrow();
+  };
+  // P4-006: a crow beside a crow's portrait (Karasu), standing on the floor at the rat's spot, three quarters to the camera.
+  let crow: CrowModel | null = null;
+  const clearCrow = (): void => {
+    crow?.dispose();
+    crow = null;
+  };
+  const showCrow = (look: 'crow' | 'karasu'): void => {
+    clearCrow();
+    crow = new CrowModel(look, { castShadow: true });
+    crow.object.position.set(RAT_SPOT[0], crow.footLift, RAT_SPOT[1]);
+    crow.object.rotation.set(0, 0.5, 0);
+    crow.apply(perchPose(0.6));
+    root.add(crow.object);
+    crow.object.updateMatrixWorld(true);
+    const s = crow.scale;
+    pose = { pos: [RAT_SPOT[0] - 0.08 * s, 0.2 * s, RAT_SPOT[1] + 0.95 * s], target: [RAT_SPOT[0] - 0.14 * s, 0.17 * s, RAT_SPOT[1]] };
   };
 
   // ---- Camera.
@@ -387,10 +408,14 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
           o.subtitle(speaker, assets.getImageUrl(id), SPEC_LINE);
         } else {
           const variant = PORTRAIT_VARIANT[id] ?? null;
+          const crowLook = PORTRAIT_CROW[id] ?? null;
           o.card(ref(id), speakerName(speaker), 150, true);
           if (variant) {
             ratView(variant, 'front');
             caption += `  3D variant ${variant}`;
+          } else if (crowLook) {
+            showCrow(crowLook);
+            caption += `  3D crow ${crowLook}`;
           } else {
             pose = FRAME_POSE;
             o.note(`${speakerName(speaker)}: no 3D model yet`);
@@ -545,6 +570,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       clearDecals();
       clearBackdrop();
       clearRat();
+      clearCrow();
       for (const m of [floorMesh, wallMesh]) m?.geometry.dispose();
       surfaceKit?.dispose();
       baseKit.dispose();

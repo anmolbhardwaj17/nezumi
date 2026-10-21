@@ -552,6 +552,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-eye .eye-cam-body { fill: rgba(11, 14, 20, 0.95); stroke: var(--eye); stroke-width: 2; }
 .hud-eye .eye-cam-hood, .hud-eye .eye-cam-arm { fill: none; stroke: var(--eye); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .hud-eye .eye-cam-lens { fill: var(--ink); stroke: var(--eye); stroke-width: 1.4; }
+.hud-eye .eye-crow-disc { fill: rgba(11, 14, 20, 0.95); stroke: var(--eye); stroke-width: 2; }
+.hud-eye .eye-crow-bird { fill: var(--eye); stroke: none; }
 .hud-eye .eye-burst line { stroke: var(--eye); stroke-width: 3.2; stroke-linecap: round; }
 .hud-eye-pointer { position: absolute; left: 50%; top: 50%; width: 0; height: 0; will-change: transform; }
 .hud-eye-pointer::before { content: ''; position: absolute; left: 0; top: -9px; border-left: 14px solid var(--eye); border-top: 9px solid transparent; border-bottom: 9px solid transparent; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7)); }

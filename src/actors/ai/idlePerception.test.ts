@@ -19,7 +19,7 @@ import { traceToView, type TraceRun } from './aiTrace';
 import { findCarrierLights } from './carrierLights';
 import { Guard } from './guard';
 import { GuardSystem } from './guards';
-import type { HumanSpawn } from './spawn';
+import { isHumanSpawn, type HumanSpawn } from './spawn';
 
 /**
  * P2B-031 acceptance 1: the human idle layers (arms only) change nothing a guard perceives or decides. The fixtures are the
@@ -114,7 +114,7 @@ async function replay(run: TraceRun, idles: boolean, swap?: HumanVariantId): Pro
   for (const st of run.steps) {
     cur = st;
     for (const s of st.s ?? []) {
-      if (s.kind === 'camera') continue;
+      if (!isHumanSpawn(s)) continue;
       const spec: HumanSpawn = swap ? { ...s, archetype: swap } : s;
       guards.spawn(spec);
       out.archetypes.set(s.id, spec.archetype);

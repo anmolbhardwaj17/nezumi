@@ -14005,6 +14005,86 @@
     }
    ],
    "_note": "P4-004 wet tile slip on Weighty at the move_course wet lane: a 1.4 s gallop east, then the stick let go: the gallop stop slips. 6 frames every 120 ms of sim from 1.45 s (seq_wet_slip_<pose>_<n>, poses wet_lane_close_side and _close_three_quarter): 1 to 4 the 0.5 s slip (front paws skating out ahead, hind legs splayed, belly low, the hind end swinging, tail up), 5 and 6 the legs gathered under it as the slide dies. Nothing through the tile, no paw under the floor."
+  },
+  {
+   "name": "crow_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "crow_lab",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'crow_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "script": "harness/verify/scripts/crow_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-006 crows, input only (region('crows') read only, setups by respawn and a crow reset): crow_lab by day. A a rat standing in the open: crow_a locks in 1.2 s (the HUD crow eye fills, suspicious), dives; 0.5 s before impact the shadow is on the spot (shot crow_lab_dive_shadow); the aim is fixed 0.4 s before impact, the telegraph lasts 1.0 s; hit: exactly one pip through the damage API, the rat knocked about 0.5 m off the spot, mission events crow_shadow and crow_hit; no new lock for 4 s. B 20 s under the laundry sheet: no lock or dive while the crow passes within 8 m. C a dodge 0.45 s into the dive: miss (why dodge), no pip lost, crow_dodged. D locked beside the sheet, the rat walks under it: lost (why cover), no dive. E at night crow_a roosts on the parapet and never locks. Shots crow_lab_lock_eye, _dive_shadow, _hit, _laundry, _dodge, _roost."
+  },
+  {
+   "name": "crow_shots",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "crow_lab",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'crow_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "script": "harness/verify/scripts/crow_shots.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P4-006 SHOT script, crow_lab by day: crow_glide_rat, crow_glide, crow_dive_050/075/095 (rat height, the shadow growing, the hit circle from the aim), karasu_front, karasu_side, karasu_34, karasu_tilt, karasu_preen, karasu_hop, karasu_talk (the silver ring, the bottle cap necklace); perf: three flying crows mid dive add at most 6 draw calls and 15k triangles over every pass (drawStats quoted, metrics crowCalls and crowTriangles)."
+  },
+  {
+   "name": "region_leak_crow_lab",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['crow_lab', 'test_room'], cycles: 4 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-006 leak check with the crows (skinned crow models, Karasu's trinket material, the dive shadows) and the skyline ring in crow_lab"
   }
  ]
 }

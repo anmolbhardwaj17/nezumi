@@ -37,6 +37,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   combat_lab: () => import('./combat_lab').then((m) => m.combatLab),
   // P4-008: Shiro's move yard (boxes, gaps, a 6 cm ledge, a wire, a squeeze, hides); debug only.
   shiro_lab: () => import('./shiro_lab').then((m) => m.shiroLab),
+  // P4-006: an open roof for the crows (a laundry cover, an AC unit, Karasu perched on it); debug only.
+  crow_lab: () => import('./crow_lab').then((m) => m.crowLab),
   prefab_gallery: () => import('./prefab_gallery').then((m) => m.prefabGallery),
   move_course: () => import('./move_course').then((m) => m.moveCourse),
   // P2-076: playable connectors between regions (src/world/connectors/defs.ts lists which link each one serves).

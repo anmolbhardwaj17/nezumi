@@ -100,10 +100,30 @@ export interface CameraSpawn {
   cut?: boolean;
 }
 
-/** Anything the guard system spawns: a human (the default) or a camera. */
-export type ActorSpawn = HumanSpawn | CameraSpawn;
+/**
+ * P4-006: a crow (`actors/crow`, owned by the region runtime's `CrowSystem`, not the guards). A rooftop crow circles over
+ * `circle.at` (an anchor or a roof point; its y is the roof) by day and roosts at `roost` at night; a perched NPC (`npc`,
+ * Karasu) stands at its anchor and idles, never hunting.
+ */
+export interface CrowSpawn {
+  kind: 'crow';
+  id: string;
+  /** `crow` (default) or `karasu` (bigger, a silver leg ring, a bottle cap necklace). */
+  look?: 'crow' | 'karasu';
+  /** The circle: centre on the roof, radius (m, default 4), height over the roof (m, 6 to 10, default 7.6), turn direction, start angle (deg). */
+  circle?: { at: string | Vec3Tuple; radius?: number; height?: number; dir?: 1 | -1; phaseDeg?: number };
+  /** Its night perch (an anchor or a point and a yaw; default the circle's centre 1 m up). */
+  roost?: string | { pos: Vec3Tuple; yaw: number };
+  /** A perched NPC (Karasu): where it stands (its feet on the perch) and faces. */
+  npc?: { at: string | { pos: Vec3Tuple; yaw: number } };
+}
+
+/** Anything a region or a mission spawns as an actor: a human (the default), a camera (guard system) or a crow (crow system). */
+export type ActorSpawn = HumanSpawn | CameraSpawn | CrowSpawn;
 
 export const isCameraSpawn = (s: ActorSpawn): s is CameraSpawn => s.kind === 'camera';
+export const isCrowSpawn = (s: ActorSpawn): s is CrowSpawn => s.kind === 'crow';
+export const isHumanSpawn = (s: ActorSpawn): s is HumanSpawn => s.kind === undefined || s.kind === 'human';
 
 /** A camera spawn with its anchors turned into positions. */
 export interface ResolvedCamera {

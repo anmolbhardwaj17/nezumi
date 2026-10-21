@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import type { Vec3Tuple } from '../../core/events';
+import { CrowBrain, type CrowEvent, type CrowHome, type CrowSense } from './crowBrain';
+import { CROW } from './tuning';
+
+const DT = 1 / 60;
+const home = (o: Partial<CrowHome> = {}): CrowHome => ({ center: [0, 0, 0], radius: 4, height: 7.6, roost: [3, 1.2, 3], roostYaw: 0.5, dir: 1, phase: 0, ...o });
+
+type Timed = CrowEvent & { at: number };
+
+/** Steps `sec` s of sim; `sense` is asked each step with the time since the run began. */
+function run(b: CrowBrain, sec: number, sense: (t: number) => CrowSense, out: Timed[] = [], t0 = 0): Timed[] {
+  const n = Math.round(sec / DT);
+  for (let i = 1; i <= n; i++) {
+    const t = t0 + i * DT;
+    for (const e of b.step(DT, sense(t))) out.push({ ...e, at: t });
+  }
+  return out;
+}
+
+const openAt = (rat: Vec3Tuple, o: Partial<CrowSense> = {}): CrowSense => ({ rat, open: true, dodging: false, night: false, ...o });
+const first = (ev: Timed[], phase: CrowEvent['phase']): Timed | undefined => ev.find((e) => e.phase === phase);
+
+describe('crow brain (P4-006)', () => {
+  it('locks on a rat in the open within 8 m across, dives after the 1.2 s lock', () => {
+    const b = new CrowBrain(home());
+    const ev = run(b, 3, () => openAt([1, 0, 0]));
+    const lock = first(ev, 'lock');
+    const dive = first(ev, 'dive');
+    expect(lock).toBeDefined();
+    expect(dive).toBeDefined();
+    expect(lock!.at).toBeLessThan(0.05);
+    expect(dive!.at - lock!.at).toBeCloseTo(CROW.lock, 1);
+  });
+
+  it('never locks on a rat 8.5 m across, and sees one 7.9 m across even 7.6 m up', () => {
+    const b = new CrowBrain(home({ radius: 0.01 }));
+    expect(run(b, 5, () => openAt([8.5, 0, 0])).some((e) => e.phase === 'lock')).toBe(false);
+    const c = new CrowBrain(home({ radius: 0.01 }));
+    expect(first(run(c, 0.5, () => openAt([7.9, 0, 0])), 'lock')).toBeDefined();
+  });
+
+  it('telegraphs for 1.0 s: the spot is fixed 0.4 s before the hit', () => {
+    const b = new CrowBrain(home());
+    const ev = run(b, 4, () => openAt([1, 0, 0]));
+    const dive = first(ev, 'dive')!;
+    const aim = first(ev, 'aim')!;
+    const hit = first(ev, 'hit')!;
+    expect(hit.at - dive.at).toBeCloseTo(CROW.dive.time, 2);
+    expect(hit.at - aim.at).toBeCloseTo(CROW.dive.aimFix, 2);
+    // At the strike the crow is just over the spot.
+    expect(hit.pos[1]).toBeCloseTo(CROW.dive.strikeY, 2);
+    expect(Math.hypot(hit.pos[0] - 1, hit.pos[2])).toBeLessThan(0.01);
+  });
+
+  it('hits within the 0.35 m circle round the spot locked 0.4 s before impact, misses past it', () => {
+    // The rat walks east at 0.5 m/s: a dry run finds when the spot is fixed.
+    const walk = (t: number): CrowSense => openAt([1 + 0.5 * t, 0, 0]);
+    const aimT = first(run(new CrowBrain(home()), 4, walk), 'aim')!.at;
+    for (const [away, phase] of [
+      [0.33, 'hit'],
+      [0.37, 'miss'],
+    ] as const) {
+      const b = new CrowBrain(home());
+      // After the aim the rat stands `away` m east of the fixed spot for the strike.
+      const ev = run(b, 4, (t) => (t > aimT + 0.05 && b.spot ? openAt([b.spot[0] + away, 0, b.spot[2]]) : walk(t)));
+      const strike = ev.find((e) => e.phase === 'hit' || e.phase === 'miss')!;
+      expect(strike.phase, `${away} m from the spot`).toBe(phase);
+      // The spot is where the rat was at the aim time (it followed him until then).
+      expect(strike.spot![0]).toBeCloseTo(1 + 0.5 * aimT, 1);
+      if (phase === 'miss') expect(strike.why).toBe('out');
+    }
+  });
+
+  it('cover breaks the lock (no dive), and cover in the dive aborts it', () => {
+    const b = new CrowBrain(home());
+    const ev = run(b, 3, (t) => openAt([1, 0, 0], { open: t < 0.8 }));
+    expect(first(ev, 'lock')).toBeDefined();
+    expect(first(ev, 'lost')?.why).toBe('cover');
+    expect(first(ev, 'dive')).toBeUndefined();
+    expect(b.mode).toBe('circle');
+    // Under cover the whole time: never locks.
+    const c = new CrowBrain(home());
+    expect(run(c, 20, () => openAt([1, 0, 0], { open: false })).length).toBe(0);
+    // Into cover in the middle of the dive: it pulls up without a hit.
+    const diveAt = first(run(new CrowBrain(home()), 3, () => openAt([1, 0, 0])), 'dive')!.at;
+    const d = new CrowBrain(home());
+    const ev2 = run(d, 4, (t) => openAt([1, 0, 0], { open: t < diveAt + 0.5 }));
+    expect(first(ev2, 'miss')?.why).toBe('cover');
+    expect(first(ev2, 'hit')).toBeUndefined();
+    expect(d.cooldown).toBeGreaterThan(0);
+  });
+
+  it('a dodge on the telegraph avoids the hit', () => {
+    const b = new CrowBrain(home());
+    const dive = first(run(b, 3, () => openAt([1, 0, 0])), 'dive')!;
+    const c = new CrowBrain(home());
+    // The rat stays on the spot but rolls 0.5 s into the dive (a dodge that does not even leave the circle).
+    const ev = run(c, 4, (t) => openAt([1, 0, 0], { dodging: t > dive.at + 0.5 && t < dive.at + 0.6 }));
+    const strike = ev.find((e) => e.phase === 'hit' || e.phase === 'miss');
+    expect(strike?.phase).toBe('miss');
+    expect(strike?.why).toBe('dodge');
+    // A dodge during the lock (before the dive) does not save it.
+    const d = new CrowBrain(home());
+    const ev2 = run(d, 4, (t) => openAt([1, 0, 0], { dodging: t > 0.3 && t < 0.6 }));
+    expect(first(ev2, 'hit')).toBeDefined();
+  });
+
+  it('cools down 4 s after a strike before it locks again', () => {
+    const b = new CrowBrain(home());
+    const ev = run(b, 12, () => openAt([1, 0, 0]));
+    const hits = ev.filter((e) => e.phase === 'hit');
+    const locks = ev.filter((e) => e.phase === 'lock');
+    expect(hits.length).toBeGreaterThanOrEqual(1);
+    expect(locks.length).toBeGreaterThanOrEqual(2);
+    const relock = locks.find((l) => l.at > hits[0]!.at)!;
+    expect(relock.at - hits[0]!.at).toBeGreaterThanOrEqual(CROW.cooldown - 1e-6);
+    expect(relock.at - hits[0]!.at).toBeLessThan(CROW.cooldown + 0.1);
+  });
+
+  it('roosts at night (never locks), and takes off by day', () => {
+    const b = new CrowBrain(home(), true);
+    expect(b.mode).toBe('roost');
+    expect(b.pos).toEqual([3, 1.2, 3]);
+    expect(run(b, 20, () => openAt([3, 0, 2.5], { night: true })).length).toBe(0);
+    expect(b.pos).toEqual([3, 1.2, 3]);
+    // Dusk turns to night mid circle: it goes to roost (a lock in progress is lost).
+    const c = new CrowBrain(home());
+    const ev = run(c, 1, (t) => openAt([1, 0, 0], { night: t > 0.5 }));
+    expect(first(ev, 'roost')).toBeDefined();
+    expect(c.mode).toBe('roost');
+    // Morning: it takes off, climbs back to its circle and can lock again.
+    const ev2 = run(b, 6, () => openAt([1, 0, 0]));
+    expect(first(ev2, 'wake')).toBeDefined();
+    expect(first(ev2, 'lock')).toBeDefined();
+  });
+
+  it('circles 6 to 10 m over the roof and stays on its circle', () => {
+    const b = new CrowBrain(home({ center: [2, 3, -1] }));
+    let lo = Infinity;
+    let hi = -Infinity;
+    run(b, 30, () => {
+      lo = Math.min(lo, b.pos[1] - 3);
+      hi = Math.max(hi, b.pos[1] - 3);
+      expect(Math.hypot(b.pos[0] - 2, b.pos[2] + 1)).toBeCloseTo(4, 3);
+      return openAt([40, 3, 40]);
+    });
+    expect(lo).toBeGreaterThanOrEqual(6);
+    expect(hi).toBeLessThanOrEqual(10);
+  });
+
+  it('flies continuously: no jump over 0.35 m in a step through lock, dive, strike and recovery', () => {
+    const b = new CrowBrain(home());
+    let prev: Vec3Tuple = [...b.pos] as Vec3Tuple;
+    let worst = 0;
+    run(b, 14, () => {
+      worst = Math.max(worst, Math.hypot(b.pos[0] - prev[0], b.pos[1] - prev[1], b.pos[2] - prev[2]));
+      prev = [...b.pos] as Vec3Tuple;
+      return openAt([1, 0, 0]);
+    });
+    expect(worst).toBeLessThan(0.35);
+  });
+});

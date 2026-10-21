@@ -527,7 +527,7 @@ async function boot(): Promise<void> {
     // P2-020: a bicycle patrol off stage between laps has no eye.
     // P3-010: CCTV cameras that are on get an eye too (with a camera badge).
     // P3-014: the Dobu-kai rival rats get an eye too.
-    ais: () => [...regions.aiInfo().filter((g) => !g.away && !g.ambient), ...regions.catEyes(), ...regions.cameraEyes(), ...regions.rivalEyes()],
+    ais: () => [...regions.aiInfo().filter((g) => !g.away && !g.ambient), ...regions.catEyes(), ...regions.cameraEyes(), ...regions.rivalEyes(), ...regions.crowEyes()],
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.
@@ -956,6 +956,7 @@ async function boot(): Promise<void> {
       for (const g of regions.aiInfo()) if (!g.away && !g.ambient && near(g.pos)) musicAi.push(g.state);
       for (const c of regions.catEyes()) if (near(c.pos)) musicAi.push(c.state);
       for (const c of regions.cameraEyes()) if (near(c.pos)) musicAi.push(c.state);
+      for (const c of regions.crowEyes()) if (near(c.pos)) musicAi.push(c.state);
     }
     // P3-022: the region picks its own bed where it has one (pachinko, gadoshita).
     return { scene: past ? 'flashback' : 'mission', chapter: chapterOf(missions.facts().id)?.n ?? 1, ai: musicAi, chapterCard: chapterCards.visible, region: regions.regionId ?? null, mission: missions.facts().id ?? null };

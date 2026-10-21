@@ -31,6 +31,10 @@ import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import { CatNav, type CatBarrier } from './nav/catNav';
 import { shiroDebug } from '../actors/cat/catDebug';
+import { CrowSystem, type CrowInfo } from '../actors/crow/crows';
+import { crowDebug } from '../actors/crow/crowDebug';
+import type { CrowEvent } from '../actors/crow/crowBrain';
+import { CROW } from '../actors/crow/tuning';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
 import { RivalSystem } from '../actors/dobu/rivals';
@@ -39,7 +43,7 @@ import type { PupCounts } from '../actors/pup/pupLine';
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
-import { isCameraSpawn, type ActorSpawn } from '../actors/ai/spawn';
+import { isCrowSpawn, isHumanSpawn, type ActorSpawn } from '../actors/ai/spawn';
 import type { RegionArrival } from './arrival';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
@@ -262,6 +266,10 @@ export class RegionRuntime {
   /** AI humans of the current region (spawned from `BuiltRegion.actors` and by the mission). */
   private guards: GuardSystem | null = null;
   private cats: CatSystem | null = null;
+  /** P4-006: the region's crows (rooftop crows and perched NPC crows such as Karasu), or null without a physics world. */
+  private crows: CrowSystem | null = null;
+  /** P4-006: a crow strike's knockback still running (direction, metres left). */
+  private crowKnock: { dir: [number, number]; left: number } | null = null;
   private checkpointsSeen = new Set<string>();
   /** Human navmesh of the current region (null when the region has no navSources), cached per region and variant while it is current. */
   private nav: HumanNav | null = null;
@@ -1033,6 +1041,7 @@ export class RegionRuntime {
     lap('playerRest');
     this.setupGuards(built, scene, physics);
     this.setupCats(built, scene, physics);
+    this.setupCrows(built, scene, physics);
     lap('actors');
     // P2-159: guards and cats between the camera and the rat are dithered like a wall (their materials are patched with
     // the region's at the load, or at the spawn for later ones).
@@ -1070,6 +1079,9 @@ export class RegionRuntime {
       this.rivals?.step(dt);
       // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
       hazards.step(dt);
+      // P4-006: the crows read where the rat is now; a strike goes through the damage API, then its knockback runs.
+      this.crows?.step(dt);
+      this.stepCrowKnock(dt);
       this.stepWater();
       if (this.pendingAim) {
         const a0 = performance.now();
@@ -1237,6 +1249,8 @@ export class RegionRuntime {
       pre.warm?.dispose();
     }
     for (const spec of built.actors ?? []) {
+      // P4-006: crows go to the crow system (`setupCrows`).
+      if (isCrowSpawn(spec)) continue;
       const r = guards.spawn(spec);
       if (!r.guard && !r.camera && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
     }
@@ -1286,6 +1300,86 @@ export class RegionRuntime {
     }
     for (const spec of built.cats ?? []) cats.spawn(spec);
     for (const spec of built.catWalkers ?? []) cats.spawnWalker(spec);
+  }
+
+  /**
+   * P4-006: the region's crows (`ActorSpawn` kind crow from `BuiltRegion.actors`; a mission adds its own through
+   * `spawnActors`). Every region with a physics world gets a (maybe empty) crow system. Crows see the rat in the open: no
+   * collider within 0.6 m over it (a ray up), not hidden or squeezed, and a clear line to the crow.
+   */
+  private setupCrows(built: BuiltRegion, scene: THREE.Scene, physics: PhysicsWorld): void {
+    const anchor = (name: string): { pos: Vec3Tuple; yaw: number } | null => {
+      const a = built.anchors[name];
+      if (!a) return null;
+      return 'pos' in a ? { pos: [a.pos.x, a.pos.y, a.pos.z], yaw: a.yaw } : { pos: [a.x, a.y, a.z], yaw: 0 };
+    };
+    const occluded = this.occluder();
+    const crows = new CrowSystem(this.game.bus, scene, anchor, {
+      rat: () => {
+        const p = this.player;
+        if (!p) return null;
+        const s = p.snapshot();
+        return { pos: s.pos, hidden: s.hidden, squeezed: s.mode === 'squeeze' || s.mode === 'hide', dodging: p.combatAct === 'dodge', knockedOut: s.knockedOut };
+      },
+      covered: (feet, h) => physics.raycastWorld({ x: feet[0], y: feet[1] + 0.03, z: feet[2] }, { x: 0, y: 1, z: 0 }, h - 0.03, false) !== null,
+      blocked: (from, to) => occluded(from, to),
+      floorAt: (x, z, fromY) => {
+        const hit = physics.raycastWorld({ x, y: fromY, z }, { x: 0, y: -1, z: 0 }, 40, false);
+        return hit ? hit.point.y : null;
+      },
+      night: () => this.currentVariant().time === 'night',
+      onHit: (id, e) => this.crowStrike(id, e),
+    });
+    this.crows = crows;
+    for (const spec of built.actors ?? []) {
+      if (!isCrowSpawn(spec)) continue;
+      const r = crows.spawn(spec);
+      if (!r.crow && r.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${r.missing.join(', ')}`);
+    }
+  }
+
+  /**
+   * P4-006: a crow's strike landed on the rat (GAME.md "Chapter 3 systems", Crows): 1 pip through the damage API (a dodge's
+   * invulnerable window still blocks it), the carried item dropped where it stands, and a 0.5 m knockback along the dive
+   * over 0.25 s (`stepCrowKnock`).
+   */
+  private crowStrike(id: string, e: CrowEvent): void {
+    const p = this.player;
+    if (!p) return;
+    const r = this.damagePlayer(CROW.hit.damage, `crow:${id}`);
+    if (!r || r.blocked === 'invulnerable') return;
+    const s = p.snapshot();
+    const dir = e.dir ?? [Math.sin(s.yaw), Math.cos(s.yaw)];
+    const carried = p.carriedId();
+    if (carried && this.props && !r.knockout) {
+      // The item falls out of the mouth beside the rat (the drop the player would make, without the press).
+      const at: Vec3Tuple = [s.pos[0] - dir[0] * 0.06, s.pos[1] + 0.03, s.pos[2] - dir[1] * 0.06];
+      p.debugCarry(null);
+      this.props.drop(carried, at, s.yaw);
+      this.game.bus.emit('item:drop', { id: carried, pos: at });
+      this.game.bus.emit('sfx:play', { id: 'sfx_capsule_drop', pos: at, gain: 0.8 });
+    }
+    if (!r.knockout) this.crowKnock = { dir: [dir[0], dir[1]], left: CROW.hit.knock };
+  }
+
+  /** P4-006: the knockback, a few cm a step on the floor (never through a wall; stops when the rat leaves the floor). */
+  private stepCrowKnock(dt: number): void {
+    const k = this.crowKnock;
+    const p = this.player;
+    const physics = this.physics;
+    if (!k || !p || !physics) return;
+    const s = p.snapshot();
+    if (s.knockedOut || s.mode !== 'ground') {
+      this.crowKnock = null;
+      return;
+    }
+    const want = Math.min(k.left, (CROW.hit.knock / CROW.hit.knockTime) * dt);
+    const f = p.controller.feetPosition();
+    const hit = physics.raycastWorld({ x: f[0], y: f[1] + 0.04, z: f[2] }, { x: k.dir[0], y: 0, z: k.dir[1] }, want + 0.07, false);
+    const d = hit ? Math.max(0, hit.toi - 0.07) : want;
+    if (d > 1e-5) p.controller.setFeet(f[0] + k.dir[0] * d, f[1], f[2] + k.dir[1] * d);
+    k.left -= want;
+    if (k.left <= 1e-6 || d < want * 0.5) this.crowKnock = null;
   }
 
   /**
@@ -1470,6 +1564,16 @@ export class RegionRuntime {
     return this.guards?.cameraEyes() ?? [];
   }
 
+  /** P4-006: HUD eyes for the crows locking on (suspicious, filling) or diving (alert); none while they circle. */
+  crowEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'crow' }> {
+    return this.crows?.eyes() ?? [];
+  }
+
+  /** P4-006: read only snapshot of the crows of this region. */
+  crowInfo(): CrowInfo[] {
+    return this.crows?.info() ?? [];
+  }
+
   /** HUD eyes for the cats of this region (a guard-like state and fill per cat). */
   catEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple }> {
     return this.cats?.eyes() ?? [];
@@ -1495,7 +1599,16 @@ export class RegionRuntime {
    */
   spawnActors(list: readonly ActorSpawn[]): () => void {
     const made: string[] = [];
+    const crowsMade: string[] = [];
+    const crowSys = this.crows;
     for (const spec of list) {
+      // P4-006: a crow goes to the crow system.
+      if (isCrowSpawn(spec)) {
+        const c = crowSys?.spawn(spec);
+        if (c?.crow) crowsMade.push(spec.id);
+        else if (c && c.missing.length > 0) console.warn(`actor ${spec.id}: missing anchors ${c.missing.join(', ')}`);
+        continue;
+      }
       const r = this.guards?.spawn(spec);
       // P2-159: patch his materials for the see-through dither now, so they compile once (not again at the next sweep),
       // and fit his camera occluder boxes here rather than in the first frame he is on screen.
@@ -1508,6 +1621,7 @@ export class RegionRuntime {
     }
     return () => {
       for (const id of made) this.guards?.remove(id);
+      if (this.crows === crowSys) for (const id of crowsMade) crowSys?.remove(id);
     };
   }
 
@@ -1911,6 +2025,9 @@ export class RegionRuntime {
     this.guards = null;
     this.cats?.dispose();
     this.cats = null;
+    this.crows?.dispose();
+    this.crows = null;
+    this.crowKnock = null;
     this.escort?.dispose();
     this.escort = null;
     this.pups?.dispose();
@@ -1961,6 +2078,7 @@ export class RegionRuntime {
   private poseParts(world: World, simTime: number, lap: ((k: string) => Record<string, number>) | null): void {
     if (this.guards) this.guards.sync((simTime - this.game.loop.simTime) / this.game.loop.stepSec);
     if (this.cats) this.cats.sync(onGrid((simTime - this.game.loop.simTime) / this.game.loop.stepSec));
+    if (this.crows) this.crows.sync(onGrid((simTime - this.game.loop.simTime) / this.game.loop.stepSec));
     lap?.('actors');
     if (!world.manualCamera && this.built?.cameraRig?.(world.camera, simTime)) {
       const focus = this.built.lightFocus?.();
@@ -2158,7 +2276,7 @@ export class RegionRuntime {
     const looks: GuardLook[] = [];
     for (const spec of arrival?.actors ?? []) {
       // P3-010: a camera has no human body to build ahead (it is a few boxes, built on spawn).
-      if (isCameraSpawn(spec)) continue;
+      if (!isHumanSpawn(spec)) continue;
       looks.push(buildGuardLook(spec, this.game.bus));
       await nextFrame();
     }
@@ -2753,6 +2871,12 @@ export class RegionRuntime {
       if (cam && a['off'] === true) cam.turnOff('mission');
       if (cam && typeof a['sweepT'] === 'number') cam.setSweepClock(a['sweepT']);
       return this.guards?.cameraInfo(id) ?? [];
+    }
+    // P4-006: the crows (`actors/crow/crowDebug.ts`): with no op a read only snapshot; staging ops spawn, remove, stage,
+    // release, karasu, talk (scenarios and stills, never whitelisted for the autopilot).
+    if (cmd === 'crows') {
+      if (!this.crows) return { crows: [] };
+      return crowDebug(a, this.crows, { player: () => this.player?.snapshot().pos ?? null });
     }
     // P4-008: the moving cats and the cat nav (`actors/cat/catDebug.ts`): catNav, catPath, catWalker (read only), catGo,
     // catPlace, catStage, catHold, catProbe, catClip (staging for scenarios and stills, never whitelisted for the autopilot).
