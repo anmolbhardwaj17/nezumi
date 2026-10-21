@@ -1166,3 +1166,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-21 19:47 [P3-049] added: Mission shots wait for the loading card to fade out
 - 2026-10-21 19:47 [P3-049] start (attempt 1): Mission shots wait for the loading card to fade out
 - 2026-10-21 20:20 [P3-049] done: Mission shots (and __shot beat shots) wait up to 20 s via ctx.settleShot for #loading-screen hidden, fade overlay, held frame and HUD fade-in, recheck after 2 frames, retake if covered; res.shotWaits logs it. HUD hidden while the loading card is visible (main.ts hudOn). Self-check: M20 and M17 3 runs each on final code with 0 lightcheck FAIL; I read the M17_03/M20 sheet, no loading card; ui_hud_mission ok with new check; freshreport FRESH (quick OK 42, 0 console errors); typecheck, npm test.
+- 2026-10-21 21:26 PHASE P3 DONE: Chapter 2: Paper Lanterns. Next: P4 Chapter 3: The White Cat

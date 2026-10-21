@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T14:50:27.389Z",
+  "updated": "2026-10-21T15:56:35.060Z",
   "phases": [
     {
       "id": "P0",
@@ -114,7 +114,7 @@
     {
       "id": "P3",
       "name": "Chapter 2: Paper Lanterns",
-      "status": "active",
+      "status": "done",
       "missions": [
         "M11",
         "M20"
@@ -125,13 +125,23 @@
         "combat works for player and bot",
         "playtest checklist written"
       ],
-      "playtest": [],
-      "planned": true
+      "playtest": [
+        "M11 Golden Dragon: does the pachinko noise make you feel hidden, and are the spilled steel balls a fair hazard or just annoying?",
+        "M16 White Vans: can you lead all four pups to the den at dusk, and is the pup escort clear (do they follow, wait, and warn you without nagging)? Are the gas and poison bait readable and fair, and does the flood ending land?",
+        "M17 Gutter Society: is the rival tail fair on the first try? Can you tell how to lose the two Dobu-kai, and is the fight by the izakaya fun and fair?",
+        "M18 Denki's Toy: do the Thread-Line hook and zip feel good (aim, swing, release)? Is the roof walkway with the maintenance worker tense but fair, and are the three parts easy to spot?",
+        "M20 The Ambush: is the corridor ambush fair whether you fight or flee? Is the chase through the machine rows and flooded alley readable, and does Lost him restart feel okay?",
+        "CH2_end finale and sting: does Gonzo rising in the storm drains hit hard, and does the new finale sting fit the moment and the chapter card?",
+        "Regions: do the shotengai, pachinko, back_alley (dusk and rain), gadoshita, storm_drains and the den in Chapter 2 look right, and can you find the shelf, wire and pole routes that give a stealth path?",
+        "Footsteps (P3-048): run and walk through a pipe for about 30 s. Are the steps subtle now, and not too quiet or missing?"
+      ],
+      "planned": true,
+      "doneAt": "2026-10-21T15:56:35.059Z"
     },
     {
       "id": "P4",
       "name": "Chapter 3: The White Cat",
-      "status": "planned",
+      "status": "active",
       "missions": [
         "M21",
         "M30"
