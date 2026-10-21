@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T01:17:10.130Z",
+  "updated": "2026-10-21T02:35:03.078Z",
   "phases": [
     {
       "id": "P0",
@@ -1226,7 +1226,8 @@
         "From P3-043: flakecheck should SIGKILL its load run after a grace period (an orphan ran 18 min). The first kitchen frame from the title still spends 17 to 45 ms in pose and 11 to 20 ms in advance (loading_m01_m02 area).",
         "From P3-015 verifier: the thief's carried capsule is a tiny red cluster at normal distance; consider a larger carried prop. Tailing grunts read small from far cameras.",
         "From P3-029 verifier: back alley ba_m16_nest_4 does not frame the gas meters; the nest 3 beer crate reads as a cabinet (tilt or label it); nests are plain flat straw rings; ba_look_tv (night rain up-angle) is borderline dark. The hook swing lands tight against AC5's back wall edge.",
-        "From P3-031 verifier: den floor under the drain trench reads murky green and dim (m16_beat4_den, M16_06_checkpoint). Pups look pale under dusk and den light."
+        "From P3-031 verifier: den floor under the drain trench reads murky green and dim (m16_beat4_den, M16_06_checkpoint). Pups look pale under dusk and den light.",
+        "From P3-027 verifier: gadoshita counter fronts and charcoal box read as flat black slabs (gd_look_noren, gd_view_grill_smoke); right-hand deck and pillar run to pure black in gd_look_lane: a faint bounce fill. Street card past the west arch reads as a flat gradient looking west. Noren near the izakaya counter reads grey-lit."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -4073,7 +4074,8 @@
         "From P3-017 verifier: hook frame 1 line starts near the nose (flat run pose before the lean); swing frames show only a faint dotted line at the far end.",
         "From P3-014 verifier: in combat_1v1_windup the grunt is partly hidden behind Haru from the follow camera; consider a fight framing offset.",
         "From P3-039: use FramePace in jump({takeoff}) and doubleJump autopilot steps too (same frame latency on loaded pages). At slowframe=90 the M11 goto to [3.6, 8.1] on the steel top reports stuck at 8 cm with tol 0.1 (goto convergence on very slow pages).",
-        "From P3-031 verifier: in m16_beat3_line and m16_beat3_drain the camera runs ahead of the pup line, so the HUD says 4 pups with you but none are in frame."
+        "From P3-031 verifier: in m16_beat3_line and m16_beat3_drain the camera runs ahead of the pup line, so the HUD says 4 pups with you but none are in frame.",
+        "From P3-027: gadoshita train-window camera shake not done yet."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -8889,7 +8891,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-026: bake, grade, ambience beds (sizzle, chatter), wind on lanterns and noren, reactive clutter, puddles by the west arch, camera shake in the train window. Smoke puffs overlap the rat in the girder view and route B shot 3 and still draw as cartoon puffs (P3-007 hazardView look). Noren are flat indigo boxes with no folds; the deck ceiling is mostly black.",
@@ -8897,7 +8899,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 210,
-      "started": "2026-10-21T01:04:16.981Z"
+      "started": "2026-10-21T01:04:16.981Z",
+      "done": "2026-10-21T02:35:03.059Z",
+      "summary": "Gadoshita look and sound: lamps set for the gem, ambientScale 0.6, exposure 1.75, aoScale, bakeLook, 8 volumes, 7 glare sources, steam, rain drips and puddles, two-sided noren and lanterns in wind, lantern flicker, moths and roaches, clutter with yakitori skewers, foley, ambience beds (train envelope, rain on deck), grades night clear and rain, night bake and probes, render-only SmokeVolume.view (0.3 opacity plus wisps). Verifier PASS on 16df4fe: gem dark 0.128, lit 0.361 to 0.439, 9 look shots 0 WARN and read, look_proof, grade_all, audio_regions, region_leak ok, medium_dpr2 60 fps 145 calls 301k tris 225 MB, High gpuCost 7.58 ms idle, gadoshita and shotengai routes ok, quick ok, 2760 tests.",
+      "commit": "16df4fe"
     },
     {
       "id": "P3-028",
@@ -9056,15 +9061,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Plan refs: 'task #18' in the desc is P3-020 (Chapter 2 dishes and pantry).",
         "P3-003: play cutscene M16_flood after M16_end (events den_flood_scene, den_flood_pup_lost; if a pup was lost play M16_410 and skip M16_390/400). Check M16_flood.json passes validateCutscene. M16 also emits pup_lost_van, onigiri_unlocked.",
         "From P3-031: replace m16_end (script emits den_flood_scene, den_flood_pup_lost, onigiri_unlocked). M16_090 (beat:2) did not play in the bot run while M16_100 did; check the dialogue queue. Home beat counts a pup at the drawer slot east mouth; a pupInfo host would fix it."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 280
+      "order": 280,
+      "started": "2026-10-21T02:12:34.179Z"
     },
     {
       "id": "P3-033",
