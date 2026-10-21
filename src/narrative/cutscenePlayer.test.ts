@@ -147,4 +147,29 @@ describe('CutscenePlayer (P2-032)', () => {
     expect(calls).toContain('equip head bandana');
     expect(calls).toContain('stop lines');
   });
+
+  it('P3-036: a stage action hands its args to the region at its time (instant when its shot is cut short); the end resets it', async () => {
+    const { host, calls } = rig();
+    const staged: string[] = [];
+    host.stage = (args, o) => void staged.push(args === null ? 'reset' : `${JSON.stringify(args)}${o?.instant ? ' instant' : ''}`);
+    const p = new CutscenePlayer(host);
+    const def: CutsceneDef = {
+      id: 'S',
+      region: 'den',
+      shots: [
+        { id: 's1', place: { anchor: 'a' }, duration: 1, actors: [{ who: 'gonzo', do: 'stage', stage: { gonzo: { rise: 0, to: 1, over: 2 } } }, { who: 'gonzo', do: 'stage', stage: { dive: true }, t: 5 }] },
+        { id: 's2', place: { anchor: 'b' }, duration: 1 },
+      ],
+    };
+    void p.play(def);
+    await flush();
+    expect(staged).toEqual(['{"gonzo":{"rise":0,"to":1,"over":2}}']);
+    run(p, 1.2);
+    // The t 5 action of a 1 s shot runs as the shot is left, at once.
+    expect(staged[1]).toBe('{"dive":true} instant');
+    run(p, 1.2);
+    expect(p.playing).toBe(false);
+    expect(staged[staged.length - 1]).toBe('reset');
+    expect(calls).toContain('cam off');
+  });
 });

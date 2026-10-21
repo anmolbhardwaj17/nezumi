@@ -2,6 +2,7 @@ import m20Dialogue from '../../data/dialogue/M20.json';
 import type { Object3D } from 'three';
 import type { Vec3Tuple } from '../../core/events';
 import { rivalModel } from '../../actors/dobu/rival';
+import { COSMETIC_MAKERS, RatModel } from '../../actors/rat';
 import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
 import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { GoalEta } from '../runtime/eta';
@@ -34,8 +35,22 @@ import {
   thiefRestart,
 } from './data';
 
-/** The placeholder end talk at the bottom of the drain (P3-036's finale cutscene replaces the `m20_end` node). */
-export const FINALE_ID = 'M20_end';
+/** P3-036: the Chapter 2 finale cutscene (`m20_end`): the dive, Gonzo rising, the end lines, both chapter cards. */
+export const FINALE_CUTSCENE = 'CH2_end';
+/**
+ * P3-036: the M20.json events of the finale, raised as its shots start (the shots play the lines themselves, so the queue
+ * never says them): the dive (M20_260), the edge (M20_270), Gonzo stirring (M20_180), his rise (M20_190, M20_280), the
+ * key line (M20_200).
+ */
+export const CUTSCENE_EVENTS: Readonly<Record<string, string>> = {
+  CH2_end_s2: 'cutscene_dive',
+  CH2_end_s3: 'cutscene_edge',
+  CH2_end_s4: 'cutscene_gonzo',
+  CH2_end_s5: 'cutscene_rise',
+  CH2_end_s6: 'cutscene_gonzo_2',
+};
+/** P3-036: when the staged thief goes under in the finale's first shot (its `delay` plus the run and the leap, s). */
+export const CUT_SPLASH = { shot: 'CH2_end_s1', at: 1.65 } as const;
 /** The raw mission event the script raises when the thief got away (the def's `onEvent` turns it into the "Lost him" fail). */
 export const GOT_AWAY = 'm20_thief_got_away';
 
@@ -46,8 +61,8 @@ const ALL = [M20.staff, M20.ambush, ...AFTER_GRAB] as const;
 /**
  * P2-116: the objectives during which each M20.json dialogue may start. The ambush's lines start as the staff beat hands over
  * to the fight (said with the fight's beat); the grab's as the fight hands over to the chase; the chase lines on either chase
- * beat; the dive's as the alley beat hands over to the drain. The finale's cutscene lines (`cutscene_*` events, P3-036) belong
- * to the end node it replaces.
+ * beat; the dive's as the alley beat hands over to the drain. The finale's lines (`cutscene_*` events and the end lines,
+ * P3-036) are played by the CH2_end shots, never by the queue (the end node is the cutscene).
  */
 export const M20_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = {
   M20_open: [M20.staff],
@@ -160,6 +175,8 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
   let warned = false;
   let lostAt: number | null = null;
   let failed = false;
+  // P3-036: when the finale's staged thief hits the water (the splash), null when none is due.
+  let splashAt: number | null = null;
   // Haru's heading: the way he last moved (the host gives no yaw; the grab only needs where his snout is).
   let lastFeet: Vec3Tuple | null = null;
   let heading = 0;
@@ -330,7 +347,7 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
         fire('beat:3', beat);
         break;
       case M20.end:
-        // The placeholder finale: the end talk plays the end lines (P3-036 replaces this node with the cutscene).
+        // P3-036: the finale cutscene plays its own lines; nothing of the run's queue may talk over it.
         queue.clear();
         break;
     }
@@ -400,6 +417,21 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
         warned = true;
         event(EV.lost, { behind: e.behind });
       }
+    }),
+    // P3-036: the finale's events by shot (M20.json's cutscene_* triggers), and the thief's splash in the first shot.
+    host.bus.on('cutscene:shot', (e) => {
+      if (e.id !== FINALE_CUTSCENE) return;
+      if (e.shot === CUT_SPLASH.shot) splashAt = host.elapsed() + CUT_SPLASH.at;
+      const type = CUTSCENE_EVENTS[e.shot];
+      if (type) host.emit(type, { shot: e.shot });
+    }),
+    host.bus.on('cutscene:start', (e) => {
+      if (e.id !== FINALE_CUTSCENE) return;
+      queue.clear();
+      splashAt = null;
+    }),
+    host.bus.on('cutscene:end', (e) => {
+      if (e.id === FINALE_CUTSCENE) splashAt = null;
     }),
     host.bus.on('thief:goal', (e) => {
       if (e.id !== THIEF_ID || e.lost) return;
@@ -524,6 +556,10 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
       // The glint only on the capsule lying on the floor (not once he took it up again).
       if (floor && capsuleKit) capsuleKit.setLying(!holding());
       if (feet && ready === ALLEY_ID) stepAlley(feet, dt);
+      if (splashAt !== null && now >= splashAt) {
+        splashAt = null;
+        host.bus.emit('sfx:play', { id: 'sfx_thief_drain_dive', pos: [0.48, 0, 0.55] });
+      }
       if (!(grabbed && !done(M20.chase)) && cur !== M20.chase && cur !== M20.alley) host.setMarker(null);
       // The opening first, then "Staff room next" (the instruction would jump the queue ahead of it).
       if (cur === M20.staff && !said.has('beat:1') && (openDone || now - enteredAt > 14)) {
@@ -545,12 +581,13 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
     },
     // P2-164: the rival rats' look (the grunt, the thief with the capsule) and the capsule are built with the parlour and
     // the alley, so the ambush and the grab mesh nothing new (a rat's shape takes about 0.4 s the first time).
+    // P3-036: the storm drains warm the finale's staged rats (Gonzo with his chain, the thief), so CH2_end meshes nothing new.
     arrivalFor: (region: string) => {
-      if (region !== PACHINKO_ID && region !== ALLEY_ID) return null;
+      if (region !== PACHINKO_ID && region !== ALLEY_ID && region !== DRAINS_ID) return null;
       return {
         warm: (): { objects: Object3D[]; dispose(): void } => {
           const k = createCapsuleKit();
-          const models = region === PACHINKO_ID ? [rivalModel('grunt'), rivalModel('thief', 'capsule')] : [rivalModel('thief', 'capsule')];
+          const models = region === PACHINKO_ID ? [rivalModel('grunt'), rivalModel('thief', 'capsule')] : region === DRAINS_ID ? [gonzoModel(), rivalModel('thief', 'capsule')] : [rivalModel('thief', 'capsule')];
           return {
             objects: [k.spec([0, 0, 0], 0).mesh, ...models.map((m) => m.object)],
             dispose: () => {
@@ -570,6 +607,13 @@ export function createM20Script(host: MissionScriptHost): MissionScript {
       teardown();
     },
   };
+}
+
+/** P3-036: Gonzo's drawn rat as the storm drains stage him (the `gonzo` look with his chain), for the warm up. */
+function gonzoModel(): RatModel {
+  const m = new RatModel('gonzo');
+  m.setCosmetic('neck', COSMETIC_MAKERS.silverChain());
+  return m;
 }
 
 /** The capsule's prop id (the def holds it in the mouth: no Drop prompt). */

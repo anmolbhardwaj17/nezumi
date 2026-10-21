@@ -1,9 +1,9 @@
 {
   "id": "CH2_end",
   "mission": "M20",
-  "note": "In engine cutscene after the thief dives (M20's last objective). Letterbox on, subtitles on. Gonzo, the thief and the grunts are not cast rats yet, so they are `action` text only: the builder shows them as shapes, a splash or a dobu archetype if one exists. Haru is placed by anchor. Cameras are anchor based and fall back to a safe pose if blocked. Events used by the lines: cutscene_dive, cutscene_edge, cutscene_gonzo, cutscene_rise, cutscene_gonzo_2.",
+  "note": "In engine cutscene, M20's last objective (m20_end), all in the storm drains' entrance chamber (P3-036: the writer's alley shots 1 and 2 were restaged in the chamber, one region, no reload; the thief already dove into the alley's culvert in play). Letterbox on, subtitles on. Gonzo and the thief are the region's own staging (`do: stage`, storm_drains/staging.ts): the thief runs out of the culvert and dives into the black water, Gonzo rises out of it under the water grate and sinks back. Haru is placed by anchor. The M20 script raises cutscene_dive, cutscene_edge, cutscene_gonzo, cutscene_rise and cutscene_gonzo_2 on the shots that say those lines (the lines themselves are played by the shots).",
   "music": "mus_ch2_finale_sting",
-  "region": "back_alley",
+  "region": "storm_drains",
   "variant": {
     "time": "night",
     "weather": "rain"
@@ -14,81 +14,140 @@
     {
       "id": "CH2_end_s1",
       "place": {
-        "region": "back_alley",
-        "anchor": "drain_entrance",
+        "region": "storm_drains",
+        "anchor": "entrance_grate",
         "variant": {
           "time": "night",
           "weather": "rain"
         }
       },
-      "framing": "Low and wide at the alley mouth. Rain hammers the wet stones. The thief sprints toward the storm grate with the capsule in his teeth, Haru a few strides behind.",
+      "framing": "Low and wide from over the water. The thief bolts out of the culvert across the landing, capsule in his teeth, and leaps into the black water. Haru runs out of the culvert behind him.",
       "duration": 4,
       "actors": [
         {
           "who": "haru",
           "do": "place",
-          "anchor": "drain_entrance"
+          "anchor": "cut_culvert"
         },
         {
           "who": "haru",
           "do": "face",
-          "face": "alarmed"
+          "face": "determined"
+        },
+        {
+          "who": "haru",
+          "do": "walk",
+          "anchor": "cut_landing",
+          "mode": "sprint",
+          "t": 1.1
         },
         {
           "who": "dobu_thief",
-          "action": "sprints for the grate, capsule in his teeth, pull tabs rattling"
+          "do": "stage",
+          "stage": {
+            "gonzo": null,
+            "dive": false,
+            "thief": {
+              "from": [
+                0.02,
+                0.14,
+                2.55
+              ],
+              "to": [
+                0.44,
+                0.14,
+                0.92
+              ],
+              "speed": 1.9,
+              "delay": 0.35,
+              "leap": 0.42
+            }
+          }
+        },
+        {
+          "who": "dobu_thief",
+          "action": "sprints across the landing with the capsule in his teeth, leaps off the lip into the black water"
         }
       ],
       "lines": [],
       "camera": {
         "from": {
-          "anchor": "drain_entrance",
-          "dist": 1.4,
-          "height": 0.12,
-          "angle": 40,
+          "at": [
+            1.05,
+            0.36,
+            0.15
+          ],
           "look": {
-            "anchor": "drain_entrance",
-            "height": 0.1
+            "at": [
+              0.2,
+              0.24,
+              1.6
+            ]
           },
-          "fov": 56
+          "fov": 54
         },
         "to": {
-          "anchor": "drain_entrance",
-          "dist": 1.1,
-          "height": 0.14,
-          "angle": 25,
+          "at": [
+            0.95,
+            0.33,
+            0.3
+          ],
           "look": {
-            "anchor": "drain_entrance",
-            "height": 0.1
+            "at": [
+              0.3,
+              0.2,
+              1.2
+            ]
           },
-          "fov": 53
+          "fov": 50
         },
         "ease": "inOut"
+      },
+      "exposure": 1.1,
+      "grade": {
+        "gain": [
+          1.08,
+          1.08,
+          1.08
+        ]
       }
     },
     {
       "id": "CH2_end_s2",
       "place": {
-        "region": "back_alley",
-        "anchor": "drain_entrance",
+        "region": "storm_drains",
+        "anchor": "entrance_grate",
         "variant": {
           "time": "night",
           "weather": "rain"
         }
       },
-      "framing": "Tight on the grate. The thief leaps between the bars and drops into the dark. A ripple, then nothing.",
+      "framing": "Haru skids to the lip. The rings spread over the black water where the thief went in, then nothing.",
       "duration": 3.4,
       "actors": [
         {
-          "who": "dobu_thief",
-          "action": "dives through the grate into the black water"
+          "who": "haru",
+          "do": "place",
+          "anchor": "entrance_grate"
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "angry"
         },
         {
           "who": "haru",
           "do": "lookAt",
           "target": {
-            "anchor": "drain_entrance",
-            "height": 0.05
+            "anchor": "dive_spot",
+            "height": 0.0
+          }
+        },
+        {
+          "who": "dobu_thief",
+          "do": "stage",
+          "stage": {
+            "dive": true
           }
         }
       ],
@@ -97,24 +156,32 @@
       ],
       "camera": {
         "from": {
-          "anchor": "drain_entrance",
-          "dist": 0.7,
-          "height": 0.25,
-          "angle": 0,
+          "at": [
+            -0.36,
+            0.5,
+            1.55
+          ],
           "look": {
-            "anchor": "drain_entrance",
-            "height": 0.1
+            "at": [
+              0.44,
+              0.04,
+              0.5
+            ]
           },
           "fov": 46
         },
         "to": {
-          "anchor": "drain_entrance",
-          "dist": 0.6,
-          "height": 0.35,
-          "angle": 10,
+          "at": [
+            -0.3,
+            0.54,
+            1.46
+          ],
           "look": {
-            "anchor": "drain_entrance",
-            "height": 0.1
+            "at": [
+              0.46,
+              0.04,
+              0.5
+            ]
           },
           "fov": 43
         },
@@ -131,7 +198,7 @@
           "weather": "rain"
         }
       },
-      "framing": "Inside the entrance chamber. Haru stands at the lip of the black water, rain dripping from the grate above. The thief is gone.",
+      "framing": "Inside the entrance chamber, from behind him. Haru stands at the lip of the black water, rain dripping from the grate above. The thief is gone.",
       "duration": 4.5,
       "actors": [
         {
@@ -142,7 +209,15 @@
         {
           "who": "haru",
           "do": "face",
-          "face": "worried"
+          "face": "sad"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "dive_spot",
+            "height": 0.0
+          }
         }
       ],
       "lines": [
@@ -184,16 +259,40 @@
           "weather": "rain"
         }
       },
-      "framing": "Wide and low across the water. Bubbles. The surface bulges. Haru shrinks back from the edge.",
+      "framing": "Low over Haru's shoulder, down at the black water: bubbles boil up under the water grate's light, the surface bulges. Haru shrinks back from the edge.",
       "duration": 3.8,
       "actors": [
         {
           "who": "haru",
           "do": "lookAt",
           "target": {
-            "anchor": "entrance_grate",
+            "anchor": "gonzo_rise",
             "height": 0.03
           }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "scared"
+        },
+        {
+          "who": "haru",
+          "do": "pose",
+          "state": "sneak",
+          "t": 1.4
+        },
+        {
+          "who": "gonzo",
+          "do": "stage",
+          "stage": {
+            "gonzo": {
+              "rise": 0,
+              "to": 0.06,
+              "over": 3.2,
+              "face": "smug"
+            }
+          },
+          "t": 0.2
         },
         {
           "who": "gonzo",
@@ -205,26 +304,34 @@
       ],
       "camera": {
         "from": {
-          "anchor": "entrance_grate",
-          "dist": 1.8,
-          "height": 0.08,
-          "angle": 20,
+          "at": [
+            -0.3,
+            0.42,
+            1.78
+          ],
           "look": {
-            "anchor": "entrance_grate",
-            "height": 0.1
+            "at": [
+              0.42,
+              0.02,
+              -0.2
+            ]
           },
-          "fov": 54
+          "fov": 46
         },
         "to": {
-          "anchor": "entrance_grate",
-          "dist": 1.5,
-          "height": 0.1,
-          "angle": 15,
+          "at": [
+            -0.25,
+            0.4,
+            1.68
+          ],
           "look": {
-            "anchor": "entrance_grate",
-            "height": 0.1
+            "at": [
+              0.42,
+              0.02,
+              -0.2
+            ]
           },
-          "fov": 51
+          "fov": 44
         },
         "ease": "inOut"
       }
@@ -239,16 +346,42 @@
           "weather": "rain"
         }
       },
-      "framing": "Gonzo rises from the water, wet and enormous, gold tooth catching the grate light. Haru is small in the corner of the frame.",
+      "framing": "Over Gonzo's shoulder as he rises out of the water, wet and enormous, the pull-tab chain streaming. Haru small on the lip beyond him, looking up.",
       "duration": 5.5,
       "actors": [
+        {
+          "who": "gonzo",
+          "do": "stage",
+          "stage": {
+            "gonzo": {
+              "rise": 0.05,
+              "to": 1,
+              "over": 2.6,
+              "face": "smug"
+            }
+          }
+        },
         {
           "who": "gonzo",
           "action": "rises from the water, a pull-tab chain streaming, gold tooth shining"
         },
         {
           "who": "haru",
-          "action": "freezes, ears flat"
+          "do": "pose",
+          "state": null
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "gonzo_rise",
+            "height": 0.14
+          }
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "scared"
         }
       ],
       "lines": [
@@ -257,28 +390,44 @@
       ],
       "camera": {
         "from": {
-          "anchor": "entrance_grate",
-          "dist": 1.2,
-          "height": 0.06,
-          "angle": 15,
+          "at": [
+            0.25,
+            0.16,
+            -0.82
+          ],
           "look": {
-            "anchor": "entrance_grate",
-            "height": 0.14
+            "at": [
+              0.18,
+              0.19,
+              1.02
+            ]
           },
-          "fov": 52
+          "fov": 40
         },
         "to": {
-          "anchor": "entrance_grate",
-          "dist": 0.9,
-          "height": 0.12,
-          "angle": 10,
+          "at": [
+            0.27,
+            0.165,
+            -0.76
+          ],
           "look": {
-            "anchor": "entrance_grate",
-            "height": 0.14
+            "at": [
+              0.18,
+              0.19,
+              1.02
+            ]
           },
-          "fov": 49
+          "fov": 38
         },
         "ease": "inOut"
+      },
+      "exposure": 1.1,
+      "grade": {
+        "gain": [
+          1.08,
+          1.08,
+          1.08
+        ]
       }
     },
     {
@@ -291,13 +440,24 @@
           "weather": "rain"
         }
       },
-      "framing": "Close on Gonzo's grin and the gold tooth. The capsule dangles from his claws.",
+      "framing": "Close and low on Gonzo, three quarters from the front: the grin, the gold tooth, the water grate's cold light on his wet face.",
       "duration": 6.5,
       "key_line": "Tell the old man the gutters belong to the Dobu-kai now.",
       "actors": [
         {
           "who": "gonzo",
-          "action": "grins, holds the stolen capsule up between two claws"
+          "do": "stage",
+          "stage": {
+            "gonzo": {
+              "to": 1,
+              "over": 0,
+              "face": "smug"
+            }
+          }
+        },
+        {
+          "who": "gonzo",
+          "action": "grins, the gold tooth catching the grate light"
         }
       ],
       "lines": [
@@ -305,28 +465,44 @@
       ],
       "camera": {
         "from": {
-          "anchor": "entrance_grate",
-          "dist": 0.8,
-          "height": 0.15,
-          "angle": 15,
+          "at": [
+            0.53,
+            0.135,
+            0.33
+          ],
           "look": {
-            "anchor": "entrance_grate",
-            "height": 0.16
+            "at": [
+              0.4,
+              0.125,
+              -0.12
+            ]
           },
-          "fov": 40
+          "fov": 38
         },
         "to": {
-          "anchor": "entrance_grate",
-          "dist": 0.55,
-          "height": 0.18,
-          "angle": 10,
+          "at": [
+            0.51,
+            0.135,
+            0.26
+          ],
           "look": {
-            "anchor": "entrance_grate",
-            "height": 0.16
+            "at": [
+              0.4,
+              0.125,
+              -0.12
+            ]
           },
-          "fov": 37
+          "fov": 35
         },
         "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          0.4,
+          0.13,
+          -0.1
+        ],
+        "scale": 0.4
       }
     },
     {
@@ -339,20 +515,46 @@
           "weather": "rain"
         }
       },
-      "framing": "Haru alone at the water's edge as the ripples settle. Rain on the grate. A long, quiet beat before the card.",
+      "framing": "Haru alone at the water's edge, from behind, as Gonzo sinks and the ripples settle. Rain on the grate. Ginko calls him home. A quiet beat before the card.",
       "duration": 5,
       "actors": [
         {
           "who": "haru",
+          "do": "pose",
+          "state": null
+        },
+        {
+          "who": "haru",
           "do": "face",
-          "face": "worried"
+          "face": "sad"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "gonzo_rise",
+            "height": 0.0
+          }
+        },
+        {
+          "who": "gonzo",
+          "do": "stage",
+          "stage": {
+            "gonzo": {
+              "to": 0,
+              "over": 2.4
+            }
+          }
         },
         {
           "who": "gonzo",
           "action": "sinks back under the water, only bubbles left"
         }
       ],
-      "lines": [],
+      "lines": [
+        "M20_210",
+        "M20_220"
+      ],
       "camera": {
         "from": {
           "anchor": "entrance_grate",

@@ -594,6 +594,7 @@ async function boot(): Promise<void> {
     setGrade: (g) => render.setGradeLift(g, 0),
     setRain: (a) => render.setRainOverride(a),
     setKey: (k) => regions.setCutsceneKey(k),
+    stage: (args, o) => regions.cutsceneStage(args, o),
     player: {
       feet: () => regions.playerFeet(),
       place: (anchor) => regions.respawn(anchor),

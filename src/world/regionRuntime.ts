@@ -604,6 +604,11 @@ export class RegionRuntime {
     };
   }
 
+  /** Cutscene hook (P3-036): the current region's own staging (`BuiltRegion.cutsceneStage`); null resets it. */
+  cutsceneStage(args: Record<string, unknown> | null, o?: { instant?: boolean }): void {
+    this.built?.cutsceneStage?.(args, o);
+  }
+
   /**
    * Cutscene hook (P3-032): hides the current region's object named `name` (searched under its root) and returns what shows
    * it again, or null when there is none. Only drawn things: colliders and actors' logic stay (the den's sleeping pups in

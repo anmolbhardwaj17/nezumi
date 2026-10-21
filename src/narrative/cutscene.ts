@@ -67,9 +67,9 @@ export interface PanSpec {
   ease?: EaseName;
 }
 
-export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold';
+export type ActorDo = 'place' | 'walk' | 'pose' | 'lookAt' | 'equip' | 'face' | 'remove' | 'prop' | 'human' | 'act' | 'hold' | 'stage';
 
-export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold'];
+export const ACTOR_DOS: readonly ActorDo[] = ['place', 'walk', 'pose', 'lookAt', 'equip', 'face', 'remove', 'prop', 'human', 'act', 'hold', 'stage'];
 
 /**
  * P2-181: a cast rat holds a prop of this cutscene in its front paws (`do: 'hold'`): the prop follows the paws every step,
@@ -135,6 +135,12 @@ export interface ActorAction {
   cosmetic?: string | null;
   /** `hold` on a cast rat (P2-181): a prop in its front paws. */
   hold?: HoldDef;
+  /**
+   * P3-036: `do: 'stage'` hands this to the region's own staging (`BuiltRegion.cutsceneStage`): actors and effects only that
+   * region knows (the storm drains: Gonzo rising from the black water, the thief's run and dive, the water's rings and
+   * bubbles). `who` is a note. The cutscene's end resets the region's staging.
+   */
+  stage?: Record<string, unknown>;
 }
 
 export interface ShotDef {
@@ -290,6 +296,7 @@ export function validateCutscene(def: CutsceneDef): string[] {
       if (a.do === 'prop' && !a.hide && !a.prop) out.push(`${s.id}: prop ${a.who} needs a kind`);
       if (a.do === 'human' && (!a.archetype || !a.anchor)) out.push(`${s.id}: human ${a.who} needs an archetype and an anchor`);
       if (a.do === 'hold' && (!a.hold || a.hold.item === undefined || isPlayerName(a.who))) out.push(`${s.id}: hold needs a cast rat and an item (or item null)`);
+      if (a.do === 'stage' && (!a.stage || typeof a.stage !== 'object' || Array.isArray(a.stage))) out.push(`${s.id}: stage needs an object`);
     }
     if (s.exposure !== undefined && !(s.exposure >= 0.5 && s.exposure <= CUT_EXPOSURE_MAX)) out.push(`${s.id}: exposure ${s.exposure} is outside 0.5 to ${CUT_EXPOSURE_MAX}`);
     if (s.grade !== undefined) {

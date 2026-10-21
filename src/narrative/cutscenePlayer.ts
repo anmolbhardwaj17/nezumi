@@ -58,6 +58,11 @@ export interface CutsceneHost {
   setRain?(amount: number | null): void;
   /** P2B-023: a shot's key light (`ShotDef.key`), null when the shot has none and at the end. */
   setKey?(key: { at: [number, number, number]; scale?: number } | null): void;
+  /**
+   * P3-036: the region's own staging (`ActorAction.stage`, `BuiltRegion.cutsceneStage`); null resets it (the end). `instant`:
+   * the end state at once (a start mid cutscene applies earlier shots' actions).
+   */
+  stage?(args: Record<string, unknown> | null, o?: { instant?: boolean }): void;
   player: {
     feet(): Vec3Tuple | null;
     place(anchor: string): boolean;
@@ -541,6 +546,10 @@ export class CutscenePlayer {
   }
 
   private act(a: ActorAction, instant: boolean): void {
+    if (a.do === 'stage') {
+      if (a.stage) this.host.stage?.(a.stage, instant ? { instant: true } : {});
+      return;
+    }
     if (!isPlayerName(a.who)) return this.actCast(a);
     const p = this.host.player;
     switch (a.do) {
@@ -669,6 +678,7 @@ export class CutscenePlayer {
     this.started.clear();
     this.releaseInput();
     this.host.cast?.clear();
+    this.host.stage?.(null);
     this.host.player.lookAt(null);
     this.host.player.face?.(null);
     this.host.player.pose(null);

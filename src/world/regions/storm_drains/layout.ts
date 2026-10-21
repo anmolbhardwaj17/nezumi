@@ -109,5 +109,9 @@ export const STORM_DRAINS_ANCHORS: Record<string, Anchor> = {
   gonzo_rise: A(GONZO.x, WATER.y, GONZO.z, GONZO.yaw),
   /** On the ring ledge west of the junk wall, facing it. */
   junk_wall: A(-1.25, LEDGE.top, -1.92, 1.95, 0.2),
+  /** P3-036 CH2_end: in the culvert behind the thief (Haru runs out after him in shot 1), facing the water. */
+  cut_culvert: A(-0.05, CULVERT.floor, 2.85, Math.PI, 0.2),
+  /** P3-036 CH2_end: on the landing, where Haru's run out of the culvert stops (a step behind the lip). */
+  cut_landing: A(0.02, LANDING.top, 1.5, Math.PI, 0.2),
   ...stubAnchors(),
 };

@@ -92,10 +92,10 @@ describe('storm drains entrance chamber (P3-028)', () => {
     }
   });
 
-  it('CH2_end shots 3 to 7 have camera room: each pose is clear of every collider and sees its target', () => {
+  it('CH2_end shots 1 to 7 (P3-036: all in the chamber) have camera room: each pose is clear of every collider and sees its target', () => {
     const cut = JSON.parse(fs.readFileSync('src/data/cutscenes/CH2_end.json', 'utf8')) as { shots: Array<{ id: string; place?: { region: string }; camera?: { from: CameraPose; to?: CameraPose } }> };
     const shots = cut.shots.filter((s) => s.place?.region === 'storm_drains');
-    expect(shots.length).toBe(5);
+    expect(shots.length).toBe(7);
     for (const s of shots) {
       for (const p of [s.camera?.from, s.camera?.to]) {
         if (!p) continue;
@@ -120,5 +120,38 @@ describe('storm drains entrance chamber (P3-028)', () => {
     // Under the water grate's light, in the open water (clear of the landing and the ledge).
     expect(Math.hypot(GONZO.x, GONZO.z)).toBeLessThan(CHAMBER.r - LEDGE.w - 0.4);
     expect(GONZO.z).toBeLessThan(LANDING.z0 - 0.5);
+  });
+
+  it('P3-036 cutscene staging: Gonzo rises over time and sinks, the thief runs and goes under with rings, the end resets it', () => {
+    const look = { lighting: { practicals: 1 } } as unknown as Parameters<NonNullable<BuiltRegion['update']>>[2];
+    const info = (): { gonzo: { rise: number; visible: boolean } | null; thief: { under: boolean; visible: boolean } | null; rising: boolean } => (built.debugCommand?.('drainInfo', {}) as { staging: never }).staging;
+    let t = 100;
+    const step = (sec: number): void => {
+      for (let i = 0; i < Math.round(sec * 60); i++) built.update?.((t += 1 / 60), 1 / 60, look);
+    };
+    step(0.1);
+    built.cutsceneStage?.({ gonzo: { rise: 0.05, to: 1, over: 2, face: 'smug' }, thief: { from: [0.02, LANDING.top, 2.55], to: [0.44, LANDING.top, 0.92], speed: 1.9, delay: 0.35, leap: 0.42 } });
+    step(1.0);
+    const mid = info();
+    expect(mid.rising).toBe(true);
+    expect(mid.gonzo?.rise).toBeGreaterThan(0.2);
+    expect(mid.gonzo?.rise).toBeLessThan(0.9);
+    expect(mid.thief?.under).toBe(false);
+    step(1.2);
+    const up = info();
+    expect(up.gonzo?.rise).toBeCloseTo(1, 5);
+    expect(up.rising).toBe(false);
+    expect(up.thief?.under).toBe(true);
+    expect(up.thief?.visible).toBe(false);
+    // The thief went under at the dive spot: its rings started there.
+    const water = (built.debugCommand?.('drainInfo', {}) as { water: { dive: [number, number, number] } }).water;
+    expect(Math.hypot(water.dive[0] - 0.48, water.dive[1] - 0.55)).toBeLessThan(0.05);
+    expect(water.dive[2]).toBeGreaterThan(100);
+    built.cutsceneStage?.({ gonzo: { to: 0, over: 1 } });
+    step(1.1);
+    expect(info().gonzo?.visible).toBe(false);
+    built.cutsceneStage?.(null);
+    expect(info().gonzo).toBeNull();
+    expect(info().thief).toBeNull();
   });
 });

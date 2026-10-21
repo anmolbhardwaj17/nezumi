@@ -1,7 +1,11 @@
+import * as fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import missionsJson from '../../../harness/data/missions.json';
 import itemsJson from '../../../harness/data/items.json';
 import m20Dialogue from '../../data/dialogue/M20.json';
+import ch2End from '../../data/cutscenes/CH2_end.json';
+import { parseCutscene, validateCutscene } from '../../narrative/cutscene';
+import { isKnownWord } from '../../world/signage/words';
 import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
 import { BACK_ALLEY_ANCHORS } from '../../world/regions/back_alley/layout';
 import { PACHINKO_ANCHORS } from '../../world/regions/pachinko/layout';
@@ -9,7 +13,7 @@ import { STORM_DRAINS_ANCHORS } from '../../world/regions/storm_drains/layout';
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { BEAT_OF, EV, FIVE_HITS, GRUNT_IDS, M20, THIEF_ID } from '../m20/data';
-import { FINALE_ID, GOT_AWAY } from '../m20/script';
+import { CUTSCENE_EVENTS, FINALE_CUTSCENE, GOT_AWAY } from '../m20/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { THIEF_LOST } from '../runtime/retry';
@@ -36,13 +40,13 @@ describe('M20 def (P3-035)', () => {
   const m = M20_MISSION;
   const design = (missionsJson.missions as unknown as RawM20[]).find((x) => x.id === 'M20');
 
-  it('is a valid objective graph: the staff room, the ambush, the chase in the parlour and the alley, the drain, the end talk', () => {
+  it('is a valid objective graph: the staff room, the ambush, the chase in the parlour and the alley, the drain, the finale cutscene', () => {
     expect(validateObjectives(m.objectives)).toEqual([]);
     expect(m.objectives.map((o) => o.id)).toEqual([M20.staff, M20.ambush, M20.chase, M20.alley, M20.drain, M20.grate, M20.end]);
     expect(design?.beats).toHaveLength(4);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 3, 4, 4, 4]);
-    // The end node is the placeholder P3-036's finale cutscene replaces.
-    expect(m.objectives.find((o) => o.id === M20.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'storm_drains' });
+    // P3-036: the end node is the Chapter 2 finale cutscene.
+    expect(m.objectives.find((o) => o.id === M20.end)).toMatchObject({ type: 'cutscene', cutscene: FINALE_CUTSCENE, region: 'storm_drains' });
   });
 
   it('matches missions.json: title, night heavy rain present, start pachinko.entrance, end storm_drains.entrance_grate, reward 50', () => {
@@ -139,5 +143,43 @@ describe('M20 dialogue file', () => {
     const other = Object.keys(trig).filter((t) => !t.startsWith('event:'));
     expect(other.sort()).toEqual(['beat:1', 'beat:2', 'beat:3', 'end', 'idle:30', 'start']);
     for (const ids of Object.values(trig)) for (const id of ids) expect(defs.has(id) || (m20Dialogue.barks ?? []).some((b) => b.id === id), id).toBe(true);
+    // P3-036: the script raises each cutscene event on the CH2_end shot that plays its lines.
+    expect(new Set(Object.values(CUTSCENE_EVENTS))).toEqual(CUTSCENE);
+  });
+});
+
+describe('CH2_end, the Chapter 2 finale (P3-036)', () => {
+  const def = parseCutscene(ch2End);
+  const lineText = new Map<string, string>();
+  for (const d of defsFromFile(m20Dialogue)) for (const l of d.lines) if (l.id) lineText.set(l.id, l.text);
+  const trig = triggersOf(m20Dialogue);
+
+  it('is valid, all in the storm drains (one region), and every shot with lines raises the event of those lines', () => {
+    expect(def).not.toBeNull();
+    if (!def) return;
+    expect(validateCutscene(def)).toEqual([]);
+    const shots = def.shots.filter((s) => !s.card);
+    expect(shots).toHaveLength(7);
+    for (const s of shots) expect(s.place?.region, s.id).toBe('storm_drains');
+    for (const s of shots) for (const id of s.lines ?? []) expect(lineText.has(id), `${s.id} ${id}`).toBe(true);
+    for (const [shot, ev] of Object.entries(CUTSCENE_EVENTS)) {
+      const s = shots.find((x) => x.id === shot);
+      const evLines = trig[`event:${ev}`] ?? [];
+      expect(evLines.length, ev).toBeGreaterThan(0);
+      // The event's first dialogue line is said in its shot.
+      const said = (s?.lines ?? []).map((id) => [...defsFromFile(m20Dialogue)].find((d) => d.lines.some((l) => l.id === id))?.id);
+      expect(said, `${shot} ${ev}`).toEqual(expect.arrayContaining([evLines[0]]));
+    }
+  });
+
+  it("says Gonzo's line exactly as STORY.md has it, and ends on the Chapter 2 complete and Chapter 3 cards (words the glyph list knows)", () => {
+    const key = 'Tell the old man the gutters belong to the Dobu-kai now.';
+    expect(fs.readFileSync('harness/design/STORY.md', 'utf8')).toContain(`"${key}"`);
+    expect(lineText.get('M20_200')).toBe(key);
+    expect(def?.shots.find((s) => s.id === 'CH2_end_s6')?.lines).toEqual(['M20_200']);
+    const cards = (def?.shots ?? []).filter((s) => s.card).map((s) => s.card);
+    expect(cards).toEqual([{ chapter: 2, kind: 'complete' }, { chapter: 3, kind: 'start' }]);
+    expect(def?.shots[def.shots.length - 1]?.card).toEqual({ chapter: 3, kind: 'start' });
+    for (const c of (ch2End as { cards: Array<{ title: { ja: string } }> }).cards) expect(isKnownWord(c.title.ja), c.title.ja).toBe(true);
   });
 });

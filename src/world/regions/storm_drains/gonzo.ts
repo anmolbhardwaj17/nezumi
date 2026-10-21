@@ -71,6 +71,20 @@ export class StagedGonzo {
     for (let i = 0; i < 60; i++) this.step(1 / 60);
   }
 
+  /**
+   * P3-036: moves him up or down in the water without a new pose (the CH2_end rise eases this every step): only his height
+   * and whether he shows change.
+   */
+  setRise(rise: number): void {
+    const p = this.pose;
+    if (!p) return;
+    p.rise = Math.max(0, Math.min(1, rise));
+    const o = this.model.object;
+    o.position.y = gonzoFeetY(p.rise, this.model.params.scale, p.pose ?? 'sit');
+    o.visible = p.rise > 0.02;
+    o.updateMatrixWorld(true);
+  }
+
   step(dt: number): void {
     if (!this.pose) return;
     this.anim.update(dt, { speed: 0, forced: 'idle', rear: this.rear });

@@ -1,6 +1,6 @@
 import { CAPSULE } from '../m04/capsule';
 import { AMBUSH, FIVE_HITS, M20 } from '../m20/data';
-import { createM20Script, FINALE_ID, GOT_AWAY, M20_INSTRUCTIONS, M20_LINE_OBJECTIVES } from '../m20/script';
+import { createM20Script, FINALE_CUTSCENE, GOT_AWAY, M20_INSTRUCTIONS, M20_LINE_OBJECTIVES } from '../m20/script';
 import type { MissionDef } from '../runtime/def';
 import { THIEF_LOST } from '../runtime/retry';
 
@@ -25,8 +25,11 @@ import { THIEF_LOST } from '../runtime/retry';
  *                                                          chase's checkpoint with the "Lost him" toast.
  *  4 He dives into the storm drain. Cutscene: Gonzo     m20_drain (reach back_alley.drain_entrance: into the culvert after
  *    rises from black water                                him), m20_grate (reach storm_drains.entrance_grate: down in the
- *                                                          entrance chamber), m20_end (talk: the end lines; a PLACEHOLDER for
- *                                                          P3-036's finale cutscene, which replaces this node)
+ *                                                          entrance chamber), m20_end (the Chapter 2 finale cutscene CH2_end,
+ *                                                          P3-036: the thief runs out of the culvert and dives into the black
+ *                                                          water, Gonzo rises, "Tell the old man the gutters belong to the
+ *                                                          Dobu-kai now.", sinks back; Ginko calls Haru home; the Chapter 2
+ *                                                          complete and Chapter 3 cards; a skip completes it too)
  * Start: pachinko.entrance. End: storm_drains.entrance_grate. Time night, weather heavy_rain (missions.json); the parlour
  * stays dry inside (regions.json pachinko lists only clear: decisions.md P3-035) and the rain line plays in the alley's flood.
  *
@@ -49,7 +52,8 @@ export const M20_MISSION: MissionDef = {
     { id: M20.alley, type: 'scripted', text: 'Out the back and down the alley after him', hint: 'Keep him in sight', marker: 'drain_entrance', region: 'back_alley', after: [M20.chase] },
     { id: M20.drain, type: 'reach', text: 'Into the drain after him', anchor: 'drain_entrance', radius: 0.3, region: 'back_alley', after: [M20.alley] },
     { id: M20.grate, type: 'reach', text: 'Down into the storm drain', anchor: 'entrance_grate', radius: 0.5, region: 'storm_drains', after: [M20.drain] },
-    { id: M20.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'storm_drains', after: [M20.grate] },
+    // P3-036: the Chapter 2 finale cutscene (the dive, Gonzo rising from the black water, both chapter cards).
+    { id: M20.end, type: 'cutscene', text: 'Gonzo', cutscene: FINALE_CUTSCENE, region: 'storm_drains', after: [M20.grate] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. By the staff door, the grunts waiting in the corridor beyond it.

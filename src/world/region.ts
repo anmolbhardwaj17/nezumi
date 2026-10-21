@@ -415,6 +415,11 @@ export interface BuiltRegion {
   lightFocus?(): { feet: THREE.Vector3; toCamera: THREE.Vector3 } | null;
   /** Region specific debug commands (`debug.region(cmd, args)`). Returns a JSON-able result. */
   debugCommand?(cmd: string, args: unknown): unknown;
+  /**
+   * P3-036: a cutscene's staging of things only this region knows (`ActorAction.stage`: the storm drains' Gonzo rising from
+   * the black water, the thief's dive). `null` resets it (the cutscene's end); `instant` jumps to the end state.
+   */
+  cutsceneStage?(args: Record<string, unknown> | null, o?: { instant?: boolean }): void;
   /** Per-frame hook (flicker, wind sway). P3-023: `camera` is the view's camera (a region may cull far detail by it). */
   update?(simTime: number, dt: number, look: ResolvedLook, camera?: THREE.Camera): void;
   dispose(): void;

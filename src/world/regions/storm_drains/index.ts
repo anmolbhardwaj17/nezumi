@@ -19,7 +19,7 @@ import { castsShadow } from '../../prefabs/propMats';
 import { tileOf } from '../../prefabs/geom';
 import { ConnectorKit } from '../../prefabs/connectors/kit';
 import { createDrainWater } from './water';
-import { StagedGonzo } from './gonzo';
+import { DrainStaging } from './staging';
 import {
   CHAMBER,
   CULVERT,
@@ -645,8 +645,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   ];
   for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'drains_bake_fill');
 
-  // ---- Gonzo, staged on demand (debug now, the CH2_end cutscene later).
-  let gonzo: StagedGonzo | null = null;
+  // ---- Gonzo and the thief, staged on demand (the debug stage, the CH2_end cutscene: `cutsceneStage`, staging.ts).
+  const staging = new DrainStaging(root, water);
   let simT = 0;
 
   const anchors: BuiltRegion['anchors'] = {};
@@ -667,7 +667,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     lampScale = look.lighting.practicals;
     setStealthIntensity(lamp, LIGHTS.lamp.cd * practicalLevel(lampP, lampScale) * candleFlicker(t, 0.7));
     water.update(t);
-    gonzo?.step(dt);
+    staging.update(t, dt);
   };
 
   return {
@@ -713,7 +713,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           wet,
           chamber: CHAMBER,
           water: water.info(),
-          gonzo: gonzo?.info() ?? null,
+          gonzo: staging.gonzo?.info() ?? null,
+          staging: staging.info(),
           junk: JUNK,
           stubs: STUB_ANCHOR_IDS.length,
           colliders: k.colliders.length,
@@ -728,26 +729,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         if ('gonzo' in a) {
           const rise = a['gonzo'];
           if (typeof rise === 'number') {
-            gonzo ??= new StagedGonzo(root);
             // He looks at the landing's lip (where Haru stands in CH2_end) unless told otherwise.
             const look = Array.isArray(a['look']) ? (a['look'] as [number, number, number]) : ([0, LANDING.top + 0.08, LANDING.z0 + 0.15] as [number, number, number]);
-            gonzo.place({ x: GONZO.x, z: GONZO.z, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : GONZO.yaw, rise, look, ...(typeof a['face'] === 'string' ? { face: a['face'] } : {}) });
-            water.rise(GONZO.x, GONZO.z, rise);
-          } else {
-            gonzo?.dispose();
-            gonzo = null;
-            water.rise(0, 0, null);
-          }
+            staging.placeGonzo({ x: GONZO.x, z: GONZO.z, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : GONZO.yaw, rise, look, ...(typeof a['face'] === 'string' ? { face: a['face'] } : {}) });
+          } else staging.removeGonzo();
         }
         if (a['dive'] === true) water.dive(DIVE.x, DIVE.z, simT);
         else if (a['dive'] === false) water.dive(0, 0, -10);
-        return { gonzo: gonzo?.info() ?? null, water: water.info() };
+        return { gonzo: staging.gonzo?.info() ?? null, water: water.info() };
       }
       return undefined;
     },
+    cutsceneStage: (args, o) => staging.stage(args, o),
     dispose: () => {
-      gonzo?.dispose();
-      gonzo = null;
+      staging.dispose();
       for (const fn of disposers) fn();
       for (const g of geos.values()) g.dispose();
       for (const g of geosOwn) g.dispose();
