@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T14:17:13.658Z",
+  "updated": "2026-10-21T14:50:27.389Z",
   "phases": [
     {
       "id": "P0",
@@ -1237,7 +1237,8 @@
         "From P3-036: Gonzo's sit_up pose lifts one forepaw beside his cheek and the chain pendant is a flat grey disc (rig polish); rats under the drains read pale; Gonzo's bubbles in CH2_end s4 are faint; s1 and s5 borderline dim (0.07 to 0.08).",
         "From P3-036 verifier: CH2_end s5_rise is dark (mean 0.08), Gonzo a silhouette with no gold tooth: lift rim or key; s6 gold tooth small and the lone raised hand looks odd; s1 Haru tiny in the background.",
         "From P3-046: mus_sakazuki stem still loops while its file is a one-shot; making it a one-shot changes how CH1_end sounds.",
-        "GATE P3 polish: M16 den cutscene close-ups, tatami a bit yellow-green and oversaturated (m16_cut_s3_tetsu.png); M20 dive cutscene, Haru pale grey-white under blue light and tail curls over the back (m20_cut_s1_dive.png)."
+        "GATE P3 polish: M16 den cutscene close-ups, tatami a bit yellow-green and oversaturated (m16_cut_s3_tetsu.png); M20 dive cutscene, Haru pale grey-white under blue light and tail curls over the back (m20_cut_s1_dive.png).",
+        "P3-049 follow-up: storm drains CH2_end cutscene shots (m20_cut_s1_dive, s5_rise, M20_07/08 in the cutscene) sit borderline dim every run (mean 0.068 to 0.08, about 66% dark). Lift the chamber fill a little."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9554,11 +9555,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-21T14:17:10.168Z",
-      "started": "2026-10-21T14:17:13.657Z"
+      "started": "2026-10-21T14:17:13.657Z",
+      "done": "2026-10-21T14:50:27.327Z",
+      "summary": "Mission shots (and __shot beat shots) wait up to 20 s via ctx.settleShot for #loading-screen hidden, fade overlay, held frame and HUD fade-in, recheck after 2 frames, retake if covered; res.shotWaits logs it. HUD hidden while the loading card is visible (main.ts hudOn). Self-check: M20 and M17 3 runs each on final code with 0 lightcheck FAIL; I read the M17_03/M20 sheet, no loading card; ui_hud_mission ok with new check; freshreport FRESH (quick OK 42, 0 console errors); typecheck, npm test.",
+      "commit": "7bb4f3f9"
     }
   ]
 }
