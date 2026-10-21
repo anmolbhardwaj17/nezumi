@@ -433,15 +433,20 @@ export function placeholderBuffer(ctx: BaseAudioContext, id: string): AudioBuffe
   return b;
 }
 
-// ---- Foley placeholders (P2B-015) ----------------------------------------------------------------------------------
+// ---- Foley placeholders (P2B-015, made soft and dark in P3-048) ----------------------------------------------------
 
 /**
  * A rat foley sound with no delivered file plays a short synthesized one-shot by surface, never the blip:
- * - tile: a short dry tick with a tiny ring; metal: a ping with a ring; wood: a soft knock;
- * - concrete and gravel: a scratch; cloth, cardboard and paper: a rustle; water: a splash.
+ * - tile: a short soft tick; metal: a dull tap with a short hollow ring (a pipe, a grate: never a ping); wood: a soft knock;
+ * - concrete and gravel: a soft scratch; cloth, cardboard and paper: a rustle; water: a splash.
  * The kind (step, landing, skid, climb, ledge, balance, wade, gnaw, squeeze) shapes the length and the body of it. Each
- * variant (`_a`, `_b`, `_c`) is its own seeded take. Mono at 32 kHz (metal rings up to 9 kHz), 30 to 260 ms, made once per
- * timbre, kind and variant and kept (about 60 buffers, under 1.2 MB in all).
+ * variant (`_a`, `_b`, `_c`) is its own seeded take. Mono at 32 kHz, 50 to 260 ms, made once per timbre, kind and variant
+ * and kept (about 60 buffers, under 1.2 MB in all).
+ *
+ * P3-048 (Anmol: the steps were high pitched and grated after 10 to 20 s of running): every contact starts on a 2 ms
+ * raised cosine (6 ms for a rustle), so no click; every band sits under about 2 kHz; the finished take goes through a
+ * three stage low pass (2.0, 2.2 or 2.4 kHz by variant) and a 70 Hz high pass. Measured in `placeholders.test.ts`: every
+ * take's spectral centroid is under 1.5 kHz and under 2 percent of its energy is above 4 kHz.
  */
 export type FoleyTimbre = 'tile' | 'metal' | 'wood' | 'scratch' | 'gravel' | 'cloth' | 'cardboard' | 'paper' | 'splash';
 export type FoleyKind = 'step' | 'land' | 'roll' | 'skid' | 'climb' | 'grab' | 'pullup' | 'balance' | 'wade' | 'gnaw' | 'rustle';
@@ -507,25 +512,32 @@ export function foleySpec(id: string, surface?: string): FoleySpec {
   return { kind: 'rustle', timbre: 'cloth', wet: false, variant };
 }
 
-/** Peak level of each timbre (cloth is quiet, metal rings out), before the event's gain. */
-const TIMBRE_LEVEL: Record<FoleyTimbre, number> = { tile: 0.5, metal: 0.55, wood: 0.45, scratch: 0.4, gravel: 0.42, cloth: 0.3, cardboard: 0.36, paper: 0.34, splash: 0.45 };
+/**
+ * Peak level of each take by timbre (cloth is quiet), before the event gain and the foley mix level (`FOLEY_MIX` in
+ * `foley.ts`, where P3-048 took the level down).
+ */
+export const TIMBRE_LEVEL: Record<FoleyTimbre, number> = { tile: 0.5, metal: 0.5, wood: 0.45, scratch: 0.4, gravel: 0.42, cloth: 0.3, cardboard: 0.36, paper: 0.34, splash: 0.45 };
 
-/** Adds a decaying sine (Hz, amplitude, tau s) at `at` s. */
-function addRing(x: Float32Array, at: number, hz: number, amp: number, tau: number, rate: number, glide = 0): void {
+/** A raised cosine onset over `n` samples (0 at k = 0, 1 from k = n). */
+const onset = (k: number, n: number): number => (k >= n ? 1 : 0.5 - 0.5 * Math.cos((Math.PI * k) / n));
+
+/** Adds a decaying sine (Hz, amplitude, tau s) at `at` s, starting on a soft onset (`atk` s). */
+function addRing(x: Float32Array, at: number, hz: number, amp: number, tau: number, rate: number, glide = 0, atk = 0.002): void {
   const i0 = Math.round(at * rate);
+  const na = Math.max(1, Math.round(atk * rate));
   let ph = 0;
   for (let k = 0; i0 + k < x.length; k++) {
     const t = k / rate;
     const env = Math.exp(-t / tau);
     if (env < 1e-4) break;
     ph += (2 * Math.PI * hz * (1 + glide * Math.min(1, t / (tau * 3)))) / rate;
-    x[i0 + k] = (x[i0 + k] as number) + amp * env * Math.sin(ph) * Math.min(1, k / 8);
+    x[i0 + k] = (x[i0 + k] as number) + amp * env * Math.sin(ph) * onset(k, na);
   }
 }
 
 /**
  * Adds a burst of filtered noise at `at` s: decay tau s, band between `hp` and `lp` Hz (one-pole stages: 2 each, `soft`
- * 4 low-pass stages and a 6 ms attack, for a muffled rustle with no click).
+ * 4 low-pass stages). It starts on a raised cosine of 2 ms (`soft` 6 ms, a muffled rustle), never a click.
  */
 function addNoise(x: Float32Array, at: number, amp: number, tau: number, hp: number, lp: number, rate: number, r: () => number, len = tau * 6, soft = false): void {
   const n = Math.min(x.length - Math.round(at * rate), Math.round(len * rate));
@@ -537,55 +549,57 @@ function addNoise(x: Float32Array, at: number, amp: number, tau: number, hp: num
   }
   if (lp > 0) for (let k = 0; k < (soft ? 4 : 2); k++) lowPass(b, lp, rate);
   const i0 = Math.round(at * rate);
-  const att = Math.max(1, Math.round((soft ? 0.006 : 0.001) * rate));
-  for (let k = 0; k < n; k++) x[i0 + k] = (x[i0 + k] as number) + amp * (b[k] as number) * Math.min(1, k / att) * Math.exp(-k / rate / tau);
+  const att = Math.max(1, Math.round((soft ? 0.006 : 0.002) * rate));
+  for (let k = 0; k < n; k++) x[i0 + k] = (x[i0 + k] as number) + amp * (b[k] as number) * onset(k, att) * Math.exp(-k / rate / tau);
 }
 
-/** One contact of a timbre at `at` s (a claw tick, a knock, a scrape grain); `s` scales it (0..1), `p` the pitch. */
+/** One contact of a timbre at `at` s (a claw tap, a knock, a scrape grain); `s` scales it (0..1), `p` the pitch. */
 function contact(x: Float32Array, timbre: FoleyTimbre, at: number, s: number, p: number, rate: number, r: () => number): void {
   switch (timbre) {
     case 'tile':
-      addNoise(x, at, 0.9 * s, 0.0012, 1800, 6000, rate, r);
-      addRing(x, at, 2200 * p, 0.35 * s, 0.009, rate);
-      addRing(x, at, 3600 * p, 0.1 * s, 0.006, rate);
+      addNoise(x, at, 0.8 * s, 0.0022, 220, 1400, rate, r);
+      addRing(x, at, 900 * p, 0.2 * s, 0.006, rate);
       break;
     case 'metal':
-      addNoise(x, at, 0.6 * s, 0.001, 3500, 0, rate, r);
-      addRing(x, at, 3150 * p, 0.42 * s, 0.045, rate);
-      addRing(x, at, 4920 * p, 0.34 * s, 0.035, rate);
-      addRing(x, at, 7230 * p, 0.26 * s, 0.025, rate);
-      addRing(x, at, 9100 * p, 0.12 * s, 0.015, rate);
+      // A dull tap on a pipe or a grate: a soft knock and a short hollow ring (about 1.2 kHz, gone in 40 ms).
+      addNoise(x, at, 0.55 * s, 0.002, 300, 2200, rate, r);
+      addRing(x, at, 1100 * p, 0.32 * s, 0.011, rate);
+      addRing(x, at, 1650 * p, 0.1 * s, 0.006, rate);
       break;
     case 'wood':
-      addNoise(x, at, 0.5 * s, 0.0025, 150, 1600, rate, r);
-      addRing(x, at, 540 * p, 0.55 * s, 0.014, rate);
-      addRing(x, at, 1180 * p, 0.25 * s, 0.009, rate);
+      addNoise(x, at, 0.5 * s, 0.0028, 120, 1100, rate, r);
+      addRing(x, at, 430 * p, 0.5 * s, 0.012, rate);
+      addRing(x, at, 900 * p, 0.18 * s, 0.007, rate);
       break;
     case 'scratch':
-      addNoise(x, at, 0.7 * s, 0.006, 1200, 6500, rate, r, 0.03);
+      addNoise(x, at, 0.7 * s, 0.006, 260, 1300, rate, r, 0.03);
       break;
     case 'gravel':
-      for (let g = 0; g < 4; g++) addNoise(x, at + g * (0.004 + r() * 0.006), (0.5 + r() * 0.4) * s, 0.002, 900, 5500, rate, r, 0.012);
+      for (let g = 0; g < 4; g++) addNoise(x, at + g * (0.004 + r() * 0.006), (0.5 + r() * 0.4) * s, 0.0025, 240, 1400, rate, r, 0.012);
       break;
     case 'cloth':
       addNoise(x, at, 0.7 * s, 0.018, 90, 420, rate, r, 0.07, true);
       break;
     case 'cardboard':
-      addNoise(x, at, 0.6 * s, 0.012, 250, 1500, rate, r, 0.05, true);
-      addNoise(x, at + 0.004, 0.25 * s, 0.002, 1500, 4000, rate, r, 0.01);
+      addNoise(x, at, 0.6 * s, 0.012, 220, 1300, rate, r, 0.05, true);
+      addNoise(x, at + 0.004, 0.2 * s, 0.0025, 700, 2000, rate, r, 0.012);
       break;
     case 'paper':
-      addNoise(x, at, 0.55 * s, 0.01, 1000, 5500, rate, r, 0.045);
+      addNoise(x, at, 0.55 * s, 0.01, 250, 1200, rate, r, 0.045);
       break;
     case 'splash':
-      addNoise(x, at, 0.6 * s, 0.02, 500, 3200, rate, r, 0.09);
-      addRing(x, at + 0.01, 650 * p, 0.25 * s, 0.03, rate, 0.9);
-      addRing(x, at + 0.03, 1100 * p, 0.12 * s, 0.02, rate, 0.7);
+      addNoise(x, at, 0.6 * s, 0.02, 280, 1800, rate, r, 0.09);
+      addRing(x, at + 0.01, 560 * p, 0.25 * s, 0.03, rate, 0.9);
+      addRing(x, at + 0.03, 900 * p, 0.12 * s, 0.02, rate, 0.7);
       break;
   }
 }
 
 const FOLEY_SEC: Record<FoleyKind, number> = { step: 0.09, balance: 0.07, land: 0.2, roll: 0.26, skid: 0.24, climb: 0.18, grab: 0.16, pullup: 0.26, wade: 0.2, gnaw: 0.1, rustle: 0.2 };
+
+/** P3-048: the take's final low pass (three one-pole stages) by variant, and its high pass (no rumble, no DC). */
+export const FOLEY_TAKE_LP: readonly number[] = [2000, 2200, 2400];
+const FOLEY_TAKE_HP = 70;
 
 /** Synthesizes one foley take (mono, `FOLEY_RATE`), peak at the timbre's level. Pure and deterministic per spec. */
 export function synthFoley(spec: FoleySpec, rate = FOLEY_RATE): Float32Array {
@@ -600,22 +614,22 @@ export function synthFoley(spec: FoleySpec, rate = FOLEY_RATE): Float32Array {
       contact(x, t, 0.008 + r() * 0.006, 0.35, p * 1.04, rate, r);
       break;
     case 'balance':
-      contact(x, t, 0.002, 0.7, p * 1.15, rate, r);
+      contact(x, t, 0.002, 0.7, p, rate, r);
       break;
     case 'land':
     case 'roll':
       // The body's thump under the floor's own sound, then (a roll) a patter of paws.
-      addRing(x, 0.002, 95 * p, 0.7, 0.04, rate, -0.3);
+      addRing(x, 0.002, 95 * p, 0.7, 0.04, rate, -0.3, 0.003);
       addNoise(x, 0.002, 0.35, 0.015, 60, 600, rate, r, 0.08);
       contact(x, t, 0.004, 1, p * 0.94, rate, r);
       contact(x, t, 0.02, 0.5, p, rate, r);
       if (spec.kind === 'roll') for (let k = 0; k < 4; k++) contact(x, t, 0.07 + k * 0.035, 0.4, p, rate, r);
       break;
     case 'skid':
-      // A drag: grains of the surface over 0.2 s, fading out.
+      // A drag: grains of the surface over 0.2 s, fading out (on metal and tile a faint low ring under it).
       for (let k = 0; k < 14; k++) contact(x, t === 'metal' || t === 'tile' ? 'scratch' : t, 0.004 + k * 0.014, 0.9 * (1 - k / 15), p, rate, r);
-      if (t === 'metal') addRing(x, 0.004, 2600 * p, 0.12, 0.12, rate);
-      if (t === 'tile') addRing(x, 0.004, 2350 * p, 0.1, 0.05, rate);
+      if (t === 'metal') addRing(x, 0.004, 1050 * p, 0.1, 0.06, rate, 0, 0.004);
+      if (t === 'tile') addRing(x, 0.004, 900 * p, 0.08, 0.04, rate, 0, 0.004);
       break;
     case 'climb':
       // A scrabble: three or four claw hits on the thing climbed.
@@ -635,20 +649,24 @@ export function synthFoley(spec: FoleySpec, rate = FOLEY_RATE): Float32Array {
       contact(x, 'splash', 0.05, 0.5, p * 1.2, rate, r);
       break;
     case 'gnaw':
-      // A rasp: incisors scraping in short bursts.
-      for (let k = 0; k < 4; k++) addNoise(x, 0.003 + k * 0.02, 0.7, 0.004, 1800, 6000, rate, r, 0.015);
-      addRing(x, 0.003, 900 * p, 0.15, 0.01, rate);
+      // A rasp: incisors scraping in short bursts, low and dry.
+      for (let k = 0; k < 4; k++) addNoise(x, 0.003 + k * 0.02, 0.7, 0.004, 450, 1700, rate, r, 0.015);
+      addRing(x, 0.003, 700 * p, 0.15, 0.01, rate);
       break;
     case 'rustle':
       addNoise(x, 0.005, 0.8, 0.05, 150, 900, rate, r, 0.19, true);
-      addNoise(x, 0.04, 0.3, 0.02, 600, 3000, rate, r, 0.1);
+      addNoise(x, 0.04, 0.3, 0.02, 450, 1800, rate, r, 0.1);
       break;
   }
   // The wet squelch of a wet floor: a soft low splash under the step.
   if (spec.wet && spec.kind !== 'wade' && t !== 'splash') {
-    addNoise(x, 0.004, 0.25, 0.012, 300, 1500, rate, r, 0.05);
-    addRing(x, 0.01, 800 * p, 0.08, 0.015, rate, 0.6);
+    addNoise(x, 0.004, 0.25, 0.012, 250, 1300, rate, r, 0.05);
+    addRing(x, 0.01, 700 * p, 0.08, 0.015, rate, 0.6);
   }
+  // P3-048: take the highs off the whole take, and the rumble under it.
+  const lp = FOLEY_TAKE_LP[spec.variant % FOLEY_TAKE_LP.length] as number;
+  for (let k = 0; k < 3; k++) lowPass(x, lp, rate);
+  highPass(x, FOLEY_TAKE_HP, rate);
   // Fade the last 4 ms so the take ends clean, then set the peak.
   const f = Math.round(0.004 * rate);
   for (let k = 0; k < f; k++) x[x.length - 1 - k] = (x[x.length - 1 - k] as number) * (k / f);

@@ -180,8 +180,8 @@ One row per module the P2B phase added or made the standard (STYLE_BIBLE "Look a
 | `src/audio/oneShotSynth.ts` | Placeholder takes for one-shots with no file | none | `oneShots.test.ts` |
 | `src/audio/reverb.ts` | `SPACES`, procedural IRs, the wet bus, cross-fades, the Low shared IR | `reverb` | `audio('state').reverb`, `audio('reverbOffline')`; `audio_reverb`, `audio_reverb_low` |
 | `src/audio/occlusion.ts` | Occlusion curves and the ray schedule (3 ray fan, 8 rays a frame) | `soundOccluders` | `audio('occlusion')`; `audio_occlusion` |
-| `src/audio/placeholders.ts` | Procedural ambience loops by id class and the foley surface takes | none | `placeholders.test.ts` |
-| `src/audio/foley.ts` | Claw foley ids, surfaces, gains and jitter (pure) | `foleySpots` | `region('foley')`; `audio_foley` |
+| `src/audio/placeholders.ts` | Procedural ambience loops by id class and the foley surface takes (soft and dark since P3-048) | none | `placeholders.test.ts`, `foleySoft.test.ts` |
+| `src/audio/foley.ts` | Claw foley ids, surfaces, gains and jitter (pure); P3-048 the foley mix level (`foleyPlayGain`) and the file trim and low pass | `foleySpots` | `region('foley')`; `audio_foley`; `foleySoft.test.ts` |
 | `src/audio/music.ts` | The music director (pure): scenes, moods, layer targets, ducks, the limiter numbers | cutscene `music` | `audio('state').music`; `audio_music`, `audio_music_scenes`, `audio_music_ch2` |
 | `src/audio/musicPlayer.ts` | The director's Web Audio half: voices on the bar grid, stingers | none | `audio('musicCpu')`; `audio_music_audible` |
 | `src/audio/placeholderMusic.ts` | Procedural stems in D rendered in idle slices | none | `audio('musicOffline')`; `placeholderMusic.test.ts` |

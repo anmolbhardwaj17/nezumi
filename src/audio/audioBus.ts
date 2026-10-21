@@ -5,7 +5,7 @@ import { OneShotScheduler, type OneShotDef, type OneShotPlay } from './oneShots'
 import { oneShotBuffer, oneShotClass, oneShotTake } from './oneShotSynth';
 import { placeholderBuffer, placeholderLoop } from './placeholders';
 import { blipFor } from './blip';
-import { foleyBases, isFoleyId, VARIANTS } from './foley';
+import { FOLEY_FILE_CUTOFF, foleyBases, foleyPlayGain, isFoleyId, VARIANTS } from './foley';
 import { foleyBuffer } from './placeholders';
 import { SURFACES } from '../systems/noise';
 import { OPEN, OcclusionTracker, type OcclusionRay, type OcclusionValue } from './occlusion';
@@ -56,6 +56,8 @@ export interface AudioDeps {
   now?: () => number;
   /** Polls the master meter (debug pages only, P2B-011). The analyser on the master bus exists either way. */
   meter?: boolean;
+  /** P3-048: fetches and decodes a delivered foley file into a buffer of the context. Default: fetch and decodeAudioData. */
+  decode?: (ctx: AudioContext, url: string) => Promise<AudioBuffer | null>;
   /** Seconds for the ambience fades (P2B-012). Default: wall seconds, so fades keep their length under any time scale. */
   wallNow?: () => number;
 }
@@ -91,8 +93,22 @@ export interface VoiceHandle {
   stop(): void;
 }
 
-/** P2B-015: the foley placeholders' level under the event gain (a gallop step on tile peaks near -19 dBFS at the default volumes). */
-const FOLEY_LEVEL = 0.3;
+/** How one foley sound plays: the occlusion low pass, the reverb send, the pitch jitter and the floor under it. */
+interface FoleyPlay {
+  cutoff?: number;
+  send?: number;
+  rate?: number;
+  surface?: string;
+}
+
+/** P3-048: fetches and decodes a delivered foley file (null on any failure, so the placeholder plays). */
+function decodeFile(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
+  if (typeof fetch !== 'function' || typeof ctx.decodeAudioData !== 'function') return Promise.resolve(null);
+  return fetch(url)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => ctx.decodeAudioData(b))
+    .catch(() => null);
+}
 
 const SILENT_VOICE: VoiceHandle = { real: false, duration: Promise.resolve(null), stop: () => undefined };
 
@@ -490,7 +506,11 @@ export class AudioBus {
     if (skipped) return;
     if (opts.loop) return this.startLoop(id, opts.gain ?? 1, opts.pos ?? null);
     const url = this.deps.urlFor(id);
-    if (url) {
+    if (url && isFoleyId(id)) {
+      // P3-048: a delivered foley file plays through the foley chain (level, low pass, occlusion, send), not Howler.
+      this.stats.files++;
+      this.foleyFile(id, url, gain * occ.gain, { cutoff: occ.cutoff, send, rate, ...(opts.surface ? { surface: opts.surface } : {}) });
+    } else if (url) {
       this.stats.files++;
       void this.sound(url, false, gain).then((s) => {
         if (!s) return;
@@ -519,23 +539,59 @@ export class AudioBus {
    * through the occlusion low-pass and the reverb send like a blip. False when the context cannot play buffers (test
    * fakes): the caller plays the blip instead.
    */
-  private foley(id: string, gain: number, o: { cutoff?: number; send?: number; rate?: number; surface?: string }): boolean {
+  private foley(id: string, gain: number, o: FoleyPlay): boolean {
     const ctx = this.getContext();
     if (!ctx) return true;
     if (typeof ctx.createBufferSource !== 'function' || typeof ctx.createBuffer !== 'function') return false;
+    this.playFoleyBuffer(ctx, foleyBuffer(ctx, id, o.surface), foleyPlayGain(gain), o, o.cutoff);
+    return true;
+  }
+
+  /**
+   * P3-048: a delivered foley file: decoded once per context and URL, then played like a placeholder take but at the
+   * file trim and through two low passes at `FOLEY_FILE_CUTOFF` (or the occlusion's, when lower). A file that does not
+   * decode plays the placeholder take instead.
+   */
+  private foleyFile(id: string, url: string, gain: number, o: FoleyPlay): void {
+    const ctx = this.getContext();
+    if (!ctx || typeof ctx.createBufferSource !== 'function') return;
+    let m = this.foleyFiles.get(ctx);
+    if (!m) {
+      m = new Map();
+      this.foleyFiles.set(ctx, m);
+    }
+    let p = m.get(url);
+    if (!p) {
+      const decode = this.deps.decode ?? decodeFile;
+      p = decode(ctx, url).catch(() => null);
+      m.set(url, p);
+    }
+    const cutoff = Math.min(FOLEY_FILE_CUTOFF, o.cutoff ?? 20000);
+    void p.then((buf) => {
+      if (buf) this.playFoleyBuffer(ctx, buf, foleyPlayGain(gain, true), o, cutoff, true);
+      else this.foley(id, gain, o);
+    });
+  }
+
+  private readonly foleyFiles = new WeakMap<AudioContext, Map<string, Promise<AudioBuffer | null>>>();
+
+  /** One foley buffer through its low pass (when under 19 kHz; `twoStage` for a file), its gain and the shared send. */
+  private playFoleyBuffer(ctx: AudioContext, buf: AudioBuffer, level: number, o: FoleyPlay, cutoff: number | undefined, twoStage = false): void {
     const src = ctx.createBufferSource();
-    src.buffer = foleyBuffer(ctx, id, o.surface);
+    src.buffer = buf;
     src.playbackRate.value = o.rate ?? 1;
     const g = ctx.createGain();
-    g.gain.value = Math.min(1.5, gain) * FOLEY_LEVEL;
+    g.gain.value = level;
     let head: AudioNode = src;
-    if (o.cutoff !== undefined && o.cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = o.cutoff;
-      lp.Q.value = 0.5;
-      src.connect(lp);
-      head = lp;
+    if (cutoff !== undefined && cutoff < 19000 && typeof ctx.createBiquadFilter === 'function') {
+      for (let k = 0; k < (twoStage ? 2 : 1); k++) {
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = cutoff;
+        lp.Q.value = 0.5;
+        head.connect(lp);
+        head = lp;
+      }
     }
     head.connect(g).connect(this.output(ctx));
     // The send goes through one shared gain per level (a node less per sound: the graph is most of a step's cost).
@@ -543,7 +599,6 @@ export class AudioBus {
     if (sg) g.connect(sg);
     src.start();
     this.stats.foley++;
-    return true;
   }
 
   /** P2B-015: one send gain per level into the reverb input, made once per context (null when there is no wet bus). */

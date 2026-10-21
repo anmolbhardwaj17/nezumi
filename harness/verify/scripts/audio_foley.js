@@ -2,7 +2,8 @@
 // (region('foley'): the gait's foot plants, cycles and the foley's CPU).
 // 1. shotengai (night, clear: dry tile): 3 s each at sneak, walk and gallop on the arcade tile. Every step id matches the
 //    surface table, the step count is within 1 of the gait's foot plants (4 a cycle: the rate follows the cadence), the
-//    mean gains are ordered sneak < walk < gallop by at least 3 dB each, no id twice in a row.
+//    mean gains: walk at least 3 dB over sneak, gallop at least 2 dB under walk (P3-048: fast steps are quieter), no id
+//    twice in a row.
 // 2. A walk over the cardboard strip, the big puddle, drain grate A and the ramen shop's cloth mat: steps on tile, metal,
 //    cloth, cardboard and water, each with its own id. 3. In rain the tile steps are wet tile.
 // 4. move_course: landings from 0.2, 1.0 and 2.5 m and a skid stop log one event each, gain rising with the fall; a pole
@@ -130,12 +131,12 @@ try {
     const bad = checkIds(ev, name);
     if (bad) return fail(bad);
     if (!steps.every((e) => e.surface === 'tile')) return fail(`${name}: the lane is dry tile, steps on ${cls[name].surfaces}`);
-    if (!steps.every((e) => typeof e.rate === 'number' && Math.abs(e.rate - 1) <= 0.0601)) return fail(`${name}: pitch jitter out of 1 +- 0.06: ${JSON.stringify(steps.map((e) => e.rate).slice(0, 8))}`);
+    if (!steps.every((e) => typeof e.rate === 'number' && Math.abs(e.rate - 1) <= 0.0701)) return fail(`${name}: pitch jitter out of 1 +- 0.07: ${JSON.stringify(steps.map((e) => e.rate).slice(0, 8))}`);
   }
   const dSW = db(cls.walk.mean, cls.sneak.mean);
-  const dWG = db(cls.gallop.mean, cls.walk.mean);
-  note(`gains: walk over sneak ${dSW.toFixed(2)} dB, gallop over walk ${dWG.toFixed(2)} dB`);
-  if (!(dSW >= 3) || !(dWG >= 3)) return fail(`speed class gains not 3 dB apart: sneak ${cls.sneak.mean}, walk ${cls.walk.mean}, gallop ${cls.gallop.mean}`);
+  const dWG = db(cls.walk.mean, cls.gallop.mean);
+  note(`gains: walk over sneak ${dSW.toFixed(2)} dB, gallop under walk ${dWG.toFixed(2)} dB`);
+  if (!(dSW >= 3) || !(dWG >= 2)) return fail(`speed class gains: want walk 3 dB over sneak and gallop 2 dB under walk: sneak ${cls.sneak.mean}, walk ${cls.walk.mean}, gallop ${cls.gallop.mean}`);
 
   // ---- 2. Surfaces: cardboard strip, the big puddle, drain grate A, the ramen shop's cloth mat ----------------------
   stop();

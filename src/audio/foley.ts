@@ -7,9 +7,13 @@
  *   in a row.
  * - Steps name their surface (`SURFACE_INFO[surface].step` in `systems/noise.ts`, the noise table), plus wet tile and wet
  *   concrete in a region whose floor is wet with rain.
- * - Gains: the gait's speed class (sneak 0.35, walk 0.7, gallop 1.0), landings by fall height. A little pitch and gain
- *   jitter from a seeded stream (game code never calls Math.random): the gain jitter is a low discrepancy (golden ratio)
- *   sequence, so its mean over a few steps is 1 and the speed classes keep their 3 dB steps.
+ * - Gains: the gait's speed class (sneak 0.35, walk 0.7, gallop 0.5: P3-048, fast steps come often, so each one is
+ *   quieter), landings by fall height. Pitch and gain jitter from a seeded stream (game code never calls Math.random): the
+ *   gain jitter is a low discrepancy (golden ratio) sequence, so its mean over a few steps is 1 and the speed classes keep
+ *   their dB steps.
+ * - P3-048 (Anmol: the steps were loud, high and annoying after 10 to 20 s): every foley sound plays at `foleyPlayGain`
+ *   (the event gain times `FOLEY_MIX`, 13 dB under the old 0.3), and a delivered file also gets `FOLEY_FILE_TRIM` and two
+ *   low passes at `FOLEY_FILE_CUTOFF` on the bus, so a file is as soft and as dark as the placeholder takes.
  */
 import { SURFACE_INFO, type StepBase, type Surface } from '../systems/noise';
 import { hashId } from './blip';
@@ -20,8 +24,27 @@ export const VARIANTS = ['a', 'b', 'c'] as const;
 export type Variant = (typeof VARIANTS)[number];
 
 export type SpeedClass = 'sneak' | 'walk' | 'gallop';
-/** Step gain of each speed class (the gait's sneak, walk or trot, gallop). 0.35 to 0.7 is 6 dB, 0.7 to 1.0 is 3.1 dB. */
-export const SPEED_GAIN: Record<SpeedClass, number> = { sneak: 0.35, walk: 0.7, gallop: 1.0 };
+/**
+ * Step gain of each speed class (the gait's sneak, walk or trot, gallop). Sneak to walk is 6 dB up; gallop is 2.9 dB
+ * under walk (P3-048: a gallop plants about twice as many feet a second, so each step is quieter and the run is no louder
+ * than a walk over a second).
+ */
+export const SPEED_GAIN: Record<SpeedClass, number> = { sneak: 0.35, walk: 0.7, gallop: 0.5 };
+
+/**
+ * P3-048: the level every foley sound plays at under its event gain (after distance and volumes). It was 0.3 (P2B-015);
+ * 0.065 is 13.3 dB under it, and with the gallop's own drop a gallop step is 19 dB under the old one.
+ */
+export const FOLEY_MIX = 0.065;
+/** P3-048: a delivered foley file is peak normalized near 0 dBFS, the placeholder takes peak at 0.3 to 0.5: this evens them. */
+export const FOLEY_FILE_TRIM = 0.55;
+/** P3-048: the low pass (Hz, two 12 dB per octave stages) a delivered foley file plays through, so no file is harsh either. */
+export const FOLEY_FILE_CUTOFF = 3000;
+
+/** The gain a foley sound plays at: its event gain (capped at 1.5) times the foley mix level, times the trim for a file. */
+export function foleyPlayGain(eventGain: number, file = false): number {
+  return Math.min(1.5, Math.max(0, eventGain)) * FOLEY_MIX * (file ? FOLEY_FILE_TRIM : 1);
+}
 
 /** The speed class of the gait state the rat is drawn in (`RatAnimator.state`): idle re-steps are sneak quiet. */
 export function speedClass(gaitState: string): SpeedClass {
@@ -124,6 +147,7 @@ const GOLDEN = 0.6180339887498949;
 /**
  * Picks variants round robin per base (never the same id twice in a row, across bases too) and draws the jitter: gain
  * 1 +- `gainJitter` (a golden ratio sequence: zero mean within a few draws) and pitch 1 +- `rateJitter` (seeded uniform).
+ * P3-048: 1 +- 0.1 and 1 +- 0.07 (were 0.05 and 0.06), so a run of steps does not sound like one sample repeated.
  */
 export class FoleyPicker {
   private readonly next = new Map<string, number>();
@@ -132,8 +156,8 @@ export class FoleyPicker {
   private g: number;
   constructor(
     seed = 'foley',
-    readonly gainJitter = 0.05,
-    readonly rateJitter = 0.06,
+    readonly gainJitter = 0.1,
+    readonly rateJitter = 0.07,
   ) {
     this.r = rng(hashId(seed));
     this.g = (hashId(`${seed}:gain`) % 1000) / 1000;

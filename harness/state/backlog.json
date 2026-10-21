@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T11:51:27.941Z",
+  "updated": "2026-10-21T12:09:19.812Z",
   "phases": [
     {
       "id": "P0",
@@ -9532,7 +9532,9 @@
       "kind": "mentor",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Builder done (unit tests 2875 pass, offline centroid <1.5 kHz, >=12 dB down). Pending after gate: --only audio_foley,audio_probe,audio_mix,audio_music and --quick, then commit."
+      ],
       "created": "2026-10-21T11:51:24.114Z",
       "started": "2026-10-21T11:51:27.940Z"
     }

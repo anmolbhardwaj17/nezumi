@@ -86,14 +86,14 @@ describe('FoleyPicker', () => {
     }
   });
 
-  it('draws a small seeded jitter: gain 1 +- 5 percent (mean 1 within a few draws), pitch 1 +- 6 percent', () => {
+  it('draws a seeded jitter: gain 1 +- 10 percent (mean 1 within a few draws), pitch 1 +- 7 percent (P3-048)', () => {
     const a = new FoleyPicker('seed');
     const b = new FoleyPicker('seed');
     const ja = Array.from({ length: 40 }, () => a.jitter());
     expect(Array.from({ length: 40 }, () => b.jitter())).toEqual(ja);
     for (const j of ja) {
-      expect(Math.abs(j.gain - 1)).toBeLessThanOrEqual(0.05 + 1e-9);
-      expect(Math.abs(j.rate - 1)).toBeLessThanOrEqual(0.06 + 1e-9);
+      expect(Math.abs(j.gain - 1)).toBeLessThanOrEqual(0.1 + 1e-9);
+      expect(Math.abs(j.rate - 1)).toBeLessThanOrEqual(0.07 + 1e-9);
     }
     expect(new Set(ja.map((j) => j.rate.toFixed(4))).size).toBeGreaterThan(30);
     for (const n of [8, 12, 20, 40]) {
@@ -102,9 +102,9 @@ describe('FoleyPicker', () => {
     }
   });
 
-  it('speed classes are at least 3 dB apart, also as means of jittered steps', () => {
+  it('speed classes: walk at least 3 dB over sneak, gallop at least 2 dB under walk (P3-048), also as means of jittered steps', () => {
     expect(db(SPEED_GAIN.walk, SPEED_GAIN.sneak)).toBeGreaterThanOrEqual(3);
-    expect(db(SPEED_GAIN.gallop, SPEED_GAIN.walk)).toBeGreaterThanOrEqual(3);
+    expect(db(SPEED_GAIN.walk, SPEED_GAIN.gallop)).toBeGreaterThanOrEqual(2);
     const p = new FoleyPicker('classes');
     const mean = (cls: keyof typeof SPEED_GAIN, n: number): number => Array.from({ length: n }, () => SPEED_GAIN[cls] * p.jitter().gain).reduce((s, g) => s + g, 0) / n;
     // Window sizes like a 3 s run (sneak about 12 plants, walk about 30, gallop about 40).
@@ -112,7 +112,7 @@ describe('FoleyPicker', () => {
     const w = mean('walk', 30);
     const g = mean('gallop', 40);
     expect(db(w, s)).toBeGreaterThanOrEqual(3);
-    expect(db(g, w)).toBeGreaterThanOrEqual(3);
+    expect(db(w, g)).toBeGreaterThanOrEqual(2);
   });
 
   it('speed class from the gait state', () => {

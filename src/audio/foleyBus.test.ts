@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../core/events';
 import { AudioBus } from './audioBus';
 import { PlayerFoley } from '../actors/player/foley';
-import { stepBase } from './foley';
+import { FOLEY_FILE_CUTOFF, foleyPlayGain, stepBase } from './foley';
 import { cpuNow, measureCpuSync } from '../testing/cpuBudget';
 
 /** A context that can play buffers (counts sources, keeps their rate and buffer length). */
@@ -70,7 +70,7 @@ describe('claw foley on the bus (P2B-015)', () => {
     for (let i = 1; i < got.length; i++) expect(got[i]?.id).not.toBe(got[i - 1]?.id);
     for (const e of got) {
       expect(e.id).toMatch(/^sfx_rat_step_tile_[abc]$/);
-      expect(Math.abs((e.gain as number) / 0.7 - 1)).toBeLessThanOrEqual(0.0501);
+      expect(Math.abs((e.gain as number) / 0.7 - 1)).toBeLessThanOrEqual(0.1001);
       expect(e.surface).toBe('tile');
     }
     expect(pf.stats.sounds).toBe(12);
@@ -99,5 +99,95 @@ describe('claw foley on the bus (P2B-015)', () => {
     expect(f.sources.length).toBeGreaterThanOrEqual(n);
     // The brief's budget is 0.1 ms a step; the pure path is about 100x under it, so this holds on a loaded machine too.
     expect(perStepMs).toBeLessThan(0.1);
+  });
+});
+
+describe('soft foley on the bus (P3-048)', () => {
+  /** A context that records each gain and low pass a foley sound goes through. */
+  function graphCtx(): { ctx: AudioContext; gains: number[]; lowpass: number[]; starts: number } {
+    const st = { gains: [] as Array<{ value: number }>, lowpass: [] as Array<{ frequency: { value: number } }>, starts: 0 };
+    const noop = (): void => undefined;
+    const param = (v = 1): { value: number } => ({ value: v });
+    const node = (): Record<string, unknown> => ({ connect: (n: unknown) => n, start: noop, stop: noop });
+    const ctx = {
+      currentTime: 0,
+      sampleRate: 48000,
+      destination: {},
+      createOscillator: () => ({ ...node(), frequency: param(), type: 'sine' }),
+      createGain: () => {
+        const g = { ...node(), gain: param() };
+        st.gains.push(g.gain);
+        return g;
+      },
+      createBiquadFilter: () => {
+        const b = { ...node(), type: 'lowpass', frequency: param(350), Q: param() };
+        st.lowpass.push(b);
+        return b;
+      },
+      createBuffer: (_ch: number, len: number) => ({ length: len, copyToChannel: noop }),
+      createBufferSource: () => ({ ...node(), playbackRate: param(), buffer: null, start: () => void st.starts++ }),
+    } as unknown as AudioContext;
+    return {
+      ctx,
+      get gains() {
+        return st.gains.map((g) => g.value);
+      },
+      get lowpass() {
+        return st.lowpass.map((b) => b.frequency.value);
+      },
+      get starts() {
+        return st.starts;
+      },
+    };
+  }
+
+  it('a placeholder step plays at the foley mix level (13 dB under the old 0.3)', () => {
+    const f = graphCtx();
+    const bus = new AudioBus({ urlFor: () => null, context: () => f.ctx, now: () => 0 });
+    bus.sfx('sfx_rat_step_tile_a', { gain: 0.7, surface: 'tile' });
+    expect(f.starts).toBe(1);
+    const g = f.gains.find((v) => Math.abs(v - foleyPlayGain(0.7 * bus.volume('sfx') * bus.volume('master'))) < 1e-9);
+    expect(g).toBeDefined();
+    expect(20 * Math.log10((0.3 * 0.7) / (g as number))).toBeGreaterThanOrEqual(12);
+  });
+
+  it('a delivered foley file plays through the foley chain: decoded once, two low passes at 3 kHz, the file trim, no Howler', async () => {
+    const f = graphCtx();
+    let decodes = 0;
+    let howls = 0;
+    const buf = { length: 4800, duration: 0.1 } as unknown as AudioBuffer;
+    const bus = new AudioBus({
+      urlFor: (id) => (id.startsWith('sfx_rat_step_metal') ? `/assets/sfx/${id}.ogg` : null),
+      context: () => f.ctx,
+      now: () => 0,
+      decode: () => {
+        decodes++;
+        return Promise.resolve(buf);
+      },
+      createSound: () => {
+        howls++;
+        return Promise.resolve(null);
+      },
+    });
+    bus.sfx('sfx_rat_step_metal_a', { gain: 1, surface: 'metal' });
+    bus.sfx('sfx_rat_step_metal_a', { gain: 1, surface: 'metal' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(decodes).toBe(1);
+    expect(howls).toBe(0);
+    expect(f.starts).toBe(2);
+    expect(f.lowpass.filter((hz) => hz === FOLEY_FILE_CUTOFF)).toHaveLength(4);
+    const want = foleyPlayGain(bus.volume('sfx') * bus.volume('master'), true);
+    expect(f.gains.filter((v) => Math.abs(v - want) < 1e-9)).toHaveLength(2);
+    expect(bus.stats.files).toBe(2);
+    expect(bus.drainLog().events[0]).toMatchObject({ id: 'sfx_rat_step_metal_a', surface: 'metal' });
+  });
+
+  it('a foley file that does not decode plays the placeholder take instead', async () => {
+    const f = graphCtx();
+    const bus = new AudioBus({ urlFor: () => '/assets/sfx/broken.ogg', context: () => f.ctx, now: () => 0, decode: () => Promise.resolve(null) });
+    bus.sfx('sfx_rat_climb_metal_b', { gain: 0.7, surface: 'pipe' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(f.starts).toBe(1);
+    expect(bus.stats.foley).toBe(1);
   });
 });
