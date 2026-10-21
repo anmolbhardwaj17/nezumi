@@ -3211,6 +3211,42 @@
       "kind": "icon",
       "quality": 85,
       "ingestedAt": "2026-10-21T10:23:30.924Z"
+    },
+    "icon_health_pip_empty": {
+      "path": "assets/icons/icon_health_pip_empty.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:24:54.669Z"
+    },
+    "decal_bait_box_label": {
+      "path": "assets/decals/decal_bait_box_label.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:25:07.568Z"
+    },
+    "tex_exterminator_suit_print": {
+      "path": "assets/textures/tex_exterminator_suit_print.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_exterminator_suit_print_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:25:19.128Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.8,
+        "std": 0.035,
+        "range": [
+          0.65,
+          0.9
+        ]
+      }
     }
   },
   "audio": {},

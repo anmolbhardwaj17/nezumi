@@ -10188,7 +10188,15 @@
       ],
       "priority": 1,
       "batch": "B30-ch2-hud-icons",
-      "created": "2026-10-19T21:52:24.542Z"
+      "created": "2026-10-19T21:52:24.542Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.066Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:22:50.488Z",
+        "fit": "pending",
+        "fitNote": "HUD consumer not built yet; check at 40 px on dark UI when it lands"
+      }
     },
     {
       "id": "icon_health_pip_empty",
@@ -10224,11 +10232,12 @@
         "note": "The uploaded file is byte-identical to icon_health_pip_full (the same full red paw heart). Needs the hollow version: thick ink outline, dark gray empty inside, faint red edge."
       },
       "review": {
-        "at": "2026-10-21T10:24:44.100Z",
-        "verdict": "redo",
-        "note": "The uploaded file is byte-identical to icon_health_pip_full (the same full red paw heart). Needs the hollow version: thick ink outline, dark gray empty inside, faint red edge.",
-        "ingestedAt": "2026-10-21T10:23:14.800Z",
-        "removed": true
+        "at": "2026-10-21T11:31:48.259Z",
+        "verdict": "ok",
+        "note": "Hollow dark paw heart with red outline, pairs with the full pip and reads at 40 px",
+        "ingestedAt": "2026-10-21T10:24:54.669Z",
+        "fit": "pending",
+        "fitNote": "HUD consumer not built yet; check pair at 40 px when it lands"
       }
     },
     {
@@ -10257,7 +10266,15 @@
       ],
       "priority": 1,
       "batch": "B30-ch2-hud-icons",
-      "created": "2026-10-19T21:52:24.624Z"
+      "created": "2026-10-19T21:52:24.624Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.103Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:23:30.924Z",
+        "fit": "pending",
+        "fitNote": "HUD consumer not built yet; check at 40 px on dark UI when it lands"
+      }
     },
     {
       "id": "icon_gas_warning",
@@ -10286,7 +10303,15 @@
       ],
       "priority": 1,
       "batch": "B30-ch2-hud-icons",
-      "created": "2026-10-19T21:52:24.666Z"
+      "created": "2026-10-19T21:52:24.666Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.141Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:22:38.206Z",
+        "fit": "pending",
+        "fitNote": "HUD consumer not built yet; check at 40 px on dark UI when it lands"
+      }
     },
     {
       "id": "icon_heat_warning",
@@ -10315,7 +10340,15 @@
       ],
       "priority": 1,
       "batch": "B30-ch2-hud-icons",
-      "created": "2026-10-19T21:52:24.705Z"
+      "created": "2026-10-19T21:52:24.705Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.182Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:23:20.468Z",
+        "fit": "pending",
+        "fitNote": "HUD consumer not built yet; check at 40 px on dark UI when it lands"
+      }
     },
     {
       "id": "icon_cctv_eye",
@@ -10344,7 +10377,15 @@
       ],
       "priority": 1,
       "batch": "B30-ch2-hud-icons",
-      "created": "2026-10-19T21:52:24.747Z"
+      "created": "2026-10-19T21:52:24.747Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.221Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:22:29.450Z",
+        "fit": "pending",
+        "fitNote": "HUD consumer not built yet; check at 40 px on dark UI when it lands"
+      }
     },
     {
       "id": "tex_exterminator_suit_print",
@@ -10372,7 +10413,15 @@
       ],
       "priority": 2,
       "batch": "B31-ch2-textures-decals",
-      "created": "2026-10-19T21:52:24.799Z"
+      "created": "2026-10-19T21:52:24.799Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.296Z",
+        "verdict": "ok",
+        "note": "Olive worn fabric, tiles evenly; yellow flecks warm to orange under sodium",
+        "ingestedAt": "2026-10-21T10:25:19.128Z",
+        "fit": "ok",
+        "fitNote": "art_bench shot ok, no visible grid"
+      }
     },
     {
       "id": "decal_bait_box_label",
@@ -10399,7 +10448,15 @@
       ],
       "priority": 2,
       "batch": "B31-ch2-textures-decals",
-      "created": "2026-10-19T21:52:24.839Z"
+      "created": "2026-10-19T21:52:24.839Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.335Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:25:07.568Z",
+        "fit": "ok",
+        "fitNote": "art_bench: 0.2 m label sits on asphalt, readable"
+      }
     },
     {
       "id": "backdrop_gadoshita_tracks_night",
@@ -10426,7 +10483,15 @@
       "priority": 2,
       "batch": "B10-backdrops",
       "created": "2026-10-20T01:58:01.025Z",
-      "promptAt": "2026-10-20T05:02:45.554Z"
+      "promptAt": "2026-10-20T05:02:45.554Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.372Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:22:16.147Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench / shotengai east exit"
+      }
     },
     {
       "id": "portrait_human_staff",
@@ -10454,7 +10519,15 @@
       "priority": 1,
       "batch": "B-pachinko-portraits",
       "created": "2026-10-20T05:56:14.195Z",
-      "promptAt": "2026-10-20T13:20:42.849Z"
+      "promptAt": "2026-10-20T13:20:42.849Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.410Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:20:32.264Z",
+        "fit": "pending",
+        "fitNote": "compare with 3D staff variant in params.ts when subtitle portrait is used"
+      }
     },
     {
       "id": "portrait_human_customer",
@@ -10482,7 +10555,15 @@
       "priority": 1,
       "batch": "B-pachinko-portraits",
       "created": "2026-10-20T05:56:14.236Z",
-      "promptAt": "2026-10-20T13:20:42.909Z"
+      "promptAt": "2026-10-20T13:20:42.909Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.447Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:20:23.729Z",
+        "fit": "pending",
+        "fitNote": "compare with 3D customer variant when subtitle portrait is used"
+      }
     },
     {
       "id": "icon_pup",
@@ -10509,7 +10590,15 @@
       "priority": 2,
       "batch": "B-hud-icons",
       "created": "2026-10-20T08:50:41.189Z",
-      "promptAt": "2026-10-20T13:20:42.978Z"
+      "promptAt": "2026-10-20T13:20:42.978Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.484Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T10:20:14.258Z",
+        "fit": "ok",
+        "fitNote": "reads at 28 px in HUD counter"
+      }
     },
     {
       "id": "decal_kujo_van_logo",
@@ -10537,7 +10626,15 @@
       "priority": 1,
       "batch": "B-decals",
       "created": "2026-10-20T22:11:45.310Z",
-      "promptAt": "2026-10-21T01:03:50.973Z"
+      "promptAt": "2026-10-21T01:03:50.973Z",
+      "review": {
+        "at": "2026-10-21T11:31:48.521Z",
+        "verdict": "ok",
+        "note": "Slightly grungy, fine for a van",
+        "ingestedAt": "2026-10-21T10:20:01.313Z",
+        "fit": "pending",
+        "fitNote": "check on van side in back_alley (pestVan.ts)"
+      }
     }
   ]
 }
