@@ -1158,3 +1158,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-21 17:00 [P3-047] added: Fix audio_foley flake: footsteps counted in a cutscene
 - 2026-10-21 17:00 [P3-047] start (attempt 1): Fix audio_foley flake: footsteps counted in a cutscene
 - 2026-10-21 17:16 [P3-047] done: Test race, not game: cutscene:start mutes foley only after line loads, so the rat's last plants landed before the mute on a loaded machine. audio_foley now waits until the rat stands still before the cutscene and still counts every step from drain to skip. Self-check: flakecheck 10/10 at --jobs 2 --load 2, freshreport FRESH (quick OK 31), typecheck, npm test.
+- 2026-10-21 17:21 [P3-048] added: Make rat footsteps subtle (run and pipe)
+- 2026-10-21 17:21 mentor message mmvi1x8kk handled: Taking it first as P3-048: running and pipe steps get much quieter, lower and softer, with small variation so they do not repeat. A builder starts now.
+- 2026-10-21 17:21 [P3-048] start (attempt 1): Make rat footsteps subtle (run and pipe)

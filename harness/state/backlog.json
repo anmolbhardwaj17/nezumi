@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T11:46:38.531Z",
+  "updated": "2026-10-21T11:51:27.941Z",
   "phases": [
     {
       "id": "P0",
@@ -9517,6 +9517,24 @@
       "done": "2026-10-21T11:46:38.511Z",
       "summary": "Test race, not game: cutscene:start mutes foley only after line loads, so the rat's last plants landed before the mute on a loaded machine. audio_foley now waits until the rat stands still before the cutscene and still counts every step from drain to skip. Self-check: flakecheck 10/10 at --jobs 2 --load 2, freshreport FRESH (quick OK 31), typecheck, npm test.",
       "commit": "1c625861"
+    },
+    {
+      "id": "P3-048",
+      "phase": "P3",
+      "title": "Make rat footsteps subtle (run and pipe)",
+      "desc": "Anmol 2026-10-21: running footsteps and pipe steps sound high frequency and get annoying after 10-20 s. Make all rat movement foley soft and subtle: lower level, low-pass the placeholder steps (no harsh highs), softer transients, per-step pitch/volume variation so it does not repeat, quieter at run and gallop rates, pipe/metal steps a dull soft tap not a ping. Same for climbing and other movement loops if they are harsh.",
+      "accept": [
+        "Unit test measures each movement foley placeholder: spectral centroid under 1.5 kHz and little energy above 4 kHz; footstep peak at least 12 dB under the old level; pipe/metal steps meet the same; per-step variation present; audio_foley and audio scenarios pass; typecheck and npm test pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-21T11:51:24.114Z",
+      "started": "2026-10-21T11:51:27.940Z"
     }
   ]
 }
