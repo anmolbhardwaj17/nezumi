@@ -1,7 +1,7 @@
 import type { Vec3Tuple } from '../../core/events';
 import type { ActorOccluder } from '../../render/actorOccluders';
 import { installOccluderDither } from '../../render/occluderDither';
-import { RAT_VARIANTS, type RatParams } from '../rat';
+import { RAT_VARIANTS, RatModel, type RatParams } from '../rat';
 import { EscortSystem, type EscortEnv, type EscortView } from '../ai/escort';
 import type { EscortPayload } from '../ai/escort';
 import { PupLine, type PupCounts, type PupEvent, type PupSpot, type PupState } from './pupLine';
@@ -26,9 +26,27 @@ export const PUP_LOOKS: ReadonlyArray<Partial<RatParams>> = [
   { ...RAT_VARIANTS.kobu, id: 'pup_d', fur: 0x5e5049, belly: 0xd8cec2, scale: 0.62, tailLength: 0.98, seed: 74 },
 ];
 
+/**
+ * P3-031: makes each look's body shape now (the SDF mesh is about 0.4 s a look and cached for the session, `ratShapeFor`), so
+ * a later spawn of those pups is quick. A region build hook calls it behind the loading screen (`BuiltRegion.prebuildRats`).
+ */
+export function prebuildRatLooks(looks: ReadonlyArray<Partial<RatParams>>): number {
+  let n = 0;
+  for (const look of looks) {
+    new RatModel({ ...look }).dispose();
+    n++;
+  }
+  return n;
+}
+
 export interface PupSquadSpec {
   /** One entry per pup (at most four): id, nest (feet) and heading. */
   pups: ReadonlyArray<PupSpot & { look?: number }>;
+  /**
+   * P3-031: the pups start in the line behind Haru, already with him (no squeak needed): a mission carrying the line over a
+   * region link spawns them behind him with their "nest" where they stand (M16 in the den).
+   */
+  follow?: boolean;
 }
 
 export interface PupInfo {
@@ -73,6 +91,8 @@ export class PupEscortSystem {
       const f = this.line.follower(p.id);
       if (f) f.world = body.follower.world;
     });
+    const lead = spec.follow ? env.leader() : null;
+    if (lead) this.line.gather(spots.map((p) => p.id), lead.pos);
     this.offs.push(
       env.bus.on('noise:emit', (n) => {
         if (n.kind !== 'squeak' || n.source !== 'player') return;

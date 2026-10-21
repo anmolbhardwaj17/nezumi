@@ -8,6 +8,9 @@ describe('caught flow rules (P2-113)', () => {
     expect(failToast('timer clock ran out')).toBe('Out of time');
     expect(failToast('knockout')).toBe('Knocked out');
     expect(failToast('debug')).toBe('Mission failed');
+    // P3-031: M16 with every pup taken.
+    expect(failToast('pups_lost')).toBe('The van took every pup');
+    expect(countsAsCaught('pups_lost')).toBe(false);
     expect(failKind('timer m05_clock ran out')).toBe('timer');
   });
 

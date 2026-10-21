@@ -2,10 +2,10 @@
   "mission": "M16",
   "triggers": {
     "M16_open": "start",
-    "M16_bait": "beat:2",
+    "M16_bait": "event:bait_near",
     "M16_gas": "event:gas_cloud",
     "M16_gas_hit": "event:gas_hurt",
-    "M16_pups": "beat:3",
+    "M16_pups": "beat:2",
     "M16_pup1": "event:pup_found_1",
     "M16_pup2": "event:pup_found_2",
     "M16_pup3": "event:pup_found_3",
@@ -63,7 +63,7 @@
           "speaker": "ginko",
           "text": "Do not eat the blue bait. Do not even sniff it.",
           "emotion": "tense",
-          "trigger": "beat:2",
+          "trigger": "event:bait_near",
           "voice": "vo_M16_040",
           "note": "low"
         },
@@ -72,7 +72,7 @@
           "speaker": "haru",
           "text": "It smells like cheese. Evil cheese.",
           "emotion": "whisper",
-          "trigger": "beat:2",
+          "trigger": "event:bait_near",
           "voice": "vo_M16_050",
           "note": "joking, nervous"
         }
@@ -120,7 +120,7 @@
           "speaker": "haru",
           "text": "Pups, up! We are going home.",
           "emotion": "whisper",
-          "trigger": "beat:3",
+          "trigger": "beat:2",
           "voice": "vo_M16_090",
           "note": "warm, quick"
         },
@@ -129,7 +129,7 @@
           "speaker": "ginko",
           "text": "Squeak and they follow. Stop and they wait.",
           "emotion": "dry",
-          "trigger": "beat:3",
+          "trigger": "beat:2",
           "voice": "vo_M16_100",
           "note": "teacherly"
         }

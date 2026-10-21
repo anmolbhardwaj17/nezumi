@@ -31,6 +31,7 @@ import type { LightSource } from '../systems/light';
 import type { SfxId } from '../assets/ids.generated';
 import type { ReverbSpace } from '../audio/reverb';
 import type { ActorSpawn } from '../actors/ai/spawn';
+import type { RatParams } from '../actors/rat';
 import type { CatSpawn } from '../actors/cat/cat';
 import type { RegionMaskingZone } from '../systems/noiseWindows';
 import type { KillVolume } from '../actors/player/verbs';
@@ -368,6 +369,11 @@ export interface BuiltRegion {
    */
   gasClouds?: GasCloudSpec[];
   gasReady?: boolean;
+  /**
+   * P3-031: rat looks a mission spawns here at run time (M16's four pups in the dusk alley): their body shapes (about 0.4 s
+   * each, cached for the session) are made by a build hook behind the loading screen, not in the first frame of the spawn.
+   */
+  prebuildRats?: ReadonlyArray<Partial<RatParams>>;
   /**
    * P2-172: walk-onto radius (m) of a link anchor (key: the link's `via`), when the default 0.3 m (`LINK_ENTER`) is smaller than
    * the opening a player walks through (a 1.4 m alley mouth, a 0.9 m doorway).

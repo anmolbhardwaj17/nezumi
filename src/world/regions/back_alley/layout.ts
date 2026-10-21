@@ -373,6 +373,12 @@ export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
   pest_s_mouth: A(23.2, 0, 0.5, -HALF_PI),
   pest_s_mid: A(16.6, 0, 0.45, -HALF_PI),
   pest_s_west: A(7.6, 0, 0.55, -HALF_PI),
+  /**
+   * P3-031 M16: up the alley by the nests (beat 1's goal and the first checkpoint: on the floor west of the nest crate, facing
+   * west down the alley), and the floor in front of the drain culvert (beat 3's goal, the pups gathered behind).
+   */
+  m16_nests: A(14.95, 0, -0.35, -HALF_PI, 0.25),
+  m16_drain_mouth: A(CULVERT.x, 0, -0.35, Math.PI, 0.25),
 };
 
 // ---- Stealth data ----------------------------------------------------------------------------------------------------------

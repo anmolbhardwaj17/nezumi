@@ -230,7 +230,8 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   tetsu_mat: A(TETSU.cx - 0.15, TETSU.top, TETSU.cz, HALF_PI),
   denki_bench: A(BENCH.cx, 0, -1.3, Math.PI),
   wardrobe: A(WARDROBE.cx + 0.3, 0, WARDROBE.cz, -HALF_PI),
-  drain_exit: A((TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth, 1.7, 0),
+  // P3-031: out of the culvert from the back alley's drain (M16), facing north into the den, a step in from its mouth.
+  drain_exit: A((TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth, 1.2, Math.PI, 0.35),
   kitchen_pipe: A(KITCHEN_PIPE.x, 0, -1.68, Math.PI),
   // M02 start: a step in front of the pipe mouth, facing it.
   a_pipe_foot: A(KITCHEN_PIPE.x, 0, -0.95, Math.PI),

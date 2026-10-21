@@ -36,6 +36,11 @@ export const BAIT_WORK = {
   radius: 0.65,
   life: 12,
   lift: 0.2,
+  /**
+   * P3-031: it drifts away from the wall the box stands at, out past where he knelt, at this speed (m/s, GAME.md's least):
+   * about 1.2 m over its life, across a 3 m alley's lane (M16 "spray gas clouds that drift").
+   */
+  drift: 0.1,
   /** Where the box goes under his left hand in his frame (m, x to his left, z ahead): the kneel pose's reach. */
   hand: [0.24, 0.36] as const,
 } as const;

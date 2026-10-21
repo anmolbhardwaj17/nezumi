@@ -5,7 +5,7 @@ import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } 
 import { cookBot } from './cook';
 import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, Solution, Step, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, PupSnapshot, Solution, Step, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -70,6 +70,7 @@ export class Pilot {
         const r = d.region('cctv', { id });
         return Array.isArray(r) && r.length > 0 ? (r[0] as CameraInfo) : null;
       },
+      pups: () => (d.region('pupLine') as PupSnapshot | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };

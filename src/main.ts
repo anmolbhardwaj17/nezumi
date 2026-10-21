@@ -78,6 +78,7 @@ import { DenHub } from './hub/denHub';
 import { CookingScreen } from './ui/cooking/cookingScreen';
 import { gameRandom } from './core/random';
 import { continueTarget, HUB_VARIANT } from './hub/denHubLogic';
+import { prebuildRatLooks } from './actors/pup/pupEscort';
 
 async function boot(): Promise<void> {
   const gameRoot = document.getElementById('game-root') as HTMLElement;
@@ -152,6 +153,13 @@ async function boot(): Promise<void> {
   regions.addBuildHook(createCreatureHook());
   // P2B-010: the region's colour grade LUT, built and uploaded ahead (none on Low or with ?grade=off).
   regions.addBuildHook(createGradeHook(render));
+  // P3-031: rat looks a mission spawns at run time (M16's pups in the dusk alley): their body shapes are made here, one a slice.
+  regions.addBuildHook(async ({ built, slice, background }) => {
+    for (const look of built.prebuildRats ?? []) {
+      prebuildRatLooks([look]);
+      if (background) await slice();
+    }
+  });
   save.load();
   // P2B-011: the probe's clock is the sim; the master meter is polled on debug pages only. `mute=1` silences the master bus.
   const audioQuery = new URLSearchParams(location.search);

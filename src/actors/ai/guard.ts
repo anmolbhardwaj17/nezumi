@@ -791,7 +791,11 @@ export class Guard {
         this.bus.emit('sfx:play', { id: 'sfx_bait_box_set', pos: [at[0], at[1] + 0.05, at[2]] });
       } else if (e.type === 'puff') {
         const at = this.baitAt ?? [this.pos[0], this.pos[1], this.pos[2]];
-        const gas = env?.spawnGas?.({ pos: [at[0], at[1] + BAIT_WORK.lift, at[2]], radius: BAIT_WORK.radius, life: BAIT_WORK.life, drift: [0, 0, 0], source: `sprayer:${this.spec.id}` }) ?? null;
+        // P3-031: it drifts out from the box past him (away from the wall he faced while kneeling).
+        const out = [this.pos[0] - at[0], this.pos[2] - at[2]];
+        const len = Math.hypot(out[0] ?? 0, out[1] ?? 0);
+        const drift: Vec3Tuple = len > 1e-3 ? [((out[0] ?? 0) / len) * BAIT_WORK.drift, 0, ((out[1] ?? 0) / len) * BAIT_WORK.drift] : [0, 0, 0];
+        const gas = env?.spawnGas?.({ pos: [at[0], at[1] + BAIT_WORK.lift, at[2]], radius: BAIT_WORK.radius, life: BAIT_WORK.life, drift, source: `sprayer:${this.spec.id}` }) ?? null;
         this.workEvent('puff', 'bait', { at: [...at] as Vec3Tuple, gas, target: 'bait' });
         this.bus.emit('sfx:play', { id: 'sfx_gas_spray_hiss', pos: [at[0], at[1] + 0.3, at[2]] });
       } else if (e.type === 'end') this.workEvent('end', w.kind);

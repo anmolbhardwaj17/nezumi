@@ -34,6 +34,11 @@ export interface GameEvents {
    * (`open` false). `by` is who held it: `human`, `rat` (only from inside, the vestibule's mat switch) or `none`.
    */
   'world:door': { id: string; open: boolean; by: string; pos: Vec3Tuple };
+  /**
+   * P3-031: a region's light sweep (the M16 Kujo van's headlights, `back_alley/pestVan.ts`) started a pass (`on` true: its
+   * beam lights the alley for stealth) or ended it. `pos` is the lamp. Emitted on the sim step the region reads the pass.
+   */
+  'world:sweep': { id: string; on: boolean; pos: Vec3Tuple };
   /** Player verb state machine transition (see actors/player/playerMode.ts). */
   'player:mode': { from: string; to: string; reason: string };
   /** P3-017: a gadget used (the Thread-Line fired at a hook or a zip line). */

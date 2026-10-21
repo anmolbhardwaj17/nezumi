@@ -82,8 +82,12 @@ export class BaitBoxes {
   private readonly boxes: Array<{ mesh: THREE.Mesh; pos: Vec3Tuple; by: string }> = [];
   constructor(private readonly parent: THREE.Object3D) {}
 
-  /** A box on the floor at `pos` (its base), turned to `yaw`. Returns its index. */
+  /**
+   * A box on the floor at `pos` (its base), turned to `yaw`. Returns its index, or -1 when a box already lies there (P3-031:
+   * a man on a patrol lays at the same spot every lap; one box stays).
+   */
   place(pos: Vec3Tuple, yaw: number, by: string): number {
+    if (this.boxes.some((b) => Math.hypot(b.pos[0] - pos[0], b.pos[2] - pos[2]) < BAIT_BOX.w && Math.abs(b.pos[1] - pos[1]) < 0.1)) return -1;
     const mesh = makeBaitBox(`bait_box:${this.boxes.length}`);
     mesh.position.set(pos[0], pos[1], pos[2]);
     mesh.rotation.set(0, yaw, 0);

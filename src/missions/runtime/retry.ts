@@ -5,10 +5,12 @@
  * grade). The timeline itself is `src/ui/retryFlow.ts`.
  */
 
-export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'other';
+export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'other';
 
 /** The fail reason a debug mission or M04 uses when the rat is seen while it carries the capsule. */
 export const CAPSULE_SEEN = 'capsule_seen';
+/** P3-031: M16 fails when every pup of the group escort was taken by the exterminators (GAME.md "Chapter 2 systems"). */
+export const PUPS_LOST = 'pups_lost';
 /** The reason of a knock out restart (a fall over 6 m or a kill volume, P2-058). */
 export const KNOCKOUT = 'knockout';
 
@@ -30,6 +32,7 @@ export function failKind(reason: string): FailKind {
   if (reason === 'caught') return 'caught';
   if (reason === CAPSULE_SEEN) return 'capsule_seen';
   if (reason === KNOCKOUT) return 'knockout';
+  if (reason === PUPS_LOST) return 'pups_lost';
   if (reason.startsWith('timer') || reason === 'time_out' || reason === 'out_of_time') return 'timer';
   return 'other';
 }
@@ -45,6 +48,8 @@ export function failToast(reason: string): string {
       return 'Out of time';
     case 'knockout':
       return 'Knocked out';
+    case 'pups_lost':
+      return 'The van took every pup';
     default:
       return 'Mission failed';
   }

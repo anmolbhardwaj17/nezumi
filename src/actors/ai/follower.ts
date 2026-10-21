@@ -425,6 +425,11 @@ export class EscortFollower<P = unknown> {
    * finished first) and reports `wait`; the trail keeps recording, so he walks it once let go.
    */
   halt = false;
+  /**
+   * P3-031: he stops on a walk when the one he follows is this close in a straight line (m, feet to feet; Kobu's
+   * `ESCORT.nearStop`). The group escort's front pup keeps further back from Haru, whose tail lies over a closer pup.
+   */
+  nearStop: number = ESCORT.nearStop;
   /** Cursor in trail time (s) and the absolute index of the sample at or before it. */
   private tau = 0;
   private idx = 0;
@@ -749,7 +754,7 @@ export class EscortFollower<P = unknown> {
         // In a climb or a squeeze he keeps going (no hanging on a ladder or lying in a slot because Haru stopped just past
         // it); only the trail's `minGap` short of Haru holds him there.
         const through = here.verb === 'climb' || here.verb === 'squeeze';
-        const near = here.verb === 'walk' && leader.mode === 'ground' && dist3(this.outPos, leader.pos) < ESCORT.nearStop;
+        const near = here.verb === 'walk' && leader.mode === 'ground' && dist3(this.outPos, leader.pos) < this.nearStop;
         // Right behind her while the trail says he is far back (she looped round to him): the loop is skipped, he starts
         // over from a straight trail to her (and so is caught up).
         if (near && gap > ESCORT.goGap && Math.abs(leader.pos[1] - this.outPos[1]) < 0.06) {

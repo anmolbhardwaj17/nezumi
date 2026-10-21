@@ -68,9 +68,10 @@ export interface MissionDef {
   /**
    * Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every
    * link in `regions` is open. `now.carrying` (P2-021) is the prop id in the rat's mouth (M04: the noren opens only with the
-   * capsule), null when the mouth is empty or the host cannot tell.
+   * capsule), null when the mouth is empty or the host cannot tell. `now.pups` (P3-031) is the group escort's counts (M16: the
+   * drain opens with every pup that is not lost in the line close behind).
    */
-  travelGate?(link: LinkSpot, now: { done: string[]; active: string[]; carrying?: string | null; escort?: EscortInfo | null }): boolean;
+  travelGate?(link: LinkSpot, now: { done: string[]; active: string[]; carrying?: string | null; escort?: EscortInfo | null; pups?: PupCounts | null }): boolean;
   /**
    * P2-116: dialogue id to the objective ids during which it may start. A started dialogue is never cut mid sentence; its
    * flavour lines may finish under a later objective. The runtime logs a listed dialogue that starts outside them

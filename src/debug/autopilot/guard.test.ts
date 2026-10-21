@@ -70,7 +70,7 @@ const FORBIDDEN: Array<[RegExp, string]> = [
   // A region command must be a plain literal from the whitelist, never built from pieces ('camera' + 'Place'), a template or a variable.
   // The only UI command the bot may call is the read only cooking state (P2-016): never cookingDemo, den, setting ...
   [/\.ui\s*\(\s*(?!['"`]cooking['"`]\s*\))/, 'ui command other than the read only cooking state'],
-  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|['"`](?:escort|rivals)['"`]\s*\)|['"`]cctv['"`]\s*,\s*\{\s*id\s*\}\s*\)|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics, escort or rivals without arguments, cctv with only { id })'],
+  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|['"`](?:escort|rivals|pupLine)['"`]\s*\)|['"`]cctv['"`]\s*,\s*\{\s*id\s*\}\s*\)|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics, escort, rivals or pupLine without arguments, cctv with only { id })'],
 ];
 
 /** The one place that forwards a variable command: it checks the whitelist itself (asserted below). */
@@ -113,6 +113,9 @@ describe('autopilot anti-cheat guard', () => {
     // P3-014: the rivals' snapshot is read only without arguments; any op (spawn, windup, remove) is a write.
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('rivals')")))).toBe(false);
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('rivals', { op: 'windup', id: 'a' })")))).toBe(true);
+    // P3-031: the pups' snapshot is read only without arguments; any op (spawn, gas, grab, remove) is a write.
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('pupLine')")))).toBe(false);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('pupLine', { op: 'gas', id: 'pup1' })")))).toBe(true);
     // P3-030: the cameras' snapshot is read only with just the id; a staging argument (cut it, set its sweep) is a write.
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('cctv', { id })")))).toBe(false);
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('cctv', { id, off: true })")))).toBe(true);
@@ -134,6 +137,6 @@ describe('autopilot anti-cheat guard', () => {
   }
   it('only reads the region and mission command channels it whitelists', () => {
     const src = strip(readFileSync(join(DIRS[0] as string, 'index.ts'), 'utf8'));
-    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv'])");
+    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine'])");
   });
 });

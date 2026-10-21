@@ -30,9 +30,12 @@ import { scatter, splitScatter, type ScatterItem } from '../../prefabs/scatter';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { BACK_ALLEY_PREFABS, CRATE_SIDE, laundryPieces } from './props';
-import { buildPestVan, type PestVan } from './pestVan';
+import { buildPestVan, SWEEP_ID, type PestVan } from './pestVan';
 import { DEN_PREFABS } from '../den/props';
 import { BAIT_BOX, disposeBaitBox, makeBaitBox } from '../../../actors/ai/baitBox';
+import { addCarrierLights } from '../../../actors/ai/carrierLights';
+import { PUP_LOOKS } from '../../../actors/pup/pupEscort';
+import type { EventBus, GameEvents } from '../../../core/events';
 import type { LightSource } from '../../../systems/light';
 import { createAlleyFlood, type FloodFx } from './flood';
 import {
@@ -75,6 +78,7 @@ import {
   SCATTER_AVOID,
   STAIRS,
   STAIR_LANDING_Y,
+  VAN_BEAM,
   VENT,
   VENT_SILL,
   WEST_LANDING,
@@ -911,7 +915,12 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     root.add(van.group);
     stealthLights.push(van.stealth);
     disposers.push(() => van?.dispose());
+    // P3-031: one pooled carrier light (hidden unless the mission brings a carried light: M16's sprayer and his chest torch).
+    addCarrierLights(root, 1);
   }
+  // P3-031: the van's pass as a bus event (`world:sweep`) on the sim step that reads it, for M16's "headlights" line.
+  let sweepBus: EventBus<GameEvents> | null = null;
+  let sweepOn = false;
   const update = (t: number, _dt: number, look: ResolvedLook): void => {
     floodFx?.update(t);
     practicalScale = look.lighting.practicals;
@@ -960,6 +969,23 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P2B-026: the TV's flicker and the headlight sweeps across the alley mouth.
     lightMotion: motion,
     stealthLights,
+    ...(m16
+      ? {
+          // P3-031: the exterminators spray gas: the haze is built and compiled at the load.
+          gasReady: true,
+          // P3-031: M16's four pups: their body shapes are made behind the loading screen (a build hook), not on their spawn.
+          prebuildRats: PUP_LOOKS,
+          onPhysics: (api: { bus: EventBus<GameEvents> }) => {
+            sweepBus = api.bus;
+          },
+          stepActors: () => {
+            const on = (van?.info().level ?? 0) > 0.05;
+            if (on === sweepOn) return;
+            sweepOn = on;
+            sweepBus?.emit('world:sweep', { id: SWEEP_ID, on, pos: [...VAN_BEAM.at] });
+          },
+        }
+      : {}),
     wind,
     // P2B-028: moths at the door lamp by night and dusk; cockroaches on the floor by the kitchen door, the crates and the
     // meters (in a flood they keep to the dry stoop and the west landing).

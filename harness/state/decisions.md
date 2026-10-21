@@ -1080,3 +1080,5 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - 2026-10-21 P3-026: the train's light band runs along the lane floor under a 0.3 m gap between the two track decks. Why: the side walls are open arches, so a wall card would float in the arch mouths.
 
 - 2026-10-21 P3-026: gadoshita is indoor (no rain under the deck), env lantern, exposureBoost 2.5, 10 point lights, no bake yet. Why: readable now; bake, grade and ambience belong to P3-027.
+
+- 2026-10-21 P3-031 M16: the exterminators run loops of about 97 s with long stops at the van; a restart at cp_nests starts their loop at the van. The drain opens only with the pup line together. Only all four pups lost fails. Lost pups are kept only for a restart in the den. Den pups spawn already in the line. The finale is a composed placeholder until P3-032. The bait puff drifts. The front pup stops 0.46 m from Haru. Why: fair, readable stealth and stable bot runs.

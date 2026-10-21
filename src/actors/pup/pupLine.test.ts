@@ -275,3 +275,27 @@ describe('Pup trail rules (P3-016): walk, squeeze and hop 0.15 m only', () => {
     expect(line.state('p')).toBe('follow');
   });
 });
+
+describe('Group escort: carried over a region link (P3-031)', () => {
+  it('gather puts pups in the line behind Haru without a squeak; counts report the line and its spread', () => {
+    const behind: PupSpot[] = [0, 1, 2].map((i) => ({ id: `pup${i + 1}`, nest: [0, 0, -0.3 - i * 0.25] as Vec3Tuple, yaw: 0 }));
+    const line = new PupLine(behind);
+    const haru = new Haru(line, [0, 0, 0]);
+    expect(line.gather(['pup2', 'pup1', 'pup3', 'nope'], haru.pos)).toEqual(['pup2', 'pup1', 'pup3']);
+    expect(line.order).toEqual(['pup2', 'pup1', 'pup3']);
+    // Already in the line: a second gather is a no-op.
+    expect(line.gather(['pup1'], haru.pos)).toEqual([]);
+    haru.stand(0.05);
+    expect(line.counts()).toMatchObject({ with: 3, line: 3, home: 0 });
+    expect(line.counts().spread).toBeGreaterThan(0.25);
+    haru.walk([0, 0, 4]);
+    haru.stand(3);
+    const c = line.counts();
+    expect(c.line).toBe(3);
+    expect(c.spread).toBeLessThan(1.5);
+    for (const id of ['pup1', 'pup2', 'pup3']) expect(flat(pos(line, id), haru.pos)).toBeLessThan(1.5);
+    // A pup gassed out of the line leaves it (the line count drops, the spread is measured over the rest).
+    line.gas('pup3');
+    expect(line.counts().line).toBe(2);
+  });
+});

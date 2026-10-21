@@ -3,6 +3,7 @@ import type { NezumiDebugState } from '../api';
 import type { GuardInfo } from '../../actors/ai/guard';
 import type { EscortInfo } from '../../actors/ai/escort';
 import type { CameraInfo } from '../../actors/ai/cctvCamera';
+import type { PupEscortSystem } from '../../actors/pup/pupEscort';
 
 /**
  * The only debug surface the autopilot may touch. `input` is the real action layer; everything else is read only.
@@ -16,7 +17,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -48,7 +49,15 @@ export interface World {
    * A player reads the same from its floor cone and its LED.
    */
   camera(id: string): CameraInfo | null;
+  /**
+   * P3-031: read only snapshot of the group escort (each pup's place, state and position, the line's counts), or null. A
+   * player reads the same from the pups on screen and the HUD's pup chip.
+   */
+  pups(): PupSnapshot | null;
 }
+
+/** P3-031: what `World.pups` reads (`region('pupLine')`, `PupEscortSystem.info`). */
+export type PupSnapshot = ReturnType<PupEscortSystem['info']>;
 
 /** A place to walk to: an anchor name of the current region, or a world position [x, z] in meters. */
 export type Target = string | [number, number];

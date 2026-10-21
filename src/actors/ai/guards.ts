@@ -11,7 +11,8 @@ import { CCTV } from './cctv';
 import { SecurityCamera, type CameraInfo } from './cctvCamera';
 import type { Gnawable } from '../../systems/gnaw';
 import { TraceRecorder } from './aiTrace';
-import { BaitBoxes } from './baitBox';
+import { BAIT_BOX, BaitBoxes } from './baitBox';
+import { boxFromBounds } from '../../physics/colliders';
 
 /**
  * The guards of the current region. Spawns come from `BuiltRegion.actors` and from the mission (`MissionDef.actors`);
@@ -46,7 +47,10 @@ export class GuardSystem {
     this.offWork = bus.on('ai:work', (e) => {
       if (e.phase !== 'place' || e.kind !== 'bait' || !e.at) return;
       this.bait ??= new BaitBoxes(this.scene);
-      this.bait.place(e.at, e.yaw ?? 0, e.id);
+      // P3-031: a new box gets a collider (the rat and the pups walk round it, as round the region's own laid boxes).
+      if (this.bait.place(e.at, e.yaw ?? 0, e.id) < 0 || !this.physics) return;
+      const hw = Math.max(BAIT_BOX.w, BAIT_BOX.d) / 2;
+      this.physics.addStatics([boxFromBounds([e.at[0] - hw, e.at[1], e.at[2] - hw * 0.75], [e.at[0] + hw, e.at[1] + BAIT_BOX.h, e.at[2] + hw * 0.75], { tag: 'bait_box', surface: 'tile' })]);
     });
   }
 

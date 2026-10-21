@@ -399,19 +399,21 @@ async function runMission(browser, base, id) {
     await settleFade(page, `${id}_start`);
     await runStep(ctx, { shot: `${id}_start` });
     const timeoutMs = missionTimeout(id);
-    let done = false; let seen = 0; let seenW = -Infinity; let shotsTaken = 0;
+    let done = false; let seen = 0; let seenW = -Infinity; let shotW = -Infinity; let shotsTaken = 0;
     const poller = (async () => {
       while (!done) {
         await page.waitForTimeout(2000);
         if (done) break;
         // A rolling trace of where the rat, the guards and the bot were (read when the run fails).
         try {
-          const t = await page.evaluate(() => { const d = window.__nezumi?.debug; const st = d?.state(); const g = d?.region('aiState'); const m = d?.mission('state'); return st?.player ? `${m.elapsed.toFixed(1)} rat ${st.player.pos.map((n) => n.toFixed(2)).join(',')} ${st.player.mode}${st.player.hidden ? ' HID' : ''} ${st.player.carrying ?? ''} | ${(Array.isArray(g) ? g : []).map((x) => `${x.id} ${x.state} m${x.meter} ${x.pos[0].toFixed(2)},${x.pos[2].toFixed(2)} ${x.legs}`).join('; ')} | ${globalThis.__pilotStep ?? ''} ${m.objective?.id ?? ''}` : null; });
+          const t = await page.evaluate(() => { const d = window.__nezumi?.debug; const st = d?.state(); const g = d?.region('aiState'); const m = d?.mission('state'); return st?.player ? `${m.elapsed.toFixed(1)} rat ${st.player.pos.map((n) => n.toFixed(2)).join(',')} ${st.player.mode}${st.player.hidden ? ' HID' : ''} ${st.player.carrying ?? ''} | ${(Array.isArray(g) ? g : []).map((x) => `${x.id} ${x.state} m${x.meter} ${x.pos[0].toFixed(2)},${x.pos[2].toFixed(2)} ${x.legs}`).join('; ')} | ${globalThis.__pilotStep ?? ''} ${m.objective?.id ?? ''}${(() => { const pl = d.region('pupLine'); return pl ? ` | pups ${pl.pups.map((q) => `${q.id} ${q.state}/${q.follower} ${q.pos[0].toFixed(2)},${q.pos[2].toFixed(2)}`).join('; ')} spread ${pl.counts.spread}` : ''; })()}` : null; });
           if (t) { (ctx.trace ??= []).push(t); if (ctx.trace.length > (args.trace ? 400 : 60)) ctx.trace.shift(); }
         } catch { /* the page may be mid navigation */ }
         const ev = await debugCall(page, 'events', [], 5000);
         if (ev.ok && Array.isArray(ev.value)) {
-          const fresh = ev.value.slice(seen); seen = ev.value.length;
+          // P3-031: new events by the wall stamp `w` too (the ring of 600 stops growing once full, so an index finds none).
+          const fresh = ev.value.filter((e) => Number(e.w) > shotW); seen = ev.value.length;
+          for (const e of ev.value) shotW = Math.max(shotW, Number(e.w) || 0);
           // P3-030: every dialogue line shown in the run (its line id), the evidence that the mission's lines play at their beats.
           // The log is a ring of 600: these are taken by the wall stamp `w` (an index stops growing once the ring is full).
           for (const e of ev.value) if (Number(e.w) > seenW && e.type === 'dialogue:line') (res.dialogueLines ??= []).push(`${Number(e.t).toFixed(1)} ${e.data?.line ?? e.data?.dialogue ?? '?'}`);

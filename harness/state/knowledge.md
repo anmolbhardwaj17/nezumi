@@ -91,6 +91,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Dusk gem ambient is about 0.28 (0.18 hemisphere + 0.10 key; ambientScale scales only the hemisphere), so an open dusk floor reads Dim unless the region sets ambientScale. BuiltRegion.stealthLights are stealth-only LightSources (no three light); the M16 van beam follows LightMotionSet.sweepNow.
 - A dark cloth or paint panel facing a close point light reads pale grey or lavender under the 'lantern' env at exposure 2.5: environment sheen, not albedo. Set material.envMapIntensity about 0.1 (the noren).
 - Hazard smoke thickness grows with the ellipsoid's radii, so a big volume draws as an opaque puff. Use narrow plumes about 0.5 x 0.75 x 0.35 m, two if needed.
+- The bake layout hash counts every spot light under root, even a hidden carrier light: adding one means a rebake. (P3-031)
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -135,6 +136,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - A RatGrid search with no path sweeps the whole grid (about 6 ms on 140x140), so failed paths are cached 1 s. Keep BuiltRegion.ratNav bounds tight.
 - The RatGrid room sphere touches the side of any step, so a hop onto a low crate needs fromPhysics stepRoom. Pass the region's balance lines too (lines), or a pole becomes floor.
 - To test tails, stage region('rivals',{op:'spawn',rats:[{tail:{keep}}]}) or [{kind:'thief',run:'thief',carry:'capsule'}]. Assert from rival:lost, thief:lost, thief:goal and chase:*.
+- Still rats and pups at the dusk alley walls are nearly invisible to exterminators (0.005 to 0.02/s). A man walking into you on his lane, or a walking rat in his torch, is what gets caught. (P3-031)
+- Pups in their nest are never seen by guards (views skip nest and lost). Their trail blocks on the 0.2 m west landing step; Haru must come back within 0.4 m to free them. (P3-031)
 
 ## UI and input
 - Read actions via `InputManager` (`down`, `pressed`, `released`, `axis`) in fixed steps; `onPress` for UI. move.y +1 forward, look.y +1 down; injected look is rad/s. Headless denies pointer lock. `debug.input(action, value)` holds until released. (detail: knowledge_archive.md ui-input)
@@ -163,6 +166,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Autopilot timed presses (P3-039): the bot sets input once a frame, so a release then a press costs 2 frames; on a loaded page at scale 1 that is 12+ steps. Steps timed to a few fixed steps should wait on frames(1) and use FramePace (pace.ts) to keep about 2 steps a frame. Use when(test, steps) for a branch, never optionally([waitUntil(.., {timeout: 0.2}), ..]) (it logs 'try 1 failed').
 - A Weighty rat that turns while moving swings wide: the bot should stop and turn on the spot before walking onto a balance line from a small crate.
 - Steering a route script into a pole: steer at the pole's point every frame. A single camera-relative move() while a Weighty rat is still turning swings it past the conduit with no grab.
+- Hide prompts are held back while a story line plays (hideAvailable storyLineUp), so a bot hideUntil in a talky beat times out. Stand still at a wall instead. (P3-031)
+- PupCounts has line and spread; the mission travel gate reads them as now.pups. (P3-031)
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.

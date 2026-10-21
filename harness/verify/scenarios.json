@@ -10913,6 +10913,68 @@
    "_note": "P3-030: M11 from cp_duct (in the duct, the capsule in the mouth). Input only: along the duct, onto the cabinet and the desk while the bagman counts, to the cigarette box; when he looks up from the cash, Drop it in under his eyes: bagman_saw_drop, the run fails with capsule_seen through the caught flow (no results page), back at cp_duct with the capsule in the mouth, Times caught 1. Shots m11_box_seen_up, m11_box_seen_back."
   },
   {
+   "name": "m16_gas_pup",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M16",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M16' && window.__nezumi.debug.state().region === 'back_alley' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m16_gas_pup.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-031: M16 from cp_nests. Input only (one staging call: a gas cloud through the real spawn API east of the nests): a squeak by the nest crate calls two pups, Haru leads them east through the cloud holding his breath; a pup in the gas runs back to its own nest along its way (follow>flee>nest), stops within 0.1 m of it, the HUD counts it in a nest, no pup lost. Shots m16_gas_pup_cloud, m16_gas_pup_home."
+  },
+  {
+   "name": "m16_all_lost",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M16",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M16' && window.__nezumi.debug.state().region === 'back_alley' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m16_all_lost.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-031: M16 from cp_nests. Input only (the catches staged with region('pupLine', {op: 'grab'}), the escort:grabbed a guard's catch raises): three pups lost to the van, the run goes on (HUD 3 lost); the fourth fails it (pups_all_lost) through the caught flow with the toast 'The van took every pup', no results page, back at cp_nests on the gather beat with four pups in their nests, Times caught 0. Shots m16_all_lost_three, m16_all_lost_back."
+  },
+  {
    "name": "trigger_spots",
    "lockstep": true,
    "steps": [

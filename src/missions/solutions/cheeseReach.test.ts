@@ -25,12 +25,13 @@ import { M07_MISSION } from '../defs/M07';
 import { M09_MISSION } from '../defs/M09';
 import { M10_MISSION } from '../defs/M10';
 import { M11_MISSION } from '../defs/M11';
+import { M16_MISSION } from '../defs/M16';
 import type { MissionDef } from '../runtime/def';
 import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
 import { DAIS_JUMP } from './M01.solution';
 import { driveRoute } from './headless';
 import { routeALine, routeAUp } from './m04Routes';
-import { onAc2, routeOverFlood } from './m05Routes';
+import { onAc1, onAc2, routeOverFlood } from './m05Routes';
 import { pantryUp, pipeToNest } from './m07Routes';
 import { binUp, cupToUmbrella } from './m09Routes';
 import { backShelfCheese, benchUp, saltUp } from './m10Routes';
@@ -65,6 +66,8 @@ beforeAll(async () => {
   regions['ramen_kitchen'] = { built: await ramenKitchen.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: KITCHEN_ANCHORS };
   regions['shotengai'] = { built: await shotengai.build(q, { time: 'night', weather: 'heavy_rain', era: 'present' }), anchors: SHOTENGAI_ANCHORS };
   regions['back_alley'] = { built: await backAlley.build(q, { time: 'night', weather: 'heavy_rain', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
+  // P3-031: M16's dusk alley (the bait boxes the van laid have colliders; no flood).
+  regions['back_alley_dusk'] = { built: await backAlley.build(q, { time: 'dusk', weather: 'clear', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
   regions['pachinko'] = { built: await pachinko.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: PACHINKO_ANCHORS };
 });
 
@@ -196,6 +199,45 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // Beside the umbrella stand (beat 3's other hiding place): from the coin return west along the vending row.
     cheese_umbrella: { region: 'shotengai', start: 'drop_tobacco_machine', steps: () => [...cupToUmbrella(), onto(at(M09_MISSION, 'cheese_umbrella'), 15)] },
   },
+  M16: {
+    // On AC1's top at the alley's west end: a hop up onto the arcade's back landing from the floor in front of the AC stack,
+    // then the AC stack route's first climb (route A: AC1's coil guard and the mantle), west along the top.
+    cheese_ac1: {
+      region: 'back_alley',
+      start: 'ac_units',
+      steps: () => [
+        goto([1.7, -0.35], { tol: 0.06, timeout: 10 }),
+        face({ yaw: -PI / 2 }),
+        retry([goto([1.7, -0.35], { tol: 0.06, timeout: 6 }), jump({ takeoff: [1.42, -0.35], toward: [0.9, -0.35], hold: 0.14 }), waitUntil('on the landing', (w) => grounded(w) && y(w) > 0.15, { timeout: 3 })], (w) => grounded(w) && y(w) > 0.15, { tries: 3 }),
+        ...routeOverFlood().slice(0, 4),
+        waitUntil('on AC1', onAc1, { timeout: 2 }),
+        onto(at(M16_MISSION, 'cheese_ac1'), 8),
+      ],
+    },
+    // On the meter box's steel top (0.3 m) by the gas meters: a hop up from the floor in front of it (where the sprayer kneels
+    // at bait_meter).
+    cheese_meter: {
+      region: 'back_alley',
+      start: 'bait_meter',
+      steps: () => [
+        goto([5.28, 0.72], { tol: 0.05, timeout: 10 }),
+        face({ yaw: 0 }),
+        retry([goto([5.28, 0.72], { tol: 0.06, timeout: 6 }), jump({ takeoff: [5.28, 0.95], toward: [5.28, 1.36], hold: 0.2 }), waitUntil('on the meter box', (w) => grounded(w) && y(w) > 0.25, { timeout: 3 })], (w) => grounded(w) && y(w) > 0.25, { tries: 3 }),
+        onto(at(M16_MISSION, 'cheese_meter'), 6),
+      ],
+    },
+    // On the kitchen's back stoop (0.18 m) at its west end: a hop up from the alley floor in front of it.
+    cheese_stoop: {
+      region: 'back_alley',
+      start: 'bait_meter',
+      steps: () => [
+        goto([4.6, -0.55], { tol: 0.06, timeout: 10 }),
+        face({ yaw: PI }),
+        retry([goto([4.6, -0.55], { tol: 0.06, timeout: 6 }), jump({ takeoff: [4.6, -0.82], toward: [4.6, -1.25], hold: 0.14 }), waitUntil('on the stoop', (w) => grounded(w) && y(w) > 0.15, { timeout: 3 })], (w) => grounded(w) && y(w) > 0.15, { tries: 3 }),
+        onto(at(M16_MISSION, 'cheese_stoop'), 6),
+      ],
+    },
+  },
   M10: {
     // On Denki's bench: from Tetsu's mat (the start), M01's bench hop.
     cheese_bench: { region: 'den', start: 'tetsu_mat', steps: () => [...benchUp(), onto(at(M10_MISSION, 'cheese_bench'), 6)] },
@@ -218,7 +260,9 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
   },
 };
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION];
+/** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
+const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' } };
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {
@@ -234,7 +278,7 @@ describe('every hidden cheese has a route a player can take, headless (P2-173)',
       it(`${def.id} ${c.id}`, async () => {
         const route = ROUTES[def.id]?.[c.id];
         expect(route).toBeDefined();
-        const reg = regions[route!.region]!;
+        const reg = regions[BUILD_OF[def.id]?.[route!.region] ?? route!.region]!;
         const a = reg.anchors[route!.start];
         expect(a, route!.start).toBeDefined();
         const cheese = c.at as Vec3Tuple;

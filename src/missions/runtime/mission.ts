@@ -1068,7 +1068,7 @@ export class MissionRuntime {
     for (const id of cheeseInReach(run.cheeseSpots, run.cheeseFound, feet)) this.collectCheese(run, id);
     for (const c of run.cheeseSpots) if (c.visual && !run.cheeseFound.has(c.id)) c.visual.rotation.y += dt * 1.6;
     const gate = run.def.travelGate;
-    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id), carrying: this.deps.host.carrying?.() ?? null, escort: this.deps.host.escortInfo?.() ?? null }) : undefined);
+    const link = run.links.update(feet, gate ? (l) => gate(l, { done: run.graph.done(), active: run.graph.active().map((n) => n.id), carrying: this.deps.host.carrying?.() ?? null, escort: this.deps.host.escortInfo?.() ?? null, pups: this.deps.host.pupCounts?.() ?? null }) : undefined);
     if (link) {
       this.travelling = true;
       this.emit('travel', { via: link.via, to: link.to });
