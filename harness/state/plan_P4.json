@@ -1,0 +1,697 @@
+[
+ {
+  "agent": "content-writer",
+  "kind": "content",
+  "title": "Chapter 3 core dialogue part 1: M22, M23, M24 with Miso's broth scene, M26",
+  "desc": "Read docs/CORE_30.md (Chapter 3 and the dialogue list), missions.json M22, M23, M24, M26 (with moved_in), GAME.md 'Chapter 3 systems', STORY.md, next_phase_notes.md (the Chapter 3 dialogue notes) and decisions.md '2026-10-21 Chapter 3 plan'. Rework src/data/dialogue/M22.json, M23.json, M24.json and M26.json for the core story. M22 opens Chapter 3 on the rooftops (M21 is held back, so Ginko's briefing sets up the meeting with Karasu, not the market); add Karasu paying part of the deal in bonito flakes (katsuobushi) and Haru's reaction, crow shadow and dive warnings, gust warnings, the three shiny things, and Karasu's tip that the stolen capsule went to a Dobu-kai drop at the Inari shrine. M23: Haru does not know the white cat's name yet (he first hears 'Shiro' from Mori in M27): every line the cat speaks before M27 uses the speaker id white_cat (the builder maps it to the label 'White cat' and Shiro's portrait), and no line text in M22 to M26 says 'Shiro'; Denki's pepper pellet radio line names the throw in words, never keys; gravel lines; the recovered capsule is empty: the message was taken out. M24 is the first flashback: old Tetsu narrates over young Tetsu's play, the kitten has no words (mews are sfx), the old cook speaks short Japanese barks; add the closing den scene after the flashback where Obaa Miso brews Inari Broth for a shaken Tetsu (moved in from M25) and says she will stock inari skin, dashi drop and ginger sliver. M26: wet tiles, steam, sleeping bathers (wake meter and snores), the slow gnaw tear meter, Mori leaving the bath for his locker, and Mori's page: an 'S' scribble (the cat) and a four digit code for the evidence room (M35 uses it; lines never say the digits). Write the M24 den scene shot list src/data/cutscenes/M24_broth.json (4 to 6 shots in the CH1_end.json shape, den anchors, line ids from M24.json). Add 10 Chapter 3 loading tips to src/data/tips.json (crow shadows, cover from crows, gusts and sneaking on lines, gravel is loud, the white cat cannot follow wires or squeezes, the pepper pellet, wet tiles and sneaking, steam hides you, sleepers and snores, the tear meter). Keep event triggers as event:<name> with a comment list of the names the builder must emit. Register every new or changed line with assets.mjs voice-add. Flag longer Japanese barks for a native check in the summary.",
+  "accept": [
+   "src/data/dialogue/M22.json, M23.json, M24.json, M26.json, src/data/cutscenes/M24_broth.json and src/data/tips.json parse (node -e JSON.parse) and npm test passes",
+   "grep finds: M22 Karasu's bonito flakes line and the shrine tip, M23 the empty capsule line and Denki's pellet line, M24 the broth scene lines, M26 the page and tear meter lines; M24_broth.json has 4 to 6 shots and every line id in it exists in M24.json",
+   "No line text in M22, M23, M24 or M26 contains 'Shiro' (a node one-liner over the text fields prints 0) and the cat's lines in M23 use speaker white_cat; no text field in M26 contains a digit",
+   "Every voice id in the changed files exists in harness/requests/voice.json (a node one-liner prints 0 missing)",
+   "No em dash in the changed files or new voice entries (grep returns nothing); humans speak only short Japanese barks; 10 new tips"
+  ],
+  "phase": "P4",
+  "priority": 2,
+  "deps": []
+ },
+ {
+  "agent": "content-writer",
+  "kind": "content",
+  "title": "Chapter 3 core dialogue part 2: M27, M28, M30, cutscene scripts, den lines and barks",
+  "desc": "Read docs/CORE_30.md, missions.json M27, M28, M30 (with moved_in), GAME.md 'Chapter 3 systems', STORY.md and decisions.md '2026-10-21 Chapter 3 plan'. Rework src/data/dialogue/M27.json, M28.json, M30.json and CH3.json for the core story. M27: tail meter lines (too close, too far, losing him), pedestrians, the rooftop run, the reveal at the window where Mori says the cat's name in a short Japanese bark (the first time Haru hears 'Shiro'), Haru's shocked line, leaving before Shiro notices, then Denki on the radio or at the vent handing over the firecracker (moved in from M29; name the throw in words, never keys). M28 is the second flashback: old Tetsu narrates, rising water and the timer, carrying the pups one by one, swimming, the kitten crying from the alley, the dogcatcher van, the current at the drain too strong to pass, the last pup in the water; it must foreshadow and never use the M49 line 'I chose wrong once. Not again.'. M30: Karasu's warning that the white cat and the Dobu-kai work together, Shiro's lines through the three phases (water tanks, laundry maze, billboard catwalk and the neon sign cable), a crow swoop helping once. Write the cutscene shot lists src/data/cutscenes/M28_flood.json (5 to 7 shots: from the den grate and in the back alley in the past era storm, the dogcatcher lifts the kitten's basket into the van, the bell, the van leaves, young Tetsu with the last pup) and src/data/cutscenes/CH3_end.json (5 to 8 shots: on the tilted neon sign in the rain Shiro pins Haru and lets go with the exact STORY.md line 'Tell Tetsu I remember the flood.', Shiro walks off along the catwalk, Haru alone under the neon), both in the CH1_end.json shape with rooftops, den and back_alley anchors. CH3.json: den lines by progress (after M22, M23, M24, M26, M27, M28, M30), Ginko briefing card texts for M22, M23, M24, M26, M27, M28, M30, the 'Thirty years ago' flashback card text (English and 三十年前), Chapter 3 complete and Chapter 4 title card text, CH3 archetype barks (priest, attendant, bather, pedestrian, mori, old_cook, dogcatcher; Shiro has spoken lines, no barks). Drop or rewrite CH3 lines that point at held back M21, M25 and M29. Add 6 tips (tail meter, swimming and stamina, rising water, firecracker, Shiro's ambush tell, the pounce tell). Keep event triggers as event:<name> with a comment list of the names the builder must emit. Register every new or changed line with assets.mjs voice-add.",
+  "accept": [
+   "src/data/dialogue/M27.json, M28.json, M30.json, CH3.json, src/data/cutscenes/M28_flood.json, CH3_end.json and src/data/tips.json parse and npm test passes",
+   "grep finds: M27 Mori's name bark and Denki's firecracker lines, M28 the current and van lines, M30 Karasu's warning; CH3_end.json carries the exact line 'Tell Tetsu I remember the flood.'; each shot list has the stated shot count and every line id in it exists in its dialogue file",
+   "CH3.json has a den line after each core mission, a Ginko card text for each of the 7 core missions, the flashback card text and both chapter card texts; no line refers to M21, M25 or M29 events (list what was dropped or rewritten)",
+   "No line in M28 contains 'I chose wrong once'; every voice id in the changed files exists in harness/requests/voice.json (0 missing)",
+   "No em dash in the changed files or new voice entries; humans speak only short Japanese barks; 6 new tips"
+  ],
+  "phase": "P4",
+  "priority": 2,
+  "deps": []
+ },
+ {
+  "agent": "art-director",
+  "kind": "art",
+  "title": "Chapter 3 core art and sound gap pass",
+  "desc": "Many Chapter 3 requests already exist (about 74 images such as tex_roof_tar_gravel, tex_gravel_shrine, tex_tile_bathhouse, tex_wood_locker, portrait_shiro, portrait_karasu, portrait_young_tetsu, backdrop_city_day, keyart_chapter3; sfx such as sfx_crow_dive, sfx_kitten_mew, sfx_firecracker, sfx_amb_rooftop_wind, sfx_amb_shrine_night; music mus_ch3_white_cat, mus_flashback, mus_boss_shiro). Check them with assets.mjs list against what the core missions now need (GAME.md 'Chapter 3 systems', missions M22, M23, M24, M26, M27, M28, M30, regions rooftops, inari_shrine, sento and the past era den, ramen_kitchen and back_alley) and register only what is missing, in batches Anmol can make in one sitting: HUD icons (tail meter eye, tear meter, throw marker, swim stamina, flood timer), a portrait for the kitten if missing, textures (neon sign face and its steel frame, billboard catwalk grating, sento Fuji mural, locker number plates, Mori's notebook page with a pencil 'S' scribble and a blank area where the game prints the code, ema plaques, fox bib cloth, shimenawa rope, sepia era wall posters), decals (wet tile sheen, crow feathers, soot on the dogcatcher van), sfx (gust whistle, laundry snap, gutter slide, spoon boing, pellet throw and puff, human sneeze, cat sneeze, kitten bell jingle, stuffed bell tick, cat paws on tin, crow wing flaps, swim stroke, water rising rumble, dogcatcher van engine and door, bather snore, wet tile slip, delicate paper gnaw and tear, neon buzz, cable snap, sign tilt groan) and music (Shiro stalk layer, Chapter 3 finale sting). Each image prompt with its style anchor and technical tail; every request lists used_by. Then npm run assets:sync and commit only harness/requests and src/assets/ids.generated.ts.",
+  "accept": [
+   "node harness/bin/assets.mjs stats before and after shows the new requests; every new image prompt starts with its style anchor and ends with its technical tail (a node check over assets.json prints 0 bad)",
+   "Every new request lists used_by with a Chapter 3 core mission or region id; no duplicate of an existing request id or intent (list the ones found and kept)",
+   "npm run assets:sync && npm run typecheck && npm test pass; any WIRING lines printed are listed in the summary for the builders",
+   "No em dash in any new prompt or description"
+  ],
+  "phase": "P4",
+  "priority": 2,
+  "deps": []
+ },
+ {
+  "title": "Sento systems: wet tiles, steam cover and slow gnaw",
+  "desc": "GAME.md 'Chapter 3 systems' rows Wet tiles, Steam cover and Slow gnaw. Wet tiles: a `wet` flag on floor colliders (a surface modifier, not a new surface) that sets grip x0.35 in the motion model, the slip rule (a gallop stop or a turn over 90 degrees at 1.6 m/s or more slides 0.5 s with a splash noise 1.2 m), the landing slide from over 0.3 m, sneak always safe, wet step foley and noise x1.1 of tile; a slip clip. Steam: steam volumes reuse the P3 smoke cover (sight x0.3 for every AI ray through it) with a steam look and a swell and thin cycle of 10 to 16 s. Slow gnaw: a `delicate` gnawable with progress, a tear meter and the cool down; taps and short holds both work; a full meter emits `gnaw:torn` and the item still completes; gnaw noise x0.5; a small two bar meter at the prompt. Add move_course stations: a wet tile lane and a steam booth with a guard; and a delicate paper on the gnaw station.",
+  "accept": [
+   "vitest: grip, the slip trigger (speed and turn angle), the landing slide, sneak safety, steam sight factor, tear meter fill and cool down, torn still completes",
+   "`verify --only move_feel` with new enforced rows on the wet lane: walk stop 0.3 to 0.5 m, gallop stop 0.9 to 1.3 m, sneak stop within 0.08 m, slip 0.5 s (+-0.05) with a 1.2 m noise (quote them); other rows unchanged",
+   "Scenario steam_lab: a guard 2.5 m away sees a walking rat in clear air and does not through the steam booth at its thick phase (detection numbers quoted); scenario slow_gnaw_lab: tap gnawing finishes the delicate paper with no tear, a held gnaw tears it (events quoted); shots of a slip sequence and the tear meter at the prompt; Read them",
+   "Gnaw still takes one button (input test): no new binding, prompt glyphs on keyboard and gamepad",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "title": "Wind gusts on roof gaps and cable bridges",
+  "desc": "GAME.md 'Chapter 3 systems' Wind gusts. `BuiltRegion.gusts`: zones (box, direction, strength, seeded schedule) on the region clock like the P3 noise windows, with `region('gusts', {seek: 'gust', offset})` for scripts. The 1.0 s warning: the wind system (render/wind.ts) snaps nearby cloth and laundry, a whistle sfx (placeholder), dust streak particles. The gust: 0.6 m/s push along the direction on the ground, a lean on a balance line the stick must counter, a galloping rat on a line is thrown off, a sneaking or still rat holds; masking to 0.5 for the gust's length (a scheduled masking zone). Add a move_course gust station: a 3 m wire over a gap and a flat deck, both in one gust zone.",
+  "accept": [
+   "vitest: the schedule is deterministic from its seed (6 to 9 s spacing, 1.0 s warning, 2.0 s gust), push and lean numbers, masking during the gust",
+   "Scenario gust_lab: on the deck the push is 0.6 m/s (+-0.1); on the wire a galloping rat falls in the gust and a sneaking rat holds (quote positions); the warning starts 1.0 s (+-0.1) before the push; noise radius masked to 0.5 in the gust (probe)",
+   "Shots of the warning and the gust from rat height (laundry snapping, dust streaks visible) and a frame sequence of the lean on the wire; Read them",
+   "Wind gusts never move a still sneaking rat off a 0.1 m wide ledge (a unit test)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "title": "Crows: model, flight, shadow telegraphed dive, and Karasu",
+  "desc": "GAME.md 'AI archetypes' Crow and 'Chapter 3 systems' Crows. src/actors/crow: a low poly crow built in code (body, head and beak, wings with 3 bones each, tail fan, legs) with glide, flap, dive, land and perch idle; the crow AI (circle 6 to 10 m over open roof, sight on a rat in the open with no cover within 0.6 m overhead within 8 m across, a 1.2 s lock, the dive with its ground shadow growing for 1.0 s, the hit circle 0.35 m at the spot locked 0.4 s before impact, 1 pip, a 0.5 m knockback, the carried item dropped, cover or a dodge breaks it, 4 s cooldown, roost at night); HUD eye for a locked crow; ActorSpawn {kind: 'crow'}. Karasu: a bigger crow variant with a silver leg ring and a bottle cap necklace, a perched NPC with idles (head tilts, preen, a hop), dialogue framing and portrait mapping. Stage a crow_lab region (an open roof slab with a laundry cover and an AC unit) and Karasu in rat_lab or the art bench. Debug region('crows', ...) snapshot and staging ops for scripts.",
+  "accept": [
+   "vitest: lock time, telegraph length, hit circle, cover breaks the lock, dodge avoids the hit, cooldown, roost at night",
+   "Scenario crow_lab: a rat standing in the open is dived (shot 0.5 s before impact shows the shadow, pip lost quoted); a rat under the laundry is never dived in 20 s; a dodge on the telegraph avoids the hit (events quoted)",
+   "Shots of a crow gliding and diving, and Karasu perched (front, side, three quarter) from rat height; Read them: silhouette reads as a crow, the ring and necklace show",
+   "Perf: three crows add at most 6 draw calls and 15k triangles (drawStats quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "title": "Throwables: the throw button, pepper pellet and firecracker",
+  "desc": "GAME.md 'Chapter 3 systems' Throwables and items.json pepper_pellet and firecracker. A new `throw` action with bindings on keyboard, mouse and gamepad, prompt glyphs, one press, no hold (input rule). The lob along the camera forward to the floor under the screen centre (1 to 4 m), a faint landing marker while one is ready, a HUD count chip. A pouch slot in the save (version bump and backfill) set in Denki's workshop page, apart from the Thread-Line gadget slot; `MissionDef.throwable` lends one for a mission (like MissionDef.gadget). Pepper pellet: 2 per mission, a 0.6 m puff for 3 s, humans and cats in it sneeze and are blind 3 s (perception off, a sneeze bark and clip). Firecracker: 1 per mission, a 2.5 s fuse, an 8 m bang that ignores masking, every human and cat that hears it goes to look, sleepers wake. Noise events and sfx placeholders. Shiro's reaction is wired in the Shiro hunter task.",
+  "accept": [
+   "vitest: throw range clamp, uses per mission (a third pellet does nothing), puff and blind timing, firecracker fuse and radius, pouch save round trip and backfill",
+   "Scenario throw_lab: a pellet thrown at a guard 3 m away blinds him for 3 s (perception quoted), a cat in the puff sneezes; a firecracker 5 m away draws two guards to the spot and wakes the sleeping cat (events quoted)",
+   "Input test: the throw binding exists on keyboard, mouse and gamepad with no conflict; shots of the landing marker, the HUD chip and the workshop pouch; Read them",
+   "Existing missions with a gadget still pass: verify --mission M18",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "title": "Shiro: white bobtail cat model and moving cat locomotion",
+  "desc": "STORY.md Shiro and GAME.md 'Chapter 3 systems' Shiro (movement numbers). Extend src/actors/cat with a `shiro` look (pure white, bobbed tail, one notched ear, red collar with a small brass bell stuffed with paper) and a `kit_shiro` look (kitten proportions, a bell on a red string) for the kitten task. Moving cat locomotion: walk 1.0, run 3.2 m/s, a low stalk gait, jumps up to 1.0 m, gap leaps up to 1.8 m, drops up to 3 m, walks ledges 0.06 m wide or more, never climbs poles or cords, never walks wires; on a cat nav (recast agent for cats with jump links) or a link graph, recorded in decisions.md. Stage a shiro_lab region: floor, boxes 0.5 and 1.0 m, gaps 1.6 and 2.2 m, a 0.06 m ledge, a wire, a squeeze gap, hide spots.",
+  "accept": [
+   "Frame sequences cat_seq_walk, cat_seq_run, cat_seq_jump and cat_seq_land for shiro, side and three quarter; Read them: no leg through the body, paws on the ground in stance",
+   "Scenario shiro_moves: run speed 3.2 m/s (+-0.15), jumps onto the 1.0 m box, leaps the 1.6 m gap, refuses the 2.2 m gap, the wire and the squeeze (quote the paths), walks the 0.06 m ledge",
+   "Shots of Shiro at night and in daylight from rat height and a close shot of the collar and stuffed bell; lightcheck no FAIL and the white fur keeps detail (no clipped white patch over 5% of the cat in the day shot, measured); Read them",
+   "Budget: at most 40k triangles and 3 draw calls per cat (quoted); verify --mission M05 (the alley cat) still passes",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "deps": [
+   "#8",
+   "#7"
+  ],
+  "title": "Shiro hunter brain: stalk, predict, ambush, chase, pounce, learn, lose",
+  "desc": "GAME.md 'Chapter 3 systems' Shiro and 'AI archetypes' Shiro. A ShiroBrain (pure, tested) on the cat locomotion: senses (8 m, 120 degree cone, light floor 0.15, hearing 1.5x), states stalk, ambush, chase, pounce, search, lose. Prediction: the mission's next objective target and Haru's heading give a predicted route; `MissionDef.ambushSpots` (a point, a facing and the exit anchors it watches) let him pick the spot on that route he can reach 1 s or more before Haru. Pounce tell (0.45 s crouch and wiggle), a catch within 0.12 m is a caught flow catch (toast 'Caught'), 0.8 s recovery on a miss. Search goes to the last seen spot, then hide spots ordered by how often Haru used them this mission. Lose: no sight for 6 s and no path he can follow to Haru within 4 m (squeezes, poles, cords, wires and gaps over 1.8 m break his path). The tell: a white tail flick and the stuffed bell's tick within 2 m. Pepper pellet: blind 3 s, then search; firecracker: he looks 2 s. Music goes to the chase state on hunt; HUD eye. Debug region('shiro', ...) snapshot and staging ops.",
+  "accept": [
+   "vitest: route prediction picks the right ambush spot, the 1 s ahead rule, the hide spot learning order, the lose rule for each move he cannot follow",
+   "Scenarios in shiro_lab: shiro_ambush (a bot running the obvious path finds him waiting at the exit; arrival times quoted), shiro_lose_wire (over the wire he loses Haru within 6 to 8 s), shiro_learn (hide twice in spot A, then he searches A first), shiro_pellet (blind 3 s, then search), shiro_pounce_dodge (the tell is 0.45 s; a dodge on the tell avoids the catch; standing still is caught and the caught flow runs)",
+   "Shots from rat height of stalk, ambush crouch and the pounce tell; Read them: the tell reads at a glance",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "title": "Young Tetsu playable and the flashback presentation",
+  "desc": "GAME.md 'Chapter 3 systems' Young Tetsu. A `young_tetsu` RatParams variant (sleek dark grey, both ears whole) on the shared rig. missions.json play_as becomes MissionDef.playAs: the player rat is swapped at mission load and restored after, with no gadgets, no throwables and no cosmetics during the flashback and the save's loadout untouched. Era past presentation: the sepia grade (FLASHBACK_KEY) plus film grain and a soft vignette, a 'Thirty years ago' card (三十年前, chapter card style) at the start, HUD portrait young_tetsu, the flashback music state with a placeholder stem for mus_flashback. Subtitles: speaker young_tetsu named 'Young Tetsu'; old Tetsu narrates as tetsu.",
+  "accept": [
+   "vitest: playAs swap and restore keeps Haru's cosmetics and gadget, no gadget or throw during play_as young_tetsu",
+   "Scenario flashback_present: a test mission with play_as young_tetsu in den past: the player variant is young_tetsu (debug state quoted), the HUD shows no gadget or throw chip, the card shows; audio state is flashback with the placeholder stem",
+   "rat_lab shots of young_tetsu front, side and three quarter beside Haru; Read them: both ears whole, darker and sleeker than Haru; a den past shot with the sepia and grain passes lightcheck (mean 0.10 or more)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "deps": [
+   "#8"
+  ],
+  "title": "Kitten follower: young Shiro and its bell",
+  "desc": "GAME.md 'Chapter 3 systems' Kitten follower. kit_shiro on the cat rig (from the Shiro model task) as a follower on the escort Trail (follow.ts): 0.35 to 0.8 m behind at up to 1.1 m/s, walks and hops 0.15 m only (never climbs, squeezes, balances or swings: in the module header), bell jingle noise on every step (0.6 m times the surface) that guards hear, sits after 1.0 s still, mews (noise 1.5 m) and sits when left more than 3 m behind, hides in a hide spot with Tetsu within 1 m, and when a human sees it, the human walks over to look and the kitten bolts back to its basket. A curled sleep pose against Tetsu for the M24 ending. Stage in ramen_kitchen past (the basket by the back door).",
+  "accept": [
+   "vitest: follow gap, bell noise per step, the sit timer, the mew distance, the hide rule, the bolt rule",
+   "Scenario kitten_follow: a bot leads the kitten 8 m with a turn and a 0.15 m hop, stops and it sits, hides under a cloth and it hides too (states quoted); a cook who sees the kitten walks to look and it bolts to the basket (events)",
+   "Shots of the kitten following and asleep against young Tetsu from rat height; Read them",
+   "verify --mission M07 (Kobu escort) and --only pup_group still pass",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "title": "Basic swimming and rising water",
+  "desc": "GAME.md 'Chapter 3 systems' Swimming and Rising water. Swim mode in the player: water deeper than 0.08 m floats the rat (water.ts sampling), swim 0.55, sprint 0.8 m/s for 15 stamina per s, 6 per s drain while swimming, at 0 stamina 0.3 m/s and 1 pip every 2 s, no jumps, climb out onto an edge up to 0.12 m over the water or a climbable, flow zones push, stroke noise 0.6 m, carrying x0.8; a swim clip (paddling, head up, tail as a rudder). Rising water: a WaterLevel controller a mission drives on its timer, the drawn water plane rising with the den water look, a wall water line mark, floor islands going under; debug region('water', {level}). Carry a pup by the scruff (the carry verb with a pup as a bulky item: no squeeze). Add a move_course swim pool station (0.3 m deep, a 0.12 m edge, a 0.2 m edge, a current).",
+  "accept": [
+   "`verify --only move_feel` with enforced swim rows: swim 0.55 (+-0.05), sprint 0.8 (+-0.05), drain 6 per s, climb out at the 0.12 m edge and not at the 0.2 m edge (quote them)",
+   "Frame sequence move_seq_swim side and three quarter; Read them: head above water, paws paddling under the surface, no tail through the floor",
+   "Scenario den_flood_rise in den past storm: the level goes 0 to 0.45 m over 4:30 (sampled at 3 times, quoted), islands go under in order; shots at 3 levels pass lightcheck (no FAIL); Read them",
+   "Scenario pup_carry_swim: carrying a pup swims at x0.8 and refuses a squeeze (quoted); verify --mission M01 (the den flood) still passes",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "title": "Tail a human: tail meter, look-backs and the pedestrian crowd",
+  "desc": "GAME.md 'Chapter 3 systems' Tail a human and Crowds. src/systems/tail.ts (pure) for the meter bands and fails, a HUD tail meter (an eye with a green, amber and red band by the objective tracker), a human `tailTarget` walking an authored route with look-back checks every 15 to 25 s and a 1 s tell, and the pedestrian crowd archetype (3 looks from existing outfits, lanes both ways at 1.2 to 1.5 m/s, low attention, kick aside 0.4 m with noise and no catch, a shriek bark and noise 4 m that guards hear, never chase). A tailTarget can hand over between regions at a scripted point (M27 walks Mori from the back alley to the rooftops street). Stage on test_street or the back alley at dusk.",
+  "accept": [
+   "vitest: meter bands and fail timing, the look-back schedule and tell, the kick rule, crowd lane spawning",
+   "Scenario tail_lab: a bot tails a walking human 30 m and stays green (bands logged), dropping back past 16 m turns red and fails after 5 s, standing in his view within 3 m is seen",
+   "Scenario crowd_lab: 6 pedestrians walk both ways, a rat in a lane is kicked aside 0.4 m (+-0.1) with no catch, a shriek draws the guard to the spot (events quoted)",
+   "Shots of the tail meter in green, amber and red and of the crowd from rat height; Read them",
+   "Perf: 8 pedestrians plus one guard on test_street keep draw calls under 250 and 45 fps or more on medium (quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "title": "Chapter 3 humans: shrine priest, old cook and dogcatcher",
+  "desc": "Outfits and work routines on the shared human model: the priest (white hakui and light blue hakama, a bamboo broom; sweeps the gravel paths, rests on the priest house veranda, turns to gravel noise), the old cook of thirty years ago (a past era night cook: older apron, a headband, works the counter lanes by day), the dogcatcher (cap, gloves, a catch pole, can carry a basket; for the M28 cutscene and the van). Their CH3 archetype barks resolve through barkIdsFor (CH3 first, then CH1). Stage all three in human_lab.",
+  "accept": [
+   "human_lab shots of each from rat height and full height; Read them: the priest's robe and broom, the cook's headband, the dogcatcher's pole and cap read",
+   "vitest: outfits build within the human budget, work routines step without errors",
+   "Scenario priest_sweep: the priest sweeps a path and turns to a gravel step noise 3 m away (events quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "title": "Sento humans: attendant, bathers asleep and awake, Mori at the bath",
+  "desc": "GAME.md 'Chapter 3 systems' Sleeping humans. The attendant (apron, rubber boots, a deck brush; walks the tile lanes and mops), bathers (a modest towel wrap, seen mostly as feet and shins from rat height; walking bathers between lockers and the bath; dozing bathers in the bath and on the changing room bench), Mori at the bath (towel, glasses off; a scripted walk from the bath to his locker). Sleeping humans: the WakeMeter with a human tuning (walk at 0.6 m stirs, a sprint within 2 m or a knock within 3 m wakes), a woken sleeper sits up and looks round 6 s with a 4 m seated cone and, seeing the rat, shouts (noise 4 m) and calls the attendant to the spot; snores mask to 0.6 within 1 m. Stage in human_lab and a stealth_lab sleeper bench.",
+  "accept": [
+   "vitest: human wake tuning (stir and wake distances), the seated look and call, snore masking",
+   "Scenario sleeper_lab: a walk at 0.6 m stirs and does not wake, a sprint within 2 m wakes, a woken sleeper who sees the rat shouts and the attendant walks to the spot, snore masking 0.6 within 1 m (probe numbers quoted)",
+   "human_lab shots of the attendant, a walking bather, a dozing bather and Mori in a towel; Read them: modest, no nudity, feet read from rat height",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "priority": 3,
+  "title": "Chapter 3 cosmetic makers: eye patch, leather vest, mini haori",
+  "desc": "next_phase_notes.md 'Cosmetic makers still missing' P4: eye_patch (eyes, M23), leather_vest (body, M27; cloth on the body field like the haori), haori_mini (body, M30; start from Tetsu's makeHaori, cut shorter for Haru). For each: a maker in COSMETIC_MAKERS, the id in save.ts COSMETIC_IDS, the WEARABLE row in src/meta/shop.ts. Follow the cosmetics knowledge lines (sockets on the torso axis, clearance tests like sunglasses.test.ts and cosmeticsCh2.test.ts).",
+  "accept": [
+   "Unit tests: each cosmetic clears the fur and ears (no vertex inside the body field deeper than 2 mm), save round trip of the new ids",
+   "rat_sockets shots of each on Haru (front, side, three quarter) and a den_shop_wardrobe style wardrobe shot listing all three as wearable; Read them",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "kind": "feature",
+  "deps": []
+ },
+ {
+  "deps": [
+   "#1",
+   "#2"
+  ],
+  "title": "Chapter 3 den, dishes and story flow: bonito flakes, inari broth, Ginko cards, the chapter card",
+  "desc": "items.json bonito_flakes (katsuobushi and soy_drop; heat and season; buff cat_distract_seconds 5: the first time each cat, Shiro included, would start a pounce or a chase it sniffs the air for 5 s instead, once per cat per mission) and inari_broth (inari_skin, dashi_drop, ginger_sliver; stir, heat and season; buff health_regen 1: a pip comes back after 5 s instead of 10). Miso's Chapter 3 shop list (inari_skin, dashi_drop, ginger_sliver, soy_drop) after M24; Karasu's katsuobushi goes to the pantry from M22's reward. Wire CH3.json den lines by progress, the Ginko briefing cards for M22, M23, M24, M26, M27, M28 and M30, the Chapter 3 card the first time M22 starts, STORY_ORDER and the Next button through Chapter 3 (held back M21, M25 and M29 never show), chapter progress counts the seven core missions, the rank made_rat after M30 shown in the den. Ginko's card for an unbuilt mission says so and never starts it.",
+  "accept": [
+   "vitest: Next button order M20 to M22 to M23 to M24 to M26 to M27 to M28 to M30, chapter progress counts, held back missions hidden, both buffs apply as specified, the shop list appears after M24",
+   "Scenario den_hub_ch3: a debug save with M20 done shows a Chapter 3 Ginko line and the M22 card; with M24 done the M26 card and Miso's Chapter 3 shop list; shots; Read them",
+   "Scenario cook_ch3: both dishes cook to a grade with their steps (grades quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "P2-064",
+   "#5"
+  ],
+  "title": "Region rooftops part 1: west roofs, gutters, tanks, laundry, Karasu's nest, the roof ladder",
+  "desc": "regions.json rooftops (about 40 x 15 x 25 m in all; this task builds the west block, about x 0 to 20). Build src/world/regions/rooftops: flat tar roofs (concrete for foley and noise, not gravel), kawara tile slopes, parapets 0.9 to 1.1 m, water tanks on steel stands (water_tank, a bottle cap on top), AC fans, pipes and conduits along parapets (balance lines), the laundry roof with lines, towels and sheets (laundry_roof, a ring in the laundry; cover from crows), gutters along the eaves (P2-064 slides, a pachinko ball in one), a spoon or bent tin launcher onto a tank stand (P2-064), cable bridges over gaps between buildings (cable_bridge; gaps 2.5 to 4 m, never jumpable) with gust zones, Karasu's nest in a broken satellite dish (karasu_nest), the antenna mast (antenna, where the shrine link arrives), ladder_top where the back alley's roof ladder arrives. Link back_alley.roof_ladder to rooftops.ladder_top (a climb up the alley's stairs and ladder, or a connector from the P2-076 kit; record which in decisions.md). Open roof and cover pockets placed for crows. Sky backdrop cards (backdrop_city_day and the others as placeholders). A fall over 6 m off a roof edge is knocked out (restart at checkpoint); main lanes keep parapets. East block anchors (billboard_catwalk, neon_sign, mori_window, hq_view) stand as stubs past a parapet until part 2. Build day clear and night fog with readable placeholder light; the look passes follow.",
+  "accept": [
+   "At least 2 routes off the floor connect the main anchors, each using 2 or more different moves, one quiet or hidden but slow (laundry lines and parapet pipes, under cover from crows) and one fast but loud or exposed (a gutter slide and the launcher onto a tank, exposed and loud on tin): listed with anchor names and moves in the rooftops notes of harness/data/regions.json",
+   "Each route has an input-only route scenario (rooftops_route_a, rooftops_route_b, ...) that drives it end to end with debug.input only, and a rat height shot of it; Read the shots",
+   "Reach rule holds: nothing a route needs is over 0.86 m from a flat floor without a climb, prop step, launcher, balance line or swing; no required jump gap over 2.1 m (a unit test over the route anchors checks the heights and gaps)",
+   "Uses only moves built by now (ledge, balance, poles and towels, cord swing, wall kick, Thread-Line hooks and zips, slides and launchers from P2-064); the notes name the moves of each route",
+   "Every cable bridge gap is over 2.1 m (a unit test), so the routes are forced",
+   "Scenario rooftops_views: 8 rat height shots in day clear (ladder top, tank, laundry, gutter, launcher, cable bridge, nest, antenna): lightcheck no FAIL; Read them",
+   "Travel scenario back_alley.roof_ladder to rooftops.ladder_top and back; a walk off a roof edge is knocked out and restarts (scenario); regions.anchors passes with the stubs; region_leak exact",
+   "Perf rooftops_medium_dpr2 with --only: at least 45 fps, draw calls under 250, triangles under 600k (quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#18"
+  ],
+  "title": "Region rooftops part 2: street canyon, laundry maze, billboard catwalk, neon sign, Mori's window",
+  "desc": "The east block of rooftops (about x 20 to 40). A street canyon: a 3 m wide street about 7 m below the roofs with human nav lanes end to end (M27's Mori and pedestrians) and a drawn far end. The laundry maze: sheets on lines in a grid between water tanks (M30 phase 2 breaks line of sight). The billboard with a steel catwalk (billboard_catwalk, metal: loud) and the giant neon sign (neon_sign) hung on a support cable: the cable is a gnawable (2.5 s, the CCTV cable rule) whose cut tilts the sign 25 to 35 degrees on its lower hinge (animated, a region event sign:tilt and a trapped zone on the catwalk the mission can read). Mori's apartment window (mori_window: a lit window with a sill across a 1.2 m gap from an AC unit on the next roof; a shallow lit room inside with a sofa for the M27 reveal). hq_view: a lookout to the Kurosawa HQ backdrop. Routes for the east block: A along the parapets, AC tops and a pipe parallel to the street, keeping the lane in view; B high: billboard frame climb, the catwalk and the cable to the sign. The neon obeys the flash rule.",
+  "accept": [
+   "At least 2 routes off the floor connect the main anchors, each using 2 or more different moves, one quiet or hidden but slow (east block: parapets, AC tops and a pipe along the street) and one fast but loud or exposed (east block: the billboard frame and steel catwalk): listed with anchor names and moves in the rooftops notes of harness/data/regions.json",
+   "Each route has an input-only route scenario (rooftops_route_c, rooftops_route_d, ...) that drives it end to end with debug.input only, and a rat height shot of it; Read the shots",
+   "Reach rule holds: nothing a route needs is over 0.86 m from a flat floor without a climb, prop step, launcher, balance line or swing; no required jump gap over 2.1 m (a unit test over the route anchors checks the heights and gaps)",
+   "Uses only moves built by now (ledge, balance, poles and towels, cord swing, wall kick, Thread-Line hooks and zips, slides and launchers from P2-064); the notes name the moves of each route",
+   "Scenario rooftops_street_lane: a human walks the canyon lane end to end; from route A's parapet the rat has a clear line to the lane at 6 or more sample points (quoted)",
+   "Scenario neon_sign_tilt: gnawing the cable 2.5 s tilts the sign 25 to 35 degrees, sign:tilt fires and a cat sized box on the catwalk is inside the trapped zone (quoted); shots before and after; Read them",
+   "Shot from the AC sill into mori_window shows the lit room; 8 rat height views at dusk clear and night heavy rain pass lightcheck (no FAIL); Read them",
+   "Flash audit: the neon's swing stays under 0.15 above 3 Hz and steady with no flashing on; regions.anchors passes with no rooftops stubs left; region_leak exact",
+   "Perf with both blocks loaded, medium dpr2: at least 45 fps, draw calls under 250 (quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#19"
+  ],
+  "title": "Rooftops look and sound pass: day clear and dusk clear",
+  "desc": "TECH.md 'New region checklist: look and sound' and STYLE_BIBLE 'Look and life standard (P2B)' for rooftops in day clear (M22) and dusk clear (M27): open air reverb, rooftop wind and city hum ambience (wind gusts swell it), foley on tar, tin, tile, cloth and steel, bake and probes per time, grades.json rooftops day and dusk, sun shadows, the sky backdrop, crow shadows that read on the tar, laundry wind, pigeons or moths as creatures, clutter (bottle caps, cigarette butts, leaves). Daylight is exposed: the light gem reads Lit on open roof and Hidden in shade under laundry, AC units and tank stands.",
+  "accept": [
+   "TECH.md 'New region checklist: look and sound' done for rooftops (day clear and dusk clear): reverb, src/data/ambience.json entry, foley surfaces on every floor collider, bake and probe files for each time it plays (bakelight.mjs), look, aoScale, bakeLook, exposureBoost, a grades.json entry per time and weather it plays, volumes, drips or steam, glare, lightMotion, wind, creatures, clutter as fits; the TECH spot check table gets a rooftops column",
+   "Scenario rooftops_look: the light gem reads the intended value at each stealth station (open roof in day over 0.5, shade under laundry and tanks under 0.3, dusk lanes over 0.35; quote them) and 6 or more rat height shots per variant pass lightcheck with no FAIL, at most 1 WARN and a mean of 0.10 or more; Read them",
+   "Its views are added to harness/look_proof/poses.json (3 poses a view) and verify --only look_proof,grade_all pass",
+   "Perf scenario rooftops_medium_dpr2 (perf, allOnly) with --only: at least 45 fps, draw calls under 250, triangles under 600k, GPU memory under 256 MB; lookproof --perf gives High gpuCost at most 10.5 ms on its pinned view (quote the numbers)",
+   "verify --only audio_regions passes with the rooftops variants; region_leak still exact",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+   "A crow's dive shadow on open tar is visible in a day shot (contrast of shadow to tar 0.15 or more, measured); Read it"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#20"
+  ],
+  "title": "Rooftops look and sound pass: night fog and night heavy rain",
+  "desc": "The same checklist for rooftops in night fog (M23's end) and night heavy rain (M30): fog volumes, rain layers and wet roof materials, puddle reflections of the neon, the neon sign's glow and buzz, rain on metal and tin, wind with rain gusts, lightning off (no storm here), tank and AC silhouettes against the city glow. Stealth stations: dark tank shadows and the laundry maze under 0.15, the neon washed catwalk and lit window lanes over 0.35.",
+  "accept": [
+   "TECH.md 'New region checklist: look and sound' done for rooftops (night fog and night heavy rain): reverb, src/data/ambience.json entry, foley surfaces on every floor collider, bake and probe files for each time it plays (bakelight.mjs), look, aoScale, bakeLook, exposureBoost, a grades.json entry per time and weather it plays, volumes, drips or steam, glare, lightMotion, wind, creatures, clutter as fits; the TECH spot check table gets a rooftops column",
+   "Scenario rooftops_look: the light gem reads the intended value at each stealth station (tank shadows and the laundry maze under 0.15, the neon catwalk and window lanes over 0.35; quote them) and 6 or more rat height shots per variant pass lightcheck with no FAIL, at most 1 WARN and a mean of 0.10 or more; Read them",
+   "Its views are added to harness/look_proof/poses.json (3 poses a view) and verify --only look_proof,grade_all pass",
+   "Perf scenario rooftops_medium_dpr2 (perf, allOnly) with --only: at least 45 fps, draw calls under 250, triangles under 600k, GPU memory under 256 MB; lookproof --perf gives High gpuCost at most 10.5 ms on its pinned view (quote the numbers)",
+   "verify --only audio_regions passes with the rooftops variants; region_leak still exact",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#18"
+  ],
+  "title": "Region inari_shrine: torii tunnel, gravel, offering table, eaves link to the rooftops",
+  "desc": "regions.json inari_shrine (30 x 12 x 10 m). Build src/world/regions/inari_shrine: stone steps up from steps_bottom, a tunnel of close red torii (torii_tunnel_start to torii_tunnel_end, instanced) over a gravel path with stone stepping slabs, fox statues on plinths with red bibs (fox_statue_left, fox_statue_right), the offering table (offering_table: inari sushi, sake cups, the Dobu-kai drop under a plate), the ema board with plaques on a rope rack, the priest house with a veranda, stone lanterns, the main hall and its kawara roof eaves (roof_eaves, reached by a climb). Gravel is the loudest surface: set gravel to x1.8 in src/systems/noise.ts and the TECH.md stealth table (stone x0.8, torii bases wood). Priest nav lanes on the paths; hide spots under the offering table cloth, behind the fox plinths and between torii posts (squeeze gaps a cat cannot follow). Routes: A quiet stone and wood (stepping slabs, torii bases, the tunnel's crossbeam tops reached from a lantern), B high (the shimenawa rope and the festival lantern string as balance lines between the lanterns and the hall). Link roof_eaves up to rooftops.antenna (a climb and a cable, or a connector; record which). Night fog first.",
+  "accept": [
+   "At least 2 routes off the floor connect the main anchors, each using 2 or more different moves, one quiet or hidden but slow (stepping slabs, torii bases and crossbeams) and one fast but loud or exposed (the shimenawa rope and lantern string over the gravel): listed with anchor names and moves in the inari_shrine notes of harness/data/regions.json",
+   "Each route has an input-only route scenario (inari_shrine_route_a, inari_shrine_route_b, ...) that drives it end to end with debug.input only, and a rat height shot of it; Read the shots",
+   "Reach rule holds: nothing a route needs is over 0.86 m from a flat floor without a climb, prop step, launcher, balance line or swing; no required jump gap over 2.1 m (a unit test over the route anchors checks the heights and gaps)",
+   "Uses only moves built by now (ledge, balance, poles and towels, cord swing, wall kick, Thread-Line hooks and zips, slides and launchers from P2-064); the notes name the moves of each route",
+   "Noise probe: a walk step on gravel is x1.8 of tile and on a stone slab x0.8 (quoted); noise.test.ts updated; GAME.md and TECH.md stealth rows agree",
+   "Scenario inari_shrine_views: 8 rat height shots in night fog (steps, torii tunnel, fox statue, offering table, ema, priest house, lantern, eaves): lightcheck no FAIL; Read them",
+   "Travel scenario inari_shrine.roof_eaves to rooftops.antenna and back; regions.anchors passes; region_leak exact",
+   "Perf inari_shrine_medium_dpr2 with --only: at least 45 fps, draw calls under 250, triangles under 600k (quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#22"
+  ],
+  "title": "Inari shrine look and sound pass: night fog",
+  "desc": "TECH.md 'New region checklist: look and sound' for inari_shrine in night fog: candle light in the stone lanterns, festival lantern strings, fog volumes and light shafts through the torii, wet lacquer reflections, alley reverb, shrine night ambience (crickets, wind chime, leaves), gravel and stone foley, grades.json inari_shrine night fog, creatures (moths at the lanterns), clutter (fallen leaves, coins, paper fortunes tied to a rope).",
+  "accept": [
+   "TECH.md 'New region checklist: look and sound' done for inari_shrine (night fog): reverb, src/data/ambience.json entry, foley surfaces on every floor collider, bake and probe files for each time it plays (bakelight.mjs), look, aoScale, bakeLook, exposureBoost, a grades.json entry per time and weather it plays, volumes, drips or steam, glare, lightMotion, wind, creatures, clutter as fits; the TECH spot check table gets a inari_shrine column",
+   "Scenario inari_shrine_look: the light gem reads the intended value at each stealth station (inside the torii tunnel under 0.15, lantern pools over 0.35, the offering table lit; quote them) and 6 or more rat height shots per variant pass lightcheck with no FAIL, at most 1 WARN and a mean of 0.10 or more; Read them",
+   "Its views are added to harness/look_proof/poses.json (3 poses a view) and verify --only look_proof,grade_all pass",
+   "Perf scenario inari_shrine_medium_dpr2 (perf, allOnly) with --only: at least 45 fps, draw calls under 250, triangles under 600k, GPU memory under 256 MB; lookproof --perf gives High gpuCost at most 10.5 ms on its pinned view (quote the numbers)",
+   "verify --only audio_regions passes with the inari_shrine variants; region_leak still exact",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#4",
+   "P2-064"
+  ],
+  "title": "Region sento (Matsu-no-yu): lockers, bath hall, steam, the drain channel",
+  "desc": "regions.json sento (15 x 5 x 12 m). Build src/world/regions/sento: the entrance with wooden shoe lockers (entrance_shoes), the changing room (changing_room: wooden lockers 1 to 24 with locker 12's ventilation slit as a squeeze gap and an inside space with Mori's coat and notebook, the delicate gnawable page from the sento systems task; a massage chair, baskets, a bench for a dozing bather), the tiled bath hall (wet floor flag), the bath edge (bath_edge), the Fuji mural (fuji_mural, placeholder texture), stools and buckets (bucket_stack), the boiler room (boiler_room: pipes), the drain channel (drain_channel: a sloped gutter slide under a grate to the exit; link to storm_drains as a stub end). Steam volumes in the bath hall with their cycle. Human nav lanes for the attendant and bathers, sleep spots. Routes: A high and dry (locker tops, a wall pipe balance line, a towel rail climb), B fast over the wet floor (bucket stack hops, stools, the drain slide: loud splash, a slip if galloping). Night clear.",
+  "accept": [
+   "At least 2 routes off the floor connect the main anchors, each using 2 or more different moves, one quiet or hidden but slow (locker tops, the wall pipe and a towel rail) and one fast but loud or exposed (bucket stacks, stools and the drain slide over wet tile): listed with anchor names and moves in the sento notes of harness/data/regions.json",
+   "Each route has an input-only route scenario (sento_route_a, sento_route_b, ...) that drives it end to end with debug.input only, and a rat height shot of it; Read the shots",
+   "Reach rule holds: nothing a route needs is over 0.86 m from a flat floor without a climb, prop step, launcher, balance line or swing; no required jump gap over 2.1 m (a unit test over the route anchors checks the heights and gaps)",
+   "Uses only moves built by now (ledge, balance, poles and towels, cord swing, wall kick, Thread-Line hooks and zips, slides and launchers from P2-064); the notes name the moves of each route",
+   "Scenario sento_locker: the rat squeezes into locker 12 through the slit, reaches the page and squeezes out (quoted); the wet flag is on in the bath hall and off on the changing room boards (probe)",
+   "The drain channel slide runs at the P2-064 numbers (speed quoted) and ends at drain_channel",
+   "Scenario sento_views: 8 rat height shots (entrance, lockers, locker 12 inside, changing room, bath edge, mural, buckets, drain): lightcheck no FAIL; Read them; regions.anchors passes; region_leak exact",
+   "Perf sento_medium_dpr2 with --only: at least 45 fps, draw calls under 250 (quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#24"
+  ],
+  "title": "Sento look and sound pass: night",
+  "desc": "TECH.md 'New region checklist: look and sound' for sento at night: warm tungsten lamps, steam volumes and their glow, wet tile reflections, the Fuji mural lit, a tiled bath reverb (a new reverb space if none fits), ambience (water splash, echo chatter, boiler rumble), wet tile and wood foley, grades.json sento night, drips from the ceiling, clutter (soap, a rubber duck, hair ties, coins in the changing room).",
+  "accept": [
+   "TECH.md 'New region checklist: look and sound' done for sento (night): reverb, src/data/ambience.json entry, foley surfaces on every floor collider, bake and probe files for each time it plays (bakelight.mjs), look, aoScale, bakeLook, exposureBoost, a grades.json entry per time and weather it plays, volumes, drips or steam, glare, lightMotion, wind, creatures, clutter as fits; the TECH spot check table gets a sento column",
+   "Scenario sento_look: the light gem reads the intended value at each stealth station (locker shadows and steam pockets under 0.15, the bath lanes and attendant path over 0.35; quote them) and 6 or more rat height shots per variant pass lightcheck with no FAIL, at most 1 WARN and a mean of 0.10 or more; Read them",
+   "Its views are added to harness/look_proof/poses.json (3 poses a view) and verify --only look_proof,grade_all pass",
+   "Perf scenario sento_medium_dpr2 (perf, allOnly) with --only: at least 45 fps, draw calls under 250, triangles under 600k, GPU memory under 256 MB; lookproof --perf gives High gpuCost at most 10.5 ms on its pinned view (quote the numbers)",
+   "verify --only audio_regions passes with the sento variants; region_leak still exact",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#10"
+  ],
+  "title": "Flashback era variants: kitchen by day in rain, back alley past (day rain, night storm), den past storm",
+  "desc": "regions.json eras past for ramen_kitchen, back_alley and den. ramen_kitchen past day rain: older fixtures, the kitten basket by the back door, the old cook's lanes, rain at the window and grey daylight through the back door. back_alley past day rain and past night storm: no junction box, no Denki vent, older signs and bins, the kitten basket outside the kitchen back door, a dogcatcher van spot at the street end. den past night storm: check it with the rising water and the flood dressing. Each past variant: bake and probes, the sepia grade (FLASHBACK_KEY) with the grain, lightcheck. Check the kitchen back_door_gap to back_alley.kitchen_back_door link and the den drain_exit to back_alley link in the past era.",
+  "accept": [
+   "Shots per variant (kitchen past day rain 4, alley past day rain 4, alley past night storm 3, den past storm 3) pass lightcheck with no FAIL and a mean of 0.10 or more; Read them: sepia and grain show, no modern props",
+   "A debug eraInfo for back_alley lists no junction box, no Denki vent and the basket present in the past (quoted); den and kitchen past tests still pass",
+   "Travel scenario in the past era: kitchen back_door_gap to back_alley.kitchen_back_door and back; region_leak exact",
+   "Bake and probe files exist for each new variant and verify --only grade_all passes",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#1",
+   "#5",
+   "#6",
+   "#17",
+   "#18",
+   "#20",
+   "P2-064"
+  ],
+  "title": "M22 A Crow Wants Shiny Things",
+  "desc": "missions.json M22 (day, clear; rooftops; start rooftops.ladder_top, end rooftops.karasu_nest; moved_in from M21). Build src/missions/defs/M22.ts, script and solution. The Chapter 3 card shows first. Beats: three crows dive at anything small in the open (their shadows telegraph the dive); wind gusts at the gaps between buildings; three shiny things (a bottle cap on the water tank, a ring in the laundry, a pachinko ball in a gutter) carried one at a time to Karasu's nest; Karasu reveals the stolen capsule went to a Dobu-kai drop at the Inari shrine and pays part of the deal in bonito flakes (bonito_flakes unlocks, katsuobushi to the pantry). Optional: never hit by a crow. Reward 45 cheese.",
+  "accept": [
+   "src/missions/defs/M22.ts matches missions.json M22 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed",
+   "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+   "Dialogue from src/data/dialogue/M22.json plays at its beats (dialogue:line events with M22_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+   "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M22 passes",
+   "src/missions/solutions/M22.solution.ts drives input only (guard.test.ts passes) and uses a named rooftops route (the gutter slide or the laundry and pipe route); node harness/bin/verify.mjs --mission M22 passes 3 runs in a row, each under 8 minutes of mission clock",
+   "Beat shots m22_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+   "Scenario m22_crow_hit: standing in the open gets dived and loses a pip, the carried shiny drops and can be picked up again; scenario m22_gust: a galloping rat on a cable bridge in a gust falls and restarts at the checkpoint",
+   "The Chapter 3 card shows the first time M22 starts (shot; Read it)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+   "After the verifier passes: node harness/bin/task.mjs mission M22 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#1",
+   "#7",
+   "#9",
+   "#14",
+   "#16",
+   "#21",
+   "#22",
+   "#23"
+  ],
+  "title": "M23 Shiro",
+  "desc": "missions.json M23 (night, fog; inari_shrine then rooftops; start inari_shrine.steps_bottom, end rooftops.antenna). Build src/missions/defs/M23.ts, script and solution. Beats: Denki radios in and lends 2 pepper pellets (MissionDef.throwable); gravel is the loudest surface, use the stone paths and torii bases; the priest sweeps; recover the capsule from the offering table (it is empty: decisions.md 2026-10-21); a white cat appears on a fox statue without a sound (labelled 'White cat': speaker white_cat maps to that name and Shiro's portrait); escape a hunter that predicts your route (MissionDef.ambushSpots at the shrine exits, the torii post gaps he cannot follow, the pellets); climb the roof eaves to the rooftops antenna. Optional: escape without using a pellet. Unlocks pepper_pellet (owned and in the pouch) and eye_patch. Reward 50 cheese.",
+  "accept": [
+   "src/missions/defs/M23.ts matches missions.json M23 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed",
+   "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+   "Dialogue from src/data/dialogue/M23.json plays at its beats (dialogue:line events with M23_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+   "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M23 passes",
+   "src/missions/solutions/M23.solution.ts drives input only (guard.test.ts passes) and uses the shrine stone and torii route and the eaves climb; node harness/bin/verify.mjs --mission M23 passes 3 runs in a row, each under 9 minutes of mission clock",
+   "Beat shots m23_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+   "Scenario m23_caught: standing still near the white cat in the chase is caught and restarts at the chase checkpoint with the capsule kept; scenario m23_pellet: a pellet blinds him and the escape completes",
+   "The subtitle label for the cat reads 'White cat' in M23 (shot; Read it)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+   "After the verifier passes: node harness/bin/task.mjs mission M23 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#1",
+   "#10",
+   "#11",
+   "#14",
+   "#17",
+   "#26"
+  ],
+  "title": "M24 Thirty Years of Rain (flashback 1) and Miso's broth",
+  "desc": "missions.json M24 (day, rain, era past, play_as young_tetsu; ramen_kitchen then back_alley; start ramen_kitchen.floor_drain, end back_alley.kitchen_back_door; moved_in from M25). Build src/missions/defs/M24.ts, script and solution. The 'Thirty years ago' card and the sepia look. Beats: young Tetsu hears a kitten crying; steal a fish cake from the old cook's counter; bring it to the kitten in its basket by the back door; the kitten follows and its bell jingles (noise); hide the kitten from the old cook; the kitten falls asleep against Tetsu. Then back in the present the den scene src/data/cutscenes/M24_broth.json: Miso brews Inari Broth for a shaken Tetsu (inari_broth unlocks, her Chapter 3 shop list opens). Optional: the cook never sees the kitten. Reward 40 cheese.",
+  "accept": [
+   "src/missions/defs/M24.ts matches missions.json M24 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed",
+   "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+   "Dialogue from src/data/dialogue/M24.json plays at its beats (dialogue:line events with M24_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+   "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M24 passes",
+   "src/missions/solutions/M24.solution.ts drives input only (guard.test.ts passes) and uses the kitchen stove run route (P2-067) to the counter; node harness/bin/verify.mjs --mission M24 passes 3 runs in a row, each under 7 minutes of mission clock",
+   "Beat shots m24_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+   "Flashback check: the player variant is young_tetsu for the whole run, the HUD shows no gadget or throw chip, and after the results Haru's cosmetics and gadget are back as they were (save and debug state quoted)",
+   "Scenario m24_kitten_seen: the cook seeing the kitten sends it back to the basket and fails the optional, the mission goes on; the M24_broth scene plays and skipping it still unlocks inari_broth (save quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+   "After the verifier passes: node harness/bin/task.mjs mission M24 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#1",
+   "#4",
+   "#15",
+   "#24",
+   "#25"
+  ],
+  "title": "M26 Steam",
+  "desc": "missions.json M26 (night, clear; sento; start sento.entrance_shoes, end sento.drain_channel; moved_in from M15 and M21). Build src/missions/defs/M26.ts, script and solution. Beats: steam cuts everyone's vision, wet tiles make you slide (the first slippery floor), bathers' feet everywhere and dozing bathers (the first sleeping humans, wake meter and snores); squeeze into locker 12 through the ventilation slit; gnaw out the notebook page slowly so it does not tear (slow gnaw); Mori leaves the bath for his locker (a fair warning line and a clear window to get out first); escape down the drain channel slide. The page holds a four digit evidence room code stored in the save for M35 (seeded per save, printed on the page in the game). Optional: take the page without tearing it. Reward 45 cheese.",
+  "accept": [
+   "src/missions/defs/M26.ts matches missions.json M26 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed",
+   "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+   "Dialogue from src/data/dialogue/M26.json plays at its beats (dialogue:line events with M26_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+   "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M26 passes",
+   "src/missions/solutions/M26.solution.ts drives input only (guard.test.ts passes) and uses a named sento route (locker tops and the wall pipe) and the drain slide; node harness/bin/verify.mjs --mission M26 passes 3 runs in a row, each under 8 minutes of mission clock",
+   "Beat shots m26_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+   "The save holds the four digit code after the run and the page close up shows the same digits (quoted; Read the shot); scenario m26_torn: a held gnaw tears the page, the optional fails and the mission completes",
+   "Scenario m26_sleeper: a sprint past a dozing bather wakes him and the attendant comes to the spot (events quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+   "After the verifier passes: node harness/bin/task.mjs mission M26 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#2",
+   "#7",
+   "#8",
+   "#13",
+   "#16",
+   "#19",
+   "#20"
+  ],
+  "title": "M27 The Inspector's Cat",
+  "desc": "missions.json M27 (dusk, clear; back_alley then rooftops; start back_alley.street_end, end rooftops.mori_window; moved_in from M19 and M29). Build src/missions/defs/M27.ts, script and solution. Beats: tail Mori home without being seen (tail meter; pedestrians on the street use the crowd archetype); use the rooftops running parallel to the street (Mori hands over to the rooftops street canyon); at the apartment window Shiro jumps into Mori's arms and Mori says his name (the reveal; Shiro is the hunter's look from the model task, staged, no hunt); leave quietly before Shiro notices (his attention from the window: being seen restarts at the window checkpoint). Then Denki hands over the firecracker (owned, in the pouch). Optional: the tail meter never turns red. Unlocks leather_vest and firecracker. Reward 50 cheese.",
+  "accept": [
+   "src/missions/defs/M27.ts matches missions.json M27 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed",
+   "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+   "Dialogue from src/data/dialogue/M27.json plays at its beats (dialogue:line events with M27_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+   "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M27 passes",
+   "src/missions/solutions/M27.solution.ts drives input only (guard.test.ts passes) and uses rooftops east route A along the street; node harness/bin/verify.mjs --mission M27 passes 3 runs in a row, each under 8 minutes of mission clock",
+   "Beat shots m27_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+   "Scenario m27_lost: dropping back until the meter is red for 5 s fails 'Lost him' and restarts at the last checkpoint; scenario m27_seen: walking into Mori's look-back on open floor fails 'Seen'",
+   "The reveal shots show Shiro in Mori's arms in the lit window from Haru's sill (Read them); after the run the save owns the firecracker and the leather_vest",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+   "After the verifier passes: node harness/bin/task.mjs mission M27 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#2",
+   "#10",
+   "#12",
+   "#26"
+  ],
+  "title": "M28 Flood Night (flashback 2)",
+  "desc": "missions.json M28 (night, storm, era past, play_as young_tetsu; den then the back alley in the cutscene; start den.spawn_nest, end den.shrine; moved_in from M06: the first mission timer). Build src/missions/defs/M28.ts, script and solution. The flashback card and the sepia look. Beats: water rises in the den on a visible clock (the timer objective, rising water); carry 4 pups one by one to the high shrine shelf (carry by the scruff, basic swimming); the kitten cries from the alley and a dogcatcher van arrives (sound and light through the drain grate); the current at the drain exit is too strong to swim (a flow zone faster than the swim) and the last pup is in the water: save it. The mission ends with the flood cutscene (the next task; until then a placeholder talk). The timer reaching 0 with pups left fails 'The water took them' and restarts at the last checkpoint with the level of that checkpoint. Optional: save the pups with 30 s to spare. Reward 40 cheese.",
+  "accept": [
+   "src/missions/defs/M28.ts matches missions.json M28 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed",
+   "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+   "Dialogue from src/data/dialogue/M28.json plays at its beats (dialogue:line events with M28_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+   "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M28 passes",
+   "src/missions/solutions/M28.solution.ts drives input only (guard.test.ts passes) and uses the den pantry shelf run route as the high dry way; node harness/bin/verify.mjs --mission M28 passes 3 runs in a row, each under 7 minutes of mission clock",
+   "Beat shots m28_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+   "Flashback check: the player variant is young_tetsu for the whole run and Haru's loadout is back after (quoted)",
+   "Scenario m28_timer_fail: idling lets the timer run out, fails 'The water took them' and restarts at the checkpoint with its level (quoted); scenario m28_current: swimming into the drain current cannot reach the alley (position quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+   "After the verifier passes: node harness/bin/task.mjs mission M28 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#32",
+   "#14",
+   "#26",
+   "#2"
+  ],
+  "title": "M28 flood cutscene: the dogcatcher takes the basket",
+  "desc": "From src/data/cutscenes/M28_flood.json and M28.json: through the den grate and in the back alley past night storm, the dogcatcher lifts the kitten's basket into the van, the bell rings, the van drives off; young Tetsu at the grate with the last pup; old Tetsu narrates. Then results and back to the den in the present. The dogcatcher from the Chapter 3 humans task, the van at the alley's past era spot.",
+  "accept": [
+   "node harness/bin/verify.mjs --mission M28 passes 3 runs in a row including the cutscene (the bot waits or skips through input)",
+   "A shot at every cutscene shot (m28_cut_*.png) passes lightcheck (no FAIL) and the rubric: the basket, the van and the dogcatcher read in the rain, the sepia holds, subtitles never over a face; Read every PNG",
+   "Skipping still awards 40 cheese and marks M28 done (save quoted); npm run typecheck && npm test && verify --quick pass; then node harness/bin/task.mjs mission M28 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#2",
+   "#6",
+   "#7",
+   "#9",
+   "#19",
+   "#21"
+  ],
+  "title": "M30 White on the Rooftops",
+  "desc": "missions.json M30 (night, heavy_rain; rooftops; start rooftops.karasu_nest, end rooftops.neon_sign). Build src/missions/defs/M30.ts, script and solution. Beats: Karasu's warning (the white cat and the Dobu-kai work together); phase 1 the water tanks: survive Shiro's ambushes (ambushSpots at the tank stands); phase 2 the laundry maze: break line of sight until he loses you (a crow swoops at him once to help); phase 3 lure Shiro onto the billboard catwalk and gnaw the neon sign's support cable while he is on it: the sign tilts and traps him. A checkpoint at each phase; boss music state with a placeholder stem for mus_boss_shiro; 2 pepper pellets carried. Ends into the Chapter 3 finale cutscene (the next task; until then a placeholder talk). Optional: use no pellets. Unlocks haori_mini, rank made_rat. Reward 60 cheese.",
+  "accept": [
+   "src/missions/defs/M30.ts matches missions.json M30 beat by beat (its moved_in beats included): its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed",
+   "Three hidden cheese (each with a headless route in solutions/cheeseReach.test.ts), 1 to 3 checkpoints, the optional objective evaluated on the results screen, rewards and unlocks applied (check the save after the bot run)",
+   "Dialogue from src/data/dialogue/M30.json plays at its beats (dialogue:line events with M30_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits",
+   "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M30 passes",
+   "src/missions/solutions/M30.solution.ts drives input only (guard.test.ts passes) and uses the cable to the sign (rooftops east route B) in phase 3; node harness/bin/verify.mjs --mission M30 passes 3 runs in a row, each under 10 minutes of mission clock",
+   "Beat shots m30_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+   "Scenario m30_caught_phase2: caught in phase 2 restarts at the phase 2 checkpoint with phase 1 kept; scenario m30_early_gnaw: cutting the cable before Shiro is on the catwalk does not trap him and the script recovers (the sign resets or another lure follows; quoted)",
+   "Audio state boss with the placeholder stem during the phases (debug audio state quoted)",
+   "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+   "After the verifier passes: node harness/bin/task.mjs mission M30 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ },
+ {
+  "deps": [
+   "#34",
+   "#2",
+   "#16",
+   "#17"
+  ],
+  "title": "Chapter 3 finale cutscene: Shiro lets Haru go, chapter cards, Made Rat",
+  "desc": "From src/data/cutscenes/CH3_end.json and M30.json: on the tilted neon sign in the rain Shiro pins Haru and lets him go: 'Tell Tetsu I remember the flood.'; Shiro walks off along the catwalk; Haru alone under the neon. Then the Chapter 3 complete card (白猫 The White Cat) and the Chapter 4 title card (水没区 Drowned Quarter, keyart placeholder), results with the rank Made Rat, and the den. The neon and one rim light keep the white cat readable.",
+  "accept": [
+   "node harness/bin/verify.mjs --mission M30 passes 3 runs in a row including the cutscene (the bot waits or skips through input)",
+   "A shot at every cutscene shot (m30_cut_*.png) and both chapter cards pass lightcheck (no FAIL) and the rubric: Shiro's white reads against the neon, the pin pose reads (his paw on Haru), subtitles never over a face; Read every PNG",
+   "The subtitle shows the exact STORY.md line; skipping still awards 60 cheese, haori_mini and the Made Rat rank (save quoted); the card Japanese passes the glyph test",
+   "npm run typecheck && npm test && verify --quick pass; then node harness/bin/task.mjs mission M30 playable"
+  ],
+  "phase": "P4",
+  "agent": "builder",
+  "priority": 2,
+  "kind": "feature"
+ }
+]

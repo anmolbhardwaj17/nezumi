@@ -78,3 +78,9 @@ The wardrobe lists an owned cosmetic with no 3D model as "Not ready yet" (`WEARA
 Status 2026-10-14: P2B is planned (plan file harness/state/plan_P2B.json, tasks P2B-002 to P2B-034, P7-097 and P7-098 moved in). Do not add these again. See decisions.md "P2B plan: Look and life".
 
 Status 2026-10-20: P3 is planned (plan file harness/state/plan_P3.json, tasks P3-003 to P3-036, with P3-001, P3-002 and P2-063 folded in; P2-024 split into P3-023 and P7-101). GAME.md "Chapter 2 systems" is the contract for the new systems. Do not add these again.
+
+Status 2026-10-21: P4 is planned (plan file harness/state/plan_P4.json, 35 new tasks, with P2-064 folded in). GAME.md "Chapter 3 systems" is the contract for the new systems. Do not add these again. See decisions.md "2026-10-21 Chapter 3 plan (P4)".
+
+## P5 note from the P4 plan (2026-10-21)
+- M23 now recovers an empty capsule (the Dobu-kai took the message out). M31 must recover the message itself, not the capsule: rewrite M31's beat and its dialogue in the P5 content task.
+- M26 stores a four digit evidence room code in the save (seeded per save); M35's keypad reads it from there.
