@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T21:48:54.992Z",
+  "updated": "2026-10-21T22:00:01.976Z",
   "phases": [
     {
       "id": "P0",
@@ -1252,7 +1252,8 @@
         "P2-064: move_course block under the spoon reads dark brown under the course lamps.",
         "P4-008 polish: Shiro hind knee swing reads as a soft flank bulge in gallop and walk swing frames (close only); cat_seq_jump and cat_seq_land camera is fixed so the cat leaves frame, make it follow; shiro_moves_beam borderline dim.",
         "P4-004 polish: steam reads as a flat faint haze from above; the wet slip pose is subtle.",
-        "P4-006 polish: Karasu reads round, close to an owl, in the front view."
+        "P4-006 polish: Karasu reads round, close to an owl, in the front view.",
+        "P4-006 polish: crow dive shadow ring faint at 0.5 s before impact (crisp only from 0.75 s), raise its opacity early; Karasu leg ring only a few pixels at 1x."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9729,12 +9730,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.451Z",
       "order": 70,
-      "started": "2026-10-21T20:47:46.591Z"
+      "started": "2026-10-21T20:47:46.591Z",
+      "done": "2026-10-21T22:00:01.906Z",
+      "summary": "Code-built crow (glide, flap, dive, land, perch), CrowSystem AI (circle, sight with overhead cover, 1.2 s lock, 1.0 s shadow telegraph, 0.35 m hit fixed 0.4 s before impact, 1 pip, 0.5 m knockback, cooldown 4 s, roost at night), HUD crow eye, ActorSpawn crow, Karasu perched NPC with ring and necklace, crow_lab region. Verifier PASS on 2051010b: 8 brain tests, crow_lab open rat hit pips 3 to 2, 20 s under laundry no lock, dodge miss, cover lost, night roost; glide, dive and Karasu shots read; 3 crows +6 calls +12,306 tris; hud_eyes, cctv_lab, combat_lab_1v1, M11 ok; quick ok, 2960 tests.",
+      "commit": "25a0f725"
     },
     {
       "id": "P4-007",
