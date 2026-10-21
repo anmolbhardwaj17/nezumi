@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T11:30:37.597Z",
+  "updated": "2026-10-21T11:46:38.531Z",
   "phases": [
     {
       "id": "P0",
@@ -9509,11 +9509,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-21T11:30:33.090Z",
-      "started": "2026-10-21T11:30:37.596Z"
+      "started": "2026-10-21T11:30:37.596Z",
+      "done": "2026-10-21T11:46:38.511Z",
+      "summary": "Test race, not game: cutscene:start mutes foley only after line loads, so the rat's last plants landed before the mute on a loaded machine. audio_foley now waits until the rat stands still before the cutscene and still counts every step from drain to skip. Self-check: flakecheck 10/10 at --jobs 2 --load 2, freshreport FRESH (quick OK 31), typecheck, npm test.",
+      "commit": "1c625861"
     }
   ]
 }

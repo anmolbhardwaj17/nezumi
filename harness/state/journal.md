@@ -1157,3 +1157,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-21 15:54 mentor message mmvhyssfa handled: Checked all 6 B30 HUD icons. The wrong one is icon_health_pip_empty: it is the exact same file as the full heart. It is back on the dashboard as a redo with its prompt. The other 5 look right.
 - 2026-10-21 17:00 [P3-047] added: Fix audio_foley flake: footsteps counted in a cutscene
 - 2026-10-21 17:00 [P3-047] start (attempt 1): Fix audio_foley flake: footsteps counted in a cutscene
+- 2026-10-21 17:16 [P3-047] done: Test race, not game: cutscene:start mutes foley only after line loads, so the rat's last plants landed before the mute on a loaded machine. audio_foley now waits until the rat stands still before the cutscene and still counts every step from drain to skip. Self-check: flakecheck 10/10 at --jobs 2 --load 2, freshreport FRESH (quick OK 31), typecheck, npm test.
