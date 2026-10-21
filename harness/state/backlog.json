@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T12:09:19.812Z",
+  "updated": "2026-10-21T13:11:10.143Z",
   "phases": [
     {
       "id": "P0",
@@ -4120,7 +4120,8 @@
         "From P3-020 verifier: the PLATE step banner overlaps the plate and ingredient list in the cooking minigame (den_cook_ch2_onigiri_step).",
         "From P3-018 verifier: Denki's workshop quote wraps a short 'it!' line at 1280x720 and 1920x1080; the Long line row reuses the Thread-Line icon. Content: Denki needs a line for after the upgrade is built (only one CH2 Denki line exists).",
         "From P3-035 verifier: objective and checkpoint shots taken during region travel show the loading card fading in under the HUD (objective text over the NEZUMI logo, subtitle over the loading tip; M20_05, M20_07): hide the HUD during loading. The HUD safety label shows HIDDEN during fight and chase frames.",
-        "From P3-034 verifier: the stacked WASD keycap glyph makes a hint line slightly taller than the text line (M18_start, m18_beat1_swing)."
+        "From P3-034 verifier: the stacked WASD keycap glyph makes a hint line slightly taller than the text line (M18_start, m18_beat1_swing).",
+        "GATE P3 polish: on region switch, shot catches the loading card mid-fade with the objective panel over the NEZUMI logo (M17_03, M20_08 objective_complete). Hide the HUD objective panel until the loading card has faded."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -9530,13 +9531,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Builder done (unit tests 2875 pass, offline centroid <1.5 kHz, >=12 dB down). Pending after gate: --only audio_foley,audio_probe,audio_mix,audio_music and --quick, then commit."
       ],
       "created": "2026-10-21T11:51:24.114Z",
-      "started": "2026-10-21T11:51:27.940Z"
+      "started": "2026-10-21T11:51:27.940Z",
+      "done": "2026-10-21T13:11:10.081Z",
+      "summary": "Anmol: steps too bright and loud. Foley synth rewritten with soft onsets and a low pass on every take, FOLEY_MIX 0.065, gallop gain 0.5 (now 2.9 dB under walk), pitch +/-7 pct and gain +/-10 pct jitter, delivered files go through the foley chain with two 3 kHz low passes. Self-check: foleySoft.test renders 100+ takes offline, centroid max about 1390 Hz, under 0.1 pct energy above 4 kHz, steps 12 to 19 dB under the old peak, metal step under -30 dB in 60 ms; 2875 tests, typecheck; --only audio_foley, audio_probe, audio_mix, audio_music ok; --quick OK, 0 console errors.",
+      "commit": "4c72df76"
     }
   ]
 }
