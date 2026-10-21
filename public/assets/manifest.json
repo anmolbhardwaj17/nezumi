@@ -3119,6 +3119,98 @@
       "bytes": 981914,
       "upscale": "lanczos3",
       "ingestedAt": "2026-10-15T14:22:21.110Z"
+    },
+    "decal_kujo_van_logo": {
+      "path": "assets/decals/decal_kujo_van_logo.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:20:01.313Z"
+    },
+    "icon_pup": {
+      "path": "assets/icons/icon_pup.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:20:14.258Z"
+    },
+    "portrait_human_customer": {
+      "path": "assets/portraits/portrait_human_customer.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:20:23.729Z"
+    },
+    "portrait_human_staff": {
+      "path": "assets/portraits/portrait_human_staff.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:20:32.264Z"
+    },
+    "backdrop_gadoshita_tracks_night": {
+      "path": "assets/backdrops/backdrop_gadoshita_tracks_night.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "backdrop",
+      "quality": 94,
+      "bytes": 900284,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-21T10:22:16.147Z"
+    },
+    "icon_cctv_eye": {
+      "path": "assets/icons/icon_cctv_eye.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:22:29.450Z"
+    },
+    "icon_gas_warning": {
+      "path": "assets/icons/icon_gas_warning.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:22:38.206Z"
+    },
+    "icon_health_pip_full": {
+      "path": "assets/icons/icon_health_pip_full.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:22:50.488Z"
+    },
+    "icon_heat_warning": {
+      "path": "assets/icons/icon_heat_warning.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:23:20.468Z"
+    },
+    "icon_hook_point": {
+      "path": "assets/icons/icon_hook_point.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-21T10:23:30.924Z"
     }
   },
   "audio": {},

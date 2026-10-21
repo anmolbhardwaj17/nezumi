@@ -10218,7 +10218,18 @@
       ],
       "priority": 1,
       "batch": "B30-ch2-hud-icons",
-      "created": "2026-10-19T21:52:24.584Z"
+      "created": "2026-10-19T21:52:24.584Z",
+      "redo": {
+        "at": "2026-10-21T10:24:44.098Z",
+        "note": "The uploaded file is byte-identical to icon_health_pip_full (the same full red paw heart). Needs the hollow version: thick ink outline, dark gray empty inside, faint red edge."
+      },
+      "review": {
+        "at": "2026-10-21T10:24:44.100Z",
+        "verdict": "redo",
+        "note": "The uploaded file is byte-identical to icon_health_pip_full (the same full red paw heart). Needs the hollow version: thick ink outline, dark gray empty inside, faint red edge.",
+        "ingestedAt": "2026-10-21T10:23:14.800Z",
+        "removed": true
+      }
     },
     {
       "id": "icon_hook_point",
