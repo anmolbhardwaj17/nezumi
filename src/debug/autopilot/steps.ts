@@ -64,6 +64,9 @@ export const faceGuard = (id: string, o: { timeout?: number } = {}): Step => ({ 
 /** P2-030: turn the camera to the escort (Kobu), as a player looks back to check he is following. */
 export const faceEscort = (o: { timeout?: number } = {}): Step => ({ kind: 'faceEscort', ...o });
 
+/** P3-033: turn the camera to a Dobu-kai rival rat (M17: a look back at the two tailing him), as a player checks behind him. A look only: when the camera cannot get there in `timeout` the run goes on. */
+export const faceRival = (id: string, o: { timeout?: number } = {}): Step => ({ kind: 'faceRival', id, ...o });
+
 /** Play `steps`; if a step fails or `until` does not hold afterwards, play them again (up to `tries`, default 3). */
 export const retry = (steps: Step[], until: (w: World) => boolean, o: { tries?: number; soft?: boolean } = {}): Step => ({ kind: 'retry', steps, until, ...o });
 
@@ -104,6 +107,13 @@ export const squeak = (): Step => ({ kind: 'squeak' });
  * quiet while a story line is up and no guard is on the hunt).
  */
 export const hideUntil = (spot: string, until: (w: World) => boolean, o: { at?: Target; timeout?: number; promptTimeout?: number; shot?: string } = {}): Step => ({ kind: 'hideUntil', spot, until, ...o });
+
+/**
+ * P3-033: fights the Dobu-kai rivals of the region with the input only fight bot (`fightBot.ts`: face the rat, dodge its
+ * telegraphed strike, lunge in the window after the roll, bite an open rat) until every rival is beaten. It plays at time
+ * scale 1 (a dodge is timed to a tenth of a second). Fails when Haru is knocked out or after `timeout` sim seconds (default 60).
+ */
+export const fight = (o: { timeout?: number } = {}): Step => ({ kind: 'fight', ...o });
 
 // ---- Read only predicates for `waitUntil` (a bot may look at the guards, as a player does) ----------------------------------
 

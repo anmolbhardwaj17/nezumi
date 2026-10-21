@@ -1,3 +1,4 @@
+import { RAT_VARIANTS } from '../../../actors/rat/params';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant } from '../../region';
@@ -998,6 +999,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     swingCords: GADOSHITA_CORDS,
     // P3-014/015: the rivals' grid covers the lane floor only (M17); its walls, the stalls and the izakaya bound it.
     ratNav: { min: [0.1, 0.1], max: [19.0, 5.9] },
+    // P3-033: M17's ambusher (a Dobu-kai grunt) spawns here mid run: his body shape is made behind the loading screen.
+    prebuildRats: [RAT_VARIANTS.dobu],
     practicals,
     props,
     actors,

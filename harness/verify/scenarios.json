@@ -11006,6 +11006,71 @@
    "_note": "P3-032: M16 from cp_den. The home beat forced done and the home talk skipped (staging), then the den scene M16_flood skipped by holding confirm like a player: it played on m16_flood with the den's own sleepers hidden and four cast pups in the nest, den_flood_scene and onigiri_unlocked raised, cutscene:end skipped, the mission complete, and the save read back owns scarf_knit and has onigiri_bite taught. Shots m16_flood_skip_s1, m16_flood_skip_results."
   },
   {
+   "name": "m17_tail_kept",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M17"
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M17' && window.__nezumi.debug.state().region === 'shotengai' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__m17 = {case: 'tail'}"
+    },
+    {
+     "script": "harness/verify/scripts/m17_tail.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-033: M17 from the start. Input only: the two Dobu-kai grunts tail Haru from the ramen noren; he walks loops on the open arcade floor (the middle, clear of the vending slots, the drainpipe, the bike rail and the shutter gap) for 60 s of sim: no rival:lost, both still in tail mode, never an attack or a hurt, the lose objective still open. summary.quote has their trail gaps and distances every 2 s; metrics.minGap, minDist. Shot m17_tail_kept."
+  },
+  {
+   "name": "m17_fight_ko",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M17",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M17' && window.__nezumi.debug.state().region === 'gadoshita' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__m17 = {case: 'ko'}"
+    },
+    {
+     "script": "harness/verify/scripts/m17_tail.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-033: M17 from cp_fight. Haru stands still (no input): after the ambusher's stare down his bites and lunges knock Haru out (player:knockout cause health, every player:hurt from bite: or lunge:dobu_ambush), the caught flow, back at cp_fight on the fight objective within 0.3 m of the anchor with full pips and the ambusher there again. metrics.koAfter, windups. Shots m17_fight_ko_hit, m17_fight_ko_back."
+  },
+  {
    "name": "trigger_spots",
    "lockstep": true,
    "steps": [

@@ -3,9 +3,10 @@ import type { EscortInfo } from '../../actors/ai/escort';
 import type { CameraInfo } from '../../actors/ai/cctvCamera';
 import { DEFAULT_MOVE_PRESET, isMovePresetName, MOVE_PRESETS, type MovePreset } from '../../actors/player/movePresets';
 import { cookBot } from './cook';
+import { fightBot } from './fightBot';
 import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, PupSnapshot, Solution, Step, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, PupSnapshot, RivalSnapshot, Solution, Step, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -71,6 +72,7 @@ export class Pilot {
         return Array.isArray(r) && r.length > 0 ? (r[0] as CameraInfo) : null;
       },
       pups: () => (d.region('pupLine') as PupSnapshot | null) ?? null,
+      rivals: () => (d.region('rivals') as RivalSnapshot | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };
@@ -204,6 +206,19 @@ export class Pilot {
         if (!k) throw new PilotFail('no escort to face');
         return this.face([k.pos[0], k.pos[2]], step.timeout ?? 8);
       }
+      case 'faceRival': {
+        // P3-033: turn the camera to look at a Dobu-kai rat (read only `region('rivals')`).
+        const r = (this.d.region('rivals') as RivalSnapshot | null)?.rats.find((x) => x.id === step.id);
+        if (!r) throw new PilotFail(`no rival ${step.id} to face`);
+        // A look, not a move: a camera the scene holds off the exact yaw (a fight's framing) is good enough.
+        try {
+          await this.face([r.pos[0], r.pos[2]], step.timeout ?? 8);
+        } catch (e) {
+          if (!(e instanceof PilotFail)) throw e;
+          this.stepLog.push(`${this.simNow().toFixed(0)} faceRival ${step.id}: ${e.message}`);
+        }
+        return;
+      }
       case 'retry':
         return this.retry(step);
       case 'shot':
@@ -229,6 +244,22 @@ export class Pilot {
       }
       case 'wallKick':
         return this.wallKick(step);
+      case 'fight': {
+        // P3-033: the fight bot (input only), once a render frame at time scale 1: the dodge is timed to a tenth of a second.
+        const d = this.d;
+        if (!d.frames) throw new PilotFail('no frame channel in this debug view');
+        const frames = d.frames.bind(d);
+        this.release();
+        d.timeScale(1);
+        try {
+          const r = await fightBot(d, { timeout: step.timeout ?? 60 }, frames, () => this.simNow());
+          this.stepLog.push(`${this.simNow().toFixed(0)} fight ${r.ok ? 'won' : 'lost'} in ${r.sim.toFixed(1)} s (pips ${r.pips}/${r.max}, dodges ${r.dodges}, lunges ${r.lunges}, bites ${r.bites})`);
+          if (!r.ok) throw new PilotFail(`fight: ${r.reason ?? 'not won'}; ${r.log.slice(-6).join(' | ')}`);
+        } finally {
+          d.timeScale(this.scale);
+        }
+        return;
+      }
       case 'climb': {
         const target = await this.resolve(step.toward);
         const start = this.simNow();

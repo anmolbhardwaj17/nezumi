@@ -202,6 +202,13 @@ export const GADOSHITA_ANCHORS: Record<string, Anchor> = {
   b_seat: A(4.35, SEAT_P1.top, 5.2, HALF_PI),
   b_girder: A(GIRDER.x0 - 0.1, SEAT_P1.top, GIRDER.z, HALF_PI),
   b_deck_a: A(DECK_A.x1 - 0.25, DECK_A.top, GIRDER.z, HALF_PI),
+  /** P3-033 M17: the lane floor by the izakaya's beer crate seats, facing east (the fight checkpoint; the ambusher ahead). */
+  m17_fight: A(7.3, 0, 2.1, HALF_PI, 0.2),
+  /**
+   * P3-033 M17: where the ambusher stands when he cuts Haru off: the lane in front of the izakaya's crate seats, on the edge of
+   * the bench bulb's pool (the fight is fought where it can be seen), facing west.
+   */
+  m17_ambush: A(8.7, 0, 1.7, -HALF_PI),
 };
 
 /** Ids regions.json lists for the lane (the test checks they match). */

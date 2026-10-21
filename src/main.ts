@@ -369,6 +369,7 @@ async function boot(): Promise<void> {
       escortInfo: () => regions.escortInfo(),
       spawnPups: (spec) => regions.spawnPups(spec),
       spawnRivals: (list) => regions.spawnRivals(list),
+      rivalInfo: () => regions.rivalInfo()?.rats ?? [],
       pupCounts: () => regions.pupCounts(),
       setWater: (zone) => regions.water.set(zone),
       removeWater: (id) => void regions.water.remove(id),

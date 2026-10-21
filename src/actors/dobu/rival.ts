@@ -46,6 +46,11 @@ export interface RivalSpec {
   group?: string;
   /** Starts knowing where Haru is (a fight lab, an ambush): hunts at once. */
   aware?: boolean;
+  /**
+   * P3-033: an aware rat first stands this long (s) facing Haru (M17's ambush: the stare down while the lines play), then
+   * hunts. A hit ends the hold at once.
+   */
+  hold?: number;
   /** P3-015: tails Haru from the start, keeping `keep` m behind him on his trail (default seeded in 3.5 to 4.5 m). */
   tail?: { keep?: number };
   /** P3-015: the thief's scripted run (starts at once from the first point; `aware` and `tail` are ignored). */
@@ -196,6 +201,14 @@ export class RivalRat implements FightTarget {
   private occ: ActorOccluder | null = null;
   /** Events of this step for the system (fight bookkeeping). */
   readonly stepEvents: BrainEvent[] = [];
+  /**
+   * P3-033: events of a hit taken between two of its steps (Haru's bite lands in his own step, before the rivals'): handed to
+   * the next step's `stepEvents`, so the system sees `hurt` and `beaten` (the beaten rat's `dobu_beaten` was lost before).
+   */
+  private readonly hitEvents: BrainEvent[] = [];
+  private stepping = false;
+  /** P3-033: seconds of the ambush's stare down left (`RivalSpec.hold`). */
+  private holdT = 0;
   /** P3-015 tail: its own gap, its station on the trail, the gap now, what blocks it. */
   private readonly tailKeep: number;
   private station = 0;
@@ -264,6 +277,7 @@ export class RivalRat implements FightTarget {
       const f = env.foe();
       this.meter = 1;
       if (f) this.lastSeen = [...f.pos];
+      this.holdT = Math.max(0, spec.hold ?? 0);
       this.setMode('hunt', 'aware');
     }
   }
@@ -297,6 +311,7 @@ export class RivalRat implements FightTarget {
 
   takeHit(h: FightHit): boolean {
     if (!this.alive()) return false;
+    this.holdT = 0;
     const ev: BrainEvent[] = [];
     this.brain.takeHit(h.n, h.stagger, ev);
     this.hits++;
@@ -344,7 +359,7 @@ export class RivalRat implements FightTarget {
 
   private handle(events: BrainEvent[]): void {
     for (const e of events) {
-      this.stepEvents.push(e);
+      (this.stepping ? this.stepEvents : this.hitEvents).push(e);
       const at = r3(this.pos);
       if (e.kind === 'windup') {
         this.telegraph = e.attack === 'lunge' ? 'crouch_coil' : 'rear_back';
@@ -492,9 +507,20 @@ export class RivalRat implements FightTarget {
   // ---- The step
 
   step(dt: number): void {
+    this.stepping = true;
+    try {
+      this.stepBody(dt);
+    } finally {
+      this.stepping = false;
+    }
+  }
+
+  private stepBody(dt: number): void {
     this.clock += dt;
     this.modeT += dt;
     this.stepEvents.length = 0;
+    this.stepEvents.push(...this.hitEvents);
+    this.hitEvents.length = 0;
     this.prev = [...this.pos];
     this.prevYaw = this.yaw;
     this.anim.stepClips(dt);
@@ -506,6 +532,12 @@ export class RivalRat implements FightTarget {
     }
     if (f?.out && this.mode === 'hunt') this.calm('foe_out');
     this.see(dt, f);
+    // P3-033: the ambush's stare down: it stands and faces him, no attack, then hunts.
+    if (this.holdT > 0 && this.mode === 'hunt') {
+      this.holdT -= dt;
+      this.move(dt, this.brain.step(dt, { dist: null }).intent, f, null, 0, false);
+      return;
+    }
     const dist = f ? flat(f.pos, this.pos) : null;
     // Mode changes (a rat that gave up a tail does not take him up again).
     if (this.mode === 'idle' && this.meter >= 1 && !this.gaveUp) this.setMode(this.spec.tail ? 'tail' : 'hunt', 'seen');
@@ -822,7 +854,7 @@ export class RivalRat implements FightTarget {
       }
       // A tailing rat standing still keeps an eye on him.
       if (exact && foe && Math.hypot(want[0], want[1]) < 0.05) face = toFoe;
-    } else if (this.mode === 'tail' && foe) {
+    } else if ((this.mode === 'tail' || this.holdT > 0) && foe) {
       face = toFoe;
     } else if (this.mode === 'search') {
       // Looking round: a slow turn on the spot.

@@ -15,6 +15,8 @@ import { SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
 import { backAlley } from '../../world/regions/back_alley/index';
 import { pachinko } from '../../world/regions/pachinko/index';
 import { PACHINKO_ANCHORS } from '../../world/regions/pachinko/layout';
+import { gadoshita } from '../../world/regions/gadoshita/index';
+import { GADOSHITA_ANCHORS } from '../../world/regions/gadoshita/layout';
 import { BACK_ALLEY_ANCHORS, STAIRS, STAIR_LANDING_Y } from '../../world/regions/back_alley/layout';
 import type { BuiltRegion } from '../../world/region';
 import { M01_MISSION } from '../defs/M01';
@@ -26,6 +28,7 @@ import { M09_MISSION } from '../defs/M09';
 import { M10_MISSION } from '../defs/M10';
 import { M11_MISSION } from '../defs/M11';
 import { M16_MISSION } from '../defs/M16';
+import { M17_MISSION } from '../defs/M17';
 import type { MissionDef } from '../runtime/def';
 import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
 import { DAIS_JUMP } from './M01.solution';
@@ -36,6 +39,7 @@ import { pantryUp, pipeToNest } from './m07Routes';
 import { binUp, cupToUmbrella } from './m09Routes';
 import { backShelfCheese, benchUp, saltUp } from './m10Routes';
 import { onTopB } from './m11Routes';
+import { intoVendingPocket, onSeat, pillarUp } from './m17Routes';
 
 vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -69,6 +73,7 @@ beforeAll(async () => {
   // P3-031: M16's dusk alley (the bait boxes the van laid have colliders; no flood).
   regions['back_alley_dusk'] = { built: await backAlley.build(q, { time: 'dusk', weather: 'clear', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
   regions['pachinko'] = { built: await pachinko.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: PACHINKO_ANCHORS };
+  regions['gadoshita'] = { built: await gadoshita.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: GADOSHITA_ANCHORS };
 });
 
 const xz = (c: { at: Vec3Tuple }): P => [c.at[0], c.at[2]];
@@ -238,6 +243,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
       ],
     },
   },
+  M17: {
+    // In the east vending machine's pocket: through the 9 cm slot under its kickplate (a squeeze), east along the pocket.
+    cheese_vending: { region: 'shotengai', start: 'vending_row', steps: () => [...intoVendingPocket(3, 0.24), onto(at(M17_MISSION, 'cheese_vending'), 6)] },
+    // On track pillar P1's seat (2.3 m): route B's conduit and the mantle, then west along the seat.
+    cheese_seat: { region: 'gadoshita', start: 'west_arch', steps: () => [...pillarUp(), waitUntil('on the seat', onSeat, { timeout: 2 }), onto(at(M17_MISSION, 'cheese_seat'), 6)] },
+    // Under the drunk bench's east end: from the lane in front of it, in under the seat (0.45 m: the rat walks under it).
+    cheese_bench: { region: 'gadoshita', start: 'drunk_bench', steps: () => [goto([7.2, 0.85], { tol: 0.06, timeout: 10 }), onto(at(M17_MISSION, 'cheese_bench'), 8)] },
+  },
   M10: {
     // On Denki's bench: from Tetsu's mat (the start), M01's bench hop.
     cheese_bench: { region: 'den', start: 'tetsu_mat', steps: () => [...benchUp(), onto(at(M10_MISSION, 'cheese_bench'), 6)] },
@@ -260,7 +273,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
   },
 };
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' } };
 

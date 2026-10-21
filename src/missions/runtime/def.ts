@@ -6,7 +6,7 @@ import type { RegionArrival } from '../../world/arrival';
 import type { GuardAct, GuardInfo, GuardSeat } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
-import type { RivalSpec } from '../../actors/dobu/rival';
+import type { RivalInfo, RivalSpec } from '../../actors/dobu/rival';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
 import type { PupCounts } from '../../actors/pup/pupLine';
 import type { FlowZone } from '../../systems/water';
@@ -234,6 +234,11 @@ export interface MissionScriptHost {
    * dodge_ok, bite_hit, lunge_hit and dobu_beaten.
    */
   spawnRivals?(list: readonly RivalSpec[]): () => void;
+  /**
+   * P3-033: read only snapshot of the rival rats of the current region (mode, place, tail gap, fight phase), empty with none.
+   * M17 reads where its tail stands. Optional so script tests need none.
+   */
+  rivals?(): RivalInfo[];
   /**
    * P2-025: sets (adds or moves, by id) a water flow zone in the current region (`RegionRuntime.water`, M05's sweeper hose is
    * a `stream` set every step), or removes the zone `id`. Optional so script tests need none.

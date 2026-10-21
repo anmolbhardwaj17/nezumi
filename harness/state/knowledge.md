@@ -141,6 +141,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - To test tails, stage region('rivals',{op:'spawn',rats:[{tail:{keep}}]}) or [{kind:'thief',run:'thief',carry:'capsule'}]. Assert from rival:lost, thief:lost, thief:goal and chase:*.
 - Still rats and pups at the dusk alley walls are nearly invisible to exterminators (0.005 to 0.02/s). A man walking into you on his lane, or a walking rat in his torch, is what gets caught. (P3-031)
 - Pups in their nest are never seen by guards (views skip nest and lost). Their trail blocks on the 0.2 m west landing step; Haru must come back within 0.4 m to free them. (P3-031)
+- RivalRat events from a hit between rival steps (hurt, beaten) used to be cleared at the next step start; they now carry over (hitEvents), so dobu_beaten fires. (P3-033)
 
 ## UI and input
 - Read actions via `InputManager` (`down`, `pressed`, `released`, `axis`) in fixed steps; `onPress` for UI. move.y +1 forward, look.y +1 down; injected look is rad/s. Headless denies pointer lock. `debug.input(action, value)` holds until released. (detail: knowledge_archive.md ui-input)
@@ -174,6 +175,9 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Cutscene cast names pup1..pup4 draw PUP_LOOKS asleep (CastPup uses the sleepy face preset; a bare PupActor keeps its eyes open). CutsceneDef.hide hides region objects by name while it plays. ui('state').cutscene.cast lists rats (true facing), pups and hidden. (P3-032)
 - setCutsceneEdit(id, fn) changes a cutscene for one run (loadCutscene applies it). The script must clear it in dispose. (P3-032)
 - In low den cutscene shots, the floor pebble near (3.6, 0.45) and Tetsu's mat pillow (x 4.07, z 1.07 to 1.32) read as touching the heads in front: check what sits behind cast heads. (P3-032)
+- A queued mission line fired with the old beat's number is dropped when the next beat starts: fire a beat's reaction lines with the next beat's number (M17 tail_lost, dobu_beaten). (P3-033)
+- P2-129 pace: give an objective an instruction line only if one can play within 3 s of its start; reactive "go around" lines stay flavour. (P3-033)
+- Autopilot runner code must not contain "world." (guard.test bans it): read d.region('rivals') directly. (P3-033)
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.
@@ -207,6 +211,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - flakecheck's load run can outlive flakecheck (an orphaned verify --only with ppid 1 ran 18 min after a --load 10 run): check ps after a load run.
 - verify keeps only ok, reason, log, checkpoints, byId, metrics and summary from a script result, so put failure details in summary.
 - A cutscene shot with lines fails the still check when the player rat's box touches the subtitle box: keep Haru 0.5 m or more from the camera, or out of frame. liftOverSubtitle also tips the view and pushes other faces out the top. (P3-032)
+- In a scenario, turning the camera by cameraYaw can face the rat instead of what is ahead of it; walk the rat toward the target so the follow camera frames it. (P3-033)
 
 ## Assets and ingest
 - After `assets.mjs add` run `npm run assets:sync` and commit `src/assets/ids.generated.ts` (else `placeholders.test.ts` fails). shoot/verify serve `public/` before `dist/`; no code in public/. Key art and backdrops ingest lanczos3 2560 wide, WebP q94; `ingest.mjs --reprocess --id <id>`. Art bench: `region('artBench', {id, view, look})`. (detail: knowledge_archive.md assets-ingest)

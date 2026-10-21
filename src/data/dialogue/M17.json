@@ -6,16 +6,16 @@
     "M17_dobu": "event:tail_confirmed",
     "M17_taunt1": "event:taunt_1",
     "M17_taunt2": "event:taunt_2",
-    "M17_gaps": "beat:3",
+    "M17_gaps": "beat:2",
     "M17_gap_ok": "event:squeezed_through",
     "M17_bike": "event:bicycle_pass",
     "M17_shutter": "event:shutter_gap",
     "M17_lost": "event:tail_lost",
     "M17_taunt3": "event:taunt_3",
-    "M17_counter": "beat:4",
+    "M17_counter": "beat:6",
     "M17_fast": "event:fast_lose",
     "M17_end": "end",
-    "M17_caught": "event:detected",
+    "M17_caught": "event:tail_close",
     "M17_retry": "event:retry",
     "M17_idle": "idle:30",
     "M17_train": "event:train_window_first",
@@ -129,7 +129,7 @@
           "speaker": "ginko",
           "text": "You are small. They are not. Go through the narrow gaps.",
           "emotion": "dry",
-          "trigger": "beat:3",
+          "trigger": "beat:2",
           "voice": "vo_M17_080",
           "note": "teacherly"
         }
@@ -207,7 +207,7 @@
           "speaker": "ginko",
           "text": "The izakaya counter. Deliver, then breathe.",
           "emotion": "dry",
-          "trigger": "beat:4",
+          "trigger": "beat:6",
           "voice": "vo_M17_140",
           "note": "calm"
         }
@@ -264,7 +264,7 @@
           "speaker": "ginko",
           "text": "They have you. Find a gap and squeeze.",
           "emotion": "tense",
-          "trigger": "event:detected",
+          "trigger": "event:tail_close",
           "voice": "vo_M17_190",
           "note": "sharp"
         }
@@ -622,7 +622,7 @@
       "speaker": "dobu_grunt",
       "text": "Where did he go?",
       "emotion": "angry",
-      "trigger": "ai:lost",
+      "trigger": "event:tail_lost_one",
       "voice": "vo_bark_dobu_lost",
       "note": "rough, male, confused"
     },
@@ -631,7 +631,7 @@
       "speaker": "dobu_grunt",
       "text": "There he is!",
       "emotion": "angry",
-      "trigger": "ai:alert",
+      "trigger": "event:tail_close",
       "voice": "vo_bark_dobu_there",
       "note": "rough, female, shouting"
     },
@@ -660,7 +660,7 @@
       "romaji": "Irasshaimase!",
       "meaning": "Welcome!",
       "emotion": "cheerful",
-      "trigger": "idle:25",
+      "trigger": "event:izakaya_cook_call",
       "voice": "vo_bark_izakaya_irasshai",
       "note": "loud, cheerful, Japanese only"
     },
@@ -671,7 +671,7 @@
       "romaji": "Mou ippai!",
       "meaning": "One more drink!",
       "emotion": "cheerful",
-      "trigger": "idle:45",
+      "trigger": "event:drunk_call",
       "voice": "vo_bark_drunk_mouippai",
       "note": "slurred, happy, Japanese only"
     }

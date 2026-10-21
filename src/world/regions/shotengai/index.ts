@@ -1170,8 +1170,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     balanceLines: SHOTENGAI_BALANCE,
     squeezeGaps: VENDING_GAPS,
     hideSpots: SHOTENGAI_HIDE_SPOTS,
+    // P3-033: M17's Dobu-kai tail walks the west half's floor (the ramen front, the vending row, the bikes, the pawn shop's
+    // shutter) and a little past the middle: the rat nav grid covers that much only (built on the tail's spawn).
+    ratNav: { min: [0.3, -3.88], max: [22.0, 3.88] },
     // P2-172: the alley mouth is 1.4 m wide and the ramen doorway 0.9 m: walking in anywhere across them takes the link.
-    linkRadius: { alley_mouth: 0.7, ramen_noren: 0.45 },
+    // P3-033: the east exit is the arcade's whole open end (the street barrier at x 40.35): 1.6 m round its anchor covers the
+    // middle 2.6 m at the barrier, where the lane runs on under the railway (M17 is the only mission it opens for).
+    linkRadius: { alley_mouth: 0.7, ramen_noren: 0.45, east_exit: 1.6 },
     interactables: [TOBACCO_DROP],
     // P3-023: the Golden Dragon's roar leaks out through its glass front (a weak constant zone in front of the doors; the
     // hall's own zone is the pachinko region's).

@@ -909,7 +909,9 @@ export class RegionRuntime {
       hideSpots: built.hideSpots ?? [],
       // No Hide prompt over a story line (barks keep it) or where nobody hostile is around (the den). A guard that is already on to
       // something (suspicious, investigating, searching, chasing) lifts the line rule: Ginko's "get under the fridge, now" is a story line.
-      hideAvailable: () => (this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true),
+      // P3-033: a Dobu-kai rat tailing or hunting Haru counts as someone hostile on to him (M17's shutter gap and the vending
+      // pockets): it lifts the line rule like a guard on the hunt.
+      hideAvailable: () => this.rivalsOnHim() || ((this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true)),
       canDrop: (id: string) => !this.heldCarry.has(id),
       humans: () => this.guards?.positions() ?? [],
       fightTargets: this.liveFightTargets,
@@ -1330,6 +1332,11 @@ export class RegionRuntime {
   /** P3-014: HUD eyes for the rival rats (a guard-like state and fill per rat). */
   rivalEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'rat' }> {
     return this.rivals?.eyes() ?? [];
+  }
+
+  /** P3-033: a rival rat is on to Haru now (tailing, hunting, waiting at a gap or searching for him). */
+  private rivalsOnHim(): boolean {
+    return this.rivals?.rats.some((r) => r.mode === 'tail' || r.mode === 'hunt' || r.mode === 'blocked' || r.mode === 'search') ?? false;
   }
 
   /** P3-014: read only snapshot of the rival rats, or null without any. */

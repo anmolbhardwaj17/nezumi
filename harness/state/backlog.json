@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T03:21:49.575Z",
+  "updated": "2026-10-21T04:19:02.285Z",
   "phases": [
     {
       "id": "P0",
@@ -9418,7 +9418,9 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P3-033: a queued mission line fired with the old beat's number is dropped when the next beat starts; fire a beat's reaction lines with the next beat's number. M17 worked around it in its script. Likely the M16_090 cause; consider fixing at the queue so no mission needs the workaround."
+      ],
       "created": "2026-10-21T03:11:19.694Z"
     }
   ]

@@ -4,6 +4,7 @@ import type { GuardInfo } from '../../actors/ai/guard';
 import type { EscortInfo } from '../../actors/ai/escort';
 import type { CameraInfo } from '../../actors/ai/cctvCamera';
 import type { PupEscortSystem } from '../../actors/pup/pupEscort';
+import type { RivalSystem } from '../../actors/dobu/rivals';
 
 /**
  * The only debug surface the autopilot may touch. `input` is the real action layer; everything else is read only.
@@ -54,7 +55,15 @@ export interface World {
    * player reads the same from the pups on screen and the HUD's pup chip.
    */
   pups(): PupSnapshot | null;
+  /**
+   * P3-033: read only snapshot of the Dobu-kai rival rats of the region (each rat's mode, place, tail gap, fight phase), or
+   * null with none. A player reads the same from the rats on screen and their HUD eyes.
+   */
+  rivals(): RivalSnapshot | null;
 }
+
+/** P3-033: what `World.rivals` reads (`region('rivals')`, `RivalSystem.info`). */
+export type RivalSnapshot = ReturnType<RivalSystem['info']>;
 
 /** P3-031: what `World.pups` reads (`region('pupLine')`, `PupEscortSystem.info`). */
 export type PupSnapshot = ReturnType<PupEscortSystem['info']>;
@@ -77,13 +86,15 @@ export type Step =
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
   | { kind: 'faceGuard'; id: string; timeout?: number }
   | { kind: 'faceEscort'; timeout?: number }
+  | { kind: 'faceRival'; id: string; timeout?: number }
   | { kind: 'retry'; steps: Step[]; until: (w: World) => boolean; tries?: number; soft?: boolean }
   | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number; promptTimeout?: number; shot?: string }
   | { kind: 'squeak' }
   | { kind: 'shot'; name: string }
   | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: CutsceneStill[] }
   | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }
-  | { kind: 'wallKick'; toward: Target; from?: Target; press: number; top: number; drift?: [number, number]; timeout?: number };
+  | { kind: 'wallKick'; toward: Target; from?: Target; press: number; top: number; drift?: [number, number]; timeout?: number }
+  | { kind: 'fight'; timeout?: number };
 
 /**
  * A still while a cutscene plays: at `at` seconds of its clock, or (P2-035) `after` seconds into its shot `shot`; `wait` real
