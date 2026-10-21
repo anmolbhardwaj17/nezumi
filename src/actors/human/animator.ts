@@ -1,7 +1,8 @@
 import {
   type FootPlant, type HumanPose, type HumanState, type HumanStyle, STOMP, copyPose, cycleTime, footPlants, lerpPose, neutralPose,
-  smooth, solveCount, solveGait, solveIdle, solveKneel, solveLamp, solveLook, solvePeer, solveReach, solveRide, solveSit, solveSpray, solveStomp, solveTurn,
+  smooth, solveCount, solveDoze, solveGait, solveIdle, solveKneel, solveLamp, solveLook, solvePeer, solveReach, solveRide, solveSit, solveSpray, solveStomp, solveSweep, solveTurn,
 } from './gait';
+import { ToolGrip } from './toolGrip';
 import type { HumanModel } from './humanModel';
 import { HUMAN_IDLES, IdleLayer, type IdleAct, type IdleContext } from './idleLayer';
 import { BroomProp } from './idleProps';
@@ -26,6 +27,8 @@ export interface HumanMotion {
   handZ?: number;
   /** P3-011: seated, counting money (`solveCount`): the head lift of a glance up, 0 eyes on the cash to 1 looking up. */
   count?: number;
+  /** P4-015: dozing (`doze`): 0..1 how much he looks round from his seat (a woken sleeper). `amount` is how deep asleep (1). */
+  look?: number;
   /** P2-065: how far the head is pitched up (rad, + up, already eased): a guard looking up at a noise from above. The chest takes a share. */
   lookUp?: number;
   /**
@@ -66,6 +69,9 @@ export class HumanAnimator {
   private readonly from = neutralPose();
   private blend = 1;
   private amount = 0;
+  private look = 0;
+  /** P4-014: the left hand's grip on a two handed tool (made on the first sweep; false: the variant holds none). */
+  private grip: ToolGrip | false | null = null;
   private started = false;
   private coat = { yaw: 0, yawV: 0, roll: 0, rollV: 0 };
   private readonly style: HumanStyle;
@@ -146,8 +152,10 @@ export class HumanAnimator {
     if (m.state === 'stomp' && before < STOMP.contact && this.stateTime >= STOMP.contact) events.push({ type: 'stomp_contact' });
 
     // Ease the amount for crouch and reach.
-    const want = m.amount ?? (m.state === 'peer' || m.state === 'reach' || m.state === 'spray' || m.state === 'kneel' || m.state === 'lamp' ? 1 : 0);
+    const want = m.amount ?? (m.state === 'peer' || m.state === 'reach' || m.state === 'spray' || m.state === 'kneel' || m.state === 'lamp' || m.state === 'sweep' || m.state === 'doze' ? 1 : 0);
     this.amount += (want - this.amount) * (this.started ? 1 - Math.exp(-3 * h) : 1);
+    // P4-015: the look round of a woken sleeper eases in and out too.
+    this.look += ((m.look ?? 0) - this.look) * (this.started ? 1 - Math.exp(-4 * h) : 1);
 
     const t = this.target;
     switch (m.state) {
@@ -187,6 +195,15 @@ export class HumanAnimator {
         break;
       case 'lamp':
         solveLamp(t, this.amount, this.time, this.style);
+        break;
+      case 'sweep':
+        solveSweep(t, this.amount, this.time, this.style);
+        // P4-014: the left hand on the shaft of a two handed tool.
+        this.grip ??= ToolGrip.for(this.model.variant) ?? false;
+        if (this.grip) this.grip.apply(t, smooth(this.amount));
+        break;
+      case 'doze':
+        solveDoze(t, this.amount, this.time, this.style, m.seat, m.footZ, this.look);
         break;
       default:
         solveIdle(t, this.time, this.style);
@@ -241,7 +258,7 @@ export class HumanAnimator {
 
   private layer(): IdleLayer {
     const model = this.model;
-    if (!this.idleLayer) this.idleLayer = new IdleLayer(model.variant.id, this.idleSeed, model.source === 'procedural' && model.variant.id === 'night_cook');
+    if (!this.idleLayer) this.idleLayer = new IdleLayer(model.variant.id, this.idleSeed, model.source === 'procedural' && (model.variant.id === 'night_cook' || model.variant.id === 'old_cook'));
     return this.idleLayer;
   }
 

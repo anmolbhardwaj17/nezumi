@@ -26,8 +26,8 @@ describe('landing noise (r = 0.1 + 2.0 x sqrt(fall) on tile)', () => {
     expect(landRadius('tile', 1.0)).toBeGreaterThan(landRadius('tile', 0.5));
   });
 
-  it('the surface loudness multiplies it: metal 1.4, gravel 1.1, tile 1.0, concrete 0.8, wood 0.7, water 0.6, cardboard 0.35, paper 0.3, cloth 0.25', () => {
-    const want = { metal: 1.4, gravel: 1.1, tile: 1.0, concrete: 0.8, wood: 0.7, water: 0.6, cardboard: 0.35, paper: 0.3, cloth: 0.25 } as const;
+  it('the surface loudness multiplies it: gravel 1.8 (P4-014), metal 1.4, tile 1.0, concrete 0.8, wood 0.7, water 0.6, cardboard 0.35, paper 0.3, cloth 0.25', () => {
+    const want = { metal: 1.4, gravel: 1.8, tile: 1.0, concrete: 0.8, wood: 0.7, water: 0.6, cardboard: 0.35, paper: 0.3, cloth: 0.25 } as const;
     for (const [s, k] of Object.entries(want) as Array<[keyof typeof want, number]>) {
       expect(SURFACE_INFO[s].loud).toBe(k);
       expect(landRadius(s, 0.5)).toBeCloseTo(landRadius('tile', 0.5) * k, 9);

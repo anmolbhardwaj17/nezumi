@@ -6,7 +6,10 @@ import type { HumanPose } from './gait';
  * Human actor data (STYLE_BIBLE Chapter 1 look sheet). Everything is in meters for the canonical 1.70 m body; a variant
  * with another height scales the whole rig uniformly (Mori, 1.78 m).
  */
-export type HumanVariantId = 'night_cook' | 'officer' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker';
+export type HumanVariantId =
+  | 'night_cook' | 'officer' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger'
+  | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker'
+  | 'priest' | 'old_cook' | 'dogcatcher' | 'attendant' | 'bather' | 'mori_bath';
 
 /** The six humans of the Chapter 1 look sheet (STYLE_BIBLE), the set the Chapter 1 tests and the lineup cover. */
 export const HUMAN_VARIANT_IDS: readonly HumanVariantId[] = ['night_cook', 'officer', 'mori', 'sweeper', 'shopkeeper', 'jogger'];
@@ -16,8 +19,15 @@ export const HUMAN_VARIANT_IDS: readonly HumanVariantId[] = ['night_cook', 'offi
  * and the arcade roof maintenance worker (M18), `CH2_bark_exterminator_*`, `CH2_bark_maintenance_worker_*`.
  */
 export const CH2_HUMAN_IDS: readonly HumanVariantId[] = ['staff', 'bagman', 'customer', 'exterminator', 'maintenance_worker'];
+/**
+ * P4-014 and P4-015: Chapter 3 humans. The shrine priest (the Inari shrine, M23), the old cook of thirty years ago (the flashback
+ * kitchen by day, M24), the dogcatcher (M28's cutscene and his van), the sento attendant and a bather (Matsu-no-yu, M26), and Mori
+ * at the bath (towel, glasses off, M26). The ids are the bark archetypes of `CH3.json` except `mori_bath`, who barks as `mori`
+ * (`HumanVariant.bark`).
+ */
+export const CH3_HUMAN_IDS: readonly HumanVariantId[] = ['priest', 'old_cook', 'dogcatcher', 'attendant', 'bather', 'mori_bath'];
 /** Every human variant. */
-export const ALL_HUMAN_IDS: readonly HumanVariantId[] = [...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS];
+export const ALL_HUMAN_IDS: readonly HumanVariantId[] = [...HUMAN_VARIANT_IDS, ...CH2_HUMAN_IDS, ...CH3_HUMAN_IDS];
 
 export const isHumanVariantId = (s: string): s is HumanVariantId => (ALL_HUMAN_IDS as readonly string[]).includes(s);
 
@@ -47,7 +57,11 @@ export const BODY = {
 export const WRIST_Y = BODY.shoulderY - BODY.upperArm - BODY.foreArm;
 
 /** Held items (hand sockets). Built into the body mesh, so they cost no draw call. */
-export type HeldItemId = 'mop' | 'flashlight' | 'hose' | 'notebook' | 'cup' | 'ball_tray' | 'cash' | 'spray_wand' | 'lamp_tube';
+export type HeldItemId =
+  | 'mop' | 'flashlight' | 'hose' | 'notebook' | 'cup' | 'ball_tray' | 'cash' | 'spray_wand' | 'lamp_tube'
+  // P4-014 and P4-015: the priest's bamboo broom, the old cook's ladle, the dogcatcher's catch pole and the basket he can carry,
+  // the attendant's deck brush, a bather's wooden bath pail.
+  | 'bamboo_broom' | 'ladle' | 'catch_pole' | 'basket' | 'deck_brush' | 'bath_pail';
 
 /** Arm hold: shoulder swing forward, abduction outward, elbow flexion (radians). */
 export interface ArmHold {
@@ -101,6 +115,13 @@ export interface HumanVariant {
    * here (no hand torch).
    */
   lamp?: { bone: 'chest' | 'head'; lens: readonly [number, number, number]; dir: readonly [number, number, number] };
+  /** P4-015: the bark archetype when it is not the id (Mori at the bath barks as `mori`). */
+  bark?: string;
+  /**
+   * P4-014: a long handled tool held in both hands while he works (`sweep` state): the right hand grips it at the hold, the left
+   * hand takes the shaft this far (m) further up it (the priest's bamboo broom, the attendant's deck brush).
+   */
+  twoHand?: number;
 }
 
 const arm = (a: number, ab: number, elbow: number): ArmHold => ({ arm: a, ab, elbow });
@@ -302,6 +323,122 @@ export const HUMAN_VARIANTS: Record<HumanVariantId, HumanVariant> = {
     heavy: 1.08,
     fx: null,
     lamp: { bone: 'head', lens: [0, 1.645, 0.168], dir: [0, -0.42, 0.91] },
+  },
+  // P4-014 (portrait_human_priest, M23): the Inari shrine priest, a lean man in a white hakui and light blue hakama, a black eboshi,
+  // white tabi in geta, a long bamboo broom upright at his right side. He sweeps the gravel paths (route work `sweep`, both hands
+  // on the broom), rests on the priest house veranda (a seat), and his ears are the sharpest of the shrine: gravel carries.
+  priest: {
+    id: 'priest',
+    label: 'shrine priest',
+    height: 1.7,
+    archetype: 'priest',
+    stepSfx: 'sfx_human_step_sandals',
+    stepRadius: 3.0,
+    holdR: { item: 'bamboo_broom', pose: arm(0.16, 0.12, 0.62) },
+    holdL: { pose: arm(0.02, 0.08, 0.3) },
+    swing: { L: 0.55, R: 0.08 },
+    // Upright and still, the broom stood at his side, the left hand loose in the wide sleeve.
+    idle: { post: { pelvisPitch: -0.01, spinePitch: 0.0, chestPitch: -0.01, headPitch: 0.03 } },
+    toeOut: 0.06,
+    heavy: 1.06,
+    fx: null,
+    twoHand: 0.3,
+  },
+  // P4-014 (portrait_human_old_cook, M24 flashback): the ramen shop's cook thirty years ago, by day: stocky and old, grey hair under a
+  // knotted white headband, a thick moustache, a dark samue with rolled sleeves over a white undershirt, a long stained apron,
+  // white kitchen clogs, a ladle in his right hand. Works the counter lanes (route points with a counter: he wipes it).
+  old_cook: {
+    id: 'old_cook',
+    label: 'old cook',
+    height: 1.66,
+    archetype: 'old_cook',
+    stepSfx: 'sfx_human_step_clogs',
+    stepRadius: 3.2,
+    holdR: { item: 'ladle', pose: arm(0.04, 0.16, 0.5) },
+    holdL: { pose: arm(0, 0.12, 0.28) },
+    swing: { L: 0.85, R: 0.3 },
+    // Heavy on his heels, belly out, the ladle low at his side.
+    idle: { post: { hipsX: -0.012, pelvisPitch: -0.02, spinePitch: 0.02, chestPitch: 0.01, headPitch: 0.06, spineRoll: 0.015 } },
+    toeOut: 0.16,
+    heavy: 1.12,
+    fx: null,
+  },
+  // P4-014 (portrait_human_dogcatcher, M28 cutscene and the van): a gaunt city dogcatcher of thirty years ago in an olive uniform,
+  // a peaked cap, a short oilskin cape, black gloves, breeches in tall black boots, the catch pole (a wire loop on a long pole)
+  // upright in his right hand. `HumanModelOptions.carry: 'basket'` puts the basket in his left hand (M28: the kittens' basket).
+  dogcatcher: {
+    id: 'dogcatcher',
+    label: 'dogcatcher',
+    height: 1.74,
+    archetype: 'dogcatcher',
+    stepSfx: 'sfx_human_step_shoes',
+    stepRadius: 3.6,
+    holdR: { item: 'catch_pole', pose: arm(0.14, 0.14, 0.62) },
+    holdL: { pose: arm(0.02, 0.1, 0.26) },
+    swing: { L: 0.8, R: 0.06 },
+    // Stiff and watchful, the pole planted beside his right boot.
+    idle: { post: { pelvisPitch: -0.01, spinePitch: 0.02, chestPitch: 0.0, headPitch: 0.05, hipsX: 0.008 } },
+    toeOut: 0.1,
+    heavy: 1.02,
+    fx: null,
+  },
+  // P4-015 (portrait_human_attendant, M26): the Matsu-no-yu attendant, a woman in a green work kimono and monpe trousers with a
+  // white apron, her hair in a bun, white rubber boots for the wet tiles, a deck brush. She walks the tile lanes and scrubs
+  // (route work `sweep`), and goes to the spot when a woken bather shouts.
+  attendant: {
+    id: 'attendant',
+    label: 'sento attendant',
+    height: 1.6,
+    archetype: 'attendant',
+    stepSfx: 'sfx_boot_step_rubber',
+    stepRadius: 3.0,
+    holdR: { item: 'deck_brush', pose: arm(0.16, 0.12, 0.6) },
+    holdL: { pose: arm(0.02, 0.06, 0.28) },
+    swing: { L: 0.7, R: 0.08 },
+    idle: { post: { hipsX: 0.012, pelvisRoll: -0.02, spinePitch: 0.03, chestPitch: 0.01, headPitch: 0.05 } },
+    toeOut: 0.04,
+    heavy: 0.96,
+    fx: null,
+    twoHand: 0.28,
+  },
+  // P4-015 (portrait_human_bather, M26): a round old bather, a towel wrapped from the waist to the knee (nothing else shows that should
+  // not), a small towel over his shoulder, blue bath slippers, a wooden pail in his left hand. From rat height: shins and slippers.
+  // Walking bathers go between the lockers and the bath; dozing ones (spawned `sleep`, bare handed) sleep on the bench or in the bath.
+  bather: {
+    id: 'bather',
+    label: 'bather',
+    height: 1.64,
+    archetype: 'bather',
+    stepSfx: 'sfx_human_step_sandals',
+    stepRadius: 2.4,
+    holdL: { item: 'bath_pail', pose: arm(0.06, 0.2, 0.62) },
+    holdR: { pose: arm(0.02, 0.14, 0.3) },
+    swing: { L: 0.25, R: 0.85 },
+    idle: { post: { hipsX: -0.01, pelvisPitch: -0.03, spinePitch: -0.01, headPitch: 0.03 } },
+    toeOut: 0.2,
+    heavy: 1.1,
+    fx: null,
+    noChores: true,
+  },
+  // P4-015 (M26): Inspector Mori at the bath: the same man as `mori` (grey hair, the tired face), a towel wrapped round his waist and a
+  // small one over his shoulder, slippers, glasses off. His eyes are worse without them (`mori_bath` senses); he barks as `mori`.
+  // A scripted walk from the bath to his locker is a route spawn.
+  mori_bath: {
+    id: 'mori_bath',
+    label: 'Mori at the bath',
+    height: 1.78,
+    archetype: 'mori_bath',
+    stepSfx: 'sfx_human_step_sandals',
+    stepRadius: 2.6,
+    holdL: { pose: arm(0.02, 0.1, 0.25) },
+    holdR: { pose: arm(0.02, 0.1, 0.25) },
+    swing: { L: 0.6, R: 0.6 },
+    idle: { post: { pelvisPitch: 0.03, spinePitch: 0.06, chestPitch: 0.04, headPitch: 0.1, hipsX: -0.01 } },
+    toeOut: 0.09,
+    heavy: 1.04,
+    fx: null,
+    bark: 'mori',
+    noChores: true,
   },
 };
 

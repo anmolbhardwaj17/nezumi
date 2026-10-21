@@ -151,6 +151,27 @@ export const LAB = {
    * south wall (the small detail rule).
    */
   pestPost: { x: 0.3, z: 1.2, yaw: -Math.PI / 2 },
+  /**
+   * stealth_lab_shrine (P4-014, scenario priest_sweep): a strip of shrine gravel along the north wall (`gravel`, x1.8 loud) and the
+   * shrine priest sweeping at `priestPost` south of the table facing east. The rat walks the gravel 3 m north of him (`gravelLane`)
+   * and the tile 3 m west of him (`tileLane`, the control: tile is not heard that far).
+   */
+  gravel: { min: [-2.9, 1.2] as [number, number], max: [1.6, 2.05] as [number, number], h: 0.012 },
+  priestPost: { x: 1.0, z: -1.28, yaw: Math.PI / 2 },
+  gravelLane: { z: 1.72, x0: -1.6, x1: 1.5 },
+  tileLane: { x: -2.0, z0: -0.35, z1: -2.0 },
+  /**
+   * stealth_lab_sleeper (P4-015, scenario sleeper_lab): a changing room bench in the north west with a bather dozing on it (facing
+   * south), the attendant scrubbing the east tile lane between `mopN` and `mopS`. Lanes: the walk 0.6 m east of the sleeper
+   * (`stirLane`, past the bench's end), the sprint 1.8 m east of him (`sprintLane`), and a spot in lamp A's pool in front of him.
+   */
+  bench: { min: [-2.45, 2.28] as [number, number], max: [-1.6, 2.68] as [number, number], seat: 0.42 },
+  sleeperAt: { x: -2.02, z: 2.47, yaw: Math.PI },
+  stirLane: { x: -1.42, z0: 2.85, z1: 1.15 },
+  sprintLane: { x: -0.22, z0: 2.8, z1: 0.75 },
+  seenSpot: { x: -1.15, z: 1.45 },
+  mopN: { x: 1.7, z: 1.25 },
+  mopS: { x: 1.7, z: -1.1 },
 } as const;
 
 interface Visual {
@@ -162,9 +183,9 @@ interface Visual {
   nav: 'floor' | 'obstacle';
 }
 
-async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean; hazard?: boolean; pest?: boolean } = {}): Promise<BuiltRegion> {
+async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boolean; noise?: boolean; cctv?: boolean; balls?: boolean; staff?: boolean; hazard?: boolean; pest?: boolean; shrine?: boolean; sleeper?: boolean } = {}): Promise<BuiltRegion> {
   const root = new THREE.Group();
-  const id = opts.pest ? 'stealth_lab_pest' : opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : opts.hazard ? 'stealth_lab_hazard' : 'stealth_lab';
+  const id = opts.shrine ? 'stealth_lab_shrine' : opts.sleeper ? 'stealth_lab_sleeper' : opts.pest ? 'stealth_lab_pest' : opts.cat ? 'stealth_lab_cat' : opts.flashlight ? 'stealth_lab_flashlight' : opts.noise ? 'stealth_lab_noise' : opts.cctv ? 'stealth_lab_cctv' : opts.staff ? 'stealth_lab_staff' : opts.balls ? 'stealth_lab_balls' : opts.hazard ? 'stealth_lab_hazard' : 'stealth_lab';
   root.name = id;
   const kit = new SurfaceKit();
   const colliders: ColliderDesc[] = [];
@@ -179,7 +200,7 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   const cardboard = kit.surface({ texture: 'tex_cardboard', wet: false });
   const partitionMat = kit.surface({ color: 0x6f8397, roughness: 0.85 });
 
-  const addBox = (min: [number, number, number], max: [number, number, number], mat: THREE.Material, tag: string, nav: Visual['nav'] = 'obstacle', surface: 'tile' | 'wood' | 'cardboard' | 'concrete' = 'wood'): void => {
+  const addBox = (min: [number, number, number], max: [number, number, number], mat: THREE.Material, tag: string, nav: Visual['nav'] = 'obstacle', surface: 'tile' | 'wood' | 'cardboard' | 'concrete' | 'gravel' = 'wood'): void => {
     colliders.push(boxFromBounds(min, max, { tag, surface }));
     visuals.push({ size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]], pos: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], mat, nav });
   };
@@ -265,6 +286,20 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   root.add(hole);
   addBox([P.x0 - P.wall, 0, -H], [P.x0, P.h, P.z1], partitionMat, 'pocket_w3');
   const squeezeGaps: SqueezeGap[] = [{ id: 'pocket_gap', a: [P.gapX, 0, P.z1 + 0.04], b: [P.gapX, 0, zA - 0.04], height: P.gapH, width: P.gapHalf * 2 }];
+
+  // P4-014: the shrine gravel strip (a thin layer on the tile, walkable, the loudest floor).
+  if (opts.shrine) {
+    const G = LAB.gravel;
+    addBox([G.min[0], 0, G.min[1]], [G.max[0], G.h, G.max[1]], kit.surface({ texture: 'tex_gravel_shrine', wet: false }), 'gravel', 'floor', 'gravel');
+  }
+  // P4-015: the changing room bench (slats on two legs; the seat is one collider).
+  if (opts.sleeper) {
+    const BN = LAB.bench;
+    const benchWood = kit.surface({ texture: 'tex_wood_old', wet: false, tint: 0xc89a6a });
+    addBox([BN.min[0], BN.seat - 0.035, BN.min[1]], [BN.max[0], BN.seat, BN.max[1]], benchWood, 'bench_seat');
+    addBox([BN.min[0] + 0.04, 0, BN.min[1] + 0.05], [BN.min[0] + 0.1, BN.seat - 0.035, BN.max[1] - 0.05], benchWood, 'bench_leg_w');
+    addBox([BN.max[0] - 0.1, 0, BN.min[1] + 0.05], [BN.max[0] - 0.04, BN.seat - 0.035, BN.max[1] - 0.05], benchWood, 'bench_leg_e');
+  }
 
   const navSources: THREE.Mesh[] = [];
   for (const v of visuals) {
@@ -405,6 +440,23 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   }
 
   if (opts.flashlight) anchors['torch_post'] = { pos: new THREE.Vector3(LAB.torchPost.x, 0, LAB.torchPost.z), yaw: LAB.torchPost.yaw };
+  if (opts.shrine) {
+    anchors['priest_post'] = { pos: new THREE.Vector3(LAB.priestPost.x, 0, LAB.priestPost.z), yaw: LAB.priestPost.yaw };
+    anchors['gravel_w'] = { pos: new THREE.Vector3(LAB.gravelLane.x0, LAB.gravel.h, LAB.gravelLane.z), yaw: Math.PI / 2 };
+    anchors['gravel_e'] = { pos: new THREE.Vector3(LAB.gravelLane.x1, LAB.gravel.h, LAB.gravelLane.z), yaw: -Math.PI / 2 };
+    anchors['tile_n'] = { pos: new THREE.Vector3(LAB.tileLane.x, 0, LAB.tileLane.z0), yaw: Math.PI };
+    anchors['tile_s'] = { pos: new THREE.Vector3(LAB.tileLane.x, 0, LAB.tileLane.z1), yaw: 0 };
+  }
+  if (opts.sleeper) {
+    anchors['sleeper_bench'] = { pos: new THREE.Vector3(LAB.sleeperAt.x, 0, LAB.sleeperAt.z), yaw: LAB.sleeperAt.yaw };
+    anchors['stir_n'] = { pos: new THREE.Vector3(LAB.stirLane.x, 0, LAB.stirLane.z0), yaw: Math.PI };
+    anchors['stir_s'] = { pos: new THREE.Vector3(LAB.stirLane.x, 0, LAB.stirLane.z1), yaw: 0 };
+    anchors['sprint_n'] = { pos: new THREE.Vector3(LAB.sprintLane.x, 0, LAB.sprintLane.z0), yaw: Math.PI };
+    anchors['sprint_s'] = { pos: new THREE.Vector3(LAB.sprintLane.x, 0, LAB.sprintLane.z1), yaw: 0 };
+    anchors['seen_spot'] = { pos: new THREE.Vector3(LAB.seenSpot.x, 0, LAB.seenSpot.z), yaw: 0 };
+    anchors['mop_n'] = { pos: new THREE.Vector3(LAB.mopN.x, 0, LAB.mopN.z), yaw: 0 };
+    anchors['mop_s'] = { pos: new THREE.Vector3(LAB.mopS.x, 0, LAB.mopS.z), yaw: Math.PI };
+  }
   let pestBox: THREE.Mesh | null = null;
   if (opts.pest) {
     anchors['pest_post'] = { pos: new THREE.Vector3(LAB.pestPost.x, 0, LAB.pestPost.z), yaw: LAB.pestPost.yaw };
@@ -515,7 +567,14 @@ async function build(_ctx: BuildContext, opts: { cat?: boolean; flashlight?: boo
   }
   // P2-020: the officer's flashlight borrows this carrier light (built here so the load's warm up compiles it).
   if (opts.flashlight || opts.pest) addCarrierLights(root, 1, { shown: true });
-  const actors: ActorSpawn[] = opts.cat ? [] : opts.pest ? [
+  const actors: ActorSpawn[] = opts.cat ? [] : opts.shrine ? [
+    // P4-014: the shrine priest sweeping at his post facing east (both hands on the bamboo broom).
+    { id: 'priest', archetype: 'priest', at: 'priest_post', route: [{ anchor: 'priest_post', wait: 9999, look: false, yaw: LAB.priestPost.yaw, work: 'sweep' }] },
+  ] : opts.sleeper ? [
+    // P4-015: a bather asleep on the bench; the attendant scrubbing the east lane, 4 s at each end.
+    { id: 'bather', archetype: 'bather', at: 'sleeper_bench', sleep: { seat: LAB.bench.seat, footZ: 0.4 } },
+    { id: 'attendant', archetype: 'attendant', at: 'mop_n', route: [{ anchor: 'mop_n', wait: 6, look: false, yaw: 0, work: 'sweep' }, { anchor: 'mop_s', wait: 6, look: false, yaw: Math.PI, work: 'sweep' }] },
+  ] : opts.pest ? [
     // P3-012: the exterminator lays a bait box and sprays it at his post, then stands looking round (his chest torch on).
     {
       id: 'exterminator',
@@ -700,6 +759,16 @@ export const stealthLabPest: RegionModule = {
 };
 
 /** P3-007: the stealth lab with one of each hazard volume (a charcoal grill's heat and smoke, a standing gas cloud) and a still cook (scenario hazard_lab). */
+export const stealthLabShrine: RegionModule = {
+  id: 'stealth_lab_shrine',
+  build: (ctx) => build(ctx, { shrine: true }),
+};
+
+export const stealthLabSleeper: RegionModule = {
+  id: 'stealth_lab_sleeper',
+  build: (ctx) => build(ctx, { sleeper: true }),
+};
+
 export const stealthLabHazard: RegionModule = {
   id: 'stealth_lab_hazard',
   build: (ctx) => build(ctx, { hazard: true }),

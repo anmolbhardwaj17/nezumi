@@ -396,6 +396,181 @@ export function bodyLamp(P: HumanParts, lamp: { bone: 'chest' | 'head'; lens: re
   P.add('gloss', 0xf2f4ee, cylBetween(at(-0.002), at(0.0005), o.r * 0.82, o.r * 0.82, 12), b, undefined, { detail: 0 });
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// P4-014 and P4-015: Chapter 3 items.
+
+/**
+ * A long tool stood upright in the fist (the priest's bamboo broom, the attendant's deck brush, the dogcatcher's catch pole),
+ * like the cook's mop (`mopLayout`): the shaft goes through the hole of the fist, leans forward at the top by `lean` and out at
+ * the foot by `splay`; its foot is at `footY`, its top `above` m over the fist. `twoHand` (HumanVariant) is measured up the shaft
+ * from the fist.
+ */
+export interface ToolSpec {
+  lean: number;
+  splay: number;
+  footY: number;
+  above: number;
+}
+
+export const TOOLS: Partial<Record<HeldItemId, ToolSpec>> = {
+  // The broom stands a hand off the floor (its head flares down to 3 cm over it); the shaft runs on to above his shoulder.
+  bamboo_broom: { lean: 0.1, splay: 0.06, footY: 0.03, above: 0.62 },
+  deck_brush: { lean: 0.1, splay: 0.05, footY: 0.012, above: 0.56 },
+  catch_pole: { lean: 0.06, splay: 0.03, footY: 0.02, above: 1.05 },
+};
+
+/** The fist, the shaft's direction up (unit), its foot and its top in the hold pose (rig space), and the hold to bind matrix. */
+export function toolLayout(side: 'L' | 'R', hold: ArmHold, spec: ToolSpec): { grip: THREE.Vector3; up: THREE.Vector3; foot: THREE.Vector3; top: THREE.Vector3; toBind: THREE.Matrix4 } {
+  const { grip, toBind } = fistLayout(side, hold);
+  const out = side === 'L' ? 1 : -1;
+  const up = new THREE.Vector3(-out * spec.splay, Math.cos(spec.lean), Math.sin(spec.lean)).normalize();
+  const foot = grip.clone().addScaledVector(up, -(grip.y - spec.footY) / up.y);
+  const top = grip.clone().addScaledVector(up, spec.above);
+  return { grip, up, foot, top, toBind };
+}
+
+/** The fist and the shaft direction of a variant's two handed tool in its hold pose (rig space), or null. */
+export function toolShaft(side: 'L' | 'R', item: HeldItemId | undefined, hold: ArmHold): { grip: THREE.Vector3; up: THREE.Vector3; foot: THREE.Vector3 } | null {
+  const spec = item ? TOOLS[item] : undefined;
+  if (!spec) return null;
+  const l = toolLayout(side, hold, spec);
+  return { grip: l.grip, up: l.up, foot: l.foot };
+}
+
+function putter(P: HumanParts, side: 'L' | 'R', toBind: THREE.Matrix4): (group: 'matte' | 'gloss', color: number, geo: THREE.BufferGeometry, detail?: number) => void {
+  const hb = bone(side === 'L' ? 'handL' : 'handR');
+  return (group, color, geo, detail = 0.4) => {
+    geo.applyMatrix4(toBind);
+    geo.computeVertexNormals();
+    P.add(group, color, geo, hb, undefined, { detail });
+  };
+}
+
+/**
+ * P4-014: the priest's long bamboo broom (houki): a pale bamboo shaft with nodes, two dark cord bindings, and a fan of fine
+ * twigs (a flattened bundle that flares toward the floor, ridged so the twigs read), its foot a hand over the gravel.
+ */
+function bambooBroom(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const spec = TOOLS.bamboo_broom as ToolSpec;
+  const { up, foot, top, toBind } = toolLayout(side, hold, spec);
+  const put = putter(P, side, toBind);
+  const at = (t: number): V3 => [foot.x + up.x * t, foot.y + up.y * t, foot.z + up.z * t];
+  const headLen = 0.4;
+  const shaftLen = top.clone().sub(foot).length();
+  put('matte', 0xb69a5c, cylBetween(at(headLen - 0.12), [top.x, top.y, top.z], 0.0125, 0.0115, 12), 0.5);
+  for (let t = headLen + 0.1; t < shaftLen - 0.05; t += 0.27) put('matte', 0x9c8048, cylBetween(at(t), at(t + 0.012), 0.0142, 0.0142, 12), 0.3);
+  // The twig head: rings that flatten and widen toward the floor (wide across his body's x, thin fore and aft), ridged.
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+  const yawOut = side === 'L' ? 0.25 : -0.25;
+  const head = loft(
+    [
+      { y: 0, rx: 0.15, rz: 0.035 },
+      { y: 0.06, rx: 0.13, rz: 0.04 },
+      { y: 0.18, rx: 0.075, rz: 0.035 },
+      { y: 0.3, rx: 0.035, rz: 0.026 },
+      { y: headLen, rx: 0.018, rz: 0.018 },
+    ],
+    { n: 24, step: 0.04, capBottom: true, domeTop: 0.01, radial: (a, t) => 1 + 0.06 * Math.sin(a * 19) * (1 - t) + 0.03 * Math.sin(a * 37 + 1.3) },
+  );
+  head.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(foot.x, foot.y, foot.z), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawOut)), new THREE.Vector3(1, 1, 1)));
+  put('matte', 0xa58a52, head, 1.2);
+  for (const t of [0.25, 0.33]) put('matte', 0x3a2a1c, cylBetween(at(t), at(t + 0.018), 0.031 - (t - 0.25) * 0.08, 0.029 - (t - 0.25) * 0.08, 12), 0.4);
+}
+
+/** P4-015: the attendant's deck brush: a pale wooden handle, a blue plastic block with a bed of white bristles flat on the floor. */
+function deckBrush(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const spec = TOOLS.deck_brush as ToolSpec;
+  const { up, foot, top, toBind } = toolLayout(side, hold, spec);
+  const put = putter(P, side, toBind);
+  const at = (t: number): V3 => [foot.x + up.x * t, foot.y + up.y * t, foot.z + up.z * t];
+  put('matte', 0xc8b088, cylBetween(at(0.045), [top.x, top.y, top.z], 0.012, 0.011, 12), 0.5);
+  put('gloss', 0x2a6aa8, boxGeo([0.26, 0.035, 0.07], [foot.x, foot.y + 0.034, foot.z], [0, side === 'L' ? 0.2 : -0.2, 0], 0.01), 0);
+  put('matte', 0xe8e6dc, boxGeo([0.25, 0.03, 0.062], [foot.x, foot.y + 0.008, foot.z], [0, side === 'L' ? 0.2 : -0.2, 0], 0.006), 1.3);
+  put('gloss', 0x24589a, cylBetween(at(0.03), at(0.09), 0.018, 0.014, 10), 0);
+}
+
+/**
+ * P4-014: the dogcatcher's catch pole: a dark steel pole stood beside his boot, its butt on the floor, a wire loop at the top (a
+ * ring of steel cable) and the cable running back down the pole to a pull grip under his fist.
+ */
+function catchPole(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const spec = TOOLS.catch_pole as ToolSpec;
+  const { up, foot, top, toBind, grip } = toolLayout(side, hold, spec);
+  const put = putter(P, side, toBind);
+  const at = (t: number): V3 => [foot.x + up.x * t, foot.y + up.y * t, foot.z + up.z * t];
+  const len = top.clone().sub(foot).length();
+  put('gloss', 0x2a2c2e, cylBetween(at(0), [top.x, top.y, top.z], 0.0135, 0.0125, 12), 0);
+  put('matte', 0x1a1a1a, cylBetween(at(0), at(0.03), 0.016, 0.016, 12), 0.3);
+  // A taped grip round the fist.
+  const g = grip.clone().sub(foot).dot(up);
+  put('matte', 0x1c1a16, cylBetween(at(g - 0.1), at(g + 0.12), 0.0158, 0.0158, 12), 0.8);
+  // The loop: a ring of cable in the plane of the pole and his side (its far edge out to the side he holds it), and the cable down.
+  const out = new THREE.Vector3(side === 'L' ? 1 : -1, 0, 0).addScaledVector(up, -up.x * (side === 'L' ? 1 : -1)).normalize();
+  const c = top.clone().addScaledVector(up, 0.11);
+  const pts: V3[] = [];
+  for (let i = 0; i <= 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const p = c.clone().addScaledVector(up, -0.11 * Math.cos(a)).addScaledVector(out, 0.1 * Math.sin(a));
+    pts.push([p.x, p.y, p.z]);
+  }
+  put('gloss', 0x8a8e94, tubeGeo(pts, 0.0035, 40, 6), 0);
+  put('gloss', 0x3a3c40, cylBetween([top.x, top.y - 0.015, top.z], [top.x + up.x * 0.02, top.y + up.y * 0.02, top.z + up.z * 0.02], 0.017, 0.015, 10), 0);
+  const side3 = new THREE.Vector3().crossVectors(up, new THREE.Vector3(0, 0, 1)).normalize().multiplyScalar(0.016);
+  put('gloss', 0x8a8e94, cylBetween([top.x + side3.x, top.y, top.z + side3.z], [foot.x + up.x * (g + 0.16) + side3.x, foot.y + up.y * (g + 0.16), foot.z + up.z * (g + 0.16) + side3.z], 0.0028, 0.0028, 6), 0);
+  void len;
+}
+
+/** P4-014: the old cook's ladle hanging from his fist: a steel handle along the forearm and a round bowl by his knee. */
+function ladle(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const { grip, beta, toBind } = fistLayout(side, hold);
+  const put = putter(P, side, toBind);
+  const d = new THREE.Vector3(0, -Math.cos(beta), Math.sin(beta) * 0.6).normalize();
+  const at = (t: number): V3 => [grip.x + d.x * t, grip.y + d.y * t, grip.z + d.z * t];
+  put('gloss', 0xb4b8bc, cylBetween(at(-0.05), at(0.33), 0.0055, 0.005, 8), 0);
+  const b = at(0.37);
+  // The bowl: a half sphere opening forward, its rim a ring.
+  put('gloss', 0xc2c6ca, ballGeo([0.046, 0.04, 0.046], [b[0], b[1], b[2] + 0.02], 16), 0);
+  put('gloss', 0x9a9ea2, cylGeo(0.047, 0.047, 0.006, [b[0], b[1] + 0.012, b[2] + 0.02], [0, 0, 0], 16), 0);
+}
+
+/**
+ * P4-015: a bather's wooden pail (oke) held by its rim at his hip: pale cypress staves (ridged), two copper bands, the dark wet
+ * inside. Authored level in the hold pose, the rim under the palm.
+ */
+function bathPail(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const { palm, toBind } = handLayout(side, hold);
+  const put = putter(P, side, toBind);
+  const r = 0.105;
+  const h = 0.12;
+  const out = side === 'L' ? 1 : -1;
+  // The palm hooks over the rim on his body side: the pail hangs out to his side and a little ahead.
+  const c: V3 = [palm.x + out * (r - 0.012), palm.y - 0.012 - h / 2, palm.z + 0.02];
+  put('matte', 0xd2b386, loft([{ y: c[1] - h / 2, rx: r * 0.92, rz: r * 0.92, cx: c[0], cz: c[2] }, { y: c[1] + h / 2, rx: r, rz: r, cx: c[0], cz: c[2] }], { n: 28, step: 0.03, capBottom: true, radial: (a) => 1 + 0.012 * Math.abs(Math.sin(a * 9)) }), 1.1);
+  put('matte', 0x3a2c1e, cylGeo(r * 0.9, r * 0.9, 0.004, [c[0], c[1] + h / 2 - 0.012, c[2]], [0, 0, 0], 24), 0.4);
+  for (const y of [-0.035, 0.035]) put('gloss', 0xa8683a, cylGeo(r * (0.96 + y * 0.35) + 0.004, r * (0.96 + y * 0.35) + 0.004, 0.012, [c[0], c[1] + y, c[2]], [0, 0, 0], 28), 0);
+}
+
+/**
+ * P4-014: a wicker basket (M28: the kittens' basket the dogcatcher takes) hanging from the fist by its handle: an oval body with
+ * a woven ridge, a lid, the handle arc up into the hand.
+ */
+function basket(P: HumanParts, side: 'L' | 'R', hold: ArmHold): void {
+  const { palm, toBind } = handLayout(side, hold);
+  const put = putter(P, side, toBind);
+  const top = palm.y - 0.14;
+  const h = 0.16;
+  const c: V3 = [palm.x, top - h / 2, palm.z + 0.01];
+  const weave = (a: number, t: number): number => 1 + 0.02 * Math.sin(a * 36) * Math.sin(t * Math.PI * 9);
+  put('matte', 0xa07a44, loft([{ y: c[1] - h / 2, rx: 0.13, rz: 0.1, cx: c[0], cz: c[2] }, { y: c[1] + h / 2, rx: 0.15, rz: 0.11, cx: c[0], cz: c[2] }], { n: 32, step: 0.025, capBottom: true, radial: weave }), 1.3);
+  put('matte', 0x8a6436, loft([{ y: top, rx: 0.152, rz: 0.112, cx: c[0], cz: c[2] }, { y: top + 0.02, rx: 0.15, rz: 0.11, cx: c[0], cz: c[2] }], { n: 32, step: 0, domeTop: 0.012, domeN: 2 }), 1.2);
+  const pts: V3[] = [];
+  for (let i = 0; i <= 16; i++) {
+    const a = (i / 16) * Math.PI;
+    pts.push([c[0] - 0.12 * Math.cos(a), top + 0.02 + 0.125 * Math.sin(a), c[2]]);
+  }
+  put('matte', 0x7a5630, tubeGeo(pts, 0.008, 24, 6), 1);
+}
+
 /** Adds one held item to the hand of `side` for the given hold pose. */
 export function addHeldItem(P: HumanParts, item: HeldItemId, side: 'L' | 'R', hold: ArmHold): void {
   const f = holdFrame(side, hold);
@@ -426,6 +601,24 @@ export function addHeldItem(P: HumanParts, item: HeldItemId, side: 'L' | 'R', ho
       break;
     case 'lamp_tube':
       lampTube(P, side, hold);
+      break;
+    case 'bamboo_broom':
+      bambooBroom(P, side, hold);
+      break;
+    case 'deck_brush':
+      deckBrush(P, side, hold);
+      break;
+    case 'catch_pole':
+      catchPole(P, side, hold);
+      break;
+    case 'ladle':
+      ladle(P, side, hold);
+      break;
+    case 'bath_pail':
+      bathPail(P, side, hold);
+      break;
+    case 'basket':
+      basket(P, side, hold);
       break;
   }
 }

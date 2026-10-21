@@ -3,7 +3,10 @@
  * far less well than a human, so `fillRate` is "meter units per second for a walking rat in full light at point blank,
  * straight ahead", already including that the rat is small. Everything else (distance, light, movement, angle) scales it.
  */
-export type ArchetypeId = 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv' | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker';
+export type ArchetypeId =
+  | 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv'
+  | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker'
+  | 'priest' | 'old_cook' | 'dogcatcher' | 'attendant' | 'bather' | 'mori_bath';
 
 export interface ArchetypeTuning {
   /** Eye height above the feet (m); the occlusion ray starts here. */
@@ -63,6 +66,20 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   exterminator: { eyeHeight: 1.6, visionHalfAngleDeg: 42, visionRange: 7, peripheralHalfAngleDeg: 80, peripheralRange: 2, fillRate: 2.0, lightFloor: 0.06, hearing: 0.8, decayPerSec: 0.15, decayDelay: 1.2 },
   // P3-012 the roof maintenance worker: his mind on the lamps, average eyes, and he forgets fast.
   maintenance_worker: { eyeHeight: 1.58, visionHalfAngleDeg: 50, visionRange: 7, peripheralHalfAngleDeg: 95, peripheralRange: 2.5, fillRate: 1.4, lightFloor: 0.05, hearing: 0.9, decayPerSec: 0.24, decayDelay: 0.6 },
+  // P4-014 the shrine priest: eyes on the gravel he sweeps (a calm, average cone), but the quiet shrine makes him the best ear of
+  // Chapter 3: a rat walking on gravel (x1.8) is heard about 3 m off, on the stone path (x0.8) not past 1.4 m.
+  priest: { eyeHeight: 1.58, visionHalfAngleDeg: 50, visionRange: 7, peripheralHalfAngleDeg: 95, peripheralRange: 3, fillRate: 1.6, lightFloor: 0.05, hearing: 1.25, decayPerSec: 0.18, decayDelay: 0.9 },
+  // P4-014 the old cook (M24, by day): he knows his kitchen and every rat in it, quick eyes at short range; the kitchen noise dulls his ears.
+  old_cook: { eyeHeight: 1.52, visionHalfAngleDeg: 55, visionRange: 7, peripheralHalfAngleDeg: 100, peripheralRange: 3, fillRate: 1.8, lightFloor: 0.05, hearing: 0.9, decayPerSec: 0.18, decayDelay: 0.8 },
+  // P4-014 the dogcatcher: a professional catcher of animals, eyes low and searching, slow to forget.
+  dogcatcher: { eyeHeight: 1.62, visionHalfAngleDeg: 48, visionRange: 9, peripheralHalfAngleDeg: 95, peripheralRange: 3, fillRate: 2.0, lightFloor: 0.06, hearing: 1.1, decayPerSec: 0.15, decayDelay: 1.1 },
+  // P4-015 the sento attendant: her eyes on the tiles she scrubs (they see down well), the bath's echo dulls her ears.
+  attendant: { eyeHeight: 1.48, visionHalfAngleDeg: 52, visionRange: 6, peripheralHalfAngleDeg: 100, peripheralRange: 2.5, fillRate: 1.7, lightFloor: 0.05, hearing: 0.85, decayPerSec: 0.2, decayDelay: 0.8 },
+  // P4-015 a bather: relaxed and slow, eyes half shut in the steam. Asleep he hears through the wake meter (`sleeper.ts`); woken he
+  // looks round with the seated cone (`SLEEPER.seated`).
+  bather: { eyeHeight: 1.5, visionHalfAngleDeg: 50, visionRange: 5, peripheralHalfAngleDeg: 95, peripheralRange: 2, fillRate: 1.4, lightFloor: 0.05, hearing: 1.0, decayPerSec: 0.25, decayDelay: 0.6 },
+  // P4-015 Mori at the bath: glasses off, so a short, soft sight (the steam does the rest), but his ears are his own.
+  mori_bath: { eyeHeight: 1.66, visionHalfAngleDeg: 45, visionRange: 5, peripheralHalfAngleDeg: 95, peripheralRange: 2.5, fillRate: 1.5, lightFloor: 0.06, hearing: 1.3, decayPerSec: 0.2, decayDelay: 1.0 },
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];
@@ -84,6 +101,12 @@ export const ARCHETYPE_PACE: Partial<Record<ArchetypeId, ArchetypePace>> = {
   // P3-012: the exterminator is heavy under his tank and thorough; the maintenance worker is slow (his mind on the lamps).
   exterminator: { walkSpeed: 0.85, lookAround: 4, searchDwell: 3, searchMax: 16 },
   maintenance_worker: { walkSpeed: 0.7, lookAround: 2.5 },
+  // P4-014: the priest walks slowly and looks long; the old cook shuffles; the dogcatcher is thorough. P4-015: bathers amble.
+  priest: { walkSpeed: 0.8, lookAround: 3.5 },
+  old_cook: { walkSpeed: 0.85 },
+  dogcatcher: { walkSpeed: 1.0, lookAround: 3.5, searchDwell: 2.5, searchMax: 14 },
+  bather: { walkSpeed: 0.7, lookAround: 2 },
+  mori_bath: { walkSpeed: 0.75, lookAround: 4, searchDwell: 3, searchMax: 16 },
 };
 
 /** Vertical gaze band (degrees below and above horizontal at eye height): a rat outside it is not seen by either cone. */

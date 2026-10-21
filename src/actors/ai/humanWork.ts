@@ -11,10 +11,13 @@ import type { Vec3Tuple } from '../../core/events';
  *  - the spray at a rat: an exterminator who is not calm and sees the rat within `SPRAY_AT_RAT.range` stops, turns to it and
  *    sprays a puff between himself and the rat (at most `SPRAY_AT_RAT.ahead` m out), then goes on; once every `cooldown` s.
  *
- * The guard turns the phases into his pose (`kneel`, `spray`, `lamp`, gait.ts) and the events into the bus (`ai:work`), the
+ *  - `sweep` (P4-014: the shrine priest on the gravel, the sento attendant on the tiles): at a point marked `work: 'sweep'` he turns
+ *    to the point's facing and sweeps (or scrubs) with both hands on his tool for his whole wait (`SWEEP_WORK.seconds` at least).
+ *
+ * The guard turns the phases into his pose (`kneel`, `spray`, `lamp`, `sweep`, gait.ts) and the events into the bus (`ai:work`), the
  * box (`GuardSystem` lays it) and the cloud (`GuardEnv.spawnGas`).
  */
-export type WorkKind = 'bait' | 'lamp';
+export type WorkKind = 'bait' | 'lamp' | 'sweep';
 
 /** What a route point asks for: the kind, and for a lamp the point he looks up at (world). */
 export interface WorkSpec {
@@ -50,6 +53,11 @@ export const LAMP_WORK = {
   seconds: 3.5,
 } as const;
 
+/** P4-014: sweeping or scrubbing at a route point: for his whole wait, at least this long (s). */
+export const SWEEP_WORK = {
+  seconds: 4,
+} as const;
+
 export const SPRAY_AT_RAT = {
   /** He sprays a rat he sees within this distance (m, on the floor plane) while not calm. */
   range: 2.6,
@@ -68,13 +76,14 @@ export const SPRAY_AT_RAT = {
 } as const;
 
 /** The least wait at a work point (s): the job must fit in it. */
-export const workSeconds = (kind: WorkKind): number => (kind === 'bait' ? BAIT_WORK.seconds : LAMP_WORK.seconds);
+export const workSeconds = (kind: WorkKind): number => (kind === 'bait' ? BAIT_WORK.seconds : kind === 'sweep' ? SWEEP_WORK.seconds : LAMP_WORK.seconds);
 
-export type WorkPose = { state: 'kneel' | 'spray' | 'lamp' | 'idle'; amount: number };
+export type WorkPose = { state: 'kneel' | 'spray' | 'lamp' | 'sweep' | 'idle'; amount: number };
 
 /** The pose of a job `t` s in (the animator eases the amount). */
 export function workPose(kind: WorkKind, t: number): WorkPose {
   if (kind === 'lamp') return { state: 'lamp', amount: 1 };
+  if (kind === 'sweep') return { state: 'sweep', amount: 1 };
   if (t < BAIT_WORK.rise) return { state: 'kneel', amount: 1 };
   if (t < BAIT_WORK.sprayEnd) return { state: 'spray', amount: 1 };
   return { state: 'idle', amount: 0 };

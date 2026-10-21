@@ -169,7 +169,11 @@ describe('vision', () => {
   });
 
   it('every archetype has a sane table row', () => {
-    expect(ARCHETYPE_IDS).toEqual(['night_cook', 'officer', 'officer_bike', 'mori', 'sweeper', 'shopkeeper', 'jogger', 'cat', 'cctv', 'staff', 'bagman', 'customer', 'exterminator', 'maintenance_worker']);
+    expect(ARCHETYPE_IDS).toEqual([
+      'night_cook', 'officer', 'officer_bike', 'mori', 'sweeper', 'shopkeeper', 'jogger', 'cat', 'cctv', 'staff', 'bagman', 'customer', 'exterminator', 'maintenance_worker',
+      // P4-014, P4-015: the Chapter 3 humans.
+      'priest', 'old_cook', 'dogcatcher', 'attendant', 'bather', 'mori_bath',
+    ]);
     for (const id of ARCHETYPE_IDS) {
       const a = ARCHETYPES[id];
       expect(a.peripheralHalfAngleDeg).toBeGreaterThan(a.visionHalfAngleDeg);

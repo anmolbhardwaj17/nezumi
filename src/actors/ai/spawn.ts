@@ -61,6 +61,15 @@ export interface HumanSpawn {
    * region's navmesh (M18's maintenance worker on the arcade roof walkway, `LaneNav`).
    */
   walkway?: Array<string | Vec3Tuple>;
+  /**
+   * P4-015: a sleeper (a bather dozing on the changing room bench or in the bath, `sleeper.ts`): he sits at `at` (its position the
+   * floor spot under his hips, its yaw where he faces) on a seat `seat` m high with his feet `footZ` m ahead, asleep. He hears through
+   * the wake meter, snores, and once woken looks round from the seat, shouts if he sees the rat and calls the attendant. His hands are
+   * empty. No route.
+   */
+  sleep?: { seat: number; footZ?: number };
+  /** P4-014: something carried in his left hand (`HumanModelOptions.carry`: the dogcatcher with the kittens' basket). */
+  carry?: 'basket';
 }
 
 /**
@@ -193,6 +202,10 @@ export interface ResolvedSpawn {
   ambient?: boolean;
   /** P3-034: his catwalk's points (resolved), when he has one. */
   walkway?: Vec3Tuple[];
+  /** P4-015: asleep on a seat (see `HumanSpawn.sleep`). */
+  sleep?: { seat: number; footZ: number };
+  /** P4-014: carried in his left hand. */
+  carry?: 'basket';
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -279,10 +292,13 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
       ...(spec.flashlight ? { flashlight: spec.flashlight } : {}),
       ...(spec.bike ? { bike: { lane, period: spec.bike.period, ...(spec.bike.offset !== undefined ? { offset: spec.bike.offset } : {}), ...(spec.bike.speed !== undefined ? { speed: spec.bike.speed } : {}) } } : {}),
       ...(spec.hose ? { hose: true } : {}),
-      ...(spec.bareHands ? { bareHands: true } : {}),
+      // P4-015: a sleeper's hands are empty (a bather put his pail down).
+      ...(spec.bareHands || spec.sleep ? { bareHands: true } : {}),
       ...(seat ? { seat } : {}),
       ...(ambient ? { ambient: true } : {}),
       ...(walkway.length >= 2 ? { walkway } : {}),
+      ...(spec.sleep ? { sleep: { seat: spec.sleep.seat, footZ: spec.sleep.footZ ?? 0.4 } } : {}),
+      ...(spec.carry ? { carry: spec.carry } : {}),
     },
     missing,
   };

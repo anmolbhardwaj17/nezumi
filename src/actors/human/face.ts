@@ -111,6 +111,61 @@ export const FACES: Record<HumanVariantId, FaceSpec> = {
     bags: 0.5,
     beard: { stubble: 0.7, goatee: 0.55, mustache: 0.45, hair: 0x8a8680 },
   },
+  // P4-014 the shrine priest (portrait_human_priest): a long calm face, thin arched brows, narrow eyes, a thin moustache and a small
+  // pointed beard under the lip.
+  priest: {
+    brow: { color: 0x17120f, thick: 0.0032, tilt: 0.12, arch: 0.3, gap: 0.012 },
+    eye: { color: 0x20150f, size: 0.86, droop: 0.32, space: 0.034, tilt: 0.12 },
+    mouth: { halfW: 0.0175, corner: -0.1, thick: 0.0014, lip: 0.2, lipColor: 0x9a5c4a },
+    age: 0.3,
+    bags: 0.2,
+    beard: { stubble: 0.15, goatee: 0.7, mustache: 0.6, hair: 0x17120f },
+  },
+  // The old cook (portrait_human_old_cook): a lined broad face, bushy grey brows in a frown, a thick grey moustache, heavy bags.
+  old_cook: {
+    brow: { color: 0x8a8580, thick: 0.0058, tilt: -0.28, arch: 0.12, gap: 0.01 },
+    eye: { color: 0x241710, size: 0.84, droop: 0.42, space: 0.035, tilt: 0.02 },
+    mouth: { halfW: 0.021, corner: -0.55, thick: 0.0017, lip: 0.2, lipColor: 0x8c5444 },
+    age: 0.95,
+    bags: 0.75,
+    beard: { stubble: 0.45, goatee: 0.0, mustache: 1.0, hair: 0x9a958e },
+  },
+  // The dogcatcher (portrait_human_dogcatcher): gaunt, hollow cheeked, heavy level brows over hard eyes, a thin moustache, stubble.
+  dogcatcher: {
+    brow: { color: 0x1a1410, thick: 0.0052, tilt: -0.35, arch: 0.05, gap: 0.009 },
+    eye: { color: 0x1c120c, size: 0.86, droop: 0.3, space: 0.035, tilt: 0.1 },
+    mouth: { halfW: 0.019, corner: -0.6, thick: 0.0015, lip: 0.15, lipColor: 0x8a5040 },
+    age: 0.6,
+    bags: 0.5,
+    beard: { stubble: 0.75, goatee: 0.0, mustache: 0.55, hair: 0x1a1410 },
+  },
+  // P4-015 the sento attendant (portrait_human_attendant): a calm woman, soft arched brows, clear eyes, a small mouth with colour.
+  attendant: {
+    brow: { color: 0x1c1512, thick: 0.0026, tilt: 0.05, arch: 0.32, gap: 0.013 },
+    eye: { color: 0x241710, size: 1.04, droop: 0.15, space: 0.034, tilt: 0.12 },
+    mouth: { halfW: 0.015, corner: 0.15, thick: 0.0016, lip: 0.6, lipColor: 0xb05a52 },
+    age: 0.15,
+    bags: 0.05,
+    beard: { stubble: 0.0, goatee: 0.0, mustache: 0.0, hair: 0x1c1512 },
+  },
+  // The bather (portrait_human_bather): a round, pink, happy old face, eyes closed to slits in a smile, a fringe of grey.
+  bather: {
+    brow: { color: 0x5a524a, thick: 0.0036, tilt: 0.25, arch: 0.35, gap: 0.012 },
+    eye: { color: 0x241710, size: 0.78, droop: 0.62, space: 0.036, tilt: -0.05 },
+    mouth: { halfW: 0.021, corner: 0.75, thick: 0.0017, lip: 0.35, lipColor: 0xb06058 },
+    age: 0.7,
+    bags: 0.45,
+    beard: { stubble: 0.2, goatee: 0.0, mustache: 0.0, hair: 0x6a625a },
+  },
+  // Mori at the bath: Mori's face (`mori`), glasses off (he never wore drawn ones in the model), the eyes a little heavier.
+  mori_bath: {
+    brow: { color: 0x3a3836, thick: 0.0036, tilt: 0.25, arch: 0.1, gap: 0.011 },
+    eye: { color: 0x2a1c14, size: 0.95, droop: 0.45, space: 0.034, tilt: -0.1 },
+    mouth: { halfW: 0.0195, corner: -0.9, thick: 0.0016, lip: 0.15, lipColor: 0x8a5848 },
+    age: 0.95,
+    bags: 0.9,
+    beard: { stubble: 0.55, goatee: 0.0, mustache: 0.2, hair: 0x6c6a66 },
+  },
 };
 
 /** Colour of the stains and dirt on each variant's cloth (see `detail` above 1 in parts.ts). */
@@ -126,6 +181,12 @@ export const STAIN: Record<HumanVariantId, number> = {
   customer: 0x5a4a34,
   exterminator: 0x6a6440,
   maintenance_worker: 0x3a3226,
+  priest: 0x8a8670,
+  old_cook: 0x7a5a2a,
+  dogcatcher: 0x2c2a1c,
+  attendant: 0x5a5a48,
+  bather: 0x9a8a70,
+  mori_bath: 0x9a8a70,
 };
 
 const col = (hex: number): THREE.Color => new THREE.Color(hex);

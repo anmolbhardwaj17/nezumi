@@ -1341,6 +1341,469 @@ function maintenanceWorker(P: HumanParts, v: HumanVariant): void {
   if (v.holdL?.item) addHeldItem(P, v.holdL.item, 'L', v.holdL.pose);
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// P4-014 and P4-015: Chapter 3 humans (portrait_human_priest, _old_cook, _dogcatcher, _attendant, _bather; Mori at the bath).
+
+/** A kimono style front: two crossed collar bands (left over right) from the back of the neck down to the waist, and the under collar in the V. */
+function crossCollar(P: HumanParts, B: BodyOut, color: number, under: number, o: { y0?: number; y1?: number; w?: number; t?: number; open?: number } = {}): void {
+  const y0 = o.y0 ?? 1.455;
+  const y1 = o.y1 ?? 1.1;
+  const w = o.w ?? 0.04;
+  const t = o.t ?? 0.009;
+  const x0 = o.open ?? 0.075;
+  // The under collar (a band round the neck) shows in the V.
+  P.add('matte', under, loft([{ y: 1.5, rx: 0.066, rz: 0.064, cz: -0.006 }, { y: 1.465, rx: 0.08, rz: 0.075 }, { y: 1.43, rx: 0.112, rz: 0.09 }], { arc: [0.6, Math.PI * 2 - 1.2], n: 22, step: 0.01 }), bone('chest'), undefined, { detail: 1 });
+  P.add('matte', under, ballGeo([0.02, 0.05, 0.006], [0, 1.39, onTorso(B, 0, 1.39) - 0.001], 10), bone('chest'), undefined, { detail: 0.8 });
+  // Right panel under, then the left over it (crossing to his right hip), on the torso's curve in two pieces each.
+  const run = (from: number, to: number, c: number, grow: number): void => {
+    const pt = (k: number): V3 => {
+      const x = lerp(from, to, k);
+      const y = lerp(y0, y1, k);
+      return [x, y, onTorso(B, x, y, grow)];
+    };
+    strap(P, c, pt(0), pt(0.52), w, t, bone('chest'));
+    strap(P, c, pt(0.48), pt(1), w, t, bone(y1 > 1.2 ? 'chest' : 'spine'));
+  };
+  run(-x0, 0.06, dark(color, 0.94), 0.004);
+  run(x0, -0.07, color, 0.009);
+  P.add('matte', color, loft([{ y: 1.5, rx: 0.07, rz: 0.068, cz: -0.008 }, { y: 1.47, rx: 0.084, rz: 0.078, cz: -0.004 }, { y: 1.43, rx: 0.122, rz: 0.094 }], { arc: [0.95, Math.PI * 2 - 1.9], n: 22, step: 0.01 }), bone('chest'), undefined, { detail: 1.2 });
+}
+
+/** A wide kimono sleeve: a deep loft along the arm from `y0` to the cuff at `y1`, hanging below the forearm (bound to the arm). */
+function wideSleeve(P: HumanParts, B: BodyOut, side: 'L' | 'R', color: number, y0: number, y1: number, deep: number, shade?: Shade): void {
+  const ax = (side === 'L' ? 1 : -1) * BODY.shoulderX;
+  const lv: LoftLevel[] = [];
+  for (let i = 0; i <= 6; i++) {
+    const y = lerp(y0, y1, i / 6);
+    const [rx, rz] = armAt(y, B.build.arm);
+    const k = smooth((y0 - y) / 0.12) * (1 - 0.3 * smooth((y1 + 0.05 - y) / 0.05));
+    lv.push({ y, rx: rx * 1.25 + 0.012, rz: rz * 1.25 + 0.012 + deep * k, cx: ax, cz: armBend(y) - deep * 0.25 * k });
+  }
+  P.add('matte', color, loft(lv, { n: 16, step: 0.05, capBottom: false }), armChain(side), undefined, { crease: true, shade, detail: 1.1 });
+}
+
+/** Bare feet in flat bath slippers: the foot (with toes), a plastic sole slab and a wide strap over the instep. */
+function bathSlippers(P: HumanParts, skin: number, color: number): void {
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1;
+    const cx = s * BODY.hipHalf;
+    const fb = bone(side === 'L' ? 'footL' : 'footR');
+    const sp: ShoeSpec = { len: 0.262, halfW: 0.043, sole: 0.026, collar: 0.04, upper: skin, soleColor: color, group: 'matte', noSole: true };
+    shoe(P, side, sp);
+    P.add('gloss', color, boxGeo([0.108, 0.02, 0.29], [cx, 0.01, 0.068], Z0, 0.008), fb, 'shoe', { detail: 0 });
+    P.add('gloss', dark(color, 0.85), loft([{ y: 0.075, rx: 0.058, rz: 0.05, cx, cz: 0.1 }, { y: 0.03, rx: 0.06, rz: 0.054, cx, cz: 0.1 }], { n: 18, step: 0, arc: [-1.45, 2.9] }), fb, undefined, { detail: 0 });
+    for (const [i, w] of [0.0125, 0.0105, 0.0095, 0.0088, 0.008].entries()) P.add('matte', skin, ballGeo([w, 0.0075, 0.0135 - i * 0.0007], [cx - s * 0.0335 + s * i * 0.0148, 0.031, shoeZ(sp, 0.99) + 0.002 - i * 0.002], 8), fb, undefined, { detail: 0.3 });
+  }
+}
+
+/**
+ * A towel wrapped from the waist to the knee (bathers, Mori at the bath). It is built like loose shorts so it follows the thighs
+ * walking and sitting: a wrap over the hips, a loose terry tube round each thigh to the hem, and the towel's front overlap as two
+ * panels over the front of the thighs (they lie along the thighs when he sits), with the rolled top edge and the tucked end at his
+ * left hip. Nothing under it ever shows: the hips are cloth, and the tubes overlap between the legs.
+ */
+function towelWrap(P: HumanParts, B: BodyOut, color: number, hem: number, legScale = 1): void {
+  const Tt = B.torso;
+  const top = 1.05;
+  const sh = dirt(0.35, 0.05);
+  const terry = (a: number, t: number): number => 1 + 0.01 * Math.sin(a * 29) + 0.018 * smooth(t) * Math.sin(a * 5 + t * 3);
+  // Hips: from the waist to the top of the thighs.
+  P.add('matte', color, loft([{ y: top, rx: Tt(top)[0] + 0.014, rz: Tt(top)[1] + 0.016 }, { y: 0.96, rx: 0.176 * B.build.hip + 0.016, rz: Tt(0.97)[1] + 0.02 }, { y: 0.88, rx: 0.19 * B.build.hip + 0.018, rz: 0.124 + B.build.belly * 0.012 }, { y: 0.8, rx: 0.17 * B.build.hip + 0.02, rz: 0.118 }], { n: 28, step: 0.03, capBottom: true, radial: terry }), bone('pelvis'), undefined, { shade: sh, detail: 0.9 });
+  // A loose tube round each thigh to the hem.
+  for (const side of ['L', 'R'] as const) {
+    const cx = (side === 'L' ? 1 : -1) * BODY.hipHalf;
+    const lv = levelsDown(0.94, hem, 0.06, (y) => {
+      const [rx, rz] = legAt(y);
+      const k = 1.22 + 0.12 * smooth((0.75 - y) / 0.25);
+      return { y, rx: rx * legScale * k + 0.016, rz: rz * legScale * k + 0.016, cx: cx * (1 + 0.15 * smooth((0.85 - y) / 0.3)) };
+    });
+    P.add('matte', color, loft(lv, { n: 20, step: 0.05, radial: terry }), legChain(side), undefined, { shade: sh, detail: 0.9 });
+    // A thick rolled hem.
+    const [hx, hz] = legAt(hem);
+    const k = 1.34;
+    const hr = { rx: hx * legScale * k + 0.016, rz: hz * legScale * k + 0.016, cx: cx * 1.15 };
+    P.add('matte', dark(color, 0.97), loft([{ y: hem + 0.012, rx: hr.rx + 0.003, rz: hr.rz + 0.003, cx: hr.cx }, { y: hem, rx: hr.rx + 0.007, rz: hr.rz + 0.007, cx: hr.cx }, { y: hem - 0.008, rx: hr.rx + 0.002, rz: hr.rz + 0.002, cx: hr.cx }], { n: 20, step: 0 }), legChain(side), undefined, { shade: sh, detail: 0.9 });
+  }
+  // The overlap down the front, over both thighs: it follows each thigh (it lies along them when he sits).
+  const front: LoftLevel[] = [
+    { y: top, rx: Tt(top)[0] + 0.02, rz: Tt(top)[1] + 0.024 },
+    { y: 0.92, rx: 0.2 * B.build.hip + 0.02, rz: Tt(0.95)[1] + 0.03 },
+    { y: 0.75, rx: 0.2 * B.build.hip + 0.025, rz: 0.15 + B.build.belly * 0.01 },
+    { y: hem + 0.02, rx: 0.2 * B.build.hip + 0.025, rz: 0.15 + B.build.belly * 0.006 },
+  ];
+  P.add('matte', color, loft(front, { arc: [-0.05, 0.85], n: 10, step: 0.05, radial: terry }), flapChain('coatFL'), undefined, { shade: sh, detail: 0.9 });
+  P.add('matte', dark(color, 0.97), loft(front.map((l) => ({ ...l, rx: l.rx - 0.004, rz: l.rz - 0.004 })), { arc: [-0.8, 0.85], n: 10, step: 0.05, radial: terry }), flapChain('coatFR'), undefined, { shade: sh, detail: 0.9 });
+  // The rolled top edge, and the tucked end at his left hip.
+  P.add('matte', color, loft(levelsDown(top + 0.012, top - 0.018, 0.01, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.026, rz: rz + 0.03 }; }), { n: 28, step: 0, radial: terry }), bone('pelvis'), undefined, { shade: sh, detail: 0.9 });
+  const tz = Tt(1.0)[1];
+  P.add('matte', dark(color, 0.95), boxGeo([0.06, 0.12, 0.012], [0.12, 0.99, tz + 0.035], [-0.05, 0.6, 0.1], 0.005), bone('pelvis'), undefined, { shade: sh, detail: 0.9 });
+}
+
+/** A small towel over one shoulder (bathers): a strip lying over the shoulder, hanging down the chest and the back. */
+function shoulderTowel(P: HumanParts, B: BodyOut, side: 'L' | 'R', color: number): void {
+  const s = side === 'L' ? 1 : -1;
+  const x = s * 0.115;
+  const top = shoulderTop(B, x, 1.0) + 0.008;
+  const zf = onTorso(B, x, 1.3, 0.012);
+  const zb = -onTorso(B, x, 1.3, 0.012);
+  const pts: V3[] = [[x, 1.1, onTorso(B, x, 1.1, 0.014)], [x, 1.32, zf + 0.004], [x, top - 0.02, 0.06], [x, top, 0], [x, top - 0.02, -0.06], [x, 1.3, zb - 0.004], [x, 1.14, -onTorso(B, x, 1.14, 0.014)]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i] as V3;
+    const b = pts[i + 1] as V3;
+    const c = mid(a, b);
+    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const len = d.length();
+    const rx = Math.atan2(d.z, d.y);
+    P.add('matte', color, boxGeo([0.1, len + 0.012, 0.012], c, [rx, 0, 0], 0.005), bone(c[1] > 1.2 ? 'chest' : 'spine'), undefined, { detail: 0.9, shade: dirt(0.3, 0.05) });
+  }
+}
+
+function priest(P: HumanParts, v: HumanVariant): void {
+  const white = 0xc2bfb6;
+  const blue = 0x7590b8;
+  const blueDark = 0x6680a6;
+  const skin = 0xc99a76;
+  const B = body(P, {
+    trouser: blue,
+    hemY: 0.13,
+    legRows: [
+      [0.99, 0.11, 0.112],
+      [0.9, 0.13, 0.13],
+      [0.75, 0.13, 0.13],
+      [0.55, 0.125, 0.125],
+      [0.35, 0.12, 0.12],
+      [0.2, 0.115, 0.115],
+      [0.13, 0.112, 0.112],
+    ],
+    shirt: white,
+    sleeve: white,
+    sleeveEnd: 0.92,
+    sleeveLoose: 1.3,
+    skin,
+    sock: white,
+    build: { sh: 0.92, chest: 0.9, waist: 0.9, hip: 0.95, neck: 0.9, arm: 0.88 },
+    head: { jaw: 0.92, chin: 0.004, brow: 1.0, nose: 1.08, cheek: 0.95, lips: 0.85, ear: 1.05, hollow: 0.5, neck: 0.9 },
+    curl: { L: 0.55, R: 0.9 },
+    shirtShade: dirt(0.6, 0.08, { color: 0xc8c2b0, amount: 0.25, scale: 11 }),
+    shirtDetail: 1.2,
+    trouserShade: dirt(0.5, 0.1),
+    trouserDetail: 1.2,
+  });
+  const Tt = B.torso;
+  // White tabi on wooden geta (a plank on two teeth, a dark thong).
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1;
+    const cx = s * BODY.hipHalf;
+    const fb = bone(side === 'L' ? 'footL' : 'footR');
+    const sp: ShoeSpec = { len: 0.265, halfW: 0.042, sole: 0.04, collar: 0.05, upper: white, soleColor: 0x6a4a28, group: 'matte', noSole: true };
+    shoe(P, side, sp);
+    P.add('matte', 0x8a6a40, boxGeo([0.1, 0.016, 0.27], [cx, 0.032, 0.063], Z0, 0.005), fb, 'shoe', { detail: 0.8 });
+    P.add('matte', 0x5a3e22, boxGeo([0.1, 0.026, 0.03], [cx, 0.013, -0.012], Z0, 0.006), fb, undefined, { detail: 0.8 });
+    P.add('matte', 0x5a3e22, boxGeo([0.1, 0.026, 0.03], [cx, 0.013, 0.155], Z0, 0.006), fb, undefined, { detail: 0.8 });
+    // The tabi's split toe, and the thong.
+    P.add('matte', 0xcfcdc6, boxGeo([0.004, 0.022, 0.03], [cx - s * 0.012, shoeTop(sp, 0.92) - 0.012, shoeZ(sp, 0.92)], Z0, 0.0015), fb, undefined, { detail: 0 });
+    P.add('matte', 0x23202a, boxGeo([0.1, 0.008, 0.02], [cx, shoeTop(sp, 0.44) + 0.0015, shoeZ(sp, 0.44)], [0.12, 0, 0], 0.003), fb, undefined, { detail: 0.6 });
+  }
+  // Hakama: four pleated panels from the waist to just over the ankles (they swing with the legs), the ties round the waist with a
+  // flat bow at the front, and the stiff back board.
+  const lv: LoftLevel[] = [
+    { y: 1.07, rx: Tt(1.07)[0] + 0.016, rz: Tt(1.07)[1] + 0.02 },
+    { y: 0.95, rx: 0.2, rz: 0.15 },
+    { y: 0.75, rx: 0.226, rz: 0.168 },
+    { y: 0.5, rx: 0.245, rz: 0.182 },
+    { y: 0.3, rx: 0.256, rz: 0.19 },
+    { y: 0.16, rx: 0.262, rz: 0.194 },
+  ];
+  const pleats = dirt(0.6, 0.1);
+  const pleat = (arc: [number, number], flap: 'coatFL' | 'coatFR' | 'coatBL' | 'coatBR', c: number, phase: number, grow: number): void => {
+    const fixed = lv.map((l) => ({ ...l, rx: l.rx + grow, rz: l.rz + grow }));
+    P.add('matte', c, loft(fixed, { arc, n: 15, step: 0.065, radial: (a, t) => 1 + (0.012 + 0.03 * smooth(t)) * Math.abs(Math.sin(a * 6 + phase)) }), longFlapChain(flap), undefined, { shade: pleats, detail: 1.2, crease: true });
+  };
+  pleat([0.02, 1.62], 'coatFL', blue, 0, 0.002);
+  pleat([-1.64, 1.62], 'coatFR', blue, 0.7, 0);
+  pleat([1.5, 1.68], 'coatBL', blueDark, 0.3, 0.003);
+  pleat([-3.18, 1.68], 'coatBR', blueDark, 1.1, 0.005);
+  P.add('matte', blue, loft(levelsDown(1.1, 1.045, 0.014, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.022, rz: rz + 0.026 }; }), { n: 28, step: 0 }), bone('spine'), undefined, { detail: 1.2 });
+  const kz = Tt(1.075)[1] + 0.034;
+  P.add('matte', blueDark, boxGeo([0.1, 0.03, 0.016], [0, 1.072, kz], [0, 0, 0], 0.006), bone('spine'), undefined, { detail: 1.2 });
+  P.add('matte', blueDark, boxGeo([0.022, 0.08, 0.014], [-0.012, 1.04, kz + 0.002], [0.1, 0, 0.25], 0.005), bone('spine'), undefined, { detail: 1.2 });
+  P.add('matte', blueDark, boxGeo([0.022, 0.08, 0.014], [0.014, 1.04, kz + 0.002], [0.1, 0, -0.25], 0.005), bone('spine'), undefined, { detail: 1.2 });
+  P.add('matte', blueDark, boxGeo([0.16, 0.09, 0.016], [0, 1.08, -(Tt(1.08)[1] + 0.03)], [0.12, 0, 0], 0.008), bone('spine'), undefined, { detail: 1 });
+  // Hakui: the crossed white collar and the deep sleeves.
+  crossCollar(P, B, white, 0xf4f2ec, { y1: 1.1 });
+  for (const side of ['L', 'R'] as const) wideSleeve(P, B, side, white, 1.24, 0.93, 0.07, dirt(0.5, 0.06));
+  // Hair tied back under the eboshi: black, short at the sides; the tall black lacquered eboshi, a white chin cord.
+  hair(P, { color: 0x15110f, crown: 0.0, volume: -0.002, front: 1.64, sideburn: 1.575, ear: 1.6, nape: 1.55, grow: 0.004, n: 24 });
+  const hd = bone('head');
+  P.add('matte', 0x121214, loft([
+    { y: 1.62, rx: 0.098, rz: 0.112, cz: -0.008 },
+    { y: 1.68, rx: 0.094, rz: 0.11, cz: -0.012 },
+    { y: 1.76, rx: 0.08, rz: 0.1, cz: -0.022 },
+    { y: 1.83, rx: 0.06, rz: 0.086, cz: -0.036 },
+    { y: 1.87, rx: 0.036, rz: 0.06, cz: -0.046 },
+  ], { n: 22, step: 0.02, capBottom: true, domeTop: 0.012, domeN: 3, radial: (a, t) => 1 + 0.025 * t * Math.sin(a * 2 + 1.2) }), hd, undefined, { detail: 0.2 });
+  for (const sd of [1, -1]) P.add('matte', 0xe6e2d6, cylBetween([sd * 0.088, 1.625, 0.02], [sd * 0.062, 1.485, 0.045], 0.0025, 0.0025, 5), hd, undefined, { detail: 0 });
+  if (v.holdR?.item) addHeldItem(P, v.holdR.item, 'R', v.holdR.pose);
+}
+
+function oldCook(P: HumanParts, v: HumanVariant): void {
+  const samue = 0x34343a;
+  const apronC = 0xc9bfa6;
+  const skin = 0xb98a66;
+  const B = body(P, {
+    trouser: 0x1a1a1e,
+    hemY: 0.17,
+    legScale: 1.14,
+    hem: [0.086, 0.092],
+    shirt: samue,
+    sleeve: samue,
+    sleeveEnd: 1.13,
+    sleeveLoose: 1.2,
+    skin,
+    sock: 0x1c1c20,
+    build: { sh: 1.12, chest: 1.18, belly: 1.25, waist: 1.25, hip: 1.12, neck: 1.25, arm: 1.32 },
+    head: { jaw: 1.16, chin: -0.003, brow: 1.22, nose: 1.15, cheek: 1.12, lips: 1.0, ear: 1.15, hollow: 0.4, neck: 1.05 },
+    curl: { L: 0.75, R: 0.85 },
+    shirtShade: dirt(1.2, 0.14),
+    shirtDetail: 1.3,
+    trouserShade: dirt(0.6, 0.15),
+  });
+  const Tt = B.torso;
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1;
+    const cx = s * BODY.hipHalf;
+    const fb = bone(side === 'L' ? 'footL' : 'footR');
+    // Old white kitchen clogs, scuffed.
+    const sp: ShoeSpec = { len: 0.28, halfW: 0.05, sole: 0.034, collar: 0.045, upper: 0xd8d4c8, soleColor: 0xb4b0a4, group: 'matte', toe: 1.4, scuff: 0.4 };
+    shoe(P, side, sp);
+    P.add('matte', 0xcac6ba, loft([{ y: 0.078, rx: 0.052, rz: 0.04, cx, cz: -0.04 }, { y: 0.05, rx: 0.054, rz: 0.04, cx, cz: -0.04 }], { n: 16, step: 0, arc: [Math.PI * 0.55, Math.PI * 0.9] }), fb);
+    legCuff(P, side, 0.19, 0.086, 0.092, 0x26262c, 0.04, 0.01);
+    rolledCuff(P, side, 1.125, 0x4a4a52, B, 1.2, 0.055);
+  }
+  // Samue: the crossed dark collar over a white undershirt, a tie at the side.
+  crossCollar(P, B, samue, 0xd8d4c8, { y1: 1.12, w: 0.038, open: 0.07 });
+  P.add('matte', samue, loft([{ y: 1.08, rx: Tt(1.08)[0] + 0.008, rz: Tt(1.08)[1] + 0.008 }, { y: 0.98, rx: 0.19, rz: 0.13 }, { y: 0.9, rx: 0.205, rz: 0.135 }], { n: 26, step: 0.02, capBottom: true }), bone('pelvis'), undefined, { crease: true, detail: 1.3 });
+  // The long apron: from the chest to below the knee in two halves, heavily stained, a cord round the neck and the waist ties.
+  const apron: LoftLevel[] = [
+    { y: 1.3, rx: Tt(1.3)[0] + 0.018, rz: Tt(1.3)[1] + 0.02 },
+    { y: 1.2, rx: Tt(1.2)[0] + 0.018, rz: Tt(1.2)[1] + 0.02 },
+    { y: 1.05, rx: Tt(1.05)[0] + 0.016, rz: Tt(1.05)[1] + 0.022 },
+    { y: 0.9, rx: 0.215, rz: 0.17 },
+    { y: 0.62, rx: 0.222, rz: 0.178 },
+    { y: 0.4, rx: 0.226, rz: 0.182 },
+  ];
+  const old = dirt(1.1, 0.2, { color: 0x9a7a4a, amount: 0.32, scale: 8, seed: 31 });
+  panel(P, apronC, apron, [-0.25, 1.1], flapChain('coatFL', true), 0.014, 9, 0, 14, 0.003, old, 1.3);
+  panel(P, apronC, apron, [-0.85, 1.1], flapChain('coatFR', true), 0.014, 9, 1.3, 14, 0, old, 1.3);
+  P.add('matte', apronC, loft(levelsDown(1.1, 1.06, 0.01, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.026, rz: rz + 0.03 }; }), { n: 28, step: 0 }), bone('spine'), undefined, { detail: 1.4, shade: old });
+  for (const sd of [1, -1]) strap(P, dark(apronC, 0.85), [sd * 0.085, 1.45, onTorso(B, sd * 0.085, 1.45, 0.012)], [sd * 0.14, 1.31, onTorso(B, sd * 0.14, 1.31, 0.02)], 0.012, 0.004, bone('chest'));
+  const kz = -(Tt(1.08)[1] + 0.03);
+  P.add('matte', apronC, ballGeo([0.022, 0.017, 0.015], [0.02, 1.08, kz], 10), bone('spine'), undefined, { shade: old });
+  P.add('matte', apronC, ballGeo([0.011, 0.08, 0.006], [0.03, 0.99, kz - 0.004], 8, [-0.1, 0, 0.15]), bone('pelvis'), undefined, { shade: old });
+  // A grey towel tucked in at his left hip on the towel bone (the wipe idle takes it).
+  P.add('matte', 0x8a8580, ballGeo([0.045, 0.1, 0.01], [0.17, 0.92, 0.12], 12, [0.05, 0.1, 0.12]), bone('towel'), undefined, { detail: 1.4, shade: dirt(1.0, 0.25) });
+  // Grey hair, the twisted white headband knotted at his right temple with two short tails.
+  hair(P, { color: 0x8e8a84, crown: 0.012, volume: 0.004, front: 1.634, sideburn: 1.585, ear: 1.6, nape: 1.55, ridge: 0.03, ridges: 13, grow: 0.005, n: 28 });
+  band(P, 0xece8dc, 1.628, 0.03, 0.013);
+  P.add('matte', 0xece8dc, loft([{ y: 1.643, rx: 0.11, rz: 0.125 }, { y: 1.628, rx: 0.115, rz: 0.13 }, { y: 1.613, rx: 0.11, rz: 0.125 }], { n: 30, step: 0, radial: (a) => 1 + 0.035 * Math.sin(a * 14) }), bone('head'), undefined, { detail: 0.6 });
+  P.add('matte', 0xece8dc, ballGeo([0.017, 0.015, 0.015], [-0.098, 1.628, 0.035], 10), bone('head'));
+  P.add('matte', 0xe2ded2, ballGeo([0.008, 0.035, 0.006], [-0.11, 1.6, 0.05], 8, [0.2, 0.2, 0.5]), bone('head'));
+  P.add('matte', 0xe2ded2, ballGeo([0.008, 0.03, 0.006], [-0.106, 1.6, 0.02], 8, [-0.2, 0.3, 0.3]), bone('head'));
+  if (v.holdR?.item) addHeldItem(P, v.holdR.item, 'R', v.holdR.pose);
+  if (v.holdL?.item) addHeldItem(P, v.holdL.item, 'L', v.holdL.pose);
+}
+
+function dogcatcher(P: HumanParts, v: HumanVariant): void {
+  const olive = 0x4c5234;
+  const oliveDark = 0x3e4329;
+  const leather = 0x141414;
+  const skin = 0xb28462;
+  const B = body(P, {
+    trouser: olive,
+    hemY: 0.42,
+    legRows: [
+      [0.99, 0.092, 0.1],
+      [0.92, 0.112, 0.118],
+      [0.8, 0.116, 0.12],
+      [0.66, 0.1, 0.106],
+      [0.52, 0.084, 0.092],
+      [0.42, 0.074, 0.08],
+    ],
+    shirt: olive,
+    sleeve: olive,
+    sleeveEnd: 0.88,
+    sleeveLoose: 1.1,
+    skin,
+    glove: leather,
+    ankle: false,
+    build: { sh: 1.04, chest: 0.94, belly: 0.0, waist: 0.88, hip: 0.92, neck: 0.95, arm: 0.95 },
+    head: { jaw: 0.94, chin: 0.004, brow: 1.15, nose: 1.15, cheek: 1.05, lips: 0.85, ear: 1.1, hollow: 1.0, neck: 0.95 },
+    curl: { L: 0.6, R: 0.92 },
+    shirtShade: dirt(1.1, 0.12),
+    shirtDetail: 1.25,
+    trouserShade: dirt(0.9, 0.14),
+    trouserDetail: 1.2,
+  });
+  const Tt = B.torso;
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1;
+    const cx = s * BODY.hipHalf;
+    // Tall black leather boots to under the knee, the breeches bloused over their tops.
+    const sp: ShoeSpec = { len: 0.285, halfW: 0.048, sole: 0.026, collar: 0.08, upper: 0x161616, soleColor: 0x0c0c0c, group: 'gloss', soleGroup: 'matte', scuff: 0.25 };
+    shoe(P, side, sp);
+    soleBand(P, side, sp, 0x0e0e0e, 0.014, 0.022, 'matte');
+    P.add('gloss', 0x181818, loft([{ y: 0.46, rx: 0.068, rz: 0.074, cx }, { y: 0.36, rx: 0.06, rz: 0.066, cx }, { y: 0.24, rx: 0.052, rz: 0.06, cx }, { y: 0.13, rx: 0.048, rz: 0.058, cx }, { y: 0.09, rx: 0.046, rz: 0.058, cx }], { n: 18, step: 0.04, capTop: true }), legChain(side), undefined, { detail: 0 });
+    legCuff(P, side, 0.45, 0.076, 0.082, oliveDark, 0.05, 0.014);
+    gloveCuff(P, B, side, leather, 1.12);
+  }
+  // Uniform jacket to the hip with a belt and buckle, a pouch, four buttons, two chest pockets, a stand collar with patches.
+  P.add('matte', olive, loft([{ y: 1.06, rx: Tt(1.06)[0] + 0.006, rz: Tt(1.06)[1] + 0.006 }, { y: 0.98, rx: 0.176, rz: 0.114 }, { y: 0.9, rx: 0.19, rz: 0.124 }, { y: 0.84, rx: 0.194, rz: 0.13 }], { n: 28, step: 0.02, capBottom: true }), bone('pelvis'), undefined, { crease: true, detail: 1.25 });
+  P.add('gloss', 0x2a1e14, loft(levelsDown(1.06, 1.0, 0.012, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.016, rz: rz + 0.018 }; }), { n: 28, step: 0 }), bone('pelvis'), undefined, { detail: 0 });
+  P.add('gloss', 0x9a8a5a, boxGeo([0.04, 0.034, 0.008], [0, 1.03, Tt(1.03)[1] + 0.022], Z0, 0.004), bone('pelvis'), undefined, { detail: 0 });
+  P.add('gloss', 0x2a1e14, boxGeo([0.07, 0.08, 0.035], [0.15, 0.98, 0.07], [0, 0.5, 0], 0.01), bone('pelvis'), undefined, { detail: 0.4 });
+  buttons(P, B, 0x8a7a4a, 0, [1.36, 1.27, 1.18, 1.09], 0.0068);
+  for (const sd of [1, -1]) {
+    const px = sd * 0.09;
+    patchPocket(P, B, oliveDark, px, 1.27, 0.066, 0.064, 0.026);
+    button(P, 0x8a7a4a, [px, 1.292, onTorso(B, px, 1.292, 0.01)], bone('chest'), 0.0052);
+  }
+  P.add('matte', oliveDark, loft([{ y: 1.43, rx: 0.098, rz: 0.088, cz: -0.01 }, { y: 1.48, rx: 0.084, rz: 0.08, cz: -0.012 }, { y: 1.5, rx: 0.08, rz: 0.077, cz: -0.012 }], { arc: [0.25, Math.PI * 2 - 0.5], n: 24, step: 0.01 }), bone('chest'), undefined, { detail: 1.2 });
+  // Short hair under a peaked cap (olive crown, dark band, a black peak, a dull badge).
+  hair(P, { color: 0x14110e, crown: 0.0, volume: -0.002, front: 1.64, sideburn: 1.57, ear: 1.6, nape: 1.545, grow: 0.004, n: 24 });
+  P.add('matte', olive, loft([{ y: 1.628, rx: 0.099, rz: 0.113 }, { y: 1.648, rx: 0.1, rz: 0.114 }, { y: 1.668, rx: 0.106, rz: 0.12 }, { y: 1.684, rx: 0.112, rz: 0.128 }, { y: 1.69, rx: 0.113, rz: 0.129 }], { n: 32, step: 0.008, capBottom: true, domeTop: 0.006 }), bone('head'), undefined, { detail: 1.1 });
+  P.add('matte', 0x22241a, loft([{ y: 1.66, rx: 0.1, rz: 0.115 }, { y: 1.645, rx: 0.1, rz: 0.115 }, { y: 1.63, rx: 0.099, rz: 0.113 }], { n: 32, step: 0 }), bone('head'));
+  P.add('gloss', 0x0d0d0e, ballGeo([0.058, 0.0026, 0.042], [0, 1.632, 0.14], 14, [0.18, 0, 0]), bone('head'), undefined, { detail: 0 });
+  P.add('gloss', 0x9a8a5a, ballGeo([0.012, 0.012, 0.005], [0, 1.664, 0.1215], 10, [-0.12, 0, 0]), bone('head'), undefined, { detail: 0 });
+  if (v.holdR?.item) addHeldItem(P, v.holdR.item, 'R', v.holdR.pose);
+  if (v.holdL?.item) addHeldItem(P, v.holdL.item, 'L', v.holdL.pose);
+}
+
+function attendant(P: HumanParts, v: HumanVariant): void {
+  const green = 0x6f8a58;
+  const greenDark = 0x5c744a;
+  const apronC = 0xd4d2c8;
+  const skin = 0xe0b494;
+  const B = body(P, {
+    trouser: greenDark,
+    hemY: 0.3,
+    legRows: [
+      [0.99, 0.1, 0.108],
+      [0.9, 0.118, 0.122],
+      [0.75, 0.112, 0.116],
+      [0.55, 0.098, 0.102],
+      [0.4, 0.088, 0.09],
+      [0.3, 0.078, 0.082],
+    ],
+    shirt: green,
+    sleeve: green,
+    sleeveEnd: 1.06,
+    sleeveLoose: 1.28,
+    skin,
+    ankle: false,
+    build: { sh: 0.84, chest: 0.92, belly: 0.0, waist: 0.8, hip: 1.02, neck: 0.78, arm: 0.78 },
+    head: { jaw: 0.84, chin: 0.004, brow: 0.82, nose: 0.86, cheek: 0.98, lips: 1.05, ear: 0.92, hollow: 0, neck: 0.8 },
+    curl: { L: 0.55, R: 0.9 },
+    shirtShade: dirt(0.9, 0.1),
+    shirtDetail: 1.2,
+    trouserShade: dirt(0.7, 0.12),
+  });
+  const Tt = B.torso;
+  for (const side of ['L', 'R'] as const) {
+    const s = side === 'L' ? 1 : -1;
+    const cx = s * BODY.hipHalf;
+    // Short white rubber boots for the wet tiles, the monpe gathered into their tops.
+    const sp: ShoeSpec = { len: 0.26, halfW: 0.044, sole: 0.024, collar: 0.08, upper: 0xe6e8e6, soleColor: 0x9a9c9a, group: 'gloss', soleGroup: 'matte', scuff: 0.12 };
+    shoe(P, side, sp);
+    P.add('gloss', 0xe2e4e2, loft([{ y: 0.33, rx: 0.07, rz: 0.075, cx }, { y: 0.24, rx: 0.06, rz: 0.066, cx }, { y: 0.15, rx: 0.05, rz: 0.06, cx }, { y: 0.09, rx: 0.046, rz: 0.058, cx }], { n: 18, step: 0.04, capTop: true }), legChain(side), undefined, { detail: 0 });
+    P.add('gloss', 0xd2d4d2, loft([{ y: 0.336, rx: 0.07, rz: 0.075, cx }, { y: 0.333, rx: 0.075, rz: 0.08, cx }, { y: 0.318, rx: 0.075, rz: 0.08, cx }, { y: 0.312, rx: 0.071, rz: 0.076, cx }], { n: 20, step: 0 }), legChain(side), undefined, { detail: 0 });
+    legCuff(P, side, 0.33, 0.078, 0.082, greenDark, 0.05, 0.014);
+    // Sleeves held back to the forearm by a cord (tasuki), a white cuff.
+    rolledCuff(P, side, 1.06, 0xd6d8c8, B, 1.28, 0.045);
+  }
+  // Kimono top: the crossed collar, the jacket skirt to the hip.
+  crossCollar(P, B, green, 0xf2f0e8, { y1: 1.16, w: 0.034, open: 0.064 });
+  P.add('matte', green, loft([{ y: 1.06, rx: Tt(1.06)[0] + 0.008, rz: Tt(1.06)[1] + 0.008 }, { y: 0.96, rx: 0.18, rz: 0.12 }, { y: 0.86, rx: 0.2, rz: 0.13 }], { n: 26, step: 0.02, capBottom: true }), bone('pelvis'), undefined, { crease: true, detail: 1.2 });
+  // White apron from the chest to the knee (a bib on a neck strap), the waist ties and a bow at the back.
+  const apron: LoftLevel[] = [
+    { y: 1.34, rx: Tt(1.34)[0] + 0.008, rz: Tt(1.34)[1] + 0.012 },
+    { y: 1.2, rx: Tt(1.2)[0] + 0.01, rz: Tt(1.2)[1] + 0.014 },
+    { y: 1.06, rx: Tt(1.06)[0] + 0.016, rz: Tt(1.06)[1] + 0.02 },
+    { y: 0.9, rx: 0.212, rz: 0.15 },
+    { y: 0.7, rx: 0.218, rz: 0.156 },
+    { y: 0.52, rx: 0.222, rz: 0.16 },
+  ];
+  const wet = dirt(0.6, 0.1, { color: 0xb8b8a8, amount: 0.25, scale: 10, seed: 5 });
+  panel(P, apronC, apron, [-0.2, 0.95], flapChain('coatFL', true), 0.012, 8, 0, 14, 0.003, wet, 1.2);
+  panel(P, apronC, apron, [-0.75, 0.95], flapChain('coatFR', true), 0.012, 8, 1.1, 14, 0, wet, 1.2);
+  P.add('matte', apronC, loft(levelsDown(1.11, 1.075, 0.01, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.024, rz: rz + 0.028 }; }), { n: 28, step: 0 }), bone('spine'), undefined, { detail: 1.2 });
+  for (const sd of [1, -1]) strap(P, apronC, [sd * 0.07, 1.46, onTorso(B, sd * 0.07, 1.46, 0.006)], [sd * 0.12, 1.33, onTorso(B, sd * 0.12, 1.33, 0.014)], 0.012, 0.004, bone('chest'));
+  const kz = -(Tt(1.09)[1] + 0.03);
+  P.add('matte', apronC, ballGeo([0.03, 0.02, 0.014], [0, 1.09, kz], 10), bone('spine'));
+  for (const sd of [1, -1]) P.add('matte', apronC, ballGeo([0.012, 0.07, 0.006], [sd * 0.025, 1.02, kz - 0.004], 8, [-0.1, 0, sd * 0.25]), bone('pelvis'));
+  // Hair: dark, drawn back into a bun with a pin.
+  hair(P, { color: 0x1a1513, crown: 0.02, volume: 0.008, front: 1.638, sideburn: 1.6, ear: 1.6, nape: 1.53, ridge: 0.02, ridges: 16, grow: 0.006 });
+  P.add('matte', 0x1a1513, ballGeo([0.042, 0.04, 0.036], [0, 1.66, -0.12], 14), bone('head'), undefined, { detail: 0.4 });
+  P.add('gloss', 0x8a3a2a, cylBetween([-0.05, 1.672, -0.125], [0.055, 1.69, -0.118], 0.0028, 0.0028, 6), bone('head'), undefined, { detail: 0 });
+  if (v.holdR?.item) addHeldItem(P, v.holdR.item, 'R', v.holdR.pose);
+}
+
+function bather(P: HumanParts, v: HumanVariant): void {
+  const skin = 0xe2a68e;
+  const towel = 0xc0bcb0;
+  const B = body(P, {
+    trouser: skin,
+    hemY: 0.1,
+    legScale: 1.12,
+    shirt: skin,
+    sleeve: skin,
+    sleeveEnd: 0.88,
+    sleeveLoose: 1.0,
+    skin,
+    cloth: false,
+    build: { sh: 1.08, chest: 1.18, belly: 1.6, waist: 1.42, hip: 1.18, neck: 1.25, arm: 1.2 },
+    head: { jaw: 1.18, chin: -0.004, brow: 1.0, nose: 1.1, cheek: 1.25, lips: 1.05, ear: 1.15, hollow: 0, neck: 1.15 },
+    curl: { L: 0.6, R: 0.5 },
+    shirtShade: dirt(0.25, 0.06, { color: 0xd88870, amount: 0.25, scale: 6, seed: 2 }),
+    shirtDetail: 0.4,
+    trouserShade: dirt(0.2, 0.05),
+    trouserDetail: 0.35,
+  });
+  bathSlippers(P, skin, 0x2e5aa8);
+  towelWrap(P, B, towel, 0.5, 1.12);
+  shoulderTowel(P, B, 'R', 0xcfccc2);
+  // Bald on top, a fringe of grey round the sides and the back.
+  const hd = bone('head');
+  P.add('matte', 0x8a847c, loft([1.62, 1.6, 1.58, 1.56, 1.545].map((y) => ({ ...skullLevel(y, 0.004), rx: skullLevel(y).rx + 0.004 })), { arc: [Math.PI * 0.42, Math.PI * 1.16], n: 22, step: 0, radial: (a) => 1 + 0.012 * Math.sin(a * 19) }), hd, undefined, { detail: 0.6 });
+  if (v.holdL?.item) addHeldItem(P, v.holdL.item, 'L', v.holdL.pose);
+}
+
+function moriBath(P: HumanParts, v: HumanVariant): void {
+  const skin = 0xc89a7c;
+  const B = body(P, {
+    trouser: skin,
+    hemY: 0.1,
+    shirt: skin,
+    sleeve: skin,
+    sleeveEnd: 0.88,
+    sleeveLoose: 1.0,
+    skin,
+    cloth: false,
+    build: { sh: 0.94, chest: 0.92, belly: 0.3, waist: 0.9, hip: 0.92, neck: 0.9, arm: 0.86 },
+    head: { jaw: 0.96, chin: -0.002, brow: 1.0, nose: 1.12, cheek: 0.92, lips: 0.88, ear: 1.05, hollow: 1, neck: 0.95 },
+    curl: { L: 0.4, R: 0.4 },
+    shirtShade: dirt(0.25, 0.06, { color: 0xb07a60, amount: 0.2, scale: 6, seed: 3 }),
+    shirtDetail: 0.4,
+    trouserShade: dirt(0.2, 0.05),
+    trouserDetail: 0.35,
+  });
+  bathSlippers(P, skin, 0x6a4a2e);
+  // The sento's thin blue checked towel round his waist, a white one over his left shoulder.
+  towelWrap(P, B, 0xb8c2ce, 0.52);
+  shoulderTowel(P, B, 'L', 0xcfccc2);
+  hair(P, { color: 0x6c6a68, crown: 0.018, volume: 0.004, front: 1.632, sideburn: 1.578, ear: 1.598, nape: 1.56, ridge: 0.04, ridges: 11, grow: 0.004 });
+  void v;
+}
+
 const OUTFITS: Record<HumanVariantId, (P: HumanParts, v: HumanVariant) => void> = {
   night_cook: nightCook,
   officer,
@@ -1353,6 +1816,12 @@ const OUTFITS: Record<HumanVariantId, (P: HumanParts, v: HumanVariant) => void> 
   customer,
   exterminator,
   maintenance_worker: maintenanceWorker,
+  priest,
+  old_cook: oldCook,
+  dogcatcher,
+  attendant,
+  bather,
+  mori_bath: moriBath,
 };
 
 /** Posture and head size per variant: the cook stocky, Mori hunched over his notebook, the shopkeeper stooped. */
@@ -1368,6 +1837,12 @@ const FINISH: Record<HumanVariantId, FinishOpts> = {
   customer: { headScale: 1.18, stoop: 0.015, headPitch: 0.02 },
   exterminator: { headScale: 1.16, stoop: 0.012 },
   maintenance_worker: { headScale: 1.17, stoop: 0.02, headPitch: 0.03 },
+  priest: { headScale: 1.16, stoop: 0.0 },
+  old_cook: { headScale: 1.22, stoop: 0.03, headPitch: 0.05 },
+  dogcatcher: { headScale: 1.17, stoop: 0.01, headPitch: 0.03 },
+  attendant: { headScale: 1.14, stoop: 0.0 },
+  bather: { headScale: 1.22, stoop: 0.01 },
+  mori_bath: { headScale: 1.18, stoop: 0.03, headPitch: 0.12 },
 };
 
 const cache = new Map<string, FinishedHuman>();

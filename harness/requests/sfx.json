@@ -4391,6 +4391,32 @@
       ],
       "priority": 2,
       "created": "2026-10-21T19:25:42.430Z"
+    },
+    {
+      "id": "sfx_broom_sweep_gravel",
+      "desc": "a bamboo twig broom sweeping fine shrine gravel, one stroke, a dry rustling scrape, small, close, quiet night",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P4-014"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T23:48:14.734Z"
+    },
+    {
+      "id": "sfx_deck_brush_scrub",
+      "desc": "a stiff deck brush scrubbing wet bathhouse tiles, one stroke, wet bristle scrape with a little water, close, tiled room echo",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P4-015"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T23:48:14.771Z"
     }
   ]
 }

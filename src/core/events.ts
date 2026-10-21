@@ -4,7 +4,7 @@ import type { MissionResults } from '../missions/runtime/results';
 export type Vec3Tuple = [number, number, number];
 
 /** What made a noise. The AI (P2) picks reactions by kind. */
-export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough' | 'scuffle';
+export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough' | 'scuffle' | 'shout';
 
 /** Typed event bus. Add new event names to GameEvents; payload types are checked at emit and on. */
 export interface GameEvents {
@@ -191,7 +191,13 @@ export interface GameEvents {
    * `yaw`) and sprays a puff over it (`puff`, the gas cloud's id or null), or sprays at a rat he sees (`kind` spray); the
    * maintenance worker looks up at a lamp (`kind` lamp, `at` the lamp). `start` and `end` frame each job.
    */
-  'ai:work': { id: string; kind: 'bait' | 'lamp' | 'spray'; phase: 'start' | 'place' | 'puff' | 'end'; pos: Vec3Tuple; at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number };
+  /**
+   * P4-015: a sleeper (`actors/ai/sleeper.ts`): `stir` (a noise half woke him, `by` its kind, `dist` m), `calm` (back to deep sleep),
+   * `wake` (`by` the noise or `staged`), `shout` (he saw the rat at `at`; `called` is the human sent to the spot), `doze` (asleep
+   * again). `wake` is his wake meter after it.
+   */
+  'ai:sleeper': { id: string; phase: 'stir' | 'calm' | 'wake' | 'shout' | 'doze'; wake: number; pos: Vec3Tuple; by?: string; dist?: number; at?: Vec3Tuple; called?: string };
+  'ai:work': { id: string; kind: 'bait' | 'lamp' | 'spray' | 'sweep'; phase: 'start' | 'place' | 'puff' | 'end'; pos: Vec3Tuple; at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number };
   'ai:sweep': { id: string; phase: 'called' | 'sweep' | 'done' | 'abort'; pos: Vec3Tuple; at?: Vec3Tuple; how?: 'heard' | 'seen' };
   /**
    * P3-009: steel balls (`world/balls`): a ball box spilled (`spill`: `count` balls from `pos`, poured toward `dir`, `how` it

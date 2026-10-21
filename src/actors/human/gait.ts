@@ -13,10 +13,10 @@ import { COAT_KNEE_Y } from './skeleton';
  *  - hipsY is the hip joint height minus its standing height (negative is lower).
  * Legs are solved with two bone IK in the sagittal plane, so a planted foot stays planted exactly.
  */
-export type HumanState = 'idle' | 'walk' | 'run' | 'turn' | 'look' | 'peer' | 'stomp' | 'reach' | 'sit' | 'ride' | 'spray' | 'kneel' | 'lamp';
+export type HumanState = 'idle' | 'walk' | 'run' | 'turn' | 'look' | 'peer' | 'stomp' | 'reach' | 'sit' | 'ride' | 'spray' | 'kneel' | 'lamp' | 'sweep' | 'doze';
 
 /** P3-012: `spray` (a sprayer's wand at the floor), `kneel` (down on one knee to lay something on the floor), `lamp` (looking up at a lamp overhead). */
-export const HUMAN_STATES: readonly HumanState[] = ['idle', 'walk', 'run', 'turn', 'look', 'peer', 'stomp', 'reach', 'sit', 'ride', 'spray', 'kneel', 'lamp'];
+export const HUMAN_STATES: readonly HumanState[] = ['idle', 'walk', 'run', 'turn', 'look', 'peer', 'stomp', 'reach', 'sit', 'ride', 'spray', 'kneel', 'lamp', 'sweep', 'doze'];
 
 export const POSE_KEYS = [
   'hipsX', 'hipsY', 'hipsZ',
@@ -647,6 +647,43 @@ export function solveLamp(p: HumanPose, amount: number, t: number, st: HumanStyl
   return p;
 }
 
+/**
+ * P4-014: sweeping with a long broom or scrubbing with a deck brush (the priest on the gravel, the sento attendant on the tiles):
+ * feet apart, knees soft, the body bent over the work and the eyes on the floor ahead; the tool in the right hand swings across in
+ * front of him (`SWEEP.rate` strokes a second) as the chest turns with it, the right arm hanging so the shaft stays near upright. The
+ * left hand is put on the shaft by the animator (`toolGrip.ts`), so the stroke reads two handed. `amount` 0 standing, 1 sweeping.
+ */
+export const SWEEP = { rate: 0.8, yaw: 0.2, ab: 0.1, inward: 0.2, lean: 0.24, hipsDown: 0.035, head: 0.36 } as const;
+
+export function solveSweep(p: HumanPose, amount: number, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  const a = smooth(amount);
+  stand(p, st, t, 1 - a);
+  p.hipsY = lerp(p.hipsY, STAND_Y - SWEEP.hipsDown - BODY.hipY, a);
+  p.hipsZ = -0.02 * a;
+  legRoll(p);
+  setLeg(p, 'L', lerp(0.03, 0.14, a), BODY.ankleY, 0);
+  setLeg(p, 'R', lerp(-0.03, -0.1, a), BODY.ankleY, 0);
+  p.pelvisPitch = lerp(p.pelvisPitch, 0.06, a);
+  p.spinePitch = lerp(p.spinePitch, SWEEP.lean * 0.5, a);
+  p.chestPitch = lerp(p.chestPitch, SWEEP.lean * 0.3, a);
+  p.headPitch = lerp(p.headPitch, SWEEP.head, a);
+  const w = 2 * Math.PI * SWEEP.rate * t;
+  const sw = Math.sin(w);
+  p.pelvisYaw = 0.25 * SWEEP.yaw * sw * a;
+  p.spineYaw = 0.45 * SWEEP.yaw * sw * a;
+  p.chestYaw = 0.5 * SWEEP.yaw * sw * a;
+  p.headYaw = -0.4 * SWEEP.yaw * sw * a;
+  // The right arm keeps the shaft near upright under the leaning shoulder and swings it across with the stroke.
+  // The arm keys are on the chest bone: under a leaning chest the hold's own angle needs the lean added back to hang the same.
+  const lean0 = lean(p);
+  p.armR = lerp(p.armR, st.holdR.arm + 0.9 * lean0 + 0.04, a);
+  // Drawn in toward his middle, so the tool sweeps in front of him and the left hand reaches its shaft across the chest.
+  p.abR = lerp(p.abR, st.holdR.ab - SWEEP.inward + SWEEP.ab * sw, a);
+  p.elbowR = lerp(p.elbowR, st.holdR.elbow, a);
+  coat(p);
+  return p;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Seated and riding
 
@@ -704,6 +741,48 @@ export function solveCount(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STY
   const y = counter + COUNT.handsUp;
   setArm(p, 'L', handZ - 0.05, y, COUNT.abL);
   setArm(p, 'R', handZ - 0.03 + 0.035 * stroke, y + 0.03 * stroke, COUNT.abR + 0.06 * stroke);
+  coat(p);
+  return p;
+}
+
+/**
+ * P4-015: a sleeping human sitting (a bather on the changing room bench or in the bath): `amount` 1 dozing (slumped back, the chin
+ * on the chest, the hands in the lap, slow deep breaths), 0 sitting up; `look` (0..1) looks round from the seat like `solveLook`
+ * (the woken sleeper's 6 s look, his gaze sweeps his seated cone). A stir is the animator easing `amount` down a little. The hands
+ * rest on the thighs by the knees either way (a bather's belly leaves no lap).
+ */
+export const DOZE = { slump: 0.1, spine: 0.3, chest: 0.16, head: 0.62, roll: 0.16, breath: 0.25 } as const;
+
+export function solveDoze(p: HumanPose, amount: number, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.42, footZ = 0.4, look = 0): HumanPose {
+  solveSit(p, t, st, seat, seat + 0.16, footZ, 0.26);
+  const a = smooth(amount);
+  const b = Math.sin(2 * Math.PI * DOZE.breath * t);
+  p.hipsZ = -0.03 * a;
+  legRoll(p);
+  setLeg(p, 'L', footZ + 0.04 * a, BODY.ankleY, 0.05);
+  setLeg(p, 'R', footZ - 0.04 + 0.08 * a, BODY.ankleY, 0.05);
+  p.pelvisPitch = lerp(p.pelvisPitch, -DOZE.slump, a);
+  p.spinePitch = lerp(p.spinePitch, DOZE.spine + 0.015 * b, a);
+  p.chestPitch = lerp(p.chestPitch, DOZE.chest - 0.02 * b, a);
+  p.headPitch = lerp(p.headPitch, DOZE.head + 0.03 * b, a);
+  p.headRoll = lerp(p.headRoll, DOZE.roll, a);
+  // Sitting up and looking round: the head leads, the shoulders follow (a woken man on his seat).
+  const l = clamp01(look) * (1 - a);
+  const s = Math.tanh(2.2 * Math.sin(0.9 * t));
+  p.headYaw = lerp(p.headYaw, 1.0 * s, l);
+  p.chestYaw = lerp(p.chestYaw, 0.3 * s, l);
+  p.spineYaw = lerp(p.spineYaw, 0.12 * s, l);
+  p.headPitch -= 0.08 * l;
+  // Hands: in the lap asleep, on the knees sitting up.
+  const r = { ...p };
+  setArm(r, 'L', lerp(0.34, 0.36, a), seat + lerp(0.12, 0.1, a), lerp(0.1, 0.16, a));
+  setArm(r, 'R', lerp(0.32, 0.34, a), seat + lerp(0.12, 0.1, a), lerp(0.1, 0.14, a));
+  p.armL = r.armL;
+  p.elbowL = r.elbowL;
+  p.abL = r.abL;
+  p.armR = r.armR;
+  p.elbowR = r.elbowR;
+  p.abR = r.abR;
   coat(p);
   return p;
 }

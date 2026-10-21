@@ -9,6 +9,7 @@ import { Guard, guardLookKey, type GuardAct, type GuardSeat, type GuardEnv, type
 import { hypot2 } from './math';
 import { isCameraSpawn, isHumanSpawn, resolveCamera, resolveSpawn, type ActorSpawn, type AnchorLookup, type CameraSpawn } from './spawn';
 import { CCTV } from './cctv';
+import { snoreFactor } from './sleeper';
 import { SecurityCamera, type CameraInfo } from './cctvCamera';
 import type { Gnawable } from '../../systems/gnaw';
 import { TraceRecorder } from './aiTrace';
@@ -91,6 +92,9 @@ export class GuardSystem {
     const guard = new Guard(spawn, this.bus, this.physics, spawn.walkway ? new LaneNav(spawn.walkway) : this.nav, this.carriers, look);
     guard.sourceSpec = spec;
     guard.onAlert = (g, at) => this.call(g, at);
+    // P4-015: snores mask the noises made by a snoring sleeper; a woken sleeper's shout sends the attendant.
+    guard.snoreAt = (at) => this.snoreFactor(at);
+    guard.onShout = (_g, at) => this.callAttendant(at);
     guard.meter.detectionRate = this.detectionRate;
     this.scene.add(guard.object);
     this.scene.add(guard.cone.object);
@@ -117,13 +121,57 @@ export class GuardSystem {
     return { camera: cam, missing: [] };
   }
 
+  /**
+   * P4-015: the snoring sleepers' spots (their feet position on the floor) and the snore masking at a noise source: a noise made
+   * within `SLEEPER.snore.radius` of one is heard at `SLEEPER.snore.factor` of its radius by every human (`sleeper.ts`).
+   */
+  snorers(): Vec3Tuple[] {
+    const out: Vec3Tuple[] = [];
+    for (const g of this.list.values()) if (g.sleeper?.snoring) out.push([...g.pos]);
+    return out;
+  }
+
+  snoreFactor(at: Vec3Tuple): number {
+    let any = false;
+    for (const g of this.list.values()) if (g.sleeper?.snoring) any = true;
+    return any ? snoreFactor(this.snorers(), at) : 1;
+  }
+
+  /**
+   * P4-015: a woken bather saw the rat and shouted: the attendant goes to the spot (the nearest awake human who does chores, an
+   * attendant first; never another sleeper or an ambient walker). Returns his id.
+   */
+  callAttendant(at: Vec3Tuple): string | null {
+    let best: Guard | null = null;
+    let bestD = Infinity;
+    for (const g of this.list.values()) {
+      if (g.ambient || g.sleeper || g.actor.model.variant.noChores) continue;
+      const i = g.info();
+      if (i.away || i.caught) continue;
+      const d = hypot2(g.pos, at) - (g.spec.archetype === 'attendant' ? 1000 : 0);
+      if (d < bestD) {
+        bestD = d;
+        best = g;
+      }
+    }
+    if (!best) return null;
+    best.called(at);
+    return best.spec.id;
+  }
+
+  /** P4-015 staging: wakes the sleeper `id` (or the first one). Returns his id, or null. */
+  wakeSleeper(id?: string): string | null {
+    for (const g of this.list.values()) if (g.sleeper && (!id || g.spec.id === id) && g.wakeSleeper()) return g.spec.id;
+    return null;
+  }
+
   /** P3-010: a camera saw the rat: the nearest human (on stage, not holding a catch, not ambient, not one who does no chores) goes to investigate the spot. Returns his id. */
   private callNearest(at: Vec3Tuple): string | null {
     let best: Guard | null = null;
     let bestD = Infinity;
     for (const g of this.list.values()) {
       // P3-030: an ambient walker never comes, nor a man who does no chores (the bagman keeps counting at his desk: his staff go).
-      if (g.ambient || g.actor.model.variant.noChores) continue;
+      if (g.ambient || g.sleeper || g.actor.model.variant.noChores) continue;
       const i = g.info();
       if (i.away || i.caught) continue;
       const d = hypot2(g.pos, at);

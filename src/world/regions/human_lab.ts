@@ -182,6 +182,27 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     add(new THREE.BoxGeometry(0.44, 0.48, 0.07), black, 0, DESK.seat + 0.36, -0.32, 0, -0.12);
   }
 
+  // P4-015: a sento changing room bench (seat 0.42 m), shown for the dozing pose (`humanPose {pose: 'doze'}`); he sits at the origin
+  // facing +z, the bench runs across behind his knees.
+  const BENCH = { seat: 0.42, half: 0.75, depth: 0.36, back: -0.12 } as const;
+  const bench = new THREE.Group();
+  bench.name = 'lab-bench';
+  bench.visible = false;
+  root.add(bench);
+  {
+    const wood = kit.surface({ color: 0x8a6440, roughness: 0.7, wet: false });
+    const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number): void => {
+      geos.push(geo);
+      const m = new THREE.Mesh(geo, wood);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      bench.add(m);
+    };
+    for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(BENCH.half * 2, 0.03, 0.11), 0, BENCH.seat - 0.015, BENCH.back + 0.02 + i * 0.12);
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.06, BENCH.seat - 0.03, BENCH.depth - 0.04), sx * (BENCH.half - 0.08), (BENCH.seat - 0.03) / 2, BENCH.back + 0.14);
+  }
+
   const key = new THREE.SpotLight(0xffe2bd, 20, 14, 0.95, 0.9, 1.6);
   key.castShadow = shadowsOn;
   key.shadow.mapSize.set(1024, 1024);
@@ -247,6 +268,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     counter.visible = false;
     counterFront.visible = false;
     desk.visible = false;
+    bench.visible = false;
     counter.position.set(0, 0.895, 0.78);
     counterFront.position.set(0, 0.435, 1.01);
     if (stool) {
@@ -284,8 +306,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     return g;
   };
 
-  const spawn = (id: HumanVariantId, x: number, z: number, yaw: number, motion: HumanMotion, offset: number, bareHands = false): Slot => {
-    const actor = new HumanActor(id, bus, offset, { procedural: labProcedural, ...(bareHands ? { bareHands: true } : {}) });
+  const spawn = (id: HumanVariantId, x: number, z: number, yaw: number, motion: HumanMotion, offset: number, bareHands = false, carry?: 'basket'): Slot => {
+    const actor = new HumanActor(id, bus, offset, { procedural: labProcedural, ...(bareHands ? { bareHands: true } : {}), ...(carry ? { carry } : {}) });
     actor.onEvent = (e) => record(id, e);
     root.add(actor.object);
     if (labItem) actor.model.sockets.handR.add(makeBaton());
@@ -396,6 +418,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     count?: number;
     /** P3-012: kneel only: a bait box on the floor under his left hand (the spot he lays it on). */
     bait?: boolean;
+    /** P4-014: the dogcatcher with the basket in his left hand; P4-015: nothing in his hands (a dozing bather). */
+    carry?: 'basket';
+    bareHands?: boolean;
+    /** P4-015: doze only: 0..1 the woken sleeper's look round. */
+    look?: number;
   }
 
   const setPose = (o: PoseOpts): unknown => {
@@ -429,7 +456,15 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     }
     // P3-012: the kneel lays the box under the left hand (the default floor target, a little to his left).
     if (state === 'kneel') motion.target = { z: 0.44, y: 0.08 };
-    const s = spawn(id, 0, 0, o.yaw ?? 0, motion, 0.3);
+    // P4-015: dozing on the changing room bench (or sitting up on it and looking round, `amount` 0 and `look`).
+    if (state === 'doze') {
+      bench.visible = true;
+      motion.seat = BENCH.seat;
+      motion.footZ = 0.4;
+      motion.amount = o.amount ?? 1;
+      if (typeof o.look === 'number') motion.look = o.look;
+    }
+    const s = spawn(id, 0, 0, o.yaw ?? 0, motion, 0.3, o.bareHands === true || state === 'doze', o.carry);
     if (state === 'kneel' && o.bait) {
       bait = makeBaitBox();
       bait.position.set(0.24, 0, 0.37);

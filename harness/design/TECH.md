@@ -287,7 +287,7 @@ Lens and tight spaces (P2-071, decisions.md 2026-10-08 "Tight spaces"; the FOV r
 
 | Item | Target |
 |---|---|
-| Landing noise radius on tile (loud 1.0) | r = 0.1 + 2.0 x sqrt(fall height) (+-10%): 0.2 m drop 1.0 m, 0.5 m drop 1.5 m, 1.0 m drop 2.1 m, 2.5 m drop 3.3 m; times the surface loudness (metal 1.4, gravel 1.1, tile 1.0, concrete 0.8, wood 0.7, water 0.6, cardboard 0.35, paper 0.3, cloth 0.25), the landing multiplier (roll 0.7, soft 0.6, hard 1.5) and `noiseMul` |
+| Landing noise radius on tile (loud 1.0) | r = 0.1 + 2.0 x sqrt(fall height) (+-10%): 0.2 m drop 1.0 m, 0.5 m drop 1.5 m, 1.0 m drop 2.1 m, 2.5 m drop 3.3 m; times the surface loudness (gravel 1.8, metal 1.4, tile 1.0, concrete 0.8, wood 0.7, water 0.6, cardboard 0.35, paper 0.3, cloth 0.25), the landing multiplier (roll 0.7, soft 0.6, hard 1.5) and `noiseMul` |
 | Footsteps scale with speed | on tile: sneak 0.35 m, walk 1.4 m at 1.1 m/s, gallop 3.0 m at 2.6 m/s, linear between walk and sprint speeds |
 | Other move noises (times surface where it touches one) | sprint skid stop or skid-turn scuff 0.8 m (P2-065), double jump whoosh 0.4 m (no surface), wall kick 1.0 m, launcher 2.0 m (metal spoon on steel 2.8 m), slide 1.2 m every 0.25 s, cord creak 0.5 m (a Thread-Line hook's too), zip whirr 0.6 m every 0.3 s, dodge roll scuffle 0.8 m (P3-013), balance line steps x0.5 of a footstep, pole and towel climb 0.5 m per second |
 | Human gaze band | a human sees from 60 degrees below to 20 degrees above horizontal at eye height; a rat outside the band is not seen by either cone. Cats: 60 below to 60 above |
@@ -566,7 +566,7 @@ Every foot plant of the gait (the planner's touch downs, read per render frame) 
 | metal | `sfx_rat_step_metal` | | metal | 1.4 | metal ping |
 | wood | `sfx_rat_step_wood` | | solid | 0.7 | wood knock |
 | concrete | `sfx_rat_step_concrete` | `sfx_rat_step_concrete_wet` | solid | 0.8 | concrete scratch |
-| gravel | `sfx_rat_step_gravel` | | solid | 1.1 | gravel scratch |
+| gravel | `sfx_rat_step_gravel` | | solid | 1.8 (P4-014, GAME.md Chapter 3: the loudest surface) | gravel scratch |
 | cloth | `sfx_rat_step_cloth` | | soft | 0.25 | cloth rustle |
 | cardboard | `sfx_rat_step_cardboard` | | soft | 0.35 | cardboard rustle |
 | paper | `sfx_rat_step_paper` | | soft | 0.3 | paper rustle |

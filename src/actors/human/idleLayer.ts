@@ -52,6 +52,14 @@ export const IDLE_ACTS: Record<HumanVariantId, readonly IdleAct[]> = {
   // P3-012: the exterminator and the maintenance worker work at their route points (`humanWork.ts`), no idle acts.
   exterminator: [],
   maintenance_worker: [],
+  // P4-014: the old cook wipes a counter with his hip towel and scratches his head like the night cook; the priest and the attendant
+  // work with both hands (the `sweep` state), the dogcatcher holds his pole. P4-015: bathers and Mori at the bath have no acts.
+  priest: [],
+  old_cook: ['wipe', 'scratch'],
+  dogcatcher: [],
+  attendant: [],
+  bather: [],
+  mori_bath: [],
 };
 
 /** AI states in which no idle plays (and a running one fades out). */

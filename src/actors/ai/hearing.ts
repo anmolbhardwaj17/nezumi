@@ -116,6 +116,8 @@ export const NOISE_METER_GAIN: Record<NoiseKind, number> = {
   cough: 0.3,
   // P3-013: a dodge roll, a bite or a lunge (0.3 to 0.8 m): about a skid.
   scuffle: 0.2,
+  // P4-015: a woken bather's shout (4 m, a human source: guards never hear it as a noise; the bather calls the attendant himself).
+  shout: 0.5,
 };
 
 /** Meter gain for a heard stimulus (0 when not heard). A heard lure is worth at least a "suspicious to investigating" step. */

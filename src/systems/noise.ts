@@ -26,7 +26,8 @@ export const SURFACE_INFO: Record<Surface, SurfaceInfo> = {
   metal: { loud: 1.4, step: 'sfx_rat_step_metal' },
   wood: { loud: 0.7, step: 'sfx_rat_step_wood' },
   concrete: { loud: 0.8, step: 'sfx_rat_step_concrete' },
-  gravel: { loud: 1.1, step: 'sfx_rat_step_gravel' },
+  // P4-014 (GAME.md "Chapter 3 systems": Gravel): the loudest surface, x1.8 (the shrine's paths; stone x0.8, wood x0.7 go round it).
+  gravel: { loud: 1.8, step: 'sfx_rat_step_gravel' },
   cloth: { loud: 0.25, step: 'sfx_rat_step_cloth' },
   cardboard: { loud: 0.35, step: 'sfx_rat_step_cardboard' },
   paper: { loud: 0.3, step: 'sfx_rat_step_paper' },
@@ -131,7 +132,7 @@ export const clutterNoiseRadius = (speed: number, sound: 'metal' | 'paper'): num
   Math.min(CLUTTER_NOISE.max, (CLUTTER_NOISE.base + CLUTTER_NOISE.perSpeed * Math.max(0, speed)) * CLUTTER_NOISE[sound]);
 
 /** Radius of a fixed-size action noise on a surface. */
-export const actionRadius = (kind: Exclude<NoiseKind, 'step' | 'land' | 'knock' | 'clutter' | 'cough' | 'scuffle'>, surface: Surface = 'tile', noiseMul = 1): number => {
+export const actionRadius = (kind: Exclude<NoiseKind, 'step' | 'land' | 'knock' | 'clutter' | 'cough' | 'scuffle' | 'shout'>, surface: Surface = 'tile', noiseMul = 1): number => {
   const base = ACTION_RADIUS[kind];
   // A squeak is made with the throat, so the floor does not change it.
   return kind === 'squeak' ? base * noiseMul : base * SURFACE_INFO[surface].loud * noiseMul;

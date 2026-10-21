@@ -14195,6 +14195,109 @@
     }
    ],
    "_note": "P4-005 leak check with the gust station: the gust dust view (its own geometry and material, freed at the unload), the laundry wind mesh and its WindSet, the gust masking zones in the noise windows."
+  },
+  {
+   "name": "priest_sweep",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_shrine",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_shrine'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/priest_sweep.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-014 input only (region aiState, anchorPos, cameraYaw read only): stealth_lab_shrine, the shrine priest sweeping at his post (route work sweep, both hands on the bamboo broom) with a strip of gravel (x1.8) 3 m north of him. A: ai:work sweep start, the sweep pose, calm. B: the rat walks the tile 3 m west of him: not heard (1.4 m x1.25), no ai:state. C: the rat walks the gravel 3 m north: a gravel step about 3 m off is heard (2.52 m x1.25 = 3.15 m), ai:state priest suspicious or investigate reason heard, he turns his body to the noise. Events quoted. Shots priest_sweep_work, priest_sweep_turned."
+  },
+  {
+   "name": "sleeper_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_sleeper",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_sleeper'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/sleeper_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-015 input only (region aiState, sleepers read only, anchorPos, cameraYaw): stealth_lab_sleeper, a bather asleep on the changing room bench, the attendant scrubbing the east lane. Snore probe numbers (x0.6 within 1 m, x1 past it). A: sneak to the walk lane; a walk passing at 0.6 m stirs him (ai:sleeper stir) and does not wake him (max wake quoted, under 1). B: a sprint passing 1.8 m off wakes him (ai:sleeper wake by step, the step distance quoted). C: he sits up and looks round 6 s; the rat walks into the lamp pool in front of him: he shouts (ai:sleeper shout, ai:state bather alert, a 4 m shout noise) and calls the attendant, who walks to the spot. D: he dozes off after the look (ai:sleeper doze). Shots sleeper_lab_doze, sleeper_lab_awake, sleeper_lab_attendant."
+  },
+  {
+   "name": "human_lab_ch3",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "human_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'human_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/human_lab_ch3.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-014 and P4-015 the Chapter 3 humans on the human lab floor: budget printed per human (max 3 draw calls and 25000 triangles), shoes, held items; each one from rat height (rat_34) and full height (sheet), front, side and bust: the shrine priest (white hakui, light blue hakama, eboshi, bamboo broom) sweeping with both hands, the old cook (headband, apron, ladle), the dogcatcher (cap, gloves, catch pole) with and without the basket, the sento attendant (apron, rubber boots, deck brush) scrubbing, a walking bather (towel wrap, pail, slippers) from rat height, a dozing bather on the bench and woken looking round, Mori at the bath in a towel. Lineups at rat height and high."
   }
  ]
 }

@@ -14,6 +14,10 @@ import type { LightSource } from '../../systems/light';
 import type { GasCloudSpec } from '../../systems/hazards';
 import { disposeBaitBox, makeBaitBox } from './baitBox';
 import { BAIT_WORK, SPRAY_AT_RAT, WorkClock, sprayAtRatCloud, wantsSpray, type WorkEvent } from './humanWork';
+import { SWEEP } from '../human/gait';
+
+/** P4-014: one stroke of the sweep (half a cycle of `SWEEP.rate`), s. */
+const SWEEP_STROKE = 0.5 / SWEEP.rate;
 import type { Beam } from './beam';
 import { BikeRider } from './bikeRider';
 import type { BikeEvent, BikePhase } from './bikeRide';
@@ -32,6 +36,8 @@ import { chooseSearchSpots, type SearchCandidate } from './search';
 import { StompShadow } from './stompShadow';
 import type { ActorSpawn, ResolvedSpawn } from './spawn';
 import { ARCHETYPE_PACE, ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
+import { SLEEPER, SleeperBrain, sleeperSenses, type SleeperEvent, type SleeperPhase } from './sleeper';
+import { maskingAt, noiseDistance } from './hearing';
 
 /**
  * P2-164: what a guard draws (his body, the sight cone, the stomp shadow), apart from his brain and body in the physics world,
@@ -48,18 +54,18 @@ export interface GuardLook {
   dispose(): void;
 }
 
-type LookSpec = Pick<ResolvedSpawn, 'id' | 'archetype'> & { overrides?: ResolvedSpawn['overrides']; bareHands?: boolean };
+type LookSpec = Pick<ResolvedSpawn, 'id' | 'archetype'> & { overrides?: ResolvedSpawn['overrides']; bareHands?: boolean; carry?: 'basket' };
 
 /** What a guard's look depends on: his id (the gait's time offset), the body (P2-034: with or without what he holds) and the senses (the cone's reach). */
 export function guardLookKey(spec: LookSpec): string {
-  return `${spec.id}|${spec.archetype}|${JSON.stringify(spec.overrides ?? {})}${spec.bareHands ? '|bare' : ''}`;
+  return `${spec.id}|${spec.archetype}|${JSON.stringify(spec.overrides ?? {})}${spec.bareHands ? '|bare' : ''}${spec.carry ? `|${spec.carry}` : ''}`;
 }
 
 /** Builds the drawn parts of a guard for `spec` (the same objects his constructor would make). */
 export function buildGuardLook(spec: LookSpec, bus: EventBus<GameEvents>): GuardLook {
   const variant = HUMAN_VARIANTS[spec.archetype];
   const { walkSpeed: _walk, ...senses } = spec.overrides ?? {};
-  const actor = new HumanActor(spec.archetype, bus, spec.id.length * 1.7, spec.bareHands ? { bareHands: true } : {});
+  const actor = new HumanActor(spec.archetype, bus, spec.id.length * 1.7, { ...(spec.bareHands ? { bareHands: true } : {}), ...(spec.carry ? { carry: spec.carry } : {}) });
   actor.object.name = `guard:${spec.id}`;
   const cone = new ConeView({ ...ARCHETYPES[variant.archetype], ...senses });
   const shadow = new StompShadow();
@@ -202,6 +208,11 @@ export interface GuardInfo {
    */
   work?: { kind: string; t: number; pose: string; holding: boolean } | null;
   spray?: { t: number; since: number } | null;
+  /**
+   * P4-015: a sleeper (`sleeper.ts`): asleep, stirred or awake (looking round), the wake meter, snoring, the seconds of the look
+   * left, whether he shouted this time.
+   */
+  sleep?: { phase: SleeperPhase; wake: number; snoring: boolean; look: number; shouted: boolean };
 }
 
 const BODY_RADIUS = 0.22;
@@ -340,6 +351,15 @@ export class Guard {
   private side: { pos: Vec3Tuple; yaw: number } | null = null;
   /** P3-011: an ambient walker (`HumanSpawn.ambient`): walks and sits, perceives nothing. */
   readonly ambient: boolean;
+  /** P4-015: a sleeper (`HumanSpawn.sleep`): his wake meter and look round, his senses sitting up, the snore sound's clock. */
+  readonly sleeper: SleeperBrain | null = null;
+  private readonly sleepSenses: ArchetypeTuning | null = null;
+  private snoreT = 0;
+  /** P4-015: the snore masking at a noise source (the system's sleepers), and the shout's call (the system sends the attendant). */
+  snoreAt: ((at: Vec3Tuple) => number) | null = null;
+  onShout: ((g: Guard, at: Vec3Tuple) => string | null) | null = null;
+  /** P4-015: the bark archetype (Mori at the bath barks as `mori`). */
+  private readonly barkArch: string;
 
   constructor(
     readonly spec: ResolvedSpawn,
@@ -426,7 +446,7 @@ export class Guard {
     }
     // Stand on the navmesh when there is one (the anchor may sit a few cm off it).
     // P3-011: a man spawned on his seat stays on it (a chair by a table can lie off the navmesh's agent margin).
-    const onSeat = !!spec.seat && hypot2(spec.seat.pos, spec.pos) < SEAT.reach;
+    const onSeat = (!!spec.seat && hypot2(spec.seat.pos, spec.pos) < SEAT.reach) || !!spec.sleep;
     const snapped = onSeat ? null : (nav?.closestPoint(spec.pos) ?? null);
     this.pos = snapped ? [snapped[0], spec.pos[1], snapped[2]] : [...spec.pos];
     this.prev = [...this.pos];
@@ -454,10 +474,19 @@ export class Guard {
     this.ambient = spec.ambient === true;
     if (this.ambient) this.cone.setSuppressed(true);
     if (spec.seat) this.sit(spec.seat);
+    this.barkArch = variant.bark ?? spec.archetype;
+    // P4-015: a sleeper sits on his seat asleep: no cone until he wakes; his senses sitting up are the short seated ones.
+    if (spec.sleep) {
+      this.sleeper = new SleeperBrain();
+      this.sleepSenses = sleeperSenses(this.tuning, spec.sleep.seat);
+      this.cone.setSuppressed(true);
+      this.snoreT = (hashSeed(`snore:${spec.id}`) % 1000) / 1000 * SLEEPER.snore.every;
+    }
   }
 
   /** The senses he has now: the archetype's, or the bicycle's while he rides (P2-020). */
   senses(): ArchetypeTuning {
+    if (this.sleepSenses) return this.sleepSenses;
     if (this.seated && this.seatSenses) return this.countSenses && this.eyesDown() ? this.countSenses : this.seatSenses;
     return this.rideTuning && this.bike?.ride.mounted ? this.rideTuning : this.tuning;
   }
@@ -487,11 +516,11 @@ export class Guard {
 
   /** A mission tips him off: search these spots now (walk to each, look around). Not while he chases or holds a catch. */
   tipOff(spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
-    if (this.caught || this.ambient) return false;
+    if (this.caught || this.ambient || this.sleeper) return false;
     const t = this.brain.beginSearch(spots, { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor }, maxSeconds);
     if (!t) return false;
     this.lastSpots = spots.map((p) => [...p] as Vec3Tuple);
-    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.spec.archetype });
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.barkArch });
     // He has not arrived anywhere yet: `arrived` still describes the old goal (a patrol wait), and the brain would take it as the first spot.
     this.serial = -1;
     this.arrived = false;
@@ -504,7 +533,7 @@ export class Guard {
    * (`SPILL_SWEEP`). Not while he chases, searches, holds a catch, acts or rides. Returns how he noticed, or null.
    */
   attendSpill(at: Vec3Tuple, radius: number, env: GuardEnv): 'heard' | 'seen' | null {
-    if (this.caught || this.acting || this.bike || this.ambient || this.actor.model.variant.noChores) return null;
+    if (this.caught || this.acting || this.bike || this.ambient || this.sleeper || this.actor.model.variant.noChores) return null;
     const sn = this.senses();
     const d = hypot2(this.pos, at);
     let how: 'heard' | 'seen' | null = d <= radius * sn.hearing ? 'heard' : null;
@@ -522,7 +551,7 @@ export class Guard {
       { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor },
     );
     if (!t) return null;
-    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.spec.archetype });
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.barkArch });
     this.bus.emit('ai:sweep', { id: this.spec.id, phase: 'called', pos: spot, at: [at[0], at[1], at[2]], how });
     this.sweeping = false;
     this.onChore = true;
@@ -555,7 +584,7 @@ export class Guard {
 
   /** Another guard shouted: go and look where he saw the rat (a calm guard goes straight to investigate). */
   called(at: Vec3Tuple): void {
-    if (this.caught || this.ambient) return;
+    if (this.caught || this.ambient || this.sleeper) return;
     this.meter.stimulate(DISTRACTION_GAIN, [at[0], at[1], at[2]]);
     this.heard = true;
   }
@@ -736,6 +765,8 @@ export class Guard {
   private work: WorkClock | null = null;
   private workPoint: RoutePoint | null = null;
   private workStepped = false;
+  /** P4-014: seconds into the current sweep stroke (a sound each way). */
+  private strokeT = 0;
   private heldBait: THREE.Mesh | null = null;
   private baitAt: Vec3Tuple | null = null;
   /** He carries a sprayer (the exterminator: the wand in his hand); seconds into a spray at a rat (-1: none), when it began, at what. */
@@ -747,7 +778,7 @@ export class Guard {
   private sprayTarget: Vec3Tuple | null = null;
   private sprayPuffed = false;
 
-  private workEvent(phase: 'start' | 'place' | 'puff' | 'end', kind: 'bait' | 'lamp' | 'spray', extra: { at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number } = {}): void {
+  private workEvent(phase: 'start' | 'place' | 'puff' | 'end', kind: 'bait' | 'lamp' | 'spray' | 'sweep', extra: { at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number } = {}): void {
     this.bus.emit('ai:work', { id: this.spec.id, kind, phase, pos: [...this.pos], ...extra });
   }
 
@@ -836,6 +867,17 @@ export class Guard {
     this.turn = 0;
     this.mode = 'idle';
     this.onWorkEvents(w.step(dt), env);
+    // P4-014: a stroke sound each way of the sweep (the broom on gravel, the deck brush on wet tile), at the tool's foot.
+    if (spec.kind === 'sweep') {
+      this.strokeT += dt;
+      if (this.strokeT >= SWEEP_STROKE) {
+        this.strokeT -= SWEEP_STROKE;
+        const brush = this.actor.model.variant.holdR?.item === 'deck_brush';
+        const c = Math.cos(this.yaw);
+        const sn = Math.sin(this.yaw);
+        this.bus.emit('sfx:play', { id: brush ? 'sfx_deck_brush_scrub' : 'sfx_broom_sweep_gravel', pos: [this.pos[0] + 0.45 * sn - 0.1 * c, this.pos[1] + 0.02, this.pos[2] + 0.45 * c + 0.1 * sn] });
+      }
+    }
     const p = w.pose();
     if (w.done) {
       this.work = null;
@@ -900,11 +942,15 @@ export class Guard {
   private onNoise(e: GameEvents['noise:emit']): void {
     // P3-011: an ambient walker hears nothing.
     if (this.ambient) return;
+    // P4-015: a sleeper hears through his wake meter (other humans' shouts too).
+    if (this.sleeper) return this.sleeperHear(e);
     // Humans do not investigate each other's footsteps or stomps.
     if ((e.source ?? '').startsWith('human:')) return;
     // Off stage (a bicycle patrol between laps) he hears nothing in the region.
     if (this.bike?.ride.away) return;
     const stim = stimulusFromNoise(e);
+    // P4-015: a noise made by a snoring sleeper is half lost in the snore.
+    stim.radius *= this.snoreAt?.(e.pos) ?? 1;
     const sn = this.senses();
     const h = hear(stim, { archetype: this.actor.model.variant.archetype, pos: this.pos, hearing: sn.hearing, height: sn.eyeHeight }, this.maskingZones);
     // P2-065: a noise he hears from 1 m or more above his feet makes him look up at it (turn, band, head), whatever it adds.
@@ -922,6 +968,7 @@ export class Guard {
     this.age += dt;
     this.maskingZones = env.masking();
     if (this.ambient) return this.stepAmbient(dt);
+    if (this.sleeper) return this.stepSleeper(dt, env, this.sleeper);
     this.stepGlance(dt);
     if (this.bike?.ride.away) return this.stepAway(dt);
     if (this.acting) return this.stepAct(dt, this.acting);
@@ -940,7 +987,7 @@ export class Guard {
         this.meter.reset();
         this.heard = false;
         this.brain.standDown();
-        this.bus.emit('ai:state', { id: this.spec.id, from: 'alert', to: 'return', reason: 'stood_down', archetype: this.spec.archetype });
+        this.bus.emit('ai:state', { id: this.spec.id, from: 'alert', to: 'return', reason: 'stood_down', archetype: this.barkArch });
         this.serial = -1;
       } else {
         this.actor.update(dt, this.attackMotion());
@@ -1098,6 +1145,105 @@ export class Guard {
       const s = this.brain.state;
       const working = (s === 'idle' || s === 'patrol' || s === 'suspicious' || s === 'return') && !this.attack.busy && !this.caught;
       this.stream = hoseStream(this.pos, this.yaw, this.age, working);
+    }
+  }
+
+  // ---- P4-015: a sleeper (`sleeper.ts`).
+
+  /** A noise reaches a sleeper: his wake meter, by its distance to his body and its radius after his hearing, masking and snores. */
+  private sleeperHear(e: GameEvents['noise:emit']): void {
+    const sl = this.sleeper;
+    if (!sl) return;
+    // Other humans' steps and stomps never wake him; another sleeper's shout does.
+    if ((e.source ?? '').startsWith('human:') && e.kind !== 'shout') return;
+    if (e.source === `human:${this.spec.id}`) return;
+    const snore = e.kind === 'shout' ? 1 : (this.snoreAt?.(e.pos) ?? 1);
+    const tuning = this.tuning;
+    const radius = e.radius * tuning.hearing * maskingAt(this.maskingZones, this.pos) * snore;
+    const dist = noiseDistance(e.pos, this.pos, SLEEPER.height);
+    const ev = sl.hear(e.kind, dist, radius, e.radius);
+    if (ev) this.onSleeperEvent(ev, null);
+  }
+
+  /** Staging (scripts): wakes a sleeper now. False when he is not a sleeper or already awake. */
+  wakeSleeper(): boolean {
+    const ev = this.sleeper?.wakeNow() ?? null;
+    if (ev) this.onSleeperEvent(ev, null);
+    return !!ev;
+  }
+
+  private sleepEvent(phase: GameEvents['ai:sleeper']['phase'], extra: Partial<GameEvents['ai:sleeper']> = {}): void {
+    this.bus.emit('ai:sleeper', { id: this.spec.id, phase, wake: Number((this.sleeper?.meter.value ?? 0).toFixed(3)), pos: [...this.pos], ...extra });
+  }
+
+  private onSleeperEvent(e: SleeperEvent, pv: PlayerView | null): void {
+    if (e.type === 'stir') this.sleepEvent('stir', { by: e.by, dist: Number(e.dist.toFixed(3)) });
+    else if (e.type === 'calm') this.sleepEvent('calm');
+    else if (e.type === 'wake') {
+      this.meter.reset();
+      this.cone.setSuppressed(false);
+      this.sleepEvent('wake', { by: e.by, dist: Number(e.dist.toFixed(3)) });
+      // He sits up: "what?" (the suspicious bark).
+      this.bus.emit('ai:state', { id: this.spec.id, from: 'idle', to: 'suspicious', reason: 'woke', archetype: this.barkArch });
+    } else if (e.type === 'shout') {
+      const at: Vec3Tuple = pv ? [pv.pos[0], pv.pos[1], pv.pos[2]] : (this.meter.lastKnown ?? [...this.pos]);
+      const head: Vec3Tuple = [this.pos[0], this.pos[1] + (this.sleepSenses?.eyeHeight ?? 1.2), this.pos[2]];
+      this.bus.emit('ai:state', { id: this.spec.id, from: 'suspicious', to: 'alert', reason: 'spotted', archetype: this.barkArch });
+      this.bus.emit('noise:emit', { kind: 'shout', pos: head, radius: SLEEPER.shoutRadius, source: `human:${this.spec.id}` });
+      this.bus.emit('mission:event', { type: 'detected', data: { by: this.spec.id } });
+      this.bus.emit('sfx:play', { id: 'sfx_stinger_detected', pos: head });
+      const called = this.onShout?.(this, at) ?? null;
+      this.sleepEvent('shout', { at: [...at] as Vec3Tuple, ...(called ? { called } : {}) });
+    } else if (e.type === 'doze') {
+      this.meter.reset();
+      this.perception = null;
+      this.cone.setSuppressed(true);
+      this.cone.setFocus(null);
+      this.sleepEvent('doze');
+      this.bus.emit('ai:state', { id: this.spec.id, from: this.sleeper?.shouted ? 'alert' : 'suspicious', to: 'idle', reason: 'dozed', archetype: this.barkArch });
+    }
+  }
+
+  /**
+   * P4-015: one step of a sleeper: asleep he sees nothing (his wake meter runs on noises, `sleeperHear`) and snores; woken he sits up
+   * and looks round with his seated senses, and seeing the rat he shouts (once) and calls the attendant; then he dozes off again.
+   */
+  private stepSleeper(dt: number, env: GuardEnv, sl: SleeperBrain): void {
+    const seat = this.spec.sleep;
+    const awake = sl.phase === 'awake';
+    const pv = awake ? env.player() : null;
+    this.perception = null;
+    let sight: { rate: number; pos: Vec3Tuple } | null = null;
+    if (pv && this.sleepSenses) {
+      const per = perceive(
+        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: this.sleepSenses, searchAt: null, band: this.band(), beam: null },
+        { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale, reared: pv.reared === true },
+        { light: env.light(), occluded: env.occluded, ...(env.smoke ? { smoke: env.smoke } : {}) },
+      );
+      this.perception = per;
+      if (per.rate >= NOTICE_FLOOR) sight = { rate: per.rate, pos: [pv.pos[0], pv.pos[1], pv.pos[2]] };
+    }
+    this.meter.update(dt, sight);
+    for (const e of sl.step(dt, awake ? this.meter.value : 0)) this.onSleeperEvent(e, pv);
+    // The snore sound while he sleeps (its masking is `snoreFactor`, through the system).
+    if (sl.snoring) {
+      this.snoreT += dt;
+      if (this.snoreT >= SLEEPER.snore.every) {
+        this.snoreT -= SLEEPER.snore.every;
+        this.bus.emit('sfx:play', { id: 'sfx_bather_snore', pos: [this.pos[0], this.pos[1] + 1.0, this.pos[2]] });
+      }
+    }
+    this.prev = [...this.pos];
+    this.mode = 'idle';
+    this.turn = 0;
+    this.place();
+    this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
+    const phase = sl.phase;
+    this.actor.update(dt, { state: 'doze', seat: seat?.seat ?? 0.42, footZ: seat?.footZ ?? 0.4, amount: phase === 'asleep' ? 1 : phase === 'stirred' ? 0.72 : 0, look: phase === 'awake' ? 1 : 0, idle: null });
+    if (phase === 'awake') {
+      const s = SLEEPER.seated;
+      this.cone.setFocus({ half: s.visionHalfAngleDeg, range: s.visionRange });
+      this.cone.step(this.pos, this.gaze(), sl.shouted ? 'alert' : 'suspicious', env.occluded, this.band().down);
     }
   }
 
@@ -1260,7 +1406,7 @@ export class Guard {
   }
 
   private onTransition(t: { from: string; to: string; reason: string }, pv: PlayerView | null): void {
-    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.spec.archetype });
+    this.bus.emit('ai:state', { id: this.spec.id, from: t.from, to: t.to, reason: t.reason, archetype: this.barkArch });
     if (t.to !== 'alert' && t.to !== 'search') this.chased = false;
     if (t.to === 'alert') {
       // A re-spot after a search that followed a chase is not a new detection; a search a mission tipped him off to is not a chase.
@@ -1509,6 +1655,9 @@ export class Guard {
       ...(this.hose ? { hose: this.stream ? { ...this.stream, from: [...this.stream.from] as [number, number], to: [...this.stream.to] as [number, number] } : null } : {}),
       work: this.work ? { kind: this.work.kind, t: Number(this.work.t.toFixed(2)), pose: this.work.pose().state, holding: this.work.holding } : null,
       ...(this.sprays ? { spray: { t: Number(this.sprayT.toFixed(2)), since: Number((this.age - this.sprayAt).toFixed(2)) } } : {}),
+      ...(this.sleeper
+        ? { sleep: { phase: this.sleeper.phase, wake: Number(this.sleeper.meter.value.toFixed(3)), snoring: this.sleeper.snoring, look: Number(this.sleeper.lookLeft.toFixed(2)), shouted: this.sleeper.shouted } }
+        : {}),
     };
   }
 

@@ -2896,6 +2896,17 @@ export class RegionRuntime {
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
     // Read only (P3-012): the bait boxes the exterminators laid in this region (where, by whom).
     if (cmd === 'baitBoxes') return this.guards?.baitBoxes ?? [];
+    // P4-015 sleepers (`actors/ai/sleeper.ts`): read only by default (each sleeper's phase, wake meter, snoring, look left,
+    // shouted; the snoring spots); `{probe: [x, y, z]}` adds the snore masking factor for a noise made there. Staging only
+    // (never whitelisted for the autopilot): `{op: 'wake', id?}` wakes one now.
+    if (cmd === 'sleepers') {
+      const g = this.guards;
+      if (!g) return { sleepers: [], snorers: [] };
+      if (a['op'] === 'wake') return { woke: g.wakeSleeper(typeof a['id'] === 'string' ? a['id'] : undefined) };
+      const sleepers = g.info().filter((i) => i.sleep).map((i) => ({ id: i.id, pos: i.pos, state: i.state, meter: i.meter, ...i.sleep }));
+      const probe = Array.isArray(a['probe']) ? (a['probe'] as Vec3Tuple) : null;
+      return { sleepers, snorers: g.snorers(), ...(probe ? { probe: { at: probe, factor: g.snoreFactor(probe) } } : {}) };
+    }
     // P3-010 CCTV cameras: read only by default (every camera, or `id`). Staging only (never whitelisted for the autopilot):
     // `{off: true}` cuts it as a mission would (no gnaw), `{sweepT}` sets its sweep clock (stills at a fixed pan).
     if (cmd === 'cctv') {
