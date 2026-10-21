@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T13:11:10.143Z",
+  "updated": "2026-10-21T14:17:13.658Z",
   "phases": [
     {
       "id": "P0",
@@ -9541,6 +9541,24 @@
       "done": "2026-10-21T13:11:10.081Z",
       "summary": "Anmol: steps too bright and loud. Foley synth rewritten with soft onsets and a low pass on every take, FOLEY_MIX 0.065, gallop gain 0.5 (now 2.9 dB under walk), pitch +/-7 pct and gain +/-10 pct jitter, delivered files go through the foley chain with two 3 kHz low passes. Self-check: foleySoft.test renders 100+ takes offline, centroid max about 1390 Hz, under 0.1 pct energy above 4 kHz, steps 12 to 19 dB under the old peak, metal step under -30 dB in 60 ms; 2875 tests, typecheck; --only audio_foley, audio_probe, audio_mix, audio_music ok; --quick OK, 0 console errors.",
       "commit": "4c72df76"
+    },
+    {
+      "id": "P3-049",
+      "phase": "P3",
+      "title": "Mission shots wait for the loading card to fade out",
+      "desc": "GATE P3 run 3 failed lightcheck only on M20_08_objective_complete.png (mean 0.054, dark 67%): the mission objective shot was taken mid-crossfade of the region-switch loading card (Chapter 2 card + tip over the dim scene, objective panel over the NEZUMI logo). Timing-dependent (passed in runs 1 and 2), so a new flake. Fix the mission runner / autopilot so objective and beat shots wait until .loading-screen is gone (opacity 0 or removed) and the region is ready. Also hide the HUD objective panel while the loading card is up (the P7-013 polish note).",
+      "accept": [
+        "Mission shots never capture the loading card: runner waits for it; flakecheck or --mission M20 and M17 3 runs each with 0 lightcheck FAIL and no loading card in M20_08 / M17_03 shots (read them); objective panel hidden under the loading card; typecheck, npm test, verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-21T14:17:10.168Z",
+      "started": "2026-10-21T14:17:13.657Z"
     }
   ]
 }
