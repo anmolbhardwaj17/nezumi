@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T09:54:01.516Z",
+  "updated": "2026-10-21T10:08:55.950Z",
   "phases": [
     {
       "id": "P0",
@@ -1234,7 +1234,8 @@
         "From P3-045: each pup 'behind' squeak is emitted twice in one step (two escort:squeak events from pupEscort/pupLine, likely a doubled sound). M17's workaround (tail_lost lines fired with beat 3) can now be removed.",
         "From P3-034: a glint or art for the small M18 roof parts. Let the hide prompt through during a story line when a guard is within a few metres (Ginko's vent line holds it about 3 s).",
         "From P3-035: the M20 staff-room fight happens in a dim room and the grunts read small; add light there. rival_chase.js keeps its own copy of the chase bot (autopilot chaseBot.ts is the new one): remove the copy.",
-        "From P3-036: Gonzo's sit_up pose lifts one forepaw beside his cheek and the chain pendant is a flat grey disc (rig polish); rats under the drains read pale; Gonzo's bubbles in CH2_end s4 are faint; s1 and s5 borderline dim (0.07 to 0.08)."
+        "From P3-036: Gonzo's sit_up pose lifts one forepaw beside his cheek and the chain pendant is a flat grey disc (rig polish); rats under the drains read pale; Gonzo's bubbles in CH2_end s4 are faint; s1 and s5 borderline dim (0.07 to 0.08).",
+        "From P3-036 verifier: CH2_end s5_rise is dark (mean 0.08), Gonzo a silhouette with no gold tooth: lift rim or key; s6 gold tooth small and the lone raised hand looks odd; s1 Haru tiny in the background."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9232,7 +9233,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P3-004: CH2_end.json (7 shots, shots 1-2 back_alley.drain_entrance, 3-7 storm_drains.entrance_grate, night rain, music mus_ch2_finale_sting). Dobu-kai and Gonzo appear only as action text (no rat variants yet); cutscene_* events tie M20_180..280 lines to shots. Chapter 3 card has no image; add keyart_chapter3 if it exists.",
@@ -9242,7 +9243,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 320,
-      "started": "2026-10-21T09:10:08.875Z"
+      "started": "2026-10-21T09:10:08.875Z",
+      "done": "2026-10-21T10:08:55.927Z",
+      "summary": "Chapter 2 finale: CH2_end restaged to 7 shots in the storm drains chamber (thief runs out of the culvert and dives, rings, bubbles, Gonzo rises with gold teeth and says the STORY.md line, Haru alone), region staging via cutscene do: 'stage', Chapter 2 complete (提灯) and Chapter 3 (白猫) cards, results and den; m20_end is now the cutscene and the cutscene_* events are wired. Verifier PASS on e3e1bdce: --mission M20 3 in a row with the finale, M16 ok, 9 shots read (gold tooth in s6, black wet water, subtitles off faces), exact line, m20_finale_skip asserts 50 cheese and fedora, card glyphs test, chapter_card and cutscene_test ok, quick ok, 2861 tests.",
+      "commit": "e3e1bdce"
     },
     {
       "id": "P7-101",
@@ -9464,10 +9468,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-21T09:54:01.474Z"
+      "created": "2026-10-21T09:54:01.474Z",
+      "started": "2026-10-21T09:54:04.872Z"
     }
   ]
 }
