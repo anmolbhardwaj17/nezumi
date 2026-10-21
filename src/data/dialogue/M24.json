@@ -15,7 +15,8 @@
     "M24_retry": "event:retry",
     "M24_idle": "idle:30",
     "M24_optional": "event:optional_goal",
-    "M24_optional_done": "event:optional_done"
+    "M24_optional_done": "event:optional_done",
+    "M24_broth": "event:broth_scene"
   },
   "dialogues": {
     "M24_open": {
@@ -284,6 +285,91 @@
           "note": "old, warm, slow"
         }
       ]
+    },
+    "M24_broth": {
+      "lines": [
+        {
+          "id": "M24_240",
+          "speaker": "miso",
+          "text": "Sit down before you fall down, Tetsu. You look like cold rice.",
+          "emotion": "scolding",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_240",
+          "note": "raspy, scolding, worried"
+        },
+        {
+          "id": "M24_250",
+          "speaker": "tetsu",
+          "text": "An old memory. It came up like the tide.",
+          "emotion": "somber",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_250",
+          "note": "old, slow, tired"
+        },
+        {
+          "id": "M24_260",
+          "speaker": "miso",
+          "text": "Memories need broth. Hold still. Inari Broth, my mother's way.",
+          "emotion": "tender",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_260",
+          "note": "raspy, tender, bossy"
+        },
+        {
+          "id": "M24_270",
+          "speaker": "miso",
+          "text": "Inari skin, a drop of dashi, a sliver of ginger. Simple. It works.",
+          "emotion": "warm",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_270",
+          "note": "raspy, proud"
+        },
+        {
+          "id": "M24_280",
+          "speaker": "tetsu",
+          "text": "Itadakimasu... Your mother's broth mended hearts before bodies.",
+          "emotion": "somber",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_280",
+          "note": "slow, low, a small smile"
+        },
+        {
+          "id": "M24_290",
+          "speaker": "haru",
+          "text": "Boss... are you all right?",
+          "emotion": "worried",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_290",
+          "note": "soft, young"
+        },
+        {
+          "id": "M24_300",
+          "speaker": "tetsu",
+          "text": "Old rats dream loud, Haru. Sit. Drink with me.",
+          "emotion": "warm",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_300",
+          "note": "slow, warm"
+        },
+        {
+          "id": "M24_310",
+          "speaker": "miso",
+          "text": "I will stock inari skin, dashi drop and ginger sliver at the stall. Tell the pups.",
+          "emotion": "cheerful",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_310",
+          "note": "raspy, brisk, loving"
+        },
+        {
+          "id": "M24_320",
+          "speaker": "tetsu",
+          "text": "Otsukare, little one. Go rest. The roof is still there tomorrow.",
+          "emotion": "warm",
+          "trigger": "event:broth_scene",
+          "voice": "vo_M24_320",
+          "note": "old, slow, tender"
+        }
+      ]
     }
   },
   "barks": [
@@ -306,6 +392,32 @@
       "trigger": "event:kitten_hungry",
       "voice": "vo_M24_b02",
       "note": "kitten cry, SFX only"
+    },
+    {
+      "id": "M24_b03",
+      "speaker": "old_cook",
+      "text": "Mata nezumi ka.",
+      "romaji": "Mata nezumi ka.",
+      "meaning": "Rats again.",
+      "emotion": "annoyed",
+      "trigger": "event:cook_near",
+      "voice": "vo_M24_b03",
+      "note": "weary, grumbling, Japanese only"
+    },
+    {
+      "id": "M24_b04",
+      "speaker": "old_cook",
+      "text": "Kamaboko ga nai?",
+      "romaji": "Kamaboko ga nai?",
+      "meaning": "The fish cake is gone?",
+      "emotion": "puzzled",
+      "trigger": "event:cook_notices_missing",
+      "voice": "vo_M24_b04",
+      "note": "puzzled, Japanese only"
     }
-  ]
+  ],
+  "_events": {
+    "broth_scene": "the den scene after the flashback plays (cutscene M24_broth)",
+    "cook_notices_missing": "the old cook sees the fish cake is gone (bark)"
+  }
 }

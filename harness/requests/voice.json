@@ -6165,10 +6165,14 @@
     {
       "id": "vo_M22_010",
       "speaker": "ginko",
-      "text": "Karasu names his price: three shiny things. Rooftops. Daylight.",
+      "text": "The Dobu-kai took our capsule. Karasu sees every roof. He wants three shiny things.",
       "direction": "calm",
       "mission": "M22",
-      "updated": "2026-10-08T19:09:07.559Z"
+      "updated": "2026-10-21T16:12:41.904Z",
+      "redo": {
+        "at": "2026-10-21T16:12:41.905Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M22_020",
@@ -6341,10 +6345,14 @@
     {
       "id": "vo_M22_230",
       "speaker": "karasu",
-      "text": "Your capsule went to a drop at the Inari shrine.",
+      "text": "Your capsule went to a Dobu-kai drop at the Inari shrine.",
       "direction": "sly, quiet",
       "mission": "M22",
-      "updated": "2026-10-08T19:09:08.452Z"
+      "updated": "2026-10-21T16:12:42.200Z",
+      "redo": {
+        "at": "2026-10-21T16:12:42.201Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M22_240",
@@ -6469,10 +6477,14 @@
     {
       "id": "vo_M23_050",
       "speaker": "denki",
-      "text": "Take this pepper pellet. Pepper, wax, one hundred percent sneeze!",
+      "text": "Take this pepper pellet! Aim, then throw it at a nose. Pepper, wax, sneeze!",
       "direction": "fast, proud",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.066Z"
+      "updated": "2026-10-21T16:12:42.358Z",
+      "redo": {
+        "at": "2026-10-21T16:12:42.359Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M23_060",
@@ -6493,10 +6505,14 @@
     {
       "id": "vo_M23_080",
       "speaker": "haru",
-      "text": "Gravel! Too loud. Back onto stone.",
+      "text": "Gravel! Loud as a drum. Back onto stone.",
       "direction": "tense whisper",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.183Z"
+      "updated": "2026-10-21T16:12:42.411Z",
+      "redo": {
+        "at": "2026-10-21T16:12:42.413Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M23_090",
@@ -6525,10 +6541,14 @@
     {
       "id": "vo_M23_120",
       "speaker": "haru",
-      "text": "Got you. Welcome home, little capsule.",
-      "direction": "relieved",
+      "text": "Got it. But it rattles... it is empty.",
+      "direction": "relieved, then puzzled",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.332Z"
+      "updated": "2026-10-21T16:12:42.465Z",
+      "redo": {
+        "at": "2026-10-21T16:12:42.466Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M23_130",
@@ -6540,19 +6560,19 @@
     },
     {
       "id": "vo_M23_140",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "Little rat. You carry the smell of the gutter.",
       "direction": "soft, cold, almost whispering",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.409Z"
+      "updated": "2026-10-21T16:12:42.616Z"
     },
     {
       "id": "vo_M23_150",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "And of him. Run, if you like. I enjoy that part.",
       "direction": "whispered, unhurried menace",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.448Z"
+      "updated": "2026-10-21T16:12:42.665Z"
     },
     {
       "id": "vo_M23_160",
@@ -6596,11 +6616,11 @@
     },
     {
       "id": "vo_M23_210",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "Clever. Small and clever.",
       "direction": "soft",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.678Z"
+      "updated": "2026-10-21T16:12:42.719Z"
     },
     {
       "id": "vo_M23_220",
@@ -6620,11 +6640,11 @@
     },
     {
       "id": "vo_M23_240",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "Pepper. Someone has been teaching you tricks.",
       "direction": "soft, slow, a cold sneeze under it",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.792Z"
+      "updated": "2026-10-21T16:12:42.775Z"
     },
     {
       "id": "vo_M23_250",
@@ -6724,27 +6744,27 @@
     },
     {
       "id": "vo_M23_b03",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "I can wait. I am very good at waiting.",
       "direction": "soft, whispered",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:10.294Z"
+      "updated": "2026-10-21T16:12:42.840Z"
     },
     {
       "id": "vo_M23_b04",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "Mm. Not there.",
       "direction": "soft, thoughtful",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:10.332Z"
+      "updated": "2026-10-21T16:12:42.901Z"
     },
     {
       "id": "vo_M23_b05",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "There.",
       "direction": "soft, sudden",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:10.372Z"
+      "updated": "2026-10-21T16:12:42.968Z"
     },
     {
       "id": "vo_M24_010",
@@ -7253,10 +7273,14 @@
     {
       "id": "vo_M26_110",
       "speaker": "ginko",
-      "text": "Gnaw slowly. Fast gnawing tears paper. Slow keeps it quiet.",
+      "text": "Gnaw slowly. Watch the tear meter. Fast gnawing fills it and the page rips.",
       "direction": "teacherly, slow gnaw hint",
       "mission": "M26",
-      "updated": "2026-10-08T19:09:12.900Z"
+      "updated": "2026-10-21T16:12:43.838Z",
+      "redo": {
+        "at": "2026-10-21T16:12:43.839Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M26_120",
@@ -7269,26 +7293,38 @@
     {
       "id": "vo_M26_130",
       "speaker": "ginko",
-      "text": "Mori is getting out of the bath. Hurry, but not fast.",
+      "text": "Mori is leaving the bath. He is coming for his locker. Finish, quietly.",
       "direction": "urgent",
       "mission": "M26",
-      "updated": "2026-10-08T19:09:12.981Z"
+      "updated": "2026-10-21T16:12:43.888Z",
+      "redo": {
+        "at": "2026-10-21T16:12:43.889Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M26_140",
       "speaker": "haru",
-      "text": "Evidence room, basement, third door... and \"fish for S, Thursday\". Who is S?",
+      "text": "The evidence room, drawn small. A big S, circled twice. And four numbers.",
       "direction": "whisper, reading",
       "mission": "M26",
-      "updated": "2026-10-08T19:09:13.026Z"
+      "updated": "2026-10-21T16:12:43.943Z",
+      "redo": {
+        "at": "2026-10-21T16:12:43.945Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M26_150",
       "speaker": "ginko",
-      "text": "Maybe a fishmonger. Keep it. Now run.",
+      "text": "A code for the door. And an S. Keep the page. Now run.",
       "direction": "calm",
       "mission": "M26",
-      "updated": "2026-10-08T19:09:13.066Z"
+      "updated": "2026-10-21T16:12:44.000Z",
+      "redo": {
+        "at": "2026-10-21T16:12:44.001Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M26_160",
@@ -16493,6 +16529,190 @@
       "direction": "fast, shouting",
       "mission": "CH2",
       "updated": "2026-10-19T21:58:00.674Z"
+    },
+    {
+      "id": "vo_M22_055",
+      "speaker": "ginko",
+      "text": "Awnings and pipes help. A crow will not dive under cover.",
+      "direction": "calm, teacherly",
+      "mission": "M22",
+      "updated": "2026-10-21T16:12:41.968Z"
+    },
+    {
+      "id": "vo_M22_105",
+      "speaker": "ginko",
+      "text": "Gust coming. Stay low. Wind pushes hardest on a jump.",
+      "direction": "low, quick",
+      "mission": "M22",
+      "updated": "2026-10-21T16:12:42.023Z"
+    },
+    {
+      "id": "vo_M22_222",
+      "speaker": "karasu",
+      "text": "And as promised, half your pay. Katsuobushi. Smoked bonito flakes.",
+      "direction": "slow, theatrical, croaky",
+      "mission": "M22",
+      "updated": "2026-10-21T16:12:42.078Z"
+    },
+    {
+      "id": "vo_M22_224",
+      "speaker": "haru",
+      "text": "Bonito flakes! Obaa Miso will cry. Then she will cook.",
+      "direction": "delighted, whispered",
+      "mission": "M22",
+      "updated": "2026-10-21T16:12:42.141Z"
+    },
+    {
+      "id": "vo_M22_315",
+      "speaker": "ginko",
+      "text": "Gust. Wait for it to pass, then go. Slow on the wire.",
+      "direction": "calm, quick",
+      "mission": "M22",
+      "updated": "2026-10-21T16:12:42.255Z"
+    },
+    {
+      "id": "vo_M22_325",
+      "speaker": "haru",
+      "text": "Under the pipe. The crow circles and goes. Ha.",
+      "direction": "whisper, relieved",
+      "mission": "M22",
+      "updated": "2026-10-21T16:12:42.309Z"
+    },
+    {
+      "id": "vo_M23_125",
+      "speaker": "haru",
+      "text": "The message is gone. They took it out.",
+      "direction": "low, whisper",
+      "mission": "M23",
+      "updated": "2026-10-21T16:12:42.516Z"
+    },
+    {
+      "id": "vo_M23_127",
+      "speaker": "ginko",
+      "text": "Bring the capsule anyway. Tetsu will want to see it.",
+      "direction": "calm, quiet",
+      "mission": "M23",
+      "updated": "2026-10-21T16:12:42.564Z"
+    },
+    {
+      "id": "vo_M24_240",
+      "speaker": "miso",
+      "text": "Sit down before you fall down, Tetsu. You look like cold rice.",
+      "direction": "raspy, scolding, worried",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.087Z"
+    },
+    {
+      "id": "vo_M24_250",
+      "speaker": "tetsu",
+      "text": "An old memory. It came up like the tide.",
+      "direction": "old, slow, tired",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.197Z"
+    },
+    {
+      "id": "vo_M24_260",
+      "speaker": "miso",
+      "text": "Memories need broth. Hold still. Inari Broth, my mother's way.",
+      "direction": "raspy, tender, bossy",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.296Z"
+    },
+    {
+      "id": "vo_M24_270",
+      "speaker": "miso",
+      "text": "Inari skin, a drop of dashi, a sliver of ginger. Simple. It works.",
+      "direction": "raspy, proud",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.362Z"
+    },
+    {
+      "id": "vo_M24_280",
+      "speaker": "tetsu",
+      "text": "Itadakimasu... Your mother's broth mended hearts before bodies.",
+      "direction": "slow, low, a small smile",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.425Z"
+    },
+    {
+      "id": "vo_M24_290",
+      "speaker": "haru",
+      "text": "Boss... are you all right?",
+      "direction": "soft, young",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.486Z"
+    },
+    {
+      "id": "vo_M24_300",
+      "speaker": "tetsu",
+      "text": "Old rats dream loud, Haru. Sit. Drink with me.",
+      "direction": "slow, warm",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.557Z"
+    },
+    {
+      "id": "vo_M24_310",
+      "speaker": "miso",
+      "text": "I will stock inari skin, dashi drop and ginger sliver at the stall. Tell the pups.",
+      "direction": "raspy, brisk, loving",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.618Z"
+    },
+    {
+      "id": "vo_M24_320",
+      "speaker": "tetsu",
+      "text": "Otsukare, little one. Go rest. The roof is still there tomorrow.",
+      "direction": "old, slow, tender",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.672Z"
+    },
+    {
+      "id": "vo_M24_b03",
+      "speaker": "old_cook",
+      "text": "Mata nezumi ka.",
+      "direction": "weary, grumbling, Japanese only",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.729Z"
+    },
+    {
+      "id": "vo_M24_b04",
+      "speaker": "old_cook",
+      "text": "Kamaboko ga nai?",
+      "direction": "puzzled, Japanese only",
+      "mission": "M24",
+      "updated": "2026-10-21T16:12:43.787Z"
+    },
+    {
+      "id": "vo_M26_075",
+      "speaker": "ginko",
+      "text": "Sleeping bathers. Noise fills their wake meter. Snores mean safe.",
+      "direction": "teacherly, low",
+      "mission": "M26",
+      "updated": "2026-10-21T16:12:44.063Z"
+    },
+    {
+      "id": "vo_M26_078",
+      "speaker": "haru",
+      "text": "The snoring changed. He is waking. Freeze!",
+      "direction": "tense whisper",
+      "mission": "M26",
+      "updated": "2026-10-21T16:12:44.117Z"
+    },
+    {
+      "id": "vo_bark_bather_snore",
+      "speaker": "bather",
+      "text": "Guu... guu...",
+      "direction": "deep, slow snore, no words",
+      "mission": "M26",
+      "updated": "2026-10-21T16:12:44.182Z"
+    },
+    {
+      "id": "vo_M26_b08",
+      "speaker": "bather",
+      "text": "Nn... nan da?",
+      "direction": "groggy, Japanese only",
+      "mission": "M26",
+      "updated": "2026-10-21T16:12:44.243Z"
     }
   ]
 }

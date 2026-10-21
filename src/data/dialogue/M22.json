@@ -20,7 +20,9 @@
     "M22_retry": "event:retry",
     "M22_idle": "idle:30",
     "M22_optional": "event:optional_goal",
-    "M22_optional_done": "event:optional_done"
+    "M22_optional_done": "event:optional_done",
+    "M22_gust_warn": "event:wind_gust",
+    "M22_cover": "event:crow_cover"
   },
   "dialogues": {
     "M22_open": {
@@ -28,7 +30,7 @@
         {
           "id": "M22_010",
           "speaker": "ginko",
-          "text": "Karasu names his price: three shiny things. Rooftops. Daylight.",
+          "text": "The Dobu-kai took our capsule. Karasu sees every roof. He wants three shiny things.",
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M22_010",
@@ -73,6 +75,15 @@
           "trigger": "beat:1",
           "voice": "vo_M22_050",
           "note": "teacherly"
+        },
+        {
+          "id": "M22_055",
+          "speaker": "ginko",
+          "text": "Awnings and pipes help. A crow will not dive under cover.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M22_055",
+          "note": "calm, teacherly"
         }
       ]
     },
@@ -134,6 +145,15 @@
           "trigger": "beat:2",
           "voice": "vo_M22_100",
           "note": "teacherly"
+        },
+        {
+          "id": "M22_105",
+          "speaker": "ginko",
+          "text": "Gust coming. Stay low. Wind pushes hardest on a jump.",
+          "emotion": "tense",
+          "trigger": "beat:2",
+          "voice": "vo_M22_105",
+          "note": "low, quick"
         }
       ]
     },
@@ -280,9 +300,27 @@
           "note": "slow, delighted croak"
         },
         {
+          "id": "M22_222",
+          "speaker": "karasu",
+          "text": "And as promised, half your pay. Katsuobushi. Smoked bonito flakes.",
+          "emotion": "amused",
+          "trigger": "end",
+          "voice": "vo_M22_222",
+          "note": "slow, theatrical, croaky"
+        },
+        {
+          "id": "M22_224",
+          "speaker": "haru",
+          "text": "Bonito flakes! Obaa Miso will cry. Then she will cook.",
+          "emotion": "excited",
+          "trigger": "end",
+          "voice": "vo_M22_224",
+          "note": "delighted, whispered"
+        },
+        {
           "id": "M22_230",
           "speaker": "karasu",
-          "text": "Your capsule went to a drop at the Inari shrine.",
+          "text": "Your capsule went to a Dobu-kai drop at the Inari shrine.",
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M22_230",
@@ -381,6 +419,32 @@
           "note": "rare smile"
         }
       ]
+    },
+    "M22_gust_warn": {
+      "lines": [
+        {
+          "id": "M22_315",
+          "speaker": "ginko",
+          "text": "Gust. Wait for it to pass, then go. Slow on the wire.",
+          "emotion": "tense",
+          "trigger": "event:wind_gust",
+          "voice": "vo_M22_315",
+          "note": "calm, quick"
+        }
+      ]
+    },
+    "M22_cover": {
+      "lines": [
+        {
+          "id": "M22_325",
+          "speaker": "haru",
+          "text": "Under the pipe. The crow circles and goes. Ha.",
+          "emotion": "cheeky",
+          "trigger": "event:crow_cover",
+          "voice": "vo_M22_325",
+          "note": "whisper, relieved"
+        }
+      ]
     }
   },
   "barks": [
@@ -411,5 +475,22 @@
       "voice": "vo_M22_b03",
       "note": "slow, theatrical"
     }
-  ]
+  ],
+  "_events": {
+    "crow_shadow": "a crow's dive shadow starts to grow on Haru",
+    "crow_dodged": "Haru sidesteps a dive",
+    "daylight_exposed": "Haru stands in open sun",
+    "crow_cover": "Haru reaches cover a crow will not dive under (awning, pipe, eave)",
+    "wind_gust": "a gust is about to hit a gap, 1 s before it blows",
+    "tall_wall": "Haru faces a wall too tall to jump",
+    "balance_pipe": "Haru steps onto the pipe",
+    "laundry_line": "Haru grabs the laundry line",
+    "spoon_launcher": "Haru reaches Denki's spoon",
+    "shiny_cap": "bottle cap picked up",
+    "shiny_ring": "ring picked up",
+    "shiny_ball": "pachinko ball picked up",
+    "three_shinies": "all three carried",
+    "nest_arrive": "Haru lands at Karasu's nest",
+    "crow_dive": "a crow starts a dive"
+  }
 }

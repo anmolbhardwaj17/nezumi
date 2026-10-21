@@ -1,0 +1,352 @@
+{
+  "id": "M24_broth",
+  "mission": "M24",
+  "note": "In engine cutscene after the M24 flashback ends. Present day, back in the den (not sepia). Letterbox on, subtitles on. Obaa Miso brews Inari Broth for a shaken Tetsu: inari skin, dashi drop, ginger sliver. Haru is present and does not ask about the kitten. Coordinates are first guesses around the den stove anchor (stove at x -0.4, z -1.72; Tetsu's hub mat is far east); the builder tunes them against the den layout. No broth bowl prop exists in CAST_PROPS: acts are described in 'action' text, a thimble prop can stand in. No text names the white cat.",
+  "music": "mus_den_theme",
+  "region": "den",
+  "letterbox": true,
+  "freeRegions": false,
+  "shots": [
+    {
+      "id": "M24_broth_s1",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Wide, low from the den floor. Obaa Miso stirs a thimble pot at the stove, steam rising. Tetsu sits slumped on the floor, still shaken. Haru waits by the pipe, ears low.",
+      "duration": 6,
+      "lines": [
+        "M24_240",
+        "M24_250"
+      ],
+      "actors": [
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            -0.5,
+            0.0,
+            -1.35
+          ],
+          "yaw": 0.35
+        },
+        {
+          "who": "tetsu",
+          "do": "place",
+          "at": [
+            -0.05,
+            0.0,
+            -1.0
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "tetsu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "at": [
+            0.2,
+            0.0,
+            -0.5
+          ],
+          "yaw": 2.6
+        },
+        {
+          "who": "miso",
+          "action": "stirs the pot, scolding over her shoulder"
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.9,
+            0.16,
+            -0.1
+          ],
+          "look": {
+            "at": [
+              -0.25,
+              0.1,
+              -1.2
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            0.84,
+            0.15,
+            -0.2
+          ],
+          "look": {
+            "at": [
+              -0.25,
+              0.1,
+              -1.2
+            ]
+          },
+          "fov": 52
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M24_broth_s2",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Medium close on Miso at the stove, lit by the stove glow, ladling a thimble of golden broth. Steam curls past her spectacles.",
+      "duration": 9,
+      "lines": [
+        "M24_260",
+        "M24_270"
+      ],
+      "actors": [
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.05,
+              0.0,
+              -1.0
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "action": "ladles Inari Broth, drops in a sliver of ginger"
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -0.1,
+            0.12,
+            -0.7
+          ],
+          "look": {
+            "at": [
+              -0.5,
+              0.1,
+              -1.35
+            ]
+          },
+          "fov": 42
+        },
+        "to": {
+          "at": [
+            -0.15,
+            0.12,
+            -0.75
+          ],
+          "look": {
+            "at": [
+              -0.5,
+              0.1,
+              -1.35
+            ]
+          },
+          "fov": 40
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M24_broth_s3",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Close on old Tetsu holding the warm thimble in both paws, cloudy eye toward the camera. A faint smile as he drinks.",
+      "duration": 7,
+      "lines": [
+        "M24_280"
+      ],
+      "actors": [
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.1,
+              0.05,
+              -0.6
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "action": "holds the broth in both paws, breathes the steam, takes a slow sip"
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.15,
+            0.1,
+            -0.55
+          ],
+          "look": {
+            "at": [
+              -0.05,
+              0.07,
+              -1.0
+            ]
+          },
+          "fov": 40
+        },
+        "to": {
+          "at": [
+            0.12,
+            0.1,
+            -0.58
+          ],
+          "look": {
+            "at": [
+              -0.05,
+              0.07,
+              -1.0
+            ]
+          },
+          "fov": 38
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M24_broth_s4",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Two shot over Haru's shoulder, kept 0.5 m or more from the lens. Haru sits down beside Tetsu, who pats the floor.",
+      "duration": 8,
+      "lines": [
+        "M24_290",
+        "M24_300"
+      ],
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "at": [
+            0.15,
+            0.0,
+            -0.9
+          ],
+          "yaw": -1.9
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -0.05,
+              0.0,
+              -1.0
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "action": "pats the floor beside him"
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            0.9,
+            0.14,
+            -0.4
+          ],
+          "look": {
+            "at": [
+              -0.05,
+              0.07,
+              -1.0
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            0.85,
+            0.14,
+            -0.45
+          ],
+          "look": {
+            "at": [
+              -0.05,
+              0.07,
+              -1.0
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut"
+      }
+    },
+    {
+      "id": "M24_broth_s5",
+      "place": {
+        "region": "den",
+        "anchor": "stove"
+      },
+      "framing": "Wide again, pulling back. Miso waves her ladle, Tetsu and Haru share the broth, steam drifting up to the grate. Rain sounds above.",
+      "duration": 8,
+      "lines": [
+        "M24_310",
+        "M24_320"
+      ],
+      "actors": [
+        {
+          "who": "miso",
+          "action": "waves the ladle, pleased"
+        },
+        {
+          "who": "tetsu",
+          "action": "nods, tired and warm"
+        }
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            1.1,
+            0.18,
+            -0.2
+          ],
+          "look": {
+            "at": [
+              -0.2,
+              0.1,
+              -1.1
+            ]
+          },
+          "fov": 54
+        },
+        "to": {
+          "at": [
+            1.4,
+            0.3,
+            0.1
+          ],
+          "look": {
+            "at": [
+              -0.2,
+              0.1,
+              -1.1
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      }
+    }
+  ]
+}

@@ -68,7 +68,7 @@
         {
           "id": "M23_050",
           "speaker": "denki",
-          "text": "Take this pepper pellet. Pepper, wax, one hundred percent sneeze!",
+          "text": "Take this pepper pellet! Aim, then throw it at a nose. Pepper, wax, sneeze!",
           "emotion": "excited",
           "trigger": "beat:1",
           "voice": "vo_M23_050",
@@ -99,7 +99,7 @@
         {
           "id": "M23_080",
           "speaker": "haru",
-          "text": "Gravel! Too loud. Back onto stone.",
+          "text": "Gravel! Loud as a drum. Back onto stone.",
           "emotion": "whisper",
           "trigger": "event:gravel_loud",
           "voice": "vo_M23_080",
@@ -151,11 +151,29 @@
         {
           "id": "M23_120",
           "speaker": "haru",
-          "text": "Got you. Welcome home, little capsule.",
-          "emotion": "happy",
+          "text": "Got it. But it rattles... it is empty.",
+          "emotion": "puzzled",
           "trigger": "event:capsule_recovered",
           "voice": "vo_M23_120",
-          "note": "relieved"
+          "note": "relieved, then puzzled"
+        },
+        {
+          "id": "M23_125",
+          "speaker": "haru",
+          "text": "The message is gone. They took it out.",
+          "emotion": "worried",
+          "trigger": "event:capsule_recovered",
+          "voice": "vo_M23_125",
+          "note": "low, whisper"
+        },
+        {
+          "id": "M23_127",
+          "speaker": "ginko",
+          "text": "Bring the capsule anyway. Tetsu will want to see it.",
+          "emotion": "dry",
+          "trigger": "event:capsule_recovered",
+          "voice": "vo_M23_127",
+          "note": "calm, quiet"
         }
       ]
     },
@@ -172,7 +190,7 @@
         },
         {
           "id": "M23_140",
-          "speaker": "shiro",
+          "speaker": "white_cat",
           "text": "Little rat. You carry the smell of the gutter.",
           "emotion": "cold",
           "trigger": "event:shiro_appears",
@@ -181,7 +199,7 @@
         },
         {
           "id": "M23_150",
-          "speaker": "shiro",
+          "speaker": "white_cat",
           "text": "And of him. Run, if you like. I enjoy that part.",
           "emotion": "cold",
           "trigger": "event:shiro_appears",
@@ -247,7 +265,7 @@
         },
         {
           "id": "M23_210",
-          "speaker": "shiro",
+          "speaker": "white_cat",
           "text": "Clever. Small and clever.",
           "emotion": "cold",
           "trigger": "event:torii_tunnel",
@@ -282,7 +300,7 @@
         },
         {
           "id": "M23_240",
-          "speaker": "shiro",
+          "speaker": "white_cat",
           "text": "Pepper. Someone has been teaching you tricks.",
           "emotion": "cold",
           "trigger": "event:pellet_hit",
@@ -435,7 +453,7 @@
     },
     {
       "id": "M23_b03",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "I can wait. I am very good at waiting.",
       "emotion": "cold",
       "trigger": "idle:40",
@@ -444,7 +462,7 @@
     },
     {
       "id": "M23_b04",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "Mm. Not there.",
       "emotion": "cold",
       "trigger": "event:shiro_lost_you",
@@ -453,12 +471,25 @@
     },
     {
       "id": "M23_b05",
-      "speaker": "shiro",
+      "speaker": "white_cat",
       "text": "There.",
       "emotion": "cold",
       "trigger": "event:shiro_pounce",
       "voice": "vo_M23_b05",
       "note": "soft, sudden"
     }
-  ]
+  ],
+  "_events": {
+    "gravel_loud": "Haru steps on gravel",
+    "priest_near": "the priest's lantern nears",
+    "capsule_recovered": "Haru lifts the capsule off the offering table",
+    "shiro_appears": "the white cat appears on the fox statue",
+    "shiro_predicts": "the cat cuts off Haru's straight run",
+    "torii_tunnel": "Haru enters the torii tunnel",
+    "pellet_ready": "Haru has the cat in throw range",
+    "pellet_hit": "the pepper pellet hits the cat",
+    "shiro_lost_you": "the cat loses sight of Haru (bark)",
+    "shiro_pounce": "the cat pounces (bark)",
+    "priest_notice": "priest hears a noise (bark)"
+  }
 }

@@ -17,7 +17,9 @@
     "M26_retry": "event:retry",
     "M26_idle": "idle:30",
     "M26_optional": "event:optional_goal",
-    "M26_optional_done": "event:optional_done"
+    "M26_optional_done": "event:optional_done",
+    "M26_sleepers": "event:bather_sleeping",
+    "M26_stir": "event:bather_stirring"
   },
   "dialogues": {
     "M26_open": {
@@ -139,7 +141,7 @@
         {
           "id": "M26_110",
           "speaker": "ginko",
-          "text": "Gnaw slowly. Fast gnawing tears paper. Slow keeps it quiet.",
+          "text": "Gnaw slowly. Watch the tear meter. Fast gnawing fills it and the page rips.",
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M26_110",
@@ -165,7 +167,7 @@
         {
           "id": "M26_130",
           "speaker": "ginko",
-          "text": "Mori is getting out of the bath. Hurry, but not fast.",
+          "text": "Mori is leaving the bath. He is coming for his locker. Finish, quietly.",
           "emotion": "tense",
           "trigger": "event:mori_leaving",
           "voice": "vo_M26_130",
@@ -178,7 +180,7 @@
         {
           "id": "M26_140",
           "speaker": "haru",
-          "text": "Evidence room, basement, third door... and \"fish for S, Thursday\". Who is S?",
+          "text": "The evidence room, drawn small. A big S, circled twice. And four numbers.",
           "emotion": "puzzled",
           "trigger": "event:page_taken",
           "voice": "vo_M26_140",
@@ -187,7 +189,7 @@
         {
           "id": "M26_150",
           "speaker": "ginko",
-          "text": "Maybe a fishmonger. Keep it. Now run.",
+          "text": "A code for the door. And an S. Keep the page. Now run.",
           "emotion": "dry",
           "trigger": "event:page_taken",
           "voice": "vo_M26_150",
@@ -303,6 +305,32 @@
           "note": "rare smile audible"
         }
       ]
+    },
+    "M26_sleepers": {
+      "lines": [
+        {
+          "id": "M26_075",
+          "speaker": "ginko",
+          "text": "Sleeping bathers. Noise fills their wake meter. Snores mean safe.",
+          "emotion": "dry",
+          "trigger": "event:bather_sleeping",
+          "voice": "vo_M26_075",
+          "note": "teacherly, low"
+        }
+      ]
+    },
+    "M26_stir": {
+      "lines": [
+        {
+          "id": "M26_078",
+          "speaker": "haru",
+          "text": "The snoring changed. He is waking. Freeze!",
+          "emotion": "scared",
+          "trigger": "event:bather_stirring",
+          "voice": "vo_M26_078",
+          "note": "tense whisper"
+        }
+      ]
     }
   },
   "barks": [
@@ -369,6 +397,39 @@
       "trigger": "event:bather_hot",
       "voice": "vo_M26_b06",
       "note": "surprised, Japanese only"
+    },
+    {
+      "id": "M26_b07",
+      "speaker": "bather",
+      "text": "Guu... guu...",
+      "emotion": "sleepy",
+      "trigger": "event:bather_snore",
+      "voice": "vo_bark_bather_snore",
+      "note": "deep, slow snore, no words"
+    },
+    {
+      "id": "M26_b08",
+      "speaker": "bather",
+      "text": "Nn... nan da?",
+      "romaji": "Nn... nan da?",
+      "meaning": "Mm... what is it?",
+      "emotion": "groggy",
+      "trigger": "event:bather_waking",
+      "voice": "vo_M26_b08",
+      "note": "groggy, Japanese only"
     }
-  ]
+  ],
+  "_events": {
+    "wet_tiles": "Haru enters wet tiles",
+    "bather_feet": "Haru passes bather feet",
+    "bather_sleeping": "Haru nears the first sleeping bather",
+    "bather_stirring": "a sleeper's wake meter is over half",
+    "inside_locker": "Haru is inside locker 12",
+    "gnaw_too_fast": "tear meter nears full",
+    "mori_leaving": "Mori leaves the bath for his locker",
+    "page_taken": "the page is free",
+    "bather_snore": "a sleeper snores (bark)",
+    "bather_waking": "a sleeper wakes (bark)",
+    "bather_hot": "a bather feels the heat (bark)"
+  }
 }
