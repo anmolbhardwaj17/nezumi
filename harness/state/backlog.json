@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T16:18:23.200Z",
+  "updated": "2026-10-21T16:20:53.213Z",
   "phases": [
     {
       "id": "P0",
@@ -9619,12 +9619,15 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.451Z",
       "order": 20,
-      "started": "2026-10-21T16:13:27.697Z"
+      "started": "2026-10-21T16:13:27.697Z",
+      "done": "2026-10-21T16:20:53.059Z",
+      "summary": "M27 (48 lines), M28 (40), M30 (43), CH3 den per mission, briefings and cards, M28_flood (6 shots) and CH3_end (7 shots, exact key line), 6 tips, 73 voice ids; held-back mission barks and old den events dropped (CH3.json _dropped). Checked: all files parse, no em dashes, data/narrative/hub/loading vitest pass, 0 voice ids missing.",
+      "commit": "ee3edfef"
     },
     {
       "id": "P4-003",
@@ -9956,7 +9959,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-002 handoff: CH3 den dialogues are den_after_<mission> (CH3_den_M22 and so on) and mix speakers; denHubLogic.ts has one who per dialogue, so extend the table or split. Old den events dropped (list in CH3.json _dropped). M23 briefing title is The Offering Table, never show Shiro as a title before M27."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 170
     },
@@ -10428,7 +10433,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-002 handoff: M28_flood.json 6 shots; anchors den_grate, alley_mouth, alley_basket are first guesses; young Tetsu, kitten, dogcatcher van are do: stage or do: human; shots play M28_146, 150, 160, 170, 175."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 330
     },
@@ -10488,7 +10495,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-002 handoff: CH3_end.json 7 shots + Ch3 complete and Ch4 cards; anchors shrine, neon_sign, catwalk first guesses; Shiro do: stage; M30 has no end trigger, the cutscene plays M30_220 to M30_280; s5 key_line M30_250 exact."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 350
     }
