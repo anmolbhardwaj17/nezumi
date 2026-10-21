@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T16:20:53.213Z",
+  "updated": "2026-10-21T17:20:19.783Z",
   "phases": [
     {
       "id": "P0",
@@ -10496,7 +10496,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-002 handoff: CH3_end.json 7 shots + Ch3 complete and Ch4 cards; anchors shrine, neon_sign, catwalk first guesses; Shiro do: stage; M30 has no end trigger, the cutscene plays M30_220 to M30_280; s5 key_line M30_250 exact."
+        "P4-002 handoff: CH3_end.json 7 shots + Ch3 complete and Ch4 cards; anchors shrine, neon_sign, catwalk first guesses; Shiro do: stage; M30 has no end trigger, the cutscene plays M30_220 to M30_280; s5 key_line M30_250 exact.",
+        "CH3_end.json had music mus_ch3_finale_sting; removed 2026-10-21 because the music test needs a placeholder stem for every cutscene track. Add a placeholder stem for mus_ch3_finale_sting (like P3-046) and put music back."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 350
