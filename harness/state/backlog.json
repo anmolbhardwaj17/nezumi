@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T09:10:05.915Z",
+  "updated": "2026-10-21T09:38:15.964Z",
   "phases": [
     {
       "id": "P0",
@@ -4114,7 +4114,8 @@
         "From P3-013 verifier: one-frame whisker spike in seq_bite_three_quarter_6 (floorWhiskers fit near the sack base). Attack is not on the Key Bindings screen (REBINDABLE_ACTIONS lists Dodge only): add an Attack row or a controls help line. No stagger frame sequence yet.",
         "From P3-020 verifier: the PLATE step banner overlaps the plate and ingredient list in the cooking minigame (den_cook_ch2_onigiri_step).",
         "From P3-018 verifier: Denki's workshop quote wraps a short 'it!' line at 1280x720 and 1920x1080; the Long line row reuses the Thread-Line icon. Content: Denki needs a line for after the upgrade is built (only one CH2 Denki line exists).",
-        "From P3-035 verifier: objective and checkpoint shots taken during region travel show the loading card fading in under the HUD (objective text over the NEZUMI logo, subtitle over the loading tip; M20_05, M20_07): hide the HUD during loading. The HUD safety label shows HIDDEN during fight and chase frames."
+        "From P3-035 verifier: objective and checkpoint shots taken during region travel show the loading card fading in under the HUD (objective text over the NEZUMI logo, subtitle over the loading tip; M20_05, M20_07): hide the HUD during loading. The HUD safety label shows HIDDEN during fight and chase frames.",
+        "From P3-034 verifier: the stacked WASD keycap glyph makes a hint line slightly taller than the text line (M18_start, m18_beat1_swing)."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -9152,7 +9153,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end).",
@@ -9164,7 +9165,10 @@
       ],
       "created": "2026-10-19T21:49:42.405Z",
       "order": 290,
-      "started": "2026-10-21T08:20:48.359Z"
+      "started": "2026-10-21T08:20:48.359Z",
+      "done": "2026-10-21T09:38:15.944Z",
+      "summary": "M18 Denki's Toy: Thread-Line lent for the run (MissionDef.gadget), test course (AC hook swing, laundry zip), three roof parts by hook on the shotengai walkway, maintenance worker on a LaneNav walkway with a headlamp, back to Denki; optional no falls; 35 cheese, thread_line owned and equipped, hachimaki, parts to the save. Attempt 2: CAMERA.line pitches down on swings and zips over a drop, bake-only south wall lamps, hint reworded with inline .hud-hint. Verifier PASS on 7cf6c2a7: beats map, 3 cheese routes, 2 checkpoints, save ok, 32 lines, triggers OK, --mission M18 6 in a row at 341 to 343 s with 0 WARN (M18_06 0.106 to 0.132, beat3_led 0.114 to 0.117, coil 0.111), hint wraps cleanly, worker_sees ok, 4 hooks and a zip, move_feel and hook/zip seqs and M04 ok, quick ok, 2857 tests.",
+      "commit": "7cf6c2a7"
     },
     {
       "id": "P3-035",
@@ -9227,8 +9231,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P3-004: CH2_end.json (7 shots, shots 1-2 back_alley.drain_entrance, 3-7 storm_drains.entrance_grate, night rain, music mus_ch2_finale_sting). Dobu-kai and Gonzo appear only as action text (no rat variants yet); cutscene_* events tie M20_180..280 lines to shots. Chapter 3 card has no image; add keyart_chapter3 if it exists.",
         "From P3-028: cast Gonzo with StagedGonzo or the cast gonzo variant at gonzo_rise (sit pose, rise 0 to 1) and use the water dive() and rise() for ripples; all 5 chamber shots of CH2_end have collider-free camera room (storm_drains.test.ts).",
@@ -9236,7 +9240,8 @@
         "From P3-035 verifier: M20.json triggers cutscene_gonzo, cutscene_gonzo_2, cutscene_dive, cutscene_edge, cutscene_rise and thief_taunt_2 are not emitted yet; wire them (thief_taunt_2 is not in the cutscene set, decide its home)."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 320
+      "order": 320,
+      "started": "2026-10-21T09:10:08.875Z"
     },
     {
       "id": "P7-101",
