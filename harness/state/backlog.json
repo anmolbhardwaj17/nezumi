@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T21:17:56.460Z",
+  "updated": "2026-10-21T21:48:54.992Z",
   "phases": [
     {
       "id": "P0",
@@ -1251,7 +1251,8 @@
         "P3-049 follow-up: storm drains CH2_end cutscene shots (m20_cut_s1_dive, s5_rise, M20_07/08 in the cutscene) sit borderline dim every run (mean 0.068 to 0.08, about 66% dark). Lift the chamber fill a little.",
         "P2-064: move_course block under the spoon reads dark brown under the course lamps.",
         "P4-008 polish: Shiro hind knee swing reads as a soft flank bulge in gallop and walk swing frames (close only); cat_seq_jump and cat_seq_land camera is fixed so the cat leaves frame, make it follow; shiro_moves_beam borderline dim.",
-        "P4-004 polish: steam reads as a flat faint haze from above; the wet slip pose is subtle."
+        "P4-004 polish: steam reads as a flat faint haze from above; the wet slip pose is subtle.",
+        "P4-006 polish: Karasu reads round, close to an owl, in the front view."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9703,11 +9704,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "P4-006 handoff: there is no player shove API; crow knockback calls controller.setFeet from regionRuntime. If gusts need a push, add PlayerSystem.shove (plus a hit-stagger clip) and move the crow knockback onto it."
+      ],
       "created": "2026-10-21T16:09:39.451Z",
-      "order": 60
+      "order": 60,
+      "started": "2026-10-21T21:48:54.992Z"
     },
     {
       "id": "P4-006",
@@ -10263,7 +10267,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-006 handoff: place rooftop crows (ActorSpawn kind crow); autopilot times dodges from region('crows'); wire CH3_bark_crow_* barks on ai:crow (crows do not emit ai:state)."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 270
     },
