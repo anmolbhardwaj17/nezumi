@@ -531,7 +531,7 @@
       "used_by": [
         "inari_shrine"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
@@ -541,7 +541,8 @@
         "ingestedAt": "2026-10-06T17:00:03.020Z",
         "fit": "ok",
         "fitNote": "Art bench: pebbles read as gravel stones at rat height, even detail, no visible repeat."
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.431Z"
     },
     {
       "id": "tex_red_lacquer",
@@ -600,7 +601,7 @@
       "used_by": [
         "sento"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B3 textures: chapter 3 to 5",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
@@ -610,7 +611,8 @@
         "ingestedAt": "2026-10-06T17:02:07.849Z",
         "fit": "ok",
         "fitNote": "Art bench: small mosaic tiles at 0.4 m tile read at rat height, wet sheen good, no repeat problem."
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.467Z"
     },
     {
       "id": "tex_drain_slime",
@@ -2781,7 +2783,7 @@
       "used_by": [
         "dialogue"
       ],
-      "priority": 3,
+      "priority": 1,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
@@ -2791,7 +2793,8 @@
         "ingestedAt": "2026-10-06T16:46:40.705Z",
         "fit": "pending",
         "fitNote": "P1 recheck: reads in the real dialogue box. No 3D karasu yet: compare fur, size and marks to STORY.md when the variant is built."
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.768Z"
     },
     {
       "id": "portrait_gonzo",
@@ -2849,10 +2852,10 @@
       "used_by": [
         "dialogue"
       ],
-      "priority": 3,
+      "priority": 1,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
-      "promptAt": "2026-10-06T16:52:39.514Z",
+      "promptAt": "2026-10-21T16:14:37.729Z",
       "review": {
         "at": "2026-10-07T12:09:51.912Z",
         "verdict": "ok",
@@ -2884,10 +2887,10 @@
       "used_by": [
         "dialogue"
       ],
-      "priority": 3,
+      "priority": 1,
       "batch": "B8 portraits (use one ChatGPT chat for all)",
       "created": "2026-10-06T11:00:00.000Z",
-      "promptAt": "2026-10-06T16:52:39.558Z",
+      "promptAt": "2026-10-21T16:14:37.809Z",
       "review": {
         "at": "2026-10-07T12:09:51.744Z",
         "verdict": "ok",
@@ -3054,7 +3057,7 @@
         "at": "2026-10-13T11:36:04.042Z",
         "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat."
       },
-      "promptAt": "2026-10-08T19:34:42.226Z"
+      "promptAt": "2026-10-21T16:14:38.166Z"
     },
     {
       "id": "keyart_chapter4",
@@ -3236,7 +3239,7 @@
         "harbor",
         "sky"
       ],
-      "priority": 3,
+      "priority": 2,
       "batch": "B10 backdrops",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
@@ -3246,7 +3249,8 @@
         "ingestedAt": "2026-10-08T21:40:43.383Z",
         "fit": "ok",
         "fitNote": "Art bench sky card: reads well from rat height and from above."
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.737Z"
     },
     {
       "id": "backdrop_city_storm",
@@ -5984,7 +5988,7 @@
         "M22",
         "M30"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.290Z",
       "review": {
@@ -5994,7 +5998,8 @@
         "ingestedAt": "2026-10-14T19:21:23.338Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.496Z"
     },
     {
       "id": "tex_roof_tile_kawara",
@@ -6020,7 +6025,7 @@
         "inari_shrine",
         "M23"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.335Z",
       "review": {
@@ -6030,7 +6035,8 @@
         "ingestedAt": "2026-10-14T19:21:29.933Z",
         "fit": "ok",
         "fitNote": "art bench floor and wall: reads as roof tiles at rat height, repeat is natural for tiles"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.534Z"
     },
     {
       "id": "tex_water_tank_steel",
@@ -6091,14 +6097,14 @@
         "M22",
         "M30"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.422Z",
       "redo": {
         "at": "2026-10-14T20:37:46.931Z",
         "note": "The wall shows a clear grid: the same pale patches repeat every tile. Make the cloth even, with no single standout patch."
       },
-      "promptAt": "2026-10-14T20:37:46.931Z",
+      "promptAt": "2026-10-21T16:14:37.571Z",
       "review": {
         "at": "2026-10-15T06:50:51.765Z",
         "verdict": "ok",
@@ -6131,7 +6137,7 @@
         "rooftops",
         "M30"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.467Z",
       "review": {
@@ -6141,7 +6147,8 @@
         "ingestedAt": "2026-10-14T19:15:29.474Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.614Z"
     },
     {
       "id": "tex_wood_hinoki_shrine",
@@ -6167,7 +6174,7 @@
         "M23",
         "M25"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.514Z",
       "review": {
@@ -6177,7 +6184,8 @@
         "ingestedAt": "2026-10-14T19:23:43.398Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.505Z"
     },
     {
       "id": "tex_moss_stone_path",
@@ -6203,7 +6211,7 @@
         "M23",
         "M25"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.558Z",
       "review": {
@@ -6213,7 +6221,8 @@
         "ingestedAt": "2026-10-14T19:16:14.038Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.541Z"
     },
     {
       "id": "tex_wood_locker",
@@ -6238,7 +6247,7 @@
         "sento",
         "M26"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.604Z",
       "review": {
@@ -6248,7 +6257,8 @@
         "ingestedAt": "2026-10-14T19:23:48.221Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.652Z"
     },
     {
       "id": "tex_tile_bathhouse_blue",
@@ -6273,7 +6283,7 @@
         "sento",
         "M26"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.646Z",
       "review": {
@@ -6283,7 +6293,8 @@
         "ingestedAt": "2026-10-14T19:22:48.317Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.579Z"
     },
     {
       "id": "tex_towel_terry",
@@ -6308,7 +6319,7 @@
         "sento",
         "M26"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.691Z",
       "review": {
@@ -6318,7 +6329,8 @@
         "ingestedAt": "2026-10-14T19:23:21.141Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.619Z"
     },
     {
       "id": "tex_tatami_aged_sepia",
@@ -6344,7 +6356,7 @@
         "M28",
         "den"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.733Z",
       "review": {
@@ -6354,7 +6366,8 @@
         "ingestedAt": "2026-10-14T19:21:48.183Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.690Z"
     },
     {
       "id": "decal_fish_scales",
@@ -6482,7 +6495,7 @@
         "fish_market",
         "rooftops"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:12.906Z",
       "review": {
@@ -6492,7 +6505,8 @@
         "ingestedAt": "2026-10-14T19:28:10.549Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.889Z"
     },
     {
       "id": "decal_hose_water_trail",
@@ -6551,7 +6565,7 @@
         "rooftops",
         "M22"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:12.990Z",
       "review": {
@@ -6561,7 +6575,8 @@
         "ingestedAt": "2026-10-14T19:27:26.607Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.927Z"
     },
     {
       "id": "decal_bird_dropping_roof",
@@ -6619,7 +6634,7 @@
       "used_by": [
         "inari_shrine"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.075Z",
       "review": {
@@ -6629,7 +6644,8 @@
         "ingestedAt": "2026-10-14T19:27:36.568Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.967Z"
     },
     {
       "id": "decal_offering_rice",
@@ -6692,7 +6708,7 @@
         "M23",
         "M30"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.155Z",
       "review": {
@@ -6702,7 +6718,8 @@
         "ingestedAt": "2026-10-14T19:27:56.518Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.127Z"
     },
     {
       "id": "decal_soap_suds",
@@ -6727,7 +6744,7 @@
         "sento",
         "M26"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.219Z",
       "review": {
@@ -6737,7 +6754,8 @@
         "ingestedAt": "2026-10-14T19:30:24.658Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.658Z"
     },
     {
       "id": "decal_steam_drips",
@@ -6761,7 +6779,7 @@
       "used_by": [
         "sento"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.258Z",
       "review": {
@@ -6771,7 +6789,8 @@
         "ingestedAt": "2026-10-14T19:30:10.747Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.697Z"
     },
     {
       "id": "decal_wet_footprints_bare",
@@ -6796,7 +6815,7 @@
         "sento",
         "M26"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.297Z",
       "review": {
@@ -6806,7 +6825,8 @@
         "ingestedAt": "2026-10-14T19:30:15.733Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.009Z"
     },
     {
       "id": "decal_cut_cable_sparks",
@@ -6831,14 +6851,14 @@
         "back_alley",
         "M29"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.338Z",
       "redo": {
         "at": "2026-10-14T20:37:47.016Z",
         "note": "The cables run off the edge of the image, so the decal would show hard cut lines. Keep everything inside the frame with empty space around it."
       },
-      "promptAt": "2026-10-14T20:37:47.016Z",
+      "promptAt": "2026-10-21T16:14:38.049Z",
       "review": {
         "at": "2026-10-15T06:50:51.816Z",
         "verdict": "ok",
@@ -6871,7 +6891,7 @@
         "den",
         "M28"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.382Z",
       "review": {
@@ -6881,7 +6901,8 @@
         "ingestedAt": "2026-10-14T19:27:51.865Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.088Z"
     },
     {
       "id": "portrait_kit_shiro",
@@ -6907,7 +6928,7 @@
         "M28",
         "dialogue"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B23 portraits: Chapter 3 (one chat)",
       "created": "2026-10-08T19:06:13.428Z",
       "review": {
@@ -6917,7 +6938,8 @@
         "ingestedAt": "2026-10-14T19:35:25.570Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.305Z"
     },
     {
       "id": "portrait_human_priest",
@@ -7083,7 +7105,7 @@
         "M24",
         "ramen_kitchen"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B23 portraits: Chapter 3 (one chat)",
       "created": "2026-10-08T19:06:13.649Z",
       "review": {
@@ -7093,7 +7115,8 @@
         "ingestedAt": "2026-10-14T19:34:59.142Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.356Z"
     },
     {
       "id": "portrait_human_attendant",
@@ -7118,7 +7141,7 @@
         "sento",
         "M26"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B23 portraits: Chapter 3 (one chat)",
       "created": "2026-10-08T19:06:13.698Z",
       "review": {
@@ -7128,7 +7151,8 @@
         "ingestedAt": "2026-10-14T19:34:23.436Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.393Z"
     },
     {
       "id": "portrait_human_bather",
@@ -7224,7 +7248,7 @@
         "back_alley",
         "M28"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B23 portraits: Chapter 3 (one chat)",
       "created": "2026-10-08T19:06:13.864Z",
       "review": {
@@ -7234,7 +7258,8 @@
         "ingestedAt": "2026-10-14T19:34:36.095Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.318Z"
     },
     {
       "id": "portrait_market_cat",
@@ -7465,7 +7490,7 @@
         "hud",
         "M27"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B24 icons: Chapter 3",
       "created": "2026-10-08T19:06:14.156Z",
       "review": {
@@ -7475,7 +7500,8 @@
         "ingestedAt": "2026-10-14T19:52:09.863Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.342Z"
     },
     {
       "id": "icon_slow_gnaw",
@@ -7500,14 +7526,14 @@
         "hud",
         "M26"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B24 icons: Chapter 3",
       "created": "2026-10-08T19:06:14.198Z",
       "redo": {
         "at": "2026-10-14T20:37:46.974Z",
         "note": "This is a medical caduceus with wings, not a gnawing icon. Draw a rat tooth biting a small stick with slow motion lines instead."
       },
-      "promptAt": "2026-10-14T20:37:46.975Z",
+      "promptAt": "2026-10-21T16:14:37.378Z",
       "review": {
         "at": "2026-10-15T06:50:51.866Z",
         "verdict": "ok",
@@ -7540,7 +7566,7 @@
         "hud",
         "M23"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B24 icons: Chapter 3",
       "created": "2026-10-08T19:06:14.244Z",
       "review": {
@@ -7550,7 +7576,8 @@
         "ingestedAt": "2026-10-14T19:52:04.007Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.416Z"
     },
     {
       "id": "icon_pup_carry",
@@ -7575,7 +7602,7 @@
         "hud",
         "M28"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B24 icons: Chapter 3",
       "created": "2026-10-08T19:06:14.286Z",
       "review": {
@@ -7585,7 +7612,8 @@
         "ingestedAt": "2026-10-14T19:49:52.185Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.244Z"
     },
     {
       "id": "icon_notebook_page",
@@ -7610,7 +7638,7 @@
         "M26",
         "inventory"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B24 icons: Chapter 3",
       "created": "2026-10-08T19:06:14.328Z",
       "review": {
@@ -7620,7 +7648,8 @@
         "ingestedAt": "2026-10-14T19:49:36.933Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.453Z"
     },
     {
       "id": "icon_shiny_ring",
@@ -7645,7 +7674,7 @@
         "M22",
         "inventory"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B24 icons: Chapter 3",
       "created": "2026-10-08T19:06:14.370Z",
       "review": {
@@ -7655,7 +7684,8 @@
         "ingestedAt": "2026-10-14T19:51:51.699Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:38.279Z"
     },
     {
       "id": "icon_shiny_bottlecap",
@@ -7750,7 +7780,7 @@
         "M24",
         "inventory"
       ],
-      "priority": 4,
+      "priority": 1,
       "batch": "B24 icons: Chapter 3",
       "created": "2026-10-08T19:06:14.499Z",
       "review": {
@@ -7760,7 +7790,8 @@
         "ingestedAt": "2026-10-14T19:49:31.307Z",
         "fit": "pending",
         "fitNote": "scene check on art bench"
-      }
+      },
+      "promptAt": "2026-10-21T16:14:37.850Z"
     },
     {
       "id": "keyart_m23_shiro_fox",
@@ -7785,10 +7816,10 @@
         "M23",
         "cutscene"
       ],
-      "priority": 4,
+      "priority": 2,
       "batch": "B25 key art: Chapter 3",
       "created": "2026-10-08T19:06:14.542Z",
-      "promptAt": "2026-10-08T19:34:42.550Z",
+      "promptAt": "2026-10-21T16:14:38.207Z",
       "review": {
         "at": "2026-10-14T20:37:49.236Z",
         "verdict": "ok",
@@ -10635,6 +10666,417 @@
         "fit": "pending",
         "fitNote": "check on van side in back_alley (pestVan.ts)"
       }
+    },
+    {
+      "id": "icon_throw_marker",
+      "kind": "icon",
+      "intent": "HUD marker shown where a thrown pellet or firecracker will land. 48 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small round landing reticle: a bone white ring with four short tick marks and a tiny arc arrow curving down into its center, sodium orange center dot, neon cyan accent, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_throw_marker.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud",
+        "M23",
+        "M30"
+      ],
+      "priority": 1,
+      "batch": "B31 icons: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.373Z"
+    },
+    {
+      "id": "icon_swim_stamina",
+      "kind": "icon",
+      "intent": "HUD icon for swim stamina (M28). 40 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small rat head with whiskers just above three wavy water lines, a short bar of breath bubbles rising from its nose, neon cyan water, bone white bubbles, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_swim_stamina.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud",
+        "M28"
+      ],
+      "priority": 2,
+      "batch": "B31 icons: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.422Z"
+    },
+    {
+      "id": "icon_flood_timer",
+      "kind": "icon",
+      "intent": "HUD icon for the rising water timer (M28). 40 px.",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, an old round clock face with plain tick marks and two hands, the lower third filled with rising wavy neon cyan water, no numbers, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_flood_timer.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "hud",
+        "M28"
+      ],
+      "priority": 2,
+      "batch": "B31 icons: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.465Z"
+    },
+    {
+      "id": "tex_neon_sign_face",
+      "kind": "texture",
+      "intent": "Face of an unlit neon sign box seen on the rooftops: milky acrylic with faint glowing tube grooves. Tile 1 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, milky off-white acrylic sign panel with softly glowing cyan and magenta light bleeding evenly from thin hidden tube grooves, fine scratches, dust and rain film, even tones even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024. Matte finish, no reflections, no highlight bands.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_neon_sign_face.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M22",
+        "M30"
+      ],
+      "priority": 1,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.507Z"
+    },
+    {
+      "id": "tex_steel_sign_frame",
+      "kind": "texture",
+      "intent": "Dark steel frame and bracing of a rooftop neon sign. Tile 1 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, dark gunmetal painted steel bars with small flaking black paint, rust bloom at bolts, welded seams and tiny rivets spread evenly even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024. Matte finish, no reflections, no highlight bands.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_steel_sign_frame.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M22",
+        "M30"
+      ],
+      "priority": 1,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.550Z"
+    },
+    {
+      "id": "tex_catwalk_grating_billboard",
+      "kind": "texture",
+      "intent": "Open steel catwalk grating behind a billboard, with dark gaps. Tile 1 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, rain-wet galvanized steel bar grating, regular small square openings showing near-black below, light rust at the joints, a few flaked paint spots spread evenly even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024. Matte finish, no reflections, no highlight bands.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_catwalk_grating_billboard.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M30"
+      ],
+      "priority": 2,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.593Z"
+    },
+    {
+      "id": "tex_sento_fuji_mural",
+      "kind": "texture",
+      "intent": "Painted Mt Fuji bath mural tiles on the sento wall. Tile 2 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, faded glossy ceramic wall tiles painted with a simple blue and white Mt Fuji and sea wave scene broken into a tile grid, hairline grout lines, soft steam stains, small chips, the scene fills the whole square edge to edge with no frame even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_sento_fuji_mural.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 1,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.638Z"
+    },
+    {
+      "id": "tex_notebook_page_mori",
+      "kind": "texture",
+      "intent": "Mori field notebook page, lined paper with scribbles but no readable words. Shown full screen when read.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, one aged cream lined notebook page seen flat, faint blue rules, coffee ring and soft folds, a few loose pencil sketch lines and one bold pencil letter shaped like a curvy S scribbled in the upper left, a clear blank empty area in the lower middle with only the rules (the game prints the code there), no other letters, no numbers, no readable words, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "textures/tex_notebook_page_mori.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M26",
+        "sento"
+      ],
+      "priority": 1,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.685Z"
+    },
+    {
+      "id": "tex_fox_bib_cloth",
+      "kind": "texture",
+      "intent": "Red cloth bib tied on the Inari fox statues. Tile 0.5 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, faded vermilion red cotton cloth with coarse weave, tiny frayed threads, soft sun fading and a few damp dark patches spread evenly even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_fox_bib_cloth.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "M23"
+      ],
+      "priority": 2,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.732Z"
+    },
+    {
+      "id": "tex_shimenawa_rope",
+      "kind": "texture",
+      "intent": "Twisted straw shimenawa rope. Tile 0.5 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, thick twisted rice straw rope running as dense diagonal strands filling the whole square, golden tan and grey straw, loose fibers, tiny dust specks even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_shimenawa_rope.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "inari_shrine",
+        "M23"
+      ],
+      "priority": 2,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.776Z"
+    },
+    {
+      "id": "tex_locker_number_plate",
+      "kind": "texture",
+      "intent": "Small blank brass number plates on sento changing-room lockers. Tile 0.5 m.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, small worn brass plates riveted to dark wood in a loose irregular scatter, each plate blank and scratched with no markings, dull gold on dark brown grain, even density even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024. Matte finish, no reflections, no highlight bands.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_locker_number_plate.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 2,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.824Z"
+    },
+    {
+      "id": "tex_wall_poster_sepia",
+      "kind": "texture",
+      "intent": "Torn old posters pasted on a wall, sepia, blank faces. Tile 1.5 m. For the past era den.",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, aged sepia brown wall covered by overlapping torn paper posters from thirty years ago, only simple blank shapes and faded halftone blobs, no readable marks, paste lines and curling edges, all in warm brown and cream tones even detail spread across the whole surface, no single standout feature (no one big stain, crack, rope or patch), uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_wall_poster_sepia.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M24",
+        "M28",
+        "den"
+      ],
+      "priority": 2,
+      "batch": "B29 textures: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.867Z"
+    },
+    {
+      "id": "decal_wet_tile_sheen",
+      "kind": "decal",
+      "intent": "Soft wet sheen patch on bath tile. Decal about 60 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a soft irregular patch of thin water film on bathhouse tile, translucent pale cyan-white sheen with a few tiny drip beads and faint grout lines showing through, fading to transparent at the edges, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_wet_tile_sheen.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 1,
+      "batch": "B30 decals: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.913Z"
+    },
+    {
+      "id": "decal_crow_feathers",
+      "kind": "decal",
+      "intent": "Glossy black crow feathers. Decal about 40 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, five loose glossy black crow feathers at different angles with a faint blue-purple sheen, one small downy tuft, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_crow_feathers.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M22",
+        "M30"
+      ],
+      "priority": 2,
+      "batch": "B30 decals: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:03.969Z"
+    },
+    {
+      "id": "decal_van_soot",
+      "kind": "decal",
+      "intent": "Soot and grime streaks on the dogcatcher van. Decal about 80 cm.",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, dark streaky soot and exhaust grime in long uneven vertical streaks with a few small rust flecks, black fading to transparent at the edges, no shape of a van, seen from directly above, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_van_soot.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M24",
+        "M28",
+        "back_alley"
+      ],
+      "priority": 2,
+      "batch": "B30 decals: Chapter 3 core gaps",
+      "created": "2026-10-21T16:12:04.021Z"
     }
   ]
 }

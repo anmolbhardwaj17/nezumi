@@ -1,14 +1,21 @@
 {
   "_doc": "World size and surface parameters per image id. tile = meters of world surface covered by one repeat of the texture (rat is about 0.2 m long). roughness and metalness are dry values. wet = how it changes in rain (null = not wettable). normalScale is the strength of the ingested normal map. prop = a typical object this surface belongs to (the art bench puts it on one). decals: size = meters across the square image, surface = where it lies. Regions read this through src/data/materials.ts; change a number here, not in a region. roughnessRange, roughnessInvert, roughnessContrast and roughnessEdge (P2B-008) shape the roughness field ingest.mjs packs into the normal map's alpha (src/assets/roughnessField.ts): the field follows the albedo's luminance (invert: bright is smooth) plus edge wear (positive: grout and cracks rougher), stays inside the range and keeps `roughness` as its mean. Entries without them get a range of roughness -0.15 to +0.1. Change one and rerun `node harness/bin/ingest.mjs --roughness --id <id>`.",
   "textures": {
-    "tex_exterminator_suit_print": { "tile": 1, "roughness": 0.8, "metalness": 0, "wet": null, "normalScale": 0.2, "note": "exterminator suit fabric, repeat size 1 m; footsteps: cloth" },
+    "tex_exterminator_suit_print": {
+      "tile": 1,
+      "roughness": 0.8,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.2,
+      "note": "exterminator suit fabric, repeat size 1 m; footsteps: cloth"
+    },
     "tex_asphalt_wet": {
       "tile": 1.2,
       "roughness": 0.92,
       "metalness": 0,
       "roughnessRange": [
         0.7,
-        1.0
+        1
       ],
       "roughnessInvert": false,
       "roughnessContrast": 1.4,
@@ -30,7 +37,7 @@
         0.88
       ],
       "roughnessInvert": false,
-      "roughnessContrast": 1.0,
+      "roughnessContrast": 1,
       "roughnessEdge": 0.25,
       "wet": null,
       "normalScale": 0.3,
@@ -51,10 +58,10 @@
       "metalness": 0,
       "roughnessRange": [
         0.82,
-        1.0
+        1
       ],
       "roughnessInvert": false,
-      "roughnessContrast": 1.0,
+      "roughnessContrast": 1,
       "roughnessEdge": 0.2,
       "wet": null,
       "normalScale": 0.3,
@@ -75,10 +82,10 @@
       "metalness": 0,
       "roughnessRange": [
         0.8,
-        1.0
+        1
       ],
       "roughnessInvert": false,
-      "roughnessContrast": 1.0,
+      "roughnessContrast": 1,
       "roughnessEdge": 0.25,
       "wet": {
         "wetRoughness": 0.7,
@@ -111,7 +118,7 @@
       "metalness": 0,
       "roughnessRange": [
         0.62,
-        1.0
+        1
       ],
       "roughnessInvert": false,
       "roughnessContrast": 1.3,
@@ -273,7 +280,7 @@
       "metalness": 0,
       "roughnessRange": [
         0.68,
-        1.0
+        1
       ],
       "roughnessInvert": false,
       "roughnessContrast": 1.1,
@@ -351,10 +358,10 @@
       "metalness": 0,
       "roughnessRange": [
         0.78,
-        1.0
+        1
       ],
       "roughnessInvert": false,
-      "roughnessContrast": 1.0,
+      "roughnessContrast": 1,
       "roughnessEdge": 0.2,
       "wet": null,
       "normalScale": 0.3,
@@ -375,10 +382,10 @@
       "metalness": 0,
       "roughnessRange": [
         0.82,
-        1.0
+        1
       ],
       "roughnessInvert": false,
-      "roughnessContrast": 1.0,
+      "roughnessContrast": 1,
       "roughnessEdge": 0.2,
       "wet": null,
       "normalScale": 0.3,
@@ -479,7 +486,7 @@
       "metalness": 0,
       "roughnessRange": [
         0.78,
-        1.0
+        1
       ],
       "roughnessInvert": false,
       "roughnessContrast": 1.3,
@@ -566,7 +573,7 @@
         0.95
       ],
       "roughnessInvert": false,
-      "roughnessContrast": 1.0,
+      "roughnessContrast": 1,
       "roughnessEdge": 0.2,
       "normalScale": 0.3,
       "note": "red paper lantern surface (Chapter 2, size from the art request; tune when the region is built)"
@@ -847,10 +854,87 @@
       "wet": null,
       "normalScale": 0.1,
       "note": "konbini ceiling light panel plastic; the region adds the glow, the table keeps it plain (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "tex_neon_sign_face": {
+      "tile": 1,
+      "roughness": 0.4,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "rooftop neon sign face (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_steel_sign_frame": {
+      "tile": 1,
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "steel billboard and sign frame (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_catwalk_grating_billboard": {
+      "tile": 1,
+      "roughness": 0.5,
+      "metalness": 0.7,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "billboard catwalk grating (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_sento_fuji_mural": {
+      "tile": 2,
+      "roughness": 0.6,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "sento bath hall Mt Fuji tile mural (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_notebook_page_mori": {
+      "tile": 1,
+      "roughness": 0.9,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "Mori's notebook page, single image, not tiled; the game prints the code (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_fox_bib_cloth": {
+      "tile": 0.5,
+      "roughness": 0.9,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "red cloth bib on the shrine foxes (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_shimenawa_rope": {
+      "tile": 0.5,
+      "roughness": 0.95,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "shrine shimenawa straw rope (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_locker_number_plate": {
+      "tile": 0.5,
+      "roughness": 0.5,
+      "metalness": 0.3,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "sento locker number plates (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_wall_poster_sepia": {
+      "tile": 1.5,
+      "roughness": 0.9,
+      "metalness": 0,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "sepia wall posters for the flashback era (Chapter 3, size from the art request; tune when the region is built)"
     }
   },
   "decals": {
-    "decal_bait_box_label": { "size": 0.2, "surface": "ground", "roughness": 0.8, "note": "bait box label sticker, about 0.2 m" },
+    "decal_bait_box_label": {
+      "size": 0.2,
+      "surface": "ground",
+      "roughness": 0.8,
+      "note": "bait box label sticker, about 0.2 m"
+    },
     "decal_puddle_oil": {
       "size": 0.5,
       "surface": "ground",
@@ -1243,6 +1327,24 @@
       "surface": "wall",
       "roughness": 0.9,
       "note": "A3 wanted poster with a rat silhouette, taped to a wall, no text (Chapter 2, size from the art request; tune when the region is built)"
+    },
+    "decal_wet_tile_sheen": {
+      "size": 0.6,
+      "surface": "ground",
+      "roughness": 0.1,
+      "note": "wet sheen patch on sento tiles (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_crow_feathers": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.9,
+      "note": "scattered crow feathers on roofs (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_van_soot": {
+      "size": 0.8,
+      "surface": "wall",
+      "roughness": 0.9,
+      "note": "exhaust soot on the dogcatcher van (Chapter 3, size from the art request; tune when the region is built)"
     }
   }
 }

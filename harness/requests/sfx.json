@@ -4096,6 +4096,272 @@
       ],
       "priority": 2,
       "created": "2026-10-21T07:15:38.063Z"
+    },
+    {
+      "id": "sfx_gust_whistle",
+      "desc": "wind gust whistling through a rooftop gap",
+      "prompt": "a sharp gust of wind whistling through a narrow gap between two rooftops, rising then falling, thin high whistle with a low whoosh, outdoors, slightly reverberant, one shot",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M22",
+        "rooftops",
+        "M30"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.067Z"
+    },
+    {
+      "id": "sfx_laundry_snap",
+      "desc": "laundry snapping in a gust",
+      "prompt": "wet cotton laundry on a line snapping and flapping hard in a sudden gust, a few sharp cloth cracks, close, dry, one shot",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M22",
+        "rooftops"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.114Z"
+    },
+    {
+      "id": "sfx_gutter_slide",
+      "desc": "rat sliding down a metal gutter",
+      "prompt": "a small animal sliding quickly down a wet curved metal rain gutter, soft metallic scrape and rush of water, ending with a small splash, close, slightly echoing, one shot",
+      "duration_s": 1.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M22",
+        "rooftops",
+        "M26"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T16:12:04.152Z"
+    },
+    {
+      "id": "sfx_spoon_boing",
+      "desc": "spoon springboard launch",
+      "prompt": "a metal spoon on a wooden edge flexing and springing, a bright short boing twang with a metallic ring, close, dry, one shot",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M22",
+        "rooftops"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T16:12:04.192Z"
+    },
+    {
+      "id": "sfx_pellet_throw",
+      "desc": "pepper pellet thrown and bursting",
+      "prompt": "a tiny hard pellet thrown with a short whip, landing on stone and bursting with a soft dry puff of powder, close, dry, one shot",
+      "duration_s": 1.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M23",
+        "M30"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.230Z"
+    },
+    {
+      "id": "sfx_pepper_puff",
+      "desc": "pepper powder cloud",
+      "prompt": "a soft fizzing puff of fine powder spreading in the air, airy hiss fading out, close, dry, one shot",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M23",
+        "M30"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T16:12:04.272Z"
+    },
+    {
+      "id": "sfx_human_sneeze",
+      "desc": "man sneezing hard",
+      "prompt": "an adult man sneezing explosively once, a sharp inhale then a big sneeze and a small groan after, close, dry, no words, one shot",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M23",
+        "M30"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.314Z"
+    },
+    {
+      "id": "sfx_cat_sneeze",
+      "desc": "cat sneezing",
+      "prompt": "a cat sneezing twice in quick succession, small wet sharp sneezes with a tiny grumble, close, dry, one shot",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M23",
+        "M30"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.357Z"
+    },
+    {
+      "id": "sfx_kitten_bell_jingle",
+      "desc": "tiny kitten bell jingle",
+      "prompt": "a very small brass bell on a string jingling softly with quick tiny steps, bright and light, close, dry, one shot",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M24",
+        "M28"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.405Z"
+    },
+    {
+      "id": "sfx_stuffed_bell_tick",
+      "desc": "muffled bell tick inside a stuffed collar",
+      "prompt": "a single faint muted tick of a small bell stuffed with cloth, almost silent, close, dry, one shot",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M23",
+        "M27",
+        "M30"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.446Z"
+    },
+    {
+      "id": "sfx_cat_paws_tin",
+      "desc": "cat paws on a tin roof",
+      "prompt": "soft cat paw steps walking across a thin corrugated tin roof, light taps and a gentle metal flex, a few steps, medium distance, outdoors, one shot",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M22",
+        "M23",
+        "M30"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T16:12:04.489Z"
+    },
+    {
+      "id": "sfx_crow_wing_flaps",
+      "desc": "crow flapping wings",
+      "prompt": "a large crow flapping its wings in four heavy beats while landing, feathers and air, close, outdoors, dry, one shot",
+      "duration_s": 1.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M22",
+        "M30"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T16:12:04.528Z"
+    },
+    {
+      "id": "sfx_swim_stroke",
+      "desc": "small animal swimming",
+      "prompt": "a small animal paddling in water, quick soft splashes and gentle slap, steady rhythm for four strokes, close, slightly echoing in a tunnel, one shot",
+      "duration_s": 2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M28"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.565Z"
+    },
+    {
+      "id": "sfx_water_rising_rumble",
+      "desc": "flood water rising",
+      "prompt": "low rumble of dirty water slowly rising in a stone chamber, gurgling and deep rolling, far, reverberant, seamless loop",
+      "duration_s": 8,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M28"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.603Z"
+    },
+    {
+      "id": "sfx_bather_snore",
+      "desc": "old man snoring in a bath",
+      "prompt": "a relaxed elderly man snoring slowly in a warm tiled room, deep breath in and rumbling out, with a faint water drip, medium distance, reverberant, loop",
+      "duration_s": 6,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M26",
+        "sento"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.639Z"
+    },
+    {
+      "id": "sfx_wet_tile_slip",
+      "desc": "small paws slipping on wet tile",
+      "prompt": "small claws skidding on wet ceramic tile, a short squeaky slide with a splash and a tiny thump at the end, close, slightly reverberant, one shot",
+      "duration_s": 0.9,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M26",
+        "sento"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.677Z"
+    },
+    {
+      "id": "sfx_paper_gnaw_tear",
+      "desc": "gnawing and tearing old paper",
+      "prompt": "teeth slowly gnawing aged notebook paper, soft rasping fibre sounds, ending with one small tear, very close, dry, one shot",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M26"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.715Z"
+    },
+    {
+      "id": "sfx_cable_snap",
+      "desc": "steel cable snapping",
+      "prompt": "a tensioned thin steel cable snapping with a sharp twang and a short whip crack, followed by a metallic rattle, outdoors, medium distance, one shot",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M30"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T16:12:04.754Z"
+    },
+    {
+      "id": "sfx_sign_tilt_groan",
+      "desc": "heavy rooftop sign tilting",
+      "prompt": "a heavy steel signboard tilting on its frame, long metal groan with creaks and a low scrape, outdoors on a rooftop, medium distance, reverberant, one shot",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M22",
+        "M30"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T16:12:04.794Z"
     }
   ]
 }

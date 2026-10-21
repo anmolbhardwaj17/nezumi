@@ -319,6 +319,34 @@
       "created": "2026-10-20T08:21:51.643Z",
       "batch": "B-music-ch2",
       "promptAt": "2026-10-20T13:20:43.540Z"
+    },
+    {
+      "id": "mus_shiro_stalk",
+      "desc": "Shiro stalk layer: a quiet looping layer that fades in while Shiro shadows Haru",
+      "prompt": "sparse tense stealth layer, soft low taiko heartbeat, one plucked koto note every few seconds, thin shimmering high strings, no melody, no drum fills, sneaking mood, instrumental, seamless loop, designed to mix over a base track",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "stalking",
+      "used_by": [
+        "M23",
+        "M27",
+        "M30"
+      ],
+      "priority": 1,
+      "created": "2026-10-21T16:12:04.834Z"
+    },
+    {
+      "id": "mus_ch3_finale_sting",
+      "desc": "Chapter 3 finale sting after M30",
+      "prompt": "short emotional sting, one shakuhachi phrase over low strings, a soft taiko hit, a brief hopeful resolve with a trace of sorrow, instrumental, one shot, ends cleanly with a natural fade",
+      "duration_s": 12,
+      "loop": false,
+      "mood": "bittersweet",
+      "used_by": [
+        "M30"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T16:12:04.870Z"
     }
   ]
 }
