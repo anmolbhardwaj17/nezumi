@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T22:55:37.206Z",
+  "updated": "2026-10-21T23:13:17.232Z",
   "phases": [
     {
       "id": "P0",
@@ -1253,7 +1253,8 @@
         "P4-008 polish: Shiro hind knee swing reads as a soft flank bulge in gallop and walk swing frames (close only); cat_seq_jump and cat_seq_land camera is fixed so the cat leaves frame, make it follow; shiro_moves_beam borderline dim.",
         "P4-004 polish: steam reads as a flat faint haze from above; the wet slip pose is subtle.",
         "P4-006 polish: Karasu reads round, close to an owl, in the front view.",
-        "P4-006 polish: crow dive shadow ring faint at 0.5 s before impact (crisp only from 0.75 s), raise its opacity early; Karasu leg ring only a few pixels at 1x."
+        "P4-006 polish: crow dive shadow ring faint at 0.5 s before impact (crisp only from 0.75 s), raise its opacity early; Karasu leg ring only a few pixels at 1x.",
+        "P4-005 polish: balance tail swings up and out in close three-quarter lean frames (reads raised); gust warning has few faint dust streaks, mostly read from laundry tilt."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9705,14 +9706,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-006 handoff: there is no player shove API; crow knockback calls controller.setFeet from regionRuntime. If gusts need a push, add PlayerSystem.shove (plus a hit-stagger clip) and move the crow knockback onto it."
       ],
       "created": "2026-10-21T16:09:39.451Z",
       "order": 60,
-      "started": "2026-10-21T21:48:54.992Z"
+      "started": "2026-10-21T21:48:54.992Z",
+      "done": "2026-10-21T23:13:17.133Z",
+      "summary": "BuiltRegion.gusts on the region clock with a seeded schedule (6 to 9 s, 1.0 s warning, 2.0 s gust), region('gusts', {seek}), warning with laundry snap, whistle and dust streaks, 0.6 m/s ground carry, line lean and tip meter (gallop thrown, sneak holds), noise masking 0.5, move_course gust station. Verifier PASS on 4a225e72: deck push 0.600 m/s, warning 1.033 s ahead, mask 0.5, gallop thrown and lands on floor, sneak holds 2.2 s at 18.9 deg lean, 0.1 m ledge unit test drift under 1 cm; warning, gust and lean shots read; move_feel 0 out of range, move_proof, move_course_views and 13 mapped scenarios ok; quick ok, 2974 tests.",
+      "commit": "ee0c9c36"
     },
     {
       "id": "P4-006",
@@ -9756,11 +9760,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.451Z",
-      "order": 80
+      "order": 80,
+      "started": "2026-10-21T23:13:17.232Z"
     },
     {
       "id": "P4-008",
