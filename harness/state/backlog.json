@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T19:16:12.285Z",
+  "updated": "2026-10-21T19:26:30.499Z",
   "phases": [
     {
       "id": "P0",
@@ -1249,7 +1249,8 @@
         "From P3-046: mus_sakazuki stem still loops while its file is a one-shot; making it a one-shot changes how CH1_end sounds.",
         "GATE P3 polish: M16 den cutscene close-ups, tatami a bit yellow-green and oversaturated (m16_cut_s3_tetsu.png); M20 dive cutscene, Haru pale grey-white under blue light and tail curls over the back (m20_cut_s1_dive.png).",
         "P3-049 follow-up: storm drains CH2_end cutscene shots (m20_cut_s1_dive, s5_rise, M20_07/08 in the cutscene) sit borderline dim every run (mean 0.068 to 0.08, about 66% dark). Lift the chamber fill a little.",
-        "P2-064: move_course block under the spoon reads dark brown under the course lamps."
+        "P2-064: move_course block under the spoon reads dark brown under the course lamps.",
+        "P4-008 polish: Shiro hind knee swing reads as a soft flank bulge in gallop and walk swing frames (close only); cat_seq_jump and cat_seq_land camera is fixed so the cat leaves frame, make it follow; shiro_moves_beam borderline dim."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9764,12 +9765,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.451Z",
       "order": 90,
-      "started": "2026-10-21T17:32:11.020Z"
+      "started": "2026-10-21T17:32:11.020Z",
+      "done": "2026-10-21T19:26:30.433Z",
+      "summary": "Shiro and kit_shiro looks on a new standing cat rig, moving cat locomotion (walk 1.0, run 3.2, stalk, jumps, leaps, drops, ledges) on a catNav link graph, shiro_lab region, 8 scenarios. Verifier PASS on 4d0a3aed: 8 cat_seq sheets read (no leg through body, paws planted), shiro_moves run 3.199, jump 1.0, leap 1.66, refuses 2.26 gap, wire and squeeze, walks 6 cm ledge; day and night shots 0.00% white clip, notched ear, red collar, stuffed bell; 36,110 tris and 3 draws (kitten 25,138); M05 ok; tabby unchanged; quick ok.",
+      "commit": "203becd8"
     },
     {
       "id": "P4-009",
