@@ -1,0 +1,481 @@
+import m18Dialogue from '../../data/dialogue/M18.json';
+import type { Object3D } from 'three';
+import type { Vec3Tuple } from '../../core/events';
+import type { DialogueDef } from '../../narrative/dialogue';
+import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
+import { beatClear, DialogueQueue, DROP_ALL, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
+import { GoalEta } from '../runtime/eta';
+import type { MissionScript, MissionScriptHost } from '../runtime/def';
+import { ROOF_PARTS, type RoofPartId } from '../../world/regions/shotengai/layout';
+import { AC4_TOP, AC5_TOP, ALLEY_ID, ARCADE_ID, BEAT_OF, BODY_UP, EV, IDLE_NUDGE, KEEP, M18, NO_FALLS, ON_ROOF, PART_IDS, PART_REACH, PARTS, partAt, WORKER_ID, WORKER_NEAR, WORKER_SPAWN } from './data';
+import { createPartKit, type PartKit } from './parts';
+
+/**
+ * Dialogue the script composes from M18.json: the end talk at the vent (Denki's "The spring, the bead, the coil!", "Thread-Line,
+ * upgraded", Haru's "Never. Probably.", then Obaa Miso's hachimaki); with no fall all run, Denki's "No falls! The legend of
+ * Haru grows." first. The talk objective `m18_end` plays it.
+ */
+export const FINALE_ID = 'M18_end_final';
+
+export function composeFinale(file: unknown, noFalls: boolean): DialogueDef {
+  const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
+  const end = defs.get('M18_end')?.lines ?? [];
+  const hachimaki = defs.get('M18_hachimaki')?.lines ?? [];
+  const nofall = noFalls ? (defs.get('M18_nofall')?.lines ?? []) : [];
+  return { id: FINALE_ID, lines: [...nofall, ...end, ...hachimaki] };
+}
+
+/** The opening at the vent in one dialogue, so Denki's "I built a thing!" comes before his explanation (M18_open, then M18_explain). */
+export const OPEN_ID = 'M18_open_final';
+
+export function composeOpening(file: unknown): DialogueDef {
+  const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
+  return { id: OPEN_ID, lines: [...(defs.get('M18_open')?.lines ?? []), ...(defs.get('M18_explain')?.lines ?? [])] };
+}
+
+/**
+ * The zip beat ends when Denki's "It works!" (`M18_test_ok`, the course's end) is over, or this long (s) after the landing when
+ * it never started (a line still on screen holds it back).
+ */
+export const TEST_OK_ID = 'M18_test_ok';
+export const TEST_OK_MAX = 7;
+/** The worker's mutters (M18.json barks `idle:30`, `idle:55`): seconds after the rat first got onto the roof, within earshot (m). */
+const MUTTERS = [30, 55] as const;
+const MUTTER_NEAR = 8;
+
+/** The hook beat ends when the swing's cheer (`M18_swing`) is over, or this long (s) after the landing on AC5. */
+export const CHEER_ID = 'M18_swing';
+export const CHEER_MAX = 6;
+
+const COURSE = [M18.hook, M18.zip] as const;
+const ROOF = [M18.roof, M18.parts] as const;
+const ALL = [M18.hook, M18.zip, M18.roof, M18.parts, M18.back] as const;
+
+/**
+ * P2-116: the objectives during which each M18.json dialogue may start. The course's lines on the course (its end's "It works"
+ * as the roof beat starts), the parts' lines on the roof, the return's on the way back, the end talk on the end.
+ */
+export const M18_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = {
+  M18_open: [M18.hook],
+  M18_explain: [M18.hook],
+  [OPEN_ID]: [M18.hook],
+  M18_hook: [M18.hook],
+  M18_swing: [...COURSE],
+  M18_laundry: [M18.zip],
+  M18_fell: [...ALL],
+  M18_test_ok: [M18.zip, M18.roof],
+  M18_parts: [...ROOF],
+  M18_spring: [M18.parts, M18.back],
+  M18_led: [M18.parts, M18.back],
+  M18_coil: [M18.parts, M18.back],
+  M18_worker: [M18.parts],
+  M18_worker_near: [M18.parts],
+  M18_worker_gone: [M18.parts],
+  M18_return: [M18.back],
+  M18_caught: [...ROOF, M18.back],
+  M18_retry: [...ALL],
+  M18_idle: [...COURSE, M18.parts],
+  M18_end: [M18.end],
+  M18_hachimaki: [M18.end],
+  M18_nofall: [M18.end],
+  [FINALE_ID]: [M18.end],
+};
+
+/**
+ * P2-116: M18's instruction lines: "See that AC hook?" and "Let go at the top!" (the hook; the opening's "Throw the hook" and
+ * "Test it on the laundry line" are the opening story, before the hook's own), "Clip on and ride the laundry line!" (the zip), the three parts and "Use the
+ * hooks" (the roof), "Stay out of his beam", "Down, behind the vent", "Go, quietly" (the parts), "Back to Denki", "Find shade
+ * and wait", the idle "Think of the angle!".
+ */
+export const M18_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
+  M18_080: [M18.hook],
+  M18_090: [M18.hook],
+  M18_060: [M18.zip],
+  M18_130: [...ROOF],
+  M18_140: [...ROOF],
+  M18_180: [M18.parts],
+  M18_190: [M18.parts],
+  M18_200: [M18.parts],
+  M18_210: [M18.back],
+  M18_290: [...ROOF, M18.back],
+  M18_310: [...COURSE, M18.parts],
+};
+
+/** Reaction lines that play even when their beat is about to end (they are about now). */
+const REACTIONS = new Set(['M18_070', 'M18_090', 'M18_100', 'M18_110', 'M18_120', 'M18_150', 'M18_160', 'M18_170', 'M18_190', 'M18_200', 'M18_290']);
+
+const flat = (a: Vec3Tuple, b: readonly number[]): number => Math.hypot(a[0] - (b[0] ?? 0), a[2] - (b[2] ?? 0));
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * M18 director. Back alley (night, clear): Denki hands Haru the Thread-Line (the def lends it for the run) at the vent; the
+ * test course: the hook beat ends standing on AC5's top (only a swing on the course's hook gets there), the zip beat when a
+ * ride on the laundry zip line ends. The arcade roof walkway: the maintenance worker (his headlamp, his lamp checks, the
+ * catwalk only), the three parts on their junction boxes (each taken when the rat's body comes within `PART_REACH`: only on a
+ * hook's line), his near and passed lines, the HUD marker on the nearest part left. Over the whole run: falls (a landing 1 m
+ * or more below where the air time began, or a knock out) for Denki's line and the optional, the finale with or without "No
+ * falls", the hachimaki line at the end.
+ */
+export function createM18Script(host: MissionScriptHost): MissionScript {
+  const fileDefs = defsFromFile(m18Dialogue);
+  const triggers = triggersOf(m18Dialogue);
+  const barkIds = new Set(((m18Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
+  const known = new Set([...fileDefs.map((d) => d.id), FINALE_ID, OPEN_ID]);
+  let fell = host.kept?.(KEEP.fell) === true;
+  registerDialogue(composeFinale(m18Dialogue, !fell));
+  registerDialogue(composeOpening(m18Dialogue));
+  const leads = leadsNow(instructionDialogues(fileDefs, M18_INSTRUCTIONS), () => host.current());
+  const eta = new GoalEta();
+  const instrOk = instructionAllowed(M18_INSTRUCTIONS, () => host.current());
+  const given = new GivenInstructions(M18_INSTRUCTIONS);
+  let cheerOn: string | null = null;
+  const offGiven = host.bus.on('dialogue:line', (e) => {
+    given.shown(e.line);
+    if (e.dialogue === TEST_OK_ID) testOkOn = true;
+    cheerOn = e.dialogue === CHEER_ID ? CHEER_ID : null;
+  });
+  /** The swing's cheer is on screen or still waiting in the queue. */
+  const cheerBusy = (): boolean => cheerOn !== null || queue.waiting.includes(CHEER_ID);
+  const offEnd = host.bus.on('dialogue:end', (e) => {
+    if (e.id === TEST_OK_ID) testOkDone = true;
+    if (e.id === CHEER_ID) cheerOn = null;
+    // The idle nudge counts from the end of the opening talk (heard out at the vent, nothing to do yet).
+    if (e.id === OPEN_ID) progressAt = host.elapsed();
+  });
+  const clear = beatClear(M18_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon(), { given: (o) => given.has(o) });
+  const leadIn = leadInFits(M18_INSTRUCTIONS, () => {
+    const c = host.current();
+    return c === M18.hook ? null : c;
+  }, () => host.elapsed() - enteredAt);
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => (line.id !== undefined && REACTIONS.has(line.id)) || (instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines));
+  const queue = new DialogueQueue(host.dialogue, lineAllowed(M18_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
+
+  let cur: string | null = null;
+  let enteredAt = host.elapsed();
+  let progressAt = enteredAt;
+  const idleFired = new Set<string>();
+  let regionDirty = true;
+  let ready: string | null = null;
+  const removers: Array<() => void> = [];
+  const said = new Set<string>();
+  // The course: the line's last target (a hook or a zip line), a zip ride ended (waiting for its landing).
+  let lastTarget: string | null = null;
+  let zipEnded = false;
+  let acrossAt: number | null = null;
+  let courseAt: number | null = null;
+  let testOkOn = false;
+  let testOkDone = false;
+  // Falls: where the air time began.
+  let airFrom: number | null = null;
+  let lastMode = 'ground';
+  // The roof: the parts' meshes this load, the worker's near state.
+  let kit: PartKit | null = null;
+  const partOff = new Map<RoofPartId, () => void>();
+  const taken = new Set<RoofPartId>(PART_IDS.filter((k) => host.kept?.(KEEP.part(k)) === true));
+  let near = false;
+  let nearAt = -Infinity;
+  let hidden = false;
+  let roofAt: number | null = null;
+  let lastSeen = -Infinity;
+
+  const fire = (trigger: string, beat: number): void => {
+    for (const id of triggers[trigger] ?? []) {
+      if (!known.has(id)) continue;
+      if (barkIds.has(id)) queue.bark(id);
+      else queue.say(id, beat);
+    }
+  };
+  const beatNow = (): number => BEAT_OF[cur ?? ''] ?? 0;
+  const event = (type: string, data?: Record<string, unknown>): void => {
+    host.emit(type, data);
+    fire(`event:${type}`, beatNow());
+  };
+  /** Once per run of this script. */
+  const once = (type: string, data?: Record<string, unknown>): void => {
+    if (said.has(type)) return;
+    said.add(type);
+    event(type, data);
+  };
+
+  if (!host.fresh && host.kept?.(KEEP.ran)) event(EV.retry);
+  host.keep?.(KEEP.ran);
+
+  const teardown = (): void => {
+    for (const off of removers.splice(0)) off();
+    partOff.clear();
+    kit?.dispose();
+    kit = null;
+    near = false;
+    ready = null;
+    host.setMarker(null);
+  };
+
+  /** The arcade: the worker on the walkway, the parts not taken yet on their boxes. */
+  const setupArcade = (): void => {
+    teardown();
+    ready = ARCADE_ID;
+    removers.push(host.spawnActors([WORKER_SPAWN]));
+    const k = createPartKit();
+    kit = k;
+    for (const id of PART_IDS) {
+      if (taken.has(id)) continue;
+      const box = ROOF_PARTS[id].box;
+      const item = ROOF_PARTS[id].item;
+      const obj = k.place(id, [item[0], box.c[1] + box.s[1] / 2, item[2]], id === 'spring' ? 0.5 : id === 'coil' ? 1.1 : 0);
+      const off = host.addObject(obj);
+      let gone = false;
+      const remove = (): void => {
+        if (!gone) off();
+        gone = true;
+      };
+      partOff.set(id, remove);
+      removers.push(remove);
+    }
+  };
+
+  const setupAlley = (): void => {
+    teardown();
+    ready = ALLEY_ID;
+  };
+
+  /** The HUD marker on the nearest part still on its box (the parts beat on the roof), else the objective's own. */
+  const markNearest = (feet: Vec3Tuple): void => {
+    if (ready !== ARCADE_ID || cur !== M18.parts) return host.setMarker(null);
+    let best: RoofPartId | null = null;
+    for (const k of PART_IDS) if (!taken.has(k) && (!best || flat(feet, partAt(k)) < flat(feet, partAt(best)))) best = k;
+    host.setMarker(best ? partAt(best) : null);
+  };
+
+  const enter = (id: string): void => {
+    const beat = BEAT_OF[id] ?? 0;
+    queue.dropBefore(beat);
+    switch (id) {
+      case M18.hook:
+        // Denki's "I built a thing!", then his and Ginko's explanation (only the explanation after a restart).
+        if (host.fresh) queue.say(OPEN_ID, beat);
+        else fire('beat:1', beat);
+        break;
+      case M18.zip:
+        // On AC5's top: the laundry zip line is next.
+        once(EV.laundry);
+        break;
+      case M18.roof:
+        fire('beat:2', beat);
+        break;
+      case M18.parts:
+        fire('beat:3', beat);
+        break;
+      case M18.back:
+        fire('beat:4', beat);
+        break;
+      case M18.end:
+        // The talk objective plays the composed end talk (the hachimaki in it): no fall all run marks the optional (a raw event
+        // for the def's onEvent; the runtime's own `mission` events never reach it).
+        queue.clear();
+        if (!fell) host.bus.emit('mission:event', { type: NO_FALLS.id, data: { source: 'm18' } });
+        host.emit(EV.hachimaki);
+        break;
+    }
+  };
+
+  const syncObjective = (): void => {
+    const c = host.current();
+    if (c === cur) return;
+    cur = c;
+    enteredAt = host.elapsed();
+    progressAt = enteredAt;
+    idleFired.clear();
+    eta.update(null, enteredAt);
+    if (c) enter(c);
+  };
+
+  const onFall = (data: Record<string, unknown>): void => {
+    host.emit(EV.fell, data);
+    if (!fell) {
+      fell = true;
+      host.keep?.(KEEP.fell);
+      registerDialogue(composeFinale(m18Dialogue, false));
+    }
+    if (!said.has(EV.fell)) {
+      said.add(EV.fell);
+      fire(`event:${EV.fell}`, beatNow());
+    }
+  };
+
+  const offs = [
+    host.bus.on('mission:event', (e) => {
+      if (e.type === 'objective_start') {
+        syncObjective();
+        queue.step();
+        return;
+      }
+      const data = (e.data ?? {}) as { source?: string };
+      if (data.source === 'mission' || e.type !== 'detected') return;
+      // Seen (the worker's headlamp, anyone): Ginko's "He saw you. Find shade and wait.", not more than every 20 s.
+      const now = host.elapsed();
+      if (now - lastSeen < 20) return;
+      lastSeen = now;
+      queue.clear();
+      host.dialogue.stop?.();
+      fire('event:detected', beatNow());
+    }),
+    host.bus.on('region:loaded', () => {
+      regionDirty = true;
+    }),
+    host.bus.on('player:hide', (e) => {
+      hidden = e.hidden;
+    }),
+    host.bus.on('player:gadget', (e) => {
+      lastTarget = e.target;
+    }),
+    host.bus.on('player:mode', (e) => {
+      // The air time begins (a fall is measured from here); any hold on something (a line, a pole, a wall) ends it.
+      const feet = host.feet();
+      if (e.to === 'air') airFrom = feet ? feet[1] : null;
+      else if (e.to !== 'ground') airFrom = null;
+      if (e.to === 'swing' && e.reason === 'hook_grab') {
+        progressAt = host.elapsed();
+        host.emit(EV.hookSwing, { hook: lastTarget });
+        // The course's first swing: Denki's "Swing! Let go at the top!" and Haru's "Trust the spring".
+        if (ready === ALLEY_ID && !said.has(EV.hookSwing)) {
+          said.add(EV.hookSwing);
+          fire(`event:${EV.hookSwing}`, beatNow());
+        }
+      }
+      if (e.to === 'zip' && e.reason === 'zip_grab') {
+        progressAt = host.elapsed();
+        host.emit(EV.zipRide, { line: lastTarget });
+      }
+      if (lastMode === 'zip' && e.to !== 'zip' && lastTarget === 'laundry_zip') zipEnded = true;
+      lastMode = e.to;
+    }),
+    // A fall: a landing 1 m or more below where the air time began (a jump's own rise is no fall), or a knock out.
+    host.bus.on('player:land', (e) => {
+      const from = airFrom ?? e.pos[1] + e.height;
+      airFrom = null;
+      if (from - e.pos[1] >= NO_FALLS.height - 1e-6) onFall({ height: Number((from - e.pos[1]).toFixed(2)) });
+    }),
+    host.bus.on('player:knockout', (e) => onFall({ height: Number(e.height.toFixed(2)), cause: e.cause })),
+  ];
+
+  /** The course: AC4's top (the hook's line), AC5's top after the swing, the zip ride's end. */
+  const stepAlley = (feet: Vec3Tuple): void => {
+    const grounded = lastMode === 'ground';
+    if (cur === M18.hook && grounded && Math.abs(feet[1] - AC4_TOP.y) < 0.06 && feet[0] > AC4_TOP.x0 - 0.05 && feet[0] < AC4_TOP.x1 + 0.05 && feet[2] > 0.9) once(EV.acHook);
+    // On AC5's top (only the swing gets there): the hook beat ends once the swing's cheer (Denki's "Let go at the top!" and
+    // Haru's "Trust the spring") is over, so the zip's instruction starts on time.
+    if (cur === M18.hook && acrossAt === null && grounded && Math.abs(feet[1] - AC5_TOP.y) < 0.06 && feet[0] > AC5_TOP.x0 - 0.05 && feet[0] < AC5_TOP.x1 + 0.05 && feet[2] < AC5_TOP.z1 + 0.03) {
+      progressAt = host.elapsed();
+      acrossAt = host.elapsed();
+    }
+    if (cur === M18.hook && acrossAt !== null && (!cheerBusy() || host.elapsed() - acrossAt >= CHEER_MAX)) {
+      progressAt = host.elapsed();
+      host.complete(M18.hook);
+    }
+    // Off the zip line and standing: the test course is done. Denki's "It works!" closes the beat (the roof's instruction then
+    // starts on time).
+    const now = host.elapsed();
+    if (cur === M18.zip && zipEnded && grounded && courseAt === null) {
+      progressAt = now;
+      zipEnded = false;
+      courseAt = now;
+      // The course's lines still waiting (the swing's cheer) are stale now: "It works!" is next.
+      queue.dropBefore(DROP_ALL);
+      once(EV.courseComplete);
+    }
+    if (cur === M18.zip && courseAt !== null && (testOkDone || (!testOkOn && now - courseAt >= TEST_OK_MAX))) {
+      progressAt = now;
+      host.complete(M18.zip);
+    }
+  };
+
+  /** The roof: the parts within reach of the body, the worker coming near and going, the marker. */
+  const stepArcade = (feet: Vec3Tuple): void => {
+    const body: Vec3Tuple = [feet[0], feet[1] + BODY_UP, feet[2]];
+    for (const k of PART_IDS) {
+      if (taken.has(k)) continue;
+      const it = ROOF_PARTS[k].item;
+      if (Math.hypot(body[0] - it[0], body[1] - it[1], body[2] - it[2]) > PART_REACH) continue;
+      taken.add(k);
+      host.keep?.(KEEP.part(k));
+      partOff.get(k)?.();
+      host.bus.emit('sfx:play', { id: 'sfx_rat_pickup', pos: [it[0], it[1], it[2]] });
+      progressAt = host.elapsed();
+      // Haru's line for it; the wire coil's ("That is the last one") only when it is the last of the three.
+      if (k === 'coil' && taken.size < PART_IDS.length) host.emit(PARTS[k].event, { part: PARTS[k].part });
+      else event(PARTS[k].event, { part: PARTS[k].part });
+    }
+    if (cur === M18.parts && PART_IDS.every((k) => taken.has(k))) {
+      progressAt = host.elapsed();
+      host.complete(M18.parts);
+    }
+    markNearest(feet);
+    // The worker turns this way while the rat is up on the walkway: "Down, behind the vent"; then "He is past".
+    const now = host.elapsed();
+    const w = host.guards().find((g) => g.id === WORKER_ID);
+    if (!w || cur !== M18.parts) return;
+    // His two mutters (M18.json barks, `idle:30` and `idle:55`): after that long on the roof, while he is calm and in earshot.
+    if (feet[1] > ON_ROOF.y) roofAt ??= now;
+    if (roofAt !== null && (w.state === 'idle' || w.state === 'patrol') && flat(feet, w.pos) < MUTTER_NEAR) {
+      for (const sec of MUTTERS) {
+        if (now - roofAt < sec || said.has(`idle:${sec}`)) continue;
+        said.add(`idle:${sec}`);
+        fire(`idle:${sec}`, beatNow());
+      }
+    }
+    // Tucked in under the vent he is out of it: no "turns your way" (and a pass is said once he is gone).
+    const onRoof = feet[1] > ON_ROOF.y && !hidden;
+    const d = flat(feet, w.pos);
+    const toRat = Math.atan2(feet[0] - w.pos[0], feet[2] - w.pos[2]);
+    const facing = Math.abs(wrap(toRat - w.yaw)) < WORKER_NEAR.cone;
+    if (!near && onRoof && d < WORKER_NEAR.dist && facing && now - nearAt > 15) {
+      near = true;
+      nearAt = now;
+      event(EV.workerNear, { dist: Number(d.toFixed(2)) });
+    } else if (near && (d > WORKER_NEAR.passed || !facing) && now - nearAt > 3) {
+      near = false;
+      event(EV.workerPassed, { dist: Number(d.toFixed(2)) });
+    }
+  };
+
+  return {
+    step(_dt: number): void {
+      const now = host.elapsed();
+      syncObjective();
+      eta.update(host.goalGap?.() ?? null, now);
+      const region = host.region();
+      const feet = host.feet();
+      if (feet && (regionDirty || ready !== region)) {
+        regionDirty = false;
+        if (region === ARCADE_ID) setupArcade();
+        else if (region === ALLEY_ID) setupAlley();
+        else if (ready !== null) teardown();
+      }
+      if (feet && ready === ALLEY_ID) stepAlley(feet);
+      if (feet && ready === ARCADE_ID) stepArcade(feet);
+      queue.step();
+      if (cur && (cur === M18.hook || cur === M18.zip || cur === M18.parts) && now - progressAt > IDLE_NUDGE && !queue.busy && !idleFired.has(cur)) {
+        idleFired.add(cur);
+        fire(`idle:${IDLE_NUDGE}`, beatNow());
+      }
+    },
+    // P2-164: the worker and the parts come the moment the arcade loads (built and compiled with the region on a trip).
+    arrivalFor: (region: string) => {
+      if (region !== ARCADE_ID) return null;
+      return {
+        actors: [WORKER_SPAWN],
+        warm: (): { objects: Object3D[]; dispose(): void } => {
+          const k = createPartKit();
+          return { objects: PART_IDS.map((id) => k.place(id, partAt(id))), dispose: () => k.dispose() };
+        },
+      };
+    },
+    dispose(): void {
+      offGiven();
+      offEnd();
+      for (const off of offs) off();
+      queue.clear();
+      teardown();
+    },
+  };
+}

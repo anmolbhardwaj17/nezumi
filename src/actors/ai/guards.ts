@@ -3,6 +3,7 @@ import { CarrierLights } from './carrierLights';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PhysicsWorld } from '../../physics/world';
 import type { HumanNav } from '../../world/nav/navmesh';
+import { LaneNav } from '../../world/nav/laneNav';
 import { COMBAT } from './combat';
 import { Guard, guardLookKey, type GuardAct, type GuardSeat, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
 import { hypot2 } from './math';
@@ -84,7 +85,8 @@ export class GuardSystem {
     const key = guardLookKey(spawn);
     const look = this.looks.get(key) ?? null;
     this.looks.delete(key);
-    const guard = new Guard(spawn, this.bus, this.physics, this.nav, this.carriers, look);
+    // P3-034: a man on a catwalk walks only along it (M18's roof walkway); everyone else on the region's navmesh.
+    const guard = new Guard(spawn, this.bus, this.physics, spawn.walkway ? new LaneNav(spawn.walkway) : this.nav, this.carriers, look);
     guard.sourceSpec = spec;
     guard.onAlert = (g, at) => this.call(g, at);
     guard.meter.detectionRate = this.detectionRate;

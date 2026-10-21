@@ -187,14 +187,53 @@ export const CABINET = { x0: 38.85, x1: 39.75, z0: 3.2, z1: 3.75, h: 1.25 } as c
 export const WALKWAY = { x0: 22.6, x1: 38.2, z0: -2.9, z1: -2.3, top: 4.9, landing: { x0: 28.85, x1: 29.65, z0: -3.85 }, hatchX: 37.95 } as const;
 /** The walkway's ladder against the N7 shutter: two steel rails 0.45 m apart standing 0.28 m off the shutter. */
 export const LADDER = { x0: 28.3, x1: 28.75, z: -3.62, r: 0.02, top: WALKWAY.top + 1.0 } as const;
-/** M18's three part spots: on a junction box on the east pendant's rod, on one on a truss tie, on one on the north wall. */
+/**
+ * P3-034 (M18 "Denki's Toy"): the Thread-Line hooks over the roof walkway, a steel screw eye under three truss ties (x 28,
+ * 32, 36; the runtime draws them, `ThreadLineView`), each over the open arcade a little south of the walkway. From the deck
+ * under one the line catches and Haru swings out between the kick plate and the hand rail (the arc crosses the south rail line
+ * about 0.25 m over the deck, under the mid rail at 0.55, and the north one between the rails, whatever the swing's size). `TIE_Y` is the ties' underside, `HOOK_DROP` the drawn eye and
+ * shank (the hook point hangs that far under it).
+ */
+export const TIE_Y = SG.eave - 0.35 - 0.025;
+const ROOF_HOOK_DROP = 0.057;
+export const ROOF_HOOKS = [
+  { id: 'hook_roof_coil', point: [28.0, TIE_Y - ROOF_HOOK_DROP, -1.5] as Vec3Tuple },
+  { id: 'hook_roof_spring', point: [32.0, TIE_Y - ROOF_HOOK_DROP, -1.5] as Vec3Tuple },
+  { id: 'hook_roof_led', point: [36.0, TIE_Y - ROOF_HOOK_DROP, -1.5] as Vec3Tuple },
+] as const;
+/**
+ * M18's three parts (P3-034), each on a small junction box the walkway cannot reach (a 4.9 m drop under it), each in reach
+ * only on its hook's line: the wire coil and the spring on boxes hung on conduit drops from the ties (x 28 and 32) out over
+ * the arcade, where only a pumped swing reaches (the first unpumped swing passes 0.25 m too low); the LED bead on a box bracketed
+ * to the x 36 tie's side, up by the hook: hang from the hook and climb the line. `box` is the box (centre, size), `item` where
+ * the part lies on its top, `mount` how it hangs (`drop`: a conduit from the tie down to the box top; `bracket`: an arm off
+ * the tie's east face and a strap down).
+ */
 export const ROOF_PARTS = {
-  a: { box: { c: [35.0, 5.3, -0.6], s: [0.18, 0.14, 0.14] } },
-  b: { box: { c: [32.0, 6.94, -1.6], s: [0.24, 0.12, 0.16] } },
-  c: { box: { c: [33.6, 5.52, -3.82], s: [0.26, 0.2, 0.15] } },
-} as const;
-/** The maintenance worker's lane along the walkway's middle (west end, the ladder landing, east of the middle, the hatch). */
-export const WORKER_LANE = [23.0, 29.2, 33.5, 37.6].map((x) => [x, WALKWAY.top, (WALKWAY.z0 + WALKWAY.z1) / 2] as Vec3Tuple);
+  coil: { hook: 'hook_roof_coil', mount: 'drop', box: { c: [28.0, 5.755, -0.08], s: [0.12, 0.1, 0.12] }, item: [28.0, 5.82, -0.08] },
+  spring: { hook: 'hook_roof_spring', mount: 'drop', box: { c: [32.0, 5.535, -0.22], s: [0.12, 0.1, 0.12] }, item: [32.0, 5.6, -0.22] },
+  led: { hook: 'hook_roof_led', mount: 'bracket', box: { c: [36.19, 6.52, -1.5], s: [0.12, 0.09, 0.12] }, item: [36.17, 6.58, -1.5] },
+} as const satisfies Record<string, { hook: string; mount: 'drop' | 'bracket'; box: { c: readonly [number, number, number]; s: readonly [number, number, number] }; item: readonly [number, number, number] }>;
+export type RoofPartId = keyof typeof ROOF_PARTS;
+/** Where Haru stands on the deck to throw the line at each part's hook (facing south: a little east of the hook's tie). */
+export const ROOF_HOOK_SPOTS: Record<RoofPartId, Vec3Tuple> = {
+  coil: [28.15, WALKWAY.top, -2.5],
+  spring: [32.15, WALKWAY.top, -2.5],
+  led: [36.15, WALKWAY.top, -2.5],
+};
+/**
+ * P3-034: a roof extract vent on the walkway landing's north east corner (M18, Ginko's "Down, behind the vent"): a galvanised
+ * fan box on four short legs, its duct into the north wall. The rat tucks in under it (13 cm, a hide spot) while the worker
+ * walks by; the ladder's top (the pole's exit, x 29.15) stays clear west of it.
+ */
+export const ROOF_VENT = { x0: 29.36, x1: 29.62, z0: -3.85, z1: -3.5, under: 0.13, h: 0.27 } as const;
+/** The caged work lamps on the walkway's north rail (the roof lights the maintenance worker checks). */
+export const WORK_LAMPS = [24.5, 28.0, 32.5, 36.5].map((x) => [x, WALKWAY.top + 0.75, WALKWAY.z0 + 0.05] as Vec3Tuple);
+/**
+ * The maintenance worker's stops on the walkway's middle line (P3-034, M18): under the work lamps at x 28.0 and 32.5, where
+ * he turns to the rail and looks up at the lamp (the lamps at 24.5 and 36.5 are past his round).
+ */
+export const WORKER_LANE = [28.0, 32.5].map((x) => [x, WALKWAY.top, (WALKWAY.z0 + WALKWAY.z1) / 2] as Vec3Tuple);
 
 /** More bicycles: the parlour's customers' three at the N5 shutters, the koban's police bicycle and a second one by it. */
 export const EAST_BIKES = [
@@ -430,7 +469,12 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   d_roof_edge: A(33.3, KOBAN.roof, KOBAN.z0 + 0.12, Math.PI),
   e_ladder: A(LADDER.x1 + 0.12, 0, LADDER.z, -HALF_PI),
   e_landing: A((WALKWAY.landing.x0 + WALKWAY.landing.x1) / 2, WALKWAY.top, -3.4, HALF_PI),
-  ...Object.fromEntries(Object.entries(ROOF_PARTS).map(([k, p]) => [`roof_part_${k}`, A(p.box.c[0], p.box.c[1] + p.box.s[1] / 2, p.box.c[2], 0)])),
+  ...Object.fromEntries(Object.entries(ROOF_PARTS).map(([k, p]) => [`roof_part_${k}`, A(p.item[0], p.item[1], p.item[2], 0)])),
+  // P3-034: where to stand to throw the line at each part's hook, and the vent's hide spot on the landing.
+  ...Object.fromEntries(Object.entries(ROOF_HOOK_SPOTS).map(([k, p]) => [`roof_hook_${k}`, A(p[0], p[1], p[2], 0)])),
+  roof_vent: A((ROOF_VENT.x0 + ROOF_VENT.x1) / 2, WALKWAY.top, (ROOF_VENT.z0 + ROOF_VENT.z1) / 2, Math.PI),
+  /** On the walkway's middle line a step east of the ladder's landing, facing east along it (M18: up on the roof). */
+  e_walkway: A(30.0, WALKWAY.top, (WALKWAY.z0 + WALKWAY.z1) / 2, HALF_PI),
   ...Object.fromEntries(WORKER_LANE.map((p, i) => [`roof_lane_${i}`, A(p[0], p[1], p[2], HALF_PI)])),
   /** P2-020: the bicycle patrol's lane, point by point (`ActorSpawn.bike.lane`). */
   ...Object.fromEntries(BIKE_LANE.map((p, i) => [`bike_lane_${i}`, A(p[0], p[1], p[2], 0)])),
@@ -455,6 +499,9 @@ export const SHOTENGAI_HIDE_SPOTS: HideSpot[] = [
   // middle of its depth: tucked in head on, its hindquarters and tail stuck out under the shutter while the HUD said HIDDEN.
   // The hide view looks in from the arcade (`view`): the pocket has no room for the arm along it.
   { id: 'hide_shutter_gap', kind: 'under', pos: [(SHUTTER_GAP.x0 + SHUTTER_GAP.x1) / 2, 0, -SG.front - 0.07], radius: 0.2, roomy: true, along: HALF_PI, view: Math.PI },
+  // P3-034: under the roof vent on the walkway landing (M18).
+  // The hide view looks in from the walkway (north): under the 13 cm box there is no room for the arm.
+  { id: 'hide_roof_vent', kind: 'under', pos: [(ROOF_VENT.x0 + ROOF_VENT.x1) / 2, WALKWAY.top, (ROOF_VENT.z0 + ROOF_VENT.z1) / 2], radius: 0.2, view: Math.PI },
 ];
 
 /** The deliver point: the tobacco machine's coin return cup (teal). Missions take what is carried here (`acceptsCarry`). */

@@ -328,6 +328,7 @@ async function boot(): Promise<void> {
       addInteractable: (i) => regions.addInteractable(i),
       muteInteractable: (id) => regions.muteInteractable(id),
       holdCarry: (ids) => regions.holdCarry(ids),
+      lendGadget: (id) => regions.lendGadget(id),
       addObject: (o) => regions.addObject(o),
       addGnawable: (g) => regions.addGnawable(g),
       spawnGas: (spec) => {

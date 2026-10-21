@@ -14,7 +14,9 @@ export * from './steps';
 // rivals (P3-014) is the Dobu-kai rivals' read only snapshot (where they are, their wind-up phase): any `op` is refused.
 // cctv (P3-030) is the CCTV cameras' read only snapshot: only `{ id }` is passed on (its staging args never reach it).
 // pupLine (P3-031) is the group escort's read only snapshot (where each pup is, its state, the counts): any `op` is refused.
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine']);
+// gadget and swing (P3-034) are the Thread-Line's and the swing's read only state (what the line aims at, the line held, the
+// swing's angle and grip): never passed any argument (theirs stage the save's gadgets or hang the rat on a cord).
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.
@@ -30,6 +32,7 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
       if (!READ_REGION.has(cmd)) throw new Error(`autopilot may not call region command ${cmd}`);
       const op = (args as { op?: unknown } | undefined)?.op;
       if ((cmd === 'escort' || cmd === 'rivals' || cmd === 'pupLine') && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region ${cmd} op ${String(op)}`);
+      if (cmd === 'gadget' || cmd === 'swing') return d.region(cmd, {});
       if (cmd === 'cctv') {
         const id = (args as { id?: unknown } | undefined)?.id;
         return d.region(cmd, typeof id === 'string' ? { id } : {});

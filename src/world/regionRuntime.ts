@@ -417,13 +417,18 @@ export class RegionRuntime {
   private hazardView: HazardView | null = null;
   /** P2-172: prop ids a mission holds in the mouth (no Drop at will), see `holdCarry`. */
   private heldCarry = new Set<string>();
+  /** P3-034: the gadget a mission lends for its run (`lendGadget`), or null. */
+  private lentGadget: string | null = null;
 
-  /** P3-017: puts the save's equipped gadget (when owned) in the player's slot: without it the gadget button does nothing. */
+  /**
+   * P3-017: puts the save's equipped gadget (when owned) in the player's slot: without it the gadget button does nothing.
+   * P3-034: a gadget a mission lends for its run (`lendGadget`, M18: Denki's Thread-Line before it is owned) takes the slot.
+   */
   applyGadget(): void {
     const p = this.player;
     if (!p || !this.saveStore) return;
     const sv = this.saveStore.get();
-    const id = equippedGadget(sv.gadgets);
+    const id = this.lentGadget ?? equippedGadget(sv.gadgets);
     // P3-018: Denki's Long line upgrade reaches hooks 4 m away instead of 3.
     const range = hookRange(sv);
     if (p.equippedGadget !== id || p.threadRange !== range) p.setGadget(id, { hookRange: range });
@@ -457,6 +462,20 @@ export class RegionRuntime {
    * a deliver spot still takes it). M09 holds the capsule: a double tap of E after the Take dropped it under Mori's light.
    * Returns the remover.
    */
+  /**
+   * P3-034 mission hook (`MissionDef.gadget`): the gadget a mission lends for its run is in the player's slot (whatever the
+   * save has equipped) until the remover. Bound per region by the mission runtime, like `holdCarry`.
+   */
+  lendGadget(id: string): () => void {
+    this.lentGadget = id;
+    this.applyGadget();
+    return () => {
+      if (this.lentGadget !== id) return;
+      this.lentGadget = null;
+      this.applyGadget();
+    };
+  }
+
   holdCarry(ids: readonly string[]): () => void {
     for (const id of ids) this.heldCarry.add(id);
     return () => {

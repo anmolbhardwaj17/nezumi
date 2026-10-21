@@ -378,6 +378,18 @@ async function settleFade(page, what = 'shot') {
   }
 }
 
+/**
+ * P3-034: the Thread-Line in a mission run (`res.gadget`): each throw (player:gadget, its hook or zip line) and each catch or
+ * let go (player:mode), taken by the wall stamp like the dialogue lines (the event log is a ring of 600).
+ */
+const GADGET_REASONS = ['hook_grab', 'zip_grab', 'hook_release', 'swing_jump', 'zip_end', 'zip_jump', 'zip_drop'];
+function gadgetUses(events, seenW, res) {
+  for (const e of events) {
+    if (Number(e.w) <= seenW || !(e.type === 'player:gadget' || (e.type === 'player:mode' && GADGET_REASONS.includes(e.data?.reason)))) continue;
+    (res.gadget ??= []).push(`${Number(e.t).toFixed(1)} ${e.type} ${e.type === 'player:gadget' ? `${e.data?.kind} ${e.data?.target}` : `${e.data?.from}>${e.data?.to} ${e.data?.reason}`}`);
+  }
+}
+
 async function runMission(browser, base, id) {
   const t0 = Date.now();
   // --query (P2-106): extra URL params for the mission page, for example move=snappy (the autopilot reads the active preset).
@@ -417,6 +429,7 @@ async function runMission(browser, base, id) {
           // P3-030: every dialogue line shown in the run (its line id), the evidence that the mission's lines play at their beats.
           // The log is a ring of 600: these are taken by the wall stamp `w` (an index stops growing once the ring is full).
           for (const e of ev.value) if (Number(e.w) > seenW && e.type === 'dialogue:line') (res.dialogueLines ??= []).push(`${Number(e.t).toFixed(1)} ${e.data?.line ?? e.data?.dialogue ?? '?'}`);
+          gadgetUses(ev.value, seenW, res);
           for (const e of ev.value) seenW = Math.max(seenW, Number(e.w) || 0);
           for (const e of fresh) {
             if (['checkpoint', 'objective_complete'].includes(e.type) && shotsTaken < 8) {
@@ -448,7 +461,16 @@ async function runMission(browser, base, id) {
       if (ev.ok && Array.isArray(ev.value)) res.timeline = ev.value.filter((e) => ['objective_complete', 'checkpoint'].includes(e.type)).map((e) => `${Number(e.t).toFixed(0)} ${e.type} ${e.data?.id ?? ''}`);
       if (ev.ok && Array.isArray(ev.value)) res.aiChanges = ev.value.filter((e) => e.type === 'ai:state').length;
       if (ev.ok && Array.isArray(ev.value)) for (const e of ev.value) if (Number(e.w) > seenW && e.type === 'dialogue:line') (res.dialogueLines ??= []).push(`${Number(e.t).toFixed(1)} ${e.data?.line ?? e.data?.dialogue ?? '?'}`);
+      if (ev.ok && Array.isArray(ev.value)) gadgetUses(ev.value, seenW, res);
     }
+    // P3-034: what the run left in the save (the rewards a mission applies: cheese, gadgets, parts, cosmetics, dishes).
+    try {
+      res.save = await page.evaluate((mid) => {
+        const s = JSON.parse(localStorage.getItem('nezumi.save.v1') || 'null');
+        if (!s) return null;
+        return { cheese: s.cheese, mission: s.missions?.[mid] ?? null, rewardsApplied: (s.rewardsApplied ?? []).includes(mid), gadgets: s.gadgets ?? null, parts: s.parts ?? null, cosmetics: s.cosmetics?.owned ?? null, dishes: s.dishes ?? null };
+      }, id);
+    } catch { /* the page may be mid navigation */ }
     if (args.trace) res.trace = ctx.trace ?? [];
     if (process.env.NEZUMI_AI_TRACE) {
       // P2B-031: with the page param aitrace=1 (--query aitrace=1), the guards' inputs of every region with a guard, saved gzipped

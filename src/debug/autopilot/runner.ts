@@ -6,7 +6,8 @@ import { cookBot } from './cook';
 import { fightBot } from './fightBot';
 import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, PupSnapshot, RivalSnapshot, Solution, Step, Target, World } from './types';
+import { feetOffset } from '../../actors/player/swing';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, GadgetSnapshot, PupSnapshot, RivalSnapshot, Solution, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -32,7 +33,7 @@ const TAP_WALL_MAX = 1500;
 const NUDGE = { wait: 0.5, max: 2.5, from: 0.6, close: 0.015 } as const;
 /** A goto with `holdWhile` gives up after standing this long (mission clock seconds), so a bot never waits for ever. */
 const HOLD_MAX = 120;
-const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch'];
+const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch', 'gadget'];
 
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -73,6 +74,7 @@ export class Pilot {
       },
       pups: () => (d.region('pupLine') as PupSnapshot | null) ?? null,
       rivals: () => (d.region('rivals') as RivalSnapshot | null) ?? null,
+      gadget: () => (d.region('gadget') as GadgetSnapshot | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };
@@ -260,6 +262,10 @@ export class Pilot {
         }
         return;
       }
+      case 'hookSwing':
+        return this.hookSwing(step);
+      case 'zipRide':
+        return this.zipRide(step);
       case 'climb': {
         const target = await this.resolve(step.toward);
         const start = this.simNow();
@@ -381,6 +387,170 @@ export class Pilot {
     }
   }
 
+  /**
+   * P3-034: a Thread-Line hook swing (see `steps.hookSwing`). Input only: `gadget` to throw and to let go, the stick along
+   * the swing to pump, sprint and sneak to climb the line; it reads the line's aim and the swing (read only `gadget`, `swing`).
+   * The way back is planned from the swing's energy: the turn it will make on the walkway side (`swingArc`, the feet there by
+   * `feetOffset`): short of the landing box it pumps on the back swings, past it it lets the swing die down, and at a turn
+   * over the box it lets go. Every frame read at time scale 1 at most (`FramePace`), like the wall kicks.
+   */
+  private async hookSwing(s: Extract<Step, { kind: 'hookSwing' }>): Promise<void> {
+    const d = this.d;
+    const gadget = (): GadgetSnapshot | null => (d.region('gadget') as GadgetSnapshot | null) ?? null;
+    const swing = (): SwingSnapshot | null => (d.region('swing') as { swing?: SwingSnapshot | null } | null)?.swing ?? null;
+    const P = (q: readonly number[]): string => q.map((n) => n.toFixed(2)).join(',');
+    await this.waitFor(`the line to aim at ${s.hook}`, () => {
+      const a = gadget()?.aim;
+      return a?.kind === 'hook' && a.id === s.hook;
+    }, 3);
+    const pace = new FramePace(Math.min(1, this.scale), Math.min(1, this.scale));
+    let scaleSet = pace.scale;
+    d.timeScale(scaleSet);
+    const frame = async (): Promise<void> => {
+      if (d.frames) await d.frames(1);
+      else await this.deps.sleep(TAP_TICK_MS);
+      const k = pace.frame(this.simNow());
+      if (k !== scaleSet) d.timeScale((scaleSet = k));
+    };
+    const L = s.land;
+    const inBox = (x: number, z: number, m = 0): boolean => x > L.x0 + m && x < L.x1 - m && z > L.z0 + m && z < L.z1 - m;
+    try {
+      this.release();
+      await frame();
+      d.input('gadget', true);
+      const t0 = this.simNow();
+      for (;;) {
+        await this.pause();
+        if (d.state().player?.mode === 'swing') break;
+        if (this.simNow() - t0 > 2) throw new PilotFail(`the line did not catch ${s.hook} (mode ${d.state().player?.mode})`);
+        await frame();
+      }
+      d.input('gadget', false);
+      const tGrab = this.simNow();
+      const limit = tGrab + (s.timeout ?? 40);
+      const jumpOff = s.release === 'jump';
+      let out = true;
+      let lastW = 0;
+      let dCaught = 0;
+      let pumps = 0;
+      for (;;) {
+        await this.pause();
+        const p = d.state().player;
+        if (!p) throw new PilotFail('no player on the line');
+        const sw = swing();
+        if (!sw) throw new PilotFail(`fell off the line at ${P(p.pos)} (mode ${p.mode})`);
+        if (dCaught === 0) dCaught = sw.d;
+        if (this.simNow() > limit) throw new PilotFail(`the hook swing timed out at ${P(p.pos)} (${out ? 'out' : 'on the way back'}, arc ${sw.arc.toFixed(0)}, grip ${sw.d.toFixed(2)})`);
+        const fx = Math.sin(sw.yaw);
+        const fz = Math.cos(sw.yaw);
+        const stick = (dir: number): void => d.input('move', moveAxis(fx * dir, fz * dir, this.yaw()));
+        if (out && this.simNow() - tGrab >= (s.pumpFor ?? 0) && (s.until?.(this.world) ?? true)) {
+          out = false;
+          this.stepLog.push(`${this.simNow().toFixed(0)} hook ${s.hook}: out done at ${P(p.pos)} (arc ${sw.arc.toFixed(0)}, grip ${sw.d.toFixed(2)})`);
+          if (s.shot) {
+            // A still on the line (the shot slows the clock and puts the run's time scale back: the pace's is set again).
+            await this.shot(s.shot);
+            d.timeScale(scaleSet);
+          }
+        }
+        if (!out && jumpOff) {
+          // Route C: on pumping to the next far turn, then a jump off it with the stick let go.
+          if (lastW > 0 && sw.omega <= 0 && sw.theta > 0) {
+            d.input('move', [0, 0]);
+            d.input('jump', true);
+            this.stepLog.push(`${this.simNow().toFixed(0)} hook ${s.hook}: jump off at ${P(p.pos)} (theta ${sw.theta.toFixed(0)})`);
+            break;
+          }
+          stick(Math.abs(sw.omega) < 0.05 ? 1 : Math.sign(sw.omega));
+        } else if (out) {
+          if (s.out === 'pump') stick(Math.abs(sw.omega) < 0.05 ? 1 : Math.sign(sw.omega));
+          else {
+            d.input('move', [0, 0]);
+            d.input('sprint', sw.arc < 8);
+          }
+        } else {
+          d.input('sprint', false);
+          if (sw.d < dCaught - 0.03) {
+            // Back down the line to where it caught (sneak climbs down; held at the bottom it would let go).
+            d.input('sneak', true);
+            d.input('move', [0, 0]);
+          } else {
+            d.input('sneak', false);
+            const arc = (sw.arc * Math.PI) / 180;
+            const off = feetOffset(sw.yaw, -arc, sw.d, 1);
+            const back = -(off[0] * fx + off[2] * fz);
+            // How far back from the pivot the box reaches along the swing's line (its far side on it): the turn is aimed at
+            // its far part, and a let go needs the turn 4 cm inside the box.
+            let far = -Infinity;
+            for (let k = 0; k <= 80; k++) {
+              const b = (k / 80) * 4;
+              if (inBox(sw.pivot[0] - fx * b, sw.pivot[2] - fz * b)) far = Math.max(far, b);
+            }
+            const turning = lastW < 0 && sw.omega >= 0 && sw.theta < 0;
+            if (turning && inBox(p.pos[0], p.pos[2], 0.04)) {
+              d.input('move', [0, 0]);
+              d.input('gadget', true);
+              this.stepLog.push(`${this.simNow().toFixed(0)} hook ${s.hook}: let go at ${P(p.pos)} (${pumps} pumps back)`);
+              break;
+            }
+            // Short of the box: pump with the swing both ways (from still, toward the box) until its turn this side would reach
+            // the box's far part (the turn comes a quarter swing later, damped by then: aim long); past that, let it die down.
+            if (back < far - 0.08) {
+              stick(Math.abs(sw.omega) < 0.05 ? -1 : Math.sign(sw.omega));
+              pumps++;
+            } else d.input('move', [0, 0]);
+          }
+        }
+        lastW = sw.omega;
+        await frame();
+      }
+      // A jump is held a little (it flies from the swing with its release push), a let go is a tap.
+      if (jumpOff) {
+        const tj = this.simNow();
+        while (this.simNow() - tj < 0.15) {
+          await this.pause();
+          await frame();
+        }
+      } else await frame();
+      d.input('gadget', false);
+      d.input('jump', false);
+      const t1 = this.simNow();
+      for (;;) {
+        await this.pause();
+        const p = d.state().player;
+        if (p?.mode === 'ground') break;
+        if (this.simNow() - t1 > 4) throw new PilotFail(`no landing after letting go (${p ? P(p.pos) : '-'}, mode ${p?.mode})`);
+        await frame();
+      }
+      const end = d.state().player?.pos;
+      if (!end || !inBox(end[0], end[2]) || Math.abs(end[1] - L.y) > 0.06) throw new PilotFail(`let go of ${s.hook} and landed off the box at ${end ? P(end) : '-'}`);
+    } finally {
+      this.release();
+      d.input('gadget', false);
+      d.timeScale(this.scale);
+    }
+  }
+
+  /** P3-034: a zip line ride (see `steps.zipRide`): `gadget` on its prompt, then down the line to its end and the landing. */
+  private async zipRide(s: Extract<Step, { kind: 'zipRide' }>): Promise<void> {
+    const d = this.d;
+    const gadget = (): GadgetSnapshot | null => (d.region('gadget') as GadgetSnapshot | null) ?? null;
+    await this.waitFor(`the line to aim at the zip line ${s.line}`, () => {
+      const a = gadget()?.aim;
+      return a?.kind === 'zip' && a.id === s.line;
+    }, 3);
+    this.release();
+    await this.simFor(0);
+    d.input('gadget', true);
+    try {
+      await this.waitFor('the zip line to catch', () => d.state().player?.mode === 'zip', 2);
+    } finally {
+      d.input('gadget', false);
+    }
+    await this.waitFor('the end of the zip line', () => d.state().player?.mode !== 'zip', s.timeout ?? 12);
+    await this.waitFor('the landing off the zip line', () => d.state().player?.mode === 'ground', 4);
+  }
+
   /** The pace a timed move ran at, for the step log: its time scale and the fixed steps in a frame. */
   private paceText(pace: FramePace): string {
     return `time scale ${pace.scale.toFixed(2)}, ${(pace.perFrame * 60).toFixed(1)} steps a frame`;
@@ -439,9 +609,17 @@ export class Pilot {
   private async hideUntil(s: Extract<Step, { kind: 'hideUntil' }>): Promise<void> {
     const focusId = `hide:${s.spot}`;
     await this.goto({ kind: 'goto', target: s.at ?? s.spot, tol: 0.08 });
-    await this.waitFor(`the Hide prompt of ${s.spot}`, () => this.d.state().player?.focus === focusId, s.promptTimeout ?? 6);
-    await this.tap('interact');
-    await this.waitFor(`to be hidden in ${s.spot}`, () => this.d.state().player?.hidden === true, 4);
+    // P3-034: the prompt can go while a story line plays (held back unless a guard hunts): a press it missed is pressed again
+    // once the prompt is back, until the rat is in.
+    const limit = this.simNow() + (s.promptTimeout ?? 6) + 4;
+    for (;;) {
+      await this.waitFor(`the Hide prompt of ${s.spot}`, () => this.d.state().player?.focus === focusId || this.d.state().player?.hidden === true, Math.max(0.5, limit - this.simNow()));
+      if (this.d.state().player?.hidden === true) break;
+      await this.tap('interact');
+      if (await this.poll(() => this.d.state().player?.hidden === true, 1.2)) break;
+      if (this.simNow() > limit) throw new PilotFail(`timed out waiting to be hidden in ${s.spot}`);
+      this.stepLog.push(`${this.simNow().toFixed(0)} hide ${s.spot}: the press missed, again`);
+    }
     if (s.shot) {
       // A still of the hide framing once the camera has settled (the rat must be on screen, not behind the geometry of the spot).
       await this.deps.sleep(900);
@@ -553,6 +731,11 @@ export class Pilot {
           if (!p) {
             await this.deps.sleep(TICK_MS);
             continue;
+          }
+          // P3-034: done early when `until` holds (a pole taken in the air on the way to a point past it).
+          if (s.until?.(this.world)) {
+            this.release();
+            return;
           }
           const d = dist2d(p, tx, tz);
           const now = this.simNow();

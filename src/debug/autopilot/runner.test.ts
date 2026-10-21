@@ -65,7 +65,7 @@ describe('Pilot', () => {
     expect(r.detections).toBe(2);
     expect(g.pos[0]).toBeCloseTo(1, 0);
     expect(g.calls.some((c) => c.startsWith('move='))).toBe(true);
-    expect(g.calls.every((c) => /^(move|look|sneak|sprint|jump|interact|gnaw|squeak|crouch)=/.test(c))).toBe(true);
+    expect(g.calls.every((c) => /^(move|look|sneak|sprint|jump|interact|gnaw|squeak|crouch|gadget)=/.test(c))).toBe(true);
   });
 
   it('fails with a readable reason for an unknown anchor, and releases every input', async () => {
@@ -109,7 +109,7 @@ describe('Pilot interact creep and sim taps (P2-090)', () => {
     expect(r.reason ?? '').toContain('complete'); // the fake mission never completes; the press is what matters
     expect(Math.abs(g.pos[2] - 0.3)).toBeLessThan(0.04);
     expect(g.calls).toContain('interact=true');
-    expect(g.calls.every((c) => /^(move|look|sneak|sprint|jump|interact|gnaw|squeak|crouch)=/.test(c))).toBe(true);
+    expect(g.calls.every((c) => /^(move|look|sneak|sprint|jump|interact|gnaw|squeak|crouch|gadget)=/.test(c))).toBe(true);
   });
 
   it('creeps toward an explicit spot, and never from far away', async () => {
@@ -201,7 +201,7 @@ describe('hideUntil', () => {
     expect(first).toBeGreaterThan(0);
     expect(second).toBeGreaterThan(first);
     expect(seq.slice(first, second).some((c) => c.startsWith('move=') && c !== 'move=[0,0]')).toBe(false);
-    expect(seq.every((c) => /^(move|look|sneak|sprint|jump|interact|gnaw|squeak|crouch)=/.test(c))).toBe(true);
+    expect(seq.every((c) => /^(move|look|sneak|sprint|jump|interact|gnaw|squeak|crouch|gadget)=/.test(c))).toBe(true);
   });
 
   it('fails with a readable reason when the cue never comes', async () => {

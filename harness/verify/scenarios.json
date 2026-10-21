@@ -13169,6 +13169,37 @@
     }
    ],
    "_note": "P3-027 perf: under the tracks at High, DPR 2, night rain (the heavier variant: drips, puddles, the rain beds), a pinned rat height view east down the lane from the west arch (the stalls, the lanterns, the cones under the bulbs, the glare, the grill smoke). Budgets: 45 fps, under 500 draw calls, under 1.0 M triangles, 384 MB; the stable perf.gpuCost.ms at most 10.5 ms (TECH 'Lighting standard (P2B)')."
+  },
+  {
+   "name": "m18_worker_sees",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M18",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M18' && window.__nezumi.debug.state().region === 'shotengai' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m18_worker.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P3-034: M18 from cp_roof (the walkway ladder's foot). Input only: up the ladder's rail once the maintenance worker has left his west lamp walking east, out onto the walkway's middle line, still at x 30.0 in his way. Walking back west from his east lamp his headlamp comes onto the rat (angle off the beam's axis and distance quoted) and he sees it: suspicious, investigate or alert (ai:state quoted) or detected. Shots m18_worker_beam, m18_worker_seen."
   }
  ]
 }

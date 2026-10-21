@@ -29,6 +29,7 @@ import { M10_MISSION } from '../defs/M10';
 import { M11_MISSION } from '../defs/M11';
 import { M16_MISSION } from '../defs/M16';
 import { M17_MISSION } from '../defs/M17';
+import { M18_MISSION } from '../defs/M18';
 import type { MissionDef } from '../runtime/def';
 import { CHEESE_PICKUP_RADIUS, withinAnchor } from '../runtime/triggers';
 import { DAIS_JUMP } from './M01.solution';
@@ -40,6 +41,7 @@ import { binUp, cupToUmbrella } from './m09Routes';
 import { backShelfCheese, benchUp, saltUp } from './m10Routes';
 import { onTopB } from './m11Routes';
 import { intoVendingPocket, onSeat, pillarUp } from './m17Routes';
+import { courseHook, courseUp, LANE_Z, ladderUp } from './m18Routes';
 
 vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -58,6 +60,8 @@ interface CheeseRoute {
   region: string;
   start: string;
   steps: () => Step[];
+  /** P3-034: a gadget in the slot (M18 lends the Thread-Line for the run). */
+  gadget?: string;
 }
 
 const regions: Record<string, { built: BuiltRegion; anchors: Record<string, { pos: Vec3Tuple; yaw?: number }> }> = {};
@@ -72,6 +76,8 @@ beforeAll(async () => {
   regions['back_alley'] = { built: await backAlley.build(q, { time: 'night', weather: 'heavy_rain', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
   // P3-031: M16's dusk alley (the bait boxes the van laid have colliders; no flood).
   regions['back_alley_dusk'] = { built: await backAlley.build(q, { time: 'dusk', weather: 'clear', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
+  // P3-034: M18's clear night alley (no flood).
+  regions['back_alley_clear'] = { built: await backAlley.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
   regions['pachinko'] = { built: await pachinko.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: PACHINKO_ANCHORS };
   regions['gadoshita'] = { built: await gadoshita.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: GADOSHITA_ANCHORS };
 });
@@ -251,6 +257,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // Under the drunk bench's east end: from the lane in front of it, in under the seat (0.45 m: the rat walks under it).
     cheese_bench: { region: 'gadoshita', start: 'drunk_bench', steps: () => [goto([7.2, 0.85], { tol: 0.06, timeout: 10 }), onto(at(M17_MISSION, 'cheese_bench'), 8)] },
   },
+  M18: {
+    // On AC5's top at its west end: the Thread-Line course's hook swing from AC4 (route C), the only way onto it.
+    cheese_ac5: { region: 'back_alley', start: 'denki_vent', gadget: 'thread_line', steps: () => [...courseUp(), ...courseHook(), onto(at(M18_MISSION, 'cheese_ac5'), 6)] },
+    // At the roof walkway's west end: up the walkway ladder (route E's rail), west along the grating.
+    cheese_walkway_w: { region: 'shotengai', start: 'e_ladder', steps: () => [...ladderUp(), goto([23.3, LANE_Z], { tol: 0.1, timeout: 30 }), onto(at(M18_MISSION, 'cheese_walkway_w'), 8)] },
+    // At its east end between the hatch ladder's rails: up the ladder, east along the grating under the hatch ladder's rungs.
+    cheese_hatch: { region: 'shotengai', start: 'e_ladder', steps: () => [...ladderUp(), goto([37.5, LANE_Z], { tol: 0.1, timeout: 40 }), onto(at(M18_MISSION, 'cheese_hatch'), 8)] },
+  },
   M10: {
     // On Denki's bench: from Tetsu's mat (the start), M01's bench hop.
     cheese_bench: { region: 'den', start: 'tetsu_mat', steps: () => [...benchUp(), onto(at(M10_MISSION, 'cheese_bench'), 6)] },
@@ -273,9 +287,9 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
   },
 };
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
-const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' } };
+const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' } };
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {
@@ -295,7 +309,7 @@ describe('every hidden cheese has a route a player can take, headless (P2-173)',
         const a = reg.anchors[route!.start];
         expect(a, route!.start).toBeDefined();
         const cheese = c.at as Vec3Tuple;
-        const run = await driveRoute(route!.steps(), { region: reg.built, anchors: reg.anchors, start: a!.pos, yaw: a!.yaw ?? 0, seed: 900 + def.cheese.indexOf(c), scale: 4, maxFrameMs: 40 });
+        const run = await driveRoute(route!.steps(), { region: reg.built, anchors: reg.anchors, start: a!.pos, yaw: a!.yaw ?? 0, seed: 900 + def.cheese.indexOf(c), scale: 4, maxFrameMs: 40, ...(route!.gadget ? { gadget: route!.gadget } : {}) });
         const where = `${def.id} ${c.id}: ${run.r.reason ?? ''} path ${run.tr.path.join(' ')} end ${run.end.map((n) => n.toFixed(3))} cheese ${cheese.join(',')} t ${run.tr.t.toFixed(1)}`;
         expect(run.r.ok, where).toBe(true);
         expect(withinAnchor(run.end, cheese, CHEESE_PICKUP_RADIUS, 0.2), where).toBe(true);

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T04:44:39.525Z",
+  "updated": "2026-10-21T06:59:04.318Z",
   "phases": [
     {
       "id": "P0",
@@ -1231,7 +1231,8 @@
         "From P3-032: the den's M01 sleeping pups have open eyes (PupGroup has no face rig; reuse CastPup's sleepy face). Optional sepia 'rain on water' memory still for M16_flood shot 3 needs a backdrop asset.",
         "From P3-032 verifier: m16_cut_s4_choose and s5_count shot names do not match their lines (rename in M16_flood.json and the solution stills). Tetsu is small in the s1 wide shot.",
         "From P3-033 verifier: Dobu-kai rivals read small and dark beyond about 2 m at night (m17_beat1_tail, m17_beat5_ambush): a rim light or fur lift for rivals. Lantern line rope reads as a pale cone under Haru (m17_beat2_line). beat4_stall shot does not show the grill clearly.",
-        "From P3-045: each pup 'behind' squeak is emitted twice in one step (two escort:squeak events from pupEscort/pupLine, likely a doubled sound). M17's workaround (tail_lost lines fired with beat 3) can now be removed."
+        "From P3-045: each pup 'behind' squeak is emitted twice in one step (two escort:squeak events from pupEscort/pupLine, likely a doubled sound). M17's workaround (tail_lost lines fired with beat 3) can now be removed.",
+        "From P3-034: a glint or art for the small M18 roof parts. Let the hide prompt through during a story line when a guard is within a few metres (Ginko's vent line holds it about 3 s)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9147,8 +9148,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P3-004 events for M18: laundry_line, ac_hook, fell, course_complete, part_spring, part_led, part_coil, worker_near, no_falls, detected, retry, plus new hook_swing, worker_passed, reward_hachimaki (at mission end).",
         "From P3-023: M18 needs Thread-Line hooks to reach roof_part_a/b/c on the shotengai roof walkway, and a navmesh on the walkway for the maintenance worker lane roof_lane_*.",
@@ -9157,7 +9158,8 @@
         "From P3-018: M18's parts (spring, LED bead, wire coil) are credited by missions.json reward.parts; the M18 script must not credit them again."
       ],
       "created": "2026-10-19T21:49:42.405Z",
-      "order": 290
+      "order": 290,
+      "started": "2026-10-21T04:44:44.253Z"
     },
     {
       "id": "P3-035",

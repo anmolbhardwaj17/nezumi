@@ -70,7 +70,7 @@ const FORBIDDEN: Array<[RegExp, string]> = [
   // A region command must be a plain literal from the whitelist, never built from pieces ('camera' + 'Place'), a template or a variable.
   // The only UI command the bot may call is the read only cooking state (P2-016): never cookingDemo, den, setting ...
   [/\.ui\s*\(\s*(?!['"`]cooking['"`]\s*\))/, 'ui command other than the read only cooking state'],
-  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|['"`](?:escort|rivals|pupLine)['"`]\s*\)|['"`]cctv['"`]\s*,\s*\{\s*id\s*\}\s*\)|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics, escort, rivals or pupLine without arguments, cctv with only { id })'],
+  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|['"`](?:escort|rivals|pupLine|gadget|swing)['"`]\s*\)|['"`]cctv['"`]\s*,\s*\{\s*id\s*\}\s*\)|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics, escort, rivals or pupLine without arguments, cctv with only { id })'],
 ];
 
 /** The one place that forwards a variable command: it checks the whitelist itself (asserted below). */
@@ -122,6 +122,11 @@ describe('autopilot anti-cheat guard', () => {
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('cctv', { sweepT: 2 })")))).toBe(true);
     expect(strip("const a = 'x//y'; // gone")).toBe("const a = 'x//y'; ");
     expect(FORBIDDEN.some(([re]) => re.test(strip("cooking: () => d.ui('cooking')")))).toBe(false);
+    // P3-034: the Thread-Line's state (the aim, the line held) and the swing are read only without arguments; staging the save's
+    // gadgets or hanging the rat on a cord is a write.
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('gadget'); d.region('swing')")))).toBe(false);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('gadget', { owned: ['thread_line'] })")))).toBe(true);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('swing', { cord: 'c', theta: 30 })")))).toBe(true);
   });
   const list = DIRS.flatMap(files);
   it('finds the autopilot and solution sources', () => {
@@ -137,6 +142,6 @@ describe('autopilot anti-cheat guard', () => {
   }
   it('only reads the region and mission command channels it whitelists', () => {
     const src = strip(readFileSync(join(DIRS[0] as string, 'index.ts'), 'utf8'));
-    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine'])");
+    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing'])");
   });
 });

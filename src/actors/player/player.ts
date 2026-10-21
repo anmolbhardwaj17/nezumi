@@ -2347,6 +2347,7 @@ export class PlayerSystem {
     const kind = classifyLanding(height, speed);
     const soft = this.sneakWanted;
     this.lastLanding = { height: Math.round(height * 10000) / 10000, kind, speed: Math.round(speed * 10000) / 10000, soft };
+    this.ctx?.bus.emit('player:land', { height: this.lastLanding.height, kind, pos: feet });
     this.peakY = feet[1];
     this.fallSpeed = 0;
     this.kick = [0, 0];

@@ -55,6 +55,8 @@ export interface MissionHost {
   muteInteractable?(id: string): () => void;
   /** P2-172: props the rat cannot drop at will (`MissionDef.holdCarry`); returns the remover. Optional so tests need none. */
   holdCarry?(ids: readonly string[]): () => void;
+  /** P3-034: puts a gadget in the player's slot for this mission (`MissionDef.gadget`); returns the remover. Optional so tests need none. */
+  lendGadget?(id: string): () => void;
   addObject(o: Object3D): () => void;
   /** Spawns AI humans in the current region; returns the remover. Optional so tests need none. */
   spawnActors?(list: readonly ActorSpawn[]): () => void;
@@ -664,6 +666,7 @@ export class MissionRuntime {
     run.links.setLinks(host.links().filter((l) => run.def.regions.includes(l.to)));
     for (const id of run.def.muteInteractables ?? []) if (host.muteInteractable) run.regionBound.push(host.muteInteractable(id));
     if (run.def.holdCarry?.length && host.holdCarry) run.regionBound.push(host.holdCarry(run.def.holdCarry));
+    if (run.def.gadget && host.lendGadget) run.regionBound.push(host.lendGadget(run.def.gadget));
   }
 
   private bindNode(run: Run, n: ObjectiveNode, here: string | undefined): void {

@@ -18,7 +18,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -60,6 +60,30 @@ export interface World {
    * null with none. A player reads the same from the rats on screen and their HUD eyes.
    */
   rivals(): RivalSnapshot | null;
+  /**
+   * P3-034: read only state of the Thread-Line (the gadget in the slot, the hook or zip line it aims at, the line held, the
+   * zip slide), or null. A player reads the same from the prompt and the line on screen.
+   */
+  gadget(): GadgetSnapshot | null;
+}
+
+/** P3-034: what `World.gadget` reads (`region('gadget')`, `PlayerSystem.gadgetInfo`). */
+export interface GadgetSnapshot {
+  gadget: string | null;
+  aim: { kind: 'hook' | 'zip'; id: string } | null;
+  holding: { kind: 'hook' | 'zip'; cord: string; len: number; pivot: [number, number, number] } | null;
+  zip: { line: string; s: number; speed: number } | null;
+}
+
+/** P3-034: what the hook step reads of the swing (`region('swing').swing`, `PlayerSystem.swingInfo`): degrees, rad/s, m. */
+export interface SwingSnapshot {
+  cord: string;
+  theta: number;
+  omega: number;
+  arc: number;
+  d: number;
+  yaw: number;
+  pivot: [number, number, number];
 }
 
 /** P3-033: what `World.rivals` reads (`region('rivals')`, `RivalSystem.info`). */
@@ -74,7 +98,7 @@ export type Target = string | [number, number];
 export type MoveMode = 'walk' | 'sneak' | 'sprint';
 
 export type Step =
-  | { kind: 'goto'; target: Target; via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number; holdWhile?: (w: World) => boolean }
+  | { kind: 'goto'; target: Target; via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number; holdWhile?: (w: World) => boolean; until?: (w: World) => boolean }
   | { kind: 'waitUntil'; label: string; test: (w: World) => boolean; timeout?: number }
   | { kind: 'wait'; seconds: number }
   | { kind: 'interact'; focus?: string; at?: Target; timeout?: number }
@@ -94,7 +118,9 @@ export type Step =
   | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: CutsceneStill[] }
   | { kind: 'cook'; grade: 'S' | 'A' | 'B' | 'C'; waitOpen?: number }
   | { kind: 'wallKick'; toward: Target; from?: Target; press: number; top: number; drift?: [number, number]; timeout?: number }
-  | { kind: 'fight'; timeout?: number };
+  | { kind: 'fight'; timeout?: number }
+  | { kind: 'hookSwing'; hook: string; out: 'pump' | 'climb'; until?: (w: World) => boolean; pumpFor?: number; release?: 'back' | 'jump'; land: { x0: number; x1: number; z0: number; z1: number; y: number }; timeout?: number; shot?: string }
+  | { kind: 'zipRide'; line: string; timeout?: number };
 
 /**
  * A still while a cutscene plays: at `at` seconds of its clock, or (P2-035) `after` seconds into its shot `shot`; `wait` real

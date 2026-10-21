@@ -171,6 +171,12 @@ export class ConeView {
     this.object.visible = v;
   }
 
+  /**
+   * P3-034: where there is floor for the wedge (world x, z), or null for everywhere: a man on a catwalk (M18's roof walkway)
+   * has his wedge cut short at its edges, as a wall cuts it, instead of a sheet out in the air over the arcade.
+   */
+  ground: ((x: number, z: number) => boolean) | null = null;
+
   /** P3-011: the wedge drawn narrower and shorter (multipliers on the half angle and the range) while his eyes are down on his work (the bagman counting money); null is the full cone. */
   private focus: { half: number; range: number } | null = null;
   setFocus(f: { half: number; range: number } | null): void {
@@ -208,7 +214,8 @@ export class ConeView {
     const from: Vec3Tuple = [foot[0], foot[1] + eye, foot[2]];
     const sx = Math.sin(yaw);
     const sz = Math.cos(yaw);
-    const test = (d: number): boolean => !occluded(from, [foot[0] + sx * d, foot[1] + CONE.rayHeight, foot[2] + sz * d]);
+    const g = this.ground;
+    const test = (d: number): boolean => (!g || g(foot[0] + sx * d, foot[2] + sz * d)) && !occluded(from, [foot[0] + sx * d, foot[1] + CONE.rayHeight, foot[2] + sz * d]);
     if (test(range)) return range;
     let lo = 0;
     let hi = range;

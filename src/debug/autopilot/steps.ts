@@ -8,7 +8,7 @@ import type { CutsceneStill, MoveMode, Step, Target, World } from './types';
  * `holdWhile` makes the rat stand still (moving keys released, sneak kept) while the predicate is true, as a player freezes when a guard turns;
  * the time spent standing does not count against `timeout`.
  */
-export const goto = (target: Target, o: { via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number; holdWhile?: (w: World) => boolean } = {}): Step => ({ kind: 'goto', target, ...o });
+export const goto = (target: Target, o: { via?: Target[]; mode?: MoveMode; tol?: number; timeout?: number; holdWhile?: (w: World) => boolean; until?: (w: World) => boolean } = {}): Step => ({ kind: 'goto', target, ...o });
 
 /** Wait (without input) until the predicate holds. `timeout` is in simulated seconds. */
 export const waitUntil = (label: string, test: (w: World) => boolean, o: { timeout?: number } = {}): Step => ({ kind: 'waitUntil', label, test, ...o });
@@ -139,3 +139,17 @@ export const guardFacingAway = (id: string): ((w: World) => boolean) => (w) => {
   const toRat = Math.atan2(p[0] - g.pos[0], p[2] - g.pos[2]);
   return Math.abs(wrapPi(toRat - g.yaw)) * (180 / Math.PI) > g.cone.periphHalf;
 };
+
+/**
+ * P3-034: a Thread-Line hook swing (input only). Standing where the line aims at `hook` (the prompt is up), `gadget` throws
+ * it; then `out`: `pump` works the swing with the stick along it, `climb` waits for the swing to settle and holds sprint up
+ * the line; until `until` holds (a part taken) and at least `pumpFor` s went by. Then the release: `back` (default) sneaks
+ * down the line to where it caught, pumps on the way back only while the swing would turn short of `land` (a box on the
+ * floor plane, its floor at `y`), and at a turn over it lets go with `gadget` (straight down, a short drop); `jump` pumps on
+ * and jumps off at the next far turn with the stick let go (route C's AC4 to AC5). Either way it must land in `land`. Runs at
+ * time scale 1 at most, read every frame (a turn is a frame wide). `shot` is a still taken on the line as `out` is done.
+ */
+export const hookSwing = (hook: string, o: { out: 'pump' | 'climb'; until?: (w: World) => boolean; pumpFor?: number; release?: 'back' | 'jump'; land: { x0: number; x1: number; z0: number; z1: number; y: number }; timeout?: number; shot?: string }): Step => ({ kind: 'hookSwing', hook, ...o });
+
+/** P3-034: rides the zip line `line` from under its high end (input only): `gadget` when the prompt names it, then down to its end and the landing. */
+export const zipRide = (line: string, o: { timeout?: number } = {}): Step => ({ kind: 'zipRide', line, ...o });

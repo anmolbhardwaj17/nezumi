@@ -6,6 +6,7 @@ import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
 import type { BuiltRegion } from '../../world/region';
 import type { MissionFacts } from '../runtime/mission';
 import type { VerbContext } from '../../actors/player/verbs';
+import type { SwingCord } from '../../systems/swing';
 import { Pilot, type PilotDeps } from '../../debug/autopilot/runner';
 import type { AutopilotDebug, AutopilotResult, Step } from '../../debug/autopilot/types';
 
@@ -42,6 +43,8 @@ export interface DriveOptions {
   watch?: { x0: number; x1: number; z0: number; z1: number; y: number };
   /** Called after every fixed step (a probe for tests that need the player's own state). */
   probe?: (player: PlayerSystem, t: number) => void;
+  /** P3-034: a gadget in the player's slot (the Thread-Line: the region's hooks and zip lines work). */
+  gadget?: string;
 }
 
 const DT = 1 / 60;
@@ -66,6 +69,7 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
   phys.step(DT);
   const input = new InputManager();
   const bus = new EventBus<GameEvents>();
+  const cords: SwingCord[] = [...(built.swingCords ?? [])];
   const ctx: VerbContext = {
     bus,
     climbables: built.climbables ?? [],
@@ -77,8 +81,17 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
     props: null,
     hideSpots: [],
     killVolumes: [],
+    // P3-034: the Thread-Line's hooks, zip lines and the cords it makes at run time.
+    hooks: built.hooks ?? [],
+    zipLines: built.zipLines ?? [],
+    swingCords: cords,
+    addSwingCord: (c) => {
+      cords.push(c);
+      return () => void cords.splice(cords.indexOf(c), 1);
+    },
   };
   const player = new PlayerSystem(phys, input, o.start, o.yaw, 'haru', ctx);
+  if (o.gadget) player.setGadget(o.gadget);
   const tr: DriveTrace = { modes: [], maxY: -1, landings: [], balanceOn: [], dipped: null, t: 0, path: [] };
   let t = 0;
   let done = false;
@@ -130,6 +143,8 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
       if (cmd === 'cameraYaw') return player.rig.moveBase;
       if (cmd === 'aiState') return [];
       if (cmd === 'anchorPos') return o.anchors[(a as { name: string }).name]?.pos ?? null;
+      if (cmd === 'gadget') return player.gadgetInfo();
+      if (cmd === 'swing') return { swing: player.swingInfo() };
       return null;
     },
     mission: () => facts(),

@@ -64,6 +64,7 @@ import {
   SHOTENGAI_ANCHORS,
   SHOTENGAI_BALANCE,
   SHOTENGAI_HIDE_SPOTS,
+  ROOF_HOOKS,
   SHOTENGAI_POLES,
   SHOTENGAI_SIGNS,
   SHUTTER_GAP,
@@ -1170,6 +1171,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     balanceLines: SHOTENGAI_BALANCE,
     squeezeGaps: VENDING_GAPS,
     hideSpots: SHOTENGAI_HIDE_SPOTS,
+    // P3-034: M18's Thread-Line hooks under three truss ties over the roof walkway (the runtime draws the eyes and tags).
+    hooks: ROOF_HOOKS.map((h) => ({ id: h.id, point: [h.point[0], h.point[1], h.point[2]] as [number, number, number], facing: [0, 0] as [number, number], surface: 'metal' as const })),
     // P3-033: M17's Dobu-kai tail walks the west half's floor (the ramen front, the vending row, the bikes, the pawn shop's
     // shutter) and a little past the middle: the rat nav grid covers that much only (built on the tail's spawn).
     ratNav: { min: [0.3, -3.88], max: [22.0, 3.88] },

@@ -56,6 +56,11 @@ export interface HumanSpawn {
    * no perception and no hearing, no HUD eye, no cone, no barks; spills and shouts do not call him. Automatic doors open for him.
    */
   ambient?: boolean;
+  /**
+   * P3-034: a catwalk he never leaves (anchor names or points, in order): his paths run along this line instead of the
+   * region's navmesh (M18's maintenance worker on the arcade roof walkway, `LaneNav`).
+   */
+  walkway?: Array<string | Vec3Tuple>;
 }
 
 /**
@@ -166,6 +171,8 @@ export interface ResolvedSpawn {
   /** P3-011: his seat with its anchor resolved, and whether he is an ambient walker. */
   seat?: GuardSeat;
   ambient?: boolean;
+  /** P3-034: his catwalk's points (resolved), when he has one. */
+  walkway?: Vec3Tuple[];
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -207,6 +214,16 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
     }
   }
   if (spec.bike && lane.length < 2) missing.push('(bike lane needs two points)');
+  // P3-034: a catwalk: anchor names or world points.
+  const walkway: Vec3Tuple[] = [];
+  for (const p of spec.walkway ?? []) {
+    if (typeof p !== 'string') walkway.push([p[0], p[1], p[2]]);
+    else {
+      const a = get(p);
+      if (a) walkway.push(a.pos);
+    }
+  }
+  if (spec.walkway && walkway.length < 2) missing.push('(a walkway needs two points)');
   // A bike patrol starts at the head of his lane (off stage) unless told otherwise.
   const startName = spec.at ?? (typeof spec.route?.[0] === 'string' ? spec.route[0] : spec.route?.[0]?.anchor);
   const start = startName ? get(startName) : spec.bike && lane[0] ? { pos: lane[0], yaw: 0 } : null;
@@ -245,6 +262,7 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
       ...(spec.bareHands ? { bareHands: true } : {}),
       ...(seat ? { seat } : {}),
       ...(ambient ? { ambient: true } : {}),
+      ...(walkway.length >= 2 ? { walkway } : {}),
     },
     missing,
   };

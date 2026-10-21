@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { KinematicBody, PhysicsWorld } from '../../physics/world';
-import type { HumanNav } from '../../world/nav/navmesh';
+import { LANE_HALF_WIDTH, LaneNav, type GuardNav } from '../../world/nav/laneNav';
 import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 import { HumanActor } from '../human/actor';
 import { HUMAN_VARIANTS } from '../human/params';
@@ -345,7 +345,7 @@ export class Guard {
     readonly spec: ResolvedSpawn,
     private readonly bus: EventBus<GameEvents>,
     private readonly physics: PhysicsWorld | null,
-    private readonly nav: HumanNav | null,
+    private readonly nav: GuardNav | null,
     private readonly carriers: CarrierHost | null = null,
     /** P2-164: his body, cone and stomp shadow built ahead (`buildGuardLook`, a connector trip's background compile). */
     look: GuardLook | null = null,
@@ -438,6 +438,8 @@ export class Guard {
     this.meter = new DetectionMeter(variant.archetype, this.tuning);
     this.brain = new Brain({ route: spec.route, mode: spec.mode, home: { pos: this.pos, yaw: spec.yaw }, ...(pace ? { pace } : {}) });
     this.cone = parts.cone;
+    // P3-034: a man on a catwalk: his wedge is drawn on the catwalk only (not as a sheet out in the air past its edges).
+    this.cone.ground = spec.walkway && nav instanceof LaneNav ? (x, z) => nav.across(x, z) <= LANE_HALF_WIDTH : null;
     this.body = physics ? physics.createKinematicCylinder(this.pos, BODY_RADIUS, 1.7) : null;
     if (this.bike) {
       this.pos = [...this.bike.pos];

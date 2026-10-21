@@ -27,9 +27,11 @@ import {
   PACHINKO,
   PACHINKO_DOOR_X,
   ROOF_PARTS,
+  ROOF_VENT,
   roofY,
   SG,
   TRACKS,
+  TIE_Y,
   TRAY,
   WALKWAY,
   type HalfId,
@@ -139,6 +141,8 @@ export function buildEast(H: EastHost): EastBuilt {
   const hallMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x140e08, emissive: 0xffffff, emissiveMap: hallTex, emissiveIntensity: EAST_LOOK.hall, roughness: 0.6 }));
   H.practicals.push({ material: hallMat, emissiveBase: EAST_LOOK.hall, minOn: 0.9 });
   const work = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a2a12, emissive: 0xffd49a, emissiveIntensity: EAST_LOOK.work, roughness: 0.5 }));
+  // P3-034: the yellow warning labels on M18's junction boxes.
+  const label = kit.track(new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.6 }));
   H.practicals.push({ material: work, emissiveBase: EAST_LOOK.work, minOn: 0.2 });
 
   const zN = (a: number): number => -a;
@@ -532,12 +536,47 @@ export function buildEast(H: EastHost): EastBuilt {
       H.mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 6, 1, true), M.steelDark, [x, top + 0.75, W.z0 + 0.05], east);
       H.mesh(new THREE.BoxGeometry(0.02, 0.12, 0.05), M.steelDark, [x, top + 0.69, W.z0 + 0.02], east);
     }
-    // M18's part spots: junction boxes on the pendant rod, a truss tie and the north wall (colliders: a part sits on each).
+    // P3-034 M18's part spots: junction boxes the walkway cannot reach (colliders: a part lies on each; a swing that hits one
+    // bounces). Two hang on conduit drops from the truss ties out over the arcade, one is bracketed to a tie's side by its hook.
     for (const [k, p] of Object.entries(ROOF_PARTS)) {
       const c = p.box.c;
       const s = p.box.s;
-      H.solid([c[0] - s[0] / 2, c[1] - s[1] / 2, c[2] - s[2] / 2], [c[0] + s[0] / 2, c[1] + s[1] / 2, c[2] + s[2] / 2], M.housing, `roof_part_${k}`, 'metal', east);
-      H.mesh(new THREE.BoxGeometry(s[0] * 0.5, 0.01, 0.004), M.black, [c[0], c[1], c[2] + s[2] / 2 + 0.002], east);
+      const top = c[1] + s[1] / 2;
+      H.solid([c[0] - s[0] / 2, c[1] - s[1] / 2, c[2] - s[2] / 2], [c[0] + s[0] / 2, top, c[2] + s[2] / 2], M.housing, `roof_part_${k}`, 'metal', east);
+      // A lid seam, a cable gland under it and a small yellow warning label on the face toward the walkway.
+      H.mesh(new THREE.BoxGeometry(s[0] + 0.006, 0.008, s[2] + 0.006), M.steelDark, [c[0], top - 0.012, c[2]], east);
+      H.mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.03, 6), M.black, [c[0], c[1] - s[1] / 2 - 0.015, c[2]], east);
+      H.mesh(new THREE.BoxGeometry(s[0] * 0.45, s[1] * 0.35, 0.003), label, [c[0], c[1] - 0.005, c[2] - s[2] / 2 - 0.002], east);
+      if (p.mount === 'drop') {
+        // A grey steel conduit from the tie's underside to the box (off the box's back half, so the part lies clear of it).
+        const len = TIE_Y - top;
+        const z = c[2] + s[2] * 0.3;
+        H.mesh(new THREE.CylinderGeometry(0.011, 0.011, len, 8), M.steelDark, [c[0], top + len / 2, z], { cast: true, ...east });
+        H.mesh(new THREE.BoxGeometry(0.05, 0.02, 0.05), M.steelDark, [c[0], TIE_Y - 0.01, z], east);
+        H.colliders.push({ shape: 'cylinder', pos: [c[0], top + len / 2, z], halfHeight: len / 2, radius: 0.012, tag: `roof_part_${k}_conduit`, surface: 'metal' });
+      } else {
+        // An arm off the tie's east face over to the box, and a strap down its east end to the box.
+        const x0 = 36.025;
+        const x1 = c[0] + s[0] / 2 - 0.012;
+        H.mesh(new THREE.BoxGeometry(x1 - x0 + 0.012, 0.012, 0.03), M.steelDark, [(x0 + x1) / 2, TIE_Y - 0.006, c[2]], east);
+        H.mesh(new THREE.BoxGeometry(0.012, TIE_Y - top, 0.03), M.steelDark, [x1, (TIE_Y + top) / 2, c[2]], east);
+      }
+    }
+    // P3-034: the roof vent on the landing (Ginko's "Down, behind the vent"): a galvanised fan box on four angle legs (the rat
+    // tucks in under it), louvres on its south face, a square duct from its back into the north wall.
+    {
+      const V = ROOF_VENT;
+      const y0 = top + V.under;
+      const y1 = y0 + V.h;
+      H.solid([V.x0, y0, V.z0 + 0.02], [V.x1, y1, V.z1], M.housing, 'roof_vent', 'metal', east);
+      for (const x of [V.x0 + 0.015, V.x1 - 0.015]) {
+        for (const z of [V.z0 + 0.035, V.z1 - 0.015]) {
+          H.mesh(new THREE.BoxGeometry(0.02, V.under, 0.02), M.steelDark, [x, top + V.under / 2, z], east);
+          H.colliders.push(boxFromBounds([x - 0.01, top, z - 0.01], [x + 0.01, y0, z + 0.01], { tag: 'roof_vent_leg', surface: 'metal' }));
+        }
+      }
+      for (let y = y0 + 0.05; y < y1 - 0.03; y += 0.045) H.mesh(new THREE.BoxGeometry(V.x1 - V.x0 - 0.05, 0.012, 0.02), M.steelDark, [(V.x0 + V.x1) / 2, y, V.z1 + 0.006], { rot: [0.5, 0, 0], ...east });
+      H.mesh(new THREE.BoxGeometry(0.2, 0.18, -SG.front - V.z0 + 0.02), M.housing, [(V.x0 + V.x1) / 2, y1 - 0.1, (V.z0 - SG.front) / 2], east);
     }
   }
 

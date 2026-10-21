@@ -99,6 +99,11 @@ export interface MissionDef {
    * holds the capsule: a double tap of E after the Take dropped it under Mori's light.
    */
   holdCarry?: readonly string[];
+  /**
+   * P3-034: a gadget (items.json `gadgets` id) in the player's slot for the whole run, owned or not (M18: Denki hands Haru
+   * the Thread-Line to test; it is owned and equipped only by the mission's reward).
+   */
+  gadget?: string;
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**
