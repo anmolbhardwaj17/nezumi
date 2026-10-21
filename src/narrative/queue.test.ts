@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, LEAD_IN_MAX_SEC, leadInFits, leadsNow, lineAllowed, type QueuePlayer } from './queue';
+import { beatClear, DialogueQueue, DROP_ALL, GivenInstructions, instructionAllowed, instructionDialogues, LEAD_IN_MAX_SEC, leadInFits, leadsNow, lineAllowed, type QueuePlayer } from './queue';
 
 function fake(): QueuePlayer & { ends: Array<() => void>; log: string[]; active: boolean } {
   const f = {
@@ -39,10 +39,32 @@ describe('DialogueQueue', () => {
   it('drops stale beats but keeps newer ones', () => {
     const p = fake();
     const q = new DialogueQueue(p);
+    p.active = true; // another dialogue holds the stage: nothing starts
     q.say('old', 2);
     q.say('new', 4);
+    q.step();
     q.dropBefore(4);
     expect(q.waiting).toEqual(['new']);
+  });
+
+  it('P3-045: a line said in the step its beat ends carries into the next beat (M16 "Four", M17 tail lost); older ones are stale', () => {
+    const p = fake();
+    const q = new DialogueQueue(p);
+    p.active = true;
+    q.say('waited', 2); // said a step ago: stale once beat 3 starts
+    q.step();
+    q.say('four', 2); // the fourth pup found as the gather beat completes, in the same step
+    q.dropBefore(3);
+    q.say('beat3', 3);
+    expect(q.waiting).toEqual(['four', 'beat3']);
+    // It now belongs to beat 3: still stale at beat 4.
+    q.step();
+    q.dropBefore(4);
+    expect(q.waiting).toEqual([]);
+    // DROP_ALL drops fresh lines too (M17: the ambush is now).
+    q.say('fresh', 5);
+    q.dropBefore(DROP_ALL);
+    expect(q.waiting).toEqual([]);
   });
 
   it('a bark is dropped while a story line plays or waits, and plays on a quiet stage', async () => {
@@ -302,5 +324,11 @@ describe('DialogueQueue allowed rule (P2-116)', () => {
     since = 9;
     expect(ok(lead, 0, pups)).toBe(true);
     expect(LEAD_IN_MAX_SEC).toBeLessThan(3);
+    // P3-045: once the beat already got an instruction (given during the beat before), its pace is kept: a late lead-in plays.
+    cur = 'pups';
+    since = 1.6;
+    expect(ok(lead, 0, pups)).toBe(false);
+    const withGiven = leadInFits({ I160: ['pups'], I120: ['pipe'] }, () => cur, () => since, undefined, { given: (o) => o === 'pups' });
+    expect(withGiven(lead, 0, pups)).toBe(true);
   });
 });

@@ -13,6 +13,8 @@ import { parseCutscene, type CutsceneDef } from '../../narrative/cutscene';
 import { loadCutscene } from '../../narrative/cutsceneData';
 import { ALL_SAFE, BAITER_ID, EV, FLOOD_CUTSCENE, KEEP, M16, PUP_IDS, SPRAYER_ID } from './data';
 import { createM16Script, FLOOD_LOST_LINE } from './script';
+import m16Json from '../../data/dialogue/M16.json';
+import type { FilterLine } from '../../narrative/queue';
 
 const counts = (o: Partial<PupCounts> = {}): PupCounts => ({ with: 0, waiting: 0, lost: 0, home: 4, fleeing: 0, total: 4, line: 0, spread: 0, ...o });
 
@@ -35,6 +37,8 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
     kept: new Set<string>(opts.kept ?? []),
     guards: [] as GuardInfo[],
     played: [] as string[],
+    /** Line ids that passed the script's line filter, in order (every line at once, at the play's moment). */
+    lines: [] as string[],
     marker: null as Vec3Tuple | null,
   };
   const anchors = { ...BACK_ALLEY_ANCHORS, ...DEN_ANCHORS } as Record<string, { pos: Vec3Tuple }>;
@@ -43,8 +47,14 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
     bus,
     dialogue: {
       active: false,
-      play: (id: string): Promise<boolean> => {
+      play: (id: string, filter?: (line: FilterLine, index: number, lines: readonly FilterLine[]) => boolean): Promise<boolean> => {
         st.played.push(id);
+        const lines = (m16Json.dialogues as Record<string, { lines: Array<FilterLine & { id: string; speaker: string; text: string }> } | undefined>)[id]?.lines ?? [];
+        lines.forEach((l, i) => {
+          if (filter && !filter(l, i, lines)) return;
+          st.lines.push(l.id);
+          bus.emit('dialogue:line', { speaker: l.speaker, text: l.text, index: i, total: lines.length, dialogue: id, line: l.id, seconds: 2 });
+        });
         return Promise.resolve(true);
       },
     },
@@ -80,6 +90,14 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
   };
   const script = createM16Script(host);
   return { st, bus, events, script };
+}
+
+/** Lets each queued dialogue finish (the fake's play resolves on a microtask) and the queue start the next. */
+async function settle(script: { step(dt: number): void }, steps = 20): Promise<void> {
+  for (let i = 0; i < steps; i++) {
+    await new Promise((r) => setTimeout(r, 0));
+    script.step(1 / 60);
+  }
 }
 
 const at = (name: string): Vec3Tuple => [...(BACK_ALLEY_ANCHORS[name]?.pos as Vec3Tuple)];
@@ -219,7 +237,7 @@ describe('M16 director (P3-031)', () => {
     r.script.dispose();
   });
 
-  it('the lines\' events: the bait boxes, a gas cloud near, a cough, the van, a pup left behind', () => {
+  it('the lines\' events: the bait boxes, a gas cloud near, a cough, the van, a pup left behind', async () => {
     const { st, script, bus, events } = setup({ current: M16.alley });
     st.feet = [21.0, 0, 0.6];
     script.step(1 / 60);
@@ -233,9 +251,47 @@ describe('M16 director (P3-031)', () => {
     expect(events.filter((e) => e.type === EV.gasHurt)).toHaveLength(1);
     expect(events.filter((e) => e.type === EV.van)).toHaveLength(1);
     st.current = M16.drain;
+    await settle(script);
+    bus.emit('escort:squeak', { id: 'pup3', pos: [15, 0, 0], reason: 'behind' });
+    bus.emit('escort:squeak', { id: 'pup3', pos: [15, 0, 0], reason: 'behind' });
+    expect(events.filter((e) => e.type === EV.leftBehind)).toHaveLength(1);
+    script.dispose();
+  });
+
+  it('P3-045: beat 2 plays both its lines: "Pups, up!" leads into the squeak instruction (M16_020 gave the beat its instruction)', async () => {
+    const { st, script, bus } = setup({ current: M16.alley });
     script.step(1 / 60);
-    bus.emit('escort:squeak', { id: 'pup3', pos: [15, 0, 0], reason: 'behind' });
-    bus.emit('escort:squeak', { id: 'pup3', pos: [15, 0, 0], reason: 'behind' });
+    expect(st.lines).toEqual(['M16_010', 'M16_020', 'M16_030']);
+    // The rat reaches the nests while "Four? I can do four." is still on screen: beat 2's dialogue waits for it to end.
+    st.done = [M16.alley];
+    st.current = M16.gather;
+    bus.emit('mission:event', { type: 'objective_start', data: { id: M16.gather, source: 'mission' } });
+    st.elapsed = 1.6;
+    await settle(script);
+    expect(st.lines.slice(3, 5)).toEqual(['M16_090', 'M16_100']);
+    script.dispose();
+  });
+
+  it('P3-045: "Where is my little one?" never waits behind other lines and does not repeat within its cooldown', async () => {
+    const { st, script, bus, events } = setup({ current: M16.gather, done: [M16.alley] });
+    st.feet = at('m16_nests');
+    await settle(script);
+    const left = (): number => st.lines.filter((l) => l === 'M16_170').length;
+    // A pup just found squeaks as Haru walks on: "One. Hello, little one." is up, so nothing is said (it played 8 s late).
+    bus.emit('pups:state', { id: 'pup1', from: 'nest', to: 'follow' });
+    bus.emit('escort:squeak', { id: 'pup1', pos: [10, 0, 0.3], reason: 'behind' });
+    await settle(script);
+    expect(st.lines).toContain('M16_110');
+    expect(left()).toBe(0);
+    expect(events.filter((e) => e.type === EV.leftBehind)).toHaveLength(0);
+    // On a quiet stage it is said at once, and once: the pup squeaks again (in pairs) within the cooldown.
+    st.elapsed = 15;
+    for (let i = 0; i < 4; i++) {
+      bus.emit('escort:squeak', { id: 'pup2', pos: [2.4, 0, -0.4], reason: 'behind' });
+      st.elapsed += 4;
+      await settle(script, 4);
+    }
+    expect(left()).toBe(1);
     expect(events.filter((e) => e.type === EV.leftBehind)).toHaveLength(1);
     script.dispose();
   });

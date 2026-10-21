@@ -137,10 +137,21 @@ export const LEAD_IN_MAX_SEC = 2.75;
  * returns null for an objective whose pace is not judged (a mission's opening, where the story comes first).
  */
 export const leadInFits =
-  (table: Readonly<Record<string, readonly string[]>>, current: () => string | null, sinceStart: () => number, maxSec = LEAD_IN_MAX_SEC) =>
+  (
+    table: Readonly<Record<string, readonly string[]>>,
+    current: () => string | null,
+    sinceStart: () => number,
+    maxSec = LEAD_IN_MAX_SEC,
+    /**
+     * P3-045: the objective already got an instruction (`GivenInstructions.has`, an instruction listed for it shown during
+     * the beat before, M16_020 for m16_gather). Its pace is kept, so a lead-in plays (M16_090 "Pups, up!" before M16_100).
+     */
+    opts: BeatClearOptions = {},
+  ) =>
   (line: FilterLine, index = 0, lines: readonly FilterLine[] = []): boolean => {
     const c = current();
     if (c === null || (line.id && table[line.id]) || isAnswer(lines, index)) return true;
+    if (opts.given?.(c)) return true;
     let wait = 0;
     for (let i = index; i < lines.length; i++) {
       const l = lines[i] as FilterLine;
@@ -161,6 +172,9 @@ export interface QueueRules {
   leads?: (id: string) => boolean;
 }
 
+/** `DialogueQueue.dropBefore(DROP_ALL)` drops every waiting story line (fresh ones too); barks stay. */
+export const DROP_ALL = Number.MAX_SAFE_INTEGER;
+
 /** What the queue needs from the dialogue system. */
 export interface QueuePlayer {
   /** `filter` is asked at each line boundary; a refused line is skipped (the line on screen always finishes). */
@@ -175,6 +189,8 @@ export interface QueuePlayer {
 interface Item {
   id: string;
   beat: number;
+  /** Said since the last `step()` (P3-045): a reaction to what ended the beat, carried into the next one by `dropBefore`. */
+  fresh?: boolean;
   /** An ambient line (a guard's state change shout): it can be replaced by a newer bark and never waits behind or cuts a story line. */
   bark?: boolean;
 }
@@ -231,7 +247,7 @@ export class DialogueQueue {
   say(id: string, beat = 0): void {
     if (this.allowed && !this.allowed(id)) return;
     if (this.items.some((i) => i.id === id) || this.recent(id)) return;
-    this.items.push({ id, beat });
+    this.items.push({ id, beat, fresh: true });
   }
 
   /** A story line (not a bark) is on screen or waiting. */
@@ -250,8 +266,19 @@ export class DialogueQueue {
     return true;
   }
 
+  /**
+   * A new beat starts: drops what still waits from earlier beats. A story line said since the last `step()` is not stale
+   * (P3-045): it reacts to what just ended the beat (M16's fourth pup found as the gather beat completes, M17's tail lost),
+   * so it is kept and carries the new beat (a later `dropBefore` or a takeover treats it as this beat's). `DROP_ALL`
+   * (Number.MAX_SAFE_INTEGER) drops every waiting story line, fresh or not.
+   */
   dropBefore(beat: number): void {
-    for (let i = this.items.length - 1; i >= 0; i--) if ((this.items[i] as Item).beat < beat) this.items.splice(i, 1);
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const it = this.items[i] as Item;
+      if (it.beat >= beat) continue;
+      if (it.fresh && !it.bark && beat < DROP_ALL) it.beat = beat;
+      else this.items.splice(i, 1);
+    }
   }
 
   /**
@@ -299,6 +326,7 @@ export class DialogueQueue {
 
   /** Call every fixed step: starts the next dialogue when the stage is free. */
   step(): void {
+    for (const it of this.items) it.fresh = false;
     this.prune();
     this.leadFirst();
     const head = this.items[0];

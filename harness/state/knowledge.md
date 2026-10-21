@@ -175,7 +175,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Cutscene cast names pup1..pup4 draw PUP_LOOKS asleep (CastPup uses the sleepy face preset; a bare PupActor keeps its eyes open). CutsceneDef.hide hides region objects by name while it plays. ui('state').cutscene.cast lists rats (true facing), pups and hidden. (P3-032)
 - setCutsceneEdit(id, fn) changes a cutscene for one run (loadCutscene applies it). The script must clear it in dispose. (P3-032)
 - In low den cutscene shots, the floor pebble near (3.6, 0.45) and Tetsu's mat pillow (x 4.07, z 1.07 to 1.32) read as touching the heads in front: check what sits behind cast heads. (P3-032)
-- A queued mission line fired with the old beat's number is dropped when the next beat starts: fire a beat's reaction lines with the next beat's number (M17 tail_lost, dobu_beaten). (P3-033)
+- DialogueQueue.dropBefore keeps a story line said since the last step() (a reaction to what ended the beat) and gives it the new beat; dropBefore(DROP_ALL) drops everything. Firing with the next beat's number (M17) is no longer needed. (P3-045)
+- leadInFits takes { given } like beatClear: a lead-in plays when the objective's instruction already showed in the beat before (M16 only). A momentary reaction line (M16 "Where is my little one?") fires only when !queue.busy, so it never plays late. (P3-045)
 - P2-129 pace: give an objective an instruction line only if one can play within 3 s of its start; reactive "go around" lines stay flavour. (P3-033)
 - Autopilot runner code must not contain "world." (guard.test bans it): read d.region('rivals') directly. (P3-033)
 

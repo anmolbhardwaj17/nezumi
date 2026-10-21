@@ -135,7 +135,8 @@ export function createM16Script(host: MissionScriptHost): MissionScript {
   const leadIn = leadInFits(M16_INSTRUCTIONS, () => {
     const c = host.current();
     return c === M16.alley ? null : c;
-  }, () => host.elapsed() - enteredAt);
+    // P3-045: m16_gather's instruction (M16_020) shows in the alley beat, so "Pups, up!" may lead into M16_100.
+  }, () => host.elapsed() - enteredAt, undefined, { given: (o) => given.has(o) });
   const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => (line.id !== undefined && REACTIONS.has(line.id)) || (instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines));
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M16_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
 
@@ -312,7 +313,9 @@ export function createM16Script(host: MissionScriptHost): MissionScript {
     host.bus.on('escort:squeak', (e) => {
       if (e.reason !== 'behind' || !PUP_IDS.includes(e.id) || (cur !== M16.gather && cur !== M16.drain && cur !== M16.home)) return;
       const now = host.elapsed();
-      if (now - lastBehind < COOLDOWN.behind) return;
+      // "Where is my little one?" fits only this moment (P3-045): never queued behind other lines (a pup just found squeaks
+      // as Haru walks on, and the line played 8 s late after "Three"), and the cooldown runs from a line that plays.
+      if (now - lastBehind < COOLDOWN.behind || queue.busy) return;
       lastBehind = now;
       event(EV.leftBehind, { id: e.id });
     }),

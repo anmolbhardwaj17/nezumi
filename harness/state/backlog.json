@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T04:41:41.023Z",
+  "updated": "2026-10-21T04:44:39.370Z",
   "phases": [
     {
       "id": "P0",
@@ -1230,7 +1230,8 @@
         "From P3-027 verifier: gadoshita counter fronts and charcoal box read as flat black slabs (gd_look_noren, gd_view_grill_smoke); right-hand deck and pillar run to pure black in gd_look_lane: a faint bounce fill. Street card past the west arch reads as a flat gradient looking west. Noren near the izakaya counter reads grey-lit.",
         "From P3-032: the den's M01 sleeping pups have open eyes (PupGroup has no face rig; reuse CastPup's sleepy face). Optional sepia 'rain on water' memory still for M16_flood shot 3 needs a backdrop asset.",
         "From P3-032 verifier: m16_cut_s4_choose and s5_count shot names do not match their lines (rename in M16_flood.json and the solution stills). Tetsu is small in the s1 wide shot.",
-        "From P3-033 verifier: Dobu-kai rivals read small and dark beyond about 2 m at night (m17_beat1_tail, m17_beat5_ambush): a rim light or fur lift for rivals. Lantern line rope reads as a pale cone under Haru (m17_beat2_line). beat4_stall shot does not show the grill clearly."
+        "From P3-033 verifier: Dobu-kai rivals read small and dark beyond about 2 m at night (m17_beat1_tail, m17_beat5_ambush): a rim light or fur lift for rivals. Lantern line rope reads as a pale cone under Haru (m17_beat2_line). beat4_stall shot does not show the grill clearly.",
+        "From P3-045: each pup 'behind' squeak is emitted twice in one step (two escort:squeak events from pupEscort/pupLine, likely a doubled sound). M17's workaround (tail_lost lines fired with beat 3) can now be removed."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
