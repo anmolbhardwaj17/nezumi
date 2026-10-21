@@ -10,6 +10,8 @@ import { CAT, CatBrain, flatDist, leapAt, leapPitch, yawTo, type CatSense, type 
 import { CatModel } from './catModel';
 import { leapLift, sightBlocked } from './catReach';
 import { CAT_POSE_DEFS, catPose, copyCatPose, emptyCatPose, lerpCatPose, type CatPose, type CatPoseName } from './catPoses';
+import { CatWalker, type CatWalkerInfo, type CatWalkerSpawn } from './catWalker';
+import type { CatNav } from '../../world/nav/catNav';
 
 /**
  * A sleeping alley cat in the world (P2-023): the model, the brain, a sight meter and a kinematic cylinder so the rat walks
@@ -411,9 +413,20 @@ export class CatActor {
   }
 }
 
-/** The cats of the current region. */
+/** The cats of the current region: the sleepers (`CatActor`) and, since P4-008, the moving cats (`CatWalker`). */
 export class CatSystem {
   private readonly list = new Map<string, CatActor>();
+  private readonly walkersById = new Map<string, CatWalker>();
+  /**
+   * P4-008: the region's cat nav, built on first use from the factory the runtime sets (`BuiltRegion.catNav`): its clear
+   * test casts rays at the colliders, and Rapier answers queries on new colliders only after the first physics step.
+   */
+  navFactory: (() => CatNav) | null = null;
+  private navBuilt: CatNav | null = null;
+  get nav(): CatNav | null {
+    if (!this.navBuilt && this.navFactory) this.navBuilt = this.navFactory();
+    return this.navBuilt;
+  }
 
   constructor(
     private readonly bus: EventBus<GameEvents>,
@@ -432,6 +445,37 @@ export class CatSystem {
 
   get(id: string): CatActor | undefined {
     return this.list.get(id);
+  }
+
+  /** P4-008: a moving cat (Shiro, the kitten) on the region's cat nav. Null when the id is taken. */
+  spawnWalker(spec: CatWalkerSpawn): CatWalker | null {
+    if (this.walkersById.has(spec.id) || this.list.has(spec.id)) return null;
+    const w = new CatWalker(spec, () => this.nav, this.physics);
+    this.scene.add(w.object);
+    this.walkersById.set(spec.id, w);
+    return w;
+  }
+
+  walker(id?: string): CatWalker | undefined {
+    return id ? this.walkersById.get(id) : this.walkersById.values().next().value;
+  }
+
+  get walkers(): IterableIterator<CatWalker> {
+    return this.walkersById.values();
+  }
+
+  removeWalker(id: string): boolean {
+    const w = this.walkersById.get(id);
+    if (!w) return false;
+    w.dispose();
+    this.walkersById.delete(id);
+    return true;
+  }
+
+  walkerInfo(id?: string): CatWalkerInfo[] {
+    const out: CatWalkerInfo[] = [];
+    for (const w of this.walkersById.values()) if (!id || w.spec.id === id) out.push(w.info());
+    return out;
   }
 
   /** P2-025: takes one cat out (a mission's remover). Not from inside the cats' own step. */
@@ -453,10 +497,12 @@ export class CatSystem {
 
   step(dt: number): void {
     for (const c of this.list.values()) c.step(dt, this.env);
+    for (const w of this.walkersById.values()) w.step(dt);
   }
 
   sync(alpha: number): void {
     for (const c of this.list.values()) c.sync(alpha);
+    for (const w of this.walkersById.values()) w.sync(alpha);
   }
 
   info(id?: string): CatInfo[] {
@@ -485,6 +531,8 @@ export class CatSystem {
   dispose(): void {
     for (const c of this.list.values()) c.dispose();
     this.list.clear();
+    for (const w of this.walkersById.values()) w.dispose();
+    this.walkersById.clear();
   }
 }
 

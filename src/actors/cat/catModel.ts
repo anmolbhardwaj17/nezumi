@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeWettable } from '../../render/materials';
-import { CAT_BONES, CAT_BONE_NAMES, catBone } from './catRig';
+import { CAT_BONE_NAMES, rigBone } from './catRig';
+import { catLook, type CatLook, type CatLookDef } from './catLook';
 import { CAT_COLORS, catShape, TABBY_STRIDE, type CatShape } from './catShape';
 import type { CatPose } from './catPoses';
 
@@ -63,7 +64,26 @@ const TABBY_GLSL = `
 export interface CatModelOptions {
   /** Cast shadows (default true). */
   shadow?: boolean;
+  /** P4-008: which cat (default the tabby alley cat). Shiro and the kitten stand on the standing rig. */
+  look?: CatLook;
 }
+
+/**
+ * P4-008: the fur of a plain coat (Shiro, the kitten): no tabby, finer streaks and soft clumps so white fur keeps its
+ * detail (never a flat white), a lower rim sheen (white clipped on the rim at the tabby's 0.9), and the collar parts by
+ * their surface code: red leather or string (rough), brass (metal, smooth), paper (very rough). No fur streak on them.
+ */
+const PLAIN_FRAG_COLOR = `#include <color_fragment>
+          float catPlainFur = 1.0 - step(0.5, vCatSurf);
+          float catNear = 1.0 - smoothstep(0.5, 1.8, length(vViewPosition));
+          float catFur = catNoise(vec3(vCatP.x * 700.0, vCatP.y * 700.0, vCatP.z * 180.0)) - 0.5;
+          float catClump = catNoise(vec3(vCatP.x * 95.0, vCatP.y * 95.0, vCatP.z * 40.0)) - 0.5;
+          diffuseColor.rgb *= 1.0 + (catFur * 0.2 * catNear + catClump * 0.1) * catPlainFur;`;
+
+const PLAIN_FRAG_SURF = `
+          float catLeather = 1.0 - step(0.5, abs(vCatSurf - 1.0));
+          float catBrass = 1.0 - step(0.5, abs(vCatSurf - 2.0));
+          float catPaper = 1.0 - step(0.5, abs(vCatSurf - 3.0));`;
 
 const stripe = new THREE.Color(CAT_COLORS.stripe);
 
@@ -76,16 +96,23 @@ export class CatModel {
   private readonly ordered: THREE.Bone[];
   private readonly restPos = new Map<string, THREE.Vector3>();
   private readonly furU = { catBreath: { value: 0 }, catStripe: { value: new THREE.Vector3(stripe.r, stripe.g, stripe.b) } };
-  private readonly eyeU = { catOpen: { value: 1 }, catGlow: { value: 0.5 }, catPupil: { value: 1 } };
+  private readonly eyeU = { catOpen: { value: 1 }, catGlow: { value: 0.5 }, catPupil: { value: 1 }, catIrisA: { value: new THREE.Vector3() }, catIrisB: { value: new THREE.Vector3() } };
   private readonly disposables: Array<{ dispose(): void }> = [];
+  readonly look: CatLookDef;
 
   constructor(opts: CatModelOptions = {}) {
     this.object.name = 'cat';
-    this.shape = catShape();
+    const L = catLook(opts.look ?? 'tabby');
+    this.look = L;
+    const plain = !L.stripes;
+    this.eyeU.catIrisA.value.set(...L.iris[0]);
+    this.eyeU.catIrisB.value.set(...L.iris[1]);
+    this.shape = catShape(L.id);
     const S = this.shape;
+    const rig = L.rig;
     // Bones at their bind places; the eyes sit where the shape set them into the face.
-    const head = (name: string): readonly [number, number, number] => (name === 'eyeL' ? S.eyes.L.center : name === 'eyeR' ? S.eyes.R.center : catBone(name).head);
-    for (const def of CAT_BONES) {
+    const head = (name: string): readonly [number, number, number] => (name === 'eyeL' ? S.eyes.L.center : name === 'eyeR' ? S.eyes.R.center : rigBone(rig, name).head);
+    for (const def of rig.bones) {
       const b = new THREE.Bone();
       b.name = `cat:${def.name}`;
       b.rotation.order = 'YXZ';
@@ -113,6 +140,7 @@ export class CatModel {
     g.setAttribute('catMask', new THREE.InterleavedBufferAttribute(tabby, 1, 4));
     g.setAttribute('catBreathW', new THREE.BufferAttribute(S.breath, 1));
     g.setAttribute('catEye', new THREE.BufferAttribute(S.eyeLocal, 3));
+    if (plain) g.setAttribute('catSurf', new THREE.BufferAttribute(S.surf, 1));
     g.setIndex(new THREE.BufferAttribute(S.indices, 1));
     g.addGroup(0, S.furIndexCount, 0);
     g.addGroup(S.furIndexCount, S.indices.length - S.furIndexCount, 1);
@@ -123,8 +151,37 @@ export class CatModel {
     fur.onBeforeCompile = (shader): void => {
       Object.assign(shader.uniforms, this.furU);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 catPart;\nattribute float catMask;\nattribute float catBreathW;\nuniform float catBreath;\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatP = position;\nvCatPart = catPart;\nvCatMask = catMask;\ntransformed += normal * catBreath * catBreathW;');
+        .replace('#include <common>', '#include <common>\nattribute vec4 catPart;\nattribute float catMask;\nattribute float catBreathW;\nuniform float catBreath;\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;' + (plain ? '\nattribute float catSurf;\nvarying float vCatSurf;' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatP = position;\nvCatPart = catPart;\nvCatMask = catMask;\ntransformed += normal * catBreath * catBreathW;' + (plain ? '\nvCatSurf = catSurf;' : ''));
+      if (plain) {
+        Object.assign(shader.uniforms, this.plainU);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying float vCatSurf;\nuniform float catSheenK;\n${TABBY_GLSL}`)
+          .replace('#include <color_fragment>', PLAIN_FRAG_COLOR)
+          .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${PLAIN_FRAG_SURF}
+          roughnessFactor = roughnessFactor * catPlainFur + 0.52 * catLeather + 0.3 * catBrass + 0.95 * catPaper;`)
+          .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+          metalnessFactor = mix(metalnessFactor, 0.85, catBrass);`)
+          .replace(
+            '#include <lights_fragment_end>',
+            `#include <lights_fragment_end>
+          float catSheen = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 2.4) * catPlainFur;
+          reflectedLight.directDiffuse *= 1.0 + catSheenK * catSheen;
+          reflectedLight.indirectDiffuse *= 1.0 + 0.12 * catSheen;
+          float catDown = smoothstep(0.15, -0.6, inverseTransformDirection(normal, viewMatrix).y);
+          float catLum = dot(reflectedLight.indirectDiffuse, vec3(0.299, 0.587, 0.114));
+          reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, catLum * vec3(1.06, 1.0, 0.9), catDown * 0.9);
+          float catLumD = dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114));
+          reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, catLumD * vec3(1.04, 1.0, 0.94), catDown * 0.6);`,
+          )
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+          vec3 catWorldN = inverseTransformDirection(normal, viewMatrix);
+          totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0) * catPlainFur;`,
+          );
+        return;
+      }
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;\nuniform vec3 catStripe;\n${TABBY_GLSL}`)
         .replace(
@@ -161,7 +218,7 @@ export class CatModel {
           totalEmissiveRadiance += diffuseColor.rgb * 0.06 * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0);`,
         );
     };
-    fur.customProgramCacheKey = (): string => 'cat_fur_v3';
+    fur.customProgramCacheKey = (): string => (plain ? 'cat_fur_plain_v1' : 'cat_fur_v3');
 
     const eye = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: 0.07, metalness: 0.1 });
     eye.onBeforeCompile = (shader): void => {
@@ -170,14 +227,15 @@ export class CatModel {
         .replace('#include <common>', '#include <common>\nattribute vec3 catEye;\nvarying vec3 vCatEye;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatEye = catEye;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;\nuniform float catPupil;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;\nuniform float catPupil;\nuniform vec3 catIrisA;\nuniform vec3 catIrisB;')
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
           vec3 e = vCatEye;
           float r = length(e.xy);
-          // Cool yellow green iris, greener toward the rim, a dark ring at its edge; a tall slit pupil (narrower on the hunt).
-          vec3 iris = mix(vec3(0.60, 0.70, 0.13), vec3(0.22, 0.42, 0.07), smoothstep(0.05, 0.72, r));
+          // The tabby's cool yellow green iris (Shiro's ice blue), darker toward the rim, a dark ring at its edge; a tall slit
+          // pupil (narrower on the hunt).
+          vec3 iris = mix(catIrisA, catIrisB, smoothstep(0.05, 0.72, r));
           iris *= 1.0 - 0.75 * smoothstep(0.66, 0.8, r);
           float slit = 0.2 * catPupil * sqrt(max(0.0, 1.0 - (e.y / 0.66) * (e.y / 0.66)));
           float aa = max(fwidth(e.x), 1e-4);
@@ -190,7 +248,7 @@ export class CatModel {
         )
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          totalEmissiveRadiance += iris * catIris * catGlow * catOpen;');
     };
-    eye.customProgramCacheKey = (): string => 'cat_eye_v2';
+    eye.customProgramCacheKey = (): string => 'cat_eye_v3';
     this.disposables.push(fur, eye);
 
     this.mesh = new THREE.SkinnedMesh(g, [fur, eye]);
@@ -206,7 +264,11 @@ export class CatModel {
 
     this.whiskers = this.buildWhiskers();
     this.bone('head').add(this.whiskers);
+    this.object.scale.setScalar(L.scale);
+    this.plainU.catSheenK.value = L.sheen;
   }
+
+  private readonly plainU = { catSheenK: { value: 0.35 } };
 
   bone(name: string): THREE.Bone {
     const b = this.bones.get(name);
@@ -215,7 +277,7 @@ export class CatModel {
   }
 
   private buildWhiskers(): THREE.LineSegments {
-    const h = catBone('head').head;
+    const h = rigBone(this.look.rig, 'head').head;
     const pts: number[] = [];
     for (const w of this.shape.whiskers) {
       const a: [number, number, number] = [w.root[0] - h[0], w.root[1] - h[1], w.root[2] - h[2]];
@@ -226,7 +288,7 @@ export class CatModel {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    const m = new THREE.LineBasicMaterial({ color: 0xdedad2, transparent: true, opacity: 0.75 });
+    const m = new THREE.LineBasicMaterial({ color: this.look.stripes ? 0xdedad2 : 0xece9e2, transparent: true, opacity: this.look.stripes ? 0.75 : 0.6 });
     this.disposables.push(g, m);
     const l = new THREE.LineSegments(g, m);
     l.name = 'cat:whiskers';

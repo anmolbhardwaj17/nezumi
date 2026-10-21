@@ -29,6 +29,8 @@ import { squeezeBlocker, type SqueezeBlockBox } from '../systems/squeeze';
 import { GuardSystem } from '../actors/ai/guards';
 import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights';
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
+import { CatNav, type CatBarrier } from './nav/catNav';
+import { shiroDebug } from '../actors/cat/catDebug';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
 import { RivalSystem } from '../actors/dobu/rivals';
@@ -1255,7 +1257,32 @@ export class RegionRuntime {
       masking: () => built.masking ?? [],
     });
     this.cats = cats;
+    // P4-008: the cat nav (built on its first use, after a physics step: ray queries only see colliders after one; the
+    // rays only see the world, never the cats' own bodies). The region's squeeze gaps and balance lines are barriers a
+    // cat never uses.
+    if (built.catNav) {
+      const spec = built.catNav;
+      const known = new Set((spec.barriers ?? []).map((b) => b.id));
+      const barriers: CatBarrier[] = [...(spec.barriers ?? [])];
+      for (const g of built.squeezeGaps ?? []) if (!known.has(g.id)) barriers.push({ id: g.id, kind: 'squeeze', a: g.a, b: g.b, size: g.height });
+      for (const l of built.balanceLines ?? []) {
+        const a = l.points[0];
+        const b = l.points[l.points.length - 1];
+        if (a && b && !known.has(l.id)) barriers.push({ id: l.id, kind: 'wire', a, b, size: l.radius });
+      }
+      // The exact segment (the sight occluder keeps a 4 cm margin off its ends: the nav's arc is cut into short pieces).
+      const blocked = (from: Vec3Tuple, to: Vec3Tuple): boolean => {
+        const dx = to[0] - from[0];
+        const dy = to[1] - from[1];
+        const dz = to[2] - from[2];
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d < 1e-5) return false;
+        return physics.raycastWorld({ x: from[0], y: from[1], z: from[2] }, { x: dx / d, y: dy / d, z: dz / d }, d, false) !== null;
+      };
+      cats.navFactory = () => new CatNav({ surfaces: spec.surfaces, barriers }, blocked);
+    }
     for (const spec of built.cats ?? []) cats.spawn(spec);
+    for (const spec of built.catWalkers ?? []) cats.spawnWalker(spec);
   }
 
   /**
@@ -1429,6 +1456,7 @@ export class RegionRuntime {
     out.length = 0;
     if (this.guards) for (const g of this.guards.guards) out.push(g.occluder);
     if (this.cats) for (const c of this.cats.cats) out.push(c.occluder);
+    if (this.cats) for (const w of this.cats.walkers) out.push(w.occluder);
     this.pups?.occluders(out);
     this.rivals?.occluders(out);
     return out;
@@ -2722,6 +2750,12 @@ export class RegionRuntime {
       if (cam && a['off'] === true) cam.turnOff('mission');
       if (cam && typeof a['sweepT'] === 'number') cam.setSweepClock(a['sweepT']);
       return this.guards?.cameraInfo(id) ?? [];
+    }
+    // P4-008: the moving cats and the cat nav (`actors/cat/catDebug.ts`): catNav, catPath, catWalker (read only), catGo,
+    // catPlace, catStage, catHold, catProbe, catClip (staging for scenarios and stills, never whitelisted for the autopilot).
+    if (cmd.startsWith('cat') && this.cats) {
+      const r = shiroDebug(cmd, a, this.cats, { render: this.render, patch: (o) => installOccluderDither(o) });
+      if (r !== undefined) return r;
     }
     // Read only (P2-023): every cat (or the one named `id`): state, wake and sight meters, attention, leap.
     if (cmd === 'catState') return this.cats?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];

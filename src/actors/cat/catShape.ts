@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ellipsoid, polygonize, roundCone, smin, type Sdf, type V3 } from '../rat/sdf';
-import { CAT_BONE_NAMES, CAT_TAIL, CAT_TAIL_BONES, catBone, catBoneIndex, tailJoint, type CatV3 } from './catRig';
+import { CAT_BONE_NAMES, CAT_TAIL_BONES, catBoneIndex, LOAF_RIG, rigBone, type CatRigDef, type CatV3 } from './catRig';
+import { catLook, type CatLook, type CatLookDef } from './catLook';
 
 /**
  * The alley cat's body (P2-023): the same signed distance field approach as the rat (`rat/sdf.ts`). A smooth union of
@@ -10,6 +11,13 @@ import { CAT_BONE_NAMES, CAT_TAIL, CAT_TAIL_BONES, catBone, catBoneIndex, tailJo
  * almond ellipsoids with the iris and slit pupil drawn in the eye shader (`eyeLocal`). Pure: no GPU, cached per page.
  *
  * Draw calls: one skinned mesh with two groups (fur, eyes) plus the whiskers (one line mesh) = 3. Under 30k triangles.
+ *
+ * P4-008: `catShape(look)`. The tabby keeps exactly its P2-023 body (same primitives, same arrays). Shiro and the kitten
+ * are built on the standing rig (`standRig`): the same head (moved to the standing skull pivot and scaled), a standing
+ * torso, four straight legs, a bobbed tail, plain white fur (no tabby mask), one notched ear, and a collar band with a
+ * bell (Shiro: red leather, a brass bell stuffed with paper; the kitten: a red string and a bell) meshed into the fur
+ * group with a per vertex `surf` code (0 fur, 1 leather or string, 2 brass, 3 paper) the fur shader reads for its
+ * roughness and metalness. Still one skinned mesh, 3 draw calls; under `CAT_TRIANGLE_BUDGET_STAND`.
  */
 
 /** Cell size of the body grid (m). 5 mm keeps a 45 cm cat near 20k triangles with smooth gradient normals. */
@@ -17,6 +25,10 @@ export const CAT_CELL = 0.006;
 /** Ears are 4 mm plates: their own grid. */
 export const EAR_CELL = 0.0028;
 export const CAT_TRIANGLE_BUDGET = 30000;
+/** P4-008: the standing cats (Shiro, the kitten): at most 40k triangles (the brief's budget). */
+export const CAT_TRIANGLE_BUDGET_STAND = 40000;
+/** Surface codes of the fur group (`CatShape.surf`). */
+export const CAT_SURF = { fur: 0, leather: 1, brass: 2, paper: 3 } as const;
 
 type Group = 'torso' | 'head' | 'tail' | 'legF' | 'legH' | 'ear';
 
@@ -25,8 +37,9 @@ interface Prim {
   /** Smooth union radius with what came before. */
   k: number;
   group: Group;
-  /** Single bone, or a chain the vertex is split along. */
+  /** Single bone, or a chain the vertex is split along, or (P4-008) fixed shares of a few bones. */
   bone?: string;
+  shares?: Array<[string, number]>;
   chain?: { joints: CatV3[]; bones: string[] };
   /** Colour region for this primitive. */
   tone?: 'muzzle' | 'nose' | 'chin' | 'paw';
@@ -34,26 +47,39 @@ interface Prim {
 
 const mirror = (v: CatV3): V3 => [-v[0], v[1], v[2]];
 
-/** Torso chain: rump end, hips, spine1, spine2, neck, skull pivot (the segment between two joints belongs to the first's bone). */
-const TORSO_CHAIN = {
-  joints: [[0, 0.1, -0.215] as CatV3, catBone('hips').head, catBone('spine1').head, catBone('spine2').head, catBone('neck').head, catBone('head').head],
-  bones: ['hips', 'hips', 'spine1', 'spine2', 'neck'],
-};
+type Chain = { joints: CatV3[]; bones: string[] };
 
-function tailChain(): { joints: CatV3[]; bones: string[] } {
+/** Torso chain: rump end, hips, spine1, spine2, neck, skull pivot (the segment between two joints belongs to the first's bone). */
+function torsoChain(rig: CatRigDef): Chain {
+  const b = (n: string): CatV3 => rigBone(rig, n).head;
+  const hips = b('hips');
+  const rump: CatV3 = rig.kind === 'loaf' ? [0, 0.1, -0.215] : [0, hips[1], hips[2] - 0.095];
+  return { joints: [rump, hips, b('spine1'), b('spine2'), b('neck'), b('head')], bones: ['hips', 'hips', 'spine1', 'spine2', 'neck'] };
+}
+const TORSO_CHAIN = torsoChain(LOAF_RIG);
+
+/** Tail joint i of a rig (straight from the base to the tip at bind). */
+function rigTailJoint(rig: CatRigDef, i: number): CatV3 {
+  const t = i / CAT_TAIL_BONES;
+  const a = rig.tail.base;
+  const c = rig.tail.tip;
+  return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t];
+}
+
+function tailChain(rig: CatRigDef = LOAF_RIG): Chain {
   const joints: CatV3[] = [];
   const bones: string[] = [];
-  for (let i = 0; i <= CAT_TAIL_BONES; i++) joints.push(tailJoint(i));
+  for (let i = 0; i <= CAT_TAIL_BONES; i++) joints.push(rigTailJoint(rig, i));
   for (let i = 0; i < CAT_TAIL_BONES; i++) bones.push(`tail${i}`);
   return { joints, bones };
 }
 
-function legChains(s: 1 | -1): { front: { joints: CatV3[]; bones: string[] }; hind: { joints: CatV3[]; bones: string[] } } {
-  const m = (v: CatV3): CatV3 => (s > 0 ? v : (mirror(v) as CatV3));
+function legChains(s: 1 | -1, rig: CatRigDef = LOAF_RIG): { front: Chain; hind: Chain } {
   const L = s > 0 ? 'L' : 'R';
+  const b = (n: string): CatV3 => rigBone(rig, `${n}${L}`).head;
   return {
-    front: { joints: [catBone(`shoulder${L}`).head, catBone(`elbow${L}`).head, catBone(`wrist${L}`).head, m([0.042, 0.014, 0.165])], bones: [`shoulder${L}`, `elbow${L}`, `wrist${L}`] },
-    hind: { joints: [catBone(`thigh${L}`).head, catBone(`knee${L}`).head, catBone(`hock${L}`).head, m([0.05, 0.014, -0.085])], bones: [`thigh${L}`, `knee${L}`, `hock${L}`] },
+    front: { joints: [b('shoulder'), b('elbow'), b('wrist'), s > 0 ? rig.toes.LF : rig.toes.RF], bones: [`shoulder${L}`, `elbow${L}`, `wrist${L}`] },
+    hind: { joints: [b('thigh'), b('knee'), b('hock'), s > 0 ? rig.toes.LH : rig.toes.RH], bones: [`thigh${L}`, `knee${L}`, `hock${L}`] },
   };
 }
 
@@ -88,12 +114,98 @@ export function catPrims(): Prim[] {
   }
   // Tail: one tapered tube along its chain, fluffy at the root.
   const tc = tailChain();
+  const T = LOAF_RIG.tail;
   for (let i = 0; i < CAT_TAIL_BONES; i++) {
-    const a = tailJoint(i);
-    const b = tailJoint(i + 1);
-    const ra = CAT_TAIL.rBase + (CAT_TAIL.rTip - CAT_TAIL.rBase) * (i / CAT_TAIL_BONES);
-    const rb = CAT_TAIL.rBase + (CAT_TAIL.rTip - CAT_TAIL.rBase) * ((i + 1) / CAT_TAIL_BONES);
+    const a = rigTailJoint(LOAF_RIG, i);
+    const b = rigTailJoint(LOAF_RIG, i + 1);
+    const ra = T.rBase + (T.rTip - T.rBase) * (i / CAT_TAIL_BONES);
+    const rb = T.rBase + (T.rTip - T.rBase) * ((i + 1) / CAT_TAIL_BONES);
     P.push({ f: roundCone(a, b, ra, rb), k: i === 0 ? 0.03 : 0.004, group: 'tail', chain: tc });
+  }
+  return P;
+}
+
+/** The loaf rig's head pivot: the head primitives above are authored round it. */
+const LOAF_HEAD = LOAF_RIG.head.pivot;
+
+/**
+ * P4-008: the standing cat's primitives (Shiro, the kitten), in the order they are smooth-unioned. The head is the
+ * tabby's head, moved to the standing skull pivot and scaled by the rig's head scale; the torso stands on four straight
+ * legs; the tail is a short fluffy bob. `fluff` grows every primitive a little (the kitten's fluffball outline).
+ */
+export function standPrims(rig: CatRigDef, fluff = 0): Prim[] {
+  const P: Prim[] = [];
+  const p = rig.params;
+  if (!p) throw new Error('standPrims needs a standing rig');
+  const b = (n: string): CatV3 => rigBone(rig, n).head;
+  const hips = b('hips');
+  const s1 = b('spine1');
+  const s2 = b('spine2');
+  const nk = b('neck');
+  const tch = torsoChain(rig);
+  // A kitten is round: its short body is as deep and wide as an adult's for its length.
+  const fat = p.leg < 0.9 ? 1.1 : 1;
+  const torso = (c: V3, r: V3, k: number): void => void P.push({ f: ellipsoid(c, [r[0] * fat + fluff, r[1] * fat + fluff, r[2] + fluff]), k, group: 'torso', chain: tch });
+  // Rump, belly, a deep chest and the neck ruff, slung between the shoulders and the hips.
+  torso([0, hips[1] - 0.002, hips[2] - 0.01 * p.body], [0.068, 0.07, 0.088 * p.body], 0.04);
+  torso([0, s1[1] - 0.012, s1[2] - 0.005 * p.body], [0.067, 0.071, 0.1 * p.body], 0.05);
+  torso([0, s2[1] - 0.01, s2[2]], [0.06, 0.079, 0.08 * p.body], 0.05);
+  torso([0, nk[1], nk[2] - 0.002], [0.044, 0.054, 0.05], 0.04);
+  // Head: the tabby's head primitives about the loaf pivot, carried to this rig's pivot and scale.
+  const hp = rig.head.pivot;
+  const hs = rig.head.scale;
+  const H = (v: V3): V3 => [hp[0] + (v[0] - LOAF_HEAD[0]) * hs, hp[1] + (v[1] - LOAF_HEAD[1]) * hs, hp[2] + (v[2] - LOAF_HEAD[2]) * hs];
+  const head = (c: V3, r: V3, k: number, tone?: Prim['tone']): void =>
+    void P.push({ f: ellipsoid(H(c), [r[0] * hs + fluff * 0.6, r[1] * hs + fluff * 0.6, r[2] * hs + fluff * 0.6]), k: k * hs, group: 'head', bone: 'head', ...(tone ? { tone } : {}) });
+  head([0, 0.177, 0.197], [0.054, 0.049, 0.05], 0.03);
+  for (const s of [1, -1]) head([0.029 * s, 0.158, 0.212], [0.036, 0.031, 0.035], 0.025);
+  head([0, 0.153, 0.241], [0.022, 0.017, 0.017], 0.012, 'muzzle');
+  for (const s of [1, -1]) head([0.0115 * s, 0.1505, 0.2475], [0.0135, 0.0115, 0.0115], 0.008, 'muzzle');
+  head([0, 0.1375, 0.234], [0.0145, 0.0095, 0.0135], 0.01, 'chin');
+  head([0, 0.1615, 0.2585], [0.0075, 0.0055, 0.0055], 0.006, 'nose');
+  // Legs: upper arm (mostly inside the chest), forearm and a round paw; the big haunch, the thigh, the shin, the long
+  // hind foot (hock to toe, steep: the cat stands on its toes) and its paw.
+  for (const s of [1, -1] as const) {
+    const L = s > 0 ? 'L' : 'R';
+    const ch = legChains(s, rig);
+    const sh = b(`shoulder${L}`);
+    const el = b(`elbow${L}`);
+    const wr = b(`wrist${L}`);
+    const tf = s > 0 ? rig.toes.LF : rig.toes.RF;
+    const th = b(`thigh${L}`);
+    const kn = b(`knee${L}`);
+    const hk = b(`hock${L}`);
+    const tt = s > 0 ? rig.toes.LH : rig.toes.RH;
+    const g = (r: number): number => r + fluff * 0.5;
+    // The upper arm lies in the chest: skinned from a point inside the chest down the leg, its top rides the body (a
+    // forearm swung back does not lever the shoulder out of the chest's side as a flap).
+    const arm = { joints: [[sh[0] * 0.6, sh[1] + 0.03, sh[2] + 0.01] as CatV3, ...ch.front.joints], bones: ['spine2', ...ch.front.bones] };
+    P.push({ f: roundCone(sh, el, g(0.028), g(0.0185)), k: 0.025, group: 'legF', chain: arm });
+    P.push({ f: roundCone(el, wr, g(0.019), g(0.0148)), k: 0.012, group: 'legF', chain: ch.front });
+    P.push({ f: ellipsoid([wr[0], 0.0165, (wr[2] + tf[2]) / 2 + 0.006], [g(0.0185), 0.0152, g(0.027)]), k: 0.01, group: 'legF', chain: ch.front, tone: 'paw' });
+    // The haunch: a big flat thigh muscle carried up in the body's outline (its bottom near the belly line, never a ball
+    // hanging under it). It turns half as far as the thigh (fixed shares of the hips and the thigh): skinned to the thigh
+    // it stretched into a fin behind the rump when the leg pushed back; rigid on the hips, the thigh and knee swung out
+    // of its front as a knob when the leg reached forward.
+    P.push({ f: ellipsoid([th[0] + 0.003 * s, th[1] - 0.012 * p.leg, th[2] + 0.008], [g(0.046), g(0.054) * p.leg, g(0.074)]), k: 0.035, group: 'legH', shares: [['hips', 0.5], [`thigh${L}`, 0.5]] });
+    // Thigh to stifle, then the shin: the knee is no ball (the thigh ends as thin as the shin starts, blended wide).
+    P.push({ f: roundCone(th, kn, g(0.031), g(0.02)), k: 0.026, group: 'legH', chain: ch.hind });
+    // The flank fold: skin from the belly to the stifle, so the knee sits in the outline instead of hanging under the belly
+    // as a ball. Half on the body, half on the thigh: it follows the knee part way when the leg swings.
+    P.push({ f: ellipsoid([kn[0] * 0.75, kn[1] + 0.02 * p.leg, kn[2] - 0.012], [g(0.034), g(0.026) * p.leg, g(0.046)]), k: 0.03, group: 'legH', shares: [['hips', 0.25], ['spine1', 0.25], [`thigh${L}`, 0.5]] });
+    P.push({ f: roundCone(kn, hk, g(0.0185), g(0.0122)), k: 0.022, group: 'legH', chain: ch.hind });
+    P.push({ f: roundCone(hk, [tt[0], 0.024, tt[2] - 0.012], g(0.0125), g(0.0125)), k: 0.01, group: 'legH', chain: ch.hind });
+    P.push({ f: ellipsoid([tt[0], 0.0162, tt[2] - 0.002], [g(0.0175), 0.015, g(0.025)]), k: 0.01, group: 'legH', chain: ch.hind, tone: 'paw' });
+  }
+  // The bob: a short thick tail, fluffy at the root, a round end.
+  const tc = tailChain(rig);
+  const T = rig.tail;
+  for (let i = 0; i < CAT_TAIL_BONES; i++) {
+    const a = rigTailJoint(rig, i);
+    const c = rigTailJoint(rig, i + 1);
+    const ra = T.rBase + (T.rTip - T.rBase) * (i / CAT_TAIL_BONES) + fluff;
+    const rb = T.rBase + (T.rTip - T.rBase) * ((i + 1) / CAT_TAIL_BONES) + fluff;
+    P.push({ f: roundCone(a, c, ra, rb), k: i === 0 ? 0.03 : 0.004, group: 'tail', chain: tc });
   }
   return P;
 }
@@ -114,8 +226,8 @@ const bodyField = (prims: readonly Prim[]): Sdf => {
 export const EAR = { width: 0.044, height: 0.045, sink: 0.014, cup: 0.011, thickBase: 0.0042, thickTip: 0.0024, round: 0.0045, tilt: 0.36, yaw: 0.32, lean: -0.12 } as const;
 
 /** Ear frame: u across (toward the outside), v up the ear, w out of its front (the opening). */
-export function earFrame(s: 1 | -1): { base: V3; u: V3; v: V3; w: V3 } {
-  const base = catBone(s > 0 ? 'earL' : 'earR').head;
+export function earFrame(s: 1 | -1, rig: CatRigDef = LOAF_RIG): { base: V3; u: V3; v: V3; w: V3 } {
+  const base = rigBone(rig, s > 0 ? 'earL' : 'earR').head;
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(EAR.lean, s * EAR.yaw, -s * EAR.tilt, 'YXZ'));
   const u = new THREE.Vector3(s, 0, 0).applyMatrix4(m);
   const v = new THREE.Vector3(0, 1, 0).applyMatrix4(m);
@@ -148,20 +260,30 @@ function sdTri(px: number, py: number, a: [number, number], b: [number, number],
 }
 
 /** Ear field in its own frame: returns the distance, the 2D triangle distance (inner ear colouring) and the front side. */
-function earLocal(u: number, v: number, w: number): { d: number; d2: number; front: number } {
+/** P4-008: Shiro's torn ear: a round bite out of the outer rim, a little over half way up (ear plane u, v; m at scale 1). */
+export const EAR_NOTCH = { u: 0.0135, v: 0.027, r: 0.0065 } as const;
+
+function earLocal(u0: number, v0: number, w0in: number, scale = 1, notch = false): { d: number; d2: number; front: number } {
+  // The ear is authored at scale 1; a scaled head scales the plate's outline (not its thickness).
+  const u = u0 / scale;
+  const v = v0 / scale;
+  const w = w0in;
   const hw = EAR.width / 2;
-  const d2 = sdTri(u, v, [-hw, -EAR.sink], [hw, -EAR.sink], [hw * 0.18, EAR.height]) - EAR.round;
+  let d2 = sdTri(u, v, [-hw, -EAR.sink], [hw, -EAR.sink], [hw * 0.18, EAR.height]) - EAR.round;
+  if (notch) d2 = Math.max(d2, EAR_NOTCH.r - Math.hypot(u - EAR_NOTCH.u, v - EAR_NOTCH.v));
+  d2 *= scale;
   const t = Math.min(1, Math.max(0, v / EAR.height));
   const half = EAR.thickBase + (EAR.thickTip - EAR.thickBase) * t;
   // The plate bends forward at its sides (a cup facing out the front).
-  const w0 = EAR.cup * (u / hw) * (u / hw) * (0.4 + 0.6 * t);
+  const w0 = EAR.cup * scale * (u / hw) * (u / hw) * (0.4 + 0.6 * t);
   const dw = Math.abs(w - w0) - half;
   const outside = Math.hypot(Math.max(d2, 0), Math.max(dw, 0));
   return { d: outside + Math.min(Math.max(d2, dw), 0) - 0.0008, d2, front: w - w0 };
 }
 
-function earField(s: 1 | -1): { f: Sdf; local: (x: number, y: number, z: number) => { d2: number; front: number } } {
-  const F = earFrame(s);
+function earField(s: 1 | -1, rig: CatRigDef = LOAF_RIG, notch = false): { f: Sdf; local: (x: number, y: number, z: number) => { d2: number; front: number } } {
+  const F = earFrame(s, rig);
+  const sc = rig.head.scale;
   const loc = (x: number, y: number, z: number): [number, number, number] => {
     const px = x - F.base[0];
     const py = y - F.base[1];
@@ -171,11 +293,11 @@ function earField(s: 1 | -1): { f: Sdf; local: (x: number, y: number, z: number)
   return {
     f: (x, y, z) => {
       const [u, v, w] = loc(x, y, z);
-      return earLocal(u * s, v, w).d;
+      return earLocal(u * s, v, w, sc, notch).d;
     },
     local: (x, y, z) => {
       const [u, v, w] = loc(x, y, z);
-      const r = earLocal(u * s, v, w);
+      const r = earLocal(u * s, v, w, sc, notch);
       return { d2: r.d2, front: r.front };
     },
   };
@@ -187,26 +309,29 @@ export const EYE = { r: [0.0128, 0.0102, 0.0085] as V3, rings: 16, segs: 28, pro
 
 export interface CatEyeFrame {
   center: V3;
+  /** Radii of the almond (P4-008: scaled with the head and the look's eye size). */
+  r: V3;
   /** Rows of the eye's rotation: right, up, forward (the way it looks). */
   axes: [V3, V3, V3];
 }
 
-function eyeFrame(s: 1 | -1, field: Sdf): CatEyeFrame {
+function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1): CatEyeFrame {
+  const R: V3 = [EYE.r[0] * size, EYE.r[1] * size, EYE.r[2] * size];
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-EYE.up, s * EYE.out, -s * EYE.slant, 'YXZ'));
   const ax = new THREE.Vector3(1, 0, 0).applyMatrix4(m);
   const ay = new THREE.Vector3(0, 1, 0).applyMatrix4(m);
   const az = new THREE.Vector3(0, 0, 1).applyMatrix4(m);
-  const g = catBone(s > 0 ? 'eyeL' : 'eyeR').head;
+  const g = rigBone(rig, s > 0 ? 'eyeL' : 'eyeR').head;
   // March along the look direction until the eye's front stands `proud` out of the face.
   const c = new THREE.Vector3(g[0], g[1], g[2]);
   for (let i = 0; i < 60; i++) {
-    const front = c.clone().addScaledVector(az, EYE.r[2]);
+    const front = c.clone().addScaledVector(az, R[2]);
     const d = field(front.x, front.y, front.z);
-    const err = d - EYE.proud;
+    const err = d - EYE.proud * size;
     if (Math.abs(err) < 2e-4) break;
     c.addScaledVector(az, -err * 0.8);
   }
-  return { center: [c.x, c.y, c.z], axes: [[ax.x, ax.y, ax.z], [ay.x, ay.y, ay.z], [az.x, az.y, az.z]] };
+  return { center: [c.x, c.y, c.z], axes: [[ax.x, ax.y, ax.z], [ay.x, ay.y, ay.z], [az.x, az.y, az.z]], r: R };
 }
 
 // ---- Skinning helpers.
@@ -259,7 +384,12 @@ function skinVertex(prims: readonly Prim[], x: number, y: number, z: number, idx
     const w = Math.exp(-((ds[i] as number) - dmin) / PRIM_BLEND);
     if (w < 0.02) continue;
     if (p.chain) chainShares(p.chain, x, y, z, acc, w);
-    else if (p.bone) {
+    else if (p.shares) {
+      for (const [b, k] of p.shares) {
+        const bi = catBoneIndex(b);
+        acc.set(bi, (acc.get(bi) ?? 0) + w * k);
+      }
+    } else if (p.bone) {
       const bi = catBoneIndex(p.bone);
       acc.set(bi, (acc.get(bi) ?? 0) + w);
     }
@@ -290,6 +420,9 @@ export const CAT_COLORS = {
   stripe: 0x27282c,
 } as const;
 
+/** P4-008: collar, string, bell and paper colours (sRGB; the portrait's red leather and brass). */
+export const COLLAR_COLORS = { leather: 0x8e2620, leatherEdge: 0x6a1a16, string: 0xa32c26, brass: 0xb38a3c, brassDark: 0x4a3514, paper: 0xe4ddcc, paperShade: 0xc7bea9, ring: 0x9c7a3a } as const;
+
 /**
  * Tabby pattern weights for the fur shader: five floats a vertex, the share of the torso, tail, leg and head patterns (soft
  * by distance to each group's primitives, so a pattern hands over to the next across a joint instead of along one triangle
@@ -299,6 +432,7 @@ export const TABBY_STRIDE = 5;
 const TABBY_BLEND = 0.007;
 
 export interface CatShape {
+  look: CatLook;
   positions: Float32Array;
   normals: Float32Array;
   colors: Float32Array;
@@ -308,6 +442,8 @@ export interface CatShape {
   breath: Float32Array;
   /** Per vertex: the eye's own unit sphere coordinates (iris and pupil are drawn from them); zero on fur. */
   eyeLocal: Float32Array;
+  /** P4-008 per vertex surface code (`CAT_SURF`): fur, leather or string, brass, paper. All 0 on the tabby. */
+  surf: Float32Array;
   skinIndex: Uint16Array;
   skinWeight: Float32Array;
   indices: Uint32Array;
@@ -316,6 +452,8 @@ export interface CatShape {
   eyes: { L: CatEyeFrame; R: CatEyeFrame };
   /** Whisker roots on the whisker pads (cat space) with their outward direction. */
   whiskers: Array<{ root: V3; dir: V3; length: number }>;
+  /** P4-008: the bell's centre and radius in cat space at bind (null without one), for close shots and tests. */
+  bell: { center: V3; r: number } | null;
   triangles: number;
   bounds: { min: V3; max: V3 };
 }
@@ -327,12 +465,13 @@ interface Piece {
   tabby: number[];
   breath: number[];
   eye: number[];
+  surf: number[];
   si: number[];
   sw: number[];
   idx: number[];
 }
 
-const emptyPiece = (): Piece => ({ pos: [], nor: [], col: [], tabby: [], breath: [], eye: [], si: [], sw: [], idx: [] });
+const emptyPiece = (): Piece => ({ pos: [], nor: [], col: [], tabby: [], breath: [], eye: [], surf: [], si: [], sw: [], idx: [] });
 
 const lin = (hex: number): [number, number, number] => {
   const c = new THREE.Color(hex);
@@ -344,14 +483,27 @@ const smooth = (e0: number, e1: number, x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-function addBody(piece: Piece, prims: Prim[]): void {
+/** The colours of a look, keyed like `CAT_COLORS` (the tabby's are exactly `CAT_COLORS`). */
+function lookColors(L: CatLookDef): Record<'coat' | 'coatWarm' | 'belly' | 'muzzle' | 'nose' | 'innerEar' | 'paw', number> {
+  return { coat: L.coat, coatWarm: L.coatWarm, belly: L.belly, muzzle: L.muzzle, nose: L.nose, innerEar: L.innerEar, paw: L.paw };
+}
+
+function addBody(piece: Piece, prims: Prim[], L: CatLookDef = catLook('tabby')): void {
   const field = bodyField(prims);
-  const mesh = polygonize(field, { min: [-0.115, -0.006, -0.555], max: [0.115, 0.235, 0.275], cell: CAT_CELL });
+  const rig = L.rig;
+  const bounds: { min: V3; max: V3 } =
+    rig.kind === 'loaf'
+      ? { min: [-0.115, -0.006, -0.555], max: [0.115, 0.235, 0.275] }
+      : { min: [-0.13, -0.006, Math.min(rig.tail.tip[2], rig.tail.base[2]) - 0.05], max: [0.13, rig.head.pivot[1] + 0.07 * rig.head.scale, rig.head.pivot[2] + 0.115 * rig.head.scale] };
+  const mesh = polygonize(field, { min: bounds.min, max: bounds.max, cell: L.cell === 1 ? CAT_CELL : CAT_CELL * L.cell });
   const n = mesh.positions.length / 3;
   const base = piece.pos.length / 3;
   const idx = new Uint16Array(4);
   const wt = new Float32Array(4);
-  const C = { coat: lin(CAT_COLORS.coat), warm: lin(CAT_COLORS.coatWarm), belly: lin(CAT_COLORS.belly), muzzle: lin(CAT_COLORS.muzzle), nose: lin(CAT_COLORS.nose), paw: lin(CAT_COLORS.paw) };
+  const K = lookColors(L);
+  const C = { coat: lin(K.coat), warm: lin(K.coatWarm), belly: lin(K.belly), muzzle: lin(K.muzzle), nose: lin(K.nose), paw: lin(K.paw) };
+  // Heights tuned on the loaf (the back over 0.12 m, the low belly under 0.07): a standing cat carries them up by its legs.
+  const up = rig.kind === 'loaf' ? 0 : rigBone(rig, 'spine1').head[1] - 0.108;
   for (let v = 0; v < n; v++) {
     const x = mesh.positions[v * 3] as number;
     const y = mesh.positions[v * 3 + 1] as number;
@@ -380,9 +532,10 @@ function addBody(piece: Piece, prims: Prim[]): void {
         nearTone = p.tone;
       }
     }
+    const yb = y - up;
     // Pale belly, chest and throat (faces turned down or low on the body), warmer on the back.
-    let col = mix3(C.coat, C.warm, smooth(0.12, 0.17, y) * 0.6);
-    const under = Math.max(smooth(0.1, -0.6, ny), smooth(0.07, 0.025, y) * (near.group === 'torso' ? 1 : 0));
+    let col = mix3(C.coat, C.warm, smooth(0.12, 0.17, yb) * 0.6);
+    const under = Math.max(smooth(0.1, -0.6, ny), smooth(0.07, 0.025, yb) * (near.group === 'torso' ? 1 : 0));
     col = mix3(col, C.belly, under * 0.85);
     let mask = 1 - under;
     const toneK = smooth(0.006, 0.0, toneD);
@@ -390,7 +543,7 @@ function addBody(piece: Piece, prims: Prim[]): void {
       col = mix3(col, C.muzzle, toneK);
       mask *= 1 - toneK;
     } else if (nearTone === 'nose') {
-      col = mix3(col, C.nose, smooth(0.003, 0.0, toneD));
+      col = mix3(col, C.nose, smooth(0.003 * rig.head.scale, 0.0, toneD));
       mask *= 1 - toneK;
     } else if (nearTone === 'paw') {
       col = mix3(col, C.paw, toneK * 0.7);
@@ -398,7 +551,7 @@ function addBody(piece: Piece, prims: Prim[]): void {
     }
     // The throat and chest of a tabby are pale as well.
     if (near.group === 'torso' || near.group === 'head') {
-      const throat = smooth(0.06, 0.13, z) * smooth(0.16, 0.12, y) * smooth(0.03, -0.3, ny + 0.25);
+      const throat = smooth(0.06, 0.13, z) * smooth(0.16, 0.12, yb) * smooth(0.03, -0.3, ny + 0.25);
       col = mix3(col, C.belly, throat * 0.7);
       mask *= 1 - throat * 0.8;
     }
@@ -410,26 +563,31 @@ function addBody(piece: Piece, prims: Prim[]): void {
     }
     const gw = gd.map((d) => Math.exp(-(d - best) / TABBY_BLEND));
     const gs = gw.reduce((a, b) => a + b, 0);
-    piece.tabby.push(...gw.map((w) => w / gs), Math.max(0, Math.min(1, mask)));
+    // A plain coat has no stripes at all (the mask is 0 everywhere).
+    piece.tabby.push(...gw.map((w) => w / gs), L.stripes ? Math.max(0, Math.min(1, mask)) : 0);
     // Breathing swells the ribs and belly, not the spine line, the head or the legs.
     const breath = near.group === 'torso' ? smooth(-0.2, -0.1, z) * smooth(0.12, 0.04, z) * (0.35 + 0.65 * smooth(0.6, -0.2, ny)) : 0;
     piece.breath.push(breath);
     piece.eye.push(0, 0, 0);
+    piece.surf.push(0);
   }
   for (const i of mesh.indices) piece.idx.push(base + i);
 }
 
-function addEar(piece: Piece, s: 1 | -1): void {
-  const ear = earField(s);
-  const F = earFrame(s);
-  const reach = EAR.height + 0.006;
-  const lo: V3 = [F.base[0] - reach, F.base[1] - EAR.sink - 0.006, F.base[2] - reach];
+function addEar(piece: Piece, s: 1 | -1, L: CatLookDef = catLook('tabby')): void {
+  const rig = L.rig;
+  const ear = earField(s, rig, L.notch === s);
+  const F = earFrame(s, rig);
+  const sc = rig.head.scale;
+  const reach = (EAR.height + 0.006) * sc;
+  const lo: V3 = [F.base[0] - reach, sc === 1 ? F.base[1] - EAR.sink - 0.006 : F.base[1] - (EAR.sink + 0.006) * sc, F.base[2] - reach];
   const hi: V3 = [F.base[0] + reach, F.base[1] + reach, F.base[2] + reach];
-  const mesh = polygonize(ear.f, { min: lo, max: hi, cell: EAR_CELL });
+  const mesh = polygonize(ear.f, { min: lo, max: hi, cell: L.cell === 1 ? EAR_CELL : EAR_CELL * L.cell });
   const base = piece.pos.length / 3;
   const bone = catBoneIndex(s > 0 ? 'earL' : 'earR');
-  const coat = lin(CAT_COLORS.coat);
-  const inner = lin(CAT_COLORS.innerEar);
+  const K = lookColors(L);
+  const coat = lin(K.coat);
+  const inner = lin(K.innerEar);
   const n = mesh.positions.length / 3;
   for (let v = 0; v < n; v++) {
     const x = mesh.positions[v * 3] as number;
@@ -445,11 +603,12 @@ function addEar(piece: Piece, s: 1 | -1): void {
     const l = ear.local(x, y, z);
     const facing = nx * F.w[0] + ny * F.w[1] + nz * F.w[2];
     // Inside the cup (front face, in from the rim) the ear is pink grey and unstriped.
-    const inside = smooth(0.1, 0.5, facing) * smooth(-0.004, -0.009, l.d2);
+    const inside = smooth(0.1, 0.5, facing) * smooth(-0.004 * sc, -0.009 * sc, l.d2);
     piece.col.push(...mix3(coat, inner, inside));
-    piece.tabby.push(0, 0, 0, 0, 1 - inside);
+    piece.tabby.push(0, 0, 0, 0, L.stripes ? 1 - inside : 0);
     piece.breath.push(0);
     piece.eye.push(0, 0, 0);
+    piece.surf.push(0);
   }
   for (const i of mesh.indices) piece.idx.push(base + i);
 }
@@ -458,7 +617,7 @@ function addEye(piece: Piece, frame: CatEyeFrame, s: 1 | -1): void {
   const base = piece.pos.length / 3;
   const bone = catBoneIndex(s > 0 ? 'eyeL' : 'eyeR');
   const [ax, ay, az] = frame.axes;
-  const R = EYE.r;
+  const R = frame.r;
   for (let i = 0; i <= EYE.rings; i++) {
     const th = (i / EYE.rings) * Math.PI;
     for (let j = 0; j <= EYE.segs; j++) {
@@ -486,6 +645,7 @@ function addEye(piece: Piece, frame: CatEyeFrame, s: 1 | -1): void {
       piece.tabby.push(0, 0, 0, 0, 0);
       piece.breath.push(0);
       piece.eye.push(lx * s, ly, lz);
+      piece.surf.push(0);
     }
   }
   const row = EYE.segs + 1;
@@ -499,34 +659,271 @@ function addEye(piece: Piece, frame: CatEyeFrame, s: 1 | -1): void {
   }
 }
 
-function whiskerRoots(): CatShape['whiskers'] {
+// ---- P4-008 collar and bell: closed tubes and spheres meshed by hand into the fur group, skinned like the fur under them.
+
+type V = [number, number, number];
+const add3 = (a: V3, b: V3, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const norm3 = (a: V3): V => {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+const cross3 = (a: V3, b: V3): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/** Appends one vertex of a hand built part (collar, bell), skinned with the shares `sk` (a fur point's skin). */
+function pushPart(piece: Piece, p: V3, n: V3, col: [number, number, number], surf: number, sk: { i: Uint16Array; w: Float32Array }): void {
+  piece.pos.push(p[0], p[1], p[2]);
+  piece.nor.push(n[0], n[1], n[2]);
+  piece.col.push(...col);
+  piece.tabby.push(0, 0, 0, 0, 0);
+  piece.breath.push(0);
+  piece.eye.push(0, 0, 0);
+  piece.surf.push(surf);
+  for (let k = 0; k < 4; k++) {
+    piece.si.push(sk.i[k] as number);
+    piece.sw.push(sk.w[k] as number);
+  }
+}
+
+/** A sphere-ish blob (bell, knot, paper twist): `shape(u, v)` gives its radius scale per direction, `paint` its colour. */
+function addBlob(piece: Piece, c: V3, axes: [V3, V3, V3], r: V3, rings: number, segs: number, paint: (d: V3) => { col: [number, number, number]; surf: number }, sk: { i: Uint16Array; w: Float32Array }, bump?: (d: V3) => number): void {
+  const base = piece.pos.length / 3;
+  const [ax, ay, az] = axes;
+  for (let i = 0; i <= rings; i++) {
+    const th = (i / rings) * Math.PI;
+    for (let j = 0; j <= segs; j++) {
+      const ph = (j / segs) * Math.PI * 2;
+      // Pole on local +y (up), so the bell's slot sits round its bottom.
+      const d: V3 = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+      const k = 1 + (bump ? bump(d) : 0);
+      const lp: V3 = [d[0] * r[0] * k, d[1] * r[1] * k, d[2] * r[2] * k];
+      const p = add3(add3(add3(c, ax, lp[0]), ay, lp[1]), az, lp[2]);
+      const ln: V3 = [d[0] / r[0], d[1] / r[1], d[2] / r[2]];
+      const n = norm3([ax[0] * ln[0] + ay[0] * ln[1] + az[0] * ln[2], ax[1] * ln[0] + ay[1] * ln[1] + az[1] * ln[2], ax[2] * ln[0] + ay[2] * ln[1] + az[2] * ln[2]]);
+      const pt = paint(d);
+      pushPart(piece, p, n, pt.col, pt.surf, sk);
+    }
+  }
+  const row = segs + 1;
+  for (let i = 0; i < rings; i++) {
+    for (let j = 0; j < segs; j++) {
+      const a = base + i * row + j;
+      const b = a + row;
+      piece.idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+}
+
+/** A closed ring tube round `c` in the plane of `u` and `w`: per angle its radius `rad(t)`, a cross section of `rows` points. */
+function addRing(piece: Piece, c: V3, u: V3, w: V3, axis: V3, rad: (t: number) => number, section: Array<{ a: number; o: number; n: [number, number] }>, segs: number, paint: (row: number, t: number) => [number, number, number], surf: number, skinAt: (p: V3) => { i: Uint16Array; w: Float32Array }): void {
+  const base = piece.pos.length / 3;
+  const rows = section.length;
+  for (let j = 0; j < segs; j++) {
+    const t = (j / segs) * Math.PI * 2;
+    const dir: V3 = norm3(add3([u[0] * Math.cos(t), u[1] * Math.cos(t), u[2] * Math.cos(t)], w, Math.sin(t)));
+    const r = rad(t);
+    const sk = skinAt(add3(c, dir, r));
+    for (let k = 0; k < rows; k++) {
+      const s = section[k] as { a: number; o: number; n: [number, number] };
+      const p = add3(add3(c, dir, r + s.o), axis, s.a);
+      const n = norm3(add3([dir[0] * s.n[0], dir[1] * s.n[0], dir[2] * s.n[0]], axis, s.n[1]));
+      pushPart(piece, p, n, paint(k, t), surf, sk);
+    }
+  }
+  for (let j = 0; j < segs; j++) {
+    const j1 = (j + 1) % segs;
+    for (let k = 0; k < rows; k++) {
+      const k1 = (k + 1) % rows;
+      const a = base + j * rows + k;
+      const b = base + j1 * rows + k;
+      const c2 = base + j * rows + k1;
+      const d = base + j1 * rows + k1;
+      piece.idx.push(a, b, c2, b, d, c2);
+    }
+  }
+}
+
+/**
+ * Shiro's collar (a red leather band with a brass ring and the brass bell, its slot stuffed with a twist of paper) or the
+ * kitten's red string with its bell. The band hugs the neck: per angle round the neck axis the fur surface is found by
+ * marching the body field out from the axis, and the band sits on it. Every vertex takes the skin of the fur under it.
+ */
+function addCollar(piece: Piece, prims: Prim[], L: CatLookDef): CatShape['bell'] {
+  if (L.collar === 'none') return null;
+  const rig = L.rig;
+  const field = bodyField(prims);
+  const nk = rigBone(rig, 'neck').head;
+  const hd = rigBone(rig, 'head').head;
+  const kitten = L.collar === 'string_bell';
+  // On the neck, a little toward the head; its axis runs along the neck.
+  const c: V3 = add3(nk, [hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]], kitten ? 0.3 : 0.38);
+  const axis = norm3([hd[0] - nk[0], hd[1] - nk[1], hd[2] - nk[2]]);
+  const u: V3 = [1, 0, 0];
+  const w: V3 = norm3(cross3(axis, u));
+  const surfR = (t: number): number => {
+    const dir = norm3(add3([Math.cos(t), 0, 0], w, Math.sin(t)));
+    let r = 0.005;
+    while (r < 0.12 && field(c[0] + dir[0] * r, c[1] + dir[1] * r, c[2] + dir[2] * r) < 0) r += 0.0008;
+    return r;
+  };
+  const idx = new Uint16Array(4);
+  const wt = new Float32Array(4);
+  const skinAt = (p: V3): { i: Uint16Array; w: Float32Array } => {
+    skinVertex(prims, p[0], p[1], p[2], idx, wt, 0);
+    return { i: Uint16Array.from(idx), w: Float32Array.from(wt) };
+  };
+  const leather = lin(kitten ? COLLAR_COLORS.string : COLLAR_COLORS.leather);
+  const edge = lin(kitten ? COLLAR_COLORS.string : COLLAR_COLORS.leatherEdge);
+  if (kitten) {
+    // A round red string, 2.6 mm thick at the rig's scale (1.1 mm drawn), sunk a little into the fluff.
+    const rs = 0.0026;
+    const sec = Array.from({ length: 6 }, (_, k) => {
+      const a = (k / 6) * Math.PI * 2;
+      return { a: Math.sin(a) * rs, o: Math.cos(a) * rs - 0.0008, n: [Math.cos(a), Math.sin(a)] as [number, number] };
+    });
+    addRing(piece, c, u, w, axis, surfR, sec, 40, () => leather, CAT_SURF.leather, skinAt);
+  } else {
+    // A flat band 13 mm wide, 3.5 mm thick, its edges rounded and darker; the inside 1 mm into the fur (no gap).
+    const hw = 0.0065;
+    const th = 0.0035;
+    const sec: Array<{ a: number; o: number; n: [number, number] }> = [
+      { a: -hw, o: -0.001, n: [-0.2, -1] },
+      { a: -hw - 0.0008, o: th * 0.5, n: [0, -1] },
+      { a: -hw, o: th, n: [0.6, -0.8] },
+      { a: -hw * 0.4, o: th + 0.0004, n: [1, -0.1] },
+      { a: hw * 0.4, o: th + 0.0004, n: [1, 0.1] },
+      { a: hw, o: th, n: [0.6, 0.8] },
+      { a: hw + 0.0008, o: th * 0.5, n: [0, 1] },
+      { a: hw, o: -0.001, n: [-0.2, 1] },
+    ];
+    addRing(piece, c, u, w, axis, surfR, sec, 56, (row) => (row === 3 || row === 4 ? leather : edge), CAT_SURF.leather, skinAt);
+  }
+  // The bell hangs under the throat: the angle round the neck whose direction points most down.
+  let tb = 0;
+  let low = Infinity;
+  for (let j = 0; j < 64; j++) {
+    const t = (j / 64) * Math.PI * 2;
+    const y = Math.cos(t) * u[1] + Math.sin(t) * w[1];
+    if (y < low) {
+      low = y;
+      tb = t;
+    }
+  }
+  const down = norm3(add3([u[0] * Math.cos(tb), u[1] * Math.cos(tb), u[2] * Math.cos(tb)], w, Math.sin(tb)));
+  const rCol = surfR(tb) + (kitten ? 0.002 : 0.0035);
+  const at = add3(c, down, rCol);
+  const sk = skinAt(add3(c, down, surfR(tb)));
+  const br = kitten ? 0.0125 : 0.0085;
+  // The ring that holds it (a brass loop through the collar), then the bell under it, hanging plumb (local +y is up).
+  const ringR = kitten ? 0.0032 : 0.0034;
+  const ringC = add3(at, [0, -1, 0], ringR + 0.0004);
+  const brass = lin(COLLAR_COLORS.brass);
+  const brassDark = lin(COLLAR_COLORS.brassDark);
+  const ringCol = lin(COLLAR_COLORS.ring);
+  const loop: V3 = [0, 0, 1];
+  addRing(
+    piece,
+    ringC,
+    [0, 1, 0],
+    loop,
+    [1, 0, 0],
+    () => ringR,
+    Array.from({ length: 5 }, (_, k) => {
+      const a = (k / 5) * Math.PI * 2;
+      const rr = kitten ? 0.0009 : 0.0011;
+      return { a: Math.sin(a) * rr, o: Math.cos(a) * rr, n: [Math.cos(a), Math.sin(a)] as [number, number] };
+    }),
+    20,
+    () => ringCol,
+    CAT_SURF.brass,
+    () => sk,
+  );
+  const bellC = add3(ringC, [0, -1, 0], ringR + br * 0.92);
+  // Turned to face the way the throat faces (forward and out from under the chin).
+  const fwd = norm3([down[0], 0, down[2] + 1e-6]);
+  const fz: V3 = Math.hypot(fwd[0], fwd[2]) > 0.2 ? fwd : [0, 0, 1];
+  const side3 = norm3(cross3([0, 1, 0], fz));
+  const axes: [V3, V3, V3] = [side3, [0, 1, 0], fz];
+  // Brass, a dark seam round the middle, a slot across the bottom half with its end holes: the slot is stuffed with
+  // paper, so the paper shows in it instead of the dark hollow.
+  addBlob(
+    piece,
+    bellC,
+    axes,
+    [br, br * 0.96, br],
+    14,
+    22,
+    (d) => {
+      const seam = Math.abs(d[1] + 0.05) < 0.07 ? 1 : 0;
+      const slot = d[1] < -0.05 && Math.abs(d[0]) < 0.17 && d[2] > -0.95 ? 1 : 0;
+      const top = d[1] > 0.9 ? 1 : 0;
+      // Shiro's slot shows the paper stuffed in it; the kitten's is open (dark: it jingles).
+      if (slot) return kitten ? { col: brassDark, surf: CAT_SURF.brass } : { col: lin(COLLAR_COLORS.paperShade), surf: CAT_SURF.paper };
+      return { col: seam || top ? brassDark : brass, surf: CAT_SURF.brass };
+    },
+    sk,
+    (d) => (d[1] < -0.05 && Math.abs(d[0]) < 0.17 ? -0.12 : 0),
+  );
+  // The twist of paper bulging out of the slot at the front bottom (Shiro's: he stuffed it silent). The kitten's bell is
+  // open (it jingles).
+  if (!kitten) {
+    const paperC = add3(add3(bellC, [0, -1, 0], br * 0.62), fz, br * 0.5);
+    const paper = lin(COLLAR_COLORS.paper);
+    const shade = lin(COLLAR_COLORS.paperShade);
+    addBlob(
+      piece,
+      paperC,
+      [side3, norm3(add3([0, 1, 0], fz, -0.6)), norm3(add3(fz, [0, 1, 0], 0.6))],
+      [br * 0.24, br * 0.32, br * 0.42],
+      8,
+      12,
+      (d) => ({ col: d[1] > 0.2 ? shade : paper, surf: CAT_SURF.paper }),
+      sk,
+      // Crumpled: a few folds.
+      (d) => 0.18 * Math.sin(d[0] * 9 + d[2] * 5) * Math.sin(d[1] * 7),
+    );
+  } else {
+    // An open slot: dark.
+    const slotC = add3(bellC, [0, -1, 0], br * 0.7);
+    addBlob(piece, slotC, axes, [br * 0.16, br * 0.12, br * 0.6], 6, 10, () => ({ col: brassDark, surf: CAT_SURF.brass }), sk);
+  }
+  return { center: bellC, r: br };
+}
+
+function whiskerRoots(rig: CatRigDef = LOAF_RIG): CatShape['whiskers'] {
   const out: CatShape['whiskers'] = [];
+  const hp = rig.head.pivot;
+  const hs = rig.head.scale;
+  const H = (v: V3): V3 => (rig.kind === 'loaf' ? v : [hp[0] + (v[0] - LOAF_HEAD[0]) * hs, hp[1] + (v[1] - LOAF_HEAD[1]) * hs, hp[2] + (v[2] - LOAF_HEAD[2]) * hs]);
   for (const s of [1, -1] as const) {
     for (let i = 0; i < 4; i++) {
       const up = 0.004 - i * 0.0028;
-      const root: V3 = [s * 0.019, 0.1515 + up, 0.2505 - i * 0.0015];
+      const root: V3 = H([s * 0.019, 0.1515 + up, 0.2505 - i * 0.0015]);
       const ang = 0.2 - i * 0.16;
       const dir: V3 = [s * Math.cos(0.42), Math.sin(ang) * 0.6, Math.sin(0.42) * 0.55];
       const l = Math.hypot(...dir);
-      out.push({ root, dir: [dir[0] / l, dir[1] / l, dir[2] / l], length: 0.068 - Math.abs(i - 1.5) * 0.006 });
+      out.push({ root, dir: [dir[0] / l, dir[1] / l, dir[2] / l], length: (0.068 - Math.abs(i - 1.5) * 0.006) * (rig.kind === 'loaf' ? 1 : Math.sqrt(hs)) });
     }
   }
   return out;
 }
 
-let cached: CatShape | null = null;
+const cached = new Map<CatLook, CatShape>();
 
-/** Builds (once per page) the cat's mesh arrays. About 0.2 s. */
-export function catShape(): CatShape {
-  if (cached) return cached;
-  const prims = catPrims();
+/** Builds (once per page and look) the cat's mesh arrays. About 0.2 s (the tabby) to 0.4 s (Shiro). */
+export function catShape(look: CatLook = 'tabby'): CatShape {
+  const hit = cached.get(look);
+  if (hit) return hit;
+  const L = catLook(look);
+  const prims = L.rig.kind === 'loaf' ? catPrims() : standPrims(L.rig, L.fluff);
   const fur = emptyPiece();
-  addBody(fur, prims);
-  addEar(fur, 1);
-  addEar(fur, -1);
+  addBody(fur, prims, L);
+  addEar(fur, 1, L);
+  addEar(fur, -1, L);
+  const bell = addCollar(fur, prims, L);
   const furIndexCount = fur.idx.length;
   const field = bodyField(prims);
-  const eyes = { L: eyeFrame(1, field), R: eyeFrame(-1, field) };
+  const eyeSize = L.rig.kind === 'loaf' ? 1 : L.rig.head.scale * L.eye;
+  const eyes = { L: eyeFrame(1, field, L.rig, eyeSize), R: eyeFrame(-1, field, L.rig, eyeSize) };
   addEye(fur, eyes.L, 1);
   addEye(fur, eyes.R, -1);
   const positions = Float32Array.from(fur.pos);
@@ -538,23 +935,27 @@ export function catShape(): CatShape {
       max[k] = Math.max(max[k] as number, positions[i + k] as number);
     }
   }
-  cached = {
+  const shape: CatShape = {
+    look,
     positions,
     normals: Float32Array.from(fur.nor),
     colors: Float32Array.from(fur.col),
     tabby: Float32Array.from(fur.tabby),
     breath: Float32Array.from(fur.breath),
     eyeLocal: Float32Array.from(fur.eye),
+    surf: Float32Array.from(fur.surf),
     skinIndex: Uint16Array.from(fur.si),
     skinWeight: Float32Array.from(fur.sw),
     indices: Uint32Array.from(fur.idx),
     furIndexCount,
     eyes,
-    whiskers: whiskerRoots(),
+    whiskers: whiskerRoots(L.rig),
+    bell,
     triangles: fur.idx.length / 3,
     bounds: { min, max },
   };
-  return cached;
+  cached.set(look, shape);
+  return shape;
 }
 
 /** Bone names in skin index order (the model builds its skeleton in this order). */

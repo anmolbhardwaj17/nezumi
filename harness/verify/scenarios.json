@@ -13598,6 +13598,264 @@
     }
    ],
    "_note": "P3-035: M20 from cp_chase. Haru stands still: the thief gets away (thief:lost), Haru's 'Where did he go?' (M20_152), the caught flow with the toast 'Lost him', back at cp_chase on the chase objective by its anchor with the thief there again. metrics.lostAfter. Shots m20_lost_far, m20_lost_back."
+  },
+  {
+   "name": "cat_seq_walk",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__catSeq = {\"moves\": [{\"name\": \"walk\", \"from\": [-4.6, 0, -3.1], \"yaw\": 1.5708, \"to\": [4.6, 0, -3.1], \"gait\": \"walk\", \"t0\": 2.0, \"every\": 0.048, \"frames\": 8, \"follow\": true}], \"views\": [\"side\", \"three_quarter\"]}"
+    },
+    {
+     "script": "harness/verify/scripts/cat_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-008: Shiro's walk (1.0 m/s, a four beat lateral walk) on the lane, one stride in 8 stills, side and three_quarter (cat_seq_walk_<view>_<n>), each rebuilt by region('catStage'); FAILS a planted paw 6 mm over or 3 mm under the floor or any vertex 4 mm under it (catProbe on the CPU skinned mesh). Read them: no leg through the body, paws on the ground in stance."
+  },
+  {
+   "name": "cat_seq_run",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__catSeq = {\"moves\": [{\"name\": \"run\", \"from\": [-4.6, 0, -3.1], \"yaw\": 1.5708, \"to\": [4.6, 0, -3.1], \"gait\": \"run\", \"t0\": 1.6, \"every\": 0.036, \"frames\": 8, \"follow\": true, \"dist\": 1.25}], \"views\": [\"side\", \"three_quarter\"]}"
+    },
+    {
+     "script": "harness/verify/scripts/cat_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-008: Shiro's run (3.2 m/s, a rotary gallop with the back flexing) on the lane, one stride in 8 stills, side and three_quarter (cat_seq_run_<view>_<n>); the same paw checks."
+  },
+  {
+   "name": "cat_seq_jump",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__catSeq = {\"moves\": [{\"name\": \"jump\", \"from\": {\"path\": {\"from\": [-2.3, 0, -1.6], \"to\": \"box_one\"}, \"take\": \"jump\"}, \"gait\": \"walk\", \"t0\": 0.1, \"every\": 0.13, \"frames\": 8, \"dist\": 2.0, \"height\": 0.5, \"tq\": -2.3}], \"views\": [\"side\", \"three_quarter\"]}"
+    },
+    {
+     "script": "harness/verify/scripts/cat_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-008: Shiro jumps up onto the 1.0 m plastic crate stack from the floor: the crouch, the push, the reach and the landing on top in 8 stills, side and three quarter from behind (so the stack never hides him), one fixed camera framing the whole jump (cat_seq_jump_<view>_<n>); paw checks on the ground."
+  },
+  {
+   "name": "cat_seq_land",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__catSeq = {\"moves\": [{\"name\": \"land\", \"from\": {\"path\": {\"from\": \"box_one\", \"to\": [-2.3, 0, -1.7]}, \"take\": \"drop\"}, \"gait\": \"walk\", \"t0\": 0.45, \"every\": 0.055, \"frames\": 8, \"dist\": 2.0, \"height\": 0.25}], \"views\": [\"side\", \"three_quarter\"]}"
+    },
+    {
+     "script": "harness/verify/scripts/cat_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-008: Shiro drops off the 1.0 m crate stack onto the floor: the end of the fall, the forepaws taking it, the body sinking and coming up, in 8 stills, side and three_quarter (cat_seq_land_<view>_<n>); paw checks on the ground."
+  },
+  {
+   "name": "shiro_moves",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "script": "harness/verify/scripts/shiro_moves.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P4-008: Shiro on the cat nav in shiro_lab, orders by region('catGo') (the cat moves on its own on the sim clock): A run 3.2 m/s (+-0.15) over the lane's middle 4 m; B jumps up onto the 1.0 m crate stack; C leaps the 1.6 m gap (pillars gap_1 to gap_2); D refuses the 2.2 m gap (the nav lists it, he drops and jumps up instead); E no route over the wire to the perch (needs wire lab_wire), he stays; F no route into the cabinet's pocket (needs squeeze pocket_gap); G walks the 6 cm plank end to end on its middle line with his planted paws on it. Every path quoted in the log. Shots shiro_moves_run, shiro_moves_leap, shiro_moves_beam, shiro_moves_wire."
+  },
+  {
+   "name": "shiro_shots",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__shiroShots = {\"prefix\": \"shiro_night\", \"day\": false, \"kitten\": true}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_shots.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P4-008 SHOT script, shiro_lab at night: Shiro standing from rat height (shiro_night_rat), walking at the rat (shiro_night_walk_rat), close on the red collar and the brass bell stuffed with paper (shiro_night_collar), young Shiro the kitten beside him (shiro_night_kitten); the white clip of the rat height still measured by region('catClip') (at most 5% of his pixels clipped white, the fur keeps a luminance spread) and the budget (at most 40k triangles and 3 draw calls per cat)."
+  },
+  {
+   "name": "shiro_shots_day",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__shiroShots = {\"prefix\": \"shiro_day\", \"day\": true, \"kitten\": true}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_shots.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P4-008 SHOT script, shiro_lab in daylight: the same stills (shiro_day_rat, shiro_day_walk_rat, shiro_day_collar, shiro_day_kitten); FAILS when more than 5% of the white cat is clipped white in the rat height still (measured, region('catClip')) or its fur is flat."
+  },
+  {
+   "name": "region_leak_shiro_lab",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['shiro_lab', 'test_room'], cycles: 4 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-008 leak check with Shiro (the standing rig's skinned SDF model with its collar, the kinematic body, the cat nav) in shiro_lab"
   }
  ]
 }

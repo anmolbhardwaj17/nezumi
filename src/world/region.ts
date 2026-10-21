@@ -35,6 +35,8 @@ import type { ReverbSpace } from '../audio/reverb';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import type { RatParams } from '../actors/rat';
 import type { CatSpawn } from '../actors/cat/cat';
+import type { CatWalkerSpawn } from '../actors/cat/catWalker';
+import type { CatNavSpec } from './nav/catNav';
 import type { RegionMaskingZone } from '../systems/noiseWindows';
 import type { KillVolume } from '../actors/player/verbs';
 import type { FlowZone } from '../systems/water';
@@ -341,6 +343,14 @@ export interface BuiltRegion {
   actors?: ActorSpawn[];
   /** Sleeping alley cats (P2-023, `actors/cat`): where each one curls up; the runtime spawns them on load. */
   cats?: CatSpawn[];
+  /**
+   * P4-008: the cat nav (`world/nav/catNav.ts`): where a moving cat's feet may be (floors inset by its body, box tops,
+   * ledges) and what it never uses (squeeze gaps, wires, poles...). The region's squeeze gaps and balance lines are
+   * added as barriers by the runtime. Built once on load, its jumps and leaps tested clear against the colliders.
+   */
+  catNav?: CatNavSpec;
+  /** P4-008: moving cats (Shiro, the kitten) the runtime spawns on load (debug regions; a mission adds its own). */
+  catWalkers?: CatWalkerSpawn[];
   /** Looping ambience sources of the region (ids from sfx.json). */
   ambience?: AmbienceSpec[];
   /**

@@ -35,6 +35,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   stealth_lab_pest: () => import('./stealth_lab').then((m) => m.stealthLabPest),
   // P3-014: the Dobu-kai fight lab (open floor, crates, a pocket behind a squeeze slot); debug only.
   combat_lab: () => import('./combat_lab').then((m) => m.combatLab),
+  // P4-008: Shiro's move yard (boxes, gaps, a 6 cm ledge, a wire, a squeeze, hides); debug only.
+  shiro_lab: () => import('./shiro_lab').then((m) => m.shiroLab),
   prefab_gallery: () => import('./prefab_gallery').then((m) => m.prefabGallery),
   move_course: () => import('./move_course').then((m) => m.moveCourse),
   // P2-076: playable connectors between regions (src/world/connectors/defs.ts lists which link each one serves).
