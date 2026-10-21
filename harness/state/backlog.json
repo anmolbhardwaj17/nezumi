@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T04:44:39.370Z",
+  "updated": "2026-10-21T04:44:39.525Z",
   "phases": [
     {
       "id": "P0",
@@ -9422,13 +9422,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "From P3-033: a queued mission line fired with the old beat's number is dropped when the next beat starts; fire a beat's reaction lines with the next beat's number. M17 worked around it in its script. Likely the M16_090 cause; consider fixing at the queue so no mission needs the workaround."
       ],
       "created": "2026-10-21T03:11:19.694Z",
-      "started": "2026-10-21T04:19:05.007Z"
+      "started": "2026-10-21T04:19:05.007Z",
+      "done": "2026-10-21T04:44:39.506Z",
+      "summary": "Root causes: leadInFits skipped M16_090 although the gather beat already had its instruction (new opt-in { given }); pup_left_behind fired twice and played late (now only on an idle queue, cooldown from a played line); DialogueQueue.dropBefore now keeps a line said since the last step and gives it the new beat, restoring M16_140. Self-check: freshreport FRESH (quick OK, 0 console errors), typecheck, 2795 tests incl. new queue and M16 tests that fail without the fix; latest --mission M16 report has M16_090, M16_170 and M16_140 once each; builder ran M11 and M17 with no lines lost.",
+      "commit": "d9c676df"
     }
   ]
 }
