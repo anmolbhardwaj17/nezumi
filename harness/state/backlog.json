@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T23:13:17.232Z",
+  "updated": "2026-10-21T23:13:24.740Z",
   "phases": [
     {
       "id": "P0",
@@ -9762,7 +9762,9 @@
       "kind": "feature",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Queued: starts after the P4-014/P4-015 builder reports (one builder per checkout)."
+      ],
       "created": "2026-10-21T16:09:39.451Z",
       "order": 80,
       "started": "2026-10-21T23:13:17.232Z"
