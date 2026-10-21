@@ -8,8 +8,11 @@ import { BACK_ALLEY_ANCHORS } from '../../world/regions/back_alley/layout';
 import { DEN_ANCHORS } from '../../world/regions/den/layout';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { ALL_SAFE, BAITER_ID, EV, KEEP, M16, PUP_IDS, SPRAYER_ID } from './data';
-import { createM16Script } from './script';
+import floodJson from '../../data/cutscenes/M16_flood.json';
+import { parseCutscene, type CutsceneDef } from '../../narrative/cutscene';
+import { loadCutscene } from '../../narrative/cutsceneData';
+import { ALL_SAFE, BAITER_ID, EV, FLOOD_CUTSCENE, KEEP, M16, PUP_IDS, SPRAYER_ID } from './data';
+import { createM16Script, FLOOD_LOST_LINE } from './script';
 
 const counts = (o: Partial<PupCounts> = {}): PupCounts => ({ with: 0, waiting: 0, lost: 0, home: 4, fleeing: 0, total: 4, line: 0, spread: 0, ...o });
 
@@ -180,6 +183,39 @@ describe('M16 director (P3-031)', () => {
     r.script.step(1 / 60);
     expect(r.st.completed).toEqual([M16.home]);
     expect(r.events.find((e) => e.type === ALL_SAFE.id)?.data['source']).toBe('m16');
+    r.script.dispose();
+  });
+
+  it('P3-032 the den scene: its start takes the line\'s pups off and raises the flood and onigiri events; the run picks its lines', async () => {
+    const lines = (d: CutsceneDef | null): string[] => (d?.shots ?? []).flatMap((x) => x.lines ?? []);
+    const file = parseCutscene(floodJson) as CutsceneDef;
+    // A restart in the den after a pup was lost to the van: that pup stays lost.
+    const { st, script, bus, events } = setup({ current: M16.home, region: 'den', done: [M16.alley, M16.gather, M16.drain, M16.den], kept: [KEEP.ran, KEEP.lost('pup3')], fresh: false });
+    st.feet = [...(DEN_ANCHORS['drain_exit']?.pos as Vec3Tuple)];
+    script.step(1 / 60);
+    expect(st.squads.at(-1)?.pups.map((p) => p.id)).toEqual(['pup1', 'pup2', 'pup4']);
+    const played = await loadCutscene(FLOOD_CUTSCENE);
+    expect(lines(played)).toContain(FLOOD_LOST_LINE);
+    expect(lines(played)).not.toContain('M16_390');
+    expect(JSON.stringify(played)).not.toContain('"pup3"');
+    st.current = M16.flood;
+    bus.emit('mission:event', { type: 'objective_start', data: { id: M16.flood, source: 'mission' } });
+    bus.emit('cutscene:start', { id: FLOOD_CUTSCENE, shots: 6, seconds: 60 });
+    expect(st.pupsRemoved).toBe(1);
+    expect(events.find((e) => e.type === EV.floodLost)?.data['home']).toBe(3);
+    expect(events.some((e) => e.type === EV.flood)).toBe(false);
+    expect(events.some((e) => e.type === EV.onigiri)).toBe(true);
+    // The pups do not come back while the scene plays (the region did not change).
+    script.step(1 / 60);
+    expect(st.squads).toHaveLength(1);
+    script.dispose();
+    // The edit goes with the script: the file plays as written.
+    expect(lines(await loadCutscene(FLOOD_CUTSCENE))).toEqual(lines(file));
+    // All four home: the count and no lost line.
+    const r = setup({ current: M16.flood, region: 'den', done: [M16.alley, M16.gather, M16.drain, M16.den, M16.home, M16.end] });
+    expect(lines(await loadCutscene(FLOOD_CUTSCENE))).toEqual(lines(file));
+    r.bus.emit('cutscene:start', { id: FLOOD_CUTSCENE, shots: 6, seconds: 60 });
+    expect(r.events.find((e) => e.type === EV.flood)?.data['home']).toBe(4);
     r.script.dispose();
   });
 

@@ -171,6 +171,9 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Steering a route script into a pole: steer at the pole's point every frame. A single camera-relative move() while a Weighty rat is still turning swings it past the conduit with no grab.
 - Hide prompts are held back while a story line plays (hideAvailable storyLineUp), so a bot hideUntil in a talky beat times out. Stand still at a wall instead. (P3-031)
 - PupCounts has line and spread; the mission travel gate reads them as now.pups. (P3-031)
+- Cutscene cast names pup1..pup4 draw PUP_LOOKS asleep (CastPup uses the sleepy face preset; a bare PupActor keeps its eyes open). CutsceneDef.hide hides region objects by name while it plays. ui('state').cutscene.cast lists rats (true facing), pups and hidden. (P3-032)
+- setCutsceneEdit(id, fn) changes a cutscene for one run (loadCutscene applies it). The script must clear it in dispose. (P3-032)
+- In low den cutscene shots, the floor pebble near (3.6, 0.45) and Tetsu's mat pillow (x 4.07, z 1.07 to 1.32) read as touching the heads in front: check what sits behind cast heads. (P3-032)
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.
@@ -203,6 +206,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Name a moved texture count with region('gpuTextures') (DISPOSED prefix = uploaded again after dispose) and region('textureWatch', {}) + region('reuploads'); region_travel prints these on failure.
 - flakecheck's load run can outlive flakecheck (an orphaned verify --only with ppid 1 ran 18 min after a --load 10 run): check ps after a load run.
 - verify keeps only ok, reason, log, checkpoints, byId, metrics and summary from a script result, so put failure details in summary.
+- A cutscene shot with lines fails the still check when the player rat's box touches the subtitle box: keep Haru 0.5 m or more from the camera, or out of frame. liftOverSubtitle also tips the view and pushes other faces out the top. (P3-032)
 
 ## Assets and ingest
 - After `assets.mjs add` run `npm run assets:sync` and commit `src/assets/ids.generated.ts` (else `placeholders.test.ts` fails). shoot/verify serve `public/` before `dist/`; no code in public/. Key art and backdrops ingest lanczos3 2560 wide, WebP q94; `ingest.mjs --reprocess --id <id>`. Art bench: `region('artBench', {id, view, look})`. (detail: knowledge_archive.md assets-ingest)

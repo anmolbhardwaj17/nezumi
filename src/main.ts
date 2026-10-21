@@ -562,6 +562,7 @@ async function boot(): Promise<void> {
           addObject: (o) => regions.addObject(o),
           spawnHuman: (spec) => regions.spawnActors([spec]),
           actHuman: (id, a) => regions.actGuard(id, a),
+          hideObject: (name) => regions.hideObject(name),
         }
       : null,
   );
@@ -1180,7 +1181,7 @@ async function boot(): Promise<void> {
                 // P2-182: the held last frame over quick region swaps (state, opacity now, the last holds).
                 freeze: freezeFrame.describe(),
                 chapterCard: chapterCards.describe(),
-                cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted },
+                cutscene: { ...cutscenes.describe(), view: cutsceneView.describe(), inputMuted: input.gameplayMuted, cast: cutsceneCast.describe() },
                 save: { cardsSeen: save.get().cardsSeen },
                 // P2-134: the portrait cache (url to loading, ready or failed) and the last mission preload.
                 portraits: { cache: portraitCache.describe(), preload: portraitPreload },

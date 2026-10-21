@@ -582,6 +582,21 @@ export class RegionRuntime {
   }
 
   /**
+   * Cutscene hook (P3-032): hides the current region's object named `name` (searched under its root) and returns what shows
+   * it again, or null when there is none. Only drawn things: colliders and actors' logic stay (the den's sleeping pups in
+   * M16's flood scene, where the cast's four take their nests).
+   */
+  hideObject(name: string): (() => void) | null {
+    const root = this.built?.root;
+    const o = root?.getObjectByName(name);
+    if (!o || !o.visible) return null;
+    o.visible = false;
+    return () => {
+      o.visible = true;
+    };
+  }
+
+  /**
    * Hub hook (P2-026): adds static colliders to the current region's physics world, all under one tag. Returns the
    * remover (safe after the region changed: that world is gone with its colliders).
    */

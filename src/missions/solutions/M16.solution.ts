@@ -1,4 +1,4 @@
-import { face, goto, jump, retry, shot, squeak, wait, waitUntil } from '../../debug/autopilot/steps';
+import { cutscene, face, goto, jump, retry, shot, squeak, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import { M16 } from '../m16/data';
 import { acStackUp, callOn, drainToNest, facingEast, lead, lineAtLeast, men, menFar } from './m16Routes';
@@ -10,7 +10,8 @@ const onAlleyFloor = (w: World): boolean => (w.pos()?.[1] ?? -1) > -0.03 && (w.p
 
 /** The hidden wedge on AC1's top (M16's `cheese_ac1`): the AC stack's first top, on the way up. */
 const CHEESE_AC1: [number, number] = [1.5, -1.33];
-const endTalk = (w: World): boolean => w.mission().objective?.id === M16.end || w.mission().status === 'complete';
+const ENDING: readonly string[] = [M16.end, M16.flood];
+const endTalk = (w: World): boolean => ENDING.includes(w.mission().objective?.id ?? '') || w.mission().status === 'complete';
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 
 /** Both men are in the alley ahead of the rat (west of it, 4 m or more), not walking back out toward it. */
@@ -103,6 +104,20 @@ export const M16_SOLUTION: Solution = {
     // At the nest: a pup that sat down behind the slot is called on until every one is close.
     retry([callOn(), waitUntil('the end talk', endTalk, { timeout: 3 })], endTalk, { tries: 6 }),
     shot('m16_beat4_home'),
-    waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 120 }),
+    // P3-032: after the home talk, the den scene (M16_flood), watched to its end with a still per shot while a line is up.
+    // No step between: a cutscene playing when a step starts is watched to its end before that step.
+    cutscene({
+      start: 40,
+      timeout: 240,
+      shots: [
+        { name: 'm16_cut_s1_pups', shot: 'M16_flood_s1', after: 2.2 },
+        { name: 'm16_cut_s2_beside', shot: 'M16_flood_s2', after: 3.6 },
+        { name: 'm16_cut_s3_tetsu', shot: 'M16_flood_s3', after: 2.4 },
+        { name: 'm16_cut_s4_choose', shot: 'M16_flood_s4', after: 4.6 },
+        { name: 'm16_cut_s5_count', shot: 'M16_flood_s5', after: 2.4 },
+        { name: 'm16_cut_s6_miso', shot: 'M16_flood_s6', after: 2.0 },
+      ],
+    }),
+    waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 60 }),
   ],
 };

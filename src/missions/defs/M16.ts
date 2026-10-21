@@ -1,4 +1,4 @@
-import { ALL_SAFE, DRAIN, HOME, lineTogether, M16, PEST_SPAWNS } from '../m16/data';
+import { ALL_SAFE, DRAIN, FLOOD_CUTSCENE, HOME, lineTogether, M16, PEST_SPAWNS } from '../m16/data';
 import { createM16Script, FINALE_ID, M16_INSTRUCTIONS, M16_LINE_OBJECTIVES } from '../m16/script';
 import type { MissionDef } from '../runtime/def';
 import { PUPS_LOST } from '../runtime/retry';
@@ -20,9 +20,11 @@ import { PUPS_LOST } from '../runtime/retry';
  *  4 Reach the drain entrance and the den                  m16_den (reach den.drain_exit: down the drain, which opens only
  *                                                          with the line together), m16_home (scripted: at Haru's nest,
  *                                                          den.spawn_nest, with every pup that came close by)
- *  moved in from M13 and M14: back in the den, Tetsu        m16_end (talk, auto: a placeholder for P3-032's den scene: the
- *    watches the rescued pups sleep and tells the story     composed finale, Kobu's "Are they safe?", Tetsu's flood story
- *    of the old flood (foreshadowing)                      and Obaa Miso's Onigiri Bite; one bed empty if a pup was lost)
+ *  moved in from M13 and M14: back in the den, Tetsu        m16_end (talk, auto: the home talk at the nest, Ginko's "All
+ *    watches the rescued pups sleep and tells the story     four", Kobu's "Are they safe?"), m16_flood (the cutscene
+ *    of the old flood (foreshadowing)                      M16_flood, P3-032: the pups asleep in the east nests, Tetsu's
+ *                                                          flood story by his mat, Obaa Miso's Onigiri Bite; a pup lost:
+ *                                                          no count, "One bed is empty")
  * Start: back_alley.street_end. End: den.spawn_nest (m16_home). Time dusk, weather clear (missions.json).
  *
  * Pup rules (GAME.md "Chapter 2 systems"): a gassed pup runs home (gather it again), a grabbed one is lost, and the mission
@@ -45,6 +47,8 @@ export const M16_MISSION: MissionDef = {
     { id: M16.den, type: 'reach', text: 'Take the pups down the drain to the den', anchor: 'drain_exit', radius: 0.6, region: 'den', after: [M16.drain] },
     { id: M16.home, type: 'scripted', text: 'Bring the pups home to your nest', hint: 'Through the drawer slot', marker: 'spawn_nest', region: 'den', after: [M16.den] },
     { id: M16.end, type: 'talk', text: 'Back home', dialogue: FINALE_ID, auto: true, region: 'den', after: [M16.home] },
+    // P3-032: the den scene (replaces the composed placeholder's flood story and onigiri lines). A skip still completes it.
+    { id: M16.flood, type: 'cutscene', text: 'Back home', cutscene: FLOOD_CUTSCENE, region: 'den', after: [M16.end] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. In the alley all four pups are back in their nests.

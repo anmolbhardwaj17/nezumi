@@ -220,6 +220,11 @@ export interface CutsceneDef {
   shots: ShotDef[];
   cards?: CardDef[];
   /**
+   * P3-032: names of objects of the region (its root's children by name) hidden while the cutscene plays, shown again at its
+   * end: M16's flood scene hides the den's own sleeping pups (`pups`) so its four rescued ones sleep in their nests.
+   */
+  hide?: string[];
+  /**
    * P2B-016: the music while it plays (a music id), null for silence; without it the track playing before carries on (its
    * stealth layers fade out).
    */

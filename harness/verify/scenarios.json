@@ -10975,6 +10975,37 @@
    "_note": "P3-031: M16 from cp_nests. Input only (the catches staged with region('pupLine', {op: 'grab'}), the escort:grabbed a guard's catch raises): three pups lost to the van, the run goes on (HUD 3 lost); the fourth fails it (pups_all_lost) through the caught flow with the toast 'The van took every pup', no results page, back at cp_nests on the gather beat with four pups in their nests, Times caught 0. Shots m16_all_lost_three, m16_all_lost_back."
   },
   {
+   "name": "m16_flood_skip",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M16",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M16' && window.__nezumi.debug.state().region === 'den' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m16_flood_skip.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P3-032: M16 from cp_den. The home beat forced done and the home talk skipped (staging), then the den scene M16_flood skipped by holding confirm like a player: it played on m16_flood with the den's own sleepers hidden and four cast pups in the nest, den_flood_scene and onigiri_unlocked raised, cutscene:end skipped, the mission complete, and the save read back owns scarf_knit and has onigiri_bite taught. Shots m16_flood_skip_s1, m16_flood_skip_results."
+  },
+  {
    "name": "trigger_spots",
    "lockstep": true,
    "steps": [

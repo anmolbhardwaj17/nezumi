@@ -1,17 +1,19 @@
 import m16Dialogue from '../../data/dialogue/M16.json';
 import type { Vec3Tuple } from '../../core/events';
 import type { DialogueDef } from '../../narrative/dialogue';
+import type { CutsceneDef } from '../../narrative/cutscene';
+import { setCutsceneEdit } from '../../narrative/cutsceneData';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
 import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { BAIT_SPOTS, baitBoxAt } from '../../world/regions/back_alley/layout';
 import { GoalEta } from '../runtime/eta';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
-import { ALLEY_ID, BAIT_NEAR, BEAT_OF, COOLDOWN, DEN_ARRIVE_YAW, DEN_ID, DRAIN, EV, GAS_NEAR, HOME, KEEP, LAMP_NEAR, LINE_GAP, lineTogether, M16, PEST_SPAWNS, PEST_SPAWNS_AT_VAN, PUP_IDS, PUPS, SPRAYER_ID } from './data';
+import { ALLEY_ID, BAIT_NEAR, BEAT_OF, COOLDOWN, DEN_ARRIVE_YAW, DEN_ID, DRAIN, EV, FLOOD_CUTSCENE, GAS_NEAR, HOME, KEEP, LAMP_NEAR, LINE_GAP, lineTogether, M16, PEST_SPAWNS, PEST_SPAWNS_AT_VAN, PUP_IDS, PUPS, SPRAYER_ID } from './data';
 
 /**
- * Dialogue the script composes from M16.json: the placeholder finale (P3-032's den scene replaces it). All four home:
- * Ginko's "All four", Kobu's "Are they safe?", Haru's "All safe" and Ginko's "Otsukare", Tetsu's flood story, Obaa Miso's
- * Onigiri Bite. A pup lost to the van: no "All safe", and Tetsu's last beat is "One bed is empty" (decisions.md 2026-10-20
+ * Dialogue the script composes from M16.json: the home talk at Haru's nest before the den scene (P3-032 moved Tetsu's flood
+ * story and Obaa Miso's onigiri into the cutscene `M16_flood`). All four home: Ginko's "All four", Kobu's "Are they safe?",
+ * Haru's "All safe" and Ginko's "Otsukare". A pup lost to the van: no "All four" and no "All safe" (decisions.md 2026-10-20
  * P3-003). The talk objective `m16_end` plays it.
  */
 export const FINALE_ID = 'M16_end_final';
@@ -20,13 +22,35 @@ export function composeFinale(file: unknown, allSafe: boolean): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   const lines = (id: string): DialogueDef['lines'] => defs.get(id)?.lines ?? [];
   const end = lines('M16_end').filter((l) => allSafe || l.id !== 'M16_210');
-  const flood = lines('M16_flood').filter((l) => allSafe || (l.id !== 'M16_390' && l.id !== 'M16_400'));
-  return { id: FINALE_ID, lines: [...(allSafe ? lines('M16_safe') : []), ...end, ...flood, ...(allSafe ? [] : lines('M16_flood_lost')), ...lines('M16_onigiri')] };
+  return { id: FINALE_ID, lines: [...(allSafe ? lines('M16_safe') : []), ...end] };
+}
+
+/** The flood scene's count (Tetsu's "One, two, three, four", Haru's "Four. All home") and its lost pup line (M16_410). */
+export const FLOOD_COUNT = ['M16_390', 'M16_400'] as const;
+export const FLOOD_LOST_LINE = 'M16_410';
+
+/**
+ * P3-032 (P3-003's rule): the flood scene for a run that lost a pup to the van. The shot with the count drops it and ends
+ * on Tetsu's "One bed is empty"; a lost pup is not in the scene (the cast's `pup1..4` are the line's pups by id and look).
+ * Pure: the def the cutscene edit returns.
+ */
+export function floodForRun(def: CutsceneDef, lost: readonly string[]): CutsceneDef {
+  if (lost.length === 0) return def;
+  const keep = (who: string): boolean => !lost.includes(who.toLowerCase());
+  return {
+    ...def,
+    shots: def.shots.map((s) => {
+      const lines = s.lines?.some((id) => (FLOOD_COUNT as readonly string[]).includes(id)) ? [...s.lines.filter((id) => !(FLOOD_COUNT as readonly string[]).includes(id)), FLOOD_LOST_LINE] : s.lines;
+      const actors = s.actors?.filter((a) => keep(a.who));
+      return { ...s, ...(lines ? { lines } : {}), ...(actors ? { actors } : {}) };
+    }),
+  };
 }
 
 const IN_ALLEY = [M16.alley, M16.gather, M16.drain] as const;
 const WITH_PUPS = [M16.gather, M16.drain] as const;
 const ALL = [...IN_ALLEY, M16.den, M16.home] as const;
+const ENDING = [M16.end, M16.flood] as const;
 
 /**
  * P2-116: the objectives during which each M16.json dialogue may start. The open brief and the bait warning come on the way
@@ -54,9 +78,10 @@ export const M16_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M16_retry: [...ALL],
   M16_idle: [...WITH_PUPS],
   M16_pup_lost: [...WITH_PUPS],
-  M16_onigiri: [M16.end],
-  M16_flood: [M16.end],
-  M16_flood_lost: [M16.end],
+  // P3-032: played by the flood cutscene (its shots name the lines), never by the script's queue.
+  M16_onigiri: [...ENDING],
+  M16_flood: [...ENDING],
+  M16_flood_lost: [...ENDING],
 };
 
 /**
@@ -219,15 +244,11 @@ export function createM16Script(host: MissionScriptHost): MissionScript {
       case M16.den:
         fire('beat:4', beat);
         break;
-      case M16.end: {
-        // The talk objective plays the composed finale (all four safe, or one bed empty).
+      case M16.end:
+        // The talk objective plays the composed home talk (all four safe, or without "All safe"); the flood scene follows.
         queue.clear();
-        const safe = lost.size === 0;
-        registerDialogue(composeFinale(m16Dialogue, safe));
-        host.emit(safe ? EV.flood : EV.floodLost, { home: PUP_IDS.length - lost.size });
-        host.emit(EV.onigiri);
+        registerDialogue(composeFinale(m16Dialogue, lost.size === 0));
         break;
-      }
     }
   };
 
@@ -313,7 +334,19 @@ export function createM16Script(host: MissionScriptHost): MissionScript {
     host.bus.on('world:sweep', (e) => {
       if (e.on && ready === ALLEY_ID) once(EV.van);
     }),
+    // P3-032: the flood scene brings its own sleeping pups (the cast's, in the den's east nests): the line's pups step out.
+    host.bus.on('cutscene:start', (e) => {
+      if (e.id !== FLOOD_CUTSCENE) return;
+      queue.clear();
+      for (const off of removers.splice(0)) off();
+      pupState.clear();
+      const home = PUP_IDS.length - lost.size;
+      host.emit(home === PUP_IDS.length ? EV.flood : EV.floodLost, { home });
+      host.emit(EV.onigiri);
+    }),
   ];
+  // P3-032: the flood scene of this run (a pup lost: no count, Tetsu's "One bed is empty", that pup's bed empty).
+  setCutsceneEdit(FLOOD_CUTSCENE, (def) => floodForRun(def, [...lost]));
 
   /** Lines and barks read from where Haru, the men and the pups are. */
   const stepAlley = (feet: Vec3Tuple): void => {
@@ -398,6 +431,7 @@ export function createM16Script(host: MissionScriptHost): MissionScript {
       }
     },
     dispose(): void {
+      setCutsceneEdit(FLOOD_CUTSCENE, null);
       offGiven();
       for (const off of offs) off();
       queue.clear();

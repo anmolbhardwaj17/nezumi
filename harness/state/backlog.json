@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-21T02:35:03.078Z",
+  "updated": "2026-10-21T03:11:19.735Z",
   "phases": [
     {
       "id": "P0",
@@ -1227,7 +1227,8 @@
         "From P3-015 verifier: the thief's carried capsule is a tiny red cluster at normal distance; consider a larger carried prop. Tailing grunts read small from far cameras.",
         "From P3-029 verifier: back alley ba_m16_nest_4 does not frame the gas meters; the nest 3 beer crate reads as a cabinet (tilt or label it); nests are plain flat straw rings; ba_look_tv (night rain up-angle) is borderline dark. The hook swing lands tight against AC5's back wall edge.",
         "From P3-031 verifier: den floor under the drain trench reads murky green and dim (m16_beat4_den, M16_06_checkpoint). Pups look pale under dusk and den light.",
-        "From P3-027 verifier: gadoshita counter fronts and charcoal box read as flat black slabs (gd_look_noren, gd_view_grill_smoke); right-hand deck and pillar run to pure black in gd_look_lane: a faint bounce fill. Street card past the west arch reads as a flat gradient looking west. Noren near the izakaya counter reads grey-lit."
+        "From P3-027 verifier: gadoshita counter fronts and charcoal box read as flat black slabs (gd_look_noren, gd_view_grill_smoke); right-hand deck and pillar run to pure black in gd_look_lane: a faint bounce fill. Street card past the west arch reads as a flat gradient looking west. Noren near the izakaya counter reads grey-lit.",
+        "From P3-032: the den's M01 sleeping pups have open eyes (PupGroup has no face rig; reuse CastPup's sleepy face). Optional sepia 'rain on water' memory still for M16_flood shot 3 needs a backdrop asset."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9397,6 +9398,23 @@
         "Moved to P7 (2026-10-21): not seen in 26 runs after P3-040, and region_travel now names any re-upload holder. Sweeps and gates run region_travel; if it fails there with 'uploads after dispose', bring this back as priority 1. Avoids a 20-run load test now (Anmol asked about too many shells)."
       ],
       "created": "2026-10-20T19:39:06.331Z"
+    },
+    {
+      "id": "P3-045",
+      "phase": "P3",
+      "title": "M16 dialogue queue: M16_090 never plays, M16_170 plays twice",
+      "desc": "In the M16 bot runs (P3-031, P3-032), M16_090 ('Pups, up! We are going home.', beat:2) never plays while M16_100 on the same beat does, and M16_170 plays twice. Find why the dialogue queue drops or repeats beat lines and fix it at the root (queue or trigger), not by editing the bot.",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-21T03:11:19.694Z"
     }
   ]
 }

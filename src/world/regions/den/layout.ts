@@ -244,6 +244,12 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   a_bridge_west: A(BRIDGE.x0 - 0.25, 0, BRIDGE.z, HALF_PI),
   a_bridge_east: A(BRIDGE.x1 + 0.25, 0, BRIDGE.z, HALF_PI),
   a_pups: A(1.9 + EAST, 0, -0.3, HALF_PI),
+  // P3-032 M16 flood scene (src/data/cutscenes/M16_flood.json): Haru west of Tetsu's mat (out of the first wide shot), then
+  // north of the mat, facing Tetsu on it.
+  m16_flood_haru: A(TETSU.cx - 0.6, 0, TETSU.cz - 0.85, 1.0),
+  m16_flood_side: A(TETSU.cx - 0.35, 0, TETSU.cz - 0.6, 0.73),
+  // The same spot turned round to Obaa Miso (the scene's last shot, a cut).
+  m16_flood_turn: A(TETSU.cx - 0.35, 0, TETSU.cz - 0.6, 3.99),
   // P2-066 traversal routes (ROUTES below): where each starts and ends.
   a_route_pantry: A(ROUTE_PANTRY.start[0], 0, ROUTE_PANTRY.start[1], Math.PI),
   a_route_bench: A(ROUTE_BENCH.start[0], 0, ROUTE_BENCH.start[1], Math.PI),

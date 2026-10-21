@@ -11,7 +11,11 @@ export const M16 = {
   den: 'm16_den',
   home: 'm16_home',
   end: 'm16_end',
+  flood: 'm16_flood',
 } as const;
+
+/** P3-032: the den scene after the home talk (src/data/cutscenes/M16_flood.json): Tetsu's flood story, Obaa Miso's onigiri. */
+export const FLOOD_CUTSCENE = 'M16_flood';
 
 /** Beat number (1 to 4) of an objective id: the four beats of missions.json M16 (the moved in den beat is the end talk). */
 export const BEAT_OF: Record<string, number> = {
@@ -21,6 +25,7 @@ export const BEAT_OF: Record<string, number> = {
   [M16.den]: 4,
   [M16.home]: 4,
   [M16.end]: 4,
+  [M16.flood]: 4,
 };
 
 export const ALLEY_ID = 'back_alley';

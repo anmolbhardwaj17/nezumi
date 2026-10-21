@@ -6,8 +6,11 @@ import { BACK_ALLEY_ANCHORS, PEST_LANES } from '../../world/regions/back_alley/l
 import { DEN_ANCHORS } from '../../world/regions/den/layout';
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
-import { ALL_SAFE, BEAT_OF, EV, lineTogether, M16, PEST_SPAWNS, SPRAYER_SPAWN } from '../m16/data';
-import { composeFinale, FINALE_ID } from '../m16/script';
+import floodJson from '../../data/cutscenes/M16_flood.json';
+import { RAT_VARIANTS } from '../../actors/rat/params';
+import { castOf, isCastName, parseCutscene, validateCutscene, type CutsceneDef } from '../../narrative/cutscene';
+import { ALL_SAFE, BEAT_OF, EV, FLOOD_CUTSCENE, lineTogether, M16, PEST_SPAWNS, SPRAYER_SPAWN } from '../m16/data';
+import { composeFinale, FINALE_ID, FLOOD_COUNT, FLOOD_LOST_LINE, floodForRun } from '../m16/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { PUPS_LOST } from '../runtime/retry';
@@ -35,14 +38,15 @@ describe('M16 def (P3-031)', () => {
   const m = M16_MISSION;
   const design = (missionsJson.missions as unknown as RawM16[]).find((x) => x.id === 'M16');
 
-  it('is a valid objective graph: the four beats of missions.json in order, ending with the talk in the den', () => {
+  it('is a valid objective graph: the four beats of missions.json in order, the home talk, then the den scene (P3-032)', () => {
     expect(validateObjectives(m.objectives)).toEqual([]);
-    expect(m.objectives.map((o) => o.id)).toEqual([M16.alley, M16.gather, M16.drain, M16.den, M16.home, M16.end]);
+    expect(m.objectives.map((o) => o.id)).toEqual([M16.alley, M16.gather, M16.drain, M16.den, M16.home, M16.end, M16.flood]);
     expect(design?.beats).toHaveLength(4);
     expect(design?.moved_in.beats).toHaveLength(1);
-    expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 4, 4, 4]);
+    expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 2, 3, 4, 4, 4, 4]);
     expect(m.objectives.filter((o) => o.optional)).toEqual([]);
-    expect(m.objectives.at(-1)).toMatchObject({ id: M16.end, type: 'talk', dialogue: FINALE_ID, auto: true, region: 'den' });
+    expect(m.objectives.find((o) => o.id === M16.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'den' });
+    expect(m.objectives.at(-1)).toMatchObject({ id: M16.flood, type: 'cutscene', cutscene: FLOOD_CUTSCENE, region: 'den', after: [M16.end] });
   });
 
   it('matches missions.json: title, dusk clear present, start back_alley.street_end, end den.spawn_nest, reward 40', () => {
@@ -148,16 +152,50 @@ describe('M16 dialogue file', () => {
     for (const ids of Object.values(trig)) for (const id of ids) expect(defs.has(id), id).toBe(true);
   });
 
-  it('the finale: all four safe opens with Ginko\'s medal line; a pup lost leaves out "All safe" and ends on one bed empty', () => {
+  it('the home talk: all four safe opens with Ginko\'s medal line; a pup lost leaves out "All four" and "All safe"', () => {
     const safe = composeFinale(m16Dialogue, true).lines.map((l) => l.id);
-    expect(safe[0]).toBe('M16_190');
-    expect(safe).toEqual(expect.arrayContaining(['M16_200', 'M16_210', 'M16_370', 'M16_400', 'M16_280']));
-    expect(safe).not.toContain('M16_410');
+    expect(safe).toEqual(['M16_190', 'M16_200', 'M16_210', 'M16_220']);
     const lost = composeFinale(m16Dialogue, false).lines.map((l) => l.id);
-    expect(lost).not.toContain('M16_190');
-    expect(lost).not.toContain('M16_210');
-    expect(lost).not.toContain('M16_400');
-    expect(lost).toContain('M16_410');
-    expect(lost.indexOf('M16_410')).toBeGreaterThan(lost.indexOf('M16_380'));
+    expect(lost).toEqual(['M16_200', 'M16_220']);
+  });
+});
+
+describe('M16 den scene (P3-032, src/data/cutscenes/M16_flood.json)', () => {
+  const def = parseCutscene(floodJson) as CutsceneDef;
+  const lineIds = new Set(defsFromFile(m16Dialogue).flatMap((d) => d.lines.map((l) => l.id)));
+  const shotLines = (d: CutsceneDef): string[] => d.shots.flatMap((s) => s.lines ?? []);
+
+  it('validates; every cast rat is a rat variant or one of the four pups; every line and anchor exists; the den sleepers step out', () => {
+    expect(def.id).toBe(FLOOD_CUTSCENE);
+    expect(validateCutscene(def)).toEqual([]);
+    expect(def.region).toBe('den');
+    expect(def.hide).toEqual(['pups']);
+    for (const s of def.shots) {
+      expect(s.place?.region).toBe('den');
+      for (const a of s.actors ?? []) {
+        if (a.do === 'place' && isCastName(a.who)) expect(a.who in RAT_VARIANTS || /^pup[1-4]$/.test(a.who), a.who).toBe(true);
+        if (a.anchor) expect(DEN_ANCHORS[a.anchor], a.anchor).toBeDefined();
+      }
+    }
+    for (const id of shotLines(def)) expect(lineIds.has(id), id).toBe(true);
+    expect(castOf(def).sort()).toEqual(['miso', 'pup1', 'pup2', 'pup3', 'pup4', 'tetsu']);
+  });
+
+  it('plays the whole flood story and the onigiri in order, the count once, never the lost line when all four are home', () => {
+    const order = ['M16_300', 'M16_310', 'M16_320', 'M16_330', 'M16_340', 'M16_350', 'M16_360', 'M16_370', 'M16_380', 'M16_390', 'M16_400', 'M16_280', 'M16_290'];
+    expect(shotLines(def)).toEqual(order);
+    expect(floodForRun(def, [])).toBe(def);
+  });
+
+  it('a pup lost: no count, Tetsu\'s "One bed is empty" after "Choose what?", and the lost pup is not in the nest', () => {
+    const lost = floodForRun(def, ['pup2']);
+    const ids = shotLines(lost);
+    for (const id of FLOOD_COUNT) expect(ids).not.toContain(id);
+    expect(ids.indexOf(FLOOD_LOST_LINE)).toBe(ids.indexOf('M16_380') + 1);
+    expect(ids.slice(-2)).toEqual(['M16_280', 'M16_290']);
+    expect(castOf(lost).sort()).toEqual(['miso', 'pup1', 'pup3', 'pup4', 'tetsu']);
+    expect(validateCutscene(lost)).toEqual([]);
+    // The file itself is never changed by an edit.
+    expect(castOf(def)).toContain('pup2');
   });
 });

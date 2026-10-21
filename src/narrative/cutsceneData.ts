@@ -4,6 +4,19 @@ import { parseCutscene, type CutsceneDef } from './cutscene';
 const FILES = import.meta.glob<unknown>('../data/cutscenes/*.json', { import: 'default' });
 
 const cache = new Map<string, CutsceneDef>();
+/** P3-032: per id edits applied to the parsed file on every load (a mission's run picks the lines of its outcome). */
+const edits = new Map<string, (def: CutsceneDef) => CutsceneDef>();
+
+/**
+ * P3-032: `loadCutscene(id)` returns `edit(file)` until the edit is taken off (null). M16's script swaps the flood scene's
+ * count for Tetsu's "One bed is empty" when a pup was lost. The edit runs on each load, so it reads the run's state then.
+ */
+export function setCutsceneEdit(id: string, edit: ((def: CutsceneDef) => CutsceneDef) | null): void {
+  if (edit) edits.set(id, edit);
+  else edits.delete(id);
+}
+
+const edited = (def: CutsceneDef): CutsceneDef => edits.get(def.id)?.(def) ?? def;
 
 /** Ids of every cutscene file. */
 export const cutsceneIds = (): string[] => Object.keys(FILES).map((k) => k.replace(/^.*\/([^/]+)\.json$/, '$1'));
@@ -14,13 +27,13 @@ export const hasCutscene = (id: string): boolean => `../data/cutscenes/${id}.jso
 /** Loads and parses a cutscene by id; null when there is no such file or it is not a cutscene. */
 export async function loadCutscene(id: string): Promise<CutsceneDef | null> {
   const hit = cache.get(id);
-  if (hit) return hit;
+  if (hit) return edited(hit);
   const loader = FILES[`../data/cutscenes/${id}.json`];
   if (!loader) return null;
   try {
     const def = parseCutscene(await loader());
     if (def) cache.set(id, def);
-    return def;
+    return def ? edited(def) : null;
   } catch {
     return null;
   }

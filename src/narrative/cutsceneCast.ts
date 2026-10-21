@@ -6,6 +6,10 @@ import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, VARIANT_OUTFITS, 
 import { notebookPageMount } from '../actors/human/items';
 import { HUMAN_VARIANTS, type HumanVariantId } from '../actors/human/params';
 import { createCapsuleKit, type CapsuleKit } from '../missions/m04/capsule';
+import { PupActor } from '../actors/pup/pup';
+import { RatFace } from '../actors/rat/face/faceRig';
+import { PUP_LOOKS } from '../actors/pup/pupEscort';
+import type { RatParams } from '../actors/rat';
 import type { HoldDef, HumanActDef } from './cutscene';
 
 /**
@@ -19,6 +23,8 @@ export interface CastWorld {
   /** Spawns a guard (staged at once with an act, so his brain never runs); returns the remover. */
   spawnHuman(spec: ActorSpawn): () => void;
   actHuman(id: string, act: GuardAct | null): boolean;
+  /** P3-032: hides the region's object of this name (`CutsceneDef.hide`); returns what shows it again, null when none. */
+  hideObject?(name: string): (() => void) | null;
 }
 
 /** A rat variant's outfit for the cast: the variant's own (Miso's apron, Denki's LED bead) plus Tetsu's haori and Ginko's earring. */
@@ -34,6 +40,16 @@ export function castLook(who: string): RatVariantId | null {
   return k in RAT_VARIANTS && k !== 'haru' ? (k as RatVariantId) : null;
 }
 
+/**
+ * P3-032: a cast pup (`pup1` to `pup4`): the look of that group escort pup (`PUP_LOOKS`, M16's four), drawn asleep curled up
+ * as the den's sleepers (`PupActor` with no bus: nothing wakes it). Null for any other name.
+ */
+export function castPupLook(who: string): Partial<RatParams> | null {
+  const m = /^pup([1-9])$/.exec(who.toLowerCase());
+  if (!m) return null;
+  return PUP_LOOKS[(Number(m[1]) - 1) % PUP_LOOKS.length] ?? null;
+}
+
 /** P2-181: what a cast rat holds in its front paws, and the stream it pours (see `HoldDef`). */
 interface Held {
   object: THREE.Object3D;
@@ -43,6 +59,12 @@ interface Held {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+const FWD = new THREE.Vector3();
+/** The way an object faces on the floor (yaw 0 is +z), read from its quaternion (its euler may read (PI, y, PI)). */
+const facing = (o: THREE.Object3D): number => {
+  const f = FWD.set(0, 0, 1).applyQuaternion(o.quaternion);
+  return Math.atan2(f.x, f.z);
+};
 /** The `sake_stream` geometry's length (m, along +y from its origin). */
 const STREAM_LEN = 0.04;
 
@@ -135,6 +157,37 @@ class CastRat {
   dispose(): void {
     this.object.removeFromParent();
     this.model.dispose();
+  }
+}
+
+/**
+ * P3-032: a sleeping pup of the cast: the den sleepers' `PupActor` (curled, breathing, no bus) with its eyes shut (the
+ * face rig's `sleepy` preset drawn every step: the plain actor has no face rig, so its eyes stay open).
+ */
+class CastPup {
+  readonly actor: PupActor;
+  private readonly face: RatFace;
+
+  constructor(who: string, pos: Vec3Tuple, yaw: number, look: Partial<RatParams>, seed: number) {
+    this.actor = new PupActor({ id: `cast_${who}`, pos: [pos[0], pos[1], pos[2]], yaw, look: { ...look } });
+    this.actor.object.name = `cast_${who}`;
+    this.face = new RatFace(look.id ?? 'kobu', seed);
+    this.face.setPreset('sleepy', true);
+    this.step(0);
+  }
+
+  get object(): THREE.Object3D {
+    return this.actor.object;
+  }
+
+  step(dt: number): void {
+    this.actor.update(dt);
+    this.face.update(dt);
+    this.actor.model.applyFace(this.face.solve(dt));
+  }
+
+  dispose(): void {
+    this.actor.dispose();
   }
 }
 
@@ -329,6 +382,10 @@ export const CAST_PROPS = ['thimble', 'sake_cap', 'sake_stream', 'tin_lid', 'cha
 /** The cast of the cutscene that is playing. `world` is the region the shots are in (null: nothing can be placed). */
 export class CutsceneCast {
   private readonly rats = new Map<string, CastRat>();
+  /** P3-032: sleeping pups by name (`castPupLook`). */
+  private readonly pups = new Map<string, CastPup>();
+  /** P3-032: region objects hidden while this cutscene plays (`CutsceneDef.hide`), with what shows each again. */
+  private readonly hidden = new Map<string, () => void>();
   private readonly props = new Map<string, CastProp>();
   private readonly humans = new Map<string, { archetype: HumanVariantId; remove: () => void }>();
   private readonly removers = new Map<string, () => void>();
@@ -341,15 +398,39 @@ export class CutsceneCast {
   warm(names: readonly string[]): void {
     for (const n of names) {
       const look = castLook(n);
+      const pup = look ? null : castPupLook(n);
       if (look) new RatModel(look).dispose();
+      else if (pup) new RatModel({ ...pup }).dispose();
+    }
+  }
+
+  /** P3-032: hides the region's objects of these names until `clear()` (the den's own sleeping pups in M16's flood scene). */
+  hideRegion(names: readonly string[]): void {
+    const w = this.world();
+    if (!w?.hideObject) return;
+    for (const n of names) {
+      if (this.hidden.has(n)) continue;
+      const show = w.hideObject(n);
+      if (show) this.hidden.set(n, show);
     }
   }
 
   place(who: string, pos: Vec3Tuple, yaw: number): boolean {
     const w = this.world();
-    const look = castLook(who);
-    if (!w || !look) return false;
+    if (!w) return false;
     const key = who.toLowerCase();
+    const pupLook = castPupLook(key);
+    if (pupLook) {
+      // A sleeping pup keeps its nest angle (PupActor turns back to it), so a new place makes it afresh.
+      this.removers.get(`pup:${key}`)?.();
+      this.pups.get(key)?.dispose();
+      const p = new CastPup(key, pos, yaw, pupLook, this.seed++ * 3.7);
+      this.pups.set(key, p);
+      this.removers.set(`pup:${key}`, w.addObject(p.object));
+      return true;
+    }
+    const look = castLook(who);
+    if (!look) return false;
     let r = this.rats.get(key);
     if (!r) {
       r = new CastRat(key, look, this.seed++ * 3.7);
@@ -362,7 +443,7 @@ export class CutsceneCast {
 
   pose(who: string, state: string | null, rear = false): boolean {
     const r = this.rats.get(who.toLowerCase());
-    if (!r) return false;
+    if (!r) return this.pups.has(who.toLowerCase());
     r.state = state === 'sneak' ? 'sneak' : 'idle';
     r.rear = rear;
     r.sit = state === 'sit' && !rear;
@@ -372,20 +453,28 @@ export class CutsceneCast {
 
   lookAt(who: string, p: Vec3Tuple | null): boolean {
     const r = this.rats.get(who.toLowerCase());
-    if (!r) return false;
+    if (!r) return this.pups.has(who.toLowerCase());
     r.look(p);
     return true;
   }
 
   face(who: string, preset: string | null): boolean {
     const r = this.rats.get(who.toLowerCase());
-    if (!r) return false;
+    if (!r) return this.pups.has(who.toLowerCase());
     r.anim.face.setPreset(preset && isFacePreset(preset) ? preset : 'neutral');
     return true;
   }
 
   remove(who: string): boolean {
     const key = who.toLowerCase();
+    const pup = this.pups.get(key);
+    if (pup) {
+      this.removers.get(`pup:${key}`)?.();
+      this.removers.delete(`pup:${key}`);
+      pup.dispose();
+      this.pups.delete(key);
+      return true;
+    }
     const r = this.rats.get(key);
     if (r) {
       this.removers.get(`rat:${key}`)?.();
@@ -504,6 +593,7 @@ export class CutsceneCast {
 
   step(dt: number): void {
     for (const r of this.rats.values()) r.step(dt);
+    for (const p of this.pups.values()) p.step(dt);
   }
 
   /** Everything off (the cutscene ended, or its region is going). Region objects go with the region; models are freed here. */
@@ -512,6 +602,10 @@ export class CutsceneCast {
     this.removers.clear();
     for (const r of this.rats.values()) r.dispose();
     this.rats.clear();
+    for (const p of this.pups.values()) p.dispose();
+    this.pups.clear();
+    for (const show of this.hidden.values()) show();
+    this.hidden.clear();
     for (const p of this.props.values()) p.dispose();
     this.props.clear();
     for (const h of this.humans.values()) h.remove();
@@ -522,9 +616,11 @@ export class CutsceneCast {
 
   describe(): Record<string, unknown> {
     return {
-      rats: [...this.rats.values()].map((r) => ({ who: r.who, pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(r.object.rotation.y.toFixed(3)), state: r.state, rear: r.rear })),
+      rats: [...this.rats.values()].map((r) => ({ who: r.who, pos: r.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(r.object).toFixed(3)), state: r.state, rear: r.rear })),
       props: [...this.props.entries()].map(([id, p]) => ({ id, visible: p.object.visible, pos: p.object.getWorldPosition(new THREE.Vector3()).toArray().map((n) => Number(n.toFixed(3))) })),
       humans: [...this.humans.keys()],
+      pups: [...this.pups.entries()].map(([who, p]) => ({ who, pos: p.object.position.toArray().map((n) => Number(n.toFixed(3))), yaw: Number(facing(p.object).toFixed(3)) })),
+      hidden: [...this.hidden.keys()],
     };
   }
 }

@@ -115,6 +115,8 @@ export interface CastHost {
   act(who: string, a: HumanActDef | null): boolean;
   /** P2-181: a prop in a cast rat's front paws (`item` null lets go), optionally pouring into a point. */
   hold?(who: string, h: HoldDef): boolean;
+  /** P3-032: hides the region's objects of these names until `clear()` (`CutsceneDef.hide`). */
+  hideRegion?(names: readonly string[]): void;
   step(dt: number): void;
   clear(): void;
 }
@@ -215,6 +217,8 @@ export class CutscenePlayer {
     this.log.length = 0;
     // The cast's looks are meshed now (under the screen that covers the start), never mid shot.
     this.host.cast?.warm(castOf(def));
+    // P3-032: region objects that stand in for the cast (the den's own sleepers under M16's four) step out for it.
+    if (def.hide?.length) this.host.cast?.hideRegion?.(def.hide);
     this.host.input.mute(true);
     this.host.hud(false);
     this.host.view.show(def.letterbox !== false);
