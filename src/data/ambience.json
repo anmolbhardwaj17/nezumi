@@ -123,6 +123,27 @@
         { "id": "sfx_amb_drip_echo", "min": 3.5, "max": 8, "box": [[-1.8, 1.0, -1.6], [1.8, 2.2, 1.8]], "gain": [0.3, 0.6], "radius": 6, "dur": 0.7 },
         { "id": "sfx_amb_pipe_clank_far", "min": 12, "max": 26, "box": [[-0.7, 0.3, -4.4], [0.7, 1.2, -2.8]], "gain": [0.2, 0.45], "radius": 10, "dur": 1.1 }
       ]
+    },
+    "gadoshita": {
+      "_note": "P3-027 sound pass. The lane under the tracks: a far bed (the stalls' murmur, the city past both arches), rain drumming on the steel deck overhead and pouring through the gap between the two decks (rain only), the train on its schedule (the rumble swells through the warning into the window and the stalls' bottles and lanterns rattle in it: window:train_overhead, the envelope of the same zone that masks), the grill's sizzle, the izakaya's chatter and a quieter couple at the yakitori counter, the drinks fridge, the arcade's street through the west arch. One-shots: glasses and laughter at the izakaya, a dish set down in its kitchen.",
+      "beds": [
+        { "id": "sfx_amb_under_tracks", "pos": [12.0, 1.6, 3.0], "radius": 30, "bed": true, "gain": 0.45, "note": "the lane's air: the stalls' murmur, the city past both arches" },
+        { "id": "sfx_amb_rain_on_deck", "pos": [12.0, 4.2, 3.0], "radius": 30, "bed": true, "rain": true, "gain": 0.8, "note": "rain drumming on the steel deck overhead" },
+        { "id": "sfx_amb_train_rumble", "pos": [12.0, 3.6, 3.0], "radius": 30, "bed": true, "gain": 0.85, "env": "window:train_overhead", "note": "the train overhead: builds through the warning, full in the window (P3-008)" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_grill_sizzle", "pos": [7.0, 0.9, 4.74], "radius": 4.5, "gain": 0.75, "note": "the yakitori grill: fat on the coals" },
+        { "id": "sfx_amb_gadoshita_chatter", "pos": [14.0, 1.2, 5.4], "radius": 9, "gain": 0.7, "note": "the izakaya's customers at the counter" },
+        { "id": "sfx_amb_gadoshita_chatter", "pos": [6.6, 1.2, 5.6], "radius": 5, "gain": 0.4, "low": false, "note": "a couple at the yakitori counter" },
+        { "id": "sfx_amb_fridge_hum", "pos": [16.75, 0.8, 6.38], "radius": 3, "gain": 0.4, "low": false, "note": "the izakaya's glass door drinks fridge" },
+        { "id": "sfx_amb_arcade_street_far", "pos": [-1.6, 1.2, 3.0], "radius": 7, "gain": 0.45, "low": false, "note": "the arcade's far street through the west arch" },
+        { "id": "sfx_amb_rain_on_metal", "pos": [9.5, 3.9, 3.0], "radius": 9, "rain": true, "gain": 0.55, "low": false, "note": "rain pouring through the gap between the two track decks onto the sleepers" },
+        { "id": "sfx_train_shake_rattle", "pos": [11.0, 1.2, 5.2], "radius": 12, "gain": 0.5, "low": false, "env": "window:train_overhead", "note": "the stalls' bottles, lanterns and shutters rattling while the train is over them" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_izakaya_glass_clink", "min": 14, "max": 38, "box": [[12.4, 1.1, 4.0], [15.6, 1.3, 4.3]], "gain": [0.3, 0.5], "radius": 14, "dur": 2.5 },
+        { "id": "sfx_amb_dish_clink_far", "min": 16, "max": 40, "box": [[11.0, 1.0, 6.9], [16.5, 1.0, 7.2]], "gain": [0.25, 0.45], "radius": 9, "dur": 1 }
+      ]
     }
   }
 }

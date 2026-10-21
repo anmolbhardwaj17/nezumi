@@ -25,12 +25,13 @@ try {
     { name: 'charcoal_box', feet: [5.4, 0, 3.75], yaw: 0.35, pitch: 0.16 },
     { name: 'crates', feet: [8.0, 0, 2.3], yaw: 0.35, pitch: 0.05 },
     { name: 'lantern_wire', feet: [10.25, 1.668, 4.85], yaw: P / 2, pitch: 0.02, noSmall: true },
-    { name: 'girder', feet: [6.0, 2.3, 5.2], yaw: P / 2, pitch: 0.08, noSmall: true },
+    // P3-027: the camera swung out over the lane (camYaw), so no lantern or sign hangs between it and the rat.
+    { name: 'girder', feet: [5.6, 2.3, 5.2], yaw: P / 2, pitch: 0.2, camYaw: P / 2 - 0.5, noSmall: true },
     { name: 'izakaya_counter', feet: [14.6, 0.95, 5.1], yaw: P / 2 + 0.3, pitch: 0.2 },
     { name: 'east_arch', feet: [21.6, 0, 2.6], yaw: P / 2 + 0.2, pitch: 0.12 },
   ];
   for (const v of views) {
-    const r = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch });
+    const r = D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch, ...(v.camYaw !== undefined ? { camYaw: v.camYaw } : {}) });
     if (!r) bad.push(`${v.name}: cameraPlace failed`);
     await S.waitSim(0.7);
     const ci = D.region('cameraInfo');

@@ -204,6 +204,11 @@ export interface HeatZone {
    * the zone's own footprint at its floor.
    */
   cue?: { min: Vec3Tuple; max: Vec3Tuple };
+  /**
+   * P3-027: the warm glow drawn on the zone's floor (its min y). False for a zone raised off the floor (a grill on its stand:
+   * the glow floated under the trough as a lit sheet); the shimmer over the cue still shows. Render only. Default true.
+   */
+  floorGlow?: boolean;
 }
 
 export interface HeatState {
@@ -252,6 +257,11 @@ export interface SmokeVolume {
   pos: Vec3Tuple;
   /** Ellipsoid radii along x, y, z (m). */
   radii: Vec3Tuple;
+  /**
+   * P3-027: how it is drawn (render only; the AI reads the volume the same): `opacity` scales the haze's peak opacity
+   * (default 1), `albedo` replaces the smoke's warm grey (linear hex). A region whose steam carries the plume draws it thin.
+   */
+  view?: { opacity?: number; albedo?: number };
 }
 
 /** True when the segment from `a` to `b` passes through (or starts or ends in) the ellipsoid. */

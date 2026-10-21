@@ -92,6 +92,9 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - A dark cloth or paint panel facing a close point light reads pale grey or lavender under the 'lantern' env at exposure 2.5: environment sheen, not albedo. Set material.envMapIntensity about 0.1 (the noren).
 - Hazard smoke thickness grows with the ellipsoid's radii, so a big volume draws as an opaque puff. Use narrow plumes about 0.5 x 0.75 x 0.35 m, two if needed.
 - The bake layout hash counts every spot light under root, even a hidden carrier light: adding one means a rebake. (P3-031)
+- Hazard smoke haze ignores geometry inside its ellipsoid: a volume crossing a girder or wall draws over that face as a pale box. Keep volumes clear of solids. (P3-027)
+- createNoren panels face +z. For different light on each side use two materials (FrontSide, BackSide) on one geometry, both adopted by the WindSet. Emissive multiplies the map, so a dark dye needs a pale emissive colour. (P3-027)
+- Each 1024 textured PropMat costs about 11 MB at Medium DPR 2 (map plus normal); check region('gpuTextures') before adding one. (P3-027)
 
 ## Regions, prefabs and openings
 - `disposeRegion` sweeps the scene graph after `dispose()`; free GPU resources added outside `root` yourself. Variants clamp to regions.json. Spawn anchor order: `opts.spawn`, link back, `start`, first `spawn*`. A `default` camera pose sets `manualCamera`. Bus listeners go through the `ScopedBus` from `onPhysics`. (detail: knowledge_archive.md region-basics)
@@ -178,6 +181,8 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Fight and rival chase music (P3-022): bus `fight:start`/`fight:end` and `chase:start`/`chase:end` (not AI states) drive moods fight and rival_chase; they hold 4 s after the last end. Stage with region('fight', {on, kind, id, outcome}); read `audio('state').music.combat`. The fight layer exists only after a mission's first fight; Chapter 2+ missions prefetch combat stems, Chapter 1 renders them on first use (~0.5 s).
 - A bed with `box` in ambience.json fills that box at full gain and fades over `radius` outside: use it when a roar must match a masking area. Positioned spots inside a collider are fully occluded: put them at the faces.
 - P3-043: ambience placeholder loops and one-shot takes are synthesized in a region build hook (AudioBus.prepareAmbience); a voice start only copies samples. Judge a long stem slice or piece with audio('retimePiece',{id,index}) (same work timed again), never wall ms alone.
+- An ambience one-shot id needs an oneShotSynth keyword (clink, dish, rattle, drip, bell, train) or ambienceData.test fails "no placeholder take"; sizzle and laugh have none. (P3-027)
+- audio_regions.js radiusOf takes per-region radii (BY_REGION). (P3-027)
 
 ## Verify and scripts
 - `npm run build` runs `tsc --noEmit` first: a type error under `src/` stops the build, and with output piped to /dev/null later shots use the old dist. Check for "built in". `shoot.mjs` serves `dist/` (public/ first): `--eval` is split on `;;`; `--script` runs before `--eval` and `--region`; `--no-build` serves the old dist. After `snapshot.mjs`, rebuild in .worktrees/verify before `--no-build` (P2-180). (detail: knowledge_archive.md verify-build-shoot)

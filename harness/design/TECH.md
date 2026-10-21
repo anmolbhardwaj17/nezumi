@@ -638,25 +638,25 @@ Do it all in one pass when a region is built (STYLE_BIBLE "Look and life standar
 9. **Living world:** `lightMotion` (flickers on things that really buzz, sweeps where cars or trains pass), `wind` (cloth and paper; nothing the rat climbs or balances on; add the region's exposure to `WIND_REGION_SCALE`, default 0.3), `creatures` (moths at lamps, cockroach floor zones), `clutter` (the reacting share of the scatter; mission props and items never).
 10. **Prove it:** add the region's views to `harness/look_proof/poses.json` (3 poses a view), shoot a same sitting HEAD set and the new set, check the gem at the stealth stations (a `<region>_look` scenario), run the `*check.mjs` tools for the features it uses against the caps in "GPU ms per feature, per preset", and `audio_regions` for its variants. Rubric 18 to 21 in VERIFY.md.
 
-Spot check of Chapter 1 (P2B-033) and Chapter 2's regions as their look passes land (P3-025 pachinko):
+Spot check of Chapter 1 (P2B-033) and Chapter 2's regions as their look passes land (P3-025 pachinko, P3-027 gadoshita):
 
-| Field | den | ramen_kitchen | shotengai | back_alley | pachinko |
-|---|---|---|---|---|---|
-| `reverb` | vault | kitchen | arcade | alley | arcade |
-| ambience.json entry | yes | yes | yes | yes | yes (the roar a box bed over the hall, matching its masking) |
-| bake and probe files | night | night | night, dawn | night, dusk | night |
-| `look`, `aoScale`, `bakeLook`, `exposureBoost` | yes | yes | yes | yes | yes (plus `ambientScale` 0.6, `look.tunnelFill`) |
-| grade key | `den/night/*` | `ramen_kitchen/night/*` | `shotengai/night/*`, `/dawn/*`, `/night/heavy_rain` | `back_alley/night/*`, `/night/heavy_rain`, `/dusk/*` | `pachinko/night/*` |
-| `volumes` | grate, hatch | window, fridge slot | sodium pendants, dawn roof | door lamp | the 5 hall downlights and the prize spot (smoke) |
-| `drips` / `steam` | drips | steam | both | both | steam (cigarette smoke off 3 ashtrays) |
-| `glare` | none (no lamp a rat looks into) | none | pendants, dawn roof panes | door lamp | the row ends' machine crowns |
-| `lightMotion` | candles, headlights through the grate | failing tube | neon, vending display, train band | TV, headlights across the mouth | the machine lamps (6 groups, `machine` flicker) |
-| `wind` (`WIND_REGION_SCALE`) | stall skirt, valance (0.1) | noren strips (0.12) | noren, lanterns, flyers (0.8) | laundry, flyers (1.0) | none (sealed hall) |
-| `creatures` | moths at Denki's bench lamp | cockroaches | moths at the pendants (night, dusk) | moths at the door lamp, cockroaches | moths at the propped back exit's sign |
-| `clutter` | none | yes | yes | none | yes (carpet coins, butts, receipts) |
-| `reflectionCards` | bulbs and flames lit by lights | none (practicals give theirs) | vending bodies, tobacco cup and strip | AC LEDs, the lamps (cold ones at a lower gain) | none (dry carpet) |
-| `foleySpots` | yes | yes | yes | none | yes (back exit plate, mop streaks) |
-| `soundOccluders` | the vault mass | none | none | none | none |
+| Field | den | ramen_kitchen | shotengai | back_alley | pachinko | gadoshita |
+|---|---|---|---|---|---|---|
+| `reverb` | vault | kitchen | arcade | alley | arcade | arcade |
+| ambience.json entry | yes | yes | yes | yes | yes (the roar a box bed over the hall, matching its masking) | yes (the train's rumble and the stalls' rattle on the train's window envelope, rain on the deck and through the gap) |
+| bake and probe files | night | night | night, dawn | night, dusk | night | night (rain shares it) |
+| `look`, `aoScale`, `bakeLook`, `exposureBoost` | yes | yes | yes | yes | yes (plus `ambientScale` 0.6, `look.tunnelFill`) | yes (plus `ambientScale` 0.6, a rain `weathers` layer) |
+| grade key | `den/night/*` | `ramen_kitchen/night/*` | `shotengai/night/*`, `/dawn/*`, `/night/heavy_rain` | `back_alley/night/*`, `/night/heavy_rain`, `/dusk/*` | `pachinko/night/*` | `gadoshita/night/clear`, `/night/rain` |
+| `volumes` | grate, hatch | window, fridge slot | sodium pendants, dawn roof | door lamp | the 5 hall downlights and the prize spot (smoke) | the 3 shaded bulbs, the stall bulb, the 4 girder lanterns (through the grill smoke) |
+| `drips` / `steam` | drips | steam | both | both | steam (cigarette smoke off 3 ashtrays) | both (rain through the deck gap; the grill, the charcoal box, the izakaya pot) |
+| `glare` | none (no lamp a rat looks into) | none | pendants, dawn roof panes | door lamp | the row ends' machine crowns | the shaded bulbs, the 4 low lanterns |
+| `lightMotion` | candles, headlights through the grate | failing tube | neon, vending display, train band | TV, headlights across the mouth | the machine lamps (6 groups, `machine` flicker) | the lanterns (`neon`), the train band on the floor |
+| `wind` (`WIND_REGION_SCALE`) | stall skirt, valance (0.1) | noren strips (0.12) | noren, lanterns, flyers (0.8) | laundry, flyers (1.0) | none (sealed hall) | noren, lanterns (0.5) |
+| `creatures` | moths at Denki's bench lamp | cockroaches | moths at the pendants (night, dusk) | moths at the door lamp, cockroaches | moths at the propped back exit's sign | moths at the stall bulb, the bench bulb, an izakaya lantern; cockroaches by the stalls and the east bags |
+| `clutter` | none | yes | yes | none | yes (carpet coins, butts, receipts) | yes (skewers, caps, butts, coins, scraps) |
+| `reflectionCards` | bulbs and flames lit by lights | none (practicals give theirs) | vending bodies, tobacco cup and strip | AC LEDs, the lamps (cold ones at a lower gain) | none (dry carpet) | none (dry lane; the rain's puddles are a film) |
+| `foleySpots` | yes | yes | yes | none | yes (back exit plate, mop streaks) | yes (the drain cover, the rain's puddles) |
+| `soundOccluders` | the vault mass | none | none | none | none | none |
 
 ## Conventions
 

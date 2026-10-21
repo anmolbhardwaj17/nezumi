@@ -4044,6 +4044,45 @@
       "created": "2026-10-20T13:51:48.231Z",
       "promptAt": "2026-10-21T01:04:00.682Z",
       "batch": "B-sfx-pachinko"
+    },
+    {
+      "id": "sfx_drip_deck_gap",
+      "desc": "rain water dripping through the gap between two steel railway decks onto wet asphalt below, one heavy drop and a small splash, close",
+      "prompt": null,
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gadoshita"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T01:16:36.136Z"
+    },
+    {
+      "id": "sfx_amb_rain_on_deck",
+      "desc": "rain drumming on a steel railway deck overhead, heard from the lane underneath it: muffled, low and steady, a few heavier drips, loopable",
+      "prompt": null,
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "gadoshita"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T01:16:36.177Z"
+    },
+    {
+      "id": "sfx_amb_izakaya_glass_clink",
+      "desc": "beer glasses clinking together at a small izakaya counter and a short burst of laughter from a few customers, a little far, no clear words",
+      "prompt": null,
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "gadoshita"
+      ],
+      "priority": 2,
+      "created": "2026-10-21T01:16:36.216Z"
     }
   ]
 }

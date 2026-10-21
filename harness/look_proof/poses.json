@@ -135,6 +135,30 @@
     { "id": "service_gap", "from": "b_gap", "feet": [2.5, 0, 8.0], "yaw": 1.5708, "pitch": 0.12 },
     { "id": "desk", "from": "staff_desk", "feet": [18.3, 0.72, 9.02], "yaw": 1.0708, "pitch": 0.22 }
    ]
+  },
+  {
+   "id": "gadoshita",
+   "_note": "P3-027: under the tracks at night, clear (M19): east down the lane from the west arch (the stalls, the lanterns, the deck's underside), the yakitori grill and its smoke, the izakaya's noren over the counter. After pachinko so no other view's slot moved.",
+   "region": "gadoshita",
+   "sheet": "gadoshita",
+   "variant": { "time": "night", "weather": "clear" },
+   "poses": [
+    { "id": "lane", "from": "west_arch", "feet": [1.2, 0, 3.0], "yaw": 1.5708, "pitch": -0.08 },
+    { "id": "grill", "from": "yakitori_grill", "feet": [6.3, 0, 3.4], "yaw": 0.3, "pitch": -0.02 },
+    { "id": "noren", "from": "izakaya_counter", "feet": [12.4, 0, 3.3], "yaw": 0.55, "pitch": -0.05 }
+   ]
+  },
+  {
+   "id": "gadoshita_rain",
+   "_note": "P3-027: under the tracks at night in rain (M12, M17): the drips through the gap between the track decks into their puddles, the drunk bench under its bulb, the dark east end. Last in the list.",
+   "region": "gadoshita",
+   "sheet": "gadoshita",
+   "variant": { "time": "night", "weather": "rain" },
+   "poses": [
+    { "id": "gap", "from": "beer_crates", "feet": [8.2, 0, 2.3], "yaw": 1.22, "pitch": 0.04 },
+    { "id": "bench", "from": "drunk_bench", "feet": [5.2, 0, 2.0], "yaw": 2.6916, "pitch": 0.0 },
+    { "id": "east", "from": "east_arch", "feet": [18.0, 0, 2.6], "yaw": 1.7208, "pitch": 0.1 }
+   ]
   }
  ],
  "perf": {
@@ -150,7 +174,8 @@
    { "id": "ramen_kitchen", "region": "ramen_kitchen", "variant": { "time": "night", "weather": "rain" }, "feet": [-1.2, 0, 0.85], "yaw": 3.1416, "pitch": 0.3 },
    { "id": "shotengai_west", "region": "shotengai", "variant": { "time": "night", "weather": "rain" }, "feet": [3.2, 0, -0.9], "yaw": 1.75, "pitch": 0.2 },
    { "id": "back_alley", "region": "back_alley", "variant": { "time": "night", "weather": "heavy_rain" }, "feet": [1.55, 0.7, -1.3], "yaw": 1.35, "pitch": 0.15 },
-   { "id": "pachinko", "region": "pachinko", "variant": { "time": "night", "weather": "clear" }, "feet": [1.3, 0, 6.0], "yaw": 1.5708, "pitch": 0.1 }
+   { "id": "pachinko", "region": "pachinko", "variant": { "time": "night", "weather": "clear" }, "feet": [1.3, 0, 6.0], "yaw": 1.5708, "pitch": 0.1 },
+   { "id": "gadoshita", "region": "gadoshita", "variant": { "time": "night", "weather": "rain" }, "feet": [1.2, 0, 3.0], "yaw": 1.5708, "pitch": 0.04 }
   ]
  }
 }

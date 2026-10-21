@@ -123,7 +123,9 @@ export const CHARCOAL_BOX = { x0: 5.5, x1: 5.95, z0: 4.55, z1: 4.85, h: 0.27 } a
 export const SMOKE = [
   // The plume over the coals, and where it drifts east under the girder over the stair top and the wire's start.
   { id: 'yakitori_smoke', pos: [7.1, 1.4, 4.75] as Vec3Tuple, radii: [0.5, 0.72, 0.32] as Vec3Tuple },
-  { id: 'yakitori_smoke_drift', pos: [8.4, 1.85, 4.95] as Vec3Tuple, radii: [0.62, 0.42, 0.36] as Vec3Tuple },
+  // P3-027: kept under the steel girder (its top at 1.99 m, its back at z 5.15): a haze crossing the girder drew over its face
+  // as a pale box (the haze has no depth to stop at).
+  { id: 'yakitori_smoke_drift', pos: [8.4, 1.72, 4.88] as Vec3Tuple, radii: [0.62, 0.27, 0.27] as Vec3Tuple },
 ] as const;
 
 // ---- The drunk bench -------------------------------------------------------------------------------------------------------

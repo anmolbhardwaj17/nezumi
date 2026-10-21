@@ -9,6 +9,19 @@ import type { ActorSpawn } from '../../../actors/ai/spawn';
 import type { Practical } from '../../../render/materials';
 import type { RegionLook, ResolvedLook } from '../../../render/look';
 import { lightMotionFor, quadCard } from '../../../render/lightMotion';
+import type { BakeLookTweak } from '../../../render/bake';
+import { addBakeFill, type BakeFill } from '../../../render/bakeData';
+import type { LightVolume } from '../../../render/volumes';
+import type { GlareSource } from '../../../render/glare';
+import type { DripEmitter } from '../../../render/drips';
+import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
+import { instanceSwayer, WindSet } from '../../../render/wind';
+import { practicalLevel } from '../../../render/materials';
+import type { FoleySpot } from '../../../audio/foley';
+import type { SteamEmitter } from '../../prefabs/steam';
+import { createNoren } from '../../prefabs/noren';
+import { splitClutter } from '../../clutter/clutter';
+import { ClutterSet } from '../../clutter/clutterSet';
 import { trainZone } from '../../../systems/noiseWindows';
 import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
@@ -78,32 +91,77 @@ import {
  */
 const ID = 'gadoshita';
 
-/** Readable light numbers (render only, except the lights' candela, which the light gem reads). */
+/**
+ * P3-027 look numbers (render only: none reaches the light gem, except `ambient`, see below). Rebake after changing `bake`
+ * or a fill (`node harness/bin/bakelight.mjs gadoshita --time night`).
+ */
 export const GADOSHITA_LOOK = {
-  exposureBoost: 2.5,
-  look: { envScale: 0.8, fogColor: 0x1a1418, fogScale: 1.2, vignette: 0.34, fillReach: 2.4 } satisfies RegionLook,
+  /**
+   * The lane's ambient (hemisphere) light over an indoor room's (`BuiltRegion.ambientScale`). The gem reads it: the lane is lit
+   * by its bulbs, lanterns and stalls, so the shuttered recesses, under the bench, the stools and the counters and the dark
+   * stretch between the bench lamp and the east bulb read under 0.15 and the lanes under the bulbs over 0.35 (scenario
+   * gadoshita_look). Set with the lamps, never in a look pass.
+   */
+  ambient: 0.6,
+  exposureBoost: 1.75,
+  aoScale: 1.4,
+  look: {
+    envScale: 0.8,
+    fogColor: 0x1a1418,
+    fogScale: 1.2,
+    vignette: 0.34,
+    fillReach: 2.4,
+    // Rain: the lane is under the deck (dry), but a damp cold haze comes in at both arches and through the deck gap.
+    weathers: { rain: { fogColor: 0x1c1a20, fogScale: 1.45 } },
+  } satisfies RegionLook,
+  bake: { bounceGain: 52, bouncePow: 1.8, aoPow: 2.2 } satisfies BakeLookTweak,
   brick: 0xe0c0b0,
   brickBack: 0xa08478,
   asphalt: 0xd0ccc4,
   steel: 0x8a8c90,
-  deck: 0x6a6a6e,
+  deck: 0x8a8a8e,
   counter: 0xd8c0a0,
   shutterTints: [0x8a9a8c, 0xa08a70, 0x7a8698] as const,
   lanternGlow: 1.15,
+  /** The noren: indigo cotton with a white band over the hem, lit from the kitchen behind (emissive through the dye). */
+  noren: { indigo: 0x2a4086, band: 0xbcb4a4, glow: 0xffe8d0, glowIntensity: 0.42 },
 } as const;
 
-/** Light colours and strengths (cd). The gem reads these. */
+/**
+ * P3-027 light shafts (render only, `src/render/volumes.ts`): the bulbs' and the lanterns' light caught in the grill smoke and
+ * the damp air under the deck. Strength is display light per metre (a 2.5 m cone takes about 0.07).
+ */
+export const GADOSHITA_VOLUMES = {
+  /** Under each shaded bulb hanging from the south girder (west, bench, east), down to the asphalt. */
+  bulb: { shape: 'cone', dir: [0, -1, 0], length: 2.62, radius: [0.1, 1.05], color: 0xffc078, strength: 0.09, fade: [0.04, 0.08], noise: { scale: 1.3, scroll: [0.02, 0.03, 0.01], amount: 0.5 }, moteBand: [0.55, 0.95], motes: 0.5 },
+  /** Out of the open bottom of a red lantern, down through the grill smoke. */
+  lantern: { shape: 'cone', dir: [0, -1, 0], length: 1.9, radius: [0.07, 0.6], color: 0xff6a3a, strength: 0.1, fade: [0.03, 0.12], noise: { scale: 1.6, scroll: [0.01, 0.05, 0.0], amount: 0.6 }, moteBand: [0.3, 0.9], motes: 0.25, moteGain: 0.7 },
+  /** The yakitori stall's bare bulb down onto its counter and the grill. */
+  stall: { shape: 'cone', dir: [0, -1, 0], length: 1.05, radius: [0.06, 0.55], color: 0xffc890, strength: 0.08, fade: [0.05, 0.12], noise: { scale: 1.8, scroll: [0.02, 0.06, 0.0], amount: 0.55 }, motes: 0.25 },
+} as const satisfies Record<string, Omit<LightVolume, 'id' | 'from'>>;
+
+/**
+ * P3-027 glare (render only, `src/render/glare.ts`): the shaded bulbs over the lane's south side (strongest from under the shade)
+ * and the low red lanterns a rat height camera looks into (the paper glows all round: soft and small). At most 2 (Medium) or
+ * 3 (High) at once.
+ */
+export const GADOSHITA_GLARE = {
+  bulb: { kind: 'point', color: 0xffc078, strength: 0.6, axis: [0, -1, 0], spread: [0.55, -0.15], side: 0.3, clear: 0.35, size: 0.05 },
+  lantern: { kind: 'point', color: 0xff6a3a, strength: 0.32, clear: 0.28, size: 0.12, near: 2.6 },
+} as const satisfies { bulb: Omit<GlareSource, 'id' | 'at'>; lantern: Omit<GlareSource, 'id' | 'at'> };
+
+/** Light colours and strengths (cd). The gem reads these (P3-027: set for the stealth stations, scenario gadoshita_look). */
 const LIGHTS = {
-  street: { color: 0xffb060, cd: 9, dist: 7 },
-  west: { color: 0xffb468, cd: 5, dist: 4.8 },
-  yakitori: { color: 0xffc888, cd: 7, dist: 4.6 },
-  grill: { color: 0xff7a30, cd: 1.6, dist: 2.0 },
-  lanterns: { color: 0xff6a40, cd: 3, dist: 3.4 },
-  izakayaW: { color: 0xffcf98, cd: 8, dist: 5 },
-  izakayaE: { color: 0xffcf98, cd: 7, dist: 5 },
-  bench: { color: 0xffa860, cd: 6, dist: 4.8 },
-  east: { color: 0xc8d0e0, cd: 8, dist: 5.5 },
-  shutter: { color: 0xd8dce8, cd: 7, dist: 4.6 },
+  street: { color: 0xffb060, cd: 24, dist: 7 },
+  west: { color: 0xffb468, cd: 14, dist: 4.8 },
+  yakitori: { color: 0xffc888, cd: 14, dist: 4.6 },
+  grill: { color: 0xff7a30, cd: 2.5, dist: 2.0 },
+  lanterns: { color: 0xff6a40, cd: 4, dist: 3.4 },
+  izakayaW: { color: 0xffcf98, cd: 16, dist: 5 },
+  izakayaE: { color: 0xffcf98, cd: 14, dist: 5 },
+  bench: { color: 0xffa860, cd: 20, dist: 4.8 },
+  east: { color: 0xc8d0e0, cd: 18, dist: 5.5 },
+  shutter: { color: 0xd8dce8, cd: 12, dist: 4.6 },
 } as const;
 
 /** A segmental arch outline (x right, y up from the sill), closed. */
@@ -152,10 +210,43 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const counterMat = kit.surface({ texture: 'tex_wood_counter_izakaya', tint: LK.counter, wet: false });
   const crateMat = kit.surface({ texture: 'tex_plastic_crate', tint: 0xffffff, wet: false });
   const shutterMats = LK.shutterTints.map((t) => kit.surface({ texture: 'tex_shutter_painted', tint: t, wet: false }));
-  // The noren's indigo cloth: no environment sheen (a dark cloth back lit by the kitchen read as a pale sheet with it).
-  const norenMat = kit.surface({ color: 0x141e48, roughness: 1, wet: false });
-  const norenHem = kit.surface({ color: 0xb8b0a0, roughness: 1, wet: false });
-  for (const m of [norenMat, norenHem]) m.envMapIntensity = 0.1;
+  // P3-027: the region's wind (a lane open at both arches under the deck; a passing train pushes air down it): the noren,
+  // the lanterns.
+  const wind = new WindSet(ID, variant.weather);
+  // The noren's indigo cotton with a white band over the hem (a small picture spread over the panels), folds in vertex
+  // colours, the kitchen's light through the dye; no environment sheen (a dark cloth back lit by the kitchen read as a pale
+  // sheet with it).
+  const norenTex = (() => {
+    const w = 4;
+    const h = 32;
+    const data = new Uint8Array(w * h * 4);
+    const ind = new THREE.Color(LK.noren.indigo);
+    const band = new THREE.Color(LK.noren.band);
+    for (let y = 0; y < h; y++) {
+      // Rows bottom up: the hem's dark edge, the white band, the indigo above.
+      const c = y >= 3 && y < 6 ? band : ind;
+      const k = y < 1 ? 0.7 : 1;
+      for (let x = 0; x < w; x++) data.set([Math.round(c.r * 255 * k), Math.round(c.g * 255 * k), Math.round(c.b * 255 * k), 255], (y * w + x) * 4);
+    }
+    const t = new THREE.DataTexture(data, w, h);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  })();
+  disposers.push(() => norenTex.dispose());
+  // Two faces: the kitchen side (the panels' front faces, +z) is lit by the kitchen's lamps and, from the counter, the
+  // follow fill (at full albedo it read as a lit violet sheet: half its colour under the map); the lane side (their back
+  // faces) shows the kitchen's light through the dye (emissive). One material each (one draw each), the same swaying
+  // geometry.
+  const norenMat = new THREE.MeshStandardMaterial({ map: norenTex, color: 0x6a6a6a, vertexColors: true, roughness: 0.95, side: THREE.FrontSide });
+  norenMat.name = 'gd_noren';
+  const norenBack = new THREE.MeshStandardMaterial({ map: norenTex, vertexColors: true, roughness: 0.95, side: THREE.BackSide, emissive: LK.noren.glow, emissiveMap: norenTex, emissiveIntensity: LK.noren.glowIntensity });
+  norenBack.name = 'gd_noren_lane';
+  for (const m of [norenMat, norenBack]) {
+    m.envMapIntensity = 0.1;
+    matsOwn.push(m);
+  }
   const lanternMat = kit.surface({ texture: 'tex_paper_lantern', tint: 0xffffff, emissive: 0xff5a2a, emissiveIntensity: LK.lanternGlow, wet: false });
   lanternMat.emissiveMap = lanternMat.map;
   practicals.push({ material: lanternMat, emissiveBase: LK.lanternGlow, minOn: 0.2 });
@@ -295,7 +386,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     m.userData['reflectCard'] = false;
     col([-1.2, 0, ez0], [-1.0, 2.0, ez1], 'west_stop');
     // The passage's floor out there reads a little wet (a darker strip).
-    pbox('oily', 0x3a3a3c, [-2.4, 0.001, ez0 + 0.2], [-0.6, 0.004, ez1 - 0.2]);
+    // (P3-027: glossy plastic, not the oily concrete texture: the medium preset's texture memory is tight here.)
+    pbox('plastic', 0x2a2a2c, [-2.4, 0.001, ez0 + 0.2], [-0.6, 0.004, ez1 - 0.2]);
   }
 
   await ctx.slice?.();
@@ -354,7 +446,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('enamel', 0x5a5e64, [C.x - 0.05, 3.0, C.z - 0.08], [C.x + 0.03, 3.25, C.z + 0.08]);
     pbox('enamel', 0x5a5e64, [C.x - 0.05, 0, C.z - 0.06], [C.x + 0.03, 0.12, C.z + 0.06]);
     // A yellow and black warning band on the pillar at eye height (no text).
-    pbox('paint', 0xd8b020, [P1x() - PILLAR.half - 0.003, 1.45, PILLAR.z - PILLAR.half - 0.003], [P1x() + PILLAR.half + 0.003, 1.55, PILLAR.z + PILLAR.half + 0.003]);
+    pbox('paint', 0xa88818, [P1x() - PILLAR.half - 0.003, 1.45, PILLAR.z - PILLAR.half - 0.003], [P1x() + PILLAR.half + 0.003, 1.55, PILLAR.z + PILLAR.half + 0.003]);
   }
   for (const [S, tag, px] of [[SEAT_P1, 'seat_p1', PILLARS[0].x], [DECK_A, 'deck_a', PILLARS[1].x]] as const) {
     col([S.x0, S.top - S.t, S.z0], [S.x1, S.top, S.z1], tag, 'metal');
@@ -402,6 +494,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('steel', 0x2a2a2c, [G.x0 - 0.01, G.top - 0.02, G.z1 - 0.012], [G.x1 + 0.01, G.top, G.z1 + 0.01]);
     for (const [x, z] of [[G.x0 + 0.03, G.z0 + 0.03], [G.x1 - 0.03, G.z0 + 0.03], [G.x0 + 0.03, G.z1 - 0.03], [G.x1 - 0.03, G.z1 - 0.03]] as const) pcyl('steel', 0x2a2a2c, [x, 0, z], [x, G.legs, z], 0.012, 6);
     pbox('glow', 0xff5a1a, [G.x0 + 0.02, G.top - 0.05, G.z0 + 0.02], [G.x1 - 0.02, G.top - 0.035, G.z1 - 0.02]);
+    // P3-027: the draught vents along the trough's front, the coals glowing through them (a rat sees the grill is lit).
+    for (let k = 0; k < 7; k++) pbox('glow', 0xc8401a, [G.x0 + 0.09 + k * 0.155, G.legs + 0.05, G.z0 - 0.003], [G.x0 + 0.15 + k * 0.155, G.legs + 0.075, G.z0 + 0.001]);
     for (let x = G.x0 + 0.04; x < G.x1 - 0.02; x += 0.04) pcyl('metal', 0x5a5a5c, [x, G.top - 0.004, G.z0 + 0.01], [x, G.top - 0.004, G.z1 - 0.01], 0.0022, 5);
     for (let i = 0; i < 9; i++) {
       const x = G.x0 + 0.12 + i * 0.12;
@@ -416,7 +510,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('rust', 0x8a6a50, [B.x0, 0, B.z0], [B.x0 + 0.012, B.h, B.z1]);
     pbox('rust', 0x8a6a50, [B.x1 - 0.012, 0, B.z0], [B.x1, B.h, B.z1]);
     pbox('glow', 0xff6a2a, [B.x0 + 0.012, B.h - 0.06, B.z0 + 0.012], [B.x1 - 0.012, B.h - 0.03, B.z1 - 0.012]);
-    for (let i = 0; i < 10; i++) pb.box('soot', 0x1a1612, [0.04, 0.025, 0.03], { at: [B.x0 + 0.05 + (i % 5) * 0.08, B.h - 0.02, B.z0 + 0.08 + Math.floor(i / 5) * 0.13], rot: [i * 0.7, i * 1.3, 0] });
+    for (let i = 0; i < 10; i++) pb.box('paint', 0x1a1612, [0.04, 0.025, 0.03], { at: [B.x0 + 0.05 + (i % 5) * 0.08, B.h - 0.02, B.z0 + 0.08 + Math.floor(i / 5) * 0.13], rot: [i * 0.7, i * 1.3, 0] });
     // Inside the arch: the back shelf with sake bottles and jars, a small fridge, a menu board.
     const ax = archX(1);
     pbox('wood', 0x6a5040, [ax - 1.6, 0, GD.z1 + 1.0], [ax + 1.6, 0.9, GD.z1 + 1.38]);
@@ -453,7 +547,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         tbox([x0 + 0.004 + o, y0, c.z0 + 0.004], [x0 + CRATE.w - 0.004 + o, y0 + CRATE.h - 0.004, c.z1 - 0.004], crateMat, 'crate', null);
       }
     // The flattened carton on each column's top (the customers' seat pad).
-    pb.box('cardboard', 0xd8c8a8, [STAIR.x1 - STAIR.x0 - 0.04, CRATE.pad, CRATE.d - 0.05], { at: [(STAIR.x0 + STAIR.x1) / 2 + ((k % 2) - 0.5) * 0.02, c.top - CRATE.pad / 2, (c.z0 + c.z1) / 2], rot: [0, (k - 2) * 0.04, 0] });
+    pb.box('paper', 0x8a7a5c, [STAIR.x1 - STAIR.x0 - 0.04, CRATE.pad, CRATE.d - 0.05], { at: [(STAIR.x0 + STAIR.x1) / 2 + ((k % 2) - 0.5) * 0.02, c.top - CRATE.pad / 2, (c.z0 + c.z1) / 2], rot: [0, (k - 2) * 0.04, 0] });
   }
 
   // ---- The lantern wire (a rope, cloth): drawn as tube segments with its collider, red lanterns hanging under it.
@@ -488,15 +582,26 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       pbox('wood', 0x4a3020, [px - 0.03, 0, ROD.postZ - 0.03], [px + 0.03, ROD.y - ROD.r - 0.002, ROD.postZ + 0.03]);
       pbox('wood', 0x4a3020, [px - 0.025, ROD.y - ROD.r - 0.04, ROD.postZ], [px + 0.025, ROD.y - ROD.r - 0.002, ROD.z + 0.02]);
     }
-    pcyl('bamboo', 0xc8b080, [ROD.x0, ROD.y, ROD.z], [ROD.x1, ROD.y, ROD.z], ROD.r, 10);
+    pcyl('wood', 0xd8c090, [ROD.x0, ROD.y, ROD.z], [ROD.x1, ROD.y, ROD.z], ROD.r, 10);
     cylCol([ROD.x0, ROD.y, ROD.z], [ROD.x1, ROD.y, ROD.z], ROD.r, 'noren_rod', 'wood');
-    for (let i = 0; i < 9; i++) pb.torus('bamboo', 0xa89060, ROD.r + 0.001, 0.0025, { at: [ROD.x0 + 0.2 + i * 0.42, ROD.y, ROD.z], rot: [0, HALF_PI, 0] }, 5, 12);
-    // The noren: four indigo panels hanging from the rod with a white band at the hem (cloth, no collider).
-    for (let i = 0; i < 4; i++) {
-      const x0 = 12.08 + i * 0.74;
-      tbox([x0, ROD.y - ROD.r - ROD.noren, ROD.z - 0.004], [x0 + 0.7, ROD.y - ROD.r - 0.004, ROD.z + 0.004], norenMat, 'noren', null);
-      tbox([x0, ROD.y - ROD.r - ROD.noren + 0.03, ROD.z - 0.005], [x0 + 0.7, ROD.y - ROD.r - ROD.noren + 0.06, ROD.z + 0.005], norenHem, 'noren_hem', null);
-      for (let k = 0; k < 3; k++) pb.torus('cloth', 0x1c2440, ROD.r + 0.004, 0.004, { at: [x0 + 0.08 + k * 0.27, ROD.y, ROD.z], rot: [0, HALF_PI, 0] }, 4, 10);
+    for (let i = 0; i < 9; i++) pb.torus('wood', 0xb89a68, ROD.r + 0.001, 0.0025, { at: [ROD.x0 + 0.2 + i * 0.42, ROD.y, ROD.z], rot: [0, HALF_PI, 0] }, 5, 12);
+    // The noren (P3-027): four split indigo panels with soft folds hanging from the rod (cloth, no collider), one mesh that
+    // sways in the region's wind, and the cloth loops round the rod.
+    {
+      const width = 4 * 0.7 + 3 * 0.04;
+      const n = createNoren(width, ROD.noren, norenMat, { panels: 4, gap: 0.04, fold: 0.018, seed: 7, stiffness: 0.6 });
+      n.group.position.set(12.08 + width / 2, ROD.y - ROD.r + 0.004, ROD.z);
+      n.group.name = 'gd_noren';
+      root.add(n.group);
+      wind.adoptMesh(n.mesh, n.pieces);
+      const back = new THREE.Mesh(n.mesh.geometry, norenBack);
+      back.name = 'noren_cloth_lane';
+      back.castShadow = false;
+      back.receiveShadow = true;
+      n.group.add(back);
+      wind.adoptMesh(back, n.pieces);
+      disposers.push(() => n.dispose());
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) pb.torus('cloth', 0x1c2440, ROD.r + 0.004, 0.004, { at: [12.08 + i * 0.74 + 0.08 + k * 0.27, ROD.y, ROD.z], rot: [0, HALF_PI, 0] }, 4, 10);
     }
     // The kitchen: a back counter in each arch, shelves of bottles, a hot plate with a pot, a fridge.
     for (const ai of [2, 3]) {
@@ -505,7 +610,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       for (const y of [1.35, 1.75]) pbox('wood', 0x5a4434, [ax - 1.5, y, GD.z1 + 1.12], [ax + 1.5, y + 0.025, GD.z1 + 1.38]);
       for (let i = 0; i < 11; i++) {
         const x = ax - 1.3 + i * 0.26;
-        for (const y of [1.375, 1.775]) pb.cyl('glass', (i * 13 + ai * 5 + (y > 1.5 ? 3 : 0)) % 4 === 0 ? 0xd8d0c0 : 0x3a2a12, 0.04, 0.04, 0.28, { at: [x, y + 0.14, GD.z1 + 1.25] }, 8);
+        for (const y of [1.375, 1.775]) pb.cyl('glass', (i * 13 + ai * 5 + (y > 1.5 ? 3 : 0)) % 4 === 0 ? 0x8a8274 : 0x3a2a12, 0.04, 0.04, 0.28, { at: [x, y + 0.14, GD.z1 + 1.25] }, 8);
       }
       pb.cyl('steel', 0xb8bcc0, 0.16, 0.15, 0.2, { at: [ax - 0.6, 1.0, GD.z1 + 1.15] }, 14);
     }
@@ -515,7 +620,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       const fx1 = GD.x1 - 6.9;
       const fz0 = GD.z1 + 0.4;
       pbox('steel', 0x9a9ea4, [fx0, 0, fz0], [fx1, 1.6, GD.z1 + 0.95]);
-      pbox('glow', 0x6a7a80, [fx0 + 0.06, 0.25, fz0 - 0.004], [fx1 - 0.06, 1.5, fz0 + 0.002]);
+      pbox('glow', 0x1e282e, [fx0 + 0.06, 0.25, fz0 - 0.004], [fx1 - 0.06, 1.5, fz0 + 0.002]);
       for (const y of [0.55, 0.85, 1.15]) pbox('metal', 0x5a5e64, [fx0 + 0.07, y, fz0 - 0.008], [fx1 - 0.07, y + 0.012, fz0 - 0.002]);
       for (let i = 0; i < 5; i++) for (const y of [0.56, 0.86, 1.16]) pb.cyl('glass', i % 2 ? 0x3a5a2a : 0x6a3a1a, 0.028, 0.028, 0.2, { at: [fx0 + 0.15 + i * 0.1, y + 0.11, fz0 + 0.12] }, 8);
       pbox('metal', 0x3a3a3c, [fx1 - 0.1, 0.7, fz0 - 0.03], [fx1 - 0.08, 1.2, fz0 - 0.005]);
@@ -563,6 +668,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     bodies.castShadow = false;
     bodies.userData['reflectCard'] = false;
     root.add(bodies, caps);
+    // P3-027: each lantern swings from its top (where its cord ties on) in the draught down the lane (+x) and a little across
+    // it, out of step (paper on a light frame: stiffer than cloth). Not the cord's own lantern: the swing cord hangs from it.
+    wind.addSwayer(
+      instanceSwayer(
+        'gd_lanterns',
+        'lantern',
+        lanterns.flatMap((l, i) => (i === 0 ? [] : [{ instances: [[bodies, i], [caps, i * 2], [caps, i * 2 + 1]] as Array<[THREE.InstancedMesh, number]>, hinge: [l.x, l.y + LH * l.s, l.z] as V3, hem: [l.x, l.y, l.z] as V3, axis: [0.75 + 0.15 * Math.sin(i * 2.3), 0, 0] as V3, side: [0, 0, 0.25] as V3, phase: 0.6 + i * 2.1 }])),
+      ),
+    );
   }
 
   await ctx.slice?.();
@@ -617,7 +731,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   sm('can_crushed', 5.2, 0, 1.4, 0.7);
   sm('can_drink', 7.6, 0, 0.75, 1.2);
   sm('pull_tab', 6.7, 0, 1.15, 0.4);
-  sm('matchbox', 4.6, 0, 3.0, 0.9);
+  sm('bottle_cap', 4.6, 0, 3.0, 0.9, 0xe8e0d0);
   sm('lighter', 12.6, 0, 3.8, 0.2, 0xc02a2a);
   sm('rubber_band', 9.9, 0, 2.6, 0.5);
   sm('chopsticks', 13.9, 0, 4.0, 2.2);
@@ -627,19 +741,30 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // On the counters (the izakaya's front strip only: route B walks the middle, route A drops onto the east end).
   sm('bottle_beer', 12.5, COUNTER.top, 4.76, 0.2);
   sm('chopsticks', 12.9, COUNTER.top, 4.78, 1.4);
-  sm('bowl_ramen', 14.2, COUNTER.top, 4.82, 0.3);
+  sm('can_drink', 14.2, COUNTER.top, 4.8, 0.3);
   sm('chopsticks', 14.35, COUNTER.top, 4.74, 1.9);
   sm('cigarette_box', 14.7, COUNTER.top, 4.76, 0.5);
   sm('lighter', 14.82, COUNTER.top, 4.78, 1.1, 0x2a6ac0);
   sm('bottle_beer', 6.0, YAKI_COUNTER.top, 5.25, 0.5);
-  sm('bowl_ramen', 6.6, YAKI_COUNTER.top, 5.3, 1.0);
+  sm('bottle_beer', 6.6, YAKI_COUNTER.top, 5.3, 1.0);
   sm('chopsticks', 7.2, YAKI_COUNTER.top, 5.2, 0.4);
   // Under and round the grill and the stair: dropped skewers, ash, a cap on a crate.
   sm('chopsticks', 6.7, 0, 4.5, 1.7);
   sm('bottle_cap', 8.5, stairCol(1).top, 3.55, 0.6, 0xd8c040);
   sm('cigarette_butt', 8.3, stairCol(2).top, 3.95, 1.1);
+  // P3-027: dropped yakitori skewers (bare bamboo, a charred tip) round the grill, the stools and the bench, more butts and caps.
+  for (const [x, z, yaw] of [[6.55, 4.42, 0.3], [7.25, 4.36, 2.1], [6.1, 4.5, 1.2], [7.8, 4.25, -0.4], [5.3, 3.95, 0.9], [12.8, 4.05, 1.6], [13.9, 3.95, -0.7], [15.2, 4.1, 0.2], [6.2, 0.75, 2.6], [6.85, 0.62, 0.5], [9.3, 2.6, 1.1], [10.9, 3.6, 2.7]] as const) sm('yakitori_skewer', x, 0, z, yaw);
+  for (const [x, z] of [[6.4, 0.85], [7.1, 0.7], [5.9, 0.95], [13.3, 3.7], [8.0, 2.55]] as const) sm('cigarette_butt', x, 0, z, x * 1.9);
+  for (const [x, z, t] of [[6.75, 0.95, 0xc8281f], [14.4, 3.85, 0xe8e0d0], [12.2, 3.9, 0xd8c040]] as const) sm('bottle_cap', x, 0, z, x * 0.7, t);
+  // Reacting clutter (P2B-029): the lane floor's skewers, caps, butts, coins, scraps and bands move when the rat brushes them
+  // (the ones on the counters, the crates and the bottles stay put in the batch).
+  const onFloor = smalls.filter((p) => p.pos[1] === 0);
+  const loose = splitClutter(onFloor);
+  const clutterSet = new ClutterSet(propKit, loose.reactive, { seed: ID });
+  for (const g of clutterSet.groups.values()) root.add(g);
+  disposers.push(() => clutterSet.dispose());
   const batch = new PropBatch(propKit, { origin: [-3, -2], cell: 30 });
-  batch.placeAll([...place, ...smalls]);
+  batch.placeAll([...place, ...smalls.filter((p) => p.pos[1] !== 0), ...loose.rest]);
   const batched = batch.build();
   root.add(batched.group);
   disposers.push(() => batched.dispose());
@@ -670,7 +795,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     return p;
   };
   point([-1.4, 2.8, END_ARCH.z], LIGHTS.street, 'gd_street_lamp');
-  point([6.6, 1.88, 5.66], LIGHTS.yakitori, 'gd_yakitori_bulb');
+  const yakiBulb = point([6.6, 1.88, 5.66], LIGHTS.yakitori, 'gd_yakitori_bulb');
   point([7.0, 1.15, 4.5], LIGHTS.grill, 'gd_grill_glow');
   point([10.1, 1.2, 4.5], LIGHTS.lanterns, 'gd_lantern_glow');
   point([12.9, 2.45, 6.25], LIGHTS.izakayaW, 'gd_izakaya_w');
@@ -681,7 +806,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     [1.9, LIGHTS.west, 'gd_west_lamp', 0xffc078],
     [20.6, LIGHTS.east, 'gd_east_lamp', 0xd8e0f0],
   ];
-  for (const [x, l, name] of bulbs) point([x, 2.62, 0.75], l, name);
+  // P3-027: each shaded bulb's cone in the damp air under the deck and its glare (looking up from under the shade); the
+  // stall bulb's cone down through the grill smoke; the lanterns' (the yakitori pair, the izakaya pair, the post's) out of
+  // their open bottoms; glare on the low lanterns a rat looks into (the post's, the wire's). Render only.
+  const volumes: LightVolume[] = [];
+  const glare: GlareSource[] = [];
+  for (const [x, l, name, c] of bulbs) {
+    const light = point([x, 2.62, 0.75], l, name);
+    volumes.push({ id: `gd_cone_${name}`, ...GADOSHITA_VOLUMES.bulb, color: c, from: [x, 2.64, 0.75], light, lightBase: l.cd });
+    glare.push({ id: `gd_glare_${name}`, ...GADOSHITA_GLARE.bulb, color: c, at: [x, 2.66, 0.75], light, lightBase: l.cd });
+  }
+  volumes.push({ id: 'gd_cone_stall', ...GADOSHITA_VOLUMES.stall, from: [6.6, 1.86, 5.66], light: yakiBulb, lightBase: LIGHTS.yakitori.cd });
+  for (const l of lanterns) {
+    if (l.y > 2.9 && Math.abs(l.z - CORD.pivot[2]) > 0.01) volumes.push({ id: `gd_cone_lantern_${l.x}`, ...GADOSHITA_VOLUMES.lantern, from: [l.x, l.y - 0.005, l.z] });
+  }
+  for (const l of lanterns) if (l.y < 2.0) glare.push({ id: `gd_glare_lantern_${l.x}`, ...GADOSHITA_GLARE.lantern, at: [l.x, l.y + 0.15 * l.s, l.z] });
   point([GD.x1 - 0.3, 3.15, END_ARCH.z], LIGHTS.shutter, 'gd_shutter_lamp');
   // The bulbs those lights hang from (small glowing parts) and the bench lamp's cage.
   pb.sphere('glow', 0xb89a70, 0.03, { at: [6.6, 1.92, 5.66] }, 10);
@@ -706,6 +845,48 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     motion.addSweep({ id: 'train_band', kind: 'train', mode: 'band', geometry: geo, color: 0xd8e4ff, gain: 0.2, window: { zone: 'train_overhead' }, band, focus: (u) => [band.from + (band.to - band.from) * u, 0, 3.0], focusRadius: 1.5 });
   }
   const masking = [trainZone({ center: [GD.x1 / 2, 1.5, GD.z1 / 2], radius: 16, seed: 'gadoshita_train', shake: { pillars: PILLARS.map((p) => [p.x, 0, PILLAR.z]) } })];
+  // P3-027 (P2B-026): the red lanterns share one old circuit: their paper glow buzzes with small irregular drops and now and
+  // then drops out for a moment (the neon flicker: photosensitive safe, steady with the no flashing setting). Drawn only:
+  // the lantern glow light the gem reads stays steady.
+  let motionScale = 1;
+  motion.addFlicker({
+    id: 'gd_lanterns',
+    kind: 'neon',
+    seed: 2711,
+    apply: (sm) => {
+      lanternMat.emissiveIntensity = LK.lanternGlow * practicalLevel({ material: lanternMat, emissiveBase: LK.lanternGlow, minOn: 0.2 }, motionScale) * (0.55 + 0.45 * sm.level);
+    },
+  });
+
+  // ---- P3-027 atmosphere: the grill's smoke curling up off the coals (the steam pool, lit by the lights), the charcoal box's
+  // thin smoke, the izakaya's stock pot steaming on its hot plate. Bluish grey charcoal smoke, never a white puff.
+  const steam: SteamEmitter[] = [
+    { id: 'gd_grill_w', pos: [6.75, GRILL.top + 0.02, 4.74], count: 7, period: 4.2, rise: 0.62, drift: [0.12, 0, -0.14], spread: 0.08, size: [0.04, 0.28], opacity: 0.13, albedo: 0x9a9ca4 },
+    { id: 'gd_grill_e', pos: [7.3, GRILL.top + 0.02, 4.74], count: 7, period: 4.6, rise: 0.66, drift: [0.16, 0, -0.12], spread: 0.08, size: [0.04, 0.3], opacity: 0.13, albedo: 0x9a9ca4 },
+    { id: 'gd_charcoal', pos: [5.72, CHARCOAL_BOX.h + 0.01, 4.7], count: 4, period: 5.0, rise: 0.5, drift: [0.06, 0, -0.04], spread: 0.06, size: [0.03, 0.2], opacity: 0.1, albedo: 0x9a9ca4 },
+    { id: 'gd_izakaya_pot', pos: [archX(2) - 0.6, 1.11, GD.z1 + 1.15], count: 5, period: 4.8, rise: 0.55, drift: [0.03, 0, -0.06], spread: 0.05, size: [0.04, 0.22], opacity: 0.13, albedo: 0xc8c4bc },
+  ];
+  // ---- Rain (the deck keeps the lane dry): water drips through the gap between the two track decks onto the asphalt in a
+  // line of drops (a steady trickle in heavy rain), each landing in its puddle; the west arch's mouth gets the rain's edge.
+  const wet = variant.weather !== 'clear';
+  const gapZ = (GAP.z0 + GAP.z1) / 2;
+  const dripXs = [3.4, 9.7, 16.4, 21.3] as const;
+  const drips: DripEmitter[] = dripXs.map((x, i) => ({ id: `gd_gap_drip_${i}`, pos: [x, H - 0.02, gapZ], height: H - 0.02 - 0.004, rate: 2.4, heavy: 1.6, lanes: 3, lanesRain: 3, spread: 0.12, ring: 0.07, weather: 'wet', stream: 'heavy', sfx: 'sfx_drip_deck_gap', hear: 4 }));
+  const puddleSpots: PuddleSpot[] = [
+    ...dripXs.map((x, i): PuddleSpot => ({ x: x + 0.05, z: gapZ + 0.05, rx: 0.42, rz: 0.26, seed: 2.3 + i * 1.7, yaw: 0.3 * (i - 1.5) })),
+    { x: 0.35, z: END_ARCH.z - 0.4, rx: 0.5, rz: 0.3, seed: 9.4, yaw: 0.4 },
+    { x: 0.6, z: END_ARCH.z + 0.6, rx: 0.32, rz: 0.2, seed: 5.2 },
+  ];
+  if (wet) {
+    const set = createPuddleSet({ ...ctx.quality, planarPuddles: false }, puddleSpots, { y: 0.003, opacity: 0.6, reflectTint: 0xc0b8b0, tint: 0x3a3c42 });
+    set.name = 'gd_puddles';
+    root.add(set);
+    geosOwn.push(set.geometry);
+    const r = set as THREE.Mesh & { dispose?: () => void };
+    if (typeof r.dispose === 'function') disposers.push(() => r.dispose?.());
+  }
+  // ---- Foley only floor patches: the drain cover rings, the rain's puddles splash.
+  const foleySpots: FoleySpot[] = [{ x: 10.2, z: 2.2, rx: 0.25, rz: 0.25, surface: 'metal' }, ...(wet ? puddleSpots.map((p): FoleySpot => ({ x: p.x, z: p.z, rx: p.rx * 0.85, rz: p.rz * 0.85, yaw: p.yaw ?? 0, surface: 'water' })) : [])];
 
   // ---- Hazards: the grill and the charcoal box are heat zones; the grill smokes.
   const heatZones: HeatZone[] = [
@@ -714,6 +895,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       min: [GRILL.x0 - 0.1, GRILL.legs, GRILL.z0 - 0.12],
       max: [GRILL.x1 + 0.1, GRILL.top + 0.42, GRILL.z1 + 0.12],
       cue: { min: [GRILL.x0 + 0.03, GRILL.top, GRILL.z0 + 0.03], max: [GRILL.x1 - 0.03, GRILL.top + 0.02, GRILL.z1 - 0.03] },
+      // P3-027: raised on its stand: no floor glow (it floated under the trough as a lit sheet); the coals and the shimmer show it.
+      floorGlow: false,
     },
     {
       id: 'charcoal_box_heat',
@@ -722,7 +905,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       cue: { min: [CHARCOAL_BOX.x0 + 0.02, CHARCOAL_BOX.h - 0.03, CHARCOAL_BOX.z0 + 0.02], max: [CHARCOAL_BOX.x1 - 0.02, CHARCOAL_BOX.h, CHARCOAL_BOX.z1 - 0.02] },
     },
   ];
-  const smokeVolumes: SmokeVolume[] = SMOKE.map((s) => ({ id: s.id, pos: [...s.pos], radii: [...s.radii] }));
+  // P3-027: the smoke cover drawn thin and charcoal grey (the steam's wisps carry the plume); the AI reads it the same.
+  const smokeVolumes: SmokeVolume[] = SMOKE.map((s) => ({ id: s.id, pos: [...s.pos], radii: [...s.radii], view: { opacity: 0.3, albedo: 0x8a8e98 } }));
 
   // ---- The two salarymen on the drunk bench: ambient humans (no perception, no barks), seated.
   const actors: ActorSpawn[] = BENCH_SEATS.map((s, i) => ({
@@ -733,17 +917,52 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     seat: { at: s.id, seat: BENCH.seat, counter: 0.62, footZ: 0.34, handZ: 0.2 },
   }));
 
-  // ---- Merge: the hand built statics by material, the PartBuilder parts by surface.
+  // ---- Merge: the hand built statics by material, the PartBuilder parts by surface; both are bake targets (P3-027).
   const merged = mergeStaticMeshes(root, statics, 'gadoshita_static');
   geosOwn.push(...merged.geos);
+  // Bake density per surface (m between bake vertices; the big floor, walls and deck coarser, so the lane stays in budget).
+  const tessOf = new Map<THREE.Material, number>([[asphalt, 1.0], [brick, 1.1], [brickBack, 1.6], [deckMat, 1.8], [steel, 1.2]]);
+  for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root && !x.name.startsWith('gd_'))]) {
+    if (m.material === streetMat || m.material === skyMat) continue;
+    m.userData['bake'] = 'target';
+    const t = tessOf.get(m.material as THREE.Material);
+    if (t) m.userData['bakeTess'] = t;
+  }
   const geos = pb.build();
   for (const [mat, geo] of geos) {
     const m = new THREE.Mesh(geo, propKit.material(mat));
     m.castShadow = castsShadow(mat);
     m.receiveShadow = true;
     m.name = `gd_${mat}`;
+    if (mat !== 'glass' && mat !== 'glow') {
+      m.userData['bake'] = 'target';
+      m.userData['bakeTess'] = 0.9;
+    }
     root.add(m);
   }
+  // Bake fills (bake only: no gem, no probes, no GPU cost): the lanterns' red spill up on the deck's underside and the north
+  // girder over the stalls, the stalls' warm light on the arch soffits, the bulbs' spill on the south wall and the girder
+  // over them, a faint cold glow down the gap between the decks, the shutters' paint between the lamps.
+  const fills: ReadonlyArray<readonly [V3, BakeFill]> = [
+    ...lanterns.filter((l) => l.y > 2.9 && Math.abs(l.z - CORD.pivot[2]) > 0.01).map((l): readonly [V3, BakeFill] => [[l.x, l.y + 0.5, l.z - 0.25], { color: 0xff6a3a, intensity: 2.2, distance: 2.4, decay: 1.6 }]),
+    [[CORD.pivot[0], 3.4, 5.0], { color: 0xff6a3a, intensity: 1.6, distance: 2.0, decay: 1.6 }],
+    [[10.6, 2.2, 4.6], { color: 0xff6a3a, intensity: 1.8, distance: 2.6, decay: 1.6 }],
+    [[archX(1), 2.8, GD.z1 + 0.5], { color: 0xffc080, intensity: 2.4, distance: 2.6, decay: 1.6 }],
+    [[archX(2), 2.8, GD.z1 + 0.5], { color: 0xffcf98, intensity: 2.4, distance: 2.6, decay: 1.6 }],
+    [[archX(3), 2.8, GD.z1 + 0.5], { color: 0xffcf98, intensity: 2.4, distance: 2.6, decay: 1.6 }],
+    ...bulbs.map(([x, , , c]): readonly [V3, BakeFill] => [[x, 3.25, 0.5], { color: c, intensity: 2.0, distance: 2.4, decay: 1.6 }]),
+    ...([2.0, 6.0, 10.0, 14.0, 18.0, 22.0] as const).map((x): readonly [V3, BakeFill] => [[x, 3.7, gapZ], { color: 0x8a98b8, intensity: 1.6, distance: 2.4, decay: 1.7 }]),
+    // The deck's underside and the cross girders over the lane: the stalls' and the bulbs' warm spill, so the steel reads as
+    // riveted plate over the lane, never a black lid.
+    ...([1.6, 5.6, 9.6, 13.6, 17.6, 21.6] as const).flatMap((x): Array<readonly [V3, BakeFill]> => [[[x, 3.45, 1.4], { color: 0xffc898, intensity: 2.2, distance: 3.0, decay: 1.6 }], [[x + 1.0, 3.3, 4.6], { color: 0xffb080, intensity: 2.2, distance: 3.0, decay: 1.6 }]]),
+    ...([11.4, 15.8] as const).map((x): readonly [V3, BakeFill] => [[x, 1.4, -0.4], { color: 0xd0a880, intensity: 0.8, distance: 2.0, decay: 1.7 }]),
+    [[GD.x1 - 1.0, 2.6, END_ARCH.z], { color: 0xc8d0e0, intensity: 1.4, distance: 2.6, decay: 1.6 }],
+    // The track pillars' lane faces (black steel boxes read as holes in the frame) and the charcoal box's glow on P1's foot.
+    ...PILLARS.map((p): readonly [V3, BakeFill] => [[p.x, 1.4, PILLAR.z - PILLAR.half - 0.45], { color: 0xffc090, intensity: 1.0, distance: 1.5, decay: 1.6 }]),
+    [[5.3, 0.35, 4.95], { color: 0xff7a30, intensity: 1.0, distance: 1.3, decay: 1.6 }],
+    [[0.6, 2.6, END_ARCH.z], { color: 0xffb060, intensity: 1.6, distance: 2.6, decay: 1.6 }],
+  ];
+  for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'gd_bake_fill');
 
   // ---- Anchors, camera poses.
   const anchors: BuiltRegion['anchors'] = {};
@@ -759,8 +978,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     route_b: pose([3.0, 1.6, 3.6], [9.0, 2.3, 5.2]),
   };
 
-  const update = (t: number, _dt: number, _look: ResolvedLook): void => {
+  const update = (t: number, _dt: number, look: ResolvedLook): void => {
+    motionScale = look.lighting.practicals;
     motion.update(t);
+    wind.update(t);
   };
 
   void variant;
@@ -788,11 +1009,35 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     indoor: true,
     env: 'lantern',
     exposureBoost: LK.exposureBoost,
+    // P3-027: the lane's ambient under an indoor room's (the gem reads it; set with the lamps, see GADOSHITA_LOOK.ambient).
+    ambientScale: LK.ambient,
+    aoScale: LK.aoScale,
     look: LK.look,
+    bakeLook: LK.bake,
     reverb: 'arcade',
     lightMotion: motion,
-    // The train's rumble builds through the warning and peaks in the window (P3-008).
-    ambience: [{ id: 'sfx_amb_train_rumble', pos: [GD.x1 / 2, 3.6, GD.z1 / 2], radius: 30, bed: true, gain: 0.85, env: 'window:train_overhead' }],
+    // P3-027 look and life (render only): cones in the smoke and the damp air, glare on the bulbs and the low lanterns, the
+    // grill's smoke, drips and puddles in rain, the noren and the lanterns in the wind, moths at the stall bulb, the bench
+    // lamp and the izakaya lanterns, cockroaches by the stalls and the east end's bags, the lane's reacting clutter. The
+    // ambience (the train's rumble on its schedule, the grill, the chatter, rain on the deck) is in src/data/ambience.json.
+    volumes,
+    glare,
+    steam,
+    drips,
+    wind,
+    creatures: {
+      moths: [
+        { id: 'gd_stall_moths', at: [6.6, 1.88, 5.66], radius: 0.26, count: 7, size: 0.035, lit: 0xffd8a8, min: [6.1, 1.35, 5.1], max: [7.1, 2.3, 6.1] },
+        { id: 'gd_bench_moths', at: [6.5, 2.62, 0.75], radius: 0.3, count: 7, size: 0.035, lit: 0xffd2a0, min: [5.9, 2.1, 0.2], max: [7.1, 2.66, 1.4] },
+        { id: 'gd_izakaya_moths', at: [12.2, 2.95, 5.48], radius: 0.26, count: 6, size: 0.032, lit: 0xffa080, min: [11.7, 2.5, 4.9], max: [12.7, 3.3, 5.9] },
+      ],
+      roaches: [
+        { id: 'gd_stall_roaches', y: 0, min: [5.0, 4.05], max: [8.0, 5.0], count: 3, homes: [[5.3, 4.95], [6.3, 4.95], [7.7, 4.95]], avoid: [{ c: [5.72, 4.7], r: 0.35 }] },
+        { id: 'gd_east_roaches', y: 0, min: [19.8, 4.6], max: [22.2, 5.9], count: 3, homes: [[21.0, 5.9], [22.0, 5.85], [20.2, 5.85]] },
+      ],
+    },
+    clutter: clutterSet,
+    foleySpots,
     update,
     debugCommand: (cmd) => {
       if (cmd === 'gadoshitaSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);

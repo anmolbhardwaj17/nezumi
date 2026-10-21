@@ -207,6 +207,8 @@ interface HazeSlot {
   radii: Vec3Tuple;
   strength: number;
   seed: number;
+  /** P3-027: the volume's own albedo (linear), else its kind's. */
+  albedo?: [number, number, number];
 }
 
 function hazeMesh(name: string, side: THREE.Side, depthTest: boolean, base: THREE.BufferGeometry, uniforms: Record<string, THREE.IUniform>): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
@@ -323,7 +325,7 @@ export class HazardView {
       const r = gasRadius(c);
       out.push({ kind: 'gas', id: c.id, center: c.pos, radii: [r, r * HAZARDS.gas.flat, r], strength: gasStrength(c), seed: hashSeed(c.id) });
     }
-    if (this.system.smokeOn) for (const v of this.system.smoke) out.push({ kind: 'smoke', id: v.id, center: v.pos, radii: v.radii, strength: 1, seed: 2 + hashSeed(v.id) });
+    if (this.system.smokeOn) for (const v of this.system.smoke) out.push({ kind: 'smoke', id: v.id, center: v.pos, radii: v.radii, strength: v.view?.opacity ?? 1, seed: 2 + hashSeed(v.id), ...(v.view?.albedo !== undefined ? { albedo: toLinear(v.view.albedo) } : {}) });
     return out.slice(0, HAZE_MAX);
   }
 
@@ -342,7 +344,7 @@ export class HazardView {
     for (const s of slots) {
       live.add(s.id);
       const L = this.look[s.kind];
-      steamLightAt(s.center, lights, L.albedo, tmp);
+      steamLightAt(s.center, lights, s.albedo ?? L.albedo, tmp);
       const want = [tmp[0] + L.glow[0] / ex, tmp[1] + L.glow[1] / ex, tmp[2] + L.glow[2] / ex];
       const top = Math.max(want[0] as number, want[1] as number, want[2] as number) * ex;
       const cut = top > STEAM_DISPLAY_MAX ? STEAM_DISPLAY_MAX / top : 1;
@@ -387,6 +389,7 @@ export class HazardView {
       card.setXYZW(nc, (cue.min[0] + cue.max[0]) / 2, cue.max[1], (cue.min[2] + cue.max[2]) / 2, 0);
       size.setXYZW(nc, w * 1.15, HEAT_LOOK.shimmer, seed, HEAT_LOOK.shimmerGain * gain);
       nc++;
+      if (z.floorGlow === false) continue;
       card.setXYZW(nc, (z.min[0] + z.max[0]) / 2, z.min[1] + 0.003, (z.min[2] + z.max[2]) / 2, 1);
       size.setXYZW(nc, (z.max[0] - z.min[0]) * 1.25, (z.max[2] - z.min[2]) * 1.25, seed, HEAT_LOOK.glowGain * gain);
       nc++;

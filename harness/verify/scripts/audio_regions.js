@@ -1,6 +1,7 @@
 // P2B-018 audio_regions: the ambience of every Chapter 1 region in its mission variants. Page-side (an async function body).
 // 1. Each variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley
-//    heavy rain; the den to kitchen pipe; P3-025 the pachinko hall and its staff room at night) loads with only ambience playing (sfx, music and voice at 0). The probe's sources
+//    heavy rain; the den to kitchen pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks at
+//    night, clear and rain) loads with only ambience playing (sfx, music and voice at 0). The probe's sources
 //    that pass their conditions (`ambience.active`) are the expected set, every one in range plays, the rain loops' rain
 //    level is 0 in clear, 0.6 in rain and 1.0 in heavy rain (+-0.1) and each rain loop's gain is its distance gain times
 //    that level. The master meter reads between -45 and -18 dBFS in every variant (printed as a table), and no region has
@@ -35,6 +36,11 @@ const PIPE = ['sfx_amb_pipe_wind', 'sfx_kitchen_through_grate', 'sfx_amb_sewer_d
 // P3-025: the Golden Dragon (night clear, its only variant): the hall's roar box bed, the back of house bed, the jingles along
 // the three aisles, the prize window, the office AC, the duct's draught. Heard from the front aisle and the bagman's desk.
 const PACHINKO = ['sfx_amb_pachinko', 'sfx_amb_backroom_tone', 'sfx_amb_pachinko_jingle_loop', 'sfx_amb_pachinko_jingle_loop', 'sfx_amb_pachinko_jingle_loop', 'sfx_amb_prize_counter_hum', 'sfx_amb_office_ac_hum', 'sfx_amb_duct_draft'];
+// P3-027: under the tracks (night clear M19, night rain M12 and M17): the lane's bed, the grill, the izakaya's chatter and the
+// yakitori couple, the drinks fridge, the arcade's street through the west arch; in rain the deck's drumming and the gap's
+// pour too. The train's rumble and the stalls' rattle play only in a window (part 2's swell rule covers the arcade's).
+const GD_DRY = ['sfx_amb_under_tracks', 'sfx_amb_grill_sizzle', 'sfx_amb_gadoshita_chatter', 'sfx_amb_gadoshita_chatter', 'sfx_amb_fridge_hum', 'sfx_amb_arcade_street_far'];
+const GD_WET = ['sfx_amb_rain_on_deck', 'sfx_amb_rain_on_metal'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },
@@ -46,10 +52,12 @@ const VARIANTS = [
   { name: 'pipe night rain', region: 'conn_den_kitchen', time: 'night', weather: 'rain', at: 'a_footing', want: PIPE },
   { name: 'pachinko night hall', region: 'pachinko', time: 'night', weather: 'clear', at: 'machine_row_a', want: PACHINKO },
   { name: 'pachinko night office', region: 'pachinko', time: 'night', weather: 'clear', at: 'staff_desk', want: PACHINKO },
+  { name: 'gadoshita night clear', region: 'gadoshita', time: 'night', weather: 'clear', at: 'yakitori_grill', want: GD_DRY },
+  { name: 'gadoshita night rain', region: 'gadoshita', time: 'night', weather: 'rain', at: 'izakaya_counter', want: [...GD_DRY, ...GD_WET] },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1 };
 const sorted = (xs) => [...xs].sort();
-const IGNORE = new Set(['sfx_amb_train_rumble']);
+const IGNORE = new Set(['sfx_amb_train_rumble', 'sfx_train_shake_rattle']);
 
 // The meter, sampled every frame: the longest run under -60 dBFS (bare silence) per region.
 const silence = {};
@@ -110,7 +118,7 @@ try {
       if (Math.abs(l.rain - want) > 0.1) return fail(`${v.name}: ${l.id} rain ${l.rain}, want ${want} +-0.1`);
       // A rain loop's gain is its distance gain times its level (rain x base gain) times the volumes.
       const spec = l.bed ? null : l;
-      const dg = spec ? distGain(l.distance, radiusOf(l)) : bedGain(l.distance, radiusOf(l));
+      const dg = spec ? distGain(l.distance, radiusOf(l, v.region)) : bedGain(l.distance, radiusOf(l, v.region));
       const g = dg * l.level * vol();
       if (Math.abs(l.gain - g) > 0.003 + 0.03 * g) return fail(`${v.name}: ${l.id} gain ${l.gain}, want ${r3(g)} (distance gain ${r3(dg)}, level ${l.level}, volume ${vol()})`);
     }
@@ -256,7 +264,9 @@ try {
 }
 
 /** A loop's radius from the region data the page uses (the probe does not carry it): read from its distance curve. */
-function radiusOf(l) {
+function radiusOf(l, region) {
   const RADII = { sfx_amb_rain_on_window: 6, sfx_amb_rain_glass_roof: 30, sfx_roof_drip_puddle: 3, sfx_amb_alley_rain: 25, sfx_amb_gutter_rain: 5, sfx_amb_rain_on_metal: 4 };
-  return RADII[l.id] ?? 1;
+  // P3-027: rain loops whose radius differs in a region (src/data/ambience.json).
+  const BY_REGION = { gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 } };
+  return BY_REGION[region]?.[l.id] ?? RADII[l.id] ?? 1;
 }

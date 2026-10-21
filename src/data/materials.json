@@ -490,9 +490,9 @@
     "tex_steel_girder": {
       "tile": 0.8,
       "roughness": 0.6,
-      "metalness": 0.7,
+      "metalness": 0.35,
       "normalScale": 0.45,
-      "note": "riveted railway steel girder (Chapter 2, size from the art request; tune when the region is built)"
+      "note": "riveted railway steel girder (Chapter 2, size from the art request). P3-027: metalness 0.35 (painted, sooty steel): at 0.7 the gadoshita pillars and girders read black under the lane's warm bulbs"
     },
     "tex_brick_railway": {
       "tile": 1.2,

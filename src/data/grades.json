@@ -193,6 +193,31 @@
     "amount": 0.06
    }
   },
+  "_gadoshita": "P3-027 look pass, started from shotengai/night/* (lit streets at night): red lanterns, soot brick and black steel under the tracks. A cool violet in the shadows (the steel deck, the shuttered arches, the night through the gap between the decks) against a warm lantern orange on the highs, a little more contrast. Rain: the same lane in a damp cold haze, a little less colour and cooler shadows.",
+  "gadoshita/night/clear": {
+   "saturation": 1.08,
+   "contrast": 1.08,
+   "shadowTint": {
+    "color": "#5a3a8a",
+    "amount": 0.05
+   },
+   "highlightTint": {
+    "color": "#ff9a50",
+    "amount": 0.07
+   }
+  },
+  "gadoshita/night/rain": {
+   "saturation": 0.98,
+   "contrast": 1.06,
+   "shadowTint": {
+    "color": "#3e4a80",
+    "amount": 0.06
+   },
+   "highlightTint": {
+    "color": "#ff9a50",
+    "amount": 0.05
+   }
+  },
   "_art_bench": "Delivered art shown as it is: the time's saturation only (exactly the post look before P2B-010).",
   "art_bench/*/*": {
    "contrast": 1.0,

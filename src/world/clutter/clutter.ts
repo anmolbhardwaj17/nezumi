@@ -48,6 +48,8 @@ export const CLUTTER_PROFILES: Readonly<Record<string, ClutterProfile>> = {
   rubber_band: { motion: 'slide', radius: 0.02, rollRadius: 0, pivot: 0, decel: 3.0, take: 0.5, sound: 'paper' },
   paper_ball: { motion: 'tumble', radius: 0.019, rollRadius: 0.016, pivot: 0.0145, decel: 1.5, take: 0.7, sound: 'paper' },
   cigarette_butt: { motion: 'tumble', radius: 0.016, rollRadius: 0.0042, pivot: 0.0042, axisX: true, decel: 1.1, take: 0.6, sound: 'paper' },
+  // P3-027: a bamboo skewer rolls along its own length (local x) like a butt, but drags more (it is long and light).
+  yakitori_skewer: { motion: 'tumble', radius: 0.04, rollRadius: 0.0018, pivot: 0.0018, axisX: true, decel: 1.8, take: 0.5, sound: 'paper' },
 };
 
 /** Tuning. Distances in meters, times in seconds. */

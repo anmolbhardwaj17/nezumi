@@ -98,6 +98,21 @@ export const SMALL_PREFABS: PrefabDef[] = [
     },
   }),
   def({
+    // P3-027: a dropped yakitori skewer, bare bamboo with a charred pointed tip and a scrap of meat left by the grip.
+    id: 'yakitori_skewer',
+    label: 'yakitori skewer',
+    family: 'small',
+    size: [0.15, 0.006, 0.009],
+    usedBy: ['gadoshita'],
+    surface: 'wood',
+    shadow: false,
+    build(b) {
+      b.cyl('wood', 0xd8c49a, 0.0018, 0.0018, 0.13, { at: [-0.01, 0.0018, 0], rot: [0, 0, HALF_PI] }, 5);
+      b.cyl('wood', 0x3a2416, 0.0018, 0.0004, 0.02, { at: [0.065, 0.0018, 0], rot: [0, 0, -HALF_PI] }, 5);
+      b.box('wood', 0x6a3620, [0.01, 0.006, 0.0065], { at: [0.045, 0.003, 0], rot: [0, 0.3, 0] });
+    },
+  }),
+  def({
     id: 'bowl_ramen',
     label: 'ramen bowl',
     family: 'small',

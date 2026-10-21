@@ -300,3 +300,39 @@ describe('gadoshita: route B headless (the cord swing onto the counter)', () => 
     expect(snap().knockedOut ?? false, where).toBe(false);
   });
 });
+
+describe('gadoshita (P3-027): the look and sound pass data', () => {
+  it('every collider has a foley surface; the foley spots sit on the lane floor', () => {
+    const none = built.colliders.filter((c) => !c.surface).map((c) => c.tag ?? '?');
+    expect(none, none.join(', ')).toEqual([]);
+    expect((built.foleySpots ?? []).length).toBeGreaterThanOrEqual(1);
+    for (const f of built.foleySpots ?? []) expect(ground(f.x, f.z, 0.05), `${f.x},${f.z}`).toBeCloseTo(0, 2);
+  });
+
+  it('the gem reads the ambient at 0.6 of an indoor room (set with the lamps), the region carries its look data', () => {
+    expect(built.ambientScale).toBe(0.6);
+    expect(built.reverb).toBe('arcade');
+    expect(built.bakeLook).toBeDefined();
+    expect((built.volumes ?? []).length).toBeGreaterThanOrEqual(4);
+    expect((built.volumes ?? []).length).toBeLessThanOrEqual(8);
+    expect((built.glare ?? []).length).toBeGreaterThanOrEqual(3);
+    expect((built.steam ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(built.wind).toBeDefined();
+    expect(built.clutter).toBeDefined();
+    expect((built.creatures?.moths ?? []).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('the drawn smoke never reaches the steel girder (the haze has no depth: it drew over the girder face as a pale box)', () => {
+    for (const s of built.smokeVolumes ?? []) {
+      const inZ = Math.abs(s.pos[2] - GIRDER.z) < s.radii[2] + 0.05;
+      const inX = s.pos[0] + s.radii[0] > GIRDER.x0 && s.pos[0] - s.radii[0] < GIRDER.x1;
+      if (inZ && inX) expect(s.pos[1] + s.radii[1], s.id).toBeLessThan(GIRDER.top - 0.3);
+    }
+  });
+
+  it('the raised grill draws no floor glow (it floated under the trough); the charcoal box on the floor keeps its own', () => {
+    const z = new Map((built.heatZones ?? []).map((h) => [h.id, h]));
+    expect(z.get('yakitori_grill_heat')?.floorGlow).toBe(false);
+    expect(z.get('charcoal_box_heat')?.floorGlow ?? true).toBe(true);
+  });
+});
