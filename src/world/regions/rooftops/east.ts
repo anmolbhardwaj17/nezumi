@@ -98,7 +98,7 @@ export interface EastEnv {
   parapet(roofY: number, h: number, axis: 'x' | 'z', fixed: number, from: number, to: number, tag: string, inward: 1 | -1): void;
   spikes(x0: number, z0: number, x1: number, z1: number, y: number): void;
   point(pos: V3, l: { color: number; cd: number; dist: number }, name: string): THREE.PointLight;
-  sconce(pos: V3, yaw: number, l: { color: number; cd: number; dist: number }): void;
+  sconce(pos: V3, yaw: number, l: { color: number; cd: number; dist: number }, spot?: { target: V3; angle: number; penumbra: number }): void;
 }
 
 /** P4-020: lit windows at dusk and night (glow colours): warm lamps, a paler tube, a cold TV room (both blocks use them). */
@@ -106,16 +106,21 @@ export const LIT_WINDOWS = [0x9a6a34, 0x8a7a5a, 0xa8824a, 0x3a4a68, 0x8a5a30] as
 
 /** Night lights of the east block (cd, m). */
 export const EAST_LIGHTS = {
-  neon: { color: 0xff5aa8, cd: 9, dist: 6 },
+  // P4-021 (set with the gem, M30 phase 3): the neon washes the catwalk by the sign over 0.35 at night (rooftops_look).
+  neon: { color: 0xff5aa8, cd: 16, dist: 7 },
   flood: { color: 0xfff0d8, cd: 6, dist: 7.0 },
   // P4-020: the maze's lane under its bulb reads over 0.35 at dusk (scenario rooftops_look).
   maze: { color: 0xffd09a, cd: 9, dist: 6.5 },
   room: { color: 0xffc27a, cd: 6, dist: 4.2 },
-  window: { color: 0xffd8a0, cd: 6, dist: 5.0 },
+  // P4-021: Mori's window lamp lights the end of route C (the coping's corner, the window unit, the sill) over 0.35 at night.
+  window: { color: 0xffd8a0, cd: 24, dist: 6.0 },
   canyonHigh: { color: 0xd8e2ff, cd: 9, dist: 8 },
   canyonWest: { color: 0xffb468, cd: 9, dist: 9 },
   door: { color: 0xffd8a8, cd: 8, dist: 8 },
 } as const;
+
+/** P4-021: Mori's window lamp's cone (world target, half angle, penumbra): the sill, the slot, the window unit, the coping's corner. */
+export const WINDOW_SPOT = { target: [37.2, 0.9, 13.3] as V3, angle: 0.75, penumbra: 0.45 } as const;
 
 /** The neon sign's emissive strength at night (the face) and its tubes'. */
 const NEON_GLOW = { face: 3.2, tube: 2.4, minOn: 0.03 } as const;
@@ -323,8 +328,12 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
     pbox('a', 'paint', 0xc8c0b0, [R.x1 - 0.035, 1.58, 12.23], [R.x1 - 0.03, 1.82, 12.57]);
     pbox('a', 'cloth', 0x6a6050, [39.9, R.floor + 0.6, R.z0 + 0.03], [40.4, R.floor + 1.75, R.z0 + 0.12]);
     // The room light (warm), and a lamp on the wall over the window lighting the sill, the slot and the window unit.
-    env.point([40.0, R.floor + 1.9, 12.9], EAST_LIGHTS.room, 'rt_mori_room');
-    env.sconce([M.x0 - 0.01, W.head + 0.32, W.z1 + 0.18], -HALF_PI, EAST_LIGHTS.window);
+    // P4-021: left out of the bake (`bakeSkip`): its bounce in this small closed room, on top of its live light, burned the
+    // plaster white behind the window.
+    env.point([40.0, R.floor + 1.9, 12.9], EAST_LIGHTS.room, 'rt_mori_room').userData['bakeSkip'] = true;
+    // P4-021: a spot aimed down at the slot, the sill and the window unit (a point light this strong lit the room behind the
+    // glass white).
+    env.sconce([M.x0 - 0.01, W.head + 0.32, W.z1 + 0.18], -HALF_PI, EAST_LIGHTS.window, WINDOW_SPOT);
     // The door on the canyon (glass in a steel frame, a lit hood over it, the house number plate).
     const D = MORI_DOOR;
     pbox('s', 'metal', 0x6a7074, [D.x0 - 0.05, STREET_Y, M.z1], [D.x1 + 0.05, STREET_Y + D.h + 0.05, M.z1 + 0.04]);
@@ -672,8 +681,10 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
     signMeshes.push(m);
   }
   disposers.push(() => tubeGeos.forEach((g) => g.dispose()));
-  // The neon's light on the bay and the roof (steady: the light gem reads it; only the drawn glow flickers).
-  env.point([(NEON.x0 + NEON.x1) / 2, NEON.hingeY + 1.1, CATWALK.z0 - 0.35], EAST_LIGHTS.neon, 'rt_neon_light');
+  // The neon's light on the bay and the roof (steady: the light gem reads it; only the drawn glow flickers). P4-021: over the
+  // deck inside the rail, 0.65 m in front of the face's lower third (out at the rail it lit nothing on the deck for the gem:
+  // the rail's collider is solid), still just in front of the face when the sign hangs tilted.
+  env.point([(NEON.x0 + NEON.x1) / 2, NEON.hingeY + 0.9, CATWALK.z0 + 0.3], EAST_LIGHTS.neon, 'rt_neon_light');
   // The stand: two legs from the roof to the hinge's bearings, braces, the base plates.
   for (const x of [NEON.x0 + 0.1, NEON.x1 - 0.1]) {
     pbox('a', 'enamel', 0x3e4a54, [x - 0.05, 0, NEON.hingeZ - 0.06], [x + 0.05, NEON.hingeY - 0.03, NEON.hingeZ + 0.06]);

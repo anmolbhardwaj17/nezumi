@@ -334,7 +334,9 @@ export function spinAt(x: number, y: number, z: number): number {
 /**
  * The region's practical lights for a bake (point and spot lights under `root`, shown, not the follow fill or rim). A light
  * that belongs to a practical uses its base level for the look (`practicalLevel`), never the flicker of the moment, so a
- * rebake of the same build writes the same file. Other lights use their current intensity.
+ * rebake of the same build writes the same file. Other lights use their current intensity. P4-021: a light with
+ * `userData.bakeSkip` is left out (a lamp inside a small closed room, whose bounce on top of its live light burned the
+ * plaster white).
  */
 export function regionTraceLights(root: THREE.Object3D, practicals: readonly Practical[], practicalScale: number): TraceLight[] {
   const base = new Map<THREE.Light, number>();
@@ -344,7 +346,7 @@ export function regionTraceLights(root: THREE.Object3D, practicals: readonly Pra
   const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert();
   root.traverse((o) => {
     const l = o as THREE.PointLight;
-    if (!l.isLight) return;
+    if (!l.isLight || l.userData['bakeSkip'] === true) return;
     for (let p: THREE.Object3D | null = l; p && p !== root.parent; p = p.parent) if (!p.visible) return;
     const isPoint = (l as THREE.PointLight).isPointLight;
     const sl = l as unknown as THREE.SpotLight;

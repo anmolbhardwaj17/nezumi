@@ -25,15 +25,18 @@ import { WindGeometry, WindSet } from '../../../render/wind';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import type { BakeLookTweak } from '../../../render/bake';
 import type { GlareSource } from '../../../render/glare';
+import type { LightVolume } from '../../../render/volumes';
+import type { DripEmitter } from '../../../render/drips';
+import { createPuddleSet, type PuddleSpot } from '../../../render/puddle';
 import type { SteamEmitter } from '../../prefabs/steam';
 import type { FoleySpot } from '../../../audio/foley';
 import type { CreatureSpec } from '../../creatures/creatureSet';
 import { splitClutter } from '../../clutter/clutter';
 import { ClutterSet } from '../../clutter/clutterSet';
 import { addSheet, sheetMaterial, type SheetSpec } from './sheets';
-import { buildEast, LIT_WINDOWS } from './east';
+import { buildEast, EAST_LIGHTS, LIT_WINDOWS, WINDOW_SPOT } from './east';
 import { rooftopsCatNav } from './catNav';
-import { canyonLanes, CROSS_BREAK, EAST_BALANCE, EAST_POLES, EAST_ROUTES, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
+import { BOARD, canyonLanes, CANYON, CATWALK, CROSS_BREAK, EAST_BALANCE, EAST_POLES, EAST_ROUTES, MORI_BLD, MORI_WIN, NEON, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
 import {
   AC_STEP,
   BLOCKS,
@@ -100,9 +103,9 @@ import {
 const ID = 'rooftops';
 
 /**
- * The look numbers (render only, P4-020 look and sound pass for day clear (M22) and dusk clear (M27); night and rain are
- * P4-021). `exposureBoost` lifts dusk and night only (day has its own `times.day` layer); `aoScale` on the preset's AO;
- * `bake` the vertex bake's look per time.
+ * The look numbers (render only, P4-020 look and sound pass for day clear (M22) and dusk clear (M27); P4-021 night fog (M23's
+ * end) and night heavy rain (M30)). `exposureBoost` lifts dusk and night only (day has its own `times.day` layer);
+ * `aoScale` on the preset's AO; `bake` the vertex bake's look per time (night: one bake for fog and rain, traced clear).
  */
 export const ROOFTOPS_LOOK = {
   exposureBoost: 1.55,
@@ -117,12 +120,18 @@ export const ROOFTOPS_LOOK = {
       // Dusk: a warm violet haze over the city, the low sun from the west over the arcade's roofs (render only).
       dusk: { fogColor: 0x3a2a3c, fogScale: 0.55, keyAzimuthDeg: -70, keyElevationDeg: 14 },
     },
-    // Night fog: the city's glow thick in the air, but the roof the rat stands on must read (lightcheck).
-    weathers: { fog: { fogColor: 0x2a3140, fogScale: 0.32 } },
+    weathers: {
+      // Night fog (M23's end): the city's glow thick in the air, the far blocks gone in it, but the roof the rat stands on
+      // must read (lightcheck).
+      fog: { fogColor: 0x363c4a, fogScale: 0.5 },
+      // Night heavy rain (M30): a cold wet haze, the far blocks dim behind the rain.
+      heavy_rain: { fogColor: 0x1a2230, fogScale: 0.9 },
+    },
   } satisfies RegionLook,
   bake: {
     day: { aoPow: 1.6 },
     dusk: { bounceGain: 45, bouncePow: 1.8, aoPow: 2.0 },
+    night: { bounceGain: 45, bouncePow: 1.8, aoPow: 2.0 },
   } as Partial<Record<string, BakeLookTweak>>,
   /** The gem's sky shade (`BuiltRegion.skyShade`, a stealth number set with the cover, P4-020). */
   skyShade: { floor: 0.15, reach: 4, through: ['catwalk_rail', 'catwalk_toe', 'catwalk_end', 'ladder_rail', 'canopy_post', 'line_post', 'maze_post', 'board_post', 'mast_leg', 'pipe_stanchion', 'stand_leg', 'maze_tank_leg'] },
@@ -142,7 +151,41 @@ export const ROOFTOPS_LOOK = {
 export const ROOFTOPS_GLARE = {
   sconce: { kind: 'point', strength: 0.42, clear: 0.3, size: 0.04, near: 3.0 },
   bulb: { kind: 'point', strength: 0.34, clear: 0.25, size: 0.035, near: 2.4 },
+  // P4-021: the neon sign's face (a big pink source facing south, fainter from the side).
+  neon: { kind: 'point', strength: 0.5, axis: [0, 0, -1], spread: [0.5, -0.2], side: 0.35, clear: 0.6, size: 0.4, near: 4.0 },
 } as const satisfies Record<string, Omit<GlareSource, 'id' | 'at' | 'color'>>;
+
+/**
+ * P4-021 light shafts at night in fog (render only, `src/render/volumes.ts`): every lamp throws a cone of lit haze, the neon's
+ * face a box of pink haze out over the catwalk's bay. None in the rain: in heavy rain they cost about 0.85 ms on High at the
+ * east view, over the 10.5 ms budget with the SSR, and the rain has its own layers. Strength is display light per metre of
+ * full density, by weather.
+ */
+export const ROOFTOPS_VOLUME_STRENGTH = { fog: 1 } as const;
+export const ROOFTOPS_VOLUMES = {
+  sconce: { shape: 'cone', length: 2.3, radius: [0.07, 0.95], strength: 0.75, fade: [0.04, 0.12], noise: { scale: 1.6, scroll: [0.04, -0.02, 0.03], amount: 0.5 }, moteBand: [0.3, 0.95], motes: 1 },
+  bulb: { shape: 'cone', length: 1.6, radius: [0.06, 1.0], strength: 0.6, fade: [0.03, 0.12], noise: { scale: 1.8, scroll: [0.04, -0.02, 0.02], amount: 0.5 }, motes: 1 },
+  flood: { shape: 'cone', length: 4.2, radius: [0.12, 1.6], strength: 0.36, fade: [0.04, 0.3], noise: { scale: 1.2, scroll: [0.06, -0.02, 0.03], amount: 0.55 }, motes: 0.6 },
+  neon: { shape: 'box', length: 1.6, half: [1.0, 1.05], strength: 0.42, fade: [0.02, 0.35], noise: { scale: 1.4, scroll: [0.05, -0.03, 0.02], amount: 0.55 }, motes: 0.5 },
+} satisfies Record<string, Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>>;
+
+/** P4-021: puddles on the wet roofs in rain (one set a floor: roofs A, C and D at 0, roof B at -1.4); roof D's under the sign. */
+export const ROOFTOPS_PUDDLES: { top: PuddleSpot[]; b: PuddleSpot[] } = {
+  top: [
+    { x: 3.1, z: 1.9, rx: 0.5, rz: 0.3, seed: 1.7, yaw: 0.2 },
+    { x: 4.3, z: 6.9, rx: 0.42, rz: 0.26, seed: 4.2, yaw: -0.4 },
+    { x: 6.9, z: 3.0, rx: 0.36, rz: 0.22, seed: 7.3 },
+    { x: 20.5, z: 7.7, rx: 0.55, rz: 0.32, seed: 2.9, yaw: 0.5 },
+    { x: 21.9, z: 3.0, rx: 0.4, rz: 0.24, seed: 8.8, yaw: -0.2 },
+    { x: 34.3, z: 3.5, rx: 0.65, rz: 0.36, seed: 6.1, yaw: 0.1 },
+    { x: 31.6, z: 4.6, rx: 0.45, rz: 0.26, seed: 3.4, yaw: -0.3 },
+    { x: 28.4, z: 3.2, rx: 0.38, rz: 0.24, seed: 9.6, yaw: 0.6 },
+  ],
+  b: [
+    { x: 11.55, z: 1.7, rx: 0.48, rz: 0.3, seed: 5.5, yaw: 0.3 },
+    { x: 12.9, z: 4.3, rx: 0.4, rz: 0.25, seed: 2.2, yaw: -0.5 },
+  ],
+};
 
 /** The sodium lamp's x on the machine room's south wall (P4-020: clear of the FRP tank, which it burned white at 0.55 m). */
 const SODIUM_X = 12.55;
@@ -277,8 +320,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     practicals.push({ light: p, lightBase: l.cd, minOn: 0 });
     return p;
   };
-  const sconce = (pos: V3, yaw: number, l: { color: number; cd: number; dist: number }): THREE.Light | null => {
-    const s = wallSconce(kit, { pos, yaw, color: l.color, intensity: l.cd, distance: l.dist, minOn: 0 });
+  const sconce = (pos: V3, yaw: number, l: { color: number; cd: number; dist: number }, spot?: { target: V3; angle: number; penumbra: number }): THREE.Light | null => {
+    const s = wallSconce(kit, { pos, yaw, color: l.color, intensity: l.cd, distance: l.dist, minOn: 0, ...(spot ? { spot: { target: [...spot.target], angle: spot.angle, penumbra: spot.penumbra } } : {}) });
     root.add(s.group);
     geosOwn.push(...s.geos);
     practicals.push(...s.practicals);
@@ -1152,8 +1195,73 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   glareAt('rt_glare_door', [MACHINE.x0 - 0.15, ROOF_B.y + 2.2, 9.45], doorLamp, LIGHTS.machineDoor, ROOFTOPS_GLARE.sconce);
   glareAt('rt_glare_sodium', [SODIUM_X, ROOF_B.y + 2.0, MACHINE.z0 - 0.15], sodiumLamp, LIGHTS.sodium, ROOFTOPS_GLARE.sconce);
   glareAt('rt_glare_canopy', [5.2, 1.6, 12.9], canopyBulb, LIGHTS.canopy, ROOFTOPS_GLARE.bulb);
-  // Moths at the lamps by dusk and night (none by day).
-  const creatures: CreatureSpec | undefined = night
+  // P4-021: the east block's lamps a rat height camera looks into at night: the maze's bulb, Mori's window lamp, the neon's
+  // face (a wide pink source seen from the catwalk and the roof in front of it).
+  const lightNamed = (name: string): THREE.Light | null => (root.getObjectByName(name) as THREE.Light | undefined) ?? null;
+  if (night) {
+    glareAt('rt_glare_maze', [31.4, 1.8, 8.2], lightNamed('rt_maze_bulb'), EAST_LIGHTS.maze, ROOFTOPS_GLARE.bulb);
+    glareAt('rt_glare_window', [MORI_BLD.x0 - 0.15, MORI_WIN.head + 0.32, MORI_WIN.z1 + 0.18], null, EAST_LIGHTS.window, ROOFTOPS_GLARE.sconce);
+    glareAt('rt_glare_neon', [(NEON.x0 + NEON.x1) / 2, NEON.hingeY + NEON.h / 2, NEON.hingeZ - NEON.depth / 2 - 0.2], lightNamed('rt_neon_light'), EAST_LIGHTS.neon, ROOFTOPS_GLARE.neon);
+  }
+  // P4-021 light shafts at night in fog (render only): every lamp's cone of lit haze, the neon's pink box over the catwalk's
+  // bay. Night fog only (dusk is clear, day has no lamps, the rain has its own layers).
+  const volumeK = variant.time === 'night' ? (ROOFTOPS_VOLUME_STRENGTH as Partial<Record<string, number>>)[variant.weather] ?? 0 : 0;
+  const volumes: LightVolume[] = [];
+  if (volumeK > 0) {
+    const V = ROOFTOPS_VOLUMES;
+    const vol = (id: string, kind: keyof typeof V, from: V3, dir: V3, color: number, extra: Partial<LightVolume> = {}): void => {
+      const base = V[kind] as Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>;
+      volumes.push({ ...base, id, from, dir, color, strength: base.strength * volumeK, ...extra } as LightVolume);
+    };
+    const hutDoorZ = (HUT.door.z0 + HUT.door.z1) / 2;
+    vol('rt_vol_hut', 'sconce', [HUT.x1 + 0.14, 2.2, hutDoorZ], [0.22, -1, 0], LIGHTS.hut.color, { length: 2.25 });
+    vol('rt_vol_door', 'sconce', [MACHINE.x0 - 0.14, ROOF_B.y + 2.15, 9.45], [-0.22, -1, 0], LIGHTS.machineDoor.color, { length: 2.1 });
+    vol('rt_vol_sodium', 'sconce', [SODIUM_X, ROOF_B.y + 1.95, MACHINE.z0 - 0.14], [0, -1, -0.22], LIGHTS.sodium.color, { length: 1.95 });
+    vol('rt_vol_canopy', 'bulb', [5.2, 1.56, 12.9], [0, -1, 0], LIGHTS.canopy.color, { length: 1.55 });
+    vol('rt_vol_maze', 'bulb', [31.4, 1.76, 8.2], [0, -1, 0], EAST_LIGHTS.maze.color, { length: 1.75 });
+    vol('rt_vol_mast', 'flood', [MAST.x, 2.45, MAST.z - MAST.half - 0.24], [0, -0.55, -1], LIGHTS.mast.color);
+    {
+      const from: V3 = [MORI_BLD.x0 - 0.3, MORI_WIN.head + 0.27, MORI_WIN.z1 + 0.18];
+      const t = WINDOW_SPOT.target;
+      vol('rt_vol_window', 'sconce', from, [t[0] - from[0], t[1] - from[1], t[2] - from[2]], EAST_LIGHTS.window.color, { length: 1.9 });
+    }
+    vol('rt_vol_canyon', 'flood', [31.6, 2.05, CANYON.z1 - 0.14], [0, -0.5, -1], EAST_LIGHTS.canyonHigh.color, { length: 3.6, radius: [0.08, 1.3] });
+    vol('rt_vol_board', 'flood', [30.3, BOARD.y1 + 0.2, BOARD.z - 0.95], [0, -1, 0.3], EAST_LIGHTS.flood.color, { length: 2.8, radius: [0.14, 1.5], motes: 0.3 });
+    // The neon: haze lit pink in front of its face, out over the bay and the roof under it.
+    vol('rt_vol_neon', 'neon', [(NEON.x0 + NEON.x1) / 2, NEON.hingeY + NEON.h / 2, NEON.hingeZ - NEON.depth / 2 - 0.04], [0, -0.2, -1], EAST_LIGHTS.neon.color, { side: [1, 0, 0], up: [0, 1, -0.2] });
+  }
+  // P4-021 drips in rain (render only, one draw): the shed's downpipe and the canopy's gutter spout (a steady stream in heavy
+  // rain), the hut's hood, the tank stand's deck, the billboard's foot onto the catwalk and the catwalk's edge onto roof D. In
+  // fog the tank's lid sweats a slow drip onto its stand (condensation).
+  const drips: DripEmitter[] = [];
+  if (rainy) {
+    drips.push(
+      { id: 'rt_drip_downpipe', pos: [SHED.x1 + 0.06, ROOF_B.y + 0.1, SHED.z0 + 0.05], height: 0.096, rate: 1.4, heavy: 1.6, ring: 0.07, weather: 'wet', stream: 'heavy', sfx: 'sfx_drip_gutter', hear: 4 },
+      { id: 'rt_drip_canopy_gutter', pos: [CANOPY.x1 + 0.06, CANOPY.y - 0.04, CANOPY.z0 - 0.12], height: CANOPY.y - 0.044, rate: 1.6, heavy: 1.7, ring: 0.06, weather: 'wet', stream: 'heavy', sfx: 'sfx_drip_gutter', hear: 5 },
+      { id: 'rt_drip_hut_hood', pos: [HUT.x1 + 0.48, HUT.door.h + 0.08, (HUT.door.z0 + HUT.door.z1) / 2], height: HUT.door.h + 0.076, rate: 1.3, heavy: 1.6, lanes: 3, lanesRain: 2, spread: 0.32, ring: 0.04, weather: 'wet', sfx: 'sfx_drip_gutter', hear: 3 },
+      { id: 'rt_drip_stand', pos: [14.0, STAND.top - 0.06, STAND.z0 - 0.01], height: STAND.top - 0.064 - ROOF_B.y, rate: 1.1, heavy: 1.6, lanes: 3, lanesRain: 2, spread: 0.7, ring: 0.04, weather: 'wet', hear: 3 },
+      { id: 'rt_drip_board', pos: [30.3, BOARD.y0 - 0.01, BOARD.z - 0.03], height: BOARD.y0 - 0.014 - CATWALK.top, rate: 2.0, heavy: 1.6, lanes: 3, lanesRain: 2, spread: 2.2, ring: 0.035, weather: 'wet', hear: 3 },
+      { id: 'rt_drip_catwalk', pos: [32.2, CATWALK.top - 0.12, CATWALK.z0 - 0.01], height: CATWALK.top - 0.124, rate: 1.8, heavy: 1.6, lanes: 3, lanesRain: 2, spread: 2.4, ring: 0.05, weather: 'wet', hear: 3 },
+    );
+  } else if (variant.weather === 'fog') {
+    drips.push({ id: 'rt_drip_tank_sweat', pos: [13.55, TANK.top - 0.02, TANK.z0 - 0.012], height: TANK.top - 0.024 - STAND.top, rate: 0.35, lanes: 2, spread: 0.5, ring: 0.025, sfx: 'sfx_drip_ac', hear: 3 });
+  }
+  // P4-021 puddles on the wet roofs in rain (one set a floor; env reflections only: a planar set would redraw the city), the
+  // biggest under the neon sign on roof D (its pink and cyan in the water).
+  const puddleFoley: FoleySpot[] = [];
+  if (rainy) {
+    for (const [spots, y, name] of [[ROOFTOPS_PUDDLES.top, 0, 'rt_puddles'], [ROOFTOPS_PUDDLES.b, ROOF_B.y, 'rt_puddles_b']] as const) {
+      const set = createPuddleSet({ ...ctx.quality, planarPuddles: false }, spots, { y: y + 0.003, opacity: 0.62, reflectTint: 0xc0c4d0, tint: 0x30363e });
+      set.name = name;
+      root.add(set);
+      geosOwn.push(set.geometry);
+      const r = set as THREE.Mesh & { dispose?: () => void };
+      if (typeof r.dispose === 'function') disposers.push(() => r.dispose?.());
+      for (const p of spots) puddleFoley.push({ x: p.x, z: p.z, rx: p.rx * 0.85, rz: p.rz * 0.85, yaw: p.yaw ?? 0, surface: 'water' });
+    }
+  }
+  // Moths at the lamps by dusk and night (none by day, none in the rain: they shelter).
+  const creatures: CreatureSpec | undefined = night && !rainy
     ? {
         moths: [
           { id: 'rt_hut_moths', at: [HUT.x1 + 0.17, 2.24, (HUT.door.z0 + HUT.door.z1) / 2], radius: 0.26, count: 7, size: 0.034, lit: 0xffd8a8, min: [HUT.x1 + 0.06, 1.8, 5.8], max: [HUT.x1 + 0.7, 2.6, 6.7] },
@@ -1169,6 +1277,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const foleySpots: FoleySpot[] = [
     { x: ROOFTOPS_TIN.x, z: ROOFTOPS_TIN.z, rx: ROOFTOPS_TIN.w / 2, rz: ROOFTOPS_TIN.d / 2, yaw: ROOFTOPS_TIN.yaw, surface: 'metal' },
     { x: ROOFTOPS_DRAIN.x, z: ROOFTOPS_DRAIN.z, rx: 0.13, rz: 0.13, surface: 'metal' },
+    ...puddleFoley,
   ];
   // Bake fills (bake only: no gem, no probes): by dusk the lamps' warm spill up the hut's and the machine room's walls and
   // the canopy's underside, the city's cold glow along the parapets' inner faces.
@@ -1285,9 +1394,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     rim: { color: 0xb4bccb, scale: 0.85 },
     // P4-020: open air over the roofs (the driest space, a parapet's bounce, a faint slap off the far blocks).
     reverb: 'rooftop',
+    // P4-021: at night in the rain the wet roofs mirror the city's glow and the neon (`city`), not the neon kind's cyan strip.
+    ...(variant.time === 'night' && rainy ? { env: 'city' as const } : {}),
     wind,
     glare,
     steam,
+    ...(volumes.length ? { volumes } : {}),
+    ...(drips.length ? { drips } : {}),
     ...(creatures ? { creatures } : {}),
     clutter: clutterSet,
     foleySpots,

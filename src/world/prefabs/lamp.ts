@@ -19,6 +19,12 @@ export interface SconceOpts {
    * reads from across the room can cast a paler light, so the characters under it keep their own colours.
    */
   lightColor?: number;
+  /**
+   * P4-021: the lamp's light as a spot (no shadow) aimed at `target` (world m) instead of a point light: a lamp on an outside
+   * wall beside a window lights the ground under it, never the room behind the glass. `angle` the cone's half angle (rad),
+   * `penumbra` 0..1.
+   */
+  spot?: { target: [number, number, number]; angle: number; penumbra: number };
 }
 
 /**
@@ -43,7 +49,15 @@ export function wallSconce(kit: SurfaceKit, o: SconceOpts): { group: THREE.Group
   shade.position.set(0, 0, 0.14);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), bulbMat);
   bulb.position.set(0, 0, 0.14);
-  const light = new THREE.PointLight(o.lightColor ?? color, intensity, o.distance ?? 6, 1.7);
+  let light: THREE.PointLight | THREE.SpotLight;
+  if (o.spot) {
+    const spot = new THREE.SpotLight(o.lightColor ?? color, intensity, o.distance ?? 6, o.spot.angle, o.spot.penumbra, 1.7);
+    // The target in the group's frame (the group sits at `pos`, turned by `yaw`).
+    const inv = new THREE.Matrix4().compose(new THREE.Vector3(...o.pos), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.yaw ?? 0), new THREE.Vector3(1, 1, 1)).invert();
+    spot.target.position.copy(new THREE.Vector3(...o.spot.target).applyMatrix4(inv));
+    g.add(spot.target);
+    light = spot;
+  } else light = new THREE.PointLight(o.lightColor ?? color, intensity, o.distance ?? 6, 1.7);
   light.position.set(0, -0.05, 0.3);
   g.add(plate, arm, shade, bulb, light);
   return {

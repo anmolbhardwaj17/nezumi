@@ -14,12 +14,15 @@ import { DEFAULT_MOVE_PRESET } from '../../../actors/player/movePresets';
 import { CROW } from '../../../actors/crow/tuning';
 import { isCrowSpawn } from '../../../actors/ai/spawn';
 import { SAMPLE_HEIGHT, shadedAmbient, skyOpenness } from '../../../systems/light';
-import { ROOFTOPS_DRAIN, ROOFTOPS_LEAVES, ROOFTOPS_TIN } from './index';
+import { ROOFTOPS_DRAIN, ROOFTOPS_LEAVES, ROOFTOPS_PUDDLES, ROOFTOPS_TIN, ROOFTOPS_VOLUMES } from './index';
+import { WINDOW_SPOT } from './east';
+import { WEATHER_PRESETS } from '../../../render/look';
+import { VOLUME_MAX_REGION, VOLUME_STRENGTH_MAX } from '../../../render/volumes';
 import { PropWorld } from '../../../systems/props';
 import { missingAnchors } from '../../regionManager';
 import type { BuiltRegion } from '../../region';
 import { rooftops } from './index';
-import { CROSS_BREAK, EAST_ANCHORS, EAST_ROUTES, PLANK, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
+import { CATWALK, CROSS_BREAK, EAST_ANCHORS, EAST_ROUTES, PLANK, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
 import {
   CABLE,
   EAST_ANCHOR_IDS,
@@ -382,3 +385,67 @@ describe('rooftops (P4-020): the look and sound pass data', () => {
     for (const f of spots) expect(physics.surfaceBelow(f.x, f.x === ROOFTOPS_DRAIN.x ? ROOF_B.y + 0.02 : 0.02, f.z), `${f.x},${f.z}`).toBe('concrete');
   });
 });
+
+describe('rooftops (P4-021): night fog and night heavy rain', () => {
+  const night = async (weather: 'fog' | 'heavy_rain'): Promise<BuiltRegion> => rooftops.build({ quality: QUALITY_PRESETS.medium }, { time: 'night', weather, era: 'present' });
+
+  it('heavy rain: drips, puddles on the roofs, the city reflection env, no moths, no lightning; light shafts only in fog', async () => {
+    const rain = await night('heavy_rain');
+    const fog = await night('fog');
+    try {
+      expect(WEATHER_PRESETS.heavy_rain.lightning).toBe(false);
+      const rv = rain.volumes ?? [];
+      const fv = fog.volumes ?? [];
+      expect(rv.length).toBe(0);
+      expect(fv.length).toBe(10);
+      expect(fv.length).toBeLessThanOrEqual(VOLUME_MAX_REGION);
+      for (const v of fv) expect(v.strength, v.id).toBeLessThanOrEqual(VOLUME_STRENGTH_MAX);
+      expect(ROOFTOPS_VOLUMES.neon.shape).toBe('box');
+      expect((rain.drips ?? []).length).toBe(6);
+      expect((fog.drips ?? []).map((d) => d.id)).toEqual(['rt_drip_tank_sweat']);
+      expect(rain.env).toBe('city');
+      expect(fog.env).toBeUndefined();
+      expect(rain.creatures).toBeUndefined();
+      expect(fog.creatures).toBeDefined();
+      // One puddle set a floor in the rain (none in fog); every puddle lies on its roof's floor; each splashes (water foley).
+      expect(rain.root.getObjectByName('rt_puddles')).toBeDefined();
+      expect(rain.root.getObjectByName('rt_puddles_b')).toBeDefined();
+      expect(fog.root.getObjectByName('rt_puddles')).toBeUndefined();
+      for (const p of ROOFTOPS_PUDDLES.top) expect(ground(p.x, p.z, 0), `puddle ${p.x},${p.z}`).toBeCloseTo(0, 2);
+      for (const p of ROOFTOPS_PUDDLES.b) expect(ground(p.x, p.z, ROOF_B.y), `puddle ${p.x},${p.z}`).toBeCloseTo(ROOF_B.y, 2);
+      expect((rain.foleySpots ?? []).filter((f) => f.surface === 'water').length).toBe(ROOFTOPS_PUDDLES.top.length + ROOFTOPS_PUDDLES.b.length);
+      // The night glare adds the maze bulb, Mori's window lamp and the neon's face.
+      expect((rain.glare ?? []).map((g) => g.id)).toEqual(expect.arrayContaining(['rt_glare_maze', 'rt_glare_window', 'rt_glare_neon']));
+    } finally {
+      rain.dispose();
+      fog.dispose();
+    }
+  });
+
+  it("the gem's night lamps: the neon's light hangs over the catwalk's deck inside the rail; Mori's window lamp is a spot aimed at the slot", async () => {
+    const rain = await night('heavy_rain');
+    try {
+      rain.root.updateMatrixWorld(true);
+      const neon = rain.root.getObjectByName('rt_neon_light') as THREE.PointLight;
+      const p = neon.getWorldPosition(new THREE.Vector3());
+      expect(p.z).toBeGreaterThan(CATWALK.z0);
+      expect(p.z).toBeLessThan(CATWALK.z1);
+      expect(p.y - CATWALK.top).toBeGreaterThan(0.5);
+      const spots: THREE.SpotLight[] = [];
+      rain.root.traverse((o) => {
+        if ((o as THREE.SpotLight).isSpotLight) spots.push(o as THREE.SpotLight);
+      });
+      expect(spots.length).toBe(1);
+      const t = (spots[0] as THREE.SpotLight).target.getWorldPosition(new THREE.Vector3());
+      expect(t.distanceTo(new THREE.Vector3(...WINDOW_SPOT.target))).toBeLessThan(1e-4);
+    } finally {
+      rain.dispose();
+    }
+  });
+
+  it('day and dusk draw no light shafts and no drips', () => {
+    expect(built.volumes ?? []).toEqual([]);
+    expect(built.drips ?? []).toEqual([]);
+  });
+});
+

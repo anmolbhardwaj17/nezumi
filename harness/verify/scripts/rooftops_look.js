@@ -1,5 +1,5 @@
 // P4-020 rooftops look and sound pass checks. Page-side script (the body of an async function), Medium, day clear (M22)
-// then dusk clear (M27). The flying crows are taken out first (a dive would move the rat). Timing: the gem is read on one
+// then dusk clear (M27); P4-021 then night fog (M23's end) and night heavy rain (M30). The flying crows are taken out first (a dive would move the rat). Timing: the gem is read on one
 // held step, shots hold the region's visual clock, so two builds log the same numbers.
 // 1. The light gem at the stealth stations: `region('lightAt', {pos})`, logged `gem <day|dusk> <kind> <station> <value>`
 //    and returned in summary.gems. Day FAILS when an open roof station reads 0.5 or less, or a shade station (under the
@@ -12,6 +12,13 @@
 //    swelling (0.4 or more) in a gust's push, the neon's buzz at the sign by dusk only.
 // 3. Rat height shots (HUD hidden, the visual clock held): day rt_look_day_<open|canopy|ac|tank|roof_b|vent|maze|crow>,
 //    dusk rt_look_dusk_<hut|sodium|canopy|coping|maze|catwalk|canyon>. verify's light check judges each.
+// 5. P4-021 night fog and night heavy rain, each: the gem (`gem <fog|rain> <kind> <station> <value>`) FAILS when a lit
+//    station (the neon washed catwalk by the sign, Mori's lit window lane at the end of route C: the coping's corner, the
+//    window unit, the sill) reads 0.35 or less, or a dark one (the roof B tank stand's shadow and beside the tank, the maze
+//    under and between its tanks) reads 0.15 or more; the dusk lanes are logged. Sound: fog: the fog's hush on the open
+//    roof, no rain loop; rain: the rain bed on the open roof, the rain on the canopy's sheet under it, on the roof B tank,
+//    no thunder in the schedule, the canyon's street silent. The light shafts draw in the fog (region('volumes') active),
+//    none in the rain; the drips in the rain. Shots rt_look_<fog|rain>_<hut|sodium|tank|canopy|maze|catwalk|coping|window>.
 // 4. The crow's dive shadow on open tar by day (rt_look_day_crow): a crow staged half way into a dive at a spot 1 m ahead of
 //    the rat; the frame with the shadow and the same held frame with the crow gone are grabbed and the shadow's core (the
 //    quarter of the pixels it darkens, those it darkens most) must be 15 percent or more darker than the tar there (Weber
@@ -74,6 +81,28 @@ const DUSK = {
     ['a_open', [4.0, 0, 3.0]],
     ['coping_d', [29.0, 0.95, 13.9]],
     ['c_open', [20.8, 0, 7.0]],
+  ],
+};
+
+// P4-021 night stations (fog and heavy rain): the neon washed catwalk by the sign and Mori's lit window lane at the end of
+// route C over 0.35; the tank's shadows on roof B and the laundry maze (under its tanks, the lanes between them away from
+// the bulb) under 0.15.
+const NIGHT = {
+  lit: [
+    ['catwalk_sign', [34.9, 2.6, 1.9]],
+    ['catwalk_bay', [34.0, 2.6, 1.9]],
+    ['catwalk_east', [33.6, 2.6, 1.95]],
+    ['coping_corner', [36.62, 0.95, 13.92]],
+    ['window_unit', [36.15, 1.18, 13.03]],
+    ['sill', [38.12, 1.12, 13.025]],
+  ],
+  dark: [
+    ['under_stand', [14.0, B, 6.8]],
+    ['tank_east', [15.25, B, 7.0]],
+    ['under_maze_sw', [28.75, 0, 5.8]],
+    ['under_maze_ne', [34.05, 0, 10.6]],
+    ['maze_west_lane', [28.75, 0, 8.2]],
+    ['maze_east_lane', [34.05, 0, 8.2]],
   ],
 };
 
@@ -269,6 +298,59 @@ try {
   D.hud(false);
   await S.shot('rt_look_dusk_canyon');
   D.hud(true);
+
+  // ---- 5. P4-021 night fog (M23's end) and night heavy rain (M30).
+  for (const [weather, tag] of [['fog', 'fog'], ['heavy_rain', 'rain']]) {
+    await D.loadRegion('rooftops', { time: 'night', weather });
+    await S.until(`the roofs at night (${weather})`, () => D.state().region === 'rooftops' && grounded(), 20);
+    calm();
+    await S.waitSim(0.3);
+    await S.holdNow();
+    note(`${tag} ambient (open sky) ${D.region('lightInfo').ambient}`);
+    gems[tag] = { lit: gemsOf(NIGHT.lit), dark: gemsOf(NIGHT.dark), lanes: gemsOf(DUSK.lit) };
+    S.release();
+    for (const [id, v] of Object.entries(gems[tag].lit)) if (!(v > 0.35)) bad.push(`${tag} lit ${id} ${v} (want over 0.35)`);
+    for (const [id, v] of Object.entries(gems[tag].dark)) if (!(v < 0.15)) bad.push(`${tag} dark ${id} ${v} (want under 0.15)`);
+    for (const kind of ['lit', 'dark', 'lanes']) for (const [id, v] of Object.entries(gems[tag][kind])) note(`gem ${tag} ${kind} ${id} ${v}`);
+    if (bad.length) return fail(`gem: ${bad.join('; ')}`);
+
+    heard[`${tag}Open`] = await heardAt(`${tag}_open`, [6.0, 0, 5.0], 0);
+    const rainIds = ['sfx_amb_rooftop_rain', 'sfx_amb_rain_on_tin', 'sfx_amb_rain_on_metal'];
+    if (tag === 'fog') {
+      if (!(h('fogOpen', 'sfx_amb_fog_tone') >= 0.2)) bad.push(`the fog's hush on the open roof ${h('fogOpen', 'sfx_amb_fog_tone')} (want 0.2 or more)`);
+      for (const id of rainIds) if (h('fogOpen', id) > 0) bad.push(`${id} heard in the fog (${h('fogOpen', id)})`);
+    } else {
+      heard.rainCanopy = await heardAt('rain_canopy', [4.4, 0, 11.0], P / 2);
+      heard.rainTank = await heardAt('rain_tank', [13.7, B, 5.3], 0.1);
+      heard.rainCanyon = await heardAt('rain_coping', [29.0, 0.95, 13.9], P / 2);
+      if (!(h('rainOpen', 'sfx_amb_rooftop_rain') >= 0.3)) bad.push(`the rain on the open roof ${h('rainOpen', 'sfx_amb_rooftop_rain')} (want 0.3 or more)`);
+      if (!(h('rainCanopy', 'sfx_amb_rain_on_tin') >= 0.2)) bad.push(`the rain on the canopy's sheet under it ${h('rainCanopy', 'sfx_amb_rain_on_tin')} (want 0.2 or more)`);
+      if (!(h('rainTank', 'sfx_amb_rain_on_metal') >= 0.2)) bad.push(`the rain on the roof B tank by it ${h('rainTank', 'sfx_amb_rain_on_metal')} (want 0.2 or more)`);
+      if (h('rainCanyon', 'sfx_amb_alley_street_far') > 0) bad.push(`the canyon's street heard in the rain (${h('rainCanyon', 'sfx_amb_alley_street_far')})`);
+      const shots = (D.audio('state').ambience.oneShots || []).map((o) => o.id);
+      if (shots.some((id) => /thunder/.test(id))) bad.push(`thunder in the rooftops' heavy rain schedule (${shots.join(', ')})`);
+      note(`rain one-shots scheduled: ${shots.join(', ')}`);
+    }
+    if (bad.length) return fail(`${tag} sound: ${bad.join('; ')}`);
+
+    D.region('visualClock', { at: 12.4 });
+    await shotAt(`rt_look_${tag}_hut`, { feet: [4.3, 0, 4.6], yaw: yawTo([4.3, 0, 4.6], [2.9, 0, 6.25]), pitch: 0.06 });
+    const vols = D.region('volumes');
+    note(`${tag} light shafts: active ${vols && vols.active} of ${vols && vols.candidates}, drawn ${vols && vols.drawn && vols.drawn.join(', ')}, frame estimate ${vols && vols.estimate}`);
+    if (tag === 'fog' && (!vols || !(vols.active > 0))) bad.push('no light shafts drawn in the fog');
+    if (tag === 'rain' && vols && vols.active > 0) bad.push(`light shafts drawn in the rain (${vols.active})`);
+    await shotAt(`rt_look_${tag}_sodium`, { feet: [11.3, B, 5.4], yaw: yawTo([11.3, 0, 5.4], [12.55, 0, 7.95]), pitch: 0.08 });
+    await shotAt(`rt_look_${tag}_tank`, { feet: [13.7, B, 5.3], yaw: 0.1, pitch: 0.1 });
+    await shotAt(`rt_look_${tag}_canopy`, { feet: [3.4, 0, 10.4], yaw: yawTo([3.4, 0, 10.4], [5.2, 0, 12.9]), pitch: 0.06 });
+    await shotAt(`rt_look_${tag}_maze`, { feet: [30.1, 0, 9.4], yaw: 0.35, pitch: 0.12 });
+    await shotAt(`rt_look_${tag}_catwalk`, { feet: [29.4, 2.6, 1.95], yaw: P / 2, pitch: 0.12 });
+    await shotAt(`rt_look_${tag}_coping`, { feet: [29.0, 0.95, 13.9], yaw: P / 2, pitch: 0.28, camYaw: P / 2 - 0.5 });
+    await shotAt(`rt_look_${tag}_window`, { feet: [36.3, 1.18, 13.03], yaw: P / 2, pitch: 0.12 });
+    const parts = D.region('particles');
+    note(`${tag} particles: ${JSON.stringify(parts).slice(0, 400)}`);
+    D.region('visualClock', { at: null });
+    if (bad.length) return fail(`${tag}: ${bad.join('; ')}`);
+  }
 
   return { ok: bad.length === 0, reason: bad.join('; '), log, summary: { gems, heard, log } };
 } catch (e) {

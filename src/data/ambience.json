@@ -146,25 +146,31 @@
       ]
     },
     "rooftops": {
-      "_note": "P4-020 sound pass, day clear (M22) and dusk clear (M27); rain is P4-021. Open air over the roofs: the steady wind and the city's far traffic as beds, a gust bed that swells with the gusts over the cable gap (window:gust_gust_cable_gap, the envelope of the gust's own masking zone), pigeons and sparrows by day; spots at the things that hum (the outdoor units on roof A, the route B unit, the units over the canyon, the kitchen vent on roof C), the canyon's street 7.6 m down, the neon sign's buzz by dusk and night. One-shots: the loose tin sheet rattling in the wind, a train a few blocks off, a bicycle bell in the canyon at dusk.",
+      "_note": "P4-020 sound pass, day clear (M22) and dusk clear (M27). Open air over the roofs: the steady wind and the city's far traffic as beds, a gust bed that swells with the gusts over the cable gap (window:gust_gust_cable_gap, the envelope of the gust's own masking zone), pigeons and sparrows by day; spots at the things that hum (the outdoor units on roof A, the route B unit, the units over the canyon, the kitchen vent on roof C), the canyon's street 7.6 m down, the neon sign's buzz by dusk and night. One-shots: the loose tin sheet rattling in the wind, a train a few blocks off, a bicycle bell in the canyon at dusk. P4-021 night fog (M23's end) and night heavy rain (M30): in fog a muffled hush over the city (the fog tone) and now and then a condensation drop off the tank's lid onto its stand; in rain the rain over the roofs as a bed (it swells with the gusts over the cable gap: the mixer's gust factor on every rain loop), rain drumming on the laundry canopy's corrugated sheet, on the roof B tank and its stand, and on the maze's tanks and the catwalk; the canyon's street is empty in the rain. No thunder (no storm here). The gust bed and the rain spots are left out on Low.",
       "beds": [
         { "id": "sfx_amb_rooftop_wind", "pos": [18.0, 1.5, 7.0], "radius": 40, "bed": true, "gain": 0.45, "note": "the steady wind over the open roofs" },
         { "id": "sfx_amb_city_traffic_far", "pos": [18.0, 0.5, 7.0], "radius": 40, "bed": true, "gain": 0.4, "note": "the city's hum: far traffic on the wide streets" },
-        { "id": "sfx_amb_rooftop_gust", "pos": [18.0, 1.5, 7.0], "radius": 40, "bed": true, "gain": 0.7, "env": "window:gust_gust_cable_gap", "note": "a gust swelling over the roofs: builds through the gust's warning, full in its push (P4-005)" },
-        { "id": "sfx_amb_rooftop_birds", "pos": [12.0, 1.0, 5.0], "radius": 40, "bed": true, "gain": 0.35, "when": { "time": ["day"] }, "note": "pigeons cooing on the parapets, a sparrow now and then (day only)" }
+        { "id": "sfx_amb_rooftop_gust", "pos": [18.0, 1.5, 7.0], "radius": 40, "bed": true, "gain": 0.7, "env": "window:gust_gust_cable_gap", "low": false, "note": "a gust swelling over the roofs: builds through the gust's warning, full in its push (P4-005)" },
+        { "id": "sfx_amb_rooftop_birds", "pos": [12.0, 1.0, 5.0], "radius": 40, "bed": true, "gain": 0.35, "when": { "time": ["day"] }, "note": "pigeons cooing on the parapets, a sparrow now and then (day only)" },
+        { "id": "sfx_amb_rooftop_rain", "pos": [18.0, 2.0, 7.0], "radius": 40, "bed": true, "rain": true, "gain": 0.55, "note": "P4-021: rain over the open roofs, hissing on the wet tar and in the puddles (swells with the gusts)" },
+        { "id": "sfx_amb_fog_tone", "pos": [18.0, 1.5, 7.0], "radius": 40, "bed": true, "gain": 0.4, "when": { "weather": ["fog"] }, "note": "P4-021: the city muffled by the fog, a soft low hush" }
       ],
       "spots": [
         { "id": "sfx_amb_ac_hum", "pos": [5.35, 0.4, 0.42], "radius": 5, "gain": 0.5, "note": "the two outdoor units on roof A's south parapet" },
         { "id": "sfx_amb_ac_hum", "pos": [8.6, 0.4, 4.0], "radius": 3.5, "gain": 0.35, "low": false, "note": "route B's outdoor unit on its rails" },
         { "id": "sfx_amb_ac_hum", "pos": [31.4, 0.55, 14.18], "radius": 4.5, "gain": 0.4, "low": false, "note": "the outdoor units hung over the canyon" },
         { "id": "sfx_amb_exhaust_fan", "pos": [22.55, 0.5, 6.1], "radius": 5, "gain": 0.5, "low": false, "note": "the ramen shop's kitchen exhaust vent on roof C" },
-        { "id": "sfx_amb_alley_street_far", "pos": [32.0, -5.5, 15.5], "radius": 14, "gain": 0.5, "note": "the canyon's street 7.6 m down: footsteps, a shop door, voices" },
-        { "id": "sfx_amb_neon_buzz", "pos": [35.6, 3.4, 2.5], "radius": 5, "gain": 0.55, "when": { "time": ["dusk", "night"] }, "note": "the giant neon sign's tubes" }
+        { "id": "sfx_amb_alley_street_far", "pos": [32.0, -5.5, 15.5], "radius": 14, "gain": 0.5, "when": { "weather": ["clear", "fog"] }, "note": "the canyon's street 7.6 m down: footsteps, a shop door, voices (empty in the rain)" },
+        { "id": "sfx_amb_neon_buzz", "pos": [35.6, 3.4, 2.5], "radius": 5, "gain": 0.55, "when": { "time": ["dusk", "night"] }, "note": "the giant neon sign's tubes" },
+        { "id": "sfx_amb_rain_on_tin", "pos": [4.85, 1.75, 11.5], "radius": 6, "rain": true, "gain": 0.55, "low": false, "note": "P4-021: rain drumming on the laundry canopy's corrugated sheet" },
+        { "id": "sfx_amb_rain_on_metal", "pos": [14.0, -0.5, 6.4], "radius": 8, "rain": true, "gain": 0.55, "low": false, "note": "P4-021: rain on the FRP tank and its steel stand on roof B (M30 phase 1)" },
+        { "id": "sfx_amb_rain_on_metal", "pos": [31.4, 1.6, 6.5], "radius": 8, "rain": true, "gain": 0.5, "low": false, "note": "P4-021: rain on the maze's tanks and the billboard's catwalk (M30 phases 2 and 3)" }
       ],
       "oneShots": [
         { "id": "sfx_amb_tin_rattle", "min": 12, "max": 30, "box": [[20.15, 0.02, 4.45], [20.55, 0.02, 4.75]], "gain": [0.3, 0.55], "radius": 7, "dur": 1 },
         { "id": "sfx_amb_train_far_roofs", "min": 45, "max": 85, "box": [[0.0, -4.0, -26.0], [40.0, -4.0, -24.0]], "gain": [0.3, 0.5], "radius": 70, "dur": 9 },
-        { "id": "sfx_amb_bike_bell_far", "min": 25, "max": 60, "box": [[26.0, -7.0, 14.5], [44.0, -7.0, 16.5]], "gain": [0.3, 0.5], "radius": 16, "dur": 1.2, "when": { "time": ["dusk"] } }
+        { "id": "sfx_amb_bike_bell_far", "min": 25, "max": 60, "box": [[26.0, -7.0, 14.5], [44.0, -7.0, 16.5]], "gain": [0.3, 0.5], "radius": 16, "dur": 1.2, "when": { "time": ["dusk"] } },
+        { "id": "sfx_amb_tank_drip", "min": 4, "max": 11, "box": [[13.4, 0.85, 6.45], [14.8, 0.85, 6.5]], "gain": [0.3, 0.5], "radius": 5, "dur": 0.6, "when": { "weather": ["fog"] } }
       ]
     }
   }

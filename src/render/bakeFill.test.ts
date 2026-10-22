@@ -80,3 +80,16 @@ describe('per target bake density (P2B-021)', () => {
     expect(coarse.stats.addedTriangles).toBeLessThan(f.stats.addedTriangles);
   });
 });
+
+describe('bakeSkip (P4-021)', () => {
+  it('a light with userData.bakeSkip is left out of the bake, the gem still sees it', () => {
+    const root = new THREE.Group();
+    const a = new THREE.PointLight(0xffffff, 5, 4, 1.5);
+    const b = new THREE.PointLight(0xffffff, 6, 4, 1.5);
+    b.position.set(1, 0, 0);
+    b.userData['bakeSkip'] = true;
+    root.add(a, b);
+    expect(regionTraceLights(root, [], 1).length).toBe(1);
+    expect(collectRegionLights(root).length).toBe(2);
+  });
+});

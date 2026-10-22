@@ -4566,6 +4566,58 @@
       ],
       "priority": 3,
       "created": "2026-10-22T12:02:08.271Z"
+    },
+    {
+      "id": "sfx_amb_rooftop_rain",
+      "desc": "heavy night rain falling on open flat tar rooftops: a wide steady hiss with splashes on wet gravel and pooled water, no thunder, loopable",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M30"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T16:35:36.509Z"
+    },
+    {
+      "id": "sfx_amb_rain_on_tin",
+      "desc": "heavy rain hammering a corrugated plastic and tin sheet close by on a rooftop: a loud hollow drumming patter, loopable",
+      "prompt": null,
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M30"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T16:35:36.578Z"
+    },
+    {
+      "id": "sfx_amb_tank_drip",
+      "desc": "one fat condensation drop falling from a rooftop water tank's lid onto a steel grating in thick night fog, a small hollow metallic tick",
+      "prompt": null,
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M23"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T16:35:36.671Z"
+    },
+    {
+      "id": "sfx_amb_fog_tone",
+      "desc": "the city muffled by thick night fog over the rooftops: a soft low hush, far traffic dulled to a murmur, damp still air, loopable",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M23"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T16:35:36.712Z"
     }
   ]
 }

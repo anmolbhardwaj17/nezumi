@@ -247,7 +247,7 @@ export interface BuiltRegion {
   /** Windowless interior: the render system drops rain and daylight and lights the room from its practicals (`indoorLook`). */
   indoor?: boolean;
   /** Reflection environment for steel and wet surfaces (default: neon at night, overcast by day). A kitchen asks for `interior`, the den for `lantern`. */
-  env?: 'interior' | 'lantern';
+  env?: 'interior' | 'lantern' | 'city';
   /** Multiplier on the look's night exposure for this region (default 1, render only). */
   exposureBoost?: number;
   /**

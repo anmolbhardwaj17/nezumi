@@ -63,9 +63,9 @@ Layout follows `harness/design/TECH.md`. This file lists what actually exists. U
 | `src/render/renderSystem.ts` | `RenderSystem`: owns the WebGLRenderer (ACES, sRGB), post stack, and per region scene the `LightingRig`, `RainFx`, wetness and practicals. `setScene(scene, camera, setup)`, `setVariant`, `render(dt, simTime)`. Counts draw calls over the whole frame (`info.autoReset = false`). |
 | `src/render/post.ts` | `PostStack` (pmndrs postprocessing, HDR half float): bloom with luminance threshold (so only emissives and hot highlights bloom), ACES tone mapping, flashback sepia grade plus saturation (custom effect), vignette, grain, then SMAA. Not built on the low preset. Memory trims (P1-024): SMAA depth attribute removed (the composer would allocate depth textures), output buffer without depth, bloom targets R11G11B10F, SMAA edges RG8. P2B-005: with the AO built (`aoModeFor(preset, ?ao=)`), the input buffer's depth renderbuffer becomes a `DepthTexture` the AO reads (same bytes, no composer depth textures or blit), the output buffer (only ever the tone mapped colour SMAA reads) is SRGB8_ALPHA8 instead of RGBA16F (frees 8.3 MB Medium, 14.7 MB High at DPR 2, more than the AO's 6.2 / 11.1 MB), and `AoEffect` leads the main pass; `setAoEnabled` (RenderSystem: off in the flashback, in a scene whose setup says `ao: false` such as the art bench unless `?benchao=1`, or as `region('ao', {on})` pins it). `?ao=off` builds the exact pre P2B-005 stack. |
 | `src/render/lightingRig.ts` | Hemisphere, key directional (only default shadow caster, tight box via `ShadowBounds`), gradient sky dome, FogExp2, plus the readability lights `fill` and `rim` (non-shadow point lights, preset driven) that `setFocus(feet, toCamera)` keeps around the rat (called per frame by RegionRuntime through `RenderSystem.setFocus`). `apply(preset)` retargets everything. P2-047: `clearance` (a physics ray from RegionRuntime via `RenderSystem.setFocusClearance`) slides the rim in toward the rat so it stays 0.55 m off a wall, at the same light on the rat (`rimReach`, `rimWallScale`), and dims the fill a little (`fillWallScale`); lowered tunnel lights scale by `tunnelScale`; the follow lights have no specular (decay marker `READABILITY_DECAY`, `patchPointLightLoop` on three's `lights_fragment_begin`). Debug `region('rigInfo')`. |
-| `src/world/prefabs/lamp.ts` | `wallSconce(kit, opts)`: bracket, shade, glowing bulb and one point light, returns group, `Practical`s and geometries to dispose. Used by test_room, test_course, test_street for motivated night light. |
+| `src/world/prefabs/lamp.ts` | `wallSconce(kit, opts)`: bracket, shade, glowing bulb and one point light, returns group, `Practical`s and geometries to dispose. Used by test_room, test_course, test_street for motivated night light. P4-021: `opts.spot` makes the light a spot aimed at a world target (a lamp beside a window lights the ground, never the room behind the glass). |
 | `harness/bin/lightcheck.mjs` | Screenshot readability measure; `verify.mjs` runs it after every run, stores `report.visibility` and fails on too-dark shots (see VERIFY.md, STYLE_BIBLE readability floor). |
-| `src/render/environment.ts` | Procedural PMREM reflection environments: `neon` (navy dome plus cyan, magenta, sodium patches), `overcast`, `interior` and `lantern` (P2-072: warm dim vault with sodium and lantern red glows, the den). |
+| `src/render/environment.ts` | Procedural PMREM reflection environments: `neon` (navy dome plus cyan, magenta, sodium patches), `overcast`, `interior` and `lantern` (P2-072: warm dim vault with sodium and lantern red glows, the den), `city` (P4-021: the city's amber glow low all round the horizon with a pink and a small cyan neon patch; the rooftops at night in the rain). |
 | `src/render/materials.ts` | Wet material helper (`makeWettable`, `setWetness`, pure `wetState`) and `Practical` (light and/or emissive following time of day, `minOn`). |
 | `src/render/weather.ts` | `RainFx`: instanced billboard streaks and ring splashes animated in the vertex shader (one draw call each), centred on the camera. `rainCounts` pure. |
 | `src/render/puddle.ts` | `createPuddle` and `createPuddleSet` (P2-119: several coplanar puddles in one mesh, so one reflection pass and one draw serve them all; `resolution` sets the reflection target edge; P2B-009: a set records its spots in `userData.puddleSpots`, and `setPuddleWet(root, k)` fades it with the weather in a `wetFloor` region, hidden on a dry look): irregular puddle with a soft alpha edge (`puddleGeometry`, vertex alpha); planar `Reflector` on high, dim physical env material (specularIntensity 0.3) otherwise. Planar shape must stay in XY with the mesh rotated, so bake yaw into the geometry. |
@@ -1811,7 +1811,7 @@ Scenarios: `rooftops_route_c`, `rooftops_route_d`, `rooftops_east_views`, `rooft
 
 ### The rooftops look and sound pass: day clear and dusk clear (P4-020)
 
-The first day exterior. Night and rain (M30) are P4-021. STYLE_BIBLE "The rooftops (day clear, dusk clear; look and sound P4-020)" is the look sheet.
+The first day exterior. Night fog and night heavy rain are P4-021 (next section). STYLE_BIBLE "The rooftops (day clear, dusk clear, night fog, night heavy rain; look and sound P4-020, P4-021)" is the look sheet.
 
 | Path | What |
 |---|---|
@@ -1829,6 +1829,24 @@ The first day exterior. Night and rain (M30) are P4-021. STYLE_BIBLE "The roofto
 | Scripts | `rooftops_look.js` (the gem at the stations by day and dusk, the sound, the crow's dive shadow contrast, rat height shots). |
 
 Scenarios: `rooftops_look`; `audio_regions` (rooftops day clear and dusk clear); `look_proof` views `rooftops`, `rooftops_dusk` and the `rooftops` perf view (`lookproof.mjs --perf`).
+
+### The rooftops look and sound pass: night fog and night heavy rain (P4-021)
+
+M23 ends on the roofs in night fog, M30 plays on them in night heavy rain. One night bake serves both (traced clear).
+
+| Path | What |
+|---|---|
+| `src/world/regions/rooftops/index.ts` | `ROOFTOPS_LOOK` gains a night bake tweak and a `heavy_rain` weather layer (the fog layer denser: 0.5); `ROOFTOPS_VOLUMES` and `ROOFTOPS_VOLUME_STRENGTH` (light shafts at night in fog only: a cone under every lamp, the board's flood, the canyon lamp, Mori's window lamp, a box of pink haze in front of the neon's face); `ROOFTOPS_PUDDLES` (one puddle set a floor in rain, with `water` foley spots); drips in rain (the shed's downpipe and the canopy's gutter as streams in heavy rain, the hut's hood, the tank stand, the board's foot, the catwalk's edge) and a condensation drip off the tank's lid in fog; glare on the maze bulb, Mori's window lamp and the neon's face (`ROOFTOPS_GLARE.neon`); no moths in the rain; the `city` reflection environment at night in the rain. |
+| `src/world/regions/rooftops/east.ts` | Set with the gem (M30): the neon's light 16 cd over the deck inside the rail, 0.65 m in front of the face's lower third (out past the rail the solid rail collider blocked it from the deck); Mori's window lamp 24 cd as a spot (`WINDOW_SPOT`) down onto the slot, the sill and the window unit. |
+| `src/world/prefabs/lamp.ts` | `SconceOpts.spot` (a spot light aimed at a world target). |
+| `src/render/environment.ts` | `EnvKind` `city`. |
+| `src/render/bakeTrace.ts` | `regionTraceLights` leaves out a light with `userData.bakeSkip` (Mori's room lamp: its bounce in the small closed room burned the plaster white). |
+| `src/data/ambience.json` | `rooftops`: the rain bed (follows the gusts like every rain loop), rain on the canopy's sheet (`sfx_amb_rain_on_tin`), on the roof B tank and on the maze and catwalk (`sfx_amb_rain_on_metal`), the fog's hush (`sfx_amb_fog_tone`), the tank's drip one-shot in fog (`sfx_amb_tank_drip`); the canyon's street only in clear and fog; the gust bed left out on Low. No thunder. |
+| `src/data/grades.json` | `rooftops/night/fog`, `rooftops/night/heavy_rain`. |
+| `src/data/bake/rooftops.night.bin`, `src/data/probes/rooftops.night.bin` | `node harness/bin/bakelight.mjs rooftops --time night` (day and dusk were rebaked too: the moved neon light is in every time's hash). |
+| Scripts | `rooftops_look.js` part 5 (the night stations and sound in fog and heavy rain, the shafts drawn, 8 rat height shots each); `audio_regions.js` (rooftops night fog and night heavy rain). |
+
+Scenarios: `rooftops_look`, `audio_regions`; `look_proof` views `rooftops_fog`, `rooftops_rain` and the `rooftops_rain` perf view (`lookproof.mjs --perf`, `harness/look_proof/perf_p4021.json`).
 
 ### The Inari shrine (P4-022)
 
