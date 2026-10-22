@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { actionRadius, CLUTTER_NOISE, clutterNoiseRadius, isSurface, knockRadius, landRadius, StepCounter, stepRadius, SURFACE_INFO, SURFACES } from './noise';
 import { ARCHETYPES } from '../actors/ai/tuning';
@@ -58,6 +59,35 @@ describe('noise model', () => {
       expect(isSurface(s)).toBe(true);
     }
     expect(isSurface('lava')).toBe(false);
+  });
+
+  it('P4-022 the shrine: gravel is x1.8 of tile, stone (concrete) x0.8, wood x0.7, for steps at every speed and for landings', () => {
+    for (const style of ['sneak', 'walk', 'sprint'] as const) {
+      expect(stepRadius('gravel', style) / stepRadius('tile', style)).toBeCloseTo(1.8, 9);
+      expect(stepRadius('concrete', style) / stepRadius('tile', style)).toBeCloseTo(0.8, 9);
+      expect(stepRadius('wood', style) / stepRadius('tile', style)).toBeCloseTo(0.7, 9);
+    }
+    expect(landRadius('gravel', 0.5) / landRadius('tile', 0.5)).toBeCloseTo(1.8, 9);
+    // The walk step the inari_shrine_noise probe measures: 2.52 m on gravel, 1.12 m on stone, 1.40 m on tile.
+    expect(stepRadius('gravel', 'walk')).toBeCloseTo(2.52, 9);
+    expect(stepRadius('concrete', 'walk')).toBeCloseTo(1.12, 9);
+    // Gravel is the loudest surface.
+    for (const s of SURFACES) expect(SURFACE_INFO[s].loud).toBeLessThanOrEqual(SURFACE_INFO.gravel.loud);
+  });
+
+  it('GAME.md and TECH.md stealth rows agree with the surface table (gravel x1.8, stone x0.8)', () => {
+    const game = fs.readFileSync('harness/design/GAME.md', 'utf8');
+    const tech = fs.readFileSync('harness/design/TECH.md', 'utf8');
+    const gravelRow = game.split('\n').find((l) => l.startsWith('| Gravel |')) ?? '';
+    expect(gravelRow).toContain(`x${SURFACE_INFO.gravel.loud}`);
+    expect(gravelRow).toContain(`Stone paths x${SURFACE_INFO.concrete.loud}`);
+    const landRow = tech.split('\n').find((l) => l.startsWith('| Landing noise radius on tile')) ?? '';
+    expect(landRow).toContain(`gravel ${SURFACE_INFO.gravel.loud}`);
+    expect(landRow).toContain(`concrete ${SURFACE_INFO.concrete.loud}`);
+    const shrine = tech.split('\n').find((l) => l.startsWith('Shrine surfaces (P4-022')) ?? '';
+    expect(shrine).toContain(`x${SURFACE_INFO.gravel.loud} of tile`);
+    expect(shrine).toContain(`x${SURFACE_INFO.concrete.loud}`);
+    expect(shrine).toContain(`${stepRadius('gravel', 'walk').toFixed(2)} m`);
   });
 
   it('step cadence follows distance and keeps the remainder', () => {

@@ -89,8 +89,8 @@ describe('rooftops (P4-018): anchors and links', () => {
     }
   });
 
-  it('links ladder_top to the back alley (its roof_ladder links back); the arcade roof walkway and the shrine stay in regions.json', () => {
-    expect(built.links).toEqual([{ to: 'back_alley', via: 'ladder_top' }]);
+  it('links ladder_top to the back alley (its roof_ladder links back) and the antenna to the shrine (P4-022); the arcade roof walkway stays in regions.json', () => {
+    expect(built.links).toEqual([{ to: 'back_alley', via: 'ladder_top' }, { to: 'inari_shrine', via: 'antenna' }]);
     expect(REGION_DEFS['back_alley']?.links.some((l) => l.to === 'rooftops' && l.via === 'roof_ladder')).toBe(true);
     expect(REGION_DEFS['rooftops']?.links.some((l) => l.to === 'shotengai' && l.via === 'ladder_top')).toBe(true);
     expect(REGION_DEFS['rooftops']?.links.some((l) => l.to === 'inari_shrine' && l.via === 'antenna')).toBe(true);

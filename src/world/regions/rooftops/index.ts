@@ -1259,7 +1259,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     cameraPoses,
     // ladder_top also lists the arcade's roof walkway in regions.json; the alley's ladder goes first (a plain walk-on link
     // at the alley's ladder foot, the climb under the loading cover: decisions.md 2026-10-22 P4-018).
-    links: [{ to: 'back_alley', via: 'ladder_top' }],
+    // P4-022: the antenna links to the shrine (its eave cable comes up here; a trip down arrives on the shrine's eaves).
+    links: [{ to: 'back_alley', via: 'ladder_top' }, { to: 'inari_shrine', via: 'antenna' }],
     poles: [...ROOFTOPS_POLES, ...EAST_POLES],
     balanceLines: [...ROOFTOPS_BALANCE, ...EAST_BALANCE],
     slides: ROOFTOPS_SLIDES,

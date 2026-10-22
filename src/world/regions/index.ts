@@ -24,6 +24,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   gadoshita: () => import('./gadoshita').then((m) => m.gadoshita),
   // P4-018: the rooftops, part 1 (the west block; Chapter 3: M22, M30). Part 2 builds the east block.
   rooftops: () => import('./rooftops').then((m) => m.rooftops),
+  // P4-022: the Inari shrine (Chapter 3: M23, M25): the torii tunnel, gravel, the offering table, the eaves cable to the rooftops.
+  inari_shrine: () => import('./inari_shrine').then((m) => m.inariShrine),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),

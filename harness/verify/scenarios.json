@@ -15583,6 +15583,231 @@
     }
    ],
    "_note": "P4-019 (M27): the rooftops' street canyon at dusk. The rat on route C's first lagged line over the canyon (c_canyon_line); a pedestrian staged at the lane's start (canyon_e, the west doorway) walks it end to end round the corner; every 1.2 s the line from the rat's eye to his chest is tested against the region's colliders and quoted. Then Mori (tail spawn) walks home on the canyon's human navmesh, mori_lane_0 (the alley's mouth) to mori_door. FAILS when the walker does not finish the lane, fewer than 6 samples are in clear view, or Mori does not reach his door. Shots rt_lane_1 to _3, rt_lane_mori."
+  },
+  {
+   "name": "inari_shrine_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "inari_shrine",
+      {
+       "time": "night",
+       "weather": "fog"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'inari_shrine'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/inari_shrine_views.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P4-022: the Inari shrine in night fog, 8 rat height views with the real follow camera (ish_view_steps, _torii_tunnel, _fox_statue, _offering_table, _ema, _priest_house, _lantern, _eaves). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat in a floor view, a regions.json anchor is missing or the priest is not in the courtyard."
+  },
+  {
+   "name": "inari_shrine_route_a",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "inari_shrine",
+      {
+       "time": "night",
+       "weather": "fog"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'inari_shrine'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__ishRoute = 'A'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/inari_shrine_routes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-022 route A 'stepping slabs, torii bases and crossbeams' (quiet and hidden, slow) with real input only, night fog, the priest taken out first: steps_bottom > five jumps up the stone steps > the sando to torii_tunnel_start > sneak along the stepping slabs > a jump onto the torii bases' sill (wood) > along it > a jump onto the wooden lantern's foot > the climb up its side onto its cap > a jump onto the crossbeam tops > along them > a drop onto the ema rail (balance, wood) > a drop onto the offering table's cloth > a drop onto the rain chain's basin > up the chain (pole) > the mantle onto the eaves > roof_eaves. FAILS when it does not reach roof_eaves, a move does not happen (climb, hang, balance), a step after the stairs is louder than 1.5 m (a walk on gravel is 2.52 m) or the rat falls off the high part. Shots ish_route_a_1 to _5 and ish_route_a_end (rat height); quotes the loudest noise (the landing on the basin, about 1.27 m) and the time."
+  },
+  {
+   "name": "inari_shrine_route_b",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "inari_shrine",
+      {
+       "time": "night",
+       "weather": "fog"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'inari_shrine'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__ishRoute = 'B'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/inari_shrine_routes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-022 route B 'festival lanterns and the shimenawa' (fast, loud and exposed) with real input only, night fog, the priest taken out first: steps_bottom > five jumps up the steps > a sprint across the gravel past fox_statue_right > up the bamboo lantern pole (pole) > the mantle onto its cap > the festival lantern string (balance) > the east pole's cap > the shimenawa (balance) up onto the eave > roof_eaves. FAILS when it does not reach roof_eaves, a move does not happen (climb, balance on both lines) or the rat falls off a line. Shots ish_route_b_1 to _4 and ish_route_b_end (rat height); quotes the loudest step (the gravel sprint, about 5.4 m) and the time."
+  },
+  {
+   "name": "inari_shrine_noise",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "inari_shrine",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'inari_shrine'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/inari_shrine_noise.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P4-022 noise probe (input only, the priest taken out): the rat walks (no sneak, no sprint) on the open gravel, on the sando's stone and on the priest house's tiled stoop; the player's step noise:emit radii are quoted per surface with their ratio to the tile walk (1.4 m at 1.1 m/s, TECH.md 'Stealth balance'). FAILS unless gravel is x1.8 of tile and stone x0.8 within 3 percent, and the surfaces under the steps are gravel, concrete (stone) and tile."
+  },
+  {
+   "name": "inari_shrine_travel",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/inari_shrine_travel.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-022: inari_shrine.roof_eaves to rooftops.antenna and back through the real travel path (region('travel')), twice: arrives at antenna, then antenna (to the shrine) arrives on roof_eaves; the eave cable's link spot (linkAt) is listed; no growth in geometries, textures, programs or colliders after the round trip (exact)."
+  },
+  {
+   "name": "region_leak_inari_shrine",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['inari_shrine', 'test_course'], cycles: 4, variant: { time: 'night', weather: 'fog' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-022 leak check: the Inari shrine (the street, the steps, the torii tunnel (instanced), the foxes, the lanterns, the courtyard, the priest house, the hall and its roof, the priest) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "inari_shrine_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "inari_shrine",
+      {
+       "time": "night",
+       "weather": "fog"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'inari_shrine'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view down the sando into the torii tunnel (the gate, the foxes, the lanterns, the whole tunnel), the priest at his post */ const D = window.__nezumi.debug; const r = D.region('cameraPlace', { feet: [4.3, 0.015, 5.0], yaw: Math.PI / 2, pitch: 0.12 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "inari_shrine_medium_dpr2"
+    }
+   ],
+   "_note": "P4-022 perf: the Inari shrine at Medium, DPR 2, night fog, a pinned rat height view from the top of the steps down the sando into the torii tunnel (43 torii instanced, the foxes, the lanterns, the festival lanterns). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
   }
  ]
 }
