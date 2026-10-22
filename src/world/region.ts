@@ -1,3 +1,4 @@
+import type { CrowdLane } from '../systems/crowd';
 import type * as THREE from 'three';
 import type { Practical } from '../render/materials';
 import type { ReflectionCardSpec } from '../render/reflectionCards';
@@ -353,6 +354,11 @@ export interface BuiltRegion {
   catNav?: CatNavSpec;
   /** P4-008: moving cats (Shiro, the kitten) the runtime spawns on load (debug regions; a mission adds its own). */
   catWalkers?: CatWalkerSpawn[];
+  /**
+   * P4-013: the region's sidewalk lanes (`systems/crowd.ts` `CrowdLane`, ends out of sight) and, with `count`, a crowd the
+   * runtime puts on them at load (`actors/crowd`). Without `count` the lanes wait for a mission or a staging call.
+   */
+  crowd?: { lanes: CrowdLane[]; count?: number; seed?: string };
   /** Looping ambience sources of the region (ids from sfx.json). */
   ambience?: AmbienceSpec[];
   /**

@@ -38,6 +38,7 @@ import type { ActorSpawn, ResolvedSpawn } from './spawn';
 import { ARCHETYPE_PACE, ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_SPOT_RADIUS, type ArchetypeTuning, type Movement } from './tuning';
 import { SLEEPER, SleeperBrain, sleeperSenses, type SleeperEvent, type SleeperPhase } from './sleeper';
 import { maskingAt, noiseDistance } from './hearing';
+import { TailWalk, nextAware } from './tailWalk';
 
 /**
  * P2-164: what a guard draws (his body, the sight cone, the stomp shadow), apart from his brain and body in the physics world,
@@ -213,6 +214,11 @@ export interface GuardInfo {
    * left, whether he shouted this time.
    */
   sleep?: { phase: SleeperPhase; wake: number; snoring: boolean; look: number; shouted: boolean };
+  /**
+   * P4-013: a tailed man (`HumanSpawn.tail`): his look-back phase (walk, tell, look), the look coming up and the seconds to it,
+   * the route point he walks to, whether he reached the last one, and how aware of the rat he is.
+   */
+  tail?: { phase: 'walk' | 'tell' | 'look'; look: number; untilLook: number; next: number; ended: boolean; aware: string; headTurn: number };
 }
 
 const BODY_RADIUS = 0.22;
@@ -360,6 +366,8 @@ export class Guard {
   onShout: ((g: Guard, at: Vec3Tuple) => string | null) | null = null;
   /** P4-015: the bark archetype (Mori at the bath barks as `mori`). */
   private readonly barkArch: string;
+  /** P4-013: a man Haru tails (`HumanSpawn.tail`): his one way walk, the look-back schedule and his awareness. */
+  readonly tailWalk: TailWalk | null = null;
 
   constructor(
     readonly spec: ResolvedSpawn,
@@ -481,6 +489,18 @@ export class Guard {
       this.sleepSenses = sleeperSenses(this.tuning, spec.sleep.seat);
       this.cone.setSuppressed(true);
       this.snoreT = (hashSeed(`snore:${spec.id}`) % 1000) / 1000 * SLEEPER.snore.every;
+    }
+    // P4-013: a tailed man walks his route once (from the first point when he stands on it). His torch stays off unless given one.
+    if (spec.tail) {
+      const pts = spec.route.map((r) => [r.pos[0], r.pos[1], r.pos[2]] as Vec3Tuple);
+      this.tailWalk = new TailWalk(spec.id, pts, spec.tail);
+      const first = pts[0];
+      if (!first || hypot2(first, this.pos) > 0.35) this.tailWalk.next = 0;
+      if (!spec.flashlight) this.actor.model.setBeam(false);
+      if (this.tailWalk.goal) {
+        this.plan(this.tailWalk.goal);
+        this.serial = -2;
+      }
     }
   }
 
@@ -944,8 +964,8 @@ export class Guard {
     if (this.ambient) return;
     // P4-015: a sleeper hears through his wake meter (other humans' shouts too).
     if (this.sleeper) return this.sleeperHear(e);
-    // Humans do not investigate each other's footsteps or stomps.
-    if ((e.source ?? '').startsWith('human:')) return;
+    // Humans do not investigate each other's footsteps or stomps. P4-013: a pedestrian's shriek (a shout that lures) they do.
+    if ((e.source ?? '').startsWith('human:') && !(e.kind === 'shout' && e.lure === true)) return;
     // Off stage (a bicycle patrol between laps) he hears nothing in the region.
     if (this.bike?.ride.away) return;
     const stim = stimulusFromNoise(e);
@@ -969,6 +989,7 @@ export class Guard {
     this.maskingZones = env.masking();
     if (this.ambient) return this.stepAmbient(dt);
     if (this.sleeper) return this.stepSleeper(dt, env, this.sleeper);
+    if (this.tailWalk) return this.stepTail(dt, env, this.tailWalk);
     this.stepGlance(dt);
     if (this.bike?.ride.away) return this.stepAway(dt);
     if (this.acting) return this.stepAct(dt, this.acting);
@@ -1248,6 +1269,95 @@ export class Guard {
   }
 
   /**
+   * P4-013: one step of a tailed man (`TailWalk`): he walks his route once at his pace; on his look-back schedule he slows and
+   * turns his head (the 1 s tell), stops, turns round and looks back along the street, then turns and walks on. He sees and hears
+   * as his archetype does; noticing the rat (his meter at 0.3) he stops and faces the spot until he calms (under 0.2); alert is
+   * the tail's fail "Seen" (the mission acts on it). He never chases or attacks. Bus `tail:look` (tell, look, resume) and
+   * `tail:end` (the last point, with the hand over).
+   */
+  private stepTail(dt: number, env: GuardEnv, tw: TailWalk): void {
+    const a = this.senses();
+    const pv = env.player();
+    // ---- See (the rat only: a tailed man has no escort to watch).
+    this.perception = null;
+    let sight: { rate: number; pos: Vec3Tuple } | null = null;
+    if (pv) {
+      const per = perceive(
+        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: a, searchAt: null, band: this.band(), beam: this.beamNow() },
+        { pos: pv.pos, movement: pv.movement, hidden: pv.hidden, scale: pv.scale, reared: pv.reared === true },
+        { light: env.light(), occluded: env.occluded, ...(env.smoke ? { smoke: env.smoke } : {}) },
+      );
+      this.perception = per;
+      if (per.rate >= NOTICE_FLOOR) sight = { rate: per.rate, pos: [pv.pos[0], pv.pos[1], pv.pos[2]] };
+    }
+    this.meter.update(dt, sight);
+    this.heard = false;
+    // ---- Aware: the state events (barks, the HUD eye, the detection on alert).
+    const was = tw.aiState;
+    tw.aware = nextAware(this.meter.value, tw.aware);
+    const now = tw.aiState;
+    if (now !== was) this.onTransition({ from: was, to: now, reason: sight ? 'seen' : now === 'patrol' || now === 'idle' ? 'calmed' : 'heard' }, pv);
+    const aware = tw.aware !== 'calm';
+    // ---- The look-back schedule (held while he is aware or has arrived).
+    tw.clock.hold = aware || tw.ended;
+    for (const e of tw.clock.step(dt)) {
+      if (e.type === 'tell') tw.tellSide = (hashSeed(`tell:${this.spec.id}:${e.index}`) & 1) === 0 ? 1 : -1;
+      if (e.type === 'look') tw.lookYaw = wrapAngle(this.yaw + Math.PI);
+      if (e.type === 'resume') tw.lookYaw = null;
+      this.bus.emit('tail:look', { id: this.spec.id, phase: e.type, index: e.index, pos: [...this.pos] as Vec3Tuple, yaw: Number(this.yaw.toFixed(3)) });
+    }
+    // ---- Move.
+    this.prev = [...this.pos];
+    let motion: HumanMotion;
+    const faceTo = (want: number, rest: 'idle' | 'look'): HumanMotion => {
+      const diff = Math.abs(wrapAngle(want - this.yaw));
+      const r = turnToward(this.yaw, want, FOLLOW.turnRate, dt);
+      this.yaw = r.yaw;
+      this.turn = diff > 0.02 ? r.turn : 0;
+      this.mode = diff > 0.45 ? 'turn' : 'idle';
+      return diff > 0.45 ? { state: 'turn', turn: r.turn } : { state: rest, turn: this.turn };
+    };
+    const lk = this.meter.lastKnown;
+    if (aware && lk && hypot2(lk, this.pos) > 0.05) motion = faceTo(bearing(this.pos, lk), 'idle');
+    else if (aware || tw.ended) {
+      this.mode = 'idle';
+      this.turn = 0;
+      motion = { state: 'idle', turn: 0 };
+    } else if (tw.phase === 'look' && tw.lookYaw !== null) motion = faceTo(tw.lookYaw, 'look');
+    else {
+      // Walking on (the tell slows him); a new route point once he reached the one he walked to.
+      if (this.follower.done && tw.goal) {
+        if (tw.arrive()) {
+          this.bus.emit('tail:end', { id: this.spec.id, pos: [...this.pos] as Vec3Tuple, ...(tw.spec.handover ? { handover: { ...tw.spec.handover } } : {}) });
+          this.follower.setPath(null);
+        } else if (tw.goal) this.plan(tw.goal);
+      }
+      if (tw.goal && !this.follower.done) {
+        const st = this.follower.step(this.pos, this.yaw, dt, this.walkSpeed * tw.pace);
+        this.pos = st.pos;
+        this.yaw = st.yaw;
+        this.mode = st.mode;
+        this.turn = st.turn;
+        motion = st.mode !== 'walk' ? { state: 'turn', turn: st.turn } : { state: 'walk', speed: Math.max(0.3, st.speed), turn: st.turn };
+      } else {
+        this.mode = 'idle';
+        this.turn = 0;
+        motion = { state: 'idle', turn: 0 };
+      }
+      motion.headTurn = tw.headTurn;
+    }
+    motion.lookUp = this.lookUp.pitch;
+    motion.idle = null;
+    this.stickToFloor();
+    this.arrived = this.follower.done;
+    this.place();
+    this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
+    this.actor.update(dt, motion);
+    this.updateTorch();
+    this.cone.step(this.pos, this.gaze(), now, env.occluded, this.band().down);
+  }
+
+  /**
    * P3-011: one step of an ambient walker: his route and his seat, nothing seen or heard (the meter stays empty), no attack,
    * no idle acts, no state events (no barks).
    */
@@ -1511,7 +1621,7 @@ export class Guard {
    * chasing, searching) he also looks down at the floor round his shoes. Only a calm guard has the blind ring at his feet.
    */
   band(): { down: number; up: number } {
-    const s = this.brain.state;
+    const s = this.tailWalk ? this.tailWalk.aiState : this.brain.state;
     // P3-012: checking a lamp overhead he looks up too.
     return humanBand(this.lookUp.active || this.work?.kind === 'lamp', !(s === 'idle' || s === 'patrol' || s === 'return') || this.brain.command.searchAt !== null);
   }
@@ -1616,7 +1726,7 @@ export class Guard {
       pos: [Number(this.pos[0].toFixed(3)), Number(this.pos[1].toFixed(3)), Number(this.pos[2].toFixed(3))],
       yaw: Number(this.gaze().toFixed(3)),
       bodyYaw: Number(this.yaw.toFixed(3)),
-      state: this.brain.state,
+      state: this.tailWalk ? this.tailWalk.aiState : this.brain.state,
       meter: Number(this.meter.value.toFixed(3)),
       lastKnown: this.meter.lastKnown ? [...this.meter.lastKnown] : null,
       goal: this.brain.command.goal ? [...this.brain.command.goal] : null,
@@ -1655,6 +1765,19 @@ export class Guard {
       ...(this.hose ? { hose: this.stream ? { ...this.stream, from: [...this.stream.from] as [number, number], to: [...this.stream.to] as [number, number] } : null } : {}),
       work: this.work ? { kind: this.work.kind, t: Number(this.work.t.toFixed(2)), pose: this.work.pose().state, holding: this.work.holding } : null,
       ...(this.sprays ? { spray: { t: Number(this.sprayT.toFixed(2)), since: Number((this.age - this.sprayAt).toFixed(2)) } } : {}),
+      ...(this.tailWalk
+        ? {
+            tail: {
+              phase: this.tailWalk.phase,
+              look: this.tailWalk.clock.index,
+              untilLook: Number(this.tailWalk.clock.untilLook.toFixed(2)),
+              next: this.tailWalk.next,
+              ended: this.tailWalk.ended,
+              aware: this.tailWalk.aware,
+              headTurn: Number(this.tailWalk.headTurn.toFixed(3)),
+            },
+          }
+        : {}),
       ...(this.sleeper
         ? { sleep: { phase: this.sleeper.phase, wake: Number(this.sleeper.meter.value.toFixed(3)), snoring: this.sleeper.snoring, look: Number(this.sleeper.lookLeft.toFixed(2)), shouted: this.sleeper.shouted } }
         : {}),

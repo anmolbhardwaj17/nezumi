@@ -6,7 +6,8 @@
 export type ArchetypeId =
   | 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv'
   | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker'
-  | 'priest' | 'old_cook' | 'dogcatcher' | 'attendant' | 'bather' | 'mori_bath';
+  | 'priest' | 'old_cook' | 'dogcatcher' | 'attendant' | 'bather' | 'mori_bath'
+  | 'pedestrian';
 
 export interface ArchetypeTuning {
   /** Eye height above the feet (m); the occlusion ray starts here. */
@@ -26,6 +27,11 @@ export interface ArchetypeTuning {
   /** Meter lost per second once the rat has been out of sight for `decayDelay`. */
   decayPerSec: number;
   decayDelay: number;
+  /**
+   * P4-013: attention, not eyesight: nothing farther than this (m) registers at all (both cones), while the falloff inside it
+   * still runs over `visionRange` (a pedestrian sees normally but only takes in what is right by him). None: no such limit.
+   */
+  noticeRange?: number;
 }
 
 export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
@@ -80,6 +86,13 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   bather: { eyeHeight: 1.5, visionHalfAngleDeg: 50, visionRange: 5, peripheralHalfAngleDeg: 95, peripheralRange: 2, fillRate: 1.4, lightFloor: 0.05, hearing: 1.0, decayPerSec: 0.25, decayDelay: 0.6 },
   // P4-015 Mori at the bath: glasses off, so a short, soft sight (the steam does the rest), but his ears are his own.
   mori_bath: { eyeHeight: 1.66, visionHalfAngleDeg: 45, visionRange: 5, peripheralHalfAngleDeg: 95, peripheralRange: 2.5, fillRate: 1.5, lightFloor: 0.06, hearing: 1.3, decayPerSec: 0.2, decayDelay: 1.0 },
+  // P4-013 a pedestrian in a crowd (GAME.md "Chapter 3 systems", Crowds): low attention. Half a patrol officer's fill (x0.5), and
+  // nothing past 1.5 m registers (`noticeRange`; the falloff still runs over a normal 8 m sight). Within that 1.5 m a moving rat is
+  // not lost in the dark (light floor 0.3: shop glow and streetlights at arm's length), so a rat walking beside a walker for about
+  // a second and a half on a dusk street is noticed; sneaking or still it is not. The human gaze band keeps the blind ring round
+  // his shoes (he rarely looks down): a rat right at his feet is kicked aside, not seen. Forgets fast. His eyes never make him
+  // chase: noticing the rat he shrieks (`actors/crowd`).
+  pedestrian: { eyeHeight: 1.58, visionHalfAngleDeg: 50, visionRange: 8, peripheralHalfAngleDeg: 95, peripheralRange: 3, fillRate: 0.95, lightFloor: 0.3, hearing: 0.6, decayPerSec: 0.4, decayDelay: 0.4, noticeRange: 1.5 },
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];

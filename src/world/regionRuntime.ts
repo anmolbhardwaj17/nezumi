@@ -35,6 +35,8 @@ import { CrowSystem, type CrowInfo } from '../actors/crow/crows';
 import { crowDebug } from '../actors/crow/crowDebug';
 import type { CrowEvent } from '../actors/crow/crowBrain';
 import { CROW } from '../actors/crow/tuning';
+import { CrowdSystem, type CrowdSpec } from '../actors/crowd/crowd';
+import { TailTracker, type TailInfo } from '../actors/ai/tailTracker';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
 import { RivalSystem } from '../actors/dobu/rivals';
@@ -42,7 +44,7 @@ import type { RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
-import { buildGuardLook, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
+import { buildGuardLook, type Guard, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import { isCrowSpawn, isHumanSpawn, type ActorSpawn } from '../actors/ai/spawn';
 import type { RegionArrival } from './arrival';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
@@ -276,8 +278,16 @@ export class RegionRuntime {
   private cats: CatSystem | null = null;
   /** P4-006: the region's crows (rooftop crows and perched NPC crows such as Karasu), or null without a physics world. */
   private crows: CrowSystem | null = null;
-  /** P4-006: a crow strike's knockback still running (direction, metres left). */
-  private crowKnock: { dir: [number, number]; left: number } | null = null;
+  /**
+   * P4-006: a crow strike's knockback still running (direction, metres left); P4-013 a pedestrian's kick uses it too (`rate`,
+   * m/s: the kick's own 0.4 m over 0.2 s).
+   */
+  private crowKnock: { dir: [number, number]; left: number; rate?: number } | null = null;
+  /** P4-013: the region's pedestrians (`actors/crowd`), or null without a physics world. */
+  private crowd: CrowdSystem | null = null;
+  /** P4-013: the tail meter of the man Haru tails; it outlives a region change while he is handed over to the next one. */
+  private tail: TailTracker | null = null;
+  private tailGuard: Guard | null = null;
   private checkpointsSeen = new Set<string>();
   /** Human navmesh of the current region (null when the region has no navSources), cached per region and variant while it is current. */
   private nav: HumanNav | null = null;
@@ -1085,6 +1095,7 @@ export class RegionRuntime {
     this.setupGuards(built, scene, physics);
     this.setupCats(built, scene, physics);
     this.setupCrows(built, scene, physics);
+    this.setupCrowd(built, scene);
     lap('actors');
     // P2-159: guards and cats between the camera and the rat are dithered like a wall (their materials are patched with
     // the region's at the load, or at the spawn for later ones).
@@ -1130,7 +1141,10 @@ export class RegionRuntime {
       hazards.step(dt);
       // P4-006: the crows read where the rat is now; a strike goes through the damage API, then its knockback runs.
       this.crows?.step(dt);
+      // P4-013: pedestrians walk their lanes (a kick goes through the knock below); the tail meter reads where both are now.
+      this.crowd?.step(dt);
       this.stepCrowKnock(dt);
+      this.stepTail(dt);
       this.stepWater();
       if (this.pendingAim) {
         const a0 = performance.now();
@@ -1422,13 +1436,96 @@ export class RegionRuntime {
       this.crowKnock = null;
       return;
     }
-    const want = Math.min(k.left, (CROW.hit.knock / CROW.hit.knockTime) * dt);
+    const want = Math.min(k.left, (k.rate ?? CROW.hit.knock / CROW.hit.knockTime) * dt);
     const f = p.controller.feetPosition();
     const hit = physics.raycastWorld({ x: f[0], y: f[1] + 0.04, z: f[2] }, { x: k.dir[0], y: 0, z: k.dir[1] }, want + 0.07, false);
     const d = hit ? Math.max(0, hit.toi - 0.07) : want;
     if (d > 1e-5) p.controller.setFeet(f[0] + k.dir[0] * d, f[1], f[2] + k.dir[1] * d);
     k.left -= want;
     if (k.left <= 1e-6 || d < want * 0.5) this.crowKnock = null;
+  }
+
+  /**
+   * P4-013: the region's pedestrians: a (maybe empty) crowd system on every region with a physics world, the region's crowd
+   * spawned at load when its `crowd` has a count. A kick pushes the rat with the crow knock's mover (0.4 m over 0.2 s).
+   */
+  private setupCrowd(built: BuiltRegion, scene: THREE.Scene): void {
+    const crowd = new CrowdSystem(this.game.bus, scene, {
+      rat: () => {
+        const p = this.player;
+        const v = this.playerView();
+        if (!p || !v) return null;
+        const s = p.snapshot();
+        return { pos: s.pos, vel: [0, 0], open: s.grounded && !s.hidden && !s.knockedOut && s.mode === 'ground', movement: v.movement, hidden: v.hidden, scale: v.scale, reared: v.reared === true };
+      },
+      light: () => this.lightSampler.level,
+      occluded: this.occluder(),
+      kick: (dir, dist, time) => {
+        if (this.player?.snapshot().knockedOut) return;
+        this.crowKnock = { dir: [dir[0], dir[1]], left: dist, rate: dist / time };
+      },
+    });
+    crowd.onSpawn = (o) => installOccluderDither(o);
+    this.crowd = crowd;
+    if (built.crowd?.count) crowd.spawn({ lanes: built.crowd.lanes, count: built.crowd.count, seed: built.crowd.seed ?? built.id });
+  }
+
+  /** P4-013 mission hook: puts a crowd on lanes (default the region's). Returns the remover. */
+  spawnCrowd(spec: Partial<CrowdSpec> & { count: number }): () => void {
+    const sys = this.crowd;
+    const lanes = spec.lanes ?? this.built?.crowd?.lanes ?? [];
+    if (!sys || lanes.length === 0) return () => undefined;
+    const ids = sys.spawn({ lanes, count: spec.count, seed: spec.seed ?? this.built?.crowd?.seed ?? this.built?.id ?? 'crowd' });
+    return () => {
+      if (this.crowd === sys) for (const id of ids) sys.remove(id);
+    };
+  }
+
+  /** P4-013: HUD eyes for pedestrians whose meter fills (none while they have not noticed anything). */
+  crowdEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple }> {
+    return this.crowd?.eyes() ?? [];
+  }
+
+  /**
+   * P4-013: one step of the tail meter. The tailed man is the region's guard with `tail` (the first one); a meter is made for
+   * him (a fresh one unless the last one waits for him over a hand over), and fed the rat and his eyes. He reaching his last
+   * point with a hand over pauses it.
+   */
+  private stepTail(dt: number): void {
+    let g: Guard | null = null;
+    if (this.guards) for (const x of this.guards.guards) if (x.tailWalk) { g = x; break; }
+    const tw = g?.tailWalk ?? null;
+    if (g && tw) {
+      const t = this.tail;
+      if (g !== this.tailGuard) {
+        // A man spawned again after a hand over picks up the waiting meter; anyone else (a restart, a new man) starts fresh.
+        if (t && t.id === g.spec.id && t.handover && !t.meter.failed && !tw.ended) t.resume();
+        else this.tail = new TailTracker(g.spec.id, this.game.bus);
+        this.tailGuard = g;
+      }
+      const tr = this.tail;
+      if (tr && tw.ended && tw.spec.handover && !tr.handover) tr.ended(tw.spec.handover);
+    }
+    // He left without a hand over (a mission took him out): no meter any more.
+    if (!g && this.tail && !this.tail.handover) {
+      this.tail = null;
+      this.tailGuard = null;
+    }
+    const tr = this.tail;
+    if (!tr) return;
+    const s = this.player?.snapshot();
+    const sn = g?.senses();
+    tr.step(
+      dt,
+      s ? { pos: s.pos, hidden: s.hidden } : null,
+      g && sn ? { id: g.spec.id, pos: g.pos, yaw: g.gaze(), state: g.tailWalk?.aiState ?? 'patrol', cone: { half: sn.visionHalfAngleDeg, range: sn.visionRange }, eyeHeight: sn.eyeHeight } : null,
+      this.occluder(),
+    );
+  }
+
+  /** P4-013: the tail meter now (the HUD's eye and bands), or null when nobody is tailed. */
+  tailInfo(): TailInfo | null {
+    return this.tail?.info() ?? null;
   }
 
   /**
@@ -1603,6 +1700,7 @@ export class RegionRuntime {
     if (this.guards) for (const g of this.guards.guards) out.push(g.occluder);
     if (this.cats) for (const c of this.cats.cats) out.push(c.occluder);
     if (this.cats) for (const w of this.cats.walkers) out.push(w.occluder);
+    if (this.crowd) for (const w of this.crowd.walkers) out.push(w.occluder);
     this.pups?.occluders(out);
     this.rivals?.occluders(out);
     return out;
@@ -2079,6 +2177,11 @@ export class RegionRuntime {
     this.crows?.dispose();
     this.crows = null;
     this.crowKnock = null;
+    this.crowd?.dispose();
+    this.crowd = null;
+    // P4-013: a tail meter outlives the region only while its man is handed over to the next one.
+    if (this.tail && !this.tail.handover) this.tail = null;
+    this.tailGuard = null;
     this.escort?.dispose();
     this.escort = null;
     this.pups?.dispose();
@@ -2134,6 +2237,7 @@ export class RegionRuntime {
     if (this.guards) this.guards.sync((simTime - this.game.loop.simTime) / this.game.loop.stepSec);
     if (this.cats) this.cats.sync(onGrid((simTime - this.game.loop.simTime) / this.game.loop.stepSec));
     if (this.crows) this.crows.sync(onGrid((simTime - this.game.loop.simTime) / this.game.loop.stepSec));
+    if (this.crowd) this.crowd.sync(onGrid((simTime - this.game.loop.simTime) / this.game.loop.stepSec));
     lap?.('actors');
     if (!world.manualCamera && this.built?.cameraRig?.(world.camera, simTime)) {
       const focus = this.built.lightFocus?.();
@@ -2964,6 +3068,36 @@ export class RegionRuntime {
     }
     // P4-006: the crows (`actors/crow/crowDebug.ts`): with no op a read only snapshot; staging ops spawn, remove, stage,
     // release, karasu, talk (scenarios and stills, never whitelisted for the autopilot).
+    // P4-013 crowds (`actors/crowd`): with no op a read only snapshot (the walkers, the region's lanes). Staging only: `spawn`
+    // {count, lanes?, seed?} (lanes default the region's), `clear`, `stage` {id, s} (walker id at s m along his lane now).
+    if (cmd === 'crowd') {
+      const sys = this.crowd;
+      if (!sys) return { walkers: [], lanes: [] };
+      const op = a['op'];
+      if (op === 'spawn') {
+        const lanes = Array.isArray(a['lanes']) ? (a['lanes'] as CrowdSpec['lanes']) : (this.built?.crowd?.lanes ?? []);
+        if (lanes.length === 0) return { ids: [] };
+        return { ids: sys.spawn({ lanes, count: typeof a['count'] === 'number' ? a['count'] : 6, seed: typeof a['seed'] === 'string' ? a['seed'] : (this.built?.crowd?.seed ?? this.built?.id ?? 'crowd') }) };
+      }
+      if (op === 'clear') {
+        sys.clear();
+        return { walkers: [] };
+      }
+      if (op === 'stage') return { ok: sys.stage(String(a['id'] ?? ''), Number(a['s'] ?? 0)) };
+      return { walkers: sys.info(), lanes: (this.built?.crowd?.lanes ?? []).map((l) => ({ id: l.id, points: l.points })) };
+    }
+    // P4-013 tail a human: the tail meter (`tailInfo`) and the tailed man's walk (`GuardInfo.tail`). Read only; staging
+    // `{op: 'reset'}` drops the meter (a fresh one starts with the next step while he is there).
+    if (cmd === 'tail') {
+      if (a['op'] === 'reset') {
+        this.tail = null;
+        this.tailGuard = null;
+        return { ok: true };
+      }
+      let target: GuardInfo | null = null;
+      if (this.guards) for (const g of this.guards.guards) if (g.tailWalk) { target = g.info(); break; }
+      return { meter: this.tailInfo(), target: target ? { id: target.id, pos: target.pos, yaw: target.yaw, bodyYaw: target.bodyYaw, state: target.state, meter: target.meter, sees: target.sees, legs: target.legs, ...(target.tail ? { tail: target.tail } : {}) } : null };
+    }
     if (cmd === 'crows') {
       if (!this.crows) return { crows: [] };
       return crowDebug(a, this.crows, { player: () => this.player?.snapshot().pos ?? null });

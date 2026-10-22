@@ -70,6 +70,21 @@ export interface HumanSpawn {
   sleep?: { seat: number; footZ?: number };
   /** P4-014: something carried in his left hand (`HumanModelOptions.carry`: the dogcatcher with the kittens' basket). */
   carry?: 'basket';
+  /**
+   * P4-013: a man Haru tails (GAME.md "Chapter 3 systems", Tail a human; `systems/tail.ts`): he walks his `route` once from the
+   * first point to the last (no waits), stops and looks back on his seeded schedule (every 15 to 25 s, a 1 s tell first), stands
+   * at the last point and emits `tail:end`. The region runtime's tail meter follows him. `handover` (M27: the back alley to the
+   * rooftops street) is where he goes on: `tail:end` carries it, the meter waits (paused) and a mission spawns him there with
+   * `tail` again. `lookBack` overrides the schedule's numbers (s), `seed` its seed (default his id).
+   */
+  tail?: TailSpec;
+}
+
+/** P4-013: see `HumanSpawn.tail`. */
+export interface TailSpec {
+  handover?: { region: string; anchor: string };
+  lookBack?: { min?: number; max?: number; tell?: number; look?: number };
+  seed?: string;
 }
 
 /**
@@ -206,6 +221,8 @@ export interface ResolvedSpawn {
   sleep?: { seat: number; footZ: number };
   /** P4-014: carried in his left hand. */
   carry?: 'basket';
+  /** P4-013: a man Haru tails (see `HumanSpawn.tail`). */
+  tail?: TailSpec;
 }
 
 export type AnchorLookup = (name: string) => { pos: Vec3Tuple; yaw: number } | null;
@@ -299,6 +316,7 @@ export function resolveSpawn(spec: HumanSpawn, anchor: AnchorLookup): { spawn: R
       ...(walkway.length >= 2 ? { walkway } : {}),
       ...(spec.sleep ? { sleep: { seat: spec.sleep.seat, footZ: spec.sleep.footZ ?? 0.4 } } : {}),
       ...(spec.carry ? { carry: spec.carry } : {}),
+      ...(spec.tail ? { tail: spec.tail } : {}),
     },
     missing,
   };

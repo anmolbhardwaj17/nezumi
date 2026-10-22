@@ -15,6 +15,11 @@ describe('caught flow rules (P2-113)', () => {
     expect(failToast('thief_lost')).toBe('Lost him');
     expect(countsAsCaught('thief_lost')).toBe(false);
     expect(failKind('timer m05_clock ran out')).toBe('timer');
+    // P4-013: a tail's fails (M27).
+    expect(failToast('tail_lost')).toBe('Lost him');
+    expect(failToast('tail_seen')).toBe('Seen');
+    expect(countsAsCaught('tail_lost')).toBe(false);
+    expect(countsAsCaught('tail_seen')).toBe(false);
   });
 
   it('counts only a human catching the rat as a catch', () => {

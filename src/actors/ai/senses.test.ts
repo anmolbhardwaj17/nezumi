@@ -173,6 +173,8 @@ describe('vision', () => {
       'night_cook', 'officer', 'officer_bike', 'mori', 'sweeper', 'shopkeeper', 'jogger', 'cat', 'cctv', 'staff', 'bagman', 'customer', 'exterminator', 'maintenance_worker',
       // P4-014, P4-015: the Chapter 3 humans.
       'priest', 'old_cook', 'dogcatcher', 'attendant', 'bather', 'mori_bath',
+      // P4-013: a pedestrian in a crowd.
+      'pedestrian',
     ]);
     for (const id of ARCHETYPE_IDS) {
       const a = ARCHETYPES[id];
@@ -180,6 +182,31 @@ describe('vision', () => {
       expect(a.peripheralRange).toBeLessThan(a.visionRange);
       expect(a.fillRate).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('pedestrian attention (P4-013)', () => {
+  const ped = { archetype: 'pedestrian' as const, pos: [0, 0, 0] as [number, number, number], yaw: 0 };
+  const rat = (z: number, x = 0) => ({ pos: [x, 0, z] as [number, number, number], movement: 'walk' as const, hidden: false });
+  const lit = { light: 0.7, occluded: () => false };
+  it('takes in nothing past 1.5 m, however well lit', () => {
+    expect(perceive(ped, rat(1.6), lit).rate).toBe(0);
+    expect(perceive(ped, rat(1.6), lit).reason).toBe('out_of_range');
+    expect(perceive(ped, rat(1.4), lit).rate).toBeGreaterThan(0);
+  });
+  it('fills at half a patrol officer at the same spot in full light, sees a moving rat in the dusk within reach, and is blind at his shoes', () => {
+    const officer = { ...ped, archetype: 'officer' as const };
+    const full = { light: 1, occluded: () => false };
+    const p = perceive(ped, rat(1.3), full).rate;
+    const o = perceive(officer, rat(1.3), full).rate;
+    // On a dusk street (light 0.3) a walking rat at 1.2 m fills him at about 0.25 a second (noticed in about 1.2 s); sneaking not.
+    const dusk = { light: 0.3, occluded: () => false };
+    expect(perceive(ped, rat(1.2), dusk).rate).toBeGreaterThan(0.2);
+    expect(perceive(ped, { ...rat(1.2), movement: 'sneak' }, dusk).rate).toBeLessThan(0.1);
+    expect(p / o).toBeGreaterThan(0.45);
+    expect(p / o).toBeLessThan(0.55);
+    // The human gaze band: a rat right under his feet is not seen (he rarely looks down).
+    expect(perceive(ped, rat(0.6), lit).reason).toBe('out_of_band');
   });
 });
 

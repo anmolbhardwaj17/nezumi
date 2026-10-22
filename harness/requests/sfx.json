@@ -4417,6 +4417,19 @@
       ],
       "priority": 2,
       "created": "2026-10-21T23:48:14.771Z"
+    },
+    {
+      "id": "sfx_crowd_kick",
+      "desc": "a shoe scuffing a small animal aside on a wet sidewalk: a soft scrape and thud, a tiny startled squeak, close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P4-013"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T01:38:14.538Z"
     }
   ]
 }

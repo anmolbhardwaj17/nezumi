@@ -5,7 +5,7 @@
  * grade). The timeline itself is `src/ui/retryFlow.ts`.
  */
 
-export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'other';
+export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'other';
 
 /** The fail reason a debug mission or M04 uses when the rat is seen while it carries the capsule. */
 export const CAPSULE_SEEN = 'capsule_seen';
@@ -13,6 +13,12 @@ export const CAPSULE_SEEN = 'capsule_seen';
 export const PUPS_LOST = 'pups_lost';
 /** P3-035: M20 fails when the thief got away in the chase (`thief:lost`): back at the chase's checkpoint. */
 export const THIEF_LOST = 'thief_lost';
+/**
+ * P4-013: a tail's two fails (GAME.md "Chapter 3 systems", Tail a human; bus `tail:fail`, `mission:event` `tail_fail`): the meter
+ * red for 5 s ("Lost him"), or the tailed man's meter reaching alert ("Seen"). Neither is a catch.
+ */
+export const TAIL_LOST = 'tail_lost';
+export const TAIL_SEEN = 'tail_seen';
 /** The reason of a knock out restart (a fall over 6 m or a kill volume, P2-058). */
 export const KNOCKOUT = 'knockout';
 
@@ -36,6 +42,8 @@ export function failKind(reason: string): FailKind {
   if (reason === KNOCKOUT) return 'knockout';
   if (reason === PUPS_LOST) return 'pups_lost';
   if (reason === THIEF_LOST) return 'thief_lost';
+  if (reason === TAIL_LOST) return 'tail_lost';
+  if (reason === TAIL_SEEN) return 'tail_seen';
   if (reason.startsWith('timer') || reason === 'time_out' || reason === 'out_of_time') return 'timer';
   return 'other';
 }
@@ -54,7 +62,10 @@ export function failToast(reason: string): string {
     case 'pups_lost':
       return 'The van took every pup';
     case 'thief_lost':
+    case 'tail_lost':
       return 'Lost him';
+    case 'tail_seen':
+      return 'Seen';
     default:
       return 'Mission failed';
   }

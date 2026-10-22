@@ -152,6 +152,8 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
     if (!found) return none('hidden');
   }
 
+  // P4-013: an observer with an attention limit takes in nothing past it (a pedestrian), whatever his eyes could see.
+  if (a.noticeRange !== undefined && dist >= a.noticeRange) return none('out_of_range');
   let zone: SightZone = 'none';
   let falloff = 0;
   if (angleDeg <= a.visionHalfAngleDeg && dist < a.visionRange) {

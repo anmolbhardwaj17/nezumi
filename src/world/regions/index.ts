@@ -8,6 +8,7 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   test_street: () => import('./test_street').then((m) => m.testStreet),
   // P3-016: test_street with the group escort course (four pup nests, a board with a squeeze notch); debug only.
   test_street_pups: () => import('./test_street_pups').then((m) => m.testStreetPups),
+  test_street_long: () => import('./test_street_long').then((m) => m.testStreetLong),
   rat_lab: () => import('./rat_lab').then((m) => m.ratLab),
   test_room: () => import('./test_room').then((m) => m.testRoom),
   test_course: () => import('./test_course').then((m) => m.testCourse),

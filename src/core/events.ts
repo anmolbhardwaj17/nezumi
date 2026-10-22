@@ -207,6 +207,22 @@ export interface GameEvents {
    * again). `wake` is his wake meter after it.
    */
   'ai:sleeper': { id: string; phase: 'stir' | 'calm' | 'wake' | 'shout' | 'doze'; wake: number; pos: Vec3Tuple; by?: string; dist?: number; at?: Vec3Tuple; called?: string };
+  /**
+   * P4-013 tail a human (`systems/tail.ts`): the tailed man's look-back schedule (`tell`: he slows and turns his head; `look`: he
+   * stops and looks back; `resume`), his arrival at the last route point (`tail:end`, with the hand over to the next region),
+   * the tail meter's band changes (`why`: ok, far, unseen, close, lost, out_of_sight, in_view; `dist` m, `unseen` s) and its
+   * fail (`lost` after 5 s red, `seen` when his meter reached alert).
+   */
+  'tail:look': { id: string; phase: 'tell' | 'look' | 'resume'; index: number; pos: Vec3Tuple; yaw: number };
+  'tail:end': { id: string; pos: Vec3Tuple; handover?: { region: string; anchor: string } };
+  'tail:band': { id: string; from: string; to: string; why: string; dist: number; unseen: number };
+  'tail:fail': { id: string; why: 'lost' | 'seen'; dist: number; unseen: number };
+  /**
+   * P4-013 crowds (`actors/crowd`): a pedestrian kicked the rat aside (`at` the rat's feet before, `dir` the flat direction,
+   * `dist` m), or noticed it and shrieked (`at` the rat's spot; a 4 m lure noise there, his alert bark).
+   */
+  'crowd:kick': { id: string; pos: Vec3Tuple; at: Vec3Tuple; dir: [number, number]; dist: number };
+  'crowd:shriek': { id: string; pos: Vec3Tuple; at: Vec3Tuple; meter: number };
   'ai:work': { id: string; kind: 'bait' | 'lamp' | 'spray' | 'sweep'; phase: 'start' | 'place' | 'puff' | 'end'; pos: Vec3Tuple; at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number };
   'ai:sweep': { id: string; phase: 'called' | 'sweep' | 'done' | 'abort'; pos: Vec3Tuple; at?: Vec3Tuple; how?: 'heard' | 'seen' };
   /**

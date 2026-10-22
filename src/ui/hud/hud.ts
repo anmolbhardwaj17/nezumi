@@ -1,3 +1,4 @@
+import { createTailMeter, type TailHud } from './tailMeter';
 import type * as THREE from 'three';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { PromptDevice } from '../../core/input';
@@ -56,6 +57,8 @@ export interface HudSource {
   noiseRing?(s: NoiseRingState | null): void;
   /** Whether a knock out shows its own toast at once (free roam); in a mission the caught flow names it (P2-113). */
   knockoutToast?(): boolean;
+  /** P4-013: the tail meter while Haru tails someone (`RegionRuntime.tailInfo`), or null. */
+  tail?(): TailHud | null;
   /**
    * P2-171: the context hint of the place the rat stands in (a region's `hints`: "{move} Push into the pipe to climb"), or
    * null. It replaces the objective's hint while it applies, and shows on its own (no objective text) outside a mission.
@@ -288,7 +291,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // Short message in the upper middle (P2-058: knocked out, back to the checkpoint).
   const toast = el('div', 'hud-toast');
   toast.hidden = true;
-  root.append(world, eyesLayer, tracker, status, marker, squeak, prompt, gem, hideChip, healthRow, toast);
+  // P4-013: the tail meter, under the objective tracker (top left when there is none).
+  const tailMeter = createTailMeter();
+  root.append(world, eyesLayer, tracker, tailMeter.el, status, marker, squeak, prompt, gem, hideChip, healthRow, toast);
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
@@ -339,6 +344,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (r.width > 0 && r.height > 0) out.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
     };
     add(tracker);
+    add(tailMeter.el);
     for (const c of Array.from(status.children)) add(c);
     add(gem);
     add(hideChip);
@@ -589,6 +595,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     };
     if (!active || root.classList.contains('hud-off') || root.closest('#hud-root.hud-hidden')) return out;
     add('tracker', tracker);
+    add('tail', tailMeter.el);
     for (const c of Array.from(status.children)) {
       if (c.classList.contains('fade') && !c.classList.contains('show')) continue;
       for (const chip of c.classList.contains('hud-chip') ? [c] : Array.from(c.children)) add(`chip:${chip.className}`, chip);
@@ -655,6 +662,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       renderTracker(facts);
       renderStatus(p);
     } else if (key !== hintKeyDrawn) drawHint(wantedHint);
+    // P4-013: the tail meter sits 10 px under the tracker (in its place when the tracker is hidden).
+    {
+      const t = p ? (src.tail?.() ?? null) : null;
+      let top = 16;
+      if (t && !tracker.hidden) top = tracker.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
+      else if (t) top = tracker.offsetTop || 16;
+      tailMeter.update(t, top);
+    }
     // Everything below needs a rat and a camera (the art bench and the rat lab have neither).
     const visible = !!p && !!cam;
     gem.hidden = !visible;
@@ -946,6 +961,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         catSees: gem.dataset['cat'] === '1',
         gemHidden: gem.hidden,
         hidden: !hideChip.hidden,
+        // P4-013: the tail meter (band, its word, the countdown while red).
+        tail: tailMeter.describe(),
       };
     },
     destroy() {

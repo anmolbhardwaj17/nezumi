@@ -401,6 +401,31 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-tracker.flash { animation: hud-flash 900ms ease-out; }
 @keyframes hud-flash { 0% { box-shadow: 0 0 0 2px var(--neon-cyan), 0 0 30px rgba(46, 230, 214, 0.8); } 100% { box-shadow: var(--glow); } }
 
+/* P4-013 the tail meter, under the objective tracker: an eye whose iris takes the band's colour, three band segments (green,
+   amber, red; each its own shape so the band never rests on colour alone: a bar, a striped bar, a notched bar), the word under
+   them and, while red, the seconds left before "Lost him". */
+.hud-tail { --tail: #7bc86c; position: absolute; left: max(16px, env(safe-area-inset-left)); top: 16px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); }
+.hud-tail[hidden] { display: none; }
+.hud-tail[data-band='amber'] { --tail: #f2c14e; }
+.hud-tail[data-band='red'] { --tail: #e2382b; border-color: rgba(226, 56, 43, 0.75); }
+.hud-tail.paused { opacity: 0.7; }
+.hud-tail-eye { flex: none; display: block; overflow: visible; }
+.hud-tail-eye .lid { fill: rgba(11, 14, 20, 0.9); stroke: var(--bone); stroke-width: 2.4; stroke-linejoin: round; }
+.hud-tail-eye .iris { fill: var(--tail); filter: drop-shadow(0 0 4px var(--tail)); transition: fill 200ms; }
+.hud-tail-eye .pupil { fill: var(--ink); }
+.hud-tail-eye .glint { fill: var(--bone); }
+.hud-tail-body { display: flex; flex-direction: column; gap: 3px; min-width: 132px; }
+.hud-tail-kicker { font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--sodium); line-height: 1; }
+.hud-tail-bands { display: flex; align-items: center; gap: 4px; height: 14px; }
+.hud-tail-seg { flex: 1; height: 7px; opacity: 0.32; transition: height 160ms, opacity 160ms; }
+.hud-tail-seg.on { height: 13px; opacity: 1; box-shadow: 0 0 8px rgba(0, 0, 0, 0.5), 0 0 6px var(--seg); }
+.hud-tail-seg.seg-green { --seg: #7bc86c; background: #7bc86c; border-radius: 6px; }
+.hud-tail-seg.seg-amber { --seg: #f2c14e; background: repeating-linear-gradient(-45deg, #f2c14e 0 4px, #b08624 4px 7px); }
+.hud-tail-seg.seg-red { --seg: #e2382b; background: #e2382b; clip-path: polygon(0 0, 100% 0, 100% 100%, 62% 100%, 50% 55%, 38% 100%, 0 100%); }
+.hud-tail-label { font-size: 18px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.1; color: var(--bone); text-shadow: 0 1px 0 var(--ink); }
+.hud-tail-count { flex: none; min-width: 26px; font-size: 28px; font-weight: 700; line-height: 1; text-align: center; color: #ff6a5a; text-shadow: 0 0 10px rgba(226, 56, 43, 0.7); }
+.hud-tail-count[hidden] { display: none; }
+
 .hud-status { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .hud-chip { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 5px; background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); }
 .hud-chip img { display: block; object-fit: contain; }

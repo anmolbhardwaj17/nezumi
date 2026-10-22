@@ -14437,6 +14437,134 @@
     }
    ],
    "_note": "P4-012 a pup carried by the scruff (the carry verb, a bulky item), input only (staging: respawns, region('pupCarry') lays a sleeping pup or puts one in the mouth): the swim speed alone and with a pup in the mouth (x0.8, 0.77 to 0.83, quoted); the real pick up with interact on the pool deck and a walk off it into the water with the pup; interact in the water does not drop it (player:blocked drop swimming); in the den the pup carry is refused at the matchbox drawer squeeze (player:blocked squeeze bulky, never squeeze mode, the feet never past the mouth), and without it the same push crawls through. Stills pup_carry_deck, pup_carry_swim_side, pup_carry_swim_three_quarter, pup_carry_squeeze."
+  },
+  {
+   "name": "tail_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street_long",
+      {
+       "time": "dusk",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street_long'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/tail_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-013 tail a human, input only (region tail read only, anchorPos, cameraYaw; setups by respawn and region('aiSpawn') of Mori with tail): test_street_long at dusk, Mori walks the road from tail_0 to tail_4 on his seeded look-back schedule. A: the bot follows 7 to 9 m back for 30 m of his walk (still while he looks back): the meter stays green (bands logged every 2 s, no tail:band or tail:fail, his tail:look events quoted). B: a fresh start, the bot stands still: amber at 12 m (far), red at 16 m (lost), tail:fail lost 5 s after the red. C: a fresh start in front of him: red in_view within 3 m, he goes alert, tail:fail seen. Shots tail_meter_green, tail_meter_amber, tail_meter_red (HUD, a demo objective so the meter sits under the tracker), tail_lab_mori."
+  },
+  {
+   "name": "crowd_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street_long",
+      {
+       "time": "dusk",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street_long'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/crowd_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-013 pedestrian crowds, input only (region crowd and aiState read only, anchorPos, lightAt, cameraYaw; setups by respawn, region('crowd', {op: spawn|stage}) and region('aiSpawn') of the officer at his post): test_street_long at dusk. A: six walkers on the four sidewalk lanes, three each way, each at 1.2 to 1.5 m/s measured over 4 s. B: Haru stands in the east northbound lane: crowd:kick, the rat goes 0.4 m (+-0.1) aside, a scuffle noise, no catch. C: Haru walks the lamp lit sidewalk just off the lane with a walker catching up: crowd:shriek (the pedestrian alert bark, a 4 m lure noise at the spot); the officer 3.3 m off with his back to the sidewalk hears it and walks to the spot; the walker walks on (never a chase). Shots crowd_rat_height, crowd_kick, crowd_shriek."
+  },
+  {
+   "name": "crowd_perf",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "test_street",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'test_street'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "settle": 1.0
+    },
+    {
+     "script": "harness/verify/scripts/crowd_perf.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P4-013 perf: eight pedestrians (region('crowd', {op: 'spawn'}) on four lanes across the street, two each way) and an officer on test_street at Medium, DPR 2, the rat's own view at its start: under 250 draw calls (D.perf and drawStats quoted, metrics crowdCalls, crowdFps) and 45 fps or more on the real GPU."
+  },
+  {
+   "name": "region_leak_test_street_long",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['test_street_long', 'test_room'], cycles: 4, variant: { time: 'night', weather: 'clear' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-013 leak check with the long street at night: six pedestrians from the load (their skinned bodies, the crowd's instanced contact shadows), the extension's fronts, doorways, lamps and scatter."
   }
  ]
 }

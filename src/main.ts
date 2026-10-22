@@ -527,7 +527,10 @@ async function boot(): Promise<void> {
     // P2-020: a bicycle patrol off stage between laps has no eye.
     // P3-010: CCTV cameras that are on get an eye too (with a camera badge).
     // P3-014: the Dobu-kai rival rats get an eye too.
-    ais: () => [...regions.aiInfo().filter((g) => !g.away && !g.ambient), ...regions.catEyes(), ...regions.cameraEyes(), ...regions.rivalEyes(), ...regions.crowEyes()],
+    // P4-013: pedestrians get an eye only while one notices the rat.
+    ais: () => [...regions.aiInfo().filter((g) => !g.away && !g.ambient), ...regions.catEyes(), ...regions.cameraEyes(), ...regions.rivalEyes(), ...regions.crowEyes(), ...regions.crowdEyes()],
+    // P4-013: the tail meter by the objective tracker while someone is tailed.
+    tail: () => regions.tailInfo(),
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.
