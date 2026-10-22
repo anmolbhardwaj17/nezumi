@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T06:08:38.443Z",
+  "updated": "2026-10-22T06:23:45.418Z",
   "phases": [
     {
       "id": "P0",
@@ -1258,7 +1258,8 @@
         "P4-014/015 polish: lab fill hotspot on priest hakama and bather towel close up (check in real shrine and sento); Mori towel has a small skin poke at the right hip; give Mori glasses in hand; priest hat a bit oversized.",
         "P4-013 polish: crowd_shriek shot dim and the walker's head cropped; crowd_perf measured 7 walkers not 8, hold 8; walker contact shadows subtle.",
         "P4-010 polish: present den at night is saturated red-orange on walls, floor and rat (pre-existing since ee211973), tone pass; flashback den walls and upper frame very dark, chopstick ladder invisible.",
-        "P4-011 polish: kitten step board near-black box; kitten curl reads as a loaf (tuck tail, pull haunches); kitten gait long-legged at 0.5 m/s."
+        "P4-011 polish: kitten step board near-black box; kitten curl reads as a loaf (tuck tail, pull haunches); kitten gait long-legged at 0.5 m/s.",
+        "P4-038: in CH2_end s6 Gonzo's raised paw sits loose beside his neck chain."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -10673,11 +10674,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T04:54:38.506Z",
-      "started": "2026-10-22T05:49:10.093Z"
+      "started": "2026-10-22T05:49:10.093Z",
+      "done": "2026-10-22T06:23:45.355Z",
+      "summary": "Two cutscene-only storm drains lights (cold 6 cd fill under the grates, 2 cd rim spot from the culvert), driven by a staging light arg set to 1 in CH2_end s1 and reset to 0, invisible to the light gem; bake and probes rehashed with unchanged output. Self-check: --mission M20 x3 with 0 too dark and 0 borderline, M20_07 mean 0.114/0.114/0.095 (was 0.058 to 0.067), cut s1 0.12, s5 0.12; I read M20_07 (still cold night, rat and floor clear); m20_finale_skip asserts the lights; freshreport FRESH (quick OK), 3098 tests.",
+      "commit": "ea7f96bd"
     },
     {
       "id": "P4-039",
