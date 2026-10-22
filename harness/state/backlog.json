@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T08:59:16.369Z",
+  "updated": "2026-10-22T09:01:34.377Z",
   "phases": [
     {
       "id": "P0",
@@ -10755,11 +10755,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T08:39:53.635Z",
-      "started": "2026-10-22T08:44:38.127Z"
+      "started": "2026-10-22T08:44:38.127Z",
+      "done": "2026-10-22T09:01:34.259Z",
+      "summary": "The empty .hud-throw slot now leaves the DOM when there is no chip (locked loadout or no throwable) and returns before the pup chip; flashback_present gives its save a pellet and checks chips return after Haru. Self-check: flashback_present during flashback gadgetEl 0 throwEl 0, after Haru Thread-Line and pepper_pellet 2/2 glyph T; throw_lab, throw_workshop ok; freshreport FRESH (quick OK 38), 3141 tests.",
+      "commit": "90a2bef1"
     },
     {
       "id": "P4-042",
@@ -10773,11 +10776,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T08:39:53.683Z",
-      "started": "2026-10-22T08:44:38.166Z"
+      "started": "2026-10-22T08:44:38.166Z",
+      "done": "2026-10-22T09:01:34.318Z",
+      "summary": "Gallery PropBatch, scatter and DecalBatch use origin [-15,-12] so the room is one 40 m cell (prop meshes 70 to 40), throw marker parked at y -50 until sync; overview 160 to 108 draws, check now at most 150 with batching still enforced, unit test propMeshes under 50. Self-check: prefab_gallery and openings ok, I trust the builder's read of the overview and the 3x3 prefab sheet; freshreport FRESH, 3141 tests.",
+      "commit": "90a2bef1"
+    },
+    {
+      "id": "P7-104",
+      "phase": "P7",
+      "title": "Audit regions that straddle world 0 for split PropBatch cells",
+      "desc": "P4-042 found the prefab gallery split every surface into up to 4 meshes (each drawn again for shadows) because PropBatch cells start at world 0 and the room straddled x 0 and z 0. Use region('drawStats') on every region and pass origin to PropBatch, scatter and DecalBatch where a region straddles 0.",
+      "accept": [
+        "drawStats before and after for each region (quoted); no region gains draws; verify --all perf rows unchanged or better"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T09:01:34.377Z"
     }
   ]
 }
