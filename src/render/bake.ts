@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { RegionBuildHook } from '../world/region';
 import type { QualityPreset } from './quality';
-import { bakeCommand, bakeKeyOf, decodeBake, layoutHash, litMaterial, type BakeFile } from './bakeData';
+import { bakeCommand, bakeKeyOf, bakeSlot, decodeBake, layoutHash, litMaterial, type BakeFile } from './bakeData';
 import { Refiner } from './tessellate';
 
 /**
@@ -14,7 +14,8 @@ import { Refiner } from './tessellate';
  * direct diffuse a little (`BAKE_LOOK.directAo`, the soft contact shadows), and to add the bounce. Meshes that share a
  * patched material but have no bake (instanced props, decals) get a neutral attribute (no AO, no bounce).
  *
- * Off on Low, with `?bake=0` (A/B shots) and for a time of day or era without a matching file (AO only). A stale file
+ * Off on Low, with `?bake=0` (A/B shots) and for a time of day or era without a matching file (AO only). P4-026: a file is
+ * keyed by its slot (`bakeSlot`: the time, or `past_<time>` in the flashback era). A stale file
  * (the layout changed since the bake) is ignored; `npm test` fails with the command to bake it again. Weather never
  * changes the bake. Nothing here feeds the light gem: `systems/light.ts` samples light sources, never vertex data.
  */
@@ -410,7 +411,8 @@ export function createBakeHook(quality: () => QualityPreset, search: string): Re
     else setTimeout(prefetch, 500);
   }
   return async (job) => {
-    const time = job.variant.time;
+    // P4-026: the past era has its own files (`<region>.past_<time>.bin`).
+    const time = bakeSlot(job.variant);
     const root = job.built.root;
     const record = (s: BakeStatus): void => {
       statuses.set(root, s);

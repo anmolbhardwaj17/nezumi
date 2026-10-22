@@ -32,6 +32,7 @@ import { ensureSignageFonts } from '../../signage/draw';
 import { BACK_ALLEY_PREFABS, CRATE_SIDE, laundryPieces } from './props';
 import { buildPestVan, SWEEP_ID, type PestVan } from './pestVan';
 import { DEN_PREFABS } from '../den/props';
+import { KITCHEN_PREFABS } from '../ramen_kitchen/props';
 import { BAIT_BOX, disposeBaitBox, makeBaitBox } from '../../../actors/ai/baitBox';
 import { addCarrierLights } from '../../../actors/ai/carrierLights';
 import { PUP_LOOKS } from '../../../actors/pup/pupEscort';
@@ -51,6 +52,8 @@ import {
   ARCADE_DOOR,
   BA,
   BACK_ALLEY_ANCHORS,
+  BACK_ALLEY_PAST_ANCHORS,
+  BACK_ALLEY_PAST_SIGNS,
   BACK_ALLEY_BALANCE,
   BACK_ALLEY_CLIMBABLES,
   BACK_ALLEY_HIDE_SPOTS,
@@ -72,6 +75,8 @@ import {
   laundryZipPoints,
   METER_BOX,
   NEST_CRATE,
+  PAST_BASKET,
+  PAST_VAN_SPOT,
   PUP_NESTS,
   ROOF_LADDER,
   ROUTES,
@@ -134,6 +139,8 @@ export const BACK_ALLEY_LOOK = {
     // P3-029: at dusk the canyon's floor sees a third less sky (ambientScale, a stealth number set with the lamps); the frame
     // is lifted back by exposure (render only).
     times: { dusk: { exposureScale: 1.32 } },
+    // P4-026: thirty years ago on a rainy day (M24) the 10 m deep canyon sank to dusk under the sepia; lifted (render only).
+    past: { day: { exposureScale: 1.45 } },
     weathers: {
       // Heavy rain: a denser cold haze down the alley; the upper floors sink into it.
       heavy_rain: { fogColor: 0x18202c, fogScale: 1.25 },
@@ -146,6 +153,8 @@ export const BACK_ALLEY_LOOK = {
   } as Partial<Record<string, BakeLookTweak>>,
   /** Cold grey concrete instead of the warm brown tints (night and dusk; day keeps its own). */
   tints: { floor: 0x9a9ea2, step: 0xb4b8bc, wallN: 0x8a9098, wallS: 0x7c828c, corrugated: 0x8c98a4, rust: 0xc0b6aa, gutter: 0x5c6066, plinth: 0x40444a },
+  /** P4-026: the past era's cleaner, paler walls (thirty years less soot), laid over the day tints. */
+  pastTints: { wallN: 0xf0e8dc, wallS: 0xe2d8ca, plinth: 0x6a6258 },
   /** Wet specs per surface (laid over materials.json's), and the rust's dry roughness. */
   rough: {
     floor: { wetRoughness: 0.34, cover: 0.65 },
@@ -201,7 +210,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const rainy = flood || variant.weather === 'rain';
   const root = new THREE.Group();
   root.name = 'back_alley';
-  const propKit = new PropKit().register(BACK_ALLEY_PREFABS).register(OPENING_PREFABS).register(DEN_PREFABS.filter((d) => d.id === 'den_nest'));
+  // P4-026: the past era's kitten basket is the kitchen's (the same wicker basket, carried out onto the stoop).
+  const propKit = new PropKit().register(BACK_ALLEY_PREFABS).register(OPENING_PREFABS).register(DEN_PREFABS.filter((d) => d.id === 'den_nest')).register(KITCHEN_PREFABS.filter((d) => d.id === 'kit_kitten_basket'));
   const kit: SurfaceKit = propKit.surfaces;
   // P2B-027: the open alley takes the full wind (the laundry, the torn flyers).
   const wind = new WindSet('back_alley', variant.weather);
@@ -219,7 +229,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // P2B-022: by night and dusk the concrete, the cladding and the rust are cold greys (the look pass); day keeps the old tints.
   const L = BACK_ALLEY_LOOK;
   const lookOn = !day && !past;
-  const T = lookOn ? L.tints : { floor: 0xb4b0a8, step: 0xd0ccc4, wallN: 0xa49c92, wallS: 0x8e8478, corrugated: 0x9aa4a8, rust: 0xb0a090, gutter: 0x6a6660, plinth: 0x4a4640 };
+  const DAY_TINTS = { floor: 0xb4b0a8, step: 0xd0ccc4, wallN: 0xa49c92, wallS: 0x8e8478, corrugated: 0x9aa4a8, rust: 0xb0a090, gutter: 0x6a6660, plinth: 0x4a4640 };
+  // P4-026: thirty years ago the walls had less soot on them (`L.pastTints`): under the sepia the dark soot sank to one flat
+  // brown and the props in front of it with it.
+  const T = lookOn ? L.tints : past ? { ...DAY_TINTS, ...L.pastTints } : DAY_TINTS;
   // Roughness (the look pass, night and dusk): the wet floor a crisper mirror in wider patches (the sodium lamp, the LEDs
   // and the windows lie in it), the asphalt a duller one, the stair rust matte and the cladding a little glossier where
   // wet. The soot walls stay dry (wet patches on them made the SSR trace the walls: +1 ms on High).
@@ -304,8 +317,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const culvertCut = { x: CULVERT.x, z: BA.zN, y: 0, outline: openingShape('open_culvert').cut };
   mesh(holedSlab(wallSlab([BA.x0 - 0.3, -0.02, BA.zN - 0.6], [BA.x1, BA.hN, BA.zN], '+z', [culvertCut], tileForMaterial(wallN))), wallN, [0, 0, 0]);
   colliders.push(boxFromBounds([BA.x0 - 0.3, -0.3, BA.zN - 0.6], [BA.x1, BA.hN, BA.zN], { tag: 'wall_north', surface: 'concrete' }));
+  // P4-026: thirty years ago the vent was whole (a louvred cover on the wall, no hole): Denki broke it open later.
   const ventCut = { x: VENT.x, z: BA.zS, y: VENT_SILL.top, outline: openingShape('open_vent_broken').cut };
-  mesh(holedSlab(wallSlab([BA.x0 - 0.3, -0.02, BA.zS], [BA.x1, BA.hS, BA.zS + 0.5], '-z', [ventCut], tileForMaterial(wallS))), wallS, [0, 0, 0]);
+  mesh(holedSlab(wallSlab([BA.x0 - 0.3, -0.02, BA.zS], [BA.x1, BA.hS, BA.zS + 0.5], '-z', past ? [] : [ventCut], tileForMaterial(wallS))), wallS, [0, 0, 0]);
   colliders.push(boxFromBounds([BA.x0 - 0.3, -0.3, BA.zS], [BA.x1, BA.hS, BA.zS + 0.5], { tag: 'wall_south', surface: 'concrete' }));
   solid([BA.x0 - 0.3, -0.3, BA.zN], [BA.x0, BA.hN, BA.zS], wallN, 'wall_west', 'concrete');
   // Corrugated sheet cladding over the arcade backs' lower wall east of the culvert (a storeroom's fence).
@@ -480,9 +494,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // eyes in the angle are the course's hooks (`hooks`: the runtime draws the eyes and their red tags). The second laundry
   // line, a thin nylon line strung steeply from a wall hook over AC5 down to one over the crates, is the zip line (drawn
   // here, `drawn: false`).
-  const hooks: HookPoint[] = COURSE_HOOKS.map((h) => ({ id: h.id, point: [AC_BRIDGE.x, HOOK_Y, h.z] as V3, facing: [0, 0] as [number, number], surface: 'metal' as const }));
-  const zipLines: ZipLine[] = [{ id: 'laundry_zip', points: laundryZipPoints(8), radius: LAUNDRY_ZIP.radius, surface: 'cloth', drawn: false }];
-  {
+  // P4-026: Denki's course is not there in the past era (no hooks, no zip line, no line set across the alley).
+  const hooks: HookPoint[] = past ? [] : COURSE_HOOKS.map((h) => ({ id: h.id, point: [AC_BRIDGE.x, HOOK_Y, h.z] as V3, facing: [0, 0] as [number, number], surface: 'metal' as const }));
+  const zipLines: ZipLine[] = past ? [] : [{ id: 'laundry_zip', points: laundryZipPoints(8), radius: LAUNDRY_ZIP.radius, surface: 'cloth', drawn: false }];
+  if (!past) {
     const Br = AC_BRIDGE;
     const galv = kit.surface({ color: 0x8a9096, roughness: 0.5, metalness: 0.35 });
     const zA = BA.zN;
@@ -550,16 +565,21 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('ba_arcade_door', BA.x0, WEST_LANDING.top, (ARCADE_DOOR.z0 + ARCADE_DOOR.z1) / 2, HALF_PI);
   at('ba_laundry', 0, 0, 0, 0);
   at('open_culvert', CULVERT.x, 0, BA.zN, 0);
-  at('open_vent_broken', VENT.x, VENT_SILL.top, BA.zS, Math.PI);
+  at(past ? 'ba_vent_louvre' : 'open_vent_broken', VENT.x, VENT_SILL.top, BA.zS, Math.PI);
   // The trash corner, a bin, cardboard, a bicycle under the stairs, crates by the kitchen door.
-  at('trash_bag', 9.4, 0, -1.22, 0.4);
-  at('trash_bag', 9.95, 0, -1.25, 2.1);
-  at('trash_bag', 10.45, 0, -1.2, 1.2, { tint: 0x9ab0c8 });
-  at('trash_bin', 10.95, 0, -1.22, 0.3);
+  // P4-026: the past's bags are plain black (pale ones read as big round fruit under the sepia).
+  const bagTint = past ? { tint: 0x55585a } : {};
+  at('trash_bag', 9.4, 0, -1.22, 0.4, bagTint);
+  at('trash_bag', 9.95, 0, -1.25, 2.1, bagTint);
+  at('trash_bag', 10.45, 0, -1.2, 1.2, past ? bagTint : { tint: 0x9ab0c8 });
+  // P4-026: thirty years ago an old galvanised dustbin stood in the trash corner.
+  at(past ? 'ba_bin_galv' : 'trash_bin', 10.95, 0, -1.22, 0.3);
   at('cardboard_flat', 13.4, 0.002, -1.1, 0.25);
   at('bicycle', 12.15, 0, 1.12, HALF_PI + 0.04);
   at('crate_wood', 4.15, 0, -1.3, 0.15);
-  at('bucket', 5.52, S.top, -1.28, 0.4);
+  // P4-026: in the past the kitten's basket stands on the stoop east of the door (the bucket came later).
+  if (past) at('kit_kitten_basket', PAST_BASKET.x, S.top, PAST_BASKET.z, PAST_BASKET.yaw);
+  else at('bucket', 5.52, S.top, -1.28, 0.4);
   at('drum_steel', 22.6, 0, 1.12, 0.6);
   at('pallet', 20.2, 0, 1.0, HALF_PI + 0.06);
   // Small things on the dry places a rat stands (in a flood the floor's lie under the water): butts and caps on the
@@ -569,7 +589,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   at('bottle_cap', 0.4, WEST_LANDING.top, 0.7, 0, { tint: 0xc8281f });
   at('cigarette_butt', 4.75, S.top, -1.15, 1.0);
   at('cigarette_butt', 4.9, S.top, -1.12, 2.6);
-  at('pull_tab', 5.35, S.top, -1.2, 0.8);
+  if (!past) at('pull_tab', 5.35, S.top, -1.2, 0.8);
   at('lighter', 7.66, VENT_SILL.top, 1.43, 0.3, { tint: 0x3a9aa0 });
   at('bottle_cap', 7.68, VENT_SILL.top, 1.29, 0, { tint: 0x2ee6d6 });
   at('rubber_band', 2.3, AC2.y1, -1.3, 0.5, { tint: 0xd8433a });
@@ -608,7 +628,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   solid([VENT_SILL.x0, VENT_SILL.top - 0.05, VENT_SILL.z0], [VENT_SILL.x1, VENT_SILL.top, BA.zS], stepMat, 'vent_sill', 'concrete', true);
   for (const x of [VENT_SILL.x0 + 0.06, VENT_SILL.x1 - 0.06]) mesh(new THREE.BoxGeometry(0.03, 0.2, BA.zS - VENT_SILL.z0 - 0.02), bracketMat, [x, VENT_SILL.top - 0.15, (VENT_SILL.z0 + BA.zS) / 2]);
   const ledGlow = kit.track(new THREE.MeshBasicMaterial({ color: 0x2ee6d6, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-  {
+  if (!past) {
     // A small glow deep in the duct and two LED beads on a wire (Denki's), kept small (bloom only on small emissives).
     const g = new THREE.PlaneGeometry(0.16, 0.09);
     mesh(g, ledGlow, [VENT.x, VENT_SILL.top + 0.15, BA.zS + 0.25], { rot: [0, Math.PI, 0], receive: false, dynamic: true });
@@ -661,6 +681,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     dg('decal_van_tire_track', 24.75, -0.35, 1.45, 1.1, BA.street);
     dg('decal_van_tire_track', 24.85, 1.15, 1.6, 1.0, BA.street);
     for (const n of PUP_NESTS) if (n.id !== 'pup_nest_3') dg('decal_receipt_crumpled', n.at[0] + 0.2, n.at[2] + (n.at[2] > 0 ? -0.18 : 0.18), 0.7, 0.8);
+  }
+  if (past) {
+    // P4-026: where the dogcatcher's van stops (M28): old muddy tyre tracks along the street across the alley's mouth.
+    for (const dx of [-0.8, 0.8]) dg('decal_van_tire_track', PAST_VAN_SPOT.x + dx, PAST_VAN_SPOT.z, HALF_PI + 0.04, 1.0, BA.street);
   }
   const decalBatch = new DecalBatch(30, [-2, -10]).addAll(decals).build();
   root.add(decalBatch.group);
@@ -729,7 +753,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   if (!day) glare.push({ id: 'alley_street_lamp', ...BACK_ALLEY_GLARE.street, at: [BA.x1 + 0.6, 3.62, 0.25], light: streetLamp, lightBase: 16 });
   // P2-025: out over the alley, 0.3 m off the (deeper) ledge's front edge: the rats stand on the ledge, a practical closer than
   // 0.3 m burns them teal white.
-  addLight('vent_teal', [VENT.x, VENT_SILL.top + 0.32, VENT_SILL.z0 - 0.3], 0x2ee6d6, 1.0, 1.8, 0.8);
+  if (!past) addLight('vent_teal', [VENT.x, VENT_SILL.top + 0.32, VENT_SILL.z0 - 0.3], 0x2ee6d6, 1.0, 1.8, 0.8);
   // A green spill from the AC stack's LEDs (AC3 high up) so the units read in the dark; dim.
   addLight('ac_green', [2.4, 2.0, -0.7], 0x8affb0, 0.7, 2.6, 0.6);
   // Fittings for the two wall lamps.
@@ -777,9 +801,11 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Signage (needs a DOM canvas; skipped in Node tests). Every text is from the word list.
   const signs: SignBuild[] = [];
+  // P4-026: the past era's older signs (no junction box sticker; wooden and faded tin plates, an enamel sake advert).
+  const signList = past ? BACK_ALLEY_PAST_SIGNS : BACK_ALLEY_SIGNS;
   if (hasDom) {
     await ensureSignageFonts();
-    for (const s of BACK_ALLEY_SIGNS) {
+    for (const s of signList) {
       const b = buildSign(s.spec, kit);
       b.group.position.set(...s.pos);
       b.group.rotation.y = s.yaw;
@@ -815,7 +841,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
 
   // ---- Anchors, camera poses.
   const anchors: BuiltRegion['anchors'] = {};
-  for (const [name, a] of Object.entries(BACK_ALLEY_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  for (const [name, a] of Object.entries({ ...BACK_ALLEY_ANCHORS, ...(past ? BACK_ALLEY_PAST_ANCHORS : {}) })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: BuiltRegion['cameraPoses'] = {
     overview: pose([0.35, 4.6, 0.1], [9.5, 0.3, 0.0]),
@@ -836,12 +862,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     { id: 'ac2_pan', pos: [1.9, AC2.y0 - 0.006, BA.zN + AC2.d - 0.04], height: AC2.y0 - 0.006 - AC1.y1, rate: 0.55, rain: 1.6, ring: 0.022, sfx: 'sfx_drip_ac', hear: 3 },
     { id: 'ac4_edge', pos: [6.18, AC4.y0 - 0.006, BA.zS - AC4.d + 0.04], height: AC4.y0 - 0.006 - landY, rate: 0.45, rain: 2.2, lanes: 2, lanesRain: 2, spread: 0.06, ring: 0.03, sfx: 'sfx_drip_ac', hear: 3 },
   ];
-  const steam: SteamEmitter[] = [
+  const steamAll: SteamEmitter[] = [
     { id: 'kitchen_hood', pos: [KITCHEN_DOOR_X, KITCHEN_DOOR.stoop.top + 2.5, BA.zN + 0.33], count: 14, period: 4.4, rise: 0.55, drift: [0.06, 0, 0.75], spread: 0.12, size: [0.16, 0.7], opacity: day ? 0.18 : 0.36, albedo: 0xdcd8d0 },
     // Warm air from Denki's workshop curling out of the broken vent into the cold rain (M05's goal), lit teal by its LEDs.
     { id: 'denki_vent', pos: [VENT.x, VENT_SILL.top + 0.14, BA.zS - 0.05], count: 8, period: 4.6, rise: 0.45, drift: [0.03, 0, -0.35], spread: 0.07, size: [0.08, 0.38], opacity: day ? 0.12 : 0.24, albedo: 0xd8dcdc },
     { id: 'culvert', pos: [CULVERT.x, (flood ? FLOOD.depth : 0) + 0.06, BA.zN + 0.16], count: 8, period: 5.2, rise: 0.5, drift: [0.04, 0, 0.25], spread: 0.12, size: [0.1, 0.45], opacity: day ? 0.1 : 0.17, albedo: 0xd0d4d4 },
   ];
+  // P4-026: no workshop behind the vent in the past, so no warm air out of it.
+  const steam = past ? steamAll.filter((e) => e.id !== 'denki_vent') : steamAll;
 
   // P2B-018: the alley's ambience (AC, TV, rain on the gutter and metal, a dripping pipe, the flood, a far cat, thunder) is
   // in src/data/ambience.json.
@@ -1010,7 +1038,23 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       if (cmd === 'hideSpots') return BACK_ALLEY_HIDE_SPOTS;
       // The small things (butts, caps, coins, cans, clutter) with their positions: the views check some lie within 2 m.
       if (cmd === 'backAlleySmall') return place.filter((p) => smallIds.has(p.id) || propKit.def(p.id).family === 'small').map((p) => [p.id, ...p.pos]);
-      if (cmd === 'backAlleySigns') return BACK_ALLEY_SIGNS.map((s) => ({ id: s.id, lines: s.spec.lines, pos: s.pos, built: hasDom }));
+      if (cmd === 'backAlleySigns') return signList.map((s) => ({ id: s.id, lines: s.spec.lines, pos: s.pos, built: hasDom }));
+      // P4-026: what the era put in or left out (the flashback views and the alley tests quote it).
+      if (cmd === 'eraInfo') {
+        const has = (id: string): boolean => place.some((p) => p.id === id);
+        return {
+          era: variant.era,
+          junctionBox: has('ba_junction_box'),
+          denkiVent: has('open_vent_broken') || lightNames.includes('vent_teal'),
+          ventCover: has('ba_vent_louvre'),
+          kittenBasket: has('kit_kitten_basket'),
+          bins: place.filter((p) => p.id === 'trash_bin' || p.id === 'ba_bin_galv').map((p) => p.id),
+          hooks: hooks.length,
+          zipLines: zipLines.length,
+          signs: signList.map((s) => s.id),
+          anchors: Object.keys(BACK_ALLEY_PAST_ANCHORS).filter((k) => k in anchors),
+        };
+      }
       // P3-029: the M16 van's pass now (its heading, the pass, the stealth beam's candela and direction).
       if (cmd === 'pestVan') return van ? van.info() : null;
       if (cmd !== 'backAlleyInfo') return undefined;

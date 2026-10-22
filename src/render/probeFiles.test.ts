@@ -7,11 +7,12 @@ import type { RegionModule } from '../world/region';
 import { QUALITY_PRESETS } from './quality';
 import type { TimeOfDay } from './look';
 import { decodeProbes, PROBE_FILE_MAX, probeCommand, probeKeyOf } from './probeData';
+import { slotVariant } from './bakeData';
 import { checkProbeFile } from './probes';
 
 /**
  * P2B-007: every committed probe file (src/data/probes/<region>.<time>.bin) still fits the region it was baked for: the
- * region is built here in Node (present era, clear) and its probe hash (grid, solid colliders, light places) compared with
+ * region is built here in Node (clear; P4-026 a `past_<time>` slot in the past era) and its probe hash (grid, solid colliders, light places) compared with
  * the file's. A stale file fails with the command that bakes it again (a probes-only bake takes seconds).
  */
 
@@ -35,7 +36,7 @@ describe('probe files (P2B-007)', () => {
       const load = REGION_LOADERS[key.region];
       if (!load) throw new Error(`${f}: no region ${key.region}`);
       const mod: RegionModule = await load();
-      const built = await mod.build({ quality: QUALITY_PRESETS.medium }, { time: key.time as TimeOfDay, weather: 'clear', era: 'present' });
+      const built = await mod.build({ quality: QUALITY_PRESETS.medium }, { time: slotVariant(key.time).time as TimeOfDay, weather: 'clear', era: slotVariant(key.time).era });
       try {
         const st = checkProbeFile(built.root, built, file, key.region, key.time);
         if (st.state !== 'applied') {

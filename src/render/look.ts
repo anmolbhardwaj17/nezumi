@@ -156,10 +156,24 @@ export interface ResolvedLook {
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** Combines time, weather and era. Flashback (era past) always uses the day light with a sepia grade. */
+/**
+ * P4-026: the flashback's own readability lights (render only, like every follow light). The sepia flattens the frame, so
+ * the rat needs a soft warm fill and a pale edge to stay a shape on the floor, by day too (P4-010 verifier: the past den's
+ * east room was murky with none).
+ */
+export const FLASHBACK_LIGHTS = {
+  day: { fill: 0.45, rim: 0.2, fillColor: 0xffe2bc, rimColor: 0xfff0d8 },
+  night: { fill: 0.6, rim: 0.3, fillColor: 0xffd9b0, rimColor: 0xfff0d8 },
+} as const;
+
+/**
+ * Combines time, weather and era. P4-026: a flashback (era past) keeps its mission's time of day (M24 is a rainy day, M28
+ * the flood night) under the sepia grade: by day the day light with the lamps off, by night (and dusk, dawn) the night's
+ * lamps and practicals. Both get the flashback's softer bloom, closer vignette, grain and readability lights.
+ */
 export function resolveLook(variant: RegionVariant): ResolvedLook {
   const flashback = variant.era === 'past';
-  const baseTime: TimeOfDay = flashback ? 'day' : variant.time;
+  const baseTime: TimeOfDay = variant.time;
   const l = { ...LIGHTING_PRESETS[baseTime] };
   const w = WEATHER_PRESETS[variant.weather];
   l.fogDensity *= w.fogMul;
@@ -171,12 +185,17 @@ export function resolveLook(variant: RegionVariant): ResolvedLook {
   }
   if (variant.weather === 'fog') l.keyIntensity *= 0.6;
   if (flashback) {
+    const fl = baseTime === 'day' ? FLASHBACK_LIGHTS.day : FLASHBACK_LIGHTS.night;
     l.bloomIntensity = 0.3;
     l.vignette = 0.7;
-    l.practicals = 0;
-    l.exposure = 1.7;
-    l.fillIntensity = 0;
-    l.rimIntensity = 0;
+    if (baseTime === 'day') {
+      l.practicals = 0;
+      l.exposure = 1.7;
+    }
+    l.fillColor = fl.fillColor;
+    l.fillIntensity = fl.fill;
+    l.rimColor = fl.rimColor;
+    l.rimIntensity = fl.rim;
   }
   return {
     variant,
@@ -223,25 +242,35 @@ export interface RegionLook {
   /** P2B-021: layers for one time of day, then for one weather, laid over the region's base numbers in that order. */
   times?: Partial<Record<TimeOfDay, RegionLookLayer>>;
   weathers?: Partial<Record<Weather, RegionLookLayer>>;
+  /**
+   * P4-026: the flashback's own layer per time of day (render only). The base numbers, time and weather layers are tuned
+   * for the present and never apply in the past era; only this one does (the alley's deep canyon by a rainy sepia day).
+   */
+  past?: Partial<Record<TimeOfDay, RegionLookLayer>>;
 }
 
 /** One time or weather layer of a `RegionLook` (no nested layers). */
-export type RegionLookLayer = Omit<RegionLook, 'times' | 'weathers'>;
+export type RegionLookLayer = Omit<RegionLook, 'times' | 'weathers' | 'past'>;
 
 /** P2B-021: the region look in force for a variant: the base numbers, then its time's layer, then its weather's (pure). */
 export function regionLookFor(r: RegionLook, variant: Pick<RegionVariant, 'time' | 'weather'>): RegionLookLayer {
-  const { times, weathers, ...base } = r;
+  const { times, weathers, past: _past, ...base } = r;
   return { ...base, ...(times?.[variant.time] ?? {}), ...(weathers?.[variant.weather] ?? {}) };
 }
 
 /**
- * The look with a region's `RegionLook` laid over it (pure; flashback looks come back unchanged). Day comes back unchanged
+ * The look with a region's `RegionLook` laid over it (pure; a flashback look takes only the region's `past` layer for its
+ * time, P4-026, or comes back unchanged). Day comes back unchanged
  * too unless the region gives an explicit `times.day` layer (P4-020: the rooftops are the first day exterior); then only
  * that layer applies, never the base numbers or a weather layer tuned for the night.
  */
 export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): ResolvedLook {
-  if (!r || look.flashback) return look;
-  if (look.variant.time === 'day') {
+  if (!r) return look;
+  if (look.flashback) {
+    const layer = r.past?.[look.variant.time];
+    if (!layer) return look;
+    r = layer;
+  } else if (look.variant.time === 'day') {
     const day = r.times?.day;
     if (!day) return look;
     r = day;
@@ -280,10 +309,11 @@ export function scaleAmbient(look: ResolvedLook, k: number | undefined): Resolve
  */
 export function indoorLook(look: ResolvedLook): ResolvedLook {
   const l = { ...look.lighting };
-  const bright = look.variant.time === 'day' || look.flashback;
+  // P4-026: a night flashback is lit like the night (its lamps and candles); only a day flashback is a bright look.
+  const bright = look.variant.time === 'day';
   l.keyElevationDeg = 80;
   l.keyIntensity = Math.min(l.keyIntensity, bright ? 0.7 : 1.15);
-  l.hemiIntensity = look.flashback ? l.hemiIntensity * 0.8 : bright ? l.hemiIntensity * 0.55 : l.hemiIntensity * 1.6;
+  l.hemiIntensity = look.flashback && bright ? l.hemiIntensity * 0.8 : bright ? l.hemiIntensity * 0.55 : l.hemiIntensity * 1.6;
   // The vault and every downward face would be black against a dark ground colour: a cool bounce from the floor lifts them.
   l.hemiGround = 0x34405a;
   l.exposure = bright ? Math.min(l.exposure, 1.0) : l.exposure;
@@ -295,7 +325,8 @@ export function indoorLook(look: ResolvedLook): ResolvedLook {
     l.vignette = Math.min(l.vignette, 0.5);
     l.envIntensity = Math.max(l.envIntensity, 1.4);
   }
-  if (bright) {
+  // A day indoors borrows the night's follow lights; a day flashback keeps its own warm sepia pair (P4-026).
+  if (bright && !look.flashback) {
     l.fillColor = LIGHTING_PRESETS.night.fillColor;
     l.fillIntensity = LIGHTING_PRESETS.night.fillIntensity;
     l.rimColor = LIGHTING_PRESETS.night.rimColor;

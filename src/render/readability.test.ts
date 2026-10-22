@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LIGHTING_PRESETS, resolveLook } from './look';
+import { FLASHBACK_LIGHTS, LIGHTING_PRESETS, resolveLook } from './look';
 import { LightingRig } from './lightingRig';
 
 describe('readability floor', () => {
-  it('night, dusk and dawn have the follow lights; day and flashback do not', () => {
+  it('night, dusk and dawn have the follow lights; day does not; the flashback has its own (P4-026)', () => {
     for (const t of ['night', 'dusk', 'dawn'] as const) {
       expect(LIGHTING_PRESETS[t].fillIntensity).toBeGreaterThan(0);
       expect(LIGHTING_PRESETS[t].rimIntensity).toBeGreaterThan(0);
     }
     expect(LIGHTING_PRESETS.day.fillIntensity).toBe(0);
-    const fb = resolveLook({ time: 'night', weather: 'clear', era: 'past' }).lighting;
-    expect(fb.fillIntensity + fb.rimIntensity).toBe(0);
+    // P4-026: the sepia flattens the frame, so a flashback keeps a soft warm fill and a pale rim by day and by night.
+    const fd = resolveLook({ time: 'day', weather: 'rain', era: 'past' }).lighting;
+    expect(fd.fillIntensity).toBe(FLASHBACK_LIGHTS.day.fill);
+    expect(fd.rimIntensity).toBe(FLASHBACK_LIGHTS.day.rim);
+    const fn = resolveLook({ time: 'night', weather: 'storm', era: 'past' }).lighting;
+    expect(fn.fillIntensity).toBe(FLASHBACK_LIGHTS.night.fill);
+    expect(fn.rimIntensity).toBe(FLASHBACK_LIGHTS.night.rim);
   });
 
   it('night keeps a real ambient floor so hiding spots are dark but not black', () => {

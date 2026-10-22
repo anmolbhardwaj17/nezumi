@@ -609,13 +609,14 @@ const KITTEN_BASKET = def({
   label: 'kitten basket with a blanket',
   family: 'container',
   size: [0.368, 0.14, 0.364],
-  usedBy: ['ramen_kitchen'],
+  usedBy: ['ramen_kitchen', 'back_alley'],
   surface: 'cloth',
   shadow: true,
   build(b) {
-    b.cyl('wood', 0xb8895a, 0.175, 0.15, 0.12, { at: [0, 0.06, 0] }, 18, true);
-    b.cyl('wood', 0x9a7248, 0.15, 0.15, 0.01, { at: [0, 0.005, 0] }, 18);
-    b.torus('wood', 0xc99a68, 0.176, 0.008, { at: [0, 0.12, 0], rot: [HALF_PI, 0, 0] }, 5, 22);
+    // P4-026: pale willow (the kit's wood reads dark: at 0xb8895a it was a dark tub under the flashback's sepia).
+    b.cyl('wood', 0xe8c890, 0.175, 0.15, 0.12, { at: [0, 0.06, 0] }, 18, true);
+    b.cyl('wood', 0xc8a070, 0.15, 0.15, 0.01, { at: [0, 0.005, 0] }, 18);
+    b.torus('wood', 0xf2d8a8, 0.176, 0.008, { at: [0, 0.12, 0], rot: [HALF_PI, 0, 0] }, 5, 22);
     b.cyl('cloth', 0xc88a8a, 0.15, 0.15, 0.06, { at: [0, 0.07, 0], scale: [1, 1, 1] }, 18);
     b.sphere('cloth', 0xd8a0a0, 0.06, { at: [0.04, 0.11, 0.02], scale: [1.4, 0.5, 1] }, 10);
   },

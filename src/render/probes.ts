@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { RegionBuildHook } from '../world/region';
 import { decodeProbes, probeCommand, probeGridFor, probeHash, probeKeyOf, PROBE_STRIDE, type ProbeFile, type ProbeGridSpec } from './probeData';
+import { bakeSlot } from './bakeData';
 
 /**
  * P2B-007 light probes for characters. Each region (and time of day) has a grid of ambient cubes (`probeData.ts`, baked by
@@ -533,7 +534,8 @@ export function createProbeHook(search: string): RegionBuildHook {
     else setTimeout(prefetch, 500);
   }
   return async (job) => {
-    const time = job.variant.time;
+    // P4-026: the past era has its own files (`<region>.past_<time>.bin`).
+    const time = bakeSlot(job.variant);
     const root = job.built.root;
     const t0 = performance.now();
     // The fresh build's hash is always recorded: the bake tool checks its own against it.

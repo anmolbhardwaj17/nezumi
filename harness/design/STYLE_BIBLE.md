@@ -30,7 +30,7 @@ Clan color is lantern red. Dobu-kai color is murky olive (#5B5A2E). Police color
 - **dusk**: low sun from the side, magenta-orange sky gradient, neon just switching on.
 - **dawn**: cold blue fill, one warm low sun, mist, wet everything (fish market).
 - **day**: overcast sky, soft shadows, desaturated, neon off, high exposure. Feels exposed and dangerous for a rat.
-- **flashback (era: past)**: day light, sepia LUT, film grain, vignette, slight gate weave, softer bloom.
+- **flashback (era: past)**: sepia LUT, film grain, vignette, slight gate weave, softer bloom, under the mission's own time of day (P4-026): a day flashback (M24) has the day light with the lamps off, a night flashback (M28, the flood night) the night's lamps and candles. Both keep a soft warm fill and a pale rim on the rat (`FLASHBACK_LIGHTS`), since the sepia flattens the frame.
 
 ### Light shafts and dust motes (P2B-024)
 
@@ -52,7 +52,7 @@ Night is moody, never unplayable. The rat, the floor around it and the next obje
 - **WARN**: mean below 0.09, or more than 55% near-black. Printed, not failed. Aim to fix it.
 - Reference: the night rain street reads well at mean 0.12 with 48% near-black. Good night shots sit between 0.10 and 0.25.
 - **Ambient floor (look level)**: `LIGHTING_PRESETS.night` hemisphere is cool blue at intensity 1.0 with a lifted ground colour, key moon 0.9, sky dome lifted so the top of the frame is deep navy, not black. Hiding shadows stay darker than lit areas but must not clip to black.
-- **Follow readability lights (render level, no visible source)**: `LightingRig.fill` (warm point light 0.35 m toward the camera and 0.45 m above the rat) and `LightingRig.rim` (cool point light behind the rat). No shadows. Intensities come from the preset (`fillIntensity`, `rimIntensity`; day and flashback are 0). Every region inherits them, so a new story region needs nothing extra.
+- **Follow readability lights (render level, no visible source)**: `LightingRig.fill` (warm point light 0.35 m toward the camera and 0.45 m above the rat) and `LightingRig.rim` (cool point light behind the rat). No shadows. Intensities come from the preset (`fillIntensity`, `rimIntensity`; day is 0, the flashback has its own pair, P4-026). Every region inherits them, so a new story region needs nothing extra.
 - **Motivated practicals**: a region must still carry its own sources that explain the light: wall lamps (`prefabs/lamp.ts wallSconce`), signs, vending glow, lanterns. Put at least one near the start and one near each objective. The finish or goal gets a distinct colour (teal) so it reads from far away.
 - Keep the light count low (non-shadow point lights only, about 8 live at once) and draw calls under 250.
 
@@ -277,6 +277,14 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - Grade `sento/night/*`: saturation 1.0, contrast 1.04, a soft shoulder (-0.06), blue green tile shadows (0.07), warm tungsten highs (0.08).
 - Sound: a tiled hall (the bath reverb, RT60 1.5 s, bright): the bathhouse's room tone everywhere, bathers talking low over the partition in the hall, the spout pouring into the bath, the drips plopping into the water, the boiler's roar in the back (muffled through the wall) and its fire crackling up close, the sump gurgling, the cooler's hum, the street outside the front door; now and then a bucket set down across the hall and the hot water pipes knocking. Wet tile steps sound wet, the boards and the duckboard knock dry, the mat and the towels are soft, the spilled water at the stations splashes.
 - Readability: the `sento_look` shots read 0.11 to 0.49 mean (the lockers' face and the locker tops the darkest).
+
+### Flashback era variants (thirty years ago; P4-026)
+
+- Under the sepia every tone sits on the sepia_dark to sepia_light ramp, so darkness never goes black but dark things melt into one brown and pale things into one cream. Keep shapes in the middle of the ramp: pale walls (less soot thirty years ago), plain duller steel, black bags, a dark rat over pale tile.
+- Ramen kitchen, past day rain (M24): a high key old kitchen: cream tile, plain scrubbed steel (no brushed streaks: they read as dark wood grain), rain on the window, grey daylight under the back door, the kitten's wicker basket by it, the cook's low step at the sink. A little less exposure than the present day (`past.day` 0.78) keeps the tile and steel off the ramp's top end.
+- Back alley, past (M24 day rain, M28 night storm): no junction box, no Denki vent (a whole louvred vent over the old AC pad), no Thread-Line course; older signs (a wooden staff plate, faded tin plates, a rusting enamel sake advert where the junction box will be), an old galvanised dustbin, the kitten basket on the kitchen's stoop east of the door, muddy tyre tracks where the dogcatcher's van stops on the street. By a rainy day the canyon is lifted (`past.day` exposure 1.45) and the walls are paler; by the flood night it is lit by its lamps (sodium door lamp, bulkhead, windows, street lamp) and flooded.
+- Den, past night storm (M28): lit by the night's candles and lamps; the fresh flood line is a dull khaki stain (never a pale zigzag). The rising water reads by slow ripples, glints and a pale foam rim along the walls over its dark glossy sheet; the follow fill is halved there so young Tetsu's charcoal fur stays dark in the water.
+- Readability: the `flashback_views` shots read 0.16 to 0.55 mean.
 
 ## UI
 

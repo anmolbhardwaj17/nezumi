@@ -84,7 +84,9 @@ const HALF_PI = Math.PI / 2;
  */
 export const KITCHEN_LOOK = {
   aoScale: 1.6,
-  look: { envScale: 0.6, fogColor: 0x0c1714, vignette: 0.6 },
+  // P4-026: on the past's rainy day (M24) the pale tile and the old steel ran into the sepia's top end (flat cream, no
+  // shapes): a little less exposure keeps them in the ramp (render only).
+  look: { envScale: 0.6, fogColor: 0x0c1714, vignette: 0.6, past: { day: { exposureScale: 0.78 } } },
   bake: { bounceGain: 35, bouncePow: 3.0, aoPow: 3.2 },
 } as const;
 
@@ -100,6 +102,8 @@ export const KITCHEN_VOLUMES = {
 
 /** P2B-020 brushed steel of the counters, range, fridge and frames (was 0.45 metal at 0.45 roughness: it read as planks). */
 const STEEL = { metalness: 0.7, roughness: 0.28 } as const;
+/** P4-026: the past era's older, duller steel (scrubbed matte; reads as steel, not dark wood, under the sepia). */
+const PAST_STEEL = { metalness: 0.3, roughness: 0.42, color: 0x868a90, env: 0.6 } as const;
 
 export const KITCHEN_LIGHT_COLORS = {
   /** Cool fluorescent, a touch of green (STYLE_BIBLE kitchen: cool tubes, green shadows). */
@@ -184,8 +188,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const tileWall = kit.surface({ texture: 'tex_tile_kitchen_grimy', tint: day ? 0xb8c0c0 : 0x98a0a0, wet: false });
   const plaster = kit.surface({ color: 0x363a40, roughness: 0.95, wet: false });
   const steel = kit.surface({ texture: 'tex_steel_brushed', tint: 0xe0e4e8 });
-  steel.metalness = STEEL.metalness;
-  steel.roughness = STEEL.roughness;
+  steel.metalness = past ? PAST_STEEL.metalness : STEEL.metalness;
+  steel.roughness = past ? PAST_STEEL.roughness : STEEL.roughness;
   const cardboard = kit.surface({ texture: 'tex_cardboard', tint: 0xe0d0b0 });
   // The doormat is woven coir: the burlap weave, tinted. P2-086: at 7 cm a repeat the weave melted into flat brown from the
   // follow camera and the pale ribs read as wooden boards; at 30 cm a repeat (tufts about 1 cm, a coarse coir mat) with a
@@ -452,11 +456,24 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   const steelProp = propKit.material('steel') as THREE.MeshStandardMaterial;
   // P2B-020: more metal and a finer grain (the packed brushed roughness field still varies it), so the counters, the range
   // and the fridge catch the tubes and the pilot as streaks on steel instead of reading as dark planks.
-  steelProp.metalness = STEEL.metalness;
-  steelProp.roughness = STEEL.roughness;
+  // P4-026: thirty years ago the steel was older and scrubbed dull (the polished metal read as dark wood grain under the sepia).
+  const steelSpec = past ? PAST_STEEL : STEEL;
+  steelProp.metalness = steelSpec.metalness;
+  steelProp.roughness = steelSpec.roughness;
   steelProp.normalScale.set(0.08, 0.08);
   const steelWet = steelProp.userData['wet'] as { spec: { dryRoughness: number } } | undefined;
-  if (steelWet) steelWet.spec.dryRoughness = STEEL.roughness;
+  if (steelWet) steelWet.spec.dryRoughness = steelSpec.roughness;
+  if (past) {
+    // Under the sepia the brushed map's streaks read as dark wood grain on every counter, and the fronts (facing away from
+    // the overhead key) sank to one dark brown: the old steel is plain scrubbed metal (no streak map) with a faint self lift.
+    for (const m of [steelProp, steel]) {
+      m.map = null;
+      m.color.setHex(PAST_STEEL.color);
+      // The interior room's fluorescent strips mirrored in it burned the counter tops white without the map.
+      m.envMapIntensity = PAST_STEEL.env;
+      m.needsUpdate = true;
+    }
+  }
   root.add(built.group);
   colliders.push(...built.colliders);
   disposers.push(() => built.dispose());
@@ -625,7 +642,9 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // kitchen floor in front of it (point lights cast no shadow here), instead of burning a hot spot on the door.
   // P2-088: its 1.9 m reach got to the island's steel doors and put a warm glint on them (M02_05, m02_beat4_clang); 1.35 m
   // still lights the step and the mat in front of the door.
-  addLight([DOOR.cx + 0.2, 0.32, KITCHEN.z1 + 0.55], 0xff9e3d, 2.6, 1.35);
+  // P4-026: on the past's rainy day (M24) it is grey daylight under the door, not the sodium lamp.
+  const greyDay = past && day;
+  addLight([DOOR.cx + 0.2, 0.32, KITCHEN.z1 + 0.55], greyDay ? 0xdfe6ee : 0xff9e3d, greyDay ? 5.0 : 2.6, greyDay ? 1.7 : 1.35);
   addLight([VX + 0.25, 1.3, (NOREN.z0 + NOREN.z1) / 2], 0xffb061, 1.0, 2.6);
   // P2B-020 bake fills (render only: no light gem, no probes, no GPU cost; `addBakeFill`): the spill of the practicals a
   // player reads the room by, onto the walls and the floor. Rebake after changing any (bakelight.mjs ramen_kitchen --time night).

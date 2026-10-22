@@ -11,6 +11,8 @@
 //      floor between the nests and Tetsu's tatami: water that deep floats it), from two views: the room from over the drain
 //      and low over the water toward the hatch wall.
 //      Each still also quotes the rat (mode swim, the feet 5 cm under the surface) and the islands under.
+//      P4-026: first the rat entering the water: walked off the past bench (0.30) into the room flooded to 0.15 (input
+//      only), shot den_flood_rise_enter just after its first swimming step.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -25,7 +27,7 @@ const shots = [];
 try {
   if (D.state().region !== 'den') return fail(`region is ${D.state().region}, not den`);
   const info = D.region('denInfo');
-  note(`den ${JSON.stringify(info && { era: info.era, weather: info.weather, time: info.time })}`);
+  note(`den ${JSON.stringify(info && { era: info.era, weather: info.weather, time: info.time })}, rat ${(D.region('playerLoadout') || {}).variant}`);
   if (!info || info.era !== 'past' || info.weather !== 'storm') return fail(`not the past storm den: ${JSON.stringify(info)}`);
   D.ui('setting', { path: 'access.subtitles', value: false });
   D.region('aiCones', { on: false });
@@ -80,6 +82,30 @@ try {
     low: { pos: [2.6, level + 0.22, 0.75], target: [4.3, level - 0.02, -0.25] },
   });
   D.hud(false);
+  // P4-026: the rat entering the water. On the past bench's top (an island at 0.30) facing the flooded room at 0.15, walked
+  // off its south edge with the stick (input only); the still is taken a moment after the first swimming step (the splash
+  // and the ring on the surface), from the room toward the bench. It must swim, its feet 5 cm under the surface.
+  {
+    W({ level: 0.15 });
+    D.region('cameraPlace', { feet: [3.8, 0.33, -1.68], yaw: 0, pitch: 0.3 });
+    await S.frames(20);
+    const t0e = S.clock().t;
+    D.input('move', [0, 1]);
+    await S.until('the rat to swim off the bench', () => player().mode === 'swim', 4);
+    const tIn = S.clock().t;
+    await S.waitSim(0.12);
+    D.input('move', [0, 0]);
+    D.setCamera({ pos: [3.05, 0.5, -0.55], target: [3.8, 0.12, -1.35] });
+    await S.frames(4);
+    const p = player();
+    const w = W();
+    const enter = { level: w.rising.level, mode: p.mode, feetY: r4(p.pos[1]), float: r4(w.rising.surface - p.pos[1]), offBench: r4(tIn - t0e) };
+    note(`enter: ${JSON.stringify(enter)}`);
+    if (p.mode !== 'swim' || Math.abs(enter.float - 0.05) > 0.02) return fail(`the rat did not enter the water: ${JSON.stringify(enter)}`);
+    summary.enter = enter;
+    await S.shot('den_flood_rise_enter');
+    shots.push('den_flood_rise_enter');
+  }
   for (const level of [0.15, 0.3, 0.45]) {
     W({ level });
     D.region('cameraPlace', { feet: [3.35, 0, 0.0], yaw: Math.PI * 0.5 });

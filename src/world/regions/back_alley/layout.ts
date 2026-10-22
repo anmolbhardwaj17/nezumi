@@ -386,6 +386,20 @@ export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
   m16_drain_mouth: A(CULVERT.x, 0, -0.35, Math.PI, 0.25),
 };
 
+/**
+ * P4-026 the past era (M24, M28: thirty years ago). The kitten's wicker basket on the kitchen's stoop, east of the door (the
+ * broom stands west of it; the bucket is not there yet); where the dogcatcher's van stops at the street end (M28: it parks
+ * along the street across the alley's mouth, its back doors to the alley).
+ */
+export const PAST_BASKET = { x: 5.46, z: -1.29, yaw: 0.4, feetY: 0.1 } as const;
+export const PAST_VAN_SPOT = { x: BA.x1 + 2.2, z: 0.2, yaw: 0 } as const;
+
+/** Anchors only the past build has (P4-026): on the basket's blanket, and the van's spot on the street (facing along it). */
+export const BACK_ALLEY_PAST_ANCHORS: Record<string, Anchor> = {
+  kitten_basket: A(PAST_BASKET.x, KITCHEN_DOOR.stoop.top + PAST_BASKET.feetY, PAST_BASKET.z, -HALF_PI, 0.3),
+  dogcatcher_van: A(PAST_VAN_SPOT.x, BA.street, PAST_VAN_SPOT.z, PAST_VAN_SPOT.yaw),
+};
+
 // ---- Stealth data ----------------------------------------------------------------------------------------------------------
 
 export const BACK_ALLEY_HIDE_SPOTS: HideSpot[] = [
@@ -445,6 +459,22 @@ export const BACK_ALLEY_SIGNS: PlacedSign[] = [
   { id: 'ladder_roof', spec: { style: 'plate', lines: ['屋上'], orientation: 'h', width: 0.2, height: 0.09, color: '#e8e0d0', ground: '#e8e0d0', ink: '#1a1408', seed: 306 }, pos: [ROOF_LADDER.x + 0.42, 1.6, BA.zN + 0.012], yaw: 0 },
   { id: 'stairs_caution', spec: { style: 'plate', lines: ['注意'], orientation: 'h', width: 0.2, height: 0.09, color: '#e3b916', hazard: true, seed: 307 }, pos: [STAIRS.x0 - 0.3, 1.1, BA.zS - 0.012], yaw: Math.PI },
   // At the street end: one way (the street the alley runs onto).
+  { id: 'street_one_way', spec: { style: 'plate', lines: ['一方通行'], orientation: 'h', width: 0.42, height: 0.14, color: '#2a62c8', ground: '#2a62c8', ink: '#f4f4f4', seed: 308 }, pos: [23.6, 2.3, BA.zS - 0.012], yaw: Math.PI },
+];
+
+/**
+ * P4-026 the past era's signs (thirty years ago): no junction box (so no danger sticker); the kitchen's staff plate is an
+ * old painted wooden board, the trash plate a faded tin one, the gas plate an older yellow, and a rusting enamel sake advert
+ * hangs on the arcade's wall where the junction box will be (the kind of tin sign every back street had). Words from the word list.
+ */
+export const BACK_ALLEY_PAST_SIGNS: PlacedSign[] = [
+  { id: 'kitchen_staff_only_old', spec: { style: 'wood', lines: ['立入禁止'], orientation: 'h', width: 0.34, height: 0.1, color: '#d8c8a8', seed: 311 }, pos: [KITCHEN_DOOR_X, 1.55, BA.zN + 0.03], yaw: 0 },
+  { id: 'kitchen_plate', spec: { style: 'wood', lines: ['厨房'], orientation: 'v', width: 0.1, height: 0.24, color: '#efe6cf', seed: 302 }, pos: [KITCHEN_DOOR.x1 + 0.12, 1.4, BA.zN + 0.012], yaw: 0 },
+  { id: 'gas_no_flame', spec: { style: 'plate', lines: ['火気厳禁'], orientation: 'h', width: 0.26, height: 0.09, color: '#d8a820', seed: 313 }, pos: [3.4, 1.55, BA.zN + 0.02], yaw: 0 },
+  { id: 'trash_plate_old', spec: { style: 'plate', lines: ['ゴミ'], orientation: 'h', width: 0.24, height: 0.1, color: '#5a7aa8', ground: '#d8d0bc', ink: '#2a3a58', seed: 314 }, pos: [9.9, 1.05, BA.zN + 0.012], yaw: 0 },
+  { id: 'sake_enamel', spec: { style: 'plate', lines: ['酒'], orientation: 'v', width: 0.18, height: 0.5, color: '#c8281f', ground: '#e8dcc0', ink: '#1a1408', seed: 315 }, pos: [(JUNCTION_BOX.x0 + JUNCTION_BOX.x1) / 2, 1.3, BA.zN + 0.012], yaw: 0 },
+  { id: 'ladder_roof', spec: { style: 'plate', lines: ['屋上'], orientation: 'h', width: 0.2, height: 0.09, color: '#e8e0d0', ground: '#e8e0d0', ink: '#1a1408', seed: 306 }, pos: [ROOF_LADDER.x + 0.42, 1.6, BA.zN + 0.012], yaw: 0 },
+  { id: 'stairs_caution', spec: { style: 'plate', lines: ['注意'], orientation: 'h', width: 0.2, height: 0.09, color: '#e3b916', hazard: true, seed: 307 }, pos: [STAIRS.x0 - 0.3, 1.1, BA.zS - 0.012], yaw: Math.PI },
   { id: 'street_one_way', spec: { style: 'plate', lines: ['一方通行'], orientation: 'h', width: 0.42, height: 0.14, color: '#2a62c8', ground: '#2a62c8', ink: '#f4f4f4', seed: 308 }, pos: [23.6, 2.3, BA.zS - 0.012], yaw: Math.PI },
 ];
 

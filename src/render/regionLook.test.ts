@@ -34,6 +34,20 @@ describe('P2B-019 region look (render only)', () => {
     expect(applyRegionLook(night, {}).lighting).toEqual(night.lighting);
   });
 
+  it('P4-026: a flashback takes only the past layer of its time (render numbers), never the base, time or weather layers', () => {
+    const past = resolveLook({ time: 'day', weather: 'rain', era: 'past' });
+    const out = applyRegionLook(past, { ...TWEAK, times: { day: { exposureScale: 0.5 } }, weathers: { rain: { vignette: 0.9 } }, past: { day: { exposureScale: 1.3, fillScale: 0.5 }, night: { exposureScale: 3 } } });
+    expect(out.lighting.exposure).toBeCloseTo(past.lighting.exposure * 1.3, 9);
+    expect(out.lighting.fillIntensity).toBeCloseTo(past.lighting.fillIntensity * 0.5, 9);
+    expect(out.lighting.envIntensity).toBe(past.lighting.envIntensity);
+    expect(out.lighting.vignette).toBe(past.lighting.vignette);
+    expect(out.flashback).toBe(true);
+    expect(ambientFromLook(out)).toBe(ambientFromLook(past));
+    // The present never sees the past layer.
+    const night = resolveLook({ time: 'night', weather: 'clear', era: 'present' });
+    expect(applyRegionLook(night, { past: { night: { exposureScale: 3 } } }).lighting).toEqual(night.lighting);
+  });
+
   it('P4-020: day takes only an explicit day layer (render numbers), never the base or a weather layer', () => {
     const day = resolveLook({ time: 'day', weather: 'clear', era: 'present' });
     const out = applyRegionLook(day, { ...TWEAK, times: { day: { fogScale: 0.5, exposureScale: 0.9 } }, weathers: { clear: { vignette: 0.9 } } });

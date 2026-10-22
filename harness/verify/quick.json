@@ -203,6 +203,8 @@
     { "path": "src/world/prefabs/", "scenarios": ["prefab_gallery", "prefab_gallery_openings", "den_night_rain", "back_alley_night_views", "shotengai_west_night_views"] },
     { "path": "src/world/regions/den/", "scenarios": ["den_routes", "den_night_rain", "den_day", "den_past", "camera_den", "camera_channel", "camera_m01_jump", "rat_front_night_den", "m01_flood", "region_openings", "checkpoint_facing", "look_proof"] },
     { "path": "src/world/regions/den/floodFx", "scenarios": ["m01_flood", "den_night_rain"] },
+    { "path": "src/world/regions/den/risingFx.ts", "scenarios": ["den_flood_rise", "flashback_views"] },
+    { "path": "src/render/look.ts", "scenarios": ["flashback_views", "flashback_present", "den_flood_rise", "test_street_flashback", "den_past", "test_street_day", "den_night_rain", "back_alley_night_views", "look_proof"] },
     { "path": "src/world/regions/ramen_kitchen/", "scenarios": ["ramen_kitchen_nav", "kitchen_cord_climb", "ramen_kitchen_routes", "ramen_kitchen_lookup", "region_leak_kitchen", "m02_lid", "m02_caught_flow", "camera_ledge_overlook", "region_openings", "ramen_kitchen_look", "look_proof"] },
     { "path": "src/world/regions/shotengai/", "scenarios": ["shotengai_*", "region_leak_shotengai_west", "look_proof"] },
     { "path": "src/world/regions/back_alley/", "scenarios": ["back_alley_*", "region_leak_back_alley", "region_leak_back_alley_dusk", "rooftops_ladder_climb", "look_proof"] },

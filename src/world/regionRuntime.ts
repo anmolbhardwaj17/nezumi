@@ -94,7 +94,7 @@ import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripS
 import type { FreezeApi } from '../ui/freezeFrame';
 import { bakeStatus, reapplyBake, removeBake, sampleBake, setBakeAmount, setBakeLook, setBakeShader } from '../render/bake';
 import { ProbeSystem, probeSample, probeStatus, sampleProbeGrid, setProbeShader } from '../render/probes';
-import { encodeBake } from '../render/bakeData';
+import { bakeSlot, encodeBake } from '../render/bakeData';
 import { cardsOf } from '../render/reflectionCards';
 import { setPackedRoughnessOn } from '../render/roughness';
 import { encodeProbes } from '../render/probeData';
@@ -4480,7 +4480,7 @@ export class RegionRuntime {
         const practicalScale = this.render.look.lighting.practicals;
         return import('../render/bakeTrace').then(async (m) => {
           const lights = m.regionTraceLights(built.root, built.practicals, practicalScale);
-          const out = await m.computeBake(built.root, lights, { region: built.id, time: variant.time }, () => new Promise<void>((r) => setTimeout(r, 0)), built.bakeLook ?? {});
+          const out = await m.computeBake(built.root, lights, { region: built.id, time: bakeSlot(variant) }, () => new Promise<void>((r) => setTimeout(r, 0)), built.bakeLook ?? {});
           const bytes = encodeBake(out.header, out.splits, out.rgba);
           let s = '';
           for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -4510,7 +4510,7 @@ export class RegionRuntime {
         const practicalScale = this.render.look.lighting.practicals;
         return import('../render/bakeTrace').then(async (m) => {
           const lights = m.regionTraceLights(built.root, built.practicals, practicalScale);
-          const out = await m.computeProbes(built.root, built, lights, { region: built.id, time: variant.time }, () => new Promise<void>((r) => setTimeout(r, 0)));
+          const out = await m.computeProbes(built.root, built, lights, { region: built.id, time: bakeSlot(variant) }, () => new Promise<void>((r) => setTimeout(r, 0)));
           const bytes = encodeProbes(out.header, out.bytes);
           let s = '';
           for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

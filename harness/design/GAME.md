@@ -231,7 +231,7 @@ Title screen (key art, "Continue", "New Game", "Chapter Select", "Settings", "Cr
 
 ## Day/night and weather
 
-Each mission sets `time` (night, dusk, dawn, day) and `weather` (clear, rain, heavy_rain, storm, fog). Regions build with a lighting preset per time and add weather layers (rain particles, wet materials, puddle reflections, wind sway, lightning flashes in storms). Flashback missions use `era: "past"` variants with a sepia grade, film grain and different props.
+Each mission sets `time` (night, dusk, dawn, day) and `weather` (clear, rain, heavy_rain, storm, fog). Regions build with a lighting preset per time and add weather layers (rain particles, wet materials, puddle reflections, wind sway, lightning flashes in storms). Flashback missions use `era: "past"` variants with a sepia grade, film grain and different props. As built (P4-026): the flashback keeps the mission's time of day (M24 a rainy day, M28 the flood night) and has its own bake and probe files (`<region>.past_<time>.bin`).
 
 Every region also gets the look and life layer (baked light, AO, a colour grade, light shafts, drips and steam, flicker, wind, small creatures, loose clutter, glare) and its sound (ambience, reverb, occlusion, claw foley): STYLE_BIBLE.md "Look and life standard (P2B)" and the one pass checklist in TECH.md "New region checklist: look and sound". None of it changes stealth.
 

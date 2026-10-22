@@ -82,12 +82,24 @@ describe('look resolution', () => {
     expect(resolveLook({ time: 'night', weather: 'fog', era: 'present' }).lighting.fogDensity).toBeGreaterThan(clear.lighting.fogDensity * 3);
     expect(resolveLook({ time: 'night', weather: 'storm', era: 'present' }).lightning).toBe(true);
   });
-  it('flashback uses day light, sepia and grain regardless of time', () => {
-    const f = resolveLook({ time: 'night', weather: 'clear', era: 'past' });
-    expect(f.flashback).toBe(true);
-    expect(f.grain).toBeGreaterThan(0);
-    expect(f.lighting.practicals).toBe(0);
-    expect(f.lighting.skyHorizon).toBe(LIGHTING_PRESETS.day.skyHorizon);
+  it('P4-026: a flashback keeps its time of day under the sepia and grain (M24 a rainy day, M28 the flood night)', () => {
+    const day = resolveLook({ time: 'day', weather: 'rain', era: 'past' });
+    expect(day.flashback).toBe(true);
+    expect(day.grain).toBeGreaterThan(0);
+    expect(day.lighting.practicals).toBe(0);
+    expect(day.lighting.skyHorizon).toBe(LIGHTING_PRESETS.day.skyHorizon);
+    const night = resolveLook({ time: 'night', weather: 'storm', era: 'past' });
+    expect(night.flashback).toBe(true);
+    expect(night.grain).toBeGreaterThan(0);
+    expect(night.lightning).toBe(true);
+    expect(night.lighting.practicals).toBe(1);
+    expect(night.lighting.skyHorizon).toBe(LIGHTING_PRESETS.night.skyHorizon);
+    expect(night.lighting.exposure).toBe(LIGHTING_PRESETS.night.exposure);
+    // Both share the flashback's softer bloom and closer vignette.
+    for (const f of [day, night]) {
+      expect(f.lighting.bloomIntensity).toBe(0.3);
+      expect(f.lighting.vignette).toBe(0.7);
+    }
   });
 });
 

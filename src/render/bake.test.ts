@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BAKE_PARAMS, BAKE_VERSION, bakeKeyOf, bakeTargets, decodeBake, decodeSplits, encodeBake, encodeSplits, layoutHash, type BakeHeader } from './bakeData';
+import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeKeyOf, bakeSlot, bakeTargets, decodeBake, decodeSplits, encodeBake, encodeSplits, layoutHash, slotVariant, type BakeHeader } from './bakeData';
+import { probeCommand, probeKeyOf } from './probeData';
 import { applyBake, BAKE_FRAG_BODY, BAKE_PROGRAM_KEY, bakeOnFor, readBakeOff } from './bake';
 import { QUALITY_PRESETS } from './quality';
 import { Refiner } from './tessellate';
@@ -103,6 +104,22 @@ describe('bake data (P2B-006)', () => {
     expect(bakeKeyOf('/x/src/data/bake/den.night.bin')).toEqual({ region: 'den', time: 'night' });
     expect(bakeKeyOf('ramen_kitchen.dawn.bin')).toEqual({ region: 'ramen_kitchen', time: 'dawn' });
     expect(bakeKeyOf('den.night.json')).toBeNull();
+  });
+});
+
+describe('bake slots (P4-026)', () => {
+  it('the past era has its own slot per time; file names, commands and the inverse agree', () => {
+    expect(bakeSlot({ time: 'night', era: 'present' })).toBe('night');
+    expect(bakeSlot({ time: 'night', era: 'past' })).toBe('past_night');
+    expect(bakeSlot({ time: 'day', era: 'past' })).toBe('past_day');
+    expect(slotVariant('past_day')).toEqual({ time: 'day', era: 'past' });
+    expect(slotVariant('dusk')).toEqual({ time: 'dusk', era: 'present' });
+    expect(bakeKeyOf('src/data/bake/back_alley.past_night.bin')).toEqual({ region: 'back_alley', time: 'past_night' });
+    expect(probeKeyOf('../data/probes/den.past_night.bin')).toEqual({ region: 'den', time: 'past_night' });
+    expect(bakeKeyOf('src/data/bake/den.night.bin')).toEqual({ region: 'den', time: 'night' });
+    expect(bakeCommand('den', 'past_night')).toBe('node harness/bin/bakelight.mjs den --time night --era past');
+    expect(bakeCommand('den', 'night')).toBe('node harness/bin/bakelight.mjs den --time night');
+    expect(probeCommand('ramen_kitchen', 'past_day')).toBe('node harness/bin/bakelight.mjs ramen_kitchen --time day --era past --probes-only');
   });
 });
 

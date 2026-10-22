@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // P2B-006 light bake: AO plus one bounce of the region's practical lights per vertex of its static meshes, written to
 // src/data/bake/<region>.<time>.bin (gzip, committed, at most 400 KB) with the layout hash of the build it was traced on.
-//   node harness/bin/bakelight.mjs <region> --time night[,dawn] [--no-build]
+//   node harness/bin/bakelight.mjs <region> --time night[,dawn] [--era past] [--no-build]
 // The tracer is src/render/bakeTrace.ts (three-mesh-bvh, the P2B-004 spike's): it runs in the game page (Chromium, the
 // real build of the region with its textures and lights), behind `region('bake', {op: 'compute'})` on a page opened with
-// ?bake=0, so the meshes are traced as built. Weather does not change a bake (always traced clear); the era is present.
+// ?bake=0, so the meshes are traced as built. Weather does not change a bake (always traced clear). P4-026: `--era past`
+// bakes the flashback build into its own slot, src/data/bake/<region>.past_<time>.bin (and the probes likewise).
 // Bake every time of day a region is used at (night, dawn); a time without a file falls back to AO only.
 // npm test fails when a file is stale (bakeFiles.test.ts) and names this command.
 // P2B-007: every run also traces the region's character probe grid (ambient cubes, src/render/probeData.ts) and writes
@@ -21,8 +22,11 @@ const PROBE_MAX_BYTES = 160 * 1024;
 const args = parseArgs(process.argv.slice(2));
 const region = args._[0];
 const times = String(args.time || 'night').split(',').map((s) => s.trim()).filter(Boolean);
+const era = args.era === 'past' ? 'past' : 'present';
+/** P4-026: the file slot (bakeData.ts `bakeSlot`): the time, or past_<time> in the past era. */
+const slotOf = (time) => (era === 'past' ? `past_${time}` : time);
 if (!region || args.help) {
-  console.log('usage: node harness/bin/bakelight.mjs <region> --time night[,dawn] [--probes-only] [--no-build]');
+  console.log('usage: node harness/bin/bakelight.mjs <region> --time night[,dawn] [--era past] [--probes-only] [--no-build]');
   process.exit(region ? 0 : 1);
 }
 const OUT = path.join(ROOT, 'src', 'data', 'bake');
@@ -38,7 +42,7 @@ async function main() {
   }
   const server = await startServer();
   const { browser, gl } = await launch();
-  console.log(`bakelight: ${region} at ${times.join(', ')} (${gl.renderer}${gl.software ? ', software GL' : ''})`);
+  console.log(`bakelight: ${region} at ${times.join(', ')}${era === 'past' ? ' (past era)' : ''} (${gl.renderer}${gl.software ? ', software GL' : ''})`);
   let failed = false;
   try {
     for (const time of times) {
@@ -47,9 +51,9 @@ async function main() {
       const ready = await waitReady(page);
       if (!ready.ok) throw new Error(ready.reason);
       const staged = await page.evaluate(
-        async ({ region, time }) => {
+        async ({ region, time, era }) => {
           const D = window.__nezumi.debug;
-          await D.loadRegion(region, { time, weather: 'clear', era: 'present' });
+          await D.loadRegion(region, { time, weather: 'clear', era });
           const t = performance.now();
           while (D.state().region !== region) {
             if (performance.now() - t > 30000) return `${region} never loaded`;
@@ -59,7 +63,7 @@ async function main() {
           const v = D.region('bake');
           return v && v.state === 'off' ? null : `the page did not load the region with ?bake=0 (bake state ${v && v.state})`;
         },
-        { region, time },
+        { region, time, era },
       );
       if (staged) throw new Error(staged);
       const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
@@ -77,7 +81,7 @@ async function main() {
           console.log(`  ${time} probes: FAIL ${kb(gz.length)} is over the ${kb(PROBE_MAX_BYTES)} limit (not written)`);
           failed = true;
         } else {
-          const file = path.join(PROBE_OUT, `${region}.${time}.bin`);
+          const file = path.join(PROBE_OUT, `${region}.${slotOf(time)}.bin`);
           fs.writeFileSync(file, gz);
           console.log(`  wrote ${path.relative(ROOT, file)}`);
         }
@@ -94,7 +98,7 @@ async function main() {
       if (log.errors.length) throw new Error(`console errors: ${log.errors.slice(0, 3).map((e) => e.text).join(' | ')}`);
       const raw = Buffer.from(data, 'base64');
       const gz = zlib.gzipSync(raw, { level: 9 });
-      const file = path.join(OUT, `${region}.${time}.bin`);
+      const file = path.join(OUT, `${region}.${slotOf(time)}.bin`);
       console.log(`  ${time}: ${header.meshes.length} meshes, ${header.verts} vertices, ${stats.lights} lights, ${header.rays} rays, tracer ${stats.tracerTriangles} triangles (BVH ${stats.tracerMs} ms), bake ${(stats.bakeMs / 1000).toFixed(1)} s, ${stats.rounds} refine rounds, +${stats.addedTriangles} triangles, mean AO ${stats.meanAo}, bounce max ${header.bounceMax}`);
       console.log(`  ${time}: hash ${header.hash}, ${kb(raw.length)} raw, ${kb(gz.length)} gzip, ${((Date.now() - t0) / 1000).toFixed(1)} s in all`);
       if (gz.length > MAX_BYTES) {

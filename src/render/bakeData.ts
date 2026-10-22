@@ -118,8 +118,24 @@ export function bakeFillOf(o: THREE.Object3D): BakeFill | null {
   return f && typeof f.intensity === 'number' ? f : null;
 }
 
-export function bakeCommand(region: string, time: string): string {
-  return `node harness/bin/bakelight.mjs ${region} --time ${time}`;
+/**
+ * P4-026: the slot of a bake or probe file: the time of day in the present (`den.night.bin`), `past_<time>` in the past era
+ * (`den.past_night.bin`: the flashback builds drop and add props, so their layout is their own).
+ */
+export function bakeSlot(v: { time: string; era?: string }): string {
+  return v.era === 'past' ? `past_${v.time}` : v.time;
+}
+
+/** The time and era a slot was baked at (the inverse of `bakeSlot`). */
+export function slotVariant(slot: string): { time: string; era: 'present' | 'past' } {
+  const m = /^past_([a-z]+)$/.exec(slot);
+  return m ? { time: m[1] as string, era: 'past' } : { time: slot, era: 'present' };
+}
+
+/** The bake tool's command line for a region and slot. */
+export function bakeCommand(region: string, slot: string): string {
+  const v = slotVariant(slot);
+  return `node harness/bin/bakelight.mjs ${region} --time ${v.time}${v.era === 'past' ? ' --era past' : ''}`;
 }
 
 function worldVisible(o: THREE.Object3D, root: THREE.Object3D): boolean {
@@ -477,6 +493,6 @@ export function decodeBake(bytes: Uint8Array): BakeFile {
 
 /** `<region>.<time>` of a bake file path (`src/data/bake/den.night.bin`), or null. */
 export function bakeKeyOf(path: string): { region: string; time: string } | null {
-  const m = /([a-z0-9_]+)\.([a-z]+)\.bin$/.exec(path);
+  const m = /([a-z0-9_]+)\.([a-z_]+)\.bin$/.exec(path);
   return m ? { region: m[1] as string, time: m[2] as string } : null;
 }

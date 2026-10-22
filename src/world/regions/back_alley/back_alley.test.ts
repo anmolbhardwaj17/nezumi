@@ -27,11 +27,13 @@ import {
   BACK_ALLEY_BALANCE,
   BACK_ALLEY_CLIMBABLES,
   BACK_ALLEY_HIDE_SPOTS,
+  BACK_ALLEY_PAST_SIGNS,
   BACK_ALLEY_SIGNS,
   CRATE_TOP,
   CRATES,
   FLOOD_ZONE,
   GAS_PIPE,
+  KITCHEN_DOOR,
   laundryAt,
   LAUNDRY,
   laundryPoints,
@@ -66,7 +68,7 @@ describe('back alley layout (pure data)', () => {
   });
 
   it('every sign line is a word from the signage word list, ids are unique', () => {
-    for (const s of BACK_ALLEY_SIGNS) for (const line of s.spec.lines) expect(isKnownWord(line), `${s.id}: ${line}`).toBe(true);
+    for (const s of [...BACK_ALLEY_SIGNS, ...BACK_ALLEY_PAST_SIGNS]) for (const line of s.spec.lines) expect(isKnownWord(line), `${s.id}: ${line}`).toBe(true);
     expect(new Set(BACK_ALLEY_SIGNS.map((s) => s.id)).size).toBe(BACK_ALLEY_SIGNS.length);
   });
 
@@ -165,6 +167,8 @@ describe('back alley build', () => {
       { time: 'night', weather: 'rain', era: 'present' },
       { time: 'night', weather: 'fog', era: 'present' },
       { time: 'night', weather: 'clear', era: 'past' },
+      { time: 'night', weather: 'storm', era: 'past' },
+      { time: 'day', weather: 'rain', era: 'past' },
       { time: 'day', weather: 'clear', era: 'present' },
     ];
     const costs: CpuCost[] = [];
@@ -213,6 +217,48 @@ describe('back alley build', () => {
     } finally {
       physics.dispose();
       built.dispose();
+    }
+  });
+
+  it('P4-026 past era: no junction box, no Denki vent or course, the kitten basket on the stoop, older signs and bin, the van spot', async () => {
+    type EraInfo = { era: string; junctionBox: boolean; denkiVent: boolean; ventCover: boolean; kittenBasket: boolean; bins: string[]; hooks: number; zipLines: number; signs: string[]; anchors: string[] };
+    for (const v of [{ time: 'day', weather: 'rain', era: 'past' }, { time: 'night', weather: 'storm', era: 'past' }] as RegionVariant[]) {
+      const past = await backAlley.build(ctx, v);
+      try {
+        const e = past.debugCommand?.('eraInfo', {}) as EraInfo;
+        expect(e.era).toBe('past');
+        expect(e.junctionBox).toBe(false);
+        expect(e.denkiVent).toBe(false);
+        expect(e.ventCover).toBe(true);
+        expect(e.kittenBasket).toBe(true);
+        expect(e.bins).toEqual(['ba_bin_galv']);
+        expect([e.hooks, e.zipLines]).toEqual([0, 0]);
+        expect(e.signs).not.toContain('junction_danger');
+        expect(e.signs).toContain('sake_enamel');
+        expect(e.anchors).toEqual(['kitten_basket', 'dogcatcher_van']);
+        expect(past.hooks ?? []).toEqual([]);
+        expect(past.zipLines ?? []).toEqual([]);
+        expect(past.colliders.some((c) => c.tag === 'ac_bridge')).toBe(false);
+        // The basket's blanket anchor is on the stoop, east of the door, clear of the door's swing line.
+        const b = past.anchors['kitten_basket'] as { pos: { x: number; y: number; z: number } };
+        expect(b.pos.y).toBeCloseTo(KITCHEN_DOOR.stoop.top + 0.1, 3);
+        expect(b.pos.x).toBeGreaterThan(KITCHEN_DOOR.x1 - 0.1);
+        expect(b.pos.x).toBeLessThan(KITCHEN_DOOR.stoop.x1);
+        const van = past.anchors['dogcatcher_van'] as { pos: { x: number; y: number } };
+        expect(van.pos.x).toBeGreaterThan(BA.curbX);
+        expect(van.pos.y).toBeCloseTo(BA.street, 3);
+      } finally {
+        past.dispose();
+      }
+    }
+    const now = await backAlley.build(ctx, { time: 'night', weather: 'rain', era: 'present' });
+    try {
+      const e = now.debugCommand?.('eraInfo', {}) as EraInfo;
+      expect([e.junctionBox, e.denkiVent, e.kittenBasket, e.ventCover]).toEqual([true, true, false, false]);
+      expect(e.hooks).toBe(2);
+      expect(e.anchors).toEqual([]);
+    } finally {
+      now.dispose();
     }
   });
 

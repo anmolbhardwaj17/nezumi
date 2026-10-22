@@ -6,12 +6,12 @@ import { REGION_LOADERS } from '../world/regions';
 import type { RegionModule } from '../world/region';
 import { QUALITY_PRESETS } from './quality';
 import type { TimeOfDay } from './look';
-import { BAKE_FILE_MAX, bakeCommand, bakeKeyOf, decodeBake, layoutHash } from './bakeData';
+import { BAKE_FILE_MAX, bakeCommand, bakeKeyOf, decodeBake, layoutHash, slotVariant } from './bakeData';
 import { applyBake } from './bake';
 
 /**
  * P2B-006: every committed bake file (src/data/bake/<region>.<time>.bin) still fits the region it was baked for. The region
- * is built here in Node (present era, clear: weather never changes a bake) and its layout hash compared with the file's.
+ * is built here in Node (clear: weather never changes a bake; P4-026 a `past_<time>` slot is built in the past era) and its layout hash compared with the file's.
  * A stale file fails with the command that bakes it again.
  */
 
@@ -35,7 +35,7 @@ describe('bake files (P2B-006)', () => {
       const load = REGION_LOADERS[key.region];
       if (!load) throw new Error(`${f}: no region ${key.region}`);
       const mod: RegionModule = await load();
-      const built = await mod.build({ quality: QUALITY_PRESETS.medium }, { time: key.time as TimeOfDay, weather: 'clear', era: 'present' });
+      const built = await mod.build({ quality: QUALITY_PRESETS.medium }, { time: slotVariant(key.time).time as TimeOfDay, weather: 'clear', era: slotVariant(key.time).era });
       try {
         const hash = layoutHash(built.root).hash;
         if (hash !== file.header.hash) {

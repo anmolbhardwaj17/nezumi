@@ -357,6 +357,45 @@ function crateSide(b: PartBuilder): void {
   for (const x of [-0.1, 0, 0.1]) b.box('plastic', dk, [0.006, h - 2 * t, 0.04], { at: [x, h / 2, -d / 2 + t + 0.02] });
 }
 
+/**
+ * P4-026 (past era): an old galvanised dustbin, the kind every back door had thirty years ago: a ribbed grey steel can, a
+ * domed lid with a bar handle, two side handles, a dent and a rust ring at its foot.
+ */
+function galvBin(b: PartBuilder): void {
+  const r = 0.22;
+  const h = 0.6;
+  b.cyl('enamel', 0x9a9e9c, r, r * 0.92, h, { at: [0, h / 2, 0] }, 20);
+  // Pressed ribs round the can and the rolled rim.
+  for (const y of [0.12, 0.3, 0.48]) b.torus('enamel', 0x8a8e8c, r + 0.002, 0.007, { at: [0, y, 0], rot: [HALF_PI, 0, 0] }, 5, 24);
+  b.torus('enamel', 0xa8aca8, r + 0.004, 0.009, { at: [0, h - 0.004, 0], rot: [HALF_PI, 0, 0] }, 5, 24);
+  // A rust ring on the foot where it stands in the wet, and a dark dent on its alley side.
+  b.cyl('rust', 0x7a5a3a, r * 0.93, r * 0.94, 0.03, { at: [0, 0.015, 0] }, 20);
+  b.sphere('enamel', 0x6c706e, 0.06, { at: [0.08, 0.36, r * 0.86], scale: [1.2, 0.8, 0.25] }, 8);
+  // The lid: a flat ring, a low dome and a bar handle on two posts.
+  b.cyl('enamel', 0x8e9290, r + 0.016, r + 0.016, 0.018, { at: [0, h + 0.009, 0] }, 20);
+  b.sphere('enamel', 0x9a9e9c, r, { at: [0, h + 0.016, 0], scale: [1, 0.2, 1] }, 16);
+  for (const s of [-1, 1]) b.box('enamel', 0x6c706e, [0.012, 0.03, 0.012], { at: [s * 0.045, h + 0.07, 0] });
+  b.box('enamel', 0x7c807e, [0.11, 0.014, 0.016], { at: [0, h + 0.088, 0] });
+  // Side handles.
+  for (const s of [-1, 1]) b.torus('enamel', 0x6c706e, 0.032, 0.006, { at: [s * (r + 0.004), h - 0.1, 0], rot: [0, HALF_PI, 0] }, 5, 10);
+}
+
+/**
+ * P4-026 (past era): the apartment's wall vent as it was before Denki broke it open: a steel frame on the wall (z 0, front
+ * +z) with four louvres tipped down, a dark duct behind them, four screws, a little rust under its sill. Sits where the
+ * broken vent will be (`VENT`), over the old AC pad.
+ */
+function ventLouvre(b: PartBuilder): void {
+  const w = 0.24;
+  const h = 0.16;
+  const cy = 0.14;
+  b.box('paint', 0x141414, [w - 0.03, h - 0.03, 0.004], { at: [0, cy, 0.004] });
+  for (const [sx, sy, x, y] of [[w, 0.02, 0, cy + h / 2 - 0.01], [w, 0.02, 0, cy - h / 2 + 0.01], [0.02, h, -w / 2 + 0.01, cy], [0.02, h, w / 2 - 0.01, cy]] as const) b.box('enamel', 0xb0aca0, [sx, sy, 0.024], { at: [x, y, 0.012] });
+  for (let k = 0; k < 4; k++) b.box('enamel', 0xa09c90, [w - 0.04, 0.005, 0.03], { at: [0, cy - 0.045 + k * 0.03, 0.014], rot: [0.62, 0, 0] });
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) b.cyl('steel', 0x5a5650, 0.004, 0.004, 0.004, { at: [sx * (w / 2 - 0.01), cy + sy * (h / 2 - 0.01), 0.025], rot: [HALF_PI, 0, 0] }, 6);
+  b.box('rust', 0x6a4a30, [0.05, 0.05, 0.001], { at: [0.03, cy - h / 2 - 0.025, 0.0006] });
+}
+
 /** Size of the world coordinates laundry (measured; the size test keeps it in step). */
 const LAUNDRY_SIZE: V3 = [4.336, 1.443, 2.985];
 
@@ -384,6 +423,9 @@ export const BACK_ALLEY_PREFABS: readonly PrefabDef[] = [
   def({ id: 'ba_arcade_door', label: 'steel back door ajar, warm passage behind', family: 'utility', size: [1.28, 2.06, 0.56], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: arcadeDoor }),
   def({ id: 'ba_downpipe', label: 'rusty downpipe from the roof gutter', family: 'utility', size: [0.088, 6.26, 0.159], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: (b) => downpipe(b, 6.2) }),
   def({ id: 'ba_laundry', label: 'laundry pegged on the alley line, a towel over AC4', family: 'utility', size: LAUNDRY_SIZE, usedBy: ['back_alley'], surface: 'cloth', shadow: true, build: laundry }),
+  // P4-026 (past era): the old galvanised dustbin and the wall vent before Denki broke it open.
+  def({ id: 'ba_bin_galv', label: 'old galvanised dustbin with a domed lid', family: 'container', size: [0.472, 0.71, 0.47], usedBy: ['back_alley'], surface: 'metal', shadow: true, build: galvBin, colliders: () => [{ shape: 'cylinder', pos: [0, 0.32, 0], halfHeight: 0.32, radius: 0.225 }] }),
+  def({ id: 'ba_vent_louvre', label: 'steel wall vent with louvres, intact', family: 'utility', size: [0.24, 0.22, 0.03], usedBy: ['back_alley'], surface: 'metal', shadow: false, build: ventLouvre }),
   def({
     id: 'ba_crate_side',
     label: 'empty beer crate on its side, open to the front',

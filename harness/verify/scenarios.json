@@ -14785,6 +14785,15 @@
      "wait": 500
     },
     {
+     "call": "region",
+     "args": [
+      "playAs",
+      {
+       "variant": "young_tetsu"
+      }
+     ]
+    },
+    {
      "call": "loadRegion",
      "args": [
       "den",
@@ -14810,9 +14819,18 @@
     {
      "script": "harness/verify/scripts/den_flood_rise.js",
      "timeout": 300000
+    },
+    {
+     "call": "region",
+     "args": [
+      "playAs",
+      {
+       "variant": null
+      }
+     ]
     }
    ],
-   "_note": "P4-012 rising water in the den's past build in a storm (P4-026 makes the flashback variants): region('water', {rise: {from 0, to 0.45, over 270}}) on the sim clock (time scale 12) with the rat dry on the shrine dais: the level read on held steps at 90, 180 and 270 s (0.15, 0.30, 0.45 m, +-2 mm) and held at 300 s; the islands go under lowest first (water:island: Tetsu's tatami, the stove step, the stall, the stove, the bench), each as the level passes its top. Stills at the three levels with the rat swimming in the middle room (den_flood_rise_<015|030|045>_<room|low>, the rat swimming in the east room): the water sheet over the floor, the pale scum line and wet band on the walls at the level, islands going under."
+   "_note": "P4-012 rising water in the den (P4-026: as young Tetsu, M28's rat, and first a still of him entering the water off the past bench: den_flood_rise_enter)'s past build in a storm (P4-026 makes the flashback variants): region('water', {rise: {from 0, to 0.45, over 270}}) on the sim clock (time scale 12) with the rat dry on the shrine dais: the level read on held steps at 90, 180 and 270 s (0.15, 0.30, 0.45 m, +-2 mm) and held at 300 s; the islands go under lowest first (water:island: Tetsu's tatami, the stove step, the stall, the stove, the bench), each as the level passes its top. Stills at the three levels with the rat swimming in the middle room (den_flood_rise_<015|030|045>_<room|low>, the rat swimming in the east room): the water sheet over the floor, the pale scum line and wet band on the walls at the level, islands going under."
   },
   {
    "name": "pup_carry_swim",
@@ -16085,6 +16103,34 @@
     }
    ],
    "_note": "P4-024 perf: the sento at Medium, DPR 2, night, a pinned rat height view from the glass door across the bath hall (the island, the bath, the mural, the steam, the humans). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "flashback_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/flashback_views.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-026 the flashback era variants as young Tetsu, rat height views with the real follow camera: ramen_kitchen past day rain (fb_kitchen_window, _back_door, _basket with young Shiro asleep, _counter), back_alley past day rain (fb_alley_day_back_door, _vent, _trash, _street), back_alley past night storm (fb_alley_storm_back_door, _flood, _street), den past night storm (fb_den_storm_flood with the rat swimming in the risen water, _shrine, _east). FAILS when a load is not the sepia flashback look with grain and vignette, the player is not young_tetsu, the bake or the probes are not applied from a past slot file, a camera is not clear, a view has a NaN pixel, the alley's eraInfo has a junction box, a Denki vent, the Thread-Line course or no kitten basket, a past anchor is missing, or the den and kitchen past props are wrong. Read the shots: sepia and grain, nothing modern, the rat, the floor and the goal readable."
+  },
+  {
+   "name": "flashback_travel",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/flashback_travel.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-026 the past era's links as young Tetsu through the real travel path (region('travel')), two round trips each: ramen_kitchen.back_door_gap to back_alley.kitchen_back_door and back (past day rain, M24), den.drain_exit to back_alley.drain_entrance and back (past night storm, M28). FAILS when an arrival is not on its anchor, loses the past era, the flashback look, its time or weather, the past slot's bake or young Tetsu, or when geometries, textures, programs or colliders back in the start region move between the two round trips (region leak exact)."
   }
  ]
 }

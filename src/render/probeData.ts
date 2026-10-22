@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ColliderDesc } from '../physics/colliders';
+import { bakeCommand } from './bakeData';
 
 /**
  * P2B-007 character light probes, the pure half: where a region's probe grid sits, the hash that ties a probe file to the
@@ -180,8 +181,9 @@ export function probeHash(root: THREE.Object3D, colliders: readonly ColliderDesc
   return h.hex();
 }
 
-export function probeCommand(region: string, time: string): string {
-  return `node harness/bin/bakelight.mjs ${region} --time ${time} --probes-only`;
+/** The probe bake's command line for a region and slot (`bakeSlot`: `past_night` adds `--era past`). */
+export function probeCommand(region: string, slot: string): string {
+  return `${bakeCommand(region, slot)} --probes-only`;
 }
 
 export interface ProbeHeader {
@@ -255,6 +257,6 @@ export function decodeProbes(data: Uint8Array): ProbeFile {
 
 /** `<region>.<time>` of a probe file path (`src/data/probes/den.night.bin`), or null. */
 export function probeKeyOf(path: string): { region: string; time: string } | null {
-  const m = /([a-z0-9_]+)\.([a-z]+)\.bin$/.exec(path);
+  const m = /([a-z0-9_]+)\.([a-z_]+)\.bin$/.exec(path);
   return m ? { region: m[1] as string, time: m[2] as string } : null;
 }

@@ -270,4 +270,27 @@ describe('kitchen build', () => {
       built.dispose();
     }
   });
+
+  it('P4-026 past day rain (M24): the old cook walks his whole loop past the step board and the kitten basket', async () => {
+    const built = await ramenKitchen.build(ctx, { time: 'day', weather: 'rain', era: 'past' });
+    let nav: HumanNav | null = null;
+    try {
+      expect(built.debugCommand?.('kitchenInfo', null)).toMatchObject({ era: 'past', kitten_basket: true, rice_cooker: false });
+      for (const a of ['kitten_basket', 'kitten_entry', 'kit_start', 'kit_cook_look', 'back_door_gap']) expect(built.anchors[a], a).toBeDefined();
+      const input = navInputFromRegion({ navSources: built.navSources, colliders: built.colliders, groundY: built.groundY });
+      nav = buildHumanNav(input as NavInput);
+      const loop = ['cook_spawn', 'cook_a', 'cook_b', 'cook_c', 'cook_d', 'cook_a'];
+      for (let i = 0; i + 1 < loop.length; i++) {
+        const a = KITCHEN_ANCHORS[loop[i] as string]?.pos as Vec3Tuple;
+        const b = KITCHEN_ANCHORS[loop[i + 1] as string]?.pos as Vec3Tuple;
+        const path = (nav as HumanNav).findPath(a, b);
+        expect(path, `${loop[i]} to ${loop[i + 1]}`).not.toBeNull();
+        const end = (path as Vec3Tuple[])[(path as Vec3Tuple[]).length - 1] as Vec3Tuple;
+        expect(Math.hypot(end[0] - b[0], end[2] - b[2]), `${loop[i + 1]} reached`).toBeLessThan(0.1);
+      }
+    } finally {
+      nav?.dispose();
+      built.dispose();
+    }
+  });
 });

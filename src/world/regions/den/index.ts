@@ -31,6 +31,7 @@ import { DEN_PREFABS, stallCloth } from './props';
 import { addWindPiece } from '../../prefabs/windCloth';
 import { WindGeometry, WindSet } from '../../../render/wind';
 import { createFloodFx } from './floodFx';
+import { createRisingFx } from './risingFx';
 import {
   BENCH,
   BENCH_TOP,
@@ -131,7 +132,9 @@ const MOUSE_HOLE_Z = 0.3;
 export const DEN_LOOK = {
   aoScale: 2.0,
   exposureBoost: 2.1,
-  look: { vignette: 0.6, fogColor: 0x1a1209, fogScale: 1.6, fillReach: 2.0, envScale: 0.5 },
+  // P4-026: the flood night (M28, past night storm) keeps the warm haze and the shorter fill, and halves the follow fill:
+  // under the sepia a full one turned young Tetsu's charcoal fur pale in the water (render only).
+  look: { vignette: 0.6, fogColor: 0x1a1209, fogScale: 1.6, fillReach: 2.0, envScale: 0.5, past: { night: { fogColor: 0x1a1209, fogScale: 1.6, fillReach: 2.0, envScale: 0.5, fillScale: 0.55 } } },
   // The bounce is traced energy to the power 1.6 (`bouncePow` 3.2: the default 1.4 spread it over the room as a flat lift)
   // and much stronger (160), so the spill pools round the candles and the cold lamps instead of lifting every wall. Rebake
   // after changing `bounceGain` or `bouncePow`: the bake fills are compensated with them (`fillValue`).
@@ -421,7 +424,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       }),
     );
     const lineMat = kit.track(
-      new THREE.MeshStandardMaterial({ color: past ? 0xa89470 : 0x221d18, roughness: 0.8, transparent: true, opacity: past ? 0.75 : 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
+      // P4-026: the past's silt line is a dull khaki (a pale one read as a white zigzag scribble on the dark brick at night).
+      new THREE.MeshStandardMaterial({ color: past ? 0x4a4030 : 0x221d18, roughness: 0.8, transparent: true, opacity: past ? 0.4 : 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
     );
     const level = past ? 0.62 : 0.5;
     const walls: Array<{ len: number; pos: V3; yaw: number }> = [
@@ -472,11 +476,15 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       riseMarks.push(wet, line);
     });
   }
+  // P4-026: ripples, glints and a pale foam rim on the walls over the sheet (the water's surface reads under the sepia).
+  const risingFx = createRisingFx(geos, (m) => kit.track(m), [MID_X, (DEN.z0 + DEN.z1) / 2], [DEN.x1 - DEN.x0 - 0.004, DEN.z1 - DEN.z0 - 0.004]);
+  root.add(risingFx.mesh);
   // While dry the sheet and the marks wait under the floor (drawn, so their programs compile with the region's).
   const showRising = (shown: number, t: number): void => {
     const on = shown > 0.002;
     const y = on ? shown + Math.sin(t * 0.9) * 0.0012 : -0.6;
     risePlane.position.y = y;
+    risingFx.update(t, on ? Math.min(1, shown / 0.03) : 0, y);
     // Deeper water hides more of the floor (a flat sheet otherwise looks the same at any depth).
     riseMat.opacity = 0.62 + 0.3 * Math.min(1, shown / DEN_FLOOD.to);
     for (const m of riseMarks) m.position.y = y + (m.userData['riseOffset'] as number);
