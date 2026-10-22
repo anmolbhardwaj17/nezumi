@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BAKE_PARAMS, BAKE_VERSION, bakeKeyOf, bakeTargets, decodeBake, decodeSplits, encodeBake, encodeSplits, layoutHash, type BakeHeader } from './bakeData';
-import { applyBake, BAKE_PROGRAM_KEY, bakeOnFor, readBakeOff } from './bake';
+import { applyBake, BAKE_FRAG_BODY, BAKE_PROGRAM_KEY, bakeOnFor, readBakeOff } from './bake';
 import { QUALITY_PRESETS } from './quality';
 import { Refiner } from './tessellate';
 
@@ -154,5 +154,13 @@ describe('bake apply (P2B-006)', () => {
     expect(bakeOnFor(QUALITY_PRESETS.high)).toBe(true);
     expect(readBakeOff('?debug=1&bake=0')).toBe(true);
     expect(readBakeOff('?debug=1')).toBe(false);
+  });
+});
+
+describe('bake shader patch (P4-023)', () => {
+  it('clamps the bake varying before every pow (a tiny negative from interpolation is a NaN pixel, a bloomed black block)', () => {
+    const pows = [...BAKE_FRAG_BODY.matchAll(/pow\(\s*([^,]+?),/g)].map((m) => m[1] ?? '');
+    expect(pows.length).toBeGreaterThanOrEqual(2);
+    for (const arg of pows) expect(arg).toMatch(/^(clamp|max)\(/);
   });
 });

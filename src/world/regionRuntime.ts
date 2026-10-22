@@ -64,7 +64,7 @@ import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
 import { parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
-import { captureDrawStats, toggleDraws, toggleLights } from '../debug/drawStats';
+import { captureDrawStats, findNanPixels, toggleDraws, toggleLights } from '../debug/drawStats';
 import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
 import { dripLandingsIn, hashDrip } from '../render/drips';
 import { atmosphereClock, atmosphereInfo, atmospherePin } from '../render/atmosphere';
@@ -4574,6 +4574,8 @@ export class RegionRuntime {
     if (cmd === 'ao') return this.render.debugAo(typeof a['on'] === 'boolean' ? a['on'] : a['on'] === null ? null : undefined);
     // Debug (P2B-003): pins the see-through dither's discard programs on or off (`on` null: the fade drives them again).
     if (cmd === 'ditherVariant') return pinDitherVariant(typeof a['on'] === 'boolean' ? a['on'] : null);
+    // Debug (P4-023): the frame's non finite pixels and what is under them (a black block's source: one NaN pixel blooms).
+    if (cmd === 'nanPixels' && this.world) return findNanPixels(this.render.renderer, this.world.scene, this.world.camera);
     if (cmd === 'lightToggle' && this.world) return toggleLights(this.world.scene, typeof a['match'] === 'string' ? a['match'] : null, a['visible'] === true);
     if (cmd === 'drawnTop') {
       // Read only (P2-114): the highest drawn opaque surface of the region (the rat and see-through films excluded) under

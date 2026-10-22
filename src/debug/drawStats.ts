@@ -158,3 +158,42 @@ export function toggleLights(scene: THREE.Scene, match: string | null, visible: 
   });
   return out;
 }
+
+/**
+ * Debug only (P4-023, `region('nanPixels')`): renders the scene once into a float target from the live camera and returns
+ * the pixels that are not finite (top left origin, drawing buffer pixels), with the label of the drawable under the first
+ * few (a ray pick). One NaN pixel spreads through the bloom's mip chain into a hard edged black rectangle, so this is the
+ * first thing to run on a black block (lightcheck `FAIL black block`).
+ */
+export function findNanPixels(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, max = 12): { size: [number, number]; count: number; pixels: Array<{ x: number; y: number; hit: string | null; at: [number, number, number] | null }> } {
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const w = size.x;
+  const h = size.y;
+  const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType });
+  const prev = renderer.getRenderTarget();
+  const buf = new Float32Array(w * h * 4);
+  try {
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(rt, 0, 0, w, h, buf);
+  } finally {
+    renderer.setRenderTarget(prev);
+    rt.dispose();
+  }
+  const ray = new THREE.Raycaster();
+  const pixels: Array<{ x: number; y: number; hit: string | null; at: [number, number, number] | null }> = [];
+  let count = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (Number.isFinite(buf[i * 4] ?? 0) && Number.isFinite(buf[i * 4 + 1] ?? 0) && Number.isFinite(buf[i * 4 + 2] ?? 0)) continue;
+    count++;
+    if (pixels.length >= max) continue;
+    const x = i % w;
+    const y = h - 1 - Math.floor(i / w);
+    ray.setFromCamera(new THREE.Vector2(((x + 0.5) / w) * 2 - 1, -(((y + 0.5) / h) * 2 - 1)), camera);
+    const first = ray.intersectObject(scene, true).find((r) => r.object.visible && (r.object as THREE.Mesh).isMesh);
+    const m = first ? (first.object as THREE.Mesh).material : null;
+    pixels.push({ x, y, hit: first ? labelOf(first.object, Array.isArray(m) ? (m[0] ?? null) : (m ?? null)) : null, at: first ? [+first.point.x.toFixed(3), +first.point.y.toFixed(3), +first.point.z.toFixed(3)] : null });
+  }
+  return { size: [w, h], count, pixels };
+}

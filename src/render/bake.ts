@@ -219,15 +219,18 @@ export function loadBakeFile(url: string): Promise<BakeFile> {
 }
 
 // ---- Material patch.
+// P4-023: the varying is clamped before every pow. A vertex baked to exactly 0 next to a lit one interpolates to a tiny
+// negative on some edge pixels (GPU rounding); pow of a negative is NaN (Metal: exp2(y * log2(x))), and one NaN pixel
+// spreads through the bloom's mip chain into a hard black rectangle (the inari_shrine gate pose).
 
 const VERT_DECL = 'attribute vec4 bakeLight;\nvarying vec4 vBakeLight;\n';
 const FRAG_DECL = 'varying vec4 vBakeLight;\nuniform float bakeAmt;\nuniform float bakeBounce;\nuniform float bakeDirect;\nuniform float bakePow;\nuniform float bakeBouncePow;\n';
-const FRAG_BODY = `
-	float bakeAo = mix( 1.0, pow( vBakeLight.a, bakePow ), bakeAmt );
+export const BAKE_FRAG_BODY = `
+	float bakeAo = mix( 1.0, pow( clamp( vBakeLight.a, 0.0, 1.0 ), bakePow ), bakeAmt );
 	reflectedLight.indirectDiffuse *= bakeAo;
 	reflectedLight.indirectSpecular *= bakeAo;
 	reflectedLight.directDiffuse *= mix( 1.0, bakeAo, bakeDirect );
-	reflectedLight.indirectDiffuse += pow( vBakeLight.rgb, vec3( bakeBouncePow ) ) * ( bakeBounce * bakeAmt ) * BRDF_Lambert( material.diffuseColor );`;
+	reflectedLight.indirectDiffuse += pow( max( vBakeLight.rgb, vec3( 0.0 ) ), vec3( bakeBouncePow ) ) * ( bakeBounce * bakeAmt ) * BRDF_Lambert( material.diffuseColor );`;
 /** Program cache key suffix: the same patched code everywhere, so regions share programs (uniforms are per material). */
 export const BAKE_PROGRAM_KEY = 'bake1';
 
@@ -254,7 +257,7 @@ export function patchBakeMaterial(m: THREE.Material, u: BakeUniforms): boolean {
     if (this.userData['bakeOff'] === true) return;
     Object.assign(shader.uniforms, this.userData['bakeUniforms'] as BakeUniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvBakeLight = bakeLight;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_DECL}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${FRAG_BODY}`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_DECL}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${BAKE_FRAG_BODY}`);
   };
   m.customProgramCacheKey = function () {
     return this.userData['bakeOff'] === true ? prevKey.call(this) : `${prevKey.call(this)}|${BAKE_PROGRAM_KEY}`;
