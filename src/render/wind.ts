@@ -8,7 +8,7 @@ import { WEATHER_PRESETS, type Weather } from './look';
  * flyers on the walls.
  *
  * Strength: the weather's `wind` (`WEATHER_PRESETS`: clear 0.1, rain 0.25, heavy rain 0.5, storm 0.9) times the region's
- * exposure (`WIND_REGION_SCALE`: the open roofs 1.2, the open alley 1, the arcade under its roof 0.8, the lane under the tracks 0.5, the kitchen 0.12, the den 0.1). Gusts are a
+ * exposure (`WIND_REGION_SCALE`: the open roofs 1.2, the open alley 1, the arcade under its roof 0.8, the lane under the tracks 0.5, the shrine's hilltop in its cedars 0.6, the kitchen 0.12, the den 0.1). Gusts are a
  * bounded, seeded sum of slow sines (`windGust`), the same numbers the rain ambience loops are scaled by (`windRainGain`,
  * the mixer's `gust` dep), so a gust that swings the laundry also swells the rain.
  *
@@ -23,7 +23,7 @@ import { WEATHER_PRESETS, type Weather } from './look';
 type V3 = [number, number, number];
 
 /** How exposed each region is to the wind (open alley 1). Others (debug regions, connectors) use `WIND_DEFAULT_SCALE`. */
-export const WIND_REGION_SCALE: Readonly<Record<string, number>> = { rooftops: 1.2, back_alley: 1, shotengai: 0.8, gadoshita: 0.5, ramen_kitchen: 0.12, den: 0.1 };
+export const WIND_REGION_SCALE: Readonly<Record<string, number>> = { rooftops: 1.2, back_alley: 1, shotengai: 0.8, inari_shrine: 0.6, gadoshita: 0.5, ramen_kitchen: 0.12, den: 0.1 };
 export const WIND_DEFAULT_SCALE = 0.3;
 /** Radians of sway per unit of wind strength for a stiffness 1 cloth (before the gust envelope). */
 export const WIND_SWAY_RAD = 0.5;

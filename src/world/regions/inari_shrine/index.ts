@@ -4,8 +4,23 @@ import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import type { ActorSpawn } from '../../../actors/ai/spawn';
-import type { Practical } from '../../../render/materials';
-import type { RegionLook } from '../../../render/look';
+import { practicalLevel, type Practical } from '../../../render/materials';
+import type { RegionLook, ResolvedLook } from '../../../render/look';
+import type { BakeLookTweak } from '../../../render/bake';
+import { addBakeFill, type BakeFill } from '../../../render/bakeData';
+import type { LightVolume } from '../../../render/volumes';
+import type { GlareSource } from '../../../render/glare';
+import type { DripEmitter } from '../../../render/drips';
+import { candleFlicker } from '../../../render/flicker';
+import { lightMotionFor } from '../../../render/lightMotion';
+import { instanceSwayer, WindGeometry, WindSet } from '../../../render/wind';
+import { setStealthIntensity } from '../../../systems/lightSources';
+import type { SkyShade } from '../../../systems/light';
+import type { FoleySpot } from '../../../audio/foley';
+import type { CreatureSpec } from '../../creatures/creatureSet';
+import { splitClutter } from '../../clutter/clutter';
+import { ClutterSet } from '../../clutter/clutterSet';
+import { createGroundMist, mistBanks } from '../../prefabs/groundMist';
 import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -71,6 +86,7 @@ import {
   TORII_N,
   TORII_S,
   toriiX,
+  TUNNEL,
   VERANDA,
 } from './layout';
 
@@ -91,27 +107,95 @@ import {
  */
 const ID = 'inari_shrine';
 
-/** The look numbers (render only; the P4-023 look pass tunes them). */
+/**
+ * The look numbers (render only, P4-023 look and sound pass for night fog, M23). `exposureBoost` lifts dusk and night;
+ * `aoScale` on the preset's AO; `bake` the vertex bake's look per time (night: `bakelight.mjs inari_shrine --time night`).
+ * `skyShade` is a stealth number (the gem reads it, set with the lamps): under the torii's kasagi tops, the hall's eaves and
+ * the offering cloth the sky's ambient drops, so the tunnel reads Hidden.
+ */
 export const SHRINE_LOOK = {
   exposureBoost: 1.6,
+  aoScale: 1.4,
   look: {
     fogColor: 0x1a2030,
     fillReach: 2.4,
-    // Night fog: the precinct swallowed past a few torii, the lanterns' pools still reading (lightcheck).
-    weathers: { fog: { fogColor: 0x252c3a, fogScale: 0.55 } },
+    // Night fog: a blue grey haze lit by the lanterns (the hill's cedars gone past 10 m, the tunnel's far end a glow); the
+    // precinct the rat stands on must still read (lightcheck).
+    weathers: { fog: { fogColor: 0x353b4a, fogScale: 0.5 } },
   } satisfies RegionLook,
+  bake: {
+    night: { bounceGain: 48, bouncePow: 1.8, aoPow: 2.0 },
+  } as Partial<Record<string, BakeLookTweak>>,
+  skyShade: {
+    floor: 0.45,
+    reach: 4,
+    // Bars, poles and lines the sky shows through (kept solid for the rat and the camera).
+    through: ['lantern_pole', 'pole_cap', 'gate_post', 'fence_s', 'ema_post', 'ema_plaques', 'rain_chain', 'street_lamp', 'table_leg', 'veranda_rail', 'stone_lantern_pole', 'ema_rail', 'lantern_string', 'shimenawa', 'eaves_cable', 'bank_kerb'],
+  } satisfies SkyShade,
+  /** The offering cloth (P4-023: a warm off white; the pale one burned in the hall lantern and the candle). */
+  cloth: 0x969084,
+  clothDrape: 0x8e887c,
+  /** The torii's lacquer in the fog's damp (P4-023: wet lacquer; the lanterns' highlights run down the posts). */
+  lacquer: { roughness: 0.3, env: 1.3 },
 } as const;
 
-/** Dusk and night lights (cd, m). Placeholders until P4-023 sets them with the gem. */
+/**
+ * P4-023 light shafts (render only, `src/render/volumes.ts`) in night fog: the lanterns' haze, the street lamp's cone, the
+ * kento's window glow across the break, the shoji's light out over the courtyard, and the cold moonlight falling through
+ * the gap in the torii roof at the break. Strength is display light per metre of full density.
+ */
+export const SHRINE_VOLUME_STRENGTH = { fog: 1 } as const;
+export const SHRINE_VOLUMES = {
+  lantern: { shape: 'cone', length: 1.5, radius: [0.12, 0.85], strength: 0.42, fade: [0.04, 0.2], noise: { scale: 1.6, scroll: [0.03, -0.015, 0.02], amount: 0.55 }, moteBand: [0.2, 0.9], motes: 0.6 },
+  stone: { shape: 'cone', length: 1.0, radius: [0.1, 0.55], strength: 0.3, fade: [0.05, 0.2], noise: { scale: 1.8, scroll: [0.03, -0.02, 0.02], amount: 0.55 }, motes: 0.3 },
+  street: { shape: 'cone', length: 3.4, radius: [0.1, 1.3], strength: 0.4, fade: [0.04, 0.18], noise: { scale: 1.3, scroll: [0.05, -0.02, 0.03], amount: 0.5 }, moteBand: [0.4, 0.95], motes: 0.6 },
+  window: { shape: 'box', length: 1.4, half: [0.2, 0.18], strength: 0.4, fade: [0.03, 0.35], noise: { scale: 1.6, scroll: [0.03, -0.02, 0.02], amount: 0.5 }, motes: 0.4 },
+  shoji: { shape: 'box', length: 1.6, half: [1.1, 0.8], strength: 0.22, fade: [0.03, 0.4], noise: { scale: 1.4, scroll: [0.04, -0.02, 0.02], amount: 0.5 }, motes: 0.3 },
+  string: { shape: 'box', length: 1.8, half: [2.9, 0.3], strength: 0.26, fade: [0.03, 0.3], noise: { scale: 1.4, scroll: [0.05, -0.02, 0.02], amount: 0.55 }, motes: 0.5 },
+  moon: { shape: 'box', length: 3.2, half: [0.34, 0.55], strength: 0.3, fade: [0.08, 0.25], noise: { scale: 1.2, scroll: [0.04, -0.03, 0.02], amount: 0.5 }, moteBand: [0.5, 0.95], motes: 0.6 },
+} satisfies Record<string, Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>>;
+
+/**
+ * P4-023 glare (render only): the paper lanterns a rat height camera looks up into (soft and wide: paper glows all round),
+ * the street lamp's sodium bulb under its shade. At most 2 (Medium) or 3 (High) at once.
+ */
+export const SHRINE_GLARE = {
+  lantern: { kind: 'point', strength: 0.3, clear: 0.3, size: 0.12, near: 2.6 },
+  small: { kind: 'point', strength: 0.16, clear: 0.2, size: 0.06, near: 2.0 },
+  street: { kind: 'point', strength: 0.5, axis: [0, -1, 0], spread: [0.55, -0.15], side: 0.3, clear: 0.35, size: 0.06, near: 3.0 },
+} as const satisfies Record<string, Omit<GlareSource, 'id' | 'at' | 'color'>>;
+
+/** P4-023: the fog's low mist banks over the precinct's gravel (`groundMist.ts`), pale blue grey. */
+export const SHRINE_MIST = { step: 2.4, color: 0x8a94a8, opacity: 0.32 } as const;
+
+/**
+ * Dusk and night lights (cd, m). P4-023 set them with the gem (TECH "New region checklist" step 1, scenario
+ * inari_shrine_look): the festival lanterns' pool, the kento's window in the break and the hall lanterns' pools on the
+ * podium read over 0.35; the torii tunnel away from the break under 0.15. The stone lanterns are candles (a soft glow: the
+ * firebox's stone shades their own foot); the kento's light sits just off its window (inside its collider the gem could
+ * not see it). From here on only their colours change.
+ */
 const LIGHTS = {
   street: { color: 0xffb060, cd: 24, dist: 8 },
-  stoneLantern: { color: 0xffb870, cd: 4.5, dist: 4.2 },
-  kento: { color: 0xffc080, cd: 6, dist: 4.5 },
-  festival: { color: 0xff8a50, cd: 9, dist: 6 },
-  ema: { color: 0xffb070, cd: 4, dist: 3.5 },
+  stoneLantern: { color: 0xffb870, cd: 3, dist: 3.2 },
+  kento: { color: 0xffc080, cd: 12, dist: 2.6 },
+  festival: { color: 0xff8a50, cd: 14, dist: 3.6 },
   shoji: { color: 0xffd8a0, cd: 4.5, dist: 4.5 },
-  hall: { color: 0xff9a5a, cd: 8, dist: 5.5 },
+  hall: { color: 0xff9a5a, cd: 10, dist: 5.5 },
+  candle: { color: 0xffb860, cd: 0.35, dist: 1.4 },
 } as const;
+
+/** The sodium street lamp at the foot of the steps: its post (x, z) and its head out over the steps' foot (hx, hz). */
+const STREET_LAMP = { x: 1.75, z: 3.3, hx: 2.17, hz: 3.72 } as const;
+/** The street's iron gutter grate by the foot of the steps (a foley spot). */
+const GRATE_AT = { x: 1.55, z: 7.4 } as const;
+/** P4-023: drifts of fallen ginkgo leaves (`decal_ginkgo_leaves`, crunchy `paper` foley spots): x, y (floor), z, yaw, scale. */
+export const SHRINE_LEAF_DRIFTS = [
+  { x: 5.4, y: 0, z: 0.62, yaw: 0.3, scale: 0.9 },
+  { x: 13.2, y: 0, z: 9.35, yaw: 2.2, scale: 0.85 },
+  { x: 21.0, y: 0, z: 9.25, yaw: 1.1, scale: 0.8 },
+  { x: 1.7, y: STREET_Y, z: 8.4, yaw: 0.7, scale: 0.75 },
+] as const;
 
 /** Colours. */
 const C = {
@@ -139,6 +223,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // street (y -1.2), the torii (one torii at the origin, instanced).
   const pb = new PartBuilder();
   const pbS = new PartBuilder();
+  // P4-023: the cedars beyond the fences (fogged silhouettes: shadow casters, never bake targets).
+  const pbT = new PartBuilder();
   const colliders: ColliderDesc[] = [];
   const disposers: Array<() => void> = [];
   const practicals: Practical[] = [];
@@ -151,6 +237,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const stoneMat = kit.surface({ texture: 'tex_stone_shrine', tint: 0xd8d4cc, wet: rainy });
   const mossMat = kit.surface({ texture: 'tex_moss_stone_path', tint: 0xc8c8c0, wet: rainy });
   const hinokiMat = kit.surface({ texture: 'tex_wood_hinoki_shrine', tint: 0xe8dcc8, wet: false });
+  const kentoMat = kit.surface({ texture: 'tex_wood_hinoki_shrine', tint: 0x9a8a74, wet: false });
   const kawaraMat = kit.surface({ texture: 'tex_roof_tile_kawara', tint: 0xd0d4dc, wet: rainy });
   const streetMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0x8a8a8a, wet: rainy });
   const plasterMat = kit.surface({ color: C.plaster, roughness: 0.9, metalness: 0 });
@@ -163,6 +250,18 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   practicals.push({ material: paperMat, emissiveBase: 0.9, minOn: night ? 0.2 : 0 });
   const shojiMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xe8dcc0, roughness: 0.9, emissive: 0xffd8a0, emissiveIntensity: night ? 0.55 : 0 }));
   shojiMat.envMapIntensity = 0.1;
+  // P4-023: the priest house's glazed sliding door, frosted and lit from the entrance hall behind it.
+  const doorGlassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x5e5a54, roughness: 0.45, emissive: 0xffc890, emissiveIntensity: night ? 0.11 : 0 }));
+  doorGlassMat.envMapIntensity = 0.2;
+  // P4-023: the torii's lacquer, damp in the fog (its own copies of the paint, so the batches keep theirs).
+  const lacquerMat = propKit.ownMaterial('paint', 'torii_lacquer') as THREE.MeshStandardMaterial;
+  lacquerMat.roughness = SHRINE_LOOK.lacquer.roughness;
+  lacquerMat.envMapIntensity = SHRINE_LOOK.lacquer.env;
+  // P4-023 living world (render only): the region's wind (paper shide, the omikuji, the lanterns), flickering candles.
+  const wind = new WindSet(ID, variant.weather);
+  const paperWind = new WindGeometry();
+  const motion = lightMotionFor(root);
+  const candles: Array<{ light: THREE.PointLight; base: number; phase: number; pr: Practical }> = [];
 
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3 = [0, 0, 0], o: { cast?: boolean; dynamic?: boolean; rot?: V3; quat?: THREE.Quaternion } = {}): THREE.Mesh => {
     geosOwn.push(geo);
@@ -214,13 +313,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const { b, y } = PB[lv];
     b.sphere(mat, color, r, { at: [at[0], at[1] - y, at[2]], ...(scale ? { scale } : {}) }, seg);
   };
-  const point = (pos: V3, l: { color: number; cd: number; dist: number }, name: string): THREE.PointLight => {
+  const point = (pos: V3, l: { color: number; cd: number; dist: number }, name: string, candle?: number): THREE.PointLight => {
     const p = new THREE.PointLight(l.color, l.cd, l.dist, 1.5);
     p.position.set(...pos);
     p.castShadow = false;
     p.name = name;
     root.add(p);
-    practicals.push({ light: p, lightBase: l.cd, minOn: 0 });
+    const pr: Practical = { light: p, lightBase: l.cd, minOn: 0 };
+    practicals.push(pr);
+    // A candle flame: it flutters (drawn through the light motion set; the gem keeps reading the flutter).
+    if (candle !== undefined) candles.push({ light: p, base: l.cd, phase: candle, pr });
     return p;
   };
 
@@ -397,7 +499,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     col([x - L.base / 2, 0, z - L.base / 2], [x + L.base / 2, L.kisoTop, z + L.base / 2], 'stone_lantern_base', 'concrete');
     cylCol([x, L.kisoTop, z], [x, L.platformY[0], z], L.poleR, 'stone_lantern_pole', 'concrete');
     col([x - L.platform / 2, L.platformY[0], z - L.platform / 2], [x + L.platform / 2, L.roofTop, z + L.platform / 2], 'stone_lantern_top', 'concrete');
-    if (night) point([x, (L.platformY[1] + L.boxTop) / 2, z], LIGHTS.stoneLantern, `${name}_light`);
+    if (night) point([x, (L.platformY[1] + L.boxTop) / 2, z], LIGHTS.stoneLantern, `${name}_light`, x * 1.7 + z);
   };
   for (const l of STONE_LANTERNS) stoneLantern(l.x, l.z, `ish_${l.id}`);
 
@@ -427,7 +529,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const q = new THREE.Quaternion();
     for (const [mat, geo] of toriiGeos) {
       geosOwn.push(geo);
-      const im = new THREE.InstancedMesh(geo, propKit.material(mat), toriiAt.length);
+      // P4-023: the painted parts in the damp lacquer (glossier: the lanterns' highlights run down the posts).
+      const im = new THREE.InstancedMesh(geo, mat === 'paint' ? lacquerMat : propKit.material(mat), toriiAt.length);
       toriiAt.forEach((x, i) => {
         // Each torii a hair off true (donated over the years): a tiny lean and twist.
         q.setFromEuler(new THREE.Euler(0, Math.sin(i * 12.9898) * 0.006, Math.sin(i * 78.233) * 0.004));
@@ -458,7 +561,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   {
     const K = KENTO;
     tbox([K.base.x0, 0, K.base.z0], [K.base.x1, K.base.top, K.base.z1], stoneMat, 'kento_base', 'concrete');
-    tbox([K.x0, K.base.top, K.z0], [K.x1, K.window[0], K.z1], hinokiMat, 'kento_body', 'wood', true);
+    // P4-023: its body in the old darker cypress (the pale hinoki burned white a hand from its own candle's light).
+    tbox([K.x0, K.base.top, K.z0], [K.x1, K.window[0], K.z1], kentoMat, 'kento_body', 'wood', true);
     // The window storey: corner posts, a paper screen on each face (lit), the top block, the cap.
     for (const [x, z] of [[K.x0, K.z0], [K.x1, K.z0], [K.x0, K.z1], [K.x1, K.z1]] as const) pbox('p', 'wood', 0x6a5038, [x - (x === K.x0 ? 0 : 0.035), K.window[0], z - (z === K.z0 ? 0 : 0.035)], [x + (x === K.x0 ? 0.035 : 0), K.window[1], z + (z === K.z0 ? 0.035 : 0)]);
     const paper = new THREE.BoxGeometry(K.x1 - K.x0 - 0.03, K.window[1] - K.window[0], K.z1 - K.z0 - 0.03);
@@ -467,11 +571,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pm.userData['reflectCard'] = false;
     // Thin muntins over the paper (west and east faces: the climb face keeps them flush).
     for (let y = K.window[0] + 0.1; y < K.window[1] - 0.04; y += 0.1) for (const x of [K.x0 - 0.002, K.x1 - 0.004]) pbox('p', 'wood', 0x5a4030, [x, y, K.z0 + 0.02], [x + 0.006, y + 0.012, K.z1 - 0.02]);
-    tbox([K.x0, K.window[1], K.z0], [K.x1, K.top - 0.02, K.z1], hinokiMat, 'kento_head', null);
+    tbox([K.x0, K.window[1], K.z0], [K.x1, K.top - 0.02, K.z1], kentoMat, 'kento_head', null);
     tbox([K.x0 - 0.02, K.top - 0.02, K.z0 - 0.02], [K.x1 + 0.02, K.top, K.z1 + 0.02], darkWoodMat, 'kento_cap', null);
     col([K.x0, K.base.top, K.z0], [K.x1, K.top, K.z1], 'kento', 'wood');
-    // An offering of a cup and a coin on its foot (east side).
-    if (night) point([(K.x0 + K.x1) / 2, (K.window[0] + K.window[1]) / 2, (K.z0 + K.z1) / 2], LIGHTS.kento, 'ish_kento_light');
+    // Its candle behind the paper (P4-023: the gem's light sits just off the north window, toward the path; inside the
+    // kento's collider the gem never saw it).
+    if (night) point([(K.x0 + K.x1) / 2 - 0.1, K.window[0] + 0.1, K.z1 + 0.45], LIGHTS.kento, 'ish_kento_light', 2.3);
   }
 
   await ctx.slice?.();
@@ -519,8 +624,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         const b = pts[Math.min(pts.length - 1, i0 + 1)] as Vec3Tuple;
         const p: V3 = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - SHIMENAWA.r, a[2] + (b[2] - a[2]) * f];
         if (k % 2) {
-          // A zigzag paper shide (three steps of white paper).
-          for (let j = 0; j < 4; j++) pbox('p', 'paper', 0xf2eee4, [p[0] - 0.035 + (j % 2) * 0.035, p[1] - 0.06 * (j + 1), p[2] - 0.002], [p[0] + (j % 2) * 0.035, p[1] - 0.06 * j, p[2] + 0.002]);
+          // A zigzag paper shide (four steps of white paper), P4-023: a piece of the paper wind mesh (it stirs in the air).
+          const quads: Quad[] = [];
+          for (let j = 0; j < 4; j++) {
+            const x0 = p[0] - 0.035 + (j % 2) * 0.035;
+            const y0 = p[1] - 0.06 * (j + 1);
+            quads.push([[x0, y0 + 0.06, p[2]], [x0 + 0.035, y0 + 0.06, p[2]], [x0 + 0.035, y0, p[2]], [x0, y0, p[2]]]);
+          }
+          paperWind.add(`ish_shide_${k}`, 'paper', paperQuads(quads, 0xf2eee4), { pivot: p, down: [0, -1, 0], axis: [0, 0, 0.75], phase: k * 1.31 });
         } else pcyl('p', 'cloth', 0xb8a468, [p[0], p[1] - 0.16, p[2]], [p[0], p[1], p[2]], 0.012, 6, 0.004);
       }
     } else if (line.id === 'eaves_cable') {
@@ -561,6 +672,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     bodies.castShadow = false;
     bodies.userData['reflectCard'] = false;
     root.add(bodies, caps);
+    // P4-023: each lantern swings a little from its top in the hill's air, out of step (the festival string's across the
+    // string, the hall's heavy pair and the ema rack's barely). The string itself (a balance line) never moves.
+    wind.addSwayer(
+      instanceSwayer(
+        'ish_lanterns',
+        'lantern',
+        all.map((l, i) => {
+          const heavy = i >= lanterns.length;
+          return {
+            instances: [[bodies, i], [caps, i * 2], [caps, i * 2 + 1]] as Array<[THREE.InstancedMesh, number]>,
+            hinge: [l.x, l.y + LH * l.s, l.z] as V3,
+            hem: [l.x, l.y, l.z] as V3,
+            axis: [0.12 * Math.sin(i * 1.7), 0, heavy ? 0.22 : 0.7 + 0.15 * Math.sin(i * 2.3)] as V3,
+            side: [heavy ? 0.08 : 0.2, 0, 0] as V3,
+            phase: 0.4 + i * 1.93,
+          };
+        }),
+      ),
+    );
     // The hall lanterns' hangers from the eave's underside.
     for (const l of hallLanterns.slice(0, 2)) pcyl('p', 'metal', 0x2a2a2a, [l.x, l.y + 0.3 * l.s, l.z], [l.x, roofY(l.x) - 0.16, l.z], 0.004, 4);
     // The ema lantern's bracket off its post.
@@ -568,7 +698,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     if (el) pbox('p', 'wood', 0x4a3626, [el.x - 0.01, el.y + 0.24, EMA.z - 0.1], [el.x + 0.01, el.y + 0.26, EMA.z - 0.03]);
     if (night) {
       point([(POLES.p1[0] + POLES.p2[0]) / 2, 1.95, POLES.p1[1]], LIGHTS.festival, 'ish_festival_light');
-      point([EMA.posts[1], 1.55, EMA.z - 0.3], LIGHTS.ema, 'ish_ema_light');
       for (const [i, l] of hallLanterns.slice(0, 2).entries()) point([l.x, l.y + 0.25, l.z], LIGHTS.hall, `ish_hall_light_${i}`);
     }
   }
@@ -610,11 +739,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       pbox('p', 'wood', 0x8a6a48, [x - 0.03, 0, z - 0.03], [x + 0.03, T.top - 0.04, z + 0.03]);
       col([x - 0.03, 0, z - 0.03], [x + 0.03, T.top - 0.04, z + 0.03], 'table_leg', 'wood');
     }
-    pbox('p', 'cloth', 0xbab4a8, [T.x0 - 0.01, T.top - 0.006, T.z0 - 0.01], [T.x1 + 0.01, T.top, T.z1 + 0.01]);
+    pbox('p', 'cloth', SHRINE_LOOK.cloth, [T.x0 - 0.01, T.top - 0.006, T.z0 - 0.01], [T.x1 + 0.01, T.top, T.z1 + 0.01]);
     col([T.x0 - 0.01, T.top - 0.04, T.z0 - 0.01], [T.x1 + 0.01, T.top, T.z1 + 0.01], 'offering_cloth', 'cloth');
     // The drape: the south (sando) side and the west end hang to 6 cm off the gravel; a red band along the hem.
-    pbox('p', 'cloth', 0xb4aea2, [T.x0 - 0.012, 0.06, T.z0 - 0.012], [T.x1 + 0.012, T.top, T.z0 - 0.006]);
-    pbox('p', 'cloth', 0xb4aea2, [T.x0 - 0.012, 0.06, T.z0 - 0.012], [T.x0 - 0.006, T.top, T.z1 + 0.012]);
+    pbox('p', 'cloth', SHRINE_LOOK.clothDrape, [T.x0 - 0.012, 0.06, T.z0 - 0.012], [T.x1 + 0.012, T.top, T.z0 - 0.006]);
+    pbox('p', 'cloth', SHRINE_LOOK.clothDrape, [T.x0 - 0.012, 0.06, T.z0 - 0.012], [T.x0 - 0.006, T.top, T.z1 + 0.012]);
     pbox('p', 'cloth', 0xb82a20, [T.x0 - 0.014, 0.06, T.z0 - 0.014], [T.x1 + 0.014, 0.1, T.z0 - 0.01]);
     pbox('p', 'cloth', 0xb82a20, [T.x0 - 0.014, 0.06, T.z0 - 0.014], [T.x0 - 0.01, 0.1, T.z1 + 0.014]);
     // The offerings: two sanbo trays on their stands (inari sushi, rice), a pair of sake bottles, cups, a candle, coins,
@@ -634,13 +763,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     sanbo(19.62, 6.33, 'inari');
     sanbo(20.02, 5.94, 'rice');
     for (const [dx, dz] of [[0, 0], [0.09, 0.03]] as const) {
-      pb.lathe('plastic', 0xe2e0da, [[0.001, 0], [0.032, 0.002], [0.04, 0.05], [0.036, 0.11], [0.014, 0.15], [0.012, 0.175], [0.016, 0.18]], { at: [19.44 + dx, y, 6.42 + dz] }, 12);
+      pb.lathe('plastic', 0xc4c0b6, [[0.001, 0], [0.032, 0.002], [0.04, 0.05], [0.036, 0.11], [0.014, 0.15], [0.012, 0.175], [0.016, 0.18]], { at: [19.44 + dx, y, 6.42 + dz] }, 12);
     }
     col([19.4, y, 6.38], [19.57, y + 0.18, 6.49], 'sake_bottles', 'tile');
     for (const [x, z] of [[20.16, 5.84], [20.18, 5.93], [19.42, 6.22]] as const) pb.lathe('plastic', 0xf4f0e8, [[0.001, 0], [0.02, 0.0], [0.026, 0.02], [0.028, 0.022]], { at: [x, y, z] }, 10);
     // The Dobu-kai drop: a folded brown paper packet tied with string, half under the rice tray.
     pb.box('paper', 0x8a6a48, [0.09, 0.012, 0.06], { at: [20.12, y + 0.006, 5.97], rot: [0, 0.3, 0] });
     pb.box('cloth', 0x2a2a2a, [0.004, 0.014, 0.065], { at: [20.12, y + 0.007, 5.97], rot: [0, 0.3, 0] });
+    // P4-023: the candle's flame (the stub is a small prop at (19.42, 5.84)): its light just over the flame lights the table
+    // (the gem reads it there: the offering table is lit; under the cloth stays dark).
+    if (night) point([19.42, y + 0.11, 5.84], LIGHTS.candle, 'ish_table_candle', 4.1);
   }
   {
     const B = BASIN;
@@ -692,10 +824,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     tbox([STOOP.x0, 0, STOOP.z0], [STOOP.x1, STOOP.top, STOOP.z1], tileMat, 'stoop', 'tile');
     for (let x = STOOP.x0 + 0.2; x < STOOP.x1; x += 0.2) pbox('p', 'paint', 0x5a5650, [x - 0.003, STOOP.top, STOOP.z0], [x + 0.003, STOOP.top + 0.001, STOOP.z1]);
     for (let z = STOOP.z0 + 0.2; z < STOOP.z1; z += 0.2) pbox('p', 'paint', 0x5a5650, [STOOP.x0, STOOP.top, z - 0.003], [STOOP.x1, STOOP.top + 0.001, z + 0.003]);
-    pbox('p', 'glass', 0x2a3036, [16.45, 0.04, H.z0 - 0.04], [17.05, 1.9, H.z0 - 0.02]);
+    // The glazed door (P4-023: frosted, lit from the entrance hall: it read as a black slab) and its muntins.
+    mesh(new THREE.BoxGeometry(0.6, 1.86, 0.02), doorGlassMat, [16.75, 0.97, H.z0 - 0.03], { dynamic: true }).name = 'ish_door_glass';
+    for (let y = 0.34; y < 1.86; y += 0.18) pbox('p', 'wood', 0x4a3426, [16.45, y, H.z0 - 0.045], [17.05, y + 0.018, H.z0 - 0.04]);
+    for (const x of [16.6, 16.75, 16.9]) pbox('p', 'wood', 0x4a3426, [x - 0.01, 0.1, H.z0 - 0.045], [x + 0.01, 1.86, H.z0 - 0.04]);
+    pbox('p', 'wood', 0x4a3426, [16.45, 0.1, H.z0 - 0.046], [17.05, 0.3, H.z0 - 0.04]);
     pbox('p', 'wood', 0x5a4030, [16.42, 0.04, H.z0 - 0.05], [17.08, 0.1, H.z0 - 0.01]);
     pbox('p', 'wood', 0x5a4030, [16.42, 1.86, H.z0 - 0.05], [17.08, 1.92, H.z0 - 0.01]);
-    pbox('p', 'paint', 0x14100c, [17.08, 0.04, H.z0 - 0.004], [17.5, 1.9, H.z0]);
+    // The gap where the door stands open: the entrance hall's dim lamp on its plaster and the step up (P4-023).
+    pbox('p', 'glow', 0x6a4a2c, [17.08, 0.04, H.z0 - 0.004], [17.5, 1.9, H.z0]);
+    pbox('p', 'wood', 0x2a1e14, [17.08, 0.04, H.z0 - 0.012], [17.5, 0.2, H.z0 - 0.004]);
     // A pair of geta on the stoop, an umbrella stand (the small detail).
     for (const dx of [0, 0.12]) pbox('p', 'wood', 0x9a7a52, [16.95 + dx, 0.02, 9.12], [17.05 + dx, 0.045, 9.32]);
     pcyl('p', 'enamel', 0x3a4a3a, [17.45, 0.02, 9.25], [17.45, 0.42, 9.25], 0.07, 12);
@@ -719,6 +857,13 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     for (let x = H.x0 - 0.45; x <= H.x1 + 0.45; x += 0.22) pcyl('p', 'paint', 0x5a6068, [x, H.eaveY + 0.02, H.z0 - H.eaveOut - 0.02], [x, H.eaveY + 0.02, H.z0 - H.eaveOut + 0.05], 0.045, 10);
     // The soffit's dark rafters under the front eave.
     for (let x = H.x0 - 0.4; x <= H.x1 + 0.4; x += 0.3) pbox('p', 'wood', 0x3a2a1e, [x - 0.025, H.eaveY - 0.05, H.z0 - H.eaveOut + 0.02], [x + 0.025, H.eaveY, H.z0]);
+    // P4-023: an iron wind chime (furin) hung from a rafter of the front eave over the veranda, its paper strip in the air
+    // (the ambience's chime one-shot comes from here).
+    pcyl('p', 'cloth', 0x2a2420, [18.8, 2.405, 9.0], [18.8, 2.45, 9.0], 0.0015, 4);
+    psph('p', 'enamel', 0x2e3034, [18.8, 2.38, 9.0], 0.032, 12, [1, 0.85, 1]);
+    pcyl('p', 'enamel', 0x24262a, [18.8, 2.352, 9.0], [18.8, 2.36, 9.0], 0.033, 12);
+    pcyl('p', 'cloth', 0x2a2420, [18.8, 2.3, 9.0], [18.8, 2.36, 9.0], 0.0012, 4);
+    paperWind.add('ish_furin_tanzaku', 'paper', paperQuads([[[18.788, 2.3, 9.0], [18.812, 2.3, 9.0], [18.812, 2.2, 9.0], [18.788, 2.2, 9.0]]], 0xd84a3a), { pivot: [18.8, 2.3, 9.0], down: [0, -1, 0], axis: [0, 0, 1], phase: 0.7 });
     if (night) point([18.8, 1.3, H.z0 - 0.9], LIGHTS.shoji, 'ish_shoji_light');
   }
 
@@ -882,12 +1027,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // ---- The street lamp at the foot of the steps (sodium), the cedar grove round the precinct.
   {
-    const lx = 1.75;
-    const lz = 3.3;
+    const lx = STREET_LAMP.x;
+    const lz = STREET_LAMP.z;
     pcyl('s', 'enamel', 0x4a4e52, [lx, STREET_Y, lz], [lx, STREET_Y + 3.6, lz], 0.05, 10);
     // Its arm reaches out over the foot of the steps (north east).
-    const hx = lx + 0.42;
-    const hz = lz + 0.42;
+    const hx = STREET_LAMP.hx;
+    const hz = STREET_LAMP.hz;
     pcyl('s', 'enamel', 0x4a4e52, [lx, STREET_Y + 3.6, lz], [hx, STREET_Y + 3.75, hz], 0.03, 8);
     pbox('s', 'enamel', 0x3a3e42, [hx - 0.2, STREET_Y + 3.66, hz - 0.1], [hx + 0.2, STREET_Y + 3.76, hz + 0.1]);
     pbox('s', 'glow', 0xb07a3a, [hx - 0.15, STREET_Y + 3.64, hz - 0.07], [hx + 0.15, STREET_Y + 3.66, hz + 0.07]);
@@ -907,15 +1052,31 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     [6.0, 11.4, 0.4], [10.6, 11.0, 0.36], [14.4, 11.6, 0.44], [23.6, 11.2, 0.42], [27.4, 11.8, 0.38],
   ];
   // Cedars (sugi): a straight reddish trunk, a narrow crown of drooping tiers from about 5 m up (a fogged silhouette).
+  // P4-023: more, shallower tiers, each tipped a little and ragged with flattened clumps of needles round its rim, so the
+  // crowns read as foliage against the lit haze, not stacked cones.
   for (const [i, [x, z, r]] of trees.entries()) {
-    pcyl('p', 'paint', 0x4a3428, [x, -1.2, z], [x, 17, z], r, 10, r * 0.55);
+    pbT.cyl('paint', 0x4a3428, r * 0.55, r, 18.2, { at: [x, 7.9, z] }, 10);
     const h0 = 5.0 + (i % 3) * 0.8;
-    for (let k = 0; k < 6; k++) {
-      const y = h0 + k * 1.8;
-      const rr = (2.0 - k * 0.3) * (0.85 + ((i * 7 + k * 3) % 5) * 0.06);
+    const n = 9;
+    for (let k = 0; k < n; k++) {
+      const y = h0 + k * 1.3;
+      const u = k / (n - 1);
+      const rr = (2.1 - 1.55 * u) * (0.85 + ((i * 7 + k * 3) % 5) * 0.06);
       const dx = Math.sin(i * 3.1 + k * 1.7) * 0.15;
       const dz = Math.cos(i * 2.3 + k * 1.3) * 0.15;
-      pb.cyl('paint', k % 2 ? 0x1a2620 : 0x1e2c24, 0.05, rr, 2.2, { at: [x + dx, y, z + dz], rot: [0, i * 0.7 + k, 0] }, 9);
+      const tilt: V3 = [Math.sin(i * 1.3 + k * 2.1) * 0.12, i * 0.7 + k, Math.cos(i * 1.9 + k * 1.1) * 0.12];
+      const col = (i + k) % 3 === 0 ? 0x1a2620 : (i + k) % 3 === 1 ? 0x1e2c24 : 0x18241e;
+      // A drooping skirt of boughs (a lathe: the top sloping to the drooping tips, the underside rising back to the trunk,
+      // so a camera under it sees boughs, not a flat disc).
+      pbT.lathe('paint', col, [[0.06, 0.0], [rr * 0.4, -0.12], [rr * 0.8, -0.36], [rr, -0.46], [rr * 0.86, -0.2], [rr * 0.5, 0.24], [0.07, 0.62]], { at: [x + dx, y, z + dz], rot: tilt }, 12);
+      // Clumps of needles hanging off the tier's rim (3 or 4 a tier, turned round the trunk tier by tier).
+      const m = 3 + ((i + k) % 2);
+      for (let j = 0; j < m; j++) {
+        const a = i * 1.1 + k * 0.9 + (j / m) * Math.PI * 2;
+        const cr = rr * (0.3 + 0.08 * Math.sin(i + j * 2.7));
+        const out = rr * 0.72;
+        pbT.sphere('paint', col, cr, { at: [x + dx + Math.cos(a) * out, y - 0.42 - 0.12 * Math.sin(j + k), z + dz + Math.sin(a) * out], scale: [1.2, 0.42, 1.0], rot: [0, a, 0] }, 8);
+      }
     }
   }
 
@@ -943,8 +1104,39 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   sm('bottle_cap', 2.0, STREET_Y, 6.9, 0.4, 0xc8281f);
   sm('cigarette_butt', 1.1, STREET_Y, 5.8, 1.2);
   sm('cigarette_butt', 0.4, STREET_Y, 4.1, 2.2);
+  // P4-023 omikuji: paper fortunes knotted on a straw rope strung between two posts of the south fence in the forecourt
+  // (the rope and the knots stay put; each slip's loose end is a piece of the paper wind mesh).
+  {
+    const z = FENCE.zS + 0.065;
+    const y = 0.88;
+    const xa = STEPS_TOP_X + 0.23;
+    const xb = STEPS_TOP_X + 1.97;
+    pb.tube('cloth', 0xb8a470, [[xa, y, z], [(xa + xb) / 2, y - 0.03, z], [xb, y, z]], 0.006, undefined, 6, 24);
+    let k = 0;
+    for (let x = xa + 0.06; x < xb - 0.04; x += 0.042 + 0.012 * Math.abs(Math.sin(k * 7.1)), k++) {
+      const f = (x - xa) / (xb - xa);
+      const ry = y - 0.03 * 4 * f * (1 - f);
+      // The knot round the rope, then the loose end hanging (a slip folded lengthwise: 1.4 cm wide, 4 to 6 cm long).
+      pb.box('paper', 0xeeeae0, [0.016, 0.02, 0.016], { at: [x, ry, z], rot: [0, 0, Math.sin(k * 3.3) * 0.3] });
+      const len = 0.04 + 0.02 * Math.abs(Math.sin(k * 5.7));
+      const lean = Math.sin(k * 2.9) * 0.012;
+      const w = 0.007;
+      const top: V3 = [x, ry - 0.008, z + 0.004];
+      paperWind.add(`ish_omikuji_${k}`, 'paper', paperQuads([[[x - w, top[1], top[2]], [x + w, top[1], top[2]], [x + w + lean, top[1] - len, top[2] + 0.004], [x - w + lean, top[1] - len, top[2] + 0.004]]], k % 5 === 0 ? 0xe8dcc0 : 0xf2eee6), { pivot: top, down: [0, -1, 0], axis: [0, 0, 0.9], phase: k * 0.97 });
+    }
+  }
+  // P4-023 reacting clutter (P2B-029): the leaves, coins, scraps and butts lying on the open floors (the gravel, the paving,
+  // the street, the stoop) move when the rat brushes them; the ones on the plinths, the kento's foot and the table stay put.
+  const onFloor = (pl: Placement): boolean => {
+    const y = pl.pos[1];
+    return Math.abs(y) < 1e-6 || Math.abs(y - PAVE) < 1e-6 || Math.abs(y - STREET_Y) < 1e-6 || Math.abs(y - STOOP.top) < 1e-6;
+  };
+  const loose = splitClutter(smalls.filter(onFloor));
+  const clutterSet = new ClutterSet(propKit, loose.reactive, { seed: ID });
+  for (const g of clutterSet.groups.values()) root.add(g);
+  disposers.push(() => clutterSet.dispose());
   const batch = new PropBatch(propKit, { origin: [-6, -4], cell: 40 });
-  batch.placeAll([...place, ...smalls]);
+  batch.placeAll([...place, ...smalls.filter((pl) => !onFloor(pl)), ...loose.rest]);
   const batched = batch.build();
   root.add(batched.group);
   disposers.push(() => batched.dispose());
@@ -959,6 +1151,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     dg('decal_sake_puddle', 20.5, PAVE, 5.5, 0.4, 0.5),
     dg('decal_grime_smudge', 6.0, PAVE, 5.0, 1.0, 0.8),
     dg('decal_grime_smudge', 16.8, PAVE, 4.8, 2.4, 0.8),
+    // P4-023: drifts of fallen ginkgo leaves blown against the south fence, the north fence and the podium's corner, and in
+    // the street's gutter (they crunch underfoot: `SHRINE_LEAF_DRIFTS` foley spots).
+    ...SHRINE_LEAF_DRIFTS.map((d) => dg('decal_ginkgo_leaves', d.x, d.y, d.z, d.yaw, d.scale)),
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
@@ -976,11 +1171,121 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const post = SHRINE_ANCHORS['priest_post'];
   const actors: ActorSpawn[] = [{ id: 'priest', archetype: 'priest', at: 'priest_post', route: [{ anchor: 'priest_post', wait: 9999, look: false, yaw: post?.yaw ?? -HALF_PI, work: 'sweep' }] }];
 
+  // ---- P4-023 look and life (render only; the gem reads only the lights and the sky shade).
+  // The street's iron gutter grate at the foot of the steps (it rings underfoot: a foley spot).
+  pbox('s', 'metal', 0x2a2c2e, [GRATE_AT.x - 0.16, STREET_Y, GRATE_AT.z - 0.12], [GRATE_AT.x + 0.16, STREET_Y + 0.006, GRATE_AT.z + 0.12]);
+  for (let gx = GRATE_AT.x - 0.13; gx <= GRATE_AT.x + 0.131; gx += 0.026) pbox('s', 'metal', 0x121314, [gx - 0.006, STREET_Y + 0.0062, GRATE_AT.z - 0.1], [gx + 0.006, STREET_Y + 0.0065, GRATE_AT.z + 0.1]);
+  // The paper wind mesh: the shimenawa's shide and the omikuji slips (one draw, double sided paper).
+  const paperMatW = kit.track(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
+  paperMatW.name = 'ish_paper_wind';
+  paperMatW.envMapIntensity = 0.3;
+  const paperMesh = wind.addMesh(paperWind, paperMatW, 'ish_wind_paper', false);
+  if (paperMesh) root.add(paperMesh);
+  disposers.push(() => wind.dispose());
+  // Candle flicker (the stone lanterns, the kento, the table's candle): drawn through the light motion set (steady with the
+  // no flashing setting or reduced motion); the gem keeps reading the flutter either way (`update`).
+  let candleScale = 1;
+  for (const [i, c] of candles.entries()) {
+    motion.addFlicker({
+      id: `ish_candle_${i}`,
+      kind: 'candle',
+      seed: c.phase,
+      apply: (sm) => {
+        c.light.intensity = c.base * practicalLevel(c.pr, candleScale) * sm.level;
+      },
+    });
+  }
+  const lightNamed = (name: string): THREE.PointLight | null => (root.getObjectByName(name) as THREE.PointLight | undefined) ?? null;
+  // Glare (dusk and night): the paper lanterns a rat height camera looks up into, the street lamp under its shade.
+  const glare: GlareSource[] = [];
+  const glareAt = (id: string, at: V3, light: THREE.PointLight | null, l: { color: number; cd: number }, g: Omit<GlareSource, 'id' | 'at' | 'color' | 'light' | 'lightBase'>): void => {
+    glare.push({ id, at, color: l.color, ...g, ...(light ? { light, lightBase: l.cd } : {}) });
+  };
+  const festMid = lanterns[Math.floor(lanterns.length / 2)];
+  if (night) {
+    for (const [i, l] of hallLanterns.slice(0, 2).entries()) glareAt(`ish_glare_hall_${i}`, [l.x, l.y + 0.27 * l.s, l.z], lightNamed(`ish_hall_light_${i}`), LIGHTS.hall, SHRINE_GLARE.lantern);
+    if (festMid) glareAt('ish_glare_festival', [festMid.x, festMid.y + 0.15, festMid.z], lightNamed('ish_festival_light'), LIGHTS.festival, SHRINE_GLARE.lantern);
+    glareAt('ish_glare_kento', [(KENTO.x0 + KENTO.x1) / 2, (KENTO.window[0] + KENTO.window[1]) / 2, KENTO.z1 + 0.02], lightNamed('ish_kento_light'), LIGHTS.kento, SHRINE_GLARE.small);
+    for (const l of STONE_LANTERNS) glareAt(`ish_glare_${l.id}`, [l.x, (STONE_LANTERN.platformY[1] + STONE_LANTERN.boxTop) / 2, l.z], lightNamed(`ish_${l.id}_light`), LIGHTS.stoneLantern, SHRINE_GLARE.small);
+    glareAt('ish_glare_street', [STREET_LAMP.hx, STREET_Y + 3.62, STREET_LAMP.hz], lightNamed('ish_street_light'), LIGHTS.street, SHRINE_GLARE.street);
+  }
+  // Light shafts in the fog: the lanterns' haze, the street lamp's cone, the kento's window across the break, the shoji over
+  // the courtyard, the moonlight through the gap in the torii roof at the break (night fog only: dusk is rain, clear).
+  const volumeK = variant.time === 'night' ? (SHRINE_VOLUME_STRENGTH as Partial<Record<string, number>>)[variant.weather] ?? 0 : 0;
+  const volumes: LightVolume[] = [];
+  if (volumeK > 0) {
+    const V = SHRINE_VOLUMES;
+    const vol = (id: string, kind: keyof typeof V, from: V3, dir: V3, color: number, extra: Partial<LightVolume> = {}): void => {
+      const base = V[kind] as Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>;
+      volumes.push({ ...base, id, from, dir, color, strength: base.strength * volumeK, ...extra } as LightVolume);
+    };
+    for (const [i, l] of hallLanterns.slice(0, 2).entries()) vol(`ish_vol_hall_${i}`, 'lantern', [l.x, l.y - 0.02, l.z], [0, -1, 0], LIGHTS.hall.color, { length: l.y - 0.42 });
+    vol('ish_vol_festival', 'string', [(POLES.p1[0] + POLES.p2[0]) / 2, 2.05, POLES.p1[1]], [0, -1, 0], LIGHTS.festival.color, { side: [1, 0, 0], up: [0, 0, 1] });
+    vol('ish_vol_kento', 'window', [(KENTO.x0 + KENTO.x1) / 2, (KENTO.window[0] + KENTO.window[1]) / 2, KENTO.z1 + 0.02], [0, -0.3, 1], LIGHTS.kento.color, { side: [1, 0, 0] });
+    for (const l of STONE_LANTERNS) vol(`ish_vol_${l.id}`, 'stone', [l.x, (STONE_LANTERN.platformY[1] + STONE_LANTERN.boxTop) / 2, l.z + (l.z < TORII.z ? 0.16 : -0.16)], [0, -0.2, l.z < TORII.z ? 1 : -1], LIGHTS.stoneLantern.color);
+    vol('ish_vol_street', 'street', [STREET_LAMP.hx, STREET_Y + 3.6, STREET_LAMP.hz], [0, -1, 0], LIGHTS.street.color);
+    vol('ish_vol_shoji', 'shoji', [(ENGAWA.x0 + ENGAWA.x1) / 2, ENGAWA.top + 0.85, PRIEST_HOUSE.z0 - 0.02], [0, -0.25, -1], LIGHTS.shoji.color, { side: [1, 0, 0] });
+    vol('ish_vol_moon', 'moon', [(TUNNEL.breakX0 + TUNNEL.breakX1) / 2, 3.4, TORII.z + 0.55], [0, -1, -0.22], 0x9ab0d8, { side: [1, 0, 0] });
+  }
+  // Drips in the fog (condensation off the hall's eave edge onto the gravel, down the rain chain into the basin); in rain
+  // the chain carries a stream.
+  const drips: DripEmitter[] = [];
+  if (variant.weather === 'fog' || rainy) {
+    drips.push(
+      { id: 'ish_drip_eave_s', pos: [ROOF.edgeX - 0.03, ROOF.edgeY - 0.04, 2.6], height: ROOF.edgeY - 0.044, rate: 0.5, rain: 3, heavy: 1.5, lanes: 3, spread: 1.4, ring: 0.035, sfx: 'sfx_drip_pane', hear: 3 },
+      { id: 'ish_drip_eave_n', pos: [ROOF.edgeX - 0.03, ROOF.edgeY - 0.04, 7.7], height: ROOF.edgeY - 0.044, rate: 0.45, rain: 3, heavy: 1.5, lanes: 3, spread: 1.2, ring: 0.035, sfx: 'sfx_drip_pane', hear: 3 },
+      { id: 'ish_drip_chain', pos: [CHAIN.x, BASIN.top + 0.26, CHAIN.z], height: 0.24, rate: 0.6, rain: 2, ring: 0.03, stream: 'wet', sfx: 'sfx_drip_pipe', hear: 2.5 },
+    );
+  }
+  // Low mist banks lying on the precinct in the fog (one draw, no depth write: never a cover).
+  const mist = variant.weather === 'fog' ? createGroundMist(mistBanks(STEPS_TOP_X + 0.4, ROOF.edgeX + 1.0, 3.6, SHRINE_MIST.step, 11).map((b) => ({ ...b, z: b.z + TORII.z })), { color: SHRINE_MIST.color, opacity: SHRINE_MIST.opacity }) : null;
+  if (mist) {
+    mist.mesh.name = 'ish_mist';
+    root.add(mist.mesh);
+    disposers.push(() => mist.dispose());
+  }
+  // Moths at the lanterns by dusk and night (none in the rain: they shelter).
+  const creatures: CreatureSpec | undefined = night && !rainy
+    ? {
+        moths: [
+          ...(festMid ? [{ id: 'ish_festival_moths', at: [festMid.x, festMid.y + 0.15, festMid.z] as V3, radius: 0.3, count: 7, size: 0.032, lit: 0xffb080, min: [festMid.x - 0.7, festMid.y - 0.3, festMid.z - 0.5] as V3, max: [festMid.x + 0.7, festMid.y + 0.5, festMid.z + 0.5] as V3 }] : []),
+          { id: 'ish_hall_moths', at: [ROOF.edgeX + 0.75, 2.05, 6.6], radius: 0.36, count: 7, size: 0.034, lit: 0xffb888, min: [ROOF.edgeX + 0.2, 1.5, 6.0], max: [ROOF.edgeX + 1.3, 2.6, 7.2] },
+          { id: 'ish_kento_moths', at: [(KENTO.x0 + KENTO.x1) / 2, (KENTO.window[0] + KENTO.window[1]) / 2, KENTO.z1 + 0.1], radius: 0.22, count: 5, size: 0.03, lit: 0xffd0a0, min: [KENTO.x0 - 0.3, KENTO.window[0] - 0.2, KENTO.z1 + 0.04], max: [KENTO.x1 + 0.3, KENTO.top + 0.2, KENTO.z1 + 0.6] },
+          { id: 'ish_street_moths', at: [STREET_LAMP.hx, STREET_Y + 3.55, STREET_LAMP.hz], radius: 0.3, count: 7, size: 0.034, lit: 0xffc080, min: [STREET_LAMP.hx - 0.5, STREET_Y + 3.0, STREET_LAMP.hz - 0.5], max: [STREET_LAMP.hx + 0.5, STREET_Y + 3.62, STREET_LAMP.hz + 0.5] },
+        ],
+      }
+    : undefined;
+  // Foley spots (the bare floor under them): the street's gutter grate, the leaf drifts (they crunch).
+  const foleySpots: FoleySpot[] = [
+    { x: GRATE_AT.x, z: GRATE_AT.z, rx: 0.16, rz: 0.12, surface: 'metal' },
+    ...SHRINE_LEAF_DRIFTS.map((d): FoleySpot => ({ x: d.x, z: d.z, rx: d.scale * 0.42, rz: d.scale * 0.32, yaw: d.yaw, surface: 'paper' })),
+  ];
+  // Bake fills (bake only: no gem, no probes): the ema lantern's warm spill on the plaques (it has no live light), the hall
+  // lanterns' spill up under the eave and on the lattice front, the city's cold glow on the eave band's kawara (it read
+  // black from the eaves), the stone lanterns' candle on the fox plinths' faces.
+  if (night) {
+    const fills: ReadonlyArray<readonly [V3, BakeFill]> = [
+      [[EMA.posts[1], 1.3, EMA.z - 0.28], { color: 0xffb070, intensity: 1.8, distance: 2.2, decay: 1.6 }],
+      [[EMA.posts[1], 1.3, EMA.z + 0.28], { color: 0xffb070, intensity: 1.2, distance: 1.8, decay: 1.6 }],
+      ...hallLanterns.slice(0, 2).map((l): readonly [V3, BakeFill] => [[l.x, 2.55, l.z], { color: 0xff9a5a, intensity: 2.0, distance: 2.4, decay: 1.6 }]),
+      ...([1.8, 4.2, 6.6, 8.6] as const).map((z): readonly [V3, BakeFill] => [[ROOF.edgeX + 0.5, ROOF.edgeY + 1.1, z], { color: 0x8a96b8, intensity: 2.2, distance: 2.4, decay: 1.6 }]),
+      ...STONE_LANTERNS.map((l): readonly [V3, BakeFill] => [[l.x - 0.4, 1.0, l.z], { color: 0xffb870, intensity: 0.9, distance: 1.6, decay: 1.6 }]),
+    ];
+    for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'ish_bake_fill');
+  }
+
   // ---- Merge: the hand built statics by material, the parts by surface (one draw per surface per builder).
   const merged = mergeStaticMeshes(root, statics, 'inari_static');
   geosOwn.push(...merged.geos);
+  // P4-023 bake density (m between base bake vertices): the hill, the street and the far block coarse, the precinct's gravel
+  // moderate, so the bake's triangle budget is left for its refine rounds round the covers (the plinths, the table, the steps).
+  const tessOf = new Map<THREE.Material, number>([[soilMat, 4.0], [streetMat, 2.0], [farMat, 4.0], [gravelMat, 1.2], [mossMat, 1.2], [kawaraMat, 1.4], [plasterMat, 1.2], [hinokiMat, 1.0], [darkWoodMat, 1.4], [stoneMat, 1.0], [blackMat, 1.6], [tileMat, 1.0]]);
+  for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
+    const tt = tessOf.get(m.material as THREE.Material);
+    if (tt) m.userData['bakeTess'] = tt;
+  }
   const partGeos: THREE.BufferGeometry[] = [];
-  for (const [b, y, tag] of [[pb, 0, 'p'], [pbS, STREET_Y, 's']] as const) {
+  for (const [b, y, tag] of [[pb, 0, 'p'], [pbS, STREET_Y, 's'], [pbT, 0, 't']] as const) {
     if (b.parts.length === 0) continue;
     for (const [mat, geo] of b.build()) {
       if (y !== 0) geo.translate(0, y, 0);
@@ -989,6 +1294,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       m.castShadow = castsShadow(mat) && shadowsOn && tag !== 's' && mat !== 'glow';
       m.receiveShadow = true;
       m.name = `ish_${tag}_${mat}`;
+      // P4-023: the parts are bake targets (contact shade, the lanterns' spill), not the glow or the glass.
+      if (mat !== 'glass' && mat !== 'glow' && tag !== 't') {
+        m.userData['bake'] = 'target';
+        m.userData['bakeTess'] = 1.5;
+      }
       root.add(m);
     }
   }
@@ -1028,10 +1338,34 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     groundY: 0,
     ...(night ? { exposureBoost: SHRINE_LOOK.exposureBoost } : {}),
     look: SHRINE_LOOK.look,
+    aoScale: SHRINE_LOOK.aoScale,
+    ...(SHRINE_LOOK.bake[variant.time] ? { bakeLook: SHRINE_LOOK.bake[variant.time] } : {}),
+    // P4-023: the gem's ambient under cover (the torii's kasagi tops, the hall's eaves, the offering cloth) drops with the sky.
+    skyShade: SHRINE_LOOK.skyShade,
     rim: { color: 0xb4bccb, scale: 0.85 },
+    // P4-023: open air in a walled precinct (the alley's short slap off the hall, the fences and the bank).
     reverb: 'alley',
     // A warm lantern reflection environment (the default night env is the city's neon: cyan and magenta rims on the posts).
     env: 'lantern',
+    // P4-023 look and life (render only): the lanterns' haze and the moonlight through the torii's gap in the fog, glare on
+    // the lanterns and the street lamp, candles fluttering, the lanterns, shide and omikuji in the air, drips off the eave
+    // and down the rain chain, ground mist, moths at the lanterns, the precinct's reacting clutter, the grate and the leaf
+    // drifts underfoot. The ambience (crickets, the wind chime, the fog's hush) is in src/data/ambience.json.
+    lightMotion: motion,
+    wind,
+    glare,
+    ...(volumes.length ? { volumes } : {}),
+    ...(drips.length ? { drips } : {}),
+    ...(creatures ? { creatures } : {}),
+    clutter: clutterSet,
+    foleySpots,
+    update: (t: number, _dt: number, look: ResolvedLook) => {
+      candleScale = look.lighting.practicals;
+      motion.update(t);
+      wind.update(t);
+      mist?.update(t);
+      for (const c of candles) setStealthIntensity(c.light, c.base * practicalLevel(c.pr, candleScale) * candleFlicker(t, c.phase));
+    },
     debugCommand: (cmd) => {
       if (cmd === 'shrineSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd !== 'shrineInfo') return undefined;
@@ -1044,6 +1378,28 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       propKit.dispose();
     },
   };
+}
+
+/** A flat paper quad (corners in order round its edge, world m). */
+type Quad = [V3, V3, V3, V3];
+
+/** Paper quads as one non indexed geometry with normals and a vertex colour (a wind piece; double sided material). */
+function paperQuads(quads: readonly Quad[], color: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  for (const [a, b, c, d] of quads) pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  const c = new THREE.Color(color);
+  const col = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length / 3; i++) {
+    // Each quad's lower edge a touch darker (the paper's weight and the grime of the hands that tied it).
+    const k = i % 6 === 2 || i % 6 === 4 || i % 6 === 5 ? 0.9 : 1;
+    col.set([c.r * k, c.g * k, c.b * k], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  return g;
 }
 
 // The precinct's bounds (functions so the build reads top down).

@@ -278,6 +278,18 @@
     "color": "#808080",
     "amount": 0
    }
+  },
+  "inari_shrine/night/fog": {
+   "saturation": 0.94,
+   "contrast": 1.03,
+   "shadowTint": {
+    "color": "#3e4e74",
+    "amount": 0.07
+   },
+   "highlightTint": {
+    "color": "#ffa860",
+    "amount": 0.06
+   }
   }
  }
 }

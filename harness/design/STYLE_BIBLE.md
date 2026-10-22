@@ -255,6 +255,17 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - Sound at night: fog: the city muffled (the fog tone) over the wind and the far traffic, a condensation drop now and then; heavy rain: the rain over the roofs (it swells with the gusts), rain drumming on the canopy's corrugated sheet, on the roof B tank and on the maze's tanks and the catwalk, the canyon's street silent, the neon's buzz under it all.
 - Readability: the `rooftops_look` shots read 0.30 to 0.50 mean by day, 0.15 to 0.38 at dusk (the coping over the canyon the darkest), 0.19 to 0.41 in night fog and 0.13 to 0.38 in night heavy rain.
 
+### The Inari shrine (night fog; look and sound P4-023)
+
+- Night fog (M23): a blue grey haze over the hilltop precinct, lit warm by its lanterns: the cedars past the fences fall to dark drooping silhouettes against the navy sky, the far end of the torii tunnel is a glow in the haze, low mist banks lie on the gravel. Every lantern throws a soft cone or box of lit haze (the hall's two big lanterns, the festival string, the kento's window across the break, the stone lanterns' fireboxes, the street lamp at the foot of the steps, the priest house's shoji); cold moonlight falls through the gap in the torii roof at the break.
+- The torii tunnel: close vermilion posts in damp lacquer (glossier than paint: the lanterns' highlights run down them) over dark gravel and stone slabs. It reads Hidden (the gem under 0.15: the sky shade under the kasagi tops) except in the break, where the kento's candle pools warm on the slabs and the crossbeams (over 0.35).
+- Lantern pools read Lit (over 0.35): the kento's in the break, under the festival lanterns on the north strip, the hall's two lanterns on the podium; the offering table is lit by its own candle (the cloth a warm off white, never a white sheet). The stone lanterns are candles: a soft glow round their fireboxes, their own stone shading their foot.
+- The priest house: the shoji glows warm along the veranda; the glazed door is frosted glass lit from the entrance hall, the open gap a dim lit genkan, never a black slab. An iron furin hangs from the front eave with a red paper strip.
+- Small things at rat height: ginkgo leaf drifts against the fences and the podium, dry leaves, coins, candle stubs on the plinths, omikuji slips knotted on a straw rope along the south fence, paper shide on the shimenawa; the lanterns, the shide, the omikuji and the furin's strip stir in the still air; moths at the lanterns and the street lamp. The leaves, coins and scraps on the floors move when the rat brushes them.
+- Grade `inari_shrine/night/fog`: saturation 0.94 (the vermilion kept), contrast 1.03, slate blue shadows (0.07), the lanterns' amber on the highs (0.06).
+- Sound: open air in a walled precinct (the alley reverb): the shrine's night (crickets, a wind chime, leaves) and the fog's hush, crickets close by the south fence and behind the hall, the candles' flutter up close, the side street's far city at the foot of the steps; now and then the priest house's wind chime and a temple bell far off across the city. Gravel crunches loud, stone is quiet, the ginkgo drifts crunch, the street's grate rings.
+- Readability: the `inari_shrine_look` shots read 0.11 to 0.35 mean (the tunnel and the eaves the darkest).
+
 ## UI
 
 - Dark ink panels with thin neon-cyan borders, slight scanline texture, bone-colored text.

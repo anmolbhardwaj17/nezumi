@@ -2,7 +2,7 @@
 // 1. Each variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley
 //    heavy rain; the den to kitchen pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks at
 //    night, clear and rain; P4-020 the rooftops by day and at dusk, clear; P4-021 the rooftops at night in fog and in heavy
-//    rain) loads with only ambience playing (sfx, music
+//    rain; P4-023 the Inari shrine at night in fog) loads with only ambience playing (sfx, music
 //    and voice at 0). The probe's sources that pass their conditions (`ambience.active`) are the expected set, every one in range plays, the rain loops' rain
 //    level is 0 in clear, 0.6 in rain and 1.0 in heavy rain (+-0.1) and each rain loop's gain is its distance gain times
 //    that level. The master meter reads between -45 and -18 dBFS in every variant (printed as a table), and no region has
@@ -49,6 +49,10 @@ const ROOF = ['sfx_amb_rooftop_wind', 'sfx_amb_city_traffic_far', 'sfx_amb_ac_hu
 // P4-021: night fog (M23's end): the fog's hush and the neon; night heavy rain (M30): the rain bed, the rain on the canopy's
 // sheet and on the tanks (roof B, the maze), the neon; the canyon's street is empty in the rain.
 const ROOF_RAIN = ['sfx_amb_rooftop_wind', 'sfx_amb_city_traffic_far', 'sfx_amb_ac_hum', 'sfx_amb_ac_hum', 'sfx_amb_ac_hum', 'sfx_amb_exhaust_fan', 'sfx_amb_neon_buzz', 'sfx_amb_rooftop_rain', 'sfx_amb_rain_on_tin', 'sfx_amb_rain_on_metal', 'sfx_amb_rain_on_metal'];
+// P4-023: the Inari shrine at night in fog (M23), from the foot of the steps: the shrine's night bed, the fog's hush, the
+// crickets (by the south fence, behind the hall), the candles (the kento's, the offering table's), the side street; no rain
+// bed in the fog.
+const SHRINE_FOG = ['sfx_amb_shrine_night', 'sfx_amb_fog_tone', 'sfx_amb_cricket_chirp', 'sfx_amb_cricket_chirp', 'sfx_amb_candle_flicker', 'sfx_amb_candle_flicker', 'sfx_amb_alley_street_far'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },
@@ -66,6 +70,7 @@ const VARIANTS = [
   { name: 'rooftops dusk clear', region: 'rooftops', time: 'dusk', weather: 'clear', at: 'c_coping', want: [...ROOF, 'sfx_amb_neon_buzz'] },
   { name: 'rooftops night fog', region: 'rooftops', time: 'night', weather: 'fog', at: 'antenna', want: [...ROOF, 'sfx_amb_neon_buzz', 'sfx_amb_fog_tone'] },
   { name: 'rooftops night heavy rain', region: 'rooftops', time: 'night', weather: 'heavy_rain', at: 'karasu_nest', want: ROOF_RAIN },
+  { name: 'inari shrine night fog', region: 'inari_shrine', time: 'night', weather: 'fog', at: 'steps_bottom', want: SHRINE_FOG },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1, fog: 0 };
 const sorted = (xs) => [...xs].sort();
@@ -279,6 +284,6 @@ try {
 function radiusOf(l, region) {
   const RADII = { sfx_amb_rain_on_window: 6, sfx_amb_rain_glass_roof: 30, sfx_roof_drip_puddle: 3, sfx_amb_alley_rain: 25, sfx_amb_gutter_rain: 5, sfx_amb_rain_on_metal: 4 };
   // P3-027: rain loops whose radius differs in a region (src/data/ambience.json).
-  const BY_REGION = { gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 } };
+  const BY_REGION = { gadoshita: { sfx_amb_rain_on_deck: 30, sfx_amb_rain_on_metal: 9 }, rooftops: { sfx_amb_rooftop_rain: 40, sfx_amb_rain_on_tin: 6, sfx_amb_rain_on_metal: 8 }, inari_shrine: { sfx_amb_rain_on_leaves: 30 } };
   return BY_REGION[region]?.[l.id] ?? RADII[l.id] ?? 1;
 }

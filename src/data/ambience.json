@@ -172,6 +172,25 @@
         { "id": "sfx_amb_bike_bell_far", "min": 25, "max": 60, "box": [[26.0, -7.0, 14.5], [44.0, -7.0, 16.5]], "gain": [0.3, 0.5], "radius": 16, "dur": 1.2, "when": { "time": ["dusk"] } },
         { "id": "sfx_amb_tank_drip", "min": 4, "max": 11, "box": [[13.4, 0.85, 6.45], [14.8, 0.85, 6.5]], "gain": [0.3, 0.5], "radius": 5, "dur": 0.6, "when": { "weather": ["fog"] } }
       ]
+    },
+    "inari_shrine": {
+      "_note": "P4-023 sound pass, night fog (M23). A hillside shrine in its cedars over a side street: the shrine's night (crickets, a wind chime, leaves stirring) and the fog's hush as beds; crickets in the grass by the south fence's cedars and behind the hall as spots; the candles in the kento and on the offering table up close; the side street's far city at the foot of the steps. One-shots: the priest house's wind chime under its eave, a temple bell far off across the city. The rain on the cedars and the gravel is a rain bed for the dusk rain (M25). The drips off the hall's eave and the rain chain sound from their drops (render drips). The candles and the east crickets are left out on Low. Open air in a walled precinct: the alley reverb.",
+      "beds": [
+        { "id": "sfx_amb_shrine_night", "pos": [14.0, 1.5, 5.0], "radius": 30, "bed": true, "gain": 0.45, "note": "the shrine at night: crickets, a wind chime, leaves stirring in the cedars" },
+        { "id": "sfx_amb_fog_tone", "pos": [14.0, 1.5, 5.0], "radius": 30, "bed": true, "gain": 0.35, "when": { "weather": ["fog"] }, "note": "the city below muffled by the fog, a soft low hush" },
+        { "id": "sfx_amb_rain_on_leaves", "pos": [14.0, 2.0, 5.0], "radius": 30, "bed": true, "rain": true, "gain": 0.55, "note": "rain on the cedars, the leaves and the gravel (M25 dusk rain)" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_cricket_chirp", "pos": [8.0, 0.1, -0.8], "radius": 10, "gain": 0.6, "when": { "weather": ["clear", "fog"] }, "note": "crickets in the grass under the cedars past the south fence" },
+        { "id": "sfx_amb_cricket_chirp", "pos": [30.4, 0.1, 6.0], "radius": 9, "gain": 0.45, "low": false, "when": { "weather": ["clear", "fog"] }, "note": "crickets behind the hall, at the grove's edge" },
+        { "id": "sfx_amb_candle_flicker", "pos": [11.74, 1.5, 4.45], "radius": 3.5, "gain": 0.32, "low": false, "when": { "time": ["dusk", "night"] }, "note": "the kento's candle behind its paper in the tunnel's break" },
+        { "id": "sfx_amb_candle_flicker", "pos": [19.42, 0.97, 5.84], "radius": 2.2, "gain": 0.35, "low": false, "when": { "time": ["dusk", "night"] }, "note": "the candle on the offering table" },
+        { "id": "sfx_amb_alley_street_far", "pos": [-1.0, -0.8, 5.0], "radius": 9, "gain": 0.4, "low": false, "note": "the side street at the foot of the steps: a far shop door, a scooter, voices" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_wind_chime_bell", "min": 9, "max": 24, "box": [[18.2, 2.35, 8.95], [19.4, 2.35, 8.95]], "gain": [0.25, 0.45], "radius": 14, "dur": 2.5 },
+        { "id": "sfx_amb_temple_bell_far", "min": 55, "max": 110, "box": [[-30.0, 6.0, -20.0], [-20.0, 6.0, 30.0]], "gain": [0.25, 0.4], "radius": 80, "dur": 8, "when": { "time": ["night"] } }
+      ]
     }
   }
 }

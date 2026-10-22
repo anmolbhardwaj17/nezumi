@@ -3497,7 +3497,7 @@
      "timeout": 420000
     }
    ],
-   "_note": "P2B-018: region ambience. Each Chapter 1 region variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley heavy rain; the pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks, night clear and rain; P4-020 the rooftops, day clear and dusk clear; P4-021 the rooftops, night fog and night heavy rain) lists its expected sources, every one in range plays, rain loops at the weather's rain level (0, 0.6, 1.0 +-0.1); the meter with only ambience between -45 and -18 dBFS (a table), no bare silence over 4 s. 120 s of sim in shotengai west: 2 or more trains and 3 other one-shots, intervals in range, the rumble swell 8 to 14 s. No frame's audio part over 40 ms; a pipe trip keeps the 100 ms frame rule."
+   "_note": "P2B-018: region ambience. Each Chapter 1 region variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley heavy rain; the pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks, night clear and rain; P4-020 the rooftops, day clear and dusk clear; P4-021 the rooftops, night fog and night heavy rain; P4-023 the Inari shrine, night fog) lists its expected sources, every one in range plays, rain loops at the weather's rain level (0, 0.6, 1.0 +-0.1); the meter with only ambience between -45 and -18 dBFS (a table), no bare silence over 4 s. 120 s of sim in shotengai west: 2 or more trains and 3 other one-shots, intervals in range, the rumble swell 8 to 14 s. No frame's audio part over 40 ms; a pipe trip keeps the 100 ms frame rule."
   },
   {
    "name": "audio_music_audible",
@@ -15619,6 +15619,23 @@
     }
    ],
    "_note": "P4-022: the Inari shrine in night fog, 8 rat height views with the real follow camera (ish_view_steps, _torii_tunnel, _fox_statue, _offering_table, _ema, _priest_house, _lantern, _eaves). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat in a floor view, a regions.json anchor is missing or the priest is not in the courtyard."
+  },
+  {
+   "name": "inari_shrine_look",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/inari_shrine_look.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-023 Inari shrine look and sound pass (Medium, night fog, M23): the light gem at the stealth stations on one held step (logged `gem fog <kind> <station> <value>`, summary.gems): FAILS when a torii tunnel station away from the break (both sections' stepping slabs, the first section's west end, the south sill, both squeeze gaps) reads 0.15 or more (the sky shade under the kasagi tops, BuiltRegion.skyShade) or a lantern pool (the kento's window in the break, under the festival lanterns, the hall's two lanterns on the podium) or the offering table's top (its candle) reads 0.35 or less. Sound (heard gains): the shrine's night bed, the fog's hush and the crickets in the forecourt, the kento's candle up close and not in the forecourt, the side street at the foot of the steps, no rain loop, the wind chime and the far temple bell in the one-shot schedule. The fog's life: 8 or more light shafts authored and drawn at the tunnel, drips, moths, wind pieces and clutter logged. Rat height shots (visual clock held): ish_look_fog_<steps|gate|tunnel|break|festival|table|hall|priest|eaves>."
   },
   {
    "name": "inari_shrine_route_a",

@@ -4618,6 +4618,62 @@
       ],
       "priority": 2,
       "created": "2026-10-22T16:35:36.712Z"
+    },
+    {
+      "id": "sfx_amb_cricket_chirp",
+      "desc": "crickets in the grass under the cedars round a hillside shrine at night: several insects, a slow steady chirp, a little damp and muffled by fog, no other sounds, seamless loop",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "inari_shrine",
+        "M23"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T18:47:58.959Z"
+    },
+    {
+      "id": "sfx_amb_rain_on_leaves",
+      "desc": "steady rain falling on cedar boughs, leaves and gravel in a hillside shrine precinct, soft and wide, no thunder, seamless loop",
+      "prompt": null,
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "inari_shrine",
+        "M25"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T18:47:59.002Z"
+    },
+    {
+      "id": "sfx_amb_wind_chime_bell",
+      "desc": "a single small iron wind chime (furin) under a wooden eave stirring once in a faint breeze: two or three soft clear tings, a short ring out, night, a little distance",
+      "prompt": null,
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "inari_shrine",
+        "M23"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T18:47:59.040Z"
+    },
+    {
+      "id": "sfx_amb_temple_bell_far",
+      "desc": "a large temple bell struck once far away across the city at night, a deep low hum that swells and fades for several seconds, muffled by fog",
+      "prompt": null,
+      "duration_s": 8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "inari_shrine",
+        "M23"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T18:47:59.089Z"
     }
   ]
 }
