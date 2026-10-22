@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T11:30:16.495Z",
+  "updated": "2026-10-22T11:44:55.871Z",
   "phases": [
     {
       "id": "P0",
@@ -10143,14 +10143,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-018: day haze washes distant blocks flat pale grey (day fog not per region); oily concrete on parapets reads coarse; Karasu's ground shadow is a dark blob beside the dish; wind on the sheets.",
         "P4-018 verifier polish: flat grey distant blocks, coarse parapet concrete, flat white featureless FRP tank, Karasu blob shadow, blank billboard, ladder_top view should frame the alley ladder rails."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 200
+      "order": 200,
+      "started": "2026-10-22T11:44:55.871Z"
     },
     {
       "id": "P4-021",
@@ -10828,13 +10829,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-040 verifier: an --only run's unit-test step failed once under load (178 s vs 67 s alone, test not identified). Check whether other timing-based tests besides placeholderMusic can fail under load."
       ],
       "created": "2026-10-22T11:16:12.699Z",
-      "started": "2026-10-22T11:16:27.036Z"
+      "started": "2026-10-22T11:16:27.036Z",
+      "done": "2026-10-22T11:44:52.592Z",
+      "summary": "Stem piece budget now timed on process.threadCpuUsage (main thread only), least of 3, with a calibrated careful re-measure before failing; budget 0.07 cu. Builder: 10x slower render fails 3 of 3 (0.21 cu), 5 npm test runs green under a parallel vitest load (load 47 to 241). Self-check: freshreport FRESH (quick OK), test-only diff. The P4-040 verifier's one test FAIL was this builder's pkill of its vitest, not a flake.",
+      "commit": "b0a301ea"
     }
   ]
 }
