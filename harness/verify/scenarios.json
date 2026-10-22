@@ -14680,6 +14680,37 @@
    "_note": "P4-014 and P4-015 the Chapter 3 humans on the human lab floor: budget printed per human (max 3 draw calls and 25000 triangles), shoes, held items; each one from rat height (rat_34) and full height (sheet), front, side and bust: the shrine priest (white hakui, light blue hakama, eboshi, bamboo broom) sweeping with both hands, the old cook (headband, apron, ladle), the dogcatcher (cap, gloves, catch pole) with and without the basket, the sento attendant (apron, rubber boots, deck brush) scrubbing, a walking bather (towel wrap, pail, slippers) from rat height, a dozing bather on the bench and woken looking round, Mori at the bath in a towel. Lineups at rat height and high."
   },
   {
+   "name": "human_seated",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "human_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'human_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.2
+    },
+    {
+     "script": "harness/verify/scripts/human_seated.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-044 every human that sits or dozes (the bather asleep and woken on the sento bench, the night cook on a stool, the bagman counting at his desk, a customer on a stool, Mori at the bath) from the back, back three quarter, side and rat height behind (like sento_view_changing_room). Asserts per pose from the skinned body (humanInfo seated, seatedCheck.ts): the upper back at most 4.5 cm over the nape (no hump), the crown 12 cm over the shoulders, hips on the seat, feet on the floor. Sheet: node harness/bin/seatsheet.mjs (harness/reports/shots/seated_sheet.png)."
+  },
+  {
    "name": "move_seq_swim",
    "lockstep": true,
    "steps": [

@@ -692,9 +692,15 @@ export function solveSweep(p: HumanPose, amount: number, t: number, st: HumanSty
  * `footZ` and `handZ` (m ahead of the hips) tuck the ankles in and reach the hands further, for a counter that is a closed
  * cabinet (no room for the knees under it: the kitchen's steel counters); the defaults are the open counter's.
  */
+/**
+ * P4-044: the hip joints over the seat top when sitting (canonical rig m). At 0.08 the buttocks and the backs of the thighs sank
+ * 4 to 6 cm into the seat (a dozing bather's towel showed under the bench's slats); at 0.1 they rest on it, squashed 2 to 4 cm.
+ */
+export const SIT_HIP = 0.1;
+
 export function solveSit(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.46, counter = 0.92, footZ = 0.44, handZ = 0.42): HumanPose {
   stand(p, st, t, 0);
-  p.hipsY = seat + 0.08 - BODY.hipY;
+  p.hipsY = seat + SIT_HIP - BODY.hipY;
   p.hipsX = 0;
   p.hipsZ = 0;
   legRoll(p);
@@ -747,11 +753,12 @@ export function solveCount(p: HumanPose, t: number, st: HumanStyle = DEFAULT_STY
 
 /**
  * P4-015: a sleeping human sitting (a bather on the changing room bench or in the bath): `amount` 1 dozing (slumped back, the chin
- * on the chest, the hands in the lap, slow deep breaths), 0 sitting up; `look` (0..1) looks round from the seat like `solveLook`
+ * toward the chest, the hands on the thighs, slow deep breaths), 0 sitting up; P4-044: a rounded back, not a fold (the upper body
+ * leans 0.34 rad, the head 0.72 rad in all: `seatedPose.test.ts` bounds it); `look` (0..1) looks round from the seat like `solveLook`
  * (the woken sleeper's 6 s look, his gaze sweeps his seated cone). A stir is the animator easing `amount` down a little. The hands
  * rest on the thighs by the knees either way (a bather's belly leaves no lap).
  */
-export const DOZE = { slump: 0.1, spine: 0.3, chest: 0.16, head: 0.62, roll: 0.16, breath: 0.25 } as const;
+export const DOZE = { slump: 0.16, spine: 0.26, chest: 0.24, head: 0.38, roll: 0.12, breath: 0.25, handL: 0.28, handR: 0.26 } as const;
 
 export function solveDoze(p: HumanPose, amount: number, t: number, st: HumanStyle = DEFAULT_STYLE, seat = 0.42, footZ = 0.4, look = 0): HumanPose {
   solveSit(p, t, st, seat, seat + 0.16, footZ, 0.26);
@@ -775,8 +782,8 @@ export function solveDoze(p: HumanPose, amount: number, t: number, st: HumanStyl
   p.headPitch -= 0.08 * l;
   // Hands: in the lap asleep, on the knees sitting up.
   const r = { ...p };
-  setArm(r, 'L', lerp(0.34, 0.36, a), seat + lerp(0.12, 0.1, a), lerp(0.1, 0.16, a));
-  setArm(r, 'R', lerp(0.32, 0.34, a), seat + lerp(0.12, 0.1, a), lerp(0.1, 0.14, a));
+  setArm(r, 'L', lerp(0.34, DOZE.handL, a), seat + lerp(0.12, 0.1, a), lerp(0.1, 0.16, a));
+  setArm(r, 'R', lerp(0.32, DOZE.handR, a), seat + lerp(0.12, 0.1, a), lerp(0.1, 0.14, a));
   p.armL = r.armL;
   p.elbowL = r.elbowL;
   p.abL = r.abL;

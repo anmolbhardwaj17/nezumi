@@ -1265,6 +1265,18 @@ GAME.md "AI archetypes" and "Chapter 3 systems" (Sleeping humans, Gravel); the p
 | `src/world/regions/human_lab.ts` | A changing room bench for `humanPose {pose: 'doze', amount, look}` (a sleeper's hands are empty), `carry: 'basket'`, `bareHands`; `sweep` stages the two handed work pose. |
 | Tests and scenarios | `ch3Humans.test.ts` (budget, shoes, bones, the CH3 bark ids, the basket), `sleeper.test.ts` (the tuning; a walk passing 0.6 m stirs and does not wake, a sprint at 1.9 m wakes, 3.2 m not, a knock at 2.8 m wakes; the look, the shout and the attendant walking to the spot; 4 m cone; snore masking for the attendant), `ch3Work.test.ts` (each routine steps headless; the priest sweeps with both hands and sits on the veranda; gravel heard at 3 m, stone and tile not). Scenarios `human_lab_ch3` (shots `human_ch3_*`), `priest_sweep` (`priest_sweep.js`), `sleeper_lab` (`sleeper_lab.js`). |
 
+### Seated and dozing humans: skin chains, seat height, the seated check (P4-044)
+
+Anmol 2026-10-23: the bather dozing on the sento bench had a hump on his upper back with white slivers on it. Cause: `torsoChain` and `neckChain` (`skeleton.ts`) were listed bottom up since P2-010, so the upper torso skin followed the pelvis and the lower torso the chest (the chest bone carried the arms and head forward, the chest skin stayed behind as a hump); the shoulder towel strips sat on single bones and, on a right shoulder, under the skin (`shoulderTop` measured only the left).
+
+| Path | What |
+|---|---|
+| `src/actors/human/skeleton.ts` | A `Bind` chain lists bones top down (`ys` descending), like the leg and arm chains: `torsoChain` chest, spine, pelvis; `neckChain` head, chest. |
+| `src/actors/human/body.ts`, `outfits.ts` | The trousers' pelvis loft, the towel wrap's hips, rolled top and tuck (`torsoChain`), its front overlap (spine, pelvis, flap) and the shoulder towel (`torsoChain`) skin like the shirt or skin under them. The towel's thigh tubes start at the thigh top (0.99), snug at the back of the thigh, loose in front. |
+| `src/actors/human/gait.ts`, `animator.ts` | `SIT_HIP` 0.1 (hips over the seat; 0.08 sank 4 to 6 cm). `DOZE` a rounded slump (lean 0.34 rad, head 0.72 rad in all, hands on the thighs near the hips). `HumanAnimator.rig` turns a seat, counter, footZ or handZ in world meters into the 1.70 m rig (a 1.64 m bather sat in his bench, a 1.78 m Mori over his stool). |
+| `src/actors/human/seatedCheck.ts` | `seatedProfile(model)`: CPU skins the posed body: crown, highest body point below the head, nape, `napeDrop` (hump), `headClear`, `seatY` (buttocks), `footY`. `seatedProblems(p, seat)` with `SEATED_LIMITS`. human_lab `humanInfo` reports `seated` for a sit or doze pose; `humanView {pos, look, fov}` sets the free `custom` camera. |
+| Tests and scenarios | `seatedPose.test.ts` (chain order, the doze pose's spine and shoulder bounds, every sitter in the game on his real seat); scenario `human_seated` (script `human_seated.js`: each sitter from the back, back three quarter, side and rat height; asserts the seated limits); sheet `node harness/bin/seatsheet.mjs` (`seated_sheet.png`). |
+
 ### Tail a human and pedestrian crowds (P4-013)
 
 GAME.md "Chapter 3 systems" (Tail a human, Crowds, both with As built notes). M27 tails Mori from the back alley to the rooftops street; crowds fill Chapter 3 streets. Labs on `test_street_long` at dusk.

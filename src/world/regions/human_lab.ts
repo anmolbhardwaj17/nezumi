@@ -8,6 +8,7 @@ import { RatAnimator, RatModel } from '../../actors/rat';
 import { EventBus, type GameEvents } from '../../core/events';
 import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
 import { PropKit } from '../prefabs/propKit';
+import { seatedProblems, seatedProfile } from '../../actors/human/seatedCheck';
 import type { BuildContext, BuiltRegion, RegionModule } from '../region';
 
 /**
@@ -19,6 +20,7 @@ import type { BuildContext, BuiltRegion, RegionModule } from '../region';
  *  - humanBike {view, parked}: the officer riding the white bicycle, plus a parked one.
  *  - humanIdle {variant, act, t, view, look, yaw} (P2B-031): one human t seconds into an idle act (`wipe` puts a 0.92 m counter
  *    0.3 m in front of him); `{bike: true, act: 'cap', t}` the officer adjusting his cap while riding.
+ *  - humanView {view} or {pos, look, fov} (P4-044: a free camera in the subject's frame, the `custom` view).
  *  - humanInfo: budget numbers, bounds, sockets and the foot plant log, measured from the scene graph.
  */
 
@@ -27,7 +29,8 @@ export type HumanLabView =
   | 'rat_front' | 'rat_side' | 'rat_34' | 'rat_back' | 'high_front' | 'high_side' | 'high_34' | 'feet' | 'feet_row' | 'stomp' | 'cutscene' | 'bike' | 'bike_rat' | 'bike_side'
   | 'sheet' | 'sheet_r' | 'bust' | 'face' | 'cutscene_up' | 'front' | 'shoulders' | 'shoulders_34'
   | 'wipe_34' | 'wipe_side' | 'sweep_34' | 'sweep_side'
-  | 'side' | 'desk_34' | 'desk_side' | 'desk_rat';
+  | 'side' | 'desk_34' | 'desk_side' | 'desk_rat'
+  | 'custom';
 
 interface ViewDef {
   /** World fixed (lineup) or in the subject's frame (z along its heading). */
@@ -76,6 +79,8 @@ const VIEWS: Record<HumanLabView, ViewDef> = {
   bike: { frame: 'world', pos: [3.6, 0.9, 3.7], look: [-0.7, 0.55, 0.45], fov: 52 },
   bike_rat: { frame: 'world', pos: [2.0, 0.12, 1.6], look: [0, 0.5, 0], fov: 58 },
   bike_side: { frame: 'world', pos: [4.2, 0.7, 0], look: [0, 0.6, 0], fov: 40 },
+  // P4-044: any camera in the subject's frame, set by `humanView {pos, look, fov}` (the seated sheets: back, side, rat height).
+  custom: { frame: 'subject', pos: [0, 1.0, -2.9], look: [0, 0.86, 0], fov: 38 },
 };
 
 const SCALED_VIEWS = new Set<HumanLabView>(['sheet', 'sheet_r', 'bust', 'face', 'cutscene_up', 'front', 'shoulders', 'shoulders_34', 'side']);
@@ -642,6 +647,14 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         lamp: model.lamp && model.lampLocal ? { bone: model.lampLocal.bone, on: model.lamp.on, calls: model.lamp.drawCalls, triangles: model.lamp.triangles } : null,
         sockets: Object.keys(model.sockets),
         held: [model.variant.holdL?.item, model.variant.holdR?.item].filter(Boolean),
+        // P4-044: a seated or dozing human's back, hips and feet measured from the skinned body (`seatedCheck.ts`).
+        seated: (s.motion.state === 'sit' || s.motion.state === 'doze') && s.motion.seat !== undefined
+          ? (() => {
+            const p = seatedProfile(model);
+            const r = (x: number): number => +x.toFixed(4);
+            return { seat: s.motion.seat, napeDrop: r(p.napeDrop), headClear: r(p.headClear), seatY: r(p.seatY), footY: r(p.footY), problems: seatedProblems(p, s.motion.seat) };
+          })()
+          : null,
       };
     });
     const riding = bike
@@ -770,6 +783,11 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
         return info();
       case 'humanView': {
         if (typeof a.view === 'string' && isView(a.view)) view = a.view;
+        const v3 = (x: unknown): x is [number, number, number] => Array.isArray(x) && x.length === 3 && x.every((n) => typeof n === 'number');
+        if (v3(a.pos) && v3(a.look)) {
+          VIEWS.custom = { frame: 'subject', pos: [...a.pos], look: [...a.look], fov: typeof a.fov === 'number' ? a.fov : 40 };
+          view = 'custom';
+        }
         return { view };
       }
       case 'humanBeam': {

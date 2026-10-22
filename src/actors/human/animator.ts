@@ -4,6 +4,7 @@ import {
   smooth, solveCount, solveDoze, solveGait, solveIdle, solveKneel, solveLamp, solveLook, solvePeer, solveReach, solveRide, solveSit, solveSpray, solveStomp, solveSweep, solveTurn,
 } from './gait';
 import { ToolGrip } from './toolGrip';
+import { BODY } from './params';
 import type { HumanModel } from './humanModel';
 import { HUMAN_IDLES, IdleLayer, type IdleAct, type IdleContext } from './idleLayer';
 import { BroomProp } from './idleProps';
@@ -123,6 +124,14 @@ export class HumanAnimator {
     }
   }
 
+  /**
+   * P4-044: a seat, counter or reach in world meters to the canonical 1.70 m rig the pose solvers work in (the rig is scaled by
+   * height / 1.70: unscaled, a 1.64 m bather sat 1.5 cm into his bench and a 1.78 m Mori hovered over his stool).
+   */
+  private rig(v: number | undefined): number | undefined {
+    return v === undefined ? undefined : (v * BODY.height) / this.model.variant.height;
+  }
+
   /** The gait style of this person (hold poses, swing, cadence). */
   get gaitStyle(): HumanStyle {
     return this.style;
@@ -195,8 +204,8 @@ export class HumanAnimator {
         solveStomp(t, this.stateTime, this.style, m.stompZ);
         break;
       case 'sit':
-        if (m.count !== undefined) solveCount(t, this.time, this.style, m.seat, m.counter, m.footZ, m.handZ, m.count);
-        else solveSit(t, this.time, this.style, m.seat, m.counter, m.footZ, m.handZ);
+        if (m.count !== undefined) solveCount(t, this.time, this.style, this.rig(m.seat), this.rig(m.counter), this.rig(m.footZ), this.rig(m.handZ), m.count);
+        else solveSit(t, this.time, this.style, this.rig(m.seat), this.rig(m.counter), this.rig(m.footZ), this.rig(m.handZ));
         break;
       case 'ride':
         solveRide(t, this.cycle, this.time, this.style);
@@ -217,7 +226,7 @@ export class HumanAnimator {
         if (this.grip) this.grip.apply(t, smooth(this.amount));
         break;
       case 'doze':
-        solveDoze(t, this.amount, this.time, this.style, m.seat, m.footZ, this.look);
+        solveDoze(t, this.amount, this.time, this.style, this.rig(m.seat), this.rig(m.footZ), this.look);
         break;
       default:
         solveIdle(t, this.time, this.style);

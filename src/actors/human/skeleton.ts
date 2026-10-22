@@ -118,8 +118,14 @@ export const armChain = (side: 'L' | 'R'): Bind => ({
   blends: [0.035, 0.05, 0.02],
 });
 
-export const torsoChain: Bind = { chain: ['pelvis', 'spine', 'chest'], ys: [BODY.spineY, BODY.chestY], blends: [0.06, 0.06] };
-export const neckChain: Bind = { chain: ['chest', 'head'], ys: [BODY.neckY], blends: [0.05] };
+/**
+ * A chain lists its bones from the top down (`ys` descending), like the leg and arm chains: a vertex above `ys[0]` follows
+ * `chain[0]`. P4-044: the torso and neck chains were listed bottom up from P2-010 on, so the upper torso followed the pelvis and
+ * the lower torso the chest (the chest bone moved the arms and the head but not the skin of the chest): any forward lean left the
+ * upper back standing behind the head as a hump.
+ */
+export const torsoChain: Bind = { chain: ['chest', 'spine', 'pelvis'], ys: [BODY.chestY, BODY.spineY], blends: [0.06, 0.06] };
+export const neckChain: Bind = { chain: ['head', 'chest'], ys: [BODY.neckY], blends: [0.05] };
 
 /** Coat or apron panel: follows the chest above the waist, the pelvis at the belt, and swings with its flap bone below. */
 export const flapChain = (flap: BoneName, fromChest = false): Bind =>

@@ -1407,22 +1407,35 @@ function towelWrap(P: HumanParts, B: BodyOut, color: number, hem: number, legSca
   const top = 1.05;
   const sh = dirt(0.35, 0.05);
   const terry = (a: number, t: number): number => 1 + 0.01 * Math.sin(a * 29) + 0.018 * smooth(t) * Math.sin(a * 5 + t * 3);
+  // P4-044: the wrap's top follows the lower back like the torso under it (on the pelvis alone it stood off the back as a tub's
+  // rim when he slumped); the front overlap the same above the belt.
+  const waist = torsoChain;
+  const overlap = (flap: 'coatFL' | 'coatFR'): Bind => ({ chain: ['spine', 'pelvis', flap], ys: [BODY.spineY, BODY.hipY + 0.03], blends: [0.06, 0.06] });
   // Hips: from the waist to the top of the thighs.
-  P.add('matte', color, loft([{ y: top, rx: Tt(top)[0] + 0.014, rz: Tt(top)[1] + 0.016 }, { y: 0.96, rx: 0.176 * B.build.hip + 0.016, rz: Tt(0.97)[1] + 0.02 }, { y: 0.88, rx: 0.19 * B.build.hip + 0.018, rz: 0.124 + B.build.belly * 0.012 }, { y: 0.8, rx: 0.17 * B.build.hip + 0.02, rz: 0.118 }], { n: 28, step: 0.03, capBottom: true, radial: terry }), bone('pelvis'), undefined, { shade: sh, detail: 0.9 });
+  P.add('matte', color, loft([{ y: top, rx: Tt(top)[0] + 0.014, rz: Tt(top)[1] + 0.016 }, { y: 0.96, rx: 0.176 * B.build.hip + 0.016, rz: Tt(0.97)[1] + 0.02 }, { y: 0.88, rx: 0.19 * B.build.hip + 0.018, rz: 0.124 + B.build.belly * 0.012 }, { y: 0.8, rx: 0.17 * B.build.hip + 0.02, rz: 0.118 }], { n: 28, step: 0.03, capBottom: true, radial: terry }), waist, undefined, { shade: sh, detail: 0.9 });
   // A loose tube round each thigh to the hem.
   for (const side of ['L', 'R'] as const) {
     const cx = (side === 'L' ? 1 : -1) * BODY.hipHalf;
-    const lv = levelsDown(0.94, hem, 0.06, (y) => {
+    // P4-044: it starts at the top of the body's thigh (0.99) snug over it and loosens below, so a seated man's thigh never shows
+    // between the hip wrap and the tube (it started at 0.94, under the thigh's top).
+    const lv = levelsDown(1.0, hem, 0.06, (y) => {
       const [rx, rz] = legAt(y);
-      const k = 1.22 + 0.12 * smooth((0.75 - y) / 0.25);
-      return { y, rx: rx * legScale * k + 0.016, rz: rz * legScale * k + 0.016, cx: cx * (1 + 0.15 * smooth((0.85 - y) / 0.3)) };
+      const g = smooth((1.0 - y) / 0.08);
+      const k = lerp(1.02, 1.22 + 0.12 * smooth((0.75 - y) / 0.25), g);
+      const pad = lerp(0.006, 0.016, g);
+      // Loose over the front of the thigh, snug at the back (under the thigh when he sits: a loose back sank through the seat).
+      const front = rz * legScale * k + pad;
+      const back = rz * legScale * lerp(1.02, 1.06, g) + 0.006;
+      return { y, rx: rx * legScale * k + pad, rz: (front + back) / 2, cz: (front - back) / 2, cx: cx * (1 + 0.15 * smooth((0.85 - y) / 0.3)) };
     });
     P.add('matte', color, loft(lv, { n: 20, step: 0.05, radial: terry }), legChain(side), undefined, { shade: sh, detail: 0.9 });
     // A thick rolled hem.
     const [hx, hz] = legAt(hem);
     const k = 1.34;
-    const hr = { rx: hx * legScale * k + 0.016, rz: hz * legScale * k + 0.016, cx: cx * 1.15 };
-    P.add('matte', dark(color, 0.97), loft([{ y: hem + 0.012, rx: hr.rx + 0.003, rz: hr.rz + 0.003, cx: hr.cx }, { y: hem, rx: hr.rx + 0.007, rz: hr.rz + 0.007, cx: hr.cx }, { y: hem - 0.008, rx: hr.rx + 0.002, rz: hr.rz + 0.002, cx: hr.cx }], { n: 20, step: 0 }), legChain(side), undefined, { shade: sh, detail: 0.9 });
+    const hf = hz * legScale * k + 0.016;
+    const hb = hz * legScale * 1.06 + 0.006;
+    const hr = { rx: hx * legScale * k + 0.016, rz: (hf + hb) / 2, cz: (hf - hb) / 2, cx: cx * 1.15 };
+    P.add('matte', dark(color, 0.97), loft([{ y: hem + 0.012, rx: hr.rx + 0.003, rz: hr.rz + 0.003, cz: hr.cz, cx: hr.cx }, { y: hem, rx: hr.rx + 0.007, rz: hr.rz + 0.007, cz: hr.cz, cx: hr.cx }, { y: hem - 0.008, rx: hr.rx + 0.002, rz: hr.rz + 0.002, cz: hr.cz, cx: hr.cx }], { n: 20, step: 0 }), legChain(side), undefined, { shade: sh, detail: 0.9 });
   }
   // The overlap down the front, over both thighs: it follows each thigh (it lies along them when he sits).
   const front: LoftLevel[] = [
@@ -1431,19 +1444,21 @@ function towelWrap(P: HumanParts, B: BodyOut, color: number, hem: number, legSca
     { y: 0.75, rx: 0.2 * B.build.hip + 0.025, rz: 0.15 + B.build.belly * 0.01 },
     { y: hem + 0.02, rx: 0.2 * B.build.hip + 0.025, rz: 0.15 + B.build.belly * 0.006 },
   ];
-  P.add('matte', color, loft(front, { arc: [-0.05, 0.85], n: 10, step: 0.05, radial: terry }), flapChain('coatFL'), undefined, { shade: sh, detail: 0.9 });
-  P.add('matte', dark(color, 0.97), loft(front.map((l) => ({ ...l, rx: l.rx - 0.004, rz: l.rz - 0.004 })), { arc: [-0.8, 0.85], n: 10, step: 0.05, radial: terry }), flapChain('coatFR'), undefined, { shade: sh, detail: 0.9 });
+  P.add('matte', color, loft(front, { arc: [-0.05, 0.85], n: 10, step: 0.05, radial: terry }), overlap('coatFL'), undefined, { shade: sh, detail: 0.9 });
+  P.add('matte', dark(color, 0.97), loft(front.map((l) => ({ ...l, rx: l.rx - 0.004, rz: l.rz - 0.004 })), { arc: [-0.8, 0.85], n: 10, step: 0.05, radial: terry }), overlap('coatFR'), undefined, { shade: sh, detail: 0.9 });
   // The rolled top edge, and the tucked end at his left hip.
-  P.add('matte', color, loft(levelsDown(top + 0.012, top - 0.018, 0.01, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.026, rz: rz + 0.03 }; }), { n: 28, step: 0, radial: terry }), bone('pelvis'), undefined, { shade: sh, detail: 0.9 });
+  P.add('matte', color, loft(levelsDown(top + 0.012, top - 0.018, 0.01, (y) => { const [rx, rz] = Tt(y); return { y, rx: rx + 0.026, rz: rz + 0.03 }; }), { n: 28, step: 0, radial: terry }), waist, undefined, { shade: sh, detail: 0.9 });
   const tz = Tt(1.0)[1];
-  P.add('matte', dark(color, 0.95), boxGeo([0.06, 0.12, 0.012], [0.12, 0.99, tz + 0.035], [-0.05, 0.6, 0.1], 0.005), bone('pelvis'), undefined, { shade: sh, detail: 0.9 });
+  P.add('matte', dark(color, 0.95), boxGeo([0.06, 0.12, 0.012], [0.12, 0.99, tz + 0.035], [-0.05, 0.6, 0.1], 0.005), waist, undefined, { shade: sh, detail: 0.9 });
 }
 
 /** A small towel over one shoulder (bathers): a strip lying over the shoulder, hanging down the chest and the back. */
 function shoulderTowel(P: HumanParts, B: BodyOut, side: 'L' | 'R', color: number): void {
   const s = side === 'L' ? 1 : -1;
   const x = s * 0.115;
-  const top = shoulderTop(B, x, 1.0) + 0.008;
+  // P4-044: the shoulder is the same both sides (shoulderTop measures the left: for a right shoulder towel it found nothing and
+  // fell back to 1.4, under the shoulder's skin, so only slivers of the strip showed).
+  const top = shoulderTop(B, Math.abs(x), 1.0) + 0.008;
   const zf = onTorso(B, x, 1.3, 0.012);
   const zb = -onTorso(B, x, 1.3, 0.012);
   const pts: V3[] = [[x, 1.1, onTorso(B, x, 1.1, 0.014)], [x, 1.32, zf + 0.004], [x, top - 0.02, 0.06], [x, top, 0], [x, top - 0.02, -0.06], [x, 1.3, zb - 0.004], [x, 1.14, -onTorso(B, x, 1.14, 0.014)]];
@@ -1454,7 +1469,8 @@ function shoulderTowel(P: HumanParts, B: BodyOut, side: 'L' | 'R', color: number
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const len = d.length();
     const rx = Math.atan2(d.z, d.y);
-    P.add('matte', color, boxGeo([0.1, len + 0.012, 0.012], c, [rx, 0, 0], 0.005), bone(c[1] > 1.2 ? 'chest' : 'spine'), undefined, { detail: 0.9, shade: dirt(0.3, 0.05) });
+    // P4-044: skinned like the torso under it (a strip on a single bone stood off the back as white slivers when he slumped).
+    P.add('matte', color, boxGeo([0.1, len + 0.012, 0.012], c, [rx, 0, 0], 0.005), torsoChain, undefined, { detail: 0.9, shade: dirt(0.3, 0.05) });
   }
 }
 

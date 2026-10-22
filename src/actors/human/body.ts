@@ -410,7 +410,9 @@ export function body(P: HumanParts, o: BodyOpts): BodyOut {
       ],
       { n: 24, capTop: true, domeBottom: 0.03, domeN: 3 },
     ),
-    bone('pelvis'),
+    // P4-044: skinned like the shirt over it (pure pelvis below 0.94): on the pelvis alone its waist poked through the shirt's
+    // back when a seated man bent his spine.
+    torsoChain,
     undefined,
     { crease: cloth, shade: o.trouserShade, detail: o.trouserDetail },
   );
