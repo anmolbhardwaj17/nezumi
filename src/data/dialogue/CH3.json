@@ -9,7 +9,20 @@
     "CH3_den_M26": "event:den_after_M26",
     "CH3_den_M27": "event:den_after_M27",
     "CH3_den_M28": "event:den_after_M28",
-    "CH3_den_M30": "event:den_after_M30"
+    "CH3_den_M30": "event:den_after_M30",
+    "CH3_den_tetsu_M22": "event:den_tetsu_M22",
+    "CH3_den_tetsu_M23": "event:den_tetsu_M23",
+    "CH3_den_tetsu_M24": "event:den_tetsu_M24",
+    "CH3_den_tetsu_M26": "event:den_tetsu_M26",
+    "CH3_den_tetsu_M27": "event:den_tetsu_M27",
+    "CH3_den_tetsu_M28": "event:den_tetsu_M28",
+    "CH3_den_tetsu_M30": "event:den_tetsu_M30",
+    "CH3_den_tetsu_made_rat": "event:den_tetsu_made_rat",
+    "CH3_den_miso_talk_M22": "event:den_miso_talk_M22",
+    "CH3_den_miso_talk_M27": "event:den_miso_talk_M27",
+    "CH3_den_miso_talk_M30": "event:den_miso_talk_M30",
+    "CH3_den_miso_shop_M24": "event:den_miso_shop_M24",
+    "CH3_den_miso_shop_M27": "event:den_miso_shop_M27"
   },
   "dialogues": {
     "CH3_intro": {
@@ -288,6 +301,175 @@
           "trigger": "event:den_after_M30",
           "voice": "vo_CH3_170",
           "note": "very fast"
+        }
+      ]
+    },
+    "CH3_den_tetsu_M22": {
+      "lines": [
+        {
+          "id": "CH3_300",
+          "speaker": "tetsu",
+          "text": "A crow sells secrets, Haru. Buy only what you can carry.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_M22",
+          "voice": "vo_CH3_300",
+          "note": "low, slow, gravelly, long pauses"
+        }
+      ]
+    },
+    "CH3_den_tetsu_M23": {
+      "lines": [
+        {
+          "id": "CH3_305",
+          "speaker": "tetsu",
+          "text": "You ate at the shrine table? Good. The old ones like to be fed.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_M23",
+          "voice": "vo_CH3_305",
+          "note": "low, slow, gravelly, long pauses"
+        }
+      ]
+    },
+    "CH3_den_tetsu_M24": {
+      "lines": [
+        {
+          "id": "CH3_310",
+          "speaker": "tetsu",
+          "text": "Miso says you brought broth. I drank it. It tasted of long ago.",
+          "emotion": "somber",
+          "trigger": "event:den_tetsu_M24",
+          "voice": "vo_CH3_310",
+          "note": "low, slow, gravelly, long pauses"
+        }
+      ]
+    },
+    "CH3_den_tetsu_M26": {
+      "lines": [
+        {
+          "id": "CH3_315",
+          "speaker": "tetsu",
+          "text": "Denki has found a notebook page. Be careful whose pocket you read.",
+          "emotion": "somber",
+          "trigger": "event:den_tetsu_M26",
+          "voice": "vo_CH3_315",
+          "note": "low, slow, gravelly, long pauses"
+        }
+      ]
+    },
+    "CH3_den_tetsu_M27": {
+      "lines": [
+        {
+          "id": "CH3_320",
+          "speaker": "tetsu",
+          "text": "Now you know the name. Ask, Haru. I will answer what I can.",
+          "emotion": "somber",
+          "trigger": "event:den_tetsu_M27",
+          "voice": "vo_CH3_320",
+          "note": "low, slow, gravelly, long pauses, heavy"
+        }
+      ]
+    },
+    "CH3_den_tetsu_M28": {
+      "lines": [
+        {
+          "id": "CH3_325",
+          "speaker": "tetsu",
+          "text": "I counted the pups that night. I still count them. Every night.",
+          "emotion": "somber",
+          "trigger": "event:den_tetsu_M28",
+          "voice": "vo_CH3_325",
+          "note": "low, slow, gravelly, long pauses, heavy"
+        }
+      ]
+    },
+    "CH3_den_tetsu_M30": {
+      "lines": [
+        {
+          "id": "CH3_330",
+          "speaker": "tetsu",
+          "text": "He let you go. That is not mercy, Haru. That is a question.",
+          "emotion": "somber",
+          "trigger": "event:den_tetsu_M30",
+          "voice": "vo_CH3_330",
+          "note": "low, slow, gravelly, long pauses, heavy"
+        }
+      ]
+    },
+    "CH3_den_tetsu_made_rat": {
+      "lines": [
+        {
+          "id": "CH3_335",
+          "speaker": "tetsu",
+          "text": "Made rat. The cup was easy. The name is the weight. Wear it kindly.",
+          "emotion": "warm",
+          "trigger": "event:den_tetsu_made_rat",
+          "voice": "vo_CH3_335",
+          "note": "low, slow, gravelly, long pauses, a dry smile in it"
+        }
+      ]
+    },
+    "CH3_den_miso_talk_M22": {
+      "lines": [
+        {
+          "id": "CH3_340",
+          "speaker": "miso",
+          "text": "Bonito from a crow, and he wants a thank you? Hah. Eat first.",
+          "emotion": "amused",
+          "trigger": "event:den_miso_talk_M22",
+          "voice": "vo_CH3_340",
+          "note": "raspy, loud, loving"
+        }
+      ]
+    },
+    "CH3_den_miso_talk_M27": {
+      "lines": [
+        {
+          "id": "CH3_345",
+          "speaker": "miso",
+          "text": "Take Tetsu a bowl of rice. Do not talk. Just sit with him.",
+          "emotion": "warm",
+          "trigger": "event:den_miso_talk_M27",
+          "voice": "vo_CH3_345",
+          "note": "raspy, loud, loving, soft"
+        }
+      ]
+    },
+    "CH3_den_miso_talk_M30": {
+      "lines": [
+        {
+          "id": "CH3_350",
+          "speaker": "miso",
+          "text": "I measured you for a haori while you slept. Too thin! Eat more.",
+          "emotion": "scolding",
+          "trigger": "event:den_miso_talk_M30",
+          "voice": "vo_CH3_350",
+          "note": "raspy, loud, loving, proud"
+        }
+      ]
+    },
+    "CH3_den_miso_shop_M24": {
+      "lines": [
+        {
+          "id": "CH3_355",
+          "speaker": "miso",
+          "text": "Inari skin, dashi drops, ginger! Sweet, salty, sharp. Cook for the clan.",
+          "emotion": "warm",
+          "trigger": "event:den_miso_shop_M24",
+          "voice": "vo_CH3_355",
+          "note": "raspy, loud, loving, proud, teasing"
+        }
+      ]
+    },
+    "CH3_den_miso_shop_M27": {
+      "lines": [
+        {
+          "id": "CH3_360",
+          "speaker": "miso",
+          "text": "Spend your coin on a belly, not a hat. Well... one small hat.",
+          "emotion": "amused",
+          "trigger": "event:den_miso_shop_M27",
+          "voice": "vo_CH3_360",
+          "note": "raspy, loud, loving, teasing"
         }
       ]
     }
