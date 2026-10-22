@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T04:25:19.210Z",
+  "updated": "2026-10-22T04:37:58.200Z",
   "phases": [
     {
       "id": "P0",
@@ -9766,14 +9766,14 @@
       "priority": 2,
       "kind": "feature",
       "status": "doing",
-      "attempts": 1,
+      "attempts": 2,
       "notes": [
         "Queued: starts after the P4-014/P4-015 builder reports (one builder per checkout).",
         "P4-010 handoff: read the throwable from loadoutFor (src/meta/loadout.ts); it returns null for young Tetsu, and the HUD throwChip is null until this task."
       ],
       "created": "2026-10-21T16:09:39.451Z",
       "order": 80,
-      "started": "2026-10-21T23:13:17.232Z"
+      "started": "2026-10-22T04:37:58.199Z"
     },
     {
       "id": "P4-008",
@@ -9822,7 +9822,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-008 handoff: no-route 'needs' list is noisy (every floor piece needing a jump up); trim it before barks or logs. Use CatSystem.spawnWalker and catNav link graph."
+        "P4-008 handoff: no-route 'needs' list is noisy (every floor piece needing a jump up); trim it before barks or logs. Use CatSystem.spawnWalker and catNav link graph.",
+        "P4-017 handoff: call RegionRuntime.catDistract.tryDistract(catId, simTime) the first time Shiro (and the alley cat in src/actors/cat/cat.ts) would pounce or chase; it returns sniff seconds (5 at A) once per cat per mission; debug region('catDistract')."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 100
@@ -10608,6 +10609,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-21T22:40:50.680Z"
+    },
+    {
+      "id": "P4-036",
+      "phase": "P4",
+      "title": "Chapter 3 Talk and shop lines for Tetsu and Miso, Made Rat line",
+      "desc": "P4-017 follow-up: Tetsu and Miso have no Chapter 3 den Talk lines, no Chapter 3 shop lines and no Made Rat line, so they fall back to the Courier line. Add them in src/data/dialogue/CH3.json in the shape denHubLogic.ts reads (see P4-017 ARCHITECTURE section 'Chapter 3 den, dishes and story flow'), by progress (after M22 to after M30), plus Miso's lines when the inari shop opens after M24 and a Made Rat line from Tetsu after M30. Register voice lines with assets.mjs voice-add.",
+      "accept": [
+        "CH3.json parses; den_hub_ch3 shows a Chapter 3 Tetsu Talk line and a Miso shop line (no Courier fallback); every new voice id exists in voice.json; no em dashes; npm test passes"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-22T04:37:58.109Z",
+      "started": "2026-10-22T04:37:58.152Z"
     }
   ]
 }
