@@ -234,6 +234,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - A bed with `box` in ambience.json fills that box at full gain and fades over `radius` outside: use it when a roar must match a masking area. Positioned spots inside a collider are fully occluded: put them at the faces.
 - P3-043: ambience placeholder loops and one-shot takes are synthesized in a region build hook (AudioBus.prepareAmbience); a voice start only copies samples. Judge a long stem slice or piece with audio('retimePiece',{id,index}) (same work timed again), never wall ms alone.
 - An ambience one-shot id needs an oneShotSynth keyword (clink, dish, rattle, drip, bell, train) or ambienceData.test fails "no placeholder take"; sizzle and laugh have none. (P3-027)
+- Sub-millisecond CPU checks (P4-043): time on `process.threadCpuUsage()` (the process clock counts V8 compiler and GC threads), least of several runs, and re-measure anything over budget with a calibration before and after each run (`STEADY_DRIFT`) before failing; see placeholderMusic.test "stem render pieces".
 - audio_regions.js radiusOf takes per-region radii (BY_REGION). (P3-027)
 - A music stem can be a one-shot (StemSpec.oneShot): notes cut at the end, last 60 ms fade, trackData gives loop false. In a cutscene a sting comes in at once (isSting). Prefetch a mission cutscene sting with MISSION_CUES by mission id, or it starts about 1.4 s late while its stem renders. (P3-046)
 
@@ -255,6 +256,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - loading_m01_m02 prints the owner of an unnamed first-draw program. Trip start blocks were the dust program, the reverb IR (now a step a frame) and precompile first-use calls (50 to 60 ms under load; GPU process contention is excused only with the scenario's evidence rule).
 - Name a moved texture count with region('gpuTextures') (DISPOSED prefix = uploaded again after dispose) and region('textureWatch', {}) + region('reuploads'); region_travel prints these on failure.
 - flakecheck's load run can outlive flakecheck (an orphaned verify --only with ppid 1 ran 18 min after a --load 10 run): check ps after a load run.
+- Never `pkill -f vitest` (or verify/node patterns): a verifier runs its own in .worktrees/verify. Stop your own jobs by pid or a stop file, and check a process's cwd (`lsof -a -p <pid> -d cwd`) before killing it. (P4-043)
 - verify keeps only ok, reason, log, checkpoints, byId, metrics and summary from a script result, so put failure details in summary.
 - A cutscene shot with lines fails the still check when the player rat's box touches the subtitle box: keep Haru 0.5 m or more from the camera, or out of frame. liftOverSubtitle also tips the view and pushes other faces out the top. (P3-032)
 - In a scenario, turning the camera by cameraYaw can face the rat instead of what is ahead of it; walk the rat toward the target so the follow camera frames it. (P3-033)

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T11:16:27.037Z",
+  "updated": "2026-10-22T11:30:16.495Z",
   "phases": [
     {
       "id": "P0",
@@ -4119,7 +4119,8 @@
         "From P3-034: in a pumped hook swing the back swing comes within about 0.3 m of the camera and fills the frame (SWING_CAM follow 0.6): pull the arm back or follow less on the back swing. Roof vent hide camera is very tight.",
         "GATE P3 polish: M18 hide-in-vent shot, camera right behind the rat, tail runs under the camera as a wide ringed dithered tube (m18_beat3_vent.png).",
         "P2-064 polish: rail slide side frames 3 and 4, the rail runs in front of the rat from that angle; non-close launcher sequences show the rat very small.",
-        "P4-019 polish: rt_route_d_2 near top-down framing at the pole base; rt_lane_1..3 steep dim canyon views show the human not the rat."
+        "P4-019 polish: rt_route_d_2 near top-down framing at the pole base; rt_lane_1..3 steep dim canyon views show the human not the rat.",
+        "P4-040 polish: at 0.5 m the play camera frames Shiro from the side so the pinned ears read better in the rat view; ambush spot Shiro is a low-contrast white blob behind the crates."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -10747,11 +10748,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T07:55:45.479Z",
-      "started": "2026-10-22T10:38:47.253Z"
+      "started": "2026-10-22T10:38:47.253Z",
+      "done": "2026-10-22T11:30:16.249Z",
+      "summary": "Belly-down legs-folded ambush crouch (forearms and hind feet flat, belly 1.4 cm over floor), tell adds head down and ears pinned, HUD eye beats twice with a ring (EyeSource.pulse), live-brain tell shots via liveShots, new shiro_tell_live, shiro_ambush fails without a live crouch shot or beating eye. Verifier PASS on cc1a1886: ambush vs stalk clearly differ, tell read at near and far in play and rat views, 8 targeted scenarios ok, quick ok, 3163 tests.",
+      "commit": "88ae8a89"
     },
     {
       "id": "P4-041",
@@ -10826,7 +10830,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "P4-040 verifier: an --only run's unit-test step failed once under load (178 s vs 67 s alone, test not identified). Check whether other timing-based tests besides placeholderMusic can fail under load."
+      ],
       "created": "2026-10-22T11:16:12.699Z",
       "started": "2026-10-22T11:16:27.036Z"
     }
