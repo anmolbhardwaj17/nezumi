@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T15:16:30.759Z",
+  "updated": "2026-10-22T15:29:05.552Z",
   "phases": [
     {
       "id": "P0",
@@ -10212,14 +10212,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-014 handoff: place the shrine priest (sweep work on gravel, gravel noise already x1.8)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 220,
-      "started": "2026-10-22T14:00:27.113Z"
+      "started": "2026-10-22T14:00:27.113Z",
+      "done": "2026-10-22T15:29:05.443Z",
+      "summary": "inari_shrine region: steps, instanced torii tunnel over gravel with stepping slabs, fox plinths, offering table, ema rack, priest house and spawned sweeping priest, lanterns, hall eaves; climb plus eave cable link to rooftops.antenna (linkAt); catNav. Verifier PASS on b8ba1df8: route A quiet 62.1 s loudest 1.27 m, route B loud 38.7 s loudest 5.40 m, input only; reach and moves tests; noise gravel x1.8 stone x0.8 with doc agreement test; 8 night fog views lightcheck OK; travel both ways exact, anchors, leak; perf 60 fps 96 calls 264k tris; rooftops routes and travel still ok; quick ok, 3203 tests.",
+      "commit": "18f14d22"
     },
     {
       "id": "P4-023",
@@ -10242,7 +10245,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-022 handoff: bake, grade, ambience, glare still to do; cedars are low-poly cone silhouettes; offering cloth lit too bright by the hall lantern; eaves roof quite dark (needs rim light); priest house shoji panel reads near-black."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 230
     },
@@ -10405,7 +10410,8 @@
       "attempts": 0,
       "notes": [
         "P4-007: set MissionDef.throwable (pepper pellet) in M23's def.",
-        "P4-009 handoff: turn Shiro on with MissionDef.shiro and ambushSpots (host.huntShiro); lose is final until he sees or hears Haru again and a finished search ends in lose, so the mission must decide what a lose means (event or escape condition)."
+        "P4-009 handoff: turn Shiro on with MissionDef.shiro and ambushSpots (host.huntShiro); lose is final until he sees or hears Haru again and a finished search ends in lose, so the mission must decide what a lose means (event or escape condition).",
+        "P4-022 handoff: the shrine region spawns a sweeping priest at priest_post (PRIEST_LANE gives navmesh lanes); M23 should reuse or aiRemove it. steps_bottom to back_alley link exists only in regions.json; add an anchor and link if the mission needs it."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 280
