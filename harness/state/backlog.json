@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T02:44:41.930Z",
+  "updated": "2026-10-22T02:58:48.433Z",
   "phases": [
     {
       "id": "P0",
@@ -1256,7 +1256,8 @@
         "P4-006 polish: crow dive shadow ring faint at 0.5 s before impact (crisp only from 0.75 s), raise its opacity early; Karasu leg ring only a few pixels at 1x.",
         "P4-005 polish: balance tail swings up and out in close three-quarter lean frames (reads raised); gust warning has few faint dust streaks, mostly read from laundry tilt.",
         "P4-014/015 polish: lab fill hotspot on priest hakama and bather towel close up (check in real shrine and sento); Mori towel has a small skin poke at the right hip; give Mori glasses in hand; priest hat a bit oversized.",
-        "P4-013 polish: crowd_shriek shot dim and the walker's head cropped; crowd_perf measured 7 walkers not 8, hold 8; walker contact shadows subtle."
+        "P4-013 polish: crowd_shriek shot dim and the walker's head cropped; crowd_perf measured 7 walkers not 8, hold 8; walker contact shadows subtle.",
+        "P4-010 polish: present den at night is saturated red-orange on walls, floor and rat (pre-existing since ee211973), tone pass; flashback den walls and upper frame very dark, chopstick ladder invisible."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9840,12 +9841,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 110,
-      "started": "2026-10-22T02:16:01.302Z"
+      "started": "2026-10-22T02:16:01.302Z",
+      "done": "2026-10-22T02:58:48.371Z",
+      "summary": "young_tetsu rat variant, MissionDef.playAs with loadoutFor (no gadget, throwable or cosmetics, save untouched, Haru restored), flashback look (sepia, grain 0.22, vignette 0.5), Thirty years ago card with keyart_flashback placeholder, Young Tetsu subtitle and portrait, flashback music placeholder. Verifier PASS on fdd8c0e7: playAs.test, flashback_present (variant young_tetsu, HUD chips null, card, music flashback, Haru restored after), young Tetsu views read (both ears whole, darker, leaner), den past readable; chapter card, subtitles, HUD, shop, workshop, M18, M01 ok; quick ok, 3047 tests.",
+      "commit": "9faad7f3"
     },
     {
       "id": "P4-011",
