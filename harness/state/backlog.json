@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T22:39:33.651Z",
+  "updated": "2026-10-22T22:50:36.025Z",
   "phases": [
     {
       "id": "P0",
@@ -10351,15 +10351,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-012 verifier: in the sepia past storm look the flood water is barely readable (rat pale, level change invisible). The den past storm variant must give the flood water a visible surface and a light rim, and restage den_flood_rise there with the rat entering the water.",
         "P4-010: other past-era views (the dark east room) are murky because the flashback has no fill or rim light; add one.",
         "P4-011: keep kit_step_board, kitten_basket and kitten_entry anchors in the flashback kitchen; the kitchen 'wood' reads very dark in the past look."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 260
+      "order": 260,
+      "started": "2026-10-22T22:50:36.025Z"
     },
     {
       "id": "P4-027",
@@ -10951,14 +10952,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-023 verifier: lookproof --perf also hangs at browser open (not only crashes) while another agent's GPU run is active, even with --max-load 500.",
         "P4-046 follow-up: lookproof.mjs exits 0 even when a shot FAILs (too dark or black block); make it exit 1. Also map render files (src/render/**, region index look code) to look_proof in quick.json so a block in a look proof shot is caught before the gate."
       ],
       "created": "2026-10-22T20:41:11.918Z",
-      "started": "2026-10-22T22:19:33.729Z"
+      "started": "2026-10-22T22:19:33.729Z",
+      "done": "2026-10-22T22:50:35.926Z",
+      "summary": "New harness/bin/pageretry.mjs (timeouts, one retry with browser relaunch, load logged); lookproof --perf uses it and waits its turn on load; lookproof exits 1 on a failed shot (--ok-on-fail to opt out); look_proof added to quick for render, bake, probe, grade and look-proof region files (+about 37 s). Builder: forced-close probe retried and finished, two simultaneous --perf runs in two checkouts both finished with numbers, the P4-023 black-block commit gives exit 1. Self-check: 43 tool tests pass, freshreport FRESH (quick OK incl look_proof), callers checked (none spawn lookproof).",
+      "commit": "437563b6"
     },
     {
       "id": "P4-046",
