@@ -1243,3 +1243,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-22 18:53 [P4-016] start (attempt 1): Chapter 3 cosmetic makers: eye patch, leather vest, mini haori
 - 2026-10-22 19:30 [P7-105] added: Skin the older cloth cosmetics (Tetsu's haori, Miso's apron, knit scarf)
 - 2026-10-22 19:30 [P4-022] start (attempt 1): Region inari_shrine: torii tunnel, gravel, offering table, eaves link to the rooftops
+- 2026-10-22 19:42 [P4-016] done: eyePatch (right eye), leatherVest, haoriMini makers in cosmeticsCh3.ts, skinned to the rat skeleton via new Cosmetic.skin; COSMETIC_IDS, WEARABLE rows, art bench icons. Verifier PASS on ea0ec079: cosmeticsCh3.test (fur sink 0.2 mm, ears 1 mm in 3 poses, skinning over 4 gaits), save round trip, rat_sockets_ch3 and den_wardrobe_ch3 shots read, old rat_sockets intact, icons match; quick ok, 3184 tests.
