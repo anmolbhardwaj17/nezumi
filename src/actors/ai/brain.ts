@@ -82,6 +82,8 @@ export interface Chore {
   at: Vec3Tuple;
   face: number;
   seconds: number;
+  /** P4-011: he only stands and looks at it (a kitten he saw): no sweep, and the chore ends with reason `looked`. */
+  look?: boolean;
 }
 
 /** What the actor tells the brain each step. */
@@ -219,8 +221,8 @@ export class Brain {
     this.state = 'investigate';
     this.stateTime = 0;
     this.enter('investigate', { ...s, lastKnown: [...c.spot] }, from);
-    this.chore = { spot: [...c.spot], at: [...c.at], face: c.face, seconds: c.seconds };
-    return { from, to: 'investigate', reason: 'spill' };
+    this.chore = { spot: [...c.spot], at: [...c.at], face: c.face, seconds: c.seconds, ...(c.look ? { look: true } : {}) };
+    return { from, to: 'investigate', reason: c.look ? 'curious' : 'spill' };
   }
 
   /** P3-009: the chore he is on now (read only), or null. */
@@ -275,7 +277,7 @@ export class Brain {
       }
       case 'investigate': {
         if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
-        if (this.lookT !== null && this.lookT <= 0) return { to: 'return', reason: this.chore ? 'swept' : 'searched' };
+        if (this.lookT !== null && this.lookT <= 0) return { to: 'return', reason: this.chore ? (this.chore.look ? 'looked' : 'swept') : 'searched' };
         return null;
       }
       case 'alert': {
@@ -405,7 +407,7 @@ export class Brain {
             this.lookT = chore ? chore.seconds : this.lookAroundT;
             c.goal = null;
             c.lookAround = !chore;
-            c.sweep = !!chore;
+            c.sweep = !!chore && !chore.look;
             c.face = chore ? chore.face : this.target ? bearing(s.pos, this.target) : null;
             // He searches the spot he came to: a rat within reach of it (hidden or just keeping still) is found.
             c.searchAt = chore ? chore.at : this.target;

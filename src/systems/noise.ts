@@ -95,6 +95,9 @@ export const ACTION_RADIUS = {
   skid: MOVE_NOISE.skid,
   drop: 1.0,
   interact: 0.6,
+  /** P4-011: the kitten's bell, every step it walks (times the surface), and its mew when left behind (the throat: no surface). */
+  bell: 0.6,
+  mew: 1.5,
   /** A prop hitting something: base plus per m/s of impact speed. A can dropping onto a steel tray (impact about 0.75 m/s, metal x1.4) carries about 5.5 m. */
   knockBase: 2.0,
   knockPerSpeed: 2.6,
@@ -134,8 +137,8 @@ export const clutterNoiseRadius = (speed: number, sound: 'metal' | 'paper'): num
 /** Radius of a fixed-size action noise on a surface. */
 export const actionRadius = (kind: Exclude<NoiseKind, 'step' | 'land' | 'knock' | 'clutter' | 'cough' | 'scuffle' | 'shout'>, surface: Surface = 'tile', noiseMul = 1): number => {
   const base = ACTION_RADIUS[kind];
-  // A squeak is made with the throat, so the floor does not change it.
-  return kind === 'squeak' ? base * noiseMul : base * SURFACE_INFO[surface].loud * noiseMul;
+  // A squeak (or the kitten's mew) is made with the throat, so the floor does not change it.
+  return kind === 'squeak' || kind === 'mew' ? base * noiseMul : base * SURFACE_INFO[surface].loud * noiseMul;
 };
 
 /**

@@ -680,7 +680,8 @@ export class PlayerSystem {
     const offs = [
 
       ctx.bus.on('noise:emit', (e) => {
-        if (e.source === 'player') return;
+        // P4-011: the kitten's bell rings on every step it takes behind him: not worth a look each time (its mew is).
+        if (e.source === 'player' || e.kind === 'bell') return;
         this.looks.hear({ x: e.pos[0], y: e.pos[1], z: e.pos[2] }, this.lookClock);
         if (e.kind === 'knock' && e.radius >= SHAKE.knockRadius && !(e.source ?? '').startsWith('human:')) this.feelImpact(e.pos);
       }),

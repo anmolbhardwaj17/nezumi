@@ -10665,6 +10665,61 @@
    "_note": "P3-016 group escort, input only (staging: respawn pup_start, region('pupLine', {op: 'spawn'}); gas and grab sent through the same staging command at the end): a squeak calls four pups from their nests (nest>follow x4), Haru leads them over 15 m with a 9 cm squeeze notch under a board and two turns (each pup crawls the notch, never crosses the board elsewhere, never climbs), stops and they sit once caught up (follow>sit x4, HUD chip 0 with you, 4 waiting), they stay put while he walks 2 m, a squeak and they come (sit>follow x4); gas on the last pup sends it home through the notch (follow>flee>nest), a grab loses another (HUD 1 lost). Shots pup_line_behind, pup_sit, pup_hud_chip, pup_hud_lost."
   },
   {
+   "name": "kitten_follow",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "region",
+     "args": [
+      "playAs",
+      {
+       "variant": "young_tetsu"
+      }
+     ]
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "ramen_kitchen",
+      {
+       "time": "day",
+       "weather": "clear",
+       "era": "past"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/kitten_follow.js",
+     "timeout": 240000
+    },
+    {
+     "call": "region",
+     "args": [
+      "playAs",
+      {
+       "variant": null
+      }
+     ]
+    }
+   ],
+   "_note": "P4-011 young Shiro, the kitten follower, in the past kitchen as young Tetsu (region('playAs'), day, era past), input only after staging (a blind and deaf old cook for the hide prompt, region('kitten', {op: 'spawn'})): Tetsu leads it 8 m west along the counters, a hop onto the cook's 0.15 m step board and off it, a turn south and one east (it hops up and down, never climbs, never over 1.1 m/s, its bell rings, 0.35 to 0.8 m behind); he stops and it sits after 1.0 s (follow>sit); he hides under the dish rack cloth with it close and it hides too (sit>hide); out and a sprint back leaves it over 1 m away and it sits in the open; a seeing old cook sees it (ai:curious), walks over to look (investigate, reason curious) and it bolts to its basket (>bolt, bolt>basket) while Tetsu stays hidden; then the curled sleep against Tetsu. Shots kitten_hop, kitten_follow, kitten_sit, kitten_hide, kitten_bolt, kitten_sleep, kitten_sleep_top."
+  },
+  {
    "name": "m07_cage",
    "lockstep": true,
    "steps": [
@@ -13738,6 +13793,41 @@
     }
    ],
    "_note": "P4-008: Shiro drops off the 1.0 m crate stack onto the floor: the end of the fall, the forepaws taking it, the body sinking and coming up, in 8 stills, side and three_quarter (cat_seq_land_<view>_<n>); paw checks on the ground."
+  },
+  {
+   "name": "cat_seq_kitten",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__catSeq = {\"pres\": [{\"cmd\": \"catRemove\", \"args\": {\"id\": \"shiro\"}}, {\"cmd\": \"catSpawn\", \"args\": {\"id\": \"kit\", \"look\": \"kit_shiro\", \"at\": [-4.6, 0, -3.1], \"yaw\": 1.5708, \"pace\": 0.5}}], \"moves\": [{\"name\": \"kitten_walk\", \"from\": [-4.6, 0, -3.1], \"yaw\": 1.5708, \"to\": [4.6, 0, -3.1], \"gait\": \"walk\", \"t0\": 2.0, \"every\": 0.04, \"frames\": 8, \"follow\": true, \"dist\": 0.55, \"height\": 0.1, \"tgt\": 0.07}, {\"name\": \"kitten_run\", \"from\": [-4.6, 0, -3.1], \"yaw\": 1.5708, \"to\": [4.6, 0, -3.1], \"gait\": \"run\", \"t0\": 1.6, \"every\": 0.04, \"frames\": 8, \"follow\": true, \"dist\": 0.6, \"height\": 0.1, \"tgt\": 0.07}], \"views\": [\"side\", \"three_quarter\"]}"
+    },
+    {
+     "script": "harness/verify/scripts/cat_seq.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-011: young Shiro (kit_shiro, scale 0.42, gait pace 0.5: a 0.5 m/s walk and a 1.6 m/s bound) on the shiro_lab lane in place of Shiro (catRemove, catSpawn with pace), one stride of each in 8 stills, side and three_quarter (cat_seq_kitten_walk_<view>_<n>, cat_seq_kitten_run_<view>_<n>), each rebuilt by region('catStage'); FAILS a planted paw 6 mm over or 3 mm under the floor or any vertex 4 mm under it. Read them: no leg through the body, the big head and the bell clear of the forelegs."
   },
   {
    "name": "shiro_moves",

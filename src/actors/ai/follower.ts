@@ -168,6 +168,8 @@ export interface TrailRules {
   hopUp: number | null;
   hopDown: number | null;
   hopFar: number | null;
+  /** P4-011: squeeze gaps (default true; the kitten cannot). */
+  squeeze?: boolean;
 }
 
 export const KOBU_RULES: TrailRules = { climb: true, balance: true, minLineRadius: ESCORT.minLineRadius, hopUp: null, hopDown: null, hopFar: null };
@@ -175,11 +177,47 @@ export const KOBU_RULES: TrailRules = { climb: true, balance: true, minLineRadiu
 /** P3-016: the escort follower's behaviour switches (Kobu: all on; the pups: no freeze on a sneak, no tuck in with Haru). */
 export interface FollowerOptions {
   rules?: TrailRules;
+  /** P4-011: the gap and speed numbers (default Kobu's `ESCORT`): the kitten keeps further back and never goes over 1.1 m/s. */
+  tune?: Partial<FollowerTune>;
   /** Freeze while the leader sneaks (Kobu). Default true. */
   freezeOnSneak?: boolean;
   /** Tuck into the leader's hide spot (Kobu). Default true. */
   hideWithLeader?: boolean;
 }
+
+/**
+ * P4-011: the numbers a follower may change (`FollowerOptions.tune`), Kobu's are `ESCORT`'s. `maxSpeed` caps how fast he
+ * moves along the trail (m/s of trail, Infinity: no cap): over it he falls behind Haru.
+ */
+export interface FollowerTune {
+  /** Fastest playback on a walk (x the leader's own pace there): a slow stretch of his trail (a corner) is caught up at this. */
+  maxRate: number;
+  goGap: number;
+  stopGap: number;
+  minGap: number;
+  hold: number;
+  behind: number;
+  maxSpeed: number;
+  hideReach: number;
+  hideGap: number;
+  hideSide: number;
+  hideBack: number;
+}
+
+const tuneOf = (t: Partial<FollowerTune> = {}): FollowerTune => ({
+  maxRate: ESCORT.maxRate,
+  goGap: ESCORT.goGap,
+  stopGap: ESCORT.stopGap,
+  minGap: ESCORT.minGap,
+  hold: ESCORT.hold,
+  behind: ESCORT.behind,
+  maxSpeed: Infinity,
+  hideReach: ESCORT.hideReach,
+  hideGap: ESCORT.hideGap,
+  hideSide: ESCORT.hideSide,
+  hideBack: ESCORT.hideBack,
+  ...t,
+});
 
 /** P2-030: a sidestep only off a walk sample (never in a climb, a squeeze, a jump or on a line). */
 const tr0Walk = (v: TrailVerb): boolean => v === 'walk';
@@ -323,6 +361,7 @@ export class Trail<P = unknown> {
   private cannot(verb: TrailVerb, f: LeaderFrame<P>): string | undefined {
     const r = this.rules;
     if ((verb === 'climb' || verb === 'hang') && !r.climb) return 'no climb';
+    if (verb === 'squeeze' && r.squeeze === false) return 'no squeeze';
     if (verb === 'balance') {
       if (!r.balance) return 'no balance';
       if ((f.lineRadius ?? 0) < r.minLineRadius) return 'thin line';
@@ -419,7 +458,10 @@ export class EscortFollower<P = unknown> {
   readonly trail: Trail<P>;
   /** P3-016: behaviour switches (`FollowerOptions`). */
   private readonly freezeOnSneak: boolean;
-  private readonly hideWithLeader: boolean;
+  /** Tuck into the leader's hide spot (P4-011: the kitten turns it on only when it was within 1 m as he hid). */
+  hideWithLeader: boolean;
+  /** P4-011: the gap and speed numbers. */
+  readonly T: FollowerTune;
   /**
    * P3-016: held where he is (a pup told to sit and wait): he stops as on a freeze (a jump or a hang already started is
    * finished first) and reports `wait`; the trail keeps recording, so he walks it once let go.
@@ -462,6 +504,7 @@ export class EscortFollower<P = unknown> {
     this.trail = new Trail<P>(o.rules ?? KOBU_RULES);
     this.freezeOnSneak = o.freezeOnSneak ?? true;
     this.hideWithLeader = o.hideWithLeader ?? true;
+    this.T = tuneOf(o.tune);
   }
 
   /**
@@ -503,6 +546,12 @@ export class EscortFollower<P = unknown> {
     this.stuck = false;
     this.pendingStart = true;
     if (leader) this.rejoin(leader);
+  }
+
+  /** P4-011: starts over from where he is with a straight walk to the leader (the kitten fetched after it was left behind). */
+  regather(leader: Vec3Tuple): void {
+    this.rejoin(leader);
+    this.lastLeader = [...leader];
   }
 
   get isStuck(): boolean {
@@ -578,6 +627,24 @@ export class EscortFollower<P = unknown> {
     return a.tau + (b.tau - a.tau) * Math.min(1, Math.max(0, t));
   }
 
+  /** P4-011: trail time `d` m over the ground (horizontal) on from where he is (the trail's end when it is shorter). */
+  private tauAtFlat(d: number): number {
+    const tr = this.trail;
+    let left = d;
+    let from: Vec3Tuple = this.outPos;
+    let fromTau = this.tau;
+    for (let i = this.idx + 1; i < tr.end; i++) {
+      const b = tr.at(i);
+      if (b.tau <= fromTau) continue;
+      const step = flat(from, b.pos);
+      if (step >= left) return fromTau + (b.tau - fromTau) * (step > 1e-9 ? left / step : 1);
+      left -= step;
+      from = b.pos;
+      fromTau = b.tau;
+    }
+    return (tr.last as TrailSample<P>).tau;
+  }
+
   /** Moves the cursor to trail time `tau` (forward only) and returns the interpolated pose. */
   private advance(tau: number): void {
     const tr = this.trail;
@@ -608,7 +675,7 @@ export class EscortFollower<P = unknown> {
       const c = tr.at(i);
       if (c.s - s0 < ESCORT.loopMin) break;
       // Never onto the trail's last `stopGap` m (Haru pacing on the spot crosses Kobu's place: he would land on Haru).
-      if (c.verb !== 'walk' || endS - c.s < ESCORT.stopGap) continue;
+      if (c.verb !== 'walk' || endS - c.s < this.T.stopGap) continue;
       if (flat(c.pos, this.outPos) <= ESCORT.shortcut && Math.abs(c.pos[1] - this.outPos[1]) < 0.03) {
         best = i;
         break;
@@ -636,8 +703,8 @@ export class EscortFollower<P = unknown> {
 
   /** Playback rate that keeps him `hold` m behind (faster on the flat when far behind). */
   private paceFor(gap: number, verb: TrailVerb): number {
-    const r = 1 + ESCORT.gain * (gap - ESCORT.hold);
-    return Math.min(verb === 'walk' ? ESCORT.maxRate : ESCORT.maxVerb, Math.max(ESCORT.minRate, r));
+    const r = 1 + ESCORT.gain * (gap - this.T.hold);
+    return Math.min(verb === 'walk' ? this.T.maxRate : ESCORT.maxVerb, Math.max(ESCORT.minRate, r));
   }
 
   /**
@@ -740,13 +807,13 @@ export class EscortFollower<P = unknown> {
       const sneakFreeze = leader.sneaking && this.freezeOnSneak && !hideWanted;
       const freeze = (sneakFreeze || this.halt) && !busy;
       let target: number;
-      let stopShort: number = ESCORT.minGap;
+      let stopShort: number = this.T.minGap;
       if (busy) {
         target = 1;
         this.rate = Math.max(this.rate, 1);
       } else if (hideWanted) {
-        stopShort = ESCORT.hideGap;
-        this.moving = gap > ESCORT.hideReach;
+        stopShort = this.T.hideGap;
+        this.moving = gap > this.T.hideReach;
         target = this.moving ? this.paceFor(gap, here.verb) : 0;
       } else if (freeze) {
         target = 0;
@@ -757,14 +824,14 @@ export class EscortFollower<P = unknown> {
         const near = here.verb === 'walk' && leader.mode === 'ground' && dist3(this.outPos, leader.pos) < this.nearStop;
         // Right behind her while the trail says he is far back (she looped round to him): the loop is skipped, he starts
         // over from a straight trail to her (and so is caught up).
-        if (near && gap > ESCORT.goGap && Math.abs(leader.pos[1] - this.outPos[1]) < 0.06) {
+        if (near && gap > this.T.goGap && Math.abs(leader.pos[1] - this.outPos[1]) < 0.06) {
           this.rejoin(leader.pos);
           gap = this.gapTo(leader.pos);
         }
-        if (this.tucked) this.moving = gap >= ESCORT.goGap;
-        else if (through && gap > ESCORT.minGap + 0.02) this.moving = true;
-        else if (this.moving && (gap <= ESCORT.stopGap || near)) this.moving = false;
-        else if (!this.moving && gap >= ESCORT.goGap && !near) this.moving = true;
+        if (this.tucked) this.moving = gap >= this.T.goGap;
+        else if (through && gap > this.T.minGap + 0.02) this.moving = true;
+        else if (this.moving && (gap <= this.T.stopGap || near)) this.moving = false;
+        else if (!this.moving && gap >= this.T.goGap && !near) this.moving = true;
         target = this.moving ? this.paceFor(gap, here.verb) : 0;
         // Right at her: he stops at once (no slowing down into her).
         if (near) this.rate = 0;
@@ -774,7 +841,14 @@ export class EscortFollower<P = unknown> {
       if (this.rate < 1e-4) this.rate = 0;
       let want = this.tau + this.rate * dt;
       if (!busy) want = Math.min(want, limit, Math.max(this.tau, this.tauShortOf(stopShort)));
+      // P4-011: never faster than `maxSpeed` over the ground (the kitten's 1.1 m/s): a faster leader leaves him behind. Over
+      // the ground only: a hop's rise and fall take the leader's time.
+      const tau0 = this.tau;
+      const capped = Number.isFinite(this.T.maxSpeed);
+      if (capped) want = Math.min(want, this.tauAtFlat(this.T.maxSpeed * dt));
       this.advance(want);
+      // Capped, the rate is what it really moved at (else a stop from a high rate would slide on at the cap).
+      if (capped && !busy && dt > 0) this.rate = Math.min(this.rate, Math.max(0, (this.tau - tau0) / dt));
       // Skip loops Haru made over his own trail (every 6th step, it scans the trail).
       this.shortcutT += 1;
       if (this.shortcutT >= 6 && !busy) {
@@ -783,15 +857,15 @@ export class EscortFollower<P = unknown> {
       }
       gap = this.gapTo(leader.pos);
       // Hiding: tucked in once he reached Haru's spot; out again when Haru has left and walked on.
-      if (hideWanted && gap <= ESCORT.hideReach + 0.02) this.tucked = true;
-      else if (this.tucked && !hideWanted && gap >= ESCORT.goGap) this.tucked = false;
+      if (hideWanted && gap <= this.T.hideReach + 0.02) this.tucked = true;
+      else if (this.tucked && !hideWanted && gap >= this.T.goGap) this.tucked = false;
       const stillBlocked = !busy && this.tau >= this.limitTau() - 1e-9 && this.limitTau() < (tr.last as TrailSample<P>).tau;
       next = this.tucked ? 'hide' : freeze ? (sneakFreeze ? 'freeze' : 'wait') : stillBlocked ? 'blocked' : this.rate > 0 ? 'follow' : 'wait';
       // The freeze bark once per freeze (as soon as the cool downs let it).
       if (next === 'freeze' && !this.freezeBarked) this.freezeBarked = this.bark('freeze', events);
       if (next !== 'freeze') this.freezeBarked = false;
       // Left behind: a squeak (and now and then a bark) so Haru can find him.
-      const behind = gap > ESCORT.behind;
+      const behind = gap > this.T.behind;
       if (behind) {
         this.behindT += dt;
         this.squeakT += dt;
@@ -804,7 +878,7 @@ export class EscortFollower<P = unknown> {
       } else {
         this.behindT = 0;
         this.squeakT = 0;
-        if (this.wasBehind && gap < ESCORT.goGap + 0.2) {
+        if (this.wasBehind && gap < this.T.goGap + 0.2) {
           this.wasBehind = false;
           this.bark('happy', events);
         }
@@ -819,8 +893,8 @@ export class EscortFollower<P = unknown> {
     let oz = 0;
     if (this.tucked && leader) {
       const y = leader.yaw;
-      ox = Math.cos(y) * ESCORT.hideSide - Math.sin(y) * ESCORT.hideBack + (leader.pos[0] - this.outPos[0]);
-      oz = -Math.sin(y) * ESCORT.hideSide - Math.cos(y) * ESCORT.hideBack + (leader.pos[2] - this.outPos[2]);
+      ox = Math.cos(y) * this.T.hideSide - Math.sin(y) * this.T.hideBack + (leader.pos[0] - this.outPos[0]);
+      oz = -Math.sin(y) * this.T.hideSide - Math.cos(y) * this.T.hideBack + (leader.pos[2] - this.outPos[2]);
     }
     const k = 1 - Math.exp(-ESCORT.hideEase * dt);
     this.tuck[0] += (ox - this.tuck[0]) * k;

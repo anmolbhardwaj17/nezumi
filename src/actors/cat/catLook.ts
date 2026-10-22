@@ -14,6 +14,8 @@ export interface CatLookDef {
   rig: CatRigDef;
   /** The model's scale (cat space is about a 0.5 m adult; the kitten is drawn at 0.42 of it). */
   scale: number;
+  /** P4-011: the gaits' stride lengths times this (a kitten's short legs take short quick steps). Default 1. */
+  stride?: number;
   coat: number;
   coatWarm: number;
   belly: number;
@@ -96,6 +98,7 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     id: 'kit_shiro',
     rig: standRig(KITTEN_RIG),
     scale: 0.42,
+    stride: 0.72,
     coat: 0xdcd8d0,
     coatWarm: 0xe0dbd2,
     belly: 0xd8d3cb,

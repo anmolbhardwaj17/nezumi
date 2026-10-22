@@ -50,10 +50,10 @@ export const CAT_GAITS: Record<CatGaitName, CatGaitDef> = {
 /** Distance clocks per gait: each gait's phase advances by the distance over its own stride, so paws do not slip. */
 export class CatGaitClock {
   readonly phase: Record<CatGaitName, number> = { walk: 0, stalk: 0, run: 0 };
-  /** Advance by `dist` world metres at world speed `v`, for a cat drawn at `scale`. */
-  advance(dist: number, v: number, scale: number): void {
+  /** Advance by `dist` world metres at world speed `v`, for a cat drawn at `scale` (P4-011: strides times `strideMul`). */
+  advance(dist: number, v: number, scale: number, strideMul = 1): void {
     for (const g of ['walk', 'stalk', 'run'] as const) {
-      const L = CAT_GAITS[g].stride(v / Math.max(0.2, scale)) * scale;
+      const L = CAT_GAITS[g].stride(v / Math.max(0.2, scale)) * scale * strideMul;
       this.phase[g] = frac(this.phase[g] + dist / L);
     }
   }
@@ -68,8 +68,9 @@ export interface CatJumpState {
 }
 
 export interface CatBodyInput {
-  mode: 'stand' | 'move' | 'prep' | 'air' | 'land';
-  /** Progress through prep, air or land (0..1). */
+  /** P4-011: `sit` (on the haunches) and `curl` (curled up asleep) are held poses; `t` is how far it has settled into one. */
+  mode: 'stand' | 'move' | 'prep' | 'air' | 'land' | 'sit' | 'curl';
+  /** Progress through prep, air or land (0..1), or into a held pose. */
   t: number;
   /** World speed (m/s). */
   speed: number;
@@ -88,6 +89,8 @@ export interface CatBodyInput {
   seed: number;
   /** World scale of the model (stride lengths are per scale). */
   scale: number;
+  /** P4-011: stride lengths times this (`CatLookDef.stride`; the clock must advance with the same). Default 1. */
+  strideMul?: number;
   /** Pupil slit (1 resting). */
   pupil: number;
   /** Eye opening (1 wide). */
@@ -384,6 +387,19 @@ export function catBodyPose(G: CatGaitRig, inp: CatBodyInput, out: CatPose = emp
 }
 const scratchPlan = emptyPlan();
 
+/**
+ * P4-011: the held poses of the kitten (rig m and rad, cat space; any standing rig). Sit: the body tipped nose up about the
+ * hips onto the haunches (the thigh joint `seat` over the floor, `thighZ` along the body), the fore legs straight down a
+ * little ahead of the shoulders, the hind feet flat on the floor beside them (the hock down behind the toes), the tail
+ * laid along the floor round the side. Curl: lying on the belly with the legs folded under (fore paws tucked back under the
+ * chest, hind feet forward along the flank), the spine bent into a C toward its left, the head turned back along the flank
+ * and lowered to rest, eyes shut, the tail round the right side.
+ */
+export const CAT_HELD = {
+  sit: { pitch: 0.72, seat: 0.076, thighZ: -0.092, frontZ: 0.036, frontLift: 0.008, hindAhead: 0.088, hindY: 0.018, tailYaw: -0.55, tailPitch: -0.25 },
+  curl: { hips: 0.082, front: -0.04, frontY: 0.024, hindAhead: 0.075, hindY: 0.024, yaw: { root: 0.45, hips: -0.8, spine1: 0.55, spine2: 0.55, neck: 0.8, head: 0.75 }, headPitch: 0.42, headRoll: -0.32, tailYaw: -0.7, tailPitch: -1.2 },
+} as const;
+
 /** The body and the leg goals for this step. Pure: the same input gives the same plan. */
 export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan = emptyPlan()): CatBodyPlan {
   const out = plan.pose;
@@ -432,9 +448,29 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
     sink = (0.035 + 0.04 * big) * Math.sin(Math.PI * Math.min(1, jt * 1.6 + 0.15)) + 0.01 * k;
     pitch = 0.16 * k;
     flex = 0.1 * k;
+  } else if (inp.mode === 'sit') {
+    pitch = -CAT_HELD.sit.pitch * smooth(jt);
+  } else if (inp.mode === 'curl') {
+    // Lying down: the hips come down to `hips` over the floor, the shoulders a little lower still (the chest on the paws).
+    const k = smooth(jt);
+    sink = (rigBone(G.rig, 'hips').head[1] - CAT_HELD.curl.hips) * k;
+    pitch = 0.04 * k;
+    flex = 0.12 * k;
   }
   out.rootPos[1] = -sink + bob;
   out.rootRot[1] = pitch;
+  // P4-011 sit: tipped about the floor origin, the thigh joint is then lifted to the seat and moved along the body.
+  const held = inp.mode === 'sit' || inp.mode === 'curl' ? smooth(jt) : 0;
+  let thighAt: { y: number; z: number } | null = null;
+  if (inp.mode === 'sit') {
+    const th = rigBone(G.rig, 'thighL').head;
+    const [y0, z0] = rot(th[1], th[2], pitch);
+    const wantY = lerp(th[1], CAT_HELD.sit.seat, held);
+    const wantZ = lerp(th[2], CAT_HELD.sit.thighZ, held);
+    out.rootPos[1] = wantY - y0;
+    out.rootPos[2] = wantZ - z0;
+    thighAt = { y: wantY, z: wantZ };
+  }
   // No bank into a turn: a rolled body tips the legs' side planes and the planted paws would leave the floor.
   // Spine: arched (flex > 0) the hips curl the rump under and the shoulders drop.
   setRot(out, I['hips'] as number, 0, -flex, 0);
@@ -451,12 +487,24 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
     addRot(out, I['neck'] as number, inp.look.yaw * 0.4, inp.look.pitch * 0.4);
     addRot(out, I['head'] as number, inp.look.yaw * 0.6, inp.look.pitch * 0.6);
   }
+  if (inp.mode === 'curl') {
+    // The C: each spine bone turned toward the left, the head round along the flank and laid down, tipped to rest.
+    const C = CAT_HELD.curl;
+    out.rootRot[0] = C.yaw.root * held;
+    addRot(out, I['hips'] as number, C.yaw.hips * held, 0);
+    addRot(out, I['spine1'] as number, C.yaw.spine1 * held, 0);
+    addRot(out, I['spine2'] as number, C.yaw.spine2 * held, 0);
+    addRot(out, I['neck'] as number, C.yaw.neck * held, C.headPitch * 0.4 * held);
+    addRot(out, I['head'] as number, C.yaw.head * held, C.headPitch * 0.6 * held, C.headRoll * held);
+    out.eyeOpen = lerp(out.eyeOpen, 0, held);
+  }
   // Ears: up and forward walking, laid back a little at the run and in the air.
   const back = moving ? w.run * 0.35 : inp.mode === 'air' ? 0.4 : 0;
   const twL = pulse(inp.life, 3.3, 0.22, inp.seed + 1);
   const twR = pulse(inp.life + 1.4, 3.9, 0.22, inp.seed + 2);
-  setRot(out, I['earL'] as number, -0.25 * back + 0.35 * twL, 0.35 * back + 0.25 * twL, 0.2 * twL);
-  setRot(out, I['earR'] as number, 0.25 * back - 0.35 * twR, 0.35 * back + 0.25 * twR, -0.2 * twR);
+  const lay = inp.mode === 'curl' ? 0.3 * held : 0;
+  setRot(out, I['earL'] as number, -0.25 * (back + lay) + 0.35 * twL, 0.35 * (back + lay) + 0.25 * twL, 0.2 * twL);
+  setRot(out, I['earR'] as number, 0.25 * (back + lay) - 0.35 * twR, 0.35 * (back + lay) + 0.25 * twR, -0.2 * twR);
   // Tail (the bob): carried up, a lazy sway and now and then the white flick (Shiro's tell, GAME.md).
   const carriage = gw('tail') * spd + (inp.mode === 'air' ? 0.15 : 0) + (moving ? 0 : 0.15);
   const flick = pulse(inp.life, 5.5, 0.45, inp.seed + 3) * Math.sin((inp.life * 2 * Math.PI) / 0.3);
@@ -465,8 +513,20 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
     const b = catBoneIndex(`tail${i}`);
     setRot(out, b, (i === 0 ? sway : sway * 0.3) + flick * 0.25, i === 0 ? carriage : 0.04 + flick * 0.12, 0);
   }
+  if (held > 0) {
+    // Sat or curled: the tail laid on the floor round the right side (a slow sway left in it when sitting).
+    const H = inp.mode === 'sit' ? CAT_HELD.sit : CAT_HELD.curl;
+    const still = inp.mode === 'curl' ? 0 : 1;
+    for (let i = 0; i < CAT_TAIL_BONES; i++) {
+      const b = catBoneIndex(`tail${i}`);
+      const y = (i === 0 ? H.tailYaw : H.tailYaw * 0.35) + sway * 0.3 * still;
+      const p = i === 0 ? H.tailPitch : inp.mode === 'curl' ? 0.12 : -0.05;
+      out.rot[b * 3] = lerp(out.rot[b * 3] as number, y, held);
+      out.rot[b * 3 + 1] = lerp(out.rot[b * 3 + 1] as number, p, held);
+    }
+  }
   // ---- Leg goals.
-  const strideW = (g: CatGaitName): number => CAT_GAITS[g].stride(inp.speed / Math.max(0.2, inp.scale));
+  const strideW = (g: CatGaitName): number => CAT_GAITS[g].stride(inp.speed / Math.max(0.2, inp.scale)) * (inp.strideMul ?? 1);
   for (const id of LEGS) {
     const L = G.legs[id];
     const rest = restToe(L);
@@ -534,6 +594,29 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
         paw += 0.2 * Math.sin(Math.PI * Math.min(1, u * 1.3));
         stance = u > 0.3;
       }
+    } else if (inp.mode === 'sit') {
+      // Fore legs straight down a little ahead of the shoulders; the hind feet flat, forward of the haunch.
+      const S = CAT_HELD.sit;
+      if (L.front) {
+        tz = lerp(tz, S.frontZ, held);
+        ty += S.frontLift * held;
+      } else {
+        tz = lerp(tz, (thighAt?.z ?? tz) + S.hindAhead, held);
+        ty = lerp(ty, S.hindY, held);
+        paw = lerp(paw, 0, held);
+      }
+    } else if (inp.mode === 'curl') {
+      // Folded under: the fore paws tucked back under the chest (the paw pointing back), the hind feet along the flank.
+      const C = CAT_HELD.curl;
+      if (L.front) {
+        tz = lerp(tz, L.joints[0][2] + C.front, held);
+        ty = lerp(ty, C.frontY, held);
+        paw = lerp(paw, Math.PI - 0.15, held);
+      } else {
+        tz = lerp(tz, L.joints[0][2] + C.hindAhead, held);
+        ty = lerp(ty, C.hindY, held);
+        paw = lerp(paw, 0, held);
+      }
     }
     // Paws in one line on a narrow ledge: the leg rolls in under the body.
     const n = clamp(inp.narrow, 0, 1);
@@ -544,7 +627,7 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
     g.paw = paw;
     g.stance = stance;
   }
-  out.breath = 0.0012 * (0.5 + 0.5 * Math.sin(2 * Math.PI * (moving ? 1.4 : 0.6) * inp.life + inp.seed));
+  out.breath = (inp.mode === 'curl' ? 0.0018 : 0.0012) * (0.5 + 0.5 * Math.sin(2 * Math.PI * (moving ? 1.4 : inp.mode === 'curl' ? 0.35 : 0.6) * inp.life + inp.seed));
   return plan;
 }
 

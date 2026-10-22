@@ -6,7 +6,7 @@ import type { CatNav, CatPath } from '../../world/nav/catNav';
 import { catBodyPlan, CatGaitClock, copyPlan, emptyPaws, emptyPlan, gaitRig, lerpPlan, solvePlan, type CatBodyInput, type CatGaitRig, type CatPawStates } from './catGait';
 import type { CatLook } from './catLook';
 import { CatModel } from './catModel';
-import { CAT_SPEED, CatMover, type CatGaitWant, type CatMoverState } from './catMover';
+import { CAT_SPEED, CatMover, type CatGaitWant, type CatHopDrive, type CatMoverState } from './catMover';
 import { emptyCatPose, type CatPose } from './catPoses';
 
 /**
@@ -141,12 +141,32 @@ export class CatWalker {
     this.body?.setFeet(p[0], p[1], p[2]);
   }
 
+  /**
+   * P4-011: one step driven from outside instead of `step` (the kitten on its leader's trail): the feet are put at `pos`
+   * facing `yaw`, `hold` keeps a held pose (sit, curl asleep), `hop` poses a hop in progress. The gait clock and the body
+   * pose run as in `step`.
+   */
+  drive(pos: Vec3Tuple, yaw: number, dt: number, o: { hold?: 'sit' | 'curl' | null; hop?: CatHopDrive | null } = {}): void {
+    this.prev = [...this.mover.pos];
+    this.prevYaw = this.mover.yaw;
+    if (this.frozen) return;
+    this.age += dt;
+    this.mover.drive(pos, yaw, dt, o);
+    this.state = this.mover.state();
+    this.afterMove(dt);
+    this.body?.setFeet(pos[0], pos[1], pos[2]);
+  }
+
   /** One step of the mover, the gait clock and the pose (no physics). */
   private advance(dt: number): void {
     this.state = this.mover.step(dt);
+    this.afterMove(dt);
+  }
+
+  private afterMove(dt: number): void {
     const s = this.state;
     // The clock runs on the feet's distance; turning on the spot shuffles the paws round.
-    this.clock.advance(s.mode === 'turn' ? Math.abs(s.turn) * dt * 0.09 : s.moved, Math.max(s.speed, s.mode === 'turn' ? 0.4 : 0), this.model.look.scale);
+    this.clock.advance(s.mode === 'turn' ? Math.abs(s.turn) * dt * 0.09 : s.moved, Math.max(s.speed, s.mode === 'turn' ? 0.4 : 0), this.model.look.scale, this.model.look.stride ?? 1);
     // The surface under the feet now (the nav's rectangles; a ledge over the floor wins by height).
     // The paws go into one line as the forepaws reach a ledge (a point a stride ahead of the feet) and stay so while on it.
     const grounded = s.mode === 'move' || s.mode === 'stand' || s.mode === 'turn';
@@ -174,6 +194,7 @@ export class CatWalker {
       life: this.age,
       seed: this.seed,
       scale: this.model.look.scale,
+      strideMul: this.model.look.stride ?? 1,
       pupil: 1.1,
       // Wider in the air and on a landing (attention), the look's calm lids otherwise.
       eyeOpen: s.mode === 'air' || s.mode === 'prep' ? Math.min(1, this.model.look.eyeOpen + 0.2) : this.model.look.eyeOpen,

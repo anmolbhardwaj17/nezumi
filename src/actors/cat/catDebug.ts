@@ -20,7 +20,8 @@ import type { CatWalker } from './catWalker';
  *   catProbe {id?}                          the posed mesh (CPU skinned): each paw's lowest point over the surface under
  *                                           it, the lowest vertex of all, the bell's world centre
  *   catClip {id?, op: 'start' | 'read'}     white clip of the cat in the next frame (rendered with and without it)
- *   catSpawn {id, look, at, yaw}            a moving cat of a look (`shiro`, `kit_shiro`) for stills; catRemove {id}
+ *   catSpawn {id, look, at, yaw, pace?}     a moving cat of a look (`shiro`, `kit_shiro`) for stills (P4-011 `pace`: its gait
+ *                                           speed scale, the kitten's 0.5); catRemove {id}
  */
 export interface CatDebugHost {
   render: RenderSystem;
@@ -89,6 +90,7 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
     const look = a['look'];
     if (!at || typeof a['id'] !== 'string' || (look !== 'shiro' && look !== 'kit_shiro')) return null;
     const w = cats.spawnWalker({ id: a['id'], look, at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : 0 });
+    if (w && typeof a['pace'] === 'number' && a['pace'] > 0) w.mover.pace = a['pace'];
     if (w) host.patch(w.object);
     return w ? w.info() : null;
   }

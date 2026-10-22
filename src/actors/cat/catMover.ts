@@ -32,7 +32,18 @@ export const CAT_SPEED = {
   land: { base: 0.14, perDrop: 0.06, max: 0.36 },
 } as const;
 
-export type CatMoveMode = 'stand' | 'turn' | 'move' | 'prep' | 'air' | 'land';
+/** P4-011: `sit` and `curl` (asleep) are held poses set from outside (`drive`): the kitten follower. */
+export type CatMoveMode = 'stand' | 'turn' | 'move' | 'prep' | 'air' | 'land' | 'sit' | 'curl';
+
+/** P4-011: how long the body takes to settle into a held pose (s): sat down, curled up asleep. */
+export const CAT_HOLD_SETTLE = { sit: 0.45, curl: 0.9 } as const;
+
+/** P4-011: a hop in progress driven from outside (`CatMover.drive`): 0..1 through it, its take off and landing. */
+export interface CatHopDrive {
+  t: number;
+  from: Vec3Tuple;
+  to: Vec3Tuple;
+}
 
 export interface CatFlight {
   kind: CatLinkKind;
@@ -80,6 +91,11 @@ export class CatMover {
   mode: CatMoveMode = 'stand';
   modeT = 0;
   gait: CatGaitWant = 'walk';
+  /**
+   * P4-011: speed scale of the gaits (1 Shiro; the kitten 0.5: its bolt is a run of 1.6 m/s). The gait weights read the speed
+   * over it, so the kitten's body gallops at its own top speed.
+   */
+  pace = 1;
   private path: CatPathStep[] = [];
   private i = 0;
   private flight: CatFlight | null = null;
@@ -115,7 +131,7 @@ export class CatMover {
     this.path = path && path.found ? path.steps.map((s) => ({ ...s, pos: [...s.pos] as Vec3Tuple })) : [];
     this.i = 0;
     this.flown.length = 0;
-    if (this.mode === 'stand' && this.path.length) this.setMode('move');
+    if ((this.mode === 'stand' || this.mode === 'sit' || this.mode === 'curl') && this.path.length) this.setMode('move');
   }
 
   stop(): void {
@@ -143,6 +159,11 @@ export class CatMover {
       case 'move':
         this.stepGround(dt);
         break;
+      case 'sit':
+      case 'curl':
+        // P4-011: a held pose (set by `drive`) holds until an order comes.
+        if (this.path.length) this.stepGround(dt);
+        break;
       case 'prep':
         this.stepPrep(dt);
         break;
@@ -159,7 +180,16 @@ export class CatMover {
 
   state(): CatMoverState {
     const f = this.flight;
-    const progress = this.mode === 'prep' ? clamp(this.modeT / Math.max(1e-3, this.prepFor), 0, 1) : this.mode === 'air' && f ? clamp(this.modeT / f.arc.time, 0, 1) : this.mode === 'land' ? clamp(this.modeT / Math.max(1e-3, this.landFor), 0, 1) : 0;
+    const progress =
+      this.mode === 'prep'
+        ? clamp(this.modeT / Math.max(1e-3, this.prepFor), 0, 1)
+        : this.mode === 'air' && f
+          ? clamp(this.modeT / f.arc.time, 0, 1)
+          : this.mode === 'land'
+            ? clamp(this.modeT / Math.max(1e-3, this.landFor), 0, 1)
+            : this.mode === 'sit' || this.mode === 'curl'
+              ? clamp(this.modeT / CAT_HOLD_SETTLE[this.mode], 0, 1)
+              : 0;
     let vy = 0;
     if (this.mode === 'air' && f) {
       // Over the larger of the take off and the landing speeds: -1 at the landing of a drop, +1 leaving a jump up.
@@ -188,14 +218,44 @@ export class CatMover {
 
   /** The gait weights for the body at this speed (walk family below a trot, the gallop over it). */
   weights(): Record<CatGaitName, number> {
-    if (this.gait === 'stalk' && this.speed < 0.8) return { walk: 0, stalk: 1, run: 0 };
-    const r = smooth((this.speed - 1.45) / 0.65);
+    const v = this.speed / this.pace;
+    if (this.gait === 'stalk' && v < 0.8) return { walk: 0, stalk: 1, run: 0 };
+    const r = smooth((v - 1.45) / 0.65);
     return { walk: 1 - r, stalk: 0, run: r };
   }
 
   private turnToward(want: number, rate: number, dt: number): void {
     const d = wrap(want - this.yaw);
     this.yaw = wrap(this.yaw + clamp(d, -rate * dt, rate * dt));
+  }
+
+  /**
+   * P4-011: one step driven from outside (the kitten on its leader's trail, `CatWalker.drive`): the feet are put at `pos`
+   * facing `yaw`; the mode follows from what they did (a move, a turn on the spot, standing), unless the owner holds a pose
+   * (`hold`: sit, curl) or a hop is in progress (`hop`: the body takes the air pose at that point of the hop). No nav order.
+   */
+  drive(pos: Vec3Tuple, yaw: number, dt: number, o: { hold?: 'sit' | 'curl' | null; hop?: CatHopDrive | null } = {}): void {
+    const moved = Math.hypot(pos[0] - this.pos[0], pos[2] - this.pos[2]);
+    const raw = dt > 0 ? moved / dt : 0;
+    this.speed += (raw - this.speed) * Math.min(1, dt * 14);
+    if (this.speed < 0.01 && raw < 0.01) this.speed = 0;
+    this.lastTurn = dt > 0 ? wrap(yaw - this.yaw) / dt : 0;
+    this.moved = moved;
+    this.pos = [pos[0], pos[1], pos[2]];
+    this.yaw = yaw;
+    this.path = [];
+    this.i = 0;
+    const hop = o.hop ?? null;
+    const want: CatMoveMode = hop ? 'air' : o.hold ? o.hold : raw > 0.03 || this.speed > 0.05 ? 'move' : Math.abs(this.lastTurn) > 0.6 ? 'turn' : 'stand';
+    if (want === 'air' && hop) {
+      const arc = catArc('jump', hop.from, hop.to);
+      this.flight = { kind: 'jump', from: [...hop.from], to: [...hop.to], arc, rise: hop.to[1] - hop.from[1], dist: Math.hypot(hop.to[0] - hop.from[0], hop.to[2] - hop.from[2]) };
+      this.mode = 'air';
+      this.modeT = clamp(hop.t, 0, 1) * arc.time;
+      return;
+    }
+    if (want !== this.mode) this.setMode(want);
+    else this.modeT += dt;
   }
 
   private stepGround(dt: number): void {
@@ -223,7 +283,7 @@ export class CatMover {
     }
     const want = Math.atan2(dx, dz);
     const err = Math.abs(wrap(want - this.yaw));
-    const vmax = S[this.gait];
+    const vmax = S[this.gait] * this.pace;
     // Turn round on the spot first (a cat does not walk off sideways).
     if (err > S.turnFirst && this.speed < 0.35) {
       this.speed = Math.max(0, this.speed - S.brake * dt);
@@ -247,7 +307,7 @@ export class CatMover {
     // A sharp heading error slows it while it turns into the run.
     const vTurn = vmax * clamp(1 - (err - 0.3) / 1.2, 0.25, 1);
     const vWant = Math.min(vmax, vTurn, Math.sqrt(vEnd * vEnd + 2 * S.brake * 0.8 * d));
-    const acc = S.accel[this.gait];
+    const acc = S.accel[this.gait] * this.pace;
     this.speed = this.speed < vWant ? Math.min(vWant, this.speed + acc * dt) : Math.max(vWant, this.speed - S.brake * dt);
     this.turnToward(want, S.turn[this.gait], dt);
     let move = this.speed * dt;

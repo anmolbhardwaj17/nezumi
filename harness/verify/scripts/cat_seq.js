@@ -1,7 +1,8 @@
 // P4-008 moving cat frame sequences (Shiro on the standing rig). Page side: the body of an async function, run in
 // shiro_lab. Config window.__catSeq = { moves: [{ name, from: 'anchor' | [x, y, z] | {path: {from, to}, take: 'jump'}, yaw,
-// to, gait, t0, every, frames, follow, dist, height, tq }], views: ['side', 'three_quarter'] } (`tq`: the three quarter
-// camera's angle off the nose for a fixed camera, default -0.7). Each still is rebuilt from
+// to, gait, t0, every, frames, follow, dist, height, tq, tgt }], views: ['side', 'three_quarter'], pres } (`tq`: the three
+// quarter camera's angle off the nose for a fixed camera, default -0.7; P4-011 `tgt`: the follow camera's aim over the feet,
+// default 0.17; `pres`: region commands run first, [{cmd, args}], e.g. the kitten in place of Shiro). Each still is rebuilt from
 // the same start by region('catStage') (the mover, the gait clock and the pose run `t` seconds of fixed steps and hold),
 // so a sequence is exact and repeatable. Shots `cat_seq_<name>_<view>_<n>.png`. Each still is probed on the posed,
 // CPU skinned mesh (region('catProbe')): it FAILS when a planted paw is more than 6 mm over or 3 mm under the surface
@@ -16,6 +17,10 @@ const anchor = (n) => D.region('anchorPos', { name: n });
 const pt = (v) => (typeof v === 'string' ? anchor(v) : v);
 try {
   D.hud(false);
+  for (const p of cfg.pres || []) {
+    const r = D.region(p.cmd, p.args);
+    log.push(`pre ${p.cmd}: ${JSON.stringify(r)?.slice(0, 120)}`);
+  }
   const moves = cfg.moves || [];
   if (!moves.length) return { ok: false, reason: 'no moves in window.__catSeq', log };
   const views = cfg.views || ['side', 'three_quarter'];
@@ -49,7 +54,7 @@ try {
         const dist = mv.dist || (view === 'side' ? 1.05 : 1.15);
         const h = mv.height ?? 0.2;
         let cam;
-        if (mv.follow) cam = { pos: [c[0] + Math.sin(ang) * dist, c[1] + h, c[2] + Math.cos(ang) * dist], target: [c[0], c[1] + 0.17, c[2]] };
+        if (mv.follow) cam = { pos: [c[0] + Math.sin(ang) * dist, c[1] + h, c[2] + Math.cos(ang) * dist], target: [c[0], c[1] + (mv.tgt ?? 0.17), c[2]] };
         else {
           if (!fixedCam) {
             // Frame the whole move: its middle, the cat's heading at the start.

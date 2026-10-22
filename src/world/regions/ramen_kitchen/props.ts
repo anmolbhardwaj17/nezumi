@@ -622,6 +622,31 @@ const KITTEN_BASKET = def({
   colliders: () => [{ shape: 'cylinder', pos: [0, 0.06, 0], halfHeight: 0.06, radius: 0.16 }],
 });
 
+/**
+ * P4-011 (past era): the old cook's low wooden step (a fumidai) in front of the sink: three worn slats on two side runners,
+ * 15 cm tall. The kitten's one hop of the kitchen (it hops 0.15 m and no more).
+ */
+const STEP_BOARD = def({
+  id: 'kit_step_board',
+  label: 'low wooden step in front of the sink',
+  family: 'furniture',
+  size: [0.5, 0.15, 0.3],
+  usedBy: ['ramen_kitchen'],
+  surface: 'wood',
+  shadow: true,
+  build(b) {
+    // Two runners on edge, a cross bar between them underneath, and the three top slats (the middle one most worn).
+    // Pale, scrubbed cedar (the kit's wood reads dark: these are lifted so the step shows against the counter's shadow).
+    for (const sx of [-1, 1]) b.box('wood', 0xd0a878, [0.03, 0.128, 0.3], { at: [sx * 0.21, 0.064, 0] });
+    b.box('wood', 0xb89060, [0.39, 0.03, 0.03], { at: [0, 0.05, 0] });
+    for (const [i, c] of [[-1, 0xe6c49a], [0, 0xf0d2aa], [1, 0xe2be92]] as const) b.box('wood', c, [0.5, 0.022, 0.092], { at: [0, 0.139, i * 0.1] });
+    // Nail heads over the runners, and a dark scuff on the middle slat where the cook stands.
+    for (const sx of [-1, 1]) for (const i of [-1, 0, 1]) b.cyl('steel', 0x4a4440, 0.004, 0.004, 0.002, { at: [sx * 0.21, 0.151, i * 0.1] }, 6);
+    b.box('wood', 0xb89468, [0.2, 0.001, 0.07], { at: [0.02, 0.1505, 0] });
+  },
+  colliders: () => [box([0.25, 0.075, 0.15], [0, 0.075, 0])],
+});
+
 /** The exhaust hood over the range and its duct up to the ceiling (no collider: far above the rat). Back at z = 0 (the wall). */
 const HOOD = def({
   id: 'kit_hood',
@@ -833,6 +858,7 @@ export const KITCHEN_PREFABS: readonly PrefabDef[] = [
   CLOG,
   MOP,
   KITTEN_BASKET,
+  STEP_BOARD,
   HOOD,
   BACK_DOOR,
   DOOR_MAT_WEAR,

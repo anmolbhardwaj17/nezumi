@@ -45,6 +45,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - GAME: "Stealth model", "AI archetypes".
 - VERIFY: "Autopilot rules (anti-cheat for our own bot)".
 - STYLE: "Detection colors".
+- Kitten follower (P4-011): ARCH "Kitten follower: young Shiro and its bell (P4-011)"; GAME "Chapter 3 systems" (Kitten follower); source `src/actors/cat/kitten.ts`, `kittenSystem.ts`, the held poses in `catGait.ts`, `CatWalker.drive`, `GuardEnv.curios` in `guard.ts`; scenarios `kitten_follow`, `cat_seq_kitten`.
 - Escort and group escort (P2-029, P3-016): ARCH "Escort follower: Kobu follows Haru's trail (P2-029)", "Group escort: four pups follow the squeak (P3-016)"; GAME "Chapter 2 systems" (Pups); source `src/actors/ai/follower.ts`, `escort.ts`, `src/actors/pup/pupLine.ts`, `pupEscort.ts`, `src/world/regions/test_street_pups.ts`; scenarios `escort_den`, `escort_freeze`, `pup_group`; in a mission: ARCH "M16 \"White Vans\" (P3-031)", scenarios `m16_gas_pup`, `m16_all_lost`.
 - Steel balls (P3-009): `src/world/balls/balls.ts`, `ballSet.ts` (ARCH "Steel balls and ball boxes (P3-009)"); scenario `ball_lab`.
 - Hazard volumes (P3-007: gas clouds, heat zones, smoke cover): ARCH "Hazard volumes: gas clouds, heat zones, smoke cover (P3-007)"; GAME "Chapter 2 systems"; TECH "GPU ms per feature, per preset" (Hazard volumes row); source `src/systems/hazards.ts`, `src/world/hazards/hazardSystem.ts`, `hazardView.ts`; scenario `hazard_lab`; tool `harness/bin/hazardcheck.mjs`.

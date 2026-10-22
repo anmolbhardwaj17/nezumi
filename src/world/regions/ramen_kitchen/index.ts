@@ -64,6 +64,8 @@ import {
   SACKS,
   SCATTER_AVOID,
   SHELF,
+  STEP_BOARD,
+  KITTEN_BASKET,
   WINDOW,
 } from './layout';
 
@@ -422,12 +424,17 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     at('glue_trap', 1.2, 0, -1.2, 1.6);
     at('glue_trap', -0.15, 0, 1.2, 0.2);
   } else {
-    at('kit_kitten_basket', 1.4, 0, 1.68, 0.5);
+    at('kit_kitten_basket', KITTEN_BASKET.x, 0, KITTEN_BASKET.z, 0.5);
+    // P4-011: the cook's low step in front of the sink (the kitten hops onto it).
+    at('kit_step_board', STEP_BOARD.x, 0, STEP_BOARD.z, 0);
   }
   at('stool_round', VX + 0.3, 0, 0.55, 0.4);
   at('bottle_beer', VX + 0.48, 0, NOREN.z0 + 0.18, 0);
   // Clutter: seeded scatter of the kitchen theme over the free floor.
-  const clutter = scatter({ seed: past ? 'kitchen_past' : 'kitchen_present', area: { min: [KITCHEN.x0 + 0.08, KITCHEN.z0 + 0.08], max: [KITCHEN.x1 - 0.08, KITCHEN.z1 - 0.08] }, theme: 'kitchen', density: past ? 2.4 : 4.4, avoid: SCATTER_AVOID, avoidMargin: 0.06 });
+  const scattered = scatter({ seed: past ? 'kitchen_past' : 'kitchen_present', area: { min: [KITCHEN.x0 + 0.08, KITCHEN.z0 + 0.08], max: [KITCHEN.x1 - 0.08, KITCHEN.z1 - 0.08] }, theme: 'kitchen', density: past ? 2.4 : 4.4, avoid: SCATTER_AVOID, avoidMargin: 0.06 });
+  // P4-011: nothing under the past's step board (the present's scatter is untouched).
+  const onBoard = (c: { pos: readonly number[] }): boolean => Math.abs((c.pos[0] ?? 0) - STEP_BOARD.x) < STEP_BOARD.w / 2 + 0.06 && Math.abs((c.pos[2] ?? 0) - STEP_BOARD.z) < STEP_BOARD.d / 2 + 0.06;
+  const clutter = past ? scattered.filter((c) => !onBoard(c)) : scattered;
   const split = splitScatter(clutter);
   // P2B-029: the caps, butts, receipts and bands react to the rat (their own instanced set, out of the batch), plus two hand
   // placed clusters on the open tile north of the drain (dropped change and receipts the rat walks through on its way out).

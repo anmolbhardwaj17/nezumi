@@ -40,6 +40,9 @@ export const WAKE_GAIN: Record<NoiseKind, number> = {
   scuffle: 0.25,
   // P4-015: a bather's shout (4 m) wakes the sleepers round him.
   shout: 1.2,
+  // P4-011: the kitten's bell and mew.
+  bell: 0.3,
+  mew: 0.7,
 };
 
 /** 0 when the listener is outside the noise radius, 1 on top of the source. */

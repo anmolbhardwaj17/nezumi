@@ -4,7 +4,7 @@ import type { MissionResults } from '../missions/runtime/results';
 export type Vec3Tuple = [number, number, number];
 
 /** What made a noise. The AI (P2) picks reactions by kind. */
-export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough' | 'scuffle' | 'shout';
+export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough' | 'scuffle' | 'shout' | 'bell' | 'mew';
 
 /** Typed event bus. Add new event names to GameEvents; payload types are checked at emit and on. */
 export interface GameEvents {
@@ -224,6 +224,13 @@ export interface GameEvents {
   'crowd:kick': { id: string; pos: Vec3Tuple; at: Vec3Tuple; dir: [number, number]; dist: number };
   'crowd:shriek': { id: string; pos: Vec3Tuple; at: Vec3Tuple; meter: number };
   'ai:work': { id: string; kind: 'bait' | 'lamp' | 'spray' | 'sweep'; phase: 'start' | 'place' | 'puff' | 'end'; pos: Vec3Tuple; at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number };
+  /** P4-011: a guard saw a curious target (the kitten, `GuardEnv.curios`) and walks over to look at it from `spot`. */
+  'ai:curious': { id: string; target: string; at: Vec3Tuple; spot: Vec3Tuple };
+  /**
+   * P4-011: young Shiro, the kitten follower (`actors/cat/kittenSystem.ts`): its state changed (follow, sit, left, hide,
+   * bolt, basket, out, sleep) and why.
+   */
+  'kitten:state': { id: string; from: string; to: string; reason?: string; pos: Vec3Tuple };
   'ai:sweep': { id: string; phase: 'called' | 'sweep' | 'done' | 'abort'; pos: Vec3Tuple; at?: Vec3Tuple; how?: 'heard' | 'seen' };
   /**
    * P3-009: steel balls (`world/balls`): a ball box spilled (`spill`: `count` balls from `pos`, poured toward `dir`, `how` it

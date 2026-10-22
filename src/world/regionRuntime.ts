@@ -41,6 +41,7 @@ import { CrowdSystem, type CrowdSpec } from '../actors/crowd/crowd';
 import { TailTracker, type TailInfo } from '../actors/ai/tailTracker';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
+import { KittenSystem, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
 import { RivalSystem } from '../actors/dobu/rivals';
 import type { RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
@@ -262,6 +263,8 @@ export class RegionRuntime {
   private escort: EscortSystem | null = null;
   /** P3-016: the group escort (four pups in a line on the player's trail), or null. */
   private pups: PupEscortSystem | null = null;
+  /** P4-011: young Shiro following young Tetsu (`actors/cat/kittenSystem.ts`), or null. */
+  private kitten: KittenSystem | null = null;
   /** P3-014: the Dobu-kai rival rats of this region (made on the first spawn), or null. */
   private rivals: RivalSystem | null = null;
   /** P2-115: the floor noise ring and the rat's body screen box (both exist while a player does). */
@@ -1141,6 +1144,8 @@ export class RegionRuntime {
       if (this.player && !this.player.snapshot().knockedOut && stepHealth(this.health, dt)) this.game.bus.emit('player:heal', { pips: this.health.pips, max: this.health.max });
       this.escort?.step(dt);
       this.pups?.step(dt);
+      // P4-011: the kitten follows Tetsu's trail after his step.
+      this.kitten?.step(dt);
       // P3-014: the rivals step after Haru (they read where he is now and bite through the damage bus).
       this.rivals?.step(dt);
       // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
@@ -1292,6 +1297,8 @@ export class RegionRuntime {
         addLight: (src) => this.addLight(src),
         escort: () => this.escort?.view() ?? null,
         escorts: () => this.pups?.views() ?? [],
+        // P4-011: the kitten is only looked at (a human walks over to it), never chased.
+        curios: () => this.kitten?.views() ?? [],
         // P3-012: the exterminator's sprayer (a puff over a bait box, or at a rat he sees).
         spawnGas: (spec) => this.spawnGas(spec),
       },
@@ -1682,6 +1689,37 @@ export class RegionRuntime {
     return this.pups?.info() ?? null;
   }
 
+  /**
+   * P4-011 hook: young Shiro, the kitten that follows the player (young Tetsu) on his trail, replacing any earlier one.
+   * Returns the remover (a no-op once the region changed). Needs a player and a physics world.
+   */
+  spawnKitten(spec: KittenSpec): () => void {
+    const physics = this.physics;
+    const built = this.built;
+    const scene = built?.root.parent ?? null;
+    if (!physics || !built || !scene || !this.player) return () => undefined;
+    this.kitten?.dispose();
+    const sys = new KittenSystem(spec, {
+      bus: this.game.bus,
+      physics,
+      scene,
+      leader: () => this.leaderFrame(),
+      sampleLight: (pos) => this.sampleLight(pos),
+      route: (from, to) => this.nav?.findPath(from, to) ?? null,
+    });
+    this.kitten = sys;
+    return () => {
+      if (this.kitten !== sys) return;
+      sys.dispose();
+      this.kitten = null;
+    };
+  }
+
+  /** P4-011: read only snapshot of the kitten, or null. */
+  kittenInfo(): KittenInfo | null {
+    return this.kitten?.info() ?? null;
+  }
+
   /** P2-029: the player's step as the escort records it (the trail's leader frame), or null without a player. */
   private leaderFrame(): LeaderFrame<EscortPayload> | null {
     const p = this.player;
@@ -1708,6 +1746,7 @@ export class RegionRuntime {
     if (this.cats) for (const w of this.cats.walkers) out.push(w.occluder);
     if (this.crowd) for (const w of this.crowd.walkers) out.push(w.occluder);
     this.pups?.occluders(out);
+    this.kitten?.occluders(out);
     this.rivals?.occluders(out);
     return out;
   }
@@ -2192,6 +2231,8 @@ export class RegionRuntime {
     this.escort = null;
     this.pups?.dispose();
     this.pups = null;
+    this.kitten?.dispose();
+    this.kitten = null;
     this.rivals?.dispose();
     this.rivals = null;
     this.nav = null;
@@ -2269,6 +2310,7 @@ export class RegionRuntime {
       lap?.('rat');
       this.escort?.sync(alpha, animDt);
       this.pups?.sync(alpha, animDt);
+      this.kitten?.sync(alpha);
       this.rivals?.sync(alpha, animDt);
       const now = performance.now();
       const frameDt = this.lastPoseWall < 0 ? 1 / 60 : Math.min(0.1, (now - this.lastPoseWall) / 1000);
@@ -2571,8 +2613,11 @@ export class RegionRuntime {
 
   private playerForecast: (() => string | null) | null = null;
 
+  /** P4-011: a debug override of the player's rat (`region('playAs')`), staging only. */
+  private debugPlayAs: RatVariantId | null = null;
+
   private playerVariant(): RatVariantId {
-    const id = this.playerForecast?.() ?? null;
+    const id = this.debugPlayAs ?? this.playerForecast?.() ?? null;
     return id && isRatVariantId(id) ? id : 'haru';
   }
 
@@ -3062,6 +3107,12 @@ export class RegionRuntime {
       if (r !== undefined) return r;
     }
     const a = (args ?? {}) as Record<string, unknown>;
+    // P4-011 staging: the rat the player is at the next load outside a mission (`young_tetsu` for the flashback rooms; null
+    // back to the forecast). Read: `{}` returns the override.
+    if (cmd === 'playAs') {
+      if ('variant' in a) this.debugPlayAs = typeof a['variant'] === 'string' && isRatVariantId(a['variant']) ? a['variant'] : null;
+      return this.debugPlayAs;
+    }
     if (cmd === 'memory') return a['owners'] === true ? { ...this.memory(), programOwners: this.programOwners() } : this.memory();
     // Read only, for the autopilot and the AI scenarios: every guard (or the one named `id`) with state, meter, position, gaze and cone.
     if (cmd === 'aiCones') {
@@ -3260,6 +3311,43 @@ export class RegionRuntime {
         return { found: p.found, squeeze: p.squeeze, mouth: p.mouth, points: p.points.length };
       }
       return this.rivalInfo();
+    }
+    // P4-011 staging (never whitelisted for the autopilot): young Shiro. No op reads the info. `spawn {at?, yaw?, basket?,
+    // entry?, asleep?}` (at: 0.5 m behind the rat; basket and entry: the region's `kitten_basket`, `kitten_entry` anchors); `place {at, yaw}`;
+    // `seen {by}` (a bolt without a human); `sleep {at?, yaw?, side?}` (curled against the rat's right flank by default); `wake`;
+    // `hold {on}` (holds the pose for stills); `remove`.
+    if (cmd === 'kitten') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      const snap = this.player?.snapshot();
+      const v3 = (x: unknown): Vec3Tuple | null => (Array.isArray(x) && x.length === 3 ? [Number(x[0]), Number(x[1]), Number(x[2])] : null);
+      if (op === 'spawn') {
+        if (!snap) return null;
+        const at = v3(a['at']) ?? ([snap.pos[0] - Math.sin(snap.yaw) * 0.5, snap.pos[1], snap.pos[2] - Math.cos(snap.yaw) * 0.5] as Vec3Tuple);
+        const basket = v3(a['basket']) ?? this.anchorPose('kitten_basket')?.pos ?? at;
+        const entry = v3(a['entry']) ?? this.anchorPose('kitten_entry')?.pos ?? null;
+        this.spawnKitten({ at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : snap.yaw, basket, ...(entry ? { entry } : {}), ...(a['asleep'] === true ? { asleep: true } : {}) });
+        return this.kittenInfo();
+      }
+      const k = this.kitten;
+      if (!k) return null;
+      if (op === 'place') {
+        const at = v3(a['at']);
+        if (at) k.place(at, typeof a['yaw'] === 'number' ? a['yaw'] : k.walker.yaw);
+      } else if (op === 'seen') k.seen(typeof a['by'] === 'string' ? a['by'] : 'debug');
+      else if (op === 'sleep') {
+        // Against the rat: beside his right flank, facing the way he faces, so its curl (toward its left) wraps toward him.
+        const s0 = snap;
+        const side = typeof a['side'] === 'number' ? a['side'] : 0.12;
+        const at = v3(a['at']) ?? (s0 ? ([s0.pos[0] - Math.cos(s0.yaw) * side, s0.pos[1], s0.pos[2] + Math.sin(s0.yaw) * side] as Vec3Tuple) : k.walker.pos);
+        k.sleep(at, typeof a['yaw'] === 'number' ? a['yaw'] : (s0?.yaw ?? k.walker.yaw));
+      } else if (op === 'wake') k.wake();
+      else if (op === 'hold') k.walker.frozen = a['on'] !== false;
+      else if (op === 'remove') {
+        k.dispose();
+        this.kitten = null;
+        return null;
+      }
+      return this.kittenInfo();
     }
     if (cmd === 'pupLine') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';

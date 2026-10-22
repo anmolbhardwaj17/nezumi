@@ -118,6 +118,9 @@ export const NOISE_METER_GAIN: Record<NoiseKind, number> = {
   scuffle: 0.2,
   // P4-015: a woken bather's shout (4 m, a human source: guards never hear it as a noise; the bather calls the attendant himself).
   shout: 0.5,
+  // P4-011: the kitten's bell (0.6 m x the surface) is about a step; its mew (1.5 m) about a squeak.
+  bell: 0.25,
+  mew: 0.5,
 };
 
 /** Meter gain for a heard stimulus (0 when not heard). A heard lure is worth at least a "suspicious to investigating" step. */

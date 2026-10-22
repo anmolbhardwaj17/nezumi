@@ -64,6 +64,10 @@ export const MOP_BUCKET = { x: -2.1, z: 1.62 } as const;
 export const DRAIN = { x: -1.2, z: 0.85, size: 0.3 } as const;
 export const CLOG = { x: 0.95, z: 1.78 } as const;
 export const DOOR_MAT = { x0: -0.45, x1: 0.65, z0: 1.4, z1: 1.95 } as const;
+/** P4-011 (past only): the cook's low wooden step in front of the sink (0.5 x 0.3 m, 0.15 m tall: the kitten's hop). */
+export const STEP_BOARD = { x: -1.9, z: -1.2, w: 0.5, d: 0.3, h: 0.15 } as const;
+/** P4-011 (past only): the kitten basket by the back door (its feet on the blanket) and the floor spot it jumps in from. */
+export const KITTEN_BASKET = { x: 1.4, z: 1.68, feetY: 0.1, entryZ: 1.36 } as const;
 /**
  * M07 (P2-030): Kobu's glue trap (library `glue_trap`, long axis along x) behind the island from the range, 13 cm south of
  * it (north of the cloth door mat: gnawing from the mat would be quiet, the footing sets the gnaw noise), and the cage trap the mission sets over the floor drain (library `cage_trap`, long axis along x,
@@ -210,6 +214,12 @@ export const KITCHEN_ANCHORS: Record<string, Anchor> = {
   m10_salt: A(M10_SALT.x, SHELF.lowTop, M10_SALT.z, Math.PI),
   m10_stool_west: A(M10_STOOL.x - 0.38, 0, M10_STOOL.z, HALF_PI),
   m10_shade: A(-1.15, 0, -1.15, HALF_PI),
+  // P4-011 helpers (the past): young Shiro's basket (its feet on the blanket) and the floor spot north of it it jumps in from;
+  // the kitten_follow lead's start in front of the fridge facing west, and where the old cook stands to see the kitten.
+  kitten_basket: A(KITTEN_BASKET.x, KITTEN_BASKET.feetY, KITTEN_BASKET.z, Math.PI),
+  kitten_entry: A(KITTEN_BASKET.x, 0, KITTEN_BASKET.entryZ, Math.PI),
+  kit_start: A(1.7, 0, -1.0, -HALF_PI),
+  kit_cook_look: A(-1.4, 0, 0.45, Math.PI * 0.75),
 };
 
 /** The power strip cord (radius 1 cm, its middle 1.8 cm off the counter front): a pole (P2-062) climbed on the room side, topping out on counter A. */

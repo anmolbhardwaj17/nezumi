@@ -127,11 +127,28 @@ export interface GuardEnv {
    */
   escorts?(): readonly EscortTarget[];
   /**
+   * P4-011: things he only walks over to look at when he sees them (young Shiro, the kitten): seen like the rat with their
+   * own light, but they never fill his meter. Seeing one for `CURIOUS.notice` (sight rate times seconds) sends a calm or
+   * wary guard on a look chore to it (`ai:curious`); a chase or a search is not interrupted.
+   */
+  curios?(): readonly EscortTarget[];
+  /**
    * P3-012: a gas cloud from his sprayer (the exterminator's puff over a bait box or at a rat he sees; `RegionRuntime.spawnGas`).
    * Returns the cloud's id, or null when the region has no hazards. None: he sprays nothing.
    */
   spawnGas?(spec: GasCloudSpec): string | null;
 }
+
+/** P4-011: a curious sight (`GuardEnv.curios`): how much seeing counts, where he stands to look and for how long. */
+export const CURIOUS = {
+  /** Sight rate (per s) times seconds in sight before he goes to look. */
+  notice: 0.2,
+  /** He stops this far (m) short of it, facing it, and looks for `seconds`. */
+  standOff: 0.55,
+  seconds: 3,
+  /** The same target again only after this long (s). */
+  again: 8,
+} as const;
 
 /** P2-029 / P3-016: an escort as a guard's eyes see it (`EscortView`). */
 export type EscortTarget = PlayerView & { id: string; light: number; taken?: boolean };
@@ -322,6 +339,9 @@ export class Guard {
   private focusEscort: string | null = null;
   /** P2-030: guard age (s) when he last saw the escort clearly (`ESCORT_SEEN.rate`). */
   private escortClearAt = -Infinity;
+  /** P4-011: how much he has seen of each curious target, and when he last went to look at it (guard age). */
+  private readonly curioSeen = new Map<string, number>();
+  private readonly curioAt = new Map<string, number>();
   private mode: Locomotion = 'idle';
   private turn = 0;
   readonly attack = new Attack();
@@ -579,6 +599,47 @@ export class Guard {
     this.serial = -1;
     this.arrived = false;
     return how;
+  }
+
+  /**
+   * P4-011: the curious targets (`GuardEnv.curios`, the kitten): each one in sight adds its sight rate x dt; past
+   * `CURIOUS.notice` a calm, suspicious or investigating guard walks over to look at it (a look chore: he stops
+   * `CURIOUS.standOff` m short, faces it and looks `CURIOUS.seconds`) and emits `ai:curious`. Out of sight the count
+   * runs down. Nothing here touches his meter.
+   */
+  private stepCurios(dt: number, env: GuardEnv): void {
+    const list = env.curios?.() ?? [];
+    if (list.length === 0) return;
+    const st = this.brain.state;
+    const free = !this.caught && !this.acting && !this.bike && (st === 'idle' || st === 'patrol' || st === 'suspicious' || st === 'investigate' || st === 'return');
+    const cmd = this.brain.command;
+    for (const t of list) {
+      const per = perceive(
+        { archetype: this.actor.model.variant.archetype, pos: this.pos, yaw: this.gaze(), bodyYaw: this.yaw, tuning: this.senses(), searchAt: cmd.searchAt, band: this.band(), beam: this.beamNow() },
+        { pos: t.pos, movement: t.movement, hidden: t.hidden, scale: t.scale },
+        { light: t.light, occluded: env.occluded, ...(env.smoke ? { smoke: env.smoke } : {}) },
+      );
+      const seen = sighted(per) && per.rate >= NOTICE_FLOOR;
+      const n = Math.max(0, (this.curioSeen.get(t.id) ?? 0) + (seen ? per.rate * dt : -0.1 * dt));
+      this.curioSeen.set(t.id, n);
+      if (!free || n < CURIOUS.notice || this.age - (this.curioAt.get(t.id) ?? -Infinity) < CURIOUS.again) continue;
+      const d = hypot2(this.pos, t.pos);
+      const k = d > 1e-3 ? Math.max(0, d - CURIOUS.standOff) / d : 0;
+      const spot: Vec3Tuple = [this.pos[0] + (t.pos[0] - this.pos[0]) * k, this.pos[1], this.pos[2] + (t.pos[2] - this.pos[2]) * k];
+      const tr = this.brain.beginChore(
+        { spot, at: [t.pos[0], t.pos[1], t.pos[2]], face: bearing(spot, t.pos), seconds: CURIOUS.seconds, look: true },
+        { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor },
+      );
+      if (!tr) continue;
+      this.curioAt.set(t.id, this.age);
+      this.curioSeen.set(t.id, 0);
+      this.bus.emit('ai:state', { id: this.spec.id, from: tr.from, to: tr.to, reason: tr.reason, archetype: this.barkArch });
+      this.bus.emit('ai:curious', { id: this.spec.id, target: t.id, at: [t.pos[0], t.pos[1], t.pos[2]], spot });
+      // He has not arrived anywhere yet: `arrived` still describes the old goal.
+      this.serial = -1;
+      this.arrived = false;
+      break;
+    }
   }
 
   /** P3-009: on the spill chore (walking to it or sweeping), and sweeping now. */
@@ -1070,6 +1131,8 @@ export class Guard {
       }
     }
     this.meter.update(dt, sight);
+    // P4-011: the kitten: seen, never in the meter; seen long enough, he goes over to look at it.
+    this.stepCurios(dt, env);
     // A guard standing on the spot he searches finds a rat that is right there, hidden or only keeping still in the dark.
     if (pv && cmd.searchAt && this.foundBySearch(cmd.searchAt, pv, env)) {
       this.meter.stimulate(1, [pv.pos[0], pv.pos[1], pv.pos[2]]);
