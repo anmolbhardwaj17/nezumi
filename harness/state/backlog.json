@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T02:58:48.433Z",
+  "updated": "2026-10-22T04:08:09.981Z",
   "phases": [
     {
       "id": "P0",
@@ -10018,13 +10018,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-002 handoff: CH3 den dialogues are den_after_<mission> (CH3_den_M22 and so on) and mix speakers; denHubLogic.ts has one who per dialogue, so extend the table or split. Old den events dropped (list in CH3.json _dropped). M23 briefing title is The Offering Table, never show Shiro as a title before M27."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 170
+      "order": 170,
+      "started": "2026-10-22T04:08:09.980Z"
     },
     {
       "id": "P4-018",
@@ -10275,7 +10276,8 @@
       "attempts": 0,
       "notes": [
         "P4-012 verifier: in the sepia past storm look the flood water is barely readable (rat pale, level change invisible). The den past storm variant must give the flood water a visible surface and a light rim, and restage den_flood_rise there with the rat entering the water.",
-        "P4-010: other past-era views (the dark east room) are murky because the flashback has no fill or rim light; add one."
+        "P4-010: other past-era views (the dark east room) are murky because the flashback has no fill or rim light; add one.",
+        "P4-011: keep kit_step_board, kitten_basket and kitten_entry anchors in the flashback kitchen; the kitchen 'wood' reads very dark in the past look."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 260
@@ -10384,7 +10386,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-001 handoff: M24_broth.json shot coords are first guesses near the den stove anchor, tune them; no broth prop in CAST_PROPS. Emit the event names in each dialogue file's _events map. Map speaker white_cat to label 'White cat' and Shiro's portrait (M23 onward until M27)."
+        "P4-001 handoff: M24_broth.json shot coords are first guesses near the den stove anchor, tune them; no broth prop in CAST_PROPS. Emit the event names in each dialogue file's _events map. Map speaker white_cat to label 'White cat' and Shiro's portrait (M23 onward until M27).",
+        "P4-011 handoff: add MissionScriptHost.spawnKitten (the kitten brain is in src/actors/cat/kitten.ts and kittenSystem.ts, region('kitten')); kitten top speed equals Tetsu's walk, so it closes up only when he slows."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 290
