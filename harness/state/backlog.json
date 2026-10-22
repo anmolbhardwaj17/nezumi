@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T09:01:34.377Z",
+  "updated": "2026-10-22T09:01:40.620Z",
   "phases": [
     {
       "id": "P0",
@@ -10107,15 +10107,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-008 handoff: catNav surfaces are axis-aligned rectangles only; rotated roofs need rotated rects or a helper.",
         "P4-018 handoff: part 2 needs a crossing over the second gap, the real billboard (blank white placeholder on the skyline now), neon sign, Mori window; catNav rectangles for Shiro (roofs are axis-aligned boxes); one PartBuilder per floor height (it darkens near local y 0).",
         "P4-018 verifier: the back_alley.roof_ladder link is a plain walk-on with no playable climb or connector; add a ladder climb or a P2-076 connector in part 2."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 190
+      "order": 190,
+      "started": "2026-10-22T09:01:40.620Z"
     },
     {
       "id": "P4-020",
