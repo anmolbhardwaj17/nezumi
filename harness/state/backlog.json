@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T21:33:30.740Z",
+  "updated": "2026-10-22T21:48:58.412Z",
   "phases": [
     {
       "id": "P0",
@@ -1263,7 +1263,8 @@
         "P4-016 polish: leather vest ends at a hard straight edge on the haunch; eye patch hard to see straight on.",
         "P4-020 polish: crow dive shadow is a thin ring plus cross, a softer filled core would read better; pigeons are only in the ambience, no creature; parapet concrete a little coarse; dark navy tank underside; flat speckled wall behind the AC unit; rt_look_dusk_canyon has no rat in frame.",
         "P4-021 polish: tank underside and legs near black at night (rt_look_rain_tank 0.097); flat dark window panel with lamp glow bleeding over it (rt_look_rain_coping); fog skyline flat blue blocks; FRP tank pale under the sodium lamp.",
-        "P4-025 polish: one ball-like steam blob in the hall; the island wall's three windows differ (one flat grey); locker 12 interior very dark; the HUD gem says HIDDEN in the lit entrance (0.226); bath hall reflections off (no SSR or cards on the always-wet floor)."
+        "P4-025 polish: one ball-like steam blob in the hall; the island wall's three windows differ (one flat grey); locker 12 interior very dark; the HUD gem says HIDDEN in the lit entrance (0.226); bath hall reflections off (no SSR or cards on the always-wet floor).",
+        "P4-044 polish: upper arm has a squared top and a crease at the shoulder in forward leans (no clavicle bone); bather towel strip stiff; broom hands and sleeves loose in sweep poses; human_seated should write seated_sheet.png itself (seatsheet.mjs by hand now)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -10925,11 +10926,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T19:51:13.940Z",
-      "started": "2026-10-22T20:41:11.971Z"
+      "started": "2026-10-22T20:41:11.971Z",
+      "done": "2026-10-22T21:48:58.342Z",
+      "summary": "Root cause: torsoChain and neckChain in src/actors/human/skeleton.ts were listed bottom up since P2-010, so the upper torso skin followed the pelvis while arms and head leaned with the chest: a hump on every seated human. Fixed the order, torso cloth and towels bind the torso chain, right shoulder towel no longer under the skin, seat values scaled to the rig, gentler DOZE. Verifier PASS on 1fc0dba0: bather back, 3/4, side and rat-height shots smooth with hips on the bench and feet on the floor; seated sheet of 6 sitters clean; seatedPose.test bounds the bend (nape drop under 3 cm, was 6.6); 16 human scenarios ok, bend poses (peer, reach, kneel, sweep, walk) checked; quick ok, 3241 tests.",
+      "commit": "bf268d9f"
     },
     {
       "id": "P4-045",
