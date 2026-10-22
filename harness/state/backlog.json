@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T08:44:38.167Z",
+  "updated": "2026-10-22T08:59:16.369Z",
   "phases": [
     {
       "id": "P0",
@@ -10071,7 +10071,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P2-064 handoff: add 'slide' to the autopilot READ_REGION list. Place spoons with spoonLauncherAt (colliders plus launchers), never draw them in the region.",
@@ -10079,7 +10079,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 180,
-      "started": "2026-10-22T07:42:59.038Z"
+      "started": "2026-10-22T07:42:59.038Z",
+      "done": "2026-10-22T08:59:16.245Z",
+      "summary": "Rooftops west block (x 0 to 20): tar roofs, kawara slopes, parapets, FRP tank with a bottle cap, AC fans, parapet pipes, laundry roof with a low canopy for crow cover, eave gutters (slide), spoon launcher onto the tank stand, cable bridges over 2.1 m gaps with a gust zone, Karasu's nest, antenna, ladder_top walk-on link to back_alley, falls over 6 m knock out, east anchors as stubs, day clear and night fog placeholder light. Verifier PASS on e4aa0187: route A quiet 62 s and route B fast 58 s input-only, reach rule and gap unit tests, 8 day and 3 night views read, travel and fall restart, leak exact, perf 60 fps 134 calls 173k tris; M16, M20 ok; quick ok, 3141 tests.",
+      "commit": "d95d55e1"
     },
     {
       "id": "P4-019",
@@ -10108,7 +10111,8 @@
       "attempts": 0,
       "notes": [
         "P4-008 handoff: catNav surfaces are axis-aligned rectangles only; rotated roofs need rotated rects or a helper.",
-        "P4-018 handoff: part 2 needs a crossing over the second gap, the real billboard (blank white placeholder on the skyline now), neon sign, Mori window; catNav rectangles for Shiro (roofs are axis-aligned boxes); one PartBuilder per floor height (it darkens near local y 0)."
+        "P4-018 handoff: part 2 needs a crossing over the second gap, the real billboard (blank white placeholder on the skyline now), neon sign, Mori window; catNav rectangles for Shiro (roofs are axis-aligned boxes); one PartBuilder per floor height (it darkens near local y 0).",
+        "P4-018 verifier: the back_alley.roof_ladder link is a plain walk-on with no playable climb or connector; add a ladder climb or a P2-076 connector in part 2."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 190
@@ -10136,7 +10140,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-018: day haze washes distant blocks flat pale grey (day fog not per region); oily concrete on parapets reads coarse; Karasu's ground shadow is a dark blob beside the dish; wind on the sheets."
+        "P4-018: day haze washes distant blocks flat pale grey (day fog not per region); oily concrete on parapets reads coarse; Karasu's ground shadow is a dark blob beside the dish; wind on the sheets.",
+        "P4-018 verifier polish: flat grey distant blocks, coarse parapet concrete, flat white featureless FRP tank, Karasu blob shadow, blank billboard, ladder_top view should frame the alley ladder rails."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 200
