@@ -3454,6 +3454,17 @@
       "kind": "icon",
       "quality": 85,
       "ingestedAt": "2026-10-21T17:13:26.138Z"
+    },
+    "keyart_flashback": {
+      "path": "assets/keyart/keyart_flashback.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "keyart",
+      "quality": 94,
+      "bytes": 1080696,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-22T11:16:47.541Z"
     }
   },
   "audio": {},
