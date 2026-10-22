@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T19:38:41.825Z",
+  "updated": "2026-10-22T19:51:13.940Z",
   "phases": [
     {
       "id": "P0",
@@ -10905,6 +10905,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-22T18:32:33.389Z"
+    },
+    {
+      "id": "P4-044",
+      "phase": "P4",
+      "title": "Seated human pose: hump bulge on the upper back (sento dozing bather)",
+      "desc": "Anmol 2026-10-23 on sento_view_changing_room.png: the bather dozing on the changing room bench (HumanSpawn.sleep sitting pose) shows a big bulge on the upper back, the spine and shoulders bend into a hump, and thin white stray bits sit on the back. Fix the seated or slumped sleep pose (spine and shoulder bend limits, skin weights) for every human archetype that can sit or doze, so the back reads as a natural slouch. Check the bather also sits on the bench (hips on the seat, legs in front, feet on the floor), not behind it.",
+      "accept": [
+        "Shots of the seated dozing bather from the back, side and three quarter, and at rat height as in sento_view_changing_room, show a smooth slouched back with no hump or stray geometry, hips on the seat and feet on the floor (Read them); the same check for every other archetype that uses the sitting or sleeping pose (one sheet); a unit test bounds the spine and shoulder bend in that pose; human scenarios and sento_views pass; verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T19:51:13.940Z"
     }
   ]
 }
