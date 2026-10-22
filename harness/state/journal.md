@@ -1241,3 +1241,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-22 17:14 [P4-043] done: Stem piece budget now timed on process.threadCpuUsage (main thread only), least of 3, with a calibrated careful re-measure before failing; budget 0.07 cu. Builder: 10x slower render fails 3 of 3 (0.21 cu), 5 npm test runs green under a parallel vitest load (load 47 to 241). Self-check: freshreport FRESH (quick OK), test-only diff. The P4-040 verifier's one test FAIL was this builder's pkill of its vitest, not a flake.
 - 2026-10-22 17:14 [P4-020] start (attempt 1): Rooftops look and sound pass: day clear and dusk clear
 - 2026-10-22 18:53 [P4-016] start (attempt 1): Chapter 3 cosmetic makers: eye patch, leather vest, mini haori
+- 2026-10-22 19:30 [P7-105] added: Skin the older cloth cosmetics (Tetsu's haori, Miso's apron, knit scarf)
+- 2026-10-22 19:30 [P4-022] start (attempt 1): Region inari_shrine: torii tunnel, gravel, offering table, eaves link to the rooftops

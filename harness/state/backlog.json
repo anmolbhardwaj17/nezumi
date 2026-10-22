@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T13:23:45.593Z",
+  "updated": "2026-10-22T14:00:27.113Z",
   "phases": [
     {
       "id": "P0",
@@ -10203,13 +10203,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-014 handoff: place the shrine priest (sweep work on gravel, gravel noise already x1.8)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 220
+      "order": 220,
+      "started": "2026-10-22T14:00:27.113Z"
     },
     {
       "id": "P4-023",
@@ -10840,6 +10841,23 @@
       "done": "2026-10-22T11:44:52.592Z",
       "summary": "Stem piece budget now timed on process.threadCpuUsage (main thread only), least of 3, with a calibrated careful re-measure before failing; budget 0.07 cu. Builder: 10x slower render fails 3 of 3 (0.21 cu), 5 npm test runs green under a parallel vitest load (load 47 to 241). Self-check: freshreport FRESH (quick OK), test-only diff. The P4-040 verifier's one test FAIL was this builder's pkill of its vitest, not a flake.",
       "commit": "b0a301ea"
+    },
+    {
+      "id": "P7-105",
+      "phase": "P7",
+      "title": "Skin the older cloth cosmetics (Tetsu's haori, Miso's apron, knit scarf)",
+      "desc": "P4-016 added Cosmetic.skin (cloth skinned to the rat skeleton). Tetsu's haori, Miso's apron and the knit scarf are still rigid on the hips and sink into the body in walk and run. Set skin:true and adjust as needed. Also update next_phase_notes.md: the P4 cosmetic makers are done.",
+      "accept": [
+        "Clearance tests over idle, walk, run and sneak poses show each piece within about 1 mm of its height over the fur; rat_sockets shots of each in a walk pose (Read them); npm test and verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T14:00:22.823Z"
     }
   ]
 }
