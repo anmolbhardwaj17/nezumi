@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T00:13:51.924Z",
+  "updated": "2026-10-22T01:24:22.598Z",
   "phases": [
     {
       "id": "P0",
@@ -9909,11 +9909,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 140
+      "order": 140,
+      "started": "2026-10-22T01:24:22.598Z"
     },
     {
       "id": "P4-014",
@@ -10468,7 +10469,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-012 handoff: M28 uses water:rise on its timer and spawns carryable pups (makePupCarry); nest pups end under the risen water, stage them; check for a first-flood shader hitch; the flood in sepia reads mostly by the wall line."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 320
     },
