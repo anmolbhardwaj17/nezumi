@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T05:49:10.093Z",
+  "updated": "2026-10-22T06:08:38.443Z",
   "phases": [
     {
       "id": "P0",
@@ -4152,7 +4152,8 @@
         "GATE P3 polish: on region switch, shot catches the loading card mid-fade with the objective panel over the NEZUMI logo (M17_03, M20_08 objective_complete). Hide the HUD objective panel until the loading card has faded.",
         "P4-013: hud(false) does not hide the floor noise ring in stills (hud.ts clears then redraws it in the same update).",
         "P4-017 polish: the Chapter 3 pantry list scrolls (10 goods, about 5.5 rows) with no scroll hint, top row half cut under Miso's quote, heading scrolls away; add a more arrow and pin the heading.",
-        "P4-007 polish: key bindings page scrolls and Reset to defaults is cut at 1280x720; add a rat toss clip (head flick); faint arc preview for long low aims; CH3 sneeze barks (fallback Hakushon!)."
+        "P4-007 polish: key bindings page scrolls and Reset to defaults is cut at 1280x720; add a rat toss clip (head flick); faint arc preview for long low aims; CH3 sneeze barks (fallback Hakushon!).",
+        "P4-007 verifier: Reset to defaults half cut at 1280x720 on the bindings page (reachable by focus); tighten rows or add a scroll cue."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -9767,7 +9768,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Queued: starts after the P4-014/P4-015 builder reports (one builder per checkout).",
@@ -9775,7 +9776,10 @@
       ],
       "created": "2026-10-21T16:09:39.451Z",
       "order": 80,
-      "started": "2026-10-22T04:37:58.199Z"
+      "started": "2026-10-22T04:37:58.199Z",
+      "done": "2026-10-22T06:08:38.329Z",
+      "summary": "Throw action (T, middle mouse, D-pad up), lob 1 to 4 m with a landing marker, HUD chip, save v7 gadgets.pouch with v6 backfill, workshop pouch, MissionDef.throwable; pepper pellet (2 per job, 0.6 m puff 3 s, humans and cats sneeze and go blind 3 s) and firecracker (1 per job, 2.5 s fuse, 8 m bang ignoring masking, listeners look, sleepers wake). Verifier PASS on 88f26cc1: throwables tests incl. v6 backfill; throw_lab cook blind 3 s at sight rate 0, fuse 2.48 s, cook and officer reach the spot, cat wakes and sneezes, third press empty; marker, chip and workshop shots read; M18, M02, M05, M11 ok; quick ok, 3097 tests.",
+      "commit": "bc5db767"
     },
     {
       "id": "P4-008",
@@ -10674,6 +10678,23 @@
       "notes": [],
       "created": "2026-10-22T04:54:38.506Z",
       "started": "2026-10-22T05:49:10.093Z"
+    },
+    {
+      "id": "P4-039",
+      "phase": "P4",
+      "title": "Pepper-blind guard's detection meter still rises",
+      "desc": "Verifier on P4-007 throw_lab A: while the cook is pepper-blind (sight rate 0) his detection meter still goes 0.178 to 0.229 as the rat walks to 1.09 m, likely proximity or hearing. GAME.md says blind means perception off for 3 s. Decide: hearing may still raise suspicion (record it in decisions.md and the tip text), but proximity or sight must not; make the rule explicit and tested.",
+      "accept": [
+        "Unit test: a peppered guard gains no meter from sight or proximity for 3 s (hearing rule as decided and documented); throw_lab asserts it; stealth missions M02, M11 still pass; verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T06:08:38.398Z"
     }
   ]
 }
