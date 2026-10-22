@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T22:19:33.729Z",
+  "updated": "2026-10-22T22:39:33.651Z",
   "phases": [
     {
       "id": "P0",
@@ -10252,7 +10252,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "P4-022 handoff: bake, grade, ambience, glare still to do; cedars are low-poly cone silhouettes; offering cloth lit too bright by the hall lantern; eaves roof quite dark (needs rim light); priest house shoji panel reads near-black.",
@@ -10260,7 +10260,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 230,
-      "started": "2026-10-22T21:52:04.060Z"
+      "started": "2026-10-22T21:52:04.060Z",
+      "done": "2026-10-22T22:39:33.627Z",
+      "summary": "Shrine night fog look and sound (candle lanterns, festival strings, fog and shafts, damp lacquer, crickets and chime ambience, grades, night bake and probes, moths, clutter, drooping cedars, lit priest house). Attempt 2 fixed the black rectangle: pow() of bake varyings that interpolate a hair below 0 gave NaN on Metal and bloom spread it; src/render/bake.ts now clamps before pow, bake.test guards it, new region('nanPixels') debug command. Verifier PASS on 2241d7d2: lookproof gate clean, 10/10 DPR 2 gate shots nanPixels 0 and no block; gems tunnel 0.057 to 0.121, lit 0.395 to 0.457; 9 shots OK; look_proof all views 108 shots no block; 16 shots over 8 regions nanPixels 0; perf 60 fps 109 calls 398k tris; quick ok, 3249 tests.",
+      "commit": "09488a19"
     },
     {
       "id": "P4-024",
