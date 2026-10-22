@@ -65,6 +65,7 @@ import { buildTestScene, type TestScene } from './world/testScene';
 import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, isChapterStart } from './data/chapters';
 import { REGION_DEFS } from './data/regions';
 import { createChapterCards } from './ui/chapterCard';
+import { FLASHBACK_CARD } from './ui/flashbackCard';
 import { LoadingDirector } from './ui/loading/director';
 import { painted, prefersReducedMotion } from './ui/loading/inkScreen';
 import { createLoadingView } from './ui/loading/loadingScreen';
@@ -383,6 +384,15 @@ async function boot(): Promise<void> {
       stopCutscene: () => cutscenes.stop(),
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
       retryCover: (info, reload) => retryFlow.run(info, reload),
+      // P4-010: a flashback (era past) opens on the "Thirty years ago" card over its first frame; the rat waits under it.
+      flashbackCard: async () => {
+        input.setGameplayMuted(true);
+        try {
+          await chapterCards.showText(FLASHBACK_CARD);
+        } finally {
+          input.setGameplayMuted(cutscenes.playing);
+        }
+      },
     },
     dialogue,
     save,
@@ -395,6 +405,8 @@ async function boot(): Promise<void> {
   regions.setArrivalForecast((id) => missions.arrivalFor(id));
   // P2B-003: a region's pooled carrier lights are shown only for a load whose mission brings a carried light.
   regions.setCarrierForecast((id) => missions.needsCarriedLights(id));
+  // P4-010: the rat the player is at a load: the mission's playAs (young Tetsu in a flashback), else Haru.
+  regions.setPlayerForecast(() => missions.playerRat());
 
   // P2-017: the dish buff in the save works only while a mission runs (it waits in the den, it is used up when the mission
   // is completed): the rat's tuning and the guards' sight follow it after every load, mission event and save change.
@@ -519,6 +531,8 @@ async function boot(): Promise<void> {
     save,
     camera: () => world.camera,
     player: () => regions.playerSnapshot() ?? null,
+    // P4-010: playing as young Tetsu there is no gadget or throw chip (his slots are empty; the save keeps Haru's).
+    loadoutLocked: () => regions.loadoutLocked,
     lightLevel: () => regions.playerLight(),
     // P2-065: cats see in the dark, so while one has the rat in sight the gem says so instead of a plain Hidden.
     catSees: () => regions.catWatching(),

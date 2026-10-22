@@ -88,7 +88,7 @@ export function iconRole(id: string): IconRole {
 export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_haru: 'haru',
   portrait_tetsu: 'tetsu',
-  portrait_young_tetsu: null,
+  portrait_young_tetsu: 'young_tetsu',
   portrait_ginko: 'ginko',
   portrait_gonzo: 'gonzo',
   portrait_kobu: 'kobu',

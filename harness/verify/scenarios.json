@@ -14565,6 +14565,107 @@
     }
    ],
    "_note": "P4-013 leak check with the long street at night: six pedestrians from the load (their skinned bodies, the crowd's instanced contact shadows), the extension's fronts, doorways, lamps and scatter."
+  },
+  {
+   "name": "flashback_present",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 600
+    },
+    {
+     "script": "harness/verify/scripts/flashback_present.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-010 (GAME.md Chapter 3 systems, Young Tetsu): the FLASHBACK debug mission (play_as young_tetsu, den era past) with Haru's loadout on the save. FAILS when the 'Thirty years ago' card (三十年前) does not show at the start, the player is not young_tetsu (debug state), anything is worn or a gadget is in his slot, the HUD shows a gadget or throw chip, the look is not the sepia flashback grade with grain and vignette, the music is not the flashback state on mus_flashback (placeholder stem or file), a young_tetsu line is not captioned Young Tetsu with portrait_young_tetsu, or Haru does not come back with his cosmetics and gadget on the next den load. Shots flashback_card, flashback_den_past (lightcheck mean 0.10+), flashback_subtitle, flashback_haru_back."
+  },
+  {
+   "name": "young_tetsu_views",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rat_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rat_lab'",
+     "timeout": 10000
+    },
+    {
+     "wait": 800
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "variant": "young_tetsu",
+       "beside": "haru",
+       "state": "idle",
+       "view": "front",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "young_tetsu_front"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "variant": "young_tetsu",
+       "beside": "haru",
+       "state": "idle",
+       "view": "side",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "young_tetsu_side"
+    },
+    {
+     "call": "region",
+     "args": [
+      "hero",
+      {
+       "variant": "young_tetsu",
+       "beside": "haru",
+       "state": "idle",
+       "view": "three_quarter",
+       "steps": 120,
+       "hold": true
+      }
+     ]
+    },
+    {
+     "wait": 350
+    },
+    {
+     "shot": "young_tetsu_three_quarter"
+    }
+   ],
+   "_note": "P4-010: young Tetsu (RatParams young_tetsu, the flashback player) beside Haru in the rat lab, front, side and three quarter (region('hero', {variant: 'young_tetsu', beside: 'haru'})). Read them: both his ears whole, darker (charcoal grey) and sleeker (longer, leaner) than Haru, no part through another rat."
   }
  ]
 }

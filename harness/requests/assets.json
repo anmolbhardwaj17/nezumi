@@ -11077,6 +11077,33 @@
       "priority": 2,
       "batch": "B30 decals: Chapter 3 core gaps",
       "created": "2026-10-21T16:12:04.021Z"
+    },
+    {
+      "id": "keyart_flashback",
+      "kind": "keyart",
+      "intent": "Flashback card art for 'Thirty years ago' (M24, M28): the den and the ramen alley thirty years ago, seen at rat height, an old wooden drain and a paper lantern, a young sleek dark grey rat (young Tetsu, both ears whole) seen small from behind looking out, warm sepia photograph tones, faded edges, film grain; no text",
+      "prompt": null,
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "keyart/keyart_flashback.webp"
+      },
+      "placeholder": {
+        "color": "#3b2a1e",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M24",
+        "M28"
+      ],
+      "priority": 3,
+      "batch": null,
+      "created": "2026-10-22T02:25:12.512Z"
     }
   ]
 }

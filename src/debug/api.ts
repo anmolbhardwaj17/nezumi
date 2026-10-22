@@ -60,6 +60,8 @@ export interface DebugHost {
 /** What the player system tells the debug API (a subset of PlayerSnapshot). */
 export interface PlayerFacts {
   pos: [number, number, number];
+  /** P4-010: the rat variant the player is (haru; young_tetsu in a flashback, `MissionDef.playAs`). */
+  variant?: string;
   yaw: number;
   grounded: boolean;
   ratState?: string;
@@ -104,6 +106,8 @@ export interface NezumiDebugState {
   objective?: string;
   player?: {
     pos: [number, number, number];
+    /** P4-010: the rat variant the player is: haru, or young_tetsu in a flashback (`MissionDef.playAs`). */
+    variant?: string;
     hidden: boolean;
     detected: boolean;
     grounded?: boolean;
@@ -345,6 +349,7 @@ export function installDebugApi(host: DebugHost, version: string): NezumiApi {
             ? {
                 player: {
                   pos: p.pos,
+                  ...(p.variant ? { variant: p.variant } : {}),
                   hidden: p.hidden === true,
                   detected: false,
                   grounded: p.grounded,

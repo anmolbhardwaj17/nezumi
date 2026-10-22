@@ -104,6 +104,12 @@ export const RAT_VARIANTS = {
    * snout, a long thin tail and singed whiskers. His LED bead on a head strap is his outfit (`VARIANT_OUTFITS`).
    */
   denki: { ...BASE, id: 'denki', fur: 0x9a6a3e, belly: 0xefe8dc, skin: 0xe8a0a0, tail: 0xd8aaa4, build: 0.9, scale: 0.6, earSize: 1.5, snout: 0.86, eyeSize: 1.3, tailLength: 1.02, haunch: 0.94, iris: 0x24160e, browSize: 0.85, browColor: 0xe8e0d0, flour: 1, whiskerSinge: 1, seed: 83 },
+  /**
+   * Young Tetsu (P4-010, portrait_young_tetsu): Tetsu thirty years ago, the player in the flashbacks (M24, M28, `playAs`).
+   * Sleek and dark: a charcoal grey back with a paler grey belly and muzzle, both ears whole, no scar, both eyes clear; long
+   * and lean (build 0.88, a long snout, light haunches), a little bigger than Haru. Same rig, moves and numbers as Haru.
+   */
+  young_tetsu: { ...BASE, id: 'young_tetsu', fur: 0x37383c, belly: 0x6c6a68, skin: 0xb98584, tail: 0xae8d88, build: 0.88, scale: 1.04, earSize: 1.08, earDamage: 0, snout: 1.07, neck: 0.96, haunch: 0.92, tailLength: 1.0, iris: 0x24160e, browSize: 1.05, browColor: 0x5e6066, seed: 29 },
   /** Dobu-kai grunt: brown, a little bigger than Haru but lean and rangy, scarred, a long mean snout. */
   dobu: { ...BASE, id: 'dobu', fur: 0x5a4a35, belly: 0x7e6a52, skin: 0xa9786f, tail: 0x93706a, build: 0.92, earSize: 0.9, earDamage: 0.45, earDamageSide: 'left', scar: true, scale: 1.18, snout: 1.12, haunch: 0.9, iris: 0x24160e, browSize: 1.15, seed: 67 },
 } as const satisfies Record<string, RatParams>;

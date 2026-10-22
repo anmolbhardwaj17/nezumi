@@ -4,6 +4,7 @@ import { CAPSULE_MISSION } from './CAPSULE';
 import { CATLAB_MISSION } from './CATLAB';
 import { CUT_MISSION } from './CUT';
 import { FIGHTLAB_MISSION } from './FIGHTLAB';
+import { FLASHBACK_MISSION } from './FLASHBACK';
 import { LAB_MISSION } from './LAB';
 import { M01_MISSION } from './M01';
 import { M02_MISSION } from './M02';
@@ -30,6 +31,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [CAPSULE_MISSION.id]: CAPSULE_MISSION,
   [CATLAB_MISSION.id]: CATLAB_MISSION,
   [FIGHTLAB_MISSION.id]: FIGHTLAB_MISSION,
+  [FLASHBACK_MISSION.id]: FLASHBACK_MISSION,
   [M01_MISSION.id]: M01_MISSION,
   [M02_MISSION.id]: M02_MISSION,
   [M04_MISSION.id]: M04_MISSION,
@@ -52,12 +54,16 @@ interface RawMission {
   time: string;
   weather: string;
   era: string;
+  play_as?: string;
   reward?: { cheese?: number };
 }
 
-/** The look, title and reward missions.json names for a mission (undefined for ids that are not story missions). */
-export function missionDesign(id: string): { title: string; variant: Record<string, string>; reward: number } | undefined {
+/**
+ * The look, title, reward and player rat (`play_as`, P4-010) missions.json names for a mission (undefined for ids that are
+ * not story missions).
+ */
+export function missionDesign(id: string): { title: string; variant: Record<string, string>; reward: number; playAs?: string } | undefined {
   const m = (missionsJson.missions as RawMission[]).find((x) => x.id === id);
   if (!m) return undefined;
-  return { title: m.title, variant: { time: m.time, weather: m.weather, era: m.era }, reward: m.reward?.cheese ?? 0 };
+  return { title: m.title, variant: { time: m.time, weather: m.weather, era: m.era }, reward: m.reward?.cheese ?? 0, ...(m.play_as ? { playAs: m.play_as } : {}) };
 }

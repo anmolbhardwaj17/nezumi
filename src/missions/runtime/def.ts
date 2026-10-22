@@ -104,6 +104,13 @@ export interface MissionDef {
    * the Thread-Line to test; it is owned and equipped only by the mission's reward).
    */
   gadget?: string;
+  /**
+   * P4-010: the rat variant the player is for this mission (missions.json `play_as`; `young_tetsu` in the flashbacks M24
+   * and M28). Default: missions.json, else Haru. The player rat is swapped at the mission's loads and Haru is back on the
+   * first load after it; while it is not Haru there is no gadget, no throwable and no cosmetic (`meta/loadout.ts`), and
+   * the save's loadout is never touched.
+   */
+  playAs?: string;
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**

@@ -53,7 +53,7 @@ const LINEUP: Array<{ variant: RatVariantId; cosmetics: Array<[SocketName, Cosme
 ];
 
 /** Lineup stands (x, z, yaw). Every rat turns about 30 degrees toward the middle so the near ear and the snout both show. */
-const LINEUP_SLOTS: Record<Exclude<RatVariantId, 'haru'>, { x: number; z: number; yaw: number }> = {
+const LINEUP_SLOTS: Partial<Record<Exclude<RatVariantId, 'haru'>, { x: number; z: number; yaw: number }>> = {
   ginko: { x: -0.5, z: 0.0, yaw: 0.35 },
   tetsu: { x: -0.29, z: 0.2, yaw: 0.3 },
   miso: { x: -0.06, z: 0.28, yaw: 0.55 },
@@ -92,7 +92,22 @@ interface HeroOpts {
   lean?: number;
   /** P2-056: climb up a wall board or a pole in front of the rat (state climb), rising at `speed` m/s from the floor. */
   climb?: 'wall' | 'pole';
+  /**
+   * P4-010: a second rat (a variant id) standing idle beside a still hero, side by side across the view (front, three
+   * quarter) or one behind the other along the heading (side), with the camera pulled back to frame both: young Tetsu
+   * beside Haru. Ignored for a moving or climbing hero.
+   */
+  beside?: string;
 }
+
+/** P4-010 `beside`: how far the second rat stands from the hero (m) and how far the camera pulls back, per view. */
+const BESIDE: Partial<Record<LabView, { gap: number; zoom: number }>> = {
+  front: { gap: 0.17, zoom: 1.2 },
+  three_quarter: { gap: 0.38, zoom: 1.75 },
+  side: { gap: 0.5, zoom: 1.85 },
+  rear_three_quarter: { gap: 0.38, zoom: 1.75 },
+  rear: { gap: 0.17, zoom: 1.2 },
+};
 
 /** P2-056 lab pole: a broom handle (radius 15 mm). */
 const LAB_POLE = { radius: 0.015 } as const;
@@ -210,6 +225,8 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   /** P2-056: the hero climbs a board or a pole; its feet point rises from the floor. */
   let climbKind: 'wall' | 'pole' | null = null;
   let climbY = 0;
+  /** P4-010: the second rat of a `beside` still (rats[1]), where it stands and the camera pull back. */
+  let beside: { at: THREE.Vector3; mid: THREE.Vector3; zoom: number } | null = null;
   /** Clip stills (P2-053): the clip pinned at time t at full weight, the feet on the clip's lab path, a fixed camera. */
   let clip: { name: ClipName; t: number; base: THREE.Vector3; anchor: THREE.Vector3 } | null = null;
   const rats: Array<{ model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number }> = [];
@@ -232,6 +249,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
   const clearRats = (): void => {
     for (const r of rats) r.model.dispose();
     rats.length = 0;
+    beside = null;
   };
 
   const spawn = (variant: RatVariantId, offset: number): { model: RatModel; anim: RatAnimator; baseX: number; baseZ: number; yaw: number } => {
@@ -327,6 +345,20 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       cap.visible = false;
     }
     if (state === 'carry' && !(o.cosmetics && o.cosmetics !== 'none')) r.model.setCosmetic('mouth', COSMETIC_MAKERS.capsule());
+    const pair = BESIDE[view];
+    if (o.beside && isRatVariantId(o.beside) && pair && radius === 0 && !lane && !climbKind) {
+      // Across the view: the view offset turned a quarter turn about up (in the hero's frame), so both stand side by side
+      // on screen; for the side view that is along the heading (one behind the other, both in profile).
+      const off = VIEWS[view].offset;
+      const lat = new THREE.Vector3(off[2], 0, -off[0]).normalize();
+      if (view === 'side') lat.negate();
+      lat.applyAxisAngle(new THREE.Vector3(0, 1, 0), heroYaw);
+      const second = spawn(o.beside, 1.1);
+      const outfit2 = VARIANT_OUTFITS[o.beside];
+      if (outfit2) applyCosmetics(second.model, Object.fromEntries(outfit2));
+      const at = lat.multiplyScalar(pair.gap);
+      beside = { at, mid: at.clone().multiplyScalar(0.5), zoom: pair.zoom };
+    }
     stepAll(0, true);
     // Let blend, tail and phase settle so the first screenshot is a real mid-gait frame.
     held = false;
@@ -338,7 +370,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       extra -= h;
     }
     held = o.hold === true;
-    return { variant, state, view, speed, radius, surface: lane, at: +laneD.toFixed(3), climb: climbKind, climbY: +climbY.toFixed(3) };
+    return { variant, state, view, speed, radius, surface: lane, at: +laneD.toFixed(3), climb: climbKind, climbY: +climbY.toFixed(3), beside: beside ? (rats[1]?.model.params.id ?? null) : null };
   };
 
   const setLineup = (o: { cosmetics?: boolean; state?: string; steps?: number; hold?: boolean }): unknown => {
@@ -356,7 +388,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     // A shallow arc facing the camera: the big ones stand back so nobody hides a face, the pup stands in front.
     LINEUP.forEach((entry, i) => {
       const r = spawn(entry.variant, i * 1.7);
-      const slot = LINEUP_SLOTS[entry.variant as keyof typeof LINEUP_SLOTS];
+      const slot = LINEUP_SLOTS[entry.variant as keyof typeof LINEUP_SLOTS] ?? { x: 0, z: 0, yaw: 0 };
       r.baseX = slot.x;
       r.baseZ = slot.z;
       r.yaw = slot.yaw;
@@ -760,6 +792,15 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
       r.model.object.updateMatrixWorld(true);
       r.model.object.getWorldPosition(heroPos);
       r.model.object.getWorldQuaternion(heroQuat);
+      const two = beside ? rats[1] : undefined;
+      if (two && beside) {
+        two.model.object.position.copy(beside.at);
+        two.model.object.rotation.set(0, heroYaw, 0);
+        two.anim.update(dt, { speed: 0, forced: 'idle' });
+        two.model.object.updateMatrixWorld(true);
+        // The camera frames the middle of the pair.
+        heroPos.add(beside.mid);
+      }
     } else {
       for (const r of rats) {
         r.model.object.position.set(r.baseX, 0, r.baseZ);
@@ -836,7 +877,7 @@ async function build(ctx: BuildContext): Promise<BuiltRegion> {
     const v = VIEWS[view];
     const scale = rats[0]?.model.params.scale ?? 1;
     // Clip sequences pull back so a flip, a kick or a pull up stays in frame (P2-053).
-    const k = Math.pow(scale, 0.85) * (mode === 'clip' && clip ? (CLIPS[clip.name].lab?.zoom ?? 1.25) : climbKind ? 1.7 : 1);
+    const k = Math.pow(scale, 0.85) * (mode === 'clip' && clip ? (CLIPS[clip.name].lab?.zoom ?? 1.25) : climbKind ? 1.7 : 1) * (beside?.zoom ?? 1);
     // Offsets are in the rat's heading frame; scale with rat size so Gonzo and Kobu fill the same frame.
     // Climbing and gnawing rats stand tall: raise the frame.
     const tall = mode === 'clip' ? 0 : climbKind ? 0.06 : forced === 'climb' ? 0.075 : forced === 'gnaw' ? 0.04 : 0;

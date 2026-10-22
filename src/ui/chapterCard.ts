@@ -9,6 +9,32 @@ import { FrameHold } from './frameHold';
 
 export type ChapterCardKind = 'start' | 'complete';
 
+/**
+ * P4-010: a card in the chapter card style that is not a chapter's ("Thirty years ago" at the start of a flashback): its own
+ * kicker, Japanese line (from the signage word list), English line and key art (the ink placeholder until the art arrives).
+ */
+export interface TextCard {
+  id: string;
+  kicker: string;
+  ja: string | null;
+  en: string;
+  keyart: string;
+  /** Extra class on the card (`kind-flashback`: the sepia look). */
+  cls?: string;
+}
+
+/** One card on screen: a chapter's or a text card's. */
+interface CardShown {
+  chapter: Chapter | null;
+  card: TextCard | null;
+  kind: ChapterCardKind | 'text';
+  kicker: string;
+  ja: string | null;
+  en: string;
+  keyart: string;
+  cls: string;
+}
+
 export interface ChapterCardOptions {
   kind: ChapterCardKind;
   /** Called once the card fully covers the screen (the title under it can go). */
@@ -24,6 +50,8 @@ export interface ChapterCards {
   readonly visible: boolean;
   /** Full screen card for a chapter start or end; resolves when it is gone (or at once for an unknown chapter). */
   show(chapter: number, opts: ChapterCardOptions): Promise<void>;
+  /** P4-010: a non chapter card in the same style (the flashback's "Thirty years ago"); resolves when it is gone. */
+  showText(card: TextCard, opts?: Omit<ChapterCardOptions, 'kind'>): Promise<void>;
   /** Ends the card now (the confirm button does this). */
   skip(): void;
   tick(): void;
@@ -58,7 +86,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
   root.append(artSlot, createLogo({ className: 'ink-logo', keyline: true }), caption, skipHint);
   parent.appendChild(root);
 
-  let current: { chapter: Chapter; kind: ChapterCardKind; reduced: boolean } | null = null;
+  let current: (CardShown & { reduced: boolean }) | null = null;
   let phase: 'hidden' | 'in' | 'hold' | 'out' = 'hidden';
   let shownAt = 0;
   let skipRequest: (() => void) | null = null;
@@ -66,7 +94,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
   let goneAt: number | null = null;
   let leftAt: number | null = null;
   let promptKey = '';
-  const history: { chapter: number; kind: ChapterCardKind; skipped: boolean; ms: number }[] = [];
+  const history: { chapter: number; kind: ChapterCardKind | 'text'; card?: string; skipped: boolean; ms: number }[] = [];
   const hold = new FrameHold();
 
   const drawSkip = (): void => {
@@ -90,60 +118,12 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
     async show(n, opts) {
       const chapter = chapterInfo(n);
       if (!chapter) return;
-      const reduced = prefersReducedMotion();
-      current = { chapter, kind: opts.kind, reduced };
-      root.classList.toggle('kind-complete', opts.kind === 'complete');
-      kicker.textContent = opts.kind === 'complete' ? `Chapter ${chapter.n} complete` : `Chapter ${chapter.n}`;
-      ja.textContent = chapter.ja ?? '';
-      ja.hidden = !chapter.ja;
-      en.textContent = chapter.en;
-      artSlot.replaceChildren(inkBackdrop(deps.imageUrl(chapter.keyart), chapter.keyart, 'chapter-art'));
-      drawSkip();
-      skippedAt = null;
-      goneAt = null;
-      leftAt = null;
-      await loadGlyphs(`${chapter.ja ?? ''}${LOGO_GLYPHS}`);
-      // Fade in (or cut), hold, fade out; a skip jumps to a quick fade out from wherever it is.
-      let skipped = false;
-      const skipPromise = new Promise<void>((resolve) => {
-        skipRequest = () => {
-          skipped = true;
-          skippedAt = performance.now();
-          resolve();
-        };
-      });
-      root.hidden = false;
-      root.style.transition = 'none';
-      root.style.opacity = reduced ? '1' : '0';
-      void root.offsetWidth;
-      shownAt = performance.now();
-      phase = reduced ? 'hold' : 'in';
-      if (!reduced) {
-        root.style.transition = `opacity ${CARD.fadeIn}ms ease-out`;
-        root.style.opacity = '1';
-        await Promise.race([wait(CARD.fadeIn), skipPromise]);
-        if (!skipped) phase = 'hold';
-      }
-      opts.onShown?.();
-      const holdFor = CARD.total - (reduced ? 0 : CARD.fadeIn + CARD.fadeOut);
-      if (!skipped) await Promise.race([hold.start(holdFor), skipPromise]);
-      hold.cancel();
-      skipRequest = null;
-      phase = 'out';
-      leftAt = performance.now();
-      const out = reduced ? 0 : skipped ? CARD.skipFade : CARD.fadeOut;
-      // Whatever comes next goes up under the card first (synchronously), then the card fades off it.
-      const leaving = opts.onLeave?.();
-      root.style.transition = out > 0 ? `opacity ${out}ms ease-in` : 'none';
-      root.style.opacity = '0';
-      await Promise.all([wait(out), leaving]);
-      if (out === 0) await painted(40);
-      root.hidden = true;
-      artSlot.replaceChildren();
-      phase = 'hidden';
-      goneAt = performance.now();
-      history.push({ chapter: chapter.n, kind: opts.kind, skipped, ms: Math.round(goneAt - shownAt) });
-      deps.input.endStep(); // a confirm press must not become a jump
+      const complete = opts.kind === 'complete';
+      const kick = complete ? `Chapter ${chapter.n} complete` : `Chapter ${chapter.n}`;
+      await present({ chapter, card: null, kind: opts.kind, kicker: kick, ja: chapter.ja, en: chapter.en, keyart: chapter.keyart, cls: complete ? 'kind-complete' : '' }, opts);
+    },
+    async showText(card, opts = {}) {
+      await present({ chapter: null, card, kind: 'text', kicker: card.kicker, ja: card.ja, en: card.en, keyart: card.keyart, cls: card.cls ?? '' }, opts);
     },
     skip,
     tick() {
@@ -157,12 +137,13 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
       return {
         visible: phase !== 'hidden',
         phase,
-        chapter: current?.chapter.n ?? null,
+        chapter: current?.chapter?.n ?? null,
         kind: current?.kind ?? null,
+        card: current?.card?.id ?? null,
         kicker: kicker.textContent,
-        ja: current?.chapter.ja ?? null,
-        en: current?.chapter.en ?? null,
-        image: current?.chapter.keyart ?? null,
+        ja: current?.ja ?? null,
+        en: current?.en ?? null,
+        image: current?.keyart ?? null,
         art: artSlot.querySelector('.ink-placeholder') ? 'placeholder' : artSlot.firstChild ? 'keyart' : null,
         reducedMotion: current?.reduced ?? null,
         opacity: root.hidden ? 0 : Number(getComputedStyle(root).opacity),
@@ -178,5 +159,65 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
       };
     },
   };
+
+  /** One card: fade in (or cut), hold, fade out; a skip jumps to a quick fade out from wherever it is. */
+  async function present(c: CardShown, opts: Omit<ChapterCardOptions, 'kind'>): Promise<void> {
+    const reduced = prefersReducedMotion();
+    current = { ...c, reduced };
+    root.classList.remove('kind-complete', 'kind-flashback');
+    if (c.cls) root.classList.add(c.cls);
+    kicker.textContent = c.kicker;
+    kicker.hidden = !c.kicker;
+    ja.textContent = c.ja ?? '';
+    ja.hidden = !c.ja;
+    en.textContent = c.en;
+    artSlot.replaceChildren(inkBackdrop(deps.imageUrl(c.keyart), c.keyart, 'chapter-art'));
+    drawSkip();
+    skippedAt = null;
+    goneAt = null;
+    leftAt = null;
+    await loadGlyphs(`${c.ja ?? ''}${LOGO_GLYPHS}`);
+    // Fade in (or cut), hold, fade out; a skip jumps to a quick fade out from wherever it is.
+    let skipped = false;
+    const skipPromise = new Promise<void>((resolve) => {
+      skipRequest = () => {
+        skipped = true;
+        skippedAt = performance.now();
+        resolve();
+      };
+    });
+    root.hidden = false;
+    root.style.transition = 'none';
+    root.style.opacity = reduced ? '1' : '0';
+    void root.offsetWidth;
+    shownAt = performance.now();
+    phase = reduced ? 'hold' : 'in';
+    if (!reduced) {
+      root.style.transition = `opacity ${CARD.fadeIn}ms ease-out`;
+      root.style.opacity = '1';
+      await Promise.race([wait(CARD.fadeIn), skipPromise]);
+      if (!skipped) phase = 'hold';
+    }
+    opts.onShown?.();
+    const holdFor = CARD.total - (reduced ? 0 : CARD.fadeIn + CARD.fadeOut);
+    if (!skipped) await Promise.race([hold.start(holdFor), skipPromise]);
+    hold.cancel();
+    skipRequest = null;
+    phase = 'out';
+    leftAt = performance.now();
+    const out = reduced ? 0 : skipped ? CARD.skipFade : CARD.fadeOut;
+    // Whatever comes next goes up under the card first (synchronously), then the card fades off it.
+    const leaving = opts.onLeave?.();
+    root.style.transition = out > 0 ? `opacity ${out}ms ease-in` : 'none';
+    root.style.opacity = '0';
+    await Promise.all([wait(out), leaving]);
+    if (out === 0) await painted(40);
+    root.hidden = true;
+    artSlot.replaceChildren();
+    phase = 'hidden';
+    goneAt = performance.now();
+    history.push({ chapter: c.chapter?.n ?? 0, kind: c.kind, ...(c.card ? { card: c.card.id } : {}), skipped, ms: Math.round(goneAt - shownAt) });
+    deps.input.endStep(); // a confirm press must not become a jump
+  }
   return cards;
 }

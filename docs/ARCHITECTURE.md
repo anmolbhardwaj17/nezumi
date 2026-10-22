@@ -1105,6 +1105,23 @@ GAME.md "Chapter 3 systems" (Swimming, Rising water, each with an As built note)
 | `src/world/regions/move_course/` | `SWIM_POOL`: a tiled tank (0.3 m of water) in the south west: a 0.2 m thick south wall at 0.42 with a glass window (tinted under the waterline), north and west walls at 0.5, the east deck at 0.42 with a 0.21 m step, a current east along the north wall (0.3 m/s); zones `swim_pool`, `swim_current`; anchors `s_swim` (station, on the deck), `s_swim_pool` (floating on the lane), `s_swim_current`; poses `swim_pool_side`, `swim_pool_three_quarter`. |
 | Tests and scenarios | `swim.test.ts`, `waterLevel.test.ts`, `player.swim.test.ts` (the pool headless), `playerMode.test.ts`; `move_feel` rows `swim_*` (enforced, `detail.swim`); `move_seq_swim`, `den_flood_rise` (`den_flood_rise.js`), `pup_carry_swim` (`pup_carry_swim.js`). |
 
+### Young Tetsu playable and the flashback presentation (P4-010)
+
+GAME.md "Chapter 3 systems" (Young Tetsu). First uses: M24 and M28 (missions.json `play_as: young_tetsu`, era `past`). Checked on the debug mission `FLASHBACK` (the den in the past) and in the rat lab.
+
+| Path | What |
+|---|---|
+| `src/actors/rat/params.ts` | `RAT_VARIANTS.young_tetsu`: charcoal grey (fur 0x37383c, belly 0x6c6a68), both ears whole, no scar, clear eyes, sleek (build 0.88, snout 1.07, haunch 0.92), scale 1.04. Same rig, clips and numbers as Haru. `portrait_young_tetsu` maps to it (`artBench/plan.ts PORTRAIT_VARIANT`). |
+| `src/meta/loadout.ts` | Pure (`playAs.test.ts`): `loadoutFor(rat, lent, saved, throwable)`: Haru carries the lent or saved gadget, the throwable and the save's cosmetics; any other rat is `locked` (nothing). `playAsOf(def, design)`: `MissionDef.playAs`, else missions.json `play_as`, else `haru`. Nothing writes the save. |
+| `src/missions/runtime/def.ts`, `mission.ts`, `defs/index.ts` | `MissionDef.playAs`; `missionDesign` returns `playAs` from `play_as`. `MissionRuntime.playerRat()`: the mission's rat while it is starting, running or retrying, else Haru. `MissionHost.flashbackCard()` is awaited after a fresh start's load when the era is `past` (not on a checkpoint start or a restart), before the objectives and script start. |
+| `src/world/regionRuntime.ts` | `setPlayerForecast(fn)` (main: `missions.playerRat()`): the player and the prebuilt next rat are built as that variant at each load, so Haru comes back on the first load after the flashback. `loadoutLocked`; `applyGadget` and `applyCosmetics` go through `loadoutFor` (young Tetsu: empty slot, nothing worn). `playerSnapshot().variant` (debug `state().player.variant`). Debug reads `region('playerLoadout')` (variant, locked, worn per slot, gadget, the save's loadout) and `region('flashbackLook')` (era, sepia, grain, vignette, exposure, grade key). |
+| `src/ui/chapterCard.ts`, `src/ui/flashbackCard.ts`, `src/ui/styles.css` | `ChapterCards.showText(card)`: a non chapter card in the chapter card style. `FLASHBACK_CARD`: "Thirty years ago", 三十年前 (words.json), CH3.json `cards.flashback` (`flashbackCard.test.ts`), key art `keyart_flashback` (requested; a warm sepia placeholder meanwhile), class `kind-flashback` (sepia titles and rule, the art through a sepia filter). |
+| `src/ui/hud/hud.ts` | `HudSource.loadoutLocked`: no gadget chip (and no throw chip) on young Tetsu; `ui('state').hud.throwChip`, `.loadoutLocked`. |
+| `src/ui/dialogue/subtitles.ts` | Speaker `young_tetsu` is "Young Tetsu" (portrait `portrait_young_tetsu`); old Tetsu narrates as `tetsu`. |
+| Already there | The past era look (`render/look.ts` flashback: day light, sepia grade `FLASHBACK_KEY`, grain 0.22, vignette, gate weave) and the music scene `flashback` on `mus_flashback` (placeholder stem, `audio/placeholderMusic.ts`) whenever the region's era is `past`. |
+| `src/world/regions/rat_lab.ts` | `region('hero', {variant, beside, view})`: a second idle rat beside a still hero (side by side across the view, one behind the other in the side view), the camera pulled back per view (`BESIDE`). |
+| Tests and scenarios | `playAs.test.ts`, `flashbackCard.test.ts`; `flashback_present` (`flashback_present.js`, mission `FLASHBACK`), `young_tetsu_views`. |
+
 ### Denki's workshop: gadgets, parts and upgrades (P3-018)
 
 GAME.md "Progression and economy" (As built P3-018). In the den hub a Workshop spot at Denki's bench (anchor `denki_bench`, east room) opens a `MenuShell` page in the shop's look, over the paused game, once the save owns a gadget or holds a part. Denki is not in the den (P3-021): his CH2.json line (`CH2_den_denki`) and portrait head the page.

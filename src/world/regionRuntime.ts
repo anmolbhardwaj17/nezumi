@@ -12,6 +12,8 @@ import { LANDING } from '../actors/player/moveTuning';
 import { CAMERA, type CameraShot } from '../actors/player/cameraRig';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
+import { isRatVariantId, type RatVariantId } from '../actors/rat/params';
+import { loadoutFor } from '../meta/loadout';
 import type { SaveStore } from '../meta/save';
 import { NO_BUFF, type BuffEffects } from '../meta/kitchen';
 import { STAMINA } from '../systems/stamina';
@@ -478,7 +480,8 @@ export class RegionRuntime {
     const p = this.player;
     if (!p || !this.saveStore) return;
     const sv = this.saveStore.get();
-    const id = this.lentGadget ?? equippedGadget(sv.gadgets);
+    // P4-010: playing as another rat (young Tetsu) the slot is empty whatever the save or the mission says.
+    const id = loadoutFor(p.model.params.id, this.lentGadget, equippedGadget(sv.gadgets)).gadget;
     // P3-018: Denki's Long line upgrade reaches hooks 4 m away instead of 3.
     const range = hookRange(sv);
     if (p.equippedGadget !== id || p.threadRange !== range) p.setGadget(id, { hookRange: range });
@@ -488,7 +491,8 @@ export class RegionRuntime {
   applyCosmetics(): void {
     const p = this.player;
     if (!p || !this.saveStore) return;
-    const equipped = this.saveStore.get().cosmetics.equipped;
+    // P4-010: only Haru wears the save's cosmetics; young Tetsu wears none (the save keeps them for Haru).
+    const equipped: Partial<Record<SocketName, CosmeticId>> = loadoutFor(p.model.params.id, null, null).cosmetics ? this.saveStore.get().cosmetics.equipped : {};
     for (const slot of SOCKET_NAMES) {
       const id = equipped[slot] ?? null;
       if ((this.appliedCosmetics[slot] ?? null) === id) continue;
@@ -917,7 +921,9 @@ export class RegionRuntime {
 
   private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions, variant: RegionVariant, lap: (k: string) => void = () => undefined): void {
     // P7-098: a rat model built ahead for this region (`prewarm`); one built for another region is dropped.
-    let ahead = this.prebuiltRat?.built === built ? this.prebuiltRat.model : null;
+    // P4-010: the rat the running mission plays as (`MissionDef.playAs`, young Tetsu in the flashbacks), else Haru.
+    const ratVariant = this.playerVariant();
+    let ahead = this.prebuiltRat?.built === built && this.prebuiltRat.model.params.id === ratVariant ? this.prebuiltRat.model : null;
     if (this.prebuiltRat && !ahead) this.prebuiltRat.model.dispose();
     this.prebuiltRat = null;
     const physics = new PhysicsWorld();
@@ -1062,7 +1068,7 @@ export class RegionRuntime {
       const faced = facePos ? yawToward([pos.x, pos.z], [facePos.x, facePos.z]) : null;
       const yaw = faced ?? opts.yaw ?? ('pos' in start ? start.yaw : 0);
       lap('physicsRest');
-      const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, 'haru', ctx, ahead);
+      const player = new PlayerSystem(physics, this.input, [pos.x, pos.y, pos.z], yaw, ratVariant, ctx, ahead);
       ahead = null;
       lap('player');
       // P2-108: the drawn meshes without colliders (a shrine's torii and plate, a nest rim) can hide the rat too; the camera
@@ -2453,7 +2459,7 @@ export class RegionRuntime {
     if (built.colliders.length > 0) {
       await nextFrame();
       if (this.manager.preloadedRegion(id) !== built) return;
-      this.prebuiltRat = { built, model: new RatModel('haru') };
+      this.prebuiltRat = { built, model: new RatModel(this.playerVariant()) };
       this.markTrip(`${id} next rat built`);
     }
     const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? [])];
@@ -2553,6 +2559,27 @@ export class RegionRuntime {
   }
 
   private carrierForecast: ((region: string) => boolean) | null = null;
+
+  /**
+   * P4-010: which rat the player is at the next load: the running mission's `playAs` (the mission runtime), else Haru. The
+   * player is built per region load, so a mission that plays as young Tetsu swaps the rat at its load and the first load
+   * after it ends (the den, the next mission) brings Haru back. The save is never touched.
+   */
+  setPlayerForecast(fn: (() => string | null) | null): void {
+    this.playerForecast = fn;
+  }
+
+  private playerForecast: (() => string | null) | null = null;
+
+  private playerVariant(): RatVariantId {
+    const id = this.playerForecast?.() ?? null;
+    return id && isRatVariantId(id) ? id : 'haru';
+  }
+
+  /** P4-010: the rat on screen is not Haru (young Tetsu): no gadget, no throwable and no cosmetics on him, the save untouched. */
+  get loadoutLocked(): boolean {
+    return this.player ? loadoutFor(this.player.model.params.id, null, null).locked : false;
+  }
 
   /** P7-098: the rat model built with the next region in the background, taken by its player at the load. */
   private prebuiltRat: { built: BuiltRegion; model: RatModel } | null = null;
@@ -4022,6 +4049,12 @@ export class RegionRuntime {
       const ok = this.pinEndCamera({ ...(typeof a['pitch'] === 'number' ? { pitch: a['pitch'] } : {}), ...(typeof a['yawOff'] === 'number' ? { yawOff: a['yawOff'] } : {}) });
       return { ok, ...this.cameraInfo() };
     }
+    if (cmd === 'flashbackLook') {
+      // P4-010 (read only): the era's presentation as resolved: the sepia grade (FLASHBACK_KEY), grain, vignette, exposure.
+      const l = this.render.look;
+      const g = this.render.debugGrade({}) as { key?: string } | null;
+      return { era: this.render.variant.era, flashback: l.flashback, sepia: l.flashback ? 1 : 0, grain: l.grain, vignette: l.lighting.vignette, exposure: l.lighting.exposure, grade: g?.key ?? null };
+    }
     if (cmd === 'grade') {
       // P2B-010 probe: the active grade key and blend; `{on}` A/B (the LUT out of the pass and back), `{override, fade}`
       // the P7-097 cutscene hook (a grades.json key or a partial grade; null back to the region's), `{lift}` the P7-097 lift
@@ -4232,6 +4265,14 @@ export class RegionRuntime {
       return { ok: true, save: g ? { owned: g.owned, equipped: g.equipped } : null, ...(this.player?.gadgetInfo() ?? {}) };
     }
     if (cmd === 'cameraSees' && Array.isArray(a['point'])) return this.cameraSees(a['point'] as [number, number, number]);
+    if (cmd === 'playerLoadout') {
+      // P4-010 (read only): who the player is and what is on him: the rat variant, the locked loadout of a flashback (young
+      // Tetsu), the cosmetic worn in each slot and the gadget in his slot, beside the save's own loadout (never changed).
+      const p = this.player;
+      const sv = this.saveStore?.get() ?? null;
+      const worn = Object.fromEntries(SOCKET_NAMES.map((s) => [s, p?.model.cosmeticIn(s) ? (this.appliedCosmetics[s] ?? 'other') : null]));
+      return { variant: p?.model.params.id ?? null, locked: this.loadoutLocked, worn, gadget: p?.equippedGadget ?? null, save: sv ? { equipped: { ...sv.cosmetics.equipped }, gadget: sv.gadgets.equipped } : null };
+    }
     if (cmd === 'playerCosmetics' && this.player) {
       const ids = (a['ids'] ?? {}) as Partial<Record<SocketName, CosmeticId | null>>;
       for (const [slot, id] of Object.entries(ids) as Array<[SocketName, CosmeticId | null]>) {
@@ -4547,12 +4588,12 @@ export class RegionRuntime {
     return this.physics?.colliderCount() ?? 0;
   }
 
-  playerSnapshot(): (PlayerSnapshot & { light: number; health: { pips: number; max: number; fight: boolean }; combat: { act: string; t: number; sinceDodge: number | null } }) | undefined {
+  playerSnapshot(): (PlayerSnapshot & { variant: string; light: number; health: { pips: number; max: number; fight: boolean }; combat: { act: string; t: number; sinceDodge: number | null } }) | undefined {
     const p = this.player;
     const h = this.health;
     if (!p) return undefined;
     const c = p.combatInfo();
-    return { ...p.snapshot(), light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting }, combat: { act: c.act, t: c.t, sinceDodge: c.sinceDodge } };
+    return { ...p.snapshot(), variant: p.model.params.id, light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting }, combat: { act: c.act, t: c.t, sinceDodge: c.sinceDodge } };
   }
 
   /** P2-027 (the wardrobe preview): puts the player at `feet` facing `yaw` (a turn where he stands), camera behind him. */

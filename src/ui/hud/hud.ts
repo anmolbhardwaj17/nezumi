@@ -42,6 +42,8 @@ export interface HudSource {
   /** InputManager.pollSerial: the HUD records the poll a prompt was drawn on (the one frame switch check). */
   inputSerial?(): number;
   imageUrl(id: string): string | null;
+  /** P4-010: the player is not Haru (young Tetsu in a flashback): no gadget chip and no throw chip. */
+  loadoutLocked?(): boolean;
   /** 0 dark to 1 lit: the player's 10 Hz light sample (`RegionRuntime.playerLight`). */
   lightLevel?(): number | null;
   /** P2-065: a cat has the rat in its sight now (cats see in the dark): the gem shows "Cat sees you". */
@@ -529,7 +531,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (buff) buffChip.append(hudChip(src.imageUrl(`icon_dish_${buff.dish}`) ?? src.imageUrl('icon_buff'), `${dishName(buff.dish)} ${buff.grade}`, { cls: 'hud-buff-chip', alt: 'Dish buff' }));
     }
     const gs = src.save.get().gadgets;
-    const gadget = equippedGadget(gs);
+    const gadget = src.loadoutLocked?.() ? null : equippedGadget(gs);
     const gk = gadget ? `${gadget}:${glyphs.promptKey}` : '';
     if (gk !== gadgetKey) {
       gadgetKey = gk;
@@ -954,6 +956,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         carry: carryChip.textContent,
         buff: buffChip.textContent,
         gadget: gadgetChip.textContent || null,
+        // P4-010: no throwable is built yet; the throw chip shows nothing while the loadout is locked (young Tetsu).
+        throwChip: null,
+        loadoutLocked: src.loadoutLocked?.() === true,
         pups: pupChip.hidden ? null : { with: Number(pupParts[0]?.n.textContent), waiting: Number(pupParts[1]?.n.textContent), lost: Number(pupParts[2]?.n.textContent), nest: pupParts[3]?.part.hidden ? 0 : Number(pupParts[3]?.n.textContent), text: pupChip.textContent },
         light: gem.dataset['light'] ?? null,
         lightStep: gem.dataset['step'] === undefined ? null : Number(gem.dataset['step']),

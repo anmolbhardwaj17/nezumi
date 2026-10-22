@@ -1,3 +1,4 @@
+import { PLAYER_RAT, playAsOf } from '../../meta/loadout';
 import type { Object3D } from 'three';
 import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
@@ -116,6 +117,11 @@ export interface MissionHost {
    * control back, the fade in and the reason toast. Optional: without it (tests) the restart runs at once.
    */
   retryCover?(info: RetryInfo, reload: () => Promise<void>): Promise<void>;
+  /**
+   * P4-010: the "Thirty years ago" card of a flashback (a mission in the `past` era): awaited after a fresh start's load,
+   * before the objectives and the script start (never on a checkpoint start or a restart). Optional so tests need none.
+   */
+  flashbackCard?(): Promise<void>;
 }
 
 /** Dialogue playback the runtime needs (DialogueSystem implements it). */
@@ -143,7 +149,7 @@ export interface MissionDeps {
   /** Runtime def for a mission id, or undefined. */
   defs: (id: string) => MissionDef | undefined;
   /** Look the design data names for a mission (time, weather, era) and its title. */
-  design?: (id: string) => { title?: string; variant?: Record<string, string>; reward?: number } | undefined;
+  design?: (id: string) => { title?: string; variant?: Record<string, string>; reward?: number; playAs?: string } | undefined;
   /** Builds the little cheese wedge shown in the world. Optional so tests need no three. */
   cheeseVisual?: () => Object3D;
 }
@@ -282,6 +288,16 @@ export class MissionRuntime {
   }
 
   /**
+   * P4-010: the rat the player is at the next region load: the playing mission's `playAs` (missions.json `play_as`) while it
+   * starts, runs or retries; Haru otherwise (no mission, or one that is over: the den or the next mission brings him back).
+   */
+  playerRat(): string {
+    const run = this.run;
+    if (!run || (this.status !== 'starting' && this.status !== 'running' && this.status !== 'retrying')) return PLAYER_RAT;
+    return playAsOf(run.def, this.deps.design?.(run.def.id));
+  }
+
+  /**
    * P2B-003: whether the running mission brings a carried light (a flashlight or a bike headlight) into `region`: one of its
    * actors or of the script's arrival there has one. The region then shows its pooled carrier lights before the warm up.
    */
@@ -317,6 +333,11 @@ export class MissionRuntime {
     const where = cp ? { region: cp.region, anchor: cp.anchor } : def.start;
     await this.loadAt(run, where.region, where.anchor, false, cp?.face);
     if (this.run !== run) return; // abandoned or replaced while loading
+    // P4-010: a flashback opens on its card before anything runs (the rat already stands in the past under it).
+    if (!cp && this.variantFor(def).era === 'past' && this.deps.host.flashbackCard) {
+      await this.deps.host.flashbackCard();
+      if (this.run !== run) return;
+    }
     this.deps.save.update((s) => {
       s.lastMission = id;
     });

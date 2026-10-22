@@ -8,7 +8,7 @@ import { isFullBodyPortrait } from './portraits';
 
 const NAMES: Record<string, string> = {
   haru: 'Haru', ginko: 'Ginko', tetsu: 'Tetsu', miso: 'Obaa Miso', denki: 'Denki', kobu: 'Kobu', gonzo: 'Gonzo', karasu: 'Karasu', shiro: 'Shiro',
-  young_tetsu: 'Tetsu',
+  young_tetsu: 'Young Tetsu',
 };
 
 export const speakerName = (speaker: string): string => NAMES[speaker] ?? speaker.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());

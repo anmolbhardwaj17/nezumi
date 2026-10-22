@@ -100,6 +100,7 @@
     { "jp": "提灯", "romaji": "chochin", "meaning": "paper lantern", "use": "Chapter 2 title card, lantern sign" },
     { "jp": "白猫", "romaji": "shironeko", "meaning": "white cat", "use": "Chapter 3 title card" },
     { "jp": "水没区", "romaji": "suibotsu-ku", "meaning": "drowned quarter, flooded ward", "use": "Chapter 4 title card" },
+    { "jp": "三十年前", "romaji": "sanjunen mae", "meaning": "thirty years ago", "use": "flashback card (M24, M28)" },
     { "jp": "溝の誓い", "romaji": "dobu no chikai", "meaning": "oath of the gutter", "use": "Chapter 5 title card" }
   ]
 }
