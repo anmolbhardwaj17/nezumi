@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T02:16:01.302Z",
+  "updated": "2026-10-22T02:31:23.169Z",
   "phases": [
     {
       "id": "P0",
@@ -1255,7 +1255,8 @@
         "P4-006 polish: Karasu reads round, close to an owl, in the front view.",
         "P4-006 polish: crow dive shadow ring faint at 0.5 s before impact (crisp only from 0.75 s), raise its opacity early; Karasu leg ring only a few pixels at 1x.",
         "P4-005 polish: balance tail swings up and out in close three-quarter lean frames (reads raised); gust warning has few faint dust streaks, mostly read from laundry tilt.",
-        "P4-014/015 polish: lab fill hotspot on priest hakama and bather towel close up (check in real shrine and sento); Mori towel has a small skin poke at the right hip; give Mori glasses in hand; priest hat a bit oversized."
+        "P4-014/015 polish: lab fill hotspot on priest hakama and bather towel close up (check in real shrine and sento); Mori towel has a small skin poke at the right hip; give Mori glasses in hand; priest hat a bit oversized.",
+        "P4-013 polish: crowd_shriek shot dim and the walker's head cropped; crowd_perf measured 7 walkers not 8, hold 8; walker contact shadows subtle."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9914,12 +9915,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 140,
-      "started": "2026-10-22T01:24:22.598Z"
+      "started": "2026-10-22T01:24:22.598Z",
+      "done": "2026-10-22T02:31:23.108Z",
+      "summary": "Pure tail rules (bands, 5 s lost, seen), HUD tail meter, tailed human as a guard with look-backs every 15 to 25 s and a 1 s tell and a region handover, CrowdSystem pedestrians (lanes both ways 1.2 to 1.5 m/s, kick 0.4 m no catch, shriek as a 4 m shout lure), contact shadows instead of shadow maps, test_street_long lab. Verifier PASS on d9d0f7f6: tail_lab 30 m green, amber 12.01, red 16.01, lost 4.98 s after red, seen in view; crowd_lab 6 walkers both ways, kick 0.4 m, officer to 0.69 m; meter and crowd shots read; crowd_perf 225 calls 60 fps; M17, M11, M02 0 detections; quick ok, 3039 tests.",
+      "commit": "ab5c1cd9"
     },
     {
       "id": "P4-014",
