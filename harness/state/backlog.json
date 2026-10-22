@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T07:55:45.480Z",
+  "updated": "2026-10-22T08:39:53.683Z",
   "phases": [
     {
       "id": "P0",
@@ -10733,6 +10733,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-22T07:55:45.479Z"
+    },
+    {
+      "id": "P4-041",
+      "phase": "P4",
+      "title": "Throw chip element shows during a flashback (flashback_present)",
+      "desc": "Sweep bac3fb10 failed flashback_present: 'a gadget or throw chip shows: {gadget:null, throwChip:null, gadgetEl:0, throwEl:1}'. P4-007 added the HUD throw chip after P4-010 wrote this check; during play_as young_tetsu (loadout locked, throwable null) the throw chip element is still in the DOM. Hide or remove the throw chip when the loadout is locked or has no throwable.",
+      "accept": [
+        "flashback_present passes (throwEl 0 during the flashback, chip back after Haru returns); throw_lab and throw_workshop still pass; verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T08:39:53.635Z"
+    },
+    {
+      "id": "P4-042",
+      "phase": "P4",
+      "title": "prefab_gallery at its 160 draw call budget",
+      "desc": "Sweep bac3fb10 failed prefab_gallery: 'draw calls 160 (budget 160)'. P2-064 raised the budget 150 to 160 at 154 draws; later prefabs (crow, throwables, Ch3 humans or props) pushed it to 160. Find what added the draws and batch them (instancing or merged prop meshes) rather than raising the budget again; if the gallery genuinely needs more rows, page the overview into two shots instead.",
+      "accept": [
+        "prefab_gallery passes with draw calls at most 150 in the overview (quoted) and the prop batching check still enforced; every prefab still shows in the gallery shots (Read them); verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T08:39:53.683Z"
     }
   ]
 }
