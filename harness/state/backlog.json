@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T19:51:13.940Z",
+  "updated": "2026-10-22T20:41:11.972Z",
   "phases": [
     {
       "id": "P0",
@@ -10918,10 +10918,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-22T19:51:13.940Z",
+      "started": "2026-10-22T20:41:11.971Z"
+    },
+    {
+      "id": "P4-045",
+      "phase": "P4",
+      "title": "lookproof --perf dies with 'browser closed' when another lookproof runs",
+      "desc": "P4-023 and P4-025 builders both saw lookproof --perf crash at browser.newPage (browser closed) while another agent's lookproof or verify ran; a rerun passed. Make lookproof retry the page (or relaunch the browser) once before failing, and log the load.",
+      "accept": [
+        "Two lookproof --perf runs started at the same time in two checkouts both finish with numbers (quoted); a unit test or forced-close probe shows the retry path; lookproof.test passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-22T19:51:13.940Z"
+      "created": "2026-10-22T20:41:11.918Z"
     }
   ]
 }

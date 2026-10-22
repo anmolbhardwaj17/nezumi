@@ -1259,3 +1259,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 01:08 [P4-025] start (attempt 1): Sento look and sound pass: night
 - 2026-10-23 01:21 [P4-044] added: Seated human pose: hump bulge on the upper back (sento dozing bather)
 - 2026-10-23 01:21 mentor message mmvjyi5lf handled: Yes, the dozing bather's sitting pose bends the upper back into a hump. Added as a priority 1 bug, P4-044, for every seated or sleeping human.
+- 2026-10-23 02:11 [P4-045] added: lookproof --perf dies with 'browser closed' when another lookproof runs
+- 2026-10-23 02:11 [P4-044] start (attempt 1): Seated human pose: hump bulge on the upper back (sento dozing bather)
