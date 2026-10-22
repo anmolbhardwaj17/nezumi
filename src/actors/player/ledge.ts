@@ -3,6 +3,7 @@ import { RAT_BODY } from '../../physics/ratController';
 import type { Vec3Tuple } from '../../core/events';
 import { CLIMB, type Climbable } from '../../systems/climb';
 import { MOVE } from './moveTuning';
+import { canClimbOut } from './swim';
 
 /**
  * Ledge sensing for the jump-grab. From the rat's chest a ray goes forward to find a wall, then a ray goes down just
@@ -117,6 +118,16 @@ export function slideLedge(physics: PhysicsWorld, cur: LedgeHit, along: number):
 export function senseLedge(physics: PhysicsWorld, feet: Vec3Tuple, facing: [number, number]): LedgeHit | null {
   const p = probeLedge(physics, feet, facing, LEDGE.wallReach, LEDGE.searchUp);
   return p && p.above >= LEDGE.minAbove && p.above <= LEDGE.reach ? p.hit : null;
+}
+
+/**
+ * P4-012: an edge to climb out onto from the water (`MOVE.swim.climbOut`): a wall ahead along `dir` (unit, horizontal) whose
+ * top is at most 0.12 m over the surface (`canClimbOut`), with room to pull up onto it. Null for a taller wall (a 0.2 m edge)
+ * or open water.
+ */
+export function senseClimbOut(physics: PhysicsWorld, feet: Vec3Tuple, dir: [number, number], surface: number): LedgeHit | null {
+  const p = probeLedge(physics, feet, dir, LEDGE.wallReach, LEDGE.searchUp);
+  return p && canClimbOut(p.hit.top, surface) ? p.hit : null;
 }
 
 /**

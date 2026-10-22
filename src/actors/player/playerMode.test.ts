@@ -195,4 +195,13 @@ describe('player mode: Thread-Line (P3-017)', () => {
     expect(step('ground', { grounded: false, launch: true })).toBe('air:fall');
     expect(step('air', { grounded: false, launch: true })).toBe('air:stay');
   });
+  it('P4-012 swimming: deep water floats a walking or falling rat; no jumps; climbs out, grabs a climbable or stands up', () => {
+    expect(step('ground', { grounded: true, swimEntry: true, jumpPressed: true })).toBe('swim:swim_in');
+    expect(step('ground', { grounded: false, swimEntry: true })).toBe('swim:swim_in');
+    expect(step('air', { swimEntry: true })).toBe('swim:swim_in');
+    expect(step('swim', { jumpPressed: true, grounded: true })).toBe('swim:stay');
+    expect(step('swim', { swimOut: true, swimFloor: true })).toBe('mantle:swim_out');
+    expect(step('swim', { climbEntry: true, swimOut: true })).toBe('climb:climb_start');
+    expect(step('swim', { swimFloor: true })).toBe('ground:swim_stand');
+  });
 });

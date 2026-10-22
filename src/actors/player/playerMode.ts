@@ -17,12 +17,14 @@
  *  - zip:     hanging under a zip line by the Thread-Line (P3-017), sliding down it; jump or `gadget` drops off
  *  - slide:   riding down a gutter or rail (P2-064), driven along it; jump leaves with the ride's speed, the low end runs
  *             out onto the floor (or drops off it)
+ *  - swim:    floating in water deeper than 0.08 m (P4-012), paddling; no jumps: it climbs out onto a low edge (the
+ *             mantle), grabs a climbable, or stands up where the floor comes up under it
  *
  * Spring launchers (P2-064) are no mode: a landing on a pad or a jump pressed on one is a `launch` into the air.
  */
-export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide' | 'balance' | 'swing' | 'zip' | 'slide';
+export type PlayerMode = 'ground' | 'air' | 'hang' | 'mantle' | 'climb' | 'squeeze' | 'gnaw' | 'hide' | 'balance' | 'swing' | 'zip' | 'slide' | 'swim';
 
-export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide', 'balance', 'swing', 'zip', 'slide'];
+export const PLAYER_MODES: readonly PlayerMode[] = ['ground', 'air', 'hang', 'mantle', 'climb', 'squeeze', 'gnaw', 'hide', 'balance', 'swing', 'zip', 'slide', 'swim'];
 
 export interface ModeSense {
   /** Standing on something (with coyote time already folded in by the caller). */
@@ -84,6 +86,12 @@ export interface ModeSense {
   slideOff: boolean;
   /** ground (a jump pressed on a pad), air (landed on a pad from high enough) (P2-064): a spring launcher fires. */
   launch: boolean;
+  /** ground, air (P4-012): the feet are in water deep enough to float (an air rat once down at the float depth). */
+  swimEntry: boolean;
+  /** swim: the floor came up under the feet (shallow enough to stand). */
+  swimFloor: boolean;
+  /** swim: pushing into an edge low enough over the surface to climb out onto. */
+  swimOut: boolean;
 }
 
 export type ModeReason =
@@ -136,7 +144,11 @@ export type ModeReason =
   | 'slide_on'
   | 'slide_end'
   | 'slide_off'
-  | 'launch';
+  | 'launch'
+  /** P4-012: into the water (walked in or fell in), standing up in the shallows, and climbing out onto an edge. */
+  | 'swim_in'
+  | 'swim_stand'
+  | 'swim_out';
 
 export interface ModeResult {
   mode: PlayerMode;
@@ -176,6 +188,9 @@ export const noSense = (): ModeSense => ({
   slideEnd: false,
   slideOff: false,
   launch: false,
+  swimEntry: false,
+  swimFloor: false,
+  swimOut: false,
 });
 
 const to = (mode: PlayerMode, reason: ModeReason): ModeResult => ({ mode, reason });
@@ -186,6 +201,7 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
     case 'ground':
       if (s.hookGrab) return to('swing', 'hook_grab');
       if (s.zipGrab) return to('zip', 'zip_grab');
+      if (s.swimEntry) return to('swim', 'swim_in');
       if (s.grounded && s.gnawHeld && s.gnawTarget && !s.carrying) return to('gnaw', 'gnaw_start');
       if (s.grounded && s.hideEntry) return to('hide', 'hide_in');
       if (s.grounded && s.squeezeEntry) return to('squeeze', 'squeeze_in');
@@ -200,6 +216,7 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.hookGrab) return to('swing', 'hook_grab');
       if (s.zipGrab) return to('zip', 'zip_grab');
       if (s.climbEntry) return to('climb', 'climb_start');
+      if (s.swimEntry) return to('swim', 'swim_in');
       if (s.swingEntry) return to('swing', 'swing_grab');
       if (s.ledge) return to('hang', 'grab_ledge');
       if (s.balanceEntry) return to('balance', 'balance_on');
@@ -249,6 +266,12 @@ export function nextMode(mode: PlayerMode, s: ModeSense): ModeResult {
       if (s.slideOff) return to('air', 'slide_off');
       if (s.slideEnd) return to('ground', 'slide_end');
       return to('slide', 'stay');
+    case 'swim':
+      // No jumps in the water (P4-012): a press does nothing.
+      if (s.climbEntry) return to('climb', 'climb_start');
+      if (s.swimOut) return to('mantle', 'swim_out');
+      if (s.swimFloor) return to('ground', 'swim_stand');
+      return to('swim', 'stay');
     case 'gnaw':
       if (!s.gnawHeld || !s.gnawTarget) return to('ground', 'gnaw_end');
       if (!s.grounded) return to('air', 'fall');

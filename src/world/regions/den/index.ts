@@ -34,6 +34,8 @@ import { createFloodFx } from './floodFx';
 import {
   BENCH,
   BENCH_TOP,
+  DEN_FLOOD,
+  denIslands,
   BRIDGE,
   DEN_BALANCE,
   DRAIN_LAMP,
@@ -439,6 +441,47 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       mesh(line, lineMat, w.pos, { rot: [0, w.yaw, 0], receive: false });
     });
   }
+
+  // ---- P4-012 rising water (M28, GAME.md "Chapter 3 systems": Rising water): a still water sheet over the whole floor at the
+  // level (the den water look: dark and glossy, a faint teal glow; nearly opaque and darker than the floor, so it reads as
+  // water over the floor's mud and puddles in the past's sepia too, where a lighter sheet matched the floor) and where it meets the walls a pale scum line with a band
+  // of wet brick over it: the mark the player reads how high it has come. Hidden while the room is dry; drawn by
+  // `risingWater.show` (the runtime's `WaterLevel`), eased in `update`.
+  const rising = { level: 0, shown: 0 };
+  // It writes depth (drawn after the opaque room, it still shows what is under it), so the puddles, damp patches and the
+  // trench water under it, drawn later, stay under the water instead of showing through it.
+  const riseMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x0c1513, roughness: 0.12, metalness: 0, emissive: 0x1fb0a6, emissiveIntensity: 0.05, transparent: true, opacity: 0.78, depthWrite: true }));
+  const risePlane = mesh(new THREE.PlaneGeometry(DEN.x1 - DEN.x0 - 0.004, DEN.z1 - DEN.z0 - 0.004), riseMat, [MID_X, 0, 0], { rot: [-HALF_PI, 0, 0], receive: false, dynamic: true });
+  risePlane.name = 'den_rising_water';
+  risePlane.renderOrder = 2;
+  const riseLineMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xddd3b2, roughness: 0.9, emissive: 0x6a6252, emissiveIntensity: 0.35, transparent: true, opacity: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+  const riseWetMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x0c0907, roughness: 0.3, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+  const riseMarks: THREE.Mesh[] = [];
+  {
+    const walls: Array<{ len: number; pos: V3; yaw: number }> = [
+      { len: DEN.x1 - DEN.x0, pos: [MID_X, 0, DEN.z0 + 0.004], yaw: 0 },
+      { len: DEN.x1 - DEN.x0, pos: [MID_X, 0, DEN.z1 - 0.004], yaw: Math.PI },
+      { len: DEN.z1 - DEN.z0, pos: [DEN.x0 + 0.004, 0, 0], yaw: HALF_PI },
+      { len: DEN.z1 - DEN.z0, pos: [DEN.x1 - 0.004, 0, 0], yaw: -HALF_PI },
+    ];
+    walls.forEach((w, i) => {
+      const wet = mesh(floodBandGeometry(w.len, 0.03, 0.012, i * 2.3 + 1), riseWetMat, w.pos, { rot: [0, w.yaw, 0], receive: false, dynamic: true });
+      const line = mesh(floodBandGeometry(w.len, 0.02, 0.004, i * 1.7), riseLineMat, w.pos, { rot: [0, w.yaw, 0], receive: false, dynamic: true });
+      wet.userData['riseOffset'] = 0.002;
+      line.userData['riseOffset'] = -0.008;
+      riseMarks.push(wet, line);
+    });
+  }
+  // While dry the sheet and the marks wait under the floor (drawn, so their programs compile with the region's).
+  const showRising = (shown: number, t: number): void => {
+    const on = shown > 0.002;
+    const y = on ? shown + Math.sin(t * 0.9) * 0.0012 : -0.6;
+    risePlane.position.y = y;
+    // Deeper water hides more of the floor (a flat sheet otherwise looks the same at any depth).
+    riseMat.opacity = 0.62 + 0.3 * Math.min(1, shown / DEN_FLOOD.to);
+    for (const m of riseMarks) m.position.y = y + (m.userData['riseOffset'] as number);
+  };
+  showRising(0, 0);
 
   // ---- Wet pipe across the drain (M01 beat 4). P2-066: a 6 cm balance line (`DEN_BALANCE` wet_pipe) 2.6 m long over the 2.2 m
   // drain, its top 1.5 cm over the floor, the ends half sunk into both banks so the rat walks onto it. Two iron saddles on
@@ -1106,6 +1149,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   }
   const update = (t: number, dt: number, look: ResolvedLook): void => {
     pups.update(dt);
+    // P4-012: the rising water follows the runtime's level (a few frames of ease, never a pop).
+    rising.shown += (rising.level - rising.shown) * Math.min(1, dt * 6);
+    if (Math.abs(rising.level - rising.shown) < 1e-4) rising.shown = rising.level;
+    showRising(rising.shown, t);
     // The flood level eases toward what the mission asked for (a wave, not a pop).
     flood.shown += (flood.level - flood.shown) * Math.min(1, dt * 3);
     floodSheetMat.opacity = Math.max(0, Math.min(1, (flood.shown - 0.5) / 0.3)) * 0.55;
@@ -1142,6 +1189,13 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     cameraPoses,
     climbables: DEN_CLIMBABLES,
     balanceLines,
+    // P4-012: the den floods on M28's timer (0 to 0.45 m over 4:30); the islands go under lowest first.
+    risingWater: {
+      spec: { box: { min: [DEN.x0, DEN.z0], max: [DEN.x1, DEN.z1] }, base: 0, bed: -TRENCH.depth, islands: denIslands(past) },
+      show: (level: number) => {
+        rising.level = level;
+      },
+    },
     squeezeGaps: [CHEST_GAP],
     hideSpots: DEN_HIDE_SPOTS,
     // P2B-018 (P2B-015 foley spots): the claws splash in the puddles (a little inside their drawn edge); foley only, the
@@ -1210,7 +1264,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     },
     debugCommand: (cmd, args) => {
       if (cmd === 'pups') return pups.describe();
-      if (cmd === 'flood') return { level: flood.level, shown: +flood.shown.toFixed(3), blocked: flood.blocked };
+      if (cmd === 'flood') return { level: flood.level, shown: +flood.shown.toFixed(3), blocked: flood.blocked, rising: { level: rising.level, shown: +rising.shown.toFixed(4), y: +risePlane.position.y.toFixed(4) } };
       if (cmd === 'hideSpots') return DEN_HIDE_SPOTS;
       // P2-144 stills: lay the hub's crate lid without the hub (`{on: false}` takes it away).
       if (cmd === 'plank') {

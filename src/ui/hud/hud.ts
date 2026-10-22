@@ -509,7 +509,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     carryChip.replaceChildren();
     if (carrying) {
       const capsule = /capsule/.test(carrying);
-      carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : null, capsule ? 'Capsule' : itemName(carrying), { cls: 'hud-carry-chip', alt: 'Carrying' }));
+      // P4-012: a pup held by the scruff (`pupCarry`, M28) shows the pup icon.
+      const pup = /^pup_carry/.test(carrying);
+      carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : pup ? src.imageUrl('icon_pup_carry') : null, capsule ? 'Capsule' : pup ? 'Pup' : itemName(carrying), { cls: 'hud-carry-chip', alt: 'Carrying' }));
     }
     // P2-017: the dish buff waiting for (or used by) the next mission: the dish icon, its name and the grade.
     const buff = src.save.get().buff;

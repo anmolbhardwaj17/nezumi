@@ -41,6 +41,7 @@ import type { CatNavSpec } from './nav/catNav';
 import type { RegionMaskingZone } from '../systems/noiseWindows';
 import type { KillVolume } from '../actors/player/verbs';
 import type { FlowZone } from '../systems/water';
+import type { RisingWaterSpec } from '../systems/waterLevel';
 import type { FoleySpot } from '../audio/foley';
 
 export type { RegionVariant } from '../render/look';
@@ -421,6 +422,11 @@ export interface BuiltRegion {
    * through the runtime (`RegionRuntime.water`).
    */
   water?: FlowZone[];
+  /**
+   * P4-012 rising water (`systems/waterLevel.ts`): the room floods on a mission's timer (bus `water:rise`). `spec` is the
+   * flooded footprint, its floor and its islands; `show(level)` draws the level (m over the floor) whenever it changes.
+   */
+  risingWater?: { spec: RisingWaterSpec; show?: (level: number) => void };
   /** P2-076: the camera yaw to look along at a place (a connector's pipe: along it the way the rat faces), or null. */
   cameraGuide?(feet: [number, number, number], facing: number): number | null;
   /**

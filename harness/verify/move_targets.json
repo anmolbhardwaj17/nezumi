@@ -5210,6 +5210,170 @@
    ],
    "note": "P4-004: the wet walk's median step noise over the same walk's on the run lane (dry tile)",
    "enforced": true
+  },
+  {
+   "id": "swim_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "swim 0.55 m/s (+-0.05)",
+   "measure": "swim_speed",
+   "unit": "m/s",
+   "range": [
+    0.5,
+    0.6
+   ],
+   "note": "P4-012: s_swim_pool (0.3 m of water), the stick west 6 s: the probe mean speed from 1.4 to 2.8 s, every sample swimming"
+  },
+  {
+   "id": "swim_sprint",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "sprint 0.8 m/s (+-0.05) while stamina lasts",
+   "measure": "swim_sprint",
+   "unit": "m/s",
+   "range": [
+    0.75,
+    0.85
+   ],
+   "note": "P4-012: s_swim_pool, sprint and the stick west: mean speed 1.0 to 2.0 s"
+  },
+  {
+   "id": "swim_drain",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "stamina drains 6 per s while swimming",
+   "measure": "swim_drain",
+   "unit": "per s",
+   "range": [
+    5.8,
+    6.2
+   ],
+   "note": "P4-012: the swim west run, the stamina (a bar of 100) from 1 s to 3 s"
+  },
+  {
+   "id": "swim_sprint_drain",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "sprinting in the water costs 15 stamina per s",
+   "measure": "swim_sprint_drain",
+   "unit": "per s",
+   "range": [
+    14.5,
+    15.5
+   ],
+   "note": "P4-012: the sprint run, stamina from 1 s to 2 s (instead of the 6, not on top)"
+  },
+  {
+   "id": "swim_climb_out_low",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "climbs out onto an edge 0.12 m over the water",
+   "measure": "swim_climb_out_low",
+   "expect": true,
+   "note": "P4-012: s_swim_pool, the stick south into the south wall (its coping 0.42 m, the water 0.30 m): a swim to mantle change with reason swim_out, then on the ground on the coping"
+  },
+  {
+   "id": "swim_no_climb_high",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "does not climb out onto an edge 0.2 m over the water",
+   "measure": "swim_no_climb_high",
+   "expect": true,
+   "note": "P4-012: the swim west run reaches the west wall (0.50 m, 0.2 m over the water) and keeps swimming at it to 6 s"
+  },
+  {
+   "id": "swim_no_jump",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "no jumps while swimming",
+   "measure": "swim_no_jump",
+   "expect": true,
+   "note": "P4-012: s_swim_pool, jump pressed at 0.3 s: still swimming, the feet within 4 mm of the float height"
+  },
+  {
+   "id": "swim_stroke_noise",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "stroke noise 0.6 m (water)",
+   "measure": "swim_stroke_noise",
+   "unit": "m",
+   "range": [
+    0.58,
+    0.62
+   ],
+   "note": "P4-012: the swim west run: the median of its paddle strokes (noise kind step on surface water)"
+  },
+  {
+   "id": "swim_current",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "flow zones push: the pool current carries a still swimmer at 0.3 m/s",
+   "measure": "swim_current",
+   "unit": "m/s",
+   "range": [
+    0.27,
+    0.32
+   ],
+   "note": "P4-012: s_swim_current, no input: mean speed 1.2 to 2.0 s (the current zone strength 0.3)"
+  },
+  {
+   "id": "swim_tired_speed",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "at 0 stamina the swim slows to 0.3 m/s",
+   "measure": "swim_tired_speed",
+   "unit": "m/s",
+   "range": [
+    0.27,
+    0.33
+   ],
+   "note": "P4-012: s_swim_pool, treading water until the bar is empty (16.7 s), the stick west from 17.4 s: mean speed 18.6 to 19.6 s"
+  },
+  {
+   "id": "swim_pip_time",
+   "preset": "all",
+   "section": "Traversal",
+   "line": "Swimming",
+   "station": "swim",
+   "enforced": true,
+   "target": "at 0 stamina 1 pip lost every 2 s",
+   "measure": "swim_pip_time",
+   "unit": "s",
+   "range": [
+    1.95,
+    2.05
+   ],
+   "note": "P4-012: the same run: from the step the stamina reads 0 to the first health pip lost"
   }
  ]
 }

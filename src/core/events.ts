@@ -127,6 +127,16 @@ export interface GameEvents {
   'hazard:zone': { kind: 'gas' | 'heat' | 'smoke'; id: string; phase: 'enter' | 'leave'; pos: Vec3Tuple };
   /** P2-022: a flow zone swept the rat off its end (`zone`); it is carried to the reset anchor `anchor` (from `pos`). */
   'water:swept': { zone: string; anchor: string; pos: Vec3Tuple };
+  /** P4-012: the rat went into the water (swimming) or out of it (`reason` the mode change: swim_in, swim_stand, swim_out ...). */
+  'player:swim': { swimming: boolean; reason: string };
+  /**
+   * P4-012 rising water: a mission drives the region's `WaterLevel` (`RegionRuntime`): `rise` starts a rise (levels in m over
+   * the room's floor, `t` s already run on the mission timer), `t` alone moves the clock of the running rise, `hold` holds the
+   * water at a level (0 drains the room).
+   */
+  'water:rise': { rise?: { from: number; to: number; over: number }; t?: number; hold?: number };
+  /** P4-012: an island of the flooding room went under (or came back up), its top and the level (m over the floor). */
+  'water:island': { id: string; under: boolean; top: number; level: number };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
   'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number; /** P2-129: the line answers the question just before it (the pair is one block). */ answers?: boolean };
   'dialogue:end': { id: string };

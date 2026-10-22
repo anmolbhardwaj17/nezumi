@@ -58,6 +58,7 @@ import {
   GNAW_STATION,
   GUST_STATION,
   gustWirePoints,
+  SWIM_POOL,
   STEP_Z,
   WIRE_BELL,
   type Vec3,
@@ -66,6 +67,8 @@ import { TrainingDummy } from '../../../systems/fight';
 import type { Gnawable } from '../../../systems/gnaw';
 import type { SmokeVolume } from '../../../systems/hazards';
 import type { SteamEmitter } from '../../prefabs/steam';
+import type { FlowZone } from '../../../systems/water';
+import { MOVE } from '../../../actors/player/moveTuning';
 
 /**
  * move_course (debug region, not story): the movement test hall of TECH.md "Movement feel". Every station is plain tile
@@ -244,6 +247,8 @@ function details(b: CourseBuilder, kit: SurfaceKit): void {
     if (x > WET_LANE.x0 - 0.1 && x < WET_LANE.x1 + 0.1 && Math.abs(z - WET_LANE.z) < WET_LANE.halfWidth + 0.12) return false;
     if (x > STEAM_BOOTH.x0 - 0.1 && x < STEAM_BOOTH.x1 + 0.15 && z > STEAM_BOOTH.z0 - 0.15 && z < STEAM_BOOTH.z1 + 0.1) return false;
     if (x > GNAW_STATION.plank.x0 - 0.2 && x < GNAW_STATION.plank.x1 + 0.2 && z > GNAW_STATION.plank.z0 - 0.35 && z < GNAW_STATION.plank.z1 + 0.15) return false;
+    // P4-012: the swim pool's floor (seen through the water and the glass) stays clean.
+    if (x > SWIM_POOL.x0 - 0.15 && x < SWIM_POOL.step.x1 + 0.1 && z > SWIM_POOL.z0 - 0.2 && z < SWIM_POOL.z1 + 0.15) return false;
     if (x < ROOM.x0 + 0.1 || x > ROOM.x1 - 0.1 || z < ROOM.z0 + 0.1 || z > ROOM.z1 - 0.1) return false;
     return !b.solids.some(([x0, z0, x1, z1, top]) => top > 0.004 && x > x0 - 0.04 && x < x1 + 0.04 && z > z0 - 0.04 && z < z1 + 0.04);
   });
@@ -850,6 +855,8 @@ async function build(_ctx: BuildContext, variant?: RegionVariant): Promise<Built
   // ---- P4-005 the gust station: a deck, a 3 m wire over a gap, a far deck, one gust zone, a laundry line that snaps.
   const gust = gustStation(b, kit, { painted, wire, iron, rope }, variant?.weather ?? 'clear');
   balanceLines.push(gust.line);
+  // ---- P4-012 the swim pool: 0.3 m of water, a 0.12 m glass edge, 0.2 m walls, a current along the north wall.
+  const swim = swimPool(b, kit, { iron, paints });
 
   (iron as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
 
@@ -861,6 +868,9 @@ async function build(_ctx: BuildContext, variant?: RegionVariant): Promise<Built
     cook_spot: { pos: new THREE.Vector3(...LOOK_UP.cook), yaw: 0 },
     // P4-005: on the gust wire 0.3 m out from the deck, facing east along it (a respawn within 2 cm starts on the line).
     s_gust_wire: { pos: new THREE.Vector3(GUST_STATION.wire.x0 + GUST_STATION.wireStart, GUST_STATION.h + 2 * GUST_STATION.wire.radius, GUST_STATION.z), yaw: Math.PI / 2 },
+    // P4-012: floating on the swim pool's lane facing west (a respawn in water this deep starts swimming), and in the current.
+    s_swim_pool: { pos: new THREE.Vector3(SWIM_POOL.start, SWIM_POOL.surface - MOVE.swim.float, SWIM_POOL.lane), yaw: -Math.PI / 2 },
+    s_swim_current: { pos: new THREE.Vector3(SWIM_POOL.currentStart[0], SWIM_POOL.surface - MOVE.swim.float, SWIM_POOL.currentStart[1]), yaw: Math.PI },
     // P4-004: the steam booth's guard (spawned by steam_lab only), facing west into the booth.
     steam_guard: { pos: new THREE.Vector3(...STEAM_BOOTH.guard), yaw: -Math.PI / 2 },
     tight_pipe: { pos: new THREE.Vector3(TIGHT.pipe.x0 - TIGHT.approach, 0, TIGHT.pipe.z), yaw: Math.PI / 2 },
@@ -890,7 +900,7 @@ async function build(_ctx: BuildContext, variant?: RegionVariant): Promise<Built
   const courseInfo = (): unknown => ({
     stations: STATIONS.map((s) => ({ id: s.id, what: s.what, anchor: `s_${s.id}`, pos: s.anchor.pos, yaw: s.anchor.yaw, poses: [`${s.id}_side`, `${s.id}_three_quarter`] })),
     groups: STATION_GROUPS,
-    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD, SPOON, spoonPad: spoon.launcher.pad, WET_LANE, STEAM_BOOTH, GNAW_STATION, GUST_STATION },
+    numbers: { SPAR, SLALOM, SNAG, RUN_LANE, JUMP_WALL, STEP_BOXES, GAP_SET, DROP_TOWER, LEDGES, PADS, SLIDES, COUNTER, CORD, LOOK_UP, WIRE_BELL, THREAD, SPOON, spoonPad: spoon.launcher.pad, WET_LANE, STEAM_BOOTH, GNAW_STATION, GUST_STATION, SWIM_POOL },
     pages: ch3.pageState(),
     bellRings,
   });
@@ -916,6 +926,7 @@ async function build(_ctx: BuildContext, variant?: RegionVariant): Promise<Built
     steam: ch3.steam,
     gusts: [gust.zone],
     wind: gust.wind,
+    water: swim.zones,
     onPhysics: (a) => {
       api = a;
     },
@@ -1229,4 +1240,110 @@ function gustStation(
   const line: BalanceLine = { id: 'gust_wire', points: [w0, w1], radius: G.wire.radius, surface: 'metal' };
   const zone: GustZone = { id: 'gust_station', min: [...G.zone.min], max: [...G.zone.max], dir: [...G.zone.dir], sfx: 'sfx_gust_whistle', dust: G.h };
   return { line, zone, wind };
+}
+
+/**
+ * P4-012 swim pool (`SWIM_POOL`): a tiled tank on the hall floor holding 0.3 m of water. Walls: south at the low height (0.12 m
+ * over the water, a steel coping, a glass window whose lower part is tinted like the water, so the side camera sees the
+ * waterline across the rat), north and west at the high height (0.2 m over), the east deck at the low height with a 0.21 m
+ * step east of it. Colliders are whole wall boxes (the glass is solid). The water is one transparent sheet (double sided:
+ * the side camera sits just over it); pale streaks and a yellow arrow on the north coping mark the current. Returns the flow
+ * zones: the pool (still) and the current along the north wall (east, 0.3 m/s).
+ */
+function swimPool(b: CourseBuilder, kit: SurfaceKit, m: { iron: THREE.Material; paints: Record<Paint, THREE.Material> }): { zones: FlowZone[] } {
+  const P = SWIM_POOL;
+  const W = P.wall;
+  const tile = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false, tint: 0xb9d0d6 });
+  const tileWet = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false, tint: 0x9fb9c0 });
+  tileWet.roughness = 0.75;
+  const steel = kit.surface({ color: 0x9aa3ab, roughness: 0.35, metalness: 0.7 });
+  // Walls: one collider each (the full box), drawn in tile; the south wall's window is glass between two tiled piers.
+  b.box([P.x0 - W, 0, P.z1], [P.x1, P.high, P.z1 + W], tile, { surface: 'tile', tag: 'swim_wall_north' });
+  const SW = P.south;
+  b.box([P.x0 - W, 0, P.z0 - SW], [P.x0, P.high, P.z1], tile, { surface: 'tile', tag: 'swim_wall_west' });
+  b.colliders.push(boxFromBounds([P.x0, 0, P.z0 - SW], [P.x1, P.low, P.z0], { surface: 'tile', tag: 'swim_wall_south' }));
+  b.solids.push([P.x0, P.z0 - SW, P.x1, P.z0, P.low]);
+  const G = P.glass;
+  b.box([P.x0, 0, P.z0 - SW], [G.x0, P.low - 0.012, P.z0], tile, { collide: false });
+  b.box([G.x1, 0, P.z0 - SW], [P.x1, P.low - 0.012, P.z0], tile, { collide: false });
+  // The glass: a 12 mm pane at the wall's outer face; below the waterline tinted like the water, clear over it.
+  const under = kit.track(new THREE.MeshStandardMaterial({ color: 0x2f6a72, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false }));
+  const clear = kit.track(new THREE.MeshStandardMaterial({ color: 0xcfe6ea, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.1, depthWrite: false }));
+  // The window is a hole through the thick wall with the pane at its outer face and a tiled sill under the coping.
+  const paneZ = P.z0 - SW + 0.006;
+  for (const [y0, y1, mat] of [[0.0, P.surface, under], [P.surface, P.low - 0.012, clear]] as Array<[number, number, THREE.Material]>) {
+    const g = new THREE.BoxGeometry(G.x1 - G.x0, y1 - y0, 0.012);
+    g.translate((G.x0 + G.x1) / 2, (y0 + y1) / 2, paneZ);
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.renderOrder = 3;
+    b.owned.push(g);
+    b.root.add(mesh);
+  }
+  // Steel frame round the window and the coping along the whole south wall.
+  b.box([G.x0 - 0.012, 0, P.z0 - SW], [G.x0, P.low - 0.012, P.z0 - SW + 0.016], steel, { collide: false });
+  b.box([G.x1, 0, P.z0 - SW], [G.x1 + 0.012, P.low - 0.012, P.z0 - SW + 0.016], steel, { collide: false });
+  // Inside the window the wall's thickness shows as a short tiled reveal at each side.
+  b.box([G.x0, 0, P.z0 - SW + 0.012], [G.x0 + 0.01, P.low - 0.012, P.z0], tile, { collide: false });
+  b.box([G.x1 - 0.01, 0, P.z0 - SW + 0.012], [G.x1, P.low - 0.012, P.z0], tile, { collide: false });
+  b.box([P.x0, P.low - 0.012, P.z0 - SW - 0.004], [P.x1, P.low, P.z0 + 0.004], steel, { collide: false });
+  b.topBand([P.x0, 0, P.z0 - SW], [P.x1, P.low, P.z0], '+z');
+  // The east deck (the low height, the way in) and its step; yellow bands on the edges a rat reads.
+  b.box([P.deck.x0, 0, P.z0 - SW], [P.deck.x1, P.low, P.z1 + W], tile, { surface: 'tile', tag: 'swim_deck' });
+  b.topBand([P.deck.x0, 0, P.z0 - SW], [P.deck.x1, P.low, P.z1 + W], '-x');
+  const S = P.step;
+  b.box([S.x0, 0, S.z0], [S.x1, S.h, S.z1], tile, { surface: 'tile', tag: 'swim_step' });
+  b.topBand([S.x0, 0, S.z0], [S.x1, S.h, S.z1], '+x');
+  b.heightMarks(P.deck.x1, P.z0 - SW + 0.05, [1, 0], P.low);
+  // The tank's floor: wet tile seen through the water (no collider: the hall floor holds the rat).
+  {
+    const g = new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0);
+    g.rotateX(-Math.PI / 2);
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    const tm = tileForMaterial(tileWet);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (P.x1 - P.x0)) / tm, (uv.getY(i) * (P.z1 - P.z0)) / tm);
+    g.translate((P.x0 + P.x1) / 2, 0.0015, (P.z0 + P.z1) / 2);
+    b.geo(g, tileWet, false);
+  }
+  // The water: one sheet at the surface, dark blue green and half clear, seen from both sides.
+  const waterMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x1e4a52, roughness: 0.06, metalness: 0.15, emissive: 0x0f3a40, emissiveIntensity: 0.25, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+  {
+    const g = new THREE.PlaneGeometry(P.x1 - P.x0, P.z1 - P.z0);
+    g.rotateX(-Math.PI / 2);
+    g.translate((P.x0 + P.x1) / 2, P.surface, (P.z0 + P.z1) / 2);
+    const water = new THREE.Mesh(g, waterMat);
+    water.name = 'swim_pool_water';
+    water.renderOrder = 2;
+    b.owned.push(g);
+    b.root.add(water);
+  }
+  // The current: pale streaks on the surface along it, and a yellow arrow on the north coping pointing downstream (east).
+  const C = P.current;
+  const foam = kit.track(new THREE.MeshBasicMaterial({ color: 0xd8eef0, transparent: true, opacity: 0.32, depthWrite: false }));
+  const rng = createRng(hashSeed('swim_current'));
+  for (let i = 0; i < 9; i++) {
+    const len = rngRange(rng, 0.12, 0.3);
+    const x = C.x0 + 0.1 + (i / 8) * (C.x1 - C.x0 - 0.35) + rngRange(rng, -0.05, 0.05);
+    const z = rngRange(rng, C.z0 + 0.04, C.z1 - 0.04);
+    const g = new THREE.PlaneGeometry(len, 0.006);
+    g.rotateX(-Math.PI / 2);
+    g.translate(x + len / 2, P.surface + 0.0008, z);
+    const mesh = new THREE.Mesh(g, foam);
+    mesh.renderOrder = 3;
+    b.owned.push(g);
+    b.root.add(mesh);
+  }
+  for (const x of [-7.3, -6.3]) {
+    b.mark([x, P.high + 0.0012, P.z1 + W / 2], [0.16, 0.0024, 0.018], 'yellow');
+    for (const sz of [-1, 1]) {
+      const g = new THREE.BoxGeometry(0.06, 0.0024, 0.014);
+      g.rotateY(sz * 0.6);
+      g.translate(x + 0.06, P.high + 0.0012, P.z1 + W / 2 + sz * 0.016);
+      b.geo(g, m.paints.yellow, false);
+    }
+  }
+  const zones: FlowZone[] = [
+    { id: 'swim_pool', shape: { kind: 'box', min: [P.x0, P.z0], max: [P.x1, P.z1] }, floorY: 0, depth: P.surface, dir: [1, 0], strength: 0 },
+    { id: 'swim_current', shape: { kind: 'box', min: [C.x0, C.z0], max: [C.x1, C.z1] }, floorY: 0, depth: P.surface, dir: [1, 0], strength: C.strength },
+  ];
+  return { zones };
 }

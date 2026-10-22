@@ -378,6 +378,36 @@ export const GUST_STATION = {
   laundry: { posts: [[2.95, 10.98], [4.55, 10.98]] as Array<[number, number]>, top: 1.02, line: 0.98, r: 0.006, pieces: [3.3, 3.75, 4.2] },
 } as const;
 
+/**
+ * P4-012 swim pool (GAME.md "Chapter 3 systems": Swimming) in the open south west floor between the gnaw plank and the
+ * slalom strip, west of the follow floor's runs: a tank of 0.3 m of water (`surface`) on the hall floor. The interior
+ * (`x0..x1`, `z0..z1`) is one still flow zone; a current runs east along the north wall (`current`, 0.3 m/s). Its edges: the
+ * south wall is 0.12 m over the water (`low`: a rat climbs out onto its coping) and has a glass window (`glass`) so the side
+ * camera sees the paws paddle under the surface; the north and west walls are 0.2 m over it (`high`: no climb out); the east
+ * deck at the low height is the way in (a 0.21 m step east of it, `step`). `s_swim` stands on the deck facing west (the
+ * station); `s_swim_pool` floats in the water on the measuring lane (`lane`, facing west), `s_swim_current` in the current.
+ */
+export const SWIM_POOL = {
+  x0: -8.0,
+  x1: -5.6,
+  z0: -4.1,
+  z1: -2.75,
+  wall: 0.12,
+  /** The south wall is thicker: a rat that climbs out stands on its 0.2 m coping (the pull up lands 0.11 m in). */
+  south: 0.2,
+  surface: 0.3,
+  low: 0.42,
+  high: 0.5,
+  deck: { x0: -5.6, x1: -5.0 },
+  step: { x0: -5.0, x1: -4.75, z0: -3.7, z1: -3.2, h: 0.21 },
+  glass: { x0: -7.4, x1: -6.0 },
+  lane: -3.45,
+  /** The swimmer's start on the lane (feet `float` under the surface, 1.9 m of water ahead to the west wall). */
+  start: -6.1,
+  current: { x0: -7.9, x1: -5.7, z0: -3.06, z1: -2.76, strength: 0.3 },
+  currentStart: [-7.4, -2.92] as [number, number],
+} as const;
+
 /** The wire's centre line (world m): from 1 cm inside the deck to 1 cm inside the far deck, its top 2 r over the deck tops. */
 export function gustWirePoints(): [Vec3, Vec3] {
   const G = GUST_STATION;
@@ -521,6 +551,11 @@ export const CLOSE_POSES: Record<string, CoursePose> = {
   // (looking back west along the wire, so the roll reads) and a three quarter from the north east (downwind).
   gust_wire_close_front: pose([3.36, GUST_STATION.h + 0.08, GUST_STATION.z + 0.03], [2.9, GUST_STATION.h + 0.04, GUST_STATION.z]),
   gust_wire_close_three_quarter: pose([3.22, GUST_STATION.h + 0.16, GUST_STATION.z + 0.36], [2.9, GUST_STATION.h + 0.035, GUST_STATION.z]),
+  // P4-012 swim pool: side on from just over the waterline inside the tank (the head above the water, the paws paddling
+  // under it, seen through the half clear water), and a front three quarter from over the water ahead of the swim, both on
+  // the lane where a swim west from `s_swim_pool` passes (x -6.1 to -6.6).
+  swim_pool_side: pose([-6.35, SWIM_POOL.surface + 0.016, SWIM_POOL.lane - 0.56], [-6.35, SWIM_POOL.surface - 0.012, SWIM_POOL.lane]),
+  swim_pool_three_quarter: pose([-6.95, SWIM_POOL.surface + 0.13, SWIM_POOL.lane - 0.42], [-6.35, SWIM_POOL.surface - 0.02, SWIM_POOL.lane]),
   // P2-089 snag lane: from above and south of each obstacle, so the slide round it reads (the rat runs left to right).
   ...Object.fromEntries(SNAG.items.map((it) => [`${it.id}_close`, pose([it.x - 0.05, 0.42, SNAG.z - 0.42], [it.x, 0.02, SNAG.z])])),
 };
@@ -705,6 +740,13 @@ export const STATIONS: Station[] = [
     three_quarter: pose([4.0, GUST_STATION.h + 0.55, 12.25], [2.4, GUST_STATION.h, 11.3]),
   },
   {
+    id: 'swim',
+    what: 'swim pool: 0.3 m of water, a 0.12 m glass edge (climb out), 0.2 m walls (no climb out), a current along the north wall',
+    anchor: { pos: [-5.2, SWIM_POOL.low, SWIM_POOL.lane], yaw: -E },
+    side: pose([-6.45, SWIM_POOL.surface + 0.015, SWIM_POOL.z0 - 0.62], [-6.45, SWIM_POOL.surface - 0.015, SWIM_POOL.lane]),
+    three_quarter: pose([-4.6, SWIM_POOL.low + 0.32, -4.45], [-5.7, SWIM_POOL.surface + 0.05, SWIM_POOL.lane]),
+  },
+  {
     id: 'gnaw_b',
     what: 'slow gnaw: the second page (a held gnaw tears it)',
     anchor: { pos: [GNAW_STATION.pages[1].x, 0, GNAW_STATION.z - GNAW_STATION.page[1] / 2 - GNAW_STATION.approach], yaw: N },
@@ -754,7 +796,7 @@ export const STATION_GROUPS: Record<string, string[]> = {
   slides: ['gutter', 'rail'],
   thread_line: ['hook', 'zip'],
   sparring: ['spar', 'spar_lunge', 'spar_run', 'spar_open'],
-  chapter3: ['wet_lane', 'wet_drop', 'steam_booth', 'gnaw', 'gnaw_b', 'gust_deck'],
+  chapter3: ['wet_lane', 'wet_drop', 'steam_booth', 'gnaw', 'gnaw_b', 'gust_deck', 'swim'],
 };
 
 export const stationIds = (): string[] => STATIONS.map((s) => s.id);

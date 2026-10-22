@@ -1628,6 +1628,76 @@ await measure('wet', async () => {
   det[DEFAULT_PRESET].rows = Object.fromEntries(WET_KEYS.map((k) => [k, typeof V[k] === 'number' ? r4(V[k]) : V[k]]));
 });
 
+// ---- Swimming (P4-012, GAME.md "Chapter 3 systems": Swimming): the move_course swim pool (0.3 m of water; `s_swim_pool`
+// floats on its lane facing west, 1.9 m of water to the 0.2 m west wall; the south wall is a 0.12 m edge 0.65 m away; a
+// current runs east along the north wall, `s_swim_current`). Every move is debug input at fixed sim times; the speed, the
+// stamina and the mode come from the probe's samples, the stroke noise from its noises (kind step on surface water), the
+// tired paddle and the drown pips from the player state each step. Built on Weighty (the default).
+async function swimRows(O, det) {
+  const meanSpeed = (r, a, b) => {
+    const xs = r.samples.filter((x) => x.t >= r.t0 + a - 1e-6 && x.t <= r.t0 + b + 1e-6 && x.mode === 'swim');
+    return xs.length ? xs.reduce((m, x) => m + x.speed, 0) / xs.length : null;
+  };
+  const staminaAt = (r, t) => (r.samples.find((x) => x.t >= r.t0 + t - 1e-6) || {}).stamina;
+  const west = () => () => D.input('move', stickToward([-1, 0]));
+  // A: swim west 6 s: the speed (1.4 to 2.8 s), the drain (1 to 3 s), the strokes, and the 0.2 m west wall is no way out.
+  const a = await run('s_swim_pool', [ev(0, west())], 6.0, { camera: false });
+  O.swim_speed = meanSpeed(a, 1.4, 2.8);
+  const s1 = staminaAt(a, 1.0);
+  const s3 = staminaAt(a, 3.0);
+  O.swim_drain = typeof s1 === 'number' && typeof s3 === 'number' ? ((s1 - s3) / 2) * 100 : null;
+  const strokes = a.noises.filter((e) => e.kind === 'step' && e.surface === 'water');
+  O.swim_stroke_noise = strokes.length ? strokes.map((e) => e.radius).sort((x, y) => x - y)[Math.floor(strokes.length / 2)] : null;
+  const last = a.samples[a.samples.length - 1];
+  O.swim_no_climb_high = a.samples.every((x) => x.mode === 'swim') && !!last && last.feet[0] < -7.94;
+  // B: sprint west: the speed (1.0 to 2.0 s) and the drain.
+  const b = await run('s_swim_pool', [ev(0, both(() => D.input('sprint', true), west()))], 2.2, { camera: false });
+  O.swim_sprint = meanSpeed(b, 1.0, 2.0);
+  const b1 = staminaAt(b, 1.0);
+  const b2 = staminaAt(b, 2.0);
+  O.swim_sprint_drain = typeof b1 === 'number' && typeof b2 === 'number' ? (b1 - b2) * 100 : null;
+  // C: swim south into the 0.12 m glass edge: the climb out (mantle, reason swim_out), then standing on its coping.
+  const c = await run('s_swim_pool', [ev(0, () => D.input('move', stickToward([0, -1]))), ev(1.6, stop())], 2.6, { camera: false });
+  const out = c.modes.find((m) => m.from === 'swim' && m.to === 'mantle' && m.reason === 'swim_out');
+  const cEnd = c.samples[c.samples.length - 1];
+  O.swim_climb_out_low = !!out && !!cEnd && cEnd.mode === 'ground' && Math.abs(cEnd.feet[1] - 0.42) < 0.01;
+  // D: a jump pressed in the water does nothing (still swimming, still at the float height).
+  const d = await run('s_swim_pool', [ev(0.3, jump(true)), ev(0.4, jump(false))], 1.2, { camera: false });
+  const ys = d.samples.map((x) => x.feet[1]);
+  O.swim_no_jump = d.samples.every((x) => x.mode === 'swim') && Math.max(...ys) - Math.min(...ys) < 0.004;
+  // E: still in the current along the north wall: carried east at its 0.3 m/s (1.2 to 2.0 s).
+  const e = await run('s_swim_current', [], 2.2, { camera: false });
+  O.swim_current = meanSpeed(e, 1.2, 2.0);
+  // F: tread water until the bar is empty (16.7 s), then swim west: the tired paddle and the pips (one 2 s after empty).
+  let zeroAt = null;
+  let pipAt = null;
+  let pips0 = null;
+  const f = await stepRun('s_swim_pool', (p, t) => {
+    if (pips0 === null) pips0 = p.health ? p.health.pips : null;
+    if (zeroAt === null && p.stamina <= 1e-6) zeroAt = t;
+    if (pipAt === null && p.health && pips0 !== null && p.health.pips < pips0) pipAt = t;
+    if (t >= 17.4) D.input('move', stickToward([-1, 0]));
+    return t >= 19.8;
+  }, 20.0, { camera: false });
+  O.swim_tired_speed = meanSpeed(f, 18.6, 19.6);
+  O.swim_pip_time = zeroAt !== null && pipAt !== null ? pipAt - zeroAt : null;
+  D.region('health', { refill: true });
+  det.pool = {
+    swim: { speed: r4(O.swim_speed), drain: r4(O.swim_drain), strokes: strokes.length, stroke: r4(O.swim_stroke_noise), end: last ? last.feet.map(r4) : null, modes: [...new Set(a.samples.map((x) => x.mode))] },
+    sprint: { speed: r4(O.swim_sprint), drain: r4(O.swim_sprint_drain) },
+    climbOut: { at: out ? r4(out.t - c.t0) : null, end: cEnd ? cEnd.feet.map(r4) : null, mode: cEnd ? cEnd.mode : null },
+    jump: { modes: [...new Set(d.samples.map((x) => x.mode))], yRange: r4(Math.max(...ys) - Math.min(...ys)) },
+    current: { speed: r4(O.swim_current) },
+    tired: { zeroAt: r4(zeroAt), pipAt: r4(pipAt), speed: r4(O.swim_tired_speed) },
+  };
+}
+const SWIM_KEYS = ['swim_speed', 'swim_sprint', 'swim_drain', 'swim_sprint_drain', 'swim_climb_out_low', 'swim_no_climb_high', 'swim_no_jump', 'swim_stroke_noise', 'swim_current', 'swim_tired_speed', 'swim_pip_time'];
+await measure('swim', async () => {
+  const det = (detail.swim = { [DEFAULT_PRESET]: {} });
+  await swimRows(V, det[DEFAULT_PRESET]);
+  det[DEFAULT_PRESET].rows = Object.fromEntries(SWIM_KEYS.map((k) => [k, typeof V[k] === 'number' ? r4(V[k]) : V[k]]));
+});
+
 // ---- Combat (P3-013, GAME.md "Chapter 2 systems" Dodge, Bite, Lunge; TECH.md "Combat"): the sparring corner on the
 // open south east floor: open floor facing west (`s_spar_open`), the sack 0.2 m ahead (`s_spar`), 1.3 m ahead
 // (`s_spar_lunge`), 2.45 m ahead (`s_spar_run`). Every press is debug input; the act and the sack's hits come from the

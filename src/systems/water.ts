@@ -154,6 +154,21 @@ export function stepCarry(cur: readonly [number, number], target: readonly [numb
   return Math.abs(nx) + Math.abs(nz) < 1e-5 ? [0, 0] : [nx, nz];
 }
 
+/**
+ * P4-012: the highest water surface over (x, z) (an active zone whose footprint holds it), whatever the feet height:
+ * swimming asks where the surface is to float the rat, and whether it is deep enough over the floor. Null when no zone
+ * covers the point.
+ */
+export function surfaceAt(zones: readonly FlowZone[], x: number, z: number): { zone: FlowZone; y: number } | null {
+  let best: { zone: FlowZone; y: number } | null = null;
+  for (const zn of zones) {
+    if (zn.active === false || zn.depth <= 0 || !zoneContains(zn, x, z)) continue;
+    const y = zn.floorY + zn.depth;
+    if (!best || y > best.y) best = { zone: zn, y };
+  }
+  return best;
+}
+
 /** The zone that sweeps feet standing here off to its reset anchor, or null. */
 export function sweptAt(zones: readonly FlowZone[], feet: Vec3Tuple): FlowZone | null {
   for (const z of zones) {
@@ -202,5 +217,10 @@ export class WaterZones {
 
   sweptAt(feet: Vec3Tuple): FlowZone | null {
     return this.zones.length ? sweptAt(this.zones, feet) : null;
+  }
+
+  /** P4-012: the water surface over (x, z) (see `surfaceAt`). */
+  surfaceAt(x: number, z: number): { zone: FlowZone; y: number } | null {
+    return this.zones.length ? surfaceAt(this.zones, x, z) : null;
   }
 }

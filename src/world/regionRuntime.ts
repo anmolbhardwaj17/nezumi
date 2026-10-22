@@ -49,6 +49,8 @@ import { cornersOf, type SearchCandidate } from '../actors/ai/search';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
 import { collectRegionLights } from '../systems/lightSources';
 import { WaterZones, type FlowZone } from '../systems/water';
+import { WaterLevel, type IslandChange } from '../systems/waterLevel';
+import { makePupCarry, type PupCarry } from '../actors/pup/pupCarry';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
 import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
@@ -350,6 +352,15 @@ export class RegionRuntime {
     this.game.bus.on('player:mode', (e) => {
       if (this.moveRec.recording) this.moveRec.mode({ t: this.game.loop.simTime, from: e.from, to: e.to, reason: e.reason });
     });
+    // P4-012: a mission drives the rising water (start a rise on its timer, move the clock, hold a level).
+    this.game.bus.on('water:rise', (e) => {
+      const w = this.waterLevel;
+      if (!w) return;
+      if (e.rise) this.applyIslands(w.start(e.rise, e.t ?? 0));
+      else if (typeof e.hold === 'number') this.applyIslands(w.hold(e.hold));
+      else if (typeof e.t === 'number') this.applyIslands(w.seek(e.t));
+      this.syncWaterLevel();
+    });
     // P2-064: a launcher that fired flips from this sim time on (the drawing reads it per frame).
     this.game.bus.on('launcher:fire', (e) => this.launcherView?.fire(e.id, this.game.loop.simTime));
     this.game.bus.on('subtitle:visible', (e) => {
@@ -371,6 +382,14 @@ export class RegionRuntime {
    * the player wades in them, and a rat swept off a zone's end is carried to its reset anchor (`stepWater`).
    */
   water = new WaterZones();
+  /**
+   * P4-012: the region's rising water (`BuiltRegion.risingWater`): stepped on the sim clock before the player (who floats on
+   * its surface), driven by a mission through the bus `water:rise`; its zone joins `water`, its level goes to the region's view.
+   */
+  waterLevel: WaterLevel | null = null;
+  private waterView: ((level: number) => void) | null = null;
+  /** P4-012: carryable pups spawned in this region (debug `pupCarry`, later M28), freed with the region. */
+  private pupCarries = new Map<string, PupCarry>();
   private moveSupport = 0;
   private movePrevFeet: Vec3Tuple | null = null;
   /** Debug sim hold (`region('simHold')`): pause the loop at the end of the first step at or after this sim time. */
@@ -910,6 +929,10 @@ export class RegionRuntime {
     this.liveInteractables = [...(built.interactables ?? [])];
     this.liveGnawables = [...(built.gnawables ?? [])];
     this.water = new WaterZones(built.water ?? []);
+    // P4-012: a region that can flood starts dry; a mission (or the debug `water` command) raises it.
+    this.waterLevel = built.risingWater ? new WaterLevel(built.risingWater.spec) : null;
+    this.waterView = built.risingWater?.show ?? null;
+    this.waterView?.(0);
     // P2-063: swing cords are drawn by the runtime (the held one bends at the rat's paws); the view lives under the region's
     // root, so the region's dispose sweep frees it.
     this.liveSwingCords = [...(built.swingCords ?? [])];
@@ -991,6 +1014,7 @@ export class RegionRuntime {
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
       water: (f: Vec3Tuple) => this.water.sample(f),
+      waterSurface: (x: number, z: number) => this.water.surfaceAt(x, z)?.y ?? null,
       ...(gusts ? { gust: (f: Vec3Tuple) => gusts.at(f, this.noiseWindows?.clock ?? 0) } : {}),
       // P2B-015: the claw foley's floor: wet in rain where the region's floor gets wet, plus its puddles and grates.
       foley: { muted: () => this.cutscenePlaying, wet: () => (built.wetFloor ?? built.indoor !== true) && WEATHER_PRESETS[this.render.variant.weather].rain > 0, groundY: built.groundY, spots: built.foleySpots ?? [] },
@@ -1079,6 +1103,11 @@ export class RegionRuntime {
       // P3-008: noise windows first, so this step's noises are heard through the zones that mask now.
       if (this.noiseWindows?.scheduled) this.applyNoiseWindowChanges(this.noiseWindows.step(dt));
       if (this.gusts) this.applyGustChanges();
+      // P4-012: the rising water steps before the rat, who floats on its surface this step.
+      if (this.waterLevel?.rising) {
+        this.applyIslands(this.waterLevel.step(dt));
+        this.syncWaterLevel();
+      }
       this.player?.preStep(dt);
       lap?.('pre');
       this.guards?.step(dt);
@@ -2038,6 +2067,8 @@ export class RegionRuntime {
 
   private teardownPhysics(): void {
     this.cutsceneAim = null;
+    for (const p of this.pupCarries.values()) p.dispose();
+    this.pupCarries.clear();
     this.hazards = null;
     if (this.player) this.player.breathHold = false;
     this.hideNavHelper();
@@ -2589,12 +2620,27 @@ export class RegionRuntime {
     const p = this.player;
     if (!p || this.water.list().length === 0) return;
     const s = p.snapshot();
-    if (s.knockedOut || (s.mode !== 'ground' && s.mode !== 'air')) return;
+    if (s.knockedOut || (s.mode !== 'ground' && s.mode !== 'air' && s.mode !== 'swim')) return;
     const zone = this.water.sweptAt(s.pos);
     const anchor = zone?.sweep?.anchor;
     if (!zone || !anchor) return;
     this.game.bus.emit('water:swept', { zone: zone.id, anchor, pos: s.pos });
     if (!this.respawn(anchor)) this.respawn('start');
+  }
+
+  /** P4-012: the rising water's zone into the live zones (or out of them while dry) and its level to the region's view. */
+  private syncWaterLevel(): void {
+    const w = this.waterLevel;
+    if (!w) return;
+    const z = w.zone();
+    if (z) this.water.set(z);
+    else this.water.remove('rising_water');
+    this.waterView?.(w.level);
+  }
+
+  /** P4-012: islands that went under (or came up) this step, lowest first, on the bus. */
+  private applyIslands(list: IslandChange[]): void {
+    for (const c of list) this.game.bus.emit('water:island', { id: c.id, under: c.under, top: c.top, level: Math.round(c.level * 10000) / 10000 });
   }
 
   /** P2-076: every strike of the region's timed hazards this step: its sound, the event, and a splash on a rat inside its box. */
@@ -3475,9 +3521,22 @@ export class RegionRuntime {
     if (cmd === 'connector') return this.connectorInfo();
     // P2-022 water: read the live flow zones and the water at the rat; `waterZone` sets ({zone}) or removes ({remove: id}) one.
     if (cmd === 'water') {
+      // P4-012: `{level}` holds the rising water at a level (m over the floor), `{rise: {from, to, over}, at?}` starts a rise
+      // (`at` s already run), `{at}` alone moves the running rise's clock. The read adds the rising water (level, clock, islands).
+      const wl = this.waterLevel;
+      if (wl) {
+        const r = a['rise'] as { from?: unknown; to?: unknown; over?: unknown } | undefined;
+        if (r && typeof r === 'object') this.applyIslands(wl.start({ from: Number(r.from ?? 0), to: Number(r.to ?? 0.45), over: Number(r.over ?? 270) }, typeof a['at'] === 'number' ? a['at'] : 0));
+        else if (typeof a['level'] === 'number') this.applyIslands(wl.hold(a['level']));
+        else if (typeof a['at'] === 'number') this.applyIslands(wl.seek(a['at']));
+        this.syncWaterLevel();
+      }
       const feet = this.player?.snapshot().pos ?? null;
       const at = feet ? this.water.sample(feet) : null;
-      return { zones: this.water.list().map((z) => ({ ...z })), at: at ? { zone: at.zone.id, depth: at.depth, slow: at.slow, flow: at.flow } : null };
+      const r4 = (n: number): number => Math.round(n * 10000) / 10000;
+      const rising = wl ? { level: r4(wl.level), surface: r4(wl.surface), t: r4(wl.t), rising: wl.rising, rise: wl.riseSpec, islands: wl.islands().map((i) => ({ id: i.id, top: i.top, under: i.under, ...(i.at ? { at: i.at } : {}) })) } : null;
+      const p = this.player?.snapshot();
+      return { zones: this.water.list().map((z) => ({ ...z })), at: at ? { zone: at.zone.id, depth: at.depth, slow: at.slow, flow: at.flow } : null, rising, swim: p ? p.swim : null };
     }
     if (cmd === 'waterZone') {
       if (typeof a['remove'] === 'string') return this.water.remove(a['remove']);
@@ -3686,6 +3745,35 @@ export class RegionRuntime {
       }
       const prop = this.props.pickup(id);
       return { carrying: prop ? this.player.debugCarry(prop) : this.player.snapshot().carrying };
+    }
+    if (cmd === 'pupCarry' && this.player && this.props) {
+      // P4-012 (pup_carry_swim): a carryable pup (bulky, Pick up pup) lying at `at` (default 12 cm ahead of the rat), in look
+      // `look`; `take: true` puts it straight in the mouth (setup); `remove: true` takes every spawned pup away (out of the
+      // mouth too). Returns the pup's id and where it lies, and what the rat carries.
+      const player = this.player;
+      const props = this.props;
+      if (a['remove'] === true) {
+        const held = player.carriedId();
+        for (const [id, pc] of this.pupCarries) {
+          if (held === id) player.debugCarry(null);
+          if (props.get(id)) props.remove(id);
+          pc.dispose();
+        }
+        this.pupCarries.clear();
+        return { removed: true, carrying: player.carriedId() };
+      }
+      const snap = player.snapshot();
+      const p = a['at'];
+      const at: Vec3Tuple = Array.isArray(p) ? [Number(p[0]), Number(p[1]), Number(p[2])] : [snap.pos[0] + Math.sin(snap.yaw) * 0.14, snap.pos[1], snap.pos[2] + Math.cos(snap.yaw) * 0.14];
+      const id = `pup_carry_${this.pupCarries.size + 1}`;
+      const pc = makePupCarry(id, at, typeof a['yaw'] === 'number' ? a['yaw'] : snap.yaw + Math.PI / 2, typeof a['look'] === 'number' ? a['look'] : this.pupCarries.size);
+      this.pupCarries.set(id, pc);
+      props.add(pc.spec);
+      if (a['take'] === true) {
+        const prop = props.pickup(id);
+        if (prop) player.debugCarry(prop);
+      }
+      return { id, pos: at, carrying: player.carriedId() };
     }
     if (cmd === 'debugItem' && this.props) {
       // Debug (P2B-011 audio_probe): a small carryable test item lying at `pos` (default 12 cm ahead of the rat), so a
@@ -4042,7 +4130,9 @@ export class RegionRuntime {
     // never on the wire itself: the ray starts under the line.
     const under = this.player?.mode === 'balance' ? 2 * (this.player.lineRadius() ?? 0) + 0.004 : -0.02;
     const hit = this.physics?.raycastWorld({ x, y: y - under, z }, { x: 0, y: -1, z: 0 }, RING_FLOOR_RAY + 0.02, false) ?? null;
-    const floor = ringOnFloor(y, hit ? hit.point.y : this.physics ? null : y);
+    // P4-012: a swimming rat's ring lies on the water's surface over it, not on the floor under the water.
+    const swimSurface = this.player?.mode === 'swim' ? (this.player.snapshot().swim?.surface ?? null) : null;
+    const floor = swimSurface !== null ? { y: swimSurface + 0.002, fade: 1 } : ringOnFloor(y, hit ? hit.point.y : this.physics ? null : y);
     // P2-076 attempt 2: in a tube (a connector's pipe) only on the floor strip.
     const strip = this.built?.tubeAt?.([x, y, z]) ?? null;
     // P3-008: inside a zone that masks now the ring draws the masked radius in its own tint.

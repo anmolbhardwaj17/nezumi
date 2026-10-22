@@ -72,6 +72,11 @@ export interface RatMotion {
    * the floor. Null or left out: off.
    */
   slide?: { on: number; rail: boolean } | null;
+  /**
+   * Swimming (P4-012): `on` 0..1 (eased here with `SWIM_FADE`) holds the `swim` clip (paddling, head up, the tail a rudder)
+   * at the owner's stroke time `t` (s on the clip's loop, `SWIM_STROKE`). Null or left out: off.
+   */
+  swim?: { on: number; t: number } | null;
 }
 
 /** What the animator reads of the owner's body weight (P2-103, `BodyWeight` in src/actors/player/bodyWeight.ts). */
@@ -192,6 +197,8 @@ export const TAIL_WAVE_FULL = 1.0;
 export const SKID_FADE = { in: 0.1, out: 0.18 } as const;
 /** P2-064: the slide clip's weight eases in and out over these times (s): quick onto the slide, a little softer off it. */
 export const SLIDE_FADE = { in: 0.1, out: 0.16 } as const;
+/** P4-012: the swim clip's weight eases in and out over these times (s). */
+export const SWIM_FADE = { in: 0.2, out: 0.2 } as const;
 /** P2-030: the cower pose eases in and out with this time constant (s): a flinch, quicker than the balance stance. */
 export const COWER_TAU = 0.08;
 
@@ -361,6 +368,7 @@ export class RatAnimator {
     this.climbWeight = 0;
     this.skidW = 0;
     this.slideW = 0;
+    this.swimW = 0;
     this.twitch = 0;
     this.clips.clear();
     this.look.reset();
@@ -402,6 +410,9 @@ export class RatAnimator {
   /** P2-064: the slide clip's weight (faded by `SLIDE_FADE`) and whether the slide is a rail. */
   slideW = 0;
   private slideRail = false;
+  /** P4-012: the swim clip's weight (faded by `SWIM_FADE`) and its last stroke time. */
+  swimW = 0;
+  private swimT = 0;
   /** Seconds standing idle in a row (the idle tail sway fades in after `IDLE_SWAY.after`). */
   private stillT = 0;
   /** Running mean of the front's height over the gait (m), the level the steadied head keeps (P2-103). */
@@ -614,6 +625,16 @@ export class RatAnimator {
       // A rail rides on the legs closed in on the bar (`slide_rail`), a gutter on the plain slide pose.
       this.clips.drive(this.slideRail ? 'slide_rail' : 'slide', this.slideW, 0);
       this.clips.drive(this.slideRail ? 'slide' : 'slide_rail', 0, 0);
+    }
+    // P4-012: the swim pose (paddling), faded in and out by its own rate, at the owner's stroke time.
+    const swm = m.swim ?? null;
+    const swimWant = swm ? Math.min(1, Math.max(0, swm.on)) : 0;
+    if (swm) this.swimT = swm.t;
+    if (swimWant > 0 || this.swimW > 0) {
+      const rate = h / (swimWant > this.swimW ? SWIM_FADE.in : SWIM_FADE.out);
+      this.swimW = this.first2 ? swimWant : this.swimW + Math.max(-rate, Math.min(rate, swimWant - this.swimW));
+      if (this.swimW < 1e-4) this.swimW = 0;
+      this.clips.drive('swim', this.swimW, this.swimT);
     }
     // P2-061: the balance pose (an additive clip on the gait), driven by the balance weight on the gait clock.
     if (this.balanceW > 0 || this.clips.weightOf('balance') > 0) this.clips.drive('balance', this.balanceW, ct);

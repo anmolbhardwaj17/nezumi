@@ -1,7 +1,11 @@
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import { rapier, type Rapier } from './rapier';
 import type { ColliderDesc } from './colliders';
-import { bulkyBlockGroups, cameraQueryGroups, interactionGroups } from './groups';
+import { bulkyBlockGroups, cameraQueryGroups, GROUP_BITS, interactionGroups } from './groups';
+
+/** P4-012: a query made as the player (membership) that hits only the squeeze mouth blockers (filter). */
+const GROUP_BULKY_QUERY = GROUP_BITS.player;
+const GROUP_BULKY_BIT = GROUP_BITS.bulkyBlock;
 import { RatController } from './ratController';
 import type { Surface } from '../systems/noise';
 
@@ -225,6 +229,22 @@ export class PhysicsWorld {
    * Ray against `world` colliders only (not the player, AI, items or triggers). `solid` true reports a ray that starts
    * inside a collider as a hit at distance 0. Returns the hit distance, point, surface normal and what it hit.
    */
+  /**
+   * P4-012: a ray against the squeeze mouth blockers only (`bulkyBlockGroups`): what a rat with something bulky in its mouth
+   * meets at a squeeze mouth (its drawn snout and carry are held back there like at a wall). No surface info.
+   */
+  raycastBulky(origin: Vec3, dir: Vec3, maxDist: number, solid = true): RayHit | null {
+    const ray = new this.R.Ray(origin, dir);
+    const hit = this.world.castRayAndGetNormal(ray, maxDist, solid, this.R.QueryFilterFlags.EXCLUDE_SENSORS, ((GROUP_BULKY_QUERY << 16) | GROUP_BULKY_BIT) >>> 0);
+    if (!hit) return null;
+    return {
+      toi: hit.timeOfImpact,
+      point: { x: origin.x + dir.x * hit.timeOfImpact, y: origin.y + dir.y * hit.timeOfImpact, z: origin.z + dir.z * hit.timeOfImpact },
+      normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z },
+      surface: 'concrete',
+    };
+  }
+
   raycastWorld(origin: Vec3, dir: Vec3, maxDist: number, solid = true): RayHit | null {
     const ray = new this.R.Ray(origin, dir);
     const hit = this.world.castRayAndGetNormal(ray, maxDist, solid, this.R.QueryFilterFlags.EXCLUDE_SENSORS, cameraQueryGroups());

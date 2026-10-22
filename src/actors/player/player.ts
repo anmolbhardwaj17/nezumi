@@ -25,15 +25,16 @@ import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn, GroundHit } from '../rat/feet';
 import { LookChooser } from '../rat/lookTargets';
-import { hangFeet, ledgeClimbable, ledgeTangent, senseLedge, senseLedgeAhead, senseLip, slideLedge, type LedgeHit, type LipHit } from './ledge';
+import { hangFeet, ledgeClimbable, ledgeTangent, senseClimbOut, senseLedge, senseLedgeAhead, senseLip, slideLedge, type LedgeHit, type LipHit } from './ledge';
+import { bedDepth, findsFloor, floatFeetY, floats, stepStroke, stepSwimStamina, stepSwimVel, swimTopSpeed, swimTurn, type SwimClock } from './swim';
 import { perchVelocity, sensePerch } from './perch';
 import { nextMode, noSense, type ModeReason, type ModeResult, type PlayerMode } from './playerMode';
 import { newRear, stepRear, type RearState } from './rear';
 import { defaultTuning, type PlayerTuning, type VerbContext } from './verbs';
-import { CLIMB_POSE, RatAnimator, RatModel, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
+import { CLIMB_POSE, RatAnimator, RatModel, SWIM_STROKE, type ClimbSurface, type RatMotion, type RatState, type RatVariantId } from '../rat';
 import { activeMove, impactShake, LANDING, landingShake, MOVE, SHAKE, type LandingKind } from './moveTuning';
 import { landSlide, WET, wetPreset, wetSlip, type WetSlipCause } from './wetTiles';
-import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepGround, stepVelocity, turnToward, type JumpKind, type TurnKind, type V2 } from './motion';
+import { classifyLanding, jumpGravity, landingNoiseMul, releaseCut, releaseCuts, stepGround, stepVelocity, turnToward, wrapDelta, type JumpKind, type TurnKind, type V2 } from './motion';
 import { DustPuffs } from './dust';
 import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
@@ -183,6 +184,11 @@ export interface PlayerSnapshot {
   /** P4-005: the gust zone the feet are in (its id) and the push the wind gives the rat now (m/s, x and z). */
   gust: string | null;
   gustCarry: [number, number];
+  /**
+   * P4-012: swimming (mode `swim`): the water's surface (m), its depth over the floor under the feet (m), tired (0 stamina:
+   * the slow paddle and a pip every 2 s) and the stroke phase 0..1. Null out of the water.
+   */
+  swim: { surface: number; bed: number; tired: boolean; stroke: number } | null;
 }
 
 export interface PlayerLanding {
@@ -402,6 +408,14 @@ export class PlayerSystem {
   /** P4-005: the wind gust's push on the ground (m/s along x, z, eased) and the gust at the feet this step. */
   private gustCarry: [number, number] = [0, 0];
   private gustNow: GustAt | null = null;
+  /**
+   * P4-012 swimming: the water under the feet this step (its surface, the floor under it and the depth between, sensed in
+   * ground, air and swim), the edge a climb out pulls up onto, the drown pip clock and the paddle stroke phase (0..1).
+   */
+  private swimWater: { surface: number; floor: number | null; bed: number } | null = null;
+  private swimOutLedge: LedgeHit | null = null;
+  private readonly swimClock: SwimClock = { drownT: 0 };
+  private strokePhase = 0;
   private climbLock = 0;
   private ledgeLock = 0;
   /** P2-175: the rim a rising jump is held at (the lip catch) last step, or null; the stick held toward the facing then. */
@@ -701,6 +715,12 @@ export class PlayerSystem {
       return;
     }
     const head = this.model.socketWorld('eyes', this.lookTmp);
+    // P4-012: a pup held by the scruff: the head stays up (looking ahead and up) so the pup hangs clear of the floor.
+    if (this.carried?.spec.carry?.itemId === 'pup') {
+      const f = forwardOf(this.facing);
+      look.target = (look.target ?? this.lookTarget).set(head.x + f[0] * 0.35, head.y + 0.16, head.z + f[1] * 0.35);
+      return;
+    }
     const guards = (this.ctx?.humans?.() ?? []).map((h) => ({ x: h[0], y: h[1], z: h[2] }));
     const items = this.interactables()
       .filter((i) => i.enabled?.() !== false)
@@ -817,7 +837,16 @@ export class PlayerSystem {
     const climbSprint = this.mode === 'climb' && climbAxes().up > 0.15 && !this.input.down('sneak');
     const wantsSprint = this.input.down('sprint') && (climbSprint || (!this.sneakWanted && len > 0.1 && footed));
     const wasExhausted = this.stamina.exhausted;
-    const sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul, holdBreath: this.breathHold && !this.knockedOut });
+    let sprintActive: boolean;
+    if (this.mode === 'swim') {
+      // P4-012: swimming drains the bar (more sprinting) and never refills it; at 0 a pip every 2 s.
+      const sw = stepSwimStamina(this.stamina, this.swimClock, { dt, sprint: this.input.down('sprint') && len > 0.1 && !this.knockedOut });
+      sprintActive = sw.sprintActive;
+      if (sw.pip && !this.knockedOut) this.ctx?.bus.emit('player:damage', { n: 1, source: 'drown', pos: feet });
+    } else {
+      this.swimClock.drownT = 0;
+      sprintActive = stepStamina(this.stamina, { dt, sprinting: wantsSprint, maxMul: this.tuning.staminaMaxMul, holdBreath: this.breathHold && !this.knockedOut });
+    }
     if (wasExhausted !== this.stamina.exhausted) this.ctx?.bus.emit('stamina:exhausted', { exhausted: this.stamina.exhausted });
     this.sneaking = this.sneakWanted && footed;
     this.sprinting = sprintActive;
@@ -838,6 +867,33 @@ export class PlayerSystem {
     sense.carrying = this.carried !== null;
     sense.gnawHeld = this.input.down('gnaw');
     const world = this.ctx;
+    // P4-012: the water under the feet (ground, air and swim): its surface, the floor under it and the depth between. Deep
+    // enough (over 0.08 m) floats a walking rat, or a falling one once down at the float depth; a swimmer stands up where
+    // the floor comes up, and climbs out onto an edge the stick pushes it into (0.12 m or less over the surface).
+    this.swimWater = null;
+    this.swimOutLedge = null;
+    if (world?.waterSurface && (this.mode === 'ground' || this.mode === 'air' || this.mode === 'swim')) {
+      const surface = world.waterSurface(feet[0], feet[2]);
+      if (surface !== null && feet[1] < surface + 0.02) {
+        const down = this.physics.raycastWorld({ x: feet[0], y: surface + 0.01, z: feet[2] }, { x: 0, y: -1, z: 0 }, 3);
+        const floor = down ? surface + 0.01 - down.toi : null;
+        this.swimWater = { surface, floor, bed: bedDepth(surface, floor) };
+      }
+    }
+    const sw = this.swimWater;
+    if (sw && this.mode === 'ground') sense.swimEntry = floats(sw.bed) && feet[1] < sw.surface - MOVE.swim.float + 0.01;
+    else if (sw && this.mode === 'air') sense.swimEntry = this.controller.verticalSpeed <= 0 && floats(sw.bed) && feet[1] <= sw.surface - MOVE.swim.float + 1e-4;
+    if (this.mode === 'swim') {
+      this.bufferT = 0;
+      sense.jumpPressed = false;
+      sense.swimFloor = !sw || findsFloor(sw.bed);
+      if (sw && !stunned && len > 0.3) {
+        const l = senseClimbOut(this.physics, feet, moveDir, sw.surface);
+        // Only an edge the stick pushes into, square on within about 60 degrees.
+        this.swimOutLedge = l && -(moveDir[0] * l.normal[0] + moveDir[1] * l.normal[1]) >= 0.5 ? l : null;
+        sense.swimOut = this.swimOutLedge !== null;
+      }
+    }
     let gnawTarget: Gnawable | null = null;
     let climbTarget: Climbable | null = null;
     let poleHit: { pole: ClimbPole; s: PoleState } | null = null;
@@ -849,7 +905,7 @@ export class PlayerSystem {
         sense.gnawTarget = gnawTarget !== null;
       }
       this.gnawSeen = this.carried === null ? gnawTarget : null;
-      if (this.mode === 'ground' || this.mode === 'air') {
+      if (this.mode === 'ground' || this.mode === 'air' || this.mode === 'swim') {
         if (this.climbLock <= 0) climbTarget = findClimbable(world.climbables, feet, moveDir);
         // P2-062: a free standing pole (from the floor, a prop under its foot, or grabbed from the air).
         if (this.climbLock <= 0 && !climbTarget && world.poles && world.poles.length > 0) poleHit = findPole(world.poles, feet, moveDir);
@@ -988,8 +1044,8 @@ export class PlayerSystem {
     }
 
     if (stunned) {
-      // Stunned on the floor: no verb, no jump; the rat only stays on the ground (or falls off it).
-      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = sense.balanceEntry = sense.swingEntry = sense.slideEntry = sense.launch = false;
+      // Stunned on the floor: no verb, no jump; the rat only stays on the ground (or falls off it). It still floats.
+      sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = sense.balanceEntry = sense.swingEntry = sense.slideEntry = sense.launch = sense.swimOut = false;
     }
     if (this.gatherN > 0) sense.jumpPressed = false;
     let r = nextMode(this.mode, sense);
@@ -1078,6 +1134,11 @@ export class PlayerSystem {
       case 'zip':
         this.runZip(dt);
         break;
+      case 'swim':
+        // P4-012: paddling; reared, stunned or knocked out the rat only floats.
+        if (held) this.runSwim(dt, 0, 0, 0, 0, false);
+        else this.runSwim(dt, dx, dz, len, mag, sprintActive);
+        break;
       case 'slide': {
         // P2-064: sneak brakes; the stick across leans the feet over a gutter's channel.
         const st = this.sliding;
@@ -1090,7 +1151,7 @@ export class PlayerSystem {
 
     this.bufferT = Math.max(0, this.bufferT - dt);
     // On a balance line too (P2-158): squeak (its noise sounds on the line's surface) and interact, but no hide prompt.
-    if ((this.mode === 'ground' || this.mode === 'balance') && !held) this.interactAndSqueak(feet);
+    if ((this.mode === 'ground' || this.mode === 'balance' || this.mode === 'swim') && !held) this.interactAndSqueak(feet);
     else if (this.mode === 'hide' && this.hiding && this.hiding.t >= HIDE.tuck) {
       // Tucked in: the only prompt is the way out (interact leaves, see `runHide`).
       const i = this.hideSpotPrompt(this.hiding.spot);
@@ -1436,6 +1497,54 @@ export class PlayerSystem {
   }
 
   /**
+   * P4-012 swimming (`swim.ts`): the body turns toward the stick at the swim rate and paddles where it faces (slower while it
+   * turns), the speed easing to 0.55 m/s (0.8 sprinting, 0.3 tired, x0.8 carrying); the feet ride the float height under
+   * the surface (`RatController.swimStep`: walls and edges still stop it); a flow zone carries the swimmer like a wader.
+   * Each paddle stroke while moving is a 0.6 m splash on water.
+   */
+  private runSwim(dt: number, dx: number, dz: number, len: number, mag: number, sprintActive: boolean): void {
+    const S = MOVE.swim;
+    const w = this.swimWater;
+    const feet = this.controller.feetPosition();
+    const stick = len > 0.3;
+    const top = swimTopSpeed({ sprint: sprintActive, tired: this.stamina.exhausted, carrying: this.carried !== null, speedMul: this.tuning.speedMul });
+    let target: V2 = [0, 0];
+    if (stick) {
+      const want = Math.atan2(dx, dz);
+      const next = swimTurn(this.facing, want, dt);
+      this.turnRate = (next - this.facing) / dt;
+      this.facing = next;
+      // Paddling goes where the body points: a hard turn swims on slowly round it.
+      const along = Math.max(0.2, Math.cos(wrapDelta(this.facing, want)));
+      const f = forwardOf(this.facing);
+      target = [f[0] * top * mag * along, f[1] * top * mag * along];
+    } else this.turnRate = 0;
+    this.vel = stepSwimVel(this.vel, target, dt);
+    this.style = sprintActive ? 'sprint' : 'walk';
+    this.sprinting = sprintActive;
+    this.groundAcc = 0;
+    this.turnKindNow = 'none';
+    // The water's flow carries the swimmer (the sample counts feet anywhere from the floor to the surface).
+    const sample = this.ctx?.water?.(feet) ?? null;
+    this.wading = sample;
+    this.waterCarry = stepCarry(this.waterCarry, sample ? sample.flow : null, dt);
+    this.gustCarry = stepGustCarry(this.gustCarry, null, dt);
+    this.controller.setBulky(this.carried?.spec.carry?.bulky === true);
+    this.pushDir = [this.vel[0], this.vel[1]];
+    const surface = w ? w.surface : feet[1] + S.float;
+    this.controller.swimStep(dt, this.vel[0] + this.waterCarry[0], this.vel[1] + this.waterCarry[1], floatFeetY(surface, w ? w.floor : null), S.rise);
+    // Paddle strokes: the clip's clock, and a splash a stroke while moving.
+    const sp = Math.hypot(this.vel[0], this.vel[1]);
+    const st = stepStroke(this.strokePhase, sp, dt);
+    this.strokePhase = st.phase;
+    this.surface = 'water';
+    if (st.stroke && sp > S.quiet) {
+      this.noise('step', S.noise * this.tuning.noiseMul);
+      if (!this.foley.muted) this.foley.play(WADE, this.pos3(), 0.45 + 0.4 * Math.min(1, sp / S.sprint), 'water', foleyNow());
+    }
+  }
+
+  /**
    * P2-175 lip catch: rising toward the rim of an overhang this jump can grab (the stick held toward it, as for a ledge
    * grab), the body is held at the rim's face instead of going in under it; once the chest is level with the face the
    * ledge grab (or a landing on top) takes over. Only the speed toward the face is held back. The air speed after it
@@ -1598,7 +1707,10 @@ export class PlayerSystem {
     this.controller.setLow(r.mode === 'squeeze' || r.mode === 'hide');
     bus?.emit('player:mode', { from, to: r.mode, reason });
     // The double jump comes back with support: landing, a ledge grab, a climb, a cord (not a jump off a wall).
-    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance' || r.mode === 'swing' || r.mode === 'zip' || r.mode === 'slide') this.airJumps = 1;
+    if (r.mode === 'ground' || r.mode === 'hang' || r.mode === 'climb' || r.mode === 'mantle' || r.mode === 'balance' || r.mode === 'swing' || r.mode === 'zip' || r.mode === 'slide' || r.mode === 'swim') this.airJumps = 1;
+    // P4-012: in and out of the water (missions and the HUD listen).
+    if (r.mode === 'swim' && from !== 'swim') bus?.emit('player:swim', { swimming: true, reason });
+    else if (from === 'swim' && r.mode !== 'swim') bus?.emit('player:swim', { swimming: false, reason });
     if (r.mode !== 'slide') {
       this.sliding = null;
       this.slideStep = { end: false, over: 0 };
@@ -1756,6 +1868,35 @@ export class PlayerSystem {
         this.jumpKind = 'none';
         this.controller.setVerticalSpeed(0);
         break;
+      case 'swim_in': {
+        // P4-012: into the water. A fall keeps its run (the water slows it); a hard one splashes (its landing noise on water).
+        const fall = from === 'air' ? Math.max(0, this.peakY - s.feet[1]) : 0;
+        this.fallSpeed = 0;
+        this.strokePhase = 0;
+        this.swimClock.drownT = 0;
+        this.surface = 'water';
+        this.controller.setVerticalSpeed(0);
+        if (from === 'air') this.noise('land', landRadius('water', fall, this.tuning.noiseMul));
+        if (!this.foley.muted) this.foley.play(WADE, this.pos3(), from === 'air' ? 1 : 0.6, 'water', foleyNow());
+        break;
+      }
+      case 'swim_stand':
+        this.vel = [this.vel[0] * 0.5, this.vel[1] * 0.5];
+        break;
+      case 'swim_out': {
+        // P4-012: the pull up out of the water onto the edge (the ledge pull up's mantle, from the floating feet).
+        const l = this.swimOutLedge;
+        if (l) {
+          this.mantle = { from: [...s.feet], to: l.land, t: 0 };
+          this.mantleLedge = l;
+          this.mantleClimb = ledgeClimbable(this.physics, l);
+          this.facing = Math.atan2(-l.normal[0], -l.normal[1]);
+          if (!this.foley.muted) this.foley.play(LEDGE_PULLUP, this.pos3(), 0.8, this.physics.surfaceBelow(l.land[0], l.land[1], l.land[2]));
+        }
+        this.vel = [0, 0];
+        this.waterCarry = [0, 0];
+        break;
+      }
       case 'mantle_done':
         this.mantle = null;
         this.mantleLedge = null;
@@ -2952,7 +3093,14 @@ export class PlayerSystem {
       focus.use?.();
       return;
     }
-    if (this.carried && this.canDrop()) this.drop(feet);
+    if (this.carried && this.canDrop()) {
+      // P4-012: nothing is let go in the water (a pup would go under): the carry waits for dry footing.
+      if (this.mode === 'swim') {
+        w.bus.emit('player:blocked', { verb: 'drop', reason: 'swimming' });
+        return;
+      }
+      this.drop(feet);
+    }
   }
 
   /** P2-172: whether the carry may be dropped at will (a mission can hold it in the mouth, `VerbContext.canDrop`). */
@@ -3040,6 +3188,11 @@ export class PlayerSystem {
       }
       this.coyoteAir = this.mode === 'ground' && !this.controller.grounded;
       while (this.supportHist.length > 0 && (this.supportHist[0] as [number, number])[0] <= this.stepN - SUPPORT_STEPS) this.supportHist.shift();
+    } else if (this.mode === 'swim') {
+      // P4-012: afloat the paddle keeps its speed and the water its carry; the water is the support (no fall after it).
+      this.peakY = f[1];
+      this.supportHist.length = 0;
+      this.coyoteAir = false;
     } else {
       this.vel = [0, 0];
       this.waterCarry = [0, 0];
@@ -3118,7 +3271,7 @@ export class PlayerSystem {
     // The body swings round over its feet in a pivot or skid-turn: a foot it leaves out of reach steps at once, through the
     // turn and its push off, instead of pulling the body down into it (FootPlanner.eager).
     if (turning) this.animator.loco.planner.eager = 0.3;
-    stepBodyWeight(this.body, { vel: free ? this.vel : lineVel, facing: this.facing, yawRate: this.turnRate, ground: onGround, stick: this.stickNow, turning, sprint: this.sprinting }, dt, activeMove());
+    stepBodyWeight(this.body, { vel: free || this.mode === 'swim' ? this.vel : lineVel, facing: this.facing, yawRate: this.turnRate, ground: onGround, stick: this.stickNow, turning, sprint: this.sprinting }, dt, activeMove());
     // P2-151: the hang framing (see `hangCam`): full while hanging, back to the feet over the pull up.
     {
       const l = this.hanging?.ledge ?? this.mantleLedge;
@@ -3335,7 +3488,7 @@ export class PlayerSystem {
       this.chooseLook(animDt);
       const motion = (h: number): RatMotion => ({
         // The drawn body's own speed: held back at a wall it stands still while the capsule walks the last centimetres.
-        speed: onCord || this.mode === 'slide' ? 0 : driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
+        speed: onCord || this.mode === 'slide' || this.mode === 'swim' ? 0 : driven ? this.speed3 : Math.max(0, this.velocity - this.noseRate),
         sneak: this.sneaking,
         sprint: this.sprinting,
         airborne: !this.controller.grounded && this.mode === 'air',
@@ -3358,6 +3511,8 @@ export class PlayerSystem {
         fall: this.mode === 'air' ? this.airGravity : 0,
         swing: this.swingClipTime(h),
         slide: this.mode === 'slide' && this.sliding ? { on: 1, rail: this.sliding.path.kind === 'rail' } : null,
+        // P4-012: paddling at the stroke's phase.
+        swim: this.mode === 'swim' ? { on: 1, t: this.strokePhase * SWIM_STROKE } : null,
       });
       // P2-123: the first pose at a new place (a spawn, a restart, a teleport) is settled at once: the verlet tail comes to
       // rest on the floor, the feet plant and the eases finish over a few 60 Hz frames here, so the pose a moment later no
@@ -3654,7 +3809,16 @@ export class PlayerSystem {
     // platforms sit under the snout's rays).
     const on = this.mode === 'ground' || this.mode === 'gnaw' || this.mode === 'balance' || (this.mode === 'air' && this.reachLedge === null);
     if (!on) return 0;
-    return noseStopTarget((o, d, m, solid) => this.physics.raycastWorld(o, d, m, solid), feet, this.facing, this.model.params.scale, this.tipLocal, this.turnRate);
+    // P4-012: with something bulky in the mouth a squeeze mouth is a wall too (the carry, a pup across the snout, would go
+    // into the drawer slot the capsule may not enter).
+    const bulky = this.carried?.spec.carry?.bulky === true;
+    const ray = (o: { x: number; y: number; z: number }, d: { x: number; y: number; z: number }, m: number, solid?: boolean) => {
+      const w = this.physics.raycastWorld(o, d, m, solid);
+      if (!bulky) return w;
+      const b = this.physics.raycastBulky(o, d, m, solid);
+      return b && (!w || b.toi < w.toi) ? b : w;
+    };
+    return noseStopTarget(ray, feet, this.facing, this.model.params.scale, this.tipLocal, this.turnRate);
   }
 
   /**
@@ -3885,6 +4049,23 @@ export class PlayerSystem {
         this.surface = hit.line.surface;
       }
     }
+    // P4-012: placed in water deep enough to float, the rat is swimming, at the float height under the surface.
+    this.swimWater = null;
+    this.swimOutLedge = null;
+    this.swimClock.drownT = 0;
+    this.strokePhase = 0;
+    const surface = this.mode === 'ground' ? (this.ctx?.waterSurface?.(feet[0], feet[2]) ?? null) : null;
+    if (surface !== null && feet[1] < surface) {
+      const down = this.physics.raycastWorld({ x: feet[0], y: surface + 0.01, z: feet[2] }, { x: 0, y: -1, z: 0 }, 3);
+      const floor = down ? surface + 0.01 - down.toi : null;
+      const bed = bedDepth(surface, floor);
+      if (floats(bed)) {
+        this.mode = 'swim';
+        this.swimWater = { surface, floor, bed };
+        feet = [feet[0], floatFeetY(surface, floor), feet[2]];
+        this.surface = 'water';
+      }
+    }
     this.controller.setLow(this.mode === 'squeeze');
     this.controller.setFeet(...feet);
     this.cur.set(...feet);
@@ -3976,7 +4157,8 @@ export class PlayerSystem {
       holdingBreath: this.breathHold && !this.knockedOut,
       carrying: this.carried?.spec.id ?? null,
       carryingBulky: this.carried?.spec.carry?.bulky === true,
-      canDrop: this.canDrop(),
+      // P4-012: nothing is let go in the water, so the HUD shows no Drop prompt there.
+      canDrop: this.canDrop() && this.mode !== 'swim',
       squeakCooldown: this.squeakCooldown,
       focus: this.focusId,
       speed: this.velocity,
@@ -4003,6 +4185,10 @@ export class PlayerSystem {
       waterCarry: [Math.round(this.waterCarry[0] * 1000) / 1000, Math.round(this.waterCarry[1] * 1000) / 1000],
       gust: this.gustNow?.zone ?? null,
       gustCarry: [Math.round(this.gustCarry[0] * 1000) / 1000, Math.round(this.gustCarry[1] * 1000) / 1000],
+      swim:
+        this.mode === 'swim' && this.swimWater
+          ? { surface: Math.round(this.swimWater.surface * 1000) / 1000, bed: Math.round(this.swimWater.bed * 1000) / 1000, tired: this.stamina.exhausted, stroke: Math.round(this.strokePhase * 1000) / 1000 }
+          : null,
     };
   }
 

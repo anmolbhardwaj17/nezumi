@@ -14298,6 +14298,145 @@
     }
    ],
    "_note": "P4-014 and P4-015 the Chapter 3 humans on the human lab floor: budget printed per human (max 3 draw calls and 25000 triangles), shoes, held items; each one from rat height (rat_34) and full height (sheet), front, side and bust: the shrine priest (white hakui, light blue hakama, eboshi, bamboo broom) sweeping with both hands, the old cook (headband, apron, ladle), the dogcatcher (cap, gloves, catch pole) with and without the basket, the sento attendant (apron, rubber boots, deck brush) scrubbing, a walking bather (towel wrap, pail, slippers) from rat height, a dozing bather on the bench and woken looking round, Mori at the bath in a towel. Lineups at rat height and high."
+  },
+  {
+   "name": "move_seq_swim",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__nezumi.debug.region('movePreset', {name: 'weighty'})"
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "eval": "window.__nezumi.debug.region('aiCones', {on: false})"
+    },
+    {
+     "sequence": "swim",
+     "station": "swim_pool",
+     "frames": 6,
+     "every": 200,
+     "start": 300,
+     "poses": [
+      "side",
+      "three_quarter"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "eval": "(() => { const D = window.__nezumi.debug; const c = D.region('cameraYaw'); D.input('move', [Math.cos(c), -Math.sin(c)]); })()"
+      },
+      {
+       "at": 1450,
+       "input": "move",
+       "value": [
+        0,
+        0
+       ]
+      }
+     ]
+    }
+   ],
+   "_note": "P4-012 swimming on Weighty at the move_course swim pool: the rat floats on the lane at s_swim_pool (0.3 m of water, the feet 5 cm under the surface) and swims west (the stick toward world west through the move reference, an eval on the first step; let go at 1.45 s). 6 frames every 200 ms of sim from 0.3 s (seq_swim_<pose>_<n>, poses swim_pool_side from just over the waterline inside the tank and swim_pool_three_quarter from over the water ahead of the swim): the body level in the water with the waterline across it, the head up out of the water, the hind legs kicking and the front paws paddling under the surface, the tail trailing straight out behind on the surface (a rudder), nothing through the tank floor or walls."
+  },
+  {
+   "name": "den_flood_rise",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "den",
+      {
+       "time": "night",
+       "weather": "storm",
+       "era": "past"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'den'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/den_flood_rise.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-012 rising water in the den's past build in a storm (P4-026 makes the flashback variants): region('water', {rise: {from 0, to 0.45, over 270}}) on the sim clock (time scale 12) with the rat dry on the shrine dais: the level read on held steps at 90, 180 and 270 s (0.15, 0.30, 0.45 m, +-2 mm) and held at 300 s; the islands go under lowest first (water:island: Tetsu's tatami, the stove step, the stall, the stove, the bench), each as the level passes its top. Stills at the three levels with the rat swimming in the middle room (den_flood_rise_<015|030|045>_<room|low>, the rat swimming in the east room): the water sheet over the floor, the pale scum line and wet band on the walls at the level, islands going under."
+  },
+  {
+   "name": "pup_carry_swim",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/pup_carry_swim.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-012 a pup carried by the scruff (the carry verb, a bulky item), input only (staging: respawns, region('pupCarry') lays a sleeping pup or puts one in the mouth): the swim speed alone and with a pup in the mouth (x0.8, 0.77 to 0.83, quoted); the real pick up with interact on the pool deck and a walk off it into the water with the pup; interact in the water does not drop it (player:blocked drop swimming); in the den the pup carry is refused at the matchbox drawer squeeze (player:blocked squeeze bulky, never squeeze mode, the feet never past the mouth), and without it the same push crawls through. Stills pup_carry_deck, pup_carry_swim_side, pup_carry_swim_three_quarter, pup_carry_squeeze."
   }
  ]
 }

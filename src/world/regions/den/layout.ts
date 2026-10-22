@@ -133,6 +133,23 @@ export const GRATE = { x: TETSU.cx + 0.18, z: TETSU.cz + 0.2, w: 0.5, d: 0.34 } 
 
 /** Denki's bench: the top of its board (collider top, `den_bench`). */
 export const BENCH_TOP = 0.23;
+
+/**
+ * P4-012 rising water (M28 "the den floods"): the floor islands a rat can stand on until the water covers them, lowest
+ * first (collider tops of the props, `props.ts`): Tetsu's tatami, the stove's step box, Miso's stall shelf, the stove's
+ * drum, Denki's bench (the past's bench is taller). The matchbox chest (0.474), the pantry (0.53) and the shrine dais
+ * (0.7) stay above the 0.45 m flood. `DEN_FLOOD` is the flooded footprint, the level over the floor at the end and the time.
+ */
+export const DEN_FLOOD = { to: 0.45, over: 270 } as const;
+export function denIslands(past: boolean): Array<{ id: string; top: number; at: [number, number] }> {
+  return [
+    { id: 'tetsu_mat', top: TETSU.top, at: [TETSU.cx, TETSU.cz] },
+    { id: 'stove_step', top: 0.1, at: [STOVE.cx + 0.14, STOVE.cz - 0.05] },
+    { id: 'stall', top: 0.17, at: [STALL.cx, STALL.cz] },
+    { id: 'stove', top: 0.22, at: [STOVE.cx - 0.08, STOVE.cz - 0.13] },
+    { id: 'bench', top: past ? 0.3 : BENCH_TOP, at: [BENCH.cx, BENCH.cz] },
+  ];
+}
 /** Miso's pantry shelf (`den_pantry`): its footprint and the top the rat stands on. */
 export const PANTRY_BOX = { x0: PANTRY.cx - 0.17, x1: PANTRY.cx + 0.17, z0: -2.0, z1: -1.8, top: 0.53 } as const;
 

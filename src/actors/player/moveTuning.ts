@@ -203,6 +203,18 @@ export const MOVE = {
   },
   /** `state().player.speedFx` (0 to 1): 0 at `from` m/s, 1 at `full` m/s and above, eased with `tau` s. */
   speedFx: { from: 1.4, full: 2.2, tau: 0.12 },
+  /**
+   * P4-012 swimming (GAME.md "Chapter 3 systems": Swimming; `swim.ts`). Water whose surface is more than `enter` m over the
+   * floor under the feet floats the rat: the feet ride `float` m under the surface (the back at the waterline, the head up)
+   * and follow it at up to `rise` m/s; it stands again where the floor comes within `stand` m of the surface. Speeds (m/s):
+   * `speed`, `sprint` while the stamina lasts, `tired` at 0 stamina, times `MOVE.carryMul` with something in the mouth. The
+   * speed eases to the stick's at `accel` (1/s), the body turns at `turn` rad/s. Stamina (a share of the bar a second):
+   * `drain` while swimming, `sprintDrain` sprinting (instead, not on top), never refilled in the water; at 0 one health pip
+   * every `pipEvery` s. No jumps: the rat climbs out onto an edge up to `climbOut` m (+`climbTol`) over the surface (a pull
+   * up of `outTime` s) or grabs a climbable. A paddle stroke lasts `stroke` s at the swim speed (`strokeIdle` treading
+   * water) and each stroke while moving (over `quiet` m/s) is a `noise` m splash on surface water.
+   */
+  swim: { enter: 0.08, stand: 0.065, float: 0.05, rise: 0.5, speed: 0.55, sprint: 0.8, tired: 0.3, accel: 3.5, turn: 5, drain: 0.06, sprintDrain: 0.15, pipEvery: 2, climbOut: 0.12, climbTol: 0.006, outTime: 0.42, stroke: 0.42, strokeIdle: 0.8, quiet: 0.12, noise: 0.6 },
 } as const;
 
 /**

@@ -837,6 +837,72 @@ const slideRail: ClipDef = {
 };
 
 /**
+ * Swim (P4-012, GAME.md "Chapter 3 systems": Swimming): one paddle stroke, looped at the owner's stroke time (the player
+ * runs it faster sprinting, slower treading water). The body lies level in the water, the back at the waterline (the
+ * player floats the feet 5 cm under the surface), the head held up so the nose and eyes stay out, ears back, whiskers
+ * fanned. The hind legs do the work: alternate kicks back and out, the knees drawn up under the belly on the recovery. The
+ * front paws paddle short strokes under the chin. The tail trails straight out behind on the surface, stiffer than on
+ * land (a rudder: the animator's tail balance swings it out of a turn). Sines on 8 linear segments, every bone under the
+ * clips' 0.15 rad a frame.
+ */
+export const SWIM_STROKE = 0.42;
+function swimKeys(): ClipKey[] {
+  return Array.from({ length: 9 }, (_, i) => {
+    const ph = (i / 8) * Math.PI * 2;
+    const sl = Math.sin(ph);
+    const cl = Math.cos(ph);
+    // Hind kick: the thigh swings back (+) as the shin opens; the right leg half a stroke later.
+    const thigh = (a: number): Rot => [0.85 + 0.38 * Math.sin(ph + a), 0, 0.22];
+    const shin = (a: number): Rot => [-0.8 + 0.35 * Math.sin(ph + a - 0.9), 0, 0];
+    const foot = (a: number): Rot => [0.5 + 0.28 * Math.sin(ph + a - 0.4), 0, 0];
+    // Front paddle: short strokes under the chin, a quarter stroke after the hind leg of the same side.
+    const arm = (a: number): Rot => [-0.3 + 0.32 * Math.sin(ph + a + 1.2), 0, 0.2];
+    const fore = (a: number): Rot => [-0.6 + 0.25 * Math.cos(ph + a + 1.2), 0, 0];
+    return key(
+      (i / 8) * SWIM_STROKE,
+      {
+        bones: merge(
+          {
+            hips: [0.04, 0, 0.05 * sl],
+            lumbar: [-0.08, 0.05 * cl, 0],
+            chest: [-0.06, -0.03 * cl, 0],
+            head: [-0.32, 0, -0.03 * sl],
+            thighL: thigh(0),
+            thighR: thigh(Math.PI),
+            shinL: shin(0),
+            shinR: shin(Math.PI),
+            footL: foot(0),
+            footR: foot(Math.PI),
+            upperArmL: arm(0),
+            upperArmR: arm(Math.PI),
+            forearmL: fore(0),
+            forearmR: fore(Math.PI),
+            paw: [0.55, 0, 0],
+          },
+          EARS_BACK(0.55),
+        ),
+        offset: [0, -0.004 + 0.0012 * Math.cos(2 * ph), 0],
+        tail: { lift: 0.3, stiffness: 4 },
+        whisker: 0.65,
+      },
+      'linear',
+    );
+  });
+}
+const swim: ClipDef = {
+  name: 'swim',
+  mode: 'override',
+  end: 'loop',
+  fadeIn: 0.2,
+  fadeOut: 0.2,
+  grounded: false,
+  look: 0.5,
+  note: 'swimming: level in the water, head up, hind legs kicking alternately, front paws paddling under the chin, the tail a straight rudder (loop at the stroke time)',
+  keys: swimKeys(),
+  lab: { state: 'idle', feet: () => [0, 0.05, 0], lift: 0.05, zoom: 1.4 },
+};
+
+/**
  * Launch (P2-064): thrown off a spring launcher. From the crouch the pad pressed it into, the body unfolds straight up the
  * throw in 0.15 s: nose up, back stretched, front paws reaching up past the head, hind legs kicked out long below, ears
  * flat, the tail held straight out behind the rump (stiffer, so the sudden throw does not fling it to one side); then it
@@ -967,6 +1033,7 @@ export const CLIPS = {
   slide,
   slide_rail: slideRail,
   launch,
+  swim,
   push_off: pushOff,
   balance,
   cower,

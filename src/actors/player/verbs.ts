@@ -68,6 +68,8 @@ export interface VerbContext {
   tubeAt?: (feet: Vec3Tuple, behind?: { yaw: number; dist: number }) => { yaw: number; halfWidth: number; side?: number; heading?: number; rail?: [number, number] } | null;
   /** P2-022: the water at the feet (a flow zone: wading slows the rat, the flow carries it), or null when dry. */
   water?: (feet: Vec3Tuple) => WaterSample | null;
+  /** P4-012: the water's surface height over (x, z), whatever the feet height (swimming floats on it), or null. */
+  waterSurface?: (x: number, z: number) => number | null;
   /** P4-005: the wind gust at the feet (a gust zone's phase and push), or null outside every zone. */
   gust?: (feet: Vec3Tuple) => GustAt | null;
   /** P2B-015: the floor's wetness and foley-only spots (puddles, grates) the claw foley sounds on. */

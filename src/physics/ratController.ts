@@ -183,6 +183,26 @@ export class RatController {
   }
 
   /**
+   * P4-012 swimming: one fixed step afloat. `vx`, `vz` as in `step`; the feet move toward `feetY` (the float height under
+   * the water's surface) at no more than `rise` m/s. No gravity and no snap to the ground; walls, edges and a rising floor
+   * still stop the body (the move is collided like a walk). Never grounded.
+   */
+  swimStep(dt: number, vx: number, vz: number, feetY: number, rise: number): RatStepResult {
+    this.vy = 0;
+    this.kcc.disableSnapToGround();
+    const now = this.feetPosition()[1];
+    const dy = Math.max(-rise * dt, Math.min(rise * dt, feetY - now));
+    const desired = { x: vx * dt, y: dy, z: vz * dt };
+    this.kcc.computeColliderMovement(this.collider, desired, this.R.QueryFilterFlags.EXCLUDE_SENSORS, this.moveFilter);
+    const m = this.kcc.computedMovement();
+    this.groundedNow = false;
+    this.snagSide = 0;
+    const t = this.body.translation();
+    this.body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
+    return { grounded: false, moved: [m.x, m.y, m.z] };
+  }
+
+  /**
    * Advances one fixed step. `vx`, `vz` are the desired horizontal velocity in m/s. Call before `world.step()`
    * (the new position is applied as the next kinematic translation, which the step then commits). `gravity` (m/s2) and
    * `maxFall` (m/s) default to `RAT_BODY`; the player passes its jump's own (moveTuning.ts, P2-057).
