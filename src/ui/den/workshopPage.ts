@@ -5,7 +5,7 @@ import { createMenuShell, type MenuInput, type MenuShell } from '../menu/shell';
 
 /**
  * Denki's workshop in the den hub (P3-018): the cheese purse and the parts Haru holds, Denki's line with his portrait, the
- * gadgets Haru owns (icon, help) and Leave. A gadget's row opens its own page: what it does, its numbers now (the
+ * gadgets Haru owns (icon, help), P4-007 the throwables under Pouch (the one the throw button lobs is In pouch) and Leave. A gadget's row opens its own page: what it does, its numbers now (the
  * Thread-Line's hook range), its upgrades (cheese plus parts; a row that cannot be built yet is disabled with the reason),
  * the gadget slot and Back. One MenuShell in the briefing card's `brief` look (keyboard, mouse and pad alike), like Obaa
  * Miso's shop (shopPage.ts).
@@ -101,7 +101,7 @@ export function createWorkshopPage(parent: HTMLElement, opts: WorkshopPageOption
   const gadgetRow = (g: GadgetRow): MenuItem => {
     const built = g.upgrades.filter((u) => u.state === 'built').length;
     const ready = g.upgrades.some((u) => u.state === 'build');
-    const tag = g.equipped ? 'Equipped' : ready ? 'Upgrade ready' : built > 0 ? `${built} upgrade${built > 1 ? 's' : ''}` : '';
+    const tag = g.equipped ? (g.slot === 'pouch' ? 'In pouch' : 'Equipped') : ready ? 'Upgrade ready' : built > 0 ? `${built} upgrade${built > 1 ? 's' : ''}` : '';
     return {
       kind: 'button',
       id: `gadget_${g.id}`,
@@ -144,11 +144,14 @@ export function createWorkshopPage(parent: HTMLElement, opts: WorkshopPageOption
     items.push({ kind: 'heading', id: 'h_upgrades', label: 'Upgrades' });
     if (g.upgrades.length === 0) items.push({ kind: 'note', id: 'no_upgrades', label: 'Denki has no upgrade for this one yet.' });
     for (const u of g.upgrades) items.push(...upgradeItems(u, g.icon));
+    // P4-007: a throwable goes in the pouch (the throw button), apart from the gadget slot (the gadget button).
+    const pouch = g.slot === 'pouch';
     items.push({
       kind: 'button',
       id: 'equip',
-      label: g.equipped ? 'In your gadget slot' : 'Put in the gadget slot',
-      ...(g.equipped ? { tag: 'Equipped', disabled: true } : {}),
+      label: pouch ? (g.equipped ? 'In your pouch' : 'Put in the pouch') : g.equipped ? 'In your gadget slot' : 'Put in the gadget slot',
+      ...(g.equipped ? { tag: pouch ? 'In pouch' : 'Equipped', disabled: true } : {}),
+      help: pouch ? 'The pouch holds the throwable the throw button lobs. The gadget slot keeps its own gadget.' : 'The gadget slot holds the gadget the gadget button uses.',
       run: () => opts.onEquip(g.id),
     });
     items.push({ kind: 'button', id: 'gadget_back', label: 'Back', run: () => void shell.stack.cancel() });
@@ -163,10 +166,17 @@ export function createWorkshopPage(parent: HTMLElement, opts: WorkshopPageOption
     // The host handles Escape, P and Start together (they also open the pause menu): see `back()`.
     handleCancel: false,
     root: (): MenuPage => {
-      const gadgets = opts.gadgets();
+      const all = opts.gadgets();
+      const gadgets = all.filter((g) => g.slot !== 'pouch');
+      // P4-007: the throwables have their own slot, the pouch: listed under their own heading once Haru has one.
+      const pouch = all.filter((g) => g.slot === 'pouch');
       const items: MenuItem[] = [{ kind: 'heading', id: 'h_gadgets', label: 'Gadgets' }];
       if (gadgets.length === 0) items.push({ kind: 'note', id: 'none_gadgets', label: 'Nothing on the bench yet. Denki builds gadgets as the story goes.' });
       items.push(...gadgets.map(gadgetRow));
+      if (pouch.length > 0) {
+        items.push({ kind: 'heading', id: 'h_pouch', label: 'Pouch' });
+        items.push(...pouch.map(gadgetRow));
+      }
       items.push({ kind: 'button', id: 'leave', label: 'Leave', run: opts.onLeave });
       return { id: 'workshop', title: 'Workshop', header: header('Workshop', true), items, footnote: 'Upgrades cost cheese and parts found on jobs.' };
     },

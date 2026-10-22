@@ -23,7 +23,7 @@ class MemStorage {
 const afterM18 = (cheese = 40): SaveData => {
   const s = defaultSave();
   s.cheese = cheese;
-  s.gadgets = { owned: ['thread_line'], equipped: 'thread_line', upgrades: {} };
+  s.gadgets = { owned: ['thread_line'], equipped: 'thread_line', pouch: null, upgrades: {} };
   s.parts = { spring: 1, led_bead: 1, wire_coil: 1 };
   return s;
 };
@@ -69,7 +69,7 @@ describe("Denki's workshop (P3-018)", () => {
     const back = b.load();
     expect(back.cheese).toBe(5);
     expect(back.parts).toEqual({});
-    expect(back.gadgets).toEqual({ owned: ['thread_line'], equipped: 'thread_line', upgrades: { thread_line_long: 1 } });
+    expect(back.gadgets).toEqual({ owned: ['thread_line'], equipped: 'thread_line', pouch: null, upgrades: { thread_line_long: 1 } });
     expect(hookRange(back)).toBe(4);
     // Parts held but not spent survive too.
     const c = new SaveStore(mem);
@@ -87,7 +87,7 @@ describe("Denki's workshop (P3-018)", () => {
     expect(upgradeRow(poor, 'thread_line_long')?.state).toBe('poor');
     expect(upgradeRefusal(poor, 'thread_line_long')).toBe('poor');
     const noGadget = afterM18(40);
-    noGadget.gadgets = { owned: [], equipped: null, upgrades: {} };
+    noGadget.gadgets = { owned: [], equipped: null, pouch: null, upgrades: {} };
     expect(upgradeRefusal(noGadget, 'thread_line_long')).toBe('no_gadget');
     expect(upgradeRefusal(afterM18(), 'nope')).toBe('unknown');
     expect(hookRange(noCoil)).toBe(3);

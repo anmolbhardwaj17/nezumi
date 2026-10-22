@@ -39,6 +39,7 @@ import { ARCHETYPE_PACE, ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_
 import { SLEEPER, SleeperBrain, sleeperSenses, type SleeperEvent, type SleeperPhase } from './sleeper';
 import { maskingAt, noiseDistance } from './hearing';
 import { TailWalk, nextAware } from './tailWalk';
+import { THROW } from '../../systems/throwables';
 
 /**
  * P2-164: what a guard draws (his body, the sight cone, the stomp shadow), apart from his brain and body in the physics world,
@@ -170,8 +171,8 @@ export interface GuardInfo {
   /** The rat is in his central or peripheral cone, in range and in line of sight right now (`zone` says which). */
   sees: boolean;
   zone: Perception['zone'];
-  /** Why he does not see the rat when he does not (out_of_range, out_of_cone, hidden, blocked). */
-  blind: Perception['reason'];
+  /** Why he does not see the rat when he does not (out_of_range, out_of_cone, hidden, blocked; P4-007 peppered: blind from pepper). */
+  blind: Perception['reason'] | 'peppered';
   /** P3-007: the meter fill per second his eyes give for the rat this step (`perceive`, before the detection_rate buff; through smoke x0.25). */
   rate: number;
   cone: { half: number; range: number; periphHalf: number; periphRange: number };
@@ -236,9 +237,13 @@ export interface GuardInfo {
    * the route point he walks to, whether he reached the last one, and how aware of the rat he is.
    */
   tail?: { phase: 'walk' | 'tell' | 'look'; look: number; untilLook: number; next: number; ended: boolean; aware: string; headTurn: number };
+  /** P4-007: seconds of pepper blindness left (perception off; `blind` reads `peppered` meanwhile), 0 when he sees. */
+  peppered?: number;
 }
 
 const BODY_RADIUS = 0.22;
+/** P4-007: the whole sneeze clip (both sneezes and the recovery, s), after which it stops playing. */
+const SNEEZE_SPAN = THROW.sneeze.again + THROW.sneeze.windup + THROW.sneeze.snap + THROW.sneeze.recover + 0.05;
 
 /**
  * P3-009 (GAME.md "Chapter 2 systems", steel balls): staff who hear or see a spill of steel balls go and sweep it up,
@@ -388,6 +393,9 @@ export class Guard {
   private readonly barkArch: string;
   /** P4-013: a man Haru tails (`HumanSpawn.tail`): his one way walk, the look-back schedule and his awareness. */
   readonly tailWalk: TailWalk | null = null;
+  /** P4-007: seconds of pepper blindness left, and seconds since the sneeze began (-1: none playing). */
+  private blindT = 0;
+  private sneezeT = -1;
 
   constructor(
     readonly spec: ResolvedSpawn,
@@ -1023,6 +1031,8 @@ export class Guard {
   private onNoise(e: GameEvents['noise:emit']): void {
     // P3-011: an ambient walker hears nothing.
     if (this.ambient) return;
+    // P4-007: the firecracker's bang reaches him through `hearBang` (masking ignored, he goes to look), never as a plain noise.
+    if (e.kind === 'bang') return;
     // P4-015: a sleeper hears through his wake meter (other humans' shouts too).
     if (this.sleeper) return this.sleeperHear(e);
     // Humans do not investigate each other's footsteps or stomps. P4-013: a pedestrian's shriek (a shout that lures) they do.
@@ -1045,15 +1055,25 @@ export class Guard {
   /** Masking zones of the region, set by the system each step (hearing happens when the noise event fires). */
   maskingZones: readonly MaskingZone[] = [];
 
-  step(dt: number, env: GuardEnv): void {
+  step(dt: number, envIn: GuardEnv): void {
     this.age += dt;
-    this.maskingZones = env.masking();
+    this.maskingZones = envIn.masking();
+    let env = envIn;
+    // P4-007: a sneeze plays on; while blind from pepper his eyes give nothing (the rat, the escorts, the curious sights).
+    if (this.sneezeT >= 0) this.sneezeT = this.sneezeT + dt > SNEEZE_SPAN ? -1 : this.sneezeT + dt;
+    const blind = this.blindT > 0;
+    if (blind) {
+      this.blindT = Math.max(0, this.blindT - dt);
+      env = { ...envIn, player: () => null, escort: () => null, escorts: () => [], curios: () => [] };
+      if (this.blindT === 0) this.endBlind();
+    }
     if (this.ambient) return this.stepAmbient(dt);
     if (this.sleeper) return this.stepSleeper(dt, env, this.sleeper);
     if (this.tailWalk) return this.stepTail(dt, env, this.tailWalk);
     this.stepGlance(dt);
     if (this.bike?.ride.away) return this.stepAway(dt);
     if (this.acting) return this.stepAct(dt, this.acting);
+    if (blind && !this.caught && !this.bike) return this.stepBlind(dt, env);
     const a = this.senses();
     const pv = env.player();
     if (this.caught) {
@@ -1232,6 +1252,97 @@ export class Guard {
     }
   }
 
+  // ---- P4-007: pepper and the firecracker (`systems/throwables.ts`, `world/throwables/throwSystem.ts`).
+
+  /** Seconds of pepper blindness left (0: he sees). */
+  get pepperLeft(): number {
+    return this.blindT;
+  }
+
+  /**
+   * P4-007: he breathed a pepper puff: a sneeze (the clip, the sound and a bark) and `seconds` blind. A sleeper in it sneezes
+   * himself awake. Returns false when he cannot be peppered (off stage).
+   */
+  pepper(seconds: number, puff: string): boolean {
+    if (this.bike?.ride.away) return false;
+    if (this.sleeper && this.sleeper.phase !== 'awake') this.wakeSleeper();
+    this.blindT = Math.max(this.blindT, seconds);
+    this.sneezeT = 0;
+    this.perception = null;
+    this.escortPerception = null;
+    // A stomp or a grab winding up is broken off: he cannot see where to put his foot.
+    if (!this.caught) {
+      this.attack.reset();
+      this.shadow.update(this.attack, this.pos[1]);
+    }
+    this.cone.setSuppressed(true);
+    const head: Vec3Tuple = [this.pos[0], this.pos[1] + this.senses().eyeHeight, this.pos[2]];
+    this.bus.emit('sfx:play', { id: 'sfx_human_sneeze', pos: head });
+    this.bus.emit('ai:sneeze', { id: this.spec.id, kind: 'human', pos: [...this.pos], seconds, puff, ...(this.ambient ? {} : { archetype: this.barkArch }) });
+    return true;
+  }
+
+  /** The pepper wore off: his cone is back (unless he is asleep again or off stage). */
+  private endBlind(): void {
+    this.cone.setSuppressed(this.sleeper ? this.sleeper.phase !== 'awake' : !!this.bike?.ride.away);
+  }
+
+  /**
+   * P4-007: the firecracker went off at `at` (a bang of `radius` m): heard through any masking (his hearing factor only), a
+   * sleeper wakes and an awake man walks over to look at the spot (a look chore: he stops `THROW.firecracker.standOff` short,
+   * faces it and looks `THROW.firecracker.look` s). A man chasing or searching keeps on the rat; an ambient walker, a man off
+   * stage, on a staged act or tailed by Haru only hears it. Returns what he did, or null when it did not reach him.
+   */
+  hearBang(at: Vec3Tuple, radius: number): { did: 'look' | 'wake' | 'none'; dist: number } | null {
+    if (this.bike?.ride.away) return null;
+    const sn = this.sleeper ? (this.sleepSenses ?? this.senses()) : this.senses();
+    const dist = noiseDistance(at, this.pos, this.sleeper ? SLEEPER.height : sn.eyeHeight);
+    if (dist > radius * sn.hearing) return null;
+    if (this.sleeper) return { did: this.sleeper.phase !== 'awake' && this.wakeSleeper() ? 'wake' : 'none', dist };
+    if (this.ambient || this.caught || this.acting || this.tailWalk || this.bike) return { did: 'none', dist };
+    if (!this.caught) this.lookUp.hear(at, this.pos[1]);
+    const F = THROW.firecracker;
+    const d = hypot2(this.pos, at);
+    const k = d > 1e-3 ? Math.max(0, d - F.standOff) / d : 0;
+    const spot: Vec3Tuple = [this.pos[0] + (at[0] - this.pos[0]) * k, this.pos[1], this.pos[2] + (at[2] - this.pos[2]) * k];
+    const tr = this.brain.beginChore(
+      { spot, at: [at[0], at[1], at[2]], face: bearing(spot, at), seconds: F.look, look: true, reason: 'bang' },
+      { meter: this.meter.value, lastKnown: this.meter.lastKnown, heard: this.heard, pos: this.pos, arrived: false, unseenFor: this.meter.unseenFor },
+    );
+    if (!tr) return { did: 'none', dist };
+    this.bus.emit('ai:state', { id: this.spec.id, from: tr.from, to: tr.to, reason: tr.reason, archetype: this.barkArch });
+    // He has not arrived anywhere yet: `arrived` still describes the old goal.
+    this.serial = -1;
+    this.arrived = false;
+    return { did: 'look', dist };
+  }
+
+  /** The sneeze on top of a motion while one plays (`HumanMotion.sneeze`). */
+  private withSneeze(m: HumanMotion): HumanMotion {
+    if (this.sneezeT >= 0) m.sneeze = { t: this.sneezeT, blind: this.blindT };
+    return m;
+  }
+
+  /**
+   * P4-007: one step blind from pepper: he stands where he is, sneezing and screwing up his eyes, sees nothing (the meter
+   * cools), does not think or attack; he still hears (a noise fills his meter and he acts on it once he can see).
+   */
+  private stepBlind(dt: number, env: GuardEnv): void {
+    this.perception = null;
+    this.escortPerception = null;
+    this.meter.update(dt, null);
+    this.prev = [...this.pos];
+    this.mode = 'idle';
+    this.turn = 0;
+    this.stickToFloor();
+    this.place();
+    this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
+    this.actor.update(dt, this.withSneeze({ state: 'idle', turn: 0, lookUp: this.lookUp.pitch, idle: null }));
+    this.updateTorch();
+    this.shadow.update(this.attack, this.pos[1]);
+    this.cone.step(this.pos, this.gaze(), this.brain.state, env.occluded, this.band().down);
+  }
+
   // ---- P4-015: a sleeper (`sleeper.ts`).
 
   /** A noise reaches a sleeper: his wake meter, by its distance to his body and its radius after his hearing, masking and snores. */
@@ -1323,8 +1434,8 @@ export class Guard {
     this.place();
     this.body?.setFeet(this.pos[0], this.pos[1], this.pos[2]);
     const phase = sl.phase;
-    this.actor.update(dt, { state: 'doze', seat: seat?.seat ?? 0.42, footZ: seat?.footZ ?? 0.4, amount: phase === 'asleep' ? 1 : phase === 'stirred' ? 0.72 : 0, look: phase === 'awake' ? 1 : 0, idle: null });
-    if (phase === 'awake') {
+    this.actor.update(dt, this.withSneeze({ state: 'doze', seat: seat?.seat ?? 0.42, footZ: seat?.footZ ?? 0.4, amount: phase === 'asleep' ? 1 : phase === 'stirred' ? 0.72 : 0, look: phase === 'awake' ? 1 : 0, idle: null }));
+    if (phase === 'awake' && this.blindT <= 0) {
       const s = SLEEPER.seated;
       this.cone.setFocus({ half: s.visionHalfAngleDeg, range: s.visionRange });
       this.cone.step(this.pos, this.gaze(), sl.shouted ? 'alert' : 'suspicious', env.occluded, this.band().down);
@@ -1795,7 +1906,7 @@ export class Guard {
       goal: this.brain.command.goal ? [...this.brain.command.goal] : null,
       sees,
       zone: sees ? (per?.zone ?? 'none') : 'none',
-      blind: per?.reason ?? 'out_of_range',
+      blind: this.blindT > 0 ? 'peppered' : (per?.reason ?? 'out_of_range'),
       rate: Number((per?.rate ?? 0).toFixed(4)),
       cone: { half: a.visionHalfAngleDeg, range: a.visionRange, periphHalf: a.peripheralHalfAngleDeg, periphRange: a.peripheralRange },
       stateTime: Number(this.brain.stateTime.toFixed(2)),
@@ -1844,6 +1955,7 @@ export class Guard {
       ...(this.sleeper
         ? { sleep: { phase: this.sleeper.phase, wake: Number(this.sleeper.meter.value.toFixed(3)), snoring: this.sleeper.snoring, look: Number(this.sleeper.lookLeft.toFixed(2)), shouted: this.sleeper.shouted } }
         : {}),
+      peppered: Number(this.blindT.toFixed(3)),
     };
   }
 

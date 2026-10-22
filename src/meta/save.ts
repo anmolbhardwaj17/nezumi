@@ -1,15 +1,16 @@
 import type { CosmeticId, SocketName } from '../actors/rat';
-import { isDishId, isGadgetId, isShopCosmetic, missionParts, missionRewards, movedUnlocks, rankIndex } from './rewards';
+import { isDishId, isGadgetId, isShopCosmetic, isThrowableId, missionParts, missionRewards, movedUnlocks, rankIndex } from './rewards';
 import { addParts } from './workshop';
 
 /**
- * Save data, version 6 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
- * unlocks and `eventsSeen`, P2-160; v5 the gadget slot `gadgets.equipped`, P3-017; v6 the gadget `parts`, P3-018). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
+ * Save data, version 7 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
+ * unlocks and `eventsSeen`, P2-160; v5 the gadget slot `gadgets.equipped`, P3-017; v6 the gadget `parts`, P3-018; v7 the
+ * throwable pouch slot `gadgets.pouch`, P4-007). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
  * Reading always goes through `migrate`, which accepts any older shape (or garbage) and returns a valid current save,
  * so a bad or old save can never crash the game. To change the shape: bump `SAVE_VERSION`, add a step to `MIGRATIONS`,
  * add a test in save.test.ts.
  */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const SAVE_KEY = 'nezumi.save.v1';
 
 export type Grade = 'S' | 'A' | 'B' | 'C';
@@ -32,8 +33,11 @@ export interface SaveData {
   cheese: number;
   missions: Record<string, MissionRecord>;
   cosmetics: { owned: string[]; equipped: Partial<Record<SocketName, CosmeticId>> };
-  /** Gadgets owned (items.json `gadgets` ids), the one in Haru's slot (P3-017: owned, or null) and upgrade levels. */
-  gadgets: { owned: string[]; equipped: string | null; upgrades: Record<string, number> };
+  /**
+   * Gadgets owned (items.json `gadgets` ids, the throwables too), the one in Haru's slot (P3-017: owned, never a throwable,
+   * or null), the throwable ready in his pouch (P4-007: owned and a throwable, or null; Denki's workshop sets it) and upgrade levels.
+   */
+  gadgets: { owned: string[]; equipped: string | null; pouch: string | null; upgrades: Record<string, number> };
   /** The dish buff for the next mission, if any. */
   buff: { dish: string; grade: Grade } | null;
   /** Mission last started, for "Continue". */
@@ -67,7 +71,7 @@ export const defaultSave = (): SaveData => ({
   cheese: 0,
   missions: {},
   cosmetics: { owned: [], equipped: {} },
-  gadgets: { owned: [], equipped: null, upgrades: {} },
+  gadgets: { owned: [], equipped: null, pouch: null, upgrades: {} },
   buff: null,
   lastMission: null,
   cardsSeen: [],
@@ -182,12 +186,30 @@ function v5ToV6(raw: Obj): Obj {
   return { ...raw, version: 6, parts };
 }
 
-/** `MIGRATIONS[n]` upgrades a version n save to n+1. */
-export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6 };
+/**
+ * Version 7 (P4-007) adds the pouch slot for throwables: `gadgets.pouch`. A throwable the gadget slot took (a mission reward
+ * goes in an empty slot) moves to the pouch and the slot empties; else the first owned throwable is in the pouch.
+ */
+function v6ToV7(raw: Obj): Obj {
+  const gadgets = isObj(raw['gadgets']) ? { ...raw['gadgets'] } : { owned: [], equipped: null, upgrades: {} };
+  const owned = strList(gadgets['owned']);
+  const eq = typeof gadgets['equipped'] === 'string' ? gadgets['equipped'] : null;
+  const pouch = isThrowableId(eq) ? eq : (owned.find((id) => isThrowableId(id)) ?? null);
+  return { ...raw, version: 7, gadgets: { ...gadgets, equipped: isThrowableId(eq) ? null : eq, pouch } };
+}
 
-/** P3-017: the gadget in Haru's slot: the equipped one when it is owned, else null. */
+/** `MIGRATIONS[n]` upgrades a version n save to n+1. */
+export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6, 6: v6ToV7 };
+
+/** P3-017: the gadget in Haru's slot: the equipped one when it is owned (and not a throwable, P4-007), else null. */
 export function equippedGadget(g: { owned: readonly string[]; equipped: string | null }): string | null {
-  return g.equipped !== null && g.owned.includes(g.equipped) ? g.equipped : null;
+  return g.equipped !== null && g.owned.includes(g.equipped) && !isThrowableId(g.equipped) ? g.equipped : null;
+}
+
+/** P4-007: the throwable in Haru's pouch: the pouch one when it is owned and a throwable, else null. */
+export function pouchItem(g: { owned: readonly string[]; pouch?: string | null }): string | null {
+  const p = g.pouch ?? null;
+  return p !== null && g.owned.includes(p) && isThrowableId(p) ? p : null;
 }
 
 function cleanRecord(v: unknown): MissionRecord {
@@ -220,6 +242,15 @@ export function normalizeSave(raw: unknown): SaveData {
     d.gadgets.owned = strList(raw['gadgets']['owned']);
     const eq = raw['gadgets']['equipped'];
     d.gadgets.equipped = typeof eq === 'string' && d.gadgets.owned.includes(eq) ? eq : null;
+    // P4-007: a throwable never sits in the gadget slot (a reward unlock fills an empty slot with whatever it gives): it goes
+    // to the pouch when that is empty. The pouch holds an owned throwable; an empty pouch takes the first one owned.
+    const pouch = raw['gadgets']['pouch'];
+    d.gadgets.pouch = typeof pouch === 'string' && d.gadgets.owned.includes(pouch) && isThrowableId(pouch) ? pouch : null;
+    if (isThrowableId(d.gadgets.equipped)) {
+      d.gadgets.pouch ??= d.gadgets.equipped;
+      d.gadgets.equipped = null;
+    }
+    d.gadgets.pouch ??= d.gadgets.owned.find((id) => isThrowableId(id)) ?? null;
     const up = raw['gadgets']['upgrades'];
     if (isObj(up)) for (const [id, lvl] of Object.entries(up)) d.gadgets.upgrades[id] = Math.floor(num(lvl, 0));
   }

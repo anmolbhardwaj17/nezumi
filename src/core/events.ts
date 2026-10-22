@@ -4,7 +4,7 @@ import type { MissionResults } from '../missions/runtime/results';
 export type Vec3Tuple = [number, number, number];
 
 /** What made a noise. The AI (P2) picks reactions by kind. */
-export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough' | 'scuffle' | 'shout' | 'bell' | 'mew';
+export type NoiseKind = 'step' | 'jump' | 'land' | 'gnaw' | 'knock' | 'squeak' | 'drop' | 'squeeze' | 'climb' | 'interact' | 'skid' | 'clutter' | 'cough' | 'scuffle' | 'shout' | 'bell' | 'mew' | 'toss' | 'puff' | 'bang';
 
 /** Typed event bus. Add new event names to GameEvents; payload types are checked at emit and on. */
 export interface GameEvents {
@@ -226,6 +226,17 @@ export interface GameEvents {
   'ai:work': { id: string; kind: 'bait' | 'lamp' | 'spray' | 'sweep'; phase: 'start' | 'place' | 'puff' | 'end'; pos: Vec3Tuple; at?: Vec3Tuple; gas?: string | null; target?: 'bait' | 'rat'; yaw?: number };
   /** P4-011: a guard saw a curious target (the kitten, `GuardEnv.curios`) and walks over to look at it from `spot`. */
   'ai:curious': { id: string; target: string; at: Vec3Tuple; spot: Vec3Tuple };
+  /**
+   * P4-007 throwables (`world/throwables/throwSystem.ts`): `toss` (the rat threw `item` from `from` to land at `at`; `left` throws
+   * of it remain), `empty` (a press with none left: nothing happens), `land`, `puff` (a pepper pellet burst at `at`), `fuse` (a
+   * firecracker lies lit at `at`), `bang` (it went off: `heard` lists who heard it and what each did: look, wake).
+   */
+  'throw:event': { phase: 'toss' | 'empty' | 'land' | 'puff' | 'fuse' | 'bang'; item: string; at: Vec3Tuple; from?: Vec3Tuple; left?: number; dist?: number; heard?: Array<{ id: string; kind: 'human' | 'cat' | 'walker'; did: 'look' | 'wake' | 'none'; dist: number }> };
+  /**
+   * P4-007: a human, a cat or a moving cat (`walker`: Shiro, his reaction is the Shiro hunter task P4-009) breathed a pepper
+   * puff: it sneezes and is blind `seconds` (perception off). `puff` is the puff's id.
+   */
+  'ai:sneeze': { id: string; kind: 'human' | 'cat' | 'walker'; pos: Vec3Tuple; seconds: number; puff: string; archetype?: string };
   /**
    * P4-011: young Shiro, the kitten follower (`actors/cat/kittenSystem.ts`): its state changed (follow, sit, left, hide,
    * bolt, basket, out, sleep) and why.

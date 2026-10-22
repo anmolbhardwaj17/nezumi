@@ -432,8 +432,12 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-chip-text { font-size: 20px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .hud-chip.fade { opacity: 0; transform: translateY(-6px); transition: opacity 400ms, transform 400ms; }
 .hud-chip.fade.show { opacity: 1; transform: none; }
-.hud-carry:empty, .hud-buff:empty, .hud-gadget:empty { display: none; }
+.hud-carry:empty, .hud-buff:empty, .hud-gadget:empty, .hud-throw:empty { display: none; }
 .hud-gadget-chip .glyph { margin-left: 2px; }
+/* P4-007: the throw chip: the throwable, how many are left (a bold count), the throw button; dimmed once none are left. */
+.hud-throw-chip .glyph { margin-left: 2px; }
+.hud-throw-n { font-variant-numeric: tabular-nums; min-width: 1ch; text-align: center; padding: 0 2px; }
+.hud-throw-chip.spent { opacity: 0.55; }
 /* P3-016: the pup counter of the group escort: three number and word pairs. Lost turns red once a pup is lost. */
 .hud-pups { gap: 12px; }
 .hud-pups[hidden] { display: none; }

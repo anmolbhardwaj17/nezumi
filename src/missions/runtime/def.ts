@@ -105,6 +105,11 @@ export interface MissionDef {
    */
   gadget?: string;
   /**
+   * P4-007: a throwable (items.json gadget with `throwable`: `pepper_pellet`, `firecracker`) ready to throw for the whole run,
+   * whatever the pouch holds (M23: Denki hands Haru his first pellets; M27 the firecracker), with its uses per job.
+   */
+  throwable?: string;
+  /**
    * P4-010: the rat variant the player is for this mission (missions.json `play_as`; `young_tetsu` in the flashbacks M24
    * and M28). Default: missions.json, else Haru. The player rat is swapped at the mission's loads and Haru is back on the
    * first load after it; while it is not Haru there is no gadget, no throwable and no cosmetic (`meta/loadout.ts`), and

@@ -12,6 +12,8 @@ import { leapLift, sightBlocked } from './catReach';
 import { CAT_POSE_DEFS, catPose, copyCatPose, emptyCatPose, lerpCatPose, type CatPose, type CatPoseName } from './catPoses';
 import { CatWalker, type CatWalkerInfo, type CatWalkerSpawn } from './catWalker';
 import type { CatNav } from '../../world/nav/catNav';
+import { catBoneIndex } from './catRig';
+import { THROW, sneezePose } from '../../systems/throwables';
 
 /**
  * A sleeping alley cat in the world (P2-023): the model, the brain, a sight meter and a kinematic cylinder so the rat walks
@@ -77,6 +79,8 @@ export interface CatInfo {
   clear: boolean;
   /** For the HUD eye: a guard-like state and fill. */
   eye: { state: string; meter: number };
+  /** P4-007: seconds of pepper blindness left (its eyes give nothing), 0 when it sees. */
+  peppered: number;
 }
 
 const POSE_FOR: Record<CatState, CatPoseName> = {
@@ -94,6 +98,10 @@ const POSE_FOR: Record<CatState, CatPoseName> = {
 const BLEND: Record<CatState, number> = { asleep: 2.2, stirred: 5, awake: 6, crouch: 10, pounce: 16, land: 12, caught: 12, return: 14, settle: 2.6 };
 
 const COLLIDER = { radius: 0.15, height: 0.2 };
+/** P4-007: the bones the sneeze nods, and how long the clip plays (s). */
+const HEAD = catBoneIndex('head');
+const NECK = catBoneIndex('neck');
+const CAT_SNEEZE_SPAN = THROW.sneeze.again + THROW.sneeze.windup + THROW.sneeze.snap + THROW.sneeze.recover + 0.05;
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -131,6 +139,9 @@ export class CatActor {
   private readonly off: () => void;
   /** Ambient masking at the cat (a noisy alley hears less), from the last step. */
   private maskingNow = 1;
+  /** P4-007: seconds of pepper blindness left, and seconds since the sneeze began (-1: none playing). */
+  private blindT = 0;
+  private sneezeT = -1;
   /** Debug stills (`region('catLab')`): a fixed pose and clock, the brain is not stepped. */
   frozen: { pose: CatPoseName; t: number; windup: number | null; look: { yaw: number; pitch: number } | null; tilt?: number } | null = null;
 
@@ -186,6 +197,9 @@ export class CatActor {
     this.prev = [...this.pos];
     this.prevYaw = this.yaw;
     this.age += dt;
+    // P4-007: the sneeze plays on and the pepper wears off.
+    if (this.sneezeT >= 0) this.sneezeT = this.sneezeT + dt > CAT_SNEEZE_SPAN ? -1 : this.sneezeT + dt;
+    if (this.blindT > 0) this.blindT = Math.max(0, this.blindT - dt);
     if (this.frozen) {
       this.computePose(dt);
       return;
@@ -207,7 +221,8 @@ export class CatActor {
   /** Sight while its eyes are open, the close sense, and the facts the brain needs. */
   private sense(dt: number, pv: CatPlayerView | null, env: CatEnv): CatSense {
     const st = this.brain.state;
-    const eyesOpen = st === 'awake' || st === 'crouch' || st === 'land';
+    // P4-007: blind from pepper its eyes give nothing (nor its close sense: it is busy sneezing).
+    const eyesOpen = (st === 'awake' || st === 'crouch' || st === 'land') && this.blindT <= 0;
     let rate = 0;
     if (pv && eyesOpen) {
       // The line of sight starts at the eye over the body or at the head leant out toward the rat (a cat on a crate looks
@@ -223,7 +238,7 @@ export class CatActor {
       this.sight.update(dt, rate > 0 ? { rate, pos: pv.pos } : null);
     } else if (!eyesOpen && this.brain.sleeping) this.sight.reset();
     if (!pv || !eyesOpen) this.seeing = false;
-    const close = !!pv && !pv.hidden && !pv.squeezed && flatDist(pv.pos, this.pos) < CAT.closeSense && Math.abs(pv.pos[1] - this.pos[1]) < 0.5;
+    const close = !!pv && this.blindT <= 0 && !pv.hidden && !pv.squeezed && flatDist(pv.pos, this.pos) < CAT.closeSense && Math.abs(pv.pos[1] - this.pos[1]) < 0.5;
     this.perceived = !!pv && eyesOpen && ((this.sight.value >= THRESHOLDS.suspicious && rate >= NOTICE_FLOOR) || close);
     let clear = false;
     let lift = 0;
@@ -338,9 +353,54 @@ export class CatActor {
       copyCatPose(this.pose, this.target);
       this.first = false;
     } else lerpCatPose(this.pose, this.pose, this.target, 1 - Math.exp(-BLEND[b.state] * dt));
+    // P4-007: a sneeze from pepper nods the head (on top of the eased pose) and screws the eyes shut while it is blind.
+    let eyeGoal = this.target.eyeOpen;
+    if (this.sneezeT >= 0 && !fz) {
+      const o = sneezePose(this.sneezeT, this.blindT);
+      this.pose.rot[HEAD * 3 + 1] = (this.pose.rot[HEAD * 3 + 1] ?? 0) + o.head * 0.8;
+      this.pose.rot[NECK * 3 + 1] = (this.pose.rot[NECK * 3 + 1] ?? 0) + o.chest * 0.8;
+      eyeGoal = Math.min(eyeGoal, o.eyes);
+    } else if (this.blindT > 0 && !fz) eyeGoal = Math.min(eyeGoal, 0.15);
     // Breathing and the eyes follow at once (they are their own rhythm).
     this.pose.breath = this.target.breath;
-    this.pose.eyeOpen += (this.target.eyeOpen - this.pose.eyeOpen) * Math.min(1, fz ? 1 : k * 1.5);
+    this.pose.eyeOpen += (eyeGoal - this.pose.eyeOpen) * Math.min(1, fz ? 1 : k * 1.5);
+  }
+
+  /** P4-007: seconds of pepper blindness left. */
+  get pepperLeft(): number {
+    return this.blindT;
+  }
+
+  /**
+   * P4-007: it breathed a pepper puff: a sneeze (the nod, the sound) and `seconds` blind. A sleeping cat sneezes itself
+   * awake (attending to the puff). Returns true.
+   */
+  pepper(seconds: number, puff: string, at: Vec3Tuple): boolean {
+    if (this.frozen) return false;
+    if (this.brain.sleeping) this.forceWake(at);
+    this.blindT = Math.max(this.blindT, seconds);
+    this.sneezeT = 0;
+    this.seeing = false;
+    this.perceived = false;
+    this.bus.emit('sfx:play', { id: 'sfx_cat_sneeze', pos: [this.pos[0], this.pos[1] + 0.15, this.pos[2]] });
+    this.bus.emit('ai:sneeze', { id: this.spec.id, kind: 'cat', pos: [...this.pos], seconds, puff });
+    return true;
+  }
+
+  /**
+   * P4-007: the firecracker went off at `at` (`radius` m, masking ignored, its 1.5x hearing): asleep it wakes, awake it turns
+   * its head to the spot (its attention there). Returns what it did, or null when it did not hear it.
+   */
+  hearBang(at: Vec3Tuple, radius: number): { did: 'look' | 'wake' | 'none'; dist: number } | null {
+    if (this.frozen) return null;
+    const ear: Vec3Tuple = [this.pos[0], this.pos[1] + 0.12, this.pos[2]];
+    const dist = Math.hypot(at[0] - ear[0], at[1] - ear[1], at[2] - ear[2]);
+    if (dist > radius * CAT.hearing) return null;
+    if (this.brain.sleeping) return { did: this.forceWake(at) ? 'wake' : 'none', dist };
+    const st = this.brain.state;
+    if (st !== 'awake' && st !== 'land') return { did: 'none', dist };
+    this.brain.attend = [at[0], at[1], at[2]];
+    return { did: 'look', dist };
   }
 
   /** Per render frame: interpolate between the last two steps and pose the model. */
@@ -384,6 +444,7 @@ export class CatActor {
       caught: b.caught && st === 'caught',
       clear: this.clear,
       eye,
+      peppered: +this.blindT.toFixed(3),
     };
   }
 
@@ -508,6 +569,42 @@ export class CatSystem {
   info(id?: string): CatInfo[] {
     const out: CatInfo[] = [];
     for (const c of this.list.values()) if (!id || c.spec.id === id) out.push(c.info());
+    return out;
+  }
+
+  /**
+   * P4-007: a pepper puff: every cat standing in it that has not breathed it yet sneezes and is blind `seconds`. A moving cat
+   * (Shiro) in it gets the `ai:sneeze` event (kind `walker`) and its sound: how he reacts is the Shiro hunter task (P4-009).
+   */
+  pepper(puff: { id: string; at: Vec3Tuple; contains(feet: Vec3Tuple): boolean; touch(id: string): boolean }, seconds: number): string[] {
+    const out: string[] = [];
+    for (const c of this.list.values()) {
+      if (!puff.contains(c.pos) || !puff.touch(c.spec.id)) continue;
+      if (c.pepper(seconds, puff.id, puff.at)) out.push(c.spec.id);
+    }
+    for (const w of this.walkersById.values()) {
+      if (!puff.contains(w.pos) || !puff.touch(w.spec.id)) continue;
+      this.bus.emit('sfx:play', { id: 'sfx_cat_sneeze', pos: [w.pos[0], w.pos[1] + 0.2, w.pos[2]] });
+      this.bus.emit('ai:sneeze', { id: w.spec.id, kind: 'walker', pos: [...w.pos], seconds, puff: puff.id });
+      out.push(w.spec.id);
+    }
+    return out;
+  }
+
+  /**
+   * P4-007: the firecracker went off: sleeping cats wake, awake ones look at the spot (`CatActor.hearBang`). Moving cats are
+   * listed (`did: 'none'`) for the Shiro hunter task (P4-009), which decides what he does.
+   */
+  bang(at: Vec3Tuple, radius: number): Array<{ id: string; kind: 'cat' | 'walker'; did: 'look' | 'wake' | 'none'; dist: number }> {
+    const out: Array<{ id: string; kind: 'cat' | 'walker'; did: 'look' | 'wake' | 'none'; dist: number }> = [];
+    for (const c of this.list.values()) {
+      const h = c.hearBang(at, radius);
+      if (h) out.push({ id: c.spec.id, kind: 'cat', did: h.did, dist: Number(h.dist.toFixed(2)) });
+    }
+    for (const w of this.walkersById.values()) {
+      const d = Math.hypot(at[0] - w.pos[0], at[1] - w.pos[1], at[2] - w.pos[2]);
+      if (d <= radius * CAT.hearing) out.push({ id: w.spec.id, kind: 'walker', did: 'none', dist: Number(d.toFixed(2)) });
+    }
     return out;
   }
 

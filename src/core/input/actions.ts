@@ -29,6 +29,8 @@ export const ACTION_DEFS = {
   gnaw: { kind: 'button' },
   squeak: { kind: 'button' },
   gadget: { kind: 'button' },
+  /** P4-007: lob the ready throwable (pepper pellet, firecracker) to the floor under the screen centre. One press, no hold. */
+  throw: { kind: 'button' },
   dodge: { kind: 'button' },
   attack: { kind: 'button' },
   pause: { kind: 'button' },

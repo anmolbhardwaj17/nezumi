@@ -113,8 +113,10 @@ import type { FightTarget } from '../systems/fight';
 import { HazardSystem } from './hazards/hazardSystem';
 import { HazardView, hazardPin } from './hazards/hazardView';
 import type { GasCloudSpec } from '../systems/hazards';
-import { equippedGadget } from '../meta/save';
-import { hookRange } from '../meta/workshop';
+import { equippedGadget, pouchItem, type SaveData } from '../meta/save';
+import { hookRange, throwUses } from '../meta/workshop';
+import { ThrowPouch, isThrowItem, type ThrowItem } from '../systems/throwables';
+import { ThrowSystem } from './throwables/throwSystem';
 import type { SwingCord } from '../systems/swing';
 
 /** Progress of a region load (0..1 and a stage name). A returned promise is awaited: the loading screen repaints there. */
@@ -490,6 +492,21 @@ export class RegionRuntime {
   private heldCarry = new Set<string>();
   /** P3-034: the gadget a mission lends for its run (`lendGadget`), or null. */
   private lentGadget: string | null = null;
+  /**
+   * P4-007 throwables: the throws left on this job (per item; refilled at a mission start, a checkpoint restart and every load
+   * outside a mission: `refillPouch`), the throwable a mission lends (`lendThrowable`), the save's pouch item and the save's
+   * gadgets (cached when the save changes: `SaveStore.get` copies the whole save), a debug item (`region('throw', {op: 'stage'})`),
+   * and the region's throw system (aim, marker, flights, puffs, fuses).
+   */
+  readonly pouch = new ThrowPouch();
+  private lentThrowable: string | null = null;
+  private savedPouch: string | null = null;
+  private throwSave: Pick<SaveData, 'gadgets'> | null = null;
+  private stagedThrowable: string | null = null;
+  private throws: ThrowSystem | null = null;
+  private readonly aimCam = new THREE.PerspectiveCamera(62, 16 / 9, 0.01, 50);
+  /** P4-007: throwing is allowed now (main.ts: not in the den hub). */
+  throwAllowed: () => boolean = () => true;
 
   /**
    * P3-017: puts the save's equipped gadget (when owned) in the player's slot: without it the gadget button does nothing.
@@ -499,6 +516,9 @@ export class RegionRuntime {
     const p = this.player;
     if (!p || !this.saveStore) return;
     const sv = this.saveStore.get();
+    // P4-007: the pouch item and the gadgets (upgrades: the Third pellet), read here once per save change, not per step.
+    this.savedPouch = pouchItem(sv.gadgets);
+    this.throwSave = { gadgets: sv.gadgets };
     // P4-010: playing as another rat (young Tetsu) the slot is empty whatever the save or the mission says.
     const id = loadoutFor(p.model.params.id, this.lentGadget, equippedGadget(sv.gadgets)).gadget;
     // P3-018: Denki's Long line upgrade reaches hooks 4 m away instead of 3.
@@ -547,6 +567,41 @@ export class RegionRuntime {
       this.lentGadget = null;
       this.applyGadget();
     };
+  }
+
+  /**
+   * P4-007 mission hook (`MissionDef.throwable`): the throwable a mission lends for its run is the ready one (whatever the
+   * pouch holds) until the remover. Bound per region by the mission runtime, like `lendGadget`; the throws left are counted
+   * per item, so re-lending it on the next region keeps the count.
+   */
+  lendThrowable(id: string): () => void {
+    this.lentThrowable = id;
+    return () => {
+      if (this.lentThrowable === id) this.lentThrowable = null;
+    };
+  }
+
+  /** P4-007: every throwable is full again (a mission start, a checkpoint restart, a load outside a mission). */
+  refillPouch(): void {
+    this.pouch.refill();
+  }
+
+  /**
+   * P4-007: the ready throwable and the throws of it left: a debug staged one, else a lent one, else the save's pouch; none
+   * while the player is not Haru (`loadoutFor`). Null when the pouch is empty.
+   */
+  throwItem(): { id: ThrowItem; left: number; max: number } | null {
+    const p = this.player;
+    if (!p) return null;
+    if (this.throwSave === null && this.saveStore) {
+      const sv = this.saveStore.get();
+      this.savedPouch = pouchItem(sv.gadgets);
+      this.throwSave = { gadgets: sv.gadgets };
+    }
+    const id = loadoutFor(p.model.params.id, null, null, this.stagedThrowable ?? this.lentThrowable ?? this.savedPouch).throwable;
+    if (!isThrowItem(id)) return null;
+    const max = throwUses(this.throwSave, id);
+    return { id, left: this.pouch.left(id, max), max };
   }
 
   holdCarry(ids: readonly string[]): () => void {
@@ -1011,6 +1066,36 @@ export class RegionRuntime {
     });
     this.hazards = hazards;
     if (hazards.any || built.gasReady) this.hazardView = new HazardView(built.root, hazards, built.groundY ?? 0);
+    // P4-007: throwables (the throw press, the marker, flights, pepper puffs, firecrackers), under the region root.
+    this.throws?.dispose();
+    this.throws = new ThrowSystem(built.root, {
+      bus: this.game.bus,
+      physics,
+      pressed: () => this.input.pressed('throw'),
+      aimPose: () => {
+        const p = this.player;
+        if (!p) return null;
+        p.rig.applyTo(this.aimCam);
+        this.aimCam.updateMatrixWorld(true);
+        const d = this.aimCam.getWorldDirection(new THREE.Vector3());
+        const c = this.aimCam.position;
+        return { pos: [c.x, c.y, c.z], dir: [d.x, d.y, d.z] };
+      },
+      player: () => {
+        const p = this.player?.snapshot();
+        if (!p) return null;
+        const free = (p.mode === 'ground' || p.mode === 'balance') && p.carrying === null && !p.knockedOut && p.stun <= 0 && p.slip <= 0 && !this.cutscenePlaying;
+        return { pos: p.pos, yaw: p.yaw, free };
+      },
+      item: () => this.throwItem(),
+      use: (id) => {
+        const it = this.throwItem();
+        return !!it && it.id === id && this.pouch.use(id, it.max);
+      },
+      enabled: () => this.throwAllowed(),
+      guards: () => this.guards,
+      cats: () => this.cats,
+    });
     // P4-005: wind gusts (their masking joins the noise windows below; the dust is drawn under the root, compiled at the load).
     this.gustView?.dispose();
     this.gustView = null;
@@ -1166,6 +1251,8 @@ export class RegionRuntime {
       this.rivals?.step(dt);
       // P3-007: gas (breath, cough), heat and pups in gas, after the player's step and its health.
       hazards.step(dt);
+      // P4-007: the throw press (the rat's position after its step), the lobs, the puffs and the fuses.
+      this.throws?.step(dt);
       // P4-006: the crows read where the rat is now; a strike goes through the damage API, then its knockback runs.
       this.crows?.step(dt);
       // P4-013: pedestrians walk their lanes (a kick goes through the knock below); the tail meter reads where both are now.
@@ -2226,6 +2313,8 @@ export class RegionRuntime {
 
   private teardownPhysics(): void {
     this.cutsceneAim = null;
+    this.throws?.dispose();
+    this.throws = null;
     for (const p of this.pupCarries.values()) p.dispose();
     this.pupCarries.clear();
     this.hazards = null;
@@ -2338,6 +2427,8 @@ export class RegionRuntime {
         p.updateCamera(world.camera, feet, frameDt);
         lap?.('camera');
       } else clearOccluder();
+      // P4-007: the throw marker, the lobs and the puffs.
+      this.throws?.sync(alpha);
       if (--this.occluderSweep <= 0) {
         this.occluderSweep = 90;
         installOccluderDither(world.scene, [p.object, this.noiseFx?.object]);
@@ -3974,6 +4065,25 @@ export class RegionRuntime {
         this.game.bus.emit('chase:end', { id, outcome: o });
       }
       return { fights: [...this.fightIds], fight: this.fighting };
+    }
+    if (cmd === 'throw') {
+      // P4-007 read: the ready throwable and the throws left, whether the marker shows, the aim (landing point, distance,
+      // clamped), the lobs in flight, the pepper puffs, the lit fuses and the last events. Staging (scripts only, never
+      // whitelisted for the autopilot): `{op: 'stage', item, left}` readies an item (null clears it), `{op: 'refill'}`.
+      if (a['op'] === 'stage') {
+        const item = a['item'];
+        this.stagedThrowable = typeof item === 'string' && isThrowItem(item) ? item : null;
+        const it = this.throwItem();
+        if (it && typeof a['left'] === 'number') this.pouch.setLeft(it.id, it.max, a['left']);
+      }
+      if (a['op'] === 'refill') this.refillPouch();
+      // Read only: `{probe: true}` works out the aim from the follow camera now (after a cameraPlace, before a step ran).
+      if (a['probe'] === true && this.throws) {
+        const aim = this.throws.computeAim();
+        return aim ? { land: aim.land.map((v) => Number(v.toFixed(3))), dist: Number(aim.dist.toFixed(3)), clamped: aim.clamped } : null;
+      }
+      const it = this.throwItem();
+      return { item: it?.id ?? null, left: it?.left ?? 0, max: it?.max ?? 0, enabled: this.throwAllowed(), lent: this.lentThrowable, pouch: this.savedPouch, ...(this.throws?.info() ?? {}) };
     }
     if (cmd === 'catDistract') {
       // P4-017 read: Dancing Bonito's cat distraction (seconds armed, cats that used theirs, sniffing now, log). `{try: id}`

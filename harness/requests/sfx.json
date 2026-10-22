@@ -4430,6 +4430,32 @@
       ],
       "priority": 2,
       "created": "2026-10-22T01:38:14.538Z"
+    },
+    {
+      "id": "sfx_throw_toss",
+      "desc": "a tiny soft whoosh and paper flick as a rat tosses a small pellet with its head, very short, close, dry",
+      "prompt": null,
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P4-007"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T04:54:32.666Z"
+    },
+    {
+      "id": "sfx_firecracker_fuse",
+      "desc": "a small firecracker fuse fizzing and spitting sparks for two and a half seconds, close, dry, one shot",
+      "prompt": null,
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P4-007"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T04:54:32.702Z"
     }
   ]
 }

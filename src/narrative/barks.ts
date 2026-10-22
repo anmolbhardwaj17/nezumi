@@ -15,17 +15,23 @@ export type BarkState = 'suspicious' | 'investigating' | 'alert' | 'lost' | 'bac
 
 export const BARK_STATES: readonly BarkState[] = ['suspicious', 'investigating', 'alert', 'lost', 'back_to_work'];
 
+/**
+ * A bark line: a state change's (`BarkState`), or P4-007 `sneeze` (a human who breathed a pepper puff, bus `ai:sneeze`). The
+ * sneeze is not a state: chapter files may add `CH<n>_bark_<archetype>_sneeze`, else the built in sneeze plays.
+ */
+export type BarkLine = BarkState | 'sneeze';
+
 /** A chapter number to use for bark ids: a positive whole number, else 1 (no mission, a lab or test id). */
 export const barkChapter = (chapter: number | null | undefined): number => (typeof chapter === 'number' && Number.isInteger(chapter) && chapter > 0 ? chapter : 1);
 
 /** The bark dialogue id of an archetype's state in a chapter (default Chapter 1): `CH2_bark_staff_alert`. */
-export const barkId = (archetype: string, state: BarkState, chapter: number | null = 1): string => `CH${barkChapter(chapter)}_bark_${archetype}_${state}`;
+export const barkId = (archetype: string, state: BarkLine, chapter: number | null = 1): string => `CH${barkChapter(chapter)}_bark_${archetype}_${state}`;
 
 /** The bark chapter of a mission id (missions.json), 1 for a mission with none (TEST, LAB). */
 export const barkChapterOf = (missionId: string | null | undefined): number => barkChapter(missionChapterNumber(missionId));
 
 /** The bark ids to try for a state in a chapter, best first: the chapter's own line, then the Chapter 1 line. */
-export const barkIdsFor = (archetype: string, state: BarkState, chapter: number | null = 1): string[] => {
+export const barkIdsFor = (archetype: string, state: BarkLine, chapter: number | null = 1): string[] => {
   const c = barkChapter(chapter);
   return c === 1 ? [barkId(archetype, state, 1)] : [barkId(archetype, state, c), barkId(archetype, state, 1)];
 };
@@ -51,8 +57,10 @@ export function barkStateFor(t: { from: string; to: string; reason: string }): B
 }
 
 /** Built in lines (the same short phrases the writer used for every human, so the fallback sounds like the rest). */
-export const FALLBACK_BARKS: Record<BarkState, { text: string; meaning: string }> = {
+export const FALLBACK_BARKS: Record<BarkLine, { text: string; meaning: string }> = {
   suspicious: { text: 'Nan da?', meaning: 'What?' },
+  // P4-007: the Japanese sneeze sound.
+  sneeze: { text: 'Hakushon!', meaning: '(a sneeze)' },
   investigating: { text: 'Dare ka iru?', meaning: 'Anyone there?' },
   alert: { text: 'Nezumi da!', meaning: 'A rat!' },
   lost: { text: 'Doko ni itta?', meaning: 'Where did it go?' },
@@ -122,10 +130,15 @@ export class BarkSystem {
     });
     const offEscort = bus.on('escort:bark', (e) => void this.escortBark(e.prefix, e.who, e.state));
     const offRival = bus.on('rival:bark', (e) => void this.rivalBark(e.archetype, e.state));
+    // P4-007: a human who breathed a pepper puff sneezes out loud (an ambient walker's event has no archetype: no bark).
+    const offSneeze = bus.on('ai:sneeze', (e) => {
+      if (e.kind === 'human' && e.archetype) void this.bark(e.archetype, 'sneeze');
+    });
     this.off = () => {
       offAi();
       offEscort();
       offRival();
+      offSneeze();
     };
   }
 
@@ -185,7 +198,7 @@ export class BarkSystem {
    * Asks for a bark: the chapter file's line, else the Chapter 1 line, else the fallback (registered under the chapter's
    * id). Resolves once it was queued or dropped (a story line was up).
    */
-  async bark(archetype: string, state: BarkState): Promise<boolean> {
+  async bark(archetype: string, state: BarkLine): Promise<boolean> {
     let chapter = 1;
     try {
       chapter = barkChapter(this.chapter());

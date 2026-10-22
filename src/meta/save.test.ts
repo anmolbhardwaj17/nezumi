@@ -21,7 +21,7 @@ describe('save migration', () => {
     const r = migrate(v4);
     expect(r.from).toBe(4);
     expect(r.save.cosmetics.owned).toEqual(['chain']);
-    expect(r.save.gadgets).toEqual({ owned: ['thread_line'], equipped: 'thread_line', upgrades: {} });
+    expect(r.save.gadgets).toEqual({ owned: ['thread_line'], equipped: 'thread_line', pouch: null, upgrades: {} });
     const none = migrate({ version: 4, cosmetics: { owned: [], equipped: {} }, gadgets: { owned: [], upgrades: {} } });
     expect(none.save.gadgets.equipped).toBeNull();
     // The slot only holds an owned gadget.

@@ -23,10 +23,14 @@ const RAW = missionsJson.missions as RawMission[];
 const SHOP_COSMETIC_IDS = new Set((itemsJson.cosmetics as Array<{ id: string; cost: number; reward_only?: boolean }>).filter((c) => !c.reward_only && c.cost > 0).map((c) => c.id));
 
 const GADGET_IDS = new Set((itemsJson.gadgets as Array<{ id: string }>).map((d) => d.id));
+/** P4-007: the throwables (items.json gadgets with `throwable`: the pepper pellet, the firecracker): pouch items, never the gadget slot. */
+const THROWABLE_IDS = new Set((itemsJson.gadgets as Array<{ id: string; throwable?: boolean }>).filter((d) => d.throwable === true).map((d) => d.id));
 
 export const isDishId = (id: string): boolean => DISH_IDS.has(id);
 /** P3-017: a gadget id (items.json `gadgets`: the Thread-Line ...): owned in the save's gadget slot list, not as a cosmetic. */
 export const isGadgetId = (id: string): boolean => GADGET_IDS.has(id);
+/** P4-007: a throwable (items.json gadget with `throwable`): owned in `gadgets.owned`, readied in the pouch slot (`gadgets.pouch`). */
+export const isThrowableId = (id: string | null | undefined): boolean => typeof id === 'string' && THROWABLE_IDS.has(id);
 export const isIngredientId = (id: string): boolean => INGREDIENT_IDS.has(id);
 /** P2-027: a mission unlock that is a cosmetic the shop sells (it unlocks the shop row; buying it makes it owned). */
 export const isShopCosmetic = (id: string): boolean => SHOP_COSMETIC_IDS.has(id);

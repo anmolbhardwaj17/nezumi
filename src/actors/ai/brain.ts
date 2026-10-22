@@ -84,6 +84,8 @@ export interface Chore {
   seconds: number;
   /** P4-011: he only stands and looks at it (a kitten he saw): no sweep, and the chore ends with reason `looked`. */
   look?: boolean;
+  /** P4-007: the reason of the transition it starts (default `curious` for a look, `spill` for a sweep): `bang` for a firecracker. */
+  reason?: string;
 }
 
 /** What the actor tells the brain each step. */
@@ -222,7 +224,7 @@ export class Brain {
     this.stateTime = 0;
     this.enter('investigate', { ...s, lastKnown: [...c.spot] }, from);
     this.chore = { spot: [...c.spot], at: [...c.at], face: c.face, seconds: c.seconds, ...(c.look ? { look: true } : {}) };
-    return { from, to: 'investigate', reason: c.look ? 'curious' : 'spill' };
+    return { from, to: 'investigate', reason: c.reason ?? (c.look ? 'curious' : 'spill') };
   }
 
   /** P3-009: the chore he is on now (read only), or null. */

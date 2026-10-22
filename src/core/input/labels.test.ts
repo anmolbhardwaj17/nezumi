@@ -76,6 +76,28 @@ describe('labels', () => {
     expect(actionLabel(b, 'dodge', 'gamepad')).toBe('RB');
     expect(actionLabel(b, 'attack', 'gamepad')).toBe('RT');
   });
+  it('throw (P4-007): a key, a mouse button and a pad button, with glyphs, shared with no other gameplay action', () => {
+    const b = defaultBindings();
+    const src = b.throw.map((x) => x.source);
+    expect(src).toEqual(['key:KeyT', 'mouse:1', 'pad:b12']);
+    for (const s of src) {
+      expect(sourceLabel(s), s).not.toBe(s);
+      for (const d of ['keyboard', 'xbox', 'playstation', 'generic'] as const) expect(sourceGlyph(s, d).label, `${s} ${d}`).not.toBe('');
+    }
+    expect(actionLabel(b, 'throw', 'keyboard')).toBe('T');
+    expect(actionLabel(b, 'throw', 'gamepad')).toBe('Up');
+    expect(sourceGlyph('pad:b12', 'xbox').shape).toEqual({ kind: 'dpad', dir: 'up' });
+    expect(sourceGlyph('mouse:1', 'keyboard').shape).toEqual({ kind: 'mouse', button: 'middle' });
+    expect(actionName('throw')).toBe('Throw');
+    expect(REBINDABLE_ACTIONS).toContain('throw');
+    // No conflict with any gameplay action (the menus' D-pad up is ui_up, never read in play).
+    for (const other of [...REBINDABLE_ACTIONS, 'attack', 'pause'] as const) {
+      if (other === 'throw') continue;
+      for (const x of b[other]) expect(src.includes(x.source), `throw and ${other} share ${x.source}`).toBe(false);
+    }
+    // One button: the action is a plain button (no hold, no axis).
+    expect(b.throw.every((x) => x.type === 'button')).toBe(true);
+  });
   it('sticks and injected sources cannot be captured', () => {
     expect(isCapturable('key:KeyH')).toBe(true);
     expect(isCapturable('pad:b3')).toBe(true);

@@ -16,8 +16,9 @@ const focusId = () => (ui().pause || ui().title || {}).focus;
 const page = () => (ui().pause || {}).page;
 const item = (id) => (ui().pause || { items: [] }).items.find((i) => i.id === id);
 // Row counts per page (P2-075 added Fullscreen to the pause menu and Graphics, Controller rumble and Rumble strength to Controls;
-// P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio, P2B-025 Camera raindrops to Accessibility).
-const ROWS = { pause: 5, settings: 6, settings_audio: 6, settings_graphics: 3, settings_controls: 10, settings_access: 8, settings_bindings: 11 };
+// P2-059 added Camera follow to Controls, P2-101 Movement feel, P2B-012 Ambience to Audio, P2B-025 Camera raindrops to Accessibility,
+// P4-007 Throw to Key bindings).
+const ROWS = { pause: 5, settings: 6, settings_audio: 6, settings_graphics: 3, settings_controls: 10, settings_access: 8, settings_bindings: 12 };
 const rowsOk = (want) => {
   const p = ui().pause;
   const n = p ? p.items.length : -1;
@@ -174,7 +175,10 @@ try {
   // P2-056: the page lists Rear up (R, the left stick press) and it rebinds like the others.
   const rows = (ui().pause.items || []).filter((i) => String(i.id).startsWith('bind_') && i.id !== 'bind_reset').map((i) => i.id);
   log.push(`binding rows ${rows.join(' ')}`);
-  if (rows.length !== 9) return fail(`expected 9 binding rows, got ${rows.length}: ${rows.join(' ')}`);
+  // P4-007 added Throw (T, the middle mouse button, the D-pad up).
+  if (rows.length !== 10) return fail(`expected 10 binding rows, got ${rows.length}: ${rows.join(' ')}`);
+  const thr = item('bind_throw');
+  if (!thr || thr.label !== 'Throw' || thr.key !== 'T' || thr.pad !== 'Up') return fail(`Throw row wrong: ${JSON.stringify(thr)}`);
   const rear = item('bind_rear');
   if (!rear || rear.label !== 'Rear up' || rear.key !== 'R' || rear.pad !== 'LS') return fail(`Rear up row wrong: ${JSON.stringify(rear)}`);
   if (!(await moveTo('bind_rear'))) {

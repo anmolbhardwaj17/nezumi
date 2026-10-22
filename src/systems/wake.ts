@@ -43,6 +43,10 @@ export const WAKE_GAIN: Record<NoiseKind, number> = {
   // P4-011: the kitten's bell and mew.
   bell: 0.3,
   mew: 0.7,
+  // P4-007: a throwable's toss (0.3 m), a pepper pellet's burst (1.0 m) and the firecracker's bang (8 m, wakes everyone in it).
+  toss: 0.1,
+  puff: 0.4,
+  bang: 3,
 };
 
 /** 0 when the listener is outside the noise radius, 1 on top of the source. */

@@ -224,6 +224,32 @@ export class GuardSystem {
     return out;
   }
 
+  /**
+   * P4-007: a pepper puff (`PepperPuff`): every human standing in it who has not breathed it yet sneezes and is blind
+   * `seconds`. Returns the ids peppered this step.
+   */
+  pepper(puff: { id: string; contains(feet: Vec3Tuple): boolean; touch(id: string): boolean }, seconds: number): string[] {
+    const out: string[] = [];
+    for (const g of this.list.values()) {
+      if (!puff.contains(g.pos) || !puff.touch(g.spec.id)) continue;
+      if (g.pepper(seconds, puff.id)) out.push(g.spec.id);
+    }
+    return out;
+  }
+
+  /**
+   * P4-007: the firecracker went off at `at` (`radius` m, masking ignored): each human who hears it goes to look at the spot
+   * or wakes (`Guard.hearBang`). Returns who heard it and what each did.
+   */
+  bang(at: Vec3Tuple, radius: number): Array<{ id: string; did: 'look' | 'wake' | 'none'; dist: number }> {
+    const out: Array<{ id: string; did: 'look' | 'wake' | 'none'; dist: number }> = [];
+    for (const g of this.list.values()) {
+      const h = g.hearBang(at, radius);
+      if (h) out.push({ id: g.spec.id, did: h.did, dist: Number(h.dist.toFixed(2)) });
+    }
+    return out;
+  }
+
   /** A guard shouted: every other human within `COMBAT.callRadius` goes to investigate where the rat was. */
   private call(from: Guard, at: Vec3Tuple): void {
     for (const g of this.list.values()) {

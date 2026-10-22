@@ -44,6 +44,8 @@ export interface HudSource {
   imageUrl(id: string): string | null;
   /** P4-010: the player is not Haru (young Tetsu in a flashback): no gadget chip and no throw chip. */
   loadoutLocked?(): boolean;
+  /** P4-007: the ready throwable and the throws of it left on this job (of `max`), or null: the throw chip. */
+  throwable?(): { id: string; left: number; max: number } | null;
   /** 0 dark to 1 lit: the player's 10 Hz light sample (`RegionRuntime.playerLight`). */
   lightLevel?(): number | null;
   /** P2-065: a cat has the rat in its sight now (cats see in the dark): the gem shows "Cat sees you". */
@@ -235,7 +237,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     return { part, n };
   });
   let pupKey = '';
-  status.append(cheeseChip, carryChip, buffChip, gadgetChip, pupChip);
+  // P4-007: the throwable in the pouch (or lent by the job): its icon, its name, the throws left and the throw button.
+  const throwChip = el('div', 'hud-throw');
+  let throwKey = '';
+  let throwShown: { id: string; left: number; max: number } | null = null;
+  status.append(cheeseChip, carryChip, buffChip, gadgetChip, throwChip, pupChip);
 
   // ---- World layer: marker, prompt, rings ------------------------------------------------------
   const marker = el('div', 'hud-marker');
@@ -540,6 +546,21 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         const chip = hudChip(src.imageUrl(`icon_${gadget}`), unlockName(gadget), { cls: 'hud-gadget-chip', alt: 'Gadget' });
         chip.append(glyphEl(actionGlyph(glyphs.getBindings(), 'gadget', glyphs.promptDevice, glyphs.padFamily), 24));
         gadgetChip.append(chip);
+      }
+    }
+    const th = src.loadoutLocked?.() ? null : (src.throwable?.() ?? null);
+    const tk = th ? `${th.id}:${th.left}:${th.max}:${glyphs.promptKey}` : '';
+    if (tk !== throwKey) {
+      throwKey = tk;
+      throwShown = th ? { ...th } : null;
+      throwChip.replaceChildren();
+      if (th) {
+        const chip = hudChip(src.imageUrl(`icon_${th.id}`), unlockName(th.id), { cls: 'hud-throw-chip', alt: 'Throwable' });
+        const n = el('b', 'hud-throw-n', `${th.left}`);
+        n.setAttribute('aria-label', `${th.left} of ${th.max} left`);
+        chip.append(n, glyphEl(actionGlyph(glyphs.getBindings(), 'throw', glyphs.promptDevice, glyphs.padFamily), 24));
+        chip.classList.toggle('spent', th.left <= 0);
+        throwChip.append(chip);
       }
     }
   }
@@ -956,8 +977,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         carry: carryChip.textContent,
         buff: buffChip.textContent,
         gadget: gadgetChip.textContent || null,
-        // P4-010: no throwable is built yet; the throw chip shows nothing while the loadout is locked (young Tetsu).
-        throwChip: null,
+        // P4-007: the throw chip (the ready throwable, the throws left of it, the button); none while the loadout is locked (young Tetsu).
+        throwChip: throwShown ? { ...throwShown, text: throwChip.textContent, glyph: throwChip.querySelector<HTMLElement>('.glyph')?.getAttribute('aria-label') ?? null } : null,
         loadoutLocked: src.loadoutLocked?.() === true,
         pups: pupChip.hidden ? null : { with: Number(pupParts[0]?.n.textContent), waiting: Number(pupParts[1]?.n.textContent), lost: Number(pupParts[2]?.n.textContent), nest: pupParts[3]?.part.hidden ? 0 : Number(pupParts[3]?.n.textContent), text: pupChip.textContent },
         light: gem.dataset['light'] ?? null,

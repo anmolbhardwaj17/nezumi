@@ -121,6 +121,11 @@ export const NOISE_METER_GAIN: Record<NoiseKind, number> = {
   // P4-011: the kitten's bell (0.6 m x the surface) is about a step; its mew (1.5 m) about a squeak.
   bell: 0.25,
   mew: 0.5,
+  // P4-007: a throwable's toss (0.3 m) is a soft flick; a pellet's burst (1.0 m) about a knock; the firecracker's bang is
+  // never heard this way by a guard (GuardSystem.bang sends him to look, through any masking).
+  toss: 0.1,
+  puff: 0.4,
+  bang: 0,
 };
 
 /** Meter gain for a heard stimulus (0 when not heard). A heard lure is worth at least a "suspicious to investigating" step. */

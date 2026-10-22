@@ -80,6 +80,8 @@ export function defaultBindings(): BindingMap {
     gnaw: [key('KeyF'), pad(3)],
     squeak: [key('KeyQ'), pad(1)],
     gadget: [key('KeyG'), mouse(2), pad(4)],
+    // P4-007: the throw on T, the middle mouse button and the pad's D-pad up (one press; in play the D-pad has no other use).
+    throw: [key('KeyT'), mouse(1), pad(12)],
     // P3-013: every combat verb on a key, a mouse button and a pad button (one action per button, GAME.md input rule):
     // dodge on X, the mouse's back side button and RB; attack on the left mouse button, B (for bite) and RT.
     dodge: [key('KeyX'), mouse(3), pad(5)],

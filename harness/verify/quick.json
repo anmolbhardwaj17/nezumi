@@ -54,6 +54,9 @@
     { "path": "src/actors/rat/lab/", "scenarios": ["rat_idle_views", "rat_sockets"] },
     { "path": "src/actors/rat/", "scenarios": ["rat_idle_views", "rat_run_views", "rat_sockets", "rat_states", "rat_ear_seat", "rat_front_night_den", "rat_seq_walk", "rat_seq_climb"] },
 
+    { "path": "src/systems/throwables.ts", "scenarios": ["throw_lab"] },
+    { "path": "src/world/throwables/", "scenarios": ["throw_lab"] },
+    { "path": "src/ui/den/workshopPage.ts", "scenarios": ["throw_workshop", "den_denki_workshop"] },
     { "path": "src/actors/ai/", "scenarios": ["stealth_lab_lure", "stealth_lab_found", "stealth_lab_escape", "stealth_lab_dark_stomp", "flashlight_lab", "hud_eyes", "look_up_shots", "m02_caught_flow", "human_staff_patrol"] },
     { "path": "src/actors/ai/bike", "scenarios": ["shotengai_bike_patrol"] },
     { "path": "src/actors/ai/follower.ts", "scenarios": ["escort_den", "escort_freeze", "pup_group", "kitten_follow"] },

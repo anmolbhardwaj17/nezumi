@@ -67,10 +67,12 @@ describe('axis combination', () => {
 
 describe('rebinding model', () => {
   it('rebinds a slot and detects conflicts', () => {
-    const m = rebindButton(defaultBindings(), 'interact', 0, 'key:KeyT');
-    expect(m.interact[0]?.source).toBe('key:KeyT');
+    const m = rebindButton(defaultBindings(), 'interact', 0, 'key:KeyY');
+    expect(m.interact[0]?.source).toBe('key:KeyY');
     expect(defaultBindings().interact[0]?.source).toBe('key:KeyE'); // original untouched
-    expect(findConflicts(m, 'key:KeyT', 'interact')).toEqual([]);
+    expect(findConflicts(m, 'key:KeyY', 'interact')).toEqual([]);
+    // P4-007: T is the throw.
+    expect(findConflicts(m, 'key:KeyT', 'interact')).toEqual(['throw']);
     expect(findConflicts(m, 'key:KeyG', 'interact')).toEqual(['gadget']);
     expect(findConflicts(defaultBindings(), 'key:KeyW')).toEqual(['move']);
   });

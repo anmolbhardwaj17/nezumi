@@ -1,5 +1,6 @@
 import itemsJson from '../../harness/data/items.json';
 import type { SaveData } from './save';
+import { isThrowableId } from './rewards';
 
 /**
  * Denki's workshop (P3-018, GAME.md "Progression and economy"), pure rules: the gadgets Haru owns (items.json `gadgets`),
@@ -7,8 +8,9 @@ import type { SaveData } from './save';
  * can be built, what building it does to the save, and what a built upgrade changes (the Thread-Line's hook range). No DOM,
  * no three: unit tested in workshop.test.ts.
  *
- * Save fields: `parts` (part id to count, from missions.json `reward.parts`), `gadgets.owned`, `gadgets.equipped` and
- * `gadgets.upgrades` (upgrade id to level; 1 is built). Each upgrade is built once.
+ * Save fields: `parts` (part id to count, from missions.json `reward.parts`), `gadgets.owned`, `gadgets.equipped`,
+ * `gadgets.pouch` (P4-007: the throwable ready to throw) and `gadgets.upgrades` (upgrade id to level; 1 is built). Each
+ * upgrade is built once.
  */
 
 interface RawGadget {
@@ -17,6 +19,8 @@ interface RawGadget {
   desc: string;
   unlock: string;
   uses_per_mission?: number;
+  /** P4-007: a throwable (pouch slot), not a gadget slot item. */
+  throwable?: boolean;
 }
 interface RawUpgrade {
   id: string;
@@ -25,7 +29,7 @@ interface RawUpgrade {
   cost: number;
   parts: string[];
   desc?: string;
-  effect?: { hook_range?: number };
+  effect?: { hook_range?: number; uses?: number };
 }
 
 const GADGETS = itemsJson.gadgets as RawGadget[];
@@ -72,7 +76,10 @@ export interface GadgetRow {
   name: string;
   desc: string;
   icon: string;
+  /** In its slot now: the gadget slot, or for a throwable the pouch. */
   equipped: boolean;
+  /** P4-007: which slot it goes in: `gadget` (the Thread-Line) or `pouch` (the throwables). */
+  slot: 'gadget' | 'pouch';
   /** The gadget's numbers now, as text ("Hook range: 4 m"). */
   stats: string[];
   upgrades: UpgradeRow[];
@@ -112,9 +119,22 @@ export function hookRange(save: Pick<SaveData, 'gadgets'>): number {
   return r;
 }
 
+/**
+ * P4-007: how many of a throwable Haru carries on a job: items.json `uses_per_mission` (pellets 2, the firecracker 1), or a
+ * built upgrade's `effect.uses` (Third pellet: 3). 0 for anything that is not a throwable.
+ */
+export function throwUses(save: Pick<SaveData, 'gadgets'> | null, id: string): number {
+  const g = gadgetById(id);
+  if (!g || !isThrowableId(id)) return 0;
+  let n = g.uses_per_mission ?? 1;
+  if (save) for (const u of UPGRADES) if (u.gadget === id && u.effect?.uses !== undefined && upgradeBuilt(save, u.id)) n = Math.max(n, u.effect.uses);
+  return n;
+}
+
 /** The gadget's numbers shown on its page. Gadgets without a built system yet show none. */
 function gadgetStats(save: Pick<SaveData, 'gadgets'>, g: RawGadget): string[] {
   if (g.id === 'thread_line') return [`Hook range: ${hookRange(save)} m`];
+  if (isThrowableId(g.id)) return [`Uses per job: ${throwUses(save, g.id)}`];
   if (g.uses_per_mission !== undefined) return [`Uses per job: ${g.uses_per_mission}`];
   return [];
 }
@@ -126,7 +146,8 @@ export function workshopGadgets(save: Pick<SaveData, 'cheese' | 'parts' | 'gadge
     name: g.name,
     desc: g.desc,
     icon: `icon_${g.id}`,
-    equipped: save.gadgets.equipped === g.id,
+    equipped: isThrowableId(g.id) ? save.gadgets.pouch === g.id : save.gadgets.equipped === g.id,
+    slot: isThrowableId(g.id) ? ('pouch' as const) : ('gadget' as const),
     stats: gadgetStats(save, g),
     upgrades: UPGRADES.filter((u) => u.gadget === g.id)
       .map((u) => upgradeRow(save, u.id))
@@ -174,9 +195,13 @@ export function buildUpgrade<T extends Pick<SaveData, 'cheese' | 'parts' | 'gadg
   return { save: next, spent: u.cost, used: [...u.parts] };
 }
 
-/** Puts an owned gadget in Haru's slot (null empties it). Returns a new gadgets record, or null for a gadget not owned. */
+/**
+ * Puts an owned gadget in Haru's slot (null empties it). P4-007: a throwable goes in the pouch instead (the gadget slot keeps
+ * the Thread-Line). Returns a new gadgets record, or null for a gadget not owned.
+ */
 export function equipGadget(gadgets: SaveData['gadgets'], id: string | null): SaveData['gadgets'] | null {
   if (id !== null && !gadgets.owned.includes(id)) return null;
+  if (isThrowableId(id)) return { ...gadgets, pouch: id };
   return { ...gadgets, equipped: id };
 }
 

@@ -87,7 +87,7 @@ export function actionLabel(bindings: BindingMap, action: ActionId, device: Devi
 }
 
 /** Button actions the player can rebind in the settings (gameplay verbs; menus and pause stay fixed). */
-export const REBINDABLE_ACTIONS = ['sprint', 'sneak', 'jump', 'rear', 'interact', 'gnaw', 'squeak', 'gadget', 'dodge'] as const satisfies readonly ActionId[];
+export const REBINDABLE_ACTIONS = ['sprint', 'sneak', 'jump', 'rear', 'interact', 'gnaw', 'squeak', 'gadget', 'throw', 'dodge'] as const satisfies readonly ActionId[];
 export type RebindableAction = (typeof REBINDABLE_ACTIONS)[number];
 
 /** Names that are not just the id with a capital (menus, prompts, rebind notices). */

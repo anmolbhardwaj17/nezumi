@@ -1,3 +1,4 @@
+import { sneezePose } from '../../systems/throwables';
 import {
   type FootPlant, type HumanPose, type HumanState, type HumanStyle, STOMP, copyPose, cycleTime, footPlants, lerpPose, neutralPose,
   smooth, solveCount, solveDoze, solveGait, solveIdle, solveKneel, solveLamp, solveLook, solvePeer, solveReach, solveRide, solveSit, solveSpray, solveStomp, solveSweep, solveTurn,
@@ -42,6 +43,11 @@ export interface HumanMotion {
    * (a counter point, root frame meters). Missing: no idle starts and a running one fades out.
    */
   idle?: IdleContext | null;
+  /**
+   * P4-007: a sneeze playing (`t` s since it began, `blind` s of pepper blindness left): the head and chest tip back, snap
+   * down and recover on top of whatever the state draws (`sneezePose`).
+   */
+  sneeze?: { t: number; blind: number };
 }
 
 export type HumanEvent =
@@ -251,6 +257,12 @@ export class HumanAnimator {
     if (Math.abs(ht) > 1e-4) {
       this.pose.chestYaw += HEAD_TURN_CHEST * ht;
       this.pose.headYaw += (1 - HEAD_TURN_CHEST) * ht;
+    }
+    // P4-007: a sneeze from pepper, on top (+ pitch is nose down).
+    if (m.sneeze) {
+      const o = sneezePose(m.sneeze.t, m.sneeze.blind);
+      this.pose.chestPitch += o.chest;
+      this.pose.headPitch += o.head;
     }
     // P2B-031: the idle layer moves the left arm (and the towel or the broom), never the torso or the head.
     if (HUMAN_IDLES.on && (this.idleLayer || m.idle)) this.applyIdle(h, m);

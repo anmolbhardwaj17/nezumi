@@ -14784,6 +14784,56 @@
     }
    ],
    "_note": "P4-010: young Tetsu (RatParams young_tetsu, the flashback player) beside Haru in the rat lab, front, side and three quarter (region('hero', {variant: 'young_tetsu', beside: 'haru'})). Read them: both his ears whole, darker (charcoal grey) and sleeker (longer, leaner) than Haru, no part through another rat."
+  },
+  {
+   "name": "throw_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab_cat",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_cat'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/throw_lab.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-007 throwables, input only for the rat (staging: the save's pouch through ui('den', {save}), the rat and the follow camera by region('cameraPlace') with the pitch that puts the screen centre on the target, guards by region('aiSpawn') and region('aiStage')): stealth_lab_cat at night (a sleeping cat on a 0.3 m crate). A: a pepper pellet from the pouch (HUD chip: 2 left and the throw glyph), the marker at the feet of a cook 3 m away in lamp A's light facing the rat (shot throw_marker); one press: a puff at his feet, ai:sneeze, blind 3 s (aiState blind peppered, sight rate 0, quoted every 0.5 s) while the rat walks into the light 0.9 m in front of him, then he sees it again (shot throw_puff). B: the firecracker (pouch) lobbed 2.8 m: it lies lit (shot throw_fuse), bangs 2.5 s later; two guards about 5 m off with their backs to it go to look (ai:state investigate reason bang, each within 1 m of the spot) and the sleeping cat wakes (cat:state woke) (shot throw_bang). C: the second pellet onto the cat's crate: the cat sneezes (ai:sneeze kind cat) and is blind 3 s (shot throw_cat_puff); a third press does nothing (throw:event empty, the chip says 0). The workshop pouch is scenario throw_workshop."
+  },
+  {
+   "name": "throw_workshop",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/throw_workshop.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-007, keyboard: a debug save after M18 with the Thread-Line in the gadget slot and both throwables owned (the pellet in the pouch). In the den hub (throwing off there) at Denki's bench E opens the workshop: Gadgets (Thread-Line, Equipped), then the Pouch heading with the Pepper Pellet (In pouch) and the Firecracker (shot throw_workshop_pouch). Enter on the Firecracker: Uses per job: 1, Put in the pouch; Enter: the save's pouch is the firecracker, the gadget slot keeps the Thread-Line, the row says In pouch (shot throw_workshop_page), the region's ready throwable is the firecracker. Escape twice closes it."
   }
  ]
 }

@@ -330,6 +330,7 @@ async function boot(): Promise<void> {
       muteInteractable: (id) => regions.muteInteractable(id),
       holdCarry: (ids) => regions.holdCarry(ids),
       lendGadget: (id) => regions.lendGadget(id),
+      lendThrowable: (id) => regions.lendThrowable(id),
       addObject: (o) => regions.addObject(o),
       addGnawable: (g) => regions.addGnawable(g),
       spawnGas: (spec) => {
@@ -422,6 +423,8 @@ async function boot(): Promise<void> {
   // P3-006: full health pips at a mission start, a checkpoint restart (the caught flow, a knock out) and when a mission ends.
   game.bus.on('mission:event', (e) => {
     if (e.type === 'start' || e.type === 'restart' || e.type === 'complete' || e.type === 'fail') regions.refillHealth();
+    // P4-007: the throwables are per job: full at a start and at every checkpoint restart (a retry gives them back).
+    if (e.type === 'start' || e.type === 'restart') regions.refillPouch();
     // P4-017: Dancing Bonito's one sniff per cat is per mission (a checkpoint restart keeps who used theirs).
     if (e.type === 'start' || e.type === 'complete' || e.type === 'fail') regions.resetCatDistract();
   });
@@ -526,6 +529,13 @@ async function boot(): Promise<void> {
     lineEnded: (id) => game.bus.emit('dialogue:end', { id }),
   });
 
+  // P4-007: no throws in the den hub; outside a job the throwables are full again at every load (a job refills them itself).
+  regions.throwAllowed = () => !hub.isActive;
+  game.bus.on('region:loaded', () => {
+    const st = missions.status;
+    if (st !== 'starting' && st !== 'running' && st !== 'retrying') regions.refillPouch();
+  });
+
   // ---- HUD, pause menu, results, title flow --------------------------------------------------------
   const hud = createHud(hudRoot, {
     bus: game.bus,
@@ -535,6 +545,8 @@ async function boot(): Promise<void> {
     player: () => regions.playerSnapshot() ?? null,
     // P4-010: playing as young Tetsu there is no gadget or throw chip (his slots are empty; the save keeps Haru's).
     loadoutLocked: () => regions.loadoutLocked,
+    // P4-007: the throw chip: the ready throwable, the throws left of it (none for young Tetsu).
+    throwable: () => regions.throwItem(),
     lightLevel: () => regions.playerLight(),
     // P2-065: cats see in the dark, so while one has the rat in sight the gem says so instead of a plain Hidden.
     catSees: () => regions.catWatching(),
@@ -1349,7 +1361,7 @@ async function boot(): Promise<void> {
               if (typeof args['upgrade'] === 'string') hub.upgrade(args['upgrade']);
               const wear = args['wear'] as { slot?: string; item?: string | null } | undefined;
               if (wear && typeof wear.slot === 'string') hub.wear(wear.slot as WardrobeSlot, wear.item ?? null);
-              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[]; parts?: Record<string, number>; gadgets?: { owned?: string[]; equipped?: string | null; upgrades?: Record<string, number> } } | undefined;
+              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[]; parts?: Record<string, number>; gadgets?: { owned?: string[]; equipped?: string | null; pouch?: string | null; upgrades?: Record<string, number> } } | undefined;
               if (sv && typeof sv === 'object') {
                 save.update((d) => {
                   if (typeof sv.cheese === 'number') d.cheese = sv.cheese;
@@ -1362,6 +1374,7 @@ async function boot(): Promise<void> {
                   if (sv.gadgets) {
                     if (sv.gadgets.owned) d.gadgets.owned = [...sv.gadgets.owned];
                     if (sv.gadgets.equipped !== undefined) d.gadgets.equipped = sv.gadgets.equipped;
+                    if (sv.gadgets.pouch !== undefined) d.gadgets.pouch = sv.gadgets.pouch;
                     if (sv.gadgets.upgrades) d.gadgets.upgrades = { ...sv.gadgets.upgrades };
                   }
                 });
