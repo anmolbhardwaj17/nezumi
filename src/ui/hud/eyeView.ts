@@ -18,7 +18,7 @@ let uid = 0;
 export interface EyeWidget {
   readonly root: HTMLElement;
   /** Places the eye and sets what it shows. `fill` 0..1 is the detection meter. */
-  set(o: { x: number; y: number; angle: number; kind: EyeKind; fill: number; colorblind: boolean; shown: boolean }): void;
+  set(o: { x: number; y: number; angle: number; kind: EyeKind; fill: number; colorblind: boolean; shown: boolean; pulse?: number }): void;
   destroy(): void;
 }
 
@@ -46,9 +46,11 @@ export function createEye(id: string, opts: { camera?: boolean; crow?: boolean }
   const pupil = svg('circle', { class: 'eye-pupil', cx: '24', cy: '17', r: '2.8' });
   const lid = svg('path', { class: 'eye-lid', d: 'M3 17 L45 17' });
   const bar = svg('rect', { class: 'eye-bar', x: '7', y: '31', width: '34', height: '4', rx: '1' });
+  // P4-040: the pulse ring (Shiro's pounce tell): it grows and fades as the beat falls off.
+  const ring = svg('ellipse', { class: 'eye-pulse', cx: '24', cy: '17', rx: '0', ry: '0' });
   const burst = svg('g', { class: 'eye-burst' });
   for (const [x1, y1, x2, y2] of [[24, 0, 24, -8], [13, 3, 9, -4], [35, 3, 39, -4], [5, 9, -1, 4], [43, 9, 49, 4]] as const) burst.append(svg('line', { x1: String(x1), y1: String(y1), x2: String(x2), y2: String(y2) }));
-  s.append(defs, back, fillRect, outline, iris, pupil, lid, bar, burst);
+  s.append(defs, ring, back, fillRect, outline, iris, pupil, lid, bar, burst);
   // P3-010: a CCTV camera's eye wears a small camera badge at its lower right (a body, a hood, the lens and the wall arm), so
   // a camera reads apart from a guard at a glance whatever the colour set.
   if (opts.camera) {
@@ -94,7 +96,14 @@ export function createEye(id: string, opts: { camera?: boolean; crow?: boolean }
     set(o) {
       root.style.opacity = o.shown ? '1' : '0';
       root.hidden = false;
-      root.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px)`;
+      // P4-040: a beat swells the eye and throws a ring out from it (driven by the game clock, so stills show it).
+      const beat = Math.min(1, Math.max(0, o.pulse ?? 0));
+      root.style.transform = `translate(${o.x.toFixed(1)}px, ${o.y.toFixed(1)}px)${beat > 0 ? ` scale(${(1 + 0.35 * beat).toFixed(3)})` : ''}`;
+      root.dataset['pulse'] = beat > 0 ? beat.toFixed(2) : '';
+      const grow = 1 - beat;
+      ring.setAttribute('rx', beat > 0 ? (26 + 16 * grow).toFixed(1) : '0');
+      ring.setAttribute('ry', beat > 0 ? (19 + 12 * grow).toFixed(1) : '0');
+      ring.style.opacity = beat > 0 ? Math.min(1, beat * 1.4).toFixed(2) : '0';
       root.dataset['kind'] = o.kind;
       const color = eyeColor(o.kind, o.colorblind) ?? '#888';
       root.style.setProperty('--eye', color);

@@ -1971,7 +1971,7 @@ export class RegionRuntime {
   }
 
   /** HUD eyes for the cats of this region (a guard-like state and fill per cat). */
-  catEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string }> {
+  catEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string; pulse?: number }> {
     return this.cats?.eyes() ?? [];
   }
 

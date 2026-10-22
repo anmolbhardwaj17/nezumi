@@ -1241,3 +1241,7 @@ Decision: nextId now matches ids by prefix, not by phase. Tasks moved to another
 - Decision: the Kurosawa tower is an unlit backdrop silhouette (basic materials, no fog: windows, a crown band, red lights), not a card. Why: no art for it yet and a flat card read as a grey wall; a basic material costs no lights and reads in the rain at 47 m.
 - Decision: the billboard's ad is a signage poster (ビール, 冷たい) on plain painted steel; `tex_billboard_panel` is not used. Why: with the panel texture the rooftops were 257.6 MB at Medium DPR 2 (budget 256).
 
+
+## 2026-10-22 P4-040 Shiro belly-down ambush and the close-range tell (builder)
+- Decision: the ambush crouch sets each paw goal from its leg's top joint (forearms flat with the paws just out in front, hind feet flat with the hock on the floor, the belly a few mm over it) instead of nudging the standing toe spots. Why: nudged standing spots folded the legs like a stride (front leg forward, hind leg back) and read as the stalk.
+- Decision: the close-range tell cue is on the HUD eye (`EyeSource.pulse`, two beats in the 0.45 s tell, driven by the game clock, not CSS animation) plus a head-down, airplane-ears pose. Why: at 0.5 m the play camera may show only his head; a clock-driven beat shows in held stills and is checked by scripts (`hud.eyes[].pulse`).

@@ -343,7 +343,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let markerSlid = false;
   /** Detection eyes: one widget per AI id, and what each shows now (for `describe`). */
   const eyeWidgets = new Map<string, EyeWidget>();
-  let eyeState: Array<{ id: string; source?: 'camera' | 'rat' | 'crow'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number }> = [];
+  let eyeState: Array<{ id: string; source?: 'camera' | 'rat' | 'crow'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number; pulse?: number }> = [];
   /** Screen rectangles of the HUD panels the world marker must keep off: objective panel, status chips, subtitle box. */
   const hudPanelRects = (): Rect[] => {
     const out: Rect[] = [];
@@ -595,8 +595,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         at.y = Math.min(h - EYE_BOX[1] / 2, Math.max(EYE_BOX[1] / 2, at.y + d.dy));
       }
       const shown = kind !== 'unaware';
-      widget.set({ x: at.x, y: at.y, angle, kind, fill: ai.meter, colorblind: cb, shown });
-      return { id: ai.id, ...(ai.kind ? { source: ai.kind } : {}), kind, fill: Number(ai.meter.toFixed(2)), state: ai.state, dist: Number(dist.toFixed(1)), shown, angle: Number(angle.toFixed(2)), shape: eyeShape(kind, cb), color: eyeColor(kind, cb), x: Math.round(at.x), y: Math.round(at.y) };
+      const pulse = Math.min(1, Math.max(0, ai.pulse ?? 0));
+      widget.set({ x: at.x, y: at.y, angle, kind, fill: ai.meter, colorblind: cb, shown, pulse });
+      return { id: ai.id, ...(ai.kind ? { source: ai.kind } : {}), ...(pulse > 0 ? { pulse: Number(pulse.toFixed(2)) } : {}), kind, fill: Number(ai.meter.toFixed(2)), state: ai.state, dist: Number(dist.toFixed(1)), shown, angle: Number(angle.toFixed(2)), shape: eyeShape(kind, cb), color: eyeColor(kind, cb), x: Math.round(at.x), y: Math.round(at.y) };
     });
     for (const [id, widget] of eyeWidgets) {
       if (seen.has(id)) continue;

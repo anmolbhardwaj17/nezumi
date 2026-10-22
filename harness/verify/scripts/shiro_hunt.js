@@ -17,6 +17,10 @@
 //   pounce_dodge the tell is 0.45 s; a dodge pressed on the tell avoids the catch (a miss, 0.8 s recovery); standing still
 //                he is caught and the caught flow runs (toast Caught, back at the start, no results page)
 //   shots        stills from rat height: shiro_stalk, shiro_ambush_crouch, shiro_tell (staged poses)
+//   tell_live    P4-040, live brain frames: Shiro set chasing 2.5 m and 0.5 m off; half way through each tell (just after
+//                the HUD eye's second beat) the play camera and Haru's eye view (rat height) are shot on the held step,
+//                and the HUD eye must be beating (pulse) with Shiro crouched in the tell
+// With `shot` the ambush case also shoots the live crouch at the spot when Haru is 2.5 m off and the live tell there.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const C = window.__shiroCase || {};
@@ -87,6 +91,32 @@ const caughtFlow = async (t0) => {
   const toastEv = await until('the reason toast', () => D.events().find((e) => e.type === 'hud:toast' && retry && e.w >= retry.w), 5);
   return { toast: toastEv.data.text, results: resultsSeen, reason: retry?.data.reason };
 };
+/**
+ * P4-040 live brain frames on one held step: the play camera (HUD on), then a rat height view from beside Haru (HUD
+ * off) looking at Shiro's head; the follow camera back, the sim runs on.
+ */
+const liveShots = async (name) => {
+  await S.holdNow();
+  await S.frames(1);
+  const cam = D.region('cameraInfo');
+  const hud = (D.ui('state').hud.eyes ?? []).find((e) => e.id === 'shiro') ?? null;
+  const w = D.region('catWalker', { id: 'shiro' })[0];
+  await S.shot(`${name}_play`);
+  const p = pos();
+  const s = sh().pos;
+  const d = Math.max(0.01, flat(p, s));
+  // His head is about 0.25 m ahead of his feet: Haru's eye height 16 cm to his side (his own body out of the frame).
+  const head = [s[0] + Math.sin(w.yaw) * 0.25, s[1] + 0.08, s[2] + Math.cos(w.yaw) * 0.25];
+  const hd = Math.max(0.01, flat(p, head));
+  const u = [(head[0] - p[0]) / hd, (head[2] - p[2]) / hd];
+  D.hud(false);
+  D.setCamera({ pos: [p[0] - u[1] * 0.16, p[1] + 0.075, p[2] + u[0] * 0.16], target: head });
+  await S.shot(`${name}_rat`);
+  D.hud(C.hud !== false);
+  D.region('cameraPlace', { camYaw: cam.yaw, pitch: cam.pitch });
+  S.release();
+  return { dist: r2(d), state: sh().state, stateTime: sh().stateTime, mode: w.mode, eye: hud && { kind: hud.kind, shown: hud.shown, pulse: hud.pulse ?? 0 } };
+};
 /** Rat height still from `cam` looking at `target`. */
 const still = async (name, cam, target) => {
   D.setCamera({ pos: cam, target });
@@ -111,12 +141,20 @@ try {
     let ratAtExit = null;
     let atExitShiro = null;
     let music = null;
+    let liveCrouch = null;
+    let liveTell = null;
     // The bot walks the obvious way: straight north along x 1.8 to the gap and on to the goal.
     await goto(1.8, 3.2, {
       lineX: 1.8,
       tol: 0.15,
       timeout: 30,
-      watch: () => {
+      watch: async () => {
+        if (C.shot) {
+          // P4-040: the live crouch at the spot with Haru 2.5 m off, and the live tell half way (after the eye's second beat).
+          const h = sh();
+          if (!liveCrouch && h.state === 'ambush' && h.atSpot && flat(pos(), h.pos) <= 2.5) liveCrouch = await liveShots('shiro_live_ambush');
+          if (!liveTell && h.state === 'pounce' && !h.leap && h.stateTime >= 0.25) liveTell = await liveShots('shiro_live_ambush_tell');
+        }
         const p = pos();
         if (!ratAtExit && p[2] >= exit[2] - 0.55) {
           ratAtExit = now();
@@ -146,6 +184,11 @@ try {
     if (!since(e0, 'retry').length) await until('the catch', () => since(e0, 'retry').length > 0, 8);
     const att = since(e0, 'ai:attack').filter((e) => e.data.id === 'shiro').map((e) => `${e.data.phase}${e.data.hit !== undefined ? `:${e.data.hit}` : ''}`);
     note(`attacks ${JSON.stringify(att)}, music ${JSON.stringify(music)}`);
+    if (C.shot) {
+      note(`live shots: crouch ${JSON.stringify(liveCrouch)}, tell ${JSON.stringify(liveTell)}`);
+      if (!liveCrouch || liveCrouch.mode !== 'crouch') return fail(`no live crouch shot at the spot (${JSON.stringify(liveCrouch)})`);
+      if (!liveTell || !(liveTell.eye && liveTell.eye.pulse > 0.5)) return fail(`no live tell shot with the HUD eye beating (${JSON.stringify(liveTell)})`);
+    }
     if (!att.includes('windup') || !att.includes('pounce') || !att.includes('contact:true')) return fail(`no tell, pounce and catch at the exit (${att})`);
     const f = await caughtFlow(e0);
     note(`caught flow: toast ${f.toast}, reason ${f.reason}, results ${f.results}`);
@@ -307,6 +350,32 @@ try {
     if (maxRate > 0 || seen) return fail('he saw Haru while blind');
     if (out.data.to !== 'search') return fail(`after the pepper he went to ${out.data.to}, not search`);
     if (C.shot) await S.shot('shiro_pellet_play');
+  }
+
+  if (C.case === 'tell_live') {
+    // Staged (each start): Haru on the open floor facing east, Shiro set chasing `d` m off at `off` rad to the side of where
+    // Haru faces; then the live brain: he closes in (from 2.5 m) or is in reach at once (0.5 m), the tell, the shots.
+    const R = [0.4, 0, -2.2];
+    for (const [d, off, name] of [[2.5, 0.3, 'shiro_live_tell_far'], [0.5, 0.9, 'shiro_live_tell_near']]) {
+      await until('Shiro back after a reload', () => (D.region('catWalker', { id: 'shiro' }) ?? []).length > 0, 10);
+      D.region('shiro', { op: 'plan', spots: [] });
+      D.region('cameraPlace', { feet: R, yaw: Math.PI / 2, pitch: 0.25 });
+      const a = Math.PI / 2 + off;
+      const at = [R[0] + Math.sin(a) * d, 0, R[2] + Math.cos(a) * d];
+      D.region('shiro', { op: 'hunt', at, yaw: a + Math.PI, state: 'chase' });
+      const e0 = mark();
+      const tell = await until(`the tell (${name})`, () => since(e0, 'ai:attack').find((e) => e.data.id === 'shiro' && e.data.phase === 'windup'), 10);
+      const startDist = r2(flat(pos(), sh().pos));
+      await until(`the tell half way (${name})`, () => sh().state === 'pounce' && !sh().leap && sh().stateTime >= 0.25, 1);
+      const r = await liveShots(name);
+      note(`${name}: started ${d} m off, tell began ${startDist} m off; at the shot ${JSON.stringify(r)}`);
+      if (r.state !== 'pounce' || r.mode !== 'crouch') return fail(`${name}: not in the tell crouch at the shot (${JSON.stringify(r)})`);
+      if (!r.eye || !r.eye.shown || r.eye.kind !== 'investigating' || !(r.eye.pulse > 0.5)) return fail(`${name}: the HUD eye is not beating in the tell (${JSON.stringify(r.eye)})`);
+      // Let the leap land (a still Haru is caught: the caught flow puts him back at the start), then the next start.
+      await until(`the landing (${name})`, () => shEv(e0, 'land')[0], 3);
+      if (shEv(e0, 'land')[0].data.data.hit) await caughtFlow(e0);
+      D.region('shiro', { op: 'stop' });
+    }
   }
 
   if (C.case === 'shots') {

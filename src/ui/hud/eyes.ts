@@ -25,6 +25,11 @@ export interface EyeSource {
    * `crow` for a crow locking on or diving (a wing badge; `pos` is the bird, not lifted).
    */
   kind?: 'camera' | 'rat' | 'crow';
+  /**
+   * P4-040: 0..1, a beat the eye shows now (it swells and throws a ring that grows and fades as the value falls): Shiro's
+   * pounce tell, so the dodge cue reads when he is too close for the camera to show his body.
+   */
+  pulse?: number;
 }
 
 export const NOTICING_MIN = 0.04;

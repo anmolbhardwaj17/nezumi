@@ -13911,14 +13911,14 @@
      "settle": 0.6
     },
     {
-     "eval": "window.__shiroCase = {\"case\": \"ambush\"}"
+     "eval": "window.__shiroCase = {\"case\": \"ambush\", \"shot\": true}"
     },
     {
      "script": "harness/verify/scripts/shiro_hunt.js",
      "timeout": 180000
     }
    ],
-   "_note": "P4-009 mission SHIROLAB, input only: the bot walks the obvious way north from rat_s (x 1.8) to goal_n; Shiro, stalking from shiro_den, predicts the route (objective marker and heading) and runs to amb_east, which watches exit_east (the gap between gap_2 and gap_3); he is crouched there 1 s or more before Haru reaches the exit (the pick's predicted times and both real arrival times quoted); walking on, the tell, the led pounce and the catch (ai:attack windup, pounce, contact:true), the caught flow (toast Caught, no results page); the music goes to chase (or alert) on the hunt."
+   "_note": "P4-009 mission SHIROLAB, input only: the bot walks the obvious way north from rat_s (x 1.8) to goal_n; Shiro, stalking from shiro_den, predicts the route (objective marker and heading) and runs to amb_east, which watches exit_east (the gap between gap_2 and gap_3); he is crouched there 1 s or more before Haru reaches the exit (the pick's predicted times and both real arrival times quoted); walking on, the tell, the led pounce and the catch (ai:attack windup, pounce, contact:true), the caught flow (toast Caught, no results page); the music goes to chase (or alert) on the hunt. P4-040 shots from the live brain: shiro_live_ambush_play and _rat (his belly-down crouch at the spot with Haru 2.5 m off, play camera and Haru's eye view), shiro_live_ambush_tell_play and _rat (the tell half way, the HUD eye beating); FAILS without the crouch shot or with the eye not beating in the tell."
   },
   {
    "name": "shiro_lose_wire",
@@ -14043,6 +14043,37 @@
     }
    ],
    "_note": "P4-009 mission SHIROLAB: staged Haru standing on open floor and Shiro set chasing 2.5 m off (region('shiro', {op: 'hunt', state: 'chase'})), then input only: A the tell (ai:attack windup to pounce) lasts 0.45 s (+-0.025); a dodge pressed on the tell avoids the catch (land hit false, why missed), 0.8 s of recovery (+-0.05); B standing still the next pounce catches him (land hit true) and the caught flow runs (toast Caught, no results page, back at rat_s). Shot shiro_pounce_tell_play (the tell half way, play camera)."
+  },
+  {
+   "name": "shiro_tell_live",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "SHIROLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'SHIROLAB' && window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.6
+    },
+    {
+     "eval": "window.__shiroCase = {\"case\": \"tell_live\"}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_hunt.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-040 mission SHIROLAB, live brain frames of the pounce tell: Haru standing on open floor facing east, Shiro set chasing 2.5 m off (0.3 rad to the side of where Haru faces; he runs in and tells about 1.4 m off) and then 0.5 m off (0.9 rad to the side: in reach at once). Half way through each tell (just after the HUD eye's second beat) the held step is shot from the play camera (shiro_live_tell_far_play, shiro_live_tell_near_play) and from Haru's eye height (_rat). FAILS unless Shiro is in the tell crouch and the HUD eye is shown, orange (investigating) and beating (pulse over 0.5) at each shot. Read them: belly low, rump up, head down on the floor, ears pinned flat; at 0.5 m the eye beat must read even where only his head is in view."
   },
   {
    "name": "shiro_hunt_shots",

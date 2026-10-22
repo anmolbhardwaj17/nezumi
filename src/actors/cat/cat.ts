@@ -702,15 +702,15 @@ export class CatSystem {
   }
 
   /** HUD eyes (`EyeSource`): one per cat, with a guard-like state so the eye reads the same. */
-  eyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string }> {
-    const out: Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string }> = [...this.list.values()].map((c) => {
+  eyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string; pulse?: number }> {
+    const out: Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string; pulse?: number }> = [...this.list.values()].map((c) => {
       const i = c.info();
       return { id: i.id, state: i.eye.state, meter: i.eye.meter, pos: c.pos };
     });
     // P4-009: Shiro's eye (red in a chase); `music` is the state the music director reads (chase on the hunt).
     for (const h of this.huntersById.values()) {
       const e = h.eye();
-      out.push({ id: h.id, state: e.state, meter: e.meter, pos: [...h.walker.pos], music: e.music });
+      out.push({ id: h.id, state: e.state, meter: e.meter, pos: [...h.walker.pos], music: e.music, ...(e.pulse ? { pulse: e.pulse } : {}) });
     }
     return out;
   }

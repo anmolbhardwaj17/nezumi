@@ -91,6 +91,16 @@ const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const r3 = (v: Vec3Tuple): Vec3Tuple => [+v[0].toFixed(3), +v[1].toFixed(3), +v[2].toFixed(3)];
 
+/** P4-040: the HUD eye's beats in the pounce tell: one as it starts and one half way, each falling off over `fade` s. */
+export const TELL_PULSE = { beats: [0, SHIRO.pounce.tell / 2], fade: 0.2 } as const;
+
+/** P4-040: the eye's beat (0..1) `t` s into the pounce tell (pure). */
+export function tellPulse(t: number): number {
+  let since = Infinity;
+  for (const b of TELL_PULSE.beats) if (t >= b - 1e-9) since = t - b;
+  return since === Infinity || t > SHIRO.pounce.tell ? 0 : Math.max(0, 1 - since / TELL_PULSE.fade);
+}
+
 /** How long the tail flick of the tell lasts (s). */
 const FLICK = 0.45;
 
@@ -363,13 +373,16 @@ export class ShiroHunter {
     return { did: ok ? 'look' : 'none', dist };
   }
 
-  /** The HUD eye: hidden while he stalks or waits unseen, orange in a search and the tell, red in a chase and the leap. */
-  eye(): { state: string; meter: number; music: string } {
+  /**
+   * The HUD eye: hidden while he stalks or waits unseen, orange in a search and the tell, red in a chase and the leap.
+   * P4-040: the tell beats the eye twice (`tellPulse`), the cue that still reads when he is too close to be in view.
+   */
+  eye(): { state: string; meter: number; music: string; pulse?: number } {
     const b = this.brain;
     const st = b.state;
     const m = this.sight.value;
     if (st === 'chase' || (st === 'pounce' && b.leap)) return { state: 'alert', meter: 1, music: 'chase' };
-    if (st === 'pounce') return { state: 'investigate', meter: Math.min(0.99, 0.6 + 0.4 * (b.stateT / SHIRO.pounce.tell)), music: 'chase' };
+    if (st === 'pounce') return { state: 'investigate', meter: Math.min(0.99, 0.6 + 0.4 * (b.stateT / SHIRO.pounce.tell)), music: 'chase', pulse: tellPulse(b.stateT) };
     if (st === 'search' || st === 'blind' || st === 'look' || st === 'sniff' || st === 'recover') return { state: 'search', meter: Math.max(0.6, m), music: 'search' };
     if ((st === 'stalk' || st === 'ambush') && m >= THRESHOLDS.suspicious) return { state: 'suspicious', meter: m, music: 'suspicious' };
     return { state: 'idle', meter: Math.min(0.29, m), music: 'calm' };
