@@ -1226,3 +1226,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-22 13:25 [P4-040] added: Shiro: belly-down ambush pose and a pounce tell that reads up close
 - 2026-10-22 14:09 [P4-041] added: Throw chip element shows during a flashback (flashback_present)
 - 2026-10-22 14:09 [P4-042] added: prefab_gallery at its 160 draw call budget
+- 2026-10-22 14:14 [P4-041] start (attempt 1): Throw chip element shows during a flashback (flashback_present)
+- 2026-10-22 14:14 [P4-042] start (attempt 1): prefab_gallery at its 160 draw call budget

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T08:39:53.683Z",
+  "updated": "2026-10-22T08:44:38.167Z",
   "phases": [
     {
       "id": "P0",
@@ -10107,7 +10107,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-008 handoff: catNav surfaces are axis-aligned rectangles only; rotated roofs need rotated rects or a helper."
+        "P4-008 handoff: catNav surfaces are axis-aligned rectangles only; rotated roofs need rotated rects or a helper.",
+        "P4-018 handoff: part 2 needs a crossing over the second gap, the real billboard (blank white placeholder on the skyline now), neon sign, Mori window; catNav rectangles for Shiro (roofs are axis-aligned boxes); one PartBuilder per floor height (it darkens near local y 0)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 190
@@ -10134,7 +10135,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-018: day haze washes distant blocks flat pale grey (day fog not per region); oily concrete on parapets reads coarse; Karasu's ground shadow is a dark blob beside the dish; wind on the sheets."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 200
     },
@@ -10336,7 +10339,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-006 handoff: place rooftop crows (ActorSpawn kind crow); autopilot times dodges from region('crows'); wire CH3_bark_crow_* barks on ai:crow (crows do not emit ai:state)."
+        "P4-006 handoff: place rooftop crows (ActorSpawn kind crow); autopilot times dodges from region('crows'); wire CH3_bark_crow_* barks on ai:crow (crows do not emit ai:state).",
+        "P4-018 handoff: the pachinko ball sits in the shed's eave gutter at about 1.56 m with no tested way to reach it; decide whether floor-level canopy cover counts for crows (cover only counts a collider within 0.6 m over the feet); route scripts take flying crows out first."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 270
@@ -10746,10 +10750,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-22T08:39:53.635Z"
+      "created": "2026-10-22T08:39:53.635Z",
+      "started": "2026-10-22T08:44:38.127Z"
     },
     {
       "id": "P4-042",
@@ -10763,10 +10768,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-22T08:39:53.683Z"
+      "created": "2026-10-22T08:39:53.683Z",
+      "started": "2026-10-22T08:44:38.166Z"
     }
   ]
 }
