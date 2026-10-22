@@ -17,9 +17,10 @@ import { PropWorld } from '../../../systems/props';
 import { missingAnchors } from '../../regionManager';
 import type { BuiltRegion } from '../../region';
 import { rooftops } from './index';
+import { CROSS_BREAK, EAST_ANCHORS, EAST_ROUTES, PLANK, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
 import {
   CABLE,
-  EAST_STUBS,
+  EAST_ANCHOR_IDS,
   GAP_BC,
   GAP_CD,
   MACHINE,
@@ -28,7 +29,6 @@ import {
   ROOF_C,
   ROOF_D,
   ROOFTOPS_ANCHOR_IDS,
-  ROOFTOPS_ANCHORS,
   ROUTES,
   STAND,
   STREET_Y,
@@ -69,18 +69,21 @@ describe('rooftops (P4-018): anchors and links', () => {
     expect(built.reverb).toBe('alley');
   });
 
-  it('every anchor stands on a floor at its height (the east block stubs on roof D past the second gap)', () => {
+  it('every anchor stands on a floor at its height (the east block built: none of them is a stub on a bare slab)', () => {
     // Not on a floor by design: Karasu's perch (the dish's rim) and M22's ring and ball (in a basket, in a gutter).
     const off = new Set(['karasu_perch', 'laundry_ring', 'gutter_ball']);
-    for (const [name, a] of Object.entries(ROOFTOPS_ANCHORS)) {
+    for (const [name, a] of Object.entries(ROOFTOPS_ALL_ANCHORS)) {
       if (off.has(name)) continue;
       const g = ground(a.pos[0], a.pos[2], a.pos[1]);
       expect(g, name).not.toBeNull();
       expect(Math.abs((g as number) - a.pos[1]), `${name} at ${a.pos.join(',')} ground ${g}`).toBeLessThan(0.012);
     }
-    for (const id of EAST_STUBS) {
-      const p = ROOFTOPS_ANCHORS[id]?.pos as Vec3Tuple;
+    for (const id of EAST_ANCHOR_IDS) {
+      const p = EAST_ANCHORS[id]?.pos as Vec3Tuple;
+      expect(p, id).toBeDefined();
       expect(p[0], id).toBeGreaterThan(ROOF_D.x0);
+      // Off the bare roof: on the catwalk, the sign, the sill.
+      expect(p[1], id).toBeGreaterThan(0.5);
     }
   });
 
@@ -91,13 +94,23 @@ describe('rooftops (P4-018): anchors and links', () => {
     expect(REGION_DEFS['rooftops']?.links.some((l) => l.to === 'inari_shrine' && l.via === 'antenna')).toBe(true);
   });
 
-  it('the east block is past a street gap the rat cannot cross yet (no line, no floor at roof height in it)', () => {
+  it('the second street gap (never jumpable) is crossed only by the board through the two parapet breaks', () => {
     expect(GAP_CD.x1 - GAP_CD.x0).toBeGreaterThan(2.1);
-    for (const z of [2, 7, 12]) {
+    for (const z of [2, 7, 12, 13.5]) {
       const g = ground((GAP_CD.x0 + GAP_CD.x1) / 2, z, 2);
       expect(g, `gap at z ${z}`).toBeCloseTo(STREET_Y, 2);
     }
-    expect((built.balanceLines ?? []).some((b) => b.points.some((p) => p[0] > GAP_CD.x0 - 0.1))).toBe(false);
+    // The board: a walk (its top under the 2 cm step over the roofs on both sides), wood, the whole way over.
+    for (let x = GAP_CD.x0 - 0.3; x <= GAP_CD.x1 + 0.3; x += 0.25) expect(ground(x, PLANK.z, 0.1), `board at ${x.toFixed(2)}`).toBeCloseTo(PLANK.top, 3);
+    expect(PLANK.top).toBeLessThan(0.02);
+    // The breaks: nothing stands in them at the board's line (both parapets either side are whole).
+    for (const x of [GAP_CD.x0 - 0.1, GAP_CD.x1 + 0.1]) {
+      expect(ground(x, PLANK.z, 1.5), `break at ${x}`).toBeLessThan(0.05);
+      expect(ground(x, CROSS_BREAK.z0 - 0.3, 1.5), `parapet south of the break at ${x}`).toBeGreaterThan(0.8);
+      expect(ground(x, CROSS_BREAK.z1 + 0.3, 1.5), `parapet north of the break at ${x}`).toBeGreaterThan(0.8);
+    }
+    // No balance line spans the second gap (the board is the way).
+    expect((built.balanceLines ?? []).some((b) => b.points.some((p) => p[0] > GAP_CD.x0 - 0.1 && p[0] < GAP_CD.x1 + 0.1))).toBe(false);
   });
 });
 
@@ -106,13 +119,13 @@ const RISE_MAX: Partial<Record<RouteLeg['move'], number>> = { jump: 0.45, double
 const LIFTS = new Set<RouteLeg['move']>(['pole', 'mantle', 'balance', 'launch']);
 
 describe('rooftops routes (GAME.md "Traversal routes in every region")', () => {
-  for (const r of Object.values(ROUTES)) {
+  for (const r of [...Object.values(ROUTES), ...Object.values(EAST_ROUTES)]) {
     it(`route ${r.id} (${r.name}): ${r.from} to ${r.to}, each leg on the built floors, the reach rule holds`, () => {
       const legs = r.legs;
       const first = legs[0] as RouteLeg;
       const last = legs[legs.length - 1] as RouteLeg;
-      const from = ROOFTOPS_ANCHORS[r.from]?.pos as Vec3Tuple;
-      const to = ROOFTOPS_ANCHORS[r.to]?.pos as Vec3Tuple;
+      const from = ROOFTOPS_ALL_ANCHORS[r.from]?.pos as Vec3Tuple;
+      const to = ROOFTOPS_ALL_ANCHORS[r.to]?.pos as Vec3Tuple;
       expect(horiz(first.from, from)).toBeLessThan(0.05);
       expect(horiz(last.to, to)).toBeLessThan(0.05);
       expect(Math.abs(last.to[1] - to[1])).toBeLessThan(0.01);
@@ -158,7 +171,7 @@ describe('rooftops routes (GAME.md "Traversal routes in every region")', () => {
 
   it('A is the quiet one (cloth under the paws until the cable, two balance lines under cover), B the loud one (the gutter slide, the spoon)', () => {
     expect(ROUTES.A.kind).toBe('quiet');
-    const nestAt = ROUTES.A.legs.findIndex((l) => l.to === (ROOFTOPS_ANCHORS['karasu_nest']?.pos as Vec3Tuple));
+    const nestAt = ROUTES.A.legs.findIndex((l) => l.to === (ROOFTOPS_ALL_ANCHORS['karasu_nest']?.pos as Vec3Tuple));
     expect(nestAt).toBeGreaterThan(0);
     const offFloor = ROUTES.A.legs.slice(1, nestAt).filter((l) => l.move === 'balance');
     expect(offFloor.map((l) => l.surface)).toEqual(['cloth', 'cloth']);
@@ -188,7 +201,7 @@ describe('rooftops routes (GAME.md "Traversal routes in every region")', () => {
 
 describe('rooftops: cable bridges, falls, gusts, crows', () => {
   it('every cable bridge spans a street gap over 2.1 m (never jumpable), and the gap has no floor at roof height', () => {
-    const cables = (built.balanceLines ?? []).filter((b) => b.surface === 'metal');
+    const cables = (built.balanceLines ?? []).filter((b) => b.id.startsWith('cable_bridge'));
     expect(cables.length).toBeGreaterThanOrEqual(1);
     for (const c of cables) {
       const xs = c.points.map((p) => p[0]);
@@ -203,7 +216,7 @@ describe('rooftops: cable bridges, falls, gusts, crows', () => {
   });
 
   it('a fall off any roof edge is over 6 m (knocked out): the streets lie under every roof by more than the knock out height', () => {
-    for (const r of [ROOF_A, ROOF_B, ROOF_C]) expect(r.y - STREET_Y, `${r.x0}`).toBeGreaterThan(LANDING.knockout);
+    for (const r of [ROOF_A, ROOF_B, ROOF_C, ROOF_D]) expect(r.y - STREET_Y, `${r.x0}`).toBeGreaterThan(LANDING.knockout);
     // Out through the ladder's gap in roof A's south parapet: the alley floor.
     expect(ground(2.0, -0.4, 0)).toBeCloseTo(STREET_Y, 2);
     // Off the cable bridge: the street.
@@ -243,7 +256,7 @@ describe('rooftops: route B headless (the gutter slide, the spoon onto the stand
     bus.on('launcher:fire', (e) => fires.push(e.id));
     const props = new PropWorld(phys, bus, new THREE.Group());
     const ctx: VerbContext = { bus, climbables: [], poles: built.poles ?? [], balanceLines: built.balanceLines ?? [], slides: built.slides ?? [], launchers: built.launchers ?? [], squeezeGaps: [], gnawables: [], interactables: [], props };
-    const a = ROOFTOPS_ANCHORS[anchor];
+    const a = ROOFTOPS_ALL_ANCHORS[anchor];
     if (!a) throw new Error(`no anchor ${anchor}`);
     const player = new PlayerSystem(phys, input, a.pos, a.yaw, 'haru', ctx);
     const tick = (n: number, each?: () => boolean | void): void => {

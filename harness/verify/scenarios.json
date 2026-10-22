@@ -2562,7 +2562,7 @@
      "timeout": 10000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "script": "harness/verify/scripts/ramen_kitchen_lookup.js",
@@ -4767,7 +4767,7 @@
      "timeout": 10000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "script": "harness/verify/scripts/cat_shots.js",
@@ -5007,7 +5007,7 @@
      "timeout": 15000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "script": "harness/verify/scripts/m02_caught_flow.js",
@@ -5038,7 +5038,7 @@
      "timeout": 15000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "script": "harness/verify/scripts/caught_flow_reasons.js",
@@ -5131,7 +5131,7 @@
      "timeout": 10000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "script": "harness/verify/scripts/look_up_shots.js",
@@ -11998,7 +11998,7 @@
      "timeout": 15000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "script": "harness/verify/scripts/health_knockout.js",
@@ -14184,7 +14184,7 @@
      "timeout": 10000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -14220,7 +14220,7 @@
      "timeout": 10000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -14413,7 +14413,7 @@
      "timeout": 10000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -14449,7 +14449,7 @@
      "timeout": 10000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
@@ -14845,7 +14845,7 @@
      "timeout": 5000
     },
     {
-     "settle": 1.0
+     "settle": 1
     },
     {
      "script": "harness/verify/scripts/crowd_perf.js",
@@ -15100,6 +15100,84 @@
    "_note": "P4-018 route B 'gutter slide and spoon launcher' (fast, loud, exposed) with real input only, day clear, the flying crows taken out first: ladder_top > a sprint across the open roof A > up the cinder blocks and the AC unit > a slide down the fallen gutter (metal) onto roof B > the spoon launcher (metal) onto the tank stand > up the riser pipe (pole) onto the tank (water_tank) > the machine room roof (karasu_nest) > the cable bridge (balance, gusts: sneak) > roof C > the antenna. FAILS when it does not reach antenna, there is no slide, no launch, no climb or no balance, or the launch does not land on the stand. Shots rt_route_b_1 to _6 and rt_route_b_tank (rat height)."
   },
   {
+   "name": "rooftops_route_c",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__rtRoute = 'C'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_routes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-019 route C 'parapets, outdoor units and the canyon pipes' (quiet, slow, the canyon lane in view) with real input only, day clear, the flying crows taken out first: antenna > over the crossing board (wood) through the parapet breaks onto roof D > single jumps up the breeze block, the outdoor unit and onto the north coping > east along the coping > down onto the first outdoor unit hung over the canyon > the lagged lines (balance, cloth) east to the corner > up onto the clear corner of the copings > south along the east coping > onto the window unit > back for a run up, a sprint and a double jump across the 1.2 m slot onto Mori's sill (mori_window). FAILS when it does not reach mori_window, a hop does not land, it is not on both lagged lines, there is no double jump, or it falls off the board, the coping or the lines. Shots rt_route_c_1 to _5 (rat height)."
+  },
+  {
+   "name": "rooftops_route_d",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__rtRoute = 'D'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_routes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-019 route D 'billboard frame and catwalk' (fast, loud, exposed) with real input only, day clear, the flying crows taken out first: antenna > over the crossing board onto roof D > a sprint down its open west side > up the catwalk's west leg (pole, metal) and the mantle onto the grating (billboard_catwalk) > a sprint along the steel catwalk to the feed cable's gland > up the sign's feed cable (balance, metal) onto the neon sign's top (neon_sign). FAILS when it does not reach neon_sign, there is no climb or no balance, or it falls off the board, the catwalk or the cable. Shots rt_route_d_1 to _5 (rat height)."
+  },
+  {
    "name": "rooftops_views",
    "lockstep": true,
    "steps": [
@@ -15148,6 +15226,20 @@
     }
    ],
    "_note": "P4-018: back_alley.roof_ladder to rooftops.ladder_top and back through the real travel path (region('travel')): arrives at ladder_top, then ladder_top (to back_alley) arrives at the alley's roof_ladder; no growth in geometries, textures, programs or colliders after the round trip (exact)."
+  },
+  {
+   "name": "rooftops_ladder_climb",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_ladder_climb.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-019: the back alley's roof ladder is climbed (decisions.md). Back alley at dusk, real input only: from roof_ladder (the foot) the rat pushes into the ladder, climbs the 7.4 m wall behind its rungs and mantles onto the wall's top, inside the link spot a mission's trigger uses (region('linkSpots'): the top, roof_ladder_top); the link's trip arrives on the rooftops' ladder_top. FAILS when there is no climb, the rat falls off, the foot is inside the spot, or the trip does not arrive. Shots rt_ladder_1 to _3, rt_ladder_roof."
   },
   {
    "name": "rooftops_fall",
@@ -15245,6 +15337,159 @@
     }
    ],
    "_note": "P4-018 perf: the rooftops at Medium, DPR 2, day clear (the whole west block in view, Karasu on his dish, the sky ring), a pinned rat height view from the ladder top across roof A. Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "rooftops_east_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* the flying crows out; a rat height view from the crossing board over the gap across the whole east block: the maze, the billboard and its catwalk, the neon sign, the canyon's north block, Mori's block (the west block behind the camera, loaded) */ const D = window.__nezumi.debug; for (const id of ['crow_a', 'crow_b']) D.region('crows', { op: 'remove', id }); const r = D.region('cameraPlace', { feet: [25.2, 0.018, 12.8], yaw: 2.25, pitch: 0.15 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "rooftops_east_medium_dpr2"
+    }
+   ],
+   "_note": "P4-019 perf with both blocks loaded: the rooftops at Medium, DPR 2, night heavy rain (every practical on, the neon's flicker, the rain), a pinned rat height view from the crossing board over the gap across the east block (the maze, the billboard and its catwalk, the neon sign, the canyon, Mori's block, the Kurosawa tower). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "rooftops_east_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "dusk",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_east_views.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-019: the rooftops' east block, nine rat height views with the real follow camera at dusk clear (M27) and the same nine at night in heavy rain (M30): rt_east_<dusk|night>_plank (the crossing board), _coping (roof D's north coping, the canyon), _pipe (the lagged line over the canyon), _win_ac (the window unit: across the slot into Mori's lit window), _sill (on the sill: the lit room and the sofa), _maze (the laundry maze), _catwalk (along the catwalk to the neon), _bay (the sign bay beside the neon face), _hq_view (the Kurosawa tower). FAILS when a camera is not clear, no small prop lies within 2 m of the rat (but on the lines and the sill), a regions.json anchor is missing or the neon's flicker is not registered."
+  },
+  {
+   "name": "neon_sign_tilt",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/neon_sign_tilt.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P4-019 (M30 phase 3): rooftops at night in heavy rain. The rat on the neon sign's top by the back stay's clamp (neon_sign), Shiro held still in the catwalk's sign bay. Real gnaw input: the stay parts after about 2.5 s (the CCTV cable rule), the sign swings south onto its safety chain. Quotes the gnaw time, sign:tilt (angle, trapped zone), mission events sign_cut and sign_tilt, the rest angle, and the trapped test of a cat sized box on the bay. FAILS when the gnaw is under 2.3 or over 3.2 s, sign:tilt does not fire once, the angle is outside 25 to 35 degrees, or the box is not trapped. Shots neon_sign_before, neon_sign_after (same pose), neon_sign_after_close."
+  },
+  {
+   "name": "rooftops_street_lane",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "dusk",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_street_lane.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-019 (M27): the rooftops' street canyon at dusk. The rat on route C's first lagged line over the canyon (c_canyon_line); a pedestrian staged at the lane's start (canyon_e, the west doorway) walks it end to end round the corner; every 1.2 s the line from the rat's eye to his chest is tested against the region's colliders and quoted. Then Mori (tail spawn) walks home on the canyon's human navmesh, mori_lane_0 (the alley's mouth) to mori_door. FAILS when the walker does not finish the lane, fewer than 6 samples are in clear view, or Mori does not reach his door. Shots rt_lane_1 to _3, rt_lane_mori."
   }
  ]
 }

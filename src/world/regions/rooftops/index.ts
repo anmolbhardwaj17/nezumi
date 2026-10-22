@@ -19,6 +19,11 @@ import { castsShadow } from '../../prefabs/propMats';
 import type { Placement } from '../../prefabs/placement';
 import { wallSconce } from '../../prefabs/lamp';
 import { spoonLauncherAt } from '../../prefabs/spoonLauncher';
+import { ensureSignageFonts } from '../../signage/draw';
+import { lightMotionFor } from '../../../render/lightMotion';
+import { buildEast } from './east';
+import { rooftopsCatNav } from './catNav';
+import { canyonLanes, CROSS_BREAK, EAST_BALANCE, EAST_POLES, EAST_ROUTES, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
 import {
   AC_STEP,
   BLOCKS,
@@ -116,6 +121,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const root = new THREE.Group();
   root.name = ID;
   const night = variant.time === 'night' || variant.time === 'dusk';
+  const hasDom = typeof document !== 'undefined';
   const propKit = new PropKit();
   const kit = propKit.surfaces;
   // Three part builders, each with its own floor at local y 0 (`PartBuilder.build` darkens what sits near y 0 as a contact
@@ -197,9 +203,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const { b, y } = PB[lv];
     b.sphere(mat, color, r, { at: [at[0], at[1] - y, at[2]] }, seg);
   };
+  // Lights (night: on; day: off).
+  const point = (pos: V3, l: { color: number; cd: number; dist: number }, name: string): THREE.PointLight => {
+    const p = new THREE.PointLight(l.color, l.cd, l.dist, 1.5);
+    p.position.set(...pos);
+    p.castShadow = false;
+    p.name = name;
+    root.add(p);
+    practicals.push({ light: p, lightBase: l.cd, minOn: 0 });
+    return p;
+  };
+  const sconce = (pos: V3, yaw: number, l: { color: number; cd: number; dist: number }): void => {
+    const s = wallSconce(kit, { pos, yaw, color: l.color, intensity: l.cd, distance: l.dist, minOn: 0 });
+    root.add(s.group);
+    geosOwn.push(...s.geos);
+    practicals.push(...s.practicals);
+  };
 
   // ---- The buildings: one block a roof down to the street (the facades seen across the gaps), the roof slabs on top.
-  const STREET = { x0: -6, x1: 44, z0: -8, z1: 22 };
+  const STREET = { x0: -6, x1: 52, z0: -8, z1: 22 };
   const roofBlock = (r: Roof, tag: string, top: THREE.Material): void => {
     // The facade mass (no texture repeat issue: soot concrete at 2 m tiles).
     tbox([r.x0, STREET_Y, r.z0], [r.x1, r.y - 0.06, r.z1], wallMat, `${tag}_mass`, 'concrete');
@@ -226,13 +248,14 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   tbox([STREET.x0, STREET_Y - 0.3, STREET.z0], [STREET.x1, STREET_Y, STREET.z1], wallMat, 'street', 'concrete');
   // The neighbours: the arcade's backs south of the alley (lower), a taller block west of roof A, tall blocks north of the
   // north street, all with window rows (dark glass by day, a few lit at night).
-  const neighbours: Array<{ min: V3; max: V3 }> = [
+  // P4-019: the block north of the east canyon starts at z 18 behind its own front (the canyon's north face at z 17, with
+  // its doorways and windows, is the east block's: `east.ts`); Mori's block stands east of roof D.
+  const neighbours: Array<{ min: V3; max: V3; windows?: boolean }> = [
     { min: [-6, STREET_Y, -8], max: [44, -1.2, -3.2] },
     { min: [-6, STREET_Y, -3.2], max: [0, 3.6, 17.6] },
     { min: [-6, STREET_Y, 17.6], max: [8.5, 5.4, 22] },
     { min: [8.5, STREET_Y, 17.6], max: [19.5, 3.2, 22] },
-    { min: [19.5, STREET_Y, 17.6], max: [44, 7.2, 22] },
-    { min: [40, STREET_Y, -3.2], max: [44, 4.0, 17.6] },
+    { min: [19.5, STREET_Y, 18.0], max: [44, 7.2, 22], windows: false },
   ];
   // A darker, warmer concrete than the roofs' own walls, so the far blocks read through the day's haze.
   const farMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xa8a092, wet: false });
@@ -255,6 +278,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     }
     // Window rows on the faces that look at the roofs.
     const faces: Array<{ axis: 'x' | 'z'; at: number; out: number; from: number; to: number }> = [];
+    if (n.windows === false) continue;
     if (n.max[2] <= -3.2 + 1e-6) faces.push({ axis: 'z', at: n.max[2], out: 1, from: n.min[0], to: n.max[0] });
     if (n.min[2] >= 17.6 - 1e-6) faces.push({ axis: 'z', at: n.min[2], out: -1, from: n.min[0], to: n.max[0] });
     if (n.max[0] <= 0 + 1e-6) faces.push({ axis: 'x', at: n.max[0], out: 1, from: n.min[2], to: n.max[2] });
@@ -278,25 +302,27 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // ---- Parapets: a body and a coping, per run. `runs` lists [axis, fixed, from, to, side] per roof.
   const parapet = (roof: Roof, h: number, axis: 'x' | 'z', fixed: number, from: number, to: number, tag: string): void => {
-    const y0 = roof.y;
+    const inward = axis === 'x' ? (fixed <= roof.z0 + 1e-6 ? 1 : -1) : fixed <= roof.x0 + 1e-6 ? 1 : -1;
+    parapetAt(roof.y, h, axis, fixed, from, to, tag, inward);
+  };
+  /** A parapet run on a floor at `y0`: `fixed` is its outer face, its body runs `inward` (+1 or -1) by its thickness. */
+  function parapetAt(y0: number, h: number, axis: 'x' | 'z', fixed: number, from: number, to: number, tag: string, inward: 1 | -1): void {
     const t = PARAPET.t;
     const cp = PARAPET.coping;
     const lip = PARAPET.lip;
     if (axis === 'x') {
       // Along x at z = fixed (fixed is the outer face; the body runs inward by t, toward the roof's middle).
-      const inward = fixed <= roof.z0 + 1e-6 ? 1 : -1;
       const z0 = Math.min(fixed, fixed + inward * t);
       const z1 = Math.max(fixed, fixed + inward * t);
       tbox([from, y0, z0], [to, y0 + h - cp, z1], parapetMat, `${tag}_body`, 'concrete', true);
       tbox([from - lip, y0 + h - cp, z0 - lip], [to + lip, y0 + h, z1 + lip], parapetMat, `${tag}_coping`, 'concrete');
     } else {
-      const inward = fixed <= roof.x0 + 1e-6 ? 1 : -1;
       const x0 = Math.min(fixed, fixed + inward * t);
       const x1 = Math.max(fixed, fixed + inward * t);
       tbox([x0, y0, from], [x1, y0 + h - cp, to], parapetMat, `${tag}_body`, 'concrete', true);
       tbox([x0 - lip, y0 + h - cp, from - lip], [x1 + lip, y0 + h, to + lip], parapetMat, `${tag}_coping`, 'concrete');
     }
-  };
+  }
   const t = PARAPET.t;
   // Roof A: the south parapet with the ladder's gap, the west, the north, the east with the broken bit.
   parapet(ROOF_A, PARAPET_H.a, 'x', ROOF_A.z0, ROOF_A.x0, LADDER.x - LADDER.gap / 2, 'a_south_w');
@@ -343,17 +369,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   parapet(ROOF_B, PARAPET_H.b, 'z', ROOF_B.x1, ROOF_B.z0 + t, MACHINE.z0, 'b_east_s');
   parapet(ROOF_B, PARAPET_H.b, 'z', ROOF_B.x1, MACHINE.z1, ROOF_B.z1 - t, 'b_east_n');
   parapet(ROOF_B, PARAPET_H.b, 'x', ROOF_B.z1, ROOF_B.x0, ROOF_B.x1, 'b_north');
-  // Roof C: the west (0.9 m, where the cable lands), south, north, the east (1.1 m: no way on to the east block yet).
+  // Roof C: the west (0.9 m, where the cable lands), south, north, the east (1.1 m) broken where the crossing board lies
+  // (P4-019; roof D's parapets are the east block's, `east.ts`).
   parapet(ROOF_C, PARAPET_H.cWest, 'z', ROOF_C.x0, ROOF_C.z0 + t, ROOF_C.z1 - t, 'c_west');
   parapet(ROOF_C, PARAPET_H.c, 'x', ROOF_C.z0, ROOF_C.x0, ROOF_C.x1, 'c_south');
   parapet(ROOF_C, PARAPET_H.c, 'x', ROOF_C.z1, ROOF_C.x0, ROOF_C.x1, 'c_north');
-  parapet(ROOF_C, PARAPET_H.cEast, 'z', ROOF_C.x1, ROOF_C.z0 + t, ROOF_C.z1 - t, 'c_east');
-  // Roof D (the east block, part 2): its west parapet across the gap.
-  parapet(ROOF_D, PARAPET_H.d, 'z', ROOF_D.x0, ROOF_D.z0, ROOF_D.z1, 'd_west');
-  parapet(ROOF_D, PARAPET_H.d, 'x', ROOF_D.z0, ROOF_D.x0 + t, ROOF_D.x1, 'd_south');
-  parapet(ROOF_D, PARAPET_H.d, 'x', ROOF_D.z1, ROOF_D.x0 + t, ROOF_D.x1, 'd_north');
+  parapet(ROOF_C, PARAPET_H.cEast, 'z', ROOF_C.x1, ROOF_C.z0 + t, CROSS_BREAK.z0, 'c_east_s');
+  parapet(ROOF_C, PARAPET_H.cEast, 'z', ROOF_C.x1, CROSS_BREAK.z1, ROOF_C.z1 - t, 'c_east_n');
   // Pigeon spikes along stretches of coping nobody walks (roof A's west, roof C's north).
-  const spikes = (lv: Lvl, x0: number, z0: number, x1: number, z1: number, y: number): void => {
+  function spikes(lv: Lvl, x0: number, z0: number, x1: number, z1: number, y: number): void {
     const n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / 0.12);
     for (let i = 0; i <= n; i++) {
       const u = i / Math.max(1, n);
@@ -365,7 +389,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         b.cyl('metal', 0xb0b6bc, 0.0015, 0.002, 0.09, { at: [x + dx, y + 0.05 - by, z + dz], rot: [lean, 0, lean * 0.6] }, 4);
       }
     }
-  };
+  }
   spikes('a', ROOF_A.x0 + t / 2, 8.6, ROOF_A.x0 + t / 2, 12.8, PARAPET_H.a);
   spikes('a', 19.6, ROOF_C.z1 - t / 2, 22.6, ROOF_C.z1 - t / 2, PARAPET_H.c);
 
@@ -833,16 +857,37 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('a', 'enamel', 0x3a3e44, [Mx.x - 0.08, 2.48, Mx.z - Mx.half - 0.12], [Mx.x + 0.08, 2.6, Mx.z - Mx.half + 0.02]);
   }
 
-  // ---- The east block (part 2): only its slab and placeholder masses, a billboard frame and a sign frame past the gap.
-  {
-    const bx = 29.0;
-    for (const x of [bx, bx + 4.0]) pbox('a', 'enamel', 0x5a6068, [x - 0.08, 0, 7.6], [x + 0.08, 5.2, 7.76]);
-    tbox([bx - 0.4, 2.2, 7.76], [bx + 4.4, 5.0, 7.84], kit.surface({ color: 0xd8d4c8, roughness: 0.7 }), 'billboard_board', 'metal');
-    pbox('a', 'metal', 0x6a7078, [bx - 0.4, 2.1, 7.0], [bx + 4.4, 2.14, 7.6]);
-    pbox('a', 'enamel', 0x4a4e56, [33.6, 0.0, 10.2], [34.2, 3.6, 10.5]);
-    tbox([32.4, 2.0, 10.5], [35.4, 3.4, 10.7], kit.surface({ color: 0x3a3438, roughness: 0.6 }), 'neon_frame', 'metal');
-    tbox([36.2, 0, 1.2], [39.6, 2.6, 4.4], parapetMat, 'east_hut', 'concrete', true);
-  }
+  // ---- The east block (P4-019, `east.ts`): roof D, the crossing, the canyon, the maze, the billboard and its catwalk, the
+  // neon sign, Mori's block and room, the Kurosawa tower.
+  const motion = lightMotionFor(root);
+  if (hasDom) await ensureSignageFonts();
+  const east = await buildEast({
+    root,
+    kit,
+    propKit,
+    night,
+    rainy,
+    hasDom,
+    shadowsOn,
+    motion,
+    mats: { parapet: parapetMat, wall: wallMat, far: farMat, tank: tankMat, sheets: [sheetMat, sheetMat2, towelMat, sheetMat, towelMat2] },
+    colliders,
+    practicals,
+    geosOwn,
+    disposers,
+    mesh,
+    tbox,
+    col,
+    cylCol,
+    pbox: (lv, mat, color, min, max) => pbox(lv, mat, color, min, max),
+    pcyl: (lv, mat, color, a, c, r, seg) => pcyl(lv, mat, color, a, c, r, seg),
+    psph: (lv, mat, color, at, r, seg) => psph(lv, mat, color, at, r, seg),
+    pb,
+    parapet: parapetAt,
+    spikes: (x0, z0, x1, z1, y) => spikes('a', x0, z0, x1, z1, y),
+    point,
+    sconce,
+  });
 
   await ctx.slice?.();
 
@@ -881,6 +926,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   for (const [x, z, c] of [[20.5, 8.6, 0xc8281f], [19.6, 10.9, 0xe8e0d0], [22.1, 10.4, 0xd8c040]] as const) sm('bottle_cap', x, 0, z, x, c);
   sm('coin', 21.0, 0, 9.0, 0.5);
   sm('paper_scrap', 22.6, 0, 8.2, 0.4);
+  place.push(...east.place);
+  smalls.push(...east.smalls);
   const batch = new PropBatch(propKit, { origin: [-6, -8], cell: 30 });
   batch.placeAll([...place, ...smalls]);
   const batched = batch.build();
@@ -907,6 +954,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     dg('decal_puddle_oil', 11.0, ROOF_B.y, 6.0, 0.5, 0.6),
     { id: 'decal_rust_streak', pos: [13.75, STAND.top + 0.7, TANK.z0 - 0.004], yaw: Math.PI, scale: 0.7, orient: 'wall', tint: 0x8a7a6a, opacity: 0.6 },
     { id: 'decal_rust_streak', pos: [ROOF_A.x1 + 0.004, -0.4, 6.6], yaw: HALF_PI, scale: 0.9, orient: 'wall', tint: 0x6a5a4a, opacity: 0.5 },
+    ...east.decals,
   ]);
   const decalsBuilt = decals.build();
   root.add(decalsBuilt.group);
@@ -949,21 +997,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   });
 
   // ---- Lights (night: on; day: off).
-  const point = (pos: V3, l: { color: number; cd: number; dist: number }, name: string): THREE.PointLight => {
-    const p = new THREE.PointLight(l.color, l.cd, l.dist, 1.5);
-    p.position.set(...pos);
-    p.castShadow = false;
-    p.name = name;
-    root.add(p);
-    practicals.push({ light: p, lightBase: l.cd, minOn: 0 });
-    return p;
-  };
-  const sconce = (pos: V3, yaw: number, l: { color: number; cd: number; dist: number }): void => {
-    const s = wallSconce(kit, { pos, yaw, color: l.color, intensity: l.cd, distance: l.dist, minOn: 0 });
-    root.add(s.group);
-    geosOwn.push(...s.geos);
-    practicals.push(...s.practicals);
-  };
   sconce([HUT.x1 + 0.01, 2.25, (HUT.door.z0 + HUT.door.z1) / 2], HALF_PI, LIGHTS.hut);
   sconce([3.4, 0.82, ROOF_A.z0 + t + 0.01], 0, LIGHTS.ladder);
   point([5.2, 1.58, 12.9], LIGHTS.canopy, 'rt_canopy_bulb');
@@ -1004,7 +1037,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
 
   // ---- Anchors, camera poses.
   const anchors: BuiltRegion['anchors'] = {};
-  for (const [name, a] of Object.entries(ROOFTOPS_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  for (const [name, a] of Object.entries(ROOFTOPS_ALL_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: Record<string, CameraPose> = {
     overview: pose([-2.0, 6.5, -4.5], [10.0, -0.5, 7.0]),
@@ -1012,24 +1045,34 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     laundry: pose([2.4, 0.5, 8.6], [6.0, 1.2, 11.5]),
     roof_b: pose([9.6, -0.9, 1.0], [14.0, -0.4, 7.0]),
     cable: pose([14.6, 1.4, 9.0], [19.0, 0.8, 10.2]),
+    east: pose([22.0, 6.0, -3.0], [32.0, 0.5, 7.0]),
+    canyon: pose([25.0, 1.4, 13.2], [40.0, -6.0, 15.6]),
+    catwalk: pose([27.0, 3.4, 0.4], [35.5, 3.2, 2.2]),
+    mori_window: pose([36.4, 1.45, 13.0], [39.5, 1.2, 12.9]),
   };
 
   return {
     id: ID,
     root,
     colliders,
-    navSources: [],
+    navSources: [east.navFloor],
     anchors,
     cameraPoses,
     // ladder_top also lists the arcade's roof walkway in regions.json; the alley's ladder goes first (a plain walk-on link
     // at the alley's ladder foot, the climb under the loading cover: decisions.md 2026-10-22 P4-018).
     links: [{ to: 'back_alley', via: 'ladder_top' }],
-    poles: ROOFTOPS_POLES,
-    balanceLines: ROOFTOPS_BALANCE,
+    poles: [...ROOFTOPS_POLES, ...EAST_POLES],
+    balanceLines: [...ROOFTOPS_BALANCE, ...EAST_BALANCE],
     slides: ROOFTOPS_SLIDES,
     launchers,
     gusts: ROOFTOPS_GUSTS,
+    gnawables: east.gnawables,
     actors,
+    // P4-013: the canyon's pedestrian lanes (a mission or a staging call puts walkers on them; none at load).
+    crowd: { lanes: canyonLanes(), seed: 'rooftops' },
+    // P4-008: where Shiro's feet may be (M30).
+    catNav: rooftopsCatNav(),
+    lightMotion: motion,
     practicals,
     shadow: { center: new THREE.Vector3(10, 0, 7), halfSize: 9, follow: true },
     groundY: 0,
@@ -1037,12 +1080,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     look: LK.look,
     rim: { color: 0xb4bccb, scale: 0.85 },
     reverb: 'alley',
-    debugCommand: (cmd) => {
+    stepActors: (dt) => east.step(dt),
+    onPhysics: (api) => east.onPhysics(api),
+    cutsceneStage: (args, o) => {
+      void o;
+      east.stage(args);
+    },
+    update: (t, _dt, look) => {
+      motion.update(t);
+      east.update(look.lighting.practicals);
+    },
+    debugCommand: (cmd, args) => {
       if (cmd === 'rooftopsSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      const e = east.debug(cmd, args);
+      if (e !== undefined) return e;
       if (cmd !== 'rooftopsInfo') return undefined;
-      return { id: ID, routes: ROUTES, gaps: { bc: GAP_BC, cd: GAP_CD }, smalls: smalls.length, props: place.length, colliders: colliders.length, street: STREET_Y };
+      return { id: ID, routes: { ...ROUTES, ...EAST_ROUTES }, gaps: { bc: GAP_BC, cd: GAP_CD }, smalls: smalls.length, props: place.length, colliders: colliders.length, street: STREET_Y };
     },
     dispose: () => {
+      east.dispose();
       for (const fn of disposers) fn();
       for (const g of partGeos) g.dispose();
       for (const g of geosOwn) g.dispose();

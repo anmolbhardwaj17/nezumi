@@ -25,8 +25,9 @@ import type { Surface } from '../../../systems/noise';
  *     the broken satellite dish where Karasu nests.
  *   The street gap (x 15.5 to 18.5, 3 m, never jumpable): the cable bridge (a bundle of cables from the machine room's
  *     roof to roof C's coping) with the gust zone along the canyon.
- *   Roof C (y 0, x 18.5 to 23.5): the antenna mast. Past its east parapet a second street gap and the east block (roof D)
- *     with part 2's anchors as stubs (billboard_catwalk, neon_sign, mori_window, hq_view).
+ *   Roof C (y 0, x 18.5 to 23.5): the antenna mast. Past its east parapet a second street gap (the crossing board) and the
+ *     east block (roof D, P4-019, `eastLayout.ts`: the canyon, the laundry maze, the billboard and its catwalk, the neon
+ *     sign, Mori's window across the slot).
  *   Streets and the alley are 7.6 m under roof A: a fall off any roof edge is over 6 m (knocked out, TECH.md "Landings and
  *     falls").
  */
@@ -46,12 +47,12 @@ export interface Roof {
 export const ROOF_A: Roof = { x0: 0, x1: 9.0, z0: 0, z1: 14.0, y: 0 };
 export const ROOF_B: Roof = { x0: 9.0, x1: 15.5, z0: 0, z1: 14.0, y: -1.4 };
 export const ROOF_C: Roof = { x0: 18.5, x1: 23.5, z0: 0, z1: 14.0, y: 0 };
-/** The east block (part 2): only a slab and placeholder masses now; its anchors stand on it as stubs. */
-export const ROOF_D: Roof = { x0: 26.5, x1: 40.0, z0: 0, z1: 14.0, y: 0 };
+/** The east block's roof (P4-019, `eastLayout.ts`): the billboard, the laundry maze, the canyon side, the slot to Mori's block. */
+export const ROOF_D: Roof = { x0: 26.5, x1: 37.0, z0: 0, z1: 14.0, y: 0 };
 
 /** Parapets: 0.2 m thick, the coping 5 cm (2 cm proud on each side). Heights per roof over its floor. */
 export const PARAPET = { t: 0.2, coping: 0.05, lip: 0.02 } as const;
-export const PARAPET_H = { a: 1.0, b: 1.0, cWest: 0.9, c: 1.0, cEast: 1.1, d: 1.0 } as const;
+export const PARAPET_H = { a: 1.0, b: 1.0, cWest: 0.9, c: 1.0, cEast: 1.1 } as const;
 
 // ---- Roof A: the ladder, the hut, route B's AC step, the laundry roof -------------------------------------------------
 
@@ -218,7 +219,7 @@ type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
 const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
 const SX = (STAIR.x0 + STAIR.x1) / 2;
 
-/** Every anchor regions.json lists for the rooftops, plus route and actor helpers. Each stands on a floor or a top. */
+/** The west block's anchors (regions.json ones and helpers; the east block's are in `eastLayout.ts`). Each stands on a floor or a top. */
 export const ROOFTOPS_ANCHORS: Record<string, Anchor> = {
   /** Just inside the ladder's gap in roof A's south parapet, facing into the roof (links back_alley.roof_ladder, shotengai.roof_walkway). */
   ladder_top: A(LADDER.x, 0, 0.75, 0, 0.2),
@@ -232,11 +233,6 @@ export const ROOFTOPS_ANCHORS: Record<string, Anchor> = {
   karasu_nest: A(14.25, MACHINE.top, 10.75, 0.55, 0.25),
   /** On roof C at the antenna mast's foot, facing it. */
   antenna: A(20.8, 0, 10.0, 0.75, 0.3),
-  // Part 2 (the east block): stubs on roof D's slab past the second street gap.
-  billboard_catwalk: A(28.0, 0, 6.0, HALF_PI),
-  neon_sign: A(31.0, 0, 9.0, HALF_PI),
-  mori_window: A(34.0, 0, 3.0, Math.PI),
-  hq_view: A(37.5, 0, 11.0, 0),
   // Helpers (not in regions.json).
   start: A(LADDER.x, 0, 0.75, 0, 0.2),
   /** Route A: on the crate stair's top column, on the laundry line by its post, facing east along it. */
@@ -267,8 +263,8 @@ export const ROOFTOPS_ANCHORS: Record<string, Anchor> = {
 
 /** Ids regions.json lists for the rooftops (the test checks they match). */
 export const ROOFTOPS_ANCHOR_IDS = ['ladder_top', 'water_tank', 'laundry_roof', 'cable_bridge', 'billboard_catwalk', 'neon_sign', 'karasu_nest', 'antenna', 'hq_view', 'mori_window'] as const;
-/** Part 2's anchors: stubs on the east block's slab until it is built. */
-export const EAST_STUBS = ['billboard_catwalk', 'neon_sign', 'mori_window', 'hq_view'] as const;
+/** The east block's regions.json anchors (built in `eastLayout.ts`, P4-019). */
+export const EAST_ANCHOR_IDS = ['billboard_catwalk', 'neon_sign', 'mori_window', 'hq_view'] as const;
 
 // ---- Traversal routes (GAME.md "Traversal routes in every region") ---------------------------------------------------
 
@@ -291,7 +287,7 @@ export interface RouteLeg {
 }
 
 export interface Route {
-  id: 'A' | 'B';
+  id: 'A' | 'B' | 'C' | 'D';
   name: string;
   kind: 'quiet' | 'loud';
   from: string;

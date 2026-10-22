@@ -940,6 +940,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     cameraPoses,
     // drain_entrance also lists storm_drains in regions.json (not built yet): the den link goes first.
     links: [{ to: 'den', via: 'drain_entrance' }],
+    // P4-019: the roof ladder is climbed: its link to the rooftops fires on the wall's top, a trip back arrives at its foot.
+    linkAt: { roof_ladder: 'roof_ladder_top' },
     climbables: BACK_ALLEY_CLIMBABLES,
     balanceLines: BACK_ALLEY_BALANCE,
     // P3-029: the Thread-Line course's hooks and the zip line (M18).

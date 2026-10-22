@@ -1,5 +1,5 @@
-// P4-018: back_alley.roof_ladder to rooftops.ladder_top and back (the alley's roof ladder: a plain walk-on link at its foot,
-// the climb under the loading cover; decisions.md). Page-side script (async function body), lockstep. Uses the real travel
+// P4-018: back_alley.roof_ladder to rooftops.ladder_top and back (P4-019: the alley's roof ladder is climbed, its link
+// fires at the ladder's top, rooftops_ladder_climb; a trip back arrives at its foot; decisions.md). Page-side script (async function body), lockstep. Uses the real travel
 // path (`region('travel')`, the same as a mission's walk-on link): arrives on ladder_top, then ladder_top (to the alley)
 // arrives on roof_ladder. Two round trips: geometries, textures, programs and colliders after the second return to the
 // alley must equal the first's (exact: a leak through the link fails).

@@ -197,6 +197,9 @@ export const BACK_ALLEY_CLIMBABLES: Climbable[] = [
   acSide(AC2, AC1.y1),
   acSide(AC4, METER_BOX.top),
   { id: 'towel_ac4', kind: 'cloth', base: [TOWEL_AC4.x, CRATE_TOP, TOWEL_AC4.z], normal: [1, 0], halfWidth: TOWEL_AC4.w / 2 - 0.03, height: AC4.y1 - CRATE_TOP },
+  // P4-019: the steel roof ladder up the north wall (the rat climbs the wall behind its rungs, 16 cm off it), mantled onto
+  // the wall's top, where the link to the rooftops fires (`linkAt`).
+  { id: 'roof_ladder', kind: 'pipe', base: [ROOF_LADDER.x, 0, BA.zN], normal: [0, 1], halfWidth: ROOF_LADDER.w / 2 - 0.04, height: BA.hN },
 ];
 
 // ---- Water (heavy rain and storm) -------------------------------------------------------------------------------------
@@ -341,6 +344,8 @@ export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
   kitchen_back_door: A(KITCHEN_DOOR_X, KITCHEN_DOOR.stoop.top, -1.22, 0, 0.25),
   /** At the foot of the roof ladder, facing it (link rooftops). */
   roof_ladder: A(ROOF_LADDER.x, 0, -1.12, Math.PI, 0.35),
+  /** P4-019: the roof ladder's top on the north wall (the link to the rooftops fires here: the ladder is climbed). */
+  roof_ladder_top: A(ROOF_LADDER.x, BA.hN, BA.zN - 0.25, Math.PI, 0.3),
   /** On the street past the curb, facing back up the alley. */
   street_end: A(24.55, BA.street, 0.1, -HALF_PI, 0.2),
   // Helpers (not in regions.json).

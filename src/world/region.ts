@@ -420,6 +420,11 @@ export interface BuiltRegion {
    * the opening a player walks through (a 1.4 m alley mouth, a 0.9 m doorway).
    */
   linkRadius?: Record<string, number>;
+  /**
+   * P4-019: where a link fires when that is not where the rat arrives (via anchor to trigger anchor): a ladder's link fires at
+   * its top (the climb), while a trip back arrives at its foot (the `via` anchor).
+   */
+  linkAt?: Record<string, string>;
   /** P2-171: context hints by place (the first box holding the feet wins). */
   hints?: RegionHint[];
   /**

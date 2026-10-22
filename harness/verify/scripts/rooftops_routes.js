@@ -10,8 +10,15 @@
 //   B "gutter slide and spoon launcher" (fast, loud, exposed): ladder_top, a sprint across roof A, up the cinder blocks onto
 //     the AC unit, the fallen gutter (slide) onto roof B, the spoon launcher onto the tank stand, up the riser pipe (pole)
 //     onto the tank (water_tank), onto the machine room roof (karasu_nest), the cable bridge, roof C, the antenna.
-// FAILS when the route does not reach antenna, a move of the route does not happen, or the rat falls off where the route is
-// off the floor. Logs the loudest step off the floor and the time (summary). Shots (rat height): rt_route_<a|b>_<n>.
+//   C (P4-019) "parapets, outdoor units and the canyon pipes" (quiet, slow, the lane in view): antenna, over the crossing
+//     board onto roof D, up the breeze block, the outdoor unit and onto the north coping, east along it, down onto the first
+//     unit hung over the canyon, the lagged lines (balance, cloth) east, up onto the clear corner of the copings, south along
+//     the east coping, onto the window unit, back for a run up, a sprint and a double jump across the slot onto mori_window.
+//   D (P4-019) "billboard frame and catwalk" (fast, loud, exposed): antenna, over the board, a sprint down roof D's west side,
+//     up the catwalk's west leg (pole) and the mantle onto the grating, a sprint along the catwalk, up the sign's feed cable
+//     (balance, metal) onto the neon sign's top: neon_sign.
+// FAILS when the route does not reach its end anchor, a move of the route does not happen, or the rat falls off where the
+// route is off the floor. Logs the loudest step off the floor and the time (summary). Shots (rat height): rt_route_<a..d>_<n>.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const R = String(window.__rtRoute || 'A').toUpperCase();
@@ -184,6 +191,252 @@ const tail = async (prefix, ev0) => {
   return null;
 };
 
+/** Straight along z = `z` (east, +1, or west, -1) until `done`, steering back onto the line; fails if the rat drops under `minY`. */
+const along = async (dir, z, done, o = {}) => {
+  const t0 = now();
+  for (;;) {
+    const p = pos();
+    if (done(p)) break;
+    if (now() - t0 > (o.timeout ?? 20)) return `along z ${z} timed out at ${JSON.stringify(p.map((n) => +n.toFixed(3)))} mode ${mode()}`;
+    if (o.minY !== undefined && p[1] < o.minY) return `fell at ${JSON.stringify(p.map((n) => +n.toFixed(2)))} mode ${mode()}`;
+    D.input('sneak', !!o.sneak);
+    D.input('sprint', !!o.sprint);
+    move(dir, (z - p[2]) * (o.gain ?? 3));
+    if (o.each) await o.each(p);
+    await S.frames(1);
+  }
+  D.input('sneak', false);
+  D.input('sprint', false);
+  return null;
+};
+
+/** The east block (P4-019): routes C and D from the antenna over the crossing board. */
+const east = async (route, ev0) => {
+  const pre = route.toLowerCase();
+  D.timeScale(2);
+  // To the break in roof C's east parapet, face east, over the board (steering on its line: a step off is a 7.6 m fall).
+  await goto(22.6, 12.8, { tol: 0.06, timeout: 20 });
+  await goto(23.0, 12.8, { tol: 0.03, timeout: 6, sneak: true });
+  D.timeScale(1);
+  await turnTo(P / 2);
+  await levelCamera(0.16);
+  let boardShot = false;
+  let why = await along(1, 12.8, (p) => p[0] > 26.95, {
+    minY: -0.3,
+    timeout: 20,
+    each: async (p) => {
+      if (!boardShot && p[0] > 24.6) {
+        boardShot = true;
+        stop();
+        await S.waitSim(0.25);
+        await S.shot(`rt_route_${pre}_1`);
+      }
+    },
+  });
+  if (why) return `${route}: the crossing board: ${why}`;
+  stop();
+  await S.waitSim(0.2);
+  if (pos()[1] < -0.1) return `${route}: not on roof D after the board (${JSON.stringify(pos())})`;
+  note(`${route}: over the board at ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}`);
+  const off0 = D.events().length;
+  if (route === 'C') {
+    // Up the breeze block, the outdoor unit and onto the north coping (each a short hop north).
+    await goto(27.7, 12.75, { tol: 0.03, timeout: 8, sneak: true });
+    await turnTo(0);
+    const steps = [
+      [13.2, 0.32, 'the breeze block'],
+      [13.62, 0.64, "the outdoor unit's lid"],
+      [13.9, 0.95, 'the north coping'],
+    ];
+    for (const [tz, h, what] of steps) {
+      let ok = false;
+      for (let tr = 0; tr < 3 && !ok; tr++) {
+        ok = await hop(27.7, tz, h, { at: 0.03, hold: 0.26, t: 3 });
+        if (!ok && pos()[1] < h - 0.5 && pos()[1] < 0.2 && what === 'the north coping') return `C: fell trying ${what} (${JSON.stringify(pos())})`;
+      }
+      if (!ok) return `C: not up on ${what} (${mode()} at ${JSON.stringify(pos())})`;
+      note(`C: on ${what} at ${JSON.stringify(pos().map((n) => +n.toFixed(3)))}`);
+    }
+    await turnTo(P / 2);
+    await levelCamera(0.25);
+    // East along the coping (the canyon in view below), stop by the first unit.
+    why = await along(1, 13.9, (p) => p[0] > 29.62, { sneak: true, minY: 0.9, timeout: 20 });
+    if (why) return `C: the coping: ${why}`;
+    stop();
+    await S.waitSim(0.25);
+    await S.shot('rt_route_c_2');
+    // Down north onto the first unit's sun board.
+    await goto(29.9, 14.17, { tol: 0.04, timeout: 4, sneak: true });
+    await S.waitSim(0.3);
+    if (Math.abs(pos()[1] - 0.82) > 0.04) return `C: not on the first outdoor unit (${JSON.stringify(pos())} ${mode()})`;
+    await turnTo(P / 2);
+    // The lagged lines over the canyon: east along them, then up the second line's bend onto the corner of the coping.
+    const lines = new Set();
+    let lineShot = false;
+    why = await along(1, 14.18, (p) => p[0] > 36.2, {
+      minY: 0.7,
+      timeout: 40,
+      each: async (p) => {
+        if (mode() === 'balance') lines.add(p[0] < 32.45 ? 'canyon_pipe_1' : 'canyon_pipe_2');
+        if (!lineShot && p[0] > 34.2 && mode() === 'balance') {
+          lineShot = true;
+          stop();
+          await S.waitSim(0.3);
+          await levelCamera(0.3);
+          await S.shot('rt_route_c_3');
+        }
+      },
+    });
+    if (why) return `C: the canyon lines: ${why}`;
+    // The bend: the stick straight on (the line turns under the rat) until it steps off onto the coping.
+    const tB = now();
+    for (;;) {
+      const p = pos();
+      if (mode() === 'ground' && player().grounded && p[1] > 0.9) break;
+      if (p[1] < 0.6) return `C: fell off the line's bend (${JSON.stringify(p)} ${mode()})`;
+      if (now() - tB > 6) return `C: the line's bend timed out at ${JSON.stringify(p)} ${mode()}`;
+      move(1, 0);
+      await S.frames(1);
+    }
+    stop();
+    await S.waitSim(0.2);
+    if (!lines.has('canyon_pipe_1') || !lines.has('canyon_pipe_2')) return `C: not on both lines (${[...lines].join(', ')})`;
+    if (Math.abs(pos()[1] - 0.95) > 0.04) return `C: not on the corner of the coping (${JSON.stringify(pos())} ${mode()})`;
+    // South along the east coping (clear of spikes here), onto the window unit.
+    await goto(36.9, 13.88, { tol: 0.03, timeout: 4, sneak: true });
+    let ok = false;
+    await goto(36.9, 13.53, { tol: 0.03, timeout: 4, sneak: true });
+    ok = false;
+    for (let tr = 0; tr < 3 && !ok; tr++) {
+      ok = await hop(36.55, 13.2, 1.18, { at: 0.0, hold: 0.26, t: 3 });
+      if (!ok && pos()[1] < 0.6) return `C: fell trying the window unit (${JSON.stringify(pos())} ${mode()})`;
+      if (!ok) await goto(36.9, 13.53, { tol: 0.03, timeout: 4, sneak: true });
+    }
+    if (!ok) return `C: not up on the window unit (${mode()} at ${JSON.stringify(pos())})`;
+    // Back to its west side, face the window: the reveal view, then a sprint and a double jump across the slot.
+    await goto(36.15, 13.025, { tol: 0.03, timeout: 4, sneak: true });
+    await turnTo(P / 2);
+    await levelCamera(0.14);
+    await S.shot('rt_route_c_4');
+    const evJ = D.events().length;
+    let j1 = -1;
+    let n = 0;
+    const tJ = now();
+    for (;;) {
+      n++;
+      const p = pos();
+      D.input('sprint', true);
+      move(1, (13.025 - p[2]) * 3);
+      if (j1 < 0 && p[0] >= 36.72) {
+        D.input('jump', true);
+        j1 = n;
+      }
+      if (j1 > 0 && n === j1 + 8) D.input('jump', false);
+      if (j1 > 0 && n === j1 + 20) D.input('jump', true);
+      if (j1 > 0 && n === j1 + 26) D.input('jump', false);
+      if (j1 > 0 && n > j1 + 10 && player().grounded && mode() === 'ground') break;
+      if (now() - tJ > 6) break;
+      await S.frames(1);
+    }
+    D.input('jump', false);
+    D.input('sprint', false);
+    stop();
+    await S.waitSim(0.4);
+    const sill = anchor('mori_window');
+    const raw = modeLog(evJ);
+    if (!raw.some((x) => x.startsWith('air:double_jump'))) return `C: no double jump (modes ${raw.join(' ')})`;
+    if (Math.abs(pos()[1] - sill[1]) > 0.04 || pos()[0] < 37.95) return `C: not on Mori's sill (${JSON.stringify(pos())} ${mode()})`;
+    await turnTo(P / 2);
+    await levelCamera(0.3);
+    await S.shot('rt_route_c_5');
+    const back = D.events().length;
+    Object.assign(summary, { lines: [...lines], loudest: loudest(off0, back) });
+    note(`C: on mori_window at ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}`);
+  } else {
+    // D: a sprint down roof D's open west side to the catwalk's west leg, round the crate to its west side.
+    D.timeScale(2);
+    await goto(27.38, 2.4, { tol: 0.06, timeout: 20, sprint: true });
+    D.timeScale(1);
+    await goto(27.38, 1.62, { tol: 0.03, timeout: 6, sneak: true });
+    await turnTo(P / 2);
+    await levelCamera(0.2);
+    await S.shot('rt_route_d_2');
+    for (let i = 0; i < 600 && mode() !== 'climb'; i++) {
+      const p = pos();
+      move(27.5 - p[0], 1.61 - p[2]);
+      await S.frames(1);
+    }
+    await until('D: climb start (the catwalk leg)', () => mode() === 'climb', 2);
+    let climbShot = false;
+    await until(
+      'D: up the leg onto the grating',
+      () => {
+        const p = pos();
+        move(27.5 - p[0] + 0.3, 1.61 - p[2]);
+        if (!climbShot && p[1] > 1.3) climbShot = true;
+        return mode() === 'ground' && player().grounded && Math.abs(p[1] - 2.6) < 0.05;
+      },
+      12,
+    );
+    stop();
+    await S.waitSim(0.3);
+    const bc = anchor('billboard_catwalk');
+    await goto(bc[0], bc[2], { tol: 0.05, timeout: 6, sneak: true });
+    await turnTo(P / 2);
+    await levelCamera(0.15);
+    await S.shot('rt_route_d_3');
+    note(`D: on the catwalk at ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}`);
+    // Sprint along the grating to the feed cable's gland.
+    why = await along(1, 1.75, (p) => p[0] > 30.25, { sprint: true, minY: 2.5, timeout: 10 });
+    if (why) return `D: the catwalk: ${why}`;
+    stop();
+    await S.waitSim(0.3);
+    await goto(30.5, 1.72, { tol: 0.03, timeout: 4, sneak: true });
+    // Up the feed cable (balance) to the sign's top: steer along its line (it rises 27 degrees to the north east).
+    const a = [31.05, 1.76];
+    const b = [34.78, 2.57];
+    let onCable = false;
+    let cableShot = false;
+    const tC = now();
+    for (;;) {
+      const p = pos();
+      if (mode() === 'balance') onCable = true;
+      if (p[1] > 4.6 && mode() === 'ground' && player().grounded) break;
+      if (now() - tC > 30) return `D: the feed cable timed out at ${JSON.stringify(p)} mode ${mode()}`;
+      if (onCable && p[1] < 2.45) return `D: fell off the feed cable at ${JSON.stringify(p.map((n) => +n.toFixed(2)))} mode ${mode()}`;
+      // The point on the line ahead of the rat, a little past it.
+      const tx = Math.max(p[0] + 0.25, a[0]);
+      const u = Math.min(1, Math.max(0, (tx - a[0]) / (b[0] - a[0])));
+      const tz = p[0] < a[0] ? 1.72 + ((p[0] - 30.65) / 0.4) * 0.04 : a[1] + (b[1] - a[1]) * u;
+      move(tx - p[0], (tz - p[2]) * 2.5 + (p[0] < a[0] ? 0 : 0.06));
+      if (!cableShot && p[1] > 3.4 && mode() === 'balance') {
+        cableShot = true;
+        stop();
+        await S.waitSim(0.3);
+        await S.shot('rt_route_d_4');
+      }
+      await S.frames(1);
+    }
+    stop();
+    await S.waitSim(0.3);
+    if (!onCable) return 'D: never balanced on the feed cable';
+    // Along the sign's top to the stay's clamp.
+    const ns = anchor('neon_sign');
+    await goto(ns[0], ns[2], { tol: 0.04, timeout: 6, sneak: true });
+    await turnTo(0);
+    await levelCamera(0.3);
+    await S.shot('rt_route_d_5');
+    if (Math.abs(pos()[1] - ns[1]) > 0.04 || !near(pos(), ns, 0.1)) return `D: not at neon_sign (${JSON.stringify(pos())} ${mode()})`;
+    const raw = modeLog(off0);
+    if (!raw.some((x) => x.startsWith('climb:'))) return `D: no climb (modes ${raw.join(' ')})`;
+    if (!raw.some((x) => x.startsWith('balance:'))) return `D: no balance (modes ${raw.join(' ')})`;
+    Object.assign(summary, { loudest: loudest(off0, D.events().length) });
+    note(`D: on neon_sign at ${JSON.stringify(pos().map((n) => +n.toFixed(2)))}`);
+  }
+  void ev0;
+  return null;
+};
+
 const summary = { route: R };
 try {
   D.timeScale(1);
@@ -192,10 +445,13 @@ try {
   D.region('aiCones', { on: false });
   for (const id of ['crow_a', 'crow_b']) D.region('crows', { op: 'remove', id });
   const ev0 = D.events().length;
-  if (!D.respawn('ladder_top')) return fail('no ladder_top anchor');
+  if (!D.respawn(R === 'C' || R === 'D' ? 'antenna' : 'ladder_top')) return fail('no start anchor');
   await S.waitSim(0.6);
   const t0 = now();
-  if (R === 'A') {
+  if (R === 'C' || R === 'D') {
+    const why = await east(R, ev0);
+    if (why) return { ...fail(why), summary };
+  } else if (R === 'A') {
     // ================= A: ladder_top -> round the hut -> the crate stair -> the laundry line -> the parapet pipe -> the pump box.
     D.timeScale(2);
     await goto(3.6, 2.2, { tol: 0.12, timeout: 20 });

@@ -860,7 +860,8 @@ export class RegionRuntime {
   linkSpots(): Array<{ to: string; via: string; pos: Vec3Tuple; radius?: number }> {
     const out: Array<{ to: string; via: string; pos: Vec3Tuple; radius?: number }> = [];
     for (const l of this.manager.links()) {
-      const pos = this.anchorPos(l.via);
+      // P4-019: a link may fire somewhere else than its arrival anchor (the alley's roof ladder fires at the ladder's top).
+      const pos = this.anchorPos(this.built?.linkAt?.[l.via] ?? l.via);
       const radius = this.built?.linkRadius?.[l.via];
       if (pos) out.push({ to: l.to, via: l.via, pos, ...(radius !== undefined ? { radius } : {}) });
     }
@@ -4047,6 +4048,8 @@ export class RegionRuntime {
       return this.connectorInfo();
     }
     if (cmd === 'links') return this.manager.links();
+    // Read only (P4-019): the walk-onto link spots a mission's trigger uses (positions from `linkAt` where a region sets it).
+    if (cmd === 'linkSpots') return this.linkSpots();
     if (cmd === 'preload') return this.manager.preload(String(a['id']), this.manager.variantFor(String(a['id']), this.lastVariant ?? this.render.variant)).then(() => this.manager.resident());
     if (cmd === 'needed') {
       this.manager.setNeeded(Array.isArray(a['ids']) ? (a['ids'] as unknown[]).map(String) : []);
