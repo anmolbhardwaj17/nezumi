@@ -15808,6 +15808,217 @@
     }
    ],
    "_note": "P4-022 perf: the Inari shrine at Medium, DPR 2, night fog, a pinned rat height view from the top of the steps down the sando into the torii tunnel (43 torii instanced, the foxes, the lanterns, the festival lanterns). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
+   "name": "sento_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "sento",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'sento'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/sento_views.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P4-024: the sento at night, 8 rat height views with the real follow camera (sento_view_entrance, _lockers, _locker_12_inside (a camera pose in the box), _changing_room, _bath_edge, _mural, _buckets, _drain). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat in a floor view, a regions.json anchor is missing or the attendant, the two dozing bathers or Mori are not there."
+  },
+  {
+   "name": "sento_route_a",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "sento",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'sento'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sentoRoute = 'A'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/sento_routes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-024 route A 'locker tops, the wall pipe and the towel rail' (quiet and hidden, slow, dry) with real input only, the humans taken out first: entrance_shoes > the noren > the towel on the lockers' west end (climb) > the locker tops (lockers) > the hot water pipe (balance) through the east wall > off its end onto the boiler > down the firewood (drops) > boiler_room > down the sump steps > drain_channel. FAILS when it does not reach drain_channel, a move does not happen (climb, balance), a wet floor is touched, the rat falls off the high part or a noise after the noren is louder than 1.5 m. Shots sento_route_a_1 to _5 and sento_route_a_end (rat height); quotes the loudest noise and the time."
+  },
+  {
+   "name": "sento_route_b",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "sento",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'sento'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sentoRoute = 'B'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/sento_routes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-024 route B 'bucket stacks, stools and the drain slide' (fast, loud and exposed, wet) with real input only, the humans taken out first: entrance_shoes > a sprint through the changing room (changing_room) and the glass door > the wet tiles to the stool (bucket_stack) > hops onto the stool, the bucket stack and the bath's rim (bath_edge) > along the wet rim > a drop onto the floor > the drain channel slide (slide) under the grate and the wall > drain_channel. FAILS when it does not reach drain_channel, the hops or the slide do not happen, the slide's top speed is under 2.5 m/s or over 3.2, or the rat touches no wet floor. Shots sento_route_b_1 to _4 and sento_route_b_end; quotes the slide speed (time to 2.5 m/s), the loudest step and the time."
+  },
+  {
+   "name": "sento_locker",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "sento",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'sento'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/sento_locker.js",
+     "timeout": 150000
+    }
+   ],
+   "_note": "P4-024 locker 12 (input only, the humans taken out): from the lockers anchor the rat walks into locker 12's slit (squeeze), on in to Mori's notebook (the Gnaw prompt on mori_page), taps the delicate page free whole, and squeezes back out; the wet probe (moveMetrics samples) reads wet false on the changing room boards and true on the bath hall tiles. FAILS unless the squeeze happens both ways, the page's prompt shows inside and the taps finish it whole, and the wet flags are as said. Shots sento_locker_slit, sento_locker_inside, sento_locker_out."
+  },
+  {
+   "name": "region_leak_sento",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['sento', 'test_course'], cycles: 4, variant: { time: 'night', weather: 'clear' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-024 leak check: the sento (the entrance, the changing room and its lockers, the bath hall, the bath and its water, the steam volumes, the boiler room and the sump, the four humans) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "sento_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "sento",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'sento'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* a fixed rat height view from the glass door across the bath hall (the island, the bath, the mural, the steam, the bathers) */ const D = window.__nezumi.debug; const r = D.region('cameraPlace', { feet: [7.0, 0.015, 5.5], yaw: -0.45, pitch: 0.1 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "sento_medium_dpr2"
+    }
+   ],
+   "_note": "P4-024 perf: the sento at Medium, DPR 2, night, a pinned rat height view from the glass door across the bath hall (the island, the bath, the mural, the steam, the humans). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
   }
  ]
 }

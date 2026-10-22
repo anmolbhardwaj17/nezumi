@@ -1,0 +1,1070 @@
+import * as THREE from 'three';
+import type { Vec3Tuple } from '../../../core/events';
+import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant } from '../../region';
+import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
+import type { Surface } from '../../../systems/noise';
+import type { Gnawable } from '../../../systems/gnaw';
+import type { ActorSpawn } from '../../../actors/ai/spawn';
+import type { Practical } from '../../../render/materials';
+import type { RegionLook } from '../../../render/look';
+import { PropKit } from '../../prefabs/propKit';
+import { PropBatch } from '../../prefabs/batch';
+import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
+import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
+import { tiledBox, tiledPlane, tileForMaterial } from '../../prefabs/geom';
+import { PartBuilder, type V3 } from '../../prefabs/parts';
+import type { PropMatId } from '../../prefabs/propMats';
+import { castsShadow } from '../../prefabs/propMats';
+import type { Placement } from '../../prefabs/placement';
+import { buildSign, type SignBuild } from '../../prefabs/sign';
+import { ensureSignageFonts } from '../../signage/draw';
+import {
+  BANDAI,
+  BASKET_SHELF,
+  BATH,
+  BATH_IN,
+  BENCH,
+  BOILER,
+  BOILER_ROOM,
+  BUCKET_STACK,
+  CEIL,
+  CH_Z0,
+  CH_Z1,
+  CHANGING,
+  CHANNEL,
+  CHANNEL_ANGLE,
+  CHANNEL_LEN,
+  CHANNEL_X1,
+  COOLER,
+  DUCKBOARD,
+  ENTRANCE,
+  FRONT_DOOR,
+  GETABAKO,
+  GRATE,
+  HALF_PI,
+  HALL,
+  ISLAND,
+  L12_IN,
+  L12_X,
+  LOCKER_12,
+  LOCKERS,
+  LOCKERS_X1,
+  lockerCol,
+  MASSAGE,
+  MURAL,
+  NOTEBOOK,
+  OUTFLOW,
+  PAGE,
+  PARTITION,
+  PIPE,
+  PIPE_HOLE,
+  PIPE_Y,
+  PIT,
+  PIT_STEPS,
+  pitStepTop,
+  pitStepZ,
+  ROOM,
+  ROUTE_B_STOOL,
+  ROUTES,
+  SENTO_ANCHORS,
+  SENTO_BALANCE,
+  SENTO_CLIMBABLES,
+  SENTO_HIDE_SPOTS,
+  SENTO_SLIDES,
+  SENTO_SQUEEZE,
+  SENTO_STEAM,
+  SENTO_WATER,
+  SLIT,
+  TOWEL,
+  W_EAST,
+  W_ENTRY,
+  WALL_STATIONS,
+  WOOD_STACK,
+  woodZ,
+} from './layout';
+
+/**
+ * Matsu-no-yu, the old public bathhouse (regions.json "sento", P4-024): numbers and routes in `layout.ts`. Geometry, routes,
+ * systems and readable placeholder light for night (M26, M38); the look and sound pass is P4-025.
+ *
+ * Systems: route A's towel climb (`towel_rail`), the locker tops and the hot water pipe (`wall_pipe`, a balance line) into the
+ * boiler room; route B's stool and bucket stack onto the bath's rim and the drain channel slide (`drain_slide`). Wet tiles
+ * (P4-004: every bath hall floor collider, the bath's rims and step carry `wet`; the changing room boards and the duckboard
+ * do not), four steam volumes on their swell and thin cycles, the bath water (a still flow zone: the rat swims), locker 12's
+ * ventilation slit (a squeeze gap) with Mori's coat and notebook inside and the delicate page (`mori_page`, slow gnaw).
+ * Humans (P4-015): the attendant scrubbing the tile lanes, a bather dozing on the bench, one dozing in the bath, Mori on a
+ * stool at a wash station. The human navmesh covers the entrance, the changing room and the bath hall.
+ */
+const ID = 'sento';
+
+/** The look numbers (render only; the P4-025 look pass tunes them). */
+export const SENTO_LOOK = {
+  exposureBoost: 1.25,
+  look: {
+    envScale: 0.6,
+    fogColor: 0x1c1a18,
+    vignette: 0.45,
+    fillReach: 2.4,
+  } satisfies RegionLook,
+} as const;
+
+/** Night lights (cd, m): warm tungsten lamps, the boiler's fire. Placeholders until P4-025 sets them with the gem. */
+const LIGHTS = {
+  entrance: { color: 0xffc888, cd: 6, dist: 5.5 },
+  changing: { color: 0xffd09a, cd: 8, dist: 6.5 },
+  hall: { color: 0xffd8a8, cd: 13, dist: 8 },
+  bath: { color: 0xffd8a8, cd: 8, dist: 6 },
+  fire: { color: 0xff7a2a, cd: 5, dist: 4 },
+  boiler: { color: 0xffc070, cd: 8, dist: 7.5 },
+  sump: { color: 0xffd090, cd: 9, dist: 5 },
+} as const;
+
+const C = {
+  plaster: 0xd6cdbb,
+  wainscot: 0x8a6a48,
+  darkWood: 0x4a3626,
+  brass: 0xb8964a,
+  indigo: 0x26345a,
+  yellow: 0xd8b23a,
+  hinoki: 0xd8c29a,
+  iron: 0x3a3c40,
+  concrete: 0x8c8880,
+} as const;
+
+async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
+  void variant;
+  const root = new THREE.Group();
+  root.name = ID;
+  const hasDom = typeof document !== 'undefined';
+  const propKit = new PropKit();
+  const kit = propKit.surfaces;
+  // Part builders by floor level (`PartBuilder.build` darkens what sits near its local y 0): the floors (y 0), the sump
+  // (y -1.1), the bath's inside (y -0.25).
+  const pb = new PartBuilder();
+  const pbPit = new PartBuilder();
+  const pbBath = new PartBuilder();
+  const colliders: ColliderDesc[] = [];
+  const disposers: Array<() => void> = [];
+  const practicals: Practical[] = [];
+  const geosOwn: THREE.BufferGeometry[] = [];
+  const statics: THREE.Mesh[] = [];
+  const shadowsOn = ctx.quality.level !== 'low';
+
+  // ---- Materials.
+  const concreteMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xb8b2a6, wet: false });
+  const boilerFloorMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xb4aea4, wet: false });
+  const boardsMat = kit.surface({ texture: 'tex_wood_old', tint: 0xe0c49c, wet: false });
+  const floorTileMat = kit.surface({ texture: 'tex_tile_bathhouse_blue', tint: 0xdce6ea, wet: false });
+  const wallTileMat = kit.surface({ texture: 'tex_tile_bathhouse', tint: 0xe8eef2, wet: false });
+  const lockerMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xf0d4b0, wet: false });
+  const doorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xd8b088, wet: false });
+  const muralMat = kit.surface({ texture: 'tex_sento_fuji_mural', tint: 0xffffff, wet: false });
+  const towelMat = kit.surface({ texture: 'tex_towel_terry', tint: 0xf0ece4, wet: false });
+  const boilerMat = kit.surface({ texture: 'tex_boiler_iron', tint: 0xb0aaa4, wet: false });
+  const plasterMat = kit.surface({ color: C.plaster, roughness: 0.9, metalness: 0 });
+  const hallPlasterMat = kit.surface({ color: 0xc8d4d8, roughness: 0.85, metalness: 0 });
+  const ceilMat = kit.surface({ color: 0x6a5440, roughness: 0.85, metalness: 0 });
+  const darkMat = kit.surface({ color: 0x24201c, roughness: 0.9, metalness: 0 });
+  const frostMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xc4d0d4, roughness: 0.35, metalness: 0, emissive: 0x3a464c, emissiveIntensity: 0.5 }));
+  const waterMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x3a6e78, roughness: 0.06, metalness: 0.1, emissive: 0x0c2226, emissiveIntensity: 0.6 }));
+  waterMat.userData['reflectCard'] = false;
+  // Lamp globes (milk glass) and the cooler's lit front: practicals.
+  const globeMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xfff0d8, roughness: 0.5, emissive: 0xffd8a0, emissiveIntensity: 0.9 }));
+  practicals.push({ material: globeMat, emissiveBase: 0.9, minOn: 0.3 });
+  const coolerMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xd8eef0, roughness: 0.2, emissive: 0xbfe8f0, emissiveIntensity: 0.55 }));
+  practicals.push({ material: coolerMat, emissiveBase: 0.55, minOn: 0.3 });
+  const fireMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x401808, roughness: 0.8, emissive: 0xff6a1a, emissiveIntensity: 1.6 }));
+  practicals.push({ material: fireMat, emissiveBase: 1.6, minOn: 0.6 });
+
+  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3 = [0, 0, 0], o: { cast?: boolean; dynamic?: boolean; rot?: V3; quat?: THREE.Quaternion } = {}): THREE.Mesh => {
+    geosOwn.push(geo);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...pos);
+    if (o.rot) m.rotation.set(...o.rot);
+    if (o.quat) m.quaternion.copy(o.quat);
+    m.castShadow = (o.cast ?? false) && shadowsOn;
+    m.receiveShadow = true;
+    root.add(m);
+    if (!o.dynamic) statics.push(m);
+    return m;
+  };
+  /** A textured axis aligned box (drawn), with its collider when `surface` is given. */
+  const tbox = (min: V3, max: V3, mat: THREE.Material, tag: string, surface: Surface | null, o: { cast?: boolean; wet?: boolean } = {}): void => {
+    if (surface) colliders.push(boxFromBounds(min, max, { tag, surface, ...(o.wet ? { wet: true } : {}) }));
+    mesh(tiledBox(max[0] - min[0], max[1] - min[1], max[2] - min[2], tileForMaterial(mat)), mat, [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], { cast: o.cast ?? false });
+  };
+  const col = (min: V3, max: V3, tag: string, surface: Surface = 'concrete', wet = false): void => {
+    colliders.push(boxFromBounds(min, max, { tag, surface, ...(wet ? { wet: true } : {}) }));
+  };
+  const cylCol = (a: V3, b: V3, r: number, tag: string, surface: Surface): void => {
+    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    colliders.push({ shape: 'cylinder', pos: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], halfHeight: d.length() / 2, radius: r, rot: [q.x, q.y, q.z, q.w], tag, surface });
+  };
+  type Lvl = 'f' | 'pit' | 'bath';
+  const PB: Record<Lvl, { b: PartBuilder; y: number }> = { f: { b: pb, y: 0 }, pit: { b: pbPit, y: PIT.floor }, bath: { b: pbBath, y: BATH.floor } };
+  const pbox = (lv: Lvl, mat: PropMatId, color: number, min: V3, max: V3, rot?: V3): void => {
+    const { b, y } = PB[lv];
+    b.box(mat, color, [max[0] - min[0], max[1] - min[1], max[2] - min[2]], { at: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2 - y, (min[2] + max[2]) / 2], ...(rot ? { rot } : {}) });
+  };
+  const pcyl = (lv: Lvl, mat: PropMatId, color: number, a: V3, c: V3, r: number, seg = 8, r2?: number): void => {
+    const { b, y } = PB[lv];
+    const d = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    b.cyl(mat, color, r2 ?? r, r, d.length(), { at: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 - y, (a[2] + c[2]) / 2], rot: [e.x, e.y, e.z] }, seg);
+  };
+  const psph = (lv: Lvl, mat: PropMatId, color: number, at: V3, r: number, seg = 10, scale?: V3): void => {
+    const { b, y } = PB[lv];
+    b.sphere(mat, color, r, { at: [at[0], at[1] - y, at[2]], ...(scale ? { scale } : {}) }, seg);
+  };
+  const point = (pos: V3, l: { color: number; cd: number; dist: number }, name: string): THREE.PointLight => {
+    const p = new THREE.PointLight(l.color, l.cd, l.dist, 1.5);
+    p.position.set(...pos);
+    p.castShadow = false;
+    p.name = name;
+    root.add(p);
+    practicals.push({ light: p, lightBase: l.cd, minOn: 0 });
+    return p;
+  };
+  /** A ceiling lamp: a cord, a milk glass globe (lit), its light just under it. */
+  const lamp = (x: number, z: number, ceil: number, drop: number, l: { color: number; cd: number; dist: number }, name: string): void => {
+    const y = ceil - drop;
+    pcyl('f', 'cloth', 0x1a1612, [x, y + 0.12, z], [x, ceil, z], 0.004, 4);
+    pcyl('f', 'enamel', 0x3a3a36, [x, y + 0.1, z], [x, y + 0.14, z], 0.03, 10, 0.05);
+    const g = mesh(new THREE.SphereGeometry(0.11, 16, 12), globeMat, [x, y, z], { dynamic: true });
+    g.name = `sento_globe_${name}`;
+    g.userData['reflectCard'] = false;
+    point([x, y - 0.18, z], l, `sento_light_${name}`);
+  };
+
+  // ---- Floors (slabs: their tops are the floors; deep where a channel or the sump cuts beside them).
+  const W = ROOM.wall;
+  tbox([ENTRANCE.x0, -0.3, ENTRANCE.z0], [W_ENTRY.x1, 0, ENTRANCE.z1], concreteMat, 'entrance_floor', 'concrete');
+  tbox([W_ENTRY.x1, -0.3, CHANGING.z0], [W_EAST.x1, 0, CHANGING.z1], boardsMat, 'changing_floor', 'wood');
+  // The bath hall floor (wet tile): round the bath and the drain channel's slot.
+  const hallFloor = (min: V3, max: V3, tag: string): void => tbox(min, max, floorTileMat, tag, 'tile', { wet: true });
+  hallFloor([HALL.x0, -0.3, HALL.z0], [W_EAST.x0, 0, PIT.z0], 'hall_floor_s');
+  hallFloor([HALL.x0, -0.3, PIT.z0], [CHANNEL.x0, 0, BATH.z0], 'hall_floor_m');
+  hallFloor([HALL.x0, -0.3, BATH.z0], [BATH.x0, 0, HALL.z1], 'hall_floor_w');
+  hallFloor([BATH.x1, -0.3, BATH.z0], [CHANNEL.x0, 0, HALL.z1], 'hall_floor_e');
+  hallFloor([CHANNEL.x0, -1.3, PIT.z0], [W_EAST.x0, 0, CH_Z0], 'hall_floor_ch_s');
+  hallFloor([CHANNEL.x0, -1.3, CH_Z1], [W_EAST.x0, 0, HALL.z1], 'hall_floor_ch_n');
+  // Under the east wall (concrete: the sump's west face) beside the culvert.
+  tbox([W_EAST.x0, -1.3, PIT.z0 - 0.4], [W_EAST.x1, -0.02, CH_Z0], boilerFloorMat, 'culvert_s', 'concrete');
+  tbox([W_EAST.x0, -1.3, CH_Z1], [W_EAST.x1, -0.02, HALL.z1], boilerFloorMat, 'culvert_n', 'concrete');
+  col([W_EAST.x0, -0.3, HALL.z0], [W_EAST.x1, -0.02, PIT.z0 - 0.4], 'under_east_wall', 'concrete');
+  // The boiler room floor (concrete) round the sump: its slabs are the pit's south, east and north walls.
+  tbox([BOILER_ROOM.x0, -1.3, BOILER_ROOM.z0], [BOILER_ROOM.x1, 0, PIT.z0], boilerFloorMat, 'boiler_floor_s', 'concrete');
+  tbox([PIT.x1, -1.3, PIT.z0], [BOILER_ROOM.x1, 0, BOILER_ROOM.z1], boilerFloorMat, 'boiler_floor_e', 'concrete');
+  tbox([BOILER_ROOM.x0, -1.3, PIT.z1], [PIT.x1, 0, BOILER_ROOM.z1], boilerFloorMat, 'boiler_floor_n', 'concrete');
+  // The sump: its floor and the steps down its south side (east part).
+  tbox([PIT.x0, PIT.floor - 0.3, PIT.z0], [PIT.x1, PIT.floor, PIT.z1], boilerFloorMat, 'sump_floor', 'concrete');
+  for (let k = 0; k < PIT_STEPS.n; k++) tbox([PIT_STEPS.x0, PIT.floor, pitStepZ(k)], [PIT_STEPS.x1, pitStepTop(k), pitStepZ(k + 1)], boilerFloorMat, `sump_step_${k}`, 'concrete');
+  // A low kerb round the sump's open edges (not at the steps' top).
+  pbox('f', 'oily', 0x7a766e, [PIT.x0, 0, PIT.z0 - 0.1], [PIT_STEPS.x0, 0.1, PIT.z0]);
+  col([PIT.x0, 0, PIT.z0 - 0.1], [PIT_STEPS.x0, 0.1, PIT.z0], 'sump_kerb', 'concrete');
+  pbox('f', 'oily', 0x7a766e, [PIT.x1, 0, PIT.z0], [PIT.x1 + 0.1, 0.1, PIT.z1]);
+  col([PIT.x1, 0, PIT.z0], [PIT.x1 + 0.1, 0.1, PIT.z1], 'sump_kerb', 'concrete');
+  pbox('f', 'oily', 0x7a766e, [PIT.x0, 0, PIT.z1], [PIT.x1 + 0.1, 0.1, PIT.z1 + 0.1]);
+  col([PIT.x0, 0, PIT.z1], [PIT.x1 + 0.1, 0.1, PIT.z1 + 0.1], 'sump_kerb', 'concrete');
+  // Yellow and black paint on the steps' noses (a warning stripe: the small detail).
+  for (let k = 0; k < PIT_STEPS.n; k++) pbox('pit', 'paint', k % 2 ? 0x1a1a1a : 0xc8a028, [PIT_STEPS.x0, pitStepTop(k), pitStepZ(k)], [PIT_STEPS.x1, pitStepTop(k) + 0.002, pitStepZ(k) + 0.04]);
+
+  // ---- Outer walls (one collider each), the room faces drawn per room, the ceilings.
+  const wallH = CEIL.bath + 0.2;
+  col([-W, -1.4, -W], [ROOM.x1 + W, wallH, 0], 'wall_s', 'concrete');
+  col([-W, -1.4, ROOM.z1], [ROOM.x1 + W, wallH, ROOM.z1 + W], 'wall_n', 'concrete');
+  col([-W, -1.4, 0], [0, wallH, ROOM.z1], 'wall_w', 'concrete');
+  col([ROOM.x1, -1.4, 0], [ROOM.x1 + W, wallH, ROOM.z1], 'wall_e', 'concrete');
+  const face = (min: V3, max: V3, mat: THREE.Material): void => tbox(min, max, mat, 'face', null);
+  // Entrance: plaster over a dark wainscot.
+  face([-0.02, 0, 0], [0, CEIL.entrance, ENTRANCE.z1], plasterMat);
+  face([0, 0, -0.02], [FRONT_DOOR.x0, CEIL.entrance, 0], plasterMat);
+  face([FRONT_DOOR.x1, 0, -0.02], [W_ENTRY.x0, CEIL.entrance, 0], plasterMat);
+  face([FRONT_DOOR.x0, FRONT_DOOR.h, -0.02], [FRONT_DOOR.x1, CEIL.entrance, 0], plasterMat);
+  // Changing room: plaster over a wooden wainscot (1.0 m).
+  face([W_ENTRY.x1, 0, -0.02], [W_EAST.x0, CEIL.changing, 0], plasterMat);
+  pbox('f', 'wood', C.wainscot, [W_ENTRY.x1, 0, 0], [LOCKERS.x0, 1.0, 0.012]);
+  pbox('f', 'wood', C.wainscot, [LOCKERS_X1, 0, 0], [W_EAST.x0, 1.0, 0.012]);
+  // Bath hall: tiles to 1.8 m, pale blue plaster above, the mural over the bath.
+  face([-0.02, 0, HALL.z0 + 0.2], [0, 1.8, HALL.z1], wallTileMat);
+  face([-0.02, 1.8, HALL.z0 + 0.2], [0, CEIL.bath, HALL.z1], hallPlasterMat);
+  face([0, 0, HALL.z1], [W_EAST.x0, MURAL.y0, HALL.z1 + 0.02], wallTileMat);
+  face([0, MURAL.y1, HALL.z1], [W_EAST.x0, CEIL.bath, HALL.z1 + 0.02], hallPlasterMat);
+  face([0, MURAL.y0, HALL.z1], [MURAL.x0, MURAL.y1, HALL.z1 + 0.02], wallTileMat);
+  face([MURAL.x1, MURAL.y0, HALL.z1], [W_EAST.x0, MURAL.y1, HALL.z1 + 0.02], wallTileMat);
+  // Boiler room: bare concrete.
+  face([BOILER_ROOM.x0, 0, -0.02], [BOILER_ROOM.x1, CEIL.boiler, 0], boilerFloorMat);
+  face([BOILER_ROOM.x0, 0, ROOM.z1], [BOILER_ROOM.x1, CEIL.boiler, ROOM.z1 + 0.02], boilerFloorMat);
+  face([ROOM.x1, 0, 0], [ROOM.x1 + 0.02, CEIL.boiler, ROOM.z1], boilerFloorMat);
+  // Ceilings (drawn only): dark timber over the entrance and the changing room, a high boarded ceiling over the bath hall.
+  face([0, CEIL.entrance, 0], [W_EAST.x0, CEIL.entrance + 0.04, CHANGING.z1], ceilMat);
+  face([0, CEIL.bath, HALL.z0], [W_EAST.x0, CEIL.bath + 0.04, HALL.z1], ceilMat);
+  face([BOILER_ROOM.x0, CEIL.boiler, 0], [BOILER_ROOM.x1, CEIL.boiler + 0.04, BOILER_ROOM.z1], darkMat);
+  for (let x = 0.5; x < W_EAST.x0; x += 1.0) pbox('f', 'wood', 0x3e2e22, [x - 0.04, CEIL.bath - 0.1, HALL.z0], [x + 0.04, CEIL.bath, HALL.z1]);
+
+  // ---- Inner walls: the entrance's east wall (noren doorway), the glass partition, the east wall (pipe hole, culvert).
+  {
+    const [d0, d1] = W_ENTRY.door;
+    tbox([W_ENTRY.x0, -0.02, W_ENTRY.z0], [W_ENTRY.x1, CEIL.changing, d0], plasterMat, 'wall_entry', 'concrete');
+    tbox([W_ENTRY.x0, -0.02, d1], [W_ENTRY.x1, CEIL.changing, W_ENTRY.z1], plasterMat, 'wall_entry', 'concrete');
+    tbox([W_ENTRY.x0, 2.0, d0], [W_ENTRY.x1, CEIL.changing, d1], plasterMat, 'wall_entry_head', 'concrete');
+    // The door frame and the noren: two indigo panels from a rod (drawn only), a white stripe near the hem.
+    pbox('f', 'wood', C.darkWood, [W_ENTRY.x0 - 0.02, 0, d0 - 0.05], [W_ENTRY.x1 + 0.02, 2.04, d0]);
+    pbox('f', 'wood', C.darkWood, [W_ENTRY.x0 - 0.02, 0, d1], [W_ENTRY.x1 + 0.02, 2.04, d1 + 0.05]);
+    pbox('f', 'wood', C.darkWood, [W_ENTRY.x0 - 0.02, 1.96, d0], [W_ENTRY.x1 + 0.02, 2.04, d1]);
+    pcyl('f', 'wood', 0x2a1e16, [W_ENTRY.x0 - 0.05, 1.94, d0], [W_ENTRY.x0 - 0.05, 1.94, d1], 0.012, 6);
+    const pw = (d1 - d0 - 0.02) / 2;
+    for (let i = 0; i < 2; i++) {
+      const z0 = d0 + i * (pw + 0.02);
+      pbox('f', 'cloth', C.indigo, [W_ENTRY.x0 - 0.06, 1.38, z0], [W_ENTRY.x0 - 0.054, 1.94, z0 + pw], [0, 0, 0.02 * (i ? 1 : -1)]);
+      pbox('f', 'cloth', 0xe8e4dc, [W_ENTRY.x0 - 0.062, 1.46, z0], [W_ENTRY.x0 - 0.052, 1.5, z0 + pw], [0, 0, 0.02 * (i ? 1 : -1)]);
+    }
+  }
+  {
+    const P = PARTITION;
+    const [d0, d1] = P.door;
+    // The solid part over the entrance (tiles on the bath side), then the glass wall over a tiled base.
+    tbox([0, -0.02, P.z0], [P.glassX0, CEIL.bath, P.z1], plasterMat, 'partition_w', 'concrete');
+    face([0, 0, P.z1], [P.glassX0, 1.8, P.z1 + 0.012], wallTileMat);
+    col([P.glassX0, -0.02, P.z0], [d0, CEIL.bath, P.z1], 'partition', 'concrete');
+    col([d1, -0.02, P.z0], [P.x1, CEIL.bath, P.z1], 'partition', 'concrete');
+    col([d0, 2.2, P.z0], [d1, CEIL.bath, P.z1], 'partition_head', 'concrete');
+    for (const [x0, x1] of [[P.glassX0, d0], [d1, P.x1]] as const) {
+      face([x0, 0, P.z0], [x1, P.base, P.z1], wallTileMat);
+      face([x0, P.glassTop, P.z0], [x1, CEIL.bath, P.z1], hallPlasterMat);
+      // Frosted glass panes between wooden mullions.
+      const n = Math.max(1, Math.round((x1 - x0) / 0.9));
+      const span = (x1 - x0) / n;
+      mesh(new THREE.BoxGeometry(x1 - x0, P.glassTop - P.base, 0.012), frostMat, [(x0 + x1) / 2, (P.base + P.glassTop) / 2, (P.z0 + P.z1) / 2], { dynamic: false });
+      for (let i = 0; i <= n; i++) pbox('f', 'wood', C.darkWood, [x0 + i * span - 0.03, P.base, P.z0 - 0.01], [x0 + i * span + 0.03, P.glassTop, P.z1 + 0.01]);
+      for (const y of [P.base, (P.base + P.glassTop) / 2, P.glassTop]) pbox('f', 'wood', C.darkWood, [x0, y - 0.03, P.z0 - 0.01], [x1, y + 0.03, P.z1 + 0.01]);
+    }
+    // The door: its frame and its glass panel slid open in front of the fixed pane east of it.
+    pbox('f', 'wood', C.darkWood, [d0 - 0.04, 0, P.z0 - 0.02], [d0, 2.24, P.z1 + 0.02]);
+    pbox('f', 'wood', C.darkWood, [d1, 0, P.z0 - 0.02], [d1 + 0.04, 2.24, P.z1 + 0.02]);
+    pbox('f', 'wood', C.darkWood, [d0, 2.2, P.z0 - 0.02], [d1, 2.26, P.z1 + 0.02]);
+    pbox('f', 'metal', 0x8a8c8e, [d0, 0, P.z0 + 0.06], [d1, 0.012, P.z1 - 0.06]);
+    mesh(new THREE.BoxGeometry(d1 - d0, 1.9, 0.012), frostMat, [d1 + (d1 - d0) / 2 + 0.02, 1.12, P.z1 + 0.035]);
+    for (const x of [d1 + 0.02, 2 * d1 - d0 + 0.02]) pbox('f', 'wood', C.darkWood, [x - 0.025, 0.15, P.z1 + 0.02], [x + 0.025, 2.1, P.z1 + 0.05]);
+    // The sign over the door on the changing room side: 松の湯.
+  }
+  let sign: SignBuild | null = null;
+  if (hasDom) {
+    await ensureSignageFonts();
+    sign = buildSign({ style: 'wood', lines: ['松の湯'], orientation: 'h', width: 0.72, height: 0.24, color: '#3a2a1e', ground: '#4a3626', ink: '#e8dcc0', seed: 2611, ppm: 300 }, kit);
+    sign.group.position.set(7.0, 2.5, PARTITION.z0 - 0.03);
+    sign.group.rotation.y = Math.PI;
+    root.add(sign.group);
+    disposers.push(() => sign?.dispose());
+  }
+  {
+    const E = W_EAST;
+    const H = PIPE_HOLE;
+    tbox([E.x0, -0.02, 0], [E.x1, CEIL.bath, H.z0], plasterMat, 'wall_east', 'concrete');
+    tbox([E.x0, -0.02, H.z1], [E.x1, CEIL.bath, ROOM.z1], plasterMat, 'wall_east', 'concrete');
+    tbox([E.x0, -0.02, H.z0], [E.x1, H.y0, H.z1], plasterMat, 'wall_east', 'concrete');
+    tbox([E.x0, H.y1, H.z0], [E.x1, CEIL.bath, H.z1], plasterMat, 'wall_east', 'concrete');
+    // The hall's side of it: tiles to 1.8 m; the changing room's: the wainscot.
+    face([E.x0 - 0.012, 0, HALL.z0 + 0.2], [E.x0, 1.8, HALL.z1], wallTileMat);
+    pbox('f', 'wood', C.wainscot, [E.x0 - 0.012, 0, 0.5], [E.x0, 1.0, CHANGING.z1]);
+    // The hole's ragged plaster lip (the small detail): chips round the pipe.
+    for (const [z, y] of [[H.z0 + 0.02, H.y0 + 0.01], [H.z1 - 0.03, H.y0 + 0.02], [H.z0 + 0.03, H.y1 - 0.02], [H.z1 - 0.02, H.y1 - 0.03]] as const) pbox('f', 'paint', 0xb8ae9a, [E.x0 - 0.008, y - 0.015, z - 0.015], [E.x0, y + 0.015, z + 0.015]);
+  }
+
+  await ctx.slice?.();
+
+  // ---- The entrance: the glass front door, the rubber mat, the shoe lockers, an umbrella stand.
+  {
+    const D = FRONT_DOOR;
+    pbox('f', 'wood', C.darkWood, [D.x0 - 0.05, 0, -0.02], [D.x0, D.h + 0.05, 0.03]);
+    pbox('f', 'wood', C.darkWood, [D.x1, 0, -0.02], [D.x1 + 0.05, D.h + 0.05, 0.03]);
+    pbox('f', 'wood', C.darkWood, [D.x0, D.h, -0.02], [D.x1, D.h + 0.05, 0.03]);
+    const half = (D.x1 - D.x0) / 2;
+    for (let i = 0; i < 2; i++) {
+      const x0 = D.x0 + i * half;
+      const z = i ? 0.01 : 0.03;
+      pbox('f', 'wood', C.darkWood, [x0, 0, z - 0.01], [x0 + half, 0.12, z + 0.01]);
+      pbox('f', 'wood', C.darkWood, [x0, D.h - 0.06, z - 0.01], [x0 + half, D.h, z + 0.01]);
+      pbox('f', 'wood', C.darkWood, [x0, 0, z - 0.01], [x0 + 0.05, D.h, z + 0.01]);
+      pbox('f', 'wood', C.darkWood, [x0 + half - 0.05, 0, z - 0.01], [x0 + half, D.h, z + 0.01]);
+      pbox('f', 'glass', 0x1e2a32, [x0 + 0.05, 0.12, z - 0.004], [x0 + half - 0.05, D.h - 0.06, z + 0.004]);
+    }
+    // The rubber mat (draw only, 8 mm).
+    pbox('f', 'rubber', 0x22262c, [D.x0 + 0.1, 0, 0.06], [D.x1 - 0.1, 0.008, 0.8]);
+    // The shoe lockers (getabako): a carcass, cubby doors, each with its wooden key board in the lock.
+    const G = GETABAKO;
+    tbox([G.x0, 0, G.z0], [G.x1, G.base + G.rows * G.cellH + 0.04, G.z1], lockerMat, 'getabako', 'wood', { cast: true });
+    const cw = (G.z1 - G.z0) / G.cols;
+    for (let c = 0; c < G.cols; c++) {
+      for (let r = 0; r < G.rows; r++) {
+        const z0 = G.z0 + c * cw + 0.012;
+        const y0 = G.base + r * G.cellH + 0.012;
+        tbox([G.x1, y0, z0], [G.x1 + 0.012, y0 + G.cellH - 0.024, z0 + cw - 0.024], doorMat, 'getabako_door', null);
+        // The key board (a wooden tag, numbers burnt in) in the lock; a few cubbies are taken (no board).
+        if ((c * 5 + r * 3) % 7 !== 2) pbox('f', 'wood', 0xb89060, [G.x1 + 0.012, y0 + G.cellH * 0.45, z0 + cw / 2 - 0.016], [G.x1 + 0.024, y0 + G.cellH * 0.45 + 0.09, z0 + cw / 2 + 0.016]);
+        else pbox('f', 'paint', 0x14100c, [G.x1 + 0.012, y0 + G.cellH * 0.6, z0 + cw / 2 - 0.012], [G.x1 + 0.014, y0 + G.cellH * 0.6 + 0.03, z0 + cw / 2 + 0.012]);
+      }
+    }
+    // A potted plant and a hand bell on its top (the small detail).
+    pcyl('f', 'clay', 0x8a5a3a, [0.19, G.base + G.rows * G.cellH + 0.04, 3.9], [0.19, G.base + G.rows * G.cellH + 0.2, 3.9], 0.08, 12, 0.1);
+    psph('f', 'paint', 0x2e4a2a, [0.19, G.base + G.rows * G.cellH + 0.3, 3.9], 0.14, 10, [1, 0.8, 1]);
+    // The umbrella stand by the door.
+    pcyl('f', 'enamel', 0x3a4a46, [2.48, 0, 0.3], [2.48, 0.45, 0.3], 0.1, 14);
+    col([2.38, 0, 0.2], [2.58, 0.45, 0.4], 'umbrella_stand', 'metal');
+    pcyl('f', 'paint', 0x1a2a4a, [2.46, 0.3, 0.29], [2.43, 0.95, 0.24], 0.012, 6);
+    pcyl('f', 'paint', 0x8a2a20, [2.5, 0.3, 0.32], [2.56, 0.88, 0.36], 0.012, 6);
+    lamp(1.4, 2.5, CEIL.entrance, 0.45, LIGHTS.entrance, 'entrance');
+  }
+
+  // ---- The changing room: the locker unit (locker 12 with its slit, Mori's coat and notebook inside), the towel rail, the
+  // bench, the massage chair, the bandai, the basket shelf, the drinks cooler.
+  const L = LOCKERS;
+  {
+    // Colliders: the unit round locker 12's box (its sides belong to its neighbours), the box's back, floor, the door round the slit.
+    col([L.x0, 0, L.z0], [LOCKER_12.x0 + L.side, L.top, L.z1], 'lockers', 'wood');
+    col([LOCKER_12.x1 - L.side, 0, L.z0], [LOCKERS_X1, L.top, L.z1], 'lockers', 'wood');
+    col([L12_IN.x0, L.mid[0], L.z0], [L12_IN.x1, L.top, L.z1], 'lockers', 'wood');
+    col([L12_IN.x0, 0, L.z0], [L12_IN.x1, L.mid[0], L12_IN.z0], 'locker_12_back', 'wood');
+    col([L12_IN.x0, 0, L12_IN.z0], [L12_IN.x1, L.bottom, L.z1], 'locker_12_floor', 'wood');
+    col([L12_IN.x0, SLIT.y1, L12_IN.z1], [L12_IN.x1, L.mid[0], L.z1], 'locker_12_door', 'wood');
+    col([L12_IN.x0, L.bottom, L12_IN.z1], [SLIT.x0, SLIT.y1, L.z1], 'locker_12_door', 'wood');
+    col([SLIT.x1, L.bottom, L12_IN.z1], [L12_IN.x1, SLIT.y1, L.z1], 'locker_12_door', 'wood');
+    // The carcass: the top, the back, the sides, the shelves between tiers, every door (locker 12's drawn round its box).
+    const lk = (min: V3, max: V3): void => tbox(min, max, lockerMat, 'locker_part', null);
+    lk([L.x0, L.top - L.board, L.z0], [LOCKERS_X1, L.top, L.z1]);
+    lk([L.x0, 0, L.z0], [LOCKERS_X1, L.top - L.board, L.z0 + L.back]);
+    lk([L.x0, 0, L.z1 - 0.06], [LOCKERS_X1, L.bottom, L.z1]);
+    for (let c = 0; c <= L.cols; c++) {
+      const x = L.x0 + c * L.w;
+      lk([x - (c === 0 ? 0 : L.side), 0, L.z0], [x + (c === L.cols ? 0 : L.side), L.top - L.board, L.z1]);
+    }
+    lk([L.x0, L.mid[0], L.z0], [LOCKERS_X1, L.mid[1], L.z1]);
+    // The doors (wood, a shade darker), their brass number plates, small vent slots at the top, the locks and key boards.
+    for (let c = 0; c < L.cols; c++) {
+      for (const top of [true, false]) {
+        const n = 2 * c + (top ? 1 : 2);
+        const x0 = L.x0 + c * L.w + L.side;
+        const x1 = L.x0 + (c + 1) * L.w - L.side;
+        const y0 = top ? L.mid[1] : L.bottom;
+        const y1 = top ? L.top - L.board : L.mid[0];
+        const zf = L.z1;
+        const tone = 0x8a6440 + (((c * 3 + (top ? 1 : 0)) % 3) * 0x050302);
+        const door = (min: V3, max: V3): void => tbox(min, max, doorMat, 'locker_door', null);
+        if (n === 12) {
+          // Locker 12: the door round its broken slit (the louvres gone, two stubs left).
+          door([x0, SLIT.y1, zf - L.door], [x1, y1, zf]);
+          door([x0, y0, zf - L.door], [SLIT.x0, SLIT.y1, zf]);
+          door([SLIT.x1, y0, zf - L.door], [x1, SLIT.y1, zf]);
+          pbox('f', 'wood', 0x3a2a1c, [SLIT.x0 - 0.004, SLIT.y1, zf - 0.002], [SLIT.x1 + 0.004, SLIT.y1 + 0.006, zf + 0.002]);
+          pbox('f', 'wood', tone, [SLIT.x0 + 0.004, SLIT.y1 - 0.025, zf - 0.012], [SLIT.x0 + 0.03, SLIT.y1 - 0.016, zf - 0.004], [0.6, 0, 0]);
+          pbox('f', 'wood', tone, [SLIT.x1 - 0.034, SLIT.y1 - 0.028, zf - 0.012], [SLIT.x1 - 0.006, SLIT.y1 - 0.019, zf - 0.004], [0.7, 0, 0.2]);
+        } else {
+          door([x0, y0, zf - L.door], [x1, y1, zf]);
+          // Bottom vent slots (three louvres) on every door.
+          for (let k = 0; k < 3; k++) pbox('f', 'paint', 0x1e1610, [x0 + 0.1, y0 + 0.03 + k * 0.025, zf], [x1 - 0.1, y0 + 0.04 + k * 0.025, zf + 0.002]);
+        }
+        // The number plate (brass, near the top of the door), the lock, its key board (missing on 12 and a few others).
+        pbox('f', 'enamel', C.brass, [(x0 + x1) / 2 - 0.035, y1 - 0.09, zf], [(x0 + x1) / 2 + 0.035, y1 - 0.045, zf + 0.004]);
+        pbox('f', 'enamel', 0x5a4a2a, [x1 - 0.06, (y0 + y1) / 2 - 0.02, zf], [x1 - 0.035, (y0 + y1) / 2 + 0.02, zf + 0.008]);
+        if (n !== 12 && n % 5 !== 3) pbox('f', 'wood', 0xc09868, [x1 - 0.062, (y0 + y1) / 2 - 0.1, zf + 0.008], [x1 - 0.033, (y0 + y1) / 2 - 0.02, zf + 0.014]);
+      }
+    }
+    // Inside locker 12: pale old wood, Mori's coat on a hook at the back (its hem on the floor), his notebook on the floor
+    // with the delicate page half out of it toward the door.
+    const In = L12_IN;
+    pbox('f', 'wood', 0xb89870, [In.x0, In.y0, In.z0], [In.x1, In.y0 + 0.003, In.z1]);
+    pbox('f', 'wood', 0xa88a64, [In.x0, In.y0, In.z0], [In.x1, In.y1, In.z0 + 0.004]);
+    pbox('f', 'enamel', 0x6a6a6a, [L12_X - 0.01, In.y1 - 0.05, In.z0], [L12_X + 0.01, In.y1 - 0.03, In.z0 + 0.05]);
+    // Mori's coat: a worn brown tweed overcoat on a wire hanger, its hem and one sleeve slumped on the floor.
+    const coat = 0x4a3a2c;
+    pcyl('f', 'enamel', 0x8a8a8a, [L12_X - 0.13, In.y1 - 0.1, In.z0 + 0.06], [L12_X + 0.13, In.y1 - 0.1, In.z0 + 0.06], 0.003, 4);
+    pbox('f', 'cloth', coat, [In.x0 + 0.02, 0.3, In.z0 + 0.01], [In.x1 - 0.02, In.y1 - 0.1, In.z0 + 0.11]);
+    pbox('f', 'cloth', 0x3a2e22, [L12_X - 0.008, 0.32, In.z0 + 0.11], [L12_X + 0.008, In.y1 - 0.12, In.z0 + 0.114]);
+    for (const sx of [-1, 1]) pcyl('f', 'cloth', 0x433428, [L12_X + sx * 0.14, In.y1 - 0.12, In.z0 + 0.07], [L12_X + sx * 0.12, 0.2, In.z0 + 0.1], 0.03, 8);
+    pbox('f', 'cloth', 0x40322a, [In.x0 + 0.03, In.y0, In.z0 + 0.02], [In.x1 - 0.03, 0.32, In.z0 + 0.13], [0.1, 0, 0]);
+    psph('f', 'cloth', 0x433428, [L12_X + 0.08, In.y0 + 0.02, In.z0 + 0.15], 0.05, 8, [1.0, 0.45, 1.4]);
+    for (const y of [0.42, 0.55]) psph('f', 'enamel', 0x2a2018, [L12_X + 0.02, y, In.z0 + 0.112], 0.008, 6);
+    col([In.x0, In.y0, In.z0], [In.x1, In.y1 - 0.05, In.z0 + 0.12], 'mori_coat', 'cloth');
+    const N = NOTEBOOK;
+    pbox('f', 'cloth', 0x2a221c, [N.x - N.w / 2, In.y0 + 0.003, N.z - N.l / 2], [N.x + N.w / 2, In.y0 + N.t, N.z + N.l / 2], [0, 0.12, 0]);
+    pbox('f', 'paper', 0xe0d6bc, [N.x - N.w / 2 + 0.004, In.y0 + 0.004, N.z - N.l / 2 + 0.004], [N.x + N.w / 2 + 0.002, In.y0 + N.t - 0.002, N.z + N.l / 2 - 0.004], [0, 0.12, 0]);
+    pbox('f', 'cloth', 0x8a2a20, [N.x - 0.002, In.y0 + N.t, N.z - N.l / 2], [N.x + 0.002, In.y0 + N.t + 0.002, N.z + N.l / 2 + 0.02], [0, 0.12, 0]);
+    // Locker 12's key board is not in its lock: Mori wears the key on his wrist (the small detail: the empty lock).
+    pbox('f', 'paint', 0x0e0a08, [LOCKER_12.x1 - 0.058, (L.bottom + L.mid[0]) / 2 - 0.006, L.z1 + 0.008], [LOCKER_12.x1 - 0.037, (L.bottom + L.mid[0]) / 2 + 0.006, L.z1 + 0.009]);
+    // Things on the locker tops off the walk line: a dusty cardboard box, a spare basket, a folded towel.
+    pbox('f', 'paint', 0x8a6a48, [5.0, L.top, 0.03], [5.36, L.top + 0.22, 0.12]);
+    pbox('f', 'cloth', 0xd8d0c0, [7.3, L.top, 0.38], [7.62, L.top + 0.05, 0.48]);
+    // A dust line along the top's back edge.
+    pbox('f', 'dust', 0x6a6a64, [L.x0, L.top + 0.001, 0.0], [LOCKERS_X1, L.top + 0.002, 0.08]);
+  }
+  // The towel rail on the unit's west end and the bath towel hung over it to the floor (route A's climb).
+  {
+    const T = TOWEL;
+    pcyl('f', 'wood', 0x6a4a30, [T.x - 0.03, T.railY, T.z0 - 0.02], [T.x - 0.03, T.railY, T.z1 + 0.02], 0.012, 8);
+    for (const z of [T.z0 - 0.02, T.z1 + 0.02]) pbox('f', 'wood', 0x5a3e28, [T.x - 0.04, T.railY - 0.015, z - 0.01], [T.x, T.railY + 0.015, z + 0.01]);
+    tbox([T.x - T.t, T.hem, T.z0], [T.x, L.top - 0.01, T.z1], towelMat, 'towel', null);
+    tbox([T.x - T.t - 0.03, T.railY - 0.04, T.z0], [T.x - T.t - 0.018, T.railY + 0.015, T.z1], towelMat, 'towel_fold', null);
+    for (const y of [T.hem + 0.06, T.hem + 0.1]) pbox('f', 'cloth', 0x2a5a8a, [T.x - T.t - 0.002, y, T.z0], [T.x - T.t, y + 0.022, T.z1]);
+  }
+  {
+    // The bench: two slatted boards on stout legs.
+    const B = BENCH;
+    for (let k = 0; k < 3; k++) pbox('f', 'wood', 0xe8c090, [B.x0, B.seat - 0.03, B.z0 + 0.01 + k * 0.13], [B.x1, B.seat, B.z0 + 0.13 + k * 0.13]);
+    for (const x of [B.x0 + 0.08, B.x1 - 0.16]) pbox('f', 'wood', 0xc89a68, [x, 0, B.z0 + 0.04], [x + 0.08, B.seat - 0.03, B.z1 - 0.04]);
+    col([B.x0, B.seat - 0.035, B.z0], [B.x1, B.seat, B.z1], 'bench_seat', 'wood');
+    for (const x of [B.x0 + 0.08, B.x1 - 0.16]) col([x, 0, B.z0 + 0.04], [x + 0.08, B.seat - 0.035, B.z1 - 0.04], 'bench_leg', 'wood');
+    // The massage chair (vinyl over a big base, coin box on its arm), facing the room.
+    const M = MASSAGE;
+    pbox('f', 'plastic', 0x6a3a30, [M.x0, 0, M.z0], [M.x1, M.seat, M.z1 - 0.15]);
+    pbox('f', 'plastic', 0x5a3028, [M.x0 + 0.08, M.seat, M.z0 + 0.1], [M.x1 - 0.08, M.seat + 0.08, M.z1 - 0.15]);
+    pbox('f', 'plastic', 0x6a3a30, [M.x0, 0, M.z1 - 0.2], [M.x1, M.back, M.z1], [-0.12, 0, 0]);
+    for (const x of [M.x0, M.x1 - 0.1]) pbox('f', 'plastic', 0x3a2420, [x, M.seat, M.z0 + 0.05], [x + 0.1, M.seat + 0.22, M.z1 - 0.2]);
+    pbox('f', 'enamel', 0x8a8a84, [M.x1 - 0.09, M.seat + 0.22, M.z0 + 0.1], [M.x1 - 0.01, M.seat + 0.28, M.z0 + 0.2]);
+    col([M.x0, 0, M.z0], [M.x1, M.seat + 0.08, M.z1], 'massage_chair', 'cloth');
+    col([M.x0, M.seat, M.z1 - 0.22], [M.x1, M.back, M.z1], 'massage_chair_back', 'cloth');
+    // The bandai: the attendant's high desk by the noren, a coin tray, a hand bell, a little fan.
+    const Bd = BANDAI;
+    tbox([Bd.x0, 0, Bd.z0], [Bd.x1, Bd.h, Bd.z1], lockerMat, 'bandai', 'wood', { cast: true });
+    pbox('f', 'wood', C.darkWood, [Bd.x0 - 0.02, Bd.h, Bd.z0 - 0.02], [Bd.x1 + 0.02, Bd.h + 0.03, Bd.z1 + 0.02]);
+    pbox('f', 'plastic', 0x2a5a4a, [Bd.x0 + 0.2, Bd.h + 0.03, Bd.z0 + 0.15], [Bd.x0 + 0.4, Bd.h + 0.05, Bd.z0 + 0.3]);
+    psph('f', 'enamel', C.brass, [Bd.x0 + 0.6, Bd.h + 0.08, Bd.z0 + 0.25], 0.04, 10, [1, 0.8, 1]);
+    pcyl('f', 'enamel', 0x3a4a5a, [Bd.x0 + 0.55, Bd.h + 0.03, Bd.z1 - 0.2], [Bd.x0 + 0.55, Bd.h + 0.3, Bd.z1 - 0.2], 0.015, 6);
+    pcyl('f', 'plastic', 0x6a8aa0, [Bd.x0 + 0.53, Bd.h + 0.36, Bd.z1 - 0.2], [Bd.x0 + 0.57, Bd.h + 0.36, Bd.z1 - 0.2], 0.12, 16);
+    // The basket shelf on the east wall: three boards, rattan baskets with folded towels.
+    const S = BASKET_SHELF;
+    for (const y of S.boards) {
+      pbox('f', 'wood', 0x8a6a48, [S.x0, y, S.z0], [S.x1, y + 0.025, S.z1]);
+      col([S.x0, y, S.z0], [S.x1, y + 0.025, S.z1], 'basket_shelf', 'wood');
+    }
+    for (const z of [S.z0, S.z1 - 0.03]) {
+      pbox('f', 'wood', 0x6a4a30, [S.x0, 0, z], [S.x1, S.top, z + 0.03]);
+      col([S.x0, 0, z], [S.x1, S.top, z + 0.03], 'basket_shelf', 'wood');
+    }
+    for (const [i, y] of S.boards.entries()) {
+      for (let z = S.z0 + 0.08; z + 0.36 < S.z1; z += 0.42) {
+        const by = y + 0.025;
+        pbox('f', 'wood', 0xb8945a, [S.x0 + 0.04, by, z], [S.x1 - 0.04, by + 0.18, z + 0.36]);
+        pbox('f', 'paint', 0x5a3e24, [S.x0 + 0.036, by + 0.17, z - 0.004], [S.x1 - 0.036, by + 0.185, z + 0.364]);
+        if ((i + Math.round(z * 3)) % 2 === 0) pbox('f', 'cloth', (i + Math.round(z * 7)) % 3 ? 0xe8e0d0 : 0x6a8ab0, [S.x0 + 0.08, by + 0.15, z + 0.06], [S.x1 - 0.08, by + 0.21, z + 0.3]);
+        col([S.x0 + 0.04, by, z], [S.x1 - 0.04, by + 0.18, z + 0.36], 'basket', 'cloth');
+      }
+    }
+    // A heap of used towels on the floor in front of it (a hide spot: soft, no collider).
+    for (const [x, z, r, t] of [[10.2, 0.95, 0.16, 0xe8e2d6], [10.32, 1.12, 0.12, 0xd8d0c2], [10.08, 1.1, 0.11, 0x8aa4c0], [10.25, 0.78, 0.1, 0xe0d8ca]] as const) psph('f', 'cloth', t, [x, 0.02, z], r, 10, [1.1, 0.45, 1]);
+    // The drinks cooler: a lit glass front with rows of milk bottles.
+    const Co = COOLER;
+    tbox([Co.x0 + 0.02, 0, Co.z0], [Co.x1, Co.h, Co.z1], plasterMat, 'cooler', 'metal', { cast: true });
+    pbox('f', 'enamel', 0xd8dcd8, [Co.x0, 0, Co.z0], [Co.x1, Co.h, Co.z0 + 0.04]);
+    pbox('f', 'enamel', 0xd8dcd8, [Co.x0, 0, Co.z1 - 0.04], [Co.x1, Co.h, Co.z1]);
+    pbox('f', 'enamel', 0xc8ccc8, [Co.x0, 0, Co.z0], [Co.x0 + 0.04, 0.3, Co.z1]);
+    pbox('f', 'enamel', 0xc8ccc8, [Co.x0, Co.h - 0.2, Co.z0], [Co.x0 + 0.04, Co.h, Co.z1]);
+    const glass = mesh(new THREE.PlaneGeometry(Co.z1 - Co.z0 - 0.08, Co.h - 0.5), coolerMat, [Co.x0 + 0.03, 0.3 + (Co.h - 0.5) / 2, (Co.z0 + Co.z1) / 2], { dynamic: true, rot: [0, -HALF_PI, 0] });
+    glass.name = 'sento_cooler_glass';
+    glass.userData['reflectCard'] = false;
+    for (const y of [0.42, 0.78, 1.12]) for (let z = Co.z0 + 0.1; z < Co.z1 - 0.08; z += 0.075) pb.lathe('glass', y > 1 ? 0xc89a60 : 0xf4f2ea, [[0.001, 0], [0.024, 0], [0.026, 0.1], [0.016, 0.13], [0.016, 0.15]], { at: [Co.x0 + 0.02, y, z] }, 8);
+    lamp(5.2, 2.5, CEIL.changing, 0.4, LIGHTS.changing, 'changing_w');
+    lamp(8.9, 2.5, CEIL.changing, 0.4, LIGHTS.changing, 'changing_e');
+  }
+
+  await ctx.slice?.();
+
+  // ---- The bath hall: the duckboard, the wash stations, the island, the bath, the mural, the drain channel.
+  {
+    const D = DUCKBOARD;
+    for (let x = D.x0 + 0.02; x + 0.06 < D.x1; x += 0.09) pbox('f', 'wood', C.hinoki, [x, 0.005, D.z0 + 0.02], [x + 0.065, D.top, D.z1 - 0.02]);
+    for (const z of [D.z0 + 0.06, D.z1 - 0.1]) pbox('f', 'wood', 0xa88a60, [D.x0, 0, z], [D.x1, 0.006, z + 0.04]);
+    col([D.x0, 0, D.z0], [D.x1, D.top, D.z1], 'duckboard', 'wood');
+  }
+  /** One wash station on a wall at (x, z) facing `nx, nz`: taps, a mirror, a shower on its hook; a soap bar and a bottle on its shelf `shelf` m out. */
+  const station = (x: number, z: number, nx: number, nz: number, shelf: number): void => {
+    const shelfFace = 0;
+    const tx = nx === 0 ? 1 : 0;
+    const tz = nz === 0 ? 1 : 0;
+    const at = (u: number, y: number, out: number): V3 => [x + tx * u + nx * out, y, z + tz * u + nz * out];
+    const fx = (a: V3, b: V3): [V3, V3] => [[Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2])], [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])]];
+    // Mirror (a silvered glass pane in a steel frame), taps (red, blue), the shower on its hook with its hose.
+    const [m0, m1] = fx(at(-0.18, 0.95, shelfFace + 0.002), at(0.18, 1.42, shelfFace + 0.008));
+    pbox('f', 'steel', 0x9aa0a6, m0, m1);
+    const [g0, g1] = fx(at(-0.16, 0.97, shelfFace + 0.008), at(0.16, 1.4, shelfFace + 0.01));
+    pbox('f', 'glass', 0x8aa0aa, g0, g1);
+    for (const [u, c] of [[-0.08, 0xc82a20], [0.08, 0x2a5ac8]] as const) {
+      pcyl('f', 'steel', 0xb0b4b8, at(u, 0.66, shelfFace), at(u, 0.66, shelfFace + 0.07), 0.012, 8);
+      psph('f', 'plastic', c, at(u, 0.7, shelfFace + 0.07), 0.022, 8);
+    }
+    pcyl('f', 'steel', 0xb0b4b8, at(0, 0.62, shelfFace + 0.05), at(0, 0.56, shelfFace + 0.09), 0.01, 6);
+    pcyl('f', 'steel', 0xc0c4c8, at(0.13, 1.5, shelfFace), at(0.13, 1.62, shelfFace + 0.05), 0.016, 8);
+    pcyl('f', 'rubber', 0x2a2e32, at(0.13, 1.5, shelfFace + 0.02), at(0.1, 0.62, shelfFace + 0.05), 0.006, 5);
+    // On the shelf: a soap bar and a shampoo bottle.
+    const s = at(-0.12, 0.5, shelf * 0.6);
+    pbox('f', 'plastic', 0xf0e8c8, [s[0] - 0.03, 0.5, s[2] - 0.03], [s[0] + 0.03, 0.52, s[2] + 0.03]);
+    const b = at(0.2, 0.5, shelf * 0.45);
+    pb.lathe('plastic', (Math.round(x * 3 + z * 7) % 3) ? 0x3a8a6a : 0xe8e0d0, [[0.001, 0], [0.025, 0], [0.026, 0.12], [0.012, 0.15], [0.01, 0.17]], { at: [b[0], 0.5, b[2]] }, 10);
+  };
+  {
+    const S = WALL_STATIONS;
+    // The tiled shelf along the west wall (a step at 0.5 m).
+    tbox([S.x0, 0, HALL.z0 + 0.3], [S.x1, S.shelf, HALL.z1], wallTileMat, 'wall_shelf', 'tile', { wet: true });
+    for (const z of S.zs) station(0, z, 1, 0, S.x1 - S.x0);
+    // The island: back to back stations on its two long faces, a tiled shelf each side.
+    const I = ISLAND;
+    tbox([I.x0, 0, I.z0], [I.x1, I.h, I.z1], wallTileMat, 'island', 'tile', { cast: true, wet: true });
+    tbox([I.x0, 0, I.z0 - I.out], [I.x1, I.shelf, I.z0], wallTileMat, 'island_shelf_s', 'tile', { wet: true });
+    tbox([I.x0, 0, I.z1], [I.x1, I.shelf, I.z1 + I.out], wallTileMat, 'island_shelf_n', 'tile', { wet: true });
+    pbox('f', 'paint', 0xd8dcd8, [I.x0 - 0.01, I.h, I.z0 - 0.01], [I.x1 + 0.01, I.h + 0.03, I.z1 + 0.01]);
+    for (const x of I.xs) {
+      station(x, I.z0, 0, -1, I.out);
+      station(x, I.z1, 0, 1, I.out);
+    }
+  }
+  {
+    // The bath: its rims (tile, wet), the floor inside, the submerged seat step, the divider, the water, a brass spout.
+    const B = BATH;
+    const In = BATH_IN;
+    const rim = (min: V3, max: V3, tag: string): void => tbox(min, max, wallTileMat, tag, 'tile', { wet: true });
+    rim([B.x0, -0.45, B.z0], [B.x1, B.top, In.z0], 'bath_rim_s');
+    rim([B.x0, -0.45, In.z0], [In.x0, B.top, B.z1], 'bath_rim_w');
+    rim([In.x1, -0.45, In.z0], [B.x1, B.top, B.z1], 'bath_rim_e');
+    rim([B.divider.x0, -0.45, In.z0], [B.divider.x1, B.top, B.z1], 'bath_divider');
+    // White coping on the rims' tops (the small detail: the rounded edge tiles).
+    for (const [x0, z0, x1, z1] of [[B.x0, B.z0, B.x1, In.z0], [B.x0, In.z0, In.x0, B.z1], [In.x1, In.z0, B.x1, B.z1], [B.divider.x0, In.z0, B.divider.x1, B.z1]] as const) pbox('f', 'plastic', 0x9aa4a6, [x0 - 0.005, B.top - 0.01, z0 - 0.005], [x1 + 0.005, B.top + 0.002, z1 + 0.005]);
+    tbox([In.x0, B.floor - 0.2, In.z0], [In.x1, B.floor, In.z1], floorTileMat, 'bath_floor', 'tile', { wet: true });
+    for (const [x0, x1] of [[In.x0, B.divider.x0], [B.divider.x1, In.x1]] as const) tbox([x0, B.floor, In.z0], [x1, B.step.top, B.step.z1], wallTileMat, 'bath_step', 'tile', { wet: true });
+    // The water (opaque at rat height; written depth so the bather's legs stay under it).
+    const wm = mesh(tiledPlane(In.x1 - In.x0, In.z1 - In.z0, 1), waterMat, [(In.x0 + In.x1) / 2, B.water, (In.z0 + In.z1) / 2], { dynamic: true, rot: [-HALF_PI, 0, 0] });
+    wm.name = 'sento_bath_water';
+    // A brass spout on the wall over the west bath, its stream falling into the water.
+    pcyl('bath', 'enamel', C.brass, [3.0, 0.78, In.z1], [3.0, 0.76, In.z1 - 0.16], 0.03, 10);
+    pcyl('bath', 'glass', 0xd8e8ee, [3.0, B.water, In.z1 - 0.17], [3.0, 0.74, In.z1 - 0.17], 0.008, 6);
+    // A thermometer on the divider (the small detail).
+    pbox('f', 'plastic', 0xe8e4dc, [B.divider.x0 + 0.04, B.top + 0.002, 10.8], [B.divider.x1 - 0.04, B.top + 0.012, 11.0]);
+    lamp(5.4, 10.9, CEIL.bath, 1.0, LIGHTS.bath, 'bath');
+  }
+  {
+    // The Fuji mural over the bath (tile art, 2 m a repeat), a border of plain blue tiles.
+    const M = MURAL;
+    const mm = mesh(tiledPlane(M.x1 - M.x0, M.y1 - M.y0, tileForMaterial(muralMat)), muralMat, [(M.x0 + M.x1) / 2, (M.y0 + M.y1) / 2, M.z - 0.004], { rot: [0, Math.PI, 0] });
+    mm.name = 'sento_fuji_mural';
+    for (const y of [M.y0 - 0.06, M.y1]) pbox('f', 'plastic', 0x2a4a7a, [M.x0, y, M.z - 0.012], [M.x1, y + 0.06, M.z]);
+    for (const x of [M.x0 - 0.06, M.x1]) pbox('f', 'plastic', 0x2a4a7a, [x, M.y0 - 0.06, M.z - 0.012], [x + 0.06, M.y1 + 0.06, M.z]);
+  }
+  {
+    // The drain channel: its tiled floor at 25 degrees (the slide's collider is its top), a film of water on it, the grate.
+    const a = new THREE.Vector3(CHANNEL.x0, 0, CHANNEL.z);
+    const dir = new THREE.Vector3(Math.cos(CHANNEL_ANGLE), -Math.sin(CHANNEL_ANGLE), 0);
+    const nrm = new THREE.Vector3(Math.sin(CHANNEL_ANGLE), Math.cos(CHANNEL_ANGLE), 0);
+    const mid = a.clone().addScaledVector(dir, CHANNEL_LEN / 2);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -CHANNEL_ANGLE);
+    const th = 0.08;
+    const pc = mid.clone().addScaledVector(nrm, -th / 2);
+    colliders.push({ shape: 'box', pos: [pc.x, pc.y, pc.z], half: [CHANNEL_LEN / 2 + 0.02, th / 2, CHANNEL.inner / 2 + 0.02], rot: [q.x, q.y, q.z, q.w], tag: 'drain_slide', surface: 'tile' });
+    mesh(tiledBox(CHANNEL_LEN + 0.04, th, CHANNEL.inner + 0.04, 1), floorTileMat, [pc.x, pc.y, pc.z], { quat: q });
+    const film = new THREE.PlaneGeometry(CHANNEL_LEN, 0.08);
+    const fm = mesh(film, waterMat, [mid.x + nrm.x * 0.002, mid.y + nrm.y * 0.002, CHANNEL.z], { dynamic: true, quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-HALF_PI, 0, -CHANNEL_ANGLE, 'ZYX')) });
+    fm.name = 'sento_channel_water';
+    // Side walls of the chute where it runs out into the sump (west of its foot), and the wedge under it.
+    const xs = W_EAST.x1;
+    const ys = -(xs - CHANNEL.x0) * Math.tan(CHANNEL_ANGLE);
+    for (const z of [CH_Z0 - 0.04, CH_Z1]) {
+      const wallTop = 0.12;
+      colliders.push({ shape: 'convex', points: [xs, ys, z, xs, ys + wallTop, z, CHANNEL_X1, -CHANNEL.drop, z, CHANNEL_X1, -CHANNEL.drop + wallTop, z, xs, ys, z + 0.04, xs, ys + wallTop, z + 0.04, CHANNEL_X1, -CHANNEL.drop, z + 0.04, CHANNEL_X1, -CHANNEL.drop + wallTop, z + 0.04], tag: 'chute_wall', surface: 'concrete' });
+    }
+    colliders.push({ shape: 'convex', points: [xs, ys - 0.08, CH_Z0 - 0.04, xs, PIT.floor, CH_Z0 - 0.04, CHANNEL_X1, PIT.floor, CH_Z0 - 0.04, xs, ys - 0.08, CH_Z1 + 0.04, xs, PIT.floor, CH_Z1 + 0.04, CHANNEL_X1, PIT.floor, CH_Z1 + 0.04], tag: 'chute_wedge', surface: 'concrete' });
+    // Draw the chute's walls and wedge (concrete) as one shape each side.
+    const chute = new THREE.BufferGeometry();
+    const len = CHANNEL_X1 - xs;
+    const prism = (z0: number, z1: number, top: (x: number) => number, bottom: (x: number) => number): number[] => {
+      const p: number[] = [];
+      const A0: V3 = [xs, bottom(xs), z0];
+      const A1: V3 = [xs, top(xs), z0];
+      const B0: V3 = [CHANNEL_X1, bottom(CHANNEL_X1), z0];
+      const B1: V3 = [CHANNEL_X1, top(CHANNEL_X1), z0];
+      const zz = (v: V3): V3 => [v[0], v[1], z1];
+      const quad = (a: V3, b: V3, c: V3, d: V3): void => {
+        p.push(...a, ...b, ...c, ...a, ...c, ...d);
+      };
+      quad(A0, B0, B1, A1);
+      quad(zz(A0), zz(A1), zz(B1), zz(B0));
+      quad(A1, B1, zz(B1), zz(A1));
+      quad(A0, A1, zz(A1), zz(A0));
+      return p;
+    };
+    void len;
+    const slope = (x: number): number => -(x - CHANNEL.x0) * Math.tan(CHANNEL_ANGLE);
+    const pts = [
+      ...prism(CH_Z0 - 0.04, CH_Z0, (x) => slope(x) + 0.12, () => PIT.floor),
+      ...prism(CH_Z1, CH_Z1 + 0.04, (x) => slope(x) + 0.12, () => PIT.floor),
+      ...prism(CH_Z0, CH_Z1, (x) => slope(x) - 0.08, () => PIT.floor),
+    ];
+    chute.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    chute.computeVertexNormals();
+    chute.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pts.length / 3) * 2).map((_, i) => (i % 2 ? pts[Math.floor(i / 2) * 3 + 1] ?? 0 : pts[Math.floor(i / 2) * 3] ?? 0)), 2));
+    const chuteMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0x948e84, wet: false });
+    chuteMat.side = THREE.DoubleSide;
+    const cm = mesh(chute, chuteMat);
+    cm.name = 'sento_chute';
+    // The grate over the channel's last stretch before the wall (iron bars across it; the rat slides under).
+    const G = GRATE;
+    col([G.x0, -0.025, CH_Z0 - 0.02], [G.x1, 0, CH_Z1 + 0.02], 'drain_grate', 'metal');
+    for (let x = G.x0 + 0.02; x < G.x1; x += 0.045) pbox('f', 'enamel', 0x2a2c2e, [x, -0.025, CH_Z0 - 0.02], [x + 0.012, 0, CH_Z1 + 0.02]);
+    for (const z of [CH_Z0 - 0.02, CH_Z1 + 0.01]) pbox('f', 'enamel', 0x2a2c2e, [G.x0, -0.025, z], [G.x1, 0, z + 0.012]);
+    // The channel's inner walls: old grey render, darker toward its bottom (2 mm inside the slot, over the slabs' tile faces).
+    const chWallMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0x8a9294, wet: false });
+    for (const z of [CH_Z0 + 0.001, CH_Z1 - 0.003]) tbox([CHANNEL.x0, -1.2, z], [W_EAST.x0, -0.004, z + 0.002], chWallMat, 'channel_wall', null);
+    // The channel's edge tiles (a darker line) along the hall floor.
+    for (const z of [CH_Z0 - 0.03, CH_Z1]) pbox('f', 'plastic', 0x4a6a80, [CHANNEL.x0, 0, z], [W_EAST.x0, 0.002, z + 0.03]);
+  }
+  lamp(2.8, 8.4, CEIL.bath, 1.2, LIGHTS.hall, 'hall_w');
+  lamp(8.2, 7.6, CEIL.bath, 1.2, LIGHTS.hall, 'hall_e');
+
+  await ctx.slice?.();
+
+  // ---- The boiler room: the boiler, its flue, the firewood stair, the pipe in from the wall, the sump's outflow, a tank.
+  {
+    const B = BOILER;
+    tbox([B.x0, 0, B.z0], [B.x1, B.top, B.z1], boilerMat, 'boiler', 'metal', { cast: true });
+    // Rivet rows along its top edge and corners (the small detail).
+    for (let x = B.x0 + 0.06; x < B.x1; x += 0.12) for (const z of [B.z1]) psph('f', 'enamel', 0x2a2a2a, [x, B.top - 0.04, z + 0.004], 0.008, 6);
+    for (let y = 0.1; y < B.top; y += 0.15) psph('f', 'enamel', 0x2a2a2a, [B.x0 - 0.004, y, B.z1 - 0.04], 0.008, 6);
+    // The firebox door on its west face (an iron door ajar, the fire glowing through the gap and its air slots).
+    pbox('f', 'enamel', 0x1e1e20, [B.x0 - 0.04, B.fire.y0 - 0.04, B.fire.z0 - 0.04], [B.x0, B.fire.y1 + 0.04, B.fire.z1 + 0.04]);
+    const glow = mesh(new THREE.PlaneGeometry(B.fire.z1 - B.fire.z0, B.fire.y1 - B.fire.y0), fireMat, [B.x0 - 0.042, (B.fire.y0 + B.fire.y1) / 2, (B.fire.z0 + B.fire.z1) / 2], { dynamic: true, rot: [0, -HALF_PI, 0] });
+    glow.name = 'sento_firebox';
+    glow.userData['reflectCard'] = false;
+    pbox('f', 'enamel', 0x2a2a2c, [B.x0 - 0.2, B.fire.y0, B.fire.z0 - 0.02], [B.x0 - 0.17, B.fire.y1, B.fire.z0 + 0.22], [0, 0.9, 0]);
+    // A pressure gauge on its north face, a valve wheel.
+    pcyl('f', 'enamel', 0x2a2a2a, [12.7, 1.3, B.z1], [12.7, 1.3, B.z1 + 0.05], 0.07, 16);
+    pcyl('f', 'plastic', 0xf0ece0, [12.7, 1.3, B.z1 + 0.05], [12.7, 1.3, B.z1 + 0.055], 0.06, 16);
+    pbox('f', 'paint', 0x8a1a10, [12.69, 1.29, B.z1 + 0.056], [12.74, 1.3, B.z1 + 0.06], [0, 0, 0.5]);
+    pb.torus('enamel', 0x8a1a10, 0.06, 0.008, { at: [13.3, 1.0, B.z1 + 0.08] }, 5, 16);
+    // The flue up to the ceiling (riveted bands).
+    const F = B.flue;
+    pcyl('f', 'enamel', 0x2a2826, [F.x, B.top, F.z], [F.x, CEIL.boiler, F.z], F.r, 16);
+    for (let y = B.top + 0.3; y < CEIL.boiler; y += 0.4) pcyl('f', 'enamel', 0x1e1c1a, [F.x, y, F.z], [F.x, y + 0.03, F.z], F.r + 0.008, 16);
+    cylCol([F.x, B.top, F.z], [F.x, CEIL.boiler, F.z], F.r, 'flue', 'metal');
+    lamp(12.6, 5.6, CEIL.boiler, 0.5, LIGHTS.boiler, 'boiler');
+    // A caged bulb on the wall over the sump (its steps and the outflow).
+    pbox('f', 'enamel', 0x3a3a3a, [13.15, 2.05, ROOM.z1 - 0.12], [13.35, 2.1, ROOM.z1]);
+    const cage = mesh(new THREE.SphereGeometry(0.06, 12, 8), globeMat, [13.25, 1.98, ROOM.z1 - 0.1], { dynamic: true });
+    cage.name = 'sento_globe_sump';
+    cage.userData['reflectCard'] = false;
+    for (let k = 0; k < 4; k++) pbox('f', 'enamel', 0x2a2a2a, [13.25 - 0.003, 1.92, ROOM.z1 - 0.1 - 0.065 + k * 0.04], [13.25 + 0.003, 2.05, ROOM.z1 - 0.1 - 0.06 + k * 0.04]);
+    point([13.0, 1.6, ROOM.z1 - 0.45], LIGHTS.sump, 'sento_light_sump');
+    point([B.x0 - 0.35, 0.45, (B.fire.z0 + B.fire.z1) / 2], LIGHTS.fire, 'sento_fire_light');
+  }
+  {
+    // The firewood: blocks of split scrap lumber stacked as a stair, log ends on their north faces.
+    const Wd = WOOD_STACK;
+    for (let k = 0; k < Wd.tops.length; k++) {
+      const [z0, z1] = woodZ(k);
+      const top = Wd.tops[k] as number;
+      tbox([Wd.x0, 0, z0], [Wd.x1, top, z1], lockerMat, 'firewood', 'wood', { cast: true });
+      for (let y = 0.06; y < top - 0.04; y += 0.09) {
+        for (let x = Wd.x0 + 0.05; x < Wd.x1 - 0.03; x += 0.1) {
+          const j = Math.sin(x * 31 + y * 17 + k) * 0.012;
+          pcyl('f', 'wood', (Math.round(x * 50 + y * 30) % 3) ? 0x9a7048 : 0x7a5434, [x + j, y, z1], [x + j, y, z1 + 0.012], 0.038, 7);
+        }
+      }
+    }
+    // A chopping block and a hatchet by the stack; a coal shovel against the wall.
+    pcyl('f', 'wood', 0x6a4a30, [14.0, 0, 3.0], [14.0, 0.4, 3.0], 0.18, 14);
+    col([13.82, 0, 2.82], [14.18, 0.4, 3.18], 'chopping_block', 'wood');
+    pbox('f', 'enamel', 0x5a5c60, [13.98, 0.4, 2.9], [14.02, 0.48, 3.02], [0, 0, -0.3]);
+    pcyl('f', 'wood', 0x8a6a48, [14.0, 0.44, 2.96], [14.25, 0.62, 2.96], 0.012, 6);
+    pcyl('f', 'wood', 0x7a5a38, [14.9, 0, 4.4], [14.98, 1.05, 4.4], 0.014, 6);
+    pbox('f', 'enamel', 0x3a3c40, [14.88, 0.0, 4.3], [14.96, 0.04, 4.5], [0, 0, 0.1]);
+  }
+  {
+    // The hot water pipe: up the south wall in the corner past the lockers, out along the wall at the lockers' top, through
+    // the east wall's hole, over the boiler's top (it lies on it) and down into it; brackets to the wall every metre.
+    const yc = PIPE_Y;
+    pcyl('f', 'pipe', 0x8a7a6a, [PIPE.riserX, 0, PIPE.riserZ], [PIPE.riserX, yc - 0.04, PIPE.riserZ], PIPE.r, 12);
+    pb.tube('pipe', 0x8a7a6a, [[PIPE.riserX, yc - 0.06, PIPE.riserZ], [PIPE.riserX, yc - 0.005, PIPE.riserZ + 0.03], [PIPE.riserX + 0.005, yc, PIPE.z - 0.05], [PIPE.x0 + 0.06, yc, PIPE.z]], PIPE.r, undefined, 12, 12);
+    pcyl('f', 'pipe', 0x8a7a6a, [PIPE.x0 + 0.06, yc, PIPE.z], [PIPE.x1, yc, PIPE.z], PIPE.r, 12);
+    pb.tube('pipe', 0x8a7a6a, [[PIPE.x1 - 0.01, yc, PIPE.z], [PIPE.x1 + 0.03, yc - 0.008, PIPE.z], [PIPE.x1 + 0.05, BOILER.top + 0.004, PIPE.z]], PIPE.r, undefined, 12, 8);
+    pcyl('f', 'enamel', 0x5a4a3a, [PIPE.x1 + 0.05, BOILER.top, PIPE.z], [PIPE.x1 + 0.05, BOILER.top + 0.012, PIPE.z], PIPE.r + 0.02, 12);
+    // Its joints (flanges) and brackets; a valve on the boiler room side.
+    for (let x = PIPE.x0 + 0.6; x < PIPE.x1 - 0.2; x += 1.0) {
+      pcyl('f', 'enamel', 0x5a4a3a, [x, yc, PIPE.z], [x + 0.03, yc, PIPE.z], PIPE.r + 0.008, 12);
+      if (x < W_EAST.x0 - 0.2 || x > W_EAST.x1 + 0.2) pbox('f', 'enamel', 0x3a3a3a, [x - 0.015, yc - PIPE.r - 0.012, 0], [x + 0.015, yc - PIPE.r, PIPE.z]);
+    }
+    // A valve on the riser (its wheel facing the room).
+    pcyl('f', 'enamel', 0x5a4a3a, [PIPE.riserX, 1.0, PIPE.riserZ], [PIPE.riserX, 1.0, PIPE.riserZ + 0.08], 0.008, 6);
+    pb.torus('enamel', 0x8a1a10, 0.045, 0.007, { at: [PIPE.riserX, 1.0, PIPE.riserZ + 0.085] }, 5, 14);
+    for (const line of SENTO_BALANCE) {
+      const pts = line.points as Vec3Tuple[];
+      for (let i = 0; i + 1 < pts.length; i++) cylCol(pts[i] as V3, pts[i + 1] as V3, line.radius, line.id, line.surface);
+    }
+    // Other pipes up the boiler room walls (draw only, out of the way).
+    pcyl('f', 'pipe', 0x7a6a5a, [14.95, 0, 6.5], [14.95, CEIL.boiler, 6.5], 0.045, 12);
+    pcyl('f', 'pipe', 0x7a6a5a, [14.95, 2.6, 6.5], [11.2, 2.6, 6.5], 0.045, 12);
+  }
+  {
+    // A hot water tank on legs (enamel green), a crate of scrap lumber, a mop bucket.
+    pcyl('f', 'enamel', 0x3a5a4a, [14.4, 0.3, 5.6], [14.4, 2.3, 5.6], 0.45, 20);
+    for (const [dx, dz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]] as const) pcyl('f', 'enamel', 0x2a2a2a, [14.4 + dx, 0, 5.6 + dz], [14.4 + dx, 0.32, 5.6 + dz], 0.025, 6);
+    cylCol([14.4, 0, 5.6], [14.4, 2.3, 5.6], 0.45, 'tank', 'metal');
+    // The sump's outflow pipe: a concrete ring in the pit's east wall, an iron grate over it, the dark pipe behind.
+    const O = OUTFLOW;
+    pcyl('pit', 'oily', 0x7a766e, [O.x - 0.03, O.y, O.z], [O.x + 0.02, O.y, O.z], O.r + 0.06, 20);
+    pcyl('pit', 'paint', 0x34342e, [O.x + 0.02, O.y, O.z], [O.x + 0.5, O.y - 0.05, O.z], O.r, 18);
+    for (let k = -3; k <= 3; k++) pbox('pit', 'enamel', 0x2a2422, [O.x - 0.04, O.y - O.r, O.z + k * 0.055 - 0.006], [O.x - 0.028, O.y + O.r, O.z + k * 0.055 + 0.006]);
+    pbox('pit', 'enamel', 0x2a2422, [O.x - 0.04, O.y - 0.006, O.z - O.r], [O.x - 0.028, O.y + 0.006, O.z + O.r]);
+    // A trickle of water across the sump floor from the chute to the outflow (the small detail).
+    pbox('pit', 'glass', 0x283436, [CHANNEL_X1, PIT.floor, O.z - 0.03], [O.x, PIT.floor + 0.0015, O.z + 0.03]);
+  }
+
+  // ---- Small things (the small detail rule): coins, a hair band, a bottle cap, a receipt on the changing room floor; stools
+  // and buckets at the wash stations; route B's stool and bucket stack by the bath.
+  const place: Placement[] = [];
+  for (const z of WALL_STATIONS.zs) place.push({ id: 'stool_bath', pos: [0.8, 0, z], yaw: HALF_PI });
+  for (const x of ISLAND.xs) {
+    place.push({ id: 'stool_bath', pos: [x, 0, ISLAND.z0 - ISLAND.out - 0.35], yaw: Math.sin(x * 3) * 0.2 });
+    place.push({ id: 'stool_bath', pos: [x, 0, ISLAND.z1 + ISLAND.out + 0.35], yaw: Math.PI + Math.sin(x * 5) * 0.2 });
+  }
+  place.push({ id: 'stool_bath', pos: [ROUTE_B_STOOL.x, 0, ROUTE_B_STOOL.z], yaw: 0 });
+  place.push({ id: 'bucket', pos: [14.6, 0, 9.0], yaw: 0.5 });
+  place.push({ id: 'crate_wood', pos: [14.4, 0, 7.6], yaw: 0.2 });
+  const smalls: Placement[] = [];
+  const sm = (id: string, x: number, y: number, z: number, yaw: number, tint?: number): void => {
+    smalls.push({ id, pos: [x, y, z], yaw, ...(tint !== undefined ? { tint } : {}) });
+  };
+  sm('coin', 6.55, 0, 0.78, 0.4);
+  sm('coin', 3.9, 0, 3.0, 1.1);
+  sm('coin', 10.3, 0, 3.6, 2.0);
+  sm('coin_stack', BANDAI.x0 + 0.3, BANDAI.h + 0.05, BANDAI.z0 + 0.22, 0.3);
+  sm('rubber_band', 5.4, 0, 2.2, 0.7, 0x2a2a2a);
+  sm('rubber_band', 8.2, 0, 0.95, 1.9, 0xc83a5a);
+  sm('bottle_cap', 10.2, 0, 4.0, 0.2, 0xe8e4dc);
+  sm('bottle_cap', 9.9, 0, 3.4, 1.4, 0xe8e4dc);
+  sm('paper_scrap', 4.6, 0, 1.6, 0.9);
+  sm('paper_scrap', 1.7, 0, 3.6, 2.2);
+  sm('cigarette_butt', 1.2, 0, 0.4, 1.0);
+  sm('coin', 12.9, 0, 3.8, 0.2);
+  sm('bottle_cap', 13.2, PIT.floor, 10.2, 0.6);
+  sm('pull_tab', 12.4, PIT.floor, 11.1, 1.2);
+  sm('coin', 2.6, 0, 6.3, 0.9);
+  // The bath hall: hair ties, shampoo caps, a coin dropped from a pocket, a cap by the drain.
+  sm('rubber_band', 8.0, 0, 8.3, 0.3, 0x3a5ac8);
+  sm('rubber_band', 6.4, BATH.top, 9.85, 1.2, 0x1a1a1a);
+  sm('rubber_band', 4.4, BATH.top, 9.8, 0.4, 0xc83a5a);
+  sm('bottle_cap', 9.0, 0, 9.1, 0.5, 0xe8e4dc);
+  sm('bottle_cap', 9.55, 0, 11.0, 2.2, 0x3a8a6a);
+  sm('rubber_band', 9.9, 0, 11.7, 0.9, 0xc83a5a);
+  sm('coin', 10.3, 0, 9.6, 1.7);
+  sm('bottle_cap', 4.1, 0, 8.4, 0.8, 0xe8e4dc);
+  const batch = new PropBatch(propKit, { origin: [-1, -1], cell: 40 });
+  batch.placeAll([...place, ...smalls]);
+  const batched = batch.build();
+  root.add(batched.group);
+  disposers.push(() => batched.dispose());
+  colliders.push(...batched.colliders);
+  // Wash buckets (yellow plastic): one on each island stool, upside down; route B's bucket stack (nested, upside down,
+  // a folded towel on top: its top is the towel).
+  {
+    const bucket = (x: number, y: number, z: number, up: boolean): void => {
+      const h = 0.17;
+      pcyl('f', 'plastic', C.yellow, [x, y, z], [x, y + h, z], up ? 0.11 : 0.13, 18, up ? 0.13 : 0.11);
+      pb.torus('plastic', 0xc8a030, up ? 0.13 : 0.11, 0.006, { at: [x, y + (up ? h : 0.004), z], rot: [HALF_PI, 0, 0] }, 5, 20);
+    };
+    for (const x of ISLAND.xs) bucket(x, 0.2, ISLAND.z0 - ISLAND.out - 0.35, false);
+    for (const z of [5.9, 7.7, 10.4]) bucket(0.22, WALL_STATIONS.shelf, z, false);
+    const K = BUCKET_STACK;
+    const step = (K.top - 0.04 - 0.17) / (K.n - 1);
+    for (let i = 0; i < K.n; i++) {
+      const y = i * step;
+      pcyl('f', 'plastic', i % 3 === 1 ? 0xc8a030 : C.yellow, [K.x, y, K.z], [K.x, y + 0.17, K.z], 0.11, 18, 0.13);
+      pb.torus('plastic', 0xb8901e, 0.13, 0.005, { at: [K.x, y + 0.004, K.z], rot: [HALF_PI, 0, 0] }, 5, 20);
+    }
+    pbox('f', 'cloth', 0xe8e0d0, [K.x - 0.1, K.top - 0.04, K.z - 0.1], [K.x + 0.1, K.top, K.z + 0.1]);
+    pbox('f', 'cloth', 0x6a8ab0, [K.x - 0.1, K.top - 0.025, K.z - 0.102], [K.x + 0.1, K.top - 0.015, K.z - 0.1]);
+    colliders.push({ shape: 'cylinder', pos: [K.x, (K.top - 0.04) / 2, K.z], halfHeight: (K.top - 0.04) / 2, radius: K.r, tag: 'bucket_stack', surface: 'tile' });
+    col([K.x - 0.1, K.top - 0.04, K.z - 0.1], [K.x + 0.1, K.top, K.z + 0.1], 'bucket_stack_towel', 'cloth');
+    // A second stack by the island's west end and a few loose buckets (draw: they stand where nobody walks).
+    for (let i = 0; i < 6; i++) pcyl('f', 'plastic', C.yellow, [ISLAND.x0 - 0.25, i * 0.03, ISLAND.z1 + 0.5], [ISLAND.x0 - 0.25, i * 0.03 + 0.17, ISLAND.z1 + 0.5], 0.11, 18, 0.13);
+    colliders.push({ shape: 'cylinder', pos: [ISLAND.x0 - 0.25, 0.17, ISLAND.z1 + 0.5], halfHeight: 0.17, radius: 0.13, tag: 'bucket_stack', surface: 'tile' });
+  }
+  // Decals: wet bare footprints and soap suds on the tiles, steam drips down the tile walls, drips under the boiler's pipe.
+  const decals = new DecalBatch(40, [-1, -1]);
+  const dg = (id: string, x: number, y: number, z: number, yaw: number, scale: number): DecalPlacement => ({ id, pos: [x, y + 0.002, z], yaw, scale, orient: 'ground' });
+  const dw = (id: string, x: number, y: number, z: number, yaw: number, scale: number): DecalPlacement => ({ id, pos: [x, y, z], yaw, scale, orient: 'wall' });
+  decals.addAll([
+    dg('decal_wet_footprints_bare', 7.0, 0, 6.1, 0.1, 1),
+    dg('decal_wet_footprints_bare', 6.0, 0, 8.6, 1.5, 1),
+    dg('decal_wet_footprints_bare', 3.2, 0, 9.2, -1.4, 0.9),
+    dg('decal_soap_suds', 0.75, 0, 7.7, 0.6, 1),
+    dg('decal_soap_suds', 4.7, 0, 6.5, 2.0, 0.9),
+    dg('decal_wet_tile_sheen', 5.4, 0, 9.3, 0.0, 1.6),
+    dg('decal_wet_tile_sheen', 9.5, 0, 9.9, 1.0, 1.2),
+    dg('decal_wet_footprints_bare', 7.1, 0, 4.7, 0.0, 0.8),
+    dw('decal_steam_drips', 0.004, 1.2, 6.4, HALF_PI, 1),
+    dw('decal_steam_drips', 3.4, 1.3, HALL.z1 - 0.004, Math.PI, 1),
+    dw('decal_boiler_steam_drips', 12.0, 1.4, 0.004, 0, 1),
+  ]);
+  const decalsBuilt = decals.build();
+  root.add(decalsBuilt.group);
+  disposers.push(() => decalsBuilt.dispose());
+
+  // ---- The delicate page (slow gnaw, M26): it lies half out of Mori's notebook. Whole: it comes free and lies loose by
+  // the door; torn: two ragged halves.
+  const pageLooks = (() => {
+    const paper = kit.surface({ color: 0xe4dac0, roughness: 0.95, emissive: 0x2a2416, emissiveIntensity: 0.5 });
+    const ink = kit.surface({ color: 0x5a5048, roughness: 0.9 });
+    const sheet = (w: number, l: number, lines: number): THREE.Group => {
+      const g = new THREE.Group();
+      const s = new THREE.BoxGeometry(w, 0.0012, l);
+      geosOwn.push(s);
+      const m = new THREE.Mesh(s, paper);
+      m.castShadow = shadowsOn;
+      m.receiveShadow = true;
+      g.add(m);
+      for (let i = 0; i < lines; i++) {
+        const k = [0.7, 0.5, 0.64, 0.42, 0.6][i % 5] as number;
+        const ln = new THREE.BoxGeometry(w * k, 0.0004, 0.0016);
+        ln.translate(-w * (0.78 - k) * 0.5, 0.0008, -l / 2 + 0.012 + i * ((l - 0.024) / Math.max(1, lines - 1)));
+        geosOwn.push(ln);
+        g.add(new THREE.Mesh(ln, ink));
+      }
+      return g;
+    };
+    const y = L12_IN.y0 + 0.004;
+    const whole = sheet(0.075, 0.1, 6);
+    whole.position.set(PAGE.pos[0] + 0.004, y, PAGE.pos[2] - 0.04);
+    whole.rotation.y = 0.12;
+    const free = sheet(0.075, 0.1, 6);
+    free.position.set(PAGE.pos[0] - 0.02, y, PAGE.pos[2] + 0.06);
+    free.rotation.y = 0.5;
+    free.visible = false;
+    const torn = new THREE.Group();
+    const a = sheet(0.045, 0.08, 4);
+    a.position.set(PAGE.pos[0] - 0.03, y, PAGE.pos[2] + 0.05);
+    a.rotation.y = 0.8;
+    const b = sheet(0.04, 0.06, 3);
+    b.position.set(PAGE.pos[0] + 0.01, y, PAGE.pos[2] - 0.05);
+    b.rotation.y = -0.2;
+    torn.add(a, b);
+    torn.visible = false;
+    root.add(whole, free, torn);
+    return { whole, free, torn };
+  })();
+  let pageState: 'whole' | 'free' | 'torn' = 'whole';
+  const gnawables: Gnawable[] = [
+    {
+      id: 'mori_page',
+      kind: 'paper',
+      delicate: true,
+      pos: [...PAGE.pos],
+      time: 4,
+      onDone: (o) => {
+        const torn = o?.torn === true;
+        pageLooks.whole.visible = false;
+        pageLooks.free.visible = !torn;
+        pageLooks.torn.visible = torn;
+        pageState = torn ? 'torn' : 'free';
+      },
+    },
+  ];
+
+  // ---- The human navmesh floor: the entrance, the changing room and the bath hall at y 0 (hidden; the solid colliders
+  // taller than a step are its obstacles; the boiler room is staff only and out of it).
+  const navFloor = new THREE.Mesh(tiledBox(W_EAST.x0 - 0.2, 0.3, ROOM.z1 - 0.2, 1), concreteMat);
+  geosOwn.push(navFloor.geometry);
+  navFloor.position.set(W_EAST.x0 / 2, -0.15, ROOM.z1 / 2);
+  navFloor.userData['nav'] = 'floor';
+  navFloor.visible = false;
+  root.add(navFloor);
+
+  // ---- Actors (P4-015): the attendant scrubbing the tile lanes, a bather dozing on the bench, one dozing in the bath (the
+  // water hides him from the chest down), Mori on a stool at a west wall station.
+  const actors: ActorSpawn[] = [
+    {
+      id: 'attendant',
+      archetype: 'attendant',
+      at: 'att_lockers',
+      route: [
+        { anchor: 'att_lockers', wait: 6, look: false, yaw: Math.PI, work: 'sweep' },
+        { anchor: 'att_door', wait: 1, look: false, yaw: 0 },
+        { anchor: 'att_hall', wait: 6, look: false, yaw: 0, work: 'sweep' },
+        { anchor: 'att_bath', wait: 6, look: false, yaw: 0, work: 'sweep' },
+      ],
+    },
+    { id: 'bather_bench', archetype: 'bather', at: 'seat_bench', sleep: { seat: BENCH.seat, footZ: 0.4 } },
+    { id: 'bather_bath', archetype: 'bather', at: 'seat_bath', sleep: { seat: BATH.step.top - BATH.floor, footZ: 0.45 } },
+    { id: 'mori', archetype: 'mori_bath', at: 'seat_mori', seat: { at: 'seat_mori', seat: 0.2, counter: WALL_STATIONS.shelf, footZ: 0.25 } },
+  ];
+
+  // ---- Merge: the hand built statics by material, the parts by surface (one draw per surface per builder).
+  const merged = mergeStaticMeshes(root, statics, 'sento_static');
+  geosOwn.push(...merged.geos);
+  const partGeos: THREE.BufferGeometry[] = [];
+  for (const [b, y, tag] of [[pb, 0, 'f'], [pbPit, PIT.floor, 'pit'], [pbBath, BATH.floor, 'bath']] as const) {
+    if (b.parts.length === 0) continue;
+    for (const [mat, geo] of b.build()) {
+      if (y !== 0) geo.translate(0, y, 0);
+      partGeos.push(geo);
+      const m = new THREE.Mesh(geo, propKit.material(mat));
+      m.castShadow = castsShadow(mat) && shadowsOn && mat !== 'glow';
+      m.receiveShadow = true;
+      m.name = `sento_${tag}_${mat}`;
+      root.add(m);
+    }
+  }
+
+  // ---- Anchors, camera poses.
+  const anchors: BuiltRegion['anchors'] = {};
+  for (const [name, a] of Object.entries(SENTO_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
+  const cameraPoses: Record<string, CameraPose> = {
+    overview: pose([0.6, 3.6, 0.6], [8.0, 0.3, 6.5]),
+    changing: pose([3.4, 1.2, 4.6], [7.0, 0.6, 0.5]),
+    lockers: pose([L12_X + 0.6, 0.25, 1.4], [L12_X, 0.15, 0.5]),
+    locker_inside: pose([L12_IN.x1 - 0.04, 0.2, L12_IN.z1 - 0.03], [L12_X - 0.03, 0.03, 0.22]),
+    hall: pose([7.4, 1.2, 5.6], [4.0, 0.6, 10.5]),
+    bath: pose([8.8, 0.7, 8.4], [4.0, 1.4, 11.5]),
+    boiler: pose([11.6, 1.4, 6.8], [13.0, 0.8, 1.2]),
+    sump: pose([12.2, 0.6, 8.6], [12.8, -0.9, 10.6]),
+  };
+
+  return {
+    id: ID,
+    root,
+    colliders,
+    navSources: [navFloor],
+    anchors,
+    cameraPoses,
+    // Both regions.json links are stubs for now (P4-024): the back alley has no sento link yet and the storm drains build
+    // the outflow later (P5); they stay in regions.json only, like the shrine's steps_bottom.
+    links: [],
+    climbables: SENTO_CLIMBABLES,
+    balanceLines: SENTO_BALANCE,
+    slides: SENTO_SLIDES,
+    squeezeGaps: SENTO_SQUEEZE,
+    hideSpots: SENTO_HIDE_SPOTS,
+    gnawables,
+    smokeVolumes: SENTO_STEAM.map((v) => ({ ...v, pos: [...v.pos], radii: [...v.radii], ...(v.steam ? { steam: { ...v.steam } } : {}) })),
+    water: SENTO_WATER,
+    actors,
+    practicals,
+    shadow: { center: new THREE.Vector3(7.5, 0, 6), halfSize: 8, follow: true },
+    groundY: 0,
+    indoor: true,
+    env: 'interior',
+    exposureBoost: SENTO_LOOK.exposureBoost,
+    look: SENTO_LOOK.look,
+    rim: { color: 0xc8bca8, scale: 0.85 },
+    reverb: 'kitchen',
+    debugCommand: (cmd) => {
+      if (cmd === 'sentoSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      if (cmd !== 'sentoInfo') return undefined;
+      return { id: ID, routes: ROUTES, page: pageState, colliders: colliders.length, smalls: smalls.length, lockerCol12: lockerCol(12) };
+    },
+    dispose: () => {
+      for (const fn of disposers) fn();
+      for (const g of partGeos) g.dispose();
+      for (const g of geosOwn) g.dispose();
+      propKit.dispose();
+    },
+  };
+}
+
+export const sento: RegionModule = { id: ID, build: (ctx, variant) => build(ctx, variant) };

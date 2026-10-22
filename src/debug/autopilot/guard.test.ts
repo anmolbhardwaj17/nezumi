@@ -145,6 +145,6 @@ describe('autopilot anti-cheat guard', () => {
   }
   it('only reads the region and mission command channels it whitelists', () => {
     const src = strip(readFileSync(join(DIRS[0] as string, 'index.ts'), 'utf8'));
-    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows'])");
+    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide'])");
   });
 });

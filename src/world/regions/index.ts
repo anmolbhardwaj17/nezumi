@@ -26,6 +26,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   rooftops: () => import('./rooftops').then((m) => m.rooftops),
   // P4-022: the Inari shrine (Chapter 3: M23, M25): the torii tunnel, gravel, the offering table, the eaves cable to the rooftops.
   inari_shrine: () => import('./inari_shrine').then((m) => m.inariShrine),
+  // P4-024: Matsu-no-yu, the bathhouse (Chapter 3: M26; Chapter 4: M38): lockers, the bath hall, steam, the drain channel slide.
+  sento: () => import('./sento').then((m) => m.sento),
   human_lab: () => import('./human_lab').then((m) => m.humanLab),
   art_bench: () => import('./art_bench').then((m) => m.artBench),
   stealth_lab: () => import('./stealth_lab').then((m) => m.stealthLab),
