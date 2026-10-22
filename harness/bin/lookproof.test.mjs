@@ -1,7 +1,10 @@
 // P2B-002 look proof: poses.json validation (unknown region, variant or pose anchor fails), the set diff and the perf budget notes.
 import { describe, it, expect } from 'vitest';
 import { loadPoses, validatePoses, anchorNames, knownRegions } from './lookposes.mjs';
-import { diffSets, overBudget, gradeTable, gradeKeys } from './lookproof.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { diffSets, overBudget, gradeTable, gradeKeys, blockingRuns, shotFailed, exitCodeFor, judgeDir, PERF_TIMEOUTS } from './lookproof.mjs';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -124,5 +127,49 @@ describe('look proof folder size (P2B-033, VERIFY "Look proof workflow" size rul
     const mb = total / 1048576;
     const top = Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${(v / 1048576).toFixed(1)} MB`).join(', ');
     expect(mb, `harness/look_proof is ${mb.toFixed(1)} MB (biggest: ${top}); replace finished sets' PNGs with a JPG sheet`).toBeLessThan(40);
+  });
+});
+
+describe('P4-045: two lookproof runs take turns, failed shots exit 1', () => {
+  const lp = (pid, start) => ({ pid, start, line: `${pid} /usr/local/bin/node /x/harness/bin/lookproof.mjs --perf a` });
+  const self = { pid: 500, start: 10_000 };
+  it('a lookproof that started later does not hold this one up; an older one, a verify or a sweep does', () => {
+    const verify = { pid: 900, start: 20_000, line: '900 /usr/local/bin/node /x/harness/bin/verify.mjs --only den' };
+    expect(blockingRuns([lp(600, 11_000)], self)).toEqual([]);
+    expect(blockingRuns([lp(400, 9_000)], self).map((r) => r.pid)).toEqual([400]);
+    expect(blockingRuns([verify], self).map((r) => r.pid)).toEqual([900]);
+    // Same second: the lower pid is the older run and goes first, so exactly one of the two waits.
+    expect(blockingRuns([lp(501, 10_000)], self)).toEqual([]);
+    expect(blockingRuns([lp(499, 10_000)], self).map((r) => r.pid)).toEqual([499]);
+    expect(blockingRuns([lp(500, 10_000)], { pid: 499, start: 10_000 }).length + blockingRuns([lp(499, 10_000)], { pid: 500, start: 10_000 }).length).toBe(1);
+    // No start time known: it counts (never measure next to an unknown run).
+    expect(blockingRuns([lp(700, undefined)], self).length).toBe(1);
+  });
+  it('every browser step of a perf row has a time limit', () => {
+    for (const k of ['launchMs', 'openMs', 'readyMs', 'stageMs', 'closeMs']) expect(PERF_TIMEOUTS[k]).toBeGreaterThan(0);
+  });
+  it('a shot too dark, with a black block or unreadable fails, and the run exits 1 unless --ok-on-fail', () => {
+    expect(shotFailed({ verdict: 'OK' })).toBe(false);
+    expect(shotFailed({ verdict: 'WARN' })).toBe(false);
+    expect(shotFailed({ verdict: 'FAIL' })).toBe(true);
+    expect(shotFailed({ verdict: 'ERROR' })).toBe(true);
+    expect(shotFailed({ verdict: 'OK', block: { w: 1, h: 1 } })).toBe(true);
+    expect(exitCodeFor([])).toBe(0);
+    expect(exitCodeFor(['inari_shrine_gate'])).toBe(1);
+    expect(exitCodeFor(['inari_shrine_gate'], true)).toBe(0);
+  });
+  it('--judge fails the P4-023 black block shot and passes a natural dark one', async () => {
+    const fix = path.join(path.dirname(new URL(import.meta.url).pathname), 'fixtures', 'lightcheck');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lookjudge-'));
+    try {
+      fs.copyFileSync(path.join(fix, 'p4023_gate_lookproof.png'), path.join(dir, 'inari_shrine_gate.png'));
+      fs.copyFileSync(path.join(fix, 'natural_dark_wall.png'), path.join(dir, 'den_wall.png'));
+      const rows = await judgeDir(dir);
+      expect(rows.map((r) => [r.name, r.failed])).toEqual([['den_wall', false], ['inari_shrine_gate', true]]);
+      expect(rows[1].block).not.toBeNull();
+      expect(exitCodeFor(rows.filter((r) => r.failed).map((r) => r.name))).toBe(1);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

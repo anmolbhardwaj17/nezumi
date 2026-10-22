@@ -11260,9 +11260,10 @@
   {
    "name": "look_proof",
    "allOnly": true,
+   "quickMapped": true,
    "quality": "medium",
    "lockstep": true,
-   "_note": "P2B-002 look proof: the fixed camera poses of harness/look_proof/poses.json (10 views x 3 poses: den M01 night rain, the den hub, ramen kitchen night rain, shotengai west in night rain, heavy rain, dawn and night clear, back alley heavy rain, the den kitchen connector, den_east) at Medium, DPR 1, HUD hidden; shots look_<view>_<pose>. Run it through node harness/bin/lookproof.mjs --set before|after (it downscales the shots into harness/look_proof/<set>/ and prints the light check), never alone in --quick. P2B-034 gate (allOnly, sweep and phase gates): fails unless every pose was shot with a clear camera; verify's light check judges every shot (no FAIL).",
+   "_note": "P2B-002 look proof: the fixed camera poses of harness/look_proof/poses.json (10 views x 3 poses: den M01 night rain, the den hub, ramen kitchen night rain, shotengai west in night rain, heavy rain, dawn and night clear, back alley heavy rain, the den kitchen connector, den_east) at Medium, DPR 1, HUD hidden; shots look_<view>_<pose>. Run it through node harness/bin/lookproof.mjs --set before|after (it downscales the shots into harness/look_proof/<set>/ and prints the light check), never alone in --quick. P2B-034 gate (allOnly, sweep and phase gates): fails unless every pose was shot with a clear camera; verify's light check judges every shot (no FAIL). P4-045: quickMapped, so it is still never in the core or --quick --full, but quick.json maps render files (src/render/**), look data (bake, probes, grades) and the look proof regions' folders to it: a changed look file runs it in --quick, where the light check fails a black block or a too dark shot (about 150 s on one page).",
    "steps": [
     {
      "wait": 500

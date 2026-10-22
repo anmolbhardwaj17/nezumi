@@ -45,6 +45,11 @@ if (mode === 'quick' || mode === 'all') report.tree = treeHash();
 const fail = (why) => { if (!report.failReason) report.failReason = why; };
 const shotsDir = args.shots ? path.resolve(String(args.shots)) : REPEAT ? path.join(ROOT, 'harness', 'reports', 'flakecheck', 'shots') : PATHS.shots;
 
+/** A scenario --quick may pick: any not allOnly, and an allOnly one marked `quickMapped` (P4-045: look_proof is allOnly, so
+ * it never runs in the core or in --quick --full, but a changed render or region look file still pulls it in through
+ * quick.json, so a black block in a look proof shot is caught before the gate). */
+function quickCandidate(s) { return !s.allOnly || s.quickMapped === true; }
+
 /** --quick: the core set plus at most 12 scenarios mapped to the changed files (harness/verify/quick.json, harness/bin/quickset.mjs);
  * --quick --full runs them all. --changed a,b replaces the git file list (for --dry and for timing a pretend change; such a
  * run is marked `quickSet.simulated` and freshreport.mjs never reuses it). */
@@ -71,7 +76,7 @@ function quickPick(all, list) {
 }
 if (args.dry && mode === 'quick') {
   const all = readJSON(path.join(ROOT, 'harness', 'verify', 'scenarios.json'), { scenarios: [] }).scenarios || [];
-  console.log(quickPick(all, all.filter((s) => !s.allOnly)).map((s) => s.name).join(' '));
+  console.log(quickPick(all, all.filter(quickCandidate)).map((s) => s.name).join(' '));
   process.exit(0);
 }
 
@@ -194,8 +199,9 @@ const orderOf = (list) => runOrder(list, { measures: measuresPerf, solo: runsAlo
 function pickScenarios() {
   const file = path.join(ROOT, 'harness', 'verify', 'scenarios.json');
   const all = (readJSON(file, { scenarios: [] }).scenarios || []);
-  let list = all.filter((s) => (mode === 'all' || (mode === 'only' ? true : !s.allOnly)) && picked(s.name));
-  if (mode === 'quick' && !args.full) list = quickPick(all, list);
+  const mapped = mode === 'quick' && !args.full;
+  let list = all.filter((s) => (mode === 'all' || mode === 'only' || (mapped ? quickCandidate(s) : !s.allOnly)) && picked(s.name));
+  if (mapped) list = quickPick(all, list);
   return list;
 }
 

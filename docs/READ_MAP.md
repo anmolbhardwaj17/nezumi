@@ -132,7 +132,7 @@ The P2B lighting, atmosphere, living world and sound standard: AO, bake, probes,
 - TECH: "npm scripts (must exist after P0)", "Conventions".
 - VERIFY: "Levels", "shoot.mjs behaviour", "Scenario options", "Speed (P2-044)", "Debug API contract (`window.__nezumi`)", "Autopilot rules (anti-cheat for our own bot)", "Perf probes", "Light check (automatic)", "Final gate".
 - Also: `CLAUDE.md` (the loop), `.claude/agents/verifier.md` when changing what the verifier runs.
-- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `gallery.mjs`, `dashboard.mjs`; `harness/verify/scenarios.json`, `quick.json`, `scripts/`; `src/debug/api.ts`.
+- Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `gallery.mjs`, `dashboard.mjs`; `harness/verify/scenarios.json`, `quick.json`, `scripts/`; `src/debug/api.ts`.
 
 ## Assets and ingest
 - ARCH: "Key art presentation and full screen art ingest (P2-080)", "Rigged GLB humans (P2-042)" (models only); the `src/assets/` rows of "Source map".

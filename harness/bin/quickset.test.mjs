@@ -129,6 +129,18 @@ describe('harness/verify/quick.json', () => {
       expect(s.allOnly, n).toBeFalsy();
     }
   });
+  it('P4-045: look_proof stays allOnly but quickMapped: a render or look file pulls it into --quick, the core and --full never have it', () => {
+    const lp = all.find((s) => s.name === 'look_proof');
+    expect(lp.quickMapped).toBe(true);
+    // verify.mjs quickCandidate: not allOnly, or allOnly and quickMapped.
+    const cands = all.filter((s) => !s.allOnly || s.quickMapped === true);
+    const lookPick = (f) => pickQuick({ quick, all, list: cands, changed: [f] }).extras.map((e) => e.name);
+    for (const f of ['src/render/post.ts', 'src/render/bake.ts', 'src/render/grade.ts', 'src/render/look.ts', 'src/data/bake/den.night.bin', 'src/data/grades.json', 'src/world/regions/inari_shrine/index.ts', 'src/world/regions/den/index.ts']) expect(lookPick(f), f).toContain('look_proof');
+    expect(lookPick('src/ui/hud/hud.ts')).not.toContain('look_proof');
+    expect(quick.core).not.toContain('look_proof');
+    expect(list.map((s) => s.name)).not.toContain('look_proof'); // --quick --full and the core pool
+    expect(all.filter((s) => s.allOnly && s.quickMapped).map((s) => s.name)).toEqual(['look_proof']);
+  });
   it('move_feel (the slowest quick scenario) only runs for movement files, not for a camera file', () => {
     expect(quick.core).not.toContain('move_feel');
     expect(pick(['src/actors/player/cameraRig.ts']).picked.map((s) => s.name)).not.toContain('move_feel');

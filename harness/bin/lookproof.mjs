@@ -16,6 +16,13 @@
 //       P2B-102: each row also has `gpuCost` (harness/bin/gpucost.mjs: ms per frame drawn back to back between GPU syncs, so
 //       at full clock), the number the gate and every before/after compare use, and `vsBase`: the change against the same row
 //       of --base <set> (default before_v2, the phase-P2 baseline, when that file exists and is not the set being written).
+//       P4-045: browser launch, page open, ready and staging have time limits (PERF_TIMEOUTS); a step past its limit or a
+//       browser that went away (another agent's GPU run) gets one retry on a fresh browser, logged with the load and kept in
+//       `retries`. A wait for the load or another run is printed; a lookproof that started later never holds up an older one.
+//       NEZUMI_LOOKPROOF_PROBE=close closes the browser before the first page to show the retry path.
+//   node harness/bin/lookproof.mjs --judge <set or dir>
+//       the light check of every PNG there (as --set judges its shots), exit 1 when one is too dark or has a black block.
+//   --set, --grades --shoot and --judge exit 1 when any shot fails the light check (P4-045); --ok-on-fail keeps exit 0.
 //   node harness/bin/lookproof.mjs --check    validates poses.json (exit 1 on any problem)
 //   node harness/bin/lookproof.mjs --grades [--shoot] [--set grade_on] [--base grade_base] [--no-build]
 //       P2B-010: the colour grade table. --shoot first takes both sets in one sitting from one build: <base> with
@@ -35,6 +42,7 @@ import { loadPoses, validatePoses, shotName } from './lookposes.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, runStep, debugCall } from './browser.mjs';
 import { frameTimeGate, FRAME_MS_WARN } from './perfgate.mjs';
 import { costChange, measureGpuCost } from './gpucost.mjs';
+import { withTimeout, retryOnce, loadNow, firstLine } from './pageretry.mjs';
 
 export const LOOK_DIR = H('look_proof');
 export const SHEET_DIR = H('reports', 'look');
@@ -55,7 +63,7 @@ export const PERF_BUDGET = {
 };
 
 const die = (msg) => { console.error(`lookproof: ${msg}`); process.exit(1); };
-const rel = (f) => path.relative(ROOT, f);
+const rel = (f) => { const r = path.relative(ROOT, f); return r.startsWith('..') ? f : r; };
 const r1 = (n) => (typeof n === 'number' ? Math.round(n * 10) / 10 : null);
 const r2 = (n) => (typeof n === 'number' ? Math.round(n * 100) / 100 : null);
 
@@ -169,10 +177,40 @@ async function runSet(set) {
   writeJSON(path.join(out, 'shots.json'), doc);
   console.log(`\n  ${'shot'.padEnd(34)} ${'mean'.padStart(6)} ${'black'.padStart(6)}  verdict  rgb`);
   for (const it of items) console.log(`  ${it.name.padEnd(34)} ${it.rec.mean.toFixed(3).padStart(6)} ${`${Math.round(it.rec.dark * 100)}%`.padStart(6)}  ${it.rec.verdict.padEnd(7)}  ${it.rec.rgb.map((v) => v.toFixed(1)).join(' ')}`);
-  const bad = items.filter((it) => it.rec.verdict === 'FAIL');
+  const bad = items.filter((it) => shotFailed(it.rec));
   for (const it of items) if (it.block) console.log(`  FAIL black block: ${it.name} ${it.block.w}x${it.block.h} px at ${it.block.x},${it.block.y} (${Math.round(it.block.area * 100)}% of the frame)`);
   console.log(`\nLOOKPROOF ${set}: ${Object.keys(shots).length} shots in ${rel(out)}, ${(total / 1e6).toFixed(2)} MB (encode blur ${enc.blur}, dither ${enc.dither})${bad.length ? `, ${bad.length} too dark or black block: ${bad.map((b) => b.name + (b.block ? ' (black block)' : '')).join(', ')}` : ''}`);
   if (total >= SET_BUDGET_MB * 1e6) die(`the set is ${(total / 1e6).toFixed(2)} MB, over the ${SET_BUDGET_MB} MB budget even at the strongest encode`);
+  return { bad: bad.map((b) => b.name) };
+}
+
+/** P4-045: a look proof shot fails when the light check says FAIL (too dark or a black block, P4-046) or cannot read it. */
+export const shotFailed = (r) => r.verdict === 'FAIL' || r.verdict === 'ERROR' || !!r.block;
+
+/** Exit code of a shooting run (--set, --grades --shoot, --judge): 1 when any shot failed, 0 with --ok-on-fail. */
+export const exitCodeFor = (bad, okOnFail = false) => (bad.length && !okOnFail ? 1 : 0);
+
+/** The light check of every PNG in a folder (or a set), as --set judges its shots. Exported for the test. */
+export async function judgeDir(dir) {
+  const rows = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.png')).sort()) {
+    const r = await measure(path.join(dir, f));
+    rows.push({ name: f.replace(/\.png$/, ''), mean: r.mean, dark: r.dark, verdict: r.verdict, block: r.block ?? null, failed: shotFailed(r) });
+  }
+  return rows;
+}
+
+/** --judge <set or dir>: light check every PNG there, print the table, exit 1 when one fails (P4-045). */
+async function judgeRun() {
+  const asDir = path.resolve(String(args.judge));
+  const dir = fs.existsSync(asDir) && fs.statSync(asDir).isDirectory() ? asDir : setDir(String(args.judge));
+  if (!fs.existsSync(dir)) die(`no such set or folder: ${args.judge}`);
+  const rows = await judgeDir(dir);
+  if (!rows.length) die(`no PNG shots in ${rel(dir)}`);
+  for (const r of rows) console.log(`  ${r.name.padEnd(34)} ${typeof r.mean === 'number' ? r.mean.toFixed(3).padStart(6) : '     -'} ${typeof r.dark === 'number' ? `${Math.round(r.dark * 100)}%`.padStart(6) : '     -'}  ${r.verdict}${r.block ? ` black block ${r.block.w}x${r.block.h} px at ${r.block.x},${r.block.y}` : ''}`);
+  const bad = rows.filter((r) => r.failed).map((r) => r.name);
+  console.log(`\nLOOKPROOF JUDGE ${rel(dir)}: ${rows.length} shots, ${bad.length ? `FAIL (${bad.length} too dark, black block or unreadable: ${bad.join(', ')})` : 'OK'}`);
+  return { bad };
 }
 
 /** Text label as an SVG strip. */
@@ -255,17 +293,59 @@ export function otherHarnessRuns() {
   });
 }
 
+/** Start time (ms, 1 s resolution) of each pid, from ps. */
+function procStarts(pids) {
+  const out = new Map();
+  if (!pids.length) return out;
+  const r = spawnSync('ps', ['-o', 'pid=,lstart=', '-p', pids.join(',')], { encoding: 'utf8' });
+  for (const l of String(r.stdout || '').split('\n')) {
+    const m = /^\s*(\d+)\s+(.+?)\s*$/.exec(l);
+    if (m) { const t = Date.parse(m[2]); if (Number.isFinite(t)) out.set(Number(m[1]), t); }
+  }
+  return out;
+}
+
+/**
+ * P4-045 (pure, for the test): the other runs a measurement waits for. Every run counts except a lookproof that started
+ * after this one (same second: the higher pid is the younger), so two lookproof --perf runs started together take turns
+ * (the older measures first) instead of each waiting the whole --wait-load at every row for the other.
+ * `runs`: [{pid, line, start}], `self`: {pid, start} (start in ms; a run with no start counts).
+ */
+export function blockingRuns(runs, self) {
+  return runs.filter((r) => {
+    if (!/lookproof\.mjs/.test(r.line) || !Number.isFinite(r.start)) return true;
+    const younger = r.start > self.start || (r.start === self.start && r.pid > self.pid);
+    return !younger;
+  });
+}
+
+const SELF_START = Math.floor((Date.now() - process.uptime() * 1000) / 1000) * 1000;
+
+/** The other harness runs this measurement waits for (see blockingRuns). */
+function blockers() {
+  const lines = otherHarnessRuns();
+  const pids = lines.map((l) => Number(l.split(/\s+/)[0]));
+  const starts = procStarts(pids);
+  return blockingRuns(lines.map((line, i) => ({ pid: pids[i], line, start: starts.get(pids[i]) })), { pid: process.pid, start: SELF_START }).map((r) => r.line);
+}
+
+const runName = (l) => l.split(/\s+/).slice(2).join(' ').replace(/^.*?harness\/bin\//, '').slice(0, 60);
+
 /** The 1 minute load, waiting (polling every 15 s) up to `waitSec` for it to drop under `max` with no other harness run going. */
 async function waitLoad(max, waitSec) {
   const t0 = Date.now();
   let l = os.loadavg()[0];
-  let others = otherHarnessRuns().length;
-  while ((l >= max || others > 0) && Date.now() - t0 < waitSec * 1000) {
-    await new Promise((r) => setTimeout(r, 15000));
+  let others = blockers();
+  // P4-045: a wait is logged (it looked like a hang at browser open), with a line a minute while it lasts.
+  if ((l >= max || others.length > 0) && waitSec > 0) console.log(`  waiting up to ${waitSec} s for load under ${max} (now ${r2(l)}) and no other harness run (${others.length}${others.length ? `: ${others.map(runName).join('; ')}` : ''})`);
+  let said = t0;
+  while ((l >= max || others.length > 0) && Date.now() - t0 < waitSec * 1000) {
+    await new Promise((r) => setTimeout(r, Math.min(15000, Math.max(1000, waitSec * 1000 - (Date.now() - t0)))));
     l = os.loadavg()[0];
-    others = otherHarnessRuns().length;
+    others = blockers();
+    if (Date.now() - said >= 60000) { said = Date.now(); console.log(`  still waiting (${Math.round((Date.now() - t0) / 1000)} s): load ${r2(l)}, ${others.length} other run(s)`); }
   }
-  return { avg1: r2(l), waitedSec: Math.round((Date.now() - t0) / 1000), under: l < max, others };
+  return { avg1: r2(l), waitedSec: Math.round((Date.now() - t0) / 1000), under: l < max, others: others.length };
 }
 
 /** Over budget notes for one perf row (TECH.md "Performance budgets"). */
@@ -282,6 +362,13 @@ export function overBudget(row) {
   return out;
 }
 
+// P4-045: time limits for the browser steps of a perf row. Under another agent's GPU run Chromium has died at newPage and
+// hung at launch; a step past its limit (or a browser that went away) gets one retry on a fresh browser.
+export const PERF_TIMEOUTS = { launchMs: 120000, openMs: 90000, readyMs: 60000, stageMs: 120000, closeMs: 10000 };
+
+/** NEZUMI_LOOKPROOF_PROBE=close (P4-045 probe): close the browser right before the first page opens, to show the retry path. */
+const PROBE = String(process.env.NEZUMI_LOOKPROOF_PROBE || '');
+
 async function perfRun(set) {
   const poses = loadPoses();
   validateOrDie(poses);
@@ -291,86 +378,147 @@ async function perfRun(set) {
   const maxLoad = Number(args['max-load'] ?? P.maxLoad ?? 2);
   const waitSec = Number(args['wait-load'] ?? 900);
   const outFile = path.join(LOOK_DIR, `perf_${set.replace(/[^a-z0-9_]/g, '')}.json`);
-  build();
-  const server = await startServer();
-  const { browser, gl } = await launch();
-  console.log(`lookproof --perf ${set}: ${gl.renderer}${gl.software ? ' (software GL: numbers not judged)' : ''}, DPR ${P.dpr}, ${presets.join('/')}, strict GPU gate, measure under load ${maxLoad}`);
   const prev = want || args.presets ? readJSON(outFile, { rows: [] }) : { rows: [] };
   // P2B-102: the baseline set whose stable GPU cost each row is compared against.
   const baseName = args.base ? String(args.base).replace(/[^a-z0-9_]/g, '') : 'before_v2';
   const baseFile = path.join(LOOK_DIR, `perf_${baseName}.json`);
   const base = baseFile !== outFile && fs.existsSync(baseFile) ? readJSON(baseFile, { rows: [] }) : { rows: [] };
   if (args.base && !base.rows.length) die(`--base ${baseName}: ${rel(baseFile)} has no rows`);
-  const baseRow = (region, preset) => base.rows.find((r) => r.region === region && r.preset === preset && r.gpuCost && typeof r.gpuCost.ms === 'number') || null;
-  const rows = [];
+  build();
+  const server = await startServer();
+  const T = PERF_TIMEOUTS;
+  /** Every retry of this run (launch or row), with the load at the time: it goes into the report. */
+  const retries = [];
+  const loadLine = (l, others) => `load ${l.avg1} (5 min ${l.avg5}, ${l.cores} cores), ${others.length} other harness run(s)${others.length ? `: ${others.map(runName).join('; ')}` : ''}`;
+  const noteRetry = (what) => (e, n) => {
+    const l = loadNow();
+    const others = otherHarnessRuns();
+    retries.push({ what, attempt: n, error: firstLine(e), load: l, otherRuns: others.length, at: nowISO() });
+    console.log(`  RETRY ${what} (${n} of 1): ${firstLine(e)}; ${loadLine(l, others)}; relaunching the browser`);
+  };
+  const session = { browser: null, gl: null };
+  const closeBrowser = async () => {
+    const b = session.browser;
+    session.browser = null;
+    if (b) await withTimeout(b.close(), T.closeMs, 'browser close').catch(() => {});
+  };
+  const launchOnce = () => withTimeout(launch(), T.launchMs, 'browser launch', { onLate: (x) => x.browser.close() });
+  const relaunch = async () => {
+    await closeBrowser();
+    const r = await retryOnce(launchOnce, { onRetry: noteRetry('browser launch') });
+    session.browser = r.browser;
+    session.gl = r.gl;
+  };
   try {
-    for (const v of P.views) {
+    await relaunch();
+  } catch (e) {
+    await server.close();
+    die(`could not start the browser: ${firstLine(e)}; ${loadLine(loadNow(), otherHarnessRuns())}`);
+  }
+  const gl = session.gl;
+  const l0 = loadNow();
+  console.log(`lookproof --perf ${set}: ${gl.renderer}${gl.software ? ' (software GL: numbers not judged)' : ''}, DPR ${P.dpr}, ${presets.join('/')}, strict GPU gate, measure under load ${maxLoad}; ${loadLine(l0, otherHarnessRuns())}`);
+  const baseRow = (region, preset) => base.rows.find((r) => r.region === region && r.preset === preset && r.gpuCost && typeof r.gpuCost.ms === 'number') || null;
+  let probed = false;
+
+  /** One perf row on the current browser. Throws on any problem; retryable() decides whether a fresh browser gets a go. */
+  const measureRow = async (v, preset, lw) => {
+    const browser = session.browser;
+    if (PROBE === 'close' && !probed) {
+      probed = true;
+      console.log('  PROBE close: closing the browser before the first page opens');
+      await browser.close();
+    }
+    const opened = await withTimeout(openPage(browser, `${server.url}index.html?debug=1&verify=1&quality=${preset}`, { width: P.viewport[0], height: P.viewport[1], dpr: P.dpr }), T.openMs, 'page open', { onLate: (x) => x.page.close() });
+    const { page, log } = opened;
+    try {
+      const ready = await waitReady(page, T.readyMs);
+      if (!ready.ok) throw Object.assign(new Error(`${v.id} ${preset}: ${ready.reason}`), { timeout: true });
+      const staged = await withTimeout(page.evaluate(async (v) => {
+        const D = window.__nezumi.debug;
+        const until = async (fn, ms) => { const t0 = performance.now(); while (!fn()) { if (performance.now() - t0 > ms) return false; await D.frames(1); } return true; };
+        if (v.hub) {
+          D.mission('resetSave');
+          await D.ui('den', { enter: true });
+          if (!(await until(() => D.ui('den').active && D.ui('state').screen === 'play' && !D.ui('state').loading.visible, 60000))) return 'the den hub never opened';
+        } else await D.loadRegion(v.region, v.variant);
+        if (!(await until(() => D.state().region === v.region && D.state().player && D.state().player.grounded, 20000))) return `region ${v.region} or the rat on the ground never came`;
+        if (!D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch })) return 'cameraPlace failed';
+        D.hud(false);
+        return window.devicePixelRatio === 2 ? null : `devicePixelRatio ${window.devicePixelRatio}`;
+      }, v).catch((e) => firstLine(e)), T.stageMs, 'staging');
+      if (staged) throw new Error(`${v.id} ${preset}: ${staged}`);
+      const ctx = { page, shotsDir: path.join(SHEET_DIR, 'perf'), shots: [], perf: null };
+      const st = await runStep(ctx, { settle: P.settle });
+      if (!st.ok) throw new Error(`${v.id} ${preset}: settle: ${st.error}`);
+      const one = async () => {
+        const before = os.loadavg()[0];
+        const r = await runStep(ctx, { perf: P.windowMs });
+        if (!r.ok) throw new Error(`${v.id} ${preset}: perf failed: ${r.error}`);
+        const raw = ctx.perf;
+        if (!gl.software) raw.gpuCost = await measureGpuCost((name, a) => debugCall(page, name, a, 40000));
+        const after = os.loadavg()[0];
+        return { ...raw, load: { avg1: r2(Math.max(before, after)), cores: os.cpus().length, before: r2(before), after: r2(after) }, strict: true };
+      };
+      const power = powerInfo();
+      let perf = await one();
+      let firstP95 = null;
+      // As verify does: a frame time fail is measured once more before it counts.
+      if (!gl.software && frameTimeGate(perf, { strict: true }).level === 'fail') { firstP95 = frameTimeGate(perf, { strict: true }).p95; perf = await one(); }
+      await runStep(ctx, { shot: `perf_${v.id}_${preset}` });
+      const g = frameTimeGate(perf, { strict: true });
+      const gpuMB = r1((perf.textureMB || 0) + (perf.renderbufferMB || 0));
+      return {
+        region: v.id, preset, dpr: P.dpr,
+        cpuMs: perf.cpuMs ? { p50: r2(perf.cpuMs.p50), p95: r2(perf.cpuMs.p95) } : null,
+        gpuMs: perf.gpuMs ? { p50: r2(perf.gpuMs.p50), p95: r2(perf.gpuMs.p95) } : null,
+        gpuNote: perf.gpuNote || null,
+        gpuCost: perf.gpuCost || null,
+        rafP95: r2(perf.p95FrameMs), fps: r1(perf.avgFps),
+        drawCalls: perf.drawCalls, triangles: perf.triangles, textureMB: r1(perf.textureMB), renderbufferMB: r1(perf.renderbufferMB), gpuMB,
+        power: { source: power.source, batteryPct: power.batteryPct },
+        // `atStart` is the 1 minute load when the row began (the gate: under `max`); avg1 is the larger of the window's ends, which
+        // includes the browser's own work.
+        load: { ...perf.load, atStart: lw.avg1, waitedSec: lw.waitedSec, underMax: lw.under, max: maxLoad, otherRuns: lw.others },
+        gate: g.level, gateReason: g.reason, frameP95: r2(g.p95), bound: g.bound, firstP95: r2(firstP95), judged: !gl.software,
+        consoleErrors: log.errors.length,
+      };
+    } finally {
+      await withTimeout(page.close(), T.closeMs, 'page close').catch(() => {});
+    }
+  };
+
+  const rows = [];
+  let failure = null;
+  try {
+    views: for (const v of P.views) {
       if (want && !want.includes(v.id)) continue;
       for (const preset of presets) {
         const lw = await waitLoad(maxLoad, waitSec);
-        const { page, log } = await openPage(browser, `${server.url}index.html?debug=1&verify=1&quality=${preset}`, { width: P.viewport[0], height: P.viewport[1], dpr: P.dpr });
-        const ready = await waitReady(page);
-        if (!ready.ok) die(`${v.id} ${preset}: ${ready.reason}`);
-        const staged = await page.evaluate(async (v) => {
-          const D = window.__nezumi.debug;
-          const until = async (fn, ms) => { const t0 = performance.now(); while (!fn()) { if (performance.now() - t0 > ms) return false; await D.frames(1); } return true; };
-          if (v.hub) {
-            D.mission('resetSave');
-            await D.ui('den', { enter: true });
-            if (!(await until(() => D.ui('den').active && D.ui('state').screen === 'play' && !D.ui('state').loading.visible, 60000))) return 'the den hub never opened';
-          } else await D.loadRegion(v.region, v.variant);
-          if (!(await until(() => D.state().region === v.region && D.state().player && D.state().player.grounded, 20000))) return `region ${v.region} or the rat on the ground never came`;
-          if (!D.region('cameraPlace', { feet: v.feet, yaw: v.yaw, pitch: v.pitch })) return 'cameraPlace failed';
-          D.hud(false);
-          return window.devicePixelRatio === 2 ? null : `devicePixelRatio ${window.devicePixelRatio}`;
-        }, v).catch((e) => String(e.message || e).split('\n')[0]);
-        if (staged) die(`${v.id} ${preset}: ${staged}`);
-        const ctx = { page, shotsDir: path.join(SHEET_DIR, 'perf'), shots: [], perf: null };
-        await runStep(ctx, { settle: P.settle });
-        const one = async () => {
-          const before = os.loadavg()[0];
-          const r = await runStep(ctx, { perf: P.windowMs });
-          if (!r.ok) die(`${v.id} ${preset}: perf failed: ${r.error}`);
-          const raw = ctx.perf;
-          if (!gl.software) raw.gpuCost = await measureGpuCost((name, a) => debugCall(page, name, a, 40000));
-          const after = os.loadavg()[0];
-          return { ...raw, load: { avg1: r2(Math.max(before, after)), cores: os.cpus().length, before: r2(before), after: r2(after) }, strict: true };
-        };
-        const power = powerInfo();
-        let perf = await one();
-        let firstP95 = null;
-        // As verify does: a frame time fail is measured once more before it counts.
-        if (!gl.software && frameTimeGate(perf, { strict: true }).level === 'fail') { firstP95 = frameTimeGate(perf, { strict: true }).p95; perf = await one(); }
-        await runStep(ctx, { shot: `perf_${v.id}_${preset}` });
-        const g = frameTimeGate(perf, { strict: true });
-        const gpuMB = r1((perf.textureMB || 0) + (perf.renderbufferMB || 0));
-        const row = {
-          region: v.id, preset, dpr: P.dpr,
-          cpuMs: perf.cpuMs ? { p50: r2(perf.cpuMs.p50), p95: r2(perf.cpuMs.p95) } : null,
-          gpuMs: perf.gpuMs ? { p50: r2(perf.gpuMs.p50), p95: r2(perf.gpuMs.p95) } : null,
-          gpuNote: perf.gpuNote || null,
-          gpuCost: perf.gpuCost || null,
-          rafP95: r2(perf.p95FrameMs), fps: r1(perf.avgFps),
-          drawCalls: perf.drawCalls, triangles: perf.triangles, textureMB: r1(perf.textureMB), renderbufferMB: r1(perf.renderbufferMB), gpuMB,
-          power: { source: power.source, batteryPct: power.batteryPct },
-          // `atStart` is the 1 minute load when the row began (the gate: under `max`); avg1 is the larger of the window's ends, which
-          // includes the browser's own work.
-          load: { ...perf.load, atStart: lw.avg1, waitedSec: lw.waitedSec, underMax: lw.under, max: maxLoad, otherRuns: lw.others },
-          gate: g.level, gateReason: g.reason, frameP95: r2(g.p95), bound: g.bound, firstP95: r2(firstP95), judged: !gl.software,
-          consoleErrors: log.errors.length,
-        };
+        const before = retries.length;
+        let row;
+        try {
+          row = await retryOnce(async (attempt) => {
+            if (attempt > 0 || !session.browser || !session.browser.isConnected()) await relaunch();
+            return measureRow(v, preset, lw);
+          }, { onRetry: noteRetry(`${v.id} ${preset}`) });
+        } catch (e) {
+          failure = `${firstLine(e)}${retries.length > before ? ' (after a retry on a fresh browser)' : ''}; ${loadLine(loadNow(), otherHarnessRuns())}`;
+          break views;
+        }
+        if (retries.length > before) row.retries = retries.slice(before);
         row.over = overBudget(row);
         const br = baseRow(v.id, preset);
         if (br && typeof row.gpuCost?.ms === 'number') row.vsBase = { set: baseName, ms: br.gpuCost.ms, change: costChange(row.gpuCost.ms, br.gpuCost.ms) };
         rows.push(row);
-        console.log(`  ${v.id.padEnd(15)} ${preset.padEnd(6)} cpu ${row.cpuMs?.p50 ?? '-'}/${row.cpuMs?.p95 ?? '-'} gpu ${row.gpuMs?.p50 ?? '-'}/${row.gpuMs?.p95 ?? '-'} cost ${row.gpuCost?.ms ?? row.gpuCost?.error ?? '-'} (spread ${row.gpuCost?.spread ?? '-'})${row.vsBase ? ` ${row.vsBase.change >= 0 ? '+' : ''}${Math.round(row.vsBase.change * 100)}% vs ${baseName}` : ''} rAF95 ${row.rafP95} ${row.fps} fps ${row.drawCalls} calls ${Math.round(row.triangles / 1000)}k tris ${row.textureMB} MB tex, ${power.source} ${power.batteryPct ?? '-'}%, load ${row.load.atStart} at start, ${row.load.avg1} in the window${row.load.underMax ? '' : ' (start OVER the max)'} ${row.over.length ? `OVER: ${row.over.join('; ')}` : 'within budget'}`);
-        await page.close();
+        console.log(`  ${v.id.padEnd(15)} ${preset.padEnd(6)} cpu ${row.cpuMs?.p50 ?? '-'}/${row.cpuMs?.p95 ?? '-'} gpu ${row.gpuMs?.p50 ?? '-'}/${row.gpuMs?.p95 ?? '-'} cost ${row.gpuCost?.ms ?? row.gpuCost?.error ?? '-'} (spread ${row.gpuCost?.spread ?? '-'})${row.vsBase ? ` ${row.vsBase.change >= 0 ? '+' : ''}${Math.round(row.vsBase.change * 100)}% vs ${baseName}` : ''} rAF95 ${row.rafP95} ${row.fps} fps ${row.drawCalls} calls ${Math.round(row.triangles / 1000)}k tris ${row.textureMB} MB tex, ${row.power.source} ${row.power.batteryPct ?? '-'}%, load ${row.load.atStart} at start, ${row.load.avg1} in the window${row.load.underMax ? '' : ' (start OVER the max)'}${row.retries ? `, ${row.retries.length} retry` : ''} ${row.over.length ? `OVER: ${row.over.join('; ')}` : 'within budget'}`);
       }
     }
   } finally {
-    await browser.close().catch(() => {});
+    await closeBrowser();
     await server.close();
   }
+  if (failure) die(failure);
   const keep = prev.rows.filter((r) => !rows.some((x) => x.region === r.region && x.preset === r.preset));
   const order = (r) => P.views.findIndex((v) => v.id === r.region) * 10 + ['low', 'medium', 'high'].indexOf(r.preset);
   const all = [...keep, ...rows].sort((a, b) => order(a) - order(b));
@@ -379,11 +527,12 @@ async function perfRun(set) {
     dpr: P.dpr, viewport: P.viewport, windowMs: P.windowMs, strict: true, maxLoad, cores: os.cpus().length,
     metric: 'gpuCost.ms: ms per frame at full clock (the frame drawn back to back between GPU syncs, slope of the median times at 8 and 40 draws, harness/bin/gpucost.mjs); gpuMs is the raw GPU timer at whatever clock the GPU chose',
     note: all.some((r) => !r.load.underMax) ? `some rows were measured over load ${maxLoad} (see load.atStart): the machine never got under it in ${waitSec} s` : `every row started under load ${maxLoad} (load.atStart; load.avg1 is the window and includes the browser itself)`,
+    ...(retries.length ? { retries } : {}),
     budgets: PERF_BUDGET, rows: all,
   };
   writeJSON(outFile, doc);
   const over = all.filter((r) => r.over.length);
-  console.log(`\nLOOKPROOF PERF ${set}: ${all.length} rows in ${rel(outFile)}; ${over.length} over a TECH budget${over.length ? ':' : ''}`);
+  console.log(`\nLOOKPROOF PERF ${set}: ${all.length} rows in ${rel(outFile)}; ${over.length} over a TECH budget${over.length ? ':' : ''}${retries.length ? `; ${retries.length} retry (see retries)` : ''}`);
   for (const r of over) console.log(`  ${r.region} ${r.preset}: ${r.over.join('; ')}`);
 }
 
@@ -428,14 +577,15 @@ export function gradeTable(doc, base, graded, limits = GRADE_LIMITS) {
 async function gradesRun() {
   const setName = String(args.set || 'grade_on');
   const baseName = String(args.base || 'grade_base');
+  const shotBad = [];
   if (args.shoot) {
     const q = process.env.NEZUMI_QUERY;
     process.env.NEZUMI_QUERY = [q, 'grade=off'].filter(Boolean).join('&');
-    await runSet(baseName);
+    shotBad.push(...(await runSet(baseName)).bad.map((n) => `${baseName}/${n}`));
     if (q === undefined) delete process.env.NEZUMI_QUERY;
     else process.env.NEZUMI_QUERY = q;
     args['no-build'] = true; // the same build for both sets
-    await runSet(setName);
+    shotBad.push(...(await runSet(setName)).bad.map((n) => `${setName}/${n}`));
   }
   const doc = readJSON(path.join(ROOT, 'src', 'data', 'grades.json'));
   const base = readJSON(path.join(resolveSet(baseName), 'shots.json'), null);
@@ -453,7 +603,9 @@ async function gradesRun() {
     for (const x of r.shots) console.log(`  ${r.key.padEnd(30)} ${x.name.padEnd(30)} ${`${x.baseMean.toFixed(3)} > ${x.mean.toFixed(3)}`.padStart(14)} ${(x.dMean >= 0 ? '+' : '') + x.dMean.toFixed(3)} ${`${(x.baseDark * 100).toFixed(1)} > ${(x.dark * 100).toFixed(1)}%`.padStart(13)} ${((x.dDark >= 0 ? '+' : '') + (x.dDark * 100).toFixed(1)).padStart(7)}${x.ok ? '' : '  OVER'}`);
   }
   console.log(`\nLOOKPROOF GRADES: ${problems.length ? `FAIL (${problems.length})\n  ${problems.join('\n  ')}` : 'OK'}`);
+  if (shotBad.length) console.log(`  shots that failed the light check: ${shotBad.join(', ')}${args['ok-on-fail'] ? ' (--ok-on-fail: exit 0 for them)' : ''}`);
   if (problems.length) process.exit(1);
+  return { bad: shotBad };
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -463,12 +615,19 @@ if (isMain) {
     const errs = validatePoses(loadPoses());
     console.log(errs.length ? `poses.json: ${errs.length} problem(s)\n  ${errs.join('\n  ')}` : 'poses.json: ok');
     process.exit(errs.length ? 1 : 0);
-  } else if (args.grades) await gradesRun();
-  else if (args.set) await runSet(String(args.set));
-  else if (args.sheet) await sheets();
+  }
+  // P4-045: a shooting run exits 1 when a shot failed the light check (too dark, black block, unreadable); --ok-on-fail keeps 0.
+  const shooting = args.grades ? gradesRun : args.set ? () => runSet(String(args.set)) : args.judge ? judgeRun : null;
+  if (shooting) {
+    const { bad } = await shooting();
+    const code = exitCodeFor(bad, !!args['ok-on-fail']);
+    if (code) console.log(`lookproof: exit 1, ${bad.length} shot(s) failed the light check (--ok-on-fail to exit 0)`);
+    process.exit(code);
+  } else if (args.sheet) await sheets();
   else if (args.diff) diff();
   else if (args.perf) await perfRun(String(args.perf));
   else {
-    console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 25).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+    const lines = fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n');
+    console.log(lines.slice(1, lines.findIndex((l, i) => i > 0 && !l.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   }
 }
