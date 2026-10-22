@@ -2,7 +2,7 @@
 // Readability check for game screenshots: is the scene bright enough to play, even at night?
 // Usage: node harness/bin/lightcheck.mjs            check every shot listed in harness/reports/latest.json
 //        node harness/bin/lightcheck.mjs a.png b.png check these files
-// Also importable: checkShots(paths) returns [{file, mean, p50, p90, dark, verdict}].
+// Also importable: checkShots(paths) returns [{file, mean, p50, p90, dark, verdict, block}] (block: null or {x, y, w, h, area}).
 //
 // Calibrated on our own shots (2026-10-07): the night rain street, which reads well, has mean luminance 0.12 with
 // 48% near-black pixels. The TEST mission shots Anmol flagged as unplayable have mean 0.02 with 87% near-black.
@@ -10,6 +10,14 @@
 // A scenario that is dark on purpose (a blackout beat) sets "darkOk": "<reason>" in scenarios.json and is reported, not failed.
 // One shot that is dark on purpose (a frame held half way to black) is listed by file name in the scenario's
 // "darkOkShots": { "<name>.png": "<reason>" } (P2-176/P2-177): only that frame is exempt, the scenario's other shots are judged.
+//
+// Black block (P4-046): a shot also FAILs when one contiguous pure black area (every channel below 4/255) looks pasted on:
+// at least 2.5% of the frame, enclosed on 3 or 4 sides (not a letterbox bar or a band running off both edges), solid
+// (90% of its bounding box), every enclosed side a straight line, chunky (short side at least 10% of the frame height
+// and a quarter of the long side) and a hard edge on every enclosed side (the scene just outside is brighter than 10/255). P4-023 shipped such a
+// block over the rat that the mean (0.163) never caught. Natural darkness (night sky, shadow with noise or a gradient, a
+// dark band under a counter) misses at least one rule: calibrated on 8638 shots of harness/reports (P4-046), where only
+// the P4-023 frame was a block. darkOk does not exempt a block: it is a render bug, not a dark beat.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +26,109 @@ import { PATHS, ROOT, readJSON } from './lib.mjs';
 
 export const LIMITS = { failMean: 0.06, failDark: 0.70, warnMean: 0.09, warnDark: 0.55, black: 0.05 };
 
+// Black block rules (P4-046, see the header). black: a pixel is pure black when every channel is below this (0..255).
+// work: the analysis grid is about this many cells wide; a cell is black only when every source pixel in it is, so noise
+// breaks a shadow up. minArea: share of the frame. minSides: sides not on the frame border. minFill: share of the
+// bounding box. minStraight: share of each enclosed side's boundary within tolerance of one or two straight lines.
+// minEdge: median brightness (max channel, 0..255) just outside each enclosed side (the softest side counts). minAspect: short side over long side.
+// minSide: short side over the frame height.
+export const BLOCK = { black: 4, minArea: 0.025, work: 640, minSides: 3, minFill: 0.9, minStraight: 0.9, minEdge: 10, minAspect: 0.25, minSide: 0.1 };
+
+/** Share of a side's boundary positions (one per row or column) within tolerance of the best one or two piece
+ *  least squares line (two pieces allow a perspective corner). The first and last 4% (the corners) are left out. */
+function sideFit(v) {
+  const n = v.length;
+  const trim = Math.max(1, Math.round(n * 0.04));
+  const a = v.slice(trim, n - trim);
+  const m = a.length;
+  if (m < 6) return 0;
+  const P = [new Float64Array(m + 1), new Float64Array(m + 1), new Float64Array(m + 1), new Float64Array(m + 1), new Float64Array(m + 1)];
+  for (let i = 0; i < m; i++) { P[0][i + 1] = P[0][i] + i; P[1][i + 1] = P[1][i] + i * i; P[2][i + 1] = P[2][i] + a[i]; P[3][i + 1] = P[3][i] + i * a[i]; P[4][i + 1] = P[4][i] + a[i] * a[i]; }
+  const fit = (s, e) => { const k = e - s; const sx = P[0][e] - P[0][s], sxx = P[1][e] - P[1][s], sy = P[2][e] - P[2][s], sxy = P[3][e] - P[3][s], syy = P[4][e] - P[4][s]; const d = k * sxx - sx * sx; const b = d ? (k * sxy - sx * sy) / d : 0; const c = (sy - b * sx) / k; const sse = syy - 2 * b * sxy - 2 * c * sy + b * b * sxx + 2 * b * c * sx + k * c * c; return { b, c, sse }; };
+  const minSeg = Math.max(4, Math.round(m * 0.15));
+  let best = { k: m, f1: fit(0, m), f2: null, sse: fit(0, m).sse };
+  for (let k = minSeg; k <= m - minSeg; k++) { const f1 = fit(0, k), f2 = fit(k, m); if (f1.sse + f2.sse < best.sse) best = { k, f1, f2, sse: f1.sse + f2.sse }; }
+  const tol = Math.max(1.5, m * 0.02);
+  let ok = 0;
+  for (let i = 0; i < m; i++) { const f = i < best.k ? best.f1 : best.f2; if (Math.abs(a[i] - (f.b * i + f.c)) <= tol) ok++; }
+  return ok / m;
+}
+
+/** Every pure black area of at least BLOCK.minArea in a raw RGB(A) buffer, largest first, with its measures and
+ *  `block: true` when it passes every rule. Pure: unit tested on synthetic frames (lightcheck.test.mjs). */
+export function findBlackBlocks(data, width, height, channels = 3, opt = {}) {
+  const o = { ...BLOCK, ...opt };
+  const c = Math.max(1, Math.round(width / o.work));
+  const gw = Math.floor(width / c), gh = Math.floor(height / c);
+  const cmax = new Uint8Array(gw * gh), cmean = new Float32Array(gw * gh);
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
+    let mx = 0, s = 0;
+    for (let yy = 0; yy < c; yy++) { let p = ((gy * c + yy) * width + gx * c) * channels; for (let xx = 0; xx < c; xx++, p += channels) { const v = Math.max(data[p], data[p + 1], data[p + 2]); if (v > mx) mx = v; s += v; } }
+    cmax[gy * gw + gx] = mx; cmean[gy * gw + gx] = s / (c * c);
+  }
+  const lab = new Int32Array(gw * gh).fill(-1);
+  const stack = new Int32Array(gw * gh);
+  const out = [];
+  const minCells = o.minArea * gw * gh;
+  for (let start = 0; start < gw * gh; start++) {
+    if (lab[start] !== -1 || cmax[start] >= o.black) continue;
+    const id = start; let sp = 0; stack[sp++] = start; lab[start] = id;
+    const cells = [];
+    let x0 = gw, x1 = -1, y0 = gh, y1 = -1;
+    while (sp) { const i = stack[--sp]; cells.push(i); const x = i % gw, y = (i / gw) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && lab[i - 1] === -1 && cmax[i - 1] < o.black) { lab[i - 1] = id; stack[sp++] = i - 1; }
+      if (x < gw - 1 && lab[i + 1] === -1 && cmax[i + 1] < o.black) { lab[i + 1] = id; stack[sp++] = i + 1; }
+      if (y > 0 && lab[i - gw] === -1 && cmax[i - gw] < o.black) { lab[i - gw] = id; stack[sp++] = i - gw; }
+      if (y < gh - 1 && lab[i + gw] === -1 && cmax[i + gw] < o.black) { lab[i + gw] = id; stack[sp++] = i + gw; } }
+    if (cells.length < minCells) continue;
+    const bh = y1 - y0 + 1, bw = x1 - x0 + 1;
+    const L = new Int32Array(bh).fill(gw), R = new Int32Array(bh).fill(-1), T = new Int32Array(bw).fill(gh), B = new Int32Array(bw).fill(-1);
+    for (const i of cells) { const x = i % gw, y = (i / gw) | 0; const r = y - y0, q = x - x0; if (x < L[r]) L[r] = x; if (x > R[r]) R[r] = x; if (y < T[q]) T[q] = y; if (y > B[q]) B[q] = y; }
+    const sides = [
+      { name: 'left', v: L, border: 0, dx: -1, dy: 0 }, { name: 'right', v: R, border: gw - 1, dx: 1, dy: 0 },
+      { name: 'top', v: T, border: 0, dx: 0, dy: -1 }, { name: 'bottom', v: B, border: gh - 1, dx: 0, dy: 1 },
+    ];
+    const inner = sides.filter((s) => s.v.filter((x) => x === s.border).length < s.v.length * 0.5);
+    // straight: the worst enclosed side; edge: the softest enclosed side (median brightness 2 to 4 cells outside it)
+    let straight = 1, edge = inner.length ? 255 : 0;
+    const d0 = Math.max(2, Math.round(gw * 0.005)), d1 = d0 * 2;
+    for (const s of inner) {
+      straight = Math.min(straight, sideFit(Array.from(s.v)));
+      const ring = [];
+      for (let k = 0; k < s.v.length; k++) for (let d = d0; d <= d1; d++) {
+        const x = s.dx ? s.v[k] + s.dx * d : x0 + k, y = s.dy ? s.v[k] + s.dy * d : y0 + k;
+        if (x >= 0 && x < gw && y >= 0 && y < gh) ring.push(cmean[y * gw + x]);
+      }
+      ring.sort((p, q) => p - q);
+      edge = Math.min(edge, ring.length ? ring[ring.length >> 1] : 0);
+    }
+    const area = cells.length / (gw * gh);
+    const fill = cells.length / (bw * bh), aspect = Math.min(bw, bh) / Math.max(bw, bh);
+    const block = inner.length >= o.minSides && fill >= o.minFill && straight >= o.minStraight && edge >= o.minEdge && aspect >= o.minAspect && Math.min(bw, bh) >= o.minSide * gh;
+    out.push({ x: x0 * c, y: y0 * c, w: bw * c, h: bh * c, area: +area.toFixed(4), fill: +fill.toFixed(3), sides: inner.length, straight: +straight.toFixed(3), edge: +edge.toFixed(1), aspect: +aspect.toFixed(2), block });
+  }
+  return out.sort((p, q) => q.area - p.area);
+}
+
+/** The largest pasted-looking black block of a shot (findBlackBlocks), or null. */
+export async function blackBlock(file) {
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const b = findBlackBlocks(data, info.width, info.height, info.channels).find((x) => x.block);
+  return b ? { x: b.x, y: b.y, w: b.w, h: b.h, area: b.area } : null;
+}
+
+/** Final verdict of a measured shot: a darkness FAIL in a darkOk scenario or shot is 'dark-ok'; a black block never is. */
+export function judge(r, darkOk) {
+  return r.verdict === 'FAIL' && darkOk && !r.block ? 'dark-ok' : r.verdict;
+}
+
+/** One line for a FAIL or WARN: what is wrong with the shot. */
+export function why(r) {
+  const b = r.block;
+  const dark = `mean ${r.mean} dark ${Math.round((r.dark || 0) * 100)}%`;
+  return b ? `black block ${b.w}x${b.h} px at ${b.x},${b.y} (${Math.round(b.area * 100)}% of the frame), ${dark}` : dark;
+}
+
 export async function measure(file) {
   const { data } = await sharp(file).resize(320, 180, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const L = new Float32Array(data.length / 3);
@@ -25,8 +136,10 @@ export async function measure(file) {
   const sorted = Float32Array.from(L).sort();
   let sum = 0, dark = 0; for (const x of L) { sum += x; if (x < LIMITS.black) dark++; }
   const mean = sum / L.length, darkFrac = dark / L.length;
-  const verdict = mean < LIMITS.failMean || darkFrac > LIMITS.failDark ? 'FAIL' : mean < LIMITS.warnMean || darkFrac > LIMITS.warnDark ? 'WARN' : 'ok';
-  return { file: path.relative(ROOT, path.resolve(file)), mean: +mean.toFixed(3), p50: +sorted[sorted.length >> 1].toFixed(3), p90: +sorted[Math.floor(sorted.length * 0.9)].toFixed(3), dark: +darkFrac.toFixed(2), verdict };
+  const block = await blackBlock(file);
+  const tooDark = mean < LIMITS.failMean || darkFrac > LIMITS.failDark;
+  const verdict = tooDark || block ? 'FAIL' : mean < LIMITS.warnMean || darkFrac > LIMITS.warnDark ? 'WARN' : 'ok';
+  return { file: path.relative(ROOT, path.resolve(file)), mean: +mean.toFixed(3), p50: +sorted[sorted.length >> 1].toFixed(3), p90: +sorted[Math.floor(sorted.length * 0.9)].toFixed(3), dark: +darkFrac.toFixed(2), verdict, block };
 }
 
 export async function checkShots(files) {
@@ -59,10 +172,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   }
   let fails = 0;
   for (const r of rows) {
-    const v = r.verdict === 'FAIL' && r.darkOk ? 'dark-ok' : r.verdict;
+    const v = judge(r, r.darkOk);
     if (v === 'FAIL' || v === 'ERROR') fails++;
-    if (v !== 'ok') console.log(`${v.padEnd(7)} ${r.file}  (${r.from})  mean ${r.mean} dark ${Math.round((r.dark || 0) * 100)}%${r.darkOk ? '  darkOk: ' + r.darkOk : ''}${r.error ? ' ' + r.error : ''}`);
+    if (v !== 'ok') console.log(`${v.padEnd(7)} ${r.file}  (${r.from})  ${r.error ? r.error : why(r)}${r.darkOk ? '  darkOk: ' + r.darkOk : ''}`);
   }
-  console.log(`LIGHTCHECK: ${fails ? 'FAIL' : 'OK'}  ${rows.length} shots, ${fails} too dark, ${rows.filter((r) => r.verdict === 'WARN').length} borderline`);
+  const blocks = rows.filter((r) => r.block).length;
+  console.log(`LIGHTCHECK: ${fails ? 'FAIL' : 'OK'}  ${rows.length} shots, ${fails} too dark or black block (${blocks} black block), ${rows.filter((r) => r.verdict === 'WARN').length} borderline`);
   process.exit(fails ? 1 : 0);
 }

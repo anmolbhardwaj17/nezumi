@@ -152,7 +152,7 @@ async function runSet(set) {
     const file = path.join(raw, `look_${name}.png`);
     const lc = await measure(file);
     const s = got.get(name);
-    items.push({ name, raw: file, rec: { view: s.view, pose: s.pose, region: s.region, cam: s.cam, dir: s.dir, rat: s.rat, clear: s.clear, simT: s.t ?? null, grade: s.grade ?? null, mean: lc.mean, dark: lc.dark, verdict: lc.verdict, rgb: await channelMeans(file) } });
+    items.push({ name, raw: file, block: lc.block, rec: { view: s.view, pose: s.pose, region: s.region, cam: s.cam, dir: s.dir, rat: s.rat, clear: s.clear, simT: s.t ?? null, grade: s.grade ?? null, mean: lc.mean, dark: lc.dark, verdict: lc.verdict, ...(lc.block ? { block: lc.block } : {}), rgb: await channelMeans(file) } });
   }
   // Every png of the set counts toward the budget (with --views the others stay as they are).
   const others = Object.keys(prev.shots).filter((n) => !want.includes(n)).reduce((a, n) => a + (fs.existsSync(path.join(out, `${n}.png`)) ? fs.statSync(path.join(out, `${n}.png`)).size : 0), 0);
@@ -170,7 +170,8 @@ async function runSet(set) {
   console.log(`\n  ${'shot'.padEnd(34)} ${'mean'.padStart(6)} ${'black'.padStart(6)}  verdict  rgb`);
   for (const it of items) console.log(`  ${it.name.padEnd(34)} ${it.rec.mean.toFixed(3).padStart(6)} ${`${Math.round(it.rec.dark * 100)}%`.padStart(6)}  ${it.rec.verdict.padEnd(7)}  ${it.rec.rgb.map((v) => v.toFixed(1)).join(' ')}`);
   const bad = items.filter((it) => it.rec.verdict === 'FAIL');
-  console.log(`\nLOOKPROOF ${set}: ${Object.keys(shots).length} shots in ${rel(out)}, ${(total / 1e6).toFixed(2)} MB (encode blur ${enc.blur}, dither ${enc.dither})${bad.length ? `, ${bad.length} too dark: ${bad.map((b) => b.name).join(', ')}` : ''}`);
+  for (const it of items) if (it.block) console.log(`  FAIL black block: ${it.name} ${it.block.w}x${it.block.h} px at ${it.block.x},${it.block.y} (${Math.round(it.block.area * 100)}% of the frame)`);
+  console.log(`\nLOOKPROOF ${set}: ${Object.keys(shots).length} shots in ${rel(out)}, ${(total / 1e6).toFixed(2)} MB (encode blur ${enc.blur}, dither ${enc.dither})${bad.length ? `, ${bad.length} too dark or black block: ${bad.map((b) => b.name + (b.block ? ' (black block)' : '')).join(', ')}` : ''}`);
   if (total >= SET_BUDGET_MB * 1e6) die(`the set is ${(total / 1e6).toFixed(2)} MB, over the ${SET_BUDGET_MB} MB budget even at the strongest encode`);
 }
 
