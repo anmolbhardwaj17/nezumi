@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T01:24:22.598Z",
+  "updated": "2026-10-22T01:43:13.424Z",
   "phases": [
     {
       "id": "P0",
@@ -9885,12 +9885,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 130,
-      "started": "2026-10-21T23:57:54.769Z"
+      "started": "2026-10-21T23:57:54.769Z",
+      "done": "2026-10-22T01:43:13.317Z",
+      "summary": "Swim mode (float over 0.08 m, swim 0.55, sprint 0.8 at 15 stamina/s, drain 6/s, tired 0.3 and a pip every 2 s, no jumps, mantle out at 0.12 m, flow push, stroke noise 0.6 m, carry x0.8), swim clip, WaterLevel on water:rise with a rising sheet, wall line and islands, region('water'), pup scruff carry as a bulky prop, move_course swim pool. Verifier PASS on 770516df: 11 swim rows enforced (0.5492, 0.7932, 6/s, out at 0.12 not 0.2), 0 rows out of range; swim frames read; den_flood_rise 0.15/0.30/0.45 at 90/180/270 s, islands in order (partial: staged in current den, P4-026 restages); pup carry 0.80 and squeeze refused; M01, M04, M16 ok; quick ok, 3015 tests.",
+      "commit": "090f68d7"
     },
     {
       "id": "P4-013",
@@ -10258,7 +10261,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-012 verifier: in the sepia past storm look the flood water is barely readable (rat pale, level change invisible). The den past storm variant must give the flood water a visible surface and a light rim, and restage den_flood_rise there with the rat entering the water."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 260
     },
