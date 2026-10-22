@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T06:23:52.168Z",
+  "updated": "2026-10-22T06:48:16.206Z",
   "phases": [
     {
       "id": "P0",
@@ -4154,7 +4154,8 @@
         "P4-013: hud(false) does not hide the floor noise ring in stills (hud.ts clears then redraws it in the same update).",
         "P4-017 polish: the Chapter 3 pantry list scrolls (10 goods, about 5.5 rows) with no scroll hint, top row half cut under Miso's quote, heading scrolls away; add a more arrow and pin the heading.",
         "P4-007 polish: key bindings page scrolls and Reset to defaults is cut at 1280x720; add a rat toss clip (head flick); faint arc preview for long low aims; CH3 sneeze barks (fallback Hakushon!).",
-        "P4-007 verifier: Reset to defaults half cut at 1280x720 on the bindings page (reachable by focus); tighten rows or add a scroll cue."
+        "P4-007 verifier: Reset to defaults half cut at 1280x720 on the bindings page (reachable by focus); tighten rows or add a scroll cue.",
+        "P4-037: between M30 and M31 Talk always plays Tetsu's M30 line (first loadable wins), so Made Rat is first heard after M31; add a per-visit Talk rotation like the shop."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -9826,15 +9827,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-008 handoff: no-route 'needs' list is noisy (every floor piece needing a jump up); trim it before barks or logs. Use CatSystem.spawnWalker and catNav link graph.",
         "P4-017 handoff: call RegionRuntime.catDistract.tryDistract(catId, simTime) the first time Shiro (and the alley cat in src/actors/cat/cat.ts) would pounce or chase; it returns sniff seconds (5 at A) once per cat per mission; debug region('catDistract').",
         "P4-007 handoff: Shiro hooks: ai:sneeze with kind walker (pellet blind), walkers listed in the firecracker bang's heard list (look 2 s)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 100
+      "order": 100,
+      "started": "2026-10-22T06:48:16.205Z"
     },
     {
       "id": "P4-010",
@@ -10657,13 +10659,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-007: progress.ts still puts an unlocked throwable into an empty gadget slot (normalizeSave moves it to the pouch on every write); route it to gadgets.pouch while you are in src/meta."
       ],
       "created": "2026-10-22T04:39:29.121Z",
-      "started": "2026-10-22T06:23:52.167Z"
+      "started": "2026-10-22T06:23:52.167Z",
+      "done": "2026-10-22T06:48:16.107Z",
+      "summary": "13 CH3 rows in denHubLogic DEN_CHAPTER_LINES with after and until, TETSU_RANK_LINES puts CH3_den_tetsu_made_rat ahead of Courier, progress.ts sends a throwable reward to gadgets.pouch. Self-check: 4 chapter3Flow tests (rows match CH3.json, gating, order, no Shiro before M27), Made Rat test updated, pouch test; den_hub_ch3 ok, I read den_hub_ch3_tetsu.png (Tetsu's Ch3 broth line, no Courier fallback); freshreport FRESH, 3104 tests.",
+      "commit": "a826eb46"
     },
     {
       "id": "P4-038",
@@ -10696,11 +10701,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T06:08:38.398Z",
-      "started": "2026-10-22T06:23:52.129Z"
+      "started": "2026-10-22T06:23:52.129Z",
+      "done": "2026-10-22T06:48:16.043Z",
+      "summary": "Peppered = sight and close senses off for 3 s, hearing on (PEPPER_SENSES); GuardInfo.pepperGain {heard, seen}; tip_ch3_06 says they still hear you. Self-check: new unit test (lit rat to 0.25 m with a tip-off, meter never rises, squeak still counts as heard); throw_lab asserts worst rise not covered by hearing 0 (the old 0.178 to 0.229 was hearing 0.1175, seen 0); M02, M11 0 detections; freshreport FRESH (quick OK 42), 3104 tests.",
+      "commit": "a826eb46"
     }
   ]
 }
