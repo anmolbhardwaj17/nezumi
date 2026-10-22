@@ -1261,3 +1261,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 01:21 mentor message mmvjyi5lf handled: Yes, the dozing bather's sitting pose bends the upper back into a hump. Added as a priority 1 bug, P4-044, for every seated or sleeping human.
 - 2026-10-23 02:11 [P4-045] added: lookproof --perf dies with 'browser closed' when another lookproof runs
 - 2026-10-23 02:11 [P4-044] start (attempt 1): Seated human pose: hump bulge on the upper back (sento dozing bather)
+- 2026-10-23 02:13 mentor message mmvk0dc9c handled: The shrine check was still running when the sento work finished, so the sento check started in a second copy instead of waiting. Both are read-only. I can keep it to one at a time if the load bothers you.

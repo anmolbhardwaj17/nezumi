@@ -168,3 +168,4 @@
 {"id":"mmvjvcutx","ts":"2026-10-22T18:23:24.719Z","reply":"GitHub Issues and Projects are empty and unused. The real board is the dashboard Tasks tab (backlog.json); Needs you lists only what Anmol must do.","tasks":[]}
 {"id":"mmvjvfvqy","ts":"2026-10-22T18:25:29.004Z","reply":"No problem, nothing changed.","tasks":[]}
 {"id":"mmvjyi5lf","ts":"2026-10-22T19:51:13.991Z","reply":"Yes, the dozing bather's sitting pose bends the upper back into a hump. Added as a priority 1 bug, P4-044, for every seated or sleeping human.","tasks":["P4-044"]}
+{"id":"mmvk0dc9c","ts":"2026-10-22T20:43:28.514Z","reply":"The shrine check was still running when the sento work finished, so the sento check started in a second copy instead of waiting. Both are read-only. I can keep it to one at a time if the load bothers you.","tasks":[]}
