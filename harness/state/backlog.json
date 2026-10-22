@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T01:43:13.424Z",
+  "updated": "2026-10-22T02:16:01.302Z",
   "phases": [
     {
       "id": "P0",
@@ -4146,7 +4146,8 @@
         "From P3-018 verifier: Denki's workshop quote wraps a short 'it!' line at 1280x720 and 1920x1080; the Long line row reuses the Thread-Line icon. Content: Denki needs a line for after the upgrade is built (only one CH2 Denki line exists).",
         "From P3-035 verifier: objective and checkpoint shots taken during region travel show the loading card fading in under the HUD (objective text over the NEZUMI logo, subtitle over the loading tip; M20_05, M20_07): hide the HUD during loading. The HUD safety label shows HIDDEN during fight and chase frames.",
         "From P3-034 verifier: the stacked WASD keycap glyph makes a hint line slightly taller than the text line (M18_start, m18_beat1_swing).",
-        "GATE P3 polish: on region switch, shot catches the loading card mid-fade with the objective panel over the NEZUMI logo (M17_03, M20_08 objective_complete). Hide the HUD objective panel until the loading card has faded."
+        "GATE P3 polish: on region switch, shot catches the loading card mid-fade with the objective panel over the NEZUMI logo (M17_03, M20_08 objective_complete). Hide the HUD objective panel until the loading card has faded.",
+        "P4-013: hud(false) does not hide the floor noise ring in stills (hud.ts clears then redraws it in the same update)."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -9837,11 +9838,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 110
+      "order": 110,
+      "started": "2026-10-22T02:16:01.302Z"
     },
     {
       "id": "P4-011",
@@ -10442,7 +10444,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-013 handoff: add region('tail') and region('crowd') to the autopilot read whitelist; map tail_fail to api.fail; spawn Mori via region('aiSpawn') with tail; a red in_view counts toward the 5 s Lost him."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 310
     },
