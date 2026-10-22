@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T06:48:16.206Z",
+  "updated": "2026-10-22T07:42:59.038Z",
   "phases": [
     {
       "id": "P0",
@@ -10068,14 +10068,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P2-064 handoff: add 'slide' to the autopilot READ_REGION list. Place spoons with spoonLauncherAt (colliders plus launchers), never draw them in the region.",
         "P4-005 handoff: add real gust zones (BuiltRegion.gusts) on the rooftop gaps and cable bridges; laundry pieces are rigid boards today."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 180
+      "order": 180,
+      "started": "2026-10-22T07:42:59.038Z"
     },
     {
       "id": "P4-019",
@@ -10370,7 +10371,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-007: set MissionDef.throwable (pepper pellet) in M23's def."
+        "P4-007: set MissionDef.throwable (pepper pellet) in M23's def.",
+        "P4-009 handoff: turn Shiro on with MissionDef.shiro and ambushSpots (host.huntShiro); lose is final until he sees or hears Haru again and a finished search ends in lose, so the mission must decide what a lose means (event or escape condition)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 280
@@ -10576,7 +10578,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-009 handoff: turn Shiro on with MissionDef.shiro and ambushSpots (host.huntShiro); lose is final until he sees or hears Haru again and a finished search ends in lose, so the mission must decide what a lose means (event or escape condition)."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 340
     },
