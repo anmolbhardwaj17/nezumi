@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T20:41:11.972Z",
+  "updated": "2026-10-22T21:09:37.556Z",
   "phases": [
     {
       "id": "P0",
@@ -10249,10 +10249,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
-        "P4-022 handoff: bake, grade, ambience, glare still to do; cedars are low-poly cone silhouettes; offering cloth lit too bright by the hall lantern; eaves roof quite dark (needs rim light); priest house shoji panel reads near-black."
+        "P4-022 handoff: bake, grade, ambience, glare still to do; cedars are low-poly cone silhouettes; offering cloth lit too bright by the hall lantern; eaves roof quite dark (needs rim light); priest house shoji panel reads near-black.",
+        "attempt 1 failed: Verifier FAIL on 8efd813c: a hard-edged pure-black rectangle (about 340x325 px at 1280) covers the rat and view centre in look_inari_shrine_gate.png (look_proof gate pose feet [4,0.015,5] yaw 1.5708 pitch 0.16, Medium DPR 2 night fog), deterministic in lockstep look proof; at DPR 2 via shoot.mjs it appears on about 25% of runs with varying size; DPR 1 clean; P4-022 tree clean 12/12, so P4-023 caused it. Hiding mist, glare, particles, volumes or AO did not clear it. Bisect the P4-023 additions (lights and shadow casters, light shaft quads, glare readback, moth instances, bake fills, mist banks; drawToggle, lightToggle, hideObject). Everything else met: gems, 9 shots, P4-022 notes, perf 60 fps 109 calls, audio, leak, quick, 3226 tests."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 230,
@@ -10938,8 +10939,27 @@
       "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-023 verifier: lookproof --perf also hangs at browser open (not only crashes) while another agent's GPU run is active, even with --max-load 500."
+      ],
       "created": "2026-10-22T20:41:11.918Z"
+    },
+    {
+      "id": "P4-046",
+      "phase": "P4",
+      "title": "Lightcheck: fail on a large pure-black rectangle",
+      "desc": "P4-023 shipped a frame with a hard-edged pure-black block over the rat (look_inari_shrine_gate) that every gate passed, since the frame mean stayed 0.163. Add a check to lightcheck (used by look_proof and every scenario shot) that fails a shot when one contiguous block of pixels below 4/255 covers more than about 3% of the frame with straight edges, while allowing natural dark areas (night sky, deep shadow with noise or gradient).",
+      "accept": [
+        "A unit test with a synthetic shot: a pasted black rectangle of 3% FAILs, a dark gradient or noisy shadow of the same size passes; run over the latest quick shot set and all look_proof sets with no new false FAIL (quote counts); the P4-023 broken gate shot (harness/look_proof/v023/inari_shrine_gate.png if still present) FAILs"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T21:09:37.509Z"
     }
   ]
 }
