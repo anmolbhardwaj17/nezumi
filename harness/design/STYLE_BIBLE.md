@@ -266,6 +266,18 @@ Every Chapter 1 region, actor and mission task builds to this. Change it here fi
 - Sound: open air in a walled precinct (the alley reverb): the shrine's night (crickets, a wind chime, leaves) and the fog's hush, crickets close by the south fence and behind the hall, the candles' flutter up close, the side street's far city at the foot of the steps; now and then the priest house's wind chime and a temple bell far off across the city. Gravel crunches loud, stone is quiet, the ginkgo drifts crunch, the street's grate rings.
 - Readability: the `inari_shrine_look` shots read 0.11 to 0.35 mean (the tunnel and the eaves the darkest).
 
+### The sento (night; look and sound P4-025)
+
+- Night (M26, M38): an old bathhouse after hours under warm tungsten. The changing room is lit by two green enamel shaded pendants over its middle: the lanes, the bench and the lockers' doors in their warm pools, the ceiling and the locker tops in shadow (route A along the tops reads Hidden). The bath hall is lit by four reflector lamps hung from the high boarded ceiling, their cones soft in the steam; the Fuji mural over the bath washed warm (never a dark wall); the far tiled walls by the drain stay dim blue.
+- Wet tiles: the hall's floor tiles are glossy whatever the weather (the bath splashes them): the reflector bulbs streak in them and the room's env shows in patches; the rims and the wall tiles stay satin. The duckboard and the changing room's boards are dry.
+- Steam: soft grey haze rises off both baths and the spout into the lamps (lit warm, never white puffs); the stealth steam over the aisles is a faint grey swell. Condensation drips from the ceiling into the baths (rings on the water) and onto the tiles.
+- Light reads with the gem: the attendant's path (by the lockers, the bench end, the door, the glass door's lane, the hall's east aisle) and the bath's front aisle and rims Lit (over 0.35); the locker tops, the towel corner, inside locker 12, under the bench and the steam pocket by the drain Hidden (under 0.15).
+- The front door's frosted glass glows faintly cool from the street (never a black slab); the boiler room is lit orange by the firebox flickering through its door ajar and a bare bulb; the sump by its caged bulb.
+- Small things at rat height: coins, caps, hair ties, scraps and butts on the floors (they move when the rat brushes them), rubber ducks on the west rim and bobbing in the east bath, a dropped soap bar by the island, soap and shampoo on every station's shelf, a soap dish on the divider; cockroaches in the boiler room's warm corners. Colours: aged plaster (not white), the lockers' wood a warm brown (not red), the buckets a deep yellow, the rim coping grey.
+- Grade `sento/night/*`: saturation 1.0, contrast 1.04, a soft shoulder (-0.06), blue green tile shadows (0.07), warm tungsten highs (0.08).
+- Sound: a tiled hall (the bath reverb, RT60 1.5 s, bright): the bathhouse's room tone everywhere, bathers talking low over the partition in the hall, the spout pouring into the bath, the drips plopping into the water, the boiler's roar in the back (muffled through the wall) and its fire crackling up close, the sump gurgling, the cooler's hum, the street outside the front door; now and then a bucket set down across the hall and the hot water pipes knocking. Wet tile steps sound wet, the boards and the duckboard knock dry, the mat and the towels are soft, the spilled water at the stations splashes.
+- Readability: the `sento_look` shots read 0.11 to 0.49 mean (the lockers' face and the locker tops the darkest).
+
 ## UI
 
 - Dark ink panels with thin neon-cyan borders, slight scanline texture, bone-colored text.

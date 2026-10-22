@@ -15,8 +15,8 @@
  */
 import { r4 } from './probe';
 
-export type ReverbSpace = 'kitchen' | 'vault' | 'arcade' | 'alley' | 'pipe' | 'rooftop';
-export const REVERB_SPACES: readonly ReverbSpace[] = ['kitchen', 'vault', 'arcade', 'alley', 'pipe', 'rooftop'];
+export type ReverbSpace = 'kitchen' | 'vault' | 'arcade' | 'alley' | 'pipe' | 'rooftop' | 'bath';
+export const REVERB_SPACES: readonly ReverbSpace[] = ['kitchen', 'vault', 'arcade', 'alley', 'pipe', 'rooftop', 'bath'];
 /** The IR of the Low preset, shared by every space. */
 export const LOW_SHARED = 'low_shared' as const;
 export type IrKind = ReverbSpace | typeof LOW_SHARED;
@@ -45,8 +45,9 @@ export interface SpaceSpec {
 }
 
 /**
- * The five spaces of Chapter 1 and the open air rooftop (P4-020). RT60 from the brief's table; the wet levels make the
- * vault the wettest, then the arcade, the pipe, the kitchen, the open alley and the rooftops.
+ * The five spaces of Chapter 1, the open air rooftop (P4-020) and the tiled bath hall (P4-025). RT60 from the brief's table;
+ * the wet levels make the vault the wettest, then the bath hall, the arcade, the pipe, the kitchen, the open alley and the
+ * rooftops.
  */
 export const SPACES: Record<ReverbSpace, SpaceSpec> = {
   // Small tiled steel room: short, bright, a dense cluster of early tile reflections.
@@ -67,6 +68,18 @@ export const SPACES: Record<ReverbSpace, SpaceSpec> = {
   // P4-020: open air over the roofs: the driest space, a parapet's bounce close by and a faint late slap off the taller
   // blocks across the street (about 15 m away), the sky taking the rest.
   rooftop: { rt60: 0.4, preDelay: 0.004, damp: [7000, 4200], build: 0.006, early: [[0, 1.1], [0.006, 0.7]], slap: { delay: 0.09, level: 0.12 }, wet: 0.14 },
+  // P4-025: the sento's bath hall: tile and water on every face under a high boarded ceiling (11 by 7 m, 4.6 m up). Long
+  // and bright (tile keeps the highs), a dense run of early tile reflections, a faint flutter between the tiled side walls
+  // (11 m apart: 64 ms), wet like a hall.
+  bath: {
+    rt60: 1.5,
+    preDelay: 0.011,
+    damp: [8800, 4800],
+    build: 0.02,
+    early: [[0, 1.3], [0.0047, 1.0], [0.0098, 0.85], [0.0151, 0.75], [0.0213, 0.6], [0.0296, 0.5]],
+    flutter: { period: 0.064, level: 0.5 },
+    wet: 0.55,
+  },
   // The connector pipe: metallic ring, short pre-delay.
   pipe: { rt60: 0.9, preDelay: 0.003, damp: [8500, 5200], build: 0.006, early: [[0, 1.3], [0.0012, 1.0], [0.0025, 0.8]], comb: { delay: 0.0019, feedback: 0.55 }, wet: 0.48 },
 };

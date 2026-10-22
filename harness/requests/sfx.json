@@ -4674,6 +4674,108 @@
       ],
       "priority": 2,
       "created": "2026-10-22T18:47:59.089Z"
+    },
+    {
+      "id": "sfx_amb_sento_room_tone",
+      "desc": "an old public bathhouse at night, quiet room tone: warm air, water moving in old pipes, a faint hollow tiled hush",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "sento",
+        "M26",
+        "M38"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T19:52:19.287Z"
+    },
+    {
+      "id": "sfx_amb_bath_echo_chatter",
+      "desc": "two or three bathers talking softly on the other side of a bathhouse partition wall, words not clear, splashes and a laugh, long tiled echo",
+      "prompt": null,
+      "duration_s": 25,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "sento",
+        "M26",
+        "M38"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T19:52:19.340Z"
+    },
+    {
+      "id": "sfx_amb_bath_spout_splash",
+      "desc": "hot water pouring steadily from a brass spout into a deep tiled bath, a soft continuous splash and lapping, close, tiled echo",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T19:52:19.384Z"
+    },
+    {
+      "id": "sfx_amb_boiler_rumble",
+      "desc": "an old wood fired bathhouse boiler: a low steady roar of the fire inside an iron box, water ticking and knocking in it, felt more than heard",
+      "prompt": null,
+      "duration_s": 20,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "sento",
+        "M26",
+        "M38"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T19:52:19.430Z"
+    },
+    {
+      "id": "sfx_amb_boiler_fire_crackle",
+      "desc": "split scrap wood burning in an iron firebox with its door ajar, soft crackles and pops, close",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "sento",
+        "M26",
+        "M38"
+      ],
+      "priority": 3,
+      "created": "2026-10-22T19:52:19.474Z"
+    },
+    {
+      "id": "sfx_amb_sump_gurgle",
+      "desc": "bath water gurgling into a concrete sump pit and out through a drain pipe, a hollow wet gurgle in a small concrete room",
+      "prompt": null,
+      "duration_s": 15,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 3,
+      "created": "2026-10-22T19:52:19.520Z"
+    },
+    {
+      "id": "sfx_amb_bucket_clank_far",
+      "desc": "a plastic wash bucket set down on a tiled bathhouse floor across the hall, one hollow knock with a long tiled echo",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "sento",
+        "M26"
+      ],
+      "priority": 3,
+      "created": "2026-10-22T19:52:19.565Z"
     }
   ]
 }

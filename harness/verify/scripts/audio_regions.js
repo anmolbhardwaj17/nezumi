@@ -2,7 +2,7 @@
 // 1. Each variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley
 //    heavy rain; the den to kitchen pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks at
 //    night, clear and rain; P4-020 the rooftops by day and at dusk, clear; P4-021 the rooftops at night in fog and in heavy
-//    rain; P4-023 the Inari shrine at night in fog) loads with only ambience playing (sfx, music
+//    rain; P4-023 the Inari shrine at night in fog; P4-025 the sento at night) loads with only ambience playing (sfx, music
 //    and voice at 0). The probe's sources that pass their conditions (`ambience.active`) are the expected set, every one in range plays, the rain loops' rain
 //    level is 0 in clear, 0.6 in rain and 1.0 in heavy rain (+-0.1) and each rain loop's gain is its distance gain times
 //    that level. The master meter reads between -45 and -18 dBFS in every variant (printed as a table), and no region has
@@ -53,6 +53,10 @@ const ROOF_RAIN = ['sfx_amb_rooftop_wind', 'sfx_amb_city_traffic_far', 'sfx_amb_
 // crickets (by the south fence, behind the hall), the candles (the kento's, the offering table's), the side street; no rain
 // bed in the fog.
 const SHRINE_FOG = ['sfx_amb_shrine_night', 'sfx_amb_fog_tone', 'sfx_amb_cricket_chirp', 'sfx_amb_cricket_chirp', 'sfx_amb_candle_flicker', 'sfx_amb_candle_flicker', 'sfx_amb_alley_street_far'];
+// P4-025: the sento at night (M26, M38), from route B's stool by the bath: the room tone, the bathers' chatter over the
+// partition (the hall's box bed), the spout, the boiler's roar and its firebox, the sump, the drinks cooler, the drain
+// channel's trickle, the street at the front door. Indoors: no rain bed.
+const SENTO = ['sfx_amb_sento_room_tone', 'sfx_amb_bath_echo_chatter', 'sfx_amb_bath_spout_splash', 'sfx_amb_boiler_rumble', 'sfx_amb_boiler_fire_crackle', 'sfx_amb_sump_gurgle', 'sfx_amb_dining_cooler_hum', 'sfx_amb_den_drain_trickle', 'sfx_amb_alley_street_far'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },
@@ -71,6 +75,7 @@ const VARIANTS = [
   { name: 'rooftops night fog', region: 'rooftops', time: 'night', weather: 'fog', at: 'antenna', want: [...ROOF, 'sfx_amb_neon_buzz', 'sfx_amb_fog_tone'] },
   { name: 'rooftops night heavy rain', region: 'rooftops', time: 'night', weather: 'heavy_rain', at: 'karasu_nest', want: ROOF_RAIN },
   { name: 'inari shrine night fog', region: 'inari_shrine', time: 'night', weather: 'fog', at: 'steps_bottom', want: SHRINE_FOG },
+  { name: 'sento night clear', region: 'sento', time: 'night', weather: 'clear', at: 'bucket_stack', want: SENTO },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1, fog: 0 };
 const sorted = (xs) => [...xs].sort();

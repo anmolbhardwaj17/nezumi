@@ -219,6 +219,18 @@
     { "id": "tunnel", "from": "torii_tunnel_start", "feet": [8.2, 0.015, 5.0], "yaw": 1.5708, "pitch": 0.12 },
     { "id": "table", "from": "offering_table", "feet": [19.6, 0.9, 6.0], "yaw": 1.2708, "pitch": 0.2 }
    ]
+  },
+  {
+   "id": "sento",
+   "_note": "P4-025: the sento at night (M26): the changing room from the noren past the bench under the enamel pendants (the locker tops in shadow), the bath hall from the glass door (the island's stations, the reflector lamps' cones in the steam, the wet tiles), the bath's south rim facing the Fuji mural (the steam off the water, the gem Lit). Last in the list.",
+   "region": "sento",
+   "sheet": "sento",
+   "variant": { "time": "night", "weather": "clear" },
+   "poses": [
+    { "id": "changing", "from": "changing_room", "feet": [3.6, 0, 2.2], "yaw": 1.8208, "pitch": 0.12 },
+    { "id": "hall", "from": "bucket_stack", "feet": [7.0, 0, 5.95], "yaw": -0.25, "pitch": 0.2 },
+    { "id": "bath", "from": "bath_edge", "feet": [5.0, 0.5, 9.85], "yaw": -0.2, "pitch": -0.05 }
+   ]
   }
  ],
  "perf": {
@@ -238,7 +250,8 @@
    { "id": "gadoshita", "region": "gadoshita", "variant": { "time": "night", "weather": "rain" }, "feet": [1.2, 0, 3.0], "yaw": 1.5708, "pitch": 0.04 },
    { "id": "rooftops", "region": "rooftops", "variant": { "time": "day", "weather": "clear" }, "feet": [2.0, 0, 0.75], "yaw": 0.55, "pitch": 0.1 },
    { "id": "rooftops_rain", "region": "rooftops", "variant": { "time": "night", "weather": "heavy_rain" }, "feet": [25.2, 0.018, 12.8], "yaw": 2.25, "pitch": 0.15 },
-   { "id": "inari_shrine", "region": "inari_shrine", "variant": { "time": "night", "weather": "fog" }, "feet": [4.3, 0.015, 5.0], "yaw": 1.5708, "pitch": 0.12 }
+   { "id": "inari_shrine", "region": "inari_shrine", "variant": { "time": "night", "weather": "fog" }, "feet": [4.3, 0.015, 5.0], "yaw": 1.5708, "pitch": 0.12 },
+   { "id": "sento", "region": "sento", "variant": { "time": "night", "weather": "clear" }, "feet": [7.0, 0, 5.95], "yaw": -0.25, "pitch": 0.12 }
   ]
  }
 }

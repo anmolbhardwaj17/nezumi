@@ -191,6 +191,26 @@
         { "id": "sfx_amb_wind_chime_bell", "min": 9, "max": 24, "box": [[18.2, 2.35, 8.95], [19.4, 2.35, 8.95]], "gain": [0.25, 0.45], "radius": 14, "dur": 2.5 },
         { "id": "sfx_amb_temple_bell_far", "min": 55, "max": 110, "box": [[-30.0, 6.0, -20.0], [-20.0, 6.0, 30.0]], "gain": [0.25, 0.4], "radius": 80, "dur": 8, "when": { "time": ["night"] } }
       ]
+    },
+    "sento": {
+      "_note": "P4-025 sound pass, night clear (M26, M38). The old bathhouse after hours: its room tone through every room as a far bed; bathers talking low over the partition from the other side, a box bed over the bath hall (its tiled echo, fading out through the glass door); the brass spout pouring into the bath; the boiler's roar in the boiler room (muffled through the east wall from the hall) and its firebox crackling up close; the sump gurgling out to the drains; the drinks cooler's hum by the east wall; the drain channel's trickle under its grate; the street outside the glass front door. One-shots: a wash bucket set down somewhere in the hall, the hot water pipes knocking as the boiler cycles. The ceiling's drips sound from their drops (render drips). The crackle, the cooler, the trickle and the street are left out on Low. A tiled hall: the bath reverb.",
+      "beds": [
+        { "id": "sfx_amb_sento_room_tone", "pos": [7.5, 1.5, 6.0], "radius": 30, "bed": true, "gain": 0.4, "note": "the bathhouse at night: warm air, water in the old pipes, a hollow tiled hush" },
+        { "id": "sfx_amb_bath_echo_chatter", "pos": [5.5, 2.0, 8.6], "radius": 2.5, "bed": true, "box": [[0.0, 0.0, 5.2], [11.0, 4.6, 12.0]], "gain": 0.32, "note": "bathers talking low on the other side of the partition, splashes, a laugh (the hall's box, fading out through the glass door)" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_bath_spout_splash", "pos": [3.0, 0.62, 11.75], "radius": 7, "gain": 0.5, "note": "hot water pouring from the brass spout into the west bath" },
+        { "id": "sfx_amb_boiler_rumble", "pos": [13.05, 0.9, 1.52], "radius": 7, "gain": 0.6, "note": "the boiler's fire roaring in its iron box, the water knocking in it" },
+        { "id": "sfx_amb_boiler_fire_crackle", "pos": [12.22, 0.4, 0.75], "radius": 3, "gain": 0.4, "low": false, "note": "the firebox crackling behind its door ajar" },
+        { "id": "sfx_amb_sump_gurgle", "pos": [12.8, -0.8, 10.6], "radius": 5, "gain": 0.45, "note": "the bath water gurgling into the sump and out through the outflow" },
+        { "id": "sfx_amb_dining_cooler_hum", "pos": [10.4, 0.8, 3.88], "radius": 3.5, "gain": 0.3, "low": false, "note": "the drinks cooler's compressor by the changing room's east wall" },
+        { "id": "sfx_amb_den_drain_trickle", "pos": [10.3, -0.3, 10.6], "radius": 3, "gain": 0.35, "low": false, "note": "the drain channel's trickle under its grate" },
+        { "id": "sfx_amb_alley_street_far", "pos": [1.5, 1.0, -0.1], "radius": 5, "gain": 0.32, "low": false, "note": "the street outside the glass front door: a far scooter, voices" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_bucket_clank_far", "min": 14, "max": 34, "box": [[0.6, 0.2, 6.2], [7.4, 0.2, 8.4]], "gain": [0.25, 0.45], "radius": 14, "dur": 1.5 },
+        { "id": "sfx_amb_pipe_clank_far", "min": 22, "max": 48, "box": [[9.0, 1.77, 0.25], [12.8, 1.77, 0.25]], "gain": [0.2, 0.35], "radius": 12, "dur": 1.0 }
+      ]
     }
   }
 }

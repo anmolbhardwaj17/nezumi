@@ -65,12 +65,13 @@ const horiz = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[
 const NOTE = (): string => (JSON.parse(fs.readFileSync('harness/data/regions.json', 'utf8')) as { regions: Array<{ id: string; notes: string }> }).regions.find((r) => r.id === 'sento')?.notes ?? '';
 
 describe('sento (P4-024): anchors and links', () => {
-  it('defines every regions.json anchor (the listed ids are the main ones), the kitchen reverb, both links stubs in regions.json', () => {
+  it('defines every regions.json anchor (the listed ids are the main ones), the bath reverb (P4-025), both links stubs in regions.json', () => {
     const def = REGION_DEFS['sento'];
     expect(def).toBeDefined();
     expect(missingAnchors(def ?? { anchors: [] }, built)).toEqual([]);
     expect([...SENTO_ANCHOR_IDS].sort()).toEqual([...(def?.anchors ?? [])].sort());
-    expect(built.reverb).toBe('kitchen');
+    expect(built.reverb).toBe('bath');
+    expect(def?.reverb).toBe('bath');
     expect(built.links).toEqual([]);
     expect(def?.links.some((l) => l.to === 'storm_drains' && l.via === 'drain_channel')).toBe(true);
     expect(def?.links.some((l) => l.to === 'back_alley' && l.via === 'entrance_shoes')).toBe(true);

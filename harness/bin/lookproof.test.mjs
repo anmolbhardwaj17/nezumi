@@ -8,11 +8,11 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 describe('look proof poses.json', () => {
   const poses = loadPoses();
 
-  it('the committed poses are valid: 18 views of 3 poses (P2B-019 added den_east, P3-025 pachinko, P3-027 gadoshita and gadoshita_rain, P4-020 rooftops and rooftops_dusk, P4-021 rooftops_fog and rooftops_rain, P4-023 inari_shrine), 10 perf views', () => {
+  it('the committed poses are valid: 19 views of 3 poses (P2B-019 added den_east, P3-025 pachinko, P3-027 gadoshita and gadoshita_rain, P4-020 rooftops and rooftops_dusk, P4-021 rooftops_fog and rooftops_rain, P4-023 inari_shrine, P4-025 sento), 11 perf views', () => {
     expect(validatePoses(poses)).toEqual([]);
-    expect(poses.views.length).toBe(18);
-    expect(poses.views.flatMap((v) => v.poses).length).toBe(54);
-    expect(poses.perf.views.map((v) => v.id)).toEqual(['den', 'den_hub', 'ramen_kitchen', 'shotengai_west', 'back_alley', 'pachinko', 'gadoshita', 'rooftops', 'rooftops_rain', 'inari_shrine']);
+    expect(poses.views.length).toBe(19);
+    expect(poses.views.flatMap((v) => v.poses).length).toBe(57);
+    expect(poses.perf.views.map((v) => v.id)).toEqual(['den', 'den_hub', 'ramen_kitchen', 'shotengai_west', 'back_alley', 'pachinko', 'gadoshita', 'rooftops', 'rooftops_rain', 'inari_shrine', 'sento']);
   });
 
   it('knows the connector region and its anchors from the source', () => {

@@ -5,8 +5,21 @@ import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
 import type { Gnawable } from '../../../systems/gnaw';
 import type { ActorSpawn } from '../../../actors/ai/spawn';
-import type { Practical } from '../../../render/materials';
-import type { RegionLook } from '../../../render/look';
+import { practicalLevel, type Practical } from '../../../render/materials';
+import type { RegionLook, ResolvedLook } from '../../../render/look';
+import type { BakeLookTweak } from '../../../render/bake';
+import { addBakeFill, type BakeFill } from '../../../render/bakeData';
+import type { LightVolume } from '../../../render/volumes';
+import type { GlareSource } from '../../../render/glare';
+import type { DripEmitter } from '../../../render/drips';
+import { candleFlicker } from '../../../render/flicker';
+import { lightMotionFor } from '../../../render/lightMotion';
+import { setStealthIntensity } from '../../../systems/lightSources';
+import type { FoleySpot } from '../../../audio/foley';
+import type { CreatureSpec } from '../../creatures/creatureSet';
+import { splitClutter } from '../../clutter/clutter';
+import { ClutterSet } from '../../clutter/clutterSet';
+import type { SteamEmitter } from '../../prefabs/steam';
 import { PropKit } from '../../prefabs/propKit';
 import { PropBatch } from '../../prefabs/batch';
 import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
@@ -94,45 +107,103 @@ import {
  * ventilation slit (a squeeze gap) with Mori's coat and notebook inside and the delicate page (`mori_page`, slow gnaw).
  * Humans (P4-015): the attendant scrubbing the tile lanes, a bather dozing on the bench, one dozing in the bath, Mori on a
  * stool at a wash station. The human navmesh covers the entrance, the changing room and the bath hall.
+ *
+ * P4-025 look and sound pass (night): warm tungsten lamps under enamel shades set with the gem (the lanes lit, the locker
+ * tops, the towel corner, locker 12 and the steam pocket by the drain in shadow), glossy wet floor tiles, the bath's steam
+ * rising lit into the lamps' cones, drips off the hall's ceiling, the Fuji mural washed in the bake, the boiler's fire
+ * flickering, cockroaches in the boiler room, the floor's reacting clutter, the `bath` reverb and the hall's ambience.
  */
 const ID = 'sento';
+/** The bath divider's middle (x). */
+const B_DIV_X = (BATH.divider.x0 + BATH.divider.x1) / 2;
 
-/** The look numbers (render only; the P4-025 look pass tunes them). */
+/**
+ * The look numbers (P4-025, night). `ambient` is a stealth number (the gem's ambient floor, set with the lamps, never in a
+ * look pass): under an indoor room's hemisphere so the shadows read under 0.15. The rest is render only: `exposureBoost`,
+ * `aoScale`, the look (a warm steam haze in the fog), the bake's look (`bakelight.mjs sento --time night`), the floor
+ * tiles' gloss (wettable with a low dry roughness: the bath hall's floor is always wet, so the lamps and the env streak in
+ * it whatever the weather) and the rim coping's colour (it read white beside the tile).
+ */
 export const SENTO_LOOK = {
-  exposureBoost: 1.25,
+  ambient: 0.55,
+  exposureBoost: 1.65,
+  aoScale: 1.25,
   look: {
-    envScale: 0.6,
-    fogColor: 0x1c1a18,
-    vignette: 0.45,
+    envScale: 0.7,
+    fogColor: 0x3a3430,
+    fogScale: 2.2,
+    vignette: 0.4,
     fillReach: 2.4,
+    tunnelFill: 0.5,
   } satisfies RegionLook,
+  bake: {
+    night: { bounceGain: 60, bouncePow: 1.9, aoPow: 2.1 },
+  } as Partial<Record<string, BakeLookTweak>>,
+  /** The bath hall floor's wet gloss (a wettable spec whose dry roughness is already wet). */
+  floorWet: { dryRoughness: 0.24, wetRoughness: 0.14, darken: 0.88, envBoost: 1.5, cover: 0.65 },
+  coping: 0x7e8789,
 } as const;
 
-/** Night lights (cd, m): warm tungsten lamps, the boiler's fire. Placeholders until P4-025 sets them with the gem. */
+/**
+ * Night lights (cd, m; P4-025 set them with the gem, scenario sento_look): the changing room's two enamel shaded pendants
+ * and the bath hall's four reflector lamps are spots straight down (decay 1.4), so the lanes under them read over 0.35 and
+ * the locker tops, the towel corner and the steam pocket by the drain fall out of their cones (under 0.15 with the room's
+ * `ambient`); the entrance's milk glass globe, the boiler room's lamp, the sump's caged bulb and the firebox's glow are
+ * points. From here on only their colours change.
+ */
 const LIGHTS = {
-  entrance: { color: 0xffc888, cd: 6, dist: 5.5 },
-  changing: { color: 0xffd09a, cd: 8, dist: 6.5 },
-  hall: { color: 0xffd8a8, cd: 13, dist: 8 },
-  bath: { color: 0xffd8a8, cd: 8, dist: 6 },
+  entrance: { color: 0xffc080, cd: 6, dist: 5.5 },
+  changing: { color: 0xffc888, cd: 24, dist: 5.5, angle: 0.9 },
+  hallW: { color: 0xffcf98, cd: 20, dist: 7, angle: 0.7 },
+  hallDoor: { color: 0xffcf98, cd: 32, dist: 7, angle: 0.7 },
+  bath: { color: 0xffd0a0, cd: 36, dist: 7, angle: 0.7 },
   fire: { color: 0xff7a2a, cd: 5, dist: 4 },
-  boiler: { color: 0xffc070, cd: 8, dist: 7.5 },
-  sump: { color: 0xffd090, cd: 9, dist: 5 },
+  boiler: { color: 0xffb868, cd: 8, dist: 7.5 },
+  sump: { color: 0xffc888, cd: 11, dist: 5 },
 } as const;
+type SpotDef = { color: number; cd: number; dist: number; angle: number };
+
+/**
+ * P4-025 light shafts (render only, `src/render/volumes.ts`): the steam caught in the hall's reflector cones, the boiler's
+ * firebox glow across the floor. Strength is display light per metre of full density.
+ */
+export const SENTO_VOLUMES = {
+  hall: { shape: 'cone', length: 3.4, radius: [0.12, 1.5], strength: 0.12, fade: [0.03, 0.1], noise: { scale: 1.2, scroll: [0.02, 0.06, -0.01], amount: 0.6 }, moteBand: [0.4, 0.95], motes: 0.2, moteGain: 0.5 },
+  fire: { shape: 'box', length: 1.1, half: [0.22, 0.2], strength: 0.18, fade: [0.03, 0.3], noise: { scale: 1.6, scroll: [0.02, 0.05, 0.02], amount: 0.55 }, motes: 0.4 },
+} satisfies Record<string, Omit<LightVolume, 'id' | 'from' | 'dir' | 'color'>>;
+
+/** P4-025 glare (render only): the hall's reflector bulbs a rat height camera looks up into, the firebox. */
+export const SENTO_GLARE = {
+  lamp: { kind: 'point', strength: 0.26, axis: [0, -1, 0], spread: [0.6, -0.1], side: 0.3, clear: 0.3, size: 0.07, near: 2.8 },
+  fire: { kind: 'point', strength: 0.18, clear: 0.25, size: 0.08, near: 2.2 },
+} as const satisfies Record<string, Omit<GlareSource, 'id' | 'at' | 'color'>>;
+
+/**
+ * P4-025 render steam (`src/world/prefabs/steam.ts`, one pool): the baths breathing up into the lamps (big slow puffs off the
+ * water, the spout's plume). The stealth steam (`SENTO_STEAM`, the haze the AI reads) is drawn by the hazard view.
+ */
+export const SENTO_STEAM_PLUMES: SteamEmitter[] = [
+  { id: 'sento_bath_w', pos: [3.6, BATH.water + 0.02, 11.05], count: 18, period: 9.0, rise: 1.8, drift: [0.15, 0, -0.4], spread: 1.3, size: [0.5, 1.9], opacity: 0.13, albedo: 0xc8c4c0 },
+  { id: 'sento_bath_e', pos: [7.4, BATH.water + 0.02, 11.05], count: 18, period: 9.5, rise: 1.8, drift: [-0.1, 0, -0.4], spread: 1.3, size: [0.5, 1.9], opacity: 0.13, albedo: 0xc8c4c0 },
+  { id: 'sento_spout', pos: [3.0, BATH.water + 0.04, BATH.z1 - 0.3], count: 6, period: 5, rise: 1.0, drift: [0.05, 0, -0.25], spread: 0.2, size: [0.18, 0.8], opacity: 0.16, albedo: 0xccc8c4 },
+];
 
 const C = {
-  plaster: 0xd6cdbb,
+  // P4-025: aged plaster (the pale one burned near the lamps and the rat's fill).
+  plaster: 0xbcae98,
   wainscot: 0x8a6a48,
   darkWood: 0x4a3626,
   brass: 0xb8964a,
   indigo: 0x26345a,
-  yellow: 0xd8b23a,
+  // P4-025: the wash buckets' yellow a shade deeper (under the reflector lamps it glowed).
+  yellow: 0xb08a2c,
   hinoki: 0xd8c29a,
   iron: 0x3a3c40,
   concrete: 0x8c8880,
 } as const;
 
 async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
-  void variant;
+  const night = variant.time === 'night' || variant.time === 'dusk';
   const root = new THREE.Group();
   root.name = ID;
   const hasDom = typeof document !== 'undefined';
@@ -154,10 +225,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const concreteMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xb8b2a6, wet: false });
   const boilerFloorMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xb4aea4, wet: false });
   const boardsMat = kit.surface({ texture: 'tex_wood_old', tint: 0xe0c49c, wet: false });
-  const floorTileMat = kit.surface({ texture: 'tex_tile_bathhouse_blue', tint: 0xdce6ea, wet: false });
+  // P4-025: the bath hall's floor is always wet (a low dry roughness: the lamps and the room streak in it in any weather).
+  const floorTileMat = kit.surface({ texture: 'tex_tile_bathhouse_blue', tint: 0xd4dee2, wet: { ...SENTO_LOOK.floorWet } });
   const wallTileMat = kit.surface({ texture: 'tex_tile_bathhouse', tint: 0xe8eef2, wet: false });
-  const lockerMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xf0d4b0, wet: false });
-  const doorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xd8b088, wet: false });
+  // P4-025: the locker wood a less saturated tint (under the tungsten it read a deep red).
+  const lockerMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xdcc8b4, wet: false });
+  const doorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xc8ae94, wet: false });
   const muralMat = kit.surface({ texture: 'tex_sento_fuji_mural', tint: 0xffffff, wet: false });
   const towelMat = kit.surface({ texture: 'tex_towel_terry', tint: 0xf0ece4, wet: false });
   const boilerMat = kit.surface({ texture: 'tex_boiler_iron', tint: 0xb0aaa4, wet: false });
@@ -174,7 +247,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const coolerMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xd8eef0, roughness: 0.2, emissive: 0xbfe8f0, emissiveIntensity: 0.55 }));
   practicals.push({ material: coolerMat, emissiveBase: 0.55, minOn: 0.3 });
   const fireMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x401808, roughness: 0.8, emissive: 0xff6a1a, emissiveIntensity: 1.6 }));
-  practicals.push({ material: fireMat, emissiveBase: 1.6, minOn: 0.6 });
+  const firePractical: Practical = { material: fireMat, emissiveBase: 1.6, minOn: 0.6 };
+  practicals.push(firePractical);
+  // P4-025: the front door's glass lit faintly from the street outside (it read as a black void), and the enamel shades.
+  const doorGlassMat = kit.track(new THREE.MeshStandardMaterial({ color: 0x242a30, roughness: 0.3, metalness: 0, emissive: 0x52606c, emissiveIntensity: night ? 0.16 : 0.5 }));
+  doorGlassMat.envMapIntensity = 0.5;
+  const shadeMat = kit.surface({ color: 0x2e4436, roughness: 0.45, metalness: 0 });
+  const shadeInMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xf0ece0, roughness: 0.5, emissive: 0xffd8a0, emissiveIntensity: 0.35, side: THREE.BackSide }));
+  practicals.push({ material: shadeInMat, emissiveBase: 0.35, minOn: 0.3 });
+  // P4-025 living world (render only): the firebox's flicker, the drinks cooler's display.
+  const motion = lightMotionFor(root);
 
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3 = [0, 0, 0], o: { cast?: boolean; dynamic?: boolean; rot?: V3; quat?: THREE.Quaternion } = {}): THREE.Mesh => {
     geosOwn.push(geo);
@@ -235,6 +317,33 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     g.name = `sento_globe_${name}`;
     g.userData['reflectCard'] = false;
     point([x, y - 0.18, z], l, `sento_light_${name}`);
+  };
+  /**
+   * P4-025: a shaded lamp: a cord, an enamel cone shade (green outside, white inside, lit by its bulb), a bulb under it, and a
+   * spot straight down (or at `at`) just under the bulb. Returns the spot and the bulb's point (for glare and the shafts).
+   */
+  const shadedSpots: Array<{ name: string; light: THREE.SpotLight; bulb: V3; l: SpotDef }> = [];
+  const shaded = (x: number, z: number, ceil: number, drop: number, l: SpotDef, name: string, r = 0.2, at?: V3): THREE.SpotLight => {
+    const y = ceil - drop;
+    pcyl('f', 'cloth', 0x1a1612, [x, y + 0.16, z], [x, ceil, z], 0.004, 4);
+    pcyl('f', 'enamel', 0x2a2a28, [x, y + 0.12, z], [x, y + 0.17, z], 0.025, 10);
+    const shadeGeo = new THREE.CylinderGeometry(0.035, r, 0.14, 20, 1, true);
+    mesh(shadeGeo, shadeMat, [x, y + 0.06, z], { dynamic: true }).name = `sento_shade_${name}`;
+    const inner = mesh(shadeGeo.clone(), shadeInMat, [x, y + 0.06, z], { dynamic: true });
+    inner.scale.set(0.985, 0.99, 0.985);
+    inner.userData['reflectCard'] = false;
+    const bulb = mesh(new THREE.SphereGeometry(0.045, 12, 8), globeMat, [x, y - 0.0, z], { dynamic: true });
+    bulb.name = `sento_bulb_${name}`;
+    bulb.userData['reflectCard'] = false;
+    const s = new THREE.SpotLight(l.color, l.cd, l.dist, l.angle, 0.6, 1.4);
+    s.position.set(x, y - 0.06, z);
+    s.target.position.set(...(at ?? [x, 0, z]));
+    s.castShadow = false;
+    s.name = `sento_light_${name}`;
+    root.add(s, s.target);
+    practicals.push({ light: s, lightBase: l.cd, minOn: 0 });
+    shadedSpots.push({ name, light: s, bulb: [x, y, z], l });
+    return s;
   };
 
   // ---- Floors (slabs: their tops are the floors; deep where a channel or the sump cuts beside them).
@@ -365,6 +474,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     tbox([E.x0, -0.02, H.z1], [E.x1, CEIL.bath, ROOM.z1], plasterMat, 'wall_east', 'concrete');
     tbox([E.x0, -0.02, H.z0], [E.x1, H.y0, H.z1], plasterMat, 'wall_east', 'concrete');
     tbox([E.x0, H.y1, H.z0], [E.x1, CEIL.bath, H.z1], plasterMat, 'wall_east', 'concrete');
+    // P4-025: the boiler room's side of it is bare concrete (round the pipe's hole), not the changing room's plaster.
+    face([E.x1, 0, 0], [E.x1 + 0.012, CEIL.boiler, H.z0], boilerFloorMat);
+    face([E.x1, 0, H.z1], [E.x1 + 0.012, CEIL.boiler, ROOM.z1], boilerFloorMat);
+    face([E.x1, 0, H.z0], [E.x1 + 0.012, H.y0, H.z1], boilerFloorMat);
+    face([E.x1, H.y1, H.z0], [E.x1 + 0.012, CEIL.boiler, H.z1], boilerFloorMat);
     // The hall's side of it: tiles to 1.8 m; the changing room's: the wainscot.
     face([E.x0 - 0.012, 0, HALL.z0 + 0.2], [E.x0, 1.8, HALL.z1], wallTileMat);
     pbox('f', 'wood', C.wainscot, [E.x0 - 0.012, 0, 0.5], [E.x0, 1.0, CHANGING.z1]);
@@ -388,7 +502,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       pbox('f', 'wood', C.darkWood, [x0, D.h - 0.06, z - 0.01], [x0 + half, D.h, z + 0.01]);
       pbox('f', 'wood', C.darkWood, [x0, 0, z - 0.01], [x0 + 0.05, D.h, z + 0.01]);
       pbox('f', 'wood', C.darkWood, [x0 + half - 0.05, 0, z - 0.01], [x0 + half, D.h, z + 0.01]);
-      pbox('f', 'glass', 0x1e2a32, [x0 + 0.05, 0.12, z - 0.004], [x0 + half - 0.05, D.h - 0.06, z + 0.004]);
+      // P4-025: frosted glass lit faintly by the street outside (its own emissive material, out of the bake).
+      const gw = half - 0.1;
+      mesh(new THREE.BoxGeometry(gw, D.h - 0.18, 0.008), doorGlassMat, [x0 + half / 2, 0.12 + (D.h - 0.18) / 2, z], { dynamic: true }).userData['reflectCard'] = false;
+      // Its middle rail and a paper notice taped to the glass (the hours, no text: the small detail).
+      pbox('f', 'wood', C.darkWood, [x0, 0.98, z - 0.012], [x0 + half, 1.04, z + 0.012]);
+      if (i === 1) pbox('f', 'paper', 0xd8d0b8, [x0 + 0.2, 1.3, z + 0.006], [x0 + 0.38, 1.55, z + 0.008]);
     }
     // The rubber mat (draw only, 8 mm).
     pbox('f', 'rubber', 0x22262c, [D.x0 + 0.1, 0, 0.06], [D.x1 - 0.1, 0.008, 0.8]);
@@ -563,8 +682,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     glass.name = 'sento_cooler_glass';
     glass.userData['reflectCard'] = false;
     for (const y of [0.42, 0.78, 1.12]) for (let z = Co.z0 + 0.1; z < Co.z1 - 0.08; z += 0.075) pb.lathe('glass', y > 1 ? 0xc89a60 : 0xf4f2ea, [[0.001, 0], [0.024, 0], [0.026, 0.1], [0.016, 0.13], [0.016, 0.15]], { at: [Co.x0 + 0.02, y, z] }, 8);
-    lamp(5.2, 2.5, CEIL.changing, 0.4, LIGHTS.changing, 'changing_w');
-    lamp(8.9, 2.5, CEIL.changing, 0.4, LIGHTS.changing, 'changing_e');
+    // P4-025: two enamel shaded pendants over the room's middle (spots: the locker tops stay out of their cones).
+    shaded(5.4, 2.6, CEIL.changing, 0.5, LIGHTS.changing, 'changing_w');
+    shaded(8.4, 2.6, CEIL.changing, 0.5, LIGHTS.changing, 'changing_e');
   }
 
   await ctx.slice?.();
@@ -627,7 +747,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     rim([In.x1, -0.45, In.z0], [B.x1, B.top, B.z1], 'bath_rim_e');
     rim([B.divider.x0, -0.45, In.z0], [B.divider.x1, B.top, B.z1], 'bath_divider');
     // White coping on the rims' tops (the small detail: the rounded edge tiles).
-    for (const [x0, z0, x1, z1] of [[B.x0, B.z0, B.x1, In.z0], [B.x0, In.z0, In.x0, B.z1], [In.x1, In.z0, B.x1, B.z1], [B.divider.x0, In.z0, B.divider.x1, B.z1]] as const) pbox('f', 'plastic', 0x9aa4a6, [x0 - 0.005, B.top - 0.01, z0 - 0.005], [x1 + 0.005, B.top + 0.002, z1 + 0.005]);
+    for (const [x0, z0, x1, z1] of [[B.x0, B.z0, B.x1, In.z0], [B.x0, In.z0, In.x0, B.z1], [In.x1, In.z0, B.x1, B.z1], [B.divider.x0, In.z0, B.divider.x1, B.z1]] as const) pbox('f', 'plastic', SENTO_LOOK.coping, [x0 - 0.005, B.top - 0.01, z0 - 0.005], [x1 + 0.005, B.top + 0.002, z1 + 0.005]);
     tbox([In.x0, B.floor - 0.2, In.z0], [In.x1, B.floor, In.z1], floorTileMat, 'bath_floor', 'tile', { wet: true });
     for (const [x0, x1] of [[In.x0, B.divider.x0], [B.divider.x1, In.x1]] as const) tbox([x0, B.floor, In.z0], [x1, B.step.top, B.step.z1], wallTileMat, 'bath_step', 'tile', { wet: true });
     // The water (opaque at rat height; written depth so the bather's legs stay under it).
@@ -638,7 +758,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pcyl('bath', 'glass', 0xd8e8ee, [3.0, B.water, In.z1 - 0.17], [3.0, 0.74, In.z1 - 0.17], 0.008, 6);
     // A thermometer on the divider (the small detail).
     pbox('f', 'plastic', 0xe8e4dc, [B.divider.x0 + 0.04, B.top + 0.002, 10.8], [B.divider.x1 - 0.04, B.top + 0.012, 11.0]);
-    lamp(5.4, 10.9, CEIL.bath, 1.0, LIGHTS.bath, 'bath');
+    // P4-025: two reflector lamps over the bath's front (the rims and the aisle lit; the steam rises into their cones).
+    shaded(4.0, 9.45, CEIL.bath, 0.9, LIGHTS.bath, 'bath_w', 0.24);
+    shaded(7.0, 9.45, CEIL.bath, 0.9, LIGHTS.bath, 'bath_e', 0.24);
   }
   {
     // The Fuji mural over the bath (tile art, 2 m a repeat), a border of plain blue tiles.
@@ -714,8 +836,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // The channel's edge tiles (a darker line) along the hall floor.
     for (const z of [CH_Z0 - 0.03, CH_Z1]) pbox('f', 'plastic', 0x4a6a80, [CHANNEL.x0, 0, z], [W_EAST.x0, 0.002, z + 0.03]);
   }
-  lamp(2.8, 8.4, CEIL.bath, 1.2, LIGHTS.hall, 'hall_w');
-  lamp(8.2, 7.6, CEIL.bath, 1.2, LIGHTS.hall, 'hall_e');
+  // P4-025: the hall's reflector lamps over the west stations' aisle and the glass door's lane.
+  shaded(2.6, 6.3, CEIL.bath, 1.1, LIGHTS.hallW, 'hall_w', 0.24);
+  shaded(7.5, 6.1, CEIL.bath, 1.1, LIGHTS.hallDoor, 'hall_door', 0.24);
 
   await ctx.slice?.();
 
@@ -853,8 +976,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   sm('rubber_band', 9.9, 0, 11.7, 0.9, 0xc83a5a);
   sm('coin', 10.3, 0, 9.6, 1.7);
   sm('bottle_cap', 4.1, 0, 8.4, 0.8, 0xe8e4dc);
+  // P4-025 more small things: a coin and a hair tie under the bench, a cap by the cooler's foot, a coin by the sump's steps.
+  sm('coin', 5.9, 0, 2.62, 2.4);
+  sm('rubber_band', 6.3, 0, 3.15, 0.2, 0x8a3a6a);
+  sm('bottle_cap', 10.3, 0, 4.42, 1.0, 0xc8a030);
+  sm('coin', 12.3, 0, 8.05, 0.7);
+  // P4-025 reacting clutter (P2B-029): the coins, caps, hair ties, scraps and butts lying on the floors move when the rat
+  // brushes them; the ones on the bandai, the bath's rims and the sump stay put.
+  const onFloor = (pl: Placement): boolean => Math.abs(pl.pos[1]) < 1e-6;
+  const loose = splitClutter(smalls.filter(onFloor));
+  const clutterSet = new ClutterSet(propKit, loose.reactive, { seed: ID });
+  for (const g of clutterSet.groups.values()) root.add(g);
+  disposers.push(() => clutterSet.dispose());
   const batch = new PropBatch(propKit, { origin: [-1, -1], cell: 40 });
-  batch.placeAll([...place, ...smalls]);
+  batch.placeAll([...place, ...smalls.filter((pl) => !onFloor(pl)), ...loose.rest]);
   const batched = batch.build();
   root.add(batched.group);
   disposers.push(() => batched.dispose());
@@ -873,7 +1008,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const step = (K.top - 0.04 - 0.17) / (K.n - 1);
     for (let i = 0; i < K.n; i++) {
       const y = i * step;
-      pcyl('f', 'plastic', i % 3 === 1 ? 0xc8a030 : C.yellow, [K.x, y, K.z], [K.x, y + 0.17, K.z], 0.11, 18, 0.13);
+      pcyl('f', 'plastic', i % 3 === 1 ? 0xb48c28 : C.yellow, [K.x, y, K.z], [K.x, y + 0.17, K.z], 0.11, 18, 0.13);
       pb.torus('plastic', 0xb8901e, 0.13, 0.005, { at: [K.x, y + 0.004, K.z], rot: [HALF_PI, 0, 0] }, 5, 20);
     }
     pbox('f', 'cloth', 0xe8e0d0, [K.x - 0.1, K.top - 0.04, K.z - 0.1], [K.x + 0.1, K.top, K.z + 0.1]);
@@ -993,9 +1128,105 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     { id: 'mori', archetype: 'mori_bath', at: 'seat_mori', seat: { at: 'seat_mori', seat: 0.2, counter: WALL_STATIONS.shelf, footZ: 0.25 } },
   ];
 
+  // ---- P4-025 look and life (render only; the gem reads only the lights and `ambientScale`).
+  // Small things on the bath's rims and floor: rubber ducks (one on the west rim, one bobbing in the east bath), a dropped
+  // soap bar on the tiles by the island, a soap dish on the divider.
+  const duck = (x: number, y: number, z: number, yaw: number, k: number): void => {
+    const c = Math.cos(yaw);
+    const s2 = Math.sin(yaw);
+    const at = (fx: number, fy: number): V3 => [x + s2 * fx * k, y + fy * k, z + c * fx * k];
+    psph('f', 'plastic', 0xe8c020, at(0, 0.022), 0.03 * k, 12, [1.0, 0.72, 1.3]);
+    psph('f', 'plastic', 0xe8c020, at(0.026, 0.05), 0.019 * k, 10);
+    pbox('f', 'plastic', 0xe06a18, [at(0.044, 0.047)[0] - 0.006 * k, y + 0.044 * k, at(0.044, 0.047)[2] - 0.006 * k], [at(0.044, 0.047)[0] + 0.006 * k, y + 0.05 * k, at(0.044, 0.047)[2] + 0.006 * k], [0, yaw, 0]);
+    for (const side of [-1, 1]) psph('f', 'enamel', 0x101010, [at(0.036, 0.056)[0] + Math.cos(yaw) * side * 0.009 * k, y + 0.056 * k, at(0.036, 0.056)[2] - Math.sin(yaw) * side * 0.009 * k], 0.0035 * k, 6);
+    psph('f', 'plastic', 0xe8c020, at(-0.03, 0.03), 0.012 * k, 8, [1, 0.8, 1.2]);
+  };
+  duck(2.25, BATH.top + 0.002, 9.84, 0.4, 1);
+  duck(8.15, BATH.water - 0.012, 10.95, -2.2, 0.85);
+  pbox('f', 'plastic', 0xf2e4c8, [6.92, 0, 8.22], [6.98, 0.02, 8.3], [0, 0.6, 0]);
+  pbox('f', 'enamel', 0xd8dcd8, [B_DIV_X - 0.05, BATH.top + 0.002, 10.35], [B_DIV_X + 0.05, BATH.top + 0.012, 10.47]);
+  pbox('f', 'plastic', 0xe8d8b8, [B_DIV_X - 0.03, BATH.top + 0.012, 10.37], [B_DIV_X + 0.03, BATH.top + 0.03, 10.45]);
+
+  // Light shafts: the bath's steam in the hall's reflector cones, the firebox's glow out over the boiler room floor.
+  const volumes: LightVolume[] = [];
+  for (const sp of shadedSpots) {
+    if (!sp.name.startsWith('hall') && !sp.name.startsWith('bath')) continue;
+    volumes.push({ ...SENTO_VOLUMES.hall, id: `sento_vol_${sp.name}`, from: [sp.bulb[0], sp.bulb[1] - 0.04, sp.bulb[2]], dir: [0, -1, 0], color: sp.l.color, length: sp.bulb[1] - 0.1, light: sp.light, lightBase: sp.l.cd });
+  }
+  const fireLight = root.getObjectByName('sento_fire_light') as THREE.PointLight | undefined;
+  volumes.push({ ...SENTO_VOLUMES.fire, id: 'sento_vol_fire', from: [BOILER.x0 - 0.05, (BOILER.fire.y0 + BOILER.fire.y1) / 2, (BOILER.fire.z0 + BOILER.fire.z1) / 2], dir: [-1, -0.25, 0.05], side: [0, 0, 1], up: [0, 1, 0], color: LIGHTS.fire.color, ...(fireLight ? { light: fireLight, lightBase: LIGHTS.fire.cd } : {}) });
+  // Glare: the hall's four reflector bulbs (seen from under them), the firebox.
+  const glare: GlareSource[] = [];
+  for (const sp of shadedSpots) {
+    if (!sp.name.startsWith('hall') && !sp.name.startsWith('bath')) continue;
+    glare.push({ ...SENTO_GLARE.lamp, id: `sento_glare_${sp.name}`, at: [sp.bulb[0], sp.bulb[1] - 0.03, sp.bulb[2]], color: sp.l.color, light: sp.light, lightBase: sp.l.cd });
+  }
+  glare.push({ ...SENTO_GLARE.fire, id: 'sento_glare_fire', at: [BOILER.x0 - 0.05, (BOILER.fire.y0 + BOILER.fire.y1) / 2, (BOILER.fire.z0 + BOILER.fire.z1) / 2], color: LIGHTS.fire.color, ...(fireLight ? { light: fireLight, lightBase: LIGHTS.fire.cd } : {}) });
+  // Condensation dripping off the hall's high ceiling: into both baths (a plop in still water) and onto the tiles.
+  const CEIL_DRIP = CEIL.bath - 0.1;
+  const drips: DripEmitter[] = [
+    { id: 'sento_drip_bath_w', pos: [2.6, CEIL_DRIP, 10.7], height: CEIL_DRIP - BATH.water, rate: 0.3, lanes: 2, spread: 0.7, ring: 0.045, sfx: 'sfx_drip_pipe', hear: 4 },
+    { id: 'sento_drip_bath_e', pos: [8.2, CEIL_DRIP, 11.25], height: CEIL_DRIP - BATH.water, rate: 0.22, lanes: 2, spread: 0.6, ring: 0.045, sfx: 'sfx_drip_pipe', hear: 4 },
+    { id: 'sento_drip_tiles', pos: [5.6, CEIL_DRIP, 8.55], height: CEIL_DRIP, rate: 0.18, lanes: 1, ring: 0.035, sfx: 'sfx_drip_pane', hear: 3.5 },
+    { id: 'sento_drip_stations', pos: [1.25, CEIL_DRIP, 6.4], height: CEIL_DRIP, rate: 0.14, lanes: 1, ring: 0.03, sfx: 'sfx_drip_pane', hear: 3.5 },
+  ];
+  // Cockroaches in the boiler room's warm corners (by the firewood and along the east wall), clear of the chopping block.
+  const creatures: CreatureSpec = {
+    roaches: [{ id: 'sento_boiler_roaches', y: 0, min: [13.45, 1.7], max: [14.85, 4.8], count: 4, homes: [[14.85, 2.1], [14.85, 4.0], [13.45, 2.05], [14.2, 4.75]], avoid: [{ c: [14.0, 3.0], r: 0.3 }] }],
+  };
+  // Foley spots (the bare floor under them): the rubber mat inside the front door, the heap of used towels, the wash
+  // stations' spilled water.
+  const foleySpots: FoleySpot[] = [
+    { x: (FRONT_DOOR.x0 + FRONT_DOOR.x1) / 2, z: 0.43, rx: (FRONT_DOOR.x1 - FRONT_DOOR.x0) / 2 - 0.1, rz: 0.37, surface: 'cloth' },
+    { x: 10.2, z: 0.98, rx: 0.24, rz: 0.26, surface: 'cloth' },
+    { x: 0.8, z: 7.7, rx: 0.3, rz: 0.22, surface: 'water' },
+    { x: 4.7, z: 6.5, rx: 0.26, rz: 0.18, yaw: 0.4, surface: 'water' },
+  ];
+  // Bake fills (bake only: no gem, no probes): the lamps' bounce up under the ceilings (the spots light only down), the
+  // Fuji mural's wash, the street's cool glow through the front door, the firebox's spill, the sump's bulb, the bench's
+  // end panels (they read black against the lit room) and a faint spill into locker 12 through its slit and vents.
+  if (night) {
+    const fills: ReadonlyArray<readonly [V3, BakeFill]> = [
+      ...shadedSpots.map((sp): readonly [V3, BakeFill] => [[sp.bulb[0], sp.bulb[1] + 0.35, sp.bulb[2]], { color: sp.l.color, intensity: sp.name.startsWith('changing') ? 1.4 : 2.2, distance: 2.6, decay: 1.6 }]),
+      ...([1.6, 3.9, 6.2, 8.6] as const).map((x): readonly [V3, BakeFill] => [[x, 3.1, HALL.z1 - 0.9], { color: 0xffe0b8, intensity: 2.4, distance: 2.6, decay: 1.6 }]),
+      [[1.5, 1.2, 0.35], { color: 0x8a9cb4, intensity: 1.0, distance: 2.0, decay: 1.6 }],
+      [[BOILER.x0 - 0.25, 0.2, (BOILER.fire.z0 + BOILER.fire.z1) / 2], { color: 0xff7a2a, intensity: 1.6, distance: 1.8, decay: 1.6 }],
+      [[12.7, -0.5, 9.6], { color: 0xffc888, intensity: 1.4, distance: 2.0, decay: 1.6 }],
+      [[BENCH.x0 - 0.35, 0.3, (BENCH.z0 + BENCH.z1) / 2], { color: 0xffc888, intensity: 0.5, distance: 0.8, decay: 1.6 }],
+      [[BENCH.x1 + 0.35, 0.3, (BENCH.z0 + BENCH.z1) / 2], { color: 0xffc888, intensity: 0.5, distance: 0.8, decay: 1.6 }],
+      [[L12_X, 0.45, L12_IN.z1 - 0.06], { color: 0xffc888, intensity: 0.8, distance: 0.6, decay: 1.6 }],
+      // The hall's tiled walls away from the lamps (the east wall by the drain, the glass wall's tiled base): the floor's bounce.
+      [[10.4, 2.0, 8.4], { color: 0xffd8b0, intensity: 1.6, distance: 2.6, decay: 1.6 }],
+      [[10.4, 2.0, 11.2], { color: 0xffd8b0, intensity: 1.4, distance: 2.4, decay: 1.6 }],
+      [[0.6, 2.4, 10.5], { color: 0xffd8b0, intensity: 1.4, distance: 2.4, decay: 1.6 }],
+    ];
+    for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'sento_bake_fill');
+  }
+  // The firebox flickers (drawn through the light motion set, steady with the no flashing setting); the gem keeps reading
+  // the flutter either way (`update`).
+  let fireScale = 1;
+  if (fireLight) {
+    motion.addFlicker({
+      id: 'sento_fire',
+      kind: 'candle',
+      seed: 3.7,
+      apply: (sm) => {
+        fireLight.intensity = LIGHTS.fire.cd * practicalLevel({ light: fireLight, minOn: 0.6 }, fireScale) * sm.level;
+        fireMat.emissiveIntensity = firePractical.emissiveBase! * practicalLevel(firePractical, fireScale) * (0.75 + 0.25 * sm.level);
+      },
+    });
+  }
+
   // ---- Merge: the hand built statics by material, the parts by surface (one draw per surface per builder).
   const merged = mergeStaticMeshes(root, statics, 'sento_static');
   geosOwn.push(...merged.geos);
+  // P4-025 bake density (m between base bake vertices): coarse on the big plain faces, finer on the mural (its wash) and
+  // the lockers, so the bake's triangle budget is left for its refine rounds round the covers.
+  const tessOf = new Map<THREE.Material, number>([[floorTileMat, 1.0], [wallTileMat, 1.0], [plasterMat, 1.2], [hallPlasterMat, 1.4], [ceilMat, 1.8], [darkMat, 2.0], [boilerFloorMat, 1.2], [concreteMat, 1.0], [boardsMat, 1.0], [muralMat, 0.7], [lockerMat, 0.8], [doorMat, 0.8]]);
+  for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
+    const tt = tessOf.get(m.material as THREE.Material);
+    if (tt) m.userData['bakeTess'] = tt;
+  }
   const partGeos: THREE.BufferGeometry[] = [];
   for (const [b, y, tag] of [[pb, 0, 'f'], [pbPit, PIT.floor, 'pit'], [pbBath, BATH.floor, 'bath']] as const) {
     if (b.parts.length === 0) continue;
@@ -1006,6 +1237,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       m.castShadow = castsShadow(mat) && shadowsOn && mat !== 'glow';
       m.receiveShadow = true;
       m.name = `sento_${tag}_${mat}`;
+      // P4-025: the parts are bake targets (contact shade, the fills' spill), not the glass or the glow.
+      if (mat !== 'glass' && mat !== 'glow') {
+        m.userData['bake'] = 'target';
+        m.userData['bakeTess'] = 1.5;
+      }
       root.add(m);
     }
   }
@@ -1041,7 +1277,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     squeezeGaps: SENTO_SQUEEZE,
     hideSpots: SENTO_HIDE_SPOTS,
     gnawables,
-    smokeVolumes: SENTO_STEAM.map((v) => ({ ...v, pos: [...v.pos], radii: [...v.radii], ...(v.steam ? { steam: { ...v.steam } } : {}) })),
+    // P4-025: the stealth steam's haze drawn softer and greyer (under the reflector lamps it read as white puffs).
+    smokeVolumes: SENTO_STEAM.map((v) => ({ ...v, pos: [...v.pos], radii: [...v.radii], ...(v.steam ? { steam: { ...v.steam } } : {}), view: { opacity: 0.45, albedo: 0x9e9a94 } })),
     water: SENTO_WATER,
     actors,
     practicals,
@@ -1049,10 +1286,32 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     groundY: 0,
     indoor: true,
     env: 'interior',
-    exposureBoost: SENTO_LOOK.exposureBoost,
+    ...(night ? { exposureBoost: SENTO_LOOK.exposureBoost } : {}),
+    // P4-025: the bathhouse's ambient under an indoor room's (the gem reads it; set with the lamps, see SENTO_LOOK.ambient).
+    ambientScale: SENTO_LOOK.ambient,
     look: SENTO_LOOK.look,
+    aoScale: SENTO_LOOK.aoScale,
+    ...(SENTO_LOOK.bake[variant.time] ? { bakeLook: SENTO_LOOK.bake[variant.time] } : {}),
     rim: { color: 0xc8bca8, scale: 0.85 },
-    reverb: 'kitchen',
+    // P4-025: a tiled bath hall (its own space: long, bright, a dense cluster of tile reflections).
+    reverb: 'bath',
+    // P4-025 look and life (render only): the steam in the hall's reflector cones and the firebox's glow, glare on the
+    // reflector bulbs and the fire, the baths' render steam, drips off the ceiling, the firebox's flicker, cockroaches in
+    // the boiler room, the floors' reacting clutter, the mat, the towels and the spilled water underfoot. No wind (a
+    // sealed building: the noren hangs still). The ambience (the hall's echo, the spout, the boiler) is in ambience.json.
+    lightMotion: motion,
+    volumes,
+    glare,
+    steam: SENTO_STEAM_PLUMES.map((e) => ({ ...e, pos: [...e.pos] })),
+    drips,
+    creatures,
+    clutter: clutterSet,
+    foleySpots,
+    update: (t: number, _dt: number, look: ResolvedLook) => {
+      fireScale = look.lighting.practicals;
+      motion.update(t);
+      if (fireLight) setStealthIntensity(fireLight, LIGHTS.fire.cd * practicalLevel({ light: fireLight, minOn: 0.6 }, fireScale) * candleFlicker(t, 3.7));
+    },
     debugCommand: (cmd) => {
       if (cmd === 'sentoSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd !== 'sentoInfo') return undefined;

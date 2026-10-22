@@ -290,6 +290,20 @@
     "color": "#ffa860",
     "amount": 0.06
    }
+  },
+  "_sento": "P4-025 look pass, started from ramen_kitchen/night/* (a tiled room in steam): warm tungsten highs on the lamps' pools, the steam and the boiler's fire, cool blue green shadows in the tile and the steam pocket, a little less colour (the steam softens it) and a soft shoulder so the bulbs' glow in the steam rolls off.",
+  "sento/night/*": {
+   "saturation": 1.0,
+   "contrast": 1.04,
+   "shoulder": -0.06,
+   "shadowTint": {
+    "color": "#2a6a8a",
+    "amount": 0.07
+   },
+   "highlightTint": {
+    "color": "#ffb070",
+    "amount": 0.08
+   }
   }
  }
 }
