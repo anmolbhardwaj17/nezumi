@@ -64,6 +64,7 @@ import {
   WIN_AC,
 } from './eastLayout';
 import { NeonSignState, signBox, signPoint, trappedUnder, type CatBox } from './neonSign';
+import type { SheetSpec } from './sheets';
 
 /** Everything the west block's build lends the east block (helpers and lists from `index.ts`). */
 export interface EastEnv {
@@ -75,7 +76,11 @@ export interface EastEnv {
   hasDom: boolean;
   shadowsOn: boolean;
   motion: LightMotionSet;
-  mats: { parapet: THREE.Material; wall: THREE.Material; far: THREE.Material; tank: THREE.Material; sheets: THREE.Material[] };
+  /** `canyon`: the canyon's north front (the far blocks' concrete, but a bake target: the shop light's spill, P4-020). */
+  mats: { parapet: THREE.Material; wall: THREE.Material; far: THREE.Material; canyon: THREE.Material; tank: THREE.Material };
+  /** P4-020: the maze's sheet colours, and the region's laundry wind mesh (`sheets.ts`): every sheet is a piece of it. */
+  sheetColors: readonly number[];
+  sheet(spec: SheetSpec): V3;
   colliders: ColliderDesc[];
   practicals: Practical[];
   geosOwn: THREE.BufferGeometry[];
@@ -96,11 +101,15 @@ export interface EastEnv {
   sconce(pos: V3, yaw: number, l: { color: number; cd: number; dist: number }): void;
 }
 
+/** P4-020: lit windows at dusk and night (glow colours): warm lamps, a paler tube, a cold TV room (both blocks use them). */
+export const LIT_WINDOWS = [0x9a6a34, 0x8a7a5a, 0xa8824a, 0x3a4a68, 0x8a5a30] as const;
+
 /** Night lights of the east block (cd, m). */
 export const EAST_LIGHTS = {
   neon: { color: 0xff5aa8, cd: 9, dist: 6 },
   flood: { color: 0xfff0d8, cd: 6, dist: 7.0 },
-  maze: { color: 0xffd09a, cd: 7, dist: 6.5 },
+  // P4-020: the maze's lane under its bulb reads over 0.35 at dusk (scenario rooftops_look).
+  maze: { color: 0xffd09a, cd: 9, dist: 6.5 },
   room: { color: 0xffc27a, cd: 6, dist: 4.2 },
   window: { color: 0xffd8a0, cd: 6, dist: 5.0 },
   canyonHigh: { color: 0xd8e2ff, cd: 9, dist: 8 },
@@ -373,13 +382,13 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
     const doors = [...CANYON_DOORS].sort((a, b) => a.x - b.x);
     let x = 19.5;
     for (const d of doors) {
-      tbox([x, sy, front.z0], [d.x - d.half, -5.3, front.z1], mats.far, 'north_front', 'concrete');
+      tbox([x, sy, front.z0], [d.x - d.half, -5.3, front.z1], mats.canyon, 'north_front', 'concrete');
       x = d.x + d.half;
     }
-    tbox([x, sy, front.z0], [C.x1, -5.3, front.z1], mats.far, 'north_front', 'concrete');
-    tbox([19.5, -5.3, front.z0], [C.x1, 7.2, front.z1], mats.far, 'north_front_high', 'concrete');
+    tbox([x, sy, front.z0], [C.x1, -5.3, front.z1], mats.canyon, 'north_front', 'concrete');
+    tbox([19.5, -5.3, front.z0], [C.x1, 7.2, front.z1], mats.canyon, 'north_front_high', 'concrete');
     for (const d of doors) {
-      tbox([d.x - d.half, -5.3, front.z0], [d.x + d.half, -5.3 + 0.01, front.z1], mats.far, 'north_lintel', null);
+      tbox([d.x - d.half, -5.3, front.z0], [d.x + d.half, -5.3 + 0.01, front.z1], mats.canyon, 'north_lintel', null);
       // The dark inside of the doorway (its back wall and sides), a step, a faded curtain.
       pbox('s', 'paint', 0x0c0c0e, [d.x - d.half, sy, front.z1 - 0.02], [d.x + d.half, -5.3, front.z1]);
       pbox('s', 'paint', 0x141416, [d.x - d.half, sy, front.z0], [d.x - d.half + 0.02, -5.3, front.z1]);
@@ -393,7 +402,12 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
       for (let u = 19.9; u < C.x1 - 1.0; u += 2.1) {
         k++;
         const lit = night && (k * 7 + 3) % 5 === 0;
-        pbox('a', lit ? 'glow' : 'glass', lit ? 0x806848 : 0x2a3038, [u, y, C.z1 - 0.01], [u + 1.1, y + 1.2, C.z1]);
+        pbox('a', lit ? 'glow' : 'glass', lit ? (LIT_WINDOWS[(k * 3) % LIT_WINDOWS.length] as number) : 0x2a3038, [u, y, C.z1 - 0.01], [u + 1.1, y + 1.2, C.z1]);
+        // P4-020: a lit window's sash bar, and now and then a curtain drawn over half of it.
+        if (lit) {
+          pbox('a', 'paint', 0x2a2620, [u + 0.525, y, C.z1 - 0.016], [u + 0.575, y + 1.2, C.z1]);
+          if (k % 3 === 0) pbox('a', 'glow', 0x4a3a30, [u + (k % 2 ? 0 : 0.55), y, C.z1 - 0.014], [u + (k % 2 ? 0.55 : 1.1), y + 1.2, C.z1]);
+        }
       }
     }
     pbox('s', 'metal', 0x6a6a64, [27.6, sy, C.z1 - 0.04], [30.6, sy + 2.3, C.z1]);
@@ -426,7 +440,6 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
   }
 
   // ---- The laundry maze: four panel tanks on low stands, lines, posts, sheets to 14 cm over the roof.
-  const sheetGeos: THREE.BufferGeometry[] = [];
   {
     for (const tk of MAZE_TANKS) {
       const h = MAZE_TANK.half;
@@ -467,27 +480,18 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
       [[31.4, ly, sw.z], [31.4, ly, nw.z]],
     ] as Array<[V3, V3]>)
       pcyl('a', 'plastic', 0xd8d4c8, a, b, 0.004, 5);
-    // The sheets: a cloth panel each (folds deepen to the hem), its collider a thin slab from the hem to the line.
+    // The sheets: a cloth panel each (folds deepen to the hem), its collider a thin slab from the hem to the line. P4-020:
+    // each is a piece of the region's laundry wind mesh (it sways; the collider stays put, a few cm off at most).
     for (const [i, s] of MAZE_SHEETS.entries()) {
       const w = s.to - s.from;
       const hgt = ly - 0.02 - SHEET_HEM;
-      const g = new THREE.PlaneGeometry(w, hgt, Math.max(6, Math.round(w * 8)), 8);
-      const p = g.getAttribute('position') as THREE.BufferAttribute;
-      for (let j = 0; j < p.count; j++) {
-        const u = p.getX(j);
-        const v = (hgt / 2 - p.getY(j)) / hgt;
-        p.setZ(j, (0.01 + 0.025 * v) * Math.sin(u * 17 + i * 1.7) + 0.008 * v * Math.sin(u * 6 + i));
-      }
-      g.computeVertexNormals();
-      sheetGeos.push(g);
       const mid = (s.from + s.to) / 2;
-      const cy = SHEET_HEM + hgt / 2;
-      const mat = mats.sheets[i % mats.sheets.length] as THREE.Material;
+      const color = env.sheetColors[i % env.sheetColors.length] as number;
       if (s.axis === 'x') {
-        env.mesh(g, mat, [mid, cy, s.at], { dynamic: true, cast: true });
+        env.sheet({ id: `rt_maze_sheet_${i}`, w, h: hgt, top: [mid, ly - 0.02, s.at], along: 'x', color, seed: 11 + i * 1.7, fold: [0.01, 0.025], stiffness: 0.8 });
         col([s.from, SHEET_HEM, s.at - 0.012], [s.to, ly, s.at + 0.012], 'maze_sheet', 'cloth');
       } else {
-        env.mesh(g, mat, [s.at, cy, mid], { dynamic: true, cast: true, rot: [0, HALF_PI, 0] });
+        env.sheet({ id: `rt_maze_sheet_${i}`, w, h: hgt, top: [s.at, ly - 0.02, mid], along: 'z', color, seed: 11 + i * 1.7, fold: [0.01, 0.025], stiffness: 0.8 });
         col([s.at - 0.012, SHEET_HEM, s.from], [s.at + 0.012, ly, s.to], 'maze_sheet', 'cloth');
       }
       // Pegs along the top.
@@ -524,7 +528,8 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
       root.add(adSign.group);
       disposers.push(() => adSign?.dispose());
     } else {
-      pbox('a', 'paint', 0xe8d8b8, [B.x0 + 0.08, B.y0 + 0.08, B.z - 0.004], [B.x1 - 0.08, B.y1 - 0.08, B.z]);
+      // On the street's builder (never a bake target), so the roofs' parts hash the same in Node and the browser (P4-020).
+      pbox('s', 'paint', 0xe8d8b8, [B.x0 + 0.08, B.y0 + 0.08, B.z - 0.004], [B.x1 - 0.08, B.y1 - 0.08, B.z]);
     }
     // The frame behind: three posts (I sections), girts, rear braces to the roof, a ladder up its back.
     for (const x of BOARD_POSTS) {
@@ -978,7 +983,6 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
       return undefined;
     },
     dispose: () => {
-      for (const g of sheetGeos) g.dispose();
     },
   };
 

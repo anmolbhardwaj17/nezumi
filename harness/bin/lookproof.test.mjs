@@ -8,11 +8,11 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 describe('look proof poses.json', () => {
   const poses = loadPoses();
 
-  it('the committed poses are valid: 13 views of 3 poses (P2B-019 added den_east, P3-025 pachinko, P3-027 gadoshita and gadoshita_rain), 7 perf views', () => {
+  it('the committed poses are valid: 15 views of 3 poses (P2B-019 added den_east, P3-025 pachinko, P3-027 gadoshita and gadoshita_rain, P4-020 rooftops and rooftops_dusk), 8 perf views', () => {
     expect(validatePoses(poses)).toEqual([]);
-    expect(poses.views.length).toBe(13);
-    expect(poses.views.flatMap((v) => v.poses).length).toBe(39);
-    expect(poses.perf.views.map((v) => v.id)).toEqual(['den', 'den_hub', 'ramen_kitchen', 'shotengai_west', 'back_alley', 'pachinko', 'gadoshita']);
+    expect(poses.views.length).toBe(15);
+    expect(poses.views.flatMap((v) => v.poses).length).toBe(45);
+    expect(poses.perf.views.map((v) => v.id)).toEqual(['den', 'den_hub', 'ramen_kitchen', 'shotengai_west', 'back_alley', 'pachinko', 'gadoshita', 'rooftops']);
   });
 
   it('knows the connector region and its anchors from the source', () => {

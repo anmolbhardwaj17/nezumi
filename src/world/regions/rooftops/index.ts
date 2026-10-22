@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../../../core/events';
-import { getTexture, releaseTexture } from '../../../assets/registry';
+import { assets, getTexture, releaseTexture } from '../../../assets/registry';
 import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant } from '../../region';
 import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
 import type { Surface } from '../../../systems/noise';
@@ -21,7 +21,17 @@ import { wallSconce } from '../../prefabs/lamp';
 import { spoonLauncherAt } from '../../prefabs/spoonLauncher';
 import { ensureSignageFonts } from '../../signage/draw';
 import { lightMotionFor } from '../../../render/lightMotion';
-import { buildEast } from './east';
+import { WindGeometry, WindSet } from '../../../render/wind';
+import { addBakeFill, type BakeFill } from '../../../render/bakeData';
+import type { BakeLookTweak } from '../../../render/bake';
+import type { GlareSource } from '../../../render/glare';
+import type { SteamEmitter } from '../../prefabs/steam';
+import type { FoleySpot } from '../../../audio/foley';
+import type { CreatureSpec } from '../../creatures/creatureSet';
+import { splitClutter } from '../../clutter/clutter';
+import { ClutterSet } from '../../clutter/clutterSet';
+import { addSheet, sheetMaterial, type SheetSpec } from './sheets';
+import { buildEast, LIT_WINDOWS } from './east';
 import { rooftopsCatNav } from './catNav';
 import { canyonLanes, CROSS_BREAK, EAST_BALANCE, EAST_POLES, EAST_ROUTES, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
 import {
@@ -89,30 +99,82 @@ import {
  */
 const ID = 'rooftops';
 
-/** Placeholder look numbers (render only). The look pass will tune them. */
+/**
+ * The look numbers (render only, P4-020 look and sound pass for day clear (M22) and dusk clear (M27); night and rain are
+ * P4-021). `exposureBoost` lifts dusk and night only (day has its own `times.day` layer); `aoScale` on the preset's AO;
+ * `bake` the vertex bake's look per time.
+ */
 export const ROOFTOPS_LOOK = {
   exposureBoost: 1.55,
+  aoScale: 1.4,
   look: {
     fogColor: 0x1c2230,
     fillReach: 2.6,
+    times: {
+      // Day: the overcast sky's haze thinned (the far blocks kept their colour and their window rows at 30 to 50 m), a
+      // touch less exposure on the pale roofs, a soft vignette.
+      day: { fogScale: 0.42, exposureScale: 0.94, vignette: 0.3 },
+      // Dusk: a warm violet haze over the city, the low sun from the west over the arcade's roofs (render only).
+      dusk: { fogColor: 0x3a2a3c, fogScale: 0.55, keyAzimuthDeg: -70, keyElevationDeg: 14 },
+    },
     // Night fog: the city's glow thick in the air, but the roof the rat stands on must read (lightcheck).
     weathers: { fog: { fogColor: 0x2a3140, fogScale: 0.32 } },
   } satisfies RegionLook,
+  bake: {
+    day: { aoPow: 1.6 },
+    dusk: { bounceGain: 45, bouncePow: 1.8, aoPow: 2.0 },
+  } as Partial<Record<string, BakeLookTweak>>,
+  /** The gem's sky shade (`BuiltRegion.skyShade`, a stealth number set with the cover, P4-020). */
+  skyShade: { floor: 0.15, reach: 4, through: ['catwalk_rail', 'catwalk_toe', 'catwalk_end', 'ladder_rail', 'canopy_post', 'line_post', 'maze_post', 'board_post', 'mast_leg', 'pipe_stanchion', 'stand_leg', 'maze_tank_leg'] },
   tar: 0xf0ece4,
   /** Roof B's skin: pale coated concrete (a crow's dive shadow reads on it). */
   coat: 0xe8e4dc,
-  parapet: 0xece6dc,
-  wallFar: 0xd8d2c8,
+  // P4-020: cool greys: the oily texture's brown stains read as cork under the dusk sun and the sodium lamp.
+  parapet: 0xd6dade,
+  wallFar: 0xc8ccd0,
   kawara: 0xc8ccd0,
 } as const;
 
-/** Night lights (cd, m). */
+/**
+ * P4-020 glare (render only): the wall lamps (a small bright bulb under a shade, seen all round) and the bare bulbs under the
+ * canopy. Dusk and night only (they follow their lights, off by day).
+ */
+export const ROOFTOPS_GLARE = {
+  sconce: { kind: 'point', strength: 0.42, clear: 0.3, size: 0.04, near: 3.0 },
+  bulb: { kind: 'point', strength: 0.34, clear: 0.25, size: 0.035, near: 2.4 },
+} as const satisfies Record<string, Omit<GlareSource, 'id' | 'at' | 'color'>>;
+
+/** The sodium lamp's x on the machine room's south wall (P4-020: clear of the FRP tank, which it burned white at 0.55 m). */
+const SODIUM_X = 12.55;
+
+/** P4-020 small things with a sound or a plume: the loose tin sheet on roof C, roof B's cast iron drain, the kitchen vent on roof C. */
+export const ROOFTOPS_TIN = { x: 20.35, z: 4.6, w: 0.92, d: 0.62, yaw: 0.3 } as const;
+export const ROOFTOPS_DRAIN = { x: 11.6, z: 1.05 } as const;
+export const ROOFTOPS_VENT = { x: 22.55, z: 6.1, r: 0.11, top: 0.62 } as const;
+
+/** P4-020: dry leaves blown up onto the roofs, along the parapets' feet and in the corners: [x, y, z, yaw]. */
+export const ROOFTOPS_LEAVES: ReadonlyArray<readonly [number, number, number, number]> = [
+  // Roof A: the south west corner, the west parapet, the ladder's corner, the canopy's north side.
+  [0.36, 0, 1.2, 0.4], [0.42, 0, 2.1, 1.9], [0.32, 0, 0.36, 2.7], [8.6, 0, 0.36, 0.9], [7.95, 0, 0.42, 2.2], [0.42, 0, 12.9, 1.3], [1.3, 0, 13.62, 0.2], [2.2, 0, 13.6, 2.9],
+  // Roof B: along the south parapet and the east side.
+  [9.32, -1.4, 0.36, 0.6], [11.4, -1.4, 0.32, 2.0], [15.2, -1.4, 2.2, 1.4], [15.24, -1.4, 4.4, 0.3], [9.28, -1.4, 6.8, 2.5],
+  // Roof C: the corners.
+  [18.85, 0, 0.4, 1.0], [19.4, 0, 0.32, 2.4], [23.15, 0, 6.9, 0.7], [18.9, 0, 13.62, 1.8],
+  // Roof D: the west parapet by the board, round the maze, the north coping's foot.
+  [26.86, 0, 4.0, 0.2], [27.0, 0, 4.55, 1.6], [36.62, 0, 9.0, 2.1], [30.0, 0, 13.62, 0.5], [33.6, 0, 13.6, 2.8], [28.2, 0, 7.4, 1.2],
+];
+
+/**
+ * Dusk and night lights (cd, m; off by day). P4-020 (set with the gem, TECH "New region checklist" step 1): the lamps over
+ * the stealth lanes are strong enough that a rat in their pool reads over 0.35 at dusk (practicals at 0.7), scenario
+ * rooftops_look; from here on only their colours change.
+ */
 const LIGHTS = {
-  hut: { color: 0xffc98e, cd: 9, dist: 8 },
+  hut: { color: 0xffc98e, cd: 16, dist: 8 },
   ladder: { color: 0xffc080, cd: 5, dist: 4.5 },
-  canopy: { color: 0xffd8a0, cd: 6, dist: 5.5 },
-  machineDoor: { color: 0xd8e4ff, cd: 10, dist: 7 },
-  sodium: { color: 0xffb060, cd: 14, dist: 8 },
+  canopy: { color: 0xffd8a0, cd: 14, dist: 5.5 },
+  machineDoor: { color: 0xd8e4ff, cd: 18, dist: 7 },
+  sodium: { color: 0xffb060, cd: 15, dist: 8 },
   work: { color: 0xffd0a0, cd: 7, dist: 4.5 },
   mast: { color: 0xffc888, cd: 14, dist: 8 },
 } as const;
@@ -145,20 +207,22 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   const coatB = kit.surface({ texture: 'tex_concrete_oily', tint: LK.coat, wet: rainy });
   const parapetMat = kit.surface({ texture: 'tex_concrete_oily', tint: LK.parapet, wet: false });
   const wallMat = kit.surface({ texture: 'tex_concrete_oily', tint: LK.wallFar, wet: false });
+  // P4-020: the walls (parapets, the hut, the machine room, the facades): the oily concrete at its floor scale (1.2 m a
+  // repeat) read as coarse speckled granite at rat height; at half that its stains fall to a fine weathered grain.
+  for (const m of [parapetMat, wallMat]) {
+    m.userData['tileMeters'] = 0.55;
+    m.normalScale.multiplyScalar(0.8);
+  }
   const kawaraMat = kit.surface({ texture: 'tex_roof_tile_kawara', tint: LK.kawara, wet: false });
   // The FRP panel tank: pale blue grey moulded panels (plain: the steel tank texture read as a dark riveted wall).
   const tankMat = kit.surface({ color: 0xc4d2d6, roughness: 0.62, metalness: 0 });
   const crateMat = kit.surface({ texture: 'tex_plastic_crate', tint: 0xffffff, wet: false });
-  // Sheets and towels: plain cotton colours (the laundry texture read as hessian at rat height).
-  const cloth = (color: number): THREE.MeshStandardMaterial => {
-    const m = kit.track(new THREE.MeshStandardMaterial({ color, roughness: 0.92, side: THREE.DoubleSide }));
-    m.envMapIntensity = 0.3;
-    return m;
-  };
-  const sheetMat = cloth(0xf2eee6);
-  const sheetMat2 = cloth(0xdfe8ee);
-  const towelMat = cloth(0x9cc0dc);
-  const towelMat2 = cloth(0xe6a898);
+  // Sheets and towels: plain cotton colours (the laundry texture read as hessian at rat height). P4-020: every sheet of both
+  // blocks is a piece of one wind mesh (`sheets.ts`) that sways in the region's wind and snaps in a gust.
+  const SHEET = { white: 0xf2eee6, blue: 0xdfe8ee, towel: 0x9cc0dc, towel2: 0xe6a898 } as const;
+  const wind = new WindSet(ID, variant.weather);
+  const laundry = new WindGeometry();
+  const sheet = (spec: SheetSpec): V3 => addSheet(laundry, spec);
 
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3 = [0, 0, 0], o: { cast?: boolean; dynamic?: boolean; rot?: V3; quat?: THREE.Quaternion } = {}): THREE.Mesh => {
     geosOwn.push(geo);
@@ -213,11 +277,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     practicals.push({ light: p, lightBase: l.cd, minOn: 0 });
     return p;
   };
-  const sconce = (pos: V3, yaw: number, l: { color: number; cd: number; dist: number }): void => {
+  const sconce = (pos: V3, yaw: number, l: { color: number; cd: number; dist: number }): THREE.Light | null => {
     const s = wallSconce(kit, { pos, yaw, color: l.color, intensity: l.cd, distance: l.dist, minOn: 0 });
     root.add(s.group);
     geosOwn.push(...s.geos);
     practicals.push(...s.practicals);
+    return s.practicals[0]?.light ?? null;
   };
 
   // ---- The buildings: one block a roof down to the street (the facades seen across the gaps), the roof slabs on top.
@@ -245,7 +310,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // Roof B's west side is roof A's wall: roof A's mass stands 1.4 m over roof B (already its block); a soot band at its foot.
   pbox('b', 'paint', 0x5a5650, [ROOF_A.x1, ROOF_B.y, ROOF_B.z0 + 0.2], [ROOF_A.x1 + 0.02, ROOF_B.y + 0.08, ROOF_B.z1 - 0.2]);
   // The street and the alley floor 7.6 m down (one slab: a fall lands here, over 6 m: knocked out).
-  tbox([STREET.x0, STREET_Y - 0.3, STREET.z0], [STREET.x1, STREET_Y, STREET.z1], wallMat, 'street', 'concrete');
+  // P4-020: the street has its own material (the same texture at its floor scale), so its bake can be finer than the walls'
+  // (the canyon's shop light pools at dusk).
+  const streetMat = kit.surface({ texture: 'tex_concrete_oily', tint: LK.wallFar, wet: false });
+  tbox([STREET.x0, STREET_Y - 0.3, STREET.z0], [STREET.x1, STREET_Y, STREET.z1], streetMat, 'street', 'concrete');
   // The neighbours: the arcade's backs south of the alley (lower), a taller block west of roof A, tall blocks north of the
   // north street, all with window rows (dark glass by day, a few lit at night).
   // P4-019: the block north of the east canyon starts at z 18 behind its own front (the canyon's north face at z 17, with
@@ -259,6 +327,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   ];
   // A darker, warmer concrete than the roofs' own walls, so the far blocks read through the day's haze.
   const farMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xa8a092, wet: false });
+  // P4-020: the canyon's north front (east.ts) in the same concrete, but a bake target (the shop light's spill at dusk).
+  const canyonMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xa8a092, wet: false });
   for (const [i, n] of neighbours.entries()) {
     tbox(n.min, n.max, farMat, `neighbour_${i}`, 'concrete');
     // A parapet lip round its roof, and its own rooftop clutter (a water tank on legs, a stair hut) as silhouettes.
@@ -290,11 +360,21 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           k++;
           const lit = night && (k * 7919 + i * 31) % 5 === 0;
           const mat: PropMatId = lit ? 'glow' : 'glass';
-          const color = lit ? ((k % 3 === 0 ? 0x806848 : 0x8a7a5a) as number) : 0x2a3038;
+          // P4-020: lit rooms differ (a warm lamp, a paler kitchen tube, a cold TV room, a curtain drawn half way), each
+          // window split by its sash bar, so the far blocks never read as flat beige panels.
+          const color = lit ? (LIT_WINDOWS[(k * 5 + i) % LIT_WINDOWS.length] as number) : 0x2a3038;
           const w = 1.1;
           const h = 1.2;
-          if (f.axis === 'z') pbox('s', mat, color, [u, y, f.at + (f.out > 0 ? 0 : -0.01)], [u + w, y + h, f.at + (f.out > 0 ? 0.01 : 0)]);
-          else pbox('s', mat, color, [f.at + (f.out > 0 ? 0 : -0.01), y, u], [f.at + (f.out > 0 ? 0.01 : 0), y + h, u + w]);
+          const pane = (a: number, b: number, y0: number, y1: number, m: PropMatId, c: number, proud: number): void => {
+            if (f.axis === 'z') pbox('s', m, c, [a, y0, f.at + (f.out > 0 ? 0 : -proud)], [b, y1, f.at + (f.out > 0 ? proud : 0)]);
+            else pbox('s', m, c, [f.at + (f.out > 0 ? 0 : -proud), y0, a], [f.at + (f.out > 0 ? proud : 0), y1, b]);
+          };
+          pane(u, u + w, y, y + h, mat, color, 0.01);
+          if (lit) {
+            // The sash bar and, now and then, a curtain drawn over half the pane (a dim cloth colour in front of the glow).
+            pane(u + w / 2 - 0.025, u + w / 2 + 0.025, y, y + h, 'paint', 0x2a2620, 0.016);
+            if ((k + i) % 3 === 0) pane(u + (k % 2 ? 0 : w / 2), u + (k % 2 ? w / 2 : w), y, y + h, 'glow', 0x4a3a30, 0.014);
+          }
         }
       }
     }
@@ -571,28 +651,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     psph('a', 'plastic', 0xd8d4c8, [LINE.postX + 0.035, ly, LINE.z], 0.01, 8);
     // The lines with the sheets and towels (hung from the canopy frame), pegs on them.
     for (const z of SHEET_LINES.z) pcyl('a', 'plastic', 0xd8d4c8, [SHEET_LINES.x0, SHEET_LINES.y, z], [SHEET_LINES.x1, SHEET_LINES.y, z], 0.004, 5);
-    const hang = (x: number, z: number, w: number, h: number, mat: THREE.Material, seed: number): void => {
-      const g = new THREE.PlaneGeometry(w, h, 10, 10);
-      const p = g.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i < p.count; i++) {
-        const u = p.getX(i);
-        const v = (h / 2 - p.getY(i)) / h;
-        // Folds deepen toward the hem, the hem flares a little.
-        p.setZ(i, (0.012 + 0.03 * v) * Math.sin(u * 19 + seed) + 0.01 * v * Math.sin(u * 7 + seed * 2));
-      }
-      g.computeVertexNormals();
-      mesh(g, mat, [x, SHEET_LINES.y - h / 2 - 0.005, z], { dynamic: true, cast: true });
+    const hang = (x: number, z: number, w: number, h: number, color: number, seed: number): void => {
+      // Folds deepen toward the hem; a towel is heavier (it swings less).
+      sheet({ id: `rt_sheet_w${seed}`, w, h, top: [x, SHEET_LINES.y - 0.005, z], along: 'x', color, seed, fold: [0.012, 0.03], stiffness: w < 0.6 ? 0.75 : 1 });
       for (const dx of [-w * 0.42, 0, w * 0.42]) pbox('a', 'plastic', seed % 2 ? 0x5ab0d8 : 0xe8a040, [x + dx - 0.006, SHEET_LINES.y - 0.03, z - 0.01], [x + dx + 0.006, SHEET_LINES.y + 0.02, z + 0.01]);
     };
-    hang(3.3, SHEET_LINES.z[0], 1.2, 0.95, sheetMat, 1);
-    hang(4.75, SHEET_LINES.z[0], 1.3, 1.0, sheetMat2, 2);
-    hang(6.0, SHEET_LINES.z[0], 0.55, 0.7, towelMat, 3);
-    hang(7.35, SHEET_LINES.z[0], 1.2, 0.95, sheetMat, 4);
-    hang(3.0, SHEET_LINES.z[1], 0.5, 0.68, towelMat2, 5);
-    hang(4.2, SHEET_LINES.z[1], 1.25, 1.0, sheetMat, 6);
-    hang(5.65, SHEET_LINES.z[1], 1.2, 0.9, sheetMat2, 7);
-    hang(6.9, SHEET_LINES.z[1], 0.55, 0.7, towelMat, 8);
-    hang(7.85, SHEET_LINES.z[1], 0.5, 0.66, towelMat2, 9);
+    hang(3.3, SHEET_LINES.z[0], 1.2, 0.95, SHEET.white, 1);
+    hang(4.75, SHEET_LINES.z[0], 1.3, 1.0, SHEET.blue, 2);
+    hang(6.0, SHEET_LINES.z[0], 0.55, 0.7, SHEET.towel, 3);
+    hang(7.35, SHEET_LINES.z[0], 1.2, 0.95, SHEET.white, 4);
+    hang(3.0, SHEET_LINES.z[1], 0.5, 0.68, SHEET.towel2, 5);
+    hang(4.2, SHEET_LINES.z[1], 1.25, 1.0, SHEET.white, 6);
+    hang(5.65, SHEET_LINES.z[1], 1.2, 0.9, SHEET.blue, 7);
+    hang(6.9, SHEET_LINES.z[1], 0.55, 0.7, SHEET.towel, 8);
+    hang(7.85, SHEET_LINES.z[1], 0.5, 0.66, SHEET.towel2, 9);
     // A futon airing over a low rack by the north parapet, a plastic laundry basket (M22's ring in it), a peg bag.
     pbox('a', 'metal', 0xb4bac2, [5.4, 0, 12.85], [7.4, 0.02, 12.9]);
     for (const x of [5.45, 7.35]) for (const z of [12.9, 13.5]) pcyl('a', 'metal', 0xb4bac2, [x, 0, z], [x, 0.5, z], 0.01, 6);
@@ -857,6 +929,39 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('a', 'enamel', 0x3a3e44, [Mx.x - 0.08, 2.48, Mx.z - Mx.half - 0.12], [Mx.x + 0.08, 2.6, Mx.z - Mx.half + 0.02]);
   }
 
+  // ---- P4-020: the loose tin sheet lying on roof C (corrugated, a rusty edge, held down by a brick), roof B's roof drain
+  // (a cast iron dome grate in a lead apron), the kitchen exhaust vent on roof C (a galvanised mushroom cap, steaming).
+  {
+    const T = ROOFTOPS_TIN;
+    // A point on the sheet: `u` along its length, `v` across it (the sheet turned by its yaw).
+    const L = (u: number, v: number): [number, number] => [T.x + Math.cos(T.yaw) * u - Math.sin(T.yaw) * v, T.z + Math.sin(T.yaw) * u + Math.cos(T.yaw) * v];
+    const ripples = 9;
+    for (let i = 0; i < ripples; i++) {
+      // Corrugations: ridges across the sheet (each a narrow box), lying a few mm proud of the tar.
+      const [x, z] = L(0, -T.d / 2 + (T.d * (i + 0.5)) / ripples);
+      pb.box('metal', i % 2 ? 0x9aa0a4 : 0x8a9094, [T.w, 0.004, T.d / ripples + 0.002], { at: [x, 0.002 + (i % 2) * 0.002, z], rot: [0, -T.yaw, 0] });
+    }
+    // The rusty torn edge along one long side and a brick on a corner.
+    {
+      const [x, z] = L(0.08, T.d / 2 - 0.015);
+      pb.box('metal', 0x7a4a30, [T.w * 0.7, 0.003, 0.03], { at: [x, 0.0065, z], rot: [0, -T.yaw, 0] });
+      const [bx, bz] = L(0.32, -0.18);
+      pb.box('clay', 0x8a5040, [0.21, 0.06, 0.1], { at: [bx, 0.036, bz], rot: [0, -T.yaw + 0.4, 0] });
+      col([bx - 0.085, 0, bz - 0.085], [bx + 0.085, 0.066, bz + 0.085], 'tin_brick');
+    }
+    const D = ROOFTOPS_DRAIN;
+    pbox('b', 'metal', 0x5a5a58, [D.x - 0.2, ROOF_B.y, D.z - 0.2], [D.x + 0.2, ROOF_B.y + 0.003, D.z + 0.2]);
+    pbB.cyl('metal', 0x3a3a3c, 0.12, 0.12, 0.012, { at: [D.x, 0.006, D.z] }, 16);
+    for (let k = 0; k < 6; k++) pbB.box('metal', 0x2a2a2c, [0.2, 0.004, 0.012], { at: [D.x, 0.014, D.z], rot: [0, (k / 6) * Math.PI, 0] });
+    const V = ROOFTOPS_VENT;
+    // Galvanised steel as a pale matte paint (the metal material reads black under the flat day sky).
+    pcyl('a', 'paint', 0xb4bab8, [V.x, 0, V.z], [V.x, V.top - 0.12, V.z], V.r, 14);
+    pb.cyl('paint', 0x8a9094, V.r + 0.03, V.r + 0.03, 0.03, { at: [V.x, 0.015, V.z] }, 14);
+    pb.cyl('paint', 0xc4cac8, V.r * 1.9, V.r * 1.2, 0.09, { at: [V.x, V.top - 0.045, V.z] }, 16);
+    pb.cyl('paint', 0x5a6064, V.r * 1.05, V.r * 1.05, 0.06, { at: [V.x, V.top - 0.12, V.z] }, 14);
+    cylCol([V.x, 0, V.z], [V.x, V.top, V.z], V.r * 1.9, 'kitchen_vent', 'metal');
+  }
+
   // ---- The east block (P4-019, `east.ts`): roof D, the crossing, the canyon, the maze, the billboard and its catwalk, the
   // neon sign, Mori's block and room, the Kurosawa tower.
   const motion = lightMotionFor(root);
@@ -870,7 +975,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     hasDom,
     shadowsOn,
     motion,
-    mats: { parapet: parapetMat, wall: wallMat, far: farMat, tank: tankMat, sheets: [sheetMat, sheetMat2, towelMat, sheetMat, towelMat2] },
+    mats: { parapet: parapetMat, wall: wallMat, far: farMat, canyon: canyonMat, tank: tankMat },
+    sheetColors: [SHEET.white, SHEET.blue, SHEET.towel, SHEET.white, SHEET.towel2],
+    sheet,
     colliders,
     practicals,
     geosOwn,
@@ -926,10 +1033,26 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   for (const [x, z, c] of [[20.5, 8.6, 0xc8281f], [19.6, 10.9, 0xe8e0d0], [22.1, 10.4, 0xd8c040]] as const) sm('bottle_cap', x, 0, z, x, c);
   sm('coin', 21.0, 0, 9.0, 0.5);
   sm('paper_scrap', 22.6, 0, 8.2, 0.4);
+  // P4-020: dry leaves blown up onto the roofs from the street trees, lying along the parapets' feet and in the corners.
+  for (const [x, y, z, yaw] of ROOFTOPS_LEAVES) sm('leaf_dry', x, y, z, yaw);
   place.push(...east.place);
   smalls.push(...east.smalls);
+  // P4-020 reacting clutter (P2B-029): the caps, butts, tabs, coins, scraps and leaves lying on the open roofs (roof A, C and
+  // D at 0, roof B, the machine room's roof) move when the rat brushes them; the rest (on the tank, the plank, the catwalk,
+  // the street) stay in the batch.
+  const onRoof = (p: Placement): boolean => {
+    const [x, y, z] = p.pos;
+    const inR = (r: Roof): boolean => x > r.x0 + 0.15 && x < r.x1 - 0.15 && z > r.z0 + 0.15 && z < r.z1 - 0.15;
+    if (y === 0) return inR(ROOF_A) || inR(ROOF_C) || inR(ROOF_D);
+    if (y === ROOF_B.y) return inR(ROOF_B);
+    return y === MACHINE.top && x > MACHINE.x0 + 0.1 && x < MACHINE.x1 - 0.1 && z > MACHINE.z0 + 0.1 && z < MACHINE.z1 - 0.1;
+  };
+  const loose = splitClutter(smalls.filter(onRoof));
+  const clutterSet = new ClutterSet(propKit, loose.reactive, { seed: ID });
+  for (const g of clutterSet.groups.values()) root.add(g);
+  disposers.push(() => clutterSet.dispose());
   const batch = new PropBatch(propKit, { origin: [-6, -8], cell: 30 });
-  batch.placeAll([...place, ...smalls]);
+  batch.placeAll([...place, ...smalls.filter((p) => !onRoof(p)), ...loose.rest]);
   const batched = batch.build();
   root.add(batched.group);
   disposers.push(() => batched.dispose());
@@ -961,7 +1084,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   disposers.push(() => decalsBuilt.dispose());
 
   // ---- The sky: a ring of skyline cards round the roofs (day or night city; in fog the fog swallows it).
-  const backdropId = night ? 'backdrop_city_night' : 'backdrop_city_day';
+  // P4-020: dusk takes its own skyline once it is delivered (requested: backdrop_city_dusk); until then the night city, whose
+  // sky already carries the last orange over the hills.
+  const backdropId = !night ? 'backdrop_city_day' : variant.time === 'dusk' && assets.hasFile('backdrop_city_dusk') ? 'backdrop_city_dusk' : 'backdrop_city_night';
   const bdTex = getTexture(backdropId);
   const fade = new Uint8Array(64 * 4);
   for (let i = 0; i < 64; i++) {
@@ -997,19 +1122,75 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   });
 
   // ---- Lights (night: on; day: off).
-  sconce([HUT.x1 + 0.01, 2.25, (HUT.door.z0 + HUT.door.z1) / 2], HALF_PI, LIGHTS.hut);
+  const hutLamp = sconce([HUT.x1 + 0.01, 2.25, (HUT.door.z0 + HUT.door.z1) / 2], HALF_PI, LIGHTS.hut);
   sconce([3.4, 0.82, ROOF_A.z0 + t + 0.01], 0, LIGHTS.ladder);
-  point([5.2, 1.58, 12.9], LIGHTS.canopy, 'rt_canopy_bulb');
+  const canopyBulb = point([5.2, 1.58, 12.9], LIGHTS.canopy, 'rt_canopy_bulb');
   pb.cyl('metal', 0x1a1a1a, 0.003, 0.003, CANOPY.y - 1.64, { at: [5.2, (CANOPY.y + 1.64) / 2, 12.9] }, 4);
   psph('a', 'glow', 0xb89a70, [5.2, 1.62, 12.9], 0.028, 10);
-  sconce([MACHINE.x0 - 0.01, ROOF_B.y + 2.2, 9.45], -HALF_PI, LIGHTS.machineDoor);
-  sconce([12.75, ROOF_B.y + 2.0, MACHINE.z0 - 0.01], Math.PI, LIGHTS.sodium);
+  const doorLamp = sconce([MACHINE.x0 - 0.01, ROOF_B.y + 2.2, 9.45], -HALF_PI, LIGHTS.machineDoor);
+  const sodiumLamp = sconce([SODIUM_X, ROOF_B.y + 2.0, MACHINE.z0 - 0.01], Math.PI, LIGHTS.sodium);
   // A caged work lamp on a short post on the machine room's roof (Karasu's dish and the cable's start).
   pbox('b', 'enamel', 0x3a3e44, [13.6, MACHINE.top, 9.25], [13.64, MACHINE.top + 0.6, 9.29]);
   pbox('b', 'enamel', 0x3a3e44, [13.55, MACHINE.top, 9.2], [13.69, MACHINE.top + 0.02, 9.34]);
   psph('b', 'glow', 0xb8a080, [13.62, MACHINE.top + 0.64, 9.27], 0.03, 10);
   point([13.62, MACHINE.top + 0.66, 9.2], LIGHTS.work, 'rt_work_lamp');
   point([MAST.x, 2.5, MAST.z - MAST.half - 0.2], LIGHTS.mast, 'rt_mast_flood');
+
+  // ---- P4-020 look and life (render only; the gem reads only the lights and the sky shade).
+  // The laundry of both blocks in the region's wind (one mesh, its own cloth material; the lines, the pegs and the maze's
+  // sheet colliders stay put). A gust over the cable gap snaps them too (`windGustSync`).
+  const windMesh = wind.addMesh(laundry, kit.track(sheetMaterial()), 'rt_wind_laundry', shadowsOn);
+  if (windMesh) root.add(windMesh);
+  disposers.push(() => wind.dispose());
+  // Glare (dusk and night: the lamps are off by day): the wall lamps a rat height camera looks up into, the canopy's bare
+  // bulb, the maze's bulb. At most 2 (Medium) or 3 (High) at once.
+  const glare: GlareSource[] = [];
+  const glareAt = (id: string, at: V3, light: THREE.Light | null, l: { color: number; cd: number }, g: Omit<GlareSource, 'id' | 'at' | 'color' | 'light' | 'lightBase'>): void => {
+    glare.push({ id, at, color: l.color, ...g, ...(light ? { light, lightBase: l.cd } : {}) });
+  };
+  glareAt('rt_glare_hut', [HUT.x1 + 0.15, 2.25, (HUT.door.z0 + HUT.door.z1) / 2], hutLamp, LIGHTS.hut, ROOFTOPS_GLARE.sconce);
+  glareAt('rt_glare_door', [MACHINE.x0 - 0.15, ROOF_B.y + 2.2, 9.45], doorLamp, LIGHTS.machineDoor, ROOFTOPS_GLARE.sconce);
+  glareAt('rt_glare_sodium', [SODIUM_X, ROOF_B.y + 2.0, MACHINE.z0 - 0.15], sodiumLamp, LIGHTS.sodium, ROOFTOPS_GLARE.sconce);
+  glareAt('rt_glare_canopy', [5.2, 1.6, 12.9], canopyBulb, LIGHTS.canopy, ROOFTOPS_GLARE.bulb);
+  // Moths at the lamps by dusk and night (none by day).
+  const creatures: CreatureSpec | undefined = night
+    ? {
+        moths: [
+          { id: 'rt_hut_moths', at: [HUT.x1 + 0.17, 2.24, (HUT.door.z0 + HUT.door.z1) / 2], radius: 0.26, count: 7, size: 0.034, lit: 0xffd8a8, min: [HUT.x1 + 0.06, 1.8, 5.8], max: [HUT.x1 + 0.7, 2.6, 6.7] },
+          { id: 'rt_sodium_moths', at: [SODIUM_X, ROOF_B.y + 1.98, MACHINE.z0 - 0.17], radius: 0.28, count: 7, size: 0.034, lit: 0xffc080, min: [SODIUM_X - 0.45, ROOF_B.y + 1.5, MACHINE.z0 - 0.75], max: [SODIUM_X + 0.45, ROOF_B.y + 2.4, MACHINE.z0 - 0.06] },
+          { id: 'rt_canopy_moths', at: [5.2, 1.56, 12.9], radius: 0.24, count: 6, size: 0.032, lit: 0xffe0b0, min: [4.7, 1.2, 12.4], max: [5.7, 1.68, 13.4] },
+          { id: 'rt_maze_moths', at: [31.4, 1.78, 8.2], radius: 0.24, count: 6, size: 0.032, lit: 0xffd8a8, min: [30.9, 1.35, 7.7], max: [31.9, 2.2, 8.7] },
+        ],
+      }
+    : undefined;
+  // Steam off the ramen shop's kitchen exhaust below roof C (a galvanised mushroom vent), pale grey, drifting east.
+  const steam: SteamEmitter[] = [{ id: 'rt_vent_steam', pos: [ROOFTOPS_VENT.x, ROOFTOPS_VENT.top + 0.03, ROOFTOPS_VENT.z], count: 7, period: 4.6, rise: 0.9, drift: [0.35, 0, 0.12], spread: 0.1, size: [0.06, 0.42], opacity: 0.12, albedo: 0xc8c8c4 }];
+  // Foley spots (the bare tar under them): the loose tin sheet lying on roof A, the cast iron roof drain on roof B.
+  const foleySpots: FoleySpot[] = [
+    { x: ROOFTOPS_TIN.x, z: ROOFTOPS_TIN.z, rx: ROOFTOPS_TIN.w / 2, rz: ROOFTOPS_TIN.d / 2, yaw: ROOFTOPS_TIN.yaw, surface: 'metal' },
+    { x: ROOFTOPS_DRAIN.x, z: ROOFTOPS_DRAIN.z, rx: 0.13, rz: 0.13, surface: 'metal' },
+  ];
+  // Bake fills (bake only: no gem, no probes): by dusk the lamps' warm spill up the hut's and the machine room's walls and
+  // the canopy's underside, the city's cold glow along the parapets' inner faces.
+  if (night) {
+    const fills: ReadonlyArray<readonly [V3, BakeFill]> = [
+      [[HUT.x1 + 0.3, 2.6, (HUT.door.z0 + HUT.door.z1) / 2], { color: 0xffc98e, intensity: 1.6, distance: 2.4, decay: 1.6 }],
+      [[MACHINE.x0 - 0.3, ROOF_B.y + 2.5, 9.45], { color: 0xd8e4ff, intensity: 1.4, distance: 2.4, decay: 1.6 }],
+      [[SODIUM_X, ROOF_B.y + 2.3, MACHINE.z0 - 0.3], { color: 0xffb060, intensity: 1.8, distance: 2.6, decay: 1.6 }],
+      [[5.2, 1.45, 11.6], { color: 0xffd8a0, intensity: 1.2, distance: 2.6, decay: 1.6 }],
+      // The street canyon 7.6 m down (M27: Mori's walk home): the shop fronts' and doorways' warm spill along its floor, the
+      // last of the sky down its walls, so the lane reads from the roofs (lightcheck on rt_lane_*).
+      ...([22.5, 26.5, 30.5, 34.5, 38.5, 42.5] as const).flatMap((x): Array<readonly [V3, BakeFill]> => [
+        [[x, STREET_Y + 1.0, 15.6], { color: 0xffc890, intensity: 2.4, distance: 3.4, decay: 1.5 }],
+        [[x + 2.0, STREET_Y + 3.6, 15.5], { color: 0x9aa4c8, intensity: 1.6, distance: 3.2, decay: 1.5 }],
+        // The north front faces away from the low sun: its lower floors catch the doorways' warm light, its upper ones the
+        // last of the sky over the canyon.
+        [[x + 1.0, STREET_Y + 2.8, 16.3], { color: 0xffb880, intensity: 3.4, distance: 3.0, decay: 1.5 }],
+        [[x + 1.0, -1.2, 16.2], { color: 0x8a94c0, intensity: 3.4, distance: 3.6, decay: 1.5 }],
+      ]),
+    ];
+    for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'rt_bake_fill');
+  }
 
   // ---- Actors: two crows circling the open roofs by day (night: roosting on the parapets), Karasu on his dish.
   const actors: ActorSpawn[] = [
@@ -1021,6 +1202,19 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // ---- Merge: the hand built statics by material, the parts by surface (one draw per surface per builder).
   const merged = mergeStaticMeshes(root, statics, 'rooftops_static');
   geosOwn.push(...merged.geos);
+  // P4-020 bake density (m between base bake vertices): the facades down to the street (the wall material) very coarse and
+  // the roofs' skins and parapets moderate, so the bake's triangle budget (BAKE_PARAMS.maxAddedTriangles) is left for its
+  // refine rounds round the covers (the outdoor units' pockets, the stands, the crates); the far blocks are not targets.
+  const tessOf = new Map<THREE.Material, number>([[tarA, 1.2], [coatB, 1.2], [parapetMat, 1.6], [wallMat, 4.0], [streetMat, 3.0], [canyonMat, 3.0], [kawaraMat, 1.2], [tankMat, 1.0]]);
+  // The merged meshes and the statics left on their own (a material only one static uses is never merged).
+  for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
+    if (m.material === farMat || m.material === bdMat) {
+      delete m.userData['bake'];
+      continue;
+    }
+    const tt = tessOf.get(m.material as THREE.Material);
+    if (tt) m.userData['bakeTess'] = tt;
+  }
   const partGeos: THREE.BufferGeometry[] = [];
   for (const [b, y, tag] of [[pb, 0, 'a'], [pbB, ROOF_B.y, 'b'], [pbS, STREET_Y, 's']] as const) {
     if (b.parts.length === 0) continue;
@@ -1031,6 +1225,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       m.castShadow = castsShadow(mat) && shadowsOn && tag !== 's';
       m.receiveShadow = true;
       m.name = `rt_${tag}_${mat}`;
+      // P4-020: the roofs' parts are bake targets (contact shade, the lamps' spill by dusk); the street's are not.
+      if (tag !== 's' && mat !== 'glass' && mat !== 'glow') {
+        m.userData['bake'] = 'target';
+        m.userData['bakeTess'] = 1.5;
+      }
       root.add(m);
     }
   }
@@ -1078,8 +1277,19 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     groundY: 0,
     ...(night ? { exposureBoost: LK.exposureBoost } : {}),
     look: LK.look,
+    aoScale: LK.aoScale,
+    ...(LK.bake[variant.time] ? { bakeLook: LK.bake[variant.time] } : {}),
+    // P4-020: the gem's ambient under cover (the canopy, the outdoor units, the tank stands) drops with the sky it sees.
+    skyShade: LK.skyShade,
     rim: { color: 0xb4bccb, scale: 0.85 },
-    reverb: 'alley',
+    // P4-020: open air over the roofs (the driest space, a parapet's bounce, a faint slap off the far blocks).
+    reverb: 'rooftop',
+    wind,
+    glare,
+    steam,
+    ...(creatures ? { creatures } : {}),
+    clutter: clutterSet,
+    foleySpots,
     stepActors: (dt) => east.step(dt),
     onPhysics: (api) => east.onPhysics(api),
     cutsceneStage: (args, o) => {
@@ -1088,6 +1298,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     },
     update: (t, _dt, look) => {
       motion.update(t);
+      wind.update(t);
       east.update(look.lighting.practicals);
     },
     debugCommand: (cmd, args) => {

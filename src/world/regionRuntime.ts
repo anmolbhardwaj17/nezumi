@@ -54,7 +54,7 @@ import { buildGuardLook, type Guard, type GuardAct, type GuardSeat, type GuardIn
 import { isCrowSpawn, isHumanSpawn, type ActorSpawn } from '../actors/ai/spawn';
 import type { RegionArrival } from './arrival';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
-import { LightRegistry, PlayerLightSampler, RAY_MARGIN, ambientFromLook, lightLevel, type LightSource } from '../systems/light';
+import { LightRegistry, PlayerLightSampler, RAY_MARGIN, SAMPLE_HEIGHT, ambientFromLook, lightLevel, shadedAmbient, skyOpenness, type LightSource } from '../systems/light';
 import { collectRegionLights } from '../systems/lightSources';
 import { WaterZones, type FlowZone } from '../systems/water';
 import { WaterLevel, type IslandChange } from '../systems/waterLevel';
@@ -2036,14 +2036,46 @@ export class RegionRuntime {
 
   /** Light level 0..1 at `pos` (feet): region and registered lights with shadow rays, plus the look's ambient. */
   sampleLight(pos: Vec3Tuple): number {
-    return lightLevel(pos, this.lights.sources, ambientFromLook(this.render.look), this.occluder());
+    return lightLevel(pos, this.lights.sources, this.ambientAt(pos), this.occluder());
+  }
+
+  /** The look's ambient at `pos` (feet), under the region's sky shade when it has one (P4-020: open air regions). */
+  ambientAt(pos: Vec3Tuple): number {
+    const ambient = ambientFromLook(this.render.look);
+    const shade = this.built?.skyShade;
+    const physics = this.physics;
+    if (!shade || !physics) return ambient;
+    return shadedAmbient(ambient, this.skyOpen(pos), shade);
+  }
+
+  /** P4-020: the share of the sky the rat's middle at `pos` (feet) sees through the colliders (1 without a sky shade). */
+  skyOpen(pos: Vec3Tuple): number {
+    const shade = this.built?.skyShade;
+    const physics = this.physics;
+    if (!shade || !physics) return 1;
+    const p: Vec3Tuple = [pos[0], pos[1] + SAMPLE_HEIGHT, pos[2]];
+    const through = shade.through ?? [];
+    return skyOpenness(p, shade.reach, (from, d, dist) => {
+      // A ray goes on past an open railing or a post (`SkyShade.through`), at most a few times.
+      let o = { x: from[0], y: from[1], z: from[2] };
+      let left = dist;
+      for (let k = 0; k < 4 && left > 0; k++) {
+        const hit = physics.raycastWorld(o, { x: d[0], y: d[1], z: d[2] }, left, false);
+        if (!hit) return false;
+        if (!hit.tag || !through.includes(hit.tag)) return true;
+        const step = hit.toi + 0.02;
+        o = { x: o.x + d[0] * step, y: o.y + d[1] * step, z: o.z + d[2] * step };
+        left -= step;
+      }
+      return false;
+    });
   }
 
   /** Debug: the level with shadow rays, the level with every ray treated as clear, and the lights whose ray was blocked. */
   lightDetail(pos: Vec3Tuple): { level: number; unshadowed: number; blocked: string[] } {
     const occ = this.occluder();
     const blocked: string[] = [];
-    const ambient = ambientFromLook(this.render.look);
+    const ambient = this.ambientAt(pos);
     const level = lightLevel(pos, this.lights.sources, ambient, (from, to) => {
       const hit = occ(from, to);
       if (hit) blocked.push(this.lights.sources.find((s) => s.pos === from)?.id ?? '?');
@@ -3926,6 +3958,9 @@ export class RegionRuntime {
       return this.playerSnapshot()?.light ?? null;
     }
     if (cmd === 'lightInfo') {
+      // P4-020: with `pos` the ambient there under the region's sky shade, and the sky share it sees.
+      const at = a['pos'] as Vec3Tuple | undefined;
+      if (at) return { ambient: Number(this.ambientAt(at).toFixed(4)), sky: Number(this.skyOpen(at).toFixed(4)), level: Number(this.sampleLight(at).toFixed(4)) };
       return { ambient: Number(ambientFromLook(this.render.look).toFixed(4)), sources: this.lights.sources.map((s) => ({ id: s.id, kind: s.kind, pos: s.pos, intensity: Number(s.intensity.toFixed(3)), distance: s.distance, decay: s.decay })), sampled: this.playerLight() };
     }
     if (cmd === 'lightBench') {

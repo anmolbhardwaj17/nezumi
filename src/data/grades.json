@@ -218,6 +218,31 @@
     "amount": 0.05
    }
   },
+  "_rooftops": "P4-020 look pass. Day clear (M22) started from the time default (overcast, desaturated): exposed pale roofs under a flat sky, a little more colour than the default so the laundry, the crates and the rust read, cool slate in the shadows under the canopy and the units, a faint warm paper tone on the highs. Dusk clear (M27) started from back_alley/dusk/*: the last orange of the sun on the high faces, violet in the shadows and the canyon.",
+  "rooftops/day/clear": {
+   "saturation": 0.8,
+   "contrast": 1.03,
+   "shadowTint": {
+    "color": "#56667c",
+    "amount": 0.06
+   },
+   "highlightTint": {
+    "color": "#e8dcc4",
+    "amount": 0.04
+   }
+  },
+  "rooftops/dusk/clear": {
+   "saturation": 1.0,
+   "contrast": 1.04,
+   "shadowTint": {
+    "color": "#5a3e8a",
+    "amount": 0.08
+   },
+   "highlightTint": {
+    "color": "#ff9a5a",
+    "amount": 0.07
+   }
+  },
   "_art_bench": "Delivered art shown as it is: the time's saturation only (exactly the post look before P2B-010).",
   "art_bench/*/*": {
    "contrast": 1.0,

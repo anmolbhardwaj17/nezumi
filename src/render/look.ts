@@ -234,10 +234,18 @@ export function regionLookFor(r: RegionLook, variant: Pick<RegionVariant, 'time'
   return { ...base, ...(times?.[variant.time] ?? {}), ...(weathers?.[variant.weather] ?? {}) };
 }
 
-/** The look with a region's `RegionLook` laid over it (pure; day and flashback looks come back unchanged). */
+/**
+ * The look with a region's `RegionLook` laid over it (pure; flashback looks come back unchanged). Day comes back unchanged
+ * too unless the region gives an explicit `times.day` layer (P4-020: the rooftops are the first day exterior); then only
+ * that layer applies, never the base numbers or a weather layer tuned for the night.
+ */
 export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): ResolvedLook {
-  if (!r || look.flashback || look.variant.time === 'day') return look;
-  r = regionLookFor(r, look.variant);
+  if (!r || look.flashback) return look;
+  if (look.variant.time === 'day') {
+    const day = r.times?.day;
+    if (!day) return look;
+    r = day;
+  } else r = regionLookFor(r, look.variant);
   const l = { ...look.lighting };
   if (r.envScale !== undefined) l.envIntensity *= r.envScale;
   if (r.hemiGround !== undefined) l.hemiGround = r.hemiGround;

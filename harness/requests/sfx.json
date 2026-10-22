@@ -691,7 +691,7 @@
     {
       "id": "sfx_amb_rooftop_wind",
       "desc": "city rooftop at night",
-      "prompt": "city rooftop at night, wind gusts, rain on metal, distant city hum, seamless loop.",
+      "prompt": "steady wind over open city rooftops in clear weather, soft rushing air, a faint whistle off antenna wires and parapets, no rain, seamless loop.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -699,7 +699,8 @@
         "rooftops"
       ],
       "priority": 3,
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-06T11:00:00.000Z",
+      "promptAt": "2026-10-22T12:02:08.313Z"
     },
     {
       "id": "sfx_amb_drains_water",
@@ -3309,7 +3310,9 @@
       "mood": null,
       "used_by": [
         "shotengai",
-        "P2B-018"
+        "P2B-018",
+        "rooftops",
+        "M27"
       ],
       "priority": 2,
       "created": "2026-10-16T01:57:52.077Z",
@@ -4493,6 +4496,76 @@
       "created": "2026-10-22T07:01:53.212Z",
       "batch": "B-sfx-ch3",
       "promptAt": "2026-10-22T10:39:51.623Z"
+    },
+    {
+      "id": "sfx_amb_city_traffic_far",
+      "desc": "the city's hum heard from the rooftops: far traffic on wide streets, a broad low wash, a far horn now and then, no voices close",
+      "prompt": "distant city hum heard from a rooftop, far traffic on wide streets, broad low wash of engines and tyres, a very faint far horn once, no close voices, seamless loop.",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "rooftops",
+        "M22",
+        "M27"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T12:02:08.065Z"
+    },
+    {
+      "id": "sfx_amb_rooftop_gust",
+      "desc": "a wind gust swelling over open rooftops: air rushing, laundry flapping, a faint whistle in the antennas, then dying away",
+      "prompt": "a strong wind gust swelling over open city rooftops, air rushing past, cloth flapping, a faint whistle in antenna wires, then dying away, seamless loop.",
+      "duration_s": 8,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "rooftops",
+        "M22",
+        "M27"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T12:02:08.111Z"
+    },
+    {
+      "id": "sfx_amb_rooftop_birds",
+      "desc": "rooftop birds by day: pigeons cooing on parapets, a sparrow or two chirping, wings now and then, quiet city under it",
+      "prompt": "pigeons cooing softly on rooftop parapets during the day, a sparrow chirping now and then, an occasional flutter of wings, quiet far city under it, seamless loop.",
+      "duration_s": 30,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "rooftops",
+        "M22"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T12:02:08.155Z"
+    },
+    {
+      "id": "sfx_amb_train_far_roofs",
+      "desc": "a commuter train passing a few blocks away, heard over the rooftops: a broad swell of rails and air, the wheels clack on the joints, fading",
+      "prompt": "a commuter train passing a few city blocks away, heard from an open rooftop, broad swell of rails and air, wheels clacking over rail joints, then fading away.",
+      "duration_s": 9,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "rooftops"
+      ],
+      "priority": 3,
+      "created": "2026-10-22T12:02:08.233Z"
+    },
+    {
+      "id": "sfx_amb_tin_rattle",
+      "desc": "a loose corrugated tin sheet lying on a roof lifting and rattling once in the wind",
+      "prompt": "a loose corrugated tin sheet lying on a flat roof, lifted by a gust of wind and rattling down once, light metallic clatter, close.",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "rooftops"
+      ],
+      "priority": 3,
+      "created": "2026-10-22T12:02:08.271Z"
     }
   ]
 }

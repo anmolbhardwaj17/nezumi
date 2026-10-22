@@ -1,8 +1,8 @@
 // P2B-018 audio_regions: the ambience of every Chapter 1 region in its mission variants. Page-side (an async function body).
 // 1. Each variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley
 //    heavy rain; the den to kitchen pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks at
-//    night, clear and rain) loads with only ambience playing (sfx, music and voice at 0). The probe's sources
-//    that pass their conditions (`ambience.active`) are the expected set, every one in range plays, the rain loops' rain
+//    night, clear and rain; P4-020 the rooftops by day and at dusk, clear) loads with only ambience playing (sfx, music
+//    and voice at 0). The probe's sources that pass their conditions (`ambience.active`) are the expected set, every one in range plays, the rain loops' rain
 //    level is 0 in clear, 0.6 in rain and 1.0 in heavy rain (+-0.1) and each rain loop's gain is its distance gain times
 //    that level. The master meter reads between -45 and -18 dBFS in every variant (printed as a table), and no region has
 //    a bare silence gap (meter under -60 dBFS) longer than 4 s over the stays (60 s or more of wall time in all).
@@ -41,6 +41,10 @@ const PACHINKO = ['sfx_amb_pachinko', 'sfx_amb_backroom_tone', 'sfx_amb_pachinko
 // pour too. The train's rumble and the stalls' rattle play only in a window (part 2's swell rule covers the arcade's).
 const GD_DRY = ['sfx_amb_under_tracks', 'sfx_amb_grill_sizzle', 'sfx_amb_gadoshita_chatter', 'sfx_amb_gadoshita_chatter', 'sfx_amb_fridge_hum', 'sfx_amb_arcade_street_far'];
 const GD_WET = ['sfx_amb_rain_on_deck', 'sfx_amb_rain_on_metal'];
+// P4-020: the rooftops by day (M22) and at dusk (M27): the wind and the far traffic beds, the pigeons by day, the outdoor units'
+// hum (roof A, route B's unit, the units over the canyon), the kitchen vent on roof C, the canyon's street; the neon's buzz at
+// dusk. The gust bed follows the gusts' envelope (checked by rooftops_look).
+const ROOF = ['sfx_amb_rooftop_wind', 'sfx_amb_city_traffic_far', 'sfx_amb_ac_hum', 'sfx_amb_ac_hum', 'sfx_amb_ac_hum', 'sfx_amb_exhaust_fan', 'sfx_amb_alley_street_far'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },
@@ -54,10 +58,12 @@ const VARIANTS = [
   { name: 'pachinko night office', region: 'pachinko', time: 'night', weather: 'clear', at: 'staff_desk', want: PACHINKO },
   { name: 'gadoshita night clear', region: 'gadoshita', time: 'night', weather: 'clear', at: 'yakitori_grill', want: GD_DRY },
   { name: 'gadoshita night rain', region: 'gadoshita', time: 'night', weather: 'rain', at: 'izakaya_counter', want: [...GD_DRY, ...GD_WET] },
+  { name: 'rooftops day clear', region: 'rooftops', time: 'day', weather: 'clear', at: 'ladder_top', want: [...ROOF, 'sfx_amb_rooftop_birds'] },
+  { name: 'rooftops dusk clear', region: 'rooftops', time: 'dusk', weather: 'clear', at: 'c_coping', want: [...ROOF, 'sfx_amb_neon_buzz'] },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1 };
 const sorted = (xs) => [...xs].sort();
-const IGNORE = new Set(['sfx_amb_train_rumble', 'sfx_train_shake_rattle']);
+const IGNORE = new Set(['sfx_amb_train_rumble', 'sfx_train_shake_rattle', 'sfx_amb_rooftop_gust']);
 
 // The meter, sampled every frame: the longest run under -60 dBFS (bare silence) per region.
 const silence = {};

@@ -144,6 +144,28 @@
         { "id": "sfx_amb_izakaya_glass_clink", "min": 14, "max": 38, "box": [[12.4, 1.1, 4.0], [15.6, 1.3, 4.3]], "gain": [0.3, 0.5], "radius": 14, "dur": 2.5 },
         { "id": "sfx_amb_dish_clink_far", "min": 16, "max": 40, "box": [[11.0, 1.0, 6.9], [16.5, 1.0, 7.2]], "gain": [0.25, 0.45], "radius": 9, "dur": 1 }
       ]
+    },
+    "rooftops": {
+      "_note": "P4-020 sound pass, day clear (M22) and dusk clear (M27); rain is P4-021. Open air over the roofs: the steady wind and the city's far traffic as beds, a gust bed that swells with the gusts over the cable gap (window:gust_gust_cable_gap, the envelope of the gust's own masking zone), pigeons and sparrows by day; spots at the things that hum (the outdoor units on roof A, the route B unit, the units over the canyon, the kitchen vent on roof C), the canyon's street 7.6 m down, the neon sign's buzz by dusk and night. One-shots: the loose tin sheet rattling in the wind, a train a few blocks off, a bicycle bell in the canyon at dusk.",
+      "beds": [
+        { "id": "sfx_amb_rooftop_wind", "pos": [18.0, 1.5, 7.0], "radius": 40, "bed": true, "gain": 0.45, "note": "the steady wind over the open roofs" },
+        { "id": "sfx_amb_city_traffic_far", "pos": [18.0, 0.5, 7.0], "radius": 40, "bed": true, "gain": 0.4, "note": "the city's hum: far traffic on the wide streets" },
+        { "id": "sfx_amb_rooftop_gust", "pos": [18.0, 1.5, 7.0], "radius": 40, "bed": true, "gain": 0.7, "env": "window:gust_gust_cable_gap", "note": "a gust swelling over the roofs: builds through the gust's warning, full in its push (P4-005)" },
+        { "id": "sfx_amb_rooftop_birds", "pos": [12.0, 1.0, 5.0], "radius": 40, "bed": true, "gain": 0.35, "when": { "time": ["day"] }, "note": "pigeons cooing on the parapets, a sparrow now and then (day only)" }
+      ],
+      "spots": [
+        { "id": "sfx_amb_ac_hum", "pos": [5.35, 0.4, 0.42], "radius": 5, "gain": 0.5, "note": "the two outdoor units on roof A's south parapet" },
+        { "id": "sfx_amb_ac_hum", "pos": [8.6, 0.4, 4.0], "radius": 3.5, "gain": 0.35, "low": false, "note": "route B's outdoor unit on its rails" },
+        { "id": "sfx_amb_ac_hum", "pos": [31.4, 0.55, 14.18], "radius": 4.5, "gain": 0.4, "low": false, "note": "the outdoor units hung over the canyon" },
+        { "id": "sfx_amb_exhaust_fan", "pos": [22.55, 0.5, 6.1], "radius": 5, "gain": 0.5, "low": false, "note": "the ramen shop's kitchen exhaust vent on roof C" },
+        { "id": "sfx_amb_alley_street_far", "pos": [32.0, -5.5, 15.5], "radius": 14, "gain": 0.5, "note": "the canyon's street 7.6 m down: footsteps, a shop door, voices" },
+        { "id": "sfx_amb_neon_buzz", "pos": [35.6, 3.4, 2.5], "radius": 5, "gain": 0.55, "when": { "time": ["dusk", "night"] }, "note": "the giant neon sign's tubes" }
+      ],
+      "oneShots": [
+        { "id": "sfx_amb_tin_rattle", "min": 12, "max": 30, "box": [[20.15, 0.02, 4.45], [20.55, 0.02, 4.75]], "gain": [0.3, 0.55], "radius": 7, "dur": 1 },
+        { "id": "sfx_amb_train_far_roofs", "min": 45, "max": 85, "box": [[0.0, -4.0, -26.0], [40.0, -4.0, -24.0]], "gain": [0.3, 0.5], "radius": 70, "dur": 9 },
+        { "id": "sfx_amb_bike_bell_far", "min": 25, "max": 60, "box": [[26.0, -7.0, 14.5], [44.0, -7.0, 16.5]], "gain": [0.3, 0.5], "radius": 16, "dur": 1.2, "when": { "time": ["dusk"] } }
+      ]
     }
   }
 }

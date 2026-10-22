@@ -151,6 +151,8 @@ export const BACKDROP_LOOK: Record<string, LookName> = {
   backdrop_city_storm: 'storm',
   // P3-023: the railway past the shotengai's east exit (the region draws a procedural card until it is delivered).
   backdrop_gadoshita_tracks_night: 'night',
+  // P4-020: the rooftops at dusk (M27); the art bench has no dusk look, night is the closest.
+  backdrop_city_dusk: 'night',
 };
 
 /** Every shot one asset gets. The names are part of the contract: `art_<id>_<view>.png`. */

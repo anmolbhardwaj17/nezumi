@@ -13,6 +13,8 @@ import { LANDING, setMovePreset } from '../../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../../actors/player/movePresets';
 import { CROW } from '../../../actors/crow/tuning';
 import { isCrowSpawn } from '../../../actors/ai/spawn';
+import { SAMPLE_HEIGHT, shadedAmbient, skyOpenness } from '../../../systems/light';
+import { ROOFTOPS_DRAIN, ROOFTOPS_LEAVES, ROOFTOPS_TIN } from './index';
 import { PropWorld } from '../../../systems/props';
 import { missingAnchors } from '../../regionManager';
 import type { BuiltRegion } from '../../region';
@@ -66,7 +68,7 @@ describe('rooftops (P4-018): anchors and links', () => {
     expect(def).toBeDefined();
     expect(missingAnchors(def ?? { anchors: [] }, built)).toEqual([]);
     expect([...ROOFTOPS_ANCHOR_IDS].sort()).toEqual([...(def?.anchors ?? [])].sort());
-    expect(built.reverb).toBe('alley');
+    expect(built.reverb).toBe('rooftop');
   });
 
   it('every anchor stands on a floor at its height (the east block built: none of them is a stub on a bare slab)', () => {
@@ -325,5 +327,58 @@ describe('rooftops: built data', () => {
     expect(none, none.join(', ')).toEqual([]);
     expect(ROOF_C.y).toBe(ROOF_A.y);
     expect(ROOF_D.y).toBe(ROOF_A.y);
+  });
+});
+
+describe('rooftops (P4-020): the look and sound pass data', () => {
+  /** The sky share the gem sees at feet `p` through the region's colliders (as RegionRuntime.skyOpen does). */
+  const sky = (p: Vec3Tuple): number => {
+    const shade = built.skyShade;
+    if (!shade) return 1;
+    const through = shade.through ?? [];
+    return skyOpenness([p[0], p[1] + SAMPLE_HEIGHT, p[2]], shade.reach, (from, d, dist) => {
+      let o = { x: from[0], y: from[1], z: from[2] };
+      let left = dist;
+      for (let k = 0; k < 4 && left > 0; k++) {
+        const hit = physics.raycastWorld(o, { x: d[0], y: d[1], z: d[2] }, left, false);
+        if (!hit) return false;
+        if (!hit.tag || !through.includes(hit.tag)) return true;
+        const step = hit.toi + 0.02;
+        o = { x: o.x + d[0] * step, y: o.y + d[1] * step, z: o.z + d[2] * step };
+        left -= step;
+      }
+      return false;
+    });
+  };
+
+  it('the gem sees the sky on the open roofs and little of it under the canopy, the outdoor units and the stands', () => {
+    expect(built.skyShade).toBeDefined();
+    const day = 0.81;
+    for (const p of [[4.0, 0, 3.0], [12.2, ROOF_B.y, 3.0], [20.8, 0, 7.0], [31.0, 0, 3.6], [29.4, 2.6, 1.95]] as Vec3Tuple[]) {
+      expect(shadedAmbient(day, sky(p), built.skyShade ?? { floor: 1, reach: 1 }), `open ${p.join(',')}`).toBeGreaterThan(0.5);
+    }
+    for (const p of [[4.85, 0, 11.4], [4.8, 0, 0.42], [8.6, 0, 4.0], [14.0, ROOF_B.y, 6.8], [28.75, 0, 5.8]] as Vec3Tuple[]) {
+      expect(shadedAmbient(day, sky(p), built.skyShade ?? { floor: 1, reach: 1 }), `shade ${p.join(',')}`).toBeLessThan(0.3);
+    }
+  });
+
+  it('carries its look and life: wind on the laundry, glare and moths only with the lamps, steam, clutter, foley spots on bare roof', () => {
+    expect(built.reverb).toBe('rooftop');
+    expect(built.aoScale).toBeGreaterThanOrEqual(1);
+    expect(built.bakeLook).toBeDefined();
+    expect(built.wind?.probe().items.filter((i) => i.kind === 'laundry').length).toBeGreaterThanOrEqual(15);
+    expect((built.glare ?? []).length).toBeGreaterThanOrEqual(3);
+    // Day: the lamps are off, so no moths (the build at dusk has them).
+    expect(built.creatures).toBeUndefined();
+    expect((built.steam ?? []).length).toBe(1);
+    expect(built.clutter?.sim.items.length ?? 0).toBeGreaterThanOrEqual(30);
+    // Every leaf lies on a roof's floor at its height.
+    for (const [x, y, z] of ROOFTOPS_LEAVES) expect(ground(x, z, y), `leaf ${x},${z}`).toBeCloseTo(y, 2);
+    // The foley spots lie on bare tar or coat (the surface under them is the roof's own concrete).
+    const spots = built.foleySpots ?? [];
+    expect(spots.length).toBe(2);
+    expect(ground(ROOFTOPS_TIN.x, ROOFTOPS_TIN.z, 0)).toBeCloseTo(0, 2);
+    expect(ground(ROOFTOPS_DRAIN.x, ROOFTOPS_DRAIN.z, ROOF_B.y)).toBeCloseTo(ROOF_B.y, 2);
+    for (const f of spots) expect(physics.surfaceBelow(f.x, f.x === ROOFTOPS_DRAIN.x ? ROOF_B.y + 0.02 : 0.02, f.z), `${f.x},${f.z}`).toBe('concrete');
   });
 });

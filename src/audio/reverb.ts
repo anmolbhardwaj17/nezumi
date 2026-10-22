@@ -15,8 +15,8 @@
  */
 import { r4 } from './probe';
 
-export type ReverbSpace = 'kitchen' | 'vault' | 'arcade' | 'alley' | 'pipe';
-export const REVERB_SPACES: readonly ReverbSpace[] = ['kitchen', 'vault', 'arcade', 'alley', 'pipe'];
+export type ReverbSpace = 'kitchen' | 'vault' | 'arcade' | 'alley' | 'pipe' | 'rooftop';
+export const REVERB_SPACES: readonly ReverbSpace[] = ['kitchen', 'vault', 'arcade', 'alley', 'pipe', 'rooftop'];
 /** The IR of the Low preset, shared by every space. */
 export const LOW_SHARED = 'low_shared' as const;
 export type IrKind = ReverbSpace | typeof LOW_SHARED;
@@ -45,8 +45,8 @@ export interface SpaceSpec {
 }
 
 /**
- * The five spaces of Chapter 1. RT60 from the brief's table; the wet levels make the vault the wettest, then the arcade,
- * the pipe, the kitchen and the open alley.
+ * The five spaces of Chapter 1 and the open air rooftop (P4-020). RT60 from the brief's table; the wet levels make the
+ * vault the wettest, then the arcade, the pipe, the kitchen, the open alley and the rooftops.
  */
 export const SPACES: Record<ReverbSpace, SpaceSpec> = {
   // Small tiled steel room: short, bright, a dense cluster of early tile reflections.
@@ -64,6 +64,9 @@ export const SPACES: Record<ReverbSpace, SpaceSpec> = {
   arcade: { rt60: 1.3, preDelay: 0.015, damp: [6500, 3400], build: 0.025, early: [[0, 1.1], [0.017, 0.8]], flutter: { period: 0.0455, level: 1.6 }, wet: 0.5 },
   // Narrow and open to the rain: short, with a slap off the tall apartment wall.
   alley: { rt60: 0.5, preDelay: 0.005, damp: [7500, 4800], build: 0.008, early: [[0, 1.2], [0.0175, 0.8]], slap: { delay: 0.085, level: 0.35 }, wet: 0.28 },
+  // P4-020: open air over the roofs: the driest space, a parapet's bounce close by and a faint late slap off the taller
+  // blocks across the street (about 15 m away), the sky taking the rest.
+  rooftop: { rt60: 0.4, preDelay: 0.004, damp: [7000, 4200], build: 0.006, early: [[0, 1.1], [0.006, 0.7]], slap: { delay: 0.09, level: 0.12 }, wet: 0.14 },
   // The connector pipe: metallic ring, short pre-delay.
   pipe: { rt60: 0.9, preDelay: 0.003, damp: [8500, 5200], build: 0.006, early: [[0, 1.3], [0.0012, 1.0], [0.0025, 0.8]], comb: { delay: 0.0019, feedback: 0.55 }, wet: 0.48 },
 };

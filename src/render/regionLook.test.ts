@@ -34,6 +34,16 @@ describe('P2B-019 region look (render only)', () => {
     expect(applyRegionLook(night, {}).lighting).toEqual(night.lighting);
   });
 
+  it('P4-020: day takes only an explicit day layer (render numbers), never the base or a weather layer', () => {
+    const day = resolveLook({ time: 'day', weather: 'clear', era: 'present' });
+    const out = applyRegionLook(day, { ...TWEAK, times: { day: { fogScale: 0.5, exposureScale: 0.9 } }, weathers: { clear: { vignette: 0.9 } } });
+    expect(out.lighting.fogDensity).toBeCloseTo(day.lighting.fogDensity * 0.5, 9);
+    expect(out.lighting.exposure).toBeCloseTo(day.lighting.exposure * 0.9, 9);
+    expect(out.lighting.envIntensity).toBe(day.lighting.envIntensity);
+    expect(out.lighting.vignette).toBe(day.lighting.vignette);
+    expect(ambientFromLook(out)).toBe(ambientFromLook(day));
+  });
+
   it('the den look stays inside sane render ranges', () => {
     expect(DEN_LOOK.aoScale).toBeGreaterThanOrEqual(1);
     expect(DEN_LOOK.aoScale).toBeLessThanOrEqual(2);

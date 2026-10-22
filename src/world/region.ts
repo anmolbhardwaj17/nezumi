@@ -31,7 +31,7 @@ import type { SlidePath } from '../systems/slide';
 import type { Launcher } from '../systems/launcher';
 import type { FightTarget } from '../systems/fight';
 import type { HideSpot } from '../systems/hide';
-import type { LightSource } from '../systems/light';
+import type { LightSource, SkyShade } from '../systems/light';
 import type { SfxId } from '../assets/ids.generated';
 import type { ReverbSpace } from '../audio/reverb';
 import type { ActorSpawn } from '../actors/ai/spawn';
@@ -255,6 +255,12 @@ export interface BuiltRegion {
    * floor), so it is set with the lamps (checklist step 1), never in a look pass (`SceneLookSetup.ambientScale`).
    */
   ambientScale?: number;
+  /**
+   * P4-020: open air sky shade for the light gem (`systems/light.ts` `SkyShade`): the ambient at a point is scaled by how much
+   * of the sky it sees through the colliders (rays up to `reach`), down to `floor` fully covered. A gem input like
+   * `ambientScale`: set with the lamps and the cover, never in a look pass. Off when left out.
+   */
+  skyShade?: SkyShade;
   /** Night rim light colour and intensity factor for this region (render only, `SceneSetup.rim`). */
   rim?: { color: number; scale: number };
   /**

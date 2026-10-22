@@ -278,6 +278,29 @@ export const SMALL_PREFABS: PrefabDef[] = [
     },
   }),
   def({
+    id: 'leaf_dry',
+    label: 'dry leaf (blown up onto the roofs)',
+    family: 'small',
+    size: [0.061, 0.009, 0.04],
+    usedBy: ['rooftops'],
+    surface: 'paper',
+    shadow: false,
+    build(b) {
+      // A dry zelkova leaf: seven short slabs along its midrib, widest a third of the way, both ends curled up a little, a
+      // darker midrib and a stalk. Never a flat quad.
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6;
+        const w = 0.032 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.95)) + 0.004;
+        const lift = 0.004 * (Math.max(0, 0.25 - t) * 4 + Math.max(0, t - 0.7) * 3.3);
+        b.box('paper', i % 2 ? 0x8a5a2c : 0x94642e, [0.0085, 0.0007, w], { at: [-0.026 + t * 0.05, 0.001 + lift, 0.0015 * Math.sin(t * 3)], rot: [0.05 * Math.sin(i * 1.3), 0, (t - 0.5) * 0.35] });
+        // The two halves fold up along the midrib a little (a dry leaf cups).
+        for (const sd of [-1, 1]) b.box('paper', 0x7e5228, [0.0085, 0.0006, w * 0.3], { at: [-0.026 + t * 0.05, 0.0018 + lift, sd * w * 0.42], rot: [sd * 0.35, 0, (t - 0.5) * 0.35] });
+      }
+      b.box('paper', 0x5a3a1c, [0.05, 0.0006, 0.0014], { at: [-0.001, 0.0016, 0], rot: [0, 0, 0.02] });
+      b.cyl('wood', 0x4a3018, 0.0007, 0.0006, 0.009, { at: [0.0285, 0.0028, 0.0], rot: [0, 0, HALF_PI + 0.3] }, 4);
+    },
+  }),
+  def({
     id: 'thimble',
     label: 'thimble (a rat cup)',
     family: 'small',

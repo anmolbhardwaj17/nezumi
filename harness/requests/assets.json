@@ -11233,6 +11233,33 @@
         "fit": "ok",
         "fitNote": "Checked on art bench card view: card text sits over the dark lower left, nothing fights it."
       }
+    },
+    {
+      "id": "backdrop_city_dusk",
+      "kind": "backdrop",
+      "intent": "Kurohama skyline at dusk seen from the rooftops: apartment blocks and a crane in silhouette, the last orange of the sun behind low hills, a violet sky with a few early stars, the first windows and neon signs just switching on, faint haze",
+      "prompt": "Distant city backdrop painting for a game skybox card, Japanese port city, layered silhouettes, painterly, no foreground, Kurohama skyline at dusk, apartment blocks and a harbor crane in silhouette, the last orange of the sun behind low hills, a magenta to violet sky with a few early stars, the first windows and neon signs just switching on, faint haze over the water, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "landscape 1536x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": false,
+        "out": "backdrops/backdrop_city_dusk.webp"
+      },
+      "placeholder": {
+        "color": "#3a2a3c",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "rooftops",
+        "M27"
+      ],
+      "priority": 2,
+      "batch": "B10 backdrops",
+      "created": "2026-10-22T11:59:50.888Z"
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LIGHTING_PRESETS, indoorLook, resolveLook, type RegionVariant } from '../render/look';
-import { LightRegistry, MAX_SHADOW_RAYS, PlayerLightSampler, ambientFromLook, contribution, lightLevel, type LightSource } from './light';
+import { LightRegistry, MAX_SHADOW_RAYS, PlayerLightSampler, SKY_RAYS, ambientFromLook, contribution, lightLevel, shadedAmbient, skyOpenness, type LightSource } from './light';
 
 const free = (): boolean => false;
 const point = (pos: [number, number, number], intensity = 2, distance = 6, decay = 1.7): LightSource => ({ kind: 'point', pos, intensity, distance, decay });
@@ -120,5 +120,53 @@ describe('registry and sampler', () => {
     for (let i = 0; i < 60; i++) s.step(1 / 60, () => ++n);
     expect(n).toBe(11); // the first step, then every 6th
     expect(s.level).toBe(11);
+  });
+});
+
+describe('P4-020 sky shade (open air regions)', () => {
+  it('the sky rays point up and their weights sum to 1, the zenith weighing most', () => {
+    const sum = SKY_RAYS.reduce((s, r) => s + r.w, 0);
+    expect(sum).toBeCloseTo(1, 9);
+    for (const r of SKY_RAYS) {
+      expect(Math.hypot(...r.dir)).toBeCloseTo(1, 9);
+      expect(r.dir[1]).toBeGreaterThan(0.4);
+    }
+    const top = SKY_RAYS[0];
+    expect(top?.dir[1]).toBe(1);
+    for (const r of SKY_RAYS.slice(1)) expect(r.w).toBeLessThan(top?.w ?? 0);
+  });
+
+  it('open sky keeps the ambient, a roof over the point drops it to the floor, a wall on one side only a little', () => {
+    const shade = { floor: 0.2, reach: 4 };
+    const open = skyOpenness([0, 0.05, 0], 4, () => false);
+    expect(open).toBeCloseTo(1, 9);
+    // A canopy 1.7 m up, 6 m wide each way: every ray hits it within the reach.
+    const roof = (from: [number, number, number], d: [number, number, number], dist: number): boolean => {
+      const t = (1.7 - from[1]) / d[1];
+      return t > 0 && t <= dist && Math.abs(from[0] + d[0] * t) < 6 && Math.abs(from[2] + d[2] * t) < 6;
+    };
+    expect(skyOpenness([0, 0.05, 0], 4, roof)).toBe(0);
+    expect(shadedAmbient(0.8, 0, shade)).toBeCloseTo(0.16, 9);
+    expect(shadedAmbient(0.8, 1, shade)).toBeCloseTo(0.8, 9);
+    // A wall to the east (x > 0.5) that is 1 m tall: only the low east rays hit it.
+    const wall = (from: [number, number, number], d: [number, number, number], dist: number): boolean => {
+      if (d[0] <= 0) return false;
+      const t = (0.5 - from[0]) / d[0];
+      return t <= dist && from[1] + d[1] * t < 1;
+    };
+    const side = skyOpenness([0, 0.05, 0], 4, wall);
+    expect(side).toBeGreaterThan(0.8);
+    expect(side).toBeLessThan(1);
+    // Never lights a point above its ambient.
+    expect(shadedAmbient(0.5, 2, shade)).toBeCloseTo(0.5, 9);
+  });
+
+  it('a day roof reads Lit in the open and Hidden under cover; lights still add on top', () => {
+    const day = ambientFromLook(resolveLook({ time: 'day', weather: 'clear', era: 'present' }));
+    expect(day).toBeGreaterThan(0.6);
+    const shade = { floor: 0.2, reach: 4 };
+    expect(lightLevel(at(0), [], shadedAmbient(day, 1, shade), free)).toBeGreaterThan(0.5);
+    expect(lightLevel(at(0), [], shadedAmbient(day, 0, shade), free)).toBeLessThan(0.25);
+    expect(lightLevel(at(0.3), [point([0, 0.4, 0], 6)], shadedAmbient(day, 0, shade), free)).toBeGreaterThan(lightLevel(at(0), [], shadedAmbient(day, 0, shade), free));
   });
 });

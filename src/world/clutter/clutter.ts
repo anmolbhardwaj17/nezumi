@@ -50,6 +50,8 @@ export const CLUTTER_PROFILES: Readonly<Record<string, ClutterProfile>> = {
   cigarette_butt: { motion: 'tumble', radius: 0.016, rollRadius: 0.0042, pivot: 0.0042, axisX: true, decel: 1.1, take: 0.6, sound: 'paper' },
   // P3-027: a bamboo skewer rolls along its own length (local x) like a butt, but drags more (it is long and light).
   yakitori_skewer: { motion: 'tumble', radius: 0.04, rollRadius: 0.0018, pivot: 0.0018, axisX: true, decel: 1.8, take: 0.5, sound: 'paper' },
+  // P4-020: a dry leaf on the rooftops slides and lifts like a receipt, light, and drags a lot.
+  leaf_dry: { motion: 'slide', radius: 0.03, rollRadius: 0, pivot: 0, flutter: true, decel: 2.6, take: 0.8, sound: 'paper' },
 };
 
 /** Tuning. Distances in meters, times in seconds. */

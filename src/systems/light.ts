@@ -138,6 +138,53 @@ export function ambientFromLook(look: ResolvedLook): number {
   return Math.min(0.95, Math.max(0, v));
 }
 
+/**
+ * P4-020: sky shade for an open air region (`BuiltRegion.skyShade`, the rooftops). The ambient term is the sky's light; by
+ * day it is almost all of the gem (0.8 on an open roof), so a rat under a canopy, an outdoor unit or a tank stand must read
+ * darker than one in the open. The ambient at a point is scaled by how much of the sky it sees: `floor + (1 - floor) x
+ * openness`, openness the cosine weighted share of `SKY_RAYS` that leave the point without hitting a solid within `reach`.
+ * Opt in per region (it changes nothing elsewhere). The key light's direction is never read (a look layer may slant it).
+ */
+export interface SkyShade {
+  /** What a fully covered spot keeps of the ambient (0..1). */
+  floor: number;
+  /** How far a sky ray looks for cover (m). */
+  reach: number;
+  /**
+   * Collider tags the sky shows through (open railings, posts and wires drawn as bars but kept solid for the rat, such as
+   * the catwalk's rail): a ray that hits one goes on past it.
+   */
+  through?: readonly string[];
+}
+
+/** Fixed upward directions (unit) and weights summing to 1: the zenith, a ring at 60 and one at 30 degrees (cosine weighted). */
+export const SKY_RAYS: ReadonlyArray<{ dir: Vec3Tuple; w: number }> = (() => {
+  const out: Array<{ dir: Vec3Tuple; w: number }> = [{ dir: [0, 1, 0], w: 1 }];
+  for (const [elDeg, n, offset] of [[60, 6, 0], [30, 8, 0.5]] as const) {
+    const el = (elDeg * Math.PI) / 180;
+    for (let i = 0; i < n; i++) {
+      const az = ((i + offset) / n) * Math.PI * 2;
+      // Cosine weighting: a ray's share of the sky's light goes with the sine of its elevation; a ring shares its band.
+      out.push({ dir: [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)], w: (Math.sin(el) * (elDeg === 60 ? 3.2 : 2.6)) / n });
+    }
+  }
+  const sum = out.reduce((s, r) => s + r.w, 0);
+  return out.map((r) => ({ dir: r.dir, w: r.w / sum }));
+})();
+
+/** The share of the sky a point sees (0 covered to 1 open). `hit(from, dir, dist)` is true when a solid lies within `dist`. */
+export function skyOpenness(p: Vec3Tuple, reach: number, hit: (from: Vec3Tuple, dir: Vec3Tuple, dist: number) => boolean): number {
+  let open = 0;
+  for (const r of SKY_RAYS) if (!hit(p, r.dir, reach)) open += r.w;
+  return Math.min(1, Math.max(0, open));
+}
+
+/** The ambient a point keeps under `shade` for a sky openness (pure). */
+export function shadedAmbient(ambient: number, openness: number, shade: SkyShade): number {
+  const f = Math.min(1, Math.max(0, shade.floor));
+  return ambient * (f + (1 - f) * Math.min(1, Math.max(0, openness)));
+}
+
 /** Sources of the current region. Regions and later systems (flashlights) add and remove their own. */
 export class LightRegistry {
   private readonly list: LightSource[] = [];
