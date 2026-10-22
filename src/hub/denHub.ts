@@ -20,7 +20,7 @@ import { buildUpgrade, equipGadget, heldParts, workshopGadgets, workshopOpen } f
 import type { MenuInput } from '../ui/menu/shell';
 import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
 import { markWardrobeSeen, nudgeWanted, untriedWearables, wardrobeGuide, type WardrobeGuide } from './wardrobeNudge';
-import { WORKSHOP_SHOT, briefingFor, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
+import { WORKSHOP_SHOT, briefingFor, chapterBriefing, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type ChapterBriefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -150,6 +150,8 @@ export class DenHub {
   private clan: ClanMember[] = [];
   private removers: Array<() => void> = [];
   private readonly ginkoLines = new Map<string, string | null>();
+  /** P4-017: Ginko's card text per job from its chapter file's `briefings` (CH3.json), loaded with her line. */
+  private readonly briefCards = new Map<string, ChapterBriefing | null>();
   private briefingOpened = false;
   private readonly talks: TalkRecord[] = [];
   private talkCam: TalkCam | null = null;
@@ -408,7 +410,7 @@ export class DenHub {
   }
 
   briefing(): Briefing {
-    return briefingFor(this.host.save.get(), (id) => ({ ...this.host.mission(id), ginkoLine: this.ginkoLines.get(id) ?? null }));
+    return briefingFor(this.host.save.get(), (id) => ({ ...this.host.mission(id), ginkoLine: this.ginkoLines.get(id) ?? null, card: this.briefCards.get(id) ?? null }));
   }
 
   describe(): Record<string, unknown> {
@@ -462,8 +464,13 @@ export class DenHub {
       });
     }
     const b = this.briefing();
-    if (!b.id || this.ginkoLines.has(b.id)) return;
-    this.ginkoLines.set(b.id, firstGinkoLine(await loadDialogueFile(b.id)));
+    if (!b.id) return;
+    const id = b.id;
+    // P4-017: the chapter file's card text (Chapter 3 has one per core job) loads with Ginko's line.
+    const jobs: Array<Promise<void>> = [];
+    if (!this.briefCards.has(id) && b.chapter !== null) jobs.push(loadDialogueFile(`CH${b.chapter}`).then((f) => void this.briefCards.set(id, chapterBriefing(f, id))));
+    if (!this.ginkoLines.has(id)) jobs.push(loadDialogueFile(id).then((f) => void this.ginkoLines.set(id, firstGinkoLine(f))));
+    await Promise.all(jobs);
   }
 
   private populate(): void {

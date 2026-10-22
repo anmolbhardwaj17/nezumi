@@ -145,7 +145,8 @@
     { "path": "src/systems/interact", "scenarios": ["ui_prompts", "rear_crate", "m02_lid"] },
     { "path": "src/systems/props", "scenarios": ["rear_crate", "m02_lid", "bulky_squeeze"] },
     { "path": "src/systems/stamina", "scenarios": ["move_seq_sprint", "hud_off_rat"] },
-    { "path": "src/systems/health.ts", "scenarios": ["health_knockout", "caught_flow_reasons"] },
+    { "path": "src/systems/health.ts", "scenarios": ["health_knockout", "caught_flow_reasons", "cook_ch3"] },
+    { "path": "src/systems/catDistract.ts", "scenarios": ["cook_ch3"] },
     { "path": "src/systems/", "scenarios": ["bulky_squeeze", "stealth_lab_found", "region_openings"] },
 
     { "path": "src/world/regionRuntime", "scenarios": ["connector_kitchen_pipe", "checkpoint_facing", "loading_m01_m02", "loading_fast", "region_leak_kitchen", "camera_tube_look"] },
@@ -300,9 +301,11 @@
     { "path": "src/missions/audit", "scenarios": [] },
     { "path": "src/missions/solutions", "scenarios": [] },
     { "path": "src/meta/loadout.ts", "scenarios": ["flashback_present", "den_shop_wardrobe", "den_denki_workshop"] },
-    { "path": "src/meta/", "scenarios": ["core_next", "results_next", "results_next_m01", "den_hub_flow", "den_shop_wardrobe", "den_cook", "den_cook_ch2", "den_wardrobe_ch2", "den_denki_workshop"] },
+    { "path": "src/meta/kitchen.ts", "scenarios": ["den_cook", "den_cook_ch2", "cook_ch3"] },
+    { "path": "src/meta/progress.ts", "scenarios": ["core_next", "results_next", "results_next_m01", "den_hub_flow", "den_cook_ch2", "cook_ch3", "den_hub_ch3"] },
+    { "path": "src/meta/", "scenarios": ["core_next", "results_next", "results_next_m01", "den_hub_flow", "den_shop_wardrobe", "den_cook", "den_cook_ch2", "den_wardrobe_ch2", "den_denki_workshop", "den_hub_ch3"] },
     { "path": "src/hub/wardrobeNudge.ts", "scenarios": ["den_wardrobe_hint", "den_shop_wardrobe"] },
-    { "path": "src/hub/", "scenarios": ["core_next", "den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_wardrobe_hint", "results_next", "den_hub_ch2", "den_denki_workshop"] },
+    { "path": "src/hub/", "scenarios": ["core_next", "den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_wardrobe_hint", "results_next", "den_hub_ch2", "den_hub_ch3", "den_denki_workshop"] },
 
     { "path": "src/core/input/", "scenarios": ["ui_gamepad", "ui_prompts", "ui_settings_persist", "den_shop_gamepad", "debug_input_overlay"] },
     { "path": "src/core/input/manager", "scenarios": ["cutscene_test", "ui_gamepad", "ui_prompts"] },

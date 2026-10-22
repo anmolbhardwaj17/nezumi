@@ -1560,6 +1560,22 @@ Tests: `src/meta/core30.test.ts` (next picker, chapter starts and counts, M10 co
 | `src/meta/shop.ts` | P3-020: a `shop_ingredients` row may carry `after` (a mission that must be done too): the Chapter 2 pantry goods (rice clump, nori scrap, umeboshi bit) show from Chapter 2 on once M11 is done. |
 | Dishes | Onigiri Bite (taught by M16 `moved_in.unlocks`) and Tsukune Skewer (M17) use the generic stove and minigame; their buffs reach the health model (`setHealthMax` in `RegionRuntime.applyBuff`) and the gnaw system (`PlayerTuning.gnawSpeedMul` into `stepGnaw`). `src/meta/chapter2Kitchen.test.ts`; scenario `den_cook_ch2`. |
 
+### Chapter 3 den, dishes and story flow (P4-017)
+
+| Path | What |
+|---|---|
+| `src/hub/denHubLogic.ts` | `DEN_STORY_EVENTS` gained the Chapter 3 scenes from CH3.json, named as its `event:<name>` triggers: `ch3_intro` (after M20, until M22), `den_after_<M>` after each core job (until the next core job), `ch3_outro` after M30 (after the M30 scene; both until M31). The scenes mix speakers: `who` is the first speaker and `cast` lists every speaker in order (`DenSpeaker` adds `kobu` and `haru`; Kobu and Denki are voices, not in the den). `chapterBriefing(file, id)` reads a chapter file's `briefings[id]` (Ginko's card text); `briefingFor`'s `info` takes it as `card`: its text is the card summary (missions.json summary is the fallback). |
+| `src/hub/denHub.ts` | `prepareBriefing` loads the next job's chapter file (`CH<n>`) with its own dialogue file, so the card has its text before it opens. |
+| `harness/data/missions.json` | M23's title is "The Offering Table" (nothing names Shiro before M27; the card, results Next, the loading screen and mission select all read it). M22 `reward.ingredients` ["katsuobushi"]. |
+| `harness/data/items.json` | The Chapter 3 pantry goods (inari skin, dashi drop, ginger sliver) carry `after: "M24"`; soy drop is sold from Chapter 1. |
+| `src/meta/rewards.ts`, `progress.ts` | `missionIngredients(id)`; `applyMissionRewards` adds them to the pantry once ever (Karasu's katsuobushi from M22). |
+| `src/meta/kitchen.ts` | `BuffEffects.regenAfter` (health regen delay: 10 / (1 + v) s, Inari Broth at A 5 s) and `catDistractSec` (Dancing Bonito at A 5 s, B 3, C 1.5). |
+| `src/systems/health.ts` | `HealthState.regenAfter`, `setHealthRegen`; `stepHealth` uses the state's delay. |
+| `src/systems/catDistract.ts` | `CatDistract`, pure: `tryDistract(catId, now)` returns the sniff seconds the first time a cat would pounce or chase this mission (0 after, or with no buff), `sniffing`, `spent`, `reset`, `info`. |
+| `src/world/regionRuntime.ts` | `readonly catDistract` (one per run, survives region loads; `applyBuff` sets its seconds), `resetCatDistract()` (main.ts calls it on mission start, complete and fail, not on a checkpoint restart); `healthFacts().regenAfter`; debug `region('catDistract', {try?})`. The cats do not read the hook yet: P4-009 wires Shiro and the generic CatSystem (`src/actors/cat/cat.ts`) asks before a pounce. |
+
+Tests: `src/hub/chapter3Flow.test.ts` (Next order M20 to M30, held back M21, M25, M29 hidden, progress of 7, the start card on M22, the seven cards, no Shiro before M27, den scenes and casts, Made Rat after M30), `src/meta/chapter3Kitchen.test.ts` (recipes, M22 katsuobushi once, the shop list after M24, both buffs). Scenarios `den_hub_ch3`, `cook_ch3`.
+
 ### Nose stop (P2-150)
 
 | Module | Role |

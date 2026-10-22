@@ -179,9 +179,9 @@
      "beats": ["Crows dive at you in the open; their shadows telegraph the dive.", "Wind gusts at gaps between buildings.", "Shiny things: a bottle cap on the water tank, a ring in the laundry, a pachinko ball in a gutter.", "Karasu reveals the stolen capsule went to a Dobu-kai drop at the Inari shrine."],
      "introduces": ["rooftops", "crows", "wind_gusts", "daylight_exposure"], "enemies": ["crow", "crow", "crow"],
      "moved_in": {"from": ["M21"], "unlocks": ["bonito_flakes"], "notes": "Chapter 3 opens on the rooftops. Karasu pays part of the deal in bonito flakes (katsuobushi). The fish market waits for its side job."},
-     "reward": {"cheese": 45}, "optional": "Never hit by a crow.", "length_min": [6, 8]},
+     "reward": {"cheese": 45, "ingredients": ["katsuobushi"]}, "optional": "Never hit by a crow.", "length_min": [6, 8]},
 
-    {"id": "M23", "chapter": 3, "title": "Shiro", "types": ["stealth", "chase"], "time": "night", "weather": "fog", "era": "present", "play_as": "haru", "core": true,
+    {"id": "M23", "chapter": 3, "title": "The Offering Table", "types": ["stealth", "chase"], "time": "night", "weather": "fog", "era": "present", "play_as": "haru", "core": true,
      "regions": ["inari_shrine", "rooftops"], "start": "inari_shrine.steps_bottom", "end": "rooftops.antenna",
      "summary": "At the shrine's offering table Haru finds the Dobu-kai drop. Then a white cat appears on a fox statue without a sound.",
      "beats": ["Denki radios in: take this pepper pellet, just in case.", "Gravel is the loudest surface in the game: use the stone paths and torii bases.", "Recover the stolen capsule from the offering table.", "Shiro appears: escape a hunter that predicts your route; use the torii tunnel and the pepper pellet.", "Climb the roof eaves to the rooftops."],

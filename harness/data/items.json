@@ -81,9 +81,9 @@
     {"id": "rice_clump", "cost": 6, "chapter": 2, "after": "M11"},
     {"id": "nori_scrap", "cost": 5, "chapter": 2, "after": "M11"},
     {"id": "umeboshi_bit", "cost": 6, "chapter": 2, "after": "M11"},
-    {"id": "inari_skin", "cost": 8, "chapter": 3},
-    {"id": "dashi_drop", "cost": 6, "chapter": 3},
-    {"id": "ginger_sliver", "cost": 6, "chapter": 3},
+    {"id": "inari_skin", "cost": 8, "chapter": 3, "after": "M24"},
+    {"id": "dashi_drop", "cost": 6, "chapter": 3, "after": "M24"},
+    {"id": "ginger_sliver", "cost": 6, "chapter": 3, "after": "M24"},
     {"id": "miso_dab", "cost": 8, "chapter": 5}
   ],
   "ranks": [

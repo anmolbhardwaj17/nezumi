@@ -131,7 +131,8 @@ describe('Chapter 2 den lines', () => {
     expect(ev(...CH1, 'M11')).toEqual(['CH2_den_ginko_1']);
     expect(ev(...CH1, 'M11', 'M16')).toEqual(['CH2_den_tetsu_1']);
     expect(ev(...CH1, 'M11', 'M16', 'M17')).toEqual(['CH2_den_denki']);
-    expect(ev(...CH1, ...CH2)).toEqual([]);
+    // After M20 the Chapter 3 intro is due (P4-017, chapter3Flow.test.ts); no Chapter 2 line is left.
+    expect(ev(...CH1, ...CH2)).toEqual(['CH3_intro']);
     // Held back missions never bring a line.
     expect(ev(...CH1, ...HELD)).toEqual(['CH2_den_ginko_2']);
     // Once played it is seen for good.

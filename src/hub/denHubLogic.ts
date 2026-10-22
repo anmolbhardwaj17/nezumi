@@ -60,8 +60,11 @@ export function tetsuLineCandidates(rank: RankId): string[] {
     .map((r) => `CH1_den_tetsu_${r.id}`);
 }
 
-/** Who speaks a den line: the clan in the hub, or Denki (not in the den yet: his line plays as a voice from his corner). */
-export type DenSpeaker = 'ginko' | 'miso' | 'tetsu' | 'denki';
+/**
+ * Who speaks a den line: the clan in the hub, or Denki (not in the den yet: his line plays as a voice from his corner).
+ * P4-017: the Chapter 3 den scenes also give lines to Haru himself and to Kobu (a pup, heard from the nests).
+ */
+export type DenSpeaker = 'ginko' | 'miso' | 'tetsu' | 'denki' | 'kobu' | 'haru';
 
 /** A one time den line (P2-160): it plays on the first hub visit after `after` is done, unless `until` is done too. */
 export interface DenStoryEvent {
@@ -75,7 +78,13 @@ export interface DenStoryEvent {
   until?: string;
   /** The dialogue id it plays (CH<n>.json). */
   dialogue: string;
+  /** Who speaks first (the talk log's speaker). */
   who: DenSpeaker;
+  /**
+   * P4-017: every speaker of a scene with more than one, in order of their first line (the Chapter 3 den scenes mix
+   * Ginko, Obaa Miso, Tetsu, Denki, Kobu and Haru). Omitted: `who` alone. Checked against CH<n>.json in chapter3Flow.test.ts.
+   */
+  cast?: readonly DenSpeaker[];
 }
 
 /**
@@ -86,6 +95,8 @@ export interface DenStoryEvent {
  * - Chapter 2 (P3-021, CH2.json): Ginko warns that brown rats watch the arcade before M11 (Golden Dragon, then the Dobu-kai
  *   in M17), and that pest control is out before M16 (White Vans); Tetsu praises Haru after he brought the pups home in
  *   M16; Denki teases his parts (spring, bead, coil) before M18 (Denki's Toy).
+ * - Chapter 3 (P4-017, CH3.json): the intro after M20 (Ginko: the capsule is gone, go see Karasu), one scene after each
+ *   core job (den_after_<mission>), the outro after M30 (after the M30 scene). Nothing names Shiro before M27.
  */
 export const DEN_STORY_EVENTS: readonly DenStoryEvent[] = [
   { event: 'den_miso_runner', after: 'M04', dialogue: 'CH1_den_miso_runner', who: 'miso' },
@@ -93,6 +104,17 @@ export const DEN_STORY_EVENTS: readonly DenStoryEvent[] = [
   { event: 'den_ch2_pest', after: 'M11', until: 'M16', dialogue: 'CH2_den_ginko_1', who: 'ginko' },
   { event: 'den_ch2_tetsu', after: 'M16', until: 'M17', dialogue: 'CH2_den_tetsu_1', who: 'tetsu' },
   { event: 'den_ch2_denki', after: 'M17', until: 'M18', dialogue: 'CH2_den_denki', who: 'denki' },
+  // P4-017 Chapter 3 (CH3.json `_events`; event names match its `event:<name>` triggers). Each scene is about the next job,
+  // so it goes stale once that job is done.
+  { event: 'ch3_intro', after: 'M20', until: 'M22', dialogue: 'CH3_intro', who: 'ginko', cast: ['ginko', 'tetsu'] },
+  { event: 'den_after_M22', after: 'M22', until: 'M23', dialogue: 'CH3_den_M22', who: 'ginko', cast: ['ginko', 'miso'] },
+  { event: 'den_after_M23', after: 'M23', until: 'M24', dialogue: 'CH3_den_M23', who: 'ginko', cast: ['ginko', 'miso', 'kobu', 'haru'] },
+  { event: 'den_after_M24', after: 'M24', until: 'M26', dialogue: 'CH3_den_M24', who: 'ginko', cast: ['ginko', 'denki', 'miso'] },
+  { event: 'den_after_M26', after: 'M26', until: 'M27', dialogue: 'CH3_den_M26', who: 'denki', cast: ['denki', 'ginko'] },
+  { event: 'den_after_M27', after: 'M27', until: 'M28', dialogue: 'CH3_den_M27', who: 'haru', cast: ['haru', 'tetsu', 'miso'] },
+  { event: 'den_after_M28', after: 'M28', until: 'M30', dialogue: 'CH3_den_M28', who: 'haru', cast: ['haru', 'tetsu', 'ginko'] },
+  { event: 'den_after_M30', after: 'M30', until: 'M31', dialogue: 'CH3_den_M30', who: 'miso', cast: ['miso', 'kobu', 'haru', 'denki'] },
+  { event: 'ch3_outro', after: 'M30', until: 'M31', dialogue: 'CH3_outro', who: 'haru', cast: ['haru', 'tetsu', 'ginko'] },
 ];
 
 /** The den story events due on this save, in order: their mission is completed, they have not played and are not stale. */
@@ -216,6 +238,20 @@ export function missionSelectChapters(save: Pick<SaveData, 'missions'>, isBuilt:
   return out;
 }
 
+/** P4-017: Ginko's own card text for a job, from its chapter file's `briefings` (CH3.json): title and summary. */
+export interface ChapterBriefing {
+  title: string;
+  text: string;
+}
+
+/** P4-017: a job's card text from a loaded chapter file (`briefings[id]`, speaker Ginko), or null. */
+export function chapterBriefing(file: unknown, id: string): ChapterBriefing | null {
+  const b = (file as { briefings?: Record<string, { speaker?: string; title?: unknown; text?: unknown }> } | null)?.briefings?.[id];
+  if (!b || typeof b.title !== 'string' || typeof b.text !== 'string') return null;
+  if (b.speaker !== undefined && b.speaker !== 'ginko') return null;
+  return { title: b.title, text: b.text };
+}
+
 /** The briefing card Ginko gives for the next job. */
 export interface Briefing {
   /** The next unfinished story mission, or null when the story is done. */
@@ -257,16 +293,18 @@ export function firstGinkoLine(file: unknown): string | null {
 
 /**
  * The briefing for the next unfinished mission (`nextMission`). `firstObjective` comes from the mission's def (null when
- * it is not built), `ginkoLine` from its dialogue file (`firstGinkoLine`).
+ * it is not built), `ginkoLine` from its dialogue file (`firstGinkoLine`). P4-017: `card` is Ginko's own card text from
+ * the chapter file (`chapterBriefing`): its text is the summary (the missions.json summary stays the fallback), and its
+ * title must agree with missions.json (chapter3Flow.test.ts), so the results, the loading screen and the card say the same.
  */
-export function briefingFor(save: Pick<SaveData, 'missions'>, info: (id: string) => { firstObjective: string | null; built: boolean; ginkoLine: string | null }): Briefing {
+export function briefingFor(save: Pick<SaveData, 'missions'>, info: (id: string) => { firstObjective: string | null; built: boolean; ginkoLine: string | null; card?: ChapterBriefing | null }): Briefing {
   const id = nextMission(save);
   if (!id) {
     return { id: null, title: 'No new job', chapter: null, summary: 'Ginko has nothing new tonight. Replay a finished job from Mission select.', firstObjective: null, ginko: null, built: false };
   }
   const raw = rawOf(id);
   const i = info(id);
-  return { id, title: raw?.title ?? id, chapter: raw?.chapter ?? null, summary: raw?.summary ?? '', firstObjective: i.firstObjective, ginko: i.ginkoLine, built: i.built };
+  return { id, title: raw?.title ?? i.card?.title ?? id, chapter: raw?.chapter ?? null, summary: i.card?.text ?? raw?.summary ?? '', firstObjective: i.firstObjective, ginko: i.ginkoLine, built: i.built };
 }
 
 /** A camera pose for the talk two-shot (world meters, vertical fov in degrees). */

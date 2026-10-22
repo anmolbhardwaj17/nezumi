@@ -1,4 +1,5 @@
 import itemsJson from '../../harness/data/items.json';
+import { HEALTH } from '../systems/health';
 import type { Grade, SaveData } from './save';
 
 /**
@@ -76,14 +77,22 @@ export interface BuffEffects {
   detectionRate: number;
   /** P3-006: extra health pips (whole pips; Onigiri Bite gives 1 at any grade). */
   healthMax: number;
+  /** P4-017: seconds with no damage before a pip comes back (10 without a buff; Inari Broth at A or S: 5). */
+  regenAfter: number;
+  /**
+   * P4-017: seconds a cat sniffs the air instead of its first pounce or chase this mission (Dancing Bonito at A or S: 5;
+   * 0: off). Read by the cats through `RegionRuntime.catDistract` (src/systems/catDistract.ts).
+   */
+  catDistractSec: number;
 }
 
-export const NO_BUFF: Readonly<BuffEffects> = { staminaMaxMul: 1, noiseMul: 1, speedMul: 1, gnawSpeedMul: 1, detectionRate: 0, healthMax: 0 };
+export const NO_BUFF: Readonly<BuffEffects> = { staminaMaxMul: 1, noiseMul: 1, speedMul: 1, gnawSpeedMul: 1, detectionRate: 0, healthMax: 0, regenAfter: HEALTH.regenAfter, catDistractSec: 0 };
 
 /**
  * The effects of the buff waiting in the save: the dish's items.json `buff` (stat, value) times the grade's strength.
- * Stats without a system yet (health_regen, cat_distract_seconds) change nothing; `all_minor` nudges stamina, noise, speed
- * and sight together. `health_max` adds whole pips (P3-006): any grade gives at least one.
+ * `all_minor` nudges stamina, noise, speed and sight together. `health_max` adds whole pips (P3-006): any grade gives at
+ * least one. P4-017: `health_regen` v makes the regen delay 10 / (1 + v) s (Inari Broth 1 at A: 5 s); `cat_distract_seconds`
+ * is the sniff time itself.
  */
 export function buffEffects(buff: SaveData['buff']): BuffEffects {
   const out: BuffEffects = { ...NO_BUFF };
@@ -111,6 +120,12 @@ export function buffEffects(buff: SaveData['buff']): BuffEffects {
     case 'health_max':
       out.healthMax = v > 0 ? Math.max(1, Math.round(v)) : 0;
       break;
+    case 'health_regen':
+      out.regenAfter = r(HEALTH.regenAfter / (1 + Math.max(0, v)));
+      break;
+    case 'cat_distract_seconds':
+      out.catDistractSec = r(Math.max(0, v));
+      break;
     case 'all_minor':
       out.staminaMaxMul = r(1 + v);
       out.noiseMul = r(1 - v);
@@ -123,7 +138,7 @@ export function buffEffects(buff: SaveData['buff']): BuffEffects {
   return out;
 }
 
-/** True when the effects change nothing (no buff, or a stat with no system yet). */
+/** True when the effects change nothing (no buff, or a stat with no system). */
 export const isNoBuff = (e: BuffEffects): boolean => (Object.keys(NO_BUFF) as Array<keyof BuffEffects>).every((k) => e[k] === NO_BUFF[k]);
 
 /** A dish's display name (items.json), or the id. */

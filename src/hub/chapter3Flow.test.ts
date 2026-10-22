@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import missionsJson from '../../harness/data/missions.json';
+import m22File from '../data/dialogue/M22.json';
+import m23File from '../data/dialogue/M23.json';
+import m24File from '../data/dialogue/M24.json';
+import m26File from '../data/dialogue/M26.json';
+import m27File from '../data/dialogue/M27.json';
+import m28File from '../data/dialogue/M28.json';
+import m30File from '../data/dialogue/M30.json';
+import ch3File from '../data/dialogue/CH3.json';
+import { chapterCardKey, chapterInfo, chapterOf, chapterProgress, isChapterComplete, isChapterEnd, isChapterStart } from '../data/chapters';
+import { getMissionDef } from '../missions/defs';
+import { applyRun, isUnlocked, nextMission, nextStoryAfter, pickNextMission, STORY_ORDER, type RunSummary } from '../meta/progress';
+import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
+import { briefingFor, chapterBriefing, DEN_STORY_EVENTS, denChapter, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, rankOf } from './denHubLogic';
+
+/**
+ * P4-017: the Chapter 3 story flow through the den hub. After M20 the story goes M22, M23, M24, M26, M27, M28, M30
+ * (results Next, Ginko's card and chapter progress agree); the held back M21, M25 and M29 never show; Ginko's card for a
+ * job that is not built names it and never starts it; the CH3.json den scenes play by progress; M30 makes Haru a Made Rat;
+ * nothing names Shiro before M27.
+ */
+
+const CH1 = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10'];
+const CH2 = ['M11', 'M16', 'M17', 'M18', 'M20'];
+const CH3 = ['M22', 'M23', 'M24', 'M26', 'M27', 'M28', 'M30'];
+const HELD = ['M21', 'M25', 'M29'];
+const BEFORE = [...CH1, ...CH2];
+
+const done = (...ids: string[]): SaveData => {
+  const s = defaultSave();
+  for (const id of ids) s.missions[id] = { ...emptyMissionRecord(), completed: true, plays: 1, bestGrade: 'B' };
+  s.eventsSeen = ['den_miso_runner'];
+  return s;
+};
+const FILES: Record<string, unknown> = { M22: m22File, M23: m23File, M24: m24File, M26: m26File, M27: m27File, M28: m28File, M30: m30File };
+const all = (): boolean => true;
+const none = (): boolean => false;
+/** The card's facts as the hub reads them (Ginko's line from the job's file, her card text from CH3.json). */
+const infoWith = (isBuilt: (id: string) => boolean) => (id: string) => ({
+  firstObjective: getMissionDef(id)?.objectives[0]?.text ?? null,
+  built: isBuilt(id),
+  ginkoLine: firstGinkoLine(FILES[id] ?? null),
+  card: chapterBriefing(ch3File, id),
+});
+const RAW = missionsJson.missions as Array<{ id: string; title: string; summary: string }>;
+const dialogues = (ch3File as unknown as { dialogues: Record<string, { lines: Array<{ speaker: string; text: string }> }> }).dialogues;
+
+describe('Chapter 3 story order', () => {
+  it('STORY_ORDER runs M20, M22, M23, M24, M26, M27, M28, M30, M31', () => {
+    const i = STORY_ORDER.indexOf('M20');
+    expect(STORY_ORDER.slice(i, i + 9)).toEqual(['M20', ...CH3, 'M31']);
+    for (const id of HELD) expect(STORY_ORDER).not.toContain(id);
+  });
+  it('results Next walks M20 to M22, M23, M24, M26, M27, M28, M30, then Chapter 4', () => {
+    let s = done(...BEFORE);
+    const seen: string[] = [];
+    let played = 'M20';
+    for (let k = 0; k < 8; k++) {
+      const next = nextStoryAfter(played, s);
+      expect(next, `after ${played}`).not.toBeNull();
+      seen.push(next!);
+      expect(pickNextMission(played, s, all)).toBe(next);
+      // Ginko's card names the same job.
+      expect(nextMission(s)).toBe(next);
+      s = done(...Object.keys(s.missions), next!);
+      played = next!;
+    }
+    expect(seen).toEqual([...CH3, 'M31']);
+  });
+  it('a job that is not built is named but never started from Next', () => {
+    for (let k = 0; k < CH3.length; k++) {
+      const played = k === 0 ? 'M20' : CH3[k - 1]!;
+      const s = done(...BEFORE, ...CH3.slice(0, k));
+      expect(nextStoryAfter(played, s)).toBe(CH3[k]);
+      expect(pickNextMission(played, s, none)).toBeNull();
+    }
+  });
+  it('held back M21, M25 and M29 never show in Next, the briefing or the select', () => {
+    const s = done(...BEFORE, ...HELD);
+    expect(nextMission(s)).toBe('M22');
+    expect(nextStoryAfter('M20', s)).toBe('M22');
+    expect(nextStoryAfter('M24', done(...BEFORE, 'M22', 'M23', 'M24'))).toBe('M26');
+    expect(nextStoryAfter('M28', done(...BEFORE, 'M22', 'M23', 'M24', 'M26', 'M27', 'M28'))).toBe('M30');
+    for (const id of HELD) {
+      const after = nextStoryAfter(id, done(...BEFORE));
+      expect(after === null || STORY_ORDER.includes(after), `${id} -> ${after}`).toBe(true);
+      expect(HELD).not.toContain(after);
+    }
+    const s2 = done(...BEFORE, ...CH3.slice(0, 3), ...HELD);
+    expect(finishedMissions(s2, all).map((m) => m.id)).toEqual([...BEFORE, 'M22', 'M23', 'M24']);
+    const sel = missionSelectChapters(s2, all);
+    expect(sel.map((c) => [c.n, c.done, c.total])).toEqual([
+      [1, 7, 7],
+      [2, 5, 5],
+      [3, 3, 7],
+    ]);
+    expect(sel[2]?.missions.map((m) => m.id)).toEqual(['M22', 'M23', 'M24']);
+    // A held back job is a side job: it opens after its side_after core mission, never blocks the core story.
+    expect(isUnlocked('M23', done(...BEFORE, 'M22'))).toBe(true);
+    expect(isUnlocked('M25', done(...BEFORE, 'M22', 'M23', 'M24'))).toBe(true);
+  });
+});
+
+describe('Chapter 3 progress and card', () => {
+  it('counts the seven core missions only', () => {
+    expect(chapterInfo(3)?.core).toEqual(CH3);
+    expect(chapterProgress(3, done(...BEFORE))).toEqual({ done: 0, total: 7 });
+    expect(chapterProgress(3, done(...BEFORE, ...HELD))).toEqual({ done: 0, total: 7 });
+    for (let k = 1; k <= 7; k++) expect(chapterProgress(3, done(...BEFORE, ...CH3.slice(0, k), ...HELD))).toEqual({ done: k, total: 7 });
+    expect(isChapterComplete(3, done(...CH3.slice(0, 6), ...HELD))).toBe(false);
+    expect(isChapterComplete(3, done(...CH3))).toBe(true);
+  });
+  it('the Chapter 3 card shows the first time M22 starts (never on the held back M21), the complete card after M30', () => {
+    expect(isChapterStart('M22')).toBe(true);
+    expect(isChapterStart('M21')).toBe(false);
+    expect(chapterOf('M22')?.n).toBe(3);
+    expect(chapterCardKey(3, 'start')).toBe('ch3_start');
+    expect(isChapterEnd('M30')).toBe(true);
+    expect(isChapterEnd('M29')).toBe(false);
+    const c = chapterInfo(3);
+    expect(c?.en).toBe('The White Cat');
+    // The Japanese title is the word list's (shown on the card), the same as CH3.json's card.
+    expect(c?.ja).toBe((ch3File as unknown as { cards: { chapter3_start: { ja: string } } }).cards.chapter3_start.ja);
+  });
+});
+
+describe("Ginko's Chapter 3 cards", () => {
+  for (let k = 0; k < CH3.length; k++) {
+    const id = CH3[k]!;
+    it(`${id}: title, Ginko's card text and her line; Coming soon while not built`, () => {
+      const save = done(...BEFORE, ...CH3.slice(0, k), ...HELD);
+      const card = chapterBriefing(ch3File, id);
+      expect(card, id).not.toBeNull();
+      const b = briefingFor(save, infoWith(none));
+      expect(b).toMatchObject({ id, title: card!.title, chapter: 3, summary: card!.text, built: false });
+      // The card title is the one missions.json, the results and the loading screen use.
+      expect(RAW.find((m) => m.id === id)?.title).toBe(card!.title);
+      // Ginko's quote is her first line of the job's opening (the flashbacks M24 and M28 open with Tetsu: no quote).
+      expect(b.ginko).toBe(firstGinkoLine(FILES[id]));
+      if (id !== 'M24' && id !== 'M28') expect(b.ginko, id).toBeTruthy();
+      expect(briefingFor(save, infoWith(all))).toMatchObject({ id, built: true });
+    });
+  }
+  it('M23 is "The Offering Table"', () => {
+    expect(briefingFor(done(...BEFORE, 'M22'), infoWith(none)).title).toBe('The Offering Table');
+  });
+  it('nothing shown before M27 is done names Shiro: cards, den scenes, mission select', () => {
+    const shown: string[] = [];
+    for (let k = 0; k <= CH3.indexOf('M27'); k++) {
+      const save = done(...BEFORE, ...CH3.slice(0, k));
+      const b = briefingFor(save, infoWith(none));
+      shown.push(b.title, b.summary, b.ginko ?? '');
+      for (const m of finishedMissions(save, all)) shown.push(m.title);
+      for (const e of denStoryEvents(save)) for (const l of dialogues[e.dialogue]?.lines ?? []) shown.push(l.text);
+    }
+    for (const s of shown) expect(s, s).not.toMatch(/shiro/i);
+    // After M27 Mori has said his name: the M28 scene and the M30 card may.
+    expect(briefingFor(done(...BEFORE, ...CH3.slice(0, 6)), infoWith(none)).summary).toMatch(/Shiro/);
+  });
+});
+
+describe('Chapter 3 den scenes', () => {
+  const ev = (...ids: string[]): string[] => denStoryEvents(done(...ids)).map((e) => e.event);
+  it('the den is in Chapter 3 from M20 done until M30 done', () => {
+    expect(denChapter(done(...CH1, ...CH2.slice(0, 4)))).toBe(2);
+    expect(denChapter(done(...BEFORE))).toBe(3);
+    expect(denChapter(done(...BEFORE, ...CH3.slice(0, 6)))).toBe(3);
+    expect(denChapter(done(...BEFORE, ...CH3))).toBe(4);
+  });
+  it('one scene after each core job, the intro after M20, the outro after M30; stale once the next job is done', () => {
+    expect(ev(...BEFORE)).toEqual(['ch3_intro']);
+    expect(ev(...BEFORE, 'M22')).toEqual(['den_after_M22']);
+    expect(ev(...BEFORE, 'M22', 'M23')).toEqual(['den_after_M23']);
+    expect(ev(...BEFORE, 'M22', 'M23', 'M24')).toEqual(['den_after_M24']);
+    expect(ev(...BEFORE, 'M22', 'M23', 'M24', 'M26')).toEqual(['den_after_M26']);
+    expect(ev(...BEFORE, ...CH3.slice(0, 5))).toEqual(['den_after_M27']);
+    expect(ev(...BEFORE, ...CH3.slice(0, 6))).toEqual(['den_after_M28']);
+    expect(ev(...BEFORE, ...CH3)).toEqual(['den_after_M30', 'ch3_outro']);
+    expect(ev(...BEFORE, ...CH3, 'M31')).toEqual([]);
+    // Held back jobs never bring a scene; a played scene is seen for good.
+    expect(ev(...BEFORE, ...HELD)).toEqual(['ch3_intro']);
+    expect(denStoryEvents({ ...done(...BEFORE), eventsSeen: ['den_miso_runner', 'ch3_intro'] })).toEqual([]);
+  });
+  it("each scene's event name, dialogue and cast match CH3.json (mixed speakers)", () => {
+    const triggers = (ch3File as unknown as { triggers: Record<string, string> }).triggers;
+    const ch3 = DEN_STORY_EVENTS.filter((e) => e.dialogue.startsWith('CH3_'));
+    expect(ch3).toHaveLength(9);
+    for (const e of ch3) {
+      expect(triggers[e.dialogue], e.dialogue).toBe(`event:${e.event}`);
+      const lines = dialogues[e.dialogue]?.lines ?? [];
+      const cast = [...new Set(lines.map((l) => l.speaker))];
+      expect(e.cast ?? [e.who], e.event).toEqual(cast);
+      expect(e.who).toBe(cast[0]);
+    }
+  });
+});
+
+describe('Made Rat after M30', () => {
+  const run = (id: string): RunSummary => ({ missionId: id, timeSec: 400, detections: 0, grade: 'A', cheeseFound: [], optionalDone: [], reward: 40, pickupValue: 5 });
+  it('M30 raises the rank to Made Rat; the den corner and Tetsu follow', () => {
+    let s = done(...BEFORE, ...CH3.slice(0, 6));
+    s.rank = 'courier';
+    expect(rankOf(s).title).toBe('Courier');
+    const r = applyRun(s, run('M30'));
+    expect(r.rewards.rankUp).toBe('made_rat');
+    s = r.save;
+    expect(s.rank).toBe('made_rat');
+    expect(rankOf(s)).toEqual({ id: 'made_rat', title: 'Made Rat' });
+    // Tetsu has no Made Rat line yet: he falls back to the Courier one.
+    expect(denTalkLines(s, 'tetsu')).toContain('CH1_den_tetsu_courier');
+    // A debug save with M30 done (no applied rewards) shows the rank too.
+    expect(rankOf(done(...BEFORE, ...CH3)).id).toBe('made_rat');
+  });
+});

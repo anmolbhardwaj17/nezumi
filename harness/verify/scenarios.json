@@ -8860,6 +8860,34 @@
    "_note": "P3-020: a debug save knows Onigiri Bite and the Tsukune Skewer with their six ingredients and a charcoal bit in the pantry; at the stove both picker rows are Ready (recipe card shots den_cook_ch2_card_onigiri, den_cook_ch2_card_tsukune); the cook bot cooks Onigiri Bite at A or S (first step shot den_cook_ch2_onigiri_step); the next TEST run has 4 health pips and the buff chip (shot den_cook_ch2_chip_onigiri), completing it uses the buff up (3 pips); back in the den the Tsukune Skewer cooks, the next TEST run gnaws 1.35 times as fast with its chip (shot den_cook_ch2_chip_tsukune) and completing it clears it; the charcoal bit stays in the pantry."
   },
   {
+   "name": "den_hub_ch3",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/den_hub_ch3.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-017: a debug save with Chapter 2 done enters the den hub: the Chapter 3 intro plays once (ch3_intro, Ginko's CH3_010; shot den_hub_ch3_ginko), her card names M22 A Crow Wants Shiny Things with her CH3.json card text and line, Start Coming soon while not built and a press starts nothing (shot den_hub_ch3_m22); the Chapter 3 start card (shot den_hub_ch3_card); with M22, M23, M24 and the held back M21 and M25 done: den_after_M24 plays, the M26 Steam card (shot den_hub_ch3_m26), Mission select Chapter 3 '3 of 7' with M23 as The Offering Table and no held back rows, Obaa Miso's pantry page sells inari skin, dashi drop, ginger sliver and soy drop (shot den_hub_ch3_shop); with every Chapter 3 core job done: den_after_M30 then ch3_outro, the corner says Made Rat (shot den_hub_ch3_made_rat), the next job is M31. No text names Shiro before M27."
+  },
+  {
+   "name": "cook_ch3",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/cook_ch3.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-017: a debug save knows Dancing Bonito and Inari Broth with their five ingredients; both picker rows Ready (recipe card shot cook_ch3_card_bonito); the cook bot cooks Dancing Bonito through heat and season at A or S (grade quoted in the log; first step shot cook_ch3_bonito_step); the next TEST run arms the cat distraction at 5 s, a cat asking twice sniffs once, another cat once (region catDistract), chip shot cook_ch3_chip_bonito; completing it uses the buff up. Inari Broth cooks through stir, heat and season at A or S (first step shot cook_ch3_inari_step); the next TEST run heals a lost pip after 5 s (chip shot cook_ch3_chip_inari); completing it clears it and the next run heals after 10 s."
+  },
+  {
    "name": "den_shop_wardrobe",
    "lockstep": true,
    "steps": [

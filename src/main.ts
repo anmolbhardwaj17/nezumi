@@ -422,6 +422,8 @@ async function boot(): Promise<void> {
   // P3-006: full health pips at a mission start, a checkpoint restart (the caught flow, a knock out) and when a mission ends.
   game.bus.on('mission:event', (e) => {
     if (e.type === 'start' || e.type === 'restart' || e.type === 'complete' || e.type === 'fail') regions.refillHealth();
+    // P4-017: Dancing Bonito's one sniff per cat is per mission (a checkpoint restart keeps who used theirs).
+    if (e.type === 'start' || e.type === 'complete' || e.type === 'fail') regions.resetCatDistract();
   });
   // A knock out (P2-058) restarts a running mission from its checkpoint; in free roam the region puts the rat back itself.
   regions.onKnockout = () => missions.knockout();

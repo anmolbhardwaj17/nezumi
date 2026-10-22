@@ -17,7 +17,8 @@ import { loadoutFor } from '../meta/loadout';
 import type { SaveStore } from '../meta/save';
 import { NO_BUFF, type BuffEffects } from '../meta/kitchen';
 import { STAMINA } from '../systems/stamina';
-import { damageHealth, HEALTH, healthMaxFor, newHealth, refillHealth as fillHealth, setHealthMax, stepHealth, type DamageResult, type HealthState } from '../systems/health';
+import { damageHealth, HEALTH, healthMaxFor, newHealth, refillHealth as fillHealth, setHealthMax, setHealthRegen, stepHealth, type DamageResult, type HealthState } from '../systems/health';
+import { CatDistract } from '../systems/catDistract';
 import type { Interactable } from '../systems/interact';
 import type { Gnawable } from '../systems/gnaw';
 import { ScopedBus, type Vec3Tuple } from '../core/events';
@@ -450,7 +451,22 @@ export class RegionRuntime {
     }
     // P3-006: Onigiri Bite raises the health max (a full bar stays full at the new size).
     setHealthMax(this.health, healthMaxFor(b.healthMax));
+    // P4-017: Inari Broth shortens the regen delay; Dancing Bonito arms the cats' one sniff each (catDistract).
+    setHealthRegen(this.health, b.regenAfter);
+    this.catDistract.setSeconds(b.catDistractSec);
     this.guards?.setDetectionRate(b.detectionRate);
+  }
+
+  /**
+   * P4-017: Dancing Bonito's cat distraction for the run (survives region loads): the first time each cat would pounce or
+   * chase in a mission it sniffs for `seconds` instead. Hook for the cat brains (P4-009 Shiro, the generic CatSystem):
+   * `catDistract.tryDistract(catId, simTime)` before committing. Reset by `resetCatDistract` on a mission start and end.
+   */
+  readonly catDistract = new CatDistract();
+
+  /** P4-017: a mission starts or ends: every cat gets its one distraction back. */
+  resetCatDistract(): void {
+    this.catDistract.reset();
   }
   /** Fixed interactables of the current region plus the ones missions add (talk spots). The player reads this array every step. */
   private liveInteractables: Interactable[] = [];
@@ -2018,9 +2034,9 @@ export class RegionRuntime {
   }
 
   /** P3-006: the rat's health now, for the HUD and `state().player.health`. */
-  healthFacts(): { pips: number; max: number; fight: boolean; invulnerable: number; sinceHit: number; lastSource: string | null } {
+  healthFacts(): { pips: number; max: number; fight: boolean; invulnerable: number; sinceHit: number; lastSource: string | null; regenAfter: number } {
     const h = this.health;
-    return { pips: h.pips, max: h.max, fight: this.fighting, invulnerable: Math.round(h.invulnT * 1000) / 1000, sinceHit: Math.round(h.sinceHit * 1000) / 1000, lastSource: h.lastSource };
+    return { pips: h.pips, max: h.max, fight: this.fighting, invulnerable: Math.round(h.invulnT * 1000) / 1000, sinceHit: Math.round(h.sinceHit * 1000) / 1000, lastSource: h.lastSource, regenAfter: h.regenAfter };
   }
 
   /** P3-006: a fight starts or ends (the HUD keeps the pips up while one is on). */
@@ -3958,6 +3974,13 @@ export class RegionRuntime {
         this.game.bus.emit('chase:end', { id, outcome: o });
       }
       return { fights: [...this.fightIds], fight: this.fighting };
+    }
+    if (cmd === 'catDistract') {
+      // P4-017 read: Dancing Bonito's cat distraction (seconds armed, cats that used theirs, sniffing now, log). `{try: id}`
+      // asks as a cat about to pounce would (staging for the scenario only, never whitelisted for the autopilot).
+      const now = this.game.loop.simTime;
+      const tried = typeof a['try'] === 'string' ? this.catDistract.tryDistract(a['try'], now) : null;
+      return { ...this.catDistract.info(now), ...(tried !== null ? { tried } : {}) };
     }
     if (cmd === 'health') {
       // P3-006: reads the health; `fight` true/false keeps the HUD pips up as in a fight; `refill` true fills them.

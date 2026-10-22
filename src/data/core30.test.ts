@@ -3,6 +3,7 @@ import itemsJson from '../../harness/data/items.json';
 import missionsJson from '../../harness/data/missions.json';
 import ch1 from './dialogue/CH1.json';
 import ch2 from './dialogue/CH2.json';
+import ch3 from './dialogue/CH3.json';
 import { DEN_STORY_EVENTS } from '../hub/denHubLogic';
 import { shopIngredients } from '../meta/shop';
 import { defaultSave } from '../meta/save';
@@ -54,7 +55,7 @@ describe('Core 30 data', () => {
     for (const row of itemsJson.shop_ingredients as Array<{ id: string }>) expect(ids.has(row.id), row.id).toBe(true);
   });
   it('every den story event plays a dialogue of its chapter file, after a core mission', () => {
-    const files: Record<string, { dialogues: Record<string, unknown> }> = { CH1: ch1 as never, CH2: ch2 as never };
+    const files: Record<string, { dialogues: Record<string, unknown> }> = { CH1: ch1 as never, CH2: ch2 as never, CH3: ch3 as never };
     for (const e of DEN_STORY_EVENTS) {
       const file = files[e.dialogue.split('_')[0] ?? ''];
       expect(file?.dialogues[e.dialogue], `${e.event}: ${e.dialogue}`).toBeDefined();

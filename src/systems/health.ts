@@ -28,6 +28,8 @@ export interface HealthState {
   lastSource: string | null;
   /** Damage taken since the last refill (pips), for logs and tests. */
   taken: number;
+  /** P4-017: seconds with no damage before a pip comes back (`HEALTH.regenAfter`; Inari Broth halves it). */
+  regenAfter: number;
 }
 
 export type DamageBlock = 'invulnerable' | 'down' | 'none';
@@ -50,7 +52,7 @@ export function healthMaxFor(extra = 0): number {
 
 export function newHealth(max: number = HEALTH.pips): HealthState {
   const m = Math.max(1, Math.round(max));
-  return { pips: m, max: m, invulnT: 0, sinceHit: 0, lastSource: null, taken: 0 };
+  return { pips: m, max: m, invulnT: 0, sinceHit: 0, lastSource: null, taken: 0, regenAfter: HEALTH.regenAfter };
 }
 
 /** Full pips again (a checkpoint restart, a respawn, a new mission). */
@@ -69,6 +71,14 @@ export function setHealthMax(h: HealthState, max: number): void {
   if (wasFull || h.pips > m) h.pips = m;
 }
 
+/**
+ * P4-017: the regen delay from a dish buff (Inari Broth: a pip comes back after 5 s instead of 10). A missing, zero or
+ * negative value restores the default; the clock already running is kept.
+ */
+export function setHealthRegen(h: HealthState, seconds: number): void {
+  h.regenAfter = Number.isFinite(seconds) && seconds > 0 ? seconds : HEALTH.regenAfter;
+}
+
 /** Takes `n` pips for `source` unless the rat is in its invulnerable window or already down. */
 export function damageHealth(h: HealthState, n: number, source: string): DamageResult {
   const out = (applied: number, blocked: DamageBlock | null): DamageResult => ({ applied, blocked, pips: h.pips, max: h.max, knockout: applied > 0 && h.pips === 0 });
@@ -85,7 +95,7 @@ export function damageHealth(h: HealthState, n: number, source: string): DamageR
   return out(applied, null);
 }
 
-/** One sim step: the invulnerable window runs out, and a pip comes back after `regenAfter` s with no damage. Returns true on a regen. */
+/** One sim step: the invulnerable window runs out, and a pip comes back after `h.regenAfter` s with no damage. Returns true on a regen. */
 export function stepHealth(h: HealthState, dt: number): boolean {
   h.invulnT = Math.max(0, h.invulnT - dt);
   // Down (knocked out): nothing comes back; the restart refills.
@@ -95,8 +105,8 @@ export function stepHealth(h: HealthState, dt: number): boolean {
     return false;
   }
   h.sinceHit += dt;
-  if (h.sinceHit + 1e-9 < HEALTH.regenAfter) return false;
-  h.sinceHit -= HEALTH.regenAfter;
+  if (h.sinceHit + 1e-9 < h.regenAfter) return false;
+  h.sinceHit -= h.regenAfter;
   h.pips += 1;
   if (h.pips >= h.max) h.sinceHit = 0;
   return true;

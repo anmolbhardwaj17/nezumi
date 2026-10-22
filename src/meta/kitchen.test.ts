@@ -40,11 +40,12 @@ describe('the den kitchen (P2-017)', () => {
     expect(buffEffects({ dish: 'sake_rice_ball', grade: 'A' })).toMatchObject({ detectionRate: -0.15, noiseMul: 1 });
     expect(buffEffects({ dish: 'yakitori_tsukune', grade: 'A' }).gnawSpeedMul).toBe(1.35);
     expect(buffEffects({ dish: 'eel_skewer', grade: 'A' }).speedMul).toBe(1.15);
-    expect(buffEffects({ dish: 'oath_feast', grade: 'A' })).toEqual({ staminaMaxMul: 1.1, noiseMul: 0.9, speedMul: 1.1, gnawSpeedMul: 1, detectionRate: -0.1, healthMax: 0 });
-    // P3-006: Onigiri Bite adds a health pip; stats with no system yet change nothing.
+    expect(buffEffects({ dish: 'oath_feast', grade: 'A' })).toEqual({ ...NO_BUFF, staminaMaxMul: 1.1, noiseMul: 0.9, speedMul: 1.1, gnawSpeedMul: 1, detectionRate: -0.1, healthMax: 0 });
+    // P3-006: Onigiri Bite adds a health pip. P4-017: Inari Broth's regen and Dancing Bonito's cat sniff have systems now.
     expect(buffEffects({ dish: 'onigiri_bite', grade: 'C' })).toMatchObject({ healthMax: 1, staminaMaxMul: 1 });
     expect(isNoBuff(buffEffects({ dish: 'onigiri_bite', grade: 'A' }))).toBe(false);
-    expect(isNoBuff(buffEffects({ dish: 'inari_broth', grade: 'A' }))).toBe(true);
+    expect(isNoBuff(buffEffects({ dish: 'inari_broth', grade: 'A' }))).toBe(false);
+    expect(isNoBuff(buffEffects({ dish: 'bonito_flakes', grade: 'A' }))).toBe(false);
     expect(isNoBuff(buffEffects({ dish: 'nope', grade: 'A' }))).toBe(true);
   });
 

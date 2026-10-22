@@ -1,7 +1,7 @@
 import missionsJson from '../../harness/data/missions.json';
 import type { Grade, SaveData } from './save';
 import { emptyMissionRecord, GRADES } from './save';
-import { isDishId, isGadgetId, isShopCosmetic, missionParts, missionRewards, rankIndex } from './rewards';
+import { isDishId, isGadgetId, isShopCosmetic, missionIngredients, missionParts, missionRewards, rankIndex } from './rewards';
 import { addParts } from './workshop';
 
 /** Every mission id in missions.json order (M01..M50), core and held back. The runtime TEST mission is not part of the story. */
@@ -150,6 +150,9 @@ export function applyMissionRewards(save: SaveData, missionId: string): RunRewar
   // P3-018: the gadget parts the mission found (missions.json `reward.parts`) go to Denki's workshop, once ever.
   const parts = missionParts(missionId);
   if (parts.length > 0) save.parts = addParts(save.parts, parts);
+  // P4-017: ingredients the mission's reward gives (M22: Karasu's katsuobushi) go to the pantry, once ever.
+  const pantry = missionIngredients(missionId);
+  if (pantry.length > 0) addIngredients(save, pantry);
   if (r.rank && rankIndex(r.rank) > rankIndex(save.rank)) {
     save.rank = r.rank;
     out.rankUp = r.rank;

@@ -8,7 +8,7 @@ import missionsJson from '../../harness/data/missions.json';
  */
 interface RawMission {
   id: string;
-  reward?: { cheese?: number; unlocks?: string[]; rank?: string; parts?: string[] };
+  reward?: { cheese?: number; unlocks?: string[]; rank?: string; parts?: string[]; ingredients?: string[] };
   /** Core 30 (P2-160): what a core mission took over from held back ones; `unlocks` apply with its own reward. */
   moved_in?: { unlocks?: string[] };
 }
@@ -47,6 +47,14 @@ export function missionRewards(id: string): { unlocks: string[]; rank: string | 
 /** P3-018: the gadget parts a mission's first completion gives (missions.json `reward.parts`: M18's spring, LED bead and wire coil). */
 export function missionParts(id: string): string[] {
   return [...(RAW.find((x) => x.id === id)?.reward?.parts ?? [])];
+}
+
+/**
+ * P4-017: the pantry ingredients a mission's first completion gives (missions.json `reward.ingredients`: M22's katsuobushi
+ * from Karasu). Unknown ids are dropped.
+ */
+export function missionIngredients(id: string): string[] {
+  return (RAW.find((x) => x.id === id)?.reward?.ingredients ?? []).filter((i) => INGREDIENT_IDS.has(i));
 }
 
 /** Core 30 (P2-160): the unlocks a core mission took over from held back ones (missions.json `moved_in.unlocks`). */
