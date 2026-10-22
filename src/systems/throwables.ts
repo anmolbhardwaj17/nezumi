@@ -49,6 +49,17 @@ export const THROW = {
   sneeze: { windup: 0.42, snap: 0.1, recover: 0.38, again: 1.6 },
 } as const;
 
+/**
+ * P4-039: what a peppered (blind) human still senses for his detection meter while the pepper lasts. Sight and the close
+ * senses (a searching man finding a rat at his feet, an escort or a kitten in view) give nothing; hearing stays on, so a rat
+ * that walks or runs past a sneezing cook still fills his meter and he goes after the sound once he can see. Sneak past.
+ * `Guard` enforces it (`GuardInfo.pepperGain` splits a blind spell's meter rise into heard and seen; seen is always 0).
+ */
+export const PEPPER_SENSES = { sight: false, close: false, hearing: true } as const;
+export type PepperSense = keyof typeof PEPPER_SENSES;
+/** True when `sense` may raise the meter of a man who is `blind` (peppered) now. */
+export const senseOpen = (sense: PepperSense, blind: boolean): boolean => !blind || PEPPER_SENSES[sense];
+
 export type ThrowItem = 'pepper_pellet' | 'firecracker';
 export const THROW_ITEMS: readonly ThrowItem[] = ['pepper_pellet', 'firecracker'];
 export const isThrowItem = (id: string | null | undefined): id is ThrowItem => id === 'pepper_pellet' || id === 'firecracker';

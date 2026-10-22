@@ -50,14 +50,20 @@ export function rankOf(save: Pick<SaveData, 'missions'> & { rank?: string }): { 
 }
 
 /**
- * Tetsu's line in the den by rank (CH1_den_tetsu_<rank>), then the ranks below it: Chapter 1 writes lines for Pup,
- * Runner and Courier only, so a Made Rat hears the Courier line until a later chapter adds its own.
+ * Tetsu's rank lines written in a later chapter file (P4-037): Chapter 1 writes Pup, Runner and Courier
+ * (`CH1_den_tetsu_<rank>`), Chapter 3 the Made Rat line (CH3.json, M30 gives the rank).
+ */
+const TETSU_RANK_LINES: Partial<Record<RankId, string>> = { made_rat: 'CH3_den_tetsu_made_rat' };
+
+/**
+ * Tetsu's line in the den by rank, then the ranks below it: a rank's own line (`TETSU_RANK_LINES`, else
+ * `CH1_den_tetsu_<rank>`) first, so a Wakagashira hears the Made Rat line until a later chapter adds his own.
  */
 export function tetsuLineCandidates(rank: RankId): string[] {
   const i = Math.max(0, rankIndex(rank));
   return RANKS.slice(0, i + 1)
     .reverse()
-    .map((r) => `CH1_den_tetsu_${r.id}`);
+    .map((r) => TETSU_RANK_LINES[r.id] ?? `CH1_den_tetsu_${r.id}`);
 }
 
 /**
@@ -140,22 +146,41 @@ export interface DenChapterLine {
   chapter: number;
   /** Only once this mission is done (the line is about something it gave). */
   after?: string;
+  /** P4-037: no longer once this mission is done (a line about the last job of a chapter, said in the next chapter's den). */
+  until?: string;
   dialogue: string;
 }
 
 /**
  * Chapter lines (P3-021, CH2.json). In Chapter 2 Obaa Miso scolds Haru for the smoke and rain on Talk, and once M16
  * taught the Onigiri Bite her shop opens with the rice, seaweed and plum line (the Chapter 2 goods).
+ * P4-037 (CH3.json): Chapter 3 gives Tetsu a Talk line after each core job and Obaa Miso Talk lines after M22, M27 and M30,
+ * and shop lines after M24 (the inari goods) and M27. Rows are in story order; the latest one that applies is tried first.
+ * `chapter` is the den's chapter while the line is said (`denChapter`): once M30 (the last Chapter 3 job) is done the den
+ * is in Chapter 4, so the M30 lines are chapter 4 rows that stop once M31 is done.
  */
 export const DEN_CHAPTER_LINES: readonly DenChapterLine[] = [
   { who: 'miso', kind: 'talk', chapter: 2, dialogue: 'CH2_den_miso_2' },
   { who: 'miso', kind: 'shop', chapter: 2, after: 'M16', dialogue: 'CH2_den_miso_1' },
+  { who: 'tetsu', kind: 'talk', chapter: 3, after: 'M22', dialogue: 'CH3_den_tetsu_M22' },
+  { who: 'tetsu', kind: 'talk', chapter: 3, after: 'M23', dialogue: 'CH3_den_tetsu_M23' },
+  { who: 'tetsu', kind: 'talk', chapter: 3, after: 'M24', dialogue: 'CH3_den_tetsu_M24' },
+  { who: 'tetsu', kind: 'talk', chapter: 3, after: 'M26', dialogue: 'CH3_den_tetsu_M26' },
+  { who: 'tetsu', kind: 'talk', chapter: 3, after: 'M27', dialogue: 'CH3_den_tetsu_M27' },
+  { who: 'tetsu', kind: 'talk', chapter: 3, after: 'M28', dialogue: 'CH3_den_tetsu_M28' },
+  { who: 'tetsu', kind: 'talk', chapter: 4, after: 'M30', until: 'M31', dialogue: 'CH3_den_tetsu_M30' },
+  { who: 'miso', kind: 'talk', chapter: 3, after: 'M22', dialogue: 'CH3_den_miso_talk_M22' },
+  { who: 'miso', kind: 'talk', chapter: 3, after: 'M27', dialogue: 'CH3_den_miso_talk_M27' },
+  { who: 'miso', kind: 'talk', chapter: 4, after: 'M30', until: 'M31', dialogue: 'CH3_den_miso_talk_M30' },
+  { who: 'miso', kind: 'shop', chapter: 3, after: 'M24', dialogue: 'CH3_den_miso_shop_M24' },
+  { who: 'miso', kind: 'shop', chapter: 3, after: 'M27', dialogue: 'CH3_den_miso_shop_M27' },
 ];
 
-/** The chapter lines of one speaker and kind that apply now (the den's chapter, `after` done), latest first. */
+/** The chapter lines of one speaker and kind that apply now (the den's chapter, `after` done, `until` not), latest first. */
 export function chapterLines(save: Pick<SaveData, 'missions'>, who: DenChapterLine['who'], kind: DenChapterLine['kind']): string[] {
   const ch = denChapter(save);
-  return DEN_CHAPTER_LINES.filter((l) => l.who === who && l.kind === kind && l.chapter === ch && (!l.after || save.missions[l.after]?.completed === true))
+  const done = (id: string | undefined): boolean => !!id && save.missions[id]?.completed === true;
+  return DEN_CHAPTER_LINES.filter((l) => l.who === who && l.kind === kind && l.chapter === ch && (!l.after || done(l.after)) && !done(l.until))
     .map((l) => l.dialogue)
     .reverse();
 }

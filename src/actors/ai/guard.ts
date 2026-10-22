@@ -39,7 +39,7 @@ import { ARCHETYPE_PACE, ARCHETYPES, NOTICE_FLOOR, SEARCH_REVEAL_RADIUS, SEARCH_
 import { SLEEPER, SleeperBrain, sleeperSenses, type SleeperEvent, type SleeperPhase } from './sleeper';
 import { maskingAt, noiseDistance } from './hearing';
 import { TailWalk, nextAware } from './tailWalk';
-import { THROW } from '../../systems/throwables';
+import { THROW, senseOpen } from '../../systems/throwables';
 
 /**
  * P2-164: what a guard draws (his body, the sight cone, the stomp shadow), apart from his brain and body in the physics world,
@@ -239,6 +239,11 @@ export interface GuardInfo {
   tail?: { phase: 'walk' | 'tell' | 'look'; look: number; untilLook: number; next: number; ended: boolean; aware: string; headTurn: number };
   /** P4-007: seconds of pepper blindness left (perception off; `blind` reads `peppered` meanwhile), 0 when he sees. */
   peppered?: number;
+  /**
+   * P4-039: the meter he gained during his current (or last) pepper blind spell, split by sense (`PEPPER_SENSES`): `heard`
+   * from noises (hearing stays on), `seen` from anything else (sight, the close senses). `seen` must stay 0.
+   */
+  pepperGain?: { heard: number; seen: number };
 }
 
 const BODY_RADIUS = 0.22;
@@ -396,6 +401,8 @@ export class Guard {
   /** P4-007: seconds of pepper blindness left, and seconds since the sneeze began (-1: none playing). */
   private blindT = 0;
   private sneezeT = -1;
+  /** P4-039: the meter gained in the current or last blind spell, by sense (`GuardInfo.pepperGain`). */
+  private pepperGain = { heard: 0, seen: 0 };
 
   constructor(
     readonly spec: ResolvedSpawn,
@@ -585,7 +592,7 @@ export class Guard {
     const sn = this.senses();
     const d = hypot2(this.pos, at);
     let how: 'heard' | 'seen' | null = d <= radius * sn.hearing ? 'heard' : null;
-    if (!how && d <= sn.visionRange) {
+    if (!how && d <= sn.visionRange && senseOpen('sight', this.blindT > 0)) {
       const off = Math.abs(wrapAngle(bearing(this.pos, at) - this.gaze()));
       const eye: Vec3Tuple = [this.pos[0], this.pos[1] + sn.eyeHeight, this.pos[2]];
       if (off <= (sn.peripheralHalfAngleDeg * Math.PI) / 180 && !env.occluded(eye, [at[0], at[1] + 0.03, at[2]])) how = 'seen';
@@ -674,8 +681,17 @@ export class Guard {
   /** Another guard shouted: go and look where he saw the rat (a calm guard goes straight to investigate). */
   called(at: Vec3Tuple): void {
     if (this.caught || this.ambient || this.sleeper) return;
-    this.meter.stimulate(DISTRACTION_GAIN, [at[0], at[1], at[2]]);
+    this.hearGain(DISTRACTION_GAIN, at);
+  }
+
+  /** A heard noise or call fills the meter. P4-039: hearing stays on while peppered (`PEPPER_SENSES`); the gain is counted. */
+  private hearGain(gain: number, at: Vec3Tuple): void {
+    const blind = this.blindT > 0;
+    if (!senseOpen('hearing', blind)) return;
+    const v0 = this.meter.value;
+    this.meter.stimulate(gain, [at[0], at[1], at[2]]);
     this.heard = true;
+    if (blind) this.pepperGain.heard += this.meter.value - v0;
   }
 
   private occ: ActorOccluder | null = null;
@@ -1048,14 +1064,22 @@ export class Guard {
     if (h.heard && !this.caught) this.lookUp.hear(e.pos, this.pos[1]);
     const gain = guardGain(stim, h);
     if (gain <= 0) return;
-    this.meter.stimulate(gain, [e.pos[0], e.pos[1], e.pos[2]]);
-    this.heard = true;
+    this.hearGain(gain, e.pos);
   }
 
   /** Masking zones of the region, set by the system each step (hearing happens when the noise event fires). */
   maskingZones: readonly MaskingZone[] = [];
 
   step(dt: number, envIn: GuardEnv): void {
+    // P4-039: a blind spell's meter rise inside the step is never from hearing (noises arrive through `onNoise` between
+    // steps): it is counted as `seen`, which the rule (`PEPPER_SENSES`) keeps at 0.
+    const blindAtStart = this.blindT > 0;
+    const v0 = this.meter.value;
+    this.stepOnce(dt, envIn);
+    if (blindAtStart) this.pepperGain.seen += Math.max(0, this.meter.value - v0);
+  }
+
+  private stepOnce(dt: number, envIn: GuardEnv): void {
     this.age += dt;
     this.maskingZones = envIn.masking();
     let env = envIn;
@@ -1064,7 +1088,8 @@ export class Guard {
     const blind = this.blindT > 0;
     if (blind) {
       this.blindT = Math.max(0, this.blindT - dt);
-      env = { ...envIn, player: () => null, escort: () => null, escorts: () => [], curios: () => [] };
+      // P4-039 (`PEPPER_SENSES`): sight and the close senses are off: no rat, escort or curio to perceive or find by search.
+      if (!senseOpen('sight', true) && !senseOpen('close', true)) env = { ...envIn, player: () => null, escort: () => null, escorts: () => [], curios: () => [] };
       if (this.blindT === 0) this.endBlind();
     }
     if (this.ambient) return this.stepAmbient(dt);
@@ -1266,6 +1291,8 @@ export class Guard {
   pepper(seconds: number, puff: string): boolean {
     if (this.bike?.ride.away) return false;
     if (this.sleeper && this.sleeper.phase !== 'awake') this.wakeSleeper();
+    // P4-039: a new blind spell counts its meter gains from zero (a second puff while blind adds to the same spell).
+    if (this.blindT <= 0) this.pepperGain = { heard: 0, seen: 0 };
     this.blindT = Math.max(this.blindT, seconds);
     this.sneezeT = 0;
     this.perception = null;
@@ -1956,6 +1983,7 @@ export class Guard {
         ? { sleep: { phase: this.sleeper.phase, wake: Number(this.sleeper.meter.value.toFixed(3)), snoring: this.sleeper.snoring, look: Number(this.sleeper.lookLeft.toFixed(2)), shouted: this.sleeper.shouted } }
         : {}),
       peppered: Number(this.blindT.toFixed(3)),
+      pepperGain: { heard: Number(this.pepperGain.heard.toFixed(4)), seen: Number(this.pepperGain.seen.toFixed(4)) },
     };
   }
 

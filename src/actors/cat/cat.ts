@@ -13,7 +13,7 @@ import { CAT_POSE_DEFS, catPose, copyCatPose, emptyCatPose, lerpCatPose, type Ca
 import { CatWalker, type CatWalkerInfo, type CatWalkerSpawn } from './catWalker';
 import type { CatNav } from '../../world/nav/catNav';
 import { catBoneIndex } from './catRig';
-import { THROW, sneezePose } from '../../systems/throwables';
+import { THROW, senseOpen, sneezePose } from '../../systems/throwables';
 
 /**
  * A sleeping alley cat in the world (P2-023): the model, the brain, a sight meter and a kinematic cylinder so the rat walks
@@ -222,7 +222,7 @@ export class CatActor {
   private sense(dt: number, pv: CatPlayerView | null, env: CatEnv): CatSense {
     const st = this.brain.state;
     // P4-007: blind from pepper its eyes give nothing (nor its close sense: it is busy sneezing).
-    const eyesOpen = (st === 'awake' || st === 'crouch' || st === 'land') && this.blindT <= 0;
+    const eyesOpen = (st === 'awake' || st === 'crouch' || st === 'land') && senseOpen('sight', this.blindT > 0);
     let rate = 0;
     if (pv && eyesOpen) {
       // The line of sight starts at the eye over the body or at the head leant out toward the rat (a cat on a crate looks
@@ -238,7 +238,7 @@ export class CatActor {
       this.sight.update(dt, rate > 0 ? { rate, pos: pv.pos } : null);
     } else if (!eyesOpen && this.brain.sleeping) this.sight.reset();
     if (!pv || !eyesOpen) this.seeing = false;
-    const close = !!pv && this.blindT <= 0 && !pv.hidden && !pv.squeezed && flatDist(pv.pos, this.pos) < CAT.closeSense && Math.abs(pv.pos[1] - this.pos[1]) < 0.5;
+    const close = !!pv && senseOpen('close', this.blindT > 0) && !pv.hidden && !pv.squeezed && flatDist(pv.pos, this.pos) < CAT.closeSense && Math.abs(pv.pos[1] - this.pos[1]) < 0.5;
     this.perceived = !!pv && eyesOpen && ((this.sight.value >= THRESHOLDS.suspicious && rate >= NOTICE_FLOOR) || close);
     let clear = false;
     let lift = 0;

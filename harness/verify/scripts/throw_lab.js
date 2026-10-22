@@ -8,7 +8,9 @@
 //   A  pepper pellet (from the save's pouch: the HUD chip shows it with 2 left and the throw button): the cook stands lit in lamp
 //      A's pool facing the rat 3 m west of him; the marker sits at his feet; one press lobs it: a puff at his feet (throw:event
 //      puff), he sneezes (ai:sneeze, the sneeze bark) and is blind 3 s (aiState blind 'peppered', sight rate 0) while the rat
-//      walks into the light 0.9 m in front of him; then he sees it again (rate over 0). Quoted per 0.5 s.
+//      walks into the light 0.9 m in front of him; then he sees it again (rate over 0). Quoted per 0.5 s. P4-039: while blind
+//      his meter gains nothing from sight or the close senses (aiState pepperGain.seen 0); it may rise only by what he heard
+//      (pepperGain.heard: hearing stays on).
 //   B  firecracker (the pouch set to it): two guards stand 5 m from the spot with their backs to it; a press lobs it 2.8 m; it
 //      lies lit (throw:event fuse) and bangs 2.5 s later (throw:event bang, the heard list): both walk over to look (ai:state
 //      investigate reason bang, each within 1 m of the spot) and the sleeping cat wakes (cat:state woke).
@@ -137,13 +139,21 @@ try {
   const quotes = [];
   let maxBlindRate = 0;
   let nextQuote = 0;
+  // P4-039: while peppered he gains nothing from sight or the close senses; hearing stays on (PEPPER_SENSES). Every rise of
+  // his meter over the spell must be covered by what he heard (pepperGain.heard), and pepperGain.seen stays 0.
+  const meterAtSneeze = ai('cook').meter;
+  const heardAtStart = ai('cook').pepperGain?.heard ?? 0;
+  let worstUnheard = 0;
   const goal = [G[0] - 0.9, 0, G[2]];
   for (;;) {
     const c = ai('cook');
     const dt = S.clock().t - tBlind;
-    if (c.peppered > 0) maxBlindRate = Math.max(maxBlindRate, c.rate);
+    if (c.peppered > 0) {
+      maxBlindRate = Math.max(maxBlindRate, c.rate);
+      worstUnheard = Math.max(worstUnheard, c.meter - meterAtSneeze - ((c.pepperGain?.heard ?? 0) - heardAtStart));
+    }
     if (dt >= nextQuote) {
-      quotes.push(`+${dt.toFixed(1)}s ${c.blind} rate ${c.rate} peppered ${c.peppered} meter ${c.meter} rat ${r2(flat(pos(), G))} m`);
+      quotes.push(`+${dt.toFixed(1)}s ${c.blind} rate ${c.rate} peppered ${c.peppered} meter ${c.meter} (heard ${c.pepperGain?.heard}, seen ${c.pepperGain?.seen}) rat ${r2(flat(pos(), G))} m`);
       nextQuote += 0.5;
     }
     if (c.peppered <= 0) break;
@@ -157,6 +167,10 @@ try {
   const blindFor = S.clock().t - tBlind;
   note(`A: blind ${r2(blindFor)} s; ${quotes.join('; ')}`);
   if (maxBlindRate > 0) return fail(`A: the cook saw the rat while blind (rate ${maxBlindRate})`);
+  const gainA = ai('cook').pepperGain;
+  note(`A: blind spell meter gain ${JSON.stringify(gainA)} (from ${meterAtSneeze}), worst rise not covered by hearing ${r3(worstUnheard)}`);
+  if (!gainA || gainA.seen > 0) return fail(`A: the cook's meter rose from sight or the close senses while blind: ${JSON.stringify(gainA)}`);
+  if (worstUnheard > 0.002) return fail(`A: the cook's meter rose ${r3(worstUnheard)} more than he heard while blind`);
   if (Math.abs(blindFor - 3) > 0.15) return fail(`A: blind for ${r2(blindFor)} s, not 3`);
   if (flat(pos(), G) > 1.3) return fail(`A: the rat did not get into the light in front of him (${r2(flat(pos(), G))} m)`);
   const seen = await until('the cook sees the rat again', () => {

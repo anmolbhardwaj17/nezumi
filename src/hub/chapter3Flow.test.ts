@@ -12,7 +12,7 @@ import { chapterCardKey, chapterInfo, chapterOf, chapterProgress, isChapterCompl
 import { getMissionDef } from '../missions/defs';
 import { applyRun, isUnlocked, nextMission, nextStoryAfter, pickNextMission, STORY_ORDER, type RunSummary } from '../meta/progress';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
-import { briefingFor, chapterBriefing, DEN_STORY_EVENTS, denChapter, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, rankOf } from './denHubLogic';
+import { briefingFor, chapterBriefing, chapterLines, DEN_CHAPTER_LINES, DEN_STORY_EVENTS, denChapter, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_SHOP_LINES, misoShopLines, rankOf } from './denHubLogic';
 
 /**
  * P4-017: the Chapter 3 story flow through the den hub. After M20 the story goes M22, M23, M24, M26, M27, M28, M30
@@ -196,6 +196,44 @@ describe('Chapter 3 den scenes', () => {
   });
 });
 
+describe('Chapter 3 Talk and shop lines (P4-037)', () => {
+  const lines = (ch3File as { dialogues: Record<string, { lines: Array<{ speaker: string; text: string }> }> }).dialogues;
+  it('every Chapter 3 row names a CH3.json line of its speaker, and each one plays after its own job', () => {
+    const rows = DEN_CHAPTER_LINES.filter((l) => l.dialogue.startsWith('CH3_'));
+    expect(rows.map((l) => l.dialogue).sort()).toEqual(Object.keys(lines).filter((k) => /^CH3_den_(tetsu_M|miso_)/.test(k)).sort());
+    for (const l of rows) {
+      const d = lines[l.dialogue];
+      expect(d, l.dialogue).toBeTruthy();
+      expect(d?.lines.every((x) => x.speaker === l.who), l.dialogue).toBe(true);
+      expect(l.dialogue.endsWith(`_${l.after}`), l.dialogue).toBe(true);
+    }
+  });
+  it('Tetsu speaks the latest Chapter 3 job line first, never before its job is done', () => {
+    expect(chapterLines(done(...BEFORE), 'tetsu', 'talk')).toEqual([]);
+    expect(denTalkLines(done(...BEFORE), 'tetsu')[0]).toBe('CH1_den_tetsu_courier');
+    expect(denTalkLines(done(...BEFORE, 'M22'), 'tetsu')[0]).toBe('CH3_den_tetsu_M22');
+    expect(chapterLines(done(...BEFORE, 'M22', 'M23', 'M24'), 'tetsu', 'talk')).toEqual(['CH3_den_tetsu_M24', 'CH3_den_tetsu_M23', 'CH3_den_tetsu_M22']);
+    expect(denTalkLines(done(...BEFORE, ...CH3.slice(0, 6)), 'tetsu')[0]).toBe('CH3_den_tetsu_M28');
+    // M30 done: the den is in Chapter 4; the M30 line plays until M31 is done, the Chapter 3 job lines are over.
+    expect(chapterLines(done(...BEFORE, ...CH3), 'tetsu', 'talk')).toEqual(['CH3_den_tetsu_M30']);
+    expect(chapterLines(done(...BEFORE, ...CH3, 'M31'), 'tetsu', 'talk')).toEqual([]);
+  });
+  it("Obaa Miso's Talk lines after M22, M27 and M30; her shop opens with the inari goods after M24, then the hat line after M27", () => {
+    expect(denTalkLines(done(...BEFORE, 'M22'), 'miso')[0]).toBe('CH3_den_miso_talk_M22');
+    expect(denTalkLines(done(...BEFORE, 'M22', 'M23', 'M24', 'M26', 'M27'), 'miso')[0]).toBe('CH3_den_miso_talk_M27');
+    expect(denTalkLines(done(...BEFORE, ...CH3), 'miso')[0]).toBe('CH3_den_miso_talk_M30');
+    expect(misoShopLines(done(...BEFORE, 'M22', 'M23'))).toEqual([...MISO_SHOP_LINES]);
+    expect(misoShopLines(done(...BEFORE, 'M21', 'M22', 'M23', 'M24', 'M25'))).toEqual(['CH3_den_miso_shop_M24', ...MISO_SHOP_LINES]);
+    expect(misoShopLines(done(...BEFORE, ...CH3.slice(0, 5)))).toEqual(['CH3_den_miso_shop_M27', 'CH3_den_miso_shop_M24', ...MISO_SHOP_LINES]);
+    expect(misoShopLines(done(...BEFORE, ...CH3))).toEqual([...MISO_SHOP_LINES]);
+  });
+  it('no Chapter 3 Talk or shop line before M27 names Shiro', () => {
+    for (const l of DEN_CHAPTER_LINES.filter((r) => r.dialogue.startsWith('CH3_') && CH3.indexOf(r.after ?? '') < CH3.indexOf('M27'))) {
+      for (const x of lines[l.dialogue]?.lines ?? []) expect(/shiro/i.test(x.text), l.dialogue).toBe(false);
+    }
+  });
+});
+
 describe('Made Rat after M30', () => {
   const run = (id: string): RunSummary => ({ missionId: id, timeSec: 400, detections: 0, grade: 'A', cheeseFound: [], optionalDone: [], reward: 40, pickupValue: 5 });
   it('M30 raises the rank to Made Rat; the den corner and Tetsu follow', () => {
@@ -207,8 +245,11 @@ describe('Made Rat after M30', () => {
     s = r.save;
     expect(s.rank).toBe('made_rat');
     expect(rankOf(s)).toEqual({ id: 'made_rat', title: 'Made Rat' });
-    // Tetsu has no Made Rat line yet: he falls back to the Courier one.
-    expect(denTalkLines(s, 'tetsu')).toContain('CH1_den_tetsu_courier');
+    // P4-037: Tetsu's M30 line first (until M31), then his Made Rat line ahead of the Courier one.
+    const tetsu = denTalkLines(s, 'tetsu');
+    expect(tetsu.slice(0, 3)).toEqual(['CH3_den_tetsu_M30', 'CH3_den_tetsu_made_rat', 'CH1_den_tetsu_courier']);
+    // Once M31 is done the M30 line is over and the Made Rat line leads.
+    expect(denTalkLines(done(...BEFORE, ...CH3, 'M31'), 'tetsu')[0]).toBe('CH3_den_tetsu_made_rat');
     // A debug save with M30 done (no applied rewards) shows the rank too.
     expect(rankOf(done(...BEFORE, ...CH3)).id).toBe('made_rat');
   });

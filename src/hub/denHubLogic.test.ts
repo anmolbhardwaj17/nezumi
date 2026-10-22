@@ -12,6 +12,7 @@ import m17File from '../data/dialogue/M17.json';
 import m18File from '../data/dialogue/M18.json';
 import m20File from '../data/dialogue/M20.json';
 import ch1File from '../data/dialogue/CH1.json';
+import ch3File from '../data/dialogue/CH3.json';
 import { getMissionDef } from '../missions/defs';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
 import { briefingFor, continueTarget, finishedMissions, firstGinkoLine, MISO_STOVE_LINE, rankOf, RANKS, tetsuLineCandidates, TWO_SHOT, twoShotPoses, foregroundHits, pairInFrame, screenOf, twoShotCandidates, chooseTwoShot, slackPoints, twoShotParams, twoShotPose, TWO_SHOT_SLACK, menuShots, faceAwayFrom, SHOP_SHOT, WARDROBE_SHOT } from './denHubLogic';
@@ -46,8 +47,11 @@ describe('den hub rules', () => {
   it('Tetsu speaks his rank line, else the line of the rank below', () => {
     expect(tetsuLineCandidates('pup')).toEqual(['CH1_den_tetsu_pup']);
     expect(tetsuLineCandidates('courier')[0]).toBe('CH1_den_tetsu_courier');
-    expect(tetsuLineCandidates('made_rat')).toEqual(['CH1_den_tetsu_made_rat', 'CH1_den_tetsu_courier', 'CH1_den_tetsu_runner', 'CH1_den_tetsu_pup']);
-    const ids = Object.keys((ch1File as { dialogues: Record<string, unknown> }).dialogues);
+    // P4-037: the Made Rat line is written in CH3.json; a Wakagashira hears it until a later chapter writes his own.
+    expect(tetsuLineCandidates('made_rat')).toEqual(['CH3_den_tetsu_made_rat', 'CH1_den_tetsu_courier', 'CH1_den_tetsu_runner', 'CH1_den_tetsu_pup']);
+    expect(tetsuLineCandidates('wakagashira').slice(0, 2)).toEqual(['CH1_den_tetsu_wakagashira', 'CH3_den_tetsu_made_rat']);
+    const ids = [...Object.keys((ch1File as { dialogues: Record<string, unknown> }).dialogues), ...Object.keys((ch3File as { dialogues: Record<string, unknown> }).dialogues)];
+    expect(ids).toContain('CH3_den_tetsu_made_rat');
     // Every rank finds a written line.
     for (const r of RANKS) expect(tetsuLineCandidates(r.id).some((c) => ids.includes(c)), r.id).toBe(true);
     expect(ids).toContain(MISO_STOVE_LINE);

@@ -8,6 +8,8 @@
 // - With M22, M23 and M24 done (and the held back M21 and M25), the next visit plays den_after_M24 (CH3_100), her card
 //   names M26 Steam (shot den_hub_ch3_m26), Obaa Miso's pantry page sells the Chapter 3 goods: inari skin, dashi drop,
 //   ginger sliver and soy drop (shot den_hub_ch3_shop).
+// - P4-037: Tetsu's Talk says his Chapter 3 line after M24 (CH3_310) (shot den_hub_ch3_tetsu); Obaa Miso's shop opens with
+//   her inari goods line (CH3_den_miso_shop_M24) (shot den_hub_ch3_shop_line).
 // - With every Chapter 3 core job done, the den plays den_after_M30 then the outro, the corner says Made Rat (shot
 //   den_hub_ch3_made_rat) and Mission select shows Chapter 3 "7 of 7" without M21, M25, M29.
 // Nothing shown names Shiro before M27 (card titles, card text, subtitles).
@@ -185,13 +187,35 @@ try {
   if (s23) return fail(s23);
   await closeCard();
 
-  // Obaa Miso's shop: the pantry page sells the Chapter 3 goods.
+  // P4-037: Tetsu's Chapter 3 Talk line after M24 (CH3_310, not the Courier rank line).
+  D.respawn('hub_at_tetsu');
+  await S.until('Haru on the ground', () => D.state().player && D.state().player.grounded, 5);
+  await S.until('the Talk to Tetsu prompt', () => prompt().includes('Talk to Tetsu'), 3);
+  const tt = S.clock().t;
+  await S.press('interact');
+  await S.until("Tetsu's Chapter 3 line", () => lineSince(tt, 'CH3_310'), 4);
+  const tTalk = den().talks.filter((t) => t.who === 'tetsu').at(-1);
+  note(`tetsu talk ${JSON.stringify(tTalk)}`);
+  if (!tTalk || tTalk.dialogue !== 'CH3_den_tetsu_M24') return fail(`Tetsu's Talk is not his Chapter 3 M24 line: ${JSON.stringify(tTalk)}`);
+  await S.waitSim(0.8);
+  const tSub = subtitle();
+  note(`tetsu subtitle "${tSub}"`);
+  if (!tSub || !tSub.includes('It tasted of long ago')) return fail(`no subtitle for Tetsu's Chapter 3 line: ${tSub}`);
+  await S.shot('den_hub_ch3_tetsu');
+  await S.until('Tetsu to finish', () => endSince(tt, 'CH3_den_tetsu_M24'), 10);
+  await S.until('the follow camera back', () => den().talkCamera === null, 2);
+
+  // Obaa Miso's shop: her Chapter 3 shop line (P4-037: the inari goods after M24), then the pantry page sells the goods.
   D.respawn('shop_stall');
   await S.until('Haru on the ground', () => D.state().player && D.state().player.grounded, 5);
   await S.until('the Shop prompt', () => prompt().endsWith('Shop'), 3);
   await S.press('interact');
   await S.until('the shop', () => den().shop.page.visible, 3, { paused: true });
   await S.uiIdle('the shop to draw in');
+  await S.until("Obaa Miso's shop line", () => /Inari skin/.test(document.querySelector('.den-shop .brief-quote')?.textContent || ''), 2, { paused: true, wallMs: 5000 });
+  const shopQuote = document.querySelector('.den-shop .brief-quote')?.textContent || '';
+  note(`shop line "${shopQuote}"`);
+  await window.__shot('den_hub_ch3_shop_line');
   for (let i = 0; i < 12 && den().shop.page.focus !== 'pantry'; i++) await S.key('ArrowDown');
   if (den().shop.page.focus !== 'pantry') return fail(`could not focus the Pantry goods row (${den().shop.page.focus})`);
   await S.key('Enter');

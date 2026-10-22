@@ -5,11 +5,12 @@ import { GuardSystem } from '../actors/ai/guards';
 import type { GuardEnv, PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import { CatActor, type CatEnv, type CatPlayerView } from '../actors/cat/cat';
-import { Fuse, PepperPuff, THROW, ThrowPouch, clampThrow, hearsBang, isThrowItem, lobAt, makeLob, sneezePose } from './throwables';
+import { Fuse, PEPPER_SENSES, PepperPuff, THROW, ThrowPouch, clampThrow, hearsBang, isThrowItem, lobAt, makeLob, senseOpen, sneezePose } from './throwables';
 import { defaultSave, migrate, normalizeSave, pouchItem, SaveStore, equippedGadget } from '../meta/save';
 import { equipGadget, throwUses, workshopGadgets } from '../meta/workshop';
 import { isThrowableId } from '../meta/rewards';
 import { loadoutFor } from '../meta/loadout';
+import { applyMissionRewards } from '../meta/progress';
 
 // P4-007 (GAME.md "Chapter 3 systems": Throwables): the throw range clamp, the uses per job, the puff and blind timing, the
 // firecracker's fuse and radius, the pouch slot in the save. Guards and cats are the real actors on a headless bus (no
@@ -185,6 +186,52 @@ describe('pepper and the firecracker on real guards and a cat (headless)', () =>
     expect(after.rate).toBeGreaterThan(0);
   });
 
+  it('P4-039: a peppered guard gains no meter from sight or the close senses for 3 s; hearing still fills it', () => {
+    expect(PEPPER_SENSES).toEqual({ sight: false, close: false, hearing: true });
+    expect(senseOpen('sight', true) || senseOpen('close', true)).toBe(false);
+    expect(senseOpen('hearing', true) && senseOpen('sight', false) && senseOpen('close', false)).toBe(true);
+    // A lit rat walking 0.9 m in front of the cook: he is filling his meter when the pellet bursts.
+    const rat = { pos: [0, 0, 0.9] as Vec3Tuple, light: 0.8 };
+    const L = lab([{ id: 'cook', archetype: 'night_cook', at: 'post', route: [{ anchor: 'post', wait: 9999, look: false, yaw: 0 }] }], { post: { pos: [0, 0, 0], yaw: 0 } }, rat);
+    L.run(0.15);
+    const before = L.info('cook').meter;
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(0.5);
+    expect(L.guards.pepper(new PepperPuff('p', [0.1, 0, 0.1]), THROW.pellet.blind)).toEqual(['cook']);
+    expect(L.info('cook').pepperGain).toEqual({ heard: 0, seen: 0 });
+    // Sight and the close senses: the rat walks in the light, right up to his shoes (0.25 m), and he is tipped off to search
+    // exactly there. Step by step the meter never rises.
+    expect(L.guards.tipOff('cook', [[0, 0, 0.25]])).toBe(true);
+    let last = L.info('cook').meter;
+    let rises = 0;
+    let steps = 0;
+    L.run(2.0, () => {
+      steps++;
+      rat.pos = [0, 0, Math.max(0.25, 0.9 - steps * DT * 0.5)];
+      const m = L.info('cook').meter;
+      if (m > last + 1e-9) rises++;
+      last = m;
+    });
+    expect(rises).toBe(0);
+    expect(L.info('cook').peppered).toBeGreaterThan(0.9);
+    expect(L.info('cook').pepperGain).toEqual({ heard: 0, seen: 0 });
+    // Hearing stays on: a squeak at his feet fills the meter, and it is counted as heard.
+    const m0 = L.info('cook').meter;
+    L.bus.emit('noise:emit', { kind: 'squeak', pos: [...rat.pos], radius: 3, surface: 'tile', source: 'player' });
+    const heard = L.info('cook').pepperGain?.heard ?? 0;
+    expect(heard).toBeGreaterThan(0);
+    expect(L.info('cook').meter).toBeCloseTo(m0 + heard, 3);
+    // The rest of the spell: still nothing from sight, then he sees the rat again.
+    L.run(0.85);
+    expect(L.info('cook').peppered).toBeGreaterThan(0);
+    expect(L.info('cook').pepperGain?.seen).toBe(0);
+    L.run(0.2);
+    const after = L.info('cook');
+    expect(after.peppered).toBe(0);
+    expect(after.pepperGain?.seen).toBe(0);
+    expect(after.rate).toBeGreaterThan(0);
+  });
+
   it('the bang 5 m away sends two guards to look at the spot through any masking, and wakes a sleeper', () => {
     const rat = { pos: [-10, 0, -10] as Vec3Tuple, light: 0.05 };
     const anchors = { a: { pos: [-3, 0, 4] as Vec3Tuple, yaw: Math.PI }, b: { pos: [4, 0, 3] as Vec3Tuple, yaw: Math.PI }, bench: { pos: [0, 0, -5] as Vec3Tuple, yaw: 0 }, far: { pos: [12, 0, 0] as Vec3Tuple, yaw: 0 } };
@@ -275,6 +322,23 @@ describe('the pouch slot in the save (P4-007, save v7)', () => {
     expect(equippedGadget({ owned: ['pepper_pellet'], equipped: 'pepper_pellet' })).toBeNull();
     expect(pouchItem({ owned: ['firecracker'], pouch: 'firecracker' })).toBe('firecracker');
     expect(isThrowableId('pepper_pellet') && isThrowableId('firecracker') && !isThrowableId('thread_line')).toBe(true);
+  });
+
+  it('P4-037: a throwable reward goes in the pouch, never the gadget slot (no normalize needed)', () => {
+    // M23 gives the pepper pellet: with an empty gadget slot it stays empty, the pellet is in the pouch.
+    const a = defaultSave();
+    applyMissionRewards(a, 'M23');
+    expect(a.gadgets).toMatchObject({ equipped: null, pouch: 'pepper_pellet' });
+    expect(a.gadgets.owned).toContain('pepper_pellet');
+    // With the Thread-Line in the slot and the pellet already in the pouch, M29's firecracker is owned, the pouch keeps the pellet.
+    const b = defaultSave();
+    b.gadgets = { owned: ['thread_line', 'pepper_pellet'], equipped: 'thread_line', pouch: 'pepper_pellet', upgrades: {} };
+    applyMissionRewards(b, 'M29');
+    expect(b.gadgets).toEqual({ owned: ['thread_line', 'pepper_pellet', 'firecracker'], equipped: 'thread_line', pouch: 'pepper_pellet', upgrades: {} });
+    // A plain gadget still fills an empty slot (M18's Thread-Line).
+    const c = defaultSave();
+    applyMissionRewards(c, 'M18');
+    expect(c.gadgets).toMatchObject({ equipped: 'thread_line', pouch: null });
   });
 
   it('round trip: the workshop sets the pouch apart from the gadget slot and it survives a reload', () => {
