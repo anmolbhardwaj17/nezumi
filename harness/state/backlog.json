@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T15:02:56.061Z",
+  "updated": "2026-10-22T15:16:30.759Z",
   "phases": [
     {
       "id": "P0",
@@ -10269,15 +10269,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P2-064 handoff: add 'slide' to the autopilot READ_REGION list for the drain channel slide.",
         "P4-004 handoff: lay wet patches 0.5 mm over the floor collider (never split it), steam volumes via hazards with a cycle; keep volumes low over the rat.",
         "P4-015 handoff: place attendant, bathers (HumanSpawn.sleep) and mori_bath; bath-water doze needs a staging with a water plane; snore masking does not reach cats, pups or the HUD noise ring."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 240
+      "order": 240,
+      "started": "2026-10-22T15:16:30.759Z"
     },
     {
       "id": "P4-025",
