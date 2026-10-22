@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T10:53:41.685Z",
+  "updated": "2026-10-22T11:16:27.037Z",
   "phases": [
     {
       "id": "P0",
@@ -10811,6 +10811,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-22T09:01:34.377Z"
+    },
+    {
+      "id": "P4-043",
+      "phase": "P4",
+      "title": "Flake: placeholderMusic.test CPU timing under load",
+      "desc": "src/audio/placeholderMusic.test.ts 'a piece is a small fraction of a slice on CPU' failed once in a full npm test under load (P4-040 run) and passed alone with no code change. Make the check robust to load (median of several runs, generous bound, or measure work not wall time) without losing what it guards.",
+      "accept": [
+        "The test passes 5 runs in a row of npm test while another vitest run loads the CPU; it still fails if the piece render is made 10x slower (show by a temporary local change, reverted); npm test green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-22T11:16:12.699Z",
+      "started": "2026-10-22T11:16:27.036Z"
     }
   ]
 }

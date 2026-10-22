@@ -1235,3 +1235,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-22 14:31 [P4-019] start (attempt 1): Region rooftops part 2: street canyon, laundry maze, billboard catwalk, neon sign, Mori's window
 - 2026-10-22 16:08 [P4-040] start (attempt 1): Shiro: belly-down ambush pose and a pounce tell that reads up close
 - 2026-10-22 16:23 [P4-019] done: East block x 20 to 40: street canyon with Mori lane, laundry maze, billboard catwalk, neon sign on a gnawable stay (2.5 s, sign:tilt about 30 deg, trapped zone), Mori's lit window across 1.2 m from an AC, hq_view, Shiro catNav, back_alley roof ladder now a playable climb (linkAt). Verifier PASS on dd172e85: route C quiet 43.8 s and D loud 40.7 s input-only, reach rule test, lane 13/16 clear, 18 east views lightcheck OK, flash audit, anchors and leak exact, perf 60 fps 196/168 calls; quick OK, 3159 tests.
+- 2026-10-22 16:46 [P4-043] added: Flake: placeholderMusic.test CPU timing under load
+- 2026-10-22 16:46 [P4-043] start (attempt 1): Flake: placeholderMusic.test CPU timing under load
