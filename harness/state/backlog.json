@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T07:42:59.038Z",
+  "updated": "2026-10-22T07:55:45.480Z",
   "phases": [
     {
       "id": "P0",
@@ -9827,7 +9827,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-008 handoff: no-route 'needs' list is noisy (every floor piece needing a jump up); trim it before barks or logs. Use CatSystem.spawnWalker and catNav link graph.",
@@ -9836,7 +9836,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 100,
-      "started": "2026-10-22T06:48:16.205Z"
+      "started": "2026-10-22T06:48:16.205Z",
+      "done": "2026-10-22T07:55:45.407Z",
+      "summary": "Pure ShiroBrain (8 m 120 deg senses, light floor 0.15, hearing x1.5; stalk, ambush, chase, pounce, search, lose), route prediction over MissionDef.ambushSpots with the 1 s-ahead rule, 0.45 s pounce tell and 0.8 s recovery, catch at 0.12 m into the caught flow, hide-spot learning order, lose rule (6 s unseen and no followable route within 4 m), tail flick and bell tick tells, pepper and firecracker reactions, catDistract wired, chase music, HUD eye, region('shiro'). Verifier PASS on 8002484f: 21 brain tests; shiro_ambush 1.7 s ahead and caught, lose_wire 6.05 s, learn searches the tent first, pellet blind 3.02 s, pounce_dodge 3/3 stable; tell and stalk shots read; M05, kitten, throw, caught flow ok; quick ok, 3125 tests.",
+      "commit": "f1f8ce67"
     },
     {
       "id": "P4-010",
@@ -10713,6 +10716,23 @@
       "done": "2026-10-22T06:48:16.043Z",
       "summary": "Peppered = sight and close senses off for 3 s, hearing on (PEPPER_SENSES); GuardInfo.pepperGain {heard, seen}; tip_ch3_06 says they still hear you. Self-check: new unit test (lit rat to 0.25 m with a tip-off, meter never rises, squeak still counts as heard); throw_lab asserts worst rise not covered by hearing 0 (the old 0.178 to 0.229 was hearing 0.1175, seen 0); M02, M11 0 detections; freshreport FRESH (quick OK 42), 3104 tests.",
       "commit": "a826eb46"
+    },
+    {
+      "id": "P4-040",
+      "phase": "P4",
+      "title": "Shiro: belly-down ambush pose and a pounce tell that reads up close",
+      "desc": "Verifier on P4-009: the ambush crouch reads like a low sprint stretch (front leg forward, hind leg back), not belly-down with legs folded, so it looks like the stalk gait. When a pounce starts from about 0.5 m the play camera shows only his head, so the tell's body language is lost; only the HUD eye, bell tick and tail flick remain. Make a flat legs-folded ambush pose, and give the tell a close-range cue (e.g. a brief HUD eye pulse and a head-down ear-flat read) so the dodge stays fair in M23 and M30. Tell shots should come from the live brain, not only staged poses.",
+      "accept": [
+        "Shots from rat height and the play camera at 0.5 m and 2.5 m (live brain frames): ambush pose reads belly-down and differs from stalk; tell readable at both ranges (Read them); shiro_pounce_dodge and shiro_ambush still pass; verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T07:55:45.479Z"
     }
   ]
 }
