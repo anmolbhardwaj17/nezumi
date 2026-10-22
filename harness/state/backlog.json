@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T14:12:50.151Z",
+  "updated": "2026-10-22T15:02:56.061Z",
   "phases": [
     {
       "id": "P0",
@@ -1260,7 +1260,8 @@
         "P4-010 polish: present den at night is saturated red-orange on walls, floor and rat (pre-existing since ee211973), tone pass; flashback den walls and upper frame very dark, chopstick ladder invisible.",
         "P4-011 polish: kitten step board near-black box; kitten curl reads as a loaf (tuck tail, pull haunches); kitten gait long-legged at 0.5 m/s.",
         "P4-038: in CH2_end s6 Gonzo's raised paw sits loose beside his neck chain.",
-        "P4-016 polish: leather vest ends at a hard straight edge on the haunch; eye patch hard to see straight on."
+        "P4-016 polish: leather vest ends at a hard straight edge on the haunch; eye patch hard to see straight on.",
+        "P4-020 polish: crow dive shadow is a thin ring plus cross, a softer filled core would read better; pigeons are only in the ambience, no creature; parapet concrete a little coarse; dark navy tank underside; flat speckled wall behind the AC unit; rt_look_dusk_canyon has no rat in frame."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -10148,7 +10149,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-018: day haze washes distant blocks flat pale grey (day fog not per region); oily concrete on parapets reads coarse; Karasu's ground shadow is a dark blob beside the dish; wind on the sheets.",
@@ -10156,7 +10157,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 200,
-      "started": "2026-10-22T11:44:55.871Z"
+      "started": "2026-10-22T11:44:55.871Z",
+      "done": "2026-10-22T15:02:55.949Z",
+      "summary": "Rooftops day clear and dusk clear look and sound: rooftop reverb (RT60 0.4), ambience entry, bakes and probes per time, times.day/dusk look layers, grades, opt-in skyShade for the light gem, laundry wind mesh, leaf_dry clutter, dusk moths, neon lightMotion, raised dusk lane lamps; TECH spot check column. Verifier PASS on 437c5c1e: gem day open 0.53 to 0.81, shade 0.12 to 0.21, dusk lanes 0.37 to 0.41; 15 shots lightcheck OK; look_proof, grade_all ok; perf 60 fps 175 calls 262k tris 244 MB, High gpuCost 7.37 ms; audio_regions and leak ok; crow shadow contrast 0.409; quick ok, 3174 tests.",
+      "commit": "239702e8"
     },
     {
       "id": "P4-021",
@@ -10180,7 +10184,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-019 handoff: east block look and sound pass: bake, ambience incl neon_buzz, grades, volumes; far block lit windows are flat beige panels."
+        "P4-019 handoff: east block look and sound pass: bake, ambience incl neon_buzz, grades, volumes; far block lit windows are flat beige panels.",
+        "P4-020 handoff: keep the dusk lamps as set; add rain beds (ambience.json has none for rooftops yet). Roof B probe grid starts at y 0.05 so rats on roof B (-1.4) sample probes 1.45 m above them. rt_lane_1 is 0.091, just over the WARN line. No glarecheck run for rooftops yet."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 210
