@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T21:48:58.412Z",
+  "updated": "2026-10-22T21:52:04.060Z",
   "phases": [
     {
       "id": "P0",
@@ -10251,15 +10251,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "P4-022 handoff: bake, grade, ambience, glare still to do; cedars are low-poly cone silhouettes; offering cloth lit too bright by the hall lantern; eaves roof quite dark (needs rim light); priest house shoji panel reads near-black.",
         "attempt 1 failed: Verifier FAIL on 8efd813c: a hard-edged pure-black rectangle (about 340x325 px at 1280) covers the rat and view centre in look_inari_shrine_gate.png (look_proof gate pose feet [4,0.015,5] yaw 1.5708 pitch 0.16, Medium DPR 2 night fog), deterministic in lockstep look proof; at DPR 2 via shoot.mjs it appears on about 25% of runs with varying size; DPR 1 clean; P4-022 tree clean 12/12, so P4-023 caused it. Hiding mist, glare, particles, volumes or AO did not clear it. Bisect the P4-023 additions (lights and shadow casters, light shaft quads, glare readback, moth instances, bake fills, mist banks; drawToggle, lightToggle, hideObject). Everything else met: gems, 9 shots, P4-022 notes, perf 60 fps 109 calls, audio, leak, quick, 3226 tests."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 230,
-      "started": "2026-10-22T18:32:33.476Z"
+      "started": "2026-10-22T21:52:04.060Z"
     },
     {
       "id": "P4-024",
@@ -10950,7 +10950,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-023 verifier: lookproof --perf also hangs at browser open (not only crashes) while another agent's GPU run is active, even with --max-load 500."
+        "P4-023 verifier: lookproof --perf also hangs at browser open (not only crashes) while another agent's GPU run is active, even with --max-load 500.",
+        "P4-046 follow-up: lookproof.mjs exits 0 even when a shot FAILs (too dark or black block); make it exit 1. Also map render files (src/render/**, region index look code) to look_proof in quick.json so a block in a look proof shot is caught before the gate."
       ],
       "created": "2026-10-22T20:41:11.918Z"
     },
@@ -10966,11 +10967,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T21:09:37.509Z",
-      "started": "2026-10-22T21:33:30.736Z"
+      "started": "2026-10-22T21:33:30.736Z",
+      "done": "2026-10-22T21:52:03.954Z",
+      "summary": "lightcheck findBlackBlocks: fails a solid pure-black (under 4/255) area of 2.5%+ of the frame that is enclosed on 3 or 4 sides with straight hard edges and chunky shape; verify lightPass fails it even under darkOk; lookproof prints and stores it. Self-check: lightcheck.test 7 pass (pasted 3% block fails incl DPR 2 and corner; gradient, ramp, noisy and round shadows, letterbox, thin band pass; both P4-023 fixtures fail); corpus of 8638 shots gives exactly 1 block, the P4-023 frame; my run on the saved P4-023 gate shot: FAIL black block 12% of frame; freshreport FRESH (quick OK), 3248 tests.",
+      "commit": "c04f8485"
     }
   ]
 }
