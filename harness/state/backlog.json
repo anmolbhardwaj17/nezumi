@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T16:13:26.695Z",
+  "updated": "2026-10-22T16:28:21.377Z",
   "phases": [
     {
       "id": "P0",
@@ -4122,7 +4122,8 @@
         "GATE P3 polish: M18 hide-in-vent shot, camera right behind the rat, tail runs under the camera as a wide ringed dithered tube (m18_beat3_vent.png).",
         "P2-064 polish: rail slide side frames 3 and 4, the rail runs in front of the rat from that angle; non-close launcher sequences show the rat very small.",
         "P4-019 polish: rt_route_d_2 near top-down framing at the pole base; rt_lane_1..3 steep dim canyon views show the human not the rat.",
-        "P4-040 polish: at 0.5 m the play camera frames Shiro from the side so the pinned ears read better in the rat view; ambush spot Shiro is a low-contrast white blob behind the crates."
+        "P4-040 polish: at 0.5 m the play camera frames Shiro from the side so the pinned ears read better in the rat view; ambush spot Shiro is a low-contrast white blob behind the crates.",
+        "P4-024 polish: follow camera hugs the drain channel walls for about 0.3 s under the east wall (sento_route_b_5); sento_route_a_5 frames a bare wall with the rat at 4%."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -10275,7 +10276,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P2-064 handoff: add 'slide' to the autopilot READ_REGION list for the drain channel slide.",
@@ -10284,7 +10285,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 240,
-      "started": "2026-10-22T15:16:30.759Z"
+      "started": "2026-10-22T15:16:30.759Z",
+      "done": "2026-10-22T16:28:21.231Z",
+      "summary": "sento region: shoe lockers, changing room with lockers 1 to 24 and locker 12 slit squeeze plus delicate mori_page, bath hall wet tiles, bath edge, mural, stools and buckets, boiler room, drain slide channel (storm_drains stub), steam cycle, attendant and bather lanes; 'slide' in autopilot READ_REGION. Verifier PASS on ae5a2178: route A dry 66.3 s loudest 0.98 m, route B wet 22.5 s with slide 3.2 m/s cap, input only; reach and moves tests; locker squeeze in/out and page free in 14 taps; wet probe 55/55 each; 8 views no FAIL; anchors, leak; perf 60 fps 114 calls 335k tris; quick ok, 3218 tests.",
+      "commit": "edface5f"
     },
     {
       "id": "P4-025",
@@ -10307,7 +10311,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-024 handoff: steam reads as small white puffs; locker 12 inside dim (WARN 0.074); bench end panel very dark when backlit; bath rim coping bright; sump dim; entrance glass door a near-black void at night."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 250
     },
@@ -10484,7 +10490,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-004 handoff: M26 reads gnaw:done {torn} for Mori's page optional; wet colliders and steam volumes come from the sento region."
+        "P4-004 handoff: M26 reads gnaw:done {torn} for Mori's page optional; wet colliders and steam volumes come from the sento region.",
+        "P4-024 handoff: M26 can use mori_page's gnaw:done event, the locker_12_inside and hide_locker_12 spots, and region('sentoInfo').page."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 300
