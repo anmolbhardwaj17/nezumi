@@ -11224,7 +11224,15 @@
       "priority": 2,
       "batch": "B25-keyart",
       "created": "2026-10-22T02:25:12.512Z",
-      "promptAt": "2026-10-22T10:39:34.817Z"
+      "promptAt": "2026-10-22T10:39:34.817Z",
+      "review": {
+        "at": "2026-10-22T11:45:39.679Z",
+        "verdict": "ok",
+        "note": "Sepia alley with lantern, drain and a small young rat from behind. Reads as an old photo.",
+        "ingestedAt": "2026-10-22T11:16:47.541Z",
+        "fit": "ok",
+        "fitNote": "Checked on art bench card view: card text sits over the dark lower left, nothing fights it."
+      }
     }
   ]
 }
