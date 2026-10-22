@@ -116,13 +116,25 @@ describe('wardrobe (P2-027)', () => {
     for (const [slot, item, rat] of wear) expect(equip(s, slot, item)?.cosmetics.equipped[slot], item).toBe(rat);
   });
 
+  it('P4-016: every Chapter 3 cosmetic is wearable on its slot', () => {
+    const owned = ['eye_patch', 'leather_vest', 'haori_mini'];
+    const s = { ...defaultSave(), cosmetics: { owned, equipped: {} } };
+    const slots = wardrobeSlots(s);
+    expect(slots.flatMap((x) => x.notReady)).toEqual([]);
+    const opts = (slot: string): Array<string | null> => slots.find((x) => x.slot === slot)!.options.map((o) => o.item);
+    expect(opts('eyes')).toEqual([null, 'eye_patch']);
+    expect(opts('body')).toEqual([null, 'leather_vest', 'haori_mini']);
+    const wear: Array<[WardrobeSlot, string, string]> = [['eyes', 'eye_patch', 'eyePatch'], ['body', 'leather_vest', 'leatherVest'], ['body', 'haori_mini', 'haoriMini']];
+    for (const [slot, item, rat] of wear) expect(equip(s, slot, item)?.cosmetics.equipped[slot], item).toBe(rat);
+  });
+
   it('refuses items that are not owned, not for that slot, or have no model yet', () => {
     const s = buy(savedThrough(6, 45), 'sunglasses')!.save;
     expect(equip(s, 'mouth', 'toothpick')).toBeNull();
     expect(equip(s, 'mouth', 'sunglasses')).toBeNull();
-    // P3-019: the Chapter 2 cosmetics have models now; the eye patch (Chapter 3) does not yet.
-    const patch = { ...s, cosmetics: { owned: ['eye_patch'], equipped: {} } };
-    expect(equip(patch, 'eyes', 'eye_patch')).toBeNull();
-    expect(wardrobeSlots(patch).find((x) => x.slot === 'eyes')).toMatchObject({ notReady: ['eye_patch'] });
+    // P4-016: the Chapter 3 cosmetics have models now; the gold aviators (Chapter 5) do not yet.
+    const avi = { ...s, cosmetics: { owned: ['aviators_gold'], equipped: {} } };
+    expect(equip(avi, 'eyes', 'aviators_gold')).toBeNull();
+    expect(wardrobeSlots(avi).find((x) => x.slot === 'eyes')).toMatchObject({ notReady: ['aviators_gold'] });
   });
 });

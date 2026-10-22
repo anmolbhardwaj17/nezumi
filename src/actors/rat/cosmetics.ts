@@ -6,6 +6,7 @@ import { resolveRatParams, type RatParams, type RatVariantId } from './params';
 import { ratBodyField, TORSO_SOCKETS } from './ratShape';
 import { buildRatSkeleton } from './skeleton';
 import { makeBandanaTied, makeCigarette, makeFedora, makeHachimaki, makeKnitScarf } from './cosmeticsCh2';
+import { makeEyePatch, makeHaoriMini, makeLeatherVest } from './cosmeticsCh3';
 import { makeSunglasses } from './sunglasses';
 
 /** Sunglasses for the `eyes` socket live in sunglasses.ts (P2-154, round gold wire frame after the key art). */
@@ -553,6 +554,10 @@ export const COSMETIC_MAKERS = {
   bandanaRed: () => makeBandanaTied(),
   hachimaki: makeHachimaki,
   fedora: makeFedora,
+  /** P4-016, Chapter 3 shop cosmetics (cosmeticsCh3.ts, cut for Haru). */
+  eyePatch: makeEyePatch,
+  leatherVest: makeLeatherVest,
+  haoriMini: makeHaoriMini,
 } as const;
 export type CosmeticId = keyof typeof COSMETIC_MAKERS;
 

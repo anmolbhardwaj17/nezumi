@@ -178,6 +178,25 @@ describe('SaveStore', () => {
     expect(s.discarded).toBe(true);
   });
 
+  it('P4-016: the Chapter 3 cosmetics survive a write and a load (owned items.json ids, worn rat ids)', () => {
+    const mem = new MemStorage();
+    const a = new SaveStore(mem);
+    a.load();
+    a.update((s) => {
+      s.cosmetics.owned = ['eye_patch', 'leather_vest', 'haori_mini'];
+      s.cosmetics.equipped = { eyes: 'eyePatch', body: 'leatherVest' };
+    });
+    const b = new SaveStore(mem).load();
+    expect(b.cosmetics.owned).toEqual(['eye_patch', 'leather_vest', 'haori_mini']);
+    expect(b.cosmetics.equipped).toEqual({ eyes: 'eyePatch', body: 'leatherVest' });
+    const c = new SaveStore(mem);
+    c.load();
+    c.update((s) => {
+      s.cosmetics.equipped.body = 'haoriMini';
+    });
+    expect(new SaveStore(mem).load().cosmetics.equipped).toEqual({ eyes: 'eyePatch', body: 'haoriMini' });
+  });
+
   it('P3-019: the Chapter 2 cosmetics survive a write and a load (owned items.json ids, worn rat ids)', () => {
     const mem = new MemStorage();
     const a = new SaveStore(mem);

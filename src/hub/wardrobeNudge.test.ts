@@ -8,15 +8,15 @@ describe('wardrobe nudge (P2-153)', () => {
   it('lists owned wearables not seen in the wardrobe, never items without a model', () => {
     expect(untriedWearables(save([]))).toEqual([]);
     expect(untriedWearables(save(['sunglasses']))).toEqual(['sunglasses']);
-    // The eye patch (Chapter 3) has no model yet ("Not ready yet"): no reason to visit the wardrobe for it.
-    expect(untriedWearables(save(['eye_patch']))).toEqual([]);
+    // The gold aviators (Chapter 5) have no model yet ("Not ready yet"): no reason to visit the wardrobe for them.
+    expect(untriedWearables(save(['aviators_gold']))).toEqual([]);
     expect(untriedWearables(save(['sunglasses', 'toothpick'], [wardrobeSeenKey('sunglasses')]))).toEqual(['toothpick']);
     // An old save may list the rat id `chain` for the gold chain.
     expect(untriedWearables(save(['chain']))).toEqual(['gold_chain']);
   });
 
   it('marks everything owned as seen once the wardrobe opens', () => {
-    const s = save(['sunglasses', 'toothpick', 'eye_patch'], ['den_miso_runner']);
+    const s = save(['sunglasses', 'toothpick', 'aviators_gold'], ['den_miso_runner']);
     expect(markWardrobeSeen(s)).toEqual(['wardrobe:sunglasses', 'wardrobe:toothpick']);
     expect(untriedWearables(s)).toEqual([]);
     expect(markWardrobeSeen(s)).toEqual([]);

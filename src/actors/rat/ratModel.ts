@@ -27,6 +27,13 @@ export const SOCKET_NAMES: readonly SocketName[] = ['eyes', 'neck', 'mouth', 'he
 export interface Cosmetic {
   object: THREE.Object3D;
   dispose(): void;
+  /**
+   * P4-016: cloth that bends with the body. Its meshes are built in the socket frame like any other piece; `setCosmetic`
+   * moves them into the body frame and binds them to the rat's skeleton as SkinnedMeshes, each vertex with the skin
+   * weights of the fur under it (or under its `skinAt` attribute point, socket frame, e.g. a sleeve hanging from its
+   * seam). Rigid pieces (the default) ride their socket's bone and sink into the fur where the body bends.
+   */
+  skin?: boolean;
 }
 
 /** Bone names come from the generated skeleton (`skeleton.ts`); see its header for the list. */
@@ -130,6 +137,8 @@ export class RatModel {
   whiskers!: THREE.LineSegments;
   readonly bones: Record<BoneName, THREE.Bone> = {};
   readonly sockets = {} as Record<SocketName, THREE.Object3D>;
+  /** Each socket's rest position in the body mesh's frame (P4-016: where skinned cloth is moved from its socket frame). */
+  private readonly socketRest = {} as Record<SocketName, V>;
   readonly tail: VerletChain;
   /** The generated anatomy rig this rat was built from. */
   readonly skeletonDef: RatSkeletonDef;
@@ -664,6 +673,7 @@ export class RatModel {
 
   private buildSockets(): void {
     const at = (name: SocketName, bone: BoneName, world: V): void => {
+      this.socketRest[name] = [...world];
       const n = new THREE.Object3D();
       n.name = `socket:${name}`;
       const b = this.rest[bone] as V;
@@ -978,9 +988,131 @@ export class RatModel {
       if (slot === 'neck') cosmetic.object.scale.set(this.params.build * this.params.neck, this.params.build * this.params.neck, 1);
       // The bandage ring sits snug on the tapered tail tube (a hair wider than the tail where it is put).
       if (slot === 'tail') cosmetic.object.scale.set(1.06, 1.06, 1);
-      this.sockets[slot].add(cosmetic.object);
+      if (cosmetic.skin) this.skinCosmetic(slot, cosmetic);
+      else this.sockets[slot].add(cosmetic.object);
       this.cosmetics.set(slot, cosmetic);
     }
+  }
+
+  /**
+   * P4-016: binds a `skin` cosmetic to the rat's skeleton. Each mesh's vertices go from the socket frame (scaled like a
+   * rigid piece) into the body mesh's rest frame; each takes the inverse distance blend of the skin weights of the fur
+   * vertices within 3 mm of its nearest one (top four bones), so cloth keeps its height over the fur in every pose. The
+   * meshes become SkinnedMeshes in the cosmetic's group, which sits on the rig beside the body mesh with the same bind.
+   */
+  private skinCosmetic(slot: SocketName, cosmetic: Cosmetic): void {
+    const at = this.socketRest[slot];
+    const k = cosmetic.object.scale.clone();
+    cosmetic.object.scale.set(1, 1, 1);
+    const swaps: Array<[THREE.Mesh, THREE.SkinnedMesh]> = [];
+    cosmetic.object.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || (o as THREE.SkinnedMesh).isSkinnedMesh) return;
+      const g = mesh.geometry;
+      const pos = g.getAttribute('position');
+      const anchor = g.getAttribute('skinAt') ?? pos;
+      const toBody = (x: number, y: number, z: number): V => [at[0] + x * k.x, at[1] + y * k.y, at[2] + z * k.z];
+      const si = new Uint16Array(pos.count * 4);
+      const sw = new Float32Array(pos.count * 4);
+      for (let i = 0; i < pos.count; i++) {
+        const w = this.furWeightsAt(toBody(anchor.getX(i), anchor.getY(i), anchor.getZ(i)));
+        for (let c = 0; c < 4; c++) {
+          si[i * 4 + c] = w[c]?.[0] ?? 0;
+          sw[i * 4 + c] = w[c]?.[1] ?? 0;
+        }
+        const q = toBody(pos.getX(i), pos.getY(i), pos.getZ(i));
+        pos.setXYZ(i, q[0], q[1], q[2]);
+      }
+      pos.needsUpdate = true;
+      if (g.getAttribute('skinAt')) g.deleteAttribute('skinAt');
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+      g.computeVertexNormals();
+      const sk = new THREE.SkinnedMesh(g, mesh.material);
+      sk.name = mesh.name;
+      sk.castShadow = mesh.castShadow;
+      sk.receiveShadow = mesh.receiveShadow;
+      sk.frustumCulled = false;
+      // P2-169: a sphere given up front, or three skins every vertex on the CPU the first time it sorts the mesh.
+      sk.boundingSphere = (this.mesh.boundingSphere ?? new THREE.Sphere()).clone();
+      sk.bind(this.mesh.skeleton, this.mesh.bindMatrix);
+      swaps.push([mesh, sk]);
+    });
+    for (const [mesh, sk] of swaps) {
+      sk.position.copy(mesh.position);
+      sk.quaternion.copy(mesh.quaternion);
+      sk.scale.copy(mesh.scale);
+      mesh.parent?.add(sk);
+      mesh.removeFromParent();
+    }
+    cosmetic.object.position.set(0, 0, 0);
+    cosmetic.object.quaternion.identity();
+    this.rig.add(cosmetic.object);
+  }
+
+  /** Fur vertices (rest, body frame) in 3 mm cells, built the first time cloth is skinned. */
+  private furGrid: Map<string, number[]> | null = null;
+
+  /** Skin weights at a body frame point: the fur vertices within 3 mm of the nearest one, blended by inverse distance. */
+  private furWeightsAt(p: V): Array<[number, number]> {
+    const g = this.mesh.geometry;
+    const pos = g.getAttribute('position');
+    const C = 0.003;
+    const key = (x: number, y: number, z: number): string => `${Math.floor(x / C)},${Math.floor(y / C)},${Math.floor(z / C)}`;
+    if (!this.furGrid) {
+      this.furGrid = new Map();
+      const eye = g.getAttribute('ratEye');
+      const tail = g.getAttribute('ratTail');
+      const si = g.getAttribute('skinIndex');
+      const sw = g.getAttribute('skinWeight');
+      const bones = this.mesh.skeleton.bones;
+      const ears = new Set([bones.indexOf(this.bone('earL')), bones.indexOf(this.bone('earR'))]);
+      for (let i = 0; i < pos.count; i++) {
+        // Eye balls are not fur, the tail tube swings on its own (verlet), and cloth never hangs off an ear.
+        if (eye.getW(i) !== 0 || tail.getX(i) >= 0) continue;
+        let ear = 0;
+        for (let c = 0; c < 4; c++) if (ears.has(si.getComponent(i, c))) ear += sw.getComponent(i, c);
+        if (ear > 0.05) continue;
+        const kk = key(pos.getX(i), pos.getY(i), pos.getZ(i));
+        let cell = this.furGrid.get(kk);
+        if (!cell) this.furGrid.set(kk, (cell = []));
+        cell.push(i);
+      }
+    }
+    const cx = Math.floor(p[0] / C);
+    const cy = Math.floor(p[1] / C);
+    const cz = Math.floor(p[2] / C);
+    const near: Array<[number, number]> = [];
+    let best = Infinity;
+    for (let r = 1; r <= 8 && (near.length === 0 || r <= 2); r++) {
+      near.length = 0;
+      best = Infinity;
+      for (let x = cx - r; x <= cx + r; x++) {
+        for (let y = cy - r; y <= cy + r; y++) {
+          for (let z = cz - r; z <= cz + r; z++) {
+            for (const i of this.furGrid.get(`${x},${y},${z}`) ?? []) {
+              const d = Math.hypot(pos.getX(i) - p[0], pos.getY(i) - p[1], pos.getZ(i) - p[2]);
+              near.push([i, d]);
+              if (d < best) best = d;
+            }
+          }
+        }
+      }
+    }
+    const si = g.getAttribute('skinIndex');
+    const sw = g.getAttribute('skinWeight');
+    const acc = new Map<number, number>();
+    for (const [i, d] of near) {
+      if (d > best + 0.003) continue;
+      const w = 1 / (d - best + 0.0005);
+      for (let c = 0; c < 4; c++) {
+        const wt = sw.getComponent(i, c);
+        if (wt > 0) acc.set(si.getComponent(i, c), (acc.get(si.getComponent(i, c)) ?? 0) + wt * w);
+      }
+    }
+    const top = [...acc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const sum = top.reduce((s0, e) => s0 + e[1], 0) || 1;
+    return top.map(([b, w]) => [b, w / sum]);
   }
 
   cosmeticIn(slot: SocketName): Cosmetic | undefined {

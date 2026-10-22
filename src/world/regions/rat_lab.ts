@@ -15,18 +15,21 @@ import { SurfaceKit, tileOf, tiledBox } from '../prefabs/geom';
  * A lineup mode shows the clan and the Dobu-kai side by side. Driven by `debug.region(cmd, args)`.
  */
 
-export type LabView = 'front' | 'side' | 'three_quarter' | 'rear_three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'face_close' | 'face_three_quarter' | 'face_front' | 'tail' | 'ear_side' | 'ear_front' | 'ear_rear' | 'ear_top';
+export type LabView = 'front' | 'side' | 'three_quarter' | 'three_quarter_right' | 'head_right' | 'rear_three_quarter' | 'rear' | 'top' | 'top_wide' | 'head' | 'face' | 'face_close' | 'face_three_quarter' | 'face_front' | 'tail' | 'ear_side' | 'ear_front' | 'ear_rear' | 'ear_top';
 
 const VIEWS: Record<LabView, { offset: [number, number, number]; look: [number, number, number]; fov?: number }> = {
   front: { offset: [0, 0.075, 0.5], look: [0, 0.05, 0] },
   side: { offset: [0.52, 0.07, 0], look: [0, 0.05, 0] },
   three_quarter: { offset: [0.34, 0.14, 0.36], look: [0, 0.045, 0] },
+  /** P4-016: the same from the rat's right (a cosmetic worn on that side, the eye patch). */
+  three_quarter_right: { offset: [-0.34, 0.14, 0.36], look: [0, 0.045, 0] },
   /** From behind and to the side: clips with a prop in front of the rat (a ledge) use it for their three quarter view. */
   rear_three_quarter: { offset: [0.36, 0.12, -0.34], look: [0, 0.045, 0] },
   rear: { offset: [0.0, 0.1, -0.5], look: [0, 0.05, 0] },
   top: { offset: [0.0, 0.62, -0.05], look: [0, 0.03, -0.02] },
   top_wide: { offset: [0.0, 0.85, -0.12], look: [0, 0.03, -0.12] },
   head: { offset: [0.14, 0.085, 0.22], look: [0, 0.058, 0.07] },
+  head_right: { offset: [-0.14, 0.085, 0.22], look: [0, 0.058, 0.07] },
   face: { offset: [0.0, 0.075, 0.3], look: [0, 0.052, 0.08] },
   /** Face rig close-ups (P2-073): the face from a little to the rat's left (both eyes, the near one big), and three quarter. */
   face_close: { offset: [0.066, 0.085, 0.255], look: [0, 0.055, 0.112], fov: 22 },

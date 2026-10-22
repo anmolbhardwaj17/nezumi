@@ -54,6 +54,10 @@ export const WEARABLE: Readonly<Record<string, CosmeticId>> = {
   bandana_red: 'bandanaRed',
   hachimaki: 'hachimaki',
   fedora: 'fedora',
+  // P4-016: Chapter 3.
+  eye_patch: 'eyePatch',
+  leather_vest: 'leatherVest',
+  haori_mini: 'haoriMini',
 };
 
 /** Item ids are snake_case; names in items.json may carry a note in brackets ("Soy sauce drop (in a fish-shaped ...)"). */

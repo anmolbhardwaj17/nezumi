@@ -15,7 +15,7 @@ import { buildRatSkeleton, RAT_LIFT } from './skeleton';
  * 1 mm of an ear).
  */
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
 /**
  * Haru's socket points in the model (lifted) frame: `RatModel.landmarks.headTop`, `.mouth` and the neck socket on the
@@ -39,17 +39,17 @@ export function haruBody(): Sdf {
 // ---------------------------------------------------------------------------------------------------------------
 // Small vector and field helpers (plain arithmetic: these run a few thousand times per piece, once per session).
 
-const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const norm = (a: V3): V3 => {
+export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const norm = (a: V3): V3 => {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
-const fAt = (f: Sdf, p: V3): number => f(p[0], p[1], p[2]);
+export const fAt = (f: Sdf, p: V3): number => f(p[0], p[1], p[2]);
 
-function gradAt(f: Sdf, p: V3): V3 {
+export function gradAt(f: Sdf, p: V3): V3 {
   const h = 2e-4;
   return [
     (f(p[0] + h, p[1], p[2]) - f(p[0] - h, p[1], p[2])) / (2 * h),
@@ -57,10 +57,10 @@ function gradAt(f: Sdf, p: V3): V3 {
     (f(p[0], p[1], p[2] + h) - f(p[0], p[1], p[2] - h)) / (2 * h),
   ];
 }
-const normalAt = (f: Sdf, p: V3): V3 => norm(gradAt(f, p));
+export const normalAt = (f: Sdf, p: V3): V3 => norm(gradAt(f, p));
 
 /** Newton steps onto the zero surface. */
-function toSurface(f: Sdf, p: V3, steps = 8): V3 {
+export function toSurface(f: Sdf, p: V3, steps = 8): V3 {
   let q = p;
   for (let i = 0; i < steps; i++) {
     const g = gradAt(f, q);
@@ -73,14 +73,14 @@ function toSurface(f: Sdf, p: V3, steps = 8): V3 {
 }
 
 /** Moves `p` out along `n` until it is at least `min` off the fur (a safety after projecting onto a concave seam). */
-function clearOut(f: Sdf, p: V3, n: V3, min: number): V3 {
+export function clearOut(f: Sdf, p: V3, n: V3, min: number): V3 {
   let q = p;
   for (let i = 0; i < 60 && fAt(f, q) < min; i++) q = add(q, n, 0.00005);
   return q;
 }
 
 /** Distance from `o` (inside the fur) along `dir` to where the ray first leaves the fur. */
-function rayOut(f: Sdf, o: V3, dir: V3, max = 0.07): number {
+export function rayOut(f: Sdf, o: V3, dir: V3, max = 0.07): number {
   let lo = 0;
   let hi = max;
   for (let s = 0.0005; s <= max; s += 0.0005) {
@@ -98,12 +98,12 @@ function rayOut(f: Sdf, o: V3, dir: V3, max = 0.07): number {
   return lo;
 }
 
-const smooth01 = (e0: number, e1: number, x: number): number => {
+export const smooth01 = (e0: number, e1: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
 /** Piecewise linear lookup in a sorted [x, y] table. */
-function lerpTable(t: ReadonlyArray<readonly [number, number]>, x: number): number {
+export function lerpTable(t: ReadonlyArray<readonly [number, number]>, x: number): number {
   if (x <= t[0]![0]) return t[0]![1];
   for (let i = 1; i < t.length; i++) {
     const [x1, y1] = t[i]!;
@@ -113,23 +113,23 @@ function lerpTable(t: ReadonlyArray<readonly [number, number]>, x: number): numb
   return t[t.length - 1]![1];
 }
 /** A stable 0..1 hash of two numbers (vertex colour speckle; never Math.random). */
-const hash2 = (a: number, b: number): number => {
+export const hash2 = (a: number, b: number): number => {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
 
-type Rgb = [number, number, number];
-const rgb = (hex: number): Rgb => {
+export type Rgb = [number, number, number];
+export const rgb = (hex: number): Rgb => {
   const c = new THREE.Color(hex);
   return [c.r, c.g, c.b];
 };
-const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+export const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 /**
  * A grid sheet (rows x cols vertices) from a vertex function; `wrap` closes the columns into a loop (no seam). A vertex
  * marked `cut` lies in a hole: a triangle whose three corners are all cut is left out.
  */
-function sheet(rows: number, cols: number, vert: (i: number, j: number) => { p: V3; c: Rgb; cut?: boolean }, wrap = false): THREE.BufferGeometry {
+export function sheet(rows: number, cols: number, vert: (i: number, j: number) => { p: V3; c: Rgb; cut?: boolean }, wrap = false): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
@@ -165,7 +165,7 @@ function sheet(rows: number, cols: number, vert: (i: number, j: number) => { p: 
 }
 
 /** A primitive geometry with one colour per vertex (from `paint`), its uv dropped so it merges with the sheets. */
-function painted(g: THREE.BufferGeometry, paint: (p: V3, n: V3) => Rgb): THREE.BufferGeometry {
+export function painted(g: THREE.BufferGeometry, paint: (p: V3, n: V3) => Rgb): THREE.BufferGeometry {
   const ng = g;
   ng.deleteAttribute('uv');
   if (!ng.getAttribute('normal')) ng.computeVertexNormals();
@@ -185,7 +185,7 @@ function painted(g: THREE.BufferGeometry, paint: (p: V3, n: V3) => Rgb): THREE.B
  * Merges pieces (model frame) into one geometry in the socket frame (`at` is the socket's model position). With `drape`
  * (cloth lying on the fur) every triangle is wound to face away from the fur, so the normals point out of the cloth.
  */
-function finish(pieces: THREE.BufferGeometry[], at: V3, drape: Sdf | null = null): THREE.BufferGeometry {
+export function finish(pieces: THREE.BufferGeometry[], at: V3, drape: Sdf | null = null): THREE.BufferGeometry {
   for (const p of pieces) {
     if (p.getAttribute('normal')) p.deleteAttribute('normal');
     if (!p.index) {
@@ -226,7 +226,7 @@ function orientAway(g: THREE.BufferGeometry, f: Sdf): void {
 
 const built = new Map<string, THREE.BufferGeometry>();
 /** Builds a piece's geometry once per session; each wearer gets a clone (its own dispose). */
-function once(key: string, build: () => THREE.BufferGeometry): THREE.BufferGeometry {
+export function once(key: string, build: () => THREE.BufferGeometry): THREE.BufferGeometry {
   let g = built.get(key);
   if (!g) {
     g = build();
@@ -235,7 +235,7 @@ function once(key: string, build: () => THREE.BufferGeometry): THREE.BufferGeome
   return g.clone();
 }
 
-function wear(name: string, geo: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial): Cosmetic {
+export function wear(name: string, geo: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial): Cosmetic {
   const g = new THREE.Group();
   g.name = `cosmetic:${name}`;
   const m = new THREE.Mesh(geo, mat);
@@ -251,7 +251,7 @@ function wear(name: string, geo: THREE.BufferGeometry, mat: THREE.MeshStandardMa
 // surface, and the strip is laid across it at a constant width along the surface.
 
 /** The skull's inside point the band rays start from (model frame). */
-const SKULL_C: V3 = [0, 0.0555, 0.084];
+export const SKULL_C: V3 = [0, 0.0555, 0.084];
 
 interface BandLine {
   /** Centre line on the fur, its outward normal, the across direction (toward the crown), and the arc length (m). */
