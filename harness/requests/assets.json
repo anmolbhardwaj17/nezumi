@@ -11259,7 +11259,15 @@
       ],
       "priority": 2,
       "batch": "B10 backdrops",
-      "created": "2026-10-22T11:59:50.888Z"
+      "created": "2026-10-22T11:59:50.888Z",
+      "review": {
+        "at": "2026-10-22T15:17:29.107Z",
+        "verdict": "ok",
+        "note": "Great dusk skyline. Lower third is harbour water, which the rooftops hide.",
+        "ingestedAt": "2026-10-22T14:53:22.147Z",
+        "fit": "ok",
+        "fitNote": "Seen in rooftops dusk shot: sunset sky sits well behind the roofs, no UI clash."
+      }
     }
   ]
 }
