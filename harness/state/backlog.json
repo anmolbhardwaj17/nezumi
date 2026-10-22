@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T04:08:09.981Z",
+  "updated": "2026-10-22T04:25:19.210Z",
   "phases": [
     {
       "id": "P0",
@@ -1257,7 +1257,8 @@
         "P4-005 polish: balance tail swings up and out in close three-quarter lean frames (reads raised); gust warning has few faint dust streaks, mostly read from laundry tilt.",
         "P4-014/015 polish: lab fill hotspot on priest hakama and bather towel close up (check in real shrine and sento); Mori towel has a small skin poke at the right hip; give Mori glasses in hand; priest hat a bit oversized.",
         "P4-013 polish: crowd_shriek shot dim and the walker's head cropped; crowd_perf measured 7 walkers not 8, hold 8; walker contact shadows subtle.",
-        "P4-010 polish: present den at night is saturated red-orange on walls, floor and rat (pre-existing since ee211973), tone pass; flashback den walls and upper frame very dark, chopstick ladder invisible."
+        "P4-010 polish: present den at night is saturated red-orange on walls, floor and rat (pre-existing since ee211973), tone pass; flashback den walls and upper frame very dark, chopstick ladder invisible.",
+        "P4-011 polish: kitten step board near-black box; kitten curl reads as a loaf (tuck tail, pull haunches); kitten gait long-legged at 0.5 m/s."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -9869,14 +9870,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-008 handoff: kitten locomotion untested; run cat_seq at scale 0.42 (kit_shiro look exists, 25k tris, 3 draws)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 120,
-      "started": "2026-10-22T02:44:41.930Z"
+      "started": "2026-10-22T02:44:41.930Z",
+      "done": "2026-10-22T04:25:19.101Z",
+      "summary": "kit_shiro follower on the escort Trail (0.35 to 0.8 m gap, 1.1 m/s, 0.15 m hops only), bell noise each 0.12 m, sits after 1 s, mews past 3 m, hides with Tetsu within 1 m, bolts to its basket when a human sees it (guard curios and look chore), curl sleep pose; staged in ramen_kitchen past. Verifier PASS on c7f87f5e: kitten tests cover gap, bell, sit, mew, hide, bolt; kitten_follow 8.69 m lead with turn and hop, sit, hide at 0.60 m, cook investigates and kitten bolts to basket, sleep curl; 6 shots read; M07, pup_group, M02, M11, M16 and escort, lure, cat, sleeper labs ok; quick ok, 3058 tests.",
+      "commit": "a02e3480"
     },
     {
       "id": "P4-012",
