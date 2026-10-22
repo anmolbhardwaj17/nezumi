@@ -10693,7 +10693,15 @@
       ],
       "priority": 1,
       "batch": "B31 icons: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.373Z"
+      "created": "2026-10-21T16:12:03.373Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.290Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:13:14.535Z",
+        "fit": "pending",
+        "fitNote": "check at real HUD size when the HUD uses it"
+      }
     },
     {
       "id": "icon_swim_stamina",
@@ -10720,7 +10728,15 @@
       ],
       "priority": 2,
       "batch": "B31 icons: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.422Z"
+      "created": "2026-10-21T16:12:03.422Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.360Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:13:26.138Z",
+        "fit": "pending",
+        "fitNote": "check at real HUD size when the HUD uses it"
+      }
     },
     {
       "id": "icon_flood_timer",
@@ -10747,7 +10763,15 @@
       ],
       "priority": 2,
       "batch": "B31 icons: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.465Z"
+      "created": "2026-10-21T16:12:03.465Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.413Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:13:19.324Z",
+        "fit": "pending",
+        "fitNote": "check at real HUD size when the HUD uses it"
+      }
     },
     {
       "id": "tex_neon_sign_face",
@@ -10775,7 +10799,15 @@
       ],
       "priority": 1,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.507Z"
+      "created": "2026-10-21T16:12:03.507Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.580Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:08:01.940Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_steel_sign_frame",
@@ -10803,7 +10835,15 @@
       ],
       "priority": 1,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.550Z"
+      "created": "2026-10-21T16:12:03.550Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.629Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:08:32.953Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_catwalk_grating_billboard",
@@ -10830,7 +10870,15 @@
       ],
       "priority": 2,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.593Z"
+      "created": "2026-10-21T16:12:03.593Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.237Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:08:41.732Z",
+        "fit": "ok",
+        "fitNote": "art bench night shot: grating reads well, no visible grid"
+      }
     },
     {
       "id": "tex_sento_fuji_mural",
@@ -10857,7 +10905,15 @@
       ],
       "priority": 1,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.638Z"
+      "created": "2026-10-21T16:12:03.638Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.473Z",
+        "verdict": "ok",
+        "note": "Reads as waves more than Fuji, fine as a tiling mural",
+        "ingestedAt": "2026-10-21T17:08:25.229Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_notebook_page_mori",
@@ -10884,7 +10940,15 @@
       ],
       "priority": 1,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.685Z"
+      "created": "2026-10-21T16:12:03.685Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.687Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:08:14.833Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_fox_bib_cloth",
@@ -10911,7 +10975,15 @@
       ],
       "priority": 2,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.732Z"
+      "created": "2026-10-21T16:12:03.732Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.749Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:08:49.642Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_shimenawa_rope",
@@ -10938,7 +11010,15 @@
       ],
       "priority": 2,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.776Z"
+      "created": "2026-10-21T16:12:03.776Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.817Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:09:10.925Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_locker_number_plate",
@@ -10965,7 +11045,15 @@
       ],
       "priority": 2,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.824Z"
+      "created": "2026-10-21T16:12:03.824Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.527Z",
+        "verdict": "ok",
+        "note": "Looks like brown woven plates, no clear plate shapes, fine at 0.5 m",
+        "ingestedAt": "2026-10-21T17:09:01.808Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "tex_wall_poster_sepia",
@@ -10993,7 +11081,15 @@
       ],
       "priority": 2,
       "batch": "B29 textures: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.867Z"
+      "created": "2026-10-21T16:12:03.867Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.883Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:09:18.814Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_wet_tile_sheen",
@@ -11020,7 +11116,15 @@
       ],
       "priority": 1,
       "batch": "B30 decals: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.913Z"
+      "created": "2026-10-21T16:12:03.913Z",
+      "review": {
+        "at": "2026-10-22T10:40:54.943Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:10:31.682Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_crow_feathers",
@@ -11048,7 +11152,15 @@
       ],
       "priority": 2,
       "batch": "B30 decals: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:03.969Z"
+      "created": "2026-10-21T16:12:03.969Z",
+      "review": {
+        "at": "2026-10-22T10:40:55.029Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:10:57.744Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_van_soot",
@@ -11076,7 +11188,15 @@
       ],
       "priority": 2,
       "batch": "B30 decals: Chapter 3 core gaps",
-      "created": "2026-10-21T16:12:04.021Z"
+      "created": "2026-10-21T16:12:04.021Z",
+      "review": {
+        "at": "2026-10-22T10:40:55.089Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-21T17:11:05.257Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "keyart_flashback",
