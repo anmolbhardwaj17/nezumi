@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T04:37:58.200Z",
+  "updated": "2026-10-22T04:39:29.188Z",
   "phases": [
     {
       "id": "P0",
@@ -10622,11 +10622,31 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-22T04:37:58.109Z",
-      "started": "2026-10-22T04:37:58.152Z"
+      "started": "2026-10-22T04:37:58.152Z",
+      "done": "2026-10-22T04:39:29.165Z",
+      "summary": "13 one-line den dialogues in CH3.json (Tetsu talk after each core mission, Miso talk and shop incl. the inari shop after M24, Tetsu Made Rat line), 13 voice ids vo_CH3_300..360. Checked: CH3.json parses, no em dashes, no Shiro before M27, dialogue/narrative/hub vitest 149 pass. Wiring into denHubLogic moved to P4-037.",
+      "commit": "9b47ffc4"
+    },
+    {
+      "id": "P4-037",
+      "phase": "P4",
+      "title": "Wire Chapter 3 Tetsu and Miso den lines in denHubLogic",
+      "desc": "P4-036 wrote the lines in CH3.json; wire them in src/hub/denHubLogic.ts DEN_CHAPTER_LINES: Tetsu talk chapter 3 CH3_den_tetsu_M22/_M23/_M24/_M26/_M27/_M28/_M30, Miso talk CH3_den_miso_talk_M22/_M27/_M30, Miso shop CH3_den_miso_shop_M24 (inari goods) and _M27, each with after = its mission. Made Rat: tetsuLineCandidates hardcodes the CH1_den_tetsu_<rank> prefix; put CH3_den_tetsu_made_rat ahead for the made_rat rank and update denHubLogic.test.ts line 49.",
+      "accept": [
+        "den_hub_ch3 shows a Chapter 3 Tetsu Talk line and Miso shop line with no Courier fallback (read the shots); unit tests for the gating and the Made Rat line; npm test and verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T04:39:29.121Z"
     }
   ]
 }

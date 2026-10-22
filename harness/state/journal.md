@@ -1208,3 +1208,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-22 10:07 [P4-036] added: Chapter 3 Talk and shop lines for Tetsu and Miso, Made Rat line
 - 2026-10-22 10:07 [P4-036] start (attempt 1): Chapter 3 Talk and shop lines for Tetsu and Miso, Made Rat line
 - 2026-10-22 10:07 [P4-007] start (attempt 2): Throwables: the throw button, pepper pellet and firecracker
+- 2026-10-22 10:09 [P4-037] added: Wire Chapter 3 Tetsu and Miso den lines in denHubLogic
+- 2026-10-22 10:09 [P4-036] done: 13 one-line den dialogues in CH3.json (Tetsu talk after each core mission, Miso talk and shop incl. the inari shop after M24, Tetsu Made Rat line), 13 voice ids vo_CH3_300..360. Checked: CH3.json parses, no em dashes, no Shiro before M27, dialogue/narrative/hub vitest 149 pass. Wiring into denHubLogic moved to P4-037.
