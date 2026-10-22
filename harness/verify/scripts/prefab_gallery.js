@@ -26,10 +26,11 @@ try {
   await shot('gallery_overview', 500);
   const perf = await D.perf(1500);
   log.push(`overview perf: ${Math.round(perf.avgFps)} fps, ${perf.drawCalls} draw calls, ${perf.triangles} triangles`);
-  // P2-064: 160 (was 150). The overview camera stands back from the front row (`overviewPose`), so a prefab that adds a row
-  // line pulls it back and the frame takes in more of the room (149 before the spoon launcher, 154 after, prop meshes 70
-  // both times): the batching itself is held by `propMeshes < naiveMeshes` above.
-  need(perf.drawCalls < 160, `draw calls ${perf.drawCalls} (budget 160)`);
+  // P4-042: back to 150 (P2-064 had raised it to 160 at 154 draws, the sweep then saw 160). The 160 came from batch cells cut
+  // at world 0 (the rows straddle x 0 and z 0, so each surface was up to four meshes, each drawn again for shadows) and the
+  // throw marker drawn at the origin (no player syncs it here). One 40 m cell from the room's corner: about 108 draws.
+  // The batching itself is held by `propMeshes < naiveMeshes` above.
+  need(perf.drawCalls <= 150, `draw calls ${perf.drawCalls} (budget 150)`);
 
   const groups = [
     ['small', 3, 'gallery_small'],

@@ -3,7 +3,8 @@
 // then the player is young_tetsu (debug state), nothing is on him (no cosmetic, no gadget) and the HUD shows no gadget or
 // throw chip; the look is the sepia flashback grade with grain and a vignette; the music is the flashback state on
 // mus_flashback (its placeholder stem until a file arrives); a young_tetsu line is captioned "Young Tetsu" with his
-// portrait. After the mission (abandon, then a den load) Haru is back with his cosmetics and gadget, the save untouched.
+// portrait. After the mission (abandon, then a den load) Haru is back with his cosmetics and gadget, the save untouched,
+// and the HUD shows his gadget and throw chips again (P4-041: the throw slot is out of the DOM while locked).
 // Shots: flashback_card, flashback_den_past (lightcheck mean 0.10 or more), flashback_subtitle, flashback_haru_back.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -12,7 +13,8 @@ const note = (s) => log.push(s);
 const fail = (reason) => ({ ok: false, reason, log });
 const ui = () => D.ui('state');
 const ms = () => D.mission('state');
-const SAVE = { owned: ['sunglasses', 'chain'], equipped: { eyes: 'sunglasses', neck: 'chain' }, gadgets: { owned: ['thread_line'], equipped: 'thread_line' } };
+// P4-041: a pepper pellet in the pouch too, so the throw chip must leave with the locked loadout and come back with Haru.
+const SAVE = { owned: ['sunglasses', 'chain'], equipped: { eyes: 'sunglasses', neck: 'chain' }, gadgets: { owned: ['thread_line', 'pepper_pellet'], equipped: 'thread_line', pouch: 'pepper_pellet' } };
 try {
   D.ui('den', { save: SAVE });
   D.ui('setting', { path: 'access.subtitles', value: true });
@@ -95,8 +97,14 @@ try {
   if (D.state().player.variant !== 'haru') return fail(`player after the flashback is ${D.state().player.variant}`);
   if (back.locked || back.worn.eyes !== 'sunglasses' || back.worn.neck !== 'chain' || back.gadget !== 'thread_line') return fail(`Haru's loadout did not come back: ${JSON.stringify(back)}`);
   if (D.region('flashbackLook').flashback) return fail('the present den still has the flashback look');
+  await S.frames(3);
+  const hudBack = ui().hud;
+  const throwBack = { throwChip: hudBack.throwChip, throwEl: document.querySelectorAll('.hud-throw-chip').length };
+  note(`after: HUD gadget ${hudBack.gadget}, throw ${JSON.stringify(throwBack)}`);
+  if (!hudBack.gadget) return fail('the HUD gadget chip did not come back with Haru');
+  if (!throwBack.throwChip || throwBack.throwChip.id !== 'pepper_pellet' || throwBack.throwEl !== 1) return fail(`the HUD throw chip did not come back with Haru: ${JSON.stringify(throwBack)}`);
   await window.__shot('flashback_haru_back');
-  return { ok: true, log, summary: { card: c, look, music: { scene: m.scene, track: m.track, source: bed.source }, loadout: lo, back } };
+  return { ok: true, log, summary: { card: c, look, music: { scene: m.scene, track: m.track, source: bed.source }, loadout: lo, chips, back, throwBack } };
 } catch (e) {
   return fail(String((e && e.stack) || e));
 } finally {

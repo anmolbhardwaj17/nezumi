@@ -34,6 +34,11 @@ import { floorSlab, holedSlab, OPENING_PREFABS, openingDef, openingShape, wallSl
 const TINTS: Record<string, number> = { bottle_cap: 0xe2382b, can_drink: 0x3a9aa0, coin: 0xdfe3ea, rubber_band: 0xe0c08c };
 const FAMILY_ORDER: PrefabFamily[] = ['utility', 'container', 'masonry', 'furniture', 'vehicle', 'trap', 'small'];
 const SCATTER_SEED = 'prefab_gallery_scatter';
+/**
+ * P4-042: the batch cells start at the room's min corner, so the whole gallery is one 40 m cell. With cells at world 0 the
+ * rows straddled x 0 and z 0 and every surface was cut into up to four meshes (each drawn again in the shadow pass).
+ */
+const BATCH_ORIGIN: [number, number] = [-15, -12];
 /** Free standing hosts for the holes gnawed right through something: an old board and a chipboard partition. */
 const PANEL_HOSTS: Record<string, { depth: number; h: number }> = {
   open_hole_board: { depth: 0.03, h: 0.5 },
@@ -252,7 +257,7 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
 
   // ---- The props: one batch for everything (merged per surface, so 45 props cost a few dozen draws).
   const colliders: ColliderDesc[] = [boxFromBounds([-15, -0.4, -12], [15, 0, 10], { tag: 'gallery_floor', surface: 'concrete' })];
-  const propBatch = new PropBatch(kit, { cell: 40, tag: 'gallery' });
+  const propBatch = new PropBatch(kit, { cell: 40, tag: 'gallery', origin: BATCH_ORIGIN });
   for (const s of layout.slots) {
     const p: Placement = { id: s.id, pos: [s.origin[0], 0, s.origin[1]] };
     const tint = TINTS[s.id];
@@ -271,12 +276,12 @@ async function build(_ctx: BuildContext): Promise<BuiltRegion> {
   const scatterArea = { min: [-4.6, layout.zFront + 0.9] as [number, number], max: [4.6, layout.zFront + 2.7] as [number, number] };
   const items = scatter({ seed: SCATTER_SEED, area: scatterArea, theme: 'street', y: 0 });
   const split = splitScatter(items);
-  const scatterBatch = new PropBatch(kit, { cell: 40 });
+  const scatterBatch = new PropBatch(kit, { cell: 40, origin: BATCH_ORIGIN });
   scatterBatch.placeAll(split.props);
   const scatterBuilt = scatterBatch.build();
   results.push(scatterBuilt);
   scatterGroup.add(scatterBuilt.group);
-  const decalBatch = new DecalBatch(40);
+  const decalBatch = new DecalBatch(40, BATCH_ORIGIN);
   decalBatch.addAll(split.decals.map((d) => ({ id: d.id, pos: d.pos, yaw: d.yaw, scale: d.scale })));
   const decalBuilt = decalBatch.build();
   decalResults.push(decalBuilt);

@@ -25,9 +25,10 @@ describe('prefab_gallery region', () => {
       const info = built.debugCommand?.('info', {}) as Info;
       expect(info.props).toBe(PREFABS.length);
       expect(new Set(info.slots.map((s) => s.id)).size).toBe(PREFABS.length);
-      // Instancing and merging: far fewer meshes than one per part. The browser scenario asserts the real draw calls (< 150).
+      // Instancing and merging: far fewer meshes than one per part. The browser scenario asserts the real draw calls (<= 150).
+      // P4-042: the batches are one cell from the room's corner (40 meshes); cells cut at world 0 made it 70.
       expect(info.propMeshes).toBeLessThan(info.naiveMeshes / 2);
-      expect(info.propMeshes).toBeLessThan(75);
+      expect(info.propMeshes).toBeLessThan(50);
       expect(info.colliders).toBeGreaterThan(50);
       expect(info.scatter.items).toBeGreaterThan(30);
       expect(info.scatter.decals).toBeGreaterThan(5);

@@ -243,6 +243,10 @@ export class ThrowSystem {
     billboard(this.pip);
     this.marker.add(this.pip);
     this.marker.name = 'throw_marker';
+    // P4-042: parked 50 m under the floor (out of view, like the warm templates) until `sync` places it for an aim or hides
+    // it. A region without a player never syncs, and the marker (6 draws) sat at the world origin: the prefab gallery
+    // overview drew it. It stays visible so the load's precompile still compiles its programs.
+    this.marker.position.set(0, -50, 0);
     this.object.add(this.marker);
     // ---- The pellet: a ball of dark red wax with a twist of pale paper; the firecracker: a red paper tube, a gold band, a fuse.
     const wax = this.mat(new THREE.MeshStandardMaterial({ color: 0x7a2c1c, roughness: 0.45 }));

@@ -238,10 +238,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   });
   let pupKey = '';
   // P4-007: the throwable in the pouch (or lent by the job): its icon, its name, the throws left and the throw button.
+  // P4-041: the slot is in the status column only while it holds a chip (never during a locked play_as loadout).
   const throwChip = el('div', 'hud-throw');
   let throwKey = '';
   let throwShown: { id: string; left: number; max: number } | null = null;
-  status.append(cheeseChip, carryChip, buffChip, gadgetChip, throwChip, pupChip);
+  status.append(cheeseChip, carryChip, buffChip, gadgetChip, pupChip);
 
   // ---- World layer: marker, prompt, rings ------------------------------------------------------
   const marker = el('div', 'hud-marker');
@@ -561,6 +562,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         chip.append(n, glyphEl(actionGlyph(glyphs.getBindings(), 'throw', glyphs.promptDevice, glyphs.padFamily), 24));
         chip.classList.toggle('spent', th.left <= 0);
         throwChip.append(chip);
+        if (!throwChip.isConnected) status.insertBefore(throwChip, pupChip);
+      } else {
+        throwChip.remove();
       }
     }
   }
