@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T18:32:33.476Z",
+  "updated": "2026-10-22T19:04:06.598Z",
   "phases": [
     {
       "id": "P0",
@@ -1261,7 +1261,8 @@
         "P4-011 polish: kitten step board near-black box; kitten curl reads as a loaf (tuck tail, pull haunches); kitten gait long-legged at 0.5 m/s.",
         "P4-038: in CH2_end s6 Gonzo's raised paw sits loose beside his neck chain.",
         "P4-016 polish: leather vest ends at a hard straight edge on the haunch; eye patch hard to see straight on.",
-        "P4-020 polish: crow dive shadow is a thin ring plus cross, a softer filled core would read better; pigeons are only in the ambience, no creature; parapet concrete a little coarse; dark navy tank underside; flat speckled wall behind the AC unit; rt_look_dusk_canyon has no rat in frame."
+        "P4-020 polish: crow dive shadow is a thin ring plus cross, a softer filled core would read better; pigeons are only in the ambience, no creature; parapet concrete a little coarse; dark navy tank underside; flat speckled wall behind the AC unit; rt_look_dusk_canyon has no rat in frame.",
+        "P4-021 polish: tank underside and legs near black at night (rt_look_rain_tank 0.097); flat dark window panel with lamp glow bleeding over it (rt_look_rain_coping); fog skyline flat blue blocks; FRP tank pale under the sodium lamp."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -10182,7 +10183,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-019 handoff: east block look and sound pass: bake, ambience incl neon_buzz, grades, volumes; far block lit windows are flat beige panels.",
@@ -10190,7 +10191,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 210,
-      "started": "2026-10-22T16:13:26.692Z"
+      "started": "2026-10-22T16:13:26.692Z",
+      "done": "2026-10-22T19:04:06.521Z",
+      "summary": "Rooftops night fog and night heavy rain: weather look layers, fog-only light shafts, rain drips and puddles, glare, city env in rain, neon light moved over the deck, Mori's window lamp as a spot, room lamp bakeSkip, rain and fog ambience beds, grades rooftops/night/fog and heavy_rain, night bake and probes. Verifier PASS on 3002fe3e: gem lit stations 0.41 to 0.80, shadows 0.02 to 0.10; 16 shots lightcheck OK, mean about 0.23; Mori's room readable; look_proof, grade_all, audio_regions, leak ok; perf 60 fps 175 calls 262k tris 244 MB, High gpuCost 9.69 ms pinned view; east rain High 11.0 ms filed as P7-106; quick ok, 3224 tests.",
+      "commit": "def9bd78"
     },
     {
       "id": "P4-022",
