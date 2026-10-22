@@ -11082,7 +11082,7 @@
       "id": "keyart_flashback",
       "kind": "keyart",
       "intent": "Flashback card art for 'Thirty years ago' (M24, M28): the den and the ramen alley thirty years ago, seen at rat height, an old wooden drain and a paper lantern, a young sleek dark grey rat (young Tetsu, both ears whole) seen small from behind looking out, warm sepia photograph tones, faded edges, film grain; no text",
-      "prompt": null,
+      "prompt": "Cinematic key art illustration, Japanese neon noir, rain-soaked port city at night seen from rat height, bold ink linework, painterly color, neon reflections in puddles, but reimagined as a faded sepia photograph from thirty years ago: warm brown and amber tones only, soft vignette, worn faded edges, fine film grain, gentle dust scratches. Scene: the mouth of an old wooden drain in a narrow ramen alley, seen at rat height. Weathered dark timber planks, a rusted iron grate half open, a single round paper lantern hanging at the left glowing warm amber and casting a soft pool of light on wet cobbles. Wooden ramen shop walls and noren cloth shapes (blank, no markings) fade into haze in the distance. In the lower center, a small young sleek dark grey rat with both ears whole and intact, seen from behind and slightly below, sits at the drain edge looking out into the alley, tail curled on the stone. He is small in the frame, the alley is large and quiet, a mood of memory and longing. Calm, no other animals, no people. No text, no letters, no watermark, landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -11101,9 +11101,10 @@
         "M24",
         "M28"
       ],
-      "priority": 3,
-      "batch": null,
-      "created": "2026-10-22T02:25:12.512Z"
+      "priority": 2,
+      "batch": "B25-keyart",
+      "created": "2026-10-22T02:25:12.512Z",
+      "promptAt": "2026-10-22T10:39:34.817Z"
     }
   ]
 }

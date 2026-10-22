@@ -4048,7 +4048,7 @@
     {
       "id": "sfx_drip_deck_gap",
       "desc": "rain water dripping through the gap between two steel railway decks onto wet asphalt below, one heavy drop and a small splash, close",
-      "prompt": null,
+      "prompt": "One heavy water drop falling from a steel railway deck gap onto wet asphalt, followed by a small splash and a faint echo under the bridge. Close, 1.5 seconds, slightly reverberant, one-shot, no music.",
       "duration_s": 0.7,
       "loop": false,
       "mood": null,
@@ -4056,12 +4056,14 @@
         "gadoshita"
       ],
       "priority": 2,
-      "created": "2026-10-21T01:16:36.136Z"
+      "created": "2026-10-21T01:16:36.136Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:50.886Z"
     },
     {
       "id": "sfx_amb_rain_on_deck",
       "desc": "rain drumming on a steel railway deck overhead, heard from the lane underneath it: muffled, low and steady, a few heavier drips, loopable",
-      "prompt": null,
+      "prompt": "Steady rain drumming on a steel railway deck overhead, heard from the lane below: muffled, low, even, with a few heavier drips. Medium distance, reverberant under a metal roof, 20 seconds, seamless loop, no music, no voices.",
       "duration_s": 30,
       "loop": true,
       "mood": null,
@@ -4069,33 +4071,39 @@
         "gadoshita"
       ],
       "priority": 2,
-      "created": "2026-10-21T01:16:36.177Z"
+      "created": "2026-10-21T01:16:36.177Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:50.948Z"
     },
     {
       "id": "sfx_amb_izakaya_glass_clink",
       "desc": "beer glasses clinking together at a small izakaya counter and a short burst of laughter from a few customers, a little far, no clear words",
-      "prompt": null,
+      "prompt": "Beer glasses clinking at a small izakaya counter, then a short burst of laughter from a few people, no clear words. Far away through a wall, slightly muffled, 4 seconds, room reverb, one-shot, no music.",
       "duration_s": 2.5,
       "loop": false,
       "mood": null,
       "used_by": [
         "gadoshita"
       ],
-      "priority": 2,
-      "created": "2026-10-21T01:16:36.216Z"
+      "priority": 3,
+      "created": "2026-10-21T01:16:36.216Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.010Z"
     },
     {
       "id": "sfx_thief_drain_dive",
       "desc": "a rat diving into a dark flooded storm drain: a small quick plunge into deep water, then a hollow echo from the pipe, heavy rain around",
-      "prompt": null,
+      "prompt": "A small animal plunging quickly into deep dark water in a storm drain, a short splash, then a hollow echo down a concrete pipe, heavy rain around. Close, 2 seconds, reverberant, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
       "used_by": [
         "M20"
       ],
-      "priority": 2,
-      "created": "2026-10-21T07:15:38.063Z"
+      "priority": 3,
+      "created": "2026-10-21T07:15:38.063Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.072Z"
     },
     {
       "id": "sfx_gust_whistle",
@@ -4369,7 +4377,7 @@
     {
       "id": "sfx_rat_slip_wet",
       "desc": "a small rat's paws skidding out on wet bathhouse tiles: a short wet squeak of claws and a light splash, close, 0.5 s",
-      "prompt": null,
+      "prompt": "Tiny claws skidding on wet ceramic tiles, a short squeak of scrabbling and a light splash. Very close, 0.5 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -4377,12 +4385,14 @@
         "P4-004"
       ],
       "priority": 2,
-      "created": "2026-10-21T19:25:42.396Z"
+      "created": "2026-10-21T19:25:42.396Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.141Z"
     },
     {
       "id": "sfx_paper_tear",
       "desc": "an old thin paper page tearing in a rat's teeth: a short dry rip, small and close, 0.4 s",
-      "prompt": null,
+      "prompt": "Old thin paper tearing with a short dry rip, small and crisp. Very close, 0.4 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
@@ -4390,51 +4400,59 @@
         "P4-004"
       ],
       "priority": 2,
-      "created": "2026-10-21T19:25:42.430Z"
+      "created": "2026-10-21T19:25:42.430Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.198Z"
     },
     {
       "id": "sfx_broom_sweep_gravel",
       "desc": "a bamboo twig broom sweeping fine shrine gravel, one stroke, a dry rustling scrape, small, close, quiet night",
-      "prompt": null,
+      "prompt": "A bamboo twig broom sweeping fine gravel, one stroke, a dry rustling scrape. Close, quiet night, 1.5 seconds, light outdoor air, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
       "used_by": [
         "P4-014"
       ],
-      "priority": 2,
-      "created": "2026-10-21T23:48:14.734Z"
+      "priority": 3,
+      "created": "2026-10-21T23:48:14.734Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.254Z"
     },
     {
       "id": "sfx_deck_brush_scrub",
       "desc": "a stiff deck brush scrubbing wet bathhouse tiles, one stroke, wet bristle scrape with a little water, close, tiled room echo",
-      "prompt": null,
+      "prompt": "A stiff bristle brush scrubbing wet tiles, one stroke, wet scrape with a little water. Close, 1 second, tiled bathhouse echo, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
       "used_by": [
         "P4-015"
       ],
-      "priority": 2,
-      "created": "2026-10-21T23:48:14.771Z"
+      "priority": 3,
+      "created": "2026-10-21T23:48:14.771Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.324Z"
     },
     {
       "id": "sfx_crowd_kick",
       "desc": "a shoe scuffing a small animal aside on a wet sidewalk: a soft scrape and thud, a tiny startled squeak, close",
-      "prompt": null,
+      "prompt": "A shoe scuffing a small animal aside on a wet sidewalk, a soft scrape and thud with a tiny startled squeak. Close, 0.7 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
       "used_by": [
         "P4-013"
       ],
-      "priority": 2,
-      "created": "2026-10-22T01:38:14.538Z"
+      "priority": 3,
+      "created": "2026-10-22T01:38:14.538Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.391Z"
     },
     {
       "id": "sfx_throw_toss",
       "desc": "a tiny soft whoosh and paper flick as a rat tosses a small pellet with its head, very short, close, dry",
-      "prompt": null,
+      "prompt": "A tiny soft whoosh with a quick paper flick, as a small pellet is tossed. Very close, 0.3 seconds, dry, one-shot.",
       "duration_s": 0.4,
       "loop": false,
       "mood": null,
@@ -4442,12 +4460,14 @@
         "P4-007"
       ],
       "priority": 2,
-      "created": "2026-10-22T04:54:32.666Z"
+      "created": "2026-10-22T04:54:32.666Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.457Z"
     },
     {
       "id": "sfx_firecracker_fuse",
       "desc": "a small firecracker fuse fizzing and spitting sparks for two and a half seconds, close, dry, one shot",
-      "prompt": null,
+      "prompt": "A small firecracker fuse fizzing and spitting sparks, steady hiss with tiny crackles, ending before any bang. Close, 2.5 seconds, dry, one-shot.",
       "duration_s": 2.5,
       "loop": false,
       "mood": null,
@@ -4455,20 +4475,24 @@
         "P4-007"
       ],
       "priority": 2,
-      "created": "2026-10-22T04:54:32.702Z"
+      "created": "2026-10-22T04:54:32.702Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.564Z"
     },
     {
       "id": "sfx_shiro_bell_tick",
       "desc": "a faint dull tick of a small brass cat bell stuffed with paper, one muted tap, very close and quiet",
-      "prompt": null,
+      "prompt": "A single faint dull tick of a small brass cat bell stuffed with paper, one muted tap, almost silent. Very close, 0.3 seconds, dry, one-shot.",
       "duration_s": 1.5,
       "loop": false,
       "mood": null,
       "used_by": [
         "P4-009"
       ],
-      "priority": 2,
-      "created": "2026-10-22T07:01:53.212Z"
+      "priority": 1,
+      "created": "2026-10-22T07:01:53.212Z",
+      "batch": "B-sfx-ch3",
+      "promptAt": "2026-10-22T10:39:51.623Z"
     }
   ]
 }
