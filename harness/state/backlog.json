@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T04:54:38.547Z",
+  "updated": "2026-10-22T05:49:10.093Z",
   "phases": [
     {
       "id": "P0",
@@ -4151,7 +4151,8 @@
         "From P3-034 verifier: the stacked WASD keycap glyph makes a hint line slightly taller than the text line (M18_start, m18_beat1_swing).",
         "GATE P3 polish: on region switch, shot catches the loading card mid-fade with the objective panel over the NEZUMI logo (M17_03, M20_08 objective_complete). Hide the HUD objective panel until the loading card has faded.",
         "P4-013: hud(false) does not hide the floor noise ring in stills (hud.ts clears then redraws it in the same update).",
-        "P4-017 polish: the Chapter 3 pantry list scrolls (10 goods, about 5.5 rows) with no scroll hint, top row half cut under Miso's quote, heading scrolls away; add a more arrow and pin the heading."
+        "P4-017 polish: the Chapter 3 pantry list scrolls (10 goods, about 5.5 rows) with no scroll hint, top row half cut under Miso's quote, heading scrolls away; add a more arrow and pin the heading.",
+        "P4-007 polish: key bindings page scrolls and Reset to defaults is cut at 1280x720; add a rat toss clip (head flick); faint arc preview for long low aims; CH3 sneeze barks (fallback Hakushon!)."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -9824,7 +9825,8 @@
       "attempts": 0,
       "notes": [
         "P4-008 handoff: no-route 'needs' list is noisy (every floor piece needing a jump up); trim it before barks or logs. Use CatSystem.spawnWalker and catNav link graph.",
-        "P4-017 handoff: call RegionRuntime.catDistract.tryDistract(catId, simTime) the first time Shiro (and the alley cat in src/actors/cat/cat.ts) would pounce or chase; it returns sniff seconds (5 at A) once per cat per mission; debug region('catDistract')."
+        "P4-017 handoff: call RegionRuntime.catDistract.tryDistract(catId, simTime) the first time Shiro (and the alley cat in src/actors/cat/cat.ts) would pounce or chase; it returns sniff seconds (5 at A) once per cat per mission; debug region('catDistract').",
+        "P4-007 handoff: Shiro hooks: ai:sneeze with kind walker (pellet blind), walkers listed in the firecracker bang's heard list (look 2 s)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 100
@@ -10360,7 +10362,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-007: set MissionDef.throwable (pepper pellet) in M23's def."
+      ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 280
     },
@@ -10468,7 +10472,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-013 handoff: add region('tail') and region('crowd') to the autopilot read whitelist; map tail_fail to api.fail; spawn Mori via region('aiSpawn') with tail; a red in_view counts toward the 5 s Lost him."
+        "P4-013 handoff: add region('tail') and region('crowd') to the autopilot read whitelist; map tail_fail to api.fail; spawn Mori via region('aiSpawn') with tail; a red in_view counts toward the 5 s Lost him.",
+        "P4-007: set MissionDef.throwable (firecracker) in M27's def."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 310
@@ -10649,7 +10654,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-007: progress.ts still puts an unlocked throwable into an empty gadget slot (normalizeSave moves it to the pouch on every write); route it to gadgets.pouch while you are in src/meta."
+      ],
       "created": "2026-10-22T04:39:29.121Z"
     },
     {
@@ -10662,10 +10669,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-22T04:54:38.506Z"
+      "created": "2026-10-22T04:54:38.506Z",
+      "started": "2026-10-22T05:49:10.093Z"
     }
   ]
 }
