@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T15:29:05.552Z",
+  "updated": "2026-10-22T16:13:26.695Z",
   "phases": [
     {
       "id": "P0",
@@ -10181,14 +10181,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-019 handoff: east block look and sound pass: bake, ambience incl neon_buzz, grades, volumes; far block lit windows are flat beige panels.",
         "P4-020 handoff: keep the dusk lamps as set; add rain beds (ambience.json has none for rooftops yet). Roof B probe grid starts at y 0.05 so rats on roof B (-1.4) sample probes 1.45 m above them. rt_lane_1 is 0.091, just over the WARN line. No glarecheck run for rooftops yet."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 210
+      "order": 210,
+      "started": "2026-10-22T16:13:26.692Z"
     },
     {
       "id": "P4-022",
