@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T21:09:37.556Z",
+  "updated": "2026-10-22T21:19:13.918Z",
   "phases": [
     {
       "id": "P0",
@@ -1262,7 +1262,8 @@
         "P4-038: in CH2_end s6 Gonzo's raised paw sits loose beside his neck chain.",
         "P4-016 polish: leather vest ends at a hard straight edge on the haunch; eye patch hard to see straight on.",
         "P4-020 polish: crow dive shadow is a thin ring plus cross, a softer filled core would read better; pigeons are only in the ambience, no creature; parapet concrete a little coarse; dark navy tank underside; flat speckled wall behind the AC unit; rt_look_dusk_canyon has no rat in frame.",
-        "P4-021 polish: tank underside and legs near black at night (rt_look_rain_tank 0.097); flat dark window panel with lamp glow bleeding over it (rt_look_rain_coping); fog skyline flat blue blocks; FRP tank pale under the sodium lamp."
+        "P4-021 polish: tank underside and legs near black at night (rt_look_rain_tank 0.097); flat dark window panel with lamp glow bleeding over it (rt_look_rain_coping); fog skyline flat blue blocks; FRP tank pale under the sodium lamp.",
+        "P4-025 polish: one ball-like steam blob in the hall; the island wall's three windows differ (one flat grey); locker 12 interior very dark; the HUD gem says HIDDEN in the lit entrance (0.226); bath hall reflections off (no SSR or cards on the always-wet floor)."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -10315,14 +10316,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-024 handoff: steam reads as small white puffs; locker 12 inside dim (WARN 0.074); bench end panel very dark when backlit; bath rim coping bright; sump dim; entrance glass door a near-black void at night."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 250,
-      "started": "2026-10-22T19:38:41.824Z"
+      "started": "2026-10-22T19:38:41.824Z",
+      "done": "2026-10-22T21:19:13.734Z",
+      "summary": "Sento night look and sound: shaded pendant and reflector spot lamps with ambientScale, new bath reverb, ambience, grades sento/night, night bake and probes, glossy always-wet hall tiles, drips, steam plumes, glare, fire flicker, roaches, ducks and soap, lit door glass. Verifier PASS on 24d56ffd: shadow stations 0.119 to 0.121, lit 0.368 to 0.528; 10 shots lightcheck OK; look_proof, grade_all, audio_regions, audio_reverb, leak ok; perf 60 fps 123 calls 359k tris; High gpuCost 9.75 to 10.63 ms (over only under GPU contention, 9.88 at the last run); P4-024 scenarios ok; quick ok, 3229 tests.",
+      "commit": "4720a4a1"
     },
     {
       "id": "P4-026",
@@ -10904,7 +10908,9 @@
       "kind": "perf",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-025 verifier: sento pinned view High gpuCost is near the limit (9.75 builder, 10.59 and 10.63 under other GPU jobs, 9.88 later). Re-measure on a quiet machine and add margin."
+      ],
       "created": "2026-10-22T18:32:33.389Z"
     },
     {
