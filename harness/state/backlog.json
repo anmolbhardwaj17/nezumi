@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T21:52:04.060Z",
+  "updated": "2026-10-22T22:19:33.729Z",
   "phases": [
     {
       "id": "P0",
@@ -1264,7 +1264,8 @@
         "P4-020 polish: crow dive shadow is a thin ring plus cross, a softer filled core would read better; pigeons are only in the ambience, no creature; parapet concrete a little coarse; dark navy tank underside; flat speckled wall behind the AC unit; rt_look_dusk_canyon has no rat in frame.",
         "P4-021 polish: tank underside and legs near black at night (rt_look_rain_tank 0.097); flat dark window panel with lamp glow bleeding over it (rt_look_rain_coping); fog skyline flat blue blocks; FRP tank pale under the sodium lamp.",
         "P4-025 polish: one ball-like steam blob in the hall; the island wall's three windows differ (one flat grey); locker 12 interior very dark; the HUD gem says HIDDEN in the lit entrance (0.226); bath hall reflections off (no SSR or cards on the always-wet floor).",
-        "P4-044 polish: upper arm has a squared top and a crease at the shoulder in forward leans (no clavicle bone); bather towel strip stiff; broom hands and sleeves loose in sweep poses; human_seated should write seated_sheet.png itself (seatsheet.mjs by hand now)."
+        "P4-044 polish: upper arm has a squared top and a crease at the shoulder in forward leans (no clavicle bone); bather towel strip stiff; broom hands and sleeves loose in sweep poses; human_seated should write seated_sheet.png itself (seatsheet.mjs by hand now).",
+        "P4-023 follow-up: ish_lanterns geometry has 15 zero-length normals; fix as a possible future NaN source."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -10947,13 +10948,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-023 verifier: lookproof --perf also hangs at browser open (not only crashes) while another agent's GPU run is active, even with --max-load 500.",
         "P4-046 follow-up: lookproof.mjs exits 0 even when a shot FAILs (too dark or black block); make it exit 1. Also map render files (src/render/**, region index look code) to look_proof in quick.json so a block in a look proof shot is caught before the gate."
       ],
-      "created": "2026-10-22T20:41:11.918Z"
+      "created": "2026-10-22T20:41:11.918Z",
+      "started": "2026-10-22T22:19:33.729Z"
     },
     {
       "id": "P4-046",
