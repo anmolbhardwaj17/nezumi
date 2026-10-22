@@ -215,6 +215,7 @@ Short rules live here, one line per topic; the full detail of each long rule is 
 - Cutscene do: 'stage' passes args to BuiltRegion.cutsceneStage (null resets at the end; a skip leaves it out). The drains stage Gonzo, bubbles, dive rings and the thief (storm_drains/staging.ts, read with drainInfo.staging). (P3-036)
 - Gonzo seen head on: his neck chain reads as a halo and the pendant covers his mouth. Frame him three quarters at head height so the gold teeth show under the snout. ShotDef.key 1.5 burns his fur beige; 0.4 is enough. (P3-036)
 - A storm drains cutscene aim point below the landing top (0.14) fails the camera room test. The floating can at (0.95, 0.35) glows white in water level shots. (P3-036)
+- Drains cutscene light (P4-038): stage `{light: 0..1}` (or `drainStage {light}`) lifts the chamber; any spot that lights the water by the lip shows as a white streak in low shots over the water (the sheet is a mirror), so keep cutscene spots steep and narrow. Every light under a region root, even at 0, is in the bake and probe hash: moving one means `bakelight.mjs <region> --time <t>` again. (P4-038)
 
 ## Audio and save
 - Never request a file the manifest does not list; blips need a user gesture; voice ids need not exist in voice.json yet. Save: new fields in `normalizeSave`, bump `SAVE_VERSION` and add a `MIGRATIONS` step. Game code must not call Math.random (random.test.ts); offsets come from a hash.

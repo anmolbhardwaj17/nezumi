@@ -88,6 +88,17 @@ const LIGHTS = {
   culvert: { color: 0x9fc4e8, cd: 2.0, dist: 2.6, angle: 0.7 },
 } as const;
 
+/**
+ * P4-038: the CH2_end chamber lights (staging `light`, off in play, render only: `noLight`). A cold fill high under the
+ * grates lifts the brick and the landing (the wide shots read 0.06 mean luminance without it, the lightcheck floor); a cold
+ * rim from the culvert mouth edges Haru, the thief and Gonzo's back against the dark wall. The water stays black: it is a
+ * dark glossy sheet, the fill only puts a soft sheen on it.
+ */
+const CUT_LIGHTS = {
+  fill: { color: 0x8cbce4, cd: 6.0, dist: 4.4, pos: [-0.2, 1.8, 0.7] as V3 },
+  rim: { color: 0xa8d2ff, cd: 2.0, dist: 3.0, angle: 0.32, pos: [0.1, 1.05, 2.2] as V3, at: [0.1, 0.14, 1.5] as V3 },
+} as const;
+
 type GeoBuild = { pos: number[]; nor: number[]; uv: number[]; col: number[] };
 
 /** An inward facing piece of the round wall: quads between angle samples and y rows, skipping the openings. */
@@ -645,8 +656,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   ];
   for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'drains_bake_fill');
 
+  // ---- The CH2_end chamber lights (P4-038): in the scene at 0 from the build (no program change when the cutscene starts).
+  const cutFill = new THREE.PointLight(CUT_LIGHTS.fill.color, 0, CUT_LIGHTS.fill.dist, 1.5);
+  cutFill.position.set(...CUT_LIGHTS.fill.pos);
+  const cutRim = new THREE.SpotLight(CUT_LIGHTS.rim.color, 0, CUT_LIGHTS.rim.dist, CUT_LIGHTS.rim.angle, 0.8, 1.5);
+  cutRim.position.set(...CUT_LIGHTS.rim.pos);
+  cutRim.target.position.set(...CUT_LIGHTS.rim.at);
+  for (const l of [cutFill, cutRim]) {
+    l.castShadow = false;
+    l.userData['noLight'] = true;
+  }
+  cutFill.name = 'drains_cut_fill';
+  cutRim.name = 'drains_cut_rim';
+  root.add(cutFill, cutRim, cutRim.target);
+
   // ---- Gonzo and the thief, staged on demand (the debug stage, the CH2_end cutscene: `cutsceneStage`, staging.ts).
-  const staging = new DrainStaging(root, water);
+  const staging = new DrainStaging(root, water, [
+    { light: cutFill, cd: CUT_LIGHTS.fill.cd },
+    { light: cutRim, cd: CUT_LIGHTS.rim.cd },
+  ]);
   let simT = 0;
 
   const anchors: BuiltRegion['anchors'] = {};
@@ -736,6 +764,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
         }
         if (a['dive'] === true) water.dive(DIVE.x, DIVE.z, simT);
         else if (a['dive'] === false) water.dive(0, 0, -10);
+        if (typeof a['light'] === 'number') staging.setLight(a['light']);
         return { gonzo: staging.gonzo?.info() ?? null, water: water.info() };
       }
       return undefined;

@@ -45,6 +45,7 @@
           "who": "dobu_thief",
           "do": "stage",
           "stage": {
+            "light": 1,
             "gonzo": null,
             "dive": false,
             "thief": {

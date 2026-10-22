@@ -6,7 +6,7 @@
 // player would (debug.input ui_confirm, about a second), which jumps to the two chapter cards; a press skips each card.
 // Checks: the cutscene played on m20_end in the storm drains with the staged thief, the skip (cutscene:end skipped), both
 // cards shown (Chapter 2 complete, Chapter 3 start, marked seen in the save), the mission complete, the results and the save
-// read back: 50 cheese or more paid, M20 done, the fedora listed as unlocked; the region's staging reset (no Gonzo, no thief).
+// read back: 50 cheese or more paid, M20 done, the fedora listed as unlocked; the region's staging reset (no Gonzo, no thief, the cutscene lights off).
 // Shots m20_finale_skip_s1 (the first shot), m20_finale_skip_card, m20_finale_skip_results.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -42,6 +42,8 @@ try {
   const st = D.region('drainInfo')?.staging;
   note(`staging at s1: ${JSON.stringify(st)}`);
   if (!st || !st.thief) return fail('the thief is not staged in the first shot');
+  // P4-038: the chamber's cutscene lights are on from the first shot (the wide shots read too dark without them).
+  if (st.light !== 1) return fail(`the chamber's cutscene lights are not on in the first shot: ${JSON.stringify(st.light)}`);
   await S.shot('m20_finale_skip_s1');
 
   // Skip: hold confirm (a press held from before must be let go first). It jumps to the chapter cards.
@@ -77,7 +79,7 @@ try {
   if (!unlocked.some((n) => /fedora/i.test(n))) return fail(`the results do not list the fedora as unlocked: ${JSON.stringify(unlocked)}`);
   for (const k of ['ch2_complete', 'ch3_start']) if (!got.cards.includes(k)) return fail(`card ${k} not marked seen: ${JSON.stringify(got.cards)}`);
   const after = D.region('drainInfo')?.staging;
-  if (after && (after.gonzo || after.thief)) return fail(`the staging is not reset: ${JSON.stringify(after)}`);
+  if (after && (after.gonzo || after.thief || after.light !== 0)) return fail(`the staging is not reset: ${JSON.stringify(after)}`);
   await S.shot('m20_finale_skip_results');
   return { ok: true, log, summary: { got, end: end[0].data } };
 } catch (e) {

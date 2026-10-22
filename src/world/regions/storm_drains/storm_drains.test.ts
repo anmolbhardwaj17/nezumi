@@ -1,4 +1,5 @@
 import * as fs from 'node:fs';
+import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { REGION_DEFS } from '../../../data/regions';
 import { initRapier } from '../../../physics/rapier';
@@ -7,6 +8,7 @@ import { QUALITY_PRESETS } from '../../../render/quality';
 import { evalPose, type AnchorPose, type CameraPose } from '../../../narrative/cutscene';
 import type { BuiltRegion } from '../../region';
 import { missingAnchors } from '../../regionManager';
+import { collectRegionLights } from '../../../systems/lightSources';
 import { stormDrains } from './index';
 import { gonzoFeetY } from './gonzo';
 import { CHAMBER, GONZO, JUNK, LANDING, LEDGE, ringPoint, STORM_DRAINS_ANCHORS, STUB_ANCHOR_IDS, WATER } from './layout';
@@ -153,5 +155,26 @@ describe('storm drains entrance chamber (P3-028)', () => {
     built.cutsceneStage?.(null);
     expect(info().gonzo).toBeNull();
     expect(info().thief).toBeNull();
+  });
+
+  it('P4-038 cutscene lights: in the scene at 0 in play, up with stage light, off at the reset, never seen by the light gem', () => {
+    const lights = ['drains_cut_fill', 'drains_cut_rim'].map((n) => built.root.getObjectByName(n) as THREE.PointLight | THREE.SpotLight | undefined);
+    for (const l of lights) {
+      expect(l).toBeDefined();
+      expect(l?.visible).toBe(true);
+      expect(l?.intensity).toBe(0);
+    }
+    const gem = collectRegionLights(built.root).map((s) => s.id);
+    expect(gem).not.toContain('drains_cut_fill');
+    expect(gem).not.toContain('drains_cut_rim');
+    const level = (): number => ((built.debugCommand?.('drainInfo', {}) as { staging: { light: number } }).staging.light);
+    built.cutsceneStage?.({ light: 1 });
+    expect(level()).toBe(1);
+    for (const l of lights) expect(l?.intensity ?? 0).toBeGreaterThan(0);
+    built.cutsceneStage?.({ light: 0.5 });
+    expect(level()).toBe(0.5);
+    built.cutsceneStage?.(null);
+    expect(level()).toBe(0);
+    for (const l of lights) expect(l?.intensity).toBe(0);
   });
 });

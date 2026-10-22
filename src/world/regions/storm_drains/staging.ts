@@ -15,6 +15,10 @@ import type { DrainWater } from './water';
  *  - `thief`: null takes him away; else the Dobu-kai thief (capsule in his teeth) runs from `from` to `to` (feet points) at
  *    `speed` m/s after `delay` s, then leaps off and drops into the water at `dive` ([x, z], default dive_spot) over `leap`
  *    seconds; he is gone under the water and its rings start where he went in.
+ *  - `light`: the cutscene's chamber lights (P4-038), a level 0 to 1 (0 or null: off). A cold fill high under the grates
+ *    lifts the brick walls and the landing, a cold rim from the culvert mouth edges the rats against the dark. Render only
+ *    (`userData.noLight`: the light gem never sees them); they sit in the scene at 0 in play so the cutscene compiles no
+ *    new program. Reset to 0 with the rest of the staging.
  * `instant` jumps to the end state (Gonzo at `to`, the thief already under).
  */
 export interface GonzoStage {
@@ -147,14 +151,33 @@ class StagedThief {
 }
 
 /** Gonzo, the thief and the water's rings for the CH2_end shots in the chamber (and the debug stage). */
+/** The cutscene lights `light` drives, with their full strengths (cd) at level 1. */
+export interface CutLight {
+  light: THREE.PointLight | THREE.SpotLight;
+  cd: number;
+}
+
 export class DrainStaging {
   gonzo: StagedGonzo | null = null;
+  private lightLevel = 0;
   private thief: StagedThief | null = null;
   private tween: { from: number; to: number; t0: number; over: number } | null = null;
   private spot: { x: number; z: number } = { x: GONZO.x, z: GONZO.z };
   private t = 0;
 
-  constructor(private readonly root: THREE.Object3D, private readonly water: DrainWater) {}
+  constructor(
+    private readonly root: THREE.Object3D,
+    private readonly water: DrainWater,
+    private readonly cutLights: readonly CutLight[] = [],
+  ) {
+    this.setLight(0);
+  }
+
+  /** The cutscene lights' level (0 to 1); the lights stay in the scene (and drawn) at 0. */
+  setLight(level: number): void {
+    this.lightLevel = Math.min(1, Math.max(0, Number.isFinite(level) ? level : 0));
+    for (const c of this.cutLights) c.light.intensity = c.cd * this.lightLevel;
+  }
 
   /** Gonzo at a rise right now (the debug stage `drainStage`): a new pose. */
   placeGonzo(p: GonzoPose): void {
@@ -182,6 +205,7 @@ export class DrainStaging {
       if (!g || typeof g !== 'object') this.removeGonzo();
       else this.stageGonzo(g, o.instant === true);
     }
+    if ('light' in args) this.setLight(num(args['light']) ?? 0);
     if (args['bubbles'] === true) this.water.rise(this.spot.x, this.spot.z, 0);
     else if (args['bubbles'] === false && !this.gonzo) this.water.rise(0, 0, null);
     if (args['dive'] === true) this.water.dive(DIVE.x, DIVE.z, this.t);
@@ -255,7 +279,7 @@ export class DrainStaging {
   }
 
   info(): Record<string, unknown> {
-    return { gonzo: this.gonzo?.info() ?? null, thief: this.thief?.info() ?? null, rising: this.tween !== null };
+    return { gonzo: this.gonzo?.info() ?? null, thief: this.thief?.info() ?? null, rising: this.tween !== null, light: this.lightLevel };
   }
 
   reset(): void {
@@ -263,6 +287,7 @@ export class DrainStaging {
     this.thief?.dispose();
     this.thief = null;
     this.water.dive(0, 0, -10);
+    this.setLight(0);
   }
 
   dispose(): void {
