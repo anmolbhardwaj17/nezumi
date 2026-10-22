@@ -3465,6 +3465,17 @@
       "bytes": 1080696,
       "upscale": "lanczos3",
       "ingestedAt": "2026-10-22T11:16:47.541Z"
+    },
+    "backdrop_city_dusk": {
+      "path": "assets/backdrops/backdrop_city_dusk.webp",
+      "w": 2560,
+      "h": 1707,
+      "normal": null,
+      "kind": "backdrop",
+      "quality": 94,
+      "bytes": 633334,
+      "upscale": "lanczos3",
+      "ingestedAt": "2026-10-22T14:53:22.147Z"
     }
   },
   "audio": {},
