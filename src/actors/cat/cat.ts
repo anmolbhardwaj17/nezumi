@@ -14,6 +14,8 @@ import { CatWalker, type CatWalkerInfo, type CatWalkerSpawn } from './catWalker'
 import type { CatNav } from '../../world/nav/catNav';
 import { catBoneIndex } from './catRig';
 import { THROW, senseOpen, sneezePose } from '../../systems/throwables';
+import { ShiroHunter, type ShiroEnv, type ShiroInfo } from './shiro';
+import type { ShiroState } from './shiroBrain';
 
 /**
  * A sleeping alley cat in the world (P2-023): the model, the brain, a sight meter and a kinematic cylinder so the rat walks
@@ -54,6 +56,11 @@ export interface CatEnv {
   /** P3-007: the sight factor along a ray (0.25 through grill smoke, else 1). None: no smoke. */
   smoke?(from: Vec3Tuple, to: Vec3Tuple): number;
   masking(): readonly MaskingZone[];
+  /**
+   * P4-017/P4-009 Dancing Bonito: the cat is about to crouch for a pounce: the seconds it sniffs the air instead (its one
+   * distraction this mission, `RegionRuntime.catDistract.tryDistract`), else 0. None: never distracted.
+   */
+  distract?(id: string): number;
 }
 
 /** Read only state of a cat for the debug API, scripts and the HUD eye. */
@@ -81,6 +88,8 @@ export interface CatInfo {
   eye: { state: string; meter: number };
   /** P4-007: seconds of pepper blindness left (its eyes give nothing), 0 when it sees. */
   peppered: number;
+  /** P4-017: seconds of Dancing Bonito's sniff left (it ignores the rat), 0 when none. */
+  sniffing: number;
 }
 
 const POSE_FOR: Record<CatState, CatPoseName> = {
@@ -142,6 +151,8 @@ export class CatActor {
   /** P4-007: seconds of pepper blindness left, and seconds since the sneeze began (-1: none playing). */
   private blindT = 0;
   private sneezeT = -1;
+  /** P4-017: seconds of the bonito sniff left (it pays the rat no mind). */
+  private sniffT = 0;
   /** Debug stills (`region('catLab')`): a fixed pose and clock, the brain is not stepped. */
   frozen: { pose: CatPoseName; t: number; windup: number | null; look: { yaw: number; pitch: number } | null; tilt?: number } | null = null;
 
@@ -206,8 +217,19 @@ export class CatActor {
     }
     this.maskingNow = maskingAt(env.masking(), this.pos);
     const pv = env.player();
+    if (this.sniffT > 0) this.sniffT = Math.max(0, this.sniffT - dt);
     const sense = this.sense(dt, pv, env);
-    const t = this.brain.tick(dt, sense);
+    let t = this.brain.tick(dt, sense);
+    // P4-017: its first pounce of the mission with Dancing Bonito on is a sniff of the air instead.
+    if (t && t.to === 'crouch' && env.distract) {
+      const sec = env.distract(this.spec.id);
+      if (sec > 0) {
+        this.brain.sniff();
+        this.sniffT = sec;
+        this.bus.emit('cat:state', { id: this.spec.id, from: 'crouch', to: 'awake', reason: 'sniff', meter: +this.brain.meter.value.toFixed(3) });
+        t = null;
+      }
+    }
     if (t) {
       // A leap ends exactly on its spot.
       if ((t.from === 'pounce' || t.from === 'return') && this.brain.leap) this.pos = [...this.brain.leap.to];
@@ -239,7 +261,7 @@ export class CatActor {
     } else if (!eyesOpen && this.brain.sleeping) this.sight.reset();
     if (!pv || !eyesOpen) this.seeing = false;
     const close = !!pv && senseOpen('close', this.blindT > 0) && !pv.hidden && !pv.squeezed && flatDist(pv.pos, this.pos) < CAT.closeSense && Math.abs(pv.pos[1] - this.pos[1]) < 0.5;
-    this.perceived = !!pv && eyesOpen && ((this.sight.value >= THRESHOLDS.suspicious && rate >= NOTICE_FLOOR) || close);
+    this.perceived = !!pv && eyesOpen && this.sniffT <= 0 && ((this.sight.value >= THRESHOLDS.suspicious && rate >= NOTICE_FLOOR) || close);
     let clear = false;
     let lift = 0;
     // A pounce needs a clear leap: its own arc is tested (only once awake and the rat is near enough to matter).
@@ -445,6 +467,7 @@ export class CatActor {
       clear: this.clear,
       eye,
       peppered: +this.blindT.toFixed(3),
+      sniffing: +this.sniffT.toFixed(3),
     };
   }
 
@@ -478,6 +501,10 @@ export class CatActor {
 export class CatSystem {
   private readonly list = new Map<string, CatActor>();
   private readonly walkersById = new Map<string, CatWalker>();
+  /** P4-009: Shiro hunters on their walkers (by walker id). */
+  private readonly huntersById = new Map<string, ShiroHunter>();
+  /** P4-009: what a hunter senses and reads (set by the region runtime). */
+  shiroEnv: ShiroEnv | null = null;
   /**
    * P4-008: the region's cat nav, built on first use from the factory the runtime sets (`BuiltRegion.catNav`): its clear
    * test casts rays at the colliders, and Rapier answers queries on new colliders only after the first physics step.
@@ -525,9 +552,54 @@ export class CatSystem {
     return this.walkersById.values();
   }
 
+  /**
+   * P4-009: Shiro's hunter brain on the moving cat `id` (made on first use), started in `state` (stalk: he knows where Haru
+   * is). Null without that walker or the runtime's hunter env.
+   */
+  hunt(id: string, state: ShiroState = 'stalk', known?: Vec3Tuple): ShiroHunter | null {
+    const w = this.walkersById.get(id);
+    if (!w || !this.shiroEnv) return null;
+    let h = this.huntersById.get(id);
+    if (!h) {
+      h = new ShiroHunter(w, () => this.nav, this.bus, this.shiroEnv);
+      this.huntersById.set(id, h);
+    }
+    w.frozen = false;
+    h.start(state, known);
+    return h;
+  }
+
+  /** P4-009: a hunter is after the rat (any state but off or done): the hide verb is offered as with a guard about. */
+  hunting(): boolean {
+    for (const h of this.huntersById.values()) if (h.state !== 'idle' && h.state !== 'caught') return true;
+    return false;
+  }
+
+  hunter(id?: string): ShiroHunter | undefined {
+    return id ? this.huntersById.get(id) : this.huntersById.values().next().value;
+  }
+
+  /** P4-009: takes the hunter brain off a walker (it stands where it is, a plain moving cat again). */
+  stopHunt(id: string): boolean {
+    const h = this.huntersById.get(id);
+    if (!h) return false;
+    h.stop();
+    h.dispose();
+    this.huntersById.delete(id);
+    return true;
+  }
+
+  hunterInfo(id?: string): ShiroInfo[] {
+    const out: ShiroInfo[] = [];
+    for (const h of this.huntersById.values()) if (!id || h.id === id) out.push(h.info());
+    return out;
+  }
+
   removeWalker(id: string): boolean {
     const w = this.walkersById.get(id);
     if (!w) return false;
+    this.huntersById.get(id)?.dispose();
+    this.huntersById.delete(id);
     w.dispose();
     this.walkersById.delete(id);
     return true;
@@ -558,6 +630,8 @@ export class CatSystem {
 
   step(dt: number): void {
     for (const c of this.list.values()) c.step(dt, this.env);
+    // P4-009: a hunter senses and orders before its walker moves.
+    for (const h of this.huntersById.values()) h.step(dt);
     for (const w of this.walkersById.values()) w.step(dt);
   }
 
@@ -586,6 +660,8 @@ export class CatSystem {
       if (!puff.contains(w.pos) || !puff.touch(w.spec.id)) continue;
       this.bus.emit('sfx:play', { id: 'sfx_cat_sneeze', pos: [w.pos[0], w.pos[1] + 0.2, w.pos[2]] });
       this.bus.emit('ai:sneeze', { id: w.spec.id, kind: 'walker', pos: [...w.pos], seconds, puff: puff.id });
+      // P4-009: Shiro is blind 3 s (he loses his lock), then searches.
+      this.huntersById.get(w.spec.id)?.pepper(seconds);
       out.push(w.spec.id);
     }
     return out;
@@ -602,6 +678,13 @@ export class CatSystem {
       if (h) out.push({ id: c.spec.id, kind: 'cat', did: h.did, dist: Number(h.dist.toFixed(2)) });
     }
     for (const w of this.walkersById.values()) {
+      // P4-009: Shiro looks at the bang 2 s.
+      const h = this.huntersById.get(w.spec.id);
+      if (h) {
+        const r = h.hearBang(at, radius);
+        if (r) out.push({ id: w.spec.id, kind: 'walker', did: r.did, dist: Number(r.dist.toFixed(2)) });
+        continue;
+      }
       const d = Math.hypot(at[0] - w.pos[0], at[1] - w.pos[1], at[2] - w.pos[2]);
       if (d <= radius * CAT.hearing) out.push({ id: w.spec.id, kind: 'walker', did: 'none', dist: Number(d.toFixed(2)) });
     }
@@ -614,20 +697,29 @@ export class CatSystem {
    */
   watching(): boolean {
     for (const c of this.list.values()) if (c.seesRat) return true;
+    for (const h of this.huntersById.values()) if (h.seesRat) return true;
     return false;
   }
 
   /** HUD eyes (`EyeSource`): one per cat, with a guard-like state so the eye reads the same. */
-  eyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple }> {
-    return [...this.list.values()].map((c) => {
+  eyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string }> {
+    const out: Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string }> = [...this.list.values()].map((c) => {
       const i = c.info();
       return { id: i.id, state: i.eye.state, meter: i.eye.meter, pos: c.pos };
     });
+    // P4-009: Shiro's eye (red in a chase); `music` is the state the music director reads (chase on the hunt).
+    for (const h of this.huntersById.values()) {
+      const e = h.eye();
+      out.push({ id: h.id, state: e.state, meter: e.meter, pos: [...h.walker.pos], music: e.music });
+    }
+    return out;
   }
 
   dispose(): void {
     for (const c of this.list.values()) c.dispose();
     this.list.clear();
+    for (const h of this.huntersById.values()) h.dispose();
+    this.huntersById.clear();
     for (const w of this.walkersById.values()) w.dispose();
     this.walkersById.clear();
   }

@@ -116,6 +116,18 @@ export interface MissionDef {
    * the save's loadout is never touched.
    */
   playAs?: string;
+  /**
+   * P4-009: Shiro hunts in these regions (GAME.md "Chapter 3 systems" Shiro): the region's moving cat `walker` (default
+   * `shiro`) is placed at `anchor` (default where the region stands him) and starts in `state` (default stalk: he knows
+   * where Haru is). Bound per region load like the gadget (a caught flow restart makes a new hunt).
+   */
+  shiro?: ReadonlyArray<{ region: string; walker?: string; anchor?: string; yaw?: number; state?: 'stalk' | 'ambush' | 'lose' }>;
+  /**
+   * P4-009: where Shiro waits on Haru's predicted route (the objective marker and Haru's heading): a point (anchor `at`),
+   * his facing (`yaw`, or the anchor `face` he looks at) and the exit anchors it watches. He goes to the one whose exit
+   * Haru reaches first among those he can reach 1 s or more before Haru.
+   */
+  ambushSpots?: ReadonlyArray<AmbushSpotDef>;
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**
@@ -124,6 +136,16 @@ export interface MissionDef {
    * through `MissionScriptHost`.
    */
   script?(host: MissionScriptHost): MissionScript;
+}
+
+/** P4-009: an ambush spot of a hunting mission (`MissionDef.ambushSpots`), by anchors of `region`. */
+export interface AmbushSpotDef {
+  id: string;
+  region: string;
+  at: string;
+  yaw?: number;
+  face?: string;
+  exits: readonly string[];
 }
 
 /** P2-172: a place a mission script checks itself (see `MissionDef.spots`). */

@@ -10,8 +10,8 @@
  *   const sniff = runtime.catDistract.tryDistract(catId, simTime);
  *   if (sniff > 0) { enter a sniff state for `sniff` seconds; } else { pounce or chase as usual; }
  *
- * and may read `sniffing(catId, simTime)` while it holds the pose. Hook for P4-009 (Shiro) and the generic CatSystem
- * (src/actors/cat/cat.ts): neither reads it yet.
+ * and may read `sniffing(catId, simTime)` while it holds the pose. Read by Shiro (P4-009, `ShiroBrain`: a sniff state
+ * before his first chase or pounce) and the alley cats (`CatActor`: its first crouch is called off for the sniff).
  */
 export class CatDistract {
   /** Seconds a distracted cat sniffs (the buff's value times the grade's strength); 0: no buff, nobody is distracted. */

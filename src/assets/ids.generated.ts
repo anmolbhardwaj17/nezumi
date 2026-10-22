@@ -604,6 +604,7 @@ export const Sfx_IDS = [
   'sfx_sake_pour',
   'sfx_scrap_drop_drain',
   'sfx_shelf_rattle_items',
+  'sfx_shiro_bell_tick',
   'sfx_shutter_roll_up',
   'sfx_sign_tilt_groan',
   'sfx_small_bell_ring',

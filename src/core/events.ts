@@ -301,6 +301,12 @@ export interface GameEvents {
   'pups:called': { ids: string[]; pos: Vec3Tuple };
   /** A cat's state changed (P2-023, `actors/cat`): asleep, stirred, awake, crouch, pounce, land, caught, return, settle. */
   'cat:state': { id: string; from: string; to: string; reason: string; meter: number };
+  /**
+   * P4-009 Shiro the hunter (`actors/cat/shiro.ts`): `type` state (from, to, reason), ambush (spot, exit, his and Haru's
+   * predicted arrival times), arrived, tell, leap, land (hit, dist, why), search (order), searched, found, lose, tick (the
+   * bell tick within 2 m), sniff, learn (a hide spot Haru used: count), blind, look. `pos` is Shiro's feet.
+   */
+  'ai:shiro': { id: string; type: string; pos: Vec3Tuple; from?: string; to?: string; reason?: string; data?: Record<string, unknown> };
   /** The mission ended (complete or failed); the results screen reads this. */
   'mission:results': MissionResults;
   /**

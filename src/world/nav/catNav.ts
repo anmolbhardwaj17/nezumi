@@ -323,6 +323,25 @@ export class CatNav {
     return best;
   }
 
+  /**
+   * P4-009: the nearest point on a surface at about the height of `p` (within 0.15 m), at most `max` m away horizontally
+   * (a goal inside a box footprint or a hide spot snaps to the floor round it), or null.
+   */
+  nearest(p: Vec3Tuple, max = 0.8): Vec3Tuple | null {
+    let best: Vec3Tuple | null = null;
+    let bd = max;
+    for (const s of this.surfaces) {
+      if (Math.abs(p[1] - s.y) >= 0.15) continue;
+      const q = this.clampTo(s, p);
+      const d = Math.hypot(q[0] - p[0], q[2] - p[2]);
+      if (d <= bd) {
+        bd = d;
+        best = q;
+      }
+    }
+    return best;
+  }
+
   /** Nearest point on a surface. */
   private clampTo(s: CatSurface, p: Vec3Tuple): Vec3Tuple {
     return [Math.min(s.max[0], Math.max(s.min[0], p[0])), s.y, Math.min(s.max[1], Math.max(s.min[1], p[2]))];
@@ -488,7 +507,17 @@ export class CatNav {
     for (const b of this.barriers) {
       if ((onReach(b.a) && nearT(b.b)) || (onReach(b.b) && nearT(b.a))) out.push(`${b.kind} ${b.id}${b.size ? ` (${b.size} m)` : ''}`);
     }
-    for (const r of this.refused) if (r.to === T.id && reach.has(r.from)) out.push(`${r.from} to ${r.to}: ${r.reason}`);
+    // P4-009: only the nearest refused moves into T (the shortest gaps, two at most, one per reason kind), not every floor
+    // piece that would need the same jump up.
+    const refused = this.refused.filter((r) => r.to === T.id && reach.has(r.from)).sort((a, b) => a.gap - b.gap || Math.abs(a.rise) - Math.abs(b.rise));
+    const kinds = new Set<string>();
+    for (const r of refused) {
+      const kind = r.reason.replace(/[\d.]+/g, '#');
+      if (kinds.has(kind)) continue;
+      kinds.add(kind);
+      out.push(`${r.from} to ${r.to}: ${r.reason}`);
+      if (kinds.size >= 2) break;
+    }
     return out;
   }
 

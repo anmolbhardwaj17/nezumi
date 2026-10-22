@@ -75,6 +75,14 @@ export class CatWalker {
   frozen = false;
   /** The head's look at (relative to the body), for the brain and stills. */
   look: { yaw: number; pitch: number } | null = null;
+  /** P4-009: the pounce tell in the crouch (0..1, eased toward `tellWant`) and a forced tail flick (0..1). */
+  tellWant = 0;
+  private tell = 0;
+  flick = 0;
+  /** P4-009: pupils (1 resting, under 0.5 slits on the hunt). */
+  pupil = 1.1;
+  /** P4-009: eye opening over the look's calm lids (0..1 more), e.g. wide in the tell. */
+  eyeWide = 0;
 
   constructor(
     readonly spec: CatWalkerSpawn,
@@ -117,6 +125,46 @@ export class CatWalker {
     this.lastPath = path;
     this.mover.follow(path, gait);
     return path;
+  }
+
+  /** P4-009: crouch where it stands (Shiro's ambush and the pounce tell), turning to `faceYaw`; `tell` 0..1. */
+  crouch(faceYaw: number | null, tell = 0): void {
+    this.mover.crouch(faceYaw);
+    this.tellWant = tell;
+  }
+
+  /** P4-009: the pounce leap from where it stands to `to`. */
+  leap(to: Vec3Tuple): { time: number; from: Vec3Tuple; to: Vec3Tuple } {
+    const f = this.mover.leap(to);
+    this.tellWant = 0;
+    this.lastPath = null;
+    return { time: f.arc.time, from: f.from, to: f.to };
+  }
+
+  /** P4-009: stop where it is (out of a crouch too), turning on the spot to `faceYaw` when given. */
+  halt(faceYaw: number | null = null): void {
+    this.mover.stand(faceYaw);
+    this.tellWant = 0;
+  }
+
+  /**
+   * P4-009 debug stills: from `at` facing `yaw`, crouched (`tell` 0 the ambush wait, 1 the pounce tell) for `seconds` of
+   * fixed steps, held. Deterministic.
+   */
+  stageCrouch(at: Vec3Tuple, yaw: number, tell: number, seconds: number, dt = 1 / 60): void {
+    this.place(at, yaw);
+    this.age = 0;
+    this.tell = 0;
+    this.crouch(yaw, tell);
+    let t = 0;
+    while (t + dt <= seconds + 1e-9) {
+      this.age += dt;
+      this.advance(dt);
+      t += dt;
+    }
+    this.prev = [...this.mover.pos];
+    this.prevYaw = this.mover.yaw;
+    this.frozen = true;
   }
 
   /** Puts it somewhere standing still, no order. */
@@ -165,6 +213,9 @@ export class CatWalker {
 
   private afterMove(dt: number): void {
     const s = this.state;
+    // P4-009: the tell eases in fast and out at once when it leaves the crouch.
+    const tw = s.mode === 'crouch' ? this.tellWant : 0;
+    this.tell = tw > this.tell ? Math.min(tw, this.tell + dt / 0.12) : tw;
     // The clock runs on the feet's distance; turning on the spot shuffles the paws round.
     this.clock.advance(s.mode === 'turn' ? Math.abs(s.turn) * dt * 0.09 : s.moved, Math.max(s.speed, s.mode === 'turn' ? 0.4 : 0), this.model.look.scale, this.model.look.stride ?? 1);
     // The surface under the feet now (the nav's rectangles; a ledge over the floor wins by height).
@@ -195,10 +246,12 @@ export class CatWalker {
       seed: this.seed,
       scale: this.model.look.scale,
       strideMul: this.model.look.stride ?? 1,
-      pupil: 1.1,
+      pupil: this.pupil,
       // Wider in the air and on a landing (attention), the look's calm lids otherwise.
-      eyeOpen: s.mode === 'air' || s.mode === 'prep' ? Math.min(1, this.model.look.eyeOpen + 0.2) : this.model.look.eyeOpen,
+      eyeOpen: Math.min(1, (s.mode === 'air' || s.mode === 'prep' ? this.model.look.eyeOpen + 0.2 : this.model.look.eyeOpen) + this.eyeWide),
       look: this.look,
+      tell: this.tell,
+      flick: this.flick,
     };
     catBodyPlan(this.G, inp, this.target);
     const group = (m: string): string => (m === 'turn' ? 'move' : m);
@@ -227,6 +280,7 @@ export class CatWalker {
   stage(at: Vec3Tuple, yaw: number, to: Vec3Tuple | null, gait: CatGaitWant, seconds: number, dt = 1 / 60): CatPath | null {
     this.place(at, yaw);
     this.age = 0;
+    this.tell = 0;
     for (const g of ['walk', 'stalk', 'run'] as const) this.clock.phase[g] = 0;
     const path = to ? this.go(to, gait) : null;
     let t = 0;

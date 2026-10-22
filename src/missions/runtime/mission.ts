@@ -61,6 +61,8 @@ export interface MissionHost {
   lendGadget?(id: string): () => void;
   /** P4-007: readies a throwable for this mission (`MissionDef.throwable`); returns the remover. Optional so tests need none. */
   lendThrowable?(id: string): () => void;
+  /** P4-009: Shiro hunts here (`MissionDef.shiro`, `ambushSpots` of this region); returns the remover. Optional so tests need none. */
+  huntShiro?(list: NonNullable<MissionDef['shiro']>, spots: NonNullable<MissionDef['ambushSpots']>): () => void;
   addObject(o: Object3D): () => void;
   /** Spawns AI humans in the current region; returns the remover. Optional so tests need none. */
   spawnActors?(list: readonly ActorSpawn[]): () => void;
@@ -696,6 +698,8 @@ export class MissionRuntime {
     if (run.def.holdCarry?.length && host.holdCarry) run.regionBound.push(host.holdCarry(run.def.holdCarry));
     if (run.def.gadget && host.lendGadget) run.regionBound.push(host.lendGadget(run.def.gadget));
     if (run.def.throwable && host.lendThrowable) run.regionBound.push(host.lendThrowable(run.def.throwable));
+    const hunts = (run.def.shiro ?? []).filter((h) => h.region === here);
+    if (hunts.length && host.huntShiro) run.regionBound.push(host.huntShiro(hunts, (run.def.ambushSpots ?? []).filter((sp) => sp.region === here)));
   }
 
   private bindNode(run: Run, n: ObjectiveNode, here: string | undefined): void {

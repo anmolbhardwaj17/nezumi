@@ -4456,6 +4456,19 @@
       ],
       "priority": 2,
       "created": "2026-10-22T04:54:32.702Z"
+    },
+    {
+      "id": "sfx_shiro_bell_tick",
+      "desc": "a faint dull tick of a small brass cat bell stuffed with paper, one muted tap, very close and quiet",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "P4-009"
+      ],
+      "priority": 2,
+      "created": "2026-10-22T07:01:53.212Z"
     }
   ]
 }

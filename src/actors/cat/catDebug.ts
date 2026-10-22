@@ -6,6 +6,7 @@ import type { CatSystem } from './cat';
 import type { CatGaitWant } from './catMover';
 import { LEGS } from './catGait';
 import type { CatWalker } from './catWalker';
+import type { AmbushSpot, ShiroMemory, ShiroState } from './shiroBrain';
 
 /**
  * P4-008 debug commands for the moving cats (`debug.region(cmd, args)`), read only or staging for scenarios and stills
@@ -176,4 +177,90 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
     return { armed: true };
   }
   return undefined;
+}
+
+/**
+ * P4-009 Shiro the hunter (`debug.region('shiro', args)`): read only with no `op` (every hunter's facts, the moving cat's
+ * walker info, the learned hide spots); staging ops for scenarios and stills (never whitelisted for the autopilot):
+ *   {op: 'hunt', id?, at?, yaw?, state?, known?}  the hunter brain on the moving cat (placed at `at`), started in `state`,
+ *                                                  thinking Haru is at `known` (default where he is)
+ *   {op: 'stop', id?}                              the brain off (a plain moving cat again)
+ *   {op: 'plan', goal?, spots?, clear?}            a prediction plan outside a mission: `goal` an anchor or a point (default
+ *                                                  the objective marker), `spots` [{id, at, yaw?, face?, exits: [anchor]}]
+ *   {op: 'forget'}                                 clears the learned hide spots
+ *   {op: 'pose', id?, pose, at, yaw, t?, to?}      stills: `stalk` (the stalk gait toward `to` for `t` s), `ambush` (the
+ *                                                  crouch), `tell` (the crouch with the pounce tell); held
+ *   {op: 'release', id?}                           lets a held pose go
+ */
+export interface ShiroDebugHost {
+  anchor(name: string): Vec3Tuple | null;
+  setPlan(plan: { goal: Vec3Tuple | null; spots: AmbushSpot[] } | null): void;
+  objective(): Vec3Tuple | null;
+  memory: ShiroMemory;
+}
+
+export function shiroHuntDebug(a: Record<string, unknown>, cats: CatSystem, host: ShiroDebugHost): unknown {
+  const id = typeof a['id'] === 'string' ? a['id'] : 'shiro';
+  const pt = (x: unknown): Vec3Tuple | null => (typeof x === 'string' ? host.anchor(x) : v3(x));
+  const op = a['op'];
+  const read = (): unknown => ({ hunters: cats.hunterInfo(), walkers: cats.walkerInfo(), memory: host.memory.snapshot() });
+  if (op === undefined) return read();
+  const w = cats.walker(id);
+  if (op === 'hunt') {
+    if (!w) return null;
+    const at = pt(a['at']);
+    if (at) w.place(at, typeof a['yaw'] === 'number' ? a['yaw'] : w.yaw);
+    const h = cats.hunt(id, (a['state'] as ShiroState | undefined) ?? 'stalk', pt(a['known']) ?? undefined);
+    return h ? h.info() : null;
+  }
+  if (op === 'stop') return cats.stopHunt(id);
+  if (op === 'plan') {
+    if (a['clear'] === true) {
+      host.setPlan(null);
+      return true;
+    }
+    const goal = a['goal'] === undefined ? host.objective() : pt(a['goal']);
+    const spots: AmbushSpot[] = [];
+    for (const s of (Array.isArray(a['spots']) ? a['spots'] : []) as Array<Record<string, unknown>>) {
+      const at = pt(s['at']);
+      if (!at || typeof s['id'] !== 'string') continue;
+      const face = pt(s['face']);
+      const yaw = typeof s['yaw'] === 'number' ? s['yaw'] : face ? Math.atan2(face[0] - at[0], face[2] - at[2]) : 0;
+      const exits = ((s['exits'] as unknown[]) ?? []).map((e) => ({ id: String(e), pos: pt(e) })).filter((e): e is { id: string; pos: Vec3Tuple } => e.pos !== null);
+      spots.push({ id: s['id'], at, yaw, exits });
+    }
+    host.setPlan({ goal, spots });
+    return { goal, spots: spots.map((s) => ({ id: s.id, at: s.at.map(r3), yaw: r3(s.yaw), exits: s.exits.map((e) => ({ id: e.id, pos: e.pos.map(r3) })) })) };
+  }
+  if (op === 'forget') {
+    host.memory.reset();
+    return true;
+  }
+  if (op === 'pose') {
+    if (!w) return null;
+    const at = pt(a['at']);
+    if (!at) return null;
+    const yaw = typeof a['yaw'] === 'number' ? a['yaw'] : 0;
+    const t = typeof a['t'] === 'number' ? a['t'] : 0.6;
+    if (a['look'] && typeof a['look'] === 'object') w.look = a['look'] as { yaw: number; pitch: number };
+    else w.look = null;
+    w.flick = typeof a['flick'] === 'number' ? a['flick'] : 0;
+    const pose = a['pose'];
+    if (pose === 'stalk') {
+      w.pupil = 0.6;
+      w.eyeWide = 0;
+      w.stage(at, yaw, pt(a['to']) ?? [at[0] + Math.sin(yaw) * 3, at[1], at[2] + Math.cos(yaw) * 3], 'stalk', t);
+    } else if (pose === 'ambush' || pose === 'tell') {
+      w.pupil = 0.45;
+      w.eyeWide = pose === 'tell' ? 0.3 : 0.15;
+      w.stageCrouch(at, yaw, pose === 'tell' ? 1 : 0, t);
+    } else return null;
+    return w.info();
+  }
+  if (op === 'release') {
+    if (!w) return null;
+    w.frozen = false;
+    return true;
+  }
+  return null;
 }

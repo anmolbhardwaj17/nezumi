@@ -228,6 +228,13 @@ export class CatBrain {
     return null;
   }
 
+  /** P4-017: Dancing Bonito: the crouch it just began is called off, free (no detection); it sniffs, awake. */
+  sniff(): void {
+    this.state = 'awake';
+    this.stateT = 0;
+    this.aim = null;
+  }
+
   private go(to: CatState, reason: CatTransition['reason']): CatTransition {
     const from = this.state;
     this.state = to;

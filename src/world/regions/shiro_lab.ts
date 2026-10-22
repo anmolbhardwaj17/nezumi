@@ -57,6 +57,21 @@ export const SHIRO_LAB = {
   tent: { id: 'tent_crate', min: [2.3, -1.85], max: [2.7, -1.45], h: 0.3 },
   pallet: { id: 'pallet', min: [-4.1, 2.6], max: [-3.3, 3.4], h: 0.16, under: 0.13 },
   bag: { at: [2.9, 3.2] as [number, number], yaw: 0.6 },
+  /**
+   * P4-009 the hunt (mission SHIROLAB): Haru starts on the lane at `ratStart` and the objective is `goal` in the north;
+   * the obvious way runs north through the 2.2 m gap between the pillars gap_2 and gap_3 (`exitEast`). Shiro starts at
+   * `den` (west) and may wait at `ambEast` (crouched against gap_3's west face, watching `exitEast`) or `ambMid` (north
+   * of the 1.6 m gap between gap_1 and gap_2, watching `exitMid`).
+   */
+  hunt: {
+    ratStart: [1.8, 0, -3.1] as Vec3Tuple,
+    goal: [1.8, 0, 3.4] as Vec3Tuple,
+    den: [-4.6, 0, 0.6] as Vec3Tuple,
+    exitEast: [2.3, 0, 1.7] as Vec3Tuple,
+    exitMid: [-0.2, 0, 1.7] as Vec3Tuple,
+    ambEast: [3.15, 0, 1.7] as Vec3Tuple,
+    ambMid: [-0.2, 0, 2.45] as Vec3Tuple,
+  },
   lamps: [
     { id: 'lamp_n', pos: [-1.5, 3.92] as [number, number], y: 2.05, dir: -1, intensity: 14, distance: 9, color: 0xffc98e },
     { id: 'lamp_ne', pos: [3.0, 3.92] as [number, number], y: 2.05, dir: -1, intensity: 13, distance: 9, color: 0xffd3a0 },
@@ -447,6 +462,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     hide_tent: v(hideSpots[0]?.pos ?? [0, 0, 0]),
     hide_pallet: v(hideSpots[1]?.pos ?? [0, 0, 0]),
     hide_bag: v(hideSpots[2]?.pos ?? [0, 0, 0]),
+    // P4-009: the hunt (mission SHIROLAB).
+    rat_s: { pos: v(L.hunt.ratStart), yaw: 0 },
+    goal_n: v(L.hunt.goal),
+    shiro_den: { pos: v(L.hunt.den), yaw: Math.PI / 2 },
+    exit_east: v(L.hunt.exitEast),
+    exit_mid: v(L.hunt.exitMid),
+    amb_east: { pos: v(L.hunt.ambEast), yaw: -Math.PI / 2 },
+    amb_mid: { pos: v(L.hunt.ambMid), yaw: Math.PI },
   };
 
   return {

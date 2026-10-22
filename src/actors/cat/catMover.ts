@@ -33,10 +33,13 @@ export const CAT_SPEED = {
 } as const;
 
 /** P4-011: `sit` and `curl` (asleep) are held poses set from outside (`drive`): the kitten follower. */
-export type CatMoveMode = 'stand' | 'turn' | 'move' | 'prep' | 'air' | 'land' | 'sit' | 'curl';
+export type CatMoveMode = 'stand' | 'turn' | 'move' | 'prep' | 'air' | 'land' | 'sit' | 'curl' | 'crouch';
 
-/** P4-011: how long the body takes to settle into a held pose (s): sat down, curled up asleep. */
-export const CAT_HOLD_SETTLE = { sit: 0.45, curl: 0.9 } as const;
+/**
+ * P4-011: how long the body takes to settle into a held pose (s): sat down, curled up asleep. P4-009: Shiro's hunting
+ * crouch (quick: the pounce tell is 0.45 s and must read crouched from its first third).
+ */
+export const CAT_HOLD_SETTLE = { sit: 0.45, curl: 0.9, crouch: 0.16 } as const;
 
 /** P4-011: a hop in progress driven from outside (`CatMover.drive`): 0..1 through it, its take off and landing. */
 export interface CatHopDrive {
@@ -103,6 +106,8 @@ export class CatMover {
   private prepFor = 0;
   private lastTurn = 0;
   private moved = 0;
+  /** P4-009: the crouch turns the body to this yaw (null: holds its heading). */
+  private crouchFace: number | null = null;
   private surface: string | null = null;
   /** Every link flown since the last order (for scenarios and the brain): kind, gap, rise, where it took off and landed. */
   readonly flown: Array<{ kind: CatLinkKind; link?: string; from: Vec3Tuple; to: Vec3Tuple; rise: number; dist: number; time: number }> = [];
@@ -128,15 +133,63 @@ export class CatMover {
   /** Follow a found path at a gait (an empty or missing path stops it). Mid flight it lands first. */
   follow(path: CatPath | null, gait: CatGaitWant): void {
     this.gait = gait;
+    this.standFace = null;
     this.path = path && path.found ? path.steps.map((s) => ({ ...s, pos: [...s.pos] as Vec3Tuple })) : [];
     this.i = 0;
     this.flown.length = 0;
-    if ((this.mode === 'stand' || this.mode === 'sit' || this.mode === 'curl') && this.path.length) this.setMode('move');
+    if ((this.mode === 'stand' || this.mode === 'sit' || this.mode === 'curl' || this.mode === 'crouch') && this.path.length) this.setMode('move');
+  }
+
+  /**
+   * P4-009: crouch where it stands (Shiro's ambush wait and pounce tell), turning the body to `faceYaw` when given. Mid
+   * flight it lands first (the order waits for the landing). A path order stands it up again.
+   */
+  crouch(faceYaw: number | null): void {
+    this.crouchFace = faceYaw;
+    if (this.mode === 'air' || this.mode === 'prep') return;
+    this.path = [];
+    this.i = 0;
+    if (this.mode !== 'crouch') {
+      this.setMode('crouch');
+      this.speed = 0;
+    }
+  }
+
+  /**
+   * P4-009: the pounce: straight into the air to `to` from where it is (no prep: the tell was the crouch), a leap arc, then
+   * the landing. Returns the flight.
+   */
+  leap(to: Vec3Tuple): CatFlight {
+    const from: Vec3Tuple = [...this.pos];
+    const arc = catArc('leap', from, to);
+    this.flight = { kind: 'leap', from, to: [...to], arc, rise: to[1] - from[1], dist: Math.hypot(to[0] - from[0], to[2] - from[2]) };
+    this.path = [{ pos: [...to], surface: this.surface ?? '', via: 'leap', from, rise: to[1] - from[1] }];
+    this.i = 0;
+    this.flown.length = 0;
+    this.yaw = this.flight.dist > 0.02 ? Math.atan2(to[0] - from[0], to[2] - from[2]) : this.yaw;
+    this.setMode('air');
+    return this.flight;
   }
 
   stop(): void {
     this.path = [];
     this.i = 0;
+  }
+
+  /** P4-009: no order: stand where it is (out of a held crouch too), turning on the spot to `faceYaw` when given. */
+  stand(faceYaw: number | null = null): void {
+    this.path = [];
+    this.i = 0;
+    this.standFace = faceYaw;
+    if (this.mode === 'crouch' || this.mode === 'sit' || this.mode === 'curl') this.setMode('stand');
+  }
+
+  /** P4-009: standing with no order, the body turns on the spot to this yaw (null: it keeps its heading). */
+  private standFace: number | null = null;
+
+  /** P4-009: standing still with no order (or held in a crouch): a new order can start at once. */
+  get idle(): boolean {
+    return this.i >= this.path.length && (this.mode === 'stand' || this.mode === 'turn' || this.mode === 'crouch');
   }
 
   get busy(): boolean {
@@ -164,6 +217,12 @@ export class CatMover {
         // P4-011: a held pose (set by `drive`) holds until an order comes.
         if (this.path.length) this.stepGround(dt);
         break;
+      case 'crouch':
+        // P4-009: held until an order; it turns on the spot to its face.
+        this.speed = 0;
+        if (this.path.length) this.stepGround(dt);
+        else if (this.crouchFace !== null) this.turnToward(this.crouchFace, CAT_SPEED.turnInPlace * 0.7, dt);
+        break;
       case 'prep':
         this.stepPrep(dt);
         break;
@@ -187,7 +246,7 @@ export class CatMover {
           ? clamp(this.modeT / f.arc.time, 0, 1)
           : this.mode === 'land'
             ? clamp(this.modeT / Math.max(1e-3, this.landFor), 0, 1)
-            : this.mode === 'sit' || this.mode === 'curl'
+            : this.mode === 'sit' || this.mode === 'curl' || this.mode === 'crouch'
               ? clamp(this.modeT / CAT_HOLD_SETTLE[this.mode], 0, 1)
               : 0;
     let vy = 0;
@@ -263,6 +322,13 @@ export class CatMover {
     const st = this.path[this.i];
     if (!st) {
       this.speed = Math.max(0, this.speed - S.brake * dt);
+      // P4-009: turn on the spot to the face it was given (a hunter looking at a bang, a search spot).
+      const f = this.standFace;
+      if (f !== null && this.speed < 0.2 && Math.abs(wrap(f - this.yaw)) > 0.12) {
+        this.turnToward(f, S.turnInPlace, dt);
+        if (this.mode !== 'turn') this.setMode('turn');
+        return;
+      }
       if (this.mode !== 'stand') this.setMode('stand');
       return;
     }

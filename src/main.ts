@@ -331,6 +331,7 @@ async function boot(): Promise<void> {
       holdCarry: (ids) => regions.holdCarry(ids),
       lendGadget: (id) => regions.lendGadget(id),
       lendThrowable: (id) => regions.lendThrowable(id),
+      huntShiro: (list, spots) => regions.huntShiro(list, spots),
       addObject: (o) => regions.addObject(o),
       addGnawable: (g) => regions.addGnawable(g),
       spawnGas: (spec) => {
@@ -427,6 +428,8 @@ async function boot(): Promise<void> {
     if (e.type === 'start' || e.type === 'restart') regions.refillPouch();
     // P4-017: Dancing Bonito's one sniff per cat is per mission (a checkpoint restart keeps who used theirs).
     if (e.type === 'start' || e.type === 'complete' || e.type === 'fail') regions.resetCatDistract();
+    // P4-009: the hide spots Shiro learned are per mission (the caught flow's restarts keep them).
+    if (e.type === 'start' || e.type === 'complete') regions.resetShiroMemory();
   });
   // A knock out (P2-058) restarts a running mission from its checkpoint; in free roam the region puts the rat back itself.
   regions.onKnockout = () => missions.knockout();
@@ -985,7 +988,8 @@ async function boot(): Promise<void> {
     if (rat) {
       const near = (p: readonly number[]): boolean => Math.hypot((p[0] as number) - rat[0], (p[1] as number) - rat[1], (p[2] as number) - rat[2]) <= EYE_RANGE;
       for (const g of regions.aiInfo()) if (!g.away && !g.ambient && near(g.pos)) musicAi.push(g.state);
-      for (const c of regions.catEyes()) if (near(c.pos)) musicAi.push(c.state);
+      // P4-009: Shiro's eye carries the state the music reads (`chase` on the hunt).
+      for (const c of regions.catEyes()) if (near(c.pos)) musicAi.push(c.music ?? c.state);
       for (const c of regions.cameraEyes()) if (near(c.pos)) musicAi.push(c.state);
       for (const c of regions.crowEyes()) if (near(c.pos)) musicAi.push(c.state);
     }

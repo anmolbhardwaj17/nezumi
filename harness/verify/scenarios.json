@@ -13890,6 +13890,192 @@
    "_note": "P4-008: Shiro on the cat nav in shiro_lab, orders by region('catGo') (the cat moves on its own on the sim clock): A run 3.2 m/s (+-0.15) over the lane's middle 4 m; B jumps up onto the 1.0 m crate stack; C leaps the 1.6 m gap (pillars gap_1 to gap_2); D refuses the 2.2 m gap (the nav lists it, he drops and jumps up instead); E no route over the wire to the perch (needs wire lab_wire), he stays; F no route into the cabinet's pocket (needs squeeze pocket_gap); G walks the 6 cm plank end to end on its middle line with his planted paws on it. Every path quoted in the log. Shots shiro_moves_run, shiro_moves_leap, shiro_moves_beam, shiro_moves_wire."
   },
   {
+   "name": "shiro_ambush",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "SHIROLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'SHIROLAB' && window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.6
+    },
+    {
+     "eval": "window.__shiroCase = {\"case\": \"ambush\"}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_hunt.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-009 mission SHIROLAB, input only: the bot walks the obvious way north from rat_s (x 1.8) to goal_n; Shiro, stalking from shiro_den, predicts the route (objective marker and heading) and runs to amb_east, which watches exit_east (the gap between gap_2 and gap_3); he is crouched there 1 s or more before Haru reaches the exit (the pick's predicted times and both real arrival times quoted); walking on, the tell, the led pounce and the catch (ai:attack windup, pounce, contact:true), the caught flow (toast Caught, no results page); the music goes to chase (or alert) on the hunt."
+  },
+  {
+   "name": "shiro_lose_wire",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "SHIROLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'SHIROLAB' && window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.6
+    },
+    {
+     "eval": "window.__shiroCase = {\"case\": \"lose_wire\", \"shot\": true}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_hunt.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-009 mission SHIROLAB, staged start (region('cameraPlace') puts Haru on the tower top at the wire's foot; region('shiro', {op: 'hunt', state: 'chase'}) sets Shiro chasing from the floor), then input only: over the wire to the perch's middle; Shiro cannot follow (no route: the wire), the perch board hides Haru from below, and he loses Haru (ai:shiro state > lose, reason no_route) 6 to 8 s after Haru got onto the perch. Shot shiro_lose_wire."
+  },
+  {
+   "name": "shiro_learn",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "SHIROLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'SHIROLAB' && window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.6
+    },
+    {
+     "eval": "window.__shiroCase = {\"case\": \"learn\"}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_hunt.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-009 mission SHIROLAB: Shiro's hunt is stopped, Haru hides twice in the tarp tent (input only, the hide verb; region('shiro').memory counts tarp_tent 2); then staged: Haru moved to the far north west corner, Shiro set searching from the middle of the yard: the search order lists last_seen then tarp_tent, and the first hide spot he searches is the tarp tent."
+  },
+  {
+   "name": "shiro_pellet",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "SHIROLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'SHIROLAB' && window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.6
+    },
+    {
+     "eval": "window.__shiroCase = {\"case\": \"pellet\", \"shot\": true}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_hunt.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-009 mission SHIROLAB (two pepper pellets lent): staged Shiro stalking 2.6 m in front of Haru and the camera pitch that lands the throw at his feet (the throw_lab aim search); one throw press: ai:sneeze for shiro, ai:shiro state > blind; Haru walks across in front of him while he is blind: sight rate 0, never seen; blind 3.0 s (+-0.06), then search (reason pepper). Shot shiro_pellet_play."
+  },
+  {
+   "name": "shiro_pounce_dodge",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "SHIROLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'SHIROLAB' && window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.6
+    },
+    {
+     "eval": "window.__shiroCase = {\"case\": \"pounce_dodge\", \"shot\": true}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_hunt.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-009 mission SHIROLAB: staged Haru standing on open floor and Shiro set chasing 2.5 m off (region('shiro', {op: 'hunt', state: 'chase'})), then input only: A the tell (ai:attack windup to pounce) lasts 0.45 s (+-0.025); a dodge pressed on the tell avoids the catch (land hit false, why missed), 0.8 s of recovery (+-0.05); B standing still the next pounce catches him (land hit true) and the caught flow runs (toast Caught, no results page, back at rat_s). Shot shiro_pounce_tell_play (the tell half way, play camera)."
+  },
+  {
+   "name": "shiro_hunt_shots",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "SHIROLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'SHIROLAB' && window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.6
+    },
+    {
+     "eval": "window.__shiroCase = {\"case\": \"shots\", \"hud\": false}"
+    },
+    {
+     "script": "harness/verify/scripts/shiro_hunt.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-009 stills from rat height (0.08 m) in shiro_lab at night, staged poses (region('shiro', {op: 'pose'})): shiro_stalk (the stalk gait), shiro_ambush_crouch (the ambush wait), shiro_tell and shiro_tell_side (the pounce tell: rump up, hind feet treading, tail lashing, slit pupils). Read them: the tell reads at a glance."
+  },
+  {
    "name": "shiro_shots",
    "lockstep": true,
    "steps": [

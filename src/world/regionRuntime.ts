@@ -33,7 +33,9 @@ import { GuardSystem } from '../actors/ai/guards';
 import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights';
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import { CatNav, type CatBarrier } from './nav/catNav';
-import { shiroDebug } from '../actors/cat/catDebug';
+import { shiroDebug, shiroHuntDebug } from '../actors/cat/catDebug';
+import { ShiroMemory, type AmbushSpot, type ShiroState } from '../actors/cat/shiroBrain';
+import type { ShiroInfo, ShiroRatView } from '../actors/cat/shiro';
 import { CrowSystem, type CrowInfo } from '../actors/crow/crows';
 import { crowDebug } from '../actors/crow/crowDebug';
 import type { CrowEvent } from '../actors/crow/crowBrain';
@@ -381,6 +383,10 @@ export class RegionRuntime {
     });
     // P2-064: a launcher that fired flips from this sim time on (the drawing reads it per frame).
     this.game.bus.on('launcher:fire', (e) => this.launcherView?.fire(e.id, this.game.loop.simTime));
+    // P4-009: every hide spot Haru tucks into counts for Shiro's search order this mission (hunting or not).
+    this.game.bus.on('player:hide', (e) => {
+      if (e.hidden) this.shiroMemory.use(e.spot);
+    });
     this.game.bus.on('subtitle:visible', (e) => {
       this.subtitleUp = e.visible;
       if (!e.visible) this.storyLineUp = false;
@@ -469,6 +475,81 @@ export class RegionRuntime {
   /** P4-017: a mission starts or ends: every cat gets its one distraction back. */
   resetCatDistract(): void {
     this.catDistract.reset();
+  }
+
+  /**
+   * P4-009: the hide spots Haru used this mission, which Shiro searches first (survives region loads and the caught flow's
+   * restarts; reset by `resetShiroMemory` when a mission starts or completes).
+   */
+  readonly shiroMemory = new ShiroMemory();
+
+  resetShiroMemory(): void {
+    this.shiroMemory.reset();
+  }
+
+  /** P4-009: the ambush spots of the hunting mission in this region (resolved), and a debug plan for the labs. */
+  private shiroSpots: AmbushSpot[] | null = null;
+  private shiroDebugPlan: { goal: Vec3Tuple | null; spots: AmbushSpot[] } | null = null;
+
+  /**
+   * P4-009 mission hook (`MissionDef.shiro`, `MissionDef.ambushSpots`): the region's moving cat `walker` (default `shiro`)
+   * hunts from `anchor` (default where it stands) in `state` (default stalk); the ambush spots are anchors (`at`, the
+   * facing `yaw` or the anchor `face`, the `exits` it watches). The goal of the prediction is the objective marker
+   * (`objectiveSource`). Returns the remover (the hunt stops, the spots go).
+   */
+  huntShiro(list: ReadonlyArray<{ walker?: string; anchor?: string; yaw?: number; state?: ShiroState }>, spots: ReadonlyArray<{ id: string; at: string; yaw?: number; face?: string; exits: readonly string[] }>): () => void {
+    const cats = this.cats;
+    if (!cats) return () => undefined;
+    const resolved: AmbushSpot[] = [];
+    for (const sp of spots) {
+      const at = this.anchorPos(sp.at);
+      if (!at) {
+        console.warn(`ambush spot ${sp.id}: no anchor ${sp.at}`);
+        continue;
+      }
+      const face = sp.face ? this.anchorPos(sp.face) : null;
+      const yaw = sp.yaw ?? (face ? Math.atan2(face[0] - at[0], face[2] - at[2]) : 0);
+      const exits = sp.exits.map((e) => ({ id: e, pos: this.anchorPos(e) })).filter((e): e is { id: string; pos: Vec3Tuple } => e.pos !== null);
+      resolved.push({ id: sp.id, at, yaw, exits });
+    }
+    this.shiroSpots = resolved;
+    const ids: string[] = [];
+    for (const h of list) {
+      const id = h.walker ?? 'shiro';
+      const w = cats.walker(id);
+      if (!w) {
+        console.warn(`shiro hunt: no moving cat ${id} in ${this.regionId ?? 'the region'}`);
+        continue;
+      }
+      const at = h.anchor ? this.anchorPose(h.anchor) : null;
+      if (at) w.place(at.pos, h.yaw ?? at.yaw);
+      if (cats.hunt(id, h.state ?? 'stalk')) ids.push(id);
+    }
+    return () => {
+      if (this.cats !== cats) return;
+      for (const id of ids) cats.stopHunt(id);
+      this.shiroSpots = null;
+    };
+  }
+
+  /** P4-009: read only snapshot of the hunters (Shiro) of this region. */
+  shiroInfo(id?: string): ShiroInfo[] {
+    return this.cats?.hunterInfo(id) ?? [];
+  }
+
+  /** P4-009: the prediction's inputs now: the objective marker and the ambush spots (the mission's, else a debug plan). */
+  private shiroPlanNow(): { goal: Vec3Tuple | null; spots: readonly AmbushSpot[] } | null {
+    if (this.shiroDebugPlan) return this.shiroDebugPlan;
+    if (!this.shiroSpots) return null;
+    return { goal: this.objectiveSource?.() ?? null, spots: this.shiroSpots };
+  }
+
+  /** P4-009: the rat as Shiro senses it (the cats' view, the hide spot it is in, a dodge roll). */
+  private shiroPlayerView(): ShiroRatView | null {
+    const v = this.catPlayerView();
+    const p = this.player?.snapshot();
+    if (!v || !p || !this.player) return null;
+    return { ...v, dodging: this.player.combatAct === 'dodge', spot: p.hidden ? p.hideSpot : null };
   }
   /** Fixed interactables of the current region plus the ones missions add (talk spots). The player reads this array every step. */
   private liveInteractables: Interactable[] = [];
@@ -1122,7 +1203,8 @@ export class RegionRuntime {
       // something (suspicious, investigating, searching, chasing) lifts the line rule: Ginko's "get under the fridge, now" is a story line.
       // P3-033: a Dobu-kai rat tailing or hunting Haru counts as someone hostile on to him (M17's shutter gap and the vending
       // pockets): it lifts the line rule like a guard on the hunt.
-      hideAvailable: () => this.rivalsOnHim() || ((this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true)),
+      // P4-009: Shiro hunting counts the same (the hide spots are what his search learns).
+      hideAvailable: () => this.rivalsOnHim() || this.cats?.hunting() === true || ((this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true)),
       canDrop: (id: string) => !this.heldCarry.has(id),
       humans: () => this.guards?.positions() ?? [],
       fightTargets: this.liveFightTargets,
@@ -1451,8 +1533,26 @@ export class RegionRuntime {
       occluded: this.occluder(),
       smoke: (from, to) => this.hazards?.sight(from, to) ?? 1,
       masking: () => built.masking ?? [],
+      // P4-017: Dancing Bonito's one sniff per cat per mission.
+      distract: (id) => this.catDistract.tryDistract(id, this.game.loop.simTime),
     });
     this.cats = cats;
+    // P4-009: what Shiro senses and reads when a mission (or a debug op) sets him hunting.
+    const hides = (built.hideSpots ?? []).map((h) => ({ id: h.id, pos: [h.pos[0], h.pos[1], h.pos[2]] as Vec3Tuple }));
+    cats.shiroEnv = {
+      player: () => this.shiroPlayerView(),
+      light: () => this.lightSampler.level,
+      occluded: this.occluder(),
+      smoke: (from, to) => this.hazards?.sight(from, to) ?? 1,
+      masking: () => this.noiseWindows?.zonesNow() ?? built.masking ?? [],
+      plan: () => this.shiroPlanNow(),
+      hideSpots: () => hides,
+      memory: this.shiroMemory,
+      distract: (id, now) => this.catDistract.tryDistract(id, now),
+      now: () => this.game.loop.simTime,
+    };
+    this.shiroSpots = null;
+    this.shiroDebugPlan = null;
     // P4-008: the cat nav (built on its first use, after a physics step: ray queries only see colliders after one; the
     // rays only see the world, never the cats' own bodies). The region's squeeze gaps and balance lines are barriers a
     // cat never uses.
@@ -1870,7 +1970,7 @@ export class RegionRuntime {
   }
 
   /** HUD eyes for the cats of this region (a guard-like state and fill per cat). */
-  catEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple }> {
+  catEyes(): Array<{ id: string; state: string; meter: number; pos: Vec3Tuple; music?: string }> {
     return this.cats?.eyes() ?? [];
   }
 
@@ -3292,6 +3392,18 @@ export class RegionRuntime {
     if (cmd.startsWith('cat') && this.cats) {
       const r = shiroDebug(cmd, a, this.cats, { render: this.render, patch: (o) => installOccluderDither(o) });
       if (r !== undefined) return r;
+    }
+    // P4-009 Shiro the hunter (`actors/cat/catDebug.ts` shiroHuntDebug): read only with no op; staging ops for scenarios.
+    if (cmd === 'shiro') {
+      if (!this.cats) return null;
+      return shiroHuntDebug(a, this.cats, {
+        anchor: (n) => this.anchorPos(n),
+        setPlan: (plan) => {
+          this.shiroDebugPlan = plan;
+        },
+        objective: () => this.objectiveSource?.() ?? null,
+        memory: this.shiroMemory,
+      });
     }
     // Read only (P2-023): every cat (or the one named `id`): state, wake and sight meters, attention, leap.
     if (cmd === 'catState') return this.cats?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];

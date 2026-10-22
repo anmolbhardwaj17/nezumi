@@ -68,8 +68,11 @@ export interface CatJumpState {
 }
 
 export interface CatBodyInput {
-  /** P4-011: `sit` (on the haunches) and `curl` (curled up asleep) are held poses; `t` is how far it has settled into one. */
-  mode: 'stand' | 'move' | 'prep' | 'air' | 'land' | 'sit' | 'curl';
+  /**
+   * P4-011: `sit` (on the haunches) and `curl` (curled up asleep) are held poses; `t` is how far it has settled into one.
+   * P4-009: `crouch` is Shiro's hunting crouch (the ambush wait, and with `tell` the pounce tell).
+   */
+  mode: 'stand' | 'move' | 'prep' | 'air' | 'land' | 'sit' | 'curl' | 'crouch';
   /** Progress through prep, air or land (0..1), or into a held pose. */
   t: number;
   /** World speed (m/s). */
@@ -97,6 +100,13 @@ export interface CatBodyInput {
   eyeOpen?: number;
   /** The head's look at, relative to the body (rad), or null. */
   look: { yaw: number; pitch: number } | null;
+  /**
+   * P4-009: the pounce tell in the crouch, 0..1 (eased in by the owner): the rump up, the hind feet treading, the hips
+   * wiggling, the tail lashing, ears up and forward. 0: the still ambush crouch.
+   */
+  tell?: number;
+  /** P4-009: a forced tail flick (Shiro's tell near the rat), 0..1; the idle flick pulse otherwise. */
+  flick?: number;
 }
 
 /** Where a paw is after a solve (cat space) and whether it is planted. */
@@ -398,6 +408,12 @@ const scratchPlan = emptyPlan();
 export const CAT_HELD = {
   sit: { pitch: 0.72, seat: 0.076, thighZ: -0.092, frontZ: 0.036, frontLift: 0.008, hindAhead: 0.088, hindY: 0.018, tailYaw: -0.55, tailPitch: -0.25 },
   curl: { hips: 0.082, front: -0.04, frontY: 0.024, hindAhead: 0.075, hindY: 0.024, yaw: { root: 0.45, hips: -0.8, spine1: 0.55, spine2: 0.55, neck: 0.8, head: 0.75 }, headPitch: 0.42, headRoll: -0.32, tailYaw: -0.7, tailPitch: -1.2 },
+  /**
+   * P4-009 Shiro's hunting crouch: the body sunk low on folded legs, the chest lower than the rump (`pitch`, nose down),
+   * the head low and level, the tail low. The tell adds `tellSink`, lifts the rump (`tellPitch`), treads the hind feet
+   * (`tread` m at `wiggleHz`) and wiggles the hips (`wiggleYaw` rad), and lashes the tail (`lash` rad at `lashHz`).
+   */
+  crouch: { sink: 0.095, pitch: 0.1, flex: 0.1, neck: 0.55, front: 0.02, hindAhead: 0.045, tellSink: -0.02, tellPitch: 0.2, tellTail: 0.25, tread: 0.008, wiggleHz: 4.5, wiggleYaw: 0.09, lash: 0.7, lashHz: 3.2, tailPitch: -0.3 },
 } as const;
 
 /** The body and the leg goals for this step. Pure: the same input gives the same plan. */
@@ -450,6 +466,14 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
     flex = 0.1 * k;
   } else if (inp.mode === 'sit') {
     pitch = -CAT_HELD.sit.pitch * smooth(jt);
+  } else if (inp.mode === 'crouch') {
+    // P4-009: sunk low, the chest lowest; the tell sinks a little more and tips the rump up.
+    const C = CAT_HELD.crouch;
+    const k = smooth(jt);
+    const tl = clamp(inp.tell ?? 0, 0, 1);
+    sink = (C.sink + C.tellSink * tl) * k;
+    pitch = (C.pitch + C.tellPitch * tl) * k;
+    flex = C.flex * k;
   } else if (inp.mode === 'curl') {
     // Lying down: the hips come down to `hips` over the floor, the shoulders a little lower still (the chest on the paws).
     const k = smooth(jt);
@@ -478,7 +502,7 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   setRot(out, I['spine2'] as number, 0, flex * 0.35, 0);
   // ---- Head: held level on a moving body (cats keep their head still), lowered in the stalk, turned into a turn.
   const fk0 = spineFk(G, out);
-  const neckGoal = gw('neck') * spd + (inp.mode === 'prep' ? 0.1 : inp.mode === 'air' ? -0.05 : inp.mode === 'land' ? 0.12 * (1 - smooth(jt)) : 0);
+  const neckGoal = gw('neck') * spd + (inp.mode === 'prep' ? 0.1 : inp.mode === 'air' ? -0.05 : inp.mode === 'land' ? 0.12 * (1 - smooth(jt)) : inp.mode === 'crouch' ? CAT_HELD.crouch.neck * smooth(jt) : 0);
   const neckP = neckGoal - fk0.spine2.cum * 0.6;
   setRot(out, I['neck'] as number, clamp(inp.turn * 0.04, -0.25, 0.25), neckP, 0);
   const headP = -(fk0.spine2.cum + neckP) * 0.85 - neckGoal * 0.7;
@@ -486,6 +510,11 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   if (inp.look) {
     addRot(out, I['neck'] as number, inp.look.yaw * 0.4, inp.look.pitch * 0.4);
     addRot(out, I['head'] as number, inp.look.yaw * 0.6, inp.look.pitch * 0.6);
+  }
+  const tell = inp.mode === 'crouch' ? clamp(inp.tell ?? 0, 0, 1) * smooth(jt) : 0;
+  if (tell > 0) {
+    // P4-009 the tell: the hips wiggle side to side over the treading hind feet.
+    addRot(out, I['hips'] as number, CAT_HELD.crouch.wiggleYaw * tell * Math.sin(2 * Math.PI * CAT_HELD.crouch.wiggleHz * inp.life), 0);
   }
   if (inp.mode === 'curl') {
     // The C: each spine bone turned toward the left, the head round along the flank and laid down, tipped to rest.
@@ -506,8 +535,12 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
   setRot(out, I['earL'] as number, -0.25 * (back + lay) + 0.35 * twL, 0.35 * (back + lay) + 0.25 * twL, 0.2 * twL);
   setRot(out, I['earR'] as number, 0.25 * (back + lay) - 0.35 * twR, 0.35 * (back + lay) + 0.25 * twR, -0.2 * twR);
   // Tail (the bob): carried up, a lazy sway and now and then the white flick (Shiro's tell, GAME.md).
-  const carriage = gw('tail') * spd + (inp.mode === 'air' ? 0.15 : 0) + (moving ? 0 : 0.15);
-  const flick = pulse(inp.life, 5.5, 0.45, inp.seed + 3) * Math.sin((inp.life * 2 * Math.PI) / 0.3);
+  const crouchK = inp.mode === 'crouch' ? smooth(jt) : 0;
+  const carriage = lerp(lerp(gw('tail') * spd + (inp.mode === 'air' ? 0.15 : 0) + (moving ? 0 : 0.15), CAT_HELD.crouch.tailPitch, crouchK), CAT_HELD.crouch.tellTail, tell);
+  // P4-009: a forced flick (the tell near the rat) or the tell's lash beat the idle pulse.
+  const flickAmp = Math.max(pulse(inp.life, 5.5, 0.45, inp.seed + 3), clamp(inp.flick ?? 0, 0, 1));
+  let flick = flickAmp * Math.sin((inp.life * 2 * Math.PI) / 0.3);
+  if (tell > 0) flick = lerp(flick, (CAT_HELD.crouch.lash / 0.25) * Math.sin(2 * Math.PI * CAT_HELD.crouch.lashHz * inp.life), tell);
   const sway = Math.sin(inp.life * 1.7 + inp.seed) * 0.12;
   for (let i = 0; i < CAT_TAIL_BONES; i++) {
     const b = catBoneIndex(`tail${i}`);
@@ -604,6 +637,21 @@ export function catBodyPlan(G: CatGaitRig, inp: CatBodyInput, plan: CatBodyPlan 
         tz = lerp(tz, (thighAt?.z ?? tz) + S.hindAhead, held);
         ty = lerp(ty, S.hindY, held);
         paw = lerp(paw, 0, held);
+      }
+    } else if (inp.mode === 'crouch') {
+      // P4-009: the legs fold under the sunk body (the IK does it); the hind feet come a little forward, the fore paws a
+      // little back. In the tell the hind feet tread in turn.
+      const C = CAT_HELD.crouch;
+      const k = smooth(jt);
+      tz += (L.front ? C.front : C.hindAhead) * k;
+      if (!L.front) {
+        paw += 0.18 * k;
+        if (tell > 0) {
+          const ph = Math.sin(2 * Math.PI * C.wiggleHz * inp.life + (L.side > 0 ? 0 : Math.PI));
+          const up = Math.max(0, ph);
+          ty += C.tread * tell * up;
+          stance = up < 0.3;
+        }
       }
     } else if (inp.mode === 'curl') {
       // Folded under: the fore paws tucked back under the chest (the paw pointing back), the hind feet along the flank.

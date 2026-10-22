@@ -18,6 +18,7 @@ import { M16_MISSION } from './M16';
 import { M17_MISSION } from './M17';
 import { M18_MISSION } from './M18';
 import { M20_MISSION } from './M20';
+import { SHIROLAB_MISSION } from './SHIROLAB';
 import { TEST_MISSION } from './TEST';
 
 /**
@@ -32,6 +33,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [CATLAB_MISSION.id]: CATLAB_MISSION,
   [FIGHTLAB_MISSION.id]: FIGHTLAB_MISSION,
   [FLASHBACK_MISSION.id]: FLASHBACK_MISSION,
+  [SHIROLAB_MISSION.id]: SHIROLAB_MISSION,
   [M01_MISSION.id]: M01_MISSION,
   [M02_MISSION.id]: M02_MISSION,
   [M04_MISSION.id]: M04_MISSION,
