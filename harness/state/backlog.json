@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T22:50:36.025Z",
+  "updated": "2026-10-22T23:52:58.547Z",
   "phases": [
     {
       "id": "P0",
@@ -10391,14 +10391,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-006 handoff: place rooftop crows (ActorSpawn kind crow); autopilot times dodges from region('crows'); wire CH3_bark_crow_* barks on ai:crow (crows do not emit ai:state).",
         "P4-018 handoff: the pachinko ball sits in the shed's eave gutter at about 1.56 m with no tested way to reach it; decide whether floor-level canopy cover counts for crows (cover only counts a collider within 0.6 m over the feet); route scripts take flying crows out first."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 270
+      "order": 270,
+      "started": "2026-10-22T23:52:58.543Z"
     },
     {
       "id": "P4-028",
