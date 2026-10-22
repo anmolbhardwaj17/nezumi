@@ -1,0 +1,1055 @@
+import * as THREE from 'three';
+import type { Vec3Tuple } from '../../../core/events';
+import { getTexture, releaseTexture } from '../../../assets/registry';
+import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant } from '../../region';
+import { boxFromBounds, type ColliderDesc } from '../../../physics/colliders';
+import type { Surface } from '../../../systems/noise';
+import type { Launcher } from '../../../systems/launcher';
+import type { ActorSpawn } from '../../../actors/ai/spawn';
+import type { Practical } from '../../../render/materials';
+import type { RegionLook } from '../../../render/look';
+import { PropKit } from '../../prefabs/propKit';
+import { PropBatch } from '../../prefabs/batch';
+import { DecalBatch, type DecalPlacement } from '../../prefabs/decals';
+import { mergeStaticMeshes } from '../../prefabs/mergeStatic';
+import { tiledBox, tileForMaterial } from '../../prefabs/geom';
+import { flipped, PartBuilder, type V3 } from '../../prefabs/parts';
+import type { PropMatId } from '../../prefabs/propMats';
+import { castsShadow } from '../../prefabs/propMats';
+import type { Placement } from '../../prefabs/placement';
+import { wallSconce } from '../../prefabs/lamp';
+import { spoonLauncherAt } from '../../prefabs/spoonLauncher';
+import {
+  AC_STEP,
+  BLOCKS,
+  CABLE,
+  CANOPY,
+  CRATE,
+  DISH,
+  dishFrame,
+  dishPoint,
+  GAP_BC,
+  GAP_CD,
+  GUTTER_ANGLE,
+  GUTTER_LEN,
+  GUTTER_SLIDE,
+  HALF_PI,
+  HUT,
+  LADDER,
+  LINE,
+  LINE_TOP,
+  MACHINE,
+  MAST,
+  PARAPET,
+  PARAPET_BREAK,
+  PARAPET_H,
+  PIPE,
+  PUMP_BOX,
+  RISER,
+  ROOF_A,
+  ROOF_B,
+  ROOF_C,
+  ROOF_D,
+  ROOFTOPS_ANCHORS,
+  ROOFTOPS_BALANCE,
+  ROOFTOPS_GUSTS,
+  ROOFTOPS_POLES,
+  ROOFTOPS_SLIDES,
+  ROUTES,
+  SHED,
+  SHEET_LINES,
+  SPOON,
+  STAIR,
+  stairCol,
+  STAND,
+  STREET_Y,
+  TANK,
+  type Roof,
+} from './layout';
+
+/**
+ * The rooftops (regions.json "rooftops", P4-018): part 1, the west block. Numbers and routes in `layout.ts`.
+ * Geometry, routes, systems and readable placeholder light (day clear, night fog); the look and sound pass follows.
+ *
+ * Systems: two balance lines on route A (the laundry line, the lagged parapet pipe) and the cable bridge both routes
+ * cross, route B's slide (the fallen gutter, P2-064), the spoon launcher onto the tank stand (P2-064, drawn by the
+ * runtime), the tank's riser pipe (a pole), a gust zone along the street canyon under the cable bridge (P4-005), two
+ * crows circling the open roofs by day (roosting on the parapets at night) and Karasu perched on his broken dish
+ * (P4-006). Cover from the crows: the laundry canopy, the shed's eave, under the AC units, under the tank stand. Every
+ * street is 7.6 m under roof A: a fall off an edge knocks the rat out (restart at the ladder top).
+ *
+ * Light: by day the overcast sky; at night (fog) the hut's door lamp, a small lamp by the ladder, a bulb under the laundry
+ * canopy, the machine room's door lamp and the sodium lamp over the tank stand, a work lamp on the machine room roof, a
+ * floodlight on the antenna mast; the neighbours' windows and the mast's red light are emissive.
+ */
+const ID = 'rooftops';
+
+/** Placeholder look numbers (render only). The look pass will tune them. */
+export const ROOFTOPS_LOOK = {
+  exposureBoost: 1.55,
+  look: {
+    fogColor: 0x1c2230,
+    fillReach: 2.6,
+    // Night fog: the city's glow thick in the air, but the roof the rat stands on must read (lightcheck).
+    weathers: { fog: { fogColor: 0x2a3140, fogScale: 0.32 } },
+  } satisfies RegionLook,
+  tar: 0xf0ece4,
+  /** Roof B's skin: pale coated concrete (a crow's dive shadow reads on it). */
+  coat: 0xe8e4dc,
+  parapet: 0xece6dc,
+  wallFar: 0xd8d2c8,
+  kawara: 0xc8ccd0,
+} as const;
+
+/** Night lights (cd, m). */
+const LIGHTS = {
+  hut: { color: 0xffc98e, cd: 9, dist: 8 },
+  ladder: { color: 0xffc080, cd: 5, dist: 4.5 },
+  canopy: { color: 0xffd8a0, cd: 6, dist: 5.5 },
+  machineDoor: { color: 0xd8e4ff, cd: 10, dist: 7 },
+  sodium: { color: 0xffb060, cd: 14, dist: 8 },
+  work: { color: 0xffd0a0, cd: 7, dist: 4.5 },
+  mast: { color: 0xffc888, cd: 14, dist: 8 },
+} as const;
+
+async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
+  const root = new THREE.Group();
+  root.name = ID;
+  const night = variant.time === 'night' || variant.time === 'dusk';
+  const propKit = new PropKit();
+  const kit = propKit.surfaces;
+  // Three part builders, each with its own floor at local y 0 (`PartBuilder.build` darkens what sits near y 0 as a contact
+  // shadow): roof A, C and D (world y 0), roof B (world y -1.4), the streets (world y -7.6).
+  const pb = new PartBuilder();
+  const pbB = new PartBuilder();
+  const pbS = new PartBuilder();
+  const colliders: ColliderDesc[] = [];
+  const disposers: Array<() => void> = [];
+  const practicals: Practical[] = [];
+  const geosOwn: THREE.BufferGeometry[] = [];
+  const matsOwn: THREE.Material[] = [];
+  const statics: THREE.Mesh[] = [];
+  const LK = ROOFTOPS_LOOK;
+  const shadowsOn = ctx.quality.level !== 'low';
+
+  // ---- Materials (textures shared with the registry: tar, soot concrete, kawara, the tank, laundry, corrugated sheet).
+  // Wet only in the rain (night fog's damp would mirror the city's neon environment in blotches across the tar).
+  const rainy = variant.weather === 'rain' || variant.weather === 'heavy_rain' || variant.weather === 'storm';
+  const tarA = kit.surface({ texture: 'tex_roof_tar_gravel', tint: LK.tar, wet: rainy });
+  const coatB = kit.surface({ texture: 'tex_concrete_oily', tint: LK.coat, wet: rainy });
+  const parapetMat = kit.surface({ texture: 'tex_concrete_oily', tint: LK.parapet, wet: false });
+  const wallMat = kit.surface({ texture: 'tex_concrete_oily', tint: LK.wallFar, wet: false });
+  const kawaraMat = kit.surface({ texture: 'tex_roof_tile_kawara', tint: LK.kawara, wet: false });
+  // The FRP panel tank: pale blue grey moulded panels (plain: the steel tank texture read as a dark riveted wall).
+  const tankMat = kit.surface({ color: 0xc4d2d6, roughness: 0.62, metalness: 0 });
+  const crateMat = kit.surface({ texture: 'tex_plastic_crate', tint: 0xffffff, wet: false });
+  // Sheets and towels: plain cotton colours (the laundry texture read as hessian at rat height).
+  const cloth = (color: number): THREE.MeshStandardMaterial => {
+    const m = kit.track(new THREE.MeshStandardMaterial({ color, roughness: 0.92, side: THREE.DoubleSide }));
+    m.envMapIntensity = 0.3;
+    return m;
+  };
+  const sheetMat = cloth(0xf2eee6);
+  const sheetMat2 = cloth(0xdfe8ee);
+  const towelMat = cloth(0x9cc0dc);
+  const towelMat2 = cloth(0xe6a898);
+
+  const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, pos: V3 = [0, 0, 0], o: { cast?: boolean; dynamic?: boolean; rot?: V3; quat?: THREE.Quaternion } = {}): THREE.Mesh => {
+    geosOwn.push(geo);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...pos);
+    if (o.rot) m.rotation.set(...o.rot);
+    if (o.quat) m.quaternion.copy(o.quat);
+    m.castShadow = (o.cast ?? false) && shadowsOn;
+    m.receiveShadow = true;
+    root.add(m);
+    if (!o.dynamic) statics.push(m);
+    return m;
+  };
+  /** A textured axis aligned box (drawn), with its collider when `surface` is given. */
+  const tbox = (min: V3, max: V3, mat: THREE.Material, tag: string, surface: Surface | null, cast = false): void => {
+    if (surface) colliders.push(boxFromBounds(min, max, { tag, surface }));
+    mesh(tiledBox(max[0] - min[0], max[1] - min[1], max[2] - min[2], tileForMaterial(mat)), mat, [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], { cast });
+  };
+  const col = (min: V3, max: V3, tag: string, surface: Surface = 'concrete'): void => {
+    colliders.push(boxFromBounds(min, max, { tag, surface }));
+  };
+  const cylCol = (a: V3, b: V3, r: number, tag: string, surface: Surface): void => {
+    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    colliders.push({ shape: 'cylinder', pos: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], halfHeight: d.length() / 2, radius: r, rot: [q.x, q.y, q.z, q.w], tag, surface });
+  };
+  /** A part box in world coordinates on the right builder (by its floor: roof B's or the street's). */
+  type Lvl = 'a' | 'b' | 's';
+  const PB: Record<Lvl, { b: PartBuilder; y: number }> = { a: { b: pb, y: 0 }, b: { b: pbB, y: ROOF_B.y }, s: { b: pbS, y: STREET_Y } };
+  const pbox = (lv: Lvl, mat: PropMatId, color: number, min: V3, max: V3): void => {
+    const { b, y } = PB[lv];
+    b.box(mat, color, [max[0] - min[0], max[1] - min[1], max[2] - min[2]], { at: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2 - y, (min[2] + max[2]) / 2] });
+  };
+  /** A part cylinder between two world points. */
+  const pcyl = (lv: Lvl, mat: PropMatId, color: number, a: V3, c: V3, r: number, seg = 8): void => {
+    const { b, y } = PB[lv];
+    const d = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    b.cyl(mat, color, r, r, d.length(), { at: [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 - y, (a[2] + c[2]) / 2], rot: [e.x, e.y, e.z] }, seg);
+  };
+  const psph = (lv: Lvl, mat: PropMatId, color: number, at: V3, r: number, seg = 10): void => {
+    const { b, y } = PB[lv];
+    b.sphere(mat, color, r, { at: [at[0], at[1] - y, at[2]] }, seg);
+  };
+
+  // ---- The buildings: one block a roof down to the street (the facades seen across the gaps), the roof slabs on top.
+  const STREET = { x0: -6, x1: 44, z0: -8, z1: 22 };
+  const roofBlock = (r: Roof, tag: string, top: THREE.Material): void => {
+    // The facade mass (no texture repeat issue: soot concrete at 2 m tiles).
+    tbox([r.x0, STREET_Y, r.z0], [r.x1, r.y - 0.06, r.z1], wallMat, `${tag}_mass`, 'concrete');
+    // The roof's tar skin (the floor collider).
+    tbox([r.x0, r.y - 0.06, r.z0], [r.x1, r.y, r.z1], top, `${tag}_roof`, 'concrete');
+    // A band of floor lines on the facades every 2.8 m (the storeys), a darker plinth at the street.
+    for (let y = r.y - 2.6; y > STREET_Y + 0.5; y -= 2.8) {
+      for (const [a, b] of [
+        [[r.x0 - 0.03, y, r.z0 - 0.03], [r.x1 + 0.03, y + 0.12, r.z0]],
+        [[r.x0 - 0.03, y, r.z1], [r.x1 + 0.03, y + 0.12, r.z1 + 0.03]],
+        [[r.x1, y, r.z0], [r.x1 + 0.03, y + 0.12, r.z1]],
+        [[r.x0 - 0.03, y, r.z0], [r.x0, y + 0.12, r.z1]],
+      ] as Array<[V3, V3]>)
+        pbox('s', 'paint', 0x8a867e, a, b);
+    }
+  };
+  roofBlock(ROOF_A, 'roof_a', tarA);
+  roofBlock(ROOF_B, 'roof_b', coatB);
+  roofBlock(ROOF_C, 'roof_c', tarA);
+  roofBlock(ROOF_D, 'roof_d', coatB);
+  // Roof B's west side is roof A's wall: roof A's mass stands 1.4 m over roof B (already its block); a soot band at its foot.
+  pbox('b', 'paint', 0x5a5650, [ROOF_A.x1, ROOF_B.y, ROOF_B.z0 + 0.2], [ROOF_A.x1 + 0.02, ROOF_B.y + 0.08, ROOF_B.z1 - 0.2]);
+  // The street and the alley floor 7.6 m down (one slab: a fall lands here, over 6 m: knocked out).
+  tbox([STREET.x0, STREET_Y - 0.3, STREET.z0], [STREET.x1, STREET_Y, STREET.z1], wallMat, 'street', 'concrete');
+  // The neighbours: the arcade's backs south of the alley (lower), a taller block west of roof A, tall blocks north of the
+  // north street, all with window rows (dark glass by day, a few lit at night).
+  const neighbours: Array<{ min: V3; max: V3 }> = [
+    { min: [-6, STREET_Y, -8], max: [44, -1.2, -3.2] },
+    { min: [-6, STREET_Y, -3.2], max: [0, 3.6, 17.6] },
+    { min: [-6, STREET_Y, 17.6], max: [8.5, 5.4, 22] },
+    { min: [8.5, STREET_Y, 17.6], max: [19.5, 3.2, 22] },
+    { min: [19.5, STREET_Y, 17.6], max: [44, 7.2, 22] },
+    { min: [40, STREET_Y, -3.2], max: [44, 4.0, 17.6] },
+  ];
+  // A darker, warmer concrete than the roofs' own walls, so the far blocks read through the day's haze.
+  const farMat = kit.surface({ texture: 'tex_concrete_oily', tint: 0xa8a092, wet: false });
+  for (const [i, n] of neighbours.entries()) {
+    tbox(n.min, n.max, farMat, `neighbour_${i}`, 'concrete');
+    // A parapet lip round its roof, and its own rooftop clutter (a water tank on legs, a stair hut) as silhouettes.
+    pbox('s', 'paint', 0x7a746a, [n.min[0], n.max[1], n.min[2]], [n.max[0], n.max[1] + 0.9, n.min[2] + 0.2]);
+    pbox('s', 'paint', 0x7a746a, [n.min[0], n.max[1], n.max[2] - 0.2], [n.max[0], n.max[1] + 0.9, n.max[2]]);
+    if (n.max[1] > 3) {
+      // Kept well inside the block's own roof (never over the play roofs).
+      const w = n.max[0] - n.min[0];
+      const d = n.max[2] - n.min[2];
+      const cx = n.min[0] + w * (i % 2 ? 0.3 : 0.62);
+      const cz = n.min[2] + d * 0.5;
+      for (const [dx, dz] of [[-0.7, -0.6], [0.7, -0.6], [-0.7, 0.6], [0.7, 0.6]] as const) pbox('s', 'enamel', 0x3a4248, [cx + dx - 0.05, n.max[1], cz + dz - 0.05], [cx + dx + 0.05, n.max[1] + 1.2, cz + dz + 0.05]);
+      pbox('s', 'paint', 0x5a6870, [cx - 0.9, n.max[1] + 1.2, cz - 0.8], [cx + 0.9, n.max[1] + 2.6, cz + 0.8]);
+      const hx = n.min[0] + w * (i % 2 ? 0.7 : 0.25);
+      const hw = Math.min(1.2, w * 0.15);
+      pbox('s', 'paint', 0x6a645a, [hx - hw, n.max[1], cz - Math.min(1.1, d * 0.2)], [hx + hw, n.max[1] + 2.4, cz + Math.min(1.0, d * 0.2)]);
+    }
+    // Window rows on the faces that look at the roofs.
+    const faces: Array<{ axis: 'x' | 'z'; at: number; out: number; from: number; to: number }> = [];
+    if (n.max[2] <= -3.2 + 1e-6) faces.push({ axis: 'z', at: n.max[2], out: 1, from: n.min[0], to: n.max[0] });
+    if (n.min[2] >= 17.6 - 1e-6) faces.push({ axis: 'z', at: n.min[2], out: -1, from: n.min[0], to: n.max[0] });
+    if (n.max[0] <= 0 + 1e-6) faces.push({ axis: 'x', at: n.max[0], out: 1, from: n.min[2], to: n.max[2] });
+    if (n.min[0] >= 40 - 1e-6) faces.push({ axis: 'x', at: n.min[0], out: -1, from: n.min[2], to: n.max[2] });
+    let k = 0;
+    for (const f of faces) {
+      for (let y = n.max[1] - 1.6; y > STREET_Y + 1.5; y -= 2.8) {
+        for (let u = f.from + 0.9; u < f.to - 0.9; u += 2.1) {
+          k++;
+          const lit = night && (k * 7919 + i * 31) % 5 === 0;
+          const mat: PropMatId = lit ? 'glow' : 'glass';
+          const color = lit ? ((k % 3 === 0 ? 0x806848 : 0x8a7a5a) as number) : 0x2a3038;
+          const w = 1.1;
+          const h = 1.2;
+          if (f.axis === 'z') pbox('s', mat, color, [u, y, f.at + (f.out > 0 ? 0 : -0.01)], [u + w, y + h, f.at + (f.out > 0 ? 0.01 : 0)]);
+          else pbox('s', mat, color, [f.at + (f.out > 0 ? 0 : -0.01), y, u], [f.at + (f.out > 0 ? 0.01 : 0), y + h, u + w]);
+        }
+      }
+    }
+  }
+
+  // ---- Parapets: a body and a coping, per run. `runs` lists [axis, fixed, from, to, side] per roof.
+  const parapet = (roof: Roof, h: number, axis: 'x' | 'z', fixed: number, from: number, to: number, tag: string): void => {
+    const y0 = roof.y;
+    const t = PARAPET.t;
+    const cp = PARAPET.coping;
+    const lip = PARAPET.lip;
+    if (axis === 'x') {
+      // Along x at z = fixed (fixed is the outer face; the body runs inward by t, toward the roof's middle).
+      const inward = fixed <= roof.z0 + 1e-6 ? 1 : -1;
+      const z0 = Math.min(fixed, fixed + inward * t);
+      const z1 = Math.max(fixed, fixed + inward * t);
+      tbox([from, y0, z0], [to, y0 + h - cp, z1], parapetMat, `${tag}_body`, 'concrete', true);
+      tbox([from - lip, y0 + h - cp, z0 - lip], [to + lip, y0 + h, z1 + lip], parapetMat, `${tag}_coping`, 'concrete');
+    } else {
+      const inward = fixed <= roof.x0 + 1e-6 ? 1 : -1;
+      const x0 = Math.min(fixed, fixed + inward * t);
+      const x1 = Math.max(fixed, fixed + inward * t);
+      tbox([x0, y0, from], [x1, y0 + h - cp, to], parapetMat, `${tag}_body`, 'concrete', true);
+      tbox([x0 - lip, y0 + h - cp, from - lip], [x1 + lip, y0 + h, to + lip], parapetMat, `${tag}_coping`, 'concrete');
+    }
+  };
+  const t = PARAPET.t;
+  // Roof A: the south parapet with the ladder's gap, the west, the north, the east with the broken bit.
+  parapet(ROOF_A, PARAPET_H.a, 'x', ROOF_A.z0, ROOF_A.x0, LADDER.x - LADDER.gap / 2, 'a_south_w');
+  parapet(ROOF_A, PARAPET_H.a, 'x', ROOF_A.z0, LADDER.x + LADDER.gap / 2, ROOF_A.x1, 'a_south_e');
+  parapet(ROOF_A, PARAPET_H.a, 'z', ROOF_A.x0, ROOF_A.z0 + t, ROOF_A.z1 - t, 'a_west');
+  parapet(ROOF_A, PARAPET_H.a, 'x', ROOF_A.z1, ROOF_A.x0, ROOF_A.x1, 'a_north');
+  parapet(ROOF_A, PARAPET_H.a, 'z', ROOF_A.x1, ROOF_A.z0 + t, PARAPET_BREAK.z0, 'a_east_s');
+  parapet(ROOF_A, PARAPET_H.a, 'z', ROOF_A.x1, PARAPET_BREAK.z1, ROOF_A.z1 - t, 'a_east_n');
+  {
+    // The broken bit: a ragged stump 0.3 m high, chunks of the coping and bricks at its ends, the rest fallen on roof B.
+    const x0 = ROOF_A.x1 - t;
+    const x1 = ROOF_A.x1;
+    tbox([x0, 0, PARAPET_BREAK.z0], [x1, 0.3, PARAPET_BREAK.z1], parapetMat, 'a_east_break', 'concrete');
+    for (const [z, dir] of [[PARAPET_BREAK.z0, 1], [PARAPET_BREAK.z1, -1]] as const) {
+      // Each broken end: concrete chunks stepping down off the full height (tipped a little, never square), the brick core
+      // showing between them, two rusty rebar ends bent out of the break.
+      const chunks: Array<[number, number, number, number]> = [
+        // [height top, length into the gap, x inset, tilt]
+        [PARAPET_H.a - 0.07, 0.07, 0.0, 0.12],
+        [0.78, 0.06, 0.012, -0.18],
+        [0.6, 0.08, 0.004, 0.22],
+        [0.44, 0.06, 0.016, -0.1],
+      ];
+      let along = 0;
+      for (const [k, [top, len, inset, tilt]] of chunks.entries()) {
+        const za = dir > 0 ? z + along : z - along - len;
+        const h = top - 0.3;
+        pb.box('oily', 0xd8d2c8, [t - 2 * inset - 0.01, h, len], { at: [(x0 + x1) / 2 + (k % 2 ? 0.004 : -0.004), 0.3 + h / 2, za + len / 2], rot: [tilt * dir, 0, (k % 2 ? 0.05 : -0.04)] });
+        // The brick core between the chunk and the next (darker, set back).
+        pbox('a', 'clay', 0x8a5040, [x0 + 0.04, 0.3, dir > 0 ? za + len - 0.01 : za - 0.02], [x1 - 0.04, Math.max(0.33, top - 0.12), dir > 0 ? za + len + 0.02 : za + 0.01]);
+        along += len - 0.008;
+      }
+      for (const [y, dy] of [[0.72, -0.03], [0.86, 0.04]] as const) {
+        const za = z + dir * 0.02;
+        pcyl('a', 'metal', 0x6a4a3a, [x0 + 0.07, y, za], [x0 + 0.07 + 0.02, y + dy, za + dir * 0.16], 0.004, 5);
+      }
+    }
+    // Rubble on the stump and pieces of the coping lying on it.
+    for (const [z, w, h, r] of [[3.75, 0.09, 0.05, 0.4], [3.95, 0.12, 0.04, -0.3], [4.2, 0.07, 0.05, 0.8]] as const) pb.box('oily', 0xc8c0b4, [0.11, h, w], { at: [x0 + 0.1, 0.3 + h / 2, z], rot: [0, r, 0.1] });
+    for (const [x, z, s] of [[9.25, 3.4, 0.9], [9.6, 4.8, 1.1], [9.4, 4.6, 0.8], [10.1, 3.7, 1.0]] as const) pbox('b', 'clay', 0x8a5040, [x, ROOF_B.y, z], [x + 0.21 * s, ROOF_B.y + 0.06, z + 0.1 * s]);
+  }
+  // Roof B: south, the east runs either side of the machine room, the north (behind the shed).
+  parapet(ROOF_B, PARAPET_H.b, 'x', ROOF_B.z0, ROOF_B.x0, ROOF_B.x1, 'b_south');
+  parapet(ROOF_B, PARAPET_H.b, 'z', ROOF_B.x1, ROOF_B.z0 + t, MACHINE.z0, 'b_east_s');
+  parapet(ROOF_B, PARAPET_H.b, 'z', ROOF_B.x1, MACHINE.z1, ROOF_B.z1 - t, 'b_east_n');
+  parapet(ROOF_B, PARAPET_H.b, 'x', ROOF_B.z1, ROOF_B.x0, ROOF_B.x1, 'b_north');
+  // Roof C: the west (0.9 m, where the cable lands), south, north, the east (1.1 m: no way on to the east block yet).
+  parapet(ROOF_C, PARAPET_H.cWest, 'z', ROOF_C.x0, ROOF_C.z0 + t, ROOF_C.z1 - t, 'c_west');
+  parapet(ROOF_C, PARAPET_H.c, 'x', ROOF_C.z0, ROOF_C.x0, ROOF_C.x1, 'c_south');
+  parapet(ROOF_C, PARAPET_H.c, 'x', ROOF_C.z1, ROOF_C.x0, ROOF_C.x1, 'c_north');
+  parapet(ROOF_C, PARAPET_H.cEast, 'z', ROOF_C.x1, ROOF_C.z0 + t, ROOF_C.z1 - t, 'c_east');
+  // Roof D (the east block, part 2): its west parapet across the gap.
+  parapet(ROOF_D, PARAPET_H.d, 'z', ROOF_D.x0, ROOF_D.z0, ROOF_D.z1, 'd_west');
+  parapet(ROOF_D, PARAPET_H.d, 'x', ROOF_D.z0, ROOF_D.x0 + t, ROOF_D.x1, 'd_south');
+  parapet(ROOF_D, PARAPET_H.d, 'x', ROOF_D.z1, ROOF_D.x0 + t, ROOF_D.x1, 'd_north');
+  // Pigeon spikes along stretches of coping nobody walks (roof A's west, roof C's north).
+  const spikes = (lv: Lvl, x0: number, z0: number, x1: number, z1: number, y: number): void => {
+    const n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / 0.12);
+    for (let i = 0; i <= n; i++) {
+      const u = i / Math.max(1, n);
+      const x = x0 + (x1 - x0) * u;
+      const z = z0 + (z1 - z0) * u;
+      pbox(lv, 'metal', 0x9aa0a6, [x - 0.03, y, z - 0.03], [x + 0.03, y + 0.008, z + 0.03]);
+      for (const [dx, dz, lean] of [[0, 0, 0], [0.018, 0.012, 0.35], [-0.018, -0.01, -0.35]] as const) {
+        const { b, y: by } = PB[lv];
+        b.cyl('metal', 0xb0b6bc, 0.0015, 0.002, 0.09, { at: [x + dx, y + 0.05 - by, z + dz], rot: [lean, 0, lean * 0.6] }, 4);
+      }
+    }
+  };
+  spikes('a', ROOF_A.x0 + t / 2, 8.6, ROOF_A.x0 + t / 2, 12.8, PARAPET_H.a);
+  spikes('a', 19.6, ROOF_C.z1 - t / 2, 22.6, ROOF_C.z1 - t / 2, PARAPET_H.c);
+
+  await ctx.slice?.();
+
+  // ---- The ladder top: the alley's steel ladder up the south face, its grab rails over the gap in the parapet.
+  {
+    const lx = LADDER.x;
+    const half = LADDER.rails / 2;
+    for (const s of [-1, 1]) {
+      const x = lx + s * half;
+      pcyl('s', 'metal', 0x8a9096, [x, -3.4, -0.18], [x, 0.0, -0.18], 0.016);
+      // The grab rail: up over the edge, then bent back down onto the roof.
+      pb.tube('metal', 0x9aa0a6, [[x, 0, -0.18], [x, 0.85, -0.16], [x, 1.08, 0.0], [x, 0.98, 0.22], [x, 0.0, 0.32]], 0.016, undefined, 6, 20);
+      cylCol([x, 0, 0.28], [x, 0.95, 0.24], 0.018, 'ladder_rail', 'metal');
+      // Stand off brackets into the wall.
+      for (const y of [-3.0, -1.6, -0.3]) pbox('s', 'metal', 0x6a7076, [x - 0.012, y, -0.18], [x + 0.012, y + 0.03, 0.0]);
+    }
+    for (let y = -3.3; y < -0.05; y += 0.25) pcyl('s', 'metal', 0x9aa0a6, [lx - half, y, -0.18], [lx + half, y, -0.18], 0.011, 6);
+    // The rail feet bolted to the roof and a worn patch of tar where everyone steps off.
+    for (const s of [-1, 1]) pbox('a', 'metal', 0x5a6066, [lx + s * half - 0.03, 0, 0.29], [lx + s * half + 0.03, 0.012, 0.36]);
+  }
+
+  // ---- The stairwell hut: concrete box, a steel door on its east face, a lamp over the door, a small hood.
+  tbox([HUT.x0, 0, HUT.z0], [HUT.x1, HUT.h, HUT.z1], parapetMat, 'hut', 'concrete', true);
+  tbox([HUT.x0 - 0.06, HUT.h, HUT.z0 - 0.06], [HUT.x1 + 0.06, HUT.h + 0.1, HUT.z1 + 0.06], wallMat, 'hut_roof', null, true);
+  pbox('a', 'enamel', 0x6a8078, [HUT.x1, 0.02, HUT.door.z0], [HUT.x1 + 0.03, HUT.door.h, HUT.door.z1]);
+  pbox('a', 'enamel', 0x3a4a44, [HUT.x1 + 0.03, 0.9, HUT.door.z1 - 0.14], [HUT.x1 + 0.06, 1.02, HUT.door.z1 - 0.1]);
+  pbox('a', 'paint', 0xb8b2a8, [HUT.x1, 0, HUT.door.z0 - 0.1], [HUT.x1 + 0.35, 0.12, HUT.door.z1 + 0.1]);
+  col([HUT.x1, 0, HUT.door.z0 - 0.1], [HUT.x1 + 0.35, 0.12, HUT.door.z1 + 0.1], 'hut_step');
+  // The hood over the door (a crow cover pocket on the step).
+  pbox('a', 'enamel', 0x8a948e, [HUT.x1, HUT.door.h + 0.08, HUT.door.z0 - 0.2], [HUT.x1 + 0.5, HUT.door.h + 0.12, HUT.door.z1 + 0.2]);
+
+  // ---- Route B's step: two cinder blocks, the AC unit on its rails against the parapet (its fan grille faces west).
+  {
+    const B = BLOCKS;
+    tbox([B.x0, 0, B.z0], [B.x1, B.top, B.z1], wallMat, 'cinder_blocks', 'concrete');
+    pbox('a', 'paint', 0x6a6660, [B.x0 + 0.03, B.top / 2 - 0.004, B.z0 - 0.002], [B.x1 - 0.03, B.top / 2 + 0.004, B.z0]);
+    for (const [x, z] of [[B.x0 + 0.1, B.z0 + 0.1], [B.x1 - 0.1, B.z1 - 0.1]] as const) pbox('a', 'paint', 0x3a3834, [x - 0.04, B.top - 0.002, z - 0.03], [x + 0.04, B.top + 0.001, z + 0.03]);
+    const A = AC_STEP;
+    for (const z of [A.z0 + 0.06, A.z1 - 0.06]) {
+      pbox('a', 'enamel', 0x6a625a, [A.x0 - 0.04, 0, z - 0.03], [A.x1, A.rails, z + 0.03]);
+      col([A.x0 - 0.04, 0, z - 0.03], [A.x1, A.rails, z + 0.03], 'ac_rail', 'metal');
+    }
+    tbox([A.x0, A.rails, A.z0], [A.x1, A.top, A.z1], kit.surface({ color: 0xdcd6c8, roughness: 0.55, metalness: 0.1 }), 'ac_step', 'metal', true);
+    // The fan grille on the west face, side vents, the lid's seam.
+    const fy = (A.rails + A.top) / 2;
+    const fz = (A.z0 + A.z1) / 2;
+    pb.cyl('paint', 0x26292e, 0.17, 0.17, 0.004, { at: [A.x0 - 0.002, fy, fz], rot: [0, 0, HALF_PI] }, 24);
+    pb.torus('metal', 0xc8c4b8, 0.17, 0.008, { at: [A.x0 - 0.006, fy, fz], rot: [0, HALF_PI, 0] }, 6, 28);
+    for (let k = -3; k <= 3; k++) pbox('a', 'metal', 0x4a4e54, [A.x0 - 0.012, fy + k * 0.045 - 0.003, fz - 0.17], [A.x0 - 0.008, fy + k * 0.045 + 0.003, fz + 0.17]);
+    pbox('a', 'paint', 0xb4ae9e, [A.x0, A.top - 0.003, A.z0], [A.x1, A.top + 0.001, A.z0 + 0.012]);
+    // Its refrigerant pipes in cream tape, along the roof to the hut.
+    pcyl('a', 'paint', 0xe2d8c0, [A.x0 + 0.1, 0.3, A.z1 + 0.02], [A.x0 + 0.1, 0.03, A.z1 + 0.02], 0.02);
+    pcyl('a', 'paint', 0xe2d8c0, [A.x0 + 0.1, 0.03, A.z1 + 0.02], [A.x0 + 0.1, 0.03, 8.4], 0.02);
+  }
+  // More outdoor units along roof A's south parapet (cover pockets under their rails) and one on roof B.
+  const acUnit = (lv: Lvl, x0: number, z0: number, y0: number): void => {
+    const w = 0.8;
+    const d = 0.3;
+    for (const x of [x0 + 0.08, x0 + w - 0.08]) {
+      pbox(lv, 'enamel', 0x6a625a, [x - 0.03, y0, z0 - 0.04], [x + 0.03, y0 + 0.14, z0 + d + 0.04]);
+      col([x - 0.03, y0, z0 - 0.04], [x + 0.03, y0 + 0.14, z0 + d + 0.04], 'ac_rail', 'metal');
+    }
+    pbox(lv, 'enamel', 0xdcd6c8, [x0, y0 + 0.14, z0], [x0 + w, y0 + 0.64, z0 + d]);
+    col([x0, y0 + 0.14, z0], [x0 + w, y0 + 0.64, z0 + d], 'ac_unit', 'metal');
+    const { b, y } = PB[lv];
+    b.cyl('paint', 0x26292e, 0.17, 0.17, 0.004, { at: [x0 + 0.32, y0 + 0.39 - y, z0 + d + 0.002], rot: [HALF_PI, 0, 0] }, 24);
+    b.torus('metal', 0xc8c4b8, 0.17, 0.008, { at: [x0 + 0.32, y0 + 0.39 - y, z0 + d + 0.006] }, 6, 28);
+    for (let k = -3; k <= 3; k++) pbox(lv, 'metal', 0x4a4e54, [x0 + 0.15, y0 + 0.39 + k * 0.045 - 0.003, z0 + d + 0.008], [x0 + 0.49, y0 + 0.39 + k * 0.045 + 0.003, z0 + d + 0.012]);
+  };
+  acUnit('a', 4.4, 0.25, 0);
+  acUnit('a', 5.5, 0.25, 0);
+  acUnit('b', 10.2, 0.25, ROOF_B.y);
+
+  // ---- Route B's slide: the fallen gutter (a half round galvanised trough), its high end on the AC's lid.
+  {
+    const G = GUTTER_SLIDE;
+    const th = GUTTER_ANGLE;
+    const dir = new THREE.Vector3(Math.cos(th), -Math.sin(th), 0);
+    const nrm = new THREE.Vector3(Math.sin(th), Math.cos(th), 0);
+    const a = new THREE.Vector3(G.x0, G.y0, G.z);
+    const mid = a.clone().addScaledVector(dir, GUTTER_LEN / 2);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -th);
+    // Colliders: the channel floor (its top on the line the feet ride) and two low walls (the course gutter's).
+    const plate = 0.01;
+    const pc = mid.clone().addScaledVector(nrm, -plate / 2);
+    colliders.push({ shape: 'box', pos: [pc.x, pc.y, pc.z], half: [GUTTER_LEN / 2, plate / 2, G.inner / 2 + 0.01], rot: [q.x, q.y, q.z, q.w], tag: 'gutter_slide', surface: 'metal' });
+    for (const s of [-1, 1]) {
+      const wc = mid.clone().addScaledVector(nrm, G.wall / 2);
+      colliders.push({ shape: 'box', pos: [wc.x, wc.y, wc.z + s * (G.inner / 2 + 0.003)], half: [GUTTER_LEN / 2, G.wall / 2, 0.003], rot: [q.x, q.y, q.z, q.w], tag: 'gutter_slide', surface: 'metal' });
+    }
+    // The drawn trough: a half cylinder whose lowest inside line is the ride line, its rolled beads, the end cap.
+    const R = G.inner / 2 + 0.006;
+    const axis = mid.clone().addScaledVector(nrm, R);
+    const outer = new THREE.CylinderGeometry(R + 0.002, R + 0.002, GUTTER_LEN, 16, 1, true, 0, Math.PI);
+    outer.rotateZ(-HALF_PI);
+    const inner = new THREE.CylinderGeometry(R, R, GUTTER_LEN, 16, 1, true, 0, Math.PI);
+    inner.rotateZ(-HALF_PI);
+    const innerF = flipped(inner);
+    inner.dispose();
+    const e = new THREE.Euler().setFromQuaternion(q);
+    // Lift the trough 2 mm so its floor never hides the feet (the ride line sits on the channel's inside).
+    const at: V3 = [axis.x, axis.y - 0.002, axis.z];
+    pb.add('metal', 0xb8bec4, outer, { at, rot: [e.x, e.y, e.z] });
+    pb.add('metal', 0xa8aeb4, innerF, { at, rot: [e.x, e.y, e.z] });
+    for (const s of [-1, 1]) {
+      const b0 = a.clone().addScaledVector(nrm, R).add(new THREE.Vector3(0, 0, s * R));
+      const b1 = b0.clone().addScaledVector(dir, GUTTER_LEN);
+      pb.tube('metal', 0xc8ced4, [[b0.x, b0.y, b0.z], [b1.x, b1.y, b1.z]], 0.005, undefined, 5, 2);
+    }
+    // The end cap on the high end (on the AC's lid) and a hanger strap still on it, a dent near the bottom.
+    pb.cyl('metal', 0xa8aeb4, R, R, 0.004, { at: [G.x0 - 0.004, G.y0 + R * 0.55, G.z], rot: [0, 0, HALF_PI] }, 14);
+    pbox('a', 'metal', 0x8a9096, [G.x0 + 0.22, G.y0 - 0.02, G.z - R - 0.01], [G.x0 + 0.24, G.y0 + 0.11, G.z - R]);
+    // Its low end rests on a broken brick on roof B.
+    pbox('b', 'clay', 0x8a5040, [G.x1 - 0.12, ROOF_B.y, G.z - 0.11], [G.x1 + 0.08, ROOF_B.y + 0.03, G.z + 0.12]);
+  }
+
+  // ---- The laundry roof: the low corrugated canopy on its steel frame, the crate stair, the lines and the sheets.
+  {
+    const C = CANOPY;
+    for (const x of C.posts) {
+      for (const z of [C.z0, C.z1 - 0.12]) {
+        pbox('a', 'enamel', 0x7a8a84, [x - 0.025, 0, z - 0.025], [x + 0.025, C.y, z + 0.025]);
+        col([x - 0.025, 0, z - 0.025], [x + 0.025, C.y, z + 0.025], 'canopy_post', 'metal');
+      }
+      pbox('a', 'enamel', 0x7a8a84, [x - 0.02, C.y - 0.06, C.z0], [x + 0.02, C.y, C.z1]);
+    }
+    pbox('a', 'enamel', 0x7a8a84, [C.x0, C.y - 0.06, C.z0 - 0.02], [C.x1, C.y, C.z0 + 0.02]);
+    pbox('a', 'enamel', 0x7a8a84, [C.x0, C.y - 0.06, C.z1 - 0.14], [C.x1, C.y, C.z1 - 0.1]);
+    // The sheet: corrugated plastic (pale, the day's light through it), its collider the overhead cover (crows) and the
+    // camera's ceiling.
+    colliders.push(boxFromBounds([C.x0 - 0.05, C.y, C.z0 - 0.08], [C.x1 + 0.05, C.y + C.t, C.z1], { tag: 'laundry_canopy', surface: 'metal' }));
+    {
+      const x0 = C.x0 - 0.05;
+      const x1 = C.x1 + 0.05;
+      const pitch = 0.076;
+      const n = Math.ceil((x1 - x0) / (pitch / 4));
+      const pos: number[] = [];
+      const uv: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + ((x1 - x0) * i) / n;
+        const y = C.y + 0.012 + 0.009 * Math.sin((2 * Math.PI * (x - x0)) / pitch);
+        pos.push(x, y, C.z0 - 0.08, x, y, C.z1);
+        uv.push(i / n, 0, i / n, 1);
+      }
+      for (let i = 0; i < n; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      const canopyMat = kit.track(new THREE.MeshStandardMaterial({ color: 0xd6e2d2, roughness: 0.4, metalness: 0, side: THREE.DoubleSide, emissive: night ? 0x000000 : 0x3a4238 }));
+      canopyMat.envMapIntensity = 0.4;
+      mesh(g, canopyMat, [0, 0, 0], { cast: true, dynamic: true }).name = 'rt_canopy_sheet';
+    }
+    // A gutter along its front edge.
+    pcyl('a', 'metal', 0xa8aeb4, [C.x0 - 0.05, C.y - 0.02, C.z0 - 0.12], [C.x1 + 0.05, C.y - 0.02, C.z0 - 0.12], 0.035, 10);
+  }
+  {
+    // The crate stair (blue storage crates, a flattened carton on each column's top).
+    for (let k = 0; k < STAIR.cols; k++) {
+      const c = stairCol(k);
+      for (let n = 0; n <= k; n++) {
+        const y0 = n * CRATE.h;
+        tbox([STAIR.x0, y0, c.z0], [STAIR.x1, y0 + CRATE.h - 0.004, c.z1], crateMat, `crate_${k}_${n}`, null);
+      }
+      pbox('a', 'paint', 0xb08a5a, [STAIR.x0 + 0.01, c.top - CRATE.pad, c.z0 + 0.01], [STAIR.x1 - 0.01, c.top, c.z1 - 0.01]);
+      col([STAIR.x0, 0, c.z0], [STAIR.x1, c.top, c.z1], `crate_stair_${k}`, 'cardboard');
+    }
+    // The line's post west of the stair, the line over the top crate and on east to the pipe's riser (its collider too).
+    pbox('a', 'enamel', 0x8a9490, [LINE.postX - 0.03, 0, LINE.z - 0.03], [LINE.postX + 0.03, LINE_TOP + 0.12, LINE.z + 0.03]);
+    col([LINE.postX - 0.03, 0, LINE.z - 0.03], [LINE.postX + 0.03, LINE_TOP + 0.12, LINE.z + 0.03], 'line_post', 'metal');
+    const ly = LINE_TOP - LINE.r;
+    pcyl('a', 'plastic', 0xe8e4d8, [LINE.x0, ly, LINE.z], [LINE.x1, ly, LINE.z], LINE.r, 6);
+    cylCol([LINE.x0, ly, LINE.z], [LINE.x1, ly, LINE.z], LINE.r, 'laundry_line', 'cloth');
+    // A knot at the post.
+    psph('a', 'plastic', 0xd8d4c8, [LINE.postX + 0.035, ly, LINE.z], 0.01, 8);
+    // The lines with the sheets and towels (hung from the canopy frame), pegs on them.
+    for (const z of SHEET_LINES.z) pcyl('a', 'plastic', 0xd8d4c8, [SHEET_LINES.x0, SHEET_LINES.y, z], [SHEET_LINES.x1, SHEET_LINES.y, z], 0.004, 5);
+    const hang = (x: number, z: number, w: number, h: number, mat: THREE.Material, seed: number): void => {
+      const g = new THREE.PlaneGeometry(w, h, 10, 10);
+      const p = g.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i);
+        const v = (h / 2 - p.getY(i)) / h;
+        // Folds deepen toward the hem, the hem flares a little.
+        p.setZ(i, (0.012 + 0.03 * v) * Math.sin(u * 19 + seed) + 0.01 * v * Math.sin(u * 7 + seed * 2));
+      }
+      g.computeVertexNormals();
+      mesh(g, mat, [x, SHEET_LINES.y - h / 2 - 0.005, z], { dynamic: true, cast: true });
+      for (const dx of [-w * 0.42, 0, w * 0.42]) pbox('a', 'plastic', seed % 2 ? 0x5ab0d8 : 0xe8a040, [x + dx - 0.006, SHEET_LINES.y - 0.03, z - 0.01], [x + dx + 0.006, SHEET_LINES.y + 0.02, z + 0.01]);
+    };
+    hang(3.3, SHEET_LINES.z[0], 1.2, 0.95, sheetMat, 1);
+    hang(4.75, SHEET_LINES.z[0], 1.3, 1.0, sheetMat2, 2);
+    hang(6.0, SHEET_LINES.z[0], 0.55, 0.7, towelMat, 3);
+    hang(7.35, SHEET_LINES.z[0], 1.2, 0.95, sheetMat, 4);
+    hang(3.0, SHEET_LINES.z[1], 0.5, 0.68, towelMat2, 5);
+    hang(4.2, SHEET_LINES.z[1], 1.25, 1.0, sheetMat, 6);
+    hang(5.65, SHEET_LINES.z[1], 1.2, 0.9, sheetMat2, 7);
+    hang(6.9, SHEET_LINES.z[1], 0.55, 0.7, towelMat, 8);
+    hang(7.85, SHEET_LINES.z[1], 0.5, 0.66, towelMat2, 9);
+    // A futon airing over a low rack by the north parapet, a plastic laundry basket (M22's ring in it), a peg bag.
+    pbox('a', 'metal', 0xb4bac2, [5.4, 0, 12.85], [7.4, 0.02, 12.9]);
+    for (const x of [5.45, 7.35]) for (const z of [12.9, 13.5]) pcyl('a', 'metal', 0xb4bac2, [x, 0, z], [x, 0.5, z], 0.01, 6);
+    pbox('a', 'cloth', 0xc86a5a, [5.35, 0.5, 12.82], [7.45, 0.56, 13.58]);
+    pbox('a', 'cloth', 0xc86a5a, [5.35, 0.18, 12.8], [7.45, 0.56, 12.84]);
+    col([5.35, 0.5, 12.82], [7.45, 0.56, 13.58], 'futon', 'cloth');
+    const ring = ROOFTOPS_ANCHORS['laundry_ring']?.pos as Vec3Tuple;
+    pb.cyl('plastic', 0xe86a8a, 0.2, 0.17, 0.22, { at: [ring[0], 0.11, ring[2]] }, 16, true);
+    pb.cyl('plastic', 0xd85a7a, 0.17, 0.17, 0.006, { at: [ring[0], 0.003, ring[2]] }, 16);
+    pb.torus('metal', 0xe0c060, 0.012, 0.0025, { at: [ring[0] + 0.04, 0.012, ring[2] - 0.02], rot: [HALF_PI * 0.9, 0, 0] }, 6, 16);
+    col([ring[0] - 0.2, 0, ring[2] - 0.2], [ring[0] + 0.2, 0.22, ring[2] + 0.2], 'laundry_basket', 'wood');
+  }
+
+  // ---- Route A's lagged parapet pipe: a riser at the line's end, east over the parapet on stanchions, into the pump box.
+  {
+    const py = LINE_TOP - PIPE.r;
+    pcyl('a', 'paint', 0xe4dcc8, [PIPE.x0, 0, PIPE.z], [PIPE.x0, py - PIPE.r, PIPE.z], PIPE.r, 12);
+    psph('a', 'paint', 0xe4dcc8, [PIPE.x0, py - 0.005, PIPE.z], PIPE.r * 1.05, 12);
+    pcyl('a', 'paint', 0xe4dcc8, [PIPE.x0, py, PIPE.z], [PIPE.x1, py, PIPE.z], PIPE.r, 12);
+    cylCol([PIPE.x0, 0, PIPE.z], [PIPE.x0, py - PIPE.r, PIPE.z], PIPE.r, 'pipe_riser', 'metal');
+    cylCol([PIPE.x0, py, PIPE.z], [PIPE.x1, py, PIPE.z], PIPE.r, 'parapet_pipe', 'cloth');
+    // Tape bands every 0.6 m (the lagging's seams).
+    for (let x = PIPE.x0 + 0.3; x < PIPE.x1 - 0.1; x += 0.6) pcyl('a', 'paint', 0xb8ae98, [x - 0.015, py, PIPE.z], [x + 0.015, py, PIPE.z], PIPE.r + 0.002, 12);
+    // Stanchions: on roof A's coping, on roof B (tall), the pump box takes the end.
+    const stan = (lv: Lvl, x: number, y0: number): void => {
+      pbox(lv, 'enamel', 0x5a6266, [x - 0.015, y0, PIPE.z - 0.015], [x + 0.015, py - PIPE.r, PIPE.z + 0.015]);
+      pbox(lv, 'enamel', 0x5a6266, [x - 0.05, y0, PIPE.z - 0.05], [x + 0.05, y0 + 0.008, PIPE.z + 0.05]);
+      col([x - 0.015, y0, PIPE.z - 0.015], [x + 0.015, py - PIPE.r - 0.005, PIPE.z + 0.015], 'pipe_stanchion', 'metal');
+    };
+    stan('a', ROOF_A.x1 - t / 2, PARAPET_H.a);
+    stan('b', 10.7, ROOF_B.y);
+    // The pump's control box on the machine room roof (its lid level with the pipe's top, a step off the line).
+    const P = PUMP_BOX;
+    tbox([P.x0, MACHINE.top, P.z0], [P.x1, P.top, P.z1], kit.surface({ color: 0xc8c4b4, roughness: 0.5, metalness: 0.2 }), 'pump_box', 'metal', true);
+    pbox('b', 'enamel', 0x8a9088, [P.x0 + 0.05, MACHINE.top + 0.05, P.z0 - 0.003], [P.x1 - 0.05, P.top - 0.06, P.z0]);
+    pbox('b', 'metal', 0xd8c860, [P.x1 - 0.12, P.top - 0.16, P.z0 - 0.006], [P.x1 - 0.07, P.top - 0.12, P.z0 - 0.003]);
+  }
+
+  await ctx.slice?.();
+
+  // ---- The old shed on roof B: board walls, a kawara pent roof falling south to its eave over the pipe, the eave gutter.
+  {
+    const S = SHED;
+    tbox([S.x0, ROOF_B.y, S.z0], [S.x1, S.eaveY + (S.z0 - S.eaveZ) * ((S.ridgeY - S.eaveY) / (S.z1 - S.eaveZ)), S.z1], wallMat, 'shed', 'wood', true);
+    // Board cladding on its front: vertical boards (wood parts).
+    const frontTop = S.eaveY + (S.z0 - S.eaveZ) * ((S.ridgeY - S.eaveY) / (S.z1 - S.eaveZ));
+    for (let x = S.x0 + 0.05; x < S.x1 - 0.05; x += 0.16) pbox('b', 'wood', 0x8a6a4a + ((Math.round(x * 13) % 3) * 0x060402), [x, ROOF_B.y + 0.04, S.z0 - 0.02], [x + 0.15, frontTop - 0.02, S.z0]);
+    pbox('b', 'wood', 0x5a4030, [10.3, ROOF_B.y + 0.05, S.z0 - 0.035], [11.1, ROOF_B.y + 1.85, S.z0 - 0.02]);
+    // The kawara roof: a slab tilted south (its collider the overhead cover over the pipe).
+    const rise = S.ridgeY - S.eaveY;
+    const run = S.z1 - S.eaveZ;
+    const pitch = Math.atan2(rise, run);
+    const len = Math.hypot(rise, run);
+    const qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -pitch);
+    const c: V3 = [(S.x0 + S.x1) / 2, (S.eaveY + S.ridgeY) / 2 + 0.03, (S.eaveZ + S.z1) / 2];
+    const roofGeo = tiledBox(S.x1 - S.x0 + 0.2, 0.06, len, tileForMaterial(kawaraMat));
+    mesh(roofGeo, kawaraMat, c, { quat: qx, cast: true });
+    colliders.push({ shape: 'box', pos: c, half: [(S.x1 - S.x0 + 0.2) / 2, 0.03, len / 2], rot: [qx.x, qx.y, qx.z, qx.w], tag: 'shed_roof', surface: 'tile' });
+    // The eave's round end tiles and the gutter along the eave (M22's pachinko ball in its west end).
+    for (let x = S.x0 - 0.08; x <= S.x1 + 0.08; x += 0.2) pcyl('b', 'paint', 0x6a7078, [x, S.eaveY + 0.02, S.eaveZ - 0.02], [x, S.eaveY + 0.02, S.eaveZ + 0.06], 0.05, 10);
+    const gy = S.eaveY - 0.04;
+    const gz = S.eaveZ - 0.06;
+    const half = new THREE.CylinderGeometry(0.05, 0.05, S.x1 - S.x0 + 0.2, 12, 1, true, 0, Math.PI);
+    half.rotateZ(-HALF_PI);
+    const halfIn = flipped(half);
+    pbB.add('metal', 0xa8aeb4, half, { at: [(S.x0 + S.x1) / 2, gy - ROOF_B.y + 0.05, gz] });
+    pbB.add('metal', 0x989ea4, halfIn, { at: [(S.x0 + S.x1) / 2, gy - ROOF_B.y + 0.05, gz] });
+    const ball = ROOFTOPS_ANCHORS['gutter_ball']?.pos as Vec3Tuple;
+    psph('b', 'metal', 0xe0e4ea, [ball[0], ball[1] + 0.006, ball[2]], 0.0055, 12);
+    // A downpipe at its east end, down the shed's corner to roof B.
+    pcyl('b', 'metal', 0xa8aeb4, [S.x1 + 0.06, gy, gz], [S.x1 + 0.06, gy, S.z0 + 0.05], 0.025);
+    pcyl('b', 'metal', 0xa8aeb4, [S.x1 + 0.06, gy, S.z0 + 0.05], [S.x1 + 0.06, ROOF_B.y + 0.1, S.z0 + 0.05], 0.025);
+    // Struts from the front wall up to the eave (over the pipe's rat line).
+    for (const x of [9.5, 11.9]) pcyl('b', 'wood', 0x6a5038, [x, 1.32, S.z0], [x, S.eaveY - 0.01, S.eaveZ + 0.12], 0.025, 6);
+  }
+
+  // ---- The water tank: its steel stand (a grating deck 0.9 m over roof B), the FRP panel tank, the riser pipe.
+  {
+    const D = STAND;
+    for (const [x, z] of [[D.x0 + 0.05, D.z0 + 0.05], [D.x1 - 0.05, D.z0 + 0.05], [D.x0 + 0.05, D.z1 - 0.05], [D.x1 - 0.05, D.z1 - 0.05]] as const) {
+      pbox('b', 'enamel', 0x4a5a6a, [x - 0.05, ROOF_B.y, z - 0.05], [x + 0.05, D.top - D.t, z + 0.05]);
+      col([x - 0.05, ROOF_B.y, z - 0.05], [x + 0.05, D.top - D.t, z + 0.05], 'stand_leg', 'metal');
+      pbox('b', 'paint', 0xb8b2a8, [x - 0.12, ROOF_B.y, z - 0.12], [x + 0.12, ROOF_B.y + 0.1, z + 0.12]);
+    }
+    // Cross bracing on the south and east faces.
+    pcyl('b', 'enamel', 0x4a5a6a, [D.x0 + 0.05, ROOF_B.y + 0.12, D.z0 + 0.05], [D.x1 - 0.05, D.top - D.t - 0.05, D.z0 + 0.05], 0.012, 6);
+    pcyl('b', 'enamel', 0x4a5a6a, [D.x1 - 0.05, ROOF_B.y + 0.12, D.z0 + 0.05], [D.x0 + 0.05, D.top - D.t - 0.05, D.z0 + 0.05], 0.012, 6);
+    // The deck: a frame and a grating of bars (the collider is the whole deck).
+    col([D.x0, D.top - D.t, D.z0], [D.x1, D.top, D.z1], 'stand_deck', 'metal');
+    pbox('b', 'enamel', 0x3e4c5a, [D.x0, D.top - D.t, D.z0], [D.x1, D.top - D.t + 0.03, D.z1]);
+    for (const [a, b] of [
+      [[D.x0, D.top - D.t, D.z0], [D.x1, D.top, D.z0 + 0.04]],
+      [[D.x0, D.top - D.t, D.z1 - 0.04], [D.x1, D.top, D.z1]],
+      [[D.x0, D.top - D.t, D.z0], [D.x0 + 0.04, D.top, D.z1]],
+      [[D.x1 - 0.04, D.top - D.t, D.z0], [D.x1, D.top, D.z1]],
+    ] as Array<[V3, V3]>)
+      pbox('b', 'enamel', 0x4a5a6a, a, b);
+    for (let x = D.x0 + 0.06; x < D.x1 - 0.04; x += 0.035) pbox('b', 'metal', 0x6a7884, [x, D.top - 0.022, D.z0 + 0.04], [x + 0.006, D.top - 0.002, D.z1 - 0.04]);
+    // The tank: panels on a grid, a vent cap, the hatch with M22's bottle cap beside it.
+    const T = TANK;
+    tbox([T.x0, D.top, T.z0], [T.x1, T.top, T.z1], tankMat, 'water_tank', 'metal', true);
+    // The panels' bolted flanges (0.4 m panels): thin seams a little darker than the moulding, on the faces a rat sees.
+    const seam = 0xa4b2b6;
+    for (let x = T.x0 + 0.4; x < T.x1 - 0.1; x += 0.4) {
+      pbox('b', 'paint', seam, [x - 0.008, D.top, T.z0 - 0.008], [x + 0.008, T.top - 0.004, T.z0]);
+      pbox('b', 'paint', seam, [x - 0.008, D.top, T.z1 - 0.001], [x + 0.008, T.top - 0.004, T.z1 + 0.007]);
+    }
+    for (let z = T.z0 + 0.4; z < T.z1 - 0.1; z += 0.4) for (const [xa, xb] of [[T.x0 - 0.008, T.x0], [T.x1, T.x1 + 0.008]] as const) pbox('b', 'paint', seam, [xa, D.top, z - 0.008], [xb, T.top - 0.004, z + 0.008]);
+    for (let y = D.top + 0.47; y < T.top - 0.1; y += 0.47) {
+      pbox('b', 'paint', seam, [T.x0, y - 0.008, T.z0 - 0.008], [T.x1, y + 0.008, T.z0]);
+      pbox('b', 'paint', seam, [T.x0 - 0.008, y - 0.008, T.z0], [T.x0, y + 0.008, T.z1]);
+      pbox('b', 'paint', seam, [T.x1, y - 0.008, T.z0], [T.x1 + 0.008, y + 0.008, T.z1]);
+    }
+    // The hatch lid sits 1.5 mm under the rat's 2 cm auto step (a bump, never a wall).
+    pb.cyl('paint', 0xd0cec2, 0.2, 0.2, 0.015, { at: [14.0, T.top + 0.0075, 7.75] }, 20);
+    pb.cyl('metal', 0x8a9096, 0.02, 0.02, 0.004, { at: [14.0, T.top + 0.017, 7.75] }, 8);
+    col([13.8, T.top, 7.55], [14.2, T.top + 0.015, 7.95], 'tank_hatch', 'metal');
+    pb.cyl('paint', 0xb8b6aa, 0.05, 0.05, 0.2, { at: [14.6, T.top + 0.1, 7.85] }, 12);
+    pb.cyl('paint', 0xb8b6aa, 0.09, 0.07, 0.05, { at: [14.6, T.top + 0.22, 7.85] }, 12);
+    col([14.53, T.top, 7.78], [14.67, T.top + 0.25, 7.92], 'tank_vent', 'metal');
+    const cap = ROOFTOPS_ANCHORS['water_tank']?.pos as Vec3Tuple;
+    pb.cyl('metal', 0xc8281f, 0.015, 0.015, 0.006, { at: [cap[0] + 0.12, T.top + 0.003, cap[2] - 0.06] }, 14);
+    // The riser pipe up the south face (route B's pole) with its clamps, bent into the tank just under the lid.
+    const R = RISER;
+    pcyl('b', 'metal', 0x8a949c, [R.x, D.top, R.z], [R.x, T.top - 0.07, R.z], R.r, 12);
+    pcyl('b', 'metal', 0x8a949c, [R.x, T.top - 0.07, R.z], [R.x, T.top - 0.07, T.z0], R.r * 0.95, 12);
+    for (const y of [D.top + 0.35, D.top + 0.85]) pcyl('b', 'metal', 0x6a747c, [R.x, y, R.z - R.r - 0.004], [R.x, y, T.z0], 0.006, 5);
+    pcyl('b', 'metal', 0x6a747c, [R.x - 0.04, D.top + 0.6, R.z], [R.x + 0.04, D.top + 0.6, R.z], R.r + 0.006, 12);
+    cylCol([R.x, D.top, R.z], [R.x, T.top - 0.05, R.z], R.r, 'tank_riser', 'metal');
+  }
+
+  // ---- The spoon launcher (P2-064): its colliders and data; the runtime draws and flips it.
+  const spoon = spoonLauncherAt('tank_spoon', [SPOON.x, ROOF_B.y, SPOON.hingeZ], 0);
+  colliders.push(...spoon.colliders);
+  const launchers: Launcher[] = [spoon.launcher];
+
+  // ---- The lift machine room behind the tank: concrete box, a steel door, louvres; its roof level with the tank's lid.
+  {
+    const M = MACHINE;
+    tbox([M.x0, ROOF_B.y, M.z0], [M.x1, M.top - 0.06, M.z1], parapetMat, 'machine_room', 'concrete', true);
+    tbox([M.x0 - 0.04, M.top - 0.06, M.z0], [M.x1, M.top, M.z1 + 0.04], wallMat, 'machine_roof', 'concrete', true);
+    pbox('b', 'enamel', 0x6a7a80, [M.x0 - 0.03, ROOF_B.y + 0.02, 9.0], [M.x0, ROOF_B.y + 2.0, 9.9]);
+    pbox('b', 'metal', 0xb8b0a0, [M.x0 - 0.05, ROOF_B.y + 0.95, 9.75], [M.x0 - 0.03, ROOF_B.y + 1.05, 9.82]);
+    for (let k = 0; k < 6; k++) pbox('b', 'enamel', 0x5a6466, [M.x0 - 0.03, ROOF_B.y + 1.2 + k * 0.08, 10.6], [M.x0, ROOF_B.y + 1.24 + k * 0.08, 11.3]);
+    // A stand pipe and a cable tray along the roof's edge (small things the rat passes).
+    pbox('b', 'metal', 0x8a9096, [M.x0 + 0.08, M.top, 8.5], [M.x0 + 0.2, M.top + 0.06, 10.4]);
+    col([M.x0 + 0.08, M.top, 8.5], [M.x0 + 0.2, M.top + 0.06, 10.4], 'cable_tray', 'metal');
+  }
+
+  // ---- Karasu's broken satellite dish on the machine room roof: off its bent mount, the bowl tipped toward the nest
+  // anchor, the nest of twigs and wire hangers in its low side, his shiny things.
+  {
+    const Dh = DISH;
+    const f = dishFrame();
+    const v = f.v;
+    // The mount: a block on the roof, the bent pole up to the bowl's back.
+    const foot: V3 = [v[0] - f.h[0] * 0.05, MACHINE.top, v[2] - f.h[1] * 0.05];
+    pbox('b', 'paint', 0xa8a298, [foot[0] - 0.16, MACHINE.top, foot[2] - 0.16], [foot[0] + 0.16, MACHINE.top + 0.1, foot[2] + 0.16]);
+    pcyl('b', 'metal', 0x7a8086, [foot[0], MACHINE.top + 0.1, foot[2]], [v[0] - f.n[0] * 0.03, v[1] - 0.06, v[2] - f.n[2] * 0.03], 0.028);
+    // The bowl (a shallow paraboloid, painted, front and back faces) turned onto its normal.
+    const prof: Array<[number, number]> = [];
+    for (let i = 0; i <= 10; i++) {
+      const r = (Dh.r * i) / 10;
+      prof.push([Math.max(0.001, r), Dh.depth * (r / Dh.r) ** 2]);
+    }
+    const bowl = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 32);
+    const bowlIn = flipped(bowl);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...f.n));
+    const e = new THREE.Euler().setFromQuaternion(q);
+    const at: V3 = [v[0], v[1] - ROOF_B.y, v[2]];
+    // The lathe's faces point out of the bowl (the dish's grey back); the flipped copy is its pale inside.
+    pbB.add('paint', 0x9aa0a4, bowl, { at, rot: [e.x, e.y, e.z] });
+    pbB.add('paint', 0xdadedc, bowlIn, { at, rot: [e.x, e.y, e.z] });
+    // A rim band (the dish's rolled edge) and the snapped feed arm hanging off it.
+    const rim: V3[] = [];
+    for (let i = 0; i <= 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      rim.push(dishPoint(Math.cos(a) * Dh.r, Math.sin(a) * Dh.r, Dh.depth));
+    }
+    pbB.tube('paint', 0xc8ccca, rim.map((p) => [p[0], p[1] - ROOF_B.y, p[2]] as V3), 0.008, undefined, 5, 48);
+    const arm0 = dishPoint(-Dh.r * 0.95, 0.05, Dh.depth);
+    pcyl('b', 'metal', 0x9aa0a6, arm0, [arm0[0] - f.h[0] * 0.12 + 0.05, MACHINE.top + 0.02, arm0[2] - f.h[1] * 0.12], 0.007, 5);
+    pbox('b', 'enamel', 0x5a6066, [arm0[0] - f.h[0] * 0.12, MACHINE.top, arm0[2] - f.h[1] * 0.12 - 0.04], [arm0[0] - f.h[0] * 0.12 + 0.1, MACHINE.top + 0.06, arm0[2] - f.h[1] * 0.12 + 0.04]);
+    col([v[0] - 0.42, MACHINE.top, v[2] - 0.42], [v[0] + 0.42, MACHINE.top + 0.5, v[2] + 0.42], 'dish', 'metal');
+    // The nest: a ring of twigs in the bowl's low side (and a few wire hangers), a bed of grass, the shiny things in it.
+    const nestAt = (along: number, side: number, up: number): V3 => dishPoint(-0.17 + along, side, up);
+    const low = (along: number, side: number): number => Dh.depth * (Math.hypot(-0.17 + along, side) / Dh.r) ** 2;
+    pbB.add('cloth', 0x8a7a50, new THREE.CylinderGeometry(0.15, 0.12, 0.03, 14), { at: (() => { const p = nestAt(0, 0, low(0, 0) + 0.012); return [p[0], p[1] - ROOF_B.y, p[2]] as V3; })(), rot: [e.x, e.y, e.z] });
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 30) * Math.PI * 2;
+      const r = 0.13 + (i % 3) * 0.02;
+      const a1 = a + 0.9;
+      const p0 = nestAt(Math.cos(a) * r, Math.sin(a) * r, low(Math.cos(a) * r, Math.sin(a) * r) + 0.02 + (i % 4) * 0.006);
+      const p1 = nestAt(Math.cos(a1) * (r + 0.02), Math.sin(a1) * (r + 0.02), low(Math.cos(a1) * r, Math.sin(a1) * r) + 0.03 + (i % 3) * 0.006);
+      const wire = i % 7 === 0;
+      pcyl('b', wire ? 'metal' : 'wood', wire ? 0xa8b0b8 : 0x5a4430, p0, p1, wire ? 0.0022 : 0.0045, 4);
+    }
+    for (const [da, ds, c] of [[0.03, -0.03, 0xd8c040], [-0.05, 0.04, 0xc8281f], [0.05, 0.06, 0xe0e4ea], [-0.02, -0.07, 0xb8bcc0]] as const) {
+      const p = nestAt(da, ds, low(da, ds) + 0.032);
+      pbB.add('metal', c, new THREE.CylinderGeometry(0.012, 0.012, 0.004, 12), { at: [p[0], p[1] - ROOF_B.y, p[2]], rot: [e.x, e.y, e.z] });
+    }
+  }
+
+  // ---- The cable bridge: a bundle of three cables over the street gap, brackets at both ends (the top cable is the line).
+  {
+    const line = ROOFTOPS_BALANCE.find((b) => b.id === 'cable_bridge');
+    const pts = (line?.points ?? []) as Vec3Tuple[];
+    pb.tube('rubber', 0x2a2c30, pts.map((p) => [p[0], p[1], p[2]] as V3), CABLE.r, undefined, 8, 24);
+    pb.tube('rubber', 0x222428, pts.map((p) => [p[0], p[1] - 0.03, p[2] + 0.02] as V3), 0.009, undefined, 6, 24);
+    pb.tube('rubber', 0x1e2024, pts.map((p) => [p[0], p[1] - 0.026, p[2] - 0.022] as V3), 0.008, undefined, 6, 24);
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i] as Vec3Tuple;
+      const b = pts[i + 1] as Vec3Tuple;
+      cylCol([a[0], a[1], a[2]], [b[0], b[1], b[2]], CABLE.r, 'cable_bridge', 'metal');
+    }
+    // Ties round the bundle every 0.5 m, the steel brackets the bundle hangs from at each end.
+    for (let x = CABLE.x0 + 0.5; x < CABLE.x1 - 0.2; x += 0.5) {
+      const u = (x - CABLE.x0) / (CABLE.x1 - CABLE.x0);
+      const y = CABLE.top - CABLE.r - CABLE.sag * 4 * u * (1 - u);
+      pb.torus('plastic', 0x101012, 0.026, 0.004, { at: [x, y - 0.014, CABLE.z], rot: [0, HALF_PI, 0] }, 4, 10);
+    }
+    pbox('b', 'enamel', 0x5a6266, [CABLE.x0 - 0.18, MACHINE.top, CABLE.z - 0.06], [CABLE.x0 - 0.02, MACHINE.top + 0.012, CABLE.z + 0.06]);
+    pbox('a', 'enamel', 0x5a6266, [CABLE.x1 + 0.02, PARAPET_H.cWest, CABLE.z - 0.06], [CABLE.x1 + 0.18, PARAPET_H.cWest + 0.012, CABLE.z + 0.06]);
+    // The bundle drops down roof C's parapet face to a junction box.
+    pcyl('a', 'rubber', 0x2a2c30, [CABLE.x1 + 0.22, PARAPET_H.cWest - 0.01, CABLE.z + 0.04], [CABLE.x1 + 0.24, 0.3, CABLE.z + 0.04], 0.012, 6);
+    pbox('a', 'enamel', 0x7a8288, [CABLE.x1 + 0.2, 0.05, CABLE.z - 0.2], [CABLE.x1 + 0.38, 0.4, CABLE.z + 0.22]);
+    col([CABLE.x1 + 0.2, 0, CABLE.z - 0.2], [CABLE.x1 + 0.38, 0.4, CABLE.z + 0.22], 'junction_box', 'metal');
+  }
+
+  // ---- Roof C: the antenna mast on its plinth (a lattice, dishes and whips on it, a red aviation light on top).
+  {
+    const Mx = MAST;
+    pbox('a', 'paint', 0x8a857c, [Mx.x - Mx.half - 0.12, 0, Mx.z - Mx.half - 0.12], [Mx.x + Mx.half + 0.12, 0.14, Mx.z + Mx.half + 0.12]);
+    col([Mx.x - Mx.half - 0.12, 0, Mx.z - Mx.half - 0.12], [Mx.x + Mx.half + 0.12, 0.14, Mx.z + Mx.half + 0.12], 'mast_plinth');
+    const top = Mx.h;
+    const legs: Array<[number, number]> = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (const [sx, sz] of legs) {
+      const bx = Mx.x + sx * Mx.half;
+      const bz = Mx.z + sz * Mx.half;
+      const tx = Mx.x + sx * Mx.half * 0.35;
+      const tz = Mx.z + sz * Mx.half * 0.35;
+      pcyl('a', 'metal', 0xb8bcc0, [bx, 0.14, bz], [tx, top, tz], 0.018, 6);
+      cylCol([bx, 0.14, bz], [bx + (tx - bx) * 0.3, top * 0.3, bz + (tz - bz) * 0.3], 0.02, 'mast_leg', 'metal');
+    }
+    for (let y = 0.6; y < top - 0.3; y += 0.6) {
+      const f = 1 - (0.65 * y) / top;
+      for (let i = 0; i < 4; i++) {
+        const [ax, az] = legs[i] as [number, number];
+        const [bx2, bz2] = legs[(i + 1) % 4] as [number, number];
+        pcyl('a', 'metal', 0xa8acb0, [Mx.x + ax * Mx.half * f, y, Mx.z + az * Mx.half * f], [Mx.x + bx2 * Mx.half * f, y + 0.6, Mx.z + bz2 * Mx.half * f], 0.007, 4);
+      }
+    }
+    // Two small dishes and a panel antenna on it, whips at the top, the aviation light.
+    for (const [y, yaw] of [[3.4, 0.6], [4.4, -2.1]] as const) {
+      const g = new THREE.LatheGeometry([0, 0.04, 0.08, 0.12, 0.16].map((r) => new THREE.Vector2(Math.max(0.001, r), 0.5 * r * r)), 16);
+      pb.add('paint', 0xe0e2e0, g, { at: [Mx.x + Math.sin(yaw) * 0.25, y, Mx.z + Math.cos(yaw) * 0.25], rot: [HALF_PI * 0.9, yaw, 0] });
+    }
+    pbox('a', 'paint', 0xd8dad8, [Mx.x - 0.08, 2.6, Mx.z + 0.14], [Mx.x + 0.08, 3.2, Mx.z + 0.2]);
+    for (const dx of [-0.05, 0.05]) pcyl('a', 'metal', 0xc8ccd0, [Mx.x + dx, top, Mx.z], [Mx.x + dx, top + 0.9, Mx.z], 0.006, 4);
+    psph('a', 'glow', 0xff2a1a, [Mx.x, top + 0.95, Mx.z], 0.05, 10);
+    // A floodlight bracket at 2.5 m facing the roof (its light at night).
+    pbox('a', 'enamel', 0x3a3e44, [Mx.x - 0.08, 2.48, Mx.z - Mx.half - 0.12], [Mx.x + 0.08, 2.6, Mx.z - Mx.half + 0.02]);
+  }
+
+  // ---- The east block (part 2): only its slab and placeholder masses, a billboard frame and a sign frame past the gap.
+  {
+    const bx = 29.0;
+    for (const x of [bx, bx + 4.0]) pbox('a', 'enamel', 0x5a6068, [x - 0.08, 0, 7.6], [x + 0.08, 5.2, 7.76]);
+    tbox([bx - 0.4, 2.2, 7.76], [bx + 4.4, 5.0, 7.84], kit.surface({ color: 0xd8d4c8, roughness: 0.7 }), 'billboard_board', 'metal');
+    pbox('a', 'metal', 0x6a7078, [bx - 0.4, 2.1, 7.0], [bx + 4.4, 2.14, 7.6]);
+    pbox('a', 'enamel', 0x4a4e56, [33.6, 0.0, 10.2], [34.2, 3.6, 10.5]);
+    tbox([32.4, 2.0, 10.5], [35.4, 3.4, 10.7], kit.surface({ color: 0x3a3438, roughness: 0.6 }), 'neon_frame', 'metal');
+    tbox([36.2, 0, 1.2], [39.6, 2.6, 4.4], parapetMat, 'east_hut', 'concrete', true);
+  }
+
+  await ctx.slice?.();
+
+  // ---- Small things (the small detail rule): caps, butts, pull tabs, coins, bricks, a bucket, a mop, cable coils, pots.
+  const place: Placement[] = [];
+  place.push({ id: 'bucket', pos: [4.6, 0, 6.2], yaw: 0.3 });
+  place.push({ id: 'crate_beer', pos: [7.6, 0, 7.9], yaw: 0.2 });
+  place.push({ id: 'crate_beer', pos: [10.2, ROOF_B.y, 9.4], yaw: 1.3 });
+  place.push({ id: 'cable_coil', pos: [12.8, ROOF_B.y, 1.0], yaw: 0.4 });
+  place.push({ id: 'cable_coil', pos: [20.2, 0, 2.6], yaw: 1.1 });
+  place.push({ id: 'brick_stack', pos: [6.6, 0, 6.2], yaw: 0.1 });
+  place.push({ id: 'brick', pos: [11.8, ROOF_B.y, 5.2], yaw: 0.6 });
+  place.push({ id: 'drum_steel', pos: [22.6, 0, 1.0], yaw: 0.0 });
+  place.push({ id: 'bucket', pos: [14.0, ROOF_B.y, 12.8], yaw: 1.2 });
+  const smalls: Placement[] = [];
+  const sm = (id: string, x: number, y: number, z: number, yaw: number, tint?: number): void => {
+    smalls.push({ id, pos: [x, y, z], yaw, ...(tint !== undefined ? { tint } : {}) });
+  };
+  for (const [x, z] of [[2.6, 1.6], [3.4, 3.1], [4.6, 2.2], [6.2, 3.4], [7.1, 1.4], [2.9, 4.6], [5.6, 8.2], [3.8, 8.6], [6.6, 5.0]] as const) sm('cigarette_butt', x, 0, z, x * 2.1);
+  for (const [x, z, c] of [[2.3, 2.4, 0xc8281f], [5.1, 3.8, 0xd8c040], [7.4, 2.6, 0xe8e0d0], [3.2, 7.9, 0xc8281f], [6.9, 8.6, 0xd8c040]] as const) sm('bottle_cap', x, 0, z, x, c);
+  for (const [x, z] of [[4.1, 4.4], [7.7, 5.5], [2.4, 3.6]] as const) sm('pull_tab', x, 0, z, z * 1.3);
+  for (const [x, z] of [[3.0, 2.8], [6.4, 1.8]] as const) sm('coin', x, 0, z, x * 1.7);
+  sm('paper_scrap', 4.9, 0, 6.9, 0.8);
+  sm('can_crushed', 7.2, 0, 6.6, 1.4);
+  // Roof B.
+  for (const [x, z] of [[10.6, 2.0], [11.6, 4.6], [12.4, 2.8], [13.2, 3.6], [14.6, 1.6], [11.2, 7.4], [12.6, 9.6]] as const) sm('cigarette_butt', x, ROOF_B.y, z, x * 1.9);
+  for (const [x, z, c] of [[10.9, 3.2, 0xc8281f], [13.9, 2.4, 0xe8e0d0], [12.0, 6.2, 0xd8c040], [14.4, 4.9, 0xc8281f]] as const) sm('bottle_cap', x, ROOF_B.y, z, x, c);
+  sm('pull_tab', 12.9, ROOF_B.y, 5.0, 0.6);
+  sm('coin', 13.4, ROOF_B.y, 2.0, 0.2);
+  sm('can_drink', 10.4, ROOF_B.y, 10.4, 1.1);
+  // The machine room roof and roof C.
+  for (const [x, z] of [[13.4, 9.6], [14.9, 9.2], [12.8, 11.8]] as const) sm('cigarette_butt', x, MACHINE.top, z, x * 1.3);
+  sm('bottle_cap', 13.9, MACHINE.top, 10.2, 0.4, 0xd8c040);
+  sm('pull_tab', 15.1, MACHINE.top, 9.7, 0.9);
+  for (const [x, z] of [[19.4, 9.4], [20.2, 11.2], [21.9, 9.1], [19.9, 7.6], [22.4, 12.0]] as const) sm('cigarette_butt', x, 0, z, x * 2.7);
+  for (const [x, z, c] of [[20.5, 8.6, 0xc8281f], [19.6, 10.9, 0xe8e0d0], [22.1, 10.4, 0xd8c040]] as const) sm('bottle_cap', x, 0, z, x, c);
+  sm('coin', 21.0, 0, 9.0, 0.5);
+  sm('paper_scrap', 22.6, 0, 8.2, 0.4);
+  const batch = new PropBatch(propKit, { origin: [-6, -8], cell: 30 });
+  batch.placeAll([...place, ...smalls]);
+  const batched = batch.build();
+  root.add(batched.group);
+  disposers.push(() => batched.dispose());
+  colliders.push(...batched.colliders);
+  // Decals: bird droppings and crow feathers on the open roofs, grime, rust streaks down the tank and the stand.
+  const decals = new DecalBatch(30, [-6, -8]);
+  const dg = (id: string, x: number, y: number, z: number, yaw: number, scale: number): DecalPlacement => ({ id, pos: [x, y + 0.002, z], yaw, scale, orient: 'ground' });
+  decals.addAll([
+    dg('decal_bird_dropping_roof', 3.6, 0, 2.6, 0.3, 0.4),
+    dg('decal_bird_dropping_roof', 6.1, 0, 4.4, 1.9, 0.35),
+    dg('decal_bird_dropping_roof', 11.4, ROOF_B.y, 2.4, 0.8, 0.4),
+    dg('decal_bird_dropping_roof', 14.4, MACHINE.top, 9.8, 2.6, 0.38),
+    dg('decal_bird_dropping_roof', 20.8, 0, 8.8, 1.2, 0.4),
+    dg('decal_crow_feathers', 5.0, 0, 3.0, 1.1, 0.45),
+    dg('decal_crow_feathers', 12.2, ROOF_B.y, 3.6, 2.4, 0.4),
+    dg('decal_crow_feathers', 14.6, MACHINE.top, 10.9, 0.4, 0.42),
+    dg('decal_crow_shiny_things', 14.85, MACHINE.top, 10.95, 0.9, 0.36),
+    dg('decal_grime_smudge', 2.2, 0, 1.0, 1.0, 1.0),
+    dg('decal_grime_smudge', 8.0, 0, 4.6, 2.2, 0.9),
+    dg('decal_grime_smudge', 13.0, ROOF_B.y, 4.4, 0.6, 1.0),
+    dg('decal_cigarette_butts', 20.4, 0, 12.4, 0.7, 0.4),
+    dg('decal_puddle_oil', 11.0, ROOF_B.y, 6.0, 0.5, 0.6),
+    { id: 'decal_rust_streak', pos: [13.75, STAND.top + 0.7, TANK.z0 - 0.004], yaw: Math.PI, scale: 0.7, orient: 'wall', tint: 0x8a7a6a, opacity: 0.6 },
+    { id: 'decal_rust_streak', pos: [ROOF_A.x1 + 0.004, -0.4, 6.6], yaw: HALF_PI, scale: 0.9, orient: 'wall', tint: 0x6a5a4a, opacity: 0.5 },
+  ]);
+  const decalsBuilt = decals.build();
+  root.add(decalsBuilt.group);
+  disposers.push(() => decalsBuilt.dispose());
+
+  // ---- The sky: a ring of skyline cards round the roofs (day or night city; in fog the fog swallows it).
+  const backdropId = night ? 'backdrop_city_night' : 'backdrop_city_day';
+  const bdTex = getTexture(backdropId);
+  const fade = new Uint8Array(64 * 4);
+  for (let i = 0; i < 64; i++) {
+    const a = Math.round(255 * Math.min(1, Math.max(0, (0.97 - i / 63) / 0.32)));
+    fade.set([a, a, a, 255], i * 4);
+  }
+  const fadeTex = new THREE.DataTexture(fade, 1, 64, THREE.RGBAFormat);
+  fadeTex.needsUpdate = true;
+  const bdMat = new THREE.MeshBasicMaterial({ map: bdTex, alphaMap: fadeTex, transparent: true, depthWrite: false, fog: variant.weather === 'fog', toneMapped: true, side: THREE.BackSide });
+  const bdR = 70;
+  const bdH = (2 * Math.PI * bdR) / 4 / 1.5;
+  const bdGeo = new THREE.CylinderGeometry(bdR, bdR, bdH, 96, 1, true);
+  {
+    const uv = bdGeo.getAttribute('uv') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i) * 4;
+      const k = Math.floor(Math.min(3.9999, u));
+      const f = u - k;
+      uv.setX(i, k % 2 === 0 ? f : 1 - f);
+    }
+  }
+  const bd = new THREE.Mesh(bdGeo, bdMat);
+  bd.position.set(14, -26 + bdH / 2, 7);
+  bd.name = 'rooftops_backdrop';
+  bd.userData['reflectCard'] = false;
+  bd.renderOrder = -1;
+  root.add(bd);
+  disposers.push(() => {
+    bdGeo.dispose();
+    bdMat.dispose();
+    fadeTex.dispose();
+    releaseTexture(backdropId);
+  });
+
+  // ---- Lights (night: on; day: off).
+  const point = (pos: V3, l: { color: number; cd: number; dist: number }, name: string): THREE.PointLight => {
+    const p = new THREE.PointLight(l.color, l.cd, l.dist, 1.5);
+    p.position.set(...pos);
+    p.castShadow = false;
+    p.name = name;
+    root.add(p);
+    practicals.push({ light: p, lightBase: l.cd, minOn: 0 });
+    return p;
+  };
+  const sconce = (pos: V3, yaw: number, l: { color: number; cd: number; dist: number }): void => {
+    const s = wallSconce(kit, { pos, yaw, color: l.color, intensity: l.cd, distance: l.dist, minOn: 0 });
+    root.add(s.group);
+    geosOwn.push(...s.geos);
+    practicals.push(...s.practicals);
+  };
+  sconce([HUT.x1 + 0.01, 2.25, (HUT.door.z0 + HUT.door.z1) / 2], HALF_PI, LIGHTS.hut);
+  sconce([3.4, 0.82, ROOF_A.z0 + t + 0.01], 0, LIGHTS.ladder);
+  point([5.2, 1.58, 12.9], LIGHTS.canopy, 'rt_canopy_bulb');
+  pb.cyl('metal', 0x1a1a1a, 0.003, 0.003, CANOPY.y - 1.64, { at: [5.2, (CANOPY.y + 1.64) / 2, 12.9] }, 4);
+  psph('a', 'glow', 0xb89a70, [5.2, 1.62, 12.9], 0.028, 10);
+  sconce([MACHINE.x0 - 0.01, ROOF_B.y + 2.2, 9.45], -HALF_PI, LIGHTS.machineDoor);
+  sconce([12.75, ROOF_B.y + 2.0, MACHINE.z0 - 0.01], Math.PI, LIGHTS.sodium);
+  // A caged work lamp on a short post on the machine room's roof (Karasu's dish and the cable's start).
+  pbox('b', 'enamel', 0x3a3e44, [13.6, MACHINE.top, 9.25], [13.64, MACHINE.top + 0.6, 9.29]);
+  pbox('b', 'enamel', 0x3a3e44, [13.55, MACHINE.top, 9.2], [13.69, MACHINE.top + 0.02, 9.34]);
+  psph('b', 'glow', 0xb8a080, [13.62, MACHINE.top + 0.64, 9.27], 0.03, 10);
+  point([13.62, MACHINE.top + 0.66, 9.2], LIGHTS.work, 'rt_work_lamp');
+  point([MAST.x, 2.5, MAST.z - MAST.half - 0.2], LIGHTS.mast, 'rt_mast_flood');
+
+  // ---- Actors: two crows circling the open roofs by day (night: roosting on the parapets), Karasu on his dish.
+  const actors: ActorSpawn[] = [
+    { kind: 'crow', id: 'crow_a', circle: { at: 'crow_circle_a', radius: 3.6, height: 7.6, dir: 1, phaseDeg: 40 }, roost: 'roost_a' },
+    { kind: 'crow', id: 'crow_b', circle: { at: 'crow_circle_b', radius: 3.0, height: 7.8, dir: -1, phaseDeg: 220 }, roost: 'roost_b' },
+    { kind: 'crow', id: 'karasu', look: 'karasu', npc: { at: 'karasu_perch' } },
+  ];
+
+  // ---- Merge: the hand built statics by material, the parts by surface (one draw per surface per builder).
+  const merged = mergeStaticMeshes(root, statics, 'rooftops_static');
+  geosOwn.push(...merged.geos);
+  const partGeos: THREE.BufferGeometry[] = [];
+  for (const [b, y, tag] of [[pb, 0, 'a'], [pbB, ROOF_B.y, 'b'], [pbS, STREET_Y, 's']] as const) {
+    if (b.parts.length === 0) continue;
+    for (const [mat, geo] of b.build()) {
+      if (y !== 0) geo.translate(0, y, 0);
+      partGeos.push(geo);
+      const m = new THREE.Mesh(geo, propKit.material(mat));
+      m.castShadow = castsShadow(mat) && shadowsOn && tag !== 's';
+      m.receiveShadow = true;
+      m.name = `rt_${tag}_${mat}`;
+      root.add(m);
+    }
+  }
+
+  // ---- Anchors, camera poses.
+  const anchors: BuiltRegion['anchors'] = {};
+  for (const [name, a] of Object.entries(ROOFTOPS_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
+  const cameraPoses: Record<string, CameraPose> = {
+    overview: pose([-2.0, 6.5, -4.5], [10.0, -0.5, 7.0]),
+    roof_a: pose([1.0, 0.4, 1.4], [7.5, 0.8, 9.0]),
+    laundry: pose([2.4, 0.5, 8.6], [6.0, 1.2, 11.5]),
+    roof_b: pose([9.6, -0.9, 1.0], [14.0, -0.4, 7.0]),
+    cable: pose([14.6, 1.4, 9.0], [19.0, 0.8, 10.2]),
+  };
+
+  return {
+    id: ID,
+    root,
+    colliders,
+    navSources: [],
+    anchors,
+    cameraPoses,
+    // ladder_top also lists the arcade's roof walkway in regions.json; the alley's ladder goes first (a plain walk-on link
+    // at the alley's ladder foot, the climb under the loading cover: decisions.md 2026-10-22 P4-018).
+    links: [{ to: 'back_alley', via: 'ladder_top' }],
+    poles: ROOFTOPS_POLES,
+    balanceLines: ROOFTOPS_BALANCE,
+    slides: ROOFTOPS_SLIDES,
+    launchers,
+    gusts: ROOFTOPS_GUSTS,
+    actors,
+    practicals,
+    shadow: { center: new THREE.Vector3(10, 0, 7), halfSize: 9, follow: true },
+    groundY: 0,
+    ...(night ? { exposureBoost: LK.exposureBoost } : {}),
+    look: LK.look,
+    rim: { color: 0xb4bccb, scale: 0.85 },
+    reverb: 'alley',
+    debugCommand: (cmd) => {
+      if (cmd === 'rooftopsSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      if (cmd !== 'rooftopsInfo') return undefined;
+      return { id: ID, routes: ROUTES, gaps: { bc: GAP_BC, cd: GAP_CD }, smalls: smalls.length, props: place.length, colliders: colliders.length, street: STREET_Y };
+    },
+    dispose: () => {
+      for (const fn of disposers) fn();
+      for (const g of partGeos) g.dispose();
+      for (const g of geosOwn) g.dispose();
+      for (const m of matsOwn) m.dispose();
+      propKit.dispose();
+    },
+  };
+}
+
+export const rooftops: RegionModule = { id: ID, build: (ctx, variant) => build(ctx, variant) };

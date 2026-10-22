@@ -3983,8 +3983,9 @@ export class RegionRuntime {
       return { suppressDispose: a['on'] === true };
     }
     // P2-076: `style` walk (the game), pass (default here: placed in a connector, handed over once the next region is
-    // ready) or off; `mode` full or short forces the trip's length.
-    if (cmd === 'travel') return this.travel(String(a['via'] ?? ''), { style: (a['style'] as TripStyle | undefined) ?? 'pass', ...(a['mode'] === 'full' || a['mode'] === 'short' ? { mode: a['mode'] } : {}) });
+    // ready) or off; `mode` full or short forces the trip's length; `to` picks the region when one anchor leads to two (P4-018:
+    // the rooftops' ladder_top leads to the alley and the arcade's roof walkway).
+    if (cmd === 'travel') return this.travel(String(a['via'] ?? ''), { style: (a['style'] as TripStyle | undefined) ?? 'pass', ...(a['mode'] === 'full' || a['mode'] === 'short' ? { mode: a['mode'] } : {}), ...(typeof a['to'] === 'string' ? { to: a['to'] } : {}) });
     // Read only (P2-076): the connector trip now, the last one and the connectors crossed.
     if (cmd === 'connector') return this.connectorInfo();
     // P2-022 water: read the live flow zones and the water at the rat; `waterZone` sets ({zone}) or removes ({remove: id}) one.

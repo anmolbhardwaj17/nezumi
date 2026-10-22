@@ -15020,6 +15020,231 @@
     }
    ],
    "_note": "P4-007, keyboard: a debug save after M18 with the Thread-Line in the gadget slot and both throwables owned (the pellet in the pouch). In the den hub (throwing off there) at Denki's bench E opens the workshop: Gadgets (Thread-Line, Equipped), then the Pouch heading with the Pepper Pellet (In pouch) and the Firecracker (shot throw_workshop_pouch). Enter on the Firecracker: Uses per job: 1, Put in the pouch; Enter: the save's pouch is the firecracker, the gadget slot keeps the Thread-Line, the row says In pouch (shot throw_workshop_page), the region's ready throwable is the firecracker. Escape twice closes it."
+  },
+  {
+   "name": "rooftops_route_a",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__rtRoute = 'A'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_routes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-018 route A 'laundry lines and parapet pipes' (quiet, under cover from the crows, slow) with real input only, day clear, the flying crows taken out first: ladder_top > along roof A to the laundry roof > four single jumps up the crate stair under the canopy > the laundry line (balance, cloth) east between the sheets > the lagged parapet pipe (balance, cloth) over roof A's parapet under the shed's kawara eave > the pump box > down onto the machine room roof (karasu_nest) > the cable bridge (balance, metal, gusts: sneak) > roof C's coping > down to the antenna. FAILS when it does not reach antenna, a jump does not land on its crate, a balance line is missing, the rat touches roof A's floor after the stair, (the cover from the crows is the unit test's: rooftops.test.ts). Shots rt_route_a_1 to _6 (rat height)."
+  },
+  {
+   "name": "rooftops_route_b",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__rtRoute = 'B'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_routes.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-018 route B 'gutter slide and spoon launcher' (fast, loud, exposed) with real input only, day clear, the flying crows taken out first: ladder_top > a sprint across the open roof A > up the cinder blocks and the AC unit > a slide down the fallen gutter (metal) onto roof B > the spoon launcher (metal) onto the tank stand > up the riser pipe (pole) onto the tank (water_tank) > the machine room roof (karasu_nest) > the cable bridge (balance, gusts: sneak) > roof C > the antenna. FAILS when it does not reach antenna, there is no slide, no launch, no climb or no balance, or the launch does not land on the stand. Shots rt_route_b_1 to _6 and rt_route_b_tank (rat height)."
+  },
+  {
+   "name": "rooftops_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_views.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-018: the rooftops by day (clear), 8 rat height views with the real follow camera (rt_view_ladder_top, _tank, _laundry, _gutter, _launcher, _cable_bridge, _nest, _antenna) and 3 in night fog (rt_view_night_ladder_top, _laundry, _nest). FAILS when a rat height camera is not clear, no small prop lies within 2 m of the rat in a floor view, a regions.json anchor is missing (the east block's stubs included), Karasu or the gust zone is missing."
+  },
+  {
+   "name": "rooftops_travel",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_travel.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-018: back_alley.roof_ladder to rooftops.ladder_top and back through the real travel path (region('travel')): arrives at ladder_top, then ladder_top (to back_alley) arrives at the alley's roof_ladder; no growth in geometries, textures, programs or colliders after the round trip (exact)."
+  },
+  {
+   "name": "rooftops_fall",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/rooftops_fall.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P4-018: a walk off roof A's edge (out through the ladder's gap in the south parapet, input only) falls 7.6 m to the alley: the landing is a knock out (player:knockout cause fall, height over 6 m) and the rat restarts at ladder_top within 2.5 s of sim. Shot rt_fall_restart."
+  },
+  {
+   "name": "region_leak_rooftops",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['rooftops', 'test_course'], cycles: 4, variant: { time: 'day', weather: 'clear' } }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-018 leak check: the rooftops (roofs, parapets, the laundry, the shed, the tank, the machine room, the dish, the cable bridge, the mast, the sky ring, the crows, the gust dust, the launcher view) loaded and disposed with exact geometry, texture, program and collider counts."
+  },
+  {
+   "name": "rooftops_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "rooftops",
+      {
+       "time": "day",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'rooftops'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { /* the flying crows out (a dive would move the rat); a fixed rat height view from the ladder top across roof A to the laundry canopy, the hut and the tank roof */ const D = window.__nezumi.debug; for (const id of ['crow_a', 'crow_b']) D.region('crows', { op: 'remove', id }); const r = D.region('cameraPlace', { feet: [2.0, 0, 0.75], yaw: 0.55, pitch: 0.1 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "rooftops_medium_dpr2"
+    }
+   ],
+   "_note": "P4-018 perf: the rooftops at Medium, DPR 2, day clear (the whole west block in view, Karasu on his dish, the sky ring), a pinned rat height view from the ladder top across roof A. Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
   }
  ]
 }
