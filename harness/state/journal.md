@@ -1233,3 +1233,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-22 14:31 [P4-042] done: Gallery PropBatch, scatter and DecalBatch use origin [-15,-12] so the room is one 40 m cell (prop meshes 70 to 40), throw marker parked at y -50 until sync; overview 160 to 108 draws, check now at most 150 with batching still enforced, unit test propMeshes under 50. Self-check: prefab_gallery and openings ok, I trust the builder's read of the overview and the 3x3 prefab sheet; freshreport FRESH, 3141 tests.
 - 2026-10-22 14:31 [P7-104] added: Audit regions that straddle world 0 for split PropBatch cells
 - 2026-10-22 14:31 [P4-019] start (attempt 1): Region rooftops part 2: street canyon, laundry maze, billboard catwalk, neon sign, Mori's window
+- 2026-10-22 16:08 [P4-040] start (attempt 1): Shiro: belly-down ambush pose and a pounce tell that reads up close
