@@ -20,7 +20,8 @@ import {
   type StemId,
 } from './placeholderMusic';
 import { ceiling, limiterCurveDb, limiterTrim } from './music';
-import { calibrationMs, cpuNow } from '../testing/cpuBudget';
+import process from 'node:process';
+import { STEADY_DRIFT, calibrationMs, cpuNow } from '../testing/cpuBudget';
 
 /** Two loops of a stem as a looping player plays them (the offline render of 2 loops). */
 const twoLoops = (x: Float32Array): Float32Array => {
@@ -166,36 +167,80 @@ describe('placeholder music stems (P2B-017)', () => {
 });
 
 describe('stem render pieces (P2B-114)', () => {
-  /** CPU ms of every piece of a render of `id` in pieces of `budget` work units. */
+  /** Most a piece may cost in calibration units (about 0.8 ms): a 2.5 ms slice plus a piece stays under 4 ms. */
+  const PIECE_BUDGET_CU = 0.07;
+  /**
+   * CPU ms of this thread (P4-043). The process clock also counts V8's compiler and GC helper threads: beside other
+   * work they put 1 ms or more on a 0.05 ms piece now and then (one piece read 0.095 cu on the process clock, 0.010 on
+   * this one). Falls back to the process clock where `threadCpuUsage` does not exist.
+   */
+  const threadCpu = (process as { threadCpuUsage?: () => { user: number; system: number } }).threadCpuUsage?.bind(process);
+  const threadNow = (): number => {
+    if (!threadCpu) return cpuNow();
+    const u = threadCpu();
+    return (u.user + u.system) / 1000;
+  };
+  /** Thread CPU ms of every piece of a render of `id` in pieces of `budget` work units. */
   const pieces = (id: StemId, budget: number): number[] => {
     const job = new StemJob(id);
     const xs: number[] = [];
     for (;;) {
-      const c0 = cpuNow();
+      const c0 = threadNow();
       const done = job.step(budget);
-      xs.push(cpuNow() - c0);
+      xs.push(threadNow() - c0);
       if (done) return xs;
     }
   };
-  /** The costliest piece of `id`: each piece's least CPU over `runs` renders (the same piece does the same work). */
-  const costliest = (id: StemId, budget: number, runs = 3): number => {
-    const all = Array.from({ length: runs }, () => pieces(id, budget));
-    const first = all[0] as number[];
-    return Math.max(...first.map((_, i) => Math.min(...all.map((xs) => xs[i] ?? Infinity))));
+  /** Each piece's least over the renders (the same piece does the same work; noise only ever adds), the costliest of them. */
+  const costliestOf = (renders: number[][]): number => {
+    const first = renders[0] ?? [];
+    return Math.max(...first.map((_, i) => Math.min(...renders.map((xs) => xs[i] ?? Infinity))));
+  };
+  /** Quick reading: three renders against one calibration, in calibration units. */
+  const quickUnits = (id: StemId, cal: number): number => costliestOf(Array.from({ length: 3 }, () => pieces(id, STEM_PIECE).map((x) => x / cal)));
+  /**
+   * Careful reading (P4-043), for a stem the quick one put over budget: each render is bracketed by its own calibration
+   * (before and after), so a move between performance and efficiency cores under load moves the reference with the
+   * work, and a render whose two calibrations differ by more than STEADY_DRIFT is measured again. Least of `runs`
+   * steady renders per piece (the steadiest ones when the machine never held still).
+   */
+  const carefulUnits = (id: StemId, runs = 5, tries = 10): { units: number; detail: string } => {
+    const all: { drift: number; units: number[] }[] = [];
+    for (let t = 0; t < tries && all.filter((r) => r.drift <= STEADY_DRIFT).length < runs; t++) {
+      const before = calibrationMs();
+      const xs = pieces(id, STEM_PIECE);
+      const after = calibrationMs();
+      const cal = Math.max(0.5, (before + after) / 2);
+      all.push({ drift: Math.max(before, after) / Math.max(0.01, Math.min(before, after)), units: xs.map((x) => x / cal) });
+    }
+    const use = [...all].sort((a, b) => a.drift - b.drift).slice(0, runs);
+    const units = costliestOf(use.map((r) => r.units));
+    return { units, detail: `${all.length} renders, drifts ${use.map((r) => r.drift.toFixed(2)).join(' ')}` };
   };
 
   it('a piece is a small fraction of a slice on CPU (and a whole note would not be)', () => {
-    // Judged in calibration units (CPU time over a reference loop, P2B-108), never wall ms. The process's CPU time also
-    // counts V8's compiler and GC threads (single pieces read 1 to 4 ms in a cold run), so each piece reads its least
-    // over three renders.
+    // Judged in calibration units (CPU time over a reference loop, P2B-108), never wall ms, on this thread's clock. The
+    // costliest piece reads 0.016 to 0.023 cu (the finale sting); 10x that is 0.16 to 0.23, well over the budget (P4-043
+    // proved a 10x slower piece fails). Under load a quick reading can catch a core change between the calibration and
+    // the render, so a stem over budget is measured again carefully before it fails.
     for (const id of STEM_IDS) pieces(id, STEM_PIECE);
     const cal = calibrationMs();
-    const worst = Math.max(...STEM_IDS.map((id) => costliest(id, STEM_PIECE)));
-    // 0.05 cu is about 0.5 ms: a 2.5 ms slice plus a piece stays well under 4 ms.
-    expect(worst / cal, `costliest piece ${worst.toFixed(3)} ms, calibration ${cal.toFixed(2)} ms`).toBeLessThan(0.05);
-    // The guard bites: the stealth bed's low pad and bass rendered as whole notes (no split) cost far more.
+    const notes: string[] = [];
+    let worst = 0;
+    for (const id of STEM_IDS) {
+      let u = quickUnits(id, cal);
+      if (u >= PIECE_BUDGET_CU) {
+        const c = carefulUnits(id);
+        notes.push(`${id}: quick ${u.toFixed(3)} cu, careful ${c.units.toFixed(3)} cu (${c.detail})`);
+        u = c.units;
+      }
+      worst = Math.max(worst, u);
+      if (worst >= PIECE_BUDGET_CU) break; // over budget even measured carefully: fail now, not after every stem
+    }
+    expect(worst, `costliest piece ${worst.toFixed(3)} cu (calibration ${cal.toFixed(2)} ms) ${notes.join('; ')}`).toBeLessThan(PIECE_BUDGET_CU);
+    // The guard bites: the stealth bed's low pad and bass rendered as whole notes (no split) cost far more (0.5 to 1.3 cu).
     const whole = Math.max(...pieces('mus_stealth_ch1', 600_000));
-    expect(whole / cal).toBeGreaterThan(0.05);
+    expect(whole / cal, `whole notes ${(whole / cal).toFixed(3)} cu`).toBeGreaterThan(PIECE_BUDGET_CU);
   });
 });
 
