@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T02:31:23.169Z",
+  "updated": "2026-10-22T02:44:41.930Z",
   "phases": [
     {
       "id": "P0",
@@ -9766,7 +9766,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "Queued: starts after the P4-014/P4-015 builder reports (one builder per checkout)."
+        "Queued: starts after the P4-014/P4-015 builder reports (one builder per checkout).",
+        "P4-010 handoff: read the throwable from loadoutFor (src/meta/loadout.ts); it returns null for young Tetsu, and the HUD throwChip is null until this task."
       ],
       "created": "2026-10-21T16:09:39.451Z",
       "order": 80,
@@ -9864,13 +9865,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-008 handoff: kitten locomotion untested; run cat_seq at scale 0.42 (kit_shiro look exists, 25k tris, 3 draws)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 120
+      "order": 120,
+      "started": "2026-10-22T02:44:41.930Z"
     },
     {
       "id": "P4-012",
@@ -10268,7 +10270,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-012 verifier: in the sepia past storm look the flood water is barely readable (rat pale, level change invisible). The den past storm variant must give the flood water a visible surface and a light rim, and restage den_flood_rise there with the rat entering the water."
+        "P4-012 verifier: in the sepia past storm look the flood water is barely readable (rat pale, level change invisible). The den past storm variant must give the flood water a visible surface and a light rim, and restage den_flood_rise there with the rat entering the water.",
+        "P4-010: other past-era views (the dark east room) are murky because the flashback has no fill or rim light; add one."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 260
