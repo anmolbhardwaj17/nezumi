@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T04:39:29.188Z",
+  "updated": "2026-10-22T04:54:38.547Z",
   "phases": [
     {
       "id": "P0",
@@ -4150,7 +4150,8 @@
         "From P3-035 verifier: objective and checkpoint shots taken during region travel show the loading card fading in under the HUD (objective text over the NEZUMI logo, subtitle over the loading tip; M20_05, M20_07): hide the HUD during loading. The HUD safety label shows HIDDEN during fight and chase frames.",
         "From P3-034 verifier: the stacked WASD keycap glyph makes a hint line slightly taller than the text line (M18_start, m18_beat1_swing).",
         "GATE P3 polish: on region switch, shot catches the loading card mid-fade with the objective panel over the NEZUMI logo (M17_03, M20_08 objective_complete). Hide the HUD objective panel until the loading card has faded.",
-        "P4-013: hud(false) does not hide the floor noise ring in stills (hud.ts clears then redraws it in the same update)."
+        "P4-013: hud(false) does not hide the floor noise ring in stills (hud.ts clears then redraws it in the same update).",
+        "P4-017 polish: the Chapter 3 pantry list scrolls (10 goods, about 5.5 rows) with no scroll hint, top row half cut under Miso's quote, heading scrolls away; add a more arrow and pin the heading."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -10023,14 +10024,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-002 handoff: CH3 den dialogues are den_after_<mission> (CH3_den_M22 and so on) and mix speakers; denHubLogic.ts has one who per dialogue, so extend the table or split. Old den events dropped (list in CH3.json _dropped). M23 briefing title is The Offering Table, never show Shiro as a title before M27."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 170,
-      "started": "2026-10-22T04:08:09.980Z"
+      "started": "2026-10-22T04:08:09.980Z",
+      "done": "2026-10-22T04:54:38.442Z",
+      "summary": "Bonito flakes (cat_distract 5 s once per cat per mission via RegionRuntime.catDistract) and inari broth (pip back after 5 s) dishes, Miso Ch3 shop after M24, katsuobushi from M22, CH3 den scenes by progress, Ginko briefing cards for the 7 core missions with Coming soon for unbuilt ones, Chapter 3 card, STORY_ORDER and Next through Ch3 with M21/M25/M29 hidden, progress counts core 7, made_rat rank; M23 retitled The Offering Table. Verifier PASS on 4b50e02f: chapter3Flow and chapter3Kitchen tests, den_hub_ch3 6 shots read, cook_ch3 Bonito A 0.835 and Inari A 0.783, regen 5.00 vs 10.00 s, no Shiro in UI before M27; quick ok, 3085 tests.",
+      "commit": "9f205239"
     },
     {
       "id": "P4-018",
@@ -10647,6 +10651,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-22T04:39:29.121Z"
+    },
+    {
+      "id": "P4-038",
+      "phase": "P4",
+      "title": "Brighten the M20 ending cutscene frame in the storm drains",
+      "desc": "Verifier on P4-017: --mission M20 failed lightcheck twice on M20_07_objective_complete.png (CH2_end in the dark drain, mean 0.059, 70% dark; fail limits 0.06 and 70%). It was 0.067 WARN on 21 Oct, so it sits at the limit and will fail gates. Lift the storm drains chamber fill or rim in the cutscene (and the m20_cut shots, borderline 0.068 to 0.08) without losing the night and black wet water look.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-22T04:54:38.506Z"
     }
   ]
 }
