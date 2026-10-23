@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T05:07:06.125Z",
+  "updated": "2026-10-23T05:48:11.716Z",
   "phases": [
     {
       "id": "P0",
@@ -10440,15 +10440,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-007: set MissionDef.throwable (pepper pellet) in M23's def.",
         "P4-009 handoff: turn Shiro on with MissionDef.shiro and ambushSpots (host.huntShiro); lose is final until he sees or hears Haru again and a finished search ends in lose, so the mission must decide what a lose means (event or escape condition).",
         "P4-022 handoff: the shrine region spawns a sweeping priest at priest_post (PRIEST_LANE gives navmesh lanes); M23 should reuse or aiRemove it. steps_bottom to back_alley link exists only in regions.json; add an anchor and link if the mission needs it."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 280
+      "order": 280,
+      "started": "2026-10-23T05:48:11.715Z"
     },
     {
       "id": "P4-029",
@@ -11015,6 +11016,24 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-23T05:07:06.046Z"
+    },
+    {
+      "id": "P4-047",
+      "phase": "P4",
+      "title": "Flake: kitten_follow 'the cook sees the kitten' timed out at 8 s",
+      "desc": "P4-029 builder: kitten_follow failed once with no code change at --jobs 2 (the cook's look takes about 7.8 s against an 8 s wait). The wait was raised to 14 s in kitten_follow.js in the P4-029 commit. Confirm the mitigation holds under load.",
+      "accept": [
+        "flakecheck kitten_follow --runs 10 --jobs 2 with another scenario running alongside: 10 of 10 ok (quoted)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-23T05:47:41.812Z",
+      "started": "2026-10-23T05:48:11.667Z"
     }
   ]
 }

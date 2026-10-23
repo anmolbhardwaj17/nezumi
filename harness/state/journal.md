@@ -1286,3 +1286,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 10:00 [P4-029] start (attempt 2): M24 Thirty Years of Rain (flashback 1) and Miso's broth
 - 2026-10-23 10:37 [P4-027] done: M22 A Crow Wants Shiny Things: def, script, shinies, solution and routes; Chapter 3 card; crows, gusts, three shinies to Karasu; bonito_flakes and katsuobushi rewards. Attempt 2 fixed the bot flake: crowSafe strike prediction, dodges on every top, roll directions on the tank lid, runner nap; game fixes: marker follows a kicked shiny, bigger glint, 'Fell' toast. Verifier PASS on adaa7f21: --mission M22 11 of 11 ok (clock 203 to 241 s, 0 detections, optional done); save 45 cheese, bonito_flakes, katsuobushi; 33 dialogue lines in order; triggers OK; m22_crow_hit, m22_gust, m22_card ok; shots OK; M16 and M24 ok; quick ok, 3342 tests.
 - 2026-10-23 10:37 [P7-107] added: M22 bot: crate 3 and 4 hop fails its first try about 1 run in 4
+- 2026-10-23 11:17 [P4-047] added: Flake: kitten_follow 'the cook sees the kitten' timed out at 8 s
+- 2026-10-23 11:18 [P4-047] start (attempt 1): Flake: kitten_follow 'the cook sees the kitten' timed out at 8 s
+- 2026-10-23 11:18 [P4-028] start (attempt 1): M23 Shiro
