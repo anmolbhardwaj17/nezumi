@@ -28,8 +28,9 @@ export function puddleGeometry(rx: number, rz: number, seed: number, yaw = 0, po
   const n = outline.length;
   const pos: number[] = [0, 0, 0];
   const col: number[] = [1, 1, 1, 1];
-  const INNER = 0.8;
-  const OUTER = 1.12;
+  // P4-049: a thin soft rim (was 0.8 to 1.12: a wide blur read as a painted smear, not a water line).
+  const INNER = 0.9;
+  const OUTER = 1.06;
   for (const k of [INNER, OUTER]) {
     for (const p of outline) {
       pos.push(p.x * k, p.y * k, 0);
@@ -50,6 +51,50 @@ export function puddleGeometry(rx: number, rz: number, seed: number, yaw = 0, po
   return geo;
 }
 
+/**
+ * P4-049: a puddle is a wet film over the floor, not a sheet of paint. Both kinds draw premultiplied (`WET_FILM_BLEND`):
+ * the floor under the film is darkened by the film's cover (`alpha`: wet tile reads darker, the tile and its grout still
+ * show) and the reflection is added on top (`rgb`, not scaled down by the cover), so the water reads as darker, glossier
+ * tile with a soft light in it. The cover of a film is `opacity x WET_FILM_DARKEN`.
+ */
+export const WET_FILM_DARKEN = 0.8;
+const WET_FILM_BLEND = {
+  blending: THREE.CustomBlending,
+  blendEquation: THREE.AddEquation,
+  blendSrc: THREE.OneFactor,
+  blendDst: THREE.OneMinusSrcAlphaFactor,
+  blendSrcAlpha: THREE.OneFactor,
+  blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+} as const;
+
+/** Applies the premultiplied wet film blend to a material (puddles, wet decals). */
+export function wetFilmBlend<M extends THREE.Material>(mat: M): M {
+  Object.assign(mat, WET_FILM_BLEND);
+  mat.premultipliedAlpha = false;
+  mat.transparent = true;
+  mat.depthWrite = false;
+  return mat;
+}
+
+/**
+ * The fragment chunks of a lit wet film (a `MeshStandardMaterial` drawn with `wetFilmBlend`): the light it reflects is
+ * kept whole (scaled only by `wetEdge`, the soft rim), the cover darkens the floor, and the fog greys the film by its cover
+ * only (the floor under it is already fogged). `wetEdge` must be defined earlier in `main` (a float 0..1).
+ */
+export const WET_FILM_OUTPUT = /* glsl */ `
+  gl_FragColor = vec4(outgoingLight * wetEdge, diffuseColor.a);
+`;
+export const WET_FILM_FOG = /* glsl */ `
+  #ifdef USE_FOG
+    #ifdef FOG_EXP2
+      float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+    #else
+      float fogFactor = smoothstep(fogNear, fogFar, vFogDepth);
+    #endif
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * gl_FragColor.a, fogFactor);
+  #endif
+`;
+
 const REFLECT_SHADER = {
   name: 'PuddleReflector',
   uniforms: {
@@ -61,16 +106,22 @@ const REFLECT_SHADER = {
     opacity: { value: 0.88 },
     saturation: { value: 1 },
     cap: { value: 1e3 },
+    // P4-049: the share of the cover that darkens the floor, and the blur of the reflection (target uv).
+    darken: { value: WET_FILM_DARKEN },
+    blur: { value: 0.006 },
   },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix;
     attribute vec4 color;
     varying vec4 vUv;
     varying float vEdge;
+    varying vec3 vToEye;
     void main() {
       vUv = textureMatrix * vec4(position, 1.0);
       vEdge = color.a;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec4 world = modelMatrix * vec4(position, 1.0);
+      vToEye = cameraPosition - world.xyz;
+      gl_Position = projectionMatrix * viewMatrix * world;
     }`,
   fragmentShader: /* glsl */ `
     uniform vec3 color;
@@ -78,15 +129,32 @@ const REFLECT_SHADER = {
     uniform float opacity;
     uniform float saturation;
     uniform float cap;
+    uniform float darken;
+    uniform float blur;
     varying vec4 vUv;
     varying float vEdge;
+    varying vec3 vToEye;
     void main() {
-      vec2 uv = vUv.xy / vUv.w;
-      vec3 refl = texture2D(tDiffuse, uv).rgb;
+      vec2 uv = vUv.xy / max(vUv.w, 1e-4);
+      // P4-049: a soft reflection (still water on tile is never a sharp mirror): a small disc of taps, clamped bright.
+      vec3 refl = texture2D(tDiffuse, uv).rgb * 0.28;
+      refl += texture2D(tDiffuse, uv + vec2(blur, 0.0)).rgb * 0.12;
+      refl += texture2D(tDiffuse, uv - vec2(blur, 0.0)).rgb * 0.12;
+      refl += texture2D(tDiffuse, uv + vec2(0.0, blur)).rgb * 0.12;
+      refl += texture2D(tDiffuse, uv - vec2(0.0, blur)).rgb * 0.12;
+      refl += texture2D(tDiffuse, uv + vec2(blur, blur) * 1.6).rgb * 0.06;
+      refl += texture2D(tDiffuse, uv - vec2(blur, blur) * 1.6).rgb * 0.06;
+      refl += texture2D(tDiffuse, uv + vec2(blur, -blur) * 1.6).rgb * 0.06;
+      refl += texture2D(tDiffuse, uv - vec2(blur, -blur) * 1.6).rgb * 0.06;
       float luma = dot(refl, vec3(0.2126, 0.7152, 0.0722));
       refl = mix(vec3(luma), refl, saturation);
-      refl = min(refl, vec3(cap));
-      gl_FragColor = vec4(refl * color, opacity * smoothstep(0.0, 1.0, vEdge));
+      refl = min(max(refl, vec3(0.0)), vec3(cap));
+      // Water reflects more at a grazing look (Schlick, n 1.33), the rat's usual view, less straight down.
+      float cosT = clamp(abs(normalize(vToEye).y), 0.0, 1.0);
+      float fres = 0.02 + 0.98 * pow(clamp(1.0 - cosT, 0.0, 1.0), 5.0);
+      float edge = smoothstep(0.0, 1.0, clamp(vEdge, 0.0, 1.0));
+      float k = opacity * edge;
+      gl_FragColor = vec4(refl * color * k * (0.5 + 0.5 * fres), k * darken);
     }`,
 };
 
@@ -464,8 +532,7 @@ function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: Pud
     if (u['opacity']) u['opacity'].value = opts.opacity ?? 0.88;
     if (u['saturation']) u['saturation'].value = opts.saturation ?? 1;
     if (u['cap']) u['cap'].value = opts.cap ?? 1e3;
-    rm.transparent = true;
-    rm.depthWrite = false;
+    wetFilmBlend(rm);
     rm.polygonOffset = true;
     rm.polygonOffsetFactor = -2;
     refl.rotation.x = -Math.PI / 2; // the Reflector plane is local XY with normal +Z
@@ -475,21 +542,35 @@ function puddleMesh(quality: QualityPreset, geo: THREE.BufferGeometry, opts: Pud
     return refl;
   }
   geo.rotateX(-Math.PI / 2);
+  // P4-049: a wet film (premultiplied, `wetFilmBlend`): the floor shows through darkened by the cover (`opacity` x
+  // WET_FILM_DARKEN), the water's own colour adds a little, and the glossy reflection of the lights and the environment is
+  // added whole. It was a near opaque dark sheet that hid the tile (a painted blob).
   const mat = makeWettable(
-    new THREE.MeshPhysicalMaterial({
-      color: opts.tint ?? 0x0a0f18,
-      roughness: 0.3,
-      metalness: 0,
-      specularIntensity: 0.3, // scales point-light and environment specular alike: dim tinted reflection, no clipping
-      vertexColors: true,
-      transparent: true,
-      opacity: opts.opacity ?? 1,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-    }),
+    wetFilmBlend(
+      new THREE.MeshPhysicalMaterial({
+        color: opts.tint ?? 0x0a0f18,
+        roughness: 0.3,
+        metalness: 0,
+        specularIntensity: 0.45, // scales point-light and environment specular alike: dim tinted reflection, no clipping
+        vertexColors: true,
+        opacity: (opts.opacity ?? 1) * WET_FILM_DARKEN,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+    ),
     { dryRoughness: 0.32, wetRoughness: 0.3, darken: 1, envBoost: 0.8 },
   );
+  // The diffuse colour of the water is mostly the floor's (shown through); only a fifth of the tint adds on top.
+  mat.color.multiplyScalar(0.2);
+  const wetData = mat.userData['wet'] as { baseColor?: THREE.Color } | undefined;
+  wetData?.baseColor?.copy(mat.color);
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  float wetEdge = smoothstep(0.0, 1.0, clamp(vColor.a, 0.0, 1.0));')
+      .replace('#include <opaque_fragment>', WET_FILM_OUTPUT)
+      .replace('#include <fog_fragment>', WET_FILM_FOG);
+  };
+  mat.customProgramCacheKey = () => 'wetFilmPuddle';
   const m = new THREE.Mesh(geo, mat);
   m.position.y = y;
   m.name = 'puddle:env';

@@ -1010,6 +1010,7 @@
       "note": "ramen broth puddle on kitchen tiles, glossy"
     },
     "decal_mop_streaks": {
+      "wet": true,
       "size": 0.8,
       "surface": "ground",
       "roughness": 0.3,
@@ -1071,6 +1072,7 @@
       "note": "spilled sake and beer puddle (Chapter 2, size from the art request; tune when the region is built)"
     },
     "decal_wet_shoe_prints": {
+      "wet": true,
       "size": 0.9,
       "surface": "ground",
       "roughness": 0.8,
@@ -1125,6 +1127,7 @@
       "note": "Small pile of fish scraps the rat can throw to distract a cat (visual only). Decal about 1 (Chapter 3, size from the art request; tune when the region is built)"
     },
     "decal_ice_melt_puddle": {
+      "wet": true,
       "size": 0.4,
       "surface": "ground",
       "roughness": 0.2,
@@ -1137,6 +1140,7 @@
       "note": "White and grey gull feathers and a dropping streak. Decal about 40 cm. (Chapter 3, size from the art request; tune when the region is built)"
     },
     "decal_hose_water_trail": {
+      "wet": true,
       "size": 0.4,
       "surface": "ground",
       "roughness": 0.2,
@@ -1167,6 +1171,7 @@
       "note": "Spilled rice and a small sake cup, shrine offering leftovers. Decal about 25 cm. (Chapter 3, size from the art request; tune when the region is built)"
     },
     "decal_fox_pawprints_wet": {
+      "wet": true,
       "size": 0.4,
       "surface": "ground",
       "roughness": 0.8,
@@ -1185,6 +1190,7 @@
       "note": "Condensation drip trails on a wall. Decal about 60 cm tall. (Chapter 3, size from the art request; tune when the region is built)"
     },
     "decal_wet_footprints_bare": {
+      "wet": true,
       "size": 0.4,
       "surface": "ground",
       "roughness": 0.2,
@@ -1239,6 +1245,7 @@
       "note": "Sparks and scorch at the third rail (Chapter 4, size from the art request; tune when the region is built)"
     },
     "decal_wet_shoeprints_subway": {
+      "wet": true,
       "size": 0.8,
       "surface": "ground",
       "roughness": 0.25,
@@ -1329,6 +1336,7 @@
       "note": "A3 wanted poster with a rat silhouette, taped to a wall, no text (Chapter 2, size from the art request; tune when the region is built)"
     },
     "decal_wet_tile_sheen": {
+      "wet": true,
       "size": 0.6,
       "surface": "ground",
       "roughness": 0.1,

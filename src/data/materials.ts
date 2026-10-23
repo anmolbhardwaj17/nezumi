@@ -46,6 +46,11 @@ export interface DecalMaterial {
   roughness: number;
   /** Colour multiplier 0..1 (default 1): below 1 darkens a decal that glows under bright night lights. */
   brightness?: number;
+  /**
+   * P4-049: water (mop arcs, a wet sheen, wet prints): the art's alpha only shapes a wet film (the floor under it darker and
+   * glossy, `makeDecalMaterial`), its painted colour is never drawn (painted white streaks read as a swirl decal).
+   */
+  wet?: boolean;
   note: string;
 }
 

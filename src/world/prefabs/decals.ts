@@ -3,6 +3,8 @@ import { getTexture, releaseTexture } from '../../assets/registry';
 import { decalFor } from '../../data/materials';
 import type { ImageId } from '../../assets/ids.generated';
 import type { V3 } from './parts';
+import { makeWettable } from '../../render/materials';
+import { WET_FILM_FOG, WET_FILM_OUTPUT, wetFilmBlend } from '../../render/puddle';
 
 export interface DecalPlacement {
   /** A decal id (decal_receipt_crumpled). Its real size comes from src/data/materials.json. */
@@ -28,10 +30,44 @@ export interface DecalPlacement {
 /** Decal material from the table entry (roughness, brightness); shared by the batch and the art bench so they look the same. */
 export function makeDecalMaterial(id: string, map: THREE.Texture): THREE.MeshStandardMaterial {
   const spec = decalFor(id);
+  if (spec?.wet) return makeWetDecalMaterial(map);
   const mat = new THREE.MeshStandardMaterial({ map, color: new THREE.Color().setScalar(spec?.brightness ?? 1), transparent: true, roughness: spec?.roughness ?? 0.85, metalness: 0, depthWrite: false });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -2;
   mat.polygonOffsetUnits = -2;
+  return mat;
+}
+
+/** P4-049: the most a wet decal darkens the floor under it (its art's alpha shapes it, softened). */
+export const WET_DECAL_COVER = 0.5;
+
+/**
+ * P4-049: a water decal (`wet` in the table) as a wet film: the art's alpha, read from a blurrier mip and eased, shapes a
+ * patch where the floor is darker (premultiplied, `wetFilmBlend`) and glossy (low roughness, the region's environment
+ * through `makeWettable`, the lamps' highlights). The painted colour is never drawn.
+ */
+function makeWetDecalMaterial(map: THREE.Texture): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ map, color: 0x06080a, roughness: 0.12, metalness: 0, opacity: WET_DECAL_COVER });
+  wetFilmBlend(mat);
+  mat.polygonOffset = true;
+  mat.polygonOffsetFactor = -2;
+  mat.polygonOffsetUnits = -2;
+  makeWettable(mat, { dryRoughness: 0.12, wetRoughness: 0.1, darken: 1, envBoost: 1 });
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <map_fragment>',
+        `#ifdef USE_MAP
+          float wetEdge = smoothstep(0.08, 0.8, texture2D(map, vMapUv, 1.5).a);
+        #else
+          float wetEdge = 1.0;
+        #endif
+        diffuseColor.a *= wetEdge;`,
+      )
+      .replace('#include <opaque_fragment>', WET_FILM_OUTPUT)
+      .replace('#include <fog_fragment>', WET_FILM_FOG);
+  };
+  mat.customProgramCacheKey = () => 'wetFilmDecal';
   return mat;
 }
 
@@ -81,8 +117,9 @@ export class DecalBatch {
         mat = makeDecalMaterial(id, getTexture(id as ImageId));
         mat.name = `decal_${id}`;
         const first = list[0] as DecalPlacement;
-        if (first.tint !== undefined) mat.color.setHex(first.tint);
-        if (first.opacity !== undefined) mat.opacity = first.opacity;
+        const wet = decalFor(id)?.wet === true;
+        if (first.tint !== undefined && !wet) mat.color.setHex(first.tint);
+        if (first.opacity !== undefined) mat.opacity = wet ? WET_DECAL_COVER * first.opacity : first.opacity;
         texMats.set(matKey, mat);
         mats.push(mat);
         ids.push(id);

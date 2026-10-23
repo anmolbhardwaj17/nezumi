@@ -1207,6 +1207,7 @@ export class RenderSystem {
       pin: this.volumesPin,
       occ: occluderLine(),
       bufferHeight: this.renderer.getDrawingBufferSize(this.bufScratch).y,
+      moteDepth: this.post?.moteDepth() ?? null,
     });
     // P2B-032: glare on the brightest lamps (and the low sun) on screen, occlusion tested on the scene depth.
     updateGlare(scene, camera, this.post?.glare ?? null, {

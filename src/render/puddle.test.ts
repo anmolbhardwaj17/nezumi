@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import * as THREE from 'three';
-import { REFLECT_REACH, SCISSOR_PAD, beginReflectionFrame, reflectionScissor, capReflections, mayReflect, reflectionEdge, reflectionTurn, reflectsIn, scaleReflections } from './puddle';
+import { QUALITY_PRESETS } from './quality';
+import { REFLECT_REACH, SCISSOR_PAD, WET_FILM_DARKEN, createPuddleSet, beginReflectionFrame, reflectionScissor, capReflections, mayReflect, reflectionEdge, reflectionTurn, reflectsIn, scaleReflections } from './puddle';
 
 describe('planar reflection cap', () => {
   it('picks the stalest first, ties in order', () => {
@@ -86,5 +87,25 @@ describe('planar reflection scissor (P2B-003)', () => {
     expect(r!.y).toBe(0);
     expect(r!.y + r!.h).toBeLessThanOrEqual(Math.ceil((0.5 + SCISSOR_PAD) * 512) + 2);
     expect(reflectionScissor(floor(-1, 1, 1, 2), cam, 512, 512)).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+  });
+});
+
+describe('wet film (P4-049)', () => {
+  it('a puddle set is a premultiplied film: the floor shows through darkened, the reflection adds on top', () => {
+    const D = WET_FILM_DARKEN;
+    const set = createPuddleSet(QUALITY_PRESETS.medium, [{ x: 0, z: 0, rx: 0.3, rz: 0.2, seed: 1 }], { opacity: 0.6 });
+    const mat = set.material as THREE.MeshPhysicalMaterial;
+    expect(mat.blending).toBe(THREE.CustomBlending);
+    expect(mat.blendSrc).toBe(THREE.OneFactor);
+    expect(mat.blendDst).toBe(THREE.OneMinusSrcAlphaFactor);
+    expect(mat.transparent).toBe(true);
+    expect(mat.depthWrite).toBe(false);
+    expect(mat.opacity).toBeCloseTo(0.6 * D, 6);
+    // The program patch keeps the reflected light whole and greys the fog by the cover only.
+    const sh = { fragmentShader: '#include <color_fragment>\n#include <opaque_fragment>\n#include <fog_fragment>', vertexShader: '', uniforms: {} };
+    mat.onBeforeCompile(sh as never, null as never);
+    expect(sh.fragmentShader).toContain('outgoingLight * wetEdge');
+    expect(sh.fragmentShader).toContain('fogColor * gl_FragColor.a');
+    expect(sh.fragmentShader).not.toContain('#include <opaque_fragment>');
   });
 });

@@ -6,7 +6,7 @@ import { SSR_MARK, SSR_PROGRAM_KEY, hasSsrMarker, mirrorShare, reflectWet, ssrMa
 import { SSR_PARAMS, ssrTargetBytes, ssrTargetSize } from './ssr';
 import { QUALITY_PRESETS } from './quality';
 import { WEATHER_PRESETS, resolveLook } from './look';
-import { setPuddleWet, createPuddleSet } from './puddle';
+import { setPuddleWet, createPuddleSet, WET_FILM_DARKEN } from './puddle';
 
 /** P2B-009: the High SSR's mask, budget and weather rule (the trace itself is checked in shots). */
 
@@ -102,8 +102,9 @@ describe('weather driven puddles', () => {
     expect(set.visible).toBe(false);
     setPuddleWet(root, 0.5);
     expect(set.visible).toBe(true);
-    expect((set.material as THREE.Material).opacity).toBeCloseTo(0.3, 6);
+    // P4-049: the film's cover is its opacity times WET_FILM_DARKEN (the floor shows through, darkened).
+    expect((set.material as THREE.Material).opacity).toBeCloseTo(0.3 * WET_FILM_DARKEN, 6);
     setPuddleWet(root, 1);
-    expect((set.material as THREE.Material).opacity).toBeCloseTo(0.6, 6);
+    expect((set.material as THREE.Material).opacity).toBeCloseTo(0.6 * WET_FILM_DARKEN, 6);
   });
 });

@@ -528,7 +528,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // A greasy rub mark where rats squeeze in and out of the fridge slot (real rats leave these at every run). It also keeps
     // the pale tile under the camera of a rat hiding in the pocket from reading near white under the low follow fill.
     d('decal_grime_smudge', FRIDGE.x0 - 0.04, FRIDGE_CZ + 0.03, 1.6, 0.36),
-    d('decal_mop_streaks', -1.4, 0.95, 0.5, 0.6),
+    // P4-049: off the drain pit (it lay over the open grate: water floating on a hole), still beside the drain's puddles.
+    d('decal_mop_streaks', -1.68, 1.2, 0.5, 0.6),
     d('decal_mop_streaks', 0.9, -0.55, 1.9, 0.55),
     d('decal_clog_prints', 0.1, -0.2, 1.0, 1.0),
     d('decal_water_ring', 0.3, 0.2, 0.2, 1.0),

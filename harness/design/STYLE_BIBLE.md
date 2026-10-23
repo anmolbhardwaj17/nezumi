@@ -34,7 +34,11 @@ Clan color is lantern red. Dobu-kai color is murky olive (#5B5A2E). Police color
 
 ### Light shafts and dust motes (P2B-024)
 
-Soft shafts where a real light would show its beam in damp air: the den grate's cyan moonlight and the hatch lamp, the kitchen window's cold street light and the fridge slot's amber fan, the arcade's sodium pendants at night and the low sun through the roof glass at dawn, the alley's door lamp, the bike's headlight while it rolls. Never a hard edge, never through a wall (a shaft stops at what it hits), dust motes glinting in them near the camera, and no frame brighter by more than 0.03 mean for them (a camera standing in a shaft sees them thin out). Render only: they never change the light gem.
+Soft shafts where a real light would show its beam in damp air: the den grate's cyan moonlight and the hatch lamp, the kitchen window's cold street light and the fridge slot's amber fan, the arcade's sodium pendants at night and the low sun through the roof glass at dawn, the alley's door lamp, the bike's headlight while it rolls. Never a hard edge, never through a wall (a shaft stops at what it hits), dust motes glinting in them near the camera (P4-049: few, soft round specks of varied size and low brightness, drifting slowly, only where the beam's glow is, thinning with the distance from the light, and fading out right in front of a wall or the floor: never a hard white pixel on an unlit surface), and no frame brighter by more than 0.03 mean for them (a camera standing in a shaft sees them thin out). Render only: they never change the light gem.
+
+### Puddles and wet patches (P4-049)
+
+Water on a floor is a wet film, never a painted sheet. A puddle darkens the tile or asphalt under it (the grout and the grain still show), is glossier than the dry floor, and carries a soft, blurred reflection of the nearby lamps, signs and windows (stronger at a low, grazing look). Its rim is a thin soft line. Water decals (mop arcs, a wet sheen, wet prints: `wet` in `materials.json`) use their art only as a shape: the patch is darker glossy floor, the painted white streaks are never drawn. No water lies over an open drain or a hole.
 
 ### Living world light motion (P2B-026)
 
@@ -76,7 +80,7 @@ Three rules hold for all of it:
 | Packed roughness and wet patches | on | on | on |
 | Wet reflections | none | reflection cards | half resolution SSR, cards under it at 0.6, planar hero puddles |
 | Colour grade (3D LUT) | none (tone mapping only) | on | on |
-| Light shafts and dust motes | none | on, 120 motes | on, 300 motes |
+| Light shafts and dust motes | none | on, 48 motes | on, 120 motes |
 | Drips and steam | 12 drip instances, 24 puffs | 32, 64 | 48, 96 |
 | Camera raindrops (heavy rain, outdoors) | none | 6 | 8 |
 | Glare on bright lamps and the low sun | none | soft: core and halo at 0.7, at most 2 sources | full: core, halo, streak, 3 lens ghosts, at most 3 sources |

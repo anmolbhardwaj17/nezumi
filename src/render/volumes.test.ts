@@ -28,10 +28,10 @@ const box: LightVolume = { id: 'b', shape: 'box', from: [0, 2, 0], dir: [0, -1, 
 const cone: LightVolume = { id: 'c', shape: 'cone', from: [0, 3, 0], dir: [0, -1, 0], length: 3, radius: [0.1, 1], color: 0xffa040, strength: 0.1 };
 
 describe('volumes: per preset caps (TECH "Shafts and motes")', () => {
-  it('draws no motes on Low, 120 on Medium and 300 on High; Medium is at most 40 percent of High', () => {
+  it('draws no motes on Low, 48 on Medium and 120 on High (P4-049: fewer); Medium is at most 40 percent of High', () => {
     expect(motesFor('low')).toBe(0);
-    expect(motesFor(QUALITY_PRESETS.medium)).toBe(120);
-    expect(motesFor(QUALITY_PRESETS.high)).toBe(300);
+    expect(motesFor(QUALITY_PRESETS.medium)).toBe(48);
+    expect(motesFor(QUALITY_PRESETS.high)).toBe(120);
     expect(MOTES_PER_PRESET.medium / MOTES_PER_PRESET.high).toBeLessThanOrEqual(0.4);
   });
 
@@ -58,12 +58,12 @@ describe('volumes: per preset caps (TECH "Shafts and motes")', () => {
     });
     try {
       updateVolumes(scene, camera, effect, frame('high'));
-      expect(volumeFrameInfo.motesDrawn).toBe(300);
+      expect(volumeFrameInfo.motesDrawn).toBe(120);
       expect(effect.count).toBe(2);
       expect(volumeFrameInfo.drawCalls).toBe(1);
       updateVolumes(scene, camera, effect, frame('medium'));
-      expect(volumeFrameInfo.motesDrawn).toBe(120);
-      expect(set.points?.geometry.drawRange.count).toBe(120);
+      expect(volumeFrameInfo.motesDrawn).toBe(48);
+      expect(set.points?.geometry.drawRange.count).toBe(48);
       updateVolumes(scene, camera, effect, frame('low'));
       expect(volumeFrameInfo.motesDrawn).toBe(0);
       expect(set.points?.visible).toBe(false);
@@ -112,7 +112,8 @@ describe('volumes: motes', () => {
     expect(per.reduce((a, b) => a + b, 0)).toBe(120);
     expect(per[0]).toBe(60);
     for (const m of high) {
-      expect(Math.hypot(m.local[0], m.local[2])).toBeLessThanOrEqual(0.86);
+      // P4-049: gathered in the beam's core (none in the fringe where the haze is too faint to light a speck).
+      expect(Math.hypot(m.local[0], m.local[2])).toBeLessThanOrEqual(0.62 + 1e-9);
       expect(m.local[1]).toBeGreaterThanOrEqual(0);
       expect(m.local[1]).toBeLessThanOrEqual(1);
     }

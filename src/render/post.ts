@@ -245,6 +245,14 @@ export class PostStack {
     this.composer.setSize(w, h);
   }
 
+  /**
+   * P4-049: the depth the dust motes fade against (the AO's half resolution depth, written by last frame's AO pass), or null
+   * while the AO is not built or is off (its target would be stale).
+   */
+  moteDepth(): THREE.Texture | null {
+    return this.ao?.enabled ? this.ao.pass.halfDepthTexture : null;
+  }
+
   /** AO on or off for the current look (off in the flashback, in art bench stills, or pinned by debug). */
   setAoEnabled(on: boolean): void {
     this.ao?.setEnabled(on);

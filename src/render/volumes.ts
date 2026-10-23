@@ -23,9 +23,11 @@ import { skipInReflections } from './puddle';
  * falls off softly toward the shape's sides and ends (no hard cone edge), fades near the camera and inside the see-through
  * dither's cone (the rat stays clear), drifts with a slow value noise, and the sum per pixel is capped (rubric 11).
  *
- * Dust motes: one `Points` draw per region (`motesFor`: Low 0, Medium 120, High 300), each mote belonging to one volume
- * and shown only where that volume's density is (the same mask, in the vertex shader), drifting slowly. Additive, never
- * mirrored, under the bloom threshold.
+ * Dust motes: one `Points` draw per region (`motesFor`: Low 0, Medium 48, High 120), each mote belonging to one volume
+ * and shown only where that volume's haze is (the haze's own cross profile and a fall with the distance from the source, in
+ * the vertex shader), drifting slowly. P4-049: soft round sprites of varied size and low brightness, fewer of them, and a
+ * soft depth fade on the AO's half depth (last frame's): a mote close in front of a wall or a floor fades out, so no speck
+ * ever sits on an unlit surface like a white pixel painted on it. Additive, never mirrored, under the bloom threshold.
  */
 
 export type VolumeShape = 'cone' | 'box';
@@ -71,8 +73,8 @@ export interface LightVolume {
   lightBase?: number;
 }
 
-/** Motes drawn per region on each preset (TECH: none on Low, 120 Medium, 300 High). */
-export const MOTES_PER_PRESET: Readonly<Record<QualityLevel, number>> = Object.freeze({ low: 0, medium: 120, high: 300 });
+/** Motes drawn per region on each preset (TECH: none on Low, 48 Medium, 120 High; P4-049 cut them from 120 and 300). */
+export const MOTES_PER_PRESET: Readonly<Record<QualityLevel, number>> = Object.freeze({ low: 0, medium: 48, high: 120 });
 /** Volumes the effect draws at once (the nearest on screen). */
 export const VOLUME_MAX_ACTIVE = 8;
 /** Volumes a region may author (the motes' uniform arrays). */
@@ -81,10 +83,12 @@ export const VOLUME_MAX_REGION = 12;
 export const VOLUME_STRENGTH_MAX = 1.0;
 /** The most a pixel can gain from all volumes together (display units before the tone map; rubric 11). */
 export const VOLUME_PIXEL_CAP = 0.14;
-/** Mote size in the world (m): a speck of dust drawn at a size that reads from rat height. */
+/** Mote size in the world (m): a speck of dust drawn at a size that reads from rat height (each mote 0.6 to 1.5 of it). */
 export const MOTE_SIZE = 0.0075;
 /** Motes fade out between these camera distances (m): dust is seen close. */
-export const MOTE_FAR: readonly [number, number] = [3.2, 5.0];
+export const MOTE_FAR: readonly [number, number] = [2.6, 4.2];
+/** P4-049: a mote fades out between these gaps (m) to the surface behind it (the soft depth fade). */
+export const MOTE_DEPTH_FADE: readonly [number, number] = [0.03, 0.22];
 
 export function motesFor(q: QualityPreset | QualityLevel): number {
   const level = typeof q === 'string' ? q : q.level;
@@ -268,7 +272,8 @@ export function allocateMotes(cap: number): MoteSeed[] {
   for (let i = 0; i < cap; i++) {
     const h = (j: number): number => hash01(i * 131 + j * 17 + 1);
     const ang = h(1) * Math.PI * 2;
-    const rr = Math.sqrt(h(2)) * 0.85;
+    // P4-049: gathered toward the beam's core (where the haze is), none in its faint fringe.
+    const rr = h(2) ** 0.7 * 0.62;
     out.push({ slot: SLOT_OF[i % SLOT_OF.length] as number, local: [Math.cos(ang) * rr, h(0), Math.sin(ang) * rr], seed: h(3) });
   }
   return out;
@@ -512,6 +517,10 @@ const MOTE_VERT = /* glsl */ `
   uniform float fogDensity;
   uniform float twinkle;
   uniform vec2 far;
+  // P4-049 soft depth fade: the AO's half resolution depth of last frame (x: 1 when it is there, y near, z far).
+  uniform highp sampler2D tDepth;
+  uniform vec3 depthInfo;
+  uniform vec2 depthFade;
   varying vec3 vCol;
   float lvSs(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
   void main() {
@@ -520,36 +529,59 @@ const MOTE_VERT = /* glsl */ `
     vec4 col = mColor[si];
     vec4 shape = mShape[si];
     float seed = aInfo.y;
+    float seed2 = fract(seed * 7.31 + 0.17);
     // Along the band: a slow settle down the shaft, wrapped (the band's ends fade, so the wrap never pops).
     float yb = fract(position.y + time * band.z + seed);
     float ly = band.x + yb * (band.y - band.x);
     float r = shape.x > 0.5 ? shape.y + (1.0 - shape.y) * ly : 1.0;
-    vec3 lp = vec3(position.x * r, ly, position.z * r);
+    // A slow wander across the beam too (each mote its own lazy circle), so the dust drifts instead of holding still.
+    vec2 wander = vec2(sin(time * 0.13 + seed * 6.3), cos(time * 0.11 + seed * 9.7)) * 0.08;
+    vec2 xz = position.xz + wander;
+    vec3 lp = vec3(xz.x * r, ly, xz.y * r);
     vec4 w = mMat[si] * vec4(lp, 1.0);
-    w.xyz += vec3(sin(time * 0.31 + seed * 6.3), sin(time * 0.23 + seed * 11.1), sin(time * 0.27 + seed * 3.7)) * 0.03;
+    w.xyz += vec3(sin(time * 0.21 + seed * 6.3), sin(time * 0.17 + seed * 11.1), sin(time * 0.19 + seed * 3.7)) * 0.02;
     vec4 mv = modelViewMatrix * vec4(w.xyz, 1.0);
     float dist = -mv.z;
-    // The mask: softer than the haze's (a speck catches the light anywhere in the beam), off at the beam's ends.
-    float rho2 = dot(position.xz, position.xz);
-    float mask = (1.0 - rho2) * lvSs(0.0, shape.z, ly) * (1.0 - lvSs(1.0 - shape.w, 1.0, ly)) * col.a;
-    mask *= lvSs(0.0, 0.12, yb) * (1.0 - lvSs(0.88, 1.0, yb));
-    mask *= lvSs(0.1, 0.3, dist) * (1.0 - lvSs(far.x, far.y, dist)) * exp(-fogDensity * fogDensity * dist * dist);
-    mask *= 1.0 - twinkle + twinkle * (0.55 + 0.45 * sin(time * (1.3 + seed * 1.7) + seed * 40.0));
-    float px = ${MOTE_SIZE} * pxScale / max(dist, 1e-3);
-    // Under 2 px a speck shimmers: hold it at 2 px and dim it by its true size instead.
-    mask *= min(1.0, px / 1.4);
+    // The mask follows the haze: its own cross profile (a box's ((1-x2)(1-z2))2, a cone's (1-rho2)4, as lvDensity), cut
+    // where the glow is faint (a speck never shows in the beam's dark fringe), the beam's ends, and a fall with the distance
+    // from the source (the light thins along the beam).
+    float q = shape.x > 0.5 ? pow(max(0.0, 1.0 - dot(xz, xz)), 4.0) : pow(max(0.0, 1.0 - xz.x * xz.x) * max(0.0, 1.0 - xz.y * xz.y), 2.0);
+    float mask = lvSs(0.04, 0.3, q) * lvSs(0.0, shape.z, ly) * (1.0 - lvSs(1.0 - shape.w, 1.0, ly)) * (1.0 - 0.6 * ly) * col.a;
+    mask *= lvSs(0.0, 0.15, yb) * (1.0 - lvSs(0.85, 1.0, yb));
+    mask *= lvSs(0.15, 0.4, dist) * (1.0 - lvSs(far.x, far.y, dist)) * exp(-fogDensity * fogDensity * dist * dist);
+    mask *= 1.0 - twinkle + twinkle * (0.6 + 0.4 * sin(time * (0.7 + seed * 0.9) + seed * 40.0));
+    // Varied brightness: most specks are faint, a few catch the light.
+    mask *= 0.45 + 0.55 * seed2;
+    vec4 clip = projectionMatrix * mv;
+    // Soft depth fade: a speck right in front of a wall or the floor fades out (it would read as a pixel stuck on it).
+    if (depthInfo.x > 0.5 && clip.w > 1e-3) {
+      vec2 uv = clamp(clip.xy / clip.w * 0.5 + 0.5, 0.0, 1.0);
+      float d = clamp(texture2D(tDepth, uv).r, 0.0, 1.0);
+      float n = depthInfo.y;
+      float f = depthInfo.z;
+      float sceneDist = d >= 1.0 ? 1e4 : (n * f) / max(1e-6, f - d * (f - n));
+      mask *= lvSs(depthFade.x, depthFade.y, sceneDist - dist);
+    }
+    float size = 0.6 + 0.9 * fract(seed * 3.17 + 0.41);
+    float px = ${MOTE_SIZE} * size * pxScale / max(dist, 1e-3);
+    // Drawn at 3 px or more as a soft round sprite; one smaller than that is dimmed by its true area instead (no hard pixel).
+    float drawn = clamp(px, 3.0, 10.0);
+    mask *= min(1.0, (px * px) / (drawn * drawn) * 1.6);
     vCol = col.rgb * mask;
     bool on = mask > 0.002 && band.w > 0.5;
-    gl_PointSize = on ? min(max(px, 2.0), 7.0) : 0.0;
-    gl_Position = on ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
+    gl_PointSize = on ? drawn : 0.0;
+    gl_Position = on ? clip : vec4(2.0, 2.0, 2.0, 1.0);
   }
 `;
 
 const MOTE_FRAG = /* glsl */ `
   varying vec3 vCol;
   void main() {
-    float r = length(gl_PointCoord - 0.5);
-    float a = 1.0 - smoothstep(0.12, 0.5, r);
+    // A soft round speck: bright only at its very centre, no edge.
+    vec2 c = gl_PointCoord - 0.5;
+    float r2 = dot(c, c) * 4.0;
+    float a = max(0.0, 1.0 - r2);
+    a = a * a * a;
     gl_FragColor = vec4(vCol * a, 1.0);
   }
 `;
@@ -640,6 +672,9 @@ export class VolumeSet {
       fogDensity: { value: 0 },
       twinkle: { value: 0.35 },
       far: { value: new THREE.Vector2(MOTE_FAR[0], MOTE_FAR[1]) },
+      tDepth: { value: null },
+      depthInfo: { value: new THREE.Vector3(0, 0.01, 100) },
+      depthFade: { value: new THREE.Vector2(MOTE_DEPTH_FADE[0], MOTE_DEPTH_FADE[1]) },
     };
     const mat = new THREE.ShaderMaterial({
       name: 'VolumeMotes',
@@ -674,7 +709,7 @@ export class VolumeSet {
    * Per frame: the motes' uniforms and how many draw. The motes float in the (at most `MOTE_SLOTS`) lit volumes nearest the
    * camera, so the region's whole count is where a player can see it (a lamp 20 m away gets none).
    */
-  updateMotes(drawn: number, cam: THREE.Vector3, time: number, pxScale: number, fogDensity: number, exposure: number, calm: boolean): void {
+  updateMotes(drawn: number, cam: THREE.Vector3, time: number, pxScale: number, fogDensity: number, exposure: number, calm: boolean, depth: MoteDepth | null = null): void {
     const p = this.points;
     const u = this.uniforms;
     this.moteVolumes.length = 0;
@@ -694,7 +729,10 @@ export class VolumeSet {
     u['time']!.value = time;
     u['pxScale']!.value = pxScale;
     u['fogDensity']!.value = fogDensity;
-    u['twinkle']!.value = calm ? 0 : 0.35;
+    u['twinkle']!.value = calm ? 0 : 0.3;
+    // P4-049: the soft depth fade reads the AO's half depth (last frame's); without it (the AO off) the fade is skipped.
+    u['tDepth']!.value = depth?.texture ?? null;
+    (u['depthInfo']!.value as THREE.Vector3).set(depth?.texture ? 1 : 0, depth?.near ?? 0.01, depth?.far ?? 100);
     const mats = u['mMat']!.value as THREE.Matrix4[];
     const shapes = u['mShape']!.value as THREE.Vector4[];
     const cols = u['mColor']!.value as THREE.Vector4[];
@@ -708,8 +746,8 @@ export class VolumeSet {
       mats[slot]!.copy(v.basis);
       shapeVec(v, shapes[slot]!);
       const gain = (v.spec.moteGain ?? 1) * MOTE_GAIN * volumeTune.moteGain * ex;
-      // A speck catches the light whiter than the haze it floats in.
-      cols[slot]!.set((v.color.r * 0.75 + 0.25) * gain, (v.color.g * 0.75 + 0.25) * gain, (v.color.b * 0.75 + 0.25) * gain, v.level);
+      // A speck catches the light a touch paler than the haze it floats in (P4-049: never white).
+      cols[slot]!.set((v.color.r * 0.9 + 0.1) * gain, (v.color.g * 0.9 + 0.1) * gain, (v.color.b * 0.9 + 0.1) * gain, v.level);
       const [b0, b1] = v.spec.moteBand ?? [0, 1];
       bands[slot]!.set(b0, b1, 0.02 / Math.max(0.1, v.spec.length * (b1 - b0)), 1);
     }
@@ -725,8 +763,15 @@ export class VolumeSet {
   }
 }
 
-/** Mote brightness over the haze colour (display units, before the exposure). */
-export const MOTE_GAIN = 5;
+/** Mote brightness over the haze colour (display units, before the exposure). P4-049: 5 read as hard white pixels. */
+export const MOTE_GAIN = 3.2;
+
+/** P4-049: the depth the motes fade against (the AO's half resolution depth of last frame) and the camera's clip planes. */
+export interface MoteDepth {
+  texture: THREE.Texture | null;
+  near: number;
+  far: number;
+}
 
 /** Debug tuning (`region('volumes', {tune})`): factors on every volume's strength and the motes' gain, for look iteration. */
 export const volumeTune = { strength: 1, moteGain: 1 };
@@ -780,6 +825,8 @@ export interface VolumeFrame {
   occ: { a: THREE.Vector3; b: THREE.Vector3; radius: number; on: number } | null;
   /** Drawing buffer height in px (mote size). */
   bufferHeight: number;
+  /** P4-049: the depth texture for the motes' soft depth fade (null: no fade). */
+  moteDepth?: THREE.Texture | null;
 }
 
 export interface VolumeStatus {
@@ -903,6 +950,7 @@ export function screenRect(world: THREE.Matrix4, viewProj: THREE.Matrix4, out: T
 }
 
 const _rect = new THREE.Vector4();
+const _moteDepth: MoteDepth = { texture: null, near: 0.01, far: 100 };
 
 /**
  * Per frame (RenderSystem): levels, the volumes on screen into the effect (nearest first, at most `VOLUME_MAX_ACTIVE`) and
@@ -925,7 +973,7 @@ export function updateVolumes(scene: THREE.Scene, camera: THREE.PerspectiveCamer
       stepLevel(v, k);
       cand.push(v);
     }
-    set.updateMotes(motes, _cam, f.time, f.bufferHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), f.fogDensity, f.exposure, f.calm);
+    set.updateMotes(motes, _cam, f.time, f.bufferHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), f.fogDensity, f.exposure, f.calm, f.moteDepth ? Object.assign(_moteDepth, { texture: f.moteDepth, near: camera.near, far: camera.far }) : null);
     if (set.points?.visible) {
       motesDrawn += Math.min(motes, set.moteCap);
       calls++;

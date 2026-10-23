@@ -1,0 +1,297 @@
+{
+  "set": "p4049_before",
+  "commit": "15ee630e",
+  "dirty": false,
+  "measuredAt": "2026-10-23T10:41:27.464Z",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "software": false,
+  "dpr": 2,
+  "viewport": [
+    1280,
+    720
+  ],
+  "windowMs": 5000,
+  "strict": true,
+  "maxLoad": 2,
+  "cores": 12,
+  "metric": "gpuCost.ms: ms per frame at full clock (the frame drawn back to back between GPU syncs, slope of the median times at 8 and 40 draws, harness/bin/gpucost.mjs); gpuMs is the raw GPU timer at whatever clock the GPU chose",
+  "note": "every row started under load 2 (load.atStart; load.avg1 is the window and includes the browser itself)",
+  "budgets": {
+    "low": {
+      "drawCalls": 250,
+      "triangles": 600000,
+      "gpuMB": 256
+    },
+    "medium": {
+      "drawCalls": 250,
+      "triangles": 600000,
+      "gpuMB": 256
+    },
+    "high": {
+      "drawCalls": 500,
+      "triangles": 1000000,
+      "gpuMB": 384,
+      "gpuCostMs": 10.5
+    }
+  },
+  "rows": [
+    {
+      "region": "ramen_kitchen",
+      "preset": "medium",
+      "dpr": 2,
+      "cpuMs": {
+        "p50": 3.6,
+        "p95": 4.8
+      },
+      "gpuMs": {
+        "p50": 8.3,
+        "p95": 11.56
+      },
+      "gpuNote": null,
+      "gpuCost": {
+        "ms": 3.909,
+        "perFrameHi": 3.995,
+        "fixedMs": 3.43,
+        "spread": 0.01,
+        "pairs": [
+          3.925,
+          3.919,
+          3.887,
+          3.897,
+          3.897,
+          3.909,
+          3.909
+        ],
+        "lo": 8,
+        "hi": 40,
+        "reps": 7
+      },
+      "rafP95": 18.2,
+      "fps": 60,
+      "drawCalls": 116,
+      "triangles": 218279,
+      "textureMB": 234.9,
+      "renderbufferMB": 3,
+      "gpuMB": 237.9,
+      "power": {
+        "source": "AC Power",
+        "batteryPct": 79
+      },
+      "load": {
+        "avg1": 1.98,
+        "cores": 12,
+        "before": 1.98,
+        "after": 1.83,
+        "atStart": 1.98,
+        "waitedSec": 30,
+        "underMax": true,
+        "max": 2,
+        "otherRuns": 0
+      },
+      "gate": "ok",
+      "gateReason": "ok",
+      "frameP95": 4.8,
+      "bound": "cpu",
+      "firstP95": null,
+      "judged": true,
+      "consoleErrors": 0,
+      "over": [],
+      "vsBase": {
+        "set": "before_v2",
+        "ms": 3.003,
+        "change": 0.302
+      }
+    },
+    {
+      "region": "ramen_kitchen",
+      "preset": "high",
+      "dpr": 2,
+      "cpuMs": {
+        "p50": 3.9,
+        "p95": 4.6
+      },
+      "gpuMs": {
+        "p50": 12.35,
+        "p95": 14.88
+      },
+      "gpuNote": null,
+      "gpuCost": {
+        "ms": 7.484,
+        "perFrameHi": 7.563,
+        "fixedMs": 3.13,
+        "spread": 0.012,
+        "pairs": [
+          7.481,
+          7.413,
+          7.469,
+          7.484,
+          7.434,
+          7.5,
+          7.434
+        ],
+        "lo": 8,
+        "hi": 40,
+        "reps": 7
+      },
+      "rafP95": 17.9,
+      "fps": 60,
+      "drawCalls": 188,
+      "triangles": 353332,
+      "textureMB": 326.2,
+      "renderbufferMB": 7,
+      "gpuMB": 333.2,
+      "power": {
+        "source": "AC Power",
+        "batteryPct": 79
+      },
+      "load": {
+        "avg1": 2.11,
+        "cores": 12,
+        "before": 1.68,
+        "after": 2.11,
+        "atStart": 1.83,
+        "waitedSec": 0,
+        "underMax": true,
+        "max": 2,
+        "otherRuns": 0
+      },
+      "gate": "ok",
+      "gateReason": "ok",
+      "frameP95": 7.48,
+      "bound": "gpu",
+      "firstP95": null,
+      "judged": true,
+      "consoleErrors": 0,
+      "over": [],
+      "vsBase": {
+        "set": "before_v2",
+        "ms": 7.647,
+        "change": -0.021
+      }
+    },
+    {
+      "region": "rooftops_rain",
+      "preset": "medium",
+      "dpr": 2,
+      "cpuMs": {
+        "p50": 3.3,
+        "p95": 4.1
+      },
+      "gpuMs": {
+        "p50": 12.7,
+        "p95": 15.18
+      },
+      "gpuNote": null,
+      "gpuCost": {
+        "ms": 4.794,
+        "perFrameHi": 4.89,
+        "fixedMs": 3.85,
+        "spread": 0.023,
+        "pairs": [
+          4.869,
+          4.806,
+          4.803,
+          4.769,
+          4.809,
+          4.759,
+          4.772
+        ],
+        "lo": 8,
+        "hi": 40,
+        "reps": 7
+      },
+      "rafP95": 18.1,
+      "fps": 60,
+      "drawCalls": 160,
+      "triangles": 262875,
+      "textureMB": 244,
+      "renderbufferMB": 3,
+      "gpuMB": 247,
+      "power": {
+        "source": "AC Power",
+        "batteryPct": 79
+      },
+      "load": {
+        "avg1": 1.98,
+        "cores": 12,
+        "before": 1.79,
+        "after": 1.98,
+        "atStart": 1.79,
+        "waitedSec": 15,
+        "underMax": true,
+        "max": 2,
+        "otherRuns": 0
+      },
+      "gate": "ok",
+      "gateReason": "ok",
+      "frameP95": 4.79,
+      "bound": "gpu",
+      "firstP95": null,
+      "judged": true,
+      "consoleErrors": 0,
+      "over": []
+    },
+    {
+      "region": "rooftops_rain",
+      "preset": "high",
+      "dpr": 2,
+      "cpuMs": {
+        "p50": 3.7,
+        "p95": 4.6
+      },
+      "gpuMs": {
+        "p50": 15.32,
+        "p95": 17.51
+      },
+      "gpuNote": null,
+      "gpuCost": {
+        "ms": 8.997,
+        "perFrameHi": 9.08,
+        "fixedMs": 3.33,
+        "spread": 0.033,
+        "pairs": [
+          9.15,
+          8.963,
+          9.063,
+          9.087,
+          8.928,
+          9.009,
+          8.85
+        ],
+        "lo": 8,
+        "hi": 40,
+        "reps": 7
+      },
+      "rafP95": 18,
+      "fps": 60,
+      "drawCalls": 162,
+      "triangles": 267637,
+      "textureMB": 327.2,
+      "renderbufferMB": 3,
+      "gpuMB": 330.2,
+      "power": {
+        "source": "AC Power",
+        "batteryPct": 79
+      },
+      "load": {
+        "avg1": 1.9,
+        "cores": 12,
+        "before": 1.9,
+        "after": 1.68,
+        "atStart": 1.98,
+        "waitedSec": 0,
+        "underMax": true,
+        "max": 2,
+        "otherRuns": 0
+      },
+      "gate": "ok",
+      "gateReason": "ok",
+      "frameP95": 9,
+      "bound": "gpu",
+      "firstP95": null,
+      "judged": true,
+      "consoleErrors": 0,
+      "over": []
+    }
+  ]
+}
