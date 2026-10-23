@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T04:30:43.373Z",
+  "updated": "2026-10-23T05:07:06.125Z",
   "phases": [
     {
       "id": "P0",
@@ -4165,7 +4165,8 @@
         "P4-017 polish: the Chapter 3 pantry list scrolls (10 goods, about 5.5 rows) with no scroll hint, top row half cut under Miso's quote, heading scrolls away; add a more arrow and pin the heading.",
         "P4-007 polish: key bindings page scrolls and Reset to defaults is cut at 1280x720; add a rat toss clip (head flick); faint arc preview for long low aims; CH3 sneeze barks (fallback Hakushon!).",
         "P4-007 verifier: Reset to defaults half cut at 1280x720 on the bindings page (reachable by focus); tighten rows or add a scroll cue.",
-        "P4-037: between M30 and M31 Talk always plays Tetsu's M30 line (first loadable wins), so Made Rat is first heard after M31; add a per-visit Talk rotation like the shop."
+        "P4-037: between M30 and M31 Talk always plays Tetsu's M30 line (first loadable wins), so Made Rat is first heard after M31; add a per-visit Talk rotation like the shop.",
+        "P4-027 polish: the 'Fell' toast floats mid-screen away from the toast stack."
       ],
       "created": "2026-10-09T13:55:05.058Z"
     },
@@ -10395,7 +10396,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "P4-006 handoff: place rooftop crows (ActorSpawn kind crow); autopilot times dodges from region('crows'); wire CH3_bark_crow_* barks on ai:crow (crows do not emit ai:state).",
@@ -10404,7 +10405,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 270,
-      "started": "2026-10-23T03:04:38.237Z"
+      "started": "2026-10-23T03:04:38.237Z",
+      "done": "2026-10-23T05:07:05.925Z",
+      "summary": "M22 A Crow Wants Shiny Things: def, script, shinies, solution and routes; Chapter 3 card; crows, gusts, three shinies to Karasu; bonito_flakes and katsuobushi rewards. Attempt 2 fixed the bot flake: crowSafe strike prediction, dodges on every top, roll directions on the tank lid, runner nap; game fixes: marker follows a kicked shiny, bigger glint, 'Fell' toast. Verifier PASS on adaa7f21: --mission M22 11 of 11 ok (clock 203 to 241 s, 0 detections, optional done); save 45 cheese, bonito_flakes, katsuobushi; 33 dialogue lines in order; triggers OK; m22_crow_hit, m22_gust, m22_card ok; shots OK; M16 and M24 ok; quick ok, 3342 tests.",
+      "commit": "123f4dc8"
     },
     {
       "id": "P4-028",
@@ -10994,6 +10998,23 @@
       "done": "2026-10-22T21:52:03.954Z",
       "summary": "lightcheck findBlackBlocks: fails a solid pure-black (under 4/255) area of 2.5%+ of the frame that is enclosed on 3 or 4 sides with straight hard edges and chunky shape; verify lightPass fails it even under darkOk; lookproof prints and stores it. Self-check: lightcheck.test 7 pass (pasted 3% block fails incl DPR 2 and corner; gradient, ramp, noisy and round shadows, letterbox, thin band pass; both P4-023 fixtures fail); corpus of 8638 shots gives exactly 1 block, the P4-023 frame; my run on the saved P4-023 gate shot: FAIL black block 12% of frame; freshreport FRESH (quick OK), 3248 tests.",
       "commit": "c04f8485"
+    },
+    {
+      "id": "P7-107",
+      "phase": "P7",
+      "title": "M22 bot: crate 3 and 4 hop fails its first try about 1 run in 4",
+      "desc": "P4-027 verifier: in 3 of 11 M22 bot runs the crate stair hop on the way to the ring timed out on try 1 ('timed out waiting for up on crate 3/4' near 1.90,0.94,10.77) and recovered on try 2. Harden the hop in m22Routes.ts so the first try works.",
+      "accept": [
+        "20 runs of verify --mission M22 with no first-try crate hop retries logged (quoted)"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-23T05:07:06.046Z"
     }
   ]
 }
