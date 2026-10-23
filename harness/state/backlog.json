@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T01:35:01.355Z",
+  "updated": "2026-10-23T02:25:00.447Z",
   "phases": [
     {
       "id": "P0",
@@ -10395,11 +10395,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
         "P4-006 handoff: place rooftop crows (ActorSpawn kind crow); autopilot times dodges from region('crows'); wire CH3_bark_crow_* barks on ai:crow (crows do not emit ai:state).",
-        "P4-018 handoff: the pachinko ball sits in the shed's eave gutter at about 1.56 m with no tested way to reach it; decide whether floor-level canopy cover counts for crows (cover only counts a collider within 0.6 m over the feet); route scripts take flying crows out first."
+        "P4-018 handoff: the pachinko ball sits in the shed's eave gutter at about 1.56 m with no tested way to reach it; decide whether floor-level canopy cover counts for crows (cover only counts a collider within 0.6 m over the feet); route scripts take flying crows out first.",
+        "attempt 1 failed: Verifier on 10dcdc55: everything met except reliability. verify --mission M22 failed 3 of 9 runs with no code change (FAIL, ok, ok, ok, ok, FAIL, FAIL, ok, ok). Fails: step 61 'goto 18.58,10: stuck 0.29 m from the target at 18.73,0,10.25 (mode ground)' at clock 154 s; step 72 'retry: still not done after 8 tries' at 140 s and 133 s (likely the ball or cable section, M22.solution.ts lines 183-201); a passing run also had 'timed out waiting for up on crate 4' on route A's crate stair. Fix: loop verify --mission M22 --no-build, capture position, objective, crow and gust state at those steps; hold at safe spots while a crow dives or a gust blows; widen goto tolerance and check pickup spots. Need 5+ runs in a row with zero failures (prefer 8 of 8). Polish: bigger glint on ball and cap; gust fall shows 'Knocked out' banner."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 270,
