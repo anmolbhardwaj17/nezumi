@@ -1296,3 +1296,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 12:13 mentor message mmvklszi7 handled: Since 05:46: M22 and M24 done and playable, plus the kitten test flake fix. As estimated (M22, then M24), though both needed a second attempt for bot reliability.
 - 2026-10-23 13:06 [P4-048] added: Flake: cpuBudget.test navmesh budget fails under load
 - 2026-10-23 13:06 [P4-048] start (attempt 1): Flake: cpuBudget.test navmesh budget fails under load
+- 2026-10-23 13:56 [P4-049] added: Dust motes and wet puddles look fake (white specks on the wall, swirl decal puddles)
+- 2026-10-23 13:56 mentor message mmvkphvdz handled: No, it does not look real. The dust specks are hard, same-size white dots stuck on the wall far outside the light beam, and the puddle is a white swirl decal, not wet tile. Added P4-049 to fix both in every region.

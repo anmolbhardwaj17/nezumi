@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T07:36:21.210Z",
+  "updated": "2026-10-23T08:26:50.388Z",
   "phases": [
     {
       "id": "P0",
@@ -11059,6 +11059,23 @@
       "notes": [],
       "created": "2026-10-23T07:36:21.154Z",
       "started": "2026-10-23T07:36:21.210Z"
+    },
+    {
+      "id": "P4-049",
+      "phase": "P4",
+      "title": "Dust motes and wet puddles look fake (white specks on the wall, swirl decal puddles)",
+      "desc": "Anmol 2026-10-23 on m02_beat5_drop.png (ramen_kitchen night): the light-shaft dust motes read as hard white pixels stuck on the tiled wall, all the same size and brightness, spread far outside the window's light beam; the spilled water by the drain reads as a painted swirl decal with bright white streaks. Make dust motes a soft, sparse, slowly drifting particle that only shows inside a light beam (fade at the beam edges and with distance from the light, varied size, low brightness, soft round sprites, fewer of them, never visible against an unlit wall). Make wet puddles read as wet tile: darker, glossier tile with a soft reflection of nearby lights or windows, a thin edge, no white swirl streaks. Apply to the shared mote and puddle systems so every region (kitchen, den, alley, sento, rooftops rain) gets it, and check the look in each.",
+      "accept": [
+        "Before and after shots of m02_beat5_drop and of 3 other regions with motes or puddles (den, back_alley night rain, sento hall or rooftops rain): motes only inside the light beam, soft and faint, none on unlit walls; puddles read as darker wet tile with a soft light reflection, no white swirl streaks (Read them, and a close crop of each); look_proof and grade_all pass; perf of the kitchen and one rain region unchanged within 0.3 ms GPU (quoted); verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-23T08:26:50.388Z"
     }
   ]
 }
