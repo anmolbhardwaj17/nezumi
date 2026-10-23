@@ -16173,6 +16173,20 @@
     }
    ],
    "_note": "P4-027: a debug save with Chapters 1 and 2 done enters the den; Ginko's card names the built M22 (Start open); Start shows the Chapter 3 start card (Chapter 3, 白猫, The White Cat; shot m22_chapter_card) before the load and marks ch3_start seen; a click lets it go and M22 runs on the rooftops on m22_shade (shot m22_card_start); a second start of M22 shows no card."
+  },
+  {
+   "name": "m24_kitten_seen",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m24_kitten_seen.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-029: M24 from cp_kitten with Haru's loadout on the save. Young Tetsu (no gadget, throw chip or cosmetic, the past look) sprints up the alley to the stairs (input only): the kitten is left behind in the open; the lead beat forced done (staging), the old cook steps out and Tetsu hides under the stairs alone; the cook sees the kitten (ai:curious) and it bolts to its basket (kitten_seen), Tetsu not caught; the cook goes back in, the kitten is fetched and the mission goes on (m24_sleep). Staging: the sleep beat forced done, the end narration skipped (no 'The cook never knew'); the den scene M24_broth plays in the present den with Haru as the player, skipped by holding confirm; the results show the optional not done and Inari Broth unlocked; the save has inari_broth and M24 done, Haru's loadout untouched. Shots m24_kitten_seen_bolt, m24_kitten_seen_broth, m24_kitten_seen_results."
   }
  ]
 }

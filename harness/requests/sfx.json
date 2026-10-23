@@ -4776,6 +4776,19 @@
       ],
       "priority": 3,
       "created": "2026-10-22T19:52:19.565Z"
+    },
+    {
+      "id": "sfx_kitchen_back_door",
+      "desc": "an old wooden kitchen back door opening onto a rainy alley: a latch click, a short creak, small and close",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M24"
+      ],
+      "priority": 2,
+      "created": "2026-10-23T01:52:58.895Z"
     }
   ]
 }

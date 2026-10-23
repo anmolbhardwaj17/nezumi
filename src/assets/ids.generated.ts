@@ -497,6 +497,7 @@ export const Sfx_IDS = [
   'sfx_impulse_clap_tile',
   'sfx_jar_wobble',
   'sfx_keypad_beep',
+  'sfx_kitchen_back_door',
   'sfx_kitchen_through_grate',
   'sfx_kitten_bell_jingle',
   'sfx_kitten_mew',

@@ -36,7 +36,19 @@ export interface KittenSpec {
   basketRim?: number;
   /** Start asleep, curled (M24's ending). */
   asleep?: boolean;
+  /** P4-029: start sitting in the basket (on `basket`, not `at`): M24's hungry kitten. */
+  inBasket?: boolean;
+  /** P4-029: it stays in the basket however close Tetsu comes until `release` (KittenBrain.keepIn). */
+  keepIn?: boolean;
+  /**
+   * P4-029: the fur's albedo times this (default 1). The past alley's day is drawn at 1.45 exposure (P4-026): a white kitten
+   * there burns to a flat cream cut out; M24 spawns it at 0.7 so its shading reads.
+   */
+  tone?: number;
 }
+
+/** P4-029: what a mission script asks of its kitten (`MissionScriptHost.kittenAct`). */
+export type KittenAct = { kind: 'release' } | { kind: 'curl'; at: Vec3Tuple; yaw: number } | { kind: 'nestle'; side?: number } | { kind: 'place'; at: Vec3Tuple; yaw: number };
 
 export interface KittenEnv {
   bus: EventBus<GameEvents>;
@@ -60,6 +72,10 @@ export interface KittenInfo {
   /** The hop in progress (how far through it, take off, landing), or null. */
   hop: { t: number; from: Vec3Tuple; to: Vec3Tuple } | null;
   hidden: boolean;
+  /** P4-029: held in its basket until released (M24's hungry kitten). */
+  keepIn: boolean;
+  /** P4-029: walking to its sleeping spot beside Tetsu (`curlUp`). */
+  curling: boolean;
   light: number;
   bells: number;
   mews: number;
@@ -104,10 +120,22 @@ export class KittenSystem {
     this.brain.follower.world = { place: (l, want) => this.placeNear(l, want), free: (a, b) => this.freeStep(a, b) };
     this.walker = new CatWalker({ id: this.id, look: 'kit_shiro', at: spec.at, yaw: spec.yaw }, () => null, null);
     this.walker.mover.pace = KITTEN_PACE;
+    if (spec.tone !== undefined && spec.tone !== 1) {
+      const k = spec.tone;
+      this.walker.object.traverse((o) => {
+        const m = (o as THREE.Mesh).material;
+        for (const mat of Array.isArray(m) ? m : m ? [m] : []) if (mat instanceof THREE.MeshStandardMaterial && mat.vertexColors) mat.color.setScalar(k);
+      });
+    }
     installOccluderDither(this.walker.object);
     void this.walker.occluder;
     env.scene.add(this.walker.object);
     if (spec.asleep) this.sleep(spec.at, spec.yaw);
+    else if (spec.inBasket) {
+      this.walker.mover.place(this.basket, spec.yaw);
+      this.brain.inBasket(this.basket, spec.yaw);
+      this.brain.keepIn = spec.keepIn === true;
+    }
     this.offs.push(
       env.bus.on('ai:curious', (e) => {
         if (e.target !== this.id) return;
@@ -124,6 +152,7 @@ export class KittenSystem {
   /** One sim step after Tetsu's. */
   step(dt: number): void {
     this.clock += dt;
+    if (this.curl) return this.stepCurl(dt);
     const leader = this.env.leader();
     const o = this.brain.step(dt, leader);
     this.out = o;
@@ -147,6 +176,25 @@ export class KittenSystem {
       this.walker.drive(o.pos, o.yaw, dt, { hold: o.hold, hop: o.hop });
       this.emit(o.events);
     }
+    this.light.step(dt, () => this.env.sampleLight(this.walker.pos));
+  }
+
+  /** P4-029: the walk to the sleeping spot (`curlUp`), then the curled sleep there. */
+  private curl: { at: Vec3Tuple; yaw: number } | null = null;
+
+  private stepCurl(dt: number): void {
+    const c = this.curl;
+    if (!c) return;
+    this.walker.step(dt);
+    this.brain.setPose(this.walker.pos, this.walker.yaw);
+    const ev: KittenEvent[] = [];
+    this.ringRun(dt, ev);
+    if (!this.walker.mover.busy) {
+      this.curl = null;
+      this.walker.mover.place(c.at, c.yaw);
+      this.brain.sleep(c.at, c.yaw, ev);
+    }
+    this.emit(ev);
     this.light.step(dt, () => this.env.sampleLight(this.walker.pos));
   }
 
@@ -251,15 +299,43 @@ export class KittenSystem {
   /** Staging: put it at `at` following Tetsu. */
   place(at: Vec3Tuple, yaw: number): void {
     this.ordered = null;
+    this.curl = null;
     this.walker.mover.place(at, yaw);
     const ev: KittenEvent[] = [];
     this.brain.place(at, yaw, this.env.leader()?.pos ?? null, ev);
     this.emit(ev);
   }
 
+  /**
+   * P4-029 (M24's ending): it walks (a hop when the spot is higher or lower) to `at`, then curls up asleep there facing `yaw`
+   * (the owner picks the spot against Tetsu's flank). Off the trail while it walks.
+   */
+  curlUp(at: Vec3Tuple, yaw: number): void {
+    this.ordered = null;
+    this.lastRun = null;
+    this.runBell = 0;
+    const w = this.walker;
+    const from = w.pos;
+    w.mover.place(from, w.yaw);
+    const to: Vec3Tuple = [at[0], at[1], at[2]];
+    const rise = to[1] - from[1];
+    const gap = Math.hypot(to[0] - from[0], to[2] - from[2]);
+    const step: CatPathStep = Math.abs(rise) > 0.03 ? { pos: to, surface: 'floor', via: 'jump', from: [...from], rise, gap } : { pos: to, surface: 'floor', via: 'walk' };
+    w.mover.follow({ found: true, steps: [step], cost: 0 }, 'walk');
+    this.curl = { at: to, yaw };
+  }
+
+  /** P4-029: out of the basket now (M24: fed), hopping out toward Tetsu. */
+  release(): void {
+    const ev: KittenEvent[] = [];
+    this.brain.release(ev);
+    this.emit(ev);
+  }
+
   /** The curled sleep at `at` (against Tetsu: the owner picks the spot beside him). */
   sleep(at: Vec3Tuple, yaw: number): void {
     this.ordered = null;
+    this.curl = null;
     this.walker.mover.place(at, yaw);
     const ev: KittenEvent[] = [];
     this.brain.sleep(at, yaw, ev);
@@ -316,6 +392,8 @@ export class KittenSystem {
       hold: o?.hold ?? null,
       hop: o?.hop ? { t: +o.hop.t.toFixed(3), from: r3(o.hop.from), to: r3(o.hop.to) } : null,
       hidden: this.brain.hidden,
+      keepIn: this.brain.keepIn,
+      curling: this.curl !== null,
       light: +this.light.level.toFixed(3),
       bells: this.brain.bells,
       mews: this.brain.mews,

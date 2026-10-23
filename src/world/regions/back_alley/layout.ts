@@ -394,10 +394,18 @@ export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
 export const PAST_BASKET = { x: 5.46, z: -1.29, yaw: 0.4, feetY: 0.1 } as const;
 export const PAST_VAN_SPOT = { x: BA.x1 + 2.2, z: 0.2, yaw: 0 } as const;
 
-/** Anchors only the past build has (P4-026): on the basket's blanket, and the van's spot on the street (facing along it). */
+/**
+ * Anchors only the past build has (P4-026): on the basket's blanket, and the van's spot on the street (facing along it).
+ * P4-029 (M24): where the old cook steps out of the kitchen door (the floor in front of the stoop, facing the alley) and
+ * where he stands looking down the alley toward the trash corner, and the floor in front of the stairs' landing, by the
+ * hide spot under the stairs (where young Tetsu leads the kitten).
+ */
 export const BACK_ALLEY_PAST_ANCHORS: Record<string, Anchor> = {
   kitten_basket: A(PAST_BASKET.x, KITCHEN_DOOR.stoop.top + PAST_BASKET.feetY, PAST_BASKET.z, -HALF_PI, 0.3),
   dogcatcher_van: A(PAST_VAN_SPOT.x, BA.street, PAST_VAN_SPOT.z, PAST_VAN_SPOT.yaw),
+  m24_cook_door: A(KITCHEN_DOOR_X, 0, KITCHEN_DOOR.stoop.z1 + 0.28, 0),
+  m24_cook_look: A(7.75, 0, -0.45, HALF_PI),
+  m24_stairs: A(12.25, 0, 0.42, -HALF_PI, 0.25),
 };
 
 // ---- Stealth data ----------------------------------------------------------------------------------------------------------

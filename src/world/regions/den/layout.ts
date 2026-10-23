@@ -267,6 +267,10 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   m16_flood_side: A(TETSU.cx - 0.35, 0, TETSU.cz - 0.6, 0.73),
   // The same spot turned round to Obaa Miso (the scene's last shot, a cut).
   m16_flood_turn: A(TETSU.cx - 0.35, 0, TETSU.cz - 0.6, 3.99),
+  // P4-029 M24 broth scene (src/data/cutscenes/M24_broth.json, in the middle room by the stove): Haru coming over from the
+  // south facing Tetsu (sat at 0.12, -0.78), then beside him on his north east side, facing him.
+  m24_broth_haru: A(0.32, 0, -0.3, -2.746),
+  m24_broth_beside: A(0.38, 0, -1.02, -0.825),
   // P2-066 traversal routes (ROUTES below): where each starts and ends.
   a_route_pantry: A(ROUTE_PANTRY.start[0], 0, ROUTE_PANTRY.start[1], Math.PI),
   a_route_bench: A(ROUTE_BENCH.start[0], 0, ROUTE_BENCH.start[1], Math.PI),

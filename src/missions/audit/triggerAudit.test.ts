@@ -27,11 +27,14 @@ vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 }); // above the vite.
  * Env: `TRIGGERS_MISSIONS` (comma list, default `AUDITED`), `TRIGGERS_OUT` (json path to write the rows), `TRIGGERS_BEFORE`
  * (an older json for the "size before" column). The markdown table goes to harness/reports/triggers/latest.md.
  */
-export const AUDITED = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22'] as const;
+export const AUDITED = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M24'] as const;
 
 const missions = (process.env['TRIGGERS_MISSIONS'] ?? AUDITED.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
-const facts: Record<string, RegionFacts> = {};
+/** P4-029: the regions as each era builds them (a flashback's past build has its own anchors: M24's basket and cook spots). */
+const factsByEra: Record<string, Record<string, RegionFacts>> = {};
 const built: Record<string, BuiltRegion> = {};
+const eraOf = (def: MissionDef): string => def.variant?.era ?? 'present';
+const factsFor = (def: MissionDef): Record<string, RegionFacts> => factsByEra[eraOf(def)] ?? {};
 
 interface RawRegion {
   id: string;
@@ -47,36 +50,40 @@ const tuple = (p: unknown): Vec3Tuple => {
 beforeAll(async () => {
   await initRapier();
   const defs = missions.map((id) => MISSION_DEFS[id]).filter((d): d is MissionDef => !!d);
-  const ids = new Set(defs.flatMap((d) => d.regions));
-  for (const c of CONNECTORS) if (c.ends.every((e) => ids.has(e.region))) ids.add(c.id);
   const raw = (regionsJson as unknown as { regions: RawRegion[] }).regions;
-  for (const id of ids) {
-    const load = REGION_LOADERS[id];
-    if (!load) continue;
-    const b = await (await load()).build({ quality: QUALITY_PRESETS.medium } as never, { time: 'night', weather: 'rain', era: 'present' });
-    built[id] = b;
-    const anchors: Record<string, Vec3Tuple> = {};
-    for (const [k, v] of Object.entries(b.anchors)) anchors[k] = tuple(v);
-    const links = [...(b.links ?? []), ...(raw.find((r) => r.id === id)?.links ?? [])];
-    facts[id] = {
-      id,
-      anchors,
-      links,
-      ...(b.linkRadius ? { linkRadius: b.linkRadius } : {}),
-      ...(b.interactables ? { interactables: b.interactables } : {}),
-      ...(b.hideSpots ? { hideSpots: b.hideSpots } : {}),
-      ...(b.climbables ? { climbables: b.climbables } : {}),
-      ...(b.poles ? { poles: b.poles } : {}),
-      ...(b.squeezeGaps ? { squeezeGaps: b.squeezeGaps } : {}),
-      ...(b.gnawables ? { gnawables: b.gnawables } : {}),
-      ...(b.checkpoints ? { checkpoints: b.checkpoints } : {}),
-    };
+  // Each era's regions are built once (a past build drops and adds props and anchors; a flashback is by day).
+  for (const era of new Set(defs.map(eraOf))) {
+    const facts: Record<string, RegionFacts> = (factsByEra[era] = {});
+    const ids = new Set(defs.filter((d) => eraOf(d) === era).flatMap((d) => d.regions));
+    for (const c of CONNECTORS) if (c.ends.every((e) => ids.has(e.region))) ids.add(c.id);
+    for (const id of ids) {
+      const load = REGION_LOADERS[id];
+      if (!load) continue;
+      const b = await (await load()).build({ quality: QUALITY_PRESETS.medium } as never, { time: era === 'past' ? 'day' : 'night', weather: 'rain', era: era === 'past' ? 'past' : 'present' });
+      built[`${id}:${era}`] = b;
+      const anchors: Record<string, Vec3Tuple> = {};
+      for (const [k, v] of Object.entries(b.anchors)) anchors[k] = tuple(v);
+      const links = [...(b.links ?? []), ...(raw.find((r) => r.id === id)?.links ?? [])];
+      facts[id] = {
+        id,
+        anchors,
+        links,
+        ...(b.linkRadius ? { linkRadius: b.linkRadius } : {}),
+        ...(b.interactables ? { interactables: b.interactables } : {}),
+        ...(b.hideSpots ? { hideSpots: b.hideSpots } : {}),
+        ...(b.climbables ? { climbables: b.climbables } : {}),
+        ...(b.poles ? { poles: b.poles } : {}),
+        ...(b.squeezeGaps ? { squeezeGaps: b.squeezeGaps } : {}),
+        ...(b.gnawables ? { gnawables: b.gnawables } : {}),
+        ...(b.checkpoints ? { checkpoints: b.checkpoints } : {}),
+      };
+    }
   }
 });
 
 /** Where the feet stand while a script is recorded in `region`: the mission's start, a checkpoint there, else a spawn. */
 function feetFor(def: MissionDef, region: string): Vec3Tuple {
-  const a = facts[region]?.anchors ?? {};
+  const a = factsFor(def)[region]?.anchors ?? {};
   const name = def.start.region === region ? def.start.anchor : (def.checkpoints.find((c) => c.region === region)?.anchor ?? Object.keys(a).find((k) => k === 'start' || k.startsWith('spawn')) ?? Object.keys(a)[0]);
   return (name && a[name]) || [0, 0, 0];
 }
@@ -100,7 +107,7 @@ async function recordScript(def: MissionDef): Promise<ScriptAdds[]> {
         dialogue: { active: false, play: () => Promise.resolve(true) },
         fresh: true,
         feet: () => feet,
-        anchor: (n) => facts[region]?.anchors[n] ?? null,
+        anchor: (n) => factsFor(def)[region]?.anchors[n] ?? null,
         placePlayer: () => true,
         checkpointAnchor: () => def.start.anchor,
         current: () => objective,
@@ -153,7 +160,7 @@ describe('P2-172 trigger audit', () => {
     for (const id of missions) {
       const def = MISSION_DEFS[id];
       if (!def) throw new Error(`no mission def ${id}`);
-      rows.push(...auditMission(def, facts, await recordScript(def), CONNECTORS));
+      rows.push(...auditMission(def, factsFor(def), await recordScript(def), CONNECTORS));
     }
     const beforePath = process.env['TRIGGERS_BEFORE'];
     const before = beforePath ? (JSON.parse(readFileSync(beforePath, 'utf8')) as TriggerRow[]) : undefined;

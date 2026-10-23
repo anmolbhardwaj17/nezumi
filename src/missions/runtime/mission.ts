@@ -4,6 +4,7 @@ import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
+import type { KittenAct, KittenInfo, KittenSpec } from '../../actors/cat/kittenSystem';
 import type { RivalInfo, RivalSpec } from '../../actors/dobu/rival';
 import type { PupCounts } from '../../actors/pup/pupLine';
 import type { FlowZone } from '../../systems/water';
@@ -80,6 +81,10 @@ export interface MissionHost {
   escortInfo?(): EscortInfo | null;
   /** P3-016: the group escort (`MissionScriptHost.spawnPups`, `pups`). */
   spawnPups?(spec: PupSquadSpec): () => void;
+  /** P4-029: the kitten follower (`MissionScriptHost.spawnKitten`, `kitten`, `kittenAct`). */
+  spawnKitten?(spec: KittenSpec): () => void;
+  kittenInfo?(): KittenInfo | null;
+  kittenAct?(op: KittenAct): boolean;
   pupCounts?(): PupCounts | null;
   /** P3-014: the Dobu-kai rival rats (`MissionScriptHost.spawnRivals`). */
   spawnRivals?(list: readonly RivalSpec[]): () => void;
@@ -294,10 +299,13 @@ export class MissionRuntime {
   /**
    * P4-010: the rat the player is at the next region load: the playing mission's `playAs` (missions.json `play_as`) while it
    * starts, runs or retries; Haru otherwise (no mission, or one that is over: the den or the next mission brings him back).
+   * P4-029: `era` is the era of the load: a load in another era than the mission's (M24's broth scene in the present den after
+   * the flashback) is Haru's.
    */
-  playerRat(): string {
+  playerRat(era?: string): string {
     const run = this.run;
     if (!run || (this.status !== 'starting' && this.status !== 'running' && this.status !== 'retrying')) return PLAYER_RAT;
+    if (era !== undefined && era !== (this.variantFor(run.def).era ?? 'present')) return PLAYER_RAT;
     return playAsOf(run.def, this.deps.design?.(run.def.id));
   }
 
@@ -867,6 +875,9 @@ export class MissionRuntime {
       escort: () => host.escortInfo?.() ?? null,
       spawnPups: (spec) => host.spawnPups?.(spec) ?? (() => undefined),
       pups: () => host.pupCounts?.() ?? null,
+      spawnKitten: (spec) => host.spawnKitten?.(spec) ?? (() => undefined),
+      kitten: () => host.kittenInfo?.() ?? null,
+      kittenAct: (op) => host.kittenAct?.(op) ?? false,
       spawnRivals: (list) => host.spawnRivals?.(list) ?? (() => undefined),
       rivals: () => host.rivalInfo?.() ?? [],
       callOffRivals: (ids) => host.callOffRivals?.(ids),

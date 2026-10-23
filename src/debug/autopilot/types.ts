@@ -18,7 +18,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -75,6 +75,19 @@ export interface World {
    * whistle a second before a gust, the dust and the laundry snapping.
    */
   gusts(): GustSnapshot | null;
+  /**
+   * P4-029: read only snapshot of young Shiro, the kitten following young Tetsu (state, place, trail gap), or null. A player
+   * reads the same from the kitten on screen and its bell. Optional: the headless route driver has none.
+   */
+  kitten?(): KittenSnapshot | null;
+}
+
+/** P4-029: what `World.kitten` reads (`region('kitten')`, `KittenSystem.info`): only what the bot needs. */
+export interface KittenSnapshot {
+  state: string;
+  pos: [number, number, number];
+  gap: number;
+  curling?: boolean;
 }
 
 /** P4-027: what `World.crows` reads (`region('crows')`, `CrowSystem.info`): only what the bot needs. */

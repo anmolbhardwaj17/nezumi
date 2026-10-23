@@ -17,7 +17,7 @@ import { pachinko } from '../../world/regions/pachinko/index';
 import { PACHINKO_ANCHORS } from '../../world/regions/pachinko/layout';
 import { gadoshita } from '../../world/regions/gadoshita/index';
 import { GADOSHITA_ANCHORS } from '../../world/regions/gadoshita/layout';
-import { BACK_ALLEY_ANCHORS, STAIRS, STAIR_LANDING_Y } from '../../world/regions/back_alley/layout';
+import { BACK_ALLEY_ANCHORS, BACK_ALLEY_PAST_ANCHORS, STAIRS, STAIR_LANDING_Y } from '../../world/regions/back_alley/layout';
 import type { BuiltRegion } from '../../world/region';
 import { M01_MISSION } from '../defs/M01';
 import { M02_MISSION } from '../defs/M02';
@@ -47,6 +47,8 @@ import { futonUp, nestToRoofB, toMastNorth } from './m22Routes';
 import { rooftops } from '../../world/regions/rooftops/index';
 import { ROOFTOPS_ANCHORS } from '../../world/regions/rooftops/layout';
 import { M22_MISSION } from '../defs/M22';
+import { M24_MISSION } from '../defs/M24';
+import { rackUp } from './kitchenRoutes';
 
 vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -87,6 +89,9 @@ beforeAll(async () => {
   regions['gadoshita'] = { built: await gadoshita.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: GADOSHITA_ANCHORS };
   // P4-027: M22's rooftops by day.
   regions['rooftops'] = { built: await rooftops.build(q, { time: 'day', weather: 'clear', era: 'present' }), anchors: ROOFTOPS_ANCHORS };
+  // P4-029: M24's flashback builds (thirty years ago, a rainy day): the past kitchen and alley.
+  regions['ramen_kitchen_past'] = { built: await ramenKitchen.build(q, { time: 'day', weather: 'rain', era: 'past' }), anchors: KITCHEN_ANCHORS };
+  regions['back_alley_past'] = { built: await backAlley.build(q, { time: 'day', weather: 'rain', era: 'past' }), anchors: { ...BACK_ALLEY_ANCHORS, ...BACK_ALLEY_PAST_ANCHORS } };
 });
 
 const xz = (c: { at: Vec3Tuple }): P => [c.at[0], c.at[2]];
@@ -272,6 +277,35 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // At its east end between the hatch ladder's rails: up the ladder, east along the grating under the hatch ladder's rungs.
     cheese_hatch: { region: 'shotengai', start: 'e_ladder', steps: () => [...ladderUp(), goto([37.5, LANE_Z], { tol: 0.1, timeout: 40 }), onto(at(M18_MISSION, 'cheese_hatch'), 8)] },
   },
+  M24: {
+    // On top of the pantry sacks: up their burlap face from in front of them (as M02's wedge), from the floor drain start.
+    cheese_sacks: {
+      region: 'ramen_kitchen',
+      start: 'floor_drain',
+      steps: () => {
+        const c = at(M24_MISSION, 'cheese_sacks');
+        const foot: P = [SACKS.x0 - 0.12, c[1]];
+        return [
+          goto([SACKS.x0 - 0.4, c[1]], { tol: 0.06, timeout: 25 }),
+          retry([goto(foot, { tol: 0.04, timeout: 10 }), face({ yaw: PI / 2 }), climb([SACKS.x0 + 0.3, c[1]], { timeout: 10 })], (w) => grounded(w) && y(w) > SACKS.height - 0.05, { tries: 3 }),
+          onto(c),
+        ];
+      },
+    },
+    // On the steel rack's top board: kitchen route 2's first leg (up the rack's south west post from the east lane).
+    cheese_rack: { region: 'ramen_kitchen', start: 'a_rack', steps: () => [...rackUp().slice(0, 3), sneak(true), onto(at(M24_MISSION, 'cheese_rack'), 8), sneak(false)] },
+    // On the alley's steel meter box (0.3 m) by the gas meters: a hop up from the floor in front of it.
+    cheese_meter: {
+      region: 'back_alley',
+      start: 'bait_meter',
+      steps: () => [
+        goto([5.28, 0.72], { tol: 0.05, timeout: 10 }),
+        face({ yaw: 0 }),
+        retry([goto([5.28, 0.72], { tol: 0.06, timeout: 6 }), jump({ takeoff: [5.28, 0.95], toward: [5.28, 1.36], hold: 0.2 }), waitUntil('on the meter box', (w) => grounded(w) && y(w) > 0.25, { timeout: 3 })], (w) => grounded(w) && y(w) > 0.25, { tries: 3 }),
+        onto(at(M24_MISSION, 'cheese_meter'), 6),
+      ],
+    },
+  },
   M20: {
     // In island B's service gap east of the chimney: the west aisle from the entrance, into the gap's west end, along it.
     cheese_gap_b: { region: 'pachinko', start: 'entrance', steps: () => [goto([1.0, 1.0], { tol: 0.12, timeout: 20 }), goto([1.0, 4.0], { tol: 0.1, timeout: 20 }), goto([1.0, 7.95], { tol: 0.1, timeout: 20 }), goto([1.95, 8.0], { tol: 0.06, timeout: 10 }), onto(at(M20_MISSION, 'cheese_gap_b'))] },
@@ -313,9 +347,9 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M24_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
-const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' } };
+const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' } };
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

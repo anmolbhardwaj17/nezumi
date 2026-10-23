@@ -8,7 +8,7 @@ import { fightBot } from './fightBot';
 import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, PupSnapshot, RivalSnapshot, Solution, Step, SwingSnapshot, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, Solution, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -87,6 +87,7 @@ export class Pilot {
       gadget: () => (d.region('gadget') as GadgetSnapshot | null) ?? null,
       crows: () => (d.region('crows') as CrowSnapshot | null) ?? null,
       gusts: () => (d.region('gusts') as GustSnapshot | null) ?? null,
+      kitten: () => (d.region('kitten') as KittenSnapshot | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };

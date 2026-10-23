@@ -158,6 +158,42 @@ describe('young Shiro, the kitten follower (P4-011)', () => {
     expect(far.k.hidden).toBe(false);
   });
 
+  it('P4-029 (M24): starts in its basket held in while hungry, Tetsu close does not fetch it; release hops it out', () => {
+    const basket: Vec3Tuple = [5.46, 0.28, -1.29];
+    const k = new KittenBrain(basket, 0, [5.05, 0.18, -1.22]);
+    const L = new Lead(k);
+    const ev: KittenEvent[] = [];
+    k.inBasket(basket, -Math.PI / 2, ev);
+    k.keepIn = true;
+    expect(k.state).toBe('basket');
+    expect(ev).toEqual([expect.objectContaining({ kind: 'state', to: 'basket' })]);
+    // Tetsu on the stoop 0.41 m away (inside the 0.45 m fetch): held in, sat, quiet, never seen in the basket.
+    L.pos = [5.05, 0.18, -1.22];
+    L.stand(2);
+    expect(k.state).toBe('basket');
+    expect((L.outs.at(-1) as KittenOut).hold).toBe('sit');
+    expect(L.events.filter((e) => e.kind === 'bell')).toHaveLength(0);
+    expect(k.seen('old_cook')).toBe(false);
+    // Fed: out of the basket (the owner hops it out), then on the trail.
+    const out: KittenEvent[] = [];
+    k.release(out);
+    expect(k.keepIn).toBe(false);
+    expect(k.state).toBe('out');
+    expect(out).toEqual([expect.objectContaining({ kind: 'state', from: 'basket', to: 'out', reason: 'fed' })]);
+    k.landed([5.3, 0.18, -1.2], -Math.PI / 2, L.pos);
+    expect(k.state).toBe('follow');
+    // Not held in: back in its basket a close Tetsu fetches it as before.
+    k.inBasket(basket, 0);
+    L.stand(0.1);
+    expect(k.state).toBe('out');
+  });
+
+  it('P4-029: hops the alley stoop (18 cm) up and down with Tetsu, never 0.3 m', () => {
+    expect(KITTEN.hopUp).toBeGreaterThanOrEqual(0.18);
+    expect(KITTEN.hopDown).toBeGreaterThanOrEqual(0.18);
+    expect(KITTEN.hopUp).toBeLessThan(0.3);
+  });
+
   it('bolts when a human sees it (not when hidden), sits in its basket, and Tetsu fetches it out', () => {
     const { k, L } = kitten();
     L.run(1.5, 1.1);

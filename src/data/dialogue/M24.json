@@ -156,7 +156,7 @@
         {
           "id": "M24_130",
           "speaker": "young_tetsu",
-          "text": "Behind the rice sack. Quiet, quiet.",
+          "text": "Under the stairs. Quiet, quiet.",
           "emotion": "whisper",
           "trigger": "beat:4",
           "voice": "vo_M24_130",
@@ -417,7 +417,16 @@
     }
   ],
   "_events": {
+    "cook_turns_away": "up on the counters, the old cook turns his back to young Tetsu (script)",
+    "bell_jingle": "the kitten's bell rings as it walks behind young Tetsu, the first time (script)",
+    "kitten_follow": "out of the basket after eating, the kitten follows young Tetsu (script)",
+    "cook_near": "the old cook is about to step out of the back door into the alley (script, beat 4)",
+    "detected": "the old cook went alert on young Tetsu (the mission runtime)",
+    "retry": "a restart from a checkpoint (script)",
+    "optional_goal": "the kitten starts following: keep it unseen (script)",
+    "optional_done": "at the end, no human saw the kitten all run (script)",
     "broth_scene": "the den scene after the flashback plays (cutscene M24_broth)",
-    "cook_notices_missing": "the old cook sees the fish cake is gone (bark)"
+    "kitten_hungry": "the kitten cries for food: at the start (through the back door) and when young Tetsu comes out to its basket (script)",
+    "cook_notices_missing": "the old cook comes back to his board after the fish cake was taken (script)"
   }
 }

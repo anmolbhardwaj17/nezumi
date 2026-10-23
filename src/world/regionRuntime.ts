@@ -44,7 +44,7 @@ import { CrowdSystem, type CrowdSpec } from '../actors/crowd/crowd';
 import { TailTracker, type TailInfo } from '../actors/ai/tailTracker';
 import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } from '../actors/ai/escort';
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
-import { KittenSystem, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
+import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
 import { RivalSystem } from '../actors/dobu/rivals';
 import type { RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
@@ -1078,7 +1078,7 @@ export class RegionRuntime {
   private setupPhysics(built: BuiltRegion, scene: THREE.Scene, opts: LoadOptions, variant: RegionVariant, lap: (k: string) => void = () => undefined): void {
     // P7-098: a rat model built ahead for this region (`prewarm`); one built for another region is dropped.
     // P4-010: the rat the running mission plays as (`MissionDef.playAs`, young Tetsu in the flashbacks), else Haru.
-    const ratVariant = this.playerVariant();
+    const ratVariant = this.playerVariant(variant.era);
     let ahead = this.prebuiltRat?.built === built && this.prebuiltRat.model.params.id === ratVariant ? this.prebuiltRat.model : null;
     if (this.prebuiltRat && !ahead) this.prebuiltRat.model.dispose();
     this.prebuiltRat = null;
@@ -1924,6 +1924,25 @@ export class RegionRuntime {
     return this.kitten?.info() ?? null;
   }
 
+  /**
+   * P4-029 (M24): what a mission does with its kitten: `release` (fed: out of the basket toward Tetsu), `curl` (walk to `at`
+   * and curl up asleep facing `yaw`), `nestle` (the same against the rat: beside his right flank, `side` m out, facing the way
+   * he faces, as the debug `sleep` op), `place` (following again from `at`). False without a kitten.
+   */
+  kittenAct(op: KittenAct): boolean {
+    const k = this.kitten;
+    if (!k) return false;
+    if (op.kind === 'release') k.release();
+    else if (op.kind === 'curl') k.curlUp(op.at, op.yaw);
+    else if (op.kind === 'nestle') {
+      const s = this.player?.snapshot();
+      if (!s) return false;
+      const side = op.side ?? 0.12;
+      k.curlUp([s.pos[0] - Math.cos(s.yaw) * side, s.pos[1], s.pos[2] + Math.sin(s.yaw) * side], s.yaw);
+    } else k.place(op.at, op.yaw);
+    return true;
+  }
+
   /** P2-029: the player's step as the escort records it (the trail's leader frame), or null without a player. */
   private leaderFrame(): LeaderFrame<EscortPayload> | null {
     const p = this.player;
@@ -2741,7 +2760,7 @@ export class RegionRuntime {
     if (built.colliders.length > 0) {
       await nextFrame();
       if (this.manager.preloadedRegion(id) !== built) return;
-      this.prebuiltRat = { built, model: new RatModel(this.playerVariant()) };
+      this.prebuiltRat = { built, model: new RatModel(this.playerVariant(variant.era)) };
       this.markTrip(`${id} next rat built`);
     }
     const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? [])];
@@ -2847,17 +2866,18 @@ export class RegionRuntime {
    * player is built per region load, so a mission that plays as young Tetsu swaps the rat at its load and the first load
    * after it ends (the den, the next mission) brings Haru back. The save is never touched.
    */
-  setPlayerForecast(fn: (() => string | null) | null): void {
+  setPlayerForecast(fn: ((era?: string) => string | null) | null): void {
     this.playerForecast = fn;
   }
 
-  private playerForecast: (() => string | null) | null = null;
+  /** P4-029: called with the era of the load (a flashback's rat only in its own era). */
+  private playerForecast: ((era?: string) => string | null) | null = null;
 
   /** P4-011: a debug override of the player's rat (`region('playAs')`), staging only. */
   private debugPlayAs: RatVariantId | null = null;
 
-  private playerVariant(): RatVariantId {
-    const id = this.debugPlayAs ?? this.playerForecast?.() ?? null;
+  private playerVariant(era?: string): RatVariantId {
+    const id = this.debugPlayAs ?? this.playerForecast?.(era) ?? null;
     return id && isRatVariantId(id) ? id : 'haru';
   }
 
@@ -3567,6 +3587,7 @@ export class RegionRuntime {
     // P4-011 staging (never whitelisted for the autopilot): young Shiro. No op reads the info. `spawn {at?, yaw?, basket?,
     // entry?, asleep?}` (at: 0.5 m behind the rat; basket and entry: the region's `kitten_basket`, `kitten_entry` anchors); `place {at, yaw}`;
     // `seen {by}` (a bolt without a human); `sleep {at?, yaw?, side?}` (curled against the rat's right flank by default); `wake`;
+    // P4-029: `spawn {inBasket, keepIn}` (sat in the basket, held there), `release` (out of the basket now);
     // `hold {on}` (holds the pose for stills); `remove`.
     if (cmd === 'kitten') {
       const op = typeof a['op'] === 'string' ? a['op'] : 'info';
@@ -3577,7 +3598,7 @@ export class RegionRuntime {
         const at = v3(a['at']) ?? ([snap.pos[0] - Math.sin(snap.yaw) * 0.5, snap.pos[1], snap.pos[2] - Math.cos(snap.yaw) * 0.5] as Vec3Tuple);
         const basket = v3(a['basket']) ?? this.anchorPose('kitten_basket')?.pos ?? at;
         const entry = v3(a['entry']) ?? this.anchorPose('kitten_entry')?.pos ?? null;
-        this.spawnKitten({ at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : snap.yaw, basket, ...(entry ? { entry } : {}), ...(a['asleep'] === true ? { asleep: true } : {}) });
+        this.spawnKitten({ at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : snap.yaw, basket, ...(entry ? { entry } : {}), ...(a['asleep'] === true ? { asleep: true } : {}), ...(a['inBasket'] === true ? { inBasket: true } : {}), ...(a['keepIn'] === true ? { keepIn: true } : {}) });
         return this.kittenInfo();
       }
       const k = this.kitten;
@@ -3593,6 +3614,7 @@ export class RegionRuntime {
         const at = v3(a['at']) ?? (s0 ? ([s0.pos[0] - Math.cos(s0.yaw) * side, s0.pos[1], s0.pos[2] + Math.sin(s0.yaw) * side] as Vec3Tuple) : k.walker.pos);
         k.sleep(at, typeof a['yaw'] === 'number' ? a['yaw'] : (s0?.yaw ?? k.walker.yaw));
       } else if (op === 'wake') k.wake();
+      else if (op === 'release') k.release();
       else if (op === 'hold') k.walker.frozen = a['on'] !== false;
       else if (op === 'remove') {
         k.dispose();

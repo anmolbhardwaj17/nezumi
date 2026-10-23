@@ -9,6 +9,11 @@ import { isFullBodyPortrait } from './portraits';
 const NAMES: Record<string, string> = {
   haru: 'Haru', ginko: 'Ginko', tetsu: 'Tetsu', miso: 'Obaa Miso', denki: 'Denki', kobu: 'Kobu', gonzo: 'Gonzo', karasu: 'Karasu', shiro: 'Shiro',
   young_tetsu: 'Young Tetsu',
+  // P4-029: young Shiro (M24's kitten, portrait_kit_shiro) and the old cook of the flashbacks; the white cat until Haru learns
+  // the name (M23 to M27, Shiro's portrait through PORTRAIT_ALIASES).
+  kit_shiro: 'Kitten',
+  old_cook: 'Old cook',
+  white_cat: 'White cat',
 };
 
 export const speakerName = (speaker: string): string => NAMES[speaker] ?? speaker.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());

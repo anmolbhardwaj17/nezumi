@@ -8,7 +8,8 @@ import type { CatHopDrive } from './catMover';
  * a bell on a red string follows young Tetsu on his trail (the escort `Trail` and `EscortFollower` of P2-029, with the
  * kitten's own numbers), 0.35 to 0.8 m behind and never faster than 1.1 m/s.
  *
- * What it can do: walk, and hop 0.15 m up or down (0.6 m on at most, as the pups). It never climbs, squeezes, balances or swings
+ * What it can do: walk, and hop 0.2 m up or down (0.6 m on at most, as the pups; P4-029: 0.2, not 0.15, so it follows Tetsu
+ * on and off the alley's 18 cm kitchen stoop). It never climbs, squeezes, balances or swings
  * (`KITTEN_RULES`): it waits before such a move and is soon left behind.
  *
  * Rules:
@@ -23,6 +24,8 @@ import type { CatHopDrive } from './catMover';
  *   runs it there on its own path (`arrived`). It sits in the basket until Tetsu fetches it (comes within 0.45 m): it hops
  *   out (the owner, then `landed`) and follows again. A hidden or sleeping kitten is not seen.
  * - Sleep: the M24 ending's curled sleep against Tetsu (`sleep`), until `wake`.
+ * - P4-029 (M24): it can start in its basket (`inBasket`) and stay in it while `keepIn` holds (hungry, waiting for the fish
+ *   cake) until `release` hops it out.
  *
  * The owner (`kittenSystem.ts`) records Tetsu's step (`step` does it), turns the events into noise and sounds, and draws
  * the body on the cat rig (`CatWalker.drive` with the hold and hop poses).
@@ -51,9 +54,9 @@ export const KITTEN = {
   hideWithin: 1.0,
   /** In its basket: Tetsu within this (m) fetches it out. */
   basketFetch: 0.45,
-  /** Its moves (`KITTEN_RULES`). */
-  hopUp: 0.15,
-  hopDown: 0.15,
+  /** Its moves (`KITTEN_RULES`): the kitchen's 15 cm step board and the alley's 18 cm back stoop (P4-029, M24). */
+  hopUp: 0.2,
+  hopDown: 0.2,
   hopFar: 0.6,
   /** A hop's arc over the straight line from take off to landing (m), plus half the rise or drop. */
   hopArc: 0.06,
@@ -61,7 +64,7 @@ export const KITTEN = {
   landClear: 0.3,
 } as const;
 
-/** What it can follow on Tetsu's trail: walks and 0.15 m hops; no climb, hang, squeeze, balance (a swing is no trail verb). */
+/** What it can follow on Tetsu's trail: walks and 0.2 m hops; no climb, hang, squeeze, balance (a swing is no trail verb). */
 export const KITTEN_RULES: TrailRules = { climb: false, balance: false, minLineRadius: Infinity, hopUp: KITTEN.hopUp, hopDown: KITTEN.hopDown, hopFar: KITTEN.hopFar, squeeze: false };
 
 /** The bell's noise radius on a surface (0.6 m times its loudness). */
@@ -115,6 +118,11 @@ export class KittenBrain<P = unknown> {
   /** Rings and mews so far (tests, the debug read). */
   bells = 0;
   mews = 0;
+  /**
+   * P4-029 (M24): it stays in its basket however close Tetsu comes (hungry, it waits for the fish cake); `release` lets it
+   * out. Off by default (P4-011's fetch within `basketFetch`).
+   */
+  keepIn = false;
 
   constructor(at: Vec3Tuple, yaw: number, leader: Vec3Tuple | null, payload?: P) {
     this.follower = new EscortFollower<P>({ rules: KITTEN_RULES, freezeOnSneak: false, hideWithLeader: false, tune: KITTEN.tune });
@@ -190,6 +198,18 @@ export class KittenBrain<P = unknown> {
     this.set('follow', 'fetched', events);
   }
 
+  /** P4-029: sitting in its basket at `pos` (a spawn there: M24's hungry kitten), not on the trail. */
+  inBasket(pos: Vec3Tuple, yaw: number, events: KittenEvent[] = []): void {
+    this.setPose(pos, yaw);
+    this.set('basket', 'in basket', events);
+  }
+
+  /** P4-029: out of the basket now (fed: the owner hops it out toward Tetsu); `keepIn` is off from here. */
+  release(events: KittenEvent[] = []): void {
+    this.keepIn = false;
+    if (this.stateNow === 'basket') this.set('out', 'fed', events);
+  }
+
   /** The curled sleep (against Tetsu, M24's ending) at `pos`. */
   sleep(pos: Vec3Tuple, yaw: number, events: KittenEvent[] = []): void {
     this.setPose(pos, yaw);
@@ -235,7 +255,7 @@ export class KittenBrain<P = unknown> {
     const prev = this.posNow;
     if (!this.following) {
       // In the basket: Tetsu close by on the ground fetches it (the owner hops it out).
-      if (this.stateNow === 'basket' && leader && leader.mode === 'ground' && flat(leader.pos, this.posNow) <= KITTEN.basketFetch) this.set('out', 'fetched', events);
+      if (this.stateNow === 'basket' && !this.keepIn && leader && leader.mode === 'ground' && flat(leader.pos, this.posNow) <= KITTEN.basketFetch) this.set('out', 'fetched', events);
       const hold = this.stateNow === 'sleep' ? 'curl' : this.stateNow === 'basket' ? 'sit' : null;
       return { pos: [...this.posNow], yaw: this.yawNow, state: this.stateNow, hold, hop: null, hidden: this.hidden, gap: leader ? flat(leader.pos, this.posNow) : 0, speed: 0, events };
     }

@@ -121,6 +121,16 @@ describe('playAs: young Tetsu in a flashback (P4-010)', () => {
     expect(JSON.stringify({ gadgets: save.get().gadgets, cosmetics: save.get().cosmetics })).toBe(before);
   });
 
+  it('P4-029: a load in another era than the flashback (M24\'s den scene in the present) builds Haru, the past young Tetsu', async () => {
+    const { mr } = rig(FLASHBACK_MISSION);
+    await mr.start('FLASHBACK');
+    expect(mr.playerRat('past')).toBe('young_tetsu');
+    expect(mr.playerRat()).toBe('young_tetsu');
+    expect(mr.playerRat('present')).toBe('haru');
+    mr.abandon();
+    expect(mr.playerRat('past')).toBe('haru');
+  });
+
   it('a story mission plays as its missions.json play_as without a def field', async () => {
     const def: MissionDef = { ...FLASHBACK_MISSION, id: 'M28' };
     delete (def as { playAs?: string }).playAs;

@@ -13,6 +13,8 @@ export const PORTRAIT_ALIASES: Readonly<Record<string, ImageId>> = {
   officer_foot: 'portrait_human_officer',
   officer_shift: 'portrait_human_officer',
   officer_sleepy: 'portrait_human_officer',
+  // P4-029: the white cat (M23 to M27, before Haru learns his name) is Shiro.
+  white_cat: 'portrait_shiro',
 };
 
 /**

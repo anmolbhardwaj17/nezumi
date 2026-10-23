@@ -372,6 +372,9 @@ async function boot(): Promise<void> {
       spawnEscort: (spec) => regions.spawnEscort(spec),
       escortInfo: () => regions.escortInfo(),
       spawnPups: (spec) => regions.spawnPups(spec),
+      spawnKitten: (spec) => regions.spawnKitten(spec),
+      kittenInfo: () => regions.kittenInfo(),
+      kittenAct: (op) => regions.kittenAct(op),
       spawnRivals: (list) => regions.spawnRivals(list),
       rivalInfo: () => regions.rivalInfo()?.rats ?? [],
       callOffRivals: (ids) => regions.callOffRivals(ids),
@@ -408,7 +411,8 @@ async function boot(): Promise<void> {
   // P2B-003: a region's pooled carrier lights are shown only for a load whose mission brings a carried light.
   regions.setCarrierForecast((id) => missions.needsCarriedLights(id));
   // P4-010: the rat the player is at a load: the mission's playAs (young Tetsu in a flashback), else Haru.
-  regions.setPlayerForecast(() => missions.playerRat());
+  // P4-029: by the era of the load (M24's broth scene in the present den is Haru's).
+  regions.setPlayerForecast((era) => missions.playerRat(era));
 
   // P2-017: the dish buff in the save works only while a mission runs (it waits in the den, it is used up when the mission
   // is completed): the rat's tuning and the guards' sight follow it after every load, mission event and save change.

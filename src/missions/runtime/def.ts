@@ -8,6 +8,7 @@ import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { RivalInfo, RivalSpec } from '../../actors/dobu/rival';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
+import type { KittenAct, KittenInfo, KittenSpec } from '../../actors/cat/kittenSystem';
 import type { PupCounts } from '../../actors/pup/pupLine';
 import type { FlowZone } from '../../systems/water';
 import type { PropSpec } from '../../systems/props';
@@ -267,6 +268,15 @@ export interface MissionScriptHost {
   spawnPups?(spec: PupSquadSpec): () => void;
   /** P3-016: the group escort's counts (with you, waiting, lost, home, fleeing), or null. */
   pups?(): PupCounts | null;
+  /**
+   * P4-029: young Shiro, the kitten that follows young Tetsu on his trail (`actors/cat/kittenSystem.ts`), in the current region;
+   * returns the remover (a no-op once the region changed). M24 spawns it in its basket by the alley's back door.
+   */
+  spawnKitten?(spec: KittenSpec): () => void;
+  /** P4-029: read only snapshot of the kitten (state, place, gap, bells), or null. */
+  kitten?(): KittenInfo | null;
+  /** P4-029: out of the basket (`release`), a walk to a spot and the curled sleep (`curl`), or following from a spot (`place`). */
+  kittenAct?(op: KittenAct): boolean;
   /**
    * P3-014: Dobu-kai rival rats in the current region (`actors/dobu/rival.ts`: grunts and the thief, a group shares one
    * attack token and one fight); returns the remover. Their fights raise `mission:event` combat_start, combat_telegraph,

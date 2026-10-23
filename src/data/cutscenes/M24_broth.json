@@ -1,11 +1,16 @@
 {
   "id": "M24_broth",
   "mission": "M24",
-  "note": "In engine cutscene after the M24 flashback ends. Present day, back in the den (not sepia). Letterbox on, subtitles on. Obaa Miso brews Inari Broth for a shaken Tetsu: inari skin, dashi drop, ginger sliver. Haru is present and does not ask about the kitten. Coordinates are first guesses around the den stove anchor (stove at x -0.4, z -1.72; Tetsu's hub mat is far east); the builder tunes them against the den layout. No broth bowl prop exists in CAST_PROPS: acts are described in 'action' text, a thimble prop can stand in. No text names the white cat.",
+  "note": "In engine cutscene after the M24 flashback ends. Present day, back in the den (not sepia). Letterbox on, subtitles on. Obaa Miso brews Inari Broth for a shaken Tetsu: inari skin, dashi drop, ginger sliver. Haru is present and does not ask about the kitten. P4-029 staging: in the middle room, Miso 0.45 m out from the stove's fire light (closer, her white coat blows out), Tetsu sat south east of her with a thimble of broth, Haru coming over from the south; the cameras from the south and the east over the room (the drain basin starts at x 0.45). No broth bowl prop exists in CAST_PROPS: acts are described in 'action' text, a thimble prop can stand in. No text names the white cat. P4-029: played as M24's last objective (a cutscene node in the alley): freeRegions loads the present den inside the flashback mission (variant era present: no sepia), the mission ends with it; the player there is Haru (a load in another era than the mission's is Haru's).",
   "music": "mus_den_theme",
   "region": "den",
   "letterbox": true,
-  "freeRegions": false,
+  "variant": {
+    "time": "night",
+    "weather": "rain",
+    "era": "present"
+  },
+  "freeRegions": true,
   "shots": [
     {
       "id": "M24_broth_s1",
@@ -24,21 +29,21 @@
           "who": "miso",
           "do": "place",
           "at": [
-            -0.5,
+            -0.06,
             0.0,
-            -1.35
+            -1.32
           ],
-          "yaw": 0.35
+          "yaw": 0.322
         },
         {
           "who": "tetsu",
           "do": "place",
           "at": [
-            -0.05,
+            0.12,
             0.0,
-            -1.0
+            -0.78
           ],
-          "yaw": -1.9
+          "yaw": -2.82
         },
         {
           "who": "tetsu",
@@ -48,12 +53,7 @@
         {
           "who": "haru",
           "do": "place",
-          "at": [
-            0.2,
-            0.0,
-            -0.5
-          ],
-          "yaw": 2.6
+          "anchor": "m24_broth_haru"
         },
         {
           "who": "miso",
@@ -63,36 +63,37 @@
       "camera": {
         "from": {
           "at": [
-            0.9,
+            -0.22,
             0.16,
-            -0.1
+            -0.12
           ],
           "look": {
             "at": [
-              -0.25,
-              0.1,
-              -1.2
+              0.02,
+              0.09,
+              -1.1
             ]
           },
-          "fov": 54
+          "fov": 52
         },
         "to": {
           "at": [
-            0.84,
+            -0.2,
             0.15,
             -0.2
           ],
           "look": {
             "at": [
-              -0.25,
-              0.1,
-              -1.2
+              0.02,
+              0.09,
+              -1.1
             ]
           },
-          "fov": 52
+          "fov": 50
         },
         "ease": "inOut"
-      }
+      },
+      "exposure": 0.8
     },
     {
       "id": "M24_broth_s2",
@@ -112,11 +113,21 @@
           "do": "lookAt",
           "target": {
             "at": [
-              -0.05,
-              0.0,
-              -1.0
+              0.12,
+              0.06,
+              -0.78
             ]
           }
+        },
+        {
+          "who": "thimble",
+          "do": "prop",
+          "prop": "thimble",
+          "at": [
+            0.04,
+            0.0,
+            -0.88
+          ]
         },
         {
           "who": "miso",
@@ -126,36 +137,37 @@
       "camera": {
         "from": {
           "at": [
-            -0.1,
+            -0.46,
             0.12,
-            -0.7
+            -0.98
           ],
           "look": {
             "at": [
-              -0.5,
-              0.1,
-              -1.35
-            ]
-          },
-          "fov": 42
-        },
-        "to": {
-          "at": [
-            -0.15,
-            0.12,
-            -0.75
-          ],
-          "look": {
-            "at": [
-              -0.5,
-              0.1,
-              -1.35
+              -0.04,
+              0.08,
+              -1.3
             ]
           },
           "fov": 40
         },
+        "to": {
+          "at": [
+            -0.44,
+            0.12,
+            -1.01
+          ],
+          "look": {
+            "at": [
+              -0.04,
+              0.08,
+              -1.3
+            ]
+          },
+          "fov": 38
+        },
         "ease": "inOut"
-      }
+      },
+      "exposure": 0.72
     },
     {
       "id": "M24_broth_s3",
@@ -174,9 +186,9 @@
           "do": "lookAt",
           "target": {
             "at": [
-              -0.1,
-              0.05,
-              -0.6
+              0.04,
+              0.02,
+              -0.88
             ]
           }
         },
@@ -188,30 +200,30 @@
       "camera": {
         "from": {
           "at": [
-            0.15,
+            -0.22,
             0.1,
-            -0.55
+            -0.52
           ],
           "look": {
             "at": [
-              -0.05,
-              0.07,
-              -1.0
+              0.1,
+              0.06,
+              -0.8
             ]
           },
           "fov": 40
         },
         "to": {
           "at": [
-            0.12,
+            -0.2,
             0.1,
-            -0.58
+            -0.55
           ],
           "look": {
             "at": [
-              -0.05,
-              0.07,
-              -1.0
+              0.1,
+              0.06,
+              -0.8
             ]
           },
           "fov": 38
@@ -235,21 +247,27 @@
         {
           "who": "haru",
           "do": "place",
-          "at": [
-            0.15,
-            0.0,
-            -0.9
-          ],
-          "yaw": -1.9
+          "anchor": "m24_broth_beside"
         },
         {
           "who": "haru",
           "do": "lookAt",
           "target": {
             "at": [
-              -0.05,
-              0.0,
-              -1.0
+              0.12,
+              0.05,
+              -0.78
+            ]
+          }
+        },
+        {
+          "who": "tetsu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              0.38,
+              0.05,
+              -1.02
             ]
           }
         },
@@ -261,36 +279,37 @@
       "camera": {
         "from": {
           "at": [
-            0.9,
-            0.14,
-            -0.4
+            0.76,
+            0.15,
+            -1.46
           ],
           "look": {
             "at": [
-              -0.05,
-              0.07,
-              -1.0
+              0.02,
+              0.06,
+              -0.95
             ]
           },
-          "fov": 46
+          "fov": 50
         },
         "to": {
           "at": [
-            0.85,
-            0.14,
-            -0.45
+            0.73,
+            0.15,
+            -1.43
           ],
           "look": {
             "at": [
-              -0.05,
-              0.07,
-              -1.0
+              0.02,
+              0.06,
+              -0.95
             ]
           },
-          "fov": 44
+          "fov": 48
         },
         "ease": "inOut"
-      }
+      },
+      "exposure": 0.9
     },
     {
       "id": "M24_broth_s5",
@@ -317,36 +336,37 @@
       "camera": {
         "from": {
           "at": [
-            1.1,
-            0.18,
-            -0.2
+            0.26,
+            0.2,
+            0.2
           ],
           "look": {
             "at": [
-              -0.2,
-              0.1,
-              -1.1
+              -0.08,
+              0.09,
+              -0.95
             ]
           },
           "fov": 54
         },
         "to": {
           "at": [
-            1.4,
-            0.3,
-            0.1
+            0.32,
+            0.32,
+            0.6
           ],
           "look": {
             "at": [
-              -0.2,
-              0.1,
-              -1.1
+              -0.08,
+              0.09,
+              -0.95
             ]
           },
           "fov": 50
         },
         "ease": "inOut"
-      }
+      },
+      "exposure": 0.8
     }
   ]
 }
