@@ -174,3 +174,4 @@
 {"id":"mmvk7z0j1","ts":"2026-10-23T00:16:17.046Z","reply":"About 1 or 2 more by 10:30: M22 done, maybe M24 started or done. Missions take 1.5 to 2.5 hours each with their checks.","tasks":[]}
 {"id":"mmvk7zutu","ts":"2026-10-23T00:16:56.310Z","reply":"Probably not in the daytime. 8 Chapter 3 items remain after M22 (about 2 hours each) plus the gate, so Chapter 4 likely starts late tonight or early tomorrow.","tasks":[]}
 {"id":"mmvkl3pvk","ts":"2026-10-23T06:24:07.271Z","reply":"Those are flashback shots: the sepia look is only for the past missions M24 and M28 (young Tetsu, 30 years ago). M24 just became playable; play it after M22 in the mission list, or with ?debug and debug.startMission('M24').","tasks":[]}
+{"id":"mmvklsowp","ts":"2026-10-23T06:43:16.674Z","reply":"Yes. The day kitchen and day alley shots are M24 (playable now). The storm den and storm alley shots are M28, built later in Chapter 3.","tasks":[]}
