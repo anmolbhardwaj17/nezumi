@@ -4455,33 +4455,11 @@
      "wait": 500
     },
     {
-     "call": "loadRegion",
-     "args": [
-      "stealth_lab_pest",
-      {
-       "time": "night",
-       "weather": "clear"
-      }
-     ],
-     "timeout": 30000
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab_pest'",
-     "timeout": 10000
-    },
-    {
-     "settle": 1.5
-    },
-    {
-     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
-     "timeout": 5000
-    },
-    {
      "script": "harness/verify/scripts/exterminator_spray.js",
      "timeout": 240000
     }
    ],
-   "_note": "P3-012 input only (region('aiState'), region('baitBoxes'), region('hazards'), region('lightInfo') read only): stealth_lab_pest, a Kujo exterminator with his chest torch at a post facing the dark west wall. A: he kneels and lays a bait box (ai:work bait place, one box in region('baitBoxes')), sprays a puff over it (ai:work bait puff with the gas id; the cloud in region('hazards') from sprayer:exterminator), then stands calm; events quoted in the log. B: the rat sneaks north along the west wall into the sweep of his torch: his beam is on the rat (GuardInfo.beam over 0) when he turns suspicious. C: the rat keeps still, he comes closer and sprays at it (ai:work spray puff, target rat, a second cloud). Shots pest_lab_kneel, pest_lab_spray, pest_lab_beam, pest_lab_spray_rat, pest_lab_overview."
+   "_note": "P3-012 input only (region('aiState'), region('baitBoxes'), region('hazards'), region('lightInfo') read only): stealth_lab_pest, a Kujo exterminator with his chest torch at a post facing the dark west wall. A: he kneels and lays a bait box (ai:work bait place, one box in region('baitBoxes')), sprays a puff over it (ai:work bait puff with the gas id; the cloud in region('hazards') from sprayer:exterminator), then stands calm; events quoted in the log. B: the rat sneaks north along the west wall into the sweep of his torch: his beam is on the rat (GuardInfo.beam over 0) when he turns suspicious. C: the rat keeps still, he comes closer and sprays at it (ai:work spray puff, target rat, a second cloud). Shots pest_lab_kneel, pest_lab_spray, pest_lab_beam, pest_lab_spray_rat, pest_lab_overview. P4-052: the script loads the region itself (the bait job starts 0.75 s of sim after the region appears; scenario steps between the load and the script run on the wall clock and missed the kneel under load)."
   },
   {
    "name": "hazard_lab",

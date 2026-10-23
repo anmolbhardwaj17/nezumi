@@ -115,12 +115,16 @@ try {
   const rec = ui().retry.last;
   await S.waitSim(0.3);
   const m1 = M();
-  result.caught = { checkpoint: m1.checkpoint, objective: m1.objective && m1.objective.id, timesCaught: m1.timesCaught, toControlMs: rec.toControlMs, toast: toastEv.data.text, toastSeen, at: +flat(pos(), cover).toFixed(3), carrying: player().carrying };
+  result.caught = { checkpoint: m1.checkpoint, objective: m1.objective && m1.objective.id, timesCaught: m1.timesCaught, toControlMs: rec.toControlMs, parts: S.retryParts(rec), swap: (({ buildMs, warm }) => ({ buildMs, warm }))(D.region('loadProfile') || {}), toast: toastEv.data.text, toastSeen, at: +flat(pos(), cover).toFixed(3), carrying: player().carrying };
   note(`after the catch: ${JSON.stringify(result.caught)}`);
   if (resultsFrames) return fail('the results page opened on the catch');
   if (result.caught.at > 0.15 || m1.checkpoint !== 'cp_cover' || m1.objective?.id !== 'm09_lure') return fail('the catch did not restart at cp_cover on the lure objective');
   if (m1.timesCaught !== 1) return fail(`timesCaught ${m1.timesCaught}`);
-  if (!(rec.toControlMs <= 2000)) return fail(`control came back ${rec.toControlMs} ms after the catch (over 2 s)`);
+  // P4-052: judged load safe (S.controlBack: the measured time, else the fade on its own clock, else not judged on a
+  // loaded machine while under twice the budget).
+  const back = await S.controlBack(rec);
+  if (back.how !== 'measured') note(`control back: ${back.ok ? back.how : back.reason}`);
+  if (!back.ok) return fail(back.reason);
   if (toastEv.data.text !== 'Seen with the capsule') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
   if (player().carrying !== null) return fail('the capsule is still in the mouth after the restart (it goes back in the cup)');
   await S.shot('m09_found_caught');

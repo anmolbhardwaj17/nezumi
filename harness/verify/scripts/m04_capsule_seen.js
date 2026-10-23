@@ -132,7 +132,11 @@ try {
   if (resultsFrames) return fail('the results page opened on the capsule fail');
   if (flat(pos(), noren) > 0.15 || m1.checkpoint !== 'cp_arcade' || m1.objective?.id !== 'm04_row') return fail('the capsule fail did not restart at cp_arcade');
   if (m1.timesCaught !== 1) return fail(`a capsule sighting must count as a catch: timesCaught ${m1.timesCaught}`);
-  if (!(rec.toControlMs <= 2000)) return fail(`control came back ${rec.toControlMs} ms after the fail (over 2 s)`);
+  // P4-052: judged load safe (S.controlBack: the measured time, else the fade on its own clock, else not judged on a
+  // loaded machine while under twice the budget).
+  const back = await S.controlBack(rec);
+  if (back.how !== 'measured') note(`control back: ${back.ok ? back.how : back.reason}`);
+  if (!back.ok) return fail(back.reason);
   await until('the capsule back in the mouth after the restart', () => player().carrying === CAPSULE, 3);
   if (toastEv.data.text !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(toastEv.data.text)}`);
   await clearShot('m04_capsule_seen');

@@ -1,11 +1,13 @@
 // Shared browser plumbing for verify.mjs and shoot.mjs: build, static server, Chromium with the best WebGL available.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { ROOT, R } from './lib.mjs';
 import { startRecording } from './screencast.mjs';
 import { drawAll } from './seqsheet.mjs';
+import { LOAD_PER_CORE_MAX } from './perfgate.mjs';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -229,6 +231,12 @@ async function runAction(ctx, step) {
           ctx.rec = null;
           if (r.sheet) ctx.shots.push(r.sheet);
           return r;
+        });
+        // P4-052: the machine load for wall clock checks that a busy machine stretches (S.controlBack): the perf gate's rule.
+        await page.exposeFunction('__hostLoad', () => {
+          const avg1 = os.loadavg()[0];
+          const cores = os.cpus().length;
+          return { avg1: Math.round(avg1 * 100) / 100, cores, perCore: Math.round((avg1 / cores) * 100) / 100, loaded: avg1 / cores > LOAD_PER_CORE_MAX };
         });
         ctx.shotExposed = true;
       }

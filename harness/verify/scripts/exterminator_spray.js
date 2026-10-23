@@ -23,7 +23,9 @@ const pest = () => {
   const g = D.region('aiState', { id: 'exterminator' });
   return Array.isArray(g) ? g[0] : undefined;
 };
-const work = (t = 0) => D.events().filter((e) => e.t > t && e.type === 'ai:work').map((e) => ({ t: e.t, ...e.data }));
+// P4-052: the region is loaded by this script (below), so every event of this run has a wall stamp at or after `wLoad`.
+let wLoad = Infinity;
+const work = (t = 0) => D.events().filter((e) => e.t > t && e.w >= wLoad && e.type === 'ai:work').map((e) => ({ t: e.t, ...e.data }));
 const quote = (e) => `@${e.t.toFixed(2)}s ai:work ${e.kind} ${e.phase}${e.at ? ` at ${JSON.stringify(e.at.map(r2))}` : ''}${e.gas !== undefined ? ` gas ${e.gas}` : ''}${e.target ? ` target ${e.target}` : ''}`;
 const aiEvents = (t = 0) => D.events().filter((e) => e.t > t && e.type === 'ai:state').map((e) => `${e.data.from}>${e.data.to}:${e.data.reason}`);
 const mark = () => D.events().at(-1)?.t ?? 0;
@@ -54,9 +56,17 @@ const still = async (name, cam) => {
 const LOW = { pos: [0.55, 0.8, 2.9], target: [0.0, 0.55, 1.25] };
 
 try {
+  // P4-052: the region loads here, not in a scenario step. He starts the bait job 0.75 s of sim after the region appears and
+  // kneels for about a second; the scenario steps between a load and the script (a waitFor polled every 200 ms, a settle,
+  // the script injection) run on the wall clock, and under a load of 40 the job was over before the script looked
+  // (sweep 629d278a: work null). From here every wait is polled once a frame on the sim clock, so the kneel is never missed.
+  D.timeScale(1);
+  wLoad = performance.now();
+  await D.loadRegion('stealth_lab_pest', { time: 'night', weather: 'clear' });
+  note(`stealth_lab_pest loaded`);
   D.timeScale(SCALE);
   D.region('aiCones', { on: false });
-  await until('player on the ground', () => player() && player().grounded && player().mode === 'ground', 16);
+  await until('player on the ground', () => D.state().region === 'stealth_lab_pest' && player() && player().grounded && player().mode === 'ground', 16);
   if (D.state().region !== 'stealth_lab_pest') return fail(`region is ${D.state().region}, not stealth_lab_pest`);
   const g0 = pest();
   if (!g0) return fail('no exterminator in the lab');

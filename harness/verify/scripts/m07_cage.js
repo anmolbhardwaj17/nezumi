@@ -95,7 +95,11 @@ try {
   if (resultsFrames) return fail('the results page opened on the catch');
   if (result.caught.at > 0.15 || m1.checkpoint !== 'cp_freed' || m1.objective?.id !== 'm07_cage') return fail('the catch did not restart at cp_freed on the cage objective');
   if (m1.timesCaught !== 1) return fail(`timesCaught ${m1.timesCaught}`);
-  if (!(rec.toControlMs <= 2000)) return fail(`control came back ${rec.toControlMs} ms after the catch (over 2 s)`);
+  // P4-052: judged load safe (S.controlBack: the measured time, else the fade on its own clock, else not judged on a
+  // loaded machine while under twice the budget).
+  const back = await S.controlBack(rec);
+  if (back.how !== 'measured') note(`control back: ${back.ok ? back.how : back.reason}`);
+  if (!back.ok) return fail(back.reason);
   if (toastEv.data.text !== 'Caught') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
   const k = D.region('escort');
   if (!k || k.stuck) return fail(`Kobu not back free behind Haru after the restart: ${JSON.stringify(k)}`);

@@ -24,9 +24,16 @@ try {
   const lp = D.region('loadProfile');
   if (lp) log.push(`den load: region build ${lp.buildMs} ms, build hooks ${lp.hooksMs} ms (the bake is in the hooks)`);
   const applied = st.state === 'applied';
-  const T0 = 6;
-  log.push(`sim time at start ${S.hold().t.toFixed(2)}`);
-  if (S.hold().t > T0 - 1) return fail(`sim time ${S.hold().t.toFixed(2)} is past the first fixed hold (${T0} s)`);
+  // P4-052: the sim clock counts from the page's boot, and the boot, the region load and the steps before this script run
+  // on the wall clock (sweep 629d278a under a load of 40 started the script at sim 9.55). The holds sit on a fixed grid of
+  // absolute times instead of one fixed time: the first slot at least 1 s ahead (6, 18, 30 or 42 s; each slot is 12 s, the
+  // 8 positions take 1.5 s each), so two pages that start in the same slot (?bake=0 A/B) read the same steps.
+  const SLOT = 12;
+  const start = S.hold().t;
+  const slot = Math.max(0, Math.ceil((start + 1 - 6) / SLOT));
+  const T0 = 6 + slot * SLOT;
+  log.push(`sim time at start ${start.toFixed(2)}, first hold at ${T0} s (slot ${slot})`);
+  if (slot > 3) return fail(`sim time ${start.toFixed(2)} at the start: the page took over 40 s of sim to load the den`);
   let worst = 0;
   const rows = [];
   for (const [i, [id, p]] of POS.entries()) {
