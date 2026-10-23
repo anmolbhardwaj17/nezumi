@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T03:04:38.238Z",
+  "updated": "2026-10-23T04:08:30.916Z",
   "phases": [
     {
       "id": "P0",
@@ -10474,12 +10474,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
         "P4-001 handoff: M24_broth.json shot coords are first guesses near the den stove anchor, tune them; no broth prop in CAST_PROPS. Emit the event names in each dialogue file's _events map. Map speaker white_cat to label 'White cat' and Shiro's portrait (M23 onward until M27).",
         "P4-011 handoff: add MissionScriptHost.spawnKitten (the kitten brain is in src/actors/cat/kitten.ts and kittenSystem.ts, region('kitten')); kitten top speed equals Tetsu's walk, so it closes up only when he slows.",
-        "P4-026 handoff: past variants ready (ramen_kitchen.past_day, back_alley.past_day); a den past_day bake does not exist (den_past runs AO only), add it if M24 uses the den by day."
+        "P4-026 handoff: past variants ready (ramen_kitchen.past_day, back_alley.past_day); a den past_day bake does not exist (den_past runs AO only), add it if M24 uses the den by day.",
+        "attempt 1 failed: Verifier on cc8b06d3: all criteria met except reliability. --mission M24 failed 1 of 21 runs with no code change: 'M24_07_objective_complete: HUD covers the rat (rat 379,136,830,337: tracker 16,16,446,162)' at the m24_hide completion (rat framed high at the stairs hide, under the top-left tracker; normal runs frame it at y 450-600). Make the hide-complete framing deterministic or keep the rat clear of the tracker; then 10 runs in a row clean. Design decision (orchestrator): a kitten the cook hears or sees must NOT count as a player detection when Tetsu is hidden and unseen (it fails only the optional; today it fires mission detected, grade B, and plays M24_190 'The cook saw! Hide, hide!'). Fix so the cook going alert on kitten noise does not raise mission detected. Also: frame the camera so the following kitten stays visible during m24_follow (it is behind or under the camera in m24_beat3_follow and M24_05). Polish: low-contrast sepia counters; kitten a flat pale silhouette from the hide camera."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 290,
