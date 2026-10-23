@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { measureCpu, type CpuCost } from '../../../testing/cpuBudget';
-import { BUDGETS, medianUnits } from '../../../testing/budgets';
+import { BUDGETS, judgeRegionBuilds } from '../../../testing/budgets';
 import type { Vec3Tuple } from '../../../core/events';
 import { REGION_DEFS } from '../../../data/regions';
 import { findBalance } from '../../../actors/player/balance';
@@ -190,8 +190,9 @@ describe('back alley build', () => {
       }
     }
     // P2B-108: the build speed in CPU time against a calibration loop (a busy machine does not move it, a 3x slower build fails).
-    const m = medianUnits(costs);
-    expect(m.units, `median build of ${costs.length} variants: ${m.detail}`).toBeLessThanOrEqual(BUDGETS.regionBuild.back_alley);
+    // P4-048: a median over budget is measured again carefully (thread clock, interleaved calibrations) before it fails.
+    const r = await judgeRegionBuilds(backAlley, variants, costs, BUDGETS.regionBuild.back_alley);
+    expect(r.ok, r.detail).toBe(true);
   });
 
   it('physics: the landing, AC tops, crates, vent ledge and stairs landing are where the routes need them', async () => {

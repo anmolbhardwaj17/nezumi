@@ -20,8 +20,7 @@ import {
   type StemId,
 } from './placeholderMusic';
 import { ceiling, limiterCurveDb, limiterTrim } from './music';
-import process from 'node:process';
-import { STEADY_DRIFT, calibrationMs, cpuNow } from '../testing/cpuBudget';
+import { STEADY_DRIFT, calibrationMs, carefulUnits, threadCpuNow } from '../testing/cpuBudget';
 
 /** Two loops of a stem as a looping player plays them (the offline render of 2 loops). */
 const twoLoops = (x: Float32Array): Float32Array => {
@@ -170,16 +169,11 @@ describe('stem render pieces (P2B-114)', () => {
   /** Most a piece may cost in calibration units (about 0.8 ms): a 2.5 ms slice plus a piece stays under 4 ms. */
   const PIECE_BUDGET_CU = 0.07;
   /**
-   * CPU ms of this thread (P4-043). The process clock also counts V8's compiler and GC helper threads: beside other
-   * work they put 1 ms or more on a 0.05 ms piece now and then (one piece read 0.095 cu on the process clock, 0.010 on
-   * this one). Falls back to the process clock where `threadCpuUsage` does not exist.
+   * CPU ms of this thread (P4-043, shared as `threadCpuNow` since P4-048). The process clock also counts V8's compiler
+   * and GC helper threads: beside other work they put 1 ms or more on a 0.05 ms piece now and then (one piece read
+   * 0.095 cu on the process clock, 0.010 on this one).
    */
-  const threadCpu = (process as { threadCpuUsage?: () => { user: number; system: number } }).threadCpuUsage?.bind(process);
-  const threadNow = (): number => {
-    if (!threadCpu) return cpuNow();
-    const u = threadCpu();
-    return (u.user + u.system) / 1000;
-  };
+  const threadNow = threadCpuNow;
   /** Thread CPU ms of every piece of a render of `id` in pieces of `budget` work units. */
   const pieces = (id: StemId, budget: number): number[] => {
     const job = new StemJob(id);
@@ -290,17 +284,27 @@ describe('Chapter 2 stems and the fight stingers (P3-022)', () => {
     }
   });
 
-  it('each Chapter 2 stem renders under its CPU budget (calibration units, least of three renders)', () => {
+  it('each Chapter 2 stem renders under its CPU budget (calibration units, least of three renders)', async () => {
     // Measured 1.6 to 4.3 cu (the den theme, the costliest Chapter 1 stem, 8.2): the budget sits between that and 3x.
+    // P4-048: on the thread clock, and a stem over budget is measured again carefully (interleaved calibrations, least
+    // over least) before it fails, so a core change between the calibration and the renders cannot fail it.
+    const STEM_BUDGET_CU = 7.5;
     const cal = calibrationMs();
     for (const id of CH2_STEM_IDS) {
       let best = Infinity;
       for (let i = 0; i < 3; i++) {
-        const c0 = cpuNow();
+        const c0 = threadCpuNow();
         renderStem(id);
-        best = Math.min(best, cpuNow() - c0);
+        best = Math.min(best, threadCpuNow() - c0);
       }
-      expect(best / cal, `${id} ${best.toFixed(1)} ms, calibration ${cal.toFixed(2)} ms`).toBeLessThan(7.5);
+      let units = best / cal;
+      let note = `${id} ${best.toFixed(1)} ms, calibration ${cal.toFixed(2)} ms`;
+      if (units >= STEM_BUDGET_CU) {
+        const c = await carefulUnits(() => renderStem(id), { rounds: 4 });
+        note += `; ${c.detail}`;
+        units = c.units;
+      }
+      expect(units, note).toBeLessThan(STEM_BUDGET_CU);
     }
   });
 

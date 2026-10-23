@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { measureCpu, type CpuCost } from '../../../testing/cpuBudget';
-import { BUDGETS, medianUnits } from '../../../testing/budgets';
+import { BUDGETS, judgeRegionBuilds } from '../../../testing/budgets';
 import type { Vec3Tuple } from '../../../core/events';
 import { REGION_DEFS } from '../../../data/regions';
 import { initRapier } from '../../../physics/rapier';
@@ -163,7 +163,8 @@ describe('kitchen build', () => {
     const def = REGION_DEFS['ramen_kitchen'];
     if (!def) throw new Error('no def');
     const costs: CpuCost[] = [];
-    for (const v of [NIGHT, { time: 'night', weather: 'clear', era: 'present' }, { time: 'day', weather: 'clear', era: 'present' }, { time: 'day', weather: 'rain', era: 'past' }] as RegionVariant[]) {
+    const variants = [NIGHT, { time: 'night', weather: 'clear', era: 'present' }, { time: 'day', weather: 'clear', era: 'present' }, { time: 'day', weather: 'rain', era: 'past' }] as RegionVariant[];
+    for (const v of variants) {
       const cost = await measureCpu(() => ramenKitchen.build(ctx, v));
       costs.push(cost);
       const built = cost.value;
@@ -181,8 +182,9 @@ describe('kitchen build', () => {
       }
     }
     // P2B-108: the build speed in CPU time against a calibration loop (a busy machine does not move it, a 3x slower build fails).
-    const m = medianUnits(costs);
-    expect(m.units, `median build of ${costs.length} variants: ${m.detail}`).toBeLessThanOrEqual(BUDGETS.regionBuild.ramen_kitchen);
+    // P4-048: a median over budget is measured again carefully (thread clock, interleaved calibrations) before it fails.
+    const r = await judgeRegionBuilds(ramenKitchen, variants, costs, BUDGETS.regionBuild.ramen_kitchen);
+    expect(r.ok, r.detail).toBe(true);
   });
 
   it('the past has no rice cooker and a kitten basket, the present the opposite', async () => {

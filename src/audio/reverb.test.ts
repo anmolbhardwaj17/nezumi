@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeCost, medianSteady } from '../testing/cpuBudget';
+import { judgeBudget } from '../testing/cpuBudget';
 import {
   LOW_SHARED,
   REVERB_SPACES,
@@ -120,9 +120,9 @@ describe('reverbIr (P2B-013)', () => {
   });
 
   it('generating one takes under 30 ms (CPU units, steady median)', async () => {
-    const cost = await medianSteady(() => reverbIr('vault', SR), { runs: 3 });
-    const one = cost.costs[0];
-    expect(cost.units, one ? describeCost('vault IR', one, IR_BUDGET_UNITS) + ` (median of ${cost.detail})` : cost.detail).toBeLessThanOrEqual(IR_BUDGET_UNITS);
+    // P4-048: thread clock; a median over budget is measured again carefully before it fails.
+    const r = await judgeBudget(() => reverbIr('vault', SR), IR_BUDGET_UNITS, { side: 'under', runs: 3 });
+    expect(r.ok, `vault IR: ${r.detail}`).toBe(true);
   });
 
   it('measureRt60 reads a synthetic exponential decay and tailSeconds its -40 dB point', () => {

@@ -60,5 +60,8 @@ describe('region anchors match harness/data/regions.json', () => {
         built.dispose();
       }
     }
-  });
+    // Every region is built: the costliest test (about 440 cu alone, src/testing/cpuBudget.ts). P4-048: beside a second
+    // full vitest run at a load of 66 it passed the 120 s wall timeout; the per test CPU cap (thread clock) is the speed
+    // guard, so this wall limit only has to catch a hang.
+  }, 600_000);
 });
