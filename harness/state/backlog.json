@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T12:24:10.328Z",
+  "updated": "2026-10-23T13:23:32.928Z",
   "phases": [
     {
       "id": "P0",
@@ -4131,7 +4131,8 @@
         "P4-019 polish: rt_route_d_2 near top-down framing at the pole base; rt_lane_1..3 steep dim canyon views show the human not the rat.",
         "P4-040 polish: at 0.5 m the play camera frames Shiro from the side so the pinned ears read better in the rat view; ambush spot Shiro is a low-contrast white blob behind the crates.",
         "P4-024 polish: follow camera hugs the drain channel walls for about 0.3 s under the east wall (sento_route_b_5); sento_route_a_5 frames a bare wall with the rat at 4%.",
-        "P4-028 polish: m23_beat4_pole frames almost all navy sky with the rat on the pole cap; m23_beat5_eave very dark with the waypoint arrow far left."
+        "P4-028 polish: m23_beat4_pole frames almost all navy sky with the rat on the pole cap; m23_beat5_eave very dark with the waypoint arrow far left.",
+        "P4-030 polish: m26_beat1_towel left third pure black beside the door frame; m26_beat4_steam captured between steam cycles; locker camera close, rat's rump covers part of the page; results card captured mid fade."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -10527,7 +10528,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-004 handoff: M26 reads gnaw:done {torn} for Mori's page optional; wet colliders and steam volumes come from the sento region.",
@@ -10535,7 +10536,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 300,
-      "started": "2026-10-23T11:23:03.127Z"
+      "started": "2026-10-23T11:23:03.127Z",
+      "done": "2026-10-23T13:23:32.825Z",
+      "summary": "M26 Steam: sento night, wet tiles and steam, dozing bathers with wake meters, locker 12 slit squeeze, slow gnaw of Mori's page, Mori rerouted to his locker with a fair warning, drain slide escape; page carries a per-save four digit code stored in save v8 codes.evidence_room for M35. Verifier PASS on a0f4a2a1: flakecheck M26 10/10 (clock 186 s, 0 detections); save 47 cheese, optional page_whole done, code 5164 matches the page; 23 M26 lines; triggers OK; 21 shots OK; m26_torn tears 51/64 and misses the optional; m26_sleeper wakes and calls the attendant; sento scenarios, save v7 to v8 migration and M24 ok; quick ok, 3416 tests.",
+      "commit": "a0f4a2a1"
     },
     {
       "id": "P4-031",

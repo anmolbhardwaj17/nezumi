@@ -1359,3 +1359,4 @@ Why: the brief wants the tunnel under 0.15 and the lantern pools and the table o
 
 - 2026-10-23: Anmol asked to pause work after 2 or 3 more tasks. Plan: finish the in-flight P4-049 (dust and puddles) and P4-030 (M26), then start no new builder until Anmol says to resume.
 - 2026-10-23: Confirmed by Anmol (weekly usage limit near): pause after P4-049 and P4-030 are verified and recorded. No new builders, verifiers, sweeps or art passes until Anmol says resume.
+- 2026-10-23: M35 must read save.codes.evidence_room (set in M26 Steam, P4-030) for the evidence room door code. PAUSED after P4-030 at Anmol's request (weekly usage limit). Resume order: P4-031 M27, then P4-032 M28, P4-033, P4-034 M30, P4-035, P4-051, then GATE P4.
