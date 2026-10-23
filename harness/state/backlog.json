@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T08:27:28.019Z",
+  "updated": "2026-10-23T08:45:18.137Z",
   "phases": [
     {
       "id": "P0",
@@ -11058,13 +11058,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-028 verifier: src/world/regions/regions.anchors.test.ts ('built links of existing test regions') timed out at 120 s under sweep load and passed alone 15/15; include it (longer timeout or lighter work)."
       ],
       "created": "2026-10-23T07:36:21.154Z",
-      "started": "2026-10-23T07:36:21.210Z"
+      "started": "2026-10-23T07:36:21.210Z",
+      "done": "2026-10-23T08:45:18.010Z",
+      "summary": "src/testing/cpuBudget.ts threadCpuNow, carefulUnits, judgeBudget (quick reading, careful re-measure only on the wrong side) used by all cpuBudget, navmesh, region, reverb and stem budget tests; navmesh budget 13 to 11 cu; regions.anchors 'built links' and cpuBudget timeouts raised to 600 s. Builder: npm test 5 runs in a row green beside a looping full vitest run (load 40 to 155); 3x slower work fails every regression budget (navmesh 19.8 vs 11, back_alley 151 vs 100, ramen 197 vs 130, shotengai 179 vs 120, Ch2 stems 20 vs 7.5). Self-check: freshreport FRESH (quick OK), test-only diff.",
+      "commit": "598bb363"
     },
     {
       "id": "P4-049",
@@ -11095,10 +11098,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "perf",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-23T08:27:27.850Z",
+      "started": "2026-10-23T08:45:18.136Z"
+    },
+    {
+      "id": "P4-051",
+      "phase": "P4",
+      "title": "Vitest wall timeouts under load: raise defaults, rely on the CPU cap",
+      "desc": "P4-048 follow-up: the global vite testTimeout of 120 s is wall time. At load 60+ (sweep or gate running), heavy test files without an override can time out (regions.anchors and cpuBudget ramen did). Raise the default for heavy files, keep the CPU cap (cpuCap.setup.ts) as the speed guard, and find other files near the limit.",
+      "accept": [
+        "npm test passes 3 runs in a row while verify --all or a looping vitest run loads the machine; a list of the slowest 10 test files with their wall and CPU times (quoted); a deliberate infinite loop still fails within the cap"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "tooling",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-23T08:27:27.850Z"
+      "created": "2026-10-23T08:45:18.089Z"
     }
   ]
 }
