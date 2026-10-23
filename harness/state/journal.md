@@ -1305,3 +1305,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 14:15 [P4-050] start (attempt 1): Half-second freeze when the white cat first appears (M23)
 - 2026-10-23 14:30 [P4-052] added: Flakes under load in sweep 629d278a: m09_found, den_bake_light, exterminator_spray
 - 2026-10-23 15:19 [P4-052] start (attempt 1): Flakes under load in sweep 629d278a: m09_found, den_bake_light, exterminator_spray
+- 2026-10-23 16:00 [P4-052] done: Harness causes, no game bug: shared S.controlBack(rec) judges control-back on measured time, then with the fade on its own clock, and only when window.__hostLoad says the machine is loaded logs the reload as not judged (total under 4 s); used by m09_found, m04_capsule_seen, m05_cat_wakes, m07_cage. den_bake_light holds on a fixed sim grid; exterminator_spray loads its own region. Builder: flakecheck 30/30 at --load 2; forced failures still fail each; controlback.test.mjs. Self-check: m09_found and ramen_kitchen_look --only ok after the last edit, 3384 tests.
+- 2026-10-23 16:00 [P7-108] added: Faster same-region checkpoint retries
+- 2026-10-23 16:00 [P4-049] start (attempt 1): Dust motes and wet puddles look fake (white specks on the wall, swirl decal puddles)

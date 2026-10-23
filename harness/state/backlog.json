@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T09:49:10.772Z",
+  "updated": "2026-10-23T10:30:37.250Z",
   "phases": [
     {
       "id": "P0",
@@ -11081,10 +11081,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-23T08:26:50.388Z"
+      "created": "2026-10-23T08:26:50.388Z",
+      "started": "2026-10-23T10:30:37.249Z"
     },
     {
       "id": "P4-050",
@@ -11118,7 +11119,9 @@
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-052 follow-up: ramen_kitchen_look.js has the same 'past the first fixed hold' pattern as den_bake_light (latent flake); move its holds to a sim grid too."
+      ],
       "created": "2026-10-23T08:45:18.089Z"
     },
     {
@@ -11133,11 +11136,31 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-23T09:00:48.257Z",
-      "started": "2026-10-23T09:49:10.769Z"
+      "started": "2026-10-23T09:49:10.769Z",
+      "done": "2026-10-23T10:30:37.075Z",
+      "summary": "Harness causes, no game bug: shared S.controlBack(rec) judges control-back on measured time, then with the fade on its own clock, and only when window.__hostLoad says the machine is loaded logs the reload as not judged (total under 4 s); used by m09_found, m04_capsule_seen, m05_cat_wakes, m07_cage. den_bake_light holds on a fixed sim grid; exterminator_spray loads its own region. Builder: flakecheck 30/30 at --load 2; forced failures still fail each; controlback.test.mjs. Self-check: m09_found and ramen_kitchen_look --only ok after the last edit, 3384 tests.",
+      "commit": "7ea013c7"
+    },
+    {
+      "id": "P7-108",
+      "phase": "P7",
+      "title": "Faster same-region checkpoint retries",
+      "desc": "P4-052: a same-region checkpoint reload rebuilds and re-warms the whole region (warm 186 ms quiet, up to 530 ms under load). Reuse the built region on a same-region retry (reset actors, props and mission state) so a retry is near instant.",
+      "accept": [
+        "Retry from a checkpoint in M09, M20 and M23: control back under 1 s quiet (quoted, before and after); region_leak exact after 5 retries; caught-flow scenarios pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-23T10:30:37.200Z"
     }
   ]
 }
