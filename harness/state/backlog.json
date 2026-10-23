@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-22T23:52:58.547Z",
+  "updated": "2026-10-23T00:11:13.361Z",
   "phases": [
     {
       "id": "P0",
@@ -1265,7 +1265,8 @@
         "P4-021 polish: tank underside and legs near black at night (rt_look_rain_tank 0.097); flat dark window panel with lamp glow bleeding over it (rt_look_rain_coping); fog skyline flat blue blocks; FRP tank pale under the sodium lamp.",
         "P4-025 polish: one ball-like steam blob in the hall; the island wall's three windows differ (one flat grey); locker 12 interior very dark; the HUD gem says HIDDEN in the lit entrance (0.226); bath hall reflections off (no SSR or cards on the always-wet floor).",
         "P4-044 polish: upper arm has a squared top and a crease at the shoulder in forward leans (no clavicle bone); bather towel strip stiff; broom hands and sleeves loose in sweep poses; human_seated should write seated_sheet.png itself (seatsheet.mjs by hand now).",
-        "P4-023 follow-up: ish_lanterns geometry has 15 zero-length normals; fix as a possible future NaN source."
+        "P4-023 follow-up: ish_lanterns geometry has 15 zero-length normals; fix as a possible future NaN source.",
+        "P4-026 polish: past alley still has outdoor AC units and meter boxes; past kitchen window glare blown to a white blob and the room flat and bright; den storm shrine and east corners murky."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -10351,7 +10352,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-012 verifier: in the sepia past storm look the flood water is barely readable (rat pale, level change invisible). The den past storm variant must give the flood water a visible surface and a light rim, and restage den_flood_rise there with the rat entering the water.",
@@ -10360,7 +10361,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 260,
-      "started": "2026-10-22T22:50:36.025Z"
+      "started": "2026-10-22T22:50:36.025Z",
+      "done": "2026-10-23T00:11:13.210Z",
+      "summary": "Past era variants: ramen_kitchen past day rain, back_alley past day rain and past night storm (no junction box or Denki vent, old signs, galvanised bin, kitten basket, dogcatcher van spot), den past night storm (rippled water with foam rim, flood line); flashbacks keep their time of day with FLASHBACK_LIGHTS fill; past bake and probe slots. Verifier PASS on a210dc57: 14 variant shots plus flood shots lightcheck OK means 0.18 to 0.55, sepia and grain; eraInfo quoted; past travel 2 round trips each way, memory exact; 4 bake and probe files, grade_all ok; den_flood_rise restaged with the rat swimming; present-era look scenarios and missions M01, M16 ok; quick ok, 3275 tests.",
+      "commit": "5ed8828e"
     },
     {
       "id": "P4-027",
@@ -10473,7 +10477,8 @@
       "attempts": 0,
       "notes": [
         "P4-001 handoff: M24_broth.json shot coords are first guesses near the den stove anchor, tune them; no broth prop in CAST_PROPS. Emit the event names in each dialogue file's _events map. Map speaker white_cat to label 'White cat' and Shiro's portrait (M23 onward until M27).",
-        "P4-011 handoff: add MissionScriptHost.spawnKitten (the kitten brain is in src/actors/cat/kitten.ts and kittenSystem.ts, region('kitten')); kitten top speed equals Tetsu's walk, so it closes up only when he slows."
+        "P4-011 handoff: add MissionScriptHost.spawnKitten (the kitten brain is in src/actors/cat/kitten.ts and kittenSystem.ts, region('kitten')); kitten top speed equals Tetsu's walk, so it closes up only when he slows.",
+        "P4-026 handoff: past variants ready (ramen_kitchen.past_day, back_alley.past_day); a den past_day bake does not exist (den_past runs AO only), add it if M24 uses the den by day."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 290
@@ -10582,7 +10587,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-012 handoff: M28 uses water:rise on its timer and spawns carryable pups (makePupCarry); nest pups end under the risen water, stage them; check for a first-flood shader hitch; the flood in sepia reads mostly by the wall line."
+        "P4-012 handoff: M28 uses water:rise on its timer and spawns carryable pups (makePupCarry); nest pups end under the risen water, stage them; check for a first-flood shader hitch; the flood in sepia reads mostly by the wall line.",
+        "P4-026 handoff: the dogcatcher van exists only as a spot anchor and tyre tracks in back_alley past; the van model and arrival are M28 work. The swimming rat is a speck in wide den flood shots; frame M28 shots on the follow camera."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 320
