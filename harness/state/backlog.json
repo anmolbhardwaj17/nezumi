@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T08:26:50.388Z",
+  "updated": "2026-10-23T08:27:28.019Z",
   "phases": [
     {
       "id": "P0",
@@ -4129,7 +4129,8 @@
         "P2-064 polish: rail slide side frames 3 and 4, the rail runs in front of the rat from that angle; non-close launcher sequences show the rat very small.",
         "P4-019 polish: rt_route_d_2 near top-down framing at the pole base; rt_lane_1..3 steep dim canyon views show the human not the rat.",
         "P4-040 polish: at 0.5 m the play camera frames Shiro from the side so the pinned ears read better in the rat view; ambush spot Shiro is a low-contrast white blob behind the crates.",
-        "P4-024 polish: follow camera hugs the drain channel walls for about 0.3 s under the east wall (sento_route_b_5); sento_route_a_5 frames a bare wall with the rat at 4%."
+        "P4-024 polish: follow camera hugs the drain channel walls for about 0.3 s under the east wall (sento_route_b_5); sento_route_a_5 frames a bare wall with the rat at 4%.",
+        "P4-028 polish: m23_beat4_pole frames almost all navy sky with the rat on the pole cap; m23_beat5_eave very dark with the waypoint arrow far left."
       ],
       "created": "2026-10-09T13:11:34.276Z"
     },
@@ -10441,7 +10442,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-007: set MissionDef.throwable (pepper pellet) in M23's def.",
@@ -10450,7 +10451,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 280,
-      "started": "2026-10-23T05:48:11.715Z"
+      "started": "2026-10-23T05:48:11.715Z",
+      "done": "2026-10-23T08:27:27.615Z",
+      "summary": "M23 The Offering Table: night fog shrine, Denki's 2 pepper pellets, stone and torii route, the sweeping priest, empty capsule at the offering table, the white cat on the fox statue, a hunter that predicts your route with ambush spots, torii gaps and pellets, the eaves cable to the rooftops antenna. Shared: MissionScriptHost.shiro, removeActors, spawnCatWalker, read-only autopilot World.shiro; level start on the eaves cable. Verifier PASS on 8d3d76ef: flakecheck M23 10/10 plus 3 runs (clock 250 to 253 s, 0 detections), m23_caught 4/4, m23_pellet 4/4; save 50 cheese, pepper_pellet owned and in the pouch, eye_patch unlocked in the shop; 26 M23 lines; triggers OK; 21 shots OK; 'WHITE CAT' label; M22, M24 and Shiro scenarios ok; quick ok, 3373 tests.",
+      "commit": "8b24af02"
     },
     {
       "id": "P4-029",
@@ -11056,7 +11060,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "P4-028 verifier: src/world/regions/regions.anchors.test.ts ('built links of existing test regions') timed out at 120 s under sweep load and passed alone 15/15; include it (longer timeout or lighter work)."
+      ],
       "created": "2026-10-23T07:36:21.154Z",
       "started": "2026-10-23T07:36:21.210Z"
     },
@@ -11076,6 +11082,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-23T08:26:50.388Z"
+    },
+    {
+      "id": "P4-050",
+      "phase": "P4",
+      "title": "Half-second freeze when the white cat first appears (M23)",
+      "desc": "P4-028 verifier measured a 583 to 633 ms frame at the moment spawnCatWalker runs for the white cat's appearance in M23 (baseline frames 17 ms), most likely shader or material compile plus the model build (src/world/regionRuntime.ts spawnCatWalker). Pre-warm: build the cat and compile its programs at mission or region load (hidden or far away, renderer.compile), and apply the same to any other run-time actor spawn (kitten, crows, Shiro in M30). Measure script: /private/tmp/claude-501/-Users-apple-code-nezumi-game/1b9ee5b0-f54b-4b59-9954-2c731c53612a/scratchpad/hitch/hitch.js (copy it into the repo as a scenario).",
+      "accept": [
+        "A scenario measures the frame time at the white cat's appearance in M23: the longest frame within 1 s of the spawn is under 100 ms in 5 of 5 runs (quoted); mission load time does not grow by more than 300 ms (quoted); same check for other run-time actor spawns found; verify --mission M23 and flakecheck M23 --runs 5 pass; verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "perf",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-23T08:27:27.850Z"
     }
   ]
 }
