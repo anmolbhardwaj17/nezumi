@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T10:30:37.250Z",
+  "updated": "2026-10-23T10:35:43.087Z",
   "phases": [
     {
       "id": "P0",
@@ -10938,7 +10938,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-025 verifier: sento pinned view High gpuCost is near the limit (9.75 builder, 10.59 and 10.63 under other GPU jobs, 9.88 later). Re-measure on a quiet machine and add margin."
+        "P4-025 verifier: sento pinned view High gpuCost is near the limit (9.75 builder, 10.59 and 10.63 under other GPU jobs, 9.88 later). Re-measure on a quiet machine and add margin.",
+        "P4-050 polish: M20 ambush spawn frame is 66.7 to 83.3 ms (under 100 but least margin); split grunt and thief stand-in programs across frames; the M24 cook and M11 customer spawns are 67 ms."
       ],
       "created": "2026-10-22T18:32:33.389Z"
     },
@@ -11099,11 +11100,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "perf",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-23T08:27:27.850Z",
-      "started": "2026-10-23T08:45:18.136Z"
+      "started": "2026-10-23T08:45:18.136Z",
+      "done": "2026-10-23T10:35:43.020Z",
+      "summary": "Run-time actor bodies now build in Web Workers from the run start and a hidden stand-in per look is drawn in the region load warm up (src/world/actorStandIns.ts, cat and rat shape workers); M17, M20, M23, M24 list runtimeActors; rival nav grid built at load. Verifier PASS on 5723a4c1: spawn_hitch_m23 longest frame 16.8 to 33.3 ms in 5/5 (before 417 to 467 ms); M17 16.8 to 33 ms (was 133), M20 66.7 to 83.3 ms (was 583 to 633), M24 kitten 16.8 ms; mission load within 300 ms over 9 alternating runs; M17, M20, M23, M24 missions and flakecheck M23 5/5 ok; rat, cat, rival, Shiro and kitten shots pixel-identical; stand-ins freed on region change (memory exact over 10 cycles); quick ok, 3379 tests.",
+      "commit": "216936dd"
     },
     {
       "id": "P4-051",
