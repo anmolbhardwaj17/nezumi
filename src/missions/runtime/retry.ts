@@ -21,6 +21,8 @@ export const TAIL_LOST = 'tail_lost';
 export const TAIL_SEEN = 'tail_seen';
 /** The reason of a knock out restart (a fall over 6 m or a kill volume, P2-058). */
 export const KNOCKOUT = 'knockout';
+/** P4-027: the flow's toast for a knock out by a fall over 6 m (a gust off a cable bridge); its reason stays `knockout`. */
+export const FELL = 'Fell';
 
 /** Timeline of the flow in ms of wall clock (the fade and the toast are UI; the catch hold lets the stomp or grab read). */
 export const RETRY_TIMING = {
@@ -89,6 +91,6 @@ export interface RetryInfo {
   holdMs: number;
 }
 
-export function retryInfo(reason: string): RetryInfo {
-  return { reason, text: failToast(reason), holdMs: holdFor(reason) };
+export function retryInfo(reason: string, text?: string): RetryInfo {
+  return { reason, text: text ?? failToast(reason), holdMs: holdFor(reason) };
 }

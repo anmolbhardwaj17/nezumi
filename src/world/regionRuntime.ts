@@ -2215,7 +2215,7 @@ export class RegionRuntime {
     const hold = p.knockCause === 'health' ? HEALTH.koHold : LANDING.knockoutHold;
     if (this.knockoutT < hold) return;
     this.knockoutT = 0;
-    if (this.onKnockout?.()) return;
+    if (this.onKnockout?.(p.knockCause)) return;
     const anchor = this.arrivalAnchorName ?? this.manager.arrivalAnchor(built, '') ?? 'start';
     if (!this.respawn(anchor)) this.respawn('start');
   }
@@ -2285,8 +2285,11 @@ export class RegionRuntime {
   /** The current region's kill volumes (the VerbContext reads this array; debug `killVolume` adds to it). */
   private liveKillVolumes: KillVolume[] = [];
   private arrivalAnchorName: string | null = null;
-  /** Set by the game: restarts a running mission from its checkpoint after a knock out; returns false when no mission runs. */
-  onKnockout: (() => boolean) | null = null;
+  /**
+   * Set by the game: restarts a running mission from its checkpoint after a knock out (`cause`: a fall, a kill volume, the
+   * last pip); returns false when no mission runs.
+   */
+  onKnockout: ((cause: 'fall' | 'volume' | 'health' | null) => boolean) | null = null;
   /** Set by the game: where the current objective is (the head glances at it when close). */
   objectiveSource: (() => Vec3Tuple | null) | null = null;
   /** P2B-015: a cutscene plays (between `cutscene:start` and `cutscene:end`): the claw foley is quiet. */

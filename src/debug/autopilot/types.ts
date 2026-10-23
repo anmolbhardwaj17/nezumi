@@ -92,7 +92,7 @@ export interface KittenSnapshot {
 
 /** P4-027: what `World.crows` reads (`region('crows')`, `CrowSystem.info`): only what the bot needs. */
 export interface CrowSnapshot {
-  crows: Array<{ id: string; npc: boolean; mode: string; t: number; lockFill: number; cooldown: number; pos: [number, number, number]; spot: [number, number, number] | null; diveU: number | null }>;
+  crows: Array<{ id: string; npc: boolean; mode: string; t: number; lockFill: number; cooldown: number; pos: [number, number, number]; spot: [number, number, number] | null; diveU: number | null; circle?: { c: [number, number]; home: [number, number]; r: number; theta: number; dir: 1 | -1 } | null }>;
 }
 
 /** P4-027: what `World.gusts` reads (`region('gusts')`): each zone's phase now and the clock times of its next warning. */

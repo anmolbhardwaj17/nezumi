@@ -44,6 +44,8 @@ export const onMachineRoof = onTop(MACHINE.top);
 export const onRoofC = (w: World): boolean => onTop(ROOF_C.y)(w) && (w.pos()?.[0] ?? 0) > ROOF_C.x0;
 export const onCoping = (w: World): boolean => onTop(PARAPET_H.cWest, 0.04)(w) && (w.pos()?.[0] ?? 0) < ROOF_C.x0 + 0.25 && (w.pos()?.[0] ?? 0) > ROOF_C.x0 - 0.03;
 export const onJunctionBox = onTop(JUNCTION_BOX.top);
+/** On the pump box's top (level with the crate stair's top crate on roof A: told apart by x). */
+export const onPumpBox = (w: World): boolean => onTop(PUMP_BOX.top)(w) && (w.pos()?.[0] ?? 0) > PUMP_BOX.x0 - 0.05 && (w.pos()?.[0] ?? 0) < PUMP_BOX.x1 + 0.05;
 
 /** Beat 1: from ladder_top north along roof A's open east side, round the hut, to laundry_roof under the canopy. */
 export const ladderToLaundry = (): Step[] => [goto([3.6, 2.2], { tol: 0.15, timeout: 20 }), goto([3.6, 8.5], { tol: 0.15, timeout: 25 }), goto('laundry_roof', { tol: 0.12, timeout: 10 })];
@@ -80,10 +82,12 @@ export const basketToStairTop = (): Step[] => {
 export const lineToNest = (): Step[] => [
   face({ yaw: PI / 2 }),
   goto([LINE.x1 - 0.2, LINE.z], { tol: 0.1, timeout: 25 }),
-  goto([PIPE.x1 + 0.15, LINE.z], { tol: 0.06, timeout: 25 }),
-  waitUntil('on the pump box', onTop(PUMP_BOX.top), { timeout: 3 }),
-  goto([(PUMP_BOX.x0 + PUMP_BOX.x1) / 2, PUMP_BOX.z0 - 0.4], { tol: 0.08, timeout: 6 }),
+  // A dodge on the pump box (or a slip off the pipe's end) puts the rat on the machine room roof: it goes on from there.
+  goto([PIPE.x1 + 0.15, LINE.z], { tol: 0.06, timeout: 25, until: onMachineRoof }),
+  when((w) => !onMachineRoof(w), [waitUntil('on the pump box', onPumpBox, { timeout: 3 }), goto([(PUMP_BOX.x0 + PUMP_BOX.x1) / 2, PUMP_BOX.z0 - 0.4], { tol: 0.08, timeout: 6, until: onMachineRoof })]),
   waitUntil('down on the machine room roof', onMachineRoof, { timeout: 3 }),
+  // Down west of the box (under the pipe): round its south west corner first.
+  when((w) => (w.pos()?.[0] ?? 99) < PUMP_BOX.x0 && (w.pos()?.[2] ?? 0) > PUMP_BOX.z0 - 0.15, [goto([PUMP_BOX.x0 - 0.2, PUMP_BOX.z0 - 0.3], { tol: 0.1, timeout: 6 })]),
   goto(NEST, { tol: 0.08, timeout: 10 }),
 ];
 
@@ -103,11 +107,13 @@ export const nestToCable = (): Step[] => [goto(CABLE_WEST, { tol: 0.04, timeout:
  * Over the cable bridge east (a balance line over the 3 m street gap) onto roof C's west coping, then down off it onto roof
  * C. `hold` stands the rat still while it holds (a gust: a still rat on a line holds, a walking one is thrown).
  */
-export const cableEast = (hold?: (w: World) => boolean): Step[] => [
+export const cableEast = (hold?: (w: World) => boolean, ready?: (w: World) => boolean): Step[] => [
   goto([CABLE.x0 + 0.25, CABLE.z], { tol: 0.06, timeout: 8, ...(hold ? { holdWhile: hold } : {}) }),
-  goto([CABLE_EAST[0] - 0.04, CABLE.z], { tol: 0.06, timeout: 25, ...(hold ? { holdWhile: hold } : {}) }),
-  waitUntil('on the coping', onCoping, { timeout: 3 }),
-  // Down off the coping east over the junction cabinet and its crate (drops of 0.28, 0.31 and 0.31 m) onto roof C.
+  // Out over the street gap (no crow stoops there), short of the coping: `ready` holds the rat there (a clear sky).
+  ...(ready ? [goto([CABLE.x1 - 0.2, CABLE.z], { tol: 0.06, timeout: 25, ...(hold ? { holdWhile: hold } : {}) }), waitUntil('a clear sky over the coping', ready, { timeout: 40 })] : []),
+  // Onto the coping, then down off it east over the junction cabinet and its crate (drops of 0.28, 0.31 and 0.31 m) onto
+  // roof C. A dodge or a strike on the coping puts the rat down on the cabinet, the crate or the roof: it goes on from there.
+  goto([CABLE_EAST[0] - 0.04, CABLE.z], { tol: 0.06, timeout: 25, until: belowCoping, ...(hold ? { holdWhile: hold } : {}) }),
   goto([JUNCTION_CRATE.x1 + 0.3, CABLE.z], { tol: 0.1, timeout: 8 }),
   waitUntil('down on roof C', onRoofC, { timeout: 3 }),
 ];
@@ -118,13 +124,21 @@ export const toBall = (): Step[] => [goto([BALL_FRONT[0] + 0.15, BALL_FRONT[1]],
 /** Roof C's floor east of the crate by the junction cabinet: the run up for the hops (west). */
 export const BOX_RUNUP: P = [JUNCTION_CRATE.x1 + 0.34, CABLE.z];
 export const onJunctionCrate = onTop(JUNCTION_CRATE.top);
+/** Down off the coping onto the cabinet, the crate or roof C (a dodge or a crow's strike up there). */
+export const belowCoping = (w: World): boolean => onRoofC(w) || onJunctionBox(w) || onJunctionCrate(w);
 const BOX_MID = (JUNCTION_BOX.x0 + JUNCTION_BOX.x1) / 2;
+/** `ready` (a clear sky: no crow can strike through the jump) held before a jump, when given. */
+const holdFor = (ready: ((w: World) => boolean) | undefined, what: string): Step[] => (ready ? [waitUntil(`a clear sky for ${what}`, ready, { timeout: 40 })] : []);
 
-/** From roof C's floor east of the crate: a hop onto it (0.31 m), from the run up (a hop that slides off starts again). */
-export const crateHop = (): Step[] => [
+/**
+ * From roof C's floor east of the crate: a hop onto it (0.31 m), from the run up (a hop that slides off starts again).
+ * `ready` is held just short of the run up (a dodge there rolls the rat off it; the run up is walked again after).
+ */
+export const crateHop = (ready?: (w: World) => boolean): Step[] => [
   retry(
     [
       goto([BOX_RUNUP[0] + 0.2, BOX_RUNUP[1]], { tol: 0.08, timeout: 8 }),
+      ...holdFor(ready, 'the hop onto the crate'),
       goto(BOX_RUNUP, { tol: 0.03, timeout: 6, mode: 'sneak' }),
       jump({ takeoff: [JUNCTION_CRATE.x1 + 0.2, CABLE.z], toward: [(JUNCTION_CRATE.x0 + JUNCTION_CRATE.x1) / 2, CABLE.z], hold: 0.3 }),
       waitUntil('up on the crate', onJunctionCrate, { timeout: 2 }),
@@ -138,23 +152,35 @@ export const crateHop = (): Step[] => [
  * From the crate onto the junction cabinet (0.62 m): from where the hop landed (the cabinet's face a step ahead), a jump at
  * it with the stick on its top every tick (onto it, or the forepaws on its edge and a pull up), to its back by the parapet.
  */
-export const cabinetHop = (): Step[] => [jump({ toward: [BOX_MID, CABLE.z], hold: 0.3, steerAir: true }), waitUntil('up on the junction cabinet', onJunctionBox, { timeout: 2 })];
+export const cabinetHop = (ready?: (w: World) => boolean): Step[] => [...holdFor(ready, 'the jump onto the cabinet'), jump({ toward: [BOX_MID, CABLE.z], hold: 0.3, steerAir: true }), waitUntil('up on the junction cabinet', onJunctionBox, { timeout: 2 })];
 
 /**
  * Back up from roof C west along the cable's line: a hop onto the crate (0.31 m), one onto the junction cabinet (0.62 m).
  * One retry over both: a hop that slides off the crate's side starts again from the run up.
  */
-export const roofCToCabinet = (): Step[] => [
-  retry([when((w) => !onJunctionCrate(w), crateHop()), ...cabinetHop()], onJunctionBox, { tries: 4 }),
+export const roofCToCabinet = (ready?: (w: World) => boolean): Step[] => [
+  retry([when((w) => !onJunctionCrate(w), crateHop(ready)), when((w) => !onJunctionBox(w), cabinetHop(ready))], onJunctionBox, { tries: 4 }),
   // To the cabinet's back against the parapet (a jump from there catches the coping's edge: a pull up onto it).
   goto([JUNCTION_BOX.x0 + 0.1, CABLE.z], { tol: 0.03, timeout: 4, mode: 'sneak' }),
 ];
 
-/** From the cabinet's back a standing jump at the parapet onto the coping (0.28 m more: the forepaws catch its edge, a pull up). */
-export const cabinetToCoping = (): Step[] => [
+/**
+ * From the cabinet's back a standing jump at the parapet onto the coping (0.28 m more: the forepaws catch its edge, a pull
+ * up). `ready` is held first; the jump starts 0.1 m off the wall (a dodge into the parapet leaves the rat against it).
+ */
+export const cabinetToCoping = (ready?: (w: World) => boolean): Step[] => [
   // A jump at the parapet, the stick on the coping every tick: the forepaws catch its edge, the hang and the pull up (a stale
   // stick in a hang shimmies the rat along the ledge instead).
-  retry([jump({ toward: [ROOF_C.x0 + 0.1, CABLE.z], hold: 0.3, steerAir: true }), waitUntil('up on the coping', onCoping, { timeout: 2 })], onCoping, { tries: 3 }),
+  retry(
+    [
+      ...holdFor(ready, 'the jump onto the coping'),
+      goto([JUNCTION_BOX.x0 + 0.1, CABLE.z], { tol: 0.03, timeout: 4, mode: 'sneak' }),
+      jump({ toward: [ROOF_C.x0 + 0.1, CABLE.z], hold: 0.3, steerAir: true }),
+      waitUntil('up on the coping', onCoping, { timeout: 2 }),
+    ],
+    onCoping,
+    { tries: 3 },
+  ),
 ];
 
 /** The way back up from roof C onto the coping, facing the cable. */

@@ -436,7 +436,7 @@ async function boot(): Promise<void> {
     if (e.type === 'start' || e.type === 'complete') regions.resetShiroMemory();
   });
   // A knock out (P2-058) restarts a running mission from its checkpoint; in free roam the region puts the rat back itself.
-  regions.onKnockout = () => missions.knockout();
+  regions.onKnockout = (cause) => missions.knockout(cause);
   // The rat's head glances at the objective when it is close (P2-057).
   regions.objectiveSource = () => missions.objectiveTarget();
 

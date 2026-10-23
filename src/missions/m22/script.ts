@@ -408,7 +408,8 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
   const mark = (): void => {
     const k = SHINY_IDS.find((s) => SHINIES[s].objective === cur);
     if (!k || host.carrying?.() === SHINIES[k].prop) return host.setMarker(null);
-    const at = lying.get(k);
+    // Where it lies now (a roll or a strike may have kicked it off the spot it was laid or dropped on).
+    const at = lying.has(k) ? (kit?.where(k) ?? lying.get(k)) : undefined;
     host.setMarker(at ? [at[0], at[1] + 0.05, at[2]] : null);
   };
 

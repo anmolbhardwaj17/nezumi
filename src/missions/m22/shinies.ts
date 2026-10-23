@@ -15,6 +15,11 @@ export interface ShinyKit {
   spec(k: ShinyId, pos: Vec3Tuple, yaw?: number): PropSpec;
   /** A still copy (no twinkle) for Karasu's nest. */
   still(k: ShinyId): THREE.Group;
+  /**
+   * Where shiny `k`'s lying prop is now (the floor point under it, as `spec` takes it), or null before its first `spec`. A
+   * roll or a strike can kick a lying thing away: the marker follows it.
+   */
+  where(k: ShinyId): Vec3Tuple | null;
   /** The twinkle of shiny `k` on (lying on a roof) or off (carried, given). */
   setLying(k: ShinyId, on: boolean): void;
   dispose(): void;
@@ -82,6 +87,7 @@ export function createShinyKit(): ShinyKit {
     return t;
   })();
   const twinkles = new Map<ShinyId, THREE.Sprite>();
+  const props = new Map<ShinyId, THREE.Group>();
 
   const body = (k: ShinyId): THREE.Group => {
     const g = new THREE.Group();
@@ -118,7 +124,9 @@ export function createShinyKit(): ShinyKit {
       const sm = new THREE.SpriteMaterial({ ...(starTex ? { map: starTex } : {}), color: 0xfff0c0, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
       mats.push(sm);
       const sp = new THREE.Sprite(sm);
-      sp.scale.setScalar(0.11);
+      // The cap's and the ball's glints are bigger than the ring's (the ring lies on white laundry under the canopy; the cap on
+      // a grey lid and the ball in a grey gutter read small from the follow camera).
+      sp.scale.setScalar(k === 'ring' ? 0.11 : 0.16);
       sp.position.y = half[1] + 0.012;
       sp.name = `m22_${k}_twinkle`;
       // A twinkle, not a beacon: 0.35 to 0.75, each thing on its own beat (render only; no game logic reads it).
@@ -130,6 +138,7 @@ export function createShinyKit(): ShinyKit {
       };
       g.add(sp);
       twinkles.set(k, sp);
+      props.set(k, g);
       return {
         id: SHINIES[k].prop,
         shape: 'cylinder',
@@ -149,6 +158,10 @@ export function createShinyKit(): ShinyKit {
       g.name = `m22_${k}_given`;
       return g;
     },
+    where(k) {
+      const g = props.get(k);
+      return g ? [g.position.x, g.position.y - SHINY_BODY[k].half[1], g.position.z] : null;
+    },
     setLying(k, on) {
       const sp = twinkles.get(k);
       if (sp) sp.visible = on;
@@ -158,6 +171,7 @@ export function createShinyKit(): ShinyKit {
       for (const m of mats.splice(0)) m.dispose();
       starTex?.dispose();
       twinkles.clear();
+      props.clear();
     },
   };
 }

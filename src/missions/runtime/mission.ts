@@ -25,7 +25,7 @@ import type { MissionApi, MissionDef, MissionScript, MissionCookOptions } from '
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
-import { countsAsCaught, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
+import { countsAsCaught, FELL, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
 import { buildResults, type MissionResults } from './results';
 import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
 
@@ -409,16 +409,17 @@ export class MissionRuntime {
   /**
    * The rat was knocked out (P2-058: a fall over 6 m or a kill volume): back to the last checkpoint through the normal
    * restart path, no results screen. Emits `knockout` first (the HUD shows a short message). Returns false when no
-   * mission is running (the region runtime then puts the rat back itself).
+   * mission is running (the region runtime then puts the rat back itself). A fall over 6 m (`cause` 'fall', a gust off a
+   * cable bridge) names itself in the flow's toast: "Fell" (P4-027); the reason stays `knockout`.
    */
-  knockout(): boolean {
+  knockout(cause?: 'fall' | 'volume' | 'health' | null): boolean {
     const run = this.run;
     if (!run) return false;
     // Already on the way back (a second knock out timer while the flow fades): the flow puts the rat back.
     if (this.status === 'retrying' || this.status === 'starting') return true;
     if (this.status !== 'running') return false;
     this.emit('knockout', {});
-    this.retryRun(run, KNOCKOUT);
+    this.retryRun(run, KNOCKOUT, cause === 'fall' ? FELL : undefined);
     return true;
   }
 
@@ -427,13 +428,13 @@ export class MissionRuntime {
    * run stops stepping (status `retrying`), the host's flow holds the catch, fades to black and calls the checkpoint restart
    * (progress kept); a catch counts in Times caught and as a detection for the grade.
    */
-  private retryRun(run: Run, reason: string): void {
+  private retryRun(run: Run, reason: string, text?: string): void {
     if (this.run !== run || this.status !== 'running') return;
     this.status = 'retrying';
     run.failReason = reason;
     if (countsAsCaught(reason)) run.caught++;
     run.retries++;
-    const info = retryInfo(reason);
+    const info = retryInfo(reason, text);
     run.lastFail = { reason, text: info.text };
     this.deps.dialogue.stop();
     this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: run.tracker.latest()?.def.id ?? null });

@@ -62,7 +62,11 @@ export class Pilot {
   private guard: Extract<Step, { kind: 'crowGuard' }> | null = null;
   private dodgeAt: number | null = null;
   private dodgeSteered = false;
+  /** The dive the held dodge answers (its `dodged` key): forgotten again when the press did not start a roll. */
+  private dodgeKey: string | null = null;
   private readonly dodged = new Set<string>();
+  /** P4-027: the last crow strike already written to the step log (event time `t`). */
+  private hitSeen = -1;
   readonly world: World;
 
   constructor(
@@ -130,6 +134,10 @@ export class Pilot {
     } catch (e) {
       if (e instanceof PilotStop) stopped = true;
       else if (!(e instanceof PilotDone)) reason = e instanceof PilotFail ? `${this.stepName}: ${e.message}` : `${this.stepName}: ${String((e as Error)?.message ?? e)}`;
+      if (reason && this.guard) {
+        this.logHits();
+        reason += this.skyContext();
+      }
     } finally {
       this.release();
       d.timeScale(1);
@@ -745,9 +753,9 @@ export class Pilot {
     if (this.lookSign === 0) {
       const y0 = this.yaw();
       this.d.input('look', [1, 0]);
-      await this.deps.sleep(150);
+      await this.nap(150);
       this.d.input('look', [0, 0]);
-      await this.deps.sleep(100);
+      await this.nap(100);
       this.lookSign = Math.sign(wrapAngle(this.yaw() - y0)) || 1;
     }
     const limit = this.simNow() + timeout;
@@ -763,7 +771,7 @@ export class Pilot {
     } finally {
       this.d.input('look', [0, 0]);
     }
-    await this.deps.sleep(150);
+    await this.nap(150);
   }
 
   private async retry(s: Extract<Step, { kind: 'retry' }>): Promise<void> {
@@ -778,7 +786,7 @@ export class Pilot {
         this.stepLog.push(`${this.simNow().toFixed(0)} try ${n} failed: ${e.message}`);
         if (n === tries && !s.soft) throw e;
         this.release();
-        await this.deps.sleep(200);
+        await this.nap(200);
         continue;
       }
       if (s.until(this.world)) return;
@@ -889,7 +897,7 @@ export class Pilot {
     this.d.input('move', [0, 0]);
     this.d.input('sneak', false);
     this.d.input('sprint', false);
-    await this.deps.sleep(60);
+    await this.nap(60);
   }
 
   private async hold(action: string, seconds: number | undefined, until: ((w: World) => boolean) | undefined, timeout: number): Promise<void> {
@@ -1078,24 +1086,79 @@ export class Pilot {
         // A wait leaves the stick where the press turned it: centred again (a goto sets it on its next tick anyway).
         if (this.dodgeSteered) this.d.input('move', [0, 0]);
         this.dodgeSteered = false;
+        // The press did not start a roll (the step it was read on had the rat off the floor, or a roll was ending): the
+        // dive is answered again on the next tick.
+        const c = this.d.state().player?.combat;
+        if (c && c.act !== 'dodge' && this.dodgeKey) {
+          this.dodged.delete(this.dodgeKey);
+          this.stepLog.push(`${now.toFixed(0)} the dodge did not take (${c.act})`);
+        }
+        this.dodgeKey = null;
       }
       return;
     }
     if (!g) return;
+    this.logHits();
     const p = this.d.state().player;
     if (!p || p.mode !== 'ground' || p.grounded === false) return;
+    // Rolling now: a dive under way during a roll misses anyway (the crow reads the roll), and no new roll starts mid roll.
+    if (p.combat?.act === 'dodge') return;
     const snap = (this.d.region('crows') as CrowSnapshot | null) ?? null;
     const dive = snap?.crows.find((c) => !c.npc && c.mode === 'dive' && (c.diveU ?? 0) >= (g.at ?? 0.45) && c.spot !== null && Math.hypot(c.spot[0] - p.pos[0], c.spot[2] - p.pos[2]) < CROW_AT_RAT);
     if (!dive) return;
     const key = `${dive.id}@${(now - dive.t).toFixed(1)}`;
-    if (this.dodged.has(key) || (g.when && !g.when(this.world))) return;
+    if (this.dodged.has(key)) return;
+    if (g.when && !g.when(this.world)) {
+      // Not here (a narrow top): said once per dive in the step log, the dive then hits or misses on its own.
+      if (!this.dodged.has(`${key}!`)) this.stepLog.push(`${now.toFixed(0)} no dodge ${dive.id} here at ${p.pos.map((n) => n.toFixed(2)).join(',')}`);
+      this.dodged.add(`${key}!`);
+      return;
+    }
     this.dodged.add(key);
+    this.dodgeKey = key;
     const to = g.toward?.(this.world) ?? null;
     if (to) this.steer(to);
     this.dodgeSteered = to !== null;
     this.d.input('dodge', true);
     this.dodgeAt = now;
     this.stepLog.push(`${now.toFixed(0)} dodge ${dive.id} (dive ${(dive.diveU ?? 0).toFixed(2)}) at ${p.pos.map((n) => n.toFixed(2)).join(',')}`);
+  }
+
+  /** P4-027: each crow strike on the rat goes in the step log once (a debug aid: where a hit put the rat). */
+  private logHits(): void {
+    for (const e of this.d.events()) {
+      if (e.t <= this.hitSeen || e.type !== 'mission:event') continue;
+      if ((e.data as { type?: string } | undefined)?.type !== 'crow_hit') continue;
+      this.hitSeen = e.t;
+      const p = this.d.state().player;
+      this.stepLog.push(`${this.simNow().toFixed(0)} crow hit at ${p ? p.pos.map((n) => n.toFixed(2)).join(',') : '?'} (mode ${p?.mode ?? '?'})`);
+    }
+  }
+
+  /** P4-027: the crows and gusts as a failure reads them (empty where a region has none). */
+  private skyContext(): string {
+    const p = this.d.state().player?.pos;
+    const cs = (this.d.region('crows') as CrowSnapshot | null)?.crows ?? [];
+    const crows = cs.filter((c) => !c.npc).map((c) => `${c.id} ${c.mode}${c.diveU !== null ? ` ${c.diveU.toFixed(2)}` : ''} cd ${c.cooldown.toFixed(1)}${p ? ` ${Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]).toFixed(1)} m` : ''}`);
+    const gs = (this.d.region('gusts') as GustSnapshot | null) ?? null;
+    const gusts = (gs?.zones ?? []).map((z) => `${z.id} ${z.phase} next ${(z.nextWarning - (gs?.clock ?? 0)).toFixed(1)} s`);
+    const all = [...crows, ...gusts];
+    return all.length ? ` [${all.join('; ')}]` : '';
+  }
+
+  /**
+   * A pause between control ticks of `ms` (wall): with the crow guard on, it keeps watching in `TICK_MS` slices (a dive runs
+   * 1 s of sim, 0.25 s of wall at time scale 4: a plain 150 ms sleep can miss its whole dodge window).
+   */
+  private async nap(ms: number): Promise<void> {
+    if (!this.guard && this.dodgeAt === null) return this.deps.sleep(ms);
+    const end = this.deps.wall() + ms;
+    for (;;) {
+      this.crowWatch();
+      const left = end - this.deps.wall();
+      if (left <= 0) return;
+      await this.deps.sleep(Math.min(TICK_MS, left));
+    }
   }
 
   /** Checks the run is still worth continuing. */

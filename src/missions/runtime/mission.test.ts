@@ -488,6 +488,11 @@ describe('MissionRuntime (TEST mission)', () => {
     await reload!();
     expect(mr.facts().timesCaught).toBe(1); // a knock out is not a catch
     expect(mr.facts().retries).toBe(2);
+    // P4-027: a fall over 6 m names itself; the reason stays a knock out.
+    expect(mr.knockout('fall')).toBe(true);
+    expect(seen.at(-1)).toEqual({ reason: 'knockout', text: 'Fell', holdMs: 0 });
+    await reload!();
+    expect(mr.facts().timesCaught).toBe(1);
   });
 
   it('P2-133: a checkpoint restart or start faces its `face` anchor; the mission start and a checkpoint without one do not', async () => {

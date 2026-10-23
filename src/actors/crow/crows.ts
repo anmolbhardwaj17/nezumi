@@ -52,6 +52,11 @@ export interface CrowInfo {
   spot: Vec3Tuple | null;
   aimFixed: boolean;
   diveU: number | null;
+  /**
+   * P4-027: the circle now (centre x z, the home centre it drifts back to, radius, angle, +1 counter clockwise), or null
+   * for a perched NPC. The autopilot predicts from it when a crow could next strike (`autopilot/crowSafe.ts`).
+   */
+  circle: { c: [number, number]; home: [number, number]; r: number; theta: number; dir: 1 | -1 } | null;
   held: boolean;
   shadow: ReturnType<CrowShadow['info']> | null;
   last: CrowEvent | null;
@@ -293,6 +298,7 @@ export class Crow {
       spot: b?.spot ? v3(b.spot) : null,
       aimFixed: b?.aimFixed ?? false,
       diveU: b?.diveU === null || b?.diveU === undefined ? null : r3(b.diveU),
+      circle: b ? { c: [r3(b.cx), r3(b.cz)], home: [b.home.center[0], b.home.center[2]], r: b.home.radius, theta: r3(b.theta), dir: b.home.dir } : null,
       held: this.held,
       shadow: this.shadow ? this.shadow.info() : null,
       last: b?.last ?? null,

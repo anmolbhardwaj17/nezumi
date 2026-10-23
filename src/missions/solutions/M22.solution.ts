@@ -1,8 +1,9 @@
+import { soonestStrike } from '../../debug/autopilot/crowSafe';
 import { crowGuard, face, goto, interact, optionally, retry, shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
 import type { Solution, Step, World } from '../../debug/autopilot/types';
-import { CABLE, MACHINE, ROOF_A, ROOF_C, TANK } from '../../world/regions/rooftops/layout';
+import { CABLE, MACHINE, PUMP_BOX, ROOF_A, ROOF_C, TANK } from '../../world/regions/rooftops/layout';
 import { M22, NEST_DROP, SHINIES, type ShinyId } from '../m22/data';
-import { BALL_FRONT, BASKET_FRONT, basketToNest, BOX_RUNUP, cabinetHop, cabinetToCoping, cableEast, cableWest, CAP_FRONT, capToNest, crateHop, ladderToLaundry, laundryToBasket, NEST, nestToCap, onCoping, onJunctionBox, onJunctionCrate, onRoofC, roofCToCabinet, toBall } from './m22Routes';
+import { BALL_FRONT, BASKET_FRONT, basketToNest, belowCoping, onPumpBox, BOX_RUNUP, cabinetHop, cabinetToCoping, cableEast, cableWest, CAP_FRONT, capToNest, crateHop, ladderToLaundry, laundryToBasket, NEST, nestToCap, onCoping, onJunctionBox, onJunctionCrate, onRoofC, roofCToCabinet, toBall } from './m22Routes';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -12,6 +13,11 @@ const endTalk = (w: World): boolean => objective(M22.end)(w) || w.mission().stat
 const ballAt = ((): P => [BALL_FRONT[0] - 0.13, BALL_FRONT[1]])();
 const capAt = ((): P => [CAP_FRONT[0], CAP_FRONT[1] - 0.15])();
 const ringAt = ((): P => [BASKET_FRONT[0], BASKET_FRONT[1] + 0.15])();
+/** The marker (on the cap where it lies) is still on the cap's spot on the tank lid: nothing has kicked it away. */
+const capHome = (w: World): boolean => {
+  const m = markerXZ(w);
+  return m !== null && Math.hypot(m[0] - capAt[0], m[1] - capAt[1]) < 0.05;
+};
 
 /** A crow's dive aimed at the rat has started (its shadow grows on the spot), as a player sees it on the roof. */
 const diving = (min = 0) => (w: World): boolean => {
@@ -22,42 +28,44 @@ const diving = (min = 0) => (w: World): boolean => {
 const diveOver = (w: World): boolean => w.events().some((e) => e.type === 'mission:event' && ['crow_dodged', 'crow_hit'].includes(String((e.data as { type?: string } | undefined)?.type)));
 
 /**
- * No crow is about to strike for `sec` s: a crow locking or diving now never is; a crow farther than 9.5 m across (it sees 8
- * m) is taken as calm; one in reach strikes no sooner than its cooldown plus the lock and the dive (2.2 s). A player reads the
- * same from the HUD eyes and the shadows: wait for a dive to miss, then go.
+ * No crow can strike the rat for `sec` s (`crowSafe.soonestStrike`: a crow locking or diving now, one cooling down after a
+ * strike, one whose circle brings it within sight, each then needs its lock and its dive). `margin` m more sight covers the
+ * rat's own move in that time. A player reads the same from the HUD eyes and the circling shadows: wait for a dive to miss,
+ * or for the crow to swing away, then go.
  */
-const calm = (sec: number) => (w: World): boolean => {
-  const p = w.pos();
-  const cs = w.crows()?.crows;
-  if (!p || !cs) return true;
-  return cs.every((c) => {
-    if (c.npc) return true;
-    if (c.mode === 'lock' || c.mode === 'dive') return false;
-    if (c.cooldown <= 0 && Math.hypot(c.pos[0] - p[0], c.pos[2] - p[2]) > 9.5) return true;
-    return c.cooldown + 2.2 >= sec;
-  });
-};
+const clear = (sec: number, margin = 0.5) => (w: World): boolean => soonestStrike(w.crows(), w.pos(), { margin, horizon: sec + 0.5 }) >= sec;
 
 /**
- * A roll is safe here: anywhere but roof C's west coping (0.24 m wide over the street gap) and the crate and the junction
- * cabinet the rat climbs it by (a roll off them breaks the climb). On the machine room roof, the tank lid and near roof A's
- * ladder gap it rolls inward (`rollToward`).
+ * A roll is safe here: anywhere but on a narrow top over a long drop. On the crate, the junction cabinet and the coping the
+ * dodge rolls toward a face or down onto roof C (`rollToward`), never toward the street.
  */
-const rollSafe = (w: World): boolean => !onCoping(w) && !onJunctionBox(w) && !onJunctionCrate(w);
+const rollSafe = (w: World): boolean => {
+  const p = w.pos();
+  // The coping west of the cabinet's line has the street on one side and only the parapet's foot on the other.
+  return !(onCoping(w) && p !== null && Math.abs(p[2] - CABLE.z) > 0.2);
+};
 /**
- * Where a dodge rolls: on the machine room roof and the tank lid (their edges drop) toward their middle; on roofs A and C
- * toward the middle when within 1.2 m of an edge (the ladder's gap in roof A's south parapet is a 7.6 m drop); else as the
- * stick is.
+ * Where a dodge rolls: on the machine room roof toward its middle, on the tank lid along x to its wider side, off the
+ * pump box south (the way on); on roofs A and C
+ * toward the middle when within 1.2 m of an edge (the ladder's gap in roof A's south parapet is a 7.6 m drop); on the crate
+ * and the junction cabinet west into the face above (the roll stops against it: the climb goes on from there); on the
+ * coping east, down onto the cabinet (the street is west); else as the stick is.
  */
 const rollToward = (w: World): P | null => {
   const p = w.pos();
   if (!p) return null;
+  if (onJunctionCrate(w) || onJunctionBox(w)) return [p[0] - 1, p[2]];
+  if (onCoping(w)) return [p[0] + 1, CABLE.z];
   const toMid = (mid: P, always: boolean, box?: { x0: number; x1: number; z0: number; z1: number }): P | null => {
     if (!always && box && p[0] > box.x0 + 1.2 && p[0] < box.x1 - 1.2 && p[2] > box.z0 + 1.2 && p[2] < box.z1 - 1.2) return null;
     // Already in the middle: roll west (the machine room's east edge is the street gap).
     return Math.hypot(mid[0] - p[0], mid[1] - p[2]) < 0.3 ? [p[0] - 1, p[2]] : mid;
   };
-  if (Math.abs(p[1] - MACHINE.top) < 0.05) return toMid(p[2] < TANK.z1 ? [(TANK.x0 + TANK.x1) / 2, (TANK.z0 + TANK.z1) / 2] : [13.5, 10.0], true);
+  // The tank lid: along x toward its wider side (the bottle cap lies at the lid's middle: a roll at it kicks it away).
+  if (Math.abs(p[1] - MACHINE.top) < 0.05 && p[2] < TANK.z1) return [p[0] + (TANK.x1 - p[0] > p[0] - TANK.x0 ? 1 : -1), p[2]];
+  if (Math.abs(p[1] - MACHINE.top) < 0.05) return toMid([13.5, 10.0], true);
+  // The pump box at the lagged pipe's end: south off it onto the machine room roof (the way on to the nest).
+  if (onPumpBox(w)) return [p[0], PUMP_BOX.z0 - 0.6];
   if (Math.abs(p[1] - ROOF_A.y) < 0.05 && p[0] < ROOF_A.x1) return toMid([4.5, 5.0], false, ROOF_A);
   if (Math.abs(p[1] - ROOF_C.y) < 0.05 && p[0] > ROOF_C.x0) return toMid([21.0, 7.0], false, ROOF_C);
   return null;
@@ -95,6 +103,9 @@ const refetchBall = (): Step[] => [
   when((w) => markerY(w) > 0.5 && !onJunctionBox(w), cabinetHop()),
   ...refetch('ball'),
 ];
+
+/** On the cable bridge west of roof C's coping (over the street gap: no crow stoops there). */
+const onWire = (w: World): boolean => w.state().player?.mode === 'balance' && (w.pos()?.[0] ?? 99) < CABLE.x1 - 0.1;
 
 /** Where the rat waits for the gust and the crows before the cable bridge: a metre back from the roof's east edge. */
 const CABLE_WAIT: P = [CABLE.x0 - 0.9, CABLE.z];
@@ -160,7 +171,9 @@ export const M22_SOLUTION: Solution = {
     face({ yaw: Math.PI }),
     ...safeShot('m22_beat3_cap'),
     ...nestToCap().slice(1),
-    retry([goto(CAP_FRONT, { tol: 0.04, timeout: 6 }), face({ yaw: Math.PI }), interact({ at: capAt, timeout: 6 }), waitUntil('the cap in the mouth', carrying('cap'), { timeout: 2 })], carrying('cap'), { tries: 4 }),
+    retry([when(capHome, [goto(CAP_FRONT, { tol: 0.04, timeout: 6 }), face({ yaw: Math.PI }), interact({ at: capAt, timeout: 6 }), waitUntil('the cap in the mouth', carrying('cap'), { timeout: 2 })])], carrying('cap'), { tries: 2, soft: true }),
+    // A roll or a strike kicked the cap off its spot: picked up where the marker shows it.
+    retry(refetch('cap'), carrying('cap'), { tries: 3 }),
     ...capToNest(),
     retry([when((w) => !carrying('cap')(w) && !done(M22.cap)(w), refetch('cap')), goto(NEST, { tol: 0.08, timeout: 8 }), interact({ focus: NEST_DROP, at: NEST, timeout: 6 }), waitUntil('the cap given', done(M22.cap), { timeout: 3 })], done(M22.cap), { tries: 4 }),
     wait(2.5),
@@ -170,33 +183,33 @@ export const M22_SOLUTION: Solution = {
     // the wire starts once no crow can strike on the way (out on the wire no crow stoops).
     goto(CABLE_WAIT, { tol: 0.06, timeout: 10 }),
     face({ yaw: Math.PI / 2 }),
-    waitUntil('a gust to blow past and the crows off the rat', (w) => gustJustOver(w) && calm(2.6)(w), { timeout: 60 }),
+    waitUntil('a gust to blow past and the crows off the rat', (w) => gustJustOver(w) && clear(2.6)(w), { timeout: 60 }),
     ...cableEast(gustOn).slice(0, 1),
     ...safeShot('m22_beat2_cable'),
-    // Out on the wire no crow stoops (the street gap); its last steps onto the coping wait for crow_c to be off the rat.
-    goto([CABLE.x1 - 0.2, CABLE.z], { tol: 0.06, timeout: 25, holdWhile: gustOn }),
-    waitUntil('the crows to be off the coping', calm(1.8), { timeout: 40 }),
-    ...cableEast(gustOn).slice(1),
+    // Out on the wire no crow stoops (the street gap); short of the coping it waits for a clear sky (crow_b's circle over
+    // roof B swings within sight of the coping once a lap), then over the coping and down onto roof C.
+    ...cableEast(gustOn, clear(3.0, 0.8)).slice(1),
     waitUntil('the ball objective', (w) => objective(M22.ball)(w) || done(M22.ball)(w), { timeout: 6 }),
     ...toBall(),
     ...safeShot('m22_beat3_ball'),
     retry([goto(BALL_FRONT, { tol: 0.03, timeout: 6 }), face({ yaw: -Math.PI / 2 }), interact({ at: ballAt, timeout: 6 }), waitUntil('the ball in the mouth', carrying('ball'), { timeout: 2 })], carrying('ball'), { tries: 4 }),
-    // Back up the crate, the junction cabinet and onto the coping in one go (no roll on those narrow tops; a strike on the
-    // coping would knock the rat into the street), started on the floor once no crow can strike before the rat is on the wire.
+    // Back up the crate, the junction cabinet and onto the coping, and out onto the wire. Each jump waits for a clear sky
+    // (a crow cannot strike before the rat stands on the next top: no dodge in a jump, a hang or a pull up); on the tops a
+    // dive is dodged into the face above, or on the coping down onto the cabinet (the climb then goes on from there).
     retry(
       [
         // A strike on the way up drops the ball: picked up again first.
         when((w) => !carrying('ball')(w), refetchBall()),
-        when((w) => !onJunctionBox(w) && !onCoping(w), [waitUntil('the crows to be off the rat', (w) => calm(5.0)(w) && (onRoofC(w) || onJunctionCrate(w)), { timeout: 60 }), ...roofCToCabinet()]),
-        when(onJunctionBox, cabinetToCoping()),
+        when((w) => !onJunctionBox(w) && !onCoping(w) && !onWire(w), [waitUntil('on roof C or the crate', (w) => onRoofC(w) || onJunctionCrate(w), { timeout: 6 }), ...roofCToCabinet(clear(3.0, 0.8))]),
+        when(onJunctionBox, cabinetToCoping(clear(3.4, 0.6))),
+        when(onCoping, [goto([CABLE.x1 - 0.25, CABLE.z], { tol: 0.06, timeout: 8, holdWhile: gustOn, until: belowCoping })]),
       ],
-      (w) => onCoping(w) && carrying('ball')(w),
+      (w) => onWire(w) && carrying('ball')(w),
       { tries: 8 },
     ),
     // West over the wire; off its end onto the machine room roof (by the street gap) only while no crow can strike there.
-    goto([CABLE.x1 - 0.25, CABLE.z], { tol: 0.06, timeout: 8, holdWhile: gustOn }),
     goto([CABLE.x0 + 0.45, CABLE.z], { tol: 0.06, timeout: 25, holdWhile: gustOn }),
-    waitUntil('the crows to be off the roof edge', calm(2.6), { timeout: 60 }),
+    waitUntil('the crows to be off the roof edge', clear(2.6), { timeout: 60 }),
     ...cableWest(gustOn).slice(1),
     retry([when((w) => !carrying('ball')(w) && !done(M22.ball)(w), refetch('ball')), goto(NEST, { tol: 0.08, timeout: 8 }), interact({ focus: NEST_DROP, at: NEST, timeout: 6 }), waitUntil('the ball given', done(M22.ball), { timeout: 3 })], done(M22.ball), { tries: 4 }),
 
