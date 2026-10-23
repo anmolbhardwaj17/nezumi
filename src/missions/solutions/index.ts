@@ -13,6 +13,7 @@ import { M17_SOLUTION } from './M17.solution';
 import { M18_SOLUTION } from './M18.solution';
 import { M20_SOLUTION } from './M20.solution';
 import { M22_SOLUTION } from './M22.solution';
+import { M23_SOLUTION } from './M23.solution';
 import { M24_SOLUTION } from './M24.solution';
 import { TEST_SOLUTION } from './TEST.solution';
 
@@ -33,5 +34,6 @@ export const SOLUTIONS: Record<string, Solution> = {
   M18: M18_SOLUTION,
   M20: M20_SOLUTION,
   M22: M22_SOLUTION,
+  M23: M23_SOLUTION,
   M24: M24_SOLUTION,
 };

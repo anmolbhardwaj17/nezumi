@@ -6525,10 +6525,14 @@
     {
       "id": "vo_M23_100",
       "speaker": "haru",
-      "text": "The priest's lantern. Freeze behind the stone fox.",
+      "text": "The priest. Freeze behind the stone fox.",
       "direction": "tense",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.257Z"
+      "updated": "2026-10-23T06:38:09.985Z",
+      "redo": {
+        "at": "2026-10-23T06:38:09.986Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M23_110",
@@ -6649,10 +6653,14 @@
     {
       "id": "vo_M23_250",
       "speaker": "ginko",
-      "text": "Up the eaves. Kick off the wall and keep climbing.",
-      "direction": "urgent, wall kick hint",
+      "text": "Up to the eaves. A pole, a rope. Keep climbing.",
+      "direction": "urgent, climb hint",
       "mission": "M23",
-      "updated": "2026-10-08T19:09:09.827Z"
+      "updated": "2026-10-23T06:38:10.035Z",
+      "redo": {
+        "at": "2026-10-23T06:38:10.036Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M23_260",

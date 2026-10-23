@@ -18,7 +18,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -80,6 +80,26 @@ export interface World {
    * reads the same from the kitten on screen and its bell. Optional: the headless route driver has none.
    */
   kitten?(): KittenSnapshot | null;
+  /**
+   * P4-028: read only snapshot of the hunting white cat (Shiro: state, place, the ambush spot he waits at, the pounce), or
+   * null with none. A player reads the same from the cat on screen, his crouch, the tail flick and the HUD eye. Optional: the
+   * headless route driver has none.
+   */
+  shiro?(): ShiroSnapshot | null;
+}
+
+/** P4-028: what `World.shiro` reads (`region('shiro')`, `ShiroHunter.info`): only what the bot needs. */
+export interface ShiroSnapshot {
+  state: string;
+  pos: [number, number, number];
+  mode: string;
+  spot: string | null;
+  atSpot: boolean;
+  seen: boolean;
+  ratDist: number | null;
+  blind: number;
+  aim: [number, number, number] | null;
+  leap: { from: [number, number, number]; to: [number, number, number]; time: number } | null;
 }
 
 /** P4-029: what `World.kitten` reads (`region('kitten')`, `KittenSystem.info`): only what the bot needs. */

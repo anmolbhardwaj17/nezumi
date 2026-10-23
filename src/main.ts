@@ -332,6 +332,9 @@ async function boot(): Promise<void> {
       lendGadget: (id) => regions.lendGadget(id),
       lendThrowable: (id) => regions.lendThrowable(id),
       huntShiro: (list, spots) => regions.huntShiro(list, spots),
+      spawnCatWalker: (spec) => regions.spawnCatWalker(spec, spec.hold),
+      shiroInfo: () => regions.shiroInfo()[0] ?? null,
+      removeActor: (id) => regions.removeActor(id),
       addObject: (o) => regions.addObject(o),
       addGnawable: (g) => regions.addGnawable(g),
       spawnGas: (spec) => {

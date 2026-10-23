@@ -8,7 +8,7 @@ import { fightBot } from './fightBot';
 import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, Solution, Step, SwingSnapshot, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -92,6 +92,7 @@ export class Pilot {
       crows: () => (d.region('crows') as CrowSnapshot | null) ?? null,
       gusts: () => (d.region('gusts') as GustSnapshot | null) ?? null,
       kitten: () => (d.region('kitten') as KittenSnapshot | null) ?? null,
+      shiro: () => ((d.region('shiro') as { hunters?: ShiroSnapshot[] } | null)?.hunters ?? [])[0] ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };

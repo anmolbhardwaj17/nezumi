@@ -158,7 +158,14 @@ export const STRING = { r: 0.008, sag: 0.1, lanterns: 9 } as const;
 export const SHIMENAWA = { r: 0.025, sag: 0.1, end: [ROOF.edgeX + 0.25, eaveY(ROOF.edgeX + 0.25), 7.75] as Vec3Tuple } as const;
 
 /** The old cable off the eave's north end up toward the rooftops (the link to rooftops.antenna fires on it). */
-export const EAVES_CABLE = { r: 0.01, foot: [ROOF.edgeX + 0.35, eaveY(ROOF.edgeX + 0.35), 9.25] as Vec3Tuple, mid: [ROOF.edgeX + 0.22, 3.62, 10.45] as Vec3Tuple, far: [ROOF.edgeX + 0.05, 4.32, 11.85] as Vec3Tuple } as const;
+export const EAVES_CABLE = { r: 0.01, foot: [ROOF.edgeX + 0.35, eaveY(ROOF.edgeX + 0.35), 9.25] as Vec3Tuple, mid: [ROOF.edgeX + 0.22, 3.62, 10.45] as Vec3Tuple, far: [ROOF.edgeX + 0.05, 4.32, 11.85] as Vec3Tuple, lead: 0.14 } as const;
+/** The cable's horizontal direction from its foot up toward the rooftops (unit [x, z]). */
+export const EAVES_CABLE_DIR: [number, number] = (() => {
+  const dx = EAVES_CABLE.mid[0] - EAVES_CABLE.foot[0];
+  const dz = EAVES_CABLE.mid[2] - EAVES_CABLE.foot[2];
+  const l = Math.hypot(dx, dz);
+  return [dx / l, dz / l];
+})();
 
 // ---- Traversal data ---------------------------------------------------------------------------------------------------
 
@@ -190,8 +197,20 @@ export const SHRINE_BALANCE: BalanceLine[] = [
     surface: 'cloth',
     slack: 0.01,
   },
-  // The link: the old cable off the eave's north end, up toward the rooftops (metal).
-  { id: 'eaves_cable', points: [lc(EAVES_CABLE.foot[0], EAVES_CABLE.foot[1], EAVES_CABLE.foot[2], EAVES_CABLE.r), lc(EAVES_CABLE.mid[0], EAVES_CABLE.mid[1], EAVES_CABLE.mid[2], EAVES_CABLE.r), lc(EAVES_CABLE.far[0], EAVES_CABLE.far[1], EAVES_CABLE.far[2], EAVES_CABLE.r)], radius: EAVES_CABLE.r, surface: 'metal' },
+  // The link: the old cable off the eave's north end, up toward the rooftops (metal). P4-028: it rises 0.46 m a metre, so a
+  // walk onto its foot had a 3 cm window (the snap takes a top at most 2 cm over the feet): the line starts `EAVES_CABLE.lead`
+  // m back along the tiles from the bracket, level, where the cable lies on the kawara into its bracket.
+  {
+    id: 'eaves_cable',
+    points: [
+      lc(EAVES_CABLE.foot[0] - EAVES_CABLE.lead * EAVES_CABLE_DIR[0], eaveY(EAVES_CABLE.foot[0] - EAVES_CABLE.lead * EAVES_CABLE_DIR[0]), EAVES_CABLE.foot[2] - EAVES_CABLE.lead * EAVES_CABLE_DIR[1], EAVES_CABLE.r),
+      lc(EAVES_CABLE.foot[0], EAVES_CABLE.foot[1], EAVES_CABLE.foot[2], EAVES_CABLE.r),
+      lc(EAVES_CABLE.mid[0], EAVES_CABLE.mid[1], EAVES_CABLE.mid[2], EAVES_CABLE.r),
+      lc(EAVES_CABLE.far[0], EAVES_CABLE.far[1], EAVES_CABLE.far[2], EAVES_CABLE.r),
+    ],
+    radius: EAVES_CABLE.r,
+    surface: 'metal',
+  },
 ];
 
 export const SHRINE_POLES: ClimbPole[] = [
@@ -282,6 +301,25 @@ export const SHRINE_ANCHORS: Record<string, Anchor> = {
   /** Shiro's perches on the fox plinths (M23: the white cat appears on a fox statue without a sound). */
   shiro_fox_left: A(FOX.x - 0.18, FOX.top, FOX.zLeft, HALF_PI),
   shiro_fox_right: A(FOX.x - 0.18, FOX.top, FOX.zRight, HALF_PI),
+  /**
+   * M23 (P4-028): the capsule on the offering table (beside the Dobu-kai drop's packet, east of the rice tray); where its
+   * priest sweeps the forecourt's south gravel, his back to the sando; Shiro's ambush spots on the gravel by the rain chain's
+   * basin (watching a_basin) and by the west festival lantern pole (watching b_pole).
+   */
+  m23_capsule: A(20.08, TABLE.top, 6.14, HALF_PI),
+  /**
+   * M23: the white cat appears here, on the north fox statue's plinth beside the fox (on its sando side), looking along the
+   * sando toward the gate: his back half turned to a rat at the tunnel's mouth.
+   */
+  m23_perch: A(FOX.x - 0.15, FOX.top, FOX.zRight - 0.18, -2.3),
+  /**
+   * M23: on the sando just out of the tunnel's mouth (its south side), facing home (west): where the white cat on the north
+   * fox statue is seen, 3 m off and out of his view, and the chase checkpoint.
+   */
+  m23_chase: A(7.05, PAVE, 4.6, -HALF_PI, 0.12),
+  m23_priest_post: A(4.4, 0, 2.0, Math.PI),
+  m23_amb_chain: A(20.0, 0, 6.95, 2.38),
+  m23_amb_pole: A(8.4, 0, 7.2, 1.1),
   /** Noise probe spots (inari_shrine_noise): the open gravel, the sando's stone, the priest house's tiled stoop. */
   probe_gravel: A(10.0, 0, 8.6, HALF_PI),
   probe_stone: A(16.0, PAVE, 5.0, HALF_PI),

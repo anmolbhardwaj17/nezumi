@@ -94,8 +94,9 @@ describe('inari_shrine (P4-022): anchors and links', () => {
     expect(t.update(eaves)).toBeNull();
     const cable = built.balanceLines?.find((l) => l.id === 'eaves_cable');
     expect(cable).toBeDefined();
-    const a = cable?.points[0] as Vec3Tuple;
-    const b = cable?.points[1] as Vec3Tuple;
+    // From the bracket (point 1; point 0 is the level lead in on the tiles, P4-028) up to the cable's middle.
+    const a = cable?.points[1] as Vec3Tuple;
+    const b = cable?.points[2] as Vec3Tuple;
     expect(t.update([a[0], a[1] + 0.01, a[2]])).toBeNull();
     let fired = null;
     for (let i = 0; i <= 20 && !fired; i++) {

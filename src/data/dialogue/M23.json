@@ -125,7 +125,7 @@
         {
           "id": "M23_100",
           "speaker": "haru",
-          "text": "The priest's lantern. Freeze behind the stone fox.",
+          "text": "The priest. Freeze behind the stone fox.",
           "emotion": "whisper",
           "trigger": "event:priest_near",
           "voice": "vo_M23_100",
@@ -314,11 +314,11 @@
         {
           "id": "M23_250",
           "speaker": "ginko",
-          "text": "Up the eaves. Kick off the wall and keep climbing.",
+          "text": "Up to the eaves. A pole, a rope. Keep climbing.",
           "emotion": "tense",
           "trigger": "beat:5",
           "voice": "vo_M23_250",
-          "note": "urgent, wall kick hint"
+          "note": "urgent, climb hint"
         },
         {
           "id": "M23_260",

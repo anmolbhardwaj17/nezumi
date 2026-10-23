@@ -5,6 +5,7 @@ import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival } from '../../world/arrival';
 import type { GuardAct, GuardInfo, GuardSeat } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
+import type { ShiroInfo } from '../../actors/cat/shiro';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { RivalInfo, RivalSpec } from '../../actors/dobu/rival';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
@@ -129,6 +130,11 @@ export interface MissionDef {
    * Haru reaches first among those he can reach 1 s or more before Haru.
    */
   ambushSpots?: ReadonlyArray<AmbushSpotDef>;
+  /**
+   * P4-028: actors the region itself spawns that this mission takes out at each load of it (M23 takes the shrine's sweeping
+   * priest out and sweeps its own at another post, `actors`). Ids of `BuiltRegion.actors`.
+   */
+  removeActors?: readonly string[];
   /** Mission specific reactions; kept small, most missions need none. */
   onEvent?(e: { type: string; data?: unknown }, api: MissionApi): void;
   /**
@@ -148,6 +154,9 @@ export interface AmbushSpotDef {
   face?: string;
   exits: readonly string[];
 }
+
+/** P4-028: what a mission script does with Shiro (`MissionScriptHost.shiro`). */
+export type MissionShiroOp = { op: 'appear'; anchor: string; yaw?: number } | { op: 'hunt'; state?: 'stalk' | 'ambush' | 'lose' } | { op: 'remove' };
 
 /** P2-172: a place a mission script checks itself (see `MissionDef.spots`). */
 export interface MissionSpot {
@@ -277,6 +286,15 @@ export interface MissionScriptHost {
   kitten?(): KittenInfo | null;
   /** P4-029: out of the basket (`release`), a walk to a spot and the curled sleep (`curl`), or following from a spot (`place`). */
   kittenAct?(op: KittenAct): boolean;
+  /**
+   * P4-028: Shiro on the script's cue in the current region (M23: the white cat appears on a fox statue after the capsule).
+   * `appear` puts the white cat (the moving cat `shiro`) at an anchor, held still (no hunt yet); `hunt` starts the hunt with
+   * the mission's `ambushSpots` of this region (the held cat moves); `remove` takes him out. Bound to the region load like
+   * the gadget (a caught flow restart loads a fresh region). False when it cannot. Optional so script tests need none.
+   */
+  shiro?(op: MissionShiroOp): boolean;
+  /** P4-028: read only snapshot of the hunting Shiro (state, place, ambush spot, the pounce), or null with none. */
+  shiroInfo?(): ShiroInfo | null;
   /**
    * P3-014: Dobu-kai rival rats in the current region (`actors/dobu/rival.ts`: grunts and the thief, a group shares one
    * attack token and one fight); returns the remover. Their fights raise `mission:event` combat_start, combat_telegraph,

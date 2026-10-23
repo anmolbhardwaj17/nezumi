@@ -2,6 +2,7 @@ import { PLAYER_RAT, playAsOf } from '../../meta/loadout';
 import type { Object3D } from 'three';
 import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
+import type { ShiroInfo } from '../../actors/cat/shiro';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
 import type { KittenAct, KittenInfo, KittenSpec } from '../../actors/cat/kittenSystem';
@@ -21,7 +22,7 @@ import { rankName, unlockName } from '../../meta/rewards';
 import { seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
-import type { MissionApi, MissionDef, MissionScript, MissionCookOptions } from './def';
+import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionShiroOp } from './def';
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
@@ -64,6 +65,15 @@ export interface MissionHost {
   lendThrowable?(id: string): () => void;
   /** P4-009: Shiro hunts here (`MissionDef.shiro`, `ambushSpots` of this region); returns the remover. Optional so tests need none. */
   huntShiro?(list: NonNullable<MissionDef['shiro']>, spots: NonNullable<MissionDef['ambushSpots']>): () => void;
+  /**
+   * P4-028: a moving cat (the white cat `shiro`) the script adds to the current region, held still when `hold` (no hunt);
+   * returns the remover (a no-op once the region changed). Optional so tests need none.
+   */
+  spawnCatWalker?(spec: { id: string; look: 'shiro'; at: Vec3Tuple; yaw: number; hold: boolean }): () => void;
+  /** P4-028: read only snapshot of the region's hunting Shiro, or null (`MissionScriptHost.shiroInfo`). */
+  shiroInfo?(): ShiroInfo | null;
+  /** P4-028: takes an actor the region spawned out (`MissionDef.removeActors`). False when there is none. */
+  removeActor?(id: string): boolean;
   addObject(o: Object3D): () => void;
   /** Spawns AI humans in the current region; returns the remover. Optional so tests need none. */
   spawnActors?(list: readonly ActorSpawn[]): () => void;
@@ -240,6 +250,8 @@ interface Run {
   kept: Set<string>;
   /** The next objective start is the opening of a fresh run (not judged by the pace check). */
   paceOpening: boolean;
+  /** P4-028: removes the white cat the script put in the current region (`MissionScriptHost.shiro`), or null. */
+  shiroOff?: (() => void) | null;
 }
 
 /**
@@ -671,6 +683,7 @@ export class MissionRuntime {
 
   private clearBound(run: Run): void {
     for (const off of run.regionBound.splice(0)) off();
+    run.shiroOff = null;
     for (const c of run.cheeseSpots) c.visual = null;
     run.cheeseSpots = [];
   }
@@ -709,6 +722,35 @@ export class MissionRuntime {
     if (run.def.throwable && host.lendThrowable) run.regionBound.push(host.lendThrowable(run.def.throwable));
     const hunts = (run.def.shiro ?? []).filter((h) => h.region === here);
     if (hunts.length && host.huntShiro) run.regionBound.push(host.huntShiro(hunts, (run.def.ambushSpots ?? []).filter((sp) => sp.region === here)));
+    // P4-028: actors of the region this mission takes out (M23 sweeps its own priest at another post: `def.actors`).
+    for (const id of run.def.removeActors ?? []) host.removeActor?.(id);
+  }
+
+  /**
+   * P4-028: the script's Shiro cue (`MissionScriptHost.shiro`): the white cat put at an anchor and held, the hunt started with
+   * the mission's ambush spots of this region, or both taken out. Bound to the region load (`regionBound`).
+   */
+  private shiroOp(run: Run, op: MissionShiroOp): boolean {
+    const { host } = this.deps;
+    const here = host.regionId();
+    if (op.op === 'appear') {
+      const at = host.anchor(op.anchor);
+      if (!at || !host.spawnCatWalker) return false;
+      run.shiroOff?.();
+      const off = host.spawnCatWalker({ id: 'shiro', look: 'shiro', at, yaw: op.yaw ?? 0, hold: true });
+      run.shiroOff = off;
+      run.regionBound.push(off);
+      return true;
+    }
+    if (op.op === 'hunt') {
+      if (!host.huntShiro) return false;
+      const spots = (run.def.ambushSpots ?? []).filter((sp) => sp.region === here);
+      run.regionBound.push(host.huntShiro([{ region: here ?? '', state: op.state ?? 'stalk' }], spots));
+      return host.shiroInfo?.() != null;
+    }
+    run.shiroOff?.();
+    run.shiroOff = null;
+    return true;
   }
 
   private bindNode(run: Run, n: ObjectiveNode, here: string | undefined): void {
@@ -879,6 +921,8 @@ export class MissionRuntime {
       spawnKitten: (spec) => host.spawnKitten?.(spec) ?? (() => undefined),
       kitten: () => host.kittenInfo?.() ?? null,
       kittenAct: (op) => host.kittenAct?.(op) ?? false,
+      shiro: (op) => this.shiroOp(run, op),
+      shiroInfo: () => host.shiroInfo?.() ?? null,
       spawnRivals: (list) => host.spawnRivals?.(list) ?? (() => undefined),
       rivals: () => host.rivalInfo?.() ?? [],
       callOffRivals: (ids) => host.callOffRivals?.(ids),

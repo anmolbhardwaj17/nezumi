@@ -16187,6 +16187,40 @@
     }
    ],
    "_note": "P4-029: M24 from cp_kitten with Haru's loadout on the save. Young Tetsu (no gadget, throw chip or cosmetic, the past look) sprints up the alley to the stairs (input only): the kitten is left behind in the open; the lead beat forced done (staging), the old cook steps out and Tetsu hides under the stairs alone; the cook sees the kitten (ai:curious) and it bolts to its basket (kitten_seen), Tetsu not caught; the cook goes back in, the kitten is fetched and the mission goes on (m24_sleep). Staging: the sleep beat forced done, the end narration skipped (no 'The cook never knew'); the den scene M24_broth plays in the present den with Haru as the player, skipped by holding confirm; the results show the optional not done and Inari Broth unlocked; the save has inari_broth and M24 done, Haru's loadout untouched. Shots m24_kitten_seen_bolt, m24_kitten_seen_broth, m24_kitten_seen_results."
+  },
+  {
+   "name": "m23_caught",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__m23Case = 'caught'"
+    },
+    {
+     "script": "harness/verify/scripts/m23_hunt.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-028 M23 from cp_chase (out of the torii tunnel's mouth, the capsule taken), input only: the white cat on the north fox statue, the hunt; staged, he chases Haru from 1.8 m (region('shiro', {op: 'hunt', state: 'chase'})): Haru stands still, the tell, the pounce lands (ai:shiro land hit), the caught flow (no results page), back at cp_chase (m23_chase) on the escape objective with the capsule kept (m23_capsule done), Times caught 1, the cat on the fox statue again and hunting, the retry beat. Shots m23_caught_tell and m23_caught_back."
+  },
+  {
+   "name": "m23_pellet",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__m23Case = 'pellet'"
+    },
+    {
+     "script": "harness/verify/scripts/m23_hunt.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-028 M23 from cp_chase: the hunt starts; staged, the white cat 2.5 m in front of Haru with no lock on him and the camera pitch that lands the throw at his feet (throw_lab's aim search); one throw press: ai:sneeze, blind, pellet_hit and the lines M23_230 and M23_240; while he is blind Haru sprints round the tunnel's corner to the west lantern pole and climbs it (input only): the escape objective is done (shiro_escaped) and the eaves objective starts. Shots m23_pellet_blind and m23_pellet_pole."
   }
  ]
 }

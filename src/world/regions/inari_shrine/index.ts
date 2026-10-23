@@ -596,7 +596,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   }
   for (const line of SHRINE_BALANCE) {
     const pts = line.points as Vec3Tuple[];
-    for (let i = 0; i + 1 < pts.length; i++) cylCol(pts[i] as V3, pts[i + 1] as V3, line.radius, line.id, line.surface);
+    // P4-028: the eaves cable's first point is its level lead in on the tiles (the roof is its floor there): no collider.
+    const solid = line.id === 'eaves_cable' ? pts.slice(1) : pts;
+    for (let i = 0; i + 1 < solid.length; i++) cylCol(solid[i] as V3, solid[i + 1] as V3, line.radius, line.id, line.surface);
     if (line.id === 'ema_rail') continue;
     if (line.id === 'lantern_string') {
       pb.tube('cloth', 0xb8a888, pts.map((p) => [p[0], p[1], p[2]] as V3), STRING.r, undefined, 6, 40);
@@ -637,7 +639,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     } else if (line.id === 'eaves_cable') {
       // The old cable off the eave, on into the fog toward the rooftops.
       const far: V3 = [EAVES_CABLE.far[0] - 0.1, EAVES_CABLE.far[1] + 1.2, EAVES_CABLE.far[2] + 2.6];
-      pb.tube('rubber', 0x1a1c1e, [...pts.map((p) => [p[0], p[1], p[2]] as V3), far], EAVES_CABLE.r, undefined, 6, 30);
+      // (P4-028: drawn from its bracket; the balance line's first point is its level lead in on the tiles.)
+      pb.tube('rubber', 0x1a1c1e, [...pts.slice(1).map((p) => [p[0], p[1], p[2]] as V3), far], EAVES_CABLE.r, undefined, 6, 30);
       // Its bracket on the eave and the insulator.
       pbox('p', 'metal', 0x6a6e72, [EAVES_CABLE.foot[0] - 0.05, EAVES_CABLE.foot[1] - 0.01, EAVES_CABLE.foot[2] - 0.03], [EAVES_CABLE.foot[0] + 0.05, EAVES_CABLE.foot[1] + 0.004, EAVES_CABLE.foot[2] + 0.03]);
     }

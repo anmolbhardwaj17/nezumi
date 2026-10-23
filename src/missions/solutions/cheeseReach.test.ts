@@ -48,7 +48,11 @@ import { rooftops } from '../../world/regions/rooftops/index';
 import { ROOFTOPS_ANCHORS } from '../../world/regions/rooftops/layout';
 import { M22_MISSION } from '../defs/M22';
 import { M24_MISSION } from '../defs/M24';
+import { M23_MISSION } from '../defs/M23';
 import { rackUp } from './kitchenRoutes';
+import { inariShrine } from '../../world/regions/inari_shrine/index';
+import { SHRINE_ANCHORS, SILL, TORII_N } from '../../world/regions/inari_shrine/layout';
+import { slabsToSill, stairsUp, tableDownNorth, underTable } from './m23Routes';
 
 vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -92,6 +96,8 @@ beforeAll(async () => {
   // P4-029: M24's flashback builds (thirty years ago, a rainy day): the past kitchen and alley.
   regions['ramen_kitchen_past'] = { built: await ramenKitchen.build(q, { time: 'day', weather: 'rain', era: 'past' }), anchors: KITCHEN_ANCHORS };
   regions['back_alley_past'] = { built: await backAlley.build(q, { time: 'day', weather: 'rain', era: 'past' }), anchors: { ...BACK_ALLEY_ANCHORS, ...BACK_ALLEY_PAST_ANCHORS } };
+  // P4-028: M23's shrine at night in the fog.
+  regions['inari_shrine'] = { built: await inariShrine.build(q, { time: 'night', weather: 'fog', era: 'present' }), anchors: SHRINE_ANCHORS };
 });
 
 const xz = (c: { at: Vec3Tuple }): P => [c.at[0], c.at[2]];
@@ -306,6 +312,27 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
       ],
     },
   },
+  M23: {
+    // Behind the north fox statue's plinth (its hide spot): up the stone steps from the street, round the gate's north post.
+    cheese_fox: { region: 'inari_shrine', start: 'steps_bottom', steps: () => [...stairsUp(), goto([4.8, 5.6], { tol: 0.1, timeout: 10 }), goto([4.75, 7.6], { tol: 0.08, timeout: 10 }), onto(at(M23_MISSION, 'cheese_fox'), 8)] },
+    // On the north torii bases' sill in the tunnel's first section: along the slabs from the mouth, a hop north onto the sill.
+    cheese_sill: {
+      region: 'inari_shrine',
+      start: 'torii_tunnel_start',
+      steps: () => {
+        const onSill = (w: World): boolean => grounded(w) && Math.abs(y(w) - SILL.top) < 0.03;
+        return [
+          ...slabsToSill().slice(0, 3),
+          retry([goto([9.08, 5.2], { tol: 0.04, timeout: 4 }), face({ yaw: 0 }), jump({ toward: [9.08, TORII_N - 0.13], hold: 0.26 }), waitUntil('up on the north sill', onSill, { timeout: 2 })], onSill, { tries: 3 }),
+          face({ yaw: PI / 2 }),
+          onto(at(M23_MISSION, 'cheese_sill'), 15),
+          sneak(false),
+        ];
+      },
+    },
+    // Under the offering table's cloth, in from its open north side: off the table's north edge (from the offering table).
+    cheese_cloth: { region: 'inari_shrine', start: 'offering_table', steps: () => [...tableDownNorth(), ...underTable()] },
+  },
   M20: {
     // In island B's service gap east of the chimney: the west aisle from the entrance, into the gap's west end, along it.
     cheese_gap_b: { region: 'pachinko', start: 'entrance', steps: () => [goto([1.0, 1.0], { tol: 0.12, timeout: 20 }), goto([1.0, 4.0], { tol: 0.1, timeout: 20 }), goto([1.0, 7.95], { tol: 0.1, timeout: 20 }), goto([1.95, 8.0], { tol: 0.06, timeout: 10 }), onto(at(M20_MISSION, 'cheese_gap_b'))] },
@@ -347,7 +374,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M24_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' } };
 

@@ -537,6 +537,31 @@ export class RegionRuntime {
     return this.cats?.hunterInfo(id) ?? [];
   }
 
+  /**
+   * P4-028 mission hook (`MissionScriptHost.shiro` appear): a moving cat added to this region at run time (M23's white cat on
+   * the fox statue), see-through for the camera like the region's own, held still when `hold` until a hunt starts on it.
+   * Returns the remover (a no-op once the region changed or it was removed).
+   */
+  spawnCatWalker(spec: { id: string; look: 'shiro' | 'kit_shiro'; at: Vec3Tuple; yaw: number }, hold: boolean): () => void {
+    const cats = this.cats;
+    if (!cats) return () => undefined;
+    const w = cats.spawnWalker({ id: spec.id, look: spec.look, at: [...spec.at], yaw: spec.yaw });
+    if (!w) return () => undefined;
+    installOccluderDither(w.object);
+    w.frozen = hold;
+    let gone = false;
+    return () => {
+      if (gone || this.cats !== cats) return;
+      gone = true;
+      cats.removeWalker(spec.id);
+    };
+  }
+
+  /** P4-028 (`MissionDef.removeActors`): takes an AI human the region spawned out. False when there is none. */
+  removeActor(id: string): boolean {
+    return this.guards?.remove(id) ?? false;
+  }
+
   /** P4-009: the prediction's inputs now: the objective marker and the ambush spots (the mission's, else a debug plan). */
   private shiroPlanNow(): { goal: Vec3Tuple | null; spots: readonly AmbushSpot[] } | null {
     if (this.shiroDebugPlan) return this.shiroDebugPlan;
