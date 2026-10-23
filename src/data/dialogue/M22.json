@@ -16,7 +16,7 @@
     "M22_ball": "event:shiny_ball",
     "M22_all_three": "event:three_shinies",
     "M22_reveal": "end",
-    "M22_caught": "event:detected",
+    "M22_caught": "event:crow_hit",
     "M22_retry": "event:retry",
     "M22_idle": "idle:30",
     "M22_optional": "event:optional_goal",
@@ -206,11 +206,11 @@
         {
           "id": "M22_150",
           "speaker": "ginko",
-          "text": "Grab it, swing, and let go at the top.",
+          "text": "Slow on the line. The sheets keep the sky off you.",
           "emotion": "dry",
           "trigger": "event:laundry_line",
           "voice": "vo_M22_150",
-          "note": "teacherly, swing hint"
+          "note": "teacherly, balance hint"
         }
       ]
     },
@@ -453,7 +453,7 @@
       "speaker": "crow",
       "text": "Kaa! Too slow!",
       "emotion": "mocking",
-      "trigger": "event:crow_dive",
+      "trigger": "event:crow_hit",
       "voice": "vo_M22_b01",
       "note": "harsh, mocking"
     },
@@ -491,6 +491,10 @@
     "shiny_ball": "pachinko ball picked up",
     "three_shinies": "all three carried",
     "nest_arrive": "Haru lands at Karasu's nest",
-    "crow_dive": "a crow starts a dive"
+    "crow_hit": "a crow strike lands on Haru (a pip lost, the carried thing dropped): Ginko the first time, the crow after",
+    "shiny_given": "a shiny thing given to Karasu at his nest (no line)",
+    "optional_done": "at the nest with no crow hit all run (the end talk opens with Ginko's line)",
+    "optional_goal": "the opening is heard: Ginko names the bonus",
+    "retry": "back at a checkpoint after a fall or a knock out"
   }
 }

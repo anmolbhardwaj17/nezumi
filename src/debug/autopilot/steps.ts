@@ -39,7 +39,7 @@ export const sneak = (on = true): Step => ({ kind: 'sneak', on });
  * first press (the double jump, once the rat has its 0.1 s of air), held `doubleHold` sim seconds (default 0.15). The step
  * ends when the rat stands again, so a jump that catches a ledge ends on top of it (the held move pulls up).
  */
-export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number } = {}): Step => ({ kind: 'jump', ...o });
+export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean } = {}): Step => ({ kind: 'jump', ...o });
 
 /** Push toward a wall until the rat climbs it, and keep going until it stands on top. */
 /**
@@ -161,3 +161,11 @@ export const hookSwing = (hook: string, o: { out: 'pump' | 'climb'; until?: (w: 
 
 /** P3-034: rides the zip line `line` from under its high end (input only): `gadget` when the prompt names it, then down to its end and the landing. */
 export const zipRide = (line: string, o: { timeout?: number } = {}): Step => ({ kind: 'zipRide', line, ...o });
+
+/**
+ * P4-027: the crow guard: while on, every control tick of every step watches the crows (read only `region('crows')`) and
+ * presses `dodge` once a crow's dive aimed at the rat is `at` of the way in (default 0.45: the shadow has grown, as a player
+ * reacts to the telegraph), on the floor only (no dodge on a line, a pole or in the air), and only while `when` holds. The
+ * roll goes along the stick: `toward` (a point, or null for the stick as it is) turns it there for the press.
+ */
+export const crowGuard = (on: boolean, o: { at?: number; toward?: (w: World) => [number, number] | null; when?: (w: World) => boolean } = {}): Step => ({ kind: 'crowGuard', on, ...o });

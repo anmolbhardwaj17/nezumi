@@ -325,6 +325,8 @@
     { "path": "src/world/nav/laneNav.ts", "scenarios": ["m18_worker_sees"] },
     { "path": "src/missions/m20", "scenarios": ["m20_flee", "m20_lost_him", "m20_finale_skip"] },
     { "path": "src/missions/defs/M20.ts", "scenarios": ["m20_flee", "m20_lost_him", "m20_finale_skip"] },
+    { "path": "src/missions/m22", "scenarios": ["m22_crow_hit", "m22_gust", "m22_card"] },
+    { "path": "src/missions/defs/M22.ts", "scenarios": ["m22_crow_hit", "m22_gust", "m22_card"] },
     { "path": "src/data/dialogue/M20.json", "scenarios": ["m20_lost_him"] },
     { "path": "src/missions/defs/M04.ts", "scenarios": ["m04_capsule_seen", "m04_capsule_tight"] },
     { "path": "src/missions/defs/CUT", "scenarios": ["cutscene_test"] },

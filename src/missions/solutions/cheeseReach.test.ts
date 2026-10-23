@@ -43,6 +43,10 @@ import { backShelfCheese, benchUp, saltUp } from './m10Routes';
 import { onTopB } from './m11Routes';
 import { intoVendingPocket, onSeat, pillarUp } from './m17Routes';
 import { courseHook, courseUp, LANE_Z, ladderUp } from './m18Routes';
+import { futonUp, nestToRoofB, toMastNorth } from './m22Routes';
+import { rooftops } from '../../world/regions/rooftops/index';
+import { ROOFTOPS_ANCHORS } from '../../world/regions/rooftops/layout';
+import { M22_MISSION } from '../defs/M22';
 
 vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -81,6 +85,8 @@ beforeAll(async () => {
   regions['back_alley_clear'] = { built: await backAlley.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
   regions['pachinko'] = { built: await pachinko.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: PACHINKO_ANCHORS };
   regions['gadoshita'] = { built: await gadoshita.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: GADOSHITA_ANCHORS };
+  // P4-027: M22's rooftops by day.
+  regions['rooftops'] = { built: await rooftops.build(q, { time: 'day', weather: 'clear', era: 'present' }), anchors: ROOFTOPS_ANCHORS };
 });
 
 const xz = (c: { at: Vec3Tuple }): P => [c.at[0], c.at[2]];
@@ -274,6 +280,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // Behind the trash bags' west end by the alley's north wall (after the dive, on the way to the drain), from cp_alley.
     cheese_trash: { region: 'back_alley', start: 'arcade_back', steps: () => [goto([8.6, -0.45], { tol: 0.1, timeout: 30 }), onto(at(M20_MISSION, 'cheese_trash'), 10)] },
   },
+  M22: {
+    // On the futon airing at the back of the laundry roof (under the canopy): from cp_laundry, a jump at its east end.
+    cheese_futon: { region: 'rooftops', start: 'laundry_roof', steps: () => [...futonUp(), onto(at(M22_MISSION, 'cheese_futon'), 8)] },
+    // In the shade under the water tank's stand on roof B: from the nest (cp_nest), off the machine room roof's west edge.
+    cheese_stand: { region: 'rooftops', start: 'karasu_nest', steps: () => [...nestToRoofB(), onto(at(M22_MISSION, 'cheese_stand'), 8)] },
+    // On the antenna mast's plinth between its legs: from roof C by the box gutter (where the bridge objective ends).
+    cheese_mast: { region: 'rooftops', start: 'gutter_ball', steps: () => [...toMastNorth(), onto([21.4, 11.04], 8)] },
+  },
   M10: {
     // On Denki's bench: from Tetsu's mat (the start), M01's bench hop.
     cheese_bench: { region: 'den', start: 'tetsu_mat', steps: () => [...benchUp(), onto(at(M10_MISSION, 'cheese_bench'), 6)] },
@@ -299,7 +313,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' } };
 

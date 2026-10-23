@@ -8,7 +8,7 @@ import { fightBot } from './fightBot';
 import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, GadgetSnapshot, PupSnapshot, RivalSnapshot, Solution, Step, SwingSnapshot, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, PupSnapshot, RivalSnapshot, Solution, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -34,7 +34,11 @@ const TAP_WALL_MAX = 1500;
 const NUDGE = { wait: 0.5, max: 2.5, from: 0.6, close: 0.015 } as const;
 /** A goto with `holdWhile` gives up after standing this long (mission clock seconds), so a bot never waits for ever. */
 const HOLD_MAX = 120;
-const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch', 'gadget'];
+const AXES = ['sprint', 'sneak', 'jump', 'interact', 'gnaw', 'squeak', 'crouch', 'gadget', 'dodge'];
+/** P4-027: a crow's spot this close (m, flat) to the rat is a dive at it (the strike's circle is 0.35 m). */
+const CROW_AT_RAT = 0.7;
+/** The dodge is held this long (sim s) before it is let go (at least a fixed step: the press is read on a step). */
+const DODGE_HOLD = 0.05;
 
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -54,6 +58,11 @@ export class Pilot {
   /** The spot the last goto arrived at (x, z): where an interact step creeps back to when the prompt is not up. */
   private lastTarget: [number, number] | null = null;
   private readonly stepLog: string[] = [];
+  /** P4-027: the crow guard (`crowGuard` step): on, its options, the dodge held since (sim s), the dives already answered. */
+  private guard: Extract<Step, { kind: 'crowGuard' }> | null = null;
+  private dodgeAt: number | null = null;
+  private dodgeSteered = false;
+  private readonly dodged = new Set<string>();
   readonly world: World;
 
   constructor(
@@ -76,6 +85,8 @@ export class Pilot {
       pups: () => (d.region('pupLine') as PupSnapshot | null) ?? null,
       rivals: () => (d.region('rivals') as RivalSnapshot | null) ?? null,
       gadget: () => (d.region('gadget') as GadgetSnapshot | null) ?? null,
+      crows: () => (d.region('crows') as CrowSnapshot | null) ?? null,
+      gusts: () => (d.region('gusts') as GustSnapshot | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };
@@ -190,7 +201,13 @@ export class Pilot {
           if (step.hold !== undefined) await this.simTap('jump', step.hold);
           else await this.tap('jump', 60);
           if (step.double !== undefined) await this.doubleJump(pressed, step.double, step.doubleHold ?? 0.15);
-          await this.waitFor('landing', () => this.d.state().player?.mode === 'ground', 4);
+          // P4-027 `steerAir`: the stick kept on the target every tick until the landing (camera relative input: a stick set
+          // once points elsewhere when the camera swings, and in a hang a sideways stick shimmies along the ledge).
+          const aim = step.steerAir && step.toward !== undefined ? await this.resolve(step.toward) : null;
+          await this.waitFor('landing', () => {
+            if (aim) this.steer(aim);
+            return this.d.state().player?.mode === 'ground';
+          }, 4);
         }
         this.d.input('move', [0, 0]);
         this.d.input('sprint', false);
@@ -270,6 +287,13 @@ export class Pilot {
         return this.hookSwing(step);
       case 'zipRide':
         return this.zipRide(step);
+      case 'crowGuard':
+        this.guard = step.on ? step : null;
+        if (!step.on && this.dodgeAt !== null) {
+          this.d.input('dodge', false);
+          this.dodgeAt = null;
+        }
+        return;
       case 'climb': {
         const target = await this.resolve(step.toward);
         const start = this.simNow();
@@ -1015,6 +1039,11 @@ export class Pilot {
 
   /** An anchor (looked up now, waits briefly for a region that is still loading) or a fixed [x, z]. */
   private async resolve(t: Target): Promise<[number, number]> {
+    if (typeof t === 'function') {
+      const p = t(this.world);
+      if (!p) throw new PilotFail('the target is not there now');
+      return p;
+    }
     if (typeof t !== 'string') return t;
     let a = this.anchorOf(t);
     const limit = this.simNow() + 4;
@@ -1033,8 +1062,44 @@ export class Pilot {
     return m.status === 'running' ? m.elapsed : ((this.deps.wall() - this.t0) / 1000) * this.scale;
   }
 
+  /**
+   * P4-027: the crow guard, once a control tick (from `pause`): lets a held dodge go after `DODGE_HOLD`, and presses dodge
+   * when a crow's dive at the rat has run `at` of its time, on the floor (each dive answered once). The press turns the stick
+   * to the guard's `toward` point for the roll; the step under way sets the stick again on its next tick.
+   */
+  private crowWatch(): void {
+    const g = this.guard;
+    const now = this.simNow();
+    if (this.dodgeAt !== null) {
+      if (now - this.dodgeAt >= DODGE_HOLD) {
+        this.d.input('dodge', false);
+        this.dodgeAt = null;
+        // A wait leaves the stick where the press turned it: centred again (a goto sets it on its next tick anyway).
+        if (this.dodgeSteered) this.d.input('move', [0, 0]);
+        this.dodgeSteered = false;
+      }
+      return;
+    }
+    if (!g) return;
+    const p = this.d.state().player;
+    if (!p || p.mode !== 'ground' || p.grounded === false) return;
+    const snap = (this.d.region('crows') as CrowSnapshot | null) ?? null;
+    const dive = snap?.crows.find((c) => !c.npc && c.mode === 'dive' && (c.diveU ?? 0) >= (g.at ?? 0.45) && c.spot !== null && Math.hypot(c.spot[0] - p.pos[0], c.spot[2] - p.pos[2]) < CROW_AT_RAT);
+    if (!dive) return;
+    const key = `${dive.id}@${(now - dive.t).toFixed(1)}`;
+    if (this.dodged.has(key) || (g.when && !g.when(this.world))) return;
+    this.dodged.add(key);
+    const to = g.toward?.(this.world) ?? null;
+    if (to) this.steer(to);
+    this.dodgeSteered = to !== null;
+    this.d.input('dodge', true);
+    this.dodgeAt = now;
+    this.stepLog.push(`${now.toFixed(0)} dodge ${dive.id} (dive ${(dive.diveU ?? 0).toFixed(2)}) at ${p.pos.map((n) => n.toFixed(2)).join(',')}`);
+  }
+
   /** Checks the run is still worth continuing. */
   private async pause(): Promise<void> {
+    if (this.guard || this.dodgeAt !== null) this.crowWatch();
     const m = this.d.mission('state');
     if (m.status === 'complete') throw new PilotDone();
     if (this.opts.stopAtObjective && m.objective?.id === this.opts.stopAtObjective) throw new PilotStop();

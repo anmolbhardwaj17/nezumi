@@ -177,8 +177,9 @@ const tail = async (prefix, ev0) => {
   }
   D.input('sneak', false);
   if (!onCable) return `${prefix}: never balanced on the cable bridge`;
-  // Off roof C's coping, down onto the roof, to the antenna.
-  await goto(18.95, 10.0, { tol: 0.06, timeout: 6 });
+  // Off roof C's coping east over the junction cabinet and its crate (P4-027: drops of 0.28, 0.31, 0.31 m) onto the roof,
+  // to the antenna.
+  await goto(19.7, 10.0, { tol: 0.08, timeout: 8 });
   await until(`${prefix}: down on roof C`, onTop(0), 4);
   const an = anchor('antenna');
   await goto(an[0], an[2], { tol: 0.06, timeout: 10 });

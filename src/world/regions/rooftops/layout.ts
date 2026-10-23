@@ -92,6 +92,12 @@ export const LINE = { z: 11.0, r: 0.005, x0: 1.54, x1: 8.3, postX: 1.5 } as cons
 export const LINE_TOP = STAIR_TOP + 0.005;
 /** The two lines with the sheets, either side of the rat's line (they hang from the canopy frame at 1.62 m). */
 export const SHEET_LINES = { z: [10.35, 11.65] as const, x0: 2.6, x1: 8.4, y: 1.62 } as const;
+/**
+ * P4-027: the low plastic laundry basket under the canopy, heaped with folded laundry level with its rim (its collider's
+ * top, `h`): M22's ring lies on the heap by the south rim, in reach of a rat standing on the roof beside the basket (the
+ * pickup reach is 0.18 m across and 0.2 m up).
+ */
+export const BASKET = { x: 4.2, z: 12.6, r: 0.2, h: 0.15 } as const;
 
 /**
  * Route A's second line: a lagged water pipe (insulation in cloth tape: quiet) from a riser at the laundry line's east end,
@@ -153,6 +159,17 @@ export const GAP_BC = { x0: ROOF_B.x1, x1: ROOF_C.x0 } as const;
 export const GAP_CD = { x0: ROOF_C.x1, x1: ROOF_D.x0 } as const;
 /** The antenna mast on roof C (a lattice mast, its red aviation light on top). */
 export const MAST = { x: 21.4, z: 10.6, half: 0.25, h: 6.5 } as const;
+/**
+ * The cable bundle's junction cabinet on roof C against the west parapet's foot, and a storage crate beside it (P4-027): the
+ * way back up onto the coping in three single jumps of 0.31, 0.31 and 0.28 m (the crate stair's rise).
+ */
+export const JUNCTION_BOX = { x0: CABLE.x1 + 0.2, x1: CABLE.x1 + 0.48, z0: CABLE.z - 0.2, z1: CABLE.z + 0.22, top: 0.62 } as const;
+export const JUNCTION_CRATE = { x0: JUNCTION_BOX.x1, x1: JUNCTION_BOX.x1 + 0.4, z0: CABLE.z - 0.2, z1: CABLE.z + 0.2, top: 0.31 } as const;
+/**
+ * P4-027: a box gutter on roof C: a shallow galvanised trough along the west parapet's foot north of the junction box (its
+ * walls 1.2 cm, under the rat's step, drawn only), draining to an outlet at its north end. M22's pachinko ball lies in it.
+ */
+export const GUTTER_C = { x0: ROOF_C.x0 + PARAPET.t, x1: ROOF_C.x0 + PARAPET.t + 0.13, z0: CABLE.z + 0.4, z1: 13.4, wall: 0.012 } as const;
 
 // ---- Traversal data -------------------------------------------------------------------------------------------------
 
@@ -251,14 +268,21 @@ export const ROOFTOPS_ANCHORS: Record<string, Anchor> = {
     const f = dishFrame();
     return A(p[0], p[1], p[2], Math.atan2(f.h[0], f.h[1]));
   })(),
-  /** M22's shiny things: the pachinko ball in the shed's eave gutter (west end), the ring in the laundry basket. */
-  gutter_ball: A(SHED.x0 + 0.25, SHED.eaveY - 0.04, SHED.eaveZ - 0.06, 0),
-  laundry_ring: A(4.2, 0, 12.6, 0),
+  /**
+   * M22's shiny things (P4-027, the mission's carry props lie here): the pachinko ball in roof C's box gutter, the ring on
+   * the laundry heaped in the basket (by its south rim), the bottle cap on the tank lid beside the hatch.
+   */
+  gutter_ball: A((GUTTER_C.x0 + GUTTER_C.x1) / 2, 0, CABLE.z + 0.62, 0),
+  laundry_ring: A(BASKET.x, BASKET.h, BASKET.z - 0.12, 0),
+  tank_cap: A(14.12, TANK.top, 7.29, 0),
   /** The crows: circle centres over the open roofs (by day) and their night roosts on the parapets and the hut. */
   crow_circle_a: A(5.0, 0, 4.0, 0),
   crow_circle_b: A(12.0, ROOF_B.y, 3.2, 0),
+  /** P4-027: M22's third crow over roof A's open north east (between the hut and the laundry canopy: it reaches the tank lid too), its roost on roof A's east parapet. */
+  crow_circle_c: A(6.8, 0, 6.6, 0),
   roost_a: A(4.6, PARAPET_H.a, PARAPET.t / 2, Math.PI),
   roost_b: A(ROOF_B.x1 - PARAPET.t / 2, ROOF_B.y + PARAPET_H.b, 2.6, -HALF_PI),
+  roost_c: A(ROOF_A.x1 - PARAPET.t / 2, PARAPET_H.a, 6.0, -HALF_PI),
 };
 
 /** Ids regions.json lists for the rooftops (the test checks they match). */
@@ -307,8 +331,10 @@ const TAIL: RouteLeg[] = [
   L('walk', nest, [CABLE.x0 - 0.1, MACHINE.top, CABLE.z], 'metal', 'east across the machine room roof to the cable bridge'),
   L('balance', [CABLE.x0 + 0.05, MACHINE.top, CABLE.z], [CABLE.x1, MACHINE.top, CABLE.z], 'metal', 'sneak along the cable bridge over the 3 m street gap (gusts: sneak or still holds)'),
   L('walk', [CABLE.x1 + 0.05, PARAPET_H.cWest, CABLE.z], [CABLE.x1 + 0.18, PARAPET_H.cWest, CABLE.z], 'concrete', "onto roof C's west coping"),
-  L('drop', [CABLE.x1 + 0.18, PARAPET_H.cWest, CABLE.z], [CABLE.x1 + 0.6, 0, CABLE.z], 'concrete', 'down off the coping onto roof C'),
-  L('walk', [CABLE.x1 + 0.6, 0, CABLE.z], ant, 'concrete', 'east to the antenna mast'),
+  L('drop', [CABLE.x1 + 0.18, PARAPET_H.cWest, CABLE.z], [(JUNCTION_BOX.x0 + JUNCTION_BOX.x1) / 2, JUNCTION_BOX.top, CABLE.z], 'metal', "down off the coping onto the junction cabinet"),
+  L('drop', [(JUNCTION_BOX.x0 + JUNCTION_BOX.x1) / 2, JUNCTION_BOX.top, CABLE.z], [(JUNCTION_CRATE.x0 + JUNCTION_CRATE.x1) / 2, JUNCTION_CRATE.top, CABLE.z], 'cardboard', 'down onto the crate beside it'),
+  L('drop', [(JUNCTION_CRATE.x0 + JUNCTION_CRATE.x1) / 2, JUNCTION_CRATE.top, CABLE.z], [JUNCTION_CRATE.x1 + 0.25, 0, CABLE.z], 'concrete', 'down onto roof C'),
+  L('walk', [JUNCTION_CRATE.x1 + 0.25, 0, CABLE.z], ant, 'concrete', 'east to the antenna mast'),
 ];
 
 /**

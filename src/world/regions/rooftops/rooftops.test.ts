@@ -75,8 +75,9 @@ describe('rooftops (P4-018): anchors and links', () => {
   });
 
   it('every anchor stands on a floor at its height (the east block built: none of them is a stub on a bare slab)', () => {
-    // Not on a floor by design: Karasu's perch (the dish's rim) and M22's ring and ball (in a basket, in a gutter).
-    const off = new Set(['karasu_perch', 'laundry_ring', 'gutter_ball']);
+    // Not on a floor by design: Karasu's perch (the dish's rim). M22's shiny things (P4-027) lie on floors: the ring on the
+    // basket's laundry, the ball in roof C's box gutter, the cap on the tank lid.
+    const off = new Set(['karasu_perch']);
     for (const [name, a] of Object.entries(ROOFTOPS_ALL_ANCHORS)) {
       if (off.has(name)) continue;
       const g = ground(a.pos[0], a.pos[2], a.pos[1]);

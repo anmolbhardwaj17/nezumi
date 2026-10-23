@@ -18,6 +18,7 @@ import { M16_MISSION } from './M16';
 import { M17_MISSION } from './M17';
 import { M18_MISSION } from './M18';
 import { M20_MISSION } from './M20';
+import { M22_MISSION } from './M22';
 import { SHIROLAB_MISSION } from './SHIROLAB';
 import { TEST_MISSION } from './TEST';
 
@@ -46,6 +47,7 @@ export const MISSION_DEFS: Record<string, MissionDef> = {
   [M17_MISSION.id]: M17_MISSION,
   [M18_MISSION.id]: M18_MISSION,
   [M20_MISSION.id]: M20_MISSION,
+  [M22_MISSION.id]: M22_MISSION,
 };
 
 export const getMissionDef = (id: string): MissionDef | undefined => MISSION_DEFS[id];

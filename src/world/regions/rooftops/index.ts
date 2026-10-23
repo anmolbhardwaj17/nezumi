@@ -39,6 +39,7 @@ import { rooftopsCatNav } from './catNav';
 import { BOARD, canyonLanes, CANYON, CATWALK, CROSS_BREAK, EAST_BALANCE, EAST_POLES, EAST_ROUTES, MORI_BLD, MORI_WIN, NEON, ROOFTOPS_ALL_ANCHORS } from './eastLayout';
 import {
   AC_STEP,
+  BASKET,
   BLOCKS,
   CABLE,
   CANOPY,
@@ -50,9 +51,12 @@ import {
   GAP_CD,
   GUTTER_ANGLE,
   GUTTER_LEN,
+  GUTTER_C,
   GUTTER_SLIDE,
   HALF_PI,
   HUT,
+  JUNCTION_BOX,
+  JUNCTION_CRATE,
   LADDER,
   LINE,
   LINE_TOP,
@@ -68,7 +72,6 @@ import {
   ROOF_B,
   ROOF_C,
   ROOF_D,
-  ROOFTOPS_ANCHORS,
   ROOFTOPS_BALANCE,
   ROOFTOPS_GUSTS,
   ROOFTOPS_POLES,
@@ -714,11 +717,15 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('a', 'cloth', 0xc86a5a, [5.35, 0.5, 12.82], [7.45, 0.56, 13.58]);
     pbox('a', 'cloth', 0xc86a5a, [5.35, 0.18, 12.8], [7.45, 0.56, 12.84]);
     col([5.35, 0.5, 12.82], [7.45, 0.56, 13.58], 'futon', 'cloth');
-    const ring = ROOFTOPS_ANCHORS['laundry_ring']?.pos as Vec3Tuple;
-    pb.cyl('plastic', 0xe86a8a, 0.2, 0.17, 0.22, { at: [ring[0], 0.11, ring[2]] }, 16, true);
-    pb.cyl('plastic', 0xd85a7a, 0.17, 0.17, 0.006, { at: [ring[0], 0.003, ring[2]] }, 16);
-    pb.torus('metal', 0xe0c060, 0.012, 0.0025, { at: [ring[0] + 0.04, 0.012, ring[2] - 0.02], rot: [HALF_PI * 0.9, 0, 0] }, 6, 16);
-    col([ring[0] - 0.2, 0, ring[2] - 0.2], [ring[0] + 0.2, 0.22, ring[2] + 0.2], 'laundry_basket', 'wood');
+    // P4-027: a low basket heaped with folded laundry level with its rim (M22's ring lies on the heap, a mission prop).
+    const K = BASKET;
+    pb.cyl('plastic', 0xe86a8a, K.r, K.r - 0.025, K.h, { at: [K.x, K.h / 2, K.z] }, 16, true);
+    pb.torus('plastic', 0xd85a7a, K.r - 0.004, 0.007, { at: [K.x, K.h - 0.004, K.z], rot: [HALF_PI, 0, 0] }, 6, 24);
+    // The folded laundry: a towel, a shirt and a pillow case in a heap (soft slabs, a little tilted), its top the collider's.
+    pb.box('cloth', 0xe8e2d4, [0.3, 0.05, 0.24], { at: [K.x - 0.01, K.h - 0.03, K.z + 0.02], rot: [0.04, 0.3, -0.03] });
+    pb.box('cloth', 0x6a8ab8, [0.22, 0.03, 0.18], { at: [K.x + 0.04, K.h - 0.008, K.z + 0.05], rot: [-0.05, -0.4, 0.04] });
+    pb.box('cloth', 0xd8b070, [0.16, 0.022, 0.12], { at: [K.x - 0.06, K.h - 0.006, K.z - 0.03], rot: [0.03, 0.9, 0] });
+    col([K.x - K.r, 0, K.z - K.r], [K.x + K.r, K.h, K.z + K.r], 'laundry_basket', 'cloth');
   }
 
   // ---- Route A's lagged parapet pipe: a riser at the line's end, east over the parapet on stanchions, into the pump box.
@@ -766,7 +773,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const roofGeo = tiledBox(S.x1 - S.x0 + 0.2, 0.06, len, tileForMaterial(kawaraMat));
     mesh(roofGeo, kawaraMat, c, { quat: qx, cast: true });
     colliders.push({ shape: 'box', pos: c, half: [(S.x1 - S.x0 + 0.2) / 2, 0.03, len / 2], rot: [qx.x, qx.y, qx.z, qx.w], tag: 'shed_roof', surface: 'tile' });
-    // The eave's round end tiles and the gutter along the eave (M22's pachinko ball in its west end).
+    // The eave's round end tiles and the gutter along the eave.
     for (let x = S.x0 - 0.08; x <= S.x1 + 0.08; x += 0.2) pcyl('b', 'paint', 0x6a7078, [x, S.eaveY + 0.02, S.eaveZ - 0.02], [x, S.eaveY + 0.02, S.eaveZ + 0.06], 0.05, 10);
     const gy = S.eaveY - 0.04;
     const gz = S.eaveZ - 0.06;
@@ -775,8 +782,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const halfIn = flipped(half);
     pbB.add('metal', 0xa8aeb4, half, { at: [(S.x0 + S.x1) / 2, gy - ROOF_B.y + 0.05, gz] });
     pbB.add('metal', 0x989ea4, halfIn, { at: [(S.x0 + S.x1) / 2, gy - ROOF_B.y + 0.05, gz] });
-    const ball = ROOFTOPS_ANCHORS['gutter_ball']?.pos as Vec3Tuple;
-    psph('b', 'metal', 0xe0e4ea, [ball[0], ball[1] + 0.006, ball[2]], 0.0055, 12);
     // A downpipe at its east end, down the shed's corner to roof B.
     pcyl('b', 'metal', 0xa8aeb4, [S.x1 + 0.06, gy, gz], [S.x1 + 0.06, gy, S.z0 + 0.05], 0.025);
     pcyl('b', 'metal', 0xa8aeb4, [S.x1 + 0.06, gy, S.z0 + 0.05], [S.x1 + 0.06, ROOF_B.y + 0.1, S.z0 + 0.05], 0.025);
@@ -806,7 +811,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     ] as Array<[V3, V3]>)
       pbox('b', 'enamel', 0x4a5a6a, a, b);
     for (let x = D.x0 + 0.06; x < D.x1 - 0.04; x += 0.035) pbox('b', 'metal', 0x6a7884, [x, D.top - 0.022, D.z0 + 0.04], [x + 0.006, D.top - 0.002, D.z1 - 0.04]);
-    // The tank: panels on a grid, a vent cap, the hatch with M22's bottle cap beside it.
+    // The tank: panels on a grid, a vent cap, the hatch (M22's bottle cap lies beside it: a mission prop at `tank_cap`).
     const T = TANK;
     tbox([T.x0, D.top, T.z0], [T.x1, T.top, T.z1], tankMat, 'water_tank', 'metal', true);
     // The panels' bolted flanges (0.4 m panels): thin seams a little darker than the moulding, on the faces a rat sees.
@@ -828,8 +833,6 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pb.cyl('paint', 0xb8b6aa, 0.05, 0.05, 0.2, { at: [14.6, T.top + 0.1, 7.85] }, 12);
     pb.cyl('paint', 0xb8b6aa, 0.09, 0.07, 0.05, { at: [14.6, T.top + 0.22, 7.85] }, 12);
     col([14.53, T.top, 7.78], [14.67, T.top + 0.25, 7.92], 'tank_vent', 'metal');
-    const cap = ROOFTOPS_ANCHORS['water_tank']?.pos as Vec3Tuple;
-    pb.cyl('metal', 0xc8281f, 0.015, 0.015, 0.006, { at: [cap[0] + 0.12, T.top + 0.003, cap[2] - 0.06] }, 14);
     // The riser pipe up the south face (route B's pole) with its clamps, bent into the tank just under the lid.
     const R = RISER;
     pcyl('b', 'metal', 0x8a949c, [R.x, D.top, R.z], [R.x, T.top - 0.07, R.z], R.r, 12);
@@ -932,9 +935,28 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     pbox('b', 'enamel', 0x5a6266, [CABLE.x0 - 0.18, MACHINE.top, CABLE.z - 0.06], [CABLE.x0 - 0.02, MACHINE.top + 0.012, CABLE.z + 0.06]);
     pbox('a', 'enamel', 0x5a6266, [CABLE.x1 + 0.02, PARAPET_H.cWest, CABLE.z - 0.06], [CABLE.x1 + 0.18, PARAPET_H.cWest + 0.012, CABLE.z + 0.06]);
     // The bundle drops down roof C's parapet face to a junction box.
-    pcyl('a', 'rubber', 0x2a2c30, [CABLE.x1 + 0.22, PARAPET_H.cWest - 0.01, CABLE.z + 0.04], [CABLE.x1 + 0.24, 0.3, CABLE.z + 0.04], 0.012, 6);
-    pbox('a', 'enamel', 0x7a8288, [CABLE.x1 + 0.2, 0.05, CABLE.z - 0.2], [CABLE.x1 + 0.38, 0.4, CABLE.z + 0.22]);
-    col([CABLE.x1 + 0.2, 0, CABLE.z - 0.2], [CABLE.x1 + 0.38, 0.4, CABLE.z + 0.22], 'junction_box', 'metal');
+    const J = JUNCTION_BOX;
+    pcyl('a', 'rubber', 0x2a2c30, [CABLE.x1 + 0.22, PARAPET_H.cWest - 0.01, CABLE.z + 0.15], [CABLE.x1 + 0.24, J.top, CABLE.z + 0.15], 0.012, 6);
+    // P4-027: a taller cabinet (a door seam, a padlocked hasp) on a plinth, and a storage crate beside it: three single
+    // jumps back up onto the coping.
+    pbox('a', 'enamel', 0x7a8288, [J.x0, 0.05, J.z0], [J.x1, J.top, J.z1]);
+    pbox('a', 'paint', 0x5a5e60, [J.x0 - 0.01, 0, J.z0 - 0.01], [J.x1 + 0.01, 0.05, J.z1 + 0.01]);
+    pbox('a', 'enamel', 0x6a7278, [J.x1, 0.1, CABLE.z + 0.005], [J.x1 + 0.003, J.top - 0.05, CABLE.z + 0.012]);
+    pbox('a', 'metal', 0xb8b0a0, [J.x1, J.top - 0.24, CABLE.z + 0.06], [J.x1 + 0.012, J.top - 0.2, CABLE.z + 0.09]);
+    col([J.x0, 0, J.z0], [J.x1, J.top, J.z1], 'junction_box', 'metal');
+    const JC = JUNCTION_CRATE;
+    tbox([JC.x0, 0, JC.z0], [JC.x1, JC.top - 0.004, JC.z1], crateMat, 'junction_crate', null);
+    pbox('a', 'paint', 0xb08a5a, [JC.x0 + 0.01, JC.top - 0.005, JC.z0 + 0.01], [JC.x1 - 0.01, JC.top, JC.z1 - 0.01]);
+    col([JC.x0, 0, JC.z0], [JC.x1, JC.top, JC.z1], 'junction_crate', 'cardboard');
+    // P4-027: roof C's box gutter along the parapet's foot north of the box (M22's pachinko ball lies in it): a galvanised
+    // trough (pale paint: the metal material reads black under the day sky), its walls under the rat's step (drawn only),
+    // a dark wet bed, an outlet grate at its north end.
+    const G = GUTTER_C;
+    pbox('a', 'paint', 0x6a6e70, [G.x0, 0, G.z0], [G.x1, 0.002, G.z1]);
+    pbox('a', 'paint', 0xb4b8b6, [G.x1 - 0.008, 0, G.z0], [G.x1, G.wall, G.z1]);
+    pbox('a', 'paint', 0xb4b8b6, [G.x0, 0, G.z0 - 0.008], [G.x1, G.wall, G.z0]);
+    pbox('a', 'paint', 0xa8acaa, [G.x0, 0.002, G.z1 - 0.12], [G.x1 - 0.008, 0.006, G.z1]);
+    for (let k = 0; k < 4; k++) pbox('a', 'paint', 0x3a3c3e, [G.x0 + 0.02, 0.006, G.z1 - 0.1 + k * 0.024], [G.x1 - 0.028, 0.0065, G.z1 - 0.09 + k * 0.024]);
   }
 
   // ---- Roof C: the antenna mast on its plinth (a lattice, dishes and whips on it, a red aviation light on top).

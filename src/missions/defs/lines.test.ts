@@ -9,6 +9,7 @@ import m10Dialogue from '../../data/dialogue/M10.json';
 import m11Dialogue from '../../data/dialogue/M11.json';
 import m17Dialogue from '../../data/dialogue/M17.json';
 import m20Dialogue from '../../data/dialogue/M20.json';
+import m22Dialogue from '../../data/dialogue/M22.json';
 import type { MissionDef } from '../runtime/def';
 import { M01_MISSION } from './M01';
 import { M02_MISSION } from './M02';
@@ -20,6 +21,7 @@ import { M10_MISSION } from './M10';
 import { M11_MISSION } from './M11';
 import { M17_MISSION } from './M17';
 import { M20_MISSION } from './M20';
+import { M22_MISSION } from './M22';
 import { FINALE_ID as M05_FINALE } from '../m05/script';
 import { FINALE_ID as M07_FINALE } from '../m07/script';
 import { FINALE_ID as M09_FINALE, M09_COMPOSED } from '../m09/script';
@@ -27,6 +29,7 @@ import { M04_COMPOSED } from '../m04/script';
 import { COMPOSED as M10_COMPOSED, FINALE_ID as M10_FINALE } from '../m10/script';
 import { FINALE_ID as M11_FINALE } from '../m11/script';
 import { FIGHT_HINT_ID as M17_HINT, FIGHT_OPEN_ID as M17_OPEN, FINALE_ID as M17_FINALE } from '../m17/script';
+import { FINALE_ID as M22_FINALE } from '../m22/script';
 
 /**
  * P2-116: a line that tells the player what to do plays only while the objective that asks for the same thing is active.
@@ -61,6 +64,7 @@ const CASES: Array<[MissionDef, RawFile, string[]]> = [
   [M11_MISSION, m11Dialogue as RawFile, [M11_FINALE]],
   [M17_MISSION, m17Dialogue as RawFile, [M17_FINALE, M17_OPEN, M17_HINT]],
   [M20_MISSION, m20Dialogue as RawFile, []],
+  [M22_MISSION, m22Dialogue as RawFile, [M22_FINALE]],
 ];
 
 describe.each(CASES)('%s lines and objectives', (def, file, composed) => {

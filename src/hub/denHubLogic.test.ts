@@ -116,10 +116,13 @@ describe('den hub rules', () => {
     // The one after M18 is M20 (built since P3-035): its first objective and Ginko's first line from M20.json.
     const m = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18']), info);
     expect(m).toMatchObject({ id: 'M20', built: true, firstObjective: getMissionDef('M20')?.objectives[0]?.text, ginko: 'A routine drop at the Golden Dragon. Same route as before.' });
-    // The one after M20 is not built yet: no objective, Start says coming soon.
+    // The one after M20 is M22 (built since P4-027): its first objective; Ginko's card text is CH3.json's briefing.
     const j = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20']), info);
-    expect(j.id).not.toBe('M20');
-    expect(j).toMatchObject({ built: false, firstObjective: null });
+    expect(j).toMatchObject({ id: 'M22', built: true, firstObjective: getMissionDef('M22')?.objectives[0]?.text });
+    // The one after M22 is not built yet: no objective, Start says coming soon.
+    const n = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22']), info);
+    expect(n.id).not.toBe('M22');
+    expect(n).toMatchObject({ built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });
 

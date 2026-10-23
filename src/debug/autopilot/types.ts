@@ -18,7 +18,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -65,6 +65,27 @@ export interface World {
    * zip slide), or null. A player reads the same from the prompt and the line on screen.
    */
   gadget(): GadgetSnapshot | null;
+  /**
+   * P4-027: read only snapshot of the region's crows (each one's mode, dive progress and spot, cooldown), or null. A player
+   * reads the same from the crows overhead, their HUD eyes and the dive shadows on the roof.
+   */
+  crows(): CrowSnapshot | null;
+  /**
+   * P4-027: read only state of the wind gusts (each zone's phase and times), or null. A player reads the same from the
+   * whistle a second before a gust, the dust and the laundry snapping.
+   */
+  gusts(): GustSnapshot | null;
+}
+
+/** P4-027: what `World.crows` reads (`region('crows')`, `CrowSystem.info`): only what the bot needs. */
+export interface CrowSnapshot {
+  crows: Array<{ id: string; npc: boolean; mode: string; t: number; lockFill: number; cooldown: number; pos: [number, number, number]; spot: [number, number, number] | null; diveU: number | null }>;
+}
+
+/** P4-027: what `World.gusts` reads (`region('gusts')`): each zone's phase now and the clock times of its next warning. */
+export interface GustSnapshot {
+  clock: number | null;
+  zones: Array<{ id: string; phase: string; level: number; start: number; end: number; nextWarning: number; min: [number, number, number]; max: [number, number, number] }>;
 }
 
 /** P3-034: what `World.gadget` reads (`region('gadget')`, `PlayerSystem.gadgetInfo`). */
@@ -92,8 +113,11 @@ export type RivalSnapshot = ReturnType<RivalSystem['info']>;
 /** P3-031: what `World.pups` reads (`region('pupLine')`, `PupEscortSystem.info`). */
 export type PupSnapshot = ReturnType<PupEscortSystem['info']>;
 
-/** A place to walk to: an anchor name of the current region, or a world position [x, z] in meters. */
-export type Target = string | [number, number];
+/**
+ * A place to walk to: an anchor name of the current region, a world position [x, z] in meters, or (P4-027) one read when
+ * the step plays (a thing that moved, as a player follows the HUD marker); null there fails the step.
+ */
+export type Target = string | [number, number] | ((w: World) => [number, number] | null);
 
 export type MoveMode = 'walk' | 'sneak' | 'sprint';
 
@@ -105,7 +129,7 @@ export type Step =
   | { kind: 'hold'; action: string; seconds?: number; until?: (w: World) => boolean; timeout?: number }
   | { kind: 'gnaw'; id?: string; timeout?: number }
   | { kind: 'sneak'; on: boolean }
-  | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number }
+  | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean }
   | { kind: 'climb'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
   | { kind: 'faceGuard'; id: string; timeout?: number }
@@ -121,7 +145,8 @@ export type Step =
   | { kind: 'fight'; timeout?: number; until?: (w: World) => boolean; arena?: { min: [number, number]; max: [number, number] } }
   | { kind: 'chase'; id: string; timeout?: number; shots?: ChaseStill[] }
   | { kind: 'hookSwing'; hook: string; out: 'pump' | 'climb'; until?: (w: World) => boolean; pumpFor?: number; release?: 'back' | 'jump'; land: { x0: number; x1: number; z0: number; z1: number; y: number }; timeout?: number; shot?: string }
-  | { kind: 'zipRide'; line: string; timeout?: number };
+  | { kind: 'zipRide'; line: string; timeout?: number }
+  | { kind: 'crowGuard'; on: boolean; at?: number; toward?: (w: World) => [number, number] | null; when?: (w: World) => boolean };
 
 /** P3-035: a still during a chase: once the thief's arc on his run passes `at` m, or he stands inside `box` (x0, z0, x1, z1). */
 export interface ChaseStill {

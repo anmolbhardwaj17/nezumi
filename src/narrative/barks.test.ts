@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents } from '../core/events';
 import type { DialogueDef } from './dialogue';
-import { BARK_STATES, BarkSystem, ESCORT_FALLBACK_BARKS, FALLBACK_BARKS, barkChapterOf, barkId, barkIdsFor, barkStateFor, escortBarkId } from './barks';
+import { BARK_STATES, BarkSystem, CROW_BARK_GAP, ESCORT_FALLBACK_BARKS, FALLBACK_BARKS, barkChapterOf, barkId, barkIdsFor, barkStateFor, crowBarkState, escortBarkId } from './barks';
+import ch3 from '../data/dialogue/CH3.json';
 import ch2 from '../data/dialogue/CH2.json';
 import m07 from '../data/dialogue/M07.json';
 import { defsFromFile } from './dialogueData';
@@ -174,5 +175,44 @@ describe('P3-001 chapter aware bark ids', () => {
     r.emit('patrol', 'suspicious', 'seen');
     await tick();
     expect(r.barks.requested).toEqual(['CH1_bark_night_cook_suspicious']);
+  });
+});
+
+describe('crow barks (P4-027)', () => {
+  it('maps the crow phases to the CH3 crow lines; Karasu and a strike say nothing here', () => {
+    expect(crowBarkState({ id: 'crow_a', phase: 'lock' })).toBe('suspicious');
+    expect(crowBarkState({ id: 'crow_a', phase: 'dive' })).toBe('alert');
+    expect(crowBarkState({ id: 'crow_a', phase: 'lost', why: 'cover' })).toBe('lost');
+    expect(crowBarkState({ id: 'crow_a', phase: 'lost', why: 'range' })).toBeNull();
+    expect(crowBarkState({ id: 'crow_a', phase: 'miss', why: 'dodge' })).toBe('back_to_work');
+    expect(crowBarkState({ id: 'crow_a', phase: 'hit' })).toBeNull();
+    expect(crowBarkState({ id: 'karasu', phase: 'lock' })).toBeNull();
+    const ids = new Set(defsFromFile(ch3).map((d) => d.id));
+    for (const s of BARK_STATES) expect(ids.has(barkId('crow', s, 3)), s).toBe(true);
+  });
+
+  it('barks the chapter line at most every CROW_BARK_GAP s of sim, and never a human fallback for a crow', async () => {
+    let now = 0;
+    const bus = new EventBus<GameEvents>();
+    const played: string[] = [];
+    const registered = new Map<string, DialogueDef>([['CH3_bark_crow_suspicious', { id: 'CH3_bark_crow_suspicious', lines: [{ speaker: 'crow', text: 'Caw?' }] }]]);
+    const queue = new DialogueQueue({ active: false, play: async (id) => (played.push(id), registered.has(id)) });
+    const barks = new BarkSystem(bus, queue, { load: async (id) => registered.get(id) ?? null, register: (d) => void registered.set(d.id, d), chapter: () => 3, now: () => now });
+    bus.emit('ai:crow', { id: 'crow_a', phase: 'lock', pos: [0, 7, 0] });
+    await tick();
+    barks.step();
+    await tick();
+    now += CROW_BARK_GAP - 1;
+    bus.emit('ai:crow', { id: 'crow_b', phase: 'lock', pos: [0, 7, 0] });
+    await tick();
+    now += 2;
+    // No CH3 or CH1 line for the dive: nothing (a crow never says the humans' "Nan da?").
+    bus.emit('ai:crow', { id: 'crow_b', phase: 'dive', pos: [0, 7, 0] });
+    await tick();
+    barks.step();
+    await tick();
+    expect(played).toEqual(['CH3_bark_crow_suspicious']);
+    expect(barks.fallbacks).toEqual([]);
+    barks.dispose();
   });
 });

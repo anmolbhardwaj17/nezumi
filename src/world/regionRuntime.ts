@@ -1599,7 +1599,7 @@ export class RegionRuntime {
         const p = this.player;
         if (!p) return null;
         const s = p.snapshot();
-        return { pos: s.pos, hidden: s.hidden, squeezed: s.mode === 'squeeze' || s.mode === 'hide', dodging: p.combatAct === 'dodge', knockedOut: s.knockedOut };
+        return { pos: s.pos, hidden: s.hidden, squeezed: s.mode === 'squeeze' || s.mode === 'hide', dodging: p.combatAct === 'dodge', knockedOut: s.knockedOut, onLine: s.mode === 'balance' };
       },
       covered: (feet, h) => physics.raycastWorld({ x: feet[0], y: feet[1] + 0.03, z: feet[2] }, { x: 0, y: 1, z: 0 }, h - 0.03, false) !== null,
       blocked: (from, to) => occluded(from, to),

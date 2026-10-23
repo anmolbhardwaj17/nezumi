@@ -6,7 +6,8 @@
  * for `lock` s, then dives. Its shadow on the roof grows for the whole dive (`dive.time`, the telegraph). The hit lands on
  * a `hit.radius` circle at the spot locked `dive.aimFix` s before impact: `hit.damage` pip, a `hit.knock` m knockback and
  * the carried item dropped. Cover (at any time in the lock or the dive) or a dodge (any time in the dive) breaks it. Then
- * `cooldown` s before that crow may lock again. At night crows roost (perched, blind).
+ * `cooldown` s before that crow may lock again. At night crows roost (perched, blind). Over a street gap (a cable bridge,
+ * `sight.gap`) a crow never stoops: it does not see a rat there, nor one within `refuge` m of Karasu perched on his dish.
  *
  * Real scale: a jungle crow is about 0.55 m beak to tail with a wing span near 1.0 m, so it dwarfs the 0.2 m rat.
  */
@@ -34,7 +35,19 @@ export const CROW = {
     across: 8,
     /** Anything this close over the rat's back (m, from the floor) is cover. */
     cover: 0.6,
+    /**
+     * P4-027: a rat on a balance line with no floor within this much (m) under its feet is over a street gap (on the cable
+     * bridge): a crow never stoops into the canyon between buildings. The floor ray starts `gapProbe` m under the feet
+     * (under the cable).
+     */
+    gap: 3.0,
+    gapProbe: 0.08,
   },
+  /**
+   * P4-027: no crow stoops within this flat distance (m) of a perched NPC crow (Karasu on his dish): a rat there is not
+   * seen. It covers his nest's whole deliver spot, so the shiny things are given in peace.
+   */
+  refuge: 1.8,
   /** Lock time before the dive (s). */
   lock: 1.2,
   dive: {

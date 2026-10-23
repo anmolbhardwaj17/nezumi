@@ -102,6 +102,30 @@ export const rivalBarkIds = (archetype: string, state: string, chapter: number |
   return c > 2 ? [`CH${c}_bark_${archetype}_${state}`, two] : [two];
 };
 
+/**
+ * P4-027: a rooftop crow's bark (`ai:crow`: crows have no `ai:state`): the lock is its suspicious "Caw? What crawls
+ * there?", the dive its alert "Rat in the sun! Mine!", a lock or dive broken by cover its "Hm. Gone.", the climb back after
+ * a dodge its "Back to the wires.". Karasu (a perched NPC) never barks; a strike says nothing here (M22's own line does).
+ */
+export function crowBarkState(e: { id: string; phase: string; why?: string }): BarkState | null {
+  if (e.id === 'karasu') return null;
+  switch (e.phase) {
+    case 'lock':
+      return 'suspicious';
+    case 'dive':
+      return 'alert';
+    case 'lost':
+      return e.why === 'cover' ? 'lost' : null;
+    case 'miss':
+      return e.why === 'cover' ? 'lost' : e.why === 'dodge' ? 'back_to_work' : null;
+    default:
+      return null;
+  }
+}
+
+/** P4-027: a crow barks at most this often (sim seconds, all crows together): three crows dive every few seconds. */
+export const CROW_BARK_GAP = 9;
+
 export interface BarkDeps {
   /** Finds a dialogue by id (null when there is none). */
   load?: (id: string) => Promise<DialogueDef | null>;
@@ -109,6 +133,8 @@ export interface BarkDeps {
   register?: (def: DialogueDef) => void;
   /** P3-001: the active mission's chapter number (null or missing: Chapter 1). */
   chapter?: () => number | null;
+  /** P4-027: the sim clock (s), for the crows' bark gap (missing: crows never bark). */
+  now?: () => number;
 }
 
 export class BarkSystem {
@@ -134,7 +160,19 @@ export class BarkSystem {
     const offSneeze = bus.on('ai:sneeze', (e) => {
       if (e.kind === 'human' && e.archetype) void this.bark(e.archetype, 'sneeze');
     });
+    // P4-027: the crows bark from the chapter file only (no built in fallback: a crow does not say "Nan da?"), rate limited.
+    const now = deps.now;
+    let lastCrow = -Infinity;
+    const offCrow = bus.on('ai:crow', (e) => {
+      const state = crowBarkState(e);
+      if (!state || !now) return;
+      const t = now();
+      if (t - lastCrow < CROW_BARK_GAP) return;
+      lastCrow = t;
+      void this.bark('crow', state, { fallback: false });
+    });
     this.off = () => {
+      offCrow();
       offAi();
       offEscort();
       offRival();
@@ -198,7 +236,7 @@ export class BarkSystem {
    * Asks for a bark: the chapter file's line, else the Chapter 1 line, else the fallback (registered under the chapter's
    * id). Resolves once it was queued or dropped (a story line was up).
    */
-  async bark(archetype: string, state: BarkLine): Promise<boolean> {
+  async bark(archetype: string, state: BarkLine, o: { fallback?: boolean } = {}): Promise<boolean> {
     let chapter = 1;
     try {
       chapter = barkChapter(this.chapter());
@@ -221,6 +259,7 @@ export class BarkSystem {
       }
     }
     if (!def) {
+      if (o.fallback === false) return false;
       const fb = FALLBACK_BARKS[state];
       this.register({ id, lines: [{ speaker: archetype, text: fb.text }] });
       this.fallbacks.push(id);

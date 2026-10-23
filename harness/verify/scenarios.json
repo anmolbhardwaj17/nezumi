@@ -16131,6 +16131,48 @@
     }
    ],
    "_note": "P4-026 the past era's links as young Tetsu through the real travel path (region('travel')), two round trips each: ramen_kitchen.back_door_gap to back_alley.kitchen_back_door and back (past day rain, M24), den.drain_exit to back_alley.drain_entrance and back (past night storm, M28). FAILS when an arrival is not on its anchor, loses the past era, the flashback look, its time or weather, the past slot's bake or young Tetsu, or when geometries, textures, programs or colliders back in the start region move between the two round trips (region leak exact)."
+  },
+  {
+   "name": "m22_crow_hit",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m22_crow_hit.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-027: M22 from cp_nest (the bottle cap's objective): the rat walks onto the tank lid and picks up the cap (input only), then stands still in the open: a crow locks on and dives (shot m22_crow_hit_dive), the strike lands (ai:crow hit, mission:event crow_hit), one pip lost and the cap dropped where the rat stood (item:drop; shot m22_crow_hit_after); the cap lies on the lid and a Pick up picks it up again."
+  },
+  {
+   "name": "m22_gust",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m22_gust.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-027: M22 from cp_bridge: the rat walks onto the cable bridge and gallops along it; region('gusts', {seek: 'gust'}) brings the next gust: the gust throws the galloping rat off (player:gust thrown; shot m22_gust_thrown), it falls into the street (player:knockout) and the knock out flow restarts it at cp_bridge on the cable_bridge anchor, the bridge objective still current (shot m22_gust_restart)."
+  },
+  {
+   "name": "m22_card",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m22_card.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-027: a debug save with Chapters 1 and 2 done enters the den; Ginko's card names the built M22 (Start open); Start shows the Chapter 3 start card (Chapter 3, 白猫, The White Cat; shot m22_chapter_card) before the load and marks ch3_start seen; a click lets it go and M22 runs on the rooftops on m22_shade (shot m22_card_start); a second start of M22 shows no card."
   }
  ]
 }

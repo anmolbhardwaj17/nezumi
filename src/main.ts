@@ -237,7 +237,7 @@ async function boot(): Promise<void> {
   const dialogue = new DialogueSystem(game.bus, audio, subtitleBox);
   // AI barks on state changes (CH<n>_bark_<archetype>_<state> for the active mission's chapter, then CH1, then a built in
   // fallback), played only when no other dialogue is up. `missions` is declared below; barks only fire once it runs.
-  const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue), { chapter: () => barkChapterOf(missions.facts().id) });
+  const barks = new BarkSystem(game.bus, new DialogueQueue(dialogue), { chapter: () => barkChapterOf(missions.facts().id), now: () => game.loop.simTime });
   game.addSystem(() => barks.step());
   const onResize = (): void => {
     render.setSize(window.innerWidth, window.innerHeight);

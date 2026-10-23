@@ -20,6 +20,8 @@ export interface CrowRatView {
   squeezed: boolean;
   dodging: boolean;
   knockedOut: boolean;
+  /** P4-027: on a balance line (a cable, a pipe): the only place a rat can stand over a street gap. */
+  onLine?: boolean;
 }
 
 export interface CrowEnv {
@@ -136,7 +138,7 @@ export class Crow {
     return (this.perch?.yaw ?? 0) + (this.idle?.facing() ?? 0);
   }
 
-  step(dt: number, env: CrowEnv): CrowEvent[] {
+  step(dt: number, env: CrowEnv, refuge = false): CrowEvent[] {
     const p = this.posNow();
     this.prev[0] = p[0];
     this.prev[1] = p[1];
@@ -163,7 +165,14 @@ export class Crow {
       this.floorY = env.floorAt(b.pos[0], b.pos[2], b.pos[1] - 0.2);
     }
     const sense: CrowSense = { rat: null, open: false, dodging: false, night: env.night() };
-    if (rat && !rat.knockedOut) {
+    // P4-027: a rat over a street gap (no floor within `sight.gap` m under its feet: on the cable bridge) is not over open
+    // roof: a crow never stoops into the canyon, so it does not see it (a lock is lost for range, a dive misses).
+    const overGap = (): boolean => {
+      if (!rat || !rat.onLine || Math.hypot(rat.pos[0] - b.pos[0], rat.pos[2] - b.pos[2]) > CROW.sight.across + 0.5) return false;
+      const floor = env.floorAt(rat.pos[0], rat.pos[2], rat.pos[1] - CROW.sight.gapProbe);
+      return floor === null || rat.pos[1] - floor > CROW.sight.gap;
+    };
+    if (rat && !rat.knockedOut && !refuge && !overGap()) {
       sense.rat = rat.pos;
       sense.dodging = rat.dodging;
       // In the open: not tucked in a hide or a squeeze, nothing within 0.6 m over the back, and a clear line to the crow.
@@ -378,8 +387,12 @@ export class CrowSystem {
   }
 
   step(dt: number): void {
+    // P4-027: no crow stoops near a perched Karasu (his dish is his): a rat within `CROW.refuge` m of him is not seen.
+    const rat = this.env.rat();
+    let refuge = false;
+    if (rat) for (const c of this.list.values()) if (c.perch && Math.hypot(rat.pos[0] - c.perch.pos[0], rat.pos[2] - c.perch.pos[2]) < CROW.refuge) refuge = true;
     for (const c of this.list.values()) {
-      const evs = c.step(dt, this.env);
+      const evs = c.step(dt, this.env, refuge);
       for (const e of evs) this.emit(c, e);
     }
   }

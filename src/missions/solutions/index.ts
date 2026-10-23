@@ -12,6 +12,7 @@ import { M16_SOLUTION } from './M16.solution';
 import { M17_SOLUTION } from './M17.solution';
 import { M18_SOLUTION } from './M18.solution';
 import { M20_SOLUTION } from './M20.solution';
+import { M22_SOLUTION } from './M22.solution';
 import { TEST_SOLUTION } from './TEST.solution';
 
 /** Autopilot solution scripts by mission id (VERIFY.md). Each story mission adds `Mxx.solution.ts` here. */
@@ -30,4 +31,5 @@ export const SOLUTIONS: Record<string, Solution> = {
   M17: M17_SOLUTION,
   M18: M18_SOLUTION,
   M20: M20_SOLUTION,
+  M22: M22_SOLUTION,
 };
