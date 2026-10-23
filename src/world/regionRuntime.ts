@@ -51,6 +51,7 @@ import type { PupCounts } from '../actors/pup/pupLine';
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type Guard, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
+import type { RoutePoint } from '../actors/ai/brain';
 import { isCrowSpawn, isHumanSpawn, type ActorSpawn } from '../actors/ai/spawn';
 import type { RegionArrival, RuntimeActorLooks } from './arrival';
 import { ActorStandIns, capWait } from './actorStandIns';
@@ -830,6 +831,11 @@ export class RegionRuntime {
   /** Mission hook (P2-034): a seat guard `id` sits on while calm at home (M10's night cook at the counter), null takes it away. */
   seatGuard(id: string, seat: GuardSeat | null): boolean {
     return this.guards?.sit(id, seat) ?? false;
+  }
+
+  /** Mission hook (P4-030): a new route for guard `id` (M26's Mori walks from the bath to his locker). */
+  routeGuard(id: string, route: readonly RoutePoint[], mode?: 'loop' | 'pingpong'): boolean {
+    return this.guards?.route(id, route, mode) ?? false;
   }
 
   /** Mission hook: adds an object (hidden cheese) to the current scene. Returns the remover. */

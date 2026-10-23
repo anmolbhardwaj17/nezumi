@@ -351,6 +351,8 @@ async function boot(): Promise<void> {
       tipGuard: (id, spots, maxSeconds) => regions.tipGuard(id, spots, maxSeconds),
       actGuard: (id, act) => regions.actGuard(id, act),
       seatGuard: (id, seat) => regions.seatGuard(id, seat),
+      routeGuard: (id, route, mode) => regions.routeGuard(id, route, mode),
+      stageRegion: (args) => regions.cutsceneStage(args),
       // P2-034: a mission's stove cook spot (M10): the minigame over the paused game, Miso's tips for step kinds the save
       // has not seen (marked seen as they show), the mission's own tip and grade lines; nothing paid or used up.
       openCooking: (dish, o) =>

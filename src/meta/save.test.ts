@@ -30,6 +30,18 @@ describe('save migration', () => {
     expect(equippedGadget({ owned: ['thread_line'], equipped: 'magnet_charm' })).toBeNull();
   });
 
+  it('v7 to v8 (P4-030) adds the secret codes, none drawn; only four digit codes survive a load', () => {
+    const v7 = { version: 7, cheese: 12, missions: {}, gadgets: { owned: ['pepper_pellet'], equipped: null, pouch: 'pepper_pellet', upgrades: {} } };
+    const r = migrate(v7);
+    expect(r.from).toBe(7);
+    expect(r.save.version).toBe(8);
+    expect(r.save.codes).toEqual({});
+    expect(r.save.cheese).toBe(12);
+    expect(r.save.gadgets.pouch).toBe('pepper_pellet');
+    expect(normalizeSave({ codes: { evidence_room: '4821', bad: '12a4', short: '123', num: 4821 } }).codes).toEqual({ evidence_room: '4821' });
+    expect(defaultSave().codes).toEqual({});
+  });
+
   it('turns the unversioned v0 shape into v1', () => {
     const r = migrate({ cheese: 12, completed: ['M01', 'M02', 'M01'], equipped: { eyes: 'sunglasses', head: 'not_a_hat' } });
     expect(r.from).toBe(0);

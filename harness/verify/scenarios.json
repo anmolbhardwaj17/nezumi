@@ -16167,6 +16167,34 @@
    "_note": "P4-029: M24 from cp_kitten with Haru's loadout on the save. Young Tetsu (no gadget, throw chip or cosmetic, the past look) sprints up the alley to the stairs (input only): the kitten is left behind in the open; the lead beat forced done (staging), the old cook steps out and Tetsu hides under the stairs alone; the cook sees the kitten (ai:curious) and it bolts to its basket (kitten_seen), Tetsu not caught; the cook goes back in, the kitten is fetched and the mission goes on (m24_sleep). Staging: the sleep beat forced done, the end narration skipped (no 'The cook never knew'); the den scene M24_broth plays in the present den with Haru as the player, skipped by holding confirm; the results show the optional not done and Inari Broth unlocked; the save has inari_broth and M24 done, Haru's loadout untouched. Shots m24_kitten_seen_bolt, m24_kitten_seen_broth, m24_kitten_seen_results."
   },
   {
+   "name": "m26_torn",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m26_torn.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-030: M26 from cp_lockers (the attendant taken out). The save's four digit evidence room code (codes.evidence_room) is the one the region writes on Mori's page (sentoInfo code); still m26_torn_code: a close up of the freed page with its digits (the page's look staged free for the still, then whole again). Into locker 12 through the slit and a HELD gnaw (input only): the tear meter fills, gnaw:torn then gnaw:done {torn: true}, the page in two halves (each keeps two digits; still m26_torn_halves), mission event page_torn. The torn page taken into the teeth (Take, input), out through the slit (input). Staging: the drain forced done, the end talk skipped. FAILS unless the mission completes, Ginko's 'Not one tear' (M26_240) is not said, the results show the optional 'Take the page without tearing it' not done, the save has M26 completed without page_whole and the same code. Shots m26_torn_code, m26_torn_halves, m26_torn_results."
+  },
+  {
+   "name": "m26_sleeper",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m26_sleeper.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-030: M26 from its start (input only). The bather dozing on the changing room bench is asleep and snoring; once the attendant is at the bath's front in the hall, the rat sprints past the bench about a metre in front of him: ai:sleeper wake by a step (its distance quoted); it stops in the lamp light in front of him while he looks round: ai:sleeper shout (called attendant), his alert, the 4 m shout noise (still m26_sleeper_awake); it sneaks off into the entrance and the attendant walks from the hall to the shout's spot (within 0.9 m, her ai:state changes quoted; still m26_sleeper_attendant). FAILS when the sprint does not wake him, he never shouts, the shout calls no one or someone else, the attendant does not come, or the rat is caught."
+  },
+  {
    "name": "m23_caught",
    "lockstep": true,
    "steps": [

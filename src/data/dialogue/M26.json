@@ -2,7 +2,7 @@
   "mission": "M26",
   "triggers": {
     "M26_open": "start",
-    "M26_steam": "beat:1",
+    "M26_steam": "event:steam_cover",
     "M26_tiles": "event:wet_tiles",
     "M26_feet": "event:bather_feet",
     "M26_locker": "beat:2",
@@ -60,7 +60,7 @@
           "speaker": "ginko",
           "text": "Steam hides you. Step out of it and everyone sees.",
           "emotion": "dry",
-          "trigger": "beat:1",
+          "trigger": "event:steam_cover",
           "voice": "vo_M26_040",
           "note": "teacherly"
         },
@@ -69,7 +69,7 @@
           "speaker": "haru",
           "text": "Fog I can work with. Just wet.",
           "emotion": "cheeky",
-          "trigger": "beat:1",
+          "trigger": "event:steam_cover",
           "voice": "vo_M26_050",
           "note": "whisper"
         }
@@ -361,7 +361,7 @@
       "speaker": "mori",
       "text": "Hm.",
       "emotion": "suspicious",
-      "trigger": "event:mori_hears",
+      "trigger": "event:mori_at_locker",
       "voice": "vo_bark_mori_hm",
       "note": "low, thoughtful"
     },
@@ -421,12 +421,14 @@
   ],
   "_events": {
     "wet_tiles": "Haru enters wet tiles",
+    "steam_cover": "Haru steps into the bath hall (the steam)",
     "bather_feet": "Haru passes bather feet",
     "bather_sleeping": "Haru nears the first sleeping bather",
     "bather_stirring": "a sleeper's wake meter is over half",
     "inside_locker": "Haru is inside locker 12",
     "gnaw_too_fast": "tear meter nears full",
     "mori_leaving": "Mori leaves the bath for his locker",
+    "mori_at_locker": "Mori opens his locker and finds the page gone (bark)",
     "page_taken": "the page is free",
     "bather_snore": "a sleeper snores (bark)",
     "bather_waking": "a sleeper wakes (bark)",

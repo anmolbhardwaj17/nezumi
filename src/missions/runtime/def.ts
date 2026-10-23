@@ -4,6 +4,7 @@ import type { QueuePlayer } from '../../narrative/queue';
 import type { ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival, RuntimeActorLooks } from '../../world/arrival';
 import type { GuardAct, GuardInfo, GuardSeat } from '../../actors/ai/guard';
+import type { RoutePoint } from '../../actors/ai/brain';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { ShiroInfo } from '../../actors/cat/shiro';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
@@ -258,6 +259,22 @@ export interface MissionScriptHost {
    * script tests need none.
    */
   seatGuard?(id: string, seat: GuardSeat | null): boolean;
+  /**
+   * P4-030: gives guard `id` a new route (world positions; M26's Mori gets off his stool and walks from the bath to his
+   * locker): calm, he walks it at once; his senses and brain run as usual. False when it cannot. Optional so script tests need
+   * none.
+   */
+  routeGuard?(id: string, route: readonly RoutePoint[], mode?: 'loop' | 'pingpong'): boolean;
+  /**
+   * P4-030: the current region's own staging (`BuiltRegion.cutsceneStage`, the hook a cutscene's `do: 'stage'` uses): M26
+   * writes the evidence room code on Mori's page and shows the page taken after a restart. Optional so script tests need none.
+   */
+  stageRegion?(args: Record<string, unknown> | null): void;
+  /**
+   * P4-030: a four digit secret of this save by name (`SaveData.codes`), drawn the first time it is asked for and kept in the
+   * save (M26's evidence room code on Mori's page; M35's door takes it). Optional so script tests need none.
+   */
+  secretCode?(key: string): string;
   /**
    * P2-034: opens the cooking minigame for `dish` over the paused game (a mission's stove cook spot, M10). Obaa Miso's
    * step tips show for the step kinds the save has not seen yet (the host marks them seen). `tipLines` and `gradeLines`

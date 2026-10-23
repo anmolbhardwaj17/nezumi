@@ -27,6 +27,8 @@ export interface Gnawable {
    * and it still comes free (it counts, a mission's optional fails). Its gnaw noise is x`DELICATE.noise`.
    */
   delicate?: boolean;
+  /** P4-030: false while it cannot be gnawed (M26's page already taken after a restart: the region shows it gone). */
+  enabled?: () => boolean;
 }
 
 /** P4-004 slow gnaw numbers (per second of gnawing, of a full bar of 1). */
@@ -67,7 +69,7 @@ export function findGnawable(list: readonly Gnawable[], progress: ReadonlyMap<st
   let best: Gnawable | null = null;
   let bestD = Infinity;
   for (const g of list) {
-    if (progress.get(g.id)?.done) continue;
+    if (progress.get(g.id)?.done || g.enabled?.() === false) continue;
     const d = Math.hypot(g.pos[0] - feet[0], g.pos[2] - feet[2]);
     if (d > (g.reach ?? GNAW.reach) || Math.abs(g.pos[1] - feet[1]) > GNAW.heightReach) continue;
     if (d < bestD) {

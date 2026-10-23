@@ -503,12 +503,12 @@ async function runMission(browser, base, id) {
       if (ev.ok && Array.isArray(ev.value)) gadgetUses(ev.value, seenW, res);
     }
     // P3-034: what the run left in the save (the rewards a mission applies: cheese, gadgets, parts, cosmetics, dishes; P4-027
-    // the pantry's ingredients).
+    // the pantry's ingredients; P4-030 the save's secret codes).
     try {
       res.save = await page.evaluate((mid) => {
         const s = JSON.parse(localStorage.getItem('nezumi.save.v1') || 'null');
         if (!s) return null;
-        return { cheese: s.cheese, mission: s.missions?.[mid] ?? null, rewardsApplied: (s.rewardsApplied ?? []).includes(mid), gadgets: s.gadgets ?? null, parts: s.parts ?? null, cosmetics: s.cosmetics?.owned ?? null, dishes: s.dishes ?? null, ingredients: s.ingredients ?? null };
+        return { cheese: s.cheese, mission: s.missions?.[mid] ?? null, rewardsApplied: (s.rewardsApplied ?? []).includes(mid), gadgets: s.gadgets ?? null, parts: s.parts ?? null, cosmetics: s.cosmetics?.owned ?? null, dishes: s.dishes ?? null, ingredients: s.ingredients ?? null, codes: s.codes ?? null };
       }, id);
     } catch { /* the page may be mid navigation */ }
     if (args.trace) res.trace = ctx.trace ?? [];

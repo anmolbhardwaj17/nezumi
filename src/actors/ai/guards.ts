@@ -7,6 +7,7 @@ import { LaneNav } from '../../world/nav/laneNav';
 import { COMBAT } from './combat';
 import { Guard, guardLookKey, type GuardAct, type GuardSeat, type GuardEnv, type GuardInfo, type GuardLook } from './guard';
 import { hypot2 } from './math';
+import type { RoutePoint } from './brain';
 import { isCameraSpawn, isHumanSpawn, resolveCamera, resolveSpawn, type ActorSpawn, type AnchorLookup, type CameraSpawn } from './spawn';
 import { CCTV } from './cctv';
 import { snoreFactor } from './sleeper';
@@ -320,6 +321,11 @@ export class GuardSystem {
   /** P2-034: gives guard `id` a seat he sits on while calm at home (null takes it away); false when there is no such guard. */
   sit(id: string, seat: GuardSeat | null): boolean {
     return this.list.get(id)?.sit(seat) ?? false;
+  }
+
+  /** P4-030: gives guard `id` a new route (`Guard.setRoute`); false when there is no such guard or he refuses. */
+  route(id: string, route: readonly RoutePoint[], mode?: 'loop' | 'pingpong'): boolean {
+    return this.list.get(id)?.setRoute(route, mode) ?? false;
   }
 
   get(id: string): Guard | undefined {

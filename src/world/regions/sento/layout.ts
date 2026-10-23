@@ -159,8 +159,13 @@ export const SENTO_SQUEEZE: SqueezeGap[] = [
 export const NOTEBOOK = { x: L12_X, z: 0.2, w: 0.1, l: 0.14, t: 0.016 } as const;
 export const PAGE = { pos: [L12_X, LOCKERS.bottom + 0.004, 0.29] as Vec3Tuple } as const;
 
+/** P4-030: the x of the bench's hide spot (midway between its west leg and the bather's body on it). */
+export const BENCH_HIDE_X = BENCH.x0 + 0.37;
+
 export const SENTO_HIDE_SPOTS: HideSpot[] = [
-  { id: 'hide_bench', kind: 'under', pos: [(BENCH.x0 + BENCH.x1) / 2, 0, (BENCH.z0 + BENCH.z1) / 2], radius: 0.22 },
+  // P4-030: under the bench's west half, between its west leg and the dozing bather's body (his collider fills the middle),
+  // lying north to south (the snout out at the front, the tail out at the back).
+  { id: 'hide_bench', kind: 'under', pos: [BENCH_HIDE_X, 0, (BENCH.z0 + BENCH.z1) / 2], radius: 0.16, along: 0 },
   { id: 'hide_massage_chair', kind: 'under', pos: [(MASSAGE.x0 + MASSAGE.x1) / 2, 0, (MASSAGE.z1 + PARTITION.z0) / 2], radius: 0.1, along: HALF_PI },
   { id: 'hide_locker_12', kind: 'under', pos: [L12_X, LOCKERS.bottom, 0.3], radius: 0.12 },
   { id: 'hide_basket', kind: 'cloth', pos: [10.25, 0, 1.0], radius: 0.16, roomy: true },

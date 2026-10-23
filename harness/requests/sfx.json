@@ -4789,6 +4789,19 @@
       ],
       "priority": 2,
       "created": "2026-10-23T01:52:58.895Z"
+    },
+    {
+      "id": "sfx_wood_locker_open",
+      "desc": "a small old wooden locker door pulled open: the latch clicks, a short dry creak of the hinge, close, in a tiled bathhouse changing room",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M26"
+      ],
+      "priority": 2,
+      "created": "2026-10-23T12:10:24.099Z"
     }
   ]
 }

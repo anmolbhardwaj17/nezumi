@@ -6,7 +6,7 @@ import type { GuardEnv, PlayerView } from '../actors/ai/guard';
 import type { ActorSpawn } from '../actors/ai/spawn';
 import { CatActor, type CatEnv, type CatPlayerView } from '../actors/cat/cat';
 import { Fuse, PEPPER_SENSES, PepperPuff, THROW, ThrowPouch, clampThrow, hearsBang, isThrowItem, lobAt, makeLob, senseOpen, sneezePose } from './throwables';
-import { defaultSave, migrate, normalizeSave, pouchItem, SaveStore, equippedGadget } from '../meta/save';
+import { defaultSave, migrate, normalizeSave, pouchItem, SAVE_VERSION, SaveStore, equippedGadget } from '../meta/save';
 import { equipGadget, throwUses, workshopGadgets } from '../meta/workshop';
 import { isThrowableId } from '../meta/rewards';
 import { loadoutFor } from '../meta/loadout';
@@ -306,7 +306,7 @@ describe('the pouch slot in the save (P4-007, save v7)', () => {
     const v6 = { version: 6, cheese: 4, missions: {}, gadgets: { owned: ['pepper_pellet', 'thread_line'], equipped: 'pepper_pellet', upgrades: {} }, parts: {} };
     const r = migrate(v6);
     expect(r.from).toBe(6);
-    expect(r.save.version).toBe(7);
+    expect(r.save.version).toBe(SAVE_VERSION);
     expect(r.save.gadgets.equipped).toBeNull();
     expect(r.save.gadgets.pouch).toBe('pepper_pellet');
     const v6b = migrate({ version: 6, gadgets: { owned: ['thread_line', 'firecracker'], equipped: 'thread_line', upgrades: {} } });

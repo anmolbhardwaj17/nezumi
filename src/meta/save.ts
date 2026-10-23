@@ -3,14 +3,14 @@ import { isDishId, isGadgetId, isShopCosmetic, isThrowableId, missionParts, miss
 import { addParts } from './workshop';
 
 /**
- * Save data, version 7 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
+ * Save data, version 8 (v2 added `cardsSeen`, P2-111; v3 the kitchen and the rewards, P2-017; v4 the Core 30 moved
  * unlocks and `eventsSeen`, P2-160; v5 the gadget slot `gadgets.equipped`, P3-017; v6 the gadget `parts`, P3-018; v7 the
- * throwable pouch slot `gadgets.pouch`, P4-007). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
+ * throwable pouch slot `gadgets.pouch`, P4-007; v8 the save's secret `codes`, P4-030). Stored as JSON in localStorage key `nezumi.save.v1` (every access in try/catch, memory fallback).
  * Reading always goes through `migrate`, which accepts any older shape (or garbage) and returns a valid current save,
  * so a bad or old save can never crash the game. To change the shape: bump `SAVE_VERSION`, add a step to `MIGRATIONS`,
  * add a test in save.test.ts.
  */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const SAVE_KEY = 'nezumi.save.v1';
 
 export type Grade = 'S' | 'A' | 'B' | 'C';
@@ -58,6 +58,11 @@ export interface SaveData {
   eventsSeen: string[];
   /** P3-018: gadget parts held for Denki's upgrades (items.json `parts` id to count; only counts above 0 are kept). */
   parts: Record<string, number>;
+  /**
+   * P4-030: four digit secrets of this save by name, each drawn once (`MissionRuntime.secretCode`): `evidence_room` is the
+   * code on Mori's notebook page (M26), the door of the koban's evidence room takes it (M35).
+   */
+  codes: Record<string, string>;
 }
 
 export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
@@ -82,6 +87,7 @@ export const defaultSave = (): SaveData => ({
   tipsSeen: [],
   eventsSeen: [],
   parts: {},
+  codes: {},
 });
 
 type Obj = Record<string, unknown>;
@@ -198,8 +204,13 @@ function v6ToV7(raw: Obj): Obj {
   return { ...raw, version: 7, gadgets: { ...gadgets, equipped: isThrowableId(eq) ? null : eq, pouch } };
 }
 
+/** Version 8 (P4-030) adds the save's secret codes: `codes` (none drawn yet; M26 draws the evidence room's). */
+function v7ToV8(raw: Obj): Obj {
+  return { ...raw, version: 8, codes: {} };
+}
+
 /** `MIGRATIONS[n]` upgrades a version n save to n+1. */
-export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6, 6: v6ToV7 };
+export const MIGRATIONS: Record<number, (raw: Obj) => Obj> = { 0: v0ToV1, 1: v1ToV2, 2: v2ToV3, 3: v3ToV4, 4: v4ToV5, 5: v5ToV6, 6: v6ToV7, 7: v7ToV8 };
 
 /** P3-017: the gadget in Haru's slot: the equipped one when it is owned (and not a throwable, P4-007), else null. */
 export function equippedGadget(g: { owned: readonly string[]; equipped: string | null }): string | null {
@@ -278,6 +289,7 @@ export function normalizeSave(raw: unknown): SaveData {
       if (c > 0) d.parts[id] = c;
     }
   }
+  if (isObj(raw['codes'])) for (const [id, c] of Object.entries(raw['codes'])) if (typeof c === 'string' && /^\d{4}$/.test(c)) d.codes[id] = c;
   return d;
 }
 

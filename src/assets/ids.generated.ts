@@ -667,6 +667,7 @@ export const Sfx_IDS = [
   'sfx_water_swept',
   'sfx_water_trickle_loop',
   'sfx_wet_tile_slip',
+  'sfx_wood_locker_open',
 ] as const;
 export type SfxId = (typeof Sfx_IDS)[number];
 
@@ -1569,6 +1570,7 @@ export const Voice_IDS = [
   'vo_M24_170',
   'vo_M24_180',
   'vo_M24_190',
+  'vo_M24_195',
   'vo_M24_200',
   'vo_M24_210',
   'vo_M24_220',

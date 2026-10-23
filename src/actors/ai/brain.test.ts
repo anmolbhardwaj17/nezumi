@@ -465,3 +465,28 @@ describe('Brain chore (P3-009 spill sweep)', () => {
     expect(c.brain.beginChore(chore, { meter: 1, lastKnown: [1, 0, 0], heard: false, pos: c.pos, arrived: false })).toBeNull();
   });
 });
+
+describe('Brain.setRoute (P4-030)', () => {
+  it('a calm idle man walks a new route at once and waits at its end; an alerted one keeps chasing and walks it after', () => {
+    const r = new Rig(new Brain(cfg({ route: [] })));
+    expect(r.brain.state).toBe('idle');
+    const C: Vec3Tuple = [3, 0, 2];
+    r.brain.setRoute([{ pos: C, wait: 600, yaw: Math.PI, look: false }]);
+    expect(r.brain.state).toBe('patrol');
+    expect(r.brain.command.goal).toEqual(C);
+    r.until(() => Math.hypot(r.pos[0] - C[0], r.pos[2] - C[2]) < 0.06, 10);
+    r.run(1);
+    expect(Math.hypot(r.pos[0] - C[0], r.pos[2] - C[2])).toBeLessThan(0.06);
+    expect(r.brain.command.face).toBeCloseTo(Math.PI);
+    expect(r.brain.command.lookAround).toBe(false);
+
+    const a = new Rig(new Brain(cfg()));
+    a.meter = 1;
+    a.lastKnown = [1, 0, 1];
+    a.step();
+    expect(a.brain.state).toBe('alert');
+    a.brain.setRoute([{ pos: C }]);
+    expect(a.brain.state).toBe('alert');
+    expect(a.brain.cfg.route.map((p) => p.pos)).toEqual([C]);
+  });
+});

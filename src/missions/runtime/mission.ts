@@ -1,6 +1,7 @@
 import { PLAYER_RAT, playAsOf } from '../../meta/loadout';
 import type { Object3D } from 'three';
 import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
+import type { RoutePoint } from '../../actors/ai/brain';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { ShiroInfo } from '../../actors/cat/shiro';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
@@ -19,7 +20,7 @@ import { isHumanSpawn, type ActorSpawn } from '../../actors/ai/spawn';
 import type { RegionArrival, RuntimeActorLooks } from '../../world/arrival';
 import { addIngredients, applyRun } from '../../meta/progress';
 import { rankName, unlockName } from '../../meta/rewards';
-import { seedGameRandom } from '../../core/random';
+import { gameRandom, seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
 import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
 import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionShiroOp } from './def';
@@ -125,6 +126,10 @@ export interface MissionHost {
   actGuard?(id: string, act: GuardAct | null): boolean;
   /** P2-034: a seat for a guard (`MissionScriptHost.seatGuard`) and a mission cook spot (`MissionScriptHost.openCooking`). */
   seatGuard?(id: string, seat: GuardSeat | null): boolean;
+  /** P4-030: a new route for a guard (`MissionScriptHost.routeGuard`). */
+  routeGuard?(id: string, route: readonly RoutePoint[], mode?: 'loop' | 'pingpong'): boolean;
+  /** P4-030: the current region's own staging (`MissionScriptHost.stageRegion`, `BuiltRegion.cutsceneStage`). */
+  stageRegion?(args: Record<string, unknown> | null): void;
   openCooking?(dish: string, opts: MissionCookOptions): boolean;
   /**
    * P2-032: plays a cutscene by id (the sequencer); resolves when it ends or is skipped. Null when there is no such
@@ -922,6 +927,9 @@ export class MissionRuntime {
       tipGuard: (id, spots, maxSeconds) => host.tipGuard?.(id, spots, maxSeconds) ?? false,
       actGuard: (id, act) => host.actGuard?.(id, act) ?? false,
       seatGuard: (id, seat) => host.seatGuard?.(id, seat) ?? false,
+      routeGuard: (id, route, mode) => host.routeGuard?.(id, route, mode) ?? false,
+      stageRegion: (args) => host.stageRegion?.(args),
+      secretCode: (key) => this.secretCode(key),
       openCooking: (dish, opts) => host.openCooking?.(dish, opts) ?? false,
       spawnCats: (list) => host.spawnCats?.(list) ?? (() => undefined),
       cats: () => host.catInfo?.() ?? [],
@@ -946,6 +954,20 @@ export class MissionRuntime {
       keep: (key) => void run.kept.add(key),
       kept: (key) => run.kept.has(key),
     });
+  }
+
+  /**
+   * P4-030: a four digit secret of this save by name (`SaveData.codes`: M26's evidence room code on Mori's page, which M35's
+   * door takes): drawn from the game's random stream the first time it is asked for and kept in the save from then on.
+   */
+  secretCode(key: string): string {
+    const have = this.deps.save.get().codes[key];
+    if (have) return have;
+    const code = String(1000 + Math.floor(gameRandom() * 9000));
+    this.deps.save.update((s) => {
+      s.codes[key] ??= code;
+    });
+    return this.deps.save.get().codes[key] ?? code;
   }
 
   /** Meters from the rat to the current reach objective's spot (horizontal past its radius plus height past 0.3 m), or null. */

@@ -31,6 +31,7 @@ import { castsShadow } from '../../prefabs/propMats';
 import type { Placement } from '../../prefabs/placement';
 import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
+import { drawMoriPage, pageCodeOk, PAGE_PX, PAGE_PY } from './pageArt';
 import {
   BANDAI,
   BASKET_SHELF,
@@ -231,6 +232,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   // P4-025: the locker wood a less saturated tint (under the tungsten it read a deep red).
   const lockerMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xdcc8b4, wet: false });
   const doorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xc8ae94, wet: false });
+  // P4-030: locker 12's floor: its own material so its bake is dense (its corners are dark: a coarse quad read black).
+  const l12FloorMat = kit.surface({ texture: 'tex_wood_locker', tint: 0xd4c4b0, wet: false });
   const muralMat = kit.surface({ texture: 'tex_sento_fuji_mural', tint: 0xffffff, wet: false });
   const towelMat = kit.surface({ texture: 'tex_towel_terry', tint: 0xf0ece4, wet: false });
   const boilerMat = kit.surface({ texture: 'tex_boiler_iron', tint: 0xb0aaa4, wet: false });
@@ -592,7 +595,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     // Inside locker 12: pale old wood, Mori's coat on a hook at the back (its hem on the floor), his notebook on the floor
     // with the delicate page half out of it toward the door.
     const In = L12_IN;
-    pbox('f', 'wood', 0xb89870, [In.x0, In.y0, In.z0], [In.x1, In.y0 + 0.003, In.z1]);
+    // P4-030: the box's floor is its own baked mesh (a part builder box this low took the builder's floor darkening and
+    // read pitch black under the rat in M26's stills); the bake fills by the door and the notebook light it.
+    tbox([In.x0, In.y0, In.z0], [In.x1, In.y0 + 0.003, In.z1], l12FloorMat, 'l12_floor', null);
     pbox('f', 'wood', 0xa88a64, [In.x0, In.y0, In.z0], [In.x1, In.y1, In.z0 + 0.004]);
     pbox('f', 'enamel', 0x6a6a6a, [L12_X - 0.01, In.y1 - 0.05, In.z0], [L12_X + 0.01, In.y1 - 0.03, In.z0 + 0.05]);
     // Mori's coat: a worn brown tweed overcoat on a wire hanger, its hem and one sleeve slumped on the floor.
@@ -1041,11 +1046,28 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   disposers.push(() => decalsBuilt.dispose());
 
   // ---- The delicate page (slow gnaw, M26): it lies half out of Mori's notebook. Whole: it comes free and lies loose by
-  // the door; torn: two ragged halves.
+  // the door; torn: two ragged halves; taken (M26: in the rat's mouth): none. P4-030: the page is a canvas (`pageArt.ts`:
+  // ruled lines, the evidence room sketched, a circled S) on which the mission writes the evidence room code (staging
+  // `{ page: { code } }`); the torn halves each keep two of its digits.
   const pageLooks = (() => {
     const paper = kit.surface({ color: 0xe4dac0, roughness: 0.95, emissive: 0x2a2416, emissiveIntensity: 0.5 });
-    const ink = kit.surface({ color: 0x5a5048, roughness: 0.9 });
-    const sheet = (w: number, l: number, lines: number): THREE.Group => {
+    const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+    let tex: THREE.CanvasTexture | null = null;
+    if (canvas) {
+      canvas.width = PAGE_PX;
+      canvas.height = PAGE_PY;
+      const g2 = canvas.getContext('2d');
+      if (g2) drawMoriPage(g2, null);
+      tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      disposers.push(() => tex?.dispose());
+    }
+    // The written face: the canvas, a little self lit (the box is dark: the pencil must read from the door).
+    const face = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, ...(tex ? { map: tex, emissiveMap: tex } : {}), emissive: 0x3a342a, emissiveIntensity: 1 });
+    disposers.push(() => face.dispose());
+    /** A sheet `w` by `l` (its long side along local z, the canvas top at -z) showing the canvas window u0..u1, v0..v1. */
+    const sheet = (w: number, l: number, u0 = 0, u1 = 1, v0 = 0, v1 = 1): THREE.Group => {
       const g = new THREE.Group();
       const s = new THREE.BoxGeometry(w, 0.0012, l);
       geosOwn.push(s);
@@ -1053,36 +1075,72 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       m.castShadow = shadowsOn;
       m.receiveShadow = true;
       g.add(m);
-      for (let i = 0; i < lines; i++) {
-        const k = [0.7, 0.5, 0.64, 0.42, 0.6][i % 5] as number;
-        const ln = new THREE.BoxGeometry(w * k, 0.0004, 0.0016);
-        ln.translate(-w * (0.78 - k) * 0.5, 0.0008, -l / 2 + 0.012 + i * ((l - 0.024) / Math.max(1, lines - 1)));
-        geosOwn.push(ln);
-        g.add(new THREE.Mesh(ln, ink));
-      }
+      const top = new THREE.PlaneGeometry(w, l);
+      top.rotateX(-Math.PI / 2);
+      const uv = top.getAttribute('uv') as THREE.BufferAttribute;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
+      geosOwn.push(top);
+      const t = new THREE.Mesh(top, face);
+      t.position.y = 0.0007;
+      t.receiveShadow = true;
+      g.add(t);
       return g;
     };
     const y = L12_IN.y0 + 0.004;
-    const whole = sheet(0.075, 0.1, 6);
+    const whole = sheet(0.075, 0.1);
     whole.position.set(PAGE.pos[0] + 0.004, y, PAGE.pos[2] - 0.04);
     whole.rotation.y = 0.12;
-    const free = sheet(0.075, 0.1, 6);
+    const free = sheet(0.075, 0.1);
     free.position.set(PAGE.pos[0] - 0.02, y, PAGE.pos[2] + 0.06);
     free.rotation.y = 0.5;
     free.visible = false;
+    // Torn: the left half (the first two digits) and the right half, ragged apart.
     const torn = new THREE.Group();
-    const a = sheet(0.045, 0.08, 4);
-    a.position.set(PAGE.pos[0] - 0.03, y, PAGE.pos[2] + 0.05);
-    a.rotation.y = 0.8;
-    const b = sheet(0.04, 0.06, 3);
-    b.position.set(PAGE.pos[0] + 0.01, y, PAGE.pos[2] - 0.05);
-    b.rotation.y = -0.2;
+    // (Thrown apart to the box's sides: the rat stands at the notebook between them.)
+    const a = sheet(0.038, 0.1, 0, 0.5, 0, 1);
+    a.position.set(PAGE.pos[0] - 0.115, y, PAGE.pos[2] + 0.11);
+    a.rotation.y = 0.5;
+    const b = sheet(0.037, 0.085, 0.5, 1, 0.15, 1);
+    b.position.set(PAGE.pos[0] + 0.105, y + 0.0004, PAGE.pos[2] + 0.02);
+    b.rotation.y = -0.25;
     torn.add(a, b);
     torn.visible = false;
     root.add(whole, free, torn);
-    return { whole, free, torn };
+    return {
+      whole,
+      free,
+      torn,
+      write: (code: string | null): void => {
+        if (!canvas || !tex) return;
+        const g2 = canvas.getContext('2d');
+        if (!g2) return;
+        drawMoriPage(g2, pageCodeOk(code) ? code : null);
+        tex.needsUpdate = true;
+      },
+    };
   })();
-  let pageState: 'whole' | 'free' | 'torn' = 'whole';
+  let pageState: 'whole' | 'free' | 'torn' | 'taken' = 'whole';
+  let pageCode: string | null = null;
+  const showPage = (st: typeof pageState): void => {
+    pageState = st;
+    pageLooks.whole.visible = st === 'whole';
+    pageLooks.free.visible = st === 'free';
+    pageLooks.torn.visible = st === 'torn';
+  };
+  /**
+   * P4-030 staging (`BuiltRegion.cutsceneStage`, the mission's `stageRegion`): `{ page: { code?, state? } }` writes the code on
+   * the page and shows it whole, free, torn or taken (gone: in the rat's mouth). Null (a cutscene's end) leaves the page as is.
+   */
+  const stage = (args: Record<string, unknown> | null): void => {
+    const pg = args?.['page'];
+    if (!pg || typeof pg !== 'object') return;
+    const o = pg as { code?: unknown; state?: unknown };
+    if (typeof o.code === 'string' && pageCodeOk(o.code) && o.code !== pageCode) {
+      pageCode = o.code;
+      pageLooks.write(pageCode);
+    }
+    if (o.state === 'whole' || o.state === 'free' || o.state === 'torn' || o.state === 'taken') showPage(o.state);
+  };
   const gnawables: Gnawable[] = [
     {
       id: 'mori_page',
@@ -1090,13 +1148,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       delicate: true,
       pos: [...PAGE.pos],
       time: 4,
-      onDone: (o) => {
-        const torn = o?.torn === true;
-        pageLooks.whole.visible = false;
-        pageLooks.free.visible = !torn;
-        pageLooks.torn.visible = torn;
-        pageState = torn ? 'torn' : 'free';
-      },
+      // P4-030: staged free, torn or taken (an M26 restart after the page), it is out of the notebook: nothing to gnaw.
+      enabled: () => pageState === 'whole',
+      onDone: (o) => showPage(o?.torn === true ? 'torn' : 'free'),
     },
   ];
 
@@ -1194,7 +1248,11 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       [[12.7, -0.5, 9.6], { color: 0xffc888, intensity: 1.4, distance: 2.0, decay: 1.6 }],
       [[BENCH.x0 - 0.35, 0.3, (BENCH.z0 + BENCH.z1) / 2], { color: 0xffc888, intensity: 0.5, distance: 0.8, decay: 1.6 }],
       [[BENCH.x1 + 0.35, 0.3, (BENCH.z0 + BENCH.z1) / 2], { color: 0xffc888, intensity: 0.5, distance: 0.8, decay: 1.6 }],
-      [[L12_X, 0.45, L12_IN.z1 - 0.06], { color: 0xffc888, intensity: 0.8, distance: 0.6, decay: 1.6 }],
+      // P4-030: brighter (was 0.8 over 0.6 m) and a second low by the notebook: M26's stills look into the box past the rat
+      // (render only); the boards in front of lockers 11 to 13 pick up the changing room's bounce.
+      [[L12_X, 0.45, L12_IN.z1 - 0.06], { color: 0xffc888, intensity: 1.3, distance: 0.8, decay: 1.6 }],
+      [[L12_X, 0.16, L12_IN.z0 + 0.12], { color: 0xffc888, intensity: 0.7, distance: 0.6, decay: 1.6 }],
+      [[L12_X, 0.4, LOCKERS.z1 + 0.5], { color: 0xffc888, intensity: 3, distance: 1.3, decay: 1.6 }],
       // The hall's tiled walls away from the lamps (the east wall by the drain, the glass wall's tiled base): the floor's bounce.
       [[10.4, 2.0, 8.4], { color: 0xffd8b0, intensity: 1.6, distance: 2.6, decay: 1.6 }],
       [[10.4, 2.0, 11.2], { color: 0xffd8b0, intensity: 1.4, distance: 2.4, decay: 1.6 }],
@@ -1222,7 +1280,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   geosOwn.push(...merged.geos);
   // P4-025 bake density (m between base bake vertices): coarse on the big plain faces, finer on the mural (its wash) and
   // the lockers, so the bake's triangle budget is left for its refine rounds round the covers.
-  const tessOf = new Map<THREE.Material, number>([[floorTileMat, 1.0], [wallTileMat, 1.0], [plasterMat, 1.2], [hallPlasterMat, 1.4], [ceilMat, 1.8], [darkMat, 2.0], [boilerFloorMat, 1.2], [concreteMat, 1.0], [boardsMat, 1.0], [muralMat, 0.7], [lockerMat, 0.8], [doorMat, 0.8]]);
+  const tessOf = new Map<THREE.Material, number>([[floorTileMat, 1.0], [wallTileMat, 1.0], [plasterMat, 1.2], [hallPlasterMat, 1.4], [ceilMat, 1.8], [darkMat, 2.0], [boilerFloorMat, 1.2], [concreteMat, 1.0], [boardsMat, 1.0], [muralMat, 0.7], [lockerMat, 0.8], [doorMat, 0.8], [l12FloorMat, 0.05]]);
   for (const m of [...merged.meshes, ...statics.filter((x) => x.parent === root)]) {
     const tt = tessOf.get(m.material as THREE.Material);
     if (tt) m.userData['bakeTess'] = tt;
@@ -1312,11 +1370,17 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       motion.update(t);
       if (fireLight) setStealthIntensity(fireLight, LIGHTS.fire.cd * practicalLevel({ light: fireLight, minOn: 0.6 }, fireScale) * candleFlicker(t, 3.7));
     },
-    debugCommand: (cmd) => {
+    debugCommand: (cmd, args) => {
       if (cmd === 'sentoSmall') return smalls.map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      // P4-030 staging for stills: the page's look and code (`{ page: { code?, state? } }`), as the mission stages it.
+      if (cmd === 'sentoStage') {
+        stage((args ?? null) as Record<string, unknown> | null);
+        return { page: pageState, code: pageCode };
+      }
       if (cmd !== 'sentoInfo') return undefined;
-      return { id: ID, routes: ROUTES, page: pageState, colliders: colliders.length, smalls: smalls.length, lockerCol12: lockerCol(12) };
+      return { id: ID, routes: ROUTES, page: pageState, code: pageCode, colliders: colliders.length, smalls: smalls.length, lockerCol12: lockerCol(12) };
     },
+    cutsceneStage: (args) => stage(args),
     dispose: () => {
       for (const fn of disposers) fn();
       for (const g of partGeos) g.dispose();

@@ -569,6 +569,19 @@ export class Guard {
     this.heard = false;
   }
 
+  /**
+   * P4-030: a mission gives him a new route (`Brain.setRoute`: M26's Mori leaves the bath for his locker). Calm, he walks it
+   * at once. Not for a sleeper, an ambient walker, a tailed man or a bicycle patrol. False when refused.
+   */
+  setRoute(route: readonly RoutePoint[], mode?: 'loop' | 'pingpong'): boolean {
+    if (this.sleeper || this.ambient || this.bike || this.spec.tail) return false;
+    this.brain.setRoute(route, mode);
+    // He has not arrived anywhere yet: `arrived` still describes the old goal.
+    this.serial = -1;
+    this.arrived = false;
+    return true;
+  }
+
   /** A mission tips him off: search these spots now (walk to each, look around). Not while he chases or holds a catch. */
   tipOff(spots: readonly Vec3Tuple[], maxSeconds?: number): boolean {
     if (this.caught || this.ambient || this.sleeper) return false;

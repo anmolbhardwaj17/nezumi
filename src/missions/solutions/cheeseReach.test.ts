@@ -53,6 +53,10 @@ import { rackUp } from './kitchenRoutes';
 import { inariShrine } from '../../world/regions/inari_shrine/index';
 import { SHRINE_ANCHORS, SILL, TORII_N } from '../../world/regions/inari_shrine/layout';
 import { slabsToSill, stairsUp, tableDownNorth, underTable } from './m23Routes';
+import { sento } from '../../world/regions/sento/index';
+import { SENTO_ANCHORS } from '../../world/regions/sento/layout';
+import { M26_MISSION } from '../defs/M26';
+import { pipeCheese, topsToL12 } from './m26Routes';
 
 vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -98,6 +102,8 @@ beforeAll(async () => {
   regions['back_alley_past'] = { built: await backAlley.build(q, { time: 'day', weather: 'rain', era: 'past' }), anchors: { ...BACK_ALLEY_ANCHORS, ...BACK_ALLEY_PAST_ANCHORS } };
   // P4-028: M23's shrine at night in the fog.
   regions['inari_shrine'] = { built: await inariShrine.build(q, { time: 'night', weather: 'fog', era: 'present' }), anchors: SHRINE_ANCHORS };
+  // P4-030: M26's sento at night.
+  regions['sento'] = { built: await sento.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: SENTO_ANCHORS };
 });
 
 const xz = (c: { at: Vec3Tuple }): P => [c.at[0], c.at[2]];
@@ -312,6 +318,27 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
       ],
     },
   },
+  M26: {
+    // On the hot water pipe over the changing room's east end: route A from the locker tops (the way the solution walks).
+    cheese_pipe: { region: 'sento', start: 'a_locker_top', steps: () => [...topsToL12(), ...pipeCheese().slice(0, 4), onto(at(M26_MISSION, 'cheese_pipe'), 6)] },
+    // Behind the massage chair against the glass wall: along the slot between them from its west end.
+    cheese_massage: { region: 'sento', start: 'changing_room', steps: () => [goto([8.7, 4.6], { tol: 0.08, timeout: 12 }), goto([8.85, 4.9], { tol: 0.05, timeout: 8 }), onto(at(M26_MISSION, 'cheese_massage'), 8)] },
+    // On the folded towel on the bath's bucket stack: route B's hops, the stool and the stack, from in front of them.
+    cheese_buckets: {
+      region: 'sento',
+      start: 'bucket_stack',
+      steps: () => {
+        const onStool = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.2) < 0.03;
+        const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.42) < 0.03;
+        return [
+          face({ yaw: 0 }),
+          retry([goto([8.4, 8.95], { tol: 0.04, timeout: 6 }), jump({ toward: [8.4, 9.3], hold: 0.2 }), waitUntil('on the stool', onStool, { timeout: 2 })], onStool, { tries: 3 }),
+          retry([goto([8.4, 9.3], { tol: 0.04, timeout: 4 }), jump({ toward: [8.4, 9.56], hold: 0.26 }), waitUntil('on the bucket stack', onStack, { timeout: 2 })], onStack, { tries: 3 }),
+          onto(at(M26_MISSION, 'cheese_buckets'), 6),
+        ];
+      },
+    },
+  },
   M23: {
     // Behind the north fox statue's plinth (its hide spot): up the stone steps from the street, round the gate's north post.
     cheese_fox: { region: 'inari_shrine', start: 'steps_bottom', steps: () => [...stairsUp(), goto([4.8, 5.6], { tol: 0.1, timeout: 10 }), goto([4.75, 7.6], { tol: 0.08, timeout: 10 }), onto(at(M23_MISSION, 'cheese_fox'), 8)] },
@@ -374,7 +401,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' } };
 

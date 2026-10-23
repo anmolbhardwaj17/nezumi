@@ -192,6 +192,24 @@ export class Brain {
     else if (this.state === 'idle') this.command.face = yaw;
   }
 
+  /**
+   * P4-030: a new route (a mission sends a man somewhere: M26's Mori out of the bath to his locker). A calm man (idle, on his
+   * route or walking back to it) starts walking it from its first point at once; a suspicious, investigating, alert or
+   * searching one keeps at it and walks the new route when he calms down.
+   */
+  setRoute(route: readonly RoutePoint[], mode?: 'loop' | 'pingpong'): void {
+    this.cfg.route = route.map((r) => ({ ...r, pos: [r.pos[0], r.pos[1], r.pos[2]] as Vec3Tuple }));
+    if (mode) this.cfg.mode = mode;
+    this.wp = 0;
+    this.dir = 1;
+    if (this.state !== 'idle' && this.state !== 'patrol' && this.state !== 'return') return;
+    const from = this.state;
+    this.state = this.cfg.route.length > 0 ? 'patrol' : 'idle';
+    this.stateTime = 0;
+    // Not `from` 'return' into patrol: that starts the wait where he stands.
+    this.enter(this.state, null, from === 'return' ? null : from);
+  }
+
   /** Back to work after a catch nobody acted on (a region without a mission, a test): walks back to the route, calm. */
   standDown(): void {
     this.state = 'return';

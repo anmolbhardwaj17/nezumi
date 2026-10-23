@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coolGnaw, DELICATE, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from './gnaw';
+import { coolGnaw, DELICATE, findGnawable, newGnaw, stepGnaw, type Gnawable, type GnawProgress } from './gnaw';
 
 /** P4-004 slow gnaw (GAME.md "Chapter 3 systems": Slow gnaw): the delicate gnawable's progress, tear meter and cool down. */
 const DT = 1 / 60;
@@ -91,5 +91,15 @@ describe('slow gnaw (P4-004)', () => {
     expect(n).toBe(60);
     expect(p.tear).toBe(0);
     expect(r.torn).toBe(false);
+  });
+});
+
+describe('Gnawable.enabled (P4-030)', () => {
+  it('a gnawable that says it is not enabled is never found (M26: the page staged out of the notebook)', () => {
+    let on = true;
+    const g: Gnawable = { ...page, enabled: () => on };
+    expect(findGnawable([g], new Map(), [0.05, 0, 0])?.id).toBe('page');
+    on = false;
+    expect(findGnawable([g], new Map(), [0.05, 0, 0])).toBeNull();
   });
 });

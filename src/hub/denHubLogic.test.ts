@@ -122,9 +122,12 @@ describe('den hub rules', () => {
     // The one after M22 is M23 (built since P4-028): its first objective; Ginko's card text is CH3.json's briefing.
     const o = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22']), info);
     expect(o).toMatchObject({ id: 'M23', built: true, firstObjective: getMissionDef('M23')?.objectives[0]?.text });
-    // The one after M24 (built since P4-029) is not built yet: no objective, Start says coming soon.
-    const n = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22', 'M23', 'M24']), info);
-    expect(n.id).not.toBe('M24');
+    // The one after M24 is M26 (built since P4-030): its first objective.
+    const q = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22', 'M23', 'M24']), info);
+    expect(q).toMatchObject({ id: 'M26', built: true, firstObjective: getMissionDef('M26')?.objectives[0]?.text });
+    // The one after M26 is not built yet: no objective, Start says coming soon.
+    const n = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22', 'M23', 'M24', 'M25', 'M26']), info);
+    expect(n.id).not.toBe('M26');
     expect(n).toMatchObject({ built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });
