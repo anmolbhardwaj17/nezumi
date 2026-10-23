@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T06:21:49.949Z",
+  "updated": "2026-10-23T07:36:21.210Z",
   "phases": [
     {
       "id": "P0",
@@ -11041,6 +11041,24 @@
       "done": "2026-10-23T06:21:49.865Z",
       "summary": "kitten_follow wait raised from 8 s to 14 s in the P4-029 commit. Verifier: flakecheck kitten_follow --runs 10 --jobs 2 --load 2 with a second browser load: 10/10 ok.",
       "commit": "461c2a57"
+    },
+    {
+      "id": "P4-048",
+      "phase": "P4",
+      "title": "Flake: cpuBudget.test navmesh budget fails under load",
+      "desc": "P4-028 builder: npm test inside verify --quick failed on src/testing cpuBudget.test.ts ('navmesh budget fails ... three times slower') while the sweep's verify --all ran; it passed alone and on the next quick run with no code change. Make the CPU budget checks robust to load the way P4-043 did for placeholderMusic (thread CPU clock, least of several runs, calibrated re-measure before failing) without losing what they guard.",
+      "accept": [
+        "npm test passes 5 runs in a row while a parallel vitest run loads the CPU; each guarded budget still fails when its work is made 3x slower (show by a temporary local change, reverted); npm test green"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-23T07:36:21.154Z",
+      "started": "2026-10-23T07:36:21.210Z"
     }
   ]
 }

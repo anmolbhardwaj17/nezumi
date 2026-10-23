@@ -1294,3 +1294,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 11:54 mentor message mmvkl3pvk handled: Those are flashback shots: the sepia look is only for the past missions M24 and M28 (young Tetsu, 30 years ago). M24 just became playable; play it after M22 in the mission list, or with ?debug and debug.startMission('M24').
 - 2026-10-23 12:13 mentor message mmvklsowp handled: Yes. The day kitchen and day alley shots are M24 (playable now). The storm den and storm alley shots are M28, built later in Chapter 3.
 - 2026-10-23 12:13 mentor message mmvklszi7 handled: Since 05:46: M22 and M24 done and playable, plus the kitten test flake fix. As estimated (M22, then M24), though both needed a second attempt for bot reliability.
+- 2026-10-23 13:06 [P4-048] added: Flake: cpuBudget.test navmesh budget fails under load
+- 2026-10-23 13:06 [P4-048] start (attempt 1): Flake: cpuBudget.test navmesh budget fails under load
