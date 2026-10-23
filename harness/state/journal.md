@@ -2,6 +2,13 @@
 
 One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads only the tail (`tail -n 30`).
 
+## Where we are (2026-10-23, paused until Tuesday at Anmol's request)
+
+- Phase P4 (Chapter 3: The White Cat) is in progress: 41 tasks done. All Chapter 3 regions are built and lit. Missions M22, M23, M24 and M26 are playable and verified (10/10 bot runs each).
+- No task is in flight. The tree is clean and pushed to origin main.
+- Next on resume, in order: P4-031 M27, P4-032 M28, P4-033 M28 flood cutscene, P4-034 M30, P4-035 Chapter 3 finale cutscene, P4-051 test timeouts, then GATE P4 (verify --all, art FIT RECHECK, playtest checklist).
+- Notes: M35 must read save.codes.evidence_room (set in M26). Polish items are collected on P7-003, P7-012 and P7-013.
+
 - 2026-10-06 16:45 Kit created: design docs, 50 missions, regions, backlog P0-P1, harness scripts, dashboard.
 - 2026-10-06 18:05 [P0-001] start (attempt 1): Scaffold the game project
 - 2026-10-06 18:08 [P0-001] done: Vite + strict TS scaffold, TECH.md stack installed, lit test scene, vitest sanity test, sync-ids script. Verifier: typecheck, test, build all exit 0; playwright and sharp kept; verify --quick OK, boot.png read.
@@ -1314,3 +1321,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 17:06 mentor message mmvkw95ml handled: Confirmed. I will finish P4-049 and M26 with their checks, then pause with no new agents until you say resume.
 - 2026-10-23 17:54 [P4-049] done: Dust motes masked to the beam profile, fade with distance and right in front of surfaces (last frame AO depth), soft varied sprites, fewer (Medium 48, High 120), lower gain; puddles and eight water decals render as a darker glossy wet film (alpha shape only), blurred planar reflection, thinner rim; kitchen mop decal off the drain. Verifier PASS on 4fb63046: compared with Anmol's shot, kitchen beam about 12 soft motes vs 40 hard dots, none on unlit walls; white swirl gone; den, sento wet film, alley and rooftops rain reflections kept; M02 ok and drain still reads; look_proof, grade_all, 15 look, volume and reflection scenarios ok, 0 black block, nanPixels 0 in 5 regions; perf A/B within 0.13 ms; quick ok, 3386 tests.
 - 2026-10-23 18:53 [P4-030] done: M26 Steam: sento night, wet tiles and steam, dozing bathers with wake meters, locker 12 slit squeeze, slow gnaw of Mori's page, Mori rerouted to his locker with a fair warning, drain slide escape; page carries a per-save four digit code stored in save v8 codes.evidence_room for M35. Verifier PASS on a0f4a2a1: flakecheck M26 10/10 (clock 186 s, 0 detections); save 47 cheese, optional page_whole done, code 5164 matches the page; 23 M26 lines; triggers OK; 21 shots OK; m26_torn tears 51/64 and misses the optional; m26_sleeper wakes and calls the attendant; sento scenarios, save v7 to v8 migration and M24 ok; quick ok, 3416 tests.
+- 2026-10-23 19:23 mentor message mmvl15xej handled: Done. No task was in flight; the tree is clean and pushed, and the journal has a where-we-are note at the top.
