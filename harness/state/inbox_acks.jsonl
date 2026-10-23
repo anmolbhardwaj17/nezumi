@@ -175,3 +175,4 @@
 {"id":"mmvk7zutu","ts":"2026-10-23T00:16:56.310Z","reply":"Probably not in the daytime. 8 Chapter 3 items remain after M22 (about 2 hours each) plus the gate, so Chapter 4 likely starts late tonight or early tomorrow.","tasks":[]}
 {"id":"mmvkl3pvk","ts":"2026-10-23T06:24:07.271Z","reply":"Those are flashback shots: the sepia look is only for the past missions M24 and M28 (young Tetsu, 30 years ago). M24 just became playable; play it after M22 in the mission list, or with ?debug and debug.startMission('M24').","tasks":[]}
 {"id":"mmvklsowp","ts":"2026-10-23T06:43:16.674Z","reply":"Yes. The day kitchen and day alley shots are M24 (playable now). The storm den and storm alley shots are M28, built later in Chapter 3.","tasks":[]}
+{"id":"mmvklszi7","ts":"2026-10-23T06:43:34.482Z","reply":"Since 05:46: M22 and M24 done and playable, plus the kitten test flake fix. As estimated (M22, then M24), though both needed a second attempt for bot reliability.","tasks":[]}

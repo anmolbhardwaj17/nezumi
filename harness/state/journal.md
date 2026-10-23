@@ -1293,3 +1293,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 11:51 [P4-047] done: kitten_follow wait raised from 8 s to 14 s in the P4-029 commit. Verifier: flakecheck kitten_follow --runs 10 --jobs 2 --load 2 with a second browser load: 10/10 ok.
 - 2026-10-23 11:54 mentor message mmvkl3pvk handled: Those are flashback shots: the sepia look is only for the past missions M24 and M28 (young Tetsu, 30 years ago). M24 just became playable; play it after M22 in the mission list, or with ?debug and debug.startMission('M24').
 - 2026-10-23 12:13 mentor message mmvklsowp handled: Yes. The day kitchen and day alley shots are M24 (playable now). The storm den and storm alley shots are M28, built later in Chapter 3.
+- 2026-10-23 12:13 mentor message mmvklszi7 handled: Since 05:46: M22 and M24 done and playable, plus the kitten test flake fix. As estimated (M22, then M24), though both needed a second attempt for bot reliability.
