@@ -2,7 +2,7 @@ import type { RegionVariant } from '../../render/look';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { QueuePlayer } from '../../narrative/queue';
 import type { ActorSpawn } from '../../actors/ai/spawn';
-import type { RegionArrival } from '../../world/arrival';
+import type { RegionArrival, RuntimeActorLooks } from '../../world/arrival';
 import type { GuardAct, GuardInfo, GuardSeat } from '../../actors/ai/guard';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
 import type { ShiroInfo } from '../../actors/cat/shiro';
@@ -67,6 +67,13 @@ export interface MissionDef {
    * changes no light count (a hidden pool shown on the spawn recompiles every lit program in that frame).
    */
   carriedLights?: readonly string[];
+  /**
+   * P4-050: region id to the looks of the actors its script adds there at run time (M23's white cat on the fox statue, M24's
+   * kitten, the Dobu-kai ambushes of M17 and M20). Their bodies are meshed in workers from the run's start and every load of
+   * that region compiles their programs in its warm up (`ActorStandIns`), so the spawn does not freeze a frame (the white
+   * cat's did for 0.4 s, the M20 ambush's for 0.5 s).
+   */
+  runtimeActors?: Readonly<Record<string, RuntimeActorLooks>>;
   /**
    * Holds a walk-onto region link shut while it returns false (a drain that only opens with the last scrap). Default: every
    * link in `regions` is open. `now.carrying` (P2-021) is the prop id in the rat's mouth (M04: the noren opens only with the

@@ -1450,13 +1450,28 @@ const cache = new Map<string, RatShape>();
 
 /** Shape for these params, built once and cached (variants and pups with the same look share the arrays). */
 export function ratShapeFor(p: RatParams, bones: ShapeBones): RatShape {
-  const key = JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.seed]);
+  const key = ratShapeKey(p);
   let s = cache.get(key);
   if (!s) {
     s = buildRatShape(p, bones);
     cache.set(key, s);
   }
   return s;
+}
+
+/** The cache key of a look: every param the shape reads (the skeleton's too: build, ear size, tail length). */
+export function ratShapeKey(p: RatParams): string {
+  return JSON.stringify([p.fur, p.belly, p.skin, p.tail, p.eye, p.build, p.scale, p.earSize, p.earDamage, p.earDamageSide, p.scar, p.cloudyEye, p.goldTooth, p.tailLength, p.snout, p.neck, p.haunch, p.eyeSize, p.browSize, p.browColor, p.flour, p.seed]);
+}
+
+/** P4-050: whether this look's shape is built on this page. */
+export function hasRatShape(p: RatParams): boolean {
+  return cache.has(ratShapeKey(p));
+}
+
+/** P4-050: takes a shape built elsewhere (the rat shape worker, `ratShapeAhead.ts`) as the look's, unless built meanwhile. */
+export function adoptRatShape(key: string, shape: RatShape): void {
+  if (!cache.has(key)) cache.set(key, shape);
 }
 
 /** Drops the cached shapes (tests that change SKIN_TUNING). */

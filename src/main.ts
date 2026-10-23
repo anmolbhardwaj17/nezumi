@@ -333,6 +333,7 @@ async function boot(): Promise<void> {
       lendThrowable: (id) => regions.lendThrowable(id),
       huntShiro: (list, spots) => regions.huntShiro(list, spots),
       spawnCatWalker: (spec) => regions.spawnCatWalker(spec, spec.hold),
+      prepareActors: (looks) => regions.prepareActorShapes(looks),
       shiroInfo: () => regions.shiroInfo()[0] ?? null,
       removeActor: (id) => regions.removeActor(id),
       addObject: (o) => regions.addObject(o),
@@ -413,6 +414,8 @@ async function boot(): Promise<void> {
   regions.setArrivalForecast((id) => missions.arrivalFor(id));
   // P2B-003: a region's pooled carrier lights are shown only for a load whose mission brings a carried light.
   regions.setCarrierForecast((id) => missions.needsCarriedLights(id));
+  // P4-050: the actors a mission adds at run time are meshed in workers and compiled with the region's load.
+  regions.setRuntimeActorForecast((id) => missions.runtimeActors(id));
   // P4-010: the rat the player is at a load: the mission's playAs (young Tetsu in a flashback), else Haru.
   // P4-029: by the era of the load (M24's broth scene in the present den is Haru's).
   regions.setPlayerForecast((era) => missions.playerRat(era));

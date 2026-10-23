@@ -1,5 +1,17 @@
 import type { Object3D } from 'three';
 import type { ActorSpawn } from '../actors/ai/spawn';
+import type { CatLook } from '../actors/cat/catLook';
+import type { RivalKind } from '../actors/dobu/tuning';
+
+/**
+ * P4-050: the looks of the actors a mission adds to a region at run time, mid play (`MissionDef.runtimeActors`): moving cats
+ * and Dobu-kai rivals. Their bodies are meshed in workers and their programs compiled with the region's load
+ * (`ActorStandIns`), so the spawn costs no long frame.
+ */
+export interface RuntimeActorLooks {
+  cats?: readonly CatLook[];
+  rivals?: ReadonlyArray<{ kind: RivalKind; carry?: 'capsule' }>;
+}
 
 /**
  * P2-164: what a mission adds to a region the moment it loads (the M02 cook, lid and scraps). A connector trip into that

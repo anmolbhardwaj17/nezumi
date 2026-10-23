@@ -46,6 +46,8 @@ export const M24_MISSION: MissionDef = {
   start: { region: 'ramen_kitchen', anchor: 'floor_drain' },
   variant: { time: 'day', weather: 'rain', era: 'past' },
   playAs: 'young_tetsu',
+  // P4-050: the kitten in its basket is spawned as the alley is entered: meshed and compiled with the alley's load.
+  runtimeActors: { back_alley: { cats: ['kit_shiro'] } },
   objectives: [
     { id: M24.climb, type: 'reach', text: 'Climb the cord up onto the counter. Keep out of the old cook’s sight', hint: 'Wait for his back. Push into the cord to climb', anchor: 'counter_edge', radius: 0.3, region: 'ramen_kitchen' },
     { id: M24.fishcake, type: 'collect', text: 'Steal the fish cake from the old cook’s board on the far counter', hint: 'Along the counter, the shelf and the stove’s back shelf. Sneak on the steel', item: FISH_CAKE.itemId, region: 'ramen_kitchen', after: [M24.climb] },

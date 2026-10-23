@@ -6,7 +6,7 @@ import type { SqueezeGap } from '../../systems/squeeze';
 import type { RatGrid, GridPath, GridRules } from '../../world/nav/ratGrid';
 import { makeRatGround } from '../player/ratGround';
 import { makeTailCollide } from '../player/tailCollide';
-import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, type RatMotion, type RatParams } from '../rat';
+import { COSMETIC_MAKERS, RAT_VARIANTS, RatAnimator, RatModel, resolveRatParams, type RatMotion, type RatParams } from '../rat';
 import type { GroundFn } from '../rat/feet';
 import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 import type { Trail } from '../ai/follower';
@@ -140,6 +140,11 @@ const LOOKS: Record<RivalKind, { look: Partial<RatParams>; wear: ReadonlyArray<r
  * P3-035: a rival's drawn rat (its kind's look and wear, the carried prop in the mouth). Missions build one ahead in a region's
  * arrival (`MissionScript.arrivalFor`), so the shape's meshing and the programs are ready before the rats step out.
  */
+/** P4-050: a rival kind's full rat params (what `rivalModel` builds; its shape can be built ahead in a worker). */
+export function rivalParams(kind: RivalKind): RatParams {
+  return resolveRatParams({ ...LOOKS[kind].look });
+}
+
 export function rivalModel(kind: RivalKind, carry?: RivalSpec['carry']): RatModel {
   const L = LOOKS[kind];
   const model = new RatModel({ ...L.look });

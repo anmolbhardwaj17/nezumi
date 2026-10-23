@@ -87,6 +87,17 @@ export class RivalSystem {
     return this.grid;
   }
 
+  /**
+   * P4-050: builds the nav grid now (a region load whose mission adds rivals at run time), so the first spawn mid play does
+   * not (0.1 s in the M17 lane). Only with the region's bounds (`RegionDef ratNav`): without them the grid is cut around
+   * the first spawn. Returns the ms it took (0 when it was there or cannot be built ahead).
+   */
+  prepareGrid(): number {
+    if (this.grid || !this.env.bounds) return 0;
+    this.ensureGrid([0, 0, 0]);
+    return this.gridMs;
+  }
+
   private ensureGrid(near: Vec3Tuple): void {
     if (this.grid) return;
     const t0 = performance.now();

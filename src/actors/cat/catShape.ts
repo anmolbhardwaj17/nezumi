@@ -909,6 +909,19 @@ function whiskerRoots(rig: CatRigDef = LOAF_RIG): CatShape['whiskers'] {
 
 const cached = new Map<CatLook, CatShape>();
 
+/** P4-050: whether `look`'s mesh arrays are built on this page (`catShape` returns them at once). */
+export function hasCatShape(look: CatLook): boolean {
+  return cached.has(look);
+}
+
+/**
+ * P4-050: takes mesh arrays built elsewhere (the cat shape worker, `catShapeAhead.ts`) as `look`'s, unless this page built
+ * them meanwhile. The same code on the same engine: the arrays are the ones `catShape` would build here.
+ */
+export function adoptCatShape(shape: CatShape): void {
+  if (!cached.has(shape.look)) cached.set(shape.look, shape);
+}
+
 /** Builds (once per page and look) the cat's mesh arrays. About 0.2 s (the tabby) to 0.4 s (Shiro). */
 export function catShape(look: CatLook = 'tabby'): CatShape {
   const hit = cached.get(look);

@@ -45,6 +45,9 @@ export const M20_MISSION: MissionDef = {
   regions: ['pachinko', 'back_alley', 'storm_drains'],
   start: { region: 'pachinko', anchor: 'entrance' },
   variant: { time: 'night', weather: 'heavy_rain', era: 'present' },
+  // P4-050: the Dobu-kai rats it adds at run time (the three grunts' ambush, the thief with the capsule): meshed and
+  // compiled with the loads.
+  runtimeActors: { pachinko: { rivals: [{ kind: 'grunt' }, { kind: 'thief', carry: 'capsule' }] }, back_alley: { rivals: [{ kind: 'thief', carry: 'capsule' }] } },
   objectives: [
     { id: M20.staff, type: 'scripted', text: 'Head for the staff room, as usual', hint: 'Through the staff door, or up the duct', marker: 'staff_door', region: 'pachinko' },
     { id: M20.ambush, type: 'scripted', text: 'Fight them off, or run', hint: 'Dodge when one rears back. Keep a wall behind you', marker: 'm20_corridor', region: 'pachinko', after: [M20.staff] },

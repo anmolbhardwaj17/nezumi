@@ -40,6 +40,8 @@ export const M17_MISSION: MissionDef = {
   regions: ['shotengai', 'gadoshita'],
   start: { region: 'shotengai', anchor: 'ramen_noren' },
   variant: { time: 'night', weather: 'rain', era: 'present' },
+  // P4-050: the Dobu-kai rats it adds at run time (the two tails, the lane's ambusher): meshed and compiled with the loads.
+  runtimeActors: { shotengai: { rivals: [{ kind: 'grunt' }] }, gadoshita: { rivals: [{ kind: 'grunt' }] } },
   objectives: [
     { id: M17.notice, type: 'scripted', text: 'Set off down the arcade: someone is behind you', hint: 'Turn the camera and look back', marker: 'vending_row', region: 'shotengai' },
     {

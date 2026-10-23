@@ -52,7 +52,8 @@ import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
 import { buildGuardLook, type Guard, type GuardAct, type GuardSeat, type GuardInfo, type GuardLook, type PlayerView } from '../actors/ai/guard';
 import { isCrowSpawn, isHumanSpawn, type ActorSpawn } from '../actors/ai/spawn';
-import type { RegionArrival } from './arrival';
+import type { RegionArrival, RuntimeActorLooks } from './arrival';
+import { ActorStandIns, capWait } from './actorStandIns';
 import { cornersOf, type SearchCandidate } from '../actors/ai/search';
 import { LightRegistry, PlayerLightSampler, RAY_MARGIN, SAMPLE_HEIGHT, ambientFromLook, lightLevel, shadedAmbient, skyOpenness, type LightSource } from '../systems/light';
 import { collectRegionLights } from '../systems/lightSources';
@@ -178,6 +179,8 @@ interface ActiveTrip {
 }
 
 const round1 = (ms: number): number => Math.round(ms * 10) / 10;
+/** P4-050: the longest a load waits for the run time actors' shape workers (0.1 to 0.6 s each, from the run's start). */
+const SHAPE_WAIT_MS = 4000;
 /** The next animation frame (a timer where there is none: tests). */
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => {
@@ -934,6 +937,9 @@ export class RegionRuntime {
     if (this.trip && !this.tripLoading) this.endTrip('aborted');
     const requested = parseVariant(input, this.lastVariant ?? this.render.variant);
     const variant = this.manager.variantFor(id, requested);
+    // P4-050: the actors the mission adds here at run time: their bodies are meshed in workers (from the run's start).
+    const late = this.runtimeActorForecast(id);
+    const lateShapes = late ? ActorStandIns.shapesAhead(late) : null;
     await opts.onProgress?.(0.08, 'region');
     const tb = performance.now();
     const built = await this.manager.prepare(id, variant, opts.onProgress);
@@ -947,6 +953,10 @@ export class RegionRuntime {
     const tw = performance.now();
     if (!this.prewarmed.has(built)) await assets.whenLoaded();
     const texWaitMs = round1(performance.now() - tw);
+    // P4-050: their shapes (usually done long before: a cap, so a slow worker never holds a load).
+    const tc = performance.now();
+    if (lateShapes) await capWait(lateShapes, SHAPE_WAIT_MS);
+    const shapeWaitMs = round1(performance.now() - tc);
     // The last point the screen may repaint: from the teardown to the warm up below everything runs in one go.
     await opts.onProgress?.(0.75, 'world');
     this.lastPoseSim = -1;
@@ -1011,6 +1021,24 @@ export class RegionRuntime {
     // The rat's see-through variant (camera against a wall) is a second shader program: compile it here with the rest,
     // not in the frame where the player first presses against a wall.
     const ratModel = this.player?.model;
+    // P4-050: the run time actors' stand-ins (built ahead with a connector trip's precompile, else now), in the scene for
+    // the warm up below (patched for the see-through) and parked after it; the last load's go after it (shared programs).
+    const oldStandIns = this.standIns;
+    this.standIns = null;
+    let standInsNow: ActorStandIns | null = null;
+    const preStandIns = this.prebuiltStandIns;
+    this.prebuiltStandIns = null;
+    if (preStandIns && preStandIns.built === built && background) this.standIns = preStandIns.standIns;
+    else preStandIns?.standIns.dispose();
+    // P4-050: rivals added later get their nav grid now (the first spawn built it: 0.1 s and more mid play).
+    if ((late?.rivals ?? []).length > 0) prof['rivalGridMs'] = round1(this.ensureRivals()?.prepareGrid() ?? 0);
+    if (!this.standIns && late) {
+      const tsb = performance.now();
+      standInsNow = new ActorStandIns(late);
+      for (const o of standInsNow.objects) scene.add(o);
+      this.standIns = standInsNow;
+      prof['standInsMs'] = round1(performance.now() - tsb);
+    }
     // See-through occluders (P2-071): patch the region's materials before the warm up compiles them; the rat is left alone.
     clearOccluder();
     installOccluderDither(scene, [this.player?.object, this.noiseFx?.object]);
@@ -1034,6 +1062,10 @@ export class RegionRuntime {
       this.render.warm();
       ratModel?.setFade(1);
     }
+    standInsNow?.park();
+    // A background swap frees the old ones with the region it left (two frames later, P7-098).
+    if (oldStandIns && background) this.leftBehind.push(oldStandIns);
+    else oldStandIns?.dispose();
     lap('warm');
     if (oldNow) {
       disposeRegion(oldNow);
@@ -1041,7 +1073,7 @@ export class RegionRuntime {
     }
     this.game.bus.emit('region:loaded', { id });
     lap('loadedEvent');
-    this.loadProfile = { region: id, buildMs, hooksMs, texWaitMs, ...prof };
+    this.loadProfile = { region: id, buildMs, hooksMs, texWaitMs, shapeWaitMs, standIns: this.standIns?.labels.join(',') ?? '', ...prof };
   }
 
   /** P2B-103: the bus scope each built region was handed in `onPhysics`. */
@@ -1855,10 +1887,21 @@ export class RegionRuntime {
    * remover (a no-op once the region changed). Needs a player and a physics world.
    */
   spawnRivals(list: readonly RivalSpec[]): () => void {
+    const sys = this.ensureRivals();
+    if (!sys) return () => undefined;
+    const ids = sys.spawn(list).map((r) => r.id);
+    return () => {
+      if (this.rivals !== sys) return;
+      for (const id of ids) sys.remove(id);
+    };
+  }
+
+  /** The region's rival system (made on first use: a spawn, or a load whose mission adds rivals later, P4-050). */
+  private ensureRivals(): RivalSystem | null {
     const physics = this.physics;
     const built = this.built;
     const scene = built?.root.parent ?? null;
-    if (!physics || !built || !scene || !this.player) return () => undefined;
+    if (!physics || !built || !scene || !this.player) return null;
     if (!this.rivals) {
       this.rivals = new RivalSystem({
         bus: this.game.bus,
@@ -1877,12 +1920,7 @@ export class RegionRuntime {
         floorY: built.groundY ?? 0,
       });
     }
-    const sys = this.rivals;
-    const ids = sys.spawn(list).map((r) => r.id);
-    return () => {
-      if (this.rivals !== sys) return;
-      for (const id of ids) sys.remove(id);
-    };
+    return this.rivals;
   }
 
   /** P3-035 mission hook: these rival rats (every one without ids) stop fighting and run off unhurt (M20's grunts). */
@@ -2778,11 +2816,22 @@ export class RegionRuntime {
     }
     const warm = arrival?.warm?.() ?? null;
     if (looks.length > 0 || warm) await nextFrame();
+    // P4-050: the run time actors' stand-ins, their shapes from the workers, in a frame of their own.
+    const late = this.runtimeActorForecast(id);
+    let standIns: ActorStandIns | null = null;
+    if (late) {
+      await capWait(ActorStandIns.shapesAhead(late), SHAPE_WAIT_MS);
+      await nextFrame();
+      standIns = new ActorStandIns(late);
+      await nextFrame();
+    }
     if (this.manager.preloadedRegion(id) !== built || this.prewarmOff) {
       looks.forEach((l) => l.dispose());
       warm?.dispose();
+      standIns?.dispose();
       return;
     }
+    if (standIns) this.prebuiltStandIns = { built, standIns };
     this.markTrip(`${id} arrival built`);
     if (looks.length > 0 || warm) this.prebuilt = { built, looks, warm };
     // P7-098: the next rat's model too (1.2 ms of the swap): the region's player takes it at the load. In a frame of its
@@ -2793,7 +2842,7 @@ export class RegionRuntime {
       this.prebuiltRat = { built, model: new RatModel(this.playerVariant(variant.era)) };
       this.markTrip(`${id} next rat built`);
     }
-    const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? [])];
+    const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? []), ...(standIns?.objects ?? [])];
     const p = this.player;
     const extras: THREE.Object3D[] = [];
     for (const o of [p?.object, p?.dust.object, this.noiseFx?.object]) if (o) extras.push(o);
@@ -2891,6 +2940,30 @@ export class RegionRuntime {
 
   private carrierForecast: ((region: string) => boolean) | null = null;
 
+  /** P4-050: starts the worker builds of these actors' bodies (cached for the page; a no-op once built). */
+  prepareActorShapes(looks: RuntimeActorLooks): void {
+    void ActorStandIns.shapesAhead(looks);
+  }
+
+  /** P4-050: the looks of the actors the running mission adds to a region at run time (`MissionDef.runtimeActors`). */
+  setRuntimeActorForecast(fn: ((region: string) => RuntimeActorLooks | null) | null): void {
+    this.mainActorForecast = fn;
+  }
+
+  private mainActorForecast: ((region: string) => RuntimeActorLooks | null) | null = null;
+  /** Debug (P4-050): looks added to the forecast per region (`region('standIns', {extra})`). */
+  private actorForecastExtra: Record<string, RuntimeActorLooks> | null = null;
+  private runtimeActorForecast(region: string): RuntimeActorLooks | null {
+    const main = this.mainActorForecast?.(region) ?? null;
+    const extra = this.actorForecastExtra?.[region] ?? null;
+    const l: RuntimeActorLooks = { cats: [...(main?.cats ?? []), ...(extra?.cats ?? [])], rivals: [...(main?.rivals ?? []), ...(extra?.rivals ?? [])] };
+    return ActorStandIns.empty(l) ? null : l;
+  }
+  /** P4-050: the run time actors' stand-ins of the current region, held (parked) until the next load keeps their programs. */
+  private standIns: ActorStandIns | null = null;
+  /** P4-050: stand-ins built and compiled with a preloaded region (a connector trip), taken by its load. */
+  private prebuiltStandIns: { built: BuiltRegion; standIns: ActorStandIns } | null = null;
+
   /**
    * P4-010: which rat the player is at the next load: the running mission's `playAs` (the mission runtime), else Haru. The
    * player is built per region load, so a mission that plays as young Tetsu swaps the rat at its load and the first load
@@ -2926,6 +2999,8 @@ export class RegionRuntime {
     this.prebuilt = null;
     pre?.looks.forEach((l) => l.dispose());
     pre?.warm?.dispose();
+    this.prebuiltStandIns?.standIns.dispose();
+    this.prebuiltStandIns = null;
   }
   /** Debug: the last background shader compile (`region('connector').prewarm`). */
   lastPrewarm: Record<string, unknown> | null = null;
@@ -4076,6 +4151,12 @@ export class RegionRuntime {
     if (cmd === 'travel') return this.travel(String(a['via'] ?? ''), { style: (a['style'] as TripStyle | undefined) ?? 'pass', ...(a['mode'] === 'full' || a['mode'] === 'short' ? { mode: a['mode'] } : {}), ...(typeof a['to'] === 'string' ? { to: a['to'] } : {}) });
     // Read only (P2-076): the connector trip now, the last one and the connectors crossed.
     if (cmd === 'connector') return this.connectorInfo();
+    // P4-050: the run time actors' stand-ins held for this region and the ones built with a preloaded region; `{extra:
+    // {region: {cats, rivals}}}` adds looks to the mission's forecast (null clears it), to test a load path no mission takes.
+    if (cmd === 'standIns') {
+      if (a['extra'] !== undefined) this.actorForecastExtra = (a['extra'] as Record<string, RuntimeActorLooks> | null) ?? null;
+      return { held: this.standIns?.labels ?? [], prebuilt: this.prebuiltStandIns ? { region: this.prebuiltStandIns.built.id, labels: this.prebuiltStandIns.standIns.labels } : null, extra: this.actorForecastExtra };
+    }
     // P2-022 water: read the live flow zones and the water at the rat; `waterZone` sets ({zone}) or removes ({remove: id}) one.
     if (cmd === 'water') {
       // P4-012: `{level}` holds the rising water at a level (m over the floor), `{rise: {from, to, over}, at?}` starts a rise

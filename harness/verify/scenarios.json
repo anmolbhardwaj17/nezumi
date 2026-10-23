@@ -16221,6 +16221,74 @@
     }
    ],
    "_note": "P4-028 M23 from cp_chase: the hunt starts; staged, the white cat 2.5 m in front of Haru with no lock on him and the camera pitch that lands the throw at his feet (throw_lab's aim search); one throw press: ai:sneeze, blind, pellet_hit and the lines M23_230 and M23_240; while he is blind Haru sprints round the tunnel's corner to the west lantern pole and climbs it (input only): the escape objective is done (shiro_escaped) and the eaves objective starts. Shots m23_pellet_blind and m23_pellet_pole."
+  },
+  {
+   "name": "spawn_hitch_m23",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__hitchCase = 'm23'"
+    },
+    {
+     "script": "harness/verify/scripts/spawn_hitch.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-050: M23 from cp_tunnel, the camera on the north fox statue; m23_tunnel and m23_capsule forced done (staging), so the white cat appears on the statue at the next step (shiro_appears). Fails on a frame of 100 ms or more within 1 s of his appearance, or of his hunt start (staged region('shiro', {op: 'hunt'}): the cat nav is built), and when the shrine's load held no white cat stand-in (MissionDef.runtimeActors, loadProfile standIns). Logs the baseline frame (median of the 1.5 s before), the load ms, the wait for the shape workers and the stand-ins' build. Shot spawn_hitch_m23."
+  },
+  {
+   "name": "spawn_hitch_m24",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__hitchCase = 'm24'"
+    },
+    {
+     "script": "harness/verify/scripts/spawn_hitch.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-050: M24 from cp_alley: the kitten spawned in its basket as the alley is set up. Fails on a frame of 100 ms or more within 1 s of the spawn (after the load), and when the alley's load held no kitten stand-in. Shot spawn_hitch_m24 (the kitten in its basket)."
+  },
+  {
+   "name": "spawn_hitch_m17",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__hitchCase = 'm17'"
+    },
+    {
+     "script": "harness/verify/scripts/spawn_hitch.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-050: M17 from cp_tracks: the rat placed 0.6 m short of the lane line (staging), settled, then walks east over it (input only) and the Dobu-kai ambusher steps out (dobu_cornered). Fails on a frame of 100 ms or more within 1 s of the spawn and when the tracks' load held no grunt stand-in. Shot spawn_hitch_m17."
+  },
+  {
+   "name": "spawn_hitch_m20",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__hitchCase = 'm20'"
+    },
+    {
+     "script": "harness/verify/scripts/spawn_hitch.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-050: M20 from cp_ambush: the rat walks from the staff door into the staff corridor (input only) and the three grunts step out (ambush). Fails on a frame of 100 ms or more within 1 s of the spawn and when the parlour's load held no grunt stand-in. Shot spawn_hitch_m20."
   }
  ]
 }

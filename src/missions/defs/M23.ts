@@ -47,6 +47,8 @@ export const M23_MISSION: MissionDef = {
   start: { region: SHRINE_ID, anchor: 'steps_bottom' },
   variant: { time: 'night', weather: 'fog', era: 'present' },
   playAs: 'haru',
+  // P4-050: the white cat appears on the fox statue mid run: meshed and compiled with the shrine's load.
+  runtimeActors: { [SHRINE_ID]: { cats: ['shiro'] } },
   objectives: [
     { id: M23.gate, type: 'reach', text: 'Up the stone steps and along the stone path to the torii tunnel', hint: 'The priest is sweeping. Stay on the stone and keep quiet', anchor: MOUTH, radius: MOUTH_RADIUS, region: SHRINE_ID },
     { id: M23.tunnel, type: 'scripted', text: 'Through the torii tunnel: stepping slabs, torii bases, the lantern, the crossbeams', hint: 'Off the gravel. Hold {sneak} on the slabs', marker: 'torii_tunnel_end', region: SHRINE_ID, after: [M23.gate] },

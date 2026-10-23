@@ -16,7 +16,7 @@ import type { Gnawable } from '../../systems/gnaw';
 import type { GasCloudSpec } from '../../systems/hazards';
 import type { ColliderDesc } from '../../physics/colliders';
 import { isHumanSpawn, type ActorSpawn } from '../../actors/ai/spawn';
-import type { RegionArrival } from '../../world/arrival';
+import type { RegionArrival, RuntimeActorLooks } from '../../world/arrival';
 import { addIngredients, applyRun } from '../../meta/progress';
 import { rankName, unlockName } from '../../meta/rewards';
 import { seedGameRandom } from '../../core/random';
@@ -72,6 +72,8 @@ export interface MissionHost {
   spawnCatWalker?(spec: { id: string; look: 'shiro'; at: Vec3Tuple; yaw: number; hold: boolean }): () => void;
   /** P4-028: read only snapshot of the region's hunting Shiro, or null (`MissionScriptHost.shiroInfo`). */
   shiroInfo?(): ShiroInfo | null;
+  /** P4-050: starts meshing the run time actors' bodies off the main thread at a run's start (`MissionDef.runtimeActors`). */
+  prepareActors?(looks: RuntimeActorLooks): void;
   /** P4-028: takes an actor the region spawned out (`MissionDef.removeActors`). False when there is none. */
   removeActor?(id: string): boolean;
   addObject(o: Object3D): () => void;
@@ -330,6 +332,11 @@ export class MissionRuntime {
     if (!run) return false;
     const lit = (s: ActorSpawn): boolean => isHumanSpawn(s) && (Boolean(s.flashlight) || Boolean(s.bike));
     return (run.def.carriedLights ?? []).includes(region) || (run.def.actors ?? []).some(lit) || (this.arrivalFor(region)?.actors ?? []).some(lit);
+  }
+
+  /** P4-050: the looks of the actors the running mission adds to `region` at run time (`MissionDef.runtimeActors`). */
+  runtimeActors(region: string): RuntimeActorLooks | null {
+    return this.run?.def.runtimeActors?.[region] ?? null;
   }
 
   /** P2-164: what the running mission's script adds as soon as `region` loads (`MissionScript.arrivalFor`). */
@@ -619,6 +626,10 @@ export class MissionRuntime {
 
   private newRun(def: MissionDef): Run {
     const token = ++this.tokenSeq;
+    // P4-050: the actors its script adds at run time are meshed in workers from now (cached for the page), long before any
+    // load of their region waits for them.
+    const late = Object.values(def.runtimeActors ?? {});
+    if (late.length > 0) this.deps.host.prepareActors?.({ cats: late.flatMap((l) => l.cats ?? []), rivals: late.flatMap((l) => l.rivals ?? []) });
     const run: Run = {
       token,
       def,
