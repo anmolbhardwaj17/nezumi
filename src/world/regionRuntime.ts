@@ -1215,6 +1215,8 @@ export class RegionRuntime {
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
       ...(built.cameraGuide ? { cameraGuide: (f: Vec3Tuple, facing: number) => built.cameraGuide?.(f, facing) ?? null } : {}),
+      // P4-029: the kitten on young Tetsu's trail stays in the follow camera's view.
+      cameraFollower: () => this.kitten?.cameraTarget() ?? null,
       ...(built.tubeAt ? { tubeAt: (f: Vec3Tuple, behind?: { yaw: number; dist: number }) => built.tubeAt?.(f, behind) ?? null } : {}),
       water: (f: Vec3Tuple) => this.water.sample(f),
       waterSurface: (x: number, z: number) => this.water.surfaceAt(x, z)?.y ?? null,

@@ -57,9 +57,12 @@ export const M24_SOLUTION: Solution = {
     ...leadToStairs().slice(0, 2),
     shot('m24_beat3_follow'),
     ...leadToStairs().slice(2),
-    // Still in front of the stairs while the objective's still is taken (the camera settles behind the rat).
+    // Still in front of the stairs while the objective's still is taken (the camera settles behind the rat). verify polls
+    // for it every 2 s of wall clock (up to 8 s of mission clock at time scale 4): a shorter wait let the still catch the walk
+    // in under the landing, the rat big and high under the objective tracker (P4-029 attempt 2). The cook stands at the
+    // door up to COOK_STAND_MAX (20 s), so there is time to hide after it.
     waitUntil('the hide objective', (w) => objective(M24.hide)(w) || done(M24.hide)(w), { timeout: 10 }),
-    wait(2.5),
+    wait(10),
 
     // Beat 4: the cook comes out: tucked in under the stairs with the kitten until he goes back in.
     waitUntil('the kitten close', kittenClose(0.8), { timeout: 10 }),

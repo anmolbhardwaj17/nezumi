@@ -64,6 +64,8 @@ export interface VerbContext {
    * space auto follow is off, so without it the camera stayed looking down the pipe's first leg after a bend.
    */
   cameraGuide?: (feet: Vec3Tuple, facing: number) => number | null;
+  /** P4-029: a follower the follow camera keeps in view (the kitten on young Tetsu's trail), or null (`CAMERA.follower`). */
+  cameraFollower?: () => Vec3Tuple | null;
   /** P2-076 attempt 2: the tube the rat is in (a connector's pipe: axis yaw, floor half width), or null (`BuiltRegion.tubeAt`). */
   tubeAt?: (feet: Vec3Tuple, behind?: { yaw: number; dist: number }) => { yaw: number; halfWidth: number; side?: number; heading?: number; rail?: [number, number] } | null;
   /** P2-022: the water at the feet (a flow zone: wading slows the rat, the flow carries it), or null when dry. */

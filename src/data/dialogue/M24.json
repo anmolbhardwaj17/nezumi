@@ -12,6 +12,7 @@
     "M24_sleep": "beat:5",
     "M24_end": "end",
     "M24_caught": "event:detected",
+    "M24_kitten_seen": "event:kitten_seen",
     "M24_retry": "event:retry",
     "M24_idle": "idle:30",
     "M24_optional": "event:optional_goal",
@@ -234,6 +235,19 @@
         }
       ]
     },
+    "M24_kitten_seen": {
+      "lines": [
+        {
+          "id": "M24_195",
+          "speaker": "young_tetsu",
+          "text": "He saw the little one! Run home. I will come for you.",
+          "emotion": "alarmed",
+          "trigger": "event:kitten_seen",
+          "voice": "vo_M24_195",
+          "note": "whisper-shout, scared for the kitten"
+        }
+      ]
+    },
     "M24_retry": {
       "lines": [
         {
@@ -421,12 +435,13 @@
     "bell_jingle": "the kitten's bell rings as it walks behind young Tetsu, the first time (script)",
     "kitten_follow": "out of the basket after eating, the kitten follows young Tetsu (script)",
     "cook_near": "the old cook is about to step out of the back door into the alley (script, beat 4)",
-    "detected": "the old cook went alert on young Tetsu (the mission runtime)",
+    "detected": "the old cook went alert on young Tetsu himself (the mission runtime; the kitten's bell or mew never takes him to alert)",
     "retry": "a restart from a checkpoint (script)",
     "optional_goal": "the kitten starts following: keep it unseen (script)",
     "optional_done": "at the end, no human saw the kitten all run (script)",
     "broth_scene": "the den scene after the flashback plays (cutscene M24_broth)",
     "kitten_hungry": "the kitten cries for food: at the start (through the back door) and when young Tetsu comes out to its basket (script)",
-    "cook_notices_missing": "the old cook comes back to his board after the fish cake was taken (script)"
+    "cook_notices_missing": "the old cook comes back to his board after the fish cake was taken (script)",
+    "kitten_seen": "the old cook saw the kitten and it ran back to its basket; young Tetsu is still hidden (script)"
   }
 }

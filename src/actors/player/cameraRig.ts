@@ -246,6 +246,17 @@ export const CAMERA = {
    */
   line: { pitch: 0.55, minDrop: 1.5, tau: 0.45, afterLook: 1.5 },
   /**
+   * P4-029: a follower on the rat's trail (the kitten behind young Tetsu, `CameraFrameInput.follower`, within `near` m of
+   * the feet) stays in view: at the walk arm it sat 0.35 to 0.8 m behind the rat, under or behind the camera (a dither patch
+   * at the bottom edge). The pivot moves `back` of the way toward it (at most `maxBack` m, never into geometry), the arm
+   * grows to `arm` and the orbit pitch rises to at least `pitch`, all eased with `tau`: the rat upper middle, the follower
+   * lower middle. Only in the plain follow framing (not hidden, squeezed, in a tunnel, reared or in a cutscene).
+   * Stopped (under `still` m/s, no move input, no look input for `afterLook` s) the follower sits right behind the rat, on
+   * the camera's line to it: the yaw swings at `swingRate` rad/s until the arm is `side` rad off the follower's bearing,
+   * to the side with the longer clear arm, so the two sit side by side in the frame.
+   */
+  follower: { arm: 1.05, pitch: 0.46, back: 0.5, maxBack: 0.3, near: 1.6, tau: 0.5, side: 1.25, swingRate: 2.2, still: 0.3, afterLook: 0.6 },
+  /**
    * Framing guard (P2-059, TECH.md "Framing"): the middle of the rat's screen box (its 9 x 12 x 23 cm box, as
    * `region('ratScreen')` projects it) is kept within `band` of the half height from the centre (0.69: inside the middle
    * 70% with a margin). Outside it the view tips by exactly the missing angle that step (a double jump, a drop past a deck
@@ -300,6 +311,8 @@ export interface CameraFrameInput {
   rear?: number;
   /** P3-034: the rat hangs on a line (hook swing or zip line): over a drop the view looks down (`CAMERA.line`). */
   line?: boolean;
+  /** P4-029: a follower to keep in view (the kitten on young Tetsu's trail; `CAMERA.follower`). */
+  follower?: { x: number; y: number; z: number };
   /**
    * The rat's motion this step (P2-059): velocity (m/s), whether something holds it up (ground, a climb, a hide spot) and
    * whether it moves freely (ground or air mode). Without it the pivot stays on the feet, there is no lookahead and no
@@ -420,6 +433,9 @@ export class CameraRig {
   private rearS = 0;
   /** P3-034: the line over a drop pitch lift's eased weight (`CAMERA.line`). */
   private lineS = 0;
+  /** P4-029: the follower framing's eased weight and its eased pivot shift toward the follower (world x, z; `CAMERA.follower`). */
+  private followerS = 0;
+  private readonly followerD = { x: 0, z: 0 };
   /** Hard landing shake (P2-058): strength (0 to 1) and its age (s); a small rotation jitter, never a move into a wall. */
   private shakeK = 0;
   private shakeAge = 9;
@@ -654,6 +670,8 @@ export class CameraRig {
     this.tubeArmS = 0;
     this.tubeHeading = null;
     this.rearS = 0;
+    this.followerS = 0;
+    this.followerD.x = this.followerD.z = 0;
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
     this.subtitleHold = this.subtitleOn ? CAMERA.subtitleHold : 0;
@@ -897,7 +915,28 @@ export class CameraRig {
     const Ln = CAMERA.line;
     const overDrop = !!input.line && this.sinceLook > Ln.afterLook && !this.shot && this.probe.castSphere(this.pivot, { x: 0, y: -1, z: 0 }, Ln.minDrop, CAMERA.probeRadius) === null;
     this.lineS = approach(this.lineS, overDrop ? 1 : 0, step, Ln.tau);
-    const orbitPitch = this.pitch + Math.max(0, Ln.pitch - this.pitch) * this.lineS;
+    const linePitch = this.pitch + Math.max(0, Ln.pitch - this.pitch) * this.lineS;
+    // P4-029: a follower in view (CAMERA.follower): its weight and the pivot's shift toward it, eased (at once on a fresh frame).
+    const F = CAMERA.follower;
+    const fIn = input.follower && m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 ? input.follower : null;
+    {
+      let tx = 0;
+      let tz = 0;
+      if (fIn) {
+        const dx = fIn.x - input.feet.x;
+        const dz = fIn.z - input.feet.z;
+        const d = Math.hypot(dx, dz);
+        const k = d > 1e-3 ? Math.min(F.maxBack, d * F.back) / d : 0;
+        tx = dx * k;
+        tz = dz * k;
+      }
+      const a = this.fresh ? 1 : 1 - Math.exp(-step / F.tau);
+      this.followerS += ((fIn ? 1 : 0) - this.followerS) * a;
+      this.followerD.x += (tx - this.followerD.x) * a;
+      this.followerD.z += (tz - this.followerD.z) * a;
+      if (!fIn && this.followerS < 1e-4) this.followerS = this.followerD.x = this.followerD.z = 0;
+    }
+    const orbitPitch = linePitch + Math.max(0, F.pitch - linePitch) * this.followerS;
     this.sPitch = approach(this.sPitch, orbitPitch * (1 - sq) + CAMERA.tunnel.pitch * sq + CAMERA.rear.pitch * rear, step, CAMERA.tau.orbit);
 
     const off = this.shot?.pivotOffset;
@@ -977,8 +1016,21 @@ export class CameraRig {
         this.lagD.z *= k;
       }
     }
-    const lx = gx - this.lagD.x;
-    const lz = gz - this.lagD.z;
+    let lx = gx - this.lagD.x;
+    let lz = gz - this.lagD.z;
+    // P4-029: toward the follower (CAMERA.follower), cut short by anything on the way (the pivot stays in free space).
+    {
+      const fx = this.followerD.x;
+      const fz = this.followerD.z;
+      const fl = Math.hypot(fx, fz);
+      if (fl > 1e-4) {
+        this.pivot.set(lx, py, lz);
+        const hit = this.probe.castSphere(this.pivot, { x: fx / fl, y: 0, z: fz / fl }, fl, CAMERA.pivotFree);
+        const k = hit === null ? 1 : Math.max(0, hit - 0.005) / fl;
+        lx += fx * k;
+        lz += fz * k;
+      }
+    }
     // Apex headroom: in the air above the base the pivot slides back level along the arm (cut short by anything behind).
     let back = 0;
     let apexH = 0;
@@ -1012,6 +1064,26 @@ export class CameraRig {
       this.sYaw = this.tubeFit(this.sYaw);
     }
 
+    // P4-029: stopped with the follower on the camera's line to the rat: swing round to its side (CAMERA.follower).
+    if (fIn && this.followerS > 0.5 && this.sinceLook > F.afterLook && this.stickMag < CAMERA.overlook.stickIdle && (!m || Math.hypot(m.vx, m.vz) < F.still)) {
+      const fx = fIn.x - input.feet.x;
+      const fz = fIn.z - input.feet.z;
+      if (Math.hypot(fx, fz) > 0.05) {
+        // The yaw whose arm (pivot to camera: -sin yaw, -cos yaw) points at the follower.
+        const toward = Math.atan2(-fx, -fz);
+        const diff = wrapAngle(this.yaw - toward);
+        if (Math.abs(diff) < F.side - 1e-3) {
+          const a = wrapAngle(toward + F.side);
+          const b = wrapAngle(toward - F.side);
+          const e = Math.min(CAMERA.maxElevation, this.sPitch + this.lift);
+          const la = this.clearLength(a, e, F.arm, CAMERA.probeRadius);
+          const lb = this.clearLength(b, e, F.arm, CAMERA.probeRadius);
+          const goal = Math.abs(la - lb) > 0.05 ? (la > lb ? a : b) : diff >= 0 ? a : b;
+          const d = wrapAngle(goal - this.yaw);
+          this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), F.swingRate * step));
+        }
+      }
+    }
     if (tight > 0.5 && hide > 0.3 && !this.shot) {
       // Pointing into a wall of the pocket: swing to the nearest direction with room (the player's look keeps steering from there).
       const th = CAMERA.tightHide;
@@ -1039,7 +1111,9 @@ export class CameraRig {
     const kWant = m ? (m.free ? speedK(Math.hypot(m.vx, m.vz)) : 0) : input.sprint ? 1 : 0;
     this.pullK = approach(this.pullK, kWant, step, kWant > this.pullK ? activeMove().cam.pullTauIn : activeMove().cam.pullTauOut);
     const normal0 = input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk;
-    const normal = normal0 + (CAMERA.rear.arm - normal0) * rear;
+    // P4-029: a follower in view takes the longer arm (CAMERA.follower).
+    const normalF = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS;
+    const normal = normalF + (CAMERA.rear.arm - normalF) * rear;
     const hideArm = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
     // The opening arm ends the moment the rat moves, hides or squeezes (a spawn's first steps may still be settling onto
     // the floor, so support is not part of the test).

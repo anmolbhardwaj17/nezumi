@@ -8,7 +8,8 @@
 //   2 He sprints up the alley to the stairs: the kitten, left more than 3 m behind, mews and sits in the open. The lead beat
 //     is forced done (staging) and the old cook steps out of the back door (cook_near); young Tetsu hides under the stairs.
 //   3 The cook walks down the alley, sees it (ai:curious) and it bolts to its basket (kitten:state bolt, seen by cook;
-//     mission:event kitten_seen). Young Tetsu stays hidden and is not caught. Shot m24_kitten_seen_bolt.
+//     mission:event kitten_seen). Young Tetsu stays hidden and is not caught. Shot m24_kitten_seen_bolt. Attempt 2: the
+//     kitten seen or heard is no detection (0 detections, no "The cook saw!"); young Tetsu's M24_195 plays instead.
 //   4 The cook goes back in (cook_gone); young Tetsu fetches the kitten from the floor under the basket; the hide beat ends
 //     and the mission goes on (m24_sleep, running).
 //   5 Staging: the sleep beat forced done, the end narration skipped (the optional's "never knew" is not in it); the den
@@ -31,7 +32,15 @@ const camYaw = () => D.region('cameraYaw');
 const evAfter = (t) => D.events().filter((e) => e.t > t);
 const missionEv = (t, type) => evAfter(t).filter((e) => e.type === 'mission:event' && e.data && e.data.type === type);
 const ctx = () => !player() ? `${M().status} (no player)` : `${M().status} ${M().objective && M().objective.id} | rat ${JSON.stringify(pos().map((n) => +n.toFixed(2)))} ${player().mode} hidden ${player().hidden} | kitten ${kit() ? `${kit().state} ${JSON.stringify(kit().pos)}` : 'none'} | cook ${cook() ? `${cook().state} ${JSON.stringify(cook().pos.map((n) => +n.toFixed(2)))}` : 'none'}`;
-const until = (what, fn, simSec = 20, o = {}) => S.until(what, fn, simSec, { ctx, ...o });
+// A dialogue:line event's line id (the event carries it as a string).
+const lineId = (e) => (e.data && (typeof e.data.line === 'string' ? e.data.line : e.data.line && e.data.line.id)) || null;
+// Every dialogue line said since `since` (the event log is a ring of 600: collected on every wait, not read once at the end).
+let since = Infinity;
+const heard = new Set();
+const collect = () => {
+  for (const e of D.events()) if (e.type === 'dialogue:line' && e.t > since && lineId(e)) heard.add(lineId(e));
+};
+const until = (what, fn, simSec = 20, o = {}) => S.until(what, () => (collect(), fn()), simSec, { ctx, ...o });
 const move = (dx, dz) => {
   const len = Math.hypot(dx, dz);
   if (len < 1e-6) return D.input('move', [0, 0]);
@@ -51,6 +60,7 @@ const goto = async (x, z, o = {}) => {
     // A lead waits for the kitten (it keeps up only with a walk).
     if (o.lead && ['follow', 'sit'].includes(kit() && kit().state) && !near(kit(), p, 0.9)) D.input('move', [0, 0]);
     else move(x - p[0], z - p[2]);
+    collect();
     await S.frames(1);
   }
   D.input('sprint', false);
@@ -75,6 +85,7 @@ try {
   if (D.region('flashbackLook').sepia !== true && !(D.region('flashbackLook').era === 'past')) return fail(`not the flashback look: ${JSON.stringify(D.region('flashbackLook'))}`);
   await until('the kitten out of its basket and following', () => ['follow', 'sit'].includes(kit() && kit().state), 12);
   const t0 = now();
+  since = t0;
   // 2 Off the stoop and a sprint up the alley to the stairs: the kitten (a walk at most) is left more than 3 m behind, mews
   // and sits in the open. The lead beat is forced done (staging: the bot run leads it at a walk), so the cook comes out.
   await goto(5.21, -0.75, { lead: true });
@@ -124,6 +135,14 @@ try {
   const cookStates = evAfter(t0).filter((e) => e.type === 'ai:state' && e.data.id === 'cook').map((e) => `${e.t.toFixed(1)} ${e.data.from}>${e.data.to} (${e.data.reason})`);
   note(`mission ${M().status} on ${M().objective.id}; detections ${M().detections ?? '-'}; cook states ${cookStates.join(', ')}; detected events ${missionEv(t0, 'detected').map((e) => e.t.toFixed(1)).join(',')}`);
   if (missionEv(t0, 'caught').length || evAfter(t0).some((e) => e.type === 'mission:event' && e.data && e.data.type === 'restart')) return fail('young Tetsu was caught');
+  // P4-029 attempt 2: the kitten seen (and heard: its bell and mew as it bolts) is not young Tetsu detected. No detection, no
+  // alert on him, and his own kitten seen line plays, never "The cook saw!".
+  collect();
+  const said1 = [...heard];
+  note(`lines after the bolt: ${said1.join(',')}`);
+  if ((M().detections ?? 0) !== 0 || missionEv(t0, 'detected').length) return fail(`the kitten seen counted as a detection: detections ${M().detections}, detected events ${missionEv(t0, 'detected').length} (${cookStates.join(', ')})`);
+  if (said1.includes('M24_190')) return fail('"The cook saw! Hide, hide!" played for the kitten seen');
+  if (!said1.includes('M24_195')) return fail(`young Tetsu's kitten seen line (M24_195) did not play: ${said1.join(',')}`);
   if (M().status !== 'running') return fail(`the mission did not go on: ${M().status}`);
   // 5 Staging: the sleep beat done (the bot run walks it), the narration skipped line by line, then the den scene.
   D.mission('complete', { id: 'm24_sleep' });
@@ -131,7 +150,8 @@ try {
     if (!cut().playing) D.mission('skipDialogue');
     return cut().playing && cut().id === 'M24_broth';
   }, 40);
-  const linesSaid = evAfter(t0).filter((e) => e.type === 'dialogue:line').map((e) => e.data.line && e.data.line.id).filter(Boolean);
+  collect();
+  const linesSaid = [...heard];
   if (linesSaid.includes('M24_230')) return fail('"The cook never knew" played though the cook saw the kitten');
   if (M().objective.id !== 'm24_broth') return fail(`the den scene plays on ${M().objective.id}, not m24_broth`);
   await until('the den loaded', () => D.state().region === 'den' && cut().shot === 'M24_broth_s1', 20);
@@ -156,6 +176,7 @@ try {
   const got = { m24: s1.missions && s1.missions.M24, inari: (s1.dishes ?? []).includes('inari_broth'), unlocked: res.unlocked, optional: res.optional, loadout: { equipped: s1.cosmetics && s1.cosmetics.equipped, gadget: s1.gadgets && s1.gadgets.equipped, pouch: s1.gadgets && s1.gadgets.pouch } };
   note(`save after: ${JSON.stringify(got)}`);
   if (!got.m24 || got.m24.completed !== true) return fail(`the save has no M24 completion: ${JSON.stringify(got.m24)}`);
+  if (got.m24.bestDetections !== 0) return fail(`the save counts detections for the kitten seen: ${JSON.stringify(got.m24)}`);
   if (!got.inari) return fail('skipping the den scene did not teach the Inari Broth (inari_broth)');
   if (!(res.unlocked ?? []).some((n) => /inari/i.test(n))) return fail(`the results do not list the Inari Broth: ${JSON.stringify(res.unlocked)}`);
   note(`results optional: ${JSON.stringify(res.optional)}`);

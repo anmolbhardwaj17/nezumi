@@ -264,7 +264,8 @@ try {
   if (!D.region('aiSpawn', { spec: { id: 'cook', archetype: 'old_cook', at: 'kit_cook_look', route: [] } })) return fail('could not spawn the old cook');
   D.region('aiStage', { id: 'cook', at: look, yaw: Math.atan2(kOpen.pos[0] - look[0], kOpen.pos[2] - look[2]) });
   const e5 = mark();
-  await until('the cook sees the kitten', () => since(e5).some((e) => e.type === 'ai:curious' && e.data.target === kOpen.id), 8);
+  // P4-029: he goes to look after about 7.8 s of sim (it sits 0.55 m off, under his calm view band): 8 s flaked under load.
+  await until('the cook sees the kitten', () => since(e5).some((e) => e.type === 'ai:curious' && e.data.target === kOpen.id), 14);
   const cur = since(e5).find((e) => e.type === 'ai:curious');
   await until('the kitten is in its basket', () => kit().state === 'basket', 10);
   const basket = anchor('kitten_basket');

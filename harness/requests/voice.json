@@ -17317,6 +17317,14 @@
       "direction": "raspy, loud, loving, teasing",
       "mission": "CH3",
       "updated": "2026-10-22T04:39:00.819Z"
+    },
+    {
+      "id": "vo_M24_195",
+      "speaker": "young_tetsu",
+      "text": "He saw the little one! Run home. I will come for you.",
+      "direction": "whisper-shout, scared for the kitten",
+      "mission": "M24",
+      "updated": "2026-10-23T04:37:44.083Z"
     }
   ]
 }

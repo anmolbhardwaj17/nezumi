@@ -3740,7 +3740,10 @@ export class PlayerSystem {
       const hit = this.ctx.tubeAt([camFeet.x, camFeet.y, camFeet.z], { yaw: this.rig.tubeAim, dist: T.length * Math.cos(CAMERA.tunnel.pitch) });
       if (hit) tube = { heading: hit.heading ?? hit.yaw, ...(hit.rail ? { rail: hit.rail } : {}) };
     }
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}) };
+    // P4-029: a follower to keep in view (the kitten), only within `CAMERA.follower.near` of the feet.
+    const fl = this.ctx?.cameraFollower?.() ?? null;
+    const follower = fl && Math.hypot(fl[0] - camFeet.x, fl[2] - camFeet.z) <= CAMERA.follower.near ? { x: fl[0], y: fl[1], z: fl[2] } : null;
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}) };
   }
 
   /** Render interpolation fraction of the last `sync` (the camera uses the same one). */

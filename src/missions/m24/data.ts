@@ -118,7 +118,8 @@ export const ALLEY_COOK: HumanSpawn = {
   overrides: { walkSpeed: 0.85 },
 };
 export const COOK_OUT_AFTER = 5;
-export const COOK_STAND_MAX = 15;
+/** P4-029 attempt 2: 20 s (was 15): the bot stands still in front of the stairs while the run's objective still is taken. */
+export const COOK_STAND_MAX = 20;
 export const COOK_AFTER_HID = 1.5;
 /** His stand at the door: idle, facing west up the alley (his back to the trash corner). */
 export const COOK_AT_DOOR_YAW = -Math.PI / 2;

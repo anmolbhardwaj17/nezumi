@@ -1,5 +1,5 @@
 import type { GameEvents, NoiseKind, Vec3Tuple } from '../../core/events';
-import { ARCHETYPES, type ArchetypeId } from './tuning';
+import { ARCHETYPES, THRESHOLDS, type ArchetypeId } from './tuning';
 import { zoneActive } from '../../systems/noiseWindows';
 
 /**
@@ -149,3 +149,16 @@ export const guardGain = (s: Stimulus, h: Heard): number => {
   const g = meterGain(s, h);
   return h.heard && isDistraction(s) ? Math.max(g, DISTRACTION_GAIN) : g;
 };
+
+/**
+ * P4-029: a noise that is not the rat's: the kitten's bell and mew (source `kitten:<id>`). A guard hears it and goes to
+ * look (his meter rises up to investigating), but it never takes him to alert: a kitten heard is not the rat detected, so
+ * it never raises the mission's `detected` (decisions.md 2026-10-23).
+ */
+export const notRatNoise = (s: { source?: string }): boolean => (s.source ?? '').startsWith('kitten:');
+
+/** P4-029: the most a `notRatNoise` fills a guard's meter to (just under alert). */
+export const NOT_RAT_CAP = THRESHOLDS.alert - 0.05;
+
+/** P4-029: the gain a guard whose meter reads `meter` takes from a heard stimulus: `notRatNoise` stops at `NOT_RAT_CAP`. */
+export const cappedGain = (s: Stimulus, gain: number, meter: number): number => (notRatNoise(s) ? Math.max(0, Math.min(gain, NOT_RAT_CAP - meter)) : gain);

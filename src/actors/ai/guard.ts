@@ -27,7 +27,7 @@ import { AIM_OFFSET, Attack, COMBAT, type AttackPhase } from './combat';
 import { ConeView } from './coneView';
 import { DetectionMeter } from './detection';
 import { FOLLOW, PathFollower, turnToward, wrapAngle, type Locomotion } from './follow';
-import { DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type MaskingZone } from './hearing';
+import { cappedGain, DISTRACTION_GAIN, guardGain, hear, stimulusFromNoise, type MaskingZone } from './hearing';
 import { hypot2 } from './math';
 import { GLANCE, GlanceClock, countingSenses, glanceSeed, type GlanceNow } from './glance';
 import { humanBand, LookUp } from './lookUp';
@@ -1062,7 +1062,8 @@ export class Guard {
     const h = hear(stim, { archetype: this.actor.model.variant.archetype, pos: this.pos, hearing: sn.hearing, height: sn.eyeHeight }, this.maskingZones);
     // P2-065: a noise he hears from 1 m or more above his feet makes him look up at it (turn, band, head), whatever it adds.
     if (h.heard && !this.caught) this.lookUp.hear(e.pos, this.pos[1]);
-    const gain = guardGain(stim, h);
+    // P4-029: the kitten's bell or mew takes him to investigate at most, never to alert (not a detection of the rat).
+    const gain = cappedGain(stim, guardGain(stim, h), this.meter.value);
     if (gain <= 0) return;
     this.hearGain(gain, e.pos);
   }

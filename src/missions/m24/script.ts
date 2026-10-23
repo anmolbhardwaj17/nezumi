@@ -78,6 +78,7 @@ export const M24_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M24_sleep: [M24.sleep, M24.end],
   M24_end: [...ENDING],
   M24_caught: [...PLAY],
+  M24_kitten_seen: [M24.follow, M24.hide, M24.sleep],
   M24_retry: [...PLAY],
   M24_idle: [...PLAY],
   M24_optional: [M24.follow, M24.hide],
@@ -95,7 +96,7 @@ export const M24_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** Reaction lines that play even when their beat is about to end (they are about now). */
-const REACTIONS = new Set(['M24_070', 'M24_090', 'M24_100', 'M24_110', 'M24_120', 'M24_130', 'M24_140', 'M24_160', 'M24_190', 'M24_200']);
+const REACTIONS = new Set(['M24_070', 'M24_090', 'M24_100', 'M24_110', 'M24_120', 'M24_130', 'M24_140', 'M24_160', 'M24_190', 'M24_195', 'M24_200']);
 
 /** A detected line plays at most this often (s). */
 const DETECTED_GAP = 12;
@@ -385,10 +386,12 @@ export function createM24Script(host: MissionScriptHost): MissionScript {
           host.keep?.(KEEP.seen);
           registerDialogue(composeFinale(m24Dialogue, false));
         }
-        host.emit(EV.kittenSeen, { by: e.reason });
-        if (!said.has('kitten_seen_line')) {
+        // Young Tetsu's "He saw the little one!" (M24_kitten_seen, once a run). The kitten seen is not Tetsu detected: the
+        // cook's alert line ("The cook saw!") plays only on a real detection of him (the runtime's `detected`).
+        if (said.has('kitten_seen_line')) host.emit(EV.kittenSeen, { by: e.reason });
+        else {
           said.add('kitten_seen_line');
-          queue.say('M24_caught', beatNow());
+          event(EV.kittenSeen, { by: e.reason });
         }
       }
       if (e.to === 'sleep') {

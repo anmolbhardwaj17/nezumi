@@ -33,11 +33,18 @@ function setup(opts: { current?: string; done?: string[]; region?: string; kept?
     removed: 0,
     guard: null as GuardInfo | null,
     guardActs: [] as Array<GuardAct | null>,
+    played: [] as string[],
   };
   const host: MissionScriptHost = {
     ...scriptHostDefaults(),
     bus,
-    dialogue: { active: false, play: (): Promise<boolean> => Promise.resolve(true) },
+    dialogue: {
+      active: false,
+      play: (id: string): Promise<boolean> => {
+        st.played.push(id);
+        return Promise.resolve(true);
+      },
+    },
     fresh: opts.fresh ?? true,
     feet: () => st.feet,
     anchor: () => null,
@@ -177,12 +184,19 @@ describe('M24 director (P4-029)', () => {
     expect(COOK_STAND_MAX).toBeGreaterThan(COOK_OUT_AFTER);
   });
 
-  it('a cook who sees the kitten loses the optional for the run (kept) and the end has no "never knew"', () => {
+  it('a cook who sees the kitten loses the optional for the run (kept) and the end has no "never knew"', async () => {
     const { st, step, bus, start, events } = setup({ current: M24.hide, done: [M24.climb, M24.fishcake, M24.door, M24.feed, M24.follow], region: 'back_alley' });
     step(0.2);
     bus.emit('kitten:state', { id: 'kit_shiro', from: 'sit', to: 'bolt', reason: 'seen by cook', pos: [9, 0, -0.8] });
     expect(st.kept.has(KEEP.seen)).toBe(true);
     expect(events).toContain(EV.kittenSeen);
+    // P4-029 attempt 2: young Tetsu's kitten seen line, never the cook's alert line at Tetsu ("The cook saw!").
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 0));
+      step(0.1);
+    }
+    expect(st.played).toContain('M24_kitten_seen');
+    expect(st.played).not.toContain('M24_caught');
     start(M24.end);
     step(0.1);
     expect(events).not.toContain(EV.optionalDone);

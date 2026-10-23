@@ -292,6 +292,16 @@ export class KittenSystem {
     return [{ id: this.id, pos: [...this.walker.pos], movement: speed < 0.05 ? 'still' : speed > 1.5 ? 'sprint' : 'walk', scale: KITTEN_SIZE, hidden: this.brain.hidden, light: this.light.level }];
   }
 
+  /**
+   * P4-029: where the follow camera keeps it in view (`CameraFrameInput.follower`): its body while it walks or sits on
+   * Tetsu's trail, null otherwise (in its basket, bolting, hidden, curled up asleep, or left behind).
+   */
+  cameraTarget(): Vec3Tuple | null {
+    const st = this.brain.state;
+    if (this.curl || this.brain.hidden || (st !== 'follow' && st !== 'sit')) return null;
+    return [...this.walker.pos];
+  }
+
   occluders(out: ActorOccluder[]): void {
     out.push(this.walker.occluder);
   }
