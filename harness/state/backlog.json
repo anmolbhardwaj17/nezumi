@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-23T08:45:18.137Z",
+  "updated": "2026-10-23T09:00:48.258Z",
   "phases": [
     {
       "id": "P0",
@@ -11120,6 +11120,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-23T08:45:18.089Z"
+    },
+    {
+      "id": "P4-052",
+      "phase": "P4",
+      "title": "Flakes under load in sweep 629d278a: m09_found, den_bake_light, exterminator_spray",
+      "desc": "Sweep 629d278a (load about 40, builders and verifiers running) failed 3 scenarios that passed on rerun with no code change: m09_found 'control came back 2235.2 ms after the catch (over 2 s)'; den_bake_light 'sim time 9.55 is past the first fixed hold (6 s)'; exterminator_spray 'timeout waiting for kneeling with the box in his hand after 6 s of sim (exterminator patrol, spray t -1)'. Find why each depends on wall time or frame pacing under load (setup taking sim time before the hold, wall-clock latency measured instead of sim time, a wait that starts before the actor is ready) and make them load-safe without losing what they check.",
+      "accept": [
+        "flakecheck m09_found,den_bake_light,exterminator_spray --runs 10 --jobs 2 --load 2: 30/30 ok (quoted); each still fails on its real fault (show one forced failure per scenario, reverted); verify --quick ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-23T09:00:48.257Z"
     }
   ]
 }
