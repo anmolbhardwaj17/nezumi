@@ -1304,3 +1304,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 14:15 [P4-051] added: Vitest wall timeouts under load: raise defaults, rely on the CPU cap
 - 2026-10-23 14:15 [P4-050] start (attempt 1): Half-second freeze when the white cat first appears (M23)
 - 2026-10-23 14:30 [P4-052] added: Flakes under load in sweep 629d278a: m09_found, den_bake_light, exterminator_spray
+- 2026-10-23 15:19 [P4-052] start (attempt 1): Flakes under load in sweep 629d278a: m09_found, den_bake_light, exterminator_spray
