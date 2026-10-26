@@ -1329,3 +1329,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 02:29 mentor message mmvpqpl5t handled: Yes. The M27 builder is running (restarted after the login) and is in its reading stage; the dashboard is up.
 - 2026-10-27 02:45 mentor message mmvprah33 handled: M27 The Inspector's Cat (P4-031), being built.
 - 2026-10-27 02:46 mentor message mmvprbgm1 handled: Chapter 3 should be complete around 6 pm today if checks pass first time; 8 to 10 pm if one or two need a retry.
+- 2026-10-27 04:12 [P4-032] start (attempt 1): M28 Flood Night (flashback 2)

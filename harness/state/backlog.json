@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-26T20:55:20.036Z",
+  "updated": "2026-10-26T22:42:42.354Z",
   "phases": [
     {
       "id": "P0",
@@ -10607,14 +10607,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-012 handoff: M28 uses water:rise on its timer and spawns carryable pups (makePupCarry); nest pups end under the risen water, stage them; check for a first-flood shader hitch; the flood in sepia reads mostly by the wall line.",
         "P4-026 handoff: the dogcatcher van exists only as a spot anchor and tyre tracks in back_alley past; the van model and arrival are M28 work. The swimming rat is a speck in wide den flood shots; frame M28 shots on the follow camera."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 320
+      "order": 320,
+      "started": "2026-10-26T22:42:42.351Z"
     },
     {
       "id": "P4-033",
