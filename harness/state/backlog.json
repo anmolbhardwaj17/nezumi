@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-26T22:42:42.354Z",
+  "updated": "2026-10-26T23:10:56.657Z",
   "phases": [
     {
       "id": "P0",
@@ -10570,12 +10570,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
         "P4-013 handoff: add region('tail') and region('crowd') to the autopilot read whitelist; map tail_fail to api.fail; spawn Mori via region('aiSpawn') with tail; a red in_view counts toward the 5 s Lost him.",
         "P4-007: set MissionDef.throwable (firecracker) in M27's def.",
-        "P4-019 handoff: the canyon floor is dim at dusk; check Mori reads in M27 (rt_lane_mori lightcheck WARN mean 0.081). Shiro cannot cross the west street gap (only a cable)."
+        "P4-019 handoff: the canyon floor is dim at dusk; check Mori reads in M27 (rt_lane_mori lightcheck WARN mean 0.081). Shiro cannot cross the west street gap (only a cable).",
+        "attempt 1 failed: Verifier on 52463ab5: all criteria met except reliability. flakecheck M27 --runs 10 --jobs 2 gave 9/10: run 9 (no code change) timed out on step 55 hopNorth 'the breeze block' (upToCoping, m27Routes.ts:118-122) at 27.70,0.00,12.97 after roof D, then the retries fell into the canyon (27.70,-7.60,14.03) and once ended mid-air at 23.63,0.51,12.84; the bot gave up after 3 tries (harness/reports/flakecheck/mission_M27_9.json in .worktrees/verify). Fix: after overPlank wait until grounded at the lane x with yaw and position checked before the hop; re-align on a miss (back off, face north) instead of retrying from the same spot; guard the retry so it cannot walk toward the canyon edge (safe re-approach from the c_plank_w side). Need flakecheck M27 --runs 10 at 10/10 (better 15/15). Polish: Ginko's 'Too far' line stale while the HUD says Good distance (m27_beat1_follow); Mori and pedestrians similar on the canyon floor; m27_beat4_unit very dark; Mori's hands sausage-like in the reveal."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 310,
