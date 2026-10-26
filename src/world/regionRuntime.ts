@@ -536,6 +536,21 @@ export class RegionRuntime {
     };
   }
 
+  /**
+   * P4-031 mission hook (`MissionScriptHost.shiro` drive): one step of a held moving cat driven from outside (M27's white cat
+   * off the sofa into Mori's arms): the walker stays frozen for the cat system's own step, this call poses it. False when there
+   * is no such cat.
+   */
+  driveCatWalker(id: string, o: { at: Vec3Tuple; yaw: number; dt: number; hold?: 'sit' | 'curl' | null; hop?: { t: number; from: Vec3Tuple; to: Vec3Tuple } | null; look?: { yaw: number; pitch: number } | null }): boolean {
+    const w = this.cats?.walker(id);
+    if (!w) return false;
+    w.frozen = false;
+    w.look = o.look ?? null;
+    w.drive([...o.at], o.yaw, o.dt, { hold: o.hold ?? null, hop: o.hop ?? null });
+    w.frozen = true;
+    return true;
+  }
+
   /** P4-009: read only snapshot of the hunters (Shiro) of this region. */
   shiroInfo(id?: string): ShiroInfo[] {
     return this.cats?.hunterInfo(id) ?? [];
@@ -561,9 +576,13 @@ export class RegionRuntime {
     };
   }
 
-  /** P4-028 (`MissionDef.removeActors`): takes an AI human the region spawned out. False when there is none. */
+  /**
+   * P4-028 (`MissionDef.removeActors`): takes an AI human the region spawned out. P4-031: or a crow (M27 takes the rooftops'
+   * two flying crows out at dusk). False when there is none.
+   */
   removeActor(id: string): boolean {
-    return this.guards?.remove(id) ?? false;
+    if (this.guards?.remove(id)) return true;
+    return this.crows?.remove(id) ?? false;
   }
 
   /** P4-009: the prediction's inputs now: the objective marker and the ambush spots (the mission's, else a debug plan). */
@@ -1752,6 +1771,11 @@ export class RegionRuntime {
     if (built.crowd?.count) crowd.spawn({ lanes: built.crowd.lanes, count: built.crowd.count, seed: built.crowd.seed ?? built.id });
   }
 
+  /** P4-031 (`MissionScriptHost.crowd`): where the pedestrians walk now (the ones waiting out of sight left out). */
+  crowdPositions(): Vec3Tuple[] {
+    return (this.crowd?.info() ?? []).filter((p) => !p.away).map((p) => [p.pos[0], p.pos[1], p.pos[2]] as Vec3Tuple);
+  }
+
   /** P4-013 mission hook: puts a crowd on lanes (default the region's). Returns the remover. */
   spawnCrowd(spec: Partial<CrowdSpec> & { count: number }): () => void {
     const sys = this.crowd;
@@ -1799,8 +1823,8 @@ export class RegionRuntime {
     const sn = g?.senses();
     tr.step(
       dt,
-      s ? { pos: s.pos, hidden: s.hidden } : null,
-      g && sn ? { id: g.spec.id, pos: g.pos, yaw: g.gaze(), state: g.tailWalk?.aiState ?? 'patrol', cone: { half: sn.visionHalfAngleDeg, range: sn.visionRange }, eyeHeight: sn.eyeHeight } : null,
+      s ? { pos: s.pos, hidden: s.hidden, lean: s.mode === 'balance' ? s.yaw : null } : null,
+      g && sn ? { id: g.spec.id, pos: g.pos, yaw: g.gaze(), state: g.tailWalk?.aiState ?? 'patrol', cone: { half: sn.visionHalfAngleDeg, range: sn.visionRange }, eyeHeight: sn.eyeHeight, band: g.band() } : null,
       this.occluder(),
     );
   }
@@ -3534,6 +3558,18 @@ export class RegionRuntime {
       }
       if (op === 'stage') return { ok: sys.stage(String(a['id'] ?? ''), Number(a['s'] ?? 0)) };
       return { walkers: sys.info(), lanes: (this.built?.crowd?.lanes ?? []).map((l) => ({ id: l.id, points: l.points })) };
+    }
+    // P4-031: a sight line against the physics world as the AI and the tail meter test it (`occluder`): read only,
+    // `{from, to}` gives what the line hits first (its tag and point) or clear.
+    if (cmd === 'sightRay') {
+      const from = a['from'] as Vec3Tuple | undefined;
+      const to = a['to'] as Vec3Tuple | undefined;
+      const physics = this.physics;
+      if (!physics || !Array.isArray(from) || !Array.isArray(to)) return null;
+      const d = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+      if (d < 1e-4) return { clear: true };
+      const hit = physics.raycastWorld({ x: from[0], y: from[1], z: from[2] }, { x: (to[0] - from[0]) / d, y: (to[1] - from[1]) / d, z: (to[2] - from[2]) / d }, d - RAY_MARGIN, false);
+      return hit ? { clear: false, tag: hit.tag ?? null, surface: hit.surface, toi: +hit.toi.toFixed(3), point: [+hit.point.x.toFixed(3), +hit.point.y.toFixed(3), +hit.point.z.toFixed(3)] } : { clear: true };
     }
     // P4-013 tail a human: the tail meter (`tailInfo`) and the tailed man's walk (`GuardInfo.tail`). Read only; staging
     // `{op: 'reset'}` drops the meter (a fresh one starts with the next step while he is there).

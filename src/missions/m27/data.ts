@@ -1,0 +1,196 @@
+import type { ActorSpawn } from '../../actors/ai/spawn';
+import type { Vec3Tuple } from '../../core/events';
+import { STAIR_LANDING_Y } from '../../world/regions/back_alley/layout';
+import { EAST_ANCHORS, MAZE_TANKS, MORI_WIN, OUT_AC, OUT_AC_Z, SILL_X0, WIN_AC } from '../../world/regions/rooftops/eastLayout';
+
+/** Objective ids of M27 (the def in `defs/M27.ts` builds the graph from these). */
+export const M27 = {
+  alley: 'm27_alley',
+  ladder: 'm27_ladder',
+  roofs: 'm27_roofs',
+  canyon: 'm27_canyon',
+  tail: 'm27_tail',
+  window: 'm27_window',
+  reveal: 'm27_reveal',
+  leave: 'm27_leave',
+  vent: 'm27_vent',
+  denki: 'm27_denki',
+  end: 'm27_end',
+} as const;
+
+export const ALLEY_ID = 'back_alley';
+export const ROOFTOPS_ID = 'rooftops';
+
+/**
+ * The beat of missions.json each objective carries (1 the tail meter, 2 the rooftops beside the street, 3 the reveal at the
+ * window, 4 leaving before Shiro notices; Denki's firecracker, moved in from M29, closes beat 4).
+ */
+export const BEAT_OF: Record<string, number> = {
+  [M27.alley]: 1,
+  [M27.ladder]: 2,
+  [M27.roofs]: 2,
+  [M27.canyon]: 2,
+  [M27.tail]: 2,
+  [M27.window]: 3,
+  [M27.reveal]: 3,
+  [M27.leave]: 4,
+  [M27.vent]: 4,
+  [M27.denki]: 4,
+  [M27.end]: 4,
+};
+
+/** The order of the objectives: the dialogue queue's beat numbers (a stale line of an earlier objective is dropped). */
+export const ORDER = [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail, M27.window, M27.reveal, M27.leave, M27.vent, M27.denki, M27.end] as const;
+export const queueBeat = (id: string | null): number => (id ? (ORDER as readonly string[]).indexOf(id) + 1 : 0);
+
+/**
+ * Mission events the script raises (`mission:event`, each also a dialogue trigger `event:<type>` in M27.json; `_events` there
+ * says when each one fires). `detected` comes from the runtime.
+ */
+export const EV = {
+  retry: 'retry',
+  optionalGoal: 'optional_goal',
+  optionalDone: 'optional_done',
+  /** The tail meter went amber from being closer than 4 m (once per stretch). */
+  meterClose: 'meter_close',
+  /** The tail meter went amber from being farther than 12 m or not seeing him for 3 s (once per stretch). */
+  meterFar: 'meter_far',
+  /** The tail meter went red. */
+  meterRed: 'meter_red',
+  /** Mori's tell: he slows and turns his head (a look back is a second off). */
+  moriStops: 'mori_stops',
+  /** Mori turned round and looks back along the street (his bark). */
+  moriLooksBack: 'mori_looks_back',
+  /** The fail "Lost him" (the tail meter red for 5 s). */
+  tailLost: 'tail_lost',
+  /** The first pedestrian within `PED_NEAR` of Haru (flat). */
+  pedestrianNear: 'pedestrian_near',
+  /** A walker kicked Haru aside (`crowd:kick`). */
+  pedestrianKick: 'pedestrian_kick',
+  /** Haru on the first outdoor unit over the canyon: the rooftops run beside Mori's street. */
+  roofParallel: 'roof_parallel',
+  /** Haru on the window unit, the slot to Mori's sill ahead (the double jump). */
+  roofGap: 'roof_gap',
+  /** Haru on roof D's north coping (the canyon's parapet). */
+  rearUpHint: 'rear_up_hint',
+  /** Mori at his door (his bark "Shiro, oide."). */
+  moriAtDoor: 'mori_at_door',
+  /** At the window the white cat jumps into Mori's arms; Mori says his name. */
+  shiroJumps: 'shiro_jumps',
+  /** The reveal played: Haru reports to Ginko over the radio. */
+  reportGinko: 'report_ginko',
+  /** Shiro's ears turn toward Haru while he leaves (his attention at `EARS_AT`). */
+  shiroEars: 'shiro_ears',
+  /** Shiro's attention full: he saw Haru at the window (the fail "Seen", back to the window). */
+  shiroSees: 'shiro_sees',
+  /** Haru at the vent behind the window unit: Denki hands over the firecracker. */
+  denkiVent: 'denki_vent',
+  /** The firecracker in the pouch (lent for the rest of the run; the reward owns it). */
+  firecracker: 'firecracker_given',
+} as const;
+
+/** The optional ("The tail meter never turns red."): kept fact `KEEP.red` set on any red band all run. */
+export const NEVER_RED = { id: 'never_red' } as const;
+
+/** Kept facts (over checkpoint restarts): the run started once, the meter went red once. */
+export const KEEP = { ran: 'm27_ran', red: 'm27_red' } as const;
+
+// ---- Mori ---------------------------------------------------------------------------------------------------------------
+
+export const MORI_ID = 'mori';
+/** Mori at home in the room (a staged man: the reveal's arms, no senses). */
+export const MORI_HOME_ID = 'mori_home';
+
+/**
+ * The alley stretch of the tail: Mori walks west up the alley from the street end to the arcade's back door (the hand over:
+ * he goes in, and comes out on his own street, the rooftops' canyon). One look back on the way (7 to 9 s of walking).
+ */
+export const MORI_ALLEY: ActorSpawn = {
+  id: MORI_ID,
+  archetype: 'mori',
+  route: ['m27_mori_start', 'm27_mori_mid', 'm27_mori_west', 'm27_mori_door'],
+  tail: { handover: { region: ROOFTOPS_ID, anchor: 'm27_mori_wait' }, lookBack: { min: 7, max: 9 }, seed: 'm27_alley' },
+};
+
+/**
+ * The canyon: Mori stopped on his street past the first outdoor unit (a staged man while Haru crosses the roofs: no senses),
+ * then, when Haru is out over the canyon on that unit, the tailed man in his place (the same spot and stance: the meter runs
+ * again) walks the rest of the canyon home to his door. Their bodies are built with the rooftops' load (`arrivalFor`).
+ */
+export const MORI_WAIT_ID = 'mori_wait';
+export const MORI_WAIT: ActorSpawn = { id: MORI_WAIT_ID, archetype: 'mori', at: 'm27_mori_wait', route: [], ambient: true };
+export const MORI_STREET: ActorSpawn = {
+  id: MORI_ID,
+  archetype: 'mori',
+  route: ['m27_mori_wait', 'mori_lane_3', 'mori_door'],
+  tail: { lookBack: { min: 5, max: 6 }, seed: 'm27_canyon' },
+};
+
+/** Mori home: side on to the window (an ambient man: the act poses him; he sees nothing, the cat does). */
+export const MORI_HOME: ActorSpawn = { id: MORI_HOME_ID, archetype: 'mori', at: 'm27_mori_home', route: [], ambient: true, bareHands: true };
+
+const east = (n: string): Vec3Tuple => [...((EAST_ANCHORS[n]?.pos ?? [0, 0, 0]) as Vec3Tuple)];
+export const MORI_HOME_AT: Vec3Tuple = east('m27_mori_home');
+export const MORI_HOME_YAW = EAST_ANCHORS['m27_mori_home']?.yaw ?? Math.PI;
+
+/** His forearms across his chest (the cradle pose, `CRADLE_ARMS`): how far ahead of his feet and how high the cat sits on them. */
+export const CRADLE = { z: 0.3, y: 0.9 } as const;
+
+// ---- Shiro at the window -------------------------------------------------------------------------------------------------
+
+/** The white cat by his bowl (held, no hunt), facing Mori; from the sill he is out of view behind the wall south of the window. */
+export const SHIRO_BOWL = 'm27_shiro_bowl';
+export const SHIRO_BOWL_AT: Vec3Tuple = east(SHIRO_BOWL);
+export const SHIRO_BOWL_YAW = EAST_ANCHORS['m27_shiro_bowl']?.yaw ?? 0;
+/** Where his feet sit in Mori's arms (in front of the chest, on the forearms), facing the window (west) and Haru. */
+export const SHIRO_ARMS_AT: Vec3Tuple = [MORI_HOME_AT[0] + Math.sin(MORI_HOME_YAW) * CRADLE.z, MORI_HOME_AT[1] + CRADLE.y, MORI_HOME_AT[2] + Math.cos(MORI_HOME_YAW) * CRADLE.z];
+export const SHIRO_ARMS_YAW = -Math.PI / 2;
+/** The reveal's timing (s after Haru is on the sill): Mori turns to the sofa, the cat's jump (its flight lasts `catArc`). */
+export const JUMP_AT = 1.6;
+
+/**
+ * Shiro's attention from the window while Haru leaves (0 to 1; GAME.md: "leave quietly before Shiro notices"): it rises with
+ * Haru near the window (within `NEAR` m flat of the sill): a still rat `still`/s, a sneak `sneak`/s, a walk or run `move`/s,
+ * and each noise Haru makes there adds its radius x `noise`. Out of `NEAR` it cools at `cool`/s. At `EARS_AT` his ears turn
+ * (Haru's "His ears moved", Mori's "Doushita, Shiro?"); at 1 he sees Haru: the fail "Seen", back to the window checkpoint.
+ */
+export const ATTENTION = { near: 1.3, still: 0.03, sneak: 0.05, move: 0.16, noise: 0.06, cool: 0.25, ears: 0.3 } as const;
+export const EARS_AT = ATTENTION.ears;
+
+/** The sill's middle (the reveal's spot): Haru there is on the sill. */
+export const SILL_AT: Vec3Tuple = east('mori_window');
+export const onSill = (p: Vec3Tuple): boolean => p[0] > SILL_X0 - 0.03 && p[0] < MORI_WIN.paneX && p[2] > MORI_WIN.z0 - 0.1 && p[2] < MORI_WIN.z1 + 0.1 && Math.abs(p[1] - MORI_WIN.sill) < 0.08;
+/** Off the sill and the window unit, down on roof D behind it (out of the window's view): left quietly. */
+export const leftWindow = (p: Vec3Tuple): boolean => p[1] < 0.1 && p[1] > -0.1 && p[0] > 26.5 && p[0] < 37.0 && p[2] < WIN_AC.z0 - 0.05;
+
+/** Haru out over the canyon on the first outdoor unit (the canyon objective, Mori's spawn). */
+export const onFirstUnit = (p: Vec3Tuple): boolean => p[0] > OUT_AC[0].x0 - 0.05 && p[0] < OUT_AC[0].x1 + 0.4 && p[2] > OUT_AC_Z.z0 - 0.02 && Math.abs(p[1] - OUT_AC_Z.top) < 0.08;
+/** On roof D's north coping (the rear up hint) and on the window unit (the double jump hint). */
+export const onNorthCoping = (p: Vec3Tuple): boolean => p[0] > 27.2 && p[0] < 30.2 && p[2] > 13.75 && p[2] < 14.05 && Math.abs(p[1] - 0.95) < 0.06;
+export const onWindowUnit = (p: Vec3Tuple): boolean => p[0] > WIN_AC.x0 - 0.03 && p[0] < WIN_AC.x1 + 0.03 && p[2] > WIN_AC.z0 - 0.03 && p[2] < WIN_AC.z1 + 0.03 && Math.abs(p[1] - WIN_AC.top) < 0.06;
+
+/** A pedestrian this close (m, flat) to Haru: "Feet everywhere." */
+export const PED_NEAR = 3;
+/** Pedestrians on the canyon's lanes (spawned one at a time from roof C on: each body is built in its own frame). */
+export const CROWD_COUNT = 3;
+export const CROWD_EVERY = 0.6;
+/** Haru past this x on roof C (the antenna's side): the canyon's crowd comes. */
+export const CROWD_FROM_X = 18.4;
+
+/** Seconds of the run without progress before Ginko's nudge (`idle:30`). */
+export const IDLE_NUDGE = 30;
+/** The rat moved this far (m) from where it stood: progress. */
+export const MOVED = 0.5;
+
+// ---- Hidden cheese -------------------------------------------------------------------------------------------------------
+
+/**
+ * Three wedges off the way: on the alley's stair landing (over Mori's head as he walks by), on the futon airing on roof A's
+ * laundry roof (route A's crate stair side), by the north west tank's stand in roof D's laundry maze (under the sheets).
+ */
+export const CHEESE = {
+  landing: [12.65, STAIR_LANDING_Y, 1.15] as Vec3Tuple,
+  futon: [7.0, 0.56, 13.15] as Vec3Tuple,
+  maze: [(MAZE_TANKS[2]?.x ?? 28.75) + 0.8, 0, MAZE_TANKS[2]?.z ?? 10.6] as Vec3Tuple,
+} as const;
+

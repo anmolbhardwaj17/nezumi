@@ -57,6 +57,9 @@ import { sento } from '../../world/regions/sento/index';
 import { SENTO_ANCHORS } from '../../world/regions/sento/layout';
 import { M26_MISSION } from '../defs/M26';
 import { pipeCheese, topsToL12 } from './m26Routes';
+import { M27_MISSION } from '../defs/M27';
+import { overPlank, toMazeTank } from './m27Routes';
+import { ROOFTOPS_ALL_ANCHORS } from '../../world/regions/rooftops/eastLayout';
 
 vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -104,6 +107,8 @@ beforeAll(async () => {
   regions['inari_shrine'] = { built: await inariShrine.build(q, { time: 'night', weather: 'fog', era: 'present' }), anchors: SHRINE_ANCHORS };
   // P4-030: M26's sento at night.
   regions['sento'] = { built: await sento.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: SENTO_ANCHORS };
+  // P4-031: M27's rooftops (the colliders of the day build; dusk changes only the light) with the east block's anchors.
+  regions['rooftops_all'] = { built: regions['rooftops'].built, anchors: ROOFTOPS_ALL_ANCHORS };
 });
 
 const xz = (c: { at: Vec3Tuple }): P => [c.at[0], c.at[2]];
@@ -318,6 +323,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
       ],
     },
   },
+  M27: {
+    // On the external stairs' landing at its east end (Mori walks by under it): the stair hops from the first step.
+    cheese_landing: { region: 'back_alley', start: 'w_reset', steps: () => [...stairHops(), onto(at(M27_MISSION, 'cheese_landing'), 8)] },
+    // On the futon airing at the back of roof A's laundry roof (route A's crate stair side): M22's jump onto its edge.
+    cheese_futon: { region: 'rooftops', start: 'laundry_roof', steps: () => [...futonUp(), onto(at(M27_MISSION, 'cheese_futon'), 8)] },
+    // In roof D's laundry maze by the north west tank's stand, under the sheets: over the crossing board and south.
+    cheese_maze: { region: 'rooftops', start: 'c_plank_w', steps: () => [...overPlank().slice(0, 2), ...toMazeTank(), onto(at(M27_MISSION, 'cheese_maze'), 8)] },
+  },
   M26: {
     // On the hot water pipe over the changing room's east end: route A from the locker tops (the way the solution walks).
     cheese_pipe: { region: 'sento', start: 'a_locker_top', steps: () => [...topsToL12(), ...pipeCheese().slice(0, 4), onto(at(M26_MISSION, 'cheese_pipe'), 6)] },
@@ -401,9 +414,9 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
-const BUILD_OF: Record<string, Record<string, string>> = { M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' } };
+const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' } };
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

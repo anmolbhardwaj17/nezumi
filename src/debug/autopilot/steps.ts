@@ -41,6 +41,12 @@ export const sneak = (on = true): Step => ({ kind: 'sneak', on });
  */
 export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean } = {}): Step => ({ kind: 'jump', ...o });
 
+/**
+ * P4-031: tilts the camera with the look stick for `seconds` of sim time (positive looks down, negative up), as a player
+ * looks down off a ledge at the street. Input only.
+ */
+export const tilt = (seconds: number): Step => ({ kind: 'tilt', seconds });
+
 /** Push toward a wall until the rat climbs it, and keep going until it stands on top. */
 /**
  * P3-030: up a chimney (two walls 0.3 to 0.5 m apart, P3-002) with wall kicks: walk at the wall point `toward`, a full jump

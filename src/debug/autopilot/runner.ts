@@ -8,7 +8,7 @@ import { fightBot } from './fightBot';
 import { FramePace } from './pace';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, Step, SwingSnapshot, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -93,6 +93,11 @@ export class Pilot {
       gusts: () => (d.region('gusts') as GustSnapshot | null) ?? null,
       kitten: () => (d.region('kitten') as KittenSnapshot | null) ?? null,
       shiro: () => ((d.region('shiro') as { hunters?: ShiroSnapshot[] } | null)?.hunters ?? [])[0] ?? null,
+      tail: () => {
+        const t = d.region('tail') as TailSnapshot | null;
+        return t && (t.meter || t.target) ? t : null;
+      },
+      crowd: () => (d.region('crowd') as CrowdSnapshot | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };
@@ -225,6 +230,21 @@ export class Pilot {
       }
       case 'face':
         return this.face(step.toward, step.timeout ?? 8);
+      case 'tilt': {
+        // P4-031: the look stick down (or up) for a while of sim time; a look, never a move.
+        const end = this.simNow() + Math.abs(step.seconds);
+        try {
+          for (;;) {
+            await this.pause();
+            if (this.simNow() >= end) break;
+            this.d.input('look', [0, Math.sign(step.seconds)]);
+            await this.deps.sleep(TICK_MS);
+          }
+        } finally {
+          this.d.input('look', [0, 0]);
+        }
+        return this.nap(150);
+      }
       case 'faceGuard': {
         const g = this.guardOf(step.id);
         if (!g) throw new PilotFail(`no guard ${step.id} to face`);

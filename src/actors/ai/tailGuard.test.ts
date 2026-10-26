@@ -137,6 +137,29 @@ describe('the tail tracker (P4-013)', () => {
     expect(bands).toContain('red:lost');
   });
 
+  it('P4-031: a rat 7.6 m over his street is out of his gaze band (not in view); on a line it looks past the line under it', () => {
+    const bus = new EventBus<GameEvents>();
+    const tr = new TailTracker('mori', bus);
+    const band = { down: 60, up: 20 };
+    // He faces the rat (+z toward it) 2.5 m off on the map, but it stands on a pipe 7.6 m up: amber close, never in view.
+    const over = { ...target([0, -7.6, 2.5], Math.PI), band };
+    tr.step(DT, { pos: [0, 0, 0], hidden: false }, over, () => false);
+    expect(tr.info()).toMatchObject({ band: 'amber', why: 'close', inView: false });
+    // On the floor in front of him it is in view (red).
+    tr.step(DT, { pos: [0, -7.6, 0], hidden: false }, over, () => false);
+    expect(tr.info()).toMatchObject({ band: 'red', why: 'in_view' });
+    // Seeing him from a line: a thin pipe under the eyes (the ray straight down past the feet hits it) blocks the look from
+    // above the feet; leaning out sideways (its facing east, he is north of it) clears it.
+    const pipe = (from: Vec3Tuple): boolean => Math.abs(from[2]) < 0.05;
+    const seen: boolean[] = [];
+    for (const lean of [null, Math.PI / 2]) {
+      const t2 = new TailTracker('mori', bus);
+      for (let i = 0; i < 400; i++) t2.step(DT, { pos: [0, 0, 0], hidden: false, lean }, target([6, -7.6, 1.2]), pipe);
+      seen.push(t2.info().unseen < 0.1);
+    }
+    expect(seen).toEqual([false, true]);
+  });
+
   it('his alert is the fail "seen"; a hand over pauses the meter until he is back', () => {
     const bus = new EventBus<GameEvents>();
     const fails: string[] = [];

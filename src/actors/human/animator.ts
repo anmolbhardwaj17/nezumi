@@ -1,7 +1,7 @@
 import { sneezePose } from '../../systems/throwables';
 import {
   type FootPlant, type HumanPose, type HumanState, type HumanStyle, STOMP, copyPose, cycleTime, footPlants, lerpPose, neutralPose,
-  smooth, solveCount, solveDoze, solveGait, solveIdle, solveKneel, solveLamp, solveLook, solvePeer, solveReach, solveRide, solveSit, solveSpray, solveStomp, solveSweep, solveTurn,
+  smooth, solveCount, solveCradle, solveDoze, solveGait, solveIdle, solveKneel, solveLamp, solveLook, solvePeer, solveReach, solveRide, solveSit, solveSpray, solveStomp, solveSweep, solveTurn,
 } from './gait';
 import { ToolGrip } from './toolGrip';
 import { BODY } from './params';
@@ -175,7 +175,7 @@ export class HumanAnimator {
     if (m.state === 'stomp' && before < STOMP.contact && this.stateTime >= STOMP.contact) events.push({ type: 'stomp_contact' });
 
     // Ease the amount for crouch and reach.
-    const want = m.amount ?? (m.state === 'peer' || m.state === 'reach' || m.state === 'spray' || m.state === 'kneel' || m.state === 'lamp' || m.state === 'sweep' || m.state === 'doze' ? 1 : 0);
+    const want = m.amount ?? (m.state === 'peer' || m.state === 'reach' || m.state === 'cradle' || m.state === 'spray' || m.state === 'kneel' || m.state === 'lamp' || m.state === 'sweep' || m.state === 'doze' ? 1 : 0);
     this.amount += (want - this.amount) * (this.started ? 1 - Math.exp(-3 * h) : 1);
     // P4-015: the look round of a woken sleeper eases in and out too.
     this.look += ((m.look ?? 0) - this.look) * (this.started ? 1 - Math.exp(-4 * h) : 1);
@@ -199,6 +199,9 @@ export class HumanAnimator {
         break;
       case 'reach':
         solveReach(t, this.amount, this.time, m.target, this.style);
+        break;
+      case 'cradle':
+        solveCradle(t, this.amount, this.time, this.style);
         break;
       case 'stomp':
         solveStomp(t, this.stateTime, this.style, m.stompZ);

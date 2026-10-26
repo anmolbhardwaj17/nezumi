@@ -73,6 +73,12 @@ export interface MissionHost {
   spawnCatWalker?(spec: { id: string; look: 'shiro'; at: Vec3Tuple; yaw: number; hold: boolean }): () => void;
   /** P4-028: read only snapshot of the region's hunting Shiro, or null (`MissionScriptHost.shiroInfo`). */
   shiroInfo?(): ShiroInfo | null;
+  /** P4-031: the held moving cat `id` driven one step (`MissionScriptHost.shiro` drive). False when there is none. */
+  driveCatWalker?(id: string, o: { at: Vec3Tuple; yaw: number; dt: number; hold?: 'sit' | 'curl' | null; hop?: { t: number; from: Vec3Tuple; to: Vec3Tuple } | null; look?: { yaw: number; pitch: number } | null }): boolean;
+  /** P4-031: pedestrians on the current region's lanes (`MissionScriptHost.spawnCrowd`); returns the remover. */
+  spawnCrowd?(count: number, seed?: string): () => void;
+  /** P4-031: where the current region's pedestrians walk now (`MissionScriptHost.crowd`). */
+  crowdPositions?(): Vec3Tuple[];
   /** P4-050: starts meshing the run time actors' bodies off the main thread at a run's start (`MissionDef.runtimeActors`). */
   prepareActors?(looks: RuntimeActorLooks): void;
   /** P4-028: takes an actor the region spawned out (`MissionDef.removeActors`). False when there is none. */
@@ -764,6 +770,7 @@ export class MissionRuntime {
       run.regionBound.push(host.huntShiro([{ region: here ?? '', state: op.state ?? 'stalk' }], spots));
       return host.shiroInfo?.() != null;
     }
+    if (op.op === 'drive') return host.driveCatWalker?.('shiro', op) ?? false;
     run.shiroOff?.();
     run.shiroOff = null;
     return true;
@@ -942,6 +949,11 @@ export class MissionRuntime {
       kittenAct: (op) => host.kittenAct?.(op) ?? false,
       shiro: (op) => this.shiroOp(run, op),
       shiroInfo: () => host.shiroInfo?.() ?? null,
+      spawnCrowd: (count, seed) => host.spawnCrowd?.(count, seed) ?? (() => undefined),
+      crowd: () => host.crowdPositions?.() ?? [],
+      lendThrowable: (id) => {
+        if (host.lendThrowable) run.regionBound.push(host.lendThrowable(id));
+      },
       spawnRivals: (list) => host.spawnRivals?.(list) ?? (() => undefined),
       rivals: () => host.rivalInfo?.() ?? [],
       callOffRivals: (ids) => host.callOffRivals?.(ids),

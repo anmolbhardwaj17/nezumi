@@ -164,7 +164,15 @@ export interface AmbushSpotDef {
 }
 
 /** P4-028: what a mission script does with Shiro (`MissionScriptHost.shiro`). */
-export type MissionShiroOp = { op: 'appear'; anchor: string; yaw?: number } | { op: 'hunt'; state?: 'stalk' | 'ambush' | 'lose' } | { op: 'remove' };
+export type MissionShiroOp =
+  | { op: 'appear'; anchor: string; yaw?: number }
+  | { op: 'hunt'; state?: 'stalk' | 'ambush' | 'lose' }
+  | { op: 'remove' }
+  /**
+   * P4-031: the held white cat driven one step by the script (M27: off Mori's sofa and into his arms): the feet at `at` facing
+   * `yaw`, a held pose (`sit`, `curl`) or a hop in flight (`CatWalker.drive`), the head's look (relative to the body).
+   */
+  | { op: 'drive'; at: Vec3Tuple; yaw: number; dt: number; hold?: 'sit' | 'curl' | null; hop?: { t: number; from: Vec3Tuple; to: Vec3Tuple } | null; look?: { yaw: number; pitch: number } | null };
 
 /** P2-172: a place a mission script checks itself (see `MissionDef.spots`). */
 export interface MissionSpot {
@@ -319,6 +327,18 @@ export interface MissionScriptHost {
   shiro?(op: MissionShiroOp): boolean;
   /** P4-028: read only snapshot of the hunting Shiro (state, place, ambush spot, the pounce), or null with none. */
   shiroInfo?(): ShiroInfo | null;
+  /**
+   * P4-031: pedestrians on the current region's sidewalk lanes (`BuiltRegion.crowd`, the crowd archetype: M27's street canyon);
+   * returns the remover (a no-op once the region changed). Optional so script tests need none.
+   */
+  spawnCrowd?(count: number, seed?: string): () => void;
+  /** P4-031: where the current region's pedestrians walk now (out of sight ones left out). Optional so script tests need none. */
+  crowd?(): Vec3Tuple[];
+  /**
+   * P4-031: readies a throwable in the pouch from now on in this region load (M27: Denki hands over the firecracker after the
+   * reveal), like `MissionDef.throwable` for the whole run. Optional so script tests need none.
+   */
+  lendThrowable?(id: string): void;
   /**
    * P3-014: Dobu-kai rival rats in the current region (`actors/dobu/rival.ts`: grunts and the thief, a group shares one
    * attack token and one fight); returns the remover. Their fights raise `mission:event` combat_start, combat_telegraph,

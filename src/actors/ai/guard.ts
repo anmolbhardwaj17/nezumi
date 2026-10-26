@@ -266,7 +266,7 @@ export const SPILL_SWEEP = { seconds: 8, standOff: 0.75, broomYaw: 0.45 } as con
  */
 export interface GuardAct {
   /** P3-012: also the work poses `spray` (a sprayer's wand at the floor), `kneel` (`target` is the left hand's floor point) and `lamp` (looking up). */
-  state: 'idle' | 'look' | 'reach' | 'peer' | 'spray' | 'kneel' | 'lamp';
+  state: 'idle' | 'look' | 'reach' | 'peer' | 'spray' | 'kneel' | 'lamp' | 'cradle';
   amount?: number;
   target?: { z: number; y: number };
   yaw?: number;
@@ -1106,7 +1106,8 @@ export class Guard {
       if (!senseOpen('sight', true) && !senseOpen('close', true)) env = { ...envIn, player: () => null, escort: () => null, escorts: () => [], curios: () => [] };
       if (this.blindT === 0) this.endBlind();
     }
-    if (this.ambient) return this.stepAmbient(dt);
+    // P4-031: a staged act plays on an ambient man too (M27's Mori at home with the white cat: no senses, cone or barks).
+    if (this.ambient && !this.acting) return this.stepAmbient(dt);
     if (this.sleeper) return this.stepSleeper(dt, env, this.sleeper);
     if (this.tailWalk) return this.stepTail(dt, env, this.tailWalk);
     this.stepGlance(dt);

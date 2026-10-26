@@ -16195,6 +16195,40 @@
    "_note": "P4-030: M26 from its start (input only). The bather dozing on the changing room bench is asleep and snoring; once the attendant is at the bath's front in the hall, the rat sprints past the bench about a metre in front of him: ai:sleeper wake by a step (its distance quoted); it stops in the lamp light in front of him while he looks round: ai:sleeper shout (called attendant), his alert, the 4 m shout noise (still m26_sleeper_awake); it sneaks off into the entrance and the attendant walks from the hall to the shout's spot (within 0.9 m, her ai:state changes quoted; still m26_sleeper_attendant). FAILS when the sprint does not wake him, he never shouts, the shout calls no one or someone else, the attendant does not come, or the rat is caught."
   },
   {
+   "name": "m27_lost",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__m27Case = {\"case\": \"lost\", \"shot\": true}"
+    },
+    {
+     "script": "harness/verify/scripts/m27_tail.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-031: M27 from its start (input only). The rat drops back: it stays on the street end while Mori walks up the alley; the tail meter goes amber (far), then red (lost, over 16 m), and 5 s of red is tail:fail lost and the fail Lost him (tail_lost, the retry toast). The run restarts at the last checkpoint (none yet: the mission start): the alley objective, the rat on the street end, Mori on his walk again. FAILS when the fail does not come, comes as another reason, the red stretch is not about 5 s (4.8 to 5.6 s of sim), or the restart is elsewhere. Shots m27_lost_red, m27_lost_restart."
+  },
+  {
+   "name": "m27_seen",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__m27Case = {\"case\": \"seen\", \"shot\": true}"
+    },
+    {
+     "script": "harness/verify/scripts/m27_tail.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-031: M27 from its start (input only). The rat follows Mori up the alley 7 m or more back until his look back turns him round toward it, then sprints straight at him across the open floor: his meter fills to alert (tail:fail seen) and the fail Seen (tail_seen) comes before 5 s of red. Back at the start, Mori on his walk again. FAILS when the fail does not come, comes as Lost him, or the restart is elsewhere. Shots m27_seen_look, m27_seen_restart."
+  },
+  {
    "name": "m23_caught",
    "lockstep": true,
    "steps": [

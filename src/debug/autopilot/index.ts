@@ -22,7 +22,10 @@ export * from './steps';
 // kitten (P4-029) is young Shiro's read only snapshot (state, place, gap): any `op` (spawn, place, seen, sleep ...) is refused.
 // shiro (P4-028) is the hunting white cat's read only snapshot (state, place, ambush spot, the pounce): never passed any
 // argument (its ops hunt, place, pose and plan him).
-const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro']);
+// tail (P4-031) is the tail meter's read only state (band, distance, time unseen, the tailed man's walk and look phase):
+// never passed any argument (its `reset` op drops the meter). crowd (P4-031) is the pedestrians' read only snapshot (where
+// each walks, his meter): any `op` (spawn, clear, stage) is refused.
+const READ_REGION = new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd']);
 
 /**
  * Hands the autopilot a restricted view of the debug API: the real input action layer plus read only state.
@@ -37,8 +40,8 @@ export function makeSafeDebug(d: NezumiApi['debug']): AutopilotDebug {
     region: (cmd, args) => {
       if (!READ_REGION.has(cmd)) throw new Error(`autopilot may not call region command ${cmd}`);
       const op = (args as { op?: unknown } | undefined)?.op;
-      if ((cmd === 'escort' || cmd === 'rivals' || cmd === 'pupLine' || cmd === 'crows' || cmd === 'kitten') && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region ${cmd} op ${String(op)}`);
-      if (cmd === 'gadget' || cmd === 'swing' || cmd === 'slide' || cmd === 'gusts' || cmd === 'shiro') return d.region(cmd, {});
+      if ((cmd === 'escort' || cmd === 'rivals' || cmd === 'pupLine' || cmd === 'crows' || cmd === 'kitten' || cmd === 'crowd') && op !== undefined && op !== 'info') throw new Error(`autopilot may not call region ${cmd} op ${String(op)}`);
+      if (cmd === 'gadget' || cmd === 'swing' || cmd === 'slide' || cmd === 'gusts' || cmd === 'shiro' || cmd === 'tail') return d.region(cmd, {});
       if (cmd === 'cctv') {
         const id = (args as { id?: unknown } | undefined)?.id;
         return d.region(cmd, typeof id === 'string' ? { id } : {});

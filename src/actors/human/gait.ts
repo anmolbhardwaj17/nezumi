@@ -13,7 +13,7 @@ import { COAT_KNEE_Y } from './skeleton';
  *  - hipsY is the hip joint height minus its standing height (negative is lower).
  * Legs are solved with two bone IK in the sagittal plane, so a planted foot stays planted exactly.
  */
-export type HumanState = 'idle' | 'walk' | 'run' | 'turn' | 'look' | 'peer' | 'stomp' | 'reach' | 'sit' | 'ride' | 'spray' | 'kneel' | 'lamp' | 'sweep' | 'doze';
+export type HumanState = 'idle' | 'walk' | 'run' | 'turn' | 'look' | 'peer' | 'stomp' | 'reach' | 'sit' | 'ride' | 'spray' | 'kneel' | 'lamp' | 'sweep' | 'doze' | 'cradle';
 
 /** P3-012: `spray` (a sprayer's wand at the floor), `kneel` (down on one knee to lay something on the floor), `lamp` (looking up at a lamp overhead). */
 export const HUMAN_STATES: readonly HumanState[] = ['idle', 'walk', 'run', 'turn', 'look', 'peer', 'stomp', 'reach', 'sit', 'ride', 'spray', 'kneel', 'lamp', 'sweep', 'doze'];
@@ -465,6 +465,31 @@ export function solvePeer(p: HumanPose, amount: number, t: number, st: HumanStyl
   const kz = ankleOf(p, 'L').z + 0.02;
   setArm(p, 'L', lerp(0.0, kz, a), lerp(BODY.shoulderY - 0.56, 0.42, a), 0.12);
   setArm(p, 'R', lerp(0.0, kz - 0.02, a), lerp(BODY.shoulderY - 0.56, 0.4, a), 0.12);
+  coat(p);
+  return p;
+}
+
+/**
+ * P4-031: a cradle: standing, both forearms across the front of the chest, the hands a little apart, the head bowed to what
+ * he holds (Mori with his white cat). `CRADLE_ARMS` are the wrists (root frame: z forward, y height) and the arms' abduction
+ * (negative brings them in over the chest).
+ */
+export const CRADLE_ARMS = { rz: 0.3, ry: 0.92, abR: -0.42, lz: 0.33, ly: 0.99, abL: -0.36, head: 0.36 } as const;
+export function solveCradle(p: HumanPose, amount: number, t: number, st: HumanStyle = DEFAULT_STYLE): HumanPose {
+  const a = smooth(amount);
+  stand(p, st, t, 1);
+  const r0 = { arm: p.armR, ab: p.abR, elbow: p.elbowR };
+  const l0 = { arm: p.armL, ab: p.abL, elbow: p.elbowL };
+  p.chestPitch = lerp(p.chestPitch, 0.06, a);
+  setArm(p, 'R', CRADLE_ARMS.rz, CRADLE_ARMS.ry, CRADLE_ARMS.abR);
+  setArm(p, 'L', CRADLE_ARMS.lz, CRADLE_ARMS.ly, CRADLE_ARMS.abL);
+  p.armR = lerp(r0.arm, p.armR, a);
+  p.abR = lerp(r0.ab, p.abR, a);
+  p.elbowR = lerp(r0.elbow, p.elbowR, a);
+  p.armL = lerp(l0.arm, p.armL, a);
+  p.abL = lerp(l0.ab, p.abL, a);
+  p.elbowL = lerp(l0.elbow, p.elbowL, a);
+  p.headPitch = lerp(p.headPitch, CRADLE_ARMS.head, a);
   coat(p);
   return p;
 }

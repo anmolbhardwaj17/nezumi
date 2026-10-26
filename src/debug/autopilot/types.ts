@@ -18,7 +18,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -86,6 +86,25 @@ export interface World {
    * headless route driver has none.
    */
   shiro?(): ShiroSnapshot | null;
+  /**
+   * P4-031: read only state of the tail meter (band, why, flat distance, seconds unseen) and the tailed man (his walk's look
+   * phase), or null with nobody tailed. A player reads the same from the HUD's eye and the man on screen. Optional: the
+   * headless route driver has none.
+   */
+  tail?(): TailSnapshot | null;
+  /** P4-031: read only snapshot of the pedestrians (where each walks), or null. Optional: the headless driver has none. */
+  crowd?(): CrowdSnapshot | null;
+}
+
+/** P4-031: what `World.tail` reads (`region('tail')`): only what the bot needs. */
+export interface TailSnapshot {
+  meter: { band: 'green' | 'amber' | 'red'; why: string; dist: number; unseen: number; inView: boolean; redFor: number; paused: boolean; failed: string | null } | null;
+  target: { id: string; pos: [number, number, number]; yaw: number; state: string; tail?: { phase: string; untilLook: number; ended: boolean } } | null;
+}
+
+/** P4-031: what `World.crowd` reads (`region('crowd')`). */
+export interface CrowdSnapshot {
+  walkers: Array<{ id: string; pos: [number, number, number]; yaw: number; away: boolean }>;
 }
 
 /** P4-028: what `World.shiro` reads (`region('shiro')`, `ShiroHunter.info`): only what the bot needs. */
@@ -165,6 +184,7 @@ export type Step =
   | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean }
   | { kind: 'climb'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
+  | { kind: 'tilt'; seconds: number }
   | { kind: 'faceGuard'; id: string; timeout?: number }
   | { kind: 'faceEscort'; timeout?: number }
   | { kind: 'faceRival'; id: string; timeout?: number }

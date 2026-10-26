@@ -281,6 +281,14 @@ export const EAST_ANCHORS: Record<string, Anchor> = {
   ...Object.fromEntries(MORI_ROUTE.map(([n, p]) => [n, A(p[0], p[1], p[2], n === 'mori_door' ? 0 : HALF_PI)])),
   mori_room: A(39.3, ROOM.floor, 12.95, -HALF_PI),
   shiro_sofa: A((SOFA.x0 + SOFA.x1) / 2, SOFA.seat, 12.75, -HALF_PI),
+  /** P4-031 (M27): on roof D behind the window unit's south end, by its fan grille (Denki's vent: out of the window's view). */
+  m27_vent: A(36.4, 0, 12.15, 0),
+  /** P4-031 (M27): Mori stopped in the canyon past the first outdoor unit (the hand over from the alley), facing home (east). */
+  m27_mori_wait: A(33.0, STREET_Y, 15.4, HALF_PI),
+  /** P4-031 (M27): Mori home, between the window and the low table, facing the window (his eyes on the cat in his arms). */
+  m27_mori_home: A(39.05, ROOM.floor, 12.85, -HALF_PI),
+  /** P4-031 (M27): the white cat by his bowl at the room's south end, out of the window's view from the sill, facing Mori. */
+  m27_shiro_bowl: A(38.7, ROOM.floor, 12.12, 0),
 };
 
 /** Every rooftops anchor: the west block's (without part 1's stubs) and the east block's. */

@@ -27,7 +27,7 @@ vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 }); // above the vite.
  * Env: `TRIGGERS_MISSIONS` (comma list, default `AUDITED`), `TRIGGERS_OUT` (json path to write the rows), `TRIGGERS_BEFORE`
  * (an older json for the "size before" column). The markdown table goes to harness/reports/triggers/latest.md.
  */
-export const AUDITED = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M23', 'M24', 'M26'] as const;
+export const AUDITED = ['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M22', 'M23', 'M24', 'M26', 'M27'] as const;
 
 const missions = (process.env['TRIGGERS_MISSIONS'] ?? AUDITED.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
 /** P4-029: the regions as each era builds them (a flashback's past build has its own anchors: M24's basket and cook spots). */
