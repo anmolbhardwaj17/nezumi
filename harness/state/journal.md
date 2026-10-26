@@ -1324,3 +1324,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-23 19:23 mentor message mmvl15xej handled: Done. No task was in flight; the tree is clean and pushed, and the journal has a where-we-are note at the top.
 - 2026-10-27 02:25 mentor message mmvpqjtf9 handled: Resumed. Starting P4-031 M27 The Inspector's Cat.
 - 2026-10-27 02:25 [P4-031] start (attempt 1): M27 The Inspector's Cat
+- 2026-10-27 02:26 mentor message mmvpqkoan handled: Dashboard is running at http://localhost:4477
