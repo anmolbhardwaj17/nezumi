@@ -182,3 +182,4 @@
 {"id":"mmvl15xej","ts":"2026-10-23T13:53:28.457Z","reply":"Done. No task was in flight; the tree is clean and pushed, and the journal has a where-we-are note at the top.","tasks":[]}
 {"id":"mmvpqjtf9","ts":"2026-10-26T20:55:11.578Z","reply":"Resumed. Starting P4-031 M27 The Inspector's Cat.","tasks":[]}
 {"id":"mmvpqkoan","ts":"2026-10-26T20:56:01.386Z","reply":"Dashboard is running at http://localhost:4477","tasks":[]}
+{"id":"mmvpqomco","ts":"2026-10-26T20:58:55.693Z","reply":"Orchestrator: Opus 5.5. Builders: Opus. Verifiers, art director, art reviewer, content writer, planner: Sonnet. Phase gates and a task's third attempt get an Opus verifier.","tasks":[]}

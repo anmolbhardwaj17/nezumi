@@ -1325,3 +1325,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 02:25 mentor message mmvpqjtf9 handled: Resumed. Starting P4-031 M27 The Inspector's Cat.
 - 2026-10-27 02:25 [P4-031] start (attempt 1): M27 The Inspector's Cat
 - 2026-10-27 02:26 mentor message mmvpqkoan handled: Dashboard is running at http://localhost:4477
+- 2026-10-27 02:28 mentor message mmvpqomco handled: Orchestrator: Opus 5.5. Builders: Opus. Verifiers, art director, art reviewer, content writer, planner: Sonnet. Phase gates and a task's third attempt get an Opus verifier.
