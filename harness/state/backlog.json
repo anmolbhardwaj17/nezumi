@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T10:56:10.850Z",
+  "updated": "2026-10-27T11:01:06.442Z",
   "phases": [
     {
       "id": "P0",
@@ -11446,6 +11446,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T10:55:47.945Z"
+    },
+    {
+      "id": "P4-067",
+      "phase": "P4",
+      "title": "Rat fights that read and feel good: controls shown, clear attack, real hit feedback",
+      "desc": "Anmol 2026-10-27: fighting the Dobu-kai rats (M17, M20) was bad. He understood the dodge but not how to attack, no controls were shown, and it did not feel like proper combat. Fix it: (1) teach it: the first fight in M17 opens with Ginko's short lesson as a beat (dodge the red flash, bite, hold for a lunge), with on-screen prompts using the real bindings (attack left mouse, B, RT; dodge X, Mouse 4, RB); a combat control strip in the HUD whenever a rival is engaged; (2) make attacks readable: a target ring on the rat you will hit, soft lock-on that turns Haru to the nearest rival in front, a 3-hit bite combo ending in a lunge, a visible stamina cost on the lunge; (3) real feedback: a short hit stop, hit flash and squash on the rival, knockback, a hit sound, rival health pips over its head, a clear 'stunned' state and a finisher window; (4) telegraphs: rivals flash and wind up clearly before a bite or lunge, with a sound; a perfect dodge (late dodge) gives a slow-motion counter window; (5) camera frames Haru and the rival in fights (ties to P4-055). Keep combat only against rats and bosses (GAME.md rule). Update GAME.md and TECH.md Combat sections.",
+      "accept": [
+        "Shots of the M17 lesson with prompts, a fight with the target ring, health pips, hit flash and the control strip; verifier Reads them; scenario fight_novice: a scripted novice (attack spam plus dodge on the flash) beats two grunts in FIGHTLAB; scenario fight_feedback quotes hit stop, knockback and pip change per hit; M17 and M20 bots pass 3 runs and flakecheck 10/10; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T11:01:06.441Z"
     }
   ]
 }

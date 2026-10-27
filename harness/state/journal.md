@@ -1359,3 +1359,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 16:25 [P4-065] added: M23: checkpoint at the end of the torii tunnel
 - 2026-10-27 16:25 [P4-066] added: M27: no walk back to the ladder, and a checkpoint before the window jump
 - 2026-10-27 16:26 [P4-058] done: Static critical path audit of playable missions (harness/reports/critical_path_audit.md). Added P4-059 to P4-066: M01 squeeze skip probe, late checkpoints in M10, M16, M22, M23, M27, M11 rows text, M17 lose marker, M27 walk back. Notes on P4-057 for cross-region markers. M30 to audit after P4-034.
+- 2026-10-27 16:31 [P4-067] added: Rat fights that read and feel good: controls shown, clear attack, real hit feedback
+- 2026-10-27 16:31 mentor message mmvqkrdzk handled: Agreed, the fights were never taught and have no hit feedback. Added P4-067: Ginko teaches the first fight with on-screen controls, a target ring and lock-on, a bite combo and lunge, hit flash and health pips, clear enemy wind-ups and a dodge counter.
