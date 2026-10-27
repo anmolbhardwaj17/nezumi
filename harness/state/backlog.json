@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T17:04:07.579Z",
+  "updated": "2026-10-27T18:16:15.217Z",
   "phases": [
     {
       "id": "P0",
@@ -11252,15 +11252,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 2,
+      "status": "doing",
+      "attempts": 3,
       "notes": [
         "attempt 1 failed: Verifier on d2f65a31: M18 regressed (passes on fb73fb29): m18_beat3_vent_end 'HUD covers the rat', the peek crops the rat at the left edge under E LEAVE and the HIDING badge. General weakness: the peek parks the rat at the left or right edge under the hint in most hides (sg_umbrella_mori, sg_vending, sg_shutter_gap, rk_fridge, den_bench, den_cans). Wall-face or cramped: rk_clog, rk_trash_bin, rt_ac_unit, sg_umbrella (shutter 40-60%). Fix: in hidePeek.ts scoring require the rat's projected box inside a safe rect (not the outer 12% left/right, clear of the bottom-left HUD stack, the top-left objective card and the E LEAVE hint), prefer the rat centred with the threat or exit in frame; rotate yaw or raise elevation when wall coverage is over 40%; add M18 vent and other mission hides (M02, M24) as camera_tight stations with the HUD-cover check; re-run verify --mission for M18, M02, M09, M10, M17, M20, M22, M24. Passed: probe (inside 0, occluded 0), jumps under 0.05 m, camera_tight 5/5, M09 Mori visible (player view: much better than before), M05, M22, M23 ok, tests and quick OK. Polish: den_paper_bag dim; se_basket rat a dithered smudge; Mori small at the edge.",
         "Two builders overlapped after a session reset (duplicate spawn). Newer one stopped; its slide/bias work and runner hide-end wait are in the tree. Older builder owns the final quick and mission runs.",
-        "attempt 2 failed: Verifier on 3e62fdb9: narrow FAIL. Only rk_trash_bin still shows a wall face (half the frame is tiled wall, rat a tiny blob under E LEAVE on a white box, cook not readable). rk_counter_run borderline (left 40% dark cabinet face, rat cut at bottom-left). Fix: add candidates that pull the camera back or up out of the corridor; heavily penalise any spot where a near surface covers over ~35% of the frame; apply to rk_counter_run too; re-run --only camera_tight and re-read both shots, then --mission M02,M09,M18,M24. Everything else passed: 24 stations ok, probe inside 0, hidden 0, worst jump 0.052 m, M09 Mori visible, M18 vent fixed, missions M02 M09 M10 M17 M18 M20 M22 M24 8/8, typecheck, tests, quick FRESH ok."
+        "attempt 2 failed: Verifier on 3e62fdb9: narrow FAIL. Only rk_trash_bin still shows a wall face (half the frame is tiled wall, rat a tiny blob under E LEAVE on a white box, cook not readable). rk_counter_run borderline (left 40% dark cabinet face, rat cut at bottom-left). Fix: add candidates that pull the camera back or up out of the corridor; heavily penalise any spot where a near surface covers over ~35% of the frame; apply to rk_counter_run too; re-run --only camera_tight and re-read both shots, then --mission M02,M09,M18,M24. Everything else passed: 24 stations ok, probe inside 0, hidden 0, worst jump 0.052 m, M09 Mori visible, M18 vent fixed, missions M02 M09 M10 M17 M18 M20 M22 M24 8/8, typecheck, tests, quick FRESH ok.",
+        "Verifier of P4-070 found M26 (sento drain) fails at bot step 96: attendant catches the rat at m26_drain (~9.45,10.8). Fails on 3e62fdb9 and 2d2914e8 (3/3), passes on 6b8278b1, so it came in with P4-055. Must be fixed in this task."
       ],
       "created": "2026-10-27T10:45:47.715Z",
-      "started": "2026-10-27T14:36:29.870Z"
+      "started": "2026-10-27T17:41:02.575Z"
     },
     {
       "id": "P4-056",
@@ -11531,11 +11532,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T11:56:19.341Z",
-      "started": "2026-10-27T16:45:19.212Z"
+      "started": "2026-10-27T16:45:19.212Z",
+      "done": "2026-10-27T18:16:15.155Z",
+      "summary": "Root cause: a stale page loaded a deleted dynamic chunk and the rejection in storyFlow was uncaught, so loading never ended. Added load watchdog with Retry panel (20 s), storyFlow catches all errors, auto-reload on missing chunk, win saved before the finale, checkpoint resume save, flush on pagehide. Verifier on 2d2914e8: mission_chain 20 continues (slowest 8.8 s, stage max 923 ms), slow 4x OK, reload_after_complete keeps M02/M04/M10 with rewards, load_watchdog panel at 20.5 s and Retry recovers, 0 rejections, 18/19 missions OK (M26 fail is a P4-055 regression), tests 3529 pass.",
+      "commit": "2d2914e8"
     },
     {
       "id": "P4-071",
@@ -11570,6 +11574,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T12:53:41.362Z"
+    },
+    {
+      "id": "P4-073",
+      "phase": "P4",
+      "title": "Dashboard /play/ serves a stable copy of the game",
+      "desc": "The dashboard /play/ serves dist/, which builders rebuild all the time, so Anmol's open page goes stale and asks for chunks that no longer exist (the P4-070 root cause). Serve /play/ from a copy refreshed only on request or after a verified commit, or send index.html with no-cache.",
+      "accept": [
+        "Rebuilding dist while /play/ is open does not break the open page; /play/ refreshes to the new build after a verified commit; verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T17:40:52.160Z"
     }
   ]
 }
