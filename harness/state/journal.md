@@ -1370,3 +1370,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 17:24 [P4-068] added: Verifier reuses the builder's quick run: fix freshreport STALE after the verifying commit
 - 2026-10-27 17:24 [P4-069] added: CONSOLIDATE knowledge.md (100 KB, target 40 KB)
 - 2026-10-27 17:24 mentor message mmvqmoj02 handled: Mostly, with 4 leaks: verifiers re-run a 30 min check that could be reused (P4-068), builders read a 100 KB notes file each task (P4-069), checks missed feel problems you found (verifiers now judge as a player too), and this session is over 100 MB (fresh session after this task).
+- 2026-10-27 17:26 [P4-070] added: Loading hangs after a mission end or chapter change, and the finished mission is lost on reload
+- 2026-10-27 17:26 [P4-071] added: Smooth transitions at the last step: mission end, results, travel and chapter changes
+- 2026-10-27 17:26 mentor message mmvqmqodf handled: Two tasks: P4-070 (priority 1 bug) finds and fixes the loading hang, saves a finished mission at once so a reload never loses it, and adds a Retry button if a load ever stalls. P4-071 adds smooth end-of-mission and travel transitions. P4-070 goes next after the camera fix.

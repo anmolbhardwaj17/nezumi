@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T11:54:48.849Z",
+  "updated": "2026-10-27T11:56:19.385Z",
   "phases": [
     {
       "id": "P0",
@@ -11503,6 +11503,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T11:54:48.849Z"
+    },
+    {
+      "id": "P4-070",
+      "phase": "P4",
+      "title": "Loading hangs after a mission end or chapter change, and the finished mission is lost on reload",
+      "desc": "Anmol 2026-10-27: many times when a mission ends and he goes on to the next chapter or mission, he gets a loading screen and nothing happens, so he reloads the site, and then the mission he just finished is gone and he has to play it again. Two bugs: (1) a load hang on the way from a mission end (results, den, chapter card, next mission) to the next place; (2) the save is not written durably when a mission completes (it must be saved before any transition starts, and the results screen must not be the only point that saves). Reproduce in a real browser: finish each chapter's last mission (M08, M21, M28/M30) and a mid-chapter mission, press continue, go to the den and start the next mission, with the debug autopilot, also with a slow CPU throttle; capture the console, the load stage it stops at and any unhandled promise rejection. Fix the root cause. Also add a load watchdog: if a load stage takes over 20 s, show what is loading and a Retry button that resumes from the save (never a dead screen). Make the save write immediately on mission complete, on checkpoint, and on page hide (visibilitychange and pagehide).",
+      "accept": [
+        "Scenario mission_chain: finish M08, M21, M28 and M30 with the bot and continue into the next place 5 times each with no hang (load times quoted, every stage under 20 s); scenario reload_after_complete: finish a mission, reload the page during the results screen and during the next load: the save still shows the mission completed with its rewards (quoted); scenario load_watchdog: a stalled stage shows the Retry panel and Retry recovers; zero unhandled rejections in the console; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T11:56:19.341Z"
+    },
+    {
+      "id": "P4-071",
+      "phase": "P4",
+      "title": "Smooth transitions at the last step: mission end, results, travel and chapter changes",
+      "desc": "Anmol 2026-10-27: when he reaches the last station of a mission it feels weird; he wants a nice smooth transition to the next place, the mission end or the next start. Build one transition system used everywhere: on the final objective a short end beat (the camera eases to frame Haru, the music resolves, a 'Mission complete' title), then a fade to the results card, then a fade or iris wipe into the den or the next place, with the loading screen showing the destination name and a tip, and the arrival fading in with the camera settling behind Haru. Region travel and chapter cards use the same fades. No hard cuts, no frozen frame, no flash of an empty scene.",
+      "accept": [
+        "Frame sequences (every 150 ms) of the end of 3 missions, a region travel and a chapter change show the fade steps with no black or empty frame over 0.5 s outside the loading screen and no frozen frame; the verifier Reads the sequences and judges them smooth; mission runs still pass; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T11:56:19.384Z"
     }
   ]
 }
