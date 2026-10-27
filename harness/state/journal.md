@@ -1350,3 +1350,12 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 16:15 mentor message mmvqk738z handled: You are right on all of it. Added P4-055 camera, P4-056 swing missions simpler with fair checkpoints and no shortcut, P4-057 clearer steps and a checkpoint toast, P4-058 audit of every mission for skippable steps. They go before the Chapter 3 check.
 - 2026-10-27 16:16 [P4-058] start (attempt 1): Critical path audit: every playable mission's steps need the route they teach
 - 2026-10-27 16:17 mentor message mmvqka7yb handled: Thanks. Continuing.
+- 2026-10-27 16:25 [P4-059] added: M01: the matchbox squeeze cannot be hopped over
+- 2026-10-27 16:25 [P4-060] added: M10: checkpoint after the sake
+- 2026-10-27 16:25 [P4-061] added: M11: say that the rows step ends on top of island B
+- 2026-10-27 16:25 [P4-062] added: M16: checkpoint after the pups are gathered
+- 2026-10-27 16:25 [P4-063] added: M17: the lose-them step must not point back at the start
+- 2026-10-27 16:25 [P4-064] added: M22: checkpoint on roof C with the ball for the return trip
+- 2026-10-27 16:25 [P4-065] added: M23: checkpoint at the end of the torii tunnel
+- 2026-10-27 16:25 [P4-066] added: M27: no walk back to the ladder, and a checkpoint before the window jump
+- 2026-10-27 16:26 [P4-058] done: Static critical path audit of playable missions (harness/reports/critical_path_audit.md). Added P4-059 to P4-066: M01 squeeze skip probe, late checkpoints in M10, M16, M22, M23, M27, M11 rows text, M17 lose marker, M27 walk back. Notes on P4-057 for cross-region markers. M30 to audit after P4-034.
