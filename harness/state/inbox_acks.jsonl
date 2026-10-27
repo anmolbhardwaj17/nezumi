@@ -203,3 +203,4 @@
 {"id":"mmvqmx3sh","ts":"2026-10-27T12:01:33.039Z","reply":"Switched to chapter-end only (CLAUDE.md and decisions.md updated). Pro: builders get the whole machine all chapter. Con: a break in an old mission is found later and is harder to trace; covered by verifiers re-running every mission that uses a changed shared system.","tasks":[]}
 {"id":"mmvqmz343","ts":"2026-10-27T12:02:51.689Z","reply":"Yes. It is the right choice for speed, and the per-task mission replays keep most breaks caught the same day.","tasks":[]}
 {"id":"mmvqn071v","ts":"2026-10-27T12:03:43.447Z","reply":"Saved in CLAUDE.md and decisions.md: one mid-chapter full check per chapter only if a chapter-end check finds 3 or more breaks the per-task checks missed. Otherwise none.","tasks":[]}
+{"id":"mmvqn14wa","ts":"2026-10-27T12:04:27.386Z","reply":"Removed the Mac sleep notice from the dashboard.","tasks":[]}
