@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T19:36:46.162Z",
+  "updated": "2026-10-27T19:49:38.645Z",
   "phases": [
     {
       "id": "P0",
@@ -8270,7 +8270,8 @@
       "attempts": 0,
       "notes": [
         "From P2B-034: the den grade's teal highlight tint makes the Miso stove flame and the shrine rat's tail read teal-green; the den grate pool warmed because P2B-023 changed HATCH_LAMP_LIGHT from teal 0x5ff2c8 to pale 0xcfe9e2.",
-        "From P2B-034 verifier: den_m01 ladder and shrine read almost fully red-orange (low colour variety); alley grade turns the yellow bucket and crates washed-out beige; shotengai dawn poses got much cooler and darker (vending_row 0.438 to 0.277) and read more like dusk."
+        "From P2B-034 verifier: den_m01 ladder and shrine read almost fully red-orange (low colour variety); alley grade turns the yellow bucket and crates washed-out beige; shotengai dawn poses got much cooler and darker (vending_row 0.438 to 0.277) and read more like dusk.",
+        "From P4-054 verifier: Shiro reads cream under warm lamps; Shiro's head wider and rounder than the angular portrait; market cat chubbier than its art; M27 Mori's hands overlay Shiro's belly; cat_awake_face and shiro_moves_beam borderline dim."
       ],
       "created": "2026-10-16T18:19:12.972Z"
     },
@@ -11234,10 +11235,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
-        "Also an acceptance criterion: side-by-side sheets (art beside a matching 3D shot: front 3/4, side, face close-up) for Shiro, the kitten and the market cat; the verifier Reads them and judges eyes, head shape, ears and body proportions a clear match to the art."
+        "Also an acceptance criterion: side-by-side sheets (art beside a matching 3D shot: front 3/4, side, face close-up) for Shiro, the kitten and the market cat; the verifier Reads them and judges eyes, head shape, ears and body proportions a clear match to the art.",
+        "attempt 1 failed: Verifier on 64d60d5f: Shiro and the market cat match their art; all missions (M05 M23 M24 M27 M30), cat scenarios, rigs and poses pass. FAIL on the kitten: its eyes are big glossy spheres bulging at the sides of a plain ball head, thick dark rim, tiny pupils, reads googly/startled (cat_match_kit_shiro_face.png, m24_beat3_eating). Fix the kitten only in catLook/catModel: eyes flatter and set into the head, thin or no rim, larger soft grey-blue iris with a highlight, bigger pupil, tapered or fluffy fur-edged head. Regenerate the kit sheet beside portrait_kit_shiro.webp; make sure cat_match_*.png sheets are produced by the scenario (they were missing in the snapshot). Re-run cat_match, cat_seq_kitten, kitten_*, m24_kitten_seen, M24."
       ],
       "created": "2026-10-27T10:37:33.336Z",
       "started": "2026-10-27T18:49:29.424Z"
@@ -11679,6 +11681,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T19:36:34.097Z"
+    },
+    {
+      "id": "P4-078",
+      "phase": "P4",
+      "title": "Flake: spawn_hitch_m28 100 ms frame near the first flood",
+      "desc": "spawn_hitch_m28 failed once ('100 ms frame within 1 s of the first flood') under heavy machine load (builder plus verifier), then passed 2/2 alone. Decide if it is GPU contention or a real hitch (shader compile or allocation at flood start); fix a real hitch, or make the check robust to contention (e.g. retry-once rule documented).",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T19:49:38.575Z"
     }
   ]
 }
