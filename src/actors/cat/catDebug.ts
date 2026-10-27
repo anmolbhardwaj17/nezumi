@@ -21,7 +21,8 @@ import type { AmbushSpot, ShiroMemory, ShiroState } from './shiroBrain';
  *   catProbe {id?}                          the posed mesh (CPU skinned): each paw's lowest point over the surface under
  *                                           it, the lowest vertex of all, the bell's world centre
  *   catClip {id?, op: 'start' | 'read'}     white clip of the cat in the next frame (rendered with and without it)
- *   catSpawn {id, look, at, yaw, pace?}     a moving cat of a look (`shiro`, `kit_shiro`) for stills (P4-011 `pace`: its gait
+ *   catHeld {id?, at, yaw, hold, t?}        P4-054: a held pose still (`sit` or `curl`), driven t s (default 1), then held
+ *   catSpawn {id, look, at, yaw, pace?}     a moving cat of a look (`shiro`, `kit_shiro`, `market`) for stills (P4-011 `pace`: its gait
  *                                           speed scale, the kitten's 0.5); catRemove {id}
  */
 export interface CatDebugHost {
@@ -89,7 +90,7 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
   if (cmd === 'catSpawn') {
     const at = v3(a['at']);
     const look = a['look'];
-    if (!at || typeof a['id'] !== 'string' || (look !== 'shiro' && look !== 'kit_shiro')) return null;
+    if (!at || typeof a['id'] !== 'string' || (look !== 'shiro' && look !== 'kit_shiro' && look !== 'market')) return null;
     const w = cats.spawnWalker({ id: a['id'], look, at, yaw: typeof a['yaw'] === 'number' ? a['yaw'] : 0 });
     if (w && typeof a['pace'] === 'number' && a['pace'] > 0) w.mover.pace = a['pace'];
     if (w) host.patch(w.object);
@@ -97,7 +98,7 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
   }
   if (cmd === 'catRemove') return typeof a['id'] === 'string' ? cats.removeWalker(a['id']) : false;
   const w = walker();
-  if (!w) return cmd === 'catGo' || cmd === 'catPlace' || cmd === 'catStage' || cmd === 'catHold' || cmd === 'catProbe' || cmd === 'catClip' ? null : undefined;
+  if (!w) return cmd === 'catGo' || cmd === 'catPlace' || cmd === 'catStage' || cmd === 'catHold' || cmd === 'catProbe' || cmd === 'catClip' || cmd === 'catHeld' ? null : undefined;
   if (cmd === 'catGo') {
     const to = v3(a['to']);
     if (!to) return null;
@@ -118,6 +119,18 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
     const look = a['look'] as { yaw: number; pitch: number } | undefined;
     w.look = look ?? null;
     w.stage(at, typeof a['yaw'] === 'number' ? a['yaw'] : 0, v3(a['to']), (a['gait'] as CatGaitWant | undefined) ?? 'walk', typeof a['t'] === 'number' ? a['t'] : 0);
+    return w.info();
+  }
+  if (cmd === 'catHeld') {
+    // P4-054: a held pose still (sit, curl) at `at` facing `yaw`: driven `t` s (default 1) of fixed steps, then held.
+    const at = v3(a['at']);
+    const hold = a['hold'] === 'curl' ? 'curl' : 'sit';
+    if (!at) return null;
+    w.frozen = false;
+    w.place(at, typeof a['yaw'] === 'number' ? a['yaw'] : w.yaw);
+    const t = typeof a['t'] === 'number' ? a['t'] : 1;
+    for (let k = 0; k < Math.round(t * 60); k++) w.drive(at, w.yaw, 1 / 60, { hold });
+    w.frozen = true;
     return w.info();
   }
   if (cmd === 'catHold') {
@@ -156,7 +169,10 @@ export function shiroDebug(cmd: string, a: Record<string, unknown>, cats: CatSys
       n++;
     }
     if (n) bellWorld = c.map((x) => r3(x / n));
-    return { id: w.spec.id, mode: info.mode, floor, lowest: r3(lowest - floor), paws, bell: bellWorld, stats: w.model.stats() };
+    const hp = w.model.bonePos('head');
+    const eyeL = w.model.bonePos('eyeL');
+    const eyeR = w.model.bonePos('eyeR');
+    return { id: w.spec.id, mode: info.mode, floor, lowest: r3(lowest - floor), paws, bell: bellWorld, head: [r3(hp.x), r3(hp.y), r3(hp.z)], eyes: [(eyeL.x + eyeR.x) / 2, (eyeL.y + eyeR.y) / 2, (eyeL.z + eyeR.z) / 2].map(r3), stats: w.model.stats() };
   }
   if (cmd === 'catClip') {
     if (a['op'] === 'read') return clipJob && clipJob.id === w.spec.id ? (clipJob.result ?? { pending: true }) : null;

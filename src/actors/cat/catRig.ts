@@ -71,7 +71,39 @@ export interface StandRigParams {
   tailLength: number;
   /** Tail angle above the horizontal at bind (rad): the bob is carried up. */
   tailLift: number;
+  /** P4-054: body bulk (torso width and depth factor); default 1.1 for a kitten (leg under 0.9), else 1. */
+  bulk?: number;
+  /** P4-054: tail radius factor (Shiro's pom bob is fat, a long tail thinner). Default 1. */
+  tailThick?: number;
+  /** P4-054: tail tip radius over its base radius (default 0.86, the bob; a long tail tapers more). */
+  tailTaper?: number;
+  /** P4-054: leg thickness factor (a heavy tom's legs). Default 1. */
+  legThick?: number;
+  /** P4-054: the face: ear and eye placement and their shapes (`CatFaceRig`); the P4-008 face when absent. */
+  face?: CatFaceRig;
 }
+
+/**
+ * P4-054: where the ears and eyes sit on the skull (head space at head scale 1, offsets from the skull pivot) and how they
+ * are shaped, so each cat's face matches its art: Shiro's big upright ears and calm forward eyes, the kitten's huge ears
+ * and round eyes, the market tom's ears set out to the sides.
+ */
+export interface CatFaceRig {
+  earAt: CatV3;
+  /** Ear plate scale on top of the head scale, its roll out from upright, its turn outward and its lean back (rad). */
+  ear: { scale: number; tilt: number; yaw: number; lean: number };
+  eyeAt: CatV3;
+  /** Eye turn outward, tilt up, almond slant (rad), the almond's radii factors (x across, y up, z depth). */
+  eye: { out: number; up: number; slant: number; r: CatV3 };
+}
+
+/** The P4-008 face (the tabby's ear and eye placement). */
+export const CAT_FACE_BASE: CatFaceRig = {
+  earAt: [0.031, 0.04, 0.018],
+  ear: { scale: 1, tilt: 0.36, yaw: 0.32, lean: -0.12 },
+  eyeAt: [0.0215, 0.007, 0.066],
+  eye: { out: 0.36, up: 0.06, slant: 0.2, r: [1, 1, 1] },
+};
 
 export interface CatRigDef {
   kind: 'loaf' | 'stand';
@@ -79,8 +111,8 @@ export interface CatRigDef {
   tail: { base: CatV3; tip: CatV3; rBase: number; rTip: number };
   /** The end of each leg chain (the toe tip on the floor at bind), not a bone. */
   toes: { LF: CatV3; RF: CatV3; LH: CatV3; RH: CatV3 };
-  /** Skull pivot and the head scale the shape uses for the head primitives. */
-  head: { pivot: CatV3; scale: number };
+  /** Skull pivot and the head scale the shape uses for the head primitives; P4-054 the face (ears and eyes). */
+  head: { pivot: CatV3; scale: number; face: CatFaceRig };
   params: StandRigParams | null;
 }
 
@@ -96,8 +128,32 @@ const STAND = {
   toeH: [0.048, 0.012, -0.16] as CatV3,
 } as const;
 
-export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.13, tailLength: 0.085, tailLift: 0.55 };
-export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75 };
+/** P4-054 faces from the art: Shiro's big upright ears and calm forward eyes (portrait_shiro, the M23 key art). */
+export const SHIRO_FACE: CatFaceRig = {
+  earAt: [0.03, 0.043, 0.024],
+  ear: { scale: 1.18, tilt: 0.3, yaw: 0.18, lean: -0.02 },
+  eyeAt: [0.019, 0.013, 0.066],
+  eye: { out: 0.12, up: 0.04, slant: 0.22, r: [1.25, 1.12, 1] },
+};
+/** The kitten's huge ears and big round eyes (portrait_kit_shiro). */
+export const KITTEN_FACE: CatFaceRig = {
+  earAt: [0.029, 0.041, 0.02],
+  ear: { scale: 1.28, tilt: 0.34, yaw: 0.15, lean: 0 },
+  eyeAt: [0.0185, 0.008, 0.064],
+  eye: { out: 0.1, up: 0.05, slant: 0.06, r: [1.1, 1.1, 0.72] },
+};
+/** The market tom: ears set out to the sides, heavy lidded eyes (portrait_market_cat). */
+export const MARKET_FACE: CatFaceRig = {
+  earAt: [0.033, 0.04, 0.018],
+  ear: { scale: 1.1, tilt: 0.44, yaw: 0.26, lean: -0.06 },
+  eyeAt: [0.0195, 0.011, 0.067],
+  eye: { out: 0.14, up: 0.03, slant: 0.26, r: [1.2, 1.05, 1] },
+};
+
+export const SHIRO_RIG: StandRigParams = { leg: 0.9, body: 1.04, head: 1.13, tailLength: 0.085, tailLift: 0.55, bulk: 1.05, tailThick: 1.15, legThick: 1.05, face: SHIRO_FACE };
+export const KITTEN_RIG: StandRigParams = { leg: 0.74, body: 0.8, head: 1.5, tailLength: 0.07, tailLift: 0.75, face: KITTEN_FACE };
+/** P4-054: the market cat, a heavy orange tom with a full tail carried low. */
+export const MARKET_RIG: StandRigParams = { leg: 0.86, body: 1.06, head: 1.2, tailLength: 0.24, tailLift: -0.6, bulk: 1.24, tailThick: 0.68, tailTaper: 0.62, legThick: 1.18, face: MARKET_FACE };
 
 /** The standing rig for these proportions. */
 export function standRig(p: StandRigParams): CatRigDef {
@@ -109,6 +165,7 @@ export function standRig(p: StandRigParams): CatRigDef {
   const hz = STAND.thigh[2] * bz;
   const head: CatV3 = [0, 0.3 + dy, 0.175 * bz];
   const hs = p.head;
+  const face = p.face ?? CAT_FACE_BASE;
   const onHead = (o: CatV3): CatV3 => [head[0] + o[0] * hs, head[1] + o[1] * hs, head[2] + o[2] * hs];
   const tailBase: CatV3 = [0, 0.24 + dy, -0.222 * bz];
   const tailTip: CatV3 = [0, tailBase[1] + Math.sin(p.tailLift) * p.tailLength, tailBase[2] - Math.cos(p.tailLift) * p.tailLength];
@@ -127,8 +184,8 @@ export function standRig(p: StandRigParams): CatRigDef {
     { name: 'spine2', parent: 'spine1', head: [0, 0.238 + dy, 0.05 * bz] },
     { name: 'neck', parent: 'spine2', head: [0, 0.262 + dy, 0.12 * bz] },
     { name: 'head', parent: 'neck', head },
-    ...L('ear', onHead([0.031, 0.04, 0.018])),
-    ...L('eye', onHead([0.0215, 0.007, 0.066])),
+    ...L('ear', onHead(face.earAt)),
+    ...L('eye', onHead(face.eyeAt)),
     ...Array.from({ length: CAT_TAIL_BONES }, (_, i): CatBoneDef => ({ name: `tail${i}`, parent: i === 0 ? 'hips' : `tail${i - 1}`, head: tj(i) })),
     ...L('shoulder', [STAND.shoulder[0], STAND.shoulder[1] * p.leg, sz]),
     ...L('elbow', legJoint(STAND.elbow, STAND.shoulder, sz)),
@@ -145,9 +202,9 @@ export function standRig(p: StandRigParams): CatRigDef {
   return {
     kind: 'stand',
     bones,
-    tail: { base: tailBase, tip: tailTip, rBase: 0.028 * Math.sqrt(hs), rTip: 0.024 * Math.sqrt(hs) },
+    tail: { base: tailBase, tip: tailTip, rBase: 0.028 * Math.sqrt(hs) * (p.tailThick ?? 1), rTip: 0.028 * (p.tailTaper ?? 0.024 / 0.028) * Math.sqrt(hs) * (p.tailThick ?? 1) },
     toes: { LF: toeF, RF: mx(toeF), LH: toeH, RH: mx(toeH) },
-    head: { pivot: head, scale: hs },
+    head: { pivot: head, scale: hs, face },
     params: p,
   };
 }
@@ -158,7 +215,7 @@ export const LOAF_RIG: CatRigDef = {
   bones: CAT_BONES,
   tail: { base: CAT_TAIL.base, tip: CAT_TAIL.tip, rBase: CAT_TAIL.rBase, rTip: CAT_TAIL.rTip },
   toes: { LF: [0.042, 0.014, 0.165], RF: [-0.042, 0.014, 0.165], LH: [0.05, 0.014, -0.085], RH: [-0.05, 0.014, -0.085] },
-  head: { pivot: [0, 0.165, 0.17], scale: 1 },
+  head: { pivot: [0, 0.165, 0.17], scale: 1, face: CAT_FACE_BASE },
   params: null,
 };
 

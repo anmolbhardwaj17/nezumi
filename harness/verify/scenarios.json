@@ -14252,6 +14252,41 @@
    "_note": "P4-008 SHOT script, shiro_lab in daylight: the same stills (shiro_day_rat, shiro_day_walk_rat, shiro_day_collar, shiro_day_kitten); FAILS when more than 5% of the white cat is clipped white in the rat height still (measured, region('catClip')) or its fur is flat."
   },
   {
+   "name": "cat_match",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "shiro_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'shiro_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "eval": "window.__catMatch = {\"looks\": [\"shiro\", \"kit_shiro\", \"market\"], \"prefix\": \"cat_match\"}"
+    },
+    {
+     "script": "harness/verify/scripts/cat_match.js",
+     "timeout": 90000
+    }
+   ],
+   "_note": "P4-054 SHOT script, shiro_lab at night: each standing cat (Shiro, the kitten, the market cat) staged as its art shows it: cat_match_<look>_front34, _side, _face (the portraits' three quarter angle) and _sit (the M23 key art pose); the budget (at most 40k triangles, 3 draw calls a cat). node harness/bin/catmatch.mjs then puts the art beside them (cat_match_<look>.png)."
+  },
+  {
    "name": "region_leak_shiro_lab",
    "steps": [
     {

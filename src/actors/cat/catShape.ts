@@ -133,7 +133,7 @@ const LOAF_HEAD = LOAF_RIG.head.pivot;
  * tabby's head, moved to the standing skull pivot and scaled by the rig's head scale; the torso stands on four straight
  * legs; the tail is a short fluffy bob. `fluff` grows every primitive a little (the kitten's fluffball outline).
  */
-export function standPrims(rig: CatRigDef, fluff = 0): Prim[] {
+export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[] {
   const P: Prim[] = [];
   const p = rig.params;
   if (!p) throw new Error('standPrims needs a standing rig');
@@ -144,7 +144,7 @@ export function standPrims(rig: CatRigDef, fluff = 0): Prim[] {
   const nk = b('neck');
   const tch = torsoChain(rig);
   // A kitten is round: its short body is as deep and wide as an adult's for its length.
-  const fat = p.leg < 0.9 ? 1.1 : 1;
+  const fat = p.bulk ?? (p.leg < 0.9 ? 1.1 : 1);
   const torso = (c: V3, r: V3, k: number): void => void P.push({ f: ellipsoid(c, [r[0] * fat + fluff, r[1] * fat + fluff, r[2] + fluff]), k, group: 'torso', chain: tch });
   // Rump, belly, a deep chest and the neck ruff, slung between the shoulders and the hips.
   torso([0, hips[1] - 0.002, hips[2] - 0.01 * p.body], [0.068, 0.07, 0.088 * p.body], 0.04);
@@ -157,12 +157,22 @@ export function standPrims(rig: CatRigDef, fluff = 0): Prim[] {
   const H = (v: V3): V3 => [hp[0] + (v[0] - LOAF_HEAD[0]) * hs, hp[1] + (v[1] - LOAF_HEAD[1]) * hs, hp[2] + (v[2] - LOAF_HEAD[2]) * hs];
   const head = (c: V3, r: V3, k: number, tone?: Prim['tone']): void =>
     void P.push({ f: ellipsoid(H(c), [r[0] * hs + fluff * 0.6, r[1] * hs + fluff * 0.6, r[2] * hs + fluff * 0.6]), k: k * hs, group: 'head', bone: 'head', ...(tone ? { tone } : {}) });
-  head([0, 0.177, 0.197], [0.054, 0.049, 0.05], 0.03);
-  for (const s of [1, -1]) head([0.029 * s, 0.158, 0.212], [0.036, 0.031, 0.035], 0.025);
-  head([0, 0.153, 0.241], [0.022, 0.017, 0.017], 0.012, 'muzzle');
-  for (const s of [1, -1]) head([0.0115 * s, 0.1505, 0.2475], [0.0135, 0.0115, 0.0115], 0.008, 'muzzle');
-  head([0, 0.1375, 0.234], [0.0145, 0.0095, 0.0135], 0.01, 'chin');
-  head([0, 0.1615, 0.2585], [0.0075, 0.0055, 0.0055], 0.006, 'nose');
+  // P4-054: each cat's head from its art (`CatLookDef.head`): the cranium, cheeks set out and full, low jowls beside the
+  // muzzle, a brow ridge over the eyes, a broader muzzle with round whisker pads, a small nose leather. Factor 1 and no
+  // jowl or brow is the P4-008 head.
+  const F = look?.head ?? { skull: [1, 1, 1] as [number, number, number], cheek: 1, jowl: 0, brow: 0, muzzle: 1, nose: 1 };
+  const mz = F.muzzle;
+  // Muzzle parts scale about the muzzle's centre (it stays on the face).
+  const MC: V3 = [0, 0.153, 0.236];
+  const M = (v: V3): V3 => [MC[0] + (v[0] - MC[0]) * mz, MC[1] + (v[1] - MC[1]) * mz, MC[2] + (v[2] - MC[2]) * (0.5 + 0.5 * mz)];
+  head([0, 0.177, 0.197], [0.054 * F.skull[0], 0.049 * F.skull[1], 0.05 * F.skull[2]], 0.03);
+  for (const s of [1, -1]) head([0.029 * s * (0.6 + 0.4 * F.cheek), 0.158 - 0.004 * (F.cheek - 1), 0.212], [0.036 * F.cheek, 0.031, 0.035], 0.025);
+  if (F.jowl > 0) for (const s of [1, -1]) head([0.03 * s * F.jowl, 0.152, 0.214], [0.026 * F.jowl, 0.02 * F.jowl, 0.024], 0.022);
+  if (F.brow > 0) head([0, 0.186, 0.226], [0.034 * F.brow, 0.013 * F.brow, 0.016], 0.016);
+  head(M([0, 0.153, 0.241]), [0.022 * mz, 0.017 * mz, 0.017 * mz], 0.012, 'muzzle');
+  for (const s of [1, -1]) head(M([0.0115 * s, 0.1505, 0.2475]), [0.0135 * mz, 0.0115 * mz, 0.0115 * mz], 0.008, 'muzzle');
+  head(M([0, 0.1375, 0.234]), [0.0145 * mz, 0.0095 * mz, 0.0135 * mz], 0.01, 'chin');
+  head(M([0, 0.1615, 0.2585]), [0.0075 * F.nose, 0.0055 * F.nose, 0.0055 * F.nose], 0.006 * F.nose, 'nose');
   // Legs: upper arm (mostly inside the chest), forearm and a round paw; the big haunch, the thigh, the shin, the long
   // hind foot (hock to toe, steep: the cat stands on its toes) and its paw.
   for (const s of [1, -1] as const) {
@@ -176,7 +186,7 @@ export function standPrims(rig: CatRigDef, fluff = 0): Prim[] {
     const kn = b(`knee${L}`);
     const hk = b(`hock${L}`);
     const tt = s > 0 ? rig.toes.LH : rig.toes.RH;
-    const g = (r: number): number => r + fluff * 0.5;
+    const g = (r: number): number => r * (p.legThick ?? 1) + fluff * 0.5;
     // The upper arm lies in the chest: skinned from a point inside the chest down the leg, its top rides the body (a
     // forearm swung back does not lever the shoulder out of the chest's side as a flap).
     const arm = { joints: [[sh[0] * 0.6, sh[1] + 0.03, sh[2] + 0.01] as CatV3, ...ch.front.joints], bones: ['spine2', ...ch.front.bones] };
@@ -207,6 +217,14 @@ export function standPrims(rig: CatRigDef, fluff = 0): Prim[] {
     const rb = T.rBase + (T.rTip - T.rBase) * ((i + 1) / CAT_TAIL_BONES) + fluff;
     P.push({ f: roundCone(a, c, ra, rb), k: i === 0 ? 0.03 : 0.004, group: 'tail', chain: tc });
   }
+  // P4-054: Shiro's bob ends in a fluffy pom (the M23 key art), the kitten's a small one.
+  const pom = (look?.pom ?? 0) * Math.sqrt(rig.head.scale);
+  if (pom > 0) {
+    const tip = rigTailJoint(rig, CAT_TAIL_BONES);
+    const pre = rigTailJoint(rig, CAT_TAIL_BONES - 2);
+    const d = norm3([tip[0] - pre[0], tip[1] - pre[1], tip[2] - pre[2]]);
+    P.push({ f: ellipsoid(add3(tip, d, -pom * 0.25), [pom + fluff, pom * 0.92 + fluff, pom + fluff]), k: 0.02, group: 'tail', chain: tc });
+  }
   return P;
 }
 
@@ -228,7 +246,8 @@ export const EAR = { width: 0.044, height: 0.045, sink: 0.014, cup: 0.011, thick
 /** Ear frame: u across (toward the outside), v up the ear, w out of its front (the opening). */
 export function earFrame(s: 1 | -1, rig: CatRigDef = LOAF_RIG): { base: V3; u: V3; v: V3; w: V3 } {
   const base = rigBone(rig, s > 0 ? 'earL' : 'earR').head;
-  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(EAR.lean, s * EAR.yaw, -s * EAR.tilt, 'YXZ'));
+  const E = rig.head.face.ear;
+  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(E.lean, s * E.yaw, -s * E.tilt, 'YXZ'));
   const u = new THREE.Vector3(s, 0, 0).applyMatrix4(m);
   const v = new THREE.Vector3(0, 1, 0).applyMatrix4(m);
   const w = new THREE.Vector3(0, 0, 1).applyMatrix4(m);
@@ -283,7 +302,7 @@ function earLocal(u0: number, v0: number, w0in: number, scale = 1, notch = false
 
 function earField(s: 1 | -1, rig: CatRigDef = LOAF_RIG, notch = false): { f: Sdf; local: (x: number, y: number, z: number) => { d2: number; front: number } } {
   const F = earFrame(s, rig);
-  const sc = rig.head.scale;
+  const sc = rig.head.scale * rig.head.face.ear.scale;
   const loc = (x: number, y: number, z: number): [number, number, number] => {
     const px = x - F.base[0];
     const py = y - F.base[1];
@@ -316,8 +335,9 @@ export interface CatEyeFrame {
 }
 
 function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1): CatEyeFrame {
-  const R: V3 = [EYE.r[0] * size, EYE.r[1] * size, EYE.r[2] * size];
-  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-EYE.up, s * EYE.out, -s * EYE.slant, 'YXZ'));
+  const E = rig.head.face.eye;
+  const R: V3 = [EYE.r[0] * size * E.r[0], EYE.r[1] * size * E.r[1], EYE.r[2] * size * E.r[2]];
+  const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-E.up, s * E.out, -s * E.slant, 'YXZ'));
   const ax = new THREE.Vector3(1, 0, 0).applyMatrix4(m);
   const ay = new THREE.Vector3(0, 1, 0).applyMatrix4(m);
   const az = new THREE.Vector3(0, 0, 1).applyMatrix4(m);
@@ -444,6 +464,13 @@ export interface CatShape {
   eyeLocal: Float32Array;
   /** P4-008 per vertex surface code (`CAT_SURF`): fur, leather or string, brass, paper. All 0 on the tabby. */
   surf: Float32Array;
+  /**
+   * P4-054: a striped standing cat's (the market cat) tabby pattern coordinates: each vertex carried back into the loaf
+   * cat's space the stripe shader was drawn in (the head through the head pivot and scale, the torso down by the legs,
+   * the tail along its length), blended by the pattern shares. Null on the loaf tabby (it uses its rest position) and on
+   * plain coats.
+   */
+  pattern: Float32Array | null;
   skinIndex: Uint16Array;
   skinWeight: Float32Array;
   indices: Uint32Array;
@@ -466,12 +493,20 @@ interface Piece {
   breath: number[];
   eye: number[];
   surf: number[];
+  pat: number[];
   si: number[];
   sw: number[];
   idx: number[];
 }
 
-const emptyPiece = (): Piece => ({ pos: [], nor: [], col: [], tabby: [], breath: [], eye: [], surf: [], si: [], sw: [], idx: [] });
+const emptyPiece = (): Piece => ({ pos: [], nor: [], col: [], tabby: [], breath: [], eye: [], surf: [], pat: [], si: [], sw: [], idx: [] });
+
+/** P4-054: a standing rig's point carried back to the loaf head's space (the inverse of the stand head mapping). */
+function toLoafHead(rig: CatRigDef, x: number, y: number, z: number): V3 {
+  const hp = rig.head.pivot;
+  const hs = rig.head.scale;
+  return [LOAF_HEAD[0] + (x - hp[0]) / hs, LOAF_HEAD[1] + (y - hp[1]) / hs, LOAF_HEAD[2] + (z - hp[2]) / hs];
+}
 
 const lin = (hex: number): [number, number, number] => {
   const c = new THREE.Color(hex);
@@ -504,6 +539,10 @@ function addBody(piece: Piece, prims: Prim[], L: CatLookDef = catLook('tabby')):
   const C = { coat: lin(K.coat), warm: lin(K.coatWarm), belly: lin(K.belly), muzzle: lin(K.muzzle), nose: lin(K.nose), paw: lin(K.paw) };
   // Heights tuned on the loaf (the back over 0.12 m, the low belly under 0.07): a standing cat carries them up by its legs.
   const up = rig.kind === 'loaf' ? 0 : rigBone(rig, 'spine1').head[1] - 0.108;
+  const patterned = L.stripes && rig.kind === 'stand';
+  const bz = rig.params?.body ?? 1;
+  const tb = rig.tail.base;
+  const td = norm3([rig.tail.tip[0] - tb[0], rig.tail.tip[1] - tb[1], rig.tail.tip[2] - tb[2]]);
   for (let v = 0; v < n; v++) {
     const x = mesh.positions[v * 3] as number;
     const y = mesh.positions[v * 3 + 1] as number;
@@ -565,6 +604,15 @@ function addBody(piece: Piece, prims: Prim[], L: CatLookDef = catLook('tabby')):
     const gs = gw.reduce((a, b) => a + b, 0);
     // A plain coat has no stripes at all (the mask is 0 everywhere).
     piece.tabby.push(...gw.map((w) => w / gs), L.stripes ? Math.max(0, Math.min(1, mask)) : 0);
+    if (patterned) {
+      // P4-054: torso down by the legs and along the body, tail rings by the length from its base, legs as they are, the
+      // head through its pivot and scale; blended by the same shares so a seam never jumps.
+      const along = Math.max(0, (x - tb[0]) * td[0] + (y - tb[1]) * td[1] + (z - tb[2]) * td[2]);
+      const maps: V3[] = [[x, yb, z / bz], [x, 0.07, -0.19 - along * 1.2], [x, y, z], toLoafHead(rig, x, y, z)];
+      const q = [0, 0, 0];
+      for (let g = 0; g < 4; g++) for (let k = 0; k < 3; k++) q[k] = (q[k] as number) + ((maps[g] as V3)[k] as number) * ((gw[g] as number) / gs);
+      piece.pat.push(q[0] as number, q[1] as number, q[2] as number);
+    }
     // Breathing swells the ribs and belly, not the spine line, the head or the legs.
     const breath = near.group === 'torso' ? smooth(-0.2, -0.1, z) * smooth(0.12, 0.04, z) * (0.35 + 0.65 * smooth(0.6, -0.2, ny)) : 0;
     piece.breath.push(breath);
@@ -578,7 +626,7 @@ function addEar(piece: Piece, s: 1 | -1, L: CatLookDef = catLook('tabby')): void
   const rig = L.rig;
   const ear = earField(s, rig, L.notch === s);
   const F = earFrame(s, rig);
-  const sc = rig.head.scale;
+  const sc = rig.head.scale * rig.head.face.ear.scale;
   const reach = (EAR.height + 0.006) * sc;
   const lo: V3 = [F.base[0] - reach, sc === 1 ? F.base[1] - EAR.sink - 0.006 : F.base[1] - (EAR.sink + 0.006) * sc, F.base[2] - reach];
   const hi: V3 = [F.base[0] + reach, F.base[1] + reach, F.base[2] + reach];
@@ -606,6 +654,7 @@ function addEar(piece: Piece, s: 1 | -1, L: CatLookDef = catLook('tabby')): void
     const inside = smooth(0.1, 0.5, facing) * smooth(-0.004 * sc, -0.009 * sc, l.d2);
     piece.col.push(...mix3(coat, inner, inside));
     piece.tabby.push(0, 0, 0, 0, L.stripes ? 1 - inside : 0);
+    if (L.stripes && rig.kind === 'stand') piece.pat.push(...toLoafHead(rig, x, y, z));
     piece.breath.push(0);
     piece.eye.push(0, 0, 0);
     piece.surf.push(0);
@@ -671,6 +720,8 @@ const cross3 = (a: V3, b: V3): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 
 /** Appends one vertex of a hand built part (collar, bell), skinned with the shares `sk` (a fur point's skin). */
 function pushPart(piece: Piece, p: V3, n: V3, col: [number, number, number], surf: number, sk: { i: Uint16Array; w: Float32Array }): void {
+  // A patterned piece (P4-054) keeps one pattern point a vertex: parts carry their own position (no stripes on them).
+  if (piece.pat.length > 0 && piece.pat.length === piece.pos.length) piece.pat.push(p[0], p[1], p[2]);
   piece.pos.push(p[0], p[1], p[2]);
   piece.nor.push(n[0], n[1], n[2]);
   piece.col.push(...col);
@@ -927,7 +978,7 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
   const hit = cached.get(look);
   if (hit) return hit;
   const L = catLook(look);
-  const prims = L.rig.kind === 'loaf' ? catPrims() : standPrims(L.rig, L.fluff);
+  const prims = L.rig.kind === 'loaf' ? catPrims() : standPrims(L.rig, L.fluff, L);
   const fur = emptyPiece();
   addBody(fur, prims, L);
   addEar(fur, 1, L);
@@ -939,6 +990,9 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
   const eyes = { L: eyeFrame(1, field, L.rig, eyeSize), R: eyeFrame(-1, field, L.rig, eyeSize) };
   addEye(fur, eyes.L, 1);
   addEye(fur, eyes.R, -1);
+  // P4-054: eyes (and any part) carry no pattern: pad with their positions.
+  const patterned = L.stripes && L.rig.kind === 'stand';
+  if (patterned) for (let i = fur.pat.length; i < fur.pos.length; i++) fur.pat.push(fur.pos[i] as number);
   const positions = Float32Array.from(fur.pos);
   const min: [number, number, number] = [Infinity, Infinity, Infinity];
   const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
@@ -957,6 +1011,7 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
     breath: Float32Array.from(fur.breath),
     eyeLocal: Float32Array.from(fur.eye),
     surf: Float32Array.from(fur.surf),
+    pattern: patterned ? Float32Array.from(fur.pat) : null,
     skinIndex: Uint16Array.from(fur.si),
     skinWeight: Float32Array.from(fur.sw),
     indices: Uint32Array.from(fur.idx),

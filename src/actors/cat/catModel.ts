@@ -50,6 +50,16 @@ const TABBY_GLSL = `
     float cheek = smoothstep(0.03, 0.04, abs(p.x)) * smoothstep(0.235, 0.205, p.z) * smoothstep(0.13, 0.145, p.y);
     return max(s, (catLine(p.y - 0.165 + (p.z - 0.2) * 0.35 + n * 0.002, 0.0024) + catLine(p.y - 0.152 + (p.z - 0.2) * 0.2 + n * 0.002, 0.0022)) * cheek);
   }
+  // P4-054: the mouth (the philtrum under the nose and the line along the bottom of the whisker pads), drawn in the
+  // loaf head's space with the muzzle's scale (m) undone: 1 on the line.
+  float catMouth(vec3 q, float m) {
+    vec3 mq = vec3(q.x, 0.153 + (q.y - 0.153) / m, 0.236 + (q.z - 0.236) / (0.5 + 0.5 * m));
+    float ax = abs(mq.x);
+    float front = smoothstep(0.232, 0.24, mq.z);
+    float mouth = catLine(mq.y - (0.1446 - 0.16 * ax + 13.0 * ax * ax), 0.0007) * (1.0 - smoothstep(0.01, 0.0145, ax));
+    float phil = catLine(mq.x, 0.0006) * smoothstep(0.1438, 0.1452, mq.y) * (1.0 - smoothstep(0.1538, 0.1556, mq.y));
+    return max(mouth, phil) * front;
+  }
   // Pattern shares w (torso, tail, leg, head; all 0 on an ear: a darker back and tip).
   float catTabby(vec3 p, vec4 w) {
     float n = catNoise(p * 55.0) - 0.5;
@@ -75,6 +85,11 @@ export interface CatModelOptions {
  */
 const PLAIN_FRAG_COLOR = `#include <color_fragment>
           float catPlainFur = 1.0 - step(0.5, vCatSurf);
+          // P4-054: the face in the loaf head's space: the mouth line and Shiro's faint grey ghost tabby marks (the portrait).
+          vec3 catQ = vec3(0.0, 0.165, 0.17) + (vCatP - catHeadP) / catHeadS;
+          float catHW = vCatPart.w * catPlainFur;
+          diffuseColor.rgb *= 1.0 - 0.5 * catMouth(catQ, catMuz) * catHW;
+          diffuseColor.rgb *= 1.0 - catGhost * catHead(catQ, catNoise(catQ * 55.0) - 0.5) * catHW;
           float catNear = 1.0 - smoothstep(0.5, 1.8, length(vViewPosition));
           float catFur = catNoise(vec3(vCatP.x * 700.0, vCatP.y * 700.0, vCatP.z * 180.0)) - 0.5;
           float catClump = catNoise(vec3(vCatP.x * 95.0, vCatP.y * 95.0, vCatP.z * 40.0)) - 0.5;
@@ -95,8 +110,28 @@ export class CatModel {
   private readonly bones = new Map<string, THREE.Bone>();
   private readonly ordered: THREE.Bone[];
   private readonly restPos = new Map<string, THREE.Vector3>();
-  private readonly furU = { catBreath: { value: 0 }, catStripe: { value: new THREE.Vector3(stripe.r, stripe.g, stripe.b) } };
-  private readonly eyeU = { catOpen: { value: 1 }, catGlow: { value: 0.5 }, catPupil: { value: 1 }, catIrisA: { value: new THREE.Vector3() }, catIrisB: { value: new THREE.Vector3() } };
+  private readonly furU = {
+    catBreath: { value: 0 },
+    catStripe: { value: new THREE.Vector3(stripe.r, stripe.g, stripe.b) },
+    // P4-054: the head pivot and scale (the face painting's space), the muzzle scale, the ghost marks' strength.
+    catHeadP: { value: new THREE.Vector3() },
+    catHeadS: { value: 1 },
+    catMuz: { value: 1 },
+    catGhost: { value: 0 },
+  };
+  private readonly eyeU = {
+    catOpen: { value: 1 },
+    catGlow: { value: 0.5 },
+    catPupil: { value: 1 },
+    catIrisA: { value: new THREE.Vector3() },
+    catIrisB: { value: new THREE.Vector3() },
+    // P4-054: the calm upper lid (edge height on the eye sphere and its tilt), its fur colour, round pupils, the catch light.
+    catLid: { value: 2 },
+    catLidTilt: { value: 0 },
+    catLidCol: { value: new THREE.Vector3(1, 1, 1) },
+    catRound: { value: 0 },
+    catGlint: { value: 0 },
+  };
   private readonly disposables: Array<{ dispose(): void }> = [];
   readonly look: CatLookDef;
 
@@ -107,6 +142,19 @@ export class CatModel {
     const plain = !L.stripes;
     this.eyeU.catIrisA.value.set(...L.iris[0]);
     this.eyeU.catIrisB.value.set(...L.iris[1]);
+    this.furU.catHeadP.value.set(...L.rig.head.pivot);
+    this.furU.catHeadS.value = L.rig.head.scale;
+    this.furU.catMuz.value = L.head?.muzzle ?? 1;
+    this.furU.catGhost.value = L.ghost ?? 0;
+    const lidCol = new THREE.Color(L.coat);
+    this.eyeU.catLidCol.value.set(lidCol.r * 0.78, lidCol.g * 0.76, lidCol.b * 0.74);
+    this.eyeU.catLidTilt.value = L.lidTilt;
+    this.eyeU.catRound.value = L.pupilRound;
+    this.eyeU.catGlint.value = L.glint;
+    if (L.stripe !== undefined) {
+      const st = new THREE.Color(L.stripe);
+      this.furU.catStripe.value.set(st.r, st.g, st.b);
+    }
     this.shape = catShape(L.id);
     const S = this.shape;
     const rig = L.rig;
@@ -141,6 +189,9 @@ export class CatModel {
     g.setAttribute('catBreathW', new THREE.BufferAttribute(S.breath, 1));
     g.setAttribute('catEye', new THREE.BufferAttribute(S.eyeLocal, 3));
     if (plain) g.setAttribute('catSurf', new THREE.BufferAttribute(S.surf, 1));
+    // P4-054: a striped standing cat draws its stripes from the loaf space pattern coordinates.
+    const patterned = !plain && S.pattern !== null;
+    if (patterned && S.pattern) g.setAttribute('catPatP', new THREE.BufferAttribute(S.pattern, 3));
     g.setIndex(new THREE.BufferAttribute(S.indices, 1));
     g.addGroup(0, S.furIndexCount, 0);
     g.addGroup(S.furIndexCount, S.indices.length - S.furIndexCount, 1);
@@ -151,12 +202,12 @@ export class CatModel {
     fur.onBeforeCompile = (shader): void => {
       Object.assign(shader.uniforms, this.furU);
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec4 catPart;\nattribute float catMask;\nattribute float catBreathW;\nuniform float catBreath;\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;' + (plain ? '\nattribute float catSurf;\nvarying float vCatSurf;' : ''))
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatP = position;\nvCatPart = catPart;\nvCatMask = catMask;\ntransformed += normal * catBreath * catBreathW;' + (plain ? '\nvCatSurf = catSurf;' : ''));
+        .replace('#include <common>', '#include <common>\nattribute vec4 catPart;\nattribute float catMask;\nattribute float catBreathW;\nuniform float catBreath;\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;' + (plain ? '\nattribute float catSurf;\nvarying float vCatSurf;' : '') + (patterned ? '\nattribute vec3 catPatP;' : ''))
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvCatP = ${patterned ? 'catPatP' : 'position'};\nvCatPart = catPart;\nvCatMask = catMask;\ntransformed += normal * catBreath * catBreathW;` + (plain ? '\nvCatSurf = catSurf;' : ''));
       if (plain) {
         Object.assign(shader.uniforms, this.plainU);
         shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying float vCatSurf;\nuniform float catSheenK;\n${TABBY_GLSL}`)
+          .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatSurf;\nuniform float catSheenK;\nuniform vec3 catHeadP;\nuniform float catHeadS;\nuniform float catMuz;\nuniform float catGhost;\n${TABBY_GLSL}`)
           .replace('#include <color_fragment>', PLAIN_FRAG_COLOR)
           .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${PLAIN_FRAG_SURF}
           roughnessFactor = roughnessFactor * catPlainFur + 0.52 * catLeather + 0.3 * catBrass + 0.95 * catPaper;`)
@@ -178,17 +229,18 @@ export class CatModel {
             '#include <emissivemap_fragment>',
             `#include <emissivemap_fragment>
           vec3 catWorldN = inverseTransformDirection(normal, viewMatrix);
-          totalEmissiveRadiance += diffuseColor.rgb * 0.05 * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0) * catPlainFur;`,
+          // P4-054: more under the head (chin and jowls): unlit, the underside read as a dark open mouth.
+          totalEmissiveRadiance += diffuseColor.rgb * (0.05 + 0.1 * vCatPart.w) * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0) * catPlainFur;`,
           );
         return;
       }
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;\nuniform vec3 catStripe;\n${TABBY_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vCatP;\nvarying vec4 vCatPart;\nvarying float vCatMask;\nuniform vec3 catStripe;\nuniform float catMuz;\n${TABBY_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
           float catS = catTabby(vCatP, vCatPart) * vCatMask;
-          diffuseColor.rgb = mix(diffuseColor.rgb, catStripe, catS * 0.88);
+          diffuseColor.rgb = mix(diffuseColor.rgb, catStripe, catS * 0.88);${patterned ? '\n          diffuseColor.rgb *= 1.0 - 0.5 * catMouth(vCatP, catMuz) * vCatPart.w;' : ''}
           // Soft fur: a fine streak along the body, faded with distance so it never shimmers.
           float catNear = 1.0 - smoothstep(0.5, 1.6, length(vViewPosition));
           float catFur = catNoise(vec3(vCatP.x * 700.0, vCatP.y * 700.0, vCatP.z * 180.0)) - 0.5;
@@ -215,10 +267,10 @@ export class CatModel {
           `#include <emissivemap_fragment>
           // Floor bounce on faces turned down (chin, chest, belly), which the room lights never reach.
           vec3 catWorldN = inverseTransformDirection(normal, viewMatrix);
-          totalEmissiveRadiance += diffuseColor.rgb * 0.06 * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0);`,
+          totalEmissiveRadiance += diffuseColor.rgb * ${patterned ? '(0.06 + 0.1 * vCatPart.w)' : '0.06'} * clamp(0.4 - 0.9 * catWorldN.y, 0.0, 1.0);`,
         );
     };
-    fur.customProgramCacheKey = (): string => (plain ? 'cat_fur_plain_v1' : 'cat_fur_v3');
+    fur.customProgramCacheKey = (): string => (plain ? 'cat_fur_plain_v2' : patterned ? 'cat_fur_v3_pat' : 'cat_fur_v3');
 
     const eye = new THREE.MeshStandardMaterial({ vertexColors: false, roughness: 0.07, metalness: 0.1 });
     eye.onBeforeCompile = (shader): void => {
@@ -227,7 +279,7 @@ export class CatModel {
         .replace('#include <common>', '#include <common>\nattribute vec3 catEye;\nvarying vec3 vCatEye;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCatEye = catEye;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;\nuniform float catPupil;\nuniform vec3 catIrisA;\nuniform vec3 catIrisB;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCatEye;\nuniform float catOpen;\nuniform float catGlow;\nuniform float catPupil;\nuniform vec3 catIrisA;\nuniform vec3 catIrisB;\nuniform float catLid;\nuniform float catLidTilt;\nuniform vec3 catLidCol;\nuniform float catRound;\nuniform float catGlint;')
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -239,16 +291,35 @@ export class CatModel {
           iris *= 1.0 - 0.75 * smoothstep(0.66, 0.8, r);
           float slit = 0.2 * catPupil * sqrt(max(0.0, 1.0 - (e.y / 0.66) * (e.y / 0.66)));
           float aa = max(fwidth(e.x), 1e-4);
-          float pupil = (1.0 - smoothstep(slit - aa, slit + aa, abs(e.x))) * step(0.0, e.z);
+          float pSlit = 1.0 - smoothstep(slit - aa, slit + aa, abs(e.x));
+          // P4-054: round pupils (the kitten), from a slit to a disc.
+          float pr = 0.36 * catPupil;
+          float aar = max(fwidth(r), 1e-4);
+          float pRound = 1.0 - smoothstep(pr - aar, pr + aar, r);
+          float pupil = mix(pSlit, pRound, catRound) * step(0.0, e.z);
           vec3 col = mix(iris, vec3(0.006, 0.007, 0.006), pupil);
+          // P4-054: the calm upper lid: fur over the top of the eye, its edge lower toward the nose (x is outward), a dark
+          // rim under it (the art's lined eyes); the catch light sits under the lid.
+          float lidLine = catLid + catLidTilt * e.x;
+          float ad = max(fwidth(e.y), 1e-4);
+          float lidK = smoothstep(lidLine - ad, lidLine + ad, e.y) * step(0.0, e.z);
+          float liner = (1.0 - smoothstep(0.0, 0.1, lidLine - e.y)) * (1.0 - lidK) * step(catLid, 1.5);
+          vec2 gc = vec2(0.24, min(0.34, lidLine - 0.17));
+          float ag = max(fwidth(e.y), 1e-4);
+          float glint = (1.0 - smoothstep(catGlint - ag, catGlint + ag, length(e.xy - gc))) * step(0.001, catGlint) * step(0.0, e.z);
+          col = mix(col, vec3(0.92, 0.93, 0.95), glint * (1.0 - lidK));
+          col = mix(col, col * 0.12, liner * 0.9);
+          col = mix(col, catLidCol, lidK);
           // Shut, the squashed eye is a dark lid line.
           col = mix(vec3(0.03, 0.03, 0.032), col, catOpen);
           diffuseColor.rgb = col;
-          float catIris = (1.0 - pupil) * (1.0 - smoothstep(0.7, 0.8, r));`,
+          float catLidK = lidK;
+          float catIris = (1.0 - pupil) * (1.0 - smoothstep(0.7, 0.8, r)) * (1.0 - lidK) * (1.0 - liner) * (1.0 - glint);`,
         )
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n          roughnessFactor = mix(roughnessFactor, 0.85, catLidK);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n          totalEmissiveRadiance += iris * catIris * catGlow * catOpen;');
     };
-    eye.customProgramCacheKey = (): string => 'cat_eye_v3';
+    eye.customProgramCacheKey = (): string => 'cat_eye_v4';
     this.disposables.push(fur, eye);
 
     this.mesh = new THREE.SkinnedMesh(g, [fur, eye]);
@@ -307,10 +378,15 @@ export class CatModel {
     root.rotation.set(p.rootRot[1], p.rootRot[0], p.rootRot[2], 'YXZ');
     // Shut eyes squash to a lid line; the glow fades with the opening.
     const open = Math.min(1, Math.max(0, p.eyeOpen));
-    const sy = 0.12 + 0.88 * open;
+    // P4-054: the look's calm opening is the whole eye under its drawn lid; wider lifts the lid, less squashes the eye
+    // toward a shut lid line.
+    const calm = Math.max(0.05, this.look.eyeOpen);
+    const rel = Math.min(1, open / calm);
+    const sy = 0.12 + 0.88 * rel;
     this.bone('eyeL').scale.set(1, sy, 1);
     this.bone('eyeR').scale.set(1, sy, 1);
-    this.eyeU.catOpen.value = open;
+    this.eyeU.catLid.value = this.look.lid + Math.max(0, open / calm - 1) * 1.5;
+    this.eyeU.catOpen.value = rel;
     this.eyeU.catPupil.value = Math.min(2.4, Math.max(0.15, p.pupil));
     this.furU.catBreath.value = p.breath;
   }
