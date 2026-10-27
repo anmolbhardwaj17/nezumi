@@ -1363,3 +1363,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 16:31 mentor message mmvqkrdzk handled: Agreed, the fights were never taught and have no hit feedback. Added P4-067: Ginko teaches the first fight with on-screen controls, a target ring and lock-on, a bite combo and lunge, hit flash and health pips, clear enemy wind-ups and a dodge counter.
 - 2026-10-27 16:41 [P4-055] start (attempt 1): Camera in tight spaces and hiding spots: collision, occlusion and a hide view
 - 2026-10-27 16:59 mentor message mmvqlrwlr handled: Thanks. Continuing.
+- 2026-10-27 17:14 [P4-034] done: M30 boss: tanks ambushes, laundry maze lose, lure Shiro under the neon sign and gnaw its cable; boss music placeholder; sign_early recovery. Verifier PASS on 6b8278b1: 3 mission runs 207-210 s, flakecheck M30 + caught_phase2 + early_gnaw 10/10, 19 shots read, Shiro/crow/music/sign regressions OK, quick OK.

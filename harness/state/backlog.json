@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T11:11:34.391Z",
+  "updated": "2026-10-27T11:44:03.036Z",
   "phases": [
     {
       "id": "P0",
@@ -10686,7 +10686,7 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-009 handoff: turn Shiro on with MissionDef.shiro and ambushSpots (host.huntShiro); lose is final until he sees or hears Haru again and a finished search ends in lose, so the mission must decide what a lose means (event or escape condition).",
@@ -10695,7 +10695,10 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 340,
-      "started": "2026-10-27T05:04:25.107Z"
+      "started": "2026-10-27T05:04:25.107Z",
+      "done": "2026-10-27T11:44:02.890Z",
+      "summary": "M30 boss: tanks ambushes, laundry maze lose, lure Shiro under the neon sign and gnaw its cable; boss music placeholder; sign_early recovery. Verifier PASS on 6b8278b1: 3 mission runs 207-210 s, flakecheck M30 + caught_phase2 + early_gnaw 10/10, 19 shots read, Shiro/crow/music/sign regressions OK, quick OK.",
+      "commit": "8b715df4"
     },
     {
       "id": "P4-035",
@@ -10721,7 +10724,8 @@
       "attempts": 0,
       "notes": [
         "P4-002 handoff: CH3_end.json 7 shots + Ch3 complete and Ch4 cards; anchors shrine, neon_sign, catwalk first guesses; Shiro do: stage; M30 has no end trigger, the cutscene plays M30_220 to M30_280; s5 key_line M30_250 exact.",
-        "CH3_end.json had music mus_ch3_finale_sting; removed 2026-10-21 because the music test needs a placeholder stem for every cutscene track. Add a placeholder stem for mus_ch3_finale_sting (like P3-046) and put music back."
+        "CH3_end.json had music mus_ch3_finale_sting; removed 2026-10-21 because the music test needs a placeholder stem for every cutscene track. Add a placeholder stem for mus_ch3_finale_sting (like P3-046) and put music back.",
+        "M30 verifier: no shot shows the payoff (tilted sign with Shiro trapped under it); CH3_end should open on that wide shot. m30_beat5_end sign top dark and smeared with horizontal bands; m30_early_fall has dark checker blocks bottom right (check for a black-block or shadow artifact)."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 350
@@ -11285,7 +11289,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Audit P4-058 (harness/reports/critical_path_audit.md): several steps name a place in another region than the player's (M02 m02_drop pantry, M04 m04_noren, M07 m07_drain, M24 m24_door, M20 m20_alley). The marker must lead to the link in the current region. Also M16 m16_gather has one marker on pup_nest_3 for four pups (point at the nearest ungathered nest), M09 m09_hide has no marker for the umbrella stand or shutter gap, M20 m20_staff says 'as usual'. M04 steps row and drop share one place (steps 4 and 5)."
+        "Audit P4-058 (harness/reports/critical_path_audit.md): several steps name a place in another region than the player's (M02 m02_drop pantry, M04 m04_noren, M07 m07_drain, M24 m24_door, M20 m20_alley). The marker must lead to the link in the current region. Also M16 m16_gather has one marker on pup_nest_3 for four pups (point at the nearest ungathered nest), M09 m09_hide has no marker for the umbrella stand or shutter gap, M20 m20_staff says 'as usual'. M04 steps row and drop share one place (steps 4 and 5).",
+        "M30: the sign step hint stays 'Climb the leg at the catwalk's west end' once Haru is on the catwalk; swap hints by sub-position (e.g. 'Follow the grating, up the sign's wire'). The lure step's marker sits where Haru already stands."
       ],
       "created": "2026-10-27T10:45:47.822Z"
     },
