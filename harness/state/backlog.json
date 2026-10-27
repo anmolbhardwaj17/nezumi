@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T14:11:18.411Z",
+  "updated": "2026-10-27T14:36:29.871Z",
   "phases": [
     {
       "id": "P0",
@@ -11251,13 +11251,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier on d2f65a31: M18 regressed (passes on fb73fb29): m18_beat3_vent_end 'HUD covers the rat', the peek crops the rat at the left edge under E LEAVE and the HIDING badge. General weakness: the peek parks the rat at the left or right edge under the hint in most hides (sg_umbrella_mori, sg_vending, sg_shutter_gap, rk_fridge, den_bench, den_cans). Wall-face or cramped: rk_clog, rk_trash_bin, rt_ac_unit, sg_umbrella (shutter 40-60%). Fix: in hidePeek.ts scoring require the rat's projected box inside a safe rect (not the outer 12% left/right, clear of the bottom-left HUD stack, the top-left objective card and the E LEAVE hint), prefer the rat centred with the threat or exit in frame; rotate yaw or raise elevation when wall coverage is over 40%; add M18 vent and other mission hides (M02, M24) as camera_tight stations with the HUD-cover check; re-run verify --mission for M18, M02, M09, M10, M17, M20, M22, M24. Passed: probe (inside 0, occluded 0), jumps under 0.05 m, camera_tight 5/5, M09 Mori visible (player view: much better than before), M05, M22, M23 ok, tests and quick OK. Polish: den_paper_bag dim; se_basket rat a dithered smudge; Mori small at the edge."
       ],
       "created": "2026-10-27T10:45:47.715Z",
-      "started": "2026-10-27T11:11:34.391Z"
+      "started": "2026-10-27T14:36:29.870Z"
     },
     {
       "id": "P4-056",
