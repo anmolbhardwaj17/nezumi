@@ -5,10 +5,10 @@ import { setMovePreset } from '../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
 import { QUALITY_PRESETS } from '../../render/quality';
 import { rooftops } from '../../world/regions/rooftops/index';
-import { ROOFTOPS_ALL_ANCHORS, WIN_AC } from '../../world/regions/rooftops/eastLayout';
+import { N_COPING, ROOFTOPS_ALL_ANCHORS, WIN_AC } from '../../world/regions/rooftops/eastLayout';
 import type { BuiltRegion } from '../../world/region';
 import { driveRoute, LOADED_TIMINGS } from './headless';
-import { routeC, SILL, sillToUnit, unitToVent, VENT } from './m27Routes';
+import { overPlank, routeC, SILL, sillToUnit, unitToVent, upToCoping, VENT } from './m27Routes';
 
 vi.setConfig({ testTimeout: 400_000 }); // above the vite.config.ts default (P2B-108)
 let roofs: BuiltRegion;
@@ -53,6 +53,28 @@ describe('M27 routes on the rooftops, headless (P4-031)', () => {
       expect(Math.abs(c.end[1]), w).toBeLessThan(0.05);
       // Never down the slot: the lowest landing is the drop off the window unit's end.
       expect(Math.max(0, ...c.tr.landings.map((l) => l.height)), w).toBeLessThan(WIN_AC.top + 0.1);
+    }
+  });
+
+  it('the three hops onto the north coping land first try on every seed and stop on the coping (P4-031 flake)', async () => {
+    // The verifier's flake: a standing hop from 0.25 m out came down short of the breeze block, and a stick still held after
+    // the coping's pull up walked the rat on toward the canyon. Each hop now starts at the face and lets go on the mantle.
+    let seed = 2790;
+    for (const [scale, frame] of [...LOADED_TIMINGS, [4, 150] as const]) {
+      for (let k = 0; k < 3; k++) {
+        const s = anchor('c_plank_w');
+        const c = await driveRoute([...overPlank(), ...upToCoping()], {
+          region: roofs, anchors: ROOFTOPS_ALL_ANCHORS, start: s.pos, yaw: s.yaw, seed: ++seed, scale, maxFrameMs: frame,
+          watch: { x0: 26.5, x1: 30, z0: 13.95, z1: 15, y: 0.5 },
+        });
+        const w = where(c, seed, scale, frame);
+        expect(c.r.ok, w).toBe(true);
+        expect((c.r.steps ?? []).filter((l) => /failed|ran through/.test(l)), w).toEqual([]);
+        expect(c.tr.dipped, w).toBeNull();
+        expect(Math.abs(c.end[1] - N_COPING.top), w).toBeLessThan(0.04);
+        // Standing on the coping's south half: well back from its canyon edge.
+        expect(c.end[2], w).toBeLessThan(N_COPING.z1 - 0.08);
+      }
     }
   });
 });

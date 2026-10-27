@@ -38,8 +38,11 @@ export const sneak = (on = true): Step => ({ kind: 'sneak', on });
  * at the run's time scale; 0.06 s is a 0.2 m hop). `double` (P2-066): press jump again this many sim seconds after the
  * first press (the double jump, once the rat has its 0.1 s of air), held `doubleHold` sim seconds (default 0.15). The step
  * ends when the rat stands again, so a jump that catches a ledge ends on top of it (the held move pulls up).
+ * P4-031 `pullUp` (a hop onto a ledge from a standstill, with `toward`): plays at time scale 1 at most, keeps the stick on the
+ * target every tick through the flight and the hang (the held stick pulls up), and lets go the moment the mantle starts, so
+ * the rat stands still where the pull up puts it (a stick still held there walks on: off a 24 cm coping into a street).
  */
-export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean } = {}): Step => ({ kind: 'jump', ...o });
+export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean; pullUp?: boolean } = {}): Step => ({ kind: 'jump', ...o });
 
 /**
  * P4-031: tilts the camera with the look stick for `seconds` of sim time (positive looks down, negative up), as a player

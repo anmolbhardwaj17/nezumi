@@ -181,7 +181,7 @@ export type Step =
   | { kind: 'hold'; action: string; seconds?: number; until?: (w: World) => boolean; timeout?: number }
   | { kind: 'gnaw'; id?: string; timeout?: number }
   | { kind: 'sneak'; on: boolean }
-  | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean }
+  | { kind: 'jump'; toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean; pullUp?: boolean }
   | { kind: 'climb'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
   | { kind: 'tilt'; seconds: number }

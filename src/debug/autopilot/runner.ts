@@ -211,6 +211,28 @@ export class Pilot {
             this.d.input('jump', false);
             this.d.timeScale(this.scale);
           }
+        } else if (step.pullUp && step.toward !== undefined) {
+          // P4-031: a hop onto a ledge from a standstill: the stick on the target through the flight and the hang, let go
+          // once the pull up (mantle) starts, at time scale 1 at most (a loaded page at scale 4 reads the mantle late).
+          const aim = await this.resolve(step.toward);
+          this.d.timeScale(Math.min(1, this.scale));
+          try {
+            this.steer(aim);
+            await this.simTap('jump', step.hold ?? 0.06);
+            let letGo = false;
+            await this.waitFor('landing', () => {
+              const m = this.d.state().player?.mode;
+              if (m === 'mantle') letGo = true;
+              if (letGo) this.d.input('move', [0, 0]);
+              else this.steer(aim);
+              return m === 'ground';
+            }, 4);
+            this.d.input('move', [0, 0]);
+            await this.simFor(0.15);
+          } finally {
+            this.d.input('jump', false);
+            this.d.timeScale(this.scale);
+          }
         } else {
           const pressed = this.simNow();
           if (step.hold !== undefined) await this.simTap('jump', step.hold);

@@ -110,15 +110,42 @@ export const overPlank = (): Step[] => [
   face({ yaw: 0 }),
 ];
 
-/** One hop north up onto a top `h` m high at z `tz` (a short jump, the stick on it every tick), retried from where it stands. */
-const hopNorth = (tz: number, h: number, what: string): Step =>
-  retry([jump({ toward: [HOP_X, tz], hold: 0.26, steerAir: true }), waitUntil(`up on ${what}`, onTop(h), { timeout: 2 })], onTop(h), { tries: 3 });
+/**
+ * One hop north from the level the rat stands on (`on`) up onto the next top (`h` m high): back off to `back` (z, 0.2 m south
+ * of the face: the rat walks north again, so it faces the hop whatever a miss left it facing), sneak in to `stand` (z, at the
+ * face), turn the camera north, and a standing hop at a point just past the edge (`land`, z) with the stick held through the
+ * hang and let go as the pull up starts (`pullUp`: the rat stops where the mantle puts it). Played only while the rat is on
+ * `on`, so a try that missed starts again from wherever the miss left it. Every point is on HOP_X, south of the north
+ * parapet's inner face: no step ever walks toward the canyon.
+ */
+const hopNorth = (on: (w: World) => boolean, back: number, stand: number, land: number, h: number, what: string): Step =>
+  when(on, [
+    goto([HOP_X, back], { tol: 0.04, timeout: 5, mode: 'sneak' }),
+    goto([HOP_X, stand], { tol: 0.03, timeout: 4, mode: 'sneak' }),
+    face({ yaw: 0 }),
+    waitUntil(`still at the face of ${what}`, (w) => grounded(w) && Math.abs(x(w) - HOP_X) < 0.05, { timeout: 2 }),
+    jump({ toward: [HOP_X, land], hold: 0.26, pullUp: true }),
+    waitUntil(`up on ${what}`, onTop(h), { timeout: 2 }),
+  ]);
 
-/** The breeze block, the outdoor unit's lid and the north coping: three hops north. */
+/** Roof D's floor in front of the breeze block (the lane south of it). */
+const atBlockFoot = (w: World): boolean => onRoofD(w) && Math.abs(x(w) - HOP_X) < 0.6 && Math.abs((w.pos()?.[2] ?? 0) - C_BLOCK.z0) < 0.8;
+
+/**
+ * The breeze block, the outdoor unit's lid and the north coping: three standing hops north, each from the face of the next
+ * top (a hop from 0.25 m out comes down short of the block: a standing jump carries about 6 cm), each caught by the forepaws
+ * and pulled up. One retry around the three: a miss replays from the level the rat is on.
+ */
 export const upToCoping = (): Step[] => [
-  hopNorth((C_BLOCK.z0 + C_BLOCK.z1) / 2, C_BLOCK.top, 'the breeze block'),
-  hopNorth((C_AC.z0 + C_AC.z1) / 2 + 0.02, C_AC.top, "the outdoor unit's lid"),
-  hopNorth(CZ, N_COPING.top, 'the north coping'),
+  retry(
+    [
+      hopNorth(atBlockFoot, C_BLOCK.z0 - 0.25, C_BLOCK.z0 - 0.05, C_BLOCK.z0 + 0.1, C_BLOCK.top, 'the breeze block'),
+      hopNorth(onBlock, C_BLOCK.z0 + 0.12, C_BLOCK.z1 - 0.03, C_AC.z0 + 0.1, C_AC.top, "the outdoor unit's lid"),
+      hopNorth(onCAc, C_AC.z0 + 0.08, N_COPING.z0 - 0.07, N_COPING.z0 + 0.08, N_COPING.top, 'the north coping'),
+    ],
+    onCoping,
+    { tries: 4 },
+  ),
 ];
 
 /** East along the coping (sneaking), then down north onto the first outdoor unit hung over the canyon. */
