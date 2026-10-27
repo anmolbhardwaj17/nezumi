@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T18:35:15.558Z",
+  "updated": "2026-10-27T19:26:14.507Z",
   "phases": [
     {
       "id": "P0",
@@ -6639,7 +6639,8 @@
         "From P2-168 verifier: on the den-kitchen connector shelf east spot, looking up shows only the duct's bottom edge; the grate hole is not in frame (only west is asserted in camera_wall_back.js). Raise the east look-up a little and add an east assert.",
         "From P2-180: with Camera follow Off, a rat backed into a wall keeps the camera high behind it and the -0.88 cap puts the rat at the bottom edge (camera_rat_solid). Also move the m07_string marker 5 cm west, off the drain link's zone edge, for players.",
         "From P2-180 verifier: pantry front stands 0.27 m east of kitchen_pipe, inside its 0.3 m link zone, so a player dropping off the pantry front can start the pipe trip by accident; shrink that linkRadius.",
-        "From P4-055 verifier (hide peek): rt_ac_unit rat rump fills 40% and no threat/path; se_massage rat tiny with 30% tile wall; ba_stairs/M24 bicycle wheel large, rat small under E LEAVE; den_paper_bag dim (mean 0.084); rk_dish_rack rat tiny, cook not in frame; M02 fridge hide still shows only the eye icon; sg_vending/sg_shutter_gap/sg_umbrella rats small at ~80% x, frame the hidden rat larger."
+        "From P4-055 verifier (hide peek): rt_ac_unit rat rump fills 40% and no threat/path; se_massage rat tiny with 30% tile wall; ba_stairs/M24 bicycle wheel large, rat small under E LEAVE; den_paper_bag dim (mean 0.084); rk_dish_rack rat tiny, cook not in frame; M02 fridge hide still shows only the eye icon; sg_vending/sg_shutter_gap/sg_umbrella rats small at ~80% x, frame the hidden rat larger.",
+        "From P4-055 attempt 3 verifier: se_massage rat tiny behind LEAVE and threat head cut; den_bench rat small under LEAVE; rk_dish_rack and rk_fridge hidden rat a dark smudge under LEAVE; rt_ac_unit rat's back fills the centre at arm 0.36; m18_beat3_vent dim; den camtight objective card text is test staging only."
       ],
       "created": "2026-10-14T06:39:13.708Z"
     },
@@ -11233,12 +11234,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Also an acceptance criterion: side-by-side sheets (art beside a matching 3D shot: front 3/4, side, face close-up) for Shiro, the kitten and the market cat; the verifier Reads them and judges eyes, head shape, ears and body proportions a clear match to the art."
       ],
-      "created": "2026-10-27T10:37:33.336Z"
+      "created": "2026-10-27T10:37:33.336Z",
+      "started": "2026-10-27T18:49:29.424Z"
     },
     {
       "id": "P4-055",
@@ -11252,13 +11254,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "blocked",
       "attempts": 3,
       "notes": [
         "attempt 1 failed: Verifier on d2f65a31: M18 regressed (passes on fb73fb29): m18_beat3_vent_end 'HUD covers the rat', the peek crops the rat at the left edge under E LEAVE and the HIDING badge. General weakness: the peek parks the rat at the left or right edge under the hint in most hides (sg_umbrella_mori, sg_vending, sg_shutter_gap, rk_fridge, den_bench, den_cans). Wall-face or cramped: rk_clog, rk_trash_bin, rt_ac_unit, sg_umbrella (shutter 40-60%). Fix: in hidePeek.ts scoring require the rat's projected box inside a safe rect (not the outer 12% left/right, clear of the bottom-left HUD stack, the top-left objective card and the E LEAVE hint), prefer the rat centred with the threat or exit in frame; rotate yaw or raise elevation when wall coverage is over 40%; add M18 vent and other mission hides (M02, M24) as camera_tight stations with the HUD-cover check; re-run verify --mission for M18, M02, M09, M10, M17, M20, M22, M24. Passed: probe (inside 0, occluded 0), jumps under 0.05 m, camera_tight 5/5, M09 Mori visible (player view: much better than before), M05, M22, M23 ok, tests and quick OK. Polish: den_paper_bag dim; se_basket rat a dithered smudge; Mori small at the edge.",
         "Two builders overlapped after a session reset (duplicate spawn). Newer one stopped; its slide/bias work and runner hide-end wait are in the tree. Older builder owns the final quick and mission runs.",
         "attempt 2 failed: Verifier on 3e62fdb9: narrow FAIL. Only rk_trash_bin still shows a wall face (half the frame is tiled wall, rat a tiny blob under E LEAVE on a white box, cook not readable). rk_counter_run borderline (left 40% dark cabinet face, rat cut at bottom-left). Fix: add candidates that pull the camera back or up out of the corridor; heavily penalise any spot where a near surface covers over ~35% of the frame; apply to rk_counter_run too; re-run --only camera_tight and re-read both shots, then --mission M02,M09,M18,M24. Everything else passed: 24 stations ok, probe inside 0, hidden 0, worst jump 0.052 m, M09 Mori visible, M18 vent fixed, missions M02 M09 M10 M17 M18 M20 M22 M24 8/8, typecheck, tests, quick FRESH ok.",
-        "Verifier of P4-070 found M26 (sento drain) fails at bot step 96: attendant catches the rat at m26_drain (~9.45,10.8). Fails on 3e62fdb9 and 2d2914e8 (3/3), passes on 6b8278b1, so it came in with P4-055. Must be fixed in this task."
+        "Verifier of P4-070 found M26 (sento drain) fails at bot step 96: attendant catches the rat at m26_drain (~9.45,10.8). Fails on 3e62fdb9 and 2d2914e8 (3/3), passes on 6b8278b1, so it came in with P4-055. Must be fixed in this task.",
+        "attempt 3 failed: Attempt 3 verifier (opus) on 0f4c76f2: probes, 19/19 missions (M26 2x), tests and quick all green, but M09 as played does not show Mori searching: for the first ~5 s of the hide he is missing or under the objective card at the left edge, and the peek wanders and pitches at the floor at 2.5-4.5 s; he is framed only at ~7 s. M02 same (only the cook's shoe). rk_trash_bin rat unreadable behind the towel under LEAVE; rk_counter_run ~85% wall. Staged sg_gap_mori passes but the mission does not: threatSeen counts rays and ignores the HUD."
       ],
       "created": "2026-10-27T10:45:47.715Z",
       "started": "2026-10-27T17:41:02.575Z"
@@ -11608,6 +11611,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T18:35:15.558Z"
+    },
+    {
+      "id": "P4-075",
+      "phase": "P4",
+      "title": "Hide peek frames the threat clear of the HUD from the first second, in M09 and M02 as played",
+      "desc": "Follow-up to P4-055 (blocked after 3 attempts; its camera work is in main). Anmol's original complaint: hiding in M09 he sees nothing of what is happening. As played, for the first ~5 s of the M09 hide Mori is missing or under the top-left objective card at the frame edge, and the peek wanders and pitches down at the floor (2.5-4.5 s); same in M02 (only the cook's shoe). The staged camera_tight station sg_gap_mori passes because threatSeen counts rays and ignores the HUD. Fix: score the threat's projected screen box in the peek solve against a safe rect that excludes the HUD (objective card top left, item chip top right, dialogue bar, E LEAVE hint), as is already done for the rat; make the first solve pick the threat view at once and hold it steady (no multi-second wander, no floor pitch); fail camera_tight when the threat or rat box sits under the HUD; add an as-played assertion in the M09 and M02 hideUntil stills. Do not touch the two kitchen stations (separate task).",
+      "accept": [
+        "In verify --mission M09 and M02, a still at 0.5 s, 1.5 s and 3 s after hiding shows the threat (Mori, the cook) whole inside the HUD-free safe rect and the rat readable (verifier Reads them); camera_tight fails if the threat or rat box is under the HUD and passes on all stations; probe still inside 0, hidden 0, jump under 0.5 m; all 19 playable missions pass; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T19:26:14.380Z"
+    },
+    {
+      "id": "P4-076",
+      "phase": "P4",
+      "title": "Kitchen hide views: rk_trash_bin rat readable, rk_counter_run not a wall",
+      "desc": "Follow-up to P4-055. camtight_rk_trash_bin: the rat is a dithered blob behind the dish rack towel corner under the LEAVE label (arm 1.75, elevation 0.8); pick a spot where the rat is not behind the towel or let the rat's visible share outweigh the arm and wall cost. camtight_rk_counter_run: about 85% wall (close dark cabinet face on the left, plaster top right); the idle face-swing turns the camera into a corner; do not swing into a corner when the open side is behind the rat. Also check a possible era leak: camtight_ba_crates keeps the sepia flashback look from the ba_stairs_m24 station although it loads with no era.",
+      "accept": [
+        "camtight_rk_trash_bin shows the rat readable and the cook, camtight_rk_counter_run shows the rat and the vent path with under 40% near wall (verifier Reads both); camtight_ba_crates is not sepia; camera_tight and camera_* pass; M02 and M07 pass; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T19:26:14.448Z"
     }
   ]
 }
