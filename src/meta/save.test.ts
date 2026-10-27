@@ -245,3 +245,76 @@ describe('SaveStore', () => {
     expect(s.get().cheese).toBe(9);
   });
 });
+
+describe('P4-070: a save that survives reloads, other tabs and older builds', () => {
+  it('keeps resume (a checkpoint of the unfinished mission) and drops a bad one, without a version bump', () => {
+    expect(normalizeSave({ resume: { mission: 'M28', checkpoint: 2 } }).resume).toEqual({ mission: 'M28', checkpoint: 2 });
+    expect(normalizeSave({ resume: { mission: 'M28', checkpoint: 0 } }).resume).toBeNull();
+    expect(normalizeSave({ resume: 'M28' }).resume).toBeNull();
+    expect(defaultSave().resume).toBeNull();
+    // A v8 save written before the field existed migrates with no resume.
+    expect(migrate({ ...defaultSave(), resume: undefined }).save.resume).toBeNull();
+  });
+
+  it('flush on page hide retries a failed write and never writes over a save someone else stored', () => {
+    const mem = new MemStorage();
+    let full = false;
+    const flaky = { getItem: (k: string) => mem.getItem(k), removeItem: (k: string) => mem.removeItem(k), setItem: (k: string, v: string) => (full ? (() => { throw new Error('QuotaExceededError'); })() : mem.setItem(k, v)) };
+    const s = new SaveStore(flaky);
+    s.load();
+    s.update((d) => void (d.cheese = 5));
+    full = true;
+    s.update((d) => void (d.cheese = 6));
+    expect(JSON.parse(mem.getItem(SAVE_KEY) ?? '{}').cheese).toBe(5);
+    full = false;
+    s.flush();
+    expect(JSON.parse(mem.getItem(SAVE_KEY) ?? '{}').cheese).toBe(6);
+    // A save written straight to storage (a debug page, another tab before its storage event) is taken, not overwritten.
+    mem.setItem(SAVE_KEY, JSON.stringify({ ...defaultSave(), cheese: 40 }));
+    s.flush();
+    expect(JSON.parse(mem.getItem(SAVE_KEY) ?? '{}').cheese).toBe(40);
+    expect(s.get().cheese).toBe(40);
+  });
+
+  it('adopts what another tab wrote, so its own older copy never overwrites it', () => {
+    const mem = new MemStorage();
+    const a = new SaveStore(mem);
+    const b = new SaveStore(mem);
+    a.load();
+    b.load();
+    a.update((d) => void (d.missions['M10'] = { ...emptyRecord(), completed: true, plays: 1 }));
+    let heard = 0;
+    b.subscribe(() => heard++);
+    b.adoptExternal(mem.getItem(SAVE_KEY));
+    expect(heard).toBe(1);
+    b.update((d) => void (d.cheese += 1));
+    const stored = JSON.parse(mem.getItem(SAVE_KEY) ?? '{}');
+    expect(stored.missions.M10.completed).toBe(true);
+    expect(stored.cheese).toBe(1);
+  });
+
+  it('never writes over a save from a newer build (an old tab, a stale page)', () => {
+    const mem = new MemStorage();
+    const newer = JSON.stringify({ ...defaultSave(), version: SAVE_VERSION + 1, cheese: 50 });
+    mem.setItem(SAVE_KEY, newer);
+    const s = new SaveStore(mem);
+    s.load();
+    expect(s.discarded).toBe(true);
+    expect(s.readOnly).toBe(true);
+    s.update((d) => void (d.cheese = 1));
+    s.reset();
+    expect(mem.getItem(SAVE_KEY)).toBe(newer);
+    // A newer save written by another tab while this one runs: this page stops writing too.
+    const mem2 = new MemStorage();
+    const t = new SaveStore(mem2);
+    t.load();
+    mem2.setItem(SAVE_KEY, newer);
+    t.adoptExternal(newer);
+    t.update((d) => void (d.cheese = 2));
+    expect(mem2.getItem(SAVE_KEY)).toBe(newer);
+  });
+});
+
+function emptyRecord() {
+  return { completed: false, plays: 0, bestTimeSec: null, bestDetections: null, bestGrade: null, cheeseFound: [], optionalDone: [] };
+}

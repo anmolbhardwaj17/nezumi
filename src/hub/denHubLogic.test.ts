@@ -67,6 +67,14 @@ describe('den hub rules', () => {
     expect(continueTarget(saveWith(['M01', 'M02'], 'M03'), built)).toEqual({ kind: 'den' });
   });
 
+  it('P4-070: Continue picks up at the saved checkpoint of the unfinished mission only', () => {
+    expect(continueTarget({ ...saveWith([], 'M02'), resume: { mission: 'M02', checkpoint: 2 } }, built)).toEqual({ kind: 'mission', id: 'M02', checkpoint: 2 });
+    // A checkpoint of another mission is stale.
+    expect(continueTarget({ ...saveWith(['M01'], 'M02'), resume: { mission: 'M01', checkpoint: 1 } }, built)).toEqual({ kind: 'mission', id: 'M02' });
+    // A finished mission goes to the den whatever the checkpoint says.
+    expect(continueTarget({ ...saveWith(['M02'], 'M02'), resume: { mission: 'M02', checkpoint: 1 } }, built)).toEqual({ kind: 'den' });
+  });
+
   it('mission select lists only finished core story missions, in story order', () => {
     const s = saveWith(['M02', 'M01', 'M03']);
     s.missions['TEST'] = { ...emptyMissionRecord(), completed: true };

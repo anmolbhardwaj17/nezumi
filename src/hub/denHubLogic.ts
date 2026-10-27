@@ -212,11 +212,15 @@ export function misoShopLines(save: Pick<SaveData, 'missions'>): string[] {
 
 /**
  * What the title's Continue opens: the mission the player left unfinished (it was started and not completed, and it is
- * built), else the den hub. A save between missions always goes to the den.
+ * built), else the den hub. A save between missions always goes to the den. P4-070: when the save holds a checkpoint of
+ * that mission (`resume`), the mission picks up there (`checkpoint`, 1 based).
  */
-export function continueTarget(save: Pick<SaveData, 'missions' | 'lastMission'>, isBuilt: (id: string) => boolean): { kind: 'mission'; id: string } | { kind: 'den' } {
+export function continueTarget(save: Pick<SaveData, 'missions' | 'lastMission'> & { resume?: SaveData['resume'] }, isBuilt: (id: string) => boolean): { kind: 'mission'; id: string; checkpoint?: number } | { kind: 'den' } {
   const last = save.lastMission;
-  if (last && isBuilt(last) && save.missions[last]?.completed !== true) return { kind: 'mission', id: last };
+  if (last && isBuilt(last) && save.missions[last]?.completed !== true) {
+    const r = save.resume;
+    return r && r.mission === last ? { kind: 'mission', id: last, checkpoint: r.checkpoint } : { kind: 'mission', id: last };
+  }
   return { kind: 'den' };
 }
 

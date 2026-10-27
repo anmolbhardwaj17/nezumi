@@ -192,6 +192,16 @@ export interface MissionDeps {
 /** P2-035: a cutscene objective waits at most this long (s) for a story line on screen to end. */
 const CUT_WAIT_LINE = 8;
 
+/**
+ * P4-070: the run is won before its end: it still runs, and every required objective is done but for cutscene nodes (the
+ * finale: M10's CH1_end, M20's CH2_end, M28's flood scene). Pure (the graph's view only).
+ */
+export function wonBeforeFinale(graph: Pick<ObjectiveGraph, 'status' | 'nodes' | 'nodeStatus'>): boolean {
+  if (graph.status !== 'running') return false;
+  const left = graph.nodes.filter((n) => !n.optional && graph.nodeStatus(n.id) !== 'done');
+  return left.length > 0 && left.every((n) => n.type === 'cutscene');
+}
+
 export type MissionStatus = 'idle' | 'starting' | 'running' | 'retrying' | 'complete' | 'failed';
 
 export interface MissionFacts {
@@ -267,6 +277,11 @@ interface Run {
   paceOpening: boolean;
   /** P4-028: removes the white cat the script put in the current region (`MissionScriptHost.shiro`), or null. */
   shiroOff?: (() => void) | null;
+  /**
+   * P4-070: the results of a won run, already written to the save: set the moment only the finale cutscene is left (or at
+   * the end), so a reload or a hang during the finale, the results or the next load never loses the mission.
+   */
+  committed?: MissionResults;
 }
 
 /**
@@ -384,6 +399,8 @@ export class MissionRuntime {
     }
     this.deps.save.update((s) => {
       s.lastMission = id;
+      // P4-070: a start at a checkpoint is that checkpoint reached (Continue picks up there); a fresh start has none yet.
+      s.resume = cp && opts.checkpoint !== undefined ? { mission: id, checkpoint: opts.checkpoint } : null;
     });
     this.status = 'running';
     this.bindRegion(run);
@@ -829,7 +846,8 @@ export class MissionRuntime {
           this.emit('cutscene_start', { id: n.cutscene });
           const token = run.token;
           run.cutscene = true;
-          void playing.then((r) => {
+          // P4-070: a cutscene that fails (a region it stages could not load) counts as skipped: never a dead end.
+          void playing.catch(() => ({ skipped: true })).then((r) => {
             run.cutscene = false;
             if (this.run !== run || run.token !== token || run.token < 0) return;
             this.emit('cutscene_end', { id: n.cutscene, skipped: r.skipped });
@@ -911,6 +929,8 @@ export class MissionRuntime {
       case 'objective_complete':
         this.emit('objective_complete', { id: e.id });
         this.checkAutoCheckpoints(run);
+        // P4-070: only the finale cutscene is left: the mission is won, so it is saved now, before the finale's transitions.
+        if (this.status === 'running' && wonBeforeFinale(run.graph)) this.commitWin(run, 'finale');
         break;
       case 'complete':
         this.finish(run, 'complete');
@@ -1036,17 +1056,51 @@ export class MissionRuntime {
 
   private saveCheckpoint(run: Run, def: CheckpointDef): void {
     const state: CheckpointState = { graph: run.graph.snapshot(), elapsed: run.elapsed, detections: run.detections, cheese: [...run.cheeseFound] };
-    if (run.tracker.save(def, state)) this.emit('checkpoint', { id: def.id, region: def.region, source: 'mission' });
+    if (!run.tracker.save(def, state)) return;
+    // P4-070: the checkpoint goes into the save at once (Continue after a reload or a crash starts the mission there).
+    const n = run.def.checkpoints.findIndex((c) => c.id === def.id) + 1;
+    if (n > 0) this.deps.save.update((s) => void (s.resume = { mission: run.def.id, checkpoint: n }));
+    this.emit('checkpoint', { id: def.id, region: def.region, source: 'mission' });
   }
 
-  private finish(run: Run, outcome: 'complete' | 'failed'): void {
-    run.pace.objectiveEnd(run.elapsed);
-    this.flushPace(run);
-    this.status = outcome;
-    this.stopScript(run);
-    this.deps.dialogue.stop();
-    this.clearBound(run);
+  /**
+   * P4-070: builds the won run's results and writes them to the save once (the first completion's rewards, bests, cheese,
+   * the used buff, `resume` cleared). Called when only the finale cutscene is left (`why: 'finale'`) or at the end.
+   */
+  private commitWin(run: Run, why: 'finale' | 'end'): MissionResults {
+    if (run.committed) return run.committed;
+    const results = this.buildRunResults(run, 'complete');
+    // The finale left is part of the win: the objectives read all done.
+    results.objectives = { done: results.objectives.total, total: results.objectives.total };
     const design = this.deps.design?.(run.def.id);
+    const before = this.deps.save.get().missions[run.def.id];
+    const reward = design?.reward ?? run.def.reward;
+    const applied = applyRun(this.deps.save.get(), {
+      missionId: run.def.id,
+      timeSec: results.timeSec,
+      detections: run.detections + run.caught,
+      grade: results.grade,
+      cheeseFound: [...run.cheeseFound],
+      optionalDone: results.optional?.done ? [results.optional.id] : [],
+      reward,
+      pickupValue: CHEESE_PICKUP_VALUE,
+      buffUsed: run.buffAtStart,
+      ingredients: (run.def.ingredients ?? []).filter((i) => i.on === 'complete').map((i) => i.id),
+    });
+    this.deps.save.update((s) => {
+      Object.assign(s, applied.save);
+      s.resume = null;
+    });
+    results.cheeseGained = applied.gained;
+    results.unlocked = applied.rewards.unlocked.map(unlockName);
+    results.rankUp = applied.rewards.rankUp ? rankName(applied.rewards.rankUp) : null;
+    results.newBest = before?.bestTimeSec == null || results.timeSec < before.bestTimeSec;
+    run.committed = results;
+    this.emit('saved', { id: run.def.id, why, cheese: this.deps.save.get().cheese });
+    return results;
+  }
+
+  private buildRunResults(run: Run, outcome: 'complete' | 'failed'): MissionResults {
     const counts = run.graph.counts();
     const results = buildResults({
       missionId: run.def.id,
@@ -1062,27 +1116,18 @@ export class MissionRuntime {
       objectives: counts,
       ...(run.failReason !== undefined ? { failReason: run.failReason } : {}),
     });
-    if (outcome === 'complete') {
-      const before = this.deps.save.get().missions[run.def.id];
-      const reward = design?.reward ?? run.def.reward;
-      const applied = applyRun(this.deps.save.get(), {
-        missionId: run.def.id,
-        timeSec: run.elapsed,
-        detections: run.detections + run.caught,
-        grade: results.grade,
-        cheeseFound: [...run.cheeseFound],
-        optionalDone: results.optional?.done ? [results.optional.id] : [],
-        reward,
-        pickupValue: CHEESE_PICKUP_VALUE,
-        buffUsed: run.buffAtStart,
-        ingredients: (run.def.ingredients ?? []).filter((i) => i.on === 'complete').map((i) => i.id),
-      });
-      this.deps.save.update((s) => Object.assign(s, applied.save));
-      results.cheeseGained = applied.gained;
-      results.unlocked = applied.rewards.unlocked.map(unlockName);
-      results.rankUp = applied.rewards.rankUp ? rankName(applied.rewards.rankUp) : null;
-      results.newBest = before?.bestTimeSec == null || run.elapsed < before.bestTimeSec;
-    }
+    return results;
+  }
+
+  private finish(run: Run, outcome: 'complete' | 'failed'): void {
+    run.pace.objectiveEnd(run.elapsed);
+    this.flushPace(run);
+    this.status = outcome;
+    this.stopScript(run);
+    this.deps.dialogue.stop();
+    this.clearBound(run);
+    // P4-070: a won run is in the save before its results show (often already since its finale started).
+    const results = outcome === 'complete' ? this.commitWin(run, 'end') : this.buildRunResults(run, 'failed');
     this.results = results;
     this.emit(outcome === 'complete' ? 'complete' : 'failed', { id: run.def.id, grade: results.grade });
     this.deps.host.bus.emit('mission:results', results);

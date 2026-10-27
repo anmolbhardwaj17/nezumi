@@ -5,6 +5,7 @@ import { FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, QUIET_SHOW_AFTER_MS, SH
 import type { TipPicker } from './tips';
 import { painted, wait } from './inkScreen';
 import type { FreezeApi } from '../freezeFrame';
+import { LoadWatchdog, type LoadTrouble } from './watchdog';
 
 /** One region change the director covered (debug.ui('state').loadingLast and loadingLog; the verify report reads them). */
 export interface LoadRecord {
@@ -33,6 +34,8 @@ export interface LoadRecord {
   holdMs: number;
   addedMs: number;
   tipId: string | null;
+  /** P4-070: wall ms spent in each stage of the load (`start`, then the loader's `region`, `build`, `world`), repaints included. */
+  stages: Record<string, number>;
   /** performance.now() when the load finished and when the screen started to leave. */
   readyAt: number;
   leftAt: number | null;
@@ -58,6 +61,13 @@ export interface DirectorDeps {
   reducedMotion: () => boolean;
   /** Title and chapter of what is loading for a walk between regions (the running mission, else the region name). */
   travelInfo: (region: string) => { title: string; chapter: Chapter | null };
+  /**
+   * P4-070: a load stage ran over 20 s or a load threw (`watchdog.ts`). Called once per trouble; the game shows the stuck
+   * panel with Retry (or reloads a stale page at once). Without it a trouble is only recorded.
+   */
+  onTrouble?: (t: LoadTrouble) => void;
+  /** P4-070: the watchdog's clock stands still while this is true (a chapter card over the screen). */
+  watchPaused?: () => boolean;
 }
 
 /**
@@ -67,6 +77,9 @@ export interface DirectorDeps {
  * the load already took over 1 s. A quick load shows nothing (missions) or the plain fade (walks between regions); if it
  * still runs past 250 ms the screen comes up at its next progress step. See policy.ts for the numbers.
  */
+/** P4-070: a load with no progress step for this long puts the screen up (a stalled import never reaches the next step). */
+export const STUCK_CUT_IN_MS = 2000;
+
 export class LoadingDirector {
   readonly estimator: LoadEstimator;
   last: LoadRecord | null = null;
@@ -76,9 +89,72 @@ export class LoadingDirector {
   private busy = false;
   /** Debug (verify shots): keeps a finished load's screen up until released; never counted as added time. */
   private debugHold: { release: () => void; wait: Promise<void> } | null = null;
+  /** P4-070: watches every cover and load for a stage that never ends. */
+  readonly watchdog = new LoadWatchdog();
+  private watchTimer: ReturnType<typeof setInterval> | null = null;
+  /** P4-070: troubles reported so far (debug `ui('loadTrouble')`), newest last, at most 10. */
+  readonly troubles: LoadTrouble[] = [];
+  /** P4-070: errors already reported here, so the story flow that sees the same error again does not report it twice. */
+  private readonly reported = new WeakSet<object>();
+  /** P4-070 (debug): the next load stops at this stage until released (`ui('loadStall')`), or throws there (`fail`). */
+  private debugStall: { stage: string; fail: string | null; release: () => void; wait: Promise<void>; hit: boolean } | null = null;
+  /** P4-070: puts the running load's screen up now (a stage with no progress for `STUCK_CUT_IN_MS` shows the screen). */
+  private cutIn: (() => void) | null = null;
 
   constructor(private readonly deps: DirectorDeps) {
     this.estimator = deps.estimator ?? new LoadEstimator();
+  }
+
+  private watch(req: { region: string; title: string }, stage: string): void {
+    this.watchdog.begin(req, stage, performance.now());
+    if (this.watchTimer === null) this.watchTimer = setInterval(() => this.tickWatch(), 500);
+  }
+
+  private unwatch(): void {
+    this.watchdog.end();
+    if (this.watchTimer !== null) clearInterval(this.watchTimer);
+    this.watchTimer = null;
+  }
+
+  private tickWatch(): void {
+    const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    const t = this.watchdog.tick(performance.now(), { hidden, paused: this.debugHold !== null || this.deps.watchPaused?.() === true });
+    // A load stuck in one stage (no progress step to cut the screen in) gets the screen after 2 s, not a frozen picture.
+    if (this.cutIn && this.watchdog.stageMs >= STUCK_CUT_IN_MS) this.cutIn();
+    if (t) this.report(t);
+  }
+
+  private report(t: LoadTrouble): void {
+    this.troubles.push(t);
+    if (this.troubles.length > 10) this.troubles.shift();
+    this.deps.onTrouble?.(t);
+  }
+
+  /**
+   * P4-070: reports an error a story flow caught (a load that threw, or a step outside a load), unless this director already
+   * reported that error object. Returns the trouble reported (or null when it was reported before).
+   */
+  reportError(e: unknown, fallback: { region: string; title: string }): LoadTrouble | null {
+    if (typeof e === 'object' && e !== null) {
+      if (this.reported.has(e)) return null;
+      this.reported.add(e);
+    }
+    const t = this.watchdog.error(e, fallback);
+    this.unwatch();
+    this.report(t);
+    return t;
+  }
+
+  /** P4-070 (debug): the next load stops at `stage` until called again (`fail` set: it throws that message there at once). */
+  setDebugStall(stage: string | null, fail: string | null = null): void {
+    this.debugStall?.release();
+    if (stage === null) {
+      this.debugStall = null;
+      return;
+    }
+    let release = (): void => undefined;
+    const wait = new Promise<void>((r) => (release = r));
+    this.debugStall = { stage, fail, release, wait, hit: false };
   }
 
   get visible(): boolean {
@@ -117,6 +193,7 @@ export class LoadingDirector {
   async cover(req: Omit<LoadRequest, 'kind'>, o: { instant?: boolean; force?: boolean } = {}): Promise<void> {
     if (!o.force && !this.wouldShow(req.region)) return;
     if (this.deps.view.visible) return;
+    this.watch(req, 'cover');
     const t0 = performance.now();
     const fade = o.instant || this.deps.reducedMotion() ? 0 : FADE_IN_MS;
     this.deps.view.show({ title: req.title, chapter: req.chapter, tip: this.deps.tips.pick(req.chapter?.n ?? null) }, fade);
@@ -141,6 +218,7 @@ export class LoadingDirector {
     let held = false;
     const info = (): { title: string; chapter: Chapter | null; tip: ReturnType<TipPicker['pick']> } => ({ title: req.title, chapter: req.chapter, tip: this.deps.tips.pick(req.chapter?.n ?? null) });
     this.busy = true;
+    this.watch(req, 'start');
     if (!shown && upfront) {
       const t0 = performance.now();
       const fade = reduced ? 0 : FADE_IN_MS;
@@ -159,7 +237,32 @@ export class LoadingDirector {
     }
     let yieldMs = 0;
     const loadStart = performance.now();
+    const stages: Record<string, number> = {};
+    let curStage = 'start';
+    let stageAt = loadStart;
+    const markStage = (next: string): void => {
+      const now = performance.now();
+      stages[curStage] = Math.round((stages[curStage] ?? 0) + now - stageAt);
+      curStage = next;
+      stageAt = now;
+    };
+    this.cutIn = () => {
+      this.cutIn = null;
+      if (shown) return;
+      view.show(info(), 0);
+      shown = true;
+      late = true;
+    };
     const progress: LoadProgress = async (f, stage) => {
+      markStage(stage);
+      this.watchdog.stage(stage, performance.now());
+      const stall = this.debugStall;
+      if (stall && !stall.hit && stall.stage === stage) {
+        // Debug (P4-070): this load stops here, as a hung import or build would.
+        stall.hit = true;
+        if (stall.fail !== null) throw new TypeError(stall.fail);
+        await stall.wait;
+      }
       if (!shown && performance.now() - loadStart - yieldMs >= cutInMs) {
         // Predicted quick but still running: the screen comes up now (a cut; the load is already late).
         view.show(info(), 0);
@@ -177,10 +280,17 @@ export class LoadingDirector {
       result = await work(progress);
     } catch (e) {
       if (held) void this.deps.freeze?.release(0);
+      if (plainFade) void this.deps.fade.to(0, 0);
+      // P4-070: never a dead screen: the game hears what failed and where (the stuck panel, or a reload of a stale page).
+      this.busy = false;
+      this.reportError(e, req);
       throw e;
     } finally {
       this.busy = false;
+      this.cutIn = null;
     }
+    this.unwatch();
+    markStage('ready');
     const readyAt = performance.now();
     const loadMs = readyAt - loadStart - yieldMs;
     this.estimator.record(req.region, loadMs);
@@ -212,6 +322,7 @@ export class LoadingDirector {
       holdMs: Math.round(hold),
       addedMs: Math.round(fadeInMs + yieldMs + hold),
       tipId: shown ? ((view.describe()['tipId'] as string | null) ?? null) : null,
+      stages,
       readyAt: Math.round(readyAt),
       leftAt: leftAt === null ? null : Math.round(leftAt),
     };
@@ -224,6 +335,7 @@ export class LoadingDirector {
   /** Takes the screen down without a load (a story flow that put it up and then did not load, e.g. an error). */
   async dismiss(): Promise<void> {
     this.pendingFadeIn = 0;
+    if (!this.busy) this.unwatch();
     if (!this.busy) await this.deps.view.hide(this.deps.reducedMotion() ? 0 : FADE_OUT_MS);
   }
 
@@ -240,6 +352,6 @@ export class LoadingDirector {
   }
 
   describe(): Record<string, unknown> {
-    return { ...this.deps.view.describe(), busy: this.busy, debugHold: this.debugHold !== null };
+    return { ...this.deps.view.describe(), busy: this.busy, debugHold: this.debugHold !== null, watch: this.watchdog.describe() };
   }
 }

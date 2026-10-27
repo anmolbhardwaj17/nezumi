@@ -63,6 +63,13 @@ export interface SaveData {
    * code on Mori's notebook page (M26), the door of the koban's evidence room takes it (M35).
    */
   codes: Record<string, string>;
+  /**
+   * P4-070: the checkpoint of the unfinished `lastMission` reached last (1 based, `MissionDef.checkpoints`), written the
+   * moment it is reached, so Continue after a reload or a crash picks up there. Null when none was reached or the mission
+   * was finished. An optional field normalized to null: no version bump, so an older build reading this save keeps it
+   * (a bump would make an older open tab discard the save, P4-070).
+   */
+  resume: { mission: string; checkpoint: number } | null;
 }
 
 export const GRADES: readonly Grade[] = ['S', 'A', 'B', 'C'];
@@ -88,6 +95,7 @@ export const defaultSave = (): SaveData => ({
   eventsSeen: [],
   parts: {},
   codes: {},
+  resume: null,
 });
 
 type Obj = Record<string, unknown>;
@@ -290,6 +298,10 @@ export function normalizeSave(raw: unknown): SaveData {
     }
   }
   if (isObj(raw['codes'])) for (const [id, c] of Object.entries(raw['codes'])) if (typeof c === 'string' && /^\d{4}$/.test(c)) d.codes[id] = c;
+  const res = raw['resume'];
+  if (isObj(res) && typeof res['mission'] === 'string' && typeof res['checkpoint'] === 'number' && Number.isInteger(res['checkpoint']) && res['checkpoint'] >= 1) {
+    d.resume = { mission: res['mission'], checkpoint: res['checkpoint'] };
+  }
   return d;
 }
 
@@ -325,16 +337,29 @@ export class SaveStore {
   private readonly listeners = new Set<(s: SaveData) => void>();
   /** True when stored data was thrown away on load (newer version or garbage), so the UI can say so once. */
   discarded = false;
+  /**
+   * P4-070: the stored save is from a newer build (an old tab or a stale page): this store never writes, so the newer save
+   * is never replaced by a default one. The game still runs on the in-memory copy; a reload picks up the new build.
+   */
+  readOnly = false;
+  /** P4-070: how many times the save was written to storage (debug `ui('loadTrouble').save`, tests). */
+  writes = 0;
+  /** P4-070: the text this store last read or wrote (a different stored text was written by someone else). */
+  private lastText: string | null = null;
+  /** P4-070: the last write failed (storage full or blocked): `flush` tries again. */
+  private dirty = false;
 
   constructor(private readonly storage: StorageLike | null = null) {}
 
   load(): SaveData {
     try {
       const txt = this.storage?.getItem(SAVE_KEY);
+      this.lastText = txt ?? null;
       if (txt) {
         const r = migrate(JSON.parse(txt));
         this.value = r.save;
         this.discarded = r.discarded;
+        this.readOnly = r.discarded && r.from > SAVE_VERSION;
         // Write the migrated shape back so old data is upgraded once.
         if (!r.discarded && r.from !== SAVE_VERSION) this.persist();
       }
@@ -343,6 +368,47 @@ export class SaveStore {
       this.discarded = true;
     }
     return this.get();
+  }
+
+  /**
+   * P4-070: another tab (or a stale page of an older build) wrote the save: take its value, so this page never writes its
+   * older copy over it later. `txt` is the new stored text (null: it was removed). Subscribers hear the change.
+   */
+  adoptExternal(txt: string | null): void {
+    if (this.readOnly) return;
+    try {
+      if (txt === null) {
+        this.value = defaultSave();
+      } else {
+        const r = migrate(JSON.parse(txt));
+        if (r.discarded) {
+          // A newer build saved: stop writing (its save must survive), keep playing on the copy in memory.
+          if (r.from > SAVE_VERSION) this.readOnly = true;
+          return;
+        }
+        this.value = r.save;
+      }
+      this.lastText = txt;
+    } catch {
+      return;
+    }
+    for (const fn of [...this.listeners]) fn(this.get());
+  }
+
+  /**
+   * P4-070 (page hide): every change is already written when it happens; this writes again only after a failed write. A
+   * stored save this store did not write (another tab, a debug page's own write) is taken, never written over.
+   */
+  flush(): void {
+    if (this.readOnly) return;
+    let stored: string | null;
+    try {
+      stored = this.storage?.getItem(SAVE_KEY) ?? null;
+    } catch {
+      return;
+    }
+    if (stored !== this.lastText && stored !== null) return this.adoptExternal(stored);
+    if (this.dirty) this.persist();
   }
 
   get(): SaveData {
@@ -362,7 +428,8 @@ export class SaveStore {
   reset(): SaveData {
     this.value = defaultSave();
     try {
-      this.storage?.removeItem(SAVE_KEY);
+      if (!this.readOnly) this.storage?.removeItem(SAVE_KEY);
+      if (!this.readOnly) this.lastText = null;
     } catch {
       /* ignore */
     }
@@ -376,10 +443,16 @@ export class SaveStore {
   }
 
   private persist(): void {
+    if (this.readOnly) return;
+    const txt = JSON.stringify(this.value);
     try {
-      this.storage?.setItem(SAVE_KEY, JSON.stringify(this.value));
+      this.writes++;
+      this.storage?.setItem(SAVE_KEY, txt);
+      this.lastText = txt;
+      this.dirty = false;
     } catch {
-      /* storage blocked or full: keep the in-memory value */
+      /* storage blocked or full: keep the in-memory value (flush tries again) */
+      this.dirty = true;
     }
   }
 }

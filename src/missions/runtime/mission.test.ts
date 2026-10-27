@@ -725,3 +725,80 @@ describe('MissionRuntime cutscene objectives (P2-032)', () => {
     expect(mr.facts().objective?.id).toBe('walk');
   });
 });
+
+describe('P4-070: a won mission is saved before its finale and its results', () => {
+  const def: MissionDef = {
+    ...TEST_MISSION,
+    id: 'FIN',
+    objectives: [
+      { id: 'walk', type: 'reach', text: 'Walk to the lane', anchor: 'lane_step', region: 'test_room' },
+      { id: 'fin', type: 'cutscene', text: 'The finale', cutscene: 'TEST_cut', region: 'test_room', after: ['walk'] },
+    ],
+    checkpoints: [{ id: 'cp1', region: 'test_room', anchor: 'lane_step', done: ['walk'] }],
+    reward: 7,
+  };
+  const withFinale = () => {
+    const r = rig(def);
+    let end: ((v: { skipped: boolean }) => void) | null = null;
+    let fail: ((e: Error) => void) | null = null;
+    r.host.playCutscene = () =>
+      new Promise((res, rej) => {
+        end = res;
+        fail = rej;
+      });
+    return { ...r, end: () => end?.({ skipped: false }), fail: () => fail?.(new Error('Failed to fetch dynamically imported module')) };
+  };
+
+  it('writes the completion, rewards and bests when only the finale is left, and pays once', async () => {
+    const { host, mr, save, end } = withFinale();
+    const ev: Array<{ type: string; data?: unknown }> = [];
+    host.bus.on('mission:event', (e) => ev.push(e));
+    await mr.start('FIN');
+    expect(save.get().resume).toBeNull();
+    host.tick(1);
+    mr.command('complete', { id: 'walk' });
+    await flush();
+    // The finale plays, and the save already has the mission with its reward.
+    expect(mr.facts().objective?.id).toBe('fin');
+    expect(save.get().missions['FIN']?.completed).toBe(true);
+    expect(save.get().cheese).toBe(7);
+    expect(save.get().resume).toBeNull();
+    expect(ev.filter((e) => e.type === 'saved').map((e) => e.data)).toEqual([expect.objectContaining({ id: 'FIN', why: 'finale' })]);
+    end();
+    await flush();
+    expect(mr.status).toBe('complete');
+    // The end pays nothing again; the results are the committed ones.
+    expect(save.get().cheese).toBe(7);
+    expect(save.get().missions['FIN']?.plays).toBe(1);
+    expect(mr.results?.cheeseGained).toBe(7);
+    expect(mr.results?.objectives).toEqual({ done: 2, total: 2 });
+    expect(ev.filter((e) => e.type === 'saved')).toHaveLength(1);
+  });
+
+  it('a finale cutscene that fails counts as skipped: the mission still ends', async () => {
+    const { host, mr, fail } = withFinale();
+    await mr.start('FIN');
+    host.tick(1);
+    mr.command('complete', { id: 'walk' });
+    await flush();
+    fail();
+    await flush();
+    await flush();
+    expect(mr.status).toBe('complete');
+  });
+
+  it('a checkpoint reached goes into the save at once (resume), a start at a checkpoint too', async () => {
+    const { host, mr, save } = withFinale();
+    const noFinale: MissionDef = { ...def, id: 'FIN2', objectives: [def.objectives[0]!, { id: 'more', type: 'reach', text: 'Back', anchor: 'talk_spot', region: 'test_room', after: ['walk'] }] };
+    const r2 = rig(noFinale);
+    await r2.mr.start('FIN2');
+    r2.host.tick(1);
+    r2.mr.command('complete', { id: 'walk' });
+    await flush();
+    expect(r2.save.get().resume).toEqual({ mission: 'FIN2', checkpoint: 1 });
+    expect(r2.save.get().lastMission).toBe('FIN2');
+    await mr.start('FIN', { checkpoint: 1 });
+    expect(save.get().resume).toEqual({ mission: 'FIN', checkpoint: 1 });
+    host.tick(0.1);
+  });
+});

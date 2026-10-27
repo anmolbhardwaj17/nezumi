@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { LoadTrouble } from './watchdog';
 import { LoadingDirector } from './director';
 import type { LoadingView } from './loadingScreen';
 import { LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS } from './policy';
@@ -25,6 +26,9 @@ function fakeView(): LoadingView & { shows: number[] } {
       v.shownAt = null;
     },
     tick() {},
+    showTrouble() {},
+    clearTrouble() {},
+    confirmTrouble: () => false,
     describe: () => ({ tip: null, tipId: null }),
   };
   return v;
@@ -33,6 +37,7 @@ function fakeView(): LoadingView & { shows: number[] } {
 function director(estimator: LoadEstimator) {
   const view = fakeView();
   const fades: number[] = [];
+  const troubles: LoadTrouble[] = [];
   const d = new LoadingDirector({
     view,
     fade: { to: async (o) => void fades.push(o) },
@@ -40,8 +45,9 @@ function director(estimator: LoadEstimator) {
     estimator,
     reducedMotion: () => true,
     travelInfo: (region) => ({ title: region, chapter: null }),
+    onTrouble: (t) => void troubles.push(t),
   });
-  return { d, view, fades };
+  return { d, view, fades, troubles };
 }
 
 describe('loading director decisions (P2-125)', () => {
@@ -149,5 +155,45 @@ describe('loading director decisions (P2-125)', () => {
     });
     await d.run({ kind: 'travel', region: 'test_room', title: 'Test', chapter: null }, async () => undefined);
     expect(fades).toEqual([1, 0]);
+  });
+});
+
+describe('P4-070: a load that throws never leaves a dead screen', () => {
+  it('reports the failed load once with its stage (a stale page\'s missing chunk is marked), and the error still reaches the caller', async () => {
+    const { d, troubles } = director(new LoadEstimator());
+    const err = new TypeError('Failed to fetch dynamically imported module: http://x/assets/shotengai-DOlwkuIL.js');
+    await expect(
+      d.run({ kind: 'mission', region: 'shotengai', title: 'Golden Dragon', chapter: null }, async (progress) => {
+        await progress(0.08, 'region');
+        throw err;
+      }),
+    ).rejects.toBe(err);
+    expect(troubles).toEqual([expect.objectContaining({ kind: 'error', stage: 'region', region: 'shotengai', chunk: true })]);
+    // The story flow that catches the same error does not report it again; another error is reported.
+    expect(d.reportError(err, { region: 'x', title: 'x' })).toBeNull();
+    expect(d.reportError(new Error('boom'), { region: 'den', title: 'Den' })).toMatchObject({ stage: 'start', region: 'den', chunk: false });
+    expect(troubles).toHaveLength(2);
+    expect(d.watchdog.active).toBe(false);
+  });
+
+  it('a debug stall holds the load at its stage until released; a debug fail throws there', async () => {
+    const { d, troubles } = director(new LoadEstimator());
+    d.setDebugStall('build');
+    let done = false;
+    const p = d.run({ kind: 'mission', region: 'den', title: 'Den', chapter: null }, async (progress) => {
+      await progress(0.08, 'region');
+      await progress(0.25, 'build');
+      done = true;
+    });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(done).toBe(false);
+    expect(d.watchdog.describe()).toMatchObject({ stage: 'build' });
+    d.setDebugStall(null);
+    await p;
+    expect(done).toBe(true);
+    expect(d.watchdog.active).toBe(false);
+    d.setDebugStall('region', 'Failed to fetch dynamically imported module: debug');
+    await expect(d.run({ kind: 'mission', region: 'den', title: 'Den', chapter: null }, async (progress) => void (await progress(0.08, 'region')))).rejects.toThrow(/dynamically imported/);
+    expect(troubles.at(-1)).toMatchObject({ kind: 'error', stage: 'region', chunk: true });
   });
 });

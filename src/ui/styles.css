@@ -680,11 +680,32 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .loading-bar { width: clamp(120px, 16vw, 220px); height: 3px; background: rgba(232, 224, 208, 0.16); overflow: hidden; }
 .loading-bar-fill { display: block; height: 100%; width: 0%; background: var(--neon-cyan); box-shadow: 0 0 8px rgba(46, 230, 214, 0.6); transition: width 160ms linear; }
 @media (prefers-reduced-motion: reduce) { .loading-bar-fill { transition: none; } }
+/* P4-070: the stuck panel (a stage over 20 s, or a failed load): an ink panel right of the caption with a Retry button. The
+   screen itself takes no pointer; the panel does. */
+.loading-trouble {
+  position: absolute; right: clamp(16px, 5vw, 72px); bottom: calc(clamp(18px, 6vh, 66px) + 44px); box-sizing: border-box;
+  width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  padding: 18px 20px 18px; background: var(--panel); border: 1px solid var(--lantern-red); box-shadow: 0 0 18px rgba(226, 56, 43, 0.18), inset 0 0 24px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+.loading-trouble[hidden] { display: none; }
+.loading-trouble p { margin: 0; }
+.loading-trouble-head { font-size: 22px; font-weight: 700; letter-spacing: 0.06em; color: var(--bone); }
+.loading-trouble-what { font-size: 18px; font-weight: 500; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.loading-trouble-note { font-size: 15px; line-height: 1.35; color: var(--muted); }
+.loading-trouble-retry {
+  font: inherit; font-size: 20px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer;
+  min-width: 150px; min-height: 44px; padding: 6px 22px; color: var(--neon-cyan); background: rgba(46, 230, 214, 0.1);
+  border: 1px solid var(--neon-cyan); box-shadow: 0 0 14px rgba(46, 230, 214, 0.18);
+}
+.loading-trouble-retry:focus-visible, .loading-trouble-retry:focus { outline: 2px solid var(--neon-cyan); outline-offset: 3px; }
+.loading-trouble-retry:disabled { cursor: default; opacity: 0.55; }
 /* Phones and narrow windows: the caption spans the width, the progress bar sits on top of it. */
 @media (max-width: 640px) {
   .loading-caption { left: 16px; right: 16px; width: auto; bottom: 16px; padding: 16px 16px 18px; }
   .loading-progress { right: 16px; left: 16px; bottom: auto; top: 16px; align-items: flex-start; }
   .loading-bar { width: 100%; }
+  .loading-trouble { left: 16px; right: 16px; width: auto; bottom: auto; top: 128px; }
   .chapter-caption { left: 16px; right: 16px; bottom: 72px; }
   .ink-logo, .chapter-card .ink-logo { left: 16px; width: 150px; }
   .loading-screen .ink-logo { top: 48px; }

@@ -16459,6 +16459,106 @@
     }
    ],
    "_note": "P4-034 M30 from cp_sign (phase 3): staged, the rat on the sign's top (D.respawn('neon_sign')): the lure starts (the white cat back under the board, running for the bay); the stay gnawed at once (input): the sign comes down before he is under it: sign_tilt, not trapped (sign_early, never shiro_trapped), the fail toast 'Too soon. He was not under it', back at cp_sign (d_leg_foot) on the sign objective with phase 2 kept, the sign upright again (rooftopsNeon cut false, 0 degrees), Times caught 0, no hunt until the next lure. Shots m30_early_fall and m30_early_back."
-  }
+  },
+ {
+  "name": "mission_chain",
+  "steps": [
+   {
+    "wait": 600
+   },
+   {
+    "script": "harness/verify/scripts/mission_chain.js",
+    "timeout": 900000
+   }
+  ],
+  "_note": "P4-070: M10, M20, M28 and M30 each finished 5 times (objectives forced done, the finale skipped), then continued from the results by input: Next into the next mission, or Back to den and Start on Ginko's card (M30: the den, its next job is not built). Each press is timed to playable, every load stage (LoadRecord.stages) under 20 s, no load watchdog trouble, no unhandled rejection, and the save holds the mission while its finale plays."
+ },
+ {
+  "name": "mission_chain_slow",
+  "allOnly": true,
+  "steps": [
+   {
+    "wait": 600
+   },
+   {
+    "cpuThrottle": 4
+   },
+   {
+    "eval": "(window.__chain = {cycles: 2}, true)"
+   },
+   {
+    "script": "harness/verify/scripts/mission_chain.js",
+    "timeout": 1200000
+   }
+  ],
+  "_note": "P4-070: mission_chain at a 4x CPU throttle (Chrome DevTools slowdown), 2 continues per mission: no hang, every stage under 20 s."
+ },
+ {
+  "name": "reload_after_complete",
+  "steps": [
+   {
+    "wait": 600
+   },
+   {
+    "script": "harness/verify/scripts/reload_after_complete.js",
+    "timeout": 240000
+   },
+   {
+    "reload": true
+   },
+   {
+    "wait": 800
+   },
+   {
+    "script": "harness/verify/scripts/reload_after_complete.js",
+    "timeout": 240000
+   },
+   {
+    "reload": true
+   },
+   {
+    "wait": 800
+   },
+   {
+    "script": "harness/verify/scripts/reload_after_complete.js",
+    "timeout": 240000
+   },
+   {
+    "reload": true
+   },
+   {
+    "wait": 800
+   },
+   {
+    "script": "harness/verify/scripts/reload_after_complete.js",
+    "timeout": 240000
+   }
+  ],
+  "_note": "P4-070: a won mission survives a page reload during its results (M02), during the next load (M04, Next, the M05 load held at build) and during its finale (M10's CH1_end: saved when the finale starts); after it the title's Continue opens the den hub. Rewards quoted from the save each time."
+ },
+ {
+  "name": "load_watchdog",
+  "steps": [
+   {
+    "wait": 600
+   },
+   {
+    "script": "harness/verify/scripts/load_watchdog.js",
+    "timeout": 180000
+   },
+   {
+    "wait": 4000
+   },
+   {
+    "waitFor": "window.__nezumi && window.__nezumi.ready === true",
+    "timeout": 90000
+   },
+   {
+    "script": "harness/verify/scripts/load_watchdog_after.js",
+    "timeout": 180000
+   }
+  ],
+  "_note": "P4-070: M01's results, Next, and M02's load held at its region stage (ui('loadStall')): after 20 s the stuck panel names the load and the stage with Retry focused, M01 is in the save; Enter on Retry reloads the page and it goes straight to M02 from the save. Shots load_watchdog_panel, load_watchdog_retried."
+ }
  ]
 }

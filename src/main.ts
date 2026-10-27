@@ -17,7 +17,7 @@ import { DialogueQueue } from './narrative/queue';
 import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
-import { emptyMissionRecord, save } from './meta/save';
+import { emptyMissionRecord, save, SAVE_KEY } from './meta/save';
 import { WARDROBE_SLOTS, WEARABLE, type WardrobeSlot } from './meta/shop';
 import { buffEffects, newTips } from './meta/kitchen';
 import { dishById } from './systems/cooking';
@@ -70,6 +70,8 @@ import { LoadingDirector } from './ui/loading/director';
 import { painted, prefersReducedMotion } from './ui/loading/inkScreen';
 import { createLoadingView } from './ui/loading/loadingScreen';
 import { TipPicker } from './ui/loading/tips';
+import { stageLabel, type LoadTrouble } from './ui/loading/watchdog';
+import { resumeTarget, takeAutoReload, takeResume, writeResume, type ResumeNote, type ResumeTarget } from './ui/loading/recovery';
 import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene } from './narrative/cutsceneData';
@@ -125,6 +127,9 @@ async function boot(): Promise<void> {
     reducedMotion: prefersReducedMotion,
     // A walk between regions names the region it goes to; the chapter is the running mission's.
     travelInfo: (region) => ({ title: REGION_DEFS[region]?.name ?? region, chapter: chapterOf(missions.facts().id) }),
+    // P4-070: a stage over 20 s or a failed load: the stuck panel with Retry (a stale page reloads by itself once).
+    onTrouble: (t) => onLoadTrouble(t),
+    watchPaused: () => chapterCards.visible,
   });
   const chapterCards = createChapterCards(uiRoot, { input, imageUrl: (id) => assets.getImageUrl(id) });
   const regions = new RegionRuntime(
@@ -757,13 +762,21 @@ async function boot(): Promise<void> {
   };
   /** Story flows (title, results) run one at a time: a second press during a change is ignored. */
   let storyBusy = false;
-  const storyFlow = async (fn: () => Promise<void>): Promise<void> => {
+  /** P4-070: where the running story flow goes (a Retry after a hang or a failure picks it up again). */
+  let storyTarget: { kind: 'mission'; id: string } | { kind: 'den' } | null = null;
+  const storyFlow = async (fn: () => Promise<void>, target: { kind: 'mission'; id: string } | { kind: 'den' } | null = null): Promise<void> => {
     if (storyBusy) return;
     storyBusy = true;
+    storyTarget = target;
     try {
       await fn();
+    } catch (e) {
+      // P4-070: a flow that fails never leaves a dead screen (and never an unhandled rejection): the stuck panel with Retry.
+      const id = target?.kind === 'mission' ? target.id : null;
+      loading.reportError(e, id ? { region: getMissionDef(id)?.start.region ?? '', title: missionDesign(id)?.title ?? id } : { region: 'den', title: denTitle });
     } finally {
       storyBusy = false;
+      storyTarget = null;
     }
   };
   /**
@@ -800,7 +813,7 @@ async function boot(): Promise<void> {
       cutsceneCardLeave = null;
     }
   };
-  const startStory = (id: string | null | undefined, before?: () => void, o: { intro?: boolean } = {}): Promise<void> =>
+  const startStory = (id: string | null | undefined, before?: () => void, o: { intro?: boolean; checkpoint?: number } = {}): Promise<void> =>
     storyFlow(async () => {
       if (!id || !getMissionDef(id)) {
         before?.();
@@ -816,8 +829,8 @@ async function boot(): Promise<void> {
       }
       if (!(await chapterCardFor(id))) await loading.cover(missionCover(id));
       before?.();
-      await missions.start(id);
-    });
+      await missions.start(id, o.checkpoint !== undefined ? { checkpoint: o.checkpoint } : {});
+    }, id && getMissionDef(id) ? { kind: 'mission', id } : null);
 
   /** New Game (the title, and `debug.startMission(id, {newGame: true})`): a fresh save, then the story from its start, intro included. */
   const newGame = (): Promise<void> => {
@@ -839,7 +852,59 @@ async function boot(): Promise<void> {
       missions.abandon();
       startGame();
       await hub.enter();
-    });
+    }, { kind: 'den' });
+
+  /** Continue from the save: the unfinished mission (at its saved checkpoint, P4-070) or the den hub. */
+  const continueFromSave = (): void => {
+    const t = continueTarget(save.get(), (id) => getMissionDef(id) !== undefined);
+    void (t.kind === 'mission' ? startStory(t.id, undefined, t.checkpoint !== undefined ? { checkpoint: t.checkpoint } : {}) : enterDen());
+  };
+
+  // ---- P4-070: load recovery (watchdog, Retry, a stale page's reload) and a durable save ---------------------------------
+  const session = ((): Storage | null => {
+    try {
+      return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+    } catch {
+      return null;
+    }
+  })();
+  /** The resume note this page booted with (debug `ui('loadTrouble')`). */
+  let resumedFrom: ResumeNote | null = null;
+  /** Reloads the page and picks up from the save: the story flow that was running, else the running mission, else Continue. */
+  const recoverLoad = (t: LoadTrouble, why: 'retry' | 'auto'): void => {
+    const f = missions.facts();
+    const live = f.status === 'starting' || f.status === 'running' || f.status === 'retrying';
+    const target = resumeTarget({ flow: storyTarget, mission: live ? f.id : null, resume: save.get().resume });
+    writeResume(session, { target, at: Date.now(), why, stage: t.stage, kind: t.kind });
+    save.flush();
+    location.reload();
+  };
+  function onLoadTrouble(t: LoadTrouble): void {
+    // A stall or a stale page's missing chunk is expected (a warning); any other error thrown by a load or a story flow is a
+    // bug and stays an error (verify fails on it), but the player still gets the panel instead of a dead screen.
+    const line = `[load] ${t.kind} at stage ${t.stage} (${t.title}, ${t.region})${t.error ? `: ${t.error}` : `, ${t.stageMs} ms`}`;
+    if (t.kind === 'error' && !t.chunk) console.error(line);
+    else console.warn(line);
+    // A page older than the build on the server cannot load the files it asks for: one reload fixes it (at most once a minute).
+    if (t.kind === 'error' && t.chunk && takeAutoReload(session, Date.now())) return recoverLoad(t, 'auto');
+    if (!loadingView.visible) loadingView.show({ title: t.title, chapter: chapterOf(missions.facts().id), tip: null }, 0);
+    loadingView.showTrouble({ kind: t.kind, title: t.title, stage: stageLabel(t.stage), seconds: Math.round(t.stageMs / 1000) }, () => recoverLoad(t, 'retry'));
+  }
+  input.onPress('ui_confirm', () => void loadingView.confirmTrouble());
+  // The save is written the moment it changes; a page hide writes it once more (mobile tab switch, close, bfcache).
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') save.flush();
+  });
+  window.addEventListener('pagehide', () => save.flush());
+  // Another tab (or an older page) wrote the save: take it, so this page never writes its older copy over it.
+  window.addEventListener('storage', (e) => {
+    if (e.key === SAVE_KEY) save.adoptExternal(e.newValue);
+  });
+  const resumeFrom = (t: ResumeTarget): void => {
+    if (t.kind === 'mission' && getMissionDef(t.id)) void startStory(t.id, undefined, t.checkpoint !== undefined ? { checkpoint: t.checkpoint } : {});
+    else if (t.kind === 'den') void enterDen();
+    else continueFromSave();
+  };
 
   let pauseMenu: MenuShell | null = null;
   const resultsScreen = createResultsScreen(uiRoot, {
@@ -852,7 +917,7 @@ async function boot(): Promise<void> {
         await loading.cover(missionCover(id, r && r.outcome === 'failed' ? (regions.regionId ?? undefined) : undefined));
         leaveResults();
         await (r && r.outcome === 'failed' ? missions.restart() : missions.start(id));
-      });
+      }, { kind: 'mission', id });
     },
     onQuit: () => quitToTitle(),
     nextMission: (played) => {
@@ -1080,11 +1145,8 @@ async function boot(): Promise<void> {
     keyartUrl: imageUrl('keyart_title'),
     hasSave: hasProgress,
     onNewGame: () => newGame(),
-    // P2-026: Continue resumes a mission left unfinished, else opens the den hub between missions.
-    onContinue: () => {
-      const t = continueTarget(save.get(), (id) => getMissionDef(id) !== undefined);
-      void (t.kind === 'mission' ? startStory(t.id) : enterDen());
-    },
+    // P2-026: Continue resumes a mission left unfinished (P4-070: at its saved checkpoint), else opens the den hub.
+    onContinue: () => continueFromSave(),
   });
   game.setScene('title');
 
@@ -1271,6 +1333,16 @@ async function boot(): Promise<void> {
               // false}, so a still meant to show it never misses it on a loaded page (the toast is wall clock).
               hud.debugToastHold(args['on'] === true);
               return true;
+            case 'loadStall':
+              // P4-070 (debug): the next load stops at `stage` ({stage: 'region'}) as a hung import would, or throws there
+              // ({stage, fail: 'message'}, a stale page's missing chunk: 'Failed to fetch dynamically imported module');
+              // {stage: null} releases a held stall.
+              loading.setDebugStall(typeof args['stage'] === 'string' ? args['stage'] : null, typeof args['fail'] === 'string' ? args['fail'] : null);
+              return true;
+            case 'loadTrouble':
+              // P4-070: the load watchdog (the stage it watches), the troubles reported, the stuck panel, the resume note this
+              // page booted with (after a Retry) and the save's writes.
+              return { watch: loading.watchdog.describe(), troubles: loading.troubles, panel: loadingView.describe()['trouble'] ?? null, resumedFrom, save: { writes: save.writes, readOnly: save.readOnly, resume: save.get().resume } };
             case 'loadingHold':
               // Debug: keep the next finished load's screen up for a shot ({on: true}), then {on: false}.
               loading.setDebugHold(args['on'] === true);
@@ -1453,6 +1525,9 @@ async function boot(): Promise<void> {
     if (reverbSlow > 0) audio.reverb.setDebugSlowSwap(reverbSlow);
     api.ready = true;
   }
+  // P4-070: a page reloaded by Retry (or by a stale page's own reload) goes straight back where it was going.
+  resumedFrom = takeResume(session, Date.now());
+  if (resumedFrom) resumeFrom(resumedFrom.target);
 }
 
 void boot();

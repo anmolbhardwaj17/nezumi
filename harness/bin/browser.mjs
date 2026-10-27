@@ -174,7 +174,7 @@ export async function runStep(ctx, step) {
 }
 
 // Every key that makes a step an action; anything else (timeout, args, ms, value, data, ...) is a modifier of one.
-const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'settle', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot', 'sheets']);
+const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'settle', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot', 'sheets', 'cpuThrottle']);
 
 // One action of a step (no wait handling here: runStep waits after it). Actions that need a settle of their own (viewport,
 // emulate) only take their default one when the step gives no explicit wait.
@@ -283,6 +283,18 @@ async function runAction(ctx, step) {
       if (!r.ok) return { ok: false, error: `reload: ${r.reason}` };
       return { ok: true };
     } catch (e) { return { ok: false, error: String(e.message || e).split('\n')[0] }; }
+  }
+  // `{cpuThrottle: 4}` (P4-070): Chrome's CPU throttling (DevTools "4x slowdown") for the rest of the page's life, reloads
+  // included; `{cpuThrottle: 1}` turns it off. The scenario's script reads it back as window.__cpuThrottle.
+  if (step.cpuThrottle !== undefined) {
+    try {
+      ctx.cdp ??= await page.context().newCDPSession(page);
+      const rate = Math.max(1, Number(step.cpuThrottle) || 1);
+      await ctx.cdp.send('Emulation.setCPUThrottlingRate', { rate });
+      await page.addInitScript((r) => { window.__cpuThrottle = r; }, rate);
+      await page.evaluate((r) => { window.__cpuThrottle = r; }, rate);
+      return { ok: true };
+    } catch (e) { return { ok: false, error: `cpuThrottle: ${String(e.message || e).split('\n')[0]}` }; }
   }
   // `{emulate: {reducedMotion: 'reduce'}}`: page.emulateMedia (reduced motion, color scheme) for accessibility checks.
   if (step.emulate) { await page.emulateMedia(step.emulate); if (!step.wait) await page.waitForTimeout(200); return { ok: true }; }

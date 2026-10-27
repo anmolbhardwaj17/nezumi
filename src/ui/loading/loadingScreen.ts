@@ -16,6 +16,16 @@ export interface LoadingInfo {
   tip: Tip | null;
 }
 
+/** P4-070: what the stuck panel says. */
+export interface TroubleInfo {
+  /** `stall`: a stage ran over 20 s; `error`: the load failed. */
+  kind: 'stall' | 'error';
+  title: string;
+  /** Plain words for the stage (`stageLabel`). */
+  stage: string;
+  seconds: number;
+}
+
 export interface LoadingView {
   readonly root: HTMLElement;
   readonly visible: boolean;
@@ -30,6 +40,14 @@ export interface LoadingView {
   hide(fadeMs: number): Promise<void>;
   /** Redraws the tip glyphs when the device in use changes (call once per frame). */
   tick(): void;
+  /**
+   * P4-070: the stuck panel over the screen: what is loading and where it stopped, and a Retry button (focused) that
+   * calls `onRetry`. Shown until `clearTrouble` or the screen hides.
+   */
+  showTrouble(t: TroubleInfo, onRetry: () => void): void;
+  clearTrouble(): void;
+  /** P4-070: presses Retry when the stuck panel is up (the confirm button of any device); true when it did. */
+  confirmTrouble(): boolean;
   describe(): Record<string, unknown>;
 }
 
@@ -60,8 +78,27 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
   const fill = el('i', 'loading-bar-fill');
   bar.append(fill);
   prog.append(progLabel, bar);
+  // P4-070: the stuck panel (hidden until a stage stalls or a load fails).
+  const trouble = el('div', 'loading-trouble');
+  trouble.hidden = true;
+  trouble.setAttribute('role', 'alert');
+  const troubleHead = el('p', 'loading-trouble-head');
+  const troubleWhat = el('p', 'loading-trouble-what');
+  const retry = el('button', 'loading-trouble-retry', 'Retry') as HTMLButtonElement;
+  retry.type = 'button';
+  const troubleNote = el('p', 'loading-trouble-note', 'Retry reloads the game and picks up from your save. Nothing you finished is lost.');
+  trouble.append(troubleHead, troubleWhat, retry, troubleNote);
+  let troubleInfo: TroubleInfo | null = null;
+  let onRetry: (() => void) | null = null;
+  const pressRetry = (): void => {
+    const fn = onRetry;
+    onRetry = null;
+    retry.disabled = true;
+    fn?.();
+  };
+  retry.addEventListener('click', pressRetry);
   // P2-165: the game logo top left (keyline on, it sits on any painting).
-  root.append(artSlot, createLogo({ className: 'ink-logo', keyline: true }), caption, prog);
+  root.append(artSlot, createLogo({ className: 'ink-logo', keyline: true }), caption, prog, trouble);
   parent.appendChild(root);
 
   let info: LoadingInfo | null = null;
@@ -147,6 +184,7 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
         hideTimer = setTimeout(() => {
           hideTimer = null;
           phase = 'hidden';
+          view.clearTrouble();
           root.hidden = true;
           shownAt = null;
           // The decoded 2560 px painting is a lot of memory: drop it until the next load.
@@ -158,6 +196,27 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
     },
     tick() {
       if (phase !== 'hidden' && info?.tip && deps.glyphs.promptKey !== promptKey) drawTip();
+    },
+    showTrouble(t, fn) {
+      troubleInfo = t;
+      onRetry = fn;
+      troubleHead.textContent = t.kind === 'error' ? 'Something went wrong while loading.' : 'This is taking too long.';
+      troubleWhat.textContent = `${t.title}: stuck ${t.stage}${t.kind === 'stall' ? ` for ${t.seconds} s` : ''}.`;
+      retry.disabled = false;
+      trouble.hidden = false;
+      progLabel.textContent = 'Stuck';
+      retry.focus({ preventScroll: true });
+    },
+    confirmTrouble() {
+      if (trouble.hidden || !onRetry) return false;
+      pressRetry();
+      return true;
+    },
+    clearTrouble() {
+      troubleInfo = null;
+      onRetry = null;
+      trouble.hidden = true;
+      progLabel.textContent = 'Loading';
     },
     describe() {
       const tip = info?.tip ?? null;
@@ -175,6 +234,7 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
         stage,
         image,
         art: artSlot.querySelector('.ink-placeholder') ? 'placeholder' : artSlot.firstChild ? 'keyart' : null,
+        trouble: troubleInfo && !trouble.hidden ? { ...troubleInfo, head: troubleHead.textContent, what: troubleWhat.textContent, retryFocused: document.activeElement === retry, retryEnabled: !retry.disabled } : null,
       };
     },
   };

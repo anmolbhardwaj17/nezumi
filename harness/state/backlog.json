@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T15:45:52.373Z",
+  "updated": "2026-10-27T17:04:07.579Z",
   "phases": [
     {
       "id": "P0",
@@ -6638,7 +6638,8 @@
       "notes": [
         "From P2-168 verifier: on the den-kitchen connector shelf east spot, looking up shows only the duct's bottom edge; the grate hole is not in frame (only west is asserted in camera_wall_back.js). Raise the east look-up a little and add an east assert.",
         "From P2-180: with Camera follow Off, a rat backed into a wall keeps the camera high behind it and the -0.88 cap puts the rat at the bottom edge (camera_rat_solid). Also move the m07_string marker 5 cm west, off the drain link's zone edge, for players.",
-        "From P2-180 verifier: pantry front stands 0.27 m east of kitchen_pipe, inside its 0.3 m link zone, so a player dropping off the pantry front can start the pipe trip by accident; shrink that linkRadius."
+        "From P2-180 verifier: pantry front stands 0.27 m east of kitchen_pipe, inside its 0.3 m link zone, so a player dropping off the pantry front can start the pipe trip by accident; shrink that linkRadius.",
+        "From P4-055 verifier (hide peek): rt_ac_unit rat rump fills 40% and no threat/path; se_massage rat tiny with 30% tile wall; ba_stairs/M24 bicycle wheel large, rat small under E LEAVE; den_paper_bag dim (mean 0.084); rk_dish_rack rat tiny, cook not in frame; M02 fridge hide still shows only the eye icon; sg_vending/sg_shutter_gap/sg_umbrella rats small at ~80% x, frame the hidden rat larger."
       ],
       "created": "2026-10-14T06:39:13.708Z"
     },
@@ -11251,11 +11252,12 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "todo",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier on d2f65a31: M18 regressed (passes on fb73fb29): m18_beat3_vent_end 'HUD covers the rat', the peek crops the rat at the left edge under E LEAVE and the HIDING badge. General weakness: the peek parks the rat at the left or right edge under the hint in most hides (sg_umbrella_mori, sg_vending, sg_shutter_gap, rk_fridge, den_bench, den_cans). Wall-face or cramped: rk_clog, rk_trash_bin, rt_ac_unit, sg_umbrella (shutter 40-60%). Fix: in hidePeek.ts scoring require the rat's projected box inside a safe rect (not the outer 12% left/right, clear of the bottom-left HUD stack, the top-left objective card and the E LEAVE hint), prefer the rat centred with the threat or exit in frame; rotate yaw or raise elevation when wall coverage is over 40%; add M18 vent and other mission hides (M02, M24) as camera_tight stations with the HUD-cover check; re-run verify --mission for M18, M02, M09, M10, M17, M20, M22, M24. Passed: probe (inside 0, occluded 0), jumps under 0.05 m, camera_tight 5/5, M09 Mori visible (player view: much better than before), M05, M22, M23 ok, tests and quick OK. Polish: den_paper_bag dim; se_basket rat a dithered smudge; Mori small at the edge.",
-        "Two builders overlapped after a session reset (duplicate spawn). Newer one stopped; its slide/bias work and runner hide-end wait are in the tree. Older builder owns the final quick and mission runs."
+        "Two builders overlapped after a session reset (duplicate spawn). Newer one stopped; its slide/bias work and runner hide-end wait are in the tree. Older builder owns the final quick and mission runs.",
+        "attempt 2 failed: Verifier on 3e62fdb9: narrow FAIL. Only rk_trash_bin still shows a wall face (half the frame is tiled wall, rat a tiny blob under E LEAVE on a white box, cook not readable). rk_counter_run borderline (left 40% dark cabinet face, rat cut at bottom-left). Fix: add candidates that pull the camera back or up out of the corridor; heavily penalise any spot where a near surface covers over ~35% of the frame; apply to rk_counter_run too; re-run --only camera_tight and re-read both shots, then --mission M02,M09,M18,M24. Everything else passed: 24 stations ok, probe inside 0, hidden 0, worst jump 0.052 m, M09 Mori visible, M18 vent fixed, missions M02 M09 M10 M17 M18 M20 M22 M24 8/8, typecheck, tests, quick FRESH ok."
       ],
       "created": "2026-10-27T10:45:47.715Z",
       "started": "2026-10-27T14:36:29.870Z"
@@ -11529,10 +11531,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T11:56:19.341Z"
+      "created": "2026-10-27T11:56:19.341Z",
+      "started": "2026-10-27T16:45:19.212Z"
     },
     {
       "id": "P4-071",
