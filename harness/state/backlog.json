@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T11:44:03.036Z",
+  "updated": "2026-10-27T11:54:48.849Z",
   "phases": [
     {
       "id": "P0",
@@ -11469,6 +11469,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T11:01:06.441Z"
+    },
+    {
+      "id": "P4-068",
+      "phase": "P4",
+      "title": "Verifier reuses the builder's quick run: fix freshreport STALE after the verifying commit",
+      "desc": "In the last 5 verifications freshreport printed STALE every time (no quick run recorded for the snapshot tree), so each verifier re-ran verify --quick (20 to 40 min wasted per task). Find why the tree hash of the snapshot differs from the builder's quick run (likely harness/state or docs files changed after the quick run, or the hash includes files the orchestrator touches) and make the hash cover only files that affect the game and the verify scripts. Keep it safe: any src, public or verify script change must still make it STALE.",
+      "accept": [
+        "Unit test: a commit that only changes harness/state, docs or harness/reports keeps FRESH; a change under src/, public/ or harness/verify/ makes it STALE; replaying the P4-034 case (builder quick run then the verifying commit) prints FRESH; npm run typecheck && npm test"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T11:54:48.805Z"
+    },
+    {
+      "id": "P4-069",
+      "phase": "P4",
+      "title": "CONSOLIDATE knowledge.md (100 KB, target 40 KB)",
+      "desc": "Every builder reads knowledge.md first; it is 100 KB, 2.5 times its target, which costs time and context on every task. Run the planner in CONSOLIDATE mode: merge duplicates, move area-specific lines to the matching docs/READ_MAP.md areas or ARCHITECTURE sections, drop lines whose fix is now enforced by tests, keep one line per gotcha.",
+      "accept": [
+        "knowledge.md under 45 KB; nothing still true is lost (moved lines are findable by grep in docs); npm test still passes"
+      ],
+      "deps": [],
+      "agent": "planner",
+      "priority": 2,
+      "kind": "tooling",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T11:54:48.849Z"
     }
   ]
 }
