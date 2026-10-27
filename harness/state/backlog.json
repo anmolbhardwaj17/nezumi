@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T11:58:30.811Z",
+  "updated": "2026-10-27T12:53:41.363Z",
   "phases": [
     {
       "id": "P0",
@@ -11539,6 +11539,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T11:56:19.384Z"
+    },
+    {
+      "id": "P4-072",
+      "phase": "P4",
+      "title": "Sprint always uses the bounding gallop, never a fast leg shuffle",
+      "desc": "Anmol 2026-10-27: when he holds Shift, in some places the rat runs in a nice bounding way (a little hop, front legs then back legs, like a real rat), and in other places it only moves its legs fast left and right, which looks weird. The bound is correct. Find every case where sprint falls back to the fast trot or walk cycle sped up: speed caps (mission, region, wet floor, slopes, ramps, narrow ledges, carrying a pup or item, low stamina, crowd zones, near humans, in the den hub, flashback young Tetsu), animation blend thresholds, the stamina-out state, and the region or mission tuning that lowers top speed below the gallop threshold. Make sprint always play the gallop (front pair, then back pair, with the spine flex and a small airborne phase), scaling stride length and rate with speed instead of switching gait; at low sprint speed use a short, slow bound, never a shuffle. If stamina runs out, drop to a clear trot with a tired look, not a sped-up cycle. Check each region, carrying, and young Tetsu.",
+      "accept": [
+        "Scenario sprint_gait_everywhere: hold sprint 3 s in every region (den, ramen_kitchen, back_alley, shotengai, rooftops, inari_shrine, sento), on a slope, on a wet floor, while carrying a pup, as young Tetsu, and at low stamina; the gait probe reports gallop in every sprint case (quoted per case) and footfall order front pair then back pair; frame sequences every 60 ms in 3 places; the verifier Reads them and confirms the bound; move_feel rows still pass; mission bots still pass for M16, M27, M28, M30 once each; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T12:53:41.362Z"
     }
   ]
 }

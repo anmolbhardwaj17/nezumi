@@ -1381,3 +1381,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 17:33 mentor message mmvqn071v handled: Saved in CLAUDE.md and decisions.md: one mid-chapter full check per chapter only if a chapter-end check finds 3 or more breaks the per-task checks missed. Otherwise none.
 - 2026-10-27 17:34 mentor message mmvqn14wa handled: Removed the Mac sleep notice from the dashboard.
 - 2026-10-27 17:40 mentor message mmvqn9giy handled: Yes. I will post /clear and the full /goal prompt in the same message as 'ready for a fresh session', after the camera fix is committed.
+- 2026-10-27 18:23 [P4-072] added: Sprint always uses the bounding gallop, never a fast leg shuffle
+- 2026-10-27 18:23 mentor message mmvqosg94 handled: The bounding run (front legs then back, with a little hop) is the correct one. In some places the game drops to a sped-up walk instead. P4-072 finds every such case and makes sprint always bound.

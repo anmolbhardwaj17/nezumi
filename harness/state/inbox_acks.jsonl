@@ -205,3 +205,4 @@
 {"id":"mmvqn071v","ts":"2026-10-27T12:03:43.447Z","reply":"Saved in CLAUDE.md and decisions.md: one mid-chapter full check per chapter only if a chapter-end check finds 3 or more breaks the per-task checks missed. Otherwise none.","tasks":[]}
 {"id":"mmvqn14wa","ts":"2026-10-27T12:04:27.386Z","reply":"Removed the Mac sleep notice from the dashboard.","tasks":[]}
 {"id":"mmvqn9giy","ts":"2026-10-27T12:10:55.648Z","reply":"Yes. I will post /clear and the full /goal prompt in the same message as 'ready for a fresh session', after the camera fix is committed.","tasks":[]}
+{"id":"mmvqosg94","ts":"2026-10-27T12:53:48.791Z","reply":"The bounding run (front legs then back, with a little hop) is the correct one. In some places the game drops to a sped-up walk instead. P4-072 finds every such case and makes sprint always bound.","tasks":["P4-072"]}

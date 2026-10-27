@@ -1411,3 +1411,10 @@ Why: the brief wants the tunnel under 0.15 and the lantern pools and the table o
 - 2026-10-27: Full regression sweep moves to chapter ends only (Anmol prefers it). The phase gate already runs verify --all, so mid-phase sweeps stop. Why: a sweep shared the machine with builders for 7 hours today. To cover the gap, verifiers of shared-system changes run every playable mission that uses the system once.
 
 - 2026-10-27: Fallback for the chapter-end-only sweep (Anmol): only if a phase gate finds 3 or more regressions that per-task checks missed, add one mid-chapter sweep per phase from then on. Otherwise none.
+
+## 2026-10-27 P4-055 hide peek camera and tight space transitions (builder)
+- Hidden, the follow camera frames the threat (an alerted human first, then the nearest within 10 m; else the way out of the spot) beside the rat: `hidePeek.ts` scores camera spots round the rat (24 yaws, 4 heights, arms 0.66 to 1.2 m) on the threat seen and in frame, the rat seen, the arm and the turn, and `CameraRig.peekStep` steers the orbit there; the view turns toward the threat as far as the rat stays in frame. Look input wins for 3 s.
+- Pockets (under a shutter, a fridge, a vending machine): the arm swings round the pocket's mouth, not round the rat under the ceiling; a spot under a roof only scores if it looks out over the rat's back. Where the spot itself sees nothing, the arm may swing round a point 0.35 m out along the way out.
+- Turning to a new spot goes via a transit height and arm with a clear arc; the camera then moves at most 2.5 m/s through free space; with no free way round at all it cuts (counted in `cameraInfo.peek.cuts`). Why: an orbit through an umbrella stand or a bin popped the arm in 0.4 to 0.6 m in one step; a cut reads as a deliberate camera change, a pop reads as a bug.
+- `CameraFrameInput.frame` is the generic framing target (hook for P4-067 combat framing); only the hide uses it now.
+- The peek view opens the lens to 65 degrees (VERIFY.md rubric 14 allows 60 to 65): with M09's Mori 6 m straight out of the shutter gap, 62 degrees left him just off the frame edge beside the rat.
