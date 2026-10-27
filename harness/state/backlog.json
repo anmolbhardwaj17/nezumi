@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T13:40:54.652Z",
+  "updated": "2026-10-27T13:47:25.463Z",
   "phases": [
     {
       "id": "P0",
@@ -11503,13 +11503,16 @@
       "agent": "planner",
       "priority": 2,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Anmol 2026-10-27: split the reading by area so a builder reads only its area's notes (e.g. knowledge/<area>.md or sections keyed to READ_MAP areas, with a short core file everyone reads), and remove notes for things we no longer do or that tests now enforce. Update the builder brief template in CLAUDE.md and builder.md to name the area files."
       ],
       "created": "2026-10-27T11:54:48.849Z",
-      "started": "2026-10-27T13:40:54.652Z"
+      "started": "2026-10-27T13:40:54.652Z",
+      "done": "2026-10-27T13:47:25.445Z",
+      "summary": "knowledge.md split into a 5 KB core plus 12 area files keyed to READ_MAP (77 KB total, from 101 KB); provenance tags, duplicates and test-enforced lines removed; CLAUDE.md, READ_MAP, builder.md and planner.md point agents to core plus their area file. docpaths test passes.",
+      "commit": "cae346cd"
     },
     {
       "id": "P4-070",
