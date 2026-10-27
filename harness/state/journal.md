@@ -1349,3 +1349,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 16:15 [P4-058] added: Critical path audit: every playable mission's steps need the route they teach
 - 2026-10-27 16:15 mentor message mmvqk738z handled: You are right on all of it. Added P4-055 camera, P4-056 swing missions simpler with fair checkpoints and no shortcut, P4-057 clearer steps and a checkpoint toast, P4-058 audit of every mission for skippable steps. They go before the Chapter 3 check.
 - 2026-10-27 16:16 [P4-058] start (attempt 1): Critical path audit: every playable mission's steps need the route they teach
+- 2026-10-27 16:17 mentor message mmvqka7yb handled: Thanks. Continuing.
