@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T19:49:38.645Z",
+  "updated": "2026-10-27T23:27:45.629Z",
   "phases": [
     {
       "id": "P0",
@@ -11235,14 +11235,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "Also an acceptance criterion: side-by-side sheets (art beside a matching 3D shot: front 3/4, side, face close-up) for Shiro, the kitten and the market cat; the verifier Reads them and judges eyes, head shape, ears and body proportions a clear match to the art.",
         "attempt 1 failed: Verifier on 64d60d5f: Shiro and the market cat match their art; all missions (M05 M23 M24 M27 M30), cat scenarios, rigs and poses pass. FAIL on the kitten: its eyes are big glossy spheres bulging at the sides of a plain ball head, thick dark rim, tiny pupils, reads googly/startled (cat_match_kit_shiro_face.png, m24_beat3_eating). Fix the kitten only in catLook/catModel: eyes flatter and set into the head, thin or no rim, larger soft grey-blue iris with a highlight, bigger pupil, tapered or fluffy fur-edged head. Regenerate the kit sheet beside portrait_kit_shiro.webp; make sure cat_match_*.png sheets are produced by the scenario (they were missing in the snapshot). Re-run cat_match, cat_seq_kitten, kitten_*, m24_kitten_seen, M24."
       ],
       "created": "2026-10-27T10:37:33.336Z",
-      "started": "2026-10-27T18:49:29.424Z"
+      "started": "2026-10-27T23:27:45.629Z"
     },
     {
       "id": "P4-055",
@@ -11696,6 +11696,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T19:49:38.575Z"
+    },
+    {
+      "id": "P7-110",
+      "phase": "P7",
+      "title": "Hide peek HUD safe rect from the real HUD at any aspect ratio",
+      "desc": "PEEK.hud is a fixed table measured at 16:9 1280x720. Read the real HUD element rects (objective card, item chip, subtitle box, Leave prompt) so the hide peek keeps the threat and rat clear of the HUD at 16:10, 21:9 and 4:3 too.",
+      "accept": [
+        "camera_tight passes at 1280x720, 1440x900 and 2560x1080 with the HUD check; verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T23:27:45.589Z"
     }
   ]
 }
