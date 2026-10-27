@@ -81,7 +81,7 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
 }
 
 const at = (n: string): Vec3Tuple => [...(SHRINE_ANCHORS[n]?.pos as Vec3Tuple)];
-const shiroInfo = (o: Partial<ShiroInfo>): ShiroInfo => ({ id: 'shiro', state: 'stalk', stateTime: 0, pos: [10, 0, 7], yaw: 0, mode: 'move', sight: 0, rate: 0, seen: false, unseen: 0, known: null, spot: null, atSpot: false, aim: null, leap: null, queue: [], qi: 0, blind: 0, ratDist: 5, memory: {}, considered: [], eye: { state: 'idle', meter: 0 }, caught: false, ...o });
+const shiroInfo = (o: Partial<ShiroInfo>): ShiroInfo => ({ id: 'shiro', state: 'stalk', stateTime: 0, pos: [10, 0, 7], yaw: 0, mode: 'move', sight: 0, rate: 0, seen: false, unseen: 0, known: null, spot: null, atSpot: false, lured: false, aim: null, leap: null, queue: [], qi: 0, blind: 0, ratDist: 5, memory: {}, considered: [], eye: { state: 'idle', meter: 0 }, caught: false, ...o });
 
 describe('M23 director (P4-028)', () => {
   it('lays the capsule on the offering table with a Take prompt for the capsule objective; taken, it is done and gone', () => {

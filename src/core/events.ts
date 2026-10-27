@@ -72,6 +72,11 @@ export interface GameEvents {
   /** P3-022: the rival chase `id` ended: `won` (the rat caught the thief) or `escaped` play the win stinger. */
   'chase:end': { id: string; outcome: 'won' | 'escaped' | 'lost' | 'abort' };
   /**
+   * P4-034: a boss fight's music state (M30's white cat): `track` (a music id, `mus_boss_shiro`) takes the mission bed while
+   * it is set, null ends it. A mission script raises it on its boss phases; a mission start or a scene change clears it.
+   */
+  'music:boss': { track: string | null };
+  /**
    * The rat was knocked out (P2-058): a fall of more than 6 m, a kill volume or its last health pip (P3-006, cause
    * `health`). The world restarts it at the last checkpoint
    * (the mission restart path when a mission runs, else the region's spawn) after a short message.
@@ -186,7 +191,7 @@ export interface GameEvents {
    * aim (the spot is fixed, 0.4 s before impact), hit, miss (why: dodge, cover, out), roost and wake. `spot` is the dive's
    * spot, `dist` the rat's distance from it at impact.
    */
-  'ai:crow': { id: string; phase: 'lock' | 'lost' | 'dive' | 'aim' | 'hit' | 'miss' | 'roost' | 'wake'; why?: string; pos: Vec3Tuple; spot?: Vec3Tuple; dist?: number };
+  'ai:crow': { id: string; phase: 'lock' | 'lost' | 'dive' | 'aim' | 'hit' | 'miss' | 'roost' | 'wake' | 'swoop' | 'strike'; why?: string; pos: Vec3Tuple; spot?: Vec3Tuple; dist?: number };
   'ai:camera': { id: string; phase: 'state' | 'seen_first' | 'spotted' | 'call' | 'gnaw_start' | 'off' | 'passed'; from?: string; to?: string; reason?: string; pos?: Vec3Tuple; by?: string };
   /**
    * P3-009: a guard on the spill chore (`Guard.attendSpill`, steel balls): `called` (he heard or saw the spill, `how`, and

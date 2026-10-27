@@ -60,6 +60,13 @@ export interface ShiroEnv {
   now(): number;
 }
 
+/**
+ * P4-034: a mission's cue to the hunting white cat (`RegionRuntime.shiroCue`): wait at a lure spot while Haru is out of
+ * reach (`lure`), a crow's swoop at his face that blinds him `seconds` (`swoop`, the crow `crow` flies it), or held still
+ * crouched where he is, the hunt over (`hold`: trapped under M30's sign).
+ */
+export type ShiroCue = { kind: 'lure'; id: string; at: Vec3Tuple; yaw: number } | { kind: 'swoop'; seconds: number; crow?: string } | { kind: 'hold' };
+
 export interface ShiroInfo {
   id: string;
   state: ShiroState;
@@ -74,6 +81,8 @@ export interface ShiroInfo {
   known: Vec3Tuple | null;
   spot: string | null;
   atSpot: boolean;
+  /** P4-034: the spot is the mission's lure (`ShiroBrain.lure`). */
+  lured: boolean;
   aim: Vec3Tuple | null;
   leap: { from: Vec3Tuple; to: Vec3Tuple; time: number } | null;
   queue: string[];
@@ -362,6 +371,24 @@ export class ShiroHunter {
     this.emit('blind', { data: { seconds } });
   }
 
+  /** P4-034: a crow's swoop at his face (M30's Karasu): he flinches and is blind `seconds`, then searches (`swooped`). */
+  swooped(seconds: number): boolean {
+    if (this.brain.state === 'caught' || this.brain.state === 'idle') return false;
+    this.brain.pepper(seconds, 'swoop');
+    this.seen = false;
+    this.rate = 0;
+    this.flush();
+    this.emit('swooped', { data: { seconds } });
+    return true;
+  }
+
+  /** P4-034: the mission's lure: he waits at `spot` while Haru stays out of reach (`ShiroBrain.lure`). */
+  lure(spot: AmbushSpot): boolean {
+    const ok = this.brain.lure(spot);
+    this.flush();
+    return ok;
+  }
+
   /** P4-007 firecracker at `at` (masking ignored, his 1.5x hearing): he looks at it 2 s. Returns what he did. */
   hearBang(at: Vec3Tuple, radius: number): { did: 'look' | 'none'; dist: number } | null {
     const p = this.walker.pos;
@@ -405,6 +432,7 @@ export class ShiroHunter {
       known: d.known ? r3(d.known) : null,
       spot: d.spot,
       atSpot: d.atSpot,
+      lured: d.lured,
       aim: d.aim ? r3(d.aim) : null,
       leap: d.leap ? { from: r3(d.leap.from), to: r3(d.leap.to), time: +d.leap.time.toFixed(3) } : null,
       queue: d.queue,

@@ -7,8 +7,8 @@
     "M30_tell": "event:shiro_tell",
     "M30_ambush": "event:shiro_ambush",
     "M30_pounce_tell": "event:shiro_pounce_tell",
-    "M30_slide": "event:roof_slope",
-    "M30_swing_hint": "event:swing_line",
+    "M30_slide": "event:cable_bridge",
+    "M30_swing_hint": "event:sign_cable",
     "M30_crow_help": "event:crow_swoop_help",
     "M30_phase2": "beat:3",
     "M30_shiro_lost": "event:shiro_lost",
@@ -179,11 +179,11 @@
         {
           "id": "M30_110",
           "speaker": "ginko",
-          "text": "Slide the slope. Wet tile is faster than any cat.",
+          "text": "The cable. Sneak it. The wind cannot take a slow rat.",
           "emotion": "dry",
-          "trigger": "event:roof_slope",
+          "trigger": "event:cable_bridge",
           "voice": "vo_M30_110",
-          "note": "teacherly"
+          "note": "teacherly, low"
         }
       ]
     },
@@ -192,9 +192,9 @@
         {
           "id": "M30_120",
           "speaker": "ginko",
-          "text": "The wire. Swing and let go at the top.",
+          "text": "The wire. Up it to the top of the sign.",
           "emotion": "dry",
-          "trigger": "event:swing_line",
+          "trigger": "event:sign_cable",
           "voice": "vo_M30_120",
           "note": "teacherly"
         }
@@ -538,17 +538,17 @@
     "shiro_tell": "Shiro's tail flick and bell tick are first in range (once per phase)",
     "shiro_ambush": "Shiro springs an ambush from his crouch",
     "shiro_pounce_tell": "Shiro starts a pounce crouch and wiggle (first time per mission)",
-    "roof_slope": "Haru reaches the wet slope",
-    "swing_line": "Haru reaches the swing wire",
-    "crow_swoop_help": "scripted once: a crow dives at Shiro and breaks his lock on Haru (phase 1 to 2)",
+    "cable_bridge": "Haru steps onto the cable bridge over the west street gap (P4-034: the rooftops have no wet tile slope on M30's way)",
+    "sign_cable": "Haru reaches the neon sign's feed cable on the catwalk (P4-034: no swing wire on M30's way)",
+    "crow_swoop_help": "scripted once at the end of phase 1: Karasu stoops at Shiro and blinds him for a few seconds",
     "shiro_lost": "Shiro loses Haru in the laundry maze",
     "shiro_on_catwalk": "Shiro steps onto the billboard catwalk",
     "sign_tilt": "the cable parts and the sign tilts",
-    "cutscene_pin": "cutscene CH3_end plays (its shots play M30_220, 230, 240, 250, 260, 270, 280; no separate end line)",
-    "cutscene_after": "CH3_end's last shot (Haru alone)",
+    "cutscene_pin": "the script raises it as the end plays (until CH3_end is built, P4-035: the placeholder talk; then on shot s2)",
+    "cutscene_after": "the script raises it after the pin lines (until CH3_end is built: the placeholder talk; then on shot s7)",
     "shiro_stalking": "Shiro in stalk state (bark, rotates three lines)",
-    "crow_swoop": "a crow dives (bark)",
-    "karasu_cheer": "Karasu cheers from a distance (bark)",
+    "crow_swoop": "a crow dives (bark; crows roost at night, so in M30 only Karasu's swoop raises it)",
+    "karasu_cheer": "Karasu cheers from his dish as Haru steps onto the cable bridge (bark)",
     "detected": "Shiro catches Haru",
     "retry": "restart after a fail",
     "optional_goal": "the optional objective is shown",

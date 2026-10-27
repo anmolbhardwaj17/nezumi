@@ -288,6 +288,8 @@ export interface ProbeMusic {
    * the seconds since the last fight or chase ended (null: none yet). A state holds 4 s after its last one ended.
    */
   combat?: { state: 'fight' | 'rival_chase' | null; fights: string[]; chases: string[]; fightEnded: number | null; chaseEnded: number | null };
+  /** P4-034: the boss track while a mission's boss state is on (`music:boss`), else null. */
+  boss?: string | null;
   limiter: { threshold: number; ratio: number; trim: number; reduction: number | null };
   cpu: { frames: number; msMean: number; syncMsMean: number; syncMsMax: number; renderMs: number; renderSliceMax: number; stemsRendered: number; slices?: number; slicePiecesMedian?: number; longestSlicePieces?: number; pieceMsMax?: number };
 }

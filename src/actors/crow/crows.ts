@@ -423,6 +423,13 @@ export class CrowSystem {
         else if (e.why === 'cover') mission('crow_cover');
         this.bus.emit('sfx:play', { id: 'sfx_crow_wing_flaps', pos: at, gain: 0.8 });
         break;
+      case 'swoop':
+        this.bus.emit('sfx:play', { id: 'sfx_crow_caw', pos: at, gain: 1 });
+        this.bus.emit('sfx:play', { id: 'sfx_crow_dive', pos: at, gain: 1 });
+        break;
+      case 'strike':
+        this.bus.emit('sfx:play', { id: 'sfx_crow_wing_flaps', pos: at, gain: 1 });
+        break;
       case 'hit':
         mission('crow_hit');
         this.bus.emit('sfx:play', { id: 'sfx_crow_wing_flaps', pos: at, gain: 1 });
@@ -435,6 +442,18 @@ export class CrowSystem {
 
   sync(alpha: number): void {
     for (const c of this.list.values()) c.sync(alpha);
+  }
+
+  /**
+   * P4-034: crow `id` swoops at `spot` (a scripted stoop that hits no rat: M30's Karasu at the white cat). False with no such
+   * flying crow.
+   */
+  swoop(id: string, spot: Vec3Tuple): boolean {
+    const c = this.list.get(id);
+    if (!c || !c.brain) return false;
+    c.held = false;
+    this.emit(c, c.brain.swoop(spot));
+    return true;
   }
 
   /** Staging (see `Crow.stage`). */

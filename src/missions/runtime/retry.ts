@@ -5,7 +5,7 @@
  * grade). The timeline itself is `src/ui/retryFlow.ts`.
  */
 
-export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'water_took' | 'other';
+export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'water_took' | 'sign_early' | 'other';
 
 /** The fail reason a debug mission or M04 uses when the rat is seen while it carries the capsule. */
 export const CAPSULE_SEEN = 'capsule_seen';
@@ -24,6 +24,11 @@ export const TAIL_SEEN = 'tail_seen';
  * them". The flood timer's `failReason` (`TimerNode.failReason`); back at the last checkpoint with its water level.
  */
 export const WATER_TOOK = 'water_took';
+/**
+ * P4-034: M30's neon sign came down before the white cat was under it (its stay gnawed too soon): "He was not under it",
+ * back at the phase 3 checkpoint with the sign upright again (the region reloads).
+ */
+export const SIGN_EARLY = 'sign_early';
 /** The reason of a knock out restart (a fall over 6 m or a kill volume, P2-058). */
 export const KNOCKOUT = 'knockout';
 /** P4-027: the flow's toast for a knock out by a fall over 6 m (a gust off a cable bridge); its reason stays `knockout`. */
@@ -52,6 +57,7 @@ export function failKind(reason: string): FailKind {
   if (reason === TAIL_LOST) return 'tail_lost';
   if (reason === TAIL_SEEN) return 'tail_seen';
   if (reason === WATER_TOOK) return 'water_took';
+  if (reason === SIGN_EARLY) return 'sign_early';
   if (reason.startsWith('timer') || reason === 'time_out' || reason === 'out_of_time') return 'timer';
   return 'other';
 }
@@ -76,6 +82,8 @@ export function failToast(reason: string): string {
       return 'Seen';
     case 'water_took':
       return 'The water took them';
+    case 'sign_early':
+      return 'Too soon. He was not under it';
     default:
       return 'Mission failed';
   }

@@ -1427,6 +1427,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     clutter: clutterSet,
     foleySpots,
     stepActors: (dt) => east.step(dt),
+    // P4-034: the tilting neon sign carries a rat on its top (M30's stay gnawed from the clamp).
+    carryRat: (feet) => east.carryRat(feet),
     onPhysics: (api) => east.onPhysics(api),
     cutsceneStage: (args, o) => {
       void o;

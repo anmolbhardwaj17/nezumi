@@ -35,8 +35,8 @@ import { STEM_SPECS, barSeconds, isOneShotStem, isStemId, stingerSeconds, STINGE
 export type MusicScene = 'none' | 'title' | 'den' | 'mission' | 'cooking' | 'results' | 'cutscene' | 'flashback';
 export type MusicLayer = 'bed' | 'tension' | 'chase' | 'fight';
 export const MUSIC_LAYERS: readonly MusicLayer[] = ['bed', 'tension', 'chase', 'fight'];
-export type MusicMood = 'calm' | 'suspicious' | 'investigating' | 'alert' | 'chase' | 'hidden' | 'rival_chase' | 'fight';
-export const MUSIC_MOODS: readonly MusicMood[] = ['calm', 'suspicious', 'investigating', 'alert', 'chase', 'hidden', 'rival_chase', 'fight'];
+export type MusicMood = 'calm' | 'suspicious' | 'investigating' | 'alert' | 'chase' | 'hidden' | 'rival_chase' | 'fight' | 'boss';
+export const MUSIC_MOODS: readonly MusicMood[] = ['calm', 'suspicious', 'investigating', 'alert', 'chase', 'hidden', 'rival_chase', 'fight', 'boss'];
 /** P3-022: the combat states (bus driven) and what ends one. */
 export type CombatKind = 'fight' | 'chase';
 export type CombatOutcome = 'won' | 'escaped' | 'fled' | 'lost' | 'abort';
@@ -60,6 +60,7 @@ export const MUSIC_IDS = [
   'mus_ambush_chase',
   'mus_rat_fight',
   'mus_ch2_finale_sting',
+  'mus_boss_shiro',
 ] as const;
 
 /** P3-022: the fight loop (fight layer) and the rival chase loop (it takes the chase layer during a rival chase). */
@@ -80,6 +81,8 @@ export const REGION_BEDS: Readonly<Record<string, string>> = {
  */
 export const MISSION_CUES: Readonly<Record<string, readonly string[]>> = {
   M20: ['mus_ch2_finale_sting'],
+  // P4-034: the white cat's boss loop is ready before his first phase starts.
+  M30: ['mus_boss_shiro'],
 };
 /** P3-046: a sting comes in at once (its first hit is the point), not over SCENE_FADE_IN. */
 export const STING_FADE_IN = 0.02;
@@ -103,6 +106,8 @@ export const MOOD_TARGETS: Record<MusicMood, Record<MusicLayer, LayerTarget>> = 
   // P3-022: the combat states. The rival chase plays RIVAL_CHASE_TRACK on the chase layer; a fight its own layer.
   rival_chase: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 1, sec: 0.6 }, fight: { gain: 0, sec: 1 } },
   fight: { bed: { gain: 0, sec: 1 }, tension: { gain: 0.5, sec: 1 }, chase: { gain: 0, sec: 0.6 }, fight: { gain: 1, sec: 0.5 } },
+  // P4-034: a boss state (bus `music:boss`): the boss loop takes the bed, every layer out (the loop carries the chase itself).
+  boss: { bed: { gain: 1, sec: 1 }, tension: { gain: 0, sec: 1 }, chase: { gain: 0, sec: 1 }, fight: { gain: 0, sec: 1 } },
 };
 
 /** A scene's new bed fades in over this, the old one out over SCENE_FADE_OUT (quit to title, den to mission). */
@@ -340,6 +345,8 @@ export class MusicDirector {
   private readonly chases = new Set<string>();
   private fightEnd = -Infinity;
   private chaseEnd = -Infinity;
+  /** P4-034: the boss track while a mission's boss state is on (`music:boss`), else null. */
+  boss: string | null = null;
   /**
    * P3-022: tracks the player should have ready before any voice asks for them (rendered after the playing ones): the
    * fight and rival chase loops in a Chapter 2 or later mission, so the first fight's loop is not waiting on its render.
@@ -455,6 +462,11 @@ export class MusicDirector {
     return { state: this.combatState(now), fights: [...this.fights], chases: [...this.chases], fightEnded: ago(this.fightEnd), chaseEnded: ago(this.chaseEnd) };
   }
 
+  /** P4-034: a mission's boss state: `track` takes the bed (the `boss` mood) until null. Applied on the next update. */
+  setBoss(track: string | null): void {
+    this.boss = track;
+  }
+
   /** Plays a stinger (caught, complete, chapter, detected); the ambience ducks under it. */
   stinger(kind: StingerKind): StingerPlay {
     const now = this.now;
@@ -531,6 +543,8 @@ export class MusicDirector {
 
   private applyScene(input: MusicUpdate, changed: boolean): void {
     if (changed) this.manual = false;
+    // P4-034: a boss state is kept over a scene change (a checkpoint's loading screen); only the mission scene plays it, and
+    // its script's end or the next mission's start clears it.
     if (input.scene !== 'mission') this.prefetch = NONE;
     const prevBed = this.track;
     this.scene = input.scene;
@@ -538,6 +552,16 @@ export class MusicDirector {
     switch (input.scene) {
       case 'mission': {
         this.prefetch = prefetchFor(input.chapter ?? 1, input.mission ?? null);
+        if (this.boss) {
+          // P4-034: the boss loop is the bed; the AI layers stay out (the loop is the chase).
+          const t = MOOD_TARGETS.boss;
+          this.mood = 'boss';
+          this.setLayer('bed', this.boss, t.bed.gain, t.bed.sec);
+          this.setLayer('tension', 'mus_tension_layer', t.tension.gain, t.tension.sec);
+          this.setLayer('chase', this.active('chase')?.id ?? 'mus_chase', t.chase.gain, t.chase.sec);
+          if (this.active('fight')) this.setLayer('fight', FIGHT_TRACK, t.fight.gain, t.fight.sec);
+          return;
+        }
         const mood = this.combatState() ?? nextMood(this.mood, worstRawMood(input.ai ?? []));
         const t = MOOD_TARGETS[mood];
         const bed = missionBed(input.chapter, input.region);

@@ -461,6 +461,11 @@ export interface BuiltRegion {
    * rat's feet are now. Automatic doors read it (they open for walkers) and swap their colliders through `onPhysics`'s api.
    */
   stepActors?(dt: number, humans: readonly Vec3Tuple[], rat: Vec3Tuple | null): void;
+  /**
+   * P4-034: a moving platform of the region that carries the rat (the rooftops' neon sign as it tilts): per fixed step after
+   * the rat's own step, its feet now; returns where the platform puts them this step, or null to leave them.
+   */
+  carryRat?(feet: Vec3Tuple): Vec3Tuple | null;
   /** Called once after the physics world and props exist; keep the api to run gates and levers from `onDone` and `use`. */
   onPhysics?(api: RegionPhysicsApi): void;
   /** Staging regions that own their camera (turntables): called per frame while no manual pose is set; return true if it moved the camera. */

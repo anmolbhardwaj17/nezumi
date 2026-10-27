@@ -13,6 +13,7 @@ describe('caught flow rules (P2-113)', () => {
     expect(countsAsCaught('pups_lost')).toBe(false);
     // P3-035: M20's thief got away.
     expect(failToast('thief_lost')).toBe('Lost him');
+    expect(failToast('sign_early')).toBe('Too soon. He was not under it');
     expect(countsAsCaught('thief_lost')).toBe(false);
     expect(failKind('timer m05_clock ran out')).toBe('timer');
     // P4-013: a tail's fails (M27).

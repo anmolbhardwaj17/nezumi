@@ -289,6 +289,23 @@ export const EAST_ANCHORS: Record<string, Anchor> = {
   m27_mori_home: A(39.05, ROOM.floor, 12.85, -HALF_PI),
   /** P4-031 (M27): the white cat by his bowl at the room's south end, out of the window's view from the sill, facing Mori. */
   m27_shiro_bowl: A(38.7, ROOM.floor, 12.12, 0),
+  // P4-034 (M30, the white cat's boss chase on roof D).
+  /** Phase 1's checkpoint: on roof D a step south of the crossing board's break, facing south down its west side to the tanks. */
+  m30_d_entry: A(27.4, 0, 11.3, Math.PI, 0.2),
+  /** Where the white cat appears for phase 1: north of the north west tank, side on to the board (his back half turned). */
+  m30_shiro_appear: A(31.0, 0, 12.45, -2.2),
+  /** The laundry maze's west gap (between the west line's sheets, south of nothing, north of the cross line's post). */
+  m30_maze_gate: A(MAZE_TANKS[0]!.x - 0.3, 0, 8.55, HALF_PI),
+  /** Phase 1's ambush spots: by the north west and the south west tank's stand, on roof D's open west side. */
+  m30_amb_nw: A(27.55, 0, 9.85, Math.PI),
+  m30_amb_sw: A(27.55, 0, 6.9, 0),
+  /** In the maze's north east cell behind the north cross line's sheet (hidden from roof D's west side by it and the tank). */
+  m30_maze_deep: A(32.6, 0, 9.5, -HALF_PI),
+  /** Phase 3: where the white cat comes back onto roof D (south west, under the board), and his lure in the sign bay. */
+  m30_shiro_board: A(28.6, 0, 3.4, HALF_PI),
+  m30_bay: A((NEON.x0 + NEON.x1) / 2, CATWALK.top, 1.86, 0),
+  /** Karasu's roost over roof D for the night (the billboard's top edge), where his swoop at the white cat starts. */
+  m30_karasu_roost: A(29.4, BOARD.y1 + 0.01, BOARD.z + BOARD.t / 2, 0),
 };
 
 /** Every rooftops anchor: the west block's (without part 1's stubs) and the east block's. */

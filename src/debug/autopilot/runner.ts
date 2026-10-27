@@ -254,6 +254,39 @@ export class Pilot {
       }
       case 'face':
         return this.face(step.toward, step.timeout ?? 8);
+      case 'dodge': {
+        // P4-034: a roll toward a point (away from the pouncing cat), then still until his leap lands.
+        const away = step.toward?.(this.world) ?? null;
+        const end = this.simNow() + (step.timeout ?? 1.5);
+        try {
+          this.d.input('sneak', false);
+          this.d.input('sprint', false);
+          if (away) this.steer(away);
+          this.d.input('dodge', true);
+          const pressed = this.simNow();
+          let released = false;
+          for (;;) {
+            await this.pause();
+            const now = this.simNow();
+            if (!released && now - pressed >= DODGE_HOLD) {
+              this.d.input('dodge', false);
+              released = true;
+            }
+            if (released && (step.until?.(this.world) ?? true)) break;
+            if (now >= end) break;
+            // The roll carries itself: the stick is let go once it started (a held stick walks on after it).
+            if (released) this.d.input('move', [0, 0]);
+            else if (away) this.steer(away);
+            await this.deps.sleep(TICK_MS);
+          }
+          const c = this.d.state().player?.combat;
+          this.stepLog.push(`${this.simNow().toFixed(0)} dodge toward ${away ? away.map((n) => n.toFixed(2)).join(',') : 'back'} (${c?.act ?? '?'})`);
+        } finally {
+          this.d.input('dodge', false);
+          this.d.input('move', [0, 0]);
+        }
+        return;
+      }
       case 'tilt': {
         // P4-031: the look stick down (or up) for a while of sim time; a look, never a move.
         const end = this.simNow() + Math.abs(step.seconds);

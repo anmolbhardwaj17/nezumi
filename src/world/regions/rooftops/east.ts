@@ -51,6 +51,7 @@ import {
   N_COPING,
   N_SPIKES,
   NEON,
+  NEON_TOP,
   OUT_AC,
   OUT_AC_Z,
   PLANK,
@@ -63,7 +64,7 @@ import {
   TRAP_ZONE,
   WIN_AC,
 } from './eastLayout';
-import { NeonSignState, signBox, signPoint, trappedUnder, type CatBox } from './neonSign';
+import { NeonSignState, SIGN_FALL, signBox, signPoint, trappedUnder, type CatBox } from './neonSign';
 import type { SheetSpec } from './sheets';
 
 /** Everything the west block's build lends the east block (helpers and lists from `index.ts`). */
@@ -134,6 +135,8 @@ export interface EastBuilt {
   navFloor: THREE.Mesh;
   /** Per fixed step: the sign's fall. */
   step(dt: number): void;
+  /** P4-034: per fixed step after the rat's: a rat standing on the sign's top rides it down as it tilts (`BuiltRegion.carryRat`). */
+  carryRat(feet: Vec3Tuple): Vec3Tuple | null;
   onPhysics(api: RegionPhysicsApi): void;
   /** Per frame (render only): the neon's flicker scale. */
   update(practicalScale: number): void;
@@ -755,6 +758,8 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
       onDone: () => cut(),
     },
   ];
+  /** P4-034: the rat riding the sign's top as it tilts (its place in the sign's frame), or null. */
+  let rider: { dz: number; dy: number } | null = null;
   const cut = (): void => {
     if (signState.cut) return;
     signState.sever(simT);
@@ -948,6 +953,24 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
     smalls,
     decals,
     navFloor,
+    carryRat: (feet) => {
+      // P4-034: from the cut until the sign has settled on its chain, a rat on its top is carried with it (its feet held at
+      // their place in the sign's frame: along it as it walks, `dz` and `dy` from the hinge fixed at the cut).
+      if (!signState.cut) {
+        rider = null;
+        return null;
+      }
+      const info = signState.info(simT);
+      if ((info.since ?? 99) > SIGN_FALL.fall + SIGN_FALL.settle + 0.3) return null;
+      if (rider === null) {
+        if (info.since !== null && info.since > 0.05) return null;
+        const onTop = Math.abs(feet[1] - NEON_TOP) < 0.06 && feet[0] > NEON.x0 - 0.03 && feet[0] < NEON.x1 + 0.03 && Math.abs(feet[2] - NEON.hingeZ) < NEON.depth / 2 + 0.04;
+        if (!onTop) return null;
+        rider = { dz: feet[2] - NEON.hingeZ, dy: NEON.h + 0.004 };
+      }
+      const p = signPoint(feet[0], rider.dz, rider.dy, -pivot.rotation.x);
+      return [p[0], p[1], p[2]];
+    },
     step: (dt) => {
       simT += dt;
       const s = signState.step(simT);

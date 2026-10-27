@@ -131,7 +131,7 @@ export interface MissionDef {
    * `shiro`) is placed at `anchor` (default where the region stands him) and starts in `state` (default stalk: he knows
    * where Haru is). Bound per region load like the gadget (a caught flow restart makes a new hunt).
    */
-  shiro?: ReadonlyArray<{ region: string; walker?: string; anchor?: string; yaw?: number; state?: 'stalk' | 'ambush' | 'lose' }>;
+  shiro?: ReadonlyArray<{ region: string; walker?: string; anchor?: string; yaw?: number; state?: 'stalk' | 'ambush' | 'lose' | 'search'; known?: Vec3Tuple }>;
   /**
    * P4-009: where Shiro waits on Haru's predicted route (the objective marker and Haru's heading): a point (anchor `at`),
    * his facing (`yaw`, or the anchor `face` he looks at) and the exit anchors it watches. He goes to the one whose exit
@@ -166,8 +166,17 @@ export interface AmbushSpotDef {
 /** P4-028: what a mission script does with Shiro (`MissionScriptHost.shiro`). */
 export type MissionShiroOp =
   | { op: 'appear'; anchor: string; yaw?: number }
-  | { op: 'hunt'; state?: 'stalk' | 'ambush' | 'lose' }
+  /** P4-034: `search` starts by looking where `known` (an anchor) is, as after losing sight of Haru there. */
+  | { op: 'hunt'; state?: 'stalk' | 'ambush' | 'lose' | 'search'; known?: string }
   | { op: 'remove' }
+  /**
+   * P4-034 (M30): the hunting cat waits crouched at anchor `anchor` facing `yaw` while Haru stays out of his reach (a lure:
+   * the catwalk's sign bay under Haru on the sign's top); `swoop`: a crow (`crow`, a crow of the region) stoops at his face and
+   * he is blind `seconds`, then searches; `hold`: held crouched where he stands, the hunt over (trapped under the sign).
+   */
+  | { op: 'lure'; anchor: string; yaw?: number }
+  | { op: 'swoop'; seconds: number; crow?: string }
+  | { op: 'hold' }
   /**
    * P4-031: the held white cat driven one step by the script (M27: off Mori's sofa and into his arms): the feet at `at` facing
    * `yaw`, a held pose (`sit`, `curl`) or a hop in flight (`CatWalker.drive`), the head's look (relative to the body).

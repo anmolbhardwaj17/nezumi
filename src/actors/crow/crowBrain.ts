@@ -43,7 +43,7 @@ export interface CrowSense {
   night: boolean;
 }
 
-export type CrowPhase = 'lock' | 'lost' | 'dive' | 'aim' | 'hit' | 'miss' | 'roost' | 'wake';
+export type CrowPhase = 'lock' | 'lost' | 'dive' | 'aim' | 'hit' | 'miss' | 'roost' | 'wake' | 'swoop' | 'strike';
 export type CrowWhy = 'cover' | 'dodge' | 'out' | 'night' | 'range';
 
 export interface CrowEvent {
@@ -82,6 +82,8 @@ export class CrowBrain {
   aimFixed = false;
   dodged = false;
   diveFrom: Vec3Tuple | null = null;
+  /** P4-034: the dive is a scripted swoop at a fixed spot (not at the rat): no rat is hit, cover and dodges do nothing. */
+  swooping = false;
   private recoverFrom: Vec3Tuple = [0, 0, 0];
   private pullDir: [number, number] = [0, 1];
   /** The last strike's result, for the debug snapshot. */
@@ -257,6 +259,24 @@ export class CrowBrain {
         break;
       }
       case 'dive': {
+        if (this.swooping) {
+          // P4-034: the scripted swoop flies its stoop onto the fixed spot, strikes (the target, never the rat), pulls up.
+          const from = this.diveFrom ?? this.pos;
+          const spot = this.spot ?? from;
+          const p = CrowBrain.divePoint(from, spot, this.t);
+          this.pos[0] = p[0];
+          this.pos[1] = p[1];
+          this.pos[2] = p[2];
+          if (this.t >= CROW.dive.time - 1e-9) {
+            const dir = this.diveDir();
+            const e: CrowEvent = { phase: 'strike', pos: at(), spot: [...spot] as Vec3Tuple, dir: [r4(dir[0]), r4(dir[1])] };
+            ev.push(e);
+            this.last = e;
+            this.swooping = false;
+            this.startRecover(dir);
+          }
+          break;
+        }
         if (s.dodging) this.dodged = true;
         if (s.rat && !s.open) {
           ev.push({ phase: 'miss', why: 'cover', pos: at(), ...(this.spot ? { spot: [...this.spot] as Vec3Tuple } : {}) });
@@ -321,6 +341,22 @@ export class CrowBrain {
       if (this.mode !== 'roost' && Math.hypot(this.vel[0], this.vel[2]) > 0.2) this.yaw = Math.atan2(this.vel[0], this.vel[2]);
     }
     return ev;
+  }
+
+  /**
+   * P4-034: a scripted swoop (M30: Karasu dives at the white cat): a stoop from where it is (its roost too) onto `spot` over
+   * `CROW.dive.time`, the spot fixed from the start, then the usual pull up (`strike` at impact). It hits no rat.
+   */
+  swoop(spot: Vec3Tuple): CrowEvent {
+    this.mode = 'dive';
+    this.t = 0;
+    this.diveFrom = [this.pos[0], this.pos[1], this.pos[2]];
+    this.spot = [...spot] as Vec3Tuple;
+    this.aimFixed = true;
+    this.dodged = false;
+    this.swooping = true;
+    this.cooldown = CROW.cooldown;
+    return { phase: 'swoop', pos: [r4(this.pos[0]), r4(this.pos[1]), r4(this.pos[2])], spot: [...spot] as Vec3Tuple };
   }
 
   /**

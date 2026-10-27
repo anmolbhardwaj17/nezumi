@@ -59,6 +59,8 @@ import { M26_MISSION } from '../defs/M26';
 import { pipeCheese, topsToL12 } from './m26Routes';
 import { M27_MISSION } from '../defs/M27';
 import { M28_MISSION } from '../defs/M28';
+import { M30_MISSION } from '../defs/M30';
+import { toCatwalkCheese, toMastCheese, toMazeCheese } from './m30Routes';
 import { createBoards } from '../m28/boards';
 import { chestFromWater, westToDais } from './m28Routes';
 import { overPlank, toMazeTank } from './m27Routes';
@@ -339,6 +341,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // In roof D's laundry maze by the north west tank's stand, under the sheets: over the crossing board and south.
     cheese_maze: { region: 'rooftops', start: 'c_plank_w', steps: () => [...overPlank().slice(0, 2), ...toMazeTank(), onto(at(M27_MISSION, 'cheese_maze'), 8)] },
   },
+  M30: {
+    // On roof C behind the antenna mast (round its plinth's west side), off the walk to the crossing board.
+    cheese_mast: { region: 'rooftops', start: 'antenna', steps: () => [goto([20.9, 11.4], { tol: 0.1, timeout: 10 }), ...toMastCheese()] },
+    // In the maze's south east cell by its tank's stand: from the north west cell through the cross line's gap, under a sheet.
+    cheese_maze: { region: 'rooftops', start: 'maze_mid', steps: () => [...toMazeCheese(), onto(at(M30_MISSION, 'cheese_maze'), 8)] },
+    // On the catwalk's east end over the slot (hq_view): east along the grating past the sign bay from the leg's top.
+    cheese_catwalk: { region: 'rooftops', start: 'billboard_catwalk', steps: () => [goto([33.0, 1.95], { tol: 0.1, timeout: 15 }), ...toCatwalkCheese(), onto(at(M30_MISSION, 'cheese_catwalk'), 8)] },
+  },
   M28: {
     // On the matchbox chest's top at its north end, by the pier: up the chest's east flood board from the middle room.
     cheese_chest: { region: 'den', start: 'a_chest_east', steps: () => [...chestFromWater(), goto([-0.85, 0.95], { tol: 0.05, timeout: 8 }), onto(at(M28_MISSION, 'cheese_chest'), 8)] },
@@ -443,9 +453,9 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
-const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
+const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

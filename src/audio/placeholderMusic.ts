@@ -33,6 +33,9 @@
  * - `mus_ch2_finale_sting` (P3-046, the Chapter 2 finale `CH2_end`, Gonzo's reveal): a one-shot, not a loop (`oneShot`):
  *   a double taiko hit, a fast dark shamisen-like run falling down D phrygian, a low brass swell in D minor that is cut
  *   by a second taiko hit, then a low falling tail into silence; 60 bpm, 2 bars (8 s, the requested file's length).
+ * - `mus_boss_shiro` (P4-034, M30's boss state): cold and stalking, a low taiko heartbeat on D2 (two hits a bar, a third in
+ *   the fourth bar of each phrase), a muted bass ostinato in eighths on D and Eb (the flat second), a high glassy bell-like
+ *   pluck on the off beats that ticks like his stuffed bell, and sixteenth ticks; 150 bpm, 8 bars.
  * Stingers (one-shots, not loops): caught (a low falling tone), complete (a rising D major arpeggio), chapter (a low
  * bell), detected (a short bright stab), and (P3-022) win (a taiko hit under a fast rising D major run) and knockout (a
  * dull taiko thud under a falling bend).
@@ -58,7 +61,8 @@ export type StemId =
   | 'mus_gadoshita'
   | 'mus_ambush_chase'
   | 'mus_rat_fight'
-  | 'mus_ch2_finale_sting';
+  | 'mus_ch2_finale_sting'
+  | 'mus_boss_shiro';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -75,6 +79,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_ambush_chase',
   'mus_rat_fight',
   'mus_ch2_finale_sting',
+  'mus_boss_shiro',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -133,6 +138,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_rat_fight: { id: 'mus_rat_fight', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
   // P3-046: the Chapter 2 finale sting, a one-shot of 8 s.
   mus_ch2_finale_sting: { id: 'mus_ch2_finale_sting', bpm: 60, beats: 4, bars: 2, peak: dbToGain(-14), oneShot: true },
+  // P4-034: the white cat's boss loop (M30), on the 150 bpm grid (a 75 bpm bar is two of its bars).
+  mus_boss_shiro: { id: 'mus_boss_shiro', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -510,6 +517,25 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       add('taiko', cut, 0, hz(N.D2), 1);
       add('taiko', cut + 0.012, 0, hz(N.A1), 0.7);
       add('glide', cut + 0.05, 1.8, hz(N.D2), 0.32, hz(N.A1));
+      break;
+    }
+    case 'mus_boss_shiro': {
+      // P4-034: a low taiko heartbeat on D2 (1 and the "and" of 1), a third hit closing each four bar phrase.
+      for (let b = 0; b < s.bars; b++) {
+        add('taiko', b * bar + human(0.003), 0, hz(N.D2), 0.95);
+        add('taiko', b * bar + 0.5 * beat + human(0.003), 0, hz(N.D2), 0.55);
+        if (b % 4 === 3) add('taiko', b * bar + 3 * beat + human(0.003), 0, hz(N.A1), 0.7);
+      }
+      // A muted bass ostinato in eighths: D, D, Eb, D (the flat second makes it cold), a turn to C in the last bar.
+      const osti = [0, 0, 1, 0, 0, 0, 1, 3];
+      for (let b = 0; b < s.bars; b++) {
+        const root = b === s.bars - 1 ? N.C2 : N.D2;
+        for (let e = 0; e < 8; e++) add('drive', b * bar + e * beat * 0.5 + human(0.003), beat * 0.35, hz(root + (osti[e] as number)), 0.42 + (e % 4 === 0 ? 0.12 : 0) + human(0.03));
+      }
+      // A high glassy pluck on the off beats of 2 and 4 (the stuffed bell's tick), A5 and D6 in turn.
+      for (let b = 0; b < s.bars; b++) for (const k of [1.5, 3.5]) add('pluck', b * bar + k * beat + human(0.004), 0, hz(k === 1.5 ? N.A4 + 12 : N.D5 + 12), 0.12, 0.6);
+      // Sixteenth ticks, quiet, the off beats a little louder.
+      for (let i = 0; i < s.bars * s.beats * 4; i++) add('tick', i * beat * 0.25, 0, 0, i % 4 === 2 ? 0.22 : 0.08);
       break;
     }
     case 'mus_title': {

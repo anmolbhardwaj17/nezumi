@@ -362,3 +362,45 @@ describe('Shiro (P4-009): a search that finds Haru hidden', () => {
     expect(b.state).toBe('ambush');
   });
 });
+
+describe('Shiro (P4-034): the lure and the crow\'s swoop', () => {
+  it('a lure: he runs to the spot and waits crouched there while Haru is out of reach, never leaving for an off route, a long wait or a lose', () => {
+    const b = new ShiroBrain();
+    // Haru 2.2 m over the spot (on the sign's top): unseen, no route to him.
+    const w = world({ shiro: [0, 0, 0], rat: [3, 2.2, 0.8], seen: false });
+    w.st.noRoute = true;
+    b.start('stalk', [3, 2.2, 0.8]);
+    expect(b.lure({ id: 'bay', at: [3, 0, 0], yaw: 0, exits: [] })).toBe(true);
+    expect(b.state).toBe('ambush');
+    expect(b.lured).toBe(true);
+    run(b, w, 0.05);
+    expect(b.cmd.move).toBe('go');
+    expect(b.cmd.to).toEqual([3, 0, 0]);
+    // There (the walker arrived): crouched; 20 s on he still waits (no stalk for a wait or an off route, no lose).
+    w.st.pos = [3, 0, 0];
+    const ev = run(b, w, 20);
+    expect(b.state).toBe('ambush');
+    expect(b.atSpot).toBe(true);
+    expect(b.cmd.move).toBe('crouch');
+    expect(ev.some((e) => e.type === 'lose')).toBe(false);
+    expect(ev.some((e) => e.type === 'arrived')).toBe(true);
+    // A new hunt ends the lure.
+    b.start('stalk', [3, 2.2, 0.8]);
+    expect(b.lured).toBe(false);
+  });
+
+  it('a swoop blinds him like pepper (reason swoop), then he searches; a long blind with no way to Haru is a lose', () => {
+    const b = new ShiroBrain();
+    const w = world({ rat: [0, 0, 2] });
+    b.start('chase', [0, 0, 2]);
+    run(b, w, 0.1);
+    b.pepper(6, 'swoop');
+    expect(b.state).toBe('blind');
+    w.st.seen = false;
+    w.st.noRoute = true;
+    const ev = run(b, w, 6.3);
+    expect(ev.some((e) => e.type === 'state' && e.from === 'blind' && e.to === 'search' && e.reason === 'swoop')).toBe(true);
+    expect(ev.some((e) => e.type === 'lose')).toBe(true);
+    expect(b.state).toBe('lose');
+  });
+});

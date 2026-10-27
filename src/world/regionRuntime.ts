@@ -35,7 +35,7 @@ import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../a
 import { CatNav, type CatBarrier } from './nav/catNav';
 import { shiroDebug, shiroHuntDebug } from '../actors/cat/catDebug';
 import { ShiroMemory, type AmbushSpot, type ShiroState } from '../actors/cat/shiroBrain';
-import type { ShiroInfo, ShiroRatView } from '../actors/cat/shiro';
+import type { ShiroCue, ShiroInfo, ShiroRatView } from '../actors/cat/shiro';
 import { CrowSystem, type CrowInfo } from '../actors/crow/crows';
 import { crowDebug } from '../actors/crow/crowDebug';
 import type { CrowEvent } from '../actors/crow/crowBrain';
@@ -501,7 +501,7 @@ export class RegionRuntime {
    * facing `yaw` or the anchor `face`, the `exits` it watches). The goal of the prediction is the objective marker
    * (`objectiveSource`). Returns the remover (the hunt stops, the spots go).
    */
-  huntShiro(list: ReadonlyArray<{ walker?: string; anchor?: string; yaw?: number; state?: ShiroState }>, spots: ReadonlyArray<{ id: string; at: string; yaw?: number; face?: string; exits: readonly string[] }>): () => void {
+  huntShiro(list: ReadonlyArray<{ walker?: string; anchor?: string; yaw?: number; state?: ShiroState; known?: Vec3Tuple }>, spots: ReadonlyArray<{ id: string; at: string; yaw?: number; face?: string; exits: readonly string[] }>): () => void {
     const cats = this.cats;
     if (!cats) return () => undefined;
     const resolved: AmbushSpot[] = [];
@@ -527,13 +527,40 @@ export class RegionRuntime {
       }
       const at = h.anchor ? this.anchorPose(h.anchor) : null;
       if (at) w.place(at.pos, h.yaw ?? at.yaw);
-      if (cats.hunt(id, h.state ?? 'stalk')) ids.push(id);
+      if (cats.hunt(id, h.state ?? 'stalk', h.known)) ids.push(id);
     }
     return () => {
       if (this.cats !== cats) return;
       for (const id of ids) cats.stopHunt(id);
       this.shiroSpots = null;
     };
+  }
+
+  /**
+   * P4-034 mission hook (`MissionScriptHost.shiro` lure, swoop, hold): the hunting white cat waits at a lure spot, is swooped
+   * by a crow (blind, then a search; the crow flies the stoop at him), or is held crouched where he stands with the hunt over
+   * (trapped). False when there is no hunting `shiro` (hold: no walker).
+   */
+  shiroCue(cue: ShiroCue): boolean {
+    const cats = this.cats;
+    if (!cats) return false;
+    const w = cats.walker('shiro');
+    const h = cats.hunter('shiro');
+    if (cue.kind === 'hold') {
+      if (!w) return false;
+      if (h) cats.stopHunt('shiro');
+      const p = w.pos;
+      w.stageCrouch([p[0], p[1], p[2]], w.yaw, 0, 0.3);
+      return true;
+    }
+    if (!h || !w) return false;
+    if (cue.kind === 'lure') return h.lure({ id: cue.id, at: [...cue.at], yaw: cue.yaw, exits: [] });
+    const ok = h.swooped(cue.seconds);
+    if (ok && cue.crow) {
+      const p = w.pos;
+      this.crows?.swoop(cue.crow, [p[0], p[1] + 0.15, p[2]]);
+    }
+    return ok;
   }
 
   /**
@@ -1432,6 +1459,11 @@ export class RegionRuntime {
       // P4-013: pedestrians walk their lanes (a kick goes through the knock below); the tail meter reads where both are now.
       this.crowd?.step(dt);
       this.stepCrowKnock(dt);
+      // P4-034: a moving platform (the tilting neon sign) carries the rat standing on it.
+      if (built.carryRat && this.player && !this.player.snapshot().knockedOut) {
+        const to = built.carryRat(this.player.controller.feetPosition());
+        if (to) this.player.controller.setFeet(to[0], to[1], to[2]);
+      }
       this.stepTail(dt);
       this.stepWater();
       if (this.pendingAim) {

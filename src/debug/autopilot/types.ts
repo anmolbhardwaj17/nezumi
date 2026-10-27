@@ -185,6 +185,11 @@ export type Step =
   | { kind: 'climb'; toward: Target; timeout?: number }
   | { kind: 'face'; toward: Target | { yaw: number }; timeout?: number }
   | { kind: 'tilt'; seconds: number }
+  /**
+   * P4-034: a dodge roll now (on the floor) toward `toward` (a point; none: straight back), then the stick let go and the
+   * rat still until `until` holds (the pouncing cat's leap has landed) or `timeout` s.
+   */
+  | { kind: 'dodge'; toward?: (w: World) => [number, number] | null; until?: (w: World) => boolean; timeout?: number }
   | { kind: 'faceGuard'; id: string; timeout?: number }
   | { kind: 'faceEscort'; timeout?: number }
   | { kind: 'faceRival'; id: string; timeout?: number }

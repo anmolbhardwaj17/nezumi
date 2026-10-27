@@ -16405,6 +16405,40 @@
     }
    ],
    "_note": "P4-050: M20 from cp_ambush: the rat walks from the staff door into the staff corridor (input only) and the three grunts step out (ambush). Fails on a frame of 100 ms or more within 1 s of the spawn and when the parlour's load held no grunt stand-in. Shot spawn_hitch_m20."
+  },
+  {
+   "name": "m30_caught_phase2",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__m30Case = 'caught'"
+    },
+    {
+     "script": "harness/verify/scripts/m30_boss.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-034 M30 from cp_maze (phase 2, the laundry maze), input only for the rat: the white cat back at the north west tank searching from the maze's west gap with the boss music (audio state mood boss, track mus_boss_shiro, quoted); staged, he chases Haru from 1.2 m in front of him (region('shiro', {op: 'hunt', state: 'chase'})): Haru stands still, the tell, the pounce lands, the caught flow (no results page), back at cp_maze (maze_mid) on the maze objective with phase 1 kept (m30_cross and m30_tanks done), Times caught 1, the cat back and searching, the retry beat. Shots m30_caught_tell and m30_caught_back."
+  },
+  {
+   "name": "m30_early_gnaw",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__m30Case = 'early'"
+    },
+    {
+     "script": "harness/verify/scripts/m30_boss.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-034 M30 from cp_sign (phase 3): staged, the rat on the sign's top (D.respawn('neon_sign')): the lure starts (the white cat back under the board, running for the bay); the stay gnawed at once (input): the sign comes down before he is under it: sign_tilt, not trapped (sign_early, never shiro_trapped), the fail toast 'Too soon. He was not under it', back at cp_sign (d_leg_foot) on the sign objective with phase 2 kept, the sign upright again (rooftopsNeon cut false, 0 degrees), Times caught 0, no hunt until the next lure. Shots m30_early_fall and m30_early_back."
   }
  ]
 }

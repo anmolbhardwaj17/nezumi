@@ -439,7 +439,11 @@ export class AudioBus {
       bus.on('player:knockout', (e) => this.musicDirector.knockout(e.cause)),
       bus.on('mission:event', (e) => {
         if (e.type === 'start' || e.type === 'restart') this.musicDirector.clearCombat();
+        // P4-034: a mission start begins without a boss state (its script raises it on its boss phases).
+        if (e.type === 'start') this.musicDirector.setBoss(null);
       }),
+      // P4-034: a boss fight's music state (M30's white cat).
+      bus.on('music:boss', (e) => this.musicDirector.setBoss(e.track)),
     ];
     return () => {
       for (const off of offs) off();
@@ -969,6 +973,7 @@ export class AudioBus {
       ambienceDuckDb: r4(d.ambienceDuckDb()),
       stingers: d.recentStingers().map((st) => ({ kind: st.kind, id: st.id, t: r4(st.t), sec: st.sec })),
       combat: d.combatInfo(),
+      boss: d.boss,
       limiter: { threshold: LIMITER.threshold, ratio: LIMITER.ratio, trim: r4(limiterTrim()), reduction: lim ? r4(lim.reduction) : null },
       cpu: p.cpuStats(),
     };

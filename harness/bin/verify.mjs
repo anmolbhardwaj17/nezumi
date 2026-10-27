@@ -530,7 +530,7 @@ async function runMission(browser, base, id) {
       // What the AI and the mission did last (a failed run is easier to read with the guards' state changes next to it).
       res.trace = ctx.trace ?? [];
       const ev = await debugCall(page, 'events', [], 5000);
-      if (ev.ok && Array.isArray(ev.value)) res.lastEvents = ev.value.filter((e) => e.type === 'ai:state' || e.type === 'mission:event').slice(-16).map((e) => `${Number(e.t).toFixed(1)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 140)}`);
+      if (ev.ok && Array.isArray(ev.value)) res.lastEvents = ev.value.filter((e) => e.type === 'ai:state' || e.type === 'mission:event' || (e.type === 'ai:shiro' && e.data?.type !== 'tick')).slice(-24).map((e) => `${Number(e.t).toFixed(1)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 140)}`);
     }
     await page.waitForTimeout(800);
     await runStep(ctx, { shot: `${id}_end` });

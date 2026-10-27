@@ -328,6 +328,11 @@ export class ShiroBrain {
   /** The ambush spot he goes to or waits at, and whether he is there. */
   spot: AmbushSpot | null = null;
   atSpot = false;
+  /**
+   * P4-034: the spot is a lure the mission set (`lure`): he waits there while Haru stays out of his reach (no stalk again
+   * for an off route or a long wait, no lose), until a pounce or a new hunt ends it.
+   */
+  lured = false;
   private offRouteT = 0;
   private replanT = 0;
   /** The pounce: the aim, the leap (from, to, time) once launched. */
@@ -341,6 +346,8 @@ export class ShiroBrain {
   private resume: ShiroState | null = null;
   private lookAt: Vec3Tuple | null = null;
   private blindT = 0;
+  /** What blinded him last (pepper, a crow's swoop): the search after it carries it as its reason. */
+  private blindWhy = 'pepper';
   private sniffT = 0;
   private loseCheckT = 0;
   private tickT = 0;
@@ -389,6 +396,7 @@ export class ShiroBrain {
     this.state = to;
     this.stateT = 0;
     this.events.push({ type: 'state', from, to, reason });
+    if (to !== 'ambush') this.lured = false;
     if (to !== 'ambush') {
       this.atSpot = false;
       if (to !== 'look' && to !== 'sniff') this.spot = null;
@@ -399,13 +407,33 @@ export class ShiroBrain {
     }
   }
 
-  /** P4-007 pepper: blind `seconds` (no sight, no close sense; he still hears), then a search. */
-  pepper(seconds: number): void {
+  /**
+   * P4-007 pepper: blind `seconds` (no sight, no close sense; he still hears), then a search. P4-034: a crow's swoop at his
+   * face does the same (`reason` swoop).
+   */
+  pepper(seconds: number, reason = 'pepper'): void {
     if (this.state === 'caught' || this.state === 'idle') return;
     this.blindT = Math.max(this.blindT, seconds);
+    this.blindWhy = reason;
     // Mid leap the leap flies on (blind, it catches nothing); it goes blind when it lands.
     if (this.state === 'pounce' && this.leap) return;
-    this.set('blind', 'pepper');
+    this.set('blind', reason);
+  }
+
+  /**
+   * P4-034: the mission sends him to wait at `spot` (M30's lure: the catwalk's sign bay under Haru on the sign's top). He
+   * runs there and waits crouched as at an ambush, but holds it while Haru stays out of his reach; a pounce at a Haru in
+   * reach still comes. Not while caught, idle or mid pounce.
+   */
+  lure(spot: AmbushSpot): boolean {
+    if (this.state === 'caught' || this.state === 'idle' || this.state === 'pounce') return false;
+    this.set('ambush', 'lure');
+    this.spot = spot;
+    this.atSpot = false;
+    this.lured = true;
+    this.offRouteT = 0;
+    this.events.push({ type: 'ambush', spot: spot.id, exit: spot.exits[0]?.id ?? '', tShiro: 0, tRat: 0 });
+    return true;
   }
 
   /** P4-007 firecracker: he looks at the bang 2 s, then goes on (not mid pounce, nor blind, nor when he caught Haru). */
@@ -452,7 +480,7 @@ export class ShiroBrain {
     // The lose rule (every hunting state but the pounce and the ones that end on their own).
     if (this.state === 'stalk' || this.state === 'chase' || this.state === 'search' || this.state === 'ambush' || this.state === 'recover') {
       this.loseCheckT -= dt;
-      if (rat && this.unseen >= SHIRO.lose.unseen && this.loseCheckT <= 0) {
+      if (rat && !this.lured && this.unseen >= SHIRO.lose.unseen && this.loseCheckT <= 0) {
         this.loseCheckT = SHIRO.lose.check;
         // A rat tucked in a hide spot is followed to the spot's mouth (he can stand there); one on a wire or a pole is not.
         const r = s.route(rat.pos, rat.hidden ? 0.8 : SHIRO.lose.snap);
@@ -500,7 +528,7 @@ export class ShiroBrain {
         break;
       case 'blind':
         c.look = this.known;
-        if (this.blindT <= 0) this.beginSearch(s, 'pepper');
+        if (this.blindT <= 0) this.beginSearch(s, this.blindWhy);
         break;
       case 'look':
         c.face = this.lookAt;
@@ -628,7 +656,7 @@ export class ShiroBrain {
       const closing = dRat < this.lastDist - 0.002;
       this.awayT = closing ? 0 : this.awayT + dt;
       this.lastDist = dRat;
-      if ((dRat <= SHIRO.chaseNear && this.awayT > 0.6 && !hideWatch) || (r.sprinting && dRat <= SHIRO.chaseNear)) return this.beginChase(s, 'escaping');
+      if (!this.lured && ((dRat <= SHIRO.chaseNear && this.awayT > 0.6 && !hideWatch) || (r.sprinting && dRat <= SHIRO.chaseNear))) return this.beginChase(s, 'escaping');
     } else {
       this.awayT = 0;
       this.lastDist = Infinity;
@@ -636,7 +664,7 @@ export class ShiroBrain {
     if (hideWatch) {
       // Outside the spot Haru hides in: crouched, facing it, until he comes out (seen) or is gone.
       if (r && !r.hidden && !seen && this.stateT > 1.0) return this.beginSearch(s, 'gone');
-    } else if (this.atSpot) {
+    } else if (this.atSpot && !this.lured) {
       // Off the route for 2 s, or waited too long: stalk again.
       this.replanT -= dt;
       if (this.replanT <= 0) {
@@ -724,7 +752,7 @@ export class ShiroBrain {
     const hit = why === 'missed' && dist !== null && dist <= P.catch;
     this.events.push({ type: 'land', at: [...L], hit, dist: dist === null ? null : r2(dist), why: hit ? 'caught' : why });
     if (hit) return this.set('caught', 'pounce');
-    if (this.blindT > 0) return this.set('blind', 'pepper');
+    if (this.blindT > 0) return this.set('blind', this.blindWhy);
     this.set('recover', 'missed');
   }
 
@@ -797,7 +825,7 @@ export class ShiroBrain {
   private went = false;
 
   /** Debug: the hunt's facts. */
-  describe(): { state: ShiroState; t: number; unseen: number; known: Vec3Tuple | null; spot: string | null; atSpot: boolean; aim: Vec3Tuple | null; leap: { from: Vec3Tuple; to: Vec3Tuple; time: number } | null; queue: string[]; qi: number; blind: number; considered: AmbushCandidate[]; chaseFrom: number } {
+  describe(): { state: ShiroState; t: number; unseen: number; known: Vec3Tuple | null; spot: string | null; atSpot: boolean; lured: boolean; aim: Vec3Tuple | null; leap: { from: Vec3Tuple; to: Vec3Tuple; time: number } | null; queue: string[]; qi: number; blind: number; considered: AmbushCandidate[]; chaseFrom: number } {
     return {
       state: this.state,
       t: r2(this.stateT),
@@ -805,6 +833,7 @@ export class ShiroBrain {
       known: this.known,
       spot: this.spot?.id ?? null,
       atSpot: this.atSpot,
+      lured: this.lured,
       aim: this.aim,
       leap: this.leap,
       queue: this.queue.map((q) => q.id),

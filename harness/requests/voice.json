@@ -8245,18 +8245,26 @@
     {
       "id": "vo_M30_110",
       "speaker": "ginko",
-      "text": "Slide the slope. Wet tile is faster than any cat.",
-      "direction": "slide hint",
+      "text": "The cable. Sneak it. The wind cannot take a slow rat.",
+      "direction": "cable hint",
       "mission": "M30",
-      "updated": "2026-10-08T19:09:17.361Z"
+      "updated": "2026-10-27T06:43:37.907Z",
+      "redo": {
+        "at": "2026-10-27T06:43:37.907Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M30_120",
       "speaker": "ginko",
-      "text": "The wire. Swing and let go at the top.",
-      "direction": "swing hint",
+      "text": "The wire. Up it to the top of the sign.",
+      "direction": "feed cable hint",
       "mission": "M30",
-      "updated": "2026-10-08T19:09:17.435Z"
+      "updated": "2026-10-27T06:43:37.946Z",
+      "redo": {
+        "at": "2026-10-27T06:43:37.946Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M30_130",

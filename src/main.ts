@@ -334,6 +334,7 @@ async function boot(): Promise<void> {
       huntShiro: (list, spots) => regions.huntShiro(list, spots),
       spawnCatWalker: (spec) => regions.spawnCatWalker(spec, spec.hold),
       driveCatWalker: (id, o) => regions.driveCatWalker(id, o),
+      shiroCue: (cue) => regions.shiroCue(cue),
       spawnCrowd: (count, seed) => regions.spawnCrowd({ count, ...(seed ? { seed } : {}) }),
       crowdPositions: () => regions.crowdPositions(),
       prepareActors: (looks) => regions.prepareActorShapes(looks),

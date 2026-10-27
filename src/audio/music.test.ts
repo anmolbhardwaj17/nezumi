@@ -87,6 +87,7 @@ describe('music director: the state to layer table (P2B-016)', () => {
       hidden: { bed: 1, tension: 0, chase: 0, fight: 0 },
       rival_chase: { bed: 0, tension: 0.5, chase: 1, fight: 0 },
       fight: { bed: 0, tension: 0.5, chase: 0, fight: 1 },
+      boss: { bed: 1, tension: 0, chase: 0, fight: 0 },
     };
     for (const m of Object.keys(want) as MusicMood[]) for (const l of ['bed', 'tension', 'chase', 'fight'] as const) expect(MOOD_TARGETS[m][l].gain).toBeCloseTo(want[m][l], 6);
     expect(20 * Math.log10(MOOD_TARGETS.investigating.bed.gain)).toBeCloseTo(-3, 6);
@@ -563,3 +564,34 @@ function fakeCtx(): { ctx: AudioContext; time: { t: number }; starts: Array<{ at
   } as unknown as AudioContext;
   return { ctx, time, starts };
 }
+
+describe('the boss state (P4-034)', () => {
+  it('a boss track takes the bed over the AI moods, every layer out; null gives the mission bed back', () => {
+    const r = rig();
+    const m: MusicUpdate = { scene: 'mission', chapter: 3, ai: ['chase'], mission: 'M30' };
+    run(r, 2, m);
+    expect(r.d.mood).toBe('chase');
+    r.d.setBoss('mus_boss_shiro');
+    run(r, 1.5, m);
+    expect(r.d.mood).toBe('boss');
+    expect(r.d.track).toBe('mus_boss_shiro');
+    expect(mix(r.d, 'bed')).toBeCloseTo(1, 6);
+    expect(targets(r.d)).toEqual({ bed: 1, tension: 0, chase: 0, fight: 0 });
+    r.d.setBoss(null);
+    run(r, 0.1, { ...m, ai: [] });
+    expect(r.d.mood).not.toBe('boss');
+    expect(r.d.track).toBe('mus_stealth_ch1');
+  });
+
+  it('only the mission scene plays the boss loop (the results play their own track); M30 renders it ahead; it has a stem', () => {
+    const r = rig();
+    r.d.setBoss('mus_boss_shiro');
+    run(r, 0.5, { scene: 'mission', chapter: 3, ai: [], mission: 'M30' });
+    expect(r.d.prefetch).toContain('mus_boss_shiro');
+    run(r, 0.1, { scene: 'results' });
+    expect(r.d.track).toBe('mus_den_theme');
+    expect(r.d.mood).toBe('calm');
+    expect(MISSION_CUES.M30).toEqual(['mus_boss_shiro']);
+    expect(trackData('mus_boss_shiro', false).loop).toBe(true);
+  });
+});

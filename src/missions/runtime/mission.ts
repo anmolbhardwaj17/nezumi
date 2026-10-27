@@ -3,7 +3,7 @@ import type { Object3D } from 'three';
 import type { GuardAct, GuardSeat, GuardInfo } from '../../actors/ai/guard';
 import type { RoutePoint } from '../../actors/ai/brain';
 import type { CatInfo, CatSpawn } from '../../actors/cat/cat';
-import type { ShiroInfo } from '../../actors/cat/shiro';
+import type { ShiroCue, ShiroInfo } from '../../actors/cat/shiro';
 import type { EscortInfo, EscortSpec } from '../../actors/ai/escort';
 import type { PupSquadSpec } from '../../actors/pup/pupEscort';
 import type { KittenAct, KittenInfo, KittenSpec } from '../../actors/cat/kittenSystem';
@@ -73,6 +73,8 @@ export interface MissionHost {
   spawnCatWalker?(spec: { id: string; look: 'shiro'; at: Vec3Tuple; yaw: number; hold: boolean }): () => void;
   /** P4-028: read only snapshot of the region's hunting Shiro, or null (`MissionScriptHost.shiroInfo`). */
   shiroInfo?(): ShiroInfo | null;
+  /** P4-034: a cue to the hunting white cat (`MissionScriptHost.shiro` lure, swoop, hold). False when it cannot. */
+  shiroCue?(cue: ShiroCue): boolean;
   /** P4-031: the held moving cat `id` driven one step (`MissionScriptHost.shiro` drive). False when there is none. */
   driveCatWalker?(id: string, o: { at: Vec3Tuple; yaw: number; dt: number; hold?: 'sit' | 'curl' | null; hop?: { t: number; from: Vec3Tuple; to: Vec3Tuple } | null; look?: { yaw: number; pitch: number } | null }): boolean;
   /** P4-031: pedestrians on the current region's lanes (`MissionScriptHost.spawnCrowd`); returns the remover. */
@@ -781,10 +783,17 @@ export class MissionRuntime {
     if (op.op === 'hunt') {
       if (!host.huntShiro) return false;
       const spots = (run.def.ambushSpots ?? []).filter((sp) => sp.region === here);
-      run.regionBound.push(host.huntShiro([{ region: here ?? '', state: op.state ?? 'stalk' }], spots));
+      const known = op.known ? host.anchor(op.known) : null;
+      run.regionBound.push(host.huntShiro([{ region: here ?? '', state: op.state ?? 'stalk', ...(known ? { known } : {}) }], spots));
       return host.shiroInfo?.() != null;
     }
     if (op.op === 'drive') return host.driveCatWalker?.('shiro', op) ?? false;
+    if (op.op === 'lure') {
+      const at = host.anchor(op.anchor);
+      return !!at && (host.shiroCue?.({ kind: 'lure', id: op.anchor, at, yaw: op.yaw ?? 0 }) ?? false);
+    }
+    if (op.op === 'swoop') return host.shiroCue?.({ kind: 'swoop', seconds: op.seconds, ...(op.crow ? { crow: op.crow } : {}) }) ?? false;
+    if (op.op === 'hold') return host.shiroCue?.({ kind: 'hold' }) ?? false;
     run.shiroOff?.();
     run.shiroOff = null;
     return true;

@@ -161,3 +161,24 @@ describe('crow brain (P4-006)', () => {
     expect(worst).toBeLessThan(0.35);
   });
 });
+
+describe('crow swoop (P4-034)', () => {
+  it('a roosting crow at night stoops from its roost onto the spot in the dive time, strikes it (never the rat) and pulls up, then roosts again', () => {
+    const b = new CrowBrain(home(), true);
+    expect(b.mode).toBe('roost');
+    const spot: Vec3Tuple = [0, 0, -2];
+    const start = b.swoop(spot);
+    expect(start.phase).toBe('swoop');
+    expect(b.mode).toBe('dive');
+    // The rat right under the spot, dodging nothing: no hit, no miss: a strike.
+    const ev = run(b, CROW.dive.time + 0.05, () => openAt([0, 0, -2], { night: true }));
+    expect(ev.some((e) => e.phase === 'hit' || e.phase === 'miss')).toBe(false);
+    const strike = first(ev, 'strike');
+    expect(strike).toBeDefined();
+    expect(Math.hypot(strike!.pos[0] - spot[0], strike!.pos[2] - spot[2])).toBeLessThan(0.05);
+    expect(b.mode).toBe('recover');
+    const back = run(b, CROW.recover + 0.1, () => openAt([0, 0, -2], { night: true }));
+    expect(first(back, 'roost')).toBeDefined();
+    expect(b.mode).toBe('roost');
+  });
+});

@@ -56,6 +56,9 @@ export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; tak
  */
 export const tilt = (seconds: number): Step => ({ kind: 'tilt', seconds });
 
+/** P4-034: a dodge roll toward `toward` (away from the pouncing cat), then still until `until` (his leap landed). */
+export const dodge = (o: { toward?: (w: World) => [number, number] | null; until?: (w: World) => boolean; timeout?: number } = {}): Step => ({ kind: 'dodge', ...o });
+
 /** Push toward a wall until the rat climbs it, and keep going until it stands on top. */
 /**
  * P3-030: up a chimney (two walls 0.3 to 0.5 m apart, P3-002) with wall kicks: walk at the wall point `toward`, a full jump
