@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T02:16:53.279Z",
+  "updated": "2026-10-27T05:04:18.565Z",
   "phases": [
     {
       "id": "P0",
@@ -11045,7 +11045,9 @@
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "P4-053 follow-up: M22's shared cableEast still stops on roof C's coping (goto 18.58); move it to the cableToRoofC shape."
+      ],
       "created": "2026-10-23T05:07:06.046Z"
     },
     {
@@ -11203,11 +11205,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T01:26:16.456Z",
-      "started": "2026-10-27T01:52:13.107Z"
+      "started": "2026-10-27T01:52:13.107Z",
+      "done": "2026-10-27T05:04:18.509Z",
+      "summary": "M27 bot crosses the cable sneaking and passes roof C's coping in one goto (root cause: slow-frame overshoot then a Weighty turn off the coping, not the gust); sill and jump-back jumps paced. flakecheck M27 20/20, 0 of 380 headless failures, mission OK; self-check: typecheck, tests (4 sleep-stalled files rerun alone, pass), verify --quick OK 0 errors.",
+      "commit": "54bc8257"
     }
   ]
 }
