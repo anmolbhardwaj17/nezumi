@@ -1,0 +1,407 @@
+/**
+ * P4-055: the hide peek view. Tucked into a hide spot (behind an umbrella stand, under a bent shutter, in a box) the follow
+ * camera used to sit behind the rat looking at the cover: the player saw fur and a wall and nothing of the man searching for
+ * him. The peek view picks a camera spot round the rat from which the rat and the threat (the searching human, else the way
+ * out of the spot) are both seen, and aims the view between them with the rat kept inside the frame.
+ *
+ * Pure (three math only): the world is reached through `PeekWorld` (the camera probe plus the drawn occluder index), so
+ * vitest drives it against a fake. `CameraRig` runs `solvePeek` every `PEEK.resolve` s while hidden and steers its orbit
+ * there; `peekView` gives the view direction for the actual camera spot every step.
+ *
+ * Hook for P4-067 (combat framing): `PeekTarget` is a generic framing target (a point and the heights to see on it). The
+ * same solver frames any second subject next to the rat; the rig only turns it on in a hide for now.
+ */
+import type { CameraProbe } from './cameraRig';
+
+type V3 = { x: number; y: number; z: number };
+
+export const PEEK = {
+  /** A threat (an AI human, a hunting cat) within this horizontal range (m) of the rat is framed. */
+  /** The peek's lens (vertical degrees): the widest VERIFY.md rubric 14 allows outside a sprint. */
+  fov: 65,
+  range: 10,
+  /** One on to something (searching, investigating, chasing) is framed from further off. */
+  rangeAlert: 15,
+  /** Orbit yaws tried: `yawSteps` round the circle, plus the current yaw. */
+  yawSteps: 24,
+  /** Then refined round the best one by these shares of a step. */
+  refine: [-0.5, -0.25, 0.25, 0.5],
+  /** Orbit elevations tried (rad). In a tight pocket (tunnel framing) only `tightElev`. */
+  elev: [0.16, 0.34, 0.55, 0.8],
+  tightElev: [0.14, 0.0],
+  /** Wanted arm (m) and the shortest arm a spot may have (VERIFY.md rubric 13: about 1.5 body lengths). */
+  arm: 0.66,
+  /** P4-055: a longer arm is tried too: against a wall the threat and the rat only fit one frame from further along it. */
+  arms: [0.66, 1.0, 1.2],
+  minArm: 0.3,
+  /** Sphere radius the arm is swept with (the rig's: `CAMERA.probeRadius` in the open, `CAMERA.tight.radius` in a pocket) and the line test radius. */
+  radius: 0.04,
+  tightRadius: 0.022,
+  /** Extra sphere radius (m) a plan's arm must have free. */
+  margin: 0.015,
+  lineRadius: 0.004,
+  /** A camera spot within this horizontal distance (m) of the threat's feet is inside his legs: never used. */
+  personClear: 0.6,
+  /** A person as a sight blocker: an upright cylinder this wide (radius, m) and tall over his feet. */
+  personR: 0.25,
+  /** A seated man (a bather on the bench): his knees and feet reach forward, so a wider cylinder. */
+  sitR: 0.45,
+  sitReach: 0.45,
+  personH: 1.75,
+  /** Seconds between solves; the plan only changes when a new spot scores `keep` more (no dithering between two). */
+  resolve: 0.25,
+  resolveStill: 1.0,
+  keep: 0.6,
+  /** The orbit yaw turns to the plan at most `rate` rad/s (eased with `tau`), never a snap. */
+  rate: 2.4,
+  tau: 0.2,
+  /** The turn waits at most this long (s) for the arm to have room along the way round (the elevation catching up). */
+  wait: 1.2,
+  /** Transit heights (rad) and arms (m) tried for the way round to a new spot (lowest height, longest arm first). */
+  transitElev: [0.34, 0.55, 0.8, 1.05],
+  transitArm: [0.5, 0.36],
+  /** The camera moves at most this fast (m/s) through free space while the peek is on (no pop as the rat slides in). */
+  speed: 2.5,
+  /** With no free way to its new spot the camera stays put (dithered) at most this long (s), then cuts there. */
+  stay: 0.35,
+  /** Stuck behind something on its way, the camera climbs over it, at most this high (m) over the pivot. */
+  climb: 0.9,
+  /** A turn this big (rad) with no clear way round either side is a cut instead (once per hide). */
+  cutFrom: 0.6,
+  /** A way round longer than this (rad) is a cut too; at most `maxCuts` cuts a hide, `cutGap` s apart. */
+  swingMax: 2.2,
+  maxCuts: 3,
+  cutGap: 1.5,
+  /** Seconds after look input before the peek steers the orbit again (the player looking round wins). */
+  afterLook: 3.0,
+  /** The view blend's time constant (s). */
+  viewTau: 0.3,
+  /**
+   * The view turns off the rat toward the threat by half the angle between them, at most `edgeH` of the horizontal and
+   * `edgeV` of the vertical half field of view: the rat stays well inside the frame. A threat more than `fitH` (`fitV`) of the
+   * half field of view past the view centre counts as out of frame.
+   */
+  edgeH: 0.7,
+  edgeV: 0.5,
+  /** Only when the target would be out of frame otherwise, the rat may go this far (of the half field) off the view centre. */
+  edgeMax: 0.86,
+  fitH: 0.95,
+  fitV: 0.8,
+  /** Heights (m over his feet) seen on a human: shoes (all a pocket under a fridge shows), shins, belt, shoulders. On the way out: the floor and a rat's height. */
+  humanHeights: [0.06, 0.35, 0.95, 1.45],
+  exitHeights: [0.04, 0.2],
+  /** The way out: the longest clear level direction from the spot (m), framed at most `exitDist` m away. */
+  exitLook: 2.0,
+  exitDist: 1.4,
+  /** The mouth of a pocket (`mouthOf`): searched this far (m) out along the way out. */
+  mouthMax: 0.45,
+  /** When nothing of the target shows from round the spot, the arm may swing round a point this far (m) out along the way out. */
+  stepOut: 0.35,
+  /** Score weights. */
+  w: {
+    target: 2.5,
+    rat: 0.8,
+    arm: 0.4,
+    turn: 0.35,
+    elev: 0.25,
+    exit: 0.4,
+    roof: 1.5,
+    crowd: 0.6,
+  },
+  /** A camera spot with world within this (m) is crowded (`w.crowd` off its score). */
+  crowd: 0.12,
+  /** A ceiling within this (m) over a camera spot marks it as inside a pocket (`w.roof` off its score). */
+  roof: 0.3,
+} as const;
+
+/** Something the view must show next to the rat: its feet (world m) and the heights over them to see. */
+export interface PeekTarget {
+  x: number;
+  y: number;
+  z: number;
+  heights: readonly number[];
+  /** `threat`: a human or a hunting cat; `exit`: the way out of the spot; `focus` (P4-067 hook): a fight rival or anything else. */
+  kind: 'threat' | 'exit' | 'focus';
+  /** For the way out: the level direction out of the spot (unit x, z) and how far it is open (m). */
+  dir?: { x: number; z: number };
+  open?: number;
+}
+
+export interface PeekWorld extends CameraProbe {
+  /** True when a drawn mesh (no collider: umbrellas, signs, cloth) crosses the segment. Optional. */
+  drawnBlocked?(a: V3, b: V3): boolean;
+}
+
+export interface PeekQuery {
+  /** The orbit pivot (where the arm starts). */
+  pivot: V3;
+  /** The rat's body centre (what must be seen). */
+  rat: V3;
+  target: PeekTarget;
+  /** Optional second target worth a little (the way out while a threat is framed). */
+  second?: PeekTarget | null;
+  /** The orbit yaw now (continuity) and the half fields of view (rad). */
+  yaw: number;
+  /** The last plan's yaw: its spots score `PEEK.keep` more, so the plan only moves for a clearly better spot. */
+  prefer?: number | null;
+  halfH: number;
+  halfV: number;
+  /** The way out of the spot (unit x, z): the yaws along the wall square to it are tried too. */
+  wallOut?: { x: number; z: number } | null;
+  /** Feet of other humans near the rat: no camera spot in their legs. */
+  people?: ReadonlyArray<V3 & { r?: number }> | null;
+  /** Debug (`region('peekTrace')`): every spot judged is pushed here (score -9: the camera sphere there touches the world). */
+  trace?: PeekPlan[];
+  /** In a tight pocket: only the low elevations, a short arm. */
+  tight?: boolean;
+  /** The arm to try (m); default PEEK.arm. */
+  arm?: number;
+}
+
+export interface PeekPlan {
+  yaw: number;
+  elev: number;
+  arm: number;
+  score: number;
+  /** Share of the target's heights seen, the rat seen, and whether the target fits in the frame beside the rat. */
+  seen: number;
+  rat: boolean;
+  fit: number;
+  /** The camera spot this plan was judged at. */
+  cam: V3;
+}
+
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+
+/** Unit vector pivot to camera for an orbit (same as cameraRig `armDirection`). */
+function arm(yaw: number, pitch: number): V3 {
+  const cp = Math.cos(pitch);
+  return { x: -Math.sin(yaw) * cp, y: Math.sin(pitch), z: -Math.cos(yaw) * cp };
+}
+
+/** The segment a to b is free of colliders (thin line sweep) and drawn meshes, leaving `endGap` m at b out. */
+export function lineClear(w: PeekWorld, a: V3, b: V3, endGap = 0.03): boolean {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dz = b.z - a.z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len <= endGap + 1e-3) return true;
+  const L = len - endGap;
+  const hit = w.castSphere(a, { x: dx / len, y: dy / len, z: dz / len }, L, PEEK.lineRadius);
+  if (hit !== null) return false;
+  if (w.drawnBlocked) {
+    const k = L / len;
+    if (w.drawnBlocked(a, { x: a.x + dx * k, y: a.y + dy * k, z: a.z + dz * k })) return false;
+  }
+  return true;
+}
+
+/** Yaw and pitch (three camera convention: a camera with Euler YXZ (pitch, yaw, 0) looks along this) from `a` toward `b`. */
+export function lookAngles(a: V3, b: V3): { yaw: number; pitch: number } {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dz = b.z - a.z;
+  return {
+    yaw: Math.atan2(-dx, -dz),
+    pitch: Math.atan2(dy, Math.hypot(dx, dz)),
+  };
+}
+
+/**
+ * How well `target` fits in a frame that keeps the rat inside (0 none to 1 well inside), seen from `cam`: the view turns off
+ * the rat by at most `edgeH`/`edgeV` of the half field and the target must be within `fitH`/`fitV` of it past that.
+ */
+export function frameFit(cam: V3, rat: V3, target: V3, halfH: number, halfV: number): number {
+  const r = lookAngles(cam, rat);
+  const t = lookAngles(cam, target);
+  const dy = Math.abs(wrap(t.yaw - r.yaw));
+  const dp = Math.abs(t.pitch - r.pitch);
+  const limH = halfH * (Math.max(PEEK.edgeH, PEEK.edgeMax) + PEEK.fitH);
+  const limV = halfV * (Math.max(PEEK.edgeV, PEEK.edgeMax) + PEEK.fitV);
+  return clamp01(1 - Math.max(0, dy - limH) / 0.12) * clamp01(1 - Math.max(0, dp - limV) / 0.1);
+}
+
+/**
+ * The view direction from `cam` (yaw, pitch as `lookAngles`) that shows the rat and, as far as the rat allows, the target:
+ * halfway between them, never more than `edgeH`/`edgeV` of the half field off the rat.
+ */
+export function peekView(cam: V3, rat: V3, target: V3 | null, halfH: number, halfV: number): { yaw: number; pitch: number } {
+  const r = lookAngles(cam, rat);
+  if (!target) return r;
+  const t = lookAngles(cam, target);
+  const turn = (d: number, half: number, edge: number, fit: number): number => {
+    // Halfway, at most `edge` of the half field off the rat; further (up to `edgeMax`) when the target would be out of frame.
+    const want = Math.max(Math.abs(d) * 0.5, Math.min(Math.abs(d) - half * fit, half * PEEK.edgeMax));
+    return Math.sign(d) * Math.min(Math.max(want, 0), Math.max(half * edge, Math.min(Math.abs(d) - half * fit, half * PEEK.edgeMax)));
+  };
+  return { yaw: wrap(r.yaw + turn(wrap(t.yaw - r.yaw), halfH, PEEK.edgeH, PEEK.fitH)), pitch: r.pitch + turn(t.pitch - r.pitch, halfV, PEEK.edgeV, PEEK.fitV) };
+}
+
+/** The point the view aims at on a target (the middle of its heights). */
+export function targetAim(t: PeekTarget): V3 {
+  const hs = t.heights;
+  const h = hs.length ? (Math.min(...hs) + Math.max(...hs)) / 2 : 0;
+  return { x: t.x, y: t.y + h, z: t.z };
+}
+
+/**
+ * The way out of a spot: the longest clear level direction at rat height from `feet` (searched in 16 steps out to
+ * `PEEK.exitLook`), framed `exitDist` m out (or less where it is shorter). Null when nothing is open at all.
+ */
+export function exitTarget(w: PeekWorld, feet: V3): PeekTarget | null {
+  // At the crawling rat's height with a thin sphere: a 9 cm squeeze slot (the fridge's kickplate) must read as open.
+  const o = { x: feet.x, y: feet.y + 0.045, z: feet.z };
+  const lens: number[] = [];
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const hit = w.castSphere(o, { x: Math.sin(a), y: 0, z: Math.cos(a) }, PEEK.exitLook, 0.02);
+    lens.push(hit === null ? PEEK.exitLook : hit);
+  }
+  // The middle of the widest opening: each direction counts its neighbours too.
+  let best = -1;
+  let bestK = 0;
+  for (let k = 0; k < 16; k++) {
+    const v = (lens[k] as number) + 0.5 * ((lens[(k + 15) % 16] as number) + (lens[(k + 1) % 16] as number));
+    if (v > best + 1e-3) {
+      best = v;
+      bestK = k;
+    }
+  }
+  const open = lens[bestK] as number;
+  if (open < 0.25) return null;
+  const a = (bestK / 16) * Math.PI * 2;
+  const L = Math.min(PEEK.exitDist, open);
+  return { x: feet.x + Math.sin(a) * L, y: feet.y, z: feet.z + Math.cos(a) * L, heights: PEEK.exitHeights, kind: 'exit', dir: { x: Math.sin(a), z: Math.cos(a) }, open };
+}
+
+/**
+ * The peek's arm origin for a rat in a pocket (under a shutter, a machine, a bench): from the feet out along the way out
+ * (`exit.dir`) to the first point with no ceiling within `PEEK.roof` (the mouth), at most `mouthMax` m and never past the open
+ * length. The camera then swings round the mouth, out in the room, instead of round a pivot under the ceiling (a 9 cm slot
+ * leaves an arm only along the slot). Returns the offset from the feet (x, z) and whether a ceiling is still over it.
+ */
+export function mouthOf(w: PeekWorld, feet: V3, exit: PeekTarget | null): { x: number; z: number; roofed: boolean } {
+  const roofAt = (x: number, z: number): boolean => w.castSphere({ x, y: feet.y + 0.06, z }, { x: 0, y: 1, z: 0 }, PEEK.roof, PEEK.tightRadius) !== null;
+  if (!roofAt(feet.x, feet.z) || !exit?.dir) return { x: 0, z: 0, roofed: roofAt(feet.x, feet.z) };
+  const max = Math.min(PEEK.mouthMax, (exit.open ?? PEEK.mouthMax) - 0.05);
+  for (let d = 0.05; d <= max + 1e-6; d += 0.05) {
+    const x = exit.dir.x * d;
+    const z = exit.dir.z * d;
+    if (!roofAt(feet.x + x, feet.z + z)) return { x, z, roofed: false };
+  }
+  return { x: exit.dir.x * Math.max(0, max), z: exit.dir.z * Math.max(0, max), roofed: true };
+}
+
+/**
+ * 1 when `cam` is right behind the rat as seen toward `aim` (both nearly on one line from the camera), 0 when they are more
+ * than about 37 degrees apart. A roofed spot like that is the classic peek out of a pocket over the rat's back (under a fridge,
+ * a vending machine): it keeps its score. A roofed spot looking along a slot at the rat's side does not.
+ */
+function behindRat(cam: V3, rat: V3, aim: V3): number {
+  const ax = rat.x - cam.x;
+  const ay = rat.y - cam.y;
+  const az = rat.z - cam.z;
+  const bx = aim.x - cam.x;
+  const by = aim.y - cam.y;
+  const bz = aim.z - cam.z;
+  const c = (ax * bx + ay * by + az * bz) / Math.max(1e-6, Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz));
+  return clamp01((c - 0.8) / 0.15);
+}
+
+/** Share of the target's heights seen from `cam` (lines clear of colliders and drawn meshes). */
+function seenShare(w: PeekWorld, cam: V3, t: PeekTarget, people?: ReadonlyArray<V3 & { r?: number }> | null): number {
+  if (!t.heights.length) return 0;
+  let n = 0;
+  for (const h of t.heights) {
+    const p = { x: t.x, y: t.y + h, z: t.z };
+    if (lineClear(w, cam, p, 0.05) && !peopleBlock(people, cam, p, t)) n++;
+  }
+  return n / t.heights.length;
+}
+
+/**
+ * True when a person (a standing or seated human, as an upright cylinder `PEEK.personR` wide and `personH` tall over his
+ * feet) other than `skip` crosses the segment a to b: humans have no collider the camera probe sees, and a bather on the
+ * bench filled the hide view.
+ */
+export function peopleBlock(people: ReadonlyArray<V3 & { r?: number }> | null | undefined, a: V3, b: V3, skip?: V3): boolean {
+  if (!people) return false;
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const L2 = dx * dx + dz * dz;
+  for (const p of people) {
+    if (skip && Math.hypot(p.x - skip.x, p.z - skip.z) < 0.05) continue;
+    const t = L2 > 1e-9 ? Math.min(1, Math.max(0, ((p.x - a.x) * dx + (p.z - a.z) * dz) / L2)) : 0;
+    if (Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z) > (p.r ?? PEEK.personR)) continue;
+    const y = a.y + (b.y - a.y) * t;
+    if (y > p.y && y < p.y + PEEK.personH) return true;
+  }
+  return false;
+}
+
+/**
+ * The best camera spot round the rat for the peek view (or null when no spot has the minimum arm). Every orbit yaw (16
+ * steps plus the current one) and elevation is swept from the pivot with the small sphere (so a spot is never behind a wall
+ * from the pivot) and scored: the target's heights seen and in frame beside the rat count most, then the rat seen, the arm,
+ * and small costs for turning away from the current yaw and for height.
+ */
+export function solvePeek(w: PeekWorld, q: PeekQuery): PeekPlan | null {
+  const elevs = q.tight ? PEEK.tightElev : PEEK.elev;
+  const yaws = [q.yaw];
+  if (q.prefer !== undefined && q.prefer !== null) yaws.push(q.prefer);
+  // Along the wall the spot is in (square to the way out, and a touch out from it): the spots that frame a man straight out.
+  if (q.wallOut) {
+    const o = Math.atan2(-q.wallOut.x, -q.wallOut.z);
+    for (const side of [1, -1]) for (const d of [0, 0.06, 0.12]) yaws.push(wrap(o + side * (Math.PI / 2 - d)));
+  }
+  for (let k = 0; k < PEEK.yawSteps; k++) yaws.push(wrap(q.yaw + (k * Math.PI * 2) / PEEK.yawSteps + Math.PI / PEEK.yawSteps));
+  const aim = targetAim(q.target);
+  const aim2 = q.second ? targetAim(q.second) : null;
+  let best: PeekPlan | null = null;
+  const W = PEEK.w;
+  const arms = q.arm !== undefined ? [q.arm] : PEEK.arms;
+  const radius = q.tight ? PEEK.tightRadius : PEEK.radius;
+  const judge = (yaw: number): void => {
+    for (let i = 0; i < elevs.length; i++) {
+      const elev = elevs[i] as number;
+      const d = arm(yaw, elev);
+      // A margin on the rig's sphere: the rig's yaw and pivot come within a few mm of the plan's, never exactly.
+      const hit = w.castSphere(q.pivot, d, Math.max(...arms), radius + PEEK.margin);
+      const room = hit === null ? Infinity : Math.max(0, hit - 0.01);
+      for (const a of arms) {
+        const len = Math.min(a, room);
+        if (len < PEEK.minArm || (a > arms[0]! && room < a)) continue;
+        const cam = {
+          x: q.pivot.x + d.x * len,
+          y: q.pivot.y + d.y * len,
+          z: q.pivot.z + d.z * len,
+        };
+        if (w.sphereTouchesWorld?.(cam, radius)) {
+          q.trace?.push({ yaw, elev, arm: len, score: -9, seen: 0, rat: false, fit: 0, cam });
+          continue;
+        }
+        if (q.target.kind !== 'exit' && Math.hypot(cam.x - q.target.x, cam.z - q.target.z) < PEEK.personClear && cam.y < q.target.y + 1.8) continue;
+        if (q.people?.some((h) => Math.hypot(cam.x - h.x, cam.z - h.z) < PEEK.personClear + Math.max(0, (h.r ?? PEEK.personR) - PEEK.personR) && cam.y < h.y + 1.8)) continue;
+        // A spot under a ceiling (in the pocket with the rat, under a shutter or a counter) sees little round it.
+        const roofed = w.castSphere(cam, { x: 0, y: 1, z: 0 }, PEEK.roof, PEEK.tightRadius) !== null;
+        const rat = lineClear(w, cam, q.rat) && !peopleBlock(q.people, cam, q.rat);
+        // A spot pressed into clutter (a bin, a box, a stand within `crowd` m) fills the frame edge with it.
+        const crowded = !!w.sphereTouchesWorld?.(cam, PEEK.crowd);
+        const seen = seenShare(w, cam, q.target, q.people);
+        const fit = frameFit(cam, q.rat, aim, q.halfH, q.halfV);
+        let score = W.target * seen * fit * fit + (rat ? W.rat : 0) + W.arm * Math.min(1, len / PEEK.arm) - (W.turn * Math.abs(wrap(yaw - q.yaw))) / Math.PI - W.elev * elev - (crowded ? W.crowd : 0) - (roofed ? W.roof * (1 - behindRat(cam, q.rat, aim) * (seen > 0 ? 1 : 0)) : 0);
+        if (q.second && aim2) score += W.exit * seenShare(w, cam, q.second) * frameFit(cam, q.rat, aim2, q.halfH, q.halfV);
+        if (q.prefer !== undefined && q.prefer !== null && Math.abs(wrap(yaw - q.prefer)) < 1e-3) score += PEEK.keep * Math.min(1, (seen * fit) / 0.6);
+        if (!best || score > best.score + 1e-6) best = { yaw, elev, arm: len, score, seen, rat, fit, cam };
+        q.trace?.push({ yaw, elev, arm: len, score, seen, rat, fit, cam });
+      }
+    }
+  };
+  for (const yaw of yaws) judge(yaw);
+  // Refined round the best yaw (a quarter and an eighth of a step either way): along a wall a few degrees decide whether the
+  // rat and a man straight out of the spot both fit one frame.
+  const coarse = best as PeekPlan | null;
+  if (coarse) for (const f of PEEK.refine) judge(wrap(coarse.yaw + (f * Math.PI * 2) / PEEK.yawSteps));
+  return best;
+}

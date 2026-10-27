@@ -27,6 +27,8 @@ export interface PilotDeps {
 const realDeps: PilotDeps = { sleep: (ms) => new Promise((r) => setTimeout(r, ms)), wall: () => performance.now() };
 
 const TICK_MS = 20;
+/** P4-055: sim seconds a hide still waits for the hide peek camera to turn to its spot (it takes about 2 s). */
+const HIDE_SHOT_SETTLE = 2.4;
 /** A tap polls the mission clock this often (ms), and gives up on a clock that stands still after this much wall time. */
 const TAP_TICK_MS = 5;
 const TAP_WALL_MAX = 1500;
@@ -808,7 +810,9 @@ export class Pilot {
     }
     if (s.shot) {
       // A still of the hide framing once the camera has settled (the rat must be on screen, not behind the geometry of the spot).
-      await this.deps.sleep(900);
+      // P4-055: the hide peek view turns to its spot first (about 2 s of sim), then the still.
+      await this.poll(() => false, HIDE_SHOT_SETTLE);
+      await this.deps.sleep(300);
       await this.shot(s.shot);
     }
     await this.waitFor(`the cue to leave ${s.spot}`, () => s.until(this.world), s.timeout ?? 40);

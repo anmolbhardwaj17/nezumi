@@ -1324,6 +1324,11 @@ export class RegionRuntime {
       hideAvailable: () => this.rivalsOnHim() || this.cats?.hunting() === true || ((this.guards?.positions().length ?? 0) > 0 && (!this.storyLineUp || this.guards?.onTheHunt() === true)),
       canDrop: (id: string) => !this.heldCarry.has(id),
       humans: () => this.guards?.positions() ?? [],
+      // P4-055: the hide peek view frames these (humans with senses, then Shiro on the hunt).
+      threats: () => [
+        ...(this.guards?.threats().map((t) => ({ pos: t.pos, yaw: t.yaw, kind: 'human' as const, alert: t.alert, ambient: t.ambient, sitting: t.sitting })) ?? []),
+        ...(this.cats?.hunting() ? this.cats.eyes().filter((e) => 'music' in e).map((e) => ({ pos: e.pos, yaw: 0, kind: 'cat' as const, alert: true, ambient: false, sitting: false })) : []),
+      ],
       fightTargets: this.liveFightTargets,
       nonCombatants: () => [...(this.guards?.positions() ?? []), ...(this.cats?.eyes().map((e) => e.pos) ?? [])],
       fightOn: () => this.fightIds.size > 0,
@@ -3541,6 +3546,8 @@ export class RegionRuntime {
       if (r !== undefined) return r;
     }
     const a = (args ?? {}) as Record<string, unknown>;
+    // P4-055 read only: the region's hide spots (regions without their own `hideSpots` command: sento, the shrine).
+    if (cmd === 'hideSpots') return this.built?.hideSpots ?? [];
     // P4-011 staging: the rat the player is at the next load outside a mission (`young_tetsu` for the flashback rooms; null
     // back to the forecast). Read: `{}` returns the override.
     if (cmd === 'playAs') {
@@ -4797,6 +4804,13 @@ export class RegionRuntime {
       return this.drawnTop(Number(a['x'] ?? 0), Number(a['z'] ?? 0), Number(a['r'] ?? 0), Math.max(1, Math.min(256, Number(a['n'] ?? 32))), Number(a['from'] ?? 0.4));
     }
     if (cmd === 'cameraInfo') return this.cameraInfo();
+    // P4-055 read only (autopilot whitelist, shot timing only): the hide peek camera has reached its spot.
+    if (cmd === 'peekSettled') return { settled: this.player?.rig.peekSettled ?? true };
+    // P4-055 debug, read only: every camera spot the hide peek judges now, best first.
+    if (cmd === 'peekTrace' && this.player) {
+      const f = this.player.snapshot().pos;
+      return this.player.rig.peekTrace({ x: f[0], y: f[1], z: f[2] });
+    }
     if (cmd === 'ratScreen') return this.ratScreen();
     if (cmd === 'ratDrawn' && this.player && this.world) {
       // Read only (P2-114 attempt 2): the drawn rat's screen box (posed fur and eye vertices, the tail excluded) for the
@@ -5092,6 +5106,8 @@ export class RegionRuntime {
       /** P2-076 attempt 3: on a tube rail the view's look offset (rad, eased; it springs back to 0) and whether it rides one. */
       /** P2-163: the ledge overlook (on, weight, the view's turn toward the facing in rad). */
       overlook: p.rig.overlookInfo,
+      /** P4-055: the hide peek view (weights, the framed target, the plan, the view's yaw turn off the orbit). */
+      peek: p.rig.peekInfo,
       tube: { rail: p.rig.railOn, look: Number(p.rig.tubeView.toFixed(4)), heading: p.rig.tubeRail.heading, at: p.rig.tubeRail.rail },
       follow: { mode: settings.camera.follow, lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? Number(p.rig.follow.lookIdle.toFixed(3)) : null, rate: Number(p.rig.follow.rate.toFixed(4)) },
       lead: [p.rig.lead.x, p.rig.lead.z],

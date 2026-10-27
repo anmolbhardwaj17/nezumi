@@ -55,6 +55,12 @@ export interface VerbContext {
   fightOn?: () => boolean;
   /** Feet positions of the AI humans in the region: the hide camera keeps its arm clear of the nearest one. */
   humans?: () => readonly Vec3Tuple[];
+  /**
+   * P4-055: who the hide peek view frames (hidePeek.ts): the AI humans and hunting cats, `alert` when on to something
+   * (suspicious, investigating, searching, chasing): those are framed first; `ambient` walkers are never framed, only kept
+   * clear of (as every human is; `sitting`: a seated man's knees reach forward).
+   */
+  threats?: () => readonly { pos: Vec3Tuple; yaw: number; kind: 'human' | 'cat'; alert: boolean; ambient: boolean; sitting: boolean }[];
   /** Boxes that knock the rat out when its feet enter one (P2-058: a drop into the void, a deep drain). */
   killVolumes?: readonly KillVolume[];
   /** Where the current objective is (the HUD marker's point), for the head to glance at when it is close (P2-057). */

@@ -5,6 +5,7 @@ import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { TEST_ROOM, TEST_ROOM_FURNITURE } from '../../world/regions/test_room';
 import { CAMERA, CameraRig, armDirection, lensFor, ratFade } from './cameraRig';
+import { PEEK } from './hidePeek';
 import { defaultSettings } from '../../core/settings';
 
 beforeAll(async () => {
@@ -306,12 +307,14 @@ describe('hide camera avoids a human', () => {
     const w = makeWorld();
     const feet = feetAt(0, 0);
     // The human stands behind the rat (where the arm would sit): the camera ends up well off that line, never against his leg.
-    const plain = new CameraRig(w, 0).settle({ feet, hide: 1 });
+    // P4-055: the peek view does it (the player passes him as the `frame` too): the camera clears his legs.
+    const plain = new CameraRig(w, 0).settle({ feet, hide: 0.2 });
     const rig = new CameraRig(w, 0);
-    const s = rig.settle({ feet, hide: 1, avoid: { x: 0, z: -0.3 } });
+    const s = rig.settle({ feet, hide: 1, avoid: { x: 0, z: -0.3 }, frame: { x: 0, y: 0, z: -0.3, heights: [0.35, 0.95, 1.45], kind: 'threat' } }, 120);
     const toHuman = new THREE.Vector3(0, 0, -0.3);
     const cam = s.position.clone().setY(0);
     expect(plain.position.z).toBeLessThan(0);
+    expect(cam.distanceTo(toHuman)).toBeGreaterThan(0.45);
     expect(cam.distanceTo(toHuman)).toBeGreaterThan(plain.position.clone().setY(0).distanceTo(toHuman));
     // Without a human nothing changes.
     expect(new CameraRig(w, 0).settle({ feet, hide: 0.2 }).position.z).toBeCloseTo(new CameraRig(w, 0).settle({ feet, hide: 0.2 }).position.z);
@@ -348,10 +351,10 @@ describe('hide camera in a pocket with a low ceiling', () => {
     expect(Math.abs(s.position.x)).toBeLessThan(0.31);
   });
 
-  it('leaves open spots alone: no ceiling, the usual 0.5 m arm', () => {
+  it('leaves open spots alone: no ceiling, the peek arm (P4-055: 0.66 m, framing the way out)', () => {
     const w = makeWorld();
-    const s = new CameraRig(w, 0).settle({ feet: feetAt(0, 0), hide: 1 });
-    expect(s.length).toBeCloseTo(CAMERA.distance.hide, 2);
+    const s = new CameraRig(w, 0).settle({ feet: feetAt(0, 0), hide: 1 }, 120);
+    expect(s.length).toBeCloseTo(PEEK.arm, 1);
   });
 });
 

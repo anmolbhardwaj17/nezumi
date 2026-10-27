@@ -759,6 +759,11 @@ export class Guard {
   /** P2-034: the seat he sits on while calm at home (see `GuardSeat`), or none. Not on a bicycle. False when refused. */
   private seatSpec: GuardSeat | null = null;
   private seated = false;
+
+  /** P4-055: sitting (on a seat or asleep on one): his knees and feet reach well forward of `pos` (the hide peek's sight lines). */
+  get sitting(): boolean {
+    return this.seated || this.sleeper !== null;
+  }
   /** The sit pose's hand reach and height now (eased, so a change of `handZ` or `counter` moves the arms, never snaps them). */
   private seatHands = { z: 0, y: 0 };
   private seatSenses: ArchetypeTuning | null = null;

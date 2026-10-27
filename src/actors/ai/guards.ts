@@ -376,6 +376,20 @@ export class GuardSystem {
   }
 
   /**
+   * P4-055: every human for the hide peek view: it frames the ones with senses (not `ambient` walkers), `alert` ones first,
+   * and keeps its sight lines and its camera clear of all of them (`sitting`: a seated man's knees reach forward).
+   */
+  threats(): Array<{ pos: Vec3Tuple; yaw: number; alert: boolean; ambient: boolean; sitting: boolean }> {
+    const out: Array<{ pos: Vec3Tuple; yaw: number; alert: boolean; ambient: boolean; sitting: boolean }> = [];
+    for (const g of this.list.values()) {
+      // A bike patrol off stage (between laps) is nowhere to be seen.
+      if (g.bike?.ride.away) continue;
+      out.push({ pos: g.pos, yaw: g.yaw, alert: g.state !== 'patrol' && g.state !== 'idle' && g.state !== 'return', ambient: g.ambient, sitting: g.sitting });
+    }
+    return out;
+  }
+
+  /**
    * P2-164: guard looks built ahead for this region (`buildGuardLook`, compiled with the connector's background compile); a
    * spawn whose key matches takes one instead of building its own. Ones never taken go with the system.
    */

@@ -20,6 +20,7 @@ import { OCCLUDER, updateOccluder } from '../../render/occluderDither';
 import type { DrawnOccluders } from '../../render/drawnOccluders';
 import { findSqueeze, squeezeAt, squeezePoint, stepSqueeze, type SqueezeEntry, type SqueezeProgress } from '../../systems/squeeze';
 import { CAMERA, CameraRig, ratFade, type CameraFrameInput, type CameraFrameState } from './cameraRig';
+import { PEEK, type PeekTarget } from './hidePeek';
 import { makeTailCollide } from './tailCollide';
 import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
@@ -562,6 +563,8 @@ export class PlayerSystem {
   ) {
     this.controller = physics.createRat(feet, 'player');
     this.rig = new CameraRig(physics, yaw);
+    // P4-055: the hide peek judges its lines against drawn meshes too (umbrellas, signs, cloth have no colliders).
+    this.rig.drawnBlocked = (a, b) => (this.drawnOccluders ? this.drawnOccluders.segmentHit(a, b) !== null : false);
     this.facing = yaw;
     this.cur = new THREE.Vector3(...feet);
     this.prev = this.cur.clone();
@@ -3700,6 +3703,17 @@ export class PlayerSystem {
       feet = this.camFeet.set(p[0] + (feetIn.x - p[0]) * k, by + (feetIn.y - by) * k, p[2] + (feetIn.z - p[2]) * k);
     }
     const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
+    // P4-055: hidden, the peek view frames the threat (an alerted one first: his distance counts half), else the way out.
+    const frame = this.tuck > 0.05 ? this.peekThreat(feet) : null;
+    // Every human near the rat as sight blockers; a seated one twice (his hips, and his knees and feet `PEEK.sitReach` m ahead).
+    const people = frame
+      ? (this.ctx?.threats?.() ?? [])
+          .filter((t) => t.kind === 'human' && Math.hypot(t.pos[0] - feet.x, t.pos[2] - feet.z) < 3)
+          .flatMap((t) => {
+            const at = { x: t.pos[0], y: t.pos[1], z: t.pos[2], r: t.sitting ? PEEK.sitR : PEEK.personR };
+            return t.sitting ? [at, { ...at, x: at.x + Math.sin(t.yaw) * PEEK.sitReach, z: at.z + Math.cos(t.yaw) * PEEK.sitReach }] : [at];
+          })
+      : null;
     // The rat's motion over the last step (zero when settling after a teleport).
     const k = dt > 0 ? 1 / dt : 0;
     // A balance line is walked like the floor (P2-061): the camera follows it as it does the ground.
@@ -3743,7 +3757,24 @@ export class PlayerSystem {
     // P4-029: a follower to keep in view (the kitten), only within `CAMERA.follower.near` of the feet.
     const fl = this.ctx?.cameraFollower?.() ?? null;
     const follower = fl && Math.hypot(fl[0] - camFeet.x, fl[2] - camFeet.z) <= CAMERA.follower.near ? { x: fl[0], y: fl[1], z: fl[2] } : null;
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}) };
+  }
+
+  /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */
+  private peekThreat(feet: { x: number; y: number; z: number }): PeekTarget | null {
+    let best: PeekTarget | null = null;
+    let bestD = Infinity;
+    for (const t of this.ctx?.threats?.() ?? []) {
+      if (t.ambient) continue;
+      const d = Math.hypot(t.pos[0] - feet.x, t.pos[2] - feet.z);
+      if (d > (t.alert ? PEEK.rangeAlert : PEEK.range)) continue;
+      const k = t.alert ? d * 0.5 : d;
+      if (k < bestD) {
+        bestD = k;
+        best = { x: t.pos[0], y: t.pos[1], z: t.pos[2], heights: t.kind === 'cat' ? [0.08, 0.22] : PEEK.humanHeights, kind: 'threat' };
+      }
+    }
+    return best;
   }
 
   /** Render interpolation fraction of the last `sync` (the camera uses the same one). */

@@ -5896,6 +5896,26 @@
    "_note": "P2-168: a rat standing still with its back to a wall on flat floor (move_course west wall, jump wall, single wall, south west corner): the view pitch never steeper than -0.9 rad on any second step, the arm 0.3 m or more at the end, the rat on screen. Also the M02 corner nook (walking off the spice shelf's east end onto counter A), look up in the spice shelf overlook and on the den to kitchen connector shelf (the overlook yields to look input), and the stick forward from the overlook never whips the camera yaw. Shots wallback_<pose>, wallback_nook, wallback_shelf_up, wallback_conn_up."
   },
   {
+   "name": "camera_tight",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "viewport": [
+      1280,
+      720
+     ]
+    },
+    {
+     "script": "harness/verify/scripts/camera_tight.js",
+     "timeout": 480000
+    }
+   ],
+   "_note": "P4-055 (Anmol 2026-10-27: \"camera movement is trashy in small places ... when i hide behind umbrella i see nothing\"): the follow camera in the tightest places of every main region and every kind of hide spot. Walk stations (den drawer slot, kitchen counter run, back alley crates, rooftops under the AC unit): a full look round, the stick forward, a look back. Hide stations (shotengai umbrella stand, shutter gap, vending pocket; kitchen fridge, dish rack, trash bin, clog; den paper bag, cans, nest, bench; back alley stairs; sento bench, basket, massage chair): a blind, deaf human staged out along the way in, the rat walks in on the stick and hides 2.5 s. Every step: the camera never inside geometry, the rat never hidden with the dither off for more than 0.3 s, no camera jump over 0.5 m in a step (peek cuts are counted, not jumps). Hidden: the peek view is on, the rat is in frame and the man (or the way out) is seen. Shots camtight_<station>."
+  },
+  {
    "name": "camera_walls_w",
    "lockstep": true,
    "steps": [
