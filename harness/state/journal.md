@@ -1380,3 +1380,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 17:32 mentor message mmvqmz343 handled: Yes. It is the right choice for speed, and the per-task mission replays keep most breaks caught the same day.
 - 2026-10-27 17:33 mentor message mmvqn071v handled: Saved in CLAUDE.md and decisions.md: one mid-chapter full check per chapter only if a chapter-end check finds 3 or more breaks the per-task checks missed. Otherwise none.
 - 2026-10-27 17:34 mentor message mmvqn14wa handled: Removed the Mac sleep notice from the dashboard.
+- 2026-10-27 17:40 mentor message mmvqn9giy handled: Yes. I will post /clear and the full /goal prompt in the same message as 'ready for a fresh session', after the camera fix is committed.
