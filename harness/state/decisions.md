@@ -1430,3 +1430,9 @@ Why: the brief wants the tunnel under 0.15 and the lantern pools and the table o
 - A won run is saved once, as soon as only cutscene nodes are left (`wonBeforeFinale`), so the finale's time no longer counts in the results time; each checkpoint goes into the save as `resume` and Continue picks up there; the save is flushed on page hide; another tab's write is adopted; a save from a newer build is never written over.
 - `SaveData.resume` is an optional field normalized to null without a SAVE_VERSION bump. Why: a bump makes any older tab still open discard the save (`migrate` drops newer versions) and write a default one over it, the very loss this task fixes.
 - M08 and M21 are held back side jobs and not built: the chain scenario uses the built chapter ends M10, M20, M30 plus M28. The chain finishes missions with forced objectives (getting there); the bot finishes are the `--mission` runs.
+
+## 2026-10-28 P4-055 attempt 3: near faces, a pull out pass, the nook swing
+- The hide peek scores a near face (`faceShare`: rays hitting closer than 0.6 of the rat's distance) heavily past 30%, and only when the best spot still has one (over 20%) does it try longer arms (1.75, 2 m) and a higher elevation, taking them only for a clearly better score. Why: a slot along a wall (the kitchen trash bin) can only be seen from along the wall; always offering long arms changed every other hide's view.
+- A still rat in a nook (walls on two sides at least 135 degrees apart within 15 cm) gets an idle orbit swing off a wall face the lens runs along (`CAMERA.faceSwing`, follow on, 1 s after look input). Why: the counter B corner showed 40% cabinet face; limited to nooks so open floor, ledges and the sewer channel keep their views.
+- The autopilot's hide step takes its end still with no wait before leaving. Why: attempt 2's 300 ms (about 1.2 s of mission sim) held the rat past its cue and M26's attendant caught it 3 of 3.
+

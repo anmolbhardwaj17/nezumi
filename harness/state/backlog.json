@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T18:16:15.217Z",
+  "updated": "2026-10-27T18:35:15.558Z",
   "phases": [
     {
       "id": "P0",
@@ -11591,6 +11591,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T17:40:52.160Z"
+    },
+    {
+      "id": "P4-074",
+      "phase": "P4",
+      "title": "M07 ending: Obaa Miso and Ginko talk at the nest but are not there; audit every mission for missing speakers",
+      "desc": "Anmol 2026-10-28: in M07 (free Kobu, bring him home) the walk home ends at den.spawn_nest, which is correct, but the M07_end dialogue (miso, ginko, kobu) plays with Miso and Ginko absent: M07 script spawns only Kobu in the den (arrivalFor DEN returns Kobu only), unlike M10 which places the clan (addClan, MISO_AT, GINKO_AT). Fix: place Miso and Ginko (and anyone else who speaks) at the nest for M07's home beat, facing Haru and Kobu, with talk framing or a short staged shot so the player sees who speaks; Miso hugs Kobu. Then audit all playable missions (M01 to M30): for every dialogue line spoken in the world (not radio or narration by Ginko through the whisker line, if that is how the story frames it), check the speaker is present and near when the line plays; fix each gap the same way or mark the line as off-screen by design in the dialogue data. Add a test or scenario check that flags in-world speakers with no actor in range.",
+      "accept": [
+        "M07 end shot shows Miso and Ginko at the nest with Haru and Kobu while M07_end plays (verifier Reads it); an audit table of every mission's in-world speakers with present yes or no, all gaps fixed or marked off-screen by design; an automated check fails if an in-world speaker has no actor within range; verify --mission M07 and the missions changed pass; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T18:35:15.558Z"
     }
   ]
 }
