@@ -199,7 +199,9 @@ export class Pilot {
           this.d.timeScale(Math.min(1, this.scale));
           try {
             this.d.input('jump', false);
-            await this.runToTakeoff(from, to, !!step.sprint);
+            // P4-053 `paced`: still a few frames (the page timed), then the whole jump at the fitted time scale.
+            const pace = step.paced ? await this.settlePace() : null;
+            await this.runToTakeoff(from, to, !!step.sprint, pace);
             const pressed = this.simNow();
             this.d.input('jump', true);
             await this.simFor(step.hold ?? 0.06);
@@ -1004,7 +1006,7 @@ export class Pilot {
    * or facing away is lined up before it leaves the ground. Fails (the caller retries) when it is off the line or past the
    * point by more than 0.15 m.
    */
-  private async runToTakeoff(from: [number, number], to: [number, number], sprint: boolean): Promise<void> {
+  private async runToTakeoff(from: [number, number], to: [number, number], sprint: boolean, pace: FramePace | null = null): Promise<void> {
     const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
     const ux = (to[0] - from[0]) / len;
     const uz = (to[1] - from[1]) / len;
@@ -1035,8 +1037,39 @@ export class Pilot {
       const ahead = along + 0.25;
       this.d.input('sprint', sprint);
       this.d.input('move', moveAxis(from[0] + ux * ahead - p.pos[0], from[1] + uz * ahead - p.pos[2], this.yaw()));
-      await this.deps.sleep(TICK_MS);
+      if (pace) await this.pacedFrame(pace);
+      else await this.deps.sleep(TICK_MS);
     }
+  }
+
+  /**
+   * P4-053: one render frame (a short tick without the frame channel) with the clock fed to `pace` and its time scale
+   * applied (a paced jump, like the wall kick's frames).
+   */
+  private async pacedFrame(pace: FramePace): Promise<void> {
+    if (this.d.frames) await this.d.frames(1);
+    else await this.deps.sleep(TAP_TICK_MS);
+    const before = pace.scale;
+    const k = pace.frame(this.simNow());
+    if (k !== before) this.d.timeScale(k);
+  }
+
+  /**
+   * P4-053: the stick let go and the page's frames timed (at least 6 at the scale settled on, at most 2 s of sim) before a
+   * paced jump: the returned pace has set the time scale that runs about 2 fixed steps a frame (1 at most).
+   */
+  private async settlePace(): Promise<FramePace> {
+    const pace = new FramePace(Math.min(1, this.scale), Math.min(1, this.scale));
+    this.d.timeScale(pace.scale);
+    this.d.input('move', [0, 0]);
+    this.d.input('sprint', false);
+    const end = this.simNow() + 2;
+    for (let n = 0; n < 40; n++) {
+      await this.pause();
+      await this.pacedFrame(pace);
+      if (pace.measured >= 6 || this.simNow() > end) break;
+    }
+    return pace;
   }
 
   /** Waits until the mission clock moved on by more than `sec` (at least one step), or a wall limit. */

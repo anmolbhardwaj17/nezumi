@@ -8,7 +8,8 @@ import type { MissionFacts } from '../runtime/mission';
 import type { VerbContext } from '../../actors/player/verbs';
 import type { SwingCord } from '../../systems/swing';
 import { Pilot, type PilotDeps } from '../../debug/autopilot/runner';
-import type { AutopilotDebug, AutopilotResult, Step } from '../../debug/autopilot/types';
+import type { AutopilotDebug, AutopilotResult, GustSnapshot, Step } from '../../debug/autopilot/types';
+import { Gusts, gustSeek, gustStateAt } from '../../systems/gusts';
 
 /**
  * Headless route runs (P2-067, from the P2-143 / P2-066 harness in M01.pipe.test.ts): the real Pilot and player in a built
@@ -45,6 +46,11 @@ export interface DriveOptions {
   probe?: (player: PlayerSystem, t: number) => void;
   /** P3-034: a gadget in the player's slot (the Thread-Line: the region's hooks and zip lines work). */
   gadget?: string;
+  /**
+   * P4-053: the region's wind gusts blow (its `gusts` zones on a region clock that starts at `clock` s and runs with the sim):
+   * the player reads the push and the bot reads `region('gusts')` as in a mission.
+   */
+  gusts?: { clock: number };
 }
 
 const DT = 1 / 60;
@@ -92,6 +98,21 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
       return () => void cords.splice(cords.indexOf(c), 1);
     },
   };
+  // P4-053: the gusts on a region clock that runs with the sim (the settle steps below run before it starts).
+  const gusts = o.gusts && built.gusts && built.gusts.length > 0 ? new Gusts(built.gusts) : null;
+  let gustClock = o.gusts?.clock ?? 0;
+  let gustRun = false;
+  if (gusts) ctx.gust = (f) => (gustRun ? gusts.at(f, gustClock) : null);
+  const gustSnap = (): GustSnapshot | null =>
+    gusts
+      ? {
+          clock: gustClock,
+          zones: gusts.zones.map((z) => {
+            const st = gustStateAt(z, gustClock);
+            return { id: z.id, phase: st.phase, level: st.level, start: st.start, end: st.end, nextWarning: gustSeek(z, gustClock, 'warning'), min: z.min, max: z.max };
+          }),
+        }
+      : null;
   const player = new PlayerSystem(phys, input, o.start, o.yaw, 'haru', ctx);
   if (o.gadget) player.setGadget(o.gadget);
   const tr: DriveTrace = { modes: [], maxY: -1, landings: [], balanceOn: [], dipped: null, t: 0, path: [] };
@@ -106,6 +127,7 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
     player.postStep(DT);
     input.endStep();
     t += DT;
+    if (gustRun) gustClock += DT;
     const s = player.snapshot();
     if (s.mode !== mode) {
       tr.modes.push(s.mode);
@@ -124,6 +146,7 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
   };
   for (let i = 0; i < 30; i++) step();
   t = 0;
+  gustRun = true;
   let scaleNow = o.scale;
   let acc = 0;
   let wall = 0;
@@ -147,6 +170,7 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
       if (cmd === 'anchorPos') return o.anchors[(a as { name: string }).name]?.pos ?? null;
       if (cmd === 'gadget') return player.gadgetInfo();
       if (cmd === 'swing') return { swing: player.swingInfo() };
+      if (cmd === 'gusts') return gustSnap();
       return null;
     },
     mission: () => facts(),

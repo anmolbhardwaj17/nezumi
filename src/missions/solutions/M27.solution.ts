@@ -1,10 +1,9 @@
 import { face, goto, shot, tilt, wait, waitUntil, when } from '../../debug/autopilot/steps';
 import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { OUT_AC } from '../../world/regions/rooftops/eastLayout';
-import { CABLE } from '../../world/regions/rooftops/layout';
 import { M27, MORI_ID } from '../m27/data';
-import { basketToStairTop, cableEast, ladderToLaundry, lineToNest, nestToCable } from './m22Routes';
-import { alongLines, antennaToPlank, bendToWindowUnit, C_PIPES_END, copingToUnit, curbUp, jumpToSill, ladderUp, ontoLaundryLine, overPlank, sillToUnit, toLadder, toRunUp, unitToVent, upToCoping } from './m27Routes';
+import { basketToStairTop, ladderToLaundry, lineToNest, nestToCable } from './m22Routes';
+import { alongLines, antennaToPlank, bendToWindowUnit, cableToRoofC, C_PIPES_END, copingToUnit, curbUp, jumpToSill, ladderUp, ontoLaundryLine, overPlank, sillToUnit, toLadder, toRunUp, unitToVent, upToCoping } from './m27Routes';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -37,21 +36,6 @@ const onAUnit = (w: World): boolean => {
 };
 const holdCanyon = (w: World): boolean => !onAUnit(w) && (moriLooking(w) || within(5.6)(w));
 
-/** The cable bridge's gust: a warning or a gust blowing now (a rat on the line stands still through it: still holds). */
-const gustOn = (w: World): boolean => {
-  const g = w.gusts()?.zones.find((z) => z.id === 'gust_cable_gap');
-  const p = w.pos();
-  if (!g || !p) return false;
-  if (w.state().player?.mode !== 'balance' && (p[0] < CABLE.x0 || p[0] > CABLE.x1)) return false;
-  return g.phase !== 'quiet' || g.nextWarning - (w.gusts()?.clock ?? 0) < 0.35;
-};
-/** A gust just ended (the quiet is ahead): a good moment to step onto the cable. */
-const gustJustOver = (w: World): boolean => {
-  const gs = w.gusts();
-  const g = gs?.zones.find((z) => z.id === 'gust_cable_gap');
-  return !g || (g.phase === 'quiet' && g.nextWarning - (gs?.clock ?? 0) > 2.5);
-};
-
 /** Up the alley behind him, walking (he walks 0.8 m/s, a walk 1.1), standing still whenever he looks back or is under 7.2 m. */
 const follow = (to: P, until?: (w: World) => boolean): Step => goto(to, { tol: 0.15, timeout: 90, holdWhile: holdAlley, ...(until ? { until } : {}) });
 
@@ -59,7 +43,7 @@ const follow = (to: P, until?: (w: World) => boolean): Step => goto(to, { tol: 0
  * Solution for M27 "The Inspector's Cat" (input only; nothing here moves or places the rat, Mori or the cat). Beat 1: from the
  * street end up the alley behind Mori, 7 m or more back, still through his look back, until he goes in at the arcade's back
  * door. Beat 2: back to the roof ladder and up it; route A over the roofs (M22's walks: roof A round the hut, the crate stair,
- * the laundry line and the pipe to the nest, the cable bridge after a gust), roof C to the crossing board; over it onto roof
+ * the laundry line and the pipe to the nest, the cable bridge after a gust, sneaking), roof C to the crossing board; over it onto roof
  * D, the three hops onto the north coping, down onto the first outdoor unit over the canyon (Mori walks on below); east along
  * the lagged lines behind him (east route C), 5.6 m or more back, still through his look back, until he is in at his door.
  * Beat 3: up the bend onto the corner, onto the window unit, the double jump over the slot onto his sill: the reveal from the
@@ -89,14 +73,13 @@ export const M27_SOLUTION: Solution = {
     waitUntil('the ladder objective done', done(M27.ladder), { timeout: 4 }),
     wait(9),
     shot('m27_beat2_roof'),
-    // Route A (the quiet one) to the cable bridge, onto it after a gust.
+    // Route A (the quiet one) to the cable bridge; over it sneaking after a gust (cableToRoofC, P4-053).
     ...ladderToLaundry(),
     ...basketToStairTop().slice(0, -1),
     ...ontoLaundryLine(),
     ...lineToNest(),
     ...nestToCable(),
-    waitUntil('a gust to blow past', gustJustOver, { timeout: 40 }),
-    ...cableEast(gustOn),
+    ...cableToRoofC(),
     ...antennaToPlank(),
     shot('m27_beat2_plank'),
     waitUntil('the roofs objective done', done(M27.roofs), { timeout: 4 }),

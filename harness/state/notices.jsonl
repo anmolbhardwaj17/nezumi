@@ -1,1 +1,3 @@
 {"id":"N1","ts":"2026-10-23T13:23:32.967Z","text":"Work is paused at your request (weekly limit). Say resume in the terminal to continue with M27.","resolved":true,"resolvedAt":"2026-10-26T20:55:19.998Z"}
+{"id":"N2","ts":"2026-10-27T04:40:25.895Z","text":"Your Mac keeps sleeping for about 15 minutes at a time (pmset shows 'Dark Wake Thermal Emergency' around 09:23). Long test runs stall. Please keep it plugged in, lid open and cool, or set Energy settings to prevent sleep.","resolved":false}
+{"id":"N3","ts":"2026-10-27T04:40:29.577Z","text":"Your Mac keeps going to sleep for about 15 minutes at a time (one wake was logged as a thermal emergency). Long test runs stall. Please keep it plugged in, cool and awake.","resolved":false}

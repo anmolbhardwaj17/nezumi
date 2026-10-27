@@ -6,9 +6,11 @@ import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
 import { QUALITY_PRESETS } from '../../render/quality';
 import { rooftops } from '../../world/regions/rooftops/index';
 import { N_COPING, ROOFTOPS_ALL_ANCHORS, WIN_AC } from '../../world/regions/rooftops/eastLayout';
+import { CABLE, JUNCTION_CRATE, ROOFTOPS_ANCHORS } from '../../world/regions/rooftops/layout';
 import type { BuiltRegion } from '../../world/region';
 import { driveRoute, LOADED_TIMINGS } from './headless';
-import { overPlank, routeC, SILL, sillToUnit, unitToVent, upToCoping, VENT } from './m27Routes';
+import { nestToCable } from './m22Routes';
+import { cableToRoofC, jumpToSill, overPlank, routeC, SILL, sillToUnit, unitToVent, upToCoping, VENT, WIN_RUNUP } from './m27Routes';
 
 vi.setConfig({ testTimeout: 400_000 }); // above the vite.config.ts default (P2B-108)
 let roofs: BuiltRegion;
@@ -74,6 +76,55 @@ describe('M27 routes on the rooftops, headless (P4-031)', () => {
         expect(Math.abs(c.end[1] - N_COPING.top), w).toBeLessThan(0.04);
         // Standing on the coping's south half: well back from its canyon edge.
         expect(c.end[2], w).toBeLessThan(N_COPING.z1 - 0.08);
+      }
+    }
+  });
+
+  it('the cable bridge in the gusts: over it sneaking, never a stop on the coping, down onto roof C on every gust phase (P4-053 flake)', async () => {
+    // The verifier's flake: the old crossing walked to a point on roof C's 0.2 m coping, overshot it on a slow frame and the
+    // Weighty turn back west walked the rat off the coping's west edge into the street canyon (fell at 18.47,-7.60). The
+    // gusts blow here (the region's zones on a clock started at `clock`), so the crossing meets each phase of a gust.
+    const n = ROOFTOPS_ANCHORS['karasu_nest'];
+    if (!n) throw new Error('no anchor karasu_nest');
+    let seed = 5300;
+    let gusted = 0;
+    const runs: Array<readonly [number, number, number]> = [];
+    for (const [scale, frame] of [...LOADED_TIMINGS, [4, 200] as const]) for (let k = 0; k < 8; k++) runs.push([scale, frame, k * 1.05]);
+    for (const [scale, frame, clock] of runs) {
+      let lean = 0;
+      const c = await driveRoute([...nestToCable(), ...cableToRoofC()], {
+        region: roofs, anchors: ROOFTOPS_ANCHORS, start: n.pos, yaw: n.yaw, seed: ++seed, scale, maxFrameMs: frame, gusts: { clock },
+        watch: { x0: CABLE.x0 - 0.3, x1: CABLE.x1 + 0.3, z0: CABLE.z - 1, z1: CABLE.z + 1, y: 0.2 },
+        probe: (pl) => void (lean = Math.max(lean, Math.abs(pl.balanceInfo().gustLean))),
+      });
+      const w = `${where(c, seed, scale, frame)} clock ${clock.toFixed(2)}`;
+      if (lean > 0.5) gusted++;
+      expect(c.r.ok, w).toBe(true);
+      expect((c.r.steps ?? []).filter((l) => /failed|ran through/.test(l)), w).toEqual([]);
+      expect(c.tr.modes, w).toContain('balance');
+      expect(c.tr.dipped, w).toBeNull();
+      expect(Math.abs(c.end[1]), w).toBeLessThan(0.05);
+      expect(flat(c.end, [JUNCTION_CRATE.x1 + 0.3, CABLE.z]), w).toBeLessThan(0.2);
+    }
+    // Most crossings meet a gust on the line (a sneak over 3 m outlasts any quiet).
+    expect(gusted).toBeGreaterThan(runs.length / 2);
+  });
+
+  it("the sill jump and the jump back are paced: first try on every seed with 200 ms frames (P4-053)", async () => {
+    let seed = 9100;
+    for (const [scale, frame] of [...LOADED_TIMINGS, [4, 150] as const, [4, 200] as const]) {
+      for (let k = 0; k < 4; k++) {
+        const a = await driveRoute(jumpToSill(), { region: roofs, anchors: ROOFTOPS_ALL_ANCHORS, start: [WIN_RUNUP[0], WIN_AC.top, WIN_RUNUP[1]], yaw: Math.PI / 2, seed: ++seed, scale, maxFrameMs: frame });
+        const wa = where(a, seed, scale, frame);
+        expect(a.r.ok, wa).toBe(true);
+        expect((a.r.steps ?? []).filter((l) => /failed|ran through/.test(l)), wa).toEqual([]);
+        expect(flat(a.end, SILL), wa).toBeLessThan(0.3);
+        const s = anchor('mori_window');
+        const b = await driveRoute(sillToUnit(), { region: roofs, anchors: ROOFTOPS_ALL_ANCHORS, start: s.pos, yaw: s.yaw, seed: ++seed, scale, maxFrameMs: frame });
+        const wb = where(b, seed, scale, frame);
+        expect(b.r.ok, wb).toBe(true);
+        expect((b.r.steps ?? []).filter((l) => /failed|ran through/.test(l)), wb).toEqual([]);
+        expect(Math.abs(b.end[1] - WIN_AC.top), wb).toBeLessThan(0.04);
       }
     }
   });

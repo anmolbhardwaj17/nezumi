@@ -42,7 +42,13 @@ export const sneak = (on = true): Step => ({ kind: 'sneak', on });
  * target every tick through the flight and the hang (the held stick pulls up), and lets go the moment the mantle starts, so
  * the rat stands still where the pull up puts it (a stick still held there walks on: off a 24 cm coping into a street).
  */
-export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean; pullUp?: boolean } = {}): Step => ({ kind: 'jump', ...o });
+/**
+ * A jump (see the runner). P4-053 `paced` (with `takeoff`): the bot stands still a few frames to time the page, then runs
+ * up, presses, double jumps and lands at a time scale fitted to the frame rate (`FramePace`, about 2 fixed steps a frame):
+ * on a loaded page (200 ms frames) a frame at time scale 1 runs 12 steps, so the press on position and the double press
+ * came up to 0.2 s off and a short run up (a 0.3 m sill) left too slow or too late.
+ */
+export const jump = (o: { toward?: Target; sprint?: boolean; runUp?: number; takeoff?: Target; hold?: number; double?: number; doubleHold?: number; steerAir?: boolean; pullUp?: boolean; paced?: boolean } = {}): Step => ({ kind: 'jump', ...o });
 
 /**
  * P4-031: tilts the camera with the look stick for `seconds` of sim time (positive looks down, negative up), as a player

@@ -2,8 +2,8 @@ import { climb, face, goto, jump, retry, waitUntil, when } from '../../debug/aut
 import type { Step, World } from '../../debug/autopilot/types';
 import { ROOF_LADDER } from '../../world/regions/back_alley/layout';
 import { C_AC, C_BLOCK, C_PIPE, EAST_ANCHORS, MAZE_TANKS, N_COPING, OUT_AC, OUT_AC_Z, PLANK, SILL_X0, WIN_AC } from '../../world/regions/rooftops/eastLayout';
-import { LINE, PARAPET, ROOF_C, ROOF_D, STAIR_TOP } from '../../world/regions/rooftops/layout';
-import { STAIR_X } from './m22Routes';
+import { CABLE, JUNCTION_CRATE, LINE, PARAPET, ROOF_C, ROOF_D, STAIR_TOP } from '../../world/regions/rooftops/layout';
+import { CABLE_WEST, onMachineRoof, onRoofC, STAIR_X } from './m22Routes';
 
 /**
  * P4-031: M27's walks as autopilot steps (input only), shared by the solution and the headless tests (`m27Routes.test.ts`,
@@ -72,6 +72,57 @@ export const ontoLaundryLine = (): Step[] => [
     balancing,
     { tries: 3 },
   ),
+];
+
+// ---- Rooftops: the cable bridge (P4-053) ----------------------------------------------------------------------------------
+
+const gustZone = (w: World) => w.gusts()?.zones.find((z) => z.id === 'gust_cable_gap') ?? null;
+/** Seconds to the cable gap's next gust warning (0 in a warning or a gust; Infinity with no gusts). */
+const toNextGust = (w: World): number => {
+  const g = gustZone(w);
+  if (!g) return Infinity;
+  return g.phase === 'quiet' ? g.nextWarning - (w.gusts()?.clock ?? 0) : 0;
+};
+/**
+ * The cable gap's gust is on or about to be (a warning, a push, or 0.35 s before the warning) while the rat is on the line,
+ * or on the floor at its west end (stepping on). Never on the coping at its east end: the rat walks on off the line and out
+ * of the gust's box (a stop there, then a step back, was the P4-053 fall).
+ */
+export const cableGust = (w: World): boolean => {
+  const p = w.pos();
+  if (!p || !gustZone(w)) return false;
+  const m = mode(w);
+  if (m !== 'balance' && !(m === 'ground' && p[0] > CABLE.x0 - 0.35 && p[0] < CABLE.x0 + 0.2)) return false;
+  return toNextGust(w) < 0.35;
+};
+/** A gust just blew past: the quiet ahead is at least `s` seconds (a gust comes every 6 to 9 s: 3 to 6 s of quiet). */
+export const quietFor = (s: number) => (w: World): boolean => toNextGust(w) > s;
+
+/** At the cable's west end on the machine room roof, on the line's line (z) and still: ready to step on. */
+const atCableWest = (w: World): boolean => onMachineRoof(w) && Math.abs(x(w) - CABLE_WEST[0]) < 0.06 && Math.abs((w.pos()?.[2] ?? 0) - CABLE.z) < 0.025;
+
+/**
+ * Over the cable bridge east onto roof C (P4-053: M27's own crossing; M22's `cableEast` keeps its crow waits). From
+ * CABLE_WEST: a quiet window, the rat lined up on the line, a sneak onto it (a sneaking rat on a line holds through a gust,
+ * moving or not; it also stands still through each one), then one sneak east off the line's end over the coping, down the
+ * junction cabinet and its crate onto roof C. That goto never stops on the coping: a stop past its middle on a slow frame,
+ * then a Weighty turn back west, walked the rat off the coping's west edge into the street canyon.
+ */
+export const cableToRoofC = (): Step[] => [
+  retry(
+    [
+      when((w) => !atCableWest(w), [goto(CABLE_WEST, { tol: 0.03, timeout: 6, mode: 'sneak' })]),
+      face({ yaw: PI / 2 }),
+      waitUntil('lined up at the cable', atCableWest, { timeout: 2 }),
+      waitUntil('a gust to blow past', quietFor(3), { timeout: 40 }),
+      goto([CABLE.x0 + 0.25, CABLE.z], { tol: 0.06, timeout: 10, mode: 'sneak', holdWhile: cableGust, until: balancing }),
+      waitUntil('on the cable', balancing, { timeout: 2 }),
+    ],
+    balancing,
+    { tries: 3 },
+  ),
+  goto([JUNCTION_CRATE.x1 + 0.3, CABLE.z], { tol: 0.1, timeout: 40, mode: 'sneak', holdWhile: cableGust }),
+  waitUntil('down on roof C', onRoofC, { timeout: 3 }),
 ];
 
 // ---- Rooftops: east route C -----------------------------------------------------------------------------------------------
@@ -188,7 +239,7 @@ export const jumpToSill = (): Step[] => [
       when((w) => !onWinAc(w), [waitUntil('back on the window unit', onWinAc, { timeout: 1 })]),
       goto(WIN_RUNUP, { tol: 0.03, timeout: 5, mode: 'sneak' }),
       face({ yaw: PI / 2 }),
-      jump({ toward: SILL, takeoff: [WIN_AC.x1 - 0.06, SILL_Z], sprint: true, hold: 0.25, double: 0.33, doubleHold: 0.1, steerAir: true }),
+      jump({ toward: SILL, takeoff: [WIN_AC.x1 - 0.06, SILL_Z], sprint: true, hold: 0.25, double: 0.33, doubleHold: 0.1, steerAir: true, paced: true }),
       waitUntil("on Mori's sill", onSill, { timeout: 2 }),
     ],
     onSill,
@@ -217,7 +268,7 @@ export const sillToUnit = (): Step[] => [
     [
       goto(SILL_BACK, { tol: 0.03, timeout: 4, mode: 'sneak' }),
       face({ yaw: -PI / 2 }),
-      jump({ toward: UNIT_LAND, takeoff: [SILL_X0 + 0.06, SILL_Z], sprint: true, hold: 0.25, double: 0.35, doubleHold: 0.1, steerAir: true }),
+      jump({ toward: UNIT_LAND, takeoff: [SILL_X0 + 0.06, SILL_Z], sprint: true, hold: 0.25, double: 0.35, doubleHold: 0.1, steerAir: true, paced: true }),
       waitUntil('over the slot', (w) => onWinAc(w) || onEastCoping(w), { timeout: 2 }),
     ],
     (w) => onWinAc(w) || onEastCoping(w),
