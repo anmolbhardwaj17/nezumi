@@ -3,7 +3,7 @@ import { lookDelta, type CameraSettings } from '../../core/settings';
 import { HIDE } from '../../systems/hide';
 import { AutoFollow, Deadzone, Lookahead, MoveRef, speedK, type FollowMode } from './cameraFollow';
 import { activeMove, MOVE } from './moveTuning';
-import { exitTarget, mouthOf, PEEK, peekView, solvePeek, targetAim, type PeekPlan, type PeekTarget } from './hidePeek';
+import { exitTarget, mouthOf, PEEK, peekView, solvePeek, targetAim, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
 
 /**
  * Low third-person spring arm camera (STYLE_BIBLE: distance 0.6 to 1.2 m, height 0.15 to 0.35 m, slight upward look so
@@ -563,6 +563,10 @@ export class CameraRig {
    * view's yaw turn off the orbit this step (move input follows the view, like the overlook's `sideS`).
    */
   private peekPlan: PeekPlan | null = null;
+  /** P4-055 attempt 2: the view's sideways slide off a wall face (`PeekPlan.bias`), eased (`PEEK.viewTau`). */
+  private peekBiasS = 0;
+  /** The solver query behind `peekPlan` (debug `peekTrace` re-runs it). */
+  private peekQuery: PeekQuery | null = null;
   private peekAge = 0;
   private peekTarget: PeekTarget | null = null;
   private peekExit: PeekTarget | null = null;
@@ -761,6 +765,8 @@ export class CameraRig {
     this.tiltK = 1;
     this.lookYaw = 0;
     this.peekPlan = null;
+    this.peekQuery = null;
+    this.peekBiasS = 0;
     this.peekAge = 0;
     this.peekTarget = null;
     this.peekExit = null;
@@ -926,8 +932,9 @@ export class CameraRig {
           const halfH = Math.atan(Math.tan(halfV) * this.aspect);
           const B = this.peekMouthBase;
           const py = feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq;
-          const solveAt = (mx: number, mz: number, roofed: boolean): PeekPlan | null =>
-            solvePeek(this.peekWorld, {
+          const queries = new Map<PeekPlan, PeekQuery>();
+          const solveAt = (mx: number, mz: number, roofed: boolean): PeekPlan | null => {
+            const q: PeekQuery = {
               pivot: { x: feet.x + mx, y: py, z: feet.z + mz },
               rat: { x: feet.x, y: feet.y + 0.05, z: feet.z },
               target,
@@ -939,7 +946,11 @@ export class CameraRig {
               halfH,
               halfV,
               tight: roofed,
-            });
+            };
+            const p = solvePeek(this.peekWorld, q);
+            if (p) queries.set(p, q);
+            return p;
+          };
           let plan = solveAt(B.x, B.z, B.roofed);
           let use: { x: number; z: number; roofed: boolean } = B;
           // Nothing of the target from round the spot itself (the umbrella stand hems the arm in along the shutter): also
@@ -956,10 +967,31 @@ export class CameraRig {
               }
             }
           }
+          // P4-055 attempt 2: still no frame with the target in it (the M18 roof vent: the worker straight along the walkway past
+          // the mouth, the good spots behind the vent box from the mouth): also swing round a point to either side of the mouth
+          // (square to the way out, `PEEK.sideOut` m), where it is open.
+          if ((!plan || plan.seen * plan.fit < 0.5) && !B.roofed && E?.dir) {
+            for (const sgn of [1, -1]) {
+              const dx = -E.dir.z * sgn;
+              const dz = E.dir.x * sgn;
+              const open = this.probe.castSphere({ x: feet.x + B.x, y: feet.y + 0.045, z: feet.z + B.z }, { x: dx, y: 0, z: dz }, PEEK.sideOut + 0.15, 0.02);
+              if (open !== null) continue;
+              const sx = B.x + dx * PEEK.sideOut;
+              const sz = B.z + dz * PEEK.sideOut;
+              // (The tight radius: in tunnel framing the pivot sits 3.5 cm over the floor.)
+              if (this.probe.sphereTouchesWorld?.({ x: feet.x + sx, y: py, z: feet.z + sz }, PEEK.tightRadius)) continue;
+              const alt = solveAt(sx, sz, false);
+              if (alt && (!plan || alt.score > plan.score + 0.3)) {
+                plan = alt;
+                use = { x: sx, z: sz, roofed: false };
+              }
+            }
+          }
           Object.assign(this.peekMouth, use);
           const M = this.peekMouth;
           const pivot = { x: feet.x + M.x, y: py, z: feet.z + M.z };
           this.peekPlan = plan;
+          this.peekQuery = plan ? (queries.get(plan) ?? null) : null;
           // The way round to a new plan (P4-055): for each side, the lowest transit elevation and the longest transit arm
           // (`PEEK.transitElev`, `transitArm`) whose arc (12 samples) and whose rise at the yaw now are clear; the side
           // needing the least wins (the short way on a tie). The camera first goes to the transit height and arm where it
@@ -1006,6 +1038,7 @@ export class CameraRig {
       } else this.peekPlan = null;
     } else {
       this.peekPlan = null;
+      this.peekQuery = null;
       this.peekTarget = null;
       this.peekExit = null;
       this.peekAge = 0;
@@ -1029,6 +1062,7 @@ export class CameraRig {
       this.armHeld = false;
       this.peekPrevOk = false;
       this.peekCut = true;
+      this.peekBiasS = plan.bias ?? 0;
     }
     if (steer && plan) {
       const diff = wrapAngle(plan.yaw - this.yaw);
@@ -1054,6 +1088,7 @@ export class CameraRig {
     }
     this.peekW = approach(this.peekW, steer ? 1 : 0, step, steer ? PEEK.viewTau : PEEK.viewTau * 1.4);
     this.peekS = approach(this.peekS, steer ? 1 : 0, step, PEEK.viewTau);
+    this.peekBiasS = steer && plan ? approach(this.peekBiasS, plan.bias ?? 0, step, PEEK.viewTau) : this.peekS > 1e-4 ? this.peekBiasS : 0;
     if (this.peekW < 1e-4 && !steer) this.peekW = 0;
     if (this.peekS < 1e-4 && !steer) this.peekS = 0;
     return steer;
@@ -1074,7 +1109,9 @@ export class CameraRig {
     const pivot = { x: feet.x + M.x, y: feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * this.tunnelS, z: feet.z + M.z };
     const halfV = (PEEK.fov * Math.PI) / 360;
     const trace: PeekPlan[] = [];
-    solvePeek(this.peekWorld, { pivot, rat: { x: feet.x, y: feet.y + 0.05, z: feet.z }, target, yaw: this.yaw, halfH: Math.atan(Math.tan(halfV) * this.aspect), halfV, tight: M.roofed, trace });
+    // The last real solve's query when there is one (the second target, the people, the wall), else a plain one from here.
+    if (this.peekQuery) solvePeek(this.peekWorld, { ...this.peekQuery, trace });
+    else solvePeek(this.peekWorld, { pivot, rat: { x: feet.x, y: feet.y + 0.05, z: feet.z }, target, yaw: this.yaw, halfH: Math.atan(Math.tan(halfV) * this.aspect), halfV, tight: M.roofed, trace });
     return { pivot, mouth: { ...M }, spots: trace.sort((a, b) => b.score - a.score) };
   }
 
@@ -1844,7 +1881,7 @@ export class CameraRig {
     if (this.peekS > 1e-4 && this.peekTarget) {
       const halfV = (this.fov * Math.PI) / 360;
       const halfH = Math.atan(Math.tan(halfV) * this.aspect);
-      const v = peekView(s.position, { x: input.feet.x, y: input.feet.y + 0.05, z: input.feet.z }, targetAim(this.peekTarget), halfH, halfV);
+      const v = peekView(s.position, { x: input.feet.x, y: input.feet.y + 0.05, z: input.feet.z }, targetAim(this.peekTarget), halfH, halfV, this.peekBiasS);
       const k = this.peekS;
       const baseY = this.euler.y;
       this.euler.y = baseY + wrapAngle(v.yaw - baseY) * k;

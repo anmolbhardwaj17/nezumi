@@ -25,6 +25,8 @@ const result = {};
 const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : Array.isArray(v) ? v.map(r3) : v);
 const HIDDEN_MAX = 18;
 const JUMP_MAX = 0.5;
+/** The hidden rat's screen box keeps at least this share of the width from either side (P4-055 attempt 2: the outer 12%). */
+const EDGE_MIN = 0.1;
 
 const STATIONS = [
   // Shotengai, the M09 hides (night, heavy rain as M09).
@@ -34,7 +36,11 @@ const STATIONS = [
   { name: 'sg_gap_mori', region: 'shotengai', weather: 'heavy_rain', hide: 'hide_shutter_gap', threat: 8, manAt: [9.4, 0, 2.9], spawn: 'drop_tobacco_machine', needThreat: true },
   { name: 'sg_umbrella_mori', region: 'shotengai', weather: 'heavy_rain', hide: 'hide_umbrella_stand', threat: 6, manAt: [8.6, 0, 2.9], spawn: 'drop_tobacco_machine', needThreat: true },
   { name: 'sg_vending', region: 'shotengai', weather: 'heavy_rain', hide: 'hide_vending_1', threat: 3.0, spawn: 'drop_tobacco_machine' },
-  // Ramen kitchen: under the fridge, the dish rack cloth, the trash bin cans, the clog; a walk under the counter run.
+  // M18 as played: under the roof vent on the walkway landing, the maintenance worker at his west lamp 1.5 m along the walkway.
+  { name: 'sg_roof_vent', region: 'shotengai', weather: 'heavy_rain', hide: 'hide_roof_vent', threat: 1.6, manAt: [28.0, 4.9, -2.6], spawn: 'drop_tobacco_machine', needThreat: true },
+  // M18's worker walks the walkway past the vent while the rat hides (his round from the west lamp east).
+  { name: 'sg_roof_vent_walk', region: 'shotengai', weather: 'heavy_rain', hide: 'hide_roof_vent', threat: 1.6, manAt: [26.8, 4.9, -2.6], walkTo: [31.6, 4.9, -2.6], walkFor: 4.5, spawn: 'drop_tobacco_machine', needThreat: true },
+  // Ramen kitchen: under the fridge (M02's hide), the dish rack cloth, the trash bin cans, the clog; a walk under the counter run.
   { name: 'rk_fridge', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_fridge', threat: 2.2, spawn: 'cook_spawn', archetype: 'night_cook' },
   { name: 'rk_dish_rack', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_dish_rack', threat: 2.2, spawn: 'cook_spawn', archetype: 'night_cook' },
   { name: 'rk_trash_bin', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_trash_bin', threat: 2.2, spawn: 'cook_spawn', archetype: 'night_cook' },
@@ -46,8 +52,10 @@ const STATIONS = [
   { name: 'den_nest', region: 'den', weather: 'rain', hide: 'hide_nest', threat: 0, spawn: 'hatch' },
   { name: 'den_bench', region: 'den', weather: 'rain', hide: 'hide_bench', threat: 0, spawn: 'hatch' },
   { name: 'den_drawer_slot', region: 'den', weather: 'rain', feet: [-0.42, 0, 1.285], yaw: -Math.PI / 2, walk: 1.6, squeeze: true },
-  // Back alley: under the stairs (hide), along the crates and the vent sill.
+  // Back alley: under the stairs (M24's hide), along the crates and the vent sill.
   { name: 'ba_stairs', region: 'back_alley', weather: 'clear', hide: 'hide_under_stairs', threat: 3.0, spawn: 'kitchen_back_door' },
+  // M24 as played: thirty years back, a rainy day, the old cook at his look out spot up the alley, the parked bicycle by the stairs.
+  { name: 'ba_stairs_m24', region: 'back_alley', weather: 'rain', time: 'day', era: 'past', hide: 'hide_under_stairs', threat: 4, manAt: [7.75, 0, -0.45], spawn: 'kitchen_back_door', needThreat: true },
   { name: 'ba_crates', region: 'back_alley', weather: 'clear', feet: [6.2, 0, 0.88], yaw: Math.PI / 2, walk: 1.6 },
   // Sento: the bench, the massage chair, the basket.
   { name: 'se_bench', region: 'sento', weather: 'clear', hide: 'hide_bench', threat: 2.5, spawn: 'changing_room' },
@@ -143,9 +151,9 @@ function probeEnd(st) {
 
 let loaded = null;
 async function ensureRegion(st) {
-  const key = `${st.region}/${st.weather}`;
+  const key = `${st.region}/${st.weather}/${st.time || 'night'}/${st.era || ''}`;
   if (loaded === key) return;
-  await D.loadRegion(st.region, { time: 'night', weather: st.weather || 'clear' });
+  await D.loadRegion(st.region, { time: st.time || 'night', weather: st.weather || 'clear', ...(st.era ? { era: st.era } : {}) });
   await S.until(`${st.region} loaded`, () => D.state().region === st.region && player() && player().grounded, 30);
   await S.waitSim(0.5);
   loaded = key;
@@ -216,6 +224,8 @@ async function hideStation(st) {
     } else man = [spot.pos[0] + 40, spot.pos[1], spot.pos[2] + 40];
     D.region('aiStage', { id, at: man, yaw: Math.atan2(spot.pos[0] - man[0], spot.pos[2] - man[2]) });
   }
+  // The mission card top left, as in a mission (the HUD check below must see it).
+  D.ui('demoObjective', { title: 'Camera test', text: 'Hide until the man walks on', step: 2, total: 4, hint: 'Stay out of his sight' });
   // The rat 0.4 m out facing in, then in on the stick until the Hide prompt.
   const start = [spot.pos[0] + out.dir[0] * Math.min(0.4, out.len - 0.05), spot.pos[1], spot.pos[2] + out.dir[1] * Math.min(0.4, out.len - 0.05)];
   D.region('cameraPlace', { feet: start, yaw: Math.atan2(-out.dir[0], -out.dir[1]) });
@@ -243,7 +253,29 @@ async function hideStation(st) {
   await S.frames(2);
   await S.press('interact');
   await S.until(`hidden in ${st.hide}`, () => player().mode === 'hide', 3);
-  await run(2.5, 'hidden');
+  // `walkTo` (P4-055 attempt 2, M18's worker): the man walks from his spot to `walkTo` while the rat hides (`walkFor` s), and
+  // from 1.5 s on the rat's screen box is checked every 10 steps (HUD over it, edge), not only at the still.
+  let worstEdge = null;
+  const walkHud = [];
+  if (st.walkTo && man) {
+    const from = man.slice();
+    const T = st.walkFor || 4;
+    let n = 0;
+    await run(T, 'hidden walk', (t) => {
+      const k = Math.min(1, t / T);
+      man = from.map((v, i) => v + (st.walkTo[i] - v) * k);
+      D.region('aiStage', { id, at: man, yaw: Math.atan2(st.walkTo[0] - from[0], st.walkTo[2] - from[2]) });
+      if (t > 1.5 && n++ % 10 === 0) {
+        const h = D.ui('hudOverlap');
+        if (h && h.rat) {
+          const e = Math.min(h.rat[0], window.innerWidth - h.rat[2]) / window.innerWidth;
+          if (worstEdge === null || e < worstEdge) worstEdge = e;
+          if (h.overlap && h.overlap.length) walkHud.push(`${t.toFixed(1)} s ${h.overlap.join(',')}`);
+        }
+      }
+    });
+    await run(0.6, 'hidden');
+  } else await run(2.5, 'hidden');
   const c = D.region('cameraInfo');
   const peek = c.peek;
   // What the view shows: the rat (head or back in frame) and the man (chest, belt or shins in frame and seen) or the way out.
@@ -260,12 +292,23 @@ async function hideStation(st) {
   const exitIn = peek && peek.target && peek.target.kind === 'exit' ? seeOn([peek.target.x, peek.target.y + 0.05, peek.target.z]) : null;
   // The path ahead: the floor 1 m out along the way out of the spot.
   const pathIn = seeOn([spot.pos[0] + out.dir[0] * Math.min(1, out.len), spot.pos[1] + 0.05, spot.pos[2] + out.dir[1] * Math.min(1, out.len)]);
+  // P4-055 attempt 2: the HUD (the mission card staged top left, the Leave prompt, the HIDING badge, the eye) never covers the
+  // rat, and the rat's box stays out of the outer 12% left and right (`PEEK.safe`).
+  const hud = D.ui('hudOverlap');
+  const hudOver = hud && hud.overlap && hud.overlap.length ? hud.overlap : [];
+  const box = hud && hud.rat;
+  const W = window.innerWidth;
+  const edge = box ? Math.min(box[0], W - box[2]) / W : null;
   await S.shot(`camtight_${st.name}`);
-  const tr = st.threat > 0 && !(threatSeen >= 1) ? D.region('peekTrace') : null;
-  if (tr) log.push(`${st.name} peek trace: pivot ${JSON.stringify(r3([tr.pivot.x, tr.pivot.y, tr.pivot.z]))} mouth ${JSON.stringify(tr.mouth)} ${tr.spots.length} spots; best ${tr.spots.slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)}]`).join(' ')}`);
-  const rec = { ...probeEnd(st), spot: r3(spot.pos), out: r3(out.dir), man: r3(man), arm: r3(c.length), peek: peek && { on: peek.on, kind: peek.target && peek.target.kind, plan: peek.plan }, ratIn, threatSeen, exitIn, pathIn, rig: { yaw: r3(c.yaw), camYaw: r3(c.camYaw), pitch: r3(c.pitch), lift: r3(c.lift), desired: r3(c.desired), view: c.peek && c.peek.view, elev: c.peek && c.peek.elev, cam: r3(c.pos) } };
+  const tr = (st.threat > 0 && !(threatSeen >= 1)) || window.__camTightTrace ? D.region('peekTrace') : null;
+  if (tr) log.push(`${st.name} peek trace: pivot ${JSON.stringify(r3([tr.pivot.x, tr.pivot.y, tr.pivot.z]))} mouth ${JSON.stringify(tr.mouth)} ${tr.spots.length} spots; best ${tr.spots.slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} wall ${r3(p.wall)} bias ${p.bias || 0}]`).join(' ')}; best framed ${tr.spots.slice().sort((a, b) => b.seen * b.fit - a.seen * a.fit || b.fit - a.fit).slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} cam ${JSON.stringify(r3([p.cam.x, p.cam.y, p.cam.z]))}]`).join(' ')}`);
+  const rec = { ...probeEnd(st), spot: r3(spot.pos), out: r3(out.dir), man: r3(man), arm: r3(c.length), peek: peek && { on: peek.on, kind: peek.target && peek.target.kind, plan: peek.plan }, ratIn, threatSeen, exitIn, pathIn, ratBox: box, ratEdge: edge === null ? null : r3(edge), walkEdge: worstEdge === null ? null : r3(worstEdge), hudOver, rig: { yaw: r3(c.yaw), camYaw: r3(c.camYaw), pitch: r3(c.pitch), lift: r3(c.lift), desired: r3(c.desired), view: c.peek && c.peek.view, elev: c.peek && c.peek.elev, cam: r3(c.pos) } };
   if (!peek || !peek.on) problems.push(`${st.name}: the peek view is not on while hidden (${JSON.stringify(peek)})`);
   if (!ratIn) problems.push(`${st.name}: the hidden rat is out of frame`);
+  if (hudOver.length) problems.push(`${st.name}: the HUD covers the hidden rat (${hudOver.join(', ')}; rat ${JSON.stringify(box)})`);
+  if (walkHud.length) problems.push(`${st.name}: the HUD covered the hidden rat while the man walked by (${walkHud.slice(0, 3).join('; ')})`);
+  if (worstEdge !== null && worstEdge < EDGE_MIN) problems.push(`${st.name}: the hidden rat came to the frame's edge while the man walked by (${(worstEdge * 100).toFixed(1)}% from the side)`);
+  if (edge !== null && edge < EDGE_MIN) problems.push(`${st.name}: the hidden rat sits at the frame's edge (box ${JSON.stringify(box)}, ${(edge * 100).toFixed(1)}% from the side, limit ${EDGE_MIN * 100}%)`);
   // Acceptance (P4-055): the rat and the threat or the path ahead. The man counts first; `needThreat` stations must show him.
   if (st.threat > 0 && !(threatSeen >= 1) && (st.needThreat || !pathIn)) problems.push(`${st.name}: neither the man ${st.threat} m out (${threatSeen} of 4 heights) nor the way out is seen from the hide view`);
   if (st.threat === 0 && exitIn === false && !pathIn) problems.push(`${st.name}: the way out is not in the hide view`);
@@ -290,4 +333,5 @@ try {
   return { ok: false, reason: `${String(e && e.message ? e.message : e)} | ${problems.join('; ')}`, log, result };
 } finally {
   clearInput();
+  D.ui('demoObjective', {});
 }

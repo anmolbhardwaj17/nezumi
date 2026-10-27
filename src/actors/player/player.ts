@@ -1991,7 +1991,8 @@ export class PlayerSystem {
       case 'hide_in':
         if (this.hideRequest) {
           this.hiding = { spot: this.hideRequest, t: 0, from: s.feet, armed: false, yaw0: this.facing, yaw1: hideYaw(this.hideRequest, this.facing) };
-          if (this.hideRequest.view !== undefined) this.rig.aim(this.hideRequest.view);
+          // P4-055 attempt 2: no snap to the spot's `view` yaw any more (a 0.6 m camera pop under the M18 roof vent): the hide
+          // peek turns the camera to a spot that frames the rat and the threat or the way out, at a capped rate.
           this.sfx('sfx_hide_rustle');
           bus?.emit('player:hide', { hidden: true, spot: this.hideRequest.id, kind: this.hideRequest.kind });
         }
