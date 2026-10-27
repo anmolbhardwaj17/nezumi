@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T05:04:18.565Z",
+  "updated": "2026-10-27T05:04:25.107Z",
   "phases": [
     {
       "id": "P0",
@@ -10686,14 +10686,15 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-009 handoff: turn Shiro on with MissionDef.shiro and ambushSpots (host.huntShiro); lose is final until he sees or hears Haru again and a finished search ends in lose, so the mission must decide what a lose means (event or escape condition).",
         "P4-019 handoff: the rat drops about 2 m onto the sign back when the stay parts; let it ride the tilting sign. Neon is on a moving collider; stage Shiro for CH3_end."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 340
+      "order": 340,
+      "started": "2026-10-27T05:04:25.107Z"
     },
     {
       "id": "P4-035",

@@ -1339,3 +1339,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 07:22 [P4-053] start (attempt 1): M27 bot flake: fall from the cable after the gust wait
 - 2026-10-27 07:46 [P4-033] done: M28_flood cutscene (7 shots: grate, van, basket, bell lift, van leaving, dais, young Tetsu); placeholder dogcatcher van and alley staging. Verifier PASS on 35976ef9: 3 mission runs ok, flakecheck M28 + m28_flood_skip 10/10, all 7 cut shots read, skip awards 40 cheese, quick OK.
 - 2026-10-27 10:34 [P4-053] done: M27 bot crosses the cable sneaking and passes roof C's coping in one goto (root cause: slow-frame overshoot then a Weighty turn off the coping, not the gust); sill and jump-back jumps paced. flakecheck M27 20/20, 0 of 380 headless failures, mission OK; self-check: typecheck, tests (4 sleep-stalled files rerun alone, pass), verify --quick OK 0 errors.
+- 2026-10-27 10:34 [P4-034] start (attempt 1): M30 White on the Rooftops
