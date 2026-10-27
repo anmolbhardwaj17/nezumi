@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T13:33:38.511Z",
+  "updated": "2026-10-27T13:40:54.652Z",
   "phases": [
     {
       "id": "P0",
@@ -11482,11 +11482,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T11:54:48.805Z",
-      "started": "2026-10-27T13:33:38.511Z"
+      "started": "2026-10-27T13:33:38.511Z",
+      "done": "2026-10-27T13:40:54.571Z",
+      "summary": "treeHash is now an allow list (src, public, configs, harness/bin, verify, data, poses.json); root cause was ~60 untracked look_proof files left in .worktrees/verify. Self-check: typecheck OK, treehash.test 15/15 (state/docs-only commits stay FRESH, src/public/verify changes go STALE, P4-034 replay FRESH), builder npm test 392 files pass.",
+      "commit": "7830956a"
     },
     {
       "id": "P4-069",
@@ -11500,12 +11503,13 @@
       "agent": "planner",
       "priority": 2,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Anmol 2026-10-27: split the reading by area so a builder reads only its area's notes (e.g. knowledge/<area>.md or sections keyed to READ_MAP areas, with a short core file everyone reads), and remove notes for things we no longer do or that tests now enforce. Update the builder brief template in CLAUDE.md and builder.md to name the area files."
       ],
-      "created": "2026-10-27T11:54:48.849Z"
+      "created": "2026-10-27T11:54:48.849Z",
+      "started": "2026-10-27T13:40:54.652Z"
     },
     {
       "id": "P4-070",
