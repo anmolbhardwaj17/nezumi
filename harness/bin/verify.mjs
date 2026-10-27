@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
-import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash, powerInfo } from './lib.mjs';
+import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, treeHash, TREE_RULE, powerInfo } from './lib.mjs';
 import { checkShots, shotsFromReport, judge, why } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
@@ -41,7 +41,7 @@ const REPEAT = Math.max(0, Number(args.repeat || 0) | 0);
 const REPORT_OUT = args.report ? path.resolve(String(args.report)) : REPEAT ? path.join(ROOT, 'harness', 'reports', 'flakecheck', 'last.json') : PATHS.reportLatest;
 const report = { mode, ok: false, startedAt: nowISO(), finishedAt: null, commit: git('rev-parse --short HEAD') || null, gl: null, checks: {}, boot: null, consoleErrors: [], warnings: [], failedRequests: [], scenarios: {}, missions: {}, failReason: null };
 // The tree hash at the start lets a verifier on the snapshot of this exact tree reuse this run (freshreport.mjs --tree).
-if (mode === 'quick' || mode === 'all') report.tree = treeHash();
+if (mode === 'quick' || mode === 'all') { report.tree = treeHash(); report.treeRule = TREE_RULE; }
 const fail = (why) => { if (!report.failReason) report.failReason = why; };
 const shotsDir = args.shots ? path.resolve(String(args.shots)) : REPEAT ? path.join(ROOT, 'harness', 'reports', 'flakecheck', 'shots') : PATHS.shots;
 

@@ -9,8 +9,10 @@ import { PATHS, ROOT, readJSON } from './lib.mjs';
 
 // --tree <checkout>: does <checkout> (the builder's main folder) have a passing quick or all run whose tree hash equals
 // this tree? Used by the verifier on the snapshot (Anmol, 2026-10-09 speed-up). Prints FRESH or STALE like below.
+// The hash covers only lib.mjs TREE_HASH_PATHS (game and verify files), so state, docs and report commits and junk left
+// untracked in the snapshot do not count (P4-068).
 if (process.argv.includes('--tree')) {
-  const { treeHash } = await import('./lib.mjs');
+  const { treeHash, TREE_RULE } = await import('./lib.mjs');
   const from = path.resolve(process.argv[process.argv.indexOf('--tree') + 1] || ROOT);
   const mine = treeHash(ROOT);
   // Run it from the folder being judged (the snapshot): it hashes the tree at ROOT, the checkout this script lives in.
@@ -28,7 +30,10 @@ if (process.argv.includes('--tree')) {
       process.exit(0);
     }
   }
-  console.log(`STALE: no quick or all run in ${hist} has tree ${mine.slice(0, 10)}`); process.exit(1);
+  // A run recorded under an older hash rule (before P4-068 the hash also covered docs and untracked snapshot junk) never matches.
+  const newest = files.length ? readJSON(path.join(hist, files[0]), null) : null;
+  const rule = newest && (newest.treeRule || 1) !== TREE_RULE ? ` (the newest run, ${files[0]}, used tree rule ${newest.treeRule || 1}, this is rule ${TREE_RULE})` : '';
+  console.log(`STALE: no quick or all run in ${hist} has tree ${mine.slice(0, 10)}${rule}`); process.exit(1);
 }
 const want = process.argv.includes('--mode') ? process.argv[process.argv.indexOf('--mode') + 1] : 'all';
 // For quick mode, the builder's last quick run is often followed by --mission or --only runs, which overwrite

@@ -1419,3 +1419,5 @@ Why: the brief wants the tunnel under 0.15 and the lantern pools and the table o
 - `CameraFrameInput.frame` is the generic framing target (hook for P4-067 combat framing); only the hide uses it now.
 - The peek view opens the lens to 65 degrees (VERIFY.md rubric 14 allows 60 to 65): with M09's Mori 6 m straight out of the shutter gap, 62 degrees left him just off the frame edge beside the rat.
 - The autopilot's hide stills (`hideUntil` with `shot`) wait 2.4 s of sim for the peek camera to reach its spot (the whitelist is unchanged; `region('peekSettled')` is for scripts only).
+
+- 2026-10-27 P4-068: the verify tree hash is an allow list (game and verify files only, `TREE_HASH_PATHS` in lib.mjs) built from an empty index, not "everything minus state and reports". Why: every snapshot verify was STALE because the hash took in untracked look proof files verifiers leave in `.worktrees/verify` (the P4-034 and P4-055 snapshots hash equal to the builder's run once those are gone). Design docs and requests are left out on purpose: only unit tests read them, and the verifier always runs `npm test`. Reports record `treeRule: 2`; runs from before never match.

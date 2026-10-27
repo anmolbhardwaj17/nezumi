@@ -132,18 +132,34 @@ export function withLock(fn) {
 }
 
 /**
- * Content hash of the working tree as git would commit it (tracked plus untracked, ignored files left out), without
- * harness/reports, harness/state and assets_inbox. A builder's uncommitted tree and the verify snapshot of the commit
- * made from it give the same hash, so the verifier can reuse the builder's quick run (Anmol, 2026-10-09 speed-up).
+ * The paths whose content decides a verify run: the game (src, public, index.html, package and build config, the vite
+ * plugin in build/, the mission and region data in harness/data) and the verify scripts and their inputs (harness/bin,
+ * harness/verify, the look proof poses). Everything else (docs, harness/state, harness/reports, harness/design,
+ * harness/requests, look proof output, CLAUDE.md, .claude, assets_inbox, and junk a verifier leaves untracked in its
+ * snapshot) is left out of treeHash. Unit tests that read harness/design or harness/requests are rerun by the verifier
+ * itself (npm test), so they do not need the hash (P4-068).
+ */
+/** Bump when TREE_HASH_PATHS or the hash method changes: reports record it, so freshreport can say why an older run never matches. */
+export const TREE_RULE = 2;
+export const TREE_HASH_PATHS = [
+  'src', 'public', 'index.html', 'package.json', 'package-lock.json', 'tsconfig.json', 'tsconfig.node.json',
+  'vite.config.ts', 'vite.config.mts', 'vite.config.js', 'vitest.config.ts', 'vitest.config.mts', 'build',
+  'harness/bin', 'harness/verify', 'harness/data', 'harness/look_proof/poses.json',
+];
+
+/**
+ * Content hash of the TREE_HASH_PATHS part of the working tree as git would commit it (tracked plus untracked, ignored
+ * files left out). A builder's uncommitted tree and the verify snapshot of the commit made from it give the same hash,
+ * so the verifier can reuse the builder's quick run (Anmol, 2026-10-09 speed-up). It starts from an empty index, so
+ * nothing outside the allow list (state commits, docs, a snapshot's node_modules symlink, look proof junk) counts.
  */
 export function treeHash(root = ROOT) {
   const idx = path.join(os.tmpdir(), `nezumi-tree-${process.pid}-${Date.now()}.idx`);
   try {
     const env = { ...process.env, GIT_INDEX_FILE: idx };
-    execFileSync('git', ['read-tree', 'HEAD'], { cwd: root, env, stdio: 'ignore' });
-    execFileSync('git', ['add', '-A', '--', '.', ':!harness/reports', ':!harness/state', ':!assets_inbox'], { cwd: root, env, stdio: 'ignore' });
-    // The verify snapshot's node_modules is a symlink git does not ignore. Excluded paths that are tracked stay at their HEAD version in the temp index; drop them so state commits do not change the hash.
-    execFileSync('git', ['rm', '-r', '--cached', '-q', '--ignore-unmatch', 'harness/state', 'node_modules'], { cwd: root, env, stdio: 'ignore' });
+    // git add fails on a pathspec that matches nothing, so pass only the ones present (a deleted path just drops out).
+    const paths = TREE_HASH_PATHS.filter((p) => fs.existsSync(path.join(root, p)));
+    if (paths.length) execFileSync('git', ['add', '-A', '--', ...paths], { cwd: root, env, stdio: 'ignore' });
     return execFileSync('git', ['write-tree'], { cwd: root, env, encoding: 'utf8' }).trim();
   } catch { return null; } finally { try { fs.unlinkSync(idx); } catch { /* none */ } }
 }
