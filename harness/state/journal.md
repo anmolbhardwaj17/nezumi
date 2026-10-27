@@ -1384,3 +1384,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 18:23 [P4-072] added: Sprint always uses the bounding gallop, never a fast leg shuffle
 - 2026-10-27 18:23 mentor message mmvqosg94 handled: The bounding run (front legs then back, with a little hop) is the correct one. In some places the game drops to a sped-up walk instead. P4-072 finds every such case and makes sprint always bound.
 - 2026-10-27 19:01 mentor message mmvqq4zui handled: By midnight, likely: the camera fix checked and done, the fresh session started, P4-068 (no repeated checks) and P4-069 (split notes) done, and the loading hang fix (P4-070) built and in its check, maybe done.
+- 2026-10-27 19:03 [P4-068] start (attempt 1): Verifier reuses the builder's quick run: fix freshreport STALE after the verifying commit
