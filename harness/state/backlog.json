@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-26T23:10:56.657Z",
+  "updated": "2026-10-27T00:15:44.967Z",
   "phases": [
     {
       "id": "P0",
@@ -10570,8 +10570,8 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "P4-013 handoff: add region('tail') and region('crowd') to the autopilot read whitelist; map tail_fail to api.fail; spawn Mori via region('aiSpawn') with tail; a red in_view counts toward the 5 s Lost him.",
         "P4-007: set MissionDef.throwable (firecracker) in M27's def.",
@@ -10580,7 +10580,7 @@
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 310,
-      "started": "2026-10-26T20:55:20.036Z"
+      "started": "2026-10-27T00:15:44.967Z"
     },
     {
       "id": "P4-032",
