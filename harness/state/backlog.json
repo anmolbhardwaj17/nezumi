@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T11:56:19.385Z",
+  "updated": "2026-10-27T11:58:30.811Z",
   "phases": [
     {
       "id": "P0",
@@ -11501,7 +11501,9 @@
       "kind": "tooling",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Anmol 2026-10-27: split the reading by area so a builder reads only its area's notes (e.g. knowledge/<area>.md or sections keyed to READ_MAP areas, with a short core file everyone reads), and remove notes for things we no longer do or that tests now enforce. Update the builder brief template in CLAUDE.md and builder.md to name the area files."
+      ],
       "created": "2026-10-27T11:54:48.849Z"
     },
     {

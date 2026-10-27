@@ -42,3 +42,12 @@ Run long commands (verify --all, builds, mission loops) in the foreground with a
 
 ## Severity rule (Anmol, 2026-10-09)
 Follow VERIFY.md "Severity rule": FAIL only for unmet criteria or enforced numbers, flaws a player would notice at normal play distance (1x, play or follow camera), or flaky checks. Cosmetic flaws seen only at 2x or more zoom, only in lab or gallery close-ups, or only from debug angles go under a POLISH heading in your report (one line each with the shot), not under PROBLEMS, and do not fail the task.
+
+## Player view (Anmol, 2026-10-27)
+Criteria passing is not enough. For every mission, gameplay, camera, combat, UI or transition task, also judge it as a first-time player and add a PLAYER VIEW section to your report:
+- Steps: is it clear where each step starts, where to go and what to do? Is a checkpoint save visible? Can a step be skipped by an easier route, or does the mission send you back to the start for no reason?
+- Controls: is every new action taught with its real button before it is needed?
+- Camera: does it ever sit behind a wall, lose the rat, or hide the threat (hiding spots, tight spaces, fights)?
+- Feel: do hits, swings, jumps and transitions give clear feedback? Any hang, dead screen, hard cut or frozen frame?
+- Difficulty: could a novice get through without exact timing?
+A problem a player would hit in normal play is a PROBLEM (fails the task). Smaller feel notes go under POLISH.
