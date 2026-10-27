@@ -4809,7 +4809,7 @@ export class RegionRuntime {
     // P4-055 debug, read only: every camera spot the hide peek judges now, best first.
     if (cmd === 'peekTrace' && this.player) {
       const f = this.player.snapshot().pos;
-      return this.player.rig.peekTrace({ x: f[0], y: f[1], z: f[2] });
+      return this.player.rig.peekTrace({ x: f[0], y: f[1], z: f[2] }, a['all'] === true);
     }
     if (cmd === 'ratScreen') return this.ratScreen();
     if (cmd === 'ratDrawn' && this.player && this.world) {
@@ -5114,6 +5114,9 @@ export class RegionRuntime {
       /** Raw look input the rig has applied so far (sum over fixed steps, before sensitivity and invert). */
       lookIn: { x: p.rig.lookIn.x, y: p.rig.lookIn.y },
       length: len,
+      /** P4-055 attempt 3: the orbit pivot the arm starts at, and the last near face share judged (CAMERA.faceSwing). */
+      pivot: [pivot.x, pivot.y, pivot.z],
+      face: p.rig.faceNow,
       ratOpacity: p.model.fadeValue,
       /** What the renderer really has: every material of the rat (fur, eyes), so a shot can be checked against the number. */
       ratMaterials: (Array.isArray(p.model.mesh.material) ? p.model.mesh.material : [p.model.mesh.material]).map((m) => ({ opacity: m.opacity, transparent: m.transparent })),

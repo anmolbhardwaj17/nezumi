@@ -816,12 +816,10 @@ export class Pilot {
       await this.shot(s.shot);
     }
     await this.waitFor(`the cue to leave ${s.spot}`, () => s.until(this.world), s.timeout ?? 40);
-    if (s.shot) {
-      // P4-055 attempt 2: no long settle here (it held the rat hidden 2.7 s more, the cook's bark then ran ahead of M02_200
-      // and broke M02's pace check); the end still may catch the peek partway round its re-plan toward the way out.
-      await this.deps.sleep(300);
-      await this.shot(`${s.shot}_end`);
-    }
+    // P4-055 attempt 3: no settle at all before the end still (attempt 2's 300 ms, about 1.2 s of mission sim, held the rat
+    // hidden past its cue: M26's attendant was back on his round before the rat left the bench, 3 of 3 runs caught). The end
+    // still may catch the peek partway round its re-plan toward the way out.
+    if (s.shot) await this.shot(`${s.shot}_end`);
     // Coming out is an action too: interact (the game ignores the same press for anything else).
     await this.tap('interact');
     await this.waitFor(`to be out of ${s.spot}`, () => this.d.state().player?.hidden !== true, 4);

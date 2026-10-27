@@ -66,6 +66,8 @@ const STATIONS = [
 ];
 
 const urlOnly = new URLSearchParams(location.search).get('camtight');
+const camTrace = new URLSearchParams(location.search).get('camtrace');
+if (camTrace) window.__camTightTrace = camTrace;
 const cfg = Object.assign({ stations: STATIONS, only: urlOnly ? urlOnly.split(',') : null }, window.__camTight || {});
 const player = () => D.state().player;
 const clearInput = () => {
@@ -100,6 +102,7 @@ function sample(tag) {
   const pts = D.region('ratPoints');
   const feet = player().pos;
   probe.frames++;
+  if (window.__camTightTrace === '3' && probe.frames % 10 === 0) log.push(`${probe.name} ${tag}: len ${r3(c.length)} desired ${r3(c.desired)} lift ${r3(c.lift)} through ${c.through} pitch ${r3(c.pitch)} yaw ${r3(c.yaw)} peek ${c.peek && r3([c.peek.view, c.peek.elev])} cam ${JSON.stringify(r3(c.pos))}`);
   if (c.inside) {
     probe.inside++;
     if (!probe.insideAt) probe.insideAt = `${tag} cam ${JSON.stringify(r3(c.pos))}`;
@@ -194,9 +197,11 @@ async function walkStation(st) {
   await run(0.5, 'stop');
   await run(1.5, 'look back', () => D.input('look', [-0.035, 0.004]));
   D.input('look', [0, 0]);
-  await run(0.6, 'settle');
+  // P4-055 attempt 3: long enough for the follow camera's idle framing (CAMERA.faceSwing waits 1 s after look input).
+  await run(2.0, 'settle');
+  const c = D.region('cameraInfo');
   await S.shot(`camtight_${st.name}`);
-  return probeEnd(st);
+  return { ...probeEnd(st), end: { yaw: r3(c.yaw), cam: r3(c.pos), arm: r3(c.length), face: r3(c.face) } };
 }
 
 async function hideStation(st) {
@@ -301,8 +306,13 @@ async function hideStation(st) {
   const edge = box ? Math.min(box[0], W - box[2]) / W : null;
   await S.shot(`camtight_${st.name}`);
   const tr = (st.threat > 0 && !(threatSeen >= 1)) || window.__camTightTrace ? D.region('peekTrace') : null;
-  if (tr) log.push(`${st.name} peek trace: pivot ${JSON.stringify(r3([tr.pivot.x, tr.pivot.y, tr.pivot.z]))} mouth ${JSON.stringify(tr.mouth)} ${tr.spots.length} spots; best ${tr.spots.slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} wall ${r3(p.wall)} bias ${p.bias || 0}]`).join(' ')}; best framed ${tr.spots.slice().sort((a, b) => b.seen * b.fit - a.seen * a.fit || b.fit - a.fit).slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} cam ${JSON.stringify(r3([p.cam.x, p.cam.y, p.cam.z]))}]`).join(' ')}`);
-  const rec = { ...probeEnd(st), spot: r3(spot.pos), out: r3(out.dir), man: r3(man), arm: r3(c.length), peek: peek && { on: peek.on, kind: peek.target && peek.target.kind, plan: peek.plan }, ratIn, threatSeen, exitIn, pathIn, ratBox: box, ratEdge: edge === null ? null : r3(edge), walkEdge: worstEdge === null ? null : r3(worstEdge), hudOver, rig: { yaw: r3(c.yaw), camYaw: r3(c.camYaw), pitch: r3(c.pitch), lift: r3(c.lift), desired: r3(c.desired), view: c.peek && c.peek.view, elev: c.peek && c.peek.elev, cam: r3(c.pos) } };
+  if (window.__camTightTrace === '2') {
+    // Debug dump: every spot that sees the rat, with its own wall face share.
+    const all = D.region('peekTrace', { all: true });
+    if (all) log.push(`${st.name} all spots: ${all.spots.filter((p) => p.rat).slice(0, 60).map((p) => `[y ${r3(p.yaw)} e ${p.elev} a ${r3(p.arm)} s ${r3(p.score)} seen ${p.seen} fit ${r3(p.fit)} wall ${r3(p.wall)} face ${r3(p.face)} bias ${r3(p.bias || 0)} rx ${r3(p.ratX)} cam ${JSON.stringify(r3([p.cam.x, p.cam.y, p.cam.z]))}]`).join(' ')}`);
+  }
+  if (tr) log.push(`${st.name} peek trace: pivot ${JSON.stringify(r3([tr.pivot.x, tr.pivot.y, tr.pivot.z]))} mouth ${JSON.stringify(tr.mouth)} ${tr.spots.length} spots; best ${tr.spots.slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} wall ${r3(p.wall)} face ${r3(p.face)} bias ${r3(p.bias || 0)}]`).join(' ')}; best framed ${tr.spots.slice().sort((a, b) => b.seen * b.fit - a.seen * a.fit || b.fit - a.fit).slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} cam ${JSON.stringify(r3([p.cam.x, p.cam.y, p.cam.z]))}]`).join(' ')}`);
+  const rec = { ...probeEnd(st), spot: r3(spot.pos), out: r3(out.dir), man: r3(man), arm: r3(c.length), peek: peek && { on: peek.on, kind: peek.target && peek.target.kind, plan: peek.plan }, ratIn, threatSeen, exitIn, pathIn, ratBox: box, ratEdge: edge === null ? null : r3(edge), walkEdge: worstEdge === null ? null : r3(worstEdge), hudOver, rig: { yaw: r3(c.yaw), camYaw: r3(c.camYaw), pitch: r3(c.pitch), lift: r3(c.lift), desired: r3(c.desired), view: c.peek && c.peek.view, elev: c.peek && c.peek.elev, cam: r3(c.pos), pivot: r3(c.pivot), bias: c.peek && c.peek.plan && c.peek.plan.bias } };
   if (!peek || !peek.on) problems.push(`${st.name}: the peek view is not on while hidden (${JSON.stringify(peek)})`);
   if (!ratIn) problems.push(`${st.name}: the hidden rat is out of frame`);
   if (hudOver.length) problems.push(`${st.name}: the HUD covers the hidden rat (${hudOver.join(', ')}; rat ${JSON.stringify(box)})`);

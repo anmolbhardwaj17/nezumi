@@ -33,6 +33,16 @@ export const PEEK = {
   arm: 0.66,
   /** P4-055: a longer arm is tried too: against a wall the threat and the rat only fit one frame from further along it. */
   arms: [0.66, 1.0, 1.2, 1.5],
+  /**
+   * P4-055 attempt 3: when the best spot still has a near face past `faceFrom` (a slot along a wall: the kitchen trash bin),
+   * the solve runs again with these longer arms and higher elevations too: back and up, out of the corridor, where the wall
+   * runs off to the side and the rat and the man share the frame. Only then, so every other hide keeps its view.
+   */
+  outArms: [1.75, 2.0],
+  outElev: [1.05],
+  /** The near face share of the best spot that starts the pull out pass, and how much better (score) its spot must be. */
+  outFrom: 0.2,
+  outGain: 0.5,
   minArm: 0.3,
   shortArm: 0.6,
   /** Sphere radius the arm is swept with (the rig's: `CAMERA.probeRadius` in the open, `CAMERA.tight.radius` in a pocket) and the line test radius. */
@@ -52,6 +62,8 @@ export const PEEK = {
   /** Seconds between solves; the plan only changes when a new spot scores `keep` more (no dithering between two). */
   resolve: 0.25,
   resolveStill: 1.0,
+  /** P4-055 attempt 3: the rat's feet moved this far (m) since the last solve: solve again (after `resolve` s). */
+  feetMoved: 0.05,
   keep: 0.6,
   /** The orbit yaw turns to the plan at most `rate` rad/s (eased with `tau`), never a snap. */
   rate: 2.4,
@@ -106,7 +118,16 @@ export const PEEK = {
    * the horizontal half field (`peekFrame` `bias`), away from the wall, as far as the rat stays in the safe box and the target
    * stays in frame; each unit of slide costs `w.bias`. The rig eases to the plan's slide (`viewTau`).
    */
-  biases: [0, -0.3, 0.3, -0.6, 0.6],
+  biases: [0, -0.3, 0.3, -0.6, 0.6, -0.9, 0.9],
+  /**
+   * P4-055 attempt 3: a near face (`faceShare`): the share of a 9 x 3 grid of view rays that hit something (not the floor)
+   * closer than `faceK` of the rat's distance (at least `faceMin` m): a wall or a bin side between the lens and the rat, not the
+   * room round and behind it. Past `faceFrom` the spot loses `w.face` for every 0.1 of share (the kitchen trash bin: the south
+   * wall filled half the frame from along it). Judged with the wall share, on the same spots.
+   */
+  faceK: 0.6,
+  faceMin: 0.3,
+  faceFrom: 0.3,
   /** Heights (m over his feet) seen on a human: shoes (all a pocket under a fridge shows), shins, belt, shoulders. On the way out: the floor and a rat's height. */
   humanHeights: [0.06, 0.35, 0.95, 1.45],
   exitHeights: [0.04, 0.2],
@@ -137,6 +158,7 @@ export const PEEK = {
     /** Out of a pocket (not `tight`), an arm cut short of `shortArm` m by clutter: the rig's own collision lifts and shortens it further there (a top down close up under the den bench). */
     short: 1.0,
     bias: 0.3,
+    face: 1.5,
   },
   /** A camera spot with world within this (m) is crowded (`w.crowd` off its score). */
   crowd: 0.12,
@@ -205,6 +227,10 @@ export interface PeekPlan {
   wall?: number;
   /** The sideways slide of the view (shares of the horizontal half field) picked against a wall face (`PEEK.biases`). */
   bias?: number;
+  /** P4-055 attempt 3: the near face share of the view (`faceShare`, top spots with a wall face only). */
+  face?: number;
+  /** P4-055 attempt 3: picked by the pull out pass (`PEEK.outArms`). */
+  out?: boolean;
 }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -329,20 +355,28 @@ export function peekFrame(
     k = b;
   }
   let v = at(k);
-  // The sideways slide off a wall face (`PEEK.biases`): the asked share of the half field, else half of it, a quarter, an
-  // eighth, the first that keeps the rat in the safe box and (when it was) the target in frame.
+  // The sideways slide off a wall face (`PEEK.biases`): the asked share of the half field, else the most of it (attempt 3: a
+  // bisection, was halving) that keeps the rat in the safe box and (when it was) the target in frame.
   let slid = 0;
   if (bias !== 0) {
     const inFrame = fits(tgtAt(k));
-    let b = bias;
-    for (let i = 0; i < 4; i++, b /= 2) {
+    const ok = (b: number): boolean => {
       const yaw = wrap(v.yaw + b * halfH);
-      if (inSafe(viewNdc(cam, yaw, v.pitch, rat, halfH, halfV), halfH, halfV) && (!inFrame || fits(viewNdc(cam, yaw, v.pitch, target, halfH, halfV)))) {
-        v = { yaw, pitch: v.pitch };
-        slid = b;
-        break;
+      return inSafe(viewNdc(cam, yaw, v.pitch, rat, halfH, halfV), halfH, halfV) && (!inFrame || fits(viewNdc(cam, yaw, v.pitch, target, halfH, halfV)));
+    };
+    if (ok(bias)) slid = bias;
+    else {
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 10; i++) {
+        const m = (lo + hi) / 2;
+        if (ok(bias * m)) lo = m;
+        else hi = m;
       }
+      // Under a tenth of the asked slide is no slide.
+      slid = lo >= 0.1 ? bias * lo : 0;
     }
+    if (slid !== 0) v = { yaw: wrap(v.yaw + slid * halfH), pitch: v.pitch };
   }
   const rn = viewNdc(cam, v.yaw, v.pitch, rat, halfH, halfV);
   return { yaw: v.yaw, pitch: v.pitch, rat: { x: rn.x, y: rn.y }, target: viewNdc(cam, v.yaw, v.pitch, target, halfH, halfV), slid };
@@ -380,6 +414,44 @@ export function wallShare(w: PeekWorld, cam: V3, yaw: number, pitch: number, rat
     for (const nx of [-0.8, -0.4, 0, 0.4, 0.8]) {
       n++;
       // forward + right * x + up * y (camera axes as `viewNdc`).
+      let dx = -sy * cp + cy * nx * tH + sy * sp * ny * tV;
+      let dy = sp + cp * ny * tV;
+      let dz = -cy * cp - sy * nx * tH + cy * sp * ny * tV;
+      const L = Math.hypot(dx, dy, dz);
+      dx /= L;
+      dy /= L;
+      dz /= L;
+      const d = w.castSphere(cam, { x: dx, y: dy, z: dz }, near, PEEK.lineRadius);
+      if (d !== null && cam.y + dy * d > floorY + 0.03) {
+        hits++;
+        continue;
+      }
+      const end = d ?? near;
+      if (w.drawnBlocked?.(cam, { x: cam.x + dx * end, y: cam.y + dy * end, z: cam.z + dz * end })) hits++;
+    }
+  }
+  return hits / n;
+}
+
+/**
+ * P4-055 attempt 3: share of the frame from `cam` (view yaw, pitch) that is a near face: a 9 x 3 grid of rays, a hit (not on the
+ * floor, under `floorY` + 3 cm) closer than `k` (default `PEEK.faceK`) of the rat's distance (at least `faceMin` m) counts. A wall the lens
+ * runs along, a bin side in front of it; not the room round and behind the rat (that is `wallShare`'s wider net).
+ */
+export function faceShare(w: PeekWorld, cam: V3, yaw: number, pitch: number, rat: V3, floorY: number, halfH: number, halfV: number, k: number = PEEK.faceK): number {
+  const near = Math.max(PEEK.faceMin, Math.hypot(rat.x - cam.x, rat.y - cam.y, rat.z - cam.z) * k);
+  const sy = Math.sin(yaw);
+  const cy = Math.cos(yaw);
+  const sp = Math.sin(pitch);
+  const cp = Math.cos(pitch);
+  const tH = Math.tan(halfH);
+  const tV = Math.tan(halfV);
+  let hits = 0;
+  let n = 0;
+  for (const ny of [-0.6, 0, 0.6]) {
+    for (let i = 0; i < 9; i++) {
+      const nx = -0.88 + i * 0.22;
+      n++;
       let dx = -sy * cp + cy * nx * tH + sy * sp * ny * tV;
       let dy = sp + cp * ny * tV;
       let dz = -cy * cp - sy * nx * tH + cy * sp * ny * tV;
@@ -509,7 +581,16 @@ export function peopleBlock(people: ReadonlyArray<V3 & { r?: number }> | null | 
  * for long or cut short arms. The best spots then lose score for a close wall filling the view (`wallShare`).
  */
 export function solvePeek(w: PeekWorld, q: PeekQuery): PeekPlan | null {
-  const elevs = q.tight ? PEEK.tightElev : PEEK.elev;
+  const best = solveWith(w, q, q.arm !== undefined ? [q.arm] : PEEK.arms, q.tight ? PEEK.tightElev : PEEK.elev);
+  // P4-055 attempt 3: a near face still in the best view: out of the corridor (`PEEK.outArms`, `outElev`).
+  if (best && !q.tight && q.arm === undefined && (best.face ?? 0) > PEEK.outFrom) {
+    const out = solveWith(w, q, [...PEEK.arms, ...PEEK.outArms], [...PEEK.elev, ...PEEK.outElev]);
+    if (out && out.score > best.score + PEEK.outGain) return { ...out, out: true };
+  }
+  return best;
+}
+
+function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: readonly number[]): PeekPlan | null {
   const yaws = [q.yaw];
   if (q.prefer !== undefined && q.prefer !== null) yaws.push(q.prefer);
   // Along the wall the spot is in (square to the way out, and a touch out from it): the spots that frame a man straight out.
@@ -523,7 +604,6 @@ export function solvePeek(w: PeekWorld, q: PeekQuery): PeekPlan | null {
   let best: PeekPlan | null = null;
   const all: PeekPlan[] = [];
   const W = PEEK.w;
-  const arms = q.arm !== undefined ? [q.arm] : PEEK.arms;
   const radius = q.tight ? PEEK.tightRadius : PEEK.radius;
   const judge = (yaw: number): void => {
     for (let i = 0; i < elevs.length; i++) {
@@ -584,20 +664,29 @@ export function solvePeek(w: PeekWorld, q: PeekQuery): PeekPlan | null {
     if (p.view) {
       // Linear past `wallFrom` with no cap: in a corridor every spot is walled, and the less walled (higher, further) wins.
       const cost = (share: number): number => W.wall * Math.max(0, (share - PEEK.wallFrom) / (PEEK.wallFull - PEEK.wallFrom));
+      // P4-055 attempt 3: a near face past `faceFrom` (a wall the lens runs along) costs heavily: `w.face` per 0.1 of share.
+      const faceCost = (share: number): number => (W.face * Math.max(0, share - PEEK.faceFrom)) / 0.1;
+      const faceOf = (yaw: number, pitch: number, wall: number): number => (wall > PEEK.faceFrom - 0.05 ? faceShare(w, p.cam, yaw, pitch, q.rat, floorY, q.halfH, q.halfV) : 0);
       p.wall = wallShare(w, p.cam, p.view.yaw, p.view.pitch, q.rat, floorY, q.halfH, q.halfV);
-      let lose = cost(p.wall);
+      p.face = faceOf(p.view.yaw, p.view.pitch, p.wall);
+      let lose = cost(p.wall) + faceCost(p.face);
       // Against a wall face, the view may slide sideways off it (`PEEK.biases`): the slide with the least wall and slide cost.
       if (p.wall > PEEK.wallFrom) {
+        const tried: number[] = [];
         for (const b of PEEK.biases) {
           if (b === 0) continue;
           const f = peekFrame(p.cam, q.rat, aim, q.halfH, q.halfV, b);
-          if (f.slid === 0 || f.slid !== b) continue;
+          // (Attempt 3: a slide cut short by the safe box counts too, once.)
+          if (f.slid === 0 || tried.some((t) => Math.abs(t - f.slid) < 0.02)) continue;
+          tried.push(f.slid);
           const share = wallShare(w, p.cam, f.yaw, f.pitch, q.rat, floorY, q.halfH, q.halfV);
-          const l = cost(share) + W.bias * Math.abs(b);
+          const face = faceOf(f.yaw, f.pitch, share);
+          const l = cost(share) + faceCost(face) + W.bias * Math.abs(f.slid);
           if (l < lose - 1e-6) {
             lose = l;
             p.wall = share;
-            p.bias = b;
+            p.face = face;
+            p.bias = f.slid;
             p.view = { yaw: f.yaw, pitch: f.pitch };
             p.ratX = f.rat.x;
           }

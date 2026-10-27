@@ -3,7 +3,7 @@ import { lookDelta, type CameraSettings } from '../../core/settings';
 import { HIDE } from '../../systems/hide';
 import { AutoFollow, Deadzone, Lookahead, MoveRef, speedK, type FollowMode } from './cameraFollow';
 import { activeMove, MOVE } from './moveTuning';
-import { exitTarget, mouthOf, PEEK, peekView, solvePeek, targetAim, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
+import { exitTarget, faceShare, lookAngles, mouthOf, PEEK, peekView, solvePeek, targetAim, wallShare, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
 
 /**
  * Low third-person spring arm camera (STYLE_BIBLE: distance 0.6 to 1.2 m, height 0.15 to 0.35 m, slight upward look so
@@ -162,6 +162,16 @@ export const CAMERA = {
    * never with Camera follow Off (see `wallSwing`).
    */
   wallSwing: { below: 0.4, steep: 0.45, clear: 0.85, ahead: 1.4, predict: 0.35, minSpeed: 0.3, steps: 8, tau: 0.18, minRate: 2.5, rate: 5, idle: 1.0 },
+  /**
+   * P4-055 attempt 3, a wall face along the lens: a still rat (no move input, under `wallSwing.minSpeed`) beside a wall the
+   * camera runs along (the counter B front on the way to the fridge: the cabinet face filled the left 40%), with Camera follow
+   * on and no look input for `wallSwing.idle` s: every `every` s the near face share of the view (`faceShare` with `k`: a
+   * surface closer than the rat) is judged; past `from` the orbit swings (the wall hugging swing's turn, yielding to move
+   * input) to the yaw `steps` (rad) either way whose face share plus `cost` per rad is at least `gain` lower, with `clear` of the
+   * arm free there. Only in a nook (walls within `nook` m on two sides at least 135 degrees apart); never in a hide, squeeze,
+   * tunnel, drop, overlook, cutscene or rear up.
+   */
+  faceSwing: { every: 0.25, k: 0.75, from: 0.35, gain: 0.08, cost: 0.05, clear: 0.9, steps: [0.2, 0.4, 0.6, 0.8], nook: 0.15 },
   /**
    * Ledge overlook (P2-163): the rat stands on a ledge with its back to a wall (something within `behind` m behind it, level
    * at the pivot) and a drop ahead (nothing within `ahead` m in front, and no ground within `drop` m under the feet there):
@@ -595,6 +605,8 @@ export class CameraRig {
   private peekStay = 0;
   /** P4-055: where the target was at the last solve (a moving target is solved again sooner). */
   private readonly peekSolvedAt = { x: Number.NaN, z: Number.NaN };
+  /** P4-055 attempt 3: the rat's feet at the last solve (a rat still sliding into its spot gets a new solve). */
+  private readonly peekSolvedFeet = { x: Number.NaN, z: Number.NaN };
   private readonly peekV = new THREE.Vector3();
   private readonly peekV2 = new THREE.Vector3();
   private readonly peekGoal = new THREE.Vector3();
@@ -922,11 +934,15 @@ export class CameraRig {
       if (target) {
         this.peekAge -= step;
         // About 2 to 3 ms a solve: every `resolve` s while the target moves, every `resolveStill` s while it stands.
-        const moved = Math.hypot(target.x - this.peekSolvedAt.x, target.z - this.peekSolvedAt.z) > 0.25;
+        // P4-055 attempt 3: also when the rat itself moved (the first solve comes as the hide starts, with the rat still
+        // sliding into its spot: at the kitchen trash bin that plan pointed into the bin for a second).
+        const moved = Math.hypot(target.x - this.peekSolvedAt.x, target.z - this.peekSolvedAt.z) > 0.25 || Math.hypot(feet.x - this.peekSolvedFeet.x, feet.z - this.peekSolvedFeet.z) > PEEK.feetMoved;
         if (this.peekAge <= 0 || !this.peekPlan || (moved && this.peekAge < PEEK.resolveStill - PEEK.resolve)) {
           this.peekAge = PEEK.resolveStill;
           this.peekSolvedAt.x = target.x;
           this.peekSolvedAt.z = target.z;
+          this.peekSolvedFeet.x = feet.x;
+          this.peekSolvedFeet.z = feet.z;
           // Judged with the peek's own lens (PEEK.fov, the widest the rubric allows outside a sprint).
           const halfV = (PEEK.fov * Math.PI) / 360;
           const halfH = Math.atan(Math.tan(halfV) * this.aspect);
@@ -1101,8 +1117,38 @@ export class CameraRig {
     return this.peekW > 0.95 && !this.peekTransit.on && this.peekStay === 0 && Math.abs(wrapAngle(p.yaw - this.sYaw)) < 0.05 && Math.abs(this.length - this.peekArm) < 0.1;
   }
 
+  /**
+   * P4-055 attempt 3: a peek cut lands on the plan's own spot (its yaw, height and arm), not on the orbit's spot on its way
+   * round. Why: at the kitchen trash bin the stuck cut put the camera 8 cm from the rat against the bin (the orbit still
+   * pointing into it), where it waited a second for the turn and took the rest of the hide to swing out. Only when the plan's
+   * spot is free and its arm clear from the pivot; else the cut stays where the rig put it.
+   */
+  private cutToPlan(pos: THREE.Vector3): void {
+    const P = this.peekPlan;
+    if (!P || P.arm < PEEK.minArm) return;
+    const e = Math.min(CAMERA.maxElevation, P.elev);
+    const r = this.peekMouth.roofed ? PEEK.tightRadius : PEEK.radius;
+    if (this.clearLength(P.yaw, e, P.arm, r) < P.arm - 1e-3) return;
+    armDirection(P.yaw, e, this.dir);
+    const c = this.peekV2.copy(this.pivot).addScaledVector(this.dir, P.arm);
+    if (this.probe.sphereTouchesWorld?.(c, PEEK.tightRadius)) return;
+    pos.copy(c);
+    this.yaw = this.sYaw = P.yaw;
+    this.peekTurnTo = P.yaw;
+    this.peekElev = e;
+    this.peekW = 1;
+    this.peekS = 1;
+    this.peekArm = P.arm;
+    this.peekTransit.on = false;
+    this.length = this.desiredS = P.arm;
+    this.lift = 0;
+    this.state.through = false;
+    this.armHeld = false;
+    this.peekBiasS = P.bias ?? 0;
+  }
+
   /** P4-055 debug: every spot the peek solver judges right now (`region('peekTrace')`), with the pivot it swings round. */
-  peekTrace(feet: { x: number; y: number; z: number }): { pivot: { x: number; y: number; z: number }; mouth: { x: number; z: number; roofed: boolean }; spots: PeekPlan[] } | null {
+  peekTrace(feet: { x: number; y: number; z: number }, all = false): { pivot: { x: number; y: number; z: number }; mouth: { x: number; z: number; roofed: boolean }; spots: PeekPlan[] } | null {
     const target = this.peekTarget;
     if (!target) return null;
     const M = this.peekMouth;
@@ -1112,6 +1158,15 @@ export class CameraRig {
     // The last real solve's query when there is one (the second target, the people, the wall), else a plain one from here.
     if (this.peekQuery) solvePeek(this.peekWorld, { ...this.peekQuery, trace });
     else solvePeek(this.peekWorld, { pivot, rat: { x: feet.x, y: feet.y + 0.05, z: feet.z }, target, yaw: this.yaw, halfH: Math.atan(Math.tan(halfV) * this.aspect), halfV, tight: M.roofed, trace });
+    // `all`: the wall face share of every spot's own view too (the solver judges it only on the best few).
+    if (all)
+      for (const p of trace) {
+        if (!p.view || p.wall !== undefined) continue;
+        const rat = { x: feet.x, y: feet.y + 0.05, z: feet.z };
+        const halfH = Math.atan(Math.tan(halfV) * this.aspect);
+        p.wall = wallShare(this.peekWorld, p.cam, p.view.yaw, p.view.pitch, rat, feet.y, halfH, halfV);
+        p.face = faceShare(this.peekWorld, p.cam, p.view.yaw, p.view.pitch, rat, feet.y, halfH, halfV);
+      }
     return { pivot, mouth: { ...M }, spots: trace.sort((a, b) => b.score - a.score) };
   }
 
@@ -1124,7 +1179,7 @@ export class CameraRig {
       view: r(this.peekS),
       elev: r(this.peekW),
       target: this.peekTarget,
-      plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), score: r(p.score), seen: r(p.seen), rat: p.rat, fit: r(p.fit) } : null,
+      plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), score: r(p.score), seen: r(p.seen), rat: p.rat, fit: r(p.fit), bias: r(p.bias ?? 0), face: r(p.face ?? 0), out: !!p.out } : null,
       yawOff: r(this.peekYawOff),
       cuts: this.peekCuts,
     };
@@ -1646,6 +1701,9 @@ export class CameraRig {
       }
       const side = this.overOn || (this.backOn && still);
       const prefer = side && f !== undefined ? [[f + H + o, f - H - o], [f + H, f - H]].map((g) => g.map(wrapAngle)) : null;
+      // P4-055 attempt 3: a still rat beside a wall face the lens runs along (CAMERA.faceSwing).
+      if (still && !side && !cramped && this.swingTo === null) this.faceSwing(step, desired, hide, sq, tight, input.feet, input.follow ?? 'off');
+      else this.faceAge = 0;
       this.wallSwing(step, swingArm, cramped || (side && steepArm), hide, side ? 0 : sq, m, input.follow ?? 'off', prefer);
     }
     // P4-055: the hide peek's spot was judged with a clear arm at its own elevation: no lift search on top of it (the lift
@@ -1851,6 +1909,7 @@ export class CameraRig {
           this.peekCuts++;
           this.sinceCut = 0;
           this.peekCut = true;
+          this.cutToPlan(s.position);
         }
       } else this.peekStay = 0;
     }
@@ -2126,6 +2185,62 @@ export class CameraRig {
    * with Camera follow Off, or within `idle` s of look input (look input always wins and drops the target); in a ledge drop
    * only once the rat has landed.
    */
+  /** P4-055 attempt 3: seconds to the next wall face judgement (CAMERA.faceSwing), and the last share judged (probe). */
+  private faceAge = 0;
+  faceNow = 0;
+  private faceSwing(step: number, arm: number, hide: number, sq: number, tight: number, feet: { x: number; y: number; z: number }, follow: FollowMode): void {
+    const F = CAMERA.faceSwing;
+    this.faceAge -= step;
+    if (this.faceAge > 0) return;
+    this.faceAge = F.every;
+    this.faceNow = 0;
+    if (this.shot || this.dialogue || hide > 0.02 || sq > 0.05 || tight > 0.05 || this.rearS > 0.5 || this.dropOn || this.overOn || this.peekW > 0.02) return;
+    if (follow === 'off' || this.follow.lookIdle < CAMERA.wallSwing.idle || !this.probe.sphereTouchesWorld) return;
+    // Only in a tight place: something within `nook` m of the rat on two sides at least 135 degrees apart (a corner, a slot,
+    // a corridor), not a rat beside one plain wall or a ledge (the sewer channel kept its own view).
+    const hits: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      if (this.probe.castSphere({ x: feet.x, y: feet.y + 0.05, z: feet.z }, { x: Math.sin(a), y: 0, z: Math.cos(a) }, F.nook, 0.02) !== null) hits.push(i);
+    }
+    let apart = 0;
+    for (const i of hits) for (const j of hits) apart = Math.max(apart, Math.min(Math.abs(i - j), 8 - Math.abs(i - j)));
+    if (apart < 3) return;
+    const e = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
+    const halfV = (this.fov * Math.PI) / 360;
+    const halfH = Math.atan(Math.tan(halfV) * this.aspect);
+    const rat = { x: feet.x, y: feet.y + 0.05, z: feet.z };
+    const faceAt = (yaw: number): number | null => {
+      const len = this.clearLength(yaw, e, arm, CAMERA.probeRadius);
+      if (len < arm * F.clear) return null;
+      armDirection(yaw, e, this.dir);
+      const cam = { x: this.pivot.x + this.dir.x * len, y: this.pivot.y + this.dir.y * len, z: this.pivot.z + this.dir.z * len };
+      const v = lookAngles(cam, rat);
+      return faceShare(this.peekWorld, cam, v.yaw, v.pitch, rat, feet.y, halfH, halfV, F.k);
+    };
+    const now = faceAt(this.sYaw);
+    if (now === null) return;
+    this.faceNow = now;
+    if (now <= F.from) return;
+    let best: number | null = null;
+    let bestC = now - F.gain;
+    for (const k of F.steps) {
+      for (const sgn of [1, -1]) {
+        const y = wrapAngle(this.sYaw + sgn * k);
+        const f = faceAt(y);
+        if (f === null) continue;
+        const c = f + F.cost * k;
+        if (c < bestC - 1e-6) {
+          bestC = c;
+          best = y;
+        }
+      }
+    }
+    if (best === null) return;
+    this.swingTo = best;
+    this.swingBack = true;
+  }
+
   private wallSwing(step: number, arm: number, cramped: boolean, hide: number, sq: number, m: CameraFrameInput['motion'], follow: FollowMode, prefer: number[][] | null = null): void {
     const W = CAMERA.wallSwing;
     if (step <= 0) return;

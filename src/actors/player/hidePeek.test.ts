@@ -4,7 +4,7 @@ import { boxFromBounds } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { CameraRig, type CameraFrameInput } from './cameraRig';
-import { exitTarget, frameFit, lineClear, lookAngles, PEEK, peekFrame, peekView, solvePeek, targetAim, viewNdc, wallShare, type PeekTarget } from './hidePeek';
+import { exitTarget, faceShare, frameFit, lineClear, lookAngles, PEEK, peekFrame, peekView, solvePeek, targetAim, viewNdc, wallShare, type PeekTarget } from './hidePeek';
 
 beforeAll(async () => {
   await initRapier();
@@ -151,6 +151,19 @@ describe('hide peek solver', () => {
     // A modest slide fits as asked; three half fields cannot (the rat would leave the frame) and come back shrunk or none.
     expect(peekFrame(cam, rat, t, HALF_H, HALF_V, 0.3).slid).toBe(0.3);
     expect(Math.abs(peekFrame(cam, rat, t, HALF_H, HALF_V, 3).slid)).toBeLessThan(3);
+  });
+
+  it('faceShare (attempt 3): a wall the lens runs along close by counts, the same wall behind the rat does not', () => {
+    const w = umbrellaWorld();
+    const rat = { x: 2, y: 0.05, z: 0.94 };
+    // 1 m along the shutter, 10 cm off it, looking at the rat hugging it: the shutter fills the side of the frame near the lens.
+    const along = { x: 1, y: 0.5, z: 0.9 };
+    const a = lookAngles(along, rat);
+    // Out in the arcade looking at the rat across to the shutter: the shutter is behind the rat, the room round it.
+    const across = { x: 2.2, y: 0.6, z: -0.1 };
+    const b = lookAngles(across, rat);
+    expect(faceShare(w, along, a.yaw, a.pitch, rat, 0, HALF_H, HALF_V)).toBeGreaterThan(PEEK.faceFrom);
+    expect(faceShare(w, across, b.yaw, b.pitch, rat, 0, HALF_H, HALF_V)).toBeLessThan(0.1);
   });
 
   it('wallShare: a wall right in front fills the frame, the open floor does not', () => {
