@@ -2,11 +2,12 @@
 
 Which doc sections and source files to read for the area you touch. Heading text below is exact, so `grep -n "^#.*<heading>" <file>` finds it.
 
-**Always read first:** `harness/state/knowledge.md` and `harness/state/decisions.md` (both short now), then the brief. After that read only the sections listed for your area, plus any doc the brief names. Do not read whole design docs. Grep the code before opening whole files. For the reason behind a rule, grep `harness/state/decisions_archive.md` (full decision history) or `harness/state/knowledge_archive.md` (older gotchas in more detail).
+**Always read first:** `harness/state/knowledge.md` (core) and `harness/state/decisions.md` (both short), then the `Notes:` file of your area (`harness/state/knowledge/<area>.md`), then the brief. After that read only the sections listed for your area, plus any doc the brief names. Do not read whole design docs. Grep the code before opening whole files. For the reason behind a rule, grep `harness/state/decisions_archive.md` (full decision history) or `harness/state/knowledge_archive.md` (older gotchas in more detail).
 
 Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/design/GAME.md` (GAME), `harness/design/VERIFY.md` (VERIFY), `harness/design/STYLE_BIBLE.md` (STYLE). Every visual task also reads VERIFY "Visual review rubric (verifier agent)", since the verifier fails against it.
 
 ## Rat rig, anatomy and face
+Notes: `harness/state/knowledge/rat-rig-anatomy-face.md`
 - ARCH: "Rat anatomy shape (P2-052)", "Pose clips over the procedural gait (P2-053)", "Ear seat (P2-082)", "Foot IK, trot and gallop (P2-054, P2-055)", "Verb poses on the spine and rear up (P2-056)", "Teleport snap (P2-087)"; the `src/actors/rat/` rows of "Source map".
 - TECH: "Rat rig (mentor, 2026-10-08)", "Body weight", "Performance budgets (medium preset, 1080p, M1 MacBook Air class)".
 - GAME: "Rat anatomy (mentor, 2026-10-08)".
@@ -15,6 +16,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Source: `src/actors/rat/skeleton.ts`, `skinning.ts`, `ratShape.ts`, `sdf.ts`, `ratModel.ts`, `params.ts`, `animator.ts`, `locomotion.ts`, `footIk.ts`, `gait.ts`, `tail.ts`, `clips/library.ts`, `clips/player.ts`, `spine/` (surface following spine, P2-081), `face/faceRig.ts`, `face/faceShader.ts`, `face/expressions.json`, `lab/anatomyProbe.ts`, `src/world/regions/rat_lab.ts`; targets `harness/verify/anatomy_targets.json`; scripts `rat_gait.js`, `rat_clip_seq.js`, `rat_face.js`, `rat_tail_seq.js`.
 
 ## Player movement and camera
+Notes: `harness/state/knowledge/player-movement-and-camera.md`
 - ARCH: "Player verbs (P1-004)", "Balance lines (P2-061)", "Run, jump and landing feel (P2-057, P2-058)", "P2-059 (platformer follow camera)", "Tight spaces: camera, see-through occluders, crawl pose (P2-071, P2-072)", "Subtitle framing (P1-023)", "Movement test course, metrics probe and frame sequences (P2-049)", "Teleport snap (P2-087)"; the camera table in "Source map".
 - TECH: "Movement feel (mentor, 2026-10-08)" with "How it is measured", "Run and momentum", "Jump", "Landings and falls", "Traversal", "Camera (platformer follow)", "Stealth balance", "Level design rules that follow"; "Movement presets (mentor, 2026-10-09)" with "Momentum and stopping", "Turning", "Body weight", "Air", "Camera weight"; "Input".
 - GAME: "Player verbs", "Movement feel (mentor, 2026-10-08)".
@@ -34,6 +36,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Source: `src/actors/player/moveTuning.ts`, `motion.ts`, `player.ts`, `verbs.ts`, `playerMode.ts`, `ledge.ts`, `balance.ts` (and `src/systems/balance.ts`, P2-061), `rear.ts`, `cameraRig.ts`, `cameraFollow.ts`, `hidePeek.ts` (P4-055 hide peek, ARCH "Hide peek camera (P4-055)"), `src/render/occluderDither.ts`, `src/debug/moveMetrics.ts`, `src/world/regions/move_course/layout.ts`; targets `harness/verify/move_targets.json`; scripts `move_feel.js`, `camera_walls.js`, `camera_walkoff.js`, `camera_chest.js`, `teleport_pose.js`, `tight_spaces.js`, `camera_tight.js`.
 
 ## Physics and squeeze
+Notes: `harness/state/knowledge/physics-and-squeeze.md`
 - ARCH: the `src/physics/` rows and "Physics wiring" paragraph of "Source map", "Player verbs (P1-004)", "Tight spaces: camera, see-through occluders, crawl pose (P2-071, P2-072)".
 - TECH: "RegionModule", "Traversal", "Level design rules that follow".
 - GAME: "Player verbs".
@@ -41,6 +44,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Source: `src/physics/ratController.ts`, `world.ts`, `groups.ts`, `colliders.ts`, `rapier.ts`, `src/actors/player/ratGround.ts`, `tailCollide.ts`, `src/systems/squeeze.ts`, `climb.ts`, `src/world/regions/test_room.ts`, `test_course.ts`; tests `src/physics/ratController.test.ts`, `src/actors/player/player.movement.test.ts`; scripts `test_course.js`, `bulky_squeeze.js`.
 
 ## AI and stealth
+Notes: `harness/state/knowledge/ai-and-stealth.md`
 - ARCH: "Stealth core: light, senses, human navmesh (P2-007 to P2-009)", "Human AI: brain, guards and the stealth lab (P2-011)", "Human AI: alert, chase, catch, search; HUD eyes and barks (P2-012)", "The ramen kitchen (P2-014) and the hide prompt rules (P2-043)", "Stealth balance for the moves (P2-065)", "Steel balls and ball boxes (P3-009)" (spills, the sweep chore, the slip).
 - TECH: "Stealth balance".
 - GAME: "Stealth model", "AI archetypes".
@@ -56,6 +60,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Source: `src/actors/ai/brain.ts`, `guard.ts`, `guards.ts`, `perception.ts`, `lookUp.ts`, `detection.ts`, `hearing.ts`, `tuning.ts`, `combat.ts`, `search.ts`, `follow.ts`, `coneView.ts`, `cctv.ts`, `cctvCamera.ts`, `cctvModel.ts` (P3-010 CCTV camera, ARCH "CCTV camera (P3-010)"), `src/systems/light.ts`, `lightSources.ts`, `noise.ts`, `noiseWindows.ts` (P3-008 scheduled masking), `hide.ts`, `impact.ts`, `wake.ts`, `src/world/nav/navmesh.ts`, `src/world/regions/stealth_lab.ts`, `src/narrative/barks.ts`; scripts `stealth_lab_*.js`, `hud_eyes.js`.
 
 ## Humans
+Notes: `harness/state/knowledge/humans.md`
 - ARCH: "Human actor kit (P2-010)", "Rigged GLB humans (P2-042)" (parked, read only if the task touches models).
 - TECH: "Performance budgets (medium preset, 1080p, M1 MacBook Air class)".
 - GAME: "AI archetypes".
@@ -66,6 +71,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Source: `src/actors/human/humanModel.ts`, `body.ts`, `outfits.ts`, `parts.ts`, `params.ts`, `gait.ts`, `animator.ts`, `skeleton.ts`, `face.ts`, `items.ts`, `actor.ts`, `bikeRig.ts`, `glbRig.ts`, `idleLayer.ts`, `poseFk.ts`, `idleProps.ts` (P2B-031 arm idles, ARCH "Human idle layers (P2B-031)"), `src/world/regions/human_lab.ts`; scripts `human_lab.js`, `human_char_dev.js`, `human_idles.js`; tool `harness/bin/humansheet.mjs`.
 
 ## Regions and prefabs
+Notes: `harness/state/knowledge/regions-and-prefabs.md`
 - Shared for every region task: TECH "New region checklist: look and sound" (do it in the same pass) and the "Look and life" area below; ARCH "Region streaming (P1-006)", "Prefab library and small-detail scatter (P1-005)", "Openings: gnawed holes, gaps, pits (P2-048)"; TECH "RegionModule", "Region streaming", "Level design rules that follow", "Performance budgets (medium preset, 1080p, M1 MacBook Air class)"; GAME "Traversal routes in every region (mentor, 2026-10-08)", "Day/night and weather"; VERIFY "Visual review rubric (verifier agent)", "Light check (automatic)", "Perf probes"; STYLE "Palette", "Lighting presets (per time of day)", "Readability floor (every night, dusk and dawn scene)", "Weather", "Shapes and materials", "Scale and camera".
 - Shared source: `src/world/region.ts`, `regionManager.ts`, `regionRuntime.ts`, `regions/index.ts`, `prefabs/parts.ts`, `prefabs/batch.ts`, `prefabs/propKit.ts`, `prefabs/propMats.ts`, `prefabs/scatter.ts`, `prefabs/decals.ts`, `prefabs/lamp.ts`, `prefabs/geom.ts`, `prefabs/openings/kit.ts`, `prefabs/openings/cut.ts`, `prefabs/library/`, `src/data/materials.json`, `harness/data/regions.json` (the region's entry); scripts `region_leak.js`, `region_travel.js`, `region_anchors.js`, `prefab_gallery.js`, `openings_gallery.js`.
 - Unbuilt region: also read its `regions.json` entry, the `missions.json` entries that list it and the chapter in `harness/design/STORY.md` "Chapters"; every link uses a connector (decisions.md "Playable connectors").
@@ -87,6 +93,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Debug regions: move_course (`move_course/layout.ts`), rat_lab, stealth_lab, human_lab, test_course, test_room, test_street, prefab_gallery, art_bench (`src/world/regions/<id>.ts`); never used by missions.
 
 ## Rendering and lighting
+Notes: `harness/state/knowledge/rendering-and-lighting.md`
 - ARCH: the `src/render/` rows of "Source map".
 - TECH: "Performance budgets (medium preset, 1080p, M1 MacBook Air class)", "Conventions".
 - GAME: "Day/night and weather".
@@ -97,6 +104,7 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 - Lighting, atmosphere, living world or sound: the "Look and life" area below.
 
 ## Look and life
+Notes: `harness/state/knowledge/look-and-life.md`
 
 The P2B lighting, atmosphere, living world and sound standard: AO, bake, probes, reflections, grade, shafts, drips and steam, glare, flicker and light sweeps, wind, creatures, clutter, ambience, reverb, occlusion, foley and music. Read this for any region look pass, a new region's look and sound, or a change to one of these systems.
 
@@ -104,13 +112,14 @@ The P2B lighting, atmosphere, living world and sound standard: AO, bake, probes,
 - TECH: "Lighting standard (P2B)", "Audio standard", "New region checklist: look and sound", "GPU ms per feature, per preset (P2B, updated 2026-10-16)", "RegionModule".
 - STYLE: "Look and life standard (P2B)" (per preset table, region data, grade table), the region's own look sheet ("Den and hub (night; lighting, P2B-019)", "Ramen kitchen (night, rain)", "Shotengai arcade (night, rain, heavy rain, dawn; lighting P2B-021)", "Back alley (night, heavy rain, rain, clear, dusk; lighting P2B-022)", "Golden Dragon pachinko parlour (night, clear; look and sound P3-025)", "Under the tracks: gadoshita (night, clear, rain; look and sound P3-027)", "The rooftops (day clear, dusk clear, night fog, night heavy rain; look and sound P4-020, P4-021)", "The Inari shrine (night fog; look and sound P4-023)", "The sento (night; look and sound P4-025)"), "Light shafts and dust motes (P2B-024)", "Living world light motion (P2B-026)", "Small creatures (P2B-028)", "Readability floor (every night, dusk and dawn scene)".
 - VERIFY: "Visual review rubric (verifier agent)" items 11 and 18 to 21, "Look proof workflow (`lookproof.mjs`)", "Audio probe (`debug.audio`, P2B-011)", "Light check (automatic)", "Perf probes".
-- knowledge.md: the P2B lines under "Rendering and lights".
+- Notes: also `harness/state/knowledge/rendering-and-lighting.md` for tone map, lights and materials.
 - Lighting source: `src/render/grade.ts`, `gradePass.ts`, `ao.ts`, `bake.ts`, `bakeData.ts`, `bakeTrace.ts`, `tessellate.ts`, `probes.ts`, `probeData.ts`, `roughness.ts`, `ssr.ts`, `ssrMarker.ts`, `reflectionCards.ts`, `lightSpike.ts` (debug only), `n8ao.d.ts`; data `src/data/grades.json`, `src/data/bake/<region>.<time>.bin`, `src/data/probes/<region>.<time>.bin`.
 - Atmosphere and living world source: `src/render/volumes.ts`, `atmosphere.ts`, `drips.ts`, `lensDrops.ts`, `glare.ts`, `flicker.ts`, `lightMotion.ts`, `wind.ts`; `src/world/prefabs/windCloth.ts`, `groundMist.ts`, `steam.ts`; `src/world/creatures/creatures.ts`, `creatureSet.ts`; `src/world/clutter/clutter.ts`, `clutterSet.ts`.
 - Sound source: `src/audio/audioBus.ts`, `blip.ts`, `probe.ts`, `ambience.ts`, `ambienceData.ts`, `oneShots.ts`, `oneShotSynth.ts`, `reverb.ts`, `occlusion.ts`, `placeholders.ts`, `foley.ts`, `musicPlayer.ts`, `music.ts`, `placeholderMusic.ts`; `src/actors/player/foley.ts`; data `src/data/ambience.json`.
 - Tools: `harness/bin/lookproof.mjs`, `bakelight.mjs`, `aocheck.mjs`, `bakecheck.mjs`, `probecheck.mjs`, `roughcheck.mjs`, `reflectcheck.mjs`, `gradecheck.mjs`, `volumecheck.mjs`, `atmoscheck.mjs`, `glarecheck.mjs`, `gpucost.mjs`, `lightcheck.mjs`, `docpaths.mjs`; poses `harness/look_proof/poses.json`; scenarios `look_proof`, `<region>_look`, `region_openings`, `den_bake_light`, `den_probes`, `reflections_*`, `grade_*`, `volumes*`, `atmosphere*`, `light_motion*`, `wind*`, `creatures*`, `clutter_react`, `glare*`, `audio_*`.
 
 ## UI, menus and input
+Notes: `harness/state/knowledge/ui-menus-and-input.md`
 - ARCH: "HUD, menus and settings (P1-008)", "Device aware prompts, rumble and fullscreen (P2-075)", "Key art presentation and full screen art ingest (P2-080)", "Subtitle framing (P1-023)"; the `src/core/input/` row of "Source map".
 - TECH: "Input", "Save".
 - GAME: "HUD", "Menus", "Accessibility", "Player verbs" (the input rule).
@@ -119,6 +128,7 @@ The P2B lighting, atmosphere, living world and sound standard: AO, bake, probes,
 - Source: `src/core/input/manager.ts`, `actions.ts`, `bindings.ts`, `padFamily.ts`, `rumble.ts`, `src/core/settings.ts`, `src/ui/menu/model.ts`, `shell.ts`, `settingsPages.ts`, `gameMenus.ts`, `src/ui/settingsApply.ts`, `src/ui/hud/hud.ts`, `layout.ts`, `eyes.ts`, `src/ui/glyphs/`, `src/ui/dialogue/subtitles.ts`, `src/ui/title.ts`, `keyart.ts`, `keyartFit.ts`, `fullscreen.ts`, `styles.css`; scripts `ui_*.js`.
 
 ## Missions, dialogue and autopilot
+Notes: `harness/state/knowledge/missions-dialogue-and-autopilot.md`
 - ARCH: "Mission runtime, save, dialogue, audio (P1-009)", "M01 \"Rain on Tin\" (P1-012)", "M02 \"Kitchen After Close\" (P2-015)", "M04 \"Paper in a Capsule\" (P2-021)" (carry across regions, capsule rule), "P2-090 (script and autopilot timing)"; Chapter 2 pattern: "M11 \"Golden Dragon\" (P3-030)" (a carry across a region link, Chapter 2 humans and the CCTV in a mission, the autopilot's `wallKick` step and `World.camera`); "M16 \"White Vans\" (P3-031)" (the group escort in a mission: pups carried over a region link, the travel gate on `now.pups`, the exterminators' loops, the autopilot's `World.pups`); "M17 \"Gutter Society\" (P3-033)" (rival rats in a mission: a tail to lose, an ambush fight with `RivalSpec.hold`, the autopilot's `fight` step and `World.rivals`); "M18 \"Denki's Toy\" (P3-034)" (a lent gadget, the Thread-Line in a mission, a guard on a catwalk lane, the autopilot's `hookSwing` and `zipRide` steps); "M20 \"The Ambush\" (P3-035)" (a fight in a cramped room, the thief's scripted chase across a region link, a link chosen by its target region, the autopilot's `chase` step; P3-036 the Chapter 2 finale `CH2_end` with region staging, `do: 'stage'`); Chapter 3 pattern: "M22 \"A Crow Wants Shiny Things\" (P4-027)" (carry props delivered one at a time to a deliver spot, crows and gusts in a mission, the autopilot's `crowGuard` step, `jump({steerAir})`, `World.crows` and `World.gusts`); the hunter pattern: "M23 \"The Offering Table\" (P4-028)" (Shiro in a mission: the script's `shiro` appear and hunt cue, `ambushSpots`, `removeActors`, a stowed capsule so the pellet can be thrown, the autopilot's `World.shiro`); the flashback pattern: "M24 \"Thirty Years of Rain\" (P4-029)" (play as young Tetsu, the kitten follower in a mission, a staged human out of a door, a present den cutscene inside a past mission, `World.kitten`); the sleepers and slow gnaw pattern: "M26 \"Steam\" (P4-030)" (sleeping humans and wet tiles in a mission, the delicate page by taps on its noise pulses, a guard sent on a new route mid run (`routeGuard`), region staging from a script (`stageRegion`), a per save secret code (`secretCode`, `SaveData.codes`), a carry in the teeth, a hide under a bench while a human walks past); the tail pattern: "M27 \"The Inspector's Cat\" (P4-031)" (a tailed man across a region change with the hand over, a staged man swapped for the tailed one, the crowd in a mission, a staged human and cat (the cradle act, the cat driven), the autopilot's `World.tail`, `World.crowd` and `tilt`); the flood and timer pattern: "M28 \"Flood Night\" (P4-032)" (a timer objective driving a region's rising water, carry props that float, mission laid colliders and objects (the flood boards), a fail reason with its own toast and a checkpoint clock, a scripted current zone); a mission cutscene across regions with region staging and a cast human: "M28 flood scene: the dogcatcher takes the basket (P4-033)" (`freeRegions` back into the past alley, `back_alley/floodNight.ts`, a per run line edit, scenario `m28_flood_skip`); the boss chase pattern: "M30 \"White on the Rooftops\" (P4-034)" (Shiro's phases with a checkpoint each, a missed pounce and a crow's swoop (`shiro` ops `swoop`, `lure`, `hold`), his `lose` as an objective, a moving platform that carries the rat (`BuiltRegion.carryRat`), a fail reason from the script (`sign_early`), the boss music (`music:boss`), the autopilot's `dodge` step).
 - TECH: "Missions", "Audio", "Save".
 - GAME: "Core loop", "Missions", "Cooking (minigame)", "Progression and economy".
@@ -129,6 +139,7 @@ The P2B lighting, atmosphere, living world and sound standard: AO, bake, probes,
 - Den hub, cooking, shop and the chapter story flow: ARCH "Den hub between missions (P2-026)" (with its P3-021 row), "Cooking minigame core (P2-016)", "Den kitchen: pantry, stove, dish buffs and rewards (P2-017); Obaa Miso's look (P2-141)", "Obaa Miso's shop and the wardrobe (P2-027)", "Core 30 in the game (P2-160)", "Chapter 2 cosmetics and dishes (P3-019, P3-020)", "Chapter 3 den, dishes and story flow (P4-017)", "Loading screen and chapter card (P2-112, P2-111)"; GAME "Cooking (minigame)", "Progression and economy"; source `src/hub/denHubLogic.ts`, `denHub.ts`, `src/meta/kitchen.ts`, `shop.ts`, `progress.ts`, `rewards.ts`, `src/data/chapters.ts`, `src/ui/den/`; data `harness/data/items.json`, the chapter file `src/data/dialogue/CH<n>.json` (den scenes, `briefings`); tests `chapter2Flow.test.ts`, `chapter3Flow.test.ts`, `chapter2Kitchen.test.ts`, `chapter3Kitchen.test.ts`; scenarios `den_hub_ch2`, `den_hub_ch3`, `den_cook_ch2`, `cook_ch3`.
 
 ## Verify scripts and harness tooling
+Notes: `harness/state/knowledge/verify-scripts-and-harness-tooling.md`
 - ARCH: "Tooling (outside `src/`)", "Movement test course, metrics probe and frame sequences (P2-049)".
 - TECH: "npm scripts (must exist after P0)", "Conventions".
 - VERIFY: "Levels", "shoot.mjs behaviour", "Scenario options", "Speed (P2-044)", "Debug API contract (`window.__nezumi`)", "Autopilot rules (anti-cheat for our own bot)", "Perf probes", "Light check (automatic)", "Final gate".
@@ -136,6 +147,7 @@ The P2B lighting, atmosphere, living world and sound standard: AO, bake, probes,
 - Source: `harness/bin/verify.mjs`, `browser.mjs`, `shoot.mjs`, `lib.mjs`, `task.mjs`, `freshreport.mjs`, `sweep.mjs`, `snapshot.mjs`, `lightcheck.mjs`, `lookproof.mjs`, `pageretry.mjs`, `gallery.mjs`, `dashboard.mjs`; `harness/verify/scenarios.json`, `quick.json`, `scripts/`; `src/debug/api.ts`.
 
 ## Assets and ingest
+Notes: `harness/state/knowledge/assets-and-ingest.md`
 - ARCH: "Key art presentation and full screen art ingest (P2-080)", "Rigged GLB humans (P2-042)" (models only); the `src/assets/` rows of "Source map".
 - TECH: "Assets".
 - VERIFY: "Art bench (every delivered image in a real scene)".

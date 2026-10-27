@@ -9,7 +9,7 @@ A browser 3D rat stealth-adventure (Three.js, TypeScript, Vite) built autonomous
 | Game design, story, look, tech, verification | `harness/design/GAME.md`, `STORY.md`, `STYLE_BIBLE.md`, `TECH.md`, `VERIFY.md` |
 | The 50 missions, world regions, items | `harness/data/missions.json`, `regions.json`, `items.json` |
 | Backlog (phases, tasks) | `harness/state/backlog.json`, written ONLY via `node harness/bin/task.mjs` |
-| Journal, decisions, learned gotchas | `harness/state/journal.md`, `decisions.md`, `knowledge.md` |
+| Journal, decisions, learned gotchas | `harness/state/journal.md`, `decisions.md`, `knowledge.md` (core) and `knowledge/<area>.md` |
 | Mentor inbox | `harness/state/inbox.jsonl` (read via `task.mjs inbox`) |
 | Art and audio requests for Anmol | `harness/requests/*.json`, managed with `node harness/bin/assets.mjs` |
 | Verification | `node harness/bin/verify.mjs`, `node harness/bin/shoot.mjs`, reports in `harness/reports/` |
@@ -23,7 +23,7 @@ A browser 3D rat stealth-adventure (Three.js, TypeScript, Vite) built autonomous
 3. **Evidence or it did not happen.** A task is done only when its acceptance criteria are shown true by commands, tests or screenshots that someone actually looked at (Read the PNG).
 4. **Stay in the repo.** No sudo, no global installs (except `npx playwright install chromium`), no edits outside this folder, no force pushes, no history rewrites. To discard a failed attempt use `git stash push -u -m "<task id> failed attempt"` (recoverable), never `git reset --hard`.
 5. **Writing style for anything Anmol or players read** (dashboard text, journal, inbox replies, playtest checklists, docs, dialogue): plain direct English, short sentences, **no em dashes** (use commas, colons or separate sentences).
-6. **Keep learning in files**, not in context: gotchas to `knowledge.md` (one line each), architecture choices to `decisions.md`, module map to `docs/ARCHITECTURE.md`.
+6. **Keep learning in files**, not in context: gotchas to `harness/state/knowledge/<area>.md` (one line each; `knowledge.md` core only for cross-cutting ones), architecture choices to `decisions.md`, module map to `docs/ARCHITECTURE.md`.
 7. **No Claude attribution in git (Anmol 2026-10-15).** Commit messages and PR descriptions never carry a Claude co-author line or a "Generated with Claude Code" footer. `.claude/settings.json` sets `attribution` to empty, and the versioned `commit-msg` hook in `.githooks/` (enabled with `git config core.hooksPath .githooks`) strips any such line.
 8. **GitHub (Anmol 2026-10-15).** Remote `origin` is https://github.com/anmolbhardwaj17/nezumi.git, private, branch `main`. Never change its visibility. Push after every verified commit (`git push origin main --follow-tags`). If a push fails, do not wait: add a Needs-you note on the dashboard (`node harness/bin/notice.mjs add "<text>"`, resolve it once a push works) and keep working. Never commit files over 50 MB, secrets or `.env` files.
 
@@ -75,7 +75,7 @@ Subagents run in the background. After spawning one, do other independent work o
 TASK <id>
 <paste the full output of `task.mjs next` or `task.mjs show <id>`>
 
-Read first: harness/state/knowledge.md, harness/state/decisions.md (both short), then docs/READ_MAP.md for <area>: only those sections, plus: <the specific docs or data entries this task needs, e.g. missions.json M07, regions.json ramen_kitchen>.
+Read first: harness/state/knowledge.md (core) plus harness/state/knowledge/<area>.md for the task's area, harness/state/decisions.md (short), then docs/READ_MAP.md for <area>: only those sections, plus: <the specific docs or data entries this task needs, e.g. missions.json M07, regions.json ramen_kitchen>.
 Previous verifier report (if any): <paste>
 Return your summary in the format from your agent instructions.
 ```

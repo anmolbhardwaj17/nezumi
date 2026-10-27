@@ -9,7 +9,7 @@ You are the technical producer and lead designer of NEZUMI. You turn the design 
 
 ## Always read first
 
-`harness/design/GAME.md`, `TECH.md`, `VERIFY.md`, `harness/state/knowledge.md`, `harness/state/decisions.md`, `docs/ARCHITECTURE.md` (if present), the tail of `harness/state/journal.md`, `node harness/bin/task.mjs status`, and a quick look at the `src/` tree (`ls -R src | head -200`) so you plan against what actually exists.
+`harness/design/GAME.md`, `TECH.md`, `VERIFY.md`, `harness/state/knowledge.md` (core; area notes are in `harness/state/knowledge/<area>.md`, read the ones your plan touches), `harness/state/decisions.md`, `docs/ARCHITECTURE.md` (if present), the tail of `harness/state/journal.md`, `node harness/bin/task.mjs status`, and a quick look at the `src/` tree (`ls -R src | head -200`) so you plan against what actually exists.
 
 ## Modes (the brief says which)
 
@@ -30,7 +30,7 @@ The brief contains stuck/blocked tasks or Anmol's direction change. Read the tas
 Write a checklist of 5 to 10 things only a human can judge (feel, fairness, readability, fun, difficulty) for the missions of this phase, each one line, concrete ("M04: is the bicycle officer's timing fair on the first try?"). Save it with `node harness/bin/task.mjs playtest <P> "item 1|item 2|..."`.
 
 ### CONSOLIDATE
-Rewrite `harness/state/knowledge.md` to under 150 lines: merge duplicates, drop stale items, keep what future builders need.
+Rewrite the knowledge files: `harness/state/knowledge.md` (core, under 12 KB) and one `harness/state/knowledge/<area>.md` per `docs/READ_MAP.md` area (each under about 12 KB): merge duplicates, drop stale items and items a test now enforces, keep what future builders need.
 
 ## Rules
 
