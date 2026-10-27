@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T10:37:43.034Z",
+  "updated": "2026-10-27T10:45:58.283Z",
   "phases": [
     {
       "id": "P0",
@@ -11233,6 +11233,74 @@
         "Also an acceptance criterion: side-by-side sheets (art beside a matching 3D shot: front 3/4, side, face close-up) for Shiro, the kitten and the market cat; the verifier Reads them and judges eyes, head shape, ears and body proportions a clear match to the art."
       ],
       "created": "2026-10-27T10:37:33.336Z"
+    },
+    {
+      "id": "P4-055",
+      "phase": "P4",
+      "title": "Camera in tight spaces and hiding spots: collision, occlusion and a hide view",
+      "desc": "Anmol 2026-10-27: the camera is bad in small places. It is hard to move and look around, the camera ends up behind walls, and when hiding in the umbrella stand (M09) he sees nothing of what is happening. Fix the third-person camera's collision and occlusion: pull in smoothly instead of popping, never sit inside or behind a wall, fade or cut away thin occluders (umbrellas, poles, signs, crates) that block the rat, and widen or raise the view in tight spaces so the player can still read the room. Add a hide camera: when the rat is in a hiding spot (umbrella stand, shutter gap, boxes, any hide), the camera moves to a peek view that shows the threat and the way out, with the rat visible. Check in the tightest places: den tunnels, ramen kitchen under counters, shotengai umbrella stand and shutter gap, back alley crates and vents, sento, rooftops ducts.",
+      "accept": [
+        "Scenarios for each tight place and each hide type: shots show the rat and the threat or path ahead, never a wall face; a probe shows the camera is never inside geometry and never has an occluder between it and the rat for more than 0.3 s; camera pull-in has no frame jump over 0.5 m; verifier Reads every shot; M09 hide shot shows Mori searching; all mission runs still pass; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T10:45:47.715Z"
+    },
+    {
+      "id": "P4-056",
+      "phase": "P4",
+      "title": "M18 and M05 swing missions: simpler, fair checkpoints, no shortcut",
+      "desc": "Anmol 2026-10-27: the rope swing mission (M18 Denki's Toy: swing on the AC4 hook, ride the laundry line, arcade roof, hooks under the roof, then back to Denki) is too hard and its checkpoints are wrong. The last step sends him back near the start (Denki's vent by the door), so he could have walked there directly and skipped all the swinging. Make it simpler: a forgiving swing (larger catch window, auto pump assist, a clear release cue), fewer hooks in a row, a checkpoint after every swing or ride so a fall never sends you far back, and a checkpoint reached toast. Fix the route: the swing and the zip must be the only way forward (gate the floor: flood, closed shutter or a gap), and the mission ends where the player finishes (Denki meets you at the roof or the end of the line) instead of walking back to the start. Check M05 Grates and Gutters (AC units and laundry line to the vent) for the same skip and fix it the same way.",
+      "accept": [
+        "Headless check: walking along the floor cannot complete any traversal objective of M18 or M05 (the gate holds; position quoted); falling from each swing respawns at the checkpoint just before it (quoted for each); the final objective is not within 6 m of the start; the bot passes both missions 3 times in a row and flakecheck 10/10; a swing assist scenario shows a novice input (no pumping timing) still crosses; verifier Reads beat shots; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T10:45:47.768Z"
+    },
+    {
+      "id": "P4-057",
+      "phase": "P4",
+      "title": "Clear steps: where to go, what to do, checkpoint saved",
+      "desc": "Anmol 2026-10-27: mission steps 1, 2, 3 get confusing. He does not know where a step starts or ends, what position he has to be in, or whether a checkpoint was saved. Make every step clear: every objective that needs a place has a world marker and a ground ring at the exact spot with the distance, a short verb-first text (what to do, where), and the HUD shows the step number and a done tick when it completes. Show a clear 'Checkpoint' toast with an icon when a checkpoint saves, and say on the retry screen which checkpoint you restart from. A 'scripted' or 'talk' step with no place says so (for example 'Wait for Mori to give up'). Add a lint test that fails when an objective with a place has no marker, or when a step's text and hint do not name the action.",
+      "accept": [
+        "Lint test passes for all missions (list of fixed objectives quoted); shots of three missions show the marker, ring, step number and done tick; the checkpoint toast and the retry screen line are shown in shots; verifier Reads them; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T10:45:47.822Z"
+    },
+    {
+      "id": "P4-058",
+      "phase": "P4",
+      "title": "Critical path audit: every playable mission's steps need the route they teach",
+      "desc": "Anmol 2026-10-27: in some missions the last step can be reached directly, skipping the route the steps teach, or the end is back at the start. Audit every playable mission (M01 to M28 that are playable): for each objective, can the player reach it by an easier way that skips the intended traversal (a sequence break), does the mission end near the start for no story reason (pointless backtrack), and is each checkpoint placed right before the hard part. Use the defs, the region layouts, the headless routes and the shots. Write the findings to harness/reports/critical_path_audit.md and add one builder task per mission that needs fixing (priority 2, kind mentor, phase P4), skipping M18 and M05 (P4-056 covers them).",
+      "accept": [
+        "harness/reports/critical_path_audit.md lists every playable mission with a verdict per objective; one fix task per mission that needs it is in the backlog"
+      ],
+      "deps": [],
+      "agent": "planner",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T10:45:58.282Z"
     }
   ]
 }

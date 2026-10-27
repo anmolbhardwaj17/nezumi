@@ -1343,3 +1343,8 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 16:06 mentor message mmvqjvjnh handled: Since this morning: M27, M28 and the M28 flood cutscene are done, plus the M27 bot fixes. Left: M30 (being built), the finale cutscene, one small test fix, then the chapter check. Not on track for 6 pm: the Mac sleeping kept stalling runs. New estimate is 10 pm to midnight today.
 - 2026-10-27 16:07 [P4-054] added: Cats match their game art: eyes, head and body shape
 - 2026-10-27 16:07 mentor message mmvqjx6k0 handled: Good catch. Added task P4-054: rebuild the cat models (eyes, head, ears, body) to match the Shiro, kitten and market cat art, checked side by side. It runs right after the M30 builder, before the chapter check.
+- 2026-10-27 16:15 [P4-055] added: Camera in tight spaces and hiding spots: collision, occlusion and a hide view
+- 2026-10-27 16:15 [P4-056] added: M18 and M05 swing missions: simpler, fair checkpoints, no shortcut
+- 2026-10-27 16:15 [P4-057] added: Clear steps: where to go, what to do, checkpoint saved
+- 2026-10-27 16:15 [P4-058] added: Critical path audit: every playable mission's steps need the route they teach
+- 2026-10-27 16:15 mentor message mmvqk738z handled: You are right on all of it. Added P4-055 camera, P4-056 swing missions simpler with fair checkpoints and no shortcut, P4-057 clearer steps and a checkpoint toast, P4-058 audit of every mission for skippable steps. They go before the Chapter 3 check.
