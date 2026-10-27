@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T00:46:17.980Z",
+  "updated": "2026-10-27T00:47:52.741Z",
   "phases": [
     {
       "id": "P0",
@@ -10641,13 +10641,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-002 handoff: M28_flood.json 6 shots; anchors den_grate, alley_mouth, alley_basket are first guesses; young Tetsu, kitten, dogcatcher van are do: stage or do: human; shots play M28_146, 150, 160, 170, 175."
       ],
       "created": "2026-10-21T16:09:39.452Z",
-      "order": 330
+      "order": 330,
+      "started": "2026-10-27T00:47:52.740Z"
     },
     {
       "id": "P4-034",
