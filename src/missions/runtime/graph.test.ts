@@ -153,6 +153,38 @@ describe('ObjectiveGraph', () => {
     expect(g.counts()).toEqual({ done: 1, total: 1 });
   });
 
+  it('P4-032: a timer fails with its own reason; a checkpoint start can begin it part run', () => {
+    const nodes: ObjectiveNode[] = [
+      { id: 'p1', type: 'reach', text: '', anchor: 'a' },
+      { id: 'p2', type: 'reach', text: '', anchor: 'b', after: ['p1'] },
+      { id: 'flood', type: 'timer', text: '', seconds: 270, onExpire: 'fail', failReason: 'water_took' },
+    ];
+    const a = make(nodes);
+    a.g.startFrom(['p1'], 75);
+    expect(a.g.current()?.id).toBe('p2');
+    expect(a.g.timerElapsed('flood')).toBeCloseTo(75);
+    expect(a.g.timerLeft('flood')).toBeCloseTo(195);
+    a.g.tick(195.01);
+    expect(a.g.status).toBe('failed');
+    expect(a.ev.at(-1)).toEqual({ type: 'fail', reason: 'water_took', id: 'flood' });
+    // A timer is never started past its end by a checkpoint clock.
+    const b = make(nodes);
+    b.g.startFrom(['p1'], 999);
+    expect(b.g.status).toBe('running');
+    expect(b.g.timerLeft('flood')).toBeGreaterThan(0);
+    // A restart near the end gets `retryLeft` back; one with more left keeps its own.
+    const c = make([{ ...(nodes[2] as ObjectiveNode), retryLeft: 60 } as ObjectiveNode, nodes[0] as ObjectiveNode]);
+    c.g.startFrom([], 250);
+    c.g.ensureRetryLeft();
+    expect(c.g.timerLeft('flood')).toBeCloseTo(60);
+    c.g.tick(100);
+    expect(c.g.status).toBe('failed');
+    const d = make([{ ...(nodes[2] as ObjectiveNode), retryLeft: 60 } as ObjectiveNode, nodes[0] as ObjectiveNode]);
+    d.g.startFrom([], 100);
+    d.g.ensureRetryLeft();
+    expect(d.g.timerLeft('flood')).toBeCloseTo(170);
+  });
+
   it('startFrom marks a node and its prerequisites done and activates the next', () => {
     const { g, ev } = make(line);
     g.startFrom(['b']);

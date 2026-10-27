@@ -76,6 +76,13 @@ export interface TimerNode extends NodeBase {
   type: 'timer';
   seconds: number;
   onExpire?: 'complete' | 'fail';
+  /** P4-032: the fail reason when it runs out with `onExpire: 'fail'` (M28's flood: `water_took`); default `timer <id> ran out`. */
+  failReason?: string;
+  /**
+   * P4-032: a checkpoint restart leaves it at least this many seconds (a checkpoint saved just before the end would otherwise
+   * restart into the same fail again and again).
+   */
+  retryLeft?: number;
 }
 
 /** Grades best first (save.ts `Grade`; repeated here so the graph stays free of imports). */
@@ -270,13 +277,31 @@ export class ObjectiveGraph {
 
   /**
    * Restores a checkpoint start: `ids` and everything they depend on count as done (no events), then the graph runs.
-   * Used when a mission starts from a checkpoint without having played up to it.
+   * Used when a mission starts from a checkpoint without having played up to it. P4-032: `timerElapsed` (s) is how long every
+   * timer active at the start has already run (a debug start at M28's checkpoint begins with its water up, `CheckpointDef.clock`).
    */
-  startFrom(ids: readonly string[]): void {
-    return this.batch(() => this.startFrom_(ids));
+  startFrom(ids: readonly string[], timerElapsed = 0): void {
+    return this.batch(() => this.startFrom_(ids, timerElapsed));
   }
 
-  private startFrom_(ids: readonly string[]): void {
+  /** P4-032: gives every active timer with a `retryLeft` at least that many seconds back (a checkpoint restart). */
+  ensureRetryLeft(): void {
+    for (const n of this.active()) {
+      const s = this.state.get(n.id);
+      if (n.type !== 'timer' || !s || n.retryLeft === undefined) continue;
+      s.elapsed = Math.min(s.elapsed, Math.max(0, n.seconds - n.retryLeft));
+    }
+  }
+
+  /** P4-032: seconds an active timer node has run (null for other nodes or inactive timers). */
+  timerElapsed(id: string): number | null {
+    const n = this.byId.get(id);
+    const s = this.state.get(id);
+    if (n?.type !== 'timer' || !s || s.status !== 'active') return null;
+    return s.elapsed;
+  }
+
+  private startFrom_(ids: readonly string[], timerElapsed: number): void {
     if (this.state_ !== 'idle') return;
     const closure = new Set<string>();
     const visit = (id: string): void => {
@@ -292,6 +317,12 @@ export class ObjectiveGraph {
     this.state_ = 'running';
     if (this.allRequiredDone()) return void this.finish();
     this.activateReady();
+    if (timerElapsed > 0) {
+      for (const n of this.active()) {
+        const s = this.state.get(n.id);
+        if (n.type === 'timer' && s) s.elapsed = Math.min(timerElapsed, n.seconds - 0.001);
+      }
+    }
   }
 
   /** Feeds something the player did. Returns true when it advanced an objective. */
@@ -369,7 +400,7 @@ export class ObjectiveGraph {
       if (!s) continue;
       s.elapsed += dt;
       if (s.elapsed >= n.seconds) {
-        if (n.onExpire === 'fail') this.failMission(`timer ${n.id} ran out`, n.id);
+        if (n.onExpire === 'fail') this.failMission(n.failReason ?? `timer ${n.id} ran out`, n.id);
         else this.complete(n.id);
       }
     }

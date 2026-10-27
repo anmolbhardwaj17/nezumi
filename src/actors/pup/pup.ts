@@ -138,6 +138,13 @@ export class PupGroup {
     this.off = bus.on('noise:emit', (n) => this.onNoise(n.kind, n.pos, n.radius));
   }
 
+  /** P4-032: stops hearing and reporting (M28 takes the den's nest pups out: its own pups are carried). */
+  detach(): void {
+    this.off?.();
+    this.off = null;
+    for (const p of this.pups) p.bus = null;
+  }
+
   private onNoise(kind: NoiseKind, pos: Vec3Tuple, radius: number): void {
     for (const p of this.pups) p.hear(kind, pos, radius);
   }

@@ -16297,6 +16297,51 @@
    "_note": "P4-050: M24 from cp_alley: the kitten spawned in its basket as the alley is set up. Fails on a frame of 100 ms or more within 1 s of the spawn (after the load), and when the alley's load held no kitten stand-in. Shot spawn_hitch_m24 (the kitten in its basket)."
   },
   {
+   "name": "m28_timer_fail",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m28_timer_fail.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-032: M28 from cp_pups (a start there has 95 s of the flood clock run: the water at 0.158 m). Young Tetsu idles on the shrine dais (no input, time scale 6) while the clock runs out: at 0 with pups left the fail 'The water took them' (water_took, the retry toast, not a catch), and the restart at cp_pups with the checkpoint's clock (2:55) and water level (both quoted). FAILS on another reason or toast, a catch, or a restart elsewhere, at another clock or level. Shots m28_timer_fail_low, m28_timer_fail_high, m28_timer_fail_restart."
+  },
+  {
+   "name": "m28_current",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m28_current.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-032: M28 from cp_pups, m28_pup3 forced done (the drain objective, the kitten's cry). Young Tetsu respawned swimming in the drain basin (drain_exit) sprint-swims straight at the drain's mouth (the culvert to the alley, z 2.0) for 6 s, steered every frame (input only): the current (1.25 m/s north, over the 0.8 m/s sprint swim) holds him off. Quoted: start, farthest z, end, region; drain_current, the van (van_arrives) and the last pup's objective follow. FAILS when he gets past z 1.9 or out of the den, or the beat does not go on. Shots m28_current_swim, m28_current_van."
+  },
+  {
+   "name": "spawn_hitch_m28",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "window.__hitchCase = 'm28'"
+    },
+    {
+     "script": "harness/verify/scripts/spawn_hitch.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-032: M28 from its fresh start: after the flashback card the script lays the flood boards, the four pups (the den's past night build prebuilds their looks) and the drain's foam, and the water first shows over the floor. Fails on a frame of 100 ms or more from the load's end to 1 s after the first flood. Shot spawn_hitch_m28."
+  },
+  {
    "name": "spawn_hitch_m17",
    "lockstep": true,
    "steps": [

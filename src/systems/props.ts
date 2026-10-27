@@ -46,6 +46,12 @@ export interface PropSpec {
   shakeable?: boolean;
   /** P3-009: the sound of its knocks (default `sfx_can_knock`): a ball box thuds. */
   knockSfx?: SfxId;
+  /**
+   * P4-032: rides the water once the water covers where it lies (M28's pups in the den flood): its body is held with its
+   * bottom `draft` m under the surface (gravity off, rising at most `PROPS.floatRise`), carried by the water's flow, and falls
+   * back to plain physics when the water is gone. The surface comes from `PropWorld.water`.
+   */
+  floats?: { draft: number };
 }
 
 export interface Prop {
@@ -59,7 +65,12 @@ export interface Prop {
   cooldown: number;
   /** World y of the bottom of the prop's body (for the interact reach). */
   halfHeight: number;
+  /** P4-032: a `floats` prop held on the water now. */
+  afloat?: boolean;
 }
+
+/** P4-032: the water a floating prop rides (`PropWorld.water`): its surface over (x, z) and the flow there (m/s), or null. */
+export type PropWater = (x: number, z: number, bottom: number) => { surface: number; flow: [number, number] } | null;
 
 export const PROPS = {
   /** Speed lost within a few steps that counts as an impact (`IMPACT.delta`, `impact.ts`). */
@@ -74,10 +85,16 @@ export const PROPS = {
    * feet, so a prop under the nose shows its prompt; at 0.13 a human who stopped with the nose on it saw nothing.
    */
   pickupRadius: 0.18,
+  /** P4-032: a floating prop rises with the water at most this fast (m/s), so it lifts off its spot instead of popping up. */
+  floatRise: 0.5,
+  /** P4-032: how fast a floating prop takes up the water's flow (1/s). */
+  floatDrag: 2,
 } as const;
 
 export class PropWorld {
   private readonly props = new Map<string, Prop>();
+  /** P4-032: the water that `floats` props ride (the region runtime's flow zones); null: none float. */
+  water: PropWater | null = null;
 
   constructor(
     private readonly physics: PhysicsWorld,
@@ -119,6 +136,7 @@ export class PropWorld {
   step(dt: number): void {
     for (const p of this.props.values()) {
       if (p.carried || p.delivered) continue;
+      if (p.spec.floats) this.float(p, dt);
       const t = p.body.translation();
       const r = p.body.rotation();
       p.spec.mesh.position.set(t.x, t.y, t.z);
@@ -133,6 +151,35 @@ export class PropWorld {
         p.cooldown = PROPS.impactCooldown;
       }
     }
+  }
+
+  /** P4-032: holds a `floats` prop on the water's surface (or lets it go back to plain physics when there is none over it). */
+  private float(p: Prop, dt: number): void {
+    const f = p.spec.floats;
+    if (!f) return;
+    const t = p.body.translation();
+    const bottom = t.y - p.halfHeight;
+    const w = this.water?.(t.x, t.z, bottom) ?? null;
+    const goal = w ? w.surface - f.draft : null;
+    if (goal === null || (!p.afloat && goal < bottom + 0.002)) {
+      if (p.afloat) {
+        p.afloat = false;
+        p.body.setGravityScale(1, true);
+      }
+      return;
+    }
+    if (!p.afloat) {
+      p.afloat = true;
+      p.body.setGravityScale(0, true);
+    }
+    const y = Math.min(goal, bottom + PROPS.floatRise * dt) + p.halfHeight;
+    const v = p.body.linvel();
+    const k = 1 - Math.exp(-PROPS.floatDrag * dt);
+    const vx = v.x + ((w?.flow[0] ?? 0) - v.x) * k;
+    const vz = v.z + ((w?.flow[1] ?? 0) - v.z) * k;
+    p.body.setTranslation({ x: t.x, y, z: t.z }, true);
+    p.body.setLinvel({ x: vx, y: 0, z: vz }, true);
+    p.impact.reset();
   }
 
   /** Interactables for the carryable props that are lying around (rebuilt per call: positions move). */

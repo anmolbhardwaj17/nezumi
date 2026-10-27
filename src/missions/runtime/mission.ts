@@ -388,9 +388,11 @@ export class MissionRuntime {
     this.startScript(run, !cp);
     run.paceOpening = !cp;
     if (cp) {
-      run.graph.startFrom(cp.done);
+      // P4-032: a checkpoint with a `clock` begins there with that much of the mission run (M28's flood timer and water).
+      run.elapsed = cp.clock ?? 0;
+      run.graph.startFrom(cp.done, cp.clock ?? 0);
       // A start at a checkpoint is that checkpoint reached: a catch restarts here, not at the mission start (P2-113).
-      run.tracker.save(cp, { graph: run.graph.snapshot(), elapsed: 0, detections: 0, cheese: [] });
+      run.tracker.save(cp, { graph: run.graph.snapshot(), elapsed: run.elapsed, detections: 0, cheese: [] });
     } else run.graph.start();
     this.emit('start', { id });
     this.updateNeeded(run);
@@ -427,6 +429,8 @@ export class MissionRuntime {
       this.bindRegion(run); // cheese already found must not respawn
       this.startScript(run, false);
       run.graph.restore(saved.state.graph);
+      // P4-032: a timer restarted near its end gets its `retryLeft` back (no restart loop into the same fail).
+      run.graph.ensureRetryLeft();
     } else {
       this.startScript(run, true);
       run.paceOpening = true;
@@ -502,7 +506,7 @@ export class MissionRuntime {
             type: cur.type,
             region: cur.region ?? null,
             ...(cur.type === 'collect' || (cur.type === 'deliver' && (cur.count ?? 1) > 1) ? { progress: run?.graph.progress(cur.id) ?? { have: 0, need: 1 } } : {}),
-            ...(cur.type === 'timer' ? { timerLeft: run?.graph.timerLeft(cur.id) ?? 0 } : {}),
+            ...(cur.type === 'timer' ? { timerLeft: run?.graph.timerLeft(cur.id) ?? 0 } : this.clockLeft(run) !== null ? { timerLeft: this.clockLeft(run) ?? 0 } : {}),
           }
         : null,
       active: run?.graph.active().map((n) => n.id) ?? [],
@@ -520,6 +524,16 @@ export class MissionRuntime {
       dialogue: this.deps.dialogue.currentId,
       results: this.results,
     };
+  }
+
+  /**
+   * P4-032: the seconds left on a running timer objective that is not the one the tracker shows (M28's flood clock under the
+   * pup objectives): the tracker shows it with the current objective. Null with no active timer.
+   */
+  private clockLeft(run: Run | null): number | null {
+    if (!run) return null;
+    for (const n of run.graph.active()) if (n.type === 'timer') return run.graph.timerLeft(n.id);
+    return null;
   }
 
   /**
@@ -917,6 +931,7 @@ export class MissionRuntime {
       current: () => run.graph.current()?.id ?? null,
       goalGap: () => this.goalGap(run),
       elapsed: () => run.elapsed,
+      timerLeft: (id) => run.graph.timerLeft(id),
       emit: (type, data = {}) => this.emit(type, data),
       region: () => host.regionId(),
       done: () => run.graph.done(),

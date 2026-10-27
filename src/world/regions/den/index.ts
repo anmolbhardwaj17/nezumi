@@ -26,6 +26,8 @@ import { buildSign, type SignBuild } from '../../prefabs/sign';
 import type { SignSpec } from '../../signage/draw';
 import { ensureSignageFonts } from '../../signage/draw';
 import { PupGroup } from '../../../actors/pup/pup';
+import { PUP_LOOKS } from '../../../actors/pup/pupEscort';
+import type { RegionPhysicsApi } from '../../region';
 import { RAT_VARIANTS } from '../../../actors/rat';
 import { DEN_PREFABS, stallCloth } from './props';
 import { addWindPiece } from '../../prefabs/windCloth';
@@ -749,7 +751,25 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   root.add(pups.object);
   disposers.push(() => pups.dispose());
   // A sleeping pup is a small solid lump: the rat goes around it, never through it.
-  for (const n of NESTS.pups) colliders.push(boxFromBounds([n.x - 0.06, PUP_BELLY_Y, n.z - 0.06], [n.x + 0.06, PUP_BELLY_Y + 0.045, n.z + 0.06], { tag: 'pup', surface: 'cloth' }));
+  const pupColliders = NESTS.pups.map((n) => boxFromBounds([n.x - 0.06, PUP_BELLY_Y, n.z - 0.06], [n.x + 0.06, PUP_BELLY_Y + 0.045, n.z + 0.06], { tag: 'pup', surface: 'cloth' }));
+  colliders.push(...pupColliders);
+  // P4-032: M28 takes the nest pups out (its own pups are carried); `cutsceneStage({nestPups})` below.
+  let physApi: RegionPhysicsApi | null = null;
+  let nestPupsOn = true;
+  const showNestPups = (on: boolean): void => {
+    if (on === nestPupsOn) return;
+    nestPupsOn = on;
+    pups.object.visible = on;
+    if (on) {
+      if (physApi) {
+        physApi.addStatics(pupColliders);
+        pups.attach(physApi.bus);
+      }
+    } else {
+      physApi?.removeStatics('pup');
+      pups.detach();
+    }
+  };
   // Candles: nest, shrine pair, and the little one on Tetsu's mat; stove side caps and cans as hiding cover.
   // The nest candle (P2-114): just past Haru's nest on the opening view's right, so its flame is in frame behind her (the
   // warm rim on her is the follow rim light, `rim` below: the den keeps its 9 point lights). Off her walk to the ladder.
@@ -1245,7 +1265,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     shadow: { center: new THREE.Vector3(0, 0, 0), halfSize: 5, follow: true },
     groundY: 0,
     onPhysics: (api) => {
-      pups.attach(api.bus);
+      physApi = api;
+      if (nestPupsOn) pups.attach(api.bus);
       const off = api.bus.on('world:flood', (e) => {
         flood.level = Math.max(0, Math.min(1, e.level));
         // P2-066: the flooded pipe is no balance line either (the script never floods it under the rat).
@@ -1270,8 +1291,21 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       const offPlank = api.bus.on('den:plank', (e) => setPlank?.(e.on));
       disposers.push(offPlank);
     },
+    // P4-032: M28's flood night (past night storm): the four pups it lays round the den for the carry are made behind the
+    // loading screen (a build hook), not on their spawn; its staging takes the nest pups out and stops the dogcatcher's van over
+    // the grate (`{van: true}`: a headlight pass through the bars).
+    ...(past && variant.time === 'night' ? { prebuildRats: PUP_LOOKS } : {}),
+    cutsceneStage: (args) => {
+      if (args === null) {
+        showNestPups(true);
+        return;
+      }
+      if (typeof args['nestPups'] === 'boolean') showNestPups(args['nestPups']);
+      if (args['van'] === true) motion.trigger('den_vault_headlights');
+    },
     debugCommand: (cmd, args) => {
       if (cmd === 'pups') return pups.describe();
+      if (cmd === 'nestPups') return { on: nestPupsOn, visible: pups.object.visible };
       if (cmd === 'flood') return { level: flood.level, shown: +flood.shown.toFixed(3), blocked: flood.blocked, rising: { level: rising.level, shown: +rising.shown.toFixed(4), y: +risePlane.position.y.toFixed(4) } };
       if (cmd === 'hideSpots') return DEN_HIDE_SPOTS;
       // P2-144 stills: lay the hub's crate lid without the hub (`{on: false}` takes it away).

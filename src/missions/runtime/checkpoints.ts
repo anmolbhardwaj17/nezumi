@@ -18,6 +18,12 @@ export interface CheckpointDef {
   /** Objectives complete at this checkpoint (their prerequisites count too). */
   done: string[];
   zone?: string;
+  /**
+   * P4-032: mission seconds a start at this checkpoint begins at (debug and verify `startMission(id, {checkpoint})`): its timers
+   * have run this long (M28's flood stands at the level a run reaching it would have). A checkpoint reached in play keeps
+   * its own clock and ignores this.
+   */
+  clock?: number;
 }
 
 /** Everything a restart needs besides the definition. */

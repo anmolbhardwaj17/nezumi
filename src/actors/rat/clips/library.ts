@@ -846,6 +846,8 @@ const slideRail: ClipDef = {
  * clips' 0.15 rad a frame.
  */
 export const SWIM_STROKE = 0.42;
+/** P4-032: the swim clip's root lift (m): the back and the head over the waterline. */
+export const SWIM_LIFT = 0.014;
 function swimKeys(): ClipKey[] {
   return Array.from({ length: 9 }, (_, i) => {
     const ph = (i / 8) * Math.PI * 2;
@@ -881,7 +883,9 @@ function swimKeys(): ClipKey[] {
           },
           EARS_BACK(0.55),
         ),
-        offset: [0, -0.004 + 0.0012 * Math.cos(2 * ph), 0],
+        // P4-032: the body rides 1.8 cm higher than the feet's float (a rat swims with its back out): in the den's dark flood
+        // water (M28) only the whiskers showed over the near opaque sheet.
+        offset: [0, SWIM_LIFT + 0.0012 * Math.cos(2 * ph), 0],
         tail: { lift: 0.3, stiffness: 4 },
         whisker: 0.65,
       },

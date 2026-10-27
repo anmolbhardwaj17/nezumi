@@ -20,6 +20,10 @@ describe('caught flow rules (P2-113)', () => {
     expect(failToast('tail_seen')).toBe('Seen');
     expect(countsAsCaught('tail_lost')).toBe(false);
     expect(countsAsCaught('tail_seen')).toBe(false);
+    // P4-032: M28's flood clock with pups left.
+    expect(failToast('water_took')).toBe('The water took them');
+    expect(failKind('water_took')).toBe('water_took');
+    expect(countsAsCaught('water_took')).toBe(false);
   });
 
   it('counts only a human catching the rat as a catch', () => {

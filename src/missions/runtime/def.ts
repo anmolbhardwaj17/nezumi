@@ -208,6 +208,8 @@ export interface MissionScriptHost {
    */
   goalGap?(): number | null;
   elapsed(): number;
+  /** P4-032: seconds left on the active timer objective `id` (M28's flood clock), or null when it is not running. */
+  timerLeft?(id: string): number | null;
   /** Reports a mission event (`type`, `data`) on the bus like the runtime does. */
   emit(type: string, data?: Record<string, unknown>): void;
   /** Region the player is in (changes when a link carries the rat away). */

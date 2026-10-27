@@ -58,6 +58,9 @@ import { SENTO_ANCHORS } from '../../world/regions/sento/layout';
 import { M26_MISSION } from '../defs/M26';
 import { pipeCheese, topsToL12 } from './m26Routes';
 import { M27_MISSION } from '../defs/M27';
+import { M28_MISSION } from '../defs/M28';
+import { createBoards } from '../m28/boards';
+import { chestFromWater, westToDais } from './m28Routes';
 import { overPlank, toMazeTank } from './m27Routes';
 import { ROOFTOPS_ALL_ANCHORS } from '../../world/regions/rooftops/eastLayout';
 
@@ -107,6 +110,11 @@ beforeAll(async () => {
   regions['inari_shrine'] = { built: await inariShrine.build(q, { time: 'night', weather: 'fog', era: 'present' }), anchors: SHRINE_ANCHORS };
   // P4-030: M26's sento at night.
   regions['sento'] = { built: await sento.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: SENTO_ANCHORS };
+  // P4-032: M28's den on the flood night (thirty years ago) with the flood boards its script lays at the start.
+  {
+    const b = await den.build(q, { time: 'night', weather: 'storm', era: 'past' });
+    regions['den_past_m28'] = { built: { ...b, colliders: [...b.colliders, ...createBoards().colliders()] }, anchors: DEN_ANCHORS };
+  }
   // P4-031: M27's rooftops (the colliders of the day build; dusk changes only the light) with the east block's anchors.
   regions['rooftops_all'] = { built: regions['rooftops'].built, anchors: ROOFTOPS_ALL_ANCHORS };
 });
@@ -331,6 +339,27 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // In roof D's laundry maze by the north west tank's stand, under the sheets: over the crossing board and south.
     cheese_maze: { region: 'rooftops', start: 'c_plank_w', steps: () => [...overPlank().slice(0, 2), ...toMazeTank(), onto(at(M27_MISSION, 'cheese_maze'), 8)] },
   },
+  M28: {
+    // On the matchbox chest's top at its north end, by the pier: up the chest's east flood board from the middle room.
+    cheese_chest: { region: 'den', start: 'a_chest_east', steps: () => [...chestFromWater(), goto([-0.85, 0.95], { tol: 0.05, timeout: 8 }), onto(at(M28_MISSION, 'cheese_chest'), 8)] },
+    // On Denki's bench in the east room (the past's crate bench, 0.30 m): a hop up from the floor in front of it.
+    cheese_bench: {
+      region: 'den',
+      start: 'denki_bench',
+      steps: () => {
+        const c = at(M28_MISSION, 'cheese_bench');
+        const onBench = (w: World): boolean => grounded(w) && y(w) > 0.27;
+        return [
+          goto([c[0], -1.38], { tol: 0.05, timeout: 10 }),
+          face({ yaw: PI }),
+          retry([goto([c[0], -1.38], { tol: 0.06, timeout: 6 }), jump({ takeoff: [c[0], -1.46], toward: [c[0], -1.76], hold: 0.3 }), waitUntil('on the bench', onBench, { timeout: 3 })], onBench, { tries: 3 }),
+          onto(c, 6),
+        ];
+      },
+    },
+    // On the shrine dais behind its west candle: up the shrine's flood board from the start's nest.
+    cheese_shrine: { region: 'den', start: 'spawn_nest', steps: () => [goto([-1.92, 1.3], { tol: 0.1, timeout: 20 }), ...westToDais(), goto([-2.2, -1.62], { tol: 0.06, timeout: 10 }), onto(at(M28_MISSION, 'cheese_shrine'), 8)] },
+  },
   M26: {
     // On the hot water pipe over the changing room's east end: route A from the locker tops (the way the solution walks).
     cheese_pipe: { region: 'sento', start: 'a_locker_top', steps: () => [...topsToL12(), ...pipeCheese().slice(0, 4), onto(at(M26_MISSION, 'cheese_pipe'), 6)] },
@@ -414,9 +443,9 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
-const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' } };
+const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

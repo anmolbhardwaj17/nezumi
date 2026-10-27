@@ -271,6 +271,10 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   // south facing Tetsu (sat at 0.12, -0.78), then beside him on his north east side, facing him.
   m24_broth_haru: A(0.32, 0, -0.3, -2.746),
   m24_broth_beside: A(0.38, 0, -1.02, -0.825),
+  // P4-032 M28 (the flood night): the drain's mouth in the trench (the culvert to the alley, its current too strong to swim),
+  // and the floor at the foot of the flood board up the shrine dais' south face (a restart at the dais faces it).
+  m28_drain: A((TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth, 1.75, 0),
+  m28_board_foot: A(SHRINE.cx + 0.26, 0, SHRINE.cz + SHRINE.hz + 1.3, Math.PI),
   // P2-066 traversal routes (ROUTES below): where each starts and ends.
   a_route_pantry: A(ROUTE_PANTRY.start[0], 0, ROUTE_PANTRY.start[1], Math.PI),
   a_route_bench: A(ROUTE_BENCH.start[0], 0, ROUTE_BENCH.start[1], Math.PI),

@@ -1183,6 +1183,13 @@ export class RegionRuntime {
     this.liveInteractables = [...(built.interactables ?? [])];
     this.liveGnawables = [...(built.gnawables ?? [])];
     this.water = new WaterZones(built.water ?? []);
+    // P4-032: props that float (M28's pups) ride the live water: its surface over them and its flow there.
+    props.water = (x, z, bottom) => {
+      const s = this.water.surfaceAt(x, z);
+      if (!s) return null;
+      const at = this.water.sample([x, Math.max(bottom, s.zone.floorY), z]);
+      return { surface: s.y, flow: at ? [at.flow[0], at.flow[1]] : [0, 0] };
+    };
     // P4-012: a region that can flood starts dry; a mission (or the debug `water` command) raises it.
     this.waterLevel = built.risingWater ? new WaterLevel(built.risingWater.spec) : null;
     this.waterView = built.risingWater?.show ?? null;

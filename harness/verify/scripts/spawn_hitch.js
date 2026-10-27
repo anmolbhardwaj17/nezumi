@@ -9,6 +9,8 @@
 //           the load up to 1 s after the spawn. Shot spawn_hitch_m24.
 //   m17     M17 from cp_tracks: the rat placed 0.6 m short of the lane line (staging), settled, then walks east over it
 //           (input only): the Dobu-kai ambusher steps out (dobu_cornered). Shot spawn_hitch_m17.
+//   m28     M28 from its fresh start (P4-032): the flood boards, the pups and the drain's current laid after the card, and
+//           the water's first showing over the floor. Shot spawn_hitch_m28.
 //   m20     M20 from cp_ambush (at the staff door): the rat walks east through it into the staff corridor (input only) and
 //           the three grunts step out (ambush). Shot spawn_hitch_m20.
 // Frames are timed by a requestAnimationFrame recorder on the wall clock. Checks: the longest frame within 1 s of the spawn
@@ -164,6 +166,30 @@ try {
     alive = false;
     if (spawnWorst >= LIMIT_MS) return fail(`a ${r1(spawnWorst)} ms frame within 1 s of the kitten's spawn (limit ${LIMIT_MS}, baseline ${r1(base)})`);
     if (summary.standIns !== 'cat:kit_shiro') return fail(`the alley's load held no kitten stand-in ('${summary.standIns}')`);
+  } else if (C === 'm28') {
+    // P4-032: M28 from its fresh start (the flashback card, then the script lays the flood boards, the four pups (carry
+    // props of the den's prebuilt pup looks), the drain's foam and the current, and starts the flood): the frames from the
+    // load's end to 1 s after the water first shows over the floor (the rising sheet's first use).
+    requestAnimationFrame(tick);
+    await started('M28', undefined);
+    const t0 = performance.now();
+    const setUp = () => (D.region('water').zones || []).some((z) => z.id === 'm28_drain_current');
+    await S.until('the den set up (boards, pups, current)', setUp, 5);
+    const tSet = performance.now();
+    const shown = () => ((D.region('flood') || {}).rising || {}).shown > 0.002;
+    await S.until('the water over the floor', shown, 8);
+    const tFlood = performance.now();
+    await S.waitSim(1.2);
+    const around = frames.filter(([t, d]) => t - d >= t0 - 1 && t <= tFlood + 1000).map(([, d]) => d);
+    const base = median(frames.filter(([t]) => t > tFlood + 1000).map(([, d]) => d));
+    const spawnWorst = worst(around);
+    summary.baseMs = r1(base);
+    summary.spawnWorstMs = r1(spawnWorst);
+    summary.setUpMs = r1(tSet - t0);
+    note(`set up ${r1(tSet - t0)} ms after the load, the water shown ${r1(tFlood - t0)} ms after: longest frame from the load's end to 1 s after the first flood ${r1(spawnWorst)} ms (baseline after ${r1(base)} ms; over 34 ms: ${over(around)})`);
+    await S.shot('spawn_hitch_m28');
+    alive = false;
+    if (spawnWorst >= LIMIT_MS) return fail(`a ${r1(spawnWorst)} ms frame within 1 s of the set up or the first flood (limit ${LIMIT_MS}, baseline ${r1(base)})`);
   } else if (C === 'm17') {
     await started('M17', 1);
     if (M().objective?.id !== 'm17_lane') return fail(`expected m17_lane, got ${M().objective?.id}`);

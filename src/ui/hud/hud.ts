@@ -476,7 +476,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       text = f.objective.text;
       hint = f.objective.hint ?? '';
       if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
-      if (f.objective.timerLeft !== undefined) sub = formatClock(f.objective.timerLeft);
+      // P4-032: a running clock (M28's flood) shows beside the progress of the objective it runs under.
+      if (f.objective.timerLeft !== undefined) sub = sub ? `${sub}  ·  ${formatClock(f.objective.timerLeft)}` : formatClock(f.objective.timerLeft);
     }
     // P2-171: a context hint for the place wins over the objective's hint, and shows alone when there is no objective.
     const place = src.contextHint?.() ?? null;
