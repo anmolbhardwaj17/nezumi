@@ -1337,3 +1337,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 06:56 [P4-031] done: M27 tail mission; attempt 2 fixed the breeze-block hop (pullUp jump, align at the face). Verifier on cea59ebb: all criteria met (3 mission runs 346-349 s, M22/M24/M26 no regression, tests, quick OK, reveal shots read); hop never failed in 23 runs. One separate cable-crossing fall in 1 of 20 flakecheck runs filed as a P1 bug.
 - 2026-10-27 06:56 [P4-053] added: M27 bot flake: fall from the cable after the gust wait
 - 2026-10-27 07:22 [P4-053] start (attempt 1): M27 bot flake: fall from the cable after the gust wait
+- 2026-10-27 07:46 [P4-033] done: M28_flood cutscene (7 shots: grate, van, basket, bell lift, van leaving, dais, young Tetsu); placeholder dogcatcher van and alley staging. Verifier PASS on 35976ef9: 3 mission runs ok, flakecheck M28 + m28_flood_skip 10/10, all 7 cut shots read, skip awards 40 cheese, quick OK.

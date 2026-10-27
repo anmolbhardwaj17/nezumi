@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T01:52:13.108Z",
+  "updated": "2026-10-27T02:16:53.279Z",
   "phases": [
     {
       "id": "P0",
@@ -1270,7 +1270,8 @@
         "P4-029 polish: the kitten is a flat pale silhouette in the alley and from the top-down hide camera; sepia kitchen counters cream on cream; M24_03 rat half dithered by a close kitchen camera.",
         "P4-049 polish: kitchen drain-side puddle almost invisible at Medium and the fridge puddle faint on High (stronger film or soft reflection); drain grate a near-black square (lift the bars); a dozen motes in a line along the tiled wall at the kitchen beam edge.",
         "M28 polish: swimming young Tetsu near-black in flood water (rim or fur lift while swimming, or brighter ring in past look); move optional line M28_230 from the first pup save to the end; M28_start very dark.",
-        "M27 polish: Mori and Shiro hands sausage-like in the reveal; Ginko 'Too far' stale while HUD says Good distance; m27_beat4_unit very dark; Mori vs pedestrians similar on canyon floor."
+        "M27 polish: Mori and Shiro hands sausage-like in the reveal; Ginko 'Too far' stale while HUD says Good distance; m27_beat4_unit very dark; Mori vs pedestrians similar on canyon floor.",
+        "M28 cutscene polish: dogcatcher's arm unreadable in the basket shot (rim light it); move the s4 still after the lift; s5 van leaving very dim; dais pups blown out; rebake the past alley so the lifted basket is the real one."
       ],
       "created": "2026-10-07T11:20:18.368Z"
     },
@@ -10645,14 +10646,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-002 handoff: M28_flood.json 6 shots; anchors den_grate, alley_mouth, alley_basket are first guesses; young Tetsu, kitten, dogcatcher van are do: stage or do: human; shots play M28_146, 150, 160, 170, 175."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 330,
-      "started": "2026-10-27T00:47:52.740Z"
+      "started": "2026-10-27T00:47:52.740Z",
+      "done": "2026-10-27T02:16:53.176Z",
+      "summary": "M28_flood cutscene (7 shots: grate, van, basket, bell lift, van leaving, dais, young Tetsu); placeholder dogcatcher van and alley staging. Verifier PASS on 35976ef9: 3 mission runs ok, flakecheck M28 + m28_flood_skip 10/10, all 7 cut shots read, skip awards 40 cheese, quick OK.",
+      "commit": "fcebd828"
     },
     {
       "id": "P4-034",
