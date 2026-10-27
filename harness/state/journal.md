@@ -1362,3 +1362,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-27 16:31 [P4-067] added: Rat fights that read and feel good: controls shown, clear attack, real hit feedback
 - 2026-10-27 16:31 mentor message mmvqkrdzk handled: Agreed, the fights were never taught and have no hit feedback. Added P4-067: Ginko teaches the first fight with on-screen controls, a target ring and lock-on, a bite combo and lunge, hit flash and health pips, clear enemy wind-ups and a dodge counter.
 - 2026-10-27 16:41 [P4-055] start (attempt 1): Camera in tight spaces and hiding spots: collision, occlusion and a hide view
+- 2026-10-27 16:59 mentor message mmvqlrwlr handled: Thanks. Continuing.
