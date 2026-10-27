@@ -1418,3 +1418,4 @@ Why: the brief wants the tunnel under 0.15 and the lantern pools and the table o
 - Turning to a new spot goes via a transit height and arm with a clear arc; the camera then moves at most 2.5 m/s through free space; with no free way round at all it cuts (counted in `cameraInfo.peek.cuts`). Why: an orbit through an umbrella stand or a bin popped the arm in 0.4 to 0.6 m in one step; a cut reads as a deliberate camera change, a pop reads as a bug.
 - `CameraFrameInput.frame` is the generic framing target (hook for P4-067 combat framing); only the hide uses it now.
 - The peek view opens the lens to 65 degrees (VERIFY.md rubric 14 allows 60 to 65): with M09's Mori 6 m straight out of the shutter gap, 62 degrees left him just off the frame edge beside the rat.
+- The autopilot's hide stills (`hideUntil` with `shot`) wait 2.4 s of sim for the peek camera to reach its spot (the whitelist is unchanged; `region('peekSettled')` is for scripts only).
