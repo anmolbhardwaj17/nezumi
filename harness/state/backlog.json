@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-27T19:26:14.507Z",
+  "updated": "2026-10-27T19:36:46.162Z",
   "phases": [
     {
       "id": "P0",
@@ -11624,10 +11624,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T19:26:14.380Z"
+      "created": "2026-10-27T19:26:14.380Z",
+      "started": "2026-10-27T19:36:46.123Z"
     },
     {
       "id": "P4-076",
@@ -11645,6 +11646,39 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T19:26:14.448Z"
+    },
+    {
+      "id": "P4-077",
+      "phase": "P4",
+      "title": "shiro_learn scenario: goto (2.05,-2.02) times out, rat stops 0.2 m short of the tent",
+      "desc": "Found by the P4-054 builder: shiro_learn fails every run with 'goto (2.05, -2.02) timed out', the rat stops about 0.2 m short of the tent. It fails the same with the P4-054 cat changes removed, so it likely came in with P4-055 (player and camera work, e.g. the peek re-solve, faceSwing or hide/interact changes in player.ts). Bisect between 6b8278b1 (before P4-055) and HEAD, fix the cause.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-27T19:36:34.056Z",
+      "started": "2026-10-27T19:36:46.162Z"
+    },
+    {
+      "id": "P7-109",
+      "phase": "P7",
+      "title": "Art bench: map cat portraits to their 3D cats",
+      "desc": "Map portrait_shiro, portrait_kit_shiro and portrait_market_cat to their 3D cats in the art bench vs3d view (src/world/artBench/plan.ts, like PORTRAIT_CROW). Spawn the market cat look when the fish market is built (M21, M38, M47).",
+      "accept": [
+        "art bench vs3d shows each cat portrait beside its 3D cat; verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-27T19:36:34.097Z"
     }
   ]
 }

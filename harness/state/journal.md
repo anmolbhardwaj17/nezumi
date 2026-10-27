@@ -1408,3 +1408,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 00:56 [P4-055] BLOCKED after 3 attempts: Attempt 3 verifier (opus) on 0f4c76f2: probes, 19/19 missions (M26 2x), tests and quick all green, but M09 as played does not show Mori searching: for the first ~5 s of the hide he is missing or under the objective card at the left edge, and the peek wanders and pitches at the floor at 2.5-4.5 s; he is framed only at ~7 s. M02 same (only the cook's shoe). rk_trash_bin rat unreadable behind the towel under LEAVE; rk_counter_run ~85% wall. Staged sg_gap_mori passes but the mission does not: threatSeen counts rays and ignores the HUD.
 - 2026-10-28 00:56 [P4-075] added: Hide peek frames the threat clear of the HUD from the first second, in M09 and M02 as played
 - 2026-10-28 00:56 [P4-076] added: Kitchen hide views: rk_trash_bin rat readable, rk_counter_run not a wall
+- 2026-10-28 01:06 [P4-077] added: shiro_learn scenario: goto (2.05,-2.02) times out, rat stops 0.2 m short of the tent
+- 2026-10-28 01:06 [P7-109] added: Art bench: map cat portraits to their 3D cats
+- 2026-10-28 01:06 [P4-075] start (attempt 1): Hide peek frames the threat clear of the HUD from the first second, in M09 and M02 as played
+- 2026-10-28 01:06 [P4-077] start (attempt 1): shiro_learn scenario: goto (2.05,-2.02) times out, rat stops 0.2 m short of the tent
