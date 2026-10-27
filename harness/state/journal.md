@@ -1,3 +1,9 @@
+## Where we are (2026-10-27 20:00, before a fresh session)
+- Chapter 3: M27, M28 (with its flood cutscene) and M30 are playable. Left in P4: the CH3 finale cutscene (P4-035), the test timeout fix (P4-051), Anmol's feedback tasks and the P4 gate.
+- The camera fix P4-055 is committed (d2f65a31) but FAILED its check: the hide peek pushes the rat to the screen edge and M18's vent hide now fails. Retry it first, with the verifier's fix direction in its notes.
+- Then the loading hang and lost progress bug P4-070, then the other priority 1 tasks: P4-054 cats, P4-056 swing missions, P4-057 clear steps, P4-067 combat, P4-072 sprint gallop. Then P4-071 transitions and the audit fixes P4-059 to P4-066.
+- Process changes today: sweeps only at chapter ends; verifiers add a PLAYER VIEW section; freshreport now reuses the builder's quick run; knowledge is a core file plus area files in harness/state/knowledge/.
+
 # Journal
 
 One line per event, appended by `harness/bin/task.mjs`. The orchestrator reads only the tail (`tail -n 30`).
