@@ -4,7 +4,7 @@ import { boxFromBounds } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { CameraRig, type CameraFrameInput } from './cameraRig';
-import { exitTarget, faceShare, frameFit, lineClear, lookAngles, PEEK, peekFrame, peekView, solvePeek, targetAim, viewNdc, wallShare, type PeekTarget } from './hidePeek';
+import { boxLoss, exitTarget, faceShare, frameFit, lineClear, lookAngles, PEEK, peekFrame, peekHud, peekNeedsFar, peekView, solvePeek, solvePeekFar, targetAim, wallShare, type NdcBox, type PeekTarget } from './hidePeek';
 
 beforeAll(async () => {
   await initRapier();
@@ -71,7 +71,29 @@ describe('hide peek solver', () => {
     expect(plan).not.toBeNull();
     expect(plan!.cam.z).toBeGreaterThan(-1);
     expect(plan!.seen).toBeGreaterThan(0.6);
-    expect(plan!.fit).toBeGreaterThan(0.5);
+    // (P4-075: his whole 1.75 m box beside the rat's whole footprint box, from a level arm in the pocket: most of him.)
+    expect(plan!.fit).toBeGreaterThan(0.4);
+  });
+
+  it('P4-075: a man straight out of a spot against a wall is framed whole from further along it (the far pass)', () => {
+    const w = new PhysicsWorld();
+    w.addStatics([boxFromBounds([-9, -0.3, -9], [9, 0, 9]), boxFromBounds([-9, 0, 1], [9, 3, 1.3])]);
+    w.step();
+    // The rat against the wall at (0, 0.9), the man 6 m straight out.
+    const q = { pivot: { x: 0, y: 0.08, z: 0.75 }, rat: { x: 0, y: 0.05, z: 0.9 }, target: human(0.3, -5), yaw: Math.PI, halfH: HALF_H, halfV: HALF_V };
+    const near = solvePeek(w, { ...q, noFar: true });
+    // Within 1.5 m the rat and he are too far apart for one frame.
+    expect(peekNeedsFar(q, near)).toBe(true);
+    const far = solvePeekFar(w, q, near)!;
+    expect(far.fit).toBeGreaterThan(PEEK.wholeFit);
+    expect(far.arm).toBeGreaterThan(1.5);
+    expect(far.out).toBe(true);
+    expect(w.sphereTouchesWorld(far.cam, 0.02)).toBe(false);
+    // The same as one solve with the far pass in it (the rig splits it over two steps).
+    expect(solvePeek(w, q)!.yaw).toBeCloseTo(far.yaw, 6);
+    // Kept, it stays (its keep bonus is judged in the far pass again).
+    const again = solvePeekFar(w, { ...q, prefer: far.yaw, keepFar: true }, solvePeek(w, { ...q, prefer: far.yaw, keepFar: true, noFar: true }))!;
+    expect(again.yaw).toBeCloseTo(far.yaw, 6);
   });
 
   it('keeps a spot that is about as good (no flip between two spots)', () => {
@@ -101,15 +123,14 @@ describe('hide peek solver', () => {
     const t = { x: 3, y: 0.9, z: 3 };
     const v = peekView(cam, rat, t, HALF_H, HALF_V);
     const r = lookAngles(cam, rat);
-    // The rat stays inside the safe box (clear of the frame's sides and the HUD stack).
-    const rn = viewNdc(cam, v.yaw, v.pitch, rat, HALF_H, HALF_V);
-    expect(rn.x).toBeLessThanOrEqual(PEEK.safe.xR + 1e-6);
-    expect(rn.x).toBeGreaterThanOrEqual(PEEK.safe.xL - 1e-6);
-    expect(rn.y).toBeLessThanOrEqual(PEEK.safe.yTop + 1e-6);
-    expect(rn.y).toBeGreaterThanOrEqual(PEEK.safe.yBot - 1e-6);
+    // The rat's box stays inside its edges (clear of the frame's sides and the HUD).
+    const f = peekFrame(cam, rat, human(3, 3), HALF_H, HALF_V);
+    expect(f.ratLoss).toBeLessThan(1e-6);
+    expect(Math.abs(f.rat.x)).toBeLessThanOrEqual(PEEK.ratEdge.x);
     const t0 = lookAngles(cam, t);
     expect(Math.sign(Math.atan2(Math.sin(v.yaw - r.yaw), Math.cos(v.yaw - r.yaw)))).toBe(Math.sign(Math.atan2(Math.sin(t0.yaw - r.yaw), Math.cos(t0.yaw - r.yaw))));
-    expect(frameFit(cam, rat, t, HALF_H, HALF_V)).toBeGreaterThan(0.9);
+    // P4-075: from a step further back the man's whole box (1.75 m tall) is on screen beside the rat, off the HUD.
+    expect(frameFit({ x: 0, y: 0.6, z: -1.2 }, rat, human(3, 3), HALF_H, HALF_V)).toBeGreaterThan(0.99);
     // Straight behind the rat: centred between them.
     const v2 = peekView(cam, rat, { x: 0, y: 0.05, z: 3 }, HALF_H, HALF_V);
     expect(v2.yaw).toBeCloseTo(r.yaw, 6);
@@ -117,15 +138,15 @@ describe('hide peek solver', () => {
     expect(lineClear(umbrellaWorld(), { x: 0, y: 0.3, z: -1 }, { x: 0, y: 0.3, z: 0.9 })).toBe(false);
   });
 
-  it('a target far off to the side never pushes the rat out of the safe box; the view matches three', () => {
+  it('a target far off to the side never pushes the rat out of its edges; the view matches three', () => {
     const cam = { x: 0, y: 0.35, z: 0 };
     const rat = { x: 0.1, y: 0.05, z: 0.7 };
-    for (const t of [{ x: 5, y: 0.8, z: 0.5 }, { x: -4, y: 0.8, z: 1 }, { x: 0, y: 3, z: 2 }]) {
+    for (const t of [{ x: 5, y: 0.8, z: 0.5 }, { x: -4, y: 0.8, z: 1 }, { x: 0, y: 3, z: 2 }, human(-4, 1), human(5, 0.5)]) {
       const f = peekFrame(cam, rat, t, HALF_H, HALF_V);
-      expect(f.rat.x).toBeLessThanOrEqual(PEEK.safe.xR + 1e-6);
-      expect(f.rat.x).toBeGreaterThanOrEqual(PEEK.safe.xL - 1e-6);
-      expect(f.rat.y).toBeLessThanOrEqual(PEEK.safe.yTop + 1e-6);
-      expect(f.rat.y).toBeGreaterThanOrEqual(PEEK.safe.yBot - 1e-6);
+      // (The rat's whole footprint box from 0.7 m: a sliver past its edge at most.)
+      expect(f.ratLoss).toBeLessThan(0.05);
+      expect(Math.abs(f.rat.x)).toBeLessThanOrEqual(PEEK.ratEdge.x + 0.02);
+      expect(Math.abs(f.rat.y)).toBeLessThanOrEqual(PEEK.ratEdge.y + 0.02);
       // viewNdc agrees with a three camera quaternion (Euler YXZ).
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(f.pitch, f.yaw, 0, 'YXZ'));
       const n = ndc(new THREE.Vector3(cam.x, cam.y, cam.z), q, rat)!;
@@ -134,22 +155,52 @@ describe('hide peek solver', () => {
     }
   });
 
-  it('the sideways slide off a wall keeps the rat in the safe box and the target in frame, and shrinks when it cannot', () => {
+  it('P4-075: the man is never left under the objective card, the item chip or a subtitle box; the box matches three', () => {
+    const hits = (b: NdcBox, r: NdcBox): boolean => b.x0 < r.x1 && b.x1 > r.x0 && b.y0 < r.y1 && b.y1 > r.y0;
+    const cam = { x: 0, y: 0.45, z: -0.5 };
+    // The rat close at the right, the man far off at the left: centred, he would stand up into the top left card.
+    for (const [rat, man] of [
+      [{ x: 0.25, y: 0.05, z: 0.75 }, human(-2.6, 4.5)],
+      [{ x: -0.25, y: 0.05, z: 0.75 }, human(2.6, 4.5)],
+      [{ x: 0, y: 0.05, z: 0.7 }, human(0.6, 3.2)],
+    ] as const) {
+      for (const subtitle of [false, true]) {
+        const f = peekFrame(cam, rat, man, HALF_H, HALF_V, { subtitle });
+        expect(f.targetBox).not.toBeNull();
+        const tb = f.targetBox as NdcBox;
+        for (const r of peekHud(subtitle)) {
+          expect(hits(tb, r)).toBe(false);
+          expect(hits(f.ratBox, r)).toBe(false);
+        }
+        expect(Math.max(Math.abs(tb.x0), Math.abs(tb.x1), Math.abs(tb.y0), Math.abs(tb.y1))).toBeLessThanOrEqual(PEEK.threatEdge + 0.02);
+        expect(f.fit).toBeGreaterThan(0.95);
+        // The box is the man's: his head and feet on screen where three puts them (within the small angle error).
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(f.pitch, f.yaw, 0, 'YXZ'));
+        const head = ndc(new THREE.Vector3(cam.x, cam.y, cam.z), q, { x: man.x, y: PEEK.personH, z: man.z })!;
+        const shoe = ndc(new THREE.Vector3(cam.x, cam.y, cam.z), q, { x: man.x, y: 0, z: man.z })!;
+        expect(head.y).toBeLessThanOrEqual(tb.y1 + 0.06);
+        expect(shoe.y).toBeGreaterThanOrEqual(tb.y0 - 0.06);
+        expect(head.x).toBeGreaterThanOrEqual(tb.x0 - 0.06);
+        expect(head.x).toBeLessThanOrEqual(tb.x1 + 0.06);
+      }
+    }
+    expect(boxLoss({ x0: -0.9, y0: 0.7, x1: -0.8, y1: 0.9 }, 0.95, 0.95, peekHud())).toBeGreaterThan(0.99);
+    expect(boxLoss({ x0: -0.1, y0: -0.1, x1: 0.1, y1: 0.1 }, 0.95, 0.95, peekHud(true))).toBe(0);
+  });
+
+  it('the sideways slide off a wall keeps the rat inside its edges and the target in frame, and shrinks when it cannot', () => {
     const cam = { x: 0, y: 0.3, z: 0 };
     const rat = { x: 0, y: 0.05, z: 1.0 };
     const t = { x: 0, y: 0.75, z: 3 };
-    const base = peekFrame(cam, rat, t, HALF_H, HALF_V);
     for (const b of [0.3, -0.3, 0.6, -0.6, 3]) {
       const f = peekFrame(cam, rat, t, HALF_H, HALF_V, b);
-      // The view turned by the slid share of the half field, never past the asked one.
-      expect(Math.abs(Math.atan2(Math.sin(f.yaw - base.yaw), Math.cos(f.yaw - base.yaw)) - f.slid * HALF_H)).toBeLessThan(1e-9);
-      expect(Math.abs(f.slid)).toBeLessThanOrEqual(Math.abs(b));
-      expect(f.rat.x).toBeLessThanOrEqual(PEEK.safe.xR + 1e-6);
-      expect(f.rat.x).toBeGreaterThanOrEqual(PEEK.safe.xL - 1e-6);
-      expect(f.target && Math.abs(f.target.x)).toBeLessThanOrEqual(PEEK.fitH + 1e-6);
+      expect(Math.abs(f.slid)).toBeLessThanOrEqual(Math.abs(b) + 1e-9);
+      if (f.slid !== 0) expect(Math.sign(f.slid)).toBe(Math.sign(b));
+      expect(f.ratLoss).toBeLessThan(0.02);
+      expect(f.fit).toBeGreaterThan(0.98);
     }
-    // A modest slide fits as asked; three half fields cannot (the rat would leave the frame) and come back shrunk or none.
-    expect(peekFrame(cam, rat, t, HALF_H, HALF_V, 0.3).slid).toBe(0.3);
+    // A modest slide fits as asked; three half fields cannot (the rat would leave the frame) and come back shrunk.
+    expect(peekFrame(cam, rat, t, HALF_H, HALF_V, 0.3).slid).toBeCloseTo(0.3, 6);
     expect(Math.abs(peekFrame(cam, rat, t, HALF_H, HALF_V, 3).slid)).toBeLessThan(3);
   });
 

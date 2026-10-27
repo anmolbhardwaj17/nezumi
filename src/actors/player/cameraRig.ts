@@ -3,7 +3,7 @@ import { lookDelta, type CameraSettings } from '../../core/settings';
 import { HIDE } from '../../systems/hide';
 import { AutoFollow, Deadzone, Lookahead, MoveRef, speedK, type FollowMode } from './cameraFollow';
 import { activeMove, MOVE } from './moveTuning';
-import { exitTarget, faceShare, lookAngles, mouthOf, PEEK, peekView, solvePeek, targetAim, wallShare, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
+import { exitTarget, faceShare, lookAngles, mouthOf, PEEK, peekFrame, peekNeedsFar, solvePeek, solvePeekFar, wallShare, type PeekFrameResult, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
 
 /**
  * Low third-person spring arm camera (STYLE_BIBLE: distance 0.6 to 1.2 m, height 0.15 to 0.35 m, slight upward look so
@@ -326,6 +326,11 @@ export interface CameraFrameInput {
   frame?: PeekTarget | null;
   /** P4-055: the feet of the humans near the rat: the hide peek never puts the camera in their legs (a seated bather too). */
   people?: ReadonlyArray<{ x: number; y: number; z: number; r?: number }> | null;
+  /**
+   * P4-075: hidden, where the rat comes to rest in its spot (it slides there over `HIDE.tuck` s): the peek solves round that
+   * point from its first step, so its first plan is the one it keeps.
+   */
+  hideRest?: { x: number; y: number; z: number } | null;
   /** 0 or 1: the rat is reared up (P2-056). The pivot rises to its eyes and the arm lifts and closes a little, so the view sees over a 0.12 m obstacle. */
   rear?: number;
   /** P3-034: the rat hangs on a line (hook swing or zip line): over a drop the view looks down (`CAMERA.line`). */
@@ -614,6 +619,21 @@ export class CameraRig {
   private peekTurnTo = Number.NaN;
   private peekElev: number = CAMERA.pitch.default;
   private peekYawOff = 0;
+  /**
+   * P4-075: look input since the hide began (only that holds the peek off for `PEEK.afterLook` s: a look just before hiding,
+   * the bot's or the player's, no longer kept the camera behind the rat for the first 3 s of the hide), whether the peek was
+   * on last step, and the view's eased turn off the centred pair (`peekFrame` shift: the HUD's push, eased, never a pop).
+   */
+  private peekLooked = false;
+  /** P4-075: whether a subtitle line was up at the last solve. */
+  private peekSolvedSub = false;
+  /** P4-075: a solve waiting for its far pass on the next step (`solvePeekFar`). */
+  private peekFarDue: { plan: PeekPlan; q: PeekQuery; finish: (plan: PeekPlan | null, q?: PeekQuery) => void } | null = null;
+  /** P4-075 (probe): the peek view's last frame (the rat's and the target's boxes, the fit, the HUD's turn). */
+  private peekLast: PeekFrameResult | null = null;
+  private peekWasOn = false;
+  private readonly peekShift = { x: 0, y: 0 };
+  private peekShiftOk = false;
   /** P4-055: the drawn occluder index's segment test (umbrellas, signs, cloth without colliders), set by the player. */
   drawnBlocked: ((a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => boolean) | null = null;
 
@@ -642,6 +662,7 @@ export class CameraRig {
         this.peekW = 0;
       }
       this.sinceLook = 0;
+      this.peekLooked = true;
       this.follow.look();
       this.openingArm = 0;
       this.squeezeTo = null;
@@ -799,6 +820,10 @@ export class CameraRig {
     this.peekStay = 0;
     this.peekElev = this.pitch;
     this.peekYawOff = 0;
+    this.peekShiftOk = false;
+    this.peekWasOn = false;
+    this.peekLooked = false;
+    this.peekFarDue = null;
     this.shakeAge = 9;
     // P2-151: every eased value starts from the same place, so a respawn frames bit for bit the same whatever came before
     // (the settle's 40 steps leave a residue of the old value, and move_feel's runs after it read it).
@@ -919,8 +944,28 @@ export class CameraRig {
   private peekStep(step: number, input: CameraFrameInput, hide: number, sq: number): boolean {
     const on = hide > 0.3 && !this.shot && !this.onRail && !(typeof input.tube === 'object');
     this.sinceCut += step;
-    const feet = input.feet;
+    // P4-075: solved round where the rat comes to rest in its spot, not where it is on its slide in.
+    const feet = input.hideRest ?? input.feet;
     let steer = false;
+    // P4-075: a new hide: only look input from now on holds the peek off (`peekLooked`), and its first plan is cut to.
+    const first = on && !this.peekWasOn;
+    if (first) {
+      this.peekLooked = false;
+      this.peekShiftOk = false;
+      this.peekCuts = 0;
+    }
+    // P4-075: out of the hide with the peek's camera far off (the far pass's 2 to 3 m arms): a cut back to the follow camera
+    // (counted in `peekInfo.cuts`), not seconds of the arm closing in at its rate cap through the spot's cover.
+    if (!on && this.peekWasOn && this.peekW > 0.5 && this.length > PEEK.exitCutArm) {
+      this.fresh = true;
+      this.peekW = 0;
+      this.peekS = 0;
+      this.peekCuts++;
+      this.sinceCut = 0;
+    }
+    this.peekWasOn = on;
+    // The player looked round during this hide: the peek lets him for `afterLook` s.
+    const lookFree = !this.peekLooked || this.sinceLook > PEEK.afterLook;
     if (on) {
       if (!this.peekExit || !(Math.hypot(feet.x - this.peekExitAt.x, feet.z - this.peekExitAt.z) < 0.05)) {
         this.peekExit = exitTarget(this.peekWorld, feet);
@@ -936,21 +981,28 @@ export class CameraRig {
         // About 2 to 3 ms a solve: every `resolve` s while the target moves, every `resolveStill` s while it stands.
         // P4-055 attempt 3: also when the rat itself moved (the first solve comes as the hide starts, with the rat still
         // sliding into its spot: at the kitchen trash bin that plan pointed into the bin for a second).
-        const moved = Math.hypot(target.x - this.peekSolvedAt.x, target.z - this.peekSolvedAt.z) > 0.25 || Math.hypot(feet.x - this.peekSolvedFeet.x, feet.z - this.peekSolvedFeet.z) > PEEK.feetMoved;
+        // P4-075: also when a subtitle line comes up or goes (its box is HUD the frame keeps clear).
+        const sub = this.subtitleOn > 0 || this.subtitleHold > 0;
+        // And when someone walks up to the camera (M26: the attendant's legs filled the frame's side between two solves).
+        const cam = this.state.position;
+        const crowded = !!input.people?.some((h) => Math.hypot(cam.x - h.x, cam.z - h.z) < PEEK.personClear + 0.15 + Math.max(0, (h.r ?? PEEK.personR) - PEEK.personR) && cam.y < h.y + 1.8);
+        const moved = Math.hypot(target.x - this.peekSolvedAt.x, target.z - this.peekSolvedAt.z) > 0.25 || Math.hypot(feet.x - this.peekSolvedFeet.x, feet.z - this.peekSolvedFeet.z) > PEEK.feetMoved || sub !== this.peekSolvedSub || crowded;
         if (this.peekAge <= 0 || !this.peekPlan || (moved && this.peekAge < PEEK.resolveStill - PEEK.resolve)) {
           this.peekAge = PEEK.resolveStill;
           this.peekSolvedAt.x = target.x;
           this.peekSolvedAt.z = target.z;
           this.peekSolvedFeet.x = feet.x;
           this.peekSolvedFeet.z = feet.z;
+          this.peekSolvedSub = sub;
           // Judged with the peek's own lens (PEEK.fov, the widest the rubric allows outside a sprint).
           const halfV = (PEEK.fov * Math.PI) / 360;
           const halfH = Math.atan(Math.tan(halfV) * this.aspect);
           const B = this.peekMouthBase;
           const py = feet.y + CAMERA.pivotHeight - CAMERA.squeezeDrop * sq;
           const queries = new Map<PeekPlan, PeekQuery>();
-          const solveAt = (mx: number, mz: number, roofed: boolean): PeekPlan | null => {
+          const solveAt = (mx: number, mz: number, roofed: boolean, noFar: boolean): PeekPlan | null => {
             const q: PeekQuery = {
+              subtitle: sub,
               pivot: { x: feet.x + mx, y: py, z: feet.z + mz },
               rat: { x: feet.x, y: feet.y + 0.05, z: feet.z },
               target,
@@ -962,103 +1014,79 @@ export class CameraRig {
               halfH,
               halfV,
               tight: roofed,
+              noFar,
+              keepFar: !!this.peekPlan?.out && (this.peekPlan?.arm ?? 0) > 1.5,
             };
             const p = solvePeek(this.peekWorld, q);
             if (p) queries.set(p, q);
             return p;
           };
-          let plan = solveAt(B.x, B.z, B.roofed);
-          let use: { x: number; z: number; roofed: boolean } = B;
-          // Nothing of the target from round the spot itself (the umbrella stand hems the arm in along the shutter): also
-          // try swinging round a point a step out along the way out (`PEEK.stepOut`), where the arm has the room.
+          // The spot's own pivot first (P4-075: its far pass at once on the first solve of a hide, else on the next step: a
+          // solve's cost split over two frames; the plan is adopted only once both are in, never one for a step and the other
+          // the next). Then, when that still frames little of the target, the other pivots (`finish`), with no far pass of
+          // their own: the same pipeline on every solve, so the second solve does not swap the first one's plan for a spot it
+          // could have had then (the umbrella stand: a 2.5 m plan swapped for a step out pivot's 1.2 m one, Mori lost for 1 s).
           const E = this.peekExit;
-          if ((!plan || plan.seen * plan.fit < 0.5) && !B.roofed && E?.dir && (E.open ?? 0) > PEEK.stepOut + 0.1) {
-            const sx = E.dir.x * PEEK.stepOut;
-            const sz = E.dir.z * PEEK.stepOut;
-            if (!this.probe.sphereTouchesWorld?.({ x: feet.x + sx, y: py, z: feet.z + sz }, PEEK.radius)) {
-              const alt = solveAt(sx, sz, false);
-              if (alt && (!plan || alt.score > plan.score + 0.3)) {
-                plan = alt;
-                use = { x: sx, z: sz, roofed: false };
-              }
-            }
-          }
-          // P4-055 attempt 2: still no frame with the target in it (the M18 roof vent: the worker straight along the walkway past
-          // the mouth, the good spots behind the vent box from the mouth): also swing round a point to either side of the mouth
-          // (square to the way out, `PEEK.sideOut` m), where it is open.
-          if ((!plan || plan.seen * plan.fit < 0.5) && !B.roofed && E?.dir) {
-            for (const sgn of [1, -1]) {
-              const dx = -E.dir.z * sgn;
-              const dz = E.dir.x * sgn;
-              const open = this.probe.castSphere({ x: feet.x + B.x, y: feet.y + 0.045, z: feet.z + B.z }, { x: dx, y: 0, z: dz }, PEEK.sideOut + 0.15, 0.02);
-              if (open !== null) continue;
-              const sx = B.x + dx * PEEK.sideOut;
-              const sz = B.z + dz * PEEK.sideOut;
-              // (The tight radius: in tunnel framing the pivot sits 3.5 cm over the floor.)
-              if (this.probe.sphereTouchesWorld?.({ x: feet.x + sx, y: py, z: feet.z + sz }, PEEK.tightRadius)) continue;
-              const alt = solveAt(sx, sz, false);
-              if (alt && (!plan || alt.score > plan.score + 0.3)) {
-                plan = alt;
-                use = { x: sx, z: sz, roofed: false };
-              }
-            }
-          }
-          Object.assign(this.peekMouth, use);
-          const M = this.peekMouth;
-          const pivot = { x: feet.x + M.x, y: py, z: feet.z + M.z };
-          this.peekPlan = plan;
-          this.peekQuery = plan ? (queries.get(plan) ?? null) : null;
-          // The way round to a new plan (P4-055): for each side, the lowest transit elevation and the longest transit arm
-          // (`PEEK.transitElev`, `transitArm`) whose arc (12 samples) and whose rise at the yaw now are clear; the side
-          // needing the least wins (the short way on a tie). The camera first goes to the transit height and arm where it
-          // is, then turns, then settles to the plan: it never swings through the stand or the bin it is turning round.
-          if (plan && !(Math.abs(wrapAngle(plan.yaw - this.peekTurnTo)) < 1e-3)) {
-            this.peekTurnTo = plan.yaw;
-            const diff = wrapAngle(plan.yaw - this.yaw);
-            const r = M.roofed ? PEEK.tightRadius : PEEK.radius;
-            const e0 = Math.min(CAMERA.maxElevation, this.sPitch + this.lift);
-            const elevs = [Math.max(plan.elev, e0), ...PEEK.transitElev.filter((e) => e > Math.max(plan.elev, e0) + 0.05)];
-            const arms = [Math.min(Math.max(this.length, PEEK.minArm), plan.arm), ...PEEK.transitArm.filter((l) => l < Math.min(this.length, plan.arm) - 0.05)];
-            let best: { cost: number; sgn: number; elev: number; arm: number } | null = null;
-            for (const sgn of [Math.sign(diff) || 1, -(Math.sign(diff) || 1)]) {
-              const span = sgn * Math.sign(diff) >= 0 ? Math.abs(diff) : Math.PI * 2 - Math.abs(diff);
-              let found: { elev: number; arm: number; k: number } | null = null;
-              for (let i = 0; i < elevs.length && !found; i++) {
-                for (const L of arms) {
-                  const e = elevs[i] as number;
-                  let ok = this.clearLengthFrom(pivot, this.yaw, e, L, r) >= L - 0.02;
-                  for (let k = 1; ok && k <= 12; k++) ok = this.clearLengthFrom(pivot, this.yaw + (sgn * span * k) / 12, e, L, r) >= L - 0.02;
-                  if (ok) {
-                    found = { elev: e, arm: L, k: i };
-                    break;
-                  }
+          const finish = (base: PeekPlan | null, baseQ?: PeekQuery): void => {
+            if (base && baseQ && !queries.has(base)) queries.set(base, baseQ);
+            let plan = base;
+            let use: { x: number; z: number; roofed: boolean } = B;
+            // Nothing of the target from round the spot itself (the umbrella stand hems the arm in along the shutter): also
+            // try swinging round a point a step out along the way out (`PEEK.stepOut`), where the arm has the room.
+            if ((!plan || plan.seen * plan.fit < 0.5) && !B.roofed && E?.dir && (E.open ?? 0) > PEEK.stepOut + 0.1) {
+              const sx = E.dir.x * PEEK.stepOut;
+              const sz = E.dir.z * PEEK.stepOut;
+              if (!this.probe.sphereTouchesWorld?.({ x: feet.x + sx, y: py, z: feet.z + sz }, PEEK.radius)) {
+                const alt = solveAt(sx, sz, false, true);
+                if (alt && (!plan || alt.score > plan.score + 0.3)) {
+                  plan = alt;
+                  use = { x: sx, z: sz, roofed: false };
                 }
               }
-              const cost = found ? found.k + (plan.arm - found.arm) + (span > Math.PI ? 0.5 : 0) : 99;
-              if (!best || cost < best.cost) best = { cost, sgn, elev: found?.elev ?? plan.elev, arm: found?.arm ?? plan.arm };
             }
-            this.peekTurn = best?.sgn ?? 1;
-            this.peekTransit.elev = best?.elev ?? plan.elev;
-            this.peekTransit.arm = best?.arm ?? plan.arm;
-            this.peekTransit.on = Math.abs(diff) > 0.05;
-            // No way round either side at any transit height (the umbrella stand between the shutter and the arcade): a
-            // clean cut to the spot, once per hide, rather than a camera dragged through the stand or stuck against it.
-            // Also a swing round to the far side of the rat (the man walked across the front of the spot): a cut, not a second
-            // of camera dragged through the arcade with him out of frame. At most `maxCuts` a hide, `cutGap` s apart.
-            const span = best ? (best.sgn * Math.sign(diff) >= 0 ? Math.abs(diff) : Math.PI * 2 - Math.abs(diff)) : Math.abs(diff);
-            const noWay = (best?.cost ?? 99) >= 99 && Math.abs(diff) > PEEK.cutFrom;
-            if ((noWay || span > PEEK.swingMax) && this.peekCuts < PEEK.maxCuts && this.sinceCut > PEEK.cutGap && this.sinceLook > PEEK.afterLook) this.peekCutNow = true;
+            // P4-055 attempt 2: still no frame with the target in it (the M18 roof vent: the worker straight along the walkway
+            // past the mouth, the good spots behind the vent box from the mouth): also swing round a point to either side of the
+            // mouth (square to the way out, `PEEK.sideOut` m), where it is open.
+            if ((!plan || plan.seen * plan.fit < 0.5) && !B.roofed && E?.dir) {
+              for (const sgn of [1, -1]) {
+                const dx = -E.dir.z * sgn;
+                const dz = E.dir.x * sgn;
+                const open = this.probe.castSphere({ x: feet.x + B.x, y: feet.y + 0.045, z: feet.z + B.z }, { x: dx, y: 0, z: dz }, PEEK.sideOut + 0.15, 0.02);
+                if (open !== null) continue;
+                const sx = B.x + dx * PEEK.sideOut;
+                const sz = B.z + dz * PEEK.sideOut;
+                // (The tight radius: in tunnel framing the pivot sits 3.5 cm over the floor.)
+                if (this.probe.sphereTouchesWorld?.({ x: feet.x + sx, y: py, z: feet.z + sz }, PEEK.tightRadius)) continue;
+                const alt = solveAt(sx, sz, false, true);
+                if (alt && (!plan || alt.score > plan.score + 0.3)) {
+                  plan = alt;
+                  use = { x: sx, z: sz, roofed: false };
+                }
+              }
+            }
+            this.peekAdopt(plan, plan ? (queries.get(plan) ?? null) : null, use, feet, py, lookFree, first);
+          };
+          const plan = solveAt(B.x, B.z, B.roofed, !first);
+          const q = plan ? (queries.get(plan) ?? null) : null;
+          if (plan && q && !first && peekNeedsFar(q, plan)) this.peekFarDue = { plan, q, finish };
+          else {
+            this.peekFarDue = null;
+            finish(plan);
           }
+        } else if (this.peekFarDue) {
+          const due = this.peekFarDue;
+          this.peekFarDue = null;
+          due.finish(solvePeekFar(this.peekWorld, due.q, due.plan), due.q);
         }
-        steer = !!this.peekPlan && this.sinceLook > PEEK.afterLook;
+        steer = !!this.peekPlan && lookFree;
       } else this.peekPlan = null;
     } else {
       this.peekPlan = null;
+      this.peekFarDue = null;
       this.peekQuery = null;
       this.peekTarget = null;
       this.peekExit = null;
       this.peekAge = 0;
-      this.peekCuts = 0;
       this.peekCutNow = false;
     }
     const plan = this.peekPlan;
@@ -1079,6 +1107,7 @@ export class CameraRig {
       this.peekPrevOk = false;
       this.peekCut = true;
       this.peekBiasS = plan.bias ?? 0;
+      this.peekShiftOk = false;
     }
     if (steer && plan) {
       const diff = wrapAngle(plan.yaw - this.yaw);
@@ -1108,6 +1137,66 @@ export class CameraRig {
     if (this.peekW < 1e-4 && !steer) this.peekW = 0;
     if (this.peekS < 1e-4 && !steer) this.peekS = 0;
     return steer;
+  }
+
+  /**
+   * P4-055 / P4-075: takes `plan` (solved with `q` round the pivot offset `use`) as the peek's plan and works out the way round
+   * to it. The way round (P4-055): for each side, the lowest transit elevation and the longest transit arm
+   * (`PEEK.transitElev`, `transitArm`) whose arc (12 samples) and whose rise at the yaw now are clear; the side needing the
+   * least wins (the short way on a tie). The camera first goes to the transit height and arm where it is, then turns, then
+   * settles to the plan: it never swings through the stand or the bin it is turning round.
+   */
+  private peekAdopt(plan: PeekPlan | null, q: PeekQuery | null, use: { x: number; z: number; roofed: boolean }, feet: { x: number; y: number; z: number }, py: number, lookFree: boolean, first: boolean): void {
+    Object.assign(this.peekMouth, use);
+    const M = this.peekMouth;
+    const pivot = { x: feet.x + M.x, y: py, z: feet.z + M.z };
+    this.peekPlan = plan;
+    this.peekQuery = plan ? q : null;
+    // The way round to a new plan (P4-055): for each side, the lowest transit elevation and the longest transit arm
+    // (`PEEK.transitElev`, `transitArm`) whose arc (12 samples) and whose rise at the yaw now are clear; the side
+    // needing the least wins (the short way on a tie). The camera first goes to the transit height and arm where it
+    // is, then turns, then settles to the plan: it never swings through the stand or the bin it is turning round.
+    // P4-075: the first plan of a hide is cut to at once (unless the camera is nearly there): the threat is framed
+    // from the first second, not after a 2 to 5 s swing round (M09: Mori under the card, then the floor, then Mori).
+    const firstPlan = !!plan && this.peekCuts === 0 && !this.peekCut && lookFree && (first || this.peekW < 0.05);
+    if (plan && !(Math.abs(wrapAngle(plan.yaw - this.peekTurnTo)) < 1e-3)) {
+      this.peekTurnTo = plan.yaw;
+      const diff = wrapAngle(plan.yaw - this.yaw);
+      const r = M.roofed ? PEEK.tightRadius : PEEK.radius;
+      const e0 = Math.min(CAMERA.maxElevation, this.sPitch + this.lift);
+      const elevs = [Math.max(plan.elev, e0), ...PEEK.transitElev.filter((e) => e > Math.max(plan.elev, e0) + 0.05)];
+      const arms = [Math.min(Math.max(this.length, PEEK.minArm), plan.arm), ...PEEK.transitArm.filter((l) => l < Math.min(this.length, plan.arm) - 0.05)];
+      let best: { cost: number; sgn: number; elev: number; arm: number } | null = null;
+      for (const sgn of [Math.sign(diff) || 1, -(Math.sign(diff) || 1)]) {
+        const span = sgn * Math.sign(diff) >= 0 ? Math.abs(diff) : Math.PI * 2 - Math.abs(diff);
+        let found: { elev: number; arm: number; k: number } | null = null;
+        for (let i = 0; i < elevs.length && !found; i++) {
+          for (const L of arms) {
+            const e = elevs[i] as number;
+            let ok = this.clearLengthFrom(pivot, this.yaw, e, L, r) >= L - 0.02;
+            for (let k = 1; ok && k <= 12; k++) ok = this.clearLengthFrom(pivot, this.yaw + (sgn * span * k) / 12, e, L, r) >= L - 0.02;
+            if (ok) {
+              found = { elev: e, arm: L, k: i };
+              break;
+            }
+          }
+        }
+        const cost = found ? found.k + (plan.arm - found.arm) + (span > Math.PI ? 0.5 : 0) : 99;
+        if (!best || cost < best.cost) best = { cost, sgn, elev: found?.elev ?? plan.elev, arm: found?.arm ?? plan.arm };
+      }
+      this.peekTurn = best?.sgn ?? 1;
+      this.peekTransit.elev = best?.elev ?? plan.elev;
+      this.peekTransit.arm = best?.arm ?? plan.arm;
+      this.peekTransit.on = Math.abs(diff) > 0.05;
+      // No way round either side at any transit height (the umbrella stand between the shutter and the arcade): a
+      // clean cut to the spot, once per hide, rather than a camera dragged through the stand or stuck against it.
+      // Also a swing round to the far side of the rat (the man walked across the front of the spot): a cut, not a second
+      // of camera dragged through the arcade with him out of frame. At most `maxCuts` a hide, `cutGap` s apart.
+      const span = best ? (best.sgn * Math.sign(diff) >= 0 ? Math.abs(diff) : Math.PI * 2 - Math.abs(diff)) : Math.abs(diff);
+      const noWay = (best?.cost ?? 99) >= 99 && Math.abs(diff) > PEEK.cutFrom;
+      if ((noWay || span > PEEK.swingMax) && this.peekCuts < PEEK.maxCuts && this.sinceCut > PEEK.cutGap && lookFree) this.peekCutNow = true;
+      if (firstPlan && (Math.abs(diff) > PEEK.firstCut.yaw || Math.abs(plan.elev - Math.min(CAMERA.maxElevation, this.sPitch + this.lift)) > PEEK.firstCut.elev || Math.abs(plan.arm - this.length) > PEEK.firstCut.arm)) this.peekCutNow = true;
+    }
   }
 
   /** P4-055: the hide peek has reached its spot (or is off): screenshot timing for the autopilot's hide stills. */
@@ -1171,8 +1260,9 @@ export class CameraRig {
   }
 
   /** P4-055 (probe): the hide peek: weights, the target framed, the plan, the view's yaw turn off the orbit, cuts this hide. */
-  get peekInfo(): { on: boolean; view: number; elev: number; target: PeekTarget | null; plan: Omit<PeekPlan, 'cam'> | null; yawOff: number; cuts: number } {
+  get peekInfo(): { on: boolean; view: number; elev: number; target: PeekTarget | null; plan: Omit<PeekPlan, 'cam'> | null; yawOff: number; cuts: number; frame: { fit: number; ratLoss: number; ratBox: number[]; targetBox: number[] | null; shift: number[] } | null } {
     const p = this.peekPlan;
+    const f = this.peekS > 1e-4 ? this.peekLast : null;
     const r = (v: number): number => Number(v.toFixed(4));
     return {
       on: this.peekW > 0.5,
@@ -1182,6 +1272,7 @@ export class CameraRig {
       plan: p ? { yaw: r(p.yaw), elev: r(p.elev), arm: r(p.arm), score: r(p.score), seen: r(p.seen), rat: p.rat, fit: r(p.fit), bias: r(p.bias ?? 0), face: r(p.face ?? 0), out: !!p.out } : null,
       yawOff: r(this.peekYawOff),
       cuts: this.peekCuts,
+      frame: f ? { fit: r(f.fit), ratLoss: r(f.ratLoss), ratBox: [f.ratBox.x0, f.ratBox.y0, f.ratBox.x1, f.ratBox.y1].map(r), targetBox: f.targetBox ? [f.targetBox.x0, f.targetBox.y0, f.targetBox.x1, f.targetBox.y1].map(r) : null, shift: [r(f.shift.x), r(f.shift.y)] } : null,
     };
   }
 
@@ -1934,19 +2025,33 @@ export class CameraRig {
       if (Math.abs(this.sideS) < 1e-5 && want === 0) this.sideS = 0;
     }
     this.euler.set(CAMERA.lookUp * (1 - 0.75 * sq) - elevation - CAMERA.rear.tilt * rear - CAMERA.subtitleTilt * (1 + CAMERA.subtitleHideBoost * hide * (1 - tight)) * this.subtitleS - CAMERA.overlook.tilt * this.tiltK * this.overS, this.sYaw + Math.PI + this.tubeLookS + this.sideS, 0, 'YXZ');
-    // P4-055 hide peek: the view turns off the rat toward the target (the threat, else the way out) as far as the rat stays
-    // well inside the frame (`peekView`), from where the camera really is this step. Move input follows that view.
+    // P4-055 hide peek: the view turns off the rat toward the target (the threat, else the way out), from where the camera
+    // really is this step. Move input follows that view. P4-075: `peekFrame` frames the rat's box and the target's whole box
+    // (a man standing) off the HUD (the subtitle box too while a line is up, instead of the subtitle tilt); the turn the HUD
+    // asks for is eased (`PEEK.shiftTau`), so a line coming up or the man walking under the card never pops the view.
     this.peekYawOff = 0;
     if (this.peekS > 1e-4 && this.peekTarget) {
       const halfV = (this.fov * Math.PI) / 360;
       const halfH = Math.atan(Math.tan(halfV) * this.aspect);
-      const v = peekView(s.position, { x: input.feet.x, y: input.feet.y + 0.05, z: input.feet.z }, targetAim(this.peekTarget), halfH, halfV, this.peekBiasS);
+      const ratC = { x: input.feet.x, y: input.feet.y + 0.05, z: input.feet.z };
+      const subtitle = this.subtitleOn > 0 || this.subtitleHold > 0;
+      const want = peekFrame(s.position, ratC, this.peekTarget, halfH, halfV, { bias: this.peekBiasS, subtitle });
+      if (!this.peekShiftOk || this.peekCut) {
+        this.peekShift.x = want.shift.x;
+        this.peekShift.y = want.shift.y;
+        this.peekShiftOk = true;
+      } else {
+        this.peekShift.x = approach(this.peekShift.x, want.shift.x, step, PEEK.shiftTau);
+        this.peekShift.y = approach(this.peekShift.y, want.shift.y, step, PEEK.shiftTau);
+      }
+      const v = peekFrame(s.position, ratC, this.peekTarget, halfH, halfV, { bias: this.peekBiasS, subtitle, shift: this.peekShift });
+      this.peekLast = v;
       const k = this.peekS;
       const baseY = this.euler.y;
       this.euler.y = baseY + wrapAngle(v.yaw - baseY) * k;
       this.peekYawOff = wrapAngle(this.euler.y - (this.sYaw + Math.PI));
-      this.euler.x += (v.pitch - CAMERA.subtitleTilt * this.subtitleS - this.euler.x) * k;
-    }
+      this.euler.x += (v.pitch - this.euler.x) * k;
+    } else this.peekShiftOk = false;
     s.quaternion.setFromEuler(this.euler);
     // Feet anchoring (see CAMERA.anchor): the rat's footprint (the verify rectangle is its 9 x 23 cm box, tail included) must stay in the
     // lower middle. The lowest of a ring of points around the feet decides, so it holds whichever way the rat faces.
@@ -1970,7 +2075,8 @@ export class CameraRig {
       const target = Math.atan(limit * th);
       // A ledge drop frames the rat from behind and above on purpose: the ring nearest the camera is right under it there,
       // and anchoring it would tip the view straight down (the framing guard still keeps the rat's box in the band).
-      const want = (below > target ? Math.min(a.maxTilt, below - target) : 0) * (1 - this.dropS);
+      // P4-075: none under the hide peek's view (it places the rat's box itself; the tilt pitched M09's view at the floor).
+      const want = (below > target ? Math.min(a.maxTilt, below - target) : 0) * (1 - this.dropS) * (1 - this.peekS);
       // In the air (and while the jump headroom eases back after the touch down) the tilt only grows (a fall past an edge), it
       // never eases out: a jump on flat ground leaves the horizon still.
       if (!(m && (!m.supported || this.apexS > 1e-4) && want < this.anchorS && this.dropS < 0.5)) this.anchorS = approach(this.anchorS, want, step, want > this.anchorS ? a.tauIn : a.tauOut);

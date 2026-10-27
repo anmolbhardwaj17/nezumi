@@ -16,6 +16,9 @@
 //   - the rat is never hidden from the camera (head and back both blocked, `cameraSees`) with the see-through dither off for
 //     more than 0.3 s (18 steps);
 //   - the camera never jumps: its move in one step, less the rat's own move, is at most 0.5 m (teleports are skipped).
+// P4-075: at the still (and every 10 steps while a man walks by) the man the hide view frames (`peekThreatScreen`) is under no
+// HUD element (the mission card, the item chip, the badges, the Leave prompt, a subtitle; his own eye marker excepted), and on
+// `needThreat` stations his whole box is on screen. Negative control: `camhudoff=1` (the peek ignores the HUD) must fail.
 // Stills are held with S.shot. Reports per station: worst jump, longest hidden run, inside frames, peek state.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -27,6 +30,8 @@ const HIDDEN_MAX = 18;
 const JUMP_MAX = 0.5;
 /** The hidden rat's screen box keeps at least this share of the width from either side (P4-055 attempt 2: the outer 12%). */
 const EDGE_MIN = 0.1;
+/** P4-075: a man walking by may have at most this share of his on screen box under the HUD at a check (a step's crossing). */
+const WALK_SHARE = 0.1;
 
 const STATIONS = [
   // Shotengai, the M09 hides (night, heavy rain as M09).
@@ -67,6 +72,15 @@ const STATIONS = [
 
 const urlOnly = new URLSearchParams(location.search).get('camtight');
 const camTrace = new URLSearchParams(location.search).get('camtrace');
+// P4-075 negative control (`camhudoff=1`): the hide peek ignores the HUD and the mission card is drawn over the left half of
+// the frame (where the peek's own HUD model does not put it); the HUD checks below must then fail.
+const camHudOff = new URLSearchParams(location.search).get('camhudoff') === '1';
+if (camHudOff && !document.getElementById('camhudoff-style')) {
+  const st = document.createElement('style');
+  st.id = 'camhudoff-style';
+  st.textContent = '.hud-tracker { width: 48vw !important; max-width: none !important; height: 70vh !important; }';
+  document.head.appendChild(st);
+}
 if (camTrace) window.__camTightTrace = camTrace;
 const cfg = Object.assign({ stations: STATIONS, only: urlOnly ? urlOnly.split(',') : null }, window.__camTight || {});
 const player = () => D.state().player;
@@ -85,6 +99,32 @@ const move = (dx, dz) => {
   D.input('move', [(dx / len) * right[0] + (dz / len) * right[1], (dx / len) * fwd[0] + (dz / len) * fwd[1]]);
 };
 
+/**
+ * P4-075: the threat the hide view frames, as the mission stills judge it (browser.mjs peekStillCheck): its whole box on screen
+ * (`inFrame`), the HUD elements over it (`under`: every HUD item but his own eye marker, and the subtitle box), how many of his
+ * heights are seen. Null when the view frames no threat.
+ */
+function threatHud() {
+  const t = D.region('peekThreatScreen');
+  if (!t) return null;
+  const hud = D.ui('hudOverlap') || { items: [] };
+  // (The Leave prompt over the rat does not count for a man standing at the rat, within 1 m: PEEK.promptNear.)
+  const items = (hud.items || []).filter((i) => !/^eye:/.test(i.name) && !(i.name === 'prompt' && t.near < 1)).map((i) => ({ name: i.name, r: i.rect }));
+  const sub = document.querySelector('.subtitle-box');
+  if (sub && !sub.hidden) {
+    const q = sub.getBoundingClientRect();
+    if (q.width > 0 && q.height > 0) items.push({ name: 'subtitle', r: [q.left, q.top, q.right, q.bottom] });
+  }
+  const [x0, y0, x1, y1] = t.box;
+  const ov = (r) => Math.max(0, Math.min(r[2], x1) - Math.max(r[0], x0)) * Math.max(0, Math.min(r[3], y1) - Math.max(r[1], y0));
+  const hit = items.filter((i) => ov(i.r) > 0);
+  const under = hit.map((i) => `${i.name} ${i.r.map(Math.round).join(',')}`);
+  // The share of his on screen box the HUD covers (a man walking by: a prompt crossing his shins for a step is not him hidden).
+  const vis = Math.max(1, (Math.min(x1, window.innerWidth) - Math.max(x0, 0)) * (Math.min(y1, window.innerHeight) - Math.max(y0, 0)));
+  const share = hit.reduce((n, i) => n + ov(i.r), 0) / vis;
+  return { box: t.box, inFrame: t.inFrame, under, share: r3(share), seen: t.seen, of: t.of, near: t.near };
+}
+
 /** Per station probe state. */
 let probe = null;
 function probeReset(name) {
@@ -102,7 +142,7 @@ function sample(tag) {
   const pts = D.region('ratPoints');
   const feet = player().pos;
   probe.frames++;
-  if (window.__camTightTrace === '3' && probe.frames % 10 === 0) log.push(`${probe.name} ${tag}: len ${r3(c.length)} desired ${r3(c.desired)} lift ${r3(c.lift)} through ${c.through} pitch ${r3(c.pitch)} yaw ${r3(c.yaw)} peek ${c.peek && r3([c.peek.view, c.peek.elev])} cam ${JSON.stringify(r3(c.pos))}`);
+  if (window.__camTightTrace === '3' && probe.frames % 10 === 0) log.push(`${probe.name} ${tag}: len ${r3(c.length)} desired ${r3(c.desired)} lift ${r3(c.lift)} through ${c.through} pitch ${r3(c.pitch)} yaw ${r3(c.yaw)} peek ${c.peek && r3([c.peek.view, c.peek.elev])} plan ${c.peek && c.peek.plan && JSON.stringify(r3([c.peek.plan.yaw, c.peek.plan.elev, c.peek.plan.arm, c.peek.plan.fit]))} fit ${c.peek && c.peek.frame && r3(c.peek.frame.fit)} cam ${JSON.stringify(r3(c.pos))}`);
   if (c.inside) {
     probe.inside++;
     if (!probe.insideAt) probe.insideAt = `${tag} cam ${JSON.stringify(r3(c.pos))}`;
@@ -262,6 +302,7 @@ async function hideStation(st) {
   // from 1.5 s on the rat's screen box is checked every 10 steps (HUD over it, edge), not only at the still.
   let worstEdge = null;
   const walkHud = [];
+  const walkThreat = [];
   if (st.walkTo && man) {
     const from = man.slice();
     const T = st.walkFor || 4;
@@ -277,9 +318,18 @@ async function hideStation(st) {
           if (worstEdge === null || e < worstEdge) worstEdge = e;
           if (h.overlap && h.overlap.length) walkHud.push(`${t.toFixed(1)} s ${h.overlap.join(',')}`);
         }
+        // P4-075: the man walking by never under the HUD either.
+        const th = threatHud();
+        if (th && th.share > WALK_SHARE) walkThreat.push(`${t.toFixed(1)} s ${th.under.join(',')} (box ${th.box.join(',')})`);
       }
     });
     await run(0.6, 'hidden');
+  } else if (window.__camTightTrace === '4') {
+    await run(0.1, 'hidden');
+    const t0 = D.region('peekTrace');
+    const ci = D.region('cameraInfo');
+    if (t0) log.push(`${st.name} first solve: plan ${JSON.stringify(ci.peek && ci.peek.plan)} target ${JSON.stringify(ci.peek && ci.peek.target)} pivot ${JSON.stringify(r3([t0.pivot.x, t0.pivot.y, t0.pivot.z]))} best ${t0.spots.slice(0, 8).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} wall ${r3(p.wall)} face ${r3(p.face)}]`).join(' ')}`);
+    await run(2.4, 'hidden');
   } else await run(2.5, 'hidden');
   const c = D.region('cameraInfo');
   const peek = c.peek;
@@ -304,6 +354,8 @@ async function hideStation(st) {
   const box = hud && hud.rat;
   const W = window.innerWidth;
   const edge = box ? Math.min(box[0], W - box[2]) / W : null;
+  // P4-075: the framed threat's whole box on screen and off the HUD (the rays above ignore the HUD and the frame's edge).
+  const th = st.threat > 0 ? threatHud() : null;
   await S.shot(`camtight_${st.name}`);
   const tr = (st.threat > 0 && !(threatSeen >= 1)) || window.__camTightTrace ? D.region('peekTrace') : null;
   if (window.__camTightTrace === '2') {
@@ -312,10 +364,14 @@ async function hideStation(st) {
     if (all) log.push(`${st.name} all spots: ${all.spots.filter((p) => p.rat).slice(0, 60).map((p) => `[y ${r3(p.yaw)} e ${p.elev} a ${r3(p.arm)} s ${r3(p.score)} seen ${p.seen} fit ${r3(p.fit)} wall ${r3(p.wall)} face ${r3(p.face)} bias ${r3(p.bias || 0)} rx ${r3(p.ratX)} cam ${JSON.stringify(r3([p.cam.x, p.cam.y, p.cam.z]))}]`).join(' ')}`);
   }
   if (tr) log.push(`${st.name} peek trace: pivot ${JSON.stringify(r3([tr.pivot.x, tr.pivot.y, tr.pivot.z]))} mouth ${JSON.stringify(tr.mouth)} ${tr.spots.length} spots; best ${tr.spots.slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} wall ${r3(p.wall)} face ${r3(p.face)} bias ${r3(p.bias || 0)}]`).join(' ')}; best framed ${tr.spots.slice().sort((a, b) => b.seen * b.fit - a.seen * a.fit || b.fit - a.fit).slice(0, 6).map((p) => `[yaw ${r3(p.yaw)} e ${p.elev} arm ${r3(p.arm)} score ${r3(p.score)} seen ${p.seen} rat ${p.rat} fit ${r3(p.fit)} cam ${JSON.stringify(r3([p.cam.x, p.cam.y, p.cam.z]))}]`).join(' ')}`);
-  const rec = { ...probeEnd(st), spot: r3(spot.pos), out: r3(out.dir), man: r3(man), arm: r3(c.length), peek: peek && { on: peek.on, kind: peek.target && peek.target.kind, plan: peek.plan }, ratIn, threatSeen, exitIn, pathIn, ratBox: box, ratEdge: edge === null ? null : r3(edge), walkEdge: worstEdge === null ? null : r3(worstEdge), hudOver, rig: { yaw: r3(c.yaw), camYaw: r3(c.camYaw), pitch: r3(c.pitch), lift: r3(c.lift), desired: r3(c.desired), view: c.peek && c.peek.view, elev: c.peek && c.peek.elev, cam: r3(c.pos), pivot: r3(c.pivot), bias: c.peek && c.peek.plan && c.peek.plan.bias } };
+  const rec = { ...probeEnd(st), threatBox: th, spot: r3(spot.pos), out: r3(out.dir), man: r3(man), arm: r3(c.length), peek: peek && { on: peek.on, kind: peek.target && peek.target.kind, plan: peek.plan }, ratIn, threatSeen, exitIn, pathIn, ratBox: box, ratEdge: edge === null ? null : r3(edge), walkEdge: worstEdge === null ? null : r3(worstEdge), hudOver, rig: { yaw: r3(c.yaw), camYaw: r3(c.camYaw), pitch: r3(c.pitch), lift: r3(c.lift), desired: r3(c.desired), view: c.peek && c.peek.view, elev: c.peek && c.peek.elev, cam: r3(c.pos), pivot: r3(c.pivot), bias: c.peek && c.peek.plan && c.peek.plan.bias } };
   if (!peek || !peek.on) problems.push(`${st.name}: the peek view is not on while hidden (${JSON.stringify(peek)})`);
   if (!ratIn) problems.push(`${st.name}: the hidden rat is out of frame`);
   if (hudOver.length) problems.push(`${st.name}: the HUD covers the hidden rat (${hudOver.join(', ')}; rat ${JSON.stringify(box)})`);
+  if (th && th.under.length) problems.push(`${st.name}: the man the hide view frames is under the HUD (${th.under.join(', ')}; box ${th.box.join(',')})`);
+  if (st.needThreat && th && !th.inFrame) problems.push(`${st.name}: the man the hide view frames is not whole in frame (box ${th.box.join(',')})`);
+  if (st.needThreat && !th) problems.push(`${st.name}: the hide view frames no threat`);
+  if (walkThreat.length) problems.push(`${st.name}: the man walking by came under the HUD (${walkThreat.slice(0, 3).join('; ')})`);
   if (walkHud.length) problems.push(`${st.name}: the HUD covered the hidden rat while the man walked by (${walkHud.slice(0, 3).join('; ')})`);
   if (worstEdge !== null && worstEdge < EDGE_MIN) problems.push(`${st.name}: the hidden rat came to the frame's edge while the man walked by (${(worstEdge * 100).toFixed(1)}% from the side)`);
   if (edge !== null && edge < EDGE_MIN) problems.push(`${st.name}: the hidden rat sits at the frame's edge (box ${JSON.stringify(box)}, ${(edge * 100).toFixed(1)}% from the side, limit ${EDGE_MIN * 100}%)`);
@@ -331,6 +387,7 @@ async function hideStation(st) {
 
 try {
   D.timeScale(1);
+  D.region('peekHudOff', { on: camHudOff });
   for (const st of cfg.stations) {
     if (cfg.only && !cfg.only.includes(st.name)) continue;
     await ensureRegion(st);
@@ -343,5 +400,7 @@ try {
   return { ok: false, reason: `${String(e && e.message ? e.message : e)} | ${problems.join('; ')}`, log, result };
 } finally {
   clearInput();
+  D.region('peekHudOff', { on: false });
+  document.getElementById('camhudoff-style')?.remove();
   D.ui('demoObjective', {});
 }

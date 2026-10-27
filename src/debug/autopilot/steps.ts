@@ -124,7 +124,7 @@ export const squeak = (): Step => ({ kind: 'squeak' });
  * sets the hidden flag, the game does. `timeout` is the wait for `until`, in simulated seconds (default 40); `promptTimeout` the wait for the Hide prompt (default 6: it stays
  * quiet while a story line is up and no guard is on the hunt).
  */
-export const hideUntil = (spot: string, until: (w: World) => boolean, o: { at?: Target; timeout?: number; promptTimeout?: number; shot?: string } = {}): Step => ({ kind: 'hideUntil', spot, until, ...o });
+export const hideUntil = (spot: string, until: (w: World) => boolean, o: { at?: Target; timeout?: number; promptTimeout?: number; shot?: string; peekStills?: readonly number[] } = {}): Step => ({ kind: 'hideUntil', spot, until, ...o });
 
 /**
  * P3-033: fights the Dobu-kai rivals of the region with the input only fight bot (`fightBot.ts`: face the rat, dodge its

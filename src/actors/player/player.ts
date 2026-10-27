@@ -3706,15 +3706,19 @@ export class PlayerSystem {
     const avoid = this.tuck > 0.05 ? nearestHuman(this.ctx?.humans?.() ?? [], feet.x, feet.z, HIDE.cameraAvoidRange) : null;
     // P4-055: hidden, the peek view frames the threat (an alerted one first: his distance counts half), else the way out.
     const frame = this.tuck > 0.05 ? this.peekThreat(feet) : null;
-    // Every human near the rat as sight blockers; a seated one twice (his hips, and his knees and feet `PEEK.sitReach` m ahead).
+    // Every human near the rat (5 m) as sight blockers; a seated one twice (his hips, and his knees and feet `PEEK.sitReach` m ahead).
     const people = frame
       ? (this.ctx?.threats?.() ?? [])
-          .filter((t) => t.kind === 'human' && Math.hypot(t.pos[0] - feet.x, t.pos[2] - feet.z) < 3)
+          // (P4-075: 5 m: the far pass puts the camera up to 3.5 m out, and it must keep out of their legs there too.)
+          .filter((t) => t.kind === 'human' && Math.hypot(t.pos[0] - feet.x, t.pos[2] - feet.z) < 5)
           .flatMap((t) => {
             const at = { x: t.pos[0], y: t.pos[1], z: t.pos[2], r: t.sitting ? PEEK.sitR : PEEK.personR };
             return t.sitting ? [at, { ...at, x: at.x + Math.sin(t.yaw) * PEEK.sitReach, z: at.z + Math.cos(t.yaw) * PEEK.sitReach }] : [at];
           })
       : null;
+    // P4-075: where the rat comes to rest in its hide spot (the peek solves round it from its first step).
+    const restAt = this.hiding && this.tuck > 0.05 ? hideFeet(this.hiding.spot, this.hiding.yaw1) : null;
+    const rest = restAt ? { x: restAt[0], y: restAt[1], z: restAt[2] } : null;
     // The rat's motion over the last step (zero when settling after a teleport).
     const k = dt > 0 ? 1 / dt : 0;
     // A balance line is walked like the floor (P2-061): the camera follows it as it does the ground.
@@ -3758,7 +3762,7 @@ export class PlayerSystem {
     // P4-029: a follower to keep in view (the kitten), only within `CAMERA.follower.near` of the feet.
     const fl = this.ctx?.cameraFollower?.() ?? null;
     const follower = fl && Math.hypot(fl[0] - camFeet.x, fl[2] - camFeet.z) <= CAMERA.follower.near ? { x: fl[0], y: fl[1], z: fl[2] } : null;
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}) };
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */

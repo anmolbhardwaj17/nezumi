@@ -39,6 +39,15 @@ export const PEEK = {
    * runs off to the side and the rat and the man share the frame. Only then, so every other hide keeps its view.
    */
   outArms: [1.75, 2.0],
+  /** P4-075: and with no spot at all that frames the threat whole, these (further back along the wall). */
+  farArms: [1.75, 2.5, 3.0, 3.5],
+  farElev: [0.16, 0.34, 0.55, 0.8, 1.05],
+  /** The far pass judges (casts) at most this many spots, best bound first. */
+  farJudge: 40,
+  /** The far pass judges wall faces on at most this many of its best spots (each costs up to 300 casts with its slides). */
+  farWallTop: 10,
+  /** The far pass runs when the best spot frames less than this of the threat (seen times fit). */
+  farFrom: 0.98,
   outElev: [1.05],
   /** The near face share of the best spot that starts the pull out pass, and how much better (score) its spot must be. */
   outFrom: 0.2,
@@ -53,18 +62,28 @@ export const PEEK = {
   lineRadius: 0.004,
   /** A camera spot within this horizontal distance (m) of the threat's feet is inside his legs: never used. */
   personClear: 0.6,
+  /** P4-075: and a spot within this (m) of someone's feet costs `w.near` at most (his legs fill the frame's side). */
+  personNear: 1.3,
   /** A person as a sight blocker: an upright cylinder this wide (radius, m) and tall over his feet. */
   personR: 0.25,
   /** A seated man (a bather on the bench): his knees and feet reach forward, so a wider cylinder. */
   sitR: 0.45,
   sitReach: 0.45,
   personH: 1.75,
+  /** P4-075: a hunting cat as a box on screen: this wide (half, m) and tall. */
+  catR: 0.3,
+  catH: 0.35,
   /** Seconds between solves; the plan only changes when a new spot scores `keep` more (no dithering between two). */
   resolve: 0.25,
   resolveStill: 1.0,
   /** P4-055 attempt 3: the rat's feet moved this far (m) since the last solve: solve again (after `resolve` s). */
   feetMoved: 0.05,
   keep: 0.6,
+  /**
+   * P4-075: and this much more while the kept spot frames the threat whole: a new spot must be clearly better to be worth the
+   * camera's way round (the umbrella stand: a swing from a 2.5 m spot to a 1.2 m one lost Mori for a second).
+   */
+  keepWhole: 1.0,
   /** The orbit yaw turns to the plan at most `rate` rad/s (eased with `tau`), never a snap. */
   rate: 2.4,
   tau: 0.2,
@@ -89,17 +108,53 @@ export const PEEK = {
   afterLook: 3.0,
   /** The view blend's time constant (s). */
   viewTau: 0.3,
+  /** P4-075: the time constant (s) of the view's turn off the centred pair that the HUD asks for (`peekFrame` shift). */
+  shiftTau: 0.25,
   /**
-   * P4-055 attempt 2: where the rat's box may sit in the peek's frame (NDC, x right, y up; the frame is -1 to 1). Never in the
-   * outer 12% left and right, never over the bottom left HUD stack (the Leave prompt held at the edge, the HIDING badge, the eye,
-   * to about 14% of the width) and never up under the top left objective card. The box is the body centre plus `ratR` m each
-   * way (the drawn body and tail are some 0.4 m long). The view turns toward the target only as far as the rat's box stays
-   * inside (`peekView`).
+   * P4-075: the first plan of a hide is cut to when the camera is further off it than this (orbit yaw rad, elevation rad, arm
+   * m): framed from the first second.
    */
-  safe: { xL: -0.66, xR: 0.72, yTop: 0.45, yBot: -0.8 },
+  firstCut: { yaw: 0.35, elev: 0.25, arm: 0.35 },
+  /** P4-075: out of a hide with the camera further out than this (m), a cut back to the follow camera. */
+  exitCutArm: 1.6,
+  /**
+   * P4-075: the HUD as the peek sees it, NDC boxes [x0, y0, x1, y1] (x right, y up) measured on the 1280 x 720 verify shots
+   * with a little room: the objective card top left (with its hint line), the item chip and the cheese count top right, the
+   * HIDING and HIDDEN badges bottom left, the subtitle box bottom middle (only while a line is up). Neither the rat's box nor
+   * the threat's whole box may sit under any of them; the threat also not under the Leave prompt over the rat (`prompt`: half
+   * width and height over the top of the rat's box). (Attempt 2's `safe` box only kept the rat clear.)
+   */
+  hud: {
+    card: [-1, 0.54, -0.26, 1],
+    chip: [0.68, 0.58, 1, 1],
+    badges: [-1, -1, -0.67, -0.55],
+    subtitle: [-0.63, -1, 0.63, -0.69],
+  },
+  prompt: { w: 0.17, h: 0.16 },
+  /** The rat's box stays this far in from the frame's sides and top and bottom (NDC; camera_tight: 10% of the width of its drawn box). */
+  ratEdge: { x: 0.75, y: 0.86 },
+  /** The threat's whole box stays inside this (NDC). */
+  threatEdge: 0.95,
+  /** The solver searches the view of at most this many spots per solve (best first, lazily). */
+  searchTop: 60,
+  /** How much more the rat's box lost to the edges or the HUD weighs than the threat's in the view's search. */
+  ratFirst: 50,
+  /**
+   * And the threat's share under the HUD on top of its loss: a man too tall for the frame goes out past its edge rather than
+   * under the mission card (rk_dish_rack: the cook's head under the card).
+   */
+  hudFirst: 2,
+  /** A threat within this (m) of the rat stands at it: the Leave prompt over the rat is not kept off him. */
+  promptNear: 1.0,
+  /** The middle of the rat and the threat goes this far under the frame's middle (NDC y): the top corners are HUD. */
+  aimY: -0.06,
+  /** The rat's box is the body centre plus `ratR` m each way (the drawn body and tail are some 0.4 m long). */
   ratR: 0.2,
-  /** The view turns this share of the way from the rat toward the target (0 rat centred, 1 target centred) when both fit. */
-  share: 0.5,
+  /**
+   * P4-075: the rat's box as the frame judges it: the corners of a footprint this far (m) each way round the body centre, from
+   * the feet to 0.15 m up (its facing is not known here; the drawn body and tail fit inside it from most sides).
+   */
+  ratFoot: 0.15,
   /** A target with its aim point inside this (NDC) of the view counts as in frame; past it the fit falls off over `fitSoft`. */
   fitH: 0.9,
   fitV: 0.8,
@@ -159,7 +214,18 @@ export const PEEK = {
     short: 1.0,
     bias: 0.3,
     face: 1.5,
+    /** P4-075: the threat's whole box on screen and off the HUD (fit past `wholeFit`), times the share of him seen. */
+    whole: 1.5,
+    /** P4-075: per metre of arm past 1.5 m (the far pass's arms: only tried when nothing nearer frames the threat whole). */
+    longFar: 0.2,
+    /** P4-075: per share of the threat's box under the HUD. */
+    hud: 2.0,
+    /** P4-075: a spot at `personClear` from someone's feet (less further off, none past `personNear`). */
+    near: 1.0,
   },
+  wholeFit: 0.98,
+  /** P4-075: the share of the target's value a spot gets for him in frame with none of his heights seen (the rest: seen). */
+  inFrame: 0.4,
   /** A camera spot with world within this (m) is crowded (`w.crowd` off its score). */
   crowd: 0.12,
   /** A ceiling within this (m) over a camera spot marks it as inside a pocket (`w.roof` off its score). */
@@ -208,6 +274,12 @@ export interface PeekQuery {
   tight?: boolean;
   /** The arm to try (m); default PEEK.arm. */
   arm?: number;
+  /** P4-075: a subtitle line is up (its box is HUD the frame keeps clear). */
+  subtitle?: boolean;
+  /** P4-075: no far pass here (the rig runs `solvePeekFar` on the next step: a solve's cost split over two frames). */
+  noFar?: boolean;
+  /** P4-075: the plan kept now came from the far pass (it is run again, so that plan is judged with its keep bonus). */
+  keepFar?: boolean;
 }
 
 export interface PeekPlan {
@@ -292,108 +364,292 @@ export function viewNdc(cam: V3, yaw: number, pitch: number, p: V3, halfH: numbe
 const fitOf = (n: { x: number; y: number; front: boolean } | null): number =>
   !n || !n.front ? 0 : clamp01(1 - Math.max(0, Math.abs(n.x) - PEEK.fitH) / PEEK.fitSoft) * clamp01(1 - Math.max(0, Math.abs(n.y) - PEEK.fitV) / PEEK.fitSoft);
 
-/** The rat's box (its centre `n` plus `PEEK.ratR` m each way at its depth) is inside the safe box. */
-function inSafe(n: { x: number; y: number; front: boolean; depth: number }, halfH: number, halfV: number): boolean {
-  if (!n.front) return false;
-  const hw = PEEK.ratR / n.depth / Math.tan(halfH);
-  const hh = (0.6 * PEEK.ratR) / n.depth / Math.tan(halfV);
-  const S = PEEK.safe;
-  return n.x - hw >= S.xL && n.x + hw <= S.xR && n.y + hh <= S.yTop && n.y - hh >= S.yBot;
+/** P4-075: a box on screen in NDC (x right, y up; the frame is -1 to 1). */
+export interface NdcBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+const boxOf = (b: readonly [number, number, number, number]): NdcBox => ({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
+const HUD_BOXES = [boxOf(PEEK.hud.card), boxOf(PEEK.hud.chip), boxOf(PEEK.hud.badges)];
+const HUD_SUB = [...HUD_BOXES, boxOf(PEEK.hud.subtitle)];
+
+/** P4-075 debug (`region('peekHudOff')`, camera_tight's negative control): the peek ignores the HUD. */
+export const peekDebug = { hudOff: false };
+
+/** The HUD boxes the peek keeps the rat and the threat off (`PEEK.hud`; the subtitle box only while a line is up). */
+export function peekHud(subtitle = false): readonly NdcBox[] {
+  if (peekDebug.hudOff) return [];
+  return subtitle ? HUD_SUB : HUD_BOXES;
+}
+
+const overlapArea = (a: NdcBox, b: NdcBox): number => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+/**
+ * P4-075: how much of box `b` is lost (0 none, 1 all, a little more the further out it is): the share outside `edge` (x, y
+ * half sizes round the middle) plus the share under each of `rects`. A point (a zero box) counts as a tiny box.
+ */
+export function boxLoss(b: NdcBox, ex: number, ey: number, rects: readonly NdcBox[]): number {
+  const w = Math.max(b.x1 - b.x0, 1e-4);
+  const h = Math.max(b.y1 - b.y0, 1e-4);
+  const box = { x0: b.x0, y0: b.y0, x1: b.x0 + w, y1: b.y0 + h };
+  const area = w * h;
+  let lost = 1 - overlapArea(box, { x0: -ex, y0: -ey, x1: ex, y1: ey }) / area;
+  for (const r of rects) lost += overlapArea(box, r) / area;
+  // Past the edge: how far its middle is out, so a search still moves a box that is all out of frame toward it.
+  const cx = (box.x0 + box.x1) / 2;
+  const cy = (box.y0 + box.y1) / 2;
+  const out = Math.max(0, Math.abs(cx) - ex) + Math.max(0, Math.abs(cy) - ey);
+  return Math.min(1, lost) + 0.5 * out;
+}
+
+/** P4-075: the share of box `b` under `rects` (a HUD element over the threat counts more than the frame's edge cutting him). */
+export function hudShare(b: NdcBox, rects: readonly NdcBox[]): number {
+  const w = Math.max(b.x1 - b.x0, 1e-4);
+  const h = Math.max(b.y1 - b.y0, 1e-4);
+  const box = { x0: b.x0, y0: b.y0, x1: b.x0 + w, y1: b.y0 + h };
+  let n = 0;
+  for (const r of rects) n += overlapArea(box, r) / (w * h);
+  return Math.min(1, n);
+}
+
+/** A target's upright box (half width, height, m): a human `personR` by `personH`, a cat `catR` by `catH`, the way out 0.1 by 0.2. */
+function targetSize(t: PeekTarget): { r: number; h: number } {
+  if (t.kind === 'exit') return { r: 0.1, h: 0.2 };
+  return Math.max(...t.heights) < 0.5 ? { r: PEEK.catR, h: PEEK.catH } : { r: PEEK.personR, h: PEEK.personH };
+}
+
+const isTarget = (t: V3 | PeekTarget): t is PeekTarget => 'heights' in t;
+
+/** An angular box seen from `cam` round the view `base`: t0..t1 rad right of it, p0..p1 rad up from it. */
+interface AngBox {
+  t0: number;
+  t1: number;
+  p0: number;
+  p1: number;
+}
+
+function angOf(cam: V3, base: { yaw: number; pitch: number }, pts: readonly V3[]): AngBox | null {
+  const b = { t0: Infinity, t1: -Infinity, p0: Infinity, p1: -Infinity };
+  for (const q of pts) {
+    const a = lookAngles(cam, q);
+    const t = wrap(base.yaw - a.yaw);
+    // Behind the camera (or nearly): no box on screen.
+    if (Math.abs(t) > 1.4) return null;
+    const p = a.pitch - base.pitch;
+    b.t0 = Math.min(b.t0, t);
+    b.t1 = Math.max(b.t1, t);
+    b.p0 = Math.min(b.p0, p);
+    b.p1 = Math.max(b.p1, p);
+  }
+  return b;
+}
+
+/** The NDC box of an angular box with the view turned `dt` right and `dp` up of its base. */
+function ndcOf(a: AngBox, dt: number, dp: number, tH: number, tV: number): NdcBox {
+  const c = (v: number): number => Math.max(-1.45, Math.min(1.45, v));
+  return { x0: Math.tan(c(a.t0 - dt)) / tH, x1: Math.tan(c(a.t1 - dt)) / tH, y0: Math.tan(c(a.p0 - dp)) / tV, y1: Math.tan(c(a.p1 - dp)) / tV };
+}
+
+export interface PeekFrameResult {
+  yaw: number;
+  pitch: number;
+  /** The rat's body centre and the target's aim point on screen (NDC, exact). */
+  rat: { x: number; y: number };
+  target: { x: number; y: number; front: boolean } | null;
+  /** P4-075: the rat's box and the target's whole box on screen (NDC). */
+  ratBox: NdcBox;
+  targetBox: NdcBox | null;
+  /** How much of the rat's box is lost to the frame's edges or the HUD (0 none), and how well the target's box fits (1 all). */
+  ratLoss: number;
+  fit: number;
+  /** P4-075: the share of the target's box under the HUD (the Leave prompt included unless he stands at the rat). */
+  hud?: number;
+  /** The turn off the centred view the HUD asked for (rad: right, up) and the sideways slide (shares of the half field). */
+  shift: { x: number; y: number };
+  slid: number;
+}
+
+export interface PeekFrameOptions {
+  /** The view slides sideways off a wall face by this share of the horizontal half field (yaw + bias * halfH). */
+  bias?: number;
+  /** A subtitle line is up: its box is HUD too. */
+  subtitle?: boolean;
+  /** Use this turn off the centred view (the rig's eased one) instead of searching for one. */
+  shift?: { x: number; y: number } | null;
+  /** A coarse search (the solver judges hundreds of spots). */
+  coarse?: boolean;
+  /** False: only the centred view, no search (the solver's first look at a spot; default true). */
+  search?: boolean;
 }
 
 /**
- * The view direction from `cam` (yaw, pitch as `lookAngles`) that shows the rat and, as far as the rat allows, the target:
- * `PEEK.share` of the way from the rat toward the target, further only when the target would be out of frame, and never so
- * far that the rat leaves the safe box (`PEEK.safe`: clear of the frame's sides and of the HUD). Also returns where the rat and
- * the target land (NDC).
+ * The peek's view from `cam` (yaw, pitch as `lookAngles`): P4-075, the rat's box and the target's whole box (a man standing,
+ * a cat, the way out) both on screen and off the HUD. The view first centres the pair (their middle a little under the
+ * frame's middle, `PEEK.aimY`, slid sideways by `bias`); when that leaves a box under the HUD or past the edges
+ * (`PEEK.ratEdge`, `threatEdge`, `PEEK.hud`, the Leave prompt over the rat) it turns to the nearest view that clears them,
+ * the rat first. Without a target the rat is centred.
  */
-export function peekFrame(
-  cam: V3,
-  rat: V3,
-  target: V3 | null,
-  halfH: number,
-  halfV: number,
-  bias = 0,
-): { yaw: number; pitch: number; rat: { x: number; y: number }; target: { x: number; y: number; front: boolean } | null; slid: number } {
-  const r = lookAngles(cam, rat);
-  if (!target) return { yaw: r.yaw, pitch: r.pitch, rat: { x: 0, y: 0 }, target: null, slid: 0 };
-  const t = lookAngles(cam, target);
-  const dYaw = wrap(t.yaw - r.yaw);
-  const dPitch = t.pitch - r.pitch;
-  const at = (k: number): { yaw: number; pitch: number } => ({ yaw: wrap(r.yaw + dYaw * k), pitch: r.pitch + dPitch * k });
-  const ratAt = (k: number): { x: number; y: number; front: boolean; depth: number } => {
-    const v = at(k);
-    return viewNdc(cam, v.yaw, v.pitch, rat, halfH, halfV);
-  };
-  // The furthest share toward the target with the rat still in the safe box (it is at the centre at 0).
-  let lo = 0;
-  let hi = 1;
-  if (inSafe(ratAt(1), halfH, halfV)) lo = 1;
-  else
-    for (let i = 0; i < 14; i++) {
-      const m = (lo + hi) / 2;
-      if (inSafe(ratAt(m), halfH, halfV)) lo = m;
-      else hi = m;
-    }
-  const tgtAt = (k: number): { x: number; y: number; front: boolean } => {
-    const v = at(k);
-    return viewNdc(cam, v.yaw, v.pitch, target, halfH, halfV);
-  };
-  const fits = (n: { x: number; y: number; front: boolean }): boolean => n.front && Math.abs(n.x) <= PEEK.fitH && Math.abs(n.y) <= PEEK.fitV;
-  let k = Math.min(lo, PEEK.share);
-  if (!fits(tgtAt(k))) {
-    // Out of frame at the usual share: the least turn that brings it in (as far as the rat allows).
-    let a = k;
-    let b = lo;
-    if (fits(tgtAt(b))) {
-      for (let i = 0; i < 12; i++) {
-        const m = (a + b) / 2;
-        if (fits(tgtAt(m))) b = m;
-        else a = m;
-      }
-    }
-    k = b;
-  }
-  let v = at(k);
-  // The sideways slide off a wall face (`PEEK.biases`): the asked share of the half field, else the most of it (attempt 3: a
-  // bisection, was halving) that keeps the rat in the safe box and (when it was) the target in frame.
-  let slid = 0;
-  if (bias !== 0) {
-    const inFrame = fits(tgtAt(k));
-    const ok = (b: number): boolean => {
-      const yaw = wrap(v.yaw + b * halfH);
-      return inSafe(viewNdc(cam, yaw, v.pitch, rat, halfH, halfV), halfH, halfV) && (!inFrame || fits(viewNdc(cam, yaw, v.pitch, target, halfH, halfV)));
+export function peekFrame(cam: V3, rat: V3, target: V3 | PeekTarget | null, halfH: number, halfV: number, biasOrOpts: number | PeekFrameOptions = 0): PeekFrameResult {
+  const o: PeekFrameOptions = typeof biasOrOpts === 'number' ? { bias: biasOrOpts } : biasOrOpts;
+  // (Never more than 0.9 of the half field: the slides `PEEK.biases` offers.)
+  const bias = Math.max(-0.9, Math.min(0.9, o.bias ?? 0));
+  const tH = Math.tan(halfH);
+  const tV = Math.tan(halfV);
+  const rd = Math.max(0.05, Math.hypot(rat.x - cam.x, rat.y - cam.y, rat.z - cam.z));
+  const aw = Math.atan(PEEK.ratR / rd);
+  const ah = Math.atan((0.6 * PEEK.ratR) / rd);
+  const exact = (yaw: number, pitch: number, ang: AngBox | null, ratAng: AngBox, dt: number, dp: number, loss: number, fit: number, shift: { x: number; y: number }, slid: number): PeekFrameResult => {
+    const rn = viewNdc(cam, yaw, pitch, rat, halfH, halfV);
+    const aim = target ? (isTarget(target) ? targetAim(target) : target) : null;
+    return {
+      yaw,
+      pitch,
+      rat: { x: rn.x, y: rn.y },
+      target: aim ? viewNdc(cam, yaw, pitch, aim, halfH, halfV) : null,
+      ratBox: ndcOf(ratAng, dt, dp, tH, tV),
+      targetBox: ang ? ndcOf(ang, dt, dp, tH, tV) : null,
+      ratLoss: loss,
+      fit,
+      shift,
+      slid,
     };
-    if (ok(bias)) slid = bias;
-    else {
-      let lo = 0;
-      let hi = 1;
-      for (let i = 0; i < 10; i++) {
-        const m = (lo + hi) / 2;
-        if (ok(bias * m)) lo = m;
-        else hi = m;
-      }
-      // Under a tenth of the asked slide is no slide.
-      slid = lo >= 0.1 ? bias * lo : 0;
-    }
-    if (slid !== 0) v = { yaw: wrap(v.yaw + slid * halfH), pitch: v.pitch };
+  };
+  const r = lookAngles(cam, rat);
+  if (!target) {
+    const ra = { t0: -aw, t1: aw, p0: -ah, p1: ah };
+    return exact(r.yaw, r.pitch, null, ra, 0, 0, boxLoss(ndcOf(ra, 0, 0, tH, tV), PEEK.ratEdge.x, PEEK.ratEdge.y, peekHud(o.subtitle)), 0, { x: 0, y: 0 }, 0);
   }
-  const rn = viewNdc(cam, v.yaw, v.pitch, rat, halfH, halfV);
-  return { yaw: v.yaw, pitch: v.pitch, rat: { x: rn.x, y: rn.y }, target: viewNdc(cam, v.yaw, v.pitch, target, halfH, halfV), slid };
+  const aim = isTarget(target) ? targetAim(target) : target;
+  const base = lookAngles(cam, { x: (rat.x + aim.x) / 2, y: (rat.y + aim.y) / 2, z: (rat.z + aim.z) / 2 });
+  const ratC = angOf(cam, base, [rat]);
+  const pts: V3[] = [];
+  if (isTarget(target)) {
+    const { r: tr, h } = targetSize(target);
+    for (const dx of [-tr, tr]) for (const dz of [-tr, tr]) for (const dy of [0, h]) pts.push({ x: target.x + dx, y: target.y + dy, z: target.z + dz });
+  } else pts.push(target);
+  const ang = angOf(cam, base, pts);
+  if (!ratC) {
+    const ra = { t0: -aw, t1: aw, p0: -ah, p1: ah };
+    return exact(r.yaw, r.pitch, null, ra, 0, 0, 1, 0, { x: 0, y: 0 }, 0);
+  }
+  // The rat's box: the corners of its footprint (`ratFoot` each way, from the feet to 0.15 m up), as seen from the camera (from
+  // above, the near and far ends of the body and tail reach further down and up the frame than its height alone).
+  const corners: V3[] = [];
+  const F = PEEK.ratFoot;
+  for (const dx of [-F, F]) for (const dz of [-F, F]) for (const dy of [-0.05, 0.1]) corners.push({ x: rat.x + dx, y: rat.y + dy, z: rat.z + dz });
+  const ratAng: AngBox = angOf(cam, base, corners) ?? { t0: ratC.t0 - aw, t1: ratC.t1 + aw, p0: ratC.p0 - ah, p1: ratC.p1 + ah };
+  // The centred view (the pair's middle at `aimY`, slid by `bias`); with the target behind the camera, the rat alone.
+  const u = ang ? { t0: Math.min(ratAng.t0, ang.t0), t1: Math.max(ratAng.t1, ang.t1), p0: Math.min(ratAng.p0, ang.p0), p1: Math.max(ratAng.p1, ang.p1) } : ratAng;
+  const dt0 = (u.t0 + u.t1) / 2 - bias * halfH;
+  const dp0 = (u.p0 + u.p1) / 2 - Math.atan(PEEK.aimY * tV);
+  const hud = peekHud(o.subtitle);
+  const P = PEEK.prompt;
+  // The Leave prompt over the rat is no HUD to keep a man off when he stands at the rat (a bather on the bench over it), nor
+  // to keep the way out off (the floor out of a pocket lies right past the rat).
+  const promptToo = !(isTarget(target) && target.kind === 'exit') && Math.hypot(aim.x - rat.x, aim.z - rat.z) > PEEK.promptNear;
+  // The boxes are judged with an exact projection of their corners (the angular boxes above only centre the view: near the
+  // frame's sides they are 0.1 to 0.2 off, enough to put a man's shoes under the HIDING badge).
+  const rel = (q: readonly V3[]): Float64Array => {
+    const a = new Float64Array(q.length * 3);
+    q.forEach((v, i) => {
+      a[i * 3] = v.x - cam.x;
+      a[i * 3 + 1] = v.y - cam.y;
+      a[i * 3 + 2] = v.z - cam.z;
+    });
+    return a;
+  };
+  const ratRel = rel(corners);
+  const tgtRel = ang ? rel(pts) : null;
+  const proj = (a: Float64Array, sy: number, cy: number, sp: number, cp: number): NdcBox | null => {
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    for (let i = 0; i < a.length; i += 3) {
+      const dx = a[i] as number;
+      const dy = a[i + 1] as number;
+      const dz = a[i + 2] as number;
+      const f = -sy * cp * dx + sp * dy - cy * cp * dz;
+      if (f < 1e-3) return null;
+      const x = (cy * dx - sy * dz) / f / tH;
+      const y = (sy * sp * dx + cp * dy + cy * sp * dz) / f / tV;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+    return { x0, y0, x1, y1 };
+  };
+  const OUT = { x0: 5, y0: 5, x1: 6, y1: 6 };
+  const boxesAt = (dt: number, dp: number): { rb: NdcBox; tb: NdcBox | null } => {
+    const yaw = base.yaw - dt;
+    const pitch = base.pitch + dp;
+    const sy = Math.sin(yaw);
+    const cy = Math.cos(yaw);
+    const sp = Math.sin(pitch);
+    const cp = Math.cos(pitch);
+    return { rb: proj(ratRel, sy, cy, sp, cp) ?? OUT, tb: tgtRel ? (proj(tgtRel, sy, cy, sp, cp) ?? OUT) : null };
+  };
+  const cost = (dt: number, dp: number): { rat: number; tgt: number; hud: number } => {
+    const { rb, tb } = boxesAt(dt, dp);
+    const ratL = boxLoss(rb, PEEK.ratEdge.x, PEEK.ratEdge.y, hud);
+    if (!tb) return { rat: ratL, tgt: 1, hud: 0 };
+    const cx = (rb.x0 + rb.x1) / 2;
+    const rects = promptToo ? [...hud, { x0: cx - P.w, x1: cx + P.w, y0: rb.y1, y1: rb.y1 + P.h }] : hud;
+    return { rat: ratL, tgt: boxLoss(tb, PEEK.threatEdge, PEEK.threatEdge, rects), hud: hudShare(tb, rects) };
+  };
+  let sx = 0;
+  let sy = 0;
+  if (o.shift) {
+    sx = o.shift.x;
+    sy = o.shift.y;
+  } else if (o.search !== false) {
+    const c0 = cost(dt0, dp0);
+    if (c0.rat > 1e-6 || c0.tgt > 1e-6 || c0.hud > 1e-6) {
+      // The nearest turn that clears them. The rat's box comes first by far (`PEEK.ratFirst` times the target's loss): the
+      // target is given up before the rat; each step off the centred view costs a little.
+      const n = o.coarse ? 5 : 12;
+      const m = o.coarse ? 4 : 9;
+      const stepX = (0.8 * halfH) / n;
+      const stepY = (0.6 * halfV) / m;
+      let best = PEEK.ratFirst * c0.rat + c0.tgt + PEEK.hudFirst * c0.hud;
+      for (let i = -n; i <= n; i++)
+        for (let j = -m; j <= m; j++) {
+          if (i === 0 && j === 0) continue;
+          const c = cost(dt0 + i * stepX, dp0 + j * stepY);
+          const v = PEEK.ratFirst * c.rat + c.tgt + PEEK.hudFirst * c.hud + 0.02 * (Math.abs(i) / n + Math.abs(j) / m);
+          if (v < best - 1e-9) {
+            best = v;
+            sx = i * stepX;
+            sy = j * stepY;
+          }
+        }
+    }
+  }
+  const dt = dt0 + sx;
+  const dp = dp0 + sy;
+  const c = cost(dt, dp);
+  const yaw = wrap(base.yaw - dt);
+  const pitch = base.pitch + dp;
+  // The slide actually made off the unslid centred view, in shares of the half field (under a tenth of the asked: none).
+  let slid = bias !== 0 ? -(dt - (u.t0 + u.t1) / 2) / halfH : 0;
+  if (bias !== 0 && Math.abs(slid) < 0.1 * Math.abs(bias)) slid = 0;
+  const fin = boxesAt(dt, dp);
+  return { ...exact(yaw, pitch, ang, ratAng, dt, dp, c.rat, ang ? clamp01(1 - c.tgt) : 0, { x: sx, y: sy }, slid), ratBox: fin.rb, targetBox: fin.tb, hud: ang ? c.hud : 0 };
 }
 
 /** The view direction of `peekFrame` (yaw, pitch). */
-export function peekView(cam: V3, rat: V3, target: V3 | null, halfH: number, halfV: number, bias = 0): { yaw: number; pitch: number } {
+export function peekView(cam: V3, rat: V3, target: V3 | PeekTarget | null, halfH: number, halfV: number, bias: number | PeekFrameOptions = 0): { yaw: number; pitch: number } {
   const f = peekFrame(cam, rat, target, halfH, halfV, bias);
   return { yaw: f.yaw, pitch: f.pitch };
 }
 
-/**
- * How well `target` fits in the peek's frame from `cam` (0 none to 1 well inside): the view of `peekFrame` (the rat kept in the
- * safe box), the target's aim point within `fitH`/`fitV` of it, falling off over `fitSoft` past that.
- */
-export function frameFit(cam: V3, rat: V3, target: V3, halfH: number, halfV: number): number {
-  return fitOf(peekFrame(cam, rat, target, halfH, halfV).target);
+/** How well `target` (its whole box) fits in the peek's frame from `cam` beside the rat, off the HUD (0 none to 1 all). */
+export function frameFit(cam: V3, rat: V3, target: V3 | PeekTarget, halfH: number, halfV: number, subtitle = false): number {
+  return peekFrame(cam, rat, target, halfH, halfV, { subtitle }).fit;
 }
 
 /**
@@ -577,11 +833,12 @@ export function peopleBlock(people: ReadonlyArray<V3 & { r?: number }> | null | 
  * The best camera spot round the rat for the peek view (or null when no spot has the minimum arm). Every orbit yaw
  * (`yawSteps` plus the current one and the last plan's) and elevation is swept from the pivot with the small sphere (so a
  * spot is never behind a wall from the pivot) and scored: the target's heights seen and in frame beside the rat (the rat
- * kept in `PEEK.safe`) count most, then the rat near the middle and seen, the arm, and small costs for turning, for height,
+ * and both boxes off the HUD, `PEEK.hud`) count most, then the rat near the middle and seen, the arm, and small costs for turning, for height,
  * for long or cut short arms. The best spots then lose score for a close wall filling the view (`wallShare`).
  */
 export function solvePeek(w: PeekWorld, q: PeekQuery): PeekPlan | null {
   const best = solveWith(w, q, q.arm !== undefined ? [q.arm] : PEEK.arms, q.tight ? PEEK.tightElev : PEEK.elev);
+  if (peekNeedsFar(q, best)) return q.noFar ? best : solvePeekFar(w, q, best);
   // P4-055 attempt 3: a near face still in the best view: out of the corridor (`PEEK.outArms`, `outElev`).
   if (best && !q.tight && q.arm === undefined && (best.face ?? 0) > PEEK.outFrom) {
     const out = solveWith(w, q, [...PEEK.arms, ...PEEK.outArms], [...PEEK.elev, ...PEEK.outElev]);
@@ -590,7 +847,26 @@ export function solvePeek(w: PeekWorld, q: PeekQuery): PeekPlan | null {
   return best;
 }
 
-function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: readonly number[]): PeekPlan | null {
+/**
+ * P4-075: no spot frames the threat whole (M09: Mori straight out of the shutter gap, 6 m off; the rat and he are 85 to 90
+ * degrees apart from anywhere within 1.5 m): the far pass tries further back along the wall (`PEEK.farArms`), where they share
+ * the frame. The M02 cook searching 1.7 m from the fridge: from 1.5 m he is too tall for the frame beside the rat. The far
+ * pass also goes back and up out of a corridor (it replaces attempt 3's pull out pass then).
+ */
+export function peekNeedsFar(q: PeekQuery, best: PeekPlan | null): boolean {
+  // (Also while the plan kept now came from it: its spot is judged again with its keep bonus, not dropped for a nearer one.)
+  return !q.tight && q.arm === undefined && q.target.kind === 'threat' && (!best || best.seen * best.fit < PEEK.farFrom || !!q.keepFar);
+}
+
+/** The far pass (`peekNeedsFar`): its plan when it beats `best`, else `best`. The rig runs it a step after the main solve. */
+export function solvePeekFar(w: PeekWorld, q: PeekQuery, best: PeekPlan | null): PeekPlan | null {
+  // Only spots whose view frames him whole are judged further (the frame is pure math; the line casts are what cost).
+  const far = solveWith(w, q, PEEK.farArms, PEEK.farElev, PEEK.wholeFit);
+  return far && (!best || far.score > best.score + 0.1) ? { ...far, out: true } : best;
+}
+
+/** `needFit` (P4-075, the far pass): only spots with the full arm free whose searched view fits the target this well. */
+function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: readonly number[], needFit?: number): PeekPlan | null {
   const yaws = [q.yaw];
   if (q.prefer !== undefined && q.prefer !== null) yaws.push(q.prefer);
   // Along the wall the spot is in (square to the way out, and a touch out from it): the spots that frame a man straight out.
@@ -598,13 +874,27 @@ function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: r
     const o = Math.atan2(-q.wallOut.x, -q.wallOut.z);
     for (const side of [1, -1]) for (const d of [0, 0.06, 0.12]) yaws.push(wrap(o + side * (Math.PI / 2 - d)));
   }
-  for (let k = 0; k < PEEK.yawSteps; k++) yaws.push(wrap(q.yaw + (k * Math.PI * 2) / PEEK.yawSteps + Math.PI / PEEK.yawSteps));
+  // P4-075: a fixed grid (not turned with the camera's yaw now): two solves of the same hide judge the same spots, so the
+  // plan does not change only because the first solve's grid missed the spot the second one found (the umbrella stand).
+  for (let k = 0; k < PEEK.yawSteps; k++) yaws.push(wrap((k * Math.PI * 2) / PEEK.yawSteps));
   const aim = targetAim(q.target);
   const aim2 = q.second ? targetAim(q.second) : null;
   let best: PeekPlan | null = null;
   const all: PeekPlan[] = [];
   const W = PEEK.w;
   const radius = q.tight ? PEEK.tightRadius : PEEK.radius;
+  // The frame's part of a spot's score: the target seen and its whole box fitting off the HUD, the rat's box clear and not out
+  // at the side, the keep bonus of the last plan.
+  const frameTerms = (fr: { fit: number; hud?: number; ratLoss: number; rat: { x: number } }, seen: number, preferred: boolean): number => {
+    const fit = fr.fit;
+    const centre = clamp01(1 - 4 * fr.ratLoss) * clamp01((0.85 - Math.abs(fr.rat.x)) / 0.5);
+    // P4-075: him in frame counts even where a counter hides his legs (the player sees his head and his torch), more so seen.
+    const sv = PEEK.inFrame + (1 - PEEK.inFrame) * seen;
+    let t = -W.hud * (fr.hud ?? 0) + W.target * sv * fit * fit + (q.target.kind === 'threat' && fit > PEEK.wholeFit ? W.whole * sv : 0) + W.centre * centre;
+    if (preferred) t += PEEK.keep * Math.min(1, (seen * fit) / 0.6) + (q.target.kind === 'threat' && fit > PEEK.wholeFit ? PEEK.keepWhole : 0);
+    return t;
+  };
+  const lazy = new Map<PeekPlan, { rest: number; preferred: boolean; searched: boolean }>();
   const judge = (yaw: number): void => {
     for (let i = 0; i < elevs.length; i++) {
       const elev = elevs[i] as number;
@@ -614,53 +904,109 @@ function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: r
       const room = hit === null ? Infinity : Math.max(0, hit - 0.01);
       for (const a of arms) {
         const len = Math.min(a, room);
-        if (len < PEEK.minArm || (a > arms[0]! && room < a)) continue;
+        if (len < PEEK.minArm || (a > arms[0]! && room < a) || (needFit !== undefined && room < a)) continue;
         const cam = {
           x: q.pivot.x + d.x * len,
           y: q.pivot.y + d.y * len,
           z: q.pivot.z + d.z * len,
         };
-        if (w.sphereTouchesWorld?.(cam, radius)) {
-          q.trace?.push({ yaw, elev, arm: len, score: -9, seen: 0, rat: false, fit: 0, cam });
-          continue;
-        }
+        // (The far pass: a centred view that loses most of him is not searched at all.)
+        const pre0 = needFit !== undefined ? peekFrame(cam, q.rat, q.target, q.halfH, q.halfV, { subtitle: q.subtitle, search: false }) : null;
+        if (pre0 && pre0.fit < 0.5) continue;
+        const pre = pre0 && (pre0.fit < needFit! || (pre0.hud ?? 0) > 0 || pre0.ratLoss > 0) ? peekFrame(cam, q.rat, q.target, q.halfH, q.halfV, { subtitle: q.subtitle, coarse: true }) : pre0;
+        if (pre && pre.fit < needFit!) continue;
         if (q.target.kind !== 'exit' && Math.hypot(cam.x - q.target.x, cam.z - q.target.z) < PEEK.personClear && cam.y < q.target.y + 1.8) continue;
         if (q.people?.some((h) => Math.hypot(cam.x - h.x, cam.z - h.z) < PEEK.personClear + Math.max(0, (h.r ?? PEEK.personR) - PEEK.personR) && cam.y < h.y + 1.8)) continue;
-        // A spot under a ceiling (in the pocket with the rat, under a shutter or a counter) sees little round it.
-        const roofed = w.castSphere(cam, { x: 0, y: 1, z: 0 }, PEEK.roof, PEEK.tightRadius) !== null;
-        const rat = lineClear(w, cam, q.rat) && !peopleBlock(q.people, cam, q.rat);
-        // A spot pressed into clutter (a bin, a box, a stand within `crowd` m) fills the frame edge with it.
-        const crowded = !!w.sphereTouchesWorld?.(cam, PEEK.crowd);
-        const seen = seenShare(w, cam, q.target, q.people);
-        const fr = peekFrame(cam, q.rat, aim, q.halfH, q.halfV);
-        const fit = fitOf(fr.target);
-        // P4-055 attempt 2: the rat near the middle (the view turns less far off it toward the target).
-        const centre = clamp01(1 - fr.rat.x / (fr.rat.x < 0 ? PEEK.safe.xL : PEEK.safe.xR) / 0.75);
-        let score = W.target * seen * fit * fit + W.centre * centre + (rat ? W.rat : 0) + W.arm * Math.min(1, len / PEEK.arm) - W.long * Math.max(0, len - PEEK.arm) - (q.tight ? 0 : W.short * clamp01((PEEK.shortArm - len) / 0.15)) - (W.turn * Math.abs(wrap(yaw - q.yaw))) / Math.PI - W.elev * elev - (crowded ? W.crowd : 0) - (roofed ? W.roof * (1 - behindRat(cam, q.rat, aim) * (seen > 0 ? 1 : 0)) : 0);
-        if (q.second && aim2) score += W.exit * seenShare(w, cam, q.second) * fitOf(viewNdc(cam, fr.yaw, fr.pitch, aim2, q.halfH, q.halfV));
-        if (q.prefer !== undefined && q.prefer !== null && Math.abs(wrap(yaw - q.prefer)) < 1e-3) score += PEEK.keep * Math.min(1, (seen * fit) / 0.6);
-        const plan: PeekPlan = { yaw, elev, arm: len, score, seen, rat, fit, cam, view: { yaw: fr.yaw, pitch: fr.pitch }, ratX: fr.rat.x };
-        all.push(plan);
-        if (!best || score > best.score + 1e-6) best = plan;
-        q.trace?.push(plan);
+        if (pre) cands.push({ yaw, elev, len, cam, pre });
+        else judgeSpot(yaw, elev, len, cam, null);
       }
     }
   };
+  /** The casts and the score of one spot (`pre`: its searched frame, the far pass). */
+  const judgeSpot = (yaw: number, elev: number, len: number, cam: V3, pre: PeekFrameResult | null): void => {
+    if (w.sphereTouchesWorld?.(cam, radius)) {
+      q.trace?.push({ yaw, elev, arm: len, score: -9, seen: 0, rat: false, fit: 0, cam });
+      return;
+    }
+    // A spot under a ceiling (in the pocket with the rat, under a shutter or a counter) sees little round it.
+    const roofed = w.castSphere(cam, { x: 0, y: 1, z: 0 }, PEEK.roof, PEEK.tightRadius) !== null;
+    const rat = lineClear(w, cam, q.rat) && !peopleBlock(q.people, cam, q.rat);
+    // A spot pressed into clutter (a bin, a box, a stand within `crowd` m) fills the frame edge with it.
+    const crowded = !!w.sphereTouchesWorld?.(cam, PEEK.crowd);
+    const seen = seenShare(w, cam, q.target, q.people);
+    // P4-075: the target's whole box (a man standing) on screen off the HUD, beside the rat's box (`peekFrame`): first the
+    // centred view only; the best spots then search for the view that clears the HUD (below, lazily).
+    const fr = pre ?? peekFrame(cam, q.rat, q.target, q.halfH, q.halfV, { subtitle: q.subtitle, coarse: true, search: false });
+    const fit = fr.fit;
+    let score = W.rat * (rat ? 1 : 0) + W.arm * Math.min(1, len / PEEK.arm) - W.long * Math.min(Math.max(0, len - PEEK.arm), 1.5 - PEEK.arm) - W.longFar * Math.max(0, len - 1.5) - (q.tight ? 0 : W.short * clamp01((PEEK.shortArm - len) / 0.15)) - (W.turn * Math.abs(wrap(yaw - q.yaw))) / Math.PI - W.elev * elev - (crowded ? W.crowd : 0) - (roofed ? W.roof * (1 - behindRat(cam, q.rat, aim) * (seen > 0 ? 1 : 0)) : 0);
+    if (q.second && aim2) score += W.exit * seenShare(w, cam, q.second) * fitOf(viewNdc(cam, fr.yaw, fr.pitch, aim2, q.halfH, q.halfV));
+    // P4-075: a camera close by someone's legs (inside `PEEK.personNear`) fills a side of the frame with them (M26's attendant).
+    for (const h of q.people ?? []) {
+      const d = Math.hypot(cam.x - h.x, cam.z - h.z);
+      if (d < PEEK.personNear && cam.y < h.y + 1.8) score -= (W.near * (PEEK.personNear - d)) / (PEEK.personNear - PEEK.personClear);
+    }
+    const preferred = q.prefer !== undefined && q.prefer !== null && Math.abs(wrap(yaw - q.prefer)) < 1e-3;
+    const rest = score;
+    score = rest + frameTerms(fr, seen, preferred);
+    const plan: PeekPlan = { yaw, elev, arm: len, score, seen, rat, fit, cam, view: { yaw: fr.yaw, pitch: fr.pitch }, ratX: fr.rat.x };
+    lazy.set(plan, { rest, preferred, searched: pre !== null });
+    all.push(plan);
+    if (!best || score > best.score + 1e-6) best = plan;
+    q.trace?.push(plan);
+  };
+  // The far pass (P4-075): the spots are judged best first by a score with every cast at its best (the rat seen, the target
+  // seen, no roof, no clutter, the way out seen), and only while that can still beat the best judged (the casts cost).
+  const cands: Array<{ yaw: number; elev: number; len: number; cam: V3; pre: PeekFrameResult }> = [];
   for (const yaw of yaws) judge(yaw);
+  if (cands.length) {
+    const up = (c: (typeof cands)[number]): number =>
+      W.rat + W.arm * Math.min(1, c.len / PEEK.arm) - W.long * Math.min(Math.max(0, c.len - PEEK.arm), 1.5 - PEEK.arm) - W.longFar * Math.max(0, c.len - 1.5) - (W.turn * Math.abs(wrap(c.yaw - q.yaw))) / Math.PI - W.elev * c.elev + (q.second ? W.exit : 0) + frameTerms(c.pre, 1, q.prefer !== undefined && q.prefer !== null && Math.abs(wrap(c.yaw - q.prefer)) < 1e-3);
+    const order = cands.map((c) => ({ c, u: up(c) })).sort((a, b) => b.u - a.u);
+    let n = 0;
+    for (const { c, u } of order) {
+      const b0 = best as PeekPlan | null;
+      if ((b0 && u <= b0.score + 1e-6) || n++ >= PEEK.farJudge) break;
+      judgeSpot(c.yaw, c.elev, c.len, c.cam, c.pre);
+    }
+  }
   // Refined round the best yaw (a quarter and an eighth of a step either way): along a wall a few degrees decide whether the
   // rat and a man straight out of the spot both fit one frame.
   const coarse = best as PeekPlan | null;
-  if (coarse) for (const f of PEEK.refine) judge(wrap(coarse.yaw + (f * Math.PI * 2) / PEEK.yawSteps));
-  // Wall faces (P4-055 attempt 2): the best few spots lose score for a close wall filling the frame (a shutter, a bin side,
-  // the rump in a duct): the plan turns or rises to a spot that sees the room.
-  all.sort((a, b) => b.score - a.score);
+  if (coarse && needFit === undefined) for (const f of PEEK.refine) judge(wrap(coarse.yaw + (f * Math.PI * 2) / PEEK.yawSteps));
+  // P4-075: the view search (off the HUD, the whole threat in) and the wall faces (P4-055 attempt 2: the best few spots lose
+  // score for a close wall filling the frame, a shutter, a bin side, the rump in a duct; the plan turns or rises to a spot that
+  // sees the room) are judged lazily, best bound first: a spot's score with a perfect frame and no wall bounds it, so once the
+  // best judged spot beats the next bound the rest cannot win (searching every spot cost about 30 ms a solve). A searched
+  // view can only lose score (the centred view's fit is no bound: it can show the man and lose the rat), a wall only takes
+  // score off. At most `searchTop` views searched and `wallTop` (far pass `farWallTop`) spots judged for walls.
+  // Judged in the order of the centred view's score (the search mostly only clears the HUD, so that is the likely order);
+  // the bound still decides when to stop (the most any spot left could score).
+  const perfect = { fit: 1, hud: 0, ratLoss: 0, rat: { x: 0 } };
+  const order = all.map((p) => ({ p, up: (lazy.get(p)?.rest ?? p.score) + frameTerms(perfect, p.seen, lazy.get(p)?.preferred ?? false) })).sort((a, b) => b.p.score - a.p.score);
+  const upLeft = new Float64Array(order.length + 1).fill(-Infinity);
+  for (let i = order.length - 1; i >= 0; i--) upLeft[i] = Math.max(upLeft[i + 1] as number, (order[i] as { up: number }).up);
   const floorY = q.rat.y - 0.05;
-  // Lazily, best first: a wall only ever takes score off, so once the best judged spot beats the next spot's raw score the
-  // rest cannot win (at most `wallTop` spots judged, 15 casts each).
+  const fallback = best;
   best = null;
-  for (let i = 0; i < Math.min(PEEK.wallTop, all.length); i++) {
-    const p = all[i] as PeekPlan;
-    if (best && best.score >= p.score) break;
+  let searched = 0;
+  let walled = 0;
+  const wallTop = needFit !== undefined ? PEEK.farWallTop : PEEK.wallTop;
+  for (let i = 0; i < order.length; i++) {
+    const { p } = order[i] as { p: PeekPlan; up: number };
+    const b0 = best as PeekPlan | null;
+    if (b0 && (upLeft[i] as number) <= b0.score + 1e-6) break;
+    const L = lazy.get(p);
+    if (L && !L.searched) {
+      if (searched++ >= PEEK.searchTop) break;
+      L.searched = true;
+      const fr = peekFrame(p.cam, q.rat, q.target, q.halfH, q.halfV, { subtitle: q.subtitle, coarse: true });
+      p.fit = fr.fit;
+      p.view = { yaw: fr.yaw, pitch: fr.pitch };
+      p.ratX = fr.rat.x;
+      p.score = L.rest + frameTerms(fr, p.seen, L.preferred);
+    }
+    if (b0 && p.score <= b0.score + 1e-6) continue;
+    if (walled++ >= wallTop) break;
     if (p.view) {
       // Linear past `wallFrom` with no cap: in a corridor every spot is walled, and the less walled (higher, further) wins.
       const cost = (share: number): number => W.wall * Math.max(0, (share - PEEK.wallFrom) / (PEEK.wallFull - PEEK.wallFrom));
@@ -675,7 +1021,10 @@ function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: r
         const tried: number[] = [];
         for (const b of PEEK.biases) {
           if (b === 0) continue;
-          const f = peekFrame(p.cam, q.rat, aim, q.halfH, q.halfV, b);
+          // P4-075: the slid view (centred with the slide, no search: cheap); a slide that loses any of the target or the rat,
+          // or puts either under the HUD, is no slide.
+          const f = peekFrame(p.cam, q.rat, q.target, q.halfH, q.halfV, { bias: b, subtitle: q.subtitle, search: false });
+          if (f.fit < p.fit - 0.02 || f.ratLoss > 0.01 || (f.hud ?? 0) > 0.005) continue;
           // (Attempt 3: a slide cut short by the safe box counts too, once.)
           if (f.slid === 0 || tried.some((t) => Math.abs(t - f.slid) < 0.02)) continue;
           tried.push(f.slid);
@@ -694,7 +1043,7 @@ function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: r
       }
       p.score -= lose;
     }
-    if (!best || p.score > best.score + 1e-6) best = p;
+    if (!best || p.score > (best as PeekPlan).score + 1e-6) best = p;
   }
-  return best;
+  return best ?? fallback;
 }

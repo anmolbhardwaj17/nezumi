@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING } from '../actors/player/moveTuning';
 import { CAMERA, type CameraShot } from '../actors/player/cameraRig';
+import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
 import { isRatVariantId, type RatVariantId } from '../actors/rat/params';
@@ -4812,6 +4813,13 @@ export class RegionRuntime {
       return this.player.rig.peekTrace({ x: f[0], y: f[1], z: f[2] }, a['all'] === true);
     }
     if (cmd === 'ratScreen') return this.ratScreen();
+    // P4-075 read only: the screen box of the threat the hide peek frames (verify's as played hide check), or null.
+    if (cmd === 'peekThreatScreen') return this.peekThreatScreen();
+    // P4-075 debug (negative control): {on: true} makes the hide peek ignore the HUD (camera_tight must then fail).
+    if (cmd === 'peekHudOff') {
+      peekDebug.hudOff = a['on'] === true;
+      return { on: peekDebug.hudOff };
+    }
     if (cmd === 'ratDrawn' && this.player && this.world) {
       // Read only (P2-114 attempt 2): the drawn rat's screen box (posed fur and eye vertices, the tail excluded) for the
       // live camera, in CSS pixels, plus `frac`, its height as a share of the frame height.
@@ -4952,6 +4960,54 @@ export class RegionRuntime {
   }
 
   /**
+   * P4-075 (read only): the threat the hide peek frames (`cameraInfo.peek.target`, a human or a hunting cat) as a screen box:
+   * an upright box round his feet (`PEEK.personR` wide and `personH` tall; a cat `PEEK.catR`, `catH`), projected with the
+   * live camera; `inFrame` when all of it is on screen; `seen` how many of the heights the peek frames on him the camera sees
+   * (drawn meshes in front of a point hide it); `near` his distance from the rat (m; within `PEEK.promptNear` the Leave prompt
+   * over the rat is no HUD to keep off him). Null when the peek frames no threat.
+   */
+  peekThreatScreen(): { box: [number, number, number, number]; w: number; h: number; inFrame: boolean; seen: number; of: number; kind: string; near: number } | null {
+    const p = this.player;
+    const w = this.world;
+    const t = p?.rig.peekInfo.target;
+    if (!p || !w || !t || t.kind !== 'threat') return null;
+    const cat = Math.max(...t.heights) < 0.5;
+    const r = cat ? PEEK.catR : PEEK.personR;
+    const top = cat ? PEEK.catH : PEEK.personH;
+    const cam = w.camera;
+    cam.updateMatrixWorld();
+    const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
+    const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    let front = true;
+    const v = new THREE.Vector3();
+    for (const dx of [-r, r])
+      for (const dz of [-r, r])
+        for (const dy of [0, top]) {
+          v.set(t.x + dx, t.y + dy, t.z + dz).project(cam);
+          if (v.z > 1 || v.z < -1) front = false;
+          x0 = Math.min(x0, (v.x * 0.5 + 0.5) * W);
+          x1 = Math.max(x1, (v.x * 0.5 + 0.5) * W);
+          y0 = Math.min(y0, (-v.y * 0.5 + 0.5) * H);
+          y1 = Math.max(y1, (-v.y * 0.5 + 0.5) * H);
+        }
+    let seen = 0;
+    for (const hgt of t.heights) {
+      const at = new THREE.Vector3(t.x, t.y + hgt, t.z);
+      const n = at.clone().project(cam);
+      const ray = this.cameraRay(at);
+      if (n.z < 1 && Math.abs(n.x) <= 1 && Math.abs(n.y) <= 1 && ray && !ray.blocked) seen++;
+    }
+    const box: [number, number, number, number] = [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)];
+    const f = p.snapshot().pos;
+    const near = Number(Math.hypot(t.x - f[0], t.z - f[2]).toFixed(3));
+    return { box, w: W, h: H, inFrame: front && x0 >= 0 && y0 >= 0 && x1 <= W && y1 <= H, seen, of: t.heights.length, kind: cat ? 'cat' : 'human', near };
+  }
+
+  /**
    * The rat's screen rectangle for the camera of the last fixed step and the rat where that step left it (the movement
    * probe's framing, P2-059): the same at any frame rate, unlike the live camera between render frames.
    */
@@ -5062,6 +5118,8 @@ export class RegionRuntime {
     const dist = dir.length();
     dir.normalize();
     const ray = new THREE.Raycaster(from.clone(), dir, 0, dist);
+    // (Sprites in the region need the camera to be hit tested; without it three logs an error per sprite.)
+    ray.camera = w.camera;
     const hits = ray.intersectObject(root, true).filter((h) => {
       const o = h.object as THREE.Mesh;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;

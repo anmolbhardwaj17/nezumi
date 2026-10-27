@@ -808,7 +808,19 @@ export class Pilot {
       if (this.simNow() > limit) throw new PilotFail(`timed out waiting to be hidden in ${s.spot}`);
       this.stepLog.push(`${this.simNow().toFixed(0)} hide ${s.spot}: the press missed, again`);
     }
-    if (s.shot) {
+    if (s.shot && s.peekStills?.length) {
+      // P4-075: stills on the hide's own clock as played (0.5, 1.5 and 3 s after hiding): the hide view must frame the threat
+      // from the first second. Never past the cue to leave (no still holds the rat in the spot longer than the mission wants).
+      const t0 = this.simNow();
+      for (const at of s.peekStills) {
+        const cue = await this.poll(() => s.until(this.world), Math.max(0, t0 + at - this.simNow()));
+        if (cue) {
+          this.stepLog.push(`${this.simNow().toFixed(0)} hide ${s.spot}: the cue to leave came before the ${at} s still`);
+          break;
+        }
+        await this.shot(`${s.shot}_peek${String(Math.round(at * 10)).padStart(2, '0')}`);
+      }
+    } else if (s.shot) {
       // A still of the hide framing once the camera has settled (the rat must be on screen, not behind the geometry of the spot).
       // P4-055: the hide peek view turns to its spot first (about 2 s of sim), then the still.
       await this.poll(() => false, HIDE_SHOT_SETTLE);

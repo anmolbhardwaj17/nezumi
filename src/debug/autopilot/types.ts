@@ -194,7 +194,12 @@ export type Step =
   | { kind: 'faceEscort'; timeout?: number }
   | { kind: 'faceRival'; id: string; timeout?: number }
   | { kind: 'retry'; steps: Step[]; until: (w: World) => boolean; tries?: number; soft?: boolean }
-  | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number; promptTimeout?: number; shot?: string }
+  /**
+   * `peekStills` (P4-075): sim seconds after the rat is hidden to take the hide stills at, named `<shot>_peekNN` (NN tenths of a
+   * second: `_peek05`, `_peek15`, `_peek30`); verify checks each one as played: the threat the hide view frames is whole in frame
+   * and under no HUD (browser.mjs). Without it one still `<shot>` after the camera settles, as before.
+   */
+  | { kind: 'hideUntil'; spot: string; until: (w: World) => boolean; at?: Target; timeout?: number; promptTimeout?: number; shot?: string; peekStills?: readonly number[] }
   | { kind: 'squeak' }
   | { kind: 'shot'; name: string }
   | { kind: 'cutscene'; skip?: boolean; start?: number; timeout?: number; shots?: CutsceneStill[] }

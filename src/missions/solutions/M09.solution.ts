@@ -86,7 +86,7 @@ export const M09_SOLUTION: Solution = {
     waitUntil('a clear arcade for the crossing', clearFor(10), { timeout: 70 }),
     shot('m09_beat3_carry'),
     ...cupToGap(),
-    hideUntil('hide_shutter_gap', (w) => done(M09.hide)(w), { at: GAP, timeout: 90, shot: 'm09_beat3_hidden' }),
+    hideUntil('hide_shutter_gap', (w) => done(M09.hide)(w), { at: GAP, timeout: 90, shot: 'm09_beat3_hidden', peekStills: [0.5, 1.5, 3] }),
 
     // Beat 4: west along the north fronts to the noren between laps.
     waitUntil('the escape objective', objective(M09.escape), { timeout: 10 }),

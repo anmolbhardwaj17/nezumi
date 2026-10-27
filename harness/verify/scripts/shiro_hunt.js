@@ -55,16 +55,39 @@ const why = () => {
   return `rat ${JSON.stringify(pos().map(r2))} ${player().mode}, shiro ${h ? `${h.state} ${h.mode} at ${JSON.stringify(h.pos)} seen ${h.seen} unseen ${h.unseen}` : 'none'}, mission ${M().status}`;
 };
 const until = (what, fn, simSec = 30, o = {}) => S.until(what, fn, simSec, { ctx: why, ...o });
-/** Steers once per render frame toward (x, z); `o.watch()` runs every frame and may return true to stop. */
+/**
+ * Steers once per render frame toward (x, z); `o.watch()` runs every frame and may return true to stop.
+ * P4-077: close to the point (under 0.4 m) with the rat running more than 1 rad off it, the stick is let go until the rat
+ * has stopped, then it turns and walks in. Steering on regardless put the rat in a 0.2 m orbit round the point (a walking
+ * rat turns about 5 rad/s, so a point at its side is never reached), and a let go stick also takes the camera's yaw afresh
+ * (`MoveRef`), so the next push is read against the same yaw this script reads.
+ */
 const goto = async (x, z, o = {}) => {
   const tol = o.tol ?? 0.1;
   const t0 = now();
+  let last = null;
+  let lastT = t0;
+  let halt = false;
   for (;;) {
     const p = pos();
     const d = Math.hypot(x - p[0], z - p[2]);
     if (d <= tol) break;
     if (now() - t0 > (o.timeout ?? 40)) throw new Error(`goto (${x}, ${z}) timed out (${why()})`);
     if (o.watch && (await o.watch())) break;
+    const dt = now() - lastT;
+    if (last && dt > 0) {
+      const sp = flat(p, last) / dt;
+      const off = Math.abs(wrap(Math.atan2(x - p[0], z - p[2]) - Math.atan2(p[0] - last[0], p[2] - last[2])));
+      if (d < 0.4 && sp > 0.15 && off > 1.0) halt = true;
+      else if (halt && sp <= 0.1) halt = false;
+      last = p;
+      lastT = now();
+    } else if (!last) last = p;
+    if (halt) {
+      stop();
+      await S.frames(1);
+      continue;
+    }
     D.input('sneak', !!o.sneak);
     D.input('sprint', !!o.sprint);
     // Hold a line of constant x (the obvious way north) while walking along it.

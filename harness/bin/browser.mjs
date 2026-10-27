@@ -347,6 +347,15 @@ async function runAction(ctx, step) {
       }
       if (over) (ctx.problems ||= []).push(`${name}: HUD covers the rat (rat ${over.rat.join(',')}: ${over.items.join('; ')})`);
     } catch { /* no game page */ }
+    // P4-075: a hide still as played (`<shot>_peekNN`, the autopilot's hideUntil `peekStills`): the threat the hide view frames
+    // (Mori, the cook) is whole in frame and under no HUD (objective card, item chip, badges, prompt, toast, subtitle box; the
+    // eye that marks him is his own), at least half of him is seen, and the rat's box is on screen. No grace: as played.
+    if (/_peek\d+$/.test(name)) {
+      try {
+        const why = await page.evaluate(peekStillCheck);
+        if (why) (ctx.problems ||= []).push(`${name}: ${why}`);
+      } catch { /* no game page */ }
+    }
     // P3-049: settle again right before the shot (the checks above take up to 2 s, a region switch may start meanwhile), and
     // retake it (twice at most) when a cover came up while it was taken.
     if (ctx.settleShot) await ctx.settleShot(name);
@@ -363,6 +372,40 @@ async function runAction(ctx, step) {
     return { ok: true, file };
   }
   return { ok: false, error: `unknown step ${JSON.stringify(step)}` };
+}
+
+/**
+ * P4-075 (runs in the page): what is wrong with a hide still as played, or null. The threat the hide peek frames
+ * (`region('peekThreatScreen')`) must be whole on screen, under no HUD element (`ui('hudOverlap').items` and the subtitle box;
+ * his own eye marker excepted) and at least half seen; the rat's box on screen.
+ */
+export function peekStillCheck() {
+  const d = window.__nezumi && window.__nezumi.debug;
+  if (!d) return null;
+  const t = d.region('peekThreatScreen');
+  if (!t) return 'the hide view frames no threat';
+  const hud = d.ui('hudOverlap') || { items: [] };
+  // (The Leave prompt over the rat does not count for a man standing at the rat, within 1 m: PEEK.promptNear.)
+  const items = (hud.items || []).filter((i) => !/^eye:/.test(i.name) && !(i.name === 'prompt' && t.near < 1)).map((i) => ({ name: i.name, r: i.rect }));
+  const sub = document.querySelector('.subtitle-box');
+  if (sub && !sub.hidden) {
+    const q = sub.getBoundingClientRect();
+    if (q.width > 0 && q.height > 0 && getComputedStyle(sub).display !== 'none') items.push({ name: 'subtitle', r: [q.left, q.top, q.right, q.bottom] });
+  }
+  const [x0, y0, x1, y1] = t.box;
+  const under = items.filter((i) => i.r[0] < x1 && i.r[2] > x0 && i.r[1] < y1 && i.r[3] > y0).map((i) => `${i.name} ${i.r.map(Math.round).join(',')}`);
+  const out = [];
+  if (!t.inFrame) out.push(`the ${t.kind} is not whole in frame (box ${t.box.join(',')} of ${t.w}x${t.h})`);
+  if (under.length) out.push(`the ${t.kind} is under the HUD (box ${t.box.join(',')}: ${under.join('; ')})`);
+  if (t.seen * 2 < t.of) out.push(`only ${t.seen} of ${t.of} heights of the ${t.kind} are seen`);
+  const r = d.region('ratScreen');
+  if (!r || !r.visible || r.x1 < 0 || r.x0 > r.w || r.y1 < 0 || r.y0 > r.h) out.push('the rat is off screen');
+  if (!out.length) return null;
+  // What the hide view was doing (to read a failure without a rerun).
+  const c = d.region('cameraInfo') || {};
+  const pk = c.peek || {};
+  const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : v);
+  return `${out.join('; ')} [peek on ${pk.on} view ${pk.view} cuts ${pk.cuts} target ${pk.target ? [pk.target.x, pk.target.y, pk.target.z].map(r3).join(',') : 'none'} plan ${JSON.stringify(pk.plan)} frame ${JSON.stringify(pk.frame)} sub ${!!(sub && !sub.hidden)} cam ${(c.pos || []).map(r3).join(',')} yaw ${r3(c.yaw)}]`;
 }
 
 /** For a shot named `<...>_<w>x<h>` or `<...>_<w>x<h>_dpr<n>`: an error if the PNG is not w*n by h*n pixels, else null. */

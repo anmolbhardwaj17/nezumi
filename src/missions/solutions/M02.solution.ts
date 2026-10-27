@@ -270,7 +270,7 @@ export const M02_SOLUTION: Solution = {
             return w.mission().done.includes('m02_hide');
           },
           // `at` is inside the pocket, past the gap's inner mouth (x 2.08): a goto that walks west from there would crawl back into the gap.
-          { at: [2.15, -1.05], timeout: 120, promptTimeout: 40, shot: 'm02_beat4_hide' },
+          { at: [2.15, -1.05], timeout: 120, promptTimeout: 40, shot: 'm02_beat4_hide', peekStills: [0.5, 1.5, 3] },
         ),
       ],
       (w) => w.mission().done.includes('m02_hide'),
