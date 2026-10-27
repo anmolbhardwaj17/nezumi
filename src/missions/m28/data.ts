@@ -16,7 +16,7 @@ export const M28 = {
   drain: 'm28_drain',
   /** Beat 4: the last pup in the water. */
   last: 'm28_last',
-  /** Beat 4's end: the flood scene (a talk until the cutscene M28_flood is built, P4-033). */
+  /** Beat 4's end: the flood scene, the cutscene M28_flood (P4-033): the dogcatcher takes the basket. */
   end: 'm28_end',
 } as const;
 
@@ -141,7 +141,7 @@ export const EV = {
   kittenCry: 'kitten_cry',
   drainCurrent: 'drain_current',
   vanArrives: 'van_arrives',
-  /** The flood scene (until the cutscene M28_flood, P4-033: the end talk, whose first lines are the basket's). */
+  /** The flood scene: the cutscene M28_flood starts (P4-033; its shots play the basket's lines and the closing narration). */
   cutsceneBasket: 'cutscene_basket',
   optionalGoal: 'optional_goal',
   optionalDone: 'optional_done',
@@ -172,5 +172,11 @@ export const RETRY_LEFT = 60;
 export const CRY_EVERY = 6;
 /** Where the alley's sounds come down: the ceiling grate over Tetsu's mat. */
 export const GRATE_AT: Vec3Tuple = [TETSU.cx + 0.18, 1.9, TETSU.cz + 0.2];
-/** The end talk (the flood scene's placeholder): the basket's lines, the spare line when earned, the closing narration. */
-export const FINALE_ID = 'M28_end_final';
+/**
+ * P4-033: the flood scene (src/data/cutscenes/M28_flood.json), M28's last objective: the dogcatcher takes the basket, then
+ * old Tetsu's closing narration (`END_LINES`, the last shot's lines). Old Tetsu's "Thirty seconds to spare. It still was not
+ * enough." (`SPARE_LINE`) goes in before them when the optional was earned (a per run cutscene edit, `withSpareLine`).
+ */
+export const FLOOD_CUTSCENE = 'M28_flood';
+export const SPARE_LINE = 'M28_240';
+export const END_LINES = ['M28_180', 'M28_190'] as const;

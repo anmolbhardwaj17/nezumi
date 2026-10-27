@@ -8,7 +8,7 @@
 //   drain_current, then the dogcatcher's van (van_arrives) and the last pup's objective.
 //   Flashback check (P4-010): the save holds Haru's loadout (sunglasses and a chain worn, the Thread-Line and pellets); all run
 //   long the player is young Tetsu with a locked, empty loadout (sampled every frame of the swim). Staging after the van: the
-//   last pup and the clock forced done, the end talk skipped; the results' Back to den (confirm, input) loads the den hub,
+//   last pup and the clock forced done, the flood scene skipped; the results' Back to den (confirm, input) loads the den hub,
 //   where the player is Haru again with the save's loadout (quoted), and the save has M28 done with its 40 cheese.
 // FAILS when he reaches the mouth (z over 1.9) or another region, the current never throws him back (drain_current), the
 // van and beat 4 do not follow, he is not young Tetsu with nothing worn during the run, or Haru's loadout is not back after.
@@ -99,12 +99,17 @@ try {
   variants.add(player().variant);
   summary.variantsDuringRun = [...variants];
   if (variants.size !== 1 || !variants.has('young_tetsu')) return fail(`the player was not young Tetsu all run: ${[...variants].join(',')}`);
-  // Staging: the last pup and the clock done, the end talk skipped, then the results' Back to den (input).
+  // Staging: the last pup and the clock done, the flood scene skipped (P4-033: m28_end is the cutscene M28_flood), then the
+  // results' Back to den (input).
   D.mission('complete', { id: 'm28_last' });
   D.mission('complete', { id: 'm28_flood' });
-  await until('the end talk', () => M().objective && M().objective.id === 'm28_end', 4);
-  await until('the end talk skipped and the mission complete', () => {
-    if (M().status !== 'complete') D.mission('skipDialogue');
+  await until('the flood scene objective', () => M().objective && M().objective.id === 'm28_end', 4);
+  await until('the flood scene skipped and the mission complete', () => {
+    if (M().status !== 'complete') {
+      const c = D.ui('state').cutscene;
+      if (c && c.playing) D.ui('cutscene', { skip: true });
+      else D.mission('skipDialogue');
+    }
     return M().status === 'complete';
   }, 30, { wallMs: 60000 });
   await until('the results', () => D.ui('state').screen === 'results', 10, { paused: true, wallMs: 10000 });

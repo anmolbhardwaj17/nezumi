@@ -661,6 +661,7 @@ export const Sfx_IDS = [
   'sfx_ui_purchase',
   'sfx_van_door_slam',
   'sfx_van_engine_idle',
+  'sfx_van_pull_away',
   'sfx_water_drain',
   'sfx_water_rising_rumble',
   'sfx_water_rush',

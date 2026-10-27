@@ -1,7 +1,7 @@
-import { face, goto, interact, retry, shot, wait, waitUntil } from '../../debug/autopilot/steps';
+import { cutscene, face, goto, interact, retry, shot, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { DRAIN, LAST_PUP_AT, M28 } from '../m28/data';
-import { carryingPup, chestDownEast, chestFromWater, daisDown, NEST_PUP, onDais, overChestEast, overChestWest, pantryDown, pantryUp, setDown, SHELF_PUP, shelfPupFront, shelvesEast, shelvesWest, STALL_PUP, westToDais } from './m28Routes';
+import { carryingPup, chestDownEast, chestFromWater, daisDown, NEST_PUP, overChestEast, overChestWest, pantryDown, pantryUp, setDown, SHELF_PUP, shelfPupFront, shelvesEast, shelvesWest, STALL_PUP, westToDais } from './m28Routes';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -93,8 +93,22 @@ export const M28_SOLUTION: Solution = {
     ...westToDais(),
     ...setDown(),
     waitUntil('the last pup saved', (w) => done(M28.last)(w), { timeout: 4 }),
-    waitUntil('on the dais', onDais, { timeout: 2 }),
     shot('m28_beat4_saved'),
+    // P4-033: the flood scene (M28_flood) once he stands still on the dais, watched to its end with a still per shot. No step
+    // between: a cutscene playing when a step starts is watched to its end before that step.
+    cutscene({
+      start: 40,
+      timeout: 240,
+      shots: [
+        { name: 'm28_cut_s1_grate', shot: 'M28_flood_s1', after: 2.2 },
+        { name: 'm28_cut_s2_van', shot: 'M28_flood_s2', after: 2.6 },
+        { name: 'm28_cut_s3_basket', shot: 'M28_flood_s3', after: 3.0 },
+        { name: 'm28_cut_s4_bell', shot: 'M28_flood_s4', after: 1.5 },
+        { name: 'm28_cut_s5_leave', shot: 'M28_flood_s5', after: 3.2 },
+        { name: 'm28_cut_s6_dais', shot: 'M28_flood_s6', after: 2.6 },
+        { name: 'm28_cut_s7_wide', shot: 'M28_flood_s7', after: 3.0 },
+      ],
+    }),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

@@ -1,8 +1,9 @@
 import m28Dialogue from '../../data/dialogue/M28.json';
 import type { Object3D } from 'three';
 import type { Vec3Tuple } from '../../core/events';
-import type { DialogueDef } from '../../narrative/dialogue';
-import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
+import type { CutsceneDef } from '../../narrative/cutscene';
+import { setCutsceneEdit } from '../../narrative/cutsceneData';
+import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
 import { DialogueQueue, lineAllowed } from '../../narrative/queue';
 import type { Interactable } from '../../systems/interact';
 import { makePupCarry, type PupCarry } from '../../actors/pup/pupCarry';
@@ -18,9 +19,10 @@ import {
   CRY_EVERY,
   DEN_ID,
   DRAIN,
+  END_LINES,
   EV,
-  FINALE_ID,
   FLOOD,
+  FLOOD_CUTSCENE,
   FLOOD_SPARE,
   floodLevel,
   GRATE_AT,
@@ -39,6 +41,7 @@ import {
   SHRINE_DELIVER,
   SHRINE_RADIUS,
   SHRINE_TOP,
+  SPARE_LINE,
   SPARE_SECONDS,
   STAMINA_LOW_AFTER,
   VAN_AFTER,
@@ -46,14 +49,19 @@ import {
 } from './data';
 
 /**
- * The end talk (the talk objective `m28_end` plays it, standing in for the flood cutscene M28_flood until P4-033): the
- * basket's lines (old Tetsu at the grate, the dogcatcher, the kitten, young Tetsu), old Tetsu's "Thirty seconds to spare"
- * when earned, then his closing narration (`M28_end`).
+ * P4-033: the flood scene of this run. With the optional earned old Tetsu's "Thirty seconds to spare. It still was not
+ * enough." goes in before his closing narration (the shot that plays `END_LINES`); else the file as it is.
  */
-export function composeFinale(file: unknown, spare: boolean): DialogueDef {
-  const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
-  const kept = spare ? (defs.get('M28_optional_done')?.lines ?? []) : [];
-  return { id: FINALE_ID, lines: [...(defs.get('M28_basket')?.lines ?? []), ...kept, ...(defs.get('M28_end')?.lines ?? [])] };
+export function withSpareLine(def: CutsceneDef): CutsceneDef {
+  return {
+    ...def,
+    shots: def.shots.map((sh) => {
+      const lines = sh.lines ?? [];
+      const at = lines.indexOf(END_LINES[0]);
+      if (at < 0 || lines.includes(SPARE_LINE)) return sh;
+      return { ...sh, lines: [...lines.slice(0, at), SPARE_LINE, ...lines.slice(at)] };
+    }),
+  };
 }
 
 const PUPS = [M28.pup1, M28.pup2, M28.pup3] as const;
@@ -62,7 +70,7 @@ const PLAY = [...PUPS, M28.drain, M28.last] as const;
 /**
  * P2-116: the objectives during which each M28.json dialogue may start. The opening and the clock under the first pup; each
  * saved pup's line as the next objective starts; the kitten, the drain and the van in beat 3; the choice with the last pup;
- * the basket's lines and the end in the end talk (the composed `M28_end_final`).
+ * the basket's lines and the end in the flood scene (the cutscene plays them by line).
  */
 export const M28_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = {
   M28_open: [M28.pup1],
@@ -84,7 +92,6 @@ export const M28_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M28_basket: [M28.end],
   M28_end: [M28.end],
   M28_optional_done: [M28.end],
-  [FINALE_ID]: [M28.end],
 };
 
 const flat = (a: readonly number[], b: readonly number[]): number => Math.hypot((a[0] ?? 0) - (b[0] ?? 0), (a[2] ?? 0) - (b[2] ?? 0));
@@ -98,16 +105,17 @@ const isPup = (id: string | null | undefined): id is string => typeof id === 'st
  * shrine dais, over the matchbox chest and onto Miso's pantry. A pup set down on the dais (its deliver spot) sleeps there.
  * After the third: the kitten cries through the grate, young Tetsu tries the drain (its current pours in faster than he can
  * swim), the dogcatcher's van pulls up over the grate (its engine, a headlight pass through the bars). Beat 4: the last pup
- * swept into the water by the drain; saved, the flood clock stops and the end talk plays (the flood scene's placeholder).
+ * swept into the water by the drain; saved, the flood clock stops (the water holds where it was) and the flood scene plays
+ * (the cutscene M28_flood, P4-033: the den grate, the dogcatcher taking the basket in the alley, young Tetsu on the dais).
  */
 export function createM28Script(host: MissionScriptHost): MissionScript {
   const fileDefs = defsFromFile(m28Dialogue);
   const triggers = triggersOf(m28Dialogue);
   const barkIds = new Set(((m28Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
-  const known = new Set([...fileDefs.map((d) => d.id), ...barkIds, FINALE_ID]);
+  const known = new Set([...fileDefs.map((d) => d.id), ...barkIds]);
   let spare = host.kept?.(KEEP.spare) === true;
-  let finaleSpare = spare;
-  registerDialogue(composeFinale(m28Dialogue, spare));
+  // P4-033: the flood scene reads the run's spare when it loads (the delivery that earns it comes before).
+  setCutsceneEdit(FLOOD_CUTSCENE, (def) => (spare ? withSpareLine(def) : def));
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M28_LINE_OBJECTIVES, () => host.current()));
 
   let cur: string | null = null;
@@ -148,10 +156,12 @@ export function createM28Script(host: MissionScriptHost): MissionScript {
   const done = (id: string): boolean => host.done().includes(id);
   const savedCount = (): number => PUP_OBJECTIVES.filter((id) => done(id)).length;
   const isPupObjective = (id: string | null): boolean => id !== null && (PUP_OBJECTIVES as readonly string[]).includes(id);
-  /** Seconds the flood clock has run (its timer objective's), or the whole clock once it stopped. */
+  /** P4-033: where the flood clock stopped (the fourth pup set down): the water holds there (the flood scene's den too). */
+  let stoppedAt: number | null = null;
+  /** Seconds the flood clock has run (its timer objective's), where it stopped, or the whole clock. */
   const clockT = (): number => {
     const left = host.timerLeft?.(M28.flood);
-    return left === null || left === undefined ? CLOCK_SECONDS : CLOCK_SECONDS - left;
+    return left === null || left === undefined ? (stoppedAt ?? CLOCK_SECONDS) : CLOCK_SECONDS - left;
   };
   const level = (): number => floodLevel(clockT());
   const pupInMouth = (): string | null => {
@@ -311,7 +321,7 @@ export function createM28Script(host: MissionScriptHost): MissionScript {
         sweepLastPup();
         break;
       case M28.end:
-        // The flood scene's stand-in: the end talk plays the composed basket, spare and end lines.
+        // P4-033: the flood scene (the cutscene M28_flood plays its own lines: the basket's, the spare's, the end's).
         queue.clear();
         host.emit(EV.cutsceneBasket);
         break;
@@ -360,6 +370,7 @@ export function createM28Script(host: MissionScriptHost): MissionScript {
       }
       // The fourth: the flood clock stops (with the spare it had), the water holds.
       const left = host.timerLeft?.(M28.flood) ?? 0;
+      stoppedAt = clockT();
       host.complete(M28.flood);
       host.bus.emit('water:rise', { hold: level() });
       if (left >= SPARE_SECONDS) {
@@ -471,13 +482,6 @@ export function createM28Script(host: MissionScriptHost): MissionScript {
       }
       const left = host.timerLeft?.(M28.flood);
       if (typeof left === 'number' && left <= CLOCK_SECONDS / 2) once(EV.timerHalf);
-      // The end talk starts the moment the last pup is set down (in the delivery's own step): its composition is ready before,
-      // with old Tetsu's "Thirty seconds to spare" while the clock still has the spare.
-      const spareNow = spare || (cur === M28.last && typeof left === 'number' && left >= SPARE_SECONDS);
-      if (spareNow !== finaleSpare) {
-        finaleSpare = spareNow;
-        registerDialogue(composeFinale(m28Dialogue, spareNow));
-      }
       stepSwim(now, dt);
       stepDrain(feet, now, dt);
       mark(feet);
@@ -512,6 +516,7 @@ export function createM28Script(host: MissionScriptHost): MissionScript {
       };
     },
     dispose(): void {
+      setCutsceneEdit(FLOOD_CUTSCENE, null);
       for (const off of offs) off();
       queue.clear();
       teardown();

@@ -4802,6 +4802,19 @@
       ],
       "priority": 2,
       "created": "2026-10-23T12:10:24.099Z"
+    },
+    {
+      "id": "sfx_van_pull_away",
+      "desc": "an old light van pulling away from the curb in a night storm: the engine revs up, tyres hiss through deep water, the sound fades down the street into the rain",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M28"
+      ],
+      "priority": 2,
+      "created": "2026-10-27T01:02:02.274Z"
     }
   ]
 }

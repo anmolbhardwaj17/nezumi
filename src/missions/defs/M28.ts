@@ -1,4 +1,4 @@
-import { CLOCK_SECONDS, DRAIN, FINALE_ID, FLOOD_SPARE, M28, RETRY_LEFT, SHRINE_DELIVER, SPARE_SECONDS } from '../m28/data';
+import { CLOCK_SECONDS, DRAIN, FLOOD_CUTSCENE, FLOOD_SPARE, M28, RETRY_LEFT, SHRINE_DELIVER, SPARE_SECONDS } from '../m28/data';
 import { createM28Script, M28_LINE_OBJECTIVES } from '../m28/script';
 import { WATER_TOOK } from '../runtime/retry';
 import type { MissionDef } from '../runtime/def';
@@ -24,9 +24,11 @@ import type { MissionDef } from '../runtime/def';
  *                                                            van_arrives)
  *  4 Only one can be reached in time. The last pup is in     m28_last (deliver: the last pup swept into the water by the drain,
  *    the water. Cutscene: the dogcatcher takes the basket    last_pup_adrift; set down on the dais the flood clock stops),
- *                                                            m28_end (talk, auto: the basket's lines and old Tetsu's closing
- *                                                            narration, cutscene_basket; the stand-in for the cutscene
- *                                                            M28_flood until P4-033 builds it)
+ *                                                            m28_end (cutscene M28_flood, P4-033, cutscene_basket: the den
+ *                                                            grate in the van's lights, the dogcatcher's van in the alley's
+ *                                                            mouth, the basket lifted off the stoop, the van gone, young
+ *                                                            Tetsu on the dais; the basket's lines and old Tetsu's closing
+ *                                                            narration play from its shots; a skip still completes it)
  *  moved in (M06): the first mission timer                   m28_flood: 0 with pups left fails "The water took them"
  *                                                            (`WATER_TOOK`) and restarts at the last checkpoint with that
  *                                                            checkpoint's clock and water level
@@ -51,7 +53,8 @@ export const M28_MISSION: MissionDef = {
     { id: M28.pup3, type: 'deliver', text: 'Carry the third pup up to the shrine', hint: 'Up the pantry board and along the jar shelves: high and dry', at: SHRINE_DELIVER, marker: 'shrine', region: 'den', after: [M28.pup2] },
     { id: M28.drain, type: 'scripted', text: 'The kitten is crying in the alley. Swim to the drain', hint: 'The drain mouth at the end of the basin', marker: 'm28_drain', region: 'den', after: [M28.pup3] },
     { id: M28.last, type: 'deliver', text: 'The last pup is in the water. Save it', hint: 'Swim to it, then up the boards to the shrine', at: SHRINE_DELIVER, marker: 'shrine', region: 'den', after: [M28.drain] },
-    { id: M28.end, type: 'talk', text: 'The flood night', dialogue: FINALE_ID, auto: true, region: 'den', after: [M28.last] },
+    // P4-033: the flood scene (it loads the past alley inside the mission and comes back to the den; a skip still completes it).
+    { id: M28.end, type: 'cutscene', text: 'The flood night', cutscene: FLOOD_CUTSCENE, region: 'den', after: [M28.last] },
     // Beat 1 (moved in from M06): the flood clock. Listed after the pups so the tracker shows a pup with the clock beside it.
     { id: M28.flood, type: 'timer', text: 'The water is rising', seconds: CLOCK_SECONDS, onExpire: 'fail', failReason: WATER_TOOK, retryLeft: RETRY_LEFT, region: 'den' },
   ],
@@ -75,7 +78,8 @@ export const M28_MISSION: MissionDef = {
   optional: { id: FLOOD_SPARE.id, text: `Save the pups with ${SPARE_SECONDS} s to spare`, kind: 'custom' },
   reward: 40,
   // P4-050: the pups are carry props built in the script's setup right after the load: their four looks are meshed behind the
-  // loading screen (the den's past night build lists them in `prebuildRats`). No AI human: the dogcatcher is only heard.
+  // loading screen (the den's past night build lists them in `prebuildRats`). No AI human in play: the dogcatcher is only
+  // heard; in the flood scene he is a cast human in the alley.
   travelGate: () => false,
   onEvent: (e, api) => {
     if (e.type === FLOOD_SPARE.id) api.markOptional(FLOOD_SPARE.id);

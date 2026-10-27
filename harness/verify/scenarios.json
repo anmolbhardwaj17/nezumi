@@ -11143,6 +11143,37 @@
    "_note": "P3-036: M20 from cp_alley. The alley beat forced done and Haru put on the alley drain (staging), down the gated link into the storm drains; the finale CH2_end plays on m20_end with the staged thief, is skipped by holding confirm like a player (to the two cards, a press skips each): cutscene:end skipped, the Chapter 2 complete and Chapter 3 cards seen, the mission complete, the save read back pays 50 cheese and M20 done, the results list the fedora, the drains' staging reset. Shots m20_finale_skip_s1, m20_finale_skip_card, m20_finale_skip_results."
   },
   {
+   "name": "m28_flood_skip",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M28",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M28' && window.__nezumi.debug.state().region === 'den' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m28_flood_skip.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-033: M28 from cp_drain. The flood clock and the last pup forced done; the flood scene M28_flood plays on m28_end, is watched into the past alley (the van parked across the mouth, the kitten staged in his basket: region('floodNight')), and skipped there by holding confirm like a player: cutscene:end skipped, the mission complete, the save read back pays 40 cheese and M28 done, the alley's staging reset. Shots m28_flood_skip_alley, m28_flood_skip_results."
+  },
+  {
    "name": "m17_tail_kept",
    "lockstep": true,
    "steps": [

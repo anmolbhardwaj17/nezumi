@@ -6,9 +6,12 @@ import { DEN_ANCHORS, DEN_FLOOD, SHRINE } from '../../world/regions/den/layout';
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
 import { playAsOf } from '../../meta/loadout';
-import { BEAT_OF, BOARDS, CLOCK_SECONDS, DRAIN, EV, FINALE_ID, FLOOD_SPARE, floodLevel, LAST_PUP_AT, M28, PUP_PREFIX, PUP_SPOTS, RETRY_LEFT, SHRINE_DELIVER, SHRINE_TOP } from '../m28/data';
+import { BEAT_OF, BOARDS, CLOCK_SECONDS, DRAIN, END_LINES, EV, FLOOD_CUTSCENE, FLOOD_SPARE, floodLevel, LAST_PUP_AT, M28, PUP_PREFIX, PUP_SPOTS, RETRY_LEFT, SHRINE_DELIVER, SHRINE_TOP, SPARE_LINE } from '../m28/data';
 import { boardCollider, boardTopAt } from '../m28/boards';
-import { composeFinale } from '../m28/script';
+import { withSpareLine } from '../m28/script';
+import floodCut from '../../data/cutscenes/M28_flood.json';
+import { parseCutscene, validateCutscene } from '../../narrative/cutscene';
+import { BACK_ALLEY_ANCHORS, BACK_ALLEY_PAST_ANCHORS } from '../../world/regions/back_alley/layout';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { failToast, WATER_TOOK } from '../runtime/retry';
@@ -49,7 +52,7 @@ describe('M28 def (P4-032)', () => {
     for (const id of [M28.pup1, M28.pup2, M28.pup3, M28.last]) expect(m.objectives.find((o) => o.id === id)).toMatchObject({ type: 'deliver', at: SHRINE_DELIVER, marker: 'shrine', region: 'den' });
     expect(PUP_SPOTS).toHaveLength(4);
     expect(m.objectives.find((o) => o.id === M28.drain)).toMatchObject({ type: 'scripted', marker: 'm28_drain' });
-    expect(m.objectives.find((o) => o.id === M28.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true });
+    expect(m.objectives.find((o) => o.id === M28.end)).toMatchObject({ type: 'cutscene', cutscene: FLOOD_CUTSCENE, region: 'den' });
     // Moved in from M06: the first mission timer, failing "The water took them", with no restart loop.
     expect(design?.moved_in).toMatchObject({ from: ['M06'], introduces: ['timer'] });
     expect(m.objectives.find((o) => o.id === M28.flood)).toMatchObject({ type: 'timer', seconds: DEN_FLOOD.over, onExpire: 'fail', failReason: WATER_TOOK, retryLeft: RETRY_LEFT });
@@ -166,10 +169,42 @@ describe('M28 dialogue file', () => {
     for (const e of events) expect(Object.keys((m28Dialogue as { _events: Record<string, string> })._events), e).toContain(e);
   });
 
-  it('the end talk (the flood scene until P4-033) is the basket, the spare line only when earned, then the closing narration', () => {
-    const plain = composeFinale(m28Dialogue, false).lines.map((l) => l.id);
-    expect(plain).toEqual(['M28_146', 'M28_150', 'M28_160', 'M28_170', 'M28_175', 'M28_180', 'M28_190']);
-    expect(composeFinale(m28Dialogue, true).lines.map((l) => l.id)).toEqual(['M28_146', 'M28_150', 'M28_160', 'M28_170', 'M28_175', 'M28_240', 'M28_180', 'M28_190']);
+  it('P4-033: the flood scene is the past den and alley in the storm, every line in M28.json, every anchor real', () => {
+    const c = parseCutscene(floodCut);
+    expect(c?.id).toBe(FLOOD_CUTSCENE);
+    if (!c) return;
+    expect(validateCutscene(c)).toEqual([]);
+    expect(c.freeRegions).toBe(true);
+    expect(c.variant).toMatchObject({ time: 'night', weather: 'storm', era: 'past' });
+    const lines = c.shots.flatMap((s) => s.lines ?? []);
+    // The basket's lines in order, then old Tetsu's closing narration (the end talk is gone: the scene ends the mission).
+    expect(lines).toEqual(['M28_146', 'M28_150', 'M28_160', 'M28_170', 'M28_175', ...END_LINES]);
+    const all = new Set([...defs.values()].flatMap((d) => d.lines.map((l) => l.id)));
+    for (const id of [...lines, SPARE_LINE]) expect(all.has(id), id).toBe(true);
+    const regions = c.shots.map((s) => s.place?.region);
+    expect(regions).toEqual(['den', 'back_alley', 'back_alley', 'back_alley', 'back_alley', 'den', 'den']);
+    for (const s of c.shots) expect(s.place?.variant ?? c.variant, s.id).toMatchObject({ era: 'past' });
+    const alley = { ...BACK_ALLEY_ANCHORS, ...BACK_ALLEY_PAST_ANCHORS } as Record<string, unknown>;
+    const den = DEN_ANCHORS as Record<string, unknown>;
+    for (const s of c.shots) {
+      const anchors = s.place?.region === 'den' ? den : alley;
+      if (s.place?.anchor) expect(anchors[s.place.anchor], `${s.id} ${s.place.anchor}`).toBeDefined();
+      for (const a of s.actors ?? []) if (a.anchor) expect(anchors[a.anchor], `${s.id} ${a.who} ${a.anchor}`).toBeDefined();
+    }
+    // The dogcatcher is a cast human (the Chapter 3 humans' archetype).
+    expect(c.shots.flatMap((s) => s.actors ?? []).some((a) => a.do === 'human' && a.archetype === 'dogcatcher')).toBe(true);
+  });
+
+  it('P4-033: the spare line goes in before the closing narration only when the run earned it (a per run edit)', () => {
+    const c = parseCutscene(floodCut);
+    if (!c) throw new Error('no cutscene');
+    const lines = (d: typeof c): string[] => d.shots.flatMap((s) => s.lines ?? []);
+    const plain = lines(c);
+    expect(plain).not.toContain(SPARE_LINE);
+    const spare = lines(withSpareLine(c));
+    expect(spare).toEqual(['M28_146', 'M28_150', 'M28_160', 'M28_170', 'M28_175', SPARE_LINE, ...END_LINES]);
+    // Idempotent: a second edit adds nothing.
+    expect(lines(withSpareLine(withSpareLine(c)))).toEqual(spare);
   });
 
   it('no player facing line uses an em dash', () => {

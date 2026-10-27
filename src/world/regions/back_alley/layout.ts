@@ -414,7 +414,25 @@ export const BACK_ALLEY_PAST_ANCHORS: Record<string, Anchor> = {
   m24_cook_door: A(KITCHEN_DOOR_X, 0, KITCHEN_DOOR.stoop.z1 + 0.28, 0),
   m24_cook_look: A(7.75, 0, -0.45, HALF_PI),
   m24_stairs: A(12.25, 0, 0.42, -HALF_PI, 0.25),
+  /**
+   * P4-033 M28's flood scene (src/data/cutscenes/M28_flood.json, past night storm): the dogcatcher in the mouth by his van's
+   * side (on the street, turned south west into the alley, so the shot from the north gutter sees him lit against it), the same man on the alley floor in front of the stoop facing the basket,
+   * and young Tetsu's stand off spot on the arcade's dry back landing (the player is placed there while the shots are in the
+   * alley: he is in the den under it).
+   */
+  m28_cut_catcher_van: A(BA.x1 + 0.2, BA.street, 0.5, -1.2),
+  m28_cut_catcher_basket: A(PAST_BASKET.x - 0.04, 0, KITCHEN_DOOR.stoop.z1 + 0.42, Math.PI),
+  m28_cut_away: A(0.35, WEST_LANDING.top, 1.0, HALF_PI),
 };
+
+/**
+ * P4-033 the dogcatcher's van of M28's flood scene (`floodNight.ts`): a light box van of thirty years ago parked along the
+ * street across the alley's mouth (`PAST_VAN_SPOT`'s x, facing +z, its sliding door toward the alley; parked at `parkZ`, a
+ * little south of the old tyre tracks, so the shot behind it on the street sees all of its back), then pulling away south
+ * along the street. `length`, `width`, `height` (m); `leave` the pull away: the acceleration (m/s^2), its top speed (m/s)
+ * and where it is gone (z, past the street's end in the dark).
+ */
+export const FLOOD_VAN = { length: 4.1, width: 1.69, height: 1.92, parkZ: 1.4, leave: { accel: 1.5, top: 5, goneZ: 15 } } as const;
 
 // ---- Stealth data ----------------------------------------------------------------------------------------------------------
 

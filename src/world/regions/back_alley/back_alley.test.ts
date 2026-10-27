@@ -236,7 +236,7 @@ describe('back alley build', () => {
         expect([e.hooks, e.zipLines]).toEqual([0, 0]);
         expect(e.signs).not.toContain('junction_danger');
         expect(e.signs).toContain('sake_enamel');
-        expect(e.anchors).toEqual(['kitten_basket', 'dogcatcher_van', 'm24_cook_door', 'm24_cook_look', 'm24_stairs']);
+        expect(e.anchors).toEqual(['kitten_basket', 'dogcatcher_van', 'm24_cook_door', 'm24_cook_look', 'm24_stairs', 'm28_cut_catcher_van', 'm28_cut_catcher_basket', 'm28_cut_away']);
         expect(past.hooks ?? []).toEqual([]);
         expect(past.zipLines ?? []).toEqual([]);
         expect(past.colliders.some((c) => c.tag === 'ac_bridge')).toBe(false);

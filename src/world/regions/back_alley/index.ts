@@ -31,6 +31,7 @@ import { buildSign, type SignBuild } from '../../prefabs/sign';
 import { ensureSignageFonts } from '../../signage/draw';
 import { BACK_ALLEY_PREFABS, CRATE_SIDE, laundryPieces } from './props';
 import { buildPestVan, SWEEP_ID, type PestVan } from './pestVan';
+import { buildFloodNight, type FloodNightStaging } from './floodNight';
 import { DEN_PREFABS } from '../den/props';
 import { KITCHEN_PREFABS } from '../ramen_kitchen/props';
 import { BAIT_BOX, disposeBaitBox, makeBaitBox } from '../../../actors/ai/baitBox';
@@ -946,6 +947,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     // P3-031: one pooled carrier light (hidden unless the mission brings a carried light: M16's sprayer and his chest torch).
     addCarrierLights(root, 1);
   }
+  // P4-033: M28's flood scene (past night storm): the dogcatcher's van, young Shiro and his basket's lift, staged by the
+  // cutscene (`cutsceneStage`), built here hidden so nothing is meshed or compiled mid shot.
+  let floodNight: FloodNightStaging | null = null;
+  if (past && variant.time === 'night') {
+    floodNight = buildFloodNight({ kit, propKit, geos });
+    root.add(floodNight.group);
+    disposers.push(() => floodNight?.dispose());
+  }
   // P3-031: the van's pass as a bus event (`world:sweep`) on the sim step that reads it, for M16's "headlights" line.
   let sweepBus: EventBus<GameEvents> | null = null;
   let sweepOn = false;
@@ -954,6 +963,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     practicalScale = look.lighting.practicals;
     motion.update(t);
     van?.update();
+    floodNight?.update(t);
     wind.update(t);
     if (tvPractical) setStealthIntensity(tvLight, tvBase * practicalLevel(tvPractical, practicalScale) * tvStealth(t));
   };
@@ -1018,6 +1028,14 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
           },
         }
       : {}),
+    ...(floodNight
+      ? {
+          onPhysics: (api: { bus: EventBus<GameEvents> }) => {
+            floodNight?.setBus(api.bus);
+          },
+          cutsceneStage: (args: Record<string, unknown> | null, o?: { instant?: boolean }) => floodNight?.stage(args, o),
+        }
+      : {}),
     wind,
     // P2B-028: moths at the door lamp by night and dusk; cockroaches on the floor by the kitchen door, the crates and the
     // meters (in a flood they keep to the dry stoop and the west landing).
@@ -1057,6 +1075,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
       }
       // P3-029: the M16 van's pass now (its heading, the pass, the stealth beam's candela and direction).
       if (cmd === 'pestVan') return van ? van.info() : null;
+      // P4-033: M28's flood scene staging (the van, the kitten, the basket's lift).
+      if (cmd === 'floodNight') return floodNight ? floodNight.info() : null;
       if (cmd !== 'backAlleyInfo') return undefined;
       return {
         time: variant.time,

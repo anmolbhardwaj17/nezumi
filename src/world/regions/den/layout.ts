@@ -275,6 +275,9 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   // and the floor at the foot of the flood board up the shrine dais' south face (a restart at the dais faces it).
   m28_drain: A((TRENCH.x0 + TRENCH.x1) / 2, -TRENCH.depth, 1.75, 0),
   m28_board_foot: A(SHRINE.cx + 0.26, 0, SHRINE.cz + SHRINE.hz + 1.3, Math.PI),
+  // P4-033 M28's flood scene (src/data/cutscenes/M28_flood.json): young Tetsu on the dais beside the saved pups (east of their
+  // row, west of the board's head), looking back across the flooded den toward the grate.
+  m28_cut_dais: A(SHRINE.cx + 0.2, SHRINE.h, SHRINE.cz + 0.03, 1.25),
   // P2-066 traversal routes (ROUTES below): where each starts and ends.
   a_route_pantry: A(ROUTE_PANTRY.start[0], 0, ROUTE_PANTRY.start[1], Math.PI),
   a_route_bench: A(ROUTE_BENCH.start[0], 0, ROUTE_BENCH.start[1], Math.PI),
