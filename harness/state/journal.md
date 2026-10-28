@@ -1424,3 +1424,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 08:25 [P4-056] done: M18 and M05: alley floor gated by a flood sweep (alleyGate.ts), checkpoint before every swing/ride with a Checkpoint reached toast for all missions, swing pump assist and held release with a Let go cue, zip line rerouted, M18 now ends on the shotengai roof with Denki. Verifier on 92096284: gates hold (positions quoted), falls restart at cp_ac4/cp_ac5/cp_part1, M18 and M05 3/3 each, novice swing crosses, 19 missions pass (M02 and M28 flaked once, then OK alone), tests 3548 pass, quick FRESH OK.
 - 2026-10-28 08:25 [P4-079] added: Flake: M28_07 objective shot captured on a black fade frame fails lightcheck
 - 2026-10-28 08:25 [P4-080] added: M18 flood warning: a line and a cue before the floor sweeps you
+- 2026-10-28 09:12 [P4-057] start (attempt 1): Clear steps: where to go, what to do, checkpoint saved
