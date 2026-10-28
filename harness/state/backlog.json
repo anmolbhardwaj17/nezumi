@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T17:26:13.421Z",
+  "updated": "2026-10-28T17:27:24.264Z",
   "phases": [
     {
       "id": "P0",
@@ -11707,11 +11707,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T19:26:14.448Z",
-      "started": "2026-10-28T14:48:39.257Z"
+      "started": "2026-10-28T14:48:39.257Z",
+      "done": "2026-10-28T17:27:24.000Z",
+      "summary": "Trash bin peek scores the rat's visible share (ratHidden cost); idle swing and back-to-wall view weigh near wall; counter_run station walks the real vent route (0.396 wall, judged fair); explicit region loads default to the present era (no sepia leak). Verifier on c6cb1eaf: shots read, camera_* 15/15, flashback scenarios OK, 18/19 missions (M24 flake logged), tests 3623, quick FRESH OK.",
+      "commit": "97ba4281"
     },
     {
       "id": "P4-077",
@@ -11932,9 +11935,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feel",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: M16 talk lines 1 and 4: foreground Haru's lower 40% (rump, tail) is under the subtitle box (m16_talk_1, m16_talk_4). talkStillCheck false-passed because TalkShot.screens() in talkShot.ts:224-248 uses a fixed +/-0.11 m box on the pair axis, not Haru's real mesh, facing or tail. Fix: project the real model bounds (or rump and tail) for both rats, reject candidates and fail talkStillCheck when any part is under the subtitle box; consider a balance threshold or raise the camera; reshoot M16. M01, M02, M04 fine; negative control works."
+      ],
       "created": "2026-10-28T11:43:30.864Z",
       "started": "2026-10-28T14:48:39.355Z"
     },
@@ -11953,7 +11958,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P4-059..066 verify: M16 cp_line pups behind the camera at restart; M01 stock boxes dark close up; old saves may resume one checkpoint early; M11_03 borderline dim."
+        "From P4-059..066 verify: M16 cp_line pups behind the camera at restart; M01 stock boxes dark close up; old saves may resume one checkpoint early; M11_03 borderline dim.",
+        "From P4-076 verify: camtight_rk_trash_bin rat small (8% height); counter_run 0.396 vs 0.4 thin margin; camera jumps 1.4 m on leave at rk_trash_bin; M02 talk Miso small; M07_045 reuses vo_M07_040 on purpose."
       ],
       "created": "2026-10-28T12:07:29.723Z"
     },
@@ -11995,6 +12001,23 @@
       "notes": [],
       "created": "2026-10-28T16:38:01.054Z",
       "started": "2026-10-28T16:38:01.093Z"
+    },
+    {
+      "id": "P4-087",
+      "phase": "P4",
+      "title": "Flake: M24 step 11 goto stalls 120 s at the cook (cook state changes 52)",
+      "desc": "In a 19-mission run (--jobs 2) during P4-076 verify, M24 failed: 'step 11 goto -0.55,-1.62: stood still for 120 s waiting at -1.10,0.90,-1.54', cook state changes 52 in a 43 s run; passed alone (80 s, 7 cook state changes). M24 is the day flashback; P4-076 changed era handling on region load. Find why the bot waits forever (cook flipping state under load? the bot's wait-for-cook condition), make it robust.",
+      "accept": [
+        "M24 passes 10 runs under load (flakecheck --load 2); cause named; verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T17:27:24.199Z"
     }
   ]
 }
