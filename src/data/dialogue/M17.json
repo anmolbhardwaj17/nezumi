@@ -478,6 +478,26 @@
           "voice": "vo_M17_336",
           "note": "a warning",
           "offscreen": "handler"
+        },
+        {
+          "id": "M17_337",
+          "speaker": "ginko",
+          "text": "He braces. Lone bites bounce off him. Finish all three.",
+          "emotion": "dry",
+          "trigger": "event:combat_start",
+          "voice": "vo_M17_337",
+          "note": "flat, one fact at a time; the guard",
+          "offscreen": "handler"
+        },
+        {
+          "id": "M17_338",
+          "speaker": "ginko",
+          "text": "Or dodge him clean and bite at once. That breaks it too.",
+          "emotion": "dry",
+          "trigger": "event:combat_start",
+          "voice": "vo_M17_338",
+          "note": "the counter; a little quicker",
+          "offscreen": "handler"
         }
       ]
     },

@@ -7,6 +7,8 @@ import { crateStair, wireToCounter } from './m17Routes';
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const isDone = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
 const endTalk = (w: World): boolean => w.mission().objective?.id === M17.end || w.mission().status === 'complete';
+/** P4-090: line `id` has started (the debug event log's `dialogue:line`; its `data.line` is the line id). */
+const lineSaid = (id: string) => (w: World): boolean => w.events().some((e) => e.type === 'dialogue:line' && (e.data as { line?: string | null } | undefined)?.line === id);
 
 /** Both grunts of the tail stand behind Haru on his trail (tail mode), not yet lost. */
 const tailBehind = (w: World): boolean => {
@@ -92,6 +94,10 @@ export const M17_SOLUTION: Solution = {
     shot('m17_lesson_1'),
     wait(3.4),
     shot('m17_lesson_2'),
+    // P4-090: the guard line (its row lit on the strip, its prompt as the hint).
+    waitUntil('the guard line', lineSaid('M17_337'), { timeout: 30 }),
+    wait(1.0),
+    shot('m17_lesson_3'),
     fight({ timeout: 90 }),
     waitUntil('the delivery objective', (w) => objective(M17.deliver)(w) || endTalk(w), { timeout: 10 }),
     shot('m17_beat5_won'),

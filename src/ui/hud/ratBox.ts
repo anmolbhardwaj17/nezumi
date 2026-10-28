@@ -22,11 +22,12 @@ const DIRS: ReadonlyArray<readonly [number, number, number]> = (() => {
 
 /**
  * Vertex indices that bound the body of a skinned rat geometry: per dominant bone, the extreme vertex along each of 14
- * directions. Vertices of the tail tube (`ratTail` attribute >= 0) are left out.
+ * directions. Vertices of the tail tube (`ratTail` attribute >= 0) are left out unless `withTail` (P4-084: the talk shot
+ * frames the whole rat, tail and all; the tail tube is skinned to its own bones, so its extremes come per tail bone too).
  */
-export function ratHullIndices(geo: THREE.BufferGeometry): Uint32Array {
+export function ratHullIndices(geo: THREE.BufferGeometry, withTail = false): Uint32Array {
   const pos = geo.getAttribute('position');
-  const tail = geo.getAttribute('ratTail') as THREE.BufferAttribute | undefined;
+  const tail = withTail ? undefined : (geo.getAttribute('ratTail') as THREE.BufferAttribute | undefined);
   const si = geo.getAttribute('skinIndex');
   const sw = geo.getAttribute('skinWeight');
   if (!pos) return new Uint32Array(0);
@@ -144,4 +145,42 @@ export class RatBodyBox {
     root.updateMatrixWorld(true);
     this.mesh.skeleton.update();
   }
+}
+
+/** P4-084: whole body hull indices (tail included) per geometry. */
+const silhouetteCache = new WeakMap<THREE.BufferGeometry, Uint32Array>();
+
+/**
+ * P4-084: world points that bound a skinned rat as drawn now, rump and tail included (the talk two-shot keeps the whole
+ * rat out from under the HUD). The pose is brought up to date first (`root` world matrices, then `skeleton.update()`: the
+ * bone matrices of the last render would lag a pose set this step). A few hundred points; the hull is built once per
+ * geometry (about 6 ms for a 26k vertex body).
+ */
+export function skinnedBodyPoints(mesh: THREE.SkinnedMesh, root: THREE.Object3D = mesh): Array<[number, number, number]> {
+  let idx = silhouetteCache.get(mesh.geometry);
+  if (!idx) {
+    idx = ratHullIndices(mesh.geometry, true);
+    silhouetteCache.set(mesh.geometry, idx);
+  }
+  root.updateMatrixWorld(true);
+  mesh.skeleton.update();
+  const v = new THREE.Vector3();
+  const mw = mesh.matrixWorld;
+  const out: Array<[number, number, number]> = [];
+  for (const i of idx) {
+    mesh.getVertexPosition(i, v);
+    v.applyMatrix4(mw);
+    out.push([v.x, v.y, v.z]);
+  }
+  return out;
+}
+
+/** P4-084: the first skinned rat body under `o` (an actor's group), or null. */
+export function findSkinnedBody(o: THREE.Object3D): THREE.SkinnedMesh | null {
+  let found: THREE.SkinnedMesh | null = null;
+  o.traverse((c) => {
+    const m = c as THREE.SkinnedMesh;
+    if (!found && m.isSkinnedMesh && m.visible) found = m;
+  });
+  return found;
 }

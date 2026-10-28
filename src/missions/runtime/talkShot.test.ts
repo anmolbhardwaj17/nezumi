@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import type { ShotPose } from '../../hub/denHubLogic';
-import { TALK_SHOT, TalkShot, talkShotEnds, talkShotOpts, wantsTwoShot, type TalkShotHost } from './talkShot';
+import { boxInBand, boxOverlap, chooseTalkShot, otherClear, pointsBox, TALK_SHOT, TalkShot, talkShotEnds, talkShotOpts, wantsTwoShot, type TalkShotHost } from './talkShot';
+
+/**
+ * A drawn rat as world points (feet `f`, facing `yaw`, 0 faces +z): the body from the nose (+0.1 m) to the rump (-0.12 m),
+ * 9 cm wide, 10 cm high, and the tail lying back to 0.36 m behind the feet.
+ */
+function ratBody(f: Vec3Tuple, yaw: number): Vec3Tuple[] {
+  const s = Math.sin(yaw);
+  const c = Math.cos(yaw);
+  const at = (lx: number, ly: number, lz: number): Vec3Tuple => [f[0] + lx * c + lz * s, f[1] + ly, f[2] - lx * s + lz * c];
+  const out: Vec3Tuple[] = [];
+  for (const lz of [0.1, 0, -0.12]) for (const lx of [-0.045, 0.045]) for (const ly of [0, 0.1]) out.push(at(lx, ly, lz));
+  for (const lz of [-0.2, -0.28, -0.36]) out.push(at(0, 0.01, lz));
+  return out;
+}
+
+const ASPECT = 16 / 9;
 
 /** A stub host: Haru at `feet`, speakers by id, nothing blocks, a camera log. */
 function stub(o: { feet: Vec3Tuple; speakers: Record<string, Vec3Tuple>; busy?: 'cutscene' | 'hide' | 'fight' | null }): TalkShotHost & { cams: Array<ShotPose | null>; feet: Vec3Tuple; busyNow: 'cutscene' | 'hide' | 'fight' | null } {
@@ -136,5 +152,80 @@ describe('talk two-shot (P4-084)', () => {
     t.step(true);
     expect(t.info().on).toBe(false);
     expect(h.cams[h.cams.length - 1]).toBeNull();
+  });
+
+  it('attempt 2: frames each rat by its drawn body (rump and tail), where the old fixed box lets them under the subtitles', () => {
+    let oldFails = 0;
+    for (const d of [0.5, 0.7, 1.0, 1.4]) {
+      for (let k = 0; k < 8; k++) {
+        const haru: Vec3Tuple = [0, 0, 0];
+        const npc: Vec3Tuple = [d, 0, 0.2];
+        const bodies = { haru: ratBody(haru, (k / 8) * Math.PI * 2), npc: ratBody(npc, Math.atan2(-npc[0], -npc[2])) };
+        // The drawn bodies: always a shot, both rats whole inside the band with the margin.
+        const neu = chooseTalkShot(haru, npc, ASPECT, () => false, bodies);
+        expect(neu, `d ${d} yaw ${k}`).not.toBeNull();
+        expect(boxInBand(pointsBox(neu!.pose, ASPECT, bodies.haru))).toBe(true);
+        expect(boxInBand(pointsBox(neu!.pose, ASPECT, bodies.npc))).toBe(true);
+        // Negative control: the old fixed box's choice, measured by the drawn bodies.
+        const old = chooseTalkShot(haru, npc, ASPECT, () => false, null);
+        if (old && !(boxInBand(pointsBox(old.pose, ASPECT, bodies.haru), 0) && boxInBand(pointsBox(old.pose, ASPECT, bodies.npc), 0))) oldFails++;
+      }
+    }
+    expect(oldFails).toBeGreaterThan(16);
+  });
+
+  it('attempt 2: prefers a balanced pair over a big foreground rat when both are clear', () => {
+    const haru: Vec3Tuple = [0, 0, 0];
+    const npc: Vec3Tuple = [0.7, 0, 0.2];
+    const c = chooseTalkShot(haru, npc, ASPECT, () => false, { haru: ratBody(haru, 0.6), npc: ratBody(npc, -2) });
+    expect(c!.balance).toBeGreaterThanOrEqual(TALK_SHOT.minBalance);
+  });
+
+  it('attempt 2: screens() measures the drawn bodies when the host gives them, and the shot keeps them in the band', () => {
+    const h = stub({ feet: [0, 0, 0], speakers: { ginko: [0.8, 0, 0.3] } });
+    const bodies: Record<string, Vec3Tuple[]> = { haru: ratBody([0, 0, 0], Math.PI), ginko: ratBody([0.8, 0, 0.3], -2) };
+    const t = new TalkShot({ ...h, bodyPoints: (who) => bodies[who ?? 'haru'] ?? null });
+    settle(t);
+    t.onLine(line('ginko'));
+    expect(t.info().on).toBe(true);
+    const s = t.screens()!;
+    expect(s.measured).toBe('body');
+    expect(boxInBand(s.haru, 0)).toBe(true);
+    expect(boxInBand(s.speaker, 0)).toBe(true);
+    expect(t.info().lines[0]?.inBand).toBe(true);
+  });
+
+  it('attempt 2: keeps a third rat (M16 Kobu) out from under the subtitles and from in front of the pair', () => {
+    const haru: Vec3Tuple = [0, 0, 0];
+    const npc: Vec3Tuple = [0.8, 0, 0.3];
+    let tested = 0;
+    for (let a = 0; a < 12; a++) {
+      // Kobu stands 0.5 to 0.7 m off the pair's middle, all round.
+      const ang = (a / 12) * Math.PI * 2;
+      const kobu: Vec3Tuple = [0.4 + Math.cos(ang) * 0.6, 0, 0.15 + Math.sin(ang) * 0.6];
+      const bodies = { haru: ratBody(haru, 2.2), npc: ratBody(npc, -2), others: [ratBody(kobu, ang)] };
+      const c = chooseTalkShot(haru, npc, ASPECT, () => false, bodies);
+      if (!c) continue;
+      tested++;
+      const pair = [bodies.haru, bodies.npc].map((b) => ({ box: pointsBox(c.pose, ASPECT, b), dist: Math.max(...b.map((p) => Math.hypot(p[0] - c.pose.pos[0], p[1] - c.pose.pos[1], p[2] - c.pose.pos[2]))) }));
+      expect(otherClear(c.pose, ASPECT, bodies.others[0]!, pair), `kobu at ${a}`).not.toBe(false);
+      expect(boxInBand(pointsBox(c.pose, ASPECT, bodies.haru))).toBe(true);
+    }
+    expect(tested).toBeGreaterThanOrEqual(8);
+    // A rat right under the lens, in front of the pair, is rejected.
+    const pose = { pos: [0.4, 0.2, -0.8] as Vec3Tuple, target: [0.4, 0.05, 0.15] as Vec3Tuple, fov: 50 };
+    const pair = [{ box: pointsBox(pose, ASPECT, ratBody(haru, 0)), dist: 2 }, { box: pointsBox(pose, ASPECT, ratBody(npc, 0)), dist: 2 }];
+    expect(otherClear(pose, ASPECT, ratBody([0.4, 0, -0.45], 0), pair)).toBe(false);
+  });
+
+  it('attempt 2: measures box overlap and prefers a pair drawn big enough to read', () => {
+    expect(boxOverlap([0, 0, 0.2, 0.2], [0.3, 0, 0.5, 0.2])).toBe(0);
+    expect(boxOverlap([0, 0, 0.2, 0.2], [0.1, 0, 0.3, 0.2])).toBeCloseTo(0.5);
+    const haru: Vec3Tuple = [0, 0, 0];
+    const npc: Vec3Tuple = [0.7, 0, 0.2];
+    const bodies = { haru: ratBody(haru, 0.6), npc: ratBody(npc, -2) };
+    const c = chooseTalkShot(haru, npc, ASPECT, () => false, bodies)!;
+    const h = (b: number[] | null): number => (b ? b[3]! - b[1]! : 0);
+    expect(Math.max(h(pointsBox(c.pose, ASPECT, bodies.haru)), h(pointsBox(c.pose, ASPECT, bodies.npc)))).toBeGreaterThanOrEqual(TALK_SHOT.minHeight);
   });
 });

@@ -110,10 +110,13 @@ export const AMBUSH_ID = 'dobu_ambush';
  * His stare down (s) when he steps out (the opening lines, then Ginko's lesson), and after a restart at cp_fight (the lesson
  * again). P4-067: the lesson's end (or `LESSON_MAX` s into the fight beat) ends it sooner (`holdRival`); a bite ends it at once.
  */
-export const AMBUSH_HOLD = 40;
-export const AMBUSH_RESTART_HOLD = 30;
-/** P4-067: the lesson lets him go at the latest this long (s) into the fight beat; a lit strip row stays lit this long (ms). */
-export const LESSON_MAX = 20;
+export const AMBUSH_HOLD = 46;
+export const AMBUSH_RESTART_HOLD = 36;
+/**
+ * P4-067: the lesson lets him go at the latest this long (s) into the fight beat; a lit strip row stays lit this long (ms).
+ * P4-090: 30 (was 20): the guard's two lines make the lesson about 26 s (six lines).
+ */
+export const LESSON_MAX = 30;
 export const LESSON_ROW_MS = 6000;
 /**
  * The lane beat ends this long (s) after the ambusher steps out at the latest (else when the opening lines end: his own bark,

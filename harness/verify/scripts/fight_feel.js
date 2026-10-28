@@ -369,7 +369,8 @@ if (C.case === 'feedback') {
     if (r.healthAfter > 0 && r.hudPipsAfter !== r.healthAfter) bad.push(`hit ${i + 1}: HUD pips ${r.hudPipsAfter} for health ${r.healthAfter}`);
     // (The hit that beats it: it runs off at once, no longer fighting, so no ring under it on that step.)
     if (!r.ring && r.healthAfter > 0) bad.push(`hit ${i + 1}: no target ring`);
-    if ((!r.strip || r.strip.length !== 3) && r.healthAfter > 0) bad.push(`hit ${i + 1}: no control strip`);
+    // P4-090: four rows (dodge, bite, lunge, and the guard: finish the combo or counter).
+    if ((!r.strip || r.strip.length !== 4) && r.healthAfter > 0) bad.push(`hit ${i + 1}: no control strip (${JSON.stringify(r.strip)})`);
   });
   if (rows.length !== 4 || rows[2].lunge !== 'finisher') bad.push(`the combo: ${rows.map((r) => r.lunge || r.kind).join(', ')}`);
   if (!(rows[0] && rows[0].blocked && rows[1] && rows[1].blocked)) bad.push(`the stare down's guard did not block the first two bites (${rows.map((r) => r.blocked).join(', ')})`);

@@ -358,6 +358,8 @@ export class MissionRuntime {
             this.talkLookup = { who, at, stage: this.cast.onStage(), region: host.regionId() ?? null, t: this.run?.elapsed ?? 0 };
             return at;
           },
+          // Attempt 2: a cast rat's drawn body first, else the host's (the player's, or the nearest drawn speaker's).
+          bodyPoints: (who, near) => (who === null ? (ts.bodyPoints?.(null, near) ?? null) : (this.cast.pointsOf(who) ?? ts.bodyPoints?.(who, near) ?? null)),
         })
       : null;
     this.offs.push(

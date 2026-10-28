@@ -430,6 +430,9 @@ export function peekStillCheck() {
  * P4-084 (runs in the page): what is wrong with a mission talk still, or null. The talk two-shot (`mission('talkShot')`) is on,
  * and Haru's and the framed speaker's screen boxes are whole in the viewport and under no HUD element (`ui('hudOverlap').items`,
  * eye markers excepted, and the subtitle box).
+ * Attempt 2: the boxes are the drawn bodies, rump and tail included (`screens.measured` must be `body`: attempt 1's fixed
+ * +/-0.11 m box along the pair passed M16 with Haru's rump under the subtitles), and Haru is measured a second, independent
+ * way through the live camera: `region('ratDrawn')` (posed fur, tail excluded) plus its tail tip.
  */
 export function talkStillCheck() {
   const d = window.__nezumi && window.__nezumi.debug;
@@ -446,7 +449,16 @@ export function talkStillCheck() {
     if (q.width > 0 && q.height > 0 && getComputedStyle(sub).display !== 'none') items.push({ name: 'subtitle', r: [q.left, q.top, q.right, q.bottom] });
   }
   const out = [];
-  for (const [who, b] of [['haru', t.screens && t.screens.haru], [t.speaker, t.screens && t.screens.speaker]]) {
+  if (!t.screens || t.screens.measured !== 'body') out.push(`the rats' drawn bodies were not measured (${t.screens ? t.screens.measured : 'no screens'})`);
+  const boxes = [['haru', t.screens && t.screens.haru], [t.speaker, t.screens && t.screens.speaker]];
+  // Haru through the live camera (CSS px of the canvas; scaled to the window's share like the shot's boxes).
+  const dr = d.region('ratDrawn');
+  if (dr && dr.visible && dr.w > 0 && dr.h > 0) {
+    const tx = dr.tail ? dr.tail[0] : dr.x0;
+    const ty = dr.tail ? dr.tail[1] : dr.y0;
+    boxes.push(['haru (live camera)', [Math.min(dr.x0, tx) / dr.w, Math.min(dr.y0, ty) / dr.h, Math.max(dr.x1, tx) / dr.w, Math.max(dr.y1, ty) / dr.h]]);
+  }
+  for (const [who, b] of boxes) {
     if (!b) {
       out.push(`${who} is behind the camera`);
       continue;
@@ -456,6 +468,16 @@ export function talkStillCheck() {
     const under = items.filter((i) => i.r[0] < px[2] && i.r[2] > px[0] && i.r[1] < px[3] && i.r[3] > px[1]).map((i) => `${i.name} ${i.r.map(Math.round).join(',')}`);
     if (under.length) out.push(`${who} is under the HUD (box ${px.join(',')}: ${under.join('; ')})`);
   }
+  // Other rats near the pair (Kobu, pups): on screen they stay off the subtitle box (M16 attempt 1: Kobu stood in front of
+  // the lens under the box), and none is partly behind the lens (right at the camera).
+  const subItem = items.find((i) => i.name === 'subtitle');
+  ((t.screens && t.screens.others) || []).forEach((b, k) => {
+    if (!b) return void out.push(`another rat (${k + 1}) is right at the lens`);
+    const px = [b[0] * W, b[1] * H, b[2] * W, b[3] * H].map(Math.round);
+    if (px[2] < 0 || px[0] > W || px[3] < 0 || px[1] > H) return;
+    const r = subItem && subItem.r;
+    if (r && r[0] < px[2] && r[2] > px[0] && r[1] < px[3] && r[3] > px[1]) out.push(`another rat (${k + 1}) is under the subtitle box (box ${px.join(',')}: ${r.map(Math.round).join(',')})`);
+  });
   return out.length ? `${out.join('; ')} [talk shot ${JSON.stringify(t.pose)}]` : null;
 }
 

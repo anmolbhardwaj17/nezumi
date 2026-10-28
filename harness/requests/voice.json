@@ -17381,6 +17381,22 @@
       "direction": "calm warning, firm on the last words",
       "mission": "M18",
       "updated": "2026-10-28T16:48:46.800Z"
+    },
+    {
+      "id": "vo_M17_337",
+      "speaker": "ginko",
+      "text": "He braces. Lone bites bounce off him. Finish all three.",
+      "direction": "flat, one fact at a time; the guard",
+      "mission": "M17",
+      "updated": "2026-10-28T19:38:49.647Z"
+    },
+    {
+      "id": "vo_M17_338",
+      "speaker": "ginko",
+      "text": "Or dodge him clean and bite at once. That breaks it too.",
+      "direction": "the counter; a little quicker",
+      "mission": "M17",
+      "updated": "2026-10-28T19:38:49.697Z"
     }
   ]
 }

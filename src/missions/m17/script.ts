@@ -73,10 +73,13 @@ export function composeFight(file: unknown): { open: DialogueDef; hint: Dialogue
 /**
  * P4-067: the lesson's lines, the control strip row each lights and the hint it puts on the step (the device's real glyphs).
  */
-export const LESSON: Readonly<Record<string, { row: 'dodge' | 'bite' | 'lunge'; hint: string }>> = {
+export const LESSON: Readonly<Record<string, { row: 'dodge' | 'bite' | 'lunge' | 'guard'; hint: string }>> = {
   M17_332: { row: 'dodge', hint: 'Press {dodge} when he flashes red' },
   M17_334: { row: 'bite', hint: 'Tap {attack} three times: bite, bite, lunge' },
   M17_336: { row: 'lunge', hint: 'Hold {attack} to lunge (it costs stamina)' },
+  // P4-090: the guard (P4-082): lone bites are blocked; the combo's finisher or a counter breaks it.
+  M17_337: { row: 'guard', hint: 'Tap {attack} three times to break his guard' },
+  M17_338: { row: 'guard', hint: 'Dodge his strike, then tap {attack} to counter' },
 };
 
 export function composeFinale(file: unknown): DialogueDef {
@@ -154,6 +157,8 @@ export const M17_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M17_332: [M17.fight],
   M17_334: [M17.fight],
   M17_336: [M17.fight],
+  M17_337: [M17.fight],
+  M17_338: [M17.fight],
   M17_340: [M17.fight],
   M17_350: [M17.fight],
   M17_380: [M17.fight],

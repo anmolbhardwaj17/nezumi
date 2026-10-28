@@ -41,6 +41,8 @@ export const FIGHT_ROWS = [
   { id: 'dodge', text: '{dodge} Dodge', sub: 'when he flashes red' },
   { id: 'bite', text: '{attack} Bite', sub: 'tap three times to combo' },
   { id: 'lunge', text: 'Hold {attack} Lunge', sub: 'costs stamina' },
+  // P4-090: a braced grunt blocks lone bites (P4-082); the combo's finisher or a counter breaks the guard.
+  { id: 'guard', text: 'Break his guard', sub: 'finish the combo or counter' },
 ] as const;
 
 export type FightRowId = (typeof FIGHT_ROWS)[number]['id'];

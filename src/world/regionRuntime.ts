@@ -94,7 +94,7 @@ import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
 import { GOAL_RING_DROP, GoalRingFx, goalRingFloor, TARGET_RING_LOOK, TELEGRAPH_RING_FROM, TELEGRAPH_RING_LOOK, TELEGRAPH_RING_RISE, type GoalRingState } from '../ui/hud/goalRing3d';
 import { FIGHT_HUD, type FightFoe, type FightHud } from '../ui/hud/fightState';
-import { RatBodyBox, ratBoxCorners, type RatScreenRect } from '../ui/hud/ratBox';
+import { RatBodyBox, ratBoxCorners, skinnedBodyPoints, type RatScreenRect } from '../ui/hud/ratBox';
 import { liftOverSubtitle } from '../narrative/cutsceneFrame';
 import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
 import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
@@ -953,6 +953,13 @@ export class RegionRuntime {
   /** Feet position of the player, or null when the region has no player. */
   playerFeet(): Vec3Tuple | null {
     return this.player?.snapshot().pos ?? null;
+  }
+
+  /** P4-084: world points bounding the player rat as drawn now, rump and tail included (the talk two-shot), or null. */
+  playerBodyPoints(): Vec3Tuple[] | null {
+    const p = this.player;
+    if (!p || !p.object.visible) return null;
+    return skinnedBodyPoints(p.model.mesh, p.object);
   }
 
   /** Position of an anchor of the current region. */
@@ -2504,6 +2511,70 @@ export class RegionRuntime {
     const len = Math.hypot(dx, dy, dz);
     const hit = len > 0.02 ? ph.castSphere({ x: target[0], y: target[1], z: target[2] }, { x: dx / len, y: dy / len, z: dz / len }, len, 0.008) : null;
     return { inside, lineBlocked: hit !== null, hit };
+  }
+
+  /**
+   * P4-084 attempt 2: is a still shot (a talk two-shot) blocked: the camera in a wall or the line to its target cut
+   * (`cameraProbe`, 10 cm), or a thing standing between the lens and the pair over the middle of the frame (a pillar or a
+   * wall's edge: M04's arcade corner). Rays through a 5 by 3 grid of the frame (x 0.12 to 0.88, y 0.35 to 0.65) out to 85% of
+   * the target's distance count a hit on a collider or a drawn mesh that is over the floor (`floorY` + 4 cm): 3 or more of
+   * the middle 9 block the shot; otherwise the share of the 15 that hit is returned (a foreground edge, a cost to the shot).
+   */
+  stillShotBlocked(pose: { pos: Vec3Tuple; target: Vec3Tuple; fov: number }, aspect: number, floorY: number): boolean | number;
+  stillShotBlocked(pose: { pos: Vec3Tuple; target: Vec3Tuple; fov: number }, aspect: number, floorY: number, detail: true): { blocked: boolean | number; rays: string[] };
+  stillShotBlocked(pose: { pos: Vec3Tuple; target: Vec3Tuple; fov: number }, aspect: number, floorY: number, detail = false): boolean | number | { blocked: boolean | number; rays: string[] } {
+    const rays: string[] = [];
+    const probe = this.cameraProbe(pose.pos, pose.target, 0.1);
+    if (probe.inside || probe.lineBlocked) return detail ? { blocked: true, rays: [`probe inside ${probe.inside} line ${probe.lineBlocked}`] } : true;
+    const ph = this.physics;
+    const built = this.built;
+    const drawn = built ? this.drawnIndexes.get(built) : undefined;
+    if (!ph && !drawn) return detail ? { blocked: false, rays: ['no physics, no drawn index'] } : false;
+    const [px, py, pz] = pose.pos;
+    let fx = pose.target[0] - px;
+    let fy = pose.target[1] - py;
+    let fz = pose.target[2] - pz;
+    const dist = Math.hypot(fx, fy, fz) || 1;
+    fx /= dist;
+    fy /= dist;
+    fz /= dist;
+    // Camera right (level) and up.
+    let rx = -fz;
+    let rz = fx;
+    const rl = Math.hypot(rx, rz) || 1;
+    rx /= rl;
+    rz /= rl;
+    const ux = -rz * fy;
+    const uy = rz * fx - rx * fz;
+    const uz = rx * fy;
+    const tanV = Math.tan((pose.fov * Math.PI) / 360);
+    const len = dist * 0.85;
+    let hits = 0;
+    let mid = 0;
+    for (const sx of [0.12, 0.3, 0.5, 0.7, 0.88]) {
+      for (const sy of [0.35, 0.5, 0.65]) {
+        const a = (sx * 2 - 1) * tanV * aspect;
+        const b = (1 - sy * 2) * tanV;
+        let dx = fx + rx * a + ux * b;
+        let dy = fy + uy * b;
+        let dz = fz + rz * a + uz * b;
+        const dl = Math.hypot(dx, dy, dz) || 1;
+        dx /= dl;
+        dy /= dl;
+        dz /= dl;
+        const end = { x: px + dx * len, y: py + dy * len, z: pz + dz * len };
+        let t = ph ? ph.castSphere({ x: px, y: py, z: pz }, { x: dx, y: dy, z: dz }, len, 0.004) : null;
+        const td = drawn ? drawn.segmentHit({ x: px, y: py, z: pz }, end) : null;
+        if (td !== null && (t === null || td < t)) t = td;
+        if (detail) rays.push(`${sx},${sy}: ${t === null ? '-' : `${t.toFixed(2)} y ${(py + dy * t).toFixed(2)}${td !== null && td === t ? ' drawn' : ''}`}`);
+        if (t !== null && py + dy * t > floorY + 0.04) {
+          hits++;
+          if (sx > 0.2 && sx < 0.8) mid++;
+        }
+      }
+    }
+    const blocked = mid >= 3 ? true : hits / 15;
+    return detail ? { blocked, rays: [`len ${len.toFixed(2)} floor ${floorY.toFixed(2)}`, ...rays] } : blocked;
   }
 
   /** P4-084: who holds the follow camera's framing now besides a talk shot: the hide peek or the fight framing (`CAMERA.foe`). */
@@ -4955,6 +5026,11 @@ export class RegionRuntime {
       return { body: +n.body.toFixed(4), tail: +n.tail.toFixed(4) };
     }
     if (cmd === 'ratBox') return this.ratBodyScreen() ?? null;
+    // Read only (P4-084 attempt 2): the still shot check of a pose {pos, target, fov} (true blocked, else the foreground share).
+    if (cmd === 'stillShotBlocked' && Array.isArray(a['pos']) && Array.isArray(a['target'])) {
+      const pose = { pos: a['pos'] as Vec3Tuple, target: a['target'] as Vec3Tuple, fov: typeof a['fov'] === 'number' ? (a['fov'] as number) : 50 };
+      return this.stillShotBlocked(pose, this.world?.camera.aspect || 16 / 9, typeof a['floorY'] === 'number' ? (a['floorY'] as number) : pose.target[1] - 0.05, true);
+    }
     if (cmd === 'ratRay') return this.ratRay();
     // Read only (P2-150): the nose stop (hold back and target, m) and how deep the drawn snout is in a wall (m).
     if (cmd === 'noseStop') return this.player?.noseStop() ?? null;

@@ -35,7 +35,41 @@ export const TALK_SHOT = {
   pair: 0.8,
   /** `chooseTalkShot`: the balance a candidate gives up per place later in the hub's order. */
   orderCost: 0.002,
+  /**
+   * Attempt 2: each rat's drawn body (rump and tail included, `TalkShotHost.bodyPoints`) must sit this far (share of the
+   * screen) inside the band: the tail sways and the speaker idles after the cut.
+   */
+  margin: 0.015,
+  /**
+   * A candidate whose nearer rat stands much closer to the lens than the other (balance: nearer over further distance) is
+   * used only when no better balanced one is clear: a foreground rat twice the size of the speaker reads as a shoulder, not
+   * a conversation.
+   */
+  minBalance: 0.6,
+  /** With drawn bodies the hub's candidates are tried again this many times further out (side distance factors). */
+  wider: [1.6, 2.2] as const,
+  /**
+   * Other speaking rats within this (m) of the pair's middle (Kobu, pups, a second clan rat) are kept out from under the
+   * subtitles and from in front of the pair (`othersClear`): M16's Kobu stood between the lens and the pair, under the box.
+   */
+  others: 2.5,
+  /** The score a candidate gives up per other rat cut by the frame's edge (`otherClear` 'cut'). */
+  cutCost: 0.3,
+  /** The score a candidate gives up for a foreground thing over the whole frame (`TalkShotHost.blocked`'s share). */
+  clutterCost: 1.5,
+  /** The taller rat of the pair should be at least this share of the screen height; the score gives up `smallCost` per share short. */
+  minHeight: 0.14,
+  smallCost: 4,
+  /** The score a candidate gives up when the pair's screen boxes overlap (per share of the smaller box): one hides the other. */
+  overlapCost: 0.6,
 } as const;
+
+/**
+ * Debug (negative control, attempt 2): `fixedBox` makes the chooser measure each rat as the old fixed box along the pair
+ * (+/-0.11 m) instead of its drawn body, as attempt 1 did. The still check (`screens`) always measures the drawn bodies, so
+ * with this on a still of a shot the old measure picked must fail (`debug.mission('talkShot', {fixedBox: true})`).
+ */
+export const talkShotDebug = { fixedBox: false };
 
 /** What the talk shot needs of the game (main.ts). */
 export interface TalkShotHost {
@@ -43,12 +77,23 @@ export interface TalkShotHost {
   /** The nearest drawn actor that speaks as `speaker` (its feet), or null. */
   speakerFeet(speaker: string, from: Vec3Tuple): Vec3Tuple | null;
   aspect(): number;
-  /** The camera pose is inside a wall or a wall stands between it and the pair. */
-  blocked(pose: ShotPose): boolean;
+  /**
+   * The camera pose is inside a wall or a wall stands between it and the pair (true); attempt 2: or a number, the share of
+   * the frame a foreground thing covers (a pillar at the edge), which costs the shot `TALK_SHOT.clutterCost` per whole frame.
+   */
+  blocked(pose: ShotPose): boolean | number;
   /** Cuts to `pose`, or back to the follow camera (null). */
   setCamera(pose: ShotPose | null): void;
   /** Who else holds the camera now: a cutscene, the hide peek, the fight framing; null when nobody. */
   busy(): 'cutscene' | 'hide' | 'fight' | null;
+  /**
+   * Attempt 2: world points bounding a rat's drawn body as posed now, rump and tail included (`skinnedBodyPoints`): the
+   * player's (`who` null) or the speaker's nearest `near`. Null when it is not drawn; without the hook (tests) each rat is
+   * the fixed box along the pair.
+   */
+  bodyPoints?(who: string | null, near: Vec3Tuple): Vec3Tuple[] | null;
+  /** Attempt 2: the drawn bodies of the other speaking rats near the pair (not Haru, not the speaker at `at`). */
+  others?(haru: Vec3Tuple, at: Vec3Tuple): Vec3Tuple[][];
 }
 
 /** One line of a talk as the shot sees it. */
@@ -80,25 +125,145 @@ export function talkShotOpts(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number): {
   return { aspect, side: TALK_SHOT.side * Math.max(1, d / TALK_SHOT.pair) };
 }
 
+/** The drawn bodies of the pair as world points (attempt 2), or null to measure the old fixed box along the pair. */
+export interface PairBodies {
+  haru: readonly Vec3Tuple[];
+  npc: readonly Vec3Tuple[];
+  /** Other rats near the pair (drawn bodies): never under the subtitles, never in front of the pair. */
+  others?: ReadonlyArray<readonly Vec3Tuple[]>;
+}
+
+/**
+ * Pure: how another rat sits in a candidate shot. `clear` when it is wholly behind the lens or off screen, or on screen whole
+ * with its feet over the subtitle line (`vband[1]`); `cut` when it is like that but cut by the frame's edge (allowed, at a
+ * cost: `TALK_SHOT.cutCost`); `false` when it reaches under the subtitle line, stands in front of either of the pair where
+ * their screen boxes overlap, or is partly behind the lens (right at the camera).
+ */
+export function otherClear(pose: ShotPose, aspect: number, pts: readonly Vec3Tuple[], pair: ReadonlyArray<{ box: readonly number[] | null; dist: number }>): 'clear' | 'cut' | false {
+  let front = 0;
+  for (const p of pts) if (screenOf(pose, aspect, p)) front++;
+  if (front === 0) return 'clear';
+  if (front < pts.length) return false;
+  const b = pointsBox(pose, aspect, pts);
+  if (!b) return false;
+  if (b[2] < 0 || b[0] > 1 || b[3] < 0 || b[1] > 1) return 'clear';
+  if (b[3] > TALK_SHOT.vband[1]) return false;
+  const near = Math.min(...pts.map((p) => Math.hypot(p[0] - pose.pos[0], p[1] - pose.pos[1], p[2] - pose.pos[2])));
+  for (const r of pair) {
+    if (!r.box || near >= r.dist) continue;
+    if (b[0] < (r.box[2] ?? 0) && b[2] > (r.box[0] ?? 0) && b[1] < (r.box[3] ?? 0) && b[3] > (r.box[1] ?? 0)) return false;
+  }
+  return b[0] < 0 || b[2] > 1 || b[1] < 0 ? 'cut' : 'clear';
+}
+
+/** Pure: the screen box (0..1 from the left and the top: x0, y0, x1, y1) of world points in a pose, null if one is behind the lens. */
+export function pointsBox(pose: ShotPose, aspect: number, pts: readonly Vec3Tuple[]): [number, number, number, number] | null {
+  if (pts.length === 0) return null;
+  const b: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of pts) {
+    const q = screenOf(pose, aspect, p);
+    if (!q) return null;
+    if (q.x < b[0]) b[0] = q.x;
+    if (q.y < b[1]) b[1] = q.y;
+    if (q.x > b[2]) b[2] = q.x;
+    if (q.y > b[3]) b[3] = q.y;
+  }
+  return b;
+}
+
+/** Pure: a screen box inside the talk band (`TALK_SHOT.band`, `vband`) with `margin` to spare. */
+export function boxInBand(b: readonly number[] | null, margin: number = TALK_SHOT.margin): boolean {
+  if (!b) return false;
+  const [x0 = 0, y0 = 0, x1 = 1, y1 = 1] = b;
+  return x0 >= TALK_SHOT.band[0] + margin && x1 <= TALK_SHOT.band[1] - margin && y0 >= TALK_SHOT.vband[0] + margin && y1 <= TALK_SHOT.vband[1] - margin;
+}
+
+/** Pure: the old fixed box of a rat at `r` (+/-0.11 m along the pair, 0.1 m high) as world points (no drawn body known). */
+export function fixedBoxPoints(r: Vec3Tuple, toward: Vec3Tuple): Vec3Tuple[] {
+  let ux = toward[0] - r[0];
+  let uz = toward[2] - r[2];
+  const l = Math.hypot(ux, uz) || 1;
+  ux /= l;
+  uz /= l;
+  return ([[-0.11, 0.0], [0.11, 0.0], [-0.11, 0.07], [0.11, 0.07], [0, 0.1]] as const).map(([k, h]) => [r[0] + ux * k, r[1] + h, r[2] + uz * k] as Vec3Tuple);
+}
+
+/** Whether both rats of a candidate are whole inside the talk band: by their drawn bodies when known, else the old proxy. */
+/** Pure: how much two screen boxes overlap, as a share of the smaller one (0 apart, 1 one inside the other). */
+export function boxOverlap(a: readonly number[] | null, b: readonly number[] | null): number {
+  if (!a || !b) return 0;
+  const w = Math.min(a[2] ?? 0, b[2] ?? 0) - Math.max(a[0] ?? 0, b[0] ?? 0);
+  const h = Math.min(a[3] ?? 0, b[3] ?? 0) - Math.max(a[1] ?? 0, b[1] ?? 0);
+  if (w <= 0 || h <= 0) return 0;
+  const area = (r: readonly number[]): number => ((r[2] ?? 0) - (r[0] ?? 0)) * ((r[3] ?? 0) - (r[1] ?? 0));
+  return (w * h) / Math.max(1e-9, Math.min(area(a), area(b)));
+}
+
+/**
+ * Whether both rats of a candidate are whole inside the talk band and the other rats keep clear: the cost, or null (rejected).
+ * The cost counts other rats cut by the frame edge, the pair's boxes overlapping, and a pair drawn small (the taller of the two under `TALK_SHOT.minHeight`
+ * of the screen: a shot pulled far back to clear the pups reads as a wide view, not a talk).
+ */
+function pairClear(pose: ShotPose, aspect: number, haru: Vec3Tuple, npc: Vec3Tuple, bodies: PairBodies | null): number | null {
+  if (!bodies) return pairInFrame(pose, aspect, haru, npc, TALK_SHOT.band[0], TALK_SHOT.band[1], 0.11, TALK_SHOT.vband[0], TALK_SHOT.vband[1]) ? 0 : null;
+  const hb = pointsBox(pose, aspect, bodies.haru);
+  const nb = pointsBox(pose, aspect, bodies.npc);
+  if (!boxInBand(hb) || !boxInBand(nb)) return null;
+  const tall = Math.max((hb?.[3] ?? 0) - (hb?.[1] ?? 0), (nb?.[3] ?? 0) - (nb?.[1] ?? 0));
+  const small = Math.max(0, TALK_SHOT.minHeight - tall) * TALK_SHOT.smallCost + boxOverlap(hb, nb) * TALK_SHOT.overlapCost;
+  if (!bodies.others?.length) return small;
+  const far = (pts: readonly Vec3Tuple[]): number => Math.max(...pts.map((p) => Math.hypot(p[0] - pose.pos[0], p[1] - pose.pos[1], p[2] - pose.pos[2])));
+  const pair = [{ box: hb, dist: far(bodies.haru) }, { box: nb, dist: far(bodies.npc) }];
+  let cost = small;
+  for (const o of bodies.others) {
+    const c = otherClear(pose, aspect, o, pair);
+    if (c === false) return null;
+    if (c === 'cut') cost += TALK_SHOT.cutCost;
+  }
+  return cost;
+}
+
 /**
  * The talk two-shot pose: of the den hub's candidates (`twoShotParams`: swung round the pair, nearer, further, higher) the
  * ones with both rats whole in the band and the world open, the one where the two are most nearly the same distance from the
  * lens (neither a small figure behind the other), a little cost for each candidate later in the hub's order of preference.
+ * Attempt 2: with `bodies` each rat is its drawn body (facing, length, rump and tail), not a box along the pair; a candidate
+ * under `TALK_SHOT.minBalance` is taken only when no balanced one is clear.
  */
-export function chooseTalkShot(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number, blocked: (p: ShotPose) => boolean): { pose: ShotPose; index: number; balance: number } | null {
-  const params = twoShotParams(talkShotOpts(haru, npc, aspect));
-  let best: { pose: ShotPose; index: number; balance: number; score: number } | null = null;
+export function chooseTalkShot(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number, blocked: (p: ShotPose) => boolean | number, bodies: PairBodies | null = null): { pose: ShotPose; index: number; balance: number } | null {
+  const opts = talkShotOpts(haru, npc, aspect);
+  // Attempt 2: a drawn body with its tail is longer than the old box, so wider candidates follow the hub's.
+  const params = [opts.side, ...(bodies ? TALK_SHOT.wider.map((k) => opts.side * k) : [])].flatMap((side) => twoShotParams({ ...opts, side }));
+  const ok: Array<{ pose: ShotPose; index: number; balance: number; score: number }> = [];
   for (let i = 0; i < params.length; i++) {
     const pose = twoShotPose(haru, npc, params[i]!);
-    if (!pairInFrame(pose, aspect, haru, npc, TALK_SHOT.band[0], TALK_SHOT.band[1], 0.11, TALK_SHOT.vband[0], TALK_SHOT.vband[1])) continue;
+    const cost = pairClear(pose, aspect, haru, npc, bodies);
+    if (cost === null) continue;
     const d = (q: Vec3Tuple): number => Math.hypot(q[0] - pose.pos[0], q[1] - pose.pos[1], q[2] - pose.pos[2]);
     const balance = Math.min(d(haru), d(npc)) / Math.max(d(haru), d(npc), 1e-6);
-    const score = balance - TALK_SHOT.orderCost * i;
-    if (best && score <= best.score) continue;
-    if (blocked(pose)) continue;
-    best = { pose, index: i, balance, score };
+    // A weak balance (a big foreground rat) only when nothing balanced is clear; a third rat cut by the frame edge costs a little.
+    const score = balance - TALK_SHOT.orderCost * i - (balance < TALK_SHOT.minBalance ? 1 : 0) - cost;
+    ok.push({ pose, index: i, balance, score });
   }
-  return best ? { pose: best.pose, index: best.index, balance: Math.round(best.balance * 1000) / 1000 } : null;
+  // Best first; the world check (rays) only while a candidate could still beat the best open one (its cost only lowers it).
+  ok.sort((a, b) => b.score - a.score);
+  let pick: (typeof ok)[number] | null = null;
+  for (const c of ok) {
+    if (pick && c.score <= pick.score) break;
+    const b = blocked(c.pose);
+    if (b === true) continue;
+    const adj = c.score - (typeof b === 'number' ? b * TALK_SHOT.clutterCost : 0);
+    if (!pick || adj > pick.score) pick = { ...c, score: adj };
+  }
+  return pick ? { pose: pick.pose, index: pick.index, balance: Math.round(pick.balance * 1000) / 1000 } : null;
+}
+
+/** The shot's screen boxes (0..1: x0, y0, x1, y1) as `screens()` gives them (the verify still check reads them). */
+export interface TalkScreens {
+  haru: number[] | null;
+  speaker: number[] | null;
+  measured: 'body' | 'box';
+  others: Array<number[] | null>;
 }
 
 export interface TalkShotInfo {
@@ -135,7 +300,7 @@ export class TalkShot {
     if (!l.talk) return;
     if (!wantsTwoShot(l)) {
       // Haru's own line (or an off screen voice): the shot of the last speaker stays.
-      if (this.cut) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: this.cut.speaker, inBand: this.inBand(this.cut.pose, this.cut.at) });
+      if (this.cut) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: this.cut.speaker, inBand: this.inBand(this.cut.pose, this.cut.at, this.cut.speaker) });
       return;
     }
     if (this.host.busy() !== null) return void (this.skipped = `busy ${this.host.busy()}`);
@@ -160,16 +325,16 @@ export class TalkShot {
     if (Math.hypot(at[0] - feet[0], at[2] - feet[2]) > TALK_SHOT.reach) return void (this.skipped = `${l.speaker} too far`);
     // The same speaker and Haru where the shot was cut: no new cut.
     if (this.cut && this.cut.speaker === l.speaker && Math.hypot(feet[0] - this.cut.from[0], feet[2] - this.cut.from[2]) < 0.05) {
-      this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: l.speaker, inBand: this.inBand(this.cut.pose, at) });
+      this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: l.speaker, inBand: this.inBand(this.cut.pose, at, l.speaker) });
       return;
     }
     const aspect = this.host.aspect();
-    const choice = chooseTalkShot(feet, at, aspect, (p) => this.host.blocked(p));
+    const choice = chooseTalkShot(feet, at, aspect, (p) => this.host.blocked(p), talkShotDebug.fixedBox ? null : this.bodies(feet, at, l.speaker));
     if (!choice) return void (this.skipped = `no clear two-shot of ${l.speaker}`);
     this.skipped = null;
     this.cut = { pose: choice.pose, from: [...feet], speaker: l.speaker, at, index: choice.index, balance: choice.balance };
     this.host.setCamera(choice.pose);
-    if (l.line !== null) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: l.speaker, inBand: this.inBand(choice.pose, at) });
+    if (l.line !== null) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: l.speaker, inBand: this.inBand(choice.pose, at, l.speaker) });
   }
 
   /** Every step: lets go when the talk is over, Haru walked off or someone else took the camera. */
@@ -211,38 +376,46 @@ export class TalkShot {
     return { on: c !== null, speaker: c?.speaker ?? null, pose: c?.pose ?? null, ...(c ? { index: c.index, balance: c.balance, at: c.at, from: c.from } : {}), lines: [...this.log], skipped: this.skipped };
   }
 
-  /** Haru (now) and the framed speaker whole inside the shot's band. */
-  private inBand(pose: ShotPose, at: Vec3Tuple): boolean {
+  /** The pair's drawn bodies now (null without the host hook or with a rat not drawn: the old fixed box is measured). */
+  private bodies(feet: Vec3Tuple, at: Vec3Tuple, speaker: string): PairBodies | null {
+    const h = this.host.bodyPoints?.(null, feet) ?? null;
+    const n = this.host.bodyPoints?.(speaker, at) ?? null;
+    return h && n && h.length && n.length ? { haru: h, npc: n, others: this.host.others?.(feet, at) ?? [] } : null;
+  }
+
+  /** Haru (now) and the framed speaker whole inside the shot's band, by their drawn bodies (the still check's measure). */
+  private inBand(pose: ShotPose, at: Vec3Tuple, speaker: string): boolean {
+    const s = this.measure(pose, at, speaker);
+    return !!s && boxInBand(s.haru, 0) && boxInBand(s.speaker, 0);
+  }
+
+  /** Screen boxes of Haru and the speaker at `at` in `pose`: their drawn bodies (else the old fixed box). */
+  private measure(pose: ShotPose, at: Vec3Tuple, speaker?: string): TalkScreens | null {
     const feet = this.host.playerFeet();
-    return !!feet && pairInFrame(pose, this.host.aspect(), feet, at, TALK_SHOT.band[0], TALK_SHOT.band[1], 0.11, TALK_SHOT.vband[0], TALK_SHOT.vband[1]);
+    if (!feet) return null;
+    const a = this.host.aspect();
+    const h = this.host.bodyPoints?.(null, feet) ?? null;
+    const who = speaker ?? this.cut?.speaker ?? '';
+    const n = this.host.bodyPoints?.(who, at) ?? null;
+    const body = !!(h && n && h.length && n.length);
+    const r = (b: number[] | null): number[] | null => (b ? b.map((v) => Math.round(v * 1000) / 1000) : null);
+    return {
+      haru: r(pointsBox(pose, a, body ? (h as Vec3Tuple[]) : fixedBoxPoints(feet, at))),
+      speaker: r(pointsBox(pose, a, body ? (n as Vec3Tuple[]) : fixedBoxPoints(at, feet))),
+      measured: body ? 'body' : 'box',
+      // Every other rat near the pair: its box, or null for one partly behind the lens (wholly behind: left out).
+      others: (this.host.others?.(feet, at) ?? []).filter((o) => o.some((p) => screenOf(pose, a, p))).map((o) => r(pointsBox(pose, a, o))),
+    };
   }
 
   /**
-   * Screen boxes (0..1 from the left and the top: x0, y0, x1, y1) of Haru and the framed speaker in the current shot, from the
-   * points `pairInFrame` samples (nose, rump, back), or null for a rat behind the camera (debug and the verify still check).
+   * Screen boxes (0..1 from the left and the top: x0, y0, x1, y1) of Haru and the framed speaker in the current shot, from
+   * their drawn bodies as posed now, rump and tail included (attempt 2; attempt 1 measured a fixed +/-0.11 m box along the
+   * pair, which missed a near rat's rump and tail under the subtitles), or null for a rat behind the camera (debug and the
+   * verify still check). `measured` says which: `body`, or `box` when a rat's body is not known.
    */
-  screens(): { haru: number[] | null; speaker: number[] | null } | null {
+  screens(): TalkScreens | null {
     const c = this.cut;
-    const feet = this.host.playerFeet();
-    if (!c || !feet) return null;
-    const a = this.host.aspect();
-    let ux = c.at[0] - feet[0];
-    let uz = c.at[2] - feet[2];
-    const l = Math.hypot(ux, uz) || 1;
-    ux /= l;
-    uz /= l;
-    const box = (r: Vec3Tuple): number[] | null => {
-      const b = [Infinity, Infinity, -Infinity, -Infinity];
-      for (const [k, h] of [[-0.11, 0.0], [0.11, 0.0], [-0.11, 0.07], [0.11, 0.07], [0, 0.1]] as const) {
-        const s = screenOf(c.pose, a, [r[0] + ux * k, r[1] + h, r[2] + uz * k]);
-        if (!s) return null;
-        b[0] = Math.min(b[0] as number, s.x);
-        b[1] = Math.min(b[1] as number, s.y);
-        b[2] = Math.max(b[2] as number, s.x);
-        b[3] = Math.max(b[3] as number, s.y);
-      }
-      return b.map((v) => Math.round(v * 1000) / 1000);
-    };
-    return { haru: box(feet), speaker: box(c.at) };
+    return c ? this.measure(c.pose, c.at, c.speaker) : null;
   }
 }

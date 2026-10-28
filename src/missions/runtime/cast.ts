@@ -1,6 +1,7 @@
 import type { Object3D } from 'three';
 import type { Vec3Tuple } from '../../core/events';
 import type { ColliderDesc } from '../../physics/colliders';
+import { findSkinnedBody, skinnedBodyPoints } from '../../ui/hud/ratBox';
 
 /**
  * P4-074: a speaking rat standing in a region for part of a mission (`MissionDef.cast`): Ginko at a den brief, Miso and Ginko
@@ -126,6 +127,17 @@ export class MissionCastStage {
       if (this.defs[i]?.who !== who || !this.placed[i]) continue;
       const o = this.bodies[i]?.object;
       if (o) return [o.position.x, o.position.y, o.position.z];
+    }
+    return null;
+  }
+
+  /** P4-084: world points bounding cast rat `who` standing now (rump and tail included), or null. */
+  pointsOf(who: string): Vec3Tuple[] | null {
+    for (let i = 0; i < this.defs.length; i++) {
+      if (this.defs[i]?.who !== who || !this.placed[i]) continue;
+      const o = this.bodies[i]?.object;
+      const body = o ? findSkinnedBody(o) : null;
+      if (o && body) return skinnedBodyPoints(body, o);
     }
     return null;
   }

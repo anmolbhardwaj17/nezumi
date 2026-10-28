@@ -13,8 +13,8 @@ export const SAVE_FADE_IN_MS = 200;
 export const SAVE_HOLD_MS = 2000;
 export const SAVE_FADE_OUT_MS = 400;
 export const SAVE_TOTAL_MS = SAVE_FADE_IN_MS + SAVE_HOLD_MS + SAVE_FADE_OUT_MS;
-/** P4-082: a checkpoint's mark that waits for a dialogue's end (`CheckpointDef.markAfter`) shows after this long at the latest (wall ms). */
-export const SAVE_WAIT_MS = 30000;
+/** P4-082: a checkpoint's mark that waits for a dialogue's end (`CheckpointDef.markAfter`) shows after this long at the latest (wall ms). P4-090: 40 s (was 30): M17's lesson with the guard lines is about 26 s plus gaps. */
+export const SAVE_WAIT_MS = 40000;
 
 /**
  * P4-082: a checkpoint's save mark held back until a dialogue ends (`CheckpointDef.markAfter`: M17's fight checkpoint waits

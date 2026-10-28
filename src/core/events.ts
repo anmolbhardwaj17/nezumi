@@ -61,7 +61,7 @@ export interface GameEvents {
    * runs it at `k` of its speed for `sec` s (a perfect dodge).
    */
   /** P4-067: a fight lesson line is up (M17's Ginko): the HUD's control strip lights that row for `ms` wall ms (null: none). */
-  'combat:lesson': { row: 'dodge' | 'bite' | 'lunge' | null; ms?: number };
+  'combat:lesson': { row: 'dodge' | 'bite' | 'lunge' | 'guard' | null; ms?: number };
   'fight:feel': { kind: 'hitstop' | 'slowmo'; sec: number; k?: number; why: string };
   /** P2-066: the rat reared up (up true) or dropped back to all fours (false). M01 beat 5 reads it (the pups are spotted reared). */
   'player:rear': { up: boolean };

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Vec3Tuple } from '../core/events';
+import { findSkinnedBody, skinnedBodyPoints } from '../ui/hud/ratBox';
 
 /**
  * P4-074: who speaks a line and whether they are there. A line spoken in the world needs its speaker drawn near the player
@@ -104,6 +105,47 @@ export function speakerFeet(root: THREE.Object3D, speaker: string, from: Vec3Tup
     }
   });
   return best;
+}
+
+/**
+ * P4-084: the drawn body of the nearest visible actor in `root` that draws `speaker` (measured from `from`), as world points
+ * that bound it, rump and tail included (`skinnedBodyPoints`), or null when none is drawn or it has no skinned body.
+ */
+export function speakerBodyPoints(root: THREE.Object3D, speaker: string, from: Vec3Tuple): Vec3Tuple[] | null {
+  let best: THREE.Object3D | null = null;
+  let bestD = Infinity;
+  root.traverseVisible((o) => {
+    if (!speakerIdsOf(o).includes(speaker)) return;
+    o.getWorldPosition(tmp);
+    const d = Math.hypot(tmp.x - from[0], tmp.y - from[1], tmp.z - from[2]);
+    if (d < bestD) {
+      bestD = d;
+      best = o;
+    }
+  });
+  const body = best ? findSkinnedBody(best) : null;
+  return body ? skinnedBodyPoints(body, best ?? body) : null;
+}
+
+/**
+ * P4-084 attempt 2: the drawn bodies (world points, rump and tail included) of the other speaking actors within `radius` m of
+ * `near` (Kobu, the pups, a second clan rat at a talk), leaving out any whose feet are within 5 cm of one of `skip` (Haru and
+ * the framed speaker). The talk shot keeps them out from under the subtitles and from in front of the pair.
+ */
+export function otherBodyPoints(root: THREE.Object3D, near: Vec3Tuple, radius: number, skip: readonly Vec3Tuple[]): Vec3Tuple[][] {
+  const out: Vec3Tuple[][] = [];
+  const seen = new Set<THREE.Object3D>();
+  root.traverseVisible((o) => {
+    if (speakerIdsOf(o).length === 0) return;
+    o.getWorldPosition(tmp);
+    if (Math.hypot(tmp.x - near[0], tmp.z - near[2]) > radius || Math.abs(tmp.y - near[1]) > radius) return;
+    if (skip.some((p) => Math.hypot(tmp.x - p[0], tmp.y - p[1], tmp.z - p[2]) < 0.05)) return;
+    const body = findSkinnedBody(o);
+    if (!body || seen.has(body)) return;
+    seen.add(body);
+    out.push(skinnedBodyPoints(body, o));
+  });
+  return out;
 }
 
 /** One speaker check of a played line (the runtime's table, `debug.mission('lines').speakers`). */
