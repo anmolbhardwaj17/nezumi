@@ -276,7 +276,8 @@
     { "path": "src/render/puddle", "scenarios": ["shotengai_high_puddle", "shotengai_heavy_rain", "back_alley_rain_views", "reflections_high", "reflections_medium", "look_proof"] },
     { "path": "src/render/", "scenarios": ["test_street_day", "den_night_rain", "den_day", "rat_front_night_den", "back_alley_night_views", "shotengai_west_night_views", "ui_quality_switch", "camera_den", "look_proof"] },
 
-    { "path": "src/ui/hud/", "scenarios": ["step_clarity", "hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts", "fight_feedback"] },
+    { "path": "src/ui/hud/", "scenarios": ["step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts", "fight_feedback"] },
+    { "path": "src/ui/styles.css", "scenarios": ["hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart"] },
     { "path": "src/ui/menu/", "scenarios": ["ui_gamepad", "ui_settings_persist", "ui_mobile", "ui_fullscreen", "core_next", "results_next", "den_shop_gamepad"] },
     { "path": "src/ui/den/", "scenarios": ["den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_shop_gamepad", "den_cook", "den_denki_workshop"] },
     { "path": "src/ui/cooking/", "scenarios": ["cooking_keyboard", "cooking_bot", "cooking_shots", "den_cook"] },

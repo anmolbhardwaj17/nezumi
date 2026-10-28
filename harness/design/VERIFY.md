@@ -237,7 +237,7 @@ At the end of every `verify.mjs` run, each screenshot taken by scenarios and mis
 - Run it alone on the latest report: `node harness/bin/lightcheck.mjs` (prints `LIGHTCHECK: OK` or `FAIL`), or on files: `node harness/bin/lightcheck.mjs a.png b.png`.
 - Numbers and the lighting rules behind them: STYLE_BIBLE.md, "Readability floor".
 - A dim night cutscene shot (P7-097) is lifted in its data, render only: `ShotDef.grade` (a `GradeLift`: toe and gain layered on the region's grade, so its tints stay), e.g. `"grade": {"gain": [1.15, 1.15, 1.15], "toe": 0.16}`. The end card lifts the paused scene behind it (`END_CARD_LIFT`) over a pinned frame (`RegionRuntime.pinEndCamera`, `END_CAMERA`), so `<Mxx>_end` shots repeat run to run. Try a lift live with `region('grade', {lift})` and an end frame with `region('endCamera', {pitch, yawOff})`. Gameplay shots are never lifted this way: a dark gameplay view needs light in the region.
-- Stills that must show the HUD toast (wall clock, 1.5 s): `ui('toastHold', {on: true})` before the event keeps the toast up once shown, `{on: false}` lets it go (like the caught flow's `retryHold`).
+- Stills that must show the HUD toast (wall clock, 1.5 s): `ui('toastHold', {on: true})` before the event keeps the toast up once shown, `{on: false}` lets it go (like the caught flow's `retryHold`). It holds the checkpoint save mark (P4-083, bottom right, `hud.save`) the same way; `ui('checkpointDemo', {n, total})` shows that mark for UI checks.
 - Framing rule (2026-10-10, P2-151 verifier): "rat inside the central 70%" means the rat box middle stays within 0.15 to 0.85 of the screen height and no edge cuts the body (move_feel cam_framing uses the same rule).
 
 ### Frame sequence contact sheets (`seqsheet.mjs`)

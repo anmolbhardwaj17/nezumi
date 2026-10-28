@@ -333,6 +333,8 @@ export interface GameEvents {
    */
   /** P4-057: `sub` the second line (a checkpoint's number, where a retry goes back to), `icon` its drawn icon. */
   'hud:toast': { text: string; ms: number; sub?: string; icon?: 'checkpoint' | 'retry' };
+  /** P4-083: the HUD showed the checkpoint save mark (bottom right): the checkpoint's number of the mission's total. */
+  'hud:save': { n: number | null; total: number | null };
 }
 
 type Handler<T> = (payload: T) => void;

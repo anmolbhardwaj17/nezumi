@@ -401,8 +401,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-tracker.flash { animation: hud-flash 900ms ease-out; }
 /* P4-057: the step number on a badge over the objective icon (the icon's 40 px box), a tick in it once the step is done. */
 .hud-step { position: relative; flex: none; width: 40px; height: 40px; }
-.hud-step-n { position: absolute; right: -7px; bottom: -6px; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--ink); border: 2px solid var(--sodium); color: var(--sodium); font-size: 15px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
-.hud-step-tick { display: none; width: 16px; height: 16px; margin: 1px -2px 0; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.hud-step-n { position: absolute; right: -7px; bottom: -6px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--ink); border: 2px solid var(--sodium); color: var(--sodium); font-size: 15px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+.hud-step-num { display: block; text-box: trim-both cap alphabetic; }
+.hud-step-tick { display: none; flex: none; width: 16px; height: 16px; margin: 0 -2px; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .hud-tracker.done .hud-step-n { background: var(--neon-cyan); border-color: var(--neon-cyan); }
 .hud-tracker.done .hud-step-num { display: none; }
 .hud-tracker.done .hud-step-tick { display: block; }
@@ -436,9 +437,17 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-tail-count[hidden] { display: none; }
 
 .hud-status { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.hud-chip { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 5px; background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); }
+/* P4-085 (Anmol 2026-10-28, the FISH CAKE label): every boxed HUD label has the same space left and right of what it shows,
+   and its text sits in the middle from top to bottom. Two root causes: the padding was 5 px left (meant for an icon) and
+   14 px right even when there was no icon, and letter-spacing adds its space after the last letter too. So: even padding,
+   each label text takes its trailing letter-spacing back with a negative right margin (`--ls`, the same em value as its
+   letter-spacing; a text centred in a wider box adds it on the left instead, the light gem's word), and the text box is
+   trimmed to the capitals and the baseline (`text-box`), so flex centring centres the letters, not the line box.
+   Checked by the scenario hud_label_centering (a DOM probe of the ink box inside each label, 2 px tolerance). */
+.hud-chip { display: flex; align-items: center; gap: 8px; padding: 4px 10px; background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); }
+.hud-chip:not(:has(> img)) { padding: 10px 14px; }
 .hud-chip img { display: block; object-fit: contain; }
-.hud-chip-text { font-size: 20px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.hud-chip-text { --ls: 0.08em; font-size: 20px; font-weight: 600; letter-spacing: var(--ls); margin-right: calc(var(--ls) * -1); text-box: trim-both cap alphabetic; text-transform: uppercase; }
 .hud-chip.fade { opacity: 0; transform: translateY(-6px); transition: opacity 400ms, transform 400ms; }
 .hud-chip.fade.show { opacity: 1; transform: none; }
 .hud-carry:empty, .hud-buff:empty, .hud-gadget:empty, .hud-throw:empty { display: none; }
@@ -474,8 +483,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 @keyframes squeak-pop { 0% { scale: 1; } 30% { scale: 1.18; } 100% { scale: 1; } }
 
 .hud-prompt-slot { position: absolute; left: 0; top: 0; will-change: transform; }
-.hud-prompt { display: flex; align-items: center; gap: 8px; transform: translate(-50%, -100%); margin-top: -6px; padding: 4px 14px 4px 5px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: 0 0 14px rgba(255, 158, 61, 0.25); white-space: nowrap; }
-.hud-prompt-verb { font-size: 21px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bone); }
+.hud-prompt { display: flex; align-items: center; gap: 8px; transform: translate(-50%, -100%); margin-top: -6px; padding: 4px 10px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: 0 0 14px rgba(255, 158, 61, 0.25); white-space: nowrap; }
+.hud-prompt-verb { --ls: 0.12em; font-size: 21px; font-weight: 700; letter-spacing: var(--ls); margin-right: calc(var(--ls) * -1); text-box: trim-both cap alphabetic; text-transform: uppercase; color: var(--bone); }
 /* P4-004 slow gnaw: two thin bars over the Gnaw prompt (never down on the rat): how far through the page (bone), the tear meter (red, hot near full). */
 .hud-prompt { position: relative; }
 .hud-gnaw-meter { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 4px); display: flex; flex-direction: column; gap: 3px; padding: 3px 4px; background: var(--panel); border: 1px solid rgba(232, 224, 208, 0.35); }
@@ -507,12 +516,12 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 @keyframes hud-pip-lost { 0% { transform: scale(1.6); border-color: #fff; background: rgba(255, 255, 255, 0.85); } 35% { transform: scale(1.15); } 100% { transform: none; } }
 .hud-stamina-icon { position: absolute; left: 0; top: 0; display: block; will-change: transform; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8)); }
 
-.hud-gem { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding: 8px 16px 8px 14px; --gem: rgb(26, 70, 120); background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); }
+.hud-gem { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 19px; --gem: rgb(26, 70, 120); background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); }
 .hud-gem-shape { display: block; width: 20px; height: 20px; transform: rotate(45deg); background: var(--gem); border: 2px solid var(--bone); box-shadow: 0 0 14px var(--gem), inset 0 0 6px rgba(255, 255, 255, 0.35); transition: background 200ms, box-shadow 200ms; }
 .hud-gem-pips { display: flex; flex-direction: column-reverse; gap: 3px; }
 .hud-gem-pips i { display: block; width: 14px; height: 4px; background: rgba(232, 224, 208, 0.18); transition: background 200ms; }
 .hud-gem-pips i.on { background: var(--gem); box-shadow: 0 0 6px var(--gem); }
-.hud-gem-label { min-width: 4.4em; font-size: 15px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.hud-gem-label { --ls: 0.18em; min-width: 4.4em; font-size: 15px; font-weight: 600; letter-spacing: var(--ls); padding-left: var(--ls); text-box: trim-both cap alphabetic; text-align: center; text-transform: uppercase; color: var(--muted); }
 /* P2-065: a cat has the rat in sight (cats see in the dark): amber frame and label, a slit pupil on the gem. */
 .hud-gem.hud-gem-cat { border-color: rgba(255, 158, 61, 0.9); box-shadow: 0 0 16px rgba(255, 158, 61, 0.35); }
 .hud-gem.hud-gem-cat .hud-gem-label { color: #ff9e3d; }
@@ -520,7 +529,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-gem.hud-gem-cat .hud-gem-shape::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 15px; border-radius: 2px; background: #ff9e3d; box-shadow: 0 0 4px rgba(0, 0, 0, 0.6); transform: translate(-50%, -50%) rotate(-45deg); }
 
 /* Short message (knocked out): upper middle, under the objective row, never over the rat. */
-.hud-toast { position: absolute; left: 50%; top: max(96px, calc(env(safe-area-inset-top) + 96px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 8px 18px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: var(--glow); color: var(--bone); font-size: 17px; font-weight: 600; letter-spacing: 0.06em; text-align: center; animation: hud-hidden-in 220ms ease-out; }
+.hud-toast { position: absolute; left: 50%; top: max(96px, calc(env(safe-area-inset-top) + 96px)); translate: -50% 0; max-width: min(560px, calc(100vw - 32px)); padding: 8px 18px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: var(--glow); color: var(--bone); font-size: 17px; font-weight: 600; letter-spacing: 0.06em; text-align: center; animation: hud-hidden-in 220ms ease-out; }
 /* P2-115: the rat is up where the toast goes: the toast moves to the very top. */
 .hud-toast.high { top: max(12px, env(safe-area-inset-top)); }
 /* P4-057: an icon left of the message and a smaller second line under it (a checkpoint's number, where a retry goes back to). */
@@ -534,9 +543,44 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-toast-svg .flag { fill: var(--neon-cyan); stroke: var(--neon-cyan); stroke-width: 1.2; }
 .hud-toast-svg .arc, .hud-toast-svg .head { stroke: var(--sodium); stroke-width: 2.6; }
 
+/* P4-083 (Anmol 2026-10-28): the checkpoint save mark, like big games show a save: small and quiet in the bottom right corner
+   on the HUD margin (the light gem's, mirrored), never over the middle of the play area. A paper lantern that lights up, the
+   word and "n of m"; the tracker's panel, edge and glow, the fight strip's corner tick (the same corner). Placed and faded
+   from code (saveMark.ts: in 0.2 s, 2 s held, out 0.4 s; it moves up out of the way of the subtitles, the fight strip, the
+   prompt and the rat). The lantern sways and flickers; under reduced motion it is simply lit. */
+.hud-save { position: absolute; left: 0; top: 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 8px 13px; background: var(--panel); border: 1px solid var(--edge); box-shadow: var(--glow); white-space: nowrap; }
+.hud-save::before { content: ''; position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-right: 2px solid var(--lantern-red); border-top: 2px solid var(--lantern-red); }
+.hud-save-icon { flex: none; display: block; width: 24px; height: 30px; }
+.hud-save-lantern { display: block; width: 24px; height: 30px; overflow: visible; }
+.hud-save-lantern .swing { transform-box: view-box; transform-origin: 12px 0.5px; }
+.hud-save-lantern .cord, .hud-save-lantern .tassel { fill: none; stroke: var(--bone); stroke-width: 1.4; stroke-linecap: round; opacity: 0.85; }
+.hud-save-lantern .cap { fill: #20242d; stroke: var(--bone); stroke-width: 1; }
+.hud-save-lantern .body { fill: #c8321f; stroke: #3b0f0a; stroke-width: 0.9; }
+.hud-save-lantern .core { fill: #ffb070; opacity: 0.55; filter: blur(1.2px); }
+.hud-save.lit .hud-save-lantern .core { animation: save-core 600ms ease-out both; }
+@keyframes save-core { from { opacity: 0; } to { opacity: 0.55; } }
+.hud-save-lantern .rib { fill: none; stroke: rgba(11, 14, 20, 0.5); stroke-width: 0.9; }
+.hud-save-lantern .glow { fill: var(--sodium); opacity: 0.42; filter: blur(3px); }
+.hud-save.lit .hud-save-lantern .body { animation: save-light 600ms ease-out both; }
+.hud-save.lit .hud-save-lantern .glow { animation: save-glow 600ms ease-out both, save-flicker 1.3s 600ms ease-in-out infinite alternate; }
+.hud-save.lit .hud-save-lantern .swing { animation: save-sway 1.7s ease-in-out infinite alternate; }
+@keyframes save-light { from { fill: #4a1610; } to { fill: #c8321f; } }
+@keyframes save-glow { from { opacity: 0; } to { opacity: 0.42; } }
+@keyframes save-flicker { 0% { opacity: 0.42; } 40% { opacity: 0.32; } 70% { opacity: 0.46; } 100% { opacity: 0.36; } }
+@keyframes save-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.hud-save-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.hud-save-text { --ls: 0.16em; font-size: 16px; font-weight: 700; letter-spacing: var(--ls); margin-right: calc(var(--ls) * -1); text-box: trim-both cap alphabetic; text-transform: uppercase; color: var(--bone); }
+.hud-save-sub { --ls: 0.12em; font-size: 13px; font-weight: 600; letter-spacing: var(--ls); margin-right: calc(var(--ls) * -1); text-box: trim-both cap alphabetic; text-transform: uppercase; color: var(--neon-cyan); }
+@media (prefers-reduced-motion: reduce) {
+  .hud-save.lit .hud-save-lantern .body, .hud-save.lit .hud-save-lantern .core, .hud-save.lit .hud-save-lantern .glow, .hud-save.lit .hud-save-lantern .swing { animation: none; }
+}
+@media (max-width: 640px) {
+  .hud-save { padding: 6px 11px; gap: 8px; }
+}
+
 /* Hidden badge: sits right above the light gem while the rat is tucked into a hide spot. */
 .hud-hidden { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); border-color: var(--sodium); animation: hud-hidden-in 220ms ease-out; }
-.hud-hidden .hud-chip-text { font-size: 17px; letter-spacing: 0.18em; }
+.hud-hidden .hud-chip-text { --ls: 0.18em; font-size: 17px; }
 @keyframes hud-hidden-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 640px) {
@@ -547,7 +591,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .hud-tracker img { width: 30px; height: 30px; }
   .hud-step { width: 30px; height: 30px; }
   .hud-chip-text { font-size: 17px; }
-  .hud-gem { padding: 6px 12px; bottom: 12px; left: 12px; }
+  .hud-gem { padding: 6px 12px 6px 17px; bottom: 12px; left: 12px; }
 }
 
 /* Brief red edge when stamina runs out (sprint locked). */

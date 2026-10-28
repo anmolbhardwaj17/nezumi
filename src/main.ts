@@ -1369,6 +1369,10 @@ async function boot(): Promise<void> {
               // false}, so a still meant to show it never misses it on a loaded page (the toast is wall clock).
               hud.debugToastHold(args['on'] === true);
               return true;
+            case 'checkpointDemo':
+              // P4-083 (UI checks and shots): the checkpoint save mark as a save in play shows it ({n, total}); `toastHold` holds it.
+              hud.checkpointSaved(typeof args['n'] === 'number' ? args['n'] : null, typeof args['total'] === 'number' ? args['total'] : null);
+              return true;
             case 'loadStall':
               // P4-070 (debug): the next load stops at `stage` ({stage: 'region'}) as a hung import would, or throws there
               // ({stage, fail: 'message'}, a stale page's missing chunk: 'Failed to fetch dynamically imported module');

@@ -19,6 +19,7 @@ import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
 import type { FightHud, FightRowId } from './fightState';
 import { hudChip, promptPill } from './parts';
+import { createSaveMark } from './saveMark';
 import { glyphEl } from '../glyphs/draw';
 import { equippedGadget } from '../../meta/save';
 import { unlockName } from '../../meta/rewards';
@@ -139,9 +140,12 @@ export interface Hud {
   toast(text: string, ms?: number, opts?: ToastOpts): void;
   /**
    * Debug (shots, P7-097): `true` keeps a toast up once shown (the current one, or the next) until `false`, so a still meant
-   * to show it is never late on a loaded page (the toast is wall clock, like the caught flow's `retryHold`).
+   * to show it is never late on a loaded page (the toast is wall clock, like the caught flow's `retryHold`). P4-083: it holds
+   * the checkpoint save mark the same way.
    */
   debugToastHold(on: boolean): void;
+  /** P4-083: the checkpoint save mark (bottom right), as a save in play shows it; debug `ui('checkpointDemo')` for UI checks. */
+  checkpointSaved(n: number | null, total: number | null): void;
   destroy(): void;
 }
 
@@ -178,8 +182,6 @@ const CHEESE_SHOW_MS = 3200;
 const EYE_BOX: readonly [number, number] = [74, 70];
 /** How long a short HUD message stays up (ms). */
 const TOAST_MS = 2600;
-/** P4-056: the checkpoint toast is short (it often comes with an objective's completion). P4-057: long enough to read twice. */
-const CHECKPOINT_TOAST_MS = 2200;
 /** P4-057: how long a finished step stays in the tracker with its tick before the next step shows (ms). */
 const STEP_DONE_MS = 1300;
 /** P2-029: how long the escort's squeak hint stays up (ms). */
@@ -347,7 +349,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   hideChip.hidden = true;
 
   const eyesLayer = el('div', 'hud-eyes');
-  // Short message in the upper middle (P2-058: knocked out, back to the checkpoint).
+  // P4-083: the checkpoint save mark, bottom right (a lantern, "Checkpoint", "n of m"); never a box over the play area.
+  const saveMark = createSaveMark();
+  // Short message in the upper middle (P2-058: knocked out, back to the checkpoint; P2-113 the caught flow's reason).
   const toast = el('div', 'hud-toast');
   toast.hidden = true;
   // P4-057: an icon, the message, and a smaller second line (the checkpoint's number, where a retry goes back to).
@@ -358,7 +362,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let toastShown: { text: string; sub: string | null; icon: string | null } | null = null;
   // P4-013: the tail meter, under the objective tracker (top left when there is none).
   const tailMeter = createTailMeter();
-  root.append(world, eyesLayer, tracker, tailMeter.el, status, marker, squeak, prompt, gem, hideChip, healthRow, toast);
+  root.append(world, eyesLayer, tracker, tailMeter.el, status, marker, squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   if (staminaIcon) root.append(staminaIcon);
@@ -417,6 +421,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     for (const c of Array.from(status.children)) add(c);
     add(gem);
     add(hideChip);
+    if (!saveMark.el.hidden) add(saveMark.el);
     add(document.querySelector('.subtitle-box'));
     // P2-026: the den hub's rank corner sits where the tracker does in a mission.
     add(document.querySelector('.den-hud'));
@@ -523,15 +528,23 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         }
       }
       // P4-056 (Anmol 2026-10-27): a checkpoint reached in play says so (a start or restart at one emits nothing). P4-057: with
-      // a flag icon and its number.
+      // its number. P4-083: as the small save mark in the bottom right corner, not a box in the upper middle.
       const cp = e.data as { source?: string; n?: number; total?: number } | undefined;
-      if (e.type === 'checkpoint' && cp?.source === 'mission') showToast('Checkpoint saved', CHECKPOINT_TOAST_MS, { icon: 'checkpoint', ...(cp.n && cp.total ? { sub: `${cp.n} of ${cp.total}` } : {}) });
+      if (e.type === 'checkpoint' && cp?.source === 'mission') checkpointSaved(cp.n ?? null, cp.total ?? null);
+      // A fail, a restart or a new mission makes a save just shown old news: the mark goes at once.
+      if (e.type === 'fail' || e.type === 'restart' || e.type === 'start' || e.type === 'complete') saveMark.hide();
     }),
     src.bus.on('escort:squeak', (e) => {
       squeakAt = [e.pos[0], e.pos[1], e.pos[2]];
       squeakUntil = performance.now() + SQUEAK_MS;
     }),
   ];
+
+  function checkpointSaved(n: number | null, total: number | null): void {
+    saveMark.show(n, total);
+    // Scripts wait for this (the mark runs on the wall clock, like the toast).
+    src.bus.emit('hud:save', { n, total });
+  }
 
   function showToast(text: string, ms: number, opts: ToastOpts = {}): void {
     toastText.textContent = text;
@@ -749,6 +762,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     add('gem', gem);
     add('hiding', hideChip);
     add('toast', toast);
+    add('save', saveMark.el);
     if (!prompt.hidden) add('prompt', prompt.firstElementChild);
     if (!marker.hidden && !markerFaded) add('marker', marker);
     if (!squeak.hidden) add('squeak', squeak);
@@ -757,6 +771,22 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (!healthRow.hidden) add('health', healthRow);
     out.push(...combat.rects());
     for (const [id, wd] of eyeWidgets) if (eyeState.find((e) => e.id === id)?.shown) add(`eye:${id}`, wd.root);
+    return out;
+  }
+
+  /** P4-083: what the save mark keeps clear of. */
+  function saveAvoid(): Rect[] {
+    const out: Rect[] = [];
+    const box = (e: Element | null | undefined): void => {
+      if (!e || !e.isConnected || (e as HTMLElement).hidden || (e as HTMLElement).closest('[hidden]')) return;
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) out.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
+    };
+    box(document.querySelector('.subtitle-box'));
+    if (!prompt.hidden) box(prompt.firstElementChild);
+    if (!healthRow.hidden) box(healthRow);
+    for (const it of combat.rects()) out.push(it.rect);
+    if (ratRect) out.push(ratRect);
     return out;
   }
 
@@ -807,6 +837,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const p = src.player();
     const w = root.clientWidth || window.innerWidth;
     const h = root.clientHeight || window.innerHeight;
+    // P4-083: the save mark in the bottom right corner, moved up out of the way of the subtitle box, the fight strip, the
+    // prompt pill, the health pips and the rat (last frame's boxes).
+    if (!saveMark.el.hidden) saveMark.update({ w, h }, saveAvoid(), toastHold);
     const key = glyphs.promptKey;
     if (frame % 6 === 0 || facts === null) {
       facts = src.facts();
@@ -1083,6 +1116,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     toast(text, ms = TOAST_MS, opts) {
       showToast(text, ms, opts);
     },
+    checkpointSaved(n, total) {
+      checkpointSaved(n, total);
+    },
     debugToastHold(on) {
       // On: a toast already gone stays gone; the next one shown stays up. Off: the toast hides on its own clock again.
       if (on && performance.now() >= toastUntil) toastUntil = 0;
@@ -1111,6 +1147,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         toast: toast.hidden ? null : (toastShown?.text ?? null),
         toastSub: toast.hidden ? null : (toastShown?.sub ?? null),
         toastIcon: toast.hidden ? null : (toastShown?.icon ?? null),
+        // P4-083: the checkpoint save mark (bottom right): its text, "n of m", opacity and screen box, or null.
+        save: saveMark.describe(),
         markerEdge: marker.classList.contains('edge'),
         squeak: squeak.hidden ? null : { at: squeak.style.transform, edge: squeakEdge },
         markerAt: marker.hidden ? null : marker.style.transform,

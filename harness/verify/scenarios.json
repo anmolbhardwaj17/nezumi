@@ -3579,7 +3579,39 @@
     "M04_retry_card.png": "the caught flow's card on the black on purpose (text over the fade overlay)",
     "M22_retry_card.png": "the caught flow's card on the black on purpose (text over the fade overlay)"
    },
-   "_note": "P4-057: M02 (cp_hid), M04 (cp_arcade) and M22 (cp_laundry): the step number on the tracker's badge, the marker with its distance and the ground ring at the step's spot (shot <M>_step, and <M>_ring from 1.5 m for a floor level spot); the step done shows its tick and, when it saves one, the 'Checkpoint saved' toast with the flag and 'n of total' (shot <M>_done); a staged catch shows the card on the black with the checkpoint and the step it restarts at (shot <M>_retry_card), then the toast saying where (shot <M>_retry_toast)."
+   "_note": "P4-057: M02 (cp_hid), M04 (cp_arcade) and M22 (cp_laundry): the step number on the tracker's badge, the marker with its distance and the ground ring at the step's spot (shot <M>_step, and <M>_ring from 1.5 m for a floor level spot); the step done shows its tick and, when it saves one, the save mark (P4-083: 'Checkpoint', 'n of total', bottom right on the margin, off the tracker, prompt, subtitles and rat, no top middle box; shot <M>_done; M02 at cp_shade completing the scraps, M04 one more step, the drop: shot <M>_checkpoint); a staged catch shows the card on the black with the checkpoint and the step it restarts at (shot <M>_retry_card), then the toast saying where (shot <M>_retry_toast)."
+  },
+  {
+   "name": "hud_label_centering",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "stealth_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'stealth_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "script": "harness/verify/scripts/hud_label_centering.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P4-085 and P4-083: a DOM probe over every boxed HUD label (status chips with the FISH CAKE carry chip, the interact prompt E HIDE and E LEAVE, the HIDING chip, the light gem panel HIDDEN, the step badge, the checkpoint save mark): the ink of each text and the box of each icon or glyph inside the label box, left and right gaps within 2 px, top and bottom within 2 px. The save mark sits on the bottom right margin, off the tracker, the prompt, the subtitles and the rat. Shots hud_labels_carry, hud_labels_hidden."
   },
   {
    "name": "critical_paths",

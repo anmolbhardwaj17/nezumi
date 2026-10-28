@@ -4580,7 +4580,8 @@ export class RegionRuntime {
     }
     if (cmd === 'playerCarry' && this.player && this.props) {
       // Debug (move_feel carry row): a small test item in the rat's mouth, or out of it again (removed from the world).
-      const id = 'debug_carry_item';
+      // P4-085 (UI checks): `id` names it like a mission prop (`item_fish_cake`: the carry chip reads FISH CAKE).
+      const id = typeof a['id'] === 'string' && /^item_[a-z0-9_]+$/.test(a['id']) ? a['id'] : 'debug_carry_item';
       if (a['on'] === false) {
         this.player.debugCarry(null);
         if (this.props.get(id)) this.props.remove(id);
