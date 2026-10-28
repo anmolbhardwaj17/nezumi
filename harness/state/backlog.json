@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T03:42:54.705Z",
+  "updated": "2026-10-28T04:41:42.725Z",
   "phases": [
     {
       "id": "P0",
@@ -6640,7 +6640,8 @@
         "From P2-180: with Camera follow Off, a rat backed into a wall keeps the camera high behind it and the -0.88 cap puts the rat at the bottom edge (camera_rat_solid). Also move the m07_string marker 5 cm west, off the drain link's zone edge, for players.",
         "From P2-180 verifier: pantry front stands 0.27 m east of kitchen_pipe, inside its 0.3 m link zone, so a player dropping off the pantry front can start the pipe trip by accident; shrink that linkRadius.",
         "From P4-055 verifier (hide peek): rt_ac_unit rat rump fills 40% and no threat/path; se_massage rat tiny with 30% tile wall; ba_stairs/M24 bicycle wheel large, rat small under E LEAVE; den_paper_bag dim (mean 0.084); rk_dish_rack rat tiny, cook not in frame; M02 fridge hide still shows only the eye icon; sg_vending/sg_shutter_gap/sg_umbrella rats small at ~80% x, frame the hidden rat larger.",
-        "From P4-055 attempt 3 verifier: se_massage rat tiny behind LEAVE and threat head cut; den_bench rat small under LEAVE; rk_dish_rack and rk_fridge hidden rat a dark smudge under LEAVE; rt_ac_unit rat's back fills the centre at arm 0.36; m18_beat3_vent dim; den camtight objective card text is test staging only."
+        "From P4-055 attempt 3 verifier: se_massage rat tiny behind LEAVE and threat head cut; den_bench rat small under LEAVE; rk_dish_rack and rk_fridge hidden rat a dark smudge under LEAVE; rt_ac_unit rat's back fills the centre at arm 0.36; m18_beat3_vent dim; den camtight objective card text is test staging only.",
+        "From P4-075 verifier: M02 hidden rat is a dim see-through orange blob (brighter rim or outline in the hide view); M09 Mori's arm reaches the right edge at 3 s and the rat is small; peek cuts are hard (up to 4 a hide), a short blend may feel nicer."
       ],
       "created": "2026-10-14T06:39:13.708Z"
     },
@@ -11635,13 +11636,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: Verifier on 440759c7: M09 good (Mori whole and clear of the HUD at 0.5, 1.5 and 3 s, 2/2 runs). M02 flaky: 2 of 6 runs fail. (a) peek05: the camera is still 0.8 m from the cook facing a blank fridge face; the plan says arm 3.5 but the live camera has not got there, so the cook is not on screen in the first half second (the exact complaint). (b) peek30: cook box 1 px under the subtitle box. Fix: when the old view is bad (threat nearer than ~1.5 m to the camera, or threat not in frame) start the peek from the planned view or hard-cut to it; add 10-20 px margin on PEEK.hud.subtitle; make the check robust (M02 5+ runs all green, M09 3, then 19/19). Note: .worktrees/verify dist can be stale; do not use --no-build there."
       ],
       "created": "2026-10-27T19:26:14.380Z",
-      "started": "2026-10-28T02:11:36.600Z"
+      "started": "2026-10-28T02:11:36.600Z",
+      "done": "2026-10-28T04:41:42.626Z",
+      "summary": "Peek judges the threat and rat boxes against the HUD, cuts to the plan when the live view loses the threat (not whole, under the HUD, camera within 1.2 m), subtitle margin, as-played peek stills at 0.5/1.5/3 s in M02 and M09 checked by peekStillCheck, new camera_tight M02 stations. Verifier on 76c2f2c5: M02 6/6 and M09 3/3 with the threat whole and clear of the HUD in every still, camera_* 15/15, negative control fails as required, 19/19 missions, quick FRESH OK.",
+      "commit": "5dd4811c"
     },
     {
       "id": "P4-076",
