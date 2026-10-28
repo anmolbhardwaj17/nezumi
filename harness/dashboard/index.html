@@ -300,16 +300,16 @@ function renderSide() {
   const curPh = (E.phases || []).find((x) => x.status === 'active');
   const doingLine = (E.doing || []).length ? `<div class="small muted" style="margin-top:4px">${E.doing.map((d) => `${esc(d.id)} running ${hm(d.elapsedMin)}`).join(', ')}${E.taskMinutes?.median ? ` (a task usually takes ${hm(E.taskMinutes.median)}, slow ones ${hm(E.taskMinutes.p75)})` : ''}</div>` : '';
   const G = E.gameEta;
-  const gameLine = G ? `<div class="small" style="margin-top:4px">Whole game: ${G.tasksLeft} tasks left, about ${Math.round(G.lowDays)} to ${Math.round(G.highDays)} days</div>` : '';
+  const gameLine = G ? `<div class="small" style="margin-top:4px">Whole game: ${G.tasksLeft} tasks left (${G.tasksLeft - (G.guessedTasks || 0)} planned, ${G.guessedTasks || 0} estimated for chapters not planned yet), about ${Math.round(G.lowDays)} to ${Math.round(G.highDays)} days</div>` : '';
   const etaLine = E.phaseEta ? `<div class="small" style="margin-top:4px">${esc(E.phaseEta.phase)}: ${E.phaseEta.tasksLeft} task${E.phaseEta.tasksLeft === 1 ? '' : 's'} left, about ${hm(E.phaseEta.lowMin)} to ${hm(E.phaseEta.highMin)} of work</div>` : '';
-  $('#eta').innerHTML = `<div class="count" style="grid-column:1/-1"><strong>${E.overallPct ?? 0}<span class="muted small">%</span></strong><span class="small muted">whole game done</span><div class="bar"><i style="width:${E.overallPct || 0}%"></i></div>`
-    + gameLine + (curPh ? `<div class="small" style="margin-top:6px">${esc(curPh.id)} ${curPh.pct}% (${curPh.done} of ${curPh.total} tasks)</div>` : '') + etaLine + doingLine + `</div>`;
+  $('#eta').innerHTML = `<div class="count" style="grid-column:1/-1"><strong>${E.overallPct ?? 0}<span class="muted small">%</span></strong><span class="small muted">whole game done (weighted by chapter)</span><div class="bar"><i style="width:${E.overallPct || 0}%"></i></div>`
+    + gameLine + (curPh ? `<div class="small" style="margin-top:6px">${esc(curPh.id)} ${curPh.pct}% (${curPh.done} of ${curPh.total} tasks done or skipped)</div>` : '') + etaLine + doingLine + `</div>`;
   // Core missions out of 30 and side jobs out of 20 (docs/CORE_30.md). A side job counts once it is back in the game.
   const core = p.core || { playable: p.missionsPlayable, total: p.missionsTotal }, side = p.side || { playable: 0, back: 0, total: 0 };
   const tile = (n, total, label) => `<div class="count"><strong>${n}<span class="muted small"> / ${total}</span></strong><span class="small muted">${label}</span><div class="bar"><i style="width:${(100 * n / Math.max(1, total)).toFixed(1)}%"></i></div></div>`;
   $('#counts').innerHTML = tile(core.playable, core.total, 'core missions playable')
     + tile(side.playable, side.total, 'side jobs playable')
-    + `<div class="count" style="grid-column:1/-1"><strong>${p.tasksDone}<span class="muted small"> / ${p.tasksTotal}</span></strong><span class="small muted">tasks done</span><div class="bar"><i style="width:${(100 * p.tasksDone / Math.max(1, p.tasksTotal)).toFixed(1)}%"></i></div></div>`;
+    + `<div class="count" style="grid-column:1/-1"><strong>${p.tasksDone}<span class="muted small"> / ${p.tasksTotal}</span></strong><span class="small muted">planned tasks done or skipped (${p.tasksTotal - p.tasksDone} open)</span><div class="bar"><i style="width:${(100 * p.tasksDone / Math.max(1, p.tasksTotal)).toFixed(1)}%"></i></div></div>`;
   $('#lanterns').innerHTML = S.phases.map((ph) => `<li class="${esc(ph.status)}"><span class="orb"></span>${esc(ph.id)} ${esc(ph.name)}</li>`).join('');
   $('#play').classList.toggle('off', !S.playUrl);
   // P2B-106: open notices count in the badge too.
