@@ -1476,3 +1476,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 22:08 [P4-086] added: beat_overlap fails: M02 forced pipe end removes Ginko while the brief still plays
 - 2026-10-28 22:08 [P4-086] start (attempt 1): beat_overlap fails: M02 forced pipe end removes Ginko while the brief still plays
 - 2026-10-28 22:08 [P4-080] start (attempt 1): M18 flood warning: a line and a cue before the floor sweeps you
+- 2026-10-28 22:56 [P4-082] start (attempt 1): Fight pacing: fights last long enough to feel like real combat
