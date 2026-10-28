@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T11:39:36.245Z",
+  "updated": "2026-10-28T11:43:39.875Z",
   "phases": [
     {
       "id": "P0",
@@ -11723,10 +11723,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T19:49:38.575Z"
+      "created": "2026-10-27T19:49:38.575Z",
+      "started": "2026-10-28T11:43:39.787Z"
     },
     {
       "id": "P7-110",
@@ -11755,10 +11756,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-28T02:55:33.390Z"
+      "created": "2026-10-28T02:55:33.390Z",
+      "started": "2026-10-28T11:43:39.830Z"
     },
     {
       "id": "P4-080",
@@ -11789,10 +11791,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-28T05:52:32.754Z"
+      "created": "2026-10-28T05:52:32.754Z",
+      "started": "2026-10-28T11:43:39.875Z"
     },
     {
       "id": "P7-111",
@@ -11861,6 +11864,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-28T11:39:36.245Z"
+    },
+    {
+      "id": "P4-084",
+      "phase": "P4",
+      "title": "Talk two-shot: frame the speaker during mission end talks",
+      "desc": "From P4-074: in the M01, M02, M04 and M16 end talks the speaker is placed but may be off frame. Add a generic talk two-shot for talk objectives, like the hub's chooseTwoShot, so Haru and the speaker are both in view while lines play. Also review lines marked 'handler' (Ginko over the whisker line) in case some should be in person.",
+      "accept": [
+        "Shots of the M01, M02, M04, M16 end talks show Haru and the speaker in frame while each line plays; HUD clear; those missions pass --mission; typecheck, tests, quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feel",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T11:43:30.864Z"
     }
   ]
 }

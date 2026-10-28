@@ -1439,3 +1439,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 17:05 mentor message mmvs1f5dm handled: Done. Builders replay only the missions they change; the verifier does the full replay once, and looks-only changes skip it. Written into CLAUDE.md, builder.md and decisions.md.
 - 2026-10-28 17:09 [P4-083] added: Checkpoint saved: small corner save indicator like big games, in our HUD style
 - 2026-10-28 17:09 mentor message mmvs1l11p handled: Agreed. Big games use a small quiet save icon in a corner, not a box in the middle. P4-083 moves it to the bottom right as a small animated icon with 'Checkpoint', in our HUD style, fading out after 2 s.
+- 2026-10-28 17:13 [P4-084] added: Talk two-shot: frame the speaker during mission end talks
+- 2026-10-28 17:13 [P4-078] start (attempt 1): Flake: spawn_hitch_m28 100 ms frame near the first flood
+- 2026-10-28 17:13 [P4-079] start (attempt 1): Flake: M28_07 objective shot captured on a black fade frame fails lightcheck
+- 2026-10-28 17:13 [P4-081] start (attempt 1): Flake: M20 step 15 wall-kick climb 'fell back down after 0 kicks'
