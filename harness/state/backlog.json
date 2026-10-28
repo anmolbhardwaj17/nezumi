@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T23:24:03.428Z",
+  "updated": "2026-10-28T23:47:36.813Z",
   "phases": [
     {
       "id": "P0",
@@ -11262,14 +11262,15 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "blocked",
+      "status": "skipped",
       "attempts": 3,
       "notes": [
         "attempt 1 failed: Verifier on d2f65a31: M18 regressed (passes on fb73fb29): m18_beat3_vent_end 'HUD covers the rat', the peek crops the rat at the left edge under E LEAVE and the HIDING badge. General weakness: the peek parks the rat at the left or right edge under the hint in most hides (sg_umbrella_mori, sg_vending, sg_shutter_gap, rk_fridge, den_bench, den_cans). Wall-face or cramped: rk_clog, rk_trash_bin, rt_ac_unit, sg_umbrella (shutter 40-60%). Fix: in hidePeek.ts scoring require the rat's projected box inside a safe rect (not the outer 12% left/right, clear of the bottom-left HUD stack, the top-left objective card and the E LEAVE hint), prefer the rat centred with the threat or exit in frame; rotate yaw or raise elevation when wall coverage is over 40%; add M18 vent and other mission hides (M02, M24) as camera_tight stations with the HUD-cover check; re-run verify --mission for M18, M02, M09, M10, M17, M20, M22, M24. Passed: probe (inside 0, occluded 0), jumps under 0.05 m, camera_tight 5/5, M09 Mori visible (player view: much better than before), M05, M22, M23 ok, tests and quick OK. Polish: den_paper_bag dim; se_basket rat a dithered smudge; Mori small at the edge.",
         "Two builders overlapped after a session reset (duplicate spawn). Newer one stopped; its slide/bias work and runner hide-end wait are in the tree. Older builder owns the final quick and mission runs.",
         "attempt 2 failed: Verifier on 3e62fdb9: narrow FAIL. Only rk_trash_bin still shows a wall face (half the frame is tiled wall, rat a tiny blob under E LEAVE on a white box, cook not readable). rk_counter_run borderline (left 40% dark cabinet face, rat cut at bottom-left). Fix: add candidates that pull the camera back or up out of the corridor; heavily penalise any spot where a near surface covers over ~35% of the frame; apply to rk_counter_run too; re-run --only camera_tight and re-read both shots, then --mission M02,M09,M18,M24. Everything else passed: 24 stations ok, probe inside 0, hidden 0, worst jump 0.052 m, M09 Mori visible, M18 vent fixed, missions M02 M09 M10 M17 M18 M20 M22 M24 8/8, typecheck, tests, quick FRESH ok.",
         "Verifier of P4-070 found M26 (sento drain) fails at bot step 96: attendant catches the rat at m26_drain (~9.45,10.8). Fails on 3e62fdb9 and 2d2914e8 (3/3), passes on 6b8278b1, so it came in with P4-055. Must be fixed in this task.",
-        "attempt 3 failed: Attempt 3 verifier (opus) on 0f4c76f2: probes, 19/19 missions (M26 2x), tests and quick all green, but M09 as played does not show Mori searching: for the first ~5 s of the hide he is missing or under the objective card at the left edge, and the peek wanders and pitches at the floor at 2.5-4.5 s; he is framed only at ~7 s. M02 same (only the cook's shoe). rk_trash_bin rat unreadable behind the towel under LEAVE; rk_counter_run ~85% wall. Staged sg_gap_mori passes but the mission does not: threatSeen counts rays and ignores the HUD."
+        "attempt 3 failed: Attempt 3 verifier (opus) on 0f4c76f2: probes, 19/19 missions (M26 2x), tests and quick all green, but M09 as played does not show Mori searching: for the first ~5 s of the hide he is missing or under the objective card at the left edge, and the peek wanders and pitches at the floor at 2.5-4.5 s; he is framed only at ~7 s. M02 same (only the cook's shoe). rk_trash_bin rat unreadable behind the towel under LEAVE; rk_counter_run ~85% wall. Staged sg_gap_mori passes but the mission does not: threatSeen counts rays and ignores the HUD.",
+        "skipped: Superseded by its follow-ups P4-075 (peek judges threat and rat against the HUD, plan cut, as-played stills), P4-077 and P4-076 (kitchen stations, era leak), all verified done; camera_* 15/15."
       ],
       "created": "2026-10-27T10:45:47.715Z",
       "started": "2026-10-27T17:41:02.575Z"
