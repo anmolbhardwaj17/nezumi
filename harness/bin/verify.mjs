@@ -367,7 +367,7 @@ function printSlowest() {
   for (const [n, r] of rows.slice(0, 10)) console.log(`    ${String(Math.round(r.ms / 100) / 10).padStart(6)} s  ${n}`);
 }
 
-// A shot taken in the middle of a region transition is a black frame (the fade overlay), not a lighting problem: wait it out.
+// A shot taken in the middle of a region transition or a cutscene's fade is a black frame, not a lighting problem: wait it out.
 // A timeout is not swallowed: it is recorded as a warning in the report (the shot that follows may be a black frame).
 // P3-049: and the loading screen is gone (hidden, or faded to opacity 0): a region switch mid mission shows it for seconds,
 // and a shot in its crossfade is the dimmed card over the scene (M20_08 failed lightcheck that way). It waits up to 20 s.
@@ -379,6 +379,11 @@ const coverUp = () => {
   // P2-182: and the held last frame of a quick region swap (#freeze-frame) has dissolved.
   const z = document.getElementById('freeze-frame');
   if (z && z.style.display !== 'none') return 'freeze frame';
+  // P4-079: a cutscene's own black (its fade in from black, its fade out, the dip over a region load inside it): an
+  // objective still polled 2 s after the event caught M28's flood scene opening on black under load.
+  const c = document.querySelector('#ui-root > .cutscene');
+  const cf = c && !c.hidden ? c.querySelector('.cut-fade') : null;
+  if (cf && parseFloat(getComputedStyle(cf).opacity) >= 0.04) return 'cutscene fade';
   // P3-049: the HUD is off under the loading screen and fades back in (160 ms) once it is gone: a shot waits for that too.
   const h = document.querySelector('#hud-root > .hud');
   if (h && !h.classList.contains('hud-off') && parseFloat(getComputedStyle(h).opacity) < 0.98) return 'HUD fading in';

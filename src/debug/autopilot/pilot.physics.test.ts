@@ -28,7 +28,7 @@ afterAll(() => void setMovePreset(DEFAULT_MOVE_PRESET));
 const DT = 1 / 60;
 
 /** `load` x the time scale is the sim steps per waited 60 Hz frame (load 3 at scale 4: a loaded page's 12 step frames). */
-function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; start?: Vec3Tuple; interactables?: Interactable[]; walls?: [Vec3Tuple, Vec3Tuple][] } = {}) {
+function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; start?: Vec3Tuple; interactables?: Interactable[]; walls?: [Vec3Tuple, Vec3Tuple][]; pattern?: number[] } = {}) {
   setMovePreset(preset);
   let scale = 1;
   const phys = new PhysicsWorld();
@@ -53,6 +53,7 @@ function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; 
   t = 0;
   top = 0;
   let done = false;
+  let frameNo = 0;
   const facts = (): MissionFacts => ({ id: 'X', title: 'X', status: done ? 'complete' : 'running', objective: { id: 'o', text: '', type: 'reach', region: null }, active: [], done: [], counts: { done: 0, total: 1 }, elapsed: t, detections: 0, timesCaught: 0, retries: 0, lastFail: null, cheese: { found: [], total: 0 }, checkpoint: null, dialogue: null, results: null }) as MissionFacts;
   const dbg: AutopilotDebug = {
     input: (a, v) => {
@@ -72,6 +73,11 @@ function rig(preset: MovePresetName, load = 1, botScale = 2, o: { yaw?: number; 
     startMission: async () => undefined,
     // A render frame: `load` x the time scale steps (the bot's own time scale counts, as on the page).
     frames: async (n = 1) => {
+      // P4-081: `pattern` gives each frame's steps in turn (0: a frame that ran no sim step), else `load` x the scale.
+      if (o.pattern) {
+        for (let f = 0; f < Math.max(1, n); f++) for (let k = 0; k < (o.pattern[frameNo++ % o.pattern.length] ?? 1); k++) step();
+        return;
+      }
       for (let f = 0; f < Math.max(1, n) * Math.max(1, Math.round(load * scale)); f++) step();
     },
   };
@@ -188,6 +194,21 @@ describe('autopilot wall kicks up a chimney on a loaded page (P3-039)', () => {
       const k = Number(/time scale ([\d.]+)/.exec(log.find((l) => l.includes('up the chimney')) ?? '')?.[1]);
       if (load === 1) expect(k).toBe(1);
       else expect(k).toBeLessThan(1);
+    });
+  }
+  // P4-081: as in M20 and M11, the rat stands facing along the gap (east) and turns to the north back in its 9 cm run in.
+  // Frames that run no sim step (a busy page, or the pace's scale under 1) and frames of two: the stick toward the wall until
+  // the first touch and a press only after a step has seen the release climb on the first try with every pattern.
+  const patterns: Record<string, number[]> = { half: [1, 0], halfB: [0, 1], third: [1, 0, 0], thirdB: [0, 1, 0], thirdC: [0, 0, 1], uneven: [1, 0, 2, 1, 0, 1, 2, 0, 1, 1], late: [1, 1, 2, 0, 1, 1, 1, 0, 2, 1, 1] };
+  for (const [name, pattern] of Object.entries(patterns)) {
+    it(`frames of ${name} steps (${pattern.join(',')}): up the chimney first try from a rat facing along the gap`, async () => {
+      for (const dz of [-0.03, 0, 0.03]) {
+        const r = rig(DEFAULT_MOVE_PRESET, 1, 4, { start: [0.35, 0, -0.07 + dz], yaw: Math.PI / 2, walls, pattern });
+        const a = await r.run([wait(0.3), kick]);
+        const log = a.steps ?? [];
+        expect(a.ok, `dz ${dz}: ${a.reason} | ${log.slice(-3).join(' | ')}`).toBe(true);
+        expect(r.pos()[1]).toBeGreaterThan(1.55);
+      }
     });
   }
   it('with `from`, a rat off the start spot fails the step (a retry walks it back) and one on it climbs', async () => {

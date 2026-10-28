@@ -98,6 +98,26 @@ const flat = (a: readonly number[], b: readonly number[]): number => Math.hypot(
 const isPup = (id: string | null | undefined): id is string => typeof id === 'string' && id.startsWith(PUP_PREFIX);
 
 /**
+ * P4-078: stand-ins of what the script lays in the den right after any load (the flood boards, the drain's foam and the four
+ * pups as carry props), for `MissionDef.runtimeActors` (`ActorStandIns`): drawn in the den load's warm up and held, so the
+ * set up after the card compiles no programs. Before this the fresh start's set up compiled 8 programs in one frame (50 to
+ * 83 ms alone, over 100 ms under load: spawn_hitch_m28). P2-164's `arrivalFor` only reached connector trips.
+ */
+export function m28DenWarm(): { objects: Object3D[]; dispose(): void } {
+  const b = createBoards();
+  const fx = createCurrentFx();
+  const pups = PUP_SPOTS.map((s) => makePupCarry(`${s.id}_warm`, s.at, s.yaw, s.look));
+  return {
+    objects: [b.object, fx.object, ...pups.map((p) => p.spec.mesh)],
+    dispose: () => {
+      b.dispose();
+      fx.dispose();
+      for (const p of pups) p.dispose();
+    },
+  };
+}
+
+/**
  * M28 director (P4-032). The den thirty years ago on the flood night: the water rises on the mission's clock (the timer
  * objective `m28_flood`, 4:30; the den's `risingWater` driven by the bus `water:rise` from the clock, so a checkpoint restart
  * has that checkpoint's level). The den's nest pups are taken out (its staging); four pups lie round the den as carry props
@@ -495,25 +515,6 @@ export function createM28Script(host: MissionScriptHost): MissionScript {
           fire('idle:15', beatNow());
         }
       }
-    },
-    // P2-164: the boards and the pups come with the den's load (built and compiled with the region on a trip).
-    arrivalFor: (region: string) => {
-      if (region !== DEN_ID) return null;
-      return {
-        warm: (): { objects: Object3D[]; dispose(): void } => {
-          const b = createBoards();
-          const fx = createCurrentFx();
-          const pups = PUP_SPOTS.map((s) => makePupCarry(`${s.id}_warm`, s.at, s.yaw, s.look));
-          return {
-            objects: [b.object, fx.object, ...pups.map((p) => p.spec.mesh)],
-            dispose: () => {
-              b.dispose();
-              fx.dispose();
-              for (const p of pups) p.dispose();
-            },
-          };
-        },
-      };
     },
     dispose(): void {
       setCutsceneEdit(FLOOD_CUTSCENE, null);

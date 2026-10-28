@@ -173,6 +173,8 @@ try {
     requestAnimationFrame(tick);
     await started('M28', undefined);
     const t0 = performance.now();
+    // P4-078: the programs and textures made in the window (a program first used there compiles in its frame).
+    const mem0 = D.region('memory') || {};
     const setUp = () => (D.region('water').zones || []).some((z) => z.id === 'm28_drain_current');
     await S.until('the den set up (boards, pups, current)', setUp, 5);
     const tSet = performance.now();
@@ -186,10 +188,21 @@ try {
     summary.baseMs = r1(base);
     summary.spawnWorstMs = r1(spawnWorst);
     summary.setUpMs = r1(tSet - t0);
-    note(`set up ${r1(tSet - t0)} ms after the load, the water shown ${r1(tFlood - t0)} ms after: longest frame from the load's end to 1 s after the first flood ${r1(spawnWorst)} ms (baseline after ${r1(base)} ms; over 34 ms: ${over(around)})`);
+    // P4-078: each long frame with the wall ms its gap started at, from the load's end (the set up and the flood are logged).
+    const longs = frames.filter(([t, d]) => t - d >= t0 - 1 && t <= tFlood + 1000 && d > 34).map(([t, d]) => `${Math.round(d)}@${Math.round(t - d - t0)}`).join(',') || 'none';
+    summary.longFrames = longs;
+    const mem1 = D.region('memory') || {};
+    const had = new Set(mem0.programKeys || []);
+    const newProgs = (mem1.programKeys || []).filter((k) => !had.has(k)).map((k) => String(k).split(',').slice(-2).join(',').slice(0, 40));
+    summary.newPrograms = newProgs.join(',');
+    summary.newTextures = (mem1.textures ?? 0) - (mem0.textures ?? 0);
+    note(`made in the window: ${newProgs.length} program(s) [${summary.newPrograms}], ${summary.newTextures} texture(s)`);
+    note(`set up ${r1(tSet - t0)} ms after the load, the water shown ${r1(tFlood - t0)} ms after: longest frame from the load's end to 1 s after the first flood ${r1(spawnWorst)} ms (baseline after ${r1(base)} ms; over 34 ms (ms@start): ${longs})`);
     await S.shot('spawn_hitch_m28');
     alive = false;
-    if (spawnWorst >= LIMIT_MS) return fail(`a ${r1(spawnWorst)} ms frame within 1 s of the set up or the first flood (limit ${LIMIT_MS}, baseline ${r1(base)})`);
+    if (spawnWorst >= LIMIT_MS) return fail(`a ${r1(spawnWorst)} ms frame within 1 s of the set up or the first flood (limit ${LIMIT_MS}, baseline ${r1(base)}; long frames ${longs}; programs made ${newProgs.length})`);
+    // P4-078: the den's load drew stand-ins of the boards, the foam and the pups (M28's runtimeActors warm).
+    if (!summary.standIns.split(',').includes('warm')) return fail(`the den's load held no stand-ins of the set up ('${summary.standIns}')`);
   } else if (C === 'm17') {
     await started('M17', 1);
     if (M().objective?.id !== 'm17_lane') return fail(`expected m17_lane, got ${M().objective?.id}`);

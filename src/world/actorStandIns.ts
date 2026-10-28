@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { CatModel } from '../actors/cat/catModel';
 import { catShapeAhead } from '../actors/cat/catShapeAhead';
 import { rivalModel, rivalParams } from '../actors/dobu/rival';
@@ -31,7 +31,7 @@ export class ActorStandIns {
 
   /** True when the looks name nothing. */
   static empty(l: RuntimeActorLooks | null): boolean {
-    return !l || ((l.cats ?? []).length === 0 && (l.rivals ?? []).length === 0);
+    return !l || ((l.cats ?? []).length === 0 && (l.rivals ?? []).length === 0 && !l.warm);
   }
 
   private readonly list: StandIn[] = [];
@@ -45,6 +45,13 @@ export class ActorStandIns {
     for (const [label, r] of rivals) {
       const m = rivalModel(r.kind, r.carry);
       this.list.push({ label: `rival:${label}`, object: m.object, dispose: () => m.dispose() });
+    }
+    // P4-078: the script's other run time additions (props, boards, effects) in one group.
+    const warm = l.warm?.();
+    if (warm) {
+      const g = new THREE.Group();
+      for (const o of warm.objects) g.add(o);
+      this.list.push({ label: 'warm', object: g, dispose: () => warm.dispose() });
     }
     for (const s of this.list) {
       s.object.name = `stand-in ${s.label}`;

@@ -11,6 +11,13 @@ import type { RivalKind } from '../actors/dobu/tuning';
 export interface RuntimeActorLooks {
   cats?: readonly CatLook[];
   rivals?: ReadonlyArray<{ kind: RivalKind; carry?: 'capsule' }>;
+  /**
+   * P4-078: stand-ins for the other things the script adds to this region soon after any load, a fresh start too (M28's
+   * flood boards, pups and drain foam laid after its card): drawn in the load's warm up (or a connector trip's precompile),
+   * then parked and held until the next load, so their first frame compiles nothing. `RegionArrival.warm` only reaches
+   * connector trips (the script does not exist yet when a fresh start loads its region).
+   */
+  warm?: () => { objects: Object3D[]; dispose(): void };
 }
 
 /**

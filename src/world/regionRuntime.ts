@@ -846,7 +846,12 @@ export class RegionRuntime {
   addProps(specs: readonly PropSpec[]): () => void {
     const world = this.props;
     const player = this.player;
-    for (const spec of specs) world?.add(spec);
+    for (const spec of specs) {
+      world?.add(spec);
+      // P4-078: the see-through dither patched now, not by the sweep up to 90 frames later: the first draw then uses the
+      // patched program a load's stand-ins compiled (the unpatched one was a second compile in the add frame).
+      if (world) installOccluderDither(spec.mesh);
+    }
     return () => {
       if (!world || world !== this.props) return;
       // P3-035: one of them may be in the rat's mouth now (M20's capsule, picked up again off the floor): empty it first.
@@ -903,6 +908,9 @@ export class RegionRuntime {
   addObject(o: THREE.Object3D): () => void {
     const scene = this.world?.scene;
     scene?.add(o);
+    // P4-078: patched for the see-through dither now (as the sweep would within 90 frames), so its first draw compiles only
+    // the patched program (the one a load's stand-ins drew in the warm up).
+    if (scene) installOccluderDither(o);
     return () => {
       o.removeFromParent();
     };
@@ -3070,7 +3078,8 @@ export class RegionRuntime {
   private runtimeActorForecast(region: string): RuntimeActorLooks | null {
     const main = this.mainActorForecast?.(region) ?? null;
     const extra = this.actorForecastExtra?.[region] ?? null;
-    const l: RuntimeActorLooks = { cats: [...(main?.cats ?? []), ...(extra?.cats ?? [])], rivals: [...(main?.rivals ?? []), ...(extra?.rivals ?? [])] };
+    const warm = main?.warm ?? extra?.warm;
+    const l: RuntimeActorLooks = { cats: [...(main?.cats ?? []), ...(extra?.cats ?? [])], rivals: [...(main?.rivals ?? []), ...(extra?.rivals ?? [])], ...(warm ? { warm } : {}) };
     return ActorStandIns.empty(l) ? null : l;
   }
   /** P4-050: the run time actors' stand-ins of the current region, held (parked) until the next load keeps their programs. */

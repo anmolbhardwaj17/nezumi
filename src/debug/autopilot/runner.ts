@@ -482,6 +482,13 @@ export class Pilot {
    * frame runs about 2 fixed steps of sim, so a press answers a touch inside its 0.15 s window on a loaded page too (at
    * time scale 1 and 10 fps a frame was 6 steps, and the release then the press took the whole window). Before the run in
    * the rat stands still (no input) until it has stopped and the frames are timed; with `from` it must stand on that spot.
+   * P4-081: the stick is held toward the wall from the run in through the take off and the flight until the first touch, as a
+   * player jumps at a wall. Let go at the press, the first jump coasted on a 9 cm run in and met the far face at its apex
+   * with almost no speed, 4 cm from the face against a touch reach of about 4.4 cm: a frame boundary that shifted the press
+   * left it 5.9 cm short, no touch, no kick ("fell back down after 0 kicks", about 1 try in 15 on a busy page). Held, the
+   * game also senses the wall along the stick (`senseWall` dirs), not only along the dying flight. And a press waits for a
+   * sim step after the release before it: a frame that ran no step (0.5 steps a frame after the pace slowed the clock) hid
+   * the release from the game, the press made no edge and the rat fell after 1 kick.
    */
   private async wallKick(s: Extract<Step, { kind: 'wallKick' }>): Promise<void> {
     const to = await this.resolve(s.toward);
@@ -491,8 +498,12 @@ export class Pilot {
     let scaleSet = pace.scale;
     d.timeScale(scaleSet);
     let down = false;
+    // P4-081: the mission clock when jump was last let go. A press waits for a sim step after it: on a frame that ran no
+    // step (a busy page, or the pace's scale under 1) the game never saw the release, so the press made no new edge.
+    let upAt = -Infinity;
     const set = (v: boolean): void => {
       down = v;
+      if (!v) upAt = this.simNow();
       d.input('jump', v);
     };
     /** One render frame (or a short tick without the frame channel), the clock fed to the pace, its scale applied. */
@@ -529,30 +540,47 @@ export class Pilot {
       let jumped = false;
       let tJump = 0;
       let kicks = 0;
+      let touched = false;
+      // P4-081: what a try did, for its log line (a fall back with no kick said nothing about why).
+      let last: { t: number; along: number } | null = null;
+      const diag = { along: 0, speed: 0, yawOff: 0, air: false, peak: 0, gap: Infinity, touches: 0, frames: 0 };
+      const diagText = (): string => `press ${diag.along.toFixed(3)} m in at ${diag.speed.toFixed(2)} m/s, facing ${diag.yawOff.toFixed(2)} rad off the wall; ${diag.air ? `in the air, peak ${diag.peak.toFixed(2)} m, closest ${diag.gap.toFixed(3)} m to the wall point, ${diag.touches} touch frames` : 'never left the ground'} over ${diag.frames} frames`;
       for (;;) {
         await this.pause();
         const p = d.state().player;
         if (!p) throw new PilotFail('no player for the wall kicks');
         const now = this.simNow();
         if (p.mode === 'ground' && p.grounded !== false && p.pos[1] > s.top - 0.05) break;
-        if (now > limit) throw new PilotFail(`the wall kicks timed out at ${p.pos.map((n) => n.toFixed(2)).join(',')} (mode ${p.mode}, ${kicks} kicks)`);
-        if (jumped && p.mode === 'ground' && p.pos[1] < 0.05 && now - tJump > 0.6) throw new PilotFail(`fell back down after ${kicks} kicks (${this.paceText(pace)})`);
+        if (now > limit) throw new PilotFail(`the wall kicks timed out at ${p.pos.map((n) => n.toFixed(2)).join(',')} (mode ${p.mode}, ${kicks} kicks; ${diagText()})`);
+        if (jumped && p.mode === 'ground' && p.pos[1] < 0.05 && now - tJump > 0.6) throw new PilotFail(`fell back down after ${kicks} kicks (${this.paceText(pace)}; ${diagText()})`);
         const touch = p.wallTouch !== null && p.wallTouch !== undefined;
+        const along = (p.pos[0] - p0[0]) * ux + (p.pos[2] - p0[2]) * uz;
+        if (jumped) {
+          diag.frames++;
+          if (p.mode === 'air') diag.air = true;
+          diag.peak = Math.max(diag.peak, p.pos[1]);
+          diag.gap = Math.min(diag.gap, len - along);
+          if (touch) diag.touches++;
+        }
         if (!jumped) {
           // Toward the wall point; the press `press` m short of it (measured along the line from the start).
-          const along = (p.pos[0] - p0[0]) * ux + (p.pos[2] - p0[2]) * uz;
           d.input('move', moveAxis(ux, uz, this.yaw()));
           if (p.mode === 'ground' && len - along <= s.press) {
+            // P4-081: the stick stays toward the wall through the gather and the flight until the first touch (below).
             set(true);
             jumped = true;
             tJump = now;
-            d.input('move', [0, 0]);
+            diag.along = along;
+            diag.speed = last && now > last.t ? (along - last.along) / (now - last.t) : 0;
+            diag.yawOff = Math.abs(wrapAngle((p.yaw ?? 0) - Math.atan2(ux, uz)));
           }
+          last = { t: now, along };
         } else {
+          if (touch) touched = true;
           if (down && now - tJump > 0.28 && !touch) set(false);
           else if (p.mode === 'air' && touch) {
             if (down) set(false);
-            else {
+            else if (now > upAt) {
               set(true);
               kicks++;
             }
@@ -563,11 +591,14 @@ export class Pilot {
             const dx = f * ux + (s.drift?.[0] ?? 0);
             const dz = f * uz + (s.drift?.[1] ?? 0);
             d.input('move', moveAxis(dx, dz, this.yaw()));
-          } else d.input('move', [0, 0]);
+          } else if (!touched) d.input('move', moveAxis(ux, uz, this.yaw()));
+          // From the first touch on the stick is let go: a stick held into a wall turns the press into the double jump
+          // (`onto`), and each kick flies off on its own.
+          else d.input('move', [0, 0]);
         }
         await frame();
       }
-      this.stepLog.push(`${this.simNow().toFixed(0)} up the chimney in ${kicks} kicks (${this.paceText(pace)})`);
+      this.stepLog.push(`${this.simNow().toFixed(0)} up the chimney in ${kicks} kicks (${this.paceText(pace)}; ${diagText()})`);
     } finally {
       set(false);
       d.input('move', [0, 0]);

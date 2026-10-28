@@ -1,5 +1,5 @@
 import { CLOCK_SECONDS, DRAIN, FLOOD_CUTSCENE, FLOOD_SPARE, M28, RETRY_LEFT, SHRINE_DELIVER, SPARE_SECONDS } from '../m28/data';
-import { createM28Script, M28_LINE_OBJECTIVES } from '../m28/script';
+import { createM28Script, m28DenWarm, M28_LINE_OBJECTIVES } from '../m28/script';
 import { WATER_TOOK } from '../runtime/retry';
 import type { MissionDef } from '../runtime/def';
 
@@ -80,6 +80,9 @@ export const M28_MISSION: MissionDef = {
   // P4-050: the pups are carry props built in the script's setup right after the load: their four looks are meshed behind the
   // loading screen (the den's past night build lists them in `prebuildRats`). No AI human in play: the dogcatcher is only
   // heard; in the flood scene he is a cast human in the alley.
+  // P4-078: the boards, the drain's foam and the pups the script lays after the card are drawn in the den load's warm up (and
+  // held), so the set up frame compiles nothing.
+  runtimeActors: { den: { warm: m28DenWarm } },
   travelGate: () => false,
   onEvent: (e, api) => {
     if (e.type === FLOOD_SPARE.id) api.markOptional(FLOOD_SPARE.id);
