@@ -27,7 +27,7 @@ import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, Mission
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
-import { MissionCastStage, type CastBody } from './cast';
+import { leftSpot, MissionCastStage, type CastBody } from './cast';
 import { TalkShot, type TalkShotHost } from './talkShot';
 import { judgeSpeaker, settleSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
 import { countsAsCaught, FELL, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
@@ -785,6 +785,7 @@ export class MissionRuntime {
     if (run.cutscene) this.deps.host.stopCutscene?.();
     run.cutscene = false;
     this.cast.clear();
+    this.cast.forgetSpots();
     this.stopScript(run);
     this.clearBound(run);
     this.deps.dialogue.stop();
@@ -1357,7 +1358,10 @@ export class MissionRuntime {
       if (!ok && this.dialogueClock < p.until) continue;
       pending.splice(i, 1);
       // P4-086: a line marked `away` (a brief the rat walked out of) is that off screen voice once its speaker is not near.
-      p.check.verdict = settleSpeaker(ok, p.away);
+      // P4-089: only when the cast stage stood the speaker this run and the rat has left that spot (another region, or more
+      // than the speaker range from it); a speaker missing from the start stays an absent speaker.
+      const left = p.away !== undefined && leftSpot(this.cast.lastSpot(p.check.speaker), this.deps.host.regionId(), this.deps.host.playerFeet(), SPEAKER_RANGE);
+      p.check.verdict = settleSpeaker(ok, p.away, left);
       this.pushSpeaker(p.check);
       if (p.check.verdict === 'absent' && this.lineCheck.violations.length < 20) {
         const where = p.check.dist === null ? 'not in the scene' : `nearest ${p.check.dist.toFixed(1)} m away (limit ${p.range} m)`;

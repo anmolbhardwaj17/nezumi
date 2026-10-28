@@ -297,7 +297,11 @@ export class Brain {
       }
       case 'investigate': {
         if (s.meter >= THRESHOLDS.alert) return { to: 'alert', reason: 'spotted' };
-        if (this.lookT !== null && this.lookT <= 0) return { to: 'return', reason: this.chore ? (this.chore.look ? 'looked' : 'swept') : 'searched' };
+        if (this.lookT !== null && this.lookT <= 0) {
+          // P4-087: satisfied there is nothing there: the re-arm hysteresis holds as after calming down.
+          if (!this.chore) this.sinceCalm = 0;
+          return { to: 'return', reason: this.chore ? (this.chore.look ? 'looked' : 'swept') : 'searched' };
+        }
         return null;
       }
       case 'alert': {

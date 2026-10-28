@@ -1,9 +1,12 @@
-import { cutscene, hideUntil, shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
+import { cutscene, goto, hideUntil, shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import { STAIRS_HIDE, M24 } from '../m24/data';
 import { stoveUp } from './kitchenRoutes';
-import { STAIRS_FRONT, stairsToStoop, fetchKitten, feedKitten, kittenInBasket, fishCakeToDoor, kittenAsleep, kittenClose, kittenFollowing, leadToStairs, shelfToFishCake, waitHigh } from './m24Routes';
+import { CORD } from '../../world/regions/ramen_kitchen/layout';
+import { STAIRS_FRONT, LANE_SOUTH, laneSafe, stairsToStoop, fetchKitten, feedKitten, kittenInBasket, fishCakeToDoor, kittenAsleep, kittenClose, kittenFollowing, leadToStairs, shelfToFishCake, waitFloor, waitHigh } from './m24Routes';
 
+/** Where `stoveUp` starts the climb (its `cordFoot`): the floor in front of the cord. */
+const CORD_FOOT: [number, number] = [CORD.x, CORD.z + 0.3];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
 const inAlley = (w: World): boolean => w.region() === 'back_alley' && w.state().player?.grounded === true;
@@ -13,7 +16,8 @@ const cookIn = (w: World): boolean => done(M24.hide)(w) || w.events().some((e) =
 /**
  * Solution for M24 "Thirty Years of Rain" (input only; nothing here moves or places the rat). The old cook walks M02's north
  * lane in the kitchen; the bot waits for his back as M02's does (`m24Routes.caution`).
- * Beat 1: from the floor drain to the sink counter and up the cord (P2-067 route 1's first leg: the counter).
+ * Beat 1: from the floor drain to the sink counter and up the cord (P2-067 route 1's first leg: the counter); the cook's lane
+ * is crossed in one go from a wait south of it (P4-087).
  * Beat 2: along counter A, onto the spice shelf's low board, a hop onto the stove's back shelf, off its east end onto counter
  * B and the fish cake from the old cook's board.
  * Beat 3: down by the fridge, south along the east lane, west along the south wall and out under the back door; the fish cake
@@ -30,7 +34,10 @@ export const M24_SOLUTION: Solution = {
     waitUntil('the cook to be there', (w) => w.guard('cook') !== null, { timeout: 10 }),
     wait(1.0),
     shot('m24_beat1_kitchen'),
-    ...stoveUp(waitHigh).slice(0, 3),
+    // P4-087: wait south of the old cook's lane until the way across to the cord is clear, then cross in one go: under load the
+    // bot held half way across, in his lane, and he walked into it (caught).
+    goto(LANE_SOUTH, { tol: 0.08, timeout: 30, holdWhile: waitFloor(CORD_FOOT) }),
+    ...stoveUp(laneSafe(waitHigh)).slice(0, 3),
     waitUntil('up on counter A', (w) => done(M24.climb)(w), { timeout: 6 }),
     shot('m24_beat1_counter'),
 

@@ -13,6 +13,9 @@
 //               (reason fell_off, toast "Fell").
 // Rules (VERIFY.md autopilot): the rat is driven only through window.__nezumi.debug.input; mission starts at a checkpoint
 // are the staging. Shots: gate_<mode>_*.
+// P4-088: the swept stills (gate_m05_swept, gate_m18_floor) hold the caught flow at the end of its catch hold
+// (`ui('retryHold', {phase: 'hold'})`, the catchlint guard): the flow is wall clock, and on a loaded page the still's own
+// checks outlasted the hold, so it landed on the black SWEPT AWAY card (mean 0.032). Released right after the still.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const MODE = window.__gateMode || 'm05';
@@ -93,6 +96,9 @@ const restartAfter = async (t0, label) => {
   return { reason: retry.reason, toast: retry.text, checkpoint: M().checkpoint, at: P3(pos()), done: [...M().done] };
 };
 const result = { mode: MODE };
+/** P4-088: the next caught flow stops before its fade (and the card) until `releaseCatch()`. */
+const holdCatch = () => D.ui('retryHold', { phase: 'hold' });
+const releaseCatch = () => D.ui('retryHold', { phase: null });
 try {
   if (MODE === 'm05') {
     if (M().id !== 'M05' || M().checkpoint !== 'cp_alley') return fail(`not M05 at cp_alley: ${M().id} ${M().checkpoint}`);
@@ -101,6 +107,7 @@ try {
     const t0 = S.clock().t;
     // East off the landing along the floor toward the meter box and AC4 (the gas pipe's side, but on the floor).
     let swept = null;
+    holdCatch();
     move(1, (0.6 - pos()[2]) * 2);
     await until('off the landing', () => {
       if (evSince(t0, 'gate_warn').length > 0) return true;
@@ -119,6 +126,7 @@ try {
       return false;
     }, 15);
     await S.shot('gate_m05_swept');
+    releaseCatch();
     const back = await restartAfter(t0, 'M05 floor');
     result.m05 = { start, sweptAt: swept && P3(swept), ...back };
     note(`M05: walked the floor from ${start}, swept at ${JSON.stringify(result.m05.sweptAt)}; ${JSON.stringify(back)}`);
@@ -136,6 +144,7 @@ try {
     const start = P3(pos());
     let t0 = S.clock().t;
     let swept = null;
+    holdCatch();
     const offVent = () => move(pos()[2] > 0.75 ? -0.4 : -1, pos()[2] > 0.75 ? -1 : (0.6 - pos()[2]) * 2);
     await until('off the vent into the water', () => {
       if (evSince(t0, 'gate_warn').length > 0) return true;
@@ -154,6 +163,7 @@ try {
       return false;
     }, 15);
     await S.shot('gate_m18_floor');
+    releaseCatch();
     let back = await restartAfter(t0, 'M18 floor');
     result.floor = { start, sweptAt: swept && P3(swept), ...back };
     note(`M18 floor: from ${start}, swept at ${JSON.stringify(result.floor.sweptAt)}; ${JSON.stringify(back)}`);
@@ -243,6 +253,7 @@ try {
 } catch (e) {
   return fail(String(e && e.message ? e.message : e), result);
 } finally {
+  releaseCatch();
   D.input('move', [0, 0]);
   D.input('sneak', false);
   D.input('jump', false);

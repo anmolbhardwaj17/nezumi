@@ -42,6 +42,24 @@ export interface CastHost {
   addColliders?(descs: readonly ColliderDesc[], tag: string): () => void;
 }
 
+/** P4-089: where the stage last stood a cast rat in the running mission. */
+export interface CastSpot {
+  region: string;
+  at: Vec3Tuple;
+}
+
+/**
+ * P4-089 (pure): has the rat left the spot where its speaker stood (another region, or more than `range` m from it)? False when
+ * the stage never stood the speaker this run (`spot` null) or the rat's feet are unknown: an in-person line whose speaker was
+ * never placed is an absent speaker, not a brief Haru walked out of.
+ */
+export function leftSpot(spot: CastSpot | null, region: string | undefined, feet: Vec3Tuple | null, range: number): boolean {
+  if (!spot) return false;
+  if (region !== undefined && region !== spot.region) return true;
+  if (!feet || region === undefined) return false;
+  return Math.hypot(feet[0] - spot.at[0], feet[1] - spot.at[1], feet[2] - spot.at[2]) > range;
+}
+
 /** Pure: should cast entry `c` stand now (its region is loaded, its objective is current, no cutscene has the stage)? */
 export function castWanted(c: MissionCastDef, region: string | undefined, current: string | null, hidden: boolean): boolean {
   if (hidden || region === undefined || c.region !== region) return false;
@@ -61,6 +79,8 @@ export class MissionCastStage {
   private src: readonly MissionCastDef[] | undefined = undefined;
   private bodies: Array<CastBody | null> = [];
   private placed: Array<{ region: string; remove: () => void } | null> = [];
+  /** P4-089: where each cast rat last stood in this run (kept after it is taken off; forgotten when the run ends). */
+  private spots = new Map<string, CastSpot>();
 
   constructor(
     private readonly host: CastHost,
@@ -110,6 +130,16 @@ export class MissionCastStage {
     return null;
   }
 
+  /** P4-089: where cast rat `who` last stood in this run (it may be off stage now), or null if it never stood. */
+  lastSpot(who: string): CastSpot | null {
+    return this.spots.get(who) ?? null;
+  }
+
+  /** P4-089: forgets every spot (the run ended, restarted or was abandoned). */
+  forgetSpots(): void {
+    this.spots.clear();
+  }
+
   /** Takes everyone off (a run ends, restarts or a region loads). */
   clear(): void {
     for (let i = 0; i < this.placed.length; i++) this.take(i);
@@ -121,6 +151,7 @@ export class MissionCastStage {
     this.bodies = [];
     this.placed = [];
     this.defs = [];
+    this.spots.clear();
     this.src = undefined;
     this.mission = null;
   }
@@ -135,6 +166,7 @@ export class MissionCastStage {
     const face = c.face !== undefined ? this.point(c.face) : feet;
     const yaw = c.yaw ?? (face ? yawToward(pos, face) : 0);
     body.place(pos, yaw);
+    this.spots.set(c.who, { region, at: [pos[0], pos[1], pos[2]] });
     const offObject = this.host.addObject(body.object);
     const offSolid = c.solid ? (this.host.addColliders?.([body.collider()], `cast_${c.who}_${i}`) ?? null) : null;
     this.placed[i] = {

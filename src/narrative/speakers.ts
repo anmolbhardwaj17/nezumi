@@ -136,8 +136,10 @@ export function judgeSpeaker(o: { speaker: string; dialogue: string; offscreen?:
 /**
  * P4-086: the verdict once a waiting speaker check is settled (its grace is over or the speaker came near): `near` when the
  * speaker stood within range, else the line's `away` voice when it has one (a brief Haru walked out of), else `absent`.
+ * P4-089: the `away` voice counts only when `left` (the cast stage stood the speaker this run and the rat has left that
+ * spot: `leftSpot` in src/missions/runtime/cast.ts); a speaker never placed is still an absent speaker.
  */
-export function settleSpeaker(ok: boolean, away: unknown): 'near' | OffscreenWhy | 'absent' {
+export function settleSpeaker(ok: boolean, away: unknown, left: boolean): 'near' | OffscreenWhy | 'absent' {
   if (ok) return 'near';
-  return isOffscreenWhy(away) ? away : 'absent';
+  return left && isOffscreenWhy(away) ? away : 'absent';
 }

@@ -1762,6 +1762,10 @@ export class Guard {
     }
     // Gave up searching: back to work calm, so the return walk is not met by a half full meter.
     if (t.from === 'search' && t.to === 'return') this.meter.calm(0.1);
+    // P4-087: the same after an investigation that found nothing (not a chore). With a half full meter he went straight back to
+    // suspicious, faced the rat, refilled to investigate and looked round the same spot again, for ever (M24's old cook stood
+    // under a still rat on the counter for 120 s, barking every few seconds).
+    if (t.from === 'investigate' && t.to === 'return' && t.reason === 'searched') this.meter.calm(0.1);
   }
 
   /**

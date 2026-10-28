@@ -6,6 +6,9 @@
 //     before the still (the script must read `document.getElementById('fade-overlay')`).
 // A raw still (`S.shot(`, `window.__shot(`, `__shot?.(`, a `shot(` alias) after the first staged catch, in source order,
 // without one of the two, is a problem. Comments are ignored.
+// P4-088: a played fail the script waits on counts as a staged catch too: an alley gate's sweep (`'m18_swept'`,
+// `'m05_swept'`) or a fall restart (`'m18_fell_off'`). gate_m18_floor, taken right after the sweep, landed on the black SWEPT
+// AWAY card under load.
 //   node harness/bin/catchlint.mjs [files...]   (default: every harness/verify/scripts/*.js; exit 1 on a problem)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,7 +64,7 @@ export function stripComments(src) {
   return out;
 }
 
-const STAGED = /\bregion\(\s*['"]aiAlert['"]|\bmission\(\s*['"]fail['"]/g;
+const STAGED = /\bregion\(\s*['"]aiAlert['"]|\bmission\(\s*['"]fail['"]|['"]\w+_(?:swept|fell_off)['"]/g;
 const SHOT = /(\bS\.shot|\bwindow\.__shot\??\.?|\b__shot\??\.?|(?<![.\w])shot)\s*\(/g;
 const HOLD = /\bui\(\s*['"]retryHold['"]\s*,\s*\{\s*phase\s*:\s*['"]hold['"]/;
 const OVERLAY = /getElementById\(\s*['"]fade-overlay['"]\s*\)|querySelector\(\s*['"]#fade-overlay['"]\s*\)/;

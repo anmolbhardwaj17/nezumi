@@ -58,6 +58,27 @@ export const caution =
 export const waitFloor = caution(false);
 export const waitHigh = caution(true);
 
+/** The old cook's lane (M02's north lane, `cook_e` to `cook_wa` at z -0.65) and the floor band his legs sweep along it. */
+const LANE_Z = -0.65;
+const LANE_HALF = 0.33;
+/** On the floor inside the band of his lane. */
+export const inLane = (w: World): boolean => {
+  const p = w.pos();
+  return !!p && p[1] < 0.05 && Math.abs(p[2] - LANE_Z) < LANE_HALF;
+};
+/**
+ * P4-087: south of his lane on the way from the drain to the cord (west of the steel island): the bot waits here until the
+ * crossing is clear, then crosses in one go (as M02's bot: his legs shove a rat standing in the lane, and he sees it there).
+ */
+export const LANE_SOUTH: P = [-1.1, -0.15];
+/** `hold`, but never while the rat stands in his lane on the floor: a crossing is never stopped half way. */
+export const laneSafe =
+  (hold: HoldFor): HoldFor =>
+  (to: P) => {
+    const h = hold(to);
+    return (w: World): boolean => !inLane(w) && h(w);
+  };
+
 const walkTo = (to: P, tol: number, hold: HoldFor, timeout = 30): Step => goto(to, { tol, timeout, holdWhile: hold(to) });
 const onCounterB = (w: World): boolean => grounded(w) && Math.abs(y(w) - COUNTER_H) < 0.03;
 

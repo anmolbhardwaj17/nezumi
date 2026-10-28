@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import type { CutsceneDef } from '../../narrative/cutscene';
 import { judgeSpeaker, LOUD_SPEAKER_RANGE, nearestSpeaker, settleSpeaker, SPEAKER_RANGE, speakerIdsOf } from '../../narrative/speakers';
-import { castWanted, MissionCastStage, type CastBody } from '../runtime/cast';
+import { castWanted, leftSpot, MissionCastStage, type CastBody } from '../runtime/cast';
 import { MISSION_DEFS } from '../defs/index';
 import { auditFile, castIssues, cutsceneGaps, formatSpeakerTable, playersOf, type RawDialogueFile, type SpeakerRow } from './speakerAudit';
 
@@ -113,10 +113,22 @@ describe('P4-074 speaker presence (runtime half)', () => {
   });
 
   it('P4-086: an in-person line marked away is near while its speaker is near, else that off screen voice, never absent', () => {
-    expect(settleSpeaker(true, 'handler')).toBe('near');
-    expect(settleSpeaker(false, 'handler')).toBe('handler');
-    expect(settleSpeaker(false, undefined)).toBe('absent');
-    expect(settleSpeaker(false, 'shouting')).toBe('absent');
+    expect(settleSpeaker(true, 'handler', false)).toBe('near');
+    expect(settleSpeaker(false, 'handler', true)).toBe('handler');
+    expect(settleSpeaker(false, undefined, true)).toBe('absent');
+    expect(settleSpeaker(false, 'shouting', true)).toBe('absent');
+    // P4-089: the away voice only once the rat has left the spot the stage stood the speaker on.
+    expect(settleSpeaker(false, 'handler', false)).toBe('absent');
+  });
+
+  it('P4-089: the rat has left a cast spot only when the stage stood the speaker and the rat is in another region or far', () => {
+    const spot = { region: 'den', at: [0, 0, 0] as [number, number, number] };
+    expect(leftSpot(null, 'connector', [0, 0, 0], SPEAKER_RANGE)).toBe(false);
+    expect(leftSpot(spot, 'connector', [0, 0, 0], SPEAKER_RANGE)).toBe(true);
+    expect(leftSpot(spot, 'den', [3, 1, 0], SPEAKER_RANGE)).toBe(false);
+    expect(leftSpot(spot, 'den', [SPEAKER_RANGE + 0.5, 0, 0], SPEAKER_RANGE)).toBe(true);
+    expect(leftSpot(spot, 'den', null, SPEAKER_RANGE)).toBe(false);
+    expect(leftSpot(spot, undefined, [20, 0, 0], SPEAKER_RANGE)).toBe(false);
   });
 
   it('the cast stage stands a rat only in its region and objectives, and takes it off on a cutscene or a load', () => {
@@ -149,6 +161,11 @@ describe('P4-074 speaker presence (runtime half)', () => {
     stage.step(0.1, { current: 'm07_home', hidden: false, loading: false });
     expect(stage.onStage()).toEqual([]);
     expect(added).toEqual([]);
+    // P4-089: the stage remembers where Ginko stood after she is off, until the run forgets it.
+    expect(stage.lastSpot('ginko')).toEqual({ region: 'den', at: [0, 0, 0] });
+    expect(stage.lastSpot('kobu')).toBeNull();
+    stage.forgetSpots();
+    expect(stage.lastSpot('ginko')).toBeNull();
     stage.dispose();
   });
 });

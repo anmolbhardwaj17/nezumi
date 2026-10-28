@@ -22,6 +22,10 @@ describe('catch still lint (P2B-116)', () => {
     // A mission fail, then window.__shot, a shot alias and the optional call: all raw stills.
     const planted2 = `${HEAD}const shot = S.shot;\nD.mission('fail', { reason: 'test' });\nawait window.__shot('a');\nawait shot('b');\nawait window.__shot?.('c');\n`;
     expect(lintCatchStills(planted2).problems.map((p) => p.line)).toEqual([5, 6, 7]);
+    // P4-088: a played gate sweep the script waits on is a catch too (the SWEPT AWAY card fades in on the wall clock).
+    const swept = `${HEAD}await S.until('swept', () => D.events().some((e) => e.data && e.data.type === 'm18_swept'), 9);\nawait S.shot('gate');\n`;
+    expect(lintCatchStills(swept).problems.map((p) => p.line)).toEqual([4]);
+    expect(lintCatchStills(`${HEAD}D.ui('retryHold', { phase: 'hold' });\n${swept.slice(HEAD.length)}`).problems).toEqual([]);
   });
 
   it('passes the two guards and stills before the catch; ignores comments', () => {
