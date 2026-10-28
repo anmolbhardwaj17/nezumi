@@ -1461,3 +1461,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 18:54 [P4-081] done: Bot fault: stick released at the press so the first jump fell 4-6 cm short; stick now held to the wall until first touch, press waits a sim step after release. Verifier: M20 10/10 under load, M11 OK, negative control fails 3 new pilot tests without the press rule.
 - 2026-10-28 19:40 [P4-083] start (attempt 1): Checkpoint saved: small corner save indicator like big games, in our HUD style
 - 2026-10-28 19:40 [P4-085] start (attempt 1): HUD label text not centered in its box (FISH CAKE item label, and every boxed label)
+- 2026-10-28 20:18 [P4-076] start (attempt 1): Kitchen hide views: rk_trash_bin rat readable, rk_counter_run not a wall
+- 2026-10-28 20:18 [P4-084] start (attempt 1): Talk two-shot: frame the speaker during mission end talks
