@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T12:07:29.723Z",
+  "updated": "2026-10-28T12:43:45.635Z",
   "phases": [
     {
       "id": "P0",
@@ -11352,10 +11352,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T10:55:47.535Z"
+      "created": "2026-10-27T10:55:47.535Z",
+      "started": "2026-10-28T12:43:45.062Z"
     },
     {
       "id": "P4-060",
@@ -11369,10 +11370,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T10:55:47.588Z"
+      "created": "2026-10-27T10:55:47.588Z",
+      "started": "2026-10-28T12:43:45.150Z"
     },
     {
       "id": "P4-061",
@@ -11386,10 +11388,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T10:55:47.646Z"
+      "created": "2026-10-27T10:55:47.646Z",
+      "started": "2026-10-28T12:43:45.230Z"
     },
     {
       "id": "P4-062",
@@ -11403,10 +11406,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T10:55:47.708Z"
+      "created": "2026-10-27T10:55:47.708Z",
+      "started": "2026-10-28T12:43:45.311Z"
     },
     {
       "id": "P4-063",
@@ -11422,10 +11426,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T10:55:47.768Z"
+      "created": "2026-10-27T10:55:47.768Z",
+      "started": "2026-10-28T12:43:45.392Z"
     },
     {
       "id": "P4-064",
@@ -11439,10 +11444,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T10:55:47.833Z"
+      "created": "2026-10-27T10:55:47.833Z",
+      "started": "2026-10-28T12:43:45.473Z"
     },
     {
       "id": "P4-065",
@@ -11456,10 +11462,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T10:55:47.891Z"
+      "created": "2026-10-27T10:55:47.891Z",
+      "started": "2026-10-28T12:43:45.554Z"
     },
     {
       "id": "P4-066",
@@ -11473,10 +11480,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T10:55:47.945Z"
+      "created": "2026-10-27T10:55:47.945Z",
+      "started": "2026-10-28T12:43:45.634Z"
     },
     {
       "id": "P4-067",
