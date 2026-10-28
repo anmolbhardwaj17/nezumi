@@ -6,7 +6,7 @@ import { BACK_ALLEY_ANCHORS } from '../../world/regions/back_alley/layout';
 import { ROOF_PARTS, SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { EV, KEEP, M18, NO_FALLS, PARTS, WORKER_ID } from './data';
+import { CP_ZONE, EV, GATE_EV, KEEP, M18, NO_FALLS, partAt, PARTS, WORKER_ID } from './data';
 import { createM18Script, TEST_OK_MAX } from './script';
 
 /** A fake host for the M18 director: the region, the objective, the rat's feet, the guards, what the script did. */
@@ -89,6 +89,8 @@ describe('M18 director (P3-034)', () => {
     t.mode('climb', 'ground', 'mantle');
     t.step(2);
     expect(t.has(EV.acHook)).toBe(true);
+    // P4-056: the checkpoint before the swing (a zone the runtime saves), once.
+    expect(t.events.filter((e) => e.type === 'checkpoint' && e.data['id'] === CP_ZONE.ac4)).toHaveLength(1);
     t.bus.emit('player:gadget', { id: 'thread_line', kind: 'hook', target: 'hook_ac_s' });
     t.mode('ground', 'swing', 'hook_grab');
     expect(t.events.find((e) => e.type === EV.hookSwing)?.data['hook']).toBe('hook_ac_s');
@@ -104,7 +106,8 @@ describe('M18 director (P3-034)', () => {
     t.bus.emit('player:gadget', { id: 'thread_line', kind: 'zip', target: 'laundry_zip' });
     t.mode('ground', 'zip', 'zip_grab');
     t.mode('zip', 'air', 'zip_end');
-    t.st.feet = [6.9, 0.73, 1.3];
+    // P4-056: the zip line ends on the arcade's back landing, by the door (forward, not back at the vent).
+    t.st.feet = [0.45, 0.2, 1.3];
     t.mode('air', 'ground', 'land');
     t.step(2);
     expect(t.has(EV.courseComplete)).toBe(true);
@@ -157,11 +160,87 @@ describe('M18 director (P3-034)', () => {
     expect(t.events.filter((e) => e.type === PARTS.spring.event)).toHaveLength(1);
     expect(t.st.kept.has(KEEP.part('spring'))).toBe(true);
     for (const k of ['led', 'coil'] as const) {
-      const p = ROOF_PARTS[k].item;
+      const p = partAt(k);
       t.st.feet = [p[0], p[1] - 0.2, p[2]];
       t.step(1);
     }
     expect(t.st.completed).toContain(M18.parts);
+  });
+
+  it('P4-056: the wire coil lies on the deck (taken walking by); a checkpoint after the first and the second part, on the walkway', () => {
+    const t = setup({ current: M18.roof, region: 'shotengai', done: [M18.hook, M18.zip], fresh: false });
+    t.advance(M18.parts);
+    t.st.feet = [34.0, 4.9, -2.6];
+    t.mode('air', 'ground', 'land');
+    t.step(2);
+    const zones = (): unknown[] => t.events.filter((e) => e.type === 'checkpoint').map((e) => e.data['id']);
+    expect(zones()).toEqual([]);
+    // Walking along the lane past the coil.
+    t.st.feet = [34.6, 4.9, -2.6];
+    t.step(1);
+    expect(t.st.kept.has(KEEP.part('coil'))).toBe(true);
+    expect(zones()).toEqual([CP_ZONE.part1]);
+    // The spring from the line (not on the deck: no second checkpoint until back on it).
+    const it = ROOF_PARTS.spring.item;
+    t.mode('ground', 'swing', 'hook_grab');
+    t.st.feet = [it[0] - 0.2, it[1] - 0.05, it[2]];
+    t.step(1);
+    expect(zones()).toEqual([CP_ZONE.part1]);
+    t.mode('swing', 'air', 'hook_release');
+    t.st.feet = [32.15, 4.9, -2.5];
+    t.bus.emit('player:land', { height: 0.3, kind: 'normal', pos: [...t.st.feet] });
+    t.mode('air', 'ground', 'land');
+    t.step(1);
+    expect(zones()).toEqual([CP_ZONE.part1, CP_ZONE.part2]);
+  });
+
+  it('P4-056: a fall off the roof onto the arcade floor during the parts raises the fall off (back to the checkpoint), once', () => {
+    const t = setup({ current: M18.parts, region: 'shotengai', done: [M18.hook, M18.zip, M18.roof], fresh: false });
+    t.st.feet = [32.15, 4.9, -2.5];
+    t.step(2);
+    t.st.feet = [32.0, 5.3, -1.0];
+    t.mode('swing', 'air', 'hook_release');
+    t.bus.emit('player:land', { height: 5.3, kind: 'hard', pos: [32.0, 0, -0.6] });
+    t.bus.emit('player:land', { height: 0.2, kind: 'normal', pos: [32.0, 0, -0.6] });
+    expect(t.events.filter((e) => e.type === GATE_EV.fellOff)).toHaveLength(1);
+    expect(t.events.find((e) => e.type === GATE_EV.fellOff)?.data['at']).toEqual([32.0, 0, -0.6]);
+  });
+
+  it('P4-056: the flooded alley floor between the landing and the vent is a gate: standing in it 0.3 s raises the swept event once', () => {
+    const t = setup();
+    t.advance(M18.hook);
+    t.step(2);
+    // Off the vent's ledge onto the floor, west toward the arcade's back door.
+    for (let x = 7.0; x > 5.0; x -= 0.05) {
+      t.st.feet = [x, 0, 0.6];
+      t.step(1);
+    }
+    const swept = t.events.filter((e) => e.type === GATE_EV.swept);
+    expect(swept).toHaveLength(1);
+    const at = swept[0]?.data['at'] as Vec3Tuple;
+    expect(at[0]).toBeGreaterThan(5.9);
+    expect(at[0]).toBeLessThan(7.0);
+    expect(t.st.completed).toEqual([]);
+    // On the crates over the water: no gate.
+    const u = setup();
+    u.advance(M18.hook);
+    u.st.feet = [6.8, 0.726, 1.3];
+    u.step(60);
+    expect(u.has(GATE_EV.swept)).toBe(false);
+  });
+
+  it('P4-056: Denki is on the walkway once the parts are in (the end is on the roof)', () => {
+    const t = setup({ current: M18.parts, region: 'shotengai', done: [M18.hook, M18.zip, M18.roof], kept: [KEEP.part('spring'), KEEP.part('led'), KEEP.part('coil')], fresh: false });
+    t.st.feet = [36.15, 4.9, -2.5];
+    t.step(2);
+    expect(t.st.completed).toContain(M18.parts);
+    const before = t.st.objects;
+    t.advance(M18.back);
+    t.step(1);
+    expect(t.st.objects).toBe(before + 1);
+    t.advance(M18.end);
+    t.step(1);
+    expect(t.st.objects).toBe(before + 1);
   });
 
   it('a restart on the roof keeps the parts taken: only the others are put back', () => {

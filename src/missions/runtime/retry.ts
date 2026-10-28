@@ -5,7 +5,7 @@
  * grade). The timeline itself is `src/ui/retryFlow.ts`.
  */
 
-export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'water_took' | 'sign_early' | 'other';
+export type FailKind = 'caught' | 'capsule_seen' | 'timer' | 'knockout' | 'pups_lost' | 'thief_lost' | 'tail_lost' | 'tail_seen' | 'water_took' | 'sign_early' | 'swept' | 'fell_off' | 'other';
 
 /** The fail reason a debug mission or M04 uses when the rat is seen while it carries the capsule. */
 export const CAPSULE_SEEN = 'capsule_seen';
@@ -29,6 +29,13 @@ export const WATER_TOOK = 'water_took';
  * back at the phase 3 checkpoint with the sign upright again (the region reloads).
  */
 export const SIGN_EARLY = 'sign_early';
+/**
+ * P4-056 (Anmol 2026-10-27: no skipping the swings by walking the floor): the flooded alley floor between the arcade's back
+ * landing and the vent is a gate in M05 and M18: a rat in it is swept back to the last checkpoint ("Swept away"). Not a catch.
+ */
+export const SWEPT = 'swept';
+/** P4-056: M18's fall off a roof swing onto the arcade floor: back to the checkpoint before the swing ("Fell"). Not a catch. */
+export const FELL_OFF = 'fell_off';
 /** The reason of a knock out restart (a fall over 6 m or a kill volume, P2-058). */
 export const KNOCKOUT = 'knockout';
 /** P4-027: the flow's toast for a knock out by a fall over 6 m (a gust off a cable bridge); its reason stays `knockout`. */
@@ -58,6 +65,8 @@ export function failKind(reason: string): FailKind {
   if (reason === TAIL_SEEN) return 'tail_seen';
   if (reason === WATER_TOOK) return 'water_took';
   if (reason === SIGN_EARLY) return 'sign_early';
+  if (reason === SWEPT) return 'swept';
+  if (reason === FELL_OFF) return 'fell_off';
   if (reason.startsWith('timer') || reason === 'time_out' || reason === 'out_of_time') return 'timer';
   return 'other';
 }
@@ -84,6 +93,10 @@ export function failToast(reason: string): string {
       return 'The water took them';
     case 'sign_early':
       return 'Too soon. He was not under it';
+    case 'swept':
+      return 'Swept away';
+    case 'fell_off':
+      return 'Fell';
     default:
       return 'Mission failed';
   }

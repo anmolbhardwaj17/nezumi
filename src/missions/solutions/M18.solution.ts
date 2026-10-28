@@ -1,10 +1,9 @@
 import { face, goto, shot, wait, waitUntil, hideUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import type { GuardInfo } from '../../actors/ai/guard';
-import { ROOF_VENT, type RoofPartId } from '../../world/regions/shotengai/layout';
+import type { RoofPartId } from '../../world/regions/shotengai/layout';
 import { LAMP_STOP, M18, PARTS, WORKER_ID, WORKER_STOPS } from '../m18/data';
-import { courseHook, courseUp, courseZip, LANE_Z, ladderClimb, ladderDown, ladderFoot, ladderToMouth, mouthToLadder, roofPart, ventOut, ventToArcadeBack } from './m18Routes';
-import { cratesPastCat, routeOverFlood } from './m05Routes';
+import { courseHook, courseUp, courseZip, LANE_Z, ladderClimb, ladderFoot, landingToArcadeBack, mouthToLadder, roofPart, ventOut } from './m18Routes';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
@@ -24,26 +23,17 @@ const walking = (dir: 1 | -1, x: number) => (w: World): boolean => {
   return !!g && !g.work && dir * (g.pos[0] - x) > 0 && dir * Math.sin(g.bodyYaw) > 0.6 && (g.state === 'idle' || g.state === 'patrol');
 };
 const [WEST_STOP, EAST_STOP] = WORKER_STOPS;
-const ROOF_VENT_X = (ROOF_VENT.x0 + ROOF_VENT.x1) / 2;
-/** Following him west: hold still while he is walking and the rat would be within 2.5 m behind him. */
-const tooClose = (w: World): boolean => {
-  const g = worker(w);
-  const p = w.pos();
-  return !!g && !!p && !g.work && p[0] - g.pos[0] < 2.5;
-};
 
 /**
- * Solution for M18 "Denki's Toy" (input only; nothing here moves or places the rat). The back alley: route C, the Thread-Line
- * test course (`m18Routes`: the crates, the towel onto AC4, the line at hook_ac_s pumped 2 s and a jump off the far turn onto
- * AC5, the laundry zip line down onto the crates), then off the crates west along the floor to the arcade's back door. The
- * arcade: across to the walkway ladder; up it once the worker has left his west lamp walking east (his back to it), in under
- * the landing's vent while he checks his east lamp and walks back west past it. The roof, in the parts' own order (the coil's
- * line says it is the last), each while he looks up at a lamp (his band then misses the deck near him, P3-012) or walks away:
- * the spring from the hook under the x 32 tie (a pumped swing out over the arcade, the let go over the deck) while he is at
- * the west lamp, then east past his round; the LED bead from the hook by the x 36 tie (a climb up the line) while he is at the
- * east lamp; west behind him and under the vent while he is at the west lamp; once he has walked back east past it, the wire
- * coil from the hook under the x 28 tie by the landing, and straight down the ladder (a slide down its rail). Back through the
- * alley mouth; the alley's route A (the AC stack and the laundry line) to AC4, the crates, the vent.
+ * Solution for M18 "Denki's Toy" (input only; nothing here moves or places the rat). The back alley in heavy rain (the
+ * flooded floor is a gate, P4-056): route C, the Thread-Line test course (`m18Routes`: the crates, the towel onto AC4, the
+ * line at hook_ac_s pumped 2 s and a jump off the far turn onto AC5, the laundry zip line west down the alley onto the
+ * arcade's back landing), then the back door. The arcade: across to the walkway ladder; up it once the worker has left his
+ * west lamp walking east (his back to it), in under the landing's vent while he checks his east lamp and walks back west past
+ * it. The roof, each part while he looks up at a lamp (his band then misses the deck near him, P3-012) or walks away: the
+ * spring from the hook under the x 32 tie (a pumped swing out over the arcade, the let go over the deck) while he is at the
+ * west lamp, then east past his round, the wire coil picked up off the grating on the way (P4-056); the LED bead from the hook
+ * by the x 36 tie (a climb up the line) while he is at the east lamp; then Denki at the roof hatch (the mission ends there).
  */
 export const M18_SOLUTION: Solution = {
   steps: [
@@ -62,11 +52,11 @@ export const M18_SOLUTION: Solution = {
     shot('m18_beat1_ac5'),
     waitUntil('Denki on the swing', (w) => w.mission().dialogue === null, { timeout: 12 }),
     ...courseZip(),
+    shot('m18_beat1_landing'),
     waitUntil('the course done', done(M18.zip), { timeout: 16 }),
-    shot('m18_beat1_crates'),
 
-    // Beat 2: off the crates, west along the alley to the arcade's back door, across the arcade to the walkway ladder.
-    ...ventToArcadeBack(),
+    // Beat 2: from the landing in through the arcade's back door, across the arcade to the walkway ladder.
+    ...landingToArcadeBack(),
     waitUntil('in the arcade', (w) => w.region() === 'shotengai', { timeout: 20 }),
     ...mouthToLadder(),
     ...ladderFoot(),
@@ -90,31 +80,21 @@ export const M18_SOLUTION: Solution = {
     // on the steel grating), then east past his round to the walkway's end.
     goto([30.6, LANE_Z], { tol: 0.15, timeout: 15, mode: 'sneak' }),
     ...roofPart('spring', took('spring'), 'walk', 'm18_beat3_spring'),
+    // East past his round along the walkway's middle: the wire coil off the grating on the way (P4-056).
+    goto([33.9, LANE_Z], { tol: 0.15, timeout: 20 }),
+    shot('m18_beat3_coil'),
     goto([37.85, LANE_Z], { tol: 0.15, timeout: 20 }),
+    waitUntil('the wire coil', took('coil'), { timeout: 3 }),
     // The LED bead past his east stop while he looks up at the east lamp (3.6 m off, facing the north rail).
     waitUntil('the worker at his east lamp', checking(EAST_STOP, 7), { timeout: 90 }),
     ...roofPart('led', took('led'), 'walk', 'm18_beat3_led'),
-    goto([37.85, LANE_Z], { tol: 0.15, timeout: 10, mode: 'sneak' }),
-    // West behind him to the landing; in under the vent while he looks up at the west lamp; out once he has walked east past
-    // it: the wire coil by the landing while he walks to and checks his east lamp, then straight down the ladder.
-    waitUntil('the worker walking west', (w) => walking(-1, 32.2)(w) || checking(WEST_STOP)(w), { timeout: 90 }),
-    goto([31.0, LANE_Z], { tol: 0.15, timeout: 40, holdWhile: tooClose }),
-    goto([ROOF_VENT_X, LANE_Z], { tol: 0.12, timeout: 40, mode: 'sneak', holdWhile: tooClose }),
-    hideUntil('hide_roof_vent', walking(1, 30.4), { at: 'roof_vent', timeout: 90, promptTimeout: 20 }),
-    ...ventOut(),
-    ...roofPart('coil', took('coil'), 'sneak', 'm18_beat3_coil', true),
-    waitUntil('the return objective', (w) => objective(M18.back)(w) || done(M18.parts)(w), { timeout: 6 }),
+    waitUntil('the meet objective', (w) => objective(M18.back)(w) || done(M18.parts)(w), { timeout: 6 }),
 
-    // Beat 4: down the ladder while he is at his east lamp, back through the alley mouth; the alley's route A to AC4, the
-    // crates, the vent.
-    ...ladderDown(),
-    ...ladderToMouth(),
-    waitUntil('in the alley', (w) => w.region() === 'back_alley', { timeout: 20 }),
-    ...routeOverFlood(),
-    ...cratesPastCat(),
-    goto('denki_vent', { tol: 0.06, timeout: 8 }),
+    // Beat 4: Denki came up through the roof hatch: the few steps east to him.
+    goto('roof_end', { tol: 0.08, timeout: 15, mode: 'sneak' }),
     waitUntil('the end talk', endTalk, { timeout: 10 }),
-    shot('m18_beat4_vent'),
+    wait(0.6),
+    shot('m18_beat4_denki'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 60 }),
   ],
 };

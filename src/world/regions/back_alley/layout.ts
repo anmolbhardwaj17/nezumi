@@ -235,17 +235,20 @@ export const COURSE_HOOKS = [
   { id: 'hook_ac_s', z: 0.45 },
   { id: 'hook_ac_n', z: -0.45 },
 ] as const;
+/** P4-056: a jump off either course hook is meant for the unit across (the swing assist holds it until the swing can get there). */
+export const COURSE_HOOK_LAND = 'far' as const;
 export const HOOK_Y = AC_BRIDGE.y - HOOK_DROP;
 
 /**
- * The second laundry line (M18's zip line, "zip along the laundry line"): a thin nylon line strung steeply from a wall hook
- * over AC5's east end down across the alley to a hook on the apartment wall over the beer crates. Standing on AC5's top under
- * its high end the gadget hangs Haru from it; he slides down over the alley and drops off its last 0.25 m onto the crates,
- * one step from the vent. A slight sag (`sag`) in the middle.
+ * The second laundry line (M18's zip line, "zip along the laundry line"): a thin nylon line strung from a wall hook over
+ * AC5's west end down across the alley, over the first laundry line, to a hook on the apartment wall over the arcade's back
+ * landing. Standing on AC5's top under its high end the gadget hangs Haru from it; he slides down the alley toward the
+ * arcade's back door and drops off its last 0.25 m onto the dry landing (P4-056, Anmol 2026-10-27: the zip carries him
+ * forward, it no longer ends back at the vent where the course began). A slight sag (`sag`) in the middle.
  */
 export const LAUNDRY_ZIP = {
-  from: [6.76, 2.1, BA.zN + 0.025] as Vec3Tuple,
-  to: [6.92, 1.08, BA.zS - 0.025] as Vec3Tuple,
+  from: [6.0, 2.55, BA.zN + 0.025] as Vec3Tuple,
+  to: [0.35, 0.66, BA.zS - 0.025] as Vec3Tuple,
   radius: 0.004,
   sag: 0.03,
   color: 0xd8d2c4,
@@ -368,7 +371,9 @@ export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
    */
   c_ac4_hook: A(AC_BRIDGE.x, AC4.y1, 1.31, Math.PI, 0.1),
   c_ac5_top: A(AC_BRIDGE.x, AC5.y1, -1.33, 0, 0.1),
-  c_zip_start: A(6.52, AC5.y1, -1.3, 0.1, 0.1),
+  c_zip_start: A(LAUNDRY_ZIP.from[0], AC5.y1, -1.3, Math.atan2(LAUNDRY_ZIP.to[0] - LAUNDRY_ZIP.from[0], LAUNDRY_ZIP.to[2] - LAUNDRY_ZIP.from[2]), 0.1),
+  /** P4-056: on the arcade's back landing where the zip line drops Haru, facing the back door (M18's checkpoint after the ride). */
+  c_zip_end: A(0.45, WEST_LANDING.top, 1.05, Math.atan2(0.62 - 0.45, 0.05 - 1.05), 0.15),
   // P3-029 M16 at dusk: the pup nests, the bait spots (where a man kneels) and the exterminators' lane points.
   ...Object.fromEntries(PUP_NESTS.map((n) => [n.id, A(n.at[0], n.at[1], n.at[2], n.yaw, 0.3)])),
   ...Object.fromEntries(BAIT_SPOTS.map((b) => [b.id, A(b.at[0], b.at[1], b.at[2], b.yaw)])),
@@ -531,8 +536,8 @@ export const ROUTES = {
   /**
    * P3-029 C "Thread-Line course" (M18, needs the Thread-Line): denki_vent, hop onto the crates, climb the towel onto AC4,
    * fire the line at the south hook in AC5's line set over the alley, pump the swing and jump off at its far peak onto AC5's
-   * top, walk under the second laundry line's high end, zip down it across the alley and drop onto the crates, step down to
-   * denki_vent. The north hook swings the other way (AC5 back to AC4).
+   * top, walk under the second laundry line's high end, zip down it west along the alley (P4-056) and drop onto the arcade's
+   * back landing, arcade_back. The north hook swings the other way (AC5 back to AC4).
    */
-  C: { from: 'denki_vent', to: 'denki_vent', via: 'cat_crate, AC4, hook_ac_s, AC5, laundry_zip', moves: ['climb (towel)', 'hook swing (pump)', 'jump off the swing', 'zip line', 'drop onto the crates'], surfaces: ['cloth', 'metal', 'plastic'] },
+  C: { from: 'denki_vent', to: 'arcade_back', via: 'cat_crate, AC4, hook_ac_s, AC5, laundry_zip', moves: ['climb (towel)', 'hook swing (pump)', 'jump off the swing', 'zip line', 'drop onto the landing'], surfaces: ['cloth', 'metal', 'concrete'] },
 } as const;

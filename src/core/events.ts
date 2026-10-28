@@ -102,7 +102,7 @@ export interface GameEvents {
   /** A verb was refused (for a prompt or a tutorial hint), for example squeezing while carrying a bulky item. */
   'player:blocked': { verb: string; reason: string };
   /** Interact prompt focus changed (HUD reads this). `id` null means nothing in reach. */
-  'interact:focus': { id: string | null; prompt: string | null; /** World position of the focused spot, for the HUD prompt. */ pos?: Vec3Tuple; /** P2-030: the button the prompt names (default interact; a gnawable shows gnaw, P3-017 a Thread-Line hook or zip line the gadget). */ action?: 'gnaw' | 'gadget' };
+  'interact:focus': { id: string | null; prompt: string | null; /** World position of the focused spot, for the HUD prompt. */ pos?: Vec3Tuple; /** P2-030: the button the prompt names (default interact; a gnawable shows gnaw, P3-017 a Thread-Line hook or zip line the gadget; P4-056 the swing assist's release cue the jump). */ action?: 'gnaw' | 'gadget' | 'jump' };
   'interact:use': { id: string; kind: string };
   'item:pickup': { id: string; itemId?: string; bulky: boolean };
   'item:drop': { id: string; pos: Vec3Tuple };

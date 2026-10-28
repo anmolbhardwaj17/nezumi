@@ -9,8 +9,14 @@
 //   `gadget` hangs the rat on it (laundry_zip) > slide down across the alley and drop off its end onto the crates >
 //   step down onto the vent's ledge > denki_vent.
 // FAILS when the region has no hooks or zip line, a prompt is not on the hook or the line, the line does not catch, the
-// swing does not land on AC5's top, the zip does not end on the crates, or the rat does not get back to denki_vent.
-// Shots: ba_route_c_swing, ba_route_c_ac5, ba_route_c_zip, ba_route_c_vent.
+// swing does not land on AC5's top, or the zip does not end on the arcade's back landing.
+// Shots: ba_route_c_swing, ba_route_c_ac5, ba_route_c_zip, ba_route_c_landing (novice: ba_novice_*, plus ba_novice_cue).
+// P4-056: the zip line now runs west down the alley onto the arcade's back landing (forward, by the back door). With
+// window.__routeMode === 'novice' (scenario swing_assist_novice) the swing is a novice's: the stick held toward AC5 the whole
+// time (no pumping rhythm) and one jump press at a fixed time after the catch, whatever the swing is doing; the swing
+// assist must still carry the rat onto AC5, and the release cue ("Let go", focus swing_release) must show.
+const NOVICE = window.__routeMode === 'novice';
+const PRE = NOVICE ? 'ba_novice' : 'ba_route_c';
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -124,12 +130,47 @@ try {
   let lastW = 0;
   let shot = false;
   let release = null;
-  for (let i = 0; i < 900; i++) {
+  if (NOVICE) {
+    // The novice: the stick toward AC5 (north) all along, one jump press 0.25 s after the catch (the swing low and moving
+    // back toward AC4), held 0.15 s. The assist holds the press until the swing can throw across.
+    const PRESS_AT = 0.25;
+    let cue = null;
+    let pressed = null;
+    for (let i = 0; i < 900; i++) {
+      const sw = swingNow();
+      const p = player();
+      if (p.focus === 'swing_release' && !cue) {
+        cue = { t: r3(now() - tGrab), theta: sw ? r3(sw.theta) : null };
+        await S.shot(`${PRE}_cue`);
+      }
+      if (!sw) break;
+      move(0, -1);
+      const dt = now() - tGrab;
+      if (dt >= PRESS_AT && !pressed) {
+        pressed = { t: r3(dt), theta: r3(sw.theta), omega: r3(sw.omega), arc: r3(sw.arc) };
+        D.input('jump', true);
+      }
+      if (pressed && dt >= PRESS_AT + 0.15) D.input('jump', false);
+      if (!shot && dt > 1.2 && Math.abs(sw.theta) < 12) {
+        shot = true;
+        await S.shot(`${PRE}_swing`);
+      }
+      await S.frames(1);
+    }
+    D.input('jump', false);
+    const off = modesSince(tGrab).find((m) => m.startsWith('air:'));
+    release = { pressed, cue, off, at: P3(pos()), after: r3(now() - tGrab) };
+    summary.novice = release;
+    if (!pressed) return fail('the novice press never happened', summary);
+    if (off !== 'air:swing_jump') return fail(`the swing did not end in a jump (${off})`, summary);
+    if (!cue) return fail('no release cue (focus swing_release) while swinging', summary);
+  }
+  for (let i = 0; i < 900 && !NOVICE; i++) {
     const sw = swingNow();
     if (!sw) return fail(`fell off the swing: mode ${player().mode} at ${JSON.stringify(P3(pos()))}`, summary);
     if (!shot && now() - tGrab > 1.2 && Math.abs(sw.theta) < 12) {
       shot = true;
-      await S.shot('ba_route_c_swing');
+      await S.shot(`${PRE}_swing`);
     }
     const peak = lastW > 0 && sw.omega <= 0 && sw.theta > 0;
     if (now() - tGrab >= 2.0 && peak) {
@@ -158,9 +199,9 @@ try {
   await S.waitSim(0.3);
   D.input('look', [0, 0]);
   await S.waitSim(0.3);
-  await S.shot('ba_route_c_ac5');
+  await S.shot(`${PRE}_ac5`);
 
-  // ---- The zip line: under its high end on AC5's top (east), `gadget`, slide down across the alley onto the crates.
+  // ---- The zip line: under its high end on AC5's top (west end), `gadget`, slide west down the alley onto the landing.
   const z = anchor('c_zip_start');
   await goto(z[0], z[2], { tol: 0.03, timeout: 8, sneak: true, settle: 0.4 });
   const zaim = gadget().aim;
@@ -175,9 +216,9 @@ try {
   for (let i = 0; i < 600 && player().mode === 'zip'; i++) {
     const zi = gadget().zip;
     if (zi) top = Math.max(top, zi.speed);
-    if (!zshot && pos()[2] > -0.2) {
+    if (!zshot && pos()[0] < 3.8) {
       zshot = true;
-      await S.shot('ba_route_c_zip');
+      await S.shot(`${PRE}_zip`);
     }
     await S.frames(1);
   }
@@ -185,16 +226,10 @@ try {
   await S.waitSim(0.4);
   summary.zipEnd = { at: P3(pos()), top: r3(top) };
   note(`off the zip line at ${summary.zipEnd.at}, top speed ${summary.zipEnd.top} m/s`);
-  const crate = anchor('cat_crate');
-  if (!(Math.abs(pos()[1] - crate[1]) < 0.04 && pos()[0] > 6.3 && pos()[0] < 7.15 && pos()[2] > 1.0)) return fail(`the zip did not end on the crates: ${JSON.stringify(summary.zipEnd)}`, summary);
-
-  // ---- Down to the vent: east off the crates onto the ledge, to denki_vent.
-  const vent = anchor('denki_vent');
-  await goto(7.25, vent[2], { tol: 0.05, timeout: 10 });
-  await goto(vent[0], vent[2], { tol: 0.05, timeout: 10, slow: true });
+  // The arcade's back landing (0.2 m up, x under 1.25), by the back door (P4-056).
+  if (!(Math.abs(pos()[1] - 0.2) < 0.04 && pos()[0] < 1.25)) return fail(`the zip did not end on the arcade's back landing: ${JSON.stringify(summary.zipEnd)}`, summary);
   summary.vent = P3(pos());
-  if (Math.hypot(pos()[0] - vent[0], pos()[2] - vent[2]) > 0.08 || Math.abs(pos()[1] - vent[1]) > 0.04) return fail(`not back at denki_vent: ${JSON.stringify(summary.vent)}`, summary);
-  await S.shot('ba_route_c_vent');
+  await S.shot(`${PRE}_landing`);
   summary.modes = modesSince(t0);
   summary.sec = r3(now() - t0);
   for (const m of ['climb', 'swing:hook_grab', 'air:swing_jump', 'zip:zip_grab', 'air:zip_end']) if (!summary.modes.some((x) => x === m || x.startsWith(`${m}:`))) return fail(`no ${m} (modes ${summary.modes.join(' ')})`, summary);

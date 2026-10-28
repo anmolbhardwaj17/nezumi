@@ -10303,7 +10303,7 @@
       "back_alley",
       {
        "time": "night",
-       "weather": "clear"
+       "weather": "heavy_rain"
       }
      ],
      "timeout": 30000
@@ -10324,7 +10324,145 @@
      "timeout": 240000
     }
    ],
-   "_note": "P3-029: route C, M18's Thread-Line test course, with real input only (the Thread-Line staged in the save with region('gadget'), as move_feel does): denki_vent > hop onto the crates > climb the towel onto AC4 > fire the line at the south hook in AC5's line set (hook_ac_s) > pump the swing and jump off at its far peak onto AC5 > walk under the second laundry line's high end > zip down it (laundry_zip) across the alley > drop onto the crates > denki_vent, at night (clear, M18). FAILS when a hook or the zip line is missing, the line does not catch, the swing does not land on AC5, the zip does not end on the crates, or the rat does not get back to denki_vent. Shots ba_route_c_swing, ba_route_c_ac5, ba_route_c_zip, ba_route_c_vent."
+   "_note": "P3-029: route C, M18's Thread-Line test course, with real input only (the Thread-Line staged in the save with region('gadget'), as move_feel does): denki_vent > hop onto the crates > climb the towel onto AC4 > fire the line at the south hook in AC5's line set (hook_ac_s) > pump the swing and jump off at its far peak onto AC5 > walk under the second laundry line's high end > zip down it (laundry_zip) west along the alley over the flood > drop onto the arcade's back landing, at night in heavy rain (M18 since P4-056). FAILS when a hook or the zip line is missing, the line does not catch, the swing does not land on AC5, or the zip does not end on the arcade's back landing. Shots ba_route_c_swing, ba_route_c_ac5, ba_route_c_zip, ba_route_c_landing."
+  },
+  {
+   "name": "swing_assist_novice",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "back_alley",
+      {
+       "time": "night",
+       "weather": "heavy_rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'back_alley'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__routeMode = 'novice'"
+    },
+    {
+     "script": "harness/verify/scripts/back_alley_route_hooks.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-056 (Anmol 2026-10-27: the rope swing was too hard): the swing assist with a novice's input, real input only. Route C up onto AC4 (as back_alley_route_hooks), the line at hook_ac_s, then the stick held toward AC5 the whole time (no pumping rhythm) and ONE jump press 0.25 s after the catch (low on the swing, moving back toward AC4). The assist pumps with the swing and holds the jump until the swing can throw across: FAILS unless the rat lands on AC5's top, the release cue (focus swing_release, \"Let go\" with the jump glyph) showed, and the zip then ends on the arcade's back landing. Shots ba_novice_cue, ba_novice_swing, ba_novice_ac5, ba_novice_zip, ba_novice_landing."
+  },
+  {
+   "name": "m05_floor_gate",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M05",
+      {
+       "checkpoint": 1
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M05' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__gateMode = 'm05'"
+    },
+    {
+     "script": "harness/verify/scripts/swing_gates.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P4-056: M05 from cp_alley, input only: east off the arcade's back landing along the flooded floor toward the meter box and AC4. The gate (alleyGate.ts) sweeps the rat back before any objective: retry reason swept, toast \"Swept away\", back on arcade_back at cp_alley, m05_line still to do (the sweep position quoted). Shots gate_m05_swept, gate_m05_back."
+  },
+  {
+   "name": "m18_floor_gate",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M18"
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M18' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__gateMode = 'm18_alley'"
+    },
+    {
+     "script": "harness/verify/scripts/swing_gates.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-056: M18 in the flooded alley, input only. From the start off the vent's ledge onto the floor west toward the back door: swept back to denki_vent (no objective done). From cp_ac4 (on AC4 before the swing) the line at hook_ac_s let go at once into the water: back at cp_ac4. From cp_ac5 (on AC5 after the swing) the zip line let go half way: back at cp_ac5. Each sweep position and restart quoted. Shots gate_m18_floor, gate_m18_cp_ac4, gate_m18_cp_ac5."
+  },
+  {
+   "name": "m18_roof_fall",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M18",
+      {
+       "checkpoint": 5
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M18' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__gateMode = 'm18_roof'"
+    },
+    {
+     "script": "harness/verify/scripts/swing_gates.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P4-056: M18 from cp_part1 (the walkway's east end, one part in), input only: to the LED bead's hook spot, the line at hook_roof_led, let go over the arcade: the fall onto the arcade floor restarts at cp_part1 (reason fell_off, toast \"Fell\", back on roof_end). Shots gate_m18_roof_line, gate_m18_cp_part1."
   },
   {
    "name": "back_alley_dusk_m16_views",
@@ -13670,7 +13808,7 @@
      "args": [
       "M18",
       {
-       "checkpoint": 2
+       "checkpoint": 4
       }
      ],
      "timeout": 60000
@@ -13687,7 +13825,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P3-034: M18 from cp_roof (the walkway ladder's foot). Input only: up the ladder's rail once the maintenance worker has left his west lamp walking east, out onto the walkway's middle line, still at x 30.0 in his way. Walking back west from his east lamp his headlamp comes onto the rat (angle off the beam's axis and distance quoted) and he sees it: suspicious, investigate or alert (ai:state quoted) or detected. Shots m18_worker_beam, m18_worker_seen."
+   "_note": "P3-034: M18 from cp_roof (the walkway ladder's foot; checkpoint 4 since P4-056). Input only: up the ladder's rail once the maintenance worker has left his west lamp walking east, out onto the walkway's middle line, still at x 30.0 in his way. Walking back west from his east lamp his headlamp comes onto the rat (angle off the beam's axis and distance quoted) and he sees it: suspicious, investigate or alert (ai:state quoted) or detected. Shots m18_worker_beam, m18_worker_seen."
   },
   {
    "name": "m20_flee",

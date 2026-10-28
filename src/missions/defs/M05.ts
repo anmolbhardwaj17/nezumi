@@ -1,6 +1,7 @@
-import { CAT_CALM, M05 } from '../m05/data';
+import { CAT_CALM, M05, SWEPT_EVENT } from '../m05/data';
 import { createM05Script, FINALE_ID, M05_INSTRUCTIONS, M05_LINE_OBJECTIVES } from '../m05/script';
 import type { MissionDef } from '../runtime/def';
+import { SWEPT } from '../runtime/retry';
 
 /**
  * M05 "Grates and Gutters" (chapter 1, night, heavy rain, present; play as Haru; the shotengai and the back alley). The four
@@ -19,6 +20,10 @@ import type { MissionDef } from '../runtime/def';
  *  4 Find the broken vent and meet Denki (dialogue)            m05_denki (Denki, talk), m05_end (Denki's goodbye, the menma
  *                                                               crunch recipe, Ginko from afar; talk)
  * Start: shotengai.ramen_noren. End: back_alley.denki_vent. Time night, weather heavy_rain (missions.json).
+ *
+ * P4-056 (Anmol 2026-10-27): the flooded floor between the arcade's back landing and the vent is a gate (`alleyGate.ts`): a
+ * rat in the water there is swept back to the last checkpoint ("Swept away"), so the AC units and the laundry line (or the
+ * gas pipe) are the only way to AC4 and the vent.
  *
  * The optional "The cat never stirs." is decided by the script: it is marked (a raw `cat_never_stirred` mission event) when
  * Denki is met and the cat never lifted its head. Links: the alley's arcade_back does not lead back into the arcade.
@@ -61,6 +66,8 @@ export const M05_MISSION: MissionDef = {
   barkers: ['sweeper'],
   onEvent: (e, api) => {
     if (e.type === 'cat_never_stirred') api.markOptional(CAT_CALM);
+    // P4-056: the flooded floor between the landing and the vent is a gate: swept back to the last checkpoint.
+    if (e.type === SWEPT_EVENT) api.fail(SWEPT);
   },
   script: createM05Script,
 };

@@ -6,9 +6,10 @@ import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instru
 import { sampleWater, type FlowZone } from '../../systems/water';
 import { ALLEY_CAT, FLOOD_ZONE } from '../../world/regions/back_alley/layout';
 import { GoalEta } from '../runtime/eta';
+import { AlleyGate, inAlleyGate } from '../alleyGate';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { DenkiActor } from './denki';
-import { ALLEY_ID, ARCADE_ID, BEAT_OF, CAT_ID, COOLDOWN, DENKI_MEET, DENKI_SPOT, DENKI_YAW, HOSE_ZONE, M05, SWEEPER_ID, SWEEPER_SPAWN } from './data';
+import { ALLEY_ID, ARCADE_ID, BEAT_OF, CAT_ID, COOLDOWN, DENKI_MEET, DENKI_SPOT, DENKI_YAW, HOSE_ZONE, M05, SWEEPER_ID, SWEEPER_SPAWN, SWEPT_EVENT } from './data';
 
 /** The closing dialogue: Denki's goodbye, his snack recipe (`event:denki_recipe`), then Ginko calling from afar. */
 export const FINALE_ID = 'M05_end_final';
@@ -121,6 +122,8 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
   const stirred = (): boolean => stirredHere || host.kept?.(STIRRED_KEY) === true;
   let passed = false;
   let calmSent = false;
+  const gate = new AlleyGate();
+  let gateSent = false;
 
   const fire = (trigger: string, beat: number): void => {
     for (const id of triggers[trigger] ?? []) if (known.has(id)) queue.say(id, beat);
@@ -254,10 +257,18 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
     fire('event:hose_push', beatNow());
   };
 
-  /** The flood: wading in it plays "Cold! Cold! Cold!" (and Ginko's "Out of the water"), once per cooldown and per dip. */
-  const stepFlood = (feet: Vec3Tuple | null): void => {
+  /**
+   * The flood: between the landing and the vent it is a gate (P4-056): a rat in it is swept back to the last checkpoint (a
+   * raw event the def turns into the `swept` fail). Past the vent, wading in it plays "Cold! Cold! Cold!" (and Ginko's "Out
+   * of the water"), once per cooldown and per dip.
+   */
+  const stepFlood = (feet: Vec3Tuple | null, dt: number): void => {
     const wet = !!feet && sampleWater([FLOOD_ZONE], feet) !== null;
-    if (wet && !wasWet) {
+    if (!gateSent && gate.step(feet, wet, dt)) {
+      gateSent = true;
+      host.bus.emit('mission:event', { type: SWEPT_EVENT, data: { source: 'm05', at: gate.at } });
+    }
+    if (wet && !wasWet && feet && !inAlleyGate(feet)) {
       const now = host.elapsed();
       if (now - lastSplash >= COOLDOWN.splash) {
         lastSplash = now;
@@ -295,7 +306,7 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
       }
       if (ready === ARCADE_ID) stepHose(feet);
       if (ready === ALLEY_ID) {
-        stepFlood(feet);
+        stepFlood(feet, dt);
         stepCat(feet);
         denki.step(dt, feet);
       }

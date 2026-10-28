@@ -7,7 +7,8 @@ import { BACK_ALLEY_ANCHORS } from '../../world/regions/back_alley/layout';
 import { ROOF_PARTS, SHOTENGAI_ANCHORS, WALKWAY, WORKER_LANE } from '../../world/regions/shotengai/layout';
 import { applyRun } from '../../meta/progress';
 import { defaultSave } from '../../meta/save';
-import { BEAT_OF, EV, M18, NO_FALLS, PART_IDS, PARTS, WORKER_SPAWN } from '../m18/data';
+import { BEAT_OF, COIL_DECK, EV, GATE_EV, M18, NO_FALLS, PART_IDS, PARTS, WORKER_SPAWN } from '../m18/data';
+import { FELL_OFF, SWEPT } from '../runtime/retry';
 import { composeFinale, composeOpening, FINALE_ID, OPEN_ID } from '../m18/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
@@ -39,13 +40,14 @@ describe('M18 def (P3-034)', () => {
     expect(m.objectives.map((o) => o.id)).toEqual([M18.hook, M18.zip, M18.roof, M18.parts, M18.back, M18.end]);
     expect(design?.beats).toHaveLength(4);
     expect(m.objectives.map((o) => BEAT_OF[o.id])).toEqual([1, 1, 2, 3, 4, 4]);
-    expect(m.objectives.find((o) => o.id === M18.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'back_alley' });
+    expect(m.objectives.find((o) => o.id === M18.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true, region: 'shotengai' });
   });
 
-  it('matches missions.json: title, night clear present, start and end back_alley.denki_vent, the regions, reward 35', () => {
+  it('matches missions.json: title, night heavy rain present, start back_alley.denki_vent, end shotengai.roof_end, the regions, reward 35', () => {
     const d = missionDesign('M18');
     expect(d?.title).toBe(m.title);
-    expect(m.variant).toEqual({ time: 'night', weather: 'clear', era: 'present' });
+    // P4-056: heavy rain floods the alley floor (the gate under the course).
+    expect(m.variant).toEqual({ time: 'night', weather: 'heavy_rain', era: 'present' });
     expect(d?.variant).toEqual(m.variant);
     expect(`${m.start.region}.${m.start.anchor}`).toBe(design?.start);
     const back = m.objectives.find((o) => o.id === M18.back);
@@ -73,8 +75,9 @@ describe('M18 def (P3-034)', () => {
     expect((m.spots ?? []).map((s) => s.objective).sort()).toEqual([...scripted].sort());
   });
 
-  it('two checkpoints (after the course, the ladder foot), three hidden cheese and the no falls optional (custom)', () => {
-    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_course', 'cp_roof']);
+  it('a checkpoint before and after every swing or ride (P4-056), three hidden cheese and the no falls optional (custom)', () => {
+    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_ac4', 'cp_ac5', 'cp_course', 'cp_roof', 'cp_part1', 'cp_part2']);
+    expect(m.checkpoints.filter((c) => c.zone).map((c) => c.zone)).toEqual(['cp_ac4', 'cp_part1', 'cp_part2']);
     expect(m.cheese).toHaveLength(3);
     expect(new Set(m.cheese.map((c) => c.id)).size).toBe(3);
     expect(design?.optional).toBe('No falls.');
@@ -102,21 +105,36 @@ describe('M18 def (P3-034)', () => {
     expect(PART_IDS.map((k) => PARTS[k].part).sort()).toEqual([...(design?.reward.parts ?? [])].sort());
     const parts = new Set((itemsJson as { parts: string[] }).parts);
     for (const k of PART_IDS) expect(parts.has(PARTS[k].part), k).toBe(true);
-    // Each part is off the walkway: out over the arcade (a swing) or up by its hook (a climb), never in reach from the deck.
-    for (const k of PART_IDS) {
+    // The spring and the LED bead are off the walkway: out over the arcade (a swing) or up by its hook (a climb), never in
+    // reach from the deck. P4-056: the wire coil lies on the deck (fewer hooks in a row), east of the worker's round.
+    for (const k of ['spring', 'led'] as const) {
       const it = ROOF_PARTS[k].item;
       expect(it[2] > WALKWAY.z1 + 0.6 || it[1] > WALKWAY.top + 1.4, k).toBe(true);
     }
+    expect(COIL_DECK[1]).toBe(WALKWAY.top);
+    expect(COIL_DECK[2] > WALKWAY.z0 && COIL_DECK[2] < WALKWAY.z1).toBe(true);
+    expect(COIL_DECK[0]).toBeGreaterThan(WORKER_LANE[WORKER_LANE.length - 1]![0] + 1.5);
   });
 
-  it('links: out to the arcade once the course is done, back once the parts are in; nothing else', () => {
+  it('the final objective is on the roof, far from the start (P4-056: no walk back to the vent)', () => {
+    const back = m.objectives.find((o) => o.id === M18.back);
+    expect(back && back.type === 'reach' ? [back.region, back.anchor] : null).toEqual(['shotengai', 'roof_end']);
+    expect(m.start).toEqual({ region: 'back_alley', anchor: 'denki_vent' });
+    expect(m.objectives.find((o) => o.id === M18.end)?.region).toBe('shotengai');
+  });
+
+  it('the swept and fell off events fail the run (back to the last checkpoint); links: out to the arcade once the course is done, nothing else', () => {
+    const fails: string[] = [];
+    const api = { complete: () => undefined, fail: (r: string) => void fails.push(r), markOptional: () => undefined, playDialogue: () => undefined };
+    m.onEvent?.({ type: GATE_EV.swept }, api);
+    m.onEvent?.({ type: GATE_EV.fellOff }, api);
+    expect(fails).toEqual([SWEPT, FELL_OFF]);
     const gate = m.travelGate!;
     const out = { to: 'shotengai', via: 'arcade_back', pos: [0.62, 0.2, 0.05] as [number, number, number] };
     const back = { to: 'back_alley', via: 'alley_mouth', pos: [18.2, 0, 4.3] as [number, number, number] };
     expect(gate(out, { done: [M18.hook], active: [M18.zip] })).toBe(false);
     expect(gate(out, { done: [M18.hook, M18.zip], active: [M18.roof] })).toBe(true);
-    expect(gate(back, { done: [M18.hook, M18.zip, M18.roof], active: [M18.parts] })).toBe(false);
-    expect(gate(back, { done: [M18.hook, M18.zip, M18.roof, M18.parts], active: [M18.back] })).toBe(true);
+    expect(gate(back, { done: [M18.hook, M18.zip, M18.roof, M18.parts], active: [M18.back] })).toBe(false);
     for (const via of ['kitchen_back_door', 'drain_entrance', 'roof_ladder', 'ramen_noren', 'pachinko_entrance', 'roof_walkway']) expect(gate({ to: 'x', via, pos: [0, 0, 0] }, { done: [M18.hook, M18.zip, M18.roof, M18.parts], active: [M18.back] }), via).toBe(false);
   });
 
@@ -134,9 +152,10 @@ describe('M18 def (P3-034)', () => {
     const steps = flat(SOLUTIONS['M18']?.steps ?? []);
     expect(steps.length).toBeGreaterThan(40);
     const hooks = new Set(steps.flatMap((s) => (s.kind === 'hookSwing' ? [s.hook] : [])));
-    expect([...hooks].sort()).toEqual(['hook_ac_s', 'hook_roof_coil', 'hook_roof_led', 'hook_roof_spring']);
+    // P4-056: fewer hooks in a row (the wire coil is picked up off the walkway).
+    expect([...hooks].sort()).toEqual(['hook_ac_s', 'hook_roof_led', 'hook_roof_spring']);
     expect(steps.some((s) => s.kind === 'zipRide' && s.line === 'laundry_zip')).toBe(true);
-    // Named routes: the back alley's C (the course) and A (over the AC stack back to the vent), the arcade's E (the ladder).
+    // Named routes: the back alley's C (the course), the arcade's E (the ladder).
     expect(steps.some((s) => s.kind === 'climb')).toBe(true);
   });
 });

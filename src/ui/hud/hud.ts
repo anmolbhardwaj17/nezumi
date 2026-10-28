@@ -158,6 +158,8 @@ const CHEESE_SHOW_MS = 3200;
 const EYE_BOX: readonly [number, number] = [74, 70];
 /** How long a short HUD message stays up (ms). */
 const TOAST_MS = 2600;
+/** P4-056: the "Checkpoint reached" toast is short (it often comes with an objective's completion). */
+const CHECKPOINT_TOAST_MS = 1800;
 /** P2-029: how long the escort's squeak hint stays up (ms). */
 const SQUEAK_MS = 2600;
 /** The light gem's label while a cat has the rat in sight (P2-065: cats see in the dark). */
@@ -328,7 +330,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let gnawMeterShown: { progress: number; tear: number } | null = null;
   let toastLowered = false;
   let pulse = { r: 0, age: 9 };
-  let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' | 'gadget' } | null = null;
+  let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' | 'gadget' | 'jump' } | null = null;
   let cheeseUntil = 0;
   let toastUntil = 0;
   let toastHold = false;
@@ -430,6 +432,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }),
     src.bus.on('mission:event', (e) => {
       if (e.type === 'objective_complete') flashTracker();
+      // P4-056 (Anmol 2026-10-27): a checkpoint reached in play says so (a start or restart at one emits nothing).
+      if (e.type === 'checkpoint' && (e.data as { source?: string } | undefined)?.source === 'mission') showToast('Checkpoint reached', CHECKPOINT_TOAST_MS);
     }),
     src.bus.on('escort:squeak', (e) => {
       squeakAt = [e.pos[0], e.pos[1], e.pos[2]];
@@ -784,7 +788,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const carrying = (p as HudPlayer).carrying ?? null;
     let promptAt: { x: number; y: number } | null = null;
     let verb = '';
-    let action: 'interact' | 'gnaw' | 'gadget' = 'interact';
+    let action: 'interact' | 'gnaw' | 'gadget' | 'jump' = 'interact';
     if (focus) {
       action = focus.action;
       const pt = projectToScreen(camera, [focus.pos[0], focus.pos[1] + 0.07, focus.pos[2]], w, h);

@@ -9,7 +9,7 @@ import m05File from '../../data/dialogue/M05.json';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { hoseStream } from '../../actors/human/hoseJet';
-import { CAT_ID, HOSE_ZONE, M05, SWEEPER_ID, SWEEPER_SPAWN } from './data';
+import { CAT_ID, HOSE_ZONE, M05, SWEEPER_ID, SWEEPER_SPAWN, SWEPT_EVENT } from './data';
 import { composeFinale, createM05Script, FINALE_ID, hoseZone } from './script';
 
 function setup(opts: { fresh?: boolean; current?: string; done?: string[]; region?: string; feet?: Vec3Tuple } = {}) {
@@ -141,10 +141,11 @@ describe('M05 director', () => {
     expect(a.st.cats[0]?.lightSleep).toBeGreaterThan(0);
     expect(a.st.objects).toBe(1);
     expect(a.played).not.toContain('M05_brief');
-    // Into the flood: the splash lines.
-    a.st.feet = [4, 0, 0];
+    // Into the flood past the vent (the current carries a rat to the stairs there): the splash lines.
+    a.st.feet = [14, 0, -0.2];
     await a.run(0.2);
     expect(a.events.some((e) => e.type === 'fell_in_water')).toBe(true);
+    expect(a.events.some((e) => e.type === SWEPT_EVENT)).toBe(false);
     await a.objective(M05.cat, [M05.alley, M05.line]);
     a.st.catInfo = [catInfo('asleep')];
     a.st.feet = [7.2, 0.64, 1.1];
@@ -156,6 +157,21 @@ describe('M05 director', () => {
     expect(a.events.some((e) => e.type === 'denki_recipe')).toBe(true);
     a.script.dispose();
     expect(a.st.objects).toBe(0);
+  });
+
+  it('P4-056: the flooded floor between the landing and the vent is a gate: walking it is swept back (once), the objectives stay', async () => {
+    const a = setup({ region: 'back_alley', current: M05.line, done: [M05.alley], fresh: false, feet: [0.62, 0.2, 0.05] });
+    await a.run(0.2);
+    // Off the landing east along the floor toward AC4 and the meter box.
+    for (let x = 1.3; x < 3.0; x += 0.04) {
+      a.st.feet = [x, 0, 0.6];
+      await a.run(1 / 60);
+    }
+    const swept = a.events.filter((e) => e.type === SWEPT_EVENT);
+    expect(swept).toHaveLength(1);
+    const at = (swept[0]?.data as { at?: Vec3Tuple } | undefined)?.at;
+    expect(at && at[0]).toBeLessThan(2.0);
+    expect(a.events.some((e) => e.type === 'fell_in_water')).toBe(false);
   });
 
   it('a cat that stirred: no optional; waking it plays the warning', async () => {

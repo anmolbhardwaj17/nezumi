@@ -15,6 +15,8 @@ export const SWEEPER_ID = 'sweeper';
 export const HOSE_ZONE = 'm05_hose';
 /** The back alley's flood zone (layout `FLOOD_ZONE`). */
 export const FLOOD_ID = 'alley_flood';
+/** P4-056: the raw mission event of the flooded floor's gate (the def turns it into the `swept` fail). */
+export const SWEPT_EVENT = 'm05_swept';
 /** The optional's id ("The cat never stirs.", decided by the script). */
 export const CAT_CALM = 'cat_calm';
 export const CAT_ID = ALLEY_CAT.id;

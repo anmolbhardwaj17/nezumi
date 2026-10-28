@@ -115,5 +115,29 @@ export const ON_ROOF = { y: WALKWAY.top - 0.3 } as const;
 /** Seconds of the parts beat without progress before Denki's nudge ("Think of the angle!"). */
 export const IDLE_NUDGE = 35;
 
-/** Where each part lies (for the HUD marker on the nearest one not taken). */
-export const partAt = (k: RoofPartId): Vec3Tuple => [...ROOF_PARTS[k].item];
+/**
+ * P4-056 (Anmol 2026-10-27: fewer hooks in a row): the wire coil fell off its box onto the walkway grating, east of the
+ * worker's round between his east lamp and the LED bead's hook: picked up walking by. The spring and the LED bead stay on
+ * their boxes (a swing out, a climb up the line).
+ */
+export const COIL_DECK: Vec3Tuple = [34.6, WALKWAY.top, -2.78];
+
+/** Where each part lies (for the HUD marker on the nearest one not taken, and its reach). */
+export const partAt = (k: RoofPartId): Vec3Tuple => (k === 'coil' ? [COIL_DECK[0], COIL_DECK[1] + 0.02, COIL_DECK[2]] : [...ROOF_PARTS[k].item]);
+
+/**
+ * P4-056: Denki meets Haru on the roof walkway's east end with the parts (he came up through the roof hatch): he stands a
+ * body length east of `roof_end`, facing west along the walkway.
+ */
+export const DENKI_ROOF: Vec3Tuple = [37.62, WALKWAY.top, (WALKWAY.z0 + WALKWAY.z1) / 2];
+export const DENKI_ROOF_YAW = -Math.PI / 2;
+
+/**
+ * P4-056 checkpoints by zone (the script raises them): on AC4's top before the swing, on the walkway's east end once one
+ * part (then two) is in. The others come with the objectives (after the swing, after the zip, up on the roof).
+ */
+export const CP_ZONE = { ac4: 'cp_ac4', part1: 'cp_part1', part2: 'cp_part2' } as const;
+/** P4-056: a fall from this high (m, landing below the air time's start) on the roof during the parts is a fall off: back to the checkpoint. */
+export const FALL_OFF = 2.0;
+/** P4-056: the raw mission events the def turns into fails (the caught flow restarts at the last checkpoint). */
+export const GATE_EV = { swept: 'm18_swept', fellOff: 'm18_fell_off' } as const;

@@ -99,8 +99,6 @@ beforeAll(async () => {
   regions['back_alley'] = { built: await backAlley.build(q, { time: 'night', weather: 'heavy_rain', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
   // P3-031: M16's dusk alley (the bait boxes the van laid have colliders; no flood).
   regions['back_alley_dusk'] = { built: await backAlley.build(q, { time: 'dusk', weather: 'clear', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
-  // P3-034: M18's clear night alley (no flood).
-  regions['back_alley_clear'] = { built: await backAlley.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: BACK_ALLEY_ANCHORS };
   regions['pachinko'] = { built: await pachinko.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: PACHINKO_ANCHORS };
   regions['gadoshita'] = { built: await gadoshita.build(q, { time: 'night', weather: 'rain', era: 'present' }), anchors: GADOSHITA_ANCHORS };
   // P4-027: M22's rooftops by day.
@@ -455,7 +453,7 @@ const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.0
 
 const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
-const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M18: { back_alley: 'back_alley_clear' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
+const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 
 describe('every hidden cheese has a route a player can take, headless (P2-173)', () => {
   it('each built mission\'s three wedges have a route here', () => {

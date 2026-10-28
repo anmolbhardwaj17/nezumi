@@ -46,6 +46,7 @@ import { RAT_BODY } from '../../physics/ratController';
 import { kickable, kickMotion, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
 import { senseCord, type CordHit, type SwingCord } from '../../systems/swing';
 import { cordBelowPaws, feetOffset, feetVelocity, GRIP, gripRange, pendulumLength, releaseVelocity, stepSwing, swingArc, swingForward, type SwingState } from './swing';
+import { assistPump, landSide, releaseCue, releaseReady } from './swingAssist';
 import { selectHook, selectZip, stepSway as stepZipSway, stepZip, THREAD_LINE, zipAt, type HookAim, type ThreadAim, type ZipAim, type ZipSlide } from './threadLine';
 import { THREAD_DRAW, type ZipLine } from '../../systems/threadLine';
 import { findSlide, slideAt, slideLength, type SlideHit } from '../../systems/slide';
@@ -471,7 +472,7 @@ export class PlayerSystem {
    * angle and grip of the step before (the render interpolates the body's tilt between them), and whether the last step
    * asked to let go at the bottom. `cordLock`: the cord just let go of, not taken again for `MOVE.swing.lock` s.
    */
-  private swinging: { s: SwingState; from: Vec3Tuple; c: number; prevTheta: number; drop: boolean; catchT?: number; p0?: number } | null = null;
+  private swinging: { s: SwingState; from: Vec3Tuple; c: number; prevTheta: number; drop: boolean; catchT?: number; p0?: number; land?: 1 | -1 | 0; held?: number | null } | null = null;
   private cordLock: { id: string; t: number } | null = null;
   /** The drawn swing tilt (rad, + forward) and the swing clip's time (s), eased back to upright after a release. */
   private swingPitch = 0;
@@ -1052,6 +1053,7 @@ export class PlayerSystem {
       sense.climbEntry = sense.squeezeEntry = sense.gnawTarget = sense.hideEntry = sense.ledge = sense.balanceEntry = sense.swingEntry = sense.slideEntry = sense.launch = sense.swimOut = false;
     }
     if (this.gatherN > 0) sense.jumpPressed = false;
+    if (this.mode === 'swing') sense.jumpPressed = this.assistRelease(sense.jumpPressed, stunned, dt);
     let r = nextMode(this.mode, sense);
     r = this.gather(r, jumpPressed, stunned, dt);
     if (r.mode !== this.mode || r.reason === 'double_jump' || r.reason === 'wall_kick' || r.reason === 'launch') this.enter(r, { gnawTarget, climbTarget, poleHit, squeezeEntry, ledge, feet, balanceHit, cordHit, slideHit, padHit });
@@ -1130,7 +1132,9 @@ export class PlayerSystem {
       case 'swing': {
         // P2-063: the stick along the swing pumps it; sprint climbs up the cord, sneak down.
         const fw = this.swinging ? swingForward(this.swinging.s.yaw) : ([0, 0] as [number, number]);
-        const pump = held ? 0 : (moveDir[0] * fw[0] + moveDir[1] * fw[1]) * mag;
+        const stickPump = held ? 0 : (moveDir[0] * fw[0] + moveDir[1] * fw[1]) * mag;
+        // P4-056: on a Thread-Line hook a stick held either way pumps with the swing (`assistPump`).
+        const pump = this.threadHold?.kind === 'hook' && this.swinging ? assistPump(stickPump, this.swinging.s.omega) : stickPump;
         const climb = held ? 0 : this.sneakWanted ? -1 : this.input.down('sprint') ? 1 : 0;
         this.runSwing(dt, pump, climb);
         break;
@@ -1166,7 +1170,11 @@ export class PlayerSystem {
       const pct = Math.min(99, Math.floor((this.gnawProgress.get(g.id)?.amount ?? 0) * 20) * 5);
       this.setFocus(gnawFocus(g, `Gnaw ${pct}%`), 'gnaw');
     } else if (this.threadAim && this.mode === 'air') this.setFocus(threadFocus(this.threadAim), 'gadget');
-    else if (this.focusId !== null) this.setFocus(null);
+    else if (this.releaseCueOn()) {
+      // P4-056: the release cue over the swinging rat: "Let go" with the jump glyph.
+      const f = this.pos3();
+      this.setFocus({ id: 'swing_release', prompt: this.swinging?.held != null ? 'Letting go' : 'Let go', pos: [f[0], f[1] + 0.12, f[2]], radius: 0, kind: 'generic' }, 'jump');
+    } else if (this.focusId !== null) this.setFocus(null);
   }
 
   /**
@@ -2651,7 +2659,40 @@ export class PlayerSystem {
     const o = feetOffset(yaw, theta, d, sc);
     const gap = Math.hypot(p[0] + o[0] - feet[0], p[1] + o[1] - feet[1], p[2] + o[2] - feet[2]);
     this.startSwing({ cord, yaw, theta, omega, d, scale: sc, dropT: 0 }, feet, Math.max(S.catch, gap / MOVE.thread.reel));
+    // P4-056: the hook's landing side (the swing assist holds a jump until the swing can throw there).
+    if (this.swinging) this.swinging.land = landSide(aim.hook.land);
     this.creak();
+  }
+
+  /**
+   * P4-056 swing assist: on a hook with a landing side a jump press is held (`held` s) until the swing can throw there
+   * (`releaseReady`); the cue prompt shows while a press would be honoured. Returns whether the swing lets go this step.
+   */
+  private assistRelease(pressed: boolean, stunned: boolean, dt: number): boolean {
+    const sw = this.swinging;
+    const side = sw?.land ?? 0;
+    if (!sw || side === 0 || this.threadHold?.kind !== 'hook') return pressed;
+    if (stunned) {
+      sw.held = null;
+      return pressed;
+    }
+    if (pressed && (sw.held === null || sw.held === undefined)) sw.held = 0;
+    if (sw.held === null || sw.held === undefined) return false;
+    const st = sw.s;
+    if (releaseReady(st.theta, st.omega, pendulumLength(st.d, st.scale), side, sw.held)) {
+      sw.held = null;
+      return true;
+    }
+    sw.held += dt;
+    return false;
+  }
+
+  /** P4-056: the release cue is up (on a hook with a landing side, the swing big enough for a held jump to cross). */
+  private releaseCueOn(): boolean {
+    const sw = this.mode === 'swing' ? this.swinging : null;
+    if (!sw || !sw.land || this.threadHold?.kind !== 'hook' || sw.c < 1) return false;
+    const st = sw.s;
+    return releaseCue(st.theta, st.omega, pendulumLength(st.d, st.scale));
   }
 
   /**
@@ -3041,7 +3082,7 @@ export class PlayerSystem {
     return this.hiding?.spot.id === h.id ? { ...i, prompt: 'Leave' } : i;
   }
 
-  private setFocus(f: Interactable | null, action?: 'gnaw' | 'gadget'): void {
+  private setFocus(f: Interactable | null, action?: 'gnaw' | 'gadget' | 'jump'): void {
     const id = f?.id ?? null;
     const prompt = f?.prompt ?? null;
     if (id === this.focusId && prompt === this.focusPrompt) return;

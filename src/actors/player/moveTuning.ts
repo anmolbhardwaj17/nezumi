@@ -156,6 +156,14 @@ export const MOVE = {
     reel: 4.0,
     lift: 0.3,
     zip: { reach: 0.35, up: 2.0, thread: 0.12, g: 9.81, drag: 0.35, max: 2.5, end: 0.25, sway: 3.0 },
+    /**
+     * P4-056 swing assist (Anmol 2026-10-27: the hook swing was too hard). On a Thread-Line hook any stick along the swing
+     * of at least `stick` pumps with the swing's motion (a held stick never fights it). On a hook that names its landing
+     * side (`HookPoint.land`), a jump is held until the swing's arc is at least `minArc` and it moves toward that side at
+     * `aim` of its arc (at most `MOVE.swing.releaseCap`), then lets go there: a press at any time crosses. The prompt
+     * (the jump glyph, "Let go") shows while a press would be honoured. A press held longer than `hold` s lets go at once.
+     */
+    assist: { stick: 0.25, minArc: (52 * Math.PI) / 180, aim: 0.85, hold: 4.0 },
   },
   /**
    * Slides (P2-064, TECH.md "Traversal": Slide; the same in every preset). Down a gutter or rail the speed along it grows

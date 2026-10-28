@@ -480,6 +480,11 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   roof_vent: A((ROOF_VENT.x0 + ROOF_VENT.x1) / 2, WALKWAY.top, (ROOF_VENT.z0 + ROOF_VENT.z1) / 2, Math.PI),
   /** On the walkway's middle line a step east of the ladder's landing, facing east along it (M18: up on the roof). */
   e_walkway: A(30.0, WALKWAY.top, (WALKWAY.z0 + WALKWAY.z1) / 2, HALF_PI),
+  /**
+   * P4-056 (M18): near the walkway's east end, west of the roof hatch's ladder and past the worker's round, facing west along
+   * the walkway: where Denki meets Haru with the parts, and the parts' checkpoint.
+   */
+  roof_end: A(37.2, WALKWAY.top, (WALKWAY.z0 + WALKWAY.z1) / 2, -HALF_PI),
   ...Object.fromEntries(WORKER_LANE.map((p, i) => [`roof_lane_${i}`, A(p[0], p[1], p[2], HALF_PI)])),
   /** P2-020: the bicycle patrol's lane, point by point (`ActorSpawn.bike.lane`). */
   ...Object.fromEntries(BIKE_LANE.map((p, i) => [`bike_lane_${i}`, A(p[0], p[1], p[2], 0)])),

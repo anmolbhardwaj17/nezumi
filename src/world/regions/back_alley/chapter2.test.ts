@@ -17,15 +17,18 @@ import { initNav } from '../../nav/recast';
 import type { BuiltRegion, RegionVariant } from '../../region';
 import { backAlley } from './index';
 import {
+  AC1,
+  AC2,
   AC4,
   AC5,
+  acZ,
+  LAUNDRY,
+  WEST_LANDING,
   AC_BRIDGE,
   BA,
   BACK_ALLEY_ANCHORS,
   BAIT_SPOTS,
   COURSE_HOOKS,
-  CRATE_TOP,
-  CRATES,
   HOOK_Y,
   LAUNDRY_ZIP,
   laundryZipPoints,
@@ -49,6 +52,8 @@ beforeAll(async () => {
 
 const ctx = { quality: QUALITY_PRESETS.medium };
 const NIGHT: RegionVariant = { time: 'night', weather: 'clear', era: 'present' };
+/** P4-056: M18 runs in heavy rain (the flooded floor is the course's gate). */
+const RAIN: RegionVariant = { time: 'night', weather: 'heavy_rain', era: 'present' };
 const DUSK: RegionVariant = { time: 'dusk', weather: 'clear', era: 'present' };
 const anchor = (n: string): Vec3Tuple => {
   const a = BACK_ALLEY_ANCHORS[n];
@@ -72,27 +77,38 @@ describe('Thread-Line course (M18, route C)', () => {
     for (const h of COURSE_HOOKS) expect(Math.abs(h.z)).toBeLessThan(BA.zS - AC4.d);
   });
 
-  it('the zip line drops at least 5 degrees, its high end is over AC5 and its low end over the crates', () => {
-    const pts = laundryZipPoints(8);
+  it('the zip line drops at least 5 degrees, its high end is over AC5 and its low end over the arcade\'s back landing (P4-056)', () => {
+    const pts = laundryZipPoints(32);
     const a = pts[0] as Vec3Tuple;
     const b = pts[pts.length - 1] as Vec3Tuple;
     const slope = Math.atan2(a[1] - b[1], Math.hypot(b[0] - a[0], b[2] - a[2]));
     expect(slope).toBeGreaterThan((5 * Math.PI) / 180);
     const line = { id: 'laundry_zip', points: pts, radius: LAUNDRY_ZIP.radius, surface: 'cloth' as const };
-    const aim = selectZip([line], paws(anchor('c_zip_start'), 0.1), () => true);
+    const aim = selectZip([line], paws(anchor('c_zip_start'), BACK_ALLEY_ANCHORS['c_zip_start']?.yaw ?? 0), () => true);
     expect(aim?.line.id).toBe('laundry_zip');
+    expect(anchor('c_zip_start')[0]).toBeGreaterThan(AC5.x0);
     expect(anchor('c_zip_start')[0]).toBeLessThan(AC5.x1);
-    expect(b[0]).toBeGreaterThan(CRATES.x0);
-    expect(b[0]).toBeLessThan(CRATES.x1);
-    // The rat hangs 0.12 m under the line and its body about 0.12 m more: the line's last metre clears the crates' top.
-    const last = pts.filter((p) => p[2] > CRATES.z0 - 0.2);
-    for (const p of last) expect(p[1] - 0.24).toBeGreaterThan(CRATE_TOP);
+    // The low end is over the dry landing by the arcade's back door: the ride carries Haru forward, not back to the vent.
+    expect(b[0]).toBeLessThan(WEST_LANDING.x1);
+    // The hanging rat (0.12 m line, 0.11 m paws to feet, the body a little lower) clears the first laundry line where it
+    // crosses it, the AC stack and the landing until the drop.
+    const hang = 0.12 + 0.11 + 0.05;
+    for (const p of pts) {
+      const u = (p[0] - LAUNDRY.from[0]) / (LAUNDRY.to[0] - LAUNDRY.from[0]);
+      const lz = LAUNDRY.from[1] + (LAUNDRY.to[1] - LAUNDRY.from[1]) * u;
+      if (u > 0 && u < 1 && Math.abs(p[2] - lz) < 0.15) expect(p[1] - hang, `over the laundry line at x ${p[0].toFixed(2)}`).toBeGreaterThan(AC2.y1 + 0.03);
+      for (const ac of [AC1, AC2, AC4]) {
+        const [z0, z1] = acZ(ac);
+        if (p[0] > ac.x0 - 0.1 && p[0] < ac.x1 + 0.1 && p[2] > z0 - 0.1 && p[2] < z1 + 0.1) expect(p[1] - hang, `${ac.id}`).toBeGreaterThan(ac.y1);
+      }
+      if (p[0] < WEST_LANDING.x1) expect(p[1] - hang).toBeGreaterThan(WEST_LANDING.top);
+    }
     expect(ROUTES.C.from).toBe('denki_vent');
-    expect(ROUTES.C.to).toBe('denki_vent');
+    expect(ROUTES.C.to).toBe('arcade_back');
   });
 
-  it('headless: from AC4 the hook swing (pumped, jump at the far peak) lands on AC5, the zip ends on the crates', async () => {
-    const built = await backAlley.build(ctx, NIGHT);
+  it('headless: from AC4 the hook swing (pumped, jump at the far peak) lands on AC5, the zip ends on the arcade\'s back landing', async () => {
+    const built = await backAlley.build(ctx, RAIN);
     const phys = new PhysicsWorld();
     try {
       expect((built.hooks ?? []).map((h) => h.id)).toEqual(['hook_ac_s', 'hook_ac_n']);
@@ -198,15 +214,104 @@ describe('Thread-Line course (M18, route C)', () => {
       }
       for (let i = 0; i < 40; i++) tick();
       const end = snap().pos;
-      expect(end[1]).toBeCloseTo(CRATE_TOP, 2);
-      expect(end[0]).toBeGreaterThan(CRATES.x0);
-      expect(end[0]).toBeLessThan(CRATES.x1);
+      expect(end[1]).toBeCloseTo(WEST_LANDING.top, 2);
+      expect(end[0]).toBeLessThan(WEST_LANDING.x1);
       for (const m of ['swing:hook_grab', 'air:swing_jump', 'zip:zip_grab', 'air:zip_end']) expect(modes, modes.join(' ')).toContain(m);
     } finally {
       phys.dispose();
       built.dispose();
     }
   }, 30000);
+
+  /**
+   * P4-056 swing assist: a novice on AC4 throws the line, holds the stick toward the far unit the whole time (no pumping
+   * rhythm) and presses jump once at some moment of the swing; the assist pumps with the swing and holds the jump until it can
+   * throw across: every press time lands on AC5's top.
+   */
+  it('headless: a novice input (stick held toward AC5, one jump press at any moment) still crosses onto AC5', async () => {
+    const built = await backAlley.build(ctx, RAIN);
+    const phys = new PhysicsWorld();
+    try {
+      phys.addStatics(built.colliders);
+      phys.step(1 / 60);
+      const out: string[] = [];
+      for (const press of [0.2, 0.7, 1.15, 1.6, 2.4]) {
+        const input = new InputManager();
+        const bus = new EventBus<GameEvents>();
+        const props = new PropWorld(phys, bus, new THREE.Group());
+        let focus: string | null = null;
+        bus.on('interact:focus', (e) => void (focus = e.id));
+        const cords: SwingCord[] = [];
+        const vctx: VerbContext = {
+          bus,
+          climbables: built.climbables ?? [],
+          balanceLines: built.balanceLines ?? [],
+          swingCords: cords,
+          addSwingCord: (c) => {
+            cords.push(c);
+            return () => void cords.splice(cords.indexOf(c), 1);
+          },
+          hooks: built.hooks ?? [],
+          zipLines: built.zipLines ?? [],
+          squeezeGaps: [],
+          gnawables: [],
+          interactables: [],
+          props,
+        };
+        const a = BACK_ALLEY_ANCHORS['c_ac4_hook'];
+        if (!a) throw new Error('no c_ac4_hook');
+        const player = new PlayerSystem(phys, input, a.pos, a.yaw, 'haru', vctx);
+        player.setGadget('thread_line');
+        let t = 0;
+        const tick = (): void => {
+          input.poll(1 / 60);
+          player.preStep(1 / 60);
+          phys.step(1 / 60);
+          props.step(1 / 60);
+          player.postStep(1 / 60);
+          player.sync(1, 1 / 60);
+          input.endStep();
+          t += 1 / 60;
+        };
+        const stick = (wx: number, wz: number): [number, number] => {
+          const c = player.rig.moveBase;
+          return [wx * -Math.cos(c) + wz * Math.sin(c), wx * Math.sin(c) + wz * Math.cos(c)];
+        };
+        for (let i = 0; i < 40; i++) tick();
+        input.inject('gadget', true);
+        tick();
+        input.inject('gadget', false);
+        let grabT = -1;
+        let cue = false;
+        let pressedAt: { theta: number; omega: number } | null = null;
+        // North (toward AC5) held the whole time; one press of jump, 0.15 s long.
+        for (let i = 0; i < 600; i++) {
+          input.inject('move', stick(0, -1));
+          const sw = player.swingInfo();
+          if (sw && grabT < 0) grabT = t;
+          if (grabT >= 0 && t - grabT >= press && t - grabT < press + 0.15) {
+            if (!pressedAt && sw) pressedAt = { theta: sw.theta, omega: sw.omega };
+            input.inject('jump', true);
+          } else input.inject('jump', false);
+          tick();
+          const f = player.snapshot();
+          if (f.mode === 'swing' && focus === 'swing_release') cue = true;
+          if (grabT >= 0 && t - grabT > press + 0.2 && f.mode === 'ground' && f.grounded) break;
+        }
+        input.inject('move', [0, 0]);
+        for (let i = 0; i < 30; i++) tick();
+        const land = player.snapshot().pos;
+        out.push(`press ${press.toFixed(2)} s (theta ${pressedAt?.theta.toFixed(0)}, omega ${pressedAt?.omega.toFixed(2)}): landed ${land.map((n) => n.toFixed(2)).join(', ')}${cue ? ', cue seen' : ''}`);
+        expect(land[1], out.join(' | ')).toBeCloseTo(AC5.y1, 2);
+        expect(land[2], out.join(' | ')).toBeLessThan(BA.zN + AC5.d);
+        expect(cue, out.join(' | ')).toBe(true);
+        player.dispose?.();
+      }
+    } finally {
+      phys.dispose();
+      built.dispose();
+    }
+  }, 60000);
 });
 
 describe('M16 at dusk: the Kujo van, the pup nests, bait spots and lanes', () => {

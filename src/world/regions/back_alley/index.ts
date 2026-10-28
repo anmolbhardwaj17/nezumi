@@ -72,6 +72,7 @@ import {
   HOOK_Y,
   LAUNDRY,
   LAUNDRY_ZIP,
+  COURSE_HOOK_LAND,
   laundryPoints,
   laundryZipPoints,
   METER_BOX,
@@ -493,10 +494,10 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   // ---- P3-029 the Thread-Line course (M18). AC5's line set: the insulated pipe pair leaves the unit's east side, runs up the
   // arcade wall and across the alley on a galvanised steel angle (the messenger) into the apartment wall; Denki's two screw
   // eyes in the angle are the course's hooks (`hooks`: the runtime draws the eyes and their red tags). The second laundry
-  // line, a thin nylon line strung steeply from a wall hook over AC5 down to one over the crates, is the zip line (drawn
-  // here, `drawn: false`).
+  // line, a thin nylon line strung from a wall hook over AC5 down the alley to one over the arcade's back landing (P4-056),
+  // is the zip line (drawn here, `drawn: false`).
   // P4-026: Denki's course is not there in the past era (no hooks, no zip line, no line set across the alley).
-  const hooks: HookPoint[] = past ? [] : COURSE_HOOKS.map((h) => ({ id: h.id, point: [AC_BRIDGE.x, HOOK_Y, h.z] as V3, facing: [0, 0] as [number, number], surface: 'metal' as const }));
+  const hooks: HookPoint[] = past ? [] : COURSE_HOOKS.map((h) => ({ id: h.id, point: [AC_BRIDGE.x, HOOK_Y, h.z] as V3, facing: [0, 0] as [number, number], surface: 'metal' as const, land: COURSE_HOOK_LAND }));
   const zipLines: ZipLine[] = past ? [] : [{ id: 'laundry_zip', points: laundryZipPoints(8), radius: LAUNDRY_ZIP.radius, surface: 'cloth', drawn: false }];
   if (!past) {
     const Br = AC_BRIDGE;
@@ -529,6 +530,7 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
     nylon.emissive.setHex(0x2a2218);
     const zpts = laundryZipPoints(16).map((p) => new THREE.Vector3(...p));
     mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(zpts), 48, LAUNDRY_ZIP.radius, 6, false), nylon, [0, 0, 0]);
+    // Both ends are on the side walls (north over AC5, south over the landing): each shank runs into its wall.
     for (const [p, s] of [[LAUNDRY_ZIP.from, 1], [LAUNDRY_ZIP.to, -1]] as const) {
       mesh(new THREE.TorusGeometry(0.011, 0.0025, 5, 10), bracketMat, [p[0], p[1], p[2]], { rot: [0, HALF_PI, 0] });
       cyl(0.003, [p[0], p[1] + 0.011, p[2]], [p[0], p[1] + 0.011, p[2] - s * 0.03], bracketMat, 5);

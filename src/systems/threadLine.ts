@@ -22,6 +22,12 @@ export interface HookPoint {
   reach?: number;
   /** What the creak sounds on (default metal). */
   surface?: Surface;
+  /**
+   * P4-056: the side of the swing a jump off it should land on: `far` (across, past the hook from where the line was
+   * thrown) or `back` (where it was thrown from). Set, the swing assist holds a jump until the swing can throw there
+   * (`swingAssist.ts`). Unset: a jump lets go at once.
+   */
+  land?: 'far' | 'back';
 }
 
 /**

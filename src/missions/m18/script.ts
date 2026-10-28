@@ -6,8 +6,12 @@ import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dial
 import { beatClear, DialogueQueue, DROP_ALL, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { GoalEta } from '../runtime/eta';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
-import { ROOF_PARTS, type RoofPartId } from '../../world/regions/shotengai/layout';
-import { AC4_TOP, AC5_TOP, ALLEY_ID, ARCADE_ID, BEAT_OF, BODY_UP, EV, IDLE_NUDGE, KEEP, M18, NO_FALLS, ON_ROOF, PART_IDS, PART_REACH, PARTS, partAt, WORKER_ID, WORKER_NEAR, WORKER_SPAWN } from './data';
+import { ROOF_PARTS, WALKWAY, type RoofPartId } from '../../world/regions/shotengai/layout';
+import { FLOOD_ZONE, WEST_LANDING } from '../../world/regions/back_alley/layout';
+import { sampleWater } from '../../systems/water';
+import { AlleyGate } from '../alleyGate';
+import { DenkiActor } from '../m05/denki';
+import { AC4_TOP, AC5_TOP, ALLEY_ID, ARCADE_ID, BEAT_OF, BODY_UP, COIL_DECK, CP_ZONE, DENKI_ROOF, DENKI_ROOF_YAW, EV, FALL_OFF, GATE_EV, IDLE_NUDGE, KEEP, M18, NO_FALLS, ON_ROOF, PART_IDS, PART_REACH, PARTS, partAt, WORKER_ID, WORKER_NEAR, WORKER_SPAWN } from './data';
 import { createPartKit, type PartKit } from './parts';
 
 /**
@@ -177,6 +181,19 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   let hidden = false;
   let roofAt: number | null = null;
   let lastSeen = -Infinity;
+  // P4-056: the flooded floor's gate (swept back to the checkpoint), a fall off the roof, the zone checkpoints raised.
+  const gate = new AlleyGate();
+  let gateSent = false;
+  const zones = new Set<string>();
+  // P4-056: Denki meets Haru on the roof walkway with the parts (built now, under the loading screen, as M05's).
+  const denki = new DenkiActor(DENKI_ROOF, DENKI_ROOF_YAW);
+  let denkiOff: (() => void) | null = null;
+  /** A zone checkpoint (`CP_ZONE`), once per run of this script: the runtime keeps only a newer one. */
+  const zone = (id: string): void => {
+    if (zones.has(id)) return;
+    zones.add(id);
+    host.bus.emit('mission:event', { type: 'checkpoint', data: { id, source: 'm18' } });
+  };
 
   const fire = (trigger: string, beat: number): void => {
     for (const id of triggers[trigger] ?? []) {
@@ -207,6 +224,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     kit = null;
     near = false;
     ready = null;
+    denkiOff = null;
     host.setMarker(null);
   };
 
@@ -221,7 +239,8 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
       if (taken.has(id)) continue;
       const box = ROOF_PARTS[id].box;
       const item = ROOF_PARTS[id].item;
-      const obj = k.place(id, [item[0], box.c[1] + box.s[1] / 2, item[2]], id === 'spring' ? 0.5 : id === 'coil' ? 1.1 : 0);
+      // P4-056: the wire coil lies on the walkway grating (`COIL_DECK`), the others on their boxes.
+      const obj = id === 'coil' ? k.place(id, COIL_DECK, 1.1) : k.place(id, [item[0], box.c[1] + box.s[1] / 2, item[2]], id === 'spring' ? 0.5 : 0);
       const off = host.addObject(obj);
       let gone = false;
       const remove = (): void => {
@@ -267,6 +286,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
         break;
       case M18.back:
         fire('beat:4', beat);
+        showDenki();
         break;
       case M18.end:
         // The talk objective plays the composed end talk (the hachimaki in it): no fall all run marks the optional (a raw event
@@ -274,8 +294,22 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
         queue.clear();
         if (!fell) host.bus.emit('mission:event', { type: NO_FALLS.id, data: { source: 'm18' } });
         host.emit(EV.hachimaki);
+        showDenki();
+        denki.faceTo(host.feet() ?? DENKI_ROOF);
         break;
     }
+  };
+
+  /** Denki on the walkway's east end (the arcade loaded, the parts in). */
+  const showDenki = (): void => {
+    if (ready !== ARCADE_ID || denkiOff) return;
+    const off = host.addObject(denki.object);
+    let gone = false;
+    denkiOff = (): void => {
+      if (!gone) off();
+      gone = true;
+    };
+    removers.push(denkiOff);
   };
 
   const syncObjective = (): void => {
@@ -354,6 +388,11 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
       const from = airFrom ?? e.pos[1] + e.height;
       airFrom = null;
       if (from - e.pos[1] >= NO_FALLS.height - 1e-6) onFall({ height: Number((from - e.pos[1]).toFixed(2)) });
+      // P4-056: off a roof swing (or the walkway) onto the arcade floor while the parts are out: back to the checkpoint.
+      if (ready === ARCADE_ID && (cur === M18.parts || cur === M18.back) && from - e.pos[1] >= FALL_OFF - 1e-6 && !gateSent) {
+        gateSent = true;
+        host.bus.emit('mission:event', { type: GATE_EV.fellOff, data: { source: 'm18', at: [...e.pos], height: Number((from - e.pos[1]).toFixed(2)) } });
+      }
     }),
     host.bus.on('player:knockout', (e) => onFall({ height: Number(e.height.toFixed(2)), cause: e.cause })),
   ];
@@ -361,7 +400,16 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   /** The course: AC4's top (the hook's line), AC5's top after the swing, the zip ride's end. */
   const stepAlley = (feet: Vec3Tuple): void => {
     const grounded = lastMode === 'ground';
-    if (cur === M18.hook && grounded && Math.abs(feet[1] - AC4_TOP.y) < 0.06 && feet[0] > AC4_TOP.x0 - 0.05 && feet[0] < AC4_TOP.x1 + 0.05 && feet[2] > 0.9) once(EV.acHook);
+    // P4-056: the flooded floor between the landing and the vent sweeps a rat back to the last checkpoint.
+    if (!gateSent && gate.step(feet, sampleWater([FLOOD_ZONE], feet) !== null, stepDt)) {
+      gateSent = true;
+      host.bus.emit('mission:event', { type: GATE_EV.swept, data: { source: 'm18', at: gate.at } });
+    }
+    if (cur === M18.hook && grounded && Math.abs(feet[1] - AC4_TOP.y) < 0.06 && feet[0] > AC4_TOP.x0 - 0.05 && feet[0] < AC4_TOP.x1 + 0.05 && feet[2] > 0.9) {
+      once(EV.acHook);
+      // P4-056: up on AC4 by the hook: the checkpoint before the swing.
+      zone(CP_ZONE.ac4);
+    }
     // On AC5's top (only the swing gets there): the hook beat ends once the swing's cheer (Denki's "Let go at the top!" and
     // Haru's "Trust the spring") is over, so the zip's instruction starts on time.
     if (cur === M18.hook && acrossAt === null && grounded && Math.abs(feet[1] - AC5_TOP.y) < 0.06 && feet[0] > AC5_TOP.x0 - 0.05 && feet[0] < AC5_TOP.x1 + 0.05 && feet[2] < AC5_TOP.z1 + 0.03) {
@@ -375,6 +423,9 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     // Off the zip line and standing: the test course is done. Denki's "It works!" closes the beat (the roof's instruction then
     // starts on time).
     const now = host.elapsed();
+    // The ride ends on the arcade's back landing (P4-056: a drop off the line into the flood is the gate's, not the course's end).
+    const onLanding = feet[0] < WEST_LANDING.x1 + 0.05 && feet[1] > WEST_LANDING.top - 0.05;
+    if (cur === M18.zip && zipEnded && grounded && !onLanding) zipEnded = false;
     if (cur === M18.zip && zipEnded && grounded && courseAt === null) {
       progressAt = now;
       zipEnded = false;
@@ -394,7 +445,8 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     const body: Vec3Tuple = [feet[0], feet[1] + BODY_UP, feet[2]];
     for (const k of PART_IDS) {
       if (taken.has(k)) continue;
-      const it = ROOF_PARTS[k].item;
+      const it = partAt(k);
+      // The spring and the LED bead are in reach only from a hook's line (the walkway cannot reach them); the coil from the deck.
       if (Math.hypot(body[0] - it[0], body[1] - it[1], body[2] - it[2]) > PART_REACH) continue;
       taken.add(k);
       host.keep?.(KEEP.part(k));
@@ -409,6 +461,11 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
       progressAt = host.elapsed();
       host.complete(M18.parts);
     }
+    // P4-056: a checkpoint after each part while more are left, once Haru stands on the walkway again (the walkway's east end).
+    const onDeck = lastMode === 'ground' && Math.abs(feet[1] - WALKWAY.top) < 0.06;
+    if (cur === M18.parts && onDeck && taken.size >= 1 && taken.size < PART_IDS.length) zone(CP_ZONE.part1);
+    if (cur === M18.parts && onDeck && taken.size >= 2 && taken.size < PART_IDS.length) zone(CP_ZONE.part2);
+    if (denkiOff) denki.step(stepDt, feet);
     markNearest(feet);
     // The worker turns this way while the rat is up on the walkway: "Down, behind the vent"; then "He is past".
     const now = host.elapsed();
@@ -438,8 +495,10 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     }
   };
 
+  let stepDt = 0;
   return {
-    step(_dt: number): void {
+    step(dt: number): void {
+      stepDt = dt;
       const now = host.elapsed();
       syncObjective();
       eta.update(host.goalGap?.() ?? null, now);
@@ -476,6 +535,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
       for (const off of offs) off();
       queue.clear();
       teardown();
+      denki.dispose();
     },
   };
 }

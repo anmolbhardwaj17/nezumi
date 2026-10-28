@@ -56,8 +56,17 @@ export const courseUp = (): Step[] => [
 /** The course's hook (beat 1): the line at hook_ac_s, pumped 2 s, a jump off the far turn onto AC5's top. */
 export const courseHook = (shot?: string): Step[] => [hookSwing('hook_ac_s', { out: 'pump', pumpFor: 2, release: 'jump', land: AC5_BOX, timeout: 20, ...(shot ? { shot } : {}) }), waitUntil('on AC5', onAc5, { timeout: 3 })];
 
-/** The laundry zip line (beat 1), from AC5's top: under its high end, `gadget`, the slide across the alley onto the crates. */
-export const courseZip = (): Step[] => [sneak(true), goto(ZIP_START, { tol: 0.03, timeout: 10 }), sneak(false), zipRide('laundry_zip', { timeout: 10 }), waitUntil('down on the crates', onCrates, { timeout: 3 })];
+/** On the arcade's back landing (dry, 0.2 m up), where the zip line drops Haru (P4-056). */
+export const onLanding = (w: World): boolean => grounded(w) && (w.pos()?.[0] ?? 9) < WEST_LANDING.x1 && Math.abs(y(w) - WEST_LANDING.top) < 0.04;
+
+/**
+ * The laundry zip line (beat 1), from AC5's top: under its high end, `gadget`, the slide west down the alley over the flood
+ * and the drop onto the arcade's back landing (P4-056: forward, by the back door).
+ */
+export const courseZip = (): Step[] => [sneak(true), goto(ZIP_START, { tol: 0.03, timeout: 10 }), sneak(false), zipRide('laundry_zip', { timeout: 10 }), waitUntil('down on the landing', onLanding, { timeout: 3 })];
+
+/** From where the zip line drops Haru on the landing to the arcade's back door, arcade_back (the link). */
+export const landingToArcadeBack = (): Step[] => [goto('arcade_back', { tol: 0.08, timeout: 10 })];
 
 /** Off the crates east onto the vent's ledge, to denki_vent (the course's end, and the mission's). */
 export const cratesToVent = (): Step[] => [
