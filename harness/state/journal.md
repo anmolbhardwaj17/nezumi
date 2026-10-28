@@ -1453,3 +1453,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 18:13 [P4-064] start (attempt 1): M22: checkpoint on roof C with the ball for the return trip
 - 2026-10-28 18:13 [P4-065] start (attempt 1): M23: checkpoint at the end of the torii tunnel
 - 2026-10-28 18:13 [P4-066] start (attempt 1): M27: no walk back to the ladder, and a checkpoint before the window jump
+- 2026-10-28 18:15 [P4-085] added: HUD label text not centered in its box (FISH CAKE item label, and every boxed label)
+- 2026-10-28 18:16 mentor message mmvs3ydv7 handled: Yes, the text sits left with extra space on the right, likely letter spacing adding a gap after the last letter. P4-085 fixes it for every boxed label and adds a check that measures the gaps.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T12:43:45.635Z",
+  "updated": "2026-10-28T12:45:58.639Z",
   "phases": [
     {
       "id": "P0",
@@ -11909,6 +11909,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-28T12:07:29.723Z"
+    },
+    {
+      "id": "P4-085",
+      "phase": "P4",
+      "title": "HUD label text not centered in its box (FISH CAKE item label, and every boxed label)",
+      "desc": "Anmol 2026-10-28 screenshot: the 'FISH CAKE' item label (orange border) has the text pushed left with about twice the padding on the right. Likely cause: letter-spacing adds trailing space after the last letter, or a fixed min-width with left-aligned text. Fix it at the root in src/ui/styles.css for every boxed HUD label (item and pickup labels, interact prompts like 'E LEAVE', HIDING/HIDDEN panels, step tracker badge, checkpoint indicator): equal left and right padding around the visible text (compensate letter-spacing with a matching padding-left or a negative margin-right on the text), vertical centering too. Add a check that measures the visible text box inside each label box in a shot or DOM probe and fails if left and right gaps differ by more than 2 px.",
+      "accept": [
+        "DOM probe over every boxed HUD label quotes left and right gap within 2 px and top and bottom within 2 px; close-up shots of the FISH CAKE label, E LEAVE prompt and HIDDEN panel Read and look centered; verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T12:45:58.638Z"
     }
   ]
 }
