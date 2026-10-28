@@ -102,15 +102,59 @@ export interface LocomotionInput {
   sneak?: boolean;
   sprint?: boolean;
   airborne?: boolean;
+  /** P4-072: the last frame was the gallop (it holds down to `RUN_HOLD`). */
+  wasRun?: boolean;
 }
 
-/** Picks idle, sneak, walk, run or air from player speed and intent. */
-export function pickLocomotion(i: LocomotionInput): RatState {
+/** Over this ground speed (m/s) the rat gallops even without sprint (a sprint that just ended, a slope run down). */
+export const RUN_FROM = 1.35;
+/**
+ * P4-072: a gallop that slows without sprint (released, or the stamina ran out) keeps bounding down to this speed, just
+ * over the walk's 1.1 m/s, so the trot starts at its own rate instead of a sped up trot between 1.35 and 1.1 m/s.
+ */
+export const RUN_HOLD = 1.15;
+
+/** Picks idle, sneak, walk, run or air from player speed and intent. Sprint is always the gallop (P4-072). */
+export function pickLocomotion(i: LocomotionInput, wasRun = i.wasRun ?? false): RatState {
   if (i.airborne) return 'air';
   if (i.speed < 0.06) return 'idle';
   if (i.sneak) return 'sneak';
-  if (i.sprint || i.speed > 1.35) return 'run';
+  if (i.sprint || i.speed > (wasRun ? RUN_HOLD : RUN_FROM)) return 'run';
   return 'walk';
+}
+
+/**
+ * P4-072: the gallop's stride (share of `FOOT_GAITS.run.stride`) by the sprint's top speed. A sprint capped low (a balance
+ * line at 1.4 m/s, wading, a slow buff) is a short, slow bound: the stride shortens with the speed down to `min` and the
+ * cycle rate (speed over stride) still falls, so it never turns into a quick shuffle. Full stride from `full` m/s (the
+ * anatomy rows measure the gallop at 1.8 and 2.6 m/s on the full stride; the carry sprint's 2.08 m/s is full too).
+ */
+export const GALLOP_STRIDE = { min: 0.7, low: 0.6, full: 1.8 } as const;
+
+export function gallopStride(speed: number): number {
+  const t = Math.min(1, Math.max(0, (speed - GALLOP_STRIDE.low) / (GALLOP_STRIDE.full - GALLOP_STRIDE.low)));
+  return GALLOP_STRIDE.min + (1 - GALLOP_STRIDE.min) * t * t * (3 - 2 * t);
+}
+
+/**
+ * P4-072: the tired trot (stamina run out): head hung low, ears back, tail down, the body a little lower and the flanks
+ * heaving (a pant). Added over the walk or carry pose by the tired weight (0..1). Radians and meters before model scale.
+ */
+export const TIRED = { head: 0.2, ears: 0.35, tail: -0.1, drop: 0.0012, pant: 0.035, panthz: 4.2, whisker: -0.12, fade: 0.35 } as const;
+
+/** Adds the tired look to `p` by `k` (0 none, 1 full) at clock `t` (s). Pure; returns `p`. */
+export function applyTired(p: RatPose, k: number, t: number): RatPose {
+  const w = Math.min(1, Math.max(0, k));
+  if (w <= 0) return p;
+  const pant = Math.sin(t * Math.PI * 2 * TIRED.panthz);
+  p.headPitch += TIRED.head * w;
+  p.earBack += TIRED.ears * w;
+  p.tailLift += TIRED.tail * w;
+  p.bob -= TIRED.drop * w;
+  p.chestPitch += TIRED.pant * w * pant;
+  p.headPitch -= TIRED.pant * 0.6 * w * pant;
+  p.whisker += TIRED.whisker * w;
+  return p;
 }
 
 /**

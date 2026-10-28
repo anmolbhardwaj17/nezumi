@@ -342,6 +342,53 @@ describe('player verbs (headless, real physics)', () => {
     expect(r.player.snapshot().carrying).toBeNull();
   });
 
+  // P4-072: sprint with something in the mouth is the gallop (never the carry trot sped up); walking with it is the carry
+  // trot; out of stamina the rat trots with the tired look, and the gallop holds until the speed is down to a walk.
+  it('P4-072: a carried sprint gallops, a carried walk trots, out of stamina is a tired trot', () => {
+    // A long open floor south of the course (the cloth climbable at z 3 is never reached).
+    const capsule: PropSpec = { id: 'capsule', shape: 'box', half: [0.0165, 0.0055, 0.0055], pos: [0, 0.0055, -19.9], mass: 0.015, mesh: new THREE.Group(), carry: { bulky: false } };
+    const r = makeRig({ statics: [boxFromBounds([-2, -0.3, -21], [2, 0, -1], { tag: 'floor', surface: 'tile' })], props: [capsule], start: [0, 0, -20] });
+    press(r, 'interact');
+    expect(r.player.snapshot().carrying).toBe('capsule');
+    const states = new Set<string>();
+    const frame = (): string => {
+      r.tick(1);
+      r.player.sync(1, 1 / 60);
+      return r.player.animator.state;
+    };
+    r.input.inject('move', [0, 1]);
+    for (let i = 0; i < 6; i++) frame();
+    for (let i = 0; i < 30; i++) states.add(frame());
+    expect([...states]).toEqual(['carry']);
+    r.input.inject('sprint', true);
+    states.clear();
+    for (let i = 0; i < 12; i++) frame();
+    for (let i = 0; i < 40; i++) states.add(frame());
+    expect([...states]).toEqual(['run']);
+    expect(r.player.snapshot().carrying).toBe('capsule');
+    // Let go of sprint: the gallop slows and holds until the speed is near the carry walk, then the carry trot.
+    r.input.inject('sprint', false);
+    const seen: Array<[string, number]> = [];
+    for (let i = 0; i < 90; i++) seen.push([frame(), r.player.snapshot().speed]);
+    const first = seen.findIndex(([st]) => st === 'carry');
+    expect(first).toBeGreaterThan(0);
+    expect((seen[first - 1] as [string, number])[0]).toBe('run');
+    expect((seen[first] as [string, number])[1]).toBeLessThan(1.2);
+    expect(seen.slice(first).every(([st]) => st === 'carry')).toBe(true);
+    press(r, 'interact');
+    expect(r.player.snapshot().carrying).toBeNull();
+    // Out of stamina with sprint held: a walk (the trot), never a gallop at a trot's speed or a trot at a gallop's.
+    r.player.stamina.value = 0.05;
+    r.input.inject('sprint', true);
+    r.input.inject('move', [0, 1]);
+    for (let i = 0; i < 150; i++) frame();
+    expect(r.player.snapshot().exhausted).toBe(true);
+    expect(r.player.animator.state).toBe('walk');
+    expect(r.player.snapshot().speed).toBeLessThan(1.15);
+    r.input.inject('sprint', false);
+    r.input.inject('move', [0, 0]);
+  });
+
   it('drops a carried item when interact is pressed with nothing in reach', () => {
     const capsule: PropSpec = { id: 'capsule', shape: 'box', half: [0.0165, 0.0055, 0.0055], pos: [0, 0.0055, 0.1], mass: 0.015, mesh: new THREE.Group(), carry: {} };
     const r = makeRig({ props: [capsule] });

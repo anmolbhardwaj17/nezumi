@@ -746,6 +746,19 @@ Uneven ground (P2-054 attempt 2):
 | `ratModel.ts` fur shader | A fragment whose skinned normal faces away from the camera (a skin fold) is bent back and darkened as a crease; grazing direct light on the limbs (`ratLimb` attribute, leg skin weights) is dimmed where they meet the body. The lab's two rim lights cast shadows. Fur read (P2-128): body fur gets locks (noise about 3 mm across, 13 mm along the body, darker gaps, lighter warm tips, faded by `fwidth` so they never shimmer) and a sheen toward the outline (direct light up to 2.1x, indirect 1.45x at grazing angles, limbs mostly excluded); no new mesh or pass (3 draw calls). Whiskers are dim warm grey unlit lines. |
 | `lab/anatomyProbe.ts` | `footSlide` also reports `downs` (touch downs per foot over the same cycles), `snoutMin` and `whiskerMin` (over the lab ground). `look` with a pitch down stands the rat at a ledge edge (on flat ground the snout clearance stops a 40 degree look down). |
 
+## Sprint is always the gallop (P4-072)
+
+Holding sprint plays the bounding gallop (front pair, then hind pair, spine flex, a flight) wherever the rat is: every region, slopes, wet floors, balance lines, carrying, young Tetsu. Out of stamina the rat trots at the walk speed with a tired look.
+
+| Where | What |
+|---|---|
+| `src/actors/rat/gait.ts` | `pickLocomotion(i, wasRun)`: sprint is always 'run'; a gallop slowing without sprint holds down to `RUN_HOLD` 1.15 m/s (was a sped up trot from 1.35). `gallopStride(top)`: the gallop's stride share by the sprint's TOP speed (full from 1.8 m/s, 0.7 at 0.6), so a capped sprint (balance line, wading) is a short, slow bound. `TIRED`, `applyTired`: head hung, ears back, tail down, a pant. |
+| `src/actors/rat/animator.ts` | `RatMotion.carry` (the gallop keeps the carry's head lift, `CARRY_GALLOP_HEAD`), `tired` (eased weight, read `animator.tired`), `sprintTop` (to `loco.sprintTop`). |
+| `src/actors/rat/locomotion.ts` | `strideScale` takes `gallopStride(sprintTop)` while sprinting; `load` (the mouth mesh) is kept `LOAD_CLEAR` over the ground by `clearHead`'s neck lift, from its underside vertices (picked once per load in its own frame). |
+| `src/actors/player/player.ts` | `verbState` gives 'carry' only off sprint and at trot speeds; `sprintTop` from `moveFree` and `runBalance`; `tired` from `stamina.exhausted`; the gait probe hook (`setGaitProbe`, `recordGait`, `carryLow`). |
+| `src/actors/rat/gaitProbe.ts` | Pure `GaitRecorder`: per animator frame while sprint is active (skid turns left out): gait states, touch downs paired by girdle (`pairShare`), pair blocks in landing order (`blocks`, `orderShare`), flight share, cycles a second, frames with no foot IK. `isGallop`. Tests `gaitProbe.test.ts`. |
+| Debug | `region('gaitProbe', {op})`: `start`, `stop`, `{}` reads the summary (plus `tired` weight), `open` (clearest level run from the feet, `all` for 16 headings), `stage` (`ramp` or `wet` colliders on the move_course run lane, null removes), `stamina` (`value`, `exhausted`), `carryNow`. Scenario `sprint_gait_everywhere` (`harness/verify/scripts/sprint_gait_everywhere.js`, frame sequences `seq_gait_gallop`, `seq_gait_gallop_pup`, `seq_gait_tired_trot`, `seq_gait_gallop_young`, close side camera that tracks the rat). |
+
 ## Teleport snap (P2-087)
 
 | Module | What |

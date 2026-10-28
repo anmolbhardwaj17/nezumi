@@ -4,7 +4,7 @@ import { HeadLook } from './clips/lookAt';
 import { ClipPlayer } from './clips/player';
 import { BonePose, HEAD_SHARES } from './clips/rig';
 import { FOOT_GAITS, type GroundFn } from './feet';
-import { GALLOP_FLEX, lerpPose, neutralPose, pickLocomotion, type RatPose, type RatState, solveGait, STRIDE } from './gait';
+import { applyTired, GALLOP_FLEX, lerpPose, neutralPose, pickLocomotion, type RatPose, type RatState, solveGait, STRIDE, TIRED } from './gait';
 import { RatLocomotion } from './locomotion';
 import { DEFAULT_TAIL_STEP } from './tail';
 import type { RatModel } from './ratModel';
@@ -77,7 +77,23 @@ export interface RatMotion {
    * at the owner's stroke time `t` (s on the clip's loop, `SWIM_STROKE`). Null or left out: off.
    */
   swim?: { on: number; t: number } | null;
+  /**
+   * P4-072: something in the mouth. Sprinting with it is the gallop (never the carry trot sped up), with the carry's head
+   * lift on it (`CARRY_GALLOP_HEAD`) so the load clears the floor and the forelegs.
+   */
+  carry?: boolean;
+  /** P4-072: stamina run out: the trot gets the tired look (`applyTired`), eased in and out over `TIRED.fade` s. */
+  tired?: boolean;
+  /**
+   * P4-072: the top speed of the sprint now (m/s; 0 or left out when not sprinting). A sprint capped low (a balance line,
+   * wading, a slow buff) gallops on a short stride (`gallopStride`); the speeding up and slowing down of a full sprint keep
+   * the full stride.
+   */
+  sprintTop?: number;
 }
+
+/** P4-072: head lift (rad, nose up) on the gallop while carrying, the carry trot's own lift (`GAITS.carry.headDown`). */
+export const CARRY_GALLOP_HEAD = 0.25;
 
 /** What the animator reads of the owner's body weight (P2-103, `BodyWeight` in src/actors/player/bodyWeight.ts). */
 export interface BodyPoseIn {
@@ -369,6 +385,7 @@ export class RatAnimator {
     this.skidW = 0;
     this.slideW = 0;
     this.swimW = 0;
+    this.tiredW = 0;
     this.twitch = 0;
     this.clips.clear();
     this.look.reset();
@@ -407,6 +424,12 @@ export class RatAnimator {
 
   /** The skid clip's weight (P2-103, faded by `SKID_FADE`). */
   private skidW = 0;
+  /** P4-072: the tired look's weight (stamina run out), eased by `TIRED.fade`. */
+  private tiredW = 0;
+  /** P4-072 read: the tired look's weight now (0..1). */
+  get tired(): number {
+    return this.tiredW;
+  }
   /** P2-064: the slide clip's weight (faded by `SLIDE_FADE`) and whether the slide is a rail. */
   slideW = 0;
   private slideRail = false;
@@ -517,7 +540,7 @@ export class RatAnimator {
 
   update(dt: number, m: RatMotion): RatState {
     const h = Math.min(Math.max(dt, 0), 0.1);
-    const state = m.forced ?? pickLocomotion(m);
+    const state = m.forced ?? pickLocomotion(m, this.state === 'run');
     this.state = state;
     this.time += h;
     // Ground per gait cycle: the foot gait's stride (scaled with the rat, so feet keep pace with the ground), else the table.
@@ -535,6 +558,11 @@ export class RatAnimator {
     // settles on a still rest instead of a moving one.
     // The gait's tail wave fades with the speed, so a stop does not freeze the tail out to one side of a wave.
     if (state === 'run' || state === 'walk' || state === 'carry') this.target.tailYaw *= Math.min(1, Math.max(0, m.speed) / TAIL_WAVE_FULL);
+    // P4-072: a gallop with something in the mouth keeps the carry's head lift; a tired trot hangs its head and pants.
+    if (state === 'run' && m.carry) this.target.headPitch -= CARRY_GALLOP_HEAD;
+    const tiredWant = m.tired && (state === 'walk' || state === 'carry' || state === 'idle') ? 1 : 0;
+    this.tiredW = this.first ? tiredWant : this.tiredW + Math.max(-h / TIRED.fade, Math.min(h / TIRED.fade, tiredWant - this.tiredW));
+    if (this.tiredW > 0) applyTired(this.target, this.tiredW, this.time);
     this.stillT = state === 'idle' ? this.stillT + h : 0;
     if (state === 'idle') {
       const k = Math.min(1, Math.max(0, (this.stillT - IDLE_SWAY.after) / IDLE_SWAY.fade));
@@ -596,6 +624,7 @@ export class RatAnimator {
     // The gait's life rests while the skid pose takes the body.
     const life = Math.min(1, Math.max(0, m.life ?? 0)) * (1 - this.skidW);
     this.loco.liftMul = 1 + GAIT_LIFE.gallopLift * life * Math.min(1, this.loco.vel.length() / 1.4);
+    this.loco.sprintTop = m.sprintTop ?? 0;
     this.loco.plan(h, state, this.phase / (Math.PI * 2), Math.max(0, m.speed), (1 - this.clips.bodyWeight()) * (1 - this.surface.bent));
     this.loco.adaptBody(this.base);
     // P2-103: the body weight and the gait's life on the pose (before the clips, so landings and flips layer on top).

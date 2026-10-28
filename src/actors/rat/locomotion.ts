@@ -3,7 +3,7 @@ import { TorsoField } from './clips/probe';
 import { HEAD_SHARES, type BonePose } from './clips/rig';
 import { FOOT_GAITS, FootPlanner, isFront, type GroundFn, type GroundHit, type PlanInput, type Vec3 } from './feet';
 import { contactWorld, LegSolver, legDefs, REACH, type LegBones, type LegDef } from './footIk';
-import { solveGait, type RatState } from './gait';
+import { gallopStride, solveGait, type RatState } from './gait';
 import type { RatModel } from './ratModel';
 
 /**
@@ -79,6 +79,16 @@ const SWING_RAYS = { front: [-0.012, 0, 0.012], hind: [-0.028, -0.014, 0, 0.014]
  * Snout clearance (P2-054 attempt 2): bands of rest z (rig units) along the snout whose lowest points are checked, the
  * clearance kept (m at scale 1), the largest neck lift (rad) and how fast it eases back (1/s).
  */
+/**
+ * P4-072: a load in the mouth (a pup held by the scruff) keeps this much room (m at scale 1) over the ground under it: the
+ * neck lifts the head like for the snout (`clearHead`). The carry trot already holds a pup 7 to 19 mm up (no lift there);
+ * the gallop's front landing dipped it 12 mm into the floor.
+ */
+export const LOAD_CLEAR = 0.006;
+/** The load's underside: vertices this far (m at scale 1) over its lowest one, in its own frame. */
+const LOAD_BAND = 0.015;
+/** At most this many underside vertices are checked each frame. */
+const LOAD_SAMPLES = 160;
 const SNOUT = { bands: [[0.1, 0.112], [0.112, 0.124], [0.124, 0.136], [0.136, 0.146], [0.146, 0.2]] as ReadonlyArray<readonly [number, number]>, clear: 0.004, maxLift: 0.7, relax: 6, ahead: 0.06 } as const;
 /** Whisker points follow the highest ground sample within this distance (m at scale 1). */
 const WHISKER_REACH = 0.03;
@@ -222,6 +232,14 @@ export class RatLocomotion {
   private readonly whiskerGrid: Array<{ x: number; z: number; plane: THREE.Plane | null }> = WHISKER_GRID.map(() => ({ x: 0, z: 0, plane: null }));
   /** Neck lift keeping the snout off the ground this frame (rad, nose up). */
   headLift = 0;
+  /** P4-072: the owner's sprint top speed (m/s, 0 when not sprinting), for the gallop's stride (`gallopStride`). */
+  sprintTop = 0;
+  /** P4-072: what the rat holds in its mouth (on the mouth socket), kept clear of the ground by `clearHead`; null: nothing. */
+  load: THREE.Object3D | null = null;
+  private loadOf: THREE.Object3D | null = null;
+  /** Vertices of the load's underside (picked once per load in its own frame), checked against the ground each frame. */
+  private loadVerts: Array<{ mesh: THREE.Mesh; i: number }> = [];
+  private loadSkins: THREE.SkinnedMesh[] = [];
   private readonly tmpQ = new THREE.Quaternion();
   private readonly tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly tiltQ = new THREE.Quaternion();
@@ -513,7 +531,9 @@ export class RatLocomotion {
     const crouch = SLOPE.crouch * Math.abs(this.slope) * sc;
     // The gait cycle runs on the stride used this frame (the animator advanced the phase with it); the next frame's
     // stride follows the slope.
-    this.strideScale = moving ? 1 / (1 + SLOPE.stride * Math.abs(this.slope)) : 1;
+    // P4-072: a sprint capped at a low top speed is a short, slow bound (`gallopStride`), never the full stride's legs at
+    // a crawl or a shuffle. The speeding up and slowing down of a full sprint keep the full stride.
+    this.strideScale = moving ? (state === 'run' && this.sprintTop > 0 ? gallopStride(this.sprintTop) : 1) / (1 + SLOPE.stride * Math.abs(this.slope)) : 1;
     let raise = 0;
     for (const z of BELLY_SAMPLES) {
       const zz = z * sc;
@@ -859,6 +879,22 @@ export class RatLocomotion {
         if (deficit > 0) need = Math.max(need, Math.asin(Math.min(1, deficit / lever)));
       }
     }
+    // The load's box corners (in its own frame, from its meshes' boxes) against the ground under them, now and a moment ahead.
+    const load = this.load;
+    if (load) {
+      if (this.loadOf !== load) this.measureLoad(load);
+      for (const sk of this.loadSkins) sk.skeleton.update();
+      for (const { mesh, i } of this.loadVerts) {
+        mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld);
+        const lever = Math.max(0.02 * sc, Math.hypot(p.x - pivot.x, p.z - pivot.z));
+        for (const tau of [0, ahead]) {
+          const g = gf(p.x + this.vel.x * tau, p.z + this.vel.z * tau, p.y + 0.06 * sc);
+          if (!g) continue;
+          const deficit = LOAD_CLEAR * sc - (p.y + this.vel.y * tau - g.y) * g.ny;
+          if (deficit > 0) need = Math.max(need, Math.asin(Math.min(1, deficit / lever)));
+        }
+      }
+    }
     need = Math.min(SNOUT.maxLift, need * this.weight);
     this.headLift = need > this.headLift ? need : this.headLift + (need - this.headLift) * (1 - Math.exp(-SNOUT.relax * dt));
     if (this.headLift > 1e-4) {
@@ -936,6 +972,42 @@ export class RatLocomotion {
   }
 
   /** Forget the feet (a teleport): they are planted again under the body on the next frame. */
+  /**
+   * The load's underside: every vertex within `LOAD_BAND` of its lowest point in the load's own frame (the mouth socket's
+   * up), thinned to at most `LOAD_SAMPLES`. Skinned meshes are skinned with their bones as posed now (the pup's are still).
+   */
+  private measureLoad(load: THREE.Object3D): void {
+    this.loadOf = load;
+    this.loadVerts = [];
+    this.loadSkins = [];
+    load.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(load.matrixWorld).invert();
+    const v = new THREE.Vector3();
+    const all: Array<{ mesh: THREE.Mesh; i: number; y: number }> = [];
+    let low = Infinity;
+    load.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      const pos = mesh.isMesh ? mesh.geometry?.getAttribute('position') : undefined;
+      if (!pos) return;
+      const sk = mesh as THREE.SkinnedMesh;
+      if (sk.isSkinnedMesh) {
+        sk.skeleton.update();
+        this.loadSkins.push(sk);
+      }
+      for (let i = 0; i < pos.count; i++) {
+        const y = mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).applyMatrix4(inv).y;
+        all.push({ mesh, i, y });
+        low = Math.min(low, y);
+      }
+    });
+    const band = all.filter((x) => x.y < low + LOAD_BAND * this.model.params.scale);
+    const step = Math.max(1, Math.ceil(band.length / LOAD_SAMPLES));
+    for (let k = 0; k < band.length; k += step) {
+      const x = band[k] as (typeof band)[number];
+      this.loadVerts.push({ mesh: x.mesh, i: x.i });
+    }
+  }
+
   reset(): void {
     this.planner.forget();
     this.meter?.restart();

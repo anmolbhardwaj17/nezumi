@@ -26,6 +26,8 @@ import { makeRatGround } from './ratGround';
 import { ClimbSurfaceDriver } from '../rat/spine/climbProfile';
 import type { GroundFn, GroundHit } from '../rat/feet';
 import { LookChooser } from '../rat/lookTargets';
+import { GaitRecorder } from '../rat/gaitProbe';
+import { RUN_FROM, RUN_HOLD } from '../rat/gait';
 import { hangFeet, ledgeClimbable, ledgeTangent, senseClimbOut, senseLedge, senseLedgeAhead, senseLip, slideLedge, type LedgeHit, type LipHit } from './ledge';
 import { bedDepth, findsFloor, floatFeetY, floats, stepStroke, stepSwimStamina, stepSwimVel, swimTopSpeed, swimTurn, type SwimClock } from './swim';
 import { perchVelocity, sensePerch } from './perch';
@@ -294,6 +296,12 @@ export class PlayerSystem {
   private sprinting = false;
   /** Debug: a state that overrides the one picked by the verbs (`debug.region('playerState', {state})`). */
   forcedState: RatState | null = null;
+  /** P4-072 debug: records the drawn gait while sprinting (`region('gaitProbe')`); null when no probe runs. */
+  gaitProbe: GaitRecorder | null = null;
+  private gaitProbeSeen = 0;
+  /** P4-072: the top speed of the sprint this step (m/s, 0 when not sprinting): a capped sprint gallops on a short stride. */
+  private sprintTop = 0;
+  private readonly gaitBox = new THREE.Box3();
 
   readonly tuning: PlayerTuning = defaultTuning();
   readonly stamina: StaminaState = newStamina();
@@ -594,6 +602,51 @@ export class PlayerSystem {
   }
 
   /** P2B-015: the claw foley of this step (`PlayerFoley`): every foot the gait planted since the last frame. */
+  /**
+   * P4-072 probe: the lowest vertex of the carried thing's meshes over the drawn feet (m), null with an empty mouth.
+   * Whisker lines are left out (they may brush the floor). Skinned parts use their bones as posed now. Debug only: it
+   * visits every vertex.
+   */
+  carryLow(): number | null {
+    if (!this.carried) return null;
+    const load = this.carried.spec.mesh;
+    load.updateMatrixWorld(true);
+    let low = Infinity;
+    const v = this.gaitBox.min;
+    load.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      const pos = mesh.isMesh ? mesh.geometry?.getAttribute('position') : undefined;
+      if (!pos) return;
+      const sk = o as THREE.SkinnedMesh;
+      if (sk.isSkinnedMesh) sk.skeleton.update();
+      for (let i = 0; i < pos.count; i++) low = Math.min(low, mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).y);
+    });
+    return Number.isFinite(low) ? low - this.object.position.y : null;
+  }
+
+  /** P4-072: starts (or stops) the sprint gait probe. */
+  setGaitProbe(on: boolean): void {
+    this.gaitProbe = on ? new GaitRecorder() : null;
+    this.gaitProbeSeen = this.animator.loco.planner.downs;
+  }
+
+  /** P4-072: one animator frame into the gait probe (state, drawn speed, sprint, feet in stance and this frame's touch downs). */
+  private recordGait(dt: number): void {
+    const pl = this.animator.loco.planner;
+    const fresh = pl.downs - this.gaitProbeSeen;
+    this.gaitProbeSeen = pl.downs;
+    const downs: { foot: number; t: number }[] = [];
+    const evs = pl.events;
+    for (let k = evs.length - 1; k >= 0 && downs.length < fresh; k--) {
+      const e = evs[k] as (typeof evs)[number];
+      if (e.kind === 'down') downs.push({ foot: e.foot, t: e.t });
+    }
+    const v = this.animator.loco.vel;
+    const ik = this.animator.loco.weight > 0.5 && pl.initialised;
+    const carryLow = this.carryLow();
+    this.gaitProbe?.frame({ state: this.animator.state, speed: Math.hypot(v.x, v.z), sprinting: this.sprinting && (this.mode === 'ground' || this.mode === 'balance'), skid: this.turnKindNow === 'skid' || this.animator.clips.weightOf('skid') > 0.02, carryLow, stance: ik ? pl.feet.map((f) => f.stance) : null, downs, dt, at: () => ({ pos: this.pos3().map((x) => Math.round(x * 1000) / 1000), why: `ik ${this.animator.loco.weight.toFixed(2)} planner ${pl.initialised} mode ${this.mode} clips ${this.animator.clips.bodyWeight().toFixed(2)} grounded ${this.controller.grounded}` }) });
+  }
+
   private foleyPlants(): void {
     const pl = this.animator.loco.planner;
     const fresh = pl.downs - this.foley.seenDowns;
@@ -1421,6 +1474,7 @@ export class PlayerSystem {
     if (air) speed = Math.max(PLAYER_SPEED.walk * mul, this.takeoffSpeed);
     if (this.crouchT > 0) speed *= LANDING.crouchMul;
     this.style = sprint ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
+    this.sprintTop = sprint && !air ? speed : 0;
     const stick = len > 1e-4;
     // P4-004: a wet floor under the feet: the brakes and the side grip of the preset are scaled (`wetPreset`), and a gallop
     // stop or a sharp turn at speed slips.
@@ -2262,6 +2316,7 @@ export class PlayerSystem {
     }
     this.style = sprintActive ? 'sprint' : this.sneakWanted ? 'sneak' : 'walk';
     const mul = this.tuning.speedMul * (this.carried ? CARRY_SPEED_MUL : 1);
+    this.sprintTop = sprintActive ? MOVE.balance.sprint * mul : 0;
     this.balanceStep = stepBalance(b, { dir, mag, style: this.style, speedMul: mul, gust: this.gustNow ? this.gustNow.push : null }, dt);
     if (this.balanceStep.gustThrown) this.ctx?.bus.emit('player:gust', { what: 'thrown', zone: this.gustNow?.zone ?? '', line: b.line.id, pos: this.pos3(), side: this.balanceStep.off, speed: Math.abs(b.v), style: this.style });
     this.facing = b.facing;
@@ -3536,7 +3591,8 @@ export class PlayerSystem {
       case 'hide':
         return 'sneak';
       case 'ground':
-        return this.carried && this.velocity > 0.06 ? 'carry' : null;
+        // P4-072: sprinting with it, or still going faster than a trot, is the gallop (never the carry trot sped up).
+        return this.carried && this.velocity > 0.06 && !this.sprinting && this.velocity <= (this.animator.state === 'run' ? RUN_HOLD : RUN_FROM) ? 'carry' : null;
       case 'air':
         // Reaching for a ledge this jump will catch (P2-109): already the climb pose on its face.
         return this.reachLedge ? 'climb' : null;
@@ -3629,10 +3685,16 @@ export class PlayerSystem {
         slide: this.mode === 'slide' && this.sliding ? { on: 1, rail: this.sliding.path.kind === 'rail' } : null,
         // P4-012: paddling at the stroke's phase.
         swim: this.mode === 'swim' ? { on: 1, t: this.strokePhase * SWIM_STROKE } : null,
+        carry: this.carried !== null,
+        sprintTop: this.sprinting && (this.mode === 'ground' || this.mode === 'balance') ? this.sprintTop : 0,
+        // P4-072: run out of stamina the trot looks tired (head low, a pant), it does not cycle faster.
+        tired: this.stamina.exhausted && (this.mode === 'ground' || this.mode === 'balance'),
       });
       // P2-123: the first pose at a new place (a spawn, a restart, a teleport) is settled at once: the verlet tail comes to
       // rest on the floor, the feet plant and the eases finish over a few 60 Hz frames here, so the pose a moment later no
       // longer depends on how the next sim steps fall into render frames.
+      // P4-072: a load in the mouth is kept off the ground (the gallop's head dips lower than the carry trot's).
+      this.animator.loco.load = this.carried ? this.carried.spec.mesh : null;
       if (this.settleNext) {
         this.settleNext = false;
         for (let i = 0; i < SETTLE_FRAMES; i++) this.animator.update(1 / 60, motion(1 / 60));
@@ -3640,6 +3702,7 @@ export class PlayerSystem {
         this.foley.seenDowns = this.animator.loco.planner.downs;
       }
       this.animator.update(animDt, motion(animDt));
+      if (this.gaitProbe) this.recordGait(animDt);
       this.gripNow = this.readGrip();
       // P3-017: the Thread-Line in flight or reeling back runs from the paws; the reel back takes 0.12 s.
       this.pawsNow = this.threadFire || this.threadBack || this.threadHold?.pending ? this.readPaws() : null;

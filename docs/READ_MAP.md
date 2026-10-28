@@ -8,12 +8,12 @@ Docs: `docs/ARCHITECTURE.md` (ARCH), `harness/design/TECH.md` (TECH), `harness/d
 
 ## Rat rig, anatomy and face
 Notes: `harness/state/knowledge/rat-rig-anatomy-face.md`
-- ARCH: "Rat anatomy shape (P2-052)", "Pose clips over the procedural gait (P2-053)", "Ear seat (P2-082)", "Foot IK, trot and gallop (P2-054, P2-055)", "Verb poses on the spine and rear up (P2-056)", "Teleport snap (P2-087)"; the `src/actors/rat/` rows of "Source map".
+- ARCH: "Rat anatomy shape (P2-052)", "Pose clips over the procedural gait (P2-053)", "Ear seat (P2-082)", "Foot IK, trot and gallop (P2-054, P2-055)", "Sprint is always the gallop (P4-072)", "Verb poses on the spine and rear up (P2-056)", "Teleport snap (P2-087)"; the `src/actors/rat/` rows of "Source map".
 - TECH: "Rat rig (mentor, 2026-10-08)", "Body weight", "Performance budgets (medium preset, 1080p, M1 MacBook Air class)".
 - GAME: "Rat anatomy (mentor, 2026-10-08)".
 - VERIFY: "Movement feel and rat anatomy (mentor, 2026-10-08)", "Visual review rubric (verifier agent)".
 - STYLE: "Characters", "Shapes and materials".
-- Source: `src/actors/rat/skeleton.ts`, `skinning.ts`, `ratShape.ts`, `sdf.ts`, `ratModel.ts`, `params.ts`, `animator.ts`, `locomotion.ts`, `footIk.ts`, `gait.ts`, `tail.ts`, `clips/library.ts`, `clips/player.ts`, `spine/` (surface following spine, P2-081), `face/faceRig.ts`, `face/faceShader.ts`, `face/expressions.json`, `lab/anatomyProbe.ts`, `src/world/regions/rat_lab.ts`; targets `harness/verify/anatomy_targets.json`; scripts `rat_gait.js`, `rat_clip_seq.js`, `rat_face.js`, `rat_tail_seq.js`.
+- Source: `src/actors/rat/skeleton.ts`, `skinning.ts`, `ratShape.ts`, `sdf.ts`, `ratModel.ts`, `params.ts`, `animator.ts`, `locomotion.ts`, `footIk.ts`, `gait.ts`, `tail.ts`, `clips/library.ts`, `clips/player.ts`, `spine/` (surface following spine, P2-081), `face/faceRig.ts`, `face/faceShader.ts`, `face/expressions.json`, `lab/anatomyProbe.ts`, `gaitProbe.ts` (P4-072 sprint gait probe), `src/world/regions/rat_lab.ts`; targets `harness/verify/anatomy_targets.json`; scripts `rat_gait.js`, `rat_clip_seq.js`, `rat_face.js`, `rat_tail_seq.js`.
 
 ## Player movement and camera
 Notes: `harness/state/knowledge/player-movement-and-camera.md`

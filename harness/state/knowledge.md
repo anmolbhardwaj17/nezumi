@@ -43,6 +43,7 @@ Adding a gotcha: one short line, appended to the area file (merge into an existi
 - Perf judging: only with nothing else on the GPU, compare p95 and draw calls, rerun. Never compare raw `debug.perf` GPU ms across runs.
 - Rebake rule: after changing a baked region's static geometry, props, solid colliders or any light (even hidden or intensity 0), run `node harness/bin/bakelight.mjs <region> --time <t>` for day, dusk and night as the region has them (details in `look-and-life.md`).
 - Teleport the player only with `PlayerSystem.place(feet, yaw, pitch?)`.
+- `getVertexPosition` and `Box3.setFromObject(o, true)` on a SkinnedMesh use the bone matrices of the last render: call `skeleton.update()` after posing, before measuring.
 - Never use `Math.random` in game code (a hash gives offsets). Wrap localStorage in try/catch.
 
 ## Writing

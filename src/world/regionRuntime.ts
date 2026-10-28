@@ -4,6 +4,7 @@ import { AI_TRACE } from '../actors/ai/aiTrace';
 import { activeMoveValues, movePresetEdited, movePresetName, setMovePreset, setMoveValue } from '../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES } from '../actors/player/movePresets';
 import { SlideMeter } from '../actors/rat/locomotion';
+import { isGallop } from '../actors/rat/gaitProbe';
 import { RatModel } from '../actors/rat/ratModel';
 import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
@@ -25,7 +26,7 @@ import type { Gnawable } from '../systems/gnaw';
 import { ScopedBus, type Vec3Tuple } from '../core/events';
 import type { Game } from '../core/game';
 import type { InputManager } from '../core/input';
-import type { ColliderDesc } from '../physics/colliders';
+import { boxFromBounds, type ColliderDesc } from '../physics/colliders';
 import { ColliderDebugDraw } from '../physics/debugDraw';
 import { PhysicsWorld } from '../physics/world';
 import { PropWorld, type PropSpec } from '../systems/props';
@@ -4521,6 +4522,27 @@ export class RegionRuntime {
       this.player.forcedState = typeof st === 'string' && (RAT_STATES as readonly string[]).includes(st) ? (st as RatState) : null;
       return { state: this.player.forcedState };
     }
+    if (cmd === 'gaitProbe' && this.player) {
+      // P4-072: the sprint gait probe. `{op: 'start'}` starts recording (what the drawn legs do while sprint is active),
+      // `{op: 'stop'}` ends it, `{}` reads the summary (gait states, pair share, block order, flight share, rate).
+      // `{op: 'open', reach}` (staging) gives the yaw of the longest clear, level run from the rat's feet (up to `reach` m).
+      if (a['op'] === 'start') this.player.setGaitProbe(true);
+      if (a['op'] === 'stop') this.player.setGaitProbe(false);
+      // `{op: 'carryNow'}`: the carried thing's lowest point over the feet now (m), null with an empty mouth.
+      if (a['op'] === 'carryNow') return this.player.carryLow();
+      if (a['op'] === 'open' && this.physics) return this.openRun(typeof a['reach'] === 'number' ? a['reach'] : 4, a['all'] === true);
+      // `{op: 'stage', what: 'ramp' | 'wet' | null}` (move_course only): a 10 degree ramp up and down along the run lane, or a
+      // wet tile patch 0.5 mm over it; null takes them away. Colliders only (nothing drawn): for the probe, never for shots.
+      if (a['op'] === 'stage' && this.physics) return this.stageGaitLane(a['what'] === 'ramp' || a['what'] === 'wet' ? a['what'] : null);
+      // `{op: 'stamina', value, exhausted?}`: sets the stamina bar (0..1 of a full bar), winded only with `exhausted: true`.
+      if (a['op'] === 'stamina' && typeof a['value'] === 'number') {
+        this.player.stamina.value = Math.max(0, a['value']);
+        this.player.stamina.exhausted = a['exhausted'] === true;
+        return { ...this.player.stamina };
+      }
+      const s = this.player.gaitProbe?.summary() ?? null;
+      return s ? { ...s, gallop: isGallop(s), exhausted: this.player.snapshot().exhausted, tired: Math.round(this.player.animator.tired * 100) / 100 } : null;
+    }
     if (cmd === 'playerInfo' && this.player) {
       // Verb state for scripts and screenshots: the snapshot plus gnaw progress and where the loose props are.
       const props = [...(this.props?.all() ?? [])].map((p) => {
@@ -5247,6 +5269,67 @@ export class RegionRuntime {
   }
 
   /** Debug: where the follow camera is and whether it touches world geometry (it must never). */
+  /**
+   * P4-072 staging: from the rat's feet, the yaw (16 headings) of the longest clear, level run up to `reach` m: a 4 cm
+   * sphere swept at 6 cm over the feet, and the floor every 0.1 m within 6 cm of the feet's height. For the sprint probe.
+   */
+  private stageGaitLane(what: 'ramp' | 'wet' | null): { staged: string | null } {
+    const physics = this.physics;
+    const tag = 'gait_probe_stage';
+    if (!physics || this.built?.id !== 'move_course') return { staged: null };
+    physics.removeStatics(tag);
+    if (!what) return { staged: null };
+    // Along the run lane (x -7.6, north from its anchor at z 0); the lane is 15 m of open tile.
+    const x = -7.6;
+    const half = 0.6;
+    if (what === 'wet') {
+      physics.addStatics([boxFromBounds([x - half, -0.01, 0.2], [x + half, 0.0005, 13.5], { surface: 'tile', tag, wet: true })]);
+      return { staged: what };
+    }
+    const th = (10 * Math.PI) / 180;
+    const run = 5;
+    const rise = run * Math.tan(th);
+    const t = 0.05;
+    // A slab whose top runs from (z0, y0) to (z1, y1): centre under the top's middle by half its thickness along its normal.
+    const slab = (z0: number, y0: number, z1: number, y1: number): ColliderDesc => {
+      const a = Math.atan2(y1 - y0, z1 - z0);
+      const q = [-Math.sin(a / 2), 0, 0, Math.cos(a / 2)] as [number, number, number, number];
+      const ny = Math.cos(a);
+      const nz = -Math.sin(a);
+      return { shape: 'box', pos: [x, (y0 + y1) / 2 - ny * t, (z0 + z1) / 2 - nz * t], half: [half, t, Math.hypot(z1 - z0, y1 - y0) / 2], rot: q, surface: 'wood', tag };
+    };
+    const z0 = 0.4;
+    const top = z0 + run;
+    physics.addStatics([slab(z0, 0, top, rise), boxFromBounds([x - half, 0, top], [x + half, rise, top + 0.6], { surface: 'wood', tag }), slab(top + 0.6, rise, top + 0.6 + run, 0)]);
+    return { staged: what };
+  }
+
+  private openRun(reach: number, all = false): { yaw: number; dist: number; all?: { yaw: number; dist: number }[] } | null {
+    const physics = this.physics;
+    const player = this.player;
+    if (!physics || !player) return null;
+    const f = player.snapshot().pos;
+    let best = { yaw: 0, dist: -1 };
+    const list: { yaw: number; dist: number }[] = [];
+    for (let i = 0; i < 16; i++) {
+      const yaw = (i / 16) * Math.PI * 2;
+      const dx = Math.sin(yaw);
+      const dz = Math.cos(yaw);
+      const hit = physics.castSphere({ x: f[0], y: f[1] + 0.06, z: f[2] }, { x: dx, y: 0, z: dz }, reach, 0.04);
+      let dist = hit === null ? reach : Math.max(0, hit - 0.05);
+      for (let d = 0.1; d <= dist; d += 0.1) {
+        const g = physics.groundHeight(f[0] + dx * d, f[2] + dz * d, f[1] + 0.06);
+        if (g === null || Math.abs(g - f[1]) > 0.06) {
+          dist = d - 0.1;
+          break;
+        }
+      }
+      if (dist > best.dist) best = { yaw, dist };
+      list.push({ yaw: Math.round(yaw * 1000) / 1000, dist: Math.round(dist * 100) / 100 });
+    }
+    return { yaw: Math.round(best.yaw * 1000) / 1000, dist: Math.round(best.dist * 100) / 100, ...(all ? { all: list } : {}) };
+  }
+
   cameraInfo(): Record<string, unknown> | undefined {
     const p = this.player;
     const w = this.world;

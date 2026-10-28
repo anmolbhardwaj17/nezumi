@@ -16824,6 +16824,323 @@
    }
   ],
   "_note": "P4-070: M01's results, Next, and M02's load held at its region stage (ui('loadStall')): after 20 s the stuck panel names the load and the stage with Retry focused, M01 is in the save; Enter on Retry reloads the page and it goes straight to M02 from the save. Shots load_watchdog_panel, load_watchdog_retried."
- }
+ },
+  {
+   "name": "sprint_gait_everywhere",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/sprint_gait_everywhere.js",
+     "timeout": 420000
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "sequence": "gait_gallop",
+     "station": "run_lane",
+     "frames": 8,
+     "every": 60,
+     "start": 700,
+     "poses": [
+      "close_side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 700,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.34, p[1] + 0.07, p[2] + 0.04], target: [p[0], p[1] + 0.045, p[2] + 0.04] }); })()"
+      },
+      {
+       "at": 760,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 820,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 880,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 940,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1000,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1060,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1120,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      }
+     ]
+    },
+    {
+     "sequence": "gait_gallop_pup",
+     "station": "run_lane",
+     "frames": 8,
+     "every": 60,
+     "start": 700,
+     "poses": [
+      "close_side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "eval": "window.__nezumi.debug.region('pupCarry', {take: true})"
+      },
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 700,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 760,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 820,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 880,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 940,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1000,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1060,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1120,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      }
+     ]
+    },
+    {
+     "eval": "window.__nezumi.debug.region('pupCarry', {remove: true})"
+    },
+    {
+     "sequence": "gait_tired_trot",
+     "station": "run_lane",
+     "frames": 8,
+     "every": 60,
+     "start": 900,
+     "poses": [
+      "close_side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "eval": "window.__nezumi.debug.region('gaitProbe', {op: 'stamina', value: 0, exhausted: true})"
+      },
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 900,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 960,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1020,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1080,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1140,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1200,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1260,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1320,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      }
+     ]
+    },
+    {
+     "call": "region",
+     "args": [
+      "playAs",
+      {
+       "variant": "young_tetsu"
+      }
+     ]
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "move_course",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'move_course' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 15000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "eval": "window.__nezumi.debug.hud(false)"
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player.variant === 'young_tetsu'",
+     "timeout": 5000
+    },
+    {
+     "sequence": "gait_gallop_young",
+     "station": "run_lane",
+     "frames": 8,
+     "every": 60,
+     "start": 700,
+     "poses": [
+      "close_side"
+     ],
+     "actions": [
+      {
+       "at": 0,
+       "input": "sprint",
+       "value": true
+      },
+      {
+       "at": 0,
+       "input": "move",
+       "value": [
+        0,
+        1
+       ]
+      },
+      {
+       "at": 700,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 760,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 820,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 880,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 940,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1000,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1060,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      },
+      {
+       "at": 1120,
+       "eval": "(() => { const D = window.__nezumi.debug; const p = D.state().player.pos; D.setCamera({ pos: [p[0] + 0.62, p[1] + 0.13, p[2] + 0.05], target: [p[0], p[1] + 0.05, p[2] + 0.05] }); })()"
+      }
+     ]
+    },
+    {
+     "call": "region",
+     "args": [
+      "playAs",
+      {
+       "variant": null
+      }
+     ]
+    }
+   ],
+   "_note": "P4-072: sprint is always the bounding gallop. The script holds sprint about 3 s in den, ramen_kitchen, back_alley, shotengai, rooftops, inari_shrine and sento, and on move_course: the run lane, a 10 degree ramp up and down, a wet floor, carrying a pup, the pipe balance line, at low stamina (then out of stamina: a tired trot, shot sprint_gait_tired), and as young Tetsu. The gait probe (region('gaitProbe')) quotes per case in the log: gait states (all 'run'), pair share (pairs land together), block order (front pair, hind pair alternating), flight share, cycles a second; it fails a case that is not a clean gallop. Then frame sequences every 60 ms (8 frames from a camera 0.34 m to the rat's side that follows it, set on each frame's step; the run lane): seq_gait_gallop_close_side_<n> (Haru), seq_gait_gallop_pup_close_side_<n> (a pup in the mouth), seq_gait_tired_trot_close_side_<n> (sprint held with no stamina: the tired trot) and seq_gait_gallop_young_close_side_<n> (young Tetsu). HUD hidden."
+  }
  ]
 }
