@@ -1416,3 +1416,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 01:19 [P4-078] added: Flake: spawn_hitch_m28 100 ms frame near the first flood
 - 2026-10-28 04:57 [P7-110] added: Hide peek HUD safe rect from the real HUD at any aspect ratio
 - 2026-10-28 04:57 [P4-054] start (attempt 2): Cats match their game art: eyes, head and body shape
+- 2026-10-28 05:35 [P4-056] start (attempt 1): M18 and M05 swing missions: simpler, fair checkpoints, no shortcut
