@@ -2983,7 +2983,7 @@
       "id": "keyart_chapter2",
       "kind": "keyart",
       "intent": "red paper lanterns under an elevated railway at night, a train passing above, a rat silhouette on a beer crate",
-      "prompt": "Painted video game cover art, digital oil painting with visible confident brushstrokes, cinematic dramatic lighting, realistic proportions with slight stylization, a muted palette with one warm accent. Under an elevated railway at night, a brown street rat with a nicked left ear, round dark sunglasses, a thin gold chain around his neck and a small brass message capsule strapped to his back sits on an upturned beer crate in the lower right of the frame, ears up, tail curled on the ground, watching. Seen from low rat height in three-quarter view. Dark brick arches rise above him and a train crosses the bridge at the top right as a dark shape with a row of pale windows. A small food stall behind him is lit by one warm orange paper lantern, the one warm accent. Everything else is cool blue night. The left third of the image is calm, dark, empty space. Wet ground with soft reflections, a faint drizzle. The rat has a crisp, clearly defined silhouette. No text, letters, numbers or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
+      "prompt": "Cinematic fantasy video game key art, richly detailed digital painting with visible confident brushwork, wide low-angle composition, dramatic atmospheric lighting with volumetric mist, realistic proportions with slight stylization, deep layered scenery, a muted blue palette with a few warm glowing accents. Shot from rat height, looking up a narrow rainy back street under a stone railway viaduct at dusk. A small brown street rat with a nicked left ear, a thin gold chain around his neck and a small brass message capsule on a thin leather strap on his back, no sunglasses, sits upright on wet cobbles in the lower right, seen from behind and slightly to the side, tiny against the scene, looking up. Above him a long line of red paper lanterns hangs across the street from the viaduct arches and stall roofs, glowing orange and fading into pale blue mist down the street; they are the warm accents and the brightest shapes. A train crosses the stone viaduct high up as a dark shape with a row of warm windows. Wet cobbles, shallow puddles that reflect the lantern glow, drifting mist, fine rain, a few fallen paper scraps. Mossy brick, rusted iron, wood stall fronts with blank cloth awnings. Soft blue-violet dusk sky between the arches. Layered depth: dark foreground, glowing middle ground, hazy far distance. The left third of the image is calm, dark, soft misty space with only faint distant lanterns, kept empty for title text. The rat has a clean readable silhouette against the glowing street. No text, letters, numbers, logos or symbols anywhere; all signs, banners and lanterns are blank. Landscape 1536x1024.",
       "generate": "landscape 1536x1024",
       "target": {
         "w": 1536,
@@ -3006,18 +3006,17 @@
       "batch": "B9 key art",
       "created": "2026-10-06T11:00:00.000Z",
       "review": {
-        "at": "2026-10-14T18:30:50.044Z",
-        "verdict": "ok",
-        "note": "Re-upload in the same painterly style B, not a title-test restyle. Lower left stays dark for the chapter text.",
+        "at": "2026-10-28T13:16:28.160Z",
+        "verdict": "redo",
+        "note": "You did not like this one. New version in the style of the cat on the fox statue picture: wide low shot, the rat small and seen from behind looking up at a long line of glowing red lanterns, misty layered street under the railway. No sunglasses. Generate it fresh in ChatGPT with the new prompt.",
         "ingestedAt": "2026-10-14T18:14:44.081Z",
-        "fit": "ok",
-        "fitNote": ""
+        "removed": false
       },
       "redo": {
-        "at": "2026-10-13T11:36:04.002Z",
-        "note": "On hold: redo after Anmol picks a style from the B9b title test (A woodblock, B screen print, C gouache). Each chapter will get its own action beat."
+        "at": "2026-10-28T13:16:28.160Z",
+        "note": "You did not like this one. New version in the style of the cat on the fox statue picture: wide low shot, the rat small and seen from behind looking up at a long line of glowing red lanterns, misty layered street under the railway. No sunglasses. Generate it fresh in ChatGPT with the new prompt."
       },
-      "promptAt": "2026-10-08T19:34:42.140Z"
+      "promptAt": "2026-10-28T13:16:28.160Z"
     },
     {
       "id": "keyart_chapter3",

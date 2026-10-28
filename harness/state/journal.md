@@ -1455,3 +1455,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 18:13 [P4-066] start (attempt 1): M27: no walk back to the ladder, and a checkpoint before the window jump
 - 2026-10-28 18:15 [P4-085] added: HUD label text not centered in its box (FISH CAKE item label, and every boxed label)
 - 2026-10-28 18:16 mentor message mmvs3ydv7 handled: Yes, the text sits left with extra space on the right, likely letter spacing adding a gap after the last letter. P4-085 fixes it for every boxed label and adds a check that measures the gaps.
+- 2026-10-28 18:46 mentor message mmvs50ujo handled: New keyart_chapter2 prompt is in Needs you as a redo, in the chapter 3 card style (cat on the statue): small Haru from behind looking up at a line of red lanterns under the viaduct, misty dusk, no sunglasses. Art-reviewer checks your upload.
