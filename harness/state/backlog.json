@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T15:37:18.118Z",
+  "updated": "2026-10-28T16:38:01.093Z",
   "phases": [
     {
       "id": "P0",
@@ -11975,6 +11975,24 @@
       "done": "2026-10-28T15:04:37.718Z",
       "summary": "Labels had 5/14 px padding and letter-spacing trailing space; even padding, --ls negative margin-right, text-box trim. New hud_label_centering probe: all labels within 2 px (FISH CAKE 15.5/15.1). Verifier: crops read centered, negative control fails without the compensation.",
       "commit": "acb60948"
+    },
+    {
+      "id": "P4-086",
+      "phase": "P4",
+      "title": "beat_overlap fails: M02 forced pipe end removes Ginko while the brief still plays",
+      "desc": "Found by the P4-076/084 builder; fails on the base commit too, from P4-074. In M02 the forced pipe end (scripted end of Ginko's walk to the pipe) removes Ginko while her brief lines are still playing, so beat_overlap fails (and the speaker check may too). Fix: Ginko stays until her brief lines finish, or the brief finishes before the pipe end; check other missions with cast that despawn at a scripted point for the same race.",
+      "accept": [
+        "beat_overlap passes 3 runs; M02 and M07 pass --mission; no absent-speaker violation; typecheck, tests, quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-28T16:38:01.054Z",
+      "started": "2026-10-28T16:38:01.093Z"
     }
   ]
 }

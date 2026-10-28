@@ -1473,3 +1473,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 21:07 [P4-064] done: M22: zone checkpoint cp_ball on roof C with the ball carried; no duplicate. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.
 - 2026-10-28 21:07 [P4-065] done: M23: cp_table at the tunnel end; cp_tunnel and cp_chase kept. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.
 - 2026-10-28 21:07 [P4-066] done: M27: tail runs east and ends 2.49 m from the ladder link; cp_unit before the window jump. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.
+- 2026-10-28 22:08 [P4-086] added: beat_overlap fails: M02 forced pipe end removes Ginko while the brief still plays
+- 2026-10-28 22:08 [P4-086] start (attempt 1): beat_overlap fails: M02 forced pipe end removes Ginko while the brief still plays
