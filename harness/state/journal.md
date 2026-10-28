@@ -1426,3 +1426,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 08:25 [P4-080] added: M18 flood warning: a line and a cue before the floor sweeps you
 - 2026-10-28 09:12 [P4-057] start (attempt 1): Clear steps: where to go, what to do, checkpoint saved
 - 2026-10-28 10:11 [P4-075] done: Peek judges the threat and rat boxes against the HUD, cuts to the plan when the live view loses the threat (not whole, under the HUD, camera within 1.2 m), subtitle margin, as-played peek stills at 0.5/1.5/3 s in M02 and M09 checked by peekStillCheck, new camera_tight M02 stations. Verifier on 76c2f2c5: M02 6/6 and M09 3/3 with the threat whole and clear of the HUD in every still, camera_* 15/15, negative control fails as required, 19/19 missions, quick FRESH OK.
+- 2026-10-28 10:46 [P4-067] start (attempt 1): Rat fights that read and feel good: controls shown, clear attack, real hit feedback
