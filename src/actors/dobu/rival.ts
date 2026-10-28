@@ -294,6 +294,8 @@ export class RivalRat implements FightTarget {
     this.yaw = spec.yaw;
     this.prevYaw = spec.yaw;
     this.object.name = `rival_${spec.id}`;
+    // P4-074: the dialogue speaker this rat draws (`dobu_grunt`, `dobu_thief`).
+    this.object.userData['speaker'] = `dobu_${this.ratKind}`;
     this.object.rotation.order = 'YXZ';
     this.object.add(this.model.object);
     this.object.traverse((o) => {

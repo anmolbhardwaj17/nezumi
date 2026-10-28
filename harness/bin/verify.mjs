@@ -490,6 +490,8 @@ async function runMission(browser, base, id) {
         res.linesChecked = lc.value.shown ?? 0;
         // P2-129: when each objective got its first instruction line (the runtime's pace table; its misses are violations).
         if (Array.isArray(lc.value.paceTable)) res.pace = lc.value.paceTable;
+        // P4-074: every played line's speaker check (player, off screen reason, bark, still, near or absent with the distance).
+        if (Array.isArray(lc.value.speakers)) res.speakers = lc.value.speakers;
         const bad = lc.value.violations ?? [];
         if (bad.length) { res.lineViolations = bad; if (res.ok) { res.ok = false; res.reason = `line outside its objective: ${bad[0]}`; } }
       }

@@ -57,6 +57,11 @@ export const M02_MISSION: MissionDef = {
     { objective: M02.lid, region: 'ramen_kitchen', radius: null, note: 'state: the lid falls and the cook comes; no place to stand' },
     { objective: M02.hide, region: 'ramen_kitchen', radius: null, note: 'state: hidden when the cook gives up (hide_fridge has a Hide prompt, marker under_fridge)' },
   ],
+  // P4-074: Ginko's brief beside the kitchen pipe; Obaa Miso by her pantry when Haru drops in with the scraps.
+  cast: [
+    { who: 'ginko', region: 'den', at: 'cast_pipe', face: 'a_pipe_foot', during: [M02.pipe] },
+    { who: 'miso', region: 'den', at: 'hub_miso', face: 'pantry', during: [M02.drop, M02.end] },
+  ],
   cheese: [
     { id: 'cheese_sacks', region: 'ramen_kitchen', at: [2.12, 0.5, 1.6] },
     { id: 'cheese_bin', region: 'ramen_kitchen', at: [-0.9, 0, 1.97] },

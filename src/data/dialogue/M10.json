@@ -18,6 +18,12 @@
     "M10_fell": "event:detected",
     "M10_stove": "event:first_stove"
   },
+  "cast": {
+    "ginko": "the clan in the den (the script's addClan)",
+    "miso": "the clan in the den, at her stove (addClan)",
+    "mori": "the CH1_end cutscene stages him",
+    "tetsu": "on his mat (addClan), the finale cutscene CH1_end"
+  },
   "dialogues": {
     "M10_brief": {
       "lines": [
@@ -103,7 +109,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M10_080",
-          "note": "calm, quiet"
+          "note": "calm, quiet",
+          "offscreen": "handler"
         },
         {
           "id": "M10_090",
@@ -112,7 +119,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M10_090",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M10_100",
@@ -366,7 +374,8 @@
           "emotion": "dry",
           "trigger": "idle:35",
           "voice": "vo_M10_330",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -392,7 +401,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M10_350",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },

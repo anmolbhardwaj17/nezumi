@@ -23,6 +23,10 @@
     "M11_cigbox": "event:cigarette_box_near",
     "M11_cigarette": "event:cigarette_unlocked"
   },
+  "cast": {
+    "bagman": "the bagman, a guard",
+    "staff": "parlour staff, a guard"
+  },
   "dialogues": {
     "M11_open": {
       "lines": [
@@ -33,7 +37,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M11_010",
-          "note": "calm, deadpan"
+          "note": "calm, deadpan",
+          "offscreen": "handler"
         },
         {
           "id": "M11_020",
@@ -51,7 +56,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M11_030",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -64,7 +70,8 @@
           "emotion": "tense",
           "trigger": "event:door_open",
           "voice": "vo_M11_040",
-          "note": "low, quick"
+          "note": "low, quick",
+          "offscreen": "handler"
         }
       ]
     },
@@ -77,7 +84,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M11_050",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M11_060",
@@ -99,7 +107,8 @@
           "emotion": "dry",
           "trigger": "event:ball_rolling",
           "voice": "vo_M11_070",
-          "note": "calm, wry"
+          "note": "calm, wry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -121,7 +130,8 @@
           "emotion": "dry",
           "trigger": "event:ball_box_knocked",
           "voice": "vo_M11_090",
-          "note": "fond, quick"
+          "note": "fond, quick",
+          "offscreen": "handler"
         }
       ]
     },
@@ -134,7 +144,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M11_100",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M11_110",
@@ -152,7 +163,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M11_120",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -165,7 +177,8 @@
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M11_130",
-          "note": "low"
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -187,7 +200,8 @@
           "emotion": "dry",
           "trigger": "event:capsule_delivered",
           "voice": "vo_M11_150",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -200,7 +214,8 @@
           "emotion": "dry",
           "trigger": "beat:5",
           "voice": "vo_M11_160",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -213,7 +228,8 @@
           "emotion": "dry",
           "trigger": "event:fast_finish",
           "voice": "vo_M11_170",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
         }
       ]
     },
@@ -226,7 +242,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M11_180",
-          "note": "calm, fond"
+          "note": "calm, fond",
+          "offscreen": "handler"
         },
         {
           "id": "M11_190",
@@ -244,7 +261,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M11_200",
-          "note": "deadpan, warm"
+          "note": "deadpan, warm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -257,7 +275,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M11_210",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -283,7 +302,8 @@
           "emotion": "dry",
           "trigger": "idle:35",
           "voice": "vo_M11_230",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -296,7 +316,8 @@
           "emotion": "dry",
           "trigger": "event:camera_seen_first",
           "voice": "vo_M11_240",
-          "note": "low, precise"
+          "note": "low, precise",
+          "offscreen": "handler"
         },
         {
           "id": "M11_250",
@@ -314,7 +335,8 @@
           "emotion": "dry",
           "trigger": "event:camera_seen_first",
           "voice": "vo_M11_260",
-          "note": "deadpan, a hint of challenge"
+          "note": "deadpan, a hint of challenge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -327,7 +349,8 @@
           "emotion": "tense",
           "trigger": "event:camera_spotted",
           "voice": "vo_M11_270",
-          "note": "low, quick"
+          "note": "low, quick",
+          "offscreen": "handler"
         }
       ]
     },
@@ -353,7 +376,8 @@
           "emotion": "dry",
           "trigger": "event:camera_off",
           "voice": "vo_M11_290",
-          "note": "a rare smile in the voice"
+          "note": "a rare smile in the voice",
+          "offscreen": "handler"
         }
       ]
     },
@@ -379,7 +403,8 @@
           "emotion": "dry",
           "trigger": "event:cigarette_box_near",
           "voice": "vo_M11_310",
-          "note": "quiet, steady"
+          "note": "quiet, steady",
+          "offscreen": "handler"
         },
         {
           "id": "M11_320",
@@ -401,7 +426,8 @@
           "emotion": "dry",
           "trigger": "event:cigarette_unlocked",
           "voice": "vo_M11_330",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         },
         {
           "id": "M11_340",
@@ -419,7 +445,8 @@
           "emotion": "dry",
           "trigger": "event:cigarette_unlocked",
           "voice": "vo_M11_350",
-          "note": "flat, fond underneath"
+          "note": "flat, fond underneath",
+          "offscreen": "handler"
         }
       ]
     }

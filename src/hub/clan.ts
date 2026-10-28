@@ -35,6 +35,19 @@ export const CLAN: readonly ClanSpec[] = [
 ];
 
 /**
+ * P4-074: a body for a mission's cast rat (`MissionDef.cast`): the den clan's look for Ginko, Miso and Tetsu, any other rat
+ * variant (Kobu, Denki) with its own outfit. Null for a name that is no rat variant.
+ */
+export function castMember(who: string): ClanMember | null {
+  const base = CLAN.find((c) => c.id === who);
+  if (base) return new ClanMember({ ...base, pos: [...base.pos] });
+  if (!(who in RAT_VARIANTS) || who === 'haru') return null;
+  const look = who as keyof typeof RAT_VARIANTS;
+  // The spec id names the body (`clan_<who>`, the dialogue speaker it draws); only the hub's own three are ClanIds.
+  return new ClanMember({ id: who as ClanId, name: who, look, cosmetics: outfit(look), pos: [0, 0, 0], yaw: 0, talkRadius: 0.5 });
+}
+
+/**
  * Low clutter a talk two-shot keeps out of its foreground (denHubLogic `foregroundHits`): the receipt nests, the pups'
  * with a sleeping pup on top (scales as den/index.ts places them).
  */
@@ -92,6 +105,22 @@ export class ClanMember {
     const [x, y, z] = this.spec.pos;
     const half: [number, number, number] = [0.04 * s * b, 0.045 * s, 0.1 * s];
     return { shape: 'box', pos: [x, y + half[1], z], half, yaw: this.spec.yaw, tag: 'hub_clan', surface: 'cloth' };
+  }
+
+  /**
+   * P4-074: stands the body somewhere else (a mission's cast, `MissionDef.cast`): feet `pos`, facing `yaw`, the idle pose
+   * settled again. The talk point and the collider follow.
+   */
+  place(pos: Vec3Tuple, yaw: number): void {
+    this.spec.pos = [...pos];
+    this.spec.yaw = yaw;
+    this.object.position.set(...pos);
+    this.object.rotation.set(0, yaw, 0);
+    this.object.updateMatrixWorld(true);
+    this.anim.snap();
+    this.anim.look.target = null;
+    this.looking = false;
+    for (let i = 0; i < 30; i++) this.anim.update(1 / 60, { speed: 0, forced: 'idle', rear: this.spec.rear === true });
   }
 
   /** One sim step: idle life, and the head turns to Haru while he is close. */

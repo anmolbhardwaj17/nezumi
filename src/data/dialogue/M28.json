@@ -21,6 +21,11 @@
     "M28_optional": "event:optional_goal",
     "M28_optional_done": "event:optional_done"
   },
+  "cast": {
+    "dogcatcher": "the dogcatcher at the van and in the M28_flood cutscene",
+    "kit_shiro": "the kitten in the M28_flood cutscene staging",
+    "pup": "the pups young Tetsu carries"
+  },
   "dialogues": {
     "M28_open": {
       "lines": [
@@ -31,7 +36,8 @@
           "emotion": "somber",
           "trigger": "start",
           "voice": "vo_M28_010",
-          "note": "old, slow, gravelly"
+          "note": "old, slow, gravelly",
+          "offscreen": "narrator"
         },
         {
           "id": "M28_015",
@@ -40,7 +46,8 @@
           "emotion": "somber",
           "trigger": "start",
           "voice": "vo_M28_015",
-          "note": "old, slow, narrating"
+          "note": "old, slow, narrating",
+          "offscreen": "narrator"
         },
         {
           "id": "M28_020",
@@ -106,7 +113,8 @@
           "emotion": "somber",
           "trigger": "event:swim_hint",
           "voice": "vo_M28_055",
-          "note": "old, slow"
+          "note": "old, slow",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -154,7 +162,8 @@
           "emotion": "somber",
           "trigger": "event:pup_saved_2",
           "voice": "vo_M28_075",
-          "note": "old, quiet"
+          "note": "old, quiet",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -180,7 +189,8 @@
           "emotion": "scared",
           "trigger": "event:kitten_cry",
           "voice": "vo_M28_090",
-          "note": "kitten cry from the alley, SFX only"
+          "note": "kitten cry from the alley, SFX only",
+          "offscreen": "unseen"
         },
         {
           "id": "M28_100",
@@ -198,7 +208,8 @@
           "emotion": "somber",
           "trigger": "event:kitten_cry",
           "voice": "vo_M28_105",
-          "note": "old, very quiet"
+          "note": "old, very quiet",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -229,7 +240,8 @@
           "emotion": "somber",
           "trigger": "event:drain_current",
           "voice": "vo_M28_108",
-          "note": "old, slow, heavy"
+          "note": "old, slow, heavy",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -293,7 +305,8 @@
           "emotion": "somber",
           "trigger": "beat:4",
           "voice": "vo_M28_145",
-          "note": "old, slow, heavy"
+          "note": "old, slow, heavy",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -306,7 +319,8 @@
           "emotion": "somber",
           "trigger": "event:cutscene_basket",
           "voice": "vo_M28_146",
-          "note": "old, quiet"
+          "note": "old, quiet",
+          "offscreen": "narrator"
         },
         {
           "id": "M28_150",
@@ -344,7 +358,8 @@
           "emotion": "somber",
           "trigger": "event:cutscene_basket",
           "voice": "vo_M28_175",
-          "note": "old, slow"
+          "note": "old, slow",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -357,7 +372,8 @@
           "emotion": "somber",
           "trigger": "end",
           "voice": "vo_M28_180",
-          "note": "old, slow, heavy"
+          "note": "old, slow, heavy",
+          "offscreen": "narrator"
         },
         {
           "id": "M28_190",
@@ -366,7 +382,8 @@
           "emotion": "somber",
           "trigger": "end",
           "voice": "vo_M28_190",
-          "note": "very quiet"
+          "note": "very quiet",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -418,7 +435,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M28_230",
-          "note": "old, slow, wistful"
+          "note": "old, slow, wistful",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -431,7 +449,8 @@
           "emotion": "somber",
           "trigger": "event:optional_done",
           "voice": "vo_M28_240",
-          "note": "old, quiet"
+          "note": "old, quiet",
+          "offscreen": "narrator"
         }
       ]
     }

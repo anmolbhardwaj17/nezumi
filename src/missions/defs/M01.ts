@@ -35,6 +35,9 @@ export const M01_MISSION: MissionDef = {
     { id: 'cp_pipe', region: 'den', anchor: 'a_bridge_east', done: [M01.pipe], face: 'hatch' },
   ],
   // Three wedges: on the shrine dais behind the candle, in front of Miso's stall, and between two sleeping pups.
+  // P4-074: Ginko waits by the hatch for the last beats (her "Finally. You are slow, but you are quiet." is said in person);
+  // her guiding lines before are the handler's (offscreen in M01.json).
+  cast: [{ who: 'ginko', region: 'den', at: 'cast_hatch', face: 'a_pups', during: [M01.pups, M01.end] }],
   cheese: [
     { id: 'cheese_shrine', region: 'den', at: [-2.3, SHRINE.h, -1.58] },
     { id: 'cheese_stall', region: 'den', at: [-0.3, 0, 1.4] },

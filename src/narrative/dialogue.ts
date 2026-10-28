@@ -1,4 +1,5 @@
 import { estimateSpeechSeconds } from '../audio/blip';
+import type { OffscreenWhy } from './speakers';
 
 /** One spoken line. `voice` is a voice id from harness/requests/voice.json (may have no file yet). */
 export interface DialogueLine {
@@ -11,6 +12,11 @@ export interface DialogueLine {
   duration?: number;
   /** Optional one-line direction (not shown). */
   note?: string;
+  /**
+   * P4-074: the speaker is off screen by design (`handler`: Ginko guiding on the job; `radio`: Denki's radio; `narrator`:
+   * old Tetsu telling a flashback). A line without it is spoken in the world: its speaker must stand near (src/narrative/speakers.ts).
+   */
+  offscreen?: OffscreenWhy;
 }
 
 export interface DialogueDef {
@@ -24,6 +30,11 @@ export interface DialogueFile {
   /** Dialogue id to the trigger that plays it (`start`, `beat:2`, `event:fell`, `idle:25`, `end`). */
   triggers?: Record<string, string>;
   dialogues: Record<string, { lines: DialogueLine[] }>;
+  /**
+   * P4-074: who speaks in person in this mission and how they are there (speaker id to a short note: "escort, spawned by
+   * the script"). Every speaker of a line without `offscreen` is the player or listed here (src/missions/audit/speakerAudit.test.ts).
+   */
+  cast?: Record<string, string>;
   /** One line barks (ambient mumbles); each has its own `id` and `trigger`. They play as one line dialogues under that id. */
   barks?: Array<DialogueLine & { id: string; trigger?: string }>;
 }

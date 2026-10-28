@@ -30,6 +30,7 @@ export class DenkiActor {
     for (const [slot, id] of VARIANT_OUTFITS.denki ?? []) this.model.setCosmetic(slot, COSMETIC_MAKERS[id]());
     this.object = this.model.object;
     this.object.name = 'denki';
+    this.object.userData['speaker'] = 'denki';
     this.yaw = yaw;
     this.goalYaw = yaw;
     this.object.position.set(...pos);

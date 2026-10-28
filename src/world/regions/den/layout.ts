@@ -278,6 +278,18 @@ export const DEN_ANCHORS: Record<string, Anchor> = {
   // P4-033 M28's flood scene (src/data/cutscenes/M28_flood.json): young Tetsu on the dais beside the saved pups (east of their
   // row, west of the board's head), looking back across the flooded den toward the grate.
   m28_cut_dais: A(SHRINE.cx + 0.2, SHRINE.h, SHRINE.cz + 0.03, 1.25),
+  // P4-074 (MissionDef.cast): where the clan waits for Haru in a mission. West of Haru's nest, facing the way in from the
+  // drawer slot (M07 Miso and Ginko, M16 Kobu and Ginko; clear of the extra nest at -2.65, 1.65); beside the kitchen pipe
+  // for a den brief, ahead and west of the walk in (M02, M07); north of the hatch among the pups' nests (M01's end, M04's brief).
+  cast_nest_a: A(-2.5, 0, 0.74, 1.4),
+  cast_nest_b: A(-2.6, 0, 1.27, 1.9),
+  cast_pipe: A(-0.3, 0, -1.28, 2.2),
+  cast_hatch: A(HATCH.x - 0.3, 0, HATCH.z + 0.42, -2.2),
+  // P4-074 M07 home scene (src/data/cutscenes/M07_home.json): Haru at her nest's east side facing Obaa Miso (at cast_nest_a),
+  // a step closer for the hug, then beside the hug (north east of it) for Ginko's line.
+  m07_home_haru: A(-2.02, 0, 1.0, -1.85),
+  m07_home_hug: A(-2.12, 0, 0.98, -1.95),
+  m07_home_close: A(-2.27, 0, 0.6, -0.75),
   // P2-066 traversal routes (ROUTES below): where each starts and ends.
   a_route_pantry: A(ROUTE_PANTRY.start[0], 0, ROUTE_PANTRY.start[1], Math.PI),
   a_route_bench: A(ROUTE_BENCH.start[0], 0, ROUTE_BENCH.start[1], Math.PI),

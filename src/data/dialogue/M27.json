@@ -26,6 +26,10 @@
     "M27_optional": "event:optional_goal",
     "M27_optional_done": "event:optional_done"
   },
+  "cast": {
+    "denki": "at the vent behind the window unit (MissionDef.cast)",
+    "mori": "Mori, the tailed man and the man at home (guards)"
+  },
   "dialogues": {
     "M27_open": {
       "lines": [
@@ -36,7 +40,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M27_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M27_020",
@@ -45,7 +50,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M27_020",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M27_030",
@@ -67,7 +73,8 @@
           "emotion": "dry",
           "trigger": "beat:1",
           "voice": "vo_M27_040",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -80,7 +87,8 @@
           "emotion": "tense",
           "trigger": "event:meter_close",
           "voice": "vo_M27_050",
-          "note": "sharp whisper"
+          "note": "sharp whisper",
+          "offscreen": "handler"
         }
       ]
     },
@@ -93,7 +101,8 @@
           "emotion": "tense",
           "trigger": "event:meter_far",
           "voice": "vo_M27_060",
-          "note": "urgent whisper"
+          "note": "urgent whisper",
+          "offscreen": "handler"
         }
       ]
     },
@@ -106,7 +115,8 @@
           "emotion": "tense",
           "trigger": "event:meter_red",
           "voice": "vo_M27_065",
-          "note": "urgent whisper"
+          "note": "urgent whisper",
+          "offscreen": "handler"
         }
       ]
     },
@@ -128,7 +138,8 @@
           "emotion": "dry",
           "trigger": "event:mori_stops",
           "voice": "vo_M27_075",
-          "note": "low, teacherly"
+          "note": "low, teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -167,7 +178,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M27_080",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M27_090",
@@ -198,7 +210,8 @@
           "emotion": "dry",
           "trigger": "event:roof_parallel",
           "voice": "vo_M27_105",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -211,7 +224,8 @@
           "emotion": "dry",
           "trigger": "event:roof_gap",
           "voice": "vo_M27_100",
-          "note": "double jump hint"
+          "note": "double jump hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -224,7 +238,8 @@
           "emotion": "dry",
           "trigger": "event:rear_up_hint",
           "voice": "vo_M27_110",
-          "note": "rear up hint, teacherly"
+          "note": "rear up hint, teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -292,7 +307,8 @@
           "emotion": "dry",
           "trigger": "event:report_ginko",
           "voice": "vo_M27_170",
-          "note": "flat, listening"
+          "note": "flat, listening",
+          "offscreen": "radio"
         },
         {
           "id": "M27_180",
@@ -310,7 +326,8 @@
           "emotion": "dry",
           "trigger": "event:report_ginko",
           "voice": "vo_M27_190",
-          "note": "quiet, serious"
+          "note": "quiet, serious",
+          "offscreen": "radio"
         },
         {
           "id": "M27_195",
@@ -319,7 +336,8 @@
           "emotion": "dry",
           "trigger": "event:report_ginko",
           "voice": "vo_M27_195",
-          "note": "quiet, thoughtful"
+          "note": "quiet, thoughtful",
+          "offscreen": "radio"
         }
       ]
     },
@@ -410,7 +428,8 @@
           "emotion": "dry",
           "trigger": "event:denki_vent",
           "voice": "vo_M27_224",
-          "note": "calm, firm"
+          "note": "calm, firm",
+          "offscreen": "radio"
         },
         {
           "id": "M27_226",
@@ -450,7 +469,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M27_230",
-          "note": "quiet"
+          "note": "quiet",
+          "offscreen": "radio"
         }
       ]
     },
@@ -463,7 +483,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M27_240",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -476,7 +497,8 @@
           "emotion": "dry",
           "trigger": "event:tail_lost",
           "voice": "vo_M27_245",
-          "note": "flat, patient"
+          "note": "flat, patient",
+          "offscreen": "handler"
         }
       ]
     },
@@ -502,7 +524,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M27_260",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -515,7 +538,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M27_270",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -528,7 +552,8 @@
           "emotion": "amused",
           "trigger": "event:optional_done",
           "voice": "vo_M27_280",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
         }
       ]
     }

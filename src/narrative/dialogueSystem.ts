@@ -145,7 +145,7 @@ export class DialogueSystem {
     if (this.subtitles) this.sink.show(line, index, total);
     this.bus.emit('subtitle:visible', { visible: this.subtitles });
     const answers = this.runner.answering;
-    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line), ...(answers ? { answers } : {}) });
+    this.bus.emit('dialogue:line', { speaker: line.speaker, text: line.text, index, total, dialogue: this.runner.id, line: line.id ?? null, seconds: lineSeconds(line), ...(answers ? { answers } : {}), ...(line.offscreen ? { offscreen: line.offscreen } : {}) });
     if (!line.voice) return;
     const v = this.audio.voice(line.voice);
     if (v.real) void v.duration.then((d) => (d !== null && token === this.lineToken ? this.runner.setVoiceDuration(d) : undefined));

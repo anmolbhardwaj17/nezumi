@@ -27,6 +27,8 @@ import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, Mission
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
+import { MissionCastStage, type CastBody } from './cast';
+import { judgeSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
 import { countsAsCaught, FELL, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
 import { buildResults, type MissionResults } from './results';
 import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
@@ -151,6 +153,13 @@ export interface MissionHost {
   /** Ends a running cutscene at once (the run that started it is going). */
   stopCutscene?(): void;
   /**
+   * P4-074: distance (m) from the player (or the camera) to the nearest actor drawn for this dialogue speaker, null when
+   * none is in the scene (`nearestSpeaker`). Optional: without it (tests) speakers are not checked.
+   */
+  speakerNear?(speaker: string): SpeakerHit | null;
+  /** P4-074: a cutscene's painted still is on screen (its lines have no actors to check). */
+  cutsceneStill?(): boolean;
+  /**
    * P2-113: runs the caught flow around `reload` (the checkpoint restart): the catch hold, the fade to black, the reload,
    * control back, the fade in and the reason toast. Optional: without it (tests) the restart runs at once.
    */
@@ -190,11 +199,15 @@ export interface MissionDeps {
   design?: (id: string) => { title?: string; variant?: Record<string, string>; reward?: number; playAs?: string } | undefined;
   /** Builds the little cheese wedge shown in the world. Optional so tests need no three. */
   cheeseVisual?: () => Object3D;
+  /** P4-074: builds a body for a `MissionDef.cast` rat (the den hub's `ClanMember`). Optional so tests need no three. */
+  castBody?: (who: string) => CastBody | null;
 }
 
 /** `retrying`: a fail is being turned into a checkpoint restart (P2-113 caught flow); nothing of the run steps meanwhile. */
 /** P2-035: a cutscene objective waits at most this long (s) for a story line on screen to end. */
 const CUT_WAIT_LINE = 8;
+/** P4-074: seconds into a line during which its speaker may still arrive (a script places actors after a region load). */
+const SPEAKER_GRACE = 1.2;
 
 /**
  * P4-070: the run is won before its end: it still runs, and every required objective is done but for cutscene nodes (the
@@ -315,11 +328,20 @@ export class MissionRuntime {
   private lastStory: { dialogue: string; line: string | null; text: string; at: number; seconds: number; token: number } | null = null;
   /** The instruction on screen whose objective is over: when it went stale and whether it was logged (P2-116). */
   private stale: { key: string; since: number; reported: boolean } | null = null;
+  /**
+   * P4-074: every played line's speaker check (`debug.mission('lines').speakers`) and the lines still waiting for their
+   * speaker (a line passes when its speaker stands near at any time in its first `SPEAKER_GRACE` seconds).
+   */
+  private speakers: { table: SpeakerCheck[]; pending: Array<{ check: SpeakerCheck; until: number; range: number }> } = { table: [], pending: [] };
   /** Debug (P2-138): forced beat overlaps for the running mission (`command('overlap')`); null in play. */
   private overlap: BeatOverlap | null = null;
 
+  /** P4-074: the mission's speaking rats on stage (`MissionDef.cast`). */
+  private readonly cast: MissionCastStage;
+
   constructor(private readonly deps: MissionDeps) {
     const { host } = deps;
+    this.cast = new MissionCastStage(host, deps.castBody);
     this.offs.push(
       host.addSystem((dt) => this.step(dt)),
       host.bus.on('mission:event', (e) => this.onMissionEvent(e)),
@@ -332,13 +354,17 @@ export class MissionRuntime {
       // P2-017: a cook at the stove finishes a cook objective (with its grade).
       host.bus.on('cook:done', (e) => this.run?.graph.handle({ type: 'cook', dish: e.dish, grade: e.grade })),
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
-      host.bus.on('dialogue:line', (e) => this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0, e.answers === true)),
+      host.bus.on('dialogue:line', (e) => {
+        this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0, e.answers === true);
+        this.onSpeaker(e.dialogue ?? null, e.line ?? null, e.speaker, e.offscreen, e.seconds ?? 0);
+      }),
       host.bus.on('dialogue:end', () => this.overlap?.ended()),
     );
   }
 
   dispose(): void {
     this.abandon();
+    this.cast.dispose();
     for (const off of this.offs.splice(0)) off();
   }
 
@@ -390,7 +416,9 @@ export class MissionRuntime {
     this.abandon();
     const run = this.newRun(def);
     this.run = run;
+    this.cast.prepare(def.id, def.cast);
     this.lineCheck = { shown: 0, violations: [] };
+    this.speakers = { table: [], pending: [] };
     this.stale = null;
     this.overlap = null;
     this.status = 'starting';
@@ -652,7 +680,7 @@ export class MissionRuntime {
         this.abandon();
         return true;
       case 'lines':
-        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {}, pace: run ? [...run.pace.rows] : [], paceTable: run ? run.pace.table() : [] };
+        return { shown: this.lineCheck.shown, violations: [...this.lineCheck.violations], instructions: run?.def.instructions ?? {}, pace: run ? [...run.pace.rows] : [], paceTable: run ? run.pace.table() : [], speakers: [...this.speakers.table, ...this.speakers.pending.map((p) => p.check)] };
       case 'overlap': {
         // Debug (P2-138): {specs: OverlapSpec[]} makes each listed objective complete only while its line is on screen; no
         // args returns what happened so far ({results}).
@@ -733,6 +761,7 @@ export class MissionRuntime {
     // A cutscene this run started goes with it (restart, abandon, a new mission).
     if (run.cutscene) this.deps.host.stopCutscene?.();
     run.cutscene = false;
+    this.cast.clear();
     this.stopScript(run);
     this.clearBound(run);
     this.deps.dialogue.stop();
@@ -756,6 +785,9 @@ export class MissionRuntime {
   }
 
   private onRegionLoaded(): void {
+    // P4-074: a load (a region change, a checkpoint reload in the same region) builds a new scene: the cast stands again
+    // on the next step.
+    this.cast.clear();
     const run = this.run;
     if (!run || run.loading || this.status !== 'running') return;
     this.bindRegion(run);
@@ -1245,6 +1277,54 @@ export class MissionRuntime {
     this.lastStory = story ? { dialogue, line: lineId, text, at: now, seconds, token: run.token } : null;
   }
 
+  /**
+   * P4-074: a line spoken in the world needs its speaker near (`judgeSpeaker`): the player, a marked off screen voice, a
+   * bark or a painted still pass at once; any other speaker is looked for until `SPEAKER_GRACE` s into the line (a script
+   * places its actors on the step after a region load). An absent speaker is a line violation (verify --mission fails).
+   */
+  private onSpeaker(dialogue: string | null, line: string | null, speaker: string, offscreen: unknown, seconds: number): void {
+    const run = this.run;
+    const near = this.deps.host.speakerNear;
+    if (!run || this.status !== 'running' || dialogue === null || !near) return;
+    const players = [PLAYER_RAT, playAsOf(run.def, this.deps.design?.(run.def.id))];
+    const check: SpeakerCheck = { line, dialogue, speaker, verdict: 'absent', dist: null };
+    const first = judgeSpeaker({ speaker, dialogue, offscreen, players, still: this.deps.host.cutsceneStill?.() === true, hit: () => null });
+    if (first.verdict !== 'absent') return this.pushSpeaker({ ...check, ...first });
+    this.speakers.pending.push({ check, until: this.dialogueClock + Math.min(Math.max(seconds, 0.3), SPEAKER_GRACE), range: SPEAKER_RANGE });
+    this.stepSpeakers(run);
+  }
+
+  private pushSpeaker(c: SpeakerCheck): void {
+    if (this.speakers.table.length < 400) this.speakers.table.push(c);
+  }
+
+  /** Resolves the waiting speaker checks: near as soon as the speaker is within range, absent once the grace is over. */
+  private stepSpeakers(run: Run): void {
+    const pending = this.speakers.pending;
+    if (pending.length === 0) return;
+    const near = this.deps.host.speakerNear;
+    for (let i = pending.length - 1; i >= 0; i--) {
+      const p = pending[i] as { check: SpeakerCheck; until: number; range: number };
+      // A region load in between: the actors come on the step after it, so the grace starts again.
+      if (run.loading) {
+        p.until = Math.max(p.until, this.dialogueClock + SPEAKER_GRACE);
+        continue;
+      }
+      const hit = near?.(p.check.speaker) ?? null;
+      if (hit !== null && (p.check.dist === null || hit.dist < p.check.dist)) p.check.dist = hit.dist;
+      const ok = hit !== null && hit.dist <= hit.range;
+      if (hit) p.range = hit.range;
+      if (!ok && this.dialogueClock < p.until) continue;
+      pending.splice(i, 1);
+      p.check.verdict = ok ? 'near' : 'absent';
+      this.pushSpeaker(p.check);
+      if (!ok && this.lineCheck.violations.length < 20) {
+        const where = p.check.dist === null ? 'not in the scene' : `nearest ${p.check.dist.toFixed(1)} m away (limit ${p.range} m)`;
+        this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s absent speaker: ${p.check.speaker} speaks ${p.check.dialogue}${p.check.line ? ` ${p.check.line}` : ''} but is ${where} (mark the line offscreen or place the speaker)`);
+      }
+    }
+  }
+
   /** Pace violations (P2-129) join the line violations: a verify mission run fails on any. */
   private flushPace(run: Run): void {
     for (const v of run.pace.violations.splice(0)) if (this.lineCheck.violations.length < 20) this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s pace: ${v}`);
@@ -1253,6 +1333,10 @@ export class MissionRuntime {
   private step(dt: number): void {
     this.stepRun(dt);
     const run = this.run;
+    if (run && this.status === 'running') {
+      this.cast.step(dt, { current: run.graph.current()?.id ?? null, hidden: run.cutscene === true, loading: run.loading });
+      this.stepSpeakers(run);
+    }
     if (run && this.status === 'running' && !run.loading) {
       this.releaseOverlap(run);
       this.endStaleInstruction(run);

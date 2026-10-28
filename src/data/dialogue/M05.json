@@ -15,6 +15,9 @@
     "M05_detected_cat": "event:cat_woke",
     "M05_recipe": "event:denki_recipe"
   },
+  "cast": {
+    "denki": "at his vent in the alley (the script's DenkiActor)"
+  },
   "dialogues": {
     "M05_brief": {
       "lines": [
@@ -25,7 +28,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M05_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M05_020",
@@ -34,7 +38,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M05_020",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M05_030",
@@ -52,7 +57,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M05_040",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -78,7 +84,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M05_060",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M05_070",
@@ -96,7 +103,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M05_080",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -118,7 +126,8 @@
           "emotion": "tense",
           "trigger": "event:fell_in_water",
           "voice": "vo_M05_100",
-          "note": "sharp, clear"
+          "note": "sharp, clear",
+          "offscreen": "handler"
         }
       ]
     },
@@ -131,7 +140,8 @@
           "emotion": "tense",
           "trigger": "beat:3",
           "voice": "vo_M05_110",
-          "note": "low, serious"
+          "note": "low, serious",
+          "offscreen": "handler"
         },
         {
           "id": "M05_120",
@@ -149,7 +159,8 @@
           "emotion": "tense",
           "trigger": "beat:3",
           "voice": "vo_M05_130",
-          "note": "whisper, urgent"
+          "note": "whisper, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -162,7 +173,8 @@
           "emotion": "tense",
           "trigger": "event:cat_stirred",
           "voice": "vo_M05_140",
-          "note": "whisper, urgent"
+          "note": "whisper, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -273,7 +285,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M05_250",
-          "note": "quiet, calling from afar"
+          "note": "quiet, calling from afar",
+          "offscreen": "handler"
         }
       ]
     },
@@ -286,7 +299,8 @@
           "emotion": "dry",
           "trigger": "idle:35",
           "voice": "vo_M05_260",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -312,7 +326,8 @@
           "emotion": "tense",
           "trigger": "event:cat_woke",
           "voice": "vo_M05_280",
-          "note": "sharp, urgent"
+          "note": "sharp, urgent",
+          "offscreen": "handler"
         }
       ]
     },

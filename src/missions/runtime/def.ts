@@ -19,6 +19,7 @@ import type { Gnawable } from '../../systems/gnaw';
 import type { GasCloudSpec } from '../../systems/hazards';
 import type { ColliderDesc } from '../../physics/colliders';
 import type { Object3D } from 'three';
+import type { MissionCastDef } from './cast';
 import type { CheckpointDef } from './checkpoints';
 import type { ObjectiveNode } from './graph';
 import type { OptionalObjective } from './results';
@@ -46,6 +47,11 @@ export interface MissionDef {
   checkpoints: CheckpointDef[];
   /** Hidden cheese (design says 3 per mission). */
   cheese: CheeseSpot[];
+  /**
+   * P4-074: speaking rats the runtime stands in a region for part of the mission (Ginko at a den brief, Miso at the nest),
+   * so every in-world speaker of its lines is there when the line plays (`src/missions/runtime/cast.ts`).
+   */
+  cast?: readonly MissionCastDef[];
   optional?: OptionalObjective;
   /** Cheese paid on first completion. */
   reward: number;

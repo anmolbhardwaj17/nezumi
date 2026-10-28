@@ -23,6 +23,10 @@
     "M18_retry": "event:retry",
     "M18_idle": "idle:35"
   },
+  "cast": {
+    "denki": "at his vent in the alley (MissionDef.cast), at the roof hatch from the way back (the script's DenkiActor)",
+    "maintenance_worker": "the roof worker, a guard"
+  },
   "dialogues": {
     "M18_open": {
       "lines": [
@@ -73,7 +77,8 @@
           "emotion": "dry",
           "trigger": "beat:1",
           "voice": "vo_M18_050",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -178,7 +183,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M18_140",
-          "note": "calm, warning"
+          "note": "calm, warning",
+          "offscreen": "handler"
         }
       ]
     },
@@ -230,7 +236,8 @@
           "emotion": "tense",
           "trigger": "beat:3",
           "voice": "vo_M18_180",
-          "note": "low"
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -243,7 +250,8 @@
           "emotion": "tense",
           "trigger": "event:worker_near",
           "voice": "vo_M18_190",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -256,7 +264,8 @@
           "emotion": "dry",
           "trigger": "event:worker_passed",
           "voice": "vo_M18_200",
-          "note": "calm, low"
+          "note": "calm, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -269,7 +278,8 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M18_210",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -357,7 +367,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M18_290",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },

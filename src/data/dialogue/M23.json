@@ -22,6 +22,10 @@
     "M23_optional": "event:optional_goal",
     "M23_optional_done": "event:optional_done"
   },
+  "cast": {
+    "priest": "the priest, a guard",
+    "white_cat": "Shiro (the hunting cat)"
+  },
   "dialogues": {
     "M23_open": {
       "lines": [
@@ -32,7 +36,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M23_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M23_020",
@@ -50,7 +55,8 @@
           "emotion": "tense",
           "trigger": "start",
           "voice": "vo_M23_030",
-          "note": "low"
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -63,7 +69,8 @@
           "emotion": "excited",
           "trigger": "beat:1",
           "voice": "vo_M23_040",
-          "note": "very fast, high"
+          "note": "very fast, high",
+          "offscreen": "radio"
         },
         {
           "id": "M23_050",
@@ -72,7 +79,8 @@
           "emotion": "excited",
           "trigger": "beat:1",
           "voice": "vo_M23_050",
-          "note": "fast, proud"
+          "note": "fast, proud",
+          "offscreen": "radio"
         },
         {
           "id": "M23_060",
@@ -81,7 +89,8 @@
           "emotion": "dry",
           "trigger": "beat:1",
           "voice": "vo_M23_060",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "radio"
         },
         {
           "id": "M23_070",
@@ -90,7 +99,8 @@
           "emotion": "nervous",
           "trigger": "beat:1",
           "voice": "vo_M23_070",
-          "note": "fast, squeaky"
+          "note": "fast, squeaky",
+          "offscreen": "radio"
         }
       ]
     },
@@ -116,7 +126,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M23_090",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -173,7 +184,8 @@
           "emotion": "dry",
           "trigger": "event:capsule_recovered",
           "voice": "vo_M23_127",
-          "note": "calm, quiet"
+          "note": "calm, quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -226,7 +238,8 @@
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M23_170",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -239,7 +252,8 @@
           "emotion": "tense",
           "trigger": "event:shiro_predicts",
           "voice": "vo_M23_180",
-          "note": "urgent"
+          "note": "urgent",
+          "offscreen": "handler"
         },
         {
           "id": "M23_190",
@@ -261,7 +275,8 @@
           "emotion": "tense",
           "trigger": "event:torii_tunnel",
           "voice": "vo_M23_200",
-          "note": "urgent"
+          "note": "urgent",
+          "offscreen": "handler"
         },
         {
           "id": "M23_210",
@@ -283,7 +298,8 @@
           "emotion": "tense",
           "trigger": "event:pellet_ready",
           "voice": "vo_M23_220",
-          "note": "sharp"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -318,7 +334,8 @@
           "emotion": "tense",
           "trigger": "beat:5",
           "voice": "vo_M23_250",
-          "note": "urgent, climb hint"
+          "note": "urgent, climb hint",
+          "offscreen": "handler"
         },
         {
           "id": "M23_260",
@@ -349,7 +366,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M23_280",
-          "note": "quiet, serious"
+          "note": "quiet, serious",
+          "offscreen": "radio"
         },
         {
           "id": "M23_290",
@@ -358,7 +376,8 @@
           "emotion": "excited",
           "trigger": "end",
           "voice": "vo_M23_290",
-          "note": "fast, hopeful"
+          "note": "fast, hopeful",
+          "offscreen": "radio"
         }
       ]
     },
@@ -371,7 +390,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M23_300",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -397,7 +417,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M23_320",
-          "note": "quiet"
+          "note": "quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -410,7 +431,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M23_330",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -423,7 +445,8 @@
           "emotion": "sheepish",
           "trigger": "event:optional_done",
           "voice": "vo_M23_340",
-          "note": "fast, rueful"
+          "note": "fast, rueful",
+          "offscreen": "radio"
         }
       ]
     }

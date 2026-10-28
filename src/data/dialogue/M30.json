@@ -23,6 +23,11 @@
     "M30_optional": "event:optional_goal",
     "M30_optional_done": "event:optional_done"
   },
+  "cast": {
+    "crow": "the crows",
+    "karasu": "Karasu over the roofs",
+    "shiro": "Shiro (the boss chase)"
+  },
   "dialogues": {
     "M30_open": {
       "lines": [
@@ -122,7 +127,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M30_080",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M30_090",
@@ -144,7 +150,8 @@
           "emotion": "dry",
           "trigger": "event:shiro_tell",
           "voice": "vo_M30_095",
-          "note": "low, urgent"
+          "note": "low, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -170,7 +177,8 @@
           "emotion": "tense",
           "trigger": "event:shiro_pounce_tell",
           "voice": "vo_M30_102",
-          "note": "sharp"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -183,7 +191,8 @@
           "emotion": "dry",
           "trigger": "event:cable_bridge",
           "voice": "vo_M30_110",
-          "note": "teacherly, low"
+          "note": "teacherly, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -196,7 +205,8 @@
           "emotion": "dry",
           "trigger": "event:sign_cable",
           "voice": "vo_M30_120",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -249,7 +259,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M30_130",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M30_140",
@@ -284,7 +295,8 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M30_160",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M30_170",
@@ -302,7 +314,8 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M30_175",
-          "note": "low"
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -408,7 +421,8 @@
           "emotion": "warm",
           "trigger": "event:cutscene_after",
           "voice": "vo_M30_270",
-          "note": "quiet, rare smile audible"
+          "note": "quiet, rare smile audible",
+          "offscreen": "handler"
         },
         {
           "id": "M30_280",
@@ -417,7 +431,8 @@
           "emotion": "dry",
           "trigger": "event:cutscene_after",
           "voice": "vo_M30_280",
-          "note": "quiet"
+          "note": "quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -430,7 +445,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M30_290",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -456,7 +472,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M30_310",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -469,7 +486,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M30_320",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -482,7 +500,8 @@
           "emotion": "amused",
           "trigger": "event:optional_done",
           "voice": "vo_M30_330",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
         }
       ]
     }

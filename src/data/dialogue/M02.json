@@ -15,6 +15,10 @@
     "M02_idle_cone": "idle:30",
     "M02_idle_shadow": "idle:55"
   },
+  "cast": {
+    "ginko": "beside the kitchen pipe for the brief (MissionDef.cast, during m02_pipe)",
+    "miso": "by her pantry for the end talk (MissionDef.cast, during m02_drop and m02_end)"
+  },
   "dialogues": {
     "M02_brief": {
       "lines": [
@@ -52,7 +56,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M02_040",
-          "note": "deadpan, a hint of fondness"
+          "note": "deadpan, a hint of fondness",
+          "offscreen": "handler"
         }
       ]
     },
@@ -65,7 +70,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M02_050",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M02_060",
@@ -74,7 +80,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M02_060",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M02_090",
@@ -101,7 +108,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M02_080",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -114,7 +122,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M02_100",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M02_110",
@@ -123,7 +132,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M02_110",
-          "note": "deadpan, almost amused"
+          "note": "deadpan, almost amused",
+          "offscreen": "handler"
         },
         {
           "id": "M02_120",
@@ -141,7 +151,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M02_130",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -167,7 +178,8 @@
           "emotion": "dry",
           "trigger": "event:scrap_dropped",
           "voice": "vo_M02_150",
-          "note": "quiet, approving"
+          "note": "quiet, approving",
+          "offscreen": "handler"
         }
       ]
     },
@@ -180,7 +192,8 @@
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M02_170",
-          "note": "low, urgent"
+          "note": "low, urgent",
+          "offscreen": "handler"
         },
         {
           "id": "M02_160",
@@ -189,7 +202,8 @@
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M02_160",
-          "note": "low, urgent"
+          "note": "low, urgent",
+          "offscreen": "handler"
         },
         {
           "id": "M02_180",
@@ -211,7 +225,8 @@
           "emotion": "dry",
           "trigger": "event:hid",
           "voice": "vo_M02_190",
-          "note": "whisper"
+          "note": "whisper",
+          "offscreen": "handler"
         }
       ]
     },
@@ -224,7 +239,8 @@
           "emotion": "dry",
           "trigger": "event:cook_gave_up",
           "voice": "vo_M02_200",
-          "note": "relieved, quiet"
+          "note": "relieved, quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -237,7 +253,8 @@
           "emotion": "dry",
           "trigger": "beat:5",
           "voice": "vo_M02_210",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M02_220",
@@ -255,7 +272,8 @@
           "emotion": "dry",
           "trigger": "beat:5",
           "voice": "vo_M02_230",
-          "note": "a rare smile in the voice"
+          "note": "a rare smile in the voice",
+          "offscreen": "handler"
         }
       ]
     },
@@ -268,7 +286,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M02_240",
-          "note": "sharp, urgent"
+          "note": "sharp, urgent",
+          "offscreen": "handler"
         },
         {
           "id": "M02_250",
@@ -321,7 +340,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M02_290",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -347,7 +367,8 @@
       "emotion": "dry",
       "trigger": "idle:75",
       "voice": "vo_M02_b01",
-      "note": "deadpan hint, quiet"
+      "note": "deadpan hint, quiet",
+      "offscreen": "handler"
     }
   ]
 }

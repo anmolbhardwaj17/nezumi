@@ -1,6 +1,7 @@
 import { AC5_TOP, CP_ZONE, GATE_EV, M18, NO_FALLS, WORKER_SPAWN } from '../m18/data';
 import { createM18Script, FINALE_ID, M18_INSTRUCTIONS, M18_LINE_OBJECTIVES } from '../m18/script';
 import type { MissionDef } from '../runtime/def';
+import { VENT, VENT_SILL } from '../../world/regions/back_alley/layout';
 import { FELL_OFF, SWEPT } from '../runtime/retry';
 
 /**
@@ -83,6 +84,9 @@ export const M18_MISSION: MissionDef = {
   ],
   // Three wedges: on AC5's top at its west end (the swing's landing; nothing else reaches it), at the roof walkway's west end
   // and at its east end between the hatch ladder's rails (both past the worker's round).
+  // P4-074: Denki on his vent's sill beside Haru (clear of the lighter and the bottle cap on it) for the hand over and the alley course (he calls the hook, the swing and the
+  // zip from there); from the way back he waits at the roof hatch (the script's DenkiActor).
+  cast: [{ who: 'denki', region: 'back_alley', at: [VENT.x + 0.15, VENT_SILL.top, 1.18], face: 'denki_vent', during: [M18.hook, M18.zip, M18.roof] }],
   cheese: [
     { id: 'cheese_ac5', region: 'back_alley', at: [5.92, 1.4, -1.33] },
     { id: 'cheese_walkway_w', region: 'shotengai', at: [22.8, 4.9, -2.6] },

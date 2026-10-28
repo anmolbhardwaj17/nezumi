@@ -2,6 +2,7 @@ import { CAPSULE } from '../m04/capsule';
 import { DROP_ID, M04 } from '../m04/data';
 import { createM04Script, M04_INSTRUCTIONS, M04_LINE_OBJECTIVES } from '../m04/script';
 import type { MissionDef } from '../runtime/def';
+import { RAMEN_DOOR_X } from '../../world/regions/shotengai/layout';
 import { CAPSULE_SEEN } from '../runtime/retry';
 
 /**
@@ -53,6 +54,12 @@ export const M04_MISSION: MissionDef = {
   ],
   // Three wedges: along the kitchen's west wall north of the noren doorway, on the ramen awning by the drainpipe (route A's reward) and on
   // the pharmacy's flattened boxes across the arcade.
+  // P4-074: Ginko's "Sit. Listen." brief by the hatch; Ginko and Tetsu wait under the ramen noren for the end talk.
+  cast: [
+    { who: 'ginko', region: 'den', at: 'cast_hatch', face: 'hatch', during: [M04.pipe] },
+    { who: 'ginko', region: 'shotengai', at: [RAMEN_DOOR_X - 0.42, 0, -3.5], face: 'ramen_noren', during: [M04.back, M04.end] },
+    { who: 'tetsu', region: 'shotengai', at: [RAMEN_DOOR_X + 0.42, 0, -3.5], face: 'ramen_noren', during: [M04.back, M04.end] },
+  ],
   cheese: [
     { id: 'cheese_kitchen', region: 'ramen_kitchen', at: [-2.3, 0, -0.75] },
     { id: 'cheese_awning', region: 'shotengai', at: [5.25, 2.2, -3.5] },

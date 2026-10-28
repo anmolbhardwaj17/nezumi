@@ -23,7 +23,6 @@ import { M17_MISSION } from './M17';
 import { M20_MISSION } from './M20';
 import { M22_MISSION } from './M22';
 import { FINALE_ID as M05_FINALE } from '../m05/script';
-import { FINALE_ID as M07_FINALE } from '../m07/script';
 import { FINALE_ID as M09_FINALE, M09_COMPOSED } from '../m09/script';
 import { M04_COMPOSED } from '../m04/script';
 import { COMPOSED as M10_COMPOSED, FINALE_ID as M10_FINALE } from '../m10/script';
@@ -58,7 +57,7 @@ const CASES: Array<[MissionDef, RawFile, string[]]> = [
   [M02_MISSION, m02Dialogue as RawFile, []],
   [M04_MISSION, m04Dialogue as RawFile, [M04_COMPOSED.go, M04_COMPOSED.arcade]],
   [M05_MISSION, m05Dialogue as RawFile, [M05_FINALE]],
-  [M07_MISSION, m07Dialogue as RawFile, [M07_FINALE]],
+  [M07_MISSION, m07Dialogue as RawFile, []],
   [M09_MISSION, m09Dialogue as RawFile, [M09_FINALE, M09_COMPOSED.hide, M09_COMPOSED.looks]],
   [M10_MISSION, m10Dialogue as RawFile, [M10_FINALE, M10_COMPOSED.go]],
   [M11_MISSION, m11Dialogue as RawFile, [M11_FINALE]],

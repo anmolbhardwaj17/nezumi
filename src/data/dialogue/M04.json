@@ -17,6 +17,10 @@
     "M04_idle": "idle:40",
     "M04_idle_slow": "idle:70"
   },
+  "cast": {
+    "ginko": "by the hatch for the brief, at the ramen noren for the end (MissionDef.cast)",
+    "tetsu": "at the ramen noren for the end talk (MissionDef.cast, during m04_back and m04_end)"
+  },
   "dialogues": {
     "M04_brief": {
       "lines": [
@@ -94,7 +98,8 @@
           "emotion": "dry",
           "trigger": "event:capsule_picked",
           "voice": "vo_M04_080",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -107,7 +112,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M04_090",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M04_100",
@@ -125,7 +131,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M04_110",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -138,7 +145,8 @@
           "emotion": "dry",
           "trigger": "event:capsule_too_big",
           "voice": "vo_M04_120",
-          "note": "calm, patient"
+          "note": "calm, patient",
+          "offscreen": "handler"
         }
       ]
     },
@@ -151,7 +159,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M04_130",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M04_140",
@@ -160,7 +169,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M04_140",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M04_150",
@@ -182,7 +192,8 @@
           "emotion": "tense",
           "trigger": "event:loud_step",
           "voice": "vo_M04_160",
-          "note": "sharp whisper"
+          "note": "sharp whisper",
+          "offscreen": "handler"
         }
       ]
     },
@@ -208,7 +219,8 @@
           "emotion": "tense",
           "trigger": "event:officer_passing",
           "voice": "vo_M04_180",
-          "note": "low, urgent"
+          "note": "low, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -221,7 +233,8 @@
           "emotion": "tense",
           "trigger": "event:capsule_seen",
           "voice": "vo_M04_190",
-          "note": "flat, disappointed, quiet"
+          "note": "flat, disappointed, quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -234,7 +247,8 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M04_200",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M04_210",
@@ -265,7 +279,8 @@
           "emotion": "dry",
           "trigger": "event:capsule_delivered",
           "voice": "vo_M04_230",
-          "note": "a hint of a smile"
+          "note": "a hint of a smile",
+          "offscreen": "handler"
         }
       ]
     },
@@ -278,7 +293,8 @@
           "emotion": "dry",
           "trigger": "beat:5",
           "voice": "vo_M04_240",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -322,7 +338,8 @@
           "emotion": "dry",
           "trigger": "idle:40",
           "voice": "vo_M04_280",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },

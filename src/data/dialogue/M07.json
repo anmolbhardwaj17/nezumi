@@ -15,6 +15,11 @@
     "M07_idle": "idle:30",
     "M07_end_clean": "event:kobu_never_spotted"
   },
+  "cast": {
+    "ginko": "beside the kitchen pipe for the brief, at Haru's nest for the end (MissionDef.cast; cutscene M07_home)",
+    "kobu": "the escort (spawned by the script; cutscene M07_home)",
+    "miso": "at Haru's nest for the walk home and the end (MissionDef.cast; cutscene M07_home)"
+  },
   "dialogues": {
     "M07_brief": {
       "lines": [
@@ -52,7 +57,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M07_040",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -105,7 +111,8 @@
           "emotion": "dry",
           "trigger": "event:gnaw_start",
           "voice": "vo_M07_090",
-          "note": "calm, teacherly"
+          "note": "calm, teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M07_100",
@@ -114,7 +121,8 @@
           "emotion": "tense",
           "trigger": "event:gnaw_start",
           "voice": "vo_M07_100",
-          "note": "low, urgent"
+          "note": "low, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -127,7 +135,8 @@
           "emotion": "tense",
           "trigger": "event:gnaw_noise",
           "voice": "vo_M07_110",
-          "note": "sharp whisper"
+          "note": "sharp whisper",
+          "offscreen": "handler"
         }
       ]
     },
@@ -162,7 +171,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M07_140",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M07_150",
@@ -171,7 +181,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M07_150",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M07_160",
@@ -215,7 +226,8 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M07_190",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M07_200",
@@ -246,7 +258,8 @@
           "emotion": "tense",
           "trigger": "event:kobu_left_behind",
           "voice": "vo_M07_220",
-          "note": "sharp, quiet"
+          "note": "sharp, quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -259,7 +272,8 @@
           "emotion": "tense",
           "trigger": "event:kobu_spotted",
           "voice": "vo_M07_230",
-          "note": "sharp, urgent"
+          "note": "sharp, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -321,7 +335,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M07_290",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },

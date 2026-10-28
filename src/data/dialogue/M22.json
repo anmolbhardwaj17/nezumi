@@ -24,6 +24,10 @@
     "M22_gust_warn": "event:wind_gust",
     "M22_cover": "event:crow_cover"
   },
+  "cast": {
+    "crow": "the crows",
+    "karasu": "Karasu at her nest"
+  },
   "dialogues": {
     "M22_open": {
       "lines": [
@@ -34,7 +38,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M22_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M22_020",
@@ -52,7 +57,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M22_030",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -65,7 +71,8 @@
           "emotion": "tense",
           "trigger": "beat:1",
           "voice": "vo_M22_040",
-          "note": "low"
+          "note": "low",
+          "offscreen": "handler"
         },
         {
           "id": "M22_050",
@@ -74,7 +81,8 @@
           "emotion": "dry",
           "trigger": "beat:1",
           "voice": "vo_M22_050",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M22_055",
@@ -83,7 +91,8 @@
           "emotion": "dry",
           "trigger": "beat:1",
           "voice": "vo_M22_055",
-          "note": "calm, teacherly"
+          "note": "calm, teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -122,7 +131,8 @@
           "emotion": "dry",
           "trigger": "event:daylight_exposed",
           "voice": "vo_M22_080",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -144,7 +154,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M22_100",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M22_105",
@@ -153,7 +164,8 @@
           "emotion": "tense",
           "trigger": "beat:2",
           "voice": "vo_M22_105",
-          "note": "low, quick"
+          "note": "low, quick",
+          "offscreen": "handler"
         }
       ]
     },
@@ -166,7 +178,8 @@
           "emotion": "dry",
           "trigger": "event:tall_wall",
           "voice": "vo_M22_110",
-          "note": "wall kick hint, teacherly"
+          "note": "wall kick hint, teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -188,7 +201,8 @@
           "emotion": "dry",
           "trigger": "event:balance_pipe",
           "voice": "vo_M22_130",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -210,7 +224,8 @@
           "emotion": "dry",
           "trigger": "event:laundry_line",
           "voice": "vo_M22_150",
-          "note": "teacherly, balance hint"
+          "note": "teacherly, balance hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -232,7 +247,8 @@
           "emotion": "dry",
           "trigger": "event:spoon_launcher",
           "voice": "vo_M22_170",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -284,7 +300,8 @@
           "emotion": "dry",
           "trigger": "event:three_shinies",
           "voice": "vo_M22_210",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -364,7 +381,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M22_270",
-          "note": "sharp"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -390,7 +408,8 @@
           "emotion": "amused",
           "trigger": "idle:30",
           "voice": "vo_M22_290",
-          "note": "slow, croaky"
+          "note": "slow, croaky",
+          "offscreen": "unseen"
         }
       ]
     },
@@ -403,7 +422,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M22_300",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -416,7 +436,8 @@
           "emotion": "amused",
           "trigger": "event:optional_done",
           "voice": "vo_M22_310",
-          "note": "rare smile"
+          "note": "rare smile",
+          "offscreen": "handler"
         }
       ]
     },
@@ -429,7 +450,8 @@
           "emotion": "tense",
           "trigger": "event:wind_gust",
           "voice": "vo_M22_315",
-          "note": "calm, quick"
+          "note": "calm, quick",
+          "offscreen": "handler"
         }
       ]
     },

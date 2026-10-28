@@ -38,6 +38,9 @@
     "M17_tsukune": "event:recipe_tsukune",
     "M17_bandana": "event:bandana_unlocked"
   },
+  "cast": {
+    "dobu_grunt": "the Dobu-kai rival rats (spawned by the script)"
+  },
   "dialogues": {
     "M17_open": {
       "lines": [
@@ -48,7 +51,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M17_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M17_020",
@@ -83,7 +87,8 @@
           "emotion": "tense",
           "trigger": "event:tail_confirmed",
           "voice": "vo_M17_040",
-          "note": "low, serious"
+          "note": "low, serious",
+          "offscreen": "handler"
         },
         {
           "id": "M17_050",
@@ -131,7 +136,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M17_080",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -183,7 +189,8 @@
           "emotion": "dry",
           "trigger": "event:tail_lost",
           "voice": "vo_M17_120",
-          "note": "calm, relieved"
+          "note": "calm, relieved",
+          "offscreen": "handler"
         }
       ]
     },
@@ -209,7 +216,8 @@
           "emotion": "dry",
           "trigger": "beat:6",
           "voice": "vo_M17_140",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -222,7 +230,8 @@
           "emotion": "dry",
           "trigger": "event:fast_lose",
           "voice": "vo_M17_150",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
         }
       ]
     },
@@ -244,7 +253,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M17_170",
-          "note": "serious, low"
+          "note": "serious, low",
+          "offscreen": "handler"
         },
         {
           "id": "M17_180",
@@ -253,7 +263,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M17_180",
-          "note": "warm, quiet"
+          "note": "warm, quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -266,7 +277,8 @@
           "emotion": "tense",
           "trigger": "event:tail_close",
           "voice": "vo_M17_190",
-          "note": "sharp"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -292,7 +304,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M17_210",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -305,7 +318,8 @@
           "emotion": "dry",
           "trigger": "event:train_window_first",
           "voice": "vo_M17_220",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M17_230",
@@ -323,7 +337,8 @@
           "emotion": "dry",
           "trigger": "event:train_window_first",
           "voice": "vo_M17_240",
-          "note": "flat, a little stern"
+          "note": "flat, a little stern",
+          "offscreen": "handler"
         }
       ]
     },
@@ -358,7 +373,8 @@
           "emotion": "dry",
           "trigger": "event:smoke_enter",
           "voice": "vo_M17_270",
-          "note": "low, patient"
+          "note": "low, patient",
+          "offscreen": "handler"
         }
       ]
     },
@@ -371,7 +387,8 @@
           "emotion": "tense",
           "trigger": "event:heat_near",
           "voice": "vo_M17_280",
-          "note": "quick, warning"
+          "note": "quick, warning",
+          "offscreen": "handler"
         }
       ]
     },
@@ -397,7 +414,8 @@
           "emotion": "dry",
           "trigger": "event:yakitori_stall_near",
           "voice": "vo_M17_300",
-          "note": "a dry little joke"
+          "note": "a dry little joke",
+          "offscreen": "handler"
         }
       ]
     },
@@ -428,7 +446,8 @@
           "emotion": "tense",
           "trigger": "event:combat_start",
           "voice": "vo_M17_330",
-          "note": "low, calm, precise; the lesson starts"
+          "note": "low, calm, precise; the lesson starts",
+          "offscreen": "handler"
         },
         {
           "id": "M17_332",
@@ -437,7 +456,8 @@
           "emotion": "tense",
           "trigger": "event:combat_start",
           "voice": "vo_M17_332",
-          "note": "clear, one beat per sentence"
+          "note": "clear, one beat per sentence",
+          "offscreen": "handler"
         },
         {
           "id": "M17_334",
@@ -446,7 +466,8 @@
           "emotion": "dry",
           "trigger": "event:combat_start",
           "voice": "vo_M17_334",
-          "note": "counting it out"
+          "note": "counting it out",
+          "offscreen": "handler"
         },
         {
           "id": "M17_336",
@@ -455,7 +476,8 @@
           "emotion": "dry",
           "trigger": "event:combat_start",
           "voice": "vo_M17_336",
-          "note": "a warning"
+          "note": "a warning",
+          "offscreen": "handler"
         }
       ]
     },
@@ -468,7 +490,8 @@
           "emotion": "tense",
           "trigger": "event:combat_telegraph",
           "voice": "vo_M17_340",
-          "note": "sharp"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -481,7 +504,8 @@
           "emotion": "dry",
           "trigger": "event:dodge_ok",
           "voice": "vo_M17_350",
-          "note": "approving, fast"
+          "note": "approving, fast",
+          "offscreen": "handler"
         }
       ]
     },
@@ -494,7 +518,8 @@
           "emotion": "dry",
           "trigger": "event:bite_hit",
           "voice": "vo_M17_360",
-          "note": "matter of fact"
+          "note": "matter of fact",
+          "offscreen": "handler"
         }
       ]
     },
@@ -516,7 +541,8 @@
           "emotion": "dry",
           "trigger": "event:lunge_hit",
           "voice": "vo_M17_380",
-          "note": "a hint of pride"
+          "note": "a hint of pride",
+          "offscreen": "handler"
         }
       ]
     },
@@ -529,7 +555,8 @@
           "emotion": "dry",
           "trigger": "event:hurt_first",
           "voice": "vo_M17_390",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -542,7 +569,8 @@
           "emotion": "tense",
           "trigger": "event:health_low",
           "voice": "vo_M17_400",
-          "note": "urgent but level"
+          "note": "urgent but level",
+          "offscreen": "handler"
         }
       ]
     },
@@ -573,7 +601,8 @@
           "emotion": "dry",
           "trigger": "event:dobu_beaten",
           "voice": "vo_M17_430",
-          "note": "flat"
+          "note": "flat",
+          "offscreen": "handler"
         }
       ]
     },
@@ -625,7 +654,8 @@
           "emotion": "dry",
           "trigger": "event:recipe_tsukune",
           "voice": "vo_M17_470",
-          "note": "a smile in the voice"
+          "note": "a smile in the voice",
+          "offscreen": "handler"
         }
       ]
     },
@@ -638,7 +668,8 @@
           "emotion": "dry",
           "trigger": "event:bandana_unlocked",
           "voice": "vo_M17_480",
-          "note": "quiet, warm"
+          "note": "quiet, warm",
+          "offscreen": "handler"
         }
       ]
     }
@@ -689,7 +720,8 @@
       "emotion": "cheerful",
       "trigger": "event:izakaya_cook_call",
       "voice": "vo_bark_izakaya_irasshai",
-      "note": "loud, cheerful, Japanese only"
+      "note": "loud, cheerful, Japanese only",
+      "offscreen": "unseen"
     },
     {
       "id": "M17_b06",
@@ -700,7 +732,8 @@
       "emotion": "cheerful",
       "trigger": "event:drunk_call",
       "voice": "vo_bark_drunk_mouippai",
-      "note": "slurred, happy, Japanese only"
+      "note": "slurred, happy, Japanese only",
+      "offscreen": "unseen"
     }
   ]
 }

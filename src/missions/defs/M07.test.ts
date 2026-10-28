@@ -6,7 +6,7 @@ import { DEN_ANCHORS } from '../../world/regions/den/layout';
 import { KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
 import type { EscortInfo } from '../../actors/ai/escort';
 import { BEAT_OF, M07, NEVER_SPOTTED } from '../m07/data';
-import { FINALE_ID } from '../m07/script';
+import { HOME_CUTSCENE } from '../m07/script';
 import { validateObjectives } from '../runtime/graph';
 import { evaluateOptional } from '../runtime/results';
 import { SOLUTIONS } from '../solutions';
@@ -101,11 +101,11 @@ describe('M07 dialogue file', () => {
   const defs = new Map(defsFromFile(m07Dialogue).map((d) => [d.id, d]));
   const trig = triggersOf(m07Dialogue);
 
-  it('every trigger the director fires has dialogue behind it; the talk objective plays the finale', () => {
+  it('every trigger the director fires has dialogue behind it; the homecoming scene plays the finale', () => {
     for (const t of ['start', 'beat:2', 'beat:3', 'beat:4', 'event:gnaw_start', 'event:gnaw_noise', 'event:kobu_freed', 'event:cage_disarmed', 'event:kobu_left_behind', 'event:kobu_spotted', 'idle:30']) {
       expect(trig[t]?.length, t).toBeGreaterThan(0);
       for (const id of trig[t] ?? []) expect(defs.has(id), `${t} -> ${id}`).toBe(true);
     }
-    expect(M07_MISSION.objectives.find((o) => o.id === M07.end)).toMatchObject({ type: 'talk', dialogue: FINALE_ID, auto: true });
+    expect(M07_MISSION.objectives.find((o) => o.id === M07.end)).toMatchObject({ type: 'cutscene', cutscene: HOME_CUTSCENE, region: 'den' });
   });
 });

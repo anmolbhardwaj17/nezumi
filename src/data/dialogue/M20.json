@@ -28,6 +28,11 @@
     "M20_cut_edge": "event:cutscene_edge",
     "M20_cut_rise": "event:cutscene_rise"
   },
+  "cast": {
+    "dobu_grunt": "the ambush rats (rivals)",
+    "dobu_thief": "the thief (a rival, then the CH2_end staging)",
+    "gonzo": "Gonzo in the CH2_end staging"
+  },
   "dialogues": {
     "M20_open": {
       "lines": [
@@ -38,7 +43,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M20_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M20_020",
@@ -56,7 +62,8 @@
           "emotion": "tense",
           "trigger": "start",
           "voice": "vo_M20_030",
-          "note": "low, uneasy"
+          "note": "low, uneasy",
+          "offscreen": "handler"
         }
       ]
     },
@@ -82,7 +89,8 @@
           "emotion": "dry",
           "trigger": "beat:1",
           "voice": "vo_M20_050",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -130,7 +138,8 @@
           "emotion": "tense",
           "trigger": "beat:2",
           "voice": "vo_M20_090",
-          "note": "sharp, urgent"
+          "note": "sharp, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -143,7 +152,8 @@
           "emotion": "tense",
           "trigger": "event:group_combat_hint",
           "voice": "vo_M20_100",
-          "note": "sharp, teacherly"
+          "note": "sharp, teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -156,7 +166,8 @@
           "emotion": "tense",
           "trigger": "event:group_combat_hint_2",
           "voice": "vo_M20_105",
-          "note": "sharp, teacherly"
+          "note": "sharp, teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -204,7 +215,8 @@
           "emotion": "tense",
           "trigger": "beat:3",
           "voice": "vo_M20_130",
-          "note": "sharp, urgent"
+          "note": "sharp, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -230,7 +242,8 @@
           "emotion": "tense",
           "trigger": "event:chase_alley",
           "voice": "vo_M20_150",
-          "note": "sharp"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -252,7 +265,8 @@
           "emotion": "tense",
           "trigger": "event:thief_lost",
           "voice": "vo_M20_154",
-          "note": "low, calm"
+          "note": "low, calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -291,7 +305,8 @@
           "emotion": "dry",
           "trigger": "event:five_hits",
           "voice": "vo_M20_170",
-          "note": "rare smile audible, impressed"
+          "note": "rare smile audible, impressed",
+          "offscreen": "handler"
         }
       ]
     },
@@ -348,7 +363,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M20_220",
-          "note": "serious, quiet"
+          "note": "serious, quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -361,7 +377,8 @@
           "emotion": "tense",
           "trigger": "event:health_low",
           "voice": "vo_M20_230",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -387,7 +404,8 @@
           "emotion": "tense",
           "trigger": "idle:30",
           "voice": "vo_M20_250",
-          "note": "quiet, urgent"
+          "note": "quiet, urgent",
+          "offscreen": "handler"
         }
       ]
     },

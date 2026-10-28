@@ -1,5 +1,5 @@
 import { COOK_SPAWN, DRAIN_GAP, FIND_RADIUS, HOME_HARU, M07, NEVER_SPOTTED, PAPER, STRING } from '../m07/data';
-import { createM07Script, FINALE_ID, M07_INSTRUCTIONS, M07_LINE_OBJECTIVES } from '../m07/script';
+import { createM07Script, HOME_CUTSCENE, M07_INSTRUCTIONS, M07_LINE_OBJECTIVES } from '../m07/script';
 import type { MissionDef } from '../runtime/def';
 
 /**
@@ -18,7 +18,8 @@ import type { MissionDef } from '../runtime/def';
  *                                                          caught)
  *  4 Escort Kobu home: he follows you and freezes when    m07_drain (reach den.a_pipe_out: down the drain, with Kobu close
  *    you sneak                                             behind, through the connector), m07_home (scripted: Haru and Kobu at
- *                                                          den.spawn_nest, through the drawer slot), m07_end (Miso, talk)
+ *                                                          den.spawn_nest, through the drawer slot), m07_end (the
+                                                          homecoming scene M07_home: Miso hugs Kobu, Ginko)
  * Start: the den next to the kitchen pipe (`a_pipe_foot`, a step before the pipe mouth `kitchen_pipe`: a rat that starts ON a
  * link has to step off before it opens, as M02). End: den.spawn_nest. Time night, weather rain (missions.json).
  *
@@ -41,7 +42,8 @@ export const M07_MISSION: MissionDef = {
     { id: M07.cage, type: 'scripted', text: "Gnaw the cage trap's string at its back end", hint: 'Stay out of the open door. Hold {gnaw} at the string', marker: 'm07_string', region: 'ramen_kitchen', after: [M07.free] },
     { id: M07.drain, type: 'reach', text: 'Take Kobu down the drain', hint: 'Walk, do not sneak: he freezes when you sneak', anchor: 'a_pipe_out', radius: 0.5, region: 'den', after: [M07.cage] },
     { id: M07.home, type: 'scripted', text: 'Bring Kobu home to the nest', hint: 'Go through the drawer slot', marker: 'spawn_nest', region: 'den', after: [M07.drain] },
-    { id: M07.end, type: 'talk', text: 'Listen to Miso', dialogue: FINALE_ID, auto: true, region: 'den', after: [M07.home] },
+    // P4-074: the homecoming scene at the nest (Miso and Ginko wait there, `cast`; Miso hugs Kobu).
+    { id: M07.end, type: 'cutscene', text: 'Watch Obaa Miso welcome Kobu home', cutscene: HOME_CUTSCENE, region: 'den', after: [M07.home] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. cp_freed stands east of the trap (the cage is over the drain then).
@@ -57,6 +59,12 @@ export const M07_MISSION: MissionDef = {
     { objective: M07.free, region: 'ramen_kitchen', radius: PAPER.reach, prompt: 'Gnaw', note: 'the gnaw on the trap paper' },
     { objective: M07.cage, region: 'ramen_kitchen', radius: STRING.reach, prompt: 'Gnaw', note: 'the gnaw on the cage string' },
     { objective: M07.home, region: 'den', at: 'spawn_nest', radius: HOME_HARU, note: 'at spawn_nest, Kobu within 0.7 m too' },
+  ],
+  // P4-074: Ginko's brief beside the kitchen pipe; Obaa Miso and Ginko wait at Haru's nest for the walk home and the scene.
+  cast: [
+    { who: 'ginko', region: 'den', at: 'cast_pipe', face: 'a_pipe_foot', during: [M07.pipe] },
+    { who: 'miso', region: 'den', at: 'cast_nest_a', face: 'spawn_nest', during: [M07.home, M07.end] },
+    { who: 'ginko', region: 'den', at: 'cast_nest_b', face: 'spawn_nest', during: [M07.home, M07.end] },
   ],
   cheese: [
     { id: 'cheese_pantry', region: 'den', at: [0.28, 0.53, -1.9] },

@@ -1,0 +1,145 @@
+import type { Object3D } from 'three';
+import type { Vec3Tuple } from '../../core/events';
+import type { ColliderDesc } from '../../physics/colliders';
+
+/**
+ * P4-074: a speaking rat standing in a region for part of a mission (`MissionDef.cast`): Ginko at a den brief, Miso and Ginko
+ * waiting at Haru's nest, Denki at his vent. The runtime places them (no script needed), so every in-world speaker of the
+ * mission's lines is drawn where the line is said (src/narrative/speakers.ts checks it on every played line).
+ */
+export interface MissionCastDef {
+  /** The rat (a rat variant: `ginko`, `miso`, `tetsu`, `kobu`, `denki`); also the dialogue speaker it draws. */
+  who: string;
+  region: string;
+  /** Feet: an anchor of the region or a point. */
+  at: string | Vec3Tuple;
+  /** Facing: a yaw (0 faces +z), or an anchor or point to turn to; neither: toward Haru when placed. */
+  yaw?: number;
+  face?: string | Vec3Tuple;
+  /** The objectives during which they stand there; omitted: whenever the mission is in that region. */
+  during?: readonly string[];
+  /** A solid box round the body, so Haru walks round it (default false: kept off the walking lines instead). */
+  solid?: boolean;
+}
+
+/** A drawn cast rat (main.ts makes them from the den hub's `ClanMember`). */
+export interface CastBody {
+  readonly object: Object3D;
+  /** Puts the body at feet `pos` facing `yaw` and settles its idle pose. */
+  place(pos: Vec3Tuple, yaw: number): void;
+  /** Idle life; the head turns to Haru while he is close. */
+  step(dt: number, haru: Vec3Tuple | null): void;
+  collider(): ColliderDesc;
+  dispose(): void;
+}
+
+/** What the stage needs of the mission host. */
+export interface CastHost {
+  regionId(): string | undefined;
+  anchor(name: string): Vec3Tuple | null;
+  playerFeet(): Vec3Tuple | null;
+  addObject(o: Object3D): () => void;
+  addColliders?(descs: readonly ColliderDesc[], tag: string): () => void;
+}
+
+/** Pure: should cast entry `c` stand now (its region is loaded, its objective is current, no cutscene has the stage)? */
+export function castWanted(c: MissionCastDef, region: string | undefined, current: string | null, hidden: boolean): boolean {
+  if (hidden || region === undefined || c.region !== region) return false;
+  return !c.during || (current !== null && c.during.includes(current));
+}
+
+/** Pure: the yaw (0 faces +z) from `from` toward `to`. */
+export const yawToward = (from: Vec3Tuple, to: Vec3Tuple): number => Math.atan2(to[0] - from[0], to[2] - from[2]);
+
+/**
+ * The mission's cast on stage: bodies built once per mission (under its loading screen, so a spawn never meshes mid run),
+ * placed and taken away every step by `castWanted`, never carried over a region change.
+ */
+export class MissionCastStage {
+  private mission: string | null = null;
+  private defs: readonly MissionCastDef[] = [];
+  private src: readonly MissionCastDef[] | undefined = undefined;
+  private bodies: Array<CastBody | null> = [];
+  private placed: Array<{ region: string; remove: () => void } | null> = [];
+
+  constructor(
+    private readonly host: CastHost,
+    private readonly make?: (who: string) => CastBody | null,
+  ) {}
+
+  /** Builds the bodies of a mission's cast (kept while the same mission runs again: a restart reuses them). */
+  prepare(id: string, cast: readonly MissionCastDef[] | undefined): void {
+    if (this.mission === id && this.src === cast) return;
+    this.dispose();
+    this.mission = id;
+    this.src = cast;
+    this.defs = cast ?? [];
+    this.bodies = this.defs.map((c) => this.make?.(c.who) ?? null);
+    this.placed = this.defs.map(() => null);
+  }
+
+  /** One step: places who should stand now, removes who should not. */
+  step(dt: number, o: { current: string | null; hidden: boolean; loading: boolean }): void {
+    if (o.loading) return this.clear();
+    const region = this.host.regionId();
+    const feet = this.host.playerFeet();
+    this.defs.forEach((c, i) => {
+      const body = this.bodies[i];
+      if (!body) return;
+      const p = this.placed[i];
+      if (p && p.region !== region) this.take(i);
+      const want = castWanted(c, region, o.current, o.hidden);
+      if (want && !this.placed[i] && region !== undefined) this.put(i, c, body, region, feet);
+      else if (!want && this.placed[i]) this.take(i);
+      if (this.placed[i]) body.step(dt, feet);
+    });
+  }
+
+  /** Who stands now (debug and tests). */
+  onStage(): string[] {
+    return this.defs.filter((_, i) => this.placed[i] !== null).map((c) => c.who);
+  }
+
+  /** Takes everyone off (a run ends, restarts or a region loads). */
+  clear(): void {
+    for (let i = 0; i < this.placed.length; i++) this.take(i);
+  }
+
+  dispose(): void {
+    this.clear();
+    for (const b of this.bodies) b?.dispose();
+    this.bodies = [];
+    this.placed = [];
+    this.defs = [];
+    this.src = undefined;
+    this.mission = null;
+  }
+
+  private point(at: string | Vec3Tuple): Vec3Tuple | null {
+    return typeof at === 'string' ? this.host.anchor(at) : at;
+  }
+
+  private put(i: number, c: MissionCastDef, body: CastBody, region: string, feet: Vec3Tuple | null): void {
+    const pos = this.point(c.at);
+    if (!pos) return;
+    const face = c.face !== undefined ? this.point(c.face) : feet;
+    const yaw = c.yaw ?? (face ? yawToward(pos, face) : 0);
+    body.place(pos, yaw);
+    const offObject = this.host.addObject(body.object);
+    const offSolid = c.solid ? (this.host.addColliders?.([body.collider()], `cast_${c.who}_${i}`) ?? null) : null;
+    this.placed[i] = {
+      region,
+      remove: () => {
+        offObject();
+        offSolid?.();
+      },
+    };
+  }
+
+  private take(i: number): void {
+    const p = this.placed[i];
+    if (!p) return;
+    this.placed[i] = null;
+    p.remove();
+  }
+}

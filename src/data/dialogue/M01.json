@@ -19,6 +19,10 @@
     "M01_dais_drop": "event:dais_drop",
     "M01_rear_pups": "event:rear_pups"
   },
+  "cast": {
+    "ginko": "waits beside the hatch for the last beats (MissionDef.cast, during m01_pups and m01_end)",
+    "pup": "the sleeping pups in their nests (their barks)"
+  },
   "dialogues": {
     "M01_wake": {
       "lines": [
@@ -38,7 +42,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M01_002",
-          "note": "deadpan, calm, a little impatient"
+          "note": "deadpan, calm, a little impatient",
+          "offscreen": "handler"
         },
         {
           "id": "M01_030",
@@ -56,7 +61,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M01_004",
-          "note": "deadpan, instructive, quiet"
+          "note": "deadpan, instructive, quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -69,7 +75,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M01_005",
-          "note": "cool, clear, brisk"
+          "note": "cool, clear, brisk",
+          "offscreen": "handler"
         },
         {
           "id": "M01_060",
@@ -87,7 +94,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M01_007",
-          "note": "deadpan with a hint of humor"
+          "note": "deadpan with a hint of humor",
+          "offscreen": "handler"
         }
       ]
     },
@@ -100,7 +108,8 @@
           "emotion": "dry",
           "trigger": "event:reached_shrine",
           "voice": "vo_M01_009",
-          "note": "approving, brisk"
+          "note": "approving, brisk",
+          "offscreen": "handler"
         },
         {
           "id": "M01_080",
@@ -131,7 +140,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M01_011",
-          "note": "flat, amused"
+          "note": "flat, amused",
+          "offscreen": "handler"
         }
       ]
     },
@@ -144,7 +154,8 @@
           "emotion": "urgent",
           "trigger": "beat:4",
           "voice": "vo_M01_012",
-          "note": "sharper, quick, still calm"
+          "note": "sharper, quick, still calm",
+          "offscreen": "handler"
         },
         {
           "id": "M01_130",
@@ -153,7 +164,8 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M01_013",
-          "note": "matter-of-fact, quiet"
+          "note": "matter-of-fact, quiet",
+          "offscreen": "handler"
         },
         {
           "id": "M01_140",
@@ -175,7 +187,8 @@
           "emotion": "dry",
           "trigger": "beat:5",
           "voice": "vo_M01_015",
-          "note": "dry, rare warmth, low (the pups are near)"
+          "note": "dry, rare warmth, low (the pups are near)",
+          "offscreen": "handler"
         },
         {
           "id": "M01_155",
@@ -193,7 +206,8 @@
           "emotion": "quiet",
           "trigger": "beat:5",
           "voice": "vo_M01_016",
-          "note": "whispering, serious"
+          "note": "whispering, serious",
+          "offscreen": "handler"
         },
         {
           "id": "M01_170",
@@ -202,7 +216,8 @@
           "emotion": "dry",
           "trigger": "beat:5",
           "voice": "vo_M01_017",
-          "note": "whispered, precise, deadpan"
+          "note": "whispered, precise, deadpan",
+          "offscreen": "handler"
         },
         {
           "id": "M01_180",
@@ -224,7 +239,8 @@
           "emotion": "tense",
           "trigger": "event:pup_stirred",
           "voice": "vo_M01_019",
-          "note": "whispered, tense"
+          "note": "whispered, tense",
+          "offscreen": "handler"
         }
       ]
     },
@@ -237,7 +253,8 @@
           "emotion": "dry",
           "trigger": "event:pup_woke",
           "voice": "vo_M01_020",
-          "note": "flat, exasperated, fond"
+          "note": "flat, exasperated, fond",
+          "offscreen": "handler"
         }
       ]
     },
@@ -294,7 +311,8 @@
           "emotion": "dry",
           "trigger": "idle:25",
           "voice": "vo_M01_025",
-          "note": "patient, deadpan"
+          "note": "patient, deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -307,7 +325,8 @@
           "emotion": "dry",
           "trigger": "idle:40",
           "voice": "vo_M01_026",
-          "note": "gentle nudge"
+          "note": "gentle nudge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -329,7 +348,8 @@
           "emotion": "dry",
           "trigger": "event:fell",
           "voice": "vo_M01_028",
-          "note": "flat"
+          "note": "flat",
+          "offscreen": "handler"
         }
       ]
     },
@@ -342,7 +362,8 @@
           "emotion": "dry",
           "trigger": "event:ladder_ledge",
           "voice": "vo_M01_029",
-          "note": "deadpan, brisk, instructive"
+          "note": "deadpan, brisk, instructive",
+          "offscreen": "handler"
         },
         {
           "id": "M01_300",
@@ -360,7 +381,8 @@
           "emotion": "dry",
           "trigger": "event:ladder_ledge",
           "voice": "vo_M01_031",
-          "note": "deadpan, a little fond"
+          "note": "deadpan, a little fond",
+          "offscreen": "handler"
         }
       ]
     },
@@ -373,7 +395,8 @@
           "emotion": "dry",
           "trigger": "event:pipe_balance",
           "voice": "vo_M01_032",
-          "note": "calm, low, careful"
+          "note": "calm, low, careful",
+          "offscreen": "handler"
         },
         {
           "id": "M01_330",
@@ -395,7 +418,8 @@
           "emotion": "dry",
           "trigger": "event:dais_drop",
           "voice": "vo_M01_034",
-          "note": "deadpan, warning"
+          "note": "deadpan, warning",
+          "offscreen": "handler"
         },
         {
           "id": "M01_350",
@@ -417,7 +441,8 @@
           "emotion": "dry",
           "trigger": "event:rear_pups",
           "voice": "vo_M01_036",
-          "note": "quiet, instructive"
+          "note": "quiet, instructive",
+          "offscreen": "handler"
         },
         {
           "id": "M01_370",
@@ -475,7 +500,8 @@
       "emotion": "sleepy",
       "trigger": "idle:60",
       "voice": "vo_bark_miso_snore",
-      "note": "raspy old lady mumbling in sleep"
+      "note": "raspy old lady mumbling in sleep",
+      "offscreen": "unseen"
     }
   ]
 }

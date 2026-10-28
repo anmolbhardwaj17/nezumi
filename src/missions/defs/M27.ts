@@ -82,6 +82,8 @@ export const M27_MISSION: MissionDef = {
     { objective: M27.leave, region: ROOFTOPS_ID, at: 'm27_vent', radius: null, note: 'a box, not a zone: done when the feet are down on roof D south of the window unit (z under 12.55)' },
     { objective: M27.denki, region: ROOFTOPS_ID, at: 'm27_vent', radius: null, note: "judged by the talk: done when Denki's hand over has played (the firecracker in the pouch)" },
   ],
+  // P4-074: Denki at the fan grille behind the window unit ("Psst! Vent!"): the hand over of the firecracker is in person.
+  cast: [{ who: 'denki', region: ROOFTOPS_ID, at: [36.62, 0, 12.4], face: 'm27_vent', during: [M27.vent, M27.denki, M27.end] }],
   cheese: [
     { id: 'cheese_landing', region: ALLEY_ID, at: [...CHEESE.landing] },
     { id: 'cheese_futon', region: ROOFTOPS_ID, at: [...CHEESE.futon] },

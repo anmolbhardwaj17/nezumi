@@ -19,6 +19,12 @@
     "M24_optional_done": "event:optional_done",
     "M24_broth": "event:broth_scene"
   },
+  "cast": {
+    "kit_shiro": "the kitten follower",
+    "miso": "the M24_broth cutscene",
+    "old_cook": "the old cook, a guard",
+    "tetsu": "in the present den for the M24_broth cutscene"
+  },
   "dialogues": {
     "M24_open": {
       "lines": [
@@ -29,7 +35,8 @@
           "emotion": "somber",
           "trigger": "start",
           "voice": "vo_M24_010",
-          "note": "old, slow, gravelly, narrating"
+          "note": "old, slow, gravelly, narrating",
+          "offscreen": "narrator"
         },
         {
           "id": "M24_020",
@@ -38,7 +45,8 @@
           "emotion": "somber",
           "trigger": "start",
           "voice": "vo_M24_020",
-          "note": "slow, heavy"
+          "note": "slow, heavy",
+          "offscreen": "narrator"
         },
         {
           "id": "M24_030",
@@ -78,7 +86,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M24_060",
-          "note": "old, slow, teacherly"
+          "note": "old, slow, teacherly",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -209,7 +218,8 @@
           "emotion": "somber",
           "trigger": "end",
           "voice": "vo_M24_170",
-          "note": "old, slow, tender"
+          "note": "old, slow, tender",
+          "offscreen": "narrator"
         },
         {
           "id": "M24_180",
@@ -218,7 +228,8 @@
           "emotion": "somber",
           "trigger": "end",
           "voice": "vo_M24_180",
-          "note": "slow, heavy"
+          "note": "slow, heavy",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -283,7 +294,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M24_220",
-          "note": "old, slow"
+          "note": "old, slow",
+          "offscreen": "narrator"
         }
       ]
     },
@@ -296,7 +308,8 @@
           "emotion": "warm",
           "trigger": "event:optional_done",
           "voice": "vo_M24_230",
-          "note": "old, warm, slow"
+          "note": "old, warm, slow",
+          "offscreen": "narrator"
         }
       ]
     },

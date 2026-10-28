@@ -1,0 +1,406 @@
+{
+  "id": "M07_home",
+  "mission": "M07",
+  "note": "P4-074: in engine scene after M07's walk home (its last objective m07_end), in the den's west room by Haru's nest. Letterbox on, subtitles on. Obaa Miso and Ginko waited at the nest (MissionDef.cast); Haru brings Kobu in. Miso scolds and hugs Kobu, Ginko has the last word. When Kobu was never spotted the M07 script adds Haru's 'Not one glance' and Kobu's question to the last shot (setCutsceneEdit). The escort Kobu steps out for the cast Kobu.",
+  "music": "mus_den_theme",
+  "region": "den",
+  "letterbox": true,
+  "freeRegions": false,
+  "shots": [
+    {
+      "id": "M07_home_s1",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Low and wide from the drawer slot's side. Haru at her nest with Kobu just ahead of her. Obaa Miso bustles up to Kobu, Ginko behind her by the nest, arms folded.",
+      "duration": 5,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "m07_home_haru"
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            -2.24,
+            0,
+            0.8
+          ],
+          "yaw": -1.66
+        },
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            -2.5,
+            0,
+            0.74
+          ],
+          "yaw": 1.43
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            -2.6,
+            0,
+            1.27
+          ],
+          "yaw": 2.45
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.45,
+              0.06,
+              0.76
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.5,
+              0.08,
+              0.74
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.24,
+              0.05,
+              0.8
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.24,
+              0.05,
+              0.8
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "action": "scolds Kobu, paws on her hips, tears in her eyes"
+        }
+      ],
+      "lines": [
+        "M07_240",
+        "M07_250"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -1.55,
+            0.24,
+            0.42
+          ],
+          "look": {
+            "at": [
+              -2.35,
+              0.05,
+              0.98
+            ]
+          },
+          "fov": 52
+        },
+        "to": {
+          "at": [
+            -1.59,
+            0.23,
+            0.45
+          ],
+          "look": {
+            "at": [
+              -2.35,
+              0.05,
+              0.98
+            ]
+          },
+          "fov": 50
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          -2.35,
+          0.08,
+          0.85
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M07_home_s2",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Side on at rat height: Obaa Miso sits up and pulls Kobu into a hug, his face against her apron. Haru steps in beside them; Ginko watches from the nest's far side.",
+      "duration": 7,
+      "actors": [
+        {
+          "who": "miso",
+          "do": "place",
+          "at": [
+            -2.5,
+            0,
+            0.75
+          ],
+          "yaw": 1.43
+        },
+        {
+          "who": "miso",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "kobu",
+          "do": "place",
+          "at": [
+            -2.406,
+            0,
+            0.763
+          ],
+          "yaw": -1.71
+        },
+        {
+          "who": "kobu",
+          "do": "pose",
+          "state": "sit"
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            -2.68,
+            0,
+            0.86
+          ],
+          "yaw": 2.0
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.42,
+              0.07,
+              0.76
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.5,
+              0.11,
+              0.75
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.406,
+              0.07,
+              0.763
+            ]
+          }
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "m07_home_hug"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.42,
+              0.08,
+              0.76
+            ]
+          }
+        },
+        {
+          "who": "miso",
+          "action": "hugs Kobu tight, then waves Haru in"
+        }
+      ],
+      "lines": [
+        "M07_260"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -2.36,
+            0.12,
+            0.22
+          ],
+          "look": {
+            "at": [
+              -2.4,
+              0.07,
+              0.8
+            ]
+          },
+          "fov": 44
+        },
+        "to": {
+          "at": [
+            -2.37,
+            0.12,
+            0.26
+          ],
+          "look": {
+            "at": [
+              -2.4,
+              0.07,
+              0.8
+            ]
+          },
+          "fov": 42
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          -2.42,
+          0.08,
+          0.78
+        ],
+        "scale": 1
+      }
+    },
+    {
+      "id": "M07_home_s3",
+      "place": {
+        "region": "den",
+        "anchor": "spawn_nest"
+      },
+      "framing": "Two shot from the nest's south side: Ginko on the left looks at Kobu; he peeks out of Miso's arms at her. Haru has come over and stands just behind them.",
+      "duration": 7,
+      "actors": [
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "m07_home_close"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.42,
+              0.08,
+              0.76
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "do": "place",
+          "at": [
+            -2.6,
+            0,
+            1.1
+          ],
+          "yaw": 2.6
+        },
+        {
+          "who": "ginko",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.39,
+              0.08,
+              0.765
+            ]
+          }
+        },
+        {
+          "who": "kobu",
+          "do": "lookAt",
+          "target": {
+            "at": [
+              -2.6,
+              0.1,
+              1.27
+            ]
+          }
+        },
+        {
+          "who": "ginko",
+          "action": "quiet, fond; a small nod"
+        }
+      ],
+      "lines": [
+        "M07_270",
+        "M07_280"
+      ],
+      "camera": {
+        "from": {
+          "at": [
+            -2.17,
+            0.12,
+            1.36
+          ],
+          "look": {
+            "at": [
+              -2.5,
+              0.07,
+              0.88
+            ]
+          },
+          "fov": 46
+        },
+        "to": {
+          "at": [
+            -2.19,
+            0.12,
+            1.39
+          ],
+          "look": {
+            "at": [
+              -2.5,
+              0.07,
+              0.88
+            ]
+          },
+          "fov": 44
+        },
+        "ease": "inOut"
+      },
+      "key": {
+        "at": [
+          -2.52,
+          0.08,
+          0.88
+        ],
+        "scale": 1
+      }
+    }
+  ]
+}

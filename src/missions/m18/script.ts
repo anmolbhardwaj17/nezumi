@@ -151,7 +151,11 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
     const c = host.current();
     return c === M18.hook ? null : c;
   }, () => host.elapsed() - enteredAt);
-  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => (line.id !== undefined && REACTIONS.has(line.id)) || (instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines));
+  // P4-074: Denki speaks in person: on his vent's sill in the alley (`MissionDef.cast`) or at the roof hatch from the way back
+  // (his DenkiActor). His lines that would play anywhere else (a fall, a retry, an idle nudge on the roof) are skipped.
+  const denkiHere = (): boolean => host.region() === ALLEY_ID || denkiOff !== null;
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean =>
+    (line.speaker !== 'denki' || denkiHere()) && ((line.id !== undefined && REACTIONS.has(line.id)) || (instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines)));
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M18_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
 
   let cur: string | null = null;

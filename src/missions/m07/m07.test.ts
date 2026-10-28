@@ -9,7 +9,10 @@ import { KITCHEN_ANCHORS, M07_CAGE } from '../../world/regions/ramen_kitchen/lay
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { COOK_ID, EV, KOBU_AT, M07, NEVER_SPOTTED, PAPER, SPOTTED_KEY, STRING } from './data';
-import { composeFinale, createM07Script, FINALE_ID } from './script';
+import homeFile from '../../data/cutscenes/M07_home.json';
+import type { CutsceneDef } from '../../narrative/cutscene';
+import { loadCutscene, setCutsceneEdit } from '../../narrative/cutsceneData';
+import { CLEAN_LINES, createM07Script, HOME_CUTSCENE, homeForRun } from './script';
 import { insideCage } from './traps';
 
 function setup(opts: { fresh?: boolean; current?: string; done?: string[]; region?: string; feet?: Vec3Tuple } = {}) {
@@ -201,11 +204,30 @@ describe('M07 director (P2-030)', () => {
     u.script.dispose();
   });
 
-  it('composes the finale: Miso, Kobu and Ginko, plus "Not one glance" only when clean', () => {
-    const plain = composeFinale(m07File, false);
-    const clean = composeFinale(m07File, true);
-    expect(plain.id).toBe(FINALE_ID);
-    expect(plain.lines.map((l) => l.id)).toEqual(['M07_240', 'M07_250', 'M07_260', 'M07_270', 'M07_280']);
-    expect(clean.lines.map((l) => l.id).slice(-2)).toEqual(['M07_300', 'M07_310']);
+  it('the homecoming scene plays M07_end in order with its cast at the nest, plus "Not one glance" only when clean', () => {
+    const def = homeFile as unknown as CutsceneDef;
+    const lines = (d: CutsceneDef): string[] => d.shots.flatMap((s) => s.lines ?? []);
+    const end = (m07File as { dialogues: Record<string, { lines: Array<{ id: string }> }> }).dialogues['M07_end']?.lines.map((l) => l.id);
+    expect(lines(def)).toEqual(end);
+    expect(lines(homeForRun(def, false))).toEqual(end);
+    expect(lines(homeForRun(def, true)).slice(-2)).toEqual([...CLEAN_LINES]);
+    // Every speaker of the scene is drawn in it: Miso, Ginko and Kobu as cast rats, Haru as the player.
+    const cast = new Set(def.shots.flatMap((s) => (s.actors ?? []).filter((a) => a.do === 'place').map((a) => a.who)));
+    for (const who of ['haru', 'kobu', 'miso', 'ginko']) expect(cast.has(who), who).toBe(true);
+    // Miso hugs Kobu: both sat up, face to face, a body length apart.
+    const s2 = def.shots[1];
+    expect(s2?.actors?.filter((a) => a.do === 'pose' && a.state === 'sit').map((a) => a.who).sort()).toEqual(['kobu', 'miso']);
+  });
+
+  it('the script swaps in the clean homecoming for a run where Kobu was never spotted, and takes the edit off on dispose', async () => {
+    const t = setup({ region: 'den', current: M07.home, done: [M07.pipe, M07.find, M07.free, M07.cage, M07.drain, M07.home] });
+    await t.run(0.1);
+    await t.objective(M07.end);
+    const played = await loadCutscene(HOME_CUTSCENE);
+    expect(played?.shots.at(-1)?.lines?.slice(-2)).toEqual([...CLEAN_LINES]);
+    t.script.dispose();
+    const after = await loadCutscene(HOME_CUTSCENE);
+    expect(after?.shots.at(-1)?.lines).not.toContain(CLEAN_LINES[0]);
+    setCutsceneEdit(HOME_CUTSCENE, null);
   });
 });

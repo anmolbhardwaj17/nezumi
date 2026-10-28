@@ -11289,6 +11289,37 @@
    "_note": "P3-032: M16 from cp_den. The home beat forced done and the home talk skipped (staging), then the den scene M16_flood skipped by holding confirm like a player: it played on m16_flood with the den's own sleepers hidden and four cast pups in the nest, den_flood_scene and onigiri_unlocked raised, cutscene:end skipped, the mission complete, and the save read back owns scarf_knit and has onigiri_bite taught. Shots m16_flood_skip_s1, m16_flood_skip_results."
   },
   {
+   "name": "m07_home_scene",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M07",
+      {
+       "checkpoint": 3
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M07' && window.__nezumi.debug.state().region === 'den' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m07_home_scene.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P4-074: M07 from cp_den. Obaa Miso and Ginko wait at Haru's nest during m07_home (MissionDef.cast; Haru staged by the nest for the shot), the home beat forced done, then the homecoming scene M07_home plays to its end: Miso, Ginko and Kobu on stage (the escort Kobu gone), Miso hugs Kobu, every M07_end line shown with its speaker near (debug.mission('lines').speakers), no line violations, the mission complete. Shots m07_home_wait, m07_home_s1 to m07_home_s3, m07_home_results."
+  },
+  {
    "name": "m20_finale_skip",
    "lockstep": true,
    "steps": [

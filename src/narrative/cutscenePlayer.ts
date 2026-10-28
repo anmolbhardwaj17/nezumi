@@ -192,6 +192,11 @@ export class CutscenePlayer {
     return this.def?.id ?? null;
   }
 
+  /** P4-074: a painted still is on screen (its lines have no actors in the world to check). */
+  get still(): boolean {
+    return this.def !== null && this.shot?.still === true;
+  }
+
   /** P2B-016: the playing cutscene's own music (undefined: none named, the music before it carries on; null: silence). */
   get music(): string | null | undefined {
     return this.def?.music;

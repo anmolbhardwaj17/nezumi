@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOUD_SPEAKER_RANGE } from '../../narrative/speakers';
 import type { EventBus, GameEvents, Vec3Tuple } from '../../core/events';
 import type { KinematicBody, PhysicsWorld } from '../../physics/world';
 import { LANE_HALF_WIDTH, LaneNav, type GuardNav } from '../../world/nav/laneNav';
@@ -69,6 +70,9 @@ export function buildGuardLook(spec: LookSpec, bus: EventBus<GameEvents>): Guard
   const { walkSpeed: _walk, ...senses } = spec.overrides ?? {};
   const actor = new HumanActor(spec.archetype, bus, spec.id.length * 1.7, { ...(spec.bareHands ? { bareHands: true } : {}), ...(spec.carry ? { carry: spec.carry } : {}) });
   actor.object.name = `guard:${spec.id}`;
+  // P4-074: the dialogue speaker this human draws (his lines are spoken as his archetype: `mori`, `priest`, `dogcatcher`).
+  actor.object.userData['speaker'] = spec.archetype;
+  actor.object.userData['speakerRange'] = LOUD_SPEAKER_RANGE;
   const cone = new ConeView({ ...ARCHETYPES[variant.archetype], ...senses });
   const shadow = new StompShadow();
   actor.object.add(shadow.object);

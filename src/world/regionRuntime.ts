@@ -1,6 +1,7 @@
 import { liveGeometryCount, liveGeometrySummary, setCaptureStacks, setSuppressDispose } from '../debug/geometryRegistry';
 import { gpuTextureSummary, reuploadLog, setReuploadContext, setTextureStacks, wasDisposed } from '../debug/textureRegistry';
 import { AI_TRACE } from '../actors/ai/aiTrace';
+import { nearestSpeaker, speakerIdsOf } from '../narrative/speakers';
 import { activeMoveValues, movePresetEdited, movePresetName, setMovePreset, setMoveValue } from '../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET, MOVE_PRESET_NAMES } from '../actors/player/movePresets';
 import { SlideMeter } from '../actors/rat/locomotion';
@@ -3594,6 +3595,22 @@ export class RegionRuntime {
       return this.debugPlayAs;
     }
     if (cmd === 'memory') return a['owners'] === true ? { ...this.memory(), programOwners: this.programOwners() } : this.memory();
+    // P4-074 read only: for each named dialogue speaker, the nearest drawn actor (`nearestSpeaker`, from `at` or the rat's
+    // feet): its distance, its voice range and the names of the objects that draw that speaker.
+    if (cmd === 'speakersNear' && this.world) {
+      const feet = this.player?.snapshot().pos ?? null;
+      const at = Array.isArray(a['at']) ? (a['at'] as Vec3Tuple) : feet;
+      const out: Record<string, { dist: number; range: number; names: string[] } | null> = {};
+      for (const sp of Array.isArray(a['speakers']) ? (a['speakers'] as string[]) : []) {
+        const hit = at ? nearestSpeaker(this.world.scene, sp, [at]) : null;
+        const names: string[] = [];
+        this.world.scene.traverseVisible((o) => {
+          if (speakerIdsOf(o).includes(sp)) names.push(o.name);
+        });
+        out[sp] = hit ? { ...hit, names } : null;
+      }
+      return out;
+    }
     // Read only, for the autopilot and the AI scenarios: every guard (or the one named `id`) with state, meter, position, gaze and cone.
     if (cmd === 'aiCones') {
       // Debug: show or hide the vision cones on the floor (on by default).

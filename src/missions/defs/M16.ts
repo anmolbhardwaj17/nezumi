@@ -63,6 +63,11 @@ export const M16_MISSION: MissionDef = {
   ],
   // Three wedges off the pups' floor: on AC1's top (the AC stack at the west end: up from the arcade's back landing), on the
   // steel meter box's top by the gas meters' nest (a hop up), and on the kitchen's back stoop at its west end, by the broom (a hop up).
+  // P4-074: Kobu and Ginko wait at Haru's nest for the pups (the end talk is said in person).
+  cast: [
+    { who: 'kobu', region: 'den', at: 'cast_nest_a', face: 'spawn_nest', during: [M16.home, M16.end, M16.flood] },
+    { who: 'ginko', region: 'den', at: 'cast_nest_b', face: 'spawn_nest', during: [M16.home, M16.end, M16.flood] },
+  ],
   cheese: [
     { id: 'cheese_ac1', region: 'back_alley', at: [1.5, 0.7, -1.33] },
     { id: 'cheese_meter', region: 'back_alley', at: [5.3, 0.3, 1.36] },

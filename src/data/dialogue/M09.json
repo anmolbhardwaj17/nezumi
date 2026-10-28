@@ -16,6 +16,9 @@
     "M09_lured": "event:mori_lured",
     "M09_idle_lure": "idle:50"
   },
+  "cast": {
+    "mori": "Inspector Mori, a guard on the street; the wrapper cutscene stages him"
+  },
   "dialogues": {
     "M09_watch": {
       "lines": [
@@ -44,7 +47,8 @@
           "emotion": "tense",
           "trigger": "start",
           "voice": "vo_M09_030",
-          "note": "low, warning"
+          "note": "low, warning",
+          "offscreen": "handler"
         }
       ]
     },
@@ -92,7 +96,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M09_070",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M09_080",
@@ -110,7 +115,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M09_090",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -145,7 +151,8 @@
           "emotion": "tense",
           "trigger": "beat:3",
           "voice": "vo_M09_120",
-          "note": "low, urgent"
+          "note": "low, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -171,7 +178,8 @@
           "emotion": "tense",
           "trigger": "event:mori_alert",
           "voice": "vo_M09_140",
-          "note": "sharp, urgent"
+          "note": "sharp, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -184,7 +192,8 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M09_150",
-          "note": "calm, quiet"
+          "note": "calm, quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -197,7 +206,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M09_160",
-          "note": "serious, low"
+          "note": "serious, low",
+          "offscreen": "handler"
         },
         {
           "id": "M09_170",
@@ -215,7 +225,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M09_180",
-          "note": "quiet, fond"
+          "note": "quiet, fond",
+          "offscreen": "handler"
         }
       ]
     },
@@ -241,7 +252,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M09_200",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -254,7 +266,8 @@
           "emotion": "dry",
           "trigger": "event:lure_lesson",
           "voice": "vo_M09_210",
-          "note": "dry, calm teacher"
+          "note": "dry, calm teacher",
+          "offscreen": "handler"
         },
         {
           "id": "M09_220",
@@ -263,7 +276,8 @@
           "emotion": "dry",
           "trigger": "event:lure_lesson",
           "voice": "vo_M09_220",
-          "note": "dry, clear, slightly slower"
+          "note": "dry, clear, slightly slower",
+          "offscreen": "handler"
         },
         {
           "id": "M09_230",
@@ -285,7 +299,8 @@
           "emotion": "tense",
           "trigger": "event:mori_lured",
           "voice": "vo_M09_240",
-          "note": "low, quick, urgent"
+          "note": "low, quick, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -298,7 +313,8 @@
           "emotion": "dry",
           "trigger": "idle:50",
           "voice": "vo_M09_250",
-          "note": "dry, patient hint"
+          "note": "dry, patient hint",
+          "offscreen": "handler"
         }
       ]
     }

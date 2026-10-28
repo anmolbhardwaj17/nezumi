@@ -21,6 +21,11 @@
     "M26_sleepers": "event:bather_sleeping",
     "M26_stir": "event:bather_stirring"
   },
+  "cast": {
+    "attendant": "the attendant, a guard",
+    "bather": "the sleeping bathers",
+    "mori": "Mori in the bath, a guard"
+  },
   "dialogues": {
     "M26_open": {
       "lines": [
@@ -31,7 +36,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M26_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M26_020",
@@ -49,7 +55,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M26_030",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -62,7 +69,8 @@
           "emotion": "dry",
           "trigger": "event:steam_cover",
           "voice": "vo_M26_040",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M26_050",
@@ -84,7 +92,8 @@
           "emotion": "dry",
           "trigger": "event:wet_tiles",
           "voice": "vo_M26_060",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -110,7 +119,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M26_080",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         },
         {
           "id": "M26_090",
@@ -145,7 +155,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M26_110",
-          "note": "teacherly, slow gnaw hint"
+          "note": "teacherly, slow gnaw hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -158,7 +169,8 @@
           "emotion": "tense",
           "trigger": "event:gnaw_too_fast",
           "voice": "vo_M26_120",
-          "note": "sharp whisper"
+          "note": "sharp whisper",
+          "offscreen": "handler"
         }
       ]
     },
@@ -171,7 +183,8 @@
           "emotion": "tense",
           "trigger": "event:mori_leaving",
           "voice": "vo_M26_130",
-          "note": "urgent"
+          "note": "urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -193,7 +206,8 @@
           "emotion": "dry",
           "trigger": "event:page_taken",
           "voice": "vo_M26_150",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -206,7 +220,8 @@
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M26_160",
-          "note": "urgent"
+          "note": "urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -228,7 +243,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M26_180",
-          "note": "dry, interested"
+          "note": "dry, interested",
+          "offscreen": "handler"
         },
         {
           "id": "M26_190",
@@ -250,7 +266,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M26_200",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -276,7 +293,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M26_220",
-          "note": "quiet"
+          "note": "quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -289,7 +307,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M26_230",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -302,7 +321,8 @@
           "emotion": "amused",
           "trigger": "event:optional_done",
           "voice": "vo_M26_240",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
         }
       ]
     },
@@ -315,7 +335,8 @@
           "emotion": "dry",
           "trigger": "event:bather_sleeping",
           "voice": "vo_M26_075",
-          "note": "teacherly, low"
+          "note": "teacherly, low",
+          "offscreen": "handler"
         }
       ]
     },

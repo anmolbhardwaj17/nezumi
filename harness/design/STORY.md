@@ -39,6 +39,13 @@ Dark but warm. Noir mood, wet neon, quiet streets, but the clan is a found famil
 | mori | Inspector Mori (森警部) | Human police inspector leading the wiretap case. Methodical. Suspects animals. Never understands them. | Seen mostly from rat height: polished shoes, long coat, flashlight, notebook. | Middle-aged male, short Japanese barks only ("Nan da?", "Dare da!"). |
 | humans | Night cook, police officers, clerk, priest, exterminators, market workers, drunks | Ambient humans. | Low-poly, seen from below. | Short Japanese barks only. |
 
+### Who is there when a line is said (P4-074, 2026-10-28)
+A line said in the world is said by someone standing there: the clan waits at the nest when Haru brings Kobu home, Denki is at his vent when he hands over a gadget. Only these voices are off screen by design (the dialogue line's `offscreen`):
+- **Ginko on the job** (`handler`): on a job Ginko guides Haru from a distance. She follows along the clan's pipes, vents and gutters, watches from above and whispers down to him. The player hears her and rarely sees her. Her briefs at the den, the end talks at home and any talk with the clan around are said in person.
+- **Denki's radio** (`radio`, from M23 on): Denki's radio crackles in Haru's ear ("Radio check! The crackle is me!"). Ginko's channel goes over it too.
+- **Old Tetsu's story** (`narrator`): the flashbacks (M24, M28) are Tetsu telling the past in the den. His lines over young Tetsu's play are narration.
+- **Heard, not seen** (`unseen`): a voice behind a wall, a door or a grate (a shop's greeting from inside, a drinker in the bar, the kitten crying under the drain grate, a crow calling over the roofs).
+
 ## Japanese terms used in dialogue
 
 Use naturally and sparingly; English is the main language.

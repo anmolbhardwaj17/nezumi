@@ -1,8 +1,9 @@
 import m07Dialogue from '../../data/dialogue/M07.json';
 import type { Vec3Tuple } from '../../core/events';
 import { COSMETIC_MAKERS, RatModel } from '../../actors/rat';
-import type { DialogueDef } from '../../narrative/dialogue';
-import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
+import type { CutsceneDef } from '../../narrative/cutscene';
+import { setCutsceneEdit } from '../../narrative/cutsceneData';
+import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
 import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { M07_CAGE, M07_TRAP } from '../../world/regions/ramen_kitchen/layout';
 import { GoalEta } from '../runtime/eta';
@@ -10,14 +11,22 @@ import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { BEAT_OF, CONNECTOR_ID, COOK_ID, COOK_SPAWN, COOLDOWN, DEN_ID, EV, FIND_RADIUS, HOME_HARU, HOME_KOBU, KITCHEN_ID, KOBU_AT, KOBU_ID, KOBU_YAW, M07, NEVER_SPOTTED, PAPER, SPOTTED_KEY, STRING, STRING_POS } from './data';
 import { CageKit, cageColliders, GlueTrapKit, insideCage } from './traps';
 
-/** The closing dialogue: Miso, Kobu and Ginko (M07_end), and when Kobu was never spotted Haru's "Not one glance" after it. */
-export const FINALE_ID = 'M07_end_final';
+/**
+ * P4-074: the homecoming at Haru's nest (src/data/cutscenes/M07_home.json, M07's last objective): Obaa Miso scolds and hugs
+ * Kobu, Ginko has the last word (M07_end). Both waited at the nest (`MissionDef.cast`), so every line is said in person.
+ */
+export const HOME_CUTSCENE = 'M07_home';
+/** Haru's "Not one glance. We are professionals." and Kobu's question (M07_end_clean), when Kobu was never spotted. */
+export const CLEAN_LINES = ['M07_300', 'M07_310'] as const;
 
-export function composeFinale(file: unknown, clean: boolean): DialogueDef {
-  const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
-  const end = defs.get('M07_end')?.lines ?? [];
-  const extra = clean ? (defs.get('M07_end_clean')?.lines ?? []) : [];
-  return { id: FINALE_ID, lines: [...end, ...extra] };
+/** The homecoming for this run: when Kobu was never spotted the last shot gets the clean lines too (and the time for them). */
+export function homeForRun(def: CutsceneDef, clean: boolean): CutsceneDef {
+  if (!clean) return def;
+  const last = def.shots.length - 1;
+  return {
+    ...def,
+    shots: def.shots.map((s, i) => (i === last ? { ...s, lines: [...(s.lines ?? []), ...CLEAN_LINES], duration: (s.duration ?? 0) + 5 } : s)),
+  };
 }
 
 const ESCORTING = [M07.drain, M07.home] as const;
@@ -41,7 +50,6 @@ export const M07_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M07_spotted: [M07.free, ...AFTER_FREE],
   M07_end: [M07.end],
   M07_end_clean: [M07.end],
-  [FINALE_ID]: [M07.end],
   M07_idle: [M07.find],
 };
 
@@ -76,10 +84,10 @@ const KOBU_BEHIND = 0.35;
  * gets Haru's "Not one glance" when he never was.
  */
 export function createM07Script(host: MissionScriptHost): MissionScript {
-  registerDialogue(composeFinale(m07Dialogue, false));
+  setCutsceneEdit(HOME_CUTSCENE, null);
   const triggers = triggersOf(m07Dialogue);
   const fileDefs = defsFromFile(m07Dialogue);
-  const known = new Set([...fileDefs.map((d) => d.id), FINALE_ID]);
+  const known = new Set(fileDefs.map((d) => d.id));
   const leads = leadsNow(instructionDialogues(fileDefs, M07_INSTRUCTIONS), () => host.current());
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M07_INSTRUCTIONS, () => host.current());
@@ -221,7 +229,8 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
   const setupOther = (region: string): void => {
     teardown();
     ready = region;
-    if (done(M07.free)) spawnKobu();
+    // Home (the homecoming scene has its own Kobu): the escort is not spawned again.
+    if (done(M07.free) && !done(M07.home)) spawnKobu();
   };
 
   const enter = (id: string): void => {
@@ -244,10 +253,13 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
         fire('beat:4', beat);
         break;
       case M07.end: {
-        // The closing lines are played by the talk objective; Haru's "Not one glance" is added when Kobu was never spotted.
+        // The homecoming scene plays the closing lines with its own cast Kobu (the escort steps out); Haru's "Not one glance"
+        // is added when Kobu was never spotted.
         queue.clear();
+        kobuOff?.();
+        kobuOff = null;
         const clean = !spotted();
-        registerDialogue(composeFinale(m07Dialogue, clean));
+        setCutsceneEdit(HOME_CUTSCENE, (def) => homeForRun(def, clean));
         if (clean && !cleanSent) {
           cleanSent = true;
           host.bus.emit('mission:event', { type: NEVER_SPOTTED, data: { source: 'm07' } });
@@ -397,6 +409,7 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
       return null;
     },
     dispose(): void {
+      setCutsceneEdit(HOME_CUTSCENE, null);
       offGiven();
       for (const off of offs) off();
       queue.clear();

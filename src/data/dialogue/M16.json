@@ -24,6 +24,14 @@
     "M16_flood": "event:den_flood_scene",
     "M16_flood_lost": "event:den_flood_pup_lost"
   },
+  "cast": {
+    "exterminator": "the Kujo exterminators, guards",
+    "ginko": "in the den for the end talk (MissionDef.cast)",
+    "kobu": "in the den for the end talk (MissionDef.cast)",
+    "miso": "the M16_flood cutscene",
+    "pup": "the four escorted pups",
+    "tetsu": "the M16_flood cutscene"
+  },
   "dialogues": {
     "M16_open": {
       "lines": [
@@ -34,7 +42,8 @@
           "emotion": "tense",
           "trigger": "start",
           "voice": "vo_M16_010",
-          "note": "low, serious"
+          "note": "low, serious",
+          "offscreen": "handler"
         },
         {
           "id": "M16_020",
@@ -43,7 +52,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M16_020",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M16_030",
@@ -65,7 +75,8 @@
           "emotion": "tense",
           "trigger": "event:bait_near",
           "voice": "vo_M16_040",
-          "note": "low"
+          "note": "low",
+          "offscreen": "handler"
         },
         {
           "id": "M16_050",
@@ -87,7 +98,8 @@
           "emotion": "tense",
           "trigger": "event:gas_cloud",
           "voice": "vo_M16_060",
-          "note": "sharp, teacherly"
+          "note": "sharp, teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -109,7 +121,8 @@
           "emotion": "tense",
           "trigger": "event:gas_hurt",
           "voice": "vo_M16_080",
-          "note": "sharp"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -131,7 +144,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M16_100",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -196,7 +210,8 @@
           "emotion": "tense",
           "trigger": "event:flashlight_near",
           "voice": "vo_M16_150",
-          "note": "low, quick"
+          "note": "low, quick",
+          "offscreen": "handler"
         }
       ]
     },
@@ -209,7 +224,8 @@
           "emotion": "tense",
           "trigger": "event:van_headlights",
           "voice": "vo_M16_160",
-          "note": "low, sharp"
+          "note": "low, sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -235,7 +251,8 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M16_180",
-          "note": "calm, relieved"
+          "note": "calm, relieved",
+          "offscreen": "handler"
         }
       ]
     },
@@ -248,7 +265,8 @@
           "emotion": "dry",
           "trigger": "event:all_pups_safe",
           "voice": "vo_M16_190",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
         }
       ]
     },
@@ -292,7 +310,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M16_230",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -318,7 +337,8 @@
           "emotion": "dry",
           "trigger": "idle:35",
           "voice": "vo_M16_250",
-          "note": "quiet nudge"
+          "note": "quiet nudge",
+          "offscreen": "handler"
         }
       ]
     },
@@ -340,7 +360,8 @@
           "emotion": "tense",
           "trigger": "event:pup_lost_van",
           "voice": "vo_M16_270",
-          "note": "low, firm, gentle underneath"
+          "note": "low, firm, gentle underneath",
+          "offscreen": "handler"
         }
       ]
     },

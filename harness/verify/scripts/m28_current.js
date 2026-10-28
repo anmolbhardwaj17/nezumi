@@ -116,6 +116,9 @@ try {
   const save = D.mission('save');
   summary.save = { m28: save.missions && save.missions.M28, cheese: save.cheese };
   await S.uiIdle('the results to settle');
+  // P4-074: since M30 is built the results focus Next (M30), so Back to den is picked by its row (as core_next does).
+  for (let i = 0; i < 6 && D.ui('state').results.focus !== 'den'; i++) await S.key('ArrowDown');
+  if (D.ui('state').results.focus !== 'den') return fail(`could not focus Back to den: ${D.ui('state').results.focus}`);
   D.input('ui_confirm', true);
   await S.frames(3);
   D.input('ui_confirm', false);

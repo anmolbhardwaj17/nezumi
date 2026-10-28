@@ -77,6 +77,8 @@ import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene } from './narrative/cutsceneData';
 import { CutsceneCast } from './narrative/cutsceneCast';
+import { nearestSpeaker } from './narrative/speakers';
+import { castMember } from './hub/clan';
 import { findLines, loadDialogue } from './narrative/dialogueData';
 import { DenHub } from './hub/denHub';
 import { CookingScreen } from './ui/cooking/cookingScreen';
@@ -189,6 +191,7 @@ async function boot(): Promise<void> {
   audio.setSoundRay((from, to) => regions.soundRay(from, to));
   const listenerDir = new THREE.Vector3();
   const listenerCam = new THREE.Vector3();
+  const speakerCam = new THREE.Vector3();
   const listenerFwd: [number, number, number] = [0, 0, -1];
   const listenerUp: [number, number, number] = [0, 1, 0];
   const camPos: [number, number, number] = [0, 0, 0];
@@ -404,6 +407,17 @@ async function boot(): Promise<void> {
       // P2-032: cutscene objectives play on the sequencer when a cutscene file exists.
       playCutscene: (id) => (hasCutscene(id) ? playCutscene(id) : null),
       stopCutscene: () => cutscenes.stop(),
+      // P4-074: a spoken line's speaker must stand near the player, or near the camera in a cutscene.
+      speakerNear: (speaker) => {
+        const feet = regions.playerFeet();
+        const from: Vec3Tuple[] = feet ? [feet] : [];
+        if (cutscenes.playing) {
+          world.camera.getWorldPosition(speakerCam);
+          from.push([speakerCam.x, speakerCam.y, speakerCam.z]);
+        }
+        return from.length ? nearestSpeaker(world.scene, speaker, from) : null;
+      },
+      cutsceneStill: () => cutscenes.still,
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
       retryCover: (info, reload) => retryFlow.run(info, reload),
       // P4-010: a flashback (era past) opens on the "Thirty years ago" card over its first frame; the rat waits under it.
@@ -421,6 +435,8 @@ async function boot(): Promise<void> {
     defs: getMissionDef,
     design: missionDesign,
     cheeseVisual: makeCheeseVisual,
+    // P4-074: the speaking rats a mission stands in its regions (`MissionDef.cast`), drawn as the den hub's clan.
+    castBody: (who) => castMember(who),
   });
 
   // P2-164: a connector trip builds and compiles what the running mission adds on arrival together with the next region.

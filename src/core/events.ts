@@ -154,7 +154,7 @@ export interface GameEvents {
   /** P4-019: a hinged sign came down (the rooftops' neon sign after its stay was gnawed): its rest angle (degrees) and the trapped zone it closed. */
   'sign:tilt': { id: string; angle: number; trap: { min: Vec3Tuple; max: Vec3Tuple } };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */
-  'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number; /** P2-129: the line answers the question just before it (the pair is one block). */ answers?: boolean };
+  'dialogue:line': { speaker: string; text: string; index: number; total: number; /** Id of the dialogue this line belongs to (barks: `CH1_bark_<archetype>_<state>`). */ dialogue?: string | null; /** The line's id (P2-116) and its planned seconds on screen (read time). */ line?: string | null; seconds?: number; /** P2-129: the line answers the question just before it (the pair is one block). */ answers?: boolean; /** P4-074: the speaker is off screen by design (`DialogueLine.offscreen`). */ offscreen?: string };
   'dialogue:end': { id: string };
   /** P2-032 cutscenes: start (shot count, planned seconds), each shot (a painted still, the camera fallback used, the pose clear), end (skipped or played out). */
   'cutscene:start': { id: string; shots: number; seconds: number };
