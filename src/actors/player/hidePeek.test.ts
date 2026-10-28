@@ -188,6 +188,15 @@ describe('hide peek solver', () => {
     expect(boxLoss({ x0: -0.1, y0: -0.1, x1: 0.1, y1: 0.1 }, 0.95, 0.95, peekHud(true))).toBe(0);
   });
 
+  it('P4-075 attempt 2: the subtitle box as HUD has 15 px or more of room round the measured one (250,620 to 1030,704 at 1280 x 720)', () => {
+    const [x0, , x1, y1] = PEEK.hud.subtitle;
+    const px = (n: number, half: number): number => n * half;
+    // Room in pixels: left and right of the measured box, above its top.
+    expect(px(-0.609 - x0, 640)).toBeGreaterThanOrEqual(15);
+    expect(px(x1 - 0.609, 640)).toBeGreaterThanOrEqual(15);
+    expect(px(y1 - (1 - 620 / 360), 360)).toBeGreaterThanOrEqual(15);
+  });
+
   it('the sideways slide off a wall keeps the rat inside its edges and the target in frame, and shrinks when it cannot', () => {
     const cam = { x: 0, y: 0.3, z: 0 };
     const rat = { x: 0, y: 0.05, z: 1.0 };

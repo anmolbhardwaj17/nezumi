@@ -415,7 +415,7 @@ export function peekStillCheck() {
   const c = d.region('cameraInfo') || {};
   const pk = c.peek || {};
   const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : v);
-  return `${out.join('; ')} [peek on ${pk.on} view ${pk.view} cuts ${pk.cuts} target ${pk.target ? [pk.target.x, pk.target.y, pk.target.z].map(r3).join(',') : 'none'} plan ${JSON.stringify(pk.plan)} frame ${JSON.stringify(pk.frame)} sub ${!!(sub && !sub.hidden)} cam ${(c.pos || []).map(r3).join(',')} yaw ${r3(c.yaw)}]`;
+  return `${out.join('; ')} [peek on ${pk.on} view ${pk.view} cuts ${pk.cuts} target ${pk.target ? [pk.target.x, pk.target.y, pk.target.z].map(r3).join(',') : 'none'} plan ${JSON.stringify(pk.plan)} frame ${JSON.stringify(pk.frame)} sub ${!!(sub && !sub.hidden)} cam ${(c.pos || []).map(r3).join(',')} yaw ${r3(c.yaw)}] log: ${(d.region('peekLog') || []).join(' | ')}`;
 }
 
 /** For a shot named `<...>_<w>x<h>` or `<...>_<w>x<h>_dpr<n>`: an error if the PNG is not w*n by h*n pixels, else null. */

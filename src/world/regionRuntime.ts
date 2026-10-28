@@ -4815,6 +4815,8 @@ export class RegionRuntime {
     if (cmd === 'ratScreen') return this.ratScreen();
     // P4-075 read only: the screen box of the threat the hide peek frames (verify's as played hide check), or null.
     if (cmd === 'peekThreatScreen') return this.peekThreatScreen();
+    // P4-075 debug: the hide peek's last decisions (solve, adopt, cut) on the hide's clock.
+    if (cmd === 'peekLog') return [...(this.player?.rig.peekLog ?? [])];
     // P4-075 debug (negative control): {on: true} makes the hide peek ignore the HUD (camera_tight must then fail).
     if (cmd === 'peekHudOff') {
       peekDebug.hudOff = a['on'] === true;

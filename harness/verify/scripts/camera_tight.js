@@ -50,6 +50,11 @@ const STATIONS = [
   { name: 'rk_dish_rack', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_dish_rack', threat: 2.2, spawn: 'cook_spawn', archetype: 'night_cook' },
   { name: 'rk_trash_bin', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_trash_bin', threat: 2.2, spawn: 'cook_spawn', archetype: 'night_cook' },
   { name: 'rk_clog', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_clog', threat: 2.2, spawn: 'cook_spawn', archetype: 'night_cook' },
+  // P4-075 attempt 2, M02 as played: the cook walks off along the counters (and back toward the fridge) while the rat hides
+  // under the fridge with a line up; from 0.5 s on, every 5 steps, he must be whole in frame, under no HUD and half seen
+  // (`asPlayed`: the mission stills' own rule, browser.mjs peekStillCheck, not the walk's 10% share).
+  { name: 'rk_fridge_m02', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_fridge', threat: 2, manAt: [0.45, 0, -0.95], walkTo: [-0.8, 0, -0.2], walkFor: 3.5, say: 'M02_brief', asPlayed: true, spawn: 'cook_spawn', archetype: 'night_cook', needThreat: true },
+  { name: 'rk_fridge_m02_back', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_fridge', threat: 2, manAt: [-0.6, 0, -0.4], walkTo: [0.85, 0, -0.95], walkFor: 3.5, say: 'M02_brief', asPlayed: true, spawn: 'cook_spawn', archetype: 'night_cook', needThreat: true },
   { name: 'rk_counter_run', region: 'ramen_kitchen', weather: 'rain', feet: [0.95, 0, -1.33], yaw: Math.PI / 2, walk: 1.2 },
   // Den: no humans; the peek frames the way out (paper bag, nest, cans, bench); the drawer slot walk-through.
   { name: 'den_paper_bag', region: 'den', weather: 'rain', hide: 'hide_paper_bag', threat: 0, spawn: 'hatch' },
@@ -297,6 +302,8 @@ async function hideStation(st) {
   }
   await S.frames(2);
   await S.press('interact');
+  // P4-075 attempt 2: a line comes up as the rat hides (M02: the cook's bark; a line up before the press holds the Hide back).
+  if (st.say) D.ui('say', { id: st.say });
   await S.until(`hidden in ${st.hide}`, () => player().mode === 'hide', 3);
   // `walkTo` (P4-055 attempt 2, M18's worker): the man walks from his spot to `walkTo` while the rat hides (`walkFor` s), and
   // from 1.5 s on the rat's screen box is checked every 10 steps (HUD over it, edge), not only at the still.
@@ -307,10 +314,25 @@ async function hideStation(st) {
     const from = man.slice();
     const T = st.walkFor || 4;
     let n = 0;
+    let m = 0;
     await run(T, 'hidden walk', (t) => {
       const k = Math.min(1, t / T);
       man = from.map((v, i) => v + (st.walkTo[i] - v) * k);
       D.region('aiStage', { id, at: man, yaw: Math.atan2(st.walkTo[0] - from[0], st.walkTo[2] - from[2]) });
+      // P4-075 attempt 2 (`asPlayed`): from 0.5 s on, every 5 steps, the mission stills' rule: whole in frame, under no HUD, half seen.
+      if (st.asPlayed && t >= 0.5 && m++ % 5 === 0) {
+        const th = threatHud();
+        const why = [];
+        if (!th) why.push('no threat framed');
+        else {
+          if (!th.inFrame) why.push(`not whole in frame (box ${th.box.join(',')})`);
+          if (th.under.length) why.push(`under ${th.under.join(',')} (box ${th.box.join(',')})`);
+          if (th.seen * 2 < th.of) why.push(`${th.seen} of ${th.of} heights seen`);
+        }
+        const rb = D.region('ratScreen');
+        if (!rb || !rb.visible || rb.x1 < 0 || rb.x0 > rb.w || rb.y1 < 0 || rb.y0 > rb.h) why.push('the rat off screen');
+        if (why.length) walkThreat.push(`${t.toFixed(1)} s ${why.join(', ')}`);
+      }
       if (t > 1.5 && n++ % 10 === 0) {
         const h = D.ui('hudOverlap');
         if (h && h.rat) {
@@ -324,6 +346,7 @@ async function hideStation(st) {
       }
     });
     await run(0.6, 'hidden');
+    if (st.asPlayed) log.push(`${st.name} peek log: ${(D.region('peekLog') || []).join(' | ')}`);
   } else if (window.__camTightTrace === '4') {
     await run(0.1, 'hidden');
     const t0 = D.region('peekTrace');
@@ -381,6 +404,7 @@ async function hideStation(st) {
   // Leave the spot again (the stick out), so the next station starts from the floor.
   await run(0.8, 'leave', () => move(out.dir[0], out.dir[1]));
   clearInput();
+  if (st.say) D.ui('say', { stop: true });
   if (spawned) D.region('aiRemove', { id });
   return rec;
 }

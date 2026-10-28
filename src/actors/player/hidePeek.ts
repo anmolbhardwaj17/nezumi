@@ -110,6 +110,16 @@ export const PEEK = {
   viewTau: 0.3,
   /** P4-075: the time constant (s) of the view's turn off the centred pair that the HUD asks for (`peekFrame` shift). */
   shiftTau: 0.25,
+  /** P4-075 attempt 2: and this while the eased turn leaves the threat under the HUD and the wanted turn clears him. */
+  shiftTauLate: 0.08,
+  /**
+   * P4-075 attempt 2: the live view has lost a threat (not whole, more than `badHud` of his box under the HUD, or the camera
+   * within `nearCam` m of him): solve again at once and, when the camera is over `badCut.dist` m from the plan's spot, cut there
+   * (at most `badCut.max` cuts a hide in all, `badCut.gap` s apart).
+   */
+  badHud: 0.002,
+  nearCam: 1.2,
+  badCut: { gap: 0.5, max: 4, dist: 1.0 },
   /**
    * P4-075: the first plan of a hide is cut to when the camera is further off it than this (orbit yaw rad, elevation rad, arm
    * m): framed from the first second.
@@ -128,7 +138,9 @@ export const PEEK = {
     card: [-1, 0.54, -0.26, 1],
     chip: [0.68, 0.58, 1, 1],
     badges: [-1, -1, -0.67, -0.55],
-    subtitle: [-0.63, -1, 0.63, -0.69],
+    // (P4-075 attempt 2: 15 to 25 px of room round the measured box, x -0.61 to 0.61, top -0.72: a walking man's eased
+    // frame came 1 px under it.)
+    subtitle: [-0.66, -1, 0.66, -0.65],
   },
   prompt: { w: 0.17, h: 0.16 },
   /** The rat's box stays this far in from the frame's sides and top and bottom (NDC; camera_tight: 10% of the width of its drawn box). */

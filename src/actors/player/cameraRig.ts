@@ -632,6 +632,9 @@ export class CameraRig {
   /** P4-075 (probe): the peek view's last frame (the rat's and the target's boxes, the fit, the HUD's turn). */
   private peekLast: PeekFrameResult | null = null;
   private peekWasOn = false;
+  /** P4-075 debug: the hide peek's last decisions (solve, adopt, cut), on the hide's clock (`region('peekLog')`). */
+  private readonly peekLogRing: string[] = [];
+  private peekClock = 0;
   private readonly peekShift = { x: 0, y: 0 };
   private peekShiftOk = false;
   /** P4-055: the drawn occluder index's segment test (umbrellas, signs, cloth without colliders), set by the player. */
@@ -953,7 +956,11 @@ export class CameraRig {
       this.peekLooked = false;
       this.peekShiftOk = false;
       this.peekCuts = 0;
+      this.peekClock = 0;
+      this.peekLogRing.length = 0;
+      this.peekLast = null;
     }
+    if (on) this.peekClock += step;
     // P4-075: out of the hide with the peek's camera far off (the far pass's 2 to 3 m arms): a cut back to the follow camera
     // (counted in `peekInfo.cuts`), not seconds of the arm closing in at its rate cap through the spot's cover.
     if (!on && this.peekWasOn && this.peekW > 0.5 && this.length > PEEK.exitCutArm) {
@@ -986,7 +993,10 @@ export class CameraRig {
         // And when someone walks up to the camera (M26: the attendant's legs filled the frame's side between two solves).
         const cam = this.state.position;
         const crowded = !!input.people?.some((h) => Math.hypot(cam.x - h.x, cam.z - h.z) < PEEK.personClear + 0.15 + Math.max(0, (h.r ?? PEEK.personR) - PEEK.personR) && cam.y < h.y + 1.8);
-        const moved = Math.hypot(target.x - this.peekSolvedAt.x, target.z - this.peekSolvedAt.z) > 0.25 || Math.hypot(feet.x - this.peekSolvedFeet.x, feet.z - this.peekSolvedFeet.z) > PEEK.feetMoved || sub !== this.peekSolvedSub || crowded;
+        // P4-075 attempt 2: and when the live view has lost the threat (not whole, under the HUD, out of frame): a walking man
+        // moved 0.25 m only every 0.6 s, the view meanwhile under the subtitle.
+        const bad = this.peekBadView(target);
+        const moved = Math.hypot(target.x - this.peekSolvedAt.x, target.z - this.peekSolvedAt.z) > 0.25 || Math.hypot(feet.x - this.peekSolvedFeet.x, feet.z - this.peekSolvedFeet.z) > PEEK.feetMoved || sub !== this.peekSolvedSub || crowded || bad;
         if (this.peekAge <= 0 || !this.peekPlan || (moved && this.peekAge < PEEK.resolveStill - PEEK.resolve)) {
           this.peekAge = PEEK.resolveStill;
           this.peekSolvedAt.x = target.x;
@@ -1090,7 +1100,20 @@ export class CameraRig {
       this.peekCutNow = false;
     }
     const plan = this.peekPlan;
+    // P4-075 attempt 2: the live view has lost the threat and the camera is still far from the plan's spot (swinging round to
+    // a new plan, or the first plan's cut came before the man walked up): cut there now, not seconds of a view that shows
+    // nothing (M02: the camera 0.8 m from the cook facing the fridge at 0.5 s; the cook under the Leave prompt mid swing).
+    // Cuts are fine while the rat is hidden; at most `PEEK.badCut.max` a hide, `badCut.gap` s apart.
+    if (steer && plan && !this.peekCutNow && this.peekTarget && this.peekBadView(this.peekTarget) && this.sinceCut > PEEK.badCut.gap && this.peekCuts < PEEK.badCut.max) {
+      // (Far: the plan's spot over `badCut.dist` m from the camera; a step in or out or up at the same yaw eases there.)
+      const c = this.state.position;
+      if (Math.hypot(plan.cam.x - c.x, plan.cam.y - c.y, plan.cam.z - c.z) > PEEK.badCut.dist) {
+        this.peekCutNow = true;
+        this.peekNote('bad view', plan);
+      }
+    }
     if (steer && plan && this.peekCutNow) {
+      this.peekNote('cut', plan);
       this.peekCutNow = false;
       this.peekCuts++;
       this.sinceCut = 0;
@@ -1149,6 +1172,7 @@ export class CameraRig {
   private peekAdopt(plan: PeekPlan | null, q: PeekQuery | null, use: { x: number; z: number; roofed: boolean }, feet: { x: number; y: number; z: number }, py: number, lookFree: boolean, first: boolean): void {
     Object.assign(this.peekMouth, use);
     const M = this.peekMouth;
+    this.peekNote(`adopt${first ? ' first' : ''}${this.peekSolvedSub ? ' sub' : ''} lastfit ${this.peekLast ? this.peekLast.fit.toFixed(2) : '-'}`, plan);
     const pivot = { x: feet.x + M.x, y: py, z: feet.z + M.z };
     this.peekPlan = plan;
     this.peekQuery = plan ? q : null;
@@ -1197,6 +1221,31 @@ export class CameraRig {
       if ((noWay || span > PEEK.swingMax) && this.peekCuts < PEEK.maxCuts && this.sinceCut > PEEK.cutGap && lookFree) this.peekCutNow = true;
       if (firstPlan && (Math.abs(diff) > PEEK.firstCut.yaw || Math.abs(plan.elev - Math.min(CAMERA.maxElevation, this.sPitch + this.lift)) > PEEK.firstCut.elev || Math.abs(plan.arm - this.length) > PEEK.firstCut.arm)) this.peekCutNow = true;
     }
+  }
+
+  /**
+   * P4-075 attempt 2: the live peek view (last step's frame) has lost a threat: his box out of frame or not whole, under the
+   * HUD, or the camera within `PEEK.nearCam` m of him (his box swells past the frame as he walks).
+   */
+  private peekBadView(target: PeekTarget): boolean {
+    const f = this.peekLast;
+    if (target.kind !== 'threat' || !f || this.peekS < 0.5) return false;
+    const c = this.state.position;
+    if (Math.hypot(c.x - target.x, c.z - target.z) < PEEK.nearCam && c.y < target.y + PEEK.personH + 0.3) return true;
+    return !f.targetBox || f.fit < PEEK.wholeFit || (f.hud ?? 0) > PEEK.badHud;
+  }
+
+  /** P4-075 debug: notes one peek decision with the live camera's orbit (yaw, elevation, arm) and the hide's clock. */
+  private peekNote(ev: string, p: PeekPlan | null): void {
+    const f = (v: number): string => v.toFixed(2);
+    const live = `${f(this.sYaw)}/${f(Math.min(CAMERA.maxElevation, this.sPitch + this.lift))}/${f(this.length)}`;
+    this.peekLogRing.push(`${f(this.peekClock)} ${ev} ${p ? `${f(p.yaw)}/${f(p.elev)}/${f(p.arm)} fit ${f(p.fit)} seen ${f(p.seen)} sc ${f(p.score)}` : 'none'} live ${live} w ${f(this.peekW)}`);
+    if (this.peekLogRing.length > 24) this.peekLogRing.shift();
+  }
+
+  /** P4-075 debug: the hide peek's last decisions (`region('peekLog')`). */
+  get peekLog(): readonly string[] {
+    return this.peekLogRing;
   }
 
   /** P4-055: the hide peek has reached its spot (or is off): screenshot timing for the autopilot's hide stills. */
@@ -1609,7 +1658,10 @@ export class CameraRig {
     // `tube.armTau`, so the arm never closes in on the rat at the hand over.
     this.tubeArmS = rail || (this.tubeArmS > 0 && sq > 0.5) ? (rail ? 1 : this.tubeArmS) : approach(this.tubeArmS, 0, step, CAMERA.tube.armTau);
     const squeezeArm = CAMERA.distance.squeeze + (CAMERA.tube.length - CAMERA.distance.squeeze) * this.tubeArmS;
-    const want = this.shot?.distance ?? (this.openingArm > 0 ? this.openingArm : (normal + (squeezeArm - normal) * sq) * (1 - hide) + hideArm * hide);
+    // P4-075 attempt 2: while the peek steers, its plan's arm counts in full from the cut (the hide blend still easing in over
+    // its first 0.3 s pulled a 3.5 m cut in to 2.9 m and back: the man's box swelled under the subtitle).
+    const hideK = peeking && this.peekPlan ? Math.max(hide, this.peekS) : hide;
+    const want = this.shot?.distance ?? (this.openingArm > 0 ? this.openingArm : (normal + (squeezeArm - normal) * sq) * (1 - hideK) + hideArm * hideK);
     this.desiredS = approach(this.desiredS, want, step, CAMERA.tau.distOut);
     const pull = this.shot ? 0 : (CAMERA.distance.sprint - CAMERA.distance.walk) * this.pullK * (1 - sq) * (1 - hide) * (1 - rear);
     // A ledge drop holds a shorter arm, so the camera passes over the edge it hugs without a long jump (CAMERA.drop).
@@ -2000,6 +2052,7 @@ export class CameraRig {
           this.peekCuts++;
           this.sinceCut = 0;
           this.peekCut = true;
+          this.peekNote('stuck cut', this.peekPlan);
           this.cutToPlan(s.position);
         }
       } else this.peekStay = 0;
@@ -2041,8 +2094,12 @@ export class CameraRig {
         this.peekShift.y = want.shift.y;
         this.peekShiftOk = true;
       } else {
-        this.peekShift.x = approach(this.peekShift.x, want.shift.x, step, PEEK.shiftTau);
-        this.peekShift.y = approach(this.peekShift.y, want.shift.y, step, PEEK.shiftTau);
+        // P4-075 attempt 2: faster while the eased turn leaves the threat under the HUD and the wanted one clears him (a man
+        // walking under the subtitle box was framed a quarter second late).
+        const late = this.peekLast !== null && (this.peekLast.hud ?? 0) > 0 && (want.hud ?? 0) < (this.peekLast.hud ?? 0) - 1e-3;
+        const tau = late ? PEEK.shiftTauLate : PEEK.shiftTau;
+        this.peekShift.x = approach(this.peekShift.x, want.shift.x, step, tau);
+        this.peekShift.y = approach(this.peekShift.y, want.shift.y, step, tau);
       }
       const v = peekFrame(s.position, ratC, this.peekTarget, halfH, halfV, { bias: this.peekBiasS, subtitle, shift: this.peekShift });
       this.peekLast = v;

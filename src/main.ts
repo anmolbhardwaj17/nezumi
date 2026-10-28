@@ -1490,8 +1490,9 @@ async function boot(): Promise<void> {
               hud.setCatSees(args['on'] === null || args['on'] === undefined ? null : args['on'] === true);
               return true;
             case 'say':
-              // Staging for UI checks only (P2-134): plays a dialogue by id through the normal subtitle path.
-              void dialogue.play(String(args['id'] ?? ''));
+              // Staging for UI checks only (P2-134): plays a dialogue by id through the normal subtitle path ({stop: true} ends it).
+              if (args['stop'] === true) dialogue.stop();
+              else void dialogue.play(String(args['id'] ?? ''));
               return true;
             default:
               return undefined;
