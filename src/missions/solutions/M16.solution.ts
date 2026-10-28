@@ -2,6 +2,7 @@ import { cutscene, face, goto, jump, retry, shot, squeak, wait, waitUntil } from
 import type { Solution, World } from '../../debug/autopilot/types';
 import { M16 } from '../m16/data';
 import { acStackUp, callOn, drainToNest, facingEast, lead, lineAtLeast, men, menFar } from './m16Routes';
+import { talkStills } from './talkStills';
 
 /** The street end's curb (BA.curbX 24.0, 12 cm): the run up and the take off on the street, and the alley floor past it. */
 const CURB_RUN: [number, number] = [24.45, 0.05];
@@ -104,6 +105,9 @@ export const M16_SOLUTION: Solution = {
     // At the nest: a pup that sat down behind the slot is called on until every one is close.
     retry([callOn(), waitUntil('the end talk', endTalk, { timeout: 3 })], endTalk, { tries: 6 }),
     shot('m16_beat4_home'),
+    // P4-084: a still per line of the home talk (the talk two-shot frames Haru and Kobu, then Ginko). Done during the last line,
+    // so the den scene below still starts after this step.
+    ...talkStills('m16', 'M16_end_final', 4),
     // P3-032: after the home talk, the den scene (M16_flood), watched to its end with a still per shot while a line is up.
     // No step between: a cutscene playing when a step starts is watched to its end before that step.
     cutscene({

@@ -4,6 +4,7 @@ import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { COUNTER_H, ISLAND, KITCHEN_ANCHORS, ROUTE_STOVE } from '../../world/regions/ramen_kitchen/layout';
 import { stoveBack, stoveUp } from './kitchenRoutes';
 import { CAVITY, FOOTING, GRATE, LINE, PIPE_C, SHELF } from '../../world/regions/connectors/denKitchenLayout';
+import { talkStills } from './talkStills';
 
 const PI = Math.PI;
 type P = [number, number];
@@ -294,6 +295,8 @@ export const M02_SOLUTION: Solution = {
     optionally([waitUntil('in the connector', (w) => w.region() === CONNECTOR, { timeout: 0.2 }), goto('to_den', { tol: 0.06, timeout: 20 })]),
     waitUntil('the den', (w) => w.region() === 'den', { timeout: 20 }),
     goto('pantry', { tol: 0.2, timeout: 20 }),
+    // P4-084: a still per line of Miso's end talk (the talk two-shot frames Haru and Miso).
+    ...talkStills('m02', 'M02_end', 3),
     waitUntil('Miso to finish', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

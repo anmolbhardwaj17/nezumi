@@ -5,6 +5,7 @@ import { CAPSULE_SPOT, DROP_ID, M04, OFFICER_ID } from '../m04/data';
 import { CONNECTOR, connectorUp, inConnectorOrDen } from './M02.solution';
 import { TOBACCO_DROP } from '../../world/regions/shotengai/layout';
 import { denToPipe, LINE_START, onAwning, routeADrop, routeALine, routeAUp, TOBACCO_WEST } from './m04Routes';
+import { talkStills } from './talkStills';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -110,6 +111,8 @@ export const M04_SOLUTION: Solution = {
     goto(NOREN_OUT, { tol: 0.12, timeout: 20 }),
     shot('m04_beat5_noren'),
     goto('ramen_noren', { tol: 0.2, timeout: 15 }),
+    // P4-084: a still per line of the end talk (the talk two-shot frames Haru and Ginko, then Tetsu).
+    ...talkStills('m04', 'M04_end', 3),
     waitUntil('Ginko and Tetsu to finish', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

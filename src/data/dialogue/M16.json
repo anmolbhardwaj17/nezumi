@@ -265,8 +265,7 @@
           "emotion": "dry",
           "trigger": "event:all_pups_safe",
           "voice": "vo_M16_190",
-          "note": "rare smile audible",
-          "offscreen": "handler"
+          "note": "rare smile audible"
         }
       ]
     },

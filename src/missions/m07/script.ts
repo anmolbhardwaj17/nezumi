@@ -51,6 +51,7 @@ export const M07_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M07_end: [M07.end],
   M07_end_clean: [M07.end],
   M07_idle: [M07.find],
+  M07_listen: [M07.find],
 };
 
 /**
@@ -59,6 +60,8 @@ export const M07_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
  */
 export const M07_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M07_040: [M07.pipe, M07.find],
+  // P4-084: the same words over the whisker line when Haru went up the pipe before Ginko said them at the pipe.
+  M07_045: [M07.find],
   M07_140: [M07.cage],
   M07_190: [M07.drain, M07.home],
 };
@@ -83,6 +86,9 @@ const KOBU_BEHIND = 0.35;
  * (`escort_spotted`, P2-030: a real sighting) loses the optional for the whole run (`host.keep`); at the end the finale
  * gets Haru's "Not one glance" when he never was.
  */
+/** P4-084: Ginko's brief lines said in person beside the den pipe (`MissionDef.cast`): never played outside the den. */
+const IN_PERSON_DEN = new Set(['M07_040']);
+
 export function createM07Script(host: MissionScriptHost): MissionScript {
   setCutsceneEdit(HOME_CUTSCENE, null);
   const triggers = triggersOf(m07Dialogue);
@@ -98,7 +104,10 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
     const c = host.current();
     return c === M07.pipe ? null : c;
   }, () => host.elapsed() - enteredAt);
-  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => (line.id !== undefined && REACTIONS.has(line.id)) || (instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines));
+  // P4-084: the brief's last line ("Listen for his squeaks") is said in person by Ginko at the pipe: it plays only while Haru
+  // is still in the den with her (up the pipe it is skipped, never said from an absent speaker).
+  const inPerson = (line: FilterLine): boolean => !IN_PERSON_DEN.has(line.id ?? '') || host.region() === 'den';
+  const lineOk = (line: FilterLine, index: number, lines: readonly FilterLine[]): boolean => inPerson(line) && ((line.id !== undefined && REACTIONS.has(line.id)) || (instrOk(line) && clear(line, index, lines) && leadIn(line, index, lines)));
   const queue = new DialogueQueue(host.dialogue, lineAllowed(M07_LINE_OBJECTIVES, () => host.current()), lineOk, { leads });
 
   // Kobu's look meshed now (about 0.4 s, under the mission's loading screen), so his spawn later does not mesh mid run; the
@@ -239,6 +248,11 @@ export function createM07Script(host: MissionScriptHost): MissionScript {
     switch (id) {
       case M07.pipe:
         if (host.fresh) fire('start', beat);
+        break;
+      case M07.find:
+        // P4-084: "Listen for his squeaks" is said in person at the den pipe (M07_040); up the pipe before it, Ginko says it
+        // over the whisker line (M07_045, handler).
+        if (!given.has(M07.find)) fire(`event:${EV.listenUpPipe}`, beat);
         break;
       case M07.free:
         // Haru found him: Kobu's "My feet are stuck!" and the talk; the cage goes over the drain behind her now (Ginko's

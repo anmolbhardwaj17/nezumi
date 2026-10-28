@@ -38,6 +38,8 @@ export const EV = {
   leftBehind: 'kobu_left_behind',
   spotted: 'kobu_spotted',
   snapped: 'cage_snapped',
+  /** P4-084: the find step started with "Listen for his squeaks" not said at the pipe (M07_listen, the handler's copy). */
+  listenUpPipe: 'listen_up_pipe',
 } as const;
 
 /**

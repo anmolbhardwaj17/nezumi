@@ -1,0 +1,29 @@
+import { shot, wait, waitUntil, when } from '../../debug/autopilot/steps';
+import type { Step, World } from '../../debug/autopilot/types';
+
+/** Whether line `index` (0 based) of dialogue `dialogue` has started this run (the debug event log's `dialogue:line`). */
+const said =
+  (dialogue: string, index: number) =>
+  (w: World): boolean =>
+    w.events().some((e) => {
+      if (e.type !== 'dialogue:line') return false;
+      const d = e.data as { dialogue?: string | null; index?: number } | undefined;
+      return d?.dialogue === dialogue && d.index === index;
+    });
+
+/** A talk objective is current in a running mission. */
+const inTalk = (w: World): boolean => w.mission().status === 'running' && w.mission().objective?.type === 'talk';
+
+/**
+ * P4-084: a still for each line of a mission's end talk (`<prefix>_talk_<n>`, browser.mjs `talkStillCheck`: the talk two-shot
+ * is on, Haru and the speaker whole on screen and under no HUD). Up to `lines` lines; a line that never comes (an optional
+ * last line, M01's "not one pup woke") ends the stills once the talk is over. The rat stands still meanwhile (no moves).
+ */
+export function talkStills(prefix: string, dialogue: string, lines: number): Step[] {
+  const out: Step[] = [];
+  for (let i = 0; i < lines; i++) {
+    out.push(waitUntil(`line ${i + 1} of ${dialogue}, or the talk over`, (w) => said(dialogue, i)(w) || !inTalk(w), { timeout: 40 }));
+    out.push(when((w) => said(dialogue, i)(w) && inTalk(w), [wait(0.3), shot(`${prefix}_talk_${i + 1}`)]));
+  }
+  return out;
+}

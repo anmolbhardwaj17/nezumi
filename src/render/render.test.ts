@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { QUALITY_PRESETS, effectivePixelRatio, readQualityLevel, renderScaleFor, scaleRender } from './quality';
-import { DEFAULT_VARIANT, LIGHTING_PRESETS, parseVariant, resolveLook, TIMES, WEATHERS } from './look';
+import { DEFAULT_VARIANT, LIGHTING_PRESETS, loadVariant, parseVariant, resolveLook, TIMES, WEATHERS } from './look';
 import { practicalLevel, wetState, WET_DEFAULT } from './materials';
 import { puddleGeometry, puddleShape } from './puddle';
 import { rainCounts } from './weather';
@@ -54,6 +54,13 @@ describe('look resolution', () => {
     expect(parseVariant({ time: 'day', weather: 'nope' })).toEqual({ ...DEFAULT_VARIANT, time: 'day' });
     expect(parseVariant(undefined)).toEqual(DEFAULT_VARIANT);
     expect(parseVariant({ era: 'past' }, { time: 'dusk', weather: 'rain', era: 'present' })).toEqual({ time: 'dusk', weather: 'rain', era: 'past' });
+  });
+  it('P4-076: an explicit load never inherits the past era; a trip (no input) keeps it', () => {
+    const past = { time: 'day', weather: 'rain', era: 'past' } as const;
+    expect(loadVariant({ time: 'night', weather: 'clear' }, past)).toEqual({ time: 'night', weather: 'clear', era: 'present' });
+    expect(loadVariant({ weather: 'clear' }, past)).toEqual({ time: 'day', weather: 'clear', era: 'present' });
+    expect(loadVariant({ era: 'past' }, DEFAULT_VARIANT)).toEqual({ ...DEFAULT_VARIANT, era: 'past' });
+    expect(loadVariant(undefined, past)).toEqual(past);
   });
   it('has a preset for every time and a look for every combination', () => {
     for (const t of TIMES) expect(LIGHTING_PRESETS[t]).toBeDefined();

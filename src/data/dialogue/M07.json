@@ -13,7 +13,8 @@
     "M07_spotted": "event:kobu_spotted",
     "M07_end": "end",
     "M07_idle": "idle:30",
-    "M07_end_clean": "event:kobu_never_spotted"
+    "M07_end_clean": "event:kobu_never_spotted",
+    "M07_listen": "event:listen_up_pipe"
   },
   "cast": {
     "ginko": "beside the kitchen pipe for the brief, at Haru's nest for the end (MissionDef.cast; cutscene M07_home)",
@@ -57,7 +58,20 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M07_040",
-          "note": "calm",
+          "note": "calm"
+        }
+      ]
+    },
+    "M07_listen": {
+      "lines": [
+        {
+          "id": "M07_045",
+          "speaker": "ginko",
+          "text": "Listen for his squeaks. They will lead you.",
+          "emotion": "dry",
+          "trigger": "event:listen_up_pipe",
+          "voice": "vo_M07_040",
+          "note": "calm; the brief's last line over the whisker line when Haru went up the pipe before Ginko said it at the pipe",
           "offscreen": "handler"
         }
       ]

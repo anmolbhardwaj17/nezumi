@@ -77,7 +77,7 @@ import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene } from './narrative/cutsceneData';
 import { CutsceneCast } from './narrative/cutsceneCast';
-import { nearestSpeaker } from './narrative/speakers';
+import { nearestSpeaker, speakerFeet } from './narrative/speakers';
 import { castMember } from './hub/clan';
 import { findLines, loadDialogue } from './narrative/dialogueData';
 import { DenHub } from './hub/denHub';
@@ -418,6 +418,18 @@ async function boot(): Promise<void> {
         return from.length ? nearestSpeaker(world.scene, speaker, from) : null;
       },
       cutsceneStill: () => cutscenes.still,
+      // P4-084: the talk two-shot of a mission talk objective (Haru and the speaker side by side while its lines play).
+      talkShot: {
+        playerFeet: () => regions.playerFeet(),
+        speakerFeet: (speaker, from) => speakerFeet(world.scene, speaker, from),
+        aspect: () => world.camera.aspect || 16 / 9,
+        blocked: (p) => {
+          const probe = regions.cameraProbe(p.pos, p.target, 0.1);
+          return probe.inside || probe.lineBlocked;
+        },
+        setCamera: (pose) => regions.setCutsceneCamera(pose),
+        busy: () => (cutscenes.playing ? 'cutscene' : regions.cameraHeld()),
+      },
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
       retryCover: (info, reload) => retryFlow.run(info, reload),
       // P4-010: a flashback (era past) opens on the "Thirty years ago" card over its first frame; the rat waits under it.

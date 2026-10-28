@@ -366,6 +366,14 @@ async function runAction(ctx, step) {
         if (why) (ctx.problems ||= []).push(`${name}: ${why}`);
       } catch { /* no game page */ }
     }
+    // P4-084: a mission talk still (`<shot>_talk_N`, the solutions' `talkStills`): the talk two-shot is on and Haru and the
+    // speaker are whole on screen and under no HUD element (objective card, badges, prompt, toast, subtitle box).
+    if (/_talk_\d+$/.test(name)) {
+      try {
+        const why = await page.evaluate(talkStillCheck);
+        if (why) (ctx.problems ||= []).push(`${name}: ${why}`);
+      } catch { /* no game page */ }
+    }
     // P3-049: settle again right before the shot (the checks above take up to 2 s, a region switch may start meanwhile), and
     // retake it (twice at most) when a cover came up while it was taken.
     if (ctx.settleShot) await ctx.settleShot(name);
@@ -416,6 +424,39 @@ export function peekStillCheck() {
   const pk = c.peek || {};
   const r3 = (v) => (typeof v === 'number' ? +v.toFixed(3) : v);
   return `${out.join('; ')} [peek on ${pk.on} view ${pk.view} cuts ${pk.cuts} target ${pk.target ? [pk.target.x, pk.target.y, pk.target.z].map(r3).join(',') : 'none'} plan ${JSON.stringify(pk.plan)} frame ${JSON.stringify(pk.frame)} sub ${!!(sub && !sub.hidden)} cam ${(c.pos || []).map(r3).join(',')} yaw ${r3(c.yaw)}] log: ${(d.region('peekLog') || []).join(' | ')}`;
+}
+
+/**
+ * P4-084 (runs in the page): what is wrong with a mission talk still, or null. The talk two-shot (`mission('talkShot')`) is on,
+ * and Haru's and the framed speaker's screen boxes are whole in the viewport and under no HUD element (`ui('hudOverlap').items`,
+ * eye markers excepted, and the subtitle box).
+ */
+export function talkStillCheck() {
+  const d = window.__nezumi && window.__nezumi.debug;
+  if (!d) return null;
+  const t = d.mission('talkShot');
+  if (!t || !t.on) return `the talk two-shot is off (${t ? `${t.skipped}; lines ${JSON.stringify(t.lines)}; lookup ${JSON.stringify(t.lookup)}` : 'no talk shot'}; near ${JSON.stringify(d.region('speakersNear', { speakers: ['ginko', 'miso', 'tetsu', 'kobu'] }))})`;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const hud = d.ui('hudOverlap') || { items: [] };
+  const items = (hud.items || []).filter((i) => !/^eye:/.test(i.name)).map((i) => ({ name: i.name, r: i.rect }));
+  const sub = document.querySelector('.subtitle-box');
+  if (sub && !sub.hidden) {
+    const q = sub.getBoundingClientRect();
+    if (q.width > 0 && q.height > 0 && getComputedStyle(sub).display !== 'none') items.push({ name: 'subtitle', r: [q.left, q.top, q.right, q.bottom] });
+  }
+  const out = [];
+  for (const [who, b] of [['haru', t.screens && t.screens.haru], [t.speaker, t.screens && t.screens.speaker]]) {
+    if (!b) {
+      out.push(`${who} is behind the camera`);
+      continue;
+    }
+    const px = [b[0] * W, b[1] * H, b[2] * W, b[3] * H].map(Math.round);
+    if (px[0] < 0 || px[1] < 0 || px[2] > W || px[3] > H) out.push(`${who} is not whole in frame (box ${px.join(',')})`);
+    const under = items.filter((i) => i.r[0] < px[2] && i.r[2] > px[0] && i.r[1] < px[3] && i.r[3] > px[1]).map((i) => `${i.name} ${i.r.map(Math.round).join(',')}`);
+    if (under.length) out.push(`${who} is under the HUD (box ${px.join(',')}: ${under.join('; ')})`);
+  }
+  return out.length ? `${out.join('; ')} [talk shot ${JSON.stringify(t.pose)}]` : null;
 }
 
 /** For a shot named `<...>_<w>x<h>` or `<...>_<w>x<h>_dpr<n>`: an error if the PNG is not w*n by h*n pixels, else null. */

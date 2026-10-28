@@ -3,7 +3,7 @@ import { lookDelta, type CameraSettings } from '../../core/settings';
 import { HIDE } from '../../systems/hide';
 import { AutoFollow, Deadzone, Lookahead, MoveRef, speedK, type FollowMode } from './cameraFollow';
 import { activeMove, MOVE } from './moveTuning';
-import { exitTarget, faceShare, lookAngles, mouthOf, PEEK, peekFrame, peekNeedsFar, solvePeek, solvePeekFar, wallShare, type PeekFrameResult, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
+import { exitTarget, faceShare, lookAngles, mouthOf, PEEK, peekFrame, peekNeedsFar, solvePeek, solvePeekFar, wallArea, wallShare, type PeekFrameResult, type PeekPlan, type PeekQuery, type PeekTarget } from './hidePeek';
 
 /**
  * Low third-person spring arm camera (STYLE_BIBLE: distance 0.6 to 1.2 m, height 0.15 to 0.35 m, slight upward look so
@@ -169,9 +169,18 @@ export const CAMERA = {
    * surface closer than the rat) is judged; past `from` the orbit swings (the wall hugging swing's turn, yielding to move
    * input) to the yaw `steps` (rad) either way whose face share plus `cost` per rad is at least `gain` lower, with `clear` of the
    * arm free there. Only in a nook (walls within `nook` m on two sides at least 135 degrees apart); never in a hide, squeeze,
-   * tunnel, drop, overlook, cutscene or rear up.
+   * tunnel, drop, overlook, cutscene or rear up. P4-076: the near wall share (`wallShare`) past `wallFrom` costs `wallK` per
+   * unit too (a corner: the view into it is all wall though nothing runs along the lens), and the `wide` steps (rad) are tried
+   * after the near ones, so the camera turns out along the open side; the near wall alone is also judged in a wider nook
+   * (`wallNook` m, the same two sides rule); still walled at the best yaw, the view lifts (`lifts` rad, `liftCost` per rad).
    */
-  faceSwing: { every: 0.25, k: 0.75, from: 0.35, gain: 0.08, cost: 0.05, clear: 0.9, steps: [0.2, 0.4, 0.6, 0.8], nook: 0.15 },
+  /**
+   * P4-076, back to a wall (P2-168's side view, not the ledge overlook): the view may also come from behind the rat's side,
+   * turned `turns` (rad) back from square, and every clear candidate is judged by its near wall share plus `turnCost` per rad
+   * of turn; a later candidate must beat an earlier one by `gain`.
+   */
+  backView: { turns: [0.4, 0.8], turnCost: 0.03, gain: 0.02 },
+  faceSwing: { every: 0.25, k: 0.75, from: 0.35, gain: 0.08, cost: 0.05, clear: 0.9, steps: [0.2, 0.4, 0.6, 0.8], nook: 0.15, wallNook: 0.4, wallFrom: 0.35, wallK: 1.0, wide: [1.1, 1.4, 1.8, 2.2, 2.6, 3.0], lifts: [0, 0.3, 0.6, 0.9], liftCost: 0.05, grid: [8, 5], rest: 1.0 },
   /**
    * Ledge overlook (P2-163): the rat stands on a ledge with its back to a wall (something within `behind` m behind it, level
    * at the pivot) and a drop ahead (nothing within `ahead` m in front, and no ground within `drop` m under the feet there):
@@ -762,6 +771,7 @@ export class CameraRig {
   aim(yaw?: number, pitch?: number): void {
     this.swingTo = null;
     this.swingBack = false;
+    this.faceLift = 0;
     this.squeezeTo = null;
     if (yaw !== undefined) this.yaw = wrapAngle(yaw);
     if (pitch !== undefined) this.pitch = Math.min(CAMERA.pitch.max, Math.max(CAMERA.pitch.min, pitch));
@@ -809,6 +819,7 @@ export class CameraRig {
     this.lagReset();
     this.swingTo = null;
     this.swingBack = false;
+    this.faceLift = 0;
     this.squeezeTo = null;
     this.apexS = this.apexFovS = 0;
     this.overOn = false;
@@ -1885,10 +1896,17 @@ export class CameraRig {
       }
       const side = this.overOn || (this.backOn && still);
       const prefer = side && f !== undefined ? [[f + H + o, f - H - o], [f + H, f - H]].map((g) => g.map(wrapAngle)) : null;
+      // P4-076: a still rat with its back to a wall (not the ledge overlook) may also get the views from behind its side, along
+      // its facing (`CAMERA.backView.turns`); every clear one is judged by its near wall share (the kitchen's range side behind
+      // the rat and the counter front beside it: the side view looked into the corner, 80% wall).
+      if (prefer && !this.overOn && f !== undefined) for (const t of CAMERA.backView.turns) prefer.push([f + H - t, f - H + t].map(wrapAngle));
       // P4-055 attempt 3: a still rat beside a wall face the lens runs along (CAMERA.faceSwing).
+      if (!still || side || this.follow.lookIdle < CAMERA.wallSwing.idle || hide > 0.02 || sq > 0.05 || tight > 0.05) this.faceLift = 0;
       if (still && !side && !cramped && this.swingTo === null) this.faceSwing(step, desired, hide, sq, tight, input.feet, input.follow ?? 'off');
       else this.faceAge = 0;
-      this.wallSwing(step, swingArm, cramped || (side && steepArm), hide, side ? 0 : sq, m, input.follow ?? 'off', prefer);
+      // P4-076: the idle swing's lift (a still rat in a corner: the view looks down on it and the floor, not into the corner).
+      if (this.faceLift > 0) liftTarget = Math.max(liftTarget, this.faceLift);
+      this.wallSwing(step, swingArm, cramped || (side && steepArm), hide, side ? 0 : sq, m, input.follow ?? 'off', prefer, prefer && !this.overOn ? input.feet : null);
     }
     // P4-055: the hide peek's spot was judged with a clear arm at its own elevation: no lift search on top of it (the lift
     // moving under a held arm popped it in, 0.4 m in a step at the kitchen bin).
@@ -2392,60 +2410,157 @@ export class CameraRig {
   /** P4-055 attempt 3: seconds to the next wall face judgement (CAMERA.faceSwing), and the last share judged (probe). */
   private faceAge = 0;
   faceNow = 0;
+  /** P4-076: the last near wall share judged by the idle swing (`wallShare`, probe). */
+  wallNow = 0;
+  /** P4-076: the idle swing's lift (rad) over a still rat in a corner (`CAMERA.faceSwing.lifts`); any move or look drops it. */
+  private faceLift = 0;
+  private readonly fwdV = new THREE.Vector3();
+
+  /**
+   * P4-076 probe: the near wall (`wallShare`: faces within the rat's distance plus `PEEK.wallNear`) and near face shares of a
+   * view from `cam` along `dir` (unit, world), the rat's feet at `feet`. What a verifier calls "the frame is wall".
+   */
+  viewShares(cam: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, feet: { x: number; y: number; z: number }): { wall: number; face: number; area: number; fore: number } {
+    const yaw = Math.atan2(-dir.x, -dir.z);
+    const pitch = Math.asin(Math.max(-1, Math.min(1, dir.y)));
+    const halfV = (this.fov * Math.PI) / 360;
+    const halfH = Math.atan(Math.tan(halfV) * this.aspect);
+    const rat = { x: feet.x, y: feet.y + 0.05, z: feet.z };
+    return {
+      wall: wallShare(this.peekWorld, cam, yaw, pitch, rat, feet.y, halfH, halfV),
+      face: faceShare(this.peekWorld, cam, yaw, pitch, rat, feet.y, halfH, halfV),
+      area: wallArea(this.peekWorld, cam, yaw, pitch, rat, feet.y, halfH, halfV),
+      // The foreground: faces closer than the rat (what hems the view in: the cabinet face beside the lens).
+      fore: wallArea(this.peekWorld, cam, yaw, pitch, rat, feet.y, halfH, halfV, 0),
+    };
+  }
+  /** P4-076 probe: the yaws the last idle swing judged (`[yaw, face, wall, cost]`) and why it stopped short. */
+  faceTrace: { why: string; yaws: number[][] } = { why: '', yaws: [] };
   private faceSwing(step: number, arm: number, hide: number, sq: number, tight: number, feet: { x: number; y: number; z: number }, follow: FollowMode): void {
     const F = CAMERA.faceSwing;
     this.faceAge -= step;
     if (this.faceAge > 0) return;
     this.faceAge = F.every;
     this.faceNow = 0;
-    if (this.shot || this.dialogue || hide > 0.02 || sq > 0.05 || tight > 0.05 || this.rearS > 0.5 || this.dropOn || this.overOn || this.peekW > 0.02) return;
-    if (follow === 'off' || this.follow.lookIdle < CAMERA.wallSwing.idle || !this.probe.sphereTouchesWorld) return;
+    this.wallNow = 0;
+    const why = (w: string): void => {
+      this.faceTrace = { why: w, yaws: [] };
+    };
+    if (this.shot || this.dialogue || hide > 0.02 || sq > 0.05 || tight > 0.05 || this.rearS > 0.5 || this.dropOn || this.overOn || this.peekW > 0.02) return why('state');
+    if (follow === 'off' || this.follow.lookIdle < CAMERA.wallSwing.idle || !this.probe.sphereTouchesWorld) return why('idle');
     // Only in a tight place: something within `nook` m of the rat on two sides at least 135 degrees apart (a corner, a slot,
     // a corridor), not a rat beside one plain wall or a ledge (the sewer channel kept its own view).
+    // P4-076: the near wall is judged in a wider nook (`wallNook` m: the counter front beside the rat, the fridge 0.3 m on).
     const hits: number[] = [];
+    const wide: number[] = [];
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      if (this.probe.castSphere({ x: feet.x, y: feet.y + 0.05, z: feet.z }, { x: Math.sin(a), y: 0, z: Math.cos(a) }, F.nook, 0.02) !== null) hits.push(i);
+      const d = this.probe.castSphere({ x: feet.x, y: feet.y + 0.05, z: feet.z }, { x: Math.sin(a), y: 0, z: Math.cos(a) }, F.wallNook, 0.02);
+      if (d === null) continue;
+      wide.push(i);
+      if (d <= F.nook) hits.push(i);
     }
-    let apart = 0;
-    for (const i of hits) for (const j of hits) apart = Math.max(apart, Math.min(Math.abs(i - j), 8 - Math.abs(i - j)));
-    if (apart < 3) return;
-    const e = Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + this.lift));
+    const apartOf = (l: number[]): number => {
+      let apart = 0;
+      for (const i of l) for (const j of l) apart = Math.max(apart, Math.min(Math.abs(i - j), 8 - Math.abs(i - j)));
+      return apart;
+    };
+    const nook = apartOf(hits) >= 3;
+    if (!nook && apartOf(wide) < 3) return why(`open ${wide.join('')}`);
+    // (P4-076: the elevation without the idle swing's own lift; the lifts below are judged on top of it.)
+    const eAt = (l: number): number => Math.min(CAMERA.maxElevation, Math.max(CAMERA.pitch.min, this.sPitch + Math.max(0, this.lift - this.faceLift) + l));
     const halfV = (this.fov * Math.PI) / 360;
     const halfH = Math.atan(Math.tan(halfV) * this.aspect);
     const rat = { x: feet.x, y: feet.y + 0.05, z: feet.z };
-    const faceAt = (yaw: number): number | null => {
+    // P4-076: a view is judged by its near face (a wall the lens runs along) and its near wall (faces round and just behind
+    // the rat: the kitchen counter run's corner, the range's side and the counter front filling 85% of the frame).
+    const judged: number[][] = [];
+    // The drawn view looks higher than straight at the rat (the feet anchoring keeps the rat low in the frame): judge every
+    // view with this step's tilt, else a level view of the counters reads as floor.
+    const sp = this.state.position;
+    this.fwdV.set(0, 0, -1).applyQuaternion(this.state.quaternion);
+    const tilt = this.sinceSnap > 0 && sp.lengthSq() > 0 ? Math.max(0, Math.asin(Math.max(-1, Math.min(1, this.fwdV.y))) - lookAngles({ x: sp.x, y: sp.y, z: sp.z }, rat).pitch) : 0;
+    const costAt = (yaw: number, lift = this.faceLift): { face: number; wall: number; c: number } | null => {
+      const e = eAt(lift);
       const len = this.clearLength(yaw, e, arm, CAMERA.probeRadius);
       if (len < arm * F.clear) return null;
       armDirection(yaw, e, this.dir);
       const cam = { x: this.pivot.x + this.dir.x * len, y: this.pivot.y + this.dir.y * len, z: this.pivot.z + this.dir.z * len };
-      const v = lookAngles(cam, rat);
-      return faceShare(this.peekWorld, cam, v.yaw, v.pitch, rat, feet.y, halfH, halfV, F.k);
+      const v0 = lookAngles(cam, rat);
+      const v = { yaw: v0.yaw, pitch: v0.pitch + tilt };
+      const face = faceShare(this.peekWorld, cam, v.yaw, v.pitch, rat, feet.y, halfH, halfV, F.k);
+      const wall = wallArea(this.peekWorld, cam, v.yaw, v.pitch, rat, feet.y, halfH, halfV, PEEK.wallNear, F.grid[0], F.grid[1]);
+      const c = (nook ? Math.max(0, face - F.from) : 0) + F.wallK * Math.max(0, wall - F.wallFrom);
+      judged.push([yaw, lift, face, wall, c].map((x) => Math.round(x * 1000) / 1000));
+      return { face, wall, c };
     };
-    const now = faceAt(this.sYaw);
-    if (now === null) return;
-    this.faceNow = now;
-    if (now <= F.from) return;
+    const now = costAt(this.sYaw);
+    if (now === null) return why('arm');
+    this.faceNow = now.face;
+    this.wallNow = now.wall;
+    this.faceTrace = { why: now.c <= 0 ? 'fine' : 'judged', yaws: judged };
+    if (now.c <= 0) return;
     let best: number | null = null;
-    let bestC = now - F.gain;
-    for (const k of F.steps) {
+    let bestC = now.c + F.liftCost * this.faceLift - F.gain;
+    let bestLift = this.faceLift;
+    // The near steps first, then (P4-076) the wide ones: a still rat in a corner gets the view out along the open side.
+    for (const k of [...F.steps, ...F.wide]) {
       for (const sgn of [1, -1]) {
         const y = wrapAngle(this.sYaw + sgn * k);
-        const f = faceAt(y);
+        const f = costAt(y);
         if (f === null) continue;
-        const c = f + F.cost * k;
+        const c = f.c + F.cost * k + F.liftCost * this.faceLift;
         if (c < bestC - 1e-6) {
           bestC = c;
           best = y;
         }
       }
     }
-    if (best === null) return;
-    this.swingTo = best;
-    this.swingBack = true;
+    // P4-076: still walled at the best yaw (a corner whose open side the arm cannot reach): look down on the rat from higher.
+    const yawAt = best ?? this.sYaw;
+    const turn = Math.abs(wrapAngle(yawAt - this.sYaw));
+    if (bestC + F.gain > 0) {
+      for (const l of F.lifts) {
+        if (Math.abs(l - this.faceLift) < 1e-3) continue;
+        const f = costAt(yawAt, l);
+        if (f === null) continue;
+        const c = f.c + F.cost * turn + F.liftCost * l;
+        if (c < bestC - 1e-6) {
+          bestC = c;
+          bestLift = l;
+          best = yawAt;
+        }
+      }
+    }
+    if (best === null) {
+      // Nothing better here: judge again only after `rest` s (a full judgement is about a thousand casts).
+      this.faceAge = F.rest;
+      return;
+    }
+    this.faceLift = bestLift;
+    if (turn > 1e-3) {
+      this.swingTo = best;
+      this.swingBack = true;
+    }
   }
 
-  private wallSwing(step: number, arm: number, cramped: boolean, hide: number, sq: number, m: CameraFrameInput['motion'], follow: FollowMode, prefer: number[][] | null = null): void {
+  /**
+   * P4-076: the near wall share (`wallShare`) of the view from the arm at `yaw`, `elev`, `arm` m looking at the rat's feet,
+   * or null when the arm is not clear to `clear` of its length.
+   */
+  private viewWallAt(yaw: number, elev: number, arm: number, clear: number, feet: { x: number; y: number; z: number }): number | null {
+    const len = this.clearLength(yaw, elev, arm, CAMERA.probeRadius);
+    if (len < arm * clear) return null;
+    armDirection(yaw, elev, this.dir);
+    const cam = { x: this.pivot.x + this.dir.x * len, y: this.pivot.y + this.dir.y * len, z: this.pivot.z + this.dir.z * len };
+    const rat = { x: feet.x, y: feet.y + 0.05, z: feet.z };
+    const v = lookAngles(cam, rat);
+    const halfV = (this.fov * Math.PI) / 360;
+    return wallShare(this.peekWorld, cam, v.yaw, v.pitch, rat, feet.y, Math.atan(Math.tan(halfV) * this.aspect), halfV);
+  }
+
+  /** `byView` (P4-076): the rat's feet; the prefer yaws are then judged by their view's near wall share, not in order. */
+  private wallSwing(step: number, arm: number, cramped: boolean, hide: number, sq: number, m: CameraFrameInput['motion'], follow: FollowMode, prefer: number[][] | null = null, byView: { x: number; y: number; z: number } | null = null): void {
     const W = CAMERA.wallSwing;
     if (step <= 0) return;
     if (this.shot || hide > 0.02 || sq > 0.05 || this.rearS > 0.5 || (this.dropOn && !m?.supported) || follow === 'off' || this.follow.lookIdle < W.idle) {
@@ -2458,6 +2573,22 @@ export class CameraRig {
     // longest clear arm of a group wins).
     const sp = m ? Math.hypot(m.vx, m.vz) : 0;
     const fresh = this.swingTo === null;
+    if (this.swingTo === null && cramped && prefer && byView) {
+      // P4-076: the least walled clear view (a small cost per rad of turn), the first group winning ties.
+      const B = CAMERA.backView;
+      let bestC = Infinity;
+      for (const group of prefer) {
+        for (const y of group) {
+          const wall = this.viewWallAt(y, this.sPitch, arm * W.ahead, W.clear, byView);
+          if (wall === null) continue;
+          const c = wall + B.turnCost * Math.abs(wrapAngle(y - this.sYaw));
+          if (c < bestC - B.gain) {
+            bestC = c;
+            this.swingTo = y;
+          }
+        }
+      }
+    }
     if (this.swingTo === null && cramped && prefer) {
       for (const group of prefer) {
         let bestLen = arm * W.clear - 1e-4;

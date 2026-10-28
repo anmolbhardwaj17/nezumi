@@ -87,6 +87,25 @@ export function nearestSpeaker(root: THREE.Object3D, speaker: string, from: read
   return best;
 }
 
+/**
+ * P4-084: the feet of the nearest visible actor in `root` that draws `speaker`, measured from `from` (the talk two-shot frames
+ * Haru and this point), or null when none is in the scene.
+ */
+export function speakerFeet(root: THREE.Object3D, speaker: string, from: Vec3Tuple): Vec3Tuple | null {
+  let best: Vec3Tuple | null = null;
+  let bestD = Infinity;
+  root.traverseVisible((o) => {
+    if (!speakerIdsOf(o).includes(speaker)) return;
+    o.getWorldPosition(tmp);
+    const d = Math.hypot(tmp.x - from[0], tmp.y - from[1], tmp.z - from[2]);
+    if (d < bestD) {
+      bestD = d;
+      best = [tmp.x, tmp.y, tmp.z];
+    }
+  });
+  return best;
+}
+
 /** One speaker check of a played line (the runtime's table, `debug.mission('lines').speakers`). */
 export interface SpeakerCheck {
   line: string | null;

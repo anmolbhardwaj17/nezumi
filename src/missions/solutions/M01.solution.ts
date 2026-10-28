@@ -1,6 +1,7 @@
 import { BRIDGE, LED_STRING, NESTS, ROUTE_BENCH, SHRINE } from '../../world/regions/den/layout';
 import { face, goto, hold, jump, optionally, retry, shot, sneak, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
+import { talkStills } from './talkStills';
 
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id);
 
@@ -135,6 +136,8 @@ export const M01_SOLUTION: Solution = {
     goto(LED_PAST, { tol: 0.1, timeout: 20 }),
     goto('hatch', { tol: 0.15, timeout: 20 }),
     sneak(false),
+    // P4-084: a still per line of Ginko's end talk (the talk two-shot frames Haru and Ginko).
+    ...talkStills('m01', 'M01_end_final', 4),
     waitUntil('Ginko to finish', (w) => w.mission().status === 'complete', { timeout: 90 }),
   ],
 };

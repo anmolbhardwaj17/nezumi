@@ -100,6 +100,16 @@ export class MissionCastStage {
     return this.defs.filter((_, i) => this.placed[i] !== null).map((c) => c.who);
   }
 
+  /** P4-084: the feet of cast rat `who` standing now (the talk two-shot frames it), or null. */
+  feetOf(who: string): Vec3Tuple | null {
+    for (let i = 0; i < this.defs.length; i++) {
+      if (this.defs[i]?.who !== who || !this.placed[i]) continue;
+      const o = this.bodies[i]?.object;
+      if (o) return [o.position.x, o.position.y, o.position.z];
+    }
+    return null;
+  }
+
   /** Takes everyone off (a run ends, restarts or a region loads). */
   clear(): void {
     for (let i = 0; i < this.placed.length; i++) this.take(i);

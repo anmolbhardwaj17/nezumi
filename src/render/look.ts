@@ -33,6 +33,17 @@ export function parseVariant(input: Record<string, string> | undefined, base: Re
 }
 
 /**
+ * P4-076: the variant an explicit region load asks for. Time and weather carry over from the last load when the input does
+ * not name them, but the era never does: a load that does not say `era: 'past'` is the present (a debug or mission load
+ * after a flashback kept the sepia otherwise). A load with no input at all (a connector trip, a link) keeps everything,
+ * the era too (M24 walks from the past kitchen into the past alley).
+ */
+export function loadVariant(input: Record<string, string> | undefined, last: RegionVariant): RegionVariant {
+  if (input === undefined) return parseVariant(undefined, last);
+  return parseVariant(input, { ...last, era: 'present' });
+}
+
+/**
  * P2B-023 cutscene look limits: a cutscene shot uses its region's own look and grade, plus at most these render only
  * lifts (`ShotDef.exposure`, `ShotDef.grade` gain, `ShotDef.key`), so a shot never reads more than about 20 percent
  * brighter than gameplay in the same place (measured: verify script p2b023_cuts, the shot against its `__base` frame).

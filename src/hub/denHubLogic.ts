@@ -505,10 +505,11 @@ export function screenOf(pose: ShotPose, aspect: number, q: readonly number[]): 
 }
 
 /**
- * Whether both rats of a two-shot are whole inside the screen band [xMin, xMax] (and between 8% and 92% down): each rat is
+ * Whether both rats of a two-shot are whole inside the screen band [xMin, xMax] (and between `yMin` and `yMax` down, 8% and
+ * 92% by default; P4-084: a mission talk keeps them under the objective card and over the subtitle box): each rat is
  * sampled at its nose and rump along the line between them (`halfLen` m either side) and at its back.
  */
-export function pairInFrame(pose: ShotPose, aspect: number, haru: readonly number[], npc: readonly number[], xMin: number, xMax: number, halfLen = 0.11): boolean {
+export function pairInFrame(pose: ShotPose, aspect: number, haru: readonly number[], npc: readonly number[], xMin: number, xMax: number, halfLen = 0.11, yMin = 0.08, yMax = 0.92): boolean {
   let ux = (npc[0] ?? 0) - (haru[0] ?? 0);
   let uz = (npc[2] ?? 0) - (haru[2] ?? 0);
   const l = Math.hypot(ux, uz) || 1;
@@ -518,7 +519,7 @@ export function pairInFrame(pose: ShotPose, aspect: number, haru: readonly numbe
     const [x = 0, y = 0, z = 0] = r;
     for (const [k, h] of [[-halfLen, 0.03], [halfLen, 0.03], [0, 0.07]] as const) {
       const s = screenOf(pose, aspect, [x + ux * k, y + h, z + uz * k]);
-      if (!s || s.x < xMin || s.x > xMax || s.y < 0.08 || s.y > 0.92) return false;
+      if (!s || s.x < xMin || s.x > xMax || s.y < yMin || s.y > yMax) return false;
     }
   }
   return true;
@@ -595,6 +596,8 @@ export interface TwoShotPick {
   aspect: number;
   /** Screen band both rats must stay inside (0..1 from the left). */
   band: readonly [number, number];
+  /** P4-084: and from the top (default 0.08 to 0.92). */
+  vband?: readonly [number, number];
   clutter: readonly ShotClutter[];
   /** Subject points are this high over the feet (m). */
   subjectLift?: number;
@@ -616,8 +619,9 @@ export function chooseTwoShot(haru: readonly number[], npc: readonly number[], o
   const lift = pick.subjectLift ?? 0.04;
   const up = (q: readonly number[]): number[] => [q[0] ?? 0, (q[1] ?? 0) + lift, q[2] ?? 0];
   const [xMin, xMax] = pick.band;
-  const clearFor = (pose: ShotPose, h: readonly number[]): boolean =>
-    pairInFrame(pose, pick.aspect, h, npc, xMin, xMax) && foregroundHits(pose, pick.aspect, [up(h), up(npc)], pick.clutter) === 0;
+  const [yMin, yMax] = pick.vband ?? [0.08, 0.92];
+  const inFrame = (pose: ShotPose, h: readonly number[]): boolean => pairInFrame(pose, pick.aspect, h, npc, xMin, xMax, 0.11, yMin, yMax);
+  const clearFor = (pose: ShotPose, h: readonly number[]): boolean => inFrame(pose, h) && foregroundHits(pose, pick.aspect, [up(h), up(npc)], pick.clutter) === 0;
   const slack = slackPoints(haru).slice(1);
   let robust: TwoShotChoice | null = null;
   let clear: TwoShotChoice | null = null;
@@ -626,7 +630,7 @@ export function chooseTwoShot(haru: readonly number[], npc: readonly number[], o
   for (let i = 0; i < params.length; i++) {
     const param = params[i]!;
     const pose = twoShotPose(haru, npc, param);
-    if (!pairInFrame(pose, pick.aspect, haru, npc, xMin, xMax)) continue;
+    if (!inFrame(pose, haru)) continue;
     if (pick.blocked?.(pose)) continue;
     const hits = foregroundHits(pose, pick.aspect, [up(haru), up(npc)], pick.clutter);
     if (hits > 0) {

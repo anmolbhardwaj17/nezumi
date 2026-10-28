@@ -4,7 +4,7 @@ import { boxFromBounds } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { CameraRig, type CameraFrameInput } from './cameraRig';
-import { boxLoss, exitTarget, faceShare, frameFit, lineClear, lookAngles, PEEK, peekFrame, peekHud, peekNeedsFar, peekView, solvePeek, solvePeekFar, targetAim, wallShare, type NdcBox, type PeekTarget } from './hidePeek';
+import { boxLoss, exitTarget, faceShare, frameFit, lineClear, lookAngles, PEEK, peekFrame, peekHud, peekNeedsFar, peekView, ratSeenShare, solvePeek, solvePeekFar, targetAim, wallArea, wallShare, type NdcBox, type PeekTarget } from './hidePeek';
 
 beforeAll(async () => {
   await initRapier();
@@ -233,6 +233,32 @@ describe('hide peek solver', () => {
     const away = wallShare(w, { x: 2, y: 0.25, z: 0.75 }, 0, -0.2, { x: 2, y: 0.05, z: 0.5 }, 0, HALF_H, HALF_V);
     expect(into).toBeGreaterThan(0.6);
     expect(away).toBeLessThan(0.2);
+  });
+});
+
+describe('P4-076 rat seen share and wall area', () => {
+  it('ratSeenShare: 1 in the open, 0 fully behind the stand, a part past its edge', () => {
+    const w = umbrellaWorld();
+    // The stand is the box x -0.14..0.14, z 0.58..0.86, 0.5 m tall; the rat sits behind it at z 0.94.
+    expect(ratSeenShare(w, { x: 0.05, y: 0.3, z: 0.2 }, { x: 1, y: 0.05, z: 0.94 })).toBe(1);
+    expect(ratSeenShare(w, { x: 0, y: 0.08, z: 0.2 }, { x: 0, y: 0.05, z: 0.94 })).toBe(0);
+    const part = ratSeenShare(w, { x: 0.2, y: 0.08, z: 0.2 }, { x: 0.12, y: 0.05, z: 0.94 });
+    expect(part).toBeGreaterThan(0);
+    expect(part).toBeLessThanOrEqual(PEEK.ratPart);
+  });
+
+  it('a rat fully hidden from a spot costs `ratHidden` on top of losing `rat`', () => {
+    expect(PEEK.w.ratHidden).toBeGreaterThan(0);
+  });
+
+  it('wallArea: the even grid reads a wall in front as most of the picture, the open floor as none of it', () => {
+    const w = umbrellaWorld();
+    const into = wallArea(w, { x: 2, y: 0.25, z: 0.75 }, Math.PI, -0.2, { x: 2, y: 0.05, z: 0.9 }, 0, HALF_H, HALF_V);
+    const away = wallArea(w, { x: 2, y: 0.25, z: 0.75 }, 0, -0.2, { x: 2, y: 0.05, z: 0.5 }, 0, HALF_H, HALF_V);
+    expect(into).toBeGreaterThan(0.6);
+    expect(away).toBeLessThan(0.2);
+    // A coarse grid gives the same reading.
+    expect(Math.abs(wallArea(w, { x: 2, y: 0.25, z: 0.75 }, Math.PI, -0.2, { x: 2, y: 0.05, z: 0.9 }, 0, HALF_H, HALF_V, PEEK.wallNear, 8, 5) - into)).toBeLessThan(0.15);
   });
 });
 

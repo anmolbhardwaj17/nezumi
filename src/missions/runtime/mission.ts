@@ -28,6 +28,7 @@ import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } fr
 import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
 import { MissionCastStage, type CastBody } from './cast';
+import { TalkShot, type TalkShotHost } from './talkShot';
 import { judgeSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
 import { countsAsCaught, FELL, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
 import { buildResults, type MissionResults } from './results';
@@ -159,6 +160,8 @@ export interface MissionHost {
   speakerNear?(speaker: string): SpeakerHit | null;
   /** P4-074: a cutscene's painted still is on screen (its lines have no actors to check). */
   cutsceneStill?(): boolean;
+  /** P4-084: the camera hooks of the talk two-shot (`TalkShot`). Optional: without them (tests) talks keep the follow camera. */
+  talkShot?: TalkShotHost;
   /**
    * P2-113: runs the caught flow around `reload` (the checkpoint restart): the catch hold, the fade to black, the reload,
    * control back, the fade in and the reason toast. Optional: without it (tests) the restart runs at once.
@@ -338,10 +341,25 @@ export class MissionRuntime {
 
   /** P4-074: the mission's speaking rats on stage (`MissionDef.cast`). */
   private readonly cast: MissionCastStage;
+  /** P4-084: the talk two-shot (null without the host's camera hooks), and its last speaker lookup (debug). */
+  private readonly talkShot: TalkShot | null;
+  private talkLookup: { who: string; at: Vec3Tuple | null; stage: string[]; region: string | null; t: number } | null = null;
 
   constructor(private readonly deps: MissionDeps) {
     const { host } = deps;
     this.cast = new MissionCastStage(host, deps.castBody);
+    // (The speaker: a cast rat standing now first, else the nearest drawn actor that speaks as them.)
+    const ts = host.talkShot;
+    this.talkShot = ts
+      ? new TalkShot({
+          ...ts,
+          speakerFeet: (who, from) => {
+            const at = this.cast.feetOf(who) ?? ts.speakerFeet(who, from);
+            this.talkLookup = { who, at, stage: this.cast.onStage(), region: host.regionId() ?? null, t: this.run?.elapsed ?? 0 };
+            return at;
+          },
+        })
+      : null;
     this.offs.push(
       host.addSystem((dt) => this.step(dt)),
       host.bus.on('mission:event', (e) => this.onMissionEvent(e)),
@@ -357,6 +375,7 @@ export class MissionRuntime {
       host.bus.on('dialogue:line', (e) => {
         this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0, e.answers === true);
         this.onSpeaker(e.dialogue ?? null, e.line ?? null, e.speaker, e.offscreen, e.seconds ?? 0);
+        this.onTalkLine(e.dialogue ?? null, e.line ?? null, e.speaker, e.offscreen);
       }),
       host.bus.on('dialogue:end', () => this.overlap?.ended()),
     );
@@ -694,6 +713,9 @@ export class MissionRuntime {
       case 'skipDialogue':
         this.deps.dialogue.skip();
         return true;
+      case 'talkShot':
+        // P4-084 read only: the talk two-shot (on, the framed speaker, the pose, every line framed, the pair's screen points).
+        return this.talkShot ? { ...this.talkShot.info(), screens: this.talkShot.screens(), lookup: this.talkLookup } : null;
       case 'save':
         return this.deps.save.get();
       case 'resetSave':
@@ -758,6 +780,7 @@ export class MissionRuntime {
   }
 
   private abandonRun(run: Run): void {
+    this.talkShot?.reset();
     // A cutscene this run started goes with it (restart, abandon, a new mission).
     if (run.cutscene) this.deps.host.stopCutscene?.();
     run.cutscene = false;
@@ -1190,6 +1213,7 @@ export class MissionRuntime {
   }
 
   private finish(run: Run, outcome: 'complete' | 'failed'): void {
+    this.talkShot?.release();
     run.pace.objectiveEnd(run.elapsed);
     this.flushPace(run);
     this.status = outcome;
@@ -1294,6 +1318,22 @@ export class MissionRuntime {
     this.stepSpeakers(run);
   }
 
+  /** P4-084: the talk objective now current and its dialogue, or null. */
+  private talkNow(): string | null {
+    const run = this.run;
+    if (!run || this.status !== 'running' || run.loading || run.cutscene) return null;
+    const cur = run.graph.current();
+    return cur && cur.type === 'talk' ? cur.dialogue : null;
+  }
+
+  /** P4-084: a line of the current talk objective: the two-shot frames Haru and its speaker. */
+  private onTalkLine(dialogue: string | null, line: string | null, speaker: string, offscreen: unknown): void {
+    const run = this.run;
+    if (!this.talkShot || !run) return;
+    const talk = dialogue !== null && this.talkNow() === dialogue;
+    this.talkShot.onLine({ talk, speaker, offscreen, line, players: [PLAYER_RAT, playAsOf(run.def, this.deps.design?.(run.def.id))] });
+  }
+
   private pushSpeaker(c: SpeakerCheck): void {
     if (this.speakers.table.length < 400) this.speakers.table.push(c);
   }
@@ -1333,6 +1373,7 @@ export class MissionRuntime {
   private step(dt: number): void {
     this.stepRun(dt);
     const run = this.run;
+    this.talkShot?.step(this.talkNow() !== null);
     if (run && this.status === 'running') {
       this.cast.step(dt, { current: run.graph.current()?.id ?? null, hidden: run.cutscene === true, loading: run.loading });
       this.stepSpeakers(run);

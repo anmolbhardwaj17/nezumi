@@ -55,7 +55,10 @@ const STATIONS = [
   // (`asPlayed`: the mission stills' own rule, browser.mjs peekStillCheck, not the walk's 10% share).
   { name: 'rk_fridge_m02', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_fridge', threat: 2, manAt: [0.45, 0, -0.95], walkTo: [-0.8, 0, -0.2], walkFor: 3.5, say: 'M02_brief', asPlayed: true, spawn: 'cook_spawn', archetype: 'night_cook', needThreat: true },
   { name: 'rk_fridge_m02_back', region: 'ramen_kitchen', weather: 'rain', hide: 'hide_fridge', threat: 2, manAt: [-0.6, 0, -0.4], walkTo: [0.85, 0, -0.95], walkFor: 3.5, say: 'M02_brief', asPlayed: true, spawn: 'cook_spawn', archetype: 'night_cook', needThreat: true },
-  { name: 'rk_counter_run', region: 'ramen_kitchen', weather: 'rain', feet: [0.95, 0, -1.33], yaw: Math.PI / 2, walk: 1.2 },
+  // P4-076: from the corner of the range and counter B the rat heads for the fridge's kickplate vent (the slot M02 squeezes
+  // into, front middle at x 1.85, z -1.05) along the counter run (`along`: the stick toward its facing, not the camera's
+  // forward, which walked it into the counter front); the still frames the rat and the way to the vent, under 40% near wall.
+  { name: 'rk_counter_run', region: 'ramen_kitchen', weather: 'rain', feet: [0.95, 0, -1.33], yaw: Math.atan2(0.9, 0.28), walk: 0.55, along: true, maxWall: 0.4 },
   // Den: no humans; the peek frames the way out (paper bag, nest, cans, bench); the drawer slot walk-through.
   { name: 'den_paper_bag', region: 'den', weather: 'rain', hide: 'hide_paper_bag', threat: 0, spawn: 'hatch' },
   { name: 'den_cans', region: 'den', weather: 'rain', hide: 'hide_cans', threat: 0, spawn: 'hatch' },
@@ -236,7 +239,9 @@ async function walkStation(st) {
   D.input('look', [0, 0]);
   await run(st.walk, 'walk', () => {
     D.input('sneak', !!st.squeeze);
-    D.input('move', [0, 1]);
+    // P4-076 (`along`): the stick toward the station's own facing (along the counter run), whatever way the camera looks.
+    if (st.along) move(Math.sin(st.yaw), Math.cos(st.yaw));
+    else D.input('move', [0, 1]);
   });
   clearInput();
   await run(0.5, 'stop');
@@ -246,7 +251,11 @@ async function walkStation(st) {
   await run(2.0, 'settle');
   const c = D.region('cameraInfo');
   await S.shot(`camtight_${st.name}`);
-  return { ...probeEnd(st), end: { yaw: r3(c.yaw), cam: r3(c.pos), arm: r3(c.length), face: r3(c.face) } };
+  // P4-076: the share of the still that is near wall (faces within the rat's distance plus 0.35 m; `maxWall` stations).
+  const wall = c.shares ? c.shares.area : null;
+  if (window.__camTightTrace) log.push(`${st.name} idle swing: ${JSON.stringify(c.faceTrace)}`);
+  if (st.maxWall !== undefined && !(wall !== null && wall < st.maxWall)) problems.push(`${st.name}: the still is ${wall === null ? '?' : Math.round(wall * 100)}% near wall (limit ${Math.round(st.maxWall * 100)}%, cam ${JSON.stringify(r3(c.pos))} yaw ${r3(c.yaw)})`);
+  return { ...probeEnd(st), end: { yaw: r3(c.yaw), cam: r3(c.pos), arm: r3(c.length), face: r3(c.face), shares: c.shares && r3([c.shares.area, c.shares.wall, c.shares.face]), dir: r3(c.dir), feet: r3(player().pos), pivot: r3(c.pivot) } };
 }
 
 async function hideStation(st) {

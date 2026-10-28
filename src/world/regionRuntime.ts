@@ -67,7 +67,7 @@ import { makePupCarry, type PupCarry } from '../actors/pup/pupCarry';
 import { HumanNav, buildHumanNav, navInputFromRegion, navSignature } from './nav/navmesh';
 import { navReady } from './nav/recast';
 import type { KillVolume, VerbContext } from '../actors/player/verbs';
-import { parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } from '../render/look';
+import { loadVariant, parseVariant, WEATHER_PRESETS, type RegionLook, type RegionVariant } from '../render/look';
 import type { RenderSystem } from '../render/renderSystem';
 import { captureDrawStats, findNanPixels, toggleDraws, toggleLights } from '../debug/drawStats';
 import { lastPerfSamples, recentCpuMs } from '../debug/frameProbe';
@@ -1010,7 +1010,7 @@ export class RegionRuntime {
     if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
     // Any other load (a restart, a debug load) cuts a connector trip short.
     if (this.trip && !this.tripLoading) this.endTrip('aborted');
-    const requested = parseVariant(input, this.lastVariant ?? this.render.variant);
+    const requested = loadVariant(input, this.lastVariant ?? this.render.variant);
     const variant = this.manager.variantFor(id, requested);
     // P4-050: the actors the mission adds here at run time: their bodies are meshed in workers (from the run's start).
     const late = this.runtimeActorForecast(id);
@@ -2498,6 +2498,14 @@ export class RegionRuntime {
     const len = Math.hypot(dx, dy, dz);
     const hit = len > 0.02 ? ph.castSphere({ x: target[0], y: target[1], z: target[2] }, { x: dx / len, y: dy / len, z: dz / len }, len, 0.008) : null;
     return { inside, lineBlocked: hit !== null, hit };
+  }
+
+  /** P4-084: who holds the follow camera's framing now besides a talk shot: the hide peek or the fight framing (`CAMERA.foe`). */
+  cameraHeld(): 'hide' | 'fight' | null {
+    const p = this.player;
+    if (!p) return null;
+    if (p.snapshot().mode === 'hide') return 'hide';
+    return p.rig.foeWeight > 0.02 ? 'fight' : null;
   }
 
   /**
@@ -5404,6 +5412,9 @@ export class RegionRuntime {
       /** P4-055 attempt 3: the orbit pivot the arm starts at, and the last near face share judged (CAMERA.faceSwing). */
       pivot: [pivot.x, pivot.y, pivot.z],
       face: p.rig.faceNow,
+      /** P4-076: the near wall and near face shares of the view as drawn (`CameraRig.viewShares`). */
+      faceTrace: p.rig.faceTrace,
+      shares: p.rig.viewShares({ x: c.x, y: c.y, z: c.z }, { x: dir.x, y: dir.y, z: dir.z }, p.object.position),
       ratOpacity: p.model.fadeValue,
       /** What the renderer really has: every material of the rat (fur, eyes), so a shot can be checked against the number. */
       ratMaterials: (Array.isArray(p.model.mesh.material) ? p.model.mesh.material : [p.model.mesh.material]).map((m) => ({ opacity: m.opacity, transparent: m.transparent })),

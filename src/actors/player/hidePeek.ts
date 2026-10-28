@@ -210,7 +210,13 @@ export const PEEK = {
   /** Score weights. */
   w: {
     target: 2.5,
+    /** The rat seen (times `ratSeenShare`: 1 with the line to its body clear, a part when only some of it shows). */
     rat: 0.8,
+    /**
+     * P4-076: none of the rat seen (`ratSeenShare` 0: it is a dithered blob through whatever hides it). At the kitchen trash
+     * bin a spot behind the dish rack's towel framed the cook a little better and won with the rat a blob under the towel.
+     */
+    ratHidden: 1.2,
     arm: 0.4,
     turn: 0.35,
     elev: 0.25,
@@ -236,6 +242,10 @@ export const PEEK = {
     near: 1.0,
   },
   wholeFit: 0.98,
+  /** P4-076: points round the rat's body (m off its centre) judged when the line to the centre is blocked (`ratSeenShare`). */
+  ratPts: [[0.07, 0.02, 0], [-0.07, 0.02, 0], [0, 0.02, 0.07], [0, 0.02, -0.07], [0, 0.07, 0]] as ReadonlyArray<readonly [number, number, number]>,
+  /** P4-076: the most a partly seen rat counts (its centre hidden). */
+  ratPart: 0.6,
   /** P4-075: the share of the target's value a spot gets for him in frame with none of his heights seen (the rest: seen). */
   inFrame: 0.4,
   /** A camera spot with world within this (m) is crowded (`w.crowd` off its score). */
@@ -669,7 +679,22 @@ export function frameFit(cam: V3, rat: V3, target: V3 | PeekTarget, halfH: numbe
  * plus `PEEK.wallNear`, hits on the floor (under `floorY` + 3 cm) not counted. Drawn meshes count along the whole ray.
  */
 export function wallShare(w: PeekWorld, cam: V3, yaw: number, pitch: number, rat: V3, floorY: number, halfH: number, halfV: number): number {
-  const near = Math.max(0.6, Math.hypot(rat.x - cam.x, rat.y - cam.y, rat.z - cam.z) + PEEK.wallNear);
+  return nearShare(w, cam, yaw, pitch, Math.max(0.6, Math.hypot(rat.x - cam.x, rat.y - cam.y, rat.z - cam.z) + PEEK.wallNear), floorY, halfH, halfV, [-0.8, -0.4, 0, 0.4, 0.8], [-0.6, 0, 0.6]);
+}
+
+/**
+ * P4-076: `wallShare` on an even grid over the whole frame (cell centres, 16 x 9 by default): the share of the picture's area
+ * that is a near wall (faces within the rat's distance plus `beyond` m), what a verifier reads off a still ("85% wall").
+ * `wallShare`'s 5 x 3 grid weighs the middle (the rat's backdrop) more; the peek solver keeps it. The idle swing uses 8 x 5.
+ */
+export function wallArea(w: PeekWorld, cam: V3, yaw: number, pitch: number, rat: V3, floorY: number, halfH: number, halfV: number, beyond: number = PEEK.wallNear, nx = 16, ny = 9): number {
+  const xs = Array.from({ length: nx }, (_, i) => -1 + (2 * (i + 0.5)) / nx);
+  const ys = Array.from({ length: ny }, (_, i) => -1 + (2 * (i + 0.5)) / ny);
+  return nearShare(w, cam, yaw, pitch, Math.max(0.3, Math.hypot(rat.x - cam.x, rat.y - cam.y, rat.z - cam.z) + beyond), floorY, halfH, halfV, xs, ys);
+}
+
+/** The share of view rays (NDC `xs` by `ys`) that hit something not on the floor within `near` m (drawn meshes too). */
+function nearShare(w: PeekWorld, cam: V3, yaw: number, pitch: number, near: number, floorY: number, halfH: number, halfV: number, xs: readonly number[], ys: readonly number[]): number {
   const sy = Math.sin(yaw);
   const cy = Math.cos(yaw);
   const sp = Math.sin(pitch);
@@ -678,8 +703,8 @@ export function wallShare(w: PeekWorld, cam: V3, yaw: number, pitch: number, rat
   const tV = Math.tan(halfV);
   let hits = 0;
   let n = 0;
-  for (const ny of [-0.6, 0, 0.6]) {
-    for (const nx of [-0.8, -0.4, 0, 0.4, 0.8]) {
+  for (const ny of ys) {
+    for (const nx of xs) {
       n++;
       // forward + right * x + up * y (camera axes as `viewNdc`).
       let dx = -sy * cp + cy * nx * tH + sy * sp * ny * tV;
@@ -860,6 +885,19 @@ export function solvePeek(w: PeekWorld, q: PeekQuery): PeekPlan | null {
 }
 
 /**
+ * P4-076: how much of the rat a spot sees: 1 with the line to its body clear; else the share of `PEEK.ratPts` (offsets round
+ * the body, m) with a clear line, at most `PEEK.ratPart` (a rat seen past the edge of a clog or a towel is partly readable,
+ * one behind it not at all).
+ */
+export function ratSeenShare(w: PeekWorld, cam: V3, rat: V3, people?: PeekQuery['people']): number {
+  const clear = (p: V3): boolean => lineClear(w, cam, p) && !peopleBlock(people, cam, p);
+  if (clear(rat)) return 1;
+  let n = 0;
+  for (const [dx, dy, dz] of PEEK.ratPts) if (clear({ x: rat.x + dx, y: rat.y + dy, z: rat.z + dz })) n++;
+  return (PEEK.ratPart * n) / PEEK.ratPts.length;
+}
+
+/**
  * P4-075: no spot frames the threat whole (M09: Mori straight out of the shutter gap, 6 m off; the rat and he are 85 to 90
  * degrees apart from anywhere within 1.5 m): the far pass tries further back along the wall (`PEEK.farArms`), where they share
  * the frame. The M02 cook searching 1.7 m from the fridge: from 1.5 m he is too tall for the frame beside the rat. The far
@@ -942,7 +980,8 @@ function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: r
     }
     // A spot under a ceiling (in the pocket with the rat, under a shutter or a counter) sees little round it.
     const roofed = w.castSphere(cam, { x: 0, y: 1, z: 0 }, PEEK.roof, PEEK.tightRadius) !== null;
-    const rat = lineClear(w, cam, q.rat) && !peopleBlock(q.people, cam, q.rat);
+    const ratShare = ratSeenShare(w, cam, q.rat, q.people);
+    const rat = ratShare >= 1;
     // A spot pressed into clutter (a bin, a box, a stand within `crowd` m) fills the frame edge with it.
     const crowded = !!w.sphereTouchesWorld?.(cam, PEEK.crowd);
     const seen = seenShare(w, cam, q.target, q.people);
@@ -950,7 +989,7 @@ function solveWith(w: PeekWorld, q: PeekQuery, arms: readonly number[], elevs: r
     // centred view only; the best spots then search for the view that clears the HUD (below, lazily).
     const fr = pre ?? peekFrame(cam, q.rat, q.target, q.halfH, q.halfV, { subtitle: q.subtitle, coarse: true, search: false });
     const fit = fr.fit;
-    let score = W.rat * (rat ? 1 : 0) + W.arm * Math.min(1, len / PEEK.arm) - W.long * Math.min(Math.max(0, len - PEEK.arm), 1.5 - PEEK.arm) - W.longFar * Math.max(0, len - 1.5) - (q.tight ? 0 : W.short * clamp01((PEEK.shortArm - len) / 0.15)) - (W.turn * Math.abs(wrap(yaw - q.yaw))) / Math.PI - W.elev * elev - (crowded ? W.crowd : 0) - (roofed ? W.roof * (1 - behindRat(cam, q.rat, aim) * (seen > 0 ? 1 : 0)) : 0);
+    let score = W.rat * ratShare - (ratShare <= 0 ? W.ratHidden : 0) + W.arm * Math.min(1, len / PEEK.arm) - W.long * Math.min(Math.max(0, len - PEEK.arm), 1.5 - PEEK.arm) - W.longFar * Math.max(0, len - 1.5) - (q.tight ? 0 : W.short * clamp01((PEEK.shortArm - len) / 0.15)) - (W.turn * Math.abs(wrap(yaw - q.yaw))) / Math.PI - W.elev * elev - (crowded ? W.crowd : 0) - (roofed ? W.roof * (1 - behindRat(cam, q.rat, aim) * (seen > 0 ? 1 : 0)) : 0);
     if (q.second && aim2) score += W.exit * seenShare(w, cam, q.second) * fitOf(viewNdc(cam, fr.yaw, fr.pitch, aim2, q.halfH, q.halfV));
     // P4-075: a camera close by someone's legs (inside `PEEK.personNear`) fills a side of the frame with them (M26's attendant).
     for (const h of q.people ?? []) {

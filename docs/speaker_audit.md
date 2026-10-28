@@ -24,6 +24,7 @@ The static half is enforced by `src/missions/audit/speakerAudit.test.ts`.
 | M24, M28 | Old Tetsu speaking over the flashback with no Tetsu | Marked `narrator` (the broth scene still casts him) |
 | M17, M28, M01, M22 | The izakaya cook and the drinker, the kitten under the grate, Miso's sleep talk, Karasu's caw over the roofs | Marked `unseen` |
 | All | Ginko's guiding lines on the job | Marked `handler` |
+| M07, M16 (P4-084 review of the `handler` lines) | "Listen for his squeaks" (M07_040) marked handler while Ginko stands at the den pipe; "All four" (M16_190) marked handler in the end talk with Ginko at the nest | Both in person. M07_040 plays only while Haru is still in the den; up the pipe first, the find step starts with the same words over the whisker line (M07_045, handler). The other handler lines were read again: each is said on the job, away from the den, and stays handler. |
 
 ## Every speaker, every mission
 
@@ -38,7 +39,7 @@ The static half is enforced by `src/missions/audit/speakerAudit.test.ts`.
 | M04 | tetsu | 1 | - | at the ramen noren for the end talk (MissionDef.cast, during m04_back and m04_end) | 1 near (farthest 0.5 m) | yes |
 | M05 | denki | 9 | - | at his vent in the alley (the script's DenkiActor) | 7 near (farthest 0.3 m) | yes |
 | M05 | ginko | 0 | handler 12 | - | no in-person line played | n/a (off screen only) |
-| M07 | ginko | 3 | handler 10 | beside the kitchen pipe for the brief, at Haru's nest for the end (MissionDef.cast; cutscene M07_home) | 3 near (farthest 0.6 m) | yes |
+| M07 | ginko | 4 | handler 10 | beside the kitchen pipe for the brief, at Haru's nest for the end (MissionDef.cast; cutscene M07_home) | 3 near (farthest 0.6 m) | yes |
 | M07 | kobu | 14 | - | the escort (spawned by the script; cutscene M07_home) | 12 near (farthest 2.8 m) | yes |
 | M07 | miso | 2 | - | at Haru's nest for the walk home and the end (MissionDef.cast; cutscene M07_home) | 2 near (farthest 0.5 m) | yes |
 | M09 | ginko | 0 | handler 13 | - | no in-person line played | n/a (off screen only) |
@@ -51,7 +52,7 @@ The static half is enforced by `src/missions/audit/speakerAudit.test.ts`.
 | M11 | ginko | 0 | handler 23 | - | no in-person line played | n/a (off screen only) |
 | M11 | staff | 3 | - | parlour staff, a guard | 1 near (farthest 4.5 m) | yes |
 | M16 | exterminator | 3 | - | the Kujo exterminators, guards | 1 near (farthest 3.2 m) | yes |
-| M16 | ginko | 1 | handler 13 | in the den for the end talk (MissionDef.cast) | 1 near (farthest 0.6 m) | yes |
+| M16 | ginko | 2 | handler 12 | in the den for the end talk (MissionDef.cast) | 1 near (farthest 0.6 m) | yes |
 | M16 | kobu | 1 | - | in the den for the end talk (MissionDef.cast) | 1 near (farthest 0.5 m) | yes |
 | M16 | miso | 2 | - | the M16_flood cutscene | 2 near (farthest 0.4 m) | yes |
 | M16 | pup | 3 | - | the four escorted pups | no in-person line played | yes |
