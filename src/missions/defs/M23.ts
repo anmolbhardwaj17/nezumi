@@ -61,11 +61,14 @@ export const M23_MISSION: MissionDef = {
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.
-    { id: 'cp_tunnel', region: SHRINE_ID, anchor: MOUTH, done: [M23.gate], face: 'torii_tunnel_end' },
+    { id: 'cp_tunnel', region: SHRINE_ID, anchor: MOUTH, done: [M23.gate], face: 'torii_tunnel_end', label: "at the torii tunnel's mouth" },
+    // P4-065: on the sando's stone just past the tunnel's east end (the priest sweeps the forecourt 11 m west, the tunnel
+    // between), facing the offering table: a catch at the table no longer repeats the 43 torii. The capsule is still there.
+    { id: 'cp_table', region: SHRINE_ID, anchor: 'torii_tunnel_end', done: [M23.gate, M23.tunnel], face: 'offering_table', label: 'past the torii tunnel' },
     // The chase: out of the tunnel's mouth with the capsule kept, facing the north fox statue (the cat is there again).
-    { id: 'cp_chase', region: SHRINE_ID, anchor: CHASE, done: [M23.gate, M23.tunnel, M23.capsule, M23.home], face: 'm23_perch' },
+    { id: 'cp_chase', region: SHRINE_ID, anchor: CHASE, done: [M23.gate, M23.tunnel, M23.capsule, M23.home], face: 'm23_perch', label: "at the tunnel's mouth, capsule taken" },
     // Up on the eave: a fall off the cable restarts here.
-    { id: 'cp_eaves', region: SHRINE_ID, anchor: 'roof_eaves', done: [M23.gate, M23.tunnel, M23.capsule, M23.home, M23.escape, M23.eaves], face: 'eaves_cable_top' },
+    { id: 'cp_eaves', region: SHRINE_ID, anchor: 'roof_eaves', done: [M23.gate, M23.tunnel, M23.capsule, M23.home, M23.escape, M23.eaves], face: 'eaves_cable_top', label: "up on the hall's eave" },
   ],
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [

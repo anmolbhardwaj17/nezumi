@@ -271,6 +271,8 @@ export const EAST_ANCHORS: Record<string, Anchor> = {
   c_out_ac: A((OUT_AC[1].x0 + OUT_AC[1].x1) / 2, OUT_AC_Z.top, C_PIPE.z, HALF_PI, 0.3),
   /** Route C: on the window unit's top at its west side (the run up), facing the window across the slot. */
   c_win_ac: A(WIN_AC.x0 + 0.1, WIN_AC.top, SILL_MID[2], HALF_PI, 0.1),
+  /** P4-066: M27's restart on the window unit (cp_unit), a step in from its west edge, facing the window across the slot. */
+  m27_unit: A(WIN_AC.x0 + 0.25, WIN_AC.top, SILL_MID[2], HALF_PI, 0.1),
   /** Route D: at the catwalk leg's foot on roof D, facing it. */
   d_leg_foot: A(CW_LEG.x - 0.12, 0, CW_LEG.z, HALF_PI, 0.3),
   /** Route D: on the deck by the feed cable's gland, facing up the cable. */

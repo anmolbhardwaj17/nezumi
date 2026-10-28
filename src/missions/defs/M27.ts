@@ -48,13 +48,14 @@ export const M27_MISSION: MissionDef = {
   id: 'M27',
   title: "The Inspector's Cat",
   regions: [ALLEY_ID, ROOFTOPS_ID],
-  start: { region: ALLEY_ID, anchor: 'street_end' },
+  // P4-066: Haru starts below the arcade's back step behind Mori, who walks down the alley to the street end by the roof ladder.
+  start: { region: ALLEY_ID, anchor: 'm27_start' },
   variant: { time: 'dusk', weather: 'clear', era: 'present' },
   playAs: 'haru',
   // P4-050: the white cat appears on Mori's sofa when he is home: meshed and compiled with the rooftops' load.
   runtimeActors: { [ROOFTOPS_ID]: { cats: ['shiro'] } },
   objectives: [
-    { id: M27.alley, type: 'scripted', text: 'Follow Mori up the alley. Keep him in sight, but not too close', hint: 'Watch the tail meter. When he looks back, freeze', region: ALLEY_ID },
+    { id: M27.alley, type: 'scripted', text: 'Follow Mori down the alley to the street. Keep him in sight, but not too close', hint: 'Watch the tail meter. When he looks back, freeze', region: ALLEY_ID },
     { id: M27.ladder, type: 'reach', text: 'Climb the roof ladder: the rooftops run beside his street', hint: 'Push into the ladder by the street end', anchor: 'ladder_top', radius: 0.6, region: ROOFTOPS_ID, after: [M27.alley] },
     { id: M27.roofs, type: 'reach', text: 'Cross the roofs to the crossing board above his street', hint: 'Take the laundry line, the pipe and the cable bridge. Sneak on the cable', anchor: 'c_plank_w', radius: 0.5, region: ROOFTOPS_ID, after: [M27.ladder] },
     { id: M27.canyon, type: 'scripted', text: 'Cross the board, climb the parapet, then go out over the street canyon', hint: 'Drop onto the outdoor unit hung over the street', marker: 'c_out_ac', region: ROOFTOPS_ID, after: [M27.roofs] },
@@ -69,13 +70,16 @@ export const M27_MISSION: MissionDef = {
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. Up on roof A (route A ahead); at the crossing board over his street;
     // on his sill after the reveal (Mori and the cat in the room, the way back over the slot ahead).
-    { id: 'cp_roofs', region: ROOFTOPS_ID, anchor: 'ladder_top', done: [M27.alley, M27.ladder], face: 'laundry_roof' },
-    { id: 'cp_canyon', region: ROOFTOPS_ID, anchor: 'c_plank_w', done: [M27.alley, M27.ladder, M27.roofs], face: 'c_coping' },
-    { id: 'cp_window', region: ROOFTOPS_ID, anchor: 'mori_window', done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail, M27.window, M27.reveal], face: 'c_win_ac' },
+    { id: 'cp_roofs', region: ROOFTOPS_ID, anchor: 'ladder_top', done: [M27.alley, M27.ladder], face: 'laundry_roof', label: 'up on the roofs' },
+    { id: 'cp_canyon', region: ROOFTOPS_ID, anchor: 'c_plank_w', done: [M27.alley, M27.ladder, M27.roofs], face: 'c_coping', label: 'at the crossing board' },
+    // P4-066: Mori home (the tail done): on the window unit, facing his window across the slot. A fall at the jump no longer
+    // repeats the board, the coping, the outdoor units and his timed walk.
+    { id: 'cp_unit', region: ROOFTOPS_ID, anchor: 'm27_unit', done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail], face: 'mori_window', label: 'on the window unit' },
+    { id: 'cp_window', region: ROOFTOPS_ID, anchor: 'mori_window', done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail, M27.window, M27.reveal], face: 'c_win_ac', label: "on Mori's sill" },
   ],
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [
-    { objective: M27.alley, region: ALLEY_ID, at: 'm27_mori_door', radius: null, note: "judged by Mori, not a place: done when he reaches the arcade's back door (tail:end with the hand over)" },
+    { objective: M27.alley, region: ALLEY_ID, at: 'm27_mori_curb', radius: null, note: 'judged by Mori, not a place: done when he reaches the curb at the street end (tail:end with the hand over), 2.5 m from the roof ladder' },
     { objective: M27.canyon, region: ROOFTOPS_ID, at: 'c_coping', radius: null, note: 'a box, not a zone: done when the feet are on the first outdoor unit hung over the canyon (x 29.5 to 30.75, its top 0.82 m)' },
     { objective: M27.tail, region: ROOFTOPS_ID, at: 'mori_door', radius: null, note: 'judged by Mori: done when he reaches his door (tail:end, no hand over)' },
     { objective: M27.reveal, region: ROOFTOPS_ID, at: 'mori_window', radius: null, note: "judged by the reveal: the cat's jump 1.6 s after the feet are on the sill, done when Ginko's radio talk ends" },

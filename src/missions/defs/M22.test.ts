@@ -80,8 +80,10 @@ describe('M22 def (P4-027)', () => {
     for (const s of m.spots ?? []) expect(m.objectives.some((o) => o.id === s.objective)).toBe(true);
   });
 
-  it('three checkpoints (the laundry, the nest, the cable bridge), three hidden cheese and the never hit by a crow optional', () => {
-    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_laundry', 'cp_nest', 'cp_bridge']);
+  it('four checkpoints (the laundry, the nest, the cable bridge, P4-064 roof C with the ball), three hidden cheese and the never hit by a crow optional', () => {
+    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_laundry', 'cp_nest', 'cp_bridge', 'cp_ball']);
+    // cp_ball is a zone the script raises on the ball's pickup (no objective ends on roof C).
+    expect(m.checkpoints.find((c) => c.id === 'cp_ball')).toMatchObject({ zone: 'm22_ball', anchor: 'm22_ball_east', face: 'cable_bridge', done: [M22.shade, M22.ring, M22.cap, M22.bridge] });
     expect(m.cheese).toHaveLength(3);
     expect(new Set(m.cheese.map((c) => c.id)).size).toBe(3);
     expect(design?.optional).toBe('Never hit by a crow.');

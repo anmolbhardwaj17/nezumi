@@ -389,14 +389,19 @@ export const BACK_ALLEY_ANCHORS: Record<string, Anchor> = {
    */
   m16_nests: A(14.95, 0, -0.35, -HALF_PI, 0.25),
   m16_drain_mouth: A(CULVERT.x, 0, -0.35, Math.PI, 0.25),
+  // P4-062: M16's restart once the four pups are gathered: 1.5 m west of the drain mouth (out of its 0.8 m reach, so the
+  // last steps to the drain are still walked with the line), facing it; the pups stand in the line behind.
+  m16_line: A(CULVERT.x - 1.5, 0, -0.35, HALF_PI, 0.25),
   /**
-   * P4-031 M27: Mori's walk west up the alley from the street end (the tail's first stretch) to the arcade's back door, where
-   * he goes in (the hand over to the rooftops' street): along the south half, clear of the trash bags and the stairs.
+   * P4-031 M27: Mori's walk down the alley (the tail's first stretch), along the south half, clear of the trash bags and the
+   * stairs. P4-066: east, from just past the arcade's back step (Haru starts at m27_start below it, 5.6 m behind) to the curb, where he stops at
+   * the street end (the hand over to the rooftops' street) 2.5 m from the roof ladder: no walk back to it.
    */
-  m27_mori_start: A(18.6, 0, 0.3, -HALF_PI),
-  m27_mori_mid: A(12.6, 0, 0.35, -HALF_PI),
-  m27_mori_west: A(5.4, 0, 0.3, -HALF_PI),
-  m27_mori_door: A(1.75, 0, -0.05, -HALF_PI),
+  m27_start: A(2.0, 0, 0.3, HALF_PI, 0.2),
+  m27_mori_start: A(7.6, 0, 0.3, HALF_PI),
+  m27_mori_mid: A(12.6, 0, 0.35, HALF_PI),
+  m27_mori_east: A(18.6, 0, 0.3, HALF_PI),
+  m27_mori_curb: A(23.55, 0, 0.3, HALF_PI),
 };
 
 /**

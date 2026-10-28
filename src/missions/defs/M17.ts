@@ -47,9 +47,11 @@ export const M17_MISSION: MissionDef = {
     {
       id: M17.lose,
       type: 'scripted',
-      text: 'Lose the two Dobu-kai rats: squeeze or climb where they cannot follow',
-      hint: 'Use the slots under the vending machines: they are too big, and cannot climb',
-      marker: 'a_drainpipe',
+      // P4-063: the marker is the vending slot by the row (the script moves it to the nearest way: the drainpipe, the bike
+      // rail, the pawn shop gap), never the start corner behind Haru.
+      text: 'Lose the two rats: squeeze under a vending machine, or climb where they cannot follow',
+      hint: 'Use a vending slot, the drainpipe or the bike rail: they are too big and cannot climb',
+      marker: 'm17_slot',
       region: 'shotengai',
       after: [M17.notice],
     },

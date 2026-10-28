@@ -32,6 +32,7 @@ import {
   shinyHome,
   shinyOfProp,
   SPOON_NEAR,
+  CP_BALL,
   type ShinyId,
 } from './data';
 import { createShinyKit, type ShinyKit } from './shinies';
@@ -225,6 +226,26 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
     kit.setLying(k, true);
   };
 
+  /** P4-064: a restart at cp_ball (roof C, the ball picked up, not yet given): the ball comes back in the mouth, not the gutter. */
+  const ballBack = (): boolean => host.checkpointAnchor() === CP_BALL.anchor && host.current() === M22.ball && !givenTo.has('ball') && host.carrying?.() !== SHINIES.ball.prop;
+  const carryBall = (): void => {
+    if (!kit || !host.carryProp) return lay('ball', shinyHome('ball'));
+    const feet = host.feet() ?? shinyHome('ball');
+    // Picked up already in this run (its line said): set before the carry, which may raise a pickup of its own.
+    picked.add('ball');
+    const off = host.carryProp(kit.spec('ball', feet));
+    let gone = false;
+    const remove = (): void => {
+      if (!gone) off();
+      gone = true;
+    };
+    propOff.set('ball', remove);
+    removers.push(remove);
+    lying.delete('ball');
+    // Carried: no twinkle (a lying thing's glint on a carried one reads as a glow in the mouth).
+    kit.setLying('ball', false);
+  };
+
   /** Shiny `k` given: a still copy in Karasu's nest (in the order given). */
   const showGiven = (k: ShinyId): void => {
     if (!kit) return;
@@ -242,6 +263,7 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
     kit = createShinyKit();
     for (const k of SHINY_IDS) {
       if (givenTo.has(k)) showGiven(k);
+      else if (k === 'ball' && ballBack()) carryBall();
       else lay(k, shinyHome(k));
     }
     const nest: Interactable = {
@@ -370,6 +392,8 @@ export function createM22Script(host: MissionScriptHost): MissionScript {
       lying.delete(k);
       backAt.delete(k);
       kit?.setLying(k, false);
+      // P4-064: the ball picked up on roof C (the way back over the cable ahead): the checkpoint there (a zone the def lists).
+      if (k === 'ball' && cur === M22.ball) host.bus.emit('mission:event', { type: 'checkpoint', data: { id: CP_BALL.zone, source: 'm22' } });
       if (picked.has(k)) return;
       picked.add(k);
       event(SHINIES[k].event, { shiny: k });

@@ -3582,6 +3582,20 @@
    "_note": "P4-057: M02 (cp_hid), M04 (cp_arcade) and M22 (cp_laundry): the step number on the tracker's badge, the marker with its distance and the ground ring at the step's spot (shot <M>_step, and <M>_ring from 1.5 m for a floor level spot); the step done shows its tick and, when it saves one, the 'Checkpoint saved' toast with the flag and 'n of total' (shot <M>_done); a staged catch shows the card on the black with the checkpoint and the step it restarts at (shot <M>_retry_card), then the toast saying where (shot <M>_retry_toast)."
   },
   {
+   "name": "critical_paths",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/critical_paths.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P4-059 to P4-066 (the P4-058 critical path audit): M10 cp_sake (a catch after the sake restarts by the cook's counter with the sake kept, before it at cp_salt), M16 cp_line (after the gather: four pups following within 1 m; before: in their nests), M22 cp_ball (the ball picked up on roof C: a fall restarts there with the ball in the mouth; on the way out at cp_bridge with nothing), M23 cp_table (past the tunnel, the capsule not taken; in the tunnel cp_tunnel; cp_chase keeps the capsule), M27 cp_unit (on the window unit with the tail done; a tail fail at cp_canyon), M11's rows marker at b_top, M17's lose marker at the vending row (not the start corner). Staging: checkpoint starts, steps forced done, the staged fail, the rat placed for marker reads, one interact press at M22's ball. Shots cp_<M>_*_back, cp_M17_lose_row."
+  },
+  {
    "name": "ui_quality_switch",
    "steps": [
     {
@@ -11269,7 +11283,7 @@
      "args": [
       "M16",
       {
-       "checkpoint": 2
+       "checkpoint": 3
       }
      ],
      "timeout": 60000

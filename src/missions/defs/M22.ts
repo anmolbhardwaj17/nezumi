@@ -1,4 +1,4 @@
-import { CROW_C, M22, NEST_DROP, NO_CROW_HIT, SHINIES } from '../m22/data';
+import { CP_BALL, CROW_C, M22, NEST_DROP, NO_CROW_HIT, SHINIES } from '../m22/data';
 import { createM22Script, FINALE_ID, M22_INSTRUCTIONS, M22_LINE_OBJECTIVES } from '../m22/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -53,10 +53,13 @@ export const M22_MISSION: MissionDef = {
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.
-    { id: 'cp_laundry', region: 'rooftops', anchor: 'laundry_roof', done: [M22.shade], face: 'laundry_ring' },
-    { id: 'cp_nest', region: 'rooftops', anchor: 'karasu_nest', done: [M22.ring], face: 'tank_cap' },
+    { id: 'cp_laundry', region: 'rooftops', anchor: 'laundry_roof', done: [M22.shade], face: 'laundry_ring', label: 'under the laundry canopy' },
+    { id: 'cp_nest', region: 'rooftops', anchor: 'karasu_nest', done: [M22.ring], face: 'tank_cap', label: "at Karasu's nest" },
     // At the cable bridge's west end: a fall off the cable (a gust throws a galloping rat) restarts here.
-    { id: 'cp_bridge', region: 'rooftops', anchor: 'cable_bridge', done: [M22.cap], face: 'antenna' },
+    { id: 'cp_bridge', region: 'rooftops', anchor: 'cable_bridge', done: [M22.cap], face: 'antenna', label: 'at the cable bridge' },
+    // P4-064: on roof C once the ball is picked up (a zone the script raises), the ball back in the mouth, facing the way
+    // back over the cable: a fall on the return trip no longer repeats the outbound crossing.
+    { id: CP_BALL.id, region: 'rooftops', anchor: CP_BALL.anchor, done: [M22.shade, M22.ring, M22.cap, M22.bridge], zone: CP_BALL.zone, face: 'cable_bridge', label: 'on roof C with the ball' },
   ],
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [

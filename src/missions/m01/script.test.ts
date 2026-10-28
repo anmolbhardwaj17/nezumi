@@ -14,7 +14,7 @@ function setup(opts: { fresh?: boolean; current?: string } = {}) {
   const floods: Array<{ level: number; blocked: boolean }> = [];
   bus.on('mission:event', (e) => events.push(e));
   bus.on('world:flood', (e) => floods.push(e));
-  const st = { current: opts.current ?? M01.move, elapsed: 0, feet: [-2.3, 0, 0.95] as Vec3Tuple, placed: [] as string[], gap: null as number | null };
+  const st = { current: opts.current ?? M01.move, elapsed: 0, feet: [-2.3, 0, 0.95] as Vec3Tuple, placed: [] as string[], gap: null as number | null, completed: [] as string[] };
   const dialogue = {
     active: false,
     play: (id: string): Promise<boolean> => {
@@ -35,6 +35,7 @@ function setup(opts: { fresh?: boolean; current?: string } = {}) {
     },
     checkpointAnchor: () => 'a_chest_east',
     current: () => st.current,
+    complete: (id) => void st.completed.push(id),
     goalGap: () => st.gap,
     elapsed: () => st.elapsed,
     emit: (type, data = {}) => bus.emit('mission:event', { type, data: { ...data, source: 'mission' } }),
@@ -52,6 +53,27 @@ function setup(opts: { fresh?: boolean; current?: string } = {}) {
 }
 
 describe('M01 director', () => {
+  it('P4-059: the squeeze step ends on the crawl out of the drawer slot\'s east mouth, not on a place (nor a crawl back west)', async () => {
+    const { bus, st, run, script } = setup({ fresh: false, current: M01.squeeze });
+    // East of the chest without a squeeze (a hop the stock now closes, or a teleport): nothing.
+    st.feet = [-0.45, 0, 1.29];
+    await run(0.2);
+    expect(st.completed).toEqual([]);
+    // Through it the other way (east to west): nothing.
+    bus.emit('player:squeezed', { gap: 'matchbox_drawer', from: 'b', to: 'a', pos: [-1.04, 0, 1.285] });
+    await run(0.2);
+    expect(st.completed).toEqual([]);
+    // Another gap: nothing.
+    bus.emit('player:squeezed', { gap: 'other_gap', from: 'a', to: 'b', pos: [-0.66, 0, 1.285] });
+    await run(0.2);
+    expect(st.completed).toEqual([]);
+    // Through the drawer west to east: done.
+    bus.emit('player:squeezed', { gap: 'matchbox_drawer', from: 'a', to: 'b', pos: [-0.66, 0, 1.285] });
+    await run(0.1);
+    expect(st.completed).toEqual([M01.squeeze]);
+    script.dispose();
+  });
+
   it('plays the wake dialogue at a fresh start and not when resuming', async () => {
     const a = setup();
     await a.run(0.2);

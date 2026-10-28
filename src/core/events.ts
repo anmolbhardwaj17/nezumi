@@ -41,6 +41,8 @@ export interface GameEvents {
   'world:sweep': { id: string; on: boolean; pos: Vec3Tuple };
   /** Player verb state machine transition (see actors/player/playerMode.ts). */
   'player:mode': { from: string; to: string; reason: string };
+  /** P4-059: the rat crawled all the way through a squeeze gap: in at mouth `from`, out at `to` (M01's step ends on it). */
+  'player:squeezed': { gap: string; from: 'a' | 'b'; to: 'a' | 'b'; pos: Vec3Tuple };
   /** P3-017: a gadget used (the Thread-Line fired at a hook or a zip line). */
   'player:gadget': { id: string; kind: 'hook' | 'zip'; target: string };
   /**

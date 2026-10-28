@@ -221,7 +221,7 @@ A 30 to 60 second stovetop minigame played on a bottle-cap stove in the den kitc
 
 Mission types used: tutorial, scavenge, cook, courier (carry a message capsule from A to B unseen), stealth, escape/chase, escort, sabotage, heist, tail (follow someone without being seen), timed run, fight, boss, story (mostly cutscene + light play).
 
-Every mission has: 1 to 3 checkpoints, 3 hidden cheese pickups, 1 optional objective (for example "never detected", "under 6:00", "no gnaw noise"), results screen.
+Every mission has: 1 to 4 checkpoints (P4-058 audit: one before each hard part, so a catch never repeats a step already beaten; the retry card names the place), 3 hidden cheese pickups, 1 optional objective (for example "never detected", "under 6:00", "no gnaw noise"), results screen.
 
 ## HUD
 

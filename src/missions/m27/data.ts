@@ -102,13 +102,14 @@ export const MORI_ID = 'mori';
 export const MORI_HOME_ID = 'mori_home';
 
 /**
- * The alley stretch of the tail: Mori walks west up the alley from the street end to the arcade's back door (the hand over:
- * he goes in, and comes out on his own street, the rooftops' canyon). One look back on the way (7 to 9 s of walking).
+ * The alley stretch of the tail: Mori walks east down the alley from the arcade's back step to the street end (the hand over:
+ * he stops at the curb, and walks on along his own street, the rooftops' canyon). One look back on the way (7 to 9 s of
+ * walking). P4-066: he used to walk west to the arcade's back door, 21 m from the roof ladder; the tail now ends 2.5 m from it.
  */
 export const MORI_ALLEY: ActorSpawn = {
   id: MORI_ID,
   archetype: 'mori',
-  route: ['m27_mori_start', 'm27_mori_mid', 'm27_mori_west', 'm27_mori_door'],
+  route: ['m27_mori_start', 'm27_mori_mid', 'm27_mori_east', 'm27_mori_curb'],
   tail: { handover: { region: ROOFTOPS_ID, anchor: 'm27_mori_wait' }, lookBack: { min: 7, max: 9 }, seed: 'm27_alley' },
 };
 

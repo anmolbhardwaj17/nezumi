@@ -46,8 +46,9 @@ export const M11_MISSION: MissionDef = {
     {
       id: M11.rows,
       type: 'reach',
-      text: "Cross the machine rows and jump up island B's service gap",
-      hint: 'Jump between the machine backs and press {jump} at each one',
+      // P4-061: the step ends on island B's steel top (b_top), past the chimney: the text says where and the move.
+      text: 'Climb to the top of island B: into its service gap, then wall kick up the chimney',
+      hint: 'Jump at one wall, then press {jump} each time you touch a wall to kick up',
       anchor: 'b_top',
       radius: 0.5,
       region: 'pachinko',

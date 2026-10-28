@@ -2,10 +2,10 @@
 // scenario runs in lockstep. Rules (VERIFY.md autopilot): the rat is driven ONLY through window.__nezumi.debug.input (move,
 // sprint); the script reads state, events, region('tail') and region('aiState'); staging is only the mission start, the floor
 // cones and subtitles off. The case comes from window.__m27Case.case:
-//   lost  M27 from its start; the rat drops back: it stays on the street end while Mori walks up the alley. The meter goes
+//   lost  M27 from its start; the rat drops back: it stays at its start below the arcade's back step while Mori walks down the alley. The meter goes
 //         amber (far), then red (lost, over 16 m); 5 s of red is tail:fail lost and the fail "Lost him" (tail_lost, the retry
 //         toast). The run restarts at the last checkpoint (none yet: the mission start), the alley objective again, the rat
-//         back on the street end, Mori on his walk again. Stills m27_lost_red (the HUD meter red, the countdown),
+//         back at its start, Mori on his walk again. Stills m27_lost_red (the HUD meter red, the countdown),
 //         m27_lost_restart.
 //   seen  M27 from its start; the rat follows him (walking, 7 m or more back) until his look back turns him round, then
 //         sprints straight at him across the open floor: his meter fills to alert (tail:fail seen) and the fail "Seen"
@@ -58,7 +58,7 @@ try {
   note(`started at ${JSON.stringify(start.map(r2))}, ${why()}`);
 
   if (C.case === 'lost') {
-    // Drop back: stand on the street end while he walks away up the alley.
+    // Drop back: stand at the start while he walks away down the alley (P4-066: east, to the street end).
     stop();
     await until('the meter red', () => tail()?.meter?.band === 'red', 60);
     const red = since(t0, 'tail:band').filter((e) => e.data.to === 'red').at(-1);
@@ -81,7 +81,7 @@ try {
     if (redFor === null || redFor < 4.8 || redFor > 5.6) return fail(`red for ${redFor} s before Lost him (want about 5)`);
     if (!retry || retry.data.text !== 'Lost him') return fail(`the toast was not "Lost him": ${JSON.stringify(retry && retry.data)}`);
   } else {
-    // Follow him up the alley, walking, 7 m or more back, until his look back has turned him round toward the rat.
+    // Follow him down the alley, walking, 7 m or more back, until his look back has turned him round toward the rat.
     let looking = false;
     const tf0 = now();
     for (;;) {
@@ -147,7 +147,7 @@ try {
   note(`restarted: ${why()}`);
   summary.restart = { checkpoint: mevents(t0, 'restart')[0].data.checkpoint ?? null, rat: back.map(r2), mori: g.pos.map(r2) };
   if (flat(back, start) > 0.4) return fail(`the rat restarted at ${JSON.stringify(back.map(r2))}, not the start ${JSON.stringify(start.map(r2))}`);
-  if (flat(g.pos, [18.6, 0, 0.3]) > 2.5) return fail(`Mori is not on his walk's start again: ${JSON.stringify(g.pos.map(r2))}`);
+  if (flat(g.pos, [7.6, 0, 0.3]) > 2.5) return fail(`Mori is not on his walk's start again: ${JSON.stringify(g.pos.map(r2))}`);
   await S.waitSim(1.5);
   if (C.shot) await S.shot(`m27_${C.case}_restart`);
   return { ok: true, log, summary };

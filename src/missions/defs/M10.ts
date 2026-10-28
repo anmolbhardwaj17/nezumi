@@ -55,10 +55,13 @@ export const M10_MISSION: MissionDef = {
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.
-    { id: 'cp_kitchen', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M10.pipe], face: 'm10_candle' },
+    { id: 'cp_kitchen', region: 'ramen_kitchen', anchor: 'floor_drain', done: [M10.pipe], face: 'm10_candle', label: 'by the kitchen drain' },
     // In the shade of counter A's west half, the stools and the cook across the room.
-    { id: 'cp_salt', region: 'ramen_kitchen', anchor: 'm10_shade', done: [M10.salt], face: 'm10_cook_seat' },
-    { id: 'cp_den', region: 'den', anchor: 'a_pipe_out', done: [M10.home], face: 'stove' },
+    { id: 'cp_salt', region: 'ramen_kitchen', anchor: 'm10_shade', done: [M10.salt], face: 'm10_cook_seat', label: 'under the spice shelf' },
+    // P4-060: the sake taken (the drain open), on the floor behind the seated cook, facing the drain: a catch on the run home
+    // no longer repeats the stool climb and the sake.
+    { id: 'cp_sake', region: 'ramen_kitchen', anchor: 'm10_after_sake', done: [M10.sake], face: 'floor_drain', label: "by the cook's counter, sake taken" },
+    { id: 'cp_den', region: 'den', anchor: 'a_pipe_out', done: [M10.home], face: 'stove', label: 'home in the den' },
   ],
   // P2-172 / P2-175: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs): the three Take
   // prompts and the way home (arriving in the den by the drain, a link the audit lists on its own).

@@ -5,11 +5,11 @@ import type { PropSpec } from '../../systems/props';
 import { LINE, ROOFTOPS_ANCHORS } from '../../world/regions/rooftops/layout';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { EV, KEEP, M22, NEST_DROP, NO_CROW_HIT, SHINIES, shinyHome } from './data';
+import { CP_BALL, EV, KEEP, M22, NEST_DROP, NO_CROW_HIT, SHINIES, shinyHome } from './data';
 import { createM22Script } from './script';
 
 /** A fake host for the M22 director: the objective, the rat's feet and carry, what the script laid and raised. */
-function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh?: boolean } = {}) {
+function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh?: boolean; cp?: string } = {}) {
   const bus = new EventBus<GameEvents>();
   const events: Array<{ type: string; data: Record<string, unknown> }> = [];
   bus.on('mission:event', (e) => events.push({ type: e.type, data: (e.data ?? {}) as Record<string, unknown> }));
@@ -24,6 +24,7 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
     removed: [] as string[],
     interactables: [] as Interactable[],
     objects: 0,
+    carried: [] as PropSpec[],
   };
   const host: MissionScriptHost = {
     ...scriptHostDefaults(),
@@ -33,7 +34,7 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
     feet: () => st.feet,
     anchor: (n) => (ROOFTOPS_ANCHORS as Record<string, { pos: Vec3Tuple }>)[n]?.pos ?? null,
     placePlayer: () => true,
-    checkpointAnchor: () => 'laundry_roof',
+    checkpointAnchor: () => opts.cp ?? 'laundry_roof',
     current: () => st.current,
     elapsed: () => st.elapsed,
     emit: (type, data = {}) => bus.emit('mission:event', { type, data: { ...data, source: 'mission' } }),
@@ -45,6 +46,11 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
       return () => void st.removed.push(...specs.map((s) => s.id));
     },
     carrying: () => st.carrying,
+    carryProp: (spec) => {
+      st.carried.push(spec);
+      st.carrying = spec.id;
+      return () => void st.removed.push(spec.id);
+    },
     addObject: () => {
       st.objects++;
       return () => undefined;
@@ -68,6 +74,31 @@ function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh
 }
 
 describe('M22 director (P4-027)', () => {
+  it('P4-064: the ball picked up on its step raises the cp_ball zone; a restart there gives the ball into the mouth, never a second one in the gutter', () => {
+    const t = setup({ current: M22.ball, done: [M22.shade, M22.ring, M22.cap, M22.bridge] });
+    t.step();
+    t.bus.emit('item:pickup', { id: SHINIES.ball.prop, bulky: false });
+    expect(t.events.filter((e) => e.type === 'checkpoint').map((e) => e.data['id'])).toEqual([CP_BALL.zone]);
+    // A pickup on another step (the cap) raises nothing.
+    const c = setup({ current: M22.cap, done: [M22.shade, M22.ring] });
+    c.step();
+    c.bus.emit('item:pickup', { id: SHINIES.cap.prop, bulky: false });
+    expect(c.events.filter((e) => e.type === 'checkpoint')).toEqual([]);
+
+    const r = setup({ current: M22.ball, done: [M22.shade, M22.ring, M22.cap, M22.bridge], fresh: false, cp: CP_BALL.anchor });
+    r.st.feet = [...(ROOFTOPS_ANCHORS[CP_BALL.anchor]?.pos as Vec3Tuple)] as Vec3Tuple;
+    r.step();
+    expect(r.st.carried.map((s) => s.id)).toEqual([SHINIES.ball.prop]);
+    expect(r.st.laid.filter((s) => s.id === SHINIES.ball.prop)).toEqual([]);
+    // The ring and the cap were given (their steps done): in the nest, not laid again.
+    expect(r.st.laid).toEqual([]);
+    // A restart at cp_bridge (the way out): the ball lies in its gutter, nothing in the mouth.
+    const b = setup({ current: M22.bridge, done: [M22.shade, M22.ring, M22.cap], fresh: false, cp: 'cable_bridge' });
+    b.step();
+    expect(b.st.carried).toEqual([]);
+    expect(b.st.laid.some((s) => s.id === SHINIES.ball.prop)).toBe(true);
+  });
+
   it('lays the three shiny things at home on the rooftops and opens the nest only for the one the objective asks for', () => {
     const t = setup();
     t.step();

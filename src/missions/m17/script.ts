@@ -29,6 +29,7 @@ import {
   IZAKAYA_FRONT,
   KEEP,
   LANE_LINE,
+  loseWayFor,
   M17,
   NEAR,
   NOTICE_LINE,
@@ -242,6 +243,8 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
   let loseAt: number | null = null;
   let lostAt: number | null = null;
   let lastClose = -Infinity;
+  /** P4-063: the way to lose them the lose step's marker shows now (null: the def's own, the vending slot). */
+  let loseWay: string | null = null;
   // Under the tracks: the scraps (their kit and removers), the ambusher spawned this region load.
   let kit: ScrapKit | null = null;
   let ambushOff: (() => void) | null = null;
@@ -505,6 +508,17 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
         lastClose = now;
         event(EV.tailClose);
       }
+    }
+    // P4-063: the lose step's marker follows the nearest way to lose them (a vending slot by default), never the start corner.
+    if (cur === M17.lose) {
+      const w = loseWayFor(feet, loseWay);
+      if (w.id !== loseWay) {
+        loseWay = w.id;
+        host.setMarker(w.at);
+      }
+    } else if (loseWay !== null) {
+      loseWay = null;
+      host.setMarker(null);
     }
     if (cur === M17.lose && lostBy.size >= TAIL_IDS.length) {
       onTailLost();

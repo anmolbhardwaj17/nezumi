@@ -191,6 +191,72 @@ const chestDef = def({
   },
 });
 
+/**
+ * P4-059: Miso's stock stacked on the matchbox chest, up into the pier arch (present era only). The chest top (0.474 m) was in
+ * reach of a full jump, so a rat could hop over the chest and skip the drawer slot (M01's squeeze). The stack fills the chest
+ * top up to 1.04 m, over the double jump and grab (0.86 m), so the slot is the only way through; the brick arch still shows
+ * above it. Origin on the chest top (placed at CHEST.height), thickness along x, length along z.
+ */
+export const CHEST_STOCK = { h: 0.566 } as const;
+function chestStock(b: PartBuilder): void {
+  const hx = CHEST.thickness / 2 - 0.004;
+  const zl = -CHEST.length / 2 + 0.006;
+  const zr = CHEST.length / 2 - 0.006;
+  const H = CHEST_STOCK.h;
+  // North: a slatted wooden tea crate, its slats and corner posts, a paper label and a twist of wire on the lid.
+  const c0 = zl;
+  const c1 = zl + 0.43;
+  const cz = (c0 + c1) / 2;
+  const cl = c1 - c0;
+  b.box('wood', 0x9c7a52, [hx * 2 - 0.01, H - 0.006, cl - 0.01], { at: [0, (H - 0.006) / 2, cz] });
+  for (let i = 0; i < 5; i++) {
+    const y = 0.04 + i * ((H - 0.08) / 4);
+    for (const s of [-1, 1]) b.box('wood', 0xb8946a, [0.008, 0.07, cl], { at: [s * (hx - 0.004), y, cz] });
+  }
+  for (const s of [-1, 1]) for (const t of [-1, 1]) b.box('wood', 0x6e5236, [0.016, H, 0.016], { at: [s * (hx - 0.008), H / 2, cz + t * (cl / 2 - 0.008)] });
+  b.box('wood', 0xa98560, [hx * 2, 0.012, cl], { at: [0, H - 0.006, cz] });
+  for (const s of [-1, 1]) b.box('paper', 0xe6dcc0, [0.002, 0.11, 0.16], { at: [s * (hx + 0.001), H * 0.55, cz + 0.04] });
+  for (const s of [-1, 1]) b.box('paper', 0xb8423a, [0.0025, 0.03, 0.03], { at: [s * (hx + 0.0015), H * 0.55 + 0.03, cz - 0.02] });
+  b.tube('metal', 0x8c8f94, [[-0.06, H + 0.002, cz - 0.1], [0, H + 0.004, cz - 0.08], [0.06, H + 0.002, cz - 0.11]], 0.0015, undefined, 4, 8);
+  // Middle: two cardboard cartons, the upper one a little turned, brown tape over the top and a string tie.
+  const m0 = c1 + 0.006;
+  const m1 = m0 + 0.41;
+  const mz = (m0 + m1) / 2;
+  const ml = m1 - m0;
+  const lowH = 0.3;
+  b.box('cardboard', 0xc49a62, [hx * 2 - 0.004, lowH, ml], { at: [0, lowH / 2, mz] });
+  b.box('cardboard', 0xb38a56, [hx * 2 - 0.012, H - lowH, ml - 0.012], { at: [0, lowH + (H - lowH) / 2, mz], rot: [0, 0.025, 0] });
+  b.box('paper', 0x8a6a3e, [0.05, 0.003, ml - 0.01], { at: [0, H + 0.0015, mz], rot: [0, 0.025, 0] });
+  for (const s of [-1, 1]) b.box('paper', 0x8a6a3e, [0.003, 0.06, 0.05], { at: [s * (hx - 0.004), H - 0.03, mz] });
+  b.box('paper', 0x8a6a3e, [hx * 2 + 0.002, 0.05, 0.003], { at: [0, lowH - 0.02, m0 - 0.0005] });
+  for (const s of [-1, 1]) b.box('cloth', 0xd8cfb8, [0.003, H + 0.004, 0.004], { at: [s * (hx - 0.002), H / 2, mz + 0.08] });
+  b.box('cloth', 0xd8cfb8, [hx * 2, 0.004, 0.004], { at: [0, H + 0.002, mz + 0.08] });
+  b.sphere('cloth', 0xd8cfb8, 0.009, { at: [0.02, H + 0.008, mz + 0.08] }, 6);
+  // South: a bundle wrapped in an indigo furoshiki, its knot on top.
+  const s0 = m1 + 0.006;
+  const s1 = zr;
+  const sz = (s0 + s1) / 2;
+  const sl = s1 - s0;
+  b.box('cloth', 0x2e3c5c, [hx * 2 - 0.006, H - 0.03, sl - 0.004], { at: [0, (H - 0.03) / 2, sz] });
+  b.box('cloth', 0x34446a, [hx * 2 - 0.03, 0.03, sl - 0.03], { at: [0, H - 0.015, sz] });
+  for (const s of [-1, 1]) b.box('cloth', 0xd6d0c0, [0.004, 0.08, 0.08], { at: [s * (hx - 0.002), H * 0.4, sz + 0.05], rot: [0.785, 0, 0] });
+  b.sphere('cloth', 0x2a3654, 0.03, { at: [0, H + 0.004, sz], scale: [1.4, 0.6, 1] }, 8);
+  for (const s of [-1, 1]) b.box('cloth', 0x2a3654, [0.05, 0.012, 0.022], { at: [s * 0.04, H + 0.006, sz], rot: [0, 0, s * 0.5] });
+}
+
+const chestStockDef = def({
+  id: 'den_chest_stock',
+  label: "Miso's stock stacked on the matchbox chest, up into the arch",
+  family: 'furniture',
+  size: [0.294, 0.581, 1.288],
+  usedBy: ['den', 'M01'],
+  surface: 'wood',
+  shadow: true,
+  modern: true,
+  build: chestStock,
+  colliders: () => [box([CHEST.thickness / 2, CHEST_STOCK.h / 2, CHEST.length / 2], [0, CHEST_STOCK.h / 2, 0])],
+});
+
 /** Obaa Miso's stove: a tin can with a vent, bottle-cap pot rests, a pot, a flue to the kitchen above, a chopping block. Wall at z = -0.28. */
 function stove(b: PartBuilder): void {
   const sx = -0.08;
@@ -611,4 +677,4 @@ const garlandDef = def({
   build: garland,
 });
 
-export const DEN_PREFABS: PrefabDef[] = [shrineDef, chestDef, stoveDef, pantryDef, stallDef, benchDef, benchPastDef, tetsuDef, wardrobeDef, hatchDef, nestDef, lanternDef, garlandDef];
+export const DEN_PREFABS: PrefabDef[] = [shrineDef, chestDef, chestStockDef, stoveDef, pantryDef, stallDef, benchDef, benchPastDef, tetsuDef, wardrobeDef, hatchDef, nestDef, lanternDef, garlandDef];

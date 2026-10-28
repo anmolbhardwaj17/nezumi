@@ -96,9 +96,10 @@ describe('M27 director (P4-031)', () => {
     expect(st.spawned).toEqual([MORI_ID]);
     expect(MORI_ALLEY.kind === undefined && 'tail' in MORI_ALLEY && MORI_ALLEY.tail?.handover).toEqual({ region: 'rooftops', anchor: 'm27_mori_wait' });
     expect(raised(EV.optionalGoal)).toHaveLength(1);
-    bus.emit('tail:end', { id: MORI_ID, pos: [1.75, 0, -0.05], handover: { region: 'rooftops', anchor: 'm27_mori_wait' } });
+    bus.emit('tail:end', { id: MORI_ID, pos: [23.55, 0, 0.3], handover: { region: 'rooftops', anchor: 'm27_mori_wait' } });
     expect(st.completed).toContain(M27.alley);
-    expect(st.live.has(MORI_ID)).toBe(false);
+    // P4-066: he stays at the curb (a man waiting to cross) while Haru climbs the ladder beside him; the load takes him away.
+    expect(st.live.has(MORI_ID)).toBe(true);
   });
 
   it('the meter: amber close and far lines (each once a stretch), red keeps the fact that spoils the optional', () => {

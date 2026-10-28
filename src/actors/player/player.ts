@@ -2106,9 +2106,13 @@ export class PlayerSystem {
           this.noise('squeeze', actionRadius('squeeze', this.surface, this.tuning.noiseMul));
         }
         break;
-      case 'squeeze_out':
+      case 'squeeze_out': {
+        const sq = this.squeezing;
         this.squeezing = null;
+        // P4-059: through to the other mouth (not backed out): missions read which gap and which way.
+        if (sq && sq.p.done === 'forward') this.ctx?.bus.emit('player:squeezed', { gap: sq.entry.gap.id, from: sq.entry.from, to: sq.entry.from === 'a' ? 'b' : 'a', pos: this.controller.feetPosition() });
         break;
+      }
       case 'gnaw_start':
         this.gnawing = s.gnawTarget;
         // P2B-015: the bites play while gnawing (postStep), the first one now.

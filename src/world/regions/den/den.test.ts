@@ -42,7 +42,12 @@ import {
   ceilingAt,
   vaultShape,
 } from './layout';
-import { DEN_PREFABS } from './props';
+import { CHEST_STOCK, DEN_PREFABS } from './props';
+import { face, goto, jump, wait } from '../../../debug/autopilot/steps';
+import { setMovePreset } from '../../../actors/player/moveTuning';
+import { DEFAULT_MOVE_PRESET } from '../../../actors/player/movePresets';
+import { driveRoute } from '../../../missions/solutions/headless';
+import type { Vec3Tuple } from '../../../core/events';
 
 beforeAll(async () => {
   await initRapier();
@@ -256,7 +261,12 @@ describe('den region (built in Node, physics queried for real)', () => {
     expect(h(BENCH.cx + 0.3, -1.62)).toBeCloseTo(BENCH_TOP, 3);
     expect(h(3.6, -0.45)).toBeCloseTo(SOFT_ROUTE.top, 3);
     expect(h((TRENCH.x0 + TRENCH.x1) / 2, 0.5)).toBeCloseTo(-TRENCH.depth, 3);
-    expect(world.groundHeight(CHEST.cx, CHEST.cz + 0.4, 1.2)).toBeCloseTo(CHEST.height, 2);
+    // P4-059: Miso's stock stands on the chest up into the arch (present); the past's bare chest top is the flood boards' island.
+    expect(world.groundHeight(CHEST.cx, CHEST.cz + 0.4, 1.2)).toBeCloseTo(CHEST.height + CHEST_STOCK.h, 2);
+    const pastWorld = new PhysicsWorld();
+    pastWorld.addStatics(past.colliders);
+    pastWorld.step(1 / 60);
+    expect(pastWorld.groundHeight(CHEST.cx, CHEST.cz + 0.4, 1.2)).toBeCloseTo(CHEST.height, 2);
   });
 
   it('the trench has a way out: the ramp rises from the bed to the floor at the north end', () => {
@@ -285,6 +295,65 @@ describe('den region (built in Node, physics queried for real)', () => {
     for (const z of [-1.5, -0.5, 0.3, 0.9, 1.6, 1.9]) {
       const hit = world.raycastWorld({ x: -1.5, y: 0.2, z }, { x: 1, y: 0, z: 0 }, 1.2);
       expect(hit, `z ${z}`).not.toBeNull();
+    }
+  });
+
+  it('P4-059: no hop over the chest: jumps from the west room floor at the chest (full, double, sprint) never stand on it or reach the middle room', async () => {
+    setMovePreset(DEFAULT_MOVE_PRESET);
+    const W = CHEST.cx - CHEST.thickness / 2;
+    const tries: string[] = [];
+    for (const z of [0.9, 1.1, 1.6, 1.85]) {
+      for (const v of [{ hold: 0.25 }, { hold: 0.25, double: 0.27 }, { hold: 0.25, sprint: true }]) {
+        let onTop: Vec3Tuple | null = null;
+        let peak = 0;
+        const steps = [goto([W - 0.45, z], { tol: 0.05, timeout: 10 }), face({ yaw: Math.PI / 2 }), jump({ toward: [W + 0.15, z], takeoff: [W - 0.2, z], ...v, steerAir: true, pullUp: true }), wait(0.4), goto([W + 0.6, z], { tol: 0.08, timeout: 4 })];
+        const { end } = await driveRoute(steps, {
+          region: present,
+          anchors: DEN_ANCHORS,
+          start: [W - 0.6, 0, z],
+          yaw: Math.PI / 2,
+          seed: 7,
+          scale: 1,
+          maxFrameMs: 20,
+          probe: (p) => {
+            const f = p.snapshot().pos;
+            peak = Math.max(peak, f[1]);
+            if (!onTop && f[1] > 0.4 && f[0] > W - 0.02 && f[0] < W + CHEST.thickness + 0.02) onTop = [f[0], f[1], f[2]];
+          },
+        });
+        const where = `z ${z} ${JSON.stringify(v)}: peak ${peak.toFixed(3)} on top ${JSON.stringify(onTop)} end ${end.map((n) => n.toFixed(3)).join(', ')}`;
+        tries.push(where);
+        // The jump was made (the feet left the floor) and never came down on the chest.
+        expect(peak, where).toBeGreaterThan(0.15);
+        expect(onTop, where).toBeNull();
+        expect(end[0], where).toBeLessThan(W);
+      }
+    }
+    expect(tries.length).toBe(12);
+  });
+
+  it('P4-059: the drawer slot still takes the rat through from both sides (west to east, then east to west)', async () => {
+    setMovePreset(DEFAULT_MOVE_PRESET);
+    const W = CHEST.cx - CHEST.thickness / 2;
+    const E = CHEST.cx + CHEST.thickness / 2;
+    for (const [from, to, yaw] of [[W - 0.35, E + 0.3, Math.PI / 2], [E + 0.35, W - 0.3, -Math.PI / 2]] as const) {
+      let squeezed = false;
+      const { r, end } = await driveRoute([goto([from, CHEST.gapZ], { tol: 0.06, timeout: 6 }), face({ yaw }), goto([to, CHEST.gapZ], { tol: 0.1, timeout: 20 })], {
+        region: present,
+        anchors: DEN_ANCHORS,
+        start: [from, 0, CHEST.gapZ],
+        yaw,
+        seed: 3,
+        scale: 1,
+        maxFrameMs: 20,
+        probe: (p) => {
+          if (p.snapshot().mode === 'squeeze') squeezed = true;
+        },
+      });
+      const where = `${from} to ${to}: ${r.reason ?? 'ok'} end ${end.map((n) => n.toFixed(3)).join(', ')}`;
+      expect(r.ok, where).toBe(true);
+      expect(squeezed, where).toBe(true);
+      expect(Math.sign(end[0] - CHEST.cx), where).toBe(Math.sign(to - CHEST.cx));
     }
   });
 

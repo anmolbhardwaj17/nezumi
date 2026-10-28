@@ -125,9 +125,10 @@ export function attentionStep(a: number, o: { near: boolean; movement: 'still' |
 }
 
 /**
- * M27 director (P4-031). Dusk, clear. The back alley: Mori (a tailed man, `HumanSpawn.tail`) walks west up the alley from the
- * street end to the arcade's back door; the tail meter runs; at the door he goes in (the hand over: the meter waits for him on
- * the rooftops' street). Up the roof ladder (the link opens once he is gone), route A over the roofs (the two flying crows
+ * M27 director (P4-031). Dusk, clear. The back alley: Mori (a tailed man, `HumanSpawn.tail`) walks east down the alley from
+ * the arcade's back step to the street end (P4-066: west to the arcade's door before); the tail meter runs; at the curb he
+ * stops (the hand over: the meter waits for him on the rooftops' street). Up the roof ladder beside him (the link opens once
+ * he is there), route A over the roofs (the two flying crows
  * are out of this mission: dusk), the cable bridge and roof C, the crossing board onto roof D, up onto its north coping and
  * down onto the first outdoor unit over the street canyon: Mori comes round the corner below and the meter runs again while
  * he walks the canyon home (pedestrians on its lanes). At his door he goes in; the room behind the lit window: Mori home and
@@ -284,7 +285,7 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
     return { yaw: Math.max(-0.9, Math.min(0.9, d)), pitch: 0.15 };
   };
 
-  /** The alley: Mori on his walk west (unless the alley is done: he is gone in). */
+  /** The alley: Mori on his walk east to the street end (unless the alley is done: he has gone on along his street). */
   const setupAlley = (): void => {
     if (!done(M27.alley)) spawnMori(MORI_ALLEY);
   };
@@ -397,8 +398,8 @@ export function createM27Script(host: MissionScriptHost): MissionScript {
     host.bus.on('tail:end', (e) => {
       if (e.id !== MORI_ID) return;
       if (e.handover && cur === M27.alley) {
-        // He goes in through the arcade's back door (the meter waits for him on his street).
-        removeMori();
+        // P4-066: he stops at the curb, his back to the alley (the meter waits for him on his street); he stays there, a man
+        // waiting to cross, while Haru climbs the roof ladder behind him (the region change takes him away).
         host.complete(M27.alley);
       } else if (!e.handover && host.region() === ROOFTOPS_ID && cur === M27.tail) {
         // At his door: "Shiro, oide." He goes in; the room behind the lit window has him and the cat.

@@ -54,7 +54,7 @@ describe('M27 def (P4-031)', () => {
     expect(Object.values(EV)).toEqual(expect.arrayContaining(['pedestrian_near', 'pedestrian_kick', 'denki_vent', 'firecracker_given', 'shiro_jumps', 'shiro_ears']));
   });
 
-  it('matches missions.json: title, dusk clear present, play as Haru, start street_end, end mori_window, alley then rooftops, reward 50', () => {
+  it('matches missions.json: title, dusk clear present, play as Haru, start m27_start (P4-066), end mori_window, alley then rooftops, reward 50', () => {
     const d = missionDesign('M27');
     expect(m.title).toBe("The Inspector's Cat");
     expect(d?.title).toBe(m.title);
@@ -90,12 +90,18 @@ describe('M27 def (P4-031)', () => {
       if (s.at) expect(anchorOf(s.region, s.at), s.at).toBeDefined();
     }
     for (const o of m.objectives.filter((x) => x.type === 'scripted')) expect(m.spots?.some((s) => s.objective === o.id), o.id).toBe(true);
-    for (const n of ['m27_mori_start', 'm27_mori_mid', 'm27_mori_west', 'm27_mori_door']) expect(anchorOf('back_alley', n), n).toBeDefined();
+    for (const n of ['m27_mori_start', 'm27_mori_mid', 'm27_mori_east', 'm27_mori_curb']) expect(anchorOf('back_alley', n), n).toBeDefined();
+    // P4-066: the alley tail ends at the curb, 6 m or less from the roof ladder's link (no walk back to it).
+    const end = anchorOf('back_alley', 'm27_mori_curb');
+    const ladder = anchorOf('back_alley', 'roof_ladder');
+    if (!end || !ladder) throw new Error('anchors');
+    expect(Math.hypot(end.pos[0] - ladder.pos[0], end.pos[2] - ladder.pos[2])).toBeLessThanOrEqual(6);
     for (const n of ['m27_mori_wait', 'mori_lane_3', 'mori_door', 'm27_mori_home', 'm27_shiro_bowl']) expect(anchorOf('rooftops', n), n).toBeDefined();
   });
 
-  it('one to three checkpoints, three hidden cheese, the never red optional, the tail fails, only the roof ladder out', () => {
-    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_roofs', 'cp_canyon', 'cp_window']);
+  it('four checkpoints (P4-066: cp_unit on the window unit once Mori is home), three hidden cheese, the never red optional, the tail fails, only the roof ladder out', () => {
+    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_roofs', 'cp_canyon', 'cp_unit', 'cp_window']);
+    expect(m.checkpoints.find((c) => c.id === 'cp_unit')).toMatchObject({ anchor: 'm27_unit', face: 'mori_window', done: [M27.alley, M27.ladder, M27.roofs, M27.canyon, M27.tail] });
     expect(m.cheese).toHaveLength(3);
     expect(new Set(m.cheese.map((c) => c.id)).size).toBe(3);
     expect(design?.optional).toBe('The tail meter never turns red.');

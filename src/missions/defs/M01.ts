@@ -21,7 +21,8 @@ export const M01_MISSION: MissionDef = {
   objectives: [
     { id: M01.move, type: 'reach', text: 'Look around, then walk to the chopstick ladder', hint: '{look} Look around  ·  {move} Walk', anchor: 'a_ladder', radius: 0.35, region: 'den' },
     { id: M01.climb, type: 'reach', text: 'Climb to the shrine: up the chopsticks, or jump, jump again in the air and grab the edge', hint: 'Walk into them, or {jump} twice', anchor: 'shrine', radius: 0.3, region: 'den', after: [M01.move] },
-    { id: M01.squeeze, type: 'reach', text: 'Drop off the dais (keep moving to roll), then squeeze through the matchbox drawer', hint: '{move} Push into the slot', anchor: 'a_chest_east', radius: 0.35, region: 'den', after: [M01.climb] },
+    // P4-059: done by the crawl itself (the script hears the squeeze out of the slot's east mouth), not by a place.
+    { id: M01.squeeze, type: 'scripted', text: 'Drop off the dais (keep moving to roll), then squeeze through the matchbox drawer', hint: '{move} Push into the slot', marker: 'a_chest_east', region: 'den', after: [M01.climb] },
     { id: M01.pipe, type: 'reach', text: 'Walk onto the wet pipe and balance across, sprint if you dare, before the drip floods it', hint: 'Push the stick along the pipe  ·  {sprint} Sprint', anchor: 'a_bridge_east', radius: 0.35, region: 'den', after: [M01.squeeze] },
     { id: M01.pups, type: 'reach', text: 'Rear up to spot the pups, then sneak past them to Ginko at the hatch (cloth is quiet)', hint: '{rear} Rear up  ·  Hold {sneak} to sneak', anchor: 'hatch', radius: 0.35, region: 'den', after: [M01.pipe] },
     { id: M01.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: 'den', after: [M01.pups] },
@@ -34,6 +35,8 @@ export const M01_MISSION: MissionDef = {
     { id: 'cp_drawer', region: 'den', anchor: 'a_bridge_west', done: [M01.squeeze], face: 'a_bridge_east' },
     { id: 'cp_pipe', region: 'den', anchor: 'a_bridge_east', done: [M01.pipe], face: 'hatch' },
   ],
+  // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
+  spots: [{ objective: M01.squeeze, region: 'den', at: 'a_chest_east', radius: null, note: "judged by the crawl: the rat squeezes through the drawer slot (matchbox_drawer) out of its east mouth" }],
   // Three wedges: on the shrine dais behind the candle, in front of Miso's stall, and between two sleeping pups.
   // P4-074: Ginko waits by the hatch for the last beats (her "Finally. You are slow, but you are quiet." is said in person);
   // her guiding lines before are the handler's (offscreen in M01.json).

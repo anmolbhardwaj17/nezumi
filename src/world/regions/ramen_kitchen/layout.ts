@@ -214,6 +214,9 @@ export const KITCHEN_ANCHORS: Record<string, Anchor> = {
   m10_salt: A(M10_SALT.x, SHELF.lowTop, M10_SALT.z, Math.PI),
   m10_stool_west: A(M10_STOOL.x - 0.38, 0, M10_STOOL.z, HALF_PI),
   m10_shade: A(-1.15, 0, -1.15, HALF_PI),
+  // P4-060: M10's restart once the sake is taken: on the floor north of the island, behind the seated cook whether he looks
+  // at his cup or at the radio (120 and 106 degrees off his gaze), 1.7 m short of the drain (the run home stays a run).
+  m10_after_sake: A(0.15, 0, -0.2, -HALF_PI),
   // P4-011 helpers (the past): young Shiro's basket (its feet on the blanket) and the floor spot north of it it jumps in from;
   // the kitten_follow lead's start in front of the fridge facing west, and where the old cook stands to see the kitten.
   kitten_basket: A(KITTEN_BASKET.x, KITTEN_BASKET.feetY, KITTEN_BASKET.z, Math.PI),

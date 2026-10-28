@@ -147,6 +147,34 @@ describe('M16 director (P3-031)', () => {
     script.dispose();
   });
 
+  it('P4-062: a restart at cp_line (the gather done): the four pups follow in the line behind Haru, facing the drain; before it, in their nests', () => {
+    const { st, script, events } = setup({ current: M16.drain, done: [M16.alley, M16.gather], fresh: false });
+    st.feet = at('m16_line');
+    script.step(1 / 60);
+    const sq = st.squads.at(-1);
+    expect(sq?.follow).toBe(true);
+    expect(sq?.pups.map((p) => p.id)).toEqual(PUP_IDS);
+    const mouth = at('m16_drain_mouth');
+    for (const p of sq?.pups ?? []) {
+      // Close behind him (within 1 m) and on the far side from the drain.
+      expect(Math.hypot(p.nest[0] - st.feet[0], p.nest[2] - st.feet[2])).toBeLessThan(1);
+      expect(Math.hypot(p.nest[0] - mouth[0], p.nest[2] - mouth[2])).toBeGreaterThan(Math.hypot(st.feet[0] - mouth[0], st.feet[2] - mouth[2]));
+    }
+    // No "One ... Four" again for the pups that come back in the line.
+    expect(events.filter((e) => e.type.startsWith('pup_found_'))).toEqual([]);
+    // The drain still opens only with the line together: out of the mouth's reach nothing ends.
+    st.pups = counts({ with: 4, home: 0, line: 4, spread: 1.0 });
+    script.step(1 / 60);
+    expect(st.completed).toEqual([]);
+    script.dispose();
+
+    const b = setup({ current: M16.gather, done: [M16.alley], fresh: false });
+    b.st.feet = at('m16_nests');
+    b.script.step(1 / 60);
+    expect(b.st.squads.at(-1)?.follow).toBeUndefined();
+    b.script.dispose();
+  });
+
   it('a pup taken is lost to the van; the fourth taken fails the run (pups_all_lost)', () => {
     const { script, bus, events } = setup({ current: M16.drain, done: [M16.alley, M16.gather] });
     script.step(1 / 60);

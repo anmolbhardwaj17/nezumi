@@ -60,9 +60,12 @@ describe('M10 def (P2-034)', () => {
     }
   });
 
-  it('has 1 to 3 checkpoints, three hidden cheese and the custom optional "Grade A rice ball"', () => {
+  it('has 1 to 4 checkpoints (P4-060: cp_sake after the sake, by the counter, facing the drain), three hidden cheese and the custom optional "Grade A rice ball"', () => {
     expect(m.checkpoints.length).toBeGreaterThanOrEqual(1);
-    expect(m.checkpoints.length).toBeLessThanOrEqual(3);
+    expect(m.checkpoints.length).toBeLessThanOrEqual(4);
+    const sake = m.checkpoints.find((c) => c.id === 'cp_sake');
+    expect(sake).toMatchObject({ region: 'ramen_kitchen', anchor: 'm10_after_sake', done: [M10.sake], face: 'floor_drain' });
+    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_kitchen', 'cp_salt', 'cp_sake', 'cp_den']);
     expect(m.cheese).toHaveLength(3);
     expect(new Set(m.cheese.map((c) => c.id)).size).toBe(3);
     expect(m.optional).toMatchObject({ id: GRADE_A, kind: 'custom', text: 'Grade A rice ball' });

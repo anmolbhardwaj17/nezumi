@@ -52,8 +52,11 @@ export const M16_MISSION: MissionDef = {
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. In the alley all four pups are back in their nests.
-    { id: 'cp_nests', region: 'back_alley', anchor: 'm16_nests', done: [M16.alley], face: 'pup_nest_1' },
-    { id: 'cp_den', region: 'den', anchor: 'drain_exit', done: [M16.den], face: 'shop_stall' },
+    { id: 'cp_nests', region: 'back_alley', anchor: 'm16_nests', done: [M16.alley], face: 'pup_nest_1', label: 'by the nests' },
+    // P4-062: the four pups gathered: by the drain with the line behind (the script spawns them following). A catch on the way
+    // to the drain no longer repeats the whole gather.
+    { id: 'cp_line', region: 'back_alley', anchor: 'm16_line', done: [M16.gather], face: 'm16_drain_mouth', label: 'by the drain, pups in line' },
+    { id: 'cp_den', region: 'den', anchor: 'drain_exit', done: [M16.den], face: 'shop_stall', label: 'home in the den' },
   ],
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [

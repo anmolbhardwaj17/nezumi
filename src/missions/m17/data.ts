@@ -1,7 +1,7 @@
 import type { RivalSpec } from '../../actors/dobu/rival';
 import type { Vec3Tuple } from '../../core/events';
 import { CHARCOAL_BOX, GADOSHITA_ANCHORS, GRILL } from '../../world/regions/gadoshita/layout';
-import { BIKES, SHOTENGAI_ANCHORS, SHUTTER_GAP, SG } from '../../world/regions/shotengai/layout';
+import { BIKES, SHOTENGAI_ANCHORS, SHUTTER_GAP, SG, VENDING, VENDING_FRONT } from '../../world/regions/shotengai/layout';
 
 /** Objective ids of M17 (the def in `defs/M17.ts` builds the graph from these). */
 export const M17 = {
@@ -182,3 +182,27 @@ export const BIKE_RAIL = { x0: BIKES.rail.x0, x1: BIKES.rail.x1, z: BIKES.rail.z
 export const YAKITORI_AT: Vec3Tuple = tracks('yakitori_grill');
 export const IZAKAYA_FRONT: Vec3Tuple = [14.0, 0, 3.9];
 export const BENCH_AT: Vec3Tuple = tracks('drunk_bench');
+
+/**
+ * P4-063: the ways to lose the tail, each where the HUD marker points: the slot under each vending machine (the default, the
+ * row Haru just walked to), the drainpipe up to the lantern line, the recycling bin up to the bike rail, the pawn shop's
+ * shutter gap. The lose step's marker follows the nearest; it changes only when another way is `LOSE_SWITCH` m nearer (no
+ * flicker between two near ones).
+ */
+export const LOSE_WAYS: ReadonlyArray<{ id: string; at: Vec3Tuple }> = [
+  ...VENDING.xs.map((x, i) => ({ id: `vending_slot_${i}`, at: [x, 0, VENDING_FRONT - 0.12] as Vec3Tuple })),
+  { id: 'drainpipe', at: arcade('a_drainpipe') },
+  { id: 'bike_rail', at: arcade('b_bin') },
+  { id: 'pawn_gap', at: arcade('m09_gap_out') },
+];
+export const LOSE_DEFAULT = 'vending_slot_1';
+export const LOSE_SWITCH = 1.0;
+
+/** The way the lose step's marker shows for a rat at `feet`, given the one it shows now (`current`, null at the start). */
+export function loseWayFor(feet: Vec3Tuple, current: string | null): { id: string; at: Vec3Tuple } {
+  const d = (w: { at: Vec3Tuple }): number => Math.hypot(w.at[0] - feet[0], w.at[2] - feet[2]);
+  let best = LOSE_WAYS[0]!;
+  for (const w of LOSE_WAYS) if (d(w) < d(best)) best = w;
+  const now = LOSE_WAYS.find((w) => w.id === (current ?? LOSE_DEFAULT)) ?? best;
+  return best.id !== now.id && d(best) < d(now) - LOSE_SWITCH ? best : now;
+}

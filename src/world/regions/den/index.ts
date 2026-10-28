@@ -720,6 +720,8 @@ async function build(ctx: BuildContext, variant: { time: string; weather: string
   };
   at('den_shrine', SHRINE.cx, 0, SHRINE.cz);
   at('den_chest', CHEST.cx, 0, CHEST.cz);
+  // P4-059: Miso's stock on the chest up into the arch (present): the chest top is no hop over the drawer slot.
+  if (!past) at('den_chest_stock', CHEST.cx, CHEST.height, CHEST.cz);
   at('den_stove', STOVE.cx, 0, STOVE.cz);
   at('den_pantry', PANTRY.cx, 0, PANTRY.cz);
   at('den_stall', STALL.cx, 0, STALL.cz);

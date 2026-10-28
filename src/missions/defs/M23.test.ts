@@ -80,8 +80,10 @@ describe('M23 def (P4-028)', () => {
     for (const a of AMBUSH) for (const n of [a.at, a.face ?? a.at, ...a.exits]) expect(S[n], `${a.id} ${n}`).toBeDefined();
   });
 
-  it('one to three checkpoints (the tunnel, the chase with the capsule kept, the eave), three hidden cheese and the no pellet optional', () => {
-    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_tunnel', 'cp_chase', 'cp_eaves']);
+  it('four checkpoints (the tunnel, P4-065 the table past the tunnel, the chase with the capsule kept, the eave), three hidden cheese and the no pellet optional', () => {
+    expect(m.checkpoints.map((c) => c.id)).toEqual(['cp_tunnel', 'cp_table', 'cp_chase', 'cp_eaves']);
+    expect(m.checkpoints.find((c) => c.id === 'cp_table')).toMatchObject({ anchor: 'torii_tunnel_end', face: 'offering_table', done: [M23.gate, M23.tunnel] });
+    expect(m.checkpoints.find((c) => c.id === 'cp_table')?.done).not.toContain(M23.capsule);
     expect(m.checkpoints.find((c) => c.id === 'cp_chase')?.done).toContain(M23.capsule);
     expect(m.cheese).toHaveLength(3);
     expect(new Set(m.cheese.map((c) => c.id)).size).toBe(3);

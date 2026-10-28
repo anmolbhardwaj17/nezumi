@@ -105,7 +105,7 @@ try {
     if (!(await until(`${c.id} the retry card`, () => !!ui().retryCard && fadeNow() > 0.98, 3, wall))) return fail(`${c.id}: no retry card (${JSON.stringify(ui().retryCard)})`);
     s = ui();
     log.push(`${c.id} C: checkpoint ${cp} card ${JSON.stringify(s.retryCard)}`);
-    if (!/^Back to (checkpoint \d+ of \d+|the start)$/.test(String(s.retryCard.back)) || !/^Step \d+: /.test(String(s.retryCard.step))) return fail(`${c.id}: the card does not say where (${JSON.stringify(s.retryCard)})`);
+    if (!/^Back to (checkpoint \d+ of \d+(: [^:]+)?|the start)$/.test(String(s.retryCard.back)) || !/^Step \d+: /.test(String(s.retryCard.step))) return fail(`${c.id}: the card does not say where (${JSON.stringify(s.retryCard)})`);
     await S.until('the card faded in', () => Number(getComputedStyle(document.getElementById('retry-card')).opacity) > 0.98, 2, wall);
     await heldShot(`${c.id}_retry_card`);
     D.ui('toastHold', { on: true });

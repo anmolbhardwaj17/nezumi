@@ -273,6 +273,9 @@ export const ROOFTOPS_ANCHORS: Record<string, Anchor> = {
    * the laundry heaped in the basket (by its south rim), the bottle cap on the tank lid beside the hatch.
    */
   gutter_ball: A((GUTTER_C.x0 + GUTTER_C.x1) / 2, 0, CABLE.z + 0.62, 0),
+  // P4-064: M22's restart with the ball in the mouth: on roof C's floor east of the junction crate, on the cable's line,
+  // facing west at the crate, the junction box and the cable (the way back).
+  m22_ball_east: A(JUNCTION_CRATE.x1 + 0.32, 0, CABLE.z, -HALF_PI),
   laundry_ring: A(BASKET.x, BASKET.h, BASKET.z - 0.12, 0),
   tank_cap: A(14.12, TANK.top, 7.29, 0),
   /** The crows: circle centres over the open roofs (by day) and their night roosts on the parapets and the hut. */

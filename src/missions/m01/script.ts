@@ -3,7 +3,7 @@ import type { DialogueDef } from '../../narrative/dialogue';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
 import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
 import { GoalEta } from '../runtime/eta';
-import { BRIDGE, NESTS, SHRINE, TRENCH } from '../../world/regions/den/layout';
+import { BRIDGE, CHEST_GAP, NESTS, PIER, SHRINE, TRENCH } from '../../world/regions/den/layout';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { FloodCycle, FloodSound, type FloodCue } from './flood';
 
@@ -260,6 +260,14 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
     host.emit('pups_spotted', {});
   });
 
+  // P4-059: the squeeze step ends on the real crawl through Miso's drawer slot, out of its east mouth (`b`), never on a place
+  // alone (the chest top is closed by her stock now, but a step judged by position counted any way round).
+  let throughEast = false;
+  const offSqueeze = host.bus.on('player:squeezed', (e) => {
+    if (e.gap !== CHEST_GAP.id) return;
+    throughEast = e.to === 'b';
+  });
+
   const offPups = host.bus.on('pup:state', (e) => {
     const now = host.elapsed();
     const beat = BEAT_OF[cur ?? ''] ?? 5;
@@ -285,6 +293,10 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
       eta.update(host.goalGap?.() ?? null, now);
       queue.step();
       const feet = host.feet();
+      if (cur === M01.squeeze && throughEast && feet && feet[0] > PIER.x1) {
+        throughEast = false;
+        host.complete(M01.squeeze);
+      }
       if (floodOn && feet) {
         flood.update(dt);
         playCues(floodSound.step(flood.phase, flood.blocked));
@@ -316,6 +328,7 @@ export function createM01Script(host: MissionScriptHost): MissionScript {
       offMode();
       offRear();
       offPups();
+      offSqueeze();
       offObjective();
       queue.clear();
       playCues(floodSound.reset());

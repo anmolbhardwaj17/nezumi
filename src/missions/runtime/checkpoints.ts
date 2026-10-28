@@ -15,6 +15,11 @@ export interface CheckpointDef {
    * into the room, so a respawn never looks at a wall. Unset: the anchor's own facing.
    */
   face?: string;
+  /**
+   * P4-060: a short name of the place for the retry card ("by the cook's counter"): the line reads "Back to checkpoint 3 of 4:
+   * by the cook's counter". Unset: the number only.
+   */
+  label?: string;
   /** Objectives complete at this checkpoint (their prerequisites count too). */
   done: string[];
   zone?: string;
@@ -85,7 +90,7 @@ export class CheckpointTracker {
  * first required objective active in the saved snapshot, numbered like the tracker: done + 1).
  */
 export function restartLine(objectives: readonly ObjectiveNode[], defs: readonly CheckpointDef[], latest: SavedCheckpoint | null): { back: string; step: string | null } {
-  const back = latest ? `Back to checkpoint ${latest.index + 1} of ${defs.length}` : 'Back to the start';
+  const back = latest ? `Back to checkpoint ${latest.index + 1} of ${defs.length}${latest.def.label ? `: ${latest.def.label}` : ''}` : 'Back to the start';
   const req = objectives.filter((n) => !n.optional);
   if (!latest) {
     const first = req.find((n) => (n.after ?? []).length === 0) ?? req[0];

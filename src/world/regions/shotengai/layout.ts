@@ -417,6 +417,8 @@ export const SHOTENGAI_ANCHORS: Record<string, Anchor> = {
   /** Route A: the foot of the drainpipe (facing it), on the ramen awning where the pipe's mantle lands, at the lantern line's
    *  start (facing along it), on the tobacconist's awning past the line's end, and on the cardboard under the awning's edge. */
   a_drainpipe: A(DRAINPIPE.x, 0, -3.62, Math.PI),
+  /** P4-063: on the tile in front of the second vending machine's slot (M17's lose step marker by default), facing it. */
+  m17_slot: A(VENDING.xs[1], 0, VENDING_FRONT - 0.12, 0),
   a_awning_ramen: A(AWNING_RAMEN.x0 + 0.2, AWNING_TOP, -3.55, HALF_PI),
   a_line_start: A(7.606, AWNING_TOP, -3.62, 0.145),
   a_line_end: A(8.68, AWNING_TOP, 3.62, Math.PI),

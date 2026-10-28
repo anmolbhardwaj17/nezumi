@@ -212,7 +212,7 @@
      "reward": {"cheese": 45}, "optional": "Take the page without tearing it.", "length_min": [6, 8]},
 
     {"id": "M27", "chapter": 3, "title": "The Inspector's Cat", "types": ["tail"], "time": "dusk", "weather": "clear", "era": "present", "play_as": "haru", "core": true,
-     "regions": ["back_alley", "rooftops"], "start": "back_alley.street_end", "end": "rooftops.mori_window",
+     "regions": ["back_alley", "rooftops"], "start": "back_alley.m27_start", "end": "rooftops.mori_window",
      "summary": "Follow Inspector Mori home without being seen. At his window, a white cat jumps into his arms.",
      "beats": ["Tail meter: stay close enough to keep him in sight, far enough not to be seen.", "Use the rooftops running parallel to the street.", "At the apartment window: Shiro jumps into Mori's arms. The reveal.", "Leave quietly before Shiro notices."],
      "introduces": ["tail"], "enemies": ["mori", "pedestrian", "pedestrian", "shiro"],

@@ -93,6 +93,11 @@ export const NO_CROW_HIT = { id: 'no_crow_hit' } as const;
 
 /** Kept facts (over checkpoint restarts): the run started once, a crow hit landed. */
 export const KEEP = { ran: 'm22_ran', hit: 'm22_hit' } as const;
+/**
+ * P4-064: the checkpoint on roof C once the ball is picked up (a zone checkpoint the script raises on the pickup: the ball step
+ * runs from roof C to the nest, so no objective ends there). A restart at it puts the ball straight into the mouth.
+ */
+export const CP_BALL = { id: 'cp_ball', zone: 'm22_ball', anchor: 'm22_ball_east' } as const;
 
 /**
  * The third crow (missions.json M22: three crows; the region's own two circle roofs A and B): over roof A's open north east,

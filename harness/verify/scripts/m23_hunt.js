@@ -70,7 +70,8 @@ const summary = { case: C };
 try {
   D.timeScale(1);
   D.ui('setting', { path: 'access.subtitles', value: false });
-  await D.startMission('M23', { checkpoint: 2 });
+  // P4-065: cp_table is checkpoint 2 now: cp_chase is 3.
+  await D.startMission('M23', { checkpoint: 3 });
   await until('M23 running at the chase checkpoint', () => M().status === 'running' && D.state().region === 'inari_shrine' && player() && player().grounded, 30);
   const chase = D.region('anchorPos', { name: 'm23_chase' });
   const perch = D.region('anchorPos', { name: 'm23_perch' });

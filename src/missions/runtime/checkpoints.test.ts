@@ -59,4 +59,11 @@ describe('restartLine (P4-057)', () => {
     t.save(defs[1]!, { ...state(9), graph: { status: 'running', nodes: { o1: { status: 'done', have: 0, elapsed: 0 }, o2: { status: 'active', have: 0, elapsed: 0 }, opt: { status: 'active', have: 0, elapsed: 0 }, o3: { status: 'locked', have: 0, elapsed: 0 } } } });
     expect(restartLine(objs, defs, t.latest())).toEqual({ back: 'Back to checkpoint 2 of 3', step: 'Step 2: Hide under the fridge' });
   });
+
+  it('P4-060: a checkpoint with a label names its place after the number', () => {
+    const named: CheckpointDef[] = [defs[0]!, { ...defs[1]!, label: 'by the fridge' }, defs[2]!];
+    const t = new CheckpointTracker(named);
+    t.save(named[1]!, { ...state(9), graph: { status: 'running', nodes: { o1: { status: 'done', have: 0, elapsed: 0 }, o2: { status: 'active', have: 0, elapsed: 0 }, o3: { status: 'locked', have: 0, elapsed: 0 } } } });
+    expect(restartLine(objs, named, t.latest()).back).toBe('Back to checkpoint 2 of 3: by the fridge');
+  });
 });

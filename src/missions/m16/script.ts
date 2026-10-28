@@ -201,8 +201,34 @@ export function createM16Script(host: MissionScriptHost): MissionScript {
     // region load clears them with the whole guard system.
     // A restart past beat 1 (cp_nests) begins their loop at the van (`atVan`): fair to a rat by the nests.
     host.spawnActors(host.done().includes(M16.alley) ? PEST_SPAWNS_AT_VAN : PEST_SPAWNS);
+    // P4-062: a restart at cp_line (the gather done, the drain not yet): all four pups in the line behind Haru, as they were.
+    const feet = host.feet();
+    if (feet && host.done().includes(M16.gather) && !host.done().includes(M16.drain)) {
+      if (!host.spawnPups) return;
+      // Haru stands facing the drain mouth (the checkpoint's `face`): the line is behind him, to the west.
+      const mouth = host.anchor(DRAIN.at);
+      const yaw = mouth ? Math.atan2(mouth[0] - feet[0], mouth[2] - feet[2]) : Math.PI / 2;
+      removers.push(host.spawnPups({ follow: true, pups: lineBehind(PUPS, feet, yaw) }));
+      for (const p of PUPS) {
+        pupState.set(p.id, 'follow');
+        found.add(p.id);
+      }
+      return;
+    }
     if (host.spawnPups) removers.push(host.spawnPups({ pups: PUPS.map((p) => ({ id: p.id, nest: p.nest, yaw: p.yaw, look: p.look })) }));
     for (const p of PUPS) pupState.set(p.id, 'nest');
+  };
+
+  /** The pups in the line behind Haru facing `yaw`: a 2 by 2 block, the first pair 0.42 m back (the den's arrival too). */
+  const lineBehind = (pups: typeof PUPS, feet: Vec3Tuple, yaw: number): Array<{ id: string; nest: Vec3Tuple; yaw: number; look: number }> => {
+    const bx = -Math.sin(yaw);
+    const bz = -Math.cos(yaw);
+    return pups.map((p, i) => {
+      const back = 0.42 + Math.floor(i / 2) * LINE_GAP;
+      const side = (i % 2 === 0 ? -1 : 1) * 0.12;
+      const nest: Vec3Tuple = [feet[0] + bx * back + bz * side, feet[1], feet[2] + bz * back - bx * side];
+      return { id: p.id, nest, yaw, look: p.look };
+    });
   };
 
   /**
@@ -216,16 +242,7 @@ export function createM16Script(host: MissionScriptHost): MissionScript {
     const came = PUPS.filter((p) => !lost.has(p.id));
     if (!host.spawnPups || came.length === 0) return;
     // Haru comes out of the culvert facing north into the den (`drain_exit`): the pups are behind him, at its mouth.
-    const yaw = DEN_ARRIVE_YAW;
-    const bx = -Math.sin(yaw);
-    const bz = -Math.cos(yaw);
-    const pups = came.map((p, i) => {
-      const back = 0.42 + Math.floor(i / 2) * LINE_GAP;
-      const side = (i % 2 === 0 ? -1 : 1) * 0.12;
-      const nest: Vec3Tuple = [feet[0] + bx * back + bz * side, feet[1], feet[2] + bz * back - bx * side];
-      return { id: p.id, nest, yaw, look: p.look };
-    });
-    removers.push(host.spawnPups({ follow: true, pups }));
+    removers.push(host.spawnPups({ follow: true, pups: lineBehind(came, feet, DEN_ARRIVE_YAW) }));
     for (const p of came) pupState.set(p.id, 'follow');
   };
 
