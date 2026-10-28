@@ -60,6 +60,27 @@ export interface CatLookDef {
   ghost?: number;
   /** P4-054: a fluffy pom on the tail's end (radius at head scale 1, m; 0 none): Shiro's bob in the key art. */
   pom?: number;
+  /**
+   * P4-054 (attempt 2): how far the eye's front stands out of the face (m at eye size 1; `EYE.proud` 0.0034 when absent).
+   * The kitten's eyes sit nearly flush, set into the head, so no glossy ball bulges out at the sides.
+   */
+  eyeProud?: number;
+  /**
+   * P4-054 (attempt 2): the iris drawn on the eye sphere: where its dark edge band starts and ends (eye sphere radius; the
+   * P4-008 0.66 to 0.8 when absent) and how dark the band and the eye past it go (0.75). The kitten's iris fills the eye
+   * to a thin dark edge (the portrait), never a thick ring round a small iris.
+   */
+  irisRim?: [number, number, number];
+  /** P4-054 (attempt 2): round pupil radius on the eye sphere at pupil 1 (0.36 when absent; the kitten's big soft pupils). */
+  pupilR?: number;
+  /** P4-054 (attempt 2): the iris centre shifted toward the nose (eye sphere units), so eyes turned out with the face look ahead. */
+  irisIn?: number;
+  /** P4-054 (attempt 2): the kitten's painted iris: faint radial fibres, the lid's shade over its top, a second small catch light. */
+  irisSoft?: number;
+  /** P4-054 (attempt 2): past this radius from the iris centre the eye is drawn as fur (a round opening; absent none). */
+  eyeSocket?: number;
+  /** P4-054 (attempt 2): the eye's roughness (0.07 when absent); the kitten's soft eye keeps the sky off its edge. */
+  eyeRough?: number;
 }
 
 /**
@@ -75,6 +96,11 @@ export interface CatHeadShape {
   brow: number;
   muzzle: number;
   nose: number;
+  /**
+   * P4-054 (attempt 2): fur tufts out of the cheeks and jaw (0 or absent none; 1 the kitten's portrait): pointed fur edges
+   * that taper the face below the eyes, so the head is not a plain ball.
+   */
+  ruff?: number;
 }
 
 const BASE_TABBY: Omit<CatLookDef, 'id' | 'rig' | 'scale'> = {
@@ -152,24 +178,31 @@ export const CAT_LOOKS: Record<CatLook, CatLookDef> = {
     innerEar: 0xdda4a0,
     paw: 0xd6d1c9,
     stripes: false,
-    // Grey green kitten eyes (the portrait).
+    // Soft grey blue kitten eyes (the portrait): pale at the pupil, a deeper grey blue toward a thin dark edge.
     iris: [
-      [0.4, 0.5, 0.52],
-      [0.13, 0.19, 0.2],
+      [0.46, 0.55, 0.6],
+      [0.2, 0.27, 0.32],
     ],
-    eye: 1.06,
+    eye: 1.14,
     notch: 0,
     collar: 'string_bell',
     sheen: 0.35,
     fluff: 0.006,
-    cell: 1.3,
+    cell: 1.15,
     eyeOpen: 1,
-    lid: 2,
+    lid: 0.94,
     lidTilt: 0,
     pupilRound: 1,
-    glint: 0.16,
-    head: { skull: [1, 1, 1], cheek: 0.95, jowl: 0, brow: 0, muzzle: 0.8, nose: 0.6 },
+    glint: 0.15,
+    head: { skull: [1.08, 0.96, 0.97], cheek: 1.02, jowl: 0, brow: 0, muzzle: 0.8, nose: 0.6, ruff: 1.15 },
     pom: 0.022,
+    eyeProud: 0.0011,
+    irisRim: [0.8, 0.9, 0.85],
+    pupilR: 0.38,
+    irisIn: 0.16,
+    eyeRough: 0.28,
+    eyeSocket: 0.97,
+    irisSoft: 1,
   },
   // P4-054: the fish market's cat (portrait_market_cat): a heavy orange tabby tom, cream muzzle and chest, amber eyes
   // under a heavy grumpy lid, his right ear torn, a full tail.

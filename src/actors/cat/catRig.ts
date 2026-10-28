@@ -140,7 +140,9 @@ export const KITTEN_FACE: CatFaceRig = {
   earAt: [0.029, 0.041, 0.02],
   ear: { scale: 1.28, tilt: 0.34, yaw: 0.15, lean: 0 },
   eyeAt: [0.0185, 0.008, 0.064],
-  eye: { out: 0.1, up: 0.05, slant: 0.06, r: [1.1, 1.1, 0.72] },
+  // P4-054 (attempt 2): a flat lens turned out with the face (the iris drawn toward the nose, `irisIn`), so the eyes sit
+  // in the head instead of bulging out at the sides.
+  eye: { out: 0.26, up: 0.14, slant: 0.06, r: [1.1, 1.1, 0.26] },
 };
 /** The market tom: ears set out to the sides, heavy lidded eyes (portrait_market_cat). */
 export const MARKET_FACE: CatFaceRig = {

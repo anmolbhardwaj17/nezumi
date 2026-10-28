@@ -169,6 +169,31 @@ export function standPrims(rig: CatRigDef, fluff = 0, look?: CatLookDef): Prim[]
   for (const s of [1, -1]) head([0.029 * s * (0.6 + 0.4 * F.cheek), 0.158 - 0.004 * (F.cheek - 1), 0.212], [0.036 * F.cheek, 0.031, 0.035], 0.025);
   if (F.jowl > 0) for (const s of [1, -1]) head([0.03 * s * F.jowl, 0.152, 0.214], [0.026 * F.jowl, 0.02 * F.jowl, 0.024], 0.022);
   if (F.brow > 0) head([0, 0.186, 0.226], [0.034 * F.brow, 0.013 * F.brow, 0.016], 0.016);
+  // P4-054 (attempt 2): cheek and jaw tufts (the kitten's portrait): tapered fur points out and down from the cheeks, so
+  // the face narrows to the chin with a fur edge instead of reading as a plain ball. Root inside the cheek, tip outside.
+  const ruff = F.ruff ?? 0;
+  if (ruff > 0) {
+    // A fan of short points round the cheek's outer and lower edge (angle down from straight out), each rooted half way
+    // into the cheek and reaching a little past its surface, swept back a little.
+    const cc: V3 = [0.029 * (0.6 + 0.4 * F.cheek), 0.158 - 0.004 * (F.cheek - 1), 0.212];
+    const cr: [number, number] = [0.036 * F.cheek, 0.031];
+    for (const s of [1, -1]) {
+      for (const [deg, reach, r0] of [
+        [-14, 0.006, 0.012],
+        [16, 0.008, 0.013],
+        [44, 0.007, 0.012],
+        [70, 0.005, 0.011],
+      ] as const) {
+        const a = (deg * Math.PI) / 180;
+        const dx = Math.cos(a);
+        const dy = -Math.sin(a);
+        const surf: V3 = [cc[0] + cr[0] * dx, cc[1] + cr[1] * dy, cc[2] - 0.004];
+        const root: V3 = [s * (cc[0] + cr[0] * dx * 0.55), cc[1] + cr[1] * dy * 0.55, cc[2] - 0.004];
+        const tip: V3 = [s * (surf[0] + dx * reach * ruff), surf[1] + dy * reach * ruff, surf[2] - 0.008 * ruff];
+        P.push({ f: roundCone(H(root), H(tip), r0 * hs + fluff * 0.6, 0.0042 * hs), k: 0.011 * hs, group: 'head', bone: 'head' });
+      }
+    }
+  }
   head(M([0, 0.153, 0.241]), [0.022 * mz, 0.017 * mz, 0.017 * mz], 0.012, 'muzzle');
   for (const s of [1, -1]) head(M([0.0115 * s, 0.1505, 0.2475]), [0.0135 * mz, 0.0115 * mz, 0.0115 * mz], 0.008, 'muzzle');
   head(M([0, 0.1375, 0.234]), [0.0145 * mz, 0.0095 * mz, 0.0135 * mz], 0.01, 'chin');
@@ -334,7 +359,7 @@ export interface CatEyeFrame {
   axes: [V3, V3, V3];
 }
 
-function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1): CatEyeFrame {
+function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1, proud: number = EYE.proud): CatEyeFrame {
   const E = rig.head.face.eye;
   const R: V3 = [EYE.r[0] * size * E.r[0], EYE.r[1] * size * E.r[1], EYE.r[2] * size * E.r[2]];
   const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-E.up, s * E.out, -s * E.slant, 'YXZ'));
@@ -347,7 +372,7 @@ function eyeFrame(s: 1 | -1, field: Sdf, rig: CatRigDef = LOAF_RIG, size = 1): C
   for (let i = 0; i < 60; i++) {
     const front = c.clone().addScaledVector(az, R[2]);
     const d = field(front.x, front.y, front.z);
-    const err = d - EYE.proud * size;
+    const err = d - proud * size;
     if (Math.abs(err) < 2e-4) break;
     c.addScaledVector(az, -err * 0.8);
   }
@@ -987,7 +1012,8 @@ export function catShape(look: CatLook = 'tabby'): CatShape {
   const furIndexCount = fur.idx.length;
   const field = bodyField(prims);
   const eyeSize = L.rig.kind === 'loaf' ? 1 : L.rig.head.scale * L.eye;
-  const eyes = { L: eyeFrame(1, field, L.rig, eyeSize), R: eyeFrame(-1, field, L.rig, eyeSize) };
+  const proud = L.eyeProud ?? EYE.proud;
+  const eyes = { L: eyeFrame(1, field, L.rig, eyeSize, proud), R: eyeFrame(-1, field, L.rig, eyeSize, proud) };
   addEye(fur, eyes.L, 1);
   addEye(fur, eyes.R, -1);
   // P4-054: eyes (and any part) carry no pattern: pad with their positions.

@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { ROOT, R } from './lib.mjs';
 import { startRecording } from './screencast.mjs';
 import { drawAll } from './seqsheet.mjs';
+import { drawCatMatch } from './catmatch.mjs';
 import { LOAD_PER_CORE_MAX } from './perfgate.mjs';
 
 const MIME = {
@@ -174,7 +175,7 @@ export async function runStep(ctx, step) {
 }
 
 // Every key that makes a step an action; anything else (timeout, args, ms, value, data, ...) is a modifier of one.
-const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'settle', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot', 'sheets', 'cpuThrottle']);
+const ACTION_KEYS = new Set(['call', 'eval', 'waitFor', 'settle', 'key', 'hold', 'input', 'script', 'sequence', 'viewport', 'reload', 'emulate', 'click', 'perf', 'shot', 'sheets', 'catMatch', 'cpuThrottle']);
 
 // One action of a step (no wait handling here: runStep waits after it). Actions that need a settle of their own (viewport,
 // emulate) only take their default one when the step gives no explicit wait.
@@ -273,6 +274,15 @@ async function runAction(ctx, step) {
       for (const f of await drawAll(sum, ctx.shotsDir)) if (f.endsWith('.png')) ctx.shots.push(path.relative(ROOT, f));
       return { ok: true };
     } catch (e) { return { ok: false, error: `sheets: ${String(e.message || e).split('\n')[0]}` }; }
+  }
+  // `{catMatch: {looks, prefix, time}}` (P4-054): the cat art match sheets (catmatch.mjs: the art beside the 3D stills the
+  // cat_match script just shot) drawn into the shots folder, so a verify run leaves cat_match_<look>.png itself.
+  if (step.catMatch) {
+    try {
+      const cfg = typeof step.catMatch === 'object' ? step.catMatch : {};
+      for (const f of await drawCatMatch({ ...cfg, shotsDir: ctx.shotsDir })) ctx.shots.push(path.relative(ROOT, f));
+      return { ok: true };
+    } catch (e) { return { ok: false, error: `catMatch: ${String(e.message || e).split('\n')[0]}` }; }
   }
   if (step.viewport) { await page.setViewportSize({ width: step.viewport[0], height: step.viewport[1] }); if (!step.wait) await page.waitForTimeout(400); return { ok: true }; }
   if (step.reload) {

@@ -14282,9 +14282,12 @@
     {
      "script": "harness/verify/scripts/cat_match.js",
      "timeout": 90000
+    },
+    {
+     "catMatch": { "looks": ["shiro", "kit_shiro", "market"], "prefix": "cat_match", "time": "night" }
     }
    ],
-   "_note": "P4-054 SHOT script, shiro_lab at night: each standing cat (Shiro, the kitten, the market cat) staged as its art shows it: cat_match_<look>_front34, _side, _face (the portraits' three quarter angle) and _sit (the M23 key art pose); the budget (at most 40k triangles, 3 draw calls a cat). node harness/bin/catmatch.mjs then puts the art beside them (cat_match_<look>.png)."
+   "_note": "P4-054 SHOT script, shiro_lab at night: each standing cat (Shiro, the kitten, the market cat) staged as its art shows it: cat_match_<look>_front34, _side, _face (the portraits' three quarter angle) and _sit (the M23 key art pose); the budget (at most 40k triangles, 3 draw calls a cat). Its last step (catMatch) puts the art beside them: cat_match_<look>.png in the shots folder."
   },
   {
    "name": "region_leak_shiro_lab",
