@@ -1429,3 +1429,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 10:46 [P4-067] start (attempt 1): Rat fights that read and feel good: controls shown, clear attack, real hit feedback
 - 2026-10-28 11:22 [P4-057] done: Step badge and number in the tracker, 1.3 s done tick, ground ring at each step's spot sized to its radius, marker with distance, 'Checkpoint saved n of m' toast with a flag icon, retry card naming the checkpoint and step; stepLint enforces verb-first text, markers on placed steps and cross-region links; 72 texts rewritten. Verifier on e7fce1cb: M02/M04/M22 step, ring, done, retry shots read; lint and 3559 tests pass; HUD clear of rat and hide threat; 19 missions pass (M20 flaked once, 3/3 alone); quick FRESH OK.
 - 2026-10-28 11:22 [P4-081] added: Flake: M20 step 15 wall-kick climb 'fell back down after 0 kicks'
+- 2026-10-28 12:46 [P7-111] added: Accessibility: setting to turn off hit stop and slow motion
+- 2026-10-28 12:46 [P4-072] start (attempt 1): Sprint always uses the bounding gallop, never a fast leg shuffle
