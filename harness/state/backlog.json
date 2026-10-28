@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T19:32:03.660Z",
+  "updated": "2026-10-28T20:18:15.624Z",
   "phases": [
     {
       "id": "P0",
@@ -12025,11 +12025,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T17:27:24.199Z",
-      "started": "2026-10-28T18:42:37.607Z"
+      "started": "2026-10-28T18:42:37.607Z",
+      "done": "2026-10-28T20:18:15.308Z",
+      "summary": "Real game bug: a fruitless investigation left the cook's meter at 0.4-0.6 so he looped suspicious-investigate forever; meter calms to 0.1 after a fruitless search plus re-arm margin; M24 bot crosses the cook's lane in one go. Verifier on 928d9fe4: M24 10/10 under load, negative control fails investigateCalm test, 19/19 missions, guard scenarios OK.",
+      "commit": "e7621a52"
     },
     {
       "id": "P4-088",
@@ -12043,11 +12046,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T18:08:12.374Z",
-      "started": "2026-10-28T18:42:37.646Z"
+      "started": "2026-10-28T18:42:37.646Z",
+      "done": "2026-10-28T20:18:15.453Z",
+      "summary": "Retry flow runs on wall clock; swing_gates holds the catch before the fade for swept stills; catchlint flags unheld swept/fell_off stills. Verifier: m18_floor_gate 10/10 under load, darkest 0.159, shot read.",
+      "commit": "e7621a52"
     },
     {
       "id": "P4-089",
@@ -12061,11 +12067,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T18:08:12.419Z",
-      "started": "2026-10-28T18:42:37.687Z"
+      "started": "2026-10-28T18:42:37.687Z",
+      "done": "2026-10-28T20:18:15.589Z",
+      "summary": "away:'handler' counts only when the cast placed the speaker and the rat left the region or is over 8 m from the spot. Verifier: M02 with Ginko's cast removed fails on M02_010 and M02_020; M02/M04/M07 pass; speakeraudit 0 problems.",
+      "commit": "e7621a52"
     },
     {
       "id": "P4-090",
