@@ -22,6 +22,11 @@ export interface CheckpointDef {
   label?: string;
   /** Objectives complete at this checkpoint (their prerequisites count too). */
   done: string[];
+  /**
+   * P4-082: a dialogue id: the HUD's save mark for this checkpoint waits until that dialogue ends (at most `SAVE_WAIT_MS`), so
+   * it never comes up with the lines that start there (M17: Ginko's fight lesson). The save itself happens at once.
+   */
+  markAfter?: string;
   zone?: string;
   /**
    * P4-032: mission seconds a start at this checkpoint begins at (debug and verify `startMission(id, {checkpoint})`): its timers

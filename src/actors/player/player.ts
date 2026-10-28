@@ -1321,14 +1321,30 @@ export class PlayerSystem {
     const dir: [number, number] = dl > 1e-6 ? [dx / dl, dz / dl] : [Math.sin(yaw), Math.cos(yaw)];
     const L = COMBAT.lunge;
     const finisher = target.stunned?.() === true;
-    // P4-067: a hit on a stunned rat (the finisher window) does double damage.
-    const n = (kind === 'lunge' ? L.damage : COMBAT.bite.damage) * (finisher ? 2 : 1);
-    const knock = kind === 'lunge' ? L.knock * (c.lungeKind === 'finisher' || c.lungeKind === 'counter' || finisher ? 1.4 : 1) : COMBAT.bite.knock;
     const lungeKind = kind === 'lunge' ? (c.lungeKind ?? 'dodge') : undefined;
-    const landed = target.takeHit({ by: 'haru', kind, n, dir, knock, stagger: kind === 'lunge' ? L.stagger : COMBAT.bite.stagger, pos: [...v.b], ...(finisher ? { finisher: true } : {}) });
+    // P4-082: the combo's finisher lunge and a counter break a braced rat's guard (the guard soaks `guard.breakSoak` of it).
+    const breaker = lungeKind === 'finisher' || lungeKind === 'counter';
+    const guardBreak = !finisher && breaker && target.guards?.('bite') === true;
+    // P4-067: a hit on a stunned rat (the finisher window) does double damage.
+    const n = Math.max(1, (kind === 'lunge' ? L.damage : COMBAT.bite.damage) * (finisher ? 2 : 1) - (guardBreak ? COMBAT.guard.breakSoak : 0));
+    const knock = kind === 'lunge' ? L.knock * (c.lungeKind === 'finisher' || c.lungeKind === 'counter' || finisher ? 1.4 : 1) : COMBAT.bite.knock;
+    const H = COMBAT.hitStop;
+    // P4-082: a braced rat blocks a bite or a plain lunge (no damage); a blocked bite still counts for the combo, whose third
+    // attack, the finisher lunge, breaks the guard.
+    const guarded = !finisher && target.guards?.(kind, breaker) === true;
+    if (guarded && target.blockHit) {
+      target.blockHit({ by: 'haru', kind, n: 0, dir, knock, stagger: 0, pos: [...v.b] });
+      landHit(c, target.id);
+      if (kind === 'lunge') this.vel = [0, 0];
+      this.sfx('sfx_combat_block');
+      bus?.emit('fight:feel', { kind: 'hitstop', sec: H.block, why: 'block' });
+      bus?.emit('fight:hit', { target: target.id, by: 'haru', kind, n: 0, pos: [...v.b], landed: false, blocked: true, knock, stop: H.block });
+      bus?.emit('player:combat', { act: kind, phase: 'block', target: target.id, pos: this.pos3(), ...(kind === 'bite' ? { chain: c.chain } : {}) });
+      return;
+    }
+    const landed = target.takeHit({ by: 'haru', kind, n, dir, knock, stagger: kind === 'lunge' ? L.stagger : COMBAT.bite.stagger, pos: [...v.b], ...(finisher ? { finisher: true } : {}), ...(guardBreak ? { guardBreak: true } : {}) });
     landHit(c, target.id);
     if (kind === 'lunge') this.vel = [0, 0];
-    const H = COMBAT.hitStop;
     const stop = !landed ? 0 : finisher ? H.finisher : kind === 'lunge' ? H.lunge : H.bite;
     if (landed) {
       this.combatHits++;
@@ -1337,7 +1353,7 @@ export class PlayerSystem {
       // A lunge or a finisher that lands thumps the camera a little (the Camera shake setting).
       if (finisher || kind === 'lunge') this.shakeCamera(finisher ? SHAKE.hurt : SHAKE.hurt * 0.6);
     }
-    bus?.emit('fight:hit', { target: target.id, by: 'haru', kind, n, pos: [...v.b], landed, knock, stop, ...(finisher ? { finisher: true } : {}), ...(lungeKind ? { lunge: lungeKind } : {}) });
+    bus?.emit('fight:hit', { target: target.id, by: 'haru', kind, n, pos: [...v.b], landed, knock, stop, ...(finisher ? { finisher: true } : {}), ...(lungeKind ? { lunge: lungeKind } : {}), ...(guardBreak && landed ? { guardBreak: true } : {}) });
     bus?.emit('player:combat', { act: kind, phase: 'hit', target: target.id, pos: this.pos3(), ...(lungeKind ? { kind: lungeKind } : {}), ...(kind === 'bite' ? { chain: c.chain } : {}) });
   }
 

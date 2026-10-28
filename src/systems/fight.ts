@@ -29,6 +29,8 @@ export interface FightHit {
   pos: Vec3Tuple;
   /** P4-067: a finisher (a hit on a stunned rat): double damage. */
   finisher?: boolean;
+  /** P4-082: a lunge that broke the target's guard. */
+  guardBreak?: boolean;
 }
 
 export interface FightTarget {
@@ -44,6 +46,13 @@ export interface FightTarget {
   stunned?(): boolean;
   /** P4-067: fighting Haru now (a rival hunting him; the sack always): the soft lock, the target ring and the fight camera. */
   engaged?(): boolean;
+  /**
+   * P4-082: braced now: this hit is blocked (`blockHit` instead of `takeHit`). `breaker`: a lunge that breaks a guard (the
+   * combo's finisher, a counter after a perfect dodge) is never blocked.
+   */
+  guards?(kind: 'bite' | 'lunge', breaker?: boolean): boolean;
+  /** P4-082: a blocked hit: no damage, no stagger; the shove and the guard's flash. */
+  blockHit?(h: FightHit): void;
 }
 
 export interface DummySpec {

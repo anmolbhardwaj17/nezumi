@@ -13,6 +13,50 @@ export const SAVE_FADE_IN_MS = 200;
 export const SAVE_HOLD_MS = 2000;
 export const SAVE_FADE_OUT_MS = 400;
 export const SAVE_TOTAL_MS = SAVE_FADE_IN_MS + SAVE_HOLD_MS + SAVE_FADE_OUT_MS;
+/** P4-082: a checkpoint's mark that waits for a dialogue's end (`CheckpointDef.markAfter`) shows after this long at the latest (wall ms). */
+export const SAVE_WAIT_MS = 30000;
+
+/**
+ * P4-082: a checkpoint's save mark held back until a dialogue ends (`CheckpointDef.markAfter`: M17's fight checkpoint waits
+ * for Ginko's lesson), or `SAVE_WAIT_MS` at the latest. Pure: the HUD feeds it the checkpoint, every dialogue end and the
+ * wall clock, and shows what it hands back.
+ */
+export class SaveMarkQueue {
+  private pending: { n: number | null; total: number | null; after: string; until: number } | null = null;
+
+  /** A checkpoint reached: shown now (returned) unless it waits for `after`. */
+  checkpoint(n: number | null, total: number | null, after: string | null | undefined, now: number): { n: number | null; total: number | null } | null {
+    if (!after) return { n, total };
+    this.pending = { n, total, after, until: now + SAVE_WAIT_MS };
+    return null;
+  }
+
+  /** A dialogue ended: the held mark, when it waited for that one. */
+  dialogueEnd(id: string): { n: number | null; total: number | null } | null {
+    return this.pending && this.pending.after === id ? this.flush() : null;
+  }
+
+  /** Each frame: the held mark once its wait ran out. */
+  tick(now: number): { n: number | null; total: number | null } | null {
+    return this.pending && now >= this.pending.until ? this.flush() : null;
+  }
+
+  /** A fail, restart, start or complete: the held mark is old news. */
+  drop(): void {
+    this.pending = null;
+  }
+
+  /** The dialogue a held mark waits for, or null. */
+  get waitingFor(): string | null {
+    return this.pending?.after ?? null;
+  }
+
+  private flush(): { n: number | null; total: number | null } | null {
+    const p = this.pending;
+    this.pending = null;
+    return p ? { n: p.n, total: p.total } : null;
+  }
+}
 /** The HUD margin from the screen edge (the light gem's, bottom left). */
 export const SAVE_MARGIN = 18;
 /** Gap kept to anything the mark moves up out of the way of (px). */

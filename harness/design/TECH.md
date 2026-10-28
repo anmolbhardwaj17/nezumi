@@ -280,6 +280,17 @@ As built (P4-067, combat feel; numbers in `MOVE.combat` `lock`, `combo`, `perfec
 
 Proofs: `fight_novice` (a scripted novice, attack spam and a dodge on the red flash, beats two grunts in FIGHTLAB), `fight_feedback` (hit stop, flash, knockback and pips per hit; the telegraph, stun and finisher), `player.combat.test.ts`, `combat.test.ts`, `loop.test.ts`.
 
+As built (P4-082, fight pacing; numbers in `DOBU.health`, `DOBU.guard`, `DOBU.token`, `MOVE.combat.guard`, `MOVE.combat.bite.knock`, `MOVE.combat.hitStop.block`, `RIVAL_FEEL.lead` and `far`, `TELEGRAPH_RING_LOOK`):
+
+- **Guard:** `FightTarget.guards(kind, breaker)` and `blockHit(h)`. A grunt (`DOBU.guard.kinds`) is braced unless stunned or recovering from a strike that missed (`brain.hit` false). A blocked hit: no damage or stagger, `fight:hit {landed: false, blocked: true}`, `player:combat` phase `block`, a 0.035 s hit stop, `sfx_combat_block`, a blue grey coat flash, the "Blocked" tag; a blocked bite still counts for the combo and shoves the rat back along the bite (not while it winds up or strikes). Breakers (the `finisher` and `counter` lunges) land with `guardBreak` (damage minus `MOVE.combat.guard.breakSoak` 1) and a "Guard broken" pop.
+- **Wary:** a stun sets `waryT` (stun plus 2.5 s): a lunge then staggers 0.4 s, no stun.
+- **Health and cadence:** grunt 5; token gap 1.8 s, cooldowns 2.0 to 3.0 s; `FightGroup.request` serves the rat that held the token longest ago among those asking within 0.1 s (no rat starves). A hit on a staggered rat restarts its stagger (its knockback plays out).
+- **Knockback:** bite 2.3 m/s (0.25 m in 0.3 s).
+- **Telegraph:** the red flash shows for the last `RIVAL_FEEL.lead` 0.35 s of any windup (`RivalRat.flashing()`, the HUD "!" badge with it), times `telegraphGain(d)` (1 at 1.2 m from Haru up to 3.6 at 4 m); from 1.2 m out the upright telegraph ring (`GoalRingFx.faceCamera`, the goal ring's programs) closes from 0.4 to 0.12 m round the rat (times 0.6 at 1.2 m up to 1 at 4 m). The fight pop moves above a rival's pips it would cover. Pips sit 0.115 m over the feet (was 0.16). Any rival with pips has no detection eye.
+- **Checkpoint mark:** `CheckpointDef.markAfter` (a dialogue id): the save mark waits for its end (`SaveMarkQueue`, at most 30 s); M17's `cp_fight` waits for Ginko's lesson.
+
+Proofs: `fight_novice` (12.6 s, no pip lost, 4 of 5 strikes dodged; the spammer who never dodges ends on 1 pip), `fight_feedback` (blocked bites with 0.25 m knockback, the guard break, the finisher, the far telegraph's flash, ring and mark), `player.combat.test.ts` (guard), `fightBrain.test.ts`, `saveMark.test.ts`.
+
 ### Camera (platformer follow)
 
 | Item | Target |

@@ -103,14 +103,26 @@ describe('FightBrain (P3-014, GAME.md Dobu-kai rats)', () => {
     expect(b.phase).toBe('circle');
   });
 
-  it('3 health for a grunt, 2 for the thief; at 0 it is beaten and runs off for good', () => {
+  it('P4-082: a hit on a staggered rat staggers it afresh (its knockback plays out in full)', () => {
+    const g = new FightGroup('g');
+    const b = new FightBrain('x', 'grunt', g);
+    b.takeHit(1, 1.0);
+    for (let i = 0; i < 48; i++) b.step(DT, { dist: 0.4 });
+    expect(b.phase).toBe('stagger');
+    b.takeHit(1, 0.4);
+    expect(b.t).toBe(0);
+    for (let i = 0; i < 20; i++) expect(b.step(DT, { dist: 0.4 }).intent.move).toBe('knock');
+  });
+
+  it('5 health for a grunt (P4-082, was 3), 2 for the thief; at 0 it is beaten and runs off for good', () => {
     const g = new FightGroup('g');
     const grunt = new FightBrain('gr', 'grunt', g);
     const thief = new FightBrain('th', 'thief', g);
-    expect(grunt.health).toBe(3);
+    expect(grunt.health).toBe(5);
     expect(thief.health).toBe(2);
     const ev: BrainEvent[] = [];
     grunt.takeHit(2, 0.6, ev);
+    grunt.takeHit(2, 0.4, ev);
     expect(grunt.alive).toBe(true);
     grunt.takeHit(1, 0.4, ev);
     expect(grunt.alive).toBe(false);

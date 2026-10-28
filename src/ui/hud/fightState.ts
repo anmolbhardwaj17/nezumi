@@ -16,6 +16,8 @@ export interface FightFoe {
   windup: 'bite' | 'lunge' | null;
   /** Locked by the soft lock now. */
   locked: boolean;
+  /** P4-082: a bite just met its guard (the "Blocked" tag for `FIGHT_HUD.blocked` s). */
+  blocked?: boolean;
 }
 
 export interface FightHud {
@@ -32,7 +34,7 @@ export interface FightHud {
 }
 
 /** Rivals within `show` m get pips; a hunting one within `near` m (or an open fight) puts the strip up. */
-export const FIGHT_HUD = { show: 6, near: 3 } as const;
+export const FIGHT_HUD = { show: 6, near: 3, blocked: 0.6 } as const;
 
 /** The control strip's rows (prompt text with `{action}` glyph tokens), in the order the lesson teaches them. */
 export const FIGHT_ROWS = [

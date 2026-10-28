@@ -50,12 +50,12 @@ export interface GameEvents {
    * (`miss`, the 0.5 s opening). Missions (the M17 tutorial hints) and the combat AI read it.
    */
   /** P4-067: `perfect` (a dodge just as a strike was due: the counter window), `lunge` starts say their `kind` and stamina `cost`. */
-  'player:combat': { act: 'dodge' | 'bite' | 'lunge'; phase: 'start' | 'hit' | 'miss' | 'perfect'; target?: string; pos: Vec3Tuple; kind?: string; cost?: number; chain?: number };
+  'player:combat': { act: 'dodge' | 'bite' | 'lunge'; phase: 'start' | 'hit' | 'miss' | 'perfect' | 'block'; target?: string; pos: Vec3Tuple; kind?: string; cost?: number; chain?: number };
   /** P3-013: damage asked for while the dodge's invulnerable window ran was ignored (M17's "dodge ok", M49's dodged pounce). */
   'player:dodged': { source: string; pos: Vec3Tuple };
   /** P3-013: a bite or lunge reached a fight target (`landed` false when the target refused it, a rival dodging). */
   /** P4-067: `finisher` (a hit on a stunned rat ends it), `lunge` the lunge's kind, `knock` m/s, `stop` the hit stop (s). */
-  'fight:hit': { target: string; by: string; kind: 'bite' | 'lunge'; n: number; pos: Vec3Tuple; landed: boolean; finisher?: boolean; lunge?: string; knock?: number; stop?: number };
+  'fight:hit': { target: string; by: string; kind: 'bite' | 'lunge'; n: number; pos: Vec3Tuple; landed: boolean; finisher?: boolean; lunge?: string; knock?: number; stop?: number; /** P4-082: the bite met the rat's guard (no damage). */ blocked?: boolean; /** P4-082: the lunge broke a guard. */ guardBreak?: boolean };
   /**
    * P4-067 fight feel on the game clock (main.ts drives the loop): `hitstop` holds the whole world `sec` s of game time, `slowmo`
    * runs it at `k` of its speed for `sec` s (a perfect dodge).

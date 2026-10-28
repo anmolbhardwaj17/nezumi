@@ -43,7 +43,8 @@ export interface CombatHud {
 }
 
 /** Pips over a rival's head: the point (m over its feet) they sit over, and the box (px) the rat must stay clear of. */
-const HEAD_LIFT = 0.16;
+/** P4-082: 0.115 (was 0.16: the pips floated a head's height over the ears). */
+const HEAD_LIFT = 0.115;
 const RAT_GAP = 8;
 
 export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): CombatHud {
@@ -73,7 +74,7 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
   let popUntil = 0;
   let popText = '';
   const foeEls = new Map<string, { box: HTMLElement; pips: HTMLElement; tag: HTMLElement; n: number }>();
-  let shown: Array<{ id: string; x: number; y: number; health: number; max: number; stunned: boolean; windup: string | null; locked: boolean; lifted: boolean }> = [];
+  let shown: Array<{ id: string; x: number; y: number; health: number; max: number; stunned: boolean; windup: string | null; locked: boolean; lifted: boolean; blocked: boolean }> = [];
   let last: FightHud | null = null;
   let lessonShown: FightRowId | null = null;
 
@@ -150,7 +151,8 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
       e.box.classList.toggle('stunned', foe.stunned);
       e.box.classList.toggle('windup', foe.windup !== null);
       e.box.classList.toggle('locked', foe.locked);
-      e.tag.textContent = foe.stunned ? 'Stunned' : foe.windup ? '!' : '';
+      e.tag.textContent = foe.stunned ? 'Stunned' : foe.windup ? '!' : foe.blocked ? 'Blocked' : '';
+      e.box.classList.toggle('blocked', !foe.stunned && !foe.windup && foe.blocked === true);
       e.tag.hidden = e.tag.textContent === '';
       e.box.setAttribute('aria-label', `Rival health ${foe.health} of ${foe.max}${foe.stunned ? ', stunned' : ''}`);
       let x = p.x;
@@ -165,7 +167,7 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
       }
       x = Math.round(x);
       y = Math.round(y);
-      shown.push({ id: foe.id, x, y, health: foe.health, max: foe.max, stunned: foe.stunned, windup: foe.windup, locked: foe.locked, lifted });
+      shown.push({ id: foe.id, x, y, health: foe.health, max: foe.max, stunned: foe.stunned, windup: foe.windup, locked: foe.locked, lifted, blocked: foe.blocked === true });
     }
     for (const [id, e] of foeEls) {
       if (seen.has(id)) continue;
@@ -177,8 +179,16 @@ export function createCombatHud(parent: HTMLElement, glyphs: GlyphSource): Comba
     popEl.hidden = !popOn;
     if (popOn && fr.ratRect) {
       const x = (fr.ratRect.x0 + fr.ratRect.x1) / 2;
-      const y = Math.max(40, fr.ratRect.y0 - RAT_GAP - 36);
+      let y = Math.max(40, fr.ratRect.y0 - RAT_GAP - 36);
       popEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      // P4-082: never on a rival's pips (a rival right in front has its pips lifted over the rat, where the pop goes): above them.
+      for (let i = 0; i < 3; i++) {
+        const pr = boxOf(popEl);
+        const over = [...foeEls.values()].map((e) => boxOf(e.box)).filter((b) => b.x1 > b.x0 && pr.x0 < b.x1 + 4 && pr.x1 > b.x0 - 4 && pr.y0 < b.y1 + 4 && pr.y1 > b.y0 - 4);
+        if (over.length === 0) break;
+        y = Math.max(24, Math.min(...over.map((b) => b.y0)) - 6);
+        popEl.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+      }
     }
   }
 

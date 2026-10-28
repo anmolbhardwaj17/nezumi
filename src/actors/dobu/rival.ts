@@ -127,8 +127,11 @@ export interface RivalInfo {
   /** P4-067: stunned by a lunge (the finisher window) and its seconds left; the coat's flash drawn now; seconds since a hit. */
   stunned: boolean;
   stun: number;
-  flash: { kind: 'none' | 'hit' | 'telegraph'; k: number };
+  flash: { kind: 'none' | 'hit' | 'telegraph' | 'guard'; k: number };
   hitAgo: number | null;
+  /** P4-082: braced against bites now (a bite is blocked), and the bites it blocked. */
+  guard: boolean;
+  blocks: number;
   /** P4-067: fighting Haru now (the soft lock and the target ring take it). */
   engaged: boolean;
   /** P3-015 tail: its own gap, the gap now along the trail, its station, what blocks it (null: none). */
@@ -162,9 +165,21 @@ export function rivalModel(kind: RivalKind, carry?: RivalSpec['carry']): RatMode
 
 /**
  * P4-067 the rival's hit and telegraph feel: the hit flash (s, emissive colour), the squash (s, depth for a bite and for a
- * lunge or finisher), the telegraph's red coat pulse (emissive colour, strength at the windup's start and end, rad/s).
+ * lunge or finisher), the telegraph's red coat pulse (emissive colour, strength at the flash's start and end, rad/s).
+ * P4-082: the red flash lights `lead` s before the strike (any attack), brighter by `far` with the distance from Haru
+ * (`telegraphGain`), and a blocked bite's squash depth (`block`).
  */
-export const RIVAL_FEEL = { flash: 0.1, hit: [0.95, 0.9, 0.8] as const, squashFor: 0.18, squash: [0.14, 0.24] as const, red: [1, 0.1, 0.04] as const, tele: [0.18, 0.55] as const, pulse: 28 } as const;
+export const RIVAL_FEEL = { flash: 0.1, hit: [0.95, 0.9, 0.8] as const, squashFor: 0.18, squash: [0.14, 0.24] as const, red: [1, 0.1, 0.04] as const, tele: [0.18, 0.55] as const, pulse: 28, lead: 0.35, far: { from: 1.2, to: 4, gain: 2.6 }, block: 0.06 } as const;
+
+/**
+ * P4-082: the telegraph's strength by the rat's distance from Haru (m): 1 up close, rising to `1 + far.gain` from `far.to` m
+ * on (the camera sits behind Haru, so a rat far from him is small on screen; its red pulse must still read).
+ */
+export function telegraphGain(d: number): number {
+  const F = RIVAL_FEEL.far;
+  const u = Math.max(0, Math.min(1, (d - F.from) / (F.to - F.from)));
+  return 1 + F.gain * u;
+}
 
 const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)), Number((v[1] ?? 0).toFixed(3)), Number((v[2] ?? 0).toFixed(3))];
 const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -240,8 +255,14 @@ export class RivalRat implements FightTarget {
   private hitAgo = Infinity;
   private hitHeavy = false;
   private stunT = 0;
-  /** P4-067: the coat's flash drawn now (debug and the shots' read: 0 none, `hit` white, `telegraph` red). */
-  private flashShown: { kind: 'none' | 'hit' | 'telegraph'; k: number } = { kind: 'none', k: 0 };
+  /** P4-067: the coat's flash drawn now (debug and the shots' read: 0 none, `hit` white, `telegraph` red, `guard` P4-082 blue grey). */
+  private flashShown: { kind: 'none' | 'hit' | 'telegraph' | 'guard'; k: number } = { kind: 'none', k: 0 };
+  /** P4-082: sim seconds since a bite met its guard, the shove's time left, and the bites blocked. */
+  private blockAgo = Infinity;
+  private shoveT = 0;
+  /** P4-082: seconds a stunned grunt stays wary: no new stun until this runs out (its stun plus `DOBU.guard.wary`). */
+  private waryT = 0;
+  private blocks = 0;
   /** Events of this step for the system (fight bookkeeping). */
   readonly stepEvents: BrainEvent[] = [];
   /**
@@ -363,6 +384,52 @@ export class RivalRat implements FightTarget {
     return this.alive() && this.stunT > 0 && this.brain.phase === 'stagger';
   }
 
+  /**
+   * P4-082: braced now: a grunt blocks bites and lunges, except while it recovers from a strike that missed (Haru dodged it:
+   * the punish window) or is stunned. A guard breaker (`breaker`: the combo's finisher lunge, a counter) is never blocked. A
+   * running thief is not braced (bites stagger him).
+   */
+  guards(kind: 'bite' | 'lunge', breaker = false): boolean {
+    if (!this.alive() || this.mode === 'run') return false;
+    if (kind === 'lunge' && breaker) return false;
+    if (!DOBU.guard.kinds.includes(this.ratKind)) return false;
+    if (this.stunT > 0) return false;
+    return !(this.brain.phase === 'recover' && !this.brain.hit);
+  }
+
+  /** P4-082: a bite met the guard: no damage; it is shoved back along the bite (not while it winds up or strikes) and knows where Haru is. */
+  blockHit(h: FightHit): void {
+    if (!this.alive()) return;
+    // A bite ends a stare down; the rat squares up a moment before its first attack (as after a hit).
+    if (this.holdT > 0) this.brain.cooldown = Math.max(this.brain.cooldown, 0.6);
+    this.holdT = 0;
+    this.blockAgo = 0;
+    this.blocks++;
+    const ph = this.brain.phase;
+    if (ph !== 'windup' && ph !== 'strike') {
+      this.knock = [h.dir[0] * h.knock, h.dir[1] * h.knock];
+      this.shoveT = DOBU.guard.shove;
+    }
+    const f = this.env.foe();
+    if (f) {
+      this.lastSeen = [...f.pos];
+      this.meter = 1;
+      this.unseen = 0;
+    }
+    if (this.mode !== 'hunt' && this.mode !== 'run') this.setMode('hunt', 'bitten');
+  }
+
+  /** P4-082: the red telegraph flash is on (the last `RIVAL_FEEL.lead` s of a windup, hunting Haru). */
+  flashing(): boolean {
+    const si = this.brain.strikeIn;
+    return this.mode === 'hunt' && this.brain.phase === 'windup' && si !== null && si <= RIVAL_FEEL.lead + 1e-9;
+  }
+
+  /** P4-082: sim seconds since a bite met its guard (Infinity: never). */
+  get sinceBlock(): number {
+    return this.blockAgo;
+  }
+
   /** P4-067: fighting Haru now (hunting him or waiting for him at a gap): the soft lock, the ring and the fight camera. */
   engaged(): boolean {
     return this.alive() && (this.mode === 'hunt' || this.mode === 'blocked');
@@ -398,9 +465,12 @@ export class RivalRat implements FightTarget {
       return true;
     }
     const ev: BrainEvent[] = [];
-    // P4-067: a lunge that lands stuns it (a finisher's double damage comes in `h.n`).
-    this.brain.takeHit(h.n, h.stagger, ev);
-    this.stunT = h.kind === 'lunge' && this.brain.alive ? h.stagger : 0;
+    // P4-067: a lunge that lands stuns it (a finisher's double damage comes in `h.n`). P4-082: not again while it is wary after
+    // a stun (a guarded rat: the lunge staggers it like a bite).
+    const stun = h.kind === 'lunge' && (this.waryT <= 0 || !DOBU.guard.kinds.includes(this.ratKind));
+    this.brain.takeHit(h.n, stun ? h.stagger : Math.min(h.stagger, DOBU.guard.waryStagger), ev);
+    this.stunT = stun && this.brain.alive ? h.stagger : 0;
+    if (stun) this.waryT = h.stagger + DOBU.guard.wary;
     this.hits++;
     this.knock = [h.dir[0] * h.knock, h.dir[1] * h.knock];
     this.hop = null;
@@ -606,6 +676,8 @@ export class RivalRat implements FightTarget {
     this.clock += dt;
     this.modeT += dt;
     this.hitAgo += dt;
+    this.blockAgo += dt;
+    this.waryT = Math.max(0, this.waryT - dt);
     if (this.stunT > 0) this.stunT = this.brain.phase === 'stagger' ? Math.max(0, this.stunT - dt) : 0;
     this.stepEvents.length = 0;
     this.stepEvents.push(...this.hitEvents);
@@ -976,6 +1048,15 @@ export class RivalRat implements FightTarget {
       face = this.yaw + 1.2 * dt * 5;
     } else if (this.mode === 'blocked') face = this.lastSeen ? yawTo(this.pos, this.lastSeen) : null;
     else if (this.mode === 'idle') face = this.homeYaw;
+    // P4-082: a blocked bite shoves it back along the bite (the knockback taken as it is), facing Haru.
+    if (this.shoveT > 0) {
+      this.shoveT = Math.max(0, this.shoveT - dt);
+      if (intent.phase !== 'windup' && intent.phase !== 'strike' && this.mode !== 'flee') {
+        want = [this.knock[0], this.knock[1]];
+        free = true;
+        if (foe) face = toFoe;
+      }
+    }
     // The knockback decays.
     const kd = Math.exp(-DOBU.knockDecay * dt);
     this.knock = [this.knock[0] * kd, this.knock[1] * kd];
@@ -1141,16 +1222,26 @@ export class RivalRat implements FightTarget {
   private drawFeel(): void {
     const F = RIVAL_FEEL;
     let k = 0;
-    let kind: 'none' | 'hit' | 'telegraph' = 'none';
+    let kind: 'none' | 'hit' | 'telegraph' | 'guard' = 'none';
     let rgb: [number, number, number] = [0, 0, 0];
     if (this.hitAgo < F.flash) {
       k = 1 - this.hitAgo / F.flash;
       kind = 'hit';
       rgb = [F.hit[0] * k, F.hit[1] * k, F.hit[2] * k];
-    } else if (this.brain.phase === 'windup' && this.mode === 'hunt') {
-      const len = this.brain.attack === 'lunge' ? DOBU.lunge.windup : DOBU.bite.windup;
-      const u = Math.min(1, this.brain.t / len);
-      k = F.tele[0] + (F.tele[1] - F.tele[0]) * u * (0.75 + 0.25 * Math.cos(this.brain.t * F.pulse));
+    } else if (this.blockAgo < F.flash && this.brain.phase !== 'windup') {
+      // P4-082: a bite met the guard: a short cool flash (not the white of a hit).
+      k = 1 - this.blockAgo / F.flash;
+      kind = 'guard';
+      const g = DOBU.guard.flash;
+      rgb = [g[0] * k, g[1] * k, g[2] * k];
+    } else if (this.flashing()) {
+      // P4-082: the red flash comes the same `lead` s before every strike (a lunge's longer crouch starts unlit), so "dodge
+      // on the red flash" times a bite and a lunge alike.
+      const u = Math.min(1, 1 - (this.brain.strikeIn ?? 0) / F.lead);
+      // P4-082: brighter the farther it stands from Haru (small on screen), so the flash reads at range.
+      const f = this.env.foe();
+      const gain = f ? telegraphGain(flat(f.pos, this.pos)) : 1;
+      k = (F.tele[0] + (F.tele[1] - F.tele[0]) * u * (0.75 + 0.25 * Math.cos(this.brain.t * F.pulse))) * gain;
       kind = 'telegraph';
       rgb = [F.red[0] * k, F.red[1] * k, F.red[2] * k];
     }
@@ -1158,7 +1249,7 @@ export class RivalRat implements FightTarget {
       this.model.setFlash(rgb[0], rgb[1], rgb[2]);
       this.flashShown = { kind, k };
     }
-    const sq = this.hitAgo < F.squashFor ? (1 - this.hitAgo / F.squashFor) ** 2 * (this.hitHeavy ? F.squash[1] : F.squash[0]) : 0;
+    const sq = this.hitAgo < F.squashFor ? (1 - this.hitAgo / F.squashFor) ** 2 * (this.hitHeavy ? F.squash[1] : F.squash[0]) : this.blockAgo < F.squashFor ? (1 - this.blockAgo / F.squashFor) ** 2 * F.block : 0;
     this.object.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
   }
 
@@ -1208,6 +1299,8 @@ export class RivalRat implements FightTarget {
       stun: Number(this.stunT.toFixed(3)),
       flash: { kind: this.flashShown.kind, k: Number(this.flashShown.k.toFixed(3)) },
       hitAgo: Number.isFinite(this.hitAgo) ? Number(this.hitAgo.toFixed(3)) : null,
+      guard: this.guards('bite'),
+      blocks: this.blocks,
       engaged: this.engaged(),
       tail: this.spec.tail ? { keep: Number(this.tailKeep.toFixed(3)), gap: Number(this.tailGap.toFixed(3)), station: this.station, on: this.onTrail, block: this.tailBlock?.why ?? null, blockAt: this.tailBlock ? r3(this.tailBlock.pos) : null } : null,
       run: this.run

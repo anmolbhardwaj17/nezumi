@@ -57,6 +57,14 @@ export interface RingLook {
 export const GOAL_RING_LOOK: RingLook = { color: SODIUM, min: GOAL_RING_MIN, max: GOAL_RING_MAX, band: BAND, pulse: PULSE_S, name: 'hud_goal_ring' };
 /** P4-067: the fight's target ring (lantern red #e2382b, 11 to 20 cm, a 0.9 s pulse). */
 export const TARGET_RING_LOOK: RingLook = { color: 0xe2382b, min: 0.11, max: 0.2, band: 0.022, pulse: 0.9, name: 'hud_target_ring' };
+/**
+ * P4-082: a rival's telegraph at range: a red ring upright round its body (`TELEGRAPH_RING_RISE` m over its feet, facing the
+ * camera: `faceCamera`) closing in from 40 to 12 cm through its red flash (0.6 of that 1.2 m from Haru), a quick pulse.
+ */
+export const TELEGRAPH_RING_LOOK: RingLook = { color: 0xff2a1a, min: 0.07, max: 0.4, band: 0.03, pulse: 0.18, name: 'hud_telegraph_ring' };
+export const TELEGRAPH_RING_RISE = 0.06;
+/** The ring's radius at the strike (m, before the nearness scale: 0.6 at 1.2 m from Haru up to 1 at 4 m). */
+export const TELEGRAPH_RING_FROM = 0.12;
 
 export class GoalRingFx {
   readonly object = new THREE.Group();
@@ -123,6 +131,20 @@ export class GoalRingFx {
     this.pulse.material.opacity = 0.45 * (1 - k);
     this.last = { visible: true, radius: Number(r.toFixed(3)), pos: [Number(s.pos[0].toFixed(3)), Number(s.floorY.toFixed(3)), Number(s.pos[2].toFixed(3))] };
   }
+
+  /**
+   * P4-082: stands the ring up facing the camera (`q`: its world rotation) instead of lying on the floor; `set` keeps the
+   * position. The parts' own floor turn is undone once.
+   */
+  faceCamera(q: THREE.Quaternion): void {
+    if (!this.upright) {
+      this.upright = true;
+      for (const m of this.parts()) m.rotation.x = 0;
+    }
+    this.object.quaternion.copy(q);
+  }
+
+  private upright = false;
 
   /** Builds the parts for radius `r` with fixed band widths (geometry only: the programs stay the same). */
   private shape(r: number): void {

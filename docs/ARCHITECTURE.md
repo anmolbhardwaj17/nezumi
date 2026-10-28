@@ -1406,6 +1406,20 @@ Anmol 2026-10-27: fighting the Dobu-kai rats (M17, M20) was unclear and weak. GA
 | Scenarios | `fight_novice`, `fight_feedback` (script `harness/verify/scripts/fight_feel.js`); `combat_lab_*` accept the rival's pips in place of its eye. |
 | Events | `fight:feel {kind hitstop or slowmo, sec, k, why}`, `combat:lesson {row, ms}`, `player:combat` phase `perfect` (and `kind`, `cost`, `chain`), `fight:hit` `finisher`, `lunge`, `knock`, `stop`; sfx `sfx_combat_hit_heavy`, `sfx_combat_finisher`, `sfx_combat_perfect_dodge` (requests). |
 
+### Fight pacing: guard, wary, telegraph at range (P4-082)
+
+Anmol 2026-10-28: one combo beat a grunt. GAME.md "Chapter 2 systems" (Guard and pacing); TECH.md "Combat" (As built P4-082); decisions.md "P4-082".
+
+| Path | What |
+|---|---|
+| `src/systems/fight.ts` | `FightTarget.guards(kind, breaker)`, `blockHit(h)`; `FightHit.guardBreak`. |
+| `src/actors/player/player.ts`, `moveTuning.ts` | `combatStep`: a guarded hit calls `blockHit` (chain kept, `fight:hit` blocked, phase `block`, hit stop `block`, `sfx_combat_block`); a breaker lunge (`finisher`, `counter`) on a braced rat lands with `guardBreak` minus `MOVE.combat.guard.breakSoak`. |
+| `src/actors/dobu/rival.ts`, `tuning.ts`, `fightBrain.ts` | `RivalRat.guards`, `blockHit` (shove, guard flash), `waryT`, `flashing()`, `sinceBlock`, `telegraphGain`, `RIVAL_FEEL.lead`/`far`/`block`; `RivalInfo.guard`, `blocks`; `DOBU.guard`, grunt health 5, slower `token`; `FightGroup.request` serves the longest waiting rat; a hit restarts a stagger. |
+| `src/world/regionRuntime.ts`, `src/ui/hud/goalRing3d.ts` | The telegraph ring (`teleFx`, `TELEGRAPH_RING_LOOK`, `GoalRingFx.faceCamera`, `drawTelegraphRing`), `region('rivals').teleRing`; `FightFoe.blocked`; the HUD "!" from `flashing()`. |
+| `src/ui/hud/combatHud.ts`, `fightState.ts`, `hud.ts`, `styles.css` | "Blocked" tag, the red "!" badge, pips 0.115 m over the feet, the "Guard broken" pop, no eye under pips. |
+| `src/ui/hud/saveMark.ts`, `src/missions/runtime/checkpoints.ts`, `mission.ts`, `defs/M17.ts` | `SaveMarkQueue` and `CheckpointDef.markAfter` (the save mark waits for a dialogue's end; M17 `cp_fight` waits for `M17_fight_hint`). |
+| Scenarios | `fight_novice` (10 to 20 s, 2 dodged, the spammer comparison, a timeline), `fight_feedback` (block rows, guard break, the far telegraph shot `fight_feedback_telegraph_far`, `fight_feedback_block`). |
+
 ### Dobu-kai tail, lose and the thief chase (P3-015)
 
 GAME.md "Chapter 2 systems" (Tail and lose; As built P3-015). Two more rival modes on top of P3-014's hunt, block and lose.

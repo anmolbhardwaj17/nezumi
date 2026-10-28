@@ -49,7 +49,7 @@ import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } fr
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
 import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
 import { RivalSystem } from '../actors/dobu/rivals';
-import type { RivalSpec } from '../actors/dobu/rival';
+import { RIVAL_FEEL, type RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
 import type { LeaderFrame } from '../actors/ai/follower';
 import type { CatPoseName } from '../actors/cat/catPoses';
@@ -92,7 +92,7 @@ import type { AmbienceSpec, BuiltRegion, RegionAnchor, RegionBuildHook, RegionHi
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
-import { GOAL_RING_DROP, GoalRingFx, goalRingFloor, TARGET_RING_LOOK, type GoalRingState } from '../ui/hud/goalRing3d';
+import { GOAL_RING_DROP, GoalRingFx, goalRingFloor, TARGET_RING_LOOK, TELEGRAPH_RING_FROM, TELEGRAPH_RING_LOOK, TELEGRAPH_RING_RISE, type GoalRingState } from '../ui/hud/goalRing3d';
 import { FIGHT_HUD, type FightFoe, type FightHud } from '../ui/hud/fightState';
 import { RatBodyBox, ratBoxCorners, type RatScreenRect } from '../ui/hud/ratBox';
 import { liftOverSubtitle } from '../narrative/cutsceneFrame';
@@ -287,6 +287,8 @@ export class RegionRuntime {
   private goalFx: GoalRingFx | null = null;
   /** P4-067: the fight's target ring under the rat the soft lock picked (the goal ring's look in lantern red). */
   private targetFx: GoalRingFx | null = null;
+  /** P4-082: the telegraph ring: a red ring that closes in on a rival's feet through its red flash (read at range). */
+  private teleFx: GoalRingFx | null = null;
   private goalFloor: { key: string; y: number | null } | null = null;
   private ratBox: RatBodyBox | null = null;
   private debugDraw: ColliderDebugDraw | null = null;
@@ -1116,7 +1118,7 @@ export class RegionRuntime {
     }
     // See-through occluders (P2-071): patch the region's materials before the warm up compiles them; the rat is left alone.
     clearOccluder();
-    installOccluderDither(scene, [this.player?.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object]);
+    installOccluderDither(scene, [this.player?.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object, this.teleFx?.object]);
     this.occluderSweep = 0;
     lap('dither');
     // P2-076: the new rat takes over the old one's programs before the old model is disposed (no recompile in the next frame).
@@ -1421,6 +1423,8 @@ export class RegionRuntime {
       scene.add(this.goalFx.object);
       this.targetFx = new GoalRingFx(TARGET_RING_LOOK);
       scene.add(this.targetFx.object);
+      this.teleFx = new GoalRingFx(TELEGRAPH_RING_LOOK);
+      scene.add(this.teleFx.object);
       this.ratBox = new RatBodyBox(player.model.mesh, player.model.shapeKey);
       // A face anchor wins over the spawn anchor's own camera yaw and opening arm (its pitch still applies). The camera aim is
       // picked after the first physics step, when scene queries see the new colliders (P2-133, `applyAim`).
@@ -2051,8 +2055,10 @@ export class RegionRuntime {
   }
 
   /** P3-014: read only snapshot of the rival rats, or null without any. */
-  rivalInfo(): ReturnType<RivalSystem['info']> | null {
-    return this.rivals?.info() ?? null;
+  rivalInfo(): (ReturnType<RivalSystem['info']> & { teleRing: GoalRingFx['last'] | null }) | null {
+    const i = this.rivals?.info();
+    // P4-082: with the telegraph ring drawn now.
+    return i ? { ...i, teleRing: this.teleRingInfo() } : null;
   }
 
   /** P3-016: the group escort's counts for the HUD chip (with you, waiting, lost), or null without one. */
@@ -2699,6 +2705,11 @@ export class RegionRuntime {
       this.retiredModels.push(this.targetFx);
     }
     this.targetFx = null;
+    if (this.teleFx) {
+      this.teleFx.object.removeFromParent();
+      this.retiredModels.push(this.teleFx);
+    }
+    this.teleFx = null;
     this.goalFloor = null;
     this.ratBox = null;
     this.props?.dispose();
@@ -2773,11 +2784,13 @@ export class RegionRuntime {
         p.updateCamera(world.camera, feet, frameDt);
         lap?.('camera');
       } else clearOccluder();
+      // P4-082: the telegraph ring faces the camera just placed.
+      this.drawTelegraphRing([feet.x, feet.y, feet.z], world.manualCamera ? null : world.camera);
       // P4-007: the throw marker, the lobs and the puffs.
       this.throws?.sync(alpha);
       if (--this.occluderSweep <= 0) {
         this.occluderSweep = 90;
-        installOccluderDither(world.scene, [p.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object]);
+        installOccluderDither(world.scene, [p.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object, this.teleFx?.object]);
       }
       this.followShadow(world.manualCamera ? null : feet);
       // P2B-023: a cutscene shot's key light is the follow fill aimed at its subject (camera side, at the subject's height).
@@ -2971,10 +2984,11 @@ export class RegionRuntime {
     const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? []), ...(standIns?.objects ?? [])];
     const p = this.player;
     const extras: THREE.Object3D[] = [];
-    for (const o of [p?.object, p?.dust.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object]) if (o) extras.push(o);
+    for (const o of [p?.object, p?.dust.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object, this.teleFx?.object]) if (o) extras.push(o);
     const ring = this.noiseFx;
     const goal = this.goalFx;
     const target = this.targetFx;
+    const tele = this.teleFx;
     const fade = [
       ...(p
         ? [
@@ -2988,6 +3002,7 @@ export class RegionRuntime {
       ...(ring ? [(): (() => void) => ring.showAll()] : []),
       ...(goal ? [(): (() => void) => goal.showAll()] : []),
       ...(target ? [(): (() => void) => target.showAll()] : []),
+      ...(tele ? [(): (() => void) => tele.showAll()] : []),
     ];
     const v = this.manager.variantFor(id, variant);
     // P7-098: what later features add to the build (`addBuildHook`) goes in before the compile and upload below.
@@ -5059,6 +5074,37 @@ export class RegionRuntime {
     fx.set(s ? { ...s, floorY: s.pos[1] } : null, performance.now() / 1000);
   }
 
+  /**
+   * P4-082: the telegraph ring round the nearest rival in its red flash at least `RIVAL_FEEL.far.from` m from Haru (up close
+   * the coat's flash reads; far off the rat is small): upright round its body, facing the camera, it closes in from
+   * `TELEGRAPH_RING_LOOK.max` to `min` as the strike comes. Hidden otherwise.
+   */
+  private drawTelegraphRing(feet: Vec3Tuple | null, camera: THREE.Camera | null): void {
+    const fx = this.teleFx;
+    if (!fx) return;
+    let best: { pos: Vec3Tuple; u: number; d: number } | null = null;
+    if (feet && camera && this.rivals) {
+      for (const r of this.rivals.rats) {
+        if (!r.flashing()) continue;
+        const q = r.feet;
+        const d = Math.hypot(q[0] - feet[0], q[2] - feet[2]);
+        if (d < RIVAL_FEEL.far.from || (best && best.d <= d)) continue;
+        best = { pos: q, u: Math.max(0, Math.min(1, (r.brain.strikeIn ?? 0) / RIVAL_FEEL.lead)), d };
+      }
+    }
+    const L = TELEGRAPH_RING_LOOK;
+    // Upright round the rat's body, facing the camera: a floor ring 4 m off is edge on from a rat's eye height.
+    // Smaller nearer Haru (the rat is bigger on screen there): 0.6 of the size at 1.2 m, all of it from 4 m.
+    const k = best ? 0.6 + 0.4 * Math.min(1, (best.d - RIVAL_FEEL.far.from) / (RIVAL_FEEL.far.to - RIVAL_FEEL.far.from)) : 1;
+    fx.set(best ? { pos: best.pos, radius: (TELEGRAPH_RING_FROM + (L.max - TELEGRAPH_RING_FROM) * best.u) * k, floorY: best.pos[1] + TELEGRAPH_RING_RISE } : null, performance.now() / 1000);
+    if (best && camera) fx.faceCamera(camera.quaternion);
+  }
+
+  /** P4-082: what the telegraph ring shows now (debug). */
+  teleRingInfo(): GoalRingFx['last'] | null {
+    return this.teleFx ? { ...this.teleFx.last } : null;
+  }
+
   /** P4-067: what the target ring shows now (debug and the HUD's describe). */
   targetRingInfo(): GoalRingFx['last'] | null {
     return this.targetFx ? { ...this.targetFx.last } : null;
@@ -5086,7 +5132,7 @@ export class RegionRuntime {
       if (d > FIGHT_HUD.show) continue;
       if (d <= FIGHT_HUD.near) near = true;
       const b = r.brain;
-      foes.push({ id: r.id, pos, health: b.health, max: b.maxHealth, stunned: r.stunned(), windup: b.phase === 'windup' ? (b.attack ?? 'bite') : null, locked: lock?.id === r.id });
+      foes.push({ id: r.id, pos, health: b.health, max: b.maxHealth, stunned: r.stunned(), windup: r.flashing() ? (b.attack ?? 'bite') : null, locked: lock?.id === r.id, ...(r.sinceBlock < FIGHT_HUD.blocked ? { blocked: true } : {}) });
     }
     if (foes.length === 0 && this.fightIds.size === 0) return null;
     const on = this.fightIds.size > 0 || near;

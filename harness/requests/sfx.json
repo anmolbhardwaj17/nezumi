@@ -558,7 +558,8 @@
       "loop": false,
       "mood": null,
       "used_by": [
-        "combat"
+        "combat",
+        "M17"
       ],
       "priority": 3,
       "created": "2026-10-06T11:00:00.000Z"

@@ -74,7 +74,8 @@ export const M17_MISSION: MissionDef = {
     // `face` (P2-133): a restart looks at the next goal.
     { id: 'cp_tracks', region: 'gadoshita', anchor: 'west_arch', done: [M17.exit], face: 'beer_crates' },
     // On the lane by the crate seats, the ambusher ahead: a knock out in the fight restarts here.
-    { id: 'cp_fight', region: 'gadoshita', anchor: 'm17_fight', done: [M17.lane], face: 'm17_ambush' },
+    // P4-082: its save mark waits for Ginko's lesson (M17_fight_hint, `FIGHT_HINT_ID`) to end, not over her first line.
+    { id: 'cp_fight', region: 'gadoshita', anchor: 'm17_fight', done: [M17.lane], face: 'm17_ambush', markAfter: 'M17_fight_hint' },
   ],
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [

@@ -19,7 +19,7 @@ import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
 import type { FightHud, FightRowId } from './fightState';
 import { hudChip, promptPill } from './parts';
-import { createSaveMark } from './saveMark';
+import { createSaveMark, SaveMarkQueue } from './saveMark';
 import { glyphEl } from '../glyphs/draw';
 import { equippedGadget } from '../../meta/save';
 import { unlockName } from '../../meta/rewards';
@@ -513,6 +513,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }),
     src.bus.on('fight:hit', (e) => {
       if (e.by === 'haru' && e.landed && e.finisher) combat.pop('Finisher', 900, performance.now());
+      else if (e.by === 'haru' && e.landed && e.guardBreak) combat.pop('Guard broken', 900, performance.now());
     }),
     src.bus.on('stamina:exhausted', (e) => {
       if (e.exhausted) exhaustedFlash = 1;
@@ -529,16 +530,30 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       }
       // P4-056 (Anmol 2026-10-27): a checkpoint reached in play says so (a start or restart at one emits nothing). P4-057: with
       // its number. P4-083: as the small save mark in the bottom right corner, not a box in the upper middle.
-      const cp = e.data as { source?: string; n?: number; total?: number } | undefined;
-      if (e.type === 'checkpoint' && cp?.source === 'mission') checkpointSaved(cp.n ?? null, cp.total ?? null);
+      const cp = e.data as { source?: string; n?: number; total?: number; markAfter?: string } | undefined;
+      if (e.type === 'checkpoint' && cp?.source === 'mission') {
+        // P4-082: a checkpoint whose lines start right there (M17's fight lesson) shows its mark when they end.
+        const show = saveQueue.checkpoint(cp.n ?? null, cp.total ?? null, cp.markAfter, performance.now());
+        if (show) checkpointSaved(show.n, show.total);
+      }
       // A fail, a restart or a new mission makes a save just shown old news: the mark goes at once.
-      if (e.type === 'fail' || e.type === 'restart' || e.type === 'start' || e.type === 'complete') saveMark.hide();
+      if (e.type === 'fail' || e.type === 'restart' || e.type === 'start' || e.type === 'complete') {
+        saveMark.hide();
+        saveQueue.drop();
+      }
+    }),
+    src.bus.on('dialogue:end', (e) => {
+      const show = saveQueue.dialogueEnd(e.id);
+      if (show) checkpointSaved(show.n, show.total);
     }),
     src.bus.on('escort:squeak', (e) => {
       squeakAt = [e.pos[0], e.pos[1], e.pos[2]];
       squeakUntil = performance.now() + SQUEAK_MS;
     }),
   ];
+
+  /** P4-082: a checkpoint's save mark waiting for a dialogue's end (`CheckpointDef.markAfter`). */
+  const saveQueue = new SaveMarkQueue();
 
   function checkpointSaved(n: number | null, total: number | null): void {
     saveMark.show(n, total);
@@ -839,6 +854,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const h = root.clientHeight || window.innerHeight;
     // P4-083: the save mark in the bottom right corner, moved up out of the way of the subtitle box, the fight strip, the
     // prompt pill, the health pips and the rat (last frame's boxes).
+    const held = saveQueue.tick(performance.now());
+    if (held) checkpointSaved(held.n, held.total);
     if (!saveMark.el.hidden) saveMark.update({ w, h }, saveAvoid(), toastHold);
     const key = glyphs.promptKey;
     if (frame % 6 === 0 || facts === null) {
@@ -1052,7 +1069,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     goalShown = goal ? { pos: [Number(goal.pos[0].toFixed(2)), Number(goal.pos[1].toFixed(2)), Number(goal.pos[2].toFixed(2))], radius: Number(goal.radius.toFixed(3)) } : null;
 
     // P4-067: the fight layer (the control strip, the rivals' pips, the pops) and the target ring under the locked rat.
-    updateEyes(camera, feet, w, h, new Set(fh?.on ? fh.foes.map((f) => f.id) : []));
+    // P4-082: any rival with pips over it (hunting Haru within `FIGHT_HUD.show` m) has no eye too, not only once the fight is on.
+    updateEyes(camera, feet, w, h, new Set(fh ? fh.foes.map((f) => f.id) : []));
     {
       const nowMs = performance.now();
       if (lesson && nowMs >= lesson.until) lesson = null;
@@ -1159,6 +1177,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         toastIcon: toast.hidden ? null : (toastShown?.icon ?? null),
         // P4-083: the checkpoint save mark (bottom right): its text, "n of m", opacity and screen box, or null.
         save: saveMark.describe(),
+        savePending: saveQueue.waitingFor,
         markerEdge: marker.classList.contains('edge'),
         squeak: squeak.hidden ? null : { at: squeak.style.transform, edge: squeakEdge },
         markerAt: marker.hidden ? null : marker.style.transform,

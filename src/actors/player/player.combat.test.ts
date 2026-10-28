@@ -5,7 +5,7 @@ import { InputManager } from '../../core/input';
 import { boxFromBounds } from '../../physics/colliders';
 import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
-import { TrainingDummy } from '../../systems/fight';
+import { TrainingDummy, type FightHit } from '../../systems/fight';
 import { PropWorld } from '../../systems/props';
 import { COMBAT } from './combat';
 import { PlayerSystem } from './player';
@@ -15,8 +15,19 @@ beforeAll(async () => {
   await initRapier();
 });
 
+/** P4-082: a sack that braces like a grunt: bites and plain lunges are blocked, a guard breaker lunge lands. */
+class GuardDummy extends TrainingDummy {
+  readonly blocked: FightHit[] = [];
+  guards(kind: 'bite' | 'lunge', breaker = false): boolean {
+    return !(kind === 'lunge' && breaker);
+  }
+  blockHit(h: FightHit): void {
+    this.blocked.push(h);
+  }
+}
+
 /** P3-013: Haru's combat verbs headless with real Rapier and input: open tile, a sparring sack ahead when asked. */
-function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tuple[]; fightOn?: boolean; threat?: () => number | null } = {}) {
+function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tuple[]; fightOn?: boolean; threat?: () => number | null; guard?: boolean } = {}) {
   const phys = new PhysicsWorld();
   phys.addStatics([boxFromBounds([-4, -0.3, -4], [4, 0, 4], { tag: 'floor', surface: 'tile' })]);
   const input = new InputManager();
@@ -33,7 +44,8 @@ function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tu
   bus.on('noise:emit', (e) => noises.push({ kind: e.kind, radius: e.radius }));
   const props = new PropWorld(phys, bus, new THREE.Group());
   const at: Vec3Tuple | null = o.dummyPos ?? (o.dummyAt != null ? [0, 0, o.dummyAt] : null);
-  const dummy = at ? new TrainingDummy({ id: 'dummy', pos: at, radius: 0.045, height: 0.11 }) : null;
+  const spec = { id: 'dummy', pos: at ?? ([0, 0, 0] as Vec3Tuple), radius: 0.045, height: 0.11 };
+  const dummy = at ? (o.guard ? new GuardDummy(spec) : new TrainingDummy(spec)) : null;
   const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: [], props, fightTargets: dummy ? [dummy] : [], nonCombatants: () => o.humans ?? [], fightOn: () => o.fightOn === true, ...(o.threat ? { fightThreat: o.threat } : {}) };
   const player = new PlayerSystem(phys, input, [0, 0, 0], 0, 'haru', ctx);
   const tick = (n: number, each?: (i: number) => void): void => {
@@ -235,6 +247,40 @@ describe('combat verbs in the player (P3-013)', () => {
     r.tick(20);
     expect(st0 - r.player.snapshot().stamina).toBeGreaterThan(0.29);
     expect(r.dummy?.hits.map((h) => h.kind)).toEqual(['bite', 'bite', 'lunge']);
+  });
+
+  it('P4-082 guard: bites on a braced rat are blocked but chain; the finisher lunge breaks the guard (the guard soaks 1)', () => {
+    const r = rig({ dummyAt: 0.2, guard: true });
+    const g = r.dummy as GuardDummy;
+    const hits: Array<{ blocked: boolean; guardBreak: boolean; n: number; landed: boolean }> = [];
+    r.player['ctx']?.bus.on('fight:hit', (e) => hits.push({ blocked: e.blocked === true, guardBreak: e.guardBreak === true, n: e.n, landed: e.landed }));
+    r.press('attack');
+    r.tick(6);
+    r.press('attack');
+    r.tick(32);
+    expect(g.blocked.map((h) => h.kind)).toEqual(['bite', 'bite']);
+    expect(g.hits).toHaveLength(0);
+    expect(r.combat.filter((c) => c.startsWith('bite'))).toEqual(['bite:start', 'bite:block:dummy', 'bite:start', 'bite:block:dummy']);
+    expect(r.feel.filter((f) => f.why === 'block').map((f) => f.sec)).toEqual([COMBAT.hitStop.block, COMBAT.hitStop.block]);
+    r.press('attack');
+    expect(r.player.combatInfo()).toMatchObject({ lungeKind: 'finisher' });
+    r.tick(20);
+    expect(g.hits.map((h) => [h.kind, h.n, h.guardBreak === true])).toEqual([['lunge', COMBAT.lunge.damage - COMBAT.guard.breakSoak, true]]);
+    expect(hits.map((h) => (h.blocked ? 'blocked' : h.guardBreak ? `break -${h.n}` : `-${h.n}`))).toEqual(['blocked', 'blocked', `break -${COMBAT.lunge.damage - COMBAT.guard.breakSoak}`]);
+  });
+
+  it('P4-082 guard: a plain lunge after a dodge is blocked too (only the finisher and a counter break it)', () => {
+    const r = rig({ dummyAt: 1.3, guard: true });
+    const g = r.dummy as GuardDummy;
+    r.input.inject('move', [0, 1]);
+    r.press('dodge');
+    r.input.inject('move', [0, 0]);
+    r.tick(21);
+    r.press('attack');
+    expect(r.player.combatInfo()).toMatchObject({ act: 'lunge', lungeKind: 'dodge' });
+    r.tick(30);
+    expect(g.hits).toHaveLength(0);
+    expect(g.blocked.map((h) => h.kind)).toEqual(['lunge']);
   });
 
   it('P4-067 a bite that misses breaks the chain: the next attack is a bite again', () => {

@@ -834,7 +834,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-foe-pip.on { border-color: var(--bone); background: var(--sodium); box-shadow: 0 0 5px rgba(255, 158, 61, 0.7); }
 .hud-foe.locked .hud-foe-pips { border-color: rgba(226, 56, 43, 0.85); }
 .hud-foe-tag { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #ffd36b; text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0, 0, 0, 0.8); }
-.hud-foe.windup .hud-foe-tag { font-size: 20px; color: var(--lantern-red); animation: hud-foe-warn 220ms ease-in-out infinite alternate; }
+.hud-foe.windup .hud-foe-tag { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-size: 19px; line-height: 1; letter-spacing: 0; color: #fff; background: var(--lantern-red); border: 2px solid var(--bone); text-shadow: none; box-shadow: 0 0 10px rgba(226, 56, 43, 0.75); animation: hud-foe-warn 220ms ease-in-out infinite alternate; }
+.hud-foe.windup .hud-foe-pips { border-color: rgba(226, 56, 43, 0.95); box-shadow: 0 0 10px rgba(226, 56, 43, 0.55); }
+/* P4-082: a bite met the rival's guard. */
+.hud-foe.blocked .hud-foe-tag { font-size: 12px; color: #b9c8dc; }
 .hud-foe.stunned .hud-foe-pips { border-color: #ffd36b; }
 @keyframes hud-foe-warn { from { opacity: 0.55; } to { opacity: 1; } }
 /* A short pop over the rat: "Perfect dodge", "Finisher". */

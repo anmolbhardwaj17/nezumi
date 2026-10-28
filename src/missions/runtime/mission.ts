@@ -1153,7 +1153,7 @@ export class MissionRuntime {
     const n = run.def.checkpoints.findIndex((c) => c.id === def.id) + 1;
     if (n > 0) this.deps.save.update((s) => void (s.resume = { mission: run.def.id, checkpoint: n }));
     // P4-057: the HUD's toast says which one (n of total).
-    this.emit('checkpoint', { id: def.id, region: def.region, n, total: run.def.checkpoints.length, source: 'mission' });
+    this.emit('checkpoint', { id: def.id, region: def.region, n, total: run.def.checkpoints.length, source: 'mission', ...(def.markAfter ? { markAfter: def.markAfter } : {}) });
   }
 
   /**

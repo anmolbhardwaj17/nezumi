@@ -42,10 +42,32 @@ export class FightGroup {
     this.clock += dt;
   }
 
-  /** Asks for the token: true when `id` holds it now (it already did, or it was free and the gap after the last attack ran out). */
+  /** P4-082: when each rat last took the token, and when each last asked for it (the queue). */
+  private readonly lastHeld = new Map<string, number>();
+  private readonly asked = new Map<string, number>();
+
+  /**
+   * Asks for the token: true when `id` holds it now (it already did, or it was free and the gap after the last attack ran
+   * out). P4-082: of the rats asking now (within the last 0.1 s), the one that held it longest ago goes first, so a third rat
+   * is never starved by two with short cooldowns.
+   */
   request(id: string): boolean {
     if (this.holder === id) return true;
+    this.asked.set(id, this.clock);
     if (this.holder !== null || this.clock < this.nextFree - 1e-9) return false;
+    let first = id;
+    let firstAt = this.lastHeld.get(id) ?? -Infinity;
+    for (const [other, at] of this.asked) {
+      if (other === id || this.clock - at > 0.1) continue;
+      const held = this.lastHeld.get(other) ?? -Infinity;
+      if (held < firstAt) {
+        first = other;
+        firstAt = held;
+      }
+    }
+    if (first !== id) return false;
+    this.asked.delete(id);
+    this.lastHeld.set(id, this.clock);
     this.holder = id;
     this.log.push(id);
     if (this.log.length > 32) this.log.shift();
@@ -209,6 +231,8 @@ export class FightBrain {
     }
     this.staggerLen = stagger;
     this.go('stagger', events);
+    // P4-082: a hit on a staggered rat staggers it afresh (its knockback plays out; it was cut short when the old stagger ran out).
+    this.t = 0;
     this.attack = null;
     // A hit rat waits a little before it may attack again.
     this.cooldown = Math.max(this.cooldown, 0.6);

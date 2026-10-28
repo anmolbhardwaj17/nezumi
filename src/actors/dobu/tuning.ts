@@ -75,10 +75,20 @@ export const DOBU = {
   /** The jaws: a point `ahead` m in front of the feet at scale 1 (the snout tip is 0.156 m ahead), radius `r`. */
   jaw: { ahead: 0.156, r: 0.012 },
   /** One attack token per group: the gap after an attack (s) and each rat's own cooldown range (s, seeded). */
-  token: { gap: 0.8, cooldown: [1.1, 1.8] as const, hold: 2.0 },
+  token: { gap: 1.8, cooldown: [2.0, 3.0] as const, hold: 2.0 },
   /** Knockback decay (1/s). */
   knockDecay: 8,
-  health: { grunt: 3, thief: 2 },
+  /** P4-082: a grunt takes 5 (was 3: one combo beat it), the thief 2. */
+  health: { grunt: 5, thief: 2 },
+  /**
+   * P4-082 the guard (GAME.md "Combat feel"): a rat of `kinds` braces against bites: a bite on it is blocked (no damage, no
+   * stagger) except while it recovers from its own attack (the punish window) or is stunned. A lunge breaks the guard (the
+   * combo's third attack is a lunge: blocked bites still count for the chain). A blocked bite still shoves it back along the
+   * bite (the bite's knockback for `shove` s), except while it winds up or strikes (it holds its ground). The coat flashes
+   * a cool `flash` colour for `RIVAL_FEEL.flash` s. After a stun it is wary for `wary` s more: a lunge then staggers it
+   * `waryStagger` s (no stun, so no finisher window) until it runs out.
+   */
+  guard: { kinds: ['grunt'] as readonly RivalKind[], shove: 0.35, flash: [0.32, 0.4, 0.55] as const, wary: 2.5, waryStagger: 0.4 },
   /** Chance a windup is a lunge (when the distance allows both). */
   lungeChance: { grunt: 0.4, thief: 0.15 },
   /** Beaten: runs off at `speed` and is gone after `gone` s. */
