@@ -1462,3 +1462,8 @@ Why: the brief wants the tunnel under 0.15 and the lantern pools and the table o
 - Swing assist on Thread-Line hooks (`swingAssist.ts`, `MOVE.thread.assist`): any stick along the swing pumps with its motion; on a hook that names its landing side (`HookPoint.land`, the alley course hooks `far`) a jump is held until the swing can throw there; a "Let go" cue (jump glyph) shows while a press would be honoured. Cord swings and hooks without `land` behave as before (correct pumping is unchanged, so the move_feel rows hold).
 - The HUD says "Checkpoint reached" for every checkpoint reached in play (all missions; starts and restarts at a checkpoint emit nothing).
 - Why: Anmol 2026-10-27 found M18 too hard, its checkpoints wrong and its last step a walk back to the start that the floor could skip.
+
+## 2026-10-28 P4-075 attempt 2: hide peek robust from the first second (M02 as played)
+- When the live peek view loses the threat (not whole, under the HUD, or the camera within 1.2 m of him), the peek solves again every 0.25 s and, when the plan's spot is over 1 m from the camera, cuts there (at most 4 cuts a hide, 0.5 s apart). Why: M02's cook walking during the hide left the camera mid swing 0.8 m from him facing the fridge at 0.5 s, and the 1.5 s cut gap kept it there; a cut while the rat is hidden reads as a deliberate change, a view of nothing reads as a bug.
+- The plan's arm counts in full from the cut, not blended by the hide's own 0.3 s ease in. Why: the 3.5 m cut was pulled in to 2.9 m and back over the first half second, which swelled the cook's box under the subtitle.
+- The subtitle box the peek keeps clear has 16 to 25 px of room round the measured one. Why: a walking man's eased frame came 1 px under it.

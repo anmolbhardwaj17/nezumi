@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T02:11:36.600Z",
+  "updated": "2026-10-28T02:55:33.434Z",
   "phases": [
     {
       "id": "P0",
@@ -11284,11 +11284,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:45:47.768Z",
-      "started": "2026-10-28T00:05:23.128Z"
+      "started": "2026-10-28T00:05:23.128Z",
+      "done": "2026-10-28T02:55:33.326Z",
+      "summary": "M18 and M05: alley floor gated by a flood sweep (alleyGate.ts), checkpoint before every swing/ride with a Checkpoint reached toast for all missions, swing pump assist and held release with a Let go cue, zip line rerouted, M18 now ends on the shotengai roof with Denki. Verifier on 92096284: gates hold (positions quoted), falls restart at cp_ac4/cp_ac5/cp_part1, M18 and M05 3/3 each, novice swing crosses, 19 missions pass (M02 and M28 flaked once, then OK alone), tests 3548 pass, quick FRESH OK.",
+      "commit": "2e2621ce"
     },
     {
       "id": "P4-057",
@@ -11723,6 +11726,38 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-27T23:27:45.589Z"
+    },
+    {
+      "id": "P4-079",
+      "phase": "P4",
+      "title": "Flake: M28_07 objective shot captured on a black fade frame fails lightcheck",
+      "desc": "In a 19-mission run M28_07_objective_complete.png was a black fade frame with 'HOLD Enter to skip' (mean 0.044, 87% dark) and failed lightcheck; M28 passed alone with no code change. Make objective shots wait out fades (or lightcheck skip fade frames), so the capture is deterministic.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T02:55:33.390Z"
+    },
+    {
+      "id": "P4-080",
+      "phase": "P4",
+      "title": "M18 flood warning: a line and a cue before the floor sweeps you",
+      "desc": "M05 warns with Ginko's 'The alley floor is a river. Go up.' M18 has no flood line, so a novice who steps off the vent is swept back with only a small 'Swept away' toast. Add a short Ginko or Denki line in the M18 opening or the beat 1 hint, and a visible warning (ripple or pull on the rat) just before the 0.3 s sweep in both M05 and M18. Also: the HOOK chip next to the 'Fell' toast clips the tracker text in gate_m18_cp_part1.",
+      "accept": [
+        "M18 dialogue has the warning line (plain English, no em dashes); gate shots show a warning cue before the sweep; M05 and M18 pass; verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T02:55:33.434Z"
     }
   ]
 }
