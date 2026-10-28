@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T09:43:51.019Z",
+  "updated": "2026-10-28T10:20:14.969Z",
   "phases": [
     {
       "id": "P0",
@@ -11593,11 +11593,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T12:53:41.362Z",
-      "started": "2026-10-28T07:16:29.347Z"
+      "started": "2026-10-28T07:16:29.347Z",
+      "done": "2026-10-28T10:20:14.890Z",
+      "summary": "Sprint always gallops: carry uses the gallop (not a sped-up carry trot), out of stamina drops to a tired walk at 1.11 m/s, capped sprints shorten the stride. New gaitProbe and sprint_gait_everywhere (14 cases). Verifier on 7724cf88: every case GALLOP pairs/order ~1, flight 0.38-0.42; gallop, pup, young Tetsu and tired sheets read; move_feel 0 out of range; 19/19 missions; tests 3580; quick FRESH OK.",
+      "commit": "6c8bc0df"
     },
     {
       "id": "P4-073",
@@ -11824,6 +11827,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-28T08:08:25.571Z"
+    },
+    {
+      "id": "P7-112",
+      "phase": "P7",
+      "title": "Polish: gallop tail rest line, pup whisker floor clip, gallop cycle rate feel",
+      "desc": "From P4-072 verify: the tail hooks into a small loop behind the rump at the gallop gather (seq_gait_gallop and young frames 3, 5, 7); a carried pup's whiskers dip about 3 mm into the floor; the gallop runs 7.5 to 8.4 cycles/s at full sprint, so do a feel pass. Also builder notes: holding Shift while winded keeps the regen delay running; the walk trot runs about 9.6 cycles/s.",
+      "accept": [
+        "Close-up gallop sheets show no tail loop; pup whiskers stay above the floor; move_feel and sprint_gait_everywhere still pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T10:20:14.968Z"
     }
   ]
 }
