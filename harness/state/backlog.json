@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T15:04:37.784Z",
+  "updated": "2026-10-28T15:37:18.118Z",
   "phases": [
     {
       "id": "P0",
@@ -11352,11 +11352,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:55:47.535Z",
-      "started": "2026-10-28T12:43:45.062Z"
+      "started": "2026-10-28T12:43:45.062Z",
+      "done": "2026-10-28T15:37:17.331Z",
+      "summary": "M01: Miso's stock on the chest blocks the hop; m01_squeeze ends on player:squeezed out of the east mouth; den.test hop and squeeze cases. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.",
+      "commit": "0bae6e15"
     },
     {
       "id": "P4-060",
@@ -11370,11 +11373,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:55:47.588Z",
-      "started": "2026-10-28T12:43:45.150Z"
+      "started": "2026-10-28T12:43:45.150Z",
+      "done": "2026-10-28T15:37:17.394Z",
+      "summary": "M10: cp_sake (0.15,0,-0.2) after the sake, drain open; retry card names it via CheckpointDef.label. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.",
+      "commit": "0bae6e15"
     },
     {
       "id": "P4-061",
@@ -11388,11 +11394,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:55:47.646Z",
-      "started": "2026-10-28T12:43:45.230Z"
+      "started": "2026-10-28T12:43:45.230Z",
+      "done": "2026-10-28T15:37:17.456Z",
+      "summary": "M11: rows step names the top of island B and the wall kick; hint names the key; marker at b_top. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.",
+      "commit": "0bae6e15"
     },
     {
       "id": "P4-062",
@@ -11406,11 +11415,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:55:47.708Z",
-      "started": "2026-10-28T12:43:45.311Z"
+      "started": "2026-10-28T12:43:45.311Z",
+      "done": "2026-10-28T15:37:17.517Z",
+      "summary": "M16: cp_line (11,0,-0.35) after the gather with 4 pups following. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.",
+      "commit": "0bae6e15"
     },
     {
       "id": "P4-063",
@@ -11426,11 +11438,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:55:47.768Z",
-      "started": "2026-10-28T12:43:45.392Z"
+      "started": "2026-10-28T12:43:45.392Z",
+      "done": "2026-10-28T15:37:17.578Z",
+      "summary": "M17: lose step marker follows the nearest way (default vending slot); text names the choice. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.",
+      "commit": "0bae6e15"
     },
     {
       "id": "P4-064",
@@ -11444,11 +11459,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:55:47.833Z",
-      "started": "2026-10-28T12:43:45.473Z"
+      "started": "2026-10-28T12:43:45.473Z",
+      "done": "2026-10-28T15:37:17.643Z",
+      "summary": "M22: zone checkpoint cp_ball on roof C with the ball carried; no duplicate. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.",
+      "commit": "0bae6e15"
     },
     {
       "id": "P4-065",
@@ -11462,11 +11480,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:55:47.891Z",
-      "started": "2026-10-28T12:43:45.554Z"
+      "started": "2026-10-28T12:43:45.554Z",
+      "done": "2026-10-28T15:37:17.707Z",
+      "summary": "M23: cp_table at the tunnel end; cp_tunnel and cp_chase kept. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.",
+      "commit": "0bae6e15"
     },
     {
       "id": "P4-066",
@@ -11480,11 +11501,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T10:55:47.945Z",
-      "started": "2026-10-28T12:43:45.634Z"
+      "started": "2026-10-28T12:43:45.634Z",
+      "done": "2026-10-28T15:37:17.769Z",
+      "summary": "M27: tail runs east and ends 2.49 m from the ladder link; cp_unit before the window jump. Verifier on 2f5d35e7: critical_paths OK, flakecheck 10/10, other 11 missions pass, tests 3605, quick OK.",
+      "commit": "0bae6e15"
     },
     {
       "id": "P4-067",
@@ -11926,7 +11950,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P4-059..066 verify: M16 cp_line pups behind the camera at restart; M01 stock boxes dark close up; old saves may resume one checkpoint early; M11_03 borderline dim."
+      ],
       "created": "2026-10-28T12:07:29.723Z"
     },
     {
