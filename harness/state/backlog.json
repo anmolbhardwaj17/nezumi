@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T10:20:14.969Z",
+  "updated": "2026-10-28T11:39:36.245Z",
   "phases": [
     {
       "id": "P0",
@@ -11844,6 +11844,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-28T10:20:14.968Z"
+    },
+    {
+      "id": "P4-083",
+      "phase": "P4",
+      "title": "Checkpoint saved: small corner save indicator like big games, in our HUD style",
+      "desc": "Anmol 2026-10-28: the 'Checkpoint saved n of m' box sits off-center near the top middle, in the wrong place, and does not match our HUD style. Big games (The Last of Us, Uncharted, Assassin's Creed, Ghost of Tsushima) show a small, quiet save indicator in a corner (usually bottom right): a small animated icon plus one short word, which fades in, holds about 2 s and fades out, with no big box and never over the play area center. Do the same: remove the top-center box; show a small bottom-right indicator (an animated lantern or rat-tail icon in our style, text 'Checkpoint' and a small 'n of m' under it) using the same font, colors, thin border style and corner glyphs as the step tracker and HIDDEN panels; fade in 0.2 s, hold 2 s, fade out 0.4 s; keep it clear of the interact prompt (E LEAVE), subtitles and the rat; respect reduced motion. Keep the retry card wording that names the checkpoint.",
+      "accept": [
+        "Shots in M02 and M04 at the checkpoint moment show the indicator in the bottom-right corner, aligned to the HUD margin, matching the HUD style, with no overlap of the interact prompt, subtitles, step tracker or rat; the top-center box is gone; step_clarity and the HUD overlap checks pass; typecheck, tests, verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T11:39:36.245Z"
     }
   ]
 }

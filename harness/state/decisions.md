@@ -1492,3 +1492,5 @@ Why: the brief wants the tunnel under 0.15 and the lantern pools and the table o
 - Decision: in M18 Denki's lines are skipped where he is not (on the roof before the hatch); in M07 and M02 the brief's last line is the handler's (Haru is often up the pipe by then). Why: a line must never play from an absent speaker, and these lines are flavour or repeat the objective text.
 
 - 2026-10-28: Full mission replays are the verifier's job only. Builders run `--mission` only for missions their task directly changes. Looks-only changes (poses, tail, face, effects, HUD art, no change to speed, jump, collision, camera or mission flow) get close-ups plus 2 or 3 related missions, not the full replay. Why: Anmol asked why tests got longer; builder and verifier were both replaying all 19 missions, doubling each task by 30 to 40 minutes.
+
+- 2026-10-28: Checkpoint saved feedback becomes a small bottom-right save indicator (animated icon, "Checkpoint", "n of m"), in the HUD panel style, fading after about 2 s. Why: Anmol found the top-center box off-center, in the wrong place and off-style; big games use a quiet corner indicator so the center stays clear for play.
