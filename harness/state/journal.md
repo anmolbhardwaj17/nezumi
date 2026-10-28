@@ -1489,3 +1489,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 00:12 [P4-088] start (attempt 1): Flake: m18_floor_gate shot lands on the dark SWEPT AWAY card
 - 2026-10-29 00:12 [P4-089] start (attempt 1): Tighten away:'handler': count as handler only after the rat has left the cast spot
 - 2026-10-29 00:56 [P4-082] done: Grunts: 5 health and a guard that blocks bites and plain lunges; finisher lunge or perfect-dodge counter breaks it and stuns; slower attacks; bite knockback 0.25 m; telegraph flash, red badge and closing ring before every strike; pips lower; M17 save mark waits for Ginko's lesson. Verifier on fa3a61df: novice wins in 12.55 s with 4/5 dodges, spammer ends on 1/3 pips, M17 13 s and M20 18-28 s 3/3 each, save mark shot after the lesson, 19/19 missions, quick FRESH OK.
+- 2026-10-29 01:02 [P4-084] start (attempt 2): Talk two-shot: frame the speaker during mission end talks
+- 2026-10-29 01:02 [P4-090] start (attempt 1): Ginko's M17 lesson teaches the guard: bites get blocked, finish the combo or counter

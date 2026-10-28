@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T19:26:18.144Z",
+  "updated": "2026-10-28T19:32:03.660Z",
   "phases": [
     {
       "id": "P0",
@@ -11943,13 +11943,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feel",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "attempt 1 failed: M16 talk lines 1 and 4: foreground Haru's lower 40% (rump, tail) is under the subtitle box (m16_talk_1, m16_talk_4). talkStillCheck false-passed because TalkShot.screens() in talkShot.ts:224-248 uses a fixed +/-0.11 m box on the pair axis, not Haru's real mesh, facing or tail. Fix: project the real model bounds (or rump and tail) for both rats, reject candidates and fail talkStillCheck when any part is under the subtitle box; consider a balance threshold or raise the camera; reshoot M16. M01, M02, M04 fine; negative control works."
       ],
       "created": "2026-10-28T11:43:30.864Z",
-      "started": "2026-10-28T14:48:39.355Z"
+      "started": "2026-10-28T19:32:03.621Z"
     },
     {
       "id": "P7-113",
@@ -12079,10 +12079,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-28T18:42:37.556Z"
+      "created": "2026-10-28T18:42:37.556Z",
+      "started": "2026-10-28T19:32:03.660Z"
     }
   ]
 }
