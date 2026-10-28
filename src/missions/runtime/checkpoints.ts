@@ -1,4 +1,4 @@
-import type { GraphSnapshot } from './graph';
+import type { GraphSnapshot, ObjectiveNode } from './graph';
 
 /**
  * A place the mission can restart from. Reached when its `zone` (a checkpoint zone id the region emits) is entered, or,
@@ -77,4 +77,22 @@ export class CheckpointTracker {
   reset(): void {
     this.best = null;
   }
+}
+
+/**
+ * P4-057 (Anmol 2026-10-27: "is a checkpoint saved, where do I restart?"): what the caught flow says about where the run goes
+ * back to: the checkpoint's number of the mission's (`Checkpoint 2 of 3`, or the start) and the step it restarts at (the
+ * first required objective active in the saved snapshot, numbered like the tracker: done + 1).
+ */
+export function restartLine(objectives: readonly ObjectiveNode[], defs: readonly CheckpointDef[], latest: SavedCheckpoint | null): { back: string; step: string | null } {
+  const back = latest ? `Back to checkpoint ${latest.index + 1} of ${defs.length}` : 'Back to the start';
+  const req = objectives.filter((n) => !n.optional);
+  if (!latest) {
+    const first = req.find((n) => (n.after ?? []).length === 0) ?? req[0];
+    return { back, step: first ? `Step 1: ${first.text}` : null };
+  }
+  const st = (id: string): string | undefined => latest.state.graph.nodes[id]?.status;
+  const done = req.filter((n) => st(n.id) === 'done').length;
+  const cur = req.find((n) => st(n.id) === 'active');
+  return { back, step: cur ? `Step ${Math.min(req.length, done + 1)}: ${cur.text}` : null };
 }

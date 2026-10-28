@@ -42,7 +42,7 @@ export const M11_MISSION: MissionDef = {
   start: { region: 'shotengai', anchor: 'pachinko_front' },
   variant: { time: 'night', weather: 'clear', era: 'present' },
   objectives: [
-    { id: M11.doors, type: 'reach', text: 'Slip in under the automatic doors behind a customer', hint: 'They open for people, not for rats: wait by them', anchor: 'entrance', radius: 0.5, region: 'pachinko' },
+    { id: M11.doors, type: 'reach', text: 'Slip in under the automatic doors behind a customer', hint: 'Wait by them: they open for people, not for rats', anchor: 'entrance', radius: 0.5, region: 'pachinko' },
     {
       id: M11.rows,
       type: 'reach',

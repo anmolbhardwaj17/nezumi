@@ -59,10 +59,10 @@ export const M18_MISSION: MissionDef = {
   objectives: [
     { id: M18.hook, type: 'scripted', text: 'Swing across the alley on the AC hook', hint: 'Press {gadget} at the red tag. Hold toward the far unit, {jump} to let go', marker: 'c_ac4_hook', region: 'back_alley' },
     { id: M18.zip, type: 'scripted', text: "Ride the laundry line down to the arcade's back door", hint: 'Stand under its high end and press {gadget}', marker: 'c_zip_start', region: 'back_alley', after: [M18.hook] },
-    { id: M18.roof, type: 'reach', text: 'Up to the arcade roof walkway', hint: 'The ladder by the pachinko parlour: climb its rail', anchor: 'e_walkway', radius: 0.4, region: 'shotengai', after: [M18.zip] },
+    { id: M18.roof, type: 'reach', text: 'Climb up to the arcade roof walkway', hint: 'Climb the ladder rail by the pachinko parlour', anchor: 'e_walkway', radius: 0.4, region: 'shotengai', after: [M18.zip] },
     { id: M18.parts, type: 'scripted', text: 'Collect the spring, the LED bead and the wire coil', hint: 'Swing out on the hooks under the roof. Keep out of the worker’s headlamp', marker: 'roof_hook_spring', region: 'shotengai', after: [M18.roof] },
-    { id: M18.back, type: 'reach', text: 'Bring the parts to Denki at the roof hatch', hint: 'East along the walkway, out of the worker’s beam', anchor: 'roof_end', radius: 0.3, region: 'shotengai', after: [M18.parts] },
-    { id: M18.end, type: 'talk', text: 'Give Denki the parts', dialogue: FINALE_ID, auto: true, region: 'shotengai', after: [M18.back] },
+    { id: M18.back, type: 'reach', text: 'Bring the parts to Denki at the roof hatch', hint: 'Go east along the walkway, out of the worker’s beam', anchor: 'roof_end', radius: 0.3, region: 'shotengai', after: [M18.parts] },
+    { id: M18.end, type: 'talk', text: 'Meet Denki and give him the parts', dialogue: FINALE_ID, auto: true, region: 'shotengai', after: [M18.back] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. P4-056: one before and one after every swing or ride.

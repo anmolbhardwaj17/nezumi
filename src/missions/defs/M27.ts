@@ -55,16 +55,16 @@ export const M27_MISSION: MissionDef = {
   runtimeActors: { [ROOFTOPS_ID]: { cats: ['shiro'] } },
   objectives: [
     { id: M27.alley, type: 'scripted', text: 'Follow Mori up the alley. Keep him in sight, but not too close', hint: 'Watch the tail meter. When he looks back, freeze', region: ALLEY_ID },
-    { id: M27.ladder, type: 'reach', text: 'Up the roof ladder: the rooftops run beside his street', hint: 'Push into the ladder by the street end', anchor: 'ladder_top', radius: 0.6, region: ROOFTOPS_ID, after: [M27.alley] },
-    { id: M27.roofs, type: 'reach', text: 'Over the roofs to the crossing board above his street', hint: 'The laundry line, the pipe, the cable bridge. Sneak on the cable', anchor: 'c_plank_w', radius: 0.5, region: ROOFTOPS_ID, after: [M27.ladder] },
-    { id: M27.canyon, type: 'scripted', text: 'Across the board, up onto the parapet, out over the street canyon', hint: 'Down onto the outdoor unit hung over the street', marker: 'c_out_ac', region: ROOFTOPS_ID, after: [M27.roofs] },
+    { id: M27.ladder, type: 'reach', text: 'Climb the roof ladder: the rooftops run beside his street', hint: 'Push into the ladder by the street end', anchor: 'ladder_top', radius: 0.6, region: ROOFTOPS_ID, after: [M27.alley] },
+    { id: M27.roofs, type: 'reach', text: 'Cross the roofs to the crossing board above his street', hint: 'Take the laundry line, the pipe and the cable bridge. Sneak on the cable', anchor: 'c_plank_w', radius: 0.5, region: ROOFTOPS_ID, after: [M27.ladder] },
+    { id: M27.canyon, type: 'scripted', text: 'Cross the board, climb the parapet, then go out over the street canyon', hint: 'Drop onto the outdoor unit hung over the street', marker: 'c_out_ac', region: ROOFTOPS_ID, after: [M27.roofs] },
     { id: M27.tail, type: 'scripted', text: 'Follow Mori home along the pipes over his street', hint: 'Stay level behind his coat. Freeze when he looks back', marker: 'mori_door', region: ROOFTOPS_ID, after: [M27.canyon] },
-    { id: M27.window, type: 'reach', text: 'Onto the window unit, then jump across to his lit window', hint: 'Sprint and jump, then jump again at the top', anchor: 'mori_window', radius: 0.3, region: ROOFTOPS_ID, after: [M27.tail] },
+    { id: M27.window, type: 'reach', text: 'Get onto the window unit, then jump across to his lit window', hint: 'Sprint and jump, then jump again at the top', anchor: 'mori_window', radius: 0.3, region: ROOFTOPS_ID, after: [M27.tail] },
     { id: M27.reveal, type: 'scripted', text: 'Watch the window', marker: 'm27_mori_home', region: ROOFTOPS_ID, after: [M27.window] },
-    { id: M27.leave, type: 'scripted', text: 'Leave quietly before the cat notices: back over the gap', hint: 'Do not linger on the sill. Jump, then jump again', marker: 'm27_vent', region: ROOFTOPS_ID, after: [M27.reveal] },
-    { id: M27.vent, type: 'reach', text: 'Down behind the window unit', hint: 'Denki is at the vent', anchor: 'm27_vent', radius: 0.4, region: ROOFTOPS_ID, after: [M27.leave] },
+    { id: M27.leave, type: 'scripted', text: 'Leave quietly before the cat notices: back over the gap', hint: 'Jump, then jump again. Do not linger on the sill', marker: 'm27_vent', region: ROOFTOPS_ID, after: [M27.reveal] },
+    { id: M27.vent, type: 'reach', text: 'Drop down behind the window unit', hint: 'Meet Denki at the vent', anchor: 'm27_vent', radius: 0.4, region: ROOFTOPS_ID, after: [M27.leave] },
     { id: M27.denki, type: 'scripted', text: 'Listen to Denki', marker: 'm27_vent', region: ROOFTOPS_ID, after: [M27.vent] },
-    { id: M27.end, type: 'talk', text: 'Back to the den', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M27.denki] },
+    { id: M27.end, type: 'talk', text: 'Listen to Ginko', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M27.denki] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. Up on roof A (route A ahead); at the crossing board over his street;

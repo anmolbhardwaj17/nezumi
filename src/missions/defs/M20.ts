@@ -49,14 +49,14 @@ export const M20_MISSION: MissionDef = {
   // compiled with the loads.
   runtimeActors: { pachinko: { rivals: [{ kind: 'grunt' }, { kind: 'thief', carry: 'capsule' }] }, back_alley: { rivals: [{ kind: 'thief', carry: 'capsule' }] } },
   objectives: [
-    { id: M20.staff, type: 'scripted', text: 'Head for the staff room, as usual', hint: 'Through the staff door, or up the duct', marker: 'staff_door', region: 'pachinko' },
+    { id: M20.staff, type: 'scripted', text: 'Go to the staff room at the back', hint: 'Use the staff door, or climb the duct', marker: 'staff_door', region: 'pachinko' },
     { id: M20.ambush, type: 'scripted', text: 'Fight them off, or run', hint: 'Dodge when one rears back. Keep a wall behind you', marker: 'm20_corridor', region: 'pachinko', after: [M20.staff] },
-    { id: M20.chase, type: 'scripted', text: 'After the thief! Do not lose him', hint: 'Keep him in sight', marker: 'back_exit', region: 'pachinko', after: [M20.ambush] },
-    { id: M20.alley, type: 'scripted', text: 'Out the back and down the alley after him', hint: 'Keep him in sight', marker: 'drain_entrance', region: 'back_alley', after: [M20.chase] },
-    { id: M20.drain, type: 'reach', text: 'Into the drain after him', anchor: 'drain_entrance', radius: 0.3, region: 'back_alley', after: [M20.alley] },
-    { id: M20.grate, type: 'reach', text: 'Down into the storm drain', anchor: 'entrance_grate', radius: 0.5, region: 'storm_drains', after: [M20.drain] },
+    { id: M20.chase, type: 'scripted', text: 'Chase the thief. Do not lose him', hint: 'Keep him in sight', marker: 'back_exit', region: 'pachinko', after: [M20.ambush] },
+    { id: M20.alley, type: 'scripted', text: 'Follow him out the back and down the alley', hint: 'Keep him in sight', marker: 'drain_entrance', region: 'back_alley', after: [M20.chase] },
+    { id: M20.drain, type: 'reach', text: 'Follow him into the drain', anchor: 'drain_entrance', radius: 0.3, region: 'back_alley', after: [M20.alley] },
+    { id: M20.grate, type: 'reach', text: 'Drop down into the storm drain', anchor: 'entrance_grate', radius: 0.5, region: 'storm_drains', after: [M20.drain] },
     // P3-036: the Chapter 2 finale cutscene (the dive, Gonzo rising from the black water, both chapter cards).
-    { id: M20.end, type: 'cutscene', text: 'Gonzo', cutscene: FINALE_CUTSCENE, region: 'storm_drains', after: [M20.grate] },
+    { id: M20.end, type: 'cutscene', text: 'Meet Gonzo', cutscene: FINALE_CUTSCENE, region: 'storm_drains', after: [M20.grate] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal. By the staff door, the grunts waiting in the corridor beyond it.

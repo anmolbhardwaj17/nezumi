@@ -36,6 +36,17 @@ import {
   SWOOP_BLIND,
 } from './data';
 
+/**
+ * P4-057: the sign and lure steps' hints by where Haru is (`MissionScriptHost.setHint`): on the catwalk's grating, at the sign's
+ * feed wire, waiting on the sign, and once the white cat is in the bay under it.
+ */
+export const SIGN_HINTS = {
+  catwalk: 'Follow the catwalk’s grating to the sign’s wire',
+  cable: 'Push into the sign’s wire to climb onto the sign',
+  wait: 'Stay up on the sign: he comes into the bay under you',
+  gnaw: 'Hold {gnaw} at the clamp now: he is under you',
+} as const;
+
 /** The boss music's track (`music:boss`) during the white cat's three phases. */
 export const BOSS_TRACK = 'mus_boss_shiro';
 
@@ -436,9 +447,13 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
       const info = host.shiroInfo?.() ?? null;
       if (info && onCatwalk(info.pos)) once(EV.onCatwalk);
     }
-    // Markers: the stay's clamp once he waits under the sign; nothing in the maze (break his sight, no goal).
+    // Markers: the stay's clamp once he waits under the sign; nothing in the maze (break his sight, no goal) and nothing while
+    // Haru waits on the sign for him (P4-057: the bay's marker sat right under Haru there).
     if (cur === M30.lure) host.setMarker(said.has(EV.inBay) ? [STAY_GNAW[0], STAY_GNAW[1], STAY_GNAW[2]] : null);
     else host.setMarker(null);
+    // P4-057: the hint follows Haru up (the def's is for the roof under the catwalk's leg), and the lure says when to gnaw.
+    if (cur === M30.sign) host.setHint?.(atFeedCable(feet) ? SIGN_HINTS.cable : onCatwalk(feet) ? SIGN_HINTS.catwalk : null);
+    else if (cur === M30.lure) host.setHint?.(said.has(EV.inBay) ? SIGN_HINTS.gnaw : SIGN_HINTS.wait);
   };
 
   return {

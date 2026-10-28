@@ -15,6 +15,7 @@ import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
 import { arcDash, awaySide, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
+import type { GoalRingState } from './goalRing3d';
 import { hudChip, promptPill } from './parts';
 import { glyphEl } from '../glyphs/draw';
 import { equippedGadget } from '../../meta/save';
@@ -32,6 +33,10 @@ export interface HudSource {
   facts(): MissionFacts;
   /** Marker target in world space (mission objective), or null. */
   objectiveTarget(): Vec3Tuple | null;
+  /** P4-057: the marker's spot and its radius (the ground ring's size), or null; without it the ring uses the target. */
+  objectiveGoal?(): GoalRingState | null;
+  /** P4-057: draws the objective's ground ring on the floor at its spot (a depth tested ring in the world), null hides it. */
+  goalRing?(s: GoalRingState | null): void;
   /**
    * P2-026: a marker target outside a mission (the den hub points at Ginko), shown without the objective tracker. Only
    * asked while no mission runs and no demo objective is set.
@@ -121,14 +126,23 @@ export interface Hud {
   items(): HudItemRect[];
   /** P2-115: the rat's screen box of the last update, or null. */
   ratRect(): Rect | null;
-  /** P2-113: a short message (the caught flow's reason) for `ms`. */
-  toast(text: string, ms?: number): void;
+  /**
+   * P2-113: a short message (the caught flow's reason) for `ms`. P4-057: with a smaller second line (`sub`: where the run goes
+   * back to) and a drawn icon (`checkpoint`: a flag; `retry`: a turning arrow).
+   */
+  toast(text: string, ms?: number, opts?: ToastOpts): void;
   /**
    * Debug (shots, P7-097): `true` keeps a toast up once shown (the current one, or the next) until `false`, so a still meant
    * to show it is never late on a loaded page (the toast is wall clock, like the caught flow's `retryHold`).
    */
   debugToastHold(on: boolean): void;
   destroy(): void;
+}
+
+/** P4-057: a toast's second line and icon. */
+export interface ToastOpts {
+  sub?: string;
+  icon?: 'checkpoint' | 'retry';
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -158,14 +172,27 @@ const CHEESE_SHOW_MS = 3200;
 const EYE_BOX: readonly [number, number] = [74, 70];
 /** How long a short HUD message stays up (ms). */
 const TOAST_MS = 2600;
-/** P4-056: the "Checkpoint reached" toast is short (it often comes with an objective's completion). */
-const CHECKPOINT_TOAST_MS = 1800;
+/** P4-056: the checkpoint toast is short (it often comes with an objective's completion). P4-057: long enough to read twice. */
+const CHECKPOINT_TOAST_MS = 2200;
+/** P4-057: how long a finished step stays in the tracker with its tick before the next step shows (ms). */
+const STEP_DONE_MS = 1300;
 /** P2-029: how long the escort's squeak hint stays up (ms). */
 const SQUEAK_MS = 2600;
 /** The light gem's label while a cat has the rat in sight (P2-065: cats see in the dark). */
 const GEM_CAT_LABEL = 'Cat sees you';
 
 const itemName = (id: string): string => id.replace(/^item_/, '').replace(/_/g, ' ');
+
+/** P4-057: the toast's drawn icon: a flag on a pole (a checkpoint saved) or a turning arrow (back to a checkpoint). */
+function toastIconSvg(kind: 'checkpoint' | 'retry'): SVGSVGElement {
+  const svg = svgEl('svg', { viewBox: '0 0 24 24', class: `hud-toast-svg ${kind}`, 'aria-hidden': 'true' });
+  if (kind === 'checkpoint') {
+    svg.append(svgEl('path', { class: 'pole', d: 'M6.5 3v18M4 21h6' }), svgEl('path', { class: 'flag', d: 'M7.5 4.2L19 7.6L7.5 11.4Z' }));
+  } else {
+    svg.append(svgEl('path', { class: 'arc', d: 'M18.6 13.2A7 7 0 1 1 16.4 7' }), svgEl('path', { class: 'head', d: 'M17.6 2.8v5.2h-5.2' }));
+  }
+  return svg;
+}
 
 /**
  * P4-004 slow gnaw: the small two bar meter on top of a delicate gnawable's Gnaw prompt (the pill keeps off the rat; the bars
@@ -205,6 +232,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const tracker = el('div', 'hud-tracker');
   tracker.hidden = true;
   const trackerIcon = iconImg(src.imageUrl('icon_objective'), 40, '');
+  // P4-057: the step number on a badge over the objective icon; a tick in it once the step is done (the icon's own 40 px box,
+  // so the card keeps the size the hide peek's HUD table measured).
+  const stepBox = el('div', 'hud-step');
+  const stepBadge = el('span', 'hud-step-n');
+  const stepNum = el('span', 'hud-step-num');
+  const stepTick = svgEl('svg', { class: 'hud-step-tick', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+  stepTick.append(svgEl('path', { d: 'M5 12.5l4.5 4.5L19 7.5' }));
+  stepBadge.append(stepNum, stepTick);
   const trackerBody = el('div', 'hud-tracker-body');
   const trackerKick = el('div', 'hud-kicker');
   const trackerText = el('div', 'hud-objective');
@@ -213,8 +248,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const trackerHint = el('div', 'hud-hint');
   trackerHint.hidden = true;
   trackerBody.append(trackerKick, trackerText, trackerSub, trackerHint);
-  if (trackerIcon) tracker.append(trackerIcon);
-  tracker.append(trackerBody);
+  if (trackerIcon) stepBox.append(trackerIcon);
+  stepBox.append(stepBadge);
+  tracker.append(stepBox, trackerBody);
 
   // ---- Status chips, top right -----------------------------------------------------------------
   const status = el('div', 'hud-status');
@@ -302,6 +338,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // Short message in the upper middle (P2-058: knocked out, back to the checkpoint).
   const toast = el('div', 'hud-toast');
   toast.hidden = true;
+  // P4-057: an icon, the message, and a smaller second line (the checkpoint's number, where a retry goes back to).
+  const toastIcon = el('span', 'hud-toast-icon');
+  const toastText = el('span', 'hud-toast-text');
+  const toastSub = el('span', 'hud-toast-sub');
+  toast.append(toastIcon, toastText, toastSub);
+  let toastShown: { text: string; sub: string | null; icon: string | null } | null = null;
   // P4-013: the tail meter, under the objective tracker (top left when there is none).
   const tailMeter = createTailMeter();
   root.append(world, eyesLayer, tracker, tailMeter.el, status, marker, squeak, prompt, gem, hideChip, healthRow, toast);
@@ -343,6 +385,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let panelRects: Rect[] | null = null;
   let markerFaded = false;
   let markerSlid = false;
+  /** P4-057: the goal ring asked for this frame (spot and radius), or null. */
+  let goalShown: GoalRingState | null = null;
   /** Detection eyes: one widget per AI id, and what each shows now (for `describe`). */
   const eyeWidgets = new Map<string, EyeWidget>();
   let eyeState: Array<{ id: string; source?: 'camera' | 'rat' | 'crow'; kind: EyeKind; fill: number; state: string; dist: number; shown: boolean; angle: number; shape: string; color: string | null; x: number; y: number; pulse?: number }> = [];
@@ -367,6 +411,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let facts: MissionFacts | null = null;
   let wantedHint = '';
   let lastObjectiveText = '';
+  /** P4-057: the step the tracker shows (for its done tick) and a finished step held with its tick until `until` (wall ms). */
+  let stepShown: { id: string; text: string; step: number; total: number; title: string } | null = null;
+  let stepDone: { id: string; text: string; step: number; total: number; title: string; until: number } | null = null;
   let stamina = 1;
   let exhaustedFlash = 0;
   /** What the prompt and the hint were last drawn for (redrawn the same frame the device or the text changes). */
@@ -431,9 +478,19 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (e.exhausted) exhaustedFlash = 1;
     }),
     src.bus.on('mission:event', (e) => {
-      if (e.type === 'objective_complete') flashTracker();
-      // P4-056 (Anmol 2026-10-27): a checkpoint reached in play says so (a start or restart at one emits nothing).
-      if (e.type === 'checkpoint' && (e.data as { source?: string } | undefined)?.source === 'mission') showToast('Checkpoint reached', CHECKPOINT_TOAST_MS);
+      if (e.type === 'objective_complete') {
+        flashTracker();
+        // P4-057: the finished step stays a moment with a tick in its badge, then the next step shows.
+        const id = (e.data as { id?: string } | undefined)?.id;
+        if (stepShown && id === stepShown.id && !demo) {
+          stepDone = { ...stepShown, until: performance.now() + STEP_DONE_MS };
+          facts = null;
+        }
+      }
+      // P4-056 (Anmol 2026-10-27): a checkpoint reached in play says so (a start or restart at one emits nothing). P4-057: with
+      // a flag icon and its number.
+      const cp = e.data as { source?: string; n?: number; total?: number } | undefined;
+      if (e.type === 'checkpoint' && cp?.source === 'mission') showToast('Checkpoint saved', CHECKPOINT_TOAST_MS, { icon: 'checkpoint', ...(cp.n && cp.total ? { sub: `${cp.n} of ${cp.total}` } : {}) });
     }),
     src.bus.on('escort:squeak', (e) => {
       squeakAt = [e.pos[0], e.pos[1], e.pos[2]];
@@ -441,8 +498,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }),
   ];
 
-  function showToast(text: string, ms: number): void {
-    toast.textContent = text;
+  function showToast(text: string, ms: number, opts: ToastOpts = {}): void {
+    toastText.textContent = text;
+    toastSub.textContent = opts.sub ?? '';
+    toastSub.hidden = !opts.sub;
+    toastIcon.replaceChildren();
+    toastIcon.hidden = !opts.icon;
+    if (opts.icon) toastIcon.append(toastIconSvg(opts.icon));
+    toast.dataset['icon'] = opts.icon ?? '';
+    toastShown = { text, sub: opts.sub ?? null, icon: opts.icon ?? null };
     toastUntil = performance.now() + ms;
     // Restart the drop in animation for a new message.
     toast.hidden = false;
@@ -450,7 +514,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     void toast.offsetWidth;
     toast.style.animation = '';
     // P2B-106: scripts wait for this (the toast is wall clock and can be gone before a fixed time read on a loaded page).
-    src.bus.emit('hud:toast', { text, ms });
+    src.bus.emit('hud:toast', { text, ms, ...(opts.sub ? { sub: opts.sub } : {}), ...(opts.icon ? { icon: opts.icon } : {}) });
   }
 
   function flashTracker(): void {
@@ -469,22 +533,35 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     let text = '';
     let sub = '';
     let hint = '';
+    let step = 0;
+    const held = stepDone && performance.now() < stepDone.until && !d && (f.status === 'running' || f.status === 'starting') ? stepDone : null;
+    if (!held) stepDone = null;
     if (d) {
+      step = d.step;
       kicker = `${d.title}  ·  Step ${d.step} of ${d.total}`;
       text = d.text;
       hint = d.hint ?? '';
       if (d.progress) sub = `${d.progress.have} / ${d.progress.need}`;
+    } else if (held) {
+      // P4-057: the step just finished, with its tick (no hint: the next step's comes with it).
+      step = held.step;
+      kicker = `Step ${held.step} of ${held.total}  ·  Done`;
+      text = held.text;
     } else if (f.objective && (f.status === 'running' || f.status === 'starting')) {
-      const step = Math.min(f.counts.total, f.counts.done + 1);
+      step = Math.min(f.counts.total, f.counts.done + 1);
       kicker = `${f.title ?? f.id ?? ''}  ·  Step ${step} of ${f.counts.total}`;
+      stepShown = { id: f.objective.id, text: f.objective.text, step, total: f.counts.total, title: f.title ?? f.id ?? '' };
       text = f.objective.text;
       hint = f.objective.hint ?? '';
       if (f.objective.progress) sub = `${f.objective.progress.have} / ${f.objective.progress.need}`;
       // P4-032: a running clock (M28's flood) shows beside the progress of the objective it runs under.
       if (f.objective.timerLeft !== undefined) sub = sub ? `${sub}  ·  ${formatClock(f.objective.timerLeft)}` : formatClock(f.objective.timerLeft);
     }
+    tracker.classList.toggle('done', held !== null);
+    stepNum.textContent = step > 0 ? String(step) : '';
+    stepBadge.hidden = step <= 0;
     // P2-171: a context hint for the place wins over the objective's hint, and shows alone when there is no objective.
-    const place = src.contextHint?.() ?? null;
+    const place = held ? null : (src.contextHint?.() ?? null);
     if (place) hint = place;
     const hintOnly = text === '' && place !== null;
     tracker.hidden = text === '' && !hintOnly;
@@ -682,6 +759,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // The floor noise ring lives in the world: it goes with the HUD (menus, results, debug.hud(false) for sequences).
     if (!active || root.closest('#hud-root.hud-hidden')) {
       src.noiseRing?.(null);
+      src.goalRing?.(null);
       noiseShown = { ring: false, level: 0, pulse: null };
       if (!active) return;
     }
@@ -711,6 +789,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     world.style.display = visible ? '' : 'none';
     if (!visible) {
       src.noiseRing?.(null);
+      src.goalRing?.(null);
       noiseShown = { ring: false, level: 0, pulse: null };
       ratRect = null;
       hideChip.hidden = true;
@@ -869,6 +948,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       markerArrow.style.transform = `rotate(${m.angle.toFixed(3)}rad)`;
       markerDist.textContent = `${tgtDist.toFixed(1)} m`;
     }
+    // P4-057: the ground ring at the objective's spot (missions and demo objectives; it stays while the rat stands in it).
+    const ringOn = src.settings.access.objectiveMarker && !!tgt && free === null && !tracker.hidden;
+    const goal = !ringOn || !tgt ? null : demo ? { pos: tgt, radius: 0.25 } : (src.objectiveGoal?.() ?? { pos: tgt, radius: 0.25 });
+    src.goalRing?.(goal);
+    goalShown = goal ? { pos: [Number(goal.pos[0].toFixed(2)), Number(goal.pos[1].toFixed(2)), Number(goal.pos[2].toFixed(2))], radius: Number(goal.radius.toFixed(3)) } : null;
 
     updateEyes(camera, feet, w, h);
 
@@ -918,7 +1002,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     update,
     setActive(on) {
       active = on;
-      if (!on) src.noiseRing?.(null);
+      if (!on) {
+        src.noiseRing?.(null);
+        src.goalRing?.(null);
+      }
       root.classList.toggle('hud-off', !on);
       if (on) facts = null;
     },
@@ -927,8 +1014,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       lastObjectiveText = '';
       facts = null;
     },
-    toast(text, ms = TOAST_MS) {
-      showToast(text, ms);
+    toast(text, ms = TOAST_MS, opts) {
+      showToast(text, ms, opts);
     },
     debugToastHold(on) {
       // On: a toast already gone stays gone; the next one shown stays up. Off: the toast hides on its own clock again.
@@ -949,11 +1036,15 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     describe() {
       return {
         active,
-        tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, sub: trackerSub.textContent },
+        // P4-057: `step` the number on the badge, `done` while a finished step shows its tick.
+        tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, sub: trackerSub.textContent, step: stepBadge.hidden ? null : Number(stepNum.textContent), done: tracker.classList.contains('done') },
+        goal: goalShown,
         marker: !marker.hidden,
         markerFaded,
         markerSlid,
-        toast: toast.hidden ? null : toast.textContent,
+        toast: toast.hidden ? null : (toastShown?.text ?? null),
+        toastSub: toast.hidden ? null : (toastShown?.sub ?? null),
+        toastIcon: toast.hidden ? null : (toastShown?.icon ?? null),
         markerEdge: marker.classList.contains('edge'),
         squeak: squeak.hidden ? null : { at: squeak.style.transform, edge: squeakEdge },
         markerAt: marker.hidden ? null : marker.style.transform,

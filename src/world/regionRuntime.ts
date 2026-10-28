@@ -90,6 +90,7 @@ import type { AmbienceSpec, BuiltRegion, RegionAnchor, RegionBuildHook, RegionHi
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
+import { GOAL_RING_DROP, GoalRingFx, goalRingFloor, type GoalRingState } from '../ui/hud/goalRing3d';
 import { RatBodyBox, ratBoxCorners, type RatScreenRect } from '../ui/hud/ratBox';
 import { liftOverSubtitle } from '../narrative/cutsceneFrame';
 import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
@@ -279,6 +280,9 @@ export class RegionRuntime {
   private rivals: RivalSystem | null = null;
   /** P2-115: the floor noise ring and the rat's body screen box (both exist while a player does). */
   private noiseFx: NoiseRingFx | null = null;
+  /** P4-057: the objective's ground ring (lives with the noise ring) and the floor found under its spot (cached per spot). */
+  private goalFx: GoalRingFx | null = null;
+  private goalFloor: { key: string; y: number | null } | null = null;
   private ratBox: RatBodyBox | null = null;
   private debugDraw: ColliderDebugDraw | null = null;
   private props: PropWorld | null = null;
@@ -1094,7 +1098,7 @@ export class RegionRuntime {
     }
     // See-through occluders (P2-071): patch the region's materials before the warm up compiles them; the rat is left alone.
     clearOccluder();
-    installOccluderDither(scene, [this.player?.object, this.noiseFx?.object]);
+    installOccluderDither(scene, [this.player?.object, this.noiseFx?.object, this.goalFx?.object]);
     this.occluderSweep = 0;
     lap('dither');
     // P2-076: the new rat takes over the old one's programs before the old model is disposed (no recompile in the next frame).
@@ -1102,7 +1106,7 @@ export class RegionRuntime {
     // 15 to 130 ms waiting on the link under a busy GPU).
     if (this.player && this.retiredModels.length > 0) {
       const m = this.player.model;
-      this.render.holdPrograms([this.player.object, ...(this.noiseFx ? [this.noiseFx.object] : [])], [() => (m.setFade(0.5), () => m.setFade(1))]);
+      this.render.holdPrograms([this.player.object, ...(this.noiseFx ? [this.noiseFx.object] : []), ...(this.goalFx ? [this.goalFx.object] : [])], [() => (m.setFade(0.5), () => m.setFade(1))]);
     }
     if (background) this.leftBehind.push(...this.retiredModels.splice(0));
     else for (const r of this.retiredModels.splice(0)) r.dispose();
@@ -1394,6 +1398,8 @@ export class RegionRuntime {
       // rat's real screen box from its skinned body.
       this.noiseFx = new NoiseRingFx();
       scene.add(this.noiseFx.object);
+      this.goalFx = new GoalRingFx();
+      scene.add(this.goalFx.object);
       this.ratBox = new RatBodyBox(player.model.mesh, player.model.shapeKey);
       // A face anchor wins over the spawn anchor's own camera yaw and opening arm (its pitch still applies). The camera aim is
       // picked after the first physics step, when scene queries see the new colliders (P2-133, `applyAim`).
@@ -2649,6 +2655,12 @@ export class RegionRuntime {
       this.retiredModels.push(this.noiseFx);
     }
     this.noiseFx = null;
+    if (this.goalFx) {
+      this.goalFx.object.removeFromParent();
+      this.retiredModels.push(this.goalFx);
+    }
+    this.goalFx = null;
+    this.goalFloor = null;
     this.ratBox = null;
     this.props?.dispose();
     this.props = null;
@@ -2726,7 +2738,7 @@ export class RegionRuntime {
       this.throws?.sync(alpha);
       if (--this.occluderSweep <= 0) {
         this.occluderSweep = 90;
-        installOccluderDither(world.scene, [p.object, this.noiseFx?.object]);
+        installOccluderDither(world.scene, [p.object, this.noiseFx?.object, this.goalFx?.object]);
       }
       this.followShadow(world.manualCamera ? null : feet);
       // P2B-023: a cutscene shot's key light is the follow fill aimed at its subject (camera side, at the subject's height).
@@ -2920,8 +2932,9 @@ export class RegionRuntime {
     const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? []), ...(standIns?.objects ?? [])];
     const p = this.player;
     const extras: THREE.Object3D[] = [];
-    for (const o of [p?.object, p?.dust.object, this.noiseFx?.object]) if (o) extras.push(o);
+    for (const o of [p?.object, p?.dust.object, this.noiseFx?.object, this.goalFx?.object]) if (o) extras.push(o);
     const ring = this.noiseFx;
+    const goal = this.goalFx;
     const fade = [
       ...(p
         ? [
@@ -2933,6 +2946,7 @@ export class RegionRuntime {
         : []),
       // P2-169: the noise ring compiled and drawn shown, even when the rat is quiet during the compile.
       ...(ring ? [(): (() => void) => ring.showAll()] : []),
+      ...(goal ? [(): (() => void) => goal.showAll()] : []),
     ];
     const v = this.manager.variantFor(id, variant);
     // P7-098: what later features add to the build (`addBuildHook`) goes in before the compile and upload below.
@@ -4925,6 +4939,32 @@ export class RegionRuntime {
     // P3-008: inside a zone that masks now the ring draws the masked radius in its own tint.
     const masked = this.noiseWindows ? maskingAt(this.noiseWindows.zonesNow(), [x, y, z]) : 1;
     this.noiseFx.set({ ...s, pos: [x, floor.y, z], opacity: s.opacity * floor.fade, pulse: floor.fade > 0 ? s.pulse : null, strip, masked: masked < 0.999 ? masked : null });
+  }
+
+  /**
+   * P4-057: the HUD draws the objective's ground ring through this (null hides it). The ring lies on the floor under the spot
+   * (a ray down from just over it, cached while the spot stays put); a spot with no floor close under it (a hook in the air)
+   * gets no ring, only the marker.
+   */
+  setGoalRing(s: GoalRingState | null): void {
+    const fx = this.goalFx;
+    if (!fx) return;
+    if (!s) {
+      fx.set(null, 0);
+      return;
+    }
+    const key = `${s.pos[0].toFixed(2)},${s.pos[1].toFixed(2)},${s.pos[2].toFixed(2)}`;
+    if (this.goalFloor?.key !== key) {
+      const hit = this.physics?.raycastWorld({ x: s.pos[0], y: s.pos[1] + 0.3, z: s.pos[2] }, { x: 0, y: -1, z: 0 }, 0.3 + GOAL_RING_DROP + 0.02, false) ?? null;
+      this.goalFloor = { key, y: goalRingFloor(s.pos[1], hit ? hit.point.y : this.physics ? null : s.pos[1]) };
+    }
+    const floorY = this.goalFloor.y;
+    fx.set(floorY === null ? null : { ...s, floorY }, performance.now() / 1000);
+  }
+
+  /** P4-057: what the goal ring shows now (debug and the HUD's describe). */
+  goalRingInfo(): GoalRingFx['last'] | null {
+    return this.goalFx ? { ...this.goalFx.last } : null;
   }
 
   /** What the floor noise ring shows now (debug and the HUD's describe). */

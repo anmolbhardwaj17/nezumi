@@ -48,7 +48,13 @@ export interface RetryFlowDeps {
   fade: { to(opacity: number, ms: number): Promise<void>; lastRun?(): FadeRun | null };
   /** Mutes the player's gameplay input (InputManager.setGameplayMuted). */
   mute(on: boolean): void;
-  toast(text: string, ms: number): void;
+  /** P4-057: `sub` is where the run went back to ("Back to checkpoint 2 of 3"), the toast's second line. */
+  toast(text: string, ms: number, sub?: string): void;
+  /**
+   * P4-057: the card on the black while it is up (the reason, where the run goes back to and the step it restarts at); null
+   * takes it away as the black fades out. Optional (tests).
+   */
+  card?(c: { text: string; back: string; step: string | null } | null): void;
   now(): number;
   wait(ms: number): Promise<void>;
   /** Reduced motion: the fades are cut short (the flow keeps its order). */
@@ -108,6 +114,7 @@ export class RetryFlow {
       await this.debugStop('hold', rec);
       this.phase = 'fade';
       rec.fadeStartAt = deps.now();
+      if (info.back) deps.card?.({ text: info.text, back: info.back, step: info.step ?? null });
       const fadeMs = reduced ? 0 : (this.debugFadeMs ?? RETRY_TIMING.fadeOutMs);
       const fadeTo = async (opacity: number, ms: number): Promise<void> => {
         await deps.fade.to(opacity, ms);
@@ -141,7 +148,8 @@ export class RetryFlow {
       this.awaitingFrame = true;
     }
     this.phase = 'reveal';
-    deps.toast(info.text, RETRY_TIMING.toastMs);
+    deps.card?.(null);
+    deps.toast(info.text, RETRY_TIMING.toastMs, info.back);
     await deps.fade.to(0, reduced ? 0 : RETRY_TIMING.fadeInMs);
     rec.doneAt = deps.now();
     await this.debugStop('reveal', rec);

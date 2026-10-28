@@ -265,6 +265,16 @@ export interface MissionScriptHost {
   guards(): GuardInfo[];
   /** Overrides where the HUD marker points (a scrap that still lies around); null gives the objective's own target back. */
   setMarker(pos: Vec3Tuple | null): void;
+  /**
+   * P4-057: true hides the marker and its ground ring for the current objective while it stays current (a wait whose own spot
+   * is under the rat: M30's lure until the cat is in the bay); false shows them again. Optional so script tests need none.
+   */
+  hideMarker?(on: boolean): void;
+  /**
+   * P4-057: replaces the current objective's hint while it stays current (M30's sign step by where Haru is on the way up);
+   * null gives the def's hint back. Optional so script tests need none.
+   */
+  setHint?(text: string | null): void;
   /** Sends guard `id` to search these spots (positions in the current region), for `maxSeconds` at most. False when it cannot. */
   tipGuard(id: string, spots: readonly Vec3Tuple[], maxSeconds?: number): boolean;
   /**

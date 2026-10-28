@@ -45,10 +45,10 @@ export const M22_MISSION: MissionDef = {
   playAs: 'haru',
   objectives: [
     { id: M22.shade, type: 'reach', text: 'Cross the open roof to the laundry canopy. Hide under cover when a shadow grows', hint: 'Watch the shadows on the roof. Press {dodge} as a crow dives', anchor: 'laundry_roof', radius: 0.6, region: 'rooftops' },
-    { id: M22.ring, type: 'deliver', text: "Carry the ring from the laundry basket to Karasu's nest", hint: 'Up the crates, along the laundry line and the pipe', at: NEST_DROP, item: SHINIES.ring.prop, marker: 'karasu_nest', region: 'rooftops', after: [M22.shade] },
+    { id: M22.ring, type: 'deliver', text: "Carry the ring from the laundry basket to Karasu's nest", hint: 'Climb the crates, then walk the laundry line and the pipe', at: NEST_DROP, item: SHINIES.ring.prop, marker: 'karasu_nest', region: 'rooftops', after: [M22.shade] },
     { id: M22.cap, type: 'deliver', text: 'Bring Karasu the bottle cap from the water tank. Hide or dodge: there is no cover', hint: 'Press {dodge} as the shadow grows', at: NEST_DROP, item: SHINIES.cap.prop, marker: 'karasu_nest', region: 'rooftops', after: [M22.ring] },
     { id: M22.bridge, type: 'reach', text: 'Cross the cable bridge to roof C. Never jump in a gust', hint: 'Wait out the gusts. Walk slow on the wire', anchor: 'gutter_ball', radius: 1.0, region: 'rooftops', after: [M22.cap] },
-    { id: M22.ball, type: 'deliver', text: 'Bring the pachinko ball back: jump up the junction box, then over the cable', hint: 'Up onto the coping, then the wire between the gusts', at: NEST_DROP, item: SHINIES.ball.prop, marker: 'karasu_nest', region: 'rooftops', after: [M22.bridge] },
+    { id: M22.ball, type: 'deliver', text: 'Bring the pachinko ball back: jump up the junction box, then over the cable', hint: 'Climb onto the coping, then walk the wire between gusts', at: NEST_DROP, item: SHINIES.ball.prop, marker: 'karasu_nest', region: 'rooftops', after: [M22.bridge] },
     { id: M22.end, type: 'talk', text: 'Listen to Karasu', dialogue: FINALE_ID, auto: true, region: 'rooftops', after: [M22.ball] },
   ],
   checkpoints: [

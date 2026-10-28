@@ -18,6 +18,16 @@ import {
 import { createWrapperKit, type WrapperKit } from './wrapper';
 import { notebookPageMount } from '../../actors/human/items';
 import { HUMAN_VARIANTS } from '../../actors/human/params';
+import { SHOTENGAI_HIDE_SPOTS } from '../../world/regions/shotengai/layout';
+
+/** P4-057: the two hide spots the hide step names (both roomy: they take the capsule too). */
+const M09_HIDES: readonly Vec3Tuple[] = SHOTENGAI_HIDE_SPOTS.filter((h) => h.id === 'hide_umbrella_stand' || h.id === 'hide_shutter_gap').map((h) => [h.pos[0], h.pos[1], h.pos[2]] as Vec3Tuple);
+/** The hide spot nearer to the feet (the hide step's marker). */
+const nearestHide = (feet: Vec3Tuple): Vec3Tuple | null => {
+  let best: Vec3Tuple | null = null;
+  for (const h of M09_HIDES) if (!best || Math.hypot(h[0] - feet[0], h[2] - feet[2]) < Math.hypot(best[0] - feet[0], best[2] - feet[2])) best = h;
+  return best;
+};
 
 /** The closing dialogue: Ginko and Haru (M09_end), and when Mori never became suspicious Haru's "He did not even look up" after it. */
 export const FINALE_ID = 'M09_end_final';
@@ -529,8 +539,9 @@ export function createM09Script(host: MissionScriptHost): MissionScript {
         if (noren && flat(feet, noren) <= NOREN_RADIUS) host.complete(M09.escape);
       }
       queue.step();
-      // The marker: a capsule dropped on the floor (the cup and the noren are the objectives' own markers).
-      host.setMarker(lying && (cur === M09.hide || cur === M09.escape) ? [lying[0], 0, lying[2]] : null);
+      // The marker: a capsule dropped on the floor (the cup and the noren are the objectives' own markers); P4-057: while hiding,
+      // else the nearer of the two hide spots (the umbrella stand or the shutter gap).
+      host.setMarker(lying && (cur === M09.hide || cur === M09.escape) ? [lying[0], 0, lying[2]] : cur === M09.hide && feet ? nearestHide(feet) : null);
       // Nudges for a player who waits a long time.
       const here = now - enteredAt;
       const once = (key: string, trigger: string): void => {

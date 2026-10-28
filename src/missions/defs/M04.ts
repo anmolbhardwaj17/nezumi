@@ -41,7 +41,7 @@ export const M04_MISSION: MissionDef = {
     { id: M04.noren, type: 'reach', text: 'Carry it out under the noren into the arcade', anchor: 'ramen_noren', radius: 0.5, region: 'shotengai', after: [M04.capsule] },
     { id: M04.row, type: 'reach', text: 'Get past the vending row to the tobacconist, unseen', anchor: 'drop_tobacco_machine', radius: 0.9, region: 'shotengai', after: [M04.noren] },
     { id: M04.drop, type: 'deliver', text: "Drop the capsule in the tobacco machine's coin return", at: DROP_ID, item: CAPSULE.id, marker: 'drop_tobacco_machine', region: 'shotengai', after: [M04.row] },
-    { id: M04.back, type: 'reach', text: 'Back to the ramen noren, any route', anchor: 'ramen_noren', radius: 0.45, region: 'shotengai', after: [M04.drop] },
+    { id: M04.back, type: 'reach', text: 'Go back to the ramen noren, any route', anchor: 'ramen_noren', radius: 0.45, region: 'shotengai', after: [M04.drop] },
     { id: M04.end, type: 'talk', text: 'Listen to Ginko', dialogue: 'M04_end', auto: true, region: 'shotengai', after: [M04.back] },
   ],
   checkpoints: [

@@ -49,6 +49,7 @@ import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
 import { createFreezeFrame } from './ui/freezeFrame';
 import { RetryFlow, type RetryHoldPoint } from './ui/retryFlow';
+import { createRetryCard } from './ui/retryCard';
 import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
 import { createBakeHook } from './render/bake';
@@ -585,6 +586,9 @@ async function boot(): Promise<void> {
     tail: () => regions.tailInfo(),
     facts: () => missions.facts(),
     objectiveTarget: () => missions.objectiveTarget(),
+    // P4-057: the spot's radius for the ground ring, drawn on the floor by the region (depth tested).
+    objectiveGoal: () => missions.objectiveGoal(),
+    goalRing: (s) => regions.setGoalRing(s),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.
     freeTarget: () => hub.markerTarget(),
     glyphs: input,
@@ -602,10 +606,13 @@ async function boot(): Promise<void> {
     contextHint: () => regions.contextHint()?.text ?? null,
   });
   // P2-113 caught flow: hold the catch, fade to black, reload at the checkpoint, control back, fade in, reason toast.
+  // P4-057: the card on the black names the checkpoint and the step the run goes back to; the toast after it repeats where.
+  const retryCard = createRetryCard(uiRoot);
   const retryFlow = new RetryFlow({
     fade: blackFade,
     mute: (on) => input.setGameplayMuted(on || cutscenes.playing),
-    toast: (text, ms) => hud.toast(text, ms),
+    toast: (text, ms, sub) => hud.toast(text, ms, sub ? { sub, icon: 'retry' } : undefined),
+    card: (c) => retryCard.show(c),
     now: () => performance.now(),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     reducedMotion: prefersReducedMotion,
@@ -1267,7 +1274,7 @@ async function boot(): Promise<void> {
                 title: describeShell(title?.shell ?? null),
                 pause: describeShell(pause),
                 results: describeShell(resultsScreen.shell),
-                hud: { ...hud.describe(), noiseRingWorld: regions.noiseRingInfo() },
+                hud: { ...hud.describe(), noiseRingWorld: regions.noiseRingInfo(), goalRingWorld: regions.goalRingInfo() },
                 settings: settings.get(),
                 bindings: JSON.parse(serializeBindings(input.getBindings())),
                 device: input.lastDevice,
@@ -1295,6 +1302,8 @@ async function boot(): Promise<void> {
                 loadingLog: loading.log,
                 // P2-113: the caught flow (phase, the last run's timings, quoted by m02_caught_flow).
                 retry: retryFlow.describe(),
+                // P4-057: the card on the caught flow's black (reason, checkpoint, step), null while it is away.
+                retryCard: retryCard.describe(),
                 fade: Number(getComputedStyle(document.getElementById('fade-overlay') ?? document.body).opacity),
                 // P2-139: the overlay's own animation clock per fade call (clockMs, timeline start and end, how it ended).
                 fadeRuns: blackFade.runs().map((r) => ({ ...r })),

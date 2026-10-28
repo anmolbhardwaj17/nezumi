@@ -153,6 +153,7 @@
     { "path": "src/systems/noiseWindows.ts", "scenarios": ["noise_window_lab", "stealth_lab_lure"] },
     { "path": "src/actors/ai/hearing", "scenarios": ["noise_window_lab", "stealth_lab_lure", "stealth_lab_cat"] },
     { "path": "src/ui/hud/noiseRing3d", "scenarios": ["noise_window_lab", "hud_off_rat"] },
+    { "path": "src/ui/hud/goalRing3d.ts", "scenarios": ["step_clarity", "region_travel", "hud_off_rat"] },
     { "path": "src/systems/sneak", "scenarios": ["shotengai_noise", "rat_seq_sneak", "stealth_lab_lure"] },
     { "path": "src/systems/light", "scenarios": ["flashlight_lab", "rat_front_night_den"] },
     { "path": "src/systems/wake", "scenarios": ["stealth_lab_cat", "m01_flood"] },
@@ -275,7 +276,7 @@
     { "path": "src/render/puddle", "scenarios": ["shotengai_high_puddle", "shotengai_heavy_rain", "back_alley_rain_views", "reflections_high", "reflections_medium", "look_proof"] },
     { "path": "src/render/", "scenarios": ["test_street_day", "den_night_rain", "den_day", "rat_front_night_den", "back_alley_night_views", "shotengai_west_night_views", "ui_quality_switch", "camera_den", "look_proof"] },
 
-    { "path": "src/ui/hud/", "scenarios": ["hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts"] },
+    { "path": "src/ui/hud/", "scenarios": ["step_clarity", "hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts"] },
     { "path": "src/ui/menu/", "scenarios": ["ui_gamepad", "ui_settings_persist", "ui_mobile", "ui_fullscreen", "core_next", "results_next", "den_shop_gamepad"] },
     { "path": "src/ui/den/", "scenarios": ["den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_shop_gamepad", "den_cook", "den_denki_workshop"] },
     { "path": "src/ui/cooking/", "scenarios": ["cooking_keyboard", "cooking_bot", "cooking_shots", "den_cook"] },
@@ -290,7 +291,8 @@
     { "path": "src/ui/fade", "scenarios": ["loading_fast", "chapter_card", "m02_caught_flow"] },
     { "path": "src/ui/fullscreen", "scenarios": ["ui_fullscreen"] },
     { "path": "src/ui/settingsApply", "scenarios": ["ui_settings_persist", "ui_quality_switch"] },
-    { "path": "src/ui/retryFlow", "scenarios": ["m02_caught_flow", "caught_flow_reasons"] },
+    { "path": "src/ui/retryFlow", "scenarios": ["m02_caught_flow", "caught_flow_reasons", "step_clarity"] },
+    { "path": "src/ui/retryCard.ts", "scenarios": ["step_clarity", "m02_caught_flow"] },
     { "path": "src/ui/", "scenarios": ["ui_prompts", "ui_mobile", "ui_gamepad", "title_keyart", "ui_hud_den", "den_hub_shots"] },
 
     { "path": "src/narrative/cutscene", "scenarios": ["cutscene_test", "ch1_intro"] },

@@ -399,6 +399,15 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-hint[hidden] { display: none; }
 .hud-hint .glyph { margin: 1px 3px; }
 .hud-tracker.flash { animation: hud-flash 900ms ease-out; }
+/* P4-057: the step number on a badge over the objective icon (the icon's 40 px box), a tick in it once the step is done. */
+.hud-step { position: relative; flex: none; width: 40px; height: 40px; }
+.hud-step-n { position: absolute; right: -7px; bottom: -6px; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: var(--ink); border: 2px solid var(--sodium); color: var(--sodium); font-size: 15px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+.hud-step-tick { display: none; width: 16px; height: 16px; margin: 1px -2px 0; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.hud-tracker.done .hud-step-n { background: var(--neon-cyan); border-color: var(--neon-cyan); }
+.hud-tracker.done .hud-step-num { display: none; }
+.hud-tracker.done .hud-step-tick { display: block; }
+.hud-tracker.done .hud-kicker { color: var(--neon-cyan); }
+.hud-tracker.done .hud-objective { color: var(--muted); }
 @keyframes hud-flash { 0% { box-shadow: 0 0 0 2px var(--neon-cyan), 0 0 30px rgba(46, 230, 214, 0.8); } 100% { box-shadow: var(--glow); } }
 
 /* P4-013 the tail meter, under the objective tracker: an eye whose iris takes the band's colour, three band segments (green,
@@ -514,6 +523,16 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-toast { position: absolute; left: 50%; top: max(96px, calc(env(safe-area-inset-top) + 96px)); transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 8px 18px; background: var(--panel); border: 1px solid var(--sodium); box-shadow: var(--glow); color: var(--bone); font-size: 17px; font-weight: 600; letter-spacing: 0.06em; text-align: center; animation: hud-hidden-in 220ms ease-out; }
 /* P2-115: the rat is up where the toast goes: the toast moves to the very top. */
 .hud-toast.high { top: max(12px, env(safe-area-inset-top)); }
+/* P4-057: an icon left of the message and a smaller second line under it (a checkpoint's number, where a retry goes back to). */
+.hud-toast { display: grid; grid-template-columns: auto auto; grid-template-areas: 'icon text' 'icon sub'; column-gap: 0; align-items: center; justify-content: center; }
+.hud-toast-icon { grid-area: icon; display: block; width: 28px; height: 28px; margin-right: 10px; }
+.hud-toast-text { grid-area: text; }
+.hud-toast-sub { grid-area: sub; font-size: 14px; letter-spacing: 0.1em; color: var(--muted); }
+.hud-toast[data-icon='checkpoint'] { border-color: var(--neon-cyan); }
+.hud-toast-svg { display: block; width: 28px; height: 28px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.hud-toast-svg .pole { stroke: var(--bone); stroke-width: 2.2; }
+.hud-toast-svg .flag { fill: var(--neon-cyan); stroke: var(--neon-cyan); stroke-width: 1.2; }
+.hud-toast-svg .arc, .hud-toast-svg .head { stroke: var(--sodium); stroke-width: 2.6; }
 
 /* Hidden badge: sits right above the light gem while the rat is tucked into a hide spot. */
 .hud-hidden { position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px); border-color: var(--sodium); animation: hud-hidden-in 220ms ease-out; }
@@ -526,6 +545,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .hud-kicker { font-size: 11px; letter-spacing: 0.1em; }
   .hud-tracker { padding: 6px 12px 6px 6px; gap: 8px; }
   .hud-tracker img { width: 30px; height: 30px; }
+  .hud-step { width: 30px; height: 30px; }
   .hud-chip-text { font-size: 17px; }
   .hud-gem { padding: 6px 12px; bottom: 12px; left: 12px; }
 }
@@ -735,3 +755,12 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .cut-skip-ring .track { fill: none; stroke: rgba(232, 224, 208, 0.25); stroke-width: 3; }
 .cut-skip-ring .arc { fill: none; stroke: var(--neon-cyan); stroke-width: 3; stroke-linecap: round; }
 .cut-skip-glyph { display: inline-flex; }
+
+/* P4-057: the caught flow's card on the black: the reason, the checkpoint the run goes back to and the step it restarts at. */
+.retry-card { position: fixed; inset: 0; z-index: 41; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 16px; pointer-events: none; opacity: 0; transition: opacity 220ms ease-out; font-family: var(--font-ui); text-align: center; }
+.retry-card.on { opacity: 1; }
+.retry-card [hidden] { display: none; }
+.retry-card-reason { font-size: 34px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sodium); }
+.retry-card-back { font-size: 22px; font-weight: 600; letter-spacing: 0.08em; color: var(--bone); padding-top: 10px; border-top: 1px solid rgba(46, 230, 214, 0.4); }
+.retry-card-step { max-width: min(620px, calc(100vw - 32px)); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .retry-card { transition: none; } }

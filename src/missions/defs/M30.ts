@@ -49,11 +49,11 @@ export const M30_MISSION: MissionDef = {
   objectives: [
     { id: M30.karasu, type: 'talk', text: 'Listen to Karasu', dialogue: KARASU_TALK, auto: true, region: ROOFTOPS_ID },
     { id: M30.cross, type: 'reach', text: 'Sneak over the cable bridge, then over the board to roof D', hint: 'Walk slow on the wire. Wait out the gusts', anchor: 'm30_d_entry', radius: 0.7, region: ROOFTOPS_ID, after: [M30.karasu] },
-    { id: M30.tanks, type: 'scripted', text: 'Get past the water tanks into the laundry maze', hint: 'He wiggles before he leaps. Press {dodge} on the wiggle', marker: MAZE_GATE, region: ROOFTOPS_ID, after: [M30.cross] },
+    { id: M30.tanks, type: 'scripted', text: 'Get past the water tanks into the laundry maze', hint: 'Press {dodge} when he wiggles: he leaps next', marker: MAZE_GATE, region: ROOFTOPS_ID, after: [M30.cross] },
     { id: M30.maze, type: 'scripted', text: 'Break his line of sight in the laundry maze until he loses you', hint: 'Slip under the sheets. Keep moving away from him', region: ROOFTOPS_ID, after: [M30.tanks] },
-    { id: M30.sign, type: 'reach', text: "Up the catwalk's leg and the sign's wire onto the neon sign", hint: 'Climb the leg at the catwalk’s west end', anchor: SIGN_TOP, radius: 0.35, region: ROOFTOPS_ID, after: [M30.maze] },
-    { id: M30.lure, type: 'scripted', text: 'Lure him under the sign, then gnaw through its stay', hint: 'Wait until he is under you. Hold {gnaw} at the clamp', marker: BAY, region: ROOFTOPS_ID, after: [M30.sign] },
-    { id: M30.end, type: 'talk', text: 'The white cat', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M30.lure] },
+    { id: M30.sign, type: 'reach', text: "Climb the catwalk's leg and the sign's wire onto the neon sign", hint: 'Climb the leg at the catwalk’s west end', anchor: SIGN_TOP, radius: 0.35, region: ROOFTOPS_ID, after: [M30.maze] },
+    { id: M30.lure, type: 'scripted', text: 'Wait on the sign until he is under it, then gnaw through its stay', hint: 'Hold {gnaw} at the clamp once he is in the bay', region: ROOFTOPS_ID, after: [M30.sign] },
+    { id: M30.end, type: 'talk', text: 'Watch the white cat fall', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M30.lure] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.

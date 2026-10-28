@@ -320,7 +320,8 @@ export interface GameEvents {
    * P2B-106: the HUD put a toast on screen (the caught flow's reason, a knock out). Scripts wait for this event instead of
    * reading `hud.toast` at a fixed time: the toast runs on the wall clock and is gone after `ms` on a loaded page.
    */
-  'hud:toast': { text: string; ms: number };
+  /** P4-057: `sub` the second line (a checkpoint's number, where a retry goes back to), `icon` its drawn icon. */
+  'hud:toast': { text: string; ms: number; sub?: string; icon?: 'checkpoint' | 'retry' };
 }
 
 type Handler<T> = (payload: T) => void;

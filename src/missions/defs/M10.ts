@@ -37,7 +37,7 @@ export const M10_MISSION: MissionDef = {
   objectives: [
     { id: M10.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
     { id: M10.candle, type: 'scripted', text: 'Take the candle stub by the back door', hint: 'Press {interact} at the candle', marker: 'm10_candle', region: 'ramen_kitchen', after: [M10.pipe] },
-    { id: M10.salt, type: 'scripted', text: 'Climb to the spice shelf for a pinch of salt', hint: 'Up the cord by the sink, then jump to the shelf', marker: 'm10_salt', region: 'ramen_kitchen', after: [M10.candle] },
+    { id: M10.salt, type: 'scripted', text: 'Climb to the spice shelf for a pinch of salt', hint: 'Climb the cord by the sink, then jump to the shelf', marker: 'm10_salt', region: 'ramen_kitchen', after: [M10.candle] },
     {
       id: M10.sake,
       type: 'scripted',
@@ -51,7 +51,7 @@ export const M10_MISSION: MissionDef = {
     { id: M10.cook, type: 'cook', text: "Cook the Sake Rice Ball at Obaa Miso's stove", hint: 'Press {interact} at the stove', dish: DISH_ID, marker: 'stove', region: 'den', after: [M10.home] },
     { id: M10.mat, type: 'reach', text: "Go to Tetsu-san's mat", anchor: 'tetsu_mat', radius: 0.6, region: 'den', after: [M10.cook] },
     // P2-035: the Chapter 1 finale cutscene (the ceremony, the gold chain, Mori at the tobacco machine, both chapter cards).
-    { id: M10.end, type: 'cutscene', text: 'The sakazuki', cutscene: FINALE_CUTSCENE, region: 'den', after: [M10.mat] },
+    { id: M10.end, type: 'cutscene', text: 'Watch the sakazuki', cutscene: FINALE_CUTSCENE, region: 'den', after: [M10.mat] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.

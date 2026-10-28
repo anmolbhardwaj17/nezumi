@@ -15,7 +15,8 @@ function rig(loadMs = 420) {
       },
     },
     mute: (on) => calls.push(`mute ${on}`),
-    toast: (text, ms) => calls.push(`toast ${text} ${ms}`),
+    toast: (text, ms, sub) => calls.push(`toast ${text} ${ms}${sub ? ` (${sub})` : ''}`),
+    card: (c) => calls.push(c ? `card ${c.text} / ${c.back} / ${c.step}` : 'card off'),
     now: () => t,
     wait: async (ms) => {
       t += ms;
@@ -29,12 +30,18 @@ function rig(loadMs = 420) {
 }
 
 describe('RetryFlow (P2-113)', () => {
+  it('P4-057: the card on the black names the checkpoint and the step; the toast repeats where', async () => {
+    const { flow, calls, reload } = rig();
+    await flow.run({ ...retryInfo('caught'), back: 'Back to checkpoint 2 of 3', step: 'Step 4: Hide under the fridge' }, reload);
+    expect(calls).toEqual(['mute true', 'card Caught / Back to checkpoint 2 of 3 / Step 4: Hide under the fridge', `fade 1 ${RETRY_TIMING.fadeOutMs}`, 'reload (muted mute true)', 'mute false', 'card off', `toast Caught ${RETRY_TIMING.toastMs} (Back to checkpoint 2 of 3)`, `fade 0 ${RETRY_TIMING.fadeInMs}`]);
+  });
+
   it('holds, fades to black, reloads muted, gives control back, fades in and toasts the reason', async () => {
     const { flow, calls, reload, now, tick } = rig();
     const p = flow.run(retryInfo('caught'), reload);
     expect(flow.active).toBe(true);
     await p;
-    expect(calls).toEqual(['mute true', `fade 1 ${RETRY_TIMING.fadeOutMs}`, 'reload (muted mute true)', 'mute false', `toast Caught ${RETRY_TIMING.toastMs}`, `fade 0 ${RETRY_TIMING.fadeInMs}`]);
+    expect(calls).toEqual(['mute true', `fade 1 ${RETRY_TIMING.fadeOutMs}`, 'reload (muted mute true)', 'mute false', 'card off', `toast Caught ${RETRY_TIMING.toastMs}`, `fade 0 ${RETRY_TIMING.fadeInMs}`]);
     const r = flow.last!;
     expect(r.fadeMs).toBe(RETRY_TIMING.fadeOutMs);
     expect(r.loadMs).toBe(420);

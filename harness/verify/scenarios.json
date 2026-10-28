@@ -3563,6 +3563,25 @@
    "_note": "P1-008, P2-113: HUD with the TEST mission, results complete (Retry), a debug fail runs the caught flow (no results screen, toast 'Mission failed', shot ui_fail_toast), the pause menu keeps Restart checkpoint and Quit to title, then Continue from the title."
   },
   {
+   "name": "step_clarity",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/step_clarity.js",
+     "timeout": 240000
+    }
+   ],
+   "darkOkShots": {
+    "M02_retry_card.png": "the caught flow's card on the black on purpose (text over the fade overlay)",
+    "M04_retry_card.png": "the caught flow's card on the black on purpose (text over the fade overlay)",
+    "M22_retry_card.png": "the caught flow's card on the black on purpose (text over the fade overlay)"
+   },
+   "_note": "P4-057: M02 (cp_hid), M04 (cp_arcade) and M22 (cp_laundry): the step number on the tracker's badge, the marker with its distance and the ground ring at the step's spot (shot <M>_step, and <M>_ring from 1.5 m for a floor level spot); the step done shows its tick and, when it saves one, the 'Checkpoint saved' toast with the flag and 'n of total' (shot <M>_done); a staged catch shows the card on the black with the checkpoint and the step it restarts at (shot <M>_retry_card), then the toast saying where (shot <M>_retry_toast)."
+  },
+  {
    "name": "ui_quality_switch",
    "steps": [
     {

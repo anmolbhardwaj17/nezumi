@@ -36,11 +36,11 @@ export const M07_MISSION: MissionDef = {
   variant: { time: 'night', weather: 'rain', era: 'present' },
   objectives: [
     { id: M07.pipe, type: 'reach', text: 'Climb the pipe up to the ramen kitchen', anchor: 'floor_drain', radius: 0.35, region: 'ramen_kitchen' },
-    { id: M07.find, type: 'scripted', text: "Find Kobu: follow his squeaks", hint: 'Listen: the squeaks come from where he is', region: 'ramen_kitchen', after: [M07.pipe] },
+    { id: M07.find, type: 'scripted', text: "Find Kobu: follow his squeaks", hint: 'Listen: the squeaks come from where he is', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.pipe] },
     { id: M07.free, type: 'scripted', text: "Gnaw the glue trap's paper while the cook's back is turned", hint: 'Hold {gnaw} at the edge of the trap', marker: 'kobu_trap', region: 'ramen_kitchen', after: [M07.find] },
     { id: M07.cage, type: 'scripted', text: "Gnaw the cage trap's string at its back end", hint: 'Stay out of the open door. Hold {gnaw} at the string', marker: 'm07_string', region: 'ramen_kitchen', after: [M07.free] },
     { id: M07.drain, type: 'reach', text: 'Take Kobu down the drain', hint: 'Walk, do not sneak: he freezes when you sneak', anchor: 'a_pipe_out', radius: 0.5, region: 'den', after: [M07.cage] },
-    { id: M07.home, type: 'scripted', text: 'Bring Kobu home to the nest', hint: 'Through the drawer slot', marker: 'spawn_nest', region: 'den', after: [M07.drain] },
+    { id: M07.home, type: 'scripted', text: 'Bring Kobu home to the nest', hint: 'Go through the drawer slot', marker: 'spawn_nest', region: 'den', after: [M07.drain] },
     { id: M07.end, type: 'talk', text: 'Listen to Miso', dialogue: FINALE_ID, auto: true, region: 'den', after: [M07.home] },
   ],
   checkpoints: [

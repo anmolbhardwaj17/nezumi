@@ -22,7 +22,7 @@ import { addIngredients, applyRun } from '../../meta/progress';
 import { rankName, unlockName } from '../../meta/rewards';
 import { gameRandom, seedGameRandom } from '../../core/random';
 import type { SaveStore } from '../../meta/save';
-import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
+import { CheckpointTracker, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
 import type { MissionApi, MissionDef, MissionScript, MissionCookOptions, MissionShiroOp } from './def';
 import { ObjectiveGraph, type GraphEvent, type ObjectiveNode, type TalkNode } from './graph';
 import { BeatOverlap, type OverlapSpec } from './overlap';
@@ -35,6 +35,8 @@ import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnc
 export const CHEESE_PICKUP_VALUE = 2;
 export const DEFAULT_REACH_RADIUS = 0.25;
 export const DEFAULT_TALK_RADIUS = 0.35;
+/** P4-057: the ground ring's radius at a spot with no radius of its own (a deliver spot, a script's marker). */
+export const GOAL_RING_DEFAULT = 0.25;
 
 /** What the mission runtime needs from the world. RegionRuntime provides it (src/main.ts adapts); tests use a stub. */
 export interface MissionHost {
@@ -262,6 +264,10 @@ interface Run {
   actors: (() => void) | null;
   /** A marker position the script set (wins over the objective's own target while it is in the current region). */
   markerOverride?: Vec3Tuple | null;
+  /** P4-057: the objective whose marker the script hid (`hideMarker`), or null. */
+  markerOff?: string | null;
+  /** P4-057: a hint the script set for objective `id` (M30's sign step by where Haru is on the way up). */
+  hintOverride?: { id: string; text: string } | null;
   /** When each objective got its first instruction line (P2-129). */
   pace: BeatPace;
   /** P2-017: the run started with a dish buff in the save (it is used up when the mission is completed). */
@@ -487,10 +493,11 @@ export class MissionRuntime {
     run.failReason = reason;
     if (countsAsCaught(reason)) run.caught++;
     run.retries++;
-    const info = retryInfo(reason, text);
+    // P4-057: the caught flow says where the run goes back to (the checkpoint's number and the step it restarts at).
+    const info: RetryInfo = { ...retryInfo(reason, text), ...restartLine(run.def.objectives, run.def.checkpoints, run.tracker.latest()) };
     run.lastFail = { reason, text: info.text };
     this.deps.dialogue.stop();
-    this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: run.tracker.latest()?.def.id ?? null });
+    this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: run.tracker.latest()?.def.id ?? null, back: info.back, step: info.step });
     const reload = async (): Promise<void> => {
       if (this.run !== run) return; // abandoned or replaced meanwhile
       await this.restart({ quiet: true });
@@ -521,7 +528,7 @@ export class MissionRuntime {
         ? {
             id: cur.id,
             text: cur.text,
-            ...(cur.hint ? { hint: cur.hint } : {}),
+            ...(run?.hintOverride?.id === cur.id ? { hint: run.hintOverride.text } : cur.hint ? { hint: cur.hint } : {}),
             type: cur.type,
             region: cur.region ?? null,
             ...(cur.type === 'collect' || (cur.type === 'deliver' && (cur.count ?? 1) > 1) ? { progress: run?.graph.progress(cur.id) ?? { have: 0, need: 1 } } : {}),
@@ -560,25 +567,42 @@ export class MissionRuntime {
    * leads toward its region. Null when there is nothing to point at (a timer, a talk that plays on its own).
    */
   objectiveTarget(): Vec3Tuple | null {
+    return this.objectiveGoal()?.pos ?? null;
+  }
+
+  /**
+   * P4-057: the marker's spot and how big it is (the radius the objective fires within: a reach's radius, a declared script
+   * spot's, a link's walk-onto radius), for the ground ring the HUD draws there. Null with nothing to point at.
+   */
+  objectiveGoal(): { pos: Vec3Tuple; radius: number } | null {
     const run = this.run;
     if (!run || this.status !== 'running' || run.loading) return null;
     const cur = run.graph.current();
     if (!cur) return null;
     const { host } = this.deps;
-    if (run.markerOverride && (cur.region === undefined || cur.region === host.regionId())) return run.markerOverride;
-    if (cur.region !== undefined && cur.region !== host.regionId()) {
+    const here = host.regionId();
+    const inHere = cur.region === undefined || cur.region === here;
+    if (run.markerOff === cur.id && inHere) return null;
+    if (run.markerOverride && inHere) return { pos: run.markerOverride, radius: GOAL_RING_DEFAULT };
+    if (!inHere) {
       const link = host.links().find((l) => l.to === cur.region) ?? host.links().find((l) => run.def.regions.includes(l.to));
-      return link?.pos ?? null;
+      return link ? { pos: link.pos, radius: link.radius ?? LINK_ENTER } : null;
     }
+    const at = (name: string | undefined, radius: number): { pos: Vec3Tuple; radius: number } | null => {
+      const pos = name ? host.anchor(name) : null;
+      return pos ? { pos, radius } : null;
+    };
     switch (cur.type) {
       case 'reach':
-        return host.anchor(cur.anchor);
+        return at(cur.anchor, cur.radius ?? DEFAULT_REACH_RADIUS);
       case 'talk':
-        return cur.anchor ? host.anchor(cur.anchor) : null;
+        return at(cur.anchor, cur.radius ?? DEFAULT_TALK_RADIUS);
       case 'deliver':
-        return host.anchor(cur.marker ?? cur.at);
-      default:
-        return cur.marker ? host.anchor(cur.marker) : null;
+        return at(cur.marker ?? cur.at, GOAL_RING_DEFAULT);
+      default: {
+        const spot = (run.def.spots ?? []).find((s) => s.objective === cur.id && s.region === here && s.at === cur.marker && s.radius !== null);
+        return at(cur.marker, spot?.radius ?? GOAL_RING_DEFAULT);
+      }
     }
   }
 
@@ -1007,6 +1031,14 @@ export class MissionRuntime {
       setMarker: (pos) => {
         run.markerOverride = pos;
       },
+      hideMarker: (on) => {
+        const id = run.graph.current()?.id;
+        run.markerOff = on && id ? id : null;
+      },
+      setHint: (text) => {
+        const id = run.graph.current()?.id;
+        run.hintOverride = text && id ? { id, text } : null;
+      },
       keep: (key) => void run.kept.add(key),
       kept: (key) => run.kept.has(key),
     });
@@ -1043,6 +1075,8 @@ export class MissionRuntime {
 
   private stopScript(run: Run): void {
     run.markerOverride = null;
+    run.markerOff = null;
+    run.hintOverride = null;
     run.actors?.();
     run.actors = null;
     run.script?.dispose();
@@ -1060,7 +1094,8 @@ export class MissionRuntime {
     // P4-070: the checkpoint goes into the save at once (Continue after a reload or a crash starts the mission there).
     const n = run.def.checkpoints.findIndex((c) => c.id === def.id) + 1;
     if (n > 0) this.deps.save.update((s) => void (s.resume = { mission: run.def.id, checkpoint: n }));
-    this.emit('checkpoint', { id: def.id, region: def.region, source: 'mission' });
+    // P4-057: the HUD's toast says which one (n of total).
+    this.emit('checkpoint', { id: def.id, region: def.region, n, total: run.def.checkpoints.length, source: 'mission' });
   }
 
   /**

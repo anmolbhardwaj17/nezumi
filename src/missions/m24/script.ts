@@ -497,8 +497,12 @@ export function createM24Script(host: MissionScriptHost): MissionScript {
     if (now - stillSince >= SETTLE) host.kittenAct?.({ kind: 'nestle', side: 0.13 });
   };
 
-  /** The marker: on the kitten's basket while it waits there (seen by the cook, or not yet fetched). */
+  /**
+   * The marker: on the kitten's basket while it waits there (seen by the cook, or not yet fetched). P4-057: in the kitchen, on
+   * the fish cake on the old cook's board until it is in the mouth.
+   */
   const mark = (): void => {
+    if (ready === KITCHEN_ID && cur === M24.fishcake && !holding()) return host.setMarker([FISH_CAKE.slice[0], FISH_CAKE.slice[1], FISH_CAKE.slice[2]]);
     if (ready !== ALLEY_ID) return host.setMarker(null);
     const st = kittenState();
     if ((cur === M24.follow || cur === M24.hide || cur === M24.sleep) && (st === 'basket' || st === 'bolt')) host.setMarker([BASKET_AT[0], BASKET_AT[1] + 0.12, BASKET_AT[2]]);

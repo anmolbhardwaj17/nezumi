@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CheckpointTracker, type CheckpointDef, type CheckpointState } from './checkpoints';
+import { CheckpointTracker, restartLine, type CheckpointDef, type CheckpointState } from './checkpoints';
+import type { ObjectiveNode } from './graph';
 
 const defs: CheckpointDef[] = [
   { id: 'cp1', region: 'r', anchor: 'a1', done: ['o1'] },
@@ -42,5 +43,20 @@ describe('CheckpointTracker', () => {
     t.save(defs[0]!, state(1));
     t.reset();
     expect(t.latest()).toBeNull();
+  });
+});
+
+describe('restartLine (P4-057)', () => {
+  const objs: ObjectiveNode[] = [
+    { id: 'o1', type: 'reach', text: 'Go to the sink', anchor: 'sink' },
+    { id: 'o2', type: 'reach', text: 'Hide under the fridge', anchor: 'fridge', after: ['o1'] },
+    { id: 'opt', type: 'reach', text: 'Find the cheese', anchor: 'c', optional: true },
+    { id: 'o3', type: 'reach', text: 'Drop down the drain', anchor: 'drain', after: ['o2'] },
+  ];
+  it('names the checkpoint by its number and the step it restarts at, like the tracker', () => {
+    const t = new CheckpointTracker(defs);
+    expect(restartLine(objs, defs, null)).toEqual({ back: 'Back to the start', step: 'Step 1: Go to the sink' });
+    t.save(defs[1]!, { ...state(9), graph: { status: 'running', nodes: { o1: { status: 'done', have: 0, elapsed: 0 }, o2: { status: 'active', have: 0, elapsed: 0 }, opt: { status: 'active', have: 0, elapsed: 0 }, o3: { status: 'locked', have: 0, elapsed: 0 } } } });
+    expect(restartLine(objs, defs, t.latest())).toEqual({ back: 'Back to checkpoint 2 of 3', step: 'Step 2: Hide under the fridge' });
   });
 });

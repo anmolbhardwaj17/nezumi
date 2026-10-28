@@ -50,14 +50,14 @@ export const M23_MISSION: MissionDef = {
   // P4-050: the white cat appears on the fox statue mid run: meshed and compiled with the shrine's load.
   runtimeActors: { [SHRINE_ID]: { cats: ['shiro'] } },
   objectives: [
-    { id: M23.gate, type: 'reach', text: 'Up the stone steps and along the stone path to the torii tunnel', hint: 'The priest is sweeping. Stay on the stone and keep quiet', anchor: MOUTH, radius: MOUTH_RADIUS, region: SHRINE_ID },
-    { id: M23.tunnel, type: 'scripted', text: 'Through the torii tunnel: stepping slabs, torii bases, the lantern, the crossbeams', hint: 'Off the gravel. Hold {sneak} on the slabs', marker: 'torii_tunnel_end', region: SHRINE_ID, after: [M23.gate] },
-    { id: M23.capsule, type: 'scripted', text: 'Take the capsule from the offering table', hint: 'Along the ema rack’s rail, then drop onto the table', marker: 'offering_table', region: SHRINE_ID, after: [M23.tunnel] },
-    { id: M23.home, type: 'scripted', text: 'Take it home the way you came: back through the tunnel', hint: 'Off the table onto the stone path, then west along the slabs', marker: CHASE, region: SHRINE_ID, after: [M23.capsule] },
-    { id: M23.escape, type: 'scripted', text: 'Escape the white cat: up a pole or onto a rope where he cannot follow', hint: 'He waits where you are going. {throw} a pepper pellet at his face', marker: 'roof_eaves', region: SHRINE_ID, after: [M23.home] },
-    { id: M23.eaves, type: 'reach', text: 'Up onto the hall’s eave', hint: 'Along the lantern string and up the straw rope, or up the rain chain', anchor: 'roof_eaves', radius: 0.65, region: SHRINE_ID, after: [M23.escape] },
-    { id: M23.cable, type: 'reach', text: 'Up the old cable to the rooftops', hint: 'North along the eave, then walk the cable', anchor: ANTENNA, radius: 0.6, region: ROOFTOPS_ID, after: [M23.eaves] },
-    { id: M23.end, type: 'talk', text: 'Back to the den', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M23.cable] },
+    { id: M23.gate, type: 'reach', text: 'Climb the stone steps and follow the stone path to the torii tunnel', hint: 'Stay on the stone and keep quiet: the priest is sweeping', anchor: MOUTH, radius: MOUTH_RADIUS, region: SHRINE_ID },
+    { id: M23.tunnel, type: 'scripted', text: 'Go through the torii tunnel: slabs, torii bases, the lantern, the crossbeams', hint: 'Keep off the gravel. Hold {sneak} on the slabs', marker: 'torii_tunnel_end', region: SHRINE_ID, after: [M23.gate] },
+    { id: M23.capsule, type: 'scripted', text: 'Take the capsule from the offering table', hint: 'Walk the ema rack’s rail, then drop onto the table', marker: 'offering_table', region: SHRINE_ID, after: [M23.tunnel] },
+    { id: M23.home, type: 'scripted', text: 'Take it home the way you came: back through the tunnel', hint: 'Drop off the table onto the stone path, then go west along the slabs', marker: CHASE, region: SHRINE_ID, after: [M23.capsule] },
+    { id: M23.escape, type: 'scripted', text: 'Escape the white cat: up a pole or onto a rope where he cannot follow', hint: '{throw} a pepper pellet at his face. He waits where you are going', marker: 'roof_eaves', region: SHRINE_ID, after: [M23.home] },
+    { id: M23.eaves, type: 'reach', text: 'Climb up onto the hall’s eave', hint: 'Walk the lantern string and climb the straw rope, or climb the rain chain', anchor: 'roof_eaves', radius: 0.65, region: SHRINE_ID, after: [M23.escape] },
+    { id: M23.cable, type: 'reach', text: 'Climb the old cable to the rooftops', hint: 'Go north along the eave, then walk the cable', anchor: ANTENNA, radius: 0.6, region: ROOFTOPS_ID, after: [M23.eaves] },
+    { id: M23.end, type: 'talk', text: 'Listen to Ginko and Denki', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M23.cable] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.

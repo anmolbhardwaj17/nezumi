@@ -4,8 +4,8 @@ import { SaveStore } from '../../meta/save';
 import type { Interactable } from '../../systems/interact';
 import { TEST_MISSION } from '../defs/TEST';
 import type { MissionDef } from './def';
-import { MissionRuntime, type DialogueHost, type MissionHost } from './mission';
-import type { LinkSpot } from './triggers';
+import { DEFAULT_REACH_RADIUS, DEFAULT_TALK_RADIUS, MissionRuntime, type DialogueHost, type MissionHost } from './mission';
+import { LINK_ENTER, type LinkSpot } from './triggers';
 
 type Anchors = Record<string, Vec3Tuple>;
 
@@ -309,6 +309,17 @@ describe('MissionRuntime (TEST mission)', () => {
     expect(mr.objectiveTarget()).toBeNull();
   });
 
+  it('P4-057: objectiveGoal gives the ground ring its spot and radius (a reach, a talk, a link)', async () => {
+    const { mr } = rig();
+    await mr.start('TEST');
+    expect(mr.objectiveGoal()).toEqual({ pos: WORLD['test_room']!.anchors['lane_step'], radius: DEFAULT_REACH_RADIUS });
+    mr.command('complete', { id: 'reach_lane' });
+    expect(mr.objectiveGoal()).toEqual({ pos: WORLD['test_room']!.anchors['talk_spot'], radius: DEFAULT_TALK_RADIUS });
+    mr.command('complete', { id: 'talk' });
+    expect(mr.objectiveGoal()).toEqual({ pos: WORLD['test_room']!.anchors['door_course'], radius: LINK_ENTER });
+    mr.abandon();
+  });
+
   it('does not bounce back through the arrival link', async () => {
     const { host, mr } = rig();
     await mr.start('TEST');
@@ -466,7 +477,7 @@ describe('MissionRuntime (TEST mission)', () => {
 
   it('P2-113: the host flow wraps the reload; a start at a checkpoint is a checkpoint the catch returns to', async () => {
     const { host, mr } = rig();
-    const seen: Array<{ reason: string; text: string; holdMs: number }> = [];
+    const seen: Array<{ reason: string; text: string; holdMs: number; back?: string; step?: string | null }> = [];
     let reload: (() => Promise<void>) | null = null;
     host.retryCover = (info, r) => {
       seen.push(info);
@@ -475,7 +486,8 @@ describe('MissionRuntime (TEST mission)', () => {
     };
     await mr.start('TEST', { checkpoint: 2 });
     mr.fail('capsule_seen');
-    expect(seen).toEqual([{ reason: 'capsule_seen', text: 'Seen with the capsule', holdMs: 350 }]);
+    // P4-057: the flow also says where it goes back to and the step it restarts at (the tracker's numbering).
+    expect(seen).toEqual([{ reason: 'capsule_seen', text: 'Seen with the capsule', holdMs: 350, back: 'Back to checkpoint 2 of 2', step: 'Step 3: Go through the door gap and reach the hop' }]);
     expect(mr.status).toBe('retrying');
     expect(reload).not.toBeNull();
     await reload!();
@@ -484,13 +496,13 @@ describe('MissionRuntime (TEST mission)', () => {
     expect(mr.facts().objective?.id).toBe('reach_course');
     expect(mr.facts().timesCaught).toBe(1);
     expect(mr.knockout()).toBe(true);
-    expect(seen.at(-1)).toEqual({ reason: 'knockout', text: 'Knocked out', holdMs: 0 });
+    expect(seen.at(-1)).toMatchObject({ reason: 'knockout', text: 'Knocked out', holdMs: 0 });
     await reload!();
     expect(mr.facts().timesCaught).toBe(1); // a knock out is not a catch
     expect(mr.facts().retries).toBe(2);
     // P4-027: a fall over 6 m names itself; the reason stays a knock out.
     expect(mr.knockout('fall')).toBe(true);
-    expect(seen.at(-1)).toEqual({ reason: 'knockout', text: 'Fell', holdMs: 0 });
+    expect(seen.at(-1)).toMatchObject({ reason: 'knockout', text: 'Fell', holdMs: 0 });
     await reload!();
     expect(mr.facts().timesCaught).toBe(1);
   });

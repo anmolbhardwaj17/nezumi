@@ -13,6 +13,7 @@ import regionsJson from '../../../harness/data/regions.json';
 import { MISSION_DEFS } from '../defs/index';
 import type { MissionDef, MissionScriptHost } from '../runtime/def';
 import { auditMission, formatTable, TRIGGER_FLOOR, violations, type RegionFacts, type ScriptAdds, type TriggerRow } from './triggerAudit';
+import { markerIssues } from './stepLint';
 
 vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
@@ -88,9 +89,20 @@ function feetFor(def: MissionDef, region: string): Vec3Tuple {
   return (name && a[name]) || [0, 0, 0];
 }
 
-/** Runs the mission's script for each objective in each of its regions and records what it adds. */
+/** P4-057: per mission, the objectives whose script set a HUD marker while recorded (`setMarker` with a position). */
+const scriptMarked = new Map<string, Set<string>>();
+const recorded = new Map<string, ScriptAdds[]>();
+
+/** Runs the mission's script for each objective in each of its regions and records what it adds (once per mission). */
 async function recordScript(def: MissionDef): Promise<ScriptAdds[]> {
-  if (!def.script) return [];
+  const had = recorded.get(def.id);
+  if (had) return had;
+  const marked = new Set<string>();
+  scriptMarked.set(def.id, marked);
+  if (!def.script) {
+    recorded.set(def.id, []);
+    return [];
+  }
   const out: ScriptAdds[] = [];
   const order = def.objectives.map((o) => o.id);
   const regionsOf = [...def.regions, ...CONNECTORS.filter((c) => c.ends.every((e) => def.regions.includes(e.region))).map((c) => c.id)];
@@ -128,7 +140,7 @@ async function recordScript(def: MissionDef): Promise<ScriptAdds[]> {
         keep: (k) => void kept.add(k),
         kept: (k) => kept.has(k),
         guards: () => [],
-        setMarker: () => undefined,
+        setMarker: (p) => void (p && marked.add(objective)),
         tipGuard: () => false,
         actGuard: () => false,
         seatGuard: () => false,
@@ -151,6 +163,7 @@ async function recordScript(def: MissionDef): Promise<ScriptAdds[]> {
       if (rec.interactables.length + rec.gnawables.length + rec.props.length > 0) out.push(rec);
     }
   }
+  recorded.set(def.id, out);
   return out;
 }
 
@@ -172,5 +185,18 @@ describe('P2-172 trigger audit', () => {
     for (const id of missions) expect(rows.some((r) => r.mission === id && (r.kind === 'reach' || r.kind === 'scripted'))).toBe(true);
     const bad = violations(rows).map((r) => `${r.mission} ${r.region} ${r.kind} ${r.id}: ${r.size === null ? '-' : `${Math.round(r.size * 100)} cm`} ${r.note ?? ''}`);
     expect(bad, `triggers a human misses (zones under ${TRIGGER_FLOOR} m with no prompt, or undeclared):\n${bad.join('\n')}`).toEqual([]);
+  });
+
+  // P4-057 step lint, the part that needs the built regions: every step with a place has a marker (its anchor exists in its
+  // region, or its script sets one), and a step in another region than the one it starts in has a link there to point at.
+  it(`P4-057: every step with a place in ${missions.join(', ')} has a marker the rat can follow`, async () => {
+    const bad: string[] = [];
+    for (const id of missions) {
+      const def = MISSION_DEFS[id];
+      if (!def) throw new Error(`no mission def ${id}`);
+      await recordScript(def);
+      for (const i of markerIssues(def, factsFor(def), scriptMarked.get(id) ?? new Set())) bad.push(`${i.mission} ${i.objective}: ${i.problem}`);
+    }
+    expect(bad, `steps with a place and no marker to follow:\n${bad.join('\n')}`).toEqual([]);
   });
 });
