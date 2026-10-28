@@ -1503,3 +1503,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 03:42 [P4-092] added: Flake: flashback_travel texture count 76 to 77 over a den round trip
 - 2026-10-29 03:42 [P4-093] added: M10 end order: Mission complete before the chapter cards, and cards skippable
 - 2026-10-29 04:14 mentor message mmvspbhr0 handled: Vague brief plus light builder testing: each verifier found the next gap, about 2 h per round trip. Now camera tasks get full acceptance up front, builders run a 5-run flakecheck before reporting, and attempt 3 cuts scope.
+- 2026-10-29 04:54 [P4-091] start (attempt 1): Frame judge cannot see a freeze: diff pixels, not frame arrival
+- 2026-10-29 04:54 [P4-092] start (attempt 1): Flake: flashback_travel texture count 76 to 77 over a den round trip
+- 2026-10-29 04:54 [P4-093] start (attempt 1): M10 end order: Mission complete before the chapter cards, and cards skippable
