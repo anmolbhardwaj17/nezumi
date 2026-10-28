@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T00:05:23.129Z",
+  "updated": "2026-10-28T00:17:23.966Z",
   "phases": [
     {
       "id": "P0",
@@ -8271,7 +8271,8 @@
       "notes": [
         "From P2B-034: the den grade's teal highlight tint makes the Miso stove flame and the shrine rat's tail read teal-green; the den grate pool warmed because P2B-023 changed HATCH_LAMP_LIGHT from teal 0x5ff2c8 to pale 0xcfe9e2.",
         "From P2B-034 verifier: den_m01 ladder and shrine read almost fully red-orange (low colour variety); alley grade turns the yellow bucket and crates washed-out beige; shotengai dawn poses got much cooler and darker (vending_row 0.438 to 0.277) and read more like dusk.",
-        "From P4-054 verifier: Shiro reads cream under warm lamps; Shiro's head wider and rounder than the angular portrait; market cat chubbier than its art; M27 Mori's hands overlay Shiro's belly; cat_awake_face and shiro_moves_beam borderline dim."
+        "From P4-054 verifier: Shiro reads cream under warm lamps; Shiro's head wider and rounder than the angular portrait; market cat chubbier than its art; M27 Mori's hands overlay Shiro's belly; cat_awake_face and shiro_moves_beam borderline dim.",
+        "From P4-054 attempt 2 verifier (kitten): fur is smooth plush, no strand fur edge or rim light as in the portrait; far eye sits at the head outline; iris a bit pale and bright; ears narrower and more upright than the art; flat white under M24 sepia; Shiro and market cat long-legged side views. Also skipped Shiro polish: warmer white under lamps, narrower head."
       ],
       "created": "2026-10-16T18:19:12.972Z"
     },
@@ -11235,14 +11236,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Also an acceptance criterion: side-by-side sheets (art beside a matching 3D shot: front 3/4, side, face close-up) for Shiro, the kitten and the market cat; the verifier Reads them and judges eyes, head shape, ears and body proportions a clear match to the art.",
         "attempt 1 failed: Verifier on 64d60d5f: Shiro and the market cat match their art; all missions (M05 M23 M24 M27 M30), cat scenarios, rigs and poses pass. FAIL on the kitten: its eyes are big glossy spheres bulging at the sides of a plain ball head, thick dark rim, tiny pupils, reads googly/startled (cat_match_kit_shiro_face.png, m24_beat3_eating). Fix the kitten only in catLook/catModel: eyes flatter and set into the head, thin or no rim, larger soft grey-blue iris with a highlight, bigger pupil, tapered or fluffy fur-edged head. Regenerate the kit sheet beside portrait_kit_shiro.webp; make sure cat_match_*.png sheets are produced by the scenario (they were missing in the snapshot). Re-run cat_match, cat_seq_kitten, kitten_*, m24_kitten_seen, M24."
       ],
       "created": "2026-10-27T10:37:33.336Z",
-      "started": "2026-10-27T23:27:45.629Z"
+      "started": "2026-10-27T23:27:45.629Z",
+      "done": "2026-10-28T00:17:23.906Z",
+      "summary": "Each cat look has its own ears, eyes and head shape; calm lidded eyes; Shiro grey head marks and pom tail; new market look (orange tabby tom, torn ear, amber slit eyes); kitten eyes flat lenses set into the face with a soft grey-blue iris, big pupil, catch lights, wider fluffier head; cat_match scenario writes art vs 3D sheets. Verifier on 6cf3353a: sheets read, all three a match to their art; cat scenarios 7/7, M23 M24 M27 M30 4/4, tests 3538 pass, quick FRESH OK.",
+      "commit": "cf181955"
     },
     {
       "id": "P4-055",

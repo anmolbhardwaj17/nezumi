@@ -1417,3 +1417,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 04:57 [P7-110] added: Hide peek HUD safe rect from the real HUD at any aspect ratio
 - 2026-10-28 04:57 [P4-054] start (attempt 2): Cats match their game art: eyes, head and body shape
 - 2026-10-28 05:35 [P4-056] start (attempt 1): M18 and M05 swing missions: simpler, fair checkpoints, no shortcut
+- 2026-10-28 05:47 [P4-054] done: Each cat look has its own ears, eyes and head shape; calm lidded eyes; Shiro grey head marks and pom tail; new market look (orange tabby tom, torn ear, amber slit eyes); kitten eyes flat lenses set into the face with a soft grey-blue iris, big pupil, catch lights, wider fluffier head; cat_match scenario writes art vs 3D sheets. Verifier on 6cf3353a: sheets read, all three a match to their art; cat scenarios 7/7, M23 M24 M27 M30 4/4, tests 3538 pass, quick FRESH OK.
