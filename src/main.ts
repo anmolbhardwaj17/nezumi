@@ -17,6 +17,7 @@ import { DialogueQueue } from './narrative/queue';
 import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
+import type { MissionResults } from './missions/runtime/results';
 import { emptyMissionRecord, save, SAVE_KEY } from './meta/save';
 import { WARDROBE_SLOTS, WEARABLE, type WardrobeSlot } from './meta/shop';
 import { buffEffects, newTips } from './meta/kitchen';
@@ -48,6 +49,7 @@ import { initNav } from './world/nav/recast';
 import { RenderSystem } from './render/renderSystem';
 import { createFade } from './ui/fade';
 import { createFreezeFrame } from './ui/freezeFrame';
+import { createEndBeat, END_BEAT } from './ui/transition/endBeat';
 import { RetryFlow, type RetryHoldPoint } from './ui/retryFlow';
 import { createRetryCard } from './ui/retryCard';
 import { browserFullscreen } from './ui/fullscreen';
@@ -136,6 +138,8 @@ async function boot(): Promise<void> {
     watchPaused: () => chapterCards.visible,
   });
   const chapterCards = createChapterCards(uiRoot, { input, imageUrl: (id) => assets.getImageUrl(id) });
+  // P4-071: the mission end beat (camera onto Haru, the music's resolve, the "Mission complete" title, then the results card).
+  const endBeat = createEndBeat(uiRoot, { fade: blackFade, reducedMotion: prefersReducedMotion });
   const regions = new RegionRuntime(
     render,
     () => window.innerWidth / window.innerHeight,
@@ -749,7 +753,13 @@ async function boot(): Promise<void> {
       const key = chapterCardKey(n, kind);
       if (!save.get().cardsSeen.includes(key)) save.update((s) => void s.cardsSeen.push(key));
       // P2-121: the cutscene's last card hands over to what the story flow loads next (the intro's to M01).
-      const leave = o?.last ? cutsceneCardLeave : null;
+      // P4-071: a mission finale's last card leaves onto black (the end beat lifts it off the framed rat).
+      const finale = o?.last && !cutsceneCardLeave && isFinaleCut();
+      const toBlack = (): Promise<void> => {
+        finaleCardBlack = true;
+        return blackFade.to(1, 0);
+      };
+      const leave = o?.last ? (cutsceneCardLeave ?? (finale ? toBlack : null)) : null;
       return chapterCards.show(n, { kind, ...(leave ? { onLeave: leave } : {}) });
     },
     view: cutsceneView,
@@ -790,7 +800,7 @@ async function boot(): Promise<void> {
     await chapterCards.show(ch.n, {
       kind: 'start',
       onShown: () => void title?.hide(true),
-      onLeave: () => loading.cover(missionCover(id), { instant: true, force: true }),
+      onLeave: () => loading.cover(missionCover(id), { instant: true, story: true }),
     });
     return true;
   };
@@ -799,7 +809,7 @@ async function boot(): Promise<void> {
    * mission and every core mission of the chapter is done (held back side jobs never count). Shown over the results,
    * before the next screen loads.
    */
-  const chapterEndCard = async (): Promise<void> => {
+  const chapterEndCard = async (next: () => Promise<void>): Promise<void> => {
     const r = resultsScreen.shell.visible ? resultsScreen.current : null;
     if (!r || r.outcome !== 'complete') return;
     const ch = chapterCompletedBy(r.missionId, save.get());
@@ -807,7 +817,8 @@ async function boot(): Promise<void> {
     const key = chapterCardKey(ch.n, 'complete');
     if (save.get().cardsSeen.includes(key)) return;
     save.update((s) => void s.cardsSeen.push(key));
-    await chapterCards.show(ch.n, { kind: 'complete' });
+    // P4-071: the card leaves onto the next place's loading screen (put up under it), never back onto the results.
+    await chapterCards.show(ch.n, { kind: 'complete', onLeave: next });
   };
   /** Story flows (title, results) run one at a time: a second press during a change is ignored. */
   let storyBusy = false;
@@ -869,14 +880,16 @@ async function boot(): Promise<void> {
         startGame(); // no story mission is built yet: the P0 test scene
         return;
       }
-      await chapterEndCard();
+      // P4-071: a story change of place always shows the destination's loading screen (name and tip), never a hard cut.
+      const cover = (instant = false): Promise<void> => loading.cover(missionCover(id), { story: true, ...(instant ? { instant: true } : {}) });
+      await chapterEndCard(() => cover(true));
       if (o.intro && introDue(id)) {
         before?.();
         before = undefined;
         await playIntro();
         if (game.scene === 'title') return; // quit to the title during the intro
       }
-      if (!(await chapterCardFor(id))) await loading.cover(missionCover(id));
+      if (!(await chapterCardFor(id))) await cover();
       before?.();
       await missions.start(id, o.checkpoint !== undefined ? { checkpoint: o.checkpoint } : {});
     }, id && getMissionDef(id) ? { kind: 'mission', id } : null);
@@ -893,8 +906,9 @@ async function boot(): Promise<void> {
    */
   const enterDen = (before?: () => void): Promise<void> =>
     storyFlow(async () => {
-      await chapterEndCard();
-      await loading.cover({ region: 'den', title: denTitle, chapter: chapterOf(save.get().lastMission) });
+      const cover = (instant = false): Promise<void> => loading.cover({ region: 'den', title: denTitle, chapter: chapterOf(save.get().lastMission) }, { story: true, ...(instant ? { instant: true } : {}) });
+      await chapterEndCard(() => cover(true));
+      await cover();
       before?.();
       leaveResults();
       closePause();
@@ -963,7 +977,7 @@ async function boot(): Promise<void> {
       const r = resultsScreen.current;
       const id = r?.missionId ?? 'TEST';
       void storyFlow(async () => {
-        await loading.cover(missionCover(id, r && r.outcome === 'failed' ? (regions.regionId ?? undefined) : undefined));
+        await loading.cover(missionCover(id, r && r.outcome === 'failed' ? (regions.regionId ?? undefined) : undefined), { story: true });
         leaveResults();
         await (r && r.outcome === 'failed' ? missions.restart() : missions.start(id));
       }, { kind: 'mission', id });
@@ -1030,6 +1044,7 @@ async function boot(): Promise<void> {
     input.endStep(); // a confirm press must not become a jump
   }
   function quitToTitle(): void {
+    endBeat.cancel();
     cooking.close();
     hub.exit();
     cutscenes.stop();
@@ -1061,7 +1076,7 @@ async function boot(): Promise<void> {
     }
     // P3-042: a loading screen only refuses while it covers the game (fading in or up), never during its fade out over a
     // started mission (an Escape over a cutscene that a slow load had just started was swallowed).
-    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.covering || chapterCards.visible || retryFlow.active) return;
+    if (game.scene !== 'test' || resultsScreen.shell.visible || loading.covering || chapterCards.visible || retryFlow.active || endBeat.active) return;
     if (!pause.visible) {
       if (!opens) return;
       backGuard.take();
@@ -1082,19 +1097,82 @@ async function boot(): Promise<void> {
   let wasLocked = false;
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement !== null;
-    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.covering && !retryFlow.active && !game.loop.paused) openPause();
+    if (wasLocked && !locked && game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !loading.covering && !retryFlow.active && !endBeat.active && !game.loop.paused) openPause();
     wasLocked = locked;
   });
-  game.bus.on('mission:results', (r) => {
-    // P7-097: the scene behind the card is a pinned frame (not wherever the follow smoothing stopped) with the end card lift,
-    // so the place the mission ended stays readable through the backdrop.
-    regions.pinEndCamera();
-    render.setGradeLift(END_CARD_LIFT, 0);
-    resultsScreen.show(r);
+  /**
+   * The results card over the place the mission ended. P7-097: the scene behind it is a pinned frame (not wherever the follow
+   * smoothing stopped) with the end card lift, so the place stays readable through the backdrop. After the end beat (P4-071)
+   * the camera is already there (`framed`) and the lift is fading in; the card fades in over `fadeMs`.
+   */
+  const showResults = (r: MissionResults, o: { framed?: boolean; fadeMs?: number } = {}): void => {
+    if (!o.framed) {
+      regions.pinEndCamera();
+      render.setGradeLift(END_CARD_LIFT, 0);
+    }
+    resultsScreen.show(r, o.fadeMs);
     game.setPaused(true);
+    input.setGameplayMuted(cutscenes.playing);
+  };
+  /**
+   * P4-071: a mission's finale cutscene (its last objective) ends on black (its own fade, or its last chapter card left onto
+   * the black): the black overlay holds that black in the same task, so no frame of the unfaded scene shows before the end
+   * beat lifts it off the framed rat. `finaleBlackAt` (wall ms) tells the beat; if no beat follows, the black lifts by itself.
+   */
+  let finaleBlackAt = -Infinity;
+  let finaleCardBlack = false;
+  const isFinaleCut = (): boolean => {
+    const f = missions.facts();
+    return f.status === 'running' && f.objective?.type === 'cutscene' && f.counts.total - f.counts.done <= 1;
+  };
+  game.bus.on('cutscene:end', () => {
+    const onBlack = finaleCardBlack || Number(cutsceneView.describe()['fade'] ?? 0) >= 0.5;
+    finaleCardBlack = false;
+    if (!onBlack || !isFinaleCut()) return;
+    void blackFade.to(1, 0);
+    finaleBlackAt = performance.now();
+    setTimeout(() => {
+      if (!endBeat.active && performance.now() - finaleBlackAt >= 650 && blackFade.lastRun()?.target === 1) void blackFade.to(0, 300);
+    }, 700);
   });
+  /**
+   * P4-071: a won mission's end beat (src/ui/transition/endBeat.ts). Gameplay input is muted (the rat comes to a stop), the
+   * HUD goes, the camera eases onto the end framing (or, after a finale cutscene, its black lifts off it), the music plays
+   * the complete stinger over the bed's fade out (audioBus), the title shows, then the results card fades in.
+   */
+  const playEndBeat = async (r: MissionResults): Promise<void> => {
+    const fromBlack = performance.now() - finaleBlackAt < 800;
+    finaleBlackAt = -Infinity;
+    input.setGameplayMuted(true);
+    const framed = regions.endBeatCamera(fromBlack ? 0 : END_BEAT.cameraMs);
+    // The end card lift comes in with the camera (on the sim clock: a wall second is `timeScale` sim seconds).
+    render.setGradeLift(END_CARD_LIFT, framed && !fromBlack ? (END_BEAT.cameraMs / 1000) * Math.max(0.25, game.loop.timeScale) : 0);
+    await endBeat.play({
+      title: r.title,
+      fromBlack,
+      // Only over the mission that ended (a debug start of another one during the beat drops the card).
+      toCard: (fadeMs) => {
+        const f = missions.facts();
+        if (f.status === 'complete' && f.id === r.missionId) showResults(r, { framed, fadeMs });
+      },
+    });
+    if (!resultsScreen.shell.visible) {
+      // Cancelled (a quit, another mission started): no card, so no end card lift and no muted input left behind.
+      input.setGameplayMuted(cutscenes.playing);
+      render.setGradeLift(null, 0);
+    }
+  };
+  game.bus.on('mission:results', (r) => {
+    if (r.outcome === 'complete' && game.scene === 'test') void playEndBeat(r);
+    else showResults(r);
+  });
+  input.onPress('ui_confirm', () => endBeat.skip());
   game.bus.on('mission:event', (e) => {
     if (e.type === 'start' || e.type === 'restart') {
+      if (endBeat.active) {
+        endBeat.cancel();
+        input.setGameplayMuted(cutscenes.playing);
+      }
       leaveResults();
       cooking.close();
     }
@@ -1125,6 +1203,21 @@ async function boot(): Promise<void> {
     }
     // P3-022: the region picks its own bed where it has one (pachinko, gadoshita).
     return { scene: past ? 'flashback' : 'mission', chapter: chapterOf(missions.facts().id)?.n ?? 1, ai: musicAi, chapterCard: chapterCards.visible, region: regions.regionId ?? null, mission: missions.facts().id ?? null };
+  };
+
+  /**
+   * P4-071: the transition phase on screen (the `transitions` scenario samples it every frame): loading (the loading screen
+   * covers play), card (a chapter card), results, beat (the mission end beat), cutscene, title, menu (pause, cooking) or play.
+   */
+  const transitionState = (): { phase: string } => {
+    if (loading.covering) return { phase: 'loading' };
+    if (chapterCards.visible) return { phase: 'card' };
+    if (resultsScreen.shell.visible) return { phase: 'results' };
+    if (endBeat.active) return { phase: 'beat' };
+    if (game.scene === 'title') return { phase: 'title' };
+    if (cutscenes.playing) return { phase: 'cutscene' };
+    if (pause.visible || cooking.visible) return { phase: 'menu' };
+    return { phase: 'play' };
   };
 
   let hudWasOn = false;
@@ -1159,7 +1252,7 @@ async function boot(): Promise<void> {
     if (!pause.visible && !resultsScreen.shell.visible) cutscenes.frame(alpha, dtMs / 1000);
     cutsceneView.tick();
     // P3-049: and never under the loading screen (in, up or fading out): the objective panel showed through its crossfade.
-    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing && !hub.cardVisible && !cooking.visible && !loading.visible;
+    const hudOn = game.scene === 'test' && !pause.visible && !resultsScreen.shell.visible && !cutscenes.playing && !hub.cardVisible && !cooking.visible && !loading.visible && !endBeat.active;
     if (hudOn !== hudWasOn) {
       hud.setActive(hudOn);
       hudWasOn = hudOn;
@@ -1313,7 +1406,9 @@ async function boot(): Promise<void> {
               const ld = loading.describe();
               return {
                 // 'loading' while the loading screen is coming in or up (not while it fades off the playable region).
-                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : chapterCards.visible ? 'chapterCard' : cooking.visible ? 'cooking' : ld['phase'] === 'in' || ld['phase'] === 'up' ? 'loading' : game.scene === 'title' ? 'title' : 'play',
+                screen: pause.visible ? 'pause' : resultsScreen.shell.visible ? 'results' : chapterCards.visible ? 'chapterCard' : cooking.visible ? 'cooking' : ld['phase'] === 'in' || ld['phase'] === 'up' ? 'loading' : game.scene === 'title' ? 'title' : endBeat.active ? 'missionEnd' : 'play',
+                // P4-071: the mission end beat (phase, title, time into it, the last one played).
+                endBeat: { ...endBeat.describe(), camera: regions.endBeatBlend },
                 paused: game.loop.paused,
                 title: describeShell(title?.shell ?? null),
                 pause: describeShell(pause),
@@ -1396,6 +1491,9 @@ async function boot(): Promise<void> {
               // {stage: null} releases a held stall.
               loading.setDebugStall(typeof args['stage'] === 'string' ? args['stage'] : null, typeof args['fail'] === 'string' ? args['fail'] : null);
               return true;
+            case 'transition':
+              // P4-071: what the screen shows for the transition frame sequences (cheap: read every frame by the scenario).
+              return transitionState();
             case 'loadTrouble':
               // P4-070: the load watchdog (the stage it watches), the troubles reported, the stuck panel, the resume note this
               // page booted with (after a Retry) and the save's writes.

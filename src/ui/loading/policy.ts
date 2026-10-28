@@ -70,12 +70,21 @@ export function readMs(text: string): number {
 }
 
 /**
+ * P4-071: a story change of place (results Next, Back to den, Play again, Ginko's Start, Continue) always shows the loading
+ * screen with the destination's name and a tip, and keeps it up at least this long (fade in included) so it reads as a
+ * place card, not a flash. Still within MAX_ADDED_MS.
+ */
+export const STORY_MIN_VISIBLE_MS = 1100;
+
+/**
  * How long the screen stays after the region is ready. Never for a load of 1 s or less; otherwise until the tip has been
  * up its reading time, capped so fade in, repaints and the hold together stay within MAX_ADDED_MS. Never for a quiet
- * checkpoint reload (P2B-101): the player is waiting to retry and must have control within 2 s of the catch.
+ * checkpoint reload (P2B-101): the player is waiting to retry and must have control within 2 s of the catch. P4-071: a story
+ * change (`minVisibleMs`) holds until the screen has been up that long, under the same cap.
  */
-export function holdMs(o: { loadMs: number; visibleMs: number; tip: string | null; spentMs: number; quiet?: boolean }): number {
-  if (o.quiet || o.loadMs <= HOLD_ONLY_AFTER_MS || !o.tip) return 0;
-  const want = readMs(o.tip) - o.visibleMs;
+export function holdMs(o: { loadMs: number; visibleMs: number; tip: string | null; spentMs: number; quiet?: boolean; minVisibleMs?: number }): number {
+  if (o.quiet) return 0;
+  let want = o.loadMs > HOLD_ONLY_AFTER_MS && o.tip ? readMs(o.tip) - o.visibleMs : 0;
+  if (o.minVisibleMs) want = Math.max(want, o.minVisibleMs - o.visibleMs);
   return Math.max(0, Math.min(want, MAX_ADDED_MS - o.spentMs));
 }

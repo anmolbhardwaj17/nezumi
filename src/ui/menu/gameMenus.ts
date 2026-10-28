@@ -78,7 +78,8 @@ export interface ResultsOptions {
 
 export interface ResultsScreen {
   readonly shell: MenuShell;
-  show(results: MissionResults): void;
+  /** P4-071: `fadeMs` fades the card in that long (the end beat's crossfade); 180 ms otherwise. */
+  show(results: MissionResults, fadeMs?: number): void;
   hide(): void;
   readonly current: MissionResults | null;
 }
@@ -148,8 +149,10 @@ export function createResultsScreen(parent: HTMLElement, opts: ResultsOptions): 
     get current() {
       return results;
     },
-    show(r) {
+    show(r, fadeMs) {
       results = r;
+      if (fadeMs !== undefined) shell.root.style.setProperty('--shell-in', `${Math.max(0, Math.round(fadeMs))}ms`);
+      else shell.root.style.removeProperty('--shell-in');
       shell.show();
     },
     hide() {

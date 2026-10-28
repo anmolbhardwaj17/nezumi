@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT } from './lib.mjs';
+import { judgeTicks, resample } from './frameseq.mjs';
 
 export const BLACK = { p90: 0.04, mean: 0.03 };
 
@@ -58,7 +59,12 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 70, maxWidth, maxHeight, everyNthFrame: 1 });
   return {
-    async stop(name, shotsDir) {
+    /**
+     * `opts.everyMs` (P4-071): also a frame sequence, one frame every `everyMs` (frameseq.mjs): the frames under
+     * frames/<name>/seq/, contact sheets `<name>_every<ms>_<n>.png` (48 ticks each, labelled with time and page phase), and
+     * the judge (`opts.phases` from the page, `opts.blackMaxMs`, `opts.frozenMaxMs`).
+     */
+    async stop(name, shotsDir, opts = {}) {
       const endT = Date.now() / 1000;
       await cdp.send('Page.stopScreencast').catch(() => {});
       await cdp.detach().catch(() => {});
@@ -73,7 +79,20 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
       const first = stats.length ? stats[0].t : t0;
       frames.forEach((f, i) => fs.writeFileSync(path.join(dir, `f${String(i).padStart(3, '0')}_${Math.round((f.t - first) * 1000)}ms${stats[i].black ? '_black' : ''}.jpg`), f.data));
       const sheet = frames.length ? await contactSheet(frames, stats, first, path.join(shotsDir, `${safe}_seq.png`)) : null;
+      let sequence = null;
+      if (opts.everyMs && frames.length) {
+        const everyMs = Number(opts.everyMs);
+        const ticks = resample(stats, endT, everyMs, Array.isArray(opts.phases) ? opts.phases : []);
+        const judge = judgeTicks(ticks, { everyMs, ...(opts.blackMaxMs ? { blackMaxMs: opts.blackMaxMs } : {}), ...(opts.frozenMaxMs ? { frozenMaxMs: opts.frozenMaxMs } : {}) });
+        const seqDir = path.join(dir, 'seq');
+        fs.mkdirSync(seqDir, { recursive: true });
+        ticks.forEach((k) => fs.writeFileSync(path.join(seqDir, `t${String(k.ms).padStart(5, '0')}_${k.phase}${k.black ? '_black' : ''}.jpg`), frames[k.index].data));
+        const sheets = [];
+        for (let s0 = 0, n = 0; s0 < ticks.length; s0 += 48, n++) sheets.push(await tickSheet(frames, ticks.slice(s0, s0 + 48), path.join(shotsDir, `${safe}_every${everyMs}_${n + 1}.png`)));
+        sequence = { everyMs, ticks: ticks.length, sheets: sheets.map((f) => path.relative(ROOT, f)), dir: path.relative(ROOT, seqDir), ...judge, timeline: ticks.map((k) => `${k.ms}${k.black ? 'B' : ''}${k.staleMs > 300 ? `~${k.staleMs}` : ''}:${k.phase}`) };
+      }
       return {
+        sequence,
         frames: frames.length,
         ms: Math.round((endT - first) * 1000),
         longestBlackMs: gap.longestMs,
@@ -85,6 +104,23 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
       };
     },
   };
+}
+
+/** P4-071: a sheet of up to 48 ticks (8 x 6, 200 x 125 each): time, page phase, BLACK, and the age of a still picture. */
+async function tickSheet(frames, ticks, file) {
+  const cw = 200, ch = 125, cols = 8, rows = Math.ceil(ticks.length / cols);
+  const tiles = [];
+  for (let k = 0; k < ticks.length; k++) {
+    const t = ticks[k];
+    const img = await sharp(frames[t.index].data).resize(cw, ch, { fit: 'contain', background: '#000' }).png().toBuffer();
+    const label = `${t.ms} ${t.phase}${t.black ? ' BLACK' : ''}${t.staleMs > 300 ? ` still ${t.staleMs}` : ''}`;
+    const svg = Buffer.from(`<svg width="${cw}" height="${ch}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${cw}" height="16" fill="rgba(0,0,0,0.65)"/><text x="4" y="12" font-family="Helvetica" font-size="11" fill="#ffcc66">${label}</text></svg>`);
+    tiles.push({ input: img, left: (k % cols) * cw, top: Math.floor(k / cols) * ch });
+    tiles.push({ input: svg, left: (k % cols) * cw, top: Math.floor(k / cols) * ch });
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  await sharp({ create: { width: cols * cw, height: rows * ch, channels: 3, background: '#202020' } }).composite(tiles).png().toFile(file);
+  return file;
 }
 
 /** A 4 x 3 contact sheet of 12 frames spread over the recording, each labelled with its time. */

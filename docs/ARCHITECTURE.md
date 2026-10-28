@@ -1503,6 +1503,20 @@ Root cause of "the loading screen hangs after a mission, and the mission is gone
 | `harness/bin/browser.mjs` | Scenario step `{cpuThrottle: n}` (Chrome CPU throttling through CDP, reloads included). |
 | Scenarios | `mission_chain` (M10, M20, M28, M30 finished and continued 5 times each by Next or the den and Ginko's card, every stage under 20 s), `mission_chain_slow` (the same at 4x CPU throttle, 2 each, allOnly), `reload_after_complete` (reload during the results, the next load and the finale: the save keeps the mission and its rewards), `load_watchdog` (a held stage shows the panel after 20 s; Retry reloads and resumes from the save). |
 
+#### Smooth transitions at the last step (P4-071)
+
+One transition path for the end of a job and every change of place after it, on the wall clock. No hard cut, no frozen frame, no flash of an empty scene; outside the loading screen no black over 0.5 s.
+
+| Path | What |
+|---|---|
+| `src/ui/transition/endBeat.ts` | `END_BEAT` timing, `endBeatTimes` (pure, tested), `createEndBeat` (`#mission-end`, z 31): on a won mission's results event the beat mutes gameplay input (the rat stops), hides the HUD, refuses the pause, shows "Mission complete" and the job's name in the top band, then calls `toCard` (the results card fades in over `cardInMs`, the sim pauses) as the title fades out. Confirm skips to the card after 0.4 s. From black (a finale cutscene ended on its fade or its last card) it lifts the shared black overlay (`#fade-overlay`) off the framed rat instead. `describe()` is `ui('state').endBeat`. |
+| `src/world/regionRuntime.ts` | `endBeatCamera(ms)`: pins the rig on the results framing (`pinEndCamera`, P7-097) and eases the drawn camera there from the last drawn frame (`drawnCam`: a talk two-shot or the follow camera) round the rig's pivot (direction slerped, arm eased, pulled in where a wall stands); 0 cuts (under black). A region load drops the ease. |
+| `src/main.ts` | `mission:results` (complete) runs `playEndBeat` (the END_CARD_LIFT grade comes in with the camera; the complete stinger and the bed's fade out are the music's resolve, audioBus); a failed run shows the results at once. A finale cutscene's end puts the black up in the same task (`cutscene:end`, `isFinaleCut`), and its last chapter card leaves onto that black. Story flows (`startStory`, `enterDen`, results Retry, Ginko's Start, Continue) always put the loading screen up (`loading.cover(..., {story: true})`: destination name and a tip); a chapter complete card leaves onto the next place's loading screen. `ui('transition')` is the phase on screen (loading, card, results, beat, cutscene, title, menu, play); `ui('state').screen` is `missionEnd` during the beat. |
+| `src/ui/loading/policy.ts`, `director.ts` | `STORY_MIN_VISIBLE_MS` (1.1 s): a story cover keeps the loading screen up that long through its load (`holdMs({minVisibleMs})`), within `MAX_ADDED_MS`. |
+| `src/ui/menu/gameMenus.ts`, `src/ui/styles.css` | `ResultsScreen.show(r, fadeMs)` sets `--shell-in` (the results card's fade in; 180 ms otherwise). |
+| `harness/bin/frameseq.mjs` | Pure (tests `frameseq.test.mjs`): `resample` a screencast to one frame every N ms with the page phase and how long the picture has not changed; `judgeTicks` (plain black outside the loading screen, a frozen game picture). `screencast.mjs` `stop(name, dir, {everyMs, phases})` writes `frames/<name>/seq/` and `<name>_every<ms>_<n>.png` sheets (48 ticks each); `__recStop(name, opts)` in browser.mjs adds them to the shots. |
+| Scenario `transitions` | `harness/verify/scripts/transitions.js`: the end of M01 (Next), M05 (Back to den), M07 (finale cutscene, Next), M10 (finale with both chapter cards, Next into Chapter 2) and a region travel, one frame every 150 ms; fails on black over 0.5 s outside the loading screen or a game picture still over 0.5 s. |
+
 ### HUD off the rat (P2-115)
 
 Rule: no HUD element and no screen space marker overlaps the rat's projected screen box. The box is measured from the rat's skinned body, tail excluded, never the old 12 x 23 cm `ratScreen` proxy (which roughly doubles the rat's height from high angles).

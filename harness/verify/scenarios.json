@@ -16803,6 +16803,20 @@
    "_note": "P4-034 M30 from cp_sign (phase 3): staged, the rat on the sign's top (D.respawn('neon_sign')): the lure starts (the white cat back under the board, running for the bay); the stay gnawed at once (input): the sign comes down before he is under it: sign_tilt, not trapped (sign_early, never shiro_trapped), the fail toast 'Too soon. He was not under it', back at cp_sign (d_leg_foot) on the sign objective with phase 2 kept, the sign upright again (rooftopsNeon cut false, 0 degrees), Times caught 0, no hunt until the next lure. Shots m30_early_fall and m30_early_back."
   },
  {
+  "name": "transitions",
+  "darkOk": true,
+  "steps": [
+   {
+    "wait": 600
+   },
+   {
+    "script": "harness/verify/scripts/transitions.js",
+    "timeout": 900000
+   }
+  ],
+  "_note": "P4-071: frame sequences, one frame every 150 ms (screencast.mjs + frameseq.mjs), of the last step: M01 (talk ending, Next), M05 (Back to den), M07 (finale cutscene, Next), M10 (finale with both chapter cards, Next into Chapter 2) and a region travel (back_alley roof ladder, up, down, up). Each shows the end beat (camera onto Haru, Mission complete title), the results card fading in, the loading screen with the destination and a tip, the arrival. Fails on plain black over 0.5 s outside the loading screen or a game picture that stops changing over 0.5 s. darkOk: the sheets hold loading screens and a finale's dip to black. The verifier reads tx_*_every150_*.png."
+ },
+ {
   "name": "mission_chain",
   "steps": [
    {

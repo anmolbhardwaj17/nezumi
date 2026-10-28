@@ -1,28 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import type { LoadTrouble } from './watchdog';
-import { LoadingDirector } from './director';
+import { HELD_CUT_IN_MS, LoadingDirector } from './director';
 import type { LoadingView } from './loadingScreen';
 import { LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS } from './policy';
 import { TipPicker } from './tips';
 
 /** A view that records what the director asked of it (no DOM). */
 function fakeView(): LoadingView & { shows: number[] } {
+  let on = false;
+  /** P4-071: a delayed show counts as hidden until its delay has passed. */
+  let pendingUntil: number | null = null;
   const v = {
     root: null as unknown as HTMLElement,
-    visible: false,
+    get visible() {
+      return on && (pendingUntil === null || performance.now() >= pendingUntil);
+    },
     get covering() {
       return v.visible;
     },
     shownAt: null as number | null,
     shows: [] as number[],
-    show(_info: unknown, fadeMs: number) {
-      v.visible = true;
+    show(_info: unknown, fadeMs: number, delayMs?: number) {
+      const wasHidden = !v.visible;
+      on = true;
+      pendingUntil = wasHidden && delayMs ? performance.now() + delayMs : null;
       v.shownAt = 0;
       v.shows.push(fadeMs);
     },
     progress() {},
     async hide() {
-      v.visible = false;
+      on = false;
+      pendingUntil = null;
       v.shownAt = null;
     },
     tick() {},
@@ -136,6 +144,36 @@ describe('loading director decisions (P2-125)', () => {
     expect(calls).toEqual(['hold', 'load', 'release 240']);
     expect(fades).toEqual([]);
     expect(d.fadeApi.freeze).toBeDefined();
+    // P4-071: the screen was only set to come in later: a quick load never shows it.
+    expect(view.visible).toBe(false);
+    expect(d.last?.shown).toBe(false);
+  });
+
+  it('P4-071: a quick walk that runs long brings the screen in over the held frame (set up before the load)', async () => {
+    const est = new LoadEstimator();
+    est.record('test_room', 600);
+    est.record('test_room', 40);
+    const view = fakeView();
+    const d = new LoadingDirector({
+      view,
+      fade: { to: async () => undefined },
+      freeze: { active: false, hold: async () => true, release: async () => undefined },
+      tips: new TipPicker(),
+      estimator: est,
+      reducedMotion: () => false,
+      travelInfo: (region) => ({ title: region, chapter: null }),
+    });
+    // A load that blocks past HELD_CUT_IN_MS with no progress step on the way (the main thread busy building).
+    await d.run({ kind: 'travel', region: 'test_room', title: 'Test', chapter: null }, async () => {
+      const t0 = performance.now();
+      while (performance.now() - t0 < HELD_CUT_IN_MS + 40) {
+        /* busy */
+      }
+    });
+    expect(view.shows[0]).toBeGreaterThan(0);
+    expect(d.last?.shown).toBe(true);
+    expect(d.last?.late).toBe(true);
+    expect(d.last?.predictedQuick).toBe(true);
   });
 
   it('P2-182: without a held frame (no frame drawn) the walk falls back to the black fade', async () => {

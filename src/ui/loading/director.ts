@@ -1,7 +1,7 @@
 import type { Chapter } from '../../data/chapters';
 import type { FadeApi, LoadProgress } from '../../world/regionRuntime';
 import type { LoadingView } from './loadingScreen';
-import { FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS } from './policy';
+import { FADE_IN_MS, FADE_OUT_MS, holdMs, LoadEstimator, QUIET_SHOW_AFTER_MS, SHOW_AFTER_MS, STORY_MIN_VISIBLE_MS } from './policy';
 import type { TipPicker } from './tips';
 import { painted, wait } from './inkScreen';
 import type { FreezeApi } from '../freezeFrame';
@@ -79,6 +79,11 @@ export interface DirectorDeps {
  */
 /** P4-070: a load with no progress step for this long puts the screen up (a stalled import never reaches the next step). */
 export const STUCK_CUT_IN_MS = 2000;
+/**
+ * P4-071: a quick walk holds the last frame; if the load runs past this the loading screen fades in over the held frame on
+ * the compositor (set up before the load, so a load that blocks the main thread cannot freeze the picture for long).
+ */
+export const HELD_CUT_IN_MS = 300;
 
 export class LoadingDirector {
   readonly estimator: LoadEstimator;
@@ -86,6 +91,8 @@ export class LoadingDirector {
   readonly log: LoadRecord[] = [];
   /** Fade in time already spent by `cover` before the load that follows it. */
   private pendingFadeIn = 0;
+  /** P4-071: the cover was put up by a story change of place: the next load keeps the screen up `STORY_MIN_VISIBLE_MS`. */
+  private pendingStory = false;
   private busy = false;
   /** Debug (verify shots): keeps a finished load's screen up until released; never counted as added time. */
   private debugHold: { release: () => void; wait: Promise<void> } | null = null;
@@ -188,10 +195,12 @@ export class LoadingDirector {
   /**
    * Puts the screen up before a story flow starts its load (over the title, the results or the chapter card), so the old
    * screen goes straight into the loading screen. Does nothing when the load will be quick (unless `force`: a chapter card
-   * always hands over to it). `instant` skips the fade (under a chapter card that is about to leave).
+   * always hands over to it). `instant` skips the fade (under a chapter card that is about to leave). P4-071: `story` (a
+   * story change of place: always shown) keeps the screen up at least `STORY_MIN_VISIBLE_MS` through the load after it.
    */
-  async cover(req: Omit<LoadRequest, 'kind'>, o: { instant?: boolean; force?: boolean } = {}): Promise<void> {
-    if (!o.force && !this.wouldShow(req.region)) return;
+  async cover(req: Omit<LoadRequest, 'kind'>, o: { instant?: boolean; force?: boolean; story?: boolean } = {}): Promise<void> {
+    if (o.story) this.pendingStory = true;
+    if (!o.force && !o.story && !this.wouldShow(req.region)) return;
     if (this.deps.view.visible) return;
     this.watch(req, 'cover');
     const t0 = performance.now();
@@ -209,6 +218,8 @@ export class LoadingDirector {
     const estimateMs = this.estimator.estimate(req.region);
     let fadeInMs = this.pendingFadeIn;
     this.pendingFadeIn = 0;
+    const story = this.pendingStory;
+    this.pendingStory = false;
     const quiet = req.quiet === true;
     const upfront = view.visible || this.estimator.showsUpfrontFor(estimateMs, quiet);
     const cutInMs = quiet ? QUIET_SHOW_AFTER_MS : SHOW_AFTER_MS;
@@ -216,6 +227,7 @@ export class LoadingDirector {
     let late = false;
     let plainFade = false;
     let held = false;
+    let deferred = false;
     const info = (): { title: string; chapter: Chapter | null; tip: ReturnType<TipPicker['pick']> } => ({ title: req.title, chapter: req.chapter, tip: this.deps.tips.pick(req.chapter?.n ?? null) });
     this.busy = true;
     this.watch(req, 'start');
@@ -233,6 +245,10 @@ export class LoadingDirector {
       if (!held) {
         plainFade = true;
         await this.deps.fade.to(1, reduced ? 0 : 160);
+      } else if (!reduced) {
+        // P4-071: the screen is set to fade in after HELD_CUT_IN_MS; a load done before then never shows it.
+        view.show(info(), FADE_IN_MS, HELD_CUT_IN_MS);
+        deferred = true;
       }
     }
     let yieldMs = 0;
@@ -269,7 +285,10 @@ export class LoadingDirector {
         shown = true;
         late = true;
       }
-      if (!shown) return;
+      if (!shown) {
+        if (deferred) view.progress(f, stage); // the held frame's screen may be fading in on the compositor
+        return;
+      }
       view.progress(f, stage);
       const y0 = performance.now();
       await painted(60);
@@ -279,6 +298,7 @@ export class LoadingDirector {
     try {
       result = await work(progress);
     } catch (e) {
+      if (deferred && !shown) void view.hide(0);
       if (held) void this.deps.freeze?.release(0);
       if (plainFade) void this.deps.fade.to(0, 0);
       // P4-070: never a dead screen: the game hears what failed and where (the stuck panel, or a reload of a stale page).
@@ -290,6 +310,13 @@ export class LoadingDirector {
       this.cutIn = null;
     }
     this.unwatch();
+    if (deferred && !shown) {
+      // The held frame's screen came in on the compositor (the load ran long): it leaves like any shown screen.
+      if (view.visible) {
+        shown = true;
+        late = true;
+      } else void view.hide(0);
+    }
     markStage('ready');
     const readyAt = performance.now();
     const loadMs = readyAt - loadStart - yieldMs;
@@ -299,7 +326,7 @@ export class LoadingDirector {
     if (shown) {
       view.progress(1, 'ready');
       const visibleMs = view.shownAt === null ? 0 : readyAt - view.shownAt;
-      hold = holdMs({ loadMs, visibleMs, tip: (view.describe()['tip'] as string | null) ?? null, spentMs: fadeInMs + yieldMs, quiet });
+      hold = holdMs({ loadMs, visibleMs, tip: (view.describe()['tip'] as string | null) ?? null, spentMs: fadeInMs + yieldMs, quiet, ...(story ? { minVisibleMs: STORY_MIN_VISIBLE_MS } : {}) });
       if (hold > 0) await wait(hold);
       if (this.debugHold) await this.debugHold.wait;
       leftAt = performance.now();
@@ -335,6 +362,7 @@ export class LoadingDirector {
   /** Takes the screen down without a load (a story flow that put it up and then did not load, e.g. an error). */
   async dismiss(): Promise<void> {
     this.pendingFadeIn = 0;
+    this.pendingStory = false;
     if (!this.busy) this.unwatch();
     if (!this.busy) await this.deps.view.hide(this.deps.reducedMotion() ? 0 : FADE_OUT_MS);
   }

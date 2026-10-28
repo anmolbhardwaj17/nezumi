@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chapterCardKey, chapterInfo, chapterOf, CHAPTERS, isChapterStart } from '../../data/chapters';
 import { parsePromptText } from '../glyphs/promptText';
-import { holdMs, LoadEstimator, loadingCoversPlay, MAX_ADDED_MS, readMs, SHOW_AFTER_MS } from './policy';
+import { holdMs, LoadEstimator, loadingCoversPlay, MAX_ADDED_MS, readMs, SHOW_AFTER_MS, STORY_MIN_VISIBLE_MS } from './policy';
 import { TipPicker, TIPS, type Tip } from './tips';
 
 describe('tips', () => {
@@ -88,6 +88,19 @@ describe('load policy', () => {
     // P2B-101: a quiet checkpoint reload (the caught flow) never holds for reading, however slow.
     expect(holdMs({ loadMs: 1800, visibleMs: 300, tip, spentMs: 0, quiet: true })).toBe(0);
     expect(readMs('one two three')).toBe(1280);
+  });
+
+  it('P4-071: a story change of place holds the screen up its minimum, within the added time budget', () => {
+    const tip = 'Squeak to pull a guard over.';
+    // A warm 200 ms load after a 180 ms fade in: the screen stays until it has been up the minimum.
+    expect(holdMs({ loadMs: 200, visibleMs: 400, tip, spentMs: 0, minVisibleMs: STORY_MIN_VISIBLE_MS })).toBe(STORY_MIN_VISIBLE_MS - 400 > MAX_ADDED_MS ? MAX_ADDED_MS : STORY_MIN_VISIBLE_MS - 400);
+    const h = holdMs({ loadMs: 200, visibleMs: 400, tip, spentMs: 220, minVisibleMs: STORY_MIN_VISIBLE_MS });
+    expect(h + 220).toBeLessThanOrEqual(MAX_ADDED_MS);
+    expect(h).toBeGreaterThan(0);
+    // Up long enough already (a slow load): no extra hold from the minimum.
+    expect(holdMs({ loadMs: 900, visibleMs: 1500, tip, spentMs: 200, minVisibleMs: STORY_MIN_VISIBLE_MS })).toBe(0);
+    // Never for a quiet reload.
+    expect(holdMs({ loadMs: 200, visibleMs: 300, tip, spentMs: 0, quiet: true, minVisibleMs: STORY_MIN_VISIBLE_MS })).toBe(0);
   });
 });
 

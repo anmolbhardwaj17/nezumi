@@ -64,6 +64,8 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-shell.variant-pause, .menu-shell.variant-results, .menu-shell.variant-brief {
   justify-content: center; padding: 16px; background: rgba(5, 7, 11, 0.4); animation: title-in 180ms ease-out both;
 }
+/* P4-071: the results card fades in over the end beat's frame (the shell sets --shell-in; 180 ms otherwise). */
+.menu-shell.variant-results { animation-duration: var(--shell-in, 180ms); }
 /* P7-097: the end card's backdrop is darkest behind the card (the rows read) and opens toward the edges, so the place the
    mission ended (a pinned frame with the end card grade lift) stays readable around it. */
 .menu-shell.variant-results { background: radial-gradient(ellipse 58% 70% at 50% 50%, rgba(5, 7, 11, 0.58) 0%, rgba(5, 7, 11, 0.4) 60%, rgba(5, 7, 11, 0.18) 100%); }
@@ -848,4 +850,23 @@ html[data-sub-size='large'] { --sub-size: 27px; }
   .hud-fight { min-width: 0; padding: 6px 10px 8px 9px; }
   .hud-fight-key { font-size: 16px; }
   .hud-fight-sub { font-size: 11px; }
+}
+
+/* ---------- P4-071: the end beat's title (src/ui/transition/endBeat.ts) ----------
+   "Mission complete" and the job's name, centred in the top band over the framed rat (the rat sits low in the end framing),
+   under the results card's fade (z 31) and over the cutscene layer. Never takes input. */
+#ui-root > .mission-end {
+  position: absolute; left: 16px; right: 16px; top: clamp(40px, 12vh, 120px); z-index: 31; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.2vh, 12px); text-align: center; opacity: 0;
+  font-family: var(--font-ui); color: var(--bone);
+}
+#ui-root > .mission-end[hidden] { display: none; }
+.mission-end-kicker {
+  font-size: clamp(14px, 1.7vw, 20px); font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase; color: var(--sodium);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85), 0 0 18px rgba(5, 7, 11, 0.7);
+}
+.mission-end-rule { height: 2px; width: min(240px, 46vw); background: linear-gradient(90deg, rgba(46, 230, 214, 0), var(--neon-cyan), rgba(46, 230, 214, 0)); box-shadow: 0 0 10px rgba(46, 230, 214, 0.45); }
+.mission-end-title {
+  font-weight: 700; font-size: clamp(24px, 3.6vw, 46px); line-height: 1.1; letter-spacing: 0.08em; text-transform: uppercase; overflow-wrap: anywhere;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 22px rgba(5, 7, 11, 0.75);
 }

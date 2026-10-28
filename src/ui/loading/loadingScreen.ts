@@ -33,8 +33,12 @@ export interface LoadingView {
   readonly covering: boolean;
   /** performance.now() when it last became visible (null while hidden). */
   readonly shownAt: number | null;
-  /** Shows it: with a fade of `fadeMs` (0 is a cut). Resolves at once; the fade runs on the compositor. */
-  show(info: LoadingInfo, fadeMs: number): void;
+  /**
+   * Shows it: with a fade of `fadeMs` (0 is a cut). Resolves at once; the fade runs on the compositor. P4-071: `delayMs`
+   * starts the fade that much later on the compositor (a quick walk's held frame: the screen still comes in while a load
+   * that ran long blocks the main thread); until then it counts as hidden.
+   */
+  show(info: LoadingInfo, fadeMs: number, delayMs?: number): void;
   progress(fraction: number, stage: string): void;
   /** Fades it out (0 is a cut) and drops the art; resolves when gone. */
   hide(fadeMs: number): Promise<void>;
@@ -110,6 +114,11 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
   let image: string | null = null;
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
   let phase: LoadingPhase = 'hidden';
+  /** P4-071: performance.now() at which a delayed show starts to fade in (null: none pending). */
+  let pendingUntil: number | null = null;
+  const pending = (): boolean => pendingUntil !== null && performance.now() < pendingUntil;
+  /** The phase as the game sees it: a show still waiting for its delay is hidden. */
+  const seen = (): LoadingPhase => (pending() ? 'hidden' : phase);
 
   const drawTip = (): void => {
     promptKey = deps.glyphs.promptKey;
@@ -123,15 +132,15 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
   const view: LoadingView = {
     root,
     get visible() {
-      return phase !== 'hidden';
+      return seen() !== 'hidden';
     },
     get covering() {
-      return loadingCoversPlay(phase);
+      return loadingCoversPlay(seen());
     },
     get shownAt() {
       return shownAt;
     },
-    show(next, fadeMs) {
+    show(next, fadeMs, delayMs) {
       if (hideTimer) clearTimeout(hideTimer);
       hideTimer = null;
       info = next;
@@ -156,18 +165,20 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
       frac = 0;
       stage = 'start';
       fill.style.width = '0%';
-      const wasHidden = phase === 'hidden' || phase === 'out';
+      const wasHidden = phase === 'hidden' || phase === 'out' || pending();
+      const delay = wasHidden && fadeMs > 0 ? Math.max(0, delayMs ?? 0) : 0;
       root.hidden = false;
-      if (wasHidden) shownAt = performance.now();
+      if (wasHidden) shownAt = performance.now() + delay;
+      pendingUntil = delay > 0 ? performance.now() + delay : null;
       root.style.transition = 'none';
       if (fadeMs > 0 && wasHidden) {
         root.style.opacity = '0';
         void root.offsetWidth; // start the transition from 0
-        root.style.transition = `opacity ${fadeMs}ms ease-out`;
+        root.style.transition = `opacity ${fadeMs}ms ease-out${delay > 0 ? ` ${delay}ms` : ''}`;
       }
       root.style.opacity = '1';
       phase = fadeMs > 0 && wasHidden ? 'in' : 'up';
-      if (phase === 'in') hideTimer = setTimeout(() => (phase = 'up'), fadeMs);
+      if (phase === 'in') hideTimer = setTimeout(() => (phase = 'up'), fadeMs + delay);
     },
     progress(f, s) {
       frac = Math.max(frac, Math.min(1, f));
@@ -177,6 +188,20 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
     hide(fadeMs) {
       if (phase === 'hidden') return Promise.resolve();
       if (hideTimer) clearTimeout(hideTimer);
+      // P4-071: a delayed show that never came in goes at once (it was never on screen, never counts as visible).
+      const never = pending();
+      pendingUntil = null;
+      if (never) {
+        hideTimer = null;
+        phase = 'hidden';
+        root.style.transition = 'none';
+        root.style.opacity = '0';
+        root.hidden = true;
+        shownAt = null;
+        artSlot.replaceChildren();
+        image = null;
+        return Promise.resolve();
+      }
       phase = 'out';
       root.style.transition = fadeMs > 0 ? `opacity ${fadeMs}ms ease-in` : 'none';
       root.style.opacity = '0';
@@ -221,8 +246,8 @@ export function createLoadingView(parent: HTMLElement, deps: { imageUrl: (id: st
     describe() {
       const tip = info?.tip ?? null;
       return {
-        visible: phase !== 'hidden',
-        phase,
+        visible: seen() !== 'hidden',
+        phase: seen(),
         title: info?.title ?? null,
         chapter: info?.chapter?.n ?? null,
         kicker: kicker.hidden ? null : kicker.textContent,

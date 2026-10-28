@@ -226,11 +226,13 @@ async function runAction(ctx, step) {
         await page.exposeFunction('__shot', async (name) => { await runStep(ctx, { shot: String(name) }); return true; });
         // Screen recording (P2-112, screencast.mjs): what the page really shows, for black gap checks and frame sequences.
         await page.exposeFunction('__recStart', async () => { ctx.rec = await startRecording(page); return true; });
-        await page.exposeFunction('__recStop', async (name) => {
+        await page.exposeFunction('__recStop', async (name, opts) => {
           if (!ctx.rec) return null;
-          const r = await ctx.rec.stop(String(name || 'rec'), ctx.shotsDir);
+          const r = await ctx.rec.stop(String(name || 'rec'), ctx.shotsDir, opts && typeof opts === 'object' ? opts : {});
           ctx.rec = null;
           if (r.sheet) ctx.shots.push(r.sheet);
+          // P4-071: a frame sequence's sheets are shots of the run too (the verifier reads them).
+          if (r.sequence) for (const f of r.sequence.sheets) ctx.shots.push(f);
           return r;
         });
         // P4-052: the machine load for wall clock checks that a busy machine stretches (S.controlBack): the perf gate's rule.

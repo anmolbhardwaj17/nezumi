@@ -1017,6 +1017,7 @@ export class RegionRuntime {
 
   async load(id: string, input?: Record<string, string>, opts: LoadOptions = {}): Promise<void> {
     if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
+    this.endBlend = null; // P4-071: an end beat's ease never runs on into another place
     // Any other load (a restart, a debug load) cuts a connector trip short.
     if (this.trip && !this.tripLoading) this.endTrip('aborted');
     const requested = loadVariant(input, this.lastVariant ?? this.render.variant);
@@ -2853,6 +2854,8 @@ export class RegionRuntime {
         if (p.rig.setSubtitleFraming(this.subtitleUp) && this.game.loop.paused) p.reframe();
         p.rig.setDialogue(this.storyLineUp);
         p.updateCamera(world.camera, feet, frameDt);
+        // P4-071: the end beat eases from the last drawn frame onto the end framing the rig was pinned to.
+        this.blendEndCamera(world.camera);
         lap?.('camera');
       } else clearOccluder();
       // P4-082: the telegraph ring faces the camera just placed.
@@ -2873,6 +2876,80 @@ export class RegionRuntime {
     }
     this.updateProbes(world, simTime);
     this.debugDraw?.update();
+    this.drawnCam.pos.copy(world.camera.position);
+    this.drawnCam.quat.copy(world.camera.quaternion);
+    this.drawnCam.fov = world.camera.fov;
+    this.drawnCam.set = true;
+  }
+
+  /** P4-071: the camera of the last posed frame (what the screen shows), where the end beat's ease starts. */
+  private readonly drawnCam = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: 60, set: false };
+  /** P4-071: the end beat's camera ease (wall clock), from `drawnCam` onto the follow rig. */
+  private endBlend: { off: THREE.Vector3; quat: THREE.Quaternion; fov: number; t0: number; ms: number } | null = null;
+  private readonly endBlendQ = new THREE.Quaternion();
+  private readonly endBlendArc = new THREE.Quaternion();
+  private readonly endBlendV = new THREE.Vector3();
+  private readonly endBlendW = new THREE.Vector3();
+
+  /**
+   * P4-071: the mission end beat's camera. Pins the rig on the end framing (`pinEndCamera`, P7-097: the same three quarter
+   * view the results card shows) and, with `ms` > 0, eases the drawn camera there from the last frame on screen (a talk
+   * two-shot or the follow camera), smoothstep on the wall clock, while the rig keeps following the rat. The ease swings
+   * round the rig's pivot (direction slerped, arm length eased) and is pulled in where a wall stands in the way, so it never
+   * passes through a wall the way a straight line between the two poses would. With 0 it cuts (under a black). False
+   * without a player or while a cutscene owns the camera.
+   */
+  endBeatCamera(ms: number): boolean {
+    const w = this.world;
+    const p = this.player;
+    if (!w || !p) return false;
+    const from = this.drawnCam.set ? { pos: this.drawnCam.pos.clone(), quat: this.drawnCam.quat.clone(), fov: this.drawnCam.fov } : { pos: w.camera.position.clone(), quat: w.camera.quaternion.clone(), fov: w.camera.fov };
+    if (!this.pinEndCamera()) return false;
+    this.endBlend = ms > 0 ? { off: from.pos.sub(p.rig.pivotPoint), quat: from.quat, fov: from.fov, t0: performance.now(), ms } : null;
+    if (this.endBlend) this.blendEndCamera(w.camera);
+    return true;
+  }
+
+  /** P4-071: how far the end beat's camera ease is (0 to 1), null when none runs (`ui('state').endBeat.camera`). */
+  get endBeatBlend(): number | null {
+    const b = this.endBlend;
+    return b ? Math.min(1, (performance.now() - b.t0) / b.ms) : null;
+  }
+
+  private blendEndCamera(cam: THREE.PerspectiveCamera): void {
+    const b = this.endBlend;
+    if (!b) return;
+    const t = Math.min(1, Math.max(0, (performance.now() - b.t0) / b.ms));
+    if (t >= 1) {
+      this.endBlend = null;
+      return;
+    }
+    const k = t * t * (3 - 2 * t);
+    const pivot = this.player?.rig.pivotPoint;
+    if (pivot) {
+      // Round the pivot: the start offset's direction turned toward the rig's (slerp), its length eased to the rig's arm.
+      const to = this.endBlendW.copy(cam.position).sub(pivot);
+      const la = b.off.length();
+      const lb = to.length();
+      if (la > 1e-4 && lb > 1e-4) {
+        const dir = this.endBlendV.copy(b.off).divideScalar(la);
+        this.endBlendArc.setFromUnitVectors(dir, to.divideScalar(lb));
+        this.endBlendQ.identity().slerp(this.endBlendArc, k);
+        dir.applyQuaternion(this.endBlendQ);
+        let len = la + (lb - la) * k;
+        // A wall in the way pulls the camera in toward the pivot (as the follow rig's own arm does).
+        const hit = this.physics?.castSphere({ x: pivot.x, y: pivot.y, z: pivot.z }, { x: dir.x, y: dir.y, z: dir.z }, len, 0.05) ?? null;
+        if (hit !== null && hit < len) len = Math.max(0.12, hit - 0.03);
+        cam.position.copy(pivot).addScaledVector(dir, len);
+      }
+    }
+    this.endBlendQ.copy(cam.quaternion);
+    cam.quaternion.copy(b.quat).slerp(this.endBlendQ, k);
+    const fov = b.fov + (cam.fov - b.fov) * k;
+    if (Math.abs(fov - cam.fov) > 1e-3) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
   }
 
   /** P2B-007 light probes: every character in the scene samples the region's grid, the player's sample drives the fill. */
