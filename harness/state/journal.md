@@ -1463,3 +1463,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 19:40 [P4-085] start (attempt 1): HUD label text not centered in its box (FISH CAKE item label, and every boxed label)
 - 2026-10-28 20:18 [P4-076] start (attempt 1): Kitchen hide views: rk_trash_bin rat readable, rk_counter_run not a wall
 - 2026-10-28 20:18 [P4-084] start (attempt 1): Talk two-shot: frame the speaker during mission end talks
+- 2026-10-28 20:34 [P4-083] done: Top-center checkpoint box replaced by a bottom-right save mark (lit lantern, 'Checkpoint', 'n of m') on the 18 px HUD margin in tracker style, 0.2/2/0.4 s fade, lifts clear of subtitles, fight strip, prompt and rat. Verifier on fa1c64ea: M02/M04/M17 checkpoint shots read, no overlap, step_clarity OK, M02/M04/M17 pass, tests 3610, quick FRESH OK.
+- 2026-10-28 20:34 [P4-085] done: Labels had 5/14 px padding and letter-spacing trailing space; even padding, --ls negative margin-right, text-box trim. New hud_label_centering probe: all labels within 2 px (FISH CAKE 15.5/15.1). Verifier: crops read centered, negative control fails without the compensation.

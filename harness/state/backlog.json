@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T14:48:39.355Z",
+  "updated": "2026-10-28T15:04:37.784Z",
   "phases": [
     {
       "id": "P0",
@@ -11758,7 +11758,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P4-083 verify: check the bottom-right save mark at phone size and its fade frames under reduced motion."
+      ],
       "created": "2026-10-27T23:27:45.589Z"
     },
     {
@@ -11883,11 +11885,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T11:39:36.245Z",
-      "started": "2026-10-28T14:10:06.940Z"
+      "started": "2026-10-28T14:10:06.940Z",
+      "done": "2026-10-28T15:04:37.648Z",
+      "summary": "Top-center checkpoint box replaced by a bottom-right save mark (lit lantern, 'Checkpoint', 'n of m') on the 18 px HUD margin in tracker style, 0.2/2/0.4 s fade, lifts clear of subtitles, fight strip, prompt and rat. Verifier on fa1c64ea: M02/M04/M17 checkpoint shots read, no overlap, step_clarity OK, M02/M04/M17 pass, tests 3610, quick FRESH OK.",
+      "commit": "acb60948"
     },
     {
       "id": "P4-084",
@@ -11936,11 +11941,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T12:45:58.638Z",
-      "started": "2026-10-28T14:10:06.981Z"
+      "started": "2026-10-28T14:10:06.981Z",
+      "done": "2026-10-28T15:04:37.718Z",
+      "summary": "Labels had 5/14 px padding and letter-spacing trailing space; even padding, --ls negative margin-right, text-box trim. New hud_label_centering probe: all labels within 2 px (FISH CAKE 15.5/15.1). Verifier: crops read centered, negative control fails without the compensation.",
+      "commit": "acb60948"
     }
   ]
 }
