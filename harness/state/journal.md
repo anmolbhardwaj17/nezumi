@@ -1431,3 +1431,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 11:22 [P4-081] added: Flake: M20 step 15 wall-kick climb 'fell back down after 0 kicks'
 - 2026-10-28 12:46 [P7-111] added: Accessibility: setting to turn off hit stop and slow motion
 - 2026-10-28 12:46 [P4-072] start (attempt 1): Sprint always uses the bounding gallop, never a fast leg shuffle
+- 2026-10-28 13:38 [P4-067] done: Ginko's lesson beat in M17 with real-binding prompts, fight control strip, target ring, soft lock-on, 3-hit bite combo into a lunge with stamina cost, hit stop, flash, knockback, rival pips, stunned and finisher, telegraphs, perfect-dodge slow-mo counter, fight camera framing. Verifier on e650d5ea: shots read, fight_novice won, fight_feedback quotes hit stop 0.05/0.05/0.08 s, knockback, pips 3-2-1-0; M17 and M20 3/3 each; camera_* and HUD checks OK; 19/19 missions; tests 3573 pass; quick FRESH OK.
+- 2026-10-28 13:38 [P4-082] added: Fight pacing: fights last long enough to feel like real combat

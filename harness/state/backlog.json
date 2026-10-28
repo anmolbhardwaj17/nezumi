@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T07:16:29.347Z",
+  "updated": "2026-10-28T08:08:25.572Z",
   "phases": [
     {
       "id": "P0",
@@ -11490,11 +11490,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "mentor",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T11:01:06.441Z",
-      "started": "2026-10-28T05:16:04.718Z"
+      "started": "2026-10-28T05:16:04.718Z",
+      "done": "2026-10-28T08:08:25.479Z",
+      "summary": "Ginko's lesson beat in M17 with real-binding prompts, fight control strip, target ring, soft lock-on, 3-hit bite combo into a lunge with stamina cost, hit stop, flash, knockback, rival pips, stunned and finisher, telegraphs, perfect-dodge slow-mo counter, fight camera framing. Verifier on e650d5ea: shots read, fight_novice won, fight_feedback quotes hit stop 0.05/0.05/0.08 s, knockback, pips 3-2-1-0; M17 and M20 3/3 each; camera_* and HUD checks OK; 19/19 missions; tests 3573 pass; quick FRESH OK.",
+      "commit": "0463325a"
     },
     {
       "id": "P4-068",
@@ -11803,6 +11806,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-28T07:16:29.274Z"
+    },
+    {
+      "id": "P4-082",
+      "phase": "P4",
+      "title": "Fight pacing: fights last long enough to feel like real combat",
+      "desc": "After P4-067 a grunt dies to one 3-hit combo, so the novice beats two grunts in 3.4 s. Anmol asked for proper combat. Give grunts more poise (4 to 5 health or a guard that breaks on the combo end), make bite knockback readable (0.097 m is invisible; the lunge 0.59 m reads), make the telegraph flash bigger or brighter at range, lower the pips closer to the head, and delay the checkpoint toast so it does not stack on Ginko's first lesson line. Target a novice win against two grunts in roughly 10 to 20 s.",
+      "accept": [
+        "fight_novice: novice wins two grunts in 10 to 20 s of sim (quoted) with dodges needed; fight_feedback bite knockback at least 0.2 m; telegraph shot at 4 m shows a clear flash (verifier Reads); M17 and M20 pass 3 runs; verify --quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T08:08:25.571Z"
     }
   ]
 }
