@@ -29,7 +29,7 @@ import { BeatOverlap, type OverlapSpec } from './overlap';
 import { BeatPace } from './pace';
 import { MissionCastStage, type CastBody } from './cast';
 import { TalkShot, type TalkShotHost } from './talkShot';
-import { judgeSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
+import { judgeSpeaker, settleSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
 import { countsAsCaught, FELL, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
 import { buildResults, type MissionResults } from './results';
 import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
@@ -335,7 +335,7 @@ export class MissionRuntime {
    * P4-074: every played line's speaker check (`debug.mission('lines').speakers`) and the lines still waiting for their
    * speaker (a line passes when its speaker stands near at any time in its first `SPEAKER_GRACE` seconds).
    */
-  private speakers: { table: SpeakerCheck[]; pending: Array<{ check: SpeakerCheck; until: number; range: number }> } = { table: [], pending: [] };
+  private speakers: { table: SpeakerCheck[]; pending: Array<{ check: SpeakerCheck; until: number; range: number; away?: unknown }> } = { table: [], pending: [] };
   /** Debug (P2-138): forced beat overlaps for the running mission (`command('overlap')`); null in play. */
   private overlap: BeatOverlap | null = null;
 
@@ -374,7 +374,7 @@ export class MissionRuntime {
       host.bus.on('region:loaded', () => this.onRegionLoaded()),
       host.bus.on('dialogue:line', (e) => {
         this.onLine(e.dialogue ?? null, e.text, e.line ?? null, e.index, e.seconds ?? 0, e.answers === true);
-        this.onSpeaker(e.dialogue ?? null, e.line ?? null, e.speaker, e.offscreen, e.seconds ?? 0);
+        this.onSpeaker(e.dialogue ?? null, e.line ?? null, e.speaker, e.offscreen, e.seconds ?? 0, e.away);
         this.onTalkLine(e.dialogue ?? null, e.line ?? null, e.speaker, e.offscreen);
       }),
       host.bus.on('dialogue:end', () => this.overlap?.ended()),
@@ -1306,7 +1306,7 @@ export class MissionRuntime {
    * bark or a painted still pass at once; any other speaker is looked for until `SPEAKER_GRACE` s into the line (a script
    * places its actors on the step after a region load). An absent speaker is a line violation (verify --mission fails).
    */
-  private onSpeaker(dialogue: string | null, line: string | null, speaker: string, offscreen: unknown, seconds: number): void {
+  private onSpeaker(dialogue: string | null, line: string | null, speaker: string, offscreen: unknown, seconds: number, away?: unknown): void {
     const run = this.run;
     const near = this.deps.host.speakerNear;
     if (!run || this.status !== 'running' || dialogue === null || !near) return;
@@ -1314,7 +1314,7 @@ export class MissionRuntime {
     const check: SpeakerCheck = { line, dialogue, speaker, verdict: 'absent', dist: null };
     const first = judgeSpeaker({ speaker, dialogue, offscreen, players, still: this.deps.host.cutsceneStill?.() === true, hit: () => null });
     if (first.verdict !== 'absent') return this.pushSpeaker({ ...check, ...first });
-    this.speakers.pending.push({ check, until: this.dialogueClock + Math.min(Math.max(seconds, 0.3), SPEAKER_GRACE), range: SPEAKER_RANGE });
+    this.speakers.pending.push({ check, until: this.dialogueClock + Math.min(Math.max(seconds, 0.3), SPEAKER_GRACE), range: SPEAKER_RANGE, away });
     this.stepSpeakers(run);
   }
 
@@ -1344,7 +1344,7 @@ export class MissionRuntime {
     if (pending.length === 0) return;
     const near = this.deps.host.speakerNear;
     for (let i = pending.length - 1; i >= 0; i--) {
-      const p = pending[i] as { check: SpeakerCheck; until: number; range: number };
+      const p = pending[i] as { check: SpeakerCheck; until: number; range: number; away?: unknown };
       // A region load in between: the actors come on the step after it, so the grace starts again.
       if (run.loading) {
         p.until = Math.max(p.until, this.dialogueClock + SPEAKER_GRACE);
@@ -1356,9 +1356,10 @@ export class MissionRuntime {
       if (hit) p.range = hit.range;
       if (!ok && this.dialogueClock < p.until) continue;
       pending.splice(i, 1);
-      p.check.verdict = ok ? 'near' : 'absent';
+      // P4-086: a line marked `away` (a brief the rat walked out of) is that off screen voice once its speaker is not near.
+      p.check.verdict = settleSpeaker(ok, p.away);
       this.pushSpeaker(p.check);
-      if (!ok && this.lineCheck.violations.length < 20) {
+      if (p.check.verdict === 'absent' && this.lineCheck.violations.length < 20) {
         const where = p.check.dist === null ? 'not in the scene' : `nearest ${p.check.dist.toFixed(1)} m away (limit ${p.range} m)`;
         this.lineCheck.violations.push(`${run.elapsed.toFixed(1)} s absent speaker: ${p.check.speaker} speaks ${p.check.dialogue}${p.check.line ? ` ${p.check.line}` : ''} but is ${where} (mark the line offscreen or place the speaker)`);
       }

@@ -40,7 +40,8 @@
           "emotion": "tense",
           "trigger": "start",
           "voice": "vo_M07_020",
-          "note": "tense"
+          "note": "tense",
+          "away": "handler"
         },
         {
           "id": "M07_030",

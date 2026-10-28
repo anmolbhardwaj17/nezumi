@@ -181,6 +181,44 @@ export function pushClear(rect: Rect, rat: Rect | null, dir: { x: number; y: num
 }
 
 /**
+ * P4-080: a prompt pill (its bottom centre `gap` px above the point (x, y), `pw` by `ph` px) moved off the HUD panels it
+ * touches (the objective card, the toast, the rat): to the nearest spot just right of, left of, below or above one of them
+ * that is clear of all of them (with `pad`) and inside the screen (`margin`). Unchanged when already clear or when no such
+ * spot exists. An edge prompt for a hook over the frame's top must never cover the tracker's text (gate_m18_cp_part1).
+ */
+export function pillClear(at: { x: number; y: number }, pw: number, ph: number, panels: readonly Rect[], w: number, h: number, o: { gap?: number; pad?: number; margin?: number } = {}): { x: number; y: number } {
+  const gap = o.gap ?? 6;
+  const pad = o.pad ?? 6;
+  const margin = o.margin ?? 8;
+  const rect = (x: number, y: number): Rect => ({ x0: x - pw / 2, y0: y - gap - ph, x1: x + pw / 2, y1: y - gap });
+  const clear = (x: number, y: number): boolean => {
+    const r = rect(x, y);
+    if (r.x0 < margin || r.x1 > w - margin || r.y0 < margin || r.y1 > h - margin) return false;
+    return !panels.some((p) => rectsOverlap(r, p, pad));
+  };
+  const hits = panels.filter((p) => rectsOverlap(rect(at.x, at.y), p, pad));
+  if (hits.length === 0) return at;
+  let best: { x: number; y: number } | null = null;
+  let bestD = Infinity;
+  for (const p of hits) {
+    const cands = [
+      { x: p.x1 + pad + 1 + pw / 2, y: at.y },
+      { x: p.x0 - pad - 1 - pw / 2, y: at.y },
+      { x: at.x, y: p.y1 + pad + 1 + gap + ph },
+      { x: at.x, y: p.y0 - pad - 1 },
+    ];
+    for (const c of cands) {
+      const d = Math.hypot(c.x - at.x, c.y - at.y);
+      if (d < bestD && clear(c.x, c.y)) {
+        best = c;
+        bestD = d;
+      }
+    }
+  }
+  return best ?? at;
+}
+
+/**
  * Noise ring radius on the floor in meters for a noise that carries `meters` (P2-115: the ring is a depth tested decal under
  * the rat, so it never draws over the body). Not true to scale (a 1.4 m step would fill the view): it starts at the edge of
  * the rat's own footprint (0.1 m, the body is about 0.2 m long) and grows with the square root to 0.2 m for a squeak (5 m).

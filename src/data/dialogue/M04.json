@@ -40,7 +40,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M04_020",
-          "note": "dry"
+          "note": "dry",
+          "away": "handler"
         },
         {
           "id": "M04_030",
@@ -49,7 +50,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M04_030",
-          "note": "slow, firm"
+          "note": "slow, firm",
+          "away": "handler"
         },
         {
           "id": "M04_040",
@@ -58,7 +60,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M04_040",
-          "note": "dry"
+          "note": "dry",
+          "away": "handler"
         },
         {
           "id": "M04_050",
@@ -76,7 +79,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M04_060",
-          "note": "deadpan"
+          "note": "deadpan",
+          "away": "handler"
         }
       ]
     },

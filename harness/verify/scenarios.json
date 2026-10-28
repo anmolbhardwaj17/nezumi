@@ -10462,7 +10462,7 @@
      "timeout": 120000
     }
    ],
-   "_note": "P4-056: M05 from cp_alley, input only: east off the arcade's back landing along the flooded floor toward the meter box and AC4. The gate (alleyGate.ts) sweeps the rat back before any objective: retry reason swept, toast \"Swept away\", back on arcade_back at cp_alley, m05_line still to do (the sweep position quoted). Shots gate_m05_swept, gate_m05_back."
+   "_note": "P4-056: M05 from cp_alley, input only: east off the arcade's back landing along the flooded floor toward the meter box and AC4. The gate (alleyGate.ts) sweeps the rat back before any objective: retry reason swept, toast \"Swept away\", back on arcade_back at cp_alley, m05_line still to do (the sweep position quoted). Shots gate_m05_swept, gate_m05_back. P4-080: the warning first (mission event gate_warn: foam rings round the paws and a harder pull downstream), the sweep 0.25 s or more after it; shot gate_m05_warn 0.12 s into it."
   },
   {
    "name": "m18_floor_gate",
@@ -10493,7 +10493,7 @@
      "timeout": 240000
     }
    ],
-   "_note": "P4-056: M18 in the flooded alley, input only. From the start off the vent's ledge onto the floor west toward the back door: swept back to denki_vent (no objective done). From cp_ac4 (on AC4 before the swing) the line at hook_ac_s let go at once into the water: back at cp_ac4. From cp_ac5 (on AC5 after the swing) the zip line let go half way: back at cp_ac5. Each sweep position and restart quoted. Shots gate_m18_floor, gate_m18_cp_ac4, gate_m18_cp_ac5."
+   "_note": "P4-056: M18 in the flooded alley, input only. From the start off the vent's ledge onto the floor west toward the back door: swept back to denki_vent (no objective done). From cp_ac4 (on AC4 before the swing) the line at hook_ac_s let go at once into the water: back at cp_ac4. From cp_ac5 (on AC5 after the swing) the zip line let go half way: back at cp_ac5. Each sweep position and restart quoted. Shots gate_m18_floor, gate_m18_cp_ac4, gate_m18_cp_ac5. P4-080: every sweep is warned first (gate_warn, foam rings and the pull, 0.25 s or more before it); shots gate_m18_warn (off the vent) and gate_m18_ac4_warn (the swing drop) 0.12 s into the warning."
   },
   {
    "name": "m18_roof_fall",
@@ -10527,7 +10527,7 @@
      "timeout": 120000
     }
    ],
-   "_note": "P4-056: M18 from cp_part1 (the walkway's east end, one part in), input only: to the LED bead's hook spot, the line at hook_roof_led, let go over the arcade: the fall onto the arcade floor restarts at cp_part1 (reason fell_off, toast \"Fell\", back on roof_end). Shots gate_m18_roof_line, gate_m18_cp_part1."
+   "_note": "P4-056: M18 from cp_part1 (the walkway's east end, one part in), input only: to the LED bead's hook spot, the line at hook_roof_led, let go over the arcade: the fall onto the arcade floor restarts at cp_part1 (reason fell_off, toast \"Fell\", back on roof_end). Shots gate_m18_roof_line, gate_m18_cp_part1. P4-080: in gate_m18_cp_part1 the HOOK prompt keeps off the objective card and the Fell toast (pillClear)."
   },
   {
    "name": "back_alley_dusk_m16_views",

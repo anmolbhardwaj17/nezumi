@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { arcDash, awaySide, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, projectToScreen, slideAlongBorder, type Rect } from './layout';
+import { arcDash, awaySide, besideRat, noiseRingMeters, pipsBeside, pushClear, ratOverlaps, rectAt, borderLength, borderParam, borderPoint, clampToEdge, markerOpacity, markerRect, pillClear, rectsOverlap, decayNoise, formatClock, gemColor, gemStep, projectToScreen, slideAlongBorder, type Rect } from './layout';
 
 const cam = (): THREE.PerspectiveCamera => {
   const c = new THREE.PerspectiveCamera(70, 16 / 9, 0.02, 100);
@@ -208,5 +208,38 @@ describe('HUD off the rat (P2-115)', () => {
     expect(noiseRingMeters(1.4)).toBeGreaterThan(noiseRingMeters(0.35));
     expect(noiseRingMeters(5)).toBeCloseTo(0.2);
     expect(noiseRingMeters(50)).toBeCloseTo(0.2);
+  });
+});
+
+describe('prompt pill off the HUD panels (P4-080)', () => {
+  const W = 1920;
+  const H = 1080;
+  // The objective card at the top left (gate_m18_cp_part1: the HOOK pill held on the top edge over its text).
+  const tracker: Rect = { x0: 24, y0: 24, x1: 700, y1: 250 };
+  const pill = (at: { x: number; y: number }, pw = 150, ph = 42): Rect => ({ x0: at.x - pw / 2, y0: at.y - 6 - ph, x1: at.x + pw / 2, y1: at.y - 6 });
+
+  it('keeps a clear pill where it is', () => {
+    expect(pillClear({ x: 1200, y: 600 }, 150, 42, [tracker], W, H)).toEqual({ x: 1200, y: 600 });
+  });
+
+  it('moves a pill over the tracker to the nearest clear side, never over it', () => {
+    const at = pillClear({ x: 660, y: 72 }, 150, 42, [tracker], W, H);
+    expect(rectsOverlap(pill(at), tracker, 6)).toBe(false);
+    // Right of the card is the short way (about 120 px), not below it.
+    expect(at.y).toBe(72);
+    expect(at.x).toBeGreaterThan(tracker.x1);
+    expect(at.x - 660).toBeLessThan(140);
+  });
+
+  it('also keeps clear of a second panel (the toast) and stays on screen', () => {
+    const toast: Rect = { x0: 760, y0: 40, x1: 1160, y1: 110 };
+    const at = pillClear({ x: 660, y: 72 }, 150, 42, [tracker, toast], W, H);
+    expect(rectsOverlap(pill(at), tracker, 6) || rectsOverlap(pill(at), toast, 6)).toBe(false);
+    expect(at.x - 75).toBeGreaterThanOrEqual(8);
+  });
+
+  it('leaves the pill when there is no clear spot', () => {
+    const all: Rect = { x0: 0, y0: 0, x1: W, y1: H };
+    expect(pillClear({ x: 500, y: 300 }, 150, 42, [all], W, H)).toEqual({ x: 500, y: 300 });
   });
 });

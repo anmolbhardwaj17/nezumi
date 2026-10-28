@@ -17373,6 +17373,14 @@
       "direction": "a warning",
       "mission": "M17",
       "updated": "2026-10-28T05:34:46.850Z"
+    },
+    {
+      "id": "vo_M18_055",
+      "speaker": "ginko",
+      "text": "And stay off the floor. The flood is a river tonight. It will carry you back.",
+      "direction": "calm warning, firm on the last words",
+      "mission": "M18",
+      "updated": "2026-10-28T16:48:46.800Z"
     }
   ]
 }

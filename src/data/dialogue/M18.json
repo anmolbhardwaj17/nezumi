@@ -79,6 +79,16 @@
           "voice": "vo_M18_050",
           "note": "calm",
           "offscreen": "handler"
+        },
+        {
+          "id": "M18_055",
+          "speaker": "ginko",
+          "text": "And stay off the floor. The flood is a river tonight. It will carry you back.",
+          "emotion": "dry",
+          "trigger": "beat:1",
+          "voice": "vo_M18_055",
+          "note": "calm warning, firm on the last words",
+          "offscreen": "handler"
         }
       ]
     },

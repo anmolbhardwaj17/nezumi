@@ -38,7 +38,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M02_020",
-          "note": "dry"
+          "note": "dry",
+          "away": "handler"
         },
         {
           "id": "M02_030",

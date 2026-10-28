@@ -13,6 +13,7 @@ interface RawLine {
   id?: string;
   speaker?: string;
   offscreen?: unknown;
+  away?: unknown;
 }
 
 export interface RawDialogueFile {
@@ -56,6 +57,8 @@ export function auditFile(mission: string, file: RawDialogueFile, players: reado
       continue;
     }
     row.inPerson++;
+    // P4-086: an in-person line's `away` voice (once the rat left its speaker) must be a known off screen reason.
+    if (l.away !== undefined && !isOffscreenWhy(l.away)) gaps.push(`${mission} ${l.id}: away "${String(l.away)}" is no known reason`);
     if (!cast[who]) gaps.push(`${mission} ${l.id}: ${who} speaks in person but the file's cast does not say how ${who} is there (add a cast note, or mark the line offscreen)`);
   }
   for (const who of Object.keys(cast)) if (!rows.get(who)?.inPerson) gaps.push(`${mission}: cast lists ${who}, who says no line in person`);

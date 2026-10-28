@@ -59,6 +59,28 @@ const press = async (action, sec = 0.1) => {
 };
 const evSince = (t, type) => D.events().filter((e) => e.t >= t && e.type === 'mission:event' && e.data && e.data.type === type);
 /**
+ * P4-080: the warning before a sweep. The gate's foam rings and pull start the step the rat stands in its water (mission
+ * event gate_warn); the sweep comes 0.3 s later. Waits for the warning (the input as it is), shoots the cue 0.12 s in (the
+ * rings have faded in), and returns the warning's sim time.
+ */
+const warnShot = async (t0, label, shotName) => {
+  await until(`${label}: the gate's warning`, () => evSince(t0, 'gate_warn').length > 0 || evSince(t0, 'm05_swept').length > 0 || evSince(t0, 'm18_swept').length > 0, 15);
+  const w = evSince(t0, 'gate_warn')[0];
+  if (!w) throw new Error(`${label}: swept with no warning first`);
+  await S.waitSim(0.12);
+  if (shotName) await S.shot(shotName);
+  return w.t;
+};
+/** P4-080: the warning came first, and the sweep at least 0.25 s after it. */
+const warnedBefore = (t0, label, sweptType) => {
+  const w = evSince(t0, 'gate_warn')[0];
+  const sw = evSince(t0, sweptType)[0];
+  if (!w || !sw) return `${label}: warning ${!!w}, sweep ${!!sw}`;
+  if (sw.t - w.t < 0.25) return `${label}: the sweep came ${(sw.t - w.t).toFixed(2)} s after the warning (want 0.25 s or more)`;
+  note(`${label}: warning at ${w.t.toFixed(2)}, swept ${(sw.t - w.t).toFixed(2)} s later`);
+  return null;
+};
+/**
  * Waits for the caught flow's restart after a fail: the retry event (its reason and toast), then control back on the
  * checkpoint. Returns where the rat stands and which checkpoint the run is at.
  */
@@ -79,6 +101,13 @@ try {
     const t0 = S.clock().t;
     // East off the landing along the floor toward the meter box and AC4 (the gas pipe's side, but on the floor).
     let swept = null;
+    move(1, (0.6 - pos()[2]) * 2);
+    await until('off the landing', () => {
+      if (evSince(t0, 'gate_warn').length > 0) return true;
+      if (M().status === 'running') move(1, (0.6 - pos()[2]) * 2);
+      return false;
+    }, 15);
+    await warnShot(t0, 'M05 floor', 'gate_m05_warn');
     await until('swept by the gate', () => {
       const s = evSince(t0, 'm05_swept')[0];
       if (s) {
@@ -94,6 +123,8 @@ try {
     result.m05 = { start, sweptAt: swept && P3(swept), ...back };
     note(`M05: walked the floor from ${start}, swept at ${JSON.stringify(result.m05.sweptAt)}; ${JSON.stringify(back)}`);
     if (back.reason !== 'swept' || back.toast !== 'Swept away') return fail(`not the swept flow: ${JSON.stringify(back)}`, result);
+    const wb = warnedBefore(t0, 'M05 floor', 'm05_swept');
+    if (wb) return fail(wb, result);
     if (back.checkpoint !== 'cp_alley' || back.done.includes('m05_line')) return fail(`not back at cp_alley with the line still to do: ${JSON.stringify(back)}`, result);
     const a = anchor('arcade_back');
     if (Math.hypot(back.at[0] - a[0], back.at[2] - a[2]) > 0.3) return fail(`not on arcade_back: ${JSON.stringify(back.at)}`, result);
@@ -105,6 +136,13 @@ try {
     const start = P3(pos());
     let t0 = S.clock().t;
     let swept = null;
+    const offVent = () => move(pos()[2] > 0.75 ? -0.4 : -1, pos()[2] > 0.75 ? -1 : (0.6 - pos()[2]) * 2);
+    await until('off the vent into the water', () => {
+      if (evSince(t0, 'gate_warn').length > 0) return true;
+      if (M().status === 'running') offVent();
+      return false;
+    }, 15);
+    await warnShot(t0, 'M18 floor', 'gate_m18_warn');
     await until('swept by the gate (start)', () => {
       const s = evSince(t0, 'm18_swept')[0];
       if (s) {
@@ -120,6 +158,8 @@ try {
     result.floor = { start, sweptAt: swept && P3(swept), ...back };
     note(`M18 floor: from ${start}, swept at ${JSON.stringify(result.floor.sweptAt)}; ${JSON.stringify(back)}`);
     if (back.reason !== 'swept' || back.done.length !== 0) return fail(`the floor walk was not swept back to the start: ${JSON.stringify(back)}`, result);
+    let wb = warnedBefore(t0, 'M18 floor', 'm18_swept');
+    if (wb) return fail(wb, result);
     const vent = anchor('denki_vent');
     if (Math.hypot(back.at[0] - vent[0], back.at[2] - vent[2]) > 0.3) return fail(`not back at denki_vent: ${JSON.stringify(back.at)}`, result);
 
@@ -138,7 +178,10 @@ try {
     await until('on the line', () => player().mode === 'swing', 3);
     await S.waitSim(0.5);
     await press('gadget', 0.05);
+    await warnShot(t0, 'M18 swing drop', 'gate_m18_ac4_warn');
     back = await restartAfter(t0, 'M18 swing drop');
+    wb = warnedBefore(t0, 'M18 swing drop', 'm18_swept');
+    if (wb) return fail(wb, result);
     swept = evSince(t0, 'm18_swept')[0];
     result.swing = { sweptAt: swept && P3(swept.data.data.at), ...back };
     note(`M18 swing drop: ${JSON.stringify(result.swing)}`);
@@ -160,7 +203,10 @@ try {
     await until('on the zip line', () => player().mode === 'zip', 3);
     await until('half way down', () => pos()[0] < 3.6, 6);
     await press('gadget', 0.05);
+    await warnShot(t0, 'M18 zip drop', null);
     back = await restartAfter(t0, 'M18 zip drop');
+    wb = warnedBefore(t0, 'M18 zip drop', 'm18_swept');
+    if (wb) return fail(wb, result);
     swept = evSince(t0, 'm18_swept')[0];
     result.zip = { sweptAt: swept && P3(swept.data.data.at), ...back };
     note(`M18 zip drop: ${JSON.stringify(result.zip)}`);

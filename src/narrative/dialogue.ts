@@ -17,6 +17,12 @@ export interface DialogueLine {
    * old Tetsu telling a flashback). A line without it is spoken in the world: its speaker must stand near (src/narrative/speakers.ts).
    */
   offscreen?: OffscreenWhy;
+  /**
+   * P4-086: a line said in person that may still be playing (or start) after the rat has left its speaker: a den brief Haru
+   * walks out of up the pipe. When the speaker is not near, it counts as this off screen voice (`handler`: Ginko calls after
+   * him through the pipes) instead of an absent speaker. Near, it is checked like any in-person line.
+   */
+  away?: OffscreenWhy;
 }
 
 export interface DialogueDef {

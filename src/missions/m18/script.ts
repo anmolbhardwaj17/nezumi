@@ -9,7 +9,8 @@ import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { ROOF_PARTS, WALKWAY, type RoofPartId } from '../../world/regions/shotengai/layout';
 import { FLOOD_ZONE, WEST_LANDING } from '../../world/regions/back_alley/layout';
 import { sampleWater } from '../../systems/water';
-import { AlleyGate } from '../alleyGate';
+import { AlleyGate, GATE_PULL } from '../alleyGate';
+import { AlleyGateCue } from '../alleyGateCue';
 import { DenkiActor } from '../m05/denki';
 import { AC4_TOP, AC5_TOP, ALLEY_ID, ARCADE_ID, BEAT_OF, BODY_UP, COIL_DECK, CP_ZONE, DENKI_ROOF, DENKI_ROOF_YAW, EV, FALL_OFF, GATE_EV, IDLE_NUDGE, KEEP, M18, NO_FALLS, ON_ROOF, PART_IDS, PART_REACH, PARTS, partAt, WORKER_ID, WORKER_NEAR, WORKER_SPAWN } from './data';
 import { createPartKit, type PartKit } from './parts';
@@ -188,6 +189,9 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   // P4-056: the flooded floor's gate (swept back to the checkpoint), a fall off the roof, the zone checkpoints raised.
   const gate = new AlleyGate();
   let gateSent = false;
+  // P4-080: foam rings and a harder pull the moment the rat steps into the gate's water (`gate_warn`, once a run).
+  const cue = new AlleyGateCue();
+  let warnSent = false;
   const zones = new Set<string>();
   // P4-056: Denki meets Haru on the roof walkway with the parts (built now, under the loading screen, as M05's).
   const denki = new DenkiActor(DENKI_ROOF, DENKI_ROOF_YAW);
@@ -222,6 +226,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   host.keep?.(KEEP.ran);
 
   const teardown = (): void => {
+    if (ready === ALLEY_ID) host.removeWater?.(GATE_PULL.id);
     for (const off of removers.splice(0)) off();
     partOff.clear();
     kit?.dispose();
@@ -259,6 +264,8 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   const setupAlley = (): void => {
     teardown();
     ready = ALLEY_ID;
+    removers.push(host.addObject(cue.object));
+    host.setWater?.(GATE_PULL);
   };
 
   /** The HUD marker on the nearest part still on its box (the parts beat on the roof), else the objective's own. */
@@ -405,9 +412,15 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
   const stepAlley = (feet: Vec3Tuple): void => {
     const grounded = lastMode === 'ground';
     // P4-056: the flooded floor between the landing and the vent sweeps a rat back to the last checkpoint.
-    if (!gateSent && gate.step(feet, sampleWater([FLOOD_ZONE], feet) !== null, stepDt)) {
+    // Stepped every step (its `wading` drives the cue after the trip too); it trips once.
+    if (gate.step(feet, sampleWater([FLOOD_ZONE], feet) !== null, stepDt) && !gateSent) {
       gateSent = true;
       host.bus.emit('mission:event', { type: GATE_EV.swept, data: { source: 'm18', at: gate.at } });
+    }
+    cue.step(stepDt, feet, gate.wading);
+    if (gate.wading && !warnSent) {
+      warnSent = true;
+      host.emit('gate_warn', { at: [feet[0], feet[1], feet[2]] });
     }
     if (cur === M18.hook && grounded && Math.abs(feet[1] - AC4_TOP.y) < 0.06 && feet[0] > AC4_TOP.x0 - 0.05 && feet[0] < AC4_TOP.x1 + 0.05 && feet[2] > 0.9) {
       once(EV.acHook);
@@ -540,6 +553,7 @@ export function createM18Script(host: MissionScriptHost): MissionScript {
       queue.clear();
       teardown();
       denki.dispose();
+      cue.dispose();
     },
   };
 }

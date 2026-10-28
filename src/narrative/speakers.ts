@@ -132,3 +132,12 @@ export function judgeSpeaker(o: { speaker: string; dialogue: string; offscreen?:
   const hit = o.hit();
   return { verdict: hit !== null && hit.dist <= hit.range ? 'near' : 'absent', dist: hit?.dist ?? null };
 }
+
+/**
+ * P4-086: the verdict once a waiting speaker check is settled (its grace is over or the speaker came near): `near` when the
+ * speaker stood within range, else the line's `away` voice when it has one (a brief Haru walked out of), else `absent`.
+ */
+export function settleSpeaker(ok: boolean, away: unknown): 'near' | OffscreenWhy | 'absent' {
+  if (ok) return 'near';
+  return isOffscreenWhy(away) ? away : 'absent';
+}

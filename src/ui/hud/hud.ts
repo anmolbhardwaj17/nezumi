@@ -13,7 +13,7 @@ import { buffText, dishName } from '../../meta/kitchen';
 import { el, iconImg } from '../menu/dom';
 import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
-import { arcDash, awaySide, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
+import { arcDash, awaySide, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
@@ -991,6 +991,16 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         const up = ratRect.y0 - RAT_GAP + 6;
         promptAt = up - ph > 8 ? { x: promptAt.x, y: up } : { x: promptAt.x, y: ratRect.y1 + RAT_GAP + ph + 6 };
       }
+      // P4-080: never over a HUD panel's text (a hook's edge prompt at the top ran over the objective card): to the nearest
+      // clear side of the objective card, the chips, the subtitles, the toast, keeping off the rat.
+      if (frame % 3 === 0 || panelRects === null) panelRects = hudPanelRects();
+      const keepOff: Rect[] = [...panelRects];
+      if (!toast.hidden) {
+        const r = toast.getBoundingClientRect();
+        if (r.width > 0) keepOff.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
+      }
+      if (ratRect) keepOff.push(ratRect);
+      promptAt = pillClear(promptAt, pw, ph, keepOff, w, h);
       place(prompt, promptAt.x, promptAt.y);
     }
     // P4-004: a delicate gnawable's two bar meter (progress, tear) on its Gnaw prompt.

@@ -1,5 +1,6 @@
 import type { Vec3Tuple } from '../core/events';
-import { VENT_SILL, WEST_LANDING } from '../world/regions/back_alley/layout';
+import type { FlowZone } from '../systems/water';
+import { BA, FLOOD, VENT_SILL, WEST_LANDING } from '../world/regions/back_alley/layout';
 
 /**
  * P4-056 (Anmol 2026-10-27: "the swing and the zip must be the only way forward, gate the floor"): the back alley's flooded
@@ -12,6 +13,20 @@ import { VENT_SILL, WEST_LANDING } from '../world/regions/back_alley/layout';
  */
 export const ALLEY_GATE = { x0: WEST_LANDING.x1 - 0.02, x1: VENT_SILL.x1 + 0.1, hold: 0.3 } as const;
 
+/**
+ * P4-080: the warning before the sweep. Over the gate's stretch the flood pulls harder than elsewhere (this zone, set by the
+ * mission; the strongest flow wins), so a rat that steps in is visibly dragged downstream at once, under the foam ripples of
+ * `AlleyGateCue`, before the gate sends it back.
+ */
+export const GATE_PULL: FlowZone = {
+  id: 'alley_gate_pull',
+  shape: { kind: 'box', min: [ALLEY_GATE.x0, BA.zN], max: [ALLEY_GATE.x1, BA.zS] },
+  floorY: 0,
+  depth: FLOOD.depth,
+  dir: [1, 0],
+  strength: 1.4,
+};
+
 /** Inside the gate's stretch of the alley (x only: the gate is the whole width). */
 export const inAlleyGate = (feet: Vec3Tuple): boolean => feet[0] >= ALLEY_GATE.x0 && feet[0] <= ALLEY_GATE.x1;
 
@@ -22,10 +37,14 @@ export class AlleyGate {
   /** Where the rat stood when the gate tripped (for the event and the logs). */
   at: Vec3Tuple | null = null;
 
+  /** P4-080: the rat stood in the gate's water on the last step (also after the trip: the warning cue plays on). */
+  wading = false;
+
   /** `wet`: the flood's water is at the feet now. */
   step(feet: Vec3Tuple | null, wet: boolean, dt: number): boolean {
+    this.wading = !!feet && wet && inAlleyGate(feet);
     if (this.tripped) return false;
-    if (!feet || !wet || !inAlleyGate(feet)) {
+    if (!this.wading || !feet) {
       this.t = 0;
       return false;
     }
@@ -38,6 +57,7 @@ export class AlleyGate {
 
   reset(): void {
     this.t = 0;
+    this.wading = false;
     this.tripped = false;
     this.at = null;
   }

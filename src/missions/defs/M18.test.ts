@@ -179,7 +179,7 @@ describe('M18 dialogue file', () => {
   it('the opening before the explanation; the end talk with the hachimaki, "No falls!" first only when earned', () => {
     const open = composeOpening(m18Dialogue);
     expect(open.id).toBe(OPEN_ID);
-    expect(open.lines.map((l) => l.id)).toEqual(['M18_010', 'M18_020', 'M18_030', 'M18_040', 'M18_050']);
+    expect(open.lines.map((l) => l.id)).toEqual(['M18_010', 'M18_020', 'M18_030', 'M18_040', 'M18_050', 'M18_055']);
     expect(composeFinale(m18Dialogue, false).lines.map((l) => l.id)).toEqual(['M18_220', 'M18_230', 'M18_240', 'M18_250', 'M18_260', 'M18_270']);
     expect(composeFinale(m18Dialogue, true).lines.map((l) => l.id)[0]).toBe('M18_280');
   });

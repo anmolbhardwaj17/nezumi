@@ -91,7 +91,8 @@ Every line said in the world needs its speaker there when it plays. A line is ei
 stands near: \`MissionRuntime.onSpeaker\` checks every played line in \`verify --mission\`; 8 m for a rat, 12 m for a human, cat
 or crow), or off screen by design (\`offscreen\` on the line: \`handler\` Ginko guiding on the job, \`radio\` Denki's radio,
 \`narrator\` old Tetsu telling a flashback, \`unseen\` heard behind a wall, door or grate; STORY.md "Who is there when a line
-is said").
+is said"). An in-person line of a brief the rat may walk out of carries \`away\` (P4-086, M02, M04, M07): checked in person while
+the speaker is near, the handler's voice once the rat has left.
 
 Made by \`node harness/bin/speakeraudit.mjs\` from the dialogue files and the runs: ${reports.map((r) => path.relative(ROOT, r)).join(', ')}.
 The static half is enforced by \`src/missions/audit/speakerAudit.test.ts\`.

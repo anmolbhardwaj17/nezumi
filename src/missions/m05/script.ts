@@ -6,7 +6,8 @@ import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instru
 import { sampleWater, type FlowZone } from '../../systems/water';
 import { ALLEY_CAT, FLOOD_ZONE } from '../../world/regions/back_alley/layout';
 import { GoalEta } from '../runtime/eta';
-import { AlleyGate, inAlleyGate } from '../alleyGate';
+import { AlleyGate, GATE_PULL, inAlleyGate } from '../alleyGate';
+import { AlleyGateCue } from '../alleyGateCue';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import { DenkiActor } from './denki';
 import { ALLEY_ID, ARCADE_ID, BEAT_OF, CAT_ID, COOLDOWN, DENKI_MEET, DENKI_SPOT, DENKI_YAW, HOSE_ZONE, M05, SWEEPER_ID, SWEEPER_SPAWN, SWEPT_EVENT } from './data';
@@ -124,6 +125,9 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
   let calmSent = false;
   const gate = new AlleyGate();
   let gateSent = false;
+  // P4-080: foam rings and a harder pull the moment the rat steps into the gate's water (`gate_warn`, once a run).
+  const cue = new AlleyGateCue();
+  let warnSent = false;
 
   const fire = (trigger: string, beat: number): void => {
     for (const id of triggers[trigger] ?? []) if (known.has(id)) queue.say(id, beat);
@@ -139,6 +143,7 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
 
   const teardown = (): void => {
     stopHose();
+    if (ready === ALLEY_ID) host.removeWater?.(GATE_PULL.id);
     for (const off of removers.splice(0)) off();
     ready = null;
   };
@@ -156,6 +161,8 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
     ready = ALLEY_ID;
     removers.push(host.spawnCats?.([ALLEY_CAT]) ?? (() => undefined));
     removers.push(host.addObject(denki.object));
+    removers.push(host.addObject(cue.object));
+    host.setWater?.(GATE_PULL);
   };
 
   const enter = (id: string): void => {
@@ -264,9 +271,15 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
    */
   const stepFlood = (feet: Vec3Tuple | null, dt: number): void => {
     const wet = !!feet && sampleWater([FLOOD_ZONE], feet) !== null;
-    if (!gateSent && gate.step(feet, wet, dt)) {
+    // Stepped every step (its `wading` drives the cue after the trip too); it trips once.
+    if (gate.step(feet, wet, dt) && !gateSent) {
       gateSent = true;
       host.bus.emit('mission:event', { type: SWEPT_EVENT, data: { source: 'm05', at: gate.at } });
+    }
+    cue.step(dt, feet, gate.wading);
+    if (gate.wading && !warnSent && feet) {
+      warnSent = true;
+      host.emit('gate_warn', { at: [feet[0], feet[1], feet[2]] });
     }
     if (wet && !wasWet && feet && !inAlleyGate(feet)) {
       const now = host.elapsed();
@@ -328,6 +341,7 @@ export function createM05Script(host: MissionScriptHost): MissionScript {
       host.setMarker(null);
       teardown();
       denki.dispose();
+      cue.dispose();
     },
   };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import type { CutsceneDef } from '../../narrative/cutscene';
-import { judgeSpeaker, LOUD_SPEAKER_RANGE, nearestSpeaker, SPEAKER_RANGE, speakerIdsOf } from '../../narrative/speakers';
+import { judgeSpeaker, LOUD_SPEAKER_RANGE, nearestSpeaker, settleSpeaker, SPEAKER_RANGE, speakerIdsOf } from '../../narrative/speakers';
 import { castWanted, MissionCastStage, type CastBody } from '../runtime/cast';
 import { MISSION_DEFS } from '../defs/index';
 import { auditFile, castIssues, cutsceneGaps, formatSpeakerTable, playersOf, type RawDialogueFile, type SpeakerRow } from './speakerAudit';
@@ -110,6 +110,13 @@ describe('P4-074 speaker presence (runtime half)', () => {
     expect(judgeSpeaker({ ...base, speaker: 'ginko', hit: () => nearestSpeaker(scene, 'ginko', [[0, 0, 0]]) }).verdict).toBe('absent');
     expect(judgeSpeaker({ ...base, speaker: 'kobu', hit: () => ({ dist: 9, range: SPEAKER_RANGE }) }).verdict).toBe('absent');
     expect(judgeSpeaker({ ...base, dialogue: 'CH1_bark_night_cook_alert', speaker: 'night_cook', hit: () => null }).verdict).toBe('bark');
+  });
+
+  it('P4-086: an in-person line marked away is near while its speaker is near, else that off screen voice, never absent', () => {
+    expect(settleSpeaker(true, 'handler')).toBe('near');
+    expect(settleSpeaker(false, 'handler')).toBe('handler');
+    expect(settleSpeaker(false, undefined)).toBe('absent');
+    expect(settleSpeaker(false, 'shouting')).toBe('absent');
   });
 
   it('the cast stage stands a rat only in its region and objectives, and takes it off on a cutscene or a load', () => {

@@ -9,6 +9,7 @@ import m05File from '../../data/dialogue/M05.json';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { hoseStream } from '../../actors/human/hoseJet';
+import { GATE_PULL } from '../alleyGate';
 import { CAT_ID, HOSE_ZONE, M05, SWEEPER_ID, SWEEPER_SPAWN, SWEPT_EVENT } from './data';
 import { composeFinale, createM05Script, FINALE_ID, hoseZone } from './script';
 
@@ -139,7 +140,9 @@ describe('M05 director', () => {
     await a.run(0.2);
     expect(a.st.cats.map((c) => c.id)).toEqual([CAT_ID]);
     expect(a.st.cats[0]?.lightSleep).toBeGreaterThan(0);
-    expect(a.st.objects).toBe(1);
+    // Denki and the gate's warning cue (P4-080); the gate's harder pull is a water zone.
+    expect(a.st.objects).toBe(2);
+    expect(a.st.water.has(GATE_PULL.id)).toBe(true);
     expect(a.played).not.toContain('M05_brief');
     // Into the flood past the vent (the current carries a rat to the stairs there): the splash lines.
     a.st.feet = [14, 0, -0.2];
@@ -169,6 +172,10 @@ describe('M05 director', () => {
     }
     const swept = a.events.filter((e) => e.type === SWEPT_EVENT);
     expect(swept).toHaveLength(1);
+    // P4-080: warned first (the cue's rings and the pull), once.
+    const warn = a.events.filter((e) => e.type === 'gate_warn');
+    expect(warn).toHaveLength(1);
+    expect(a.events.indexOf(warn[0]!)).toBeLessThan(a.events.indexOf(swept[0]!));
     const at = (swept[0]?.data as { at?: Vec3Tuple } | undefined)?.at;
     expect(at && at[0]).toBeLessThan(2.0);
     expect(a.events.some((e) => e.type === 'fell_in_water')).toBe(false);
