@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T00:17:23.966Z",
+  "updated": "2026-10-28T00:28:08.192Z",
   "phases": [
     {
       "id": "P0",
@@ -11631,9 +11631,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: Verifier on 440759c7: M09 good (Mori whole and clear of the HUD at 0.5, 1.5 and 3 s, 2/2 runs). M02 flaky: 2 of 6 runs fail. (a) peek05: the camera is still 0.8 m from the cook facing a blank fridge face; the plan says arm 3.5 but the live camera has not got there, so the cook is not on screen in the first half second (the exact complaint). (b) peek30: cook box 1 px under the subtitle box. Fix: when the old view is bad (threat nearer than ~1.5 m to the camera, or threat not in frame) start the peek from the planned view or hard-cut to it; add 10-20 px margin on PEEK.hud.subtitle; make the check robust (M02 5+ runs all green, M09 3, then 19/19). Note: .worktrees/verify dist can be stale; do not use --no-build there."
+      ],
       "created": "2026-10-27T19:26:14.380Z",
       "started": "2026-10-27T19:36:46.123Z"
     },
@@ -11664,11 +11666,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T19:36:34.056Z",
-      "started": "2026-10-27T19:36:46.162Z"
+      "started": "2026-10-27T19:36:46.162Z",
+      "done": "2026-10-28T00:28:08.138Z",
+      "summary": "Root cause bisected to d2f65a31 (P4-055 attempt 1): the peek changes camera yaw on the walk back and the camera-relative goto in shiro_hunt.js orbited 0.2 m round its waypoint. Game behaviour correct; goto now releases the stick near the point when heading is off, then walks in. Verifier on 440759c7: shiro_learn 3/3, all 9 other shiro_* pass, change limited to the test script, camera_tight and M23 OK.",
+      "commit": "9ccf6596"
     },
     {
       "id": "P7-109",

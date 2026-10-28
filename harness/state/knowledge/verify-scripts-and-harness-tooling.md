@@ -16,3 +16,4 @@
 - A script `goto` that steers at a point 0.2 m to the side of a walking rat orbits it forever (turn rate about 5 rad/s): let go of the stick when close and more than 1 rad off, then walk in (shiro_hunt.js, P4-077). A camera start that differs (the hide peek) is enough to tip a marginal goto into the orbit.
 - Hide stills as played: `hideUntil(..., { shot, peekStills: [0.5, 1.5, 3] })` shoots `<shot>_peekNN`; browser.mjs `peekStillCheck` fails one whose framed threat is not whole on screen, under the HUD or under half seen (P4-075).
 - Art sheets made by a node script after a SHOT script never reach a verifier snapshot unless the scenario draws them: add a browser.mjs action step (like `sheets` or `catMatch`) that writes into `ctx.shotsDir`.
+- Verifier worktrees: dist/ there can be stale after snapshot.mjs; run the first verify without --no-build (stale dist gave false camera_tight failures, P4-075).
