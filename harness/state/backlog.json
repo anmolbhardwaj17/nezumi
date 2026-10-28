@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T11:43:39.875Z",
+  "updated": "2026-10-28T12:07:29.723Z",
   "phases": [
     {
       "id": "P0",
@@ -11631,11 +11631,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T18:35:15.558Z",
-      "started": "2026-10-28T09:43:51.019Z"
+      "started": "2026-10-28T09:43:51.019Z",
+      "done": "2026-10-28T12:07:29.617Z",
+      "summary": "M07 end is the M07_home cutscene: Miso and Ginko at the nest, Miso hugs Kobu. Cast data per mission, offscreen reasons (handler, radio, narrator, unseen) in all 19 dialogue files, runtime absent-speaker check fails --mission, static speakerAudit test, docs/speaker_audit.md 64 rows 0 problems. Verifier on fe51a62d: cutscene shots read, negative controls fail (static M07, runtime M01), M01/02/04/07/16/18/27/28 pass, tests 3589, quick OK.",
+      "commit": "fdcc4156"
     },
     {
       "id": "P4-075",
@@ -11881,6 +11884,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-28T11:43:30.864Z"
+    },
+    {
+      "id": "P7-113",
+      "phase": "P7",
+      "title": "Polish: M07 homecoming readability and brief line mark",
+      "desc": "From P4-074 verify: in the red nest light Miso and Ginko look alike (m07_home_s1, s3); give a different collar tint or brighter rim. M07_040 'Listen for his squeaks' is marked handler though Ginko stands at the pipe; mark it in person. Regenerate docs/speaker_audit.md runtime column after a full mission run.",
+      "accept": [
+        "m07_home shots show Miso and Ginko clearly different; speakeraudit 0 problems"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T12:07:29.723Z"
     }
   ]
 }

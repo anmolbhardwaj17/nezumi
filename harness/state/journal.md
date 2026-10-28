@@ -1443,3 +1443,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 17:13 [P4-078] start (attempt 1): Flake: spawn_hitch_m28 100 ms frame near the first flood
 - 2026-10-28 17:13 [P4-079] start (attempt 1): Flake: M28_07 objective shot captured on a black fade frame fails lightcheck
 - 2026-10-28 17:13 [P4-081] start (attempt 1): Flake: M20 step 15 wall-kick climb 'fell back down after 0 kicks'
+- 2026-10-28 17:37 [P4-074] done: M07 end is the M07_home cutscene: Miso and Ginko at the nest, Miso hugs Kobu. Cast data per mission, offscreen reasons (handler, radio, narrator, unseen) in all 19 dialogue files, runtime absent-speaker check fails --mission, static speakerAudit test, docs/speaker_audit.md 64 rows 0 problems. Verifier on fe51a62d: cutscene shots read, negative controls fail (static M07, runtime M01), M01/02/04/07/16/18/27/28 pass, tests 3589, quick OK.
+- 2026-10-28 17:37 [P7-113] added: Polish: M07 homecoming readability and brief line mark
