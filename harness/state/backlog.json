@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T18:08:12.420Z",
+  "updated": "2026-10-28T18:42:37.687Z",
   "phases": [
     {
       "id": "P0",
@@ -12020,10 +12020,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-28T17:27:24.199Z"
+      "created": "2026-10-28T17:27:24.199Z",
+      "started": "2026-10-28T18:42:37.607Z"
     },
     {
       "id": "P4-088",
@@ -12037,10 +12038,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-28T18:08:12.374Z"
+      "created": "2026-10-28T18:08:12.374Z",
+      "started": "2026-10-28T18:42:37.646Z"
     },
     {
       "id": "P4-089",
@@ -12054,10 +12056,28 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-28T18:08:12.419Z",
+      "started": "2026-10-28T18:42:37.687Z"
+    },
+    {
+      "id": "P4-090",
+      "phase": "P4",
+      "title": "Ginko's M17 lesson teaches the guard: bites get blocked, finish the combo or counter",
+      "desc": "From P4-082: grunts now brace and block bites; only the combo finisher lunge or a perfect-dodge counter breaks the guard. Ginko's lesson does not say so. Add 1 or 2 short lesson lines (plain English, no em dashes, register voice requests), and a lesson panel row for the guard. Keep her in person (speaker check).",
+      "accept": [
+        "m17_lesson shots show the guard line and panel row; fight_novice still 10 to 20 s; M17 passes; speaker check OK; quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "content",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-28T18:08:12.419Z"
+      "created": "2026-10-28T18:42:37.556Z"
     }
   ]
 }

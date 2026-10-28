@@ -1484,3 +1484,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-28 23:38 [P4-080] done: M18_055 Ginko handler line 'stay off the floor', foam rings and GATE_PULL drag before the sweep in M05 and M18, pillClear keeps world prompts off HUD panels. Verifier: warn shots read, HOOK chip clear, gate scenarios and M05/M18 pass, 19/19 missions.
 - 2026-10-28 23:38 [P4-088] added: Flake: m18_floor_gate shot lands on the dark SWEPT AWAY card
 - 2026-10-28 23:38 [P4-089] added: Tighten away:'handler': count as handler only after the rat has left the cast spot
+- 2026-10-29 00:12 [P4-090] added: Ginko's M17 lesson teaches the guard: bites get blocked, finish the combo or counter
+- 2026-10-29 00:12 [P4-087] start (attempt 1): Flake: M24 step 11 goto stalls 120 s at the cook (cook state changes 52)
+- 2026-10-29 00:12 [P4-088] start (attempt 1): Flake: m18_floor_gate shot lands on the dark SWEPT AWAY card
+- 2026-10-29 00:12 [P4-089] start (attempt 1): Tighten away:'handler': count as handler only after the rat has left the cast spot
