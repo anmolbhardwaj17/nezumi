@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T12:45:58.639Z",
+  "updated": "2026-10-28T13:24:55.306Z",
   "phases": [
     {
       "id": "P0",
@@ -11734,11 +11734,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T19:49:38.575Z",
-      "started": "2026-10-28T11:43:39.787Z"
+      "started": "2026-10-28T11:43:39.787Z",
+      "done": "2026-10-28T13:24:55.132Z",
+      "summary": "Real hitch: M28 compiled 8 programs in one frame at flood start. Warm stand-ins drawn in the load warm-up, dither patched at add. Verifier on c84d8514: 5/5 under load, 0 programs in window, longest 17-67 ms (limit 100); 19/19 missions.",
+      "commit": "f0e2f4ee"
     },
     {
       "id": "P7-110",
@@ -11767,11 +11770,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T02:55:33.390Z",
-      "started": "2026-10-28T11:43:39.830Z"
+      "started": "2026-10-28T11:43:39.830Z",
+      "done": "2026-10-28T13:24:55.191Z",
+      "summary": "Objective shots now wait out a cutscene's .cut-fade in coverUp (all missions). Verifier: M28 5/5 under load, M28_07/08 shots readable, 19/19 missions, lightcheck 422 shots OK.",
+      "commit": "f0e2f4ee"
     },
     {
       "id": "P4-080",
@@ -11802,11 +11808,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T05:52:32.754Z",
-      "started": "2026-10-28T11:43:39.875Z"
+      "started": "2026-10-28T11:43:39.875Z",
+      "done": "2026-10-28T13:24:55.250Z",
+      "summary": "Bot fault: stick released at the press so the first jump fell 4-6 cm short; stick now held to the wall until first touch, press waits a sim step after release. Verifier: M20 10/10 under load, M11 OK, negative control fails 3 new pilot tests without the press rule.",
+      "commit": "f0e2f4ee"
     },
     {
       "id": "P7-111",
@@ -11856,7 +11865,9 @@
       "kind": "polish",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P4-081 verify: add a unit test guarding the wall-kick stick hold (only the press rule is guarded); M28_07/08 objective shots are near-identical; spawn_hitch_m28 rat dark on the sepia nest."
+      ],
       "created": "2026-10-28T10:20:14.968Z"
     },
     {
