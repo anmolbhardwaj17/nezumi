@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import type { ShotPose } from '../../hub/denHubLogic';
-import { boxInBand, boxOverlap, chooseTalkShot, otherClear, pointsBox, TALK_SHOT, TalkShot, talkShotEnds, talkShotOpts, wantsTwoShot, type TalkShotHost } from './talkShot';
+import { boxInBand, boxOverlap, chooseTalkShot, easePose, otherClear, othersStillClear, pointsBox, TALK_SHOT, TalkShot, talkShotEnds, talkShotOpts, wantsTwoShot, type TalkShotHost } from './talkShot';
 
 /**
  * A drawn rat as world points (feet `f`, facing `yaw`, 0 faces +z): the body from the nose (+0.1 m) to the rump (-0.12 m),
@@ -227,5 +227,100 @@ describe('talk two-shot (P4-084)', () => {
     const c = chooseTalkShot(haru, npc, ASPECT, () => false, bodies)!;
     const h = (b: number[] | null): number => (b ? b[3]! - b[1]! : 0);
     expect(Math.max(h(pointsBox(c.pose, ASPECT, bodies.haru)), h(pointsBox(c.pose, ASPECT, bodies.npc)))).toBeGreaterThanOrEqual(TALK_SHOT.minHeight);
+  });
+
+  it('attempt 3: a rat right at the lens spoils a shot even when it is whole in front of it', () => {
+    const pose = { pos: [0, 0.2, -1] as Vec3Tuple, target: [0, 0.05, 0] as Vec3Tuple, fov: 50 };
+    const pair = [{ box: [0.4, 0.4, 0.5, 0.5], dist: 1 }, { box: [0.5, 0.4, 0.6, 0.5], dist: 1 }];
+    // A point cloud 0.3 m in front of the lens, up in the frame's top (over the subtitles).
+    const near: Vec3Tuple[] = [[0, 0.25, -0.7], [0.02, 0.27, -0.7], [0, 0.26, -0.68]];
+    expect(otherClear(pose, ASPECT, near, pair)).toBe(false);
+    // Beside the lens, just in front of its plane and off screen: the choice keeps its margin from it, a held shot keeps it.
+    const beside: Vec3Tuple[] = [[0.6, 0.05, -0.92], [0.62, 0.1, -0.9], [0.6, 0.05, -0.95]];
+    expect(otherClear(pose, ASPECT, beside, pair)).toBe(false);
+    expect(otherClear(pose, ASPECT, beside, pair, true)).toBe('clear');
+    // The ease swings round the aim: half way, the lens keeps its distance and height and is half way round.
+    const mid = easePose(pose, { ...pose, pos: [1, 0.2, 0], fov: 40 }, 0.5);
+    expect(mid.fov).toBe(45);
+    expect(Math.hypot(mid.pos[0], mid.pos[2])).toBeCloseTo(1);
+    expect(mid.pos[1]).toBeCloseTo(0.2);
+    expect(mid.pos[0]).toBeCloseTo(-Math.SQRT1_2 * -1, 5);
+    expect(easePose(pose, { ...pose, pos: [1, 0.2, -1] }, 1).pos).toEqual([1, 0.2, -1]);
+  });
+
+  it('attempt 3: holds the followers from the first talk line to the talk end, and eases off a rat that walks into the shot', () => {
+    const haru: Vec3Tuple = [0, 0, 0];
+    const npc: Vec3Tuple = [0.8, 0, 0.3];
+    const h = stub({ feet: haru, speakers: { ginko: npc } });
+    const holds: boolean[] = [];
+    let pup: Vec3Tuple[] = ratBody([3, 0, 3], 0);
+    const bodies: Record<string, Vec3Tuple[]> = { haru: ratBody(haru, Math.PI / 2), ginko: ratBody(npc, -Math.PI / 2) };
+    const t = new TalkShot({ ...h, bodyPoints: (who) => bodies[who ?? 'haru'] ?? null, others: () => [pup], hold: (on) => void holds.push(on) });
+    settle(t);
+    expect(holds).toEqual([]);
+    t.onLine(line('ginko'));
+    t.step(true);
+    expect(holds).toEqual([true]);
+    const cut = t.info().pose!;
+    expect(othersStillClear(cut, ASPECT, { haru: bodies.haru!, npc: bodies.ginko!, others: [pup] })).toBe(true);
+    // The pup walks up beside the low lens, across its plane (M16 under load): within a guard period the camera starts to
+    // ease to a fresh shot.
+    const toPair: Vec3Tuple = [0.4 - cut.pos[0], 0, 0.15 - cut.pos[2]];
+    const l = Math.hypot(toPair[0], toPair[2]);
+    const side: Vec3Tuple = [-toPair[2] / l, 0, toPair[0] / l];
+    pup = ratBody([cut.pos[0] + side[0] * 0.35, 0, cut.pos[2] + side[2] * 0.35], Math.atan2(toPair[0], toPair[2]));
+    expect(othersStillClear(cut, ASPECT, { haru: bodies.haru!, npc: bodies.ginko!, others: [pup] })).toBe(false);
+    const cams = h.cams.length;
+    for (let i = 0; i < TALK_SHOT.guardSteps; i++) t.step(true);
+    expect(t.info().guards).toBe(1);
+    // Eased (each step a small move) when the way round keeps clear of the pup, else one plain cut.
+    const eased = t.info().easing;
+    expect(t.info().skipped).toMatch(eased ? /easing to candidate/ : /cut to candidate/);
+    for (let i = 0; i < Math.ceil(TALK_SHOT.easeS * 60) + 2; i++) t.step(true);
+    const moves = h.cams.slice(cams).filter((p): p is ShotPose => p !== null);
+    const jumps = moves.slice(1).filter((p, i) => Math.hypot(...([0, 1, 2] as const).map((k) => p.pos[k] - moves[i]!.pos[k])) >= 0.15).length;
+    if (eased) {
+      expect(moves.length).toBeGreaterThan(20);
+      expect(jumps).toBe(0);
+    } else expect(jumps + (moves.length > 0 ? 1 : 0)).toBeLessThanOrEqual(1);
+    const end = t.info().pose!;
+    expect(t.info().easing).toBe(false);
+    expect(othersStillClear(end, ASPECT, { haru: bodies.haru!, npc: bodies.ginko!, others: [pup] })).toBe(true);
+    expect(t.info().on).toBe(true);
+    // The talk ends: the followers go.
+    t.step(false);
+    expect(holds).toEqual([true, false]);
+    expect(t.info().on).toBe(false);
+  });
+
+  it('attempt 3: the guard frames again when Haru shuffles out of the band without walking off', () => {
+    const npc: Vec3Tuple = [0.8, 0, 0.3];
+    const h = stub({ feet: [0, 0, 0], speakers: { ginko: npc } });
+    const bodies: Record<string, Vec3Tuple[]> = { haru: ratBody([0, 0, 0], Math.PI / 2), ginko: ratBody(npc, -Math.PI / 2) };
+    const t = new TalkShot({ ...h, bodyPoints: (who) => bodies[who ?? 'haru'] ?? null, others: () => [] });
+    settle(t);
+    t.onLine(line('ginko'));
+    const cut = t.info().pose!;
+    // Haru turns and steps 0.24 m away from Ginko (under `walkOff`): his tail and rump leave the band of the held shot.
+    let moved: Vec3Tuple = [0, 0, 0];
+    search: for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const f: Vec3Tuple = [Math.sin(a) * 0.24, 0, Math.cos(a) * 0.24];
+      for (let j = 0; j < 8; j++) {
+        const yaw = (j / 8) * Math.PI * 2;
+        if (!boxInBand(pointsBox(cut, ASPECT, ratBody(f, yaw)), 0)) {
+          moved = f;
+          bodies['haru'] = ratBody(f, yaw);
+          break search;
+        }
+      }
+    }
+    expect(Math.hypot(moved[0], moved[2])).toBeGreaterThan(0);
+    h.feet = moved;
+    for (let i = 0; i < TALK_SHOT.guardSteps + Math.ceil(TALK_SHOT.easeS * 60) + 2; i++) t.step(true);
+    expect(t.info().on).toBe(true);
+    expect(t.info().guards).toBe(1);
+    expect(t.info().skipped).toMatch(/Haru or the speaker moved out of/);
+    expect(boxInBand(pointsBox(t.info().pose!, ASPECT, bodies['haru']!), 0)).toBe(true);
   });
 });

@@ -1380,7 +1380,7 @@ export class MissionRuntime {
   private step(dt: number): void {
     this.stepRun(dt);
     const run = this.run;
-    this.talkShot?.step(this.talkNow() !== null);
+    this.talkShot?.step(this.talkNow() !== null, dt);
     if (run && this.status === 'running') {
       this.cast.step(dt, { current: run.graph.current()?.id ?? null, hidden: run.cutscene === true, loading: run.loading });
       this.stepSpeakers(run);

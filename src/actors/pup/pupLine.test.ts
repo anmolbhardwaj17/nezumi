@@ -298,4 +298,26 @@ describe('Group escort: carried over a region link (P3-031)', () => {
     line.gas('pup3');
     expect(line.counts().line).toBe(2);
   });
+
+  it('P4-084: hold sits the following pups where they are (a squeak calls nobody), and its end lets them follow again', () => {
+    const line = new PupLine(NESTS);
+    const haru = new Haru(line, [0, 0, 0.5]);
+    haru.squeak();
+    haru.walk([0, 0, 3]);
+    // Haru stops; the pups are still catching up when the talk starts.
+    line.hold(true);
+    expect(line.holding).toBe(true);
+    expect(line.counts()).toMatchObject({ with: 0, waiting: 4, line: 4 });
+    const before = line.order.map((id) => pos(line, id));
+    // They stop within a stride (the follower eases its pace down).
+    haru.stand(2);
+    line.order.forEach((id, i) => expect(flat(pos(line, id), before[i] as Vec3Tuple), id).toBeLessThan(0.1));
+    expect(haru.squeak()).toEqual([]);
+    expect(line.counts().waiting).toBe(4);
+    line.hold(false);
+    expect(line.counts()).toMatchObject({ with: 4, waiting: 0, line: 4 });
+    // They walk on up to Haru.
+    haru.stand(1.4);
+    expect(flat(pos(line, line.order[0] as string), haru.pos)).toBeLessThan(0.7);
+  });
 });

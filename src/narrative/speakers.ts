@@ -131,10 +131,13 @@ export function speakerBodyPoints(root: THREE.Object3D, speaker: string, from: V
  * P4-084 attempt 2: the drawn bodies (world points, rump and tail included) of the other speaking actors within `radius` m of
  * `near` (Kobu, the pups, a second clan rat at a talk), leaving out any whose feet are within 5 cm of one of `skip` (Haru and
  * the framed speaker). The talk shot keeps them out from under the subtitles and from in front of the pair.
+ * P4-084 attempt 3: `skipBodies` (skinned meshes, the player's) are left out by identity: the model's own mesh is a named
+ * `rat:body` child whose world position is not the sim feet (on a step or a hop it is lifted), so Haru counted as another
+ * rat in his own shot (M02 at the drain's lip).
  */
-export function otherBodyPoints(root: THREE.Object3D, near: Vec3Tuple, radius: number, skip: readonly Vec3Tuple[]): Vec3Tuple[][] {
+export function otherBodyPoints(root: THREE.Object3D, near: Vec3Tuple, radius: number, skip: readonly Vec3Tuple[], skipBodies: ReadonlyArray<THREE.Object3D | null> = []): Vec3Tuple[][] {
   const out: Vec3Tuple[][] = [];
-  const seen = new Set<THREE.Object3D>();
+  const seen = new Set<THREE.Object3D>(skipBodies.filter((b): b is THREE.Object3D => b !== null));
   root.traverseVisible((o) => {
     if (speakerIdsOf(o).length === 0) return;
     o.getWorldPosition(tmp);

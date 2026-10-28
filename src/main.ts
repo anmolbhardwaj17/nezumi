@@ -429,13 +429,15 @@ async function boot(): Promise<void> {
         speakerFeet: (speaker, from) => speakerFeet(world.scene, speaker, from),
         // Attempt 2: each rat's drawn body (rump and tail included), so the shot keeps the whole rat off the HUD.
         bodyPoints: (who, near) => (who === null ? regions.playerBodyPoints() : speakerBodyPoints(world.scene, who, near)),
-        others: (haru, at) => otherBodyPoints(world.scene, [(haru[0] + at[0]) / 2, Math.min(haru[1], at[1]), (haru[2] + at[2]) / 2], TALK_SHOT.others, [haru, at]),
+        others: (haru, at) => otherBodyPoints(world.scene, [(haru[0] + at[0]) / 2, Math.min(haru[1], at[1]), (haru[2] + at[2]) / 2], TALK_SHOT.others, [haru, at], [regions.playerSkinnedBody()]),
         aspect: () => world.camera.aspect || 16 / 9,
         // Attempt 2: also a pillar or wall edge between the lens and the pair over the frame's middle (the target is
         // `TWO_SHOT.lookUp` over the pair's floor).
         blocked: (p) => regions.stillShotBlocked(p, world.camera.aspect || 16 / 9, p.target[1] - TWO_SHOT.lookUp),
         setCamera: (pose) => regions.setCutsceneCamera(pose),
         busy: () => (cutscenes.playing ? 'cutscene' : regions.cameraHeld()),
+        // Attempt 3: the pups and an escort hold still while a talk plays (none walks into the shot).
+        hold: (on) => regions.holdFollowers(on),
       },
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
       retryCover: (info, reload) => retryFlow.run(info, reload),

@@ -275,6 +275,9 @@ export class RegionRuntime {
   private player: PlayerSystem | null = null;
   /** P2-029: the escort following the player (Kobu in M07), or null. */
   private escort: EscortSystem | null = null;
+  /** P4-084: followers held for a mission talk (`holdFollowers`), and the escort halted for it. */
+  private followersHeld = false;
+  private heldEscort: EscortSystem | null = null;
   /** P3-016: the group escort (four pups in a line on the player's trail), or null. */
   private pups: PupEscortSystem | null = null;
   /** P4-011: young Shiro following young Tetsu (`actors/cat/kittenSystem.ts`), or null. */
@@ -956,6 +959,11 @@ export class RegionRuntime {
   }
 
   /** P4-084: world points bounding the player rat as drawn now, rump and tail included (the talk two-shot), or null. */
+  /** P4-084 attempt 3: the player's skinned body (left out of the talk shot's other rats by identity), or null. */
+  playerSkinnedBody(): THREE.SkinnedMesh | null {
+    return this.player?.model.mesh ?? null;
+  }
+
   playerBodyPoints(): Vec3Tuple[] | null {
     const p = this.player;
     if (!p || !p.object.visible) return null;
@@ -1489,6 +1497,7 @@ export class RegionRuntime {
       this.player?.postStep(dt);
       lap?.('post');
       if (this.player && !this.player.snapshot().knockedOut && stepHealth(this.health, dt)) this.game.bus.emit('player:heal', { pips: this.health.pips, max: this.health.max });
+      this.applyFollowerHold();
       this.escort?.step(dt);
       this.pups?.step(dt);
       // P4-011: the kitten follows Tetsu's trail after his step.
@@ -2067,6 +2076,24 @@ export class RegionRuntime {
     const i = this.rivals?.info();
     // P4-082: with the telegraph ring drawn now.
     return i ? { ...i, teleRing: this.teleRingInfo() } : null;
+  }
+
+  /**
+   * P4-084: holds the followers (the group escort's pups, an escort) where they are while a mission talk plays, so none
+   * walks into the talk two-shot; off lets them follow again. Kept across a respawn of the pups or the escort.
+   */
+  holdFollowers(on: boolean): void {
+    this.followersHeld = on;
+    this.applyFollowerHold();
+  }
+
+  private applyFollowerHold(): void {
+    if (this.pups && this.pups.line.holding !== this.followersHeld) this.pups.line.hold(this.followersHeld);
+    const e = this.followersHeld ? this.escort : null;
+    if (e === this.heldEscort) return;
+    if (this.heldEscort) this.heldEscort.follower.halt = false;
+    if (e) e.follower.halt = true;
+    this.heldEscort = e;
   }
 
   /** P3-016: the group escort's counts for the HUD chip (with you, waiting, lost), or null without one. */

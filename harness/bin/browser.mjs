@@ -480,7 +480,8 @@ export function talkStillCheck() {
     const r = subItem && subItem.r;
     if (r && r[0] < px[2] && r[2] > px[0] && r[1] < px[3] && r[3] > px[1]) out.push(`another rat (${k + 1}) is under the subtitle box (box ${px.join(',')}: ${r.map(Math.round).join(',')})`);
   });
-  return out.length ? `${out.join('; ')} [talk shot ${JSON.stringify(t.pose)}]` : null;
+  // P4-084 attempt 3: the guard's moves, the followers' hold and the last note, to tell a late walk-in from a bad choice.
+  return out.length ? `${out.join('; ')} [talk shot ${JSON.stringify(t.pose)} guards ${t.guards} easing ${t.easing} held ${t.held} note ${t.skipped}]` : null;
 }
 
 /** For a shot named `<...>_<w>x<h>` or `<...>_<w>x<h>_dpr<n>`: an error if the PNG is not w*n by h*n pixels, else null. */

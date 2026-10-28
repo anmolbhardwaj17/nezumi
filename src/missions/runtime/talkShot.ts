@@ -62,6 +62,27 @@ export const TALK_SHOT = {
   smallCost: 4,
   /** The score a candidate gives up when the pair's screen boxes overlap (per share of the smaller box): one hides the other. */
   overlapCost: 0.6,
+  /**
+   * Attempt 3: another rat with a drawn point nearer the lens than this (m) spoils the shot (`otherClear` false): a pup
+   * walking up past the low camera filled the frame (M16 flake).
+   */
+  lensClear: 0.5,
+  /** The guard's lens distance for a held shot (m): under the choice's, so a rat that idles in place keeps the shot. */
+  lensHeld: 0.35,
+  /**
+   * Attempt 3: another rat with a drawn point within this (m) of the lens's plane (ahead or behind, however far to the side)
+   * spoils the shot: a pup sitting beside the camera, just behind it, sways its tail across the plane and is partly behind
+   * the lens (M16 flake under load).
+   */
+  planeClear: 0.15,
+  /** Only for a point this near the lens (m): a rat across the plane far to the side is out of sight and keeps still. */
+  planeReach: 1.0,
+  /**
+   * Attempt 3: while a shot is held, the other rats are measured again every `guardSteps` sim steps; one that walked into
+   * it (`otherClear` false) moves the camera to a fresh choice, eased over `easeS` s (smoothstep, no hard cut).
+   */
+  guardSteps: 6,
+  easeS: 0.6,
 } as const;
 
 /**
@@ -69,7 +90,13 @@ export const TALK_SHOT = {
  * (+/-0.11 m) instead of its drawn body, as attempt 1 did. The still check (`screens`) always measures the drawn bodies, so
  * with this on a still of a shot the old measure picked must fail (`debug.mission('talkShot', {fixedBox: true})`).
  */
-export const talkShotDebug = { fixedBox: false };
+export const talkShotDebug: { fixedBox: boolean; why: Record<string, number> } = { fixedBox: false, why: {} };
+
+/** Attempt 3: counts why candidates were turned down (the last `chooseTalkShot`; read in the "no clear two-shot" note). */
+const reject = (why: string): false => {
+  talkShotDebug.why[why] = (talkShotDebug.why[why] ?? 0) + 1;
+  return false;
+};
 
 /** What the talk shot needs of the game (main.ts). */
 export interface TalkShotHost {
@@ -94,6 +121,11 @@ export interface TalkShotHost {
   bodyPoints?(who: string | null, near: Vec3Tuple): Vec3Tuple[] | null;
   /** Attempt 2: the drawn bodies of the other speaking rats near the pair (not Haru, not the speaker at `at`). */
   others?(haru: Vec3Tuple, at: Vec3Tuple): Vec3Tuple[][];
+  /**
+   * Attempt 3: holds the followers (pups, an escort) where they are while a talk objective is on (true), lets them go (false):
+   * nothing walks into the shot while a line plays.
+   */
+  hold?(on: boolean): void;
 }
 
 /** One line of a talk as the shot sees it. */
@@ -137,21 +169,28 @@ export interface PairBodies {
  * Pure: how another rat sits in a candidate shot. `clear` when it is wholly behind the lens or off screen, or on screen whole
  * with its feet over the subtitle line (`vband[1]`); `cut` when it is like that but cut by the frame's edge (allowed, at a
  * cost: `TALK_SHOT.cutCost`); `false` when it reaches under the subtitle line, stands in front of either of the pair where
- * their screen boxes overlap, or is partly behind the lens (right at the camera).
+ * their screen boxes overlap, is partly behind the lens, or has a point within `TALK_SHOT.lensClear` of it (right at the camera).
  */
-export function otherClear(pose: ShotPose, aspect: number, pts: readonly Vec3Tuple[], pair: ReadonlyArray<{ box: readonly number[] | null; dist: number }>): 'clear' | 'cut' | false {
+export function otherClear(pose: ShotPose, aspect: number, pts: readonly Vec3Tuple[], pair: ReadonlyArray<{ box: readonly number[] | null; dist: number }>, held = false): 'clear' | 'cut' | false {
   let front = 0;
   for (const p of pts) if (screenOf(pose, aspect, p)) front++;
+  const dist = (p: Vec3Tuple): number => Math.hypot(p[0] - pose.pos[0], p[1] - pose.pos[1], p[2] - pose.pos[2]);
+  // Attempt 3: near the lens's plane (a tail sway or an idle turn puts it partly behind the lens).
+  // A held shot (the guard) is judged without the margin the choice keeps, so a tail sway or a sitting pup's idle does not
+  // move the camera: only what the still check fails (partly behind, under the subtitles, in front) or a rat at the lens.
+  if (!held && pts.some((p) => Math.abs(depthOf(pose, p)) < TALK_SHOT.planeClear && dist(p) < TALK_SHOT.planeReach)) return reject('plane');
   if (front === 0) return 'clear';
-  if (front < pts.length) return false;
+  if (front < pts.length) return reject('behind');
+  // Attempt 3: right at the lens (a pup walking past the low camera) even when it is whole in front of it.
+  if (pts.some((p) => dist(p) < (held ? TALK_SHOT.lensHeld : TALK_SHOT.lensClear))) return reject('lens');
   const b = pointsBox(pose, aspect, pts);
   if (!b) return false;
   if (b[2] < 0 || b[0] > 1 || b[3] < 0 || b[1] > 1) return 'clear';
-  if (b[3] > TALK_SHOT.vband[1]) return false;
+  if (b[3] > TALK_SHOT.vband[1]) return reject('subtitles');
   const near = Math.min(...pts.map((p) => Math.hypot(p[0] - pose.pos[0], p[1] - pose.pos[1], p[2] - pose.pos[2])));
   for (const r of pair) {
     if (!r.box || near >= r.dist) continue;
-    if (b[0] < (r.box[2] ?? 0) && b[2] > (r.box[0] ?? 0) && b[1] < (r.box[3] ?? 0) && b[3] > (r.box[1] ?? 0)) return false;
+    if (b[0] < (r.box[2] ?? 0) && b[2] > (r.box[0] ?? 0) && b[1] < (r.box[3] ?? 0) && b[3] > (r.box[1] ?? 0)) return reject('front');
   }
   return b[0] < 0 || b[2] > 1 || b[1] < 0 ? 'cut' : 'clear';
 }
@@ -169,6 +208,52 @@ export function pointsBox(pose: ShotPose, aspect: number, pts: readonly Vec3Tupl
     if (q.y > b[3]) b[3] = q.y;
   }
   return b;
+}
+
+/** Pure (attempt 3): how far (m) a point is in front of the lens's plane (negative: behind it). */
+export function depthOf(pose: ShotPose, q: Vec3Tuple): number {
+  const f: Vec3Tuple = [pose.target[0] - pose.pos[0], pose.target[1] - pose.pos[1], pose.target[2] - pose.pos[2]];
+  const l = Math.hypot(f[0], f[1], f[2]) || 1;
+  return ((q[0] - pose.pos[0]) * f[0] + (q[1] - pose.pos[1]) * f[1] + (q[2] - pose.pos[2]) * f[2]) / l;
+}
+
+/**
+ * Pure (attempt 3): the eased pose between two shots at `k` (0..1, smoothstep). The aim and the field of view blend; the lens
+ * swings round the aim (the shorter way, its flat distance and height blended), never straight through the pair.
+ */
+export function easePose(a: ShotPose, b: ShotPose, k: number): ShotPose {
+  const t = Math.min(1, Math.max(0, k));
+  const s = t * t * (3 - 2 * t);
+  const mix = (x: number, y: number): number => x + (y - x) * s;
+  const target: Vec3Tuple = [mix(a.target[0], b.target[0]), mix(a.target[1], b.target[1]), mix(a.target[2], b.target[2])];
+  const polar = (p: ShotPose): [number, number, number] => {
+    const dx = p.pos[0] - p.target[0];
+    const dz = p.pos[2] - p.target[2];
+    return [Math.atan2(dx, dz), Math.hypot(dx, dz), p.pos[1] - p.target[1]];
+  };
+  const [ya, ra, ha] = polar(a);
+  const [yb, rb, hb] = polar(b);
+  let dy = yb - ya;
+  while (dy > Math.PI) dy -= Math.PI * 2;
+  while (dy < -Math.PI) dy += Math.PI * 2;
+  const yaw = ya + dy * s;
+  const r = mix(ra, rb);
+  const pos: Vec3Tuple = t >= 1 ? [...b.pos] : [target[0] + Math.sin(yaw) * r, target[1] + mix(ha, hb), target[2] + Math.cos(yaw) * r];
+  return { ...b, pos, target: t >= 1 ? [...b.target] : target, fov: mix(a.fov, b.fov) };
+}
+
+/**
+ * Pure (attempt 3): whether every other rat still keeps clear of a held shot (`otherClear` not false), the pair measured by
+ * their drawn bodies now. A pup or a passer-by that walks in after the cut fails it.
+ */
+export function othersStillClear(pose: ShotPose, aspect: number, bodies: PairBodies): boolean {
+  if (!bodies.others?.length) return true;
+  const far = (pts: readonly Vec3Tuple[]): number => Math.max(...pts.map((p) => Math.hypot(p[0] - pose.pos[0], p[1] - pose.pos[1], p[2] - pose.pos[2])));
+  const pair = [
+    { box: pointsBox(pose, aspect, bodies.haru), dist: far(bodies.haru) },
+    { box: pointsBox(pose, aspect, bodies.npc), dist: far(bodies.npc) },
+  ];
+  return bodies.others.every((o) => otherClear(pose, aspect, o, pair, true) !== false);
 }
 
 /** Pure: a screen box inside the talk band (`TALK_SHOT.band`, `vband`) with `margin` to spare. */
@@ -208,7 +293,10 @@ function pairClear(pose: ShotPose, aspect: number, haru: Vec3Tuple, npc: Vec3Tup
   if (!bodies) return pairInFrame(pose, aspect, haru, npc, TALK_SHOT.band[0], TALK_SHOT.band[1], 0.11, TALK_SHOT.vband[0], TALK_SHOT.vband[1]) ? 0 : null;
   const hb = pointsBox(pose, aspect, bodies.haru);
   const nb = pointsBox(pose, aspect, bodies.npc);
-  if (!boxInBand(hb) || !boxInBand(nb)) return null;
+  if (!boxInBand(hb) || !boxInBand(nb)) {
+    reject('band');
+    return null;
+  }
   const tall = Math.max((hb?.[3] ?? 0) - (hb?.[1] ?? 0), (nb?.[3] ?? 0) - (nb?.[1] ?? 0));
   const small = Math.max(0, TALK_SHOT.minHeight - tall) * TALK_SHOT.smallCost + boxOverlap(hb, nb) * TALK_SHOT.overlapCost;
   if (!bodies.others?.length) return small;
@@ -232,6 +320,7 @@ function pairClear(pose: ShotPose, aspect: number, haru: Vec3Tuple, npc: Vec3Tup
  */
 export function chooseTalkShot(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number, blocked: (p: ShotPose) => boolean | number, bodies: PairBodies | null = null): { pose: ShotPose; index: number; balance: number } | null {
   const opts = talkShotOpts(haru, npc, aspect);
+  talkShotDebug.why = {};
   // Attempt 2: a drawn body with its tail is longer than the old box, so wider candidates follow the hub's.
   const params = [opts.side, ...(bodies ? TALK_SHOT.wider.map((k) => opts.side * k) : [])].flatMap((side) => twoShotParams({ ...opts, side }));
   const ok: Array<{ pose: ShotPose; index: number; balance: number; score: number }> = [];
@@ -251,7 +340,10 @@ export function chooseTalkShot(haru: Vec3Tuple, npc: Vec3Tuple, aspect: number, 
   for (const c of ok) {
     if (pick && c.score <= pick.score) break;
     const b = blocked(c.pose);
-    if (b === true) continue;
+    if (b === true) {
+      reject('blocked');
+      continue;
+    }
     const adj = c.score - (typeof b === 'number' ? b * TALK_SHOT.clutterCost : 0);
     if (!pick || adj > pick.score) pick = { ...c, score: adj };
   }
@@ -279,6 +371,11 @@ export interface TalkShotInfo {
   balance?: number;
   at?: Vec3Tuple;
   from?: Vec3Tuple;
+  /** Attempt 3: the shot moved this run because another rat walked into it (the guard), and whether it is easing now. */
+  guards: number;
+  easing: boolean;
+  /** Attempt 3: the followers are held for the talk. */
+  held: boolean;
 }
 
 export class TalkShot {
@@ -292,12 +389,25 @@ export class TalkShot {
   private findFor: TalkLine | null = null;
   private last: Vec3Tuple | null = null;
   private still = 0;
+  /** Attempt 3: the eased move of a held shot to a fresh choice (another rat walked into it), and its time so far (s). */
+  private ease: { from: ShotPose; to: ShotPose; t: number } | null = null;
+  private guardIn: number = TALK_SHOT.guardSteps;
+  private guards = 0;
+  /**
+   * Attempt 3: the followers are held (`TalkShotHost.hold`) from the first line of a talk objective to its end (not while
+   * Haru still walks to a talk he has to start: an escort comes with him).
+   */
+  private held = false;
+  private talking = false;
 
   constructor(private readonly host: TalkShotHost) {}
 
   /** A line starts: cut to the two-shot of its speaker (a new speaker only), or keep the shot for Haru's own line. */
   onLine(l: TalkLine): void {
     if (!l.talk) return;
+    // Attempt 3: the followers stop now, before a cut on this line measures them.
+    this.talking = true;
+    this.setHold(true);
     if (!wantsTwoShot(l)) {
       // Haru's own line (or an off screen voice): the shot of the last speaker stays.
       if (this.cut) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: this.cut.speaker, inBand: this.inBand(this.cut.pose, this.cut.at, this.cut.speaker) });
@@ -330,15 +440,22 @@ export class TalkShot {
     }
     const aspect = this.host.aspect();
     const choice = chooseTalkShot(feet, at, aspect, (p) => this.host.blocked(p), talkShotDebug.fixedBox ? null : this.bodies(feet, at, l.speaker));
-    if (!choice) return void (this.skipped = `no clear two-shot of ${l.speaker}`);
+    if (!choice) return void (this.skipped = `no clear two-shot of ${l.speaker} (${JSON.stringify(talkShotDebug.why)})`);
     this.skipped = null;
+    this.ease = null;
+    this.guardIn = TALK_SHOT.guardSteps;
     this.cut = { pose: choice.pose, from: [...feet], speaker: l.speaker, at, index: choice.index, balance: choice.balance };
     this.host.setCamera(choice.pose);
     if (l.line !== null) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: l.speaker, inBand: this.inBand(choice.pose, at, l.speaker) });
   }
 
-  /** Every step: lets go when the talk is over, Haru walked off or someone else took the camera. */
-  step(talk: boolean): void {
+  /**
+   * Every step: holds the followers while a talk is on; lets go when the talk is over, Haru walked off or someone else took
+   * the camera; attempt 3: keeps a held shot clear of the other rats (`guard`).
+   */
+  step(talk: boolean, dt: number = 1 / 60): void {
+    if (!talk) this.talking = false;
+    this.setHold(talk && this.talking);
     const feet = this.host.playerFeet();
     const moved = feet && this.last ? Math.hypot(feet[0] - this.last[0], feet[1] - this.last[1], feet[2] - this.last[2]) : Infinity;
     this.still = moved < TALK_SHOT.stillStep ? this.still + 1 : 0;
@@ -347,7 +464,10 @@ export class TalkShot {
     if (this.pending && this.still >= TALK_SHOT.stillSteps) this.onLine(this.pending);
     if (!this.cut) return;
     const busy = this.host.busy();
-    if (!talkShotEnds({ talk, from: this.cut.from, feet, busy })) return;
+    if (!talkShotEnds({ talk, from: this.cut.from, feet, busy })) {
+      this.guard(dt);
+      return;
+    }
     this.skipped = !talk ? 'released: the talk ended' : busy ? `released: ${busy}` : `released: Haru walked off (${feet ? Math.hypot(feet[0] - this.cut.from[0], feet[2] - this.cut.from[2]).toFixed(2) : '?'} m)`;
     // Haru walked off during the talk: the speaker is framed again once he stands still (the talk is still on).
     if (talk && busy === null) this.pending = { talk: true, speaker: this.cut.speaker, players: [], line: null };
@@ -358,22 +478,77 @@ export class TalkShot {
 
   /** Back to the follow camera (a run ends, restarts or leaves the talk). */
   release(): void {
+    this.ease = null;
     if (!this.cut) return;
     this.cut = null;
     this.host.setCamera(null);
   }
 
-  /** A new run: forgets the log. */
+  /** A new run: forgets the log, lets the followers go. */
   reset(): void {
     this.release();
+    this.talking = false;
+    this.setHold(false);
     this.log.length = 0;
     this.skipped = null;
     this.pending = null;
+    this.guards = 0;
+  }
+
+  /** Attempt 3: the followers held while a talk objective is on (told on a change only). */
+  private setHold(on: boolean): void {
+    if (on === this.held) return;
+    this.held = on;
+    this.host.hold?.(on);
+  }
+
+  /**
+   * Attempt 3: the held shot's ease toward a fresh choice, else every `TALK_SHOT.guardSteps` steps a look at the other rats:
+   * one that walked in (right at the lens, under the subtitles, in front of the pair) starts an eased move to a fresh
+   * `chooseTalkShot` (no hard cut). Off under the fixed box negative control, which must keep attempt 1's shot.
+   */
+  private guard(dt: number): void {
+    const c = this.cut;
+    if (!c) return;
+    if (this.ease) {
+      this.ease.t += dt;
+      const k = this.ease.t / TALK_SHOT.easeS;
+      c.pose = k >= 1 ? this.ease.to : easePose(this.ease.from, this.ease.to, k);
+      this.host.setCamera(c.pose);
+      if (k >= 1) this.ease = null;
+      return;
+    }
+    if (--this.guardIn > 0 || talkShotDebug.fixedBox) return;
+    this.guardIn = TALK_SHOT.guardSteps;
+    const feet = this.host.playerFeet();
+    const bodies = feet ? this.bodies(feet, c.at, c.speaker) : null;
+    const aspect = this.host.aspect();
+    // Still good: Haru and the speaker whole in the band (no margin: the choice keeps one) and the other rats clear.
+    const good = (p: ShotPose): boolean => !!bodies && boxInBand(pointsBox(p, aspect, bodies.haru), 0) && boxInBand(pointsBox(p, aspect, bodies.npc), 0) && othersStillClear(p, aspect, bodies);
+    if (!feet || !bodies || good(c.pose)) return;
+    const what = othersStillClear(c.pose, aspect, bodies) ? 'Haru or the speaker moved out of' : 'another rat walked into';
+    const choice = chooseTalkShot(feet, c.at, aspect, (p) => this.host.blocked(p), bodies);
+    if (!choice) {
+      // Nothing better now: the shot stays, and the next look waits longer (a full choice is not cheap).
+      this.guardIn = TALK_SHOT.guardSteps * 10;
+      return void (this.skipped = `guard: ${what} the shot of ${c.speaker}, no clear one to move to (${JSON.stringify(talkShotDebug.why)})`);
+    }
+    this.guards++;
+    // The way there must not take the lens closer to another rat than it is now (or than `lensClear`): else a plain cut.
+    const others = bodies.others ?? [];
+    const gap = (p: ShotPose): number => Math.min(Infinity, ...others.flatMap((o) => o.map((q) => Math.hypot(q[0] - p.pos[0], q[1] - p.pos[1], q[2] - p.pos[2]))));
+    const keep = Math.min(gap(c.pose), TALK_SHOT.lensClear);
+    // And from half way on, every other rat keeps clear as the guard judges it (a still may be taken during the ease).
+    const way = [0.2, 0.4, 0.6, 0.8].every((k) => gap(easePose(c.pose, choice.pose, k)) >= keep - 1e-6) && [0.5, 0.65, 0.8, 0.9].every((k) => good(easePose(c.pose, choice.pose, k)));
+    this.skipped = `guard: ${what} the shot of ${c.speaker}, ${way ? 'easing' : 'cut'} to candidate ${choice.index}`;
+    this.ease = { from: way ? c.pose : choice.pose, to: choice.pose, t: way ? 0 : TALK_SHOT.easeS };
+    c.index = choice.index;
+    c.balance = choice.balance;
   }
 
   info(): TalkShotInfo {
     const c = this.cut;
-    return { on: c !== null, speaker: c?.speaker ?? null, pose: c?.pose ?? null, ...(c ? { index: c.index, balance: c.balance, at: c.at, from: c.from } : {}), lines: [...this.log], skipped: this.skipped };
+    return { on: c !== null, speaker: c?.speaker ?? null, pose: c?.pose ?? null, ...(c ? { index: c.index, balance: c.balance, at: c.at, from: c.from } : {}), lines: [...this.log], skipped: this.skipped, guards: this.guards, easing: this.ease !== null, held: this.held };
   }
 
   /** The pair's drawn bodies now (null without the host hook or with a rat not drawn: the old fixed box is measured). */

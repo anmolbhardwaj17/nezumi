@@ -226,6 +226,8 @@ export class PupLine<P = unknown> {
    * Returns the ids called (front of the line first for those already in it).
    */
   squeak(pos: Vec3Tuple, leader: Vec3Tuple = pos): string[] {
+    // P4-084: held for a talk: they stay sat until it ends.
+    if (this.held) return [];
     const called = this.pups.filter((p) => (p.state === 'nest' || p.state === 'sit') && dist3(p.pos, pos) <= PUPS.callRadius);
     if (called.length === 0) return [];
     const set = new Set(called.map((p) => p.spot.id));
@@ -359,6 +361,40 @@ export class PupLine<P = unknown> {
       p.follower.halt = true;
       this.setState(p, 'sit');
     }
+  }
+
+  /** P4-084: pups sat down by `hold` (and still held), let go when it ends. */
+  private held: Set<string> | null = null;
+
+  /** P4-084: the line is held (a mission talk is on): following pups sit where they are and a squeak calls nobody. */
+  get holding(): boolean {
+    return this.held !== null;
+  }
+
+  /**
+   * P4-084: holds the line still while a mission talk plays (the talk two-shot frames Haru and the speaker; a pup walking
+   * up to Haru could pass right in front of the lens). On: every following pup sits where it stands. Off: the pups it sat
+   * down (still sitting in the line) follow again, as before the talk.
+   */
+  hold(on: boolean): void {
+    if (on === this.holding) return;
+    if (on) {
+      const ids = new Set<string>();
+      this.sitDown((p) => (ids.add(p.spot.id), true));
+      this.held = ids;
+      return;
+    }
+    const ids = this.held ?? new Set<string>();
+    this.held = null;
+    for (const id of this.line) {
+      const p = this.pup(id) as Pup<P>;
+      if (!ids.has(id) || p.state !== 'sit') continue;
+      p.follower.halt = false;
+      this.setState(p, 'follow');
+    }
+    this.stillT = 0;
+    this.armed = false;
+    this.stillSit = false;
   }
 
   /** One sim step after Haru moved. `leader` is Haru (null: none). Returns this step's events. */
