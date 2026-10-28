@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T17:27:24.264Z",
+  "updated": "2026-10-28T18:08:12.420Z",
   "phases": [
     {
       "id": "P0",
@@ -11821,11 +11821,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T02:55:33.434Z",
-      "started": "2026-10-28T16:38:08.237Z"
+      "started": "2026-10-28T16:38:08.237Z",
+      "done": "2026-10-28T18:08:12.311Z",
+      "summary": "M18_055 Ginko handler line 'stay off the floor', foam rings and GATE_PULL drag before the sweep in M05 and M18, pillClear keeps world prompts off HUD panels. Verifier: warn shots read, HOOK chip clear, gate scenarios and M05/M18 pass, 19/19 missions.",
+      "commit": "3f7d23f1"
     },
     {
       "id": "P4-081",
@@ -11996,11 +11999,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T16:38:01.054Z",
-      "started": "2026-10-28T16:38:01.093Z"
+      "started": "2026-10-28T16:38:01.093Z",
+      "done": "2026-10-28T18:08:12.245Z",
+      "summary": "Race: rat up the pipe before Ginko's M02_020; in-person lines can carry away:'handler' and settle as handler voice once the speaker is not near. Verifier on b2dd5fe1: beat_overlap 3/3, M02 cast removed still fails on M02_010, speakeraudit 0 problems, 19/19 missions, tests 3631, quick FRESH OK.",
+      "commit": "3f7d23f1"
     },
     {
       "id": "P4-087",
@@ -12018,6 +12024,40 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-28T17:27:24.199Z"
+    },
+    {
+      "id": "P4-088",
+      "phase": "P4",
+      "title": "Flake: m18_floor_gate shot lands on the dark SWEPT AWAY card",
+      "desc": "In P4-080 verify a 5-scenario batch failed lightcheck: gate_m18_floor.png was the dark retry card (mean 0.032). Reruns passed 4/4. swing_gates.js (~line 156) shoots right after the swept event, racing the card fade. Shoot a fixed number of sim steps after the sweep or before the card fades in.",
+      "accept": [
+        "m18_floor_gate passes 10 runs under load; cause named; quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T18:08:12.374Z"
+    },
+    {
+      "id": "P4-089",
+      "phase": "P4",
+      "title": "Tighten away:'handler': count as handler only after the rat has left the cast spot",
+      "desc": "P4-086 verify: settleSpeaker checks 'speaker not near', not 'rat has left', so on the 7 marked lines (M02_020, M07_020, M04_020 to M04_060) a speaker missing from the scene from the start is silently counted as handler. Count it as handler only when the cast stage placed the speaker and the rat is more than N m from that spot (or has left the region); otherwise it is an absent-speaker violation.",
+      "accept": [
+        "Scratch control: M02 with Ginko's cast removed fails on M02_020 too; M02, M04, M07 pass; beat_overlap passes; tests OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-28T18:08:12.419Z"
     }
   ]
 }
