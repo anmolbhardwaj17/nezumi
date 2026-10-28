@@ -55,7 +55,7 @@ export const M17_MISSION: MissionDef = {
     },
     { id: M17.exit, type: 'reach', text: 'Go out the east exit to the tracks', anchor: 'west_arch', radius: 0.6, region: 'gadoshita', after: [M17.lose] },
     { id: M17.lane, type: 'scripted', text: 'Go along the lane under the tracks to the izakaya', hint: 'Go around the grills: they are hot', marker: 'm17_ambush', region: 'gadoshita', after: [M17.exit] },
-    { id: M17.fight, type: 'scripted', text: 'Beat the Dobu-kai rat', hint: 'Press {dodge} when he rears back, then {attack} to lunge', marker: 'm17_ambush', region: 'gadoshita', after: [M17.lane] },
+    { id: M17.fight, type: 'scripted', text: 'Beat the Dobu-kai rat', hint: 'Press {dodge} when he flashes red, then {attack} to bite and lunge', marker: 'm17_ambush', region: 'gadoshita', after: [M17.lane] },
     {
       id: M17.deliver,
       type: 'reach',

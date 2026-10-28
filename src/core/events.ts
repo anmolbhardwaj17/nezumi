@@ -47,11 +47,20 @@ export interface GameEvents {
    * P3-013 combat verbs: a dodge, bite or lunge started (`start`), landed (`hit`, on `target`) or a lunge's dash ran out
    * (`miss`, the 0.5 s opening). Missions (the M17 tutorial hints) and the combat AI read it.
    */
-  'player:combat': { act: 'dodge' | 'bite' | 'lunge'; phase: 'start' | 'hit' | 'miss'; target?: string; pos: Vec3Tuple };
+  /** P4-067: `perfect` (a dodge just as a strike was due: the counter window), `lunge` starts say their `kind` and stamina `cost`. */
+  'player:combat': { act: 'dodge' | 'bite' | 'lunge'; phase: 'start' | 'hit' | 'miss' | 'perfect'; target?: string; pos: Vec3Tuple; kind?: string; cost?: number; chain?: number };
   /** P3-013: damage asked for while the dodge's invulnerable window ran was ignored (M17's "dodge ok", M49's dodged pounce). */
   'player:dodged': { source: string; pos: Vec3Tuple };
   /** P3-013: a bite or lunge reached a fight target (`landed` false when the target refused it, a rival dodging). */
-  'fight:hit': { target: string; by: string; kind: 'bite' | 'lunge'; n: number; pos: Vec3Tuple; landed: boolean };
+  /** P4-067: `finisher` (a hit on a stunned rat ends it), `lunge` the lunge's kind, `knock` m/s, `stop` the hit stop (s). */
+  'fight:hit': { target: string; by: string; kind: 'bite' | 'lunge'; n: number; pos: Vec3Tuple; landed: boolean; finisher?: boolean; lunge?: string; knock?: number; stop?: number };
+  /**
+   * P4-067 fight feel on the game clock (main.ts drives the loop): `hitstop` holds the whole world `sec` s of game time, `slowmo`
+   * runs it at `k` of its speed for `sec` s (a perfect dodge).
+   */
+  /** P4-067: a fight lesson line is up (M17's Ginko): the HUD's control strip lights that row for `ms` wall ms (null: none). */
+  'combat:lesson': { row: 'dodge' | 'bite' | 'lunge' | null; ms?: number };
+  'fight:feel': { kind: 'hitstop' | 'slowmo'; sec: number; k?: number; why: string };
   /** P2-066: the rat reared up (up true) or dropped back to all fours (false). M01 beat 5 reads it (the pups are spotted reared). */
   'player:rear': { up: boolean };
   /** The rat tucked into (hidden true) or left (false) a hide spot. */

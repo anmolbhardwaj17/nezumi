@@ -1465,6 +1465,16 @@ export class RatModel {
     return { body, tail: tl };
   }
 
+  /**
+   * P4-067: an emissive tint over the whole coat (a rival's hit flash and its telegraph's red pulse); 0, 0, 0 is off. The
+   * standard material always has its emissive uniform, so this never builds a new program.
+   */
+  setFlash(r: number, g: number, b: number): void {
+    const mats = this.mesh.material as THREE.Material[];
+    const fur = mats[0] as THREE.MeshStandardMaterial | undefined;
+    fur?.emissive?.setRGB(r, g, b);
+  }
+
   dispose(): void {
     for (const slot of [...this.cosmetics.keys()]) this.setCosmetic(slot, null);
     for (const d of this.disposables) d.dispose();

@@ -268,6 +268,14 @@ export const CAMERA = {
    */
   follower: { arm: 1.05, pitch: 0.46, back: 0.5, maxBack: 0.3, near: 1.6, tau: 0.5, side: 1.25, swingRate: 2.2, still: 0.3, afterLook: 0.6 },
   /**
+   * P4-067 fight framing (`CameraFrameInput.foe`: the rat the soft lock picked, or the nearest rival fighting Haru, within
+   * `near` m): the pivot moves `shift` of the way toward it (at most `maxShift` m, never into geometry), the arm grows to
+   * `arm` and the orbit pitch rises to at least `pitch`, eased with `tau`, so Haru and the rival share the frame. With no look
+   * input for `afterLook` s the yaw swings at up to `swingRate` rad/s until the rival is within `cone` rad of the view's
+   * middle (over Haru's shoulder); auto follow rests while it frames a foe.
+   */
+  foe: { arm: 1.0, pitch: 0.36, shift: 0.45, maxShift: 0.32, near: 2.6, tau: 0.35, cone: 0.55, swingRate: 2.6, afterLook: 1.0 },
+  /**
    * Framing guard (P2-059, TECH.md "Framing"): the middle of the rat's screen box (its 9 x 12 x 23 cm box, as
    * `region('ratScreen')` projects it) is kept within `band` of the half height from the centre (0.69: inside the middle
    * 70% with a margin). Outside it the view tips by exactly the missing angle that step (a double jump, a drop past a deck
@@ -337,6 +345,8 @@ export interface CameraFrameInput {
   line?: boolean;
   /** P4-029: a follower to keep in view (the kitten on young Tetsu's trail; `CAMERA.follower`). */
   follower?: { x: number; y: number; z: number };
+  /** P4-067: the rival Haru fights, to frame beside him (`CAMERA.foe`). */
+  foe?: { x: number; y: number; z: number };
   /**
    * The rat's motion this step (P2-059): velocity (m/s), whether something holds it up (ground, a climb, a hide spot) and
    * whether it moves freely (ground or air mode). Without it the pivot stays on the feet, there is no lookahead and no
@@ -459,6 +469,12 @@ export class CameraRig {
   private lineS = 0;
   /** P4-029: the follower framing's eased weight and its eased pivot shift toward the follower (world x, z; `CAMERA.follower`). */
   private followerS = 0;
+  /** P4-067: the fight framing's eased weight (`CAMERA.foe`; its pivot shift shares `followerD`). */
+  private foeS = 0;
+  /** P4-067 probe: the fight framing's weight now (0 off, 1 framing a rival beside the rat). */
+  get foeWeight(): number {
+    return Math.round(this.foeS * 1000) / 1000;
+  }
   private readonly followerD = { x: 0, z: 0 };
   /** Hard landing shake (P2-058): strength (0 to 1) and its age (s); a small rotation jitter, never a move into a wall. */
   private shakeK = 0;
@@ -769,6 +785,7 @@ export class CameraRig {
     this.tubeHeading = null;
     this.rearS = 0;
     this.followerS = 0;
+    this.foeS = 0;
     this.followerD.x = this.followerD.z = 0;
     this.shotW = this.shot ? 1 : 0;
     this.subtitleS = this.subtitleOn;
@@ -1382,7 +1399,7 @@ export class CameraRig {
     this.tunnelS = approach(this.tunnelS, Math.min(1, Math.max(0, input.squeeze ?? 0, tight, camCeil)), step, CAMERA.tunnel.tau);
     const sq = this.tunnelS;
     // Auto follow (P2-059): only while moving freely in the open, never hidden, squeezed, in a tunnel, a dialogue or a cutscene.
-    const followOk = !!m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && !this.dialogue && (input.rear ?? 0) < 0.5;
+    const followOk = !!m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && !this.dialogue && (input.rear ?? 0) < 0.5 && this.foeS < 0.5;
     this.yaw = wrapAngle(this.yaw + this.follow.step(step, { yaw: this.yaw, vx: m?.vx ?? 0, vz: m?.vz ?? 0, allowed: followOk, mode: input.follow ?? 'off' }));
     // P2-076: a region's guide (along a connector's pipe) turns the yaw at a capped rate when nobody looked for a while.
     this.sinceLook += step;
@@ -1447,6 +1464,9 @@ export class CameraRig {
     // P4-029: a follower in view (CAMERA.follower): its weight and the pivot's shift toward it, eased (at once on a fresh frame).
     const F = CAMERA.follower;
     const fIn = input.follower && m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5 ? input.follower : null;
+    // P4-067: the rival Haru fights (CAMERA.foe), framed the same way when there is no follower.
+    const Fo = CAMERA.foe;
+    const foeIn = !fIn && input.foe && m && m.free && hide < 0.02 && sq < 0.05 && tight < 0.05 && !this.shot && rear < 0.5 && Math.hypot(input.foe.x - input.feet.x, input.foe.z - input.feet.z) <= Fo.near ? input.foe : null;
     {
       let tx = 0;
       let tz = 0;
@@ -1457,14 +1477,24 @@ export class CameraRig {
         const k = d > 1e-3 ? Math.min(F.maxBack, d * F.back) / d : 0;
         tx = dx * k;
         tz = dz * k;
+      } else if (foeIn) {
+        const dx = foeIn.x - input.feet.x;
+        const dz = foeIn.z - input.feet.z;
+        const d = Math.hypot(dx, dz);
+        const k = d > 1e-3 ? Math.min(Fo.maxShift, d * Fo.shift) / d : 0;
+        tx = dx * k;
+        tz = dz * k;
       }
-      const a = this.fresh ? 1 : 1 - Math.exp(-step / F.tau);
+      const a = this.fresh ? 1 : 1 - Math.exp(-step / (foeIn && !fIn ? Fo.tau : F.tau));
       this.followerS += ((fIn ? 1 : 0) - this.followerS) * a;
+      this.foeS += ((foeIn ? 1 : 0) - this.foeS) * a;
       this.followerD.x += (tx - this.followerD.x) * a;
       this.followerD.z += (tz - this.followerD.z) * a;
-      if (!fIn && this.followerS < 1e-4) this.followerS = this.followerD.x = this.followerD.z = 0;
+      if (!fIn && this.followerS < 1e-4) this.followerS = 0;
+      if (!foeIn && this.foeS < 1e-4) this.foeS = 0;
+      if (!fIn && !foeIn && this.followerS === 0 && this.foeS === 0) this.followerD.x = this.followerD.z = 0;
     }
-    const orbitPitch0 = linePitch + Math.max(0, F.pitch - linePitch) * this.followerS;
+    const orbitPitch0 = linePitch + Math.max(0, F.pitch - linePitch) * this.followerS + Math.max(0, Fo.pitch - linePitch) * this.foeS;
     const pitchGoal = orbitPitch0 * (1 - sq) + CAMERA.tunnel.pitch * sq + CAMERA.rear.pitch * rear;
     // P4-055: the hide peek's elevation wins over the tunnel framing's too (its plan was judged in the pocket).
     this.sPitch = this.peekCut ? this.peekElev : approach(this.sPitch, pitchGoal + (this.peekElev - pitchGoal) * this.peekW, step, CAMERA.tau.orbit);
@@ -1617,6 +1647,17 @@ export class CameraRig {
         }
       }
     }
+    // P4-067: a rival out of the view's middle (no look input lately): the yaw swings until it is within `cone` of it, so the
+    // camera looks at the fight over Haru's shoulder.
+    if (foeIn && this.foeS > 0.3 && this.sinceLook > Fo.afterLook) {
+      const toward = Math.atan2(foeIn.x - input.feet.x, foeIn.z - input.feet.z);
+      const diff = wrapAngle(toward - this.yaw);
+      if (Math.abs(diff) > Fo.cone) {
+        const want = wrapAngle(toward - Math.sign(diff) * Fo.cone);
+        const d = wrapAngle(want - this.yaw);
+        this.yaw = wrapAngle(this.yaw + Math.sign(d) * Math.min(Math.abs(d), Fo.swingRate * step * Math.min(1, this.foeS * 1.5)));
+      }
+    }
     if (tight > 0.5 && hide > 0.3 && !this.shot && !peeking) {
       // Pointing into a wall of the pocket: swing to the nearest direction with room (the player's look keeps steering from there).
       const th = CAMERA.tightHide;
@@ -1645,7 +1686,7 @@ export class CameraRig {
     this.pullK = approach(this.pullK, kWant, step, kWant > this.pullK ? activeMove().cam.pullTauIn : activeMove().cam.pullTauOut);
     const normal0 = input.sneak && this.pullK < 0.01 ? CAMERA.distance.sneak : CAMERA.distance.walk;
     // P4-029: a follower in view takes the longer arm (CAMERA.follower).
-    const normalF = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS;
+    const normalF = normal0 + Math.max(0, CAMERA.follower.arm - normal0) * this.followerS + Math.max(0, CAMERA.foe.arm - normal0) * this.foeS;
     const normal = normalF + (CAMERA.rear.arm - normalF) * rear;
     const hideArm0 = CAMERA.distance.hide + (CAMERA.tightHide.arm - CAMERA.distance.hide) * tight;
     // P4-055: the peek plan's arm (already cut to the room it has) while it steers.

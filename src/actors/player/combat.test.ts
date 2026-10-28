@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { TrainingDummy, type FightBody } from '../../systems/fight';
-import { aimLunge, cancelCombat, COMBAT, dashSpeed, dodgeDir, firstHit, hitsBody, invulnerable, jawVolume, landHit, newCombat, peaceful, rollSide, stepCombat, type CombatInput, type CombatState } from './combat';
+import { aimLunge, cancelCombat, COMBAT, dashSpeed, dodgeDir, firstHit, hitsBody, invulnerable, jawVolume, landHit, lockTarget, newCombat, peaceful, rollSide, stepCombat, type CombatInput, type CombatState } from './combat';
 
 const idle = (o: Partial<CombatInput> = {}): CombatInput => ({ dodge: false, attack: false, can: true, canBite: true, galloping: false, stamina: 1, stick: null, facing: 0, aim: null, ...o });
 
@@ -171,5 +171,26 @@ describe('hit tests (P3-013)', () => {
     for (let i = 0; i < 240; i++) d.step(1 / 60);
     expect(Math.abs(d.tilt().angle)).toBeLessThan(0.005);
     expect(d.info()).toMatchObject({ hits: 1, damage: 2 });
+  });
+});
+
+describe('P4-067 soft lock (lockTarget)', () => {
+  const rat = (id: string, x: number, z: number) => ({ id, pos: [x, 0, z] as [number, number, number], radius: 0.06, height: 0.13 });
+  it('picks the nearest rat in front within range, with the step a bite takes toward it', () => {
+    const p = lockTarget([0, 0, 0], 0, [rat('far', 0, 0.9), rat('near', 0.1, 0.45), rat('behind', 0, -0.3)]);
+    expect(p?.id).toBe('near');
+    expect(p?.step).toBeCloseTo(Math.hypot(0.1, 0.45) - COMBAT.lock.contact, 6);
+    expect(p?.yaw).toBeCloseTo(Math.atan2(0.1, 0.45), 6);
+  });
+  it('nothing out of range, behind the cone or on another floor; the step is capped', () => {
+    expect(lockTarget([0, 0, 0], 0, [rat('a', 0, 1.3)])).toBeNull();
+    expect(lockTarget([0, 0, 0], 0, [rat('b', 0, -0.5)])).toBeNull();
+    expect(lockTarget([0, 0, 0], 0, [{ ...rat('c', 0, 0.4), pos: [0, 0.4, 0.4] }])).toBeNull();
+    expect(lockTarget([0, 0, 0], 0, [rat('d', 0, 1.0)])?.step).toBeCloseTo(COMBAT.lock.stepMax, 6);
+  });
+  it('the rat locked last keeps the lock in a near tie', () => {
+    const rats = [rat('x', -0.05, 0.5), rat('y', 0.05, 0.52)];
+    expect(lockTarget([0, 0, 0], 0, rats)?.id).toBe('x');
+    expect(lockTarget([0, 0, 0], 0, rats, 'y')?.id).toBe('y');
   });
 });

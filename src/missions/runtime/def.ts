@@ -378,6 +378,8 @@ export interface MissionScriptHost {
   callOffRivals?(ids?: readonly string[]): void;
   /** P3-035: what rival rat `id` carries in its mouth now (M20's thief picks the dropped capsule up); null its own item. */
   rivalCarry?(id: string, carry: 'capsule' | null): void;
+  /** P4-067: a rival hunting Haru stands and faces him for `sec` s (0 ends a stare down now: M17's lesson ends). */
+  holdRival?(id: string, sec: number): void;
   /**
    * P2-025: sets (adds or moves, by id) a water flow zone in the current region (`RegionRuntime.water`, M05's sweeper hose is
    * a `stream` set every step), or removes the zone `id`. Optional so script tests need none.

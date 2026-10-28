@@ -87,6 +87,11 @@ export const M17_SOLUTION: Solution = {
     waitUntil('the fight objective', objective(M17.fight), { timeout: 25 }),
     faceRival(AMBUSH_ID, { timeout: 3 }),
     shot('m17_beat5_ambush'),
+    // P4-067: Ginko's lesson while he stares (each line lights its row of the control strip and puts its prompt on the step).
+    wait(3.0),
+    shot('m17_lesson_1'),
+    wait(3.4),
+    shot('m17_lesson_2'),
     fight({ timeout: 90 }),
     waitUntil('the delivery objective', (w) => objective(M17.deliver)(w) || endTalk(w), { timeout: 10 }),
     shot('m17_beat5_won'),

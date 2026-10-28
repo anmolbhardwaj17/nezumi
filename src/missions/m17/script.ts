@@ -8,6 +8,8 @@ import { GoalEta } from '../runtime/eta';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
 import {
   AMBUSH_HOLD,
+  LESSON_MAX,
+  LESSON_ROW_MS,
   AMBUSH_ID,
   AMBUSH_RESTART_HOLD,
   AMBUSH_SPAWN,
@@ -52,16 +54,29 @@ export const FINALE_ID = 'M17_end_final';
 
 /**
  * The fight's opening, split in two (M17_fight_start): the ambusher's "Hand it over" and Haru's "He is alone. And big" play
- * as the lane beat ends (he stands and stares, `AMBUSH_SPAWN.hold`), Ginko's "When he rears back, dodge" opens the fight
- * beat (its first instruction, on time).
+ * as the lane beat ends (he stands and stares, `AMBUSH_SPAWN.hold`). P4-067: Ginko's lesson opens the fight beat (from her
+ * "Then fight smart. Listen.": dodge the red flash, three bites and the third is a lunge, hold the bite to lunge), each line
+ * with its row lit on the HUD's control strip and its prompt as the step's hint; he stares until the lesson is over.
  */
 export const FIGHT_OPEN_ID = 'M17_fight_open';
 export const FIGHT_HINT_ID = 'M17_fight_hint';
+/** The lesson starts at this line of M17_fight_start (everything before it is the opening). */
+export const LESSON_FIRST = 'M17_330';
 
 export function composeFight(file: unknown): { open: DialogueDef; hint: DialogueDef } {
   const lines = defsFromFile(file).find((d) => d.id === 'M17_fight_start')?.lines ?? [];
-  return { open: { id: FIGHT_OPEN_ID, lines: lines.slice(0, -1) }, hint: { id: FIGHT_HINT_ID, lines: lines.slice(-1) } };
+  const at = Math.max(0, lines.findIndex((l) => l.id === LESSON_FIRST));
+  return { open: { id: FIGHT_OPEN_ID, lines: lines.slice(0, at) }, hint: { id: FIGHT_HINT_ID, lines: lines.slice(at) } };
 }
+
+/**
+ * P4-067: the lesson's lines, the control strip row each lights and the hint it puts on the step (the device's real glyphs).
+ */
+export const LESSON: Readonly<Record<string, { row: 'dodge' | 'bite' | 'lunge'; hint: string }>> = {
+  M17_332: { row: 'dodge', hint: 'Press {dodge} when he flashes red' },
+  M17_334: { row: 'bite', hint: 'Tap {attack} three times: bite, bite, lunge' },
+  M17_336: { row: 'lunge', hint: 'Hold {attack} to lunge (it costs stamina)' },
+};
 
 export function composeFinale(file: unknown): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
@@ -135,6 +150,9 @@ export const M17_INSTRUCTIONS: Readonly<Record<string, readonly string[]>> = {
   M17_210: [M17.lose],
   M17_120: [M17.lose, M17.exit],
   M17_330: [M17.fight],
+  M17_332: [M17.fight],
+  M17_334: [M17.fight],
+  M17_336: [M17.fight],
   M17_340: [M17.fight],
   M17_350: [M17.fight],
   M17_380: [M17.fight],
@@ -178,12 +196,27 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
   const offGiven = host.bus.on('dialogue:line', (e) => {
     given.shown(e.line);
     if (e.line === NOTICE_LINE) noticeSaid = true;
+    // P4-067: the lesson: each line lights its row of the control strip and puts its prompt on the step.
+    const l = e.line ? LESSON[e.line] : undefined;
+    if (l && cur === M17.fight) {
+      host.bus.emit('combat:lesson', { row: l.row, ms: LESSON_ROW_MS });
+      host.setHint?.(l.hint);
+    }
   });
+  /** P4-067: the lesson is over (its last line done, or `LESSON_MAX` s into the fight beat): he stops staring and fights. */
+  let lessonOver = false;
+  const endLesson = (): void => {
+    if (lessonOver) return;
+    lessonOver = true;
+    host.holdRival?.(AMBUSH_ID, 0);
+    host.setHint?.(null);
+  };
   let beatenAt: number | null = null;
   let beatenDone = false;
   const offEnd = host.bus.on('dialogue:end', (e) => {
     if (e.id === FIGHT_OPEN_ID) openDone = true;
     if (e.id === BEATEN_ID) beatenDone = true;
+    if (e.id === FIGHT_HINT_ID) endLesson();
   });
   const clear = beatClear(M17_INSTRUCTIONS, () => host.current(), () => eta.seconds(), undefined, () => eta.soon(), { given: (o) => given.has(o) });
   const leadIn = leadInFits(M17_INSTRUCTIONS, () => {
@@ -505,6 +538,7 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
 
   /** The fight is won once his beaten lines are over (or `BEATEN_MAX` s after he ran): the delivery beat. */
   const stepFightEnd = (): void => {
+    if (cur === M17.fight && !lessonOver && host.elapsed() - enteredAt >= LESSON_MAX) endLesson();
     if (cur !== M17.fight || beatenAt === null) return;
     if (beatenDone || host.elapsed() - beatenAt >= BEATEN_MAX) {
       progressAt = host.elapsed();

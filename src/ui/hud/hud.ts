@@ -16,6 +16,8 @@ import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAng
 import { arcDash, awaySide, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
+import { createCombatHud } from './combatHud';
+import type { FightHud, FightRowId } from './fightState';
 import { hudChip, promptPill } from './parts';
 import { glyphEl } from '../glyphs/draw';
 import { equippedGadget } from '../../meta/save';
@@ -73,6 +75,10 @@ export interface HudSource {
    * null. It replaces the objective's hint while it applies, and shows on its own (no objective text) outside a mission.
    */
   contextHint?(): string | null;
+  /** P4-067: the fight layer's state (the strip, the rivals' pips, the soft lock), or null outside a fight. */
+  fight?(): FightHud | null;
+  /** P4-067: draws the fight's target ring under the locked rat (a depth tested ring in the world), null hides it. */
+  targetRing?(s: GoalRingState | null): void;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
   pups?(): { with: number; waiting: number; lost: number; total: number } | null;
 }
@@ -178,6 +184,10 @@ const CHECKPOINT_TOAST_MS = 2200;
 const STEP_DONE_MS = 1300;
 /** P2-029: how long the escort's squeak hint stays up (ms). */
 const SQUEAK_MS = 2600;
+/** P4-067: how long a lunge's stamina cost shows as a red share of the arc (wall ms). */
+const COST_MS = 800;
+/** P4-067: the target ring's radius under a locked rat (m). */
+const TARGET_RING_R = 0.13;
 /** The light gem's label while a cat has the rat in sight (P2-065: cats see in the dark). */
 const GEM_CAT_LABEL = 'Cat sees you';
 
@@ -306,7 +316,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const staminaBack = svgEl('circle', { class: 'back', r: String(GAUGE_R + 5), cx: '0', cy: '0' });
   const staminaTrack = svgEl('circle', { class: 'track', r: String(GAUGE_R), cx: '0', cy: '0' });
   const staminaArc = svgEl('circle', { class: 'arc', r: String(GAUGE_R), cx: '0', cy: '0', transform: 'rotate(-90)' });
-  staminaGroup.append(staminaBack, staminaTrack, staminaArc);
+  // P4-067: what a lunge just cost, a red share of the arc that drains away (`costGhost`).
+  const staminaCost = svgEl('circle', { class: 'cost', r: String(GAUGE_R), cx: '0', cy: '0', transform: 'rotate(-90)' });
+  staminaGroup.append(staminaBack, staminaTrack, staminaCost, staminaArc);
   world.append(staminaGroup);
   const staminaIcon = iconImg(src.imageUrl('icon_stamina'), GAUGE_ICON, '');
   if (staminaIcon) {
@@ -347,6 +359,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   // P4-013: the tail meter, under the objective tracker (top left when there is none).
   const tailMeter = createTailMeter();
   root.append(world, eyesLayer, tracker, tailMeter.el, status, marker, squeak, prompt, gem, hideChip, healthRow, toast);
+  // P4-067: the fight layer (control strip, rival pips, pops).
+  const combat = createCombatHud(root, src.glyphs);
   if (staminaIcon) root.append(staminaIcon);
   parent.append(root);
 
@@ -416,6 +430,13 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let stepDone: { id: string; text: string; step: number; total: number; title: string; until: number } | null = null;
   let stamina = 1;
   let exhaustedFlash = 0;
+  /** P4-067: the arc share a lunge just cost (drawn red under the arc) and how long it still shows (s). */
+  let costGhost = 0;
+  let costT = 0;
+  let costShown: number | null = null;
+  /** P4-067: the lesson row the strip lights and until when (wall ms); the target ring drawn now. */
+  let lesson: { row: FightRowId; until: number } | null = null;
+  let targetShown: { pos: Vec3Tuple; radius: number } | null = null;
   /** What the prompt and the hint were last drawn for (redrawn the same frame the device or the text changes). */
   let promptKeyDrawn = '';
   let promptLabel = '';
@@ -473,6 +494,20 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     src.bus.on('player:hurt', (e) => {
       pipLostAt = performance.now();
       pipLostIndex = e.pips;
+    }),
+    // P4-067: the fight layer's events: a lesson row, a lunge's stamina cost, the perfect dodge and finisher pops.
+    src.bus.on('combat:lesson', (e) => {
+      lesson = e.row ? { row: e.row, until: performance.now() + (e.ms ?? 6000) } : null;
+    }),
+    src.bus.on('player:combat', (e) => {
+      if (e.phase === 'start' && e.act === 'lunge' && (e.cost ?? 0) > 0) {
+        costGhost = Math.max(costGhost > 0 && costT > 0 ? costGhost : 0, stamina);
+        costT = COST_MS / 1000;
+      }
+      if (e.phase === 'perfect') combat.pop('Perfect dodge', 900, performance.now());
+    }),
+    src.bus.on('fight:hit', (e) => {
+      if (e.by === 'haru' && e.landed && e.finisher) combat.pop('Finisher', 900, performance.now());
     }),
     src.bus.on('stamina:exhausted', (e) => {
       if (e.exhausted) exhaustedFlash = 1;
@@ -652,9 +687,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   }
 
   /** One eye per AI within 12 m, on an ellipse around the screen centre at the direction of that AI. */
-  function updateEyes(camera: THREE.Camera, feet: Vec3Tuple, w: number, h: number): void {
+  function updateEyes(camera: THREE.Camera, feet: Vec3Tuple, w: number, h: number, skip: ReadonlySet<string> = new Set()): void {
     const cb = src.settings.access.colorblind;
-    const near = nearbyEyes(demoAis ?? src.ais?.() ?? [], feet);
+    // P4-067: a rival fighting Haru shows its health pips over its head instead of a detection eye (one mark per rat).
+    const near = nearbyEyes((demoAis ?? src.ais?.() ?? []).filter((a) => !skip.has(a.id)), feet);
     const lift = (k: EyeSource['kind']): number => (k === 'camera' || k === 'crow' ? 0 : k === 'rat' ? 0.1 : 1.0);
     const raw = near.map(({ ai }) => eyeAngle(projectToScreen(camera, [ai.pos[0], ai.pos[1] + lift(ai.kind), ai.pos[2]], w, h), w, h));
     const angles = spreadAngles(raw);
@@ -719,6 +755,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (staminaGroup.style.display !== 'none') add('stamina', staminaGroup);
     if (staminaIcon && !staminaIcon.hidden) add('staminaIcon', staminaIcon);
     if (!healthRow.hidden) add('health', healthRow);
+    out.push(...combat.rects());
     for (const [id, wd] of eyeWidgets) if (eyeState.find((e) => e.id === id)?.shown) add(`eye:${id}`, wd.root);
     return out;
   }
@@ -760,6 +797,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (!active || root.closest('#hud-root.hud-hidden')) {
       src.noiseRing?.(null);
       src.goalRing?.(null);
+      src.targetRing?.(null);
+      targetShown = null;
+      combat.hide();
       noiseShown = { ring: false, level: 0, pulse: null };
       if (!active) return;
     }
@@ -790,6 +830,9 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (!visible) {
       src.noiseRing?.(null);
       src.goalRing?.(null);
+      src.targetRing?.(null);
+      targetShown = null;
+      combat.hide();
       noiseShown = { ring: false, level: 0, pulse: null };
       ratRect = null;
       hideChip.hidden = true;
@@ -857,6 +900,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       staminaGroup.setAttribute('transform', `translate(${gaugeAt.x.toFixed(1)} ${gaugeAt.y.toFixed(1)})`);
       const { dasharray } = arcDash(GAUGE_R, stamina);
       staminaArc.setAttribute('stroke-dasharray', dasharray);
+      // P4-067: a lunge's cost: the share it took, red under the arc, fading as it drains.
+      costT = Math.max(0, costT - dt);
+      costShown = costT > 0 && costGhost > stamina + 0.005 ? Number(costGhost.toFixed(3)) : null;
+      staminaCost.style.display = costShown === null ? 'none' : '';
+      if (costShown !== null) {
+        staminaCost.setAttribute('stroke-dasharray', arcDash(GAUGE_R, costShown).dasharray);
+        staminaCost.style.opacity = Math.min(1, (costT * 1000) / (COST_MS * 0.5)).toFixed(2);
+      } else costGhost = 0;
       staminaGroup.classList.toggle('exhausted', (p as HudPlayer).exhausted === true);
       staminaGroup.classList.toggle('low', stamina < 0.3);
       if (staminaIcon) place(staminaIcon, gaugeAt.x - GAUGE_ICON / 2, gaugeAt.y - GAUGE_ICON / 2);
@@ -917,8 +968,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     const free = demo || facts?.id ? null : (src.freeTarget?.() ?? null);
     const tgt = demo?.target ?? src.objectiveTarget() ?? free;
     const tgtDist = tgt ? Math.hypot(tgt[0] - feet[0], tgt[2] - feet[2]) : 0;
+    // P4-067: a marker on a rival Haru fights (M17's "Beat the Dobu-kai rat") gives way to its pips and the target ring.
+    const fh = src.fight?.() ?? null;
+    const onFoe = !!tgt && !!fh?.on && fh.foes.some((f) => Math.hypot(f.pos[0] - tgt[0], f.pos[2] - tgt[2]) < 0.8);
     // The marker steps aside once the rat is on the spot (the prompt takes over).
-    const markerOn = src.settings.access.objectiveMarker && !!tgt && (!tracker.hidden || free !== null) && tgtDist > 0.3;
+    const markerOn = src.settings.access.objectiveMarker && !!tgt && (!tracker.hidden || free !== null) && tgtDist > 0.3 && !onFoe;
     marker.hidden = !markerOn;
     if (!markerOn) markerFaded = false;
     markerSlid = false;
@@ -949,12 +1003,22 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       markerDist.textContent = `${tgtDist.toFixed(1)} m`;
     }
     // P4-057: the ground ring at the objective's spot (missions and demo objectives; it stays while the rat stands in it).
-    const ringOn = src.settings.access.objectiveMarker && !!tgt && free === null && !tracker.hidden;
+    const ringOn = src.settings.access.objectiveMarker && !!tgt && free === null && !tracker.hidden && !onFoe;
     const goal = !ringOn || !tgt ? null : demo ? { pos: tgt, radius: 0.25 } : (src.objectiveGoal?.() ?? { pos: tgt, radius: 0.25 });
     src.goalRing?.(goal);
     goalShown = goal ? { pos: [Number(goal.pos[0].toFixed(2)), Number(goal.pos[1].toFixed(2)), Number(goal.pos[2].toFixed(2))], radius: Number(goal.radius.toFixed(3)) } : null;
 
-    updateEyes(camera, feet, w, h);
+    // P4-067: the fight layer (the control strip, the rivals' pips, the pops) and the target ring under the locked rat.
+    updateEyes(camera, feet, w, h, new Set(fh?.on ? fh.foes.map((f) => f.id) : []));
+    {
+      const nowMs = performance.now();
+      if (lesson && nowMs >= lesson.until) lesson = null;
+      const hiddenRat = (p as HudPlayer).hidden === true;
+      combat.update(fh, { camera, w, h, ratRect, hidden: hiddenRat, lesson: lesson?.row ?? null, now: nowMs });
+      const ring = fh && fh.on && fh.lock && !hiddenRat ? { pos: fh.lock.pos, radius: TARGET_RING_R } : null;
+      src.targetRing?.(ring);
+      targetShown = ring ? { pos: [Number(ring.pos[0].toFixed(2)), Number(ring.pos[1].toFixed(2)), Number(ring.pos[2].toFixed(2))], radius: ring.radius } : null;
+    }
 
     // P2-029: the escort's squeak: over him when he is on screen (above the rat's box if it would cover it), else on the
     // screen edge toward him with the marker's arrow, sliding along the border off the HUD panels.
@@ -1005,6 +1069,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (!on) {
         src.noiseRing?.(null);
         src.goalRing?.(null);
+        src.targetRing?.(null);
+        combat.hide();
       }
       root.classList.toggle('hud-off', !on);
       if (on) facts = null;
@@ -1068,6 +1134,10 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         staminaAt: gaugeAt ? { x: Math.round(gaugeAt.x), y: Math.round(gaugeAt.y), side: gaugeAt.side } : null,
         // P3-006: the health pips row (null while hidden: full and no fight).
         health: healthShown ? { ...healthShown } : null,
+        // P4-067: the fight layer (strip, rival pips, pop), the target ring, a lunge's stamina cost on the arc.
+        fight: combat.describe(),
+        targetRing: targetShown,
+        staminaCost: costShown,
         promptLifted,
         gnawMeter: gnawMeterShown,
         toastHigh: toastLowered,
@@ -1094,6 +1164,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     },
     destroy() {
       for (const off of offs) off();
+      combat.destroy();
       root.remove();
     },
   };

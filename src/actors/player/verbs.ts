@@ -53,6 +53,8 @@ export interface VerbContext {
   nonCombatants?: () => readonly Vec3Tuple[];
   /** P3-037: a fight is on (a rival wound up: `fight:start` not ended): attack is live even with no target near. */
   fightOn?: () => boolean;
+  /** P4-067: seconds until a rival's strike is due on Haru (a telegraph's end, 0 in a strike), or null: the perfect dodge. */
+  fightThreat?: () => number | null;
   /** Feet positions of the AI humans in the region: the hide camera keeps its arm clear of the nearest one. */
   humans?: () => readonly Vec3Tuple[];
   /**

@@ -94,7 +94,7 @@ export interface PlayerFacts {
   /** P3-006: health pips now, the max (3, 4 with Onigiri Bite) and whether a fight keeps the HUD pips up. */
   health?: { pips: number; max: number; fight: boolean };
   /** P3-014: Haru's combat act now (none, dodge, bite, lunge, recover), its time and the time since the last dodge ended. */
-  combat?: { act: string; t: number; sinceDodge: number | null };
+  combat?: { act: string; t: number; sinceDodge: number | null; lock?: string | null; chain?: number; counter?: boolean; perfect?: boolean };
 }
 
 export interface NezumiDebugState {
@@ -147,7 +147,7 @@ export interface NezumiDebugState {
     /** P3-006: health pips now and the max (3; 4 with Onigiri Bite), and whether a fight keeps the HUD pips up. */
     health?: { pips: number; max: number; fight: boolean };
     /** P3-014: the combat act now (none, dodge, bite, lunge, recover), its time, the time since the last dodge ended (s). */
-    combat?: { act: string; t: number; sinceDodge: number | null };
+    combat?: { act: string; t: number; sinceDodge: number | null; lock?: string | null; chain?: number; counter?: boolean; perfect?: boolean };
   };
   /** Rapier collider debug draw is on. */
   colliders?: boolean;

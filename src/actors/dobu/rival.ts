@@ -124,6 +124,13 @@ export interface RivalInfo {
   bitHaru: number;
   /** Strikes Haru rolled out of. */
   dodged: number;
+  /** P4-067: stunned by a lunge (the finisher window) and its seconds left; the coat's flash drawn now; seconds since a hit. */
+  stunned: boolean;
+  stun: number;
+  flash: { kind: 'none' | 'hit' | 'telegraph'; k: number };
+  hitAgo: number | null;
+  /** P4-067: fighting Haru now (the soft lock and the target ring take it). */
+  engaged: boolean;
   /** P3-015 tail: its own gap, the gap now along the trail, its station, what blocks it (null: none). */
   tail: { keep: number; gap: number; station: number; on: boolean; block: string | null; blockAt: Vec3Tuple | null } | null;
   /** P3-015 thief run: arc and length of the route, Haru's place on it, how far behind he is, the far timer, lost, done. */
@@ -152,6 +159,12 @@ export function rivalModel(kind: RivalKind, carry?: RivalSpec['carry']): RatMode
   if (carry) model.setCosmetic('mouth', COSMETIC_MAKERS[carry]());
   return model;
 }
+
+/**
+ * P4-067 the rival's hit and telegraph feel: the hit flash (s, emissive colour), the squash (s, depth for a bite and for a
+ * lunge or finisher), the telegraph's red coat pulse (emissive colour, strength at the windup's start and end, rad/s).
+ */
+export const RIVAL_FEEL = { flash: 0.1, hit: [0.95, 0.9, 0.8] as const, squashFor: 0.18, squash: [0.14, 0.24] as const, red: [1, 0.1, 0.04] as const, tele: [0.18, 0.55] as const, pulse: 28 } as const;
 
 const r3 = (v: readonly number[]): Vec3Tuple => [Number((v[0] ?? 0).toFixed(3)), Number((v[1] ?? 0).toFixed(3)), Number((v[2] ?? 0).toFixed(3))];
 const flat = (a: Vec3Tuple, b: Vec3Tuple): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -223,6 +236,12 @@ export class RivalRat implements FightTarget {
   /** Strikes Haru dodged by rolling out of them. */
   private dodgedBy = 0;
   private occ: ActorOccluder | null = null;
+  /** P4-067: sim seconds since Haru's last hit landed (the flash and the squash), its kind, and the stun left (a lunge's). */
+  private hitAgo = Infinity;
+  private hitHeavy = false;
+  private stunT = 0;
+  /** P4-067: the coat's flash drawn now (debug and the shots' read: 0 none, `hit` white, `telegraph` red). */
+  private flashShown: { kind: 'none' | 'hit' | 'telegraph'; k: number } = { kind: 'none', k: 0 };
   /** Events of this step for the system (fight bookkeeping). */
   readonly stepEvents: BrainEvent[] = [];
   /**
@@ -331,9 +350,43 @@ export class RivalRat implements FightTarget {
     return this.brain.alive && this.mode !== 'gone' && this.mode !== 'flee';
   }
 
+  /** P4-067: stands and faces Haru for `sec` s (a stare down, as `RivalSpec.hold`; 0 ends one now). Only while it hunts him. */
+  setHold(sec: number): void {
+    if (this.mode !== 'hunt' || !this.brain.alive) return;
+    this.holdT = Math.max(0, sec);
+  }
+
+  /** P4-067: stunned by a lunge (the finisher window: the next hit that lands does double damage). */
+  stunned(): boolean {
+    return this.alive() && this.stunT > 0 && this.brain.phase === 'stagger';
+  }
+
+  /** P4-067: fighting Haru now (hunting him or waiting for him at a gap): the soft lock, the ring and the fight camera. */
+  engaged(): boolean {
+    return this.alive() && (this.mode === 'hunt' || this.mode === 'blocked');
+  }
+
+  /**
+   * P4-067: seconds until this rat's strike is due on Haru (its telegraph's time left, 0 while it strikes with the jaws not
+   * closed yet), when he is within the strike's reach; else null.
+   */
+  threatIn(): number | null {
+    if (!this.alive() || this.mode !== 'hunt') return null;
+    const f = this.env.foe();
+    if (!f || f.out) return null;
+    const b = this.brain;
+    const reach = b.attack === 'lunge' ? DOBU.lunge.dist + 0.4 : DOBU.bite.dash + 0.45;
+    if (flat(f.pos, this.pos) > reach) return null;
+    if (b.phase === 'windup') return b.strikeIn;
+    if (b.phase === 'strike' && !b.hit) return 0;
+    return null;
+  }
+
   takeHit(h: FightHit): boolean {
     if (!this.alive()) return false;
     this.holdT = 0;
+    this.hitAgo = 0;
+    this.hitHeavy = h.kind === 'lunge' || h.finisher === true;
     if (this.mode === 'run' && this.run && this.spec.tough) {
       // P3-035: a tough thief staggers and runs on, unhurt (M20: he must get away).
       this.hits++;
@@ -343,7 +396,9 @@ export class RivalRat implements FightTarget {
       return true;
     }
     const ev: BrainEvent[] = [];
+    // P4-067: a lunge that lands stuns it (a finisher's double damage comes in `h.n`).
     this.brain.takeHit(h.n, h.stagger, ev);
+    this.stunT = h.kind === 'lunge' && this.brain.alive ? h.stagger : 0;
     this.hits++;
     this.knock = [h.dir[0] * h.knock, h.dir[1] * h.knock];
     this.hop = null;
@@ -548,6 +603,8 @@ export class RivalRat implements FightTarget {
   private stepBody(dt: number): void {
     this.clock += dt;
     this.modeT += dt;
+    this.hitAgo += dt;
+    if (this.stunT > 0) this.stunT = this.brain.phase === 'stagger' ? Math.max(0, this.stunT - dt) : 0;
     this.stepEvents.length = 0;
     this.stepEvents.push(...this.hitEvents);
     this.hitEvents.length = 0;
@@ -1036,7 +1093,10 @@ export class RivalRat implements FightTarget {
     const p: Vec3Tuple = [this.prev[0] + (this.pos[0] - this.prev[0]) * a, this.prev[1] + (this.pos[1] - this.prev[1]) * a, this.prev[2] + (this.pos[2] - this.prev[2]) * a];
     const yaw = this.prevYaw + wrap(this.yaw - this.prevYaw) * a;
     this.object.position.set(...p);
-    this.object.rotation.set(0, yaw, 0);
+    // P4-067: a stunned rat sways on its feet (a slow roll), so the finisher window reads at a glance.
+    const sway = this.stunT > 0 ? Math.sin(this.clock * 9) * 0.07 * Math.min(1, this.stunT / 0.2) : 0;
+    this.object.rotation.set(0, yaw, sway);
+    this.drawFeel();
     if (animDt <= 0) return;
     this.object.updateMatrixWorld(true);
     const f = this.env.foe();
@@ -1048,7 +1108,7 @@ export class RivalRat implements FightTarget {
       this.anim.look.target = this.lookAt;
     } else if (this.looking) this.anim.look.target = null;
     this.looking = near;
-    const face = this.mode === 'flee' ? 'scared' : fighting ? 'angry' : this.mode === 'search' || this.mode === 'tail' ? 'suspicious' : this.mode === 'run' ? 'smug' : 'neutral';
+    const face = this.mode === 'flee' ? 'scared' : this.stunT > 0 ? 'surprised' : fighting ? 'angry' : this.mode === 'search' || this.mode === 'tail' ? 'suspicious' : this.mode === 'run' ? 'smug' : 'neutral';
     if (face !== this.faceShown) {
       this.faceShown = face;
       this.anim.face.setPreset(face);
@@ -1069,6 +1129,35 @@ export class RivalRat implements FightTarget {
       for (let i = 0; i < 30; i++) this.anim.update(1 / 60, { ...motion, speed: 0 });
     }
     this.anim.update(animDt, motion);
+  }
+
+  /**
+   * P4-067 hit and telegraph feel on the drawn rat (from the sim clock, so a hit stop holds it): a white flash for
+   * `FEEL.flash` s after a hit and a squash that springs back (a heavier one for a lunge), a red pulse on the coat through a
+   * telegraph that brightens to the strike.
+   */
+  private drawFeel(): void {
+    const F = RIVAL_FEEL;
+    let k = 0;
+    let kind: 'none' | 'hit' | 'telegraph' = 'none';
+    let rgb: [number, number, number] = [0, 0, 0];
+    if (this.hitAgo < F.flash) {
+      k = 1 - this.hitAgo / F.flash;
+      kind = 'hit';
+      rgb = [F.hit[0] * k, F.hit[1] * k, F.hit[2] * k];
+    } else if (this.brain.phase === 'windup' && this.mode === 'hunt') {
+      const len = this.brain.attack === 'lunge' ? DOBU.lunge.windup : DOBU.bite.windup;
+      const u = Math.min(1, this.brain.t / len);
+      k = F.tele[0] + (F.tele[1] - F.tele[0]) * u * (0.75 + 0.25 * Math.cos(this.brain.t * F.pulse));
+      kind = 'telegraph';
+      rgb = [F.red[0] * k, F.red[1] * k, F.red[2] * k];
+    }
+    if (kind !== this.flashShown.kind || Math.abs(k - this.flashShown.k) > 1e-3) {
+      this.model.setFlash(rgb[0], rgb[1], rgb[2]);
+      this.flashShown = { kind, k };
+    }
+    const sq = this.hitAgo < F.squashFor ? (1 - this.hitAgo / F.squashFor) ** 2 * (this.hitHeavy ? F.squash[1] : F.squash[0]) : 0;
+    this.object.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
   }
 
   /** The see-through boxes for the follow camera (a rival between the lens and Haru). */
@@ -1113,6 +1202,11 @@ export class RivalRat implements FightTarget {
       hits: this.hits,
       bitHaru: this.bitHaru,
       dodged: this.dodgedBy,
+      stunned: this.stunned(),
+      stun: Number(this.stunT.toFixed(3)),
+      flash: { kind: this.flashShown.kind, k: Number(this.flashShown.k.toFixed(3)) },
+      hitAgo: Number.isFinite(this.hitAgo) ? Number(this.hitAgo.toFixed(3)) : null,
+      engaged: this.engaged(),
       tail: this.spec.tail ? { keep: Number(this.tailKeep.toFixed(3)), gap: Number(this.tailGap.toFixed(3)), station: this.station, on: this.onTrail, block: this.tailBlock?.why ?? null, blockAt: this.tailBlock ? r3(this.tailBlock.pos) : null } : null,
       run: this.run
         ? { s: Number(this.run.s.toFixed(3)), length: Number(this.run.length.toFixed(3)), foeS: Number(this.run.foeS.toFixed(3)), behind: Number(this.run.behind.toFixed(3)), speed: Number(this.run.speed.toFixed(3)), farT: Number(this.run.farT.toFixed(3)), lost: this.run.lost, done: this.run.done, points: this.run.points.map((q) => ({ at: [...q.at] as Vec3Tuple, ...(q.move ? { move: q.move } : {}) })) }

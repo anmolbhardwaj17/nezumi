@@ -27,6 +27,8 @@ export interface FightHit {
   stagger: number;
   /** Where the jaws closed (world m). */
   pos: Vec3Tuple;
+  /** P4-067: a finisher (a hit on a stunned rat): double damage. */
+  finisher?: boolean;
 }
 
 export interface FightTarget {
@@ -38,6 +40,10 @@ export interface FightTarget {
   alive(): boolean;
   /** Applies a hit; returns whether it landed (a dodging rival may refuse it). */
   takeHit(h: FightHit): boolean;
+  /** P4-067: stunned by a lunge now: the finisher window (the next hit that lands does double damage). */
+  stunned?(): boolean;
+  /** P4-067: fighting Haru now (a rival hunting him; the sack always): the soft lock, the target ring and the fight camera. */
+  engaged?(): boolean;
 }
 
 export interface DummySpec {

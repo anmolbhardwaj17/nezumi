@@ -113,6 +113,7 @@ if (C.case === '1v1' || C.case === '1v3') {
     barks: [...new Set(barks)],
     lines: [...new Set(lines)].filter((l) => l && l.includes('dobu')),
     ratEyes: ratEyes.map((e) => ({ id: e.id, kind: e.kind, shown: e.shown })),
+    ratPips: ((hud.fight || {}).foes || []).map((f) => ({ id: f.id, health: f.health })),
     botLog: bot.log.slice(-40),
   };
   if (!bot.ok) return fail(`the bot did not win: ${bot.reason}`, { metrics });
@@ -120,7 +121,9 @@ if (C.case === '1v1' || C.case === '1v3') {
   if (starts.length < 1 || !(starts[0].data.foes >= 1)) return fail('no fight:start on the first windup', { metrics });
   if (!ends.some((e) => e.data.outcome === 'won')) return fail(`no fight:end won (${JSON.stringify(ends.map((e) => e.data))})`, { metrics });
   if (overlap > 0) return fail(`two rats attacked at once ${overlap} times (one token per group)`, { metrics });
-  if (ratEyes.length < 1) return fail('no HUD eye for the rat', { metrics });
+  // P4-067: a rival fighting Haru shows its health pips over its head in place of its detection eye.
+  const ratPips = ((hud.fight || {}).foes || []).length;
+  if (ratEyes.length < 1 && ratPips < 1) return fail('no HUD eye or health pips for the rat', { metrics });
   if (!barks.some((b) => b.endsWith(':fight'))) return fail('no fight bark', { metrics });
   note(`fight events: start ${JSON.stringify(starts[0].data)}, end ${JSON.stringify(ends.at(-1).data)}; barks ${metrics.barks.join(' ')}`);
   return { ok: true, metrics, log };

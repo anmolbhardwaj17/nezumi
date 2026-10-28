@@ -16273,18 +16273,26 @@
     {
       "id": "vo_M17_330",
       "speaker": "ginko",
-      "text": "Then fight smart. When he rears back, dodge.",
-      "direction": "low, calm, precise",
+      "text": "Then fight smart. Listen.",
+      "direction": "low, calm, precise; the lesson starts",
       "mission": "M17",
-      "updated": "2026-10-19T21:54:51.257Z"
+      "updated": "2026-10-28T05:34:46.737Z",
+      "redo": {
+        "at": "2026-10-28T05:34:46.738Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M17_340",
       "speaker": "ginko",
-      "text": "He is rearing back. Dodge now.",
+      "text": "Red flash. Dodge now.",
       "direction": "sharp",
       "mission": "M17",
-      "updated": "2026-10-19T21:54:51.299Z"
+      "updated": "2026-10-28T05:34:46.887Z",
+      "redo": {
+        "at": "2026-10-28T05:34:46.888Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M17_350",
@@ -17341,6 +17349,30 @@
       "direction": "whisper-shout, scared for the kitten",
       "mission": "M24",
       "updated": "2026-10-23T04:37:44.083Z"
+    },
+    {
+      "id": "vo_M17_332",
+      "speaker": "ginko",
+      "text": "He flashes red before he strikes. Dodge right then.",
+      "direction": "clear, one beat per sentence",
+      "mission": "M17",
+      "updated": "2026-10-28T05:34:46.775Z"
+    },
+    {
+      "id": "vo_M17_334",
+      "speaker": "ginko",
+      "text": "Then bite. Three quick bites, and the third is a lunge.",
+      "direction": "counting it out",
+      "mission": "M17",
+      "updated": "2026-10-28T05:34:46.813Z"
+    },
+    {
+      "id": "vo_M17_336",
+      "speaker": "ginko",
+      "text": "Or hold the bite to lunge. It costs breath.",
+      "direction": "a warning",
+      "mission": "M17",
+      "updated": "2026-10-28T05:34:46.850Z"
     }
   ]
 }

@@ -8,7 +8,7 @@ import { RatModel } from '../actors/rat/ratModel';
 import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
-import { LANDING } from '../actors/player/moveTuning';
+import { LANDING, MOVE } from '../actors/player/moveTuning';
 import { CAMERA, type CameraShot } from '../actors/player/cameraRig';
 import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
@@ -90,7 +90,8 @@ import type { AmbienceSpec, BuiltRegion, RegionAnchor, RegionBuildHook, RegionHi
 import { pickRespawnAim, yawToward, type RespawnAim } from './respawnAim';
 import type { TestScene as World } from './testScene';
 import { NoiseRingFx, RING_FLOOR_RAY, ringOnFloor, type NoiseRingState } from '../ui/hud/noiseRing3d';
-import { GOAL_RING_DROP, GoalRingFx, goalRingFloor, type GoalRingState } from '../ui/hud/goalRing3d';
+import { GOAL_RING_DROP, GoalRingFx, goalRingFloor, TARGET_RING_LOOK, type GoalRingState } from '../ui/hud/goalRing3d';
+import { FIGHT_HUD, type FightFoe, type FightHud } from '../ui/hud/fightState';
 import { RatBodyBox, ratBoxCorners, type RatScreenRect } from '../ui/hud/ratBox';
 import { liftOverSubtitle } from '../narrative/cutsceneFrame';
 import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
@@ -282,6 +283,8 @@ export class RegionRuntime {
   private noiseFx: NoiseRingFx | null = null;
   /** P4-057: the objective's ground ring (lives with the noise ring) and the floor found under its spot (cached per spot). */
   private goalFx: GoalRingFx | null = null;
+  /** P4-067: the fight's target ring under the rat the soft lock picked (the goal ring's look in lantern red). */
+  private targetFx: GoalRingFx | null = null;
   private goalFloor: { key: string; y: number | null } | null = null;
   private ratBox: RatBodyBox | null = null;
   private debugDraw: ColliderDebugDraw | null = null;
@@ -351,6 +354,11 @@ export class RegionRuntime {
     // P3-006 damage API: any system asks for damage on the bus; the health model here decides.
     this.game.bus.on('player:damage', (e) => {
       this.damagePlayer(e.n, e.source);
+    });
+    // P4-067: a rival's bite or lunge that lands on Haru holds the world a moment too (hit stop).
+    this.game.bus.on('player:hurt', (e) => {
+      if (e.knockout || !(e.source.startsWith('bite:') || e.source.startsWith('lunge:'))) return;
+      this.game.bus.emit('fight:feel', { kind: 'hitstop', sec: MOVE.combat.hitStop.hurt, why: 'hurt' });
     });
     // P3-022: a fight on the bus keeps the HUD pips up until its last fight ends (or a mission start or restart).
     this.game.bus.on('fight:start', (e) => {
@@ -1098,7 +1106,7 @@ export class RegionRuntime {
     }
     // See-through occluders (P2-071): patch the region's materials before the warm up compiles them; the rat is left alone.
     clearOccluder();
-    installOccluderDither(scene, [this.player?.object, this.noiseFx?.object, this.goalFx?.object]);
+    installOccluderDither(scene, [this.player?.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object]);
     this.occluderSweep = 0;
     lap('dither');
     // P2-076: the new rat takes over the old one's programs before the old model is disposed (no recompile in the next frame).
@@ -1337,6 +1345,7 @@ export class RegionRuntime {
       fightTargets: this.liveFightTargets,
       nonCombatants: () => [...(this.guards?.positions() ?? []), ...(this.cats?.eyes().map((e) => e.pos) ?? [])],
       fightOn: () => this.fightIds.size > 0,
+      fightThreat: () => this.rivals?.threatIn() ?? null,
       killVolumes: (this.liveKillVolumes = [...(built.killVolumes ?? [])]),
       // A cutscene's look at (P2-032) wins over the objective glance.
       objective: () => this.lookOverride ?? this.objectiveSource?.() ?? null,
@@ -1400,6 +1409,8 @@ export class RegionRuntime {
       scene.add(this.noiseFx.object);
       this.goalFx = new GoalRingFx();
       scene.add(this.goalFx.object);
+      this.targetFx = new GoalRingFx(TARGET_RING_LOOK);
+      scene.add(this.targetFx.object);
       this.ratBox = new RatBodyBox(player.model.mesh, player.model.shapeKey);
       // A face anchor wins over the spawn anchor's own camera yaw and opening arm (its pitch still applies). The camera aim is
       // picked after the first physics step, when scene queries see the new colliders (P2-133, `applyAim`).
@@ -2002,6 +2013,11 @@ export class RegionRuntime {
       });
     }
     return this.rivals;
+  }
+
+  /** P4-067 mission hook: a rival hunting Haru stands and faces him for `sec` s (0 ends the stare down: M17's lesson). */
+  holdRival(id: string, sec: number): void {
+    this.rivals?.get(id)?.setHold(sec);
   }
 
   /** P3-035 mission hook: these rival rats (every one without ids) stop fighting and run off unhurt (M20's grunts). */
@@ -2660,6 +2676,11 @@ export class RegionRuntime {
       this.retiredModels.push(this.goalFx);
     }
     this.goalFx = null;
+    if (this.targetFx) {
+      this.targetFx.object.removeFromParent();
+      this.retiredModels.push(this.targetFx);
+    }
+    this.targetFx = null;
     this.goalFloor = null;
     this.ratBox = null;
     this.props?.dispose();
@@ -2738,7 +2759,7 @@ export class RegionRuntime {
       this.throws?.sync(alpha);
       if (--this.occluderSweep <= 0) {
         this.occluderSweep = 90;
-        installOccluderDither(world.scene, [p.object, this.noiseFx?.object, this.goalFx?.object]);
+        installOccluderDither(world.scene, [p.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object]);
       }
       this.followShadow(world.manualCamera ? null : feet);
       // P2B-023: a cutscene shot's key light is the follow fill aimed at its subject (camera side, at the subject's height).
@@ -2932,9 +2953,10 @@ export class RegionRuntime {
     const parts = [...looks.flatMap((l) => [l.actor.object, l.cone.object]), ...(warm?.objects ?? []), ...(standIns?.objects ?? [])];
     const p = this.player;
     const extras: THREE.Object3D[] = [];
-    for (const o of [p?.object, p?.dust.object, this.noiseFx?.object, this.goalFx?.object]) if (o) extras.push(o);
+    for (const o of [p?.object, p?.dust.object, this.noiseFx?.object, this.goalFx?.object, this.targetFx?.object]) if (o) extras.push(o);
     const ring = this.noiseFx;
     const goal = this.goalFx;
+    const target = this.targetFx;
     const fade = [
       ...(p
         ? [
@@ -2947,6 +2969,7 @@ export class RegionRuntime {
       // P2-169: the noise ring compiled and drawn shown, even when the rat is quiet during the compile.
       ...(ring ? [(): (() => void) => ring.showAll()] : []),
       ...(goal ? [(): (() => void) => goal.showAll()] : []),
+      ...(target ? [(): (() => void) => target.showAll()] : []),
     ];
     const v = this.manager.variantFor(id, variant);
     // P7-098: what later features add to the build (`addBuildHook`) goes in before the compile and upload below.
@@ -3758,6 +3781,8 @@ export class RegionRuntime {
             yaw: typeof r['yaw'] === 'number' ? r['yaw'] : (anchor?.yaw ?? 0),
             ...(typeof r['group'] === 'string' ? { group: r['group'] } : {}),
             ...(r['aware'] === true ? { aware: true } : {}),
+            // P4-067: `hold` s of stare down (an aware rat stands and faces Haru; a hit ends it).
+            ...(typeof r['hold'] === 'number' ? { hold: r['hold'] } : {}),
             // P3-015: `tail: true | {keep}`, `run: '<route name>' | {points}`, `carry: 'capsule'`.
             ...(r['tail'] === true ? { tail: {} } : r['tail'] && typeof r['tail'] === 'object' ? { tail: typeof (r['tail'] as Record<string, unknown>)['keep'] === 'number' ? { keep: (r['tail'] as Record<string, number>)['keep'] as number } : {} } : {}),
             ...(() => {
@@ -3774,6 +3799,11 @@ export class RegionRuntime {
       }
       if (op === 'remove') {
         this.rivals?.remove(typeof a['id'] === 'string' ? a['id'] : undefined);
+        return this.rivalInfo();
+      }
+      // P4-067: `hold {id, sec}`: a stare down now (0 ends one).
+      if (op === 'hold' && typeof a['id'] === 'string') {
+        this.holdRival(a['id'], typeof a['sec'] === 'number' ? a['sec'] : 0);
         return this.rivalInfo();
       }
       if (op === 'windup' && typeof a['id'] === 'string') {
@@ -4962,6 +4992,51 @@ export class RegionRuntime {
     fx.set(floorY === null ? null : { ...s, floorY }, performance.now() / 1000);
   }
 
+  /**
+   * P4-067: the fight's target ring under the rat the soft lock picked (null hides it). It lies on the floor at the rat's feet
+   * (they walk on the floor the nav grid gives them), depth tested like the goal ring.
+   */
+  setTargetRing(s: GoalRingState | null): void {
+    const fx = this.targetFx;
+    if (!fx) return;
+    fx.set(s ? { ...s, floorY: s.pos[1] } : null, performance.now() / 1000);
+  }
+
+  /** P4-067: what the target ring shows now (debug and the HUD's describe). */
+  targetRingInfo(): GoalRingFx['last'] | null {
+    return this.targetFx ? { ...this.targetFx.last } : null;
+  }
+
+  /**
+   * P4-067: the HUD's fight layer (`ui/hud/fightState.ts`): the fight on, the soft lock's rat, the rivals fighting Haru within
+   * `FIGHT_HUD.show` m, the counter window, a lunge's stamina. Null with no player or no rival fighting him.
+   */
+  fightHud(): FightHud | null {
+    const p = this.player;
+    const sys = this.rivals;
+    if (!p || !sys) return null;
+    const snap = p.snapshot();
+    const feet = snap.pos;
+    const flat = (a: Vec3Tuple): number => Math.hypot(a[0] - feet[0], a[2] - feet[2]);
+    const c = p.combatInfo();
+    const lock = p.lockInfo();
+    const foes: FightFoe[] = [];
+    let near = false;
+    for (const r of sys.rats) {
+      if (!r.engaged()) continue;
+      const pos = r.feet;
+      const d = flat(pos);
+      if (d > FIGHT_HUD.show) continue;
+      if (d <= FIGHT_HUD.near) near = true;
+      const b = r.brain;
+      foes.push({ id: r.id, pos, health: b.health, max: b.maxHealth, stunned: r.stunned(), windup: b.phase === 'windup' ? (b.attack ?? 'bite') : null, locked: lock?.id === r.id });
+    }
+    if (foes.length === 0 && this.fightIds.size === 0) return null;
+    const on = this.fightIds.size > 0 || near;
+    const ratLock = lock && foes.some((f) => f.id === lock.id) ? lock : null;
+    return { on, lock: ratLock, foes, counter: c.counter, lungeReady: (snap.stamina ?? 1) >= MOVE.combat.lunge.stamina - 1e-6, chain: c.chain };
+  }
+
   /** P4-057: what the goal ring shows now (debug and the HUD's describe). */
   goalRingInfo(): GoalRingFx['last'] | null {
     return this.goalFx ? { ...this.goalFx.last } : null;
@@ -5208,6 +5283,8 @@ export class RegionRuntime {
       overlook: p.rig.overlookInfo,
       /** P4-055: the hide peek view (weights, the framed target, the plan, the view's yaw turn off the orbit). */
       peek: p.rig.peekInfo,
+      // P4-067: the fight framing's weight (a rival framed beside the rat).
+      foe: p.rig.foeWeight,
       tube: { rail: p.rig.railOn, look: Number(p.rig.tubeView.toFixed(4)), heading: p.rig.tubeRail.heading, at: p.rig.tubeRail.rail },
       follow: { mode: settings.camera.follow, lookIdle: Number.isFinite(p.rig.follow.lookIdle) ? Number(p.rig.follow.lookIdle.toFixed(3)) : null, rate: Number(p.rig.follow.rate.toFixed(4)) },
       lead: [p.rig.lead.x, p.rig.lead.z],
@@ -5295,12 +5372,12 @@ export class RegionRuntime {
     return this.physics?.colliderCount() ?? 0;
   }
 
-  playerSnapshot(): (PlayerSnapshot & { variant: string; light: number; health: { pips: number; max: number; fight: boolean }; combat: { act: string; t: number; sinceDodge: number | null } }) | undefined {
+  playerSnapshot(): (PlayerSnapshot & { variant: string; light: number; health: { pips: number; max: number; fight: boolean }; combat: { act: string; t: number; sinceDodge: number | null; lock: string | null; chain: number; counter: boolean; perfect: boolean } }) | undefined {
     const p = this.player;
     const h = this.health;
     if (!p) return undefined;
     const c = p.combatInfo();
-    return { ...p.snapshot(), variant: p.model.params.id, light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting }, combat: { act: c.act, t: c.t, sinceDodge: c.sinceDodge } };
+    return { ...p.snapshot(), variant: p.model.params.id, light: Number(this.lightSampler.level.toFixed(3)), health: { pips: h.pips, max: h.max, fight: this.fighting }, combat: { act: c.act, t: c.t, sinceDodge: c.sinceDodge, lock: c.lock, chain: c.chain, counter: c.counter, perfect: c.perfect } };
   }
 
   /** P2-027 (the wardrobe preview): puts the player at `feet` facing `yaw` (a turn where he stands), camera behind him. */

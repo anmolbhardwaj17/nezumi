@@ -102,13 +102,19 @@ export const TAIL_SPAWNS: RivalSpec[] = [
 /**
  * The ambush: a third grunt who cuts Haru off by the izakaya's beer crate seats (`m17_ambush`) once he has come along the lane
  * past the yakitori stall (`LANE_LINE`). He knows where Haru is: a stare down while the fight's opening lines play (`hold`: his "Hand it
- * over", Haru's "He is alone", Ginko's "When he rears back, dodge"), then P3-014's fight (one rat, health 3). A bite from Haru
- * ends the stare down at once.
+ * over", Haru's "He is alone") and Ginko's lesson (P4-067), then P3-014's fight (one rat, health 3). A bite from Haru ends the
+ * stare down at once.
  */
 export const AMBUSH_ID = 'dobu_ambush';
-/** His stare down (s) when he steps out (the opening lines and Ginko's hint), and after a restart at cp_fight (the hint). */
-export const AMBUSH_HOLD = 14;
-export const AMBUSH_RESTART_HOLD = 4;
+/**
+ * His stare down (s) when he steps out (the opening lines, then Ginko's lesson), and after a restart at cp_fight (the lesson
+ * again). P4-067: the lesson's end (or `LESSON_MAX` s into the fight beat) ends it sooner (`holdRival`); a bite ends it at once.
+ */
+export const AMBUSH_HOLD = 40;
+export const AMBUSH_RESTART_HOLD = 30;
+/** P4-067: the lesson lets him go at the latest this long (s) into the fight beat; a lit strip row stays lit this long (ms). */
+export const LESSON_MAX = 20;
+export const LESSON_ROW_MS = 6000;
 /**
  * The lane beat ends this long (s) after the ambusher steps out at the latest (else when the opening lines end: his own bark,
  * his taunt and Haru's line take about 9 s); Ginko's hint then has about 3 s before he moves.

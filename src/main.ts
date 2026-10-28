@@ -395,6 +395,7 @@ async function boot(): Promise<void> {
       rivalInfo: () => regions.rivalInfo()?.rats ?? [],
       callOffRivals: (ids) => regions.callOffRivals(ids),
       rivalCarry: (id, carry) => regions.rivalCarry(id, carry),
+      holdRival: (id, sec) => regions.holdRival(id, sec),
       pupCounts: () => regions.pupCounts(),
       setWater: (zone) => regions.water.set(zone),
       removeWater: (id) => void regions.water.remove(id),
@@ -561,6 +562,13 @@ async function boot(): Promise<void> {
     if (st !== 'starting' && st !== 'running' && st !== 'retrying') regions.refillPouch();
   });
 
+  // P4-067 fight feel: a hit that lands holds the whole world a moment (hit stop) and a perfect dodge slows it (game time, so
+  // every step after it is the same as without it).
+  game.bus.on('fight:feel', (e) => {
+    if (e.kind === 'hitstop') game.loop.hitStop(e.sec);
+    else game.loop.slowMo(e.sec, e.k ?? 0.3);
+  });
+
   // ---- HUD, pause menu, results, title flow --------------------------------------------------------
   const hud = createHud(hudRoot, {
     bus: game.bus,
@@ -589,6 +597,9 @@ async function boot(): Promise<void> {
     // P4-057: the spot's radius for the ground ring, drawn on the floor by the region (depth tested).
     objectiveGoal: () => missions.objectiveGoal(),
     goalRing: (s) => regions.setGoalRing(s),
+    // P4-067: the fight layer (control strip, rival pips) and the target ring under the rat the soft lock picked.
+    fight: () => regions.fightHud(),
+    targetRing: (s) => regions.setTargetRing(s),
     // P2-026: in the den hub (no mission) the marker points at Ginko until her briefing was opened.
     freeTarget: () => hub.markerTarget(),
     glyphs: input,
@@ -1199,7 +1210,7 @@ async function boot(): Promise<void> {
         activeActions: () => input.snapshot().active,
         now: () => game.loop.simTime,
         setLockstep: (on) => game.loop.setLockstep(on),
-        clock: () => ({ t: game.loop.simTime, steps: game.loop.stepCount, frame: renderFrame, paused: game.loop.paused, lockstep: game.loop.lockstep, scale: game.loop.timeScale }),
+        clock: () => ({ t: game.loop.simTime, steps: game.loop.stepCount, frame: renderFrame, paused: game.loop.paused, lockstep: game.loop.lockstep, scale: game.loop.timeScale, feel: { ...game.loop.feelInfo(), stats: { ...game.loop.feelStats } } }),
         startMission: async (id, opts) => {
           if (!opts?.newGame) return missions.start(id, opts);
           // P2-121: the New Game way (a fresh save, the intro, the chapter card): resolves once the intro plays or the mission runs.

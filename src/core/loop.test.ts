@@ -212,4 +212,49 @@ describe('FixedStepLoop', () => {
       expect(loop.advance(S).alpha).toBeCloseTo(0.5, 6);
     });
   });
+
+  describe('P4-067 fight feel: hit stop and slow motion', () => {
+    it('a hit stop holds the sim for its game seconds, then runs on with nothing lost or added', () => {
+      const { loop } = make();
+      loop.setLockstep(true);
+      loop.hitStop(3 * S);
+      const steps = [0, 0, 0, 0, 0].map(() => loop.advance(S).steps);
+      expect(steps).toEqual([0, 0, 0, 1, 1]);
+      expect(loop.feelStats.heldFrames).toBe(3);
+      expect(loop.feelStats.held).toBeCloseTo(3 * S, 9);
+      expect(loop.feelInfo().hold).toBeCloseTo(0, 9);
+    });
+
+    it('a hit stop scales with the time scale (game seconds, not real ones)', () => {
+      const { loop } = make();
+      loop.setLockstep(true);
+      loop.setTimeScale(4);
+      loop.hitStop(4 * S);
+      expect(loop.advance(S).steps).toBe(0);
+      expect(loop.advance(S).steps).toBe(4);
+    });
+
+    it('slow motion runs its game seconds at k of the speed', () => {
+      const { loop } = make();
+      loop.setLockstep(true);
+      loop.slowMo(8 * S, 0.25);
+      let n = 0;
+      for (let i = 0; i < 8; i++) n += loop.advance(S).steps;
+      expect(n).toBe(2);
+      expect(loop.advance(S).steps).toBe(1);
+      expect(loop.feelInfo()).toEqual({ hold: 0, slow: 0, k: 1 });
+    });
+
+    it('a longer hold already running is kept; nothing holds while paused', () => {
+      const { loop } = make();
+      loop.setLockstep(true);
+      loop.hitStop(2 * S);
+      loop.hitStop(S);
+      loop.setPaused(true);
+      loop.advance(S);
+      expect(loop.feelInfo().hold).toBeCloseTo(2 * S, 9);
+      loop.setPaused(false);
+      expect(loop.advance(S).steps + loop.advance(S).steps + loop.advance(S).steps).toBe(1);
+    });
+  });
 });

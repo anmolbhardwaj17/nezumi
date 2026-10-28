@@ -31,14 +31,34 @@ export interface CombatState {
   /** `recover`: its length (s) and whether it follows a lunge that hit or one that missed. */
   recover: number;
   missed: boolean;
+  /** P4-067: bites landed in a row (the combo), and seconds since the last bite of the chain ended. */
+  chain: number;
+  chainT: number;
+  /** P4-067: `attack` pressed in a bite (from its hit window on): it bites again (or finishes) as the bite ends. */
+  buffered: boolean;
+  /** P4-067: `attack` held down since this bite's press (held through its end, it lunges). */
+  held: boolean;
+  /** P4-067: the last dodge was perfect (a strike due within `perfect.lead` s): the counter window is open after it. */
+  perfect: boolean;
+  /** P4-067: what started the lunge under way (`dodge`, `gallop`, `counter`, `finisher`, `hold`), or null. */
+  lungeKind: LungeKind | null;
+  /** P4-067: the bite's lock: the heading to the locked rat (rad) and the step in toward it (m), or null / 0. */
+  aim: number | null;
+  step: number;
+  /** P4-067: a dodge pressed while one cannot start yet (in a bite's snap, a dash) is kept this many seconds more. */
+  dodgeBuf: number;
 }
 
-export const newCombat = (): CombatState => ({ act: 'none', t: 0, dir: [0, 1], side: 1, sinceDodge: Infinity, queued: false, hit: null, recover: 0, missed: false });
+export type LungeKind = 'dodge' | 'gallop' | 'counter' | 'finisher' | 'hold';
+
+export const newCombat = (): CombatState => ({ act: 'none', t: 0, dir: [0, 1], side: 1, sinceDodge: Infinity, queued: false, hit: null, recover: 0, missed: false, chain: 0, chainT: Infinity, buffered: false, held: false, perfect: false, lungeKind: null, aim: null, step: 0, dodgeBuf: 0 });
 
 export interface CombatInput {
   /** Fresh presses this step (a held button presses once). */
   dodge: boolean;
   attack: boolean;
+  /** P4-067: `attack` is down now (held from a press, or pressed again). */
+  attackHeld?: boolean;
   /** On the floor in the ground mode, not stunned, not gathering a jump: a dodge may start. */
   can: boolean;
   /** `can`, the mouth free and no human or cat close (`peaceful` false): a bite or a lunge may start. */
@@ -53,6 +73,13 @@ export interface CombatInput {
   facing: number;
   /** A heading to lunge along (toward a rat target, `aimLunge`), or null for the facing. */
   aim: number | null;
+  /**
+   * P4-067: the soft lock: the heading to the locked rat and the step in a bite takes toward it (m), or null. A finisher and
+   * a counter lunge along it when `aim` has none.
+   */
+  lock?: { yaw: number; step: number } | null;
+  /** P4-067: seconds until a rival's strike is due on Haru (its telegraph's end), or null: a dodge within `perfect.lead` is perfect. */
+  threat?: number | null;
 }
 
 export interface CombatStep {
@@ -62,6 +89,10 @@ export interface CombatStep {
   ended: CombatAct | null;
   /** The lunge's dash ended without a hit on this step (the 0.5 s recovery starts). */
   miss: boolean;
+  /** P4-067: the dodge that started this step is perfect. */
+  perfect: boolean;
+  /** P4-067: the stamina (share of the bar) the act that started costs. */
+  cost: number;
 }
 
 const fwd = (yaw: number): [number, number] => [Math.sin(yaw), Math.cos(yaw)];
@@ -125,6 +156,12 @@ export const lungeOpen = (s: CombatState): boolean => s.act === 'lunge' && s.hit
 /** The act moves the body on its own this step (the stick does not steer it): the dodge and the lunge's dash. */
 export const dashing = (s: CombatState): boolean => s.act === 'dodge' || s.act === 'lunge';
 
+/** P4-067: the bite is stepping in toward its locked rat this step (the lock's step, eased out over `lock.stepTime`). */
+export const steppingIn = (s: CombatState): boolean => s.act === 'bite' && s.step > 1e-4 && s.t < COMBAT.lock.stepTime - 1e-9;
+
+/** P4-067: the counter window after a perfect dodge is open (a lunge now is a counter). */
+export const counterOpen = (s: CombatState): boolean => s.perfect && s.act === 'none' && s.sinceDodge <= COMBAT.perfect.window + 1e-9;
+
 /** Ends whatever act runs (the rat left the floor, was stunned, knocked out or teleported). */
 export function cancelCombat(s: CombatState): void {
   s.act = 'none';
@@ -133,46 +170,93 @@ export function cancelCombat(s: CombatState): void {
   s.hit = null;
   s.recover = 0;
   s.missed = false;
+  s.chain = 0;
+  s.chainT = Infinity;
+  s.buffered = false;
+  s.held = false;
+  s.lungeKind = null;
+  s.aim = null;
+  s.step = 0;
+  s.dodgeBuf = 0;
 }
 
-/** A bite or the lunge landed on `id`: one hit per act; a lunge stops its dash and recovers `lunge.hitRecover` s. */
+/**
+ * A bite or the lunge landed on `id`: one hit per act; a bite adds to the combo chain; a lunge stops its dash and
+ * recovers `lunge.hitRecover` s (a finisher ends the chain).
+ */
 export function landHit(s: CombatState, id: string): void {
   s.hit = id;
+  if (s.act === 'bite') s.chain++;
   if (s.act === 'lunge') {
     s.act = 'recover';
     s.t = 0;
     s.recover = COMBAT.lunge.hitRecover;
     s.missed = false;
+    s.chain = 0;
   }
 }
 
-function startAttack(s: CombatState, i: CombatInput, out: CombatStep): void {
-  const lunge = (s.sinceDodge <= COMBAT.lunge.window + 1e-9 || i.galloping) && i.stamina >= COMBAT.lunge.stamina - 1e-9;
+/** The lunge (and its kind) an attack now starts, or null for a bite. */
+function lungeFor(s: CombatState, i: CombatInput, held: boolean): LungeKind | null {
+  const st = i.stamina >= COMBAT.lunge.stamina - 1e-9;
+  if (s.perfect && s.sinceDodge <= COMBAT.perfect.window + 1e-9) return 'counter';
+  if (s.sinceDodge <= COMBAT.lunge.window + 1e-9 && st) return 'dodge';
+  if (i.galloping && st) return 'gallop';
+  if (held && st) return 'hold';
+  if (s.chain >= COMBAT.combo.chain && s.chainT <= COMBAT.combo.window + 1e-9 && st) return 'finisher';
+  return null;
+}
+
+function startAttack(s: CombatState, i: CombatInput, out: CombatStep, held = false): void {
+  const kind = lungeFor(s, i, held);
   s.t = 0;
   s.hit = null;
   s.queued = false;
-  if (lunge) {
+  s.buffered = false;
+  s.aim = null;
+  s.step = 0;
+  if (kind) {
     s.act = 'lunge';
-    s.dir = fwd(i.aim ?? i.facing);
+    s.lungeKind = kind;
+    const locked = kind === 'counter' || kind === 'finisher' || kind === 'hold' ? (i.lock?.yaw ?? null) : null;
+    s.dir = fwd(i.aim ?? locked ?? i.facing);
     s.sinceDodge = Infinity;
+    s.perfect = false;
+    s.chain = 0;
+    s.chainT = Infinity;
     out.start = 'lunge';
+    out.cost = kind === 'counter' ? 0 : COMBAT.lunge.stamina;
   } else {
     s.act = 'bite';
+    s.lungeKind = null;
+    s.held = i.attackHeld ?? false;
+    if (i.lock) {
+      s.aim = i.lock.yaw;
+      s.step = Math.max(0, Math.min(COMBAT.lock.stepMax, i.lock.step));
+    }
     out.start = 'bite';
   }
 }
 
 /**
- * One fixed step: advances the act under way (a dodge that ends opens the lunge window and fires a queued attack), then
- * takes this step's presses. A dodge starts from nothing, a bite past its hit window, or a lunge's hit recovery; never
- * from a dodge, a dash or a missed lunge's recovery (the opening a miss leaves). `attack` during a dodge is queued.
+ * One fixed step: advances the act under way (a dodge that ends opens the lunge window and fires a queued attack; a bite
+ * that ends fires a kept press or, held, lunges), then takes this step's presses. A dodge starts from nothing, a bite past
+ * its hit window, or a lunge's hit recovery; never from a dodge, a dash or a missed lunge's recovery (the opening a miss
+ * leaves). `attack` during a dodge is queued; during a bite (from its hit window on) it is kept for the next bite.
  */
 export function stepCombat(s: CombatState, i: CombatInput, dt: number): CombatStep {
-  const out: CombatStep = { start: null, ended: null, miss: false };
+  const out: CombatStep = { start: null, ended: null, miss: false, perfect: false, cost: 0 };
   let queued = false;
-  if (s.act === 'none') s.sinceDodge += dt;
-  else {
+  let holdLunge = false;
+  s.dodgeBuf = Math.max(0, s.dodgeBuf - dt);
+  if (s.act === 'none') {
+    s.sinceDodge += dt;
+    s.chainT += dt;
+    if (s.chainT > COMBAT.combo.window + 1e-9) s.chain = 0;
+    if (s.perfect && s.sinceDodge > COMBAT.perfect.window + 1e-9) s.perfect = false;
+  } else {
     s.t += dt;
+    if (s.act === 'bite' && !(i.attackHeld ?? false)) s.held = false;
     const len = actLength(s);
     if (s.t >= len - 1e-9) {
       const was = s.act;
@@ -190,36 +274,63 @@ export function stepCombat(s: CombatState, i: CombatInput, dt: number): CombatSt
         s.t = over;
         s.recover = COMBAT.lunge.missRecover;
         s.missed = true;
+        s.chain = 0;
         out.miss = true;
       } else {
+        if (was === 'bite') {
+          // A bite that missed breaks the chain; one kept press bites again, a held one lunges.
+          if (s.hit === null) s.chain = 0;
+          s.chainT = 0;
+          queued = s.buffered;
+          holdLunge = COMBAT.combo.hold && s.held && (i.attackHeld ?? false);
+          s.buffered = false;
+          s.held = false;
+        }
         s.act = 'none';
         s.t = 0;
         s.missed = false;
+        s.aim = null;
+        s.step = 0;
       }
     }
   }
   if (!i.can) {
     // Off the floor or stunned: nothing new starts and a queued attack is dropped.
     s.queued = false;
+    s.buffered = false;
     return out;
   }
   const dodgeFree = s.act === 'none' || (s.act === 'bite' && s.t > COMBAT.bite.hitTo) || (s.act === 'recover' && !s.missed);
-  if (i.dodge && dodgeFree && i.stamina > 1e-6) {
+  // P4-067: a dodge pressed a moment too early (in a bite's snap, a dash) is kept for `dodge.buffer` s.
+  if (i.dodge && !dodgeFree) s.dodgeBuf = COMBAT.dodge.buffer;
+  if ((i.dodge || s.dodgeBuf > 0) && dodgeFree && i.stamina > 1e-6) {
+    s.dodgeBuf = 0;
     s.act = 'dodge';
     s.t = 0;
     s.dir = dodgeDir(i.stick, i.facing);
     s.side = rollSide(s.dir, i.facing);
     s.queued = false;
+    s.buffered = false;
+    s.held = false;
     s.hit = null;
     s.sinceDodge = Infinity;
+    s.chain = 0;
+    s.chainT = Infinity;
+    s.aim = null;
+    s.step = 0;
+    s.perfect = i.threat !== undefined && i.threat !== null && i.threat <= COMBAT.perfect.lead + 1e-9;
+    out.perfect = s.perfect;
     out.start = 'dodge';
+    out.cost = COMBAT.dodge.stamina;
     return out;
   }
   if (s.act === 'dodge') {
     if (i.attack && i.canBite) s.queued = true;
     return out;
   }
-  if ((i.attack || queued) && s.act === 'none' && i.canBite) startAttack(s, i, out);
+  // P4-067: a press in a bite from its hit window on is kept (the combo's next bite).
+  if (s.act === 'bite' && i.attack && i.canBite && s.t >= COMBAT.bite.hitFrom - 1e-9) s.buffered = true;
+  if ((i.attack || queued || holdLunge) && s.act === 'none' && i.canBite) startAttack(s, i, out, holdLunge);
   return out;
 }
 
@@ -317,6 +428,41 @@ export function aimLunge(feet: Vec3Tuple, facing: number, rats: readonly FightBo
     if (Math.abs(off) > COMBAT.lunge.aimCone || d >= bd) continue;
     bd = d;
     best = yaw;
+  }
+  return best;
+}
+
+/** P4-067: the rat the soft lock picks: its id, the heading to it (rad), the distance (m, feet to its centre) and a bite's step in. */
+export interface LockPick {
+  id: string;
+  yaw: number;
+  dist: number;
+  step: number;
+}
+
+/**
+ * P4-067 soft lock-on: the nearest rat target within `lock.range` m (to its body) and `lock.cone` rad of the facing, or null.
+ * `prefer` (the rat locked last) wins a near tie (within 0.12 m), so the ring does not flick between two rats side by side.
+ * The step is how far a bite steps in toward it: until the feet are `lock.contact` m from its centre, at most `lock.stepMax`.
+ */
+export function lockTarget(feet: Vec3Tuple, facing: number, rats: readonly FightBody[], prefer: string | null = null): LockPick | null {
+  const L = COMBAT.lock;
+  let best: LockPick | null = null;
+  let bd = Infinity;
+  for (const r of rats) {
+    const dx = r.pos[0] - feet[0];
+    const dz = r.pos[2] - feet[2];
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-6 || d - r.radius > L.range) continue;
+    if (Math.abs(r.pos[1] - feet[1]) > 0.2) continue;
+    const yaw = Math.atan2(dx, dz);
+    const off = Math.abs(Math.atan2(Math.sin(yaw - facing), Math.cos(yaw - facing)));
+    if (off > L.cone) continue;
+    // Rats nearer the facing count a little nearer (a rat in front beats one at the side 5 cm closer).
+    const score = d + off * 0.08 - (r.id === prefer ? 0.12 : 0);
+    if (score >= bd) continue;
+    bd = score;
+    best = { id: r.id, yaw, dist: d, step: Math.max(0, Math.min(L.stepMax, d - L.contact)) };
   }
   return best;
 }

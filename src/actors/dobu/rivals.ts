@@ -260,6 +260,19 @@ export class RivalSystem {
     }
   }
 
+  /**
+   * P4-067: seconds until the soonest strike is due on Haru: a rat in its telegraph within a strike's reach (its time left),
+   * or one already striking with its jaws not closed yet (0); null when none is. A dodge within `perfect.lead` of it is perfect.
+   */
+  threatIn(): number | null {
+    let best: number | null = null;
+    for (const r of this.rats) {
+      const t = r.threatIn();
+      if (t !== null && (best === null || t < best)) best = t;
+    }
+    return best;
+  }
+
   sync(alpha: number, animDt: number): void {
     for (const r of this.rats) r.sync(alpha, animDt);
   }

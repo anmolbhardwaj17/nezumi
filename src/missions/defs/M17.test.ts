@@ -153,6 +153,6 @@ describe('M17 dialogue file', () => {
     expect(f.open.id).toBe(FIGHT_OPEN_ID);
     expect(f.hint.id).toBe(FIGHT_HINT_ID);
     expect(f.open.lines.map((l) => l.id)).toEqual(['M17_310', 'M17_320']);
-    expect(f.hint.lines.map((l) => l.id)).toEqual(['M17_330']);
+    expect(f.hint.lines.map((l) => l.id)).toEqual(['M17_330', 'M17_332', 'M17_334', 'M17_336']);
   });
 });

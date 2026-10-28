@@ -190,16 +190,36 @@ export const MOVE = {
    */
   combat: {
     /** `dodge`: a roll of `dist` m in `time` s along the stick (back with no stick), no damage for its first `invuln` s. */
-    dodge: { time: 0.35, dist: 0.6, invuln: 0.25, stamina: 0.15, noise: 0.8 },
+    dodge: { time: 0.35, dist: 0.6, invuln: 0.25, stamina: 0.15, noise: 0.8, buffer: 0.15 },
     /** `attack` tap: the jaws snap `reach` m ahead between `hitFrom` and `hitTo` s; the rat is planted (speed x`slow`). */
-    bite: { time: 0.3, hitFrom: 0.05, hitTo: 0.14, reach: 0.12, damage: 1, stagger: 0.4, noise: 0.3, slow: 0.25 },
+    bite: { time: 0.3, hitFrom: 0.05, hitTo: 0.14, reach: 0.12, damage: 1, stagger: 0.4, noise: 0.3, slow: 0.25, knock: 0.9 },
+    /**
+     * P4-067 soft lock-on: a bite or a finisher locks onto the nearest rat target within `range` m and `cone` rad of the
+     * facing (the jaws aim at it, the body turns at `turn` rad/s), and steps in toward it by up to `stepMax` m in `stepTime`
+     * s (ease out) until its feet are `contact` m from the target's centre, so a bite at a circling rat lands.
+     */
+    lock: { range: 1.1, cone: 1.75, turn: 18, stepMax: 0.3, stepTime: 0.11, contact: 0.2 },
+    /**
+     * P4-067 bite combo: bites that land chain; an `attack` press in a bite (from its hit window on) is kept and bites again
+     * as it ends. With `chain` bites landed in a row (each within `window` s of the last one's end), the next attack is the
+     * finisher: a lunge at the locked rat (lunge stamina; without it, a bite). Holding `attack` through a bite also lunges as
+     * the bite ends (`hold`).
+     */
+    combo: { chain: 2, window: 0.4, hold: true },
+    /**
+     * P4-067 perfect dodge: a dodge pressed when a rival's strike is due within `lead` s is perfect: slow motion (`slow` of the
+     * speed for `slowFor` s of game time) and a counter window of `window` s after the roll (a counter lunge costs no stamina).
+     */
+    perfect: { lead: 0.16, window: 0.6, slow: 0.3, slowFor: 0.5 },
+    /** P4-067 hit stop (s of game time, the whole world holds): a bite, a lunge, a finisher, and Haru bitten. */
+    hitStop: { bite: 0.05, lunge: 0.08, finisher: 0.14, hurt: 0.05 },
     /**
      * `attack` within `window` s after a dodge ends (or pressed during it), or while galloping (at least `gallop` m/s): a
      * dash bite of `dist` m in `dash` s, `damage` 2, knockback `knock` m/s on the target, `stamina` 0.3 (without it, a
-     * bite). A hit stops the dash (`hitRecover` s); a miss leaves the rat open for `missRecover` s at speed x`slow`. The dash
+     * bite). P4-067: a lunge that lands stuns a rat (`stagger` 1.0 s, was 0.6): the finisher window. A hit stops the dash (`hitRecover` s); a miss leaves the rat open for `missRecover` s at speed x`slow`. The dash
      * turns toward a rat target within `aimRange` m and `aimCone` rad of the facing.
      */
-    lunge: { window: 0.3, dash: 0.3, dist: 0.7, damage: 2, knock: 1.4, stagger: 0.6, stamina: 0.3, gallop: 1.9, hitRecover: 0.2, missRecover: 0.5, slow: 0.3, noise: 0.8, aimRange: 1.0, aimCone: 0.6, turnRate: 14 },
+    lunge: { window: 0.3, dash: 0.3, dist: 0.7, damage: 2, knock: 1.4, stagger: 1.0, stamina: 0.3, gallop: 1.9, hitRecover: 0.2, missRecover: 0.5, slow: 0.3, noise: 0.8, aimRange: 1.0, aimCone: 0.6, turnRate: 14 },
     jaw: { front: 0.03, height: 0.035, r: 0.025 },
     /** Attack does nothing while a human or a cat is within this (m) and nearer than any rat target (combat is vs rats only). */
     peaceRange: 1.2,

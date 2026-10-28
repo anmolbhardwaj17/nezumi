@@ -117,6 +117,8 @@ export interface MissionHost {
   callOffRivals?(ids?: readonly string[]): void;
   /** P3-035: a rival rat's mouth item (`MissionScriptHost.rivalCarry`). */
   rivalCarry?(id: string, carry: 'capsule' | null): void;
+  /** P4-067: a rival's stare down (`MissionScriptHost.holdRival`). */
+  holdRival?(id: string, sec: number): void;
   setWater?(zone: FlowZone): void;
   removeWater?(id: string): void;
   /** P2-030: mission gnawables and static colliders (`MissionScriptHost.addGnawable`, `addColliders`). */
@@ -1026,6 +1028,7 @@ export class MissionRuntime {
       rivals: () => host.rivalInfo?.() ?? [],
       callOffRivals: (ids) => host.callOffRivals?.(ids),
       rivalCarry: (id, carry) => host.rivalCarry?.(id, carry),
+      holdRival: (id, sec) => host.holdRival?.(id, sec),
       setWater: (zone) => host.setWater?.(zone),
       removeWater: (id) => host.removeWater?.(id),
       setMarker: (pos) => {

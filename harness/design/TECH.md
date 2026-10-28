@@ -255,7 +255,7 @@ As built (P2-064, slides and spring launchers; `src/systems/slide.ts` and `src/s
 
 ### Combat (P3-013)
 
-GAME.md "Chapter 2 systems" (Dodge, Bite, Lunge). Ground only, the same in every preset, vs rats only: attack does nothing while a human or a cat is within 1.2 m and nearer than any rat target. Bindings: dodge X, Mouse 4 (back side button), RB; attack left mouse, B, RT.
+GAME.md "Chapter 2 systems" (Dodge, Bite, Lunge, Combat feel). Ground only, the same in every preset, vs rats only: attack does nothing while a human or a cat is within 1.2 m and nearer than any rat target. Bindings: dodge X, Mouse 4 (back side button), RB; attack left mouse, B, RT (the HUD's control strip draws whatever is bound now).
 
 | Move | Target | Station |
 |---|---|---|
@@ -266,6 +266,19 @@ GAME.md "Chapter 2 systems" (Dodge, Bite, Lunge). Ground only, the same in every
 As built (P3-013; `src/actors/player/combat.ts` rules and hit tests, `MOVE.combat` numbers, `src/systems/fight.ts` targets): the dodge and the lunge's dash follow an ease out profile (`dashSpeed`), so the distance is exact on open floor; the dodge keeps the body's heading (a barrel roll over to the side the stick leans, `dodge_roll` or `dodge_roll_left`), the lunge turns onto a rat target within 1.0 m and 0.6 rad of the facing. The jaws are a capsule from the capsule front (3 cm ahead of the feet) 0.12 m on, 3.5 cm up, radius 2.5 cm (the drawn snout tip is 0.156 m ahead of the feet). A target is a vertical body (`FightTarget`: feet, radius, height); a hit calls `takeHit` and emits `fight:hit`; the act emits `player:combat` (start, hit, miss), a dodged hit `player:dodged`. Noise kind `scuffle`: dodge 0.8 m, bite 0.3 m, lunge 0.8 m, times the surface. Measured by the `move_feel` combat rows on Weighty (Balanced and Snappy in `detail.combat`).
 
 As built (P3-014, the Dobu-kai rivals; ARCH "Dobu-kai rivals"): rivals are kinematic rats with no collider on a 5 cm rat nav grid (`src/world/nav/ratGrid.ts`, built from the region's colliders on the first spawn, `BuiltRegion.ratNav` bounds); their jaws are a point at the snout tip tested against Haru's body capsule (0.09 m behind to 0.14 m ahead of his feet, radius 3 cm). P3-037: attack does nothing unless a fight target is within 2.0 m (`MOVE.combat.engageRange`) or a fight is on, and the click that takes the pointer lock is never an attack. The input only fight bot (`debug.fightBot`) beats one grunt in about 2.5 s and three in about 22 s of sim on Weighty with no pip lost.
+
+As built (P4-067, combat feel; numbers in `MOVE.combat` `lock`, `combo`, `perfect`, `hitStop`, `dodge.buffer`, `bite.knock`, `lunge.stagger` and `RIVAL_FEEL` in `rival.ts`; ARCH "Fight feel (P4-067)"):
+
+- **Soft lock:** the nearest rat target within `lock.range` 1.1 m (to its body) and `lock.cone` 1.75 rad of the facing, on the same floor (0.2 m); the last one locked wins a 0.12 m tie. A bite aims its jaws at it, turns the body at 18 rad/s and steps in (ease out over 0.11 s) until the feet are 0.2 m from its centre, at most 0.3 m
+- **Combo:** a press inside a bite from its hit window is kept (one bite after another); a bite that misses breaks the chain; two bites landed in a row (each within `combo.window` 0.4 s of the last's end) make the next attack the finisher lunge; holding attack through a bite lunges as it ends; lunge kinds `dodge`, `gallop`, `counter`, `finisher`, `hold`
+- **Stun and finisher:** a lunge that lands staggers a rat 1.0 s (was 0.6): stunned; a hit on a stunned rat is a finisher (double damage)
+- **Knockback:** bite 0.9 m/s, lunge 1.4, a finisher or counter lunge 1.96 (the rival's knockback decays at 8/s)
+- **Hit stop:** game seconds the whole sim holds (`FixedStepLoop.hitStop`): bite 0.05, lunge 0.08, finisher 0.14, Haru bitten 0.05; nothing in the sim changes while it holds, so every later step is the same as without it
+- **Perfect dodge:** a dodge started with a strike due within `perfect.lead` 0.16 s (`RivalSystem.threatIn`): slow motion at 0.3 for 0.5 game seconds (`FixedStepLoop.slowMo`), a 0.6 s counter window (a counter lunge costs no stamina)
+- **Dodge buffer:** a dodge pressed while one cannot start (a bite's snap, a dash) is kept 0.15 s
+- **Rival feel:** a white coat flash for 0.1 s and a squash (0.14 bite, 0.24 lunge, springing back over 0.18 s) on a hit; a red coat pulse through a telegraph (0.18 to 0.55 emissive); a stunned rat sways
+
+Proofs: `fight_novice` (a scripted novice, attack spam and a dodge on the red flash, beats two grunts in FIGHTLAB), `fight_feedback` (hit stop, flash, knockback and pips per hit; the telegraph, stun and finisher), `player.combat.test.ts`, `combat.test.ts`, `loop.test.ts`.
 
 ### Camera (platformer follow)
 

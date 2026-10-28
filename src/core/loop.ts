@@ -42,6 +42,15 @@ export class FixedStepLoop {
   frames = 0;
   /** Steps run ahead by `stepAhead` that the next frames' time still owes. */
   private owed = 0;
+  /**
+   * P4-067 fight feel, in game seconds (real seconds times the time scale; lockstep: `timeScale` steps a frame): a hit stop
+   * holds the sim for `holdLeft` of them; a slow motion runs `slowLeft` of them at `slowK` of the speed.
+   */
+  private holdLeft = 0;
+  private slowLeft = 0;
+  private slowK = 1;
+  /** P4-067 probe: hit stops and slow motions asked for, game seconds held, frames that ran no step because of a hold. */
+  readonly feelStats = { holds: 0, held: 0, heldFrames: 0, slows: 0, slowed: 0 };
 
   constructor(
     private readonly onStep: (dtSec: number) => void,
@@ -86,9 +95,49 @@ export class FixedStepLoop {
     this.accumulator = 0;
   }
 
-  /** Sim seconds the next `advance` will add in lockstep (0 while paused); input polls use it as the frame length. */
+  /** Sim seconds the next `advance` will add in lockstep (0 while paused or held); input polls use it as the frame length. */
   lockFrameSec(): number {
-    return this.pausedFlag ? 0 : this.scale * this.stepSec;
+    return this.pausedFlag ? 0 : this.feelSim(this.scale * this.stepSec, false);
+  }
+
+  /**
+   * P4-067 hit stop: the whole sim holds for `sec` game seconds (a longer hold already running is kept). Nothing in the sim
+   * changes while it holds, so every step after it is the same as without it; only the frames between show the held step.
+   */
+  hitStop(sec: number): void {
+    if (!(sec > 0)) return;
+    this.holdLeft = Math.max(this.holdLeft, Math.min(0.5, sec));
+    this.feelStats.holds++;
+  }
+
+  /** P4-067 slow motion: the next `sec` game seconds run at `k` (0.05 to 1) of the speed (a perfect dodge). */
+  slowMo(sec: number, k: number): void {
+    if (!(sec > 0) || !Number.isFinite(k)) return;
+    this.slowLeft = Math.max(this.slowLeft, Math.min(2, sec));
+    this.slowK = Math.min(1, Math.max(0.05, k));
+    this.feelStats.slows++;
+  }
+
+  /** P4-067: the hit stop and the slow motion left (game seconds) and the slow motion's speed. */
+  feelInfo(): { hold: number; slow: number; k: number } {
+    return { hold: this.holdLeft, slow: this.slowLeft, k: this.slowLeft > 0 ? this.slowK : 1 };
+  }
+
+  /** Sim seconds `game` game seconds give after the hold and the slow motion (`use`: spend them). */
+  private feelSim(game: number, use: boolean): number {
+    let g = game;
+    const h = Math.min(this.holdLeft, g);
+    g -= h;
+    const sl = Math.min(this.slowLeft, g);
+    g -= sl;
+    if (use) {
+      this.holdLeft -= h;
+      this.slowLeft -= sl;
+      this.feelStats.held += h;
+      this.feelStats.slowed += sl;
+      if (h > 0 && h >= game - 1e-12) this.feelStats.heldFrames++;
+    }
+    return g + sl * this.slowK;
   }
 
   private get exactAlpha(): boolean {
@@ -116,7 +165,7 @@ export class FixedStepLoop {
       return { steps: 0, alpha: this.exactAlpha ? 1 : Math.min(1, this.accumulator / this.stepSec) };
     }
     // Lockstep: the frame is worth exactly `timeScale` steps, whatever the real frame took.
-    this.accumulator += this.lock ? this.scale * this.stepSec : Math.min(frameSec, this.maxFrameSec) * this.scale;
+    this.accumulator += this.feelSim(this.lock ? this.scale * this.stepSec : Math.min(frameSec, this.maxFrameSec) * this.scale, true);
     let steps = 0;
     // A step may pause the loop (the debug sim hold): no further step runs in this frame, so the hold lands on that exact step.
     while (!this.pausedFlag && this.accumulator >= this.stepSec - 1e-9 && steps < this.maxSteps) {

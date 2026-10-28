@@ -16,19 +16,25 @@ beforeAll(async () => {
 });
 
 /** P3-013: Haru's combat verbs headless with real Rapier and input: open tile, a sparring sack ahead when asked. */
-function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tuple[]; fightOn?: boolean } = {}) {
+function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tuple[]; fightOn?: boolean; threat?: () => number | null } = {}) {
   const phys = new PhysicsWorld();
   phys.addStatics([boxFromBounds([-4, -0.3, -4], [4, 0, 4], { tag: 'floor', surface: 'tile' })]);
   const input = new InputManager();
   const bus = new EventBus<GameEvents>();
   const combat: string[] = [];
   const noises: Array<{ kind: string; radius: number }> = [];
+  const feel: Array<{ kind: string; sec: number; why: string }> = [];
+  const starts: Array<{ act: string; kind?: string; cost?: number }> = [];
   bus.on('player:combat', (e) => combat.push(`${e.act}:${e.phase}${e.target ? `:${e.target}` : ''}`));
+  bus.on('player:combat', (e) => {
+    if (e.phase === 'start') starts.push({ act: e.act, ...(e.kind !== undefined ? { kind: e.kind } : {}), ...(e.cost !== undefined ? { cost: e.cost } : {}) });
+  });
+  bus.on('fight:feel', (e) => feel.push({ kind: e.kind, sec: e.sec, why: e.why }));
   bus.on('noise:emit', (e) => noises.push({ kind: e.kind, radius: e.radius }));
   const props = new PropWorld(phys, bus, new THREE.Group());
   const at: Vec3Tuple | null = o.dummyPos ?? (o.dummyAt != null ? [0, 0, o.dummyAt] : null);
   const dummy = at ? new TrainingDummy({ id: 'dummy', pos: at, radius: 0.045, height: 0.11 }) : null;
-  const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: [], props, fightTargets: dummy ? [dummy] : [], nonCombatants: () => o.humans ?? [], fightOn: () => o.fightOn === true };
+  const ctx: VerbContext = { bus, climbables: [], squeezeGaps: [], gnawables: [], interactables: [], props, fightTargets: dummy ? [dummy] : [], nonCombatants: () => o.humans ?? [], fightOn: () => o.fightOn === true, ...(o.threat ? { fightThreat: o.threat } : {}) };
   const player = new PlayerSystem(phys, input, [0, 0, 0], 0, 'haru', ctx);
   const tick = (n: number, each?: (i: number) => void): void => {
     for (let i = 0; i < n; i++) {
@@ -48,7 +54,7 @@ function rig(o: { dummyAt?: number | null; dummyPos?: Vec3Tuple; humans?: Vec3Tu
     input.inject(a, false);
   };
   tick(30);
-  return { player, input, tick, press, dummy, combat, noises };
+  return { player, input, tick, press, dummy, combat, noises, feel, starts };
 }
 
 describe('combat verbs in the player (P3-013)', () => {
@@ -92,7 +98,7 @@ describe('combat verbs in the player (P3-013)', () => {
     r.press('attack');
     r.tick(25);
     expect(r.dummy?.info()).toMatchObject({ hits: 1, damage: 1 });
-    expect(r.dummy?.hits[0]).toMatchObject({ kind: 'bite', n: 1, stagger: COMBAT.bite.stagger, knock: 0 });
+    expect(r.dummy?.hits[0]).toMatchObject({ kind: 'bite', n: 1, stagger: COMBAT.bite.stagger, knock: COMBAT.bite.knock });
     expect(r.combat).toEqual(['bite:start', 'bite:hit:dummy']);
   });
 
@@ -190,5 +196,86 @@ describe('combat verbs in the player (P3-013)', () => {
     r.press('dodge');
     r.press('attack');
     expect(r.combat).toEqual([]);
+  });
+
+  it('P4-067 soft lock: a bite at a rat 0.45 m ahead steps in and lands (it used to snap at the air)', () => {
+    const r = rig({ dummyAt: 0.45 });
+    const z0 = r.player.snapshot().pos[2];
+    r.press('attack');
+    r.tick(25);
+    expect(r.dummy?.info()).toMatchObject({ hits: 1, damage: 1 });
+    const moved = r.player.snapshot().pos[2] - z0;
+    expect(moved).toBeGreaterThan(0.2);
+    expect(moved).toBeLessThan(0.3);
+    expect(r.feel).toEqual([{ kind: 'hitstop', sec: COMBAT.hitStop.bite, why: 'bite' }]);
+  });
+
+  it('P4-067 soft lock: a rat off to the side turns Haru onto it and the bite lands', () => {
+    const r = rig({ dummyPos: [0.22, 0, 0.18] });
+    r.press('attack');
+    r.tick(25);
+    expect(r.dummy?.info().hits).toBe(1);
+    expect(r.player.snapshot().yaw).toBeGreaterThan(0.6);
+    expect(r.player.combatInfo().lock).toBe('dummy');
+  });
+
+  it('P4-067 combo: two bites that land, then the third attack is the finisher lunge (lunge stamina)', () => {
+    const r = rig({ dummyAt: 0.2 });
+    r.press('attack');
+    r.tick(6);
+    // A press inside the first bite is kept: the second bite starts as the first ends.
+    r.press('attack');
+    r.tick(16);
+    expect(r.combat.filter((c) => c.startsWith('bite'))).toEqual(['bite:start', 'bite:hit:dummy', 'bite:start', 'bite:hit:dummy']);
+    r.tick(16);
+    const st0 = r.player.snapshot().stamina;
+    r.press('attack');
+    expect(r.player.combatInfo()).toMatchObject({ lungeKind: 'finisher' });
+    expect(r.starts.at(-1)).toEqual({ act: 'lunge', kind: 'finisher', cost: COMBAT.lunge.stamina });
+    r.tick(20);
+    expect(st0 - r.player.snapshot().stamina).toBeGreaterThan(0.29);
+    expect(r.dummy?.hits.map((h) => h.kind)).toEqual(['bite', 'bite', 'lunge']);
+  });
+
+  it('P4-067 a bite that misses breaks the chain: the next attack is a bite again', () => {
+    const r = rig({ fightOn: true });
+    for (let i = 0; i < 3; i++) {
+      r.press('attack');
+      r.tick(24);
+    }
+    expect(r.starts.map((s) => s.act)).toEqual(['bite', 'bite', 'bite']);
+  });
+
+  it('P4-067 hold attack through a bite: it lunges as the bite ends', () => {
+    const r = rig({ dummyAt: 0.9 });
+    r.input.inject('attack', true);
+    r.tick(25);
+    r.input.inject('attack', false);
+    expect(r.starts.map((s) => `${s.act}${s.kind ? `:${s.kind}` : ''}`)).toEqual(['bite', 'lunge:hold']);
+  });
+
+  it('P4-067 perfect dodge: a dodge with a strike due slows the world and opens a free counter lunge for 0.6 s', () => {
+    let due: number | null = 0.1;
+    const r = rig({ dummyAt: 0.9, threat: () => due });
+    r.press('dodge');
+    due = null;
+    expect(r.combat).toEqual(['dodge:start', 'dodge:perfect']);
+    expect(r.feel).toEqual([{ kind: 'slowmo', sec: COMBAT.perfect.slowFor, why: 'perfect_dodge' }]);
+    r.tick(21 + 30);
+    expect(r.player.combatInfo().counter).toBe(true);
+    const st0 = r.player.snapshot().stamina;
+    r.press('attack');
+    expect(r.starts.at(-1)).toEqual({ act: 'lunge', kind: 'counter', cost: 0 });
+    r.tick(3);
+    expect(r.player.snapshot().stamina).toBeGreaterThanOrEqual(st0 - 1e-6);
+  });
+
+  it('P4-067 an early dodge (the strike far off) is a plain dodge: no slow motion, the 0.3 s lunge window', () => {
+    const r = rig({ dummyAt: 0.9, threat: () => 0.3 });
+    r.press('dodge');
+    expect(r.combat).toEqual(['dodge:start']);
+    r.tick(21 + 30);
+    r.press('attack');
+    expect(r.starts.at(-1)?.act).toBe('bite');
   });
 });

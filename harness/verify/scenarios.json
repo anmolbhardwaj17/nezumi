@@ -13259,6 +13259,76 @@
    "_note": "P3-014: one grunt and Haru standing still (no input): its telegraphed bites and lunges knock him out (player:knockout cause health; every player:hurt source bite: or lunge:grunt_1). metrics.koAfter quotes the time. Shot combat_still_ko."
   },
   {
+   "name": "fight_novice",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "FIGHTLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'FIGHTLAB' && window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 8000
+    },
+    {
+     "eval": "window.__fightFeel = {case: 'novice'}"
+    },
+    {
+     "script": "harness/verify/scripts/fight_feel.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-067: FIGHTLAB (combat_lab as a mission) with two grunts and a scripted novice who only spams attack (a tap every 0.12 s) and dodges on the red flash (mashing dodge from 0.2 s after a telegraph starts), pushing the stick at the nearest rat: wins without a knock out within 90 s of sim on Weighty (the soft lock steps a bite in, the combo, the dodge buffer, a perfect dodge's counter). Quotes metrics.sim, pips, hits, lunges by kind, finishers, perfect dodges. Shots fight_novice_mid (the strip, the ring, the pips), fight_novice_won."
+  },
+  {
+   "name": "fight_feedback",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "FIGHTLAB"
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'FIGHTLAB' && window.__nezumi.debug.state().region === 'combat_lab'",
+     "timeout": 15000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 8000
+    },
+    {
+     "eval": "window.__fightFeel = {case: 'feedback'}"
+    },
+    {
+     "script": "harness/verify/scripts/fight_feel.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P4-067: one grunt standing still in front of Haru (staging: a stare down): bite, bite, the combo's finisher lunge, each checked on its own held step: the hit stop (asked, and frames that ran no step), the white flash on the coat, the knockback (slide along the hit in 0.3 s), the rival's health and the HUD pips over it, the target ring, the control strip, the lunge's stamina cost on the arc. A second grunt: a forced telegraph (red coat pulse, the warning mark), a dodge and a lunge (stunned: tag), a bite (the finisher). Quotes metrics.hits per hit. Shots fight_feedback_hit, fight_feedback_telegraph, fight_feedback_stunned, fight_feedback_finisher."
+  },
+  {
    "name": "combat_lab_gap",
    "lockstep": true,
    "steps": [

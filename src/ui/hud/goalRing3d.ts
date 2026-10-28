@@ -41,6 +41,23 @@ export function goalRingFloor(spotY: number, hitY: number | null): number | null
  * Drawn depth tested like the noise ring (`NoiseRingFx`): basic materials with the same settings, so it shares their two
  * programs and never links one of its own; no depth write, drawn after the opaque world. One per region with a player.
  */
+/**
+ * P4-067: the same ring in another role: the fight's target ring under the rat the soft lock picked (`TARGET_RING`: lantern
+ * red, small, a quicker pulse). Only the colour, the radius range, the band and the pulse change; the programs are shared.
+ */
+export interface RingLook {
+  color: number;
+  min: number;
+  max: number;
+  band: number;
+  pulse: number;
+  name: string;
+}
+
+export const GOAL_RING_LOOK: RingLook = { color: SODIUM, min: GOAL_RING_MIN, max: GOAL_RING_MAX, band: BAND, pulse: PULSE_S, name: 'hud_goal_ring' };
+/** P4-067: the fight's target ring (lantern red #e2382b, 11 to 20 cm, a 0.9 s pulse). */
+export const TARGET_RING_LOOK: RingLook = { color: 0xe2382b, min: 0.11, max: 0.2, band: 0.022, pulse: 0.9, name: 'hud_target_ring' };
+
 export class GoalRingFx {
   readonly object = new THREE.Group();
   private readonly ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
@@ -52,23 +69,23 @@ export class GoalRingFx {
   /** What was drawn last (`debug.ui('state').hud.goalRingWorld`). */
   last: { visible: boolean; radius: number; pos: Vec3Tuple | null } = { visible: false, radius: 0, pos: null };
 
-  constructor() {
+  constructor(private readonly look: RingLook = GOAL_RING_LOOK) {
     const mat = (color: number, opacity: number): THREE.MeshBasicMaterial =>
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: true, toneMapped: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.ink = new THREE.Mesh(new THREE.RingGeometry(1, 1.06, 72, 1), mat(0x0b0e14, 0.5));
-    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 72, 1), mat(SODIUM, 0.85));
-    this.fill = new THREE.Mesh(new THREE.CircleGeometry(0.9, 72), mat(SODIUM, 0.1));
-    this.pulse = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 72, 1), mat(SODIUM, 0.5));
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 72, 1), mat(look.color, 0.85));
+    this.fill = new THREE.Mesh(new THREE.CircleGeometry(0.9, 72), mat(look.color, 0.1));
+    this.pulse = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 72, 1), mat(look.color, 0.5));
     for (const m of this.parts()) {
       m.rotation.x = -Math.PI / 2;
       m.renderOrder = 2;
       m.castShadow = false;
       m.receiveShadow = false;
       m.frustumCulled = false;
-      m.name = 'hud_goal_ring';
+      m.name = look.name;
       this.object.add(m);
     }
-    this.object.name = 'hud_goal_ring';
+    this.object.name = look.name;
     // Visible but fully transparent until the HUD first sets it (as the noise ring): the region's warm up frame draws it.
     for (const m of this.parts()) m.material.opacity = 0;
     this.object.visible = true;
@@ -93,14 +110,15 @@ export class GoalRingFx {
       this.last = { visible: false, radius: 0, pos: null };
       return;
     }
-    const r = goalRingRadius(s.radius);
+    const r = Math.min(this.look.max, Math.max(this.look.min, s.radius));
     this.object.visible = true;
     this.object.position.set(s.pos[0], s.floorY + LIFT, s.pos[2]);
     this.shape(r);
     this.ink.material.opacity = 0.5;
     this.ring.material.opacity = 0.85;
     this.fill.material.opacity = 0.04;
-    const k = (((t % PULSE_S) + PULSE_S) % PULSE_S) / PULSE_S;
+    const P = this.look.pulse;
+    const k = (((t % P) + P) % P) / P;
     this.pulse.scale.setScalar(1 + 0.45 * k);
     this.pulse.material.opacity = 0.45 * (1 - k);
     this.last = { visible: true, radius: Number(r.toFixed(3)), pos: [Number(s.pos[0].toFixed(3)), Number(s.floorY.toFixed(3)), Number(s.pos[2].toFixed(3))] };
@@ -115,8 +133,8 @@ export class GoalRingFx {
       m.geometry = g;
     };
     swap(this.ink, new THREE.RingGeometry(r, r + INK, 72, 1));
-    swap(this.ring, new THREE.RingGeometry(Math.max(0.01, r - BAND), r, 72, 1));
-    swap(this.fill, new THREE.CircleGeometry(Math.max(0.01, r - BAND), 72));
+    swap(this.ring, new THREE.RingGeometry(Math.max(0.01, r - this.look.band), r, 72, 1));
+    swap(this.fill, new THREE.CircleGeometry(Math.max(0.01, r - this.look.band), 72));
     swap(this.pulse, new THREE.RingGeometry(Math.max(0.01, r - PULSE_BAND), r, 72, 1));
   }
 

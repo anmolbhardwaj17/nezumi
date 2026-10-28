@@ -424,11 +424,38 @@
         {
           "id": "M17_330",
           "speaker": "ginko",
-          "text": "Then fight smart. When he rears back, dodge.",
+          "text": "Then fight smart. Listen.",
           "emotion": "tense",
           "trigger": "event:combat_start",
           "voice": "vo_M17_330",
-          "note": "low, calm, precise"
+          "note": "low, calm, precise; the lesson starts"
+        },
+        {
+          "id": "M17_332",
+          "speaker": "ginko",
+          "text": "He flashes red before he strikes. Dodge right then.",
+          "emotion": "tense",
+          "trigger": "event:combat_start",
+          "voice": "vo_M17_332",
+          "note": "clear, one beat per sentence"
+        },
+        {
+          "id": "M17_334",
+          "speaker": "ginko",
+          "text": "Then bite. Three quick bites, and the third is a lunge.",
+          "emotion": "dry",
+          "trigger": "event:combat_start",
+          "voice": "vo_M17_334",
+          "note": "counting it out"
+        },
+        {
+          "id": "M17_336",
+          "speaker": "ginko",
+          "text": "Or hold the bite to lunge. It costs breath.",
+          "emotion": "dry",
+          "trigger": "event:combat_start",
+          "voice": "vo_M17_336",
+          "note": "a warning"
         }
       ]
     },
@@ -437,7 +464,7 @@
         {
           "id": "M17_340",
           "speaker": "ginko",
-          "text": "He is rearing back. Dodge now.",
+          "text": "Red flash. Dodge now.",
           "emotion": "tense",
           "trigger": "event:combat_telegraph",
           "voice": "vo_M17_340",

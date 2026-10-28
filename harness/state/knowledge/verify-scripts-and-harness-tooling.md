@@ -19,3 +19,4 @@
 - Verifier worktrees: dist/ there can be stale after snapshot.mjs; run the first verify without --no-build (stale dist gave false camera_tight failures, P4-075).
 - A still meant to be on the caught flow's black (P4-057 `step_clarity`): hold the flow at `fade` and take it through a helper defined before the first staged catch that checks `ui('state').retry.holdAt` (catchlint), and list the frame under `darkOkShots`.
 - Negative controls: verify.mjs --query does not reach scenario pages; use the NEZUMI_QUERY env var (e.g. NEZUMI_QUERY=camhudoff=1).
+- P4-067 hit stop: a landed hit holds the loop (`debug.clock().feel`: hold, slow, stats.heldFrames), so frames can pass with no step; time everything on the sim clock. To read a hit's own step, step with `S.holdAt(hold().t + 1/60)` until `fight:hit` (fight_feel.js `strike`).

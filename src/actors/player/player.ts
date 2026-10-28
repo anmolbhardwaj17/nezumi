@@ -53,7 +53,7 @@ import { findSlide, slideAt, slideLength, type SlideHit } from '../../systems/sl
 import { launcherNoise, launchVelocity, padUnder, type Launcher } from '../../systems/launcher';
 import { newSlide, slideTarget, slideVelocity, stepSlide, type SlideState, type SlideStepResult } from './slide';
 import type { FightBody, FightTarget } from '../../systems/fight';
-import { aimLunge, biteOpen, cancelCombat, COMBAT, dashing, dashSpeed, engaged, firstHit, invulnerable, jawVolume, landHit, lungeOpen, newCombat, peaceful, stepCombat, type CombatState } from './combat';
+import { aimLunge, biteOpen, cancelCombat, COMBAT, counterOpen, dashing, dashSpeed, engaged, firstHit, invulnerable, jawVolume, landHit, lockTarget, lungeOpen, newCombat, peaceful, steppingIn, stepCombat, type CombatState } from './combat';
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 /** Movement tunables in m/s (P2-057: they live in moveTuning.ts, the one tuning table). */
@@ -548,6 +548,8 @@ export class PlayerSystem {
   /** P3-013 combat verbs (`combat.ts`): the act under way (dodge, bite, lunge, recovery), and a press used once each. */
   private readonly combat: CombatState = newCombat();
   private dodgeFresh = true;
+  /** P4-067: the rat the soft lock picked last (a near tie keeps it; the HUD's target ring). */
+  private lockId: string | null = null;
   private attackFresh = true;
   /** P3-013: hits this player landed (bites and lunges), for the probe. */
   combatHits = 0;
@@ -1196,11 +1198,17 @@ export class PlayerSystem {
     const bodies = targets.map((t) => t.body());
     // P3-037: only in a fight (a rat target near or a fight on) and never at a human's ankle or a cat (combat is vs rats).
     const canBite = can && this.carried === null && engaged(feet, bodies, this.ctx?.fightOn?.() === true) && !peaceful(feet, bodies, this.ctx?.nonCombatants?.() ?? []);
+    // P4-067: the soft lock: the nearest rat in front that fights Haru (the HUD's target ring shows it).
+    const lockable = targets.filter((t) => t.engaged?.() !== false).map((t) => t.body());
+    const lock = canBite || this.mode === 'ground' ? lockTarget(feet, this.facing, lockable, this.lockId) : null;
+    this.lockId = lock?.id ?? null;
+    const threat = this.ctx?.fightThreat?.() ?? null;
     const r = stepCombat(
       c,
       {
         dodge: dodgeP,
         attack: attackP,
+        attackHeld: this.input.down('attack'),
         can,
         canBite,
         galloping: sprintActive && this.velocity >= COMBAT.lunge.gallop,
@@ -1208,6 +1216,8 @@ export class PlayerSystem {
         stick: len > 0.3 ? moveDir : null,
         facing: this.facing,
         aim: aimLunge(feet, this.facing, bodies),
+        lock: lock ? { yaw: lock.yaw, step: lock.step } : null,
+        threat,
       },
       dt,
     );
@@ -1218,20 +1228,27 @@ export class PlayerSystem {
     if (r.start) {
       this.rear = newRear();
       this.recoverT = 0;
-      bus?.emit('player:combat', { act: r.start, phase: 'start', pos: this.pos3() });
+      bus?.emit('player:combat', { act: r.start, phase: 'start', pos: this.pos3(), ...(r.start === 'lunge' ? { kind: c.lungeKind ?? 'dodge', cost: r.cost } : {}), ...(r.start === 'bite' ? { chain: c.chain } : {}) });
     }
     if (r.start === 'dodge') {
-      this.spendStamina(COMBAT.dodge.stamina);
+      this.spendStamina(r.cost);
       this.animator.clips.stop('bite');
       this.animator.clips.play(c.side > 0 ? 'dodge_roll' : 'dodge_roll_left');
       this.noise('scuffle', COMBAT.dodge.noise * loud);
       this.sfx('sfx_rat_dodge_roll', undefined, this.surface);
+      if (r.perfect) {
+        // P4-067: a perfect dodge: the world slows for a breath and the counter window opens.
+        bus?.emit('player:combat', { act: 'dodge', phase: 'perfect', pos: this.pos3() });
+        bus?.emit('fight:feel', { kind: 'slowmo', sec: COMBAT.perfect.slowFor, k: COMBAT.perfect.slow, why: 'perfect_dodge' });
+        this.sfx('sfx_combat_perfect_dodge');
+      }
     } else if (r.start === 'bite') {
       this.animator.clips.play('bite');
       this.noise('scuffle', COMBAT.bite.noise * loud);
       this.sfx('sfx_combat_whoosh');
     } else if (r.start === 'lunge') {
-      this.spendStamina(COMBAT.lunge.stamina);
+      if (r.cost > 0) this.spendStamina(r.cost);
+      this.animator.clips.stop('bite');
       this.animator.clips.play('lunge');
       this.noise('scuffle', COMBAT.lunge.noise * loud);
       this.sfx('sfx_rat_lunge');
@@ -1239,7 +1256,8 @@ export class PlayerSystem {
     if (r.miss) bus?.emit('player:combat', { act: 'lunge', phase: 'miss', pos: this.pos3() });
     if (!biteOpen(c) && !lungeOpen(c)) return;
     const kind = c.act === 'lunge' ? 'lunge' : 'bite';
-    const yaw = kind === 'lunge' ? Math.atan2(c.dir[0], c.dir[1]) : this.facing;
+    // P4-067: a locked bite closes its jaws toward the locked rat (the body turns there at `lock.turn`).
+    const yaw = kind === 'lunge' ? Math.atan2(c.dir[0], c.dir[1]) : (c.aim ?? this.facing);
     const v = jawVolume(feet, yaw, this.tuning.scale);
     const hit = firstHit(v, bodies);
     if (!hit) return;
@@ -1249,16 +1267,25 @@ export class PlayerSystem {
     const dl = Math.hypot(dx, dz);
     const dir: [number, number] = dl > 1e-6 ? [dx / dl, dz / dl] : [Math.sin(yaw), Math.cos(yaw)];
     const L = COMBAT.lunge;
-    const n = kind === 'lunge' ? L.damage : COMBAT.bite.damage;
-    const landed = target.takeHit({ by: 'haru', kind, n, dir, knock: kind === 'lunge' ? L.knock : 0, stagger: kind === 'lunge' ? L.stagger : COMBAT.bite.stagger, pos: [...v.b] });
+    const finisher = target.stunned?.() === true;
+    // P4-067: a hit on a stunned rat (the finisher window) does double damage.
+    const n = (kind === 'lunge' ? L.damage : COMBAT.bite.damage) * (finisher ? 2 : 1);
+    const knock = kind === 'lunge' ? L.knock * (c.lungeKind === 'finisher' || c.lungeKind === 'counter' || finisher ? 1.4 : 1) : COMBAT.bite.knock;
+    const lungeKind = kind === 'lunge' ? (c.lungeKind ?? 'dodge') : undefined;
+    const landed = target.takeHit({ by: 'haru', kind, n, dir, knock, stagger: kind === 'lunge' ? L.stagger : COMBAT.bite.stagger, pos: [...v.b], ...(finisher ? { finisher: true } : {}) });
     landHit(c, target.id);
     if (kind === 'lunge') this.vel = [0, 0];
+    const H = COMBAT.hitStop;
+    const stop = !landed ? 0 : finisher ? H.finisher : kind === 'lunge' ? H.lunge : H.bite;
     if (landed) {
       this.combatHits++;
-      this.sfx('sfx_combat_bite');
+      this.sfx(finisher ? 'sfx_combat_finisher' : kind === 'lunge' ? 'sfx_combat_hit_heavy' : 'sfx_combat_bite');
+      bus?.emit('fight:feel', { kind: 'hitstop', sec: stop, why: finisher ? 'finisher' : kind });
+      // A lunge or a finisher that lands thumps the camera a little (the Camera shake setting).
+      if (finisher || kind === 'lunge') this.shakeCamera(finisher ? SHAKE.hurt : SHAKE.hurt * 0.6);
     }
-    bus?.emit('fight:hit', { target: target.id, by: 'haru', kind, n, pos: [...v.b], landed });
-    bus?.emit('player:combat', { act: kind, phase: 'hit', target: target.id, pos: this.pos3() });
+    bus?.emit('fight:hit', { target: target.id, by: 'haru', kind, n, pos: [...v.b], landed, knock, stop, ...(finisher ? { finisher: true } : {}), ...(lungeKind ? { lunge: lungeKind } : {}) });
+    bus?.emit('player:combat', { act: kind, phase: 'hit', target: target.id, pos: this.pos3(), ...(lungeKind ? { kind: lungeKind } : {}), ...(kind === 'bite' ? { chain: c.chain } : {}) });
   }
 
   /** The fight targets the jaws can reach now (alive ones of the region's live list). */
@@ -1294,10 +1321,42 @@ export class PlayerSystem {
   }
 
   /** P3-013 debug read: the combat act under way, its time, the lunge window and the hits landed. */
-  combatInfo(): { act: string; t: number; invulnerable: boolean; sinceDodge: number | null; queued: boolean; hit: string | null; missed: boolean; side: number; dir: [number, number]; hits: number; targets: FightBody[] } {
+  combatInfo(): { act: string; t: number; invulnerable: boolean; sinceDodge: number | null; queued: boolean; hit: string | null; missed: boolean; side: number; dir: [number, number]; hits: number; targets: FightBody[]; lock: string | null; chain: number; buffered: boolean; perfect: boolean; counter: boolean; lungeKind: string | null; step: number } {
     const c = this.combat;
     const r = (x: number): number => Math.round(x * 10000) / 10000;
-    return { act: c.act, t: r(c.t), invulnerable: invulnerable(c), sinceDodge: Number.isFinite(c.sinceDodge) ? r(c.sinceDodge) : null, queued: c.queued, hit: c.hit, missed: c.missed, side: c.side, dir: [r(c.dir[0]), r(c.dir[1])], hits: this.combatHits, targets: this.fightTargets().map((t) => t.body()) };
+    return { act: c.act, t: r(c.t), invulnerable: invulnerable(c), sinceDodge: Number.isFinite(c.sinceDodge) ? r(c.sinceDodge) : null, queued: c.queued, hit: c.hit, missed: c.missed, side: c.side, dir: [r(c.dir[0]), r(c.dir[1])], hits: this.combatHits, targets: this.fightTargets().map((t) => t.body()), lock: this.lockId, chain: c.chain, buffered: c.buffered, perfect: c.perfect, counter: counterOpen(c), lungeKind: c.lungeKind, step: r(c.step) };
+  }
+
+  /**
+   * P4-067: the rival the fight camera frames beside Haru: the soft lock's rat, else the nearest rat fighting him (within
+   * `CAMERA.foe.near`), only while a fight is on or one hunts him; null otherwise.
+   */
+  private cameraFoe(feet: { x: number; z: number }): Vec3Tuple | null {
+    const all = this.fightTargets().filter((t) => t.kind === 'rat' && t.engaged?.() === true);
+    if (all.length === 0) return null;
+    const locked = this.lockId ? all.find((t) => t.id === this.lockId) : undefined;
+    let best: Vec3Tuple | null = locked ? locked.body().pos : null;
+    if (!best) {
+      let bd = Infinity;
+      for (const t of all) {
+        const p = t.body().pos;
+        const d = Math.hypot(p[0] - feet.x, p[2] - feet.z);
+        if (d < bd) {
+          bd = d;
+          best = p;
+        }
+      }
+    }
+    return best && Math.hypot(best[0] - feet.x, best[2] - feet.z) <= CAMERA.foe.near ? best : null;
+  }
+
+  /**
+   * P4-067: the soft lock's rat (id and feet) while it fights Haru, or null: the HUD's target ring and the fight camera.
+   */
+  lockInfo(): { id: string; pos: Vec3Tuple } | null {
+    if (!this.lockId) return null;
+    const t = this.fightTargets().find((x) => x.id === this.lockId);
+    return t ? { id: t.id, pos: t.body().pos } : null;
   }
 
   private blockedTimer = 0;
@@ -1458,10 +1517,21 @@ export class PlayerSystem {
       this.turnKindNow = 'none';
     }
     // P3-013: planted for a bite, slowed in a lunge's recovery (most after a miss: the opening).
-    if (!air && (cb.act === 'bite' || cb.act === 'recover')) {
+    if (!air && steppingIn(cb) && cb.aim !== null) {
+      // P4-067: a locked bite steps in toward its rat on an ease out (the stick does not steer it).
+      const sp = dashSpeed(cb.step, COMBAT.lock.stepTime, cb.t, dt);
+      this.vel = [Math.sin(cb.aim) * sp, Math.cos(cb.aim) * sp];
+    } else if (!air && (cb.act === 'bite' || cb.act === 'recover')) {
       const cap = (cb.act === 'bite' ? COMBAT.bite.slow : cb.missed ? COMBAT.lunge.slow : 0.5) * PLAYER_SPEED.walk * mul;
       const v = Math.hypot(this.vel[0], this.vel[1]);
       if (v > cap) this.vel = [(this.vel[0] * cap) / v, (this.vel[1] * cap) / v];
+    }
+    if (!air && cb.act === 'bite' && cb.aim !== null) {
+      // P4-067: the soft lock turns the body onto the locked rat.
+      const d = angleDelta(this.facing, cb.aim);
+      const turn = Math.sign(d) * Math.min(Math.abs(d), COMBAT.lock.turn * dt);
+      this.facing += turn;
+      this.turnRate = turn / dt;
     }
     // P2-064: the run out off a slide's low end eases back to the stick's speed (at least a walk) in `runOutTau` s.
     if (this.runOutT > 0 && !air) {
@@ -3803,7 +3873,10 @@ export class PlayerSystem {
     // P4-029: a follower to keep in view (the kitten), only within `CAMERA.follower.near` of the feet.
     const fl = this.ctx?.cameraFollower?.() ?? null;
     const follower = fl && Math.hypot(fl[0] - camFeet.x, fl[2] - camFeet.z) <= CAMERA.follower.near ? { x: fl[0], y: fl[1], z: fl[2] } : null;
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
+    // P4-067: in a fight the rival Haru fights shares the frame (the soft lock's rat, else the nearest rival fighting him).
+    const foeAt = this.cameraFoe(camFeet);
+    const foe = foeAt ? { x: foeAt[0], y: foeAt[1], z: foeAt[2] } : null;
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */

@@ -4815,6 +4815,48 @@
       ],
       "priority": 2,
       "created": "2026-10-27T01:02:02.274Z"
+    },
+    {
+      "id": "sfx_combat_hit_heavy",
+      "desc": "a heavy rat bite that lands hard: a meaty thump with a short squeal of fur, small, close, punchy",
+      "prompt": null,
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-28T05:27:26.297Z"
+    },
+    {
+      "id": "sfx_combat_perfect_dodge",
+      "desc": "a perfect dodge in a rat fight: a quick airy whoosh that drops in pitch and stretches, like time slowing for a breath",
+      "prompt": null,
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-28T05:27:26.333Z"
+    },
+    {
+      "id": "sfx_combat_finisher",
+      "desc": "the finishing bite that beats a rival rat: a solid thump, a sharp squeak and a little skid on the floor",
+      "prompt": null,
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 2,
+      "created": "2026-10-28T05:27:26.368Z"
     }
   ]
 }

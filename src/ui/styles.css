@@ -764,3 +764,41 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .retry-card-back { font-size: 22px; font-weight: 600; letter-spacing: 0.08em; color: var(--bone); padding-top: 10px; border-top: 1px solid rgba(46, 230, 214, 0.4); }
 .retry-card-step { max-width: min(620px, calc(100vw - 32px)); font-size: 18px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.35; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .retry-card { transition: none; } }
+
+/* P4-067 the fight layer. The control strip sits bottom right (the hide peek keeps that corner free; it is off in a hide):
+   the verbs with the device's real glyphs. A lesson row lights up; the lunge row dims when there is no stamina for it. */
+.hud-fight-layer { position: absolute; inset: 0; pointer-events: none; }
+.hud-fight { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); box-sizing: border-box; min-width: 248px; max-width: min(340px, calc(100vw - 36px)); padding: 8px 14px 10px 12px; background: var(--panel); border: 1px solid rgba(46, 230, 214, 0.45); box-shadow: var(--glow); animation: hud-health-in 180ms ease-out; transition: opacity 200ms; }
+.hud-fight::before { content: ''; position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-right: 2px solid var(--lantern-red); border-top: 2px solid var(--lantern-red); }
+.hud-fight.away { opacity: 0; }
+.hud-fight-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sodium); margin-bottom: 4px; }
+.hud-fight.counter { border-color: var(--sodium); box-shadow: 0 0 18px rgba(255, 158, 61, 0.45); }
+.hud-fight-row { display: grid; grid-template-columns: auto; padding: 3px 6px; margin: 0 -6px; border-left: 3px solid transparent; transition: background 160ms, border-color 160ms, opacity 160ms; }
+.hud-fight-key { font-size: 19px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.25; }
+.hud-fight-key .glyph { vertical-align: middle; margin: 0 4px 0 0; }
+.hud-fight-sub { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
+.hud-fight-row.lit { background: rgba(255, 158, 61, 0.16); border-left-color: var(--sodium); animation: hud-fight-lit 900ms ease-in-out infinite alternate; }
+.hud-fight-row.lit .hud-fight-sub { color: var(--sodium); }
+.hud-fight-row.tired { opacity: 0.5; }
+.hud-fight-row.tired .hud-fight-sub { color: var(--lantern-red); }
+@keyframes hud-fight-lit { from { background: rgba(255, 158, 61, 0.1); } to { background: rgba(255, 158, 61, 0.26); } }
+/* Rival health over its head: diamonds (Haru's own pips are round), solid for health left, hollow for lost. */
+.hud-foes { position: absolute; inset: 0; }
+.hud-foe { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; will-change: transform; }
+.hud-foe-pips { display: flex; gap: 5px; padding: 4px 7px; background: rgba(11, 14, 20, 0.7); border: 1px solid rgba(232, 224, 208, 0.25); border-radius: 10px; }
+.hud-foe-pip { display: block; width: 9px; height: 9px; box-sizing: border-box; border: 2px solid rgba(232, 224, 208, 0.45); transform: rotate(45deg); background: transparent; transition: background 120ms, border-color 120ms; }
+.hud-foe-pip.on { border-color: var(--bone); background: var(--sodium); box-shadow: 0 0 5px rgba(255, 158, 61, 0.7); }
+.hud-foe.locked .hud-foe-pips { border-color: rgba(226, 56, 43, 0.85); }
+.hud-foe-tag { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #ffd36b; text-shadow: 0 1px 0 var(--ink), 0 0 6px rgba(0, 0, 0, 0.8); }
+.hud-foe.windup .hud-foe-tag { font-size: 20px; color: var(--lantern-red); animation: hud-foe-warn 220ms ease-in-out infinite alternate; }
+.hud-foe.stunned .hud-foe-pips { border-color: #ffd36b; }
+@keyframes hud-foe-warn { from { opacity: 0.55; } to { opacity: 1; } }
+/* A short pop over the rat: "Perfect dodge", "Finisher". */
+.hud-fight-pop { position: absolute; left: 0; top: 0; padding: 3px 12px; background: var(--panel); border: 1px solid var(--sodium); color: var(--sodium); font-size: 17px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; will-change: transform; animation: hud-health-in 140ms ease-out; }
+/* A lunge's stamina cost: the share it took, red under the arc while it drains. */
+.hud-stamina .cost { fill: none; stroke: var(--lantern-red); stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(226, 56, 43, 0.8)); }
+@media (max-width: 640px) {
+  .hud-fight { min-width: 0; padding: 6px 10px 8px 9px; }
+  .hud-fight-key { font-size: 16px; }
+  .hud-fight-sub { font-size: 11px; }
+}
