@@ -1608,3 +1608,10 @@ Boxed HUD labels use even padding, give back the trailing letter-spacing with a 
 - Decision: M38 Ginko is in person all mission (escort); the envoy (dobu_envoy) is in person at sento.boiler_room; Tetsu's M38_010 and M38_020 are the den brief and play `unseen`. Why: the escort follows Haru, and the envoy only stands at the meeting.
 - Decision: the hired market cat has no lines. Removed M38_b05 and M38_b06 (cat speech). Why: cats do not talk in Nezumi; Shiro is the only cat with speech, and by design his voice is rare.
 - Decision: M38_trap cutscene has no music key (the stealth track carries on; mus_truce_tense has no stem yet) and no equip action (the mission forces the shield). The envoy, grunts and cat are staged through sento's own `stage` (builder adds `envoy`, `grunts`, `cat`, `steam` keys).
+
+## 2026-10-29 P5-003 M40 and CH4_end story calls
+- Decision: Ginko is a handler (away) all of M40 and in the finale; Denki is a radio voice (shield pride); Gonzo and Haru are in person. Why: matches P5-001 and P5-002 calls; the boss arena has no place for the escort.
+- Decision: M40_050 and M40_060 are now about the muster and the courier contract. The muster is told once, in Ginko's briefing (M40_010), the only line with "bridge". Gonzo's reveal uses the STORY.md wording with contractions ("I'm"), split over M40_250, 260, 270.
+- Decision: added Gonzo's parting clue M40_285 "Ask the one with the bell." (Shiro's bell tick, set up in M30). Why: the reveal needs a hook for Haru's "Shiro?" question without Gonzo explaining.
+- Decision: M40_210 (pipe swing) dropped; M40_220 now keyed to event:high_ground (the platform ring). The end group is gone: M40_290 to 320 are played by the CH4_end shots, so there is no double play. Haru-hit trigger is event:haru_hit (was detected); retries are per phase (retry_phase1 to 3) with checkpoint:1 to 3 lines.
+- Decision: CH4_end has no music key (mus_ch4_finale_sting has no stem). Cards: Chapter 4 complete (水没区 Drowned Quarter), then Chapter 5 (溝の誓い Oath of the Gutter), both words in the signage list.

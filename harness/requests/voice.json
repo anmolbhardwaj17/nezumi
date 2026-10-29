@@ -11637,18 +11637,26 @@
     {
       "id": "vo_M40_010",
       "speaker": "ginko",
-      "text": "Gonzo's arena. Flooded. He wants you.",
-      "direction": "low",
+      "text": "The Dobu-kai mustered at the bridge last night. Every grunt, one flag. Gonzo's.",
+      "direction": "low, flat, handler in the ear",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.656Z"
+      "updated": "2026-10-29T11:18:51.426Z",
+      "redo": {
+        "at": "2026-10-29T11:18:51.426Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_020",
       "speaker": "denki",
-      "text": "Shield! Fixed! Polished! Dented a little more! Good luck!",
-      "direction": "very fast",
+      "text": "Shield fixed! Polished! Dented a little more! Pride of the workshop!",
+      "direction": "very fast, radio crackle",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.694Z"
+      "updated": "2026-10-29T11:18:51.491Z",
+      "redo": {
+        "at": "2026-10-29T11:18:51.492Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_030",
@@ -11656,135 +11664,167 @@
       "text": "Big rat. Big water. Little me.",
       "direction": "whisper",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.733Z"
+      "updated": "2026-10-29T11:18:51.523Z"
     },
     {
       "id": "vo_M40_040",
       "speaker": "ginko",
       "text": "Dodge his charge. Bait him into the wall. Then bite.",
-      "direction": "teacherly",
+      "direction": "calm",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.775Z"
+      "updated": "2026-10-29T11:18:51.554Z"
     },
     {
       "id": "vo_M40_050",
       "speaker": "gonzo",
-      "text": "Little courier. You cut my bridge.",
-      "direction": "very deep, wet growl",
+      "text": "Little courier! The whole Dobu-kai came when I called. Who comes when you call?",
+      "direction": "very deep, booming, wet growl",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.813Z"
+      "updated": "2026-10-29T11:18:51.588Z",
+      "redo": {
+        "at": "2026-10-29T11:18:51.589Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_060",
       "speaker": "gonzo",
-      "text": "Now I cut you.",
-      "direction": "very deep, slow",
+      "text": "The courier contract is mine. Hand it over, or I take it with my tooth.",
+      "direction": "very deep, slow, amused",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.852Z"
+      "updated": "2026-10-29T11:18:51.621Z",
+      "redo": {
+        "at": "2026-10-29T11:18:51.622Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_070",
       "speaker": "ginko",
       "text": "He charges in a line. Sidestep late. Let him hit the wall.",
-      "direction": "sharp, teacherly",
+      "direction": "low",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.890Z"
+      "updated": "2026-10-29T11:18:51.653Z"
     },
     {
       "id": "vo_M40_080",
       "speaker": "ginko",
       "text": "Wait. Wait. Now!",
-      "direction": "sharp",
+      "direction": "tight, sharp on Now",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.928Z"
+      "updated": "2026-10-29T11:18:51.717Z"
     },
     {
       "id": "vo_M40_090",
       "speaker": "ginko",
       "text": "Stunned. Bite now. Three bites, then back off.",
-      "direction": "urgent",
+      "direction": "quick",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:13.968Z"
+      "updated": "2026-10-29T11:18:51.781Z"
     },
     {
       "id": "vo_M40_100",
       "speaker": "gonzo",
       "text": "Grunts! Show the runt what a gang is!",
-      "direction": "very deep, booming",
+      "direction": "very deep, roar",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.007Z"
+      "updated": "2026-10-29T11:18:51.812Z"
     },
     {
       "id": "vo_M40_110",
       "speaker": "ginko",
-      "text": "He summons grunts and throws junk. Open valve A. Flood the low ring.",
-      "direction": "urgent",
+      "text": "Three grunts. Keep moving. Valve A floods the low ring.",
+      "direction": "low",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.045Z"
+      "updated": "2026-10-29T11:18:51.844Z",
+      "redo": {
+        "at": "2026-10-29T11:18:51.844Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_120",
       "speaker": "haru",
-      "text": "Valve A. Turning. Come on.",
-      "direction": "breathless, grunting",
+      "text": "Valve A. Turning. Come on, come on.",
+      "direction": "effort, breathy",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.082Z"
+      "updated": "2026-10-29T11:18:51.941Z",
+      "redo": {
+        "at": "2026-10-29T11:18:51.942Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_130",
       "speaker": "denki",
-      "text": "Water rising! Low ring flooded! Beautiful!",
-      "direction": "very fast",
+      "text": "Water rising! Low ring flooded! Beautiful! They are slow in it!",
+      "direction": "very fast, radio crackle",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.123Z"
+      "updated": "2026-10-29T11:18:51.973Z",
+      "redo": {
+        "at": "2026-10-29T11:18:51.974Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_140",
       "speaker": "ginko",
-      "text": "He throws junk. Roll aside. The shield can take a hit.",
-      "direction": "teacherly",
+      "text": "Junk! Watch the shadow on the floor. Roll, or shield it.",
+      "direction": "brisk",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.163Z"
+      "updated": "2026-10-29T11:18:51.909Z",
+      "redo": {
+        "at": "2026-10-29T11:18:51.909Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_150",
       "speaker": "gonzo",
       "text": "The whole arena is mine! Drown, courier!",
-      "direction": "booming, wet",
+      "direction": "very deep, booming",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.202Z"
+      "updated": "2026-10-29T11:18:52.006Z"
     },
     {
       "id": "vo_M40_160",
       "speaker": "ginko",
-      "text": "Everything is flooding. Parry his bite with the shield. Open valve B.",
-      "direction": "urgent",
+      "text": "Everything floods. Block his bite when it flashes red. Then valve B.",
+      "direction": "low",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.241Z"
+      "updated": "2026-10-29T11:18:52.038Z",
+      "redo": {
+        "at": "2026-10-29T11:18:52.038Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_170",
       "speaker": "haru",
       "text": "Parry! Not today, Gonzo!",
-      "direction": "breathless",
+      "direction": "bright",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.281Z"
+      "updated": "2026-10-29T11:18:52.136Z"
     },
     {
       "id": "vo_M40_180",
       "speaker": "haru",
       "text": "Valve B. Almost. Almost...",
-      "direction": "breathless, grunting",
+      "direction": "effort, breathy",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.322Z"
+      "updated": "2026-10-29T11:18:52.200Z"
     },
     {
       "id": "vo_M40_190",
       "speaker": "ginko",
-      "text": "The current! He is going into the wall!",
-      "direction": "shout",
+      "text": "The current! Keep him in its path!",
+      "direction": "sharp",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.363Z"
+      "updated": "2026-10-29T11:18:52.233Z",
+      "redo": {
+        "at": "2026-10-29T11:18:52.234Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_200",
@@ -11792,7 +11832,7 @@
       "text": "Urgh!",
       "direction": "very deep, gasp",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.404Z"
+      "updated": "2026-10-29T11:18:52.267Z"
     },
     {
       "id": "vo_M40_210",
@@ -11805,130 +11845,138 @@
     {
       "id": "vo_M40_220",
       "speaker": "ginko",
-      "text": "Platforms are sinking. Double jump to the next one.",
-      "direction": "double jump hint",
+      "text": "The platform ring is high ground. Hop up when the water climbs.",
+      "direction": "calm",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.481Z"
+      "updated": "2026-10-29T11:18:52.300Z",
+      "redo": {
+        "at": "2026-10-29T11:18:52.300Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_230",
       "speaker": "gonzo",
       "text": "Heh... heh heh. You are good, runner.",
-      "direction": "very deep, weakened, wet laugh",
+      "direction": "very deep, wet laugh, breathless",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.522Z"
+      "updated": "2026-10-29T11:18:52.332Z"
     },
     {
       "id": "vo_M40_240",
       "speaker": "haru",
       "text": "It is over, Gonzo. Leave the gutters.",
-      "direction": "low",
+      "direction": "steady, out of breath",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.560Z"
+      "updated": "2026-10-29T11:18:52.365Z"
     },
     {
       "id": "vo_M40_250",
       "speaker": "gonzo",
-      "text": "You think I am the one hunting you?",
-      "direction": "very deep, slow, wet growl",
+      "text": "You think I'm the one hunting you?",
+      "direction": "very deep, slow, a laugh under it",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.598Z"
+      "updated": "2026-10-29T11:18:52.404Z",
+      "redo": {
+        "at": "2026-10-29T11:18:52.404Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M40_260",
       "speaker": "gonzo",
       "text": "The cat wants the old man.",
-      "direction": "very deep, slow",
+      "direction": "very deep, quiet, deliberate",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.638Z"
+      "updated": "2026-10-29T11:18:52.437Z"
     },
     {
       "id": "vo_M40_270",
       "speaker": "gonzo",
       "text": "I was just paid to bring him.",
-      "direction": "very deep, slow, final",
+      "direction": "very deep, almost gentle",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.678Z"
+      "updated": "2026-10-29T11:18:52.470Z"
     },
     {
       "id": "vo_M40_280",
       "speaker": "haru",
       "text": "Paid by who? Shiro?",
-      "direction": "whisper",
+      "direction": "small, shaken",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.720Z"
+      "updated": "2026-10-29T11:18:52.506Z"
     },
     {
       "id": "vo_M40_290",
       "speaker": "ginko",
       "text": "Quiet. Listen to the water.",
-      "direction": "low",
+      "direction": "soft, low",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.763Z"
+      "updated": "2026-10-29T11:18:52.571Z"
     },
     {
       "id": "vo_M40_300",
       "speaker": "ginko",
       "text": "Gonzo is down. The Dobu-kai are broken. But not the cat.",
-      "direction": "quiet, serious",
+      "direction": "soft, low",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.805Z"
+      "updated": "2026-10-29T11:18:52.603Z"
     },
     {
       "id": "vo_M40_310",
       "speaker": "haru",
       "text": "Tetsu. We have to warn him.",
-      "direction": "small",
+      "direction": "low, urgent",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.847Z"
+      "updated": "2026-10-29T11:18:52.635Z"
     },
     {
       "id": "vo_M40_320",
       "speaker": "ginko",
       "text": "Yes. Come. We go home.",
-      "direction": "quiet, tired",
+      "direction": "soft",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.886Z"
+      "updated": "2026-10-29T11:18:52.668Z"
     },
     {
       "id": "vo_M40_330",
       "speaker": "ginko",
       "text": "He has you. Dodge. Use the walls.",
-      "direction": "sharp",
+      "direction": "quick",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.925Z"
+      "updated": "2026-10-29T11:18:52.700Z"
     },
     {
       "id": "vo_M40_340",
       "speaker": "haru",
       "text": "Sidestep late. Bite fast.",
-      "direction": "low",
+      "direction": "focused",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:14.963Z"
+      "updated": "2026-10-29T11:18:52.732Z"
     },
     {
       "id": "vo_M40_350",
       "speaker": "ginko",
       "text": "Standing in a flooding arena. Bold choice.",
-      "direction": "dry",
+      "direction": "deadpan",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:15.003Z"
+      "updated": "2026-10-29T11:18:52.829Z"
     },
     {
       "id": "vo_M40_360",
       "speaker": "ginko",
       "text": "Bonus: parry five times.",
-      "direction": "dry",
+      "direction": "brisk",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:15.044Z"
+      "updated": "2026-10-29T11:18:52.861Z"
     },
     {
       "id": "vo_M40_370",
       "speaker": "ginko",
       "text": "Five parries. Denki will faint with joy.",
-      "direction": "rare smile audible",
+      "direction": "dry, a little fond",
       "mission": "M40",
-      "updated": "2026-10-08T20:41:15.084Z"
+      "updated": "2026-10-29T11:18:52.895Z"
     },
     {
       "id": "vo_M40_b01",
@@ -17885,6 +17933,118 @@
       "direction": "puzzled, Japanese only",
       "mission": "M38",
       "updated": "2026-10-29T11:06:40.621Z"
+    },
+    {
+      "id": "vo_M40_015",
+      "speaker": "ginko",
+      "text": "He wants the courier contract. He wants you in his flooded arena.",
+      "direction": "low",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:51.459Z"
+    },
+    {
+      "id": "vo_M40_072",
+      "speaker": "ginko",
+      "text": "Checkpoint. Line, wall, bite. Breathe first.",
+      "direction": "quiet",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:51.685Z"
+    },
+    {
+      "id": "vo_M40_085",
+      "speaker": "ginko",
+      "text": "Paw up. That is a slam. Out of the ring!",
+      "direction": "quick",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:51.749Z"
+    },
+    {
+      "id": "vo_M40_115",
+      "speaker": "ginko",
+      "text": "Checkpoint. Grunts, junk, then valve A.",
+      "direction": "quiet",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:51.877Z"
+    },
+    {
+      "id": "vo_M40_165",
+      "speaker": "ginko",
+      "text": "Checkpoint. Wait for the red flash. Block on the flash.",
+      "direction": "quiet",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.069Z"
+    },
+    {
+      "id": "vo_M40_168",
+      "speaker": "ginko",
+      "text": "Red flash! Shield up!",
+      "direction": "sharp",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.103Z"
+    },
+    {
+      "id": "vo_M40_175",
+      "speaker": "denki",
+      "text": "That clang! That is MY clang! Do it again!",
+      "direction": "very fast, radio crackle",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.168Z"
+    },
+    {
+      "id": "vo_M40_285",
+      "speaker": "gonzo",
+      "text": "Ask the one with the bell.",
+      "direction": "very deep, tired, fading",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.538Z"
+    },
+    {
+      "id": "vo_M40_342",
+      "speaker": "haru",
+      "text": "Keep moving. Valve A first.",
+      "direction": "focused",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.765Z"
+    },
+    {
+      "id": "vo_M40_344",
+      "speaker": "haru",
+      "text": "Wait for the flash. Block. Then valve B.",
+      "direction": "focused",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.797Z"
+    },
+    {
+      "id": "vo_M40_b07",
+      "speaker": "gonzo",
+      "text": "Flat as a cracker!",
+      "direction": "very deep, booming",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.927Z"
+    },
+    {
+      "id": "vo_M40_b08",
+      "speaker": "dobu_grunt",
+      "text": "Sorry, Boss...",
+      "direction": "small, groaning",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.960Z"
+    },
+    {
+      "id": "vo_M40_b09",
+      "speaker": "dobu_grunt",
+      "text": "The low ring! Climb!",
+      "direction": "rough, panicked",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:52.992Z"
+    },
+    {
+      "id": "vo_M40_b10",
+      "speaker": "gonzo",
+      "text": "Grr! You bite hard for a runt!",
+      "direction": "very deep, snarl",
+      "mission": "M40",
+      "updated": "2026-10-29T11:18:53.024Z"
     }
   ]
 }

@@ -4,24 +4,29 @@
     "M40_open": "start",
     "M40_gonzo_in": "event:gonzo_enters",
     "M40_phase1": "beat:2",
-    "M40_dodge": "event:gonzo_charge",
+    "M40_cp1": "checkpoint:1",
+    "M40_dodge": "event:gonzo_charge_tell",
+    "M40_slam_tell": "event:gonzo_slam_tell",
     "M40_stunned": "event:gonzo_stunned",
     "M40_phase2": "beat:3",
+    "M40_cp2": "checkpoint:2",
+    "M40_junk": "event:junk_throw",
     "M40_valve_a": "event:valve_a",
     "M40_valve_a_done": "event:valve_a_open",
-    "M40_junk": "event:junk_throw",
     "M40_phase3": "beat:4",
+    "M40_cp3": "checkpoint:3",
+    "M40_bite_tell": "event:gonzo_bite_tell",
     "M40_parry": "event:parry",
     "M40_valve_b": "event:valve_b",
     "M40_slam": "event:valve_b_open",
-    "M40_swing": "event:pipe_swing",
-    "M40_jump": "event:platform_gap",
+    "M40_jump": "event:high_ground",
     "M40_cut1": "event:cutscene_gonzo_down",
     "M40_cut2": "event:cutscene_gonzo_reveal",
     "M40_cut3": "event:cutscene_quiet",
-    "M40_end": "end",
-    "M40_caught": "event:detected",
-    "M40_retry": "event:retry",
+    "M40_caught": "event:haru_hit",
+    "M40_retry1": "event:retry_phase1",
+    "M40_retry2": "event:retry_phase2",
+    "M40_retry3": "event:retry_phase3",
     "M40_idle": "idle:30",
     "M40_optional": "event:optional_goal",
     "M40_optional_done": "event:optional_done"
@@ -32,20 +37,32 @@
         {
           "id": "M40_010",
           "speaker": "ginko",
-          "text": "Gonzo's arena. Flooded. He wants you.",
+          "text": "The Dobu-kai mustered at the bridge last night. Every grunt, one flag. Gonzo's.",
           "emotion": "tense",
           "trigger": "start",
           "voice": "vo_M40_010",
-          "note": "low"
+          "note": "low, flat, handler in the ear",
+          "offscreen": "handler"
+        },
+        {
+          "id": "M40_015",
+          "speaker": "ginko",
+          "text": "He wants the courier contract. He wants you in his flooded arena.",
+          "emotion": "dry",
+          "trigger": "start",
+          "voice": "vo_M40_015",
+          "note": "low",
+          "offscreen": "handler"
         },
         {
           "id": "M40_020",
           "speaker": "denki",
-          "text": "Shield! Fixed! Polished! Dented a little more! Good luck!",
+          "text": "Shield fixed! Polished! Dented a little more! Pride of the workshop!",
           "emotion": "excited",
           "trigger": "start",
           "voice": "vo_M40_020",
-          "note": "very fast"
+          "note": "very fast, radio crackle",
+          "offscreen": "radio"
         },
         {
           "id": "M40_030",
@@ -63,7 +80,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M40_040",
-          "note": "teacherly"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -72,20 +90,20 @@
         {
           "id": "M40_050",
           "speaker": "gonzo",
-          "text": "Little courier. You cut my bridge.",
+          "text": "Little courier! The whole Dobu-kai came when I called. Who comes when you call?",
           "emotion": "mocking",
           "trigger": "event:gonzo_enters",
           "voice": "vo_M40_050",
-          "note": "very deep, wet growl"
+          "note": "very deep, booming, wet growl"
         },
         {
           "id": "M40_060",
           "speaker": "gonzo",
-          "text": "Now I cut you.",
+          "text": "The courier contract is mine. Hand it over, or I take it with my tooth.",
           "emotion": "mocking",
           "trigger": "event:gonzo_enters",
           "voice": "vo_M40_060",
-          "note": "very deep, slow"
+          "note": "very deep, slow, amused"
         }
       ]
     },
@@ -98,7 +116,22 @@
           "emotion": "tense",
           "trigger": "beat:2",
           "voice": "vo_M40_070",
-          "note": "sharp, teacherly"
+          "note": "low",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M40_cp1": {
+      "lines": [
+        {
+          "id": "M40_072",
+          "speaker": "ginko",
+          "text": "Checkpoint. Line, wall, bite. Breathe first.",
+          "emotion": "dry",
+          "trigger": "checkpoint:1",
+          "voice": "vo_M40_072",
+          "note": "quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -109,9 +142,24 @@
           "speaker": "ginko",
           "text": "Wait. Wait. Now!",
           "emotion": "tense",
-          "trigger": "event:gonzo_charge",
+          "trigger": "event:gonzo_charge_tell",
           "voice": "vo_M40_080",
-          "note": "sharp"
+          "note": "tight, sharp on Now",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M40_slam_tell": {
+      "lines": [
+        {
+          "id": "M40_085",
+          "speaker": "ginko",
+          "text": "Paw up. That is a slam. Out of the ring!",
+          "emotion": "alarmed",
+          "trigger": "event:gonzo_slam_tell",
+          "voice": "vo_M40_085",
+          "note": "quick",
+          "offscreen": "handler"
         }
       ]
     },
@@ -124,7 +172,8 @@
           "emotion": "tense",
           "trigger": "event:gonzo_stunned",
           "voice": "vo_M40_090",
-          "note": "urgent"
+          "note": "quick",
+          "offscreen": "handler"
         }
       ]
     },
@@ -137,42 +186,31 @@
           "emotion": "shouting",
           "trigger": "beat:3",
           "voice": "vo_M40_100",
-          "note": "very deep, booming"
+          "note": "very deep, roar"
         },
         {
           "id": "M40_110",
           "speaker": "ginko",
-          "text": "He summons grunts and throws junk. Open valve A. Flood the low ring.",
+          "text": "Three grunts. Keep moving. Valve A floods the low ring.",
           "emotion": "tense",
           "trigger": "beat:3",
           "voice": "vo_M40_110",
-          "note": "urgent"
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     },
-    "M40_valve_a": {
+    "M40_cp2": {
       "lines": [
         {
-          "id": "M40_120",
-          "speaker": "haru",
-          "text": "Valve A. Turning. Come on.",
-          "emotion": "strained",
-          "trigger": "event:valve_a",
-          "voice": "vo_M40_120",
-          "note": "breathless, grunting"
-        }
-      ]
-    },
-    "M40_valve_a_done": {
-      "lines": [
-        {
-          "id": "M40_130",
-          "speaker": "denki",
-          "text": "Water rising! Low ring flooded! Beautiful!",
-          "emotion": "excited",
-          "trigger": "event:valve_a_open",
-          "voice": "vo_M40_130",
-          "note": "very fast"
+          "id": "M40_115",
+          "speaker": "ginko",
+          "text": "Checkpoint. Grunts, junk, then valve A.",
+          "emotion": "dry",
+          "trigger": "checkpoint:2",
+          "voice": "vo_M40_115",
+          "note": "quiet",
+          "offscreen": "handler"
         }
       ]
     },
@@ -181,11 +219,39 @@
         {
           "id": "M40_140",
           "speaker": "ginko",
-          "text": "He throws junk. Roll aside. The shield can take a hit.",
+          "text": "Junk! Watch the shadow on the floor. Roll, or shield it.",
           "emotion": "dry",
           "trigger": "event:junk_throw",
           "voice": "vo_M40_140",
-          "note": "teacherly"
+          "note": "brisk",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M40_valve_a": {
+      "lines": [
+        {
+          "id": "M40_120",
+          "speaker": "haru",
+          "text": "Valve A. Turning. Come on, come on.",
+          "emotion": "strained",
+          "trigger": "event:valve_a",
+          "voice": "vo_M40_120",
+          "note": "effort, breathy"
+        }
+      ]
+    },
+    "M40_valve_a_done": {
+      "lines": [
+        {
+          "id": "M40_130",
+          "speaker": "denki",
+          "text": "Water rising! Low ring flooded! Beautiful! They are slow in it!",
+          "emotion": "excited",
+          "trigger": "event:valve_a_open",
+          "voice": "vo_M40_130",
+          "note": "very fast, radio crackle",
+          "offscreen": "radio"
         }
       ]
     },
@@ -198,16 +264,45 @@
           "emotion": "mocking",
           "trigger": "beat:4",
           "voice": "vo_M40_150",
-          "note": "booming, wet"
+          "note": "very deep, booming"
         },
         {
           "id": "M40_160",
           "speaker": "ginko",
-          "text": "Everything is flooding. Parry his bite with the shield. Open valve B.",
+          "text": "Everything floods. Block his bite when it flashes red. Then valve B.",
           "emotion": "tense",
           "trigger": "beat:4",
           "voice": "vo_M40_160",
-          "note": "urgent"
+          "note": "low",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M40_cp3": {
+      "lines": [
+        {
+          "id": "M40_165",
+          "speaker": "ginko",
+          "text": "Checkpoint. Wait for the red flash. Block on the flash.",
+          "emotion": "dry",
+          "trigger": "checkpoint:3",
+          "voice": "vo_M40_165",
+          "note": "quiet",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M40_bite_tell": {
+      "lines": [
+        {
+          "id": "M40_168",
+          "speaker": "ginko",
+          "text": "Red flash! Shield up!",
+          "emotion": "alarmed",
+          "trigger": "event:gonzo_bite_tell",
+          "voice": "vo_M40_168",
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -220,7 +315,17 @@
           "emotion": "cocky",
           "trigger": "event:parry",
           "voice": "vo_M40_170",
-          "note": "breathless"
+          "note": "bright"
+        },
+        {
+          "id": "M40_175",
+          "speaker": "denki",
+          "text": "That clang! That is MY clang! Do it again!",
+          "emotion": "excited",
+          "trigger": "event:parry",
+          "voice": "vo_M40_175",
+          "note": "very fast, radio crackle",
+          "offscreen": "radio"
         }
       ]
     },
@@ -233,7 +338,7 @@
           "emotion": "strained",
           "trigger": "event:valve_b",
           "voice": "vo_M40_180",
-          "note": "breathless, grunting"
+          "note": "effort, breathy"
         }
       ]
     },
@@ -242,11 +347,12 @@
         {
           "id": "M40_190",
           "speaker": "ginko",
-          "text": "The current! He is going into the wall!",
+          "text": "The current! Keep him in its path!",
           "emotion": "alarmed",
           "trigger": "event:valve_b_open",
           "voice": "vo_M40_190",
-          "note": "shout"
+          "note": "sharp",
+          "offscreen": "handler"
         },
         {
           "id": "M40_200",
@@ -259,29 +365,17 @@
         }
       ]
     },
-    "M40_swing": {
-      "lines": [
-        {
-          "id": "M40_210",
-          "speaker": "ginko",
-          "text": "Swing the overhead pipe. Dodge the wave and land on the platform.",
-          "emotion": "dry",
-          "trigger": "event:pipe_swing",
-          "voice": "vo_M40_210",
-          "note": "swing hint"
-        }
-      ]
-    },
     "M40_jump": {
       "lines": [
         {
           "id": "M40_220",
           "speaker": "ginko",
-          "text": "Platforms are sinking. Double jump to the next one.",
+          "text": "The platform ring is high ground. Hop up when the water climbs.",
           "emotion": "dry",
-          "trigger": "event:platform_gap",
+          "trigger": "event:high_ground",
           "voice": "vo_M40_220",
-          "note": "double jump hint"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -294,7 +388,7 @@
           "emotion": "mocking",
           "trigger": "event:cutscene_gonzo_down",
           "voice": "vo_M40_230",
-          "note": "very deep, weakened, wet laugh"
+          "note": "very deep, wet laugh, breathless"
         },
         {
           "id": "M40_240",
@@ -303,7 +397,7 @@
           "emotion": "determined",
           "trigger": "event:cutscene_gonzo_down",
           "voice": "vo_M40_240",
-          "note": "low"
+          "note": "steady, out of breath"
         }
       ]
     },
@@ -312,11 +406,11 @@
         {
           "id": "M40_250",
           "speaker": "gonzo",
-          "text": "You think I am the one hunting you?",
+          "text": "You think I'm the one hunting you?",
           "emotion": "mocking",
           "trigger": "event:cutscene_gonzo_reveal",
           "voice": "vo_M40_250",
-          "note": "very deep, slow, wet growl"
+          "note": "very deep, slow, a laugh under it"
         },
         {
           "id": "M40_260",
@@ -325,7 +419,7 @@
           "emotion": "mocking",
           "trigger": "event:cutscene_gonzo_reveal",
           "voice": "vo_M40_260",
-          "note": "very deep, slow"
+          "note": "very deep, quiet, deliberate"
         },
         {
           "id": "M40_270",
@@ -334,7 +428,7 @@
           "emotion": "mocking",
           "trigger": "event:cutscene_gonzo_reveal",
           "voice": "vo_M40_270",
-          "note": "very deep, slow, final"
+          "note": "very deep, almost gentle"
         }
       ]
     },
@@ -347,7 +441,16 @@
           "emotion": "alarmed",
           "trigger": "event:cutscene_quiet",
           "voice": "vo_M40_280",
-          "note": "whisper"
+          "note": "small, shaken"
+        },
+        {
+          "id": "M40_285",
+          "speaker": "gonzo",
+          "text": "Ask the one with the bell.",
+          "emotion": "mocking",
+          "trigger": "event:cutscene_quiet",
+          "voice": "vo_M40_285",
+          "note": "very deep, tired, fading"
         },
         {
           "id": "M40_290",
@@ -356,38 +459,37 @@
           "emotion": "somber",
           "trigger": "event:cutscene_quiet",
           "voice": "vo_M40_290",
-          "note": "low"
-        }
-      ]
-    },
-    "M40_end": {
-      "lines": [
+          "note": "soft, low",
+          "offscreen": "handler"
+        },
         {
           "id": "M40_300",
           "speaker": "ginko",
           "text": "Gonzo is down. The Dobu-kai are broken. But not the cat.",
           "emotion": "somber",
-          "trigger": "end",
+          "trigger": "event:cutscene_quiet",
           "voice": "vo_M40_300",
-          "note": "quiet, serious"
+          "note": "soft, low",
+          "offscreen": "handler"
         },
         {
           "id": "M40_310",
           "speaker": "haru",
           "text": "Tetsu. We have to warn him.",
           "emotion": "worried",
-          "trigger": "end",
+          "trigger": "event:cutscene_quiet",
           "voice": "vo_M40_310",
-          "note": "small"
+          "note": "low, urgent"
         },
         {
           "id": "M40_320",
           "speaker": "ginko",
           "text": "Yes. Come. We go home.",
           "emotion": "dry",
-          "trigger": "end",
+          "trigger": "event:cutscene_quiet",
           "voice": "vo_M40_320",
-          "note": "quiet, tired"
+          "note": "soft",
+          "offscreen": "handler"
         }
       ]
     },
@@ -398,22 +500,49 @@
           "speaker": "ginko",
           "text": "He has you. Dodge. Use the walls.",
           "emotion": "tense",
-          "trigger": "event:detected",
+          "trigger": "event:haru_hit",
           "voice": "vo_M40_330",
-          "note": "sharp"
+          "note": "quick",
+          "offscreen": "handler"
         }
       ]
     },
-    "M40_retry": {
+    "M40_retry1": {
       "lines": [
         {
           "id": "M40_340",
           "speaker": "haru",
           "text": "Sidestep late. Bite fast.",
           "emotion": "determined",
-          "trigger": "event:retry",
+          "trigger": "event:retry_phase1",
           "voice": "vo_M40_340",
-          "note": "low"
+          "note": "focused"
+        }
+      ]
+    },
+    "M40_retry2": {
+      "lines": [
+        {
+          "id": "M40_342",
+          "speaker": "haru",
+          "text": "Keep moving. Valve A first.",
+          "emotion": "determined",
+          "trigger": "event:retry_phase2",
+          "voice": "vo_M40_342",
+          "note": "focused"
+        }
+      ]
+    },
+    "M40_retry3": {
+      "lines": [
+        {
+          "id": "M40_344",
+          "speaker": "haru",
+          "text": "Wait for the flash. Block. Then valve B.",
+          "emotion": "determined",
+          "trigger": "event:retry_phase3",
+          "voice": "vo_M40_344",
+          "note": "focused"
         }
       ]
     },
@@ -426,7 +555,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M40_350",
-          "note": "dry"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -439,7 +569,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M40_360",
-          "note": "dry"
+          "note": "brisk",
+          "offscreen": "handler"
         }
       ]
     },
@@ -452,7 +583,8 @@
           "emotion": "amused",
           "trigger": "event:optional_done",
           "voice": "vo_M40_370",
-          "note": "rare smile audible"
+          "note": "dry, a little fond",
+          "offscreen": "handler"
         }
       ]
     }
@@ -511,6 +643,43 @@
       "trigger": "event:arena_flood",
       "voice": "vo_M40_b06",
       "note": "rough, panicked, rat speech"
+    },
+    {
+      "id": "M40_b07",
+      "speaker": "gonzo",
+      "text": "Flat as a cracker!",
+      "emotion": "mocking",
+      "trigger": "event:gonzo_slam_tell",
+      "voice": "vo_M40_b07",
+      "note": "very deep, booming"
+    },
+    {
+      "id": "M40_b08",
+      "speaker": "dobu_grunt",
+      "text": "Sorry, Boss...",
+      "emotion": "scared",
+      "trigger": "event:grunt_down",
+      "voice": "vo_M40_b08",
+      "note": "small, groaning"
+    },
+    {
+      "id": "M40_b09",
+      "speaker": "dobu_grunt",
+      "text": "The low ring! Climb!",
+      "emotion": "shouting",
+      "trigger": "event:valve_a_open",
+      "voice": "vo_M40_b09",
+      "note": "rough, panicked"
+    },
+    {
+      "id": "M40_b10",
+      "speaker": "gonzo",
+      "text": "Grr! You bite hard for a runt!",
+      "emotion": "shouting",
+      "trigger": "event:gonzo_hurt",
+      "voice": "vo_M40_b10",
+      "note": "very deep, snarl"
     }
-  ]
+  ],
+  "_events": "Events the builder must emit: gonzo_enters (after the arena intro, his entrance), gonzo_stalk (idle prowl bark), gonzo_charge_tell (the 0.9 s scrape and red floor line: Ginko's 'Wait. Wait. Now!'), gonzo_charge (the run starts), gonzo_miss (a charge dodged), gonzo_slam_tell (the 0.8 s raised paw), gonzo_stunned (a wall stun), gonzo_hurt (any bite lands), grunts_summoned (phase 2 start, three grunts climb in), grunt_down, junk_throw (the first junk shadow of the mission, once per phase), valve_a (Haru starts turning the wheel), valve_a_open (3 s turn done, the low ring floods), arena_flood (phase 3 start, the flood rises), gonzo_bite_tell (the 1.0 s red flash of the phase 3 bite), parry (a perfect block), valve_b (turning), valve_b_open (the current slams Gonzo), high_ground (Haru first stands on the platform ring in phase 3, once), haru_hit (a pip lost, rate limited), retry_phase1, retry_phase2, retry_phase3 (the respawn at that phase's checkpoint), checkpoint:1, checkpoint:2, checkpoint:3 (each phase start), optional_goal, optional_done (5 parries), then the finale cutscene CH4_end raises cutscene_gonzo_down (s1), cutscene_gonzo_reveal (s3) and cutscene_quiet (s5) on the shots that say those lines; the lines are played by the shots, not by these triggers. Cast: Haru and Gonzo are in person. Ginko is a handler voice (away) all mission and in the finale. Denki is a radio voice (away). Grunts only bark. M39 is held back: the Dobu-kai muster is told in Ginko's briefing (M40_010), and Gonzo's opening taunt (M40_050, M40_060) is about the muster and the courier contract. M40_210 (pipe swing) was cut: the arena has no overhead pipe in the Gonzo contract."
 }
