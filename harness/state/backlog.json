@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T06:30:43.982Z",
+  "updated": "2026-10-29T08:13:18.005Z",
   "phases": [
     {
       "id": "P0",
@@ -11926,7 +11926,8 @@
       "notes": [
         "From P4-081 verify: add a unit test guarding the wall-kick stick hold (only the press rule is guarded); M28_07/08 objective shots are near-identical; spawn_hitch_m28 rat dark on the sepia nest.",
         "From P4-095/096 verifier: tx_travel shows a very dark blue Back Alley view for about 1.3 s before the loading card (reads as a dim dead screen); m02 talk stills have a blown-out glare hotspot under the stove cone light and a flat dark ledge wedge on the right; M11_03_objective_complete card shot is borderline dim.",
-        "From P4-035 verifier (Chapter 3 polish): CH3_end s1 right quarter is a pure black wedge (sign back face), add fill; s2/s5 Haru body reads as a lumpy pink blob, Shiro paw half hidden by ear; s6 Shiro small and pink-tinted; M30 end objective text 'Watch the white cat fall' no longer matches the let-go ending; add an M30 solution shot at s5 after 4.5 s for the key subtitle; shiro_moves_beam borderline dim."
+        "From P4-035 verifier (Chapter 3 polish): CH3_end s1 right quarter is a pure black wedge (sign back face), add fill; s2/s5 Haru body reads as a lumpy pink blob, Shiro paw half hidden by ear; s6 Shiro small and pink-tinted; M30 end objective text 'Watch the white cat fall' no longer matches the let-go ending; add an M30 solution shot at s5 after 4.5 s for the key subtitle; shiro_moves_beam borderline dim.",
+        "From P4 gate: CH3_end neon turns the whole frame magenta (rat reads pink plastic, Shiro pink: m30_cut_s2/s3/s6), lift grade or reduce magenta on rat key light (rubric 19); s1_trapped Shiro small, frame closer/lower; M30_start and m30_beat1_karasu camera under the dish nest so Karasu not visible; m28_cut_s5_leave van in fog very low contrast."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -12301,6 +12302,38 @@
         "P4-097 verifier: chapter2 transition shows a 150 ms black frame at about 16050 ms in 4 of 5 runs (under limit); flakecheck last.json drops scenario notes, keep them."
       ],
       "created": "2026-10-29T05:24:10.448Z"
+    },
+    {
+      "id": "P4-099",
+      "phase": "P4",
+      "title": "TEST mission fails the absent-speaker check (Ginko not in scene)",
+      "desc": "P4 gate: --mission TEST fails twice: 'absent speaker: ginko speaks TEST_chat but is not in the scene'. The speaker check came with P4-074 (src/missions/runtime/mission.ts:1370); TEST.ts:16 talk objective has no Ginko cast. Fix: place Ginko at talk_spot in the TEST cast (preferred) or mark TEST_chat offscreen. Acceptance: verify --mission TEST passes 3 runs; mission.test.ts and dialogue.test.ts pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-29T08:13:04.767Z",
+      "started": "2026-10-29T08:13:17.966Z"
+    },
+    {
+      "id": "P4-100",
+      "phase": "P4",
+      "title": "Flake: fight_feedback reads stamina cost arc as null under load",
+      "desc": "P4 gate --all: fight_feedback failed (fight_feel.js:270 and :379): D.ui('state').hud.staminaCost read null right after the finisher lunge under the 4-page pool, though stamina dropped 0.3. Passed on rerun. Make the reading follow the sim clock (track the arc peak through the lunge with __sim.until) or hold the arc like the toast hold. Acceptance: flakecheck fight_feedback --runs 10 --jobs 2 --load 2 passes 10/10.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-29T08:13:04.806Z",
+      "started": "2026-10-29T08:13:18.005Z"
     }
   ]
 }

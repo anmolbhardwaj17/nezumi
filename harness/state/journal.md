@@ -1534,3 +1534,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 12:00 [P4-097] done: No real hitch in play: the stall was the region swap under the shown loading screen, mislabelled play. ui('transition') now reports loading during loads and reveal during the fade; judge uses load spans and logs play stalls. Verifier on 84d66611: transitions 5/5 under load 2 with play stalls 0, forced freeze still fails, 0 programs or textures after arrival, cards labelled card, loading times unchanged, 19/19 missions.
 - 2026-10-29 12:00 [P4-098] done: Neon sign checker blocks were coplanar z-fighting; case and frame tops moved 2 cm under the cap, cross bars 6 mm prouder. Verifier: back-face shots upright and tilted clean, M30 ok, rat stands on cap (y 4.437 vs top 4.429), lightcheck OK.
 - 2026-10-29 12:00 [P4-084] skipped: Superseded by P4-095 (smaller-scope follow-up, done): talk shot frames the speaker after Haru stands, M02 6/6 and M16 10/10 under load.
+- 2026-10-29 13:43 [P4-099] added: TEST mission fails the absent-speaker check (Ginko not in scene)
+- 2026-10-29 13:43 [P4-100] added: Flake: fight_feedback reads stamina cost arc as null under load
+- 2026-10-29 13:43 [P4-099] start (attempt 1): TEST mission fails the absent-speaker check (Ginko not in scene)
+- 2026-10-29 13:43 [P4-100] start (attempt 1): Flake: fight_feedback reads stamina cost arc as null under load
