@@ -1523,3 +1523,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 07:03 [P4-051] done: Test timeouts 300 s per test and 420 s per hook, regions.anchors split per region, new CPU watchdog kills a runaway test at the CPU cap. Verifier: npm test passed twice at load 280-332 plus once clean; endless loop killed in 64 s wall; removed overrides reviewed.
 - 2026-10-29 07:03 [P4-094] done: CH2_end cardsAfterResults: M20 ends beat, results, Chapter 2 complete, Chapter 3 card, loading; Enter skips. Verifier: sequence read, m20_finale_skip, transitions, M20, M10, mission_chain, chapter_card pass.
 - 2026-10-29 07:47 [P4-035] start (attempt 1): Chapter 3 finale cutscene: Shiro lets Haru go, chapter cards, Made Rat
+- 2026-10-29 08:54 [P4-095] done: Talk shot cuts only after Haru stands; held pups count as with you. Verifier on 3e8d36a2: M02 6/6 and M16 10/10 under load 2, M01 and M04 3/3, talkFixedBox=1 still fails M16, M02 log shows 0 changes while walking and 1 cut 0.2 s after he stood, all 19 missions pass, quick fresh.
+- 2026-10-29 08:54 [P4-096] done: Freeze judge counts only real page stalls (debug clock frame). Verifier: transitions 5/5 under load 2, forced 1.2 s freeze still fails, frameseq tests 11/11, quick fresh.
+- 2026-10-29 08:54 [P4-097] added: Hitch of about 0.2 to 0.8 s right after arriving in a new region

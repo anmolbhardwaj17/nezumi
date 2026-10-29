@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T02:17:37.014Z",
+  "updated": "2026-10-29T03:25:00.497Z",
   "phases": [
     {
       "id": "P0",
@@ -11921,7 +11921,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "From P4-081 verify: add a unit test guarding the wall-kick stick hold (only the press rule is guarded); M28_07/08 objective shots are near-identical; spawn_hitch_m28 rat dark on the sepia nest."
+        "From P4-081 verify: add a unit test guarding the wall-kick stick hold (only the press rule is guarded); M28_07/08 objective shots are near-identical; spawn_hitch_m28 rat dark on the sepia nest.",
+        "From P4-095/096 verifier: tx_travel shows a very dark blue Back Alley view for about 1.3 s before the loading card (reads as a dim dead screen); m02 talk stills have a blown-out glare hotspot under the stove cone light and a flat dark ledge wedge on the right; M11_03_objective_complete card shot is borderline dim."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -12211,11 +12212,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T00:27:17.580Z",
-      "started": "2026-10-29T01:08:20.554Z"
+      "started": "2026-10-29T01:08:20.554Z",
+      "done": "2026-10-29T03:24:56.177Z",
+      "summary": "Talk shot cuts only after Haru stands; held pups count as with you. Verifier on 3e8d36a2: M02 6/6 and M16 10/10 under load 2, M01 and M04 3/3, talkFixedBox=1 still fails M16, M02 log shows 0 changes while walking and 1 cut 0.2 s after he stood, all 19 missions pass, quick fresh.",
+      "commit": "a6a1ac6d"
     },
     {
       "id": "P4-096",
@@ -12229,11 +12233,29 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T01:01:46.162Z",
-      "started": "2026-10-29T01:08:20.592Z"
+      "started": "2026-10-29T01:08:20.592Z",
+      "done": "2026-10-29T03:24:56.238Z",
+      "summary": "Freeze judge counts only real page stalls (debug clock frame). Verifier: transitions 5/5 under load 2, forced 1.2 s freeze still fails, frameseq tests 11/11, quick fresh.",
+      "commit": "a6a1ac6d"
+    },
+    {
+      "id": "P4-097",
+      "phase": "P4",
+      "title": "Hitch of about 0.2 to 0.8 s right after arriving in a new region",
+      "desc": "Verifier on P4-096: tx_travel recorded a 789 ms page stall with 219 ms inside play right after the loading screen lifted (contact sheet tx_travel_every150_1.png, 2850 to 3450 ms identical frames). Other stalls 0.7 to 2 s fall in loading or card phases. Find what builds or compiles synchronously after loading lifts (region build, shader compile, texture upload) and move it behind the loading screen or spread it over frames. Acceptance: transitions flakecheck 5 runs with no play-phase stall over 100 ms; the harness phase label must not call card frames 'play'.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T03:24:56.299Z"
     }
   ]
 }
