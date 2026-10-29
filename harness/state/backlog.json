@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T16:35:24.663Z",
+  "updated": "2026-10-29T16:47:01.243Z",
   "phases": [
     {
       "id": "P0",
@@ -13316,6 +13316,21 @@
       "done": "2026-10-29T16:14:51.350Z",
       "summary": "Root cause: invisible full-screen P4-057 retry card took every click via #ui-root > * so the lock click never reached the canvas. Fix: :where(#ui-root) > *. New mouse_look_real with trusted Playwright input passes on dist and /play/ in 7 cases (new game, cutscene, pause resume, results, Continue), negative control, flakecheck 5/5, M01 M02, quick OK. Anmol tests on /play/.",
       "commit": "b8e5ec54"
+    },
+    {
+      "id": "P5-037",
+      "phase": "P5",
+      "title": "M02: wrong marker on the counter-top scrap; hide step should not force the fridge if Haru is not seen",
+      "desc": "Anmol 2026-10-29 playing M02 Kitchen After Close. (1) The pickup on the kitchen counter top has a wrong marker: the lantern marker does not point at the item he must pick up there (check every scrap objective marker and the deliver marker: m02_scraps uses marker floor_drain; the item to pick up needs its own marker until carried, then the drain). (2) The hide beat (m02_hide, after the pot lid clang) only ends when the rat is under the fridge. If the cook is searching and never sees Haru, the player should not be forced to the fridge: end the beat when the cook gives up while the rat is hidden or unseen anywhere (any hide spot or simply not detected), keep the fridge as the suggested spot (marker and Ginko line say 'hide, the fridge is closest'), and fail only on being caught. Update the objective text to 'Stay hidden until the cook gives up'. Acceptance: shots of the marker on each scrap before pickup and on the drain while carrying (Read them); scenario: stay unseen away from the fridge (e.g. behind the trash bin or in shadow) and the beat completes when the cook gives up; scenario: hide under the fridge still works; spotted still fails; --mission M02 passes with flakecheck 5 runs (AI timing rule); mission_chain and caught flow scenarios pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T16:47:01.242Z"
     }
   ]
 }

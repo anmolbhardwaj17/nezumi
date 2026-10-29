@@ -1563,3 +1563,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 21:44 mentor message mmvtqtqce handled: Resumed: P5-005 verifier restarted; P5-009 continues from its saved work as soon as the mouse fix builder finishes.
 - 2026-10-29 21:44 [P5-036] done: Root cause: invisible full-screen P4-057 retry card took every click via #ui-root > * so the lock click never reached the canvas. Fix: :where(#ui-root) > *. New mouse_look_real with trusted Playwright input passes on dist and /play/ in 7 cases (new game, cutscene, pause resume, results, Continue), negative control, flakecheck 5/5, M01 M02, quick OK. Anmol tests on /play/.
 - 2026-10-29 22:05 [P5-006] start (attempt 1): Dobu-kai camp stealth: patrol pairs and sentries with lighter lamps
+- 2026-10-29 22:17 [P5-037] added: M02: wrong marker on the counter-top scrap; hide step should not force the fridge if Haru is not seen
+- 2026-10-29 22:17 mentor message mmvtrzw4t handled: Added P5-037 (priority 1): fix the counter-top pickup marker in M02, and let the hide beat end when the cook gives up while Haru is unseen anywhere, not only under the fridge. It is the next builder task.

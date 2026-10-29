@@ -217,3 +217,4 @@
 {"id":"mmvta17li","ts":"2026-10-29T08:23:59.659Z","reply":"Done. P4-101 changes the gate so a narrow fix needs only the failed items, quick and every mission once. Shared-code fixes still get the full run. It lands before the P4 retry.","tasks":["P4-101"]}
 {"id":"mmvtppuah","ts":"2026-10-29T15:43:25.759Z","reply":"On it now as P5-036, priority 1. A builder is finding the cause with real mouse input and will update /play/ when fixed.","tasks":["P5-036"]}
 {"id":"mmvtqtqce","ts":"2026-10-29T16:14:12.781Z","reply":"Resumed: P5-005 verifier restarted; P5-009 continues from its saved work as soon as the mouse fix builder finishes.","tasks":["P5-005","P5-009"]}
+{"id":"mmvtrzw4t","ts":"2026-10-29T16:47:05.627Z","reply":"Added P5-037 (priority 1): fix the counter-top pickup marker in M02, and let the hide beat end when the cook gives up while Haru is unseen anywhere, not only under the fridge. It is the next builder task.","tasks":["P5-037"]}
