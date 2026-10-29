@@ -239,6 +239,30 @@ export class GlareVisPass extends Pass {
     this.needsSwap = false;
   }
 
+  /** P4-092: both targets are on the GPU and the program compiled (`warm`). */
+  private warmed = false;
+
+  /**
+   * P4-092: draws the pass once into each target with every slot's ease weight at 0 (so it writes back what was there: the
+   * eased state is untouched), as the first source on screen would. Called from `RenderSystem.warm` at every region load,
+   * so the two 1 x 1 targets and the program exist from the first load on, not from whenever a lamp first comes into view
+   * (the flashback_travel flake: the den's `textures` count was 75 or 77 by when a lamp first showed on screen).
+   */
+  warm(renderer: THREE.WebGLRenderer): void {
+    if (this.warmed) return;
+    this.warmed = true;
+    const keep = this.vRef.map((v) => v.w);
+    const target = renderer.getRenderTarget();
+    try {
+      for (const v of this.vRef) v.w = 0;
+      this.render(renderer);
+      this.render(renderer);
+    } finally {
+      this.vRef.forEach((v, i) => (v.w = keep[i] ?? 0));
+      renderer.setRenderTarget(target);
+    }
+  }
+
   /** The target written last (what the composite reads). */
   get current(): THREE.WebGLRenderTarget {
     return this.flip === 0 ? this.targets[0] : this.targets[1];

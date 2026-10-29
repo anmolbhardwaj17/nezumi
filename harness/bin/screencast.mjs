@@ -7,8 +7,9 @@
 //                                             harness/reports/shots/<name>_seq.png (a contact sheet) and per frame JPEGs
 //                                             under harness/reports/frames/<name>/.
 // A frame counts as plain black when 90% of its pixels are darker than luma 0.04 and its mean is under 0.03. A frame
-// stays on screen until the next one arrives (the screencast sends a frame only when the picture changes), so a frozen
-// main thread on a black frame counts for the whole freeze.
+// stays on screen until the next one arrives, so a frozen main thread on a black frame counts for the whole freeze. The
+// screencast also keeps sending near identical frames while the main thread is frozen (P4-091), so the frame sequence judge
+// compares pictures (each frame's 160 x 90 luma) and not only arrival times.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -26,7 +27,9 @@ export async function frameStats(buf) {
   const sorted = Float32Array.from(L).sort();
   const mean = sum / L.length;
   const p90 = sorted[Math.floor(sorted.length * 0.9)];
-  return { mean: +mean.toFixed(3), p90: +p90.toFixed(3), black: p90 < BLACK.p90 && mean < BLACK.mean };
+  // P4-091: the 160 x 90 luma in levels (0..255), for the frame judge's still test (frameseq.mjs `lumaDiff`).
+  const luma = Uint8Array.from(L, (v) => Math.round(v * 255));
+  return { mean: +mean.toFixed(3), p90: +p90.toFixed(3), black: p90 < BLACK.p90 && mean < BLACK.mean, luma };
 }
 
 /**
@@ -89,7 +92,8 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
         ticks.forEach((k) => fs.writeFileSync(path.join(seqDir, `t${String(k.ms).padStart(5, '0')}_${k.phase}${k.black ? '_black' : ''}.jpg`), frames[k.index].data));
         const sheets = [];
         for (let s0 = 0, n = 0; s0 < ticks.length; s0 += 48, n++) sheets.push(await tickSheet(frames, ticks.slice(s0, s0 + 48), path.join(shotsDir, `${safe}_every${everyMs}_${n + 1}.png`)));
-        sequence = { everyMs, ticks: ticks.length, sheets: sheets.map((f) => path.relative(ROOT, f)), dir: path.relative(ROOT, seqDir), ...judge, timeline: ticks.map((k) => `${k.ms}${k.black ? 'B' : ''}${k.staleMs > 300 ? `~${k.staleMs}` : ''}:${k.phase}`) };
+        // Timeline: `B` black, `~<ms>` a picture still that long (arrival age or still run, P4-091), `d<levels>` a small change.
+        sequence = { everyMs, ticks: ticks.length, sheets: sheets.map((f) => path.relative(ROOT, f)), dir: path.relative(ROOT, seqDir), ...judge, timeline: ticks.map((k) => { const st = Math.max(k.staleMs, k.stillMs); return `${k.ms}${k.black ? 'B' : ''}${st > 300 ? `~${st}` : ''}${k.diff !== null && k.diff < 0.5 ? `d${k.diff.toFixed(2)}` : ''}:${k.phase}`; }) };
       }
       return {
         sequence,
@@ -113,7 +117,8 @@ async function tickSheet(frames, ticks, file) {
   for (let k = 0; k < ticks.length; k++) {
     const t = ticks[k];
     const img = await sharp(frames[t.index].data).resize(cw, ch, { fit: 'contain', background: '#000' }).png().toBuffer();
-    const label = `${t.ms} ${t.phase}${t.black ? ' BLACK' : ''}${t.staleMs > 300 ? ` still ${t.staleMs}` : ''}`;
+    const st = Math.max(t.staleMs, t.stillMs || 0);
+    const label = `${t.ms} ${t.phase}${t.black ? ' BLACK' : ''}${st > 300 ? ` still ${st}` : ''}`;
     const svg = Buffer.from(`<svg width="${cw}" height="${ch}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${cw}" height="16" fill="rgba(0,0,0,0.65)"/><text x="4" y="12" font-family="Helvetica" font-size="11" fill="#ffcc66">${label}</text></svg>`);
     tiles.push({ input: img, left: (k % cols) * cw, top: Math.floor(k / cols) * ch });
     tiles.push({ input: svg, left: (k % cols) * cw, top: Math.floor(k / cols) * ch });

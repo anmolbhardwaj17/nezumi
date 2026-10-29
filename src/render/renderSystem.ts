@@ -1131,6 +1131,8 @@ export class RenderSystem {
       withDitherVariant(() => this.render(0, this.simTime), false);
       withDitherVariant(() => this.render(0, this.simTime), true);
       ditherWarmed();
+      // P4-092: the glare's occlusion targets and program, which otherwise come with the first lamp on screen.
+      this.post?.glare?.vis.warm(this.renderer);
     } finally {
       for (const o of culled) o.frustumCulled = true;
       this.post?.ssr?.setForced(false);

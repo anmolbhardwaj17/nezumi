@@ -14,6 +14,8 @@ const fail = (reason) => ({ ok: false, reason, log, summary: { log } });
 const frames = (n) => new Promise((r) => { let i = 0; const f = () => (++i >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
 const near = (p, a, tol = 0.3) => p && a && Math.hypot(p[0] - a[0], p[2] - a[2]) < tol && Math.abs(p[1] - a[1]) < 0.15;
 const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds'];
+/** The entries of two gpuTextures summaries that differ (`+n key` more now, `-n key` fewer). */
+const texDiff = (x, y) => [...new Set([...Object.keys(x), ...Object.keys(y)])].map((k) => [k, (y[k] ?? 0) - (x[k] ?? 0)]).filter(([, d]) => d !== 0).map(([k, d]) => `${d > 0 ? '+' : ''}${d} ${k}`).sort();
 const grounded = () => D.state().player && (D.state().player.grounded || D.state().player.mode === 'swim');
 
 const arrived = async (region, anchor, variant) => {
@@ -41,6 +43,7 @@ const roundTrips = async (start, startAnchor, via, other, otherAnchor, back, var
   log.push(`${start} links ${links.join(', ')}`);
   if (!links.includes(`${via}>${other}`)) return `no ${via} > ${other} link in ${start} (${links.join(', ')})`;
   const mems = [];
+  const texs = [];
   for (let round = 0; round < 2; round++) {
     const out = await D.region('travel', { via, to: other });
     log.push(`out ${JSON.stringify(out)}`);
@@ -56,11 +59,15 @@ const roundTrips = async (start, startAnchor, via, other, otherAnchor, back, var
     if (e2) return e2;
     await frames(30);
     mems.push(D.region('memory'));
+    texs.push(D.region('gpuTextures') || {});
   }
   const [a, b] = mems;
   const moved = KEYS.filter((k) => (b[k] ?? 0) !== (a[k] ?? 0));
   log.push(`${start} memory ${KEYS.map((k) => `${k} ${a[k]} -> ${b[k]}`).join(', ')}`);
-  if (moved.length > 0) return `memory moved over a round trip from ${start}: ${moved.map((k) => `${k} ${a[k]} -> ${b[k]}`).join(', ')}`;
+  // P4-092: a moved texture count names the textures (gpuTextures by type, name and size) that came or went.
+  const tdiff = texDiff(texs[0], texs[1]);
+  if (tdiff.length) log.push(`${start} textures that moved: ${tdiff.join('; ')}`);
+  if (moved.length > 0) return `memory moved over a round trip from ${start}: ${moved.map((k) => `${k} ${a[k]} -> ${b[k]}`).join(', ')}${tdiff.length ? ` (${tdiff.join('; ')})` : ''}`;
   return null;
 };
 

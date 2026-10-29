@@ -4,7 +4,7 @@ import ending from '../data/cutscenes/CH1_end.json';
 import testCut from '../data/cutscenes/TEST_cut.json';
 import { estimateSpeechSeconds } from '../audio/blip';
 import { LINE_GAP_SEC, type DialogueLine } from './dialogue';
-import { buildTimeline, CUT, cutLineSeconds, defaultMove, ease, evalPose, fadeAt, panAt, panTransform, parseCutscene, railAt, safePose, shotAt, SkipHold, validateCutscene, type CutsceneDef } from './cutscene';
+import { buildTimeline, CUT, cutLineSeconds, defaultMove, ease, evalPose, fadeAt, panAt, panTransform, parseCutscene, railAt, safePose, shotAt, SkipHold, validateCutscene, withoutEndCards, type CutsceneDef } from './cutscene';
 
 const line = (id: string, text: string, extra: Partial<DialogueLine> = {}): DialogueLine => ({ id, speaker: 'ginko', text, ...extra });
 
@@ -71,6 +71,19 @@ describe('cutscene files', () => {
     expect(d.shots[0]?.place?.image).toBe('keyart_chapter1');
     expect(d.shots.at(-1)?.card).toEqual({ chapter: 1, kind: 'start' });
     expect(d.shots.at(-2)?.id).toBe('CH1_intro_s8');
+  });
+  it('P4-093: the M10 finale leaves its two chapter cards for after the results', () => {
+    const d = parseCutscene(ending) as CutsceneDef;
+    expect(d.cardsAfterResults).toBe(true);
+    const { def: cut, cards } = withoutEndCards(d);
+    expect(cards).toEqual([{ chapter: 1, kind: 'complete' }, { chapter: 2, kind: 'start' }]);
+    expect(cut.shots.at(-1)?.id).toBe('CH1_end_s8');
+    expect(cut.shots.some((s) => s.card)).toBe(false);
+    expect(d.shots.at(-1)?.card).toEqual({ chapter: 2, kind: 'start' }); // the parsed file is not changed
+    // A cutscene with no trailing card comes back as it is.
+    const plain = parseCutscene(testCut) as CutsceneDef;
+    expect(withoutEndCards(plain).def).toBe(plain);
+    expect(withoutEndCards(plain).cards).toEqual([]);
   });
   it('TEST_cut has three camera shots in the den with lines', () => {
     const d = parseCutscene(testCut) as CutsceneDef;

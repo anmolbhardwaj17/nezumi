@@ -1,6 +1,7 @@
 // P4-071: frame sequences (one frame every 150 ms, screencast.mjs + frameseq.mjs) of the transitions at the last step:
 // the end of three missions (M01 a talk ending, then Next; M05 a plain ending, then Back to den; M07 a cutscene ending, then
-// Next), a chapter change (M10's finale and its chapter cards, then Next into Chapter 2) and a region travel (back_alley to
+// Next), a chapter change (M10's finale, the end beat, the results, then Next: its two chapter cards, P4-093, then Chapter 2's
+// load) and a region travel (back_alley to
 // the rooftops and back). Page-side script, input like a player from the final objective on (the objectives before it are
 // forced done, debug). The page records its phase every frame (`ui('transition')`: play, beat, results, card, loading,
 // cutscene), so the judge knows where the loading screen was up. Fails when, outside the loading screen, plain black lasts
@@ -24,6 +25,10 @@ const phaseNow = () => {
   return t && typeof t.phase === 'string' ? t.phase : 'play';
 };
 /** Samples the phase every frame (wall ms since the epoch, as the screencast stamps its frames). */
+// Negative control (P4-091): page query `txfreeze=<ms>` (NEZUMI_QUERY) busy loops the main thread that long when the end beat
+// first shows, a forced freeze the judge must fail ("the game picture froze").
+const FREEZE_MS = Number(new URLSearchParams(location.search).get('txfreeze') || 0);
+let froze = false;
 const sampler = () => {
   const phases = [];
   let on = true;
@@ -31,6 +36,12 @@ const sampler = () => {
     if (!on) return;
     const p = phaseNow();
     if (!phases.length || phases[phases.length - 1].phase !== p) phases.push({ w: Date.now(), phase: p });
+    if (FREEZE_MS > 0 && p === 'beat' && !froze) {
+      froze = true;
+      const w0 = performance.now();
+      while (performance.now() - w0 < FREEZE_MS) { /* forced freeze */ }
+      note(`negative control: froze the main thread ${FREEZE_MS} ms at the start of the end beat`);
+    }
     requestAnimationFrame(tick);
   };
   tick();
@@ -117,14 +128,59 @@ async function missionEnd(c) {
   const r = ui().results;
   const next = r.items.find((it) => it.id === 'next');
   const via = c.via === 'next' && next && !next.disabled ? 'next' : 'den';
+  const cardsBefore = ((ui().chapterCard && ui().chapterCard.history) || []).length;
   await press(via);
+  if (c.skipCard) await skipCard(c, cardsBefore);
   if (via === 'next') await reach('the next mission playable', () => ms().status === 'running' && ms().id !== c.mission && ui().screen === 'play' && !ui().loading.visible, 90000);
   else await reach('the den hub playable', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 90000);
   await wallWait(1500);
   const q = await stopRec(c.name);
   const loads = (ui().loadingLog || []).slice(-3).map((l) => `${l.kind} ${l.region} shown ${l.shown} load ${l.loadMs} added ${l.addedMs}`);
   note(`${c.name}: phases before the card ${tr.join(' > ')}; via ${via} to ${via === 'next' ? ms().id : 'den'}; loads ${loads.join('; ')}`);
+  if (c.order) {
+    const shown = ((ui().chapterCard && ui().chapterCard.history) || []).slice(cardsBefore);
+    const err = orderProblem(q.phases.map((p) => p.phase), c.order) || cardsProblem(shown, c.cards);
+    note(`${c.name}: chapter cards after the results ${JSON.stringify(shown)}`);
+    if (err) q.problems.push(err);
+  }
   return q;
+}
+
+/**
+ * P4-093: the phases must show `order` as a subsequence, with no chapter card (`card`) before the first `beat` (the finale's
+ * cards come after the results, never inside the cutscene).
+ */
+function orderProblem(phases, order) {
+  const beat = phases.indexOf('beat');
+  if (beat < 0) return `no end beat in the phases ${phases.join(' > ')}`;
+  if (phases.slice(0, beat).includes('card')) return `a card came before the end beat: ${phases.join(' > ')}`;
+  let i = 0;
+  for (const p of phases) if (p === order[i]) i++;
+  return i === order.length ? null : `phases ${phases.join(' > ')} do not run ${order.join(' > ')}`;
+}
+/** The chapter cards shown after the results, in order (`[{chapter, kind}]`), the last one skipped by Enter. */
+function cardsProblem(shown, want) {
+  const got = shown.map((h) => `${h.chapter}:${h.kind}`).join(',');
+  if (got !== want.map((w) => `${w.chapter}:${w.kind}`).join(',')) return `chapter cards after the results ${got || 'none'}, wanted ${want.map((w) => `${w.chapter}:${w.kind}`).join(',')}`;
+  if (!shown[shown.length - 1].skipped) return 'Enter did not skip the last chapter card';
+  return null;
+}
+
+/**
+ * P4-093: Enter skips a chapter card after its short minimum: the `skipCard`th card after the results press (1 based) is let
+ * hold 600 ms, then Enter; it must start leaving within 200 ms.
+ */
+async function skipCard(c, before) {
+  const cc = () => ui().chapterCard || {};
+  const nth = () => (cc().history || []).length - before + (cc().visible ? 1 : 0);
+  await reach(`chapter card ${c.skipCard}`, () => cc().visible && nth() === c.skipCard && cc().phase === 'hold', 30000);
+  await wallWait(600);
+  const w0 = performance.now();
+  await S.key('Enter');
+  await reach('the card to leave on Enter', () => cc().leftAt !== null || !cc().visible, 3000);
+  const leaveMs = r0(performance.now() - w0);
+  note(`${c.name}: Enter on chapter card ${c.skipCard} (${cc().kind}): leaving after ${leaveMs} ms`);
+  if (leaveMs > 200) throw new Error(`Enter took ${leaveMs} ms to start the chapter card leaving (limit 200)`);
 }
 
 /** A region travel in free roam: back_alley up the roof ladder (cold: the loading screen), back down and up again (warm). */
@@ -151,7 +207,9 @@ const CASES = {
   m01: { name: 'tx_m01_end', mission: 'M01', via: 'next', cardsSeen: ['ch1_start'] },
   m05: { name: 'tx_m05_end', mission: 'M05', via: 'den', cardsSeen: ['ch1_start'] },
   m07: { name: 'tx_m07_end', mission: 'M07', via: 'next', last: 'm07_home', cut: 1, cardsSeen: ['ch1_start'] },
-  chapter: { name: 'tx_chapter_m10', mission: 'M10', via: 'next', last: 'm10_cook', cut: 3, cardsSeen: ['ch1_start'] },
+  // P4-093: the finale (its last shot), the end beat, the results, then Chapter 1 complete and the Chapter 2 card (Enter skips
+  // it), then the loading screen into M11.
+  chapter: { name: 'tx_chapter_m10', mission: 'M10', via: 'next', last: 'm10_cook', cut: 1, cardsSeen: ['ch1_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 1, kind: 'complete' }, { chapter: 2, kind: 'start' }], skipCard: 2 },
   travel: { name: 'tx_travel', kind: 'travel' },
 };
 const urlCases = new URLSearchParams(location.search).get('tx');

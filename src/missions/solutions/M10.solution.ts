@@ -183,8 +183,8 @@ export const M10_SOLUTION: Solution = {
     shot('m10_beat3_stove'),
     retry([interact({ focus: STOVE_COOK.id, timeout: 20 }), cook({ grade: 'A' })], done(M10.cook), { tries: 2 }),
 
-    // Beat 4: across the lid to Tetsu on his mat; the finale cutscene (P2-035), watched to its end with a still per shot and
-    // per chapter card (the cards hold the cutscene clock: their stills wait real time).
+    // Beat 4: across the lid to Tetsu on his mat; the finale cutscene (P2-035), watched to its end with a still per shot. Its
+    // chapter cards come after the results (P4-093, `cardsAfterResults`; the transitions scenario covers them).
     waitUntil('the mat objective', objective(M10.mat), { timeout: 10 }),
     ...stoveToMat(),
     // No step between: a cutscene playing when a step starts is watched to its end before that step.
@@ -200,8 +200,6 @@ export const M10_SOLUTION: Solution = {
         { name: 'm10_cut_s6_clan', shot: 'CH1_end_s6', after: 3.0 },
         { name: 'm10_cut_s7_arcade', shot: 'CH1_end_s7', after: 2.4 },
         { name: 'm10_cut_s8_mori', shot: 'CH1_end_s8', after: 4.0 },
-        { name: 'm10_cut_card_ch1_complete', shot: 'CH1_card_complete', after: 0, wait: 1.6 },
-        { name: 'm10_cut_card_ch2', shot: 'CH1_card_next', after: 0, wait: 1.6 },
       ],
     }),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 30 }),

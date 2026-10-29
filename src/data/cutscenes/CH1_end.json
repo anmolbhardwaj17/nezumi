@@ -6,6 +6,7 @@
   "region": "den",
   "letterbox": true,
   "freeRegions": true,
+  "cardsAfterResults": true,
   "shots": [
     {
       "id": "CH1_end_s1",

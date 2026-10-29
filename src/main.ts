@@ -78,6 +78,7 @@ import { resumeTarget, takeAutoReload, takeResume, writeResume, type ResumeNote,
 import { createCutsceneView } from './ui/cutscene/cutsceneView';
 import { CutscenePlayer, type CutsceneResult } from './narrative/cutscenePlayer';
 import { hasCutscene, loadCutscene } from './narrative/cutsceneData';
+import { withoutEndCards } from './narrative/cutscene';
 import { CutsceneCast } from './narrative/cutsceneCast';
 import { nearestSpeaker, otherBodyPoints, speakerBodyPoints, speakerFeet } from './narrative/speakers';
 import { TALK_SHOT, talkShotDebug } from './missions/runtime/talkShot';
@@ -410,7 +411,8 @@ async function boot(): Promise<void> {
       setNeeded: (ids) => regions.manager.setNeeded(ids),
       preload: (id) => regions.manager.preload(id, regions.manager.variantFor(id, regions.currentVariant())),
       // P2-032: cutscene objectives play on the sequencer when a cutscene file exists.
-      playCutscene: (id) => (hasCutscene(id) ? playCutscene(id) : null),
+      // P4-093: a finale that keeps its chapter cards for after the results plays without them (the story flow shows them).
+      playCutscene: (id) => (hasCutscene(id) ? playCutscene(id, { finale: isFinaleCut() }) : null),
       stopCutscene: () => cutscenes.stop(),
       // P4-074: a spoken line's speaker must stand near the player, or near the camera in a cutscene.
       speakerNear: (speaker) => {
@@ -770,10 +772,11 @@ async function boot(): Promise<void> {
   });
   game.addSystem((dt) => cutscenes.step(dt));
   /** Plays a cutscene by id; resolves at its end or skip (at once with `missing` when there is no such file). */
-  const playCutscene = async (id: string, o: { from?: string } = {}): Promise<CutsceneResult> => {
-    const def = await loadCutscene(id);
-    if (!def) return { id, skipped: false, missing: true };
-    return cutscenes.play(def, o);
+  const playCutscene = async (id: string, o: { from?: string; finale?: boolean } = {}): Promise<CutsceneResult> => {
+    const loaded = await loadCutscene(id);
+    if (!loaded) return { id, skipped: false, missing: true };
+    const def = o.finale && loaded.cardsAfterResults ? withoutEndCards(loaded).def : loaded;
+    return cutscenes.play(def, o.from !== undefined ? { from: o.from } : {});
   };
   const shellCapture = (get: () => MenuShell | null) => (text: string, done: (source: string | null) => void): void => get()?.capture(text, done);
   const hasProgress = (): boolean => {
@@ -791,25 +794,45 @@ async function boot(): Promise<void> {
    * before M01). The loading screen goes up under the card as it leaves, so the card hands straight over to the load.
    * Returns true when the card played.
    */
+  /** Whether starting `id` shows its chapter's start card (its chapter's first mission, card not seen on this save). */
+  const startCardDue = (id: string): boolean => {
+    const ch = chapterOf(id);
+    return !!ch && isChapterStart(id) && !save.get().cardsSeen.includes(chapterCardKey(ch.n, 'start'));
+  };
+  /**
+   * P4-093: the black between two chapter cards (Chapter 1 complete, then Chapter 2): the first card leaves onto it, the
+   * second fades in over it, and it lifts under the loading screen the second card leaves onto.
+   */
+  let cardBlack = false;
+  const cardsToBlack = (): Promise<void> => {
+    cardBlack = true;
+    return blackFade.to(1, 0);
+  };
   const chapterCardFor = async (id: string): Promise<boolean> => {
     const ch = chapterOf(id);
-    if (!ch || !isChapterStart(id)) return false;
+    if (!ch || !startCardDue(id)) return false;
     const key = chapterCardKey(ch.n, 'start');
-    if (save.get().cardsSeen.includes(key)) return false;
     save.update((s) => {
       s.cardsSeen.push(key);
     });
     await chapterCards.show(ch.n, {
       kind: 'start',
       onShown: () => void title?.hide(true),
-      onLeave: () => loading.cover(missionCover(id), { instant: true, story: true }),
+      onLeave: async () => {
+        await loading.cover(missionCover(id), { instant: true, story: true });
+        if (cardBlack) {
+          cardBlack = false;
+          await blackFade.to(0, 0);
+        }
+      },
     });
     return true;
   };
   /**
    * P2-160: the chapter complete card, once per save, when the results being left are for the chapter's last core
    * mission and every core mission of the chapter is done (held back side jobs never count). Shown over the results,
-   * before the next screen loads.
+   * before the next screen loads. P4-093: it comes after the mission's end beat and results (a finale with
+   * `cardsAfterResults` leaves its cards out); when the next chapter's card follows, it leaves onto black, not the load.
    */
   const chapterEndCard = async (next: () => Promise<void>): Promise<void> => {
     const r = resultsScreen.shell.visible ? resultsScreen.current : null;
@@ -884,7 +907,7 @@ async function boot(): Promise<void> {
       }
       // P4-071: a story change of place always shows the destination's loading screen (name and tip), never a hard cut.
       const cover = (instant = false): Promise<void> => loading.cover(missionCover(id), { story: true, ...(instant ? { instant: true } : {}) });
-      await chapterEndCard(() => cover(true));
+      await chapterEndCard(() => (startCardDue(id) ? cardsToBlack() : cover(true)));
       if (o.intro && introDue(id)) {
         before?.();
         before = undefined;

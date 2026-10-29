@@ -238,6 +238,12 @@ export interface CutsceneDef {
   /** Fade from black at the start and to black at the end (seconds). */
   fadeIn?: number;
   fadeOut?: number;
+  /**
+   * P4-093: a mission finale whose chapter cards come after the mission's results, not inside the cutscene. Played as the
+   * mission's last objective it leaves out its trailing card shots (`withoutEndCards`); the story flow shows the chapter
+   * complete card and the next chapter's card when the player leaves the results (main.ts `chapterEndCard`, `chapterCardFor`).
+   */
+  cardsAfterResults?: boolean;
 }
 
 export const CUT = {
@@ -278,6 +284,18 @@ export function parseCutscene(raw: unknown): CutsceneDef | null {
     after(s.id);
   }
   return { ...r, id: r.id, shots: out } as CutsceneDef;
+}
+
+/**
+ * P4-093: the cutscene without its trailing card shots (the chapter cards after its last scene shot), and those cards. The
+ * fade to black of its end then falls on the last scene shot. A cutscene that does not end on cards comes back as it is.
+ */
+export function withoutEndCards(def: CutsceneDef): { def: CutsceneDef; cards: { chapter: number; kind: 'start' | 'complete' }[] } {
+  let n = def.shots.length;
+  while (n > 0 && def.shots[n - 1]?.card) n--;
+  if (n === def.shots.length || n === 0) return { def, cards: [] };
+  const cards = def.shots.slice(n).map((s) => ({ chapter: s.card?.chapter ?? 1, kind: s.card?.kind ?? ('start' as const) }));
+  return { def: { ...def, shots: def.shots.slice(0, n) }, cards };
 }
 
 /** Problems with a cutscene (unknown actions, empty shots); an empty list means it can play. */

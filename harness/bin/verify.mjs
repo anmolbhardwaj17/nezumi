@@ -539,6 +539,13 @@ async function runMission(browser, base, id) {
       const ev = await debugCall(page, 'events', [], 5000);
       if (ev.ok && Array.isArray(ev.value)) res.lastEvents = ev.value.filter((e) => e.type === 'ai:state' || e.type === 'mission:event' || (e.type === 'ai:shiro' && e.data?.type !== 'tick')).slice(-24).map((e) => `${Number(e.t).toFixed(1)} ${e.type} ${JSON.stringify(e.data ?? {}).slice(0, 140)}`);
     }
+    // P4-093: a won mission's end beat (about 2.4 s wall, P4-071) hands over to the results card by a cross-fade; a fixed
+    // wait caught the shot anywhere in it (M10_end showed the title and a half faded card). Wait for the beat to end
+    // (6 s cap), then the card's fade in, so the end shot is always the settled results card.
+    await page.waitForFunction(() => {
+      const s = window.__nezumi && window.__nezumi.debug ? window.__nezumi.debug.ui('state') : null;
+      return !s || !(s.endBeat && s.endBeat.active);
+    }, null, { timeout: 6000, polling: 100 }).catch(() => {});
     await page.waitForTimeout(800);
     await runStep(ctx, { shot: `${id}_end` });
   } catch (e) {
