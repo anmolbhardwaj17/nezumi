@@ -27,14 +27,14 @@ export interface CombatHudFrame {
   hidden: boolean;
   /** The lesson row lit now (M17), or null. */
   lesson: FightRowId | null;
-  /** Wall ms now. */
+  /** The pops' clock now, in ms (P5-038: sim ms when the HUD has a sim clock, else wall ms). */
   now: number;
 }
 
 export interface CombatHud {
   readonly root: HTMLElement;
   update(f: FightHud | null, fr: CombatHudFrame): void;
-  /** A short pop over the rat ("Perfect dodge", "Finisher") for `ms` wall ms. */
+  /** A short pop over the rat ("Perfect dodge", "Finisher") for `ms` ms of the pops' clock (`CombatHudFrame.now`). */
   pop(text: string, ms: number, now: number): void;
   hide(): void;
   rects(): HudItemRect[];

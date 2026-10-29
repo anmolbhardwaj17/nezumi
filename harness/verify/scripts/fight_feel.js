@@ -324,12 +324,15 @@ if (C.case === 'feedback') {
   await S.shot('fight_feedback_stunned');
   const stunHud = (((D.ui('state').hud.fight || {}).foes || []).find((f) => f.id === 'grunt_b') || null);
   const finHit = await strike('the finisher bite');
+  const finWall = performance.now();
   const finHealth = (rat('grunt_b') || { health: 0 }).health;
   await S.frames(1);
   S.release();
   await S.waitSim(0.12);
   await S.shot('fight_feedback_finisher');
+  // P5-038: the pop runs on the sim clock (0.9 s of sim), so the shot's wall time under load cannot end it before this read.
   const finPop = (D.ui('state').hud.fight || {}).pop;
+  const finPopAt = { sim: r3(now() - finHit.t), wallMs: Math.round(performance.now() - finWall) };
   // P4-082: a third grunt 4 m off along the view: its telegraph must read at range (the red pulse grows with distance). From
   // the lab's start (facing +z down the room's middle), the rat 4 m ahead stands 0.9 m short of the north wall.
   D.region('rivals', { op: 'remove', id: 'grunt_b' });
@@ -353,7 +356,7 @@ if (C.case === 'feedback') {
     firstShot,
     telegraph: { flash: tele ? tele.flash : null, phase: tele ? tele.phase : null, hudMark: teleHud ? teleHud.windup : null, t: r3(tw) },
     stun: { hit: stunHit, stunned: stunned ? stunned.stunned : null, stun: stunned ? stunned.stun : null, hudTag: stunHud ? stunHud.stunned : null },
-    finisher: { finisher: !!finHit.data.finisher, stop: finHit.data.stop, pop: finPop, health: finHealth },
+    finisher: { finisher: !!finHit.data.finisher, stop: finHit.data.stop, pop: finPop, health: finHealth, popReadAfter: finPopAt },
     telegraphFar: { dist: far ? r3(flat(far.pos, p2.pos)) : null, flash: far ? far.flash : null, phase: far ? far.phase : null, hudMark: farHud ? farHud.windup : null, ring: farRing },
     feel: ev.filter((e) => e.type === 'fight:feel').map((e) => `${e.data.kind}:${e.data.sec}:${e.data.why}`),
   };

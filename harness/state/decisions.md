@@ -1637,3 +1637,7 @@ Boxed HUD labels use even padding, give back the trailing letter-spacing with a 
 ## 2026-10-30 M02 hide beat: hidden or unseen, not only under the fridge (P5-037)
 The M02 hide step ("Stay hidden until the cook gives up") ends when the cook gives up his search while the rat is in any hide spot or out of his sight (he does not see it with his meter at suspicious or more). The fridge stays the suggested spot (marker, Ginko's line); only a catch fails. Haru's "dusty down here" line moved to the hid dialogue.
 Why: Anmol 2026-10-29 playtest: an unseen rat was forced under the fridge, which reads as a broken rule in a stealth game.
+
+## 2026-10-30 P5-038 fight pops on the sim clock
+- The HUD's fight pops ("Finisher", "Guard broken", "Perfect dodge") last 0.9 s of sim time (`popNow()` in hud.ts, the `HudSource.simTime` the cost arc uses), not wall time. They mark a sim event, so they end with the sim. `noFinisherPop=1` is fight_feedback's negative control.
+- Why: fight_feedback read the finisher pop 0.7 s of wall after the hit with nothing else running (a hit stop hold, then a shot); under load the 900 wall ms pop had ended, so `pop` read null (failed 8 of 8 under load).

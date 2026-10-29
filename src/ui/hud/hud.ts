@@ -89,6 +89,8 @@ export interface HudSource {
   simTime?(): number;
   /** P4-100 negative control (`noCostArc=1`): false never draws a lunge's stamina cost (fight_feedback must fail). */
   costArc?: boolean;
+  /** P5-038 negative control (`noFinisherPop=1`): false never pops "Finisher" (fight_feedback must fail). */
+  finisherPop?: boolean;
 }
 
 export interface HudPlayer {
@@ -195,6 +197,8 @@ const STEP_DONE_MS = 1300;
 const SQUEAK_MS = 2600;
 /** P4-067: how long a lunge's stamina cost shows as a red share of the arc (sim ms, P4-100). */
 const COST_MS = 800;
+/** P4-067: how long a fight pop ("Finisher", "Guard broken", "Perfect dodge") shows, in ms of the pops' clock. */
+const POP_MS = 900;
 /** P4-067: the target ring's radius under a locked rat (m). */
 const TARGET_RING_R = 0.13;
 /** The light gem's label while a cat has the rat in sight (P2-065: cats see in the dark). */
@@ -448,6 +452,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let costShown: number | null = null;
   /** P4-100: the sim time of the last update (the cost arc's clock), or null before the first. */
   let costSimLast: number | null = null;
+  /**
+   * P5-038: the fight pops mark a sim event (a hit, a perfect dodge), so they run on the sim clock (ms) like the cost arc:
+   * a script holding the sim or a slow shot under load never ends one early. Without a sim clock: wall ms.
+   */
+  const popNow = (): number => (src.simTime ? src.simTime() * 1000 : performance.now());
   /** P4-067: the lesson row the strip lights and until when (wall ms); the target ring drawn now. */
   let lesson: { row: FightRowId; until: number } | null = null;
   let targetShown: { pos: Vec3Tuple; radius: number } | null = null;
@@ -518,11 +527,12 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         costGhost = Math.max(costGhost > 0 && costT > 0 ? costGhost : 0, stamina);
         costT = COST_MS / 1000;
       }
-      if (e.phase === 'perfect') combat.pop('Perfect dodge', 900, performance.now());
+      if (e.phase === 'perfect') combat.pop('Perfect dodge', POP_MS, popNow());
     }),
     src.bus.on('fight:hit', (e) => {
-      if (e.by === 'haru' && e.landed && e.finisher) combat.pop('Finisher', 900, performance.now());
-      else if (e.by === 'haru' && e.landed && e.guardBreak) combat.pop('Guard broken', 900, performance.now());
+      if (e.by === 'haru' && e.landed && e.finisher) {
+        if (src.finisherPop !== false) combat.pop('Finisher', POP_MS, popNow());
+      } else if (e.by === 'haru' && e.landed && e.guardBreak) combat.pop('Guard broken', POP_MS, popNow());
     }),
     src.bus.on('stamina:exhausted', (e) => {
       if (e.exhausted) exhaustedFlash = 1;
@@ -1088,7 +1098,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const nowMs = performance.now();
       if (lesson && nowMs >= lesson.until) lesson = null;
       const hiddenRat = (p as HudPlayer).hidden === true;
-      combat.update(fh, { camera, w, h, ratRect, hidden: hiddenRat, lesson: lesson?.row ?? null, now: nowMs });
+      combat.update(fh, { camera, w, h, ratRect, hidden: hiddenRat, lesson: lesson?.row ?? null, now: popNow() });
       const ring = fh && fh.on && fh.lock && !hiddenRat ? { pos: fh.lock.pos, radius: TARGET_RING_R } : null;
       src.targetRing?.(ring);
       targetShown = ring ? { pos: [Number(ring.pos[0].toFixed(2)), Number(ring.pos[1].toFixed(2)), Number(ring.pos[2].toFixed(2))], radius: ring.radius } : null;

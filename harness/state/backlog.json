@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T18:57:45.415Z",
+  "updated": "2026-10-29T19:12:06.491Z",
   "phases": [
     {
       "id": "P0",
@@ -13357,10 +13357,70 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "Accept also: flakecheck fight_feedback --runs 8 --jobs 4 --load 2 gives 8/8; negative control fails without the pop."
+      ],
+      "created": "2026-10-29T18:57:45.323Z",
+      "started": "2026-10-29T19:11:54.868Z"
+    },
+    {
+      "id": "P5-039",
+      "phase": "P5",
+      "title": "Flake: M02 bot den connector climb stuck (footing jump retry runs out)",
+      "desc": "P5-037 builder: flakecheck M02 failed 1/5 in a combined run: 'step 7 goto a_stack: stuck 1.18 m', footing jump retry ran out 3 times, rat left in the trough. M02 passed 5/5 alone. Find why the den connector climb fails under load and make the route or retry robust.",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
-      "created": "2026-10-29T18:57:45.323Z"
+      "notes": [
+        "Accept also: flakecheck M02 --runs 8 --jobs 4 --load 2 gives 8/8."
+      ],
+      "created": "2026-10-29T19:11:44.789Z"
+    },
+    {
+      "id": "P5-040",
+      "phase": "P5",
+      "title": "Flake: m02_caught_flow control return over 2000 ms under load",
+      "desc": "P5-037 quick run: 'control came back 2580 ms' (limit 2000, frame max 1678 ms) while beat_overlap and region_travel ran beside it; passed alone. Measure in sim time or find the real stall on the caught path.",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Accept also: flakecheck m02_caught_flow --runs 8 --jobs 4 --load 2 gives 8/8; a real stall over 2000 ms still fails."
+      ],
+      "created": "2026-10-29T19:11:44.836Z"
+    },
+    {
+      "id": "P5-041",
+      "phase": "P5",
+      "title": "HUD: carry chip shows raw prop id; marker hides by flat distance",
+      "desc": "P5-037 follow-ups: (1) the carry chip shows 'SCRAP NOODLE' (prop id) instead of the item name: hud.ts itemName(carrying) should look up the itemId. (2) the HUD hides the marker when horizontal distance < 0.3 m, so a rat on the floor under the M02 shelf loses the chashu marker: use 3D distance.",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Accept also: carry chip shot shows the item name; rat under the shelf still sees the chashu marker."
+      ],
+      "created": "2026-10-29T19:11:44.881Z"
     }
   ]
 }

@@ -1570,3 +1570,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 23:40 [P5-037] start (attempt 1): M02: wrong marker on the counter-top scrap; hide step should not force the fridge if Haru is not seen
 - 2026-10-30 00:27 [P5-006] done: Camp stealth: patrol pairs on routes, tower sentries with flickering lighter lamps (stealth light sources), whistle calls rivals within 12 m to hunt and fight, too_big squeeze wait, camp_lab lab. Verifier on d5e6dfd5: 3780 tests, camp_lab and camp_lab_whistle 5/5 under load, 0 detections on stealth route, whistle and too_big events quoted, shots read with lightcheck OK, 19/19 missions, 21 AI and combat scenarios ok.
 - 2026-10-30 00:27 [P5-038] added: Flake: fight_feedback finisher check fails under load (pop stays null)
+- 2026-10-30 00:41 [P5-039] added: Flake: M02 bot den connector climb stuck (footing jump retry runs out)
+- 2026-10-30 00:41 [P5-040] added: Flake: m02_caught_flow control return over 2000 ms under load
+- 2026-10-30 00:41 [P5-041] added: HUD: carry chip shows raw prop id; marker hides by flat distance
+- 2026-10-30 00:41 [P5-038] start (attempt 1): Flake: fight_feedback finisher check fails under load (pop stays null)

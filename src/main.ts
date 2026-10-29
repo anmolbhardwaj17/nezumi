@@ -662,6 +662,8 @@ async function boot(): Promise<void> {
     // P4-100: the lunge cost arc runs on the sim clock; `noCostArc=1` is fight_feedback's negative control.
     simTime: () => game.loop.simTime,
     costArc: new URLSearchParams(location.search).get('noCostArc') !== '1',
+    // P5-038: `noFinisherPop=1` is fight_feedback's negative control for the finisher pop.
+    finisherPop: new URLSearchParams(location.search).get('noFinisherPop') !== '1',
   });
   // P2-113 caught flow: hold the catch, fade to black, reload at the checkpoint, control back, fade in, reason toast.
   // P4-057: the card on the black names the checkpoint and the step the run goes back to; the toast after it repeats where.
