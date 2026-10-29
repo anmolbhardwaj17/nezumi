@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { areasFor, changedScenarioNames, describePick, isMappable, pickQuick } from './quickset.mjs';
+import { areasFor, changedScenarioNames, describePick, isMappable, pickQuick, useCommitFiles } from './quickset.mjs';
 
 // P2-167: verify --quick picks the core set plus at most maxExtras scenarios mapped to the changed files.
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
@@ -145,5 +145,13 @@ describe('harness/verify/quick.json', () => {
     expect(quick.core).not.toContain('move_feel');
     expect(pick(['src/actors/player/cameraRig.ts']).picked.map((s) => s.name)).not.toContain('move_feel');
     expect(pick(['src/actors/player/motion.ts']).extras[0].name).toBe('move_feel');
+  });
+});
+
+describe('P5-042: a clean tree maps its last commit', () => {
+  it('uses the commit only when nothing mappable changed (a verifier snapshot, or only harness state edits)', () => {
+    expect(useCommitFiles([])).toBe(true);
+    expect(useCommitFiles(['harness/state/journal.md', 'harness/reports/latest.json', 'src/ui/hud/hud.test.ts'])).toBe(true);
+    expect(useCommitFiles(['harness/state/journal.md', 'src/missions/defs/M02.ts'])).toBe(false);
   });
 });

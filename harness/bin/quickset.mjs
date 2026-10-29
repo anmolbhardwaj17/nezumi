@@ -23,6 +23,15 @@ export function isMappable(file) {
   return true;
 }
 
+/**
+ * P5-042: a tree with no mappable change (a verifier's snapshot of a builder's commit, `.worktrees/verify`: its git status
+ * is clean) maps the files of its last commit instead, so the task's own scenarios are in the verifier's quick run too.
+ * Returns true when `changed` (git status) has nothing to map.
+ */
+export function useCommitFiles(changed) {
+  return !changed.some(isMappable);
+}
+
 /** The areas whose path is the longest prefix of `file` (all of them when several share that length). */
 export function areasFor(file, areas) {
   let best = -1;

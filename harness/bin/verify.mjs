@@ -21,7 +21,7 @@ import { PATHS, ROOT, R, readJSON, writeJSON, nowISO, parseArgs, git, manifest, 
 import { checkShots, shotsFromReport, judge, why } from './lightcheck.mjs';
 import { execSync } from 'node:child_process';
 import { npmRun, startServer, launch, openPage, waitReady, debugCall, runStep } from './browser.mjs';
-import { pickQuick, describePick, changedScenarioNames } from './quickset.mjs';
+import { pickQuick, describePick, changedScenarioNames, useCommitFiles } from './quickset.mjs';
 import { FRAME_MS_FAIL, FRAME_MS_WARN, LOAD_PER_CORE_MAX, frameTimeGate, loadText, perfSummary, perfTable, runOrder } from './perfgate.mjs';
 import { gpuCostText, measureGpuCost } from './gpucost.mjs';
 
@@ -64,9 +64,22 @@ function quickPick(all, list) {
   else {
     try { changed = execSync('git status --porcelain --untracked-files=all', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, '').split(' -> ').pop()); } catch { /* not a git tree */ }
   }
+  // P5-042: nothing mappable changed (a verifier's snapshot of the builder's commit is a clean tree): map the last commit's
+  // files, so the task's own scenarios run in the verifier's quick too (m02_markers and the hide scenarios were missed so).
+  let base = 'HEAD';
+  if (!simulated && useCommitFiles(changed)) {
+    try {
+      const files = execSync('git show --name-only --pretty=format: HEAD', { cwd: ROOT, encoding: 'utf8' }).split('\n').map((x) => x.trim()).filter(Boolean);
+      if (files.some((f) => f.length > 0)) {
+        console.log(`quick: no mappable change in the tree; mapping the last commit's ${files.length} files (${git('log -1 "--pretty=%h %s"').slice(0, 90)})`);
+        changed = files;
+        base = 'HEAD~1';
+      }
+    } catch { /* no git or no parent */ }
+  }
   if (changed.includes('harness/verify/scenarios.json')) {
     try {
-      const head = JSON.parse(execSync('git show HEAD:harness/verify/scenarios.json', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] })).scenarios || [];
+      const head = JSON.parse(execSync(`git show ${base}:harness/verify/scenarios.json`, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] })).scenarios || [];
       changedScenarios = changedScenarioNames(head, all);
     } catch { /* new file or no git */ }
   }

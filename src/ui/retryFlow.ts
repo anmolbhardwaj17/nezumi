@@ -40,6 +40,16 @@ export interface RetryRecord {
   fadeState: FadeRun['state'] | null;
   fadeEndClock: number | null;
   loadMs: number | null;
+  /**
+   * P5-040: main thread CPU ms from the reload's start to the first frame with control (`RetryFlowDeps.cpu`, verify pages
+   * only): the reload's own work, which other pages sharing the machine do not stretch the way they stretch its wall time.
+   * Null without a CPU clock. The first reading is asked for as the fade starts, so the fade's frames are counted too;
+   * `cpuWaitMs` is the wall ms the reload still waited for it.
+   */
+  loadCpuMs?: number | null;
+  cpuWaitMs?: number | null;
+  /** Debug (P5-040 negative control): ms of busy main thread work the reload was made to do (`reloadstall`). */
+  stallMs?: number;
   error?: string;
 }
 
@@ -59,6 +69,11 @@ export interface RetryFlowDeps {
   wait(ms: number): Promise<void>;
   /** Reduced motion: the fades are cut short (the flow keeps its order). */
   reducedMotion?: () => boolean;
+  /**
+   * P5-040, debug: the page's main thread CPU time in ms (the verify harness's `__pageCpu`), read around the reload for
+   * `RetryRecord.loadCpuMs`. Absent in play.
+   */
+  cpu?: () => Promise<number | null>;
 }
 
 export class RetryFlow {
@@ -71,6 +86,10 @@ export class RetryFlow {
   private holdGate: { release: () => void; wait: Promise<void> } | null = null;
   /** Debug (negative control, P2-139): the fade to black lasts this many ms instead of RETRY_TIMING.fadeOutMs. */
   private debugFadeMs: number | null = null;
+  /** Debug (negative control, P5-040): the reload busy waits this many ms of main thread work on top of its own. */
+  private debugStallMs = 0;
+  /** P5-040: the CPU clock at the reload's start, for the reading at the first frame with control. */
+  private cpuAtLoad: number | null = null;
 
   constructor(private readonly deps: RetryFlowDeps) {}
 
@@ -115,6 +134,11 @@ export class RetryFlow {
       this.phase = 'fade';
       rec.fadeStartAt = deps.now();
       if (info.back) deps.card?.({ text: info.text, back: info.back, step: info.step ?? null });
+      // P5-040: the CPU clock is asked for as the fade starts (a round trip to the harness, which a loaded machine makes
+      // slow) and picked up at the reload: the fade's frames count as reload work (never less), and the reload waits only
+      // for what is left of the round trip.
+      this.cpuAtLoad = null;
+      const cpuAsk = deps.cpu ? deps.cpu().catch(() => null) : null;
       const fadeMs = reduced ? 0 : (this.debugFadeMs ?? RETRY_TIMING.fadeOutMs);
       const fadeTo = async (opacity: number, ms: number): Promise<void> => {
         await deps.fade.to(opacity, ms);
@@ -133,10 +157,23 @@ export class RetryFlow {
       rec.fadeEndAt = deps.now();
       rec.fadeMs = rec.fadeEndAt - rec.fadeStartAt - rec.heldMs;
       await this.debugStop('fade', rec);
+      if (cpuAsk) {
+        const t0 = deps.now();
+        this.cpuAtLoad = await cpuAsk;
+        rec.cpuWaitMs = deps.now() - t0;
+      }
       this.phase = 'load';
       rec.loadStartAt = deps.now();
       try {
         await reload();
+        if (this.debugStallMs > 0) {
+          // The negative control: a real stall, main thread work the player waits through like a slow rebuild.
+          const until = deps.now() + this.debugStallMs;
+          while (deps.now() < until) {
+            /* busy */
+          }
+          rec.stallMs = this.debugStallMs;
+        }
       } catch (e) {
         rec.error = String((e as Error)?.message ?? e);
       }
@@ -160,13 +197,31 @@ export class RetryFlow {
   frame(now: number): void {
     if (!this.awaitingFrame || !this.last) return;
     this.awaitingFrame = false;
-    this.last.controlFrameAt = now;
-    this.last.toControlMs = now - this.last.startAt - this.last.heldMs;
+    const rec = this.last;
+    rec.controlFrameAt = now;
+    rec.toControlMs = now - rec.startAt - rec.heldMs;
+    // P5-040: the CPU clock read again; the request is served after this frame, so its work is counted too (never less).
+    const at = this.cpuAtLoad;
+    this.cpuAtLoad = null;
+    if (this.deps.cpu && at !== null) {
+      rec.loadCpuMs = null;
+      void this.deps.cpu().then(
+        (v) => {
+          if (v !== null) rec.loadCpuMs = v - at;
+        },
+        () => undefined,
+      );
+    }
   }
 
   /** Debug (negative control): fade to black over `ms` instead of the real timing; null restores it. */
   setDebugFadeMs(ms: number | null): void {
     this.debugFadeMs = ms !== null && Number.isFinite(ms) && ms >= 0 ? ms : null;
+  }
+
+  /** Debug (negative control, P5-040): the reload does `ms` of busy main thread work; 0 turns it off. */
+  setDebugStallMs(ms: number): void {
+    this.debugStallMs = Number.isFinite(ms) && ms > 0 ? Math.min(ms, 10000) : 0;
   }
 
   /** Debug: stop the next flow at the end of `phase` (a still for a shot) until called with null. */
@@ -193,7 +248,7 @@ export class RetryFlow {
   }
 
   describe(): Record<string, unknown> {
-    return { phase: this.phase, active: this.active, holdAt: this.holdAt, debugFadeMs: this.debugFadeMs, last: this.last ? roundRec(this.last) : null, count: this.log.length };
+    return { phase: this.phase, active: this.active, holdAt: this.holdAt, debugFadeMs: this.debugFadeMs, debugStallMs: this.debugStallMs, last: this.last ? roundRec(this.last) : null, count: this.log.length };
   }
 }
 

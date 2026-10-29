@@ -204,5 +204,15 @@
     return { ok: false, reason: over, parts, host };
   }
 
-  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, freshStart, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where, retryParts, controlBack };
+  /**
+   * P5-042: marks that the script is making progress (a region loaded, a trip done). The harness reads the last mark when the
+   * step's `timeout` budget runs out: a script still making progress runs on (up to `slowCap` times the budget), one with no
+   * mark in `stallMs` fails as stalled (browser.mjs). Scripts that never mark keep the plain timeout.
+   */
+  function progress(label = '') {
+    const prev = window.__scriptProgress;
+    window.__scriptProgress = { n: (prev && prev.n ? prev.n : 0) + 1, at: Date.now(), label: String(label).slice(0, 120) };
+  }
+
+  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, freshStart, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where, retryParts, controlBack, progress };
 })()

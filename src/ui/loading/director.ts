@@ -227,8 +227,10 @@ export class LoadingDirector {
     this.pendingFadeIn = 0;
     const story = this.pendingStory;
     this.pendingStory = false;
-    const quiet = req.quiet === true;
-    const upfront = view.visible || this.estimator.showsUpfrontFor(estimateMs, quiet);
+    const quiet = req.quiet === true && !this.debugLoudReloads;
+    // P5-040: a quiet reload is predicted from a measured warm load only (`showsUpfrontQuiet`).
+    const predictedSlow = quiet ? this.estimator.showsUpfrontQuiet(req.region) : this.estimator.showsUpfrontFor(estimateMs);
+    const upfront = view.visible || predictedSlow;
     const cutInMs = quiet ? QUIET_SHOW_AFTER_MS : SHOW_AFTER_MS;
     let shown = view.visible;
     let late = false;
@@ -347,7 +349,7 @@ export class LoadingDirector {
       region: req.region,
       estimateMs: estimateMs === null ? null : Math.round(estimateMs),
       upfront,
-      predictedQuick: !this.estimator.showsUpfrontFor(estimateMs, quiet),
+      predictedQuick: !predictedSlow,
       late,
       quiet,
       shown,
@@ -375,6 +377,12 @@ export class LoadingDirector {
     if (!this.busy) this.unwatch();
     if (!this.busy) await this.deps.view.hide(this.deps.reducedMotion() ? 0 : FADE_OUT_MS);
   }
+
+  /**
+   * Debug (negative control, P5-040): checkpoint reloads lose their `quiet` flag, so the screen comes up for them like
+   * any load (`reloadloud=1`): m02_caught_flow must fail on it whatever the machine load.
+   */
+  debugLoudReloads = false;
 
   /** Debug: `on` keeps the next finished load's screen up (a still for a shot) until called with false. */
   setDebugHold(on: boolean): void {

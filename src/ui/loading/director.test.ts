@@ -79,6 +79,28 @@ describe('loading director decisions (P2-125)', () => {
     expect(d.last).toMatchObject({ quiet: true, upfront: true, shown: true });
   });
 
+  it('P5-040: a quiet reload is never predicted slow from a cold load alone (a busy machine stretches the cold load)', async () => {
+    const est = new LoadEstimator();
+    est.record('ramen_kitchen', 9852); // cold, under load: its share predicts 2463 ms, over the quiet line
+    expect(est.estimate('ramen_kitchen')).toBeGreaterThanOrEqual(QUIET_SHOW_AFTER_MS);
+    expect(est.showsUpfrontQuiet('ramen_kitchen')).toBe(false);
+    expect(est.showsUpfrontQuiet('den')).toBe(true); // never loaded: cold, always long
+    const { d, view } = director(est);
+    await d.run({ kind: 'mission', region: 'ramen_kitchen', title: 'K', chapter: null, quiet: true }, async (progress) => {
+      await progress(0.5, 'build');
+    });
+    expect(view.shows).toEqual([]);
+    expect(d.last).toMatchObject({ quiet: true, predictedQuick: true, upfront: false, shown: false });
+    // A normal load with the same cold sample still shows the screen first.
+    expect(d.wouldShow('ramen_kitchen')).toBe(false); // the run above recorded a quick warm load
+    const est2 = new LoadEstimator();
+    est2.record('ramen_kitchen', 9852);
+    expect(est2.showsUpfront('ramen_kitchen')).toBe(true);
+    // A measured warm reload at the quiet line or more predicts the next one slow.
+    est2.record('ramen_kitchen', QUIET_SHOW_AFTER_MS + 100);
+    expect(est2.showsUpfrontQuiet('ramen_kitchen')).toBe(true);
+  });
+
   it('shows no screen for a load predicted quick, whatever the load then reports', async () => {
     const est = new LoadEstimator();
     est.record('test_room', 600); // cold: the next load is predicted at 150 ms

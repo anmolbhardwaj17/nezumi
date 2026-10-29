@@ -143,4 +143,38 @@ describe('RetryFlow (P2-113)', () => {
     await p;
     expect(flow.last!.heldMs).toBe(800);
   });
+
+  it('P5-040: reads the CPU clock from the fade start to the control frame; reloadstall adds busy work', async () => {
+    let t = 1000;
+    let cpu = 5000;
+    const flow = new RetryFlow({
+      fade: { to: async (_o, ms) => void (t += ms) },
+      mute: () => undefined,
+      toast: () => undefined,
+      now: () => (t += 1), // every read moves the clock (the stall's busy wait reads it)
+      wait: async (ms) => void (t += ms),
+      cpu: async () => cpu,
+    });
+    flow.setDebugStallMs(30);
+    let readAtLoad: number | null = null;
+    await flow.run(retryInfo('caught'), async () => {
+      readAtLoad = cpu;
+      cpu += 300; // the reload's own work
+      t += 400;
+    });
+    expect(readAtLoad).toBe(5000);
+    expect(flow.last!.stallMs).toBe(30);
+    expect(flow.last!.loadMs).toBeGreaterThanOrEqual(430);
+    expect(flow.last!.cpuWaitMs).toBeLessThan(5);
+    cpu += 20; // the control frame
+    flow.frame(t);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(flow.last!.loadCpuMs).toBe(320);
+    // Without a CPU clock the record has none.
+    const { flow: plain, reload } = rig();
+    await plain.run(retryInfo('caught'), reload);
+    plain.frame(5000);
+    expect(plain.last!.loadCpuMs).toBeUndefined();
+  });
 });

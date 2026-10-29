@@ -676,6 +676,16 @@ async function boot(): Promise<void> {
     now: () => performance.now(),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     reducedMotion: prefersReducedMotion,
+    // P5-040: on automated pages, the verify harness's main thread CPU clock (`__pageCpu`, CDP), so a checkpoint reload's
+    // own work is judged apart from the wall time other pages on the machine add. Null when the harness has none.
+    ...(automated
+      ? {
+          cpu: async (): Promise<number | null> => {
+            const f = (window as unknown as { __pageCpu?: () => Promise<number | null> }).__pageCpu;
+            return typeof f === 'function' ? f() : null;
+          },
+        }
+      : {}),
   });
   const imageUrl = (id: string): string | null => assets.getImageUrl(id);
 
@@ -1726,6 +1736,12 @@ async function boot(): Promise<void> {
     // Caught flow fade negative control (P2-139): `retryfade=900` makes the fade to black 900 ms, so the fade checks must fail.
     const retryFade = Number(new URLSearchParams(location.search).get('retryfade'));
     if (retryFade > 0) retryFlow.setDebugFadeMs(retryFade);
+    // Caught flow stall negative control (P5-040): `reloadstall=2500` adds 2.5 s of busy main thread work to a checkpoint
+    // reload, so m02_caught_flow's control back check must fail on any machine.
+    const reloadStall = Number(new URLSearchParams(location.search).get('reloadstall'));
+    if (reloadStall > 0) retryFlow.setDebugStallMs(reloadStall);
+    // P5-040: `reloadloud=1` drops the quiet flag of checkpoint reloads (the loading screen comes up), the second negative control.
+    if (new URLSearchParams(location.search).get('reloadloud') === '1') loading.debugLoudReloads = true;
     // Reverb swap negative control (P2B-112): `reverbslow=50` burns 50 ms each time the wet bus makes a convolver (the node
     // swap two frames after a region swap), so audio_reverb's 40 ms audio part check must fail.
     const reverbSlow = Number(new URLSearchParams(location.search).get('reverbslow'));

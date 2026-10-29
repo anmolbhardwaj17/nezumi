@@ -241,6 +241,22 @@ async function runAction(ctx, step) {
           const cores = os.cpus().length;
           return { avg1: Math.round(avg1 * 100) / 100, cores, perCore: Math.round((avg1 / cores) * 100) / 100, loaded: avg1 / cores > LOAD_PER_CORE_MAX };
         });
+        // P5-040: the page's main thread CPU time in ms (CDP Performance metrics, ThreadTime): work the page did, which
+        // other pages on the machine do not stretch the way they stretch wall time (the caught flow's reload, RetryFlow.cpu).
+        let cdp = null;
+        await page.exposeFunction('__pageCpu', async () => {
+          try {
+            if (!cdp) {
+              cdp = await page.context().newCDPSession(page);
+              await cdp.send('Performance.enable');
+            }
+            const m = await cdp.send('Performance.getMetrics');
+            const v = m.metrics.find((x) => x.name === 'ThreadTime')?.value;
+            return typeof v === 'number' ? Math.round(v * 1e4) / 10 : null;
+          } catch {
+            return null;
+          }
+        });
         ctx.shotExposed = true;
       }
       // P5-036: real (trusted) mouse and keyboard input for page-side scripts, through Playwright's page.mouse and
@@ -271,14 +287,46 @@ async function runAction(ctx, step) {
       }
       // The sim timed helpers (harness/verify/scripts/lib/sim.js, P2-093) as window.__sim, fresh for every script step.
       const lib = fs.readFileSync(path.join(ROOT, 'harness', 'verify', 'scripts', 'lib', 'sim.js'), 'utf8');
-      await page.evaluate(`window.__sim = ${lib.replace(/^(\/\/.*\n)+/, '')};`);
+      await page.evaluate(`window.__sim = ${lib.replace(/^(\/\/.*\n)+/, '')}; window.__scriptProgress = null; window.__scriptLog = null;`);
       const src = fs.readFileSync(path.resolve(ROOT, step.script), 'utf8');
+      // P5-042: `timeout` is the script's budget. A script that marks its progress (`S.progress(label)`, window.__scriptProgress)
+      // and is still making it when the budget runs out (a mark within `stallMs`, default 90 s) runs on, up to `slowCap` times
+      // the budget (default 3): a fixed number of region loads takes as long as the GPU the machine's other pages share lets
+      // it (region_leak 30 s alone, 185 s in a loaded quick run), while a script that stops making progress fails at once.
       const limit = step.timeout || 180000;
+      const cap = Math.round(limit * (step.slowCap || 3));
+      const stallMs = step.stallMs || 90000;
+      const t0 = Date.now();
+      const OUT = Symbol('timeout');
       let handle;
-      const timer = new Promise((r) => { handle = setTimeout(() => r({ ok: false, reason: `script timed out after ${limit} ms` }), limit); });
+      const sleep = (ms) => new Promise((r) => { handle = setTimeout(() => r(OUT), Math.max(50, ms)); });
       const run = page.evaluate(`(async () => {\n${src}\n})()`).catch((e) => ({ ok: false, reason: String(e.message || e).split('\n')[0] }));
-      const v = await Promise.race([run, timer]);
+      let v = await Promise.race([run, sleep(limit)]);
       clearTimeout(handle);
+      let lastMark = null;
+      while (v === OUT) {
+        const mark = await Promise.race([page.evaluate(() => window.__scriptProgress || null).catch(() => null), new Promise((r) => setTimeout(() => r(null), 5000))]);
+        const elapsed = Date.now() - t0;
+        const quietFor = mark && typeof mark.at === 'number' ? Date.now() - mark.at : Infinity;
+        if (mark) lastMark = mark;
+        if (!mark || quietFor > stallMs || elapsed >= cap) {
+          const why = !mark ? 'no progress marks' : quietFor > stallMs ? `stalled: no progress for ${Math.round(quietFor / 1000)} s, last mark ${mark.n} ${mark.label}` : `still progressing at the ${cap} ms cap, last mark ${mark.n} ${mark.label}`;
+          v = { ok: false, reason: `script timed out after ${elapsed} ms (budget ${limit} ms; ${why})` };
+          break;
+        }
+        v = await Promise.race([run, sleep(Math.min(5000, cap - elapsed, stallMs - quietFor + 100))]);
+        clearTimeout(handle);
+      }
+      const ran = Date.now() - t0;
+      if (v && v !== OUT && v.ok === true && ran > limit && Array.isArray(v.log)) v.log.push(`[harness] ran ${ran} ms, past its ${limit} ms budget while making progress (last mark ${lastMark ? `${lastMark.n} ${lastMark.label}` : 'none'}): a loaded machine`);
+      // P5-042: a timed out script says where it was: the last lines of its log, if it published it as window.__scriptLog.
+      if (v && v.ok === false && /^script timed out/.test(String(v.reason))) {
+        const trail = await Promise.race([
+          page.evaluate(() => (Array.isArray(window.__scriptLog) ? window.__scriptLog.slice(-6).map((x) => String(x).slice(0, 400)) : null)).catch(() => null),
+          new Promise((r) => setTimeout(() => r(null), 5000)),
+        ]);
+        if (trail && trail.length) v = { ...v, reason: `${v.reason}; last log: ${trail.join(' || ')}`, log: trail };
+      }
       ctx.scriptResult = v;
       if (!v || v.ok !== true) return { ok: false, error: `script ${step.script}: ${(v && v.reason) || 'returned no ok'}`, value: v };
       return { ok: true, value: v };

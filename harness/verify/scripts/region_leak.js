@@ -1,6 +1,8 @@
 // Region streaming leak check (P1-006). Page-side: the body of an async function. Uses window.__nezumi only.
 // Loads a cycle of regions many times and asserts that GPU geometries and textures (renderer.info.memory), shader
 // programs, Rapier colliders and worlds, ref-counted registry textures and resident regions all return to the baseline.
+// P5-042: each load marks progress (S.progress): a loaded machine stretches the loads (the warm up frame waits on the GPU
+// every page shares: 0.29 s a load alone, 1.1 s with six pages) and the harness lets a progressing run go past `timeout`.
 // The ids come from window.__regionLeak.ids (set by the scenario with an eval step). P1-007 reruns it with the den by
 // changing 'test_room' to 'den' in the scenario; the first id is the "home" the cycle returns to.
 const D = window.__nezumi.debug;
@@ -15,10 +17,14 @@ const frames = (n) =>
 // (renderer.info.memory.geometries only counts drawn geometry and flipped by 4 to 8). No slack anywhere.
 const KEYS = ['liveGeometries', 'textures', 'programs', 'colliders', 'physicsWorlds', 'navMeshes', 'registryTextures', 'modelUsers', 'registryModels', 'modelTextures'];
 const log = [];
+window.__scriptLog = log; // P5-042: a script timeout reports the last lines (browser.mjs)
+const lt = { load: 0, snap: 0, loads: 0, max: 0, maxId: '', prof: null, sum: {} };
 const snap = async () => {
   // Render long enough for the camera to settle: renderer.info only counts geometry that was drawn, so what is in view at the
   // moment of the snapshot changed the count by a few geometries run to run (baseline flaked too).
+  const ts = performance.now();
   await frames(45);
+  lt.snap += performance.now() - ts;
   const m = D.region('memory', { owners: true });
   // Which rat variant is compiled depends on the camera: record how see-through the rat was at the snapshot.
   try {
@@ -28,15 +34,24 @@ const snap = async () => {
   } catch (e) {}
   return m;
 };
-const fmt = (m) => KEYS.map((k) => `${k}=${m[k]}`).join(' ') + ` regions=${m.regions.join('+')} ratOpacity=${m.ratOpacity} arm=${m.arm}`;
+const fmt = (m) => KEYS.map((k) => `${k}=${m[k]}`).join(' ') + ` regions=${m.regions.join('+')} ratOpacity=${m.ratOpacity} arm=${m.arm}` + ` | wall: ${lt.loads} loads ${Math.round(lt.load)} ms (max ${Math.round(lt.max)} ${lt.maxId}), snaps ${Math.round(lt.snap)} ms`;
 
 const home = cfg.ids[0];
 const cycle = async () => {
-  for (const id of cfg.ids) {
+  const list = [...cfg.ids, home];
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i];
+    const t0 = performance.now();
     await D.loadRegion(id, cfg.variant);
-    await frames(3);
+    const ms = performance.now() - t0;
+    lt.load += ms;
+    lt.loads++;
+    window.__sim.progress(`load ${lt.loads} ${id}`); // P5-042: the harness's stall watch
+    const prof = D.region('loadProfile') || {};
+    for (const [k, v] of Object.entries(prof)) if (typeof v === 'number') lt.sum[k] = Math.round((lt.sum[k] || 0) + v);
+    if (ms > lt.max) Object.assign(lt, { max: ms, maxId: id, prof });
+    if (i < cfg.ids.length) await frames(3); // the cycle's ids, not the closing load home
   }
-  await D.loadRegion(home, cfg.variant);
   return snap();
 };
 
@@ -91,4 +106,6 @@ for (let c = 1; c <= cfg.cycles; c++) {
 }
 if (baseline.colliders < 1) return { ok: false, reason: 'home region has no colliders, nothing was checked', log };
 if (baseline.registryFileTextures < 1) log.push('note: no file backed texture was resident in the home region');
+log.push(`load stages summed over ${lt.loads} loads (ms): ${JSON.stringify(lt.sum)}`);
+log.push(`slowest load profile ${JSON.stringify(lt.prof)}`);
 return { ok: true, log, baseline, last: series[series.length - 1], fileTextures: baseline.registryFileTextures };

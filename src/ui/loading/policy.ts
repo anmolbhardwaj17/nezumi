@@ -57,6 +57,19 @@ export class LoadEstimator {
     return estimateMs === null || estimateMs >= (quiet ? QUIET_SHOW_AFTER_MS : SHOW_AFTER_MS);
   }
 
+  /**
+   * P5-040: whether a quiet checkpoint reload shows the screen before it starts. Only a measured warm load of the region
+   * at QUIET_SHOW_AFTER_MS or more (or a region never loaded) predicts it slow: the share of a cold load does not. The
+   * region was just in play (its modules, textures and programs are there), and a cold load stretched by a busy machine
+   * predicted 2.4 s for kitchen reloads of 0.42 to 0.48 s, so the screen came up over the black for nothing. A reload that
+   * really runs long still cuts the screen in at QUIET_SHOW_AFTER_MS.
+   */
+  showsUpfrontQuiet(region: string): boolean {
+    const w = this.warm.get(region);
+    if (w !== undefined) return w >= QUIET_SHOW_AFTER_MS;
+    return !this.cold.has(region);
+  }
+
   record(region: string, ms: number): void {
     if (this.cold.has(region)) this.warm.set(region, ms);
     else this.cold.set(region, ms);

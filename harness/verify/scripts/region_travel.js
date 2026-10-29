@@ -1,8 +1,37 @@
 // Region links, preloading and streaming through links (P1-006). Page-side async function body, window.__nezumi only.
 // test_room <-> test_course through their link anchors, test_street preload and sweep, and no growth in GPU or physics
 // memory after repeated round trips (travel uses the same dispose path as loadRegion).
-const D = window.__nezumi.debug;
+// P5-042: every load and travel marks progress (S.progress). The run is about 85 region loads and connector trips, each
+// paced by the GPU (warm up frames, fenced precompile slices): 85 s alone, 185 to 250 s with six pages, over 360 s in a
+// loaded quick run beside a verifier. Nothing stalls; the harness lets a run that keeps making progress go past `timeout`.
+const DR = window.__nezumi.debug;
 const log = [];
+window.__scriptLog = log; // P5-042: a script timeout reports the last lines (browser.mjs)
+// P5-042: wall ms per section and the region load stages summed (`loadProfile`), so a slow run shows where the time went.
+const lt = { t0: performance.now(), mark: performance.now(), sum: {}, n: 0 };
+const section = (label) => {
+  const now = performance.now();
+  log.push(`[${label}: ${Math.round(now - lt.mark)} ms, ${lt.n} loads so far, total ${Math.round(now - lt.t0)} ms]`);
+  lt.mark = now;
+};
+const countLoad = () => {
+  const prof = DR.region('loadProfile') || {};
+  for (const [k, v] of Object.entries(prof)) if (typeof v === 'number') lt.sum[k] = Math.round((lt.sum[k] || 0) + v);
+  lt.n++;
+  window.__sim.progress(`load ${lt.n} ${DR.state().region}`); // P5-042: the harness's stall watch
+};
+// The debug API with travel and loads counted (everything else passes straight through).
+const D = new Proxy(DR, {
+  get(o, k) {
+    if (k === 'loadRegion') return async (...a) => { const r = await o.loadRegion(...a); countLoad(); return r; };
+    if (k === 'region') return (name, args) => {
+      const r = o.region(name, args);
+      return name === 'travel' && r && typeof r.then === 'function' ? r.then((v) => (countLoad(), v)) : r;
+    };
+    const v = o[k];
+    return typeof v === 'function' ? v.bind(o) : v;
+  },
+});
 const frames = (n) =>
   new Promise((resolve) => {
     let i = 0;
@@ -98,6 +127,7 @@ for (let i = 1; i <= 10; i++) {
   if (m.regions.length !== 1) return fail(`round trip ${i}: resident regions ${m.regions}`);
 }
 log.push('10 round trips: memory back to baseline');
+section('test_room <> test_course');
 
 // ---- den.kitchen_pipe <-> ramen_kitchen.floor_drain (P2-014, P2-076): both ways THROUGH THE CONNECTOR (the walk through
 // a link loads conn_den_kitchen, the next region builds in the background, the hand over; debug `travel` passes straight
@@ -144,6 +174,8 @@ for (let i = 1; i <= 6; i++) {
   if (m.regions.length !== 1) return fail(`kitchen trip ${i}: resident regions ${m.regions}`);
 }
 log.push('6 den <> kitchen round trips through the connector: memory exactly back to baseline');
+section('den <> kitchen connector');
+{ const c = D.region('connector') || {}; log.push(`last connector trip marks ${JSON.stringify(c.marks || null).slice(0, 900)}`); }
 
 // ---- shotengai.ramen_noren <-> ramen_kitchen.noren_doorway (P2-019): through the noren both ways (a plain door, no
 // connector), arriving on the other side's anchor, and exact memory after 4 round trips (the arcade is the heaviest region).
@@ -183,6 +215,7 @@ for (let i = 1; i <= 4; i++) {
   if (m.regions.length !== 1) return fail(`noren trip ${i}: resident regions ${m.regions}`);
 }
 log.push('4 arcade <> kitchen round trips through the noren: memory exactly back to baseline');
+section('arcade <> kitchen noren');
 
 // ---- back_alley (P2-022): ramen_kitchen.back_door_gap <-> back_alley.kitchen_back_door (the kitchen's back door),
 // den.drain_exit <-> back_alley.drain_entrance (the drain culvert; a plain link until its connector is built) and
@@ -234,7 +267,9 @@ try {
     if (m.regions.length !== 1) return fail(`alley trip ${i}: resident regions ${m.regions}`);
   }
   log.push('3 kitchen <> alley round trips through the back door: memory exactly back to baseline');
+  section('back alley');
 } catch (e) {
   return fail(String(e && e.message ? e.message : e));
 }
+log.push(`region load stages summed over ${lt.n} loads (ms): ${JSON.stringify(lt.sum)}`);
 return { ok: true, log, baseline: base };
