@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T10:58:47.654Z",
+  "updated": "2026-10-29T11:02:17.851Z",
   "phases": [
     {
       "id": "P0",
@@ -12392,11 +12392,14 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.398Z",
-      "started": "2026-10-29T10:58:36.839Z"
+      "started": "2026-10-29T10:58:36.839Z",
+      "done": "2026-10-29T11:02:17.834Z",
+      "summary": "M31 message not capsule (event:got_message), M33 Denki shield hand-over in person, CH4 held-back mentions removed, 9 Dobu-kai barks, 10 tips, 71 voice-add. Checked: all JSON parses, no got_capsule, no em dash, no antidote or raft in CH4, npm test passed (writer run).",
+      "commit": "788abe59"
     },
     {
       "id": "P5-002",
@@ -12577,7 +12580,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "CH4 den cast from P5-001: ch4_intro Ginko+Tetsu; ch4_outro Haru+Tetsu+Ginko; den_ginko_1/2 Ginko; den_miso_shop_1/2 Miso; den_denki_1 Denki; den_tetsu_ch4(_ill) Tetsu; den_kobu_ch4 Kobu, all in person at den anchors."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -12614,7 +12619,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Cast from P5-001: Ginko offscreen handler on every line; sentries are barks. Builder must emit events listed in M31.json _events (got_message, sentry_whistle, lost_him, ...)."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -12722,7 +12729,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Cast from P5-001: Denki in person at storm_drains.entrance_grate during the opening objective (M33_010 to M33_037), then offscreen radio (M33_170, M33_220); Ginko handler. Emit events in M33.json _events incl. block_hint, shield_given, grunt_waking (last 3 s of stun), body_found."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
