@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T00:06:56.614Z",
+  "updated": "2026-10-29T00:27:17.581Z",
   "phases": [
     {
       "id": "P0",
@@ -11951,11 +11951,12 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feel",
-      "status": "doing",
+      "status": "blocked",
       "attempts": 3,
       "notes": [
         "attempt 1 failed: M16 talk lines 1 and 4: foreground Haru's lower 40% (rump, tail) is under the subtitle box (m16_talk_1, m16_talk_4). talkStillCheck false-passed because TalkShot.screens() in talkShot.ts:224-248 uses a fixed +/-0.11 m box on the pair axis, not Haru's real mesh, facing or tail. Fix: project the real model bounds (or rump and tail) for both rats, reject candidates and fail talkStillCheck when any part is under the subtitle box; consider a balance threshold or raise the camera; reshoot M16. M01, M02, M04 fine; negative control works.",
-        "attempt 2 failed: Visuals now met (M16 x3, M01/M02/M04 read clean; negative control fails; 19/19 missions) but a new flake: M16 failed 1 of 6 runs with 'm16_talk_1: another rat (2) is right at the lens' (talk pos -1.756,0.200,1.675). chooseTalkShot (pairClear, otherClear) only checks other rats when the shot is chosen; a pup or Kobu that moves later can walk into the low fixed camera. Fix: re-check others each line or every frame and retarget or lift when one comes within about 0.5 m of the lens, or hold non-speaking rats still during talks. Then M16 10/10 and rerun talkFixedBox=1. Optional: in M04 favour a Haru-facing candidate when Tetsu speaks (Tetsu's rump dominates)."
+        "attempt 2 failed: Visuals now met (M16 x3, M01/M02/M04 read clean; negative control fails; 19/19 missions) but a new flake: M16 failed 1 of 6 runs with 'm16_talk_1: another rat (2) is right at the lens' (talk pos -1.756,0.200,1.675). chooseTalkShot (pairClear, otherClear) only checks other rats when the shot is chosen; a pup or Kobu that moves later can walk into the low fixed camera. Fix: re-check others each line or every frame and retarget or lift when one comes within about 0.5 m of the lens, or hold non-speaking rats still during talks. Then M16 10/10 and rerun talkFixedBox=1. Optional: in M04 favour a Haru-facing candidate when Tetsu speaks (Tetsu's rump dominates).",
+        "attempt 3 failed: Attempt 3: M16 10/10 under load and all talk stills clean, negative control fails, 19/19 missions, transitions OK. But the new guard makes M02 flaky (2 of 4 under --jobs 2): the end talk starts while the bot still walks Haru to Miso; guard re-picks because Haru moved, fights the walk-off release, Haru stops 0.21 m short ('step 71 goto pantry: stuck'). Player sees 3 to 4 camera changes in about 1 s and controls turn under him."
       ],
       "created": "2026-10-28T11:43:30.864Z",
       "started": "2026-10-28T21:23:00.716Z"
@@ -12178,6 +12179,23 @@
       "notes": [],
       "created": "2026-10-29T00:06:56.308Z",
       "started": "2026-10-29T00:06:56.614Z"
+    },
+    {
+      "id": "P4-095",
+      "phase": "P4",
+      "title": "Talk shot: no cut or guard re-pick while Haru is walking (fixes new M02 flake)",
+      "desc": "Follow-up to blocked P4-084 (smaller scope). Commit 1a8931d7 added a talk-shot guard that re-picks when Haru or the speaker leaves the frame band. In M02 the end talk starts while Haru is still walking to Miso, so the camera cuts 3 to 4 times in about 1 s and the bot stops 0.21 m short of the pantry (M02 failed 2 of 4 flakecheck runs; logs in .worktrees/verify/harness/reports/v084/m02probe_*.txt). Fix: do not cut to the talk shot until Haru is still (still >= stillSteps) or inside the talk radius; run the guard only while Haru is still; leave a walking Haru to the walk-off release. Keep pups held during talks. Also show held pups as 'with you' in the M16 chip during a talk (it reads 0 WITH YOU / 4 WAITING while Ginko says 'All four').",
+      "accept": [
+        "flakecheck M02 --runs 6 --jobs 2 --load 2: 6/6; flakecheck M16 --runs 10 --load 2: 10/10; M01 and M04 3/3; talkFixedBox=1 still fails M16; M16 chip shows 4 with you during the talk; no more than one camera change while Haru walks up to a speaker (log quoted); quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T00:27:17.580Z"
     }
   ]
 }

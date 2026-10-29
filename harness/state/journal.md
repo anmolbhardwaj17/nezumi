@@ -1511,3 +1511,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 05:36 [P4-073] start (attempt 1): Dashboard /play/ serves a stable copy of the game
 - 2026-10-29 05:36 [P4-051] start (attempt 1): Vitest wall timeouts under load: raise defaults, rely on the CPU cap
 - 2026-10-29 05:36 [P4-094] start (attempt 1): M20 end order: Chapter 2 cards after the results (cardsAfterResults for CH2_end)
+- 2026-10-29 05:57 [P4-084] BLOCKED after 3 attempts: Attempt 3: M16 10/10 under load and all talk stills clean, negative control fails, 19/19 missions, transitions OK. But the new guard makes M02 flaky (2 of 4 under --jobs 2): the end talk starts while the bot still walks Haru to Miso; guard re-picks because Haru moved, fights the walk-off release, Haru stops 0.21 m short ('step 71 goto pantry: stuck'). Player sees 3 to 4 camera changes in about 1 s and controls turn under him.
+- 2026-10-29 05:57 [P4-095] added: Talk shot: no cut or guard re-pick while Haru is walking (fixes new M02 flake)
