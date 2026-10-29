@@ -18,7 +18,11 @@ body { font-family: var(--font-ui); color: var(--bone); }
 #hud-root { position: fixed; inset: 0; pointer-events: none; }
 #hud-root.hud-hidden { visibility: hidden; }
 #ui-root { position: fixed; inset: 0; pointer-events: none; }
-#ui-root > * { pointer-events: auto; }
+/* Menus and cards in #ui-root take the mouse. P5-036: zero specificity (:where), so a child whose own class says
+   pointer-events: none (the subtitle box, the caught flow's retry card) really lets clicks through to the game. With
+   `#ui-root > *` the invisible full screen retry card (P4-057) took every click: the lock click never reached the canvas
+   and the mouse could not look around. Check: scenario mouse_look_real. */
+:where(#ui-root) > * { pointer-events: auto; }
 
 /* ---------- Shared bits ---------- */
 :root {
