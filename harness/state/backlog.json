@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T11:59:13.146Z",
+  "updated": "2026-10-29T15:42:57.731Z",
   "phases": [
     {
       "id": "P0",
@@ -12494,7 +12494,9 @@
       "kind": "feature",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Paused by Anmol 2026-10-29: verifier stopped mid-check at commit a924fb80 (snapshot in .worktrees/verify). Resume: spawn the verifier again with the same brief."
+      ],
       "created": "2026-10-29T09:15:36.398Z",
       "started": "2026-10-29T10:58:47.654Z"
     },
@@ -12589,7 +12591,8 @@
       "status": "doing",
       "attempts": 1,
       "notes": [
-        "CH4 den cast from P5-001: ch4_intro Ginko+Tetsu; ch4_outro Haru+Tetsu+Ginko; den_ginko_1/2 Ginko; den_miso_shop_1/2 Miso; den_denki_1 Denki; den_tetsu_ch4(_ill) Tetsu; den_kobu_ch4 Kobu, all in person at den anchors."
+        "CH4 den cast from P5-001: ch4_intro Ginko+Tetsu; ch4_outro Haru+Tetsu+Ginko; den_ginko_1/2 Ginko; den_miso_shop_1/2 Miso; den_denki_1 Denki; den_tetsu_ch4(_ill) Tetsu; den_kobu_ch4 Kobu, all in person at den anchors.",
+        "Paused by Anmol 2026-10-29 mid-build: partial work left in the main working tree (not committed). Resume: continue from the current tree."
       ],
       "created": "2026-10-29T09:15:36.399Z",
       "started": "2026-10-29T11:59:13.142Z"
@@ -13291,6 +13294,21 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-036",
+      "phase": "P5",
+      "title": "Mouse look does not work in game: player cannot look around",
+      "desc": "Anmol 2026-10-29: in game the mouse does not turn the camera, so he cannot look around. Find the cause (pointer lock not requested or lost, a click handler or overlay swallowing the lock, the /play/ copy or dashboard page blocking it, mouse delta ignored, a recent change in main.ts, HUD, loading or end beat). Test in a real headed-like path: the dashboard /play/ copy (http://localhost:4477/play/) and the dev build, after New Game, after Continue, after a mission start, after a cutscene, after pause and resume. Acceptance: a scenario that clicks the canvas, sends real mouse movement (page.mouse.move with pointer lock, not debug input) and shows camera yaw and pitch change; a negative control; works after loading, cutscene and pause; quick passes.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T15:42:57.730Z"
     }
   ]
 }
