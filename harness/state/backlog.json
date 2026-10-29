@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T08:45:54.320Z",
+  "updated": "2026-10-29T09:06:54.983Z",
   "phases": [
     {
       "id": "P0",
@@ -12299,7 +12299,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "P4-097 verifier: chapter2 transition shows a 150 ms black frame at about 16050 ms in 4 of 5 runs (under limit); flakecheck last.json drops scenario notes, keep them."
+        "P4-097 verifier: chapter2 transition shows a 150 ms black frame at about 16050 ms in 4 of 5 runs (under limit); flakecheck last.json drops scenario notes, keep them.",
+        "P4-100 verifier: add a unit test for the sim-clock cost arc and a fight shot mid-fade."
       ],
       "created": "2026-10-29T05:24:10.448Z"
     },
@@ -12313,11 +12314,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T08:13:04.767Z",
-      "started": "2026-10-29T08:13:17.966Z"
+      "started": "2026-10-29T08:13:17.966Z",
+      "done": "2026-10-29T09:06:54.875Z",
+      "summary": "TEST casts Ginko beside talk_spot during the talk. Verifier on 3e48b549: TEST 3/3 under load 2, mission_dialogue shot shows Ginko on the floor clear of subtitles, 20/20 missions, tests green.",
+      "commit": "abc648d4"
     },
     {
       "id": "P4-100",
@@ -12329,11 +12333,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T08:13:04.806Z",
-      "started": "2026-10-29T08:13:18.005Z"
+      "started": "2026-10-29T08:13:18.005Z",
+      "done": "2026-10-29T09:06:54.928Z",
+      "summary": "HUD cost arc drains on sim time (HudSource.simTime); noCostArc=1 negative control. Verifier: fight_feedback 10/10 under load 2, control fails as expected, arc not stuck after fights, 20/20 missions, 6 HUD scenarios ok.",
+      "commit": "abc648d4"
     },
     {
       "id": "P4-101",
