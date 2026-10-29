@@ -1602,3 +1602,9 @@ Boxed HUD labels use even padding, give back the trailing letter-spacing with a 
 - Lane 2 candidates (UI, data, flow; if lane 2 is turned on): P5-009 (den and story flow), P5-035 (audit). The three content tasks and the art task run in parallel with the builder.
 - Risks: Gonzo is the largest piece (actor, arena, hazards, brain, camera, bot, look pass: P5-025 to P5-031 then P5-033); koban is a brand new region; storm_drains grows in three parts and must keep the CH2_end entrance shots stable; the camp stealth and takedown touch the shared rival code that M17 and M20 fights use, so their verifiers replay M17 and M20.
 - 2026-10-29 P5-001 story calls: in M31 Ginko is a handler throughout (no in-person speaker). In M33 Denki is in person at storm_drains.entrance_grate for the shield hand-over, then on the radio. CH4_130 rewritten so Kobu asks about the Dobu-kai water (keeps the den visit, no raft).
+
+## 2026-10-29 P5-002 M35 and M38 story calls
+- Decision: M35 Ginko is a handler (offscreen) all mission; Denki's M35 lines are radio (he gave the charm in person in the den brief). Why: matches the P5-001 M31 call and the "heard, rarely seen" rule.
+- Decision: M38 Ginko is in person all mission (escort); the envoy (dobu_envoy) is in person at sento.boiler_room; Tetsu's M38_010 and M38_020 are the den brief and play `unseen`. Why: the escort follows Haru, and the envoy only stands at the meeting.
+- Decision: the hired market cat has no lines. Removed M38_b05 and M38_b06 (cat speech). Why: cats do not talk in Nezumi; Shiro is the only cat with speech, and by design his voice is rare.
+- Decision: M38_trap cutscene has no music key (the stealth track carries on; mus_truce_tense has no stem yet) and no equip action (the mission forces the shield). The envoy, grunts and cat are staged through sento's own `stage` (builder adds `envoy`, `grunts`, `cat`, `steam` keys).

@@ -22,7 +22,17 @@
     "M35_retry": "event:retry",
     "M35_idle": "idle:30",
     "M35_optional": "event:optional_goal",
-    "M35_optional_done": "event:optional_done"
+    "M35_optional_done": "event:optional_done",
+    "M35_cam_time": "event:camera_sweep",
+    "M35_order": "event:order_hint",
+    "M35_drawer_hint": "event:drawer_hint",
+    "M35_drawer": "event:drawer_open",
+    "M35_tag": "event:got_tag",
+    "M35_keypad_right": "event:keypad_right",
+    "M35_keypad_alarm": "event:keypad_alarm",
+    "M35_magnet_hint": "event:magnet_hint",
+    "M35_clink": "event:magnet_clink",
+    "M35_mori_station": "event:mori_station"
   },
   "dialogues": {
     "M35_open": {
@@ -34,7 +44,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M35_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M35_020",
@@ -52,7 +63,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M35_030",
-          "note": "deadpan"
+          "note": "deadpan",
+          "offscreen": "handler"
         }
       ]
     },
@@ -65,7 +77,8 @@
           "emotion": "dry",
           "trigger": "beat:2",
           "voice": "vo_M35_040",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M35_050",
@@ -83,11 +96,21 @@
         {
           "id": "M35_060",
           "speaker": "ginko",
-          "text": "Vent A. Fast, but officers walk past the grille. Time it.",
+          "text": "Vent A. Short and watched. Officers pass the grille, so time it.",
           "emotion": "dry",
           "trigger": "event:vent_a_chosen",
           "voice": "vo_M35_060",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
+        },
+        {
+          "id": "M35_310",
+          "speaker": "haru",
+          "text": "Short road. Quick feet.",
+          "emotion": "nervous",
+          "trigger": "event:vent_a_chosen",
+          "voice": "vo_M35_310",
+          "note": "whisper"
         }
       ]
     },
@@ -96,11 +119,21 @@
         {
           "id": "M35_070",
           "speaker": "ginko",
-          "text": "Vent B. Slow, but it drops you behind the cameras. Patience.",
+          "text": "Vent B. Long and quiet. It drops you behind the cameras.",
           "emotion": "dry",
           "trigger": "event:vent_b_chosen",
           "voice": "vo_M35_070",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
+        },
+        {
+          "id": "M35_320",
+          "speaker": "haru",
+          "text": "Long road. Quiet feet.",
+          "emotion": "determined",
+          "trigger": "event:vent_b_chosen",
+          "voice": "vo_M35_320",
+          "note": "whisper"
         }
       ]
     },
@@ -113,7 +146,8 @@
           "emotion": "tense",
           "trigger": "beat:3",
           "voice": "vo_M35_080",
-          "note": "low, teacherly"
+          "note": "low, teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -126,7 +160,8 @@
           "emotion": "dry",
           "trigger": "event:feed_cable",
           "voice": "vo_M35_090",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M35_100",
@@ -161,7 +196,8 @@
           "emotion": "dry",
           "trigger": "event:cord_swing",
           "voice": "vo_M35_120",
-          "note": "swing hint"
+          "note": "swing hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -174,7 +210,8 @@
           "emotion": "dry",
           "trigger": "event:pipe_balance",
           "voice": "vo_M35_130",
-          "note": "balance hint"
+          "note": "balance hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -187,7 +224,8 @@
           "emotion": "tense",
           "trigger": "event:mori_patrol",
           "voice": "vo_M35_140",
-          "note": "whisper, urgent"
+          "note": "whisper, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -200,16 +238,17 @@
           "emotion": "dry",
           "trigger": "beat:4",
           "voice": "vo_M35_150",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M35_160",
           "speaker": "haru",
-          "text": "Press the keys in order by stepping on them.",
+          "text": "Plates for feet. Right order, soft steps.",
           "emotion": "curious",
           "trigger": "beat:4",
           "voice": "vo_M35_160",
-          "note": "thinking"
+          "note": "whisper"
         }
       ]
     },
@@ -218,11 +257,12 @@
         {
           "id": "M35_170",
           "speaker": "ginko",
-          "text": "Wrong order. It beeps. Wait for the shoes to pass, then try again.",
+          "text": "Wrong plate. It buzzed. Start over, softer.",
           "emotion": "tense",
           "trigger": "event:keypad_wrong",
           "voice": "vo_M35_170",
-          "note": "sharp"
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -244,11 +284,12 @@
         {
           "id": "M35_190",
           "speaker": "denki",
-          "text": "Magnet charm! Metal capsules fly out! Whoosh! Do not drop it!",
+          "text": "Magnet charm! Aim at the locker! Capsules go whoosh! Do not drop it!",
           "emotion": "excited",
           "trigger": "beat:5",
           "voice": "vo_M35_190",
-          "note": "very fast, in earpiece"
+          "note": "very fast, high",
+          "offscreen": "radio"
         },
         {
           "id": "M35_200",
@@ -270,7 +311,8 @@
           "emotion": "excited",
           "trigger": "event:magnet_pull",
           "voice": "vo_M35_210",
-          "note": "very fast"
+          "note": "fast",
+          "offscreen": "radio"
         }
       ]
     },
@@ -283,7 +325,8 @@
           "emotion": "tense",
           "trigger": "event:capsules_taken",
           "voice": "vo_M35_220",
-          "note": "urgent"
+          "note": "urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -296,7 +339,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M35_230",
-          "note": "rare warmth"
+          "note": "rare warmth",
+          "offscreen": "handler"
         },
         {
           "id": "M35_240",
@@ -305,7 +349,8 @@
           "emotion": "excited",
           "trigger": "end",
           "voice": "vo_M35_240",
-          "note": "very fast, giggling"
+          "note": "fast, delighted",
+          "offscreen": "radio"
         },
         {
           "id": "M35_250",
@@ -327,7 +372,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M35_260",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -353,7 +399,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M35_280",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -366,7 +413,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M35_290",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -379,7 +427,154 @@
           "emotion": "amused",
           "trigger": "event:optional_done",
           "voice": "vo_M35_300",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M35_cam_time": {
+      "lines": [
+        {
+          "id": "M35_330",
+          "speaker": "ginko",
+          "text": "Watch the sweep. Count three beats, then move.",
+          "emotion": "dry",
+          "trigger": "event:camera_sweep",
+          "voice": "vo_M35_330",
+          "note": "teacherly",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M35_order": {
+      "lines": [
+        {
+          "id": "M35_360",
+          "speaker": "ginko",
+          "text": "Cameras or the desk first. Either works. Both help.",
+          "emotion": "dry",
+          "trigger": "event:order_hint",
+          "voice": "vo_M35_360",
+          "note": "calm",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M35_drawer_hint": {
+      "lines": [
+        {
+          "id": "M35_335",
+          "speaker": "ginko",
+          "text": "Mori keeps a drawer in that desk. It sticks. Pull it slowly.",
+          "emotion": "dry",
+          "trigger": "event:drawer_hint",
+          "voice": "vo_M35_335",
+          "note": "low",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M35_drawer": {
+      "lines": [
+        {
+          "id": "M35_340",
+          "speaker": "haru",
+          "text": "Scrape... scrape... it is open. Something small inside.",
+          "emotion": "nervous",
+          "trigger": "event:drawer_open",
+          "voice": "vo_M35_340",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M35_tag": {
+      "lines": [
+        {
+          "id": "M35_350",
+          "speaker": "ginko",
+          "text": "The keypad cover tag. Mori hides everything in plain sight.",
+          "emotion": "amused",
+          "trigger": "event:got_tag",
+          "voice": "vo_M35_350",
+          "note": "dry, a little fond",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M35_keypad_right": {
+      "lines": [
+        {
+          "id": "M35_370",
+          "speaker": "haru",
+          "text": "Chirp. Good plate.",
+          "emotion": "happy",
+          "trigger": "event:keypad_right",
+          "voice": "vo_M35_370",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M35_keypad_alarm": {
+      "lines": [
+        {
+          "id": "M35_380",
+          "speaker": "ginko",
+          "text": "Three wrong. Alarm! Hide, now!",
+          "emotion": "tense",
+          "trigger": "event:keypad_alarm",
+          "voice": "vo_M35_380",
+          "note": "urgent whisper",
+          "offscreen": "handler"
+        },
+        {
+          "id": "M35_390",
+          "speaker": "haru",
+          "text": "Oh no, no, no.",
+          "emotion": "alarmed",
+          "trigger": "event:keypad_alarm",
+          "voice": "vo_M35_390",
+          "note": "whisper, fast"
+        }
+      ]
+    },
+    "M35_magnet_hint": {
+      "lines": [
+        {
+          "id": "M35_400",
+          "speaker": "ginko",
+          "text": "Get a clear line. It cannot pull through a wall.",
+          "emotion": "dry",
+          "trigger": "event:magnet_hint",
+          "voice": "vo_M35_400",
+          "note": "teacherly",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M35_clink": {
+      "lines": [
+        {
+          "id": "M35_410",
+          "speaker": "haru",
+          "text": "Clink! Too loud, too loud.",
+          "emotion": "alarmed",
+          "trigger": "event:magnet_clink",
+          "voice": "vo_M35_410",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M35_mori_station": {
+      "lines": [
+        {
+          "id": "M35_420",
+          "speaker": "ginko",
+          "text": "Mori walks the station loop. Be gone, or be still.",
+          "emotion": "tense",
+          "trigger": "event:mori_station",
+          "voice": "vo_M35_420",
+          "note": "low",
+          "offscreen": "handler"
         }
       ]
     }
@@ -450,6 +645,73 @@
       "trigger": "event:keypad_wrong",
       "voice": "vo_M35_b06",
       "note": "sharp, Japanese only"
+    },
+    {
+      "id": "M35_b07",
+      "speaker": "officer_foot",
+      "text": "Oi, ima nanika kikoeta?",
+      "romaji": "Oi, ima nanika kikoeta?",
+      "meaning": "Hey, did I just hear something?",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_M35_b07",
+      "note": "alert, Japanese only"
+    },
+    {
+      "id": "M35_b08",
+      "speaker": "officer_foot",
+      "text": "Keihou da!",
+      "romaji": "Keihou da!",
+      "meaning": "It is the alarm!",
+      "emotion": "alarmed",
+      "trigger": "event:keypad_alarm",
+      "voice": "vo_M35_b08",
+      "note": "shout, Japanese only"
+    },
+    {
+      "id": "M35_b09",
+      "speaker": "mori",
+      "text": "Hikidashi ga aiteru.",
+      "romaji": "Hikidashi ga aiteru.",
+      "meaning": "The drawer is open.",
+      "emotion": "suspicious",
+      "trigger": "event:drawer_noticed",
+      "voice": "vo_M35_b09",
+      "note": "low, thinking, Japanese only"
+    },
+    {
+      "id": "M35_b10",
+      "speaker": "mori",
+      "text": "Shouko ga nai!",
+      "romaji": "Shouko ga nai!",
+      "meaning": "The evidence is gone!",
+      "emotion": "angry",
+      "trigger": "event:capsules_missed",
+      "voice": "vo_M35_b10",
+      "note": "sharp, Japanese only"
+    },
+    {
+      "id": "M35_b11",
+      "speaker": "officer_foot",
+      "text": "Ame ga yamanai na.",
+      "romaji": "Ame ga yamanai na.",
+      "meaning": "The rain will not stop.",
+      "emotion": "bored",
+      "trigger": "idle:70",
+      "voice": "vo_M35_b11",
+      "note": "tired, Japanese only"
+    },
+    {
+      "id": "M35_b12",
+      "speaker": "mori",
+      "text": "Dare da!",
+      "romaji": "Dare da!",
+      "meaning": "Who is there!",
+      "emotion": "alert",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_mori_alert",
+      "note": "sharp, Japanese only"
     }
-  ]
+  ],
+  "_events": "Events the builder must emit: vent_a_chosen, vent_b_chosen, camera_sweep (a camera swings toward the route, once), feed_cable, feed_cut, cord_swing, pipe_balance, mori_patrol, mori_station (Mori starts the station loop), order_hint (the first of the two entry objectives shows), drawer_hint (near Mori's desk), drawer_open (the drawer slides open), got_tag (the keypad cover tag taken), drawer_noticed (Mori sees the open drawer), keypad_right (a right plate), keypad_wrong (a wrong plate, resets entry), keypad_alarm (three wrongs in a row), magnet_hint (gadget ready near the locker), magnet_clink (each clink), magnet_pull, capsules_taken, capsules_missed, detected, retry, optional_goal, optional_done, feed_cut_officer. No line says a keypad digit. Cast: Ginko is a handler (offscreen) all mission. Denki gives the magnet charm in person in the den brief, so his lines here are radio (away). Haru speaks near himself. Mori and the officers only bark."
 }

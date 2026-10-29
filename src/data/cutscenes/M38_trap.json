@@ -1,0 +1,106 @@
+{
+  "id": "M38_trap",
+  "mission": "M38",
+  "note": "In engine cutscene at the boiler room, M38's meeting objective: the envoy meets Ginko and Haru, the trap springs, the hired cat appears in the steam door. Letterbox on, subtitles on. Lines are the M38 meeting_start group (M38_110, 120, 130) and trap_sprung group (M38_140, 150, 360). Cast in person: haru (anchor boiler_room), ginko (a point beside him), dobu_envoy (staged by sento's own staging, `do: stage` with `envoy`, three Dobu-kai grunts and the market cat, builder to add to sento's cutsceneStage). The market cat has no lines. Event names the builder must emit around it: meeting_start (shot 1 starts), trap_sprung (shot 3 starts), shield_fight_start (cutscene ends, play resumes with the shield forced). Camera poses are anchor based on sento.boiler_room (anchor at 12.9, 0, 4.0 facing -z); keep the camera 15 cm off the walls and Haru 0.6 m or more from the lens. Steam is thick: keep the camera inside the steam volume's clear pocket (the stage sets `steam: low` for the shots).",
+  "region": "sento",
+  "variant": { "time": "night", "weather": "clear" },
+  "letterbox": true,
+  "freeRegions": false,
+  "fadeIn": 0.3,
+  "fadeOut": 0.3,
+  "shots": [
+    {
+      "id": "M38_trap_s1",
+      "place": { "region": "sento", "anchor": "boiler_room" },
+      "framing": "Wide, low, from the room's door side. Pipes and the boiler fill the back wall, steam drifts. Haru and Ginko stand side by side on the concrete. The envoy waits ahead, alone, a pull tab on his collar.",
+      "duration": 5,
+      "actors": [
+        { "who": "haru", "do": "place", "anchor": "boiler_room" },
+        { "who": "haru", "do": "face", "face": "nervous" },
+        { "who": "ginko", "do": "place", "at": [13.45, 0, 4.7], "yaw": 3.1416 },
+        { "who": "dobu_envoy", "do": "stage", "stage": { "steam": "low", "envoy": { "at": [12.9, 0, 2.6], "yaw": 0 }, "grunts": "hidden", "cat": "hidden" } },
+        { "who": "dobu_envoy", "action": "waits by the boiler, tail curled round a bottle cap, smiling" }
+      ],
+      "lines": ["M38_110", "M38_120"],
+      "camera": {
+        "from": { "anchor": "boiler_room", "dist": 3.6, "height": 0.5, "angle": 160, "look": { "anchor": "boiler_room", "height": 0.1 }, "fov": 52 },
+        "to": { "anchor": "boiler_room", "dist": 3.2, "height": 0.45, "angle": 156, "look": { "anchor": "boiler_room", "height": 0.1 }, "fov": 50 },
+        "ease": "inOut"
+      },
+      "exposure": 1.15
+    },
+    {
+      "id": "M38_trap_s2",
+      "place": { "region": "sento", "anchor": "boiler_room" },
+      "framing": "Close on the envoy from Haru's side, low. His smile is wide and false. Steam curls past the lens edge.",
+      "duration": 3.5,
+      "actors": [
+        { "who": "dobu_envoy", "do": "stage", "stage": { "envoy": { "at": [12.9, 0, 2.6], "yaw": 0, "smirk": true } } },
+        { "who": "dobu_envoy", "action": "leans in, tail flicks, says there was no truce" }
+      ],
+      "lines": ["M38_130"],
+      "camera": {
+        "from": { "at": [12.35, 0.3, 3.35], "look": { "at": [12.9, 0.22, 2.6] }, "fov": 44 },
+        "to": { "at": [12.45, 0.3, 3.25], "look": { "at": [12.9, 0.22, 2.6] }, "fov": 42 },
+        "ease": "inOut"
+      },
+      "exposure": 1.15
+    },
+    {
+      "id": "M38_trap_s3",
+      "place": { "region": "sento", "anchor": "boiler_room" },
+      "framing": "Ginko and Haru from the envoy's side, low. Behind them the door and the pipes: three grunts drop from the pipes and block the door. Ginko does not flinch. Haru's ears go back.",
+      "duration": 5,
+      "actors": [
+        { "who": "ginko", "do": "face", "face": "determined" },
+        { "who": "haru", "do": "face", "face": "scared" },
+        { "who": "dobu_envoy", "do": "stage", "stage": { "grunts": { "drop": [[12.0, 0, 5.2], [13.0, 0, 5.4], [13.8, 0, 5.1]], "delay": 1.2 } } },
+        { "who": "dobu_envoy", "action": "three grunts drop from the pipes behind the rats and fill the doorway" }
+      ],
+      "lines": ["M38_140"],
+      "camera": {
+        "from": { "anchor": "boiler_room", "dist": 2.6, "height": 0.4, "angle": 15, "look": { "anchor": "boiler_room", "height": 0.15 }, "fov": 50 },
+        "to": { "anchor": "boiler_room", "dist": 2.4, "height": 0.38, "angle": 10, "look": { "anchor": "boiler_room", "height": 0.15 }, "fov": 48 },
+        "ease": "inOut"
+      },
+      "exposure": 1.15
+    },
+    {
+      "id": "M38_trap_s4",
+      "place": { "region": "sento", "anchor": "boiler_room" },
+      "framing": "Medium low shot on the envoy as he throws his head back and shouts. The boiler glows red behind him. A big shape starts to rise in the steam over his shoulder.",
+      "duration": 3.5,
+      "actors": [
+        { "who": "dobu_envoy", "do": "stage", "stage": { "envoy": { "at": [12.9, 0, 2.6], "yaw": 0, "shout": true }, "cat": { "silhouette": true, "at": [12.9, 0, 1.3] } } },
+        { "who": "dobu_envoy", "action": "shouts, the shape of a cat rises in the steam door behind him" }
+      ],
+      "lines": ["M38_150"],
+      "camera": {
+        "from": { "at": [12.5, 0.28, 3.5], "look": { "at": [12.9, 0.35, 2.6] }, "fov": 48 },
+        "to": { "at": [12.55, 0.3, 3.4], "look": { "at": [12.9, 0.4, 2.6] }, "fov": 46 },
+        "ease": "inOut"
+      },
+      "exposure": 1.15
+    },
+    {
+      "id": "M38_trap_s5",
+      "place": { "region": "sento", "anchor": "boiler_room" },
+      "framing": "Low over Haru's shoulder: the bottle cap shield swings up on his back as he steps in front of Ginko. Beyond them the hired cat's eyes shine in the steam and the two grunts close in. The shot ends on Haru's guard up, ready to hand over to play.",
+      "duration": 4,
+      "actors": [
+        { "who": "haru", "do": "face", "face": "determined" },
+        { "who": "ginko", "do": "lookAt", "target": { "anchor": "boiler_room", "height": 0.15 } },
+        { "who": "dobu_envoy", "do": "stage", "stage": { "cat": { "eyes": true, "at": [12.9, 0, 1.3] }, "grunts": { "close_in": 2 } } },
+        { "who": "dobu_envoy", "action": "two grunts step forward from the door, the cat's eyes glint in the steam" }
+      ],
+      "lines": ["M38_360"],
+      "camera": {
+        "from": { "anchor": "boiler_room", "dist": 1.9, "height": 0.4, "angle": 170, "look": { "at": [12.9, 0.2, 3.0] }, "fov": 54 },
+        "to": { "anchor": "boiler_room", "dist": 2.2, "height": 0.5, "angle": 175, "look": { "at": [12.9, 0.2, 3.0] }, "fov": 54 },
+        "ease": "inOut"
+      },
+      "exposure": 1.15,
+      "handover": true
+    }
+  ]
+}

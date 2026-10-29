@@ -2750,9 +2750,9 @@
       "id": "vo_bark_mori_alert",
       "speaker": "mori",
       "text": "Dare da!",
-      "direction": "sharp, commanding; Japanese only",
-      "mission": "M09",
-      "updated": "2026-10-07T12:48:48.792Z"
+      "direction": "sharp, Japanese only",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.658Z"
     },
     {
       "id": "vo_bark_mori_lost",
@@ -2774,9 +2774,9 @@
       "id": "vo_bark_mori_hm",
       "speaker": "mori",
       "text": "Hm.",
-      "direction": "short thoughtful hum; Japanese only",
-      "mission": "M41",
-      "updated": "2026-10-13T12:14:08.239Z"
+      "direction": "low, thinking, Japanese only",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.245Z"
     },
     {
       "id": "vo_M10_010",
@@ -10236,7 +10236,7 @@
       "text": "Kurohama Police Station. Twelve capsules locked in the evidence room.",
       "direction": "calm",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:06.869Z"
+      "updated": "2026-10-29T11:06:36.610Z"
     },
     {
       "id": "vo_M35_020",
@@ -10244,7 +10244,7 @@
       "text": "Police station. Of course it is.",
       "direction": "whisper",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:06.911Z"
+      "updated": "2026-10-29T11:06:36.644Z"
     },
     {
       "id": "vo_M35_030",
@@ -10252,7 +10252,7 @@
       "text": "Mori is on duty. Do not be clever. Be silent.",
       "direction": "deadpan",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:06.952Z"
+      "updated": "2026-10-29T11:06:36.678Z"
     },
     {
       "id": "vo_M35_040",
@@ -10260,7 +10260,7 @@
       "text": "Two vents. A is short and watched. B is long and quiet. Your pick.",
       "direction": "teacherly",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:06.991Z"
+      "updated": "2026-10-29T11:06:36.711Z"
     },
     {
       "id": "vo_M35_050",
@@ -10268,23 +10268,31 @@
       "text": "Short and watched, or long and boring.",
       "direction": "whisper",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.030Z"
+      "updated": "2026-10-29T11:06:36.746Z"
     },
     {
       "id": "vo_M35_060",
       "speaker": "ginko",
-      "text": "Vent A. Fast, but officers walk past the grille. Time it.",
+      "text": "Vent A. Short and watched. Officers pass the grille, so time it.",
       "direction": "calm",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.068Z"
+      "updated": "2026-10-29T11:06:36.781Z",
+      "redo": {
+        "at": "2026-10-29T11:06:36.782Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_070",
       "speaker": "ginko",
-      "text": "Vent B. Slow, but it drops you behind the cameras. Patience.",
+      "text": "Vent B. Long and quiet. It drops you behind the cameras.",
       "direction": "calm",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.108Z"
+      "updated": "2026-10-29T11:06:36.852Z",
+      "redo": {
+        "at": "2026-10-29T11:06:36.852Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_080",
@@ -10292,7 +10300,7 @@
       "text": "Three cameras cover the hall. Time your moves, or blind them.",
       "direction": "low, teacherly",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.151Z"
+      "updated": "2026-10-29T11:06:36.923Z"
     },
     {
       "id": "vo_M35_090",
@@ -10300,7 +10308,7 @@
       "text": "There. Follow the cable to the camera room. Gnaw it. All three go dark.",
       "direction": "calm",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.191Z"
+      "updated": "2026-10-29T11:06:36.958Z"
     },
     {
       "id": "vo_M35_100",
@@ -10308,7 +10316,7 @@
       "text": "Gnaw the feed. Easy for me.",
       "direction": "whisper",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.229Z"
+      "updated": "2026-10-29T11:06:36.992Z"
     },
     {
       "id": "vo_M35_110",
@@ -10316,7 +10324,7 @@
       "text": "Dark screens. Beautiful.",
       "direction": "whisper",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.270Z"
+      "updated": "2026-10-29T11:06:37.028Z"
     },
     {
       "id": "vo_M35_120",
@@ -10324,7 +10332,7 @@
       "text": "The lamp cord hangs low. Swing across the gap and release at the top.",
       "direction": "swing hint",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.313Z"
+      "updated": "2026-10-29T11:06:37.066Z"
     },
     {
       "id": "vo_M35_130",
@@ -10332,7 +10340,7 @@
       "text": "Ceiling pipe. Balance across it, slowly. Do not look down.",
       "direction": "balance hint",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.353Z"
+      "updated": "2026-10-29T11:06:37.100Z"
     },
     {
       "id": "vo_M35_140",
@@ -10340,7 +10348,7 @@
       "text": "Mori. He frowns at everything. Wait for his shoes to pass.",
       "direction": "whisper, urgent",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.394Z"
+      "updated": "2026-10-29T11:06:37.136Z"
     },
     {
       "id": "vo_M35_150",
@@ -10348,23 +10356,31 @@
       "text": "The keypad. The order is on Mori's page from the bathhouse.",
       "direction": "calm",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.434Z"
+      "updated": "2026-10-29T11:06:37.172Z"
     },
     {
       "id": "vo_M35_160",
       "speaker": "haru",
-      "text": "Press the keys in order by stepping on them.",
-      "direction": "thinking",
+      "text": "Plates for feet. Right order, soft steps.",
+      "direction": "whisper",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.474Z"
+      "updated": "2026-10-29T11:06:37.209Z",
+      "redo": {
+        "at": "2026-10-29T11:06:37.209Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_170",
       "speaker": "ginko",
-      "text": "Wrong order. It beeps. Wait for the shoes to pass, then try again.",
-      "direction": "sharp",
+      "text": "Wrong plate. It buzzed. Start over, softer.",
+      "direction": "low",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.516Z"
+      "updated": "2026-10-29T11:06:37.245Z",
+      "redo": {
+        "at": "2026-10-29T11:06:37.246Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_180",
@@ -10372,15 +10388,19 @@
       "text": "Click. The locker is open.",
       "direction": "whisper",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.558Z"
+      "updated": "2026-10-29T11:06:37.284Z"
     },
     {
       "id": "vo_M35_190",
       "speaker": "denki",
-      "text": "Magnet charm! Metal capsules fly out! Whoosh! Do not drop it!",
-      "direction": "very fast, in earpiece",
+      "text": "Magnet charm! Aim at the locker! Capsules go whoosh! Do not drop it!",
+      "direction": "very fast, high",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.596Z"
+      "updated": "2026-10-29T11:06:37.322Z",
+      "redo": {
+        "at": "2026-10-29T11:06:37.322Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_200",
@@ -10388,15 +10408,15 @@
       "text": "Whoosh. Got it.",
       "direction": "whisper",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.634Z"
+      "updated": "2026-10-29T11:06:37.357Z"
     },
     {
       "id": "vo_M35_210",
       "speaker": "denki",
       "text": "Twelve! Hold it steady! They are coming to you!",
-      "direction": "very fast",
+      "direction": "fast",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.674Z"
+      "updated": "2026-10-29T11:06:37.396Z"
     },
     {
       "id": "vo_M35_220",
@@ -10404,7 +10424,7 @@
       "text": "Twelve capsules. Now leave. Exit vent is the far wall.",
       "direction": "urgent",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.712Z"
+      "updated": "2026-10-29T11:06:37.431Z"
     },
     {
       "id": "vo_M35_230",
@@ -10412,15 +10432,15 @@
       "text": "Twelve capsules home. Mori will be furious in the morning.",
       "direction": "rare warmth",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.753Z"
+      "updated": "2026-10-29T11:06:37.465Z"
     },
     {
       "id": "vo_M35_240",
       "speaker": "denki",
       "text": "The magnet worked! I did not think the magnet would work!",
-      "direction": "very fast, giggling",
+      "direction": "fast, delighted",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.798Z"
+      "updated": "2026-10-29T11:06:37.500Z"
     },
     {
       "id": "vo_M35_250",
@@ -10428,7 +10448,7 @@
       "text": "You did not think it would work?",
       "direction": "dry",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.841Z"
+      "updated": "2026-10-29T11:06:37.539Z"
     },
     {
       "id": "vo_M35_260",
@@ -10436,7 +10456,7 @@
       "text": "Seen. Back to the vent, fast.",
       "direction": "sharp, low",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.881Z"
+      "updated": "2026-10-29T11:06:37.575Z"
     },
     {
       "id": "vo_M35_270",
@@ -10444,7 +10464,7 @@
       "text": "Slower. Quieter.",
       "direction": "low",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.918Z"
+      "updated": "2026-10-29T11:06:37.616Z"
     },
     {
       "id": "vo_M35_280",
@@ -10452,7 +10472,7 @@
       "text": "A police station is a bad place to nap.",
       "direction": "dry",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.958Z"
+      "updated": "2026-10-29T11:06:37.657Z"
     },
     {
       "id": "vo_M35_290",
@@ -10460,7 +10480,7 @@
       "text": "Bonus: ghost. No one sees you.",
       "direction": "dry",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:07.998Z"
+      "updated": "2026-10-29T11:06:37.693Z"
     },
     {
       "id": "vo_M35_300",
@@ -10468,47 +10488,67 @@
       "text": "A ghost. Mori will blame the wind.",
       "direction": "rare smile audible",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:08.046Z"
+      "updated": "2026-10-29T11:06:37.727Z"
     },
     {
       "id": "vo_M35_b01",
       "speaker": "officer_foot",
-      "text": "Jiken wa nai na. (No incidents.)",
+      "text": "Jiken wa nai na.",
       "direction": "tired, Japanese only",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:08.089Z"
+      "updated": "2026-10-29T11:06:38.161Z",
+      "redo": {
+        "at": "2026-10-29T11:06:38.161Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_b02",
       "speaker": "officer_foot",
-      "text": "Ijou nashi. (All clear.)",
+      "text": "Ijou nashi.",
       "direction": "bored, Japanese only",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:08.128Z"
+      "updated": "2026-10-29T11:06:38.206Z",
+      "redo": {
+        "at": "2026-10-29T11:06:38.206Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_b04",
       "speaker": "mori",
-      "text": "Kamera ga kieta? (Did the cameras go out?)",
+      "text": "Kamera ga kieta?",
       "direction": "low, suspicious, Japanese only",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:08.167Z"
+      "updated": "2026-10-29T11:06:38.291Z",
+      "redo": {
+        "at": "2026-10-29T11:06:38.293Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_b05",
       "speaker": "officer_foot",
-      "text": "Denki ga okashii. (The power is odd.)",
+      "text": "Denki ga okashii.",
       "direction": "puzzled, Japanese only",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:08.222Z"
+      "updated": "2026-10-29T11:06:38.344Z",
+      "redo": {
+        "at": "2026-10-29T11:06:38.345Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M35_b06",
       "speaker": "mori",
-      "text": "Dare da? (Who is there?)",
+      "text": "Dare da?",
       "direction": "sharp, Japanese only",
       "mission": "M35",
-      "updated": "2026-10-08T20:41:08.267Z"
+      "updated": "2026-10-29T11:06:38.386Z",
+      "redo": {
+        "at": "2026-10-29T11:06:38.387Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M36_010",
@@ -11044,7 +11084,7 @@
       "text": "Ginko goes to the boiler room. Haru goes with her.",
       "direction": "slow, weak but firm",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:10.993Z"
+      "updated": "2026-10-29T11:06:38.697Z"
     },
     {
       "id": "vo_M38_020",
@@ -11052,7 +11092,7 @@
       "text": "A truce meeting. Hear them. Do not trust them.",
       "direction": "slow, heavy",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.035Z"
+      "updated": "2026-10-29T11:06:38.737Z"
     },
     {
       "id": "vo_M38_030",
@@ -11060,7 +11100,7 @@
       "text": "I speak for the clan tonight. Stay close, Haru.",
       "direction": "calm",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.078Z"
+      "updated": "2026-10-29T11:06:38.775Z"
     },
     {
       "id": "vo_M38_040",
@@ -11068,31 +11108,43 @@
       "text": "Bathhouse. Attendant with a mop. Wet floors. Walk, do not run.",
       "direction": "low, teacherly",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.117Z"
+      "updated": "2026-10-29T11:06:38.813Z"
     },
     {
       "id": "vo_M38_050",
       "speaker": "ginko",
-      "text": "Tell me where to make noise. I will draw their eyes.",
-      "direction": "ally command hint",
+      "text": "I follow your trail. Tell me to wait, and I wait.",
+      "direction": "calm",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.157Z"
+      "updated": "2026-10-29T11:06:38.850Z",
+      "redo": {
+        "at": "2026-10-29T11:06:38.850Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M38_060",
       "speaker": "haru",
-      "text": "You distract, I sneak. We make a team.",
+      "text": "You wait, I sneak. We make a team.",
       "direction": "whisper",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.200Z"
+      "updated": "2026-10-29T11:06:38.889Z",
+      "redo": {
+        "at": "2026-10-29T11:06:38.889Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M38_070",
       "speaker": "ginko",
-      "text": "Noise made. Now go, quickly.",
+      "text": "Mark taken. I will rattle it. Wait for my word.",
       "direction": "whisper",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.242Z"
+      "updated": "2026-10-29T11:06:38.929Z",
+      "redo": {
+        "at": "2026-10-29T11:06:38.930Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M38_080",
@@ -11100,7 +11152,7 @@
       "text": "Tile wall with a pipe above. Kick off, then up the pipe.",
       "direction": "wall kick hint",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.289Z"
+      "updated": "2026-10-29T11:06:38.966Z"
     },
     {
       "id": "vo_M38_090",
@@ -11108,7 +11160,7 @@
       "text": "Steam pipe is hot, but the valve rail is safe. Balance along it.",
       "direction": "balance hint",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.332Z"
+      "updated": "2026-10-29T11:06:39.003Z"
     },
     {
       "id": "vo_M38_100",
@@ -11116,47 +11168,47 @@
       "text": "Boiler room. Gonzo's envoy waits. Let me talk.",
       "direction": "low",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.373Z"
+      "updated": "2026-10-29T11:06:39.040Z"
     },
     {
       "id": "vo_M38_110",
       "speaker": "dobu_envoy",
       "text": "Nezumi-gumi. Brave of you to come.",
-      "direction": "rough, slow, rat speech",
+      "direction": "smooth, mocking, rat speech",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.411Z"
+      "updated": "2026-10-29T11:06:39.076Z"
     },
     {
       "id": "vo_M38_120",
       "speaker": "ginko",
       "text": "We came for the truce Gonzo offered.",
-      "direction": "cold",
+      "direction": "calm",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.453Z"
+      "updated": "2026-10-29T11:06:39.112Z"
     },
     {
       "id": "vo_M38_130",
       "speaker": "dobu_envoy",
       "text": "Truce? Ha. We offered nothing.",
-      "direction": "rough, amused",
+      "direction": "mocking",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.493Z"
+      "updated": "2026-10-29T11:06:39.149Z"
     },
     {
       "id": "vo_M38_140",
       "speaker": "ginko",
       "text": "A trap. Of course.",
-      "direction": "flat, tired",
+      "direction": "flat, quiet",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.534Z"
+      "updated": "2026-10-29T11:06:39.186Z"
     },
     {
       "id": "vo_M38_150",
       "speaker": "dobu_envoy",
       "text": "Sound the cat!",
-      "direction": "rough, loud",
+      "direction": "loud",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.574Z"
+      "updated": "2026-10-29T11:06:39.223Z"
     },
     {
       "id": "vo_M38_160",
@@ -11164,7 +11216,7 @@
       "text": "A hired cat and four grunts. Through the steam. Go!",
       "direction": "sharp",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.615Z"
+      "updated": "2026-10-29T11:06:39.303Z"
     },
     {
       "id": "vo_M38_170",
@@ -11172,7 +11224,7 @@
       "text": "Where is the drain?",
       "direction": "breathless",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.652Z"
+      "updated": "2026-10-29T11:06:39.341Z"
     },
     {
       "id": "vo_M38_180",
@@ -11180,7 +11232,7 @@
       "text": "Steam hides us. Stay inside it and keep moving.",
       "direction": "urgent",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.691Z"
+      "updated": "2026-10-29T11:06:39.378Z"
     },
     {
       "id": "vo_M38_190",
@@ -11188,7 +11240,7 @@
       "text": "Valve chain. Swing across and let go at the top.",
       "direction": "swing hint",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.734Z"
+      "updated": "2026-10-29T11:06:39.413Z"
     },
     {
       "id": "vo_M38_200",
@@ -11196,7 +11248,7 @@
       "text": "I am fine. Keep going.",
       "direction": "strained",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.774Z"
+      "updated": "2026-10-29T11:06:39.447Z"
     },
     {
       "id": "vo_M38_210",
@@ -11204,7 +11256,7 @@
       "text": "The drain. Down the channel. Slide, do not fight it.",
       "direction": "urgent",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.811Z"
+      "updated": "2026-10-29T11:06:39.487Z"
     },
     {
       "id": "vo_M38_220",
@@ -11212,7 +11264,7 @@
       "text": "Slide! My favorite!",
       "direction": "breathless",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.850Z"
+      "updated": "2026-10-29T11:06:39.523Z"
     },
     {
       "id": "vo_M38_230",
@@ -11220,7 +11272,7 @@
       "text": "They set a trap in our own bathhouse.",
       "direction": "cold",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.888Z"
+      "updated": "2026-10-29T11:06:39.562Z"
     },
     {
       "id": "vo_M38_240",
@@ -11228,7 +11280,7 @@
       "text": "Tetsu will not be pleased. Neither am I.",
       "direction": "cold, quiet",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.927Z"
+      "updated": "2026-10-29T11:06:39.599Z"
     },
     {
       "id": "vo_M38_250",
@@ -11236,7 +11288,7 @@
       "text": "Truce with Gonzo. Never again.",
       "direction": "low",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:11.965Z"
+      "updated": "2026-10-29T11:06:39.637Z"
     },
     {
       "id": "vo_M38_260",
@@ -11244,7 +11296,7 @@
       "text": "Seen. I will draw them. Run to cover.",
       "direction": "sharp",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.003Z"
+      "updated": "2026-10-29T11:06:39.675Z"
     },
     {
       "id": "vo_M38_270",
@@ -11252,7 +11304,7 @@
       "text": "Keep Ginko safe. Again.",
       "direction": "low",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.042Z"
+      "updated": "2026-10-29T11:06:39.719Z"
     },
     {
       "id": "vo_M38_280",
@@ -11260,7 +11312,7 @@
       "text": "Steam is no place to stand around.",
       "direction": "dry",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.080Z"
+      "updated": "2026-10-29T11:06:39.762Z"
     },
     {
       "id": "vo_M38_290",
@@ -11268,7 +11320,7 @@
       "text": "Bonus: do not let me get hurt.",
       "direction": "dry",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.119Z"
+      "updated": "2026-10-29T11:06:39.800Z"
     },
     {
       "id": "vo_M38_300",
@@ -11276,23 +11328,31 @@
       "text": "Not a scratch. Do not make it a habit.",
       "direction": "rare smile audible",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.157Z"
+      "updated": "2026-10-29T11:06:39.836Z"
     },
     {
       "id": "vo_M38_b01",
       "speaker": "attendant",
-      "text": "Yuka ga nureteru yo. (The floor is wet.)",
+      "text": "Yuka ga nureteru yo.",
       "direction": "calm, Japanese only",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.196Z"
+      "updated": "2026-10-29T11:06:40.360Z",
+      "redo": {
+        "at": "2026-10-29T11:06:40.361Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M38_b02",
       "speaker": "attendant",
-      "text": "Ofuro no jikan da. (It is bath time.)",
+      "text": "Ofuro no jikan da.",
       "direction": "bored, Japanese only",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.234Z"
+      "updated": "2026-10-29T11:06:40.395Z",
+      "redo": {
+        "at": "2026-10-29T11:06:40.396Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M38_b03",
@@ -11300,7 +11360,7 @@
       "text": "Nobody leaves the boiler room!",
       "direction": "rough, rat speech",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.273Z"
+      "updated": "2026-10-29T11:06:40.432Z"
     },
     {
       "id": "vo_M38_b04",
@@ -11308,7 +11368,7 @@
       "text": "Get the grey one! The rat is nothing!",
       "direction": "rough, rat speech",
       "mission": "M38",
-      "updated": "2026-10-08T20:41:12.312Z"
+      "updated": "2026-10-29T11:06:40.470Z"
     },
     {
       "id": "vo_M38_b05",
@@ -17537,6 +17597,294 @@
       "direction": "rough, groggy, slow",
       "mission": "CH4",
       "updated": "2026-10-29T11:00:33.393Z"
+    },
+    {
+      "id": "vo_M35_310",
+      "speaker": "haru",
+      "text": "Short road. Quick feet.",
+      "direction": "whisper",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:36.817Z"
+    },
+    {
+      "id": "vo_M35_320",
+      "speaker": "haru",
+      "text": "Long road. Quiet feet.",
+      "direction": "whisper",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:36.887Z"
+    },
+    {
+      "id": "vo_M35_330",
+      "speaker": "ginko",
+      "text": "Watch the sweep. Count three beats, then move.",
+      "direction": "teacherly",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:37.762Z"
+    },
+    {
+      "id": "vo_M35_360",
+      "speaker": "ginko",
+      "text": "Cameras or the desk first. Either works. Both help.",
+      "direction": "calm",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:37.797Z"
+    },
+    {
+      "id": "vo_M35_335",
+      "speaker": "ginko",
+      "text": "Mori keeps a drawer in that desk. It sticks. Pull it slowly.",
+      "direction": "low",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:37.833Z"
+    },
+    {
+      "id": "vo_M35_340",
+      "speaker": "haru",
+      "text": "Scrape... scrape... it is open. Something small inside.",
+      "direction": "whisper",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:37.874Z"
+    },
+    {
+      "id": "vo_M35_350",
+      "speaker": "ginko",
+      "text": "The keypad cover tag. Mori hides everything in plain sight.",
+      "direction": "dry, a little fond",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:37.908Z"
+    },
+    {
+      "id": "vo_M35_370",
+      "speaker": "haru",
+      "text": "Chirp. Good plate.",
+      "direction": "whisper",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:37.941Z"
+    },
+    {
+      "id": "vo_M35_380",
+      "speaker": "ginko",
+      "text": "Three wrong. Alarm! Hide, now!",
+      "direction": "urgent whisper",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:37.976Z"
+    },
+    {
+      "id": "vo_M35_390",
+      "speaker": "haru",
+      "text": "Oh no, no, no.",
+      "direction": "whisper, fast",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.010Z"
+    },
+    {
+      "id": "vo_M35_400",
+      "speaker": "ginko",
+      "text": "Get a clear line. It cannot pull through a wall.",
+      "direction": "teacherly",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.045Z"
+    },
+    {
+      "id": "vo_M35_410",
+      "speaker": "haru",
+      "text": "Clink! Too loud, too loud.",
+      "direction": "whisper",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.082Z"
+    },
+    {
+      "id": "vo_M35_420",
+      "speaker": "ginko",
+      "text": "Mori walks the station loop. Be gone, or be still.",
+      "direction": "low",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.121Z"
+    },
+    {
+      "id": "vo_M35_b07",
+      "speaker": "officer_foot",
+      "text": "Oi, ima nanika kikoeta?",
+      "direction": "alert, Japanese only",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.425Z"
+    },
+    {
+      "id": "vo_M35_b08",
+      "speaker": "officer_foot",
+      "text": "Keihou da!",
+      "direction": "shout, Japanese only",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.495Z"
+    },
+    {
+      "id": "vo_M35_b09",
+      "speaker": "mori",
+      "text": "Hikidashi ga aiteru.",
+      "direction": "low, thinking, Japanese only",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.537Z"
+    },
+    {
+      "id": "vo_M35_b10",
+      "speaker": "mori",
+      "text": "Shouko ga nai!",
+      "direction": "sharp, Japanese only",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.578Z"
+    },
+    {
+      "id": "vo_M35_b11",
+      "speaker": "officer_foot",
+      "text": "Ame ga yamanai na.",
+      "direction": "tired, Japanese only",
+      "mission": "M35",
+      "updated": "2026-10-29T11:06:38.619Z"
+    },
+    {
+      "id": "vo_M38_360",
+      "speaker": "haru",
+      "text": "Ginko! Behind me!",
+      "direction": "fast",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:39.261Z"
+    },
+    {
+      "id": "vo_M38_310",
+      "speaker": "ginko",
+      "text": "Waiting here. Do not be long.",
+      "direction": "low",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:39.874Z"
+    },
+    {
+      "id": "vo_M38_320",
+      "speaker": "ginko",
+      "text": "Behind you again.",
+      "direction": "low",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:39.912Z"
+    },
+    {
+      "id": "vo_M38_340",
+      "speaker": "ginko",
+      "text": "Now.",
+      "direction": "one word, whisper",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:39.948Z"
+    },
+    {
+      "id": "vo_M38_350",
+      "speaker": "ginko",
+      "text": "Back with you. Quick, before they look again.",
+      "direction": "whisper",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:39.988Z"
+    },
+    {
+      "id": "vo_M38_370",
+      "speaker": "ginko",
+      "text": "The cat wants fish. So give it fish.",
+      "direction": "quick",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.024Z"
+    },
+    {
+      "id": "vo_M38_380",
+      "speaker": "haru",
+      "text": "Dinner is served.",
+      "direction": "whisper",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.061Z"
+    },
+    {
+      "id": "vo_M38_390",
+      "speaker": "ginko",
+      "text": "It likes the fish more than the job.",
+      "direction": "dry",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.097Z"
+    },
+    {
+      "id": "vo_M38_400",
+      "speaker": "ginko",
+      "text": "Two at the door. Block the flash, Haru!",
+      "direction": "urgent",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.132Z"
+    },
+    {
+      "id": "vo_M38_410",
+      "speaker": "ginko",
+      "text": "Cap up before the bite lands. Block the flash!",
+      "direction": "urgent",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.169Z"
+    },
+    {
+      "id": "vo_M38_420",
+      "speaker": "ginko",
+      "text": "Clean. Again.",
+      "direction": "dry, quick",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.205Z"
+    },
+    {
+      "id": "vo_M38_430",
+      "speaker": "ginko",
+      "text": "Door is clear. Move.",
+      "direction": "quick",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.242Z"
+    },
+    {
+      "id": "vo_M38_440",
+      "speaker": "haru",
+      "text": "Ginko! Ginko, no!",
+      "direction": "fear, loud whisper",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.280Z"
+    },
+    {
+      "id": "vo_M38_470",
+      "speaker": "ginko",
+      "text": "The grate. Home is close.",
+      "direction": "tired, relieved",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.322Z"
+    },
+    {
+      "id": "vo_M38_b07",
+      "speaker": "dobu_grunt",
+      "text": "Hit the cap! Hit it harder!",
+      "direction": "rough, rat speech",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.509Z"
+    },
+    {
+      "id": "vo_M38_b08",
+      "speaker": "dobu_grunt",
+      "text": "Grab the silver one!",
+      "direction": "rough, rat speech",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.546Z"
+    },
+    {
+      "id": "vo_M38_b09",
+      "speaker": "dobu_grunt",
+      "text": "I cannot see! Where did they go?",
+      "direction": "rough, rat speech",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.583Z"
+    },
+    {
+      "id": "vo_M38_b10",
+      "speaker": "attendant",
+      "text": "Nani no oto?",
+      "direction": "puzzled, Japanese only",
+      "mission": "M38",
+      "updated": "2026-10-29T11:06:40.621Z"
     }
   ]
 }

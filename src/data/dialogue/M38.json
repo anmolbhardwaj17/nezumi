@@ -20,7 +20,20 @@
     "M38_retry": "event:retry",
     "M38_idle": "idle:30",
     "M38_optional": "event:optional_goal",
-    "M38_optional_done": "event:optional_done"
+    "M38_optional_done": "event:optional_done",
+    "M38_wait": "event:ally_waiting",
+    "M38_follow": "event:ally_following",
+    "M38_ready": "event:ginko_ready",
+    "M38_back": "event:ginko_back",
+    "M38_scrap_hint": "event:scrap_hint",
+    "M38_scrap": "event:scrap_thrown",
+    "M38_cat_turned": "event:cat_turned",
+    "M38_shield_start": "event:shield_fight_start",
+    "M38_shield": "event:block_hint",
+    "M38_perfect": "event:perfect_block",
+    "M38_shield_won": "event:shield_fight_won",
+    "M38_ginko_out": "event:ginko_out",
+    "M38_grate": "event:grate_reached"
   },
   "dialogues": {
     "M38_open": {
@@ -32,7 +45,8 @@
           "emotion": "warm",
           "trigger": "start",
           "voice": "vo_M38_010",
-          "note": "slow, weak but firm"
+          "note": "slow, weak but firm",
+          "offscreen": "unseen"
         },
         {
           "id": "M38_020",
@@ -41,7 +55,8 @@
           "emotion": "somber",
           "trigger": "start",
           "voice": "vo_M38_020",
-          "note": "slow, heavy"
+          "note": "slow, heavy",
+          "offscreen": "unseen"
         },
         {
           "id": "M38_030",
@@ -72,16 +87,16 @@
         {
           "id": "M38_050",
           "speaker": "ginko",
-          "text": "Tell me where to make noise. I will draw their eyes.",
+          "text": "I follow your trail. Tell me to wait, and I wait.",
           "emotion": "dry",
           "trigger": "event:command_hint",
           "voice": "vo_M38_050",
-          "note": "ally command hint"
+          "note": "calm"
         },
         {
           "id": "M38_060",
           "speaker": "haru",
-          "text": "You distract, I sneak. We make a team.",
+          "text": "You wait, I sneak. We make a team.",
           "emotion": "cheeky",
           "trigger": "event:command_hint",
           "voice": "vo_M38_060",
@@ -94,7 +109,7 @@
         {
           "id": "M38_070",
           "speaker": "ginko",
-          "text": "Noise made. Now go, quickly.",
+          "text": "Mark taken. I will rattle it. Wait for my word.",
           "emotion": "dry",
           "trigger": "event:ginko_distract",
           "voice": "vo_M38_070",
@@ -150,7 +165,7 @@
           "emotion": "smug",
           "trigger": "event:meeting_start",
           "voice": "vo_M38_110",
-          "note": "rough, slow, rat speech"
+          "note": "smooth, mocking, rat speech"
         },
         {
           "id": "M38_120",
@@ -159,7 +174,7 @@
           "emotion": "dry",
           "trigger": "event:meeting_start",
           "voice": "vo_M38_120",
-          "note": "cold"
+          "note": "calm"
         },
         {
           "id": "M38_130",
@@ -168,7 +183,7 @@
           "emotion": "smug",
           "trigger": "event:meeting_start",
           "voice": "vo_M38_130",
-          "note": "rough, amused"
+          "note": "mocking"
         }
       ]
     },
@@ -181,7 +196,7 @@
           "emotion": "dry",
           "trigger": "event:trap_sprung",
           "voice": "vo_M38_140",
-          "note": "flat, tired"
+          "note": "flat, quiet"
         },
         {
           "id": "M38_150",
@@ -190,7 +205,16 @@
           "emotion": "shouting",
           "trigger": "event:trap_sprung",
           "voice": "vo_M38_150",
-          "note": "rough, loud"
+          "note": "loud"
+        },
+        {
+          "id": "M38_360",
+          "speaker": "haru",
+          "text": "Ginko! Behind me!",
+          "emotion": "alarmed",
+          "trigger": "event:trap_sprung",
+          "voice": "vo_M38_360",
+          "note": "fast"
         }
       ]
     },
@@ -372,6 +396,175 @@
           "note": "rare smile audible"
         }
       ]
+    },
+    "M38_wait": {
+      "lines": [
+        {
+          "id": "M38_310",
+          "speaker": "ginko",
+          "text": "Waiting here. Do not be long.",
+          "emotion": "dry",
+          "trigger": "event:ally_waiting",
+          "voice": "vo_M38_310",
+          "note": "low"
+        }
+      ]
+    },
+    "M38_follow": {
+      "lines": [
+        {
+          "id": "M38_320",
+          "speaker": "ginko",
+          "text": "Behind you again.",
+          "emotion": "dry",
+          "trigger": "event:ally_following",
+          "voice": "vo_M38_320",
+          "note": "low"
+        }
+      ]
+    },
+    "M38_ready": {
+      "lines": [
+        {
+          "id": "M38_340",
+          "speaker": "ginko",
+          "text": "Now.",
+          "emotion": "tense",
+          "trigger": "event:ginko_ready",
+          "voice": "vo_M38_340",
+          "note": "one word, whisper"
+        }
+      ]
+    },
+    "M38_back": {
+      "lines": [
+        {
+          "id": "M38_350",
+          "speaker": "ginko",
+          "text": "Back with you. Quick, before they look again.",
+          "emotion": "dry",
+          "trigger": "event:ginko_back",
+          "voice": "vo_M38_350",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M38_scrap_hint": {
+      "lines": [
+        {
+          "id": "M38_370",
+          "speaker": "ginko",
+          "text": "The cat wants fish. So give it fish.",
+          "emotion": "dry",
+          "trigger": "event:scrap_hint",
+          "voice": "vo_M38_370",
+          "note": "quick"
+        }
+      ]
+    },
+    "M38_scrap": {
+      "lines": [
+        {
+          "id": "M38_380",
+          "speaker": "haru",
+          "text": "Dinner is served.",
+          "emotion": "cheeky",
+          "trigger": "event:scrap_thrown",
+          "voice": "vo_M38_380",
+          "note": "whisper"
+        }
+      ]
+    },
+    "M38_cat_turned": {
+      "lines": [
+        {
+          "id": "M38_390",
+          "speaker": "ginko",
+          "text": "It likes the fish more than the job.",
+          "emotion": "amused",
+          "trigger": "event:cat_turned",
+          "voice": "vo_M38_390",
+          "note": "dry"
+        }
+      ]
+    },
+    "M38_shield_start": {
+      "lines": [
+        {
+          "id": "M38_400",
+          "speaker": "ginko",
+          "text": "Two at the door. Block the flash, Haru!",
+          "emotion": "tense",
+          "trigger": "event:shield_fight_start",
+          "voice": "vo_M38_400",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M38_shield": {
+      "lines": [
+        {
+          "id": "M38_410",
+          "speaker": "ginko",
+          "text": "Cap up before the bite lands. Block the flash!",
+          "emotion": "tense",
+          "trigger": "event:block_hint",
+          "voice": "vo_M38_410",
+          "note": "urgent"
+        }
+      ]
+    },
+    "M38_perfect": {
+      "lines": [
+        {
+          "id": "M38_420",
+          "speaker": "ginko",
+          "text": "Clean. Again.",
+          "emotion": "amused",
+          "trigger": "event:perfect_block",
+          "voice": "vo_M38_420",
+          "note": "dry, quick"
+        }
+      ]
+    },
+    "M38_shield_won": {
+      "lines": [
+        {
+          "id": "M38_430",
+          "speaker": "ginko",
+          "text": "Door is clear. Move.",
+          "emotion": "dry",
+          "trigger": "event:shield_fight_won",
+          "voice": "vo_M38_430",
+          "note": "quick"
+        }
+      ]
+    },
+    "M38_ginko_out": {
+      "lines": [
+        {
+          "id": "M38_440",
+          "speaker": "haru",
+          "text": "Ginko! Ginko, no!",
+          "emotion": "alarmed",
+          "trigger": "event:ginko_out",
+          "voice": "vo_M38_440",
+          "note": "fear, loud whisper"
+        }
+      ]
+    },
+    "M38_grate": {
+      "lines": [
+        {
+          "id": "M38_470",
+          "speaker": "ginko",
+          "text": "The grate. Home is close.",
+          "emotion": "dry",
+          "trigger": "event:grate_reached",
+          "voice": "vo_M38_470",
+          "note": "tired, relieved"
+        }
+      ]
     }
   },
   "barks": [
@@ -416,22 +609,43 @@
       "note": "rough, rat speech"
     },
     {
-      "id": "M38_b05",
-      "speaker": "market_cat",
-      "text": "Hired for the night. Fish up front.",
-      "emotion": "cold",
-      "trigger": "event:cat_appears",
-      "voice": "vo_M38_b05",
-      "note": "drawl, sly, cat speech"
+      "id": "M38_b07",
+      "speaker": "dobu_grunt",
+      "text": "Hit the cap! Hit it harder!",
+      "emotion": "angry",
+      "trigger": "event:shield_fight_start",
+      "voice": "vo_M38_b07",
+      "note": "rough, rat speech"
     },
     {
-      "id": "M38_b06",
-      "speaker": "market_cat",
-      "text": "Two rats. Dinner and dessert.",
-      "emotion": "cold",
-      "trigger": "event:cat_chase",
-      "voice": "vo_M38_b06",
-      "note": "drawl, cat speech"
+      "id": "M38_b08",
+      "speaker": "dobu_grunt",
+      "text": "Grab the silver one!",
+      "emotion": "shouting",
+      "trigger": "event:ginko_chased",
+      "voice": "vo_M38_b08",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M38_b09",
+      "speaker": "dobu_grunt",
+      "text": "I cannot see! Where did they go?",
+      "emotion": "confused",
+      "trigger": "event:steam_cover_grunt",
+      "voice": "vo_M38_b09",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "M38_b10",
+      "speaker": "attendant",
+      "text": "Nani no oto?",
+      "emotion": "suspicious",
+      "trigger": "event:ginko_distract_attendant",
+      "voice": "vo_M38_b10",
+      "note": "puzzled, Japanese only",
+      "romaji": "Nani no oto?",
+      "meaning": "What is that noise?"
     }
-  ]
+  ],
+  "_events": "Events the builder must emit: command_hint, ally_waiting (Wait here toggled on), ally_following, ginko_distract (a distract command sent), ginko_ready (the noise lands, the guard turns: her cue 'Now.'), ginko_back, ginko_distract_attendant, tile_wall_kick, steam_pipe, meeting_start (plays the M38_trap cutscene lines 110 to 130), trap_sprung (cutscene M38_trap lines 140, 150, 360), scrap_hint (fish scrap pouch given, cat in view), scrap_thrown, cat_turned (the market cat walks to the scrap), shield_fight_start, block_hint (first raise or first hit blocked), perfect_block, shield_fight_won, grunt_chase, ginko_chased, steam_cover, steam_cover_grunt, chain_swing, ginko_hit, ginko_out (Ginko at 0 pips, the mission fail), grate_reached, detected, retry, optional_goal, optional_done. Cast: Ginko is in person all mission (she is the escort). The envoy (dobu_envoy) is in person at sento.boiler_room for the meeting and the trap cutscene. Tetsu's lines 010 and 020 are the den brief, away (unseen) at the mission start. The market cat has no lines (its barks were removed). Grunts only bark."
 }
