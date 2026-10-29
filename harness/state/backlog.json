@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T09:06:54.983Z",
+  "updated": "2026-10-29T09:15:36.443Z",
   "phases": [
     {
       "id": "P0",
@@ -170,7 +170,7 @@
         "playtest checklist written"
       ],
       "playtest": [],
-      "planned": false
+      "planned": true
     },
     {
       "id": "P6",
@@ -12360,6 +12360,888 @@
       "done": "2026-10-29T08:45:54.300Z",
       "summary": "gatecheck.mjs + gateretry.mjs + shared_paths.json; task.mjs gate prints path and reason; full run kept in reports/gate/<P>-all.json. Self-check: typecheck ok, npm test 410 files 3726 tests (12 new gatecheck tests), gateretry P4 --dry correctly says full run needed (main.ts, hud.ts touched). No quick run: verify.mjs unchanged and a verifier was using the machine.",
       "commit": "7d4ca8ac"
+    },
+    {
+      "id": "P5-001",
+      "phase": "P5",
+      "title": "Chapter 4 core dialogue part 1: M31, M33, the CH4 den lines and barks, tips",
+      "desc": "Read docs/CORE_30.md (Chapter 4), missions.json M31 and M33 (with their beats), GAME.md 'Chapter 4 systems', STORY.md (Chapter 4), next_phase_notes.md (P5 note: M23 recovers an empty capsule) and decisions.md. Rework src/data/dialogue/M31.json and M33.json for the core story. M31: Haru goes after the MESSAGE the Dobu-kai took out of the capsule in M23, not the capsule (rename M31_capsule and the got_capsule trigger to the message; Ginko says the capsule was empty, the paper was kept in a sentry's stash); currents, floating platforms, the lighter lamp sentries (flicker windows), the eel scrap pickup (eel_skewer recipe hint), and the way home to the grate. M33: Denki hands Haru the bottle-cap shield at the entrance grate (he is at the grate, so his lines are in person; give a short 'hold to block, block as the red flash lands' lesson line that the control strip row will carry), patrol pairs, the sneak takedown hint and the 30 s stun with a warning line when a grunt stirs, the bulky ledger (no squeezing: say it), reading the ledger, the escape down the current channel. Keep every event trigger as event:<name> with a comment listing the names the builder must emit. Rework src/data/dialogue/CH4.json: remove or rewrite CH4_090 (antidote stew, M34 is held back) and CH4_130 (Kobu and the raft, M36 is held back) so no line names a held back mission; keep the den, Miso, Denki, Tetsu and Kobu lines for the five core missions, the Chapter 4 intro and outro; add Dobu-kai sentry and grunt barks (spotted, whistle, lost him, back to work, stunned body found, a stirring grunt). Add 10 Chapter 4 loading tips to src/data/tips.json (currents and swimming against them, rafts sink, lamp flicker windows, sentries whistle, takedown from behind, the shield, body found, bulky carry, keypad, magnet). Register every new or changed line with assets.mjs voice-add. Flag longer Japanese barks for a native check in the summary.",
+      "accept": [
+        "src/data/dialogue/M31.json, M33.json, CH4.json and src/data/tips.json parse (node -e JSON.parse) and npm test passes",
+        "grep finds: M31 'message' lines and no 'got_capsule' trigger; M33 Denki's shield hand-over lines; CH4.json has no line that names the raft, the antidote stew or M32, M34, M36, M37, M39",
+        "Every new Dobu-kai bark has a speaker id the engine knows (dobu_grunt, dobu_sentry) and a voice id registered (assets.mjs voice-add output quoted)",
+        "No em dash in any new line, tip or note; every line is short, plain and in character",
+        "Every speaker used in M31 and M33 is listed in the summary with where the speaker stands (in person at an anchor, or handler away) so the mission tasks can fill MissionDef.cast"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.398Z"
+    },
+    {
+      "id": "P5-002",
+      "phase": "P5",
+      "title": "Chapter 4 core dialogue part 2: M35 Evidence and M38 Bathhouse Truce",
+      "desc": "Read missions.json M35 and M38 (with moved_in), GAME.md 'Chapter 4 systems' (heist toolkit, magnet charm, ally escort commands, food lure, shield), STORY.md, src/data/dialogue/M35.json and M38.json as they stand. Rework M35: two entrances (vent A, vent B) with a short line each when the player commits, the camera room (gnaw the feed or time the three cameras), Mori's desk drawer and the tag, the keypad (right digit, wrong digit, three wrongs alarm; lines never say the digits), Denki's magnet charm (he gives it in person in the den brief, so his lines are marked away), the capsule pull, Mori's station patrol, the exit vent. Rework M38: Ginko is the escort, so her lines are in person; Tetsu's order is in the den brief (away); the Dobu-kai envoy (speaker id dobu_envoy, three lines) meets at the boiler room; add the Ginko command lines (wait here, distract on your mark, 'now' when she is ready), the trap springing, a line for throwing the fish scrap that turns the hired market cat (give Haru one short line), the short shield fight against two grunts (Ginko coaches 'block the flash'), the steam escape and the drain slide, Ginko hurt (optional fails) and the grate home. Write src/data/cutscenes/M38_trap.json (4 to 6 shots in the CH1_end.json shape, regions sento boiler_room anchors, line ids from M38.json) for the trap springing. Keep event triggers as event:<name> with a comment listing the names the builder must emit. Register every new or changed line with assets.mjs voice-add.",
+      "accept": [
+        "src/data/dialogue/M35.json, M38.json and src/data/cutscenes/M38_trap.json parse and npm test passes; M38_trap.json has 4 to 6 shots and every line id in it exists in M38.json",
+        "grep finds: M35 vent A and vent B lines, keypad right and wrong lines (no digit in any line), the magnet pull line; M38 the envoy's three lines, the Ginko command lines, the cat scrap line, the shield fight coaching",
+        "The summary lists, per line, whether its speaker is in person or away, so M35 and M38 can fill MissionDef.cast (Ginko, the envoy, the market cat has no lines)",
+        "Voice ids registered (assets.mjs voice-add output quoted); no em dash in any new text"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.398Z"
+    },
+    {
+      "id": "P5-003",
+      "phase": "P5",
+      "title": "Chapter 4 core dialogue part 3: M40 King of the Gutter and the Chapter 4 finale script",
+      "desc": "Read missions.json M40 (cutscene_end, moved_in), STORY.md (End Ch4, Gonzo), GAME.md 'Chapter 4 systems' (Boss: Gonzo), src/data/dialogue/M40.json and CH4.json, src/data/cutscenes/CH3_end.json (the shape and its cardsAfterResults flag). Rework M40.json for the core story: M39 is held back, so the Dobu-kai muster is told in Ginko's briefing and M40_050 is rewritten (no 'You cut my bridge': Gonzo's opening taunt is about the muster and the courier contract); phase lines keyed to the phase events (gonzo_enters, charge telegraph, gonzo_stunned, roar and grunts, junk throw, valve A turned, phase 3 flood, the parry cue, valve B turned, the slam); short coaching lines for Ginko (a handler voice away) and Denki (away, shield pride); Gonzo's lines in person; the checkpoints and retry lines per phase. Write src/data/cutscenes/CH4_end.json (the CH1_end.json / CH3_end.json shape, 'cardsAfterResults': true, region storm_drains, night storm, 5 to 7 shots): Gonzo down at the edge of the flooded ring, laughing, the exact STORY.md reveal 'You think I'm the one hunting you? The cat wants the old man. I was just paid to bring him.', Haru's reaction, the water going quiet, a held shot on the arena. Specify the trailing cards: the Chapter 4 complete card (水没区 Drowned Quarter) then the Chapter 5 card (Oath of the Gutter, its Japanese title from the signage word list), shown after the results. Register every new or changed voice line with assets.mjs voice-add.",
+      "accept": [
+        "src/data/dialogue/M40.json and src/data/cutscenes/CH4_end.json parse and npm test passes; CH4_end.json has 5 to 7 shots, \"cardsAfterResults\": true, and every line id in it exists in M40.json",
+        "grep finds: no 'bridge' line in M40.json except in the briefing; the exact STORY.md reveal sentence in CH4_end.json or M40.json; one coaching line per phase event",
+        "The summary lists every speaker with in person or away (Gonzo, Haru in person; Ginko and Denki away) and every event name the builder must emit; Japanese for the cards comes from the signage word list (isKnownWord quoted)",
+        "No em dash in any new text; voice ids registered"
+      ],
+      "deps": [],
+      "agent": "content-writer",
+      "priority": 2,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.398Z"
+    },
+    {
+      "id": "P5-004",
+      "phase": "P5",
+      "title": "Chapter 4 core art and sound gap pass",
+      "desc": "Check the existing Chapter 4 requests with assets.mjs list against what the core missions now need (GAME.md 'Chapter 4 systems', missions M31, M33, M35, M38, M40, regions storm_drains, koban (station interior) and sento) and register only what is missing, in batches Anmol can make in one sitting. Likely gaps: textures (wet brick drain wall, junk wall scrap metal, pull-tab chain, rusted iron valve wheel, police station linoleum and ceiling tile, evidence locker steel, keypad key plate numbers, wanted poster sheet, sewer slime), decals (water stains, rust runs, rain on window, footprints in dust), portraits (dobu_envoy, dobu_sentry, market cat), HUD icons (shield block, ally wait, ally follow, ally distract, takedown prompt, boss bar frame, keypad, magnet, drawer, current arrow), sfx (current rush loop, raft bob and sink, lighter flick, sentry whistle, takedown bite, shield block clang, perfect parry ring, valve wheel creak, flood rush, Gonzo charge scrape, slam, roar, junk throw and clatter, keypad right and wrong, drawer slide, magnet pull clink, alarm bell, fish scrap thrown, cat eating, Ginko rattle, vent grate, police radio chatter) and music (mus_ch4_drowned_quarter, mus_boss_gonzo with phase layers, mus_truce_tense, mus_ch4_finale_sting). Each image prompt with its style anchor and technical tail; every request lists used_by. Then npm run assets:sync and commit only harness/requests and src/assets/ids.generated.ts.",
+      "accept": [
+        "node harness/bin/assets.mjs stats before and after shows the new requests; every new image prompt starts with its style anchor and ends with its technical tail (a node check over assets.json prints 0 bad)",
+        "Every new request lists used_by with a Chapter 4 core mission or region id; no duplicate of an existing request id or intent (list the ones found and kept)",
+        "npm run assets:sync && npm run typecheck && npm test pass; any WIRING lines printed are listed in the summary for the builders",
+        "No em dash in any new prompt or description"
+      ],
+      "deps": [],
+      "agent": "art-director",
+      "priority": 2,
+      "kind": "art",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.398Z"
+    },
+    {
+      "id": "P5-005",
+      "phase": "P5",
+      "title": "Currents and floating platforms",
+      "desc": "GAME.md 'Chapter 4 systems' rows Currents and Floating platforms; the swimming code (src/actors/player/swim.ts, src/systems/water.ts, GAME 'Swimming (basic)'). Add BuiltRegion.flows (box, direction, speed 0.25 to 0.9 m/s) read by the swim step: a swimmer is pushed, swimming against a flow nets the swim speed minus the flow, sprint swim 0.8; foam streaks and bubbles along the flow, a hum that rises with speed, stroke noise x0.5 in a flow. Add BuiltRegion.rafts (path of two ends, size 0.6 to 1.2 m, drift 0.6 of the flow, bob 0.03 m, `sinks` option: 2.5 s of weight lowers it 0.3 m over 1.5 s, returns 4 s after the rat leaves) built from a raft prefab (crate lid, foam block, bottle bundle) that carries the rat with the carryRat hook the neon sign uses and lets him jump off. Stage a flow_lab region (a channel with a 0.4 and a 0.8 m/s zone, two rafts, one that sinks) and move_course swim lane additions. Events flow:enter, raft:board, raft:sink for mission scripts. Debug region('flows') and region('rafts') snapshots. Register sfx ids (current rush, raft bob, splash).",
+      "accept": [
+        "vitest: push along the flow, net speed against it (0.55 swim vs 0.4 zone moves forward, vs 0.8 zone does not, sprint swim 0.8 vs 0.8 holds), a raft carries a rat and keeps him on it while it turns, the sink timing (2.5 s weight, 0.3 m, 1.5 s, return 4 s), stamina rule from the swim code unchanged",
+        "Scenario flow_lab (input only): swim across a 0.4 zone and ride a drifting raft to the far edge; a sinking raft drops the rat into the water without a pip loss; numbers quoted from the probe (swim_against_04, swim_against_08, raft carry drift error under 0.05 m)",
+        "Shots from rat height (Read them): the flow cues read at a glance in the flow_lab, the raft prefab is in prefab_gallery at real size, a raft sinking sequence (3 frames) shows the dip and the splash",
+        "Perf: flow_lab with four rafts and two zones adds at most 8 draw calls and 20k triangles (drawStats quoted)",
+        "Flakecheck (AI timing / camera rule): the builder ran the flow_lab scenario 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.398Z"
+    },
+    {
+      "id": "P5-006",
+      "phase": "P5",
+      "title": "Dobu-kai camp stealth: patrol pairs and sentries with lighter lamps",
+      "desc": "GAME.md 'Chapter 4 systems' row Dobu-kai camp stealth and 'Chapter 2 systems' (Dobu-kai rats); src/actors/dobu/rival.ts (idle with a sight meter already exists), rivals.ts, fightBrain.ts, src/actors/ai/perception.ts and detection.ts for the shared stealth rules. Give rivals a patrol mode: RivalSpec.route (waypoints, pause 2 s at corners), pairs that walk 1.0 m/s a body apart, the detection states suspicious, investigating, alert on the shared meter with HUD eyes and floor cones like humans, hearing by noise radius with masking, a 'found a body' reaction. Add the sentry kind: an 'on a tower' rival that does not move (a platform 1.2 to 2.0 m up), swings a lighter lamp (a point or spot light source registered in the light model so Lit and Hidden read it; a 25 degree cone, 7 m range, a flicker gap every 6 to 9 s for 0.4 s), sees 12 m inside the lamp cone and 6 m elsewhere, and on alert blows a whistle (noise 8 m ignoring masking, event dobu:whistle) that makes every rival within 12 m hunt (grunts then fight with the existing fight AI). A look for the sentry (lighter lamp prop, lookout bandana) built in code. Lab: a camp_lab region (two towers, a patrol pair, a crate to hide behind, a squeeze gap) and debug region('camp') snapshot and staging ops. Barks use the CH4 sentry and grunt lines when present (fall back to the CH2 grunt bank).",
+      "accept": [
+        "vitest: the patrol pair keeps its gap and pauses; a still rat in shadow is not seen at 3 m; a walking rat in the lamp cone fills the meter in the expected time; the flicker gap lowers sight to the shade value; alert sentry whistles and rivals within 12 m hunt, those beyond 12 m do not; a found stunned body makes the patrol investigate, not alert",
+        "Scenario camp_lab (input only): the bot sneaks past two towers through the flicker gaps and a patrol pair without a detection (events quoted), and the same route at sprint is whistled at (dobu:whistle quoted) and the rivals fight",
+        "Shots from rat height, Read them: the lighter lamp cone on the floor and walls (lightcheck no FAIL), a sentry on the tower, a patrol pair; HUD eyes show for sentry and grunts",
+        "Squeeze rule holds: a rat in a squeeze gap that a rival cannot enter is waited out at the mouth (existing too_big rule) in the camp_lab (event quoted)",
+        "Flakecheck (AI timing / camera rule): the builder ran the camp_lab stealth route and the whistle route scenarios 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.398Z"
+    },
+    {
+      "id": "P5-007",
+      "phase": "P5",
+      "title": "Region storm_drains part 1: entrance grate to the current channel and the sentry towers (M31)",
+      "desc": "regions.json storm_drains; src/world/regions/storm_drains/ (layout.ts, index.ts, water.ts, gonzo.ts, staging.ts, tests; the first slice and its STUB_ANCHOR_IDS); knowledge/regions-and-prefabs.md; GAME.md 'Traversal routes in every region' and 'Movement feel'. Build for M31 (night, clear): the entrance chamber stays as it is (CH2_end shots must not change; run the hash check) and its outflow opens through the junk wall's gate into the first reach: a wide black-water canal with currents (the flow zones from the currents task), floating trash rafts (one that sinks), brick ledges and pipe walkways along both walls, a dry bank with the first two sentry towers (lighter lamps), a patrol pair route, a pipe balance line over a gap, a stash alcove (a sentry's stash with the message, an eel scrap on a crate lid), and the way back to entrance_grate. Anchors built here: current_channel (upstream end), sentry_tower, junk_gate, with the real places replacing their stubs. Light only from grate shafts and lighter lamps. Routes (traversal, per GAME.md): A 'swim and raft' (the current, rafts, wet but quiet), B 'ledges and pipes' (dry, slower: a wall kick or ledge climb, a balance pipe, a drop to the stash), C optional 'tower bypass' via a pipe above the lamps (loud landing). Each route has an input-only scenario and rat-height shots.",
+      "accept": [
+        "storm_drains.test.ts: every built anchor stands on a floor or water surface the rat can reach; STUB_ANCHOR_IDS no longer lists the anchors built here; the CH2_end entrance shots are pixel-stable (compare quoted: layout hash unchanged or the diff under the shots tolerance)",
+        "Route scenarios storm_drains_route_a, _b, _c (input only) reach the stash and return to entrance_grate; their times, noise peaks and detection counts quoted; route B stays Hidden past both towers when crossing in the flicker gaps",
+        "Shots from rat height at each anchor and each route (Read them): lightcheck no FAIL, the lamp cones and the shaft light read, the currents read, nothing pure black",
+        "Perf: drawStats for the region on Medium within the TECH.md budget (quoted) and region_leak_storm_drains passes (no leaked programs or textures after leaving)",
+        "Camera: tight ledge and pipe spots keep the camera above 0.12 m and the rat visible in 6 poses near walls (quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-005",
+        "P5-006"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-008",
+      "phase": "P5",
+      "title": "Storm drains look and sound pass: night clear",
+      "desc": "STYLE_BIBLE (Look and life standard, lighting and sound sections), the P4 look passes as models (rooftops look and sound pass, sento look and sound pass), knowledge/look-and-life.md. Do the night clear pass for the storm_drains parts built so far: the grade (cold blue black with teal shafts, warm amber lighter lamps), baked ambient occlusion and light for the static geometry, wet brick reflections on the water and ledges, fog and drips, caustics are optional. Sound: layered pipe ambience (water rush, drips echo, far rat chatter), pipe reverb, occlusion behind walls, music state hooks for stealth and fight, rat claw foley for brick, iron and water. Placeholders for missing audio files.",
+      "accept": [
+        "lookproof for storm_drains night clear passes (before and after shots from the same poses at the entrance, canal, tower bank and stash; Read them): moods match STYLE_BIBLE, no pure black, lamps and shafts read",
+        "node harness/bin/lightcheck.mjs, aocheck, reflectcheck, bakecheck pass for the region (outputs quoted); fps on Medium within budget (quoted) and the region_leak scenario passes",
+        "Audio: the region ambience layers play (audio scenario output quoted) and the reverb is pipe",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-007"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-009",
+      "phase": "P5",
+      "title": "Chapter 4 den, dishes and story flow: eel skewer, Ginko cards, the chapter card",
+      "desc": "Lane 2 candidate (UI, data, mission flow; touches no actors, physics or movement). items.json eel_skewer (eel_scrap, tare_drop, charcoal_bit; heat, stir, plate; buff speed +0.15 for the next mission). Miso's Chapter 4 shop list (tare_drop, charcoal_bit, fish_bone, soy_drop) after M31. Wire CH4.json den lines by progress, the Ginko briefing cards for M31, M33, M35, M38 and M40, the Chapter 4 card the first time M31 starts, STORY_ORDER and the Next button through Chapter 4 (held back M32, M34, M36, M37, M39 never show), chapter progress counts the five core missions, M40 reward foil_tooth reward-only, and Denki's workshop lists the shield after M33 and the magnet after M35 (rows exist from their gadget tasks; this task only wires unlock times and the den lines). Ginko's card for an unbuilt mission says so and never starts it. The M40 briefing tells of the Dobu-kai muster at the bridge in Ginko's words from M40.json.",
+      "accept": [
+        "vitest: Next button order M30 to M31 to M33 to M35 to M38 to M40, chapter progress counts, held back missions hidden, eel_skewer buff applies as specified, the shop list appears after M31, the Chapter 4 card flag shows once",
+        "Scenario den_hub_ch4: a debug save with M30 done shows a Chapter 4 Ginko line and the M31 card; with M33 done the shield row is listed in the workshop; with M35 done the magnet row; shots; Read them",
+        "Scenario cook_ch4: the eel skewer cooks to a grade with its steps (grade quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-001",
+        "P5-002",
+        "P5-003"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-010",
+      "phase": "P5",
+      "title": "M31 Into the Drowned Quarter",
+      "desc": "missions.json M31 (night, clear; storm_drains; start entrance_grate, end entrance_grate). Build src/missions/defs/M31.ts, its script and solution. Beats: swim with and against currents and ride floating trash rafts (one sinks), sneak past sentry towers lit by lighter lamps (use the flicker gaps), find the MESSAGE the Dobu-kai took out of the capsule in a sentry's stash (M23 recovered an empty capsule; the message is the objective, not the capsule), pick up an eel scrap (the eel_skewer recipe unlocks), get back to the grate. Optional: never detected. Reward 50 cheese, eel_skewer. The Chapter 4 card shows first. Ginko briefs and coaches as the handler (away); no other speaker is in person. Checkpoints after the first raft crossing and after the stash. Uses routes A and B from sd1.",
+      "accept": [
+        "src/missions/defs/M31.ts matches missions.json M31 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M31.json plays at its beats (dialogue:line events with M31_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M31 passes",
+        "src/missions/solutions/M31.solution.ts drives input only (guard.test.ts passes) and uses a named route from the region; node harness/bin/verify.mjs --mission M31 passes 3 runs in a row, each under 8 minutes of mission clock. The builder replays only M31; the verifier does the replay of earlier missions that use the shared systems this task touched",
+        "Beat shots m31_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m31_current: swimming against the 0.8 m/s zone without sprint drifts back (quoted); m31_lamp: a walking rat in the lamp cone is whistled at and the rivals hunt, a rat crossing in a flicker gap is not (events quoted)",
+        "The Chapter 4 card shows the first time M31 starts (shot; Read it); the message pickup replaces the capsule in the HUD text and the results",
+        "Framing covers every actor in the scene (Haru on the raft and in the current, with the raft and the lamp cones in view), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck (AI timing / camera rule): the builder ran M31 and the m31_current scenario 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M31 playable"
+      ],
+      "deps": [
+        "P5-001",
+        "P5-005",
+        "P5-006",
+        "P5-007",
+        "P5-008",
+        "P5-009"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-011",
+      "phase": "P5",
+      "title": "Sneak takedown: the bite from behind and the 30 s stun",
+      "desc": "GAME.md 'Chapter 4 systems' row Sneak takedown; src/actors/player/combat.ts, src/actors/dobu/rival.ts (stun, guard), the control strip in src/ui/hud/combatHud.ts. Add the takedown: attack while sneaking behind an unaware or suspicious rival (within 0.5 m, inside 70 degrees of its back, not alert): a bite that stuns it 30 s (a slumped dazed pose, a stir tell in the last 3 s with a small shake and an event grunt_waking, then it wakes dazed and searches). Noise 0.4 m times the surface. A Takedown prompt within 0.8 m behind a valid target with the real device glyph (keyboard, mouse, gamepad; no new button, it is attack). On an alert rat attack stays a plain bite. Sentries on towers and bosses cannot be taken down. Events takedown:done {id}, takedown:wake {id} for mission scripts and the 'No takedowns' optional. The rival camp stealth (camp task) reads stunned bodies; wire the body found reaction if camp has landed, else leave a documented hook.",
+      "accept": [
+        "vitest: valid arc and range, not valid from the front, not valid when alert, stun lasts 30 s and the stir tell starts at 27 s, wake state is search, noise 0.4 m, no stamina cost",
+        "Scenario takedown_lab (input only): the bot takes down an unaware pacing grunt from behind (events quoted), the grunt stays down 30 s of sim time and wakes dazed; a takedown attempt from the front is a plain bite and starts a fight",
+        "Frame sequences move_seq_takedown side and three_quarter (Read them): the bite lands at the nape and the rival slumps, the slump pose reads and the rat does not clip into it; the prompt shot shows the glyph",
+        "Perf and keyboard, mouse and gamepad prompt text checked in the prompt shot set (three devices quoted)",
+        "Flakecheck (AI timing / camera rule): the builder ran takedown_lab 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-006"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-012",
+      "phase": "P5",
+      "title": "Bottle-cap shield: block, perfect block and shield combat",
+      "desc": "GAME.md 'Chapter 4 systems' row Bottle-cap shield and 'Chapter 2 systems' (Combat feel); items.json gadgets bottlecap_shield and gadget_upgrades shield_parry; src/actors/player/combat.ts, src/actors/dobu/rival.ts and fightBrain.ts, src/meta/workshop.ts, the control strip. Add the `block` action (hold; keyboard Q and the right mouse button, gamepad LT; rebindable; one button, no combos): raised shield 120 degree arc, walk x0.6, no sprint or dodge while up, blocked bite 5 stamina, blocked lunge 15 stamina and a 0.4 m shove, guard drops at 0 stamina, perfect block within 0.2 s before the hit (0.3 s with shield_parry): no cost, 0.8 s stagger that opens a finisher, 0.15 s world slow to 0.3 and a clang. Hits from behind or the side ignore it. Rivals' telegraph flash already exists: a rival that is perfect-blocked recovers like one whose strike missed. The shield is a gadget in the gadget slot (Thread-Line, shield or magnet: one at a time) with a workshop row, equip, an icon and a model (a bottle cap on the left foreleg, visible in the rat sockets sheet). A mission may force the gadget. Control strip gets a Block row (and a Perfect pop). Register sfx ids (block clang, parry ring).",
+      "accept": [
+        "vitest: arc, stamina costs, guard drop at 0, perfect window 0.2 s and 0.3 s with the upgrade, stagger duration, hits from behind ignore the shield, no sprint or dodge while up, gadget slot exclusivity with the Thread-Line",
+        "Scenario shield_lab (input only, a bot that blocks on the red flash): two grunts, the bot ends the fight on 2 pips or more in 5 of 5 seeds, and a novice profile that holds block constantly loses stamina and is hit (numbers quoted); a perfect block shows the stagger and the finisher window (events quoted)",
+        "Frame sequence move_seq_block and rat_sockets shot (Read them): the cap reads on the foreleg, the raised pose shows the arc, the clang pop shows",
+        "Workshop shot with the shield row and the equip toggle, keyboard, mouse and gamepad prompts quoted",
+        "Flakecheck (AI timing / camera rule): the builder ran shield_lab 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-013",
+      "phase": "P5",
+      "title": "Region storm_drains part 2: junk gate, fortress, ledger room and the channel to the sento (M33, M38)",
+      "desc": "Continue storm_drains (layout.ts, index.ts). Build for M33 and M38: the junk gate (a door of scrap with a squeeze beside it), the Dobu-kai junk fortress (patrol lanes for two pairs, a watch post, crates and bottle stacks for cover, a pull-tab chain to swing on), the pipe-junction room that holds Gonzo's ledger (reached by a pipe connector; the ledger is bulky so the squeeze entrance is closed to it: the wide way back is a different route), the current channel from the fortress down to entrance_grate (a slide section and a 0.7 m/s flow), and sento_outflow with the link to the sento's drain sump (the sento file: replace the stub link, both ways, the connector for the pipe). anchors built: junk_gate, ledger_room, current_channel (downstream), sento_outflow; the remaining stubs stay (arena, valves, junk_bridge, raft_dock). Routes: A 'patrol lanes' (stealth through the fortress between the pairs), B 'pipes and chain' (a wall kick or chain swing over the lanes, quiet), C 'under the planks' (squeeze beneath the fortress floor, no bulky carry). The ledger carry needs the wide route home: show it in a shot. The sento link keeps the sento's own routes intact.",
+      "accept": [
+        "storm_drains.test.ts and sento tests pass; built anchors stand on floors; sento_outflow and sento.drain_channel link both ways (a travel scenario drain_link quoted, no console errors)",
+        "Route scenarios storm_drains_fort_a, _b, _c (input only) reach ledger_room and return; route C cannot carry the ledger (squeeze_blocked event quoted); times, noise peaks and detection counts quoted",
+        "Shots from rat height at each anchor and route (Read them): lightcheck no FAIL, patrol lanes readable, the chain swing and the pipe room read",
+        "Perf and leaks: drawStats within budget, region_leak_storm_drains and region_leak_sento pass (quoted)",
+        "Camera in tight pipes and under the planks stays above 0.12 m in 6 poses near walls (quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-007",
+        "P5-006"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-014",
+      "phase": "P5",
+      "title": "M33 Gonzo’s Ledger",
+      "desc": "missions.json M33 (night, clear; storm_drains; start entrance_grate, end current_channel). Beats: Denki hands over the bottle-cap shield at the entrance grate (Denki is in person at the grate: put him in MissionDef.cast; the shield unlocks and is forced into the gadget slot), through the junk gate with the patrol pairs, the sneak takedown (a prompt and a hint the first time a grunt walks away), a stirring grunt wakes after 30 s (grunt_waking), steal the ledger from the pipe-junction room (bulky carry: no squeezing, take the wide way home, say so in the HUD hint), escape down the current channel (slide and flow). Fighting is not required but possible with the shield (the control strip Block row appears when a fight is on). Optional: no takedowns. Reward 55 cheese and bottlecap_shield. Checkpoints at the gate, the ledger room and the channel head.",
+      "accept": [
+        "src/missions/defs/M33.ts matches missions.json M33 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M33.json plays at its beats (dialogue:line events with M33_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M33 passes",
+        "src/missions/solutions/M33.solution.ts drives input only (guard.test.ts passes) and uses a named route from the region; node harness/bin/verify.mjs --mission M33 passes 3 runs in a row, each under 9 minutes of mission clock. The builder replays only M33; the verifier does the replay of earlier missions that use the shared systems this task touched",
+        "Beat shots m33_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m33_fight_pair: the bot with the shield beats a grunt pair with at least 1 pip left (quoted); m33_bulky: the ledger carry cannot enter the squeeze (squeeze_blocked event quoted) and the wide way home works",
+        "The takedown prompt shows the first time (shot with the glyph), the stun wakes after 30 s (event times quoted)",
+        "Flakecheck (AI timing / camera rule): the builder ran M33 and the m33_fight_pair scenario 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M33 playable"
+      ],
+      "deps": [
+        "P5-001",
+        "P5-011",
+        "P5-012",
+        "P5-006",
+        "P5-013",
+        "P5-009",
+        "P5-010"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-015",
+      "phase": "P5",
+      "title": "Heist toolkit: keypad, desk drawers, either-order objectives and entry choice",
+      "desc": "GAME.md 'Chapter 4 systems' row Heist toolkit; missions.json M35 moved_in (drawer_interact, objective_order_choice); the M26 evidence code in the save (grep the code for where M26 stores it; P4 plan note); src/missions/runtime (objective types, step markers P4-057), src/systems/gnaw.ts for the interact style. Build: (1) Keypad prefab and system (12 key plates in a 3 by 4 pad, 0.22 m each, digit labelled, code from the save's seeded evidence value; right digit chirps, wrong buzzes with noise 3 m and resets; three wrongs in a row ring an alarm event heist:alarm); events keypad:digit, keypad:wrong, keypad:ok. (2) Drawer interact: `interact` at a drawer prefab pulls it open in 1 s (noise 0.5 m, it slides), shows the item inside, event drawer:open. (3) MissionDef objective group `anyOf` (two or more objectives in either order) with markers, step numbers and a 'Do either first' hint, checkpoint rules respected. (4) Entry choice: two marked entrances, committing to one sets event heist:entry {id}. Lab: heist_lab region with a keypad, a desk with a drawer and two entrances; debug region('heist') snapshot and ops.",
+      "accept": [
+        "vitest: the code order accepts only the saved digits, a wrong digit resets, three wrongs alarm, drawer open timing, anyOf completes in both orders and rejects neither, the entry choice event carries the id",
+        "Scenario heist_lab (input only): the bot opens the drawer and enters the code by walking the plates (events quoted), in both orders of the anyOf pair; a wrong step buzzes and resets; three wrongs raise heist:alarm",
+        "Shots (Read them): the keypad pad from rat height with digits legible, a plate pressed, the drawer open with its item, the two entry markers and the either-order hint on the HUD",
+        "Framing covers every actor in the scene (Haru at the pad and the drawer, with the plates visible while he steps), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-016",
+      "phase": "P5",
+      "title": "Magnet charm gadget: pull small metal from a distance",
+      "desc": "GAME.md 'Chapter 4 systems' row Magnet charm; items.json gadgets magnet_charm and gadget_upgrades magnet_strong (range 3 to 4.5 m); the Thread-Line code as the gadget pattern (src/actors/player/threadLine.ts, src/systems/threadLine.ts, src/meta/workshop.ts). Add pullables (BuiltRegion.pullables: id, point, small metal kind, optional grille gap) and the gadget: `gadget` with the magnet equipped and a pullable within 3 m with a clear line (the line passes a 1 cm grille gap if the item fits): a 0.6 s arc into Haru's mouth (carried) or to a marked drop, clink noise 2.0 m at the start and landing, a prompt with the device glyph, a charm model on the rat (visible in the sockets sheet), the workshop row and equip (one gadget at a time with the Thread-Line and the shield), the strong upgrade range. Not while swimming or carrying. Lab: magnet_lab (keys, coins, pins on a shelf, a locker with a grille).",
+      "accept": [
+        "vitest: range 3 and 4.5 m with the upgrade, blocked line fails, grille pass for a small item and block for a big one, carry rules, noise 2.0 m at start and landing, gadget slot exclusivity",
+        "Scenario magnet_lab (input only): the bot pulls keys across a gap and a capsule tube through a grille (events quoted); the pull fails at 3.4 m and works at 3.4 m with the upgrade (quoted)",
+        "Frame sequence move_seq_magnet (Read it): the item flies along the arc and lands in the mouth; workshop shot with the magnet row; rat sockets shot shows the charm",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-017",
+      "phase": "P5",
+      "title": "Region koban part 1: the police station interior, entrances, halls and the camera room (M35)",
+      "desc": "regions.json koban (the station interior only; the corner box belongs to the held back M15); region file layout as in src/world/regions/sento/ and ramen_kitchen/, knowledge/regions-and-prefabs.md, GAME.md 'Traversal routes in every region'. Build the new region koban for M35 (night, rain): the office floor (desks, files, radios, coffee cups, wanted posters, a rain window), the camera room (three CCTV cameras on the halls, a monitor bank, a feed cable at the wall that can be gnawed to blind all three), two vent entrances (vent A: from the roof and ceiling ducts into the offices; vent B: from the alley wall through the radiator pipe into the interrogation room) with markers, patrol lanes for three foot officers, spots for hide (under desks, a filing cabinet gap, a coat stand), balance lines (a ceiling pipe, a cable), a cord swing from a ceiling fan chain over the file aisle. Anchors: koban_door (stub link), station_vent, office_floor, camera_room, exit_vent (the other anchors are part 2). Links: back_alley via exit_vent (the alley side connector is part 2). Cameras use the P3 CCTV rules and the feed cable the gnaw system. Routes: A 'ceiling duct and pipe' (high, quiet, cameras see only the stairs), B 'under the desks' (low, slow, hidden), C 'camera room' (blind the cameras with the cable, then walk the halls).",
+      "accept": [
+        "koban tests: built anchors stand on floors; every room has a hide spot; the camera cones cover the halls as designed (a cone coverage snapshot quoted: the hall centre is covered by at least 2 cameras, the vents by 0)",
+        "Route scenarios koban_route_a, _b, _c (input only) from each entry to the hall before the evidence room; times, noise peaks and detection counts quoted; route C blinds all three cameras (events quoted)",
+        "Shots from rat height at each anchor and route (Read them): lightcheck no FAIL, desks and posters read, rain on the window, nothing pure black",
+        "Perf: drawStats within budget and region_leak_koban passes; camera above 0.12 m in 6 poses near walls and desks (quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-015"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-018",
+      "phase": "P5",
+      "title": "Region koban part 2: Mori’s desk, the evidence room, lockers, the keypad and the exit vent",
+      "desc": "Continue koban. Build: Mori's desk (a drawer prefab holding the keypad cover tag, a notebook, the 'S' scribble page from M26 on a pinboard), the corridor to the evidence room with its keypad door (the keypad prefab from the heist task, the code from the save), the evidence room (locker wall, evidence bags, the capsule locker with a grille gap the magnet can pull through, a camera inside the door), the exit vent to the back_alley (the alley-side connector; add the koban link to the alley's wall vent and give back_alley the exit end), Mori's patrol lane through the halls and the interrogation room. Anchors: mori_desk, evidence_room, keypad, lockers, exit_vent. Place the pullable capsules (twelve small tubes) in the locker. Routes: A 'the long way' (past Mori's desk, the drawer then the keypad), B 'the ceiling tiles' (a quiet pipe line over the evidence corridor with a drop to the keypad), C 'the cable run' (a cord swing from the ceiling fan to the locker top).",
+      "accept": [
+        "koban tests: anchors stand on floors; the capsule tubes are pullable from the locker top and from the floor at 3 m through the grille (magnet range test quoted); the exit vent link works (a travel scenario to back_alley quoted, no console errors)",
+        "Route scenarios koban_evidence_a, _b, _c (input only) from the hall to the exit vent with the drawer, keypad and pull done by scripted steps; times, noise peaks and detections quoted",
+        "Shots from rat height at the desk, the pad, the locker and the exit vent (Read them): lightcheck no FAIL, keypad digits legible, the capsule tubes read in the locker",
+        "Perf and leaks: drawStats within budget, region_leak_koban and region_leak_back_alley pass; camera above 0.12 m in 6 poses near walls (quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-017",
+        "P5-015",
+        "P5-016"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-019",
+      "phase": "P5",
+      "title": "Station staff and the camera feed: officers, Mori inside the station, the blind switch",
+      "desc": "src/actors/ai/guard.ts and the human spawn tables, the officer_foot and mori kinds (regions.json hazards koban; Mori from M26 and M27), src/actors/ai/cctv.ts and the gnaw system. Spawn the station's three foot officers (desk sitter who stands to stretch every 40 to 60 s, a hall patrol pair that swaps, a door watcher) and Mori in the station (a desk, a coffee run route, a seated look; he tails nobody here: the station is his place) with their lanes, flashlight cones, barks from the CH2 officer bank and Mori's lines. Wire the feed cable: gnawing it (2.5 s) blinds all three cameras for the mission (event camera:blind) and the monitor bank shows static; the officers react to a blind (one goes to the camera room to check after 20 s, a patrol event). The heist:alarm sends the nearest officer to the keypad. Lab: extends heist_lab or a koban_staff scenario in koban.",
+      "accept": [
+        "vitest: officer schedules and swap timing, Mori coffee run timing, feed gnaw time and the blind event, the check-on-blind delay (20 s), the alarm dispatch",
+        "Scenario koban_staff (input only): the bot blinds the cameras, an officer arrives to check after 20 s, and the bot is hidden when he does (events quoted); the same route without hiding is detected (quoted)",
+        "Shots of an officer at his desk, the hall pair and Mori at his desk from rat height (Read them); the monitor static shot",
+        "Flakecheck (AI timing / camera rule): the builder ran koban_staff 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-017",
+        "P5-015"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-020",
+      "phase": "P5",
+      "title": "Koban look and sound pass: night rain",
+      "desc": "STYLE_BIBLE look standard, knowledge/look-and-life.md, the P4 sento look pass as the model. Do the night rain pass for koban: fluorescent hum and flicker in the offices, cold green white tubes with amber desk lamps, rain on the windows and drips from a ceiling stain, a cool grade, baked AO and light for the static geometry, wet reflection only at the entrance mat and near the window, the evidence room with a harsher white light. Sound: ceiling fan, typing, radio chatter, rain on glass, reverb kitchen (hard room), claw foley on linoleum and carpet, music state hooks.",
+      "accept": [
+        "lookproof for koban night rain passes (before and after from the same poses at the offices, camera room, Mori’s desk, the keypad, the evidence room and the exit vent; Read them): moods match STYLE_BIBLE, no pure black",
+        "lightcheck, aocheck, bakecheck pass (outputs quoted); fps on Medium within budget; region_leak_koban passes",
+        "Audio: the ambience layers play and the reverb is the kitchen preset (output quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-018"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-021",
+      "phase": "P5",
+      "title": "M35 Evidence",
+      "desc": "missions.json M35 incl. moved_in (night, rain; koban station interior; start station_vent, end exit_vent). Beats: choose an entry (vent A or vent B, different routes and risks), then in either order blind the camera room (gnaw the feed cable) or time the three cameras, and open Mori's desk drawer for the keypad cover tag (anyOf pair, objective_order_choice), enter the four digit code from Mori's page (the save value from M26) by stepping on the plates in order, use Denki's magnet charm to pull the twelve capsules out of the locker through the grille, escape through the exit vent. Denki hands the magnet in the den brief (away); the magnet is forced into the gadget slot. Mori patrols and the three officers work; the heist:alarm rule applies. Optional: Ghost (never detected). Reward 60 cheese and magnet_charm. Checkpoints after the entry, after the keypad, and after the pull.",
+      "accept": [
+        "src/missions/defs/M35.ts matches missions.json M35 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M35.json plays at its beats (dialogue:line events with M35_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M35 passes",
+        "src/missions/solutions/M35.solution.ts drives input only (guard.test.ts passes) and uses a named route from the region; node harness/bin/verify.mjs --mission M35 passes 3 runs in a row, each under 10 minutes of mission clock. The builder replays only M35; the verifier does the replay of earlier missions that use the shared systems this task touched",
+        "Beat shots m35_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m35_entry_a and m35_entry_b (input only) complete the mission from each entry (events quoted); m35_keypad: the right digits open the door, a wrong step resets, three wrongs raise heist:alarm and an officer comes (quoted); m35_anyof: both orders of the camera and drawer pair finish the step group",
+        "The save value from M26 is read: a debug save with a different seeded code opens with that code only (quoted)",
+        "Framing covers every actor in the scene (Haru, the nearest officer, Mori when in view, and the keypad plates), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck (AI timing / camera rule): the builder ran M35 from entry A and from entry B 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M35 playable"
+      ],
+      "deps": [
+        "P5-002",
+        "P5-015",
+        "P5-016",
+        "P5-017",
+        "P5-018",
+        "P5-019",
+        "P5-020",
+        "P5-009",
+        "P5-014"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-022",
+      "phase": "P5",
+      "title": "Food lure: the fish scrap throwable and the hired market cat",
+      "desc": "GAME.md 'Chapter 4 systems' row Food lure and 'Chapter 3 systems' (Throwables, Shiro); src/systems/throwables.ts, src/world/throwables/throwSystem.ts, src/actors/cat/*, the pouch in src/meta/save.ts and workshop.ts. Add the fish scrap as a throwable (a pouch id fish_scrap, granted by missions, 2 a job; no workshop purchase): thrown with the existing throw button, it lies 6 s, every non-hunting cat within 6 m walks over and eats for 5 s (leaves its post, faces the scrap), noise 0.3 m. Add the hired market cat: a cat variant (tabby, torn ear, a market apron strap; code built, cat rig) that guards a spot, ambushes on a trigger (event cat:ambush) and can be turned by a lure. Cats that are hunting (Shiro) are not turned. Lab: extend shiro_lab or add cat_lure_lab.",
+      "accept": [
+        "vitest: the lure radius, eat time, a hunting cat ignores it, the scrap expires at 6 s, a second scrap while one lies is allowed, pouch count",
+        "Scenario cat_lure_lab (input only): the bot throws the scrap and slips past the market cat that faces away (events quoted); without the throw the cat sees Haru and pounces (caught flow, event quoted)",
+        "Shots of the market cat (front, side, three quarter, Read them), the eating pose and the thrown scrap marker; the throw prompt shows the fish scrap icon",
+        "Flakecheck (AI timing / camera rule): the builder ran cat_lure_lab 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-023",
+      "phase": "P5",
+      "title": "Ally escort commands: Ginko follows, waits and distracts",
+      "desc": "GAME.md 'Chapter 4 systems' row Ally escort commands and 'Chapter 2 systems' (Pups, escort); src/actors/ai/follower.ts and escort.ts (Kobu), the clan member rig (ClanMember in the den), src/ui/hud, the input layer for bindings. Build Ginko as a playable-world ally: a follower on Haru's trail (squeezes, hops 0.25 m, no poles or cords), with 3 pips and a hurt state; commands `ally_hold` (toggle Wait here and Follow; keyboard G, gamepad D-pad left) and `ally_distract` (send her to the throw-marker point clamped 1 to 5 m, she rattles something 4 s, noise 2.5 m, a guard within 6 m goes to look, she runs back); each its own button (input rule), rebindable, touch-friendly single button; prompts with real glyphs; HUD Ginko portrait chip with her state. Ginko is seen by guards as a rat (she can be spotted and hunted, a normal catch of her is a fail 'Ginko is hurt'). If she has no path to Haru (a climb he took), she waits and calls once (squeak). Lab: ally_lab region with a patrol guard, a rattle prop and a route Ginko cannot follow.",
+      "accept": [
+        "vitest: follow gap 0.8 to 1.6 m, wait holds position, distract timing (arrive, 4 s rattle, return), the guard within 6 m investigates the noise, no path leaves her waiting, hurt and fail rules, bindings present for keyboard, mouse (no new mouse button needed) and gamepad",
+        "Scenario ally_lab (input only): the bot waits Ginko, scouts a route she cannot follow, sends her to distract a guard and slips past (events quoted); a run where the guard sees Ginko costs her a pip (quoted)",
+        "Shots: the HUD chip in three states, the command prompts on keyboard and gamepad, Ginko next to Haru from the camera (Read them); Ginko never covers Haru in the third person camera in the follow shots",
+        "Framing covers every actor in the scene (Haru, Ginko and the guard), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck (AI timing / camera rule): the builder ran ally_lab 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-024",
+      "phase": "P5",
+      "title": "M38 Bathhouse Truce",
+      "desc": "missions.json M38 incl. moved_in (night, clear; sento then storm_drains; start sento.entrance_shoes, end storm_drains.entrance_grate). Beats: escort Ginko (follower with Wait and Distract commands, the commands are taught by her lines and the HUD chip) to the boiler room unseen past the attendant, the sleeping bathers and the steam (two stealth lines: the steam aisle with Ginko following, or Haru scouting the locker tops while she waits and then sending her to distract the attendant); the meeting with the dobu_envoy (in person in the boiler room); the trap springs (the M38_trap cutscene: Dobu-kai grunts and the hired market cat come in); throw the fish scrap (granted by the mission, 2) to turn the market cat; break out with a short shield fight against two grunts (the shield is forced into the gadget slot); escape with Ginko through steam and down the drain slide into the sump, the outflow and the channel to the entrance grate. Ginko must survive; optional: Ginko is never hurt. Reward 55 cheese. Enemies: four grunts, the market cat, the attendant. Checkpoints before the boiler room, after the trap, and at the sump.",
+      "accept": [
+        "src/missions/defs/M38.ts matches missions.json M38 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M38.json plays at its beats (dialogue:line events with M38_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M38 passes",
+        "src/missions/solutions/M38.solution.ts drives input only (guard.test.ts passes) and uses a named route from the region; node harness/bin/verify.mjs --mission M38 passes 3 runs in a row, each under 9 minutes of mission clock. The builder replays only M38; the verifier does the replay of earlier missions that use the shared systems this task touched",
+        "Beat shots m38_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m38_stealth_steam and m38_stealth_tops (input only) reach the boiler room with Ginko unseen (events quoted); m38_cat: with the scrap the cat turns and the rat escapes, without it the cat pounces (caught flow, quoted); m38_shield_fight: the bot beats the two grunts with Ginko not hurt (quoted)",
+        "M38_trap.json plays (all shots Read, subtitles never over a face, no actor pops in or out: the shot set lists every actor on stage per shot and the stills match it) and skipping it still sets the trap state",
+        "Framing covers every actor in the scene (Haru, Ginko, the envoy, both grunts, the market cat and the attendant when on screen; actors that move across the frame in the trap and the escape), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck (AI timing / camera rule): the builder ran M38 and the m38_cat scenario 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M38 playable"
+      ],
+      "deps": [
+        "P5-002",
+        "P5-023",
+        "P5-022",
+        "P5-012",
+        "P5-006",
+        "P5-013",
+        "P5-009",
+        "P5-021"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-025",
+      "phase": "P5",
+      "title": "Gonzo the boss: actor, animation set and the boss bar",
+      "desc": "GAME.md 'Chapter 4 systems' row Boss: Gonzo and 'AI archetypes'; src/world/regions/storm_drains/gonzo.ts (the staged cutscene Gonzo and the gonzo RatModel), src/actors/dobu/rival.ts for the rig and hit handling, src/actors/rat/clips/library.ts, the fight HUD. Make Gonzo a real actor (GonzoActor in src/actors/boss/): health in 3 bars, hit reactions (flinch, stun slump, stagger), hitboxes (body capsule scaled 1.55, a bite cone), a poses/clips set built from the rat clips and scaled: idle breathe, walk, charge run (4.0 m/s), paw scrape tell, slam (raised paw, ground ring), roar, junk throw (a scoop and lob), bite with a 1.0 s tell and red flash, stunned slump, stagger, fall. Face expressions from the face rig (snarl, laugh, pain). Joins the fight targets (bite and lunge hit him; his bite and charge hit Haru for 1 pip with the damage API). The boss bar HUD (a wide bar at the top with 3 segments, name Gonzo and 権三, in the HUD style, shown only in the boss fight) and a hit stop and slow-motion hook. ActorSpawn {kind: 'gonzo'}; debug region('gonzo') ops (spawn, pose, hit). No brain yet (the brain task adds the phases).",
+      "accept": [
+        "vitest: health bars, damage ticks (bite 1, lunge 2, finisher 2 plus the stun bonus), reactions by state, hit handling when stunned vs not, boss bar segments",
+        "Frame sequences gonzo_seq_charge, _slam, _roar, _throw, _stun side and three_quarter (Read them): each pose reads from the camera, no clip through the floor, the telegraph poses (scrape, raised paw) are readable 0.8 s before the strike",
+        "Shots of the boss bar at full, 2 bars and 1 bar (Read them): in style, not over the rat, the Japanese name passes the glyph test",
+        "Perf: Gonzo plus three grunts add at most 10 draw calls and 40k triangles (drawStats quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-006"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-026",
+      "phase": "P5",
+      "title": "Region storm_drains part 3: the arena, the low ring, the platforms, the valves",
+      "desc": "Continue storm_drains. Build Gonzo's arena (anchor arena, valve_a, valve_b): a round overflow chamber 14 m across with a low ring (the floor, 0.0), a raised walkway ring (0.6 m) round three quarters of it with ramps, a platform ring of five iron platforms (0.9 to 1.2 m) that can sink in phase 3, an overhead pipe line (a swing pipe or a balance pipe over the middle for the pipe-swing route), an inflow culvert and an outflow slot in the wall that the flood current runs between, two valve prefabs (iron wheels on wall pipes with a prompt ring), walls with charge-scuff marks, junk piles (sources for his throws), a grate shaft light on the centre and storm rain through the roof opening. Water: the low ring holds a shallow sheet (0.02 m dry state) that valve A raises to 0.3 m (BuiltRegion.risingWater driver) and phase 3 raises to swim depth in the middle; a flow zone from the inflow to the outflow carries a current of 0.9 m/s after valve B. The entry from the fortress and the arena start anchor. Routes for the player: A 'the walkway' (dry, long), B 'the platforms' (hops over the water), C 'the overhead pipe' (a swing across the arena).",
+      "accept": [
+        "storm_drains.test.ts: arena anchors stand on floors; valve prompts reachable from the walkway and the low ring; the water levels (0.02, 0.3, swim depth) measured by the probe and quoted",
+        "Route scenarios arena_route_a, _b, _c (input only) from the arena start to each valve; times quoted; the platform ring is jumpable with the move set (jump gaps quoted at or under 1.1 m)",
+        "Shots from rat height and from the boss camera angle at dry, low flood and full flood (Read them): lightcheck no FAIL, the valves and the current read, charge scuffs read",
+        "Perf and leaks: drawStats within budget with the water sheets, region_leak_storm_drains passes (quoted)",
+        "Camera: the swim, platform hop and walkway spots keep the camera above 0.12 m in 6 poses near walls (quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-013",
+        "P5-005"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-027",
+      "phase": "P5",
+      "title": "Arena hazards: valves, the flood and the current slam",
+      "desc": "GAME.md 'Chapter 4 systems' rows Boss: Gonzo, Currents, Floating platforms; the arena from the sd3 task; src/systems/waterLevel.ts, flows from the currents task. Build: valve interact (hold `interact` 3 s at a valve wheel, the wheel visibly turns, noise 1.0 m, events valve:turn {id}, valve:open {id}); valve A floods the low ring to 0.3 m over 6 s (Gonzo and the grunts at x0.6 in it, Haru swims past 0.08 m with the swim rules); phase 3 floods the middle to swim depth and sinks platforms in order (sink events); valve B opens the inflow and the current zone (0.9 m/s toward the outflow slot); the current slam: a staggered Gonzo standing in the current path is carried 5 m into the wall and knocked out (event gonzo:slam), a Gonzo not staggered shrugs the current (it only slows him). Debug region('arena', {op}) staging for valves, level, current. The boss brain reads these events; this task is the world side only.",
+      "accept": [
+        "vitest: valve hold time and cancel, level rise curve, the x0.6 rule in the low ring, platform sink order, the slam only when staggered and in the path",
+        "Scenario arena_hazards (input only): the bot turns valve A and the ring floods (levels quoted), turns valve B and a scripted staggered dummy at the path is carried into the wall (event quoted); an unstaggered dummy is not",
+        "Shots (Read them): the wheel turned, the ring flooded, the current streaks, the slam sequence (3 frames)",
+        "Framing covers every actor in the scene (Haru at a valve wheel, the nearby grunt dummies and the wheel itself), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck (AI timing / camera rule): the builder ran arena_hazards 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-026",
+        "P5-005"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-028",
+      "phase": "P5",
+      "title": "Gonzo brain: three phases, telegraphs, summons and a fair fight",
+      "desc": "GAME.md 'Chapter 4 systems' row Boss: Gonzo (numbers); the actor (gza), the arena (sd3) and hazards (arh); src/actors/dobu/fightBrain.ts for the token rules; the shield task for the parry. Build GonzoBrain in src/actors/boss/: Phase 1 charge (a 0.9 s paw scrape with a red floor line along the path, a straight 4.0 m/s run that cannot turn, a wall hit stuns him 3.0 s, the dodge sidesteps), the slam (0.8 s raised paw tell, a 1.2 m ring), bar emptied after 3 wall stuns and 6 ticks; Phase 2 on bar 1 (a roar that summons 3 grunts climbing in from the ring, junk lobs with a 0.4 m shadow for 0.8 s, 1 pip, the shield blocks them; grunts use the rival fight rules and the token is shared with Gonzo so only one attacks at a time); Phase 3 on bar 2 (the flood, his bite with a 1.0 s tell and red flash is the parry cue, a perfect block staggers him 2.0 s, the current slam needs the valve; at 0 bar the fight ends: the mission script raises the finish cutscene). Fairness: all strikes telegraphed at least 0.8 s, never two strikes inside 1.2 s, a hit costs 1 pip, the phase checkpoint events (boss:phase {n}). Retry puts Gonzo at the phase start with full pips for Haru. Events: gonzo_enters, gonzo_charge, gonzo_stunned, gonzo_roar, junk_throw, gonzo_parry_cue, gonzo_staggered, boss:phase.",
+      "accept": [
+        "vitest: charge telegraph and speed, wall stun 3.0 s, bar progress rules, token sharing with grunts (never two strikes inside 1.2 s), junk lob telegraph, phase transitions fire boss:phase, retry resets to the phase start",
+        "Scenario gonzo_fight_p1, _p2, _p3 (input-only boss bot from the gzbot task if landed, else a scripted bot): phase 1 clears in under 90 s with at most 1 pip lost, phase 2 in under 120 s, phase 3 finishing with the slam; telegraph timings measured and quoted (each strike telegraph at least 0.8 s)",
+        "A novice profile (never blocks, dodges late) loses the fight in a fair way: it is knocked out at most once per phase and the retry returns to the phase start (events quoted)",
+        "Flakecheck (AI timing / camera rule): the builder ran gonzo_fight_p1, gonzo_fight_p2 and gonzo_fight_p3 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-025",
+        "P5-026",
+        "P5-027",
+        "P5-012"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-029",
+      "phase": "P5",
+      "title": "Boss fight camera: Gonzo, the grunts and Haru share the frame",
+      "desc": "src/actors/player/cameraRig.ts (CAMERA.foe, the fight camera P4-067), hidePeek.ts for the framing style, the arena (sd3) and the brain (gzb). Extend the fight camera for the boss: the frame keeps Haru and Gonzo in view, plus any summoned grunt within 4 m of Haru, with the pivot biased to the midpoint of Haru and the most dangerous foe (a charging Gonzo, a grunt winding up), an arm up to 1.6 m, a tilt that keeps the floor red line visible, and walls never hiding Haru (the arena is round and open). Charging Gonzo crossing the frame from off screen must be framed before he reaches Haru (look ahead on the telegraph). During valve turns and swims the camera keeps the valve or the water line in frame. No cut, no snap: ease only. Debug region('bossCam') probe returning visible actors and their NDC positions.",
+      "accept": [
+        "Framing covers every actor in the scene (Haru, Gonzo and every summoned grunt in the fight; the charge crossing from off screen; the valve while turning), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Scenario gonzo_cam (the boss bot fights all three phases; the probe sampled every 0.25 s): every actor within 6 m of Haru is inside the safe NDC box in at least 98% of samples, Haru in 100%, and the HUD (boss bar, pips, control strip) never covers Haru or Gonzo (numbers quoted)",
+        "Negative control gonzoCamFixed=1 (a fixed arena camera) fails the same check (quote the failing samples)",
+        "Flakecheck (AI timing / camera rule): the builder ran gonzo_cam 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-025",
+        "P5-026",
+        "P5-028"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-030",
+      "phase": "P5",
+      "title": "Storm drains look and sound pass: night storm and the arena flood",
+      "desc": "STYLE_BIBLE look standard, the P4 sento and rooftops passes as models, knowledge/look-and-life.md, storm weather (M40 uses storm; M31, M33, M38 stay clear). Do the night storm pass for the arena and the fortress under storm weather: heavy rain through the roof opening and grates, lightning flashes (a cold white key through the opening, a 0.2 s flash every 8 to 14 s, never strobing; accessibility flash rule), a rumble, flooded ring water with foam, a warm lantern rim on Gonzo for readability, the flood look (rising sheet, current streaks), music states for the boss (phase layers). Sound: storm on iron, rushing flood, valve creak, junk crash, boss music hooks (placeholders).",
+      "accept": [
+        "lookproof for storm_drains storm passes (arena dry, low flood, full flood and the fortress from the same poses; Read them): Gonzo and Haru read against the water, no pure black, flashes do not blow out (lightcheck no FAIL on a flash frame)",
+        "The accessibility flash rule: no more than 3 flashes per second and a luminance step under the TECH.md limit (measured and quoted); lightcheck, reflectcheck, bakecheck pass (quoted)",
+        "fps on Medium in the arena with storm and Gonzo plus three grunts within budget (quoted); region_leak_storm_drains passes",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-026",
+        "P5-013"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-031",
+      "phase": "P5",
+      "title": "Boss bot: autopilot for Gonzo, valves and the fairness proof",
+      "desc": "src/debug/autopilot/fightBot.ts (the rival fight bot), VERIFY.md 'Autopilot rules (anti-cheat for our own bot)', the gzb brain and arh hazards. Add the boss bot: input-only (no teleport, no state writes) policy that dodges on the paw scrape line, baits charges into walls, bites during stuns, blocks junk and parries the bite cue with the shield on the red flash, walks to valve A and B at the right times (valve A once the grunts are down, valve B when the arena is flooding) and times the slam. Add a profile switch (skilled, average, novice) that scales reaction time (0.2, 0.35, 0.6 s) and mistakes. Build the fairness harness: scenario gonzo_fairness runs 5 seeds per profile and prints win rate, time, pips lost, deaths per phase.",
+      "accept": [
+        "guard.test.ts passes (the bot drives input only); the bot code has no references to brain internals beyond the debug snapshot (grep quoted)",
+        "gonzo_fairness output quoted: skilled wins 5 of 5 seeds in under 5 minutes of mission clock, average wins at least 3 of 5 within 3 deaths, novice wins or dies at most once per phase and reaches the next phase checkpoint in at least 4 of 5 seeds",
+        "The bot never touches an unreachable valve: the valve reach distances logged and under 0.6 m",
+        "Flakecheck (AI timing / camera rule): the builder ran gonzo_fairness for the skilled profile 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-028",
+        "P5-027"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-032",
+      "phase": "P5",
+      "title": "Chapter 4 cosmetic maker: foil tooth",
+      "desc": "next_phase_notes.md 'Cosmetic makers still missing': add the foil_tooth maker (slot mouth, reward only from M40) in COSMETIC_MAKERS (src/actors/rat/cosmetics.ts), the id in save.ts COSMETIC_IDS, the WEARABLE row in src/meta/shop.ts. A small gold foil tooth that replaces one lower canine (a toothpick-like stub style), clears the whisker pads, reads from the front. Check the shop/wardrobe icon (icon_foil_tooth) against the model.",
+      "accept": [
+        "vitest: the maker exists, WEARABLE maps foil_tooth, COSMETIC_IDS includes it, the wardrobe lists it as owned only after M40 reward (save test)",
+        "Shots: rat_sockets with foil_tooth on, and a den_shop_wardrobe style wardrobe shot with it worn (Read them); no clipping into the lip or whiskers in three poses (idle, bite, run)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-033",
+      "phase": "P5",
+      "title": "M40 King of the Gutter",
+      "desc": "missions.json M40 incl. moved_in (night, storm; storm_drains arena; start and end arena). Boss mission: build src/missions/defs/M40.ts with the three phases from GAME.md 'Chapter 4 systems': Phase 1 dodge his charges and bait him into the walls, bite while stunned; Phase 2 grunts and junk, open valve A; Phase 3 the flood, parry with the shield (forced into the gadget slot) and open valve B so the current slams him; then the CH4_end cutscene is the last objective (the cutscene itself is the finale task; here the mission raises it). Gonzo and the grunts are in person; Ginko and Denki are handler voices (away). The briefing (den) tells of the Dobu-kai muster. Optional: parry 5 times (count blocks with the perfect flag). Reward 80 cheese and foil_tooth. Checkpoints at each phase start. Uses routes A, B, C from sd3 for the valves.",
+      "accept": [
+        "src/missions/defs/M40.ts matches missions.json M40 beat by beat, moved_in beats included: its header comment maps every beat to objective ids; start, end, time, weather, era, play_as and regions as listed (quote the map)",
+        "Three hidden cheese, each with a headless route in solutions/cheeseReach.test.ts; 1 to 3 fair checkpoints (none behind a long walk back, no step that the floor can skip: step lint P4-057 passes); the optional objective is evaluated on the results screen; rewards and unlocks are applied (quote the save after the bot run)",
+        "Dialogue from src/data/dialogue/M40.json plays at its beats (dialogue:line events with M40_ ids in the bot run); every invented event trigger in that file is renamed to a real event the script emits (list the renames)",
+        "Absent-speaker check: every speaker of every line this mission plays is listed in MissionDef.cast (anchor or point, face, during objectives) or the line carries a marked offscreen/away reason (handler, radio); verify --mission prints no absent-speaker violation (quote the line count checked)",
+        "The mission is in AUDITED (triggerAudit.test.ts) with MissionDef.spots, and node harness/bin/triggers.mjs M40 passes",
+        "src/missions/solutions/M40.solution.ts drives input only (guard.test.ts passes) and uses a named route from the region; node harness/bin/verify.mjs --mission M40 passes 3 runs in a row, each under 10 minutes of mission clock. The builder replays only M40; the verifier does the replay of earlier missions that use the shared systems this task touched",
+        "Beat shots m40_beat*_*, start, checkpoint and results shots pass lightcheck with no FAIL and no WARN (mean 0.10 or more) and the VERIFY.md rubric: rat, floor and next objective visible, HUD readable, subtitle box never over the rat; the verifier Reads every PNG (downscaled to about 1600 px)",
+        "Player-view judgement by the verifier (VERIFY.md player-view rules): every step is clear (marker, step number, hint), no route skips a step, new controls are taught before they are needed, the camera never hides the rat or the threat; list any problem as a failure",
+        "Scenario m40_skilled and m40_novice (boss bot profiles) finish the mission: skilled in under 5 minutes of mission clock, the novice reaches phase 3 or the retry card (quoted); a death returns to the phase start with Gonzo reset to that phase (events quoted)",
+        "The optional counts perfect blocks only (a quoted run with 5 and with 4)",
+        "The mission raises the CH4_end cutscene as its last objective without a step in between (never put a step between the last objective and the cutscene); the finale task checks the cutscene itself",
+        "Framing covers every actor in the scene (Gonzo, the summoned grunts, Haru and the valves in each phase), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Flakecheck (AI timing / camera rule): the builder ran M40 with the skilled profile and the m40_novice scenario 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M40 playable"
+      ],
+      "deps": [
+        "P5-003",
+        "P5-025",
+        "P5-026",
+        "P5-027",
+        "P5-028",
+        "P5-029",
+        "P5-030",
+        "P5-031",
+        "P5-012",
+        "P5-032",
+        "P5-009",
+        "P5-024"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-034",
+      "phase": "P5",
+      "title": "Chapter 4 finale cutscene: the reveal, results, chapter cards",
+      "desc": "From src/data/cutscenes/CH4_end.json and M40.json, modelled on CH3_end (P4-035) and the cardsAfterResults flow (P4-093, P4-094, P4-071): in the flooded arena Gonzo lies at the edge of the ring, laughs and says the exact STORY.md reveal; Haru reacts; the water goes quiet; a held shot. Cutscene cardsAfterResults is true: the M40 ends beat, the cutscene, the results screen (rank unchanged: Made Rat stays), THEN the Chapter 4 complete card (水没区 Drowned Quarter), THEN the Chapter 5 card (Oath of the Gutter, key art placeholder), then loading to the den. Enter skips after a short minimum. Gonzo is staged with the existing StagedGonzo / gonzo actor in a down pose; the storm and a rim light keep him readable. Transitions case: the transitions scenario (verify --only transitions) must cover M40's end: beat, results, cards, loading, with no frame of the old place between the results and the den (the P4-071 one-path rule), and a skip at each stage.",
+      "accept": [
+        "node harness/bin/verify.mjs --mission M40 passes 3 runs in a row including the cutscene (the bot waits or skips through input)",
+        "A shot at every cutscene shot (m40_cut_*.png) and both chapter cards pass lightcheck (no FAIL) and the rubric: Gonzo reads in the storm, the gold tooth catches the light, subtitles never over a face; every actor on stage per shot is in the sampled frames (no pop in or out, no actor outside the lens when a line is spoken); the verifier Reads every PNG",
+        "Framing covers every actor in the scene (Haru, Gonzo and the arena through every shot, including any actor that moves across the frame), the whole duration (frames sampled every 0.25 s from first to last, not only key frames) and actors that move (one that enters the lens from off screen or walks across it is sampled too); a negative control flag staged on purpose makes the check fail (quote both); the verifier Reads the sampled sheet",
+        "Sequence check (quoted from the transitions scenario): M40 end beat, then results, then the Chapter 4 complete card, then the Chapter 5 card, then loading to the den, in that order; Enter skips at the cutscene, the results and each card; the subtitle shows the exact STORY.md line; skipping still awards 80 cheese and foil_tooth (save quoted); the card Japanese passes the glyph test",
+        "Flakecheck (AI timing / camera rule): the builder ran the transitions scenario for M40 and M40 itself 5 times in a row with node harness/bin/flakecheck.mjs --runs 5 --load 2 and reports 5 of 5 passes, quoting the table, before handing over",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors",
+        "After the verifier passes: node harness/bin/task.mjs mission M40 playable"
+      ],
+      "deps": [
+        "P5-033",
+        "P5-003",
+        "P5-009"
+      ],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
+    },
+    {
+      "id": "P5-035",
+      "phase": "P5",
+      "title": "Chapter 4 critical path audit and flow check (M30 to M40)",
+      "desc": "Lane 2 candidate (tooling and mission flow). Models: P4-058 (critical path audit of every playable mission) and P4-057 (step lint). Run the audit over M31, M33, M35, M38 and M40 and the chain M30 to M31 to M33 to M35 to M38 to M40: for every objective, is it reachable, can a step be skipped, is a checkpoint behind a long walk back, does a mission end on the right anchor, does each unlock, reward and Ginko card chain correctly, do the Chapter 4 card and the Chapter 4 complete card show once. Fix findings (or file a follow-up task if a fix is large), and add the five missions to the audit tests so they stay checked.",
+      "accept": [
+        "The audit output for the five missions is saved and quoted: zero skippable steps, zero unfair checkpoints, zero unreachable objectives (or each finding fixed and re-run)",
+        "The audit tests include M31, M33, M35, M38 and M40 (names of the test cases quoted) and pass",
+        "mission_chain scenario passes from a debug save at M30 done through M40 done (the unlock and card order quoted)",
+        "npm run typecheck && npm test && node harness/bin/verify.mjs --quick pass with zero console errors"
+      ],
+      "deps": [
+        "P5-033",
+        "P5-034"
+      ],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T09:15:36.399Z"
     }
   ]
 }
