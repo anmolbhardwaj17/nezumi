@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T11:15:48.973Z",
+  "updated": "2026-10-29T11:21:27.474Z",
   "phases": [
     {
       "id": "P0",
@@ -12440,10 +12440,14 @@
       "agent": "content-writer",
       "priority": 2,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-29T09:15:36.398Z"
+      "created": "2026-10-29T09:15:36.398Z",
+      "started": "2026-10-29T11:15:51.683Z",
+      "done": "2026-10-29T11:21:27.457Z",
+      "summary": "M40 61 lines with per-phase coaching and events, STORY reveal word for word, bell clue line; CH4_end 7 shots with cardsAfterResults; 50 voice ids. Checked: JSON parses, no em dash, npm test passed (writer run).",
+      "commit": "0bf649cf"
     },
     {
       "id": "P5-004",
@@ -13230,7 +13234,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "Cast from P5-003: Gonzo in person (staged gonzo); grunts barks; Ginko offscreen handler all mission; Denki offscreen radio. Emit every event in M40.json _events (gonzo_*, valve_*, parry, haru_hit, retry_phase1-3, checkpoint:1-3, optional_*). detected renamed haru_hit."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
@@ -13257,7 +13263,9 @@
       "kind": "feature",
       "status": "todo",
       "attempts": 0,
-      "notes": [],
+      "notes": [
+        "From P5-003: CH4_end 7 shots at storm_drains anchor arena, cardsAfterResults true, cards 水没区 then 溝の誓い (Ch5). No music key: add a placeholder stem for mus_ch4_finale_sting and a MISSION_CUES row, then set music. Add staging keys gonzo {at,down,laugh,face,eyes,lightning}, storm fade, water still; helper anchors cut_haru_rim, cut_gonzo_down, cut_cam_s2..s5 from/to; camera >= 0.6 m from Haru, 15 cm off walls. Ginko lines in s6/s7 are voice-over (handler). Den path shows the Ch5 card while M41 is unbuilt. 5-run flakecheck on the cutscene camera."
+      ],
       "created": "2026-10-29T09:15:36.399Z"
     },
     {
