@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T20:53:17.898Z",
+  "updated": "2026-10-29T21:41:14.241Z",
   "phases": [
     {
       "id": "P0",
@@ -12319,7 +12319,8 @@
       "attempts": 0,
       "notes": [
         "P4-097 verifier: chapter2 transition shows a 150 ms black frame at about 16050 ms in 4 of 5 runs (under limit); flakecheck last.json drops scenario notes, keep them.",
-        "P4-100 verifier: add a unit test for the sim-clock cost arc and a fight shot mid-fade."
+        "P4-100 verifier: add a unit test for the sim-clock cost arc and a fight shot mid-fade.",
+        "P5-039: entering the connector takes 4 to 15 mission seconds at the pipe mouth (preload plus prewarm) on a loaded machine; perf look for players."
       ],
       "created": "2026-10-29T05:24:10.448Z"
     },
@@ -13384,13 +13385,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Accept also: flakecheck M02 --runs 8 --jobs 4 --load 2 gives 8/8."
       ],
       "created": "2026-10-29T19:11:44.789Z",
-      "started": "2026-10-29T20:53:17.898Z"
+      "started": "2026-10-29T20:53:17.898Z",
+      "done": "2026-10-29T21:41:14.126Z",
+      "summary": "Bot-only fix: footingUp walks into the face then pullUp hop (was pressing jump 0.2 m short while turning; 0 misses in 320 headless hops), connector region waits 20 -> CONNECTOR_WAIT 60 in M02 M04 M07 M10. Self-check: flakecheck M02 8/8 at --jobs 4 --load 2, M02 M04 M07 M10 ok, 3790 tests, quick FRESH OK, typecheck.",
+      "commit": "51a631ee"
     },
     {
       "id": "P5-040",
@@ -13468,6 +13472,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-29T20:53:04.150Z"
+    },
+    {
+      "id": "P5-044",
+      "phase": "P5",
+      "title": "Flake: M02 rat caught walking to the fridge in the clang search under double load; M16 and M04 region waits",
+      "desc": "P5-039 builder: one M02 run (load average about 44, two flakechecks) was caught in the hide beat walking to the fridge (cook meter 0.916 at (1.61,-0.60), 'He saw you' at 156 s); not seen in the next 16 loaded runs. Check whether the bot's fridge route timing depends on wall time and whether the cook's search can see that path; make the route safe. Also M16.solution waitUntil('the den', 20) and M04 'the arcade' wait (20) have the same sim vs wall load risk: use CONNECTOR_WAIT.",
+      "accept": [
+        "flakecheck M02,M16,M04 --runs 8 --jobs 4 --load 2 gives 8/8 each; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T21:41:14.195Z"
     }
   ]
 }
