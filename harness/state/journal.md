@@ -1552,3 +1552,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 16:28 [P5-001] start (attempt 1): Chapter 4 core dialogue part 1: M31, M33, the CH4 den lines and barks, tips
 - 2026-10-29 16:28 [P5-005] start (attempt 1): Currents and floating platforms
 - 2026-10-29 16:32 [P5-001] done: M31 message not capsule (event:got_message), M33 Denki shield hand-over in person, CH4 held-back mentions removed, 9 Dobu-kai barks, 10 tips, 71 voice-add. Checked: all JSON parses, no got_capsule, no em dash, no antidote or raft in CH4, npm test passed (writer run).
+- 2026-10-29 16:32 [P5-002] start (attempt 1): Chapter 4 core dialogue part 2: M35 Evidence and M38 Bathhouse Truce
+- 2026-10-29 16:45 [P5-002] done: M35 43 lines (vents, drawer, keypad, magnet), M38 44 lines (envoy, Ginko commands, cat lure, shield fight), M38_trap 5 shots; 107 voice ids. Checked: JSON parses, no em dash, npm test passed (writer run).
