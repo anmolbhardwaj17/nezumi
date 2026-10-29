@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T00:27:17.581Z",
+  "updated": "2026-10-29T01:01:46.162Z",
   "phases": [
     {
       "id": "P0",
@@ -12120,11 +12120,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T22:11:59.991Z",
-      "started": "2026-10-28T23:24:03.344Z"
+      "started": "2026-10-28T23:24:03.344Z",
+      "done": "2026-10-29T01:01:45.986Z",
+      "summary": "Freeze judged by pixel diff (0.04 mean luma) over 150 ms ticks; unit test with identical frames fails; forced 1.2 s freeze fails transitions ('froze for 1050 ms'). Verifier on 57e150e9: real transitions pass alone; a separate load flake from frame-arrival age logged as P4-096.",
+      "commit": "563df0d5"
     },
     {
       "id": "P4-092",
@@ -12138,11 +12141,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T22:12:00.036Z",
-      "started": "2026-10-28T23:24:03.387Z"
+      "started": "2026-10-28T23:24:03.387Z",
+      "done": "2026-10-29T01:01:46.049Z",
+      "summary": "Glare pass's 1x1 visibility targets and program created at warm-up (once per page) instead of when a lamp first shows. Verifier: flashback_travel 10/10 under load, glare scenarios pass, load times not worse.",
+      "commit": "563df0d5"
     },
     {
       "id": "P4-093",
@@ -12156,11 +12162,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feel",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-28T22:12:00.081Z",
-      "started": "2026-10-28T23:24:03.428Z"
+      "started": "2026-10-28T23:24:03.428Z",
+      "done": "2026-10-29T01:01:46.107Z",
+      "summary": "CH1_end plays chapter cards after the results (cardsAfterResults), Enter skips after a short minimum; verify waits for the end beat before end shots. Verifier: tx_chapter_m10 order beat, results, cards, loading; skip asserted; chapter_card, mission_chain pass; end shots show the settled results card.",
+      "commit": "563df0d5"
     },
     {
       "id": "P4-094",
@@ -12196,6 +12205,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-29T00:27:17.580Z"
+    },
+    {
+      "id": "P4-096",
+      "phase": "P4",
+      "title": "Flake: transitions freeze judge fails under load from screencast frame-arrival age",
+      "desc": "P4-091 verify: flakecheck transitions --runs 5 --jobs 2 --load 2 passed 3/5; tx_m07_end failed with 'froze for 1119 ms' and '1295 ms' in the static final M07 cutscene shot. Those runs got only 383 and 456 screencast frames vs about 1075; stale ticks are frame-arrival age (staleMs), not the pixel judge. Judge a freeze only when the page's own rAF or phase sampler also stalled, or use the pixel diff alone on ticks with a fresh frame; a static cutscene shot must not count as frozen if the page kept rendering. Also seen at load ~100: M09 'timed out waiting for the cutscene objective' (passed alone); check whether it is the same root.",
+      "accept": [
+        "flakecheck transitions --runs 5 --jobs 2 --load 2: 5/5; forced 1.2 s freeze still fails; frameseq unit tests pass; quick OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T01:01:46.162Z"
     }
   ]
 }
