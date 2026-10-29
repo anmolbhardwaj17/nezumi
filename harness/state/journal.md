@@ -1517,3 +1517,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 06:31 [P4-092] done: Glare pass's 1x1 visibility targets and program created at warm-up (once per page) instead of when a lamp first shows. Verifier: flashback_travel 10/10 under load, glare scenarios pass, load times not worse.
 - 2026-10-29 06:31 [P4-093] done: CH1_end plays chapter cards after the results (cardsAfterResults), Enter skips after a short minimum; verify waits for the end beat before end shots. Verifier: tx_chapter_m10 order beat, results, cards, loading; skip asserted; chapter_card, mission_chain pass; end shots show the settled results card.
 - 2026-10-29 06:31 [P4-096] added: Flake: transitions freeze judge fails under load from screencast frame-arrival age
+- 2026-10-29 06:38 [P4-095] start (attempt 1): Talk shot: no cut or guard re-pick while Haru is walking (fixes new M02 flake)
+- 2026-10-29 06:38 [P4-096] start (attempt 1): Flake: transitions freeze judge fails under load from screencast frame-arrival age
