@@ -5,7 +5,9 @@
 // clump is picked up (an interact press) and the marker must move to the floor drain while it is carried. Checks:
 // mission('state').target is the scrap (within 3 cm, height included) or the drain, the HUD marker is on screen (not at the edge)
 // and the goal ring lies under the target at its height (on the back shelf for the chashu, on the tile for the others). Shots m02_marker_chashu, m02_marker_rind, m02_marker_noodle,
-// m02_marker_drain. Timing: lockstep, every wait a game condition with a timeout in sim seconds; shots hold the sim.
+// m02_marker_drain. P5-041: the chashu marker stays on for a rat under the back shelf (range top, 3D distance; shot
+// m02_marker_chashu_under), hides with the rat at the chashu (m02_marker_chashu_at), and the carry chip reads "Noodle clump".
+// Timing: lockstep, every wait a game condition with a timeout in sim seconds; shots hold the sim.
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -62,6 +64,35 @@ try {
   const top = [-0.42, 1.2, -1.94];
   let bad = await standAndCheck('chashu', top, Math.PI / 2, 0.15, chashu, Math.PI / 2 + 0.3);
   if (bad) return fail(bad);
+  // 1b. P5-041: under the back shelf, on the range top between the stock pots (the chashu is less than 0.3 m away across the
+  // floor but 0.32 m above): the marker counts height and stays on the chashu.
+  const under = [chashu[0] - 0.06, 0.95, -1.8];
+  const flat = Math.hypot(chashu[0] - under[0], chashu[2] - under[2]);
+  if (flat >= 0.3) return fail(`the under shelf spot is ${flat.toFixed(2)} m from the chashu across the floor (want under 0.3)`);
+  // The follow camera hugs the hood between the pots, so the still uses a fixed view from the front of the range (south), looking
+  // up the gap between the stock pots at the rat and the shelf above it.
+  D.region('cameraPlace', { feet: under, yaw: Math.PI, pitch: 0.1 });
+  await S.frames(4);
+  await S.until('chashu_under: the marker on its target', () => near3(ms().target, chashu, 0.03), 3).catch(() => null);
+  if (!near3(ms().target, chashu, 0.03)) return fail(`chashu_under: the marker points at ${fmt(ms().target)}`);
+  D.setCamera({ pos: [under[0] + 0.02, 1.22, -1.05], target: [under[0], 1.1, chashu[2]] });
+  await S.frames(4);
+  await S.waitSim(0.3);
+  await S.shot('m02_marker_chashu_under');
+  {
+    const m = markerCheck(chashu);
+    note(`chashu_under: rat ${fmt(D.state().player.pos)}, ${m.why}`);
+    if (!m.ok) return fail(`chashu_under: ${m.why}`);
+  }
+  // 1c. Really at the chashu (on the back shelf next to it): the marker steps aside for the prompt.
+  D.region('cameraPlace', { feet: [chashu[0] - 0.13, chashu[1], chashu[2]], yaw: Math.PI / 2, pitch: 0.15, camYaw: Math.PI / 2 + 0.3 });
+  await S.frames(4);
+  await S.waitSim(0.3);
+  await S.until('the marker steps aside at the chashu', () => ui().hud.marker === false, 3).catch(() => null);
+  note(`chashu_at: rat ${fmt(D.state().player.pos)}, target ${fmt(ms().target)}, marker ${ui().hud.marker}`);
+  await S.shot('m02_marker_chashu_at');
+  if (!near3(ms().target, chashu, 0.03)) return fail(`at the chashu: the target is ${fmt(ms().target)}`);
+  if (ui().hud.marker !== false) return fail('at the chashu: the marker still shows');
   // 2. The cheese rind, from the tile east of it along the south wall (the camera behind the rat has the open tile, not the
   // island), turned a little so the rat does not stand in front of the scrap on screen.
   bad = await standAndCheck('rind', [0.05, 0, 1.68], -Math.PI / 2, 0.2, rind, -Math.PI / 2 + 0.45);
@@ -77,6 +108,11 @@ try {
   await S.press('interact', 3);
   await S.until('the noodle clump in the mouth', () => D.state().player?.carrying === 'scrap_noodle', 3).catch(() => null);
   if (D.state().player?.carrying !== 'scrap_noodle') return fail(`no pick up: carrying ${D.state().player?.carrying}, prompt ${ui().hud.prompt}`);
+  // P5-041: the carry chip shows the item's items.json name, not the prop id.
+  await S.until('the carry chip', () => /noodle/i.test(ui().hud.carry || ''), 2).catch(() => null);
+  note(`carry chip: "${ui().hud.carry}"`);
+  await S.shot('m02_carry_chip');
+  if ((ui().hud.carry || '').trim() !== 'Noodle clump') return fail(`carry chip reads "${ui().hud.carry}", want "Noodle clump"`);
   D.timeScale(0.25);
   // From south east of the drain, facing it.
   const from = [-0.45, 0, 1.2];

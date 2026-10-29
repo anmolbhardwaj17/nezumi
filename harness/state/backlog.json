@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T21:41:14.241Z",
+  "updated": "2026-10-29T21:41:16.536Z",
   "phases": [
     {
       "id": "P0",
@@ -13429,12 +13429,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Accept also: carry chip shot shows the item name; rat under the shelf still sees the chashu marker."
       ],
-      "created": "2026-10-29T19:11:44.881Z"
+      "created": "2026-10-29T19:11:44.881Z",
+      "started": "2026-10-29T21:41:16.536Z"
     },
     {
       "id": "P5-042",

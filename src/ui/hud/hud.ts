@@ -13,7 +13,8 @@ import { buffText, dishName } from '../../meta/kitchen';
 import { el, iconImg } from '../menu/dom';
 import { createEye, type EyeWidget } from './eyeView';
 import { eyeAngle, eyeColor, eyeKind, eyeShape, nearbyEyes, ringPoint, spreadAngles, type EyeKind, type EyeSource } from './eyes';
-import { arcDash, awaySide, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
+import { carryName } from './carryName';
+import { arcDash, awaySide, MARKER_HOLD_M, markerDistance, besideRat, clampToEdge, pipsBeside, decayNoise, formatClock, GEM_STEPS, gemColor, gemStep, markerOpacity, markerRect, pillClear, projectToScreen, pushClear, ratOverlaps, rectAt, slideAlongBorder, type HudItemRect, type RatSide, type Rect } from './layout';
 import type { NoiseRingState } from './noiseRing3d';
 import type { GoalRingState } from './goalRing3d';
 import { createCombatHud } from './combatHud';
@@ -100,6 +101,8 @@ export interface HudPlayer {
   staminaMax?: number;
   exhausted?: boolean;
   carrying?: string | null;
+  /** P5-041: the carried prop's items.json id; the carry chip shows its name (`carryName`). */
+  carryingItem?: string | null;
   /** P2-172: false while a mission holds the carry in the mouth (no Drop prompt). */
   canDrop?: boolean;
   /** Tucked into a hide spot: the Hidden badge (icon_hide) shows. */
@@ -203,8 +206,6 @@ const POP_MS = 900;
 const TARGET_RING_R = 0.13;
 /** The light gem's label while a cat has the rat in sight (P2-065: cats see in the dark). */
 const GEM_CAT_LABEL = 'Cat sees you';
-
-const itemName = (id: string): string => id.replace(/^item_/, '').replace(/_/g, ' ');
 
 /** P4-057: the toast's drawn icon: a flag on a pole (a checkpoint saved) or a turning arrow (back to a checkpoint). */
 function toastIconSvg(kind: 'checkpoint' | 'retry'): SVGSVGElement {
@@ -690,7 +691,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const capsule = /capsule/.test(carrying);
       // P4-012: a pup held by the scruff (`pupCarry`, M28) shows the pup icon.
       const pup = /^pup_carry/.test(carrying);
-      carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : pup ? src.imageUrl('icon_pup_carry') : null, capsule ? 'Capsule' : pup ? 'Pup' : itemName(carrying), { cls: 'hud-carry-chip', alt: 'Carrying' }));
+      carryChip.append(hudChip(capsule ? src.imageUrl('icon_capsule') : pup ? src.imageUrl('icon_pup_carry') : null, capsule ? 'Capsule' : pup ? 'Pup' : carryName(carrying, p?.carryingItem), { cls: 'hud-carry-chip', alt: 'Carrying' }));
     }
     // P2-017: the dish buff waiting for (or used by) the next mission: the dish icon, its name and the grade.
     const buff = src.save.get().buff;
@@ -1050,12 +1051,13 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     // Objective marker (can be turned off in the settings).
     const free = demo || facts?.id ? null : (src.freeTarget?.() ?? null);
     const tgt = demo?.target ?? src.objectiveTarget() ?? free;
-    const tgtDist = tgt ? Math.hypot(tgt[0] - feet[0], tgt[2] - feet[2]) : 0;
+    // P5-041: in 3D (a scrap up on a shelf keeps its marker for a rat under the shelf).
+    const tgtDist = tgt ? markerDistance(feet, tgt) : 0;
     // P4-067: a marker on a rival Haru fights (M17's "Beat the Dobu-kai rat") gives way to its pips and the target ring.
     const fh = src.fight?.() ?? null;
     const onFoe = !!tgt && !!fh?.on && fh.foes.some((f) => Math.hypot(f.pos[0] - tgt[0], f.pos[2] - tgt[2]) < 0.8);
     // The marker steps aside once the rat is on the spot (the prompt takes over).
-    const markerOn = src.settings.access.objectiveMarker && !!tgt && (!tracker.hidden || free !== null) && tgtDist > 0.3 && !onFoe;
+    const markerOn = src.settings.access.objectiveMarker && !!tgt && (!tracker.hidden || free !== null) && tgtDist > MARKER_HOLD_M && !onFoe;
     marker.hidden = !markerOn;
     if (!markerOn) markerFaded = false;
     markerSlid = false;

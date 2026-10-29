@@ -1583,3 +1583,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 02:23 [P5-039] start (attempt 1): Flake: M02 bot den connector climb stuck (footing jump retry runs out)
 - 2026-10-30 03:11 [P5-039] done: Bot-only fix: footingUp walks into the face then pullUp hop (was pressing jump 0.2 m short while turning; 0 misses in 320 headless hops), connector region waits 20 -> CONNECTOR_WAIT 60 in M02 M04 M07 M10. Self-check: flakecheck M02 8/8 at --jobs 4 --load 2, M02 M04 M07 M10 ok, 3790 tests, quick FRESH OK, typecheck.
 - 2026-10-30 03:11 [P5-044] added: Flake: M02 rat caught walking to the fridge in the clang search under double load; M16 and M04 region waits
+- 2026-10-30 03:11 [P5-041] start (attempt 1): HUD: carry chip shows raw prop id; marker hides by flat distance

@@ -57,6 +57,19 @@
   ],
   "parts": ["spring", "led_bead", "magnet", "wire_coil"],
   "part_names": {"spring": "Spring", "led_bead": "LED bead", "magnet": "Magnet", "wire_coil": "Wire coil"},
+  "carry_items_doc": "Mission props carried in the mouth that are not ingredients or gadgets: the HUD carry chip shows the name (P5-041). Every carry prop's carry.itemId must have a name here or in another section.",
+  "carry_items": [
+    {"id": "noodle_clump", "name": "Noodle clump"},
+    {"id": "chashu_end", "name": "Chashu end"},
+    {"id": "message_capsule", "name": "Capsule"},
+    {"id": "fish_cake", "name": "Fish cake"},
+    {"id": "page", "name": "Page"},
+    {"id": "pup", "name": "Pup"},
+    {"id": "shiny_ring", "name": "Ring"},
+    {"id": "shiny_cap", "name": "Bottle cap"},
+    {"id": "shiny_ball", "name": "Pachinko ball"},
+    {"id": "matchbox", "name": "Matchbox"}
+  ],
   "cosmetics": [
     {"id": "sunglasses", "name": "Sunglasses", "slot": "eyes", "cost": 30, "unlock": "M04"},
     {"id": "gold_chain", "name": "Gold Chain", "slot": "neck", "cost": 0, "unlock": "M10", "reward_only": true},

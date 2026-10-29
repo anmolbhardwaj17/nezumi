@@ -135,6 +135,8 @@ export interface PlayerSnapshot {
   holdingBreath: boolean;
   /** Prop id in the mouth, or null. */
   carrying: string | null;
+  /** P5-041: the carried prop's items.json id (`carry.itemId`), or null (the HUD carry chip shows its name). */
+  carryingItem: string | null;
   carryingBulky: boolean;
   /** P2-172: the carry can be dropped at will (false while a mission holds it in the mouth: no Drop prompt). */
   canDrop: boolean;
@@ -4410,6 +4412,7 @@ export class PlayerSystem {
       exhausted: this.stamina.exhausted || !canSprint(this.stamina),
       holdingBreath: this.breathHold && !this.knockedOut,
       carrying: this.carried?.spec.id ?? null,
+      carryingItem: this.carried?.spec.carry?.itemId ?? null,
       carryingBulky: this.carried?.spec.carry?.bulky === true,
       // P4-012: nothing is let go in the water, so the HUD shows no Drop prompt there.
       canDrop: this.canDrop() && this.mode !== 'swim',

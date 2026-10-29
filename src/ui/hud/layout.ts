@@ -81,6 +81,17 @@ export function markerRect(x: number, y: number, edge: boolean): Rect {
   return r;
 }
 
+/** P5-041: the objective marker steps aside within this distance of its target (3D, m): the prompt takes over there. */
+export const MARKER_HOLD_M = 0.3;
+
+/**
+ * P5-041: the distance from the rat's feet to the marker's target in 3D (height included), so a rat on the floor or the range top
+ * under a shelf still sees the marker on a scrap up on the shelf; it hides only when the rat is really at the target.
+ */
+export function markerDistance(feet: readonly number[], target: readonly number[]): number {
+  return Math.hypot((target[0] ?? 0) - (feet[0] ?? 0), (target[1] ?? 0) - (feet[1] ?? 0), (target[2] ?? 0) - (feet[2] ?? 0));
+}
+
 /**
  * The 3D world marker must never draw over a HUD panel (objective panel, prompt, chips, subtitle box): it is faded out
  * (opacity 0) while its rectangle overlaps any of them and shown (1) otherwise. `pad` keeps it a few px clear.

@@ -16904,7 +16904,7 @@
     "timeout": 120000
    }
   ],
-  "_note": "P5-037 SHOT script (cameraPlace): M02 from cp_shade (the scraps beat). The HUD marker and goal ring sit on each scrap at its own height from where it is the nearest: the chashu end on the range's back shelf seen from counter A (the kitchen top, Anmol's bug: it was marked on the floor inside the range), the cheese rind and the noodle clump on the tile; the noodle clump picked up (interact press) moves the marker to the floor drain. Shots m02_marker_chashu, m02_marker_rind, m02_marker_noodle, m02_marker_drain."
+  "_note": "P5-037 SHOT script (cameraPlace): M02 from cp_shade (the scraps beat). The HUD marker and goal ring sit on each scrap at its own height from where it is the nearest: the chashu end on the range's back shelf seen from counter A (the kitchen top, Anmol's bug: it was marked on the floor inside the range), the cheese rind and the noodle clump on the tile; the noodle clump picked up (interact press) moves the marker to the floor drain. P5-041: the chashu marker stays on for a rat on the range top under the back shelf (3D hold distance) and hides with the rat at the chashu; the carry chip reads Noodle clump (items.json name). Shots m02_marker_chashu, m02_marker_chashu_under, m02_marker_chashu_at, m02_marker_rind, m02_marker_noodle, m02_carry_chip, m02_marker_drain."
  },
  {
   "name": "m02_hide_unseen",
