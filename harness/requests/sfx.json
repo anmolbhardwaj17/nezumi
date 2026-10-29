@@ -4858,6 +4858,361 @@
       ],
       "priority": 2,
       "created": "2026-10-28T05:27:26.368Z"
+    },
+    {
+      "id": "sfx_current_rush_loop",
+      "desc": "Fast water current in a brick storm drain: a steady strong rushing hum with a gurgling undertone and small slapping waves against walls, medium distance, wet and reverberant, 12 seconds, seamless loop.",
+      "prompt": "Fast water current in a brick storm drain: a steady strong rushing hum with a gurgling undertone and small slapping waves against walls, medium distance, wet and reverberant, 12 seconds, seamless loop.",
+      "duration_s": 12,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M31",
+        "M33",
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.406Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:54.449Z"
+    },
+    {
+      "id": "sfx_raft_bob",
+      "desc": "A small raft of crate lids and foam blocks bobbing on dark water: a soft hollow knock of plastic on water and a gentle slosh, close, slightly reverberant, 1.5 seconds, one-shot.",
+      "prompt": "A small raft of crate lids and foam blocks bobbing on dark water: a soft hollow knock of plastic on water and a gentle slosh, close, slightly reverberant, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M31",
+        "M33"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:54.489Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:54.532Z"
+    },
+    {
+      "id": "sfx_raft_sink",
+      "desc": "A floating trash raft slowly sinking under weight: creaking foam squeaks, a bubbling gurgle and water lapping over the top, close, wet, 2.5 seconds, one-shot.",
+      "prompt": "A floating trash raft slowly sinking under weight: creaking foam squeaks, a bubbling gurgle and water lapping over the top, close, wet, 2.5 seconds, one-shot.",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M31",
+        "M33"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:54.576Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:54.618Z"
+    },
+    {
+      "id": "sfx_lighter_flick",
+      "desc": "A cheap metal lighter flicked once to light: a sharp scrape click and a soft flame whoomp, very close, dry, 0.8 seconds, one-shot.",
+      "prompt": "A cheap metal lighter flicked once to light: a sharp scrape click and a soft flame whoomp, very close, dry, 0.8 seconds, one-shot.",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M31"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.657Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:54.698Z"
+    },
+    {
+      "id": "sfx_sentry_whistle",
+      "desc": "A harsh tin whistle blown hard in alarm by a rat guard: one piercing shrill blast, medium distance with a drain tunnel echo, 1.5 seconds, one-shot.",
+      "prompt": "A harsh tin whistle blown hard in alarm by a rat guard: one piercing shrill blast, medium distance with a drain tunnel echo, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M31",
+        "M38"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.739Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:54.780Z"
+    },
+    {
+      "id": "sfx_takedown_bite",
+      "desc": "A quick silent bite takedown: a muffled crunch of teeth on cloth and a short stifled squeak then a soft limp thud of a small body slumping, close, dry, 1 second, one-shot.",
+      "prompt": "A quick silent bite takedown: a muffled crunch of teeth on cloth and a short stifled squeak then a soft limp thud of a small body slumping, close, dry, 1 second, one-shot.",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M31",
+        "M35",
+        "M38"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.818Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:54.860Z"
+    },
+    {
+      "id": "sfx_shield_block_clang",
+      "desc": "A rat blocking a bite with a bottle cap shield: a solid metallic clang with a short ring and a dull scrape, close, dry, 0.8 seconds, one-shot.",
+      "prompt": "A rat blocking a bite with a bottle cap shield: a solid metallic clang with a short ring and a dull scrape, close, dry, 0.8 seconds, one-shot.",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M38",
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.901Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:54.944Z"
+    },
+    {
+      "id": "sfx_parry_ring",
+      "desc": "A perfect parry: a bright clear bell-like ring of struck steel with a quick rising shimmer and a deep thud under it, close, a little reverb, 1.5 seconds, one-shot.",
+      "prompt": "A perfect parry: a bright clear bell-like ring of struck steel with a quick rising shimmer and a deep thud under it, close, a little reverb, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M38",
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.983Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.023Z"
+    },
+    {
+      "id": "sfx_valve_wheel_creak",
+      "desc": "A big rusty iron valve wheel being turned by hand: slow groaning metal creaks, a grinding squeal and a final heavy clunk, close, reverberant brick room, 3 seconds, one-shot.",
+      "prompt": "A big rusty iron valve wheel being turned by hand: slow groaning metal creaks, a grinding squeal and a final heavy clunk, close, reverberant brick room, 3 seconds, one-shot.",
+      "duration_s": 3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:55.062Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.105Z"
+    },
+    {
+      "id": "sfx_flood_rush_big",
+      "desc": "Flood water bursting through a big opened pipe into a round brick arena: a huge roaring gush that builds and settles into a heavy churning swirl, medium distance, very reverberant, 6 seconds, one-shot.",
+      "prompt": "Flood water bursting through a big opened pipe into a round brick arena: a huge roaring gush that builds and settles into a heavy churning swirl, medium distance, very reverberant, 6 seconds, one-shot.",
+      "duration_s": 6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:55.144Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.185Z"
+    },
+    {
+      "id": "sfx_gonzo_charge_scrape",
+      "desc": "A huge rat dragging a heavy paw across concrete before a charge: three slow harsh scrapes with a low rumbling growl under them, close, dry, 0.9 seconds, one-shot.",
+      "prompt": "A huge rat dragging a heavy paw across concrete before a charge: three slow harsh scrapes with a low rumbling growl under them, close, dry, 0.9 seconds, one-shot.",
+      "duration_s": 0.9,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:55.222Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.267Z"
+    },
+    {
+      "id": "sfx_gonzo_slam",
+      "desc": "A giant rat slamming both paws onto a concrete floor: a deep boom with a crack and debris pattering after it, close, slightly reverberant, 1.2 seconds, one-shot.",
+      "prompt": "A giant rat slamming both paws onto a concrete floor: a deep boom with a crack and debris pattering after it, close, slightly reverberant, 1.2 seconds, one-shot.",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:55.304Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.345Z"
+    },
+    {
+      "id": "sfx_gonzo_roar",
+      "desc": "A huge rat roaring a challenge: a deep booming wet growl that rises into a raspy snarl, distorted slightly, medium distance, reverberant, 2.5 seconds, one-shot.",
+      "prompt": "A huge rat roaring a challenge: a deep booming wet growl that rises into a raspy snarl, distorted slightly, medium distance, reverberant, 2.5 seconds, one-shot.",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:55.384Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.425Z"
+    },
+    {
+      "id": "sfx_junk_throw",
+      "desc": "A heavy piece of scrap junk thrown through the air by a big rat: a grunt and a fast whoosh, close, dry, 0.7 seconds, one-shot.",
+      "prompt": "A heavy piece of scrap junk thrown through the air by a big rat: a grunt and a fast whoosh, close, dry, 0.7 seconds, one-shot.",
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M40"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:55.467Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.514Z"
+    },
+    {
+      "id": "sfx_junk_clatter",
+      "desc": "A pile of scrap metal, tin cans and a pipe crashing onto a wet concrete floor: a loud clatter with rolling cans, medium distance, reverberant brick room, 1.5 seconds, one-shot.",
+      "prompt": "A pile of scrap metal, tin cans and a pipe crashing onto a wet concrete floor: a loud clatter with rolling cans, medium distance, reverberant brick room, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M40"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:55.554Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.619Z"
+    },
+    {
+      "id": "sfx_keypad_right",
+      "desc": "One bright electronic keypad chirp for a correct digit: a single clean high beep with a tiny rising blip, close, dry, 0.6 seconds, one-shot.",
+      "prompt": "One bright electronic keypad chirp for a correct digit: a single clean high beep with a tiny rising blip, close, dry, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M35"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:55.659Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.702Z"
+    },
+    {
+      "id": "sfx_keypad_wrong",
+      "desc": "A harsh electronic keypad error: a low flat rejected buzz of two short pulses, close, dry, 1 second, one-shot.",
+      "prompt": "A harsh electronic keypad error: a low flat rejected buzz of two short pulses, close, dry, 1 second, one-shot.",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M35"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:55.741Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.784Z"
+    },
+    {
+      "id": "sfx_magnet_pull_clink",
+      "desc": "A tiny magnet snatching a small metal key through the air: a quick zip, then a bright metallic clink as it sticks, close, dry, 1 second, one-shot.",
+      "prompt": "A tiny magnet snatching a small metal key through the air: a quick zip, then a bright metallic clink as it sticks, close, dry, 1 second, one-shot.",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M35"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:55.824Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.868Z"
+    },
+    {
+      "id": "sfx_alarm_bell",
+      "desc": "A police station alarm bell ringing loudly and steadily: a fast metallic clanging ring, medium distance with hard room echo, 4 seconds, seamless loop.",
+      "prompt": "A police station alarm bell ringing loudly and steadily: a fast metallic clanging ring, medium distance with hard room echo, 4 seconds, seamless loop.",
+      "duration_s": 4,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M35"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:55.908Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:55.951Z"
+    },
+    {
+      "id": "sfx_fish_scrap_throw",
+      "desc": "A small piece of fish scrap tossed and landing: a short light whoosh and a wet slap on concrete, close, dry, 0.8 seconds, one-shot.",
+      "prompt": "A small piece of fish scrap tossed and landing: a short light whoosh and a wet slap on concrete, close, dry, 0.8 seconds, one-shot.",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M33"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:55.993Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.037Z"
+    },
+    {
+      "id": "sfx_cat_eating",
+      "desc": "A cat eating a fish scrap on the ground: soft wet chewing, small lip smacks and a low contented purr under it, close, dry, 4 seconds, seamless loop.",
+      "prompt": "A cat eating a fish scrap on the ground: soft wet chewing, small lip smacks and a low contented purr under it, close, dry, 4 seconds, seamless loop.",
+      "duration_s": 4,
+      "loop": true,
+      "mood": null,
+      "used_by": [
+        "M33"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:56.076Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.118Z"
+    },
+    {
+      "id": "sfx_ginko_rattle",
+      "desc": "A small tin can lid shaken and rattled on a metal grate to make a distraction: three quick metallic rattles and a tinny scrape, close to medium, dry, 1.5 seconds, one-shot.",
+      "prompt": "A small tin can lid shaken and rattled on a metal grate to make a distraction: three quick metallic rattles and a tinny scrape, close to medium, dry, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M35",
+        "M38"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:56.156Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.200Z"
+    },
+    {
+      "id": "sfx_vent_grate",
+      "desc": "A small metal vent grate being pushed open: a screw squeak, a metallic rattle and a short hollow scrape, close, slightly reverberant duct, 1.2 seconds, one-shot.",
+      "prompt": "A small metal vent grate being pushed open: a screw squeak, a metallic rattle and a short hollow scrape, close, slightly reverberant duct, 1.2 seconds, one-shot.",
+      "duration_s": 1.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M35"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:56.239Z",
+      "batch": "B36 sounds: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.283Z"
     }
   ]
 }

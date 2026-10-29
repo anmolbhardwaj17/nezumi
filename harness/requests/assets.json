@@ -11268,6 +11268,390 @@
         "fit": "ok",
         "fitNote": "Seen in rooftops dusk shot: sunset sky sits well behind the roofs, no UI clash."
       }
+    },
+    {
+      "id": "tex_scrap_metal_patchwork",
+      "kind": "texture",
+      "intent": "Dobu-kai camp junk wall: welded scrap metal sheets",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, a patchwork of mismatched scrap metal sheets bolted and wired together, dented flattened tin, old signboard steel and car panel pieces, faded olive #5B5A2E and rust brown and dull grey paint flecks, rivets and wire ties evenly spread, matte, no reflections, no highlight bands, even detail spread across the whole surface, no single standout feature, uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_scrap_metal_patchwork.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M31",
+        "M40",
+        "storm_drains"
+      ],
+      "priority": 1,
+      "batch": "B32 textures: Chapter 4 gaps",
+      "created": "2026-10-29T09:17:29.713Z"
+    },
+    {
+      "id": "tex_pulltab_chain_mail",
+      "kind": "texture",
+      "intent": "Dobu-kai chain curtain of soda can pull tabs",
+      "prompt": "Stylized hand-painted game texture, gritty Japanese urban noir, painterly but grounded, subtle grime and wear, muted colors with deep blue-black shadows, a dense mesh of interlocked aluminium soda can pull tabs forming a chain mail curtain, dulled silver and tarnished gold flecks, damp, matte, no reflections, no highlight bands, tabs all the same small size, even detail spread across the whole surface, no single standout feature, uniform brightness edge to edge, seamless tileable texture, top-down orthographic view, flat even lighting, no shadows, no perspective, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1024,
+        "h": 1024,
+        "tileable": true,
+        "normalMap": true,
+        "alpha": false,
+        "out": "textures/tex_pulltab_chain_mail.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "noise",
+        "scale": 1
+      },
+      "used_by": [
+        "M31",
+        "M40",
+        "storm_drains"
+      ],
+      "priority": 2,
+      "batch": "B32 textures: Chapter 4 gaps",
+      "created": "2026-10-29T09:17:29.761Z"
+    },
+    {
+      "id": "decal_keypad_plate_blank",
+      "kind": "decal",
+      "intent": "One floor key plate of the evidence room keypad (digits are drawn by the game)",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a single square worn steel floor push plate seen from directly above, blank face with no marks, four small corner bolts, beveled edge, faint scuffs and one dull sheen, slightly pressed look, cool grey steel with a thin bright rim, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_keypad_plate_blank.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M35",
+        "koban"
+      ],
+      "priority": 1,
+      "batch": "B33 decals: Chapter 4 gaps",
+      "created": "2026-10-29T09:17:29.804Z"
+    },
+    {
+      "id": "decal_wall_water_stain",
+      "kind": "decal",
+      "intent": "Tide mark and damp stain on drain and station walls",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a soft irregular damp water stain with a thin bright bluish rim line along its edge, slightly lighter bluer grey than concrete inside, faint drip trails running down, so it reads clearly on dark wall and asphalt, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_wall_water_stain.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M31",
+        "M33",
+        "M35",
+        "storm_drains",
+        "koban"
+      ],
+      "priority": 2,
+      "batch": "B33 decals: Chapter 4 gaps",
+      "created": "2026-10-29T09:17:29.848Z"
+    },
+    {
+      "id": "decal_rain_on_window",
+      "kind": "decal",
+      "intent": "Rain streaks and beads on the station and bathhouse window glass",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, rain drops and short running streaks on a pane of glass seen from directly above, translucent pale blue grey beads each with a thin bright rim and a tiny highlight, uneven spacing, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_rain_on_window.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M35",
+        "M38",
+        "koban",
+        "sento"
+      ],
+      "priority": 3,
+      "batch": "B33 decals: Chapter 4 gaps",
+      "created": "2026-10-29T09:17:29.892Z"
+    },
+    {
+      "id": "decal_dust_footprints_rat",
+      "kind": "decal",
+      "intent": "Tiny rat footprints and a tail drag line in dust on the evidence room floor",
+      "prompt": "Stylized hand-painted game decal, gritty Japanese urban noir, isolated element, a trail of tiny rat paw prints with a thin tail drag line pressed into pale grey dust, each print slightly darker with a thin bright rim of raised dust, five or six prints in a gentle curve, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 512,
+        "h": 512,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "decals/decal_dust_footprints_rat.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M35",
+        "koban"
+      ],
+      "priority": 3,
+      "batch": "B33 decals: Chapter 4 gaps",
+      "created": "2026-10-29T09:17:29.937Z"
+    },
+    {
+      "id": "icon_ally_wait",
+      "kind": "icon",
+      "intent": "Ginko command: wait here",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small rat paw held up flat like a stop sign inside a cyan ring, with a small pause bar mark below, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_ally_wait.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M33",
+        "M35",
+        "M38"
+      ],
+      "priority": 1,
+      "batch": "B34 icons: Chapter 4 HUD and heist",
+      "created": "2026-10-29T09:17:29.983Z"
+    },
+    {
+      "id": "icon_ally_follow",
+      "kind": "icon",
+      "intent": "Ginko command: follow",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small rat paw print with three dotted trail steps leading behind it and a cyan arrow pointing forward, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_ally_follow.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M33",
+        "M35",
+        "M38"
+      ],
+      "priority": 1,
+      "batch": "B34 icons: Chapter 4 HUD and heist",
+      "created": "2026-10-29T09:17:30.027Z"
+    },
+    {
+      "id": "icon_ally_distract",
+      "kind": "icon",
+      "intent": "Ginko command: distract",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small tin can lid with sound ripple arcs around it and a cyan paw pointing at it, rattling, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_ally_distract.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M35",
+        "M38"
+      ],
+      "priority": 1,
+      "batch": "B34 icons: Chapter 4 HUD and heist",
+      "created": "2026-10-29T09:17:30.070Z"
+    },
+    {
+      "id": "icon_keypad",
+      "kind": "icon",
+      "intent": "Objective and interact: evidence room keypad",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a grid of twelve small square steel floor key plates in a three by four pad, blank faces, one plate glowing neon cyan, slightly raised, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_keypad.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M35"
+      ],
+      "priority": 1,
+      "batch": "B34 icons: Chapter 4 HUD and heist",
+      "created": "2026-10-29T09:17:30.114Z"
+    },
+    {
+      "id": "icon_drawer",
+      "kind": "icon",
+      "intent": "Interact: desk drawer",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a small wooden desk drawer pulled partly open with a brass handle, a shadowed gap inside, sodium orange glint at the handle, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_drawer.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M35"
+      ],
+      "priority": 2,
+      "batch": "B34 icons: Chapter 4 HUD and heist",
+      "created": "2026-10-29T09:17:30.159Z"
+    },
+    {
+      "id": "icon_current_arrow",
+      "kind": "icon",
+      "intent": "HUD: water current direction cue",
+      "prompt": "Game UI icon, thick dark ink outline, flat cel shading with one highlight, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), slight 3/4 angle, centered with padding, a bold curved arrow made of three flowing wave ribbons in neon cyan with ink outline, pointing right, water droplets at its tail, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 256,
+        "h": 256,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_current_arrow.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M31",
+        "M33",
+        "M40"
+      ],
+      "priority": 1,
+      "batch": "B34 icons: Chapter 4 HUD and heist",
+      "created": "2026-10-29T09:17:30.203Z"
+    },
+    {
+      "id": "icon_boss_bar_frame",
+      "kind": "icon",
+      "intent": "Boss health bar frame for Gonzo, three segments",
+      "prompt": "Game UI frame, thick dark ink outline, flat cel shading, limited palette (ink black, bone white, neon cyan #2EE6D6, lantern red #E2382B, sodium orange #FF9E3D), a wide thin horizontal bar frame made of rusty iron with soda can pull tab rivets, two small bottle cap bosses at each end, empty dark inside divided into three equal compartments by two thin vertical bars, nothing inside the compartments, centered, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, landscape 1536x1024.",
+      "generate": "square 1024x1024",
+      "target": {
+        "w": 1536,
+        "h": 1024,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "icons/icon_boss_bar_frame.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M40"
+      ],
+      "priority": 1,
+      "batch": "B34 icons: Chapter 4 HUD and heist",
+      "created": "2026-10-29T09:17:30.247Z"
+    },
+    {
+      "id": "portrait_dobu_envoy",
+      "kind": "portrait",
+      "intent": "Dobu-kai envoy who offers the false truce at the bathhouse (M38)",
+      "prompt": "Character portrait, head and shoulders bust facing slightly right, anthropomorphic animal from a Japanese neon-noir yakuza story, bold ink linework, ukiyo-e influence mixed with modern neon noir illustration, rim light in neon cyan and magenta, deep shadows, a Dobu-kai envoy, a sleek smug brown rat bigger than a normal rat, a neat scar across the left cheek, a thin polite smile that does not reach his cold half-lidded eyes, holding up a small clean white cloth as a truce flag in one raised hand, murky olive #5B5A2E scrap cloth scarf worn like a tidy sash, a necklace of polished bent soda can pull tabs, damp but combed fur, soft warm bathhouse steam behind the face, transparent background PNG, isolated subject, no shadow on background, no text, no letters, no watermark, square 1024x1024. portrait 1024x1536.",
+      "generate": "portrait 1024x1536",
+      "target": {
+        "w": 512,
+        "h": 768,
+        "tileable": false,
+        "normalMap": false,
+        "alpha": true,
+        "out": "portraits/portrait_dobu_envoy.webp"
+      },
+      "placeholder": {
+        "color": "#1f2533",
+        "pattern": "flat",
+        "scale": 1
+      },
+      "used_by": [
+        "M38"
+      ],
+      "priority": 1,
+      "batch": "B35 portraits: Chapter 4 gaps (one chat)",
+      "created": "2026-10-29T09:17:30.292Z"
     }
   ]
 }

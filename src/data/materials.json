@@ -926,6 +926,22 @@
       "wet": null,
       "normalScale": 0.5,
       "note": "sepia wall posters for the flashback era (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "tex_scrap_metal_patchwork": {
+      "tile": 1.5,
+      "roughness": 0.7,
+      "metalness": 0.4,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "patchwork scrap metal for the Dobu-kai junk walls (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "tex_pulltab_chain_mail": {
+      "tile": 0.5,
+      "roughness": 0.5,
+      "metalness": 0.6,
+      "wet": null,
+      "normalScale": 0.5,
+      "note": "pull-tab chain mail for the Dobu-kai camp (Chapter 4, size from the art request; tune when the region is built)"
     }
   },
   "decals": {
@@ -1353,6 +1369,30 @@
       "surface": "wall",
       "roughness": 0.9,
       "note": "exhaust soot on the dogcatcher van (Chapter 3, size from the art request; tune when the region is built)"
+    },
+    "decal_keypad_plate_blank": {
+      "size": 0.22,
+      "surface": "wall",
+      "roughness": 0.5,
+      "note": "blank keypad plate, the game draws the digits (Chapter 4 koban heist)"
+    },
+    "decal_wall_water_stain": {
+      "size": 1.2,
+      "surface": "wall",
+      "roughness": 0.9,
+      "note": "water stain on walls (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_rain_on_window": {
+      "size": 0.8,
+      "surface": "wall",
+      "roughness": 0.2,
+      "note": "rain on a window (Chapter 4, size from the art request; tune when the region is built)"
+    },
+    "decal_dust_footprints_rat": {
+      "size": 0.4,
+      "surface": "ground",
+      "roughness": 0.9,
+      "note": "rat footprints in dust (Chapter 4, size from the art request; tune when the region is built)"
     }
   }
 }

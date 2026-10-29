@@ -347,6 +347,81 @@
       ],
       "priority": 2,
       "created": "2026-10-21T16:12:04.870Z"
+    },
+    {
+      "id": "mus_stealth_ch4_camp",
+      "desc": "Dobu-kai camp stealth, M31",
+      "prompt": "slow tense stealth music for a gang camp in flooded storm drains: sparse low taiko, a dripping pizzicato pulse, a detuned metallic scrape pad, a lonely shakuhachi note now and then, much empty space, instrumental, seamless loop",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "tense",
+      "used_by": [
+        "M31"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:56.323Z",
+      "batch": "B37 music: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.366Z"
+    },
+    {
+      "id": "mus_boss_gonzo_p2_layer",
+      "desc": "Gonzo boss phase 2 layer",
+      "prompt": "an extra layer that sits on top of heavy boss music at the same tempo, 100 BPM: driving junk metal percussion, distorted low guitar riffs, shouting rhythmic energy, no melody, instrumental, seamless loop",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "brutal",
+      "used_by": [
+        "M40"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:56.403Z",
+      "batch": "B37 music: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.445Z"
+    },
+    {
+      "id": "mus_boss_gonzo_p3_layer",
+      "desc": "Gonzo boss phase 3 layer",
+      "prompt": "an extra layer that sits on top of heavy boss music at the same tempo, 100 BPM: a rising urgent shamisen tremolo, fast taiko rolls, a flooding wash of noise, desperate and climactic, no melody resolution, instrumental, seamless loop",
+      "duration_s": 60,
+      "loop": true,
+      "mood": "climactic",
+      "used_by": [
+        "M40"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:56.482Z",
+      "batch": "B37 music: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.525Z"
+    },
+    {
+      "id": "mus_truce_tense",
+      "desc": "False truce at the bathhouse, M38",
+      "prompt": "uneasy calm music: warm quiet koto and shamisen playing a polite gentle tune over a low unsettled drone with a slow heartbeat pulse, the softness hiding danger, instrumental, seamless loop",
+      "duration_s": 90,
+      "loop": true,
+      "mood": "uneasy",
+      "used_by": [
+        "M38"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:56.563Z",
+      "batch": "B37 music: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.603Z"
+    },
+    {
+      "id": "mus_ch4_finale_sting",
+      "desc": "Chapter 4 finale sting after M40",
+      "prompt": "short heavy sting: a deep taiko hit, a surging low string swell, one lonely shakuhachi phrase of relief and exhaustion with water dripping at the end, instrumental, one shot, ends cleanly with a natural fade",
+      "duration_s": 12,
+      "loop": false,
+      "mood": "weary",
+      "used_by": [
+        "M40"
+      ],
+      "priority": 2,
+      "created": "2026-10-29T09:17:56.642Z",
+      "batch": "B37 music: Chapter 4",
+      "promptAt": "2026-10-29T09:17:56.684Z"
     }
   ]
 }

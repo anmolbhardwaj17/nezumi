@@ -116,6 +116,7 @@ export const PORTRAIT_VARIANT: Record<string, RatVariantId | null> = {
   portrait_dobu_thief: null,
   // Chapter 3 (B23) and Chapter 4 (B28): no 3D variant mapped yet.
   portrait_dobu_sentry: null,
+  portrait_dobu_envoy: null,
   portrait_dobu_swimmer: null,
   portrait_dobu_lieutenant: null,
   portrait_human_station_staff: null,
