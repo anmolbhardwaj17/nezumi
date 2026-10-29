@@ -7,7 +7,8 @@ export type ArchetypeId =
   | 'night_cook' | 'officer' | 'officer_bike' | 'mori' | 'sweeper' | 'shopkeeper' | 'jogger' | 'cat' | 'cctv'
   | 'staff' | 'bagman' | 'customer' | 'exterminator' | 'maintenance_worker'
   | 'priest' | 'old_cook' | 'dogcatcher' | 'attendant' | 'bather' | 'mori_bath'
-  | 'pedestrian';
+  | 'pedestrian'
+  | 'dobu_grunt' | 'dobu_sentry';
 
 export interface ArchetypeTuning {
   /** Eye height above the feet (m); the occlusion ray starts here. */
@@ -93,6 +94,15 @@ export const ARCHETYPES: Record<ArchetypeId, ArchetypeTuning> = {
   // his shoes (he rarely looks down): a rat right at his feet is kicked aside, not seen. Forgets fast. His eyes never make him
   // chase: noticing the rat he shrieks (`actors/crowd`).
   pedestrian: { eyeHeight: 1.58, visionHalfAngleDeg: 50, visionRange: 8, peripheralHalfAngleDeg: 95, peripheralRange: 3, fillRate: 0.95, lightFloor: 0.3, hearing: 0.6, decayPerSec: 0.4, decayDelay: 0.4, noticeRange: 1.5 },
+  // P5-006 Dobu-kai camp stealth (GAME.md "Chapter 4 systems"): a patrolling grunt's eyes, a rat's: low (0.09 m over his
+  // feet, `CAMP.eye` x scale replaces it), a wide 60 degree cone 6 m out, a short peripheral fan, a little better than a human
+  // in the dark (light floor 0.06) but still weak there: a still rat in shade 3 m off is under the notice floor, a walking one
+  // in a lit pool is seen in about a second. Rat ears (x1). Forgets in under 4 s (`camp.ts` uses these through `perceive`).
+  dobu_grunt: { eyeHeight: 0.09, visionHalfAngleDeg: 60, visionRange: 6, peripheralHalfAngleDeg: 110, peripheralRange: 1.5, fillRate: 2.5, lightFloor: 0.06, hearing: 1.0, decayPerSec: 0.25, decayDelay: 1.0 },
+  // P5-006 a sentry on a tower: rat eyes (a little slower to fill, 2.2) in a 45 degree cone 6 m out, its night eyes spoiled by its own flame (light
+  // floor 0.04: a rat sneaking in the shade 4 m off is under the notice floor); its lighter lamp's cone sees 12 m (the lamp is a
+  // `Beam` with range 12, `CAMP.lamp`), where its own light makes a moving rat stand out.
+  dobu_sentry: { eyeHeight: 0.09, visionHalfAngleDeg: 45, visionRange: 6, peripheralHalfAngleDeg: 100, peripheralRange: 1.5, fillRate: 2.2, lightFloor: 0.04, hearing: 1.0, decayPerSec: 0.25, decayDelay: 1.0 },
 };
 
 export const ARCHETYPE_IDS = Object.keys(ARCHETYPES) as ArchetypeId[];

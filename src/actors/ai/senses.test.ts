@@ -175,6 +175,8 @@ describe('vision', () => {
       'priest', 'old_cook', 'dogcatcher', 'attendant', 'bather', 'mori_bath',
       // P4-013: a pedestrian in a crowd.
       'pedestrian',
+      // P5-006: the Dobu-kai camp's grunts and sentries (rat eyes).
+      'dobu_grunt', 'dobu_sentry',
     ]);
     for (const id of ARCHETYPE_IDS) {
       const a = ARCHETYPES[id];

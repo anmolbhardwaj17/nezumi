@@ -180,7 +180,7 @@ export function perceive(observer: Observer, target: Target, env: SightEnv): Per
   const to: Vec3Tuple = [target.pos[0], target.pos[1] + TARGET_AIM_HEIGHT, target.pos[2]];
   if (env.occluded(eye, to)) return none('blocked');
 
-  const move = reach > 0 ? Math.max(MOVE_MULT[target.movement], BEAM_SIGHT.moveFloor) : MOVE_MULT[target.movement];
+  const move = reach > 0 ? Math.max(MOVE_MULT[target.movement], observer.beam?.moveFloor ?? BEAM_SIGHT.moveFloor) : MOVE_MULT[target.movement];
   // P3-007: grill smoke on the line of sight thins what he sees (x0.25); a beam does not cut through it either.
   const smoke = env.smoke ? Math.min(1, Math.max(0, env.smoke(eye, to))) : 1;
   const rate = a.fillRate * falloff * lightMultiplier(env.light, a.lightFloor) * move * (target.reared ? REARED_MULT : 1) * sizeFactor(target.scale) * smoke;

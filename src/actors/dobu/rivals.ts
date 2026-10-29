@@ -12,6 +12,10 @@ import { DOBU_TRAIL_RULES, type RoutePoint } from './chase';
 import { FightGroup } from './fightBrain';
 import { DOBU_RULES, RivalRat, type FoeView, type RivalInfo, type RivalSpec } from './rival';
 import { DOBU } from './tuning';
+import type { LightSource } from '../../systems/light';
+import { stimulusFromNoise, type MaskingZone } from '../ai/hearing';
+import { CAMP, whistleCalls } from './camp';
+import { SentryLampPool } from './sentryLamp';
 
 /**
  * P3-014 the rival rats of a region (the Dobu-kai): spawns and owns them, builds the rat nav grid once, keeps one attack
@@ -46,6 +50,13 @@ export interface RivalSystemEnv {
   balanceLines?: readonly BalanceLine[];
   /** P3-015: Haru's step as a trail records it (the escort's leader frame), or null. */
   leader?(): LeaderFrame | null;
+  /** P5-006 camp: Haru's light now (the 10 Hz sample), the masking zones now, the stealth light registry. */
+  light?(): number;
+  masking?(): readonly MaskingZone[];
+  addLight?(src: LightSource): () => void;
+  /** P5-006 camp: the region's pooled sentry lamp lights (`addSentryLamps`), the cones' colour factor. */
+  lamps?: readonly THREE.SpotLight[];
+  coneTint?: number;
 }
 
 interface GroupState {
@@ -65,9 +76,24 @@ export class RivalSystem {
   private trail: Trail | null = null;
   private readonly log: Array<{ t: number; kind: string; id: string; data?: unknown }> = [];
   private clock = 0;
+  /** P5-006: the sentry lamp pool and whether the floor cones show. */
+  private readonly lampPool: SentryLampPool;
+  private conesOn = true;
+  /** P5-006: whistles blown (the debug snapshot). */
+  private readonly whistles: Array<{ t: number; id: string; pos: Vec3Tuple; called: string[] }> = [];
 
   constructor(private readonly env: RivalSystemEnv) {
+    this.lampPool = new SentryLampPool(env.scene, env.lamps ?? []);
     this.offs.push(
+      // P5-006: the camp rats hear (Haru's noises and lures; never another rival's or a human's).
+      env.bus.on('noise:emit', (e) => {
+        const src = e.source ?? '';
+        if (src.startsWith('human:') || src.startsWith('dobu:') || src.startsWith('rival:')) return;
+        if (!this.rats.some((r) => r.camp)) return;
+        const stim = stimulusFromNoise(e);
+        const zones = env.masking ? env.masking() : [];
+        for (const r of this.rats) if (r.camp) r.hearNoise(stim, zones);
+      }),
       env.bus.on('player:dodged', (e) => {
         const [kind, id] = e.source.split(':');
         if ((kind === 'bite' || kind === 'lunge') && this.rats.some((r) => r.id === id)) {
@@ -141,6 +167,12 @@ export class RivalSystem {
         others: () => this.rats,
         gaps: this.env.squeezeGaps,
         trail: () => this.trail,
+        ...(this.env.light ? { light: this.env.light } : {}),
+        lamps: this.lampPool,
+        ...(this.env.addLight ? { addLight: this.env.addLight } : {}),
+        floorY: this.env.floorY,
+        cones: () => this.conesOn,
+        ...(this.env.coneTint !== undefined ? { coneTint: this.env.coneTint } : {}),
       });
       // A tail spawned while no rat tails him starts a fresh trail from where he stands.
       if (spec.tail && (!this.trail || !this.rats.some((r) => r.mode === 'tail'))) this.startTrail();
@@ -250,6 +282,19 @@ export class RivalSystem {
         }
       }
     }
+    // P5-006: a sentry's whistle: heard 8 m through any masking, and every rival within 12 m hunts him.
+    for (const r of this.rats) {
+      const at = r.whistleAt;
+      if (!at) continue;
+      const called = whistleCalls(r.feet, this.rats.map((o) => ({ id: o.id, pos: o.feet, act: o.camp ? o.camp.act : o.mode === 'hunt' || o.mode === 'run' || o.mode === 'gone' || o.mode === 'flee' ? 'hunt' : 'none' })), CAMP.whistle.call, r.id);
+      for (const id of called) this.get(id)?.calledTo(at);
+      const pos = r.feet;
+      this.whistles.push({ t: Number(this.clock.toFixed(3)), id: r.id, pos, called });
+      if (this.whistles.length > 20) this.whistles.shift();
+      this.note('whistle', r.id, { called });
+      this.env.bus.emit('sfx:play', { id: 'sfx_sentry_whistle', pos: [pos[0], pos[1] + 0.1, pos[2]] });
+      this.env.bus.emit('dobu:whistle', { id: r.id, pos: [Number(pos[0].toFixed(3)), Number(pos[1].toFixed(3)), Number(pos[2].toFixed(3))], at: [Number(at[0].toFixed(3)), Number(at[1].toFixed(3)), Number(at[2].toFixed(3))], radius: CAMP.whistle.noise, call: CAMP.whistle.call, called });
+    }
     // Fights end when the group is beaten, Haru is knocked out, or the rats left lost him.
     for (const [gid, g] of this.groups) {
       if (!g.fight) continue;
@@ -275,6 +320,24 @@ export class RivalSystem {
 
   sync(alpha: number, animDt: number): void {
     for (const r of this.rats) r.sync(alpha, animDt);
+  }
+
+  /** P5-006: shows or hides every camp rat's floor cone (and those spawned later). */
+  setConesVisible(on: boolean): void {
+    this.conesOn = on;
+    for (const r of this.rats) r.setConeVisible(on);
+  }
+
+  /** P5-006: the camp snapshot (`region('camp')`): every camp rat, the whistles blown. */
+  campInfo(): { rats: Array<{ id: string; kind: string; mode: string; pos: Vec3Tuple; yaw: number; speed: number } & NonNullable<ReturnType<RivalRat['campInfo']>>>; whistles: Array<{ t: number; id: string; pos: Vec3Tuple; called: string[] }>; cones: boolean } {
+    const rats = [];
+    for (const r of this.rats) {
+      const c = r.campInfo();
+      if (!c) continue;
+      const i = r.info();
+      rats.push({ id: r.id, kind: r.ratKind, mode: r.mode, pos: i.pos, yaw: i.yaw, speed: i.speed, ...c });
+    }
+    return { rats, whistles: [...this.whistles], cones: this.conesOn };
   }
 
   occluders(out: ActorOccluder[]): void {
@@ -309,6 +372,7 @@ export class RivalSystem {
     for (const off of this.offs) off();
     this.offs.length = 0;
     this.remove();
+    this.lampPool.dispose();
     for (const [gid, g] of this.groups) this.endFight(gid, g, 'abort');
     this.groups.clear();
   }

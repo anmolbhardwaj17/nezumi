@@ -50,6 +50,7 @@ import { EscortSystem, type EscortInfo, type EscortPayload, type EscortSpec } fr
 import { PupEscortSystem, type PupSquadSpec } from '../actors/pup/pupEscort';
 import { KittenSystem, type KittenAct, type KittenInfo, type KittenSpec } from '../actors/cat/kittenSystem';
 import { RivalSystem } from '../actors/dobu/rivals';
+import { findSentryLamps } from '../actors/dobu/sentryLamp';
 import { RIVAL_FEEL, type RivalSpec } from '../actors/dobu/rival';
 import type { PupCounts } from '../actors/pup/pupLine';
 import type { LeaderFrame } from '../actors/ai/follower';
@@ -2069,7 +2070,10 @@ export class RegionRuntime {
         foe: () => {
           const pl = this.player;
           const p = pl?.snapshot();
-          return p && pl ? { pos: p.pos, yaw: p.yaw, hidden: p.hidden, out: p.knockedOut, squeezing: p.mode === 'squeeze', dodging: pl.combatAct === 'dodge', speed: p.speed } : null;
+          if (!p || !pl) return null;
+          // P5-006: how he moves (the camp's eyes use the guards' movement classes).
+          const view = this.playerView();
+          return { pos: p.pos, yaw: p.yaw, hidden: p.hidden, out: p.knockedOut, squeezing: p.mode === 'squeeze', dodging: pl.combatAct === 'dodge', speed: p.speed, ...(view ? { movement: view.movement, reared: view.reared === true } : {}) };
         },
         leader: () => this.leaderFrame(),
         balanceLines: built.balanceLines ?? [],
@@ -2077,6 +2081,13 @@ export class RegionRuntime {
         squeezeGaps: built.squeezeGaps ?? [],
         bounds: built.ratNav,
         floorY: built.groundY ?? 0,
+        // P5-006 camp stealth: Haru's light (the 10 Hz sample), the masking now, the stealth light registry, the sentry lamps.
+        light: () => this.lightSampler.level,
+        masking: () => this.noiseWindows?.zonesNow() ?? built.masking ?? [],
+        addLight: (src) => this.addLight(src),
+        lamps: findSentryLamps(built.root),
+        // The guards' cone colour rule (P2-025).
+        coneTint: (built.exposureBoost ?? 1) > CONE_TUNED_BOOST && this.currentVariant().time !== 'day' ? CONE_TUNED_BOOST / (built.exposureBoost ?? 1) : 1,
       });
     }
     return this.rivals;
@@ -3921,6 +3932,8 @@ export class RegionRuntime {
       // Debug: show or hide the vision cones on the floor (on by default).
       if (a['on'] === undefined) return [...[...(this.guards?.guards ?? [])].map((g) => ({ id: g.spec.id, ...g.cone.describe() })), ...(this.guards?.cameras ?? []).map((c) => ({ id: c.id, camera: true, ...c.cone.describe() }))];
       this.guards?.setConesVisible(a['on'] !== false);
+      // P5-006: the camp rivals' cones too.
+      this.rivals?.setConesVisible(a['on'] !== false);
       return { on: a['on'] !== false };
     }
     if (cmd === 'aiState') return this.guards?.info(typeof a['id'] === 'string' ? a['id'] : undefined) ?? [];
@@ -4115,6 +4128,8 @@ export class RegionRuntime {
               return { run: { points: pts.map((q) => ({ at: [Number(q.at[0]), Number(q.at[1]), Number(q.at[2])] as Vec3Tuple, ...(q.move === 'hop' || q.move === 'drop' ? { move: q.move } : {}) })) } };
             })(),
             ...(r['carry'] === 'capsule' ? { carry: 'capsule' as const } : {}),
+            // P5-006 camp: `route: {points, start}`, `pair: {lead, gap}`, `sentry: {sweep, period, aim, seed}`, `post: true`, `down: s`.
+            ...campFields(r),
           });
         });
         this.spawnRivals(specs);
@@ -4144,6 +4159,33 @@ export class RegionRuntime {
         return { found: p.found, squeeze: p.squeeze, mouth: p.mouth, points: p.points.length };
       }
       return this.rivalInfo();
+    }
+    // P5-006 Dobu-kai camp stealth. No op (or `info`) is the read only snapshot the bots may read (every camp rat: act, the shared
+    // meter and its state, the last sight's rate and reason, gaze, the route station and pause, the pair gap; a sentry's lamp:
+    // phase on, sputter or gap, the flame, gapLeft, nextGapIn, aim; the whistles blown). Staging (never for the autopilot):
+    // `{op: 'spawn'}` spawns the region's camp (`BuiltRegion.campSpawns`; `ids` picks some; `rats` adds specs as `rivals`
+    // spawn does), `{op: 'remove'}`, `{op: 'down', id, sec}` (knocked down: a body), `{op: 'wake', id}`,
+    // `{op: 'flicker', id, to: 'gap' | 'sputter', offset}` (the lamp's next gap in `offset` s), `{op: 'meter', id, value}`.
+    if (cmd === 'camp') {
+      const op = typeof a['op'] === 'string' ? a['op'] : 'info';
+      const sys = this.rivals;
+      if (op === 'spawn') {
+        const want = Array.isArray(a['ids']) ? (a['ids'] as unknown[]).map(String) : null;
+        const specs = (this.built?.campSpawns ?? []).filter((sp) => !want || want.includes(sp.id));
+        if (specs.length > 0) this.spawnRivals(specs);
+        if (Array.isArray(a['rats'])) this.regionCommand('rivals', { op: 'spawn', rats: a['rats'] });
+        return this.rivals?.campInfo() ?? null;
+      }
+      if (op === 'remove') {
+        if (sys) for (const r of [...sys.rats]) if (r.camp) sys.remove(r.id);
+        return sys?.campInfo() ?? null;
+      }
+      const r = typeof a['id'] === 'string' ? sys?.get(a['id']) : null;
+      if (op === 'down' && r) r.knockDown(typeof a['sec'] === 'number' ? a['sec'] : Infinity);
+      else if (op === 'wake' && r) r.wakeUp();
+      else if (op === 'flicker' && r) r.seekFlicker(a['to'] === 'sputter' ? 'sputter' : 'gap', typeof a['offset'] === 'number' ? a['offset'] : 0);
+      else if (op === 'meter' && r) r.stageMeter(typeof a['value'] === 'number' ? a['value'] : 0);
+      return sys?.campInfo() ?? null;
     }
     // P4-011 staging (never whitelisted for the autopilot): young Shiro. No op reads the info. `spawn {at?, yaw?, basket?,
     // entry?, asleep?}` (at: 0.5 m behind the rat; basket and entry: the region's `kitten_basket`, `kitten_entry` anchors); `place {at, yaw}`;
@@ -5991,4 +6033,33 @@ export class RegionRuntime {
   setEra(era: string): void {
     this.render.setVariant(parseVariant({ era }, this.render.variant));
   }
+}
+
+/** P5-006: the camp fields of a staged rival spec (`region('rivals', {op: 'spawn'})`): route, pair, sentry, post, down. */
+function campFields(r: Record<string, unknown>): Partial<RivalSpec> {
+  const out: Partial<RivalSpec> = {};
+  const v3 = (x: unknown): Vec3Tuple | null => (Array.isArray(x) && x.length === 3 ? [Number(x[0]), Number(x[1]), Number(x[2])] : null);
+  const route = r['route'] as Record<string, unknown> | undefined;
+  if (route && Array.isArray(route['points'])) {
+    const pts = (route['points'] as unknown[]).map(v3).filter((p): p is Vec3Tuple => p !== null);
+    if (pts.length >= 2) out.route = { points: pts, ...(typeof route['start'] === 'number' ? { start: route['start'] } : {}) };
+  }
+  const pair = r['pair'] as Record<string, unknown> | undefined;
+  if (pair && typeof pair['lead'] === 'string') out.pair = { lead: pair['lead'], ...(typeof pair['gap'] === 'number' ? { gap: pair['gap'] } : {}) };
+  const sentry = r['sentry'];
+  if (sentry === true) out.sentry = {};
+  else if (sentry && typeof sentry === 'object') {
+    const o = sentry as Record<string, unknown>;
+    out.sentry = {
+      ...(typeof o['sweep'] === 'number' ? { sweep: o['sweep'] } : {}),
+      ...(typeof o['period'] === 'number' ? { period: o['period'] } : {}),
+      ...(typeof o['aim'] === 'number' ? { aim: o['aim'] } : {}),
+      ...(typeof o['seed'] === 'string' ? { seed: o['seed'] } : {}),
+      ...(typeof o['floorY'] === 'number' ? { floorY: o['floorY'] } : {}),
+    };
+  }
+  if (out.sentry) out.kind = 'sentry';
+  if (r['post'] === true) out.post = true;
+  if (typeof r['down'] === 'number') out.down = r['down'];
+  return out;
 }

@@ -18,6 +18,7 @@ import type { QualityPreset } from '../render/quality';
 import type { RegionLook, RegionVariant, ResolvedLook } from '../render/look';
 import type { BakeLookTweak } from '../render/bake';
 import type { ColliderDesc } from '../physics/colliders';
+import type { RivalSpec } from '../actors/dobu/rival';
 import type { EventBus, GameEvents, Vec3Tuple } from '../core/events';
 import type { BalanceLine } from '../systems/balance';
 import type { Climbable, ClimbPole } from '../systems/climb';
@@ -243,6 +244,11 @@ export interface BuiltRegion {
    * used by `region('rivals', {op: 'spawn', rats: [{run: '<name>'}]})` and missions.
    */
   rivalRoutes?: Record<string, ReadonlyArray<{ at: [number, number, number]; move?: 'run' | 'hop' | 'drop' }>>;
+  /**
+   * P5-006: the region's Dobu-kai camp (sentries on their towers, patrol pairs on their routes) as rival specs, spawned by a
+   * mission or by `region('camp', {op: 'spawn'})` (never by the load itself).
+   */
+  campSpawns?: readonly RivalSpec[];
   squeezeGaps?: SqueezeGap[];
   /** Places the rat can hide (under cloth, in a bag, behind cans). Data only until the hide verb lands in P2. */
   hideSpots?: HideSpot[];

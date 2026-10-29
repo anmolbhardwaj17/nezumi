@@ -15,6 +15,11 @@ export interface Beam {
   angle: number;
   /** How far the beam reaches (m). */
   range: number;
+  /**
+   * P5-006: the movement floor inside this beam (default `BEAM_SIGHT.moveFloor`: a still rat in a flashlight stands out). A
+   * sentry's lighter lamp has 0: its flame lights the rat, but a still one is still hard to make out.
+   */
+  moveFloor?: number;
 }
 
 export const BEAM_SIGHT = {

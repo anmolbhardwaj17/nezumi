@@ -13,6 +13,14 @@ import type { Trail } from '../ai/follower';
 import { advanceStation, firstBlock, shouldLose, tailPick, tailSpeed, ThiefRun, type RoutePoint } from './chase';
 import { FightBrain, type BrainEvent, type BrainIntent, type FightGroup, type FightPhase } from './fightBrain';
 import { DOBU, type RivalKind } from './tuning';
+import type { LightSource } from '../../systems/light';
+import type { MaskingZone, Stimulus } from '../ai/hearing';
+import type { Movement } from '../ai/tuning';
+import type { AiState } from '../ai/brain';
+import { ConeView } from '../ai/coneView';
+import type { Beam } from '../ai/beam';
+import { CAMP, CampMind, LampFlicker, PatrolRoute, PatrolWalker, campTuning, lampBeam, sweepYaw, type CampAct, type CampPeer, type LampPhase } from './camp';
+import { makeSentryHeadgear, SentryLampLight, type SentryHeadgear, type SentryLampPool } from './sentryLamp';
 
 /**
  * P3-014 a Dobu-kai rival rat (GAME.md "Chapter 2 systems"; the move set is in `tuning.ts`): the shared rat rig with the
@@ -34,7 +42,10 @@ import { DOBU, type RivalKind } from './tuning';
  *
  * No collider (like Kobu and the pups): it keeps off walls by the grid and off the other rats and Haru by itself.
  */
-export type RivalMode = 'idle' | 'hunt' | 'blocked' | 'search' | 'return' | 'flee' | 'gone' | 'tail' | 'run';
+export type RivalMode = 'idle' | 'hunt' | 'blocked' | 'search' | 'return' | 'flee' | 'gone' | 'tail' | 'run' | 'patrol' | 'sentry' | 'wary' | 'investigate' | 'look' | 'down';
+
+/** P5-006: the rival mode a camp act shows as (`rival:state`). */
+const CAMP_MODE: Record<CampAct, RivalMode> = { patrol: 'patrol', watch: 'sentry', track: 'sentry', wary: 'wary', investigate: 'investigate', look: 'look', return: 'return', hunt: 'hunt', down: 'down' };
 
 export interface RivalSpec {
   id: string;
@@ -64,6 +75,23 @@ export interface RivalSpec {
   tough?: boolean;
   /** P3-015: a prop in the mouth (the thief's stolen capsule), in place of the look's mouth item. */
   carry?: 'capsule';
+  /**
+   * P5-006 camp stealth (GAME.md "Chapter 4 systems"): a patrol route, a loop through its corners (a two point route walks there
+   * and back) walked at 1.0 m/s with a 2 s look at each corner, from `start` m along it. The rat sees and hears with the camp's
+   * senses (`camp.ts`) and fills the shared detection meter.
+   */
+  route?: { points: readonly Vec3Tuple[]; start?: number };
+  /** P5-006: walks a body (`gap` m, default 0.6) behind rival `lead` on the lead's route: a patrol pair (they share an alarm). */
+  pair?: { lead: string; gap?: number };
+  /**
+   * P5-006: a lookout on a tower (kind `sentry`): it never moves, swings its lighter lamp `sweep` rad either side of `yaw` every
+   * `period` s, aimed `aim` m out on the floor at `floorY`, and its flame flickers on a `seed` (default its id).
+   */
+  sentry?: { sweep?: number; period?: number; aim?: number; seed?: string; floorY?: number };
+  /** P5-006: stands its post (no route) with the camp's senses. */
+  post?: boolean;
+  /** P5-006: spawns down (stunned or asleep) for this many s (a body the camp finds; Infinity: until woken). */
+  down?: number;
 }
 
 /** What a rival reads of Haru each step. */
@@ -79,6 +107,9 @@ export interface FoeView {
   dodging?: boolean;
   /** P3-015: his horizontal speed (m/s), the tail's feed forward. */
   speed?: number;
+  /** P5-006: how he moves now (still, sneak, walk, sprint: the camp's eyes) and whether he is reared up. */
+  movement?: Movement;
+  reared?: boolean;
 }
 
 export interface RivalEnv {
@@ -93,6 +124,16 @@ export interface RivalEnv {
   gaps: readonly SqueezeGap[];
   /** P3-015: Haru's trail as the rival system records it (tailing rats walk it), or null. */
   trail(): Trail | null;
+  /** P5-006 camp: Haru's light now (0 dark to 1 lit; the 10 Hz sample). Default 0.5. */
+  light?(): number;
+  /** P5-006 camp: the region's sentry lamp pool and the stealth light registry. */
+  lamps?: SentryLampPool | null;
+  addLight?(src: LightSource): () => void;
+  /** P5-006 camp: the floor height (a sentry's cone and aim), and whether the floor cones are shown. */
+  floorY?: number;
+  cones?(): boolean;
+  /** P5-006: the cones' colour factor (the guards' rule: 1 / the region's night exposure boost). */
+  coneTint?: number;
 }
 
 export interface RivalInfo {
@@ -138,12 +179,42 @@ export interface RivalInfo {
   tail: { keep: number; gap: number; station: number; on: boolean; block: string | null; blockAt: Vec3Tuple | null } | null;
   /** P3-015 thief run: arc and length of the route, Haru's place on it, how far behind he is, the far timer, lost, done. */
   run: { s: number; length: number; foeS: number; behind: number; speed: number; farT: number; lost: boolean; done: boolean; points: RoutePoint[] } | null;
+  /** P5-006 camp senses and act (null: not a camp rat). */
+  camp: CampInfo | null;
+}
+
+/** P5-006: a camp rat's snapshot (`region('camp')`, the bots). */
+export interface CampInfo {
+  role: 'grunt' | 'sentry';
+  act: CampAct;
+  /** The shared meter: value, state, the last known spot, seconds since he was last seen or heard. */
+  meter: number;
+  state: string;
+  lastKnown: Vec3Tuple | null;
+  unseenFor: number;
+  /** This step's sight of Haru: the fill rate and why (seen, out_of_cone, blocked ...). */
+  rate: number;
+  reason: string | null;
+  /** Gaze yaw (body plus the look). */
+  gaze: number;
+  goal: Vec3Tuple | null;
+  /** Patrol: station on the route, its length, paused at a corner (seconds left), corners turned; the pair's lead and the gap to its partner (m, feet). */
+  route: { s: number; length: number; pause: number; corner: number; turns: number } | null;
+  lead: string | null;
+  partnerGap: number | null;
+  /** A sentry's lamp: phase, flame, gap left, next gap in, where it aims, its lens and direction. */
+  lamp: { phase: LampPhase; factor: number; gapLeft: number; nextGapIn: number; aim: Vec3Tuple; lens: Vec3Tuple; dir: Vec3Tuple; yaw: number } | null;
+  /** Down: seconds left (null: up). */
+  down: number | null;
+  bodies: string[];
 }
 
 /** The two looks: a grunt (the `dobu` variant with its bandana and chain) and the thief (paler, leaner, a toothpick). */
 const LOOKS: Record<RivalKind, { look: Partial<RatParams>; wear: ReadonlyArray<readonly ['head' | 'neck' | 'mouth', keyof typeof COSMETIC_MAKERS]> }> = {
   grunt: { look: { ...RAT_VARIANTS.dobu }, wear: [['neck', 'silverChain'], ['head', 'bandana']] },
   thief: { look: { ...RAT_VARIANTS.dobu, id: 'dobu_thief', fur: 0x6f6152, belly: 0x9a8b78, build: 0.84, scale: 1.16, earDamage: 0.2, scar: false, seed: 71 }, wear: [['mouth', 'toothpick']] },
+  // P5-006 the lookout: a lean, darker grunt (the lighter lamp and the bandana go on in `rivalModel`).
+  sentry: { look: { ...RAT_VARIANTS.dobu, id: 'dobu_sentry', fur: 0x4e4232, belly: 0x76654e, build: 0.88, scale: 1.14, earDamage: 0.3, earDamageSide: 'right', scar: false, seed: 83 }, wear: [['neck', 'silverChain']] },
 };
 
 /**
@@ -160,6 +231,8 @@ export function rivalModel(kind: RivalKind, carry?: RivalSpec['carry']): RatMode
   const model = new RatModel({ ...L.look });
   for (const [slot, id] of L.wear) model.setCosmetic(slot, COSMETIC_MAKERS[id]());
   if (carry) model.setCosmetic('mouth', COSMETIC_MAKERS[carry]());
+  // P5-006: the lookout's bandana and lighter lamp.
+  if (kind === 'sentry') model.setCosmetic('head', makeSentryHeadgear().cosmetic);
   return model;
 }
 
@@ -238,6 +311,7 @@ export class RivalRat implements FightTarget {
   private fleeTo: Vec3Tuple | null = null;
   private telegraph: string | null = null;
   private lookAt = new THREE.Vector3();
+  private readonly lensW = new THREE.Vector3();
   private looking = false;
   private faceShown = '';
   private settle = true;
@@ -286,13 +360,37 @@ export class RivalRat implements FightTarget {
   readonly run: ThiefRun | null;
   private chaseOpen = false;
   private runAir = false;
+  /** P5-006 camp: the senses and decisions, the route walker (a lead) or the lead's id (a pair's follower). */
+  readonly camp: CampMind | null;
+  private readonly walker: PatrolWalker | null;
+  private readonly pairLead: string | null;
+  private readonly pairGap: number;
+  /** P5-006 a sentry's lamp: the flicker clock, its light, the headgear, the sweep clock, where it aims (world). */
+  private readonly flicker: LampFlicker | null;
+  private lamp: SentryLampLight | null = null;
+  private headgear: SentryHeadgear | null = null;
+  private sweepT = 0;
+  private aimPt: Vec3Tuple;
+  private lens: Vec3Tuple = [0, 0, 0];
+  /** The lens offset from the feet in the body's frame (measured off the drawn model; a default before the first frame). */
+  private lensLocal: Vec3Tuple = [0, 0.1, 0.09];
+  private lampDir: Vec3Tuple = [0, -1, 0];
+  private lampPhase: LampPhase = 'on';
+  /** P5-006: the look added to the heading (a corner's look round, a search sweep), and its base while it looks. */
+  private lookOff = 0;
+  private lookBase = 0;
+  /** P5-006: the floor cone (camp rats), the seconds left down, the step's whistle (for the system), the return target. */
+  private cone: ConeView | null = null;
+  private downT = 0;
+  whistleAt: Vec3Tuple | null = null;
+  private campReturn: Vec3Tuple | null = null;
 
   constructor(
     readonly spec: RivalSpec,
     readonly group: FightGroup,
     private readonly env: RivalEnv,
   ) {
-    this.ratKind = spec.kind ?? 'grunt';
+    this.ratKind = spec.kind ?? (spec.sentry ? 'sentry' : 'grunt');
     this.model = rivalModel(this.ratKind, spec.carry);
     // A tailing rat keeps its own gap (seeded in the range when the spec does not say).
     const k = DOBU.tail.keep;
@@ -344,6 +442,120 @@ export class RivalRat implements FightTarget {
       this.holdT = Math.max(0, spec.hold ?? 0);
       this.setMode('hunt', 'aware');
     }
+    // P5-006 camp stealth: the camp's senses, a route (a lead), a partner (a follower), a sentry's lamp.
+    const isCamp = !this.run && !spec.tail && !spec.aware && (!!spec.route || !!spec.pair || !!spec.sentry || spec.post === true);
+    this.camp = isCamp ? new CampMind(this.ratKind === 'sentry' ? 'sentry' : 'grunt') : null;
+    this.walker = isCamp && spec.route && !spec.pair ? new PatrolWalker(new PatrolRoute(spec.route.points), spec.route.start ?? 0) : null;
+    this.pairLead = isCamp && spec.pair ? spec.pair.lead : null;
+    this.pairGap = spec.pair?.gap ?? CAMP.patrol.gap;
+    this.flicker = isCamp && this.ratKind === 'sentry' ? new LampFlicker(spec.sentry?.seed ?? spec.id) : null;
+    this.aimPt = [this.pos[0] + Math.sin(this.yaw) * (spec.sentry?.aim ?? CAMP.sentry.aim), spec.sentry?.floorY ?? env.floorY ?? 0, this.pos[2] + Math.cos(this.yaw) * (spec.sentry?.aim ?? CAMP.sentry.aim)];
+    if (this.camp) {
+      // A pair's follower starts in its slot a body behind its lead (when the lead is already here).
+      const sl = this.pairLead ? this.slot() : null;
+      if (sl) {
+        const g3 = this.ground(sl.pos[0], sl.pos[2], sl.pos[1] + 0.15);
+        this.pos = [sl.pos[0], g3 ? g3.y : sl.pos[1], sl.pos[2]];
+        this.prev = [...this.pos];
+        this.yaw = sl.yaw;
+        this.prevYaw = sl.yaw;
+        this.object.position.set(...this.pos);
+        this.object.rotation.set(0, this.yaw, 0);
+      }
+      if (this.walker) {
+        const p = this.walker.pose();
+        const g2 = this.ground(p.pos[0], p.pos[2], p.pos[1] + 0.15);
+        this.pos = [p.pos[0], g2 ? g2.y : p.pos[1], p.pos[2]];
+        this.prev = [...this.pos];
+        this.yaw = p.yaw;
+        this.prevYaw = p.yaw;
+        this.object.position.set(...this.pos);
+        this.object.rotation.set(0, this.yaw, 0);
+      }
+      if (this.ratKind === 'sentry') {
+        this.headgear = makeSentryHeadgear();
+        this.model.setCosmetic('head', this.headgear.cosmetic);
+        this.object.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (m.isMesh) m.castShadow = false;
+        });
+        const pool = env.lamps ?? null;
+        if (pool) this.lamp = new SentryLampLight(pool.take(), spec.id, env.addLight ? (src) => (env.addLight as (s: LightSource) => () => void)(src) : null);
+      }
+      const tune = campTuning(this.camp.role, this.scale);
+      const floor = env.floorY ?? 0;
+      this.cone = new ConeView(this.camp.role === 'sentry' ? { ...tune, eyeHeight: Math.max(tune.eyeHeight, this.pos[1] - floor + tune.eyeHeight) } : tune);
+      this.cone.visible = env.cones ? env.cones() : true;
+      // A sentry's wide cone from up on its tower spreads over the floor: drawn faint (its lamp's pool is the cue that matters).
+      this.cone.tint = (env.coneTint ?? 1) * (this.camp.role === 'sentry' ? CAMP.sentryCone : 1);
+      env.scene.add(this.cone.object);
+      this.setMode(this.camp.role === 'sentry' ? 'sentry' : 'patrol', 'spawn');
+      if (spec.down !== undefined && spec.down > 0) this.knockDown(spec.down);
+    }
+  }
+
+  /** P5-006: a camp rat on its camp business (not hunting, searching, waiting at a gap, fleeing or gone). */
+  private get campActive(): boolean {
+    return this.camp !== null && this.mode !== 'hunt' && this.mode !== 'blocked' && this.mode !== 'search' && this.mode !== 'flee' && this.mode !== 'gone';
+  }
+
+  /** P5-006: knocked down (stunned or asleep) for `sec` s (Infinity: until `wakeUp`): a body the camp finds. */
+  knockDown(sec: number): void {
+    if (!this.camp) return;
+    this.brain.group.release(this.id);
+    this.camp.knockDown();
+    this.downT = sec;
+    this.drainCamp();
+  }
+
+  /** P5-006: up again after being down. */
+  wakeUp(): void {
+    if (!this.camp || this.camp.act !== 'down') return;
+    this.downT = 0;
+    this.lookBase = this.yaw;
+    this.camp.wake();
+    this.drainCamp();
+  }
+
+  /** P5-006: a heard noise (the system hands every `noise:emit`), through the masking where it stands. */
+  hearNoise(stim: Stimulus, zones: readonly MaskingZone[]): void {
+    if (!this.camp || !this.campActive) return;
+    this.camp.hear(stim, { pos: this.pos, yaw: this.yaw + this.lookOff, scale: this.scale }, zones);
+    this.drainCamp();
+  }
+
+  /** P5-006: a whistle called it: a camp grunt hunts Haru at `at`, a sentry turns its lamp there; any other rival hunts too. */
+  calledTo(at: Vec3Tuple): void {
+    if (!this.alive() || this.mode === 'run' || this.mode === 'hunt') return;
+    if (this.camp) {
+      if (!this.campActive) return;
+      this.camp.called(at);
+      this.drainCamp();
+      return;
+    }
+    this.lastSeen = [...at];
+    this.meter = 1;
+    this.unseen = 0;
+    if (!this.gaveUp) this.setMode('hunt', 'whistle');
+  }
+
+  /** P5-006 staging: the camp meter set to `v` at Haru's spot (the HUD eye and cone shots). */
+  stageMeter(v: number): void {
+    if (!this.camp || !this.campActive) return;
+    const f = this.env.foe();
+    const m = this.camp.meter;
+    if (v < m.value) m.calm(v);
+    else if (v > m.value) m.stimulate(v - m.value, f ? [...f.pos] : [...this.pos]);
+  }
+
+  /** P5-006 staging: moves the lamp's flicker clock (`gap` or `sputter` in `offset` s). */
+  seekFlicker(to: 'gap' | 'sputter', offset = 0): void {
+    this.flicker?.seek(to, offset);
+  }
+
+  /** P5-006: the patrol walker (a lead's), for its follower. */
+  get patrol(): PatrolWalker | null {
+    return this.walker;
   }
 
   /** P3-015: the chase id of a thief run (`chase:start` / `chase:end`). */
@@ -416,7 +628,7 @@ export class RivalRat implements FightTarget {
       this.meter = 1;
       this.unseen = 0;
     }
-    if (this.mode !== 'hunt' && this.mode !== 'run') this.setMode('hunt', 'bitten');
+    if (this.mode !== 'hunt' && this.mode !== 'run' && this.ratKind !== 'sentry') this.enterHunt('bitten');
   }
 
   /** P4-082: the red telegraph flash is on (the last `RIVAL_FEEL.lead` s of a windup, hunting Haru). */
@@ -486,9 +698,23 @@ export class RivalRat implements FightTarget {
       this.run.hold = Math.max(this.run.hold, h.stagger);
       this.knock = [0, 0];
       if (!this.brain.alive) this.endChase('won');
-    } else if (this.mode !== 'hunt' && this.brain.alive) this.setMode('hunt', 'bitten');
+    } else if (this.mode !== 'hunt' && this.brain.alive && this.ratKind !== 'sentry') this.enterHunt('bitten');
     this.handle(ev);
     return true;
+  }
+
+  /** On the hunt now (a camp rat's mind goes with it: alert, no more camp senses until it loses him). */
+  private enterHunt(reason: string): void {
+    if (this.camp && this.camp.act !== 'hunt') {
+      if (this.camp.act === 'down') {
+        this.downT = 0;
+        this.camp.wake();
+      }
+      this.camp.called(this.env.foe()?.pos ?? this.pos);
+      this.camp.act = 'hunt';
+      this.camp.events.length = 0;
+    }
+    this.setMode('hunt', reason);
   }
 
   // ---- Modes and events
@@ -499,8 +725,14 @@ export class RivalRat implements FightTarget {
     this.mode = to;
     this.modeT = 0;
     this.env.bus.emit('rival:state', { id: this.id, from, to, reason });
-    if (to === 'hunt' && (from === 'idle' || from === 'return' || from === 'search')) this.bark('alert');
+    if (to === 'hunt' && (from === 'idle' || from === 'return' || from === 'search' || from === 'patrol' || from === 'wary' || from === 'investigate' || from === 'look')) this.bark('alert');
     if (to === 'return' && reason === 'lost') this.bark(this.lostWas === 'tail' ? 'taunt' : 'lost', true);
+    // P5-006: a camp rat's hunt that ended goes back to its route (its mind calms).
+    if (this.camp && to === 'return' && this.camp.act === 'hunt') {
+      this.camp.lostHunt(reason);
+      this.campReturn = null;
+      this.drainCamp();
+    }
   }
 
   /** A bark (the CH2 `dobu_<kind>` lines): at most one every 2.5 s per rat (`force` skips that, the lost line). */
@@ -666,7 +898,9 @@ export class RivalRat implements FightTarget {
   step(dt: number): void {
     this.stepping = true;
     try {
+      this.whistleAt = null;
       this.stepBody(dt);
+      if (this.camp) this.stepCone();
     } finally {
       this.stepping = false;
     }
@@ -689,6 +923,11 @@ export class RivalRat implements FightTarget {
     const f = this.env.foe();
     if (this.mode === 'run') {
       this.runStep(dt, f);
+      return;
+    }
+    // P5-006: a camp rat on its camp business (patrol, watch, wary, investigate, look, return, down).
+    if (this.campActive) {
+      this.campStep(dt, f);
       return;
     }
     if (f?.out && this.mode === 'hunt') this.calm('foe_out');
@@ -784,6 +1023,347 @@ export class RivalRat implements FightTarget {
     this.meter = 0;
     this.path = null;
     this.setMode('return', 'lost');
+  }
+
+  // ---- P5-006 camp stealth
+
+  /** The camp's eyes: where it looks (heading plus the look). */
+  private get gaze(): number {
+    return wrap(this.yaw + this.lookOff);
+  }
+
+  /** The partner of a patrol pair: the lead (for a follower) or the follower (for a lead), or null. */
+  private partner(): RivalRat | null {
+    if (this.pairLead) return this.env.others().find((o) => o.id === this.pairLead) ?? null;
+    return this.env.others().find((o) => o.pairLead === this.id) ?? null;
+  }
+
+  /** A follower's slot on its lead's route (a body behind), with the leg's heading; null without a lead walking a route. */
+  private slot(): { pos: Vec3Tuple; yaw: number; leadPaused: boolean } | null {
+    const lead = this.partner();
+    const w = lead?.patrol;
+    if (!lead || !w) return null;
+    const p = w.route.at(w.s - this.pairGap);
+    return { pos: p.pos, yaw: p.yaw, leadPaused: !w.walking };
+  }
+
+  /** A follower is in its slot and patrolling (its lead waits for it otherwise). */
+  private get inSlot(): boolean {
+    if (!this.camp || this.camp.act !== 'patrol') return false;
+    const sl = this.slot();
+    return !sl || flat(sl.pos, this.pos) <= CAMP.patrol.slot + 0.03;
+  }
+
+  /** The lamp's beam now (a sentry's lamp lit or sputtering), or null. */
+  private lampNow(): Beam | null {
+    if (!this.flicker || this.flicker.phase === 'gap' || this.mode === 'down') return null;
+    return lampBeam(this.lens, this.aimPt);
+  }
+
+  /** Turns the heading toward `want` at `rate` rad/s. */
+  private turnTo(want: number, rate: number, dt: number): void {
+    const dy = wrap(want - this.yaw);
+    const m = rate * dt;
+    this.yaw = wrap(this.yaw + Math.max(-m, Math.min(m, dy)));
+  }
+
+  /** Moves the feet toward `p` (a kinematic step along a route: at most `max` m/s, so it closes a small lag), on the ground. */
+  private chaseTo(p: Vec3Tuple, max: number, dt: number): void {
+    const d = flat(p, this.pos);
+    const step = max * dt;
+    if (d <= step) {
+      this.placeAt(p, dt);
+      return;
+    }
+    const k = step / d;
+    this.placeAt([this.pos[0] + (p[0] - this.pos[0]) * k, p[1], this.pos[2] + (p[2] - this.pos[2]) * k], dt);
+  }
+
+  /** Puts the feet at `p` (a kinematic step along a route), on the ground under it. */
+  private placeAt(p: Vec3Tuple, dt: number): void {
+    const g = this.ground(p[0], p[2], this.pos[1] + 0.06);
+    const y = g && Math.abs(g.y - p[1]) < 0.08 ? g.y : p[1];
+    this.speed = Math.hypot(p[0] - this.pos[0], p[2] - this.pos[2]) / dt;
+    this.vel = [(p[0] - this.pos[0]) / dt, (p[2] - this.pos[2]) / dt];
+    this.pos = [p[0], y, p[2]];
+    this.vy = 0;
+  }
+
+  /** One step of camp business: senses, then the body as the act says, then the lamp. */
+  private campStep(dt: number, f: FoeView | null): void {
+    const mind = this.camp as CampMind;
+    // The lamp's flicker (its phase changes go on the bus).
+    if (this.flicker) {
+      this.flicker.advance(dt);
+      const ph = this.flicker.phase;
+      if (ph !== this.lampPhase) {
+        // The lighter struck again (the flame catches): its click at the lens.
+        if (this.lampPhase === 'gap' && ph === 'on') this.env.bus.emit('sfx:play', { id: 'sfx_lighter_flick', pos: [...this.lens], gain: 0.7 });
+        this.lampPhase = ph;
+        this.env.bus.emit('dobu:lamp', { id: this.id, phase: ph });
+      }
+    }
+    if (mind.act === 'down') {
+      if (Number.isFinite(this.downT)) {
+        this.downT -= dt;
+        if (this.downT <= 0) this.wakeUp();
+      }
+      this.speed = 0;
+      this.vel = [0, 0];
+      this.lookOff = 0;
+      this.updateLamp(0);
+      return;
+    }
+    const peers: CampPeer[] = [];
+    for (const o of this.env.others()) if (o !== this) peers.push({ id: o.id, pos: o.feet, down: o.mode === 'down', scale: o.scale });
+    const foe = f && !f.out ? { pos: f.pos, movement: f.movement ?? (f.speed !== undefined && f.speed > 1.6 ? 'sprint' : f.speed !== undefined && f.speed > 0.05 ? 'walk' : 'still'), hidden: f.hidden, out: f.out, ...(f.reared ? { reared: true } : {}) } : null;
+    const env = { light: this.env.light ? this.env.light() : 0.5, occluded: (a: Vec3Tuple, b: Vec3Tuple) => this.occluded(a, b) };
+    mind.sense(dt, { pos: this.pos, yaw: this.gaze, scale: this.scale }, foe, env, this.lampNow(), peers);
+    mind.stepLook(dt);
+    this.drainCamp();
+    if (!this.campActive) return;
+    if (mind.role === 'sentry') this.sentryBody(dt);
+    else this.gruntBody(dt);
+    this.updateLamp(dt);
+  }
+
+  /** A sentry never moves: it sweeps its lamp, or turns it on the spot it tracks. */
+  private sentryBody(dt: number): void {
+    const mind = this.camp as CampMind;
+    const S = this.spec.sentry ?? {};
+    const floor = S.floorY ?? this.env.floorY ?? 0;
+    this.speed = 0;
+    this.vel = [0, 0];
+    this.lookOff = 0;
+    if (mind.act === 'track' && mind.meter.lastKnown) {
+      const lk = mind.meter.lastKnown;
+      this.turnTo(yawTo(this.pos, lk), CAMP.sentry.track, dt);
+      // The beam's aim slides to the spot (where he was, on the floor or on what he stood on).
+      const k = Math.min(1, dt * 6);
+      const ty = Math.max(floor, lk[1]);
+      this.aimPt = [this.aimPt[0] + (lk[0] - this.aimPt[0]) * k, this.aimPt[1] + (ty - this.aimPt[1]) * k, this.aimPt[2] + (lk[2] - this.aimPt[2]) * k];
+    } else {
+      this.sweepT += dt;
+      const want = sweepYaw(this.homeYaw, this.sweepT, S.sweep ?? CAMP.sentry.sweep, S.period ?? CAMP.sentry.period);
+      this.turnTo(want, CAMP.sentry.track, dt);
+      const aim = S.aim ?? CAMP.sentry.aim;
+      const target: Vec3Tuple = [this.pos[0] + Math.sin(this.yaw) * aim, floor, this.pos[2] + Math.cos(this.yaw) * aim];
+      const k = Math.min(1, dt * 6);
+      this.aimPt = [this.aimPt[0] + (target[0] - this.aimPt[0]) * k, floor, this.aimPt[2] + (target[2] - this.aimPt[2]) * k];
+    }
+    this.turn = wrap(this.yaw - this.prevYaw) / dt;
+  }
+
+  /** A grunt's body by its act: the route (kinematic), a stop to look, a walk to a spot, a look round, the walk back. */
+  private gruntBody(dt: number): void {
+    const mind = this.camp as CampMind;
+    const M = DOBU.move;
+    let goal: Vec3Tuple | null = null;
+    let speed = 0;
+    let face: number | null = null;
+    const act = mind.act;
+    if (act === 'patrol') {
+      this.lookOff = 0;
+      if (this.walker) {
+        // Off its route (back from a search): it walks there first, the walker held. On it, it walks the route; a lead
+        // waits for its partner (in its slot and patrolling) before it walks on.
+        const at = this.walker.pose();
+        if (flat(at.pos, this.pos) > CAMP.patrol.join) {
+          goal = at.pos;
+          speed = CAMP.patrol.speed;
+        } else {
+          const p = this.partner();
+          this.walker.step(dt, p !== null && !p.inSlot);
+          const pose = this.walker.pose();
+          this.chaseTo(pose.pos, CAMP.patrol.speed + 0.6, dt);
+          this.turnTo(pose.yaw, M.turnRate * 0.7, dt);
+          this.lookOff = pose.look;
+        }
+      } else if (this.pairLead) {
+        const sl = this.slot();
+        if (sl && flat(sl.pos, this.pos) > CAMP.patrol.join) {
+          goal = sl.pos;
+          speed = CAMP.patrol.speed * 1.3;
+        } else if (sl) {
+          this.chaseTo(sl.pos, CAMP.patrol.speed + 0.6, dt);
+          this.turnTo(sl.yaw, M.turnRate * 0.7, dt);
+          // At a corner the follower looks the other way from its lead.
+          const lead = this.partner();
+          this.lookOff = sl.leadPaused && lead ? -lead.lookOff : 0;
+        } else face = this.homeYaw;
+      } else {
+        // A post: stands at home, facing out.
+        if (flat(this.home, this.pos) > 0.12) {
+          goal = this.home;
+          speed = CAMP.patrol.speed;
+        } else face = this.homeYaw;
+      }
+    } else if (act === 'wary') {
+      this.lookOff = 0;
+      const lk = mind.meter.lastKnown;
+      if (lk) face = yawTo(this.pos, lk);
+    } else if (act === 'investigate') {
+      this.lookOff = 0;
+      const g = mind.goal;
+      const arrive = mind.bodyGoal ? CAMP.investigate.body : CAMP.investigate.arrive;
+      if (!g || flat(g, this.pos) <= arrive) {
+        this.lookBase = this.yaw;
+        mind.arrived();
+        this.drainCamp();
+      } else {
+        const p = this.planTo(g, dt);
+        if (!p || !p.found || this.blockedBy) {
+          // No way there (a squeeze it is too big for, or none): it looks from where it stands.
+          this.lookBase = g ? yawTo(this.pos, g) : this.yaw;
+          mind.arrived();
+          this.drainCamp();
+        } else {
+          goal = g;
+          speed = CAMP.investigate.speed;
+        }
+      }
+    } else if (act === 'look') {
+      const u = mind.lookT / CAMP.investigate.look;
+      this.lookOff = 0;
+      face = this.lookBase + CAMP.investigate.sweep * Math.sin(2 * Math.PI * u);
+    } else if (act === 'return') {
+      this.lookOff = 0;
+      if (!this.campReturn) {
+        if (this.walker) {
+          this.walker.s = this.walker.route.nearest(this.pos);
+          this.walker.pauseLeft = 0;
+          this.walker.corner = -1;
+          this.campReturn = this.walker.route.at(this.walker.s).pos;
+        } else if (!this.pairLead) this.campReturn = [...this.home];
+      }
+      const target = this.pairLead ? (this.slot()?.pos ?? this.home) : (this.campReturn ?? this.home);
+      if (flat(target, this.pos) <= CAMP.patrol.slot) {
+        this.campReturn = null;
+        mind.returned();
+        this.drainCamp();
+      } else {
+        goal = target;
+        speed = CAMP.patrol.speed;
+      }
+    }
+    if (goal) {
+      // Walking (not fighting): the foe is left out so it never turns to face him on its own.
+      this.move(dt, this.brain.step(dt, { dist: null }).intent, null, goal, speed, false, true);
+      return;
+    }
+    if (face !== null) this.turnTo(face, M.turnRate * 0.6, dt);
+    if (act !== 'patrol' || (!this.walker && !this.pairLead) || face !== null) {
+      // Standing: brake to a stop.
+      this.vel = [0, 0];
+      this.speed = 0;
+    }
+    this.turn = wrap(this.yaw - this.prevYaw) / dt;
+  }
+
+  /** The sentry's lamp: its lens on the head, its beam to the aim point, the flame's strength. */
+  private updateLamp(_dt: number): void {
+    if (!this.flicker) return;
+    const c = Math.cos(this.yaw);
+    const sn = Math.sin(this.yaw);
+    const L = this.lensLocal;
+    this.lens = [this.pos[0] + L[0] * c + L[2] * sn, this.pos[1] + L[1], this.pos[2] - L[0] * sn + L[2] * c];
+    const dx = this.aimPt[0] - this.lens[0];
+    const dy = this.aimPt[1] - this.lens[1];
+    const dz = this.aimPt[2] - this.lens[2];
+    const l = Math.max(1e-6, Math.hypot(dx, dy, dz));
+    this.lampDir = [dx / l, dy / l, dz / l];
+    const factor = this.mode === 'down' || this.mode === 'gone' ? 0 : this.flicker.factor;
+    this.lamp?.aim(this.lens, this.lampDir, factor);
+  }
+
+  /** Hands the mind's events on: act changes are modes, meter changes `rival:detect`, barks, a whistle, a body found. */
+  private drainCamp(): void {
+    const mind = this.camp;
+    if (!mind) return;
+    const evs = mind.events.splice(0);
+    for (const e of evs) {
+      if (e.kind === 'act') {
+        if (e.to === 'hunt') {
+          const lk = mind.meter.lastKnown ?? this.env.foe()?.pos ?? null;
+          if (lk) this.lastSeen = [...lk];
+          this.meter = 1;
+          this.unseen = 0;
+          this.campReturn = null;
+          this.setMode('hunt', e.reason);
+        } else {
+          if (e.to === 'return' || e.to === 'patrol') this.campReturn = null;
+          const to = CAMP_MODE[e.to];
+          if (to !== this.mode) this.setMode(to, e.reason);
+          if (e.to === 'down') this.anim.clips.play('cower');
+          if (e.from === 'down') this.anim.clips.stop('cower');
+        }
+      } else if (e.kind === 'meter') {
+        this.env.bus.emit('rival:detect', { id: this.id, from: e.from, to: e.to, act: mind.act, reason: 'meter', meter: Number(mind.meter.value.toFixed(3)) });
+        // A pair shares what one of them found (investigating and up).
+        const rank = (x: string): number => (x === 'alert' ? 3 : x === 'investigating' ? 2 : x === 'suspicious' ? 1 : 0);
+        if (rank(e.to) > rank(e.from) && rank(e.to) >= 2 && mind.meter.lastKnown) {
+          const p = this.partner();
+          if (p?.camp) {
+            p.camp.share(mind.meter.value, mind.meter.lastKnown);
+            p.drainCamp();
+          }
+        }
+      } else if (e.kind === 'bark') this.bark(e.state, e.state === 'whistle' || e.state === 'body_found');
+      else if (e.kind === 'whistle') {
+        this.whistleAt = [...e.at];
+      } else if (e.kind === 'body') this.env.bus.emit('rival:body', { id: this.id, body: e.id, pos: r3(e.pos) });
+    }
+  }
+
+  /** A clear line between two points (the camp's eyes and the cone): a solid in between blocks it. */
+  private occluded(a: Vec3Tuple, b: Vec3Tuple): boolean {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const dz = b[2] - a[2];
+    const d = Math.hypot(dx, dy, dz);
+    if (d < 1e-4) return false;
+    return this.env.physics.raycastWorld({ x: a[0], y: a[1], z: a[2] }, { x: dx / d, y: dy / d, z: dz / d }, d - 0.04, false) !== null;
+  }
+
+  /** The cone's colour state: calm, wary (amber), on the hunt (red). */
+  private coneState(): AiState {
+    const m = this.camp;
+    if (!m) return 'patrol';
+    if (this.mode === 'hunt' || this.mode === 'blocked') return 'alert';
+    if (this.mode === 'search') return 'search';
+    switch (m.act) {
+      case 'wary':
+        return 'suspicious';
+      case 'investigate':
+      case 'look':
+        return 'investigate';
+      case 'track':
+        return m.meter.state === 'alert' || m.whistled ? 'alert' : m.meter.state === 'investigating' ? 'investigate' : 'suspicious';
+      case 'return':
+        return 'return';
+      default:
+        return 'patrol';
+    }
+  }
+
+  /** The floor cone follows the gaze (a sentry's sits on the floor under its tower). */
+  private stepCone(): void {
+    const cone = this.cone;
+    if (!cone) return;
+    // In a fight the pips, the ring and the red flash are the cues: a grunt on the hunt draws no floor cone.
+    // A sentry that has whistled shows where it looks with its lamp, not a red sheet over the floor under its tower.
+    const fighting = (this.camp?.role === 'grunt' && (this.mode === 'hunt' || this.mode === 'blocked' || this.mode === 'search')) || (this.camp?.role === 'sentry' && this.coneState() === 'alert');
+    const hide = fighting || this.mode === 'down' || this.mode === 'gone' || this.mode === 'flee' || !(this.env.cones ? this.env.cones() : true);
+    cone.visible = !hide;
+    if (hide) return;
+    const floor = this.spec.sentry?.floorY ?? this.env.floorY ?? 0;
+    const foot: Vec3Tuple = this.camp?.role === 'sentry' ? [this.pos[0], floor, this.pos[2]] : this.pos;
+    cone.step(foot, this.gaze, this.coneState(), (a, b) => this.occluded(a, b), this.camp?.role === 'sentry' ? 90 : CAMP.band.grunt.down);
+  }
+
+  /** P5-006: shows or hides the floor cone. */
+  setConeVisible(on: boolean): void {
+    if (this.cone) this.cone.visible = on && this.mode !== 'down' && this.mode !== 'gone';
   }
 
   // ---- P3-015 tail
@@ -1180,18 +1760,30 @@ export class RivalRat implements FightTarget {
     const sway = this.stunT > 0 ? Math.sin(this.clock * 9) * 0.07 * Math.min(1, this.stunT / 0.2) : 0;
     this.object.rotation.set(0, yaw, sway);
     this.drawFeel();
+    this.drawCamp(p);
     if (animDt <= 0) return;
     this.object.updateMatrixWorld(true);
     const f = this.env.foe();
     const fighting = this.mode === 'hunt' || this.mode === 'blocked';
     // A tailing rat watches him too (the head look at), from further off.
     const near = !!f && ((fighting && flat(f.pos, p) < 3) || (this.mode === 'tail' && flat(f.pos, p) < 6)) && this.brain.phase !== 'strike';
+    // P5-006: a camp rat's head looks where its eyes do (a corner's look round, a wary stare at the spot).
+    const campLook = !near && this.campActive && this.mode !== 'down' && this.mode !== 'sentry' && Math.abs(this.lookOff) > 0.02;
+    const wary = !near && this.camp && this.mode === 'wary' ? this.camp.meter.lastKnown : null;
     if (near && f) {
       this.lookAt.set(f.pos[0], f.pos[1] + 0.06, f.pos[2]);
       this.anim.look.target = this.lookAt;
+    } else if (wary) {
+      this.lookAt.set(wary[0], wary[1] + 0.06, wary[2]);
+      this.anim.look.target = this.lookAt;
+    } else if (campLook) {
+      const g = yaw + this.lookOff;
+      this.lookAt.set(p[0] + Math.sin(g) * 2, p[1] + 0.06, p[2] + Math.cos(g) * 2);
+      this.anim.look.target = this.lookAt;
     } else if (this.looking) this.anim.look.target = null;
-    this.looking = near;
-    const face = this.mode === 'flee' ? 'scared' : this.stunT > 0 ? 'surprised' : fighting ? 'angry' : this.mode === 'search' || this.mode === 'tail' ? 'suspicious' : this.mode === 'run' ? 'smug' : 'neutral';
+    this.looking = near || !!wary || campLook;
+    const campFace = this.mode === 'down' ? 'sleepy' : this.mode === 'wary' || this.mode === 'investigate' || this.mode === 'look' || (this.mode === 'sentry' && this.camp?.act === 'track') ? 'suspicious' : null;
+    const face = campFace ?? (this.mode === 'flee' ? 'scared' : this.stunT > 0 ? 'surprised' : fighting ? 'angry' : this.mode === 'search' || this.mode === 'tail' ? 'suspicious' : this.mode === 'run' ? 'smug' : 'neutral');
     if (face !== this.faceShown) {
       this.faceShown = face;
       this.anim.face.setPreset(face);
@@ -1212,6 +1804,28 @@ export class RivalRat implements FightTarget {
       for (let i = 0; i < 30; i++) this.anim.update(1 / 60, { ...motion, speed: 0 });
     }
     this.anim.update(animDt, motion);
+  }
+
+  /** P5-006: the lamp's light on the drawn lens and the flame's glow; the floor cone on the drawn feet. */
+  private drawCamp(p: Vec3Tuple): void {
+    if (this.cone) {
+      const floor = this.spec.sentry?.floorY ?? this.env.floorY ?? 0;
+      this.cone.place(p[0], this.camp?.role === 'sentry' ? floor : p[1], p[2]);
+    }
+    const hg = this.headgear;
+    if (!hg) return;
+    const f = this.lamp?.strength ?? (this.flicker && this.mode !== 'down' ? this.flicker.factor : 0);
+    hg.flame.emissiveIntensity = 5 * f;
+    hg.lens.visible = true;
+    this.object.updateMatrixWorld(true);
+    hg.lens.getWorldPosition(this.lensW);
+    // The lens in the body's frame, for the sim's light source (measured off the drawn head, so the light and the flame agree).
+    const c = Math.cos(this.object.rotation.y);
+    const sn = Math.sin(this.object.rotation.y);
+    const dx = this.lensW.x - p[0];
+    const dz = this.lensW.z - p[2];
+    this.lensLocal = [dx * c - dz * sn, this.lensW.y - p[1], dx * sn + dz * c];
+    this.lamp?.draw(this.lensW);
   }
 
   /**
@@ -1261,7 +1875,14 @@ export class RivalRat implements FightTarget {
 
   /** The HUD eye: a guard-like state and the sight meter. */
   eye(): { id: string; state: string; meter: number; pos: Vec3Tuple; kind: 'rat' } | null {
-    if (this.mode === 'gone' || this.mode === 'flee') return null;
+    if (this.mode === 'gone' || this.mode === 'flee' || this.mode === 'down') return null;
+    // P5-006: a camp rat shows the shared meter's state (suspicious, investigating, alert) and fill.
+    const m = this.camp;
+    if (m && this.campActive) {
+      const st = m.meter.state;
+      const state = st === 'alert' ? 'alert' : m.act === 'investigate' || m.act === 'look' || st === 'investigating' ? 'investigate' : st === 'suspicious' || m.act === 'wary' ? 'suspicious' : m.act === 'return' ? 'return' : 'patrol';
+      return { id: this.id, state, meter: Number(m.meter.value.toFixed(3)), pos: [...this.pos], kind: 'rat' };
+    }
     const hot = this.mode === 'hunt' || this.mode === 'blocked' || this.mode === 'run';
     const state = hot ? 'alert' : this.mode === 'tail' ? 'suspicious' : this.mode === 'search' ? 'search' : this.mode === 'return' ? 'return' : this.meter >= 0.5 ? 'suspicious' : 'patrol';
     return { id: this.id, state, meter: hot ? 1 : this.mode === 'tail' ? Math.max(0.6, this.meter) : this.meter, pos: [...this.pos], kind: 'rat' };
@@ -1306,6 +1927,36 @@ export class RivalRat implements FightTarget {
       run: this.run
         ? { s: Number(this.run.s.toFixed(3)), length: Number(this.run.length.toFixed(3)), foeS: Number(this.run.foeS.toFixed(3)), behind: Number(this.run.behind.toFixed(3)), speed: Number(this.run.speed.toFixed(3)), farT: Number(this.run.farT.toFixed(3)), lost: this.run.lost, done: this.run.done, points: this.run.points.map((q) => ({ at: [...q.at] as Vec3Tuple, ...(q.move ? { move: q.move } : {}) })) }
         : null,
+      camp: this.campInfo(),
+    };
+  }
+
+  /** P5-006: the camp snapshot (null: not a camp rat). */
+  campInfo(): CampInfo | null {
+    const m = this.camp;
+    if (!m) return null;
+    const w = this.walker;
+    const p = this.partner();
+    const fl = this.flicker;
+    return {
+      role: m.role,
+      act: m.act,
+      meter: Number(m.meter.value.toFixed(3)),
+      state: m.meter.state,
+      lastKnown: m.meter.lastKnown ? r3(m.meter.lastKnown) : null,
+      unseenFor: Number(Math.min(99, m.meter.unseenFor).toFixed(2)),
+      rate: Number((m.last?.rate ?? 0).toFixed(4)),
+      reason: m.last?.reason ?? null,
+      gaze: Number(this.gaze.toFixed(3)),
+      goal: m.goal ? r3(m.goal) : null,
+      route: w ? { s: Number(w.s.toFixed(3)), length: Number(w.route.length.toFixed(3)), pause: Number(w.pauseLeft.toFixed(2)), corner: w.corner, turns: w.turns } : null,
+      lead: this.pairLead,
+      partnerGap: p ? Number(flat(p.feet, this.pos).toFixed(3)) : null,
+      lamp: fl
+        ? { phase: fl.phase, factor: Number((this.mode === 'down' ? 0 : fl.factor).toFixed(3)), gapLeft: Number(fl.gapLeft.toFixed(2)), nextGapIn: Number(fl.nextGapIn.toFixed(2)), aim: r3(this.aimPt), lens: r3(this.lens), dir: r3(this.lampDir), yaw: Number(this.yaw.toFixed(3)) }
+        : null,
+      down: m.act === 'down' ? Number((Number.isFinite(this.downT) ? this.downT : 9999).toFixed(2)) : null,
+      bodies: [...m.bodies],
     };
   }
 
@@ -1314,5 +1965,13 @@ export class RivalRat implements FightTarget {
     this.brain.group.release(this.id);
     this.object.removeFromParent();
     this.model.dispose();
+    // P5-006: the lamp goes back to the pool, the cone off the floor.
+    if (this.lamp) {
+      this.lamp.dispose();
+      this.env.lamps?.give(this.lamp.light);
+      this.lamp = null;
+    }
+    this.cone?.dispose();
+    this.cone = null;
   }
 }

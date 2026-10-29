@@ -79,7 +79,7 @@ export const DOBU = {
   /** Knockback decay (1/s). */
   knockDecay: 8,
   /** P4-082: a grunt takes 5 (was 3: one combo beat it), the thief 2. */
-  health: { grunt: 5, thief: 2 },
+  health: { grunt: 5, thief: 2, sentry: 4 },
   /**
    * P4-082 the guard (GAME.md "Combat feel"): a rat of `kinds` braces against bites: a bite on it is blocked (no damage, no
    * stagger) except while it recovers from its own attack (the punish window) or is stunned. A lunge breaks the guard (the
@@ -90,7 +90,7 @@ export const DOBU = {
    */
   guard: { kinds: ['grunt'] as readonly RivalKind[], shove: 0.35, flash: [0.32, 0.4, 0.55] as const, wary: 2.5, waryStagger: 0.4 },
   /** Chance a windup is a lunge (when the distance allows both). */
-  lungeChance: { grunt: 0.4, thief: 0.15 },
+  lungeChance: { grunt: 0.4, thief: 0.15, sentry: 0.3 },
   /** Beaten: runs off at `speed` and is gone after `gone` s. */
   flee: { speed: 2.8, gone: 4 },
   /** Lose: not seen for `unseen` s with no path to the last seen spot; a search looks round for `search` s. */
@@ -113,4 +113,5 @@ export const DOBU = {
   nav: { cell: 0.05, top: 0.6, window: 16 },
 } as const;
 
-export type RivalKind = 'grunt' | 'thief';
+/** P5-006: `sentry` is the camp's lookout on a tower (a lighter lamp on its head; it never leaves the tower). */
+export type RivalKind = 'grunt' | 'thief' | 'sentry';

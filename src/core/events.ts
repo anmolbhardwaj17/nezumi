@@ -307,6 +307,20 @@ export interface GameEvents {
    * too_high, no_path) or unseen.
    */
   'rival:lost': { id: string; was: 'tail' | 'hunt'; why: string; gap: string | null; pos: Vec3Tuple; unseen: number };
+  /**
+   * P5-006 camp stealth: a camp rival's detection meter changed state (unaware, suspicious, investigating, alert: the shared
+   * meter), with its act now (`camp.ts` CampAct) and why (seen, heard, partner, whistle, body).
+   */
+  'rival:detect': { id: string; from: string; to: string; act: string; reason: string; meter: number };
+  /** P5-006: a camp rival found a downed mate (`body`): it goes to look (investigating, never alert). */
+  'rival:body': { id: string; body: string; pos: Vec3Tuple };
+  /**
+   * P5-006: a sentry went alert and blew its whistle at `pos` (heard `radius` m, through any masking): every rival within `call`
+   * m hunts Haru at `at` (his last known spot); `called` lists them.
+   */
+  'dobu:whistle': { id: string; pos: Vec3Tuple; at: Vec3Tuple; radius: number; call: number; called: string[] };
+  /** P5-006: a sentry's lighter lamp changed phase: `sputter` (the flame stutters), `gap` (out while it is struck again), `on`. */
+  'dobu:lamp': { id: string; phase: 'on' | 'sputter' | 'gap' };
   /** P3-015: the thief got away: Haru was more than 8 m behind him for 6 s (his chase ends `lost`). */
   'thief:lost': { id: string; behind: number; pos: Vec3Tuple };
   /** P3-015: the thief reached the end of his run (`lost`: he had already got away); he is gone. */

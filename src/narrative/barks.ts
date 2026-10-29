@@ -93,13 +93,20 @@ export const RIVAL_FALLBACK_BARKS: Record<string, string> = {
   lost: 'He is gone. Where?',
   back_to_work: 'Back to it.',
   taunt: 'Too slow, runner.',
+  // P5-006 camp stealth (the CH4 file has the real lines; these cover a lab outside a mission).
+  suspicious: 'Hm? Who is there?',
+  investigating: 'Something moved.',
+  whistle: 'Whistle up!',
+  lost_him: 'Lost him.',
+  body_found: 'Hey! Wake up!',
 };
 
 /** The rival bark ids to try in a chapter, best first. */
 export const rivalBarkIds = (archetype: string, state: string, chapter: number | null = 1): string[] => {
   const c = barkChapter(chapter);
   const two = `CH2_bark_${archetype}_${state}`;
-  return c > 2 ? [`CH${c}_bark_${archetype}_${state}`, two] : [two];
+  // P5-006: a later chapter's own take on a CH2 state is named `CH<n>_bark_<archetype>_ch<n>_<state>` (CH4's grunt lines).
+  return c > 2 ? [`CH${c}_bark_${archetype}_${state}`, `CH${c}_bark_${archetype}_ch${c}_${state}`, two] : [two];
 };
 
 /**

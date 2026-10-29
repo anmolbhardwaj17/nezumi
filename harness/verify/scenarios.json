@@ -17384,6 +17384,100 @@
     }
    ],
    "_note": "P5-036 negative control: an invisible full screen child of #ui-root (the P4-057 retry card bug's shape) over M01 after New Game. mouse_look_real's check must fail (no lock, no yaw); this scenario passes only when it does."
+  },
+  {
+   "name": "camp_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "camp_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'camp_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__campLab = {case: 'stealth'}"
+    },
+    {
+     "script": "harness/verify/scripts/camp_lab.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P5-006 Dobu-kai camp stealth in camp_lab, input only (staging: respawns, region('camp', {op: 'spawn'}) for the two sentries on their towers and the patrol pair round the block, staged meters for the stills). Haru sneaks to the dark spot before each lamp pool, waits still for the lighter lamp's flicker gap (dobu:lamp gap) and crosses the pool at a run while it is out (metrics.crossA, crossB: gapLeft at the start, crossing time, the lamp and the sentry meter after), sneaks behind the hide crate, waits for the pair to walk away round the block, sneaks the south strip (standing still while a grunt has him in view within 4 m) and crawls through the squeeze slot to the goal. No rival:detect to investigating or alert, no hunt, no dobu:whistle (metrics.events quotes every rival:detect, rival:state and dobu:lamp); the pair kept its gap (metrics.pairGap 0.4 to 0.62 m) and stopped at its corners. Shots camp_lamp_pool, camp_patrol_pair, camp_lamp_wall (a sentry tracking a spot by the south wall: the pool on the floor and the wall), camp_sentry_tower, camp_hud_eyes (staged meters: eyes for sentry_b and both grunts)."
+  },
+  {
+   "name": "camp_lab_whistle",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "camp_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'camp_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "window.__campLab = {case: 'whistle'}"
+    },
+    {
+     "script": "harness/verify/scripts/camp_lab.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P5-006 the same camp_lab route at a sprint, input only (staging: the respawn and the camp spawn): sentry_a's lamp catches him, the sentry goes alert and blows its whistle (dobu:whistle quoted with metrics.called: every rival within 12 m), the patrol pair hunts and fights him (fight:start, a windup). He runs for the squeeze slot and crawls through: the grunts are too big and wait at its mouth (rival:blocked too_big camp_gap, the existing rule), then lose him (rival:lost). Shots camp_whistle_fight, camp_gap_wait."
+  },
+  {
+   "name": "region_leak_camp_lab",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['camp_lab', 'test_room'], cycles: 4 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-006 leak check with the camp (two pooled sentry lamp lights, the ceiling grates) in camp_lab"
   }
  ]
 }
