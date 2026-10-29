@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T21:41:16.536Z",
+  "updated": "2026-10-29T23:26:01.538Z",
   "phases": [
     {
       "id": "P0",
@@ -13408,14 +13408,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Accept also: flakecheck m02_caught_flow --runs 8 --jobs 4 --load 2 gives 8/8; a real stall over 2000 ms still fails.",
         "Verifier P5-037: also failed once with 'the loading screen showed on 23 frames of a checkpoint reload' under load; cover this variant too."
       ],
       "created": "2026-10-29T19:11:44.836Z",
-      "started": "2026-10-29T19:55:51.248Z"
+      "started": "2026-10-29T19:55:51.248Z",
+      "done": "2026-10-29T23:26:01.427Z",
+      "summary": "Caught reload: quiet reload shows the loading screen upfront only from a warm sample of 1500 ms or more (real bug: a slow cold load made a 0.45 s reload flash the screen); check uses reload CPU on contended pages, 4 s hard cap. Verifier on e9b7e267: flakecheck m02_caught_flow 8/8 under load, reloadstall=2500 and reloadloud=1 fail, loading and caught scenarios ok, shots read, 19 missions ok (5 rerun after host load).",
+      "commit": "f443e46a"
     },
     {
       "id": "P5-041",
@@ -13449,10 +13452,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
       "notes": [
-        "Verifier P5-037: region_leak also timed out at 180 s in the same loaded quick run and passed alone (43 s). Cover both region scenarios. Also: m02_markers, m02_hide_unseen, m02_hide_fridge were not picked into quick despite quick.json mapping; check the mapping."
+        "Verifier P5-037: region_leak also timed out at 180 s in the same loaded quick run and passed alone (43 s). Cover both region scenarios. Also: m02_markers, m02_hide_unseen, m02_hide_fridge were not picked into quick despite quick.json mapping; check the mapping.",
+        "attempt 1 failed: Criterion 7: quick commit fallback does not fire in .worktrees/verify because 59 stale untracked harness/look_proof/ files count as mappable (quickset.mjs isMappable); ignore untracked files or unmappable look_proof, and optionally clean snapshot leftovers in snapshot.mjs. Also: a null 5 s __scriptProgress probe on a busy page was read as 'no progress marks' (retry once / treat as unknown). Flakecheck 8/8 passed on rerun."
       ],
       "created": "2026-10-29T19:43:02.033Z",
       "started": "2026-10-29T19:55:51.310Z"
@@ -13486,10 +13490,30 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "P5-041 builder: M02 --mission also timed out once ('autopilot timed out after 315000 ms', 648 s wall, load 29) at step 7 of 8 in the den with Obaa Miso's line showing; rerun passed in 78 s. Make M02's autopilot budget load-safe (budget on progress, like P5-042's S.progress) as part of this task."
+      ],
+      "created": "2026-10-29T21:41:14.195Z",
+      "started": "2026-10-29T23:19:48.923Z"
+    },
+    {
+      "id": "P5-045",
+      "phase": "P5",
+      "title": "Flake: region_leak texture count drifts under heavy load (79 -> 77/81)",
+      "desc": "Verifier P5-042: under double load (load average 35 to 45) region_leak failed 3 times with 'cycle 1: textures 79 -> 77 / 78 -> 79 / 77 -> 81 (leak)'. Not seen at normal flakecheck load. Find whether textures are still loading or disposing when counted (settle on events, not time) or a real leak.",
+      "accept": [
+        "flakecheck region_leak --runs 8 --jobs 4 --load 4 gives 8/8; a real leak still fails; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-29T21:41:14.195Z"
+      "created": "2026-10-29T23:26:01.538Z"
     }
   ]
 }
