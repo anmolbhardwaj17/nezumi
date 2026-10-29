@@ -216,3 +216,4 @@
 {"id":"mmvspbhr0","ts":"2026-10-28T22:44:02.154Z","reply":"Vague brief plus light builder testing: each verifier found the next gap, about 2 h per round trip. Now camera tasks get full acceptance up front, builders run a 5-run flakecheck before reporting, and attempt 3 cuts scope.","tasks":[]}
 {"id":"mmvta17li","ts":"2026-10-29T08:23:59.659Z","reply":"Done. P4-101 changes the gate so a narrow fix needs only the failed items, quick and every mission once. Shared-code fixes still get the full run. It lands before the P4 retry.","tasks":["P4-101"]}
 {"id":"mmvtppuah","ts":"2026-10-29T15:43:25.759Z","reply":"On it now as P5-036, priority 1. A builder is finding the cause with real mouse input and will update /play/ when fixed.","tasks":["P5-036"]}
+{"id":"mmvtqtqce","ts":"2026-10-29T16:14:12.781Z","reply":"Resumed: P5-005 verifier restarted; P5-009 continues from its saved work as soon as the mouse fix builder finishes.","tasks":["P5-005","P5-009"]}

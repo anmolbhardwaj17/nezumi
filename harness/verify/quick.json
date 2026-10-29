@@ -5,7 +5,7 @@
     "title", "test_scene", "test_street_night_rain", "test_room_walk", "rat_lineup", "rat_anatomy", "rat_gait", "player_rat_gait",
     "camera_settings", "camera_walls", "test_course_run", "test_course_verbs", "den_night_views", "den_verbs", "ramen_kitchen_night_views",
     "ramen_kitchen_route", "region_leak", "region_travel", "region_anchors", "mission_test", "ui_menus", "ui_hud_mission", "m01_pups",
-    "den_light_gem", "stealth_lab_sight", "stealth_lab_alert", "stealth_lab_hide", "m02_caught", "tight_spaces", "teleport_pose"
+    "den_light_gem", "stealth_lab_sight", "stealth_lab_alert", "stealth_lab_hide", "m02_caught", "tight_spaces", "teleport_pose", "mouse_look_real"
   ],
   "areas": [
     { "path": "src/actors/player/camera", "scenarios": ["camera_tight", "camera_ledge_overlook", "camera_wall_back", "camera_walkoff", "camera_den", "camera_m01_jump", "move_seq_camera_follow", "move_seq_w_camera_start", "move_seq_w_camera_land", "camera_chest", "camera_channel", "camera_tube_look", "camera_actors", "look_up_shots", "camera_walls_w", "move_seq_camera_back", "move_seq_camera_jump"] },
@@ -283,7 +283,7 @@
     { "path": "src/render/", "scenarios": ["test_street_day", "den_night_rain", "den_day", "rat_front_night_den", "back_alley_night_views", "shotengai_west_night_views", "ui_quality_switch", "camera_den", "look_proof"] },
 
     { "path": "src/ui/hud/", "scenarios": ["step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts", "fight_feedback"] },
-    { "path": "src/ui/styles.css", "scenarios": ["hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart"] },
+    { "path": "src/ui/styles.css", "scenarios": ["mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart"] },
     { "path": "src/ui/menu/", "scenarios": ["ui_gamepad", "ui_settings_persist", "ui_mobile", "ui_fullscreen", "core_next", "results_next", "den_shop_gamepad"] },
     { "path": "src/ui/den/", "scenarios": ["den_hub_flow", "den_hub_shots", "den_shop_wardrobe", "den_shop_gamepad", "den_cook", "den_denki_workshop"] },
     { "path": "src/ui/cooking/", "scenarios": ["cooking_keyboard", "cooking_bot", "cooking_shots", "den_cook"] },
@@ -401,8 +401,8 @@
 
     { "path": "src/core/input/", "scenarios": ["ui_gamepad", "ui_prompts", "ui_settings_persist", "den_shop_gamepad", "debug_input_overlay"] },
     { "path": "src/core/input/manager", "scenarios": ["cutscene_test", "ui_gamepad", "ui_prompts"] },
-    { "path": "src/core/input/pointerLock", "scenarios": ["ui_fullscreen", "camera_settings"] },
-    { "path": "src/core/input/keyboardMouse.ts", "scenarios": ["ui_menus", "camera_settings", "ui_settings_persist"] },
+    { "path": "src/core/input/pointerLock", "scenarios": ["mouse_look_real_negative", "ui_fullscreen", "camera_settings"] },
+    { "path": "src/core/input/keyboardMouse.ts", "scenarios": ["mouse_look_real_negative", "ui_menus", "camera_settings", "ui_settings_persist"] },
     { "path": "src/core/loop", "scenarios": ["move_feel", "camera_walkoff", "m02_caught_flow", "move_seq_w_stop", "rat_seq_walk"] },
     { "path": "src/core/settings", "scenarios": ["ui_settings_persist", "ui_quality_switch", "move_presets"] },
     { "path": "src/core/", "scenarios": ["ui_settings_persist", "move_presets", "test_room_colliders"] },

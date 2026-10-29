@@ -9,6 +9,8 @@
 // Options: --no-build (reuse dist), --headed, --timescale 4, --jobs N (pages that run scenarios side by side, default 4; see VERIFY.md "Speed")
 //   --repeat N (with --only: run each scenario N times and print pass counts; harness/bin/flakecheck.mjs drives it), --no-checks (skip typecheck and tests)
 //   --query "move=balanced" (extra page URL params for the mission pages, e.g. another movement preset; P2-106)
+//   --base-url http://localhost:4477/play/ (P5-036: run against a game another server serves, like the dashboard's /play/
+//   copy, instead of dist/; no build, typecheck or tests; use with --only and --report <file> so latest.json stays the local run)
 // Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -568,8 +570,10 @@ async function main() {
   console.log(`verify ${mode}${mode === 'mission' ? ' ' + args.mission : ''}${mode === 'only' ? ' ' + onlyPats.join(',') : ''}`);
 
   // 1. Static checks and build
-  const steps = mode === 'mission' || args['no-checks'] ? ['build'] : ['typecheck', 'test', 'build'];
-  if (args['no-build']) steps.splice(steps.indexOf('build'), 1);
+  const BASE_URL = typeof args['base-url'] === 'string' ? String(args['base-url']).replace(/\/?$/, '/') : null;
+  const steps = BASE_URL ? [] : mode === 'mission' || args['no-checks'] ? ['build'] : ['typecheck', 'test', 'build'];
+  if (args['no-build'] && steps.includes('build')) steps.splice(steps.indexOf('build'), 1);
+  if (BASE_URL) { report.baseUrl = BASE_URL; console.log(`  base url: ${BASE_URL} (no build, no local server)`); }
   if (REPEAT) console.log(`  repeat: each scenario ${REPEAT} times, ${JOBS} page(s) at a time`);
   for (const s of steps) {
     const r = npmRun(s);
@@ -578,11 +582,11 @@ async function main() {
     if (!r.ran && s === 'build') { fail('package.json has no "build" script yet (P0-001 not done)'); }
     if (r.ran && !r.ok) { fail(`${s} failed:\n${r.tail}`); }
   }
-  if (!report.failReason && !fs.existsSync(R('dist', 'index.html'))) fail('dist/index.html does not exist after the build');
+  if (!BASE_URL && !report.failReason && !fs.existsSync(R('dist', 'index.html'))) fail('dist/index.html does not exist after the build');
   if (report.failReason) return;
 
   // 2. Browser
-  const server = await startServer();
+  const server = BASE_URL ? { url: BASE_URL, close: async () => undefined } : await startServer();
   let browser;
   try {
     const l = await launch({ headed: !!args.headed });

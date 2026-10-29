@@ -243,6 +243,24 @@ async function runAction(ctx, step) {
         });
         ctx.shotExposed = true;
       }
+      // P5-036: real (trusted) mouse and keyboard input for page-side scripts, through Playwright's page.mouse and
+      // page.keyboard: `await window.__realInput('click', x, y)`, `('move', x, y, steps)`, `('down' | 'up', button)`,
+      // `('key', code)`, `('keyDown' | 'keyUp', code)`. Pointer lock and fullscreen only follow trusted input, so a check of
+      // mouse look must use this, never debug.input or synthetic DOM events.
+      if (!ctx.realExposed) {
+        await page.exposeFunction('__realInput', async (op, a, b, c) => {
+          if (op === 'click') await page.mouse.click(Number(a), Number(b));
+          else if (op === 'move') await page.mouse.move(Number(a), Number(b), { steps: Math.max(1, Number(c) || 1) });
+          else if (op === 'down') await page.mouse.down({ button: a || 'left' });
+          else if (op === 'up') await page.mouse.up({ button: a || 'left' });
+          else if (op === 'key') await page.keyboard.press(String(a));
+          else if (op === 'keyDown') await page.keyboard.down(String(a));
+          else if (op === 'keyUp') await page.keyboard.up(String(a));
+          else throw new Error(`__realInput: unknown op ${op}`);
+          return true;
+        });
+        ctx.realExposed = true;
+      }
       // `data`: a JSON file the script reads as window.__scriptData (move_feel reads harness/verify/move_targets.json this way,
       // so a changed target range needs no rebuild). An object of files ({poses: 'a.json', grades: 'b.json'}, P2B-034) gives
       // the script an object with each file parsed under its key.

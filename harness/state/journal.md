@@ -1560,3 +1560,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 21:12 [P5-036] added: Mouse look does not work in game: player cannot look around
 - 2026-10-29 21:13 [P5-036] start (attempt 1): Mouse look does not work in game: player cannot look around
 - 2026-10-29 21:13 mentor message mmvtppuah handled: On it now as P5-036, priority 1. A builder is finding the cause with real mouse input and will update /play/ when fixed.
+- 2026-10-29 21:44 mentor message mmvtqtqce handled: Resumed: P5-005 verifier restarted; P5-009 continues from its saved work as soon as the mouse fix builder finishes.

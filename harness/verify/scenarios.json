@@ -17311,6 +17311,51 @@
     }
    ],
    "_note": "P5-005 leak check with the currents' cue sheet (a shader material), the four rafts (their own prop kit) and their moving colliders in flow_lab"
+  },
+  {
+   "name": "mouse_look_real",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__mouseLook = { phase: 'play' }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/mouse_look_real.js",
+     "timeout": 240000
+    },
+    {
+     "reload": true
+    },
+    {
+     "wait": 600
+    },
+    {
+     "eval": "(() => { window.__mouseLook = { phase: 'continue' }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/mouse_look_real.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P5-036 (Anmol 2026-10-29: the mouse did not turn the camera). Real mouse input only (window.__realInput, Playwright page.mouse): a click on the game takes the pointer lock and real moves must turn yaw and pitch, with no layer over the canvas at 9 points. Cases: New Game and the intro cutscene (M01), pause then a mouse click on Resume, pause then Escape, the results and Back to den, a cutscene while locked, the M02 start, and after a reload the title's Continue. Script harness/verify/scripts/mouse_look_real.js."
+  },
+  {
+   "name": "mouse_look_real_negative",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__mouseLook = { phase: 'play', negative: true }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/mouse_look_real.js",
+     "timeout": 120000
+    }
+   ],
+   "_note": "P5-036 negative control: an invisible full screen child of #ui-root (the P4-057 retry card bug's shape) over M01 after New Game. mouse_look_real's check must fail (no lock, no yaw); this scenario passes only when it does."
   }
  ]
 }

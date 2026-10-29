@@ -1155,6 +1155,13 @@ async function boot(): Promise<void> {
     resultsScreen.show(r, o.fadeMs);
     game.setPaused(true);
     input.setGameplayMuted(cutscenes.playing);
+    // P5-036: the results card is a menu: give the cursor back (like pause and the cards) so its rows take a mouse click.
+    // The next click on the game takes the lock again.
+    try {
+      document.exitPointerLock();
+    } catch {
+      /* not locked */
+    }
   };
   /**
    * P4-071: a mission's finale cutscene (its last objective) ends on black (its own fade, or its last chapter card left onto

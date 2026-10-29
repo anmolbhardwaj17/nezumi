@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T15:43:10.258Z",
+  "updated": "2026-10-29T15:53:02.794Z",
   "phases": [
     {
       "id": "P0",
@@ -13307,7 +13307,9 @@
       "kind": "bug",
       "status": "doing",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "Anmol: before, clicking the screen hid the cursor (pointer lock). Now clicking does not hide it, so pointer lock is never acquired."
+      ],
       "created": "2026-10-29T15:42:57.730Z",
       "started": "2026-10-29T15:43:10.258Z"
     }
