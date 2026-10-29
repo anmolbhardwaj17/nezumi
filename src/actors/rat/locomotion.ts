@@ -355,6 +355,27 @@ export class RatLocomotion {
   }
 
   /** Last frame's girdle joints, placed with the body as it stands now (world). */
+  /**
+   * P5-005: a moving platform carried the body (`FootPlanner.carry`): the planted feet and the last body position and yaw
+   * (the body's own velocity is measured from them) move with it, so riding a raft reads as standing.
+   */
+  carry(pivot: { x: number; z: number }, dyaw: number, d: Vec3): void {
+    this.planner.carry(pivot, dyaw, d);
+    const c = Math.cos(dyaw);
+    const s = Math.sin(dyaw);
+    const mv = (p: { x: number; y: number; z: number }): void => {
+      const x = p.x - pivot.x;
+      const z = p.z - pivot.z;
+      p.x = pivot.x + x * c + z * s + d.x;
+      p.z = pivot.z - x * s + z * c + d.z;
+      p.y += d.y;
+    };
+    if (this.haveLast) {
+      mv(this.lastPos);
+      this.lastYaw += dyaw;
+    }
+  }
+
   private girdlesWorld(): Vec3[] {
     const obj = this.model.object;
     for (let i = 0; i < 4; i++) {

@@ -6,6 +6,7 @@ import { initRapier } from '../../physics/rapier';
 import { PhysicsWorld } from '../../physics/world';
 import { PropWorld } from '../../systems/props';
 import { WaterZones } from '../../systems/water';
+import { waterZonesOf } from '../../systems/currents';
 import { QUALITY_PRESETS } from '../../render/quality';
 import type { BuiltRegion } from '../../world/region';
 import { moveCourse } from '../../world/regions/move_course';
@@ -43,7 +44,7 @@ function rig(at: Vec3Tuple, yaw: number): Rig {
   const input = new InputManager();
   const bus = new EventBus<GameEvents>();
   const props = new PropWorld(phys, bus, new THREE.Group());
-  const water = new WaterZones(built.water ?? []);
+  const water = new WaterZones(waterZonesOf(built.water, built.flows));
   const events: Array<{ type: string; data: unknown }> = [];
   bus.on('player:swim', (e) => events.push({ type: 'swim', data: e }));
   bus.on('player:mode', (e) => events.push({ type: 'mode', data: e }));

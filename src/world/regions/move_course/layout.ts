@@ -406,6 +406,8 @@ export const SWIM_POOL = {
   start: -6.1,
   current: { x0: -7.9, x1: -5.7, z0: -3.06, z1: -2.76, strength: 0.3 },
   currentStart: [-7.4, -2.92] as [number, number],
+  /** P5-005: the swim against the current: near its east end, facing west (upstream). */
+  againstStart: [-6.0, -2.91] as [number, number],
 } as const;
 
 /** The wire's centre line (world m): from 1 cm inside the deck to 1 cm inside the far deck, its top 2 r over the deck tops. */

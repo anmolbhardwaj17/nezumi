@@ -68,6 +68,7 @@ import type { Gnawable } from '../../../systems/gnaw';
 import type { SmokeVolume } from '../../../systems/hazards';
 import type { SteamEmitter } from '../../prefabs/steam';
 import type { FlowZone } from '../../../systems/water';
+import type { FlowSpec } from '../../../systems/currents';
 import { MOVE } from '../../../actors/player/moveTuning';
 
 /**
@@ -871,6 +872,8 @@ async function build(_ctx: BuildContext, variant?: RegionVariant): Promise<Built
     // P4-012: floating on the swim pool's lane facing west (a respawn in water this deep starts swimming), and in the current.
     s_swim_pool: { pos: new THREE.Vector3(SWIM_POOL.start, SWIM_POOL.surface - MOVE.swim.float, SWIM_POOL.lane), yaw: -Math.PI / 2 },
     s_swim_current: { pos: new THREE.Vector3(SWIM_POOL.currentStart[0], SWIM_POOL.surface - MOVE.swim.float, SWIM_POOL.currentStart[1]), yaw: Math.PI },
+    // P5-005: in the current near its downstream (east) end, facing upstream (west): the swim against a 0.3 m/s current.
+    s_swim_against: { pos: new THREE.Vector3(SWIM_POOL.againstStart[0], SWIM_POOL.surface - MOVE.swim.float, SWIM_POOL.againstStart[1]), yaw: -Math.PI / 2 },
     // P4-004: the steam booth's guard (spawned by steam_lab only), facing west into the booth.
     steam_guard: { pos: new THREE.Vector3(...STEAM_BOOTH.guard), yaw: -Math.PI / 2 },
     tight_pipe: { pos: new THREE.Vector3(TIGHT.pipe.x0 - TIGHT.approach, 0, TIGHT.pipe.z), yaw: Math.PI / 2 },
@@ -927,6 +930,7 @@ async function build(_ctx: BuildContext, variant?: RegionVariant): Promise<Built
     gusts: [gust.zone],
     wind: gust.wind,
     water: swim.zones,
+    flows: swim.flows,
     onPhysics: (a) => {
       api = a;
     },
@@ -1250,7 +1254,7 @@ function gustStation(
  * the side camera sits just over it); pale streaks and a yellow arrow on the north coping mark the current. Returns the flow
  * zones: the pool (still) and the current along the north wall (east, 0.3 m/s).
  */
-function swimPool(b: CourseBuilder, kit: SurfaceKit, m: { iron: THREE.Material; paints: Record<Paint, THREE.Material> }): { zones: FlowZone[] } {
+function swimPool(b: CourseBuilder, kit: SurfaceKit, m: { iron: THREE.Material; paints: Record<Paint, THREE.Material> }): { zones: FlowZone[]; flows: FlowSpec[] } {
   const P = SWIM_POOL;
   const W = P.wall;
   const tile = kit.surface({ texture: 'tex_tile_kitchen_grimy', wet: false, tint: 0xb9d0d6 });
@@ -1316,22 +1320,9 @@ function swimPool(b: CourseBuilder, kit: SurfaceKit, m: { iron: THREE.Material; 
     b.owned.push(g);
     b.root.add(water);
   }
-  // The current: pale streaks on the surface along it, and a yellow arrow on the north coping pointing downstream (east).
+  // The current (P5-005: a `flows` current, its foam, bubbles and ripples drawn by the runtime's `FlowView`) and a yellow
+  // arrow on the north coping pointing downstream (east).
   const C = P.current;
-  const foam = kit.track(new THREE.MeshBasicMaterial({ color: 0xd8eef0, transparent: true, opacity: 0.32, depthWrite: false }));
-  const rng = createRng(hashSeed('swim_current'));
-  for (let i = 0; i < 9; i++) {
-    const len = rngRange(rng, 0.12, 0.3);
-    const x = C.x0 + 0.1 + (i / 8) * (C.x1 - C.x0 - 0.35) + rngRange(rng, -0.05, 0.05);
-    const z = rngRange(rng, C.z0 + 0.04, C.z1 - 0.04);
-    const g = new THREE.PlaneGeometry(len, 0.006);
-    g.rotateX(-Math.PI / 2);
-    g.translate(x + len / 2, P.surface + 0.0008, z);
-    const mesh = new THREE.Mesh(g, foam);
-    mesh.renderOrder = 3;
-    b.owned.push(g);
-    b.root.add(mesh);
-  }
   for (const x of [-7.3, -6.3]) {
     b.mark([x, P.high + 0.0012, P.z1 + W / 2], [0.16, 0.0024, 0.018], 'yellow');
     for (const sz of [-1, 1]) {
@@ -1341,9 +1332,7 @@ function swimPool(b: CourseBuilder, kit: SurfaceKit, m: { iron: THREE.Material; 
       b.geo(g, m.paints.yellow, false);
     }
   }
-  const zones: FlowZone[] = [
-    { id: 'swim_pool', shape: { kind: 'box', min: [P.x0, P.z0], max: [P.x1, P.z1] }, floorY: 0, depth: P.surface, dir: [1, 0], strength: 0 },
-    { id: 'swim_current', shape: { kind: 'box', min: [C.x0, C.z0], max: [C.x1, C.z1] }, floorY: 0, depth: P.surface, dir: [1, 0], strength: C.strength },
-  ];
-  return { zones };
+  const zones: FlowZone[] = [{ id: 'swim_pool', shape: { kind: 'box', min: [P.x0, P.z0], max: [P.x1, P.z1] }, floorY: 0, depth: P.surface, dir: [1, 0], strength: 0 }];
+  const flows: FlowSpec[] = [{ id: 'swim_current', min: [C.x0, C.z0], max: [C.x1, C.z1], floorY: 0, surface: P.surface, dir: [1, 0], speed: C.strength }];
+  return { zones, flows };
 }

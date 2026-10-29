@@ -40,3 +40,4 @@
 - After a drop or with a wall behind the rat the follow camera pitches steeply down: level it with the look stick before a rat height shot. Turning by `cameraYaw` in a scenario can face the rat instead of what is ahead: walk the rat toward the target.
 - "Wall face" is `faceShare`; "85% wall" is `cameraInfo.shares.area`. A rat pressed to a 0.9 m counter is 45%+ wall at any yaw. Idle swing and back to a wall judge near wall (`faceTrace`). Peek: `ratSeenShare` + `w.ratHidden`. Debug: `NEZUMI_QUERY='camtight=<ids>&camtrace=1|2|3|4'`, `camhudoff=1` (negative control, must fail). No waits in the autopilot hide step (M26); hide stills as played: `hideUntil` `peekStills`.
 - Talk shot foreground: `region('stillShotBlocked', {pos, target, fov})` lists its rays; cloth or transparent meshes are invisible to it.
+- Currents (P5-005): `current` zones push swimmers only; rigs use `waterZonesOf`. Carry riders with `platformCarry`, not bare `setFeet`.

@@ -48,6 +48,8 @@ export const REGION_LOADERS: Record<string, () => Promise<RegionModule>> = {
   shiro_lab: () => import('./shiro_lab').then((m) => m.shiroLab),
   // P4-006: an open roof for the crows (a laundry cover, an AC unit, Karasu perched on it); debug only.
   crow_lab: () => import('./crow_lab').then((m) => m.crowLab),
+  // P5-005: currents and floating rafts (a channel with a 0.4 and a 0.8 m/s current, four rafts, one that sinks); debug only.
+  flow_lab: () => import('./flow_lab').then((m) => m.flowLab),
   prefab_gallery: () => import('./prefab_gallery').then((m) => m.prefabGallery),
   move_course: () => import('./move_course').then((m) => m.moveCourse),
   // P2-076: playable connectors between regions (src/world/connectors/defs.ts lists which link each one serves).

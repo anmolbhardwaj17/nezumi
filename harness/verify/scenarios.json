@@ -17263,6 +17263,54 @@
     }
    ],
    "_note": "P4-072: sprint is always the bounding gallop. The script holds sprint about 3 s in den, ramen_kitchen, back_alley, shotengai, rooftops, inari_shrine and sento, and on move_course: the run lane, a 10 degree ramp up and down, a wet floor, carrying a pup, the pipe balance line, at low stamina (then out of stamina: a tired trot, shot sprint_gait_tired), and as young Tetsu. The gait probe (region('gaitProbe')) quotes per case in the log: gait states (all 'run'), pair share (pairs land together), block order (front pair, hind pair alternating), flight share, cycles a second; it fails a case that is not a clean gallop. Then frame sequences every 60 ms (8 frames from a camera 0.34 m to the rat's side that follows it, set on each frame's step; the run lane): seq_gait_gallop_close_side_<n> (Haru), seq_gait_gallop_pup_close_side_<n> (a pup in the mouth), seq_gait_tired_trot_close_side_<n> (sprint held with no stamina: the tired trot) and seq_gait_gallop_young_close_side_<n> (young Tetsu). HUD hidden."
+  },
+  {
+   "name": "flow_lab",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "flow_lab",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'flow_lab'",
+     "timeout": 10000
+    },
+    {
+     "settle": 0.8
+    },
+    {
+     "script": "harness/verify/scripts/flow_lab.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P5-005 currents and floating rafts, input only (staging: respawns on the region's anchors, region('rafts', {op: 'stage'}) to put a raft at an end of its path with a pause, debug cameras): flow_lab (a 0.4 and a 0.8 m/s current flowing east, four rafts). A swim against each current from 1.5 to 3 s: swim_against_04 0.12 to 0.17 m/s (moves on), swim_against_08 -0.3 to -0.2 (carried back), the sprint swim against 0.8 holds (under 0.04); flow:enter for each. B swim across the 0.4 current from the south bank, carried east 0.6 m+, out onto the north bank. C hop onto the ferry (raft:board), ride it across (drift error under 0.05 m), hop off onto the north bank. D hop onto the sinker: raft:sink 2.4 to 2.7 s after boarding, the rat ends swimming, no pip lost, swims out; the raft rises 4 s after he left. E drawStats: the cue sheet and four rafts add at most 8 draw calls and 20k triangles. Shots flow_lab_swim_fast, _cross, _ride, _sink_0, _sink_1, _sink_2, _cues, _overview."
+  },
+  {
+   "name": "region_leak_flow_lab",
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "eval": "(() => { window.__regionLeak = { ids: ['flow_lab', 'test_room'], cycles: 4 }; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/region_leak.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-005 leak check with the currents' cue sheet (a shader material), the four rafts (their own prop kit) and their moving colliders in flow_lab"
   }
  ]
 }

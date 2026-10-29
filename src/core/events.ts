@@ -153,6 +153,12 @@ export interface GameEvents {
   'water:rise': { rise?: { from: number; to: number; over: number }; t?: number; hold?: number };
   /** P4-012: an island of the flooding room went under (or came back up), its top and the level (m over the floor). */
   'water:island': { id: string; under: boolean; top: number; level: number };
+  /** P5-005: a swimming rat came into a current (`BuiltRegion.flows`): its id, speed (m/s) and direction [x, z]. */
+  'flow:enter': { id: string; speed: number; dir: [number, number]; pos: Vec3Tuple };
+  /** P5-005: the rat stepped onto a floating raft (`BuiltRegion.rafts`); `sinks` when it will sink under him. */
+  'raft:board': { id: string; kind: string; sinks: boolean; pos: Vec3Tuple };
+  /** P5-005: a sinking raft took 2.5 s of weight and starts down (0.3 m over 1.5 s, a splash noise 1.0 m). */
+  'raft:sink': { id: string; pos: Vec3Tuple };
   /** P4-019: a hinged sign came down (the rooftops' neon sign after its stay was gnawed): its rest angle (degrees) and the trapped zone it closed. */
   'sign:tilt': { id: string; angle: number; trap: { min: Vec3Tuple; max: Vec3Tuple } };
   /** Subtitle line started / dialogue over (the HUD and the mission runtime read these). */

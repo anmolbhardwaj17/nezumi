@@ -43,6 +43,7 @@ import { noseStopTarget, stepNoseBack } from './noseStop';
 import { gatherStep, gatherTakeoff, newBodyWeight, recoverFor, resetBodyWeight, squashGain, stepBodyWeight, BODY } from './bodyWeight';
 import { findBalance, newBalance, stepBalance, type BalanceHit, type BalanceState, type BalanceStep } from './balance';
 import { stepCarry, type WaterSample } from '../../systems/water';
+import { strokeNoiseMul } from '../../systems/currents';
 import { GUST, type GustAt } from '../../systems/gusts';
 import { RAT_BODY } from '../../physics/ratController';
 import { kickable, kickMotion, senseWall, sameWall, stepTouch, WALL_SENSE, type WallHit, type WallTouch } from './wallKick';
@@ -1642,7 +1643,8 @@ export class PlayerSystem {
     // A bulky carry runs into the squeeze mouth blockers (P2-091): the refusal is physical, not only the prompt.
     this.controller.setBulky(this.carried?.spec.carry?.bulky === true);
     // The water's push rides on top of the rat's own run (out of the water, and in the air, it fades in a few frames).
-    this.waterCarry = stepCarry(this.waterCarry, water ? water.flow : null, dt);
+    // P5-005: a current (`FlowZone.current`) pushes only a swimmer: a rat standing or wading in one is not carried.
+    this.waterCarry = stepCarry(this.waterCarry, water && water.zone.current !== true ? water.flow : null, dt);
     // P4-005: a wind gust pushes a rat on the ground along its direction (a sneaking rat braces; never over an edge).
     this.gustCarry = stepGustCarry(this.gustCarry, air ? null : this.gustPush(), dt);
     this.pushDir = [this.vel[0] + this.kick[0], this.vel[1] + this.kick[1]];
@@ -1693,7 +1695,8 @@ export class PlayerSystem {
     this.strokePhase = st.phase;
     this.surface = 'water';
     if (st.stroke && sp > S.quiet) {
-      this.noise('step', S.noise * this.tuning.noiseMul);
+      // P5-005: the rushing water of a current masks a stroke to x0.5.
+      this.noise('step', S.noise * this.tuning.noiseMul * strokeNoiseMul(sample));
       if (!this.foley.muted) this.foley.play(WADE, this.pos3(), 0.45 + 0.4 * Math.min(1, sp / S.sprint), 'water', foleyNow());
     }
   }
@@ -4216,6 +4219,17 @@ export class PlayerSystem {
       return 'flinch';
     }
     return 'none';
+  }
+
+  /**
+   * P5-005: a moving platform (a floating raft) carried the standing rat this step, after its own step: the feet go to `to`
+   * (the deck's move: turned `dyaw` about `pivot`, then moved by `move`), the body turns with the deck, and the planted paws
+   * move with it (`RatLocomotion.carry`), so riding reads as standing still on the deck.
+   */
+  platformCarry(to: Vec3Tuple, pivot: [number, number], dyaw: number, move: Vec3Tuple): void {
+    this.controller.setFeet(to[0], to[1], to[2]);
+    this.facing += dyaw;
+    this.animator.loco.carry({ x: pivot[0], z: pivot[1] }, dyaw, { x: move[0], y: move[1], z: move[2] });
   }
 
   /**

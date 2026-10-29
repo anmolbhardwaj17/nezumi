@@ -42,6 +42,8 @@ import type { CatNavSpec } from './nav/catNav';
 import type { RegionMaskingZone } from '../systems/noiseWindows';
 import type { KillVolume } from '../actors/player/verbs';
 import type { FlowZone } from '../systems/water';
+import type { FlowSpec } from '../systems/currents';
+import type { RaftPlacement } from '../systems/rafts';
 import type { RisingWaterSpec } from '../systems/waterLevel';
 import type { FoleySpot } from '../audio/foley';
 
@@ -439,6 +441,17 @@ export interface BuiltRegion {
    * through the runtime (`RegionRuntime.water`).
    */
   water?: FlowZone[];
+  /**
+   * P5-005 currents (`systems/currents.ts`): boxes over water with a direction and a speed (0.25 to 0.9 m/s). They join the
+   * live water zones as `current` zones: they push a swimmer (not a wader) and the rafts, mask strokes (x0.5), draw foam,
+   * bubbles and ripple lines (`world/flowView.ts`) and hum (`sfx_current_rush_loop`, louder for a faster one).
+   */
+  flows?: FlowSpec[];
+  /**
+   * P5-005 floating platforms (`systems/rafts.ts`, `world/raftField.ts`): trash rafts built from the `raft_<kind>` prefabs that
+   * drift between two ends on a current, carry the rat and may sink under him. The runtime owns their moving colliders.
+   */
+  rafts?: RaftPlacement[];
   /**
    * P4-012 rising water (`systems/waterLevel.ts`): the room floods on a mission's timer (bus `water:rise`). `spec` is the
    * flooded footprint, its floor and its islands; `show(level)` draws the level (m over the floor) whenever it changes.

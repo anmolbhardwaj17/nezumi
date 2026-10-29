@@ -80,6 +80,10 @@ import { maskingAt } from '../actors/ai/hearing';
 import { windEnv, windGustSync, windStrength, WIND_REGION_SCALE } from '../render/wind';
 import { Gusts, gustLevelAt, gustMaskingZone, gustSeek, gustStateAt, GUST } from '../systems/gusts';
 import { GustView } from './gustView';
+import { FlowView } from './flowView';
+import { RaftField } from './raftField';
+import { currentHum, stepFlowEnter, waterZonesOf, CURRENT } from '../systems/currents';
+import { RAFT } from '../systems/rafts';
 import { isQualityLevel, renderScaleFor, scaleRender, type QualityLevel } from '../render/quality';
 import { reflectStats, reflectionEdge, scaleReflections, scissorReflections } from '../render/puddle';
 import { assets } from '../assets/registry';
@@ -303,6 +307,11 @@ export class RegionRuntime {
   private gusts: Gusts | null = null;
   private gustView: GustView | null = null;
   private readonly gustCam = new THREE.Vector3();
+  /** P5-005: the region's current cues (foam, bubbles, ripples, splashes; under the region root) and its rafts. */
+  private flowView: FlowView | null = null;
+  private rafts: RaftField | null = null;
+  /** P5-005: the current the swimming rat was in last step (`flow:enter` fires on a change into one). */
+  private flowIn: string | null = null;
   /** AI humans of the current region (spawned from `BuiltRegion.actors` and by the mission). */
   private guards: GuardSystem | null = null;
   private cats: CatSystem | null = null;
@@ -1007,7 +1016,10 @@ export class RegionRuntime {
 
   /** P2B-012: the current region's looping ambience sources (the audio bus's ambience mixer plays them). */
   ambience(): readonly AmbienceSpec[] {
-    return this.built?.ambience ?? [];
+    const b = this.built;
+    if (!b) return [];
+    // P5-005: each current hums, louder for a faster one.
+    return b.flows?.length ? [...(b.ambience ?? []), ...b.flows.map(currentHum)] : (b.ambience ?? []);
   }
 
   /** P2B-013: the current region's reverb space (null: dry). */
@@ -1107,6 +1119,8 @@ export class RegionRuntime {
         built.update?.(this.visualHold ?? t, 1 / 60, this.render.look, camera);
         // P4-005: the dust streaks on the region clock (a held sim holds them), facing this view's camera.
         if (this.gustView && this.noiseWindows) this.gustView.update(this.noiseWindows.clock, camera.getWorldPosition(this.gustCam));
+        // P5-005: the current cues on the sim clock.
+        this.flowView?.update(this.visualHold ?? t);
       },
       pose: (t) => this.pose(world, t),
       resize: (w, h) => {
@@ -1263,7 +1277,13 @@ export class RegionRuntime {
     this.props = props;
     this.liveInteractables = [...(built.interactables ?? [])];
     this.liveGnawables = [...(built.gnawables ?? [])];
-    this.water = new WaterZones(built.water ?? []);
+    // P5-005: the region's currents join its water zones (a `current` zone pushes only a swimmer).
+    this.water = new WaterZones(waterZonesOf(built.water, built.flows));
+    this.flowIn = null;
+    this.flowView?.dispose();
+    this.flowView = (built.flows?.length ?? 0) > 0 ? new FlowView(built.root, built.flows ?? []) : null;
+    this.rafts?.dispose();
+    this.rafts = (built.rafts?.length ?? 0) > 0 ? new RaftField(built.rafts ?? [], physics, built.root) : null;
     // P4-032: props that float (M28's pups) ride the live water: its surface over them and its flow there.
     props.water = (x, z, bottom) => {
       const s = this.water.surfaceAt(x, z);
@@ -1531,6 +1551,9 @@ export class RegionRuntime {
         const to = built.carryRat(this.player.controller.feetPosition());
         if (to) this.player.controller.setFeet(to[0], to[1], to[2]);
       }
+      // P5-005: the rafts drift, bob and sink in the same slot; the one the rat stands on carries him (turn included).
+      this.stepRafts(dt);
+      this.stepFlowEnter();
       this.stepTail(dt);
       this.stepWater();
       if (this.pendingAim) {
@@ -2837,6 +2860,11 @@ export class RegionRuntime {
     this.gusts = null;
     this.gustView?.dispose();
     this.gustView = null;
+    this.flowView?.dispose();
+    this.flowView = null;
+    this.rafts?.dispose();
+    this.rafts = null;
+    this.flowIn = null;
     windGustSync.at = null;
     noiseWindowSync.envelope = null;
     noiseWindowSync.band = null;
@@ -3496,6 +3524,56 @@ export class RegionRuntime {
       p.body.setAngvel({ x: f.dir[1] * 4, y: 0, z: -f.dir[0] * 4 }, true);
     }
     return falls.map((f) => f.id);
+  }
+
+  /**
+   * P5-005: one step of the rafts after the rat's (`RaftField`): the rat standing on one (ground mode) is carried by its move;
+   * `raft:board` when he steps on, `raft:sink` (with a 1.0 m splash noise, its sound and a foam splash) when one starts down.
+   */
+  private stepRafts(dt: number): void {
+    const rf = this.rafts;
+    if (!rf) return;
+    const p = this.player;
+    const snap = p?.snapshot();
+    const feet = p && snap && !snap.knockedOut ? p.controller.feetPosition() : null;
+    const standing = snap?.mode === 'ground';
+    const out = rf.step(dt, feet, standing, (x, z) => {
+      const s = this.water.surfaceAt(x, z);
+      const at = s ? this.water.sample([x, s.y - 0.05, z]) : null;
+      return at ? Math.hypot(at.flow[0], at.flow[1]) : 0;
+    });
+    if (out.carried && p) p.platformCarry(out.carried, out.pivot, out.dyaw, out.move);
+    const bus = this.game.bus;
+    if (out.boarded) {
+      const r = out.boarded;
+      const pos: Vec3Tuple = [r.pose.x, r.pose.top, r.pose.z];
+      bus.emit('raft:board', { id: r.spec.id, kind: r.spec.kind, sinks: r.spec.sinks === true, pos });
+      bus.emit('mission:event', { type: 'raft_board', data: { id: r.spec.id } });
+      bus.emit('sfx:play', { id: 'sfx_raft_bob', pos });
+    }
+    for (const r of out.sank) {
+      const pos: Vec3Tuple = [r.pose.x, r.spec.surface, r.pose.z];
+      bus.emit('raft:sink', { id: r.spec.id, pos });
+      bus.emit('mission:event', { type: 'raft_sink', data: { id: r.spec.id } });
+      bus.emit('noise:emit', { kind: 'drop', pos, radius: RAFT.splash, surface: 'water', source: 'raft' });
+      bus.emit('sfx:play', { id: 'sfx_raft_sink', pos });
+      this.flowView?.splash(r.pose.x, r.pose.z, this.game.loop.simTime, Math.max(r.spec.half[0], r.spec.half[1]) + 0.1);
+    }
+  }
+
+  /** P5-005: `flow:enter` when the swimming rat comes into a current. */
+  private stepFlowEnter(): void {
+    const p = this.player;
+    if (!p || !this.flowView) return;
+    const snap = p.snapshot();
+    const sample = snap.knockedOut ? null : this.water.sample(snap.pos);
+    const r = stepFlowEnter(this.flowIn, sample, snap.mode === 'swim');
+    this.flowIn = r.now;
+    if (!r.entered) return;
+    const z = r.entered;
+    const dir: [number, number] = z.dir ? [z.dir[0], z.dir[1]] : [1, 0];
+    this.game.bus.emit('flow:enter', { id: z.id, speed: z.strength, dir, pos: snap.pos });
+    this.game.bus.emit('mission:event', { type: 'flow_enter', data: { id: z.id, speed: z.strength } });
   }
 
   private stepWater(): void {
@@ -4553,6 +4631,45 @@ export class RegionRuntime {
       const rising = wl ? { level: r4(wl.level), surface: r4(wl.surface), t: r4(wl.t), rising: wl.rising, rise: wl.riseSpec, islands: wl.islands().map((i) => ({ id: i.id, top: i.top, under: i.under, ...(i.at ? { at: i.at } : {}) })) } : null;
       const p = this.player?.snapshot();
       return { zones: this.water.list().map((z) => ({ ...z })), at: at ? { zone: at.zone.id, depth: at.depth, slow: at.slow, flow: at.flow } : null, rising, swim: p ? p.swim : null };
+    }
+    // P5-005 currents: the region's flows (box, direction, speed, surface, hum) and at the rat: the current, its flow, the
+    // carried push, the stroke noise factor and the swim. `{show: false}` hides the cue sheet (the perf check's baseline).
+    if (cmd === 'flows') {
+      if (typeof a['show'] === 'boolean' && this.flowView) this.flowView.mesh.visible = a['show'];
+      const b = this.built;
+      const r4 = (n: number): number => Math.round(n * 10000) / 10000;
+      const snap = this.player?.snapshot() ?? null;
+      const at = snap ? this.water.sample(snap.pos) : null;
+      const cur = at && at.zone.current === true ? at : null;
+      return {
+        region: this.regionId,
+        numbers: CURRENT,
+        flows: (b?.flows ?? []).map((f) => ({ ...f, hum: currentHum(f) })),
+        cues: this.flowView ? { visible: this.flowView.mesh.visible, ...this.flowView.drawn } : null,
+        in: this.flowIn,
+        atRat: snap
+          ? { zone: cur ? cur.zone.id : null, flow: cur ? [r4(cur.flow[0]), r4(cur.flow[1])] : null, speed: cur ? r4(Math.hypot(cur.flow[0], cur.flow[1])) : 0, carry: snap.waterCarry, mode: snap.mode, strokeMul: cur && snap.mode === 'swim' ? CURRENT.strokeMask : 1, swim: snap.swim }
+          : null,
+      };
+    }
+    // P5-005 rafts: each raft's pose, path, drift, sink phase and rider. Staging (setups only): `{op: 'stage', id, s | end,
+    // dir, dwell, hold, reset}` puts a raft at a place on its path; `{show: false}` hides the meshes (the perf baseline).
+    if (cmd === 'rafts') {
+      const rf = this.rafts;
+      if (!rf) return { region: this.regionId, numbers: RAFT, shown: false, rafts: [] };
+      if (typeof a['show'] === 'boolean') rf.show(a['show']);
+      if (a['op'] === 'stage' && typeof a['id'] === 'string') {
+        const ok = rf.stage(a['id'], {
+          ...(typeof a['s'] === 'number' ? { s: a['s'] } : {}),
+          ...(a['end'] === 'a' || a['end'] === 'b' ? { end: a['end'] } : {}),
+          ...(a['dir'] === 1 || a['dir'] === -1 ? { dir: a['dir'] } : {}),
+          ...(typeof a['dwell'] === 'number' ? { dwell: a['dwell'] } : {}),
+          ...(typeof a['hold'] === 'boolean' ? { hold: a['hold'] } : {}),
+          ...(a['reset'] === true ? { reset: true } : {}),
+        });
+        if (!ok) return { ok: false, reason: `no raft ${a['id']}` };
+      }
+      return { region: this.regionId, numbers: RAFT, ...rf.snapshot() };
     }
     if (cmd === 'waterZone') {
       if (typeof a['remove'] === 'string') return this.water.remove(a['remove']);

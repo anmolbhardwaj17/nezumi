@@ -249,6 +249,34 @@ export class FootPlanner {
     return this.ready;
   }
 
+  /**
+   * P5-005: a moving platform (a floating raft) carried the body this step: every world point of the feet moves with it
+   * (turned `dyaw` about `pivot` on the level, then moved by `d`), so the planted feet stay where they stand on the deck
+   * instead of hanging at the old world points (legs stretched up or back as the deck sinks or drifts).
+   */
+  carry(pivot: { x: number; z: number }, dyaw: number, d: Vec3): void {
+    const c = Math.cos(dyaw);
+    const s = Math.sin(dyaw);
+    const mv = (p: Vec3): void => {
+      const x = p.x - pivot.x;
+      const z = p.z - pivot.z;
+      p.x = pivot.x + x * c + z * s + d.x;
+      p.z = pivot.z - x * s + z * c + d.z;
+      p.y += d.y;
+    };
+    for (const f of this.feet) {
+      mv(f.pos);
+      mv(f.plant);
+      mv(f.from);
+      mv(f.to);
+      mv(f.bodyAtLift);
+      f.yaw += dyaw;
+      f.fromYaw += dyaw;
+      f.toYaw += dyaw;
+      f.support += d.y;
+    }
+  }
+
   invalidate(): void {
     this.ready = false;
   }

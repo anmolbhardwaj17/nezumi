@@ -181,6 +181,19 @@ export class PhysicsWorld {
     return list.length;
   }
 
+  /**
+   * P5-005: moves the (single) static collider with this tag to a new place and turn (a floating raft): no remove and add,
+   * so it keeps its handle and surface info. Scene queries see the move at once for the shape (the broad phase box catches
+   * up in the next world step; a raft moves millimetres a step). Returns false when no collider has the tag.
+   */
+  moveStatic(tag: string, pos: readonly [number, number, number], rot: readonly [number, number, number, number]): boolean {
+    const c = this.staticTags.get(tag)?.[0];
+    if (!c) return false;
+    c.setTranslation({ x: pos[0], y: pos[1], z: pos[2] });
+    c.setRotation({ x: rot[0], y: rot[1], z: rot[2], w: rot[3] });
+    return true;
+  }
+
   hasStatics(tag: string): boolean {
     return (this.staticTags.get(tag)?.length ?? 0) > 0;
   }

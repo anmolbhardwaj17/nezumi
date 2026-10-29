@@ -39,6 +39,12 @@ export interface FlowZone {
   sweep?: { min: [number, number]; max: [number, number]; anchor: string };
   /** False: the zone does nothing (a hose turned off). Default true. */
   active?: boolean;
+  /**
+   * P5-005: a current (`BuiltRegion.flows`, `systems/currents.ts`): it pushes only a swimmer and floating rafts, never a rat
+   * standing or wading in it (GAME.md "Chapter 4 systems": ground in a shallow flow is not pushed); a stroke in it is
+   * masked (x0.5 noise) and it draws foam cues and plays a hum.
+   */
+  current?: boolean;
 }
 
 /** What the water does to feet standing in it this step. */
