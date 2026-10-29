@@ -65,7 +65,7 @@ import { lightMotionSync } from './render/lightMotion';
 import { createGradeHook } from './render/gradePass';
 import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
-import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, denNextChapterCard, isChapterStart } from './data/chapters';
+import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, denNextChapterCard, startCardDue as chapterStartCardDue } from './data/chapters';
 import { REGION_DEFS } from './data/regions';
 import { createChapterCards } from './ui/chapterCard';
 import { FLASHBACK_CARD } from './ui/flashbackCard';
@@ -803,10 +803,7 @@ async function boot(): Promise<void> {
    * Returns true when the card played.
    */
   /** Whether starting `id` shows its chapter's start card (its chapter's first mission, card not seen on this save). */
-  const startCardDue = (id: string): boolean => {
-    const ch = chapterOf(id);
-    return !!ch && isChapterStart(id) && !save.get().cardsSeen.includes(chapterCardKey(ch.n, 'start'));
-  };
+  const startCardDue = (id: string): boolean => chapterStartCardDue(id, save.get());
   /**
    * P4-093: the black between two chapter cards (Chapter 1 complete, then Chapter 2): the first card leaves onto it, the
    * second fades in over it, and it lifts under the loading screen the second card leaves onto.

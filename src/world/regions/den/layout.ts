@@ -231,6 +231,10 @@ export const DEN_HUB = {
   miso: { x: -0.5, y: 0, z: -1.1, yaw: 0.35 },
   // Clear of the tea tray (west), the pillow (east) and the folded haori behind him (P2-026 shots: nose and tail touch nothing).
   tetsu: { x: TETSU.cx - 0.12, y: TETSU.top, z: TETSU.cz - 0.02, yaw: Math.PI },
+  // P5-009: the den scenes' guests (denHubLogic `denGuests`), in person: Kobu west of the pups' nests, Denki west of the
+  // Workshop spot by his bench (the spot and the LED string to its east stay free), both turned to the room.
+  kobu: { x: 3.72, y: 0, z: 0.22, yaw: -2.7 },
+  denki: { x: 3.4, y: 0, z: -1.35, yaw: 0.17 },
 } as const;
 
 /** Every anchor harness/data/regions.json lists for the den, plus helper anchors for screenshots and the verbs script. Yaw 0 faces +z. */
@@ -308,7 +312,18 @@ function hubAnchors(): Record<string, Anchor> {
     // Talk spots: a step in front of Miso and of Tetsu's mat, facing them (shots and the hub scenarios).
     hub_at_miso: A(h.miso.x + 0.4 * Math.sin(h.miso.yaw), 0, h.miso.z + 0.4 * Math.cos(h.miso.yaw), h.miso.yaw + Math.PI),
     hub_at_tetsu: A(h.tetsu.x, 0, h.tetsu.z - 0.42, 0),
+    // P5-009: 0.9 m from a den scene's guest, a little to one side of where it faces, facing it: the follow camera behind
+    // Haru sees the guest past him (den_hub_ch4 shots).
+    hub_at_kobu: facing(h.kobu, 0.4),
+    // Denki's spot from the west side, so the follow camera stays clear of the pups' nests (the M35 shot).
+    hub_at_denki: facing(h.denki, -0.5),
   };
+}
+
+/** P5-009: an anchor 0.9 m from a den spot, `turn` rad off the way it faces, looking back at it. */
+function facing(at: { x: number; z: number; yaw: number }, turn: number): Anchor {
+  const a = at.yaw + turn;
+  return A(at.x + 0.9 * Math.sin(a), 0, at.z + 0.9 * Math.cos(a), a + Math.PI);
 }
 
 /** The two mouths of the matchbox squeeze, just outside the wall faces (as in test_course). */

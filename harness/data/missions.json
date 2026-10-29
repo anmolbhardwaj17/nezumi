@@ -247,7 +247,7 @@
      "summary": "Into Dobu-kai territory to recover the stolen capsule. Black water, currents, and sentries with lighter lamps.",
      "beats": ["Swim with and against currents; ride floating trash platforms.", "Sneak past sentry towers lit by lighter lamps.", "Find the stolen capsule in a sentry's stash.", "Pick up an eel scrap (new recipe).", "Get back to the grate."],
      "introduces": ["currents", "floating_platforms", "rival_camp_stealth"], "enemies": ["dobu_sentry", "dobu_sentry", "dobu_sentry", "dobu_sentry"],
-     "reward": {"cheese": 50, "unlocks": ["eel_skewer"]}, "optional": "Never detected.", "length_min": [7, 9]},
+     "reward": {"cheese": 50, "unlocks": ["eel_skewer"], "ingredients": ["eel_scrap"]}, "optional": "Never detected.", "length_min": [7, 9]},
 
     {"id": "M32", "chapter": 4, "title": "Third Rail", "types": ["courier"], "time": "night", "weather": "clear", "era": "present", "play_as": "haru", "core": false, "side_after": "M31",
      "regions": ["subway"], "start": "subway.stairs_top", "end": "subway.platform_b",

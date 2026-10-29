@@ -84,6 +84,9 @@
     {"id": "inari_skin", "cost": 8, "chapter": 3, "after": "M24"},
     {"id": "dashi_drop", "cost": 6, "chapter": 3, "after": "M24"},
     {"id": "ginger_sliver", "cost": 6, "chapter": 3, "after": "M24"},
+    {"id": "tare_drop", "cost": 6, "chapter": 4, "after": "M31"},
+    {"id": "charcoal_bit", "cost": 8, "chapter": 4, "after": "M31"},
+    {"id": "fish_bone", "cost": 6, "chapter": 4, "after": "M31"},
     {"id": "miso_dab", "cost": 8, "chapter": 5}
   ],
   "ranks": [

@@ -139,9 +139,24 @@ function gadgetStats(save: Pick<SaveData, 'gadgets'>, g: RawGadget): string[] {
   return [];
 }
 
-/** The gadgets the save owns, in items.json order, each with its upgrades. */
-export function workshopGadgets(save: Pick<SaveData, 'cheese' | 'parts' | 'gadgets'>): GadgetRow[] {
-  return GADGETS.filter((g) => save.gadgets.owned.includes(g.id)).map((g) => ({
+/** P5-009: a save's missions, when the caller has them (the workshop's unlock times). */
+type WithMissions = { missions?: SaveData['missions'] };
+
+/**
+ * P5-009: the gadget ids Haru has: the save's `gadgets.owned` plus every gadget whose items.json `unlock` mission is
+ * completed (the shield after M33, the magnet after M35), so the workshop lists a gadget from its mission on even when the
+ * save never ran that mission's rewards (a debug save, an old save). Owned order first, then items.json order.
+ */
+export function ownedGadgets(save: Pick<SaveData, 'gadgets'> & WithMissions): string[] {
+  const out = [...save.gadgets.owned];
+  for (const g of GADGETS) if (!out.includes(g.id) && save.missions?.[g.unlock]?.completed === true) out.push(g.id);
+  return out;
+}
+
+/** The gadgets the save has (`ownedGadgets`), in items.json order, each with its upgrades. */
+export function workshopGadgets(save: Pick<SaveData, 'cheese' | 'parts' | 'gadgets'> & WithMissions): GadgetRow[] {
+  const owned = ownedGadgets(save);
+  return GADGETS.filter((g) => owned.includes(g.id)).map((g) => ({
     id: g.id,
     name: g.name,
     desc: g.desc,
@@ -161,15 +176,15 @@ export function heldParts(save: Pick<SaveData, 'parts'>): Array<{ id: string; na
 }
 
 /** The bench's Workshop spot is there once Denki has something to show: a gadget owned or a part found. */
-export const workshopOpen = (save: Pick<SaveData, 'parts' | 'gadgets'>): boolean => save.gadgets.owned.length > 0 || Object.values(save.parts).some((n) => n > 0);
+export const workshopOpen = (save: Pick<SaveData, 'parts' | 'gadgets'> & WithMissions): boolean => ownedGadgets(save).length > 0 || Object.values(save.parts).some((n) => n > 0);
 
 export type UpgradeRefusal = 'unknown' | 'no_gadget' | 'built' | 'parts' | 'poor';
 
 /** Why an upgrade cannot be built now, or null when it can. */
-export function upgradeRefusal(save: Pick<SaveData, 'cheese' | 'parts' | 'gadgets'>, id: string): UpgradeRefusal | null {
+export function upgradeRefusal(save: Pick<SaveData, 'cheese' | 'parts' | 'gadgets'> & WithMissions, id: string): UpgradeRefusal | null {
   const u = upgradeById(id);
   if (!u) return 'unknown';
-  if (!save.gadgets.owned.includes(u.gadget)) return 'no_gadget';
+  if (!ownedGadgets(save).includes(u.gadget)) return 'no_gadget';
   const row = upgradeRow(save, id);
   if (!row || row.state === 'built') return 'built';
   if (row.state === 'parts') return 'parts';
@@ -181,7 +196,7 @@ export function upgradeRefusal(save: Pick<SaveData, 'cheese' | 'parts' | 'gadget
  * Builds an upgrade: pays its cheese, uses its parts (a count that reaches 0 is dropped) and marks it built (level 1).
  * Returns a new save and what was spent, or null when `upgradeRefusal` refuses it. The input is not changed.
  */
-export function buildUpgrade<T extends Pick<SaveData, 'cheese' | 'parts' | 'gadgets'>>(save: T, id: string): { save: T; spent: number; used: string[] } | null {
+export function buildUpgrade<T extends Pick<SaveData, 'cheese' | 'parts' | 'gadgets'> & WithMissions>(save: T, id: string): { save: T; spent: number; used: string[] } | null {
   if (upgradeRefusal(save, id) !== null) return null;
   const u = upgradeById(id);
   if (!u) return null;

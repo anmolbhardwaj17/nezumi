@@ -489,5 +489,32 @@
       "note": "rough, groggy, slow"
     }
   ],
+  "briefings": {
+    "M31": {
+      "speaker": "ginko",
+      "title": "Into the Drowned Quarter",
+      "text": "The capsule came back empty. The Dobu-kai kept the paper, and it sits in a sentry's stash in the storm drains. Swim with the current. Stay out of the lamp light."
+    },
+    "M33": {
+      "speaker": "ginko",
+      "title": "Gonzo's Ledger",
+      "text": "Gonzo keeps a ledger of who pays whom in Kurohama. It sits in the pipe junction room of his junk fortress. His grunts walk in pairs. Take Denki's shield."
+    },
+    "M35": {
+      "speaker": "ginko",
+      "title": "Evidence",
+      "text": "Twelve of our capsules sit in the police evidence room. Two vents go in. Three cameras watch the hall, and Mori is on duty. The keypad order is on his page."
+    },
+    "M38": {
+      "speaker": "ginko",
+      "title": "Bathhouse Truce",
+      "text": "Gonzo offers a truce. Tetsu sends me to the bathhouse boiler room to hear it. You keep me unseen on the way in. I do not like this meeting."
+    },
+    "M40": {
+      "speaker": "ginko",
+      "title": "King of the Gutter",
+      "text": "Every grunt mustered at the bridge last night, under one flag. Gonzo's. He wants the courier contract, and he wants you in his flooded arena. Dodge his charge. Bait him into the wall. Then bite."
+    }
+  },
   "_events": "Den scenes (all IN PERSON at den anchors): ch4_intro, ch4_outro, den_ginko_1/2, den_miso_shop_1/2, den_denki_1, den_tetsu_ch4, den_tetsu_ch4_ill, den_kobu_ch4. Barks: ai:* states, event:sentry_whistle, event:body_found, event:grunt_waking."
 }

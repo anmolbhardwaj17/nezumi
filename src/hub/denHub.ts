@@ -16,11 +16,11 @@ import { buy, shopCosmetics, shopIngredients, equip, wardrobeSlots, type Wardrob
 import { createShopPage, type ShopPage } from '../ui/den/shopPage';
 import { createWardrobePage, type WardrobePage } from '../ui/den/wardrobePage';
 import { createWorkshopPage, type WorkshopPage } from '../ui/den/workshopPage';
-import { buildUpgrade, equipGadget, heldParts, workshopGadgets, workshopOpen } from '../meta/workshop';
+import { buildUpgrade, equipGadget, heldParts, ownedGadgets, workshopGadgets, workshopOpen } from '../meta/workshop';
 import type { MenuInput } from '../ui/menu/shell';
-import { CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
+import { castMember, CLAN, ClanMember, TALK_CLUTTER, type ClanId } from './clan';
 import { markWardrobeSeen, nudgeWanted, untriedWearables, wardrobeGuide, type WardrobeGuide } from './wardrobeNudge';
-import { WORKSHOP_SHOT, briefingFor, chapterBriefing, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type ChapterBriefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
+import { WORKSHOP_SHOT, briefingFor, chapterBriefing, denGuests, GUEST_SPOTS, type DenGuest, DEN_CHAPTER_LINES, DEN_EVENT_DELAY, denStoryEvents, denTalkLines, finishedMissions, firstGinkoLine, missionSelectChapters, MISO_COOK_LINE, MISO_SHOP_LINES, misoShopLines, rankOf, chooseTwoShot, type DenSpeaker, faceAwayFrom, menuShots, SHOP_SHOT, WARDROBE_SHOT, type Briefing, type ChapterBriefing, type MenuShotSpec, type ShotPose } from './denHubLogic';
 
 /** Where Haru arrives in the den hub (den/layout.ts `DEN_HUB.spawn`). */
 export const HUB_SPAWN = 'hub_spawn';
@@ -148,6 +148,8 @@ export class DenHub {
   private active = false;
   private loading = false;
   private clan: ClanMember[] = [];
+  /** P5-009: Kobu and Denki when a scene due on this visit gives them lines (`denGuests`, `GUEST_SPOTS`). */
+  private guests: Array<{ id: DenGuest; member: ClanMember }> = [];
   private removers: Array<() => void> = [];
   private readonly ginkoLines = new Map<string, string | null>();
   /** P4-017: Ginko's card text per job from its chapter file's `briefings` (CH3.json), loaded with her line. */
@@ -311,6 +313,7 @@ export class DenHub {
     this.releaseCamera();
     for (const r of this.removers.splice(0)) r();
     for (const c of this.clan.splice(0)) c.dispose();
+    for (const g of this.guests.splice(0)) g.member.dispose();
     this.hud.setVisible(false);
     this.active = false;
   }
@@ -321,6 +324,7 @@ export class DenHub {
     this.storyEvents();
     const feet = this.host.playerFeet();
     for (const c of this.clan) c.step(dt, feet);
+    for (const g of this.guests) g.member.step(dt, feet);
     const cam = this.talkCam;
     if (cam?.kind === 'line') {
       if (this.host.dialogue.active) cam.started = true;
@@ -420,6 +424,7 @@ export class DenHub {
       active: this.active,
       spawn: HUB_SPAWN,
       clan: this.clan.map((c) => ({ id: c.spec.id, name: c.spec.name, pos: c.spec.pos, yaw: c.spec.yaw, talk: c.talkPoint(), radius: c.spec.talkRadius })),
+      guests: this.guests.map((g) => ({ id: g.id, pos: g.member.spec.pos, yaw: g.member.spec.yaw })),
       next: b,
       finished: finishedMissions(s, (id) => this.host.mission(id).built).map((m) => m.id),
       select: missionSelectChapters(s, (id) => this.host.mission(id).built).map((c) => ({ n: c.n, done: c.done, total: c.total, missions: c.missions.map((m) => m.id) })),
@@ -495,7 +500,16 @@ export class DenHub {
         }),
       );
     }
-    this.removers.push(this.host.addColliders(this.clan.map((c) => c.collider()), 'hub_clan'));
+    // P5-009: a scene's guests (Kobu, Denki) stand at their den spots for the visit, so their lines are said in person.
+    for (const id of denGuests(denStoryEvents(this.host.save.get()))) {
+      const member = castMember(id);
+      if (!member) continue;
+      const spot = GUEST_SPOTS[id];
+      member.place(spot.pos, spot.yaw);
+      this.guests.push({ id, member });
+      this.removers.push(this.host.addObject(member.object), skipInReflections(member.object));
+    }
+    this.removers.push(this.host.addColliders([...this.clan, ...this.guests.map((g) => g.member)].map((c) => c.collider()), 'hub_clan'));
     // P2-017: the stove's Cook spot opens the dish picker.
     this.removers.push(
       this.host.addInteractable({
@@ -839,7 +853,8 @@ export class DenHub {
   equipGadget(id: string): boolean {
     let ok = false;
     this.host.save.update((d) => {
-      const g = equipGadget(d.gadgets, id);
+      // P5-009: a gadget its mission unlocked (`ownedGadgets`) joins `owned` when it is first put in a slot.
+      const g = equipGadget({ ...d.gadgets, owned: ownedGadgets(d) }, id);
       if (g) {
         d.gadgets = g;
         ok = true;

@@ -1,6 +1,7 @@
 import missionsJson from '../../harness/data/missions.json';
 import { CHAPTERS, chapterProgress } from '../data/chapters';
 import { nextMission, STORY_ORDER } from '../meta/progress';
+import { DEN_HUB } from '../world/regions/den/layout';
 import type { Grade, SaveData } from '../meta/save';
 
 /**
@@ -103,6 +104,9 @@ export interface DenStoryEvent {
  *   M16; Denki teases his parts (spring, bead, coil) before M18 (Denki's Toy).
  * - Chapter 3 (P4-017, CH3.json): the intro after M20 (Ginko: the capsule is gone, go see Karasu), one scene after each
  *   core job (den_after_<mission>), the outro after M30 (after the M30 scene). Nothing names Shiro before M27.
+ * - Chapter 4 (P5-009, CH4.json): the intro after M30 (after the Chapter 3 outro), Ginko on the drains and Kobu's question
+ *   after M31, Denki's shield and magnet boast after M35, Ginko on Gonzo and the cat after M38, the outro after M40.
+ *   Kobu and Denki stand in the den for their scenes (`denGuests`).
  */
 export const DEN_STORY_EVENTS: readonly DenStoryEvent[] = [
   { event: 'den_miso_runner', after: 'M04', dialogue: 'CH1_den_miso_runner', who: 'miso' },
@@ -121,12 +125,45 @@ export const DEN_STORY_EVENTS: readonly DenStoryEvent[] = [
   { event: 'den_after_M28', after: 'M28', until: 'M30', dialogue: 'CH3_den_M28', who: 'haru', cast: ['haru', 'tetsu', 'ginko'] },
   { event: 'den_after_M30', after: 'M30', until: 'M31', dialogue: 'CH3_den_M30', who: 'miso', cast: ['miso', 'kobu', 'haru', 'denki'] },
   { event: 'ch3_outro', after: 'M30', until: 'M31', dialogue: 'CH3_outro', who: 'haru', cast: ['haru', 'tetsu', 'ginko'] },
+  // P5-009 Chapter 4 (CH4.json). The intro follows the Chapter 3 outro on the first visit after M30. Event keys that CH1 and
+  // CH2 also use as trigger names (den_ginko_1, den_denki_1) are saved as den_ch4_<who> so a save never mixes them up.
+  { event: 'ch4_intro', after: 'M30', until: 'M31', dialogue: 'CH4_intro', who: 'ginko', cast: ['ginko', 'tetsu'] },
+  { event: 'den_ch4_ginko_1', after: 'M31', until: 'M33', dialogue: 'CH4_den_ginko_1', who: 'ginko' },
+  { event: 'den_ch4_kobu', after: 'M31', until: 'M33', dialogue: 'CH4_den_kobu', who: 'kobu' },
+  { event: 'den_ch4_denki', after: 'M35', until: 'M38', dialogue: 'CH4_den_denki', who: 'denki' },
+  { event: 'den_ch4_ginko_2', after: 'M38', until: 'M40', dialogue: 'CH4_den_ginko_2', who: 'ginko' },
+  { event: 'ch4_outro', after: 'M40', until: 'M41', dialogue: 'CH4_outro', who: 'haru', cast: ['haru', 'tetsu', 'ginko'] },
 ];
 
 /** The den story events due on this save, in order: their mission is completed, they have not played and are not stale. */
 export function denStoryEvents(save: Pick<SaveData, 'missions' | 'eventsSeen'>): DenStoryEvent[] {
   const isDone = (id: string): boolean => save.missions[id]?.completed === true;
   return DEN_STORY_EVENTS.filter((e) => isDone(e.after) && !(e.until && isDone(e.until)) && !save.eventsSeen.includes(e.event));
+}
+
+/** P5-009: a speaker of a den scene who is not one of the hub's three (Ginko, Obaa Miso, Tetsu), Haru aside. */
+export type DenGuest = 'kobu' | 'denki';
+const DEN_GUEST_IDS: readonly DenGuest[] = ['kobu', 'denki'];
+
+/**
+ * P5-009: where a den scene's guest stands (`denGuests`; den/layout.ts `DEN_HUB`): Kobu beside the pups' nests in
+ * the east room, Denki beside his bench (east of the Workshop spot, so the bench stays free), both turned to the room.
+ * Feet on the floor; yaw 0 faces +z.
+ */
+export const GUEST_SPOTS: Record<DenGuest, { pos: [number, number, number]; yaw: number }> = {
+  kobu: { pos: [DEN_HUB.kobu.x, DEN_HUB.kobu.y, DEN_HUB.kobu.z], yaw: DEN_HUB.kobu.yaw },
+  denki: { pos: [DEN_HUB.denki.x, DEN_HUB.denki.y, DEN_HUB.denki.z], yaw: DEN_HUB.denki.yaw },
+};
+
+/**
+ * P5-009: the guests who stand in the den on this visit (in person, CH4.json "all IN PERSON at den anchors"): every Kobu or
+ * Denki who speaks in a story event due now, in `DEN_GUEST_IDS` order. They stay for the whole visit, so nobody pops out
+ * mid scene.
+ */
+export function denGuests(events: readonly Pick<DenStoryEvent, 'who' | 'cast'>[]): DenGuest[] {
+  const speaking = new Set<string>();
+  for (const e of events) for (const w of e.cast ?? [e.who]) speaking.add(w);
+  return DEN_GUEST_IDS.filter((g) => speaking.has(g));
 }
 
 /**
@@ -174,6 +211,12 @@ export const DEN_CHAPTER_LINES: readonly DenChapterLine[] = [
   { who: 'miso', kind: 'talk', chapter: 4, after: 'M30', until: 'M31', dialogue: 'CH3_den_miso_talk_M30' },
   { who: 'miso', kind: 'shop', chapter: 3, after: 'M24', dialogue: 'CH3_den_miso_shop_M24' },
   { who: 'miso', kind: 'shop', chapter: 3, after: 'M27', dialogue: 'CH3_den_miso_shop_M27' },
+  // P5-009 (CH4.json): Tetsu's water line after M31 and his line about the kitten after M38; Obaa Miso's eel skewer lines
+  // over the shop after M31 (the eel and the Chapter 4 goods) and after M35.
+  { who: 'tetsu', kind: 'talk', chapter: 4, after: 'M31', dialogue: 'CH4_den_tetsu_1' },
+  { who: 'tetsu', kind: 'talk', chapter: 4, after: 'M38', dialogue: 'CH4_den_tetsu_2' },
+  { who: 'miso', kind: 'shop', chapter: 4, after: 'M31', dialogue: 'CH4_den_miso_1' },
+  { who: 'miso', kind: 'shop', chapter: 4, after: 'M35', dialogue: 'CH4_den_miso_2' },
 ];
 
 /** The chapter lines of one speaker and kind that apply now (the den's chapter, `after` done, `until` not), latest first. */

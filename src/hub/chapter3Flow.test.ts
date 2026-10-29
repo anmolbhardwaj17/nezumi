@@ -189,8 +189,9 @@ describe('Chapter 3 den scenes', () => {
     expect(ev(...BEFORE, 'M22', 'M23', 'M24', 'M26')).toEqual(['den_after_M26']);
     expect(ev(...BEFORE, ...CH3.slice(0, 5))).toEqual(['den_after_M27']);
     expect(ev(...BEFORE, ...CH3.slice(0, 6))).toEqual(['den_after_M28']);
-    expect(ev(...BEFORE, ...CH3)).toEqual(['den_after_M30', 'ch3_outro']);
-    expect(ev(...BEFORE, ...CH3, 'M31')).toEqual([]);
+    // P5-009: the Chapter 4 intro follows the Chapter 3 outro on the same visit (chapter4Flow.test.ts).
+    expect(ev(...BEFORE, ...CH3)).toEqual(['den_after_M30', 'ch3_outro', 'ch4_intro']);
+    expect(ev(...BEFORE, ...CH3, 'M31').filter((e) => !e.startsWith('den_ch4_'))).toEqual([]);
     // Held back jobs never bring a scene; a played scene is seen for good.
     expect(ev(...BEFORE, ...HELD)).toEqual(['ch3_intro']);
     expect(denStoryEvents({ ...done(...BEFORE), eventsSeen: ['den_miso_runner', 'ch3_intro'] })).toEqual([]);
@@ -229,7 +230,8 @@ describe('Chapter 3 Talk and shop lines (P4-037)', () => {
     expect(denTalkLines(done(...BEFORE, ...CH3.slice(0, 6)), 'tetsu')[0]).toBe('CH3_den_tetsu_M28');
     // M30 done: the den is in Chapter 4; the M30 line plays until M31 is done, the Chapter 3 job lines are over.
     expect(chapterLines(done(...BEFORE, ...CH3), 'tetsu', 'talk')).toEqual(['CH3_den_tetsu_M30']);
-    expect(chapterLines(done(...BEFORE, ...CH3, 'M31'), 'tetsu', 'talk')).toEqual([]);
+    // P5-009: after M31 Tetsu has his Chapter 4 line.
+    expect(chapterLines(done(...BEFORE, ...CH3, 'M31'), 'tetsu', 'talk')).toEqual(['CH4_den_tetsu_1']);
   });
   it("Obaa Miso's Talk lines after M22, M27 and M30; her shop opens with the inari goods after M24, then the hat line after M27", () => {
     expect(denTalkLines(done(...BEFORE, 'M22'), 'miso')[0]).toBe('CH3_den_miso_talk_M22');
@@ -261,8 +263,8 @@ describe('Made Rat after M30', () => {
     // P4-037: Tetsu's M30 line first (until M31), then his Made Rat line ahead of the Courier one.
     const tetsu = denTalkLines(s, 'tetsu');
     expect(tetsu.slice(0, 3)).toEqual(['CH3_den_tetsu_M30', 'CH3_den_tetsu_made_rat', 'CH1_den_tetsu_courier']);
-    // Once M31 is done the M30 line is over and the Made Rat line leads.
-    expect(denTalkLines(done(...BEFORE, ...CH3, 'M31'), 'tetsu')[0]).toBe('CH3_den_tetsu_made_rat');
+    // Once M31 is done the M30 line is over: his Chapter 4 line (P5-009), then the Made Rat line.
+    expect(denTalkLines(done(...BEFORE, ...CH3, 'M31'), 'tetsu').slice(0, 2)).toEqual(['CH4_den_tetsu_1', 'CH3_den_tetsu_made_rat']);
     // A debug save with M30 done (no applied rewards) shows the rank too.
     expect(rankOf(done(...BEFORE, ...CH3)).id).toBe('made_rat');
   });
