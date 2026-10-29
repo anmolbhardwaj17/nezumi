@@ -1519,3 +1519,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 06:31 [P4-096] added: Flake: transitions freeze judge fails under load from screencast frame-arrival age
 - 2026-10-29 06:38 [P4-095] start (attempt 1): Talk shot: no cut or guard re-pick while Haru is walking (fixes new M02 flake)
 - 2026-10-29 06:38 [P4-096] start (attempt 1): Flake: transitions freeze judge fails under load from screencast frame-arrival age
+- 2026-10-29 07:03 [P4-073] done: /play/ serves a vite-built copy from .worktrees/play (playcopy.mjs, --verified picks the newest commit with all tasks done), index no-cache, older copies kept for open pages, Refresh link. Verifier on b452a128: open page survived rm -rf dist and a rebuild with 0 errors and 0 responses >= 400; old chunks still served; bad paths 404.
+- 2026-10-29 07:03 [P4-051] done: Test timeouts 300 s per test and 420 s per hook, regions.anchors split per region, new CPU watchdog kills a runaway test at the CPU cap. Verifier: npm test passed twice at load 280-332 plus once clean; endless loop killed in 64 s wall; removed overrides reviewed.
+- 2026-10-29 07:03 [P4-094] done: CH2_end cardsAfterResults: M20 ends beat, results, Chapter 2 complete, Chapter 3 card, loading; Enter skips. Verifier: sequence read, m20_finale_skip, transitions, M20, M10, mission_chain, chapter_card pass.

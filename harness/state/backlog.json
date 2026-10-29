@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T01:08:20.593Z",
+  "updated": "2026-10-29T01:33:27.641Z",
   "phases": [
     {
       "id": "P0",
@@ -11161,13 +11161,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "tooling",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "P4-052 follow-up: ramen_kitchen_look.js has the same 'past the first fixed hold' pattern as den_bake_light (latent flake); move its holds to a sim grid too."
       ],
       "created": "2026-10-23T08:45:18.089Z",
-      "started": "2026-10-29T00:06:56.528Z"
+      "started": "2026-10-29T00:06:56.528Z",
+      "done": "2026-10-29T01:33:27.549Z",
+      "summary": "Test timeouts 300 s per test and 420 s per hook, regions.anchors split per region, new CPU watchdog kills a runaway test at the CPU cap. Verifier: npm test passed twice at load 280-332 plus once clean; endless loop killed in 64 s wall; removed overrides reviewed.",
+      "commit": "fce13dae"
     },
     {
       "id": "P4-052",
@@ -11653,11 +11656,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-27T17:40:52.160Z",
-      "started": "2026-10-29T00:06:56.443Z"
+      "started": "2026-10-29T00:06:56.443Z",
+      "done": "2026-10-29T01:33:27.480Z",
+      "summary": "/play/ serves a vite-built copy from .worktrees/play (playcopy.mjs, --verified picks the newest commit with all tasks done), index no-cache, older copies kept for open pages, Refresh link. Verifier on b452a128: open page survived rm -rf dist and a rebuild with 0 errors and 0 responses >= 400; old chunks still served; bad paths 404.",
+      "commit": "fce13dae"
     },
     {
       "id": "P4-074",
@@ -12183,11 +12189,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feel",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T00:06:56.308Z",
-      "started": "2026-10-29T00:06:56.614Z"
+      "started": "2026-10-29T00:06:56.614Z",
+      "done": "2026-10-29T01:33:27.618Z",
+      "summary": "CH2_end cardsAfterResults: M20 ends beat, results, Chapter 2 complete, Chapter 3 card, loading; Enter skips. Verifier: sequence read, m20_finale_skip, transitions, M20, M10, mission_chain, chapter_card pass.",
+      "commit": "fce13dae"
     },
     {
       "id": "P4-095",

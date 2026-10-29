@@ -1564,3 +1564,11 @@ Boxed HUD labels use even padding, give back the trailing letter-spacing with a 
 
 ## 2026-10-29 P4-051: unit test hangs caught in CPU time, wall timeouts raised
 - Decision: vite.config wall timeouts are 300 s per test and 420 s per hook (only for tests that wait for ever); the per test CPU cap stays 2000 cu and gains a watchdog thread (`src/testing/cpuWatchdog.ts`) that kills the test process when a test spins past the cap on the process clock. Overrides at or under the new defaults were removed. regions.anchors "built links" is one test per region. Why: at load 60 and over a wall time limit fails good heavy tests, and a synchronous endless loop was never caught at all (it blocks the timer, the run hung); the watchdog reads CPU time from another thread, which load does not stretch.
+
+## 2026-10-29 P4-095: the talk shot leaves a walking Haru alone
+- Decision: Haru counts as standing still only with his feet still and no move stick held (`TalkShotHost.moving`). The first cut waits for that, and the guard re-picks only while he stands. A walking Haru keeps the cut shot until the walk-off release; he is framed again once he stands. Held pups count as "with you" in `PupLine.counts()`.
+- Why: in M02 the talk starts as Haru arrives, then the bot walks on to the pantry. The cut came on the Weighty turn on the spot, then the guard re-picked as he left the band: 3 to 4 camera changes in a second, and each full choice is a long frame at time scale 4, so the goto overshot into the dip past the pantry ("stuck 0.21 m"). The brief also said "or inside the talk radius": not used, since M02's talk has no anchor and Haru walks away from Miso to the pantry.
+
+## 2026-10-29 P4-096: a freeze needs a page stall
+- Decision: the transitions sampler records the page's own stalls (no new `debug.clock().frames` for over 100 ms, wall spans) and passes them to `__recStop`; frameseq judges a tick's frozen age as the shorter of the picture's age and the stall at that tick. Without `stalls` the old judge stays (other callers).
+- Why: under load the screencast sent a third of the frames, and M07's static last cutscene shot read as 1.1 to 1.3 s frozen while the game drew all along. A busy main thread stops rAF and the game's frames together, so the 1.2 s `txfreeze` control still fails.
