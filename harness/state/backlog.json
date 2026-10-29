@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T23:26:01.538Z",
+  "updated": "2026-10-29T23:32:09.937Z",
   "phases": [
     {
       "id": "P0",
@@ -11946,7 +11946,8 @@
         "P5-009 verifier: den scene speakers (Kobu, Denki, Ginko) are small and distant in den shots, need a closer two-shot for den talks; cook step caption STEP 1 OF 3 / HEAT overlaps the pot and flame.",
         "P5-005 verifier: flow streaks faint from the bank angle (brighten near side); raft decks have little detail; untested edge case of a rat half on the bank as a raft sinks.",
         "P5-006 polish: tower sentry is a tiny speck at 1x and the lamp cone barely shows (only floor pool and wall glow); some camp crate faces near-black in camp_patrol_pair.png; staged-meter subtitle covers camp shots.",
-        "P5-037 polish: chashu scrap hidden behind pot and jars from counter A (small bob or glow); HIDDEN badge and E HIDE prompt show together when only in cover; Ginko M02_170 could say 'closest' or 'if you can'."
+        "P5-037 polish: chashu scrap hidden behind pot and jars from counter A (small bob or glow); HIDDEN badge and E HIDE prompt show together when only in cover; Ginko M02_170 could say 'closest' or 'if you can'.",
+        "P5-041 polish: hud.ts still hardcodes 'Capsule' and 'Pup' carry branches; move to carry_items."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -13432,13 +13433,16 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Accept also: carry chip shot shows the item name; rat under the shelf still sees the chashu marker."
       ],
       "created": "2026-10-29T19:11:44.881Z",
-      "started": "2026-10-29T21:41:16.536Z"
+      "started": "2026-10-29T21:41:16.536Z",
+      "done": "2026-10-29T23:32:09.871Z",
+      "summary": "Carry chip shows the items.json name via carryName.ts (new carry_items rows, test fails on unnamed carried items); marker hold uses 3D distance so the chashu marker stays when under the shelf. Verifier on f443e46a: chip shots read in M02 M04 M22 M24, marker under and at shots read, m02_markers 5/5, M01 M02 M04 M22 M24 ok, 3796 tests, quick FRESH ok.",
+      "commit": "16c06a97"
     },
     {
       "id": "P5-042",
@@ -13452,14 +13456,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "Verifier P5-037: region_leak also timed out at 180 s in the same loaded quick run and passed alone (43 s). Cover both region scenarios. Also: m02_markers, m02_hide_unseen, m02_hide_fridge were not picked into quick despite quick.json mapping; check the mapping.",
         "attempt 1 failed: Criterion 7: quick commit fallback does not fire in .worktrees/verify because 59 stale untracked harness/look_proof/ files count as mappable (quickset.mjs isMappable); ignore untracked files or unmappable look_proof, and optionally clean snapshot leftovers in snapshot.mjs. Also: a null 5 s __scriptProgress probe on a busy page was read as 'no progress marks' (retry once / treat as unknown). Flakecheck 8/8 passed on rerun."
       ],
       "created": "2026-10-29T19:43:02.033Z",
-      "started": "2026-10-29T19:55:51.310Z"
+      "started": "2026-10-29T23:26:15.007Z"
     },
     {
       "id": "P5-043",
