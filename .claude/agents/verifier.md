@@ -51,3 +51,7 @@ Criteria passing is not enough. For every mission, gameplay, camera, combat, UI 
 - Feel: do hits, swings, jumps and transitions give clear feedback? Any hang, dead screen, hard cut or frozen frame?
 - Difficulty: could a novice get through without exact timing?
 A problem a player would hit in normal play is a PROBLEM (fails the task). Smaller feel notes go under POLISH.
+
+## Waiting for long commands
+
+Run long jobs (verify --all, flakecheck, mission replays) in the foreground with a long Bash timeout, or as one background command and wait for its notification. Never wait with a `while pgrep -f "<pattern>"` or `until ! pgrep -f` loop: the loop's own command line contains the pattern, so pgrep always finds itself and the loop never ends. Two such loops from an earlier verifier ran for 19 hours (Anmol 2026-10-29).
