@@ -9144,7 +9144,7 @@
       "text": "Dobu-kai water. Black, cold and watched.",
       "direction": "calm",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:00.421Z"
+      "updated": "2026-10-29T11:00:31.018Z"
     },
     {
       "id": "vo_M31_020",
@@ -9152,23 +9152,31 @@
       "text": "Their lamps are lighters on sticks. Fancy.",
       "direction": "light, nervous joke",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:00.486Z"
+      "updated": "2026-10-29T11:00:31.052Z"
     },
     {
       "id": "vo_M31_030",
       "speaker": "ginko",
-      "text": "The capsule is inside. Take it back.",
+      "text": "The capsule was empty. They kept the paper. It is in a sentry's stash.",
       "direction": "calm, firm",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:00.556Z"
+      "updated": "2026-10-29T11:00:31.086Z",
+      "redo": {
+        "at": "2026-10-29T11:00:31.087Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M31_040",
       "speaker": "haru",
-      "text": "In, out, easy.",
+      "text": "The message, then. In, out, easy.",
       "direction": "quick",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:00.681Z"
+      "updated": "2026-10-29T11:00:31.119Z",
+      "redo": {
+        "at": "2026-10-29T11:00:31.119Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M31_050",
@@ -9176,7 +9184,7 @@
       "text": "Say that again at the grate.",
       "direction": "deadpan, small smile",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:00.759Z"
+      "updated": "2026-10-29T11:00:31.152Z"
     },
     {
       "id": "vo_M31_060",
@@ -9184,7 +9192,7 @@
       "text": "Current pulls. Swim with it to go fast. Against it, you tire.",
       "direction": "teacherly",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:00.830Z"
+      "updated": "2026-10-29T11:00:31.187Z"
     },
     {
       "id": "vo_M31_070",
@@ -9192,7 +9200,7 @@
       "text": "Against it. Bad idea. Very bad idea.",
       "direction": "breathless",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:00.893Z"
+      "updated": "2026-10-29T11:00:31.220Z"
     },
     {
       "id": "vo_M31_080",
@@ -9200,7 +9208,7 @@
       "text": "Bottle, crate, foam tray. Hop on. Double jump when it drifts.",
       "direction": "teacherly, double jump hint",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:00.955Z"
+      "updated": "2026-10-29T11:00:31.256Z"
     },
     {
       "id": "vo_M31_090",
@@ -9208,7 +9216,7 @@
       "text": "Stepping stones that float away. Lovely.",
       "direction": "whisper",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.016Z"
+      "updated": "2026-10-29T11:00:31.292Z"
     },
     {
       "id": "vo_M31_100",
@@ -9216,7 +9224,7 @@
       "text": "It is sinking! Hop, hop, hop!",
       "direction": "breathless",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.083Z"
+      "updated": "2026-10-29T11:00:31.329Z"
     },
     {
       "id": "vo_M31_110",
@@ -9224,7 +9232,7 @@
       "text": "Sentry towers. Lighter lamps. A flame makes a cone. Stay out of it.",
       "direction": "low, urgent",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.145Z"
+      "updated": "2026-10-29T11:00:31.365Z"
     },
     {
       "id": "vo_M31_120",
@@ -9232,7 +9240,7 @@
       "text": "Tiny sunshine, huge problem.",
       "direction": "whisper",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.214Z"
+      "updated": "2026-10-29T11:00:31.400Z"
     },
     {
       "id": "vo_M31_130",
@@ -9240,7 +9248,7 @@
       "text": "The flame dips every few seconds. Move when it dips.",
       "direction": "teacherly",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.289Z"
+      "updated": "2026-10-29T11:00:31.434Z"
     },
     {
       "id": "vo_M31_140",
@@ -9248,7 +9256,7 @@
       "text": "Pipe over the water. Walk it slowly. Paws steady, no sprint.",
       "direction": "balance hint, calm",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.348Z"
+      "updated": "2026-10-29T11:00:31.469Z"
     },
     {
       "id": "vo_M31_150",
@@ -9256,31 +9264,43 @@
       "text": "Slick wall. Jump at it, jump again, kick off. Then up.",
       "direction": "wall kick hint",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.411Z"
+      "updated": "2026-10-29T11:00:31.504Z"
     },
     {
       "id": "vo_M31_160",
       "speaker": "ginko",
-      "text": "Sentries hoard shiny things. Your capsule is in one stash.",
+      "text": "Sentries hoard shiny things. The message is in one stash.",
       "direction": "calm",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.474Z"
+      "updated": "2026-10-29T11:00:31.536Z",
+      "redo": {
+        "at": "2026-10-29T11:00:31.537Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M31_170",
       "speaker": "haru",
-      "text": "Whose snack pile has my capsule?",
+      "text": "Whose snack pile has our paper?",
       "direction": "whisper",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.536Z"
+      "updated": "2026-10-29T11:00:31.571Z",
+      "redo": {
+        "at": "2026-10-29T11:00:31.571Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M31_180",
       "speaker": "haru",
-      "text": "Got it. Smells like old fish.",
+      "text": "Got it. Wet and smelly, but still a message.",
       "direction": "whisper, relieved",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.597Z"
+      "updated": "2026-10-29T11:00:31.932Z",
+      "redo": {
+        "at": "2026-10-29T11:00:31.933Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M31_190",
@@ -9288,7 +9308,7 @@
       "text": "An eel scrap! Miso will weep with joy.",
       "direction": "whisper, delighted",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.663Z"
+      "updated": "2026-10-29T11:00:31.603Z"
     },
     {
       "id": "vo_M31_200",
@@ -9296,15 +9316,19 @@
       "text": "Back to the grate. They will notice soon.",
       "direction": "urgent, low",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.729Z"
+      "updated": "2026-10-29T11:00:31.636Z"
     },
     {
       "id": "vo_M31_210",
       "speaker": "ginko",
-      "text": "Capsule safe. Eel too. Good fishing.",
+      "text": "Message safe. Eel too. Good fishing.",
       "direction": "rare warmth",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.801Z"
+      "updated": "2026-10-29T11:00:31.669Z",
+      "redo": {
+        "at": "2026-10-29T11:00:31.669Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M31_220",
@@ -9312,7 +9336,7 @@
       "text": "Their lamps are really bad at lighting.",
       "direction": "relieved laugh",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.856Z"
+      "updated": "2026-10-29T11:00:31.701Z"
     },
     {
       "id": "vo_M31_230",
@@ -9320,7 +9344,7 @@
       "text": "They will be angrier tomorrow. Eat first.",
       "direction": "calm",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.915Z"
+      "updated": "2026-10-29T11:00:31.734Z"
     },
     {
       "id": "vo_M31_240",
@@ -9328,7 +9352,7 @@
       "text": "The lamp found you. Dive. Let the current take you.",
       "direction": "sharp, low",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:01.988Z"
+      "updated": "2026-10-29T11:00:31.766Z"
     },
     {
       "id": "vo_M31_250",
@@ -9336,7 +9360,7 @@
       "text": "Out of the cone. Easy.",
       "direction": "low",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:02.092Z"
+      "updated": "2026-10-29T11:00:31.799Z"
     },
     {
       "id": "vo_M31_260",
@@ -9344,7 +9368,7 @@
       "text": "The water is cold. Standing in it is colder.",
       "direction": "dry",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:02.164Z"
+      "updated": "2026-10-29T11:00:31.832Z"
     },
     {
       "id": "vo_M31_270",
@@ -9352,7 +9376,7 @@
       "text": "Bonus: never be seen. Not once.",
       "direction": "dry",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:02.307Z"
+      "updated": "2026-10-29T11:00:31.866Z"
     },
     {
       "id": "vo_M31_280",
@@ -9360,7 +9384,7 @@
       "text": "Not once seen. Even the lamps are jealous.",
       "direction": "rare smile audible",
       "mission": "M31",
-      "updated": "2026-10-08T20:41:02.376Z"
+      "updated": "2026-10-29T11:00:31.900Z"
     },
     {
       "id": "vo_M31_b01",
@@ -9661,10 +9685,14 @@
     {
       "id": "vo_M33_010",
       "speaker": "denki",
-      "text": "Shield! Bottle cap! Dented! Perfect! Hold still, strapping it on!",
+      "text": "Here, at the grate! Shield! Bottle cap! Dented! Perfect! Hold still!",
       "direction": "very fast, high",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.205Z"
+      "updated": "2026-10-29T11:00:31.999Z",
+      "redo": {
+        "at": "2026-10-29T11:00:32.000Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M33_020",
@@ -9672,15 +9700,15 @@
       "text": "Denki, it is on my back.",
       "direction": "dry",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.257Z"
+      "updated": "2026-10-29T11:00:32.032Z"
     },
     {
       "id": "vo_M33_030",
       "speaker": "denki",
       "text": "Yes! Stops one bite! Maybe two! Do not test it!",
-      "direction": "very fast",
+      "direction": "fast",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.299Z"
+      "updated": "2026-10-29T11:00:32.064Z"
     },
     {
       "id": "vo_M33_040",
@@ -9688,7 +9716,7 @@
       "text": "Junk gate. Gonzo patrols in pairs. Watch the gap between them.",
       "direction": "low, teacherly",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.341Z"
+      "updated": "2026-10-29T11:00:32.099Z"
     },
     {
       "id": "vo_M33_050",
@@ -9696,7 +9724,7 @@
       "text": "Two big rats. One small me.",
       "direction": "whisper",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.380Z"
+      "updated": "2026-10-29T11:00:32.133Z"
     },
     {
       "id": "vo_M33_060",
@@ -9704,7 +9732,7 @@
       "text": "Rear up on your hind legs. See over the cans, then duck.",
       "direction": "rear up hint",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.422Z"
+      "updated": "2026-10-29T11:00:32.166Z"
     },
     {
       "id": "vo_M33_070",
@@ -9712,7 +9740,7 @@
       "text": "Pairs split at the corner. One goes left. That is your window.",
       "direction": "teacherly",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.468Z"
+      "updated": "2026-10-29T11:00:32.200Z"
     },
     {
       "id": "vo_M33_080",
@@ -9720,7 +9748,7 @@
       "text": "Alone and facing away? Bite from behind. He sleeps for thirty seconds.",
       "direction": "teacherly, takedown hint",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.507Z"
+      "updated": "2026-10-29T11:00:32.235Z"
     },
     {
       "id": "vo_M33_090",
@@ -9728,7 +9756,7 @@
       "text": "Thirty seconds of nap. Sorry, friend.",
       "direction": "whisper",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.546Z"
+      "updated": "2026-10-29T11:00:32.271Z"
     },
     {
       "id": "vo_M33_100",
@@ -9736,15 +9764,19 @@
       "text": "Sweet dreams. Do not wake up soon.",
       "direction": "whisper, pleased",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.589Z"
+      "updated": "2026-10-29T11:00:32.306Z"
     },
     {
       "id": "vo_M33_110",
       "speaker": "ginko",
-      "text": "He stirs. Hide the body or leave quickly.",
-      "direction": "urgent",
+      "text": "He stirs. Thirty seconds are nearly up. Hide the body or leave.",
+      "direction": "low, urgent",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.628Z"
+      "updated": "2026-10-29T11:00:32.340Z",
+      "redo": {
+        "at": "2026-10-29T11:00:32.341Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M33_120",
@@ -9752,7 +9784,7 @@
       "text": "Pipe junction room. The ledger sits on a shelf. Look for the blue cover.",
       "direction": "calm",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.663Z"
+      "updated": "2026-10-29T11:00:32.375Z"
     },
     {
       "id": "vo_M33_130",
@@ -9760,7 +9792,7 @@
       "text": "Pipe connectors join the junction. Climb the elbows, one by one.",
       "direction": "pipe connector hint",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.702Z"
+      "updated": "2026-10-29T11:00:32.408Z"
     },
     {
       "id": "vo_M33_140",
@@ -9768,7 +9800,7 @@
       "text": "It is heavy. Like a loaf of bread.",
       "direction": "breathless",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.743Z"
+      "updated": "2026-10-29T11:00:32.441Z"
     },
     {
       "id": "vo_M33_150",
@@ -9776,15 +9808,19 @@
       "text": "Bulky carry. You cannot squeeze with it. Find the wide route.",
       "direction": "bulky carry hint",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.782Z"
+      "updated": "2026-10-29T11:00:32.473Z"
     },
     {
       "id": "vo_M33_160",
       "speaker": "ginko",
-      "text": "Too wide for that gap. Go around.",
+      "text": "Too wide for that gap. Bulky means no squeezing. Go around.",
       "direction": "dry",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.819Z"
+      "updated": "2026-10-29T11:00:32.506Z",
+      "redo": {
+        "at": "2026-10-29T11:00:32.507Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M33_170",
@@ -9792,7 +9828,7 @@
       "text": "Names! Numbers! Who pays who! Whoa, the pages are wet!",
       "direction": "very fast",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.857Z"
+      "updated": "2026-10-29T11:00:32.539Z"
     },
     {
       "id": "vo_M33_180",
@@ -9800,7 +9836,7 @@
       "text": "One line is circled. \"S. Fish. Thursdays.\"",
       "direction": "quiet, serious",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.900Z"
+      "updated": "2026-10-29T11:00:32.574Z"
     },
     {
       "id": "vo_M33_190",
@@ -9808,7 +9844,7 @@
       "text": "They noticed. Down the current channel. Slide and do not stop.",
       "direction": "urgent",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.939Z"
+      "updated": "2026-10-29T11:00:32.607Z"
     },
     {
       "id": "vo_M33_200",
@@ -9816,7 +9852,7 @@
       "text": "Sliding is my best skill!",
       "direction": "breathless",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:04.976Z"
+      "updated": "2026-10-29T11:00:32.640Z"
     },
     {
       "id": "vo_M33_210",
@@ -9824,7 +9860,7 @@
       "text": "Wet slope. Tuck in and slide. The shield rides your back.",
       "direction": "slide hint",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.017Z"
+      "updated": "2026-10-29T11:00:32.673Z"
     },
     {
       "id": "vo_M33_220",
@@ -9832,7 +9868,7 @@
       "text": "The whole city is in this book! Who bribes whom! I am so happy!",
       "direction": "very fast",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.056Z"
+      "updated": "2026-10-29T11:00:32.705Z"
     },
     {
       "id": "vo_M33_230",
@@ -9840,7 +9876,7 @@
       "text": "S again. Remember it. Mori feeds him.",
       "direction": "quiet",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.096Z"
+      "updated": "2026-10-29T11:00:32.738Z"
     },
     {
       "id": "vo_M33_240",
@@ -9848,7 +9884,7 @@
       "text": "The cat is in the ledger?",
       "direction": "small",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.138Z"
+      "updated": "2026-10-29T11:00:32.774Z"
     },
     {
       "id": "vo_M33_250",
@@ -9856,7 +9892,7 @@
       "text": "Pair spotted you. Use the shield. Then break away.",
       "direction": "sharp",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.175Z"
+      "updated": "2026-10-29T11:00:32.807Z"
     },
     {
       "id": "vo_M33_260",
@@ -9864,7 +9900,7 @@
       "text": "Wait for the gap. Then go.",
       "direction": "low",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.213Z"
+      "updated": "2026-10-29T11:00:32.839Z"
     },
     {
       "id": "vo_M33_270",
@@ -9872,7 +9908,7 @@
       "text": "Waiting beside a fortress is brave. Also silly.",
       "direction": "dry",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.252Z"
+      "updated": "2026-10-29T11:00:32.873Z"
     },
     {
       "id": "vo_M33_280",
@@ -9880,7 +9916,7 @@
       "text": "Bonus: no takedowns. Slip past everyone.",
       "direction": "dry",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.294Z"
+      "updated": "2026-10-29T11:00:32.905Z"
     },
     {
       "id": "vo_M33_290",
@@ -9888,7 +9924,7 @@
       "text": "Nobody bitten. Nobody sleeping. Clean.",
       "direction": "rare smile audible",
       "mission": "M33",
-      "updated": "2026-10-08T20:41:05.334Z"
+      "updated": "2026-10-29T11:00:32.940Z"
     },
     {
       "id": "vo_M33_b01",
@@ -11949,10 +11985,14 @@
     {
       "id": "vo_CH4_090",
       "speaker": "miso",
-      "text": "Antidote stew in the pot for the pups. Eat. You are too thin.",
+      "text": "Eel skewers on the fire. Eat while it is hot. You are too thin.",
       "direction": "raspy, loving",
       "mission": "CH4",
-      "updated": "2026-10-08T20:41:15.730Z"
+      "updated": "2026-10-29T11:00:33.042Z",
+      "redo": {
+        "at": "2026-10-29T11:00:33.043Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_CH4_100",
@@ -11981,10 +12021,14 @@
     {
       "id": "vo_CH4_130",
       "speaker": "kobu",
-      "text": "Haru, can I come on the raft next time? Please?",
-      "direction": "small, squeaky",
+      "text": "Haru, did you really swim in the Dobu-kai water? Was it scary?",
+      "direction": "excited, small voice",
       "mission": "CH4",
-      "updated": "2026-10-08T20:41:15.883Z"
+      "updated": "2026-10-29T11:00:33.075Z",
+      "redo": {
+        "at": "2026-10-29T11:00:33.075Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_bark_dobu_sentry_suspicious",
@@ -17397,6 +17441,102 @@
       "direction": "the counter; a little quicker",
       "mission": "M17",
       "updated": "2026-10-28T19:38:49.697Z"
+    },
+    {
+      "id": "vo_M31_185",
+      "speaker": "ginko",
+      "text": "Do not read it here. Eel first, then the grate.",
+      "direction": "calm",
+      "mission": "M31",
+      "updated": "2026-10-29T11:00:31.966Z"
+    },
+    {
+      "id": "vo_M33_035",
+      "speaker": "denki",
+      "text": "Hold to block. Block just as the red flash lands, and the bite bounces!",
+      "direction": "fast, proud",
+      "mission": "M33",
+      "updated": "2026-10-29T11:00:32.973Z"
+    },
+    {
+      "id": "vo_M33_037",
+      "speaker": "haru",
+      "text": "Hold, flash, clang. Got it.",
+      "direction": "light",
+      "mission": "M33",
+      "updated": "2026-10-29T11:00:33.008Z"
+    },
+    {
+      "id": "vo_bark_dobu_sentry_whistle",
+      "speaker": "dobu_sentry",
+      "text": "Whistle up! Intruder in the drains!",
+      "direction": "rough, sharp, rat speech; right before a whistle blast",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.108Z"
+    },
+    {
+      "id": "vo_bark_dobu_sentry_spotted",
+      "speaker": "dobu_sentry",
+      "text": "Lamp's got him! There!",
+      "direction": "rough, sharp, rat speech",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.141Z"
+    },
+    {
+      "id": "vo_bark_dobu_sentry_lost_him",
+      "speaker": "dobu_sentry",
+      "text": "Lost him. Swing the lamp wide.",
+      "direction": "rough, rat speech",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.174Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_ch4_suspicious",
+      "speaker": "dobu_grunt",
+      "text": "Hold up. Something smells like cheese.",
+      "direction": "rough, rat speech",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.207Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_ch4_alert",
+      "speaker": "dobu_grunt",
+      "text": "Runner! Get him before he gets the ledger!",
+      "direction": "rough, shouting",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.239Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_ch4_lost",
+      "speaker": "dobu_grunt",
+      "text": "Lost him. Boss will chew my ear.",
+      "direction": "rough, rat speech",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.274Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_ch4_back_to_work",
+      "speaker": "dobu_grunt",
+      "text": "Back to the gate. Eyes open.",
+      "direction": "rough, bored",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.312Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_body_found",
+      "speaker": "dobu_grunt",
+      "text": "Gori! Wake up! Somebody bit you!",
+      "direction": "rough, alarmed, rat speech",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.354Z"
+    },
+    {
+      "id": "vo_bark_dobu_grunt_stirring",
+      "speaker": "dobu_grunt",
+      "text": "Ugh... my head... who bit me?",
+      "direction": "rough, groggy, slow",
+      "mission": "CH4",
+      "updated": "2026-10-29T11:00:33.393Z"
     }
   ]
 }

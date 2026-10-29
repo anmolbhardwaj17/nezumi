@@ -110,7 +110,7 @@
         {
           "id": "CH4_090",
           "speaker": "miso",
-          "text": "Antidote stew in the pot for the pups. Eat. You are too thin.",
+          "text": "Eel skewers on the fire. Eat while it is hot. You are too thin.",
           "emotion": "scolding",
           "trigger": "event:den_miso_shop_2",
           "voice": "vo_CH4_090",
@@ -162,11 +162,11 @@
         {
           "id": "CH4_130",
           "speaker": "kobu",
-          "text": "Haru, can I come on the raft next time? Please?",
+          "text": "Haru, did you really swim in the Dobu-kai water? Was it scary?",
           "emotion": "happy",
           "trigger": "event:den_kobu_ch4",
           "voice": "vo_CH4_130",
-          "note": "small, squeaky"
+          "note": "excited, small voice"
         }
       ]
     }
@@ -406,6 +406,88 @@
       "trigger": "ai:back_to_work",
       "voice": "vo_bark_commuter_back_to_work",
       "note": "tired, Japanese only; back_to_work"
+    },
+    {
+      "id": "CH4_bark_dobu_sentry_whistle",
+      "speaker": "dobu_sentry",
+      "text": "Whistle up! Intruder in the drains!",
+      "emotion": "shouting",
+      "trigger": "event:sentry_whistle",
+      "voice": "vo_bark_dobu_sentry_whistle",
+      "note": "rough, sharp, rat speech; right before a whistle blast"
+    },
+    {
+      "id": "CH4_bark_dobu_sentry_spotted",
+      "speaker": "dobu_sentry",
+      "text": "Lamp's got him! There!",
+      "emotion": "shouting",
+      "trigger": "ai:spotted",
+      "voice": "vo_bark_dobu_sentry_spotted",
+      "note": "rough, sharp, rat speech"
+    },
+    {
+      "id": "CH4_bark_dobu_sentry_lost_him",
+      "speaker": "dobu_sentry",
+      "text": "Lost him. Swing the lamp wide.",
+      "emotion": "wary",
+      "trigger": "event:lost_him",
+      "voice": "vo_bark_dobu_sentry_lost_him",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "CH4_bark_dobu_grunt_ch4_suspicious",
+      "speaker": "dobu_grunt",
+      "text": "Hold up. Something smells like cheese.",
+      "emotion": "suspicious",
+      "trigger": "ai:suspicious",
+      "voice": "vo_bark_dobu_grunt_ch4_suspicious",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "CH4_bark_dobu_grunt_ch4_alert",
+      "speaker": "dobu_grunt",
+      "text": "Runner! Get him before he gets the ledger!",
+      "emotion": "shouting",
+      "trigger": "ai:alert",
+      "voice": "vo_bark_dobu_grunt_ch4_alert",
+      "note": "rough, shouting"
+    },
+    {
+      "id": "CH4_bark_dobu_grunt_ch4_lost",
+      "speaker": "dobu_grunt",
+      "text": "Lost him. Boss will chew my ear.",
+      "emotion": "worried",
+      "trigger": "ai:lost",
+      "voice": "vo_bark_dobu_grunt_ch4_lost",
+      "note": "rough, rat speech"
+    },
+    {
+      "id": "CH4_bark_dobu_grunt_ch4_back_to_work",
+      "speaker": "dobu_grunt",
+      "text": "Back to the gate. Eyes open.",
+      "emotion": "bored",
+      "trigger": "ai:back_to_work",
+      "voice": "vo_bark_dobu_grunt_ch4_back_to_work",
+      "note": "rough, bored"
+    },
+    {
+      "id": "CH4_bark_dobu_grunt_body_found",
+      "speaker": "dobu_grunt",
+      "text": "Gori! Wake up! Somebody bit you!",
+      "emotion": "alarmed",
+      "trigger": "event:body_found",
+      "voice": "vo_bark_dobu_grunt_body_found",
+      "note": "rough, alarmed, rat speech"
+    },
+    {
+      "id": "CH4_bark_dobu_grunt_stirring",
+      "speaker": "dobu_grunt",
+      "text": "Ugh... my head... who bit me?",
+      "emotion": "dazed",
+      "trigger": "event:grunt_waking",
+      "voice": "vo_bark_dobu_grunt_stirring",
+      "note": "rough, groggy, slow"
     }
-  ]
+  ],
+  "_events": "Den scenes (all IN PERSON at den anchors): ch4_intro, ch4_outro, den_ginko_1/2, den_miso_shop_1/2, den_denki_1, den_tetsu_ch4, den_tetsu_ch4_ill, den_kobu_ch4. Barks: ai:* states, event:sentry_whistle, event:body_found, event:grunt_waking."
 }

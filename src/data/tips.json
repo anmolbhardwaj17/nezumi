@@ -274,6 +274,56 @@
       "id": "tip_ch3_16",
       "chapter": 3,
       "text": "A pounce starts with a crouch and a wiggle. Move on the wiggle."
+    },
+    {
+      "id": "tip_ch4_01",
+      "chapter": 4,
+      "text": "Swim with a current to go fast. Against a strong one, sprint swim or find a raft."
+    },
+    {
+      "id": "tip_ch4_02",
+      "chapter": 4,
+      "text": "Trash rafts drift, and some sink if you stand still. Keep hopping."
+    },
+    {
+      "id": "tip_ch4_03",
+      "chapter": 4,
+      "text": "Lighter lamps flicker every few seconds. Cross when the flame dips."
+    },
+    {
+      "id": "tip_ch4_04",
+      "chapter": 4,
+      "text": "A sentry's whistle calls every rival nearby. Break the line of sight before he blows it."
+    },
+    {
+      "id": "tip_ch4_05",
+      "chapter": 4,
+      "text": "A bite from behind stuns a rival for thirty seconds. Face to face, it is just a bite."
+    },
+    {
+      "id": "tip_ch4_06",
+      "chapter": 4,
+      "text": "Hold block to raise the shield. Block as the red flash lands for a perfect block."
+    },
+    {
+      "id": "tip_ch4_07",
+      "chapter": 4,
+      "text": "Stunned rats wake up. A patrol that finds a sleeper starts searching, so hide the body."
+    },
+    {
+      "id": "tip_ch4_08",
+      "chapter": 4,
+      "text": "A bulky carry cannot squeeze through gaps. Find the wide route before you pick it up."
+    },
+    {
+      "id": "tip_ch4_09",
+      "chapter": 4,
+      "text": "Keypad plates: step on the digits in order. A wrong plate buzzes, and three wrongs ring the alarm."
+    },
+    {
+      "id": "tip_ch4_10",
+      "chapter": 4,
+      "text": "The magnet charm pulls small metal things to you, but it clinks. Not while swimming."
     }
   ]
 }

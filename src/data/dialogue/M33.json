@@ -20,7 +20,8 @@
     "M33_retry": "event:retry",
     "M33_idle": "idle:30",
     "M33_optional": "event:optional_goal",
-    "M33_optional_done": "event:optional_done"
+    "M33_optional_done": "event:optional_done",
+    "M33_shield": "event:block_hint"
   },
   "dialogues": {
     "M33_open": {
@@ -28,7 +29,7 @@
         {
           "id": "M33_010",
           "speaker": "denki",
-          "text": "Shield! Bottle cap! Dented! Perfect! Hold still, strapping it on!",
+          "text": "Here, at the grate! Shield! Bottle cap! Dented! Perfect! Hold still!",
           "emotion": "excited",
           "trigger": "start",
           "voice": "vo_M33_010",
@@ -50,7 +51,7 @@
           "emotion": "excited",
           "trigger": "start",
           "voice": "vo_M33_030",
-          "note": "very fast"
+          "note": "fast"
         }
       ]
     },
@@ -63,7 +64,8 @@
           "emotion": "tense",
           "trigger": "beat:2",
           "voice": "vo_M33_040",
-          "note": "low, teacherly"
+          "note": "low, teacherly",
+          "offscreen": "handler"
         },
         {
           "id": "M33_050",
@@ -85,7 +87,8 @@
           "emotion": "dry",
           "trigger": "event:rear_up_hint",
           "voice": "vo_M33_060",
-          "note": "rear up hint"
+          "note": "rear up hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -98,7 +101,8 @@
           "emotion": "dry",
           "trigger": "event:patrol_pair",
           "voice": "vo_M33_070",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -111,7 +115,8 @@
           "emotion": "dry",
           "trigger": "event:takedown_hint",
           "voice": "vo_M33_080",
-          "note": "teacherly, takedown hint"
+          "note": "teacherly, takedown hint",
+          "offscreen": "handler"
         },
         {
           "id": "M33_090",
@@ -142,11 +147,12 @@
         {
           "id": "M33_110",
           "speaker": "ginko",
-          "text": "He stirs. Hide the body or leave quickly.",
+          "text": "He stirs. Thirty seconds are nearly up. Hide the body or leave.",
           "emotion": "tense",
           "trigger": "event:grunt_waking",
           "voice": "vo_M33_110",
-          "note": "urgent"
+          "note": "low, urgent",
+          "offscreen": "handler"
         }
       ]
     },
@@ -159,7 +165,8 @@
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M33_120",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -172,7 +179,8 @@
           "emotion": "dry",
           "trigger": "event:pipe_connector",
           "voice": "vo_M33_130",
-          "note": "pipe connector hint"
+          "note": "pipe connector hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -194,7 +202,8 @@
           "emotion": "dry",
           "trigger": "event:got_ledger",
           "voice": "vo_M33_150",
-          "note": "bulky carry hint"
+          "note": "bulky carry hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -203,11 +212,12 @@
         {
           "id": "M33_160",
           "speaker": "ginko",
-          "text": "Too wide for that gap. Go around.",
+          "text": "Too wide for that gap. Bulky means no squeezing. Go around.",
           "emotion": "dry",
           "trigger": "event:squeeze_blocked",
           "voice": "vo_M33_160",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -220,7 +230,8 @@
           "emotion": "excited",
           "trigger": "event:ledger_open",
           "voice": "vo_M33_170",
-          "note": "very fast"
+          "note": "very fast",
+          "offscreen": "radio"
         },
         {
           "id": "M33_180",
@@ -229,7 +240,8 @@
           "emotion": "tense",
           "trigger": "event:ledger_open",
           "voice": "vo_M33_180",
-          "note": "quiet, serious"
+          "note": "quiet, serious",
+          "offscreen": "handler"
         }
       ]
     },
@@ -242,7 +254,8 @@
           "emotion": "tense",
           "trigger": "beat:5",
           "voice": "vo_M33_190",
-          "note": "urgent"
+          "note": "urgent",
+          "offscreen": "handler"
         },
         {
           "id": "M33_200",
@@ -264,7 +277,8 @@
           "emotion": "dry",
           "trigger": "event:channel_slide",
           "voice": "vo_M33_210",
-          "note": "slide hint"
+          "note": "slide hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -277,7 +291,8 @@
           "emotion": "excited",
           "trigger": "end",
           "voice": "vo_M33_220",
-          "note": "very fast"
+          "note": "very fast",
+          "offscreen": "radio"
         },
         {
           "id": "M33_230",
@@ -286,7 +301,8 @@
           "emotion": "tense",
           "trigger": "end",
           "voice": "vo_M33_230",
-          "note": "quiet"
+          "note": "quiet",
+          "offscreen": "handler"
         },
         {
           "id": "M33_240",
@@ -308,7 +324,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M33_250",
-          "note": "sharp"
+          "note": "sharp",
+          "offscreen": "handler"
         }
       ]
     },
@@ -334,7 +351,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M33_270",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -347,7 +365,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M33_280",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -360,7 +379,30 @@
           "emotion": "amused",
           "trigger": "event:optional_done",
           "voice": "vo_M33_290",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M33_shield": {
+      "lines": [
+        {
+          "id": "M33_035",
+          "speaker": "denki",
+          "text": "Hold to block. Block just as the red flash lands, and the bite bounces!",
+          "emotion": "excited",
+          "trigger": "event:block_hint",
+          "voice": "vo_M33_035",
+          "note": "fast, proud"
+        },
+        {
+          "id": "M33_037",
+          "speaker": "haru",
+          "text": "Hold, flash, clang. Got it.",
+          "emotion": "cheeky",
+          "trigger": "event:block_hint",
+          "voice": "vo_M33_037",
+          "note": "light"
         }
       ]
     }
@@ -411,5 +453,6 @@
       "voice": "vo_M33_b05",
       "note": "rough, alarmed, rat speech"
     }
-  ]
+  ],
+  "_events": "Events the builder must emit: rear_up_hint, patrol_pair, takedown_hint, takedown_done, grunt_waking (stun in last 3 s), pipe_connector, got_ledger, squeeze_blocked, ledger_open, channel_slide, shield_given (Denki hands the shield at the grate), block_hint, grunt_missing, grunt_found_asleep, ledger_stolen, detected, retry, optional_goal, optional_done. Denki is IN PERSON at entrance_grate for M33_010 to M33_037, then on the radio. Ginko is a handler all mission."
 }

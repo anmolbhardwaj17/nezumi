@@ -11,7 +11,6 @@
     "M31_pipe": "event:pipe_balance",
     "M31_wallkick": "event:wall_kick_hint",
     "M31_stash": "beat:3",
-    "M31_capsule": "event:got_capsule",
     "M31_eel": "event:got_eel",
     "M31_exit": "beat:5",
     "M31_end": "end",
@@ -19,7 +18,8 @@
     "M31_retry": "event:retry",
     "M31_idle": "idle:30",
     "M31_optional": "event:optional_goal",
-    "M31_optional_done": "event:optional_done"
+    "M31_optional_done": "event:optional_done",
+    "M31_message": "event:got_message"
   },
   "dialogues": {
     "M31_open": {
@@ -31,7 +31,8 @@
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M31_010",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M31_020",
@@ -45,16 +46,17 @@
         {
           "id": "M31_030",
           "speaker": "ginko",
-          "text": "The capsule is inside. Take it back.",
+          "text": "The capsule was empty. They kept the paper. It is in a sentry's stash.",
           "emotion": "dry",
           "trigger": "start",
           "voice": "vo_M31_030",
-          "note": "calm, firm"
+          "note": "calm, firm",
+          "offscreen": "handler"
         },
         {
           "id": "M31_040",
           "speaker": "haru",
-          "text": "In, out, easy.",
+          "text": "The message, then. In, out, easy.",
           "emotion": "cocky",
           "trigger": "start",
           "voice": "vo_M31_040",
@@ -67,7 +69,8 @@
           "emotion": "amused",
           "trigger": "start",
           "voice": "vo_M31_050",
-          "note": "deadpan, small smile"
+          "note": "deadpan, small smile",
+          "offscreen": "handler"
         }
       ]
     },
@@ -80,7 +83,8 @@
           "emotion": "dry",
           "trigger": "event:current_first",
           "voice": "vo_M31_060",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -106,7 +110,8 @@
           "emotion": "dry",
           "trigger": "event:floating_platform",
           "voice": "vo_M31_080",
-          "note": "teacherly, double jump hint"
+          "note": "teacherly, double jump hint",
+          "offscreen": "handler"
         },
         {
           "id": "M31_090",
@@ -141,7 +146,8 @@
           "emotion": "tense",
           "trigger": "beat:2",
           "voice": "vo_M31_110",
-          "note": "low, urgent"
+          "note": "low, urgent",
+          "offscreen": "handler"
         },
         {
           "id": "M31_120",
@@ -163,7 +169,8 @@
           "emotion": "dry",
           "trigger": "event:lamp_flicker",
           "voice": "vo_M31_130",
-          "note": "teacherly"
+          "note": "teacherly",
+          "offscreen": "handler"
         }
       ]
     },
@@ -176,7 +183,8 @@
           "emotion": "dry",
           "trigger": "event:pipe_balance",
           "voice": "vo_M31_140",
-          "note": "balance hint, calm"
+          "note": "balance hint, calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -189,7 +197,8 @@
           "emotion": "dry",
           "trigger": "event:wall_kick_hint",
           "voice": "vo_M31_150",
-          "note": "wall kick hint"
+          "note": "wall kick hint",
+          "offscreen": "handler"
         }
       ]
     },
@@ -198,33 +207,21 @@
         {
           "id": "M31_160",
           "speaker": "ginko",
-          "text": "Sentries hoard shiny things. Your capsule is in one stash.",
+          "text": "Sentries hoard shiny things. The message is in one stash.",
           "emotion": "dry",
           "trigger": "beat:3",
           "voice": "vo_M31_160",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         },
         {
           "id": "M31_170",
           "speaker": "haru",
-          "text": "Whose snack pile has my capsule?",
+          "text": "Whose snack pile has our paper?",
           "emotion": "cheeky",
           "trigger": "beat:3",
           "voice": "vo_M31_170",
           "note": "whisper"
-        }
-      ]
-    },
-    "M31_capsule": {
-      "lines": [
-        {
-          "id": "M31_180",
-          "speaker": "haru",
-          "text": "Got it. Smells like old fish.",
-          "emotion": "happy",
-          "trigger": "event:got_capsule",
-          "voice": "vo_M31_180",
-          "note": "whisper, relieved"
         }
       ]
     },
@@ -250,7 +247,8 @@
           "emotion": "tense",
           "trigger": "beat:5",
           "voice": "vo_M31_200",
-          "note": "urgent, low"
+          "note": "urgent, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -259,11 +257,12 @@
         {
           "id": "M31_210",
           "speaker": "ginko",
-          "text": "Capsule safe. Eel too. Good fishing.",
+          "text": "Message safe. Eel too. Good fishing.",
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M31_210",
-          "note": "rare warmth"
+          "note": "rare warmth",
+          "offscreen": "handler"
         },
         {
           "id": "M31_220",
@@ -281,7 +280,8 @@
           "emotion": "dry",
           "trigger": "end",
           "voice": "vo_M31_230",
-          "note": "calm"
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     },
@@ -294,7 +294,8 @@
           "emotion": "tense",
           "trigger": "event:detected",
           "voice": "vo_M31_240",
-          "note": "sharp, low"
+          "note": "sharp, low",
+          "offscreen": "handler"
         }
       ]
     },
@@ -320,7 +321,8 @@
           "emotion": "dry",
           "trigger": "idle:30",
           "voice": "vo_M31_260",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -333,7 +335,8 @@
           "emotion": "dry",
           "trigger": "event:optional_goal",
           "voice": "vo_M31_270",
-          "note": "dry"
+          "note": "dry",
+          "offscreen": "handler"
         }
       ]
     },
@@ -346,7 +349,31 @@
           "emotion": "amused",
           "trigger": "event:optional_done",
           "voice": "vo_M31_280",
-          "note": "rare smile audible"
+          "note": "rare smile audible",
+          "offscreen": "handler"
+        }
+      ]
+    },
+    "M31_message": {
+      "lines": [
+        {
+          "id": "M31_180",
+          "speaker": "haru",
+          "text": "Got it. Wet and smelly, but still a message.",
+          "emotion": "happy",
+          "trigger": "event:got_message",
+          "voice": "vo_M31_180",
+          "note": "whisper, relieved"
+        },
+        {
+          "id": "M31_185",
+          "speaker": "ginko",
+          "text": "Do not read it here. Eel first, then the grate.",
+          "emotion": "dry",
+          "trigger": "event:got_message",
+          "voice": "vo_M31_185",
+          "note": "calm",
+          "offscreen": "handler"
         }
       ]
     }
@@ -397,5 +424,6 @@
       "voice": "vo_M31_b05",
       "note": "rough, sharp, rat speech"
     }
-  ]
+  ],
+  "_events": "Events the builder must emit: current_first, current_against, floating_platform, platform_sink, lamp_flicker, pipe_balance, wall_kick_hint, got_message (the paper from the sentry's stash), got_eel, detected, retry, optional_goal, optional_done, eel_taken, stash_open, lamp_swing, sentry_whistle. Ginko is a handler (offscreen) all mission."
 }
