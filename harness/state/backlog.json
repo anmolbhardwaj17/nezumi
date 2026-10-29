@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T04:34:24.407Z",
+  "updated": "2026-10-29T06:30:35.991Z",
   "phases": [
     {
       "id": "P0",
@@ -12256,11 +12256,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T03:24:56.299Z",
-      "started": "2026-10-29T04:34:24.368Z"
+      "started": "2026-10-29T04:34:24.368Z",
+      "done": "2026-10-29T06:30:35.885Z",
+      "summary": "No real hitch in play: the stall was the region swap under the shown loading screen, mislabelled play. ui('transition') now reports loading during loads and reveal during the fade; judge uses load spans and logs play stalls. Verifier on 84d66611: transitions 5/5 under load 2 with play stalls 0, forced freeze still fails, 0 programs or textures after arrival, cards labelled card, loading times unchanged, 19/19 missions.",
+      "commit": "84d66611"
     },
     {
       "id": "P4-098",
@@ -12272,11 +12275,31 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T03:56:24.771Z",
-      "started": "2026-10-29T04:34:24.406Z"
+      "started": "2026-10-29T04:34:24.406Z",
+      "done": "2026-10-29T06:30:35.938Z",
+      "summary": "Neon sign checker blocks were coplanar z-fighting; case and frame tops moved 2 cm under the cap, cross bars 6 mm prouder. Verifier: back-face shots upright and tilted clean, M30 ok, rat stands on cap (y 4.437 vs top 4.429), lightcheck OK.",
+      "commit": "84d66611"
+    },
+    {
+      "id": "P7-114",
+      "phase": "P7",
+      "title": "Split the region swap so the loading bar keeps moving",
+      "desc": "From P4-097: a region swap runs as one long main-thread task (0.5 to 2.4 s, longer under load), so the loading bar and held frame cannot repaint during it. Split the swap over frames (yield between build steps). Acceptance: the transitions notes show no single long task over 300 ms during loading, loading time not longer, all missions pass.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "P4-097 verifier: chapter2 transition shows a 150 ms black frame at about 16050 ms in 4 of 5 runs (under limit); flakecheck last.json drops scenario notes, keep them."
+      ],
+      "created": "2026-10-29T05:24:10.448Z"
     }
   ]
 }
