@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T09:18:21.890Z",
+  "updated": "2026-10-29T10:51:15.531Z",
   "phases": [
     {
       "id": "P0",
@@ -141,7 +141,7 @@
     {
       "id": "P4",
       "name": "Chapter 3: The White Cat",
-      "status": "active",
+      "status": "done",
       "missions": [
         "M21",
         "M30"
@@ -152,13 +152,28 @@
         "flashback missions play as young Tetsu",
         "playtest checklist written"
       ],
-      "playtest": [],
-      "planned": true
+      "playtest": [
+        "START (about 45 min): play Chapter 3 in order at /play/ on the dashboard (http://localhost:4477/play/), in Chrome. Missions in order: M22, M23, M24, M26, M27, M28, M30. Use New Game or Continue from the end of Chapter 2. Does the order tell the story clearly, and does each mission start without you hunting for the next step?",
+        "M22 A Crow Wants Shiny Things (rooftops, daylight): are the crow dive shadows readable early enough to dodge, and is the wind gust at the gaps fair and not annoying? Do the three shiny things (bottle cap, ring, pachinko ball) feel findable without a guide, and do the rooftop shelf runs and wire lines give a real second way across?",
+        "M23 The Offering Table (shrine, fog): is it clear that gravel is loud and stone paths and torii bases are quiet? When Shiro appears on the fox statue, can you escape on the first try with the torii tunnel and the pepper pellet, or does she feel unfair? Is the fog thick enough to scare but still readable?",
+        "M24 Thirty Years of Rain (flashback as young Tetsu): does the sepia look read as the past straight away? Is the kitten follower and its bell a fair noise risk against the old cook, and does the kitten falling asleep land as a quiet, sad moment?",
+        "M26 Steam (sento): can you read bathers, steam and wet tiles well enough to plan a route? Are the slippery tiles a fair hazard? Does slow gnaw on the notebook page feel tense and clear, and is the drain channel escape easy to find?",
+        "M27 The Inspector's Cat (tail): is the tail meter fair on the first try, meaning close enough to keep Mori in sight and far enough not to be seen? Do the parallel rooftops give a useful second route? Does the reveal at the window (Shiro jumps into his arms) land, and can you leave quietly without it feeling like a trap?",
+        "M28 Flood Night (flashback, storm): is the rising water clock clear and tense but beatable? Is carrying four pups one by one clear, and does the swim feel safe enough? Does the ending, where only one can be reached and the dogcatcher takes the basket, hit hard without feeling like you failed?",
+        "M30 White on the Rooftops (finale, heavy rain): is the 3-phase chase fair on the first try, meaning tanks, the laundry maze and the billboard catwalk? Can you tell when to break line of sight and when to lure Shiro onto the catwalk? Is gnawing the neon sign cable clear, and does the tilted sign trap feel earned? Is the difficulty right for the last mission of the chapter?",
+        "Fights (grunt guard and finisher): fight the Dobu-kai grunts in M17 or later missions. Is the red telegraph flash and closing ring readable before every strike? Is it clear that a blocked bite means you should finish the combo or counter? Do the 5 health and stun feel fair, or is it a slog or too easy? Does the checkpoint corner indicator show when a save happens without pulling your eye away?",
+        "Camera and talk shots: after a mission ends, does the talk camera frame the speaker once Haru stands, with no wrong cuts or twitching while he walks? Does the camera stay good in the narrow rooftop gaps, the sento steam and the shrine fog? Any moment where you cannot see the rat, a guard or the next target?",
+        "Magenta neon readability: in the M30 neon sign area and the night rooftops, can you still read the rat, Shiro, the ledges and the HUD against the magenta glow? Is any spot too bright, too dark or too busy? Check on both Medium and High graphics if you can.",
+        "Transitions: after you win a mission, does the end beat (HUD hides, camera swings round, Mission complete) feel smooth, then the results card, then the loading screen with its place name and tip? Are the loading tips useful and short? Any freeze, black flash or hitch, especially right after you arrive in a new region?",
+        "Finale cutscene: after M30, does Shiro pinning Haru read clearly in the wide shot under the tilted sign? Does Shiro's line \"Tell Tetsu I remember the flood.\" land with the music sting, the walk-off and Haru alone? Then do the Chapter 3 complete and Chapter 4 cards show in order, and does the Made Rat rank appear in the results? Can you skip the cards with Enter?"
+      ],
+      "planned": true,
+      "doneAt": "2026-10-29T10:51:15.531Z"
     },
     {
       "id": "P5",
       "name": "Chapter 4: Drowned Quarter",
-      "status": "planned",
+      "status": "active",
       "missions": [
         "M31",
         "M40"
