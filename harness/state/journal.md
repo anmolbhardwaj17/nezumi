@@ -1541,3 +1541,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 13:53 [P4-101] added: Gate retry: accept last full run plus a targeted rerun of what failed
 - 2026-10-29 13:53 mentor message mmvta17li handled: Done. P4-101 changes the gate so a narrow fix needs only the failed items, quick and every mission once. Shared-code fixes still get the full run. It lands before the P4 retry.
 - 2026-10-29 14:05 [P4-101] start (attempt 1): Gate retry: accept last full run plus a targeted rerun of what failed
+- 2026-10-29 14:15 [P4-101] done: gatecheck.mjs + gateretry.mjs + shared_paths.json; task.mjs gate prints path and reason; full run kept in reports/gate/<P>-all.json. Self-check: typecheck ok, npm test 410 files 3726 tests (12 new gatecheck tests), gateretry P4 --dry correctly says full run needed (main.ts, hud.ts touched). No quick run: verify.mjs unchanged and a verifier was using the machine.
