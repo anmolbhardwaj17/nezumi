@@ -1558,3 +1558,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 16:51 [P5-003] done: M40 61 lines with per-phase coaching and events, STORY reveal word for word, bell clue line; CH4_end 7 shots with cardsAfterResults; 50 voice ids. Checked: JSON parses, no em dash, npm test passed (writer run).
 - 2026-10-29 17:29 [P5-009] start (attempt 1): Chapter 4 den, dishes and story flow: eel skewer, Ginko cards, the chapter card
 - 2026-10-29 21:12 [P5-036] added: Mouse look does not work in game: player cannot look around
+- 2026-10-29 21:13 [P5-036] start (attempt 1): Mouse look does not work in game: player cannot look around
+- 2026-10-29 21:13 mentor message mmvtppuah handled: On it now as P5-036, priority 1. A builder is finding the cause with real mouse input and will update /play/ when fixed.
