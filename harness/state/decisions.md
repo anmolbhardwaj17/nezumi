@@ -1586,3 +1586,7 @@ Boxed HUD labels use even padding, give back the trailing letter-spacing with a 
 - Why: the 0.4 to 0.8 s "play" stalls after arriving were the region swap itself (one long task) under a held frame and a delayed loading screen that came in on the compositor; the sampler never ran inside it, so the stall kept the last `play` sample.
 
 - 2026-10-29 (Anmol): Phase gate retry. If a gate's full run fails and the fix touches only the failing items' own files (no shared systems), the retry reruns the failed items (flaky ones 10 times), verify --quick and every playable mission once, about 30 minutes, instead of a new verify --all (about 1.5 hours). A fix that touches shared code still needs the full run. Implemented by P4-101 in task.mjs gate.
+
+## 2026-10-29 P4-100 HUD cost arc on the sim clock
+- The lunge's stamina cost arc (P4-067) counts down sim time (`HudSource.simTime`, main passes `game.loop.simTime`), not the frame's wall dt. It marks a stamina drop that happens on the sim, so it should end with the sim: under a hit stop, a debug hold or a slow frame it waits. Wall clock HUD parts (toasts, pip blink, lesson row) are unchanged.
+- Why: fight_feedback read the arc as null under load: the wall clock timer drained while the script held the sim and took a shot.

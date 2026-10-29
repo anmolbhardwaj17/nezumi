@@ -16,6 +16,8 @@ export const TEST_MISSION: MissionDef = {
     { id: 'talk', type: 'talk', text: 'Talk to Ginko', dialogue: 'TEST_chat', anchor: 'talk_spot', region: 'test_room', after: ['reach_lane'] },
     { id: 'reach_course', type: 'reach', text: 'Go through the door gap and reach the hop', anchor: 'a_hop', region: 'test_course', after: ['talk'] },
   ],
+  // P4-099: Ginko stands beside the talk spot (front left of it, off the walk in and out) for the talk, so the speaker check sees her in person (the real speaker path).
+  cast: [{ who: 'ginko', region: 'test_room', at: [-0.65, 0, 0.32], face: 'talk_spot', during: ['talk'] }],
   checkpoints: [
     { id: 'cp1', region: 'test_room', anchor: 'lane_step', done: ['reach_lane'] },
     { id: 'cp2', region: 'test_room', anchor: 'talk_spot', done: ['talk'] },

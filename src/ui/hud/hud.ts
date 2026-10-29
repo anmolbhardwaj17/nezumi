@@ -82,6 +82,13 @@ export interface HudSource {
   targetRing?(s: GoalRingState | null): void;
   /** P3-016: the group escort's pups (with you, waiting, lost, of the total), or null when there is none: the pup chip. */
   pups?(): { with: number; waiting: number; lost: number; total: number } | null;
+  /**
+   * P4-100: the game's sim clock (s). Game state shown as it changes (a lunge's stamina cost) runs on it, so a slow page or a
+   * shot between frames never ends it early. Omitted: the frame's wall dt.
+   */
+  simTime?(): number;
+  /** P4-100 negative control (`noCostArc=1`): false never draws a lunge's stamina cost (fight_feedback must fail). */
+  costArc?: boolean;
 }
 
 export interface HudPlayer {
@@ -186,7 +193,7 @@ const TOAST_MS = 2600;
 const STEP_DONE_MS = 1300;
 /** P2-029: how long the escort's squeak hint stays up (ms). */
 const SQUEAK_MS = 2600;
-/** P4-067: how long a lunge's stamina cost shows as a red share of the arc (wall ms). */
+/** P4-067: how long a lunge's stamina cost shows as a red share of the arc (sim ms, P4-100). */
 const COST_MS = 800;
 /** P4-067: the target ring's radius under a locked rat (m). */
 const TARGET_RING_R = 0.13;
@@ -439,6 +446,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let costGhost = 0;
   let costT = 0;
   let costShown: number | null = null;
+  /** P4-100: the sim time of the last update (the cost arc's clock), or null before the first. */
+  let costSimLast: number | null = null;
   /** P4-067: the lesson row the strip lights and until when (wall ms); the target ring drawn now. */
   let lesson: { row: FightRowId; until: number } | null = null;
   let targetShown: { pos: Vec3Tuple; radius: number } | null = null;
@@ -505,7 +514,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       lesson = e.row ? { row: e.row, until: performance.now() + (e.ms ?? 6000) } : null;
     }),
     src.bus.on('player:combat', (e) => {
-      if (e.phase === 'start' && e.act === 'lunge' && (e.cost ?? 0) > 0) {
+      if (e.phase === 'start' && e.act === 'lunge' && (e.cost ?? 0) > 0 && src.costArc !== false) {
         costGhost = Math.max(costGhost > 0 && costT > 0 ? costGhost : 0, stamina);
         costT = COST_MS / 1000;
       }
@@ -935,6 +944,11 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     );
 
     // Stamina arc around the rat while it is not full.
+    // P4-100: a lunge's cost shows for COST_MS of sim time (the stamina it marks drains on the sim), not wall time.
+    const simNow = src.simTime?.() ?? null;
+    const costDt = simNow !== null && costSimLast !== null ? Math.max(0, simNow - costSimLast) : dt;
+    costSimLast = simNow;
+    costT = Math.max(0, costT - costDt);
     const target = ((p as HudPlayer).stamina ?? 1) / Math.max(0.01, (p as HudPlayer).staminaMax ?? 1);
     stamina += (target - stamina) * Math.min(1, dt * 14);
     exhaustedFlash = Math.max(0, exhaustedFlash - dt * 1.6);
@@ -951,7 +965,6 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       const { dasharray } = arcDash(GAUGE_R, stamina);
       staminaArc.setAttribute('stroke-dasharray', dasharray);
       // P4-067: a lunge's cost: the share it took, red under the arc, fading as it drains.
-      costT = Math.max(0, costT - dt);
       costShown = costT > 0 && costGhost > stamina + 0.005 ? Number(costGhost.toFixed(3)) : null;
       staminaCost.style.display = costShown === null ? 'none' : '';
       if (costShown !== null) {

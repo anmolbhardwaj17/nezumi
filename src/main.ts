@@ -659,6 +659,9 @@ async function boot(): Promise<void> {
     knockoutToast: () => missions.facts().id === null,
     // P2-171: a region's context hint for the place the rat stands in (a connector's climb, the exit light).
     contextHint: () => regions.contextHint()?.text ?? null,
+    // P4-100: the lunge cost arc runs on the sim clock; `noCostArc=1` is fight_feedback's negative control.
+    simTime: () => game.loop.simTime,
+    costArc: new URLSearchParams(location.search).get('noCostArc') !== '1',
   });
   // P2-113 caught flow: hold the catch, fade to black, reload at the checkpoint, control back, fade in, reason toast.
   // P4-057: the card on the black names the checkpoint and the step the run goes back to; the toast after it repeats where.

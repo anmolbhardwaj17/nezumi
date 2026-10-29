@@ -1,5 +1,8 @@
 {
   "mission": "TEST",
+  "cast": {
+    "ginko": "stands beside talk_spot in test_room for the talk (MissionDef.cast, during talk)"
+  },
   "dialogues": {
     "TEST_chat": {
       "lines": [
