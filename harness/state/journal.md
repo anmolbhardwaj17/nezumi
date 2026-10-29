@@ -1546,3 +1546,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 14:36 [P4-100] done: HUD cost arc drains on sim time (HudSource.simTime); noCostArc=1 negative control. Verifier: fight_feedback 10/10 under load 2, control fails as expected, arc not stuck after fights, 20/20 missions, 6 HUD scenarios ok.
 - 2026-10-29 14:45 added 35 tasks: P5-001, P5-002, P5-003, P5-004, P5-005, P5-006, P5-007, P5-008, P5-009, P5-010, P5-011, P5-012, P5-013, P5-014, P5-015, P5-016, P5-017, P5-018, P5-019, P5-020, P5-021, P5-022, P5-023, P5-024, P5-025, P5-026, P5-027, P5-028, P5-029, P5-030, P5-031, P5-032, P5-033, P5-034, P5-035
 - 2026-10-29 14:45 phase P5 planned
+- 2026-10-29 14:46 [P5-004] start (attempt 1): Chapter 4 core art and sound gap pass
