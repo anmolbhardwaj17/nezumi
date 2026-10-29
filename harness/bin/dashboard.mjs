@@ -10,6 +10,7 @@ import { PATHS, ROOT, R, H, readJSON, readJSONL, appendJSONL, nowISO, git, manif
 import { perfSummary } from './perfgate.mjs';
 import { readNotices, openNotices } from './notice.mjs';
 import { solutionIds, countedInRange, missionCounts, isCore } from './missionset.mjs';
+import { playRoots, readCopies, COPY_ROOT } from './playcopy.mjs';
 
 const PORT = Number(process.env.NEZUMI_DASHBOARD_PORT || 4477);
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
@@ -161,7 +162,9 @@ function buildState() {
     notices: openNotices(readNotices()),
     journal: tail(PATHS.journal, 80),
     commits: git('log --oneline -12').split('\n').filter(Boolean),
-    playUrl: fs.existsSync(R('dist', 'index.html')) ? '/play/' : null,
+    playUrl: readCopies().length || fs.existsSync(R('dist', 'index.html')) ? '/play/' : null,
+    // P4-073: the stable copy /play/ serves (playcopy.mjs), and whether a refresh is building now.
+    play: playInfo(),
   };
 }
 
@@ -170,12 +173,19 @@ function send(res, code, body, type = 'application/json') {
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
-function serveFile(res, roots, rel) {
+function playInfo() {
+  const c = readCopies()[0];
+  let building = false;
+  try { const pid = Number(fs.readFileSync(path.join(COPY_ROOT, '.lock'), 'utf8')); process.kill(pid, 0); building = true; } catch { /* idle */ }
+  return { sha: c?.sha || null, subject: c?.subject || null, builtAt: c?.builtAt || null, building, fromDist: !c };
+}
+
+function serveFile(res, roots, rel, cache = 'no-store') {
   rel = path.normalize(decodeURIComponent(rel)).replace(/^(\.\.[/\\])+/, '').replace(/^[/\\]+/, '');
   for (const root of roots) {
     const f = path.join(root, rel);
     if ((f === root || f.startsWith(root + path.sep)) && fs.existsSync(f) && fs.statSync(f).isFile()) {
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': cache });
       fs.createReadStream(f).pipe(res); return true;
     }
   }
@@ -233,8 +243,22 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (p === '/play' || p.startsWith('/play/'))) {
       if (p === '/play') { res.writeHead(302, { Location: '/play/' }); return res.end(); }
       let rel = p.slice(6); if (!rel || rel.endsWith('/')) rel += 'index.html';
-      // public/ first so re-ingested art and manifest.json show without a rebuild (dist/ keeps index.html and hashed JS/CSS)
-      return serveFile(res, [R('public'), R('dist')], rel) || send(res, 404, 'No build yet. Claude builds dist/ during P0.', 'text/plain');
+      // P4-073: a stable copy (playcopy.mjs), not dist/, which builders rebuild and wipe while a page is open. index.html
+      // comes from the current copy and is never cached; other files look in public/ (re-ingested art and manifest.json
+      // show without a rebuild), then the current copy, then the older kept copies, so an open older page still finds its
+      // chunks. With no copy yet, dist/ as before.
+      const roots = playRoots() || [R('public'), R('dist')];
+      if (rel === 'index.html') return serveFile(res, roots.slice(1, 2), rel, 'no-cache, no-store, must-revalidate') || send(res, 404, 'No build yet.', 'text/plain');
+      return serveFile(res, roots, rel, /^assets\/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$/.test(rel) ? 'public, max-age=31536000, immutable' : 'no-store') || send(res, 404, 'No build yet. Claude builds dist/ during P0.', 'text/plain');
+    }
+    if (req.method === 'POST' && p === '/api/playcopy') {
+      // P4-073: the dashboard's Refresh button. Builds the newest verified commit in the background (playcopy.mjs --verified).
+      if (playInfo().building) return send(res, 409, { error: 'A copy is already building.' });
+      fs.mkdirSync(PATHS.shots, { recursive: true });
+      const log = fs.openSync(path.join(PATHS.shots, '..', 'playcopy.log'), 'a');
+      const child = spawn(process.execPath, [H('bin', 'playcopy.mjs'), '--verified'], { cwd: ROOT, stdio: ['ignore', log, log], detached: true });
+      child.unref();
+      return send(res, 200, { ok: true });
     }
     if (req.method === 'POST' && p === '/api/inbox') {
       const body = JSON.parse((await readBody(req, 100000)).toString() || '{}');

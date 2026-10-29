@@ -12,14 +12,15 @@ export default defineConfig({
   build: { outDir: 'dist', chunkSizeWarningLimit: 2000 },
   server: { port: 5173 },
   // .worktrees/ holds the regression sweep checkout (harness/bin/sweep.mjs); its tests must not run twice.
-  // Timeouts (P2-093, P2B-108): wall time only catches hangs. Under a load of 45 to 85 (a verify browser, flakecheck --load,
-  // a second test run) region builds and rat variant probes run 4 to 8 times their idle wall time (12 s at load 40), so
-  // 120 s per test and 180 s per hook. Real slowness is caught in CPU time, which a busy machine does not stretch:
-  // src/testing/cpuCap.setup.ts caps every test, and src/testing/cpuBudget.ts gives tighter budgets (navmesh, region builds).
+  // Timeouts (P2-093, P2B-108, P4-051): wall time only catches a test that waits for ever. Under a load of 60 to 180 (a
+  // sweep, a gate, a second full test run) the heaviest test ran 58 s and its file 147 s, so 300 s per test and 420 s per
+  // hook; a file may only raise them. Real slowness is caught in CPU time, which a busy machine does not stretch:
+  // src/testing/cpuCap.setup.ts caps every test (and its watchdog thread kills a test that spins past the cap, which no
+  // wall timer can interrupt), and src/testing/cpuBudget.ts gives tighter budgets (navmesh, region builds).
   test: {
     exclude: [...configDefaults.exclude, '.worktrees/**'],
-    testTimeout: 120_000,
-    hookTimeout: 180_000,
+    testTimeout: 300_000,
+    hookTimeout: 420_000,
     setupFiles: ['src/testing/cpuCap.setup.ts'],
   },
 });

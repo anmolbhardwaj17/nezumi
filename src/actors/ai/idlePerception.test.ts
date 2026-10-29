@@ -219,7 +219,7 @@ describe('P2B-031 idle layers never change perception (recorded solution runs, i
         }
       }
       expect(checked).toBeGreaterThan(0);
-    }, 240000);
+    });
   }
 });
 
@@ -249,5 +249,5 @@ describe('P2B-031 negative control: the comparison catches a 0.0001 rad gaze cha
     const dm = maxDiff(on.meter.get(id) ?? [], off.meter.get(id) ?? []);
     // Either the snapshot lines or the meter timeline must tell the runs apart (the real test asserts both are identical).
     expect(i >= 0 || dm > 0, `first mismatch ${i}, meter max difference ${dm}`).toBe(true);
-  }, 240000);
+  });
 });

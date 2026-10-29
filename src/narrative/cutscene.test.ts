@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import intro from '../data/cutscenes/CH1_intro.json';
 import ending from '../data/cutscenes/CH1_end.json';
+import ending2 from '../data/cutscenes/CH2_end.json';
 import testCut from '../data/cutscenes/TEST_cut.json';
 import { estimateSpeechSeconds } from '../audio/blip';
 import { LINE_GAP_SEC, type DialogueLine } from './dialogue';
@@ -84,6 +85,14 @@ describe('cutscene files', () => {
     const plain = parseCutscene(testCut) as CutsceneDef;
     expect(withoutEndCards(plain).def).toBe(plain);
     expect(withoutEndCards(plain).cards).toEqual([]);
+  });
+  it('P4-094: the M20 finale leaves its two chapter cards for after the results too', () => {
+    const d = parseCutscene(ending2) as CutsceneDef;
+    expect(d.cardsAfterResults).toBe(true);
+    const { def: cut, cards } = withoutEndCards(d);
+    expect(cards).toEqual([{ chapter: 2, kind: 'complete' }, { chapter: 3, kind: 'start' }]);
+    expect(cut.shots.at(-1)?.id).toBe('CH2_end_s7');
+    expect(cut.shots.some((s) => s.card)).toBe(false);
   });
   it('TEST_cut has three camera shots in the den with lines', () => {
     const d = parseCutscene(testCut) as CutsceneDef;

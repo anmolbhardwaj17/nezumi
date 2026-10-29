@@ -10,6 +10,7 @@
   },
   "letterbox": true,
   "freeRegions": true,
+  "cardsAfterResults": true,
   "shots": [
     {
       "id": "CH2_end_s1",

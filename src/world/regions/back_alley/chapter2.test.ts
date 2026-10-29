@@ -221,7 +221,7 @@ describe('Thread-Line course (M18, route C)', () => {
       phys.dispose();
       built.dispose();
     }
-  }, 30000);
+  });
 
   /**
    * P4-056 swing assist: a novice on AC4 throws the line, holds the stick toward the far unit the whole time (no pumping
@@ -311,7 +311,7 @@ describe('Thread-Line course (M18, route C)', () => {
       phys.dispose();
       built.dispose();
     }
-  }, 60000);
+  });
 });
 
 describe('M16 at dusk: the Kujo van, the pup nests, bait spots and lanes', () => {

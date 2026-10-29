@@ -1,7 +1,7 @@
 // P4-071: frame sequences (one frame every 150 ms, screencast.mjs + frameseq.mjs) of the transitions at the last step:
 // the end of three missions (M01 a talk ending, then Next; M05 a plain ending, then Back to den; M07 a cutscene ending, then
-// Next), a chapter change (M10's finale, the end beat, the results, then Next: its two chapter cards, P4-093, then Chapter 2's
-// load) and a region travel (back_alley to
+// Next), two chapter changes (M10's and M20's finales, the end beat, the results, then Next: their two chapter cards, P4-093 and
+// P4-094, then the next chapter's load) and a region travel (back_alley to
 // the rooftops and back). Page-side script, input like a player from the final objective on (the objectives before it are
 // forced done, debug). The page records its phase every frame (`ui('transition')`: play, beat, results, card, loading,
 // cutscene), so the judge knows where the loading screen was up. Fails when, outside the loading screen, plain black lasts
@@ -90,7 +90,7 @@ async function missionEnd(c) {
   const before = CORE.slice(0, CORE.indexOf(c.mission));
   D.mission('resetSave');
   D.ui('den', { save: { completed: before, eventsSeen: EVENTS, cardsSeen: c.cardsSeen } });
-  await D.startMission(c.mission);
+  await (c.checkpoint ? D.startMission(c.mission, { checkpoint: c.checkpoint }) : D.startMission(c.mission));
   await S.until(`${c.mission} running`, () => ms().status === 'running' && ms().id === c.mission, 30, { wallMs: 90000 });
   await S.waitSim(0.3);
   // Every step before the last station is forced done (`last`: its id; else the mission's last objective).
@@ -107,10 +107,13 @@ async function missionEnd(c) {
   note(`${c.name}: last station ${last && last.id} (${last && last.type}), ${ms().counts.done} of ${ms().counts.total} done`);
   if (!c.cut) await startRec();
   await wallWait(600);
-  D.mission('complete', { id: last.id });
+  // `finish`: how the last station is done when forcing it would skip its finale (M20, started at cp_alley: Haru on the alley
+  // drain, down to the storm drains, where the landing reaches the grate and the finale starts, as in m20_finale_skip).
+  if (c.finish) await c.finish();
+  else D.mission('complete', { id: last.id });
   if (c.cut) {
     // A finale cutscene: recorded from the start of its last shots (it plays as a player watches it).
-    await reach('the finale cutscene', () => ui().cutscene && ui().cutscene.playing, 20000);
+    await reach('the finale cutscene', () => ui().cutscene && ui().cutscene.playing, c.finish ? 90000 : 20000);
     const tl = ui().cutscene.timeline || [];
     const from = Math.max(0, tl.length - c.cut);
     await reach(`the finale's shot ${from}`, () => !ui().cutscene.playing || (ui().cutscene.shotIndex ?? 0) >= from, 120000);
@@ -210,6 +213,9 @@ const CASES = {
   // P4-093: the finale (its last shot), the end beat, the results, then Chapter 1 complete and the Chapter 2 card (Enter skips
   // it), then the loading screen into M11.
   chapter: { name: 'tx_chapter_m10', mission: 'M10', via: 'next', last: 'm10_cook', cut: 1, cardsSeen: ['ch1_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 1, kind: 'complete' }, { chapter: 2, kind: 'start' }], skipCard: 2 },
+  // P4-094: the Chapter 2 finale the same way: CH2_end's last shot, the end beat, the results, then Chapter 2 complete and the
+  // Chapter 3 card (Enter skips it), then the loading screen into M22.
+  chapter2: { name: 'tx_chapter_m20', mission: 'M20', via: 'next', checkpoint: 3, last: 'm20_drain', finish: () => D.respawn('drain_entrance'), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 2, kind: 'complete' }, { chapter: 3, kind: 'start' }], skipCard: 2 },
   travel: { name: 'tx_travel', kind: 'travel' },
 };
 const urlCases = new URLSearchParams(location.search).get('tx');

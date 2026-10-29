@@ -47,21 +47,18 @@ describe('region anchors match harness/data/regions.json', () => {
     for (const def of Object.values(REGION_DEFS)) for (const l of def.links) expect(def.anchors, `${def.id} via ${l.via}`).toContain(l.via);
   });
 
-  it('built links of existing test regions point at loadable regions', async () => {
-    for (const [id, loader] of Object.entries(REGION_LOADERS)) {
-      if (id === 'test_street' || id === 'test_street_pups' || id === 'test_street_long') continue; // needs a DOM (canvas signage); checked in the browser leak scenario
-      const built = await (await loader()).build({ quality: QUALITY_PRESETS.medium }, { time: 'night', weather: 'clear', era: 'present' });
-      try {
-        for (const l of built.links ?? []) {
-          expect(l.to in REGION_LOADERS, `${id} -> ${l.to}`).toBe(true);
-          expect(built.anchors[l.via], `${id} anchor ${l.via}`).toBeDefined();
-        }
-      } finally {
-        built.dispose();
+  // P4-051: one test per region (it built every region in one test: 1325 cu at a load of 179, two thirds of the per test
+  // CPU cap, and 58 s of wall). test_street and its copies need a DOM (canvas signage): the browser leak scenario checks them.
+  const BUILT = Object.entries(REGION_LOADERS).filter(([id]) => id !== 'test_street' && id !== 'test_street_pups' && id !== 'test_street_long');
+  it.each(BUILT)('built links of %s point at loadable regions', async (id, loader) => {
+    const built = await (await loader()).build({ quality: QUALITY_PRESETS.medium }, { time: 'night', weather: 'clear', era: 'present' });
+    try {
+      for (const l of built.links ?? []) {
+        expect(l.to in REGION_LOADERS, `${id} -> ${l.to}`).toBe(true);
+        expect(built.anchors[l.via], `${id} anchor ${l.via}`).toBeDefined();
       }
+    } finally {
+      built.dispose();
     }
-    // Every region is built: the costliest test (about 440 cu alone, src/testing/cpuBudget.ts). P4-048: beside a second
-    // full vitest run at a load of 66 it passed the 120 s wall timeout; the per test CPU cap (thread clock) is the speed
-    // guard, so this wall limit only has to catch a hang.
-  }, 600_000);
+  });
 });

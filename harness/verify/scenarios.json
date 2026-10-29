@@ -11391,10 +11391,10 @@
     },
     {
      "script": "harness/verify/scripts/m20_finale_skip.js",
-     "timeout": 180000
+     "timeout": 300000
     }
    ],
-   "_note": "P3-036: M20 from cp_alley. The alley beat forced done and Haru put on the alley drain (staging), down the gated link into the storm drains; the finale CH2_end plays on m20_end with the staged thief, is skipped by holding confirm like a player (to the two cards, a press skips each): cutscene:end skipped, the Chapter 2 complete and Chapter 3 cards seen, the mission complete, the save read back pays 50 cheese and M20 done, the results list the fedora, the drains' staging reset. Shots m20_finale_skip_s1, m20_finale_skip_card, m20_finale_skip_results."
+   "_note": "P3-036, P4-094: M20 from cp_alley, the save holding Chapters 1 and 2 done but M20. The alley beat forced done and Haru put on the alley drain (staging), down the gated link into the storm drains; the finale CH2_end plays on m20_end with the staged thief and no card shots (cardsAfterResults), is skipped by holding confirm like a player: cutscene:end skipped, no card before the results, the mission complete, the save read back pays 50 cheese and M20 done, the results list the fedora, the drains' staging reset. Then Next on the results (keyboard): Chapter 2 complete and the Chapter 3 card, each skipped by Enter within 200 ms, marked seen, phases results > card > loading, M22 playable. Shots m20_finale_skip_s1, m20_finale_skip_results, m20_finale_skip_card."
   },
   {
    "name": "m28_flood_skip",
@@ -16814,7 +16814,7 @@
     "timeout": 900000
    }
   ],
-  "_note": "P4-071: frame sequences, one frame every 150 ms (screencast.mjs + frameseq.mjs), of the last step: M01 (talk ending, Next), M05 (Back to den), M07 (finale cutscene, Next), M10 (finale with both chapter cards, Next into Chapter 2) and a region travel (back_alley roof ladder, up, down, up). Each shows the end beat (camera onto Haru, Mission complete title), the results card fading in, the loading screen with the destination and a tip, the arrival. Fails on plain black over 0.5 s outside the loading screen or a game picture that stops changing over 0.5 s. darkOk: the sheets hold loading screens and a finale's dip to black. The verifier reads tx_*_every150_*.png."
+  "_note": "P4-071: frame sequences, one frame every 150 ms (screencast.mjs + frameseq.mjs), of the last step: M01 (talk ending, Next), M05 (Back to den), M07 (finale cutscene, Next), M10 and M20 (finale, end beat, results, then both chapter cards after the results, Enter skips the second; Next into Chapter 2 and Chapter 3; P4-093, P4-094) and a region travel (back_alley roof ladder, up, down, up). Each shows the end beat (camera onto Haru, Mission complete title), the results card fading in, the loading screen with the destination and a tip, the arrival. Fails on plain black over 0.5 s outside the loading screen or a game picture that stops changing over 0.5 s. darkOk: the sheets hold loading screens and a finale's dip to black. The verifier reads tx_*_every150_*.png."
  },
  {
   "name": "mission_chain",

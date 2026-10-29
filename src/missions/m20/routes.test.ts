@@ -40,7 +40,7 @@ beforeAll(async () => {
     physics.step();
     grids[id] = { built, physics, ...gridFor(built, physics) };
   }
-}, 120_000);
+});
 
 afterAll(() => {
   for (const g of Object.values(grids)) g.physics.dispose();

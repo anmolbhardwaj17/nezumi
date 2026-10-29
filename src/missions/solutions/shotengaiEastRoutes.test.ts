@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -10,7 +10,6 @@ import type { BuiltRegion } from '../../world/region';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { routeC, routeD, routeE } from './shotengaiEastRoutes';
 
-vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 let arcade: BuiltRegion;
 /** Headless runs have no door system: the pachinko's doors stand open (their collider is left out). */
 let open: BuiltRegion;

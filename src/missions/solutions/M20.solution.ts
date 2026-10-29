@@ -35,7 +35,8 @@ const gruntsOut = (w: World): boolean => (w.rivals()?.rats ?? []).some((r) => (G
  * room door; the fight bot (input only, `fight`) fights them until the grab (two beaten: the optional's five hits on the way).
  * Beat 3: the chase bot (`chase`) follows the thief out of the staff room, round the machine rows and out the back exit; out
  * after him, and down the flooded alley to the drain. Beat 4: into the culvert after him, down to the storm drains, the Chapter
- * 2 finale cutscene (P3-036: CH2_end, watched to its end with a still per shot and per chapter card).
+ * 2 finale cutscene (P3-036: CH2_end, watched to its end with a still per shot). Its chapter cards come after the results
+ * (P4-094, `cardsAfterResults`; the transitions scenario and m20_finale_skip cover them).
  */
 export const M20_SOLUTION: Solution = {
   steps: [
@@ -104,7 +105,7 @@ export const M20_SOLUTION: Solution = {
     waitUntil('the storm drains', (w) => w.region() === 'storm_drains', { timeout: 30 }),
     // P3-036: arriving on the landing reaches the grate; the cutscene starts once the rat stands still. A still per shot while
     // its line is up (the thief in the air off the lip, the rings, the edge, the bubbles, Gonzo risen, his key line, the end
-    // lines) and one per chapter card. No step between: a cutscene playing when a step starts is watched to its end.
+    // lines). No step between: a cutscene playing when a step starts is watched to its end.
     cutscene({
       start: 20,
       timeout: 240,
@@ -116,8 +117,6 @@ export const M20_SOLUTION: Solution = {
         { name: 'm20_cut_s5_rise', shot: 'CH2_end_s5', after: 4.5 },
         { name: 'm20_cut_s6_gonzo', shot: 'CH2_end_s6', after: 3.0 },
         { name: 'm20_cut_s7_alone', shot: 'CH2_end_s7', after: 3.5 },
-        { name: 'm20_cut_card_ch2_complete', shot: 'CH2_card_complete', after: 0, wait: 1.6 },
-        { name: 'm20_cut_card_ch3', shot: 'CH2_card_next', after: 0, wait: 1.6 },
       ],
     }),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 30 }),

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import type { Interactable } from '../../systems/interact';
 import type { PropSpec } from '../../systems/props';
@@ -9,7 +9,6 @@ import { scriptHostDefaults } from '../runtime/testHost';
 import { CLOCK_SECONDS, DRAIN, EV, FLOOD, FLOOD_SPARE, KEEP, LAST_PUP_AT, M28, PUP_SPOTS, SHRINE_DELIVER, VAN_AFTER, VAN_HOLD } from './data';
 import { createM28Script } from './script';
 
-vi.setConfig({ testTimeout: 120_000 }); // the pups' bodies are meshed once (about 0.4 s a look)
 
 /** A fake host for the M28 director: the objective, the flood clock, the rat's feet and carry, what it lays in the den. */
 function setup(opts: { current?: string; done?: string[]; left?: number | null; kept?: string[]; fresh?: boolean } = {}) {

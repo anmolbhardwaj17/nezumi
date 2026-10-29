@@ -134,7 +134,7 @@ const FRACTIONS = [0, 0.3, 0.6, 0.95];
 const MOTIONS: Motion[] = ['still', 'steady', 'dash'];
 
 describe('P2-138 forced beat overlap (every M01 and M02 beat change)', () => {
-  it('the next beat instruction always shows: within 3 s, or as the very next line after the sentence on screen', { timeout: 120_000 }, async () => {
+  it('the next beat instruction always shows: within 3 s, or as the very next line after the sentence on screen', async () => {
     for (const m of MISSIONS) for (const d of defsFromFile(m.file)) await loadDialogue(d.id);
     const table: string[] = ['beat change | lines overlapped (trials) | worst delay with <= 2.5 s of the line left | worst delay overall | always the next line'];
     const problems: string[] = [];

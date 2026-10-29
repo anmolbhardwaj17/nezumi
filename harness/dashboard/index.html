@@ -158,6 +158,7 @@
     <div class="counts" id="eta"></div>
     <ul class="lanterns" id="lanterns"></ul>
     <a class="play off" id="play" href="/play/" target="_blank" rel="noopener">Play latest build</a>
+    <div class="small muted" id="playInfo" style="margin-top:6px;text-align:center"></div>
   </aside>
   <main>
     <nav class="tabs" id="tabs">
@@ -237,6 +238,7 @@ document.addEventListener('click', (e) => {
   const fig = e.target.closest('[data-src]'); if (fig && !e.target.closest('#lightbox')) { lbOpen(fig); return; }
   if (e.target.closest('#lightbox')) $('#lightbox').classList.remove('on');
   const pt = e.target.closest('[data-playtest]'); if (pt) { sendPlaytest(pt.dataset.playtest); }
+  if (e.target.closest('[data-playcopy]')) { e.preventDefault(); if (!(S.play || {}).building) fetch('/api/playcopy', { method: 'POST' }).then(() => load()); }
 });
 document.addEventListener('toggle', (e) => { const d = e.target; const k = d.dataset && d.dataset.key; if (!k) return; if (d.open) { openDetails.add(k); openDetails.delete('closed-' + k); } else { openDetails.delete(k); openDetails.add('closed-' + k); } }, true);
 // Lightbox: click a screenshot to zoom; left and right arrows (or the side buttons) step through the screenshots of the same group.
@@ -312,6 +314,10 @@ function renderSide() {
     + `<div class="count" style="grid-column:1/-1"><strong>${p.tasksDone}<span class="muted small"> / ${p.tasksTotal}</span></strong><span class="small muted">planned tasks done or skipped (${p.tasksTotal - p.tasksDone} open)</span><div class="bar"><i style="width:${(100 * p.tasksDone / Math.max(1, p.tasksTotal)).toFixed(1)}%"></i></div></div>`;
   $('#lanterns').innerHTML = S.phases.map((ph) => `<li class="${esc(ph.status)}"><span class="orb"></span>${esc(ph.id)} ${esc(ph.name)}</li>`).join('');
   $('#play').classList.toggle('off', !S.playUrl);
+  // P4-073: /play/ is a stable copy of a verified commit (playcopy.mjs); Refresh builds the newest verified one.
+  const pl = S.play || {};
+  $('#playInfo').innerHTML = (pl.sha ? `Build ${esc(pl.sha)}, made ${esc(ago(pl.builtAt))}` : 'Build: the working copy (no stable copy yet)')
+    + ` · <a href="#" data-playcopy="1" style="color:inherit">${pl.building ? 'building a new copy...' : 'Refresh'}</a>`;
   // P2B-106: open notices count in the badge too.
   const need = needsCount(true) + (S.notices || []).length;
   $('#needsBadge').hidden = !need; $('#needsBadge').textContent = need;

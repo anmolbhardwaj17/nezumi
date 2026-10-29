@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
@@ -15,7 +15,6 @@ import type { MissionDef, MissionScriptHost } from '../runtime/def';
 import { auditMission, formatTable, TRIGGER_FLOOR, violations, type RegionFacts, type ScriptAdds, type TriggerRow } from './triggerAudit';
 import { markerIssues } from './stepLint';
 
-vi.setConfig({ testTimeout: 300_000, hookTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
 /**
  * P2-172 trigger audit (`node harness/bin/triggers.mjs [M01,M02,...]` runs this file and prints the table). Lists every place the

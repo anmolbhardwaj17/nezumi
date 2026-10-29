@@ -219,7 +219,7 @@ describe('music director: transition times and the bar grid (P2B-016)', () => {
     expect(tension?.loop).toBe(true);
     // Its bar lines fall on the bed's: (offset - elapsed) is a whole number of 3.2 s bars.
     expect(((tension?.offset as number) - (f.time.t - epoch)) / 3.2).toBeCloseTo(0, 6);
-  }, 60_000);
+  });
 });
 
 describe('music director: fight and rival chase states (P3-022)', () => {
@@ -522,7 +522,7 @@ describe('music director: scenes and the master limiter (P2B-016)', () => {
     const lens = f.starts.map((s) => s.len);
     expect(lens).toContain(Math.round(8 * 22050));
     expect(lens).not.toContain(Math.round((192 / 7) * 22050));
-  }, 60_000);
+  });
 
   it('the limiter trim cancels the compressor makeup gain; the ceiling never passes -1 dBFS', () => {
     expect(limiterCurveDb(-10)).toBe(-10);

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3Tuple } from '../../core/events';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
@@ -66,7 +66,6 @@ import { chestFromWater, westToDais } from './m28Routes';
 import { overPlank, toMazeTank } from './m27Routes';
 import { ROOFTOPS_ALL_ANCHORS } from '../../world/regions/rooftops/eastLayout';
 
-vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 
 /**
  * P2-173: every hidden cheese of the built missions can be reached by a player. Each wedge gets a route (input only, the real

@@ -228,6 +228,10 @@ export function median(xs: readonly number[]): number {
  * Per test CPU cap (cpuCap.setup.ts), in calibration units. Measured with NEZUMI_TEST_CPU_REPORT (2026-10-15, 2057
  * tests): the costliest test (regions.anchors "built links", every region built) is 440 cu alone and 470 to 620 with
  * three suites side by side at a load of 100; the 20th costliest is 120 to 180. 2000 is about 4x the worst, like the
- * old 30 s wall timeout was on an idle machine, but a busy machine does not move it.
+ * old 30 s wall timeout was on an idle machine, but a busy machine does not move it. P4-051 (2026-10-29, load 60 to 230,
+ * a second full run alongside): regions.anchors "built links" had grown to 1165 to 1325 cu and was split per region (now at
+ * most 133 cu); the costliest test is placeholderMusic "the same seed" at 720 to 910 cu, then the cpuBudget 3x builds at
+ * 530 to 700. The watchdog (cpuWatchdog.ts) kills a test that spins past this cap on the process clock (1.1 to 1.25x the
+ * thread clock for those tests).
  */
 export const TEST_CPU_CAP_UNITS = 2000;

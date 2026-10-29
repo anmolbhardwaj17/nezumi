@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
@@ -10,7 +10,6 @@ import type { Vec3Tuple } from '../../core/events';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { alongStrip, COVER, cupToGap, CUP_FRONT, GAP_OUT, gapToNoren, NOREN, stripToCup, toCover } from './m09Routes';
 
-vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 let arcade: BuiltRegion;
 
 beforeAll(async () => {

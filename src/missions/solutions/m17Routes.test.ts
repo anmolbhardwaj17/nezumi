@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { initRapier } from '../../physics/rapier';
 import { setMovePreset } from '../../actors/player/moveTuning';
 import { DEFAULT_MOVE_PRESET } from '../../actors/player/movePresets';
@@ -11,7 +11,6 @@ import type { BuiltRegion } from '../../world/region';
 import { driveRoute, LOADED_TIMINGS } from './headless';
 import { crateStair, intoVendingPocket, pillarUp, wireToCounter } from './m17Routes';
 
-vi.setConfig({ testTimeout: 300_000 }); // above the vite.config.ts default (P2B-108)
 let tracks: BuiltRegion;
 let arcade: BuiltRegion;
 
