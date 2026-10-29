@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T08:13:18.005Z",
+  "updated": "2026-10-29T08:23:54.338Z",
   "phases": [
     {
       "id": "P0",
@@ -12334,6 +12334,21 @@
       "notes": [],
       "created": "2026-10-29T08:13:04.806Z",
       "started": "2026-10-29T08:13:18.005Z"
+    },
+    {
+      "id": "P4-101",
+      "phase": "P4",
+      "title": "Gate retry: accept last full run plus a targeted rerun of what failed",
+      "desc": "Anmol 2026-10-29. Change task.mjs gate <P> so a retry need not rerun verify --all when the fix is narrow. Accept when: (a) a full --all report exists for this phase (keep it, e.g. harness/reports/gate/<P>-all.json, so later runs do not overwrite it); (b) a newer retry report at HEAD shows every item that failed in (a) passing (flaky ones via flakecheck 10 runs), plus verify --quick ok, plus --mission for every playable mission ok; (c) git diff from the --all commit to HEAD touches no shared-system paths (src/actors/player, src/physics, camera, AI brains, save, loading, audio, HUD core, autopilot; list them in one config file). If (c) fails, the full --all is required as before. Print which path was used and why. Add a verify.mjs flag or a gate-retry script that runs (b) in one go. Acceptance: unit tests for accept and reject cases (diff touches shared path -> needs --all; a failed item missing from retry -> reject); dry run against current P4 reports prints the right reasons; CLAUDE.md step 4 PHASE_GATE text updated.",
+      "accept": [],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "mentor",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T08:23:54.338Z"
     }
   ]
 }
