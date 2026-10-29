@@ -1580,3 +1580,8 @@ Boxed HUD labels use even padding, give back the trailing letter-spacing with a 
 - Decision: the lure completes once the sign has settled and Haru stands still (1.4 s after the trap at the earliest, at most 4 s); the no pellet optional is raised before that. Why: a run left with only its finale is saved and scored at once, and the sign's ride must be over before the cutscene places Haru.
 - Decision: after a chapter's last job, Back to den shows the next chapter's start card after the complete card when that chapter's first job is not built (M30 with no M31), and the den's loading screen uses that chapter. Why: Next is Coming soon then, so no mission start would ever show the Chapter 4 card.
 - Decision: a cutscene's end resets the neon sign only when the cutscene tilted it itself. Why: the old reset stood M30's sign back up under the end beat and the results.
+
+## 2026-10-29 P4-097 transition phases: loads by span, reveal as play
+- The `transitions` frame judge labels a load by its span from the load log (`startedAt` to the screen starting to leave), not only by the once-a-frame samples, and `ui('transition')` says `loading` while a load runs (screen or not) and `reveal` while the screen fades out; `reveal` is judged as play. No load code changed: nothing compiled, uploaded or ran long after an arrival (0 programs, 0 textures, no long task after the screen left).
+- Why: the 0.4 to 0.8 s "play" stalls after arriving were the region swap itself (one long task) under a held frame and a delayed loading screen that came in on the compositor; the sampler never ran inside it, so the stall kept the last `play` sample.
+

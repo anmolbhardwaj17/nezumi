@@ -1528,3 +1528,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 08:54 [P4-097] added: Hitch of about 0.2 to 0.8 s right after arriving in a new region
 - 2026-10-29 09:26 [P4-098] added: M30: dark checker blocks on the neon sign's back face during play
 - 2026-10-29 10:04 [P4-035] done: CH3_end restaged: wide payoff shot of Shiro under the tilted sign, pin on the grating, 'Tell Tetsu I remember the flood.', walk-off, Haru alone; mus_ch3_finale_sting stem; results then Ch3 complete and Ch4 cards. Verifier on 72dd25a7: M30 3/3 under load 2, all 7 cut shots and both cards read and lightcheck OK, key line captured, skip save quoted (cheese 60, made_rat, Mini Haori), transitions chain clean, 19/19 missions, tests green.
+- 2026-10-29 10:04 [P4-097] start (attempt 1): Hitch of about 0.2 to 0.8 s right after arriving in a new region
+- 2026-10-29 10:04 [P4-098] start (attempt 1): M30: dark checker blocks on the neon sign's back face during play

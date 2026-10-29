@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { STILL_DIFF, judgeTicks, lumaDiff, phaseAt, phaseClass, resample, stallAt } from './frameseq.mjs';
+import { STILL_DIFF, judgeTicks, lumaDiff, phaseAt, phaseClass, playStalls, resample, stallAt, withSpans } from './frameseq.mjs';
 
 // P4-071: the transition frame sequences (one frame every 150 ms) and their judge.
 const T0 = 1_700_000_000;
@@ -146,5 +146,34 @@ describe('frameseq', () => {
     const k = judgeTicks(resample(frames, T0 + 2.4, 150, phases, { stalls }));
     expect(k.ok).toBe(true);
     expect(k.frozenMs).toBeLessThanOrEqual(300);
+  });
+
+  // P4-097: a region swap in one long task: the once-a-frame sampler saw play before and after it, never loading (the screen
+  // came in on the compositor), so the stall read as a 600 ms freeze in play. The load log's span fixes the label.
+  it('lays load spans over the samples and counts only the play part of each page stall', () => {
+    const w = (s) => (T0 + s) * 1000;
+    const phases = [{ w: w(0), phase: 'play' }, { w: w(2.0), phase: 'reveal' }, { w: w(2.3), phase: 'play' }];
+    const merged = withSpans(phases, [{ w0: w(0.8), w1: w(1.9) }]);
+    expect(merged.map((p) => p.phase)).toEqual(['play', 'loading', 'play', 'reveal', 'play']);
+    expect(phaseAt(merged, w(1.2))).toBe('loading');
+    expect(phaseAt(merged, w(1.95))).toBe('play');
+    expect(withSpans(phases, [])).toEqual(phases);
+    expect(phaseClass('reveal')).toBe('play');
+    // The stall from 0.85 to 2.05 s: 1.05 s under the load, 0.15 s after the screen started to leave.
+    const [s] = playStalls([{ w0: w(0.85), w1: w(2.05) }], merged);
+    expect(s.ms).toBe(1200);
+    expect(s.playMs).toBeGreaterThanOrEqual(145);
+    expect(s.playMs).toBeLessThanOrEqual(155);
+    expect(s.phase).toBe('loading');
+    // Without the span the whole stall was play (the mislabel).
+    expect(playStalls([{ w0: w(0.85), w1: w(2.05) }], phases)[0].playMs).toBe(1200);
+    // The judge: frames identical through the stall pass once the span is laid over.
+    const frames = [];
+    for (let ms = 0; ms < 850; ms += 16) frames.push(live(ms, ms));
+    for (let ms = 850; ms < 2050; ms += 16) frames.push(live(ms, 850));
+    for (let ms = 2050; ms < 2600; ms += 16) frames.push(live(ms, ms));
+    const stalls = [{ w0: w(0.85), w1: w(2.05) }];
+    expect(judgeTicks(resample(frames, T0 + 2.6, 150, phases, { stalls })).ok).toBe(false);
+    expect(judgeTicks(resample(frames, T0 + 2.6, 150, merged, { stalls })).ok).toBe(true);
   });
 });

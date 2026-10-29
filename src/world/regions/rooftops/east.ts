@@ -629,13 +629,15 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
   };
   const hd = NEON.depth / 2;
   {
-    // The box: a steel case, its back lattice, the face's frame; the top is the rat's floor (neon_sign).
-    sbox('enamel', 0x2a2c32, NEON.x0, NEON.x1, -hd + 0.03, hd, 0, NEON.h);
+    // The box: a steel case, its back lattice, the face's frame; the top is the rat's floor (neon_sign). P4-098: no two
+    // faces share a plane (the case and the frame stop 2 cm under the cap's top, the cross bars stand 6 mm prouder than
+    // the uprights): coplanar faces z-fought into dark 32 px checker blocks on Apple's tiled GPUs as the sign tilted.
+    sbox('enamel', 0x2a2c32, NEON.x0, NEON.x1, -hd + 0.03, hd, 0, NEON.h - 0.02);
     sbox('enamel', 0x3a3e44, NEON.x0 - 0.02, NEON.x1 + 0.02, -hd, hd + 0.01, NEON.h - 0.04, NEON.h);
     for (let x = NEON.x0 + 0.2; x < NEON.x1 - 0.1; x += 0.45) sbox('metal', 0x5a6066, x - 0.015, x + 0.015, hd, hd + 0.03, 0.05, NEON.h - 0.05);
-    for (const y of [0.4, 1.2, 2.0]) sbox('metal', 0x5a6066, NEON.x0 + 0.05, NEON.x1 - 0.05, hd, hd + 0.03, y - 0.015, y + 0.015);
+    for (const y of [0.4, 1.2, 2.0]) sbox('metal', 0x5a6066, NEON.x0 + 0.05, NEON.x1 - 0.05, hd, hd + 0.036, y - 0.015, y + 0.015);
     // The face's dark frame (the signage plane sits in it) and the tubes round it: pink outer, cyan inner (emissive).
-    sbox('enamel', 0x16181c, NEON.x0, NEON.x1, -hd, -hd + 0.03, 0, NEON.h);
+    sbox('enamel', 0x16181c, NEON.x0, NEON.x1, -hd, -hd + 0.03, 0, NEON.h - 0.02);
     // The hinge: a pin and knuckles along the foot, the stay's clamp lug on the top, the chain eye on the back.
     signPb.cyl('metal', 0x8a9096, 0.03, 0.03, NEON.x1 - NEON.x0 + 0.1, { at: [(NEON.x0 + NEON.x1) / 2, SB, 0], rot: [0, 0, HALF_PI] }, 10);
     sbox('metal', 0x7a8086, STAY.x - 0.05, STAY.x + 0.05, hd - 0.06, hd + 0.02, NEON.h, NEON.h + 0.05);

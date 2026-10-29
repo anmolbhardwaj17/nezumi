@@ -4,7 +4,8 @@
 // and P4-094, then the next chapter's load; M30's, P4-035: Back to den, both cards, the den's load) and a region travel (back_alley to
 // the rooftops and back). Page-side script, input like a player from the final objective on (the objectives before it are
 // forced done, debug). The page records its phase every frame (`ui('transition')`: play, beat, results, card, loading,
-// cutscene), so the judge knows where the loading screen was up. Fails when, outside the loading screen, plain black lasts
+// reveal, cutscene), so the judge knows where the loading screen was up; P4-097: each load's span from the load log is
+// loading too (a swap in one long task hides from the per frame samples), and every page stall is noted with its part in play. Fails when, outside the loading screen, plain black lasts
 // over 0.5 s or the game picture stops changing for over 0.5 s. The verifier reads the `<name>_every150_<n>.png` sheets.
 // `window.__tx = {cases: ['m01', ...]}` or the page query `tx=m01,travel` runs a subset.
 const D = window.__nezumi.debug;
@@ -39,6 +40,7 @@ const sampler = () => {
   let on = true;
   let lastF = -1;
   let lastW = Date.now();
+  const started = lastW;
   const tick = () => {
     if (!on) return;
     const now = Date.now();
@@ -64,7 +66,7 @@ const sampler = () => {
     on = false;
     const now = Date.now();
     if (now - lastW > STALL_MS) stalls.push({ w0: lastW, w1: now });
-    return { phases, stalls };
+    return { phases, stalls, w0: started };
   };
   return { stop };
 };
@@ -74,13 +76,22 @@ const startRec = async () => {
   rec = sampler();
 };
 const stopRec = async (name) => {
-  const { phases, stalls } = rec ? rec.stop() : { phases: [], stalls: [] };
+  const { phases, stalls, w0 } = rec ? rec.stop() : { phases: [], stalls: [], w0: Date.now() };
   rec = null;
-  const r = await window.__recStop(name, { everyMs: EVERY, phases, stalls, ...LIMIT });
+  // P4-097: every load in the recording is loading from its start to its screen starting to leave (or its end when no
+  // screen came up), whatever the once-a-frame samples saw: a swap in one long task never let the sampler see it.
+  const off = Date.now() - performance.now();
+  const loads = (ui().loadingLog || []).filter((l) => typeof l.startedAt === 'number').map((l) => ({ w0: off + l.startedAt, w1: off + (l.leftAt ?? l.readyAt) })).filter((l) => l.w1 > w0);
+  const r = await window.__recStop(name, { everyMs: EVERY, phases, stalls, loads, ...LIMIT });
   const q = r && r.sequence;
   if (!q) throw new Error(`${name}: no frame sequence recorded`);
   note(`${name}: ${q.ticks} ticks over ${r.ms} ms (${r.frames} screencast frames); phases ${q.phases.map((p) => `${p.phase}@${p.ms}`).join(' ')}; longest black ${q.longestBlackMs} ms${q.blackAtMs !== null ? ` at ${q.blackAtMs}` : ''}, longest frozen game ${q.frozenMs} ms at ${q.frozenAtMs}; page stalls over ${STALL_MS} ms ${stalls.length}${stalls.length ? ` (longest ${Math.max(...stalls.map((s) => s.w1 - s.w0))} ms)` : ''}; sheets ${q.sheets.join(', ')}`);
   note(`${name} timeline ${q.timeline.join(' ')}`);
+  // P4-097: the page stalls with the part the game was on screen for (play, a cutscene, the end beat, the screen leaving).
+  const ps = q.pageStalls || [];
+  const inPlay = ps.filter((x) => x.playMs > 0);
+  note(`${name}: play stalls over ${STALL_MS} ms ${inPlay.filter((x) => x.playMs > STALL_MS).length} (longest in play ${inPlay.length ? inPlay[0].playMs : 0} ms); stalls ${ps.map((x) => `${x.ms}ms@${x.atMs}${x.playMs ? ` (${x.playMs} in play)` : ''} ${x.phase}`).join(', ') || 'none'}`);
+  q.playStallMs = inPlay.length ? inPlay[0].playMs : 0;
   return q;
 };
 
@@ -229,17 +240,47 @@ async function travel(c) {
   await D.loadRegion('back_alley', { time: 'night', weather: 'clear' });
   await S.until('in the alley', () => D.state().region === 'back_alley' && D.state().player && D.state().player.grounded, 15, { wallMs: 60000 });
   await S.waitSim(1);
+  // P4-097: long tasks (over 50 ms) on the main thread while recording, and the programs and GPU textures that first appear
+  // after each arrival is playable (things compiled or uploaded on the first frames instead of behind the loading screen).
+  const longTasks = [];
+  let obs = null;
+  try {
+    obs = new PerformanceObserver((l) => { for (const e of l.getEntries()) longTasks.push({ t: e.startTime, ms: e.duration }); });
+    obs.observe({ type: 'longtask', buffered: false });
+  } catch { obs = null; }
+  const progs = () => new Set(D.region('memory').programKeys || []);
+  const texs = () => D.region('gpuTextures') || {};
   await startRec();
   await wallWait(600);
+  const after = [];
   for (const [via, to] of [['roof_ladder', 'rooftops'], ['ladder_top', 'back_alley'], ['roof_ladder', 'rooftops']]) {
     const t = await D.region('travel', { via });
     if (!t || t.to !== to) throw new Error(`travel ${via}: ${JSON.stringify(t)}`);
     await reach(`${to} playable`, () => D.state().region === to && !ui().loading.visible && D.state().player && D.state().player.grounded, 60000);
+    const p0 = progs();
+    const t0 = texs();
     await wallWait(1200);
+    const newProgs = [...progs()].filter((k) => !p0.has(k)).map((k) => k.split('|')[0]);
+    const t1 = texs();
+    const newTex = Object.keys(t1).filter((k) => (t1[k] ?? 0) > (t0[k] ?? 0) && !/^DISPOSED/.test(k)).map((k) => k.split(' @ ')[0]);
+    after.push(`${to}: ${newProgs.length} programs [${newProgs.slice(0, 6).join(', ')}], ${newTex.length} textures [${newTex.slice(0, 6).join(', ')}]`);
   }
-  const loads = (ui().loadingLog || []).slice(-3).map((l) => `${l.region} shown ${l.shown} load ${l.loadMs}`);
+  const loads = (ui().loadingLog || []).slice(-3);
   const q = await stopRec(c.name);
-  note(`${c.name}: loads ${loads.join('; ')}`);
+  if (obs) obs.disconnect();
+  note(`${c.name}: loads ${loads.map((l) => `${l.region} shown ${l.shown} load ${l.loadMs}`).join('; ')}`);
+  note(`${c.name}: new after arrival (1.2 s): ${after.join('; ')}`);
+  // Each long task by where it ended against the nearest load's screen leaving (leftAt, else readyAt): `<region>+<ms>` ended
+  // that long after it (in play), `-<ms>` before it (behind the load).
+  const rel = (t) => {
+    let best = null;
+    for (const l of loads) {
+      const at = l.leftAt ?? l.readyAt;
+      if (typeof at === 'number' && (best === null || Math.abs(t - at) < Math.abs(best.d))) best = { r: l.region, d: t - at };
+    }
+    return best ? `${best.r}${best.d >= 0 ? '+' : ''}${r0(best.d)}` : '?';
+  };
+  note(`${c.name}: long tasks ${longTasks.map((e) => `${r0(e.ms)}ms ending ${rel(e.t + e.ms)}`).join(', ') || 'none'}`);
   return q;
 }
 
@@ -267,7 +308,7 @@ try {
   for (const k of want) {
     const c = CASES[k];
     const q = c.kind === 'travel' ? await travel(c) : await missionEnd(c);
-    rows.push({ case: k, ticks: q.ticks, longestBlackMs: q.longestBlackMs, frozenMs: q.frozenMs, sheets: q.sheets, phases: q.phases });
+    rows.push({ case: k, ticks: q.ticks, longestBlackMs: q.longestBlackMs, frozenMs: q.frozenMs, playStallMs: q.playStallMs, sheets: q.sheets, phases: q.phases });
     for (const p of q.problems) problems.push(`${c.name}: ${p}`);
   }
   if (problems.length) return { ok: false, reason: problems[0], log, summary: { rows, problems } };

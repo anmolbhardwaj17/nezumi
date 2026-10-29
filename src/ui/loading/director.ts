@@ -36,6 +36,8 @@ export interface LoadRecord {
   tipId: string | null;
   /** P4-070: wall ms spent in each stage of the load (`start`, then the loader's `region`, `build`, `world`), repaints included. */
   stages: Record<string, number>;
+  /** P4-097: performance.now() when the load started (`run`), so a frame sequence can label the whole load as loading. */
+  startedAt: number;
   /** performance.now() when the load finished and when the screen started to leave. */
   readyAt: number;
   leftAt: number | null;
@@ -173,6 +175,11 @@ export class LoadingDirector {
     return this.deps.view.covering;
   }
 
+  /** P4-097: a load runs now (from `run` to its `work` finishing), screen shown or not (a held frame, a deferred screen). */
+  get running(): boolean {
+    return this.busy;
+  }
+
   /** The FadeApi the region runtime uses for walks between regions (the plain fade plus `cover`). */
   get fadeApi(): FadeApi {
     return {
@@ -230,6 +237,7 @@ export class LoadingDirector {
     let deferred = false;
     const info = (): { title: string; chapter: Chapter | null; tip: ReturnType<TipPicker['pick']> } => ({ title: req.title, chapter: req.chapter, tip: this.deps.tips.pick(req.chapter?.n ?? null) });
     this.busy = true;
+    const startedAt = performance.now();
     this.watch(req, 'start');
     if (!shown && upfront) {
       const t0 = performance.now();
@@ -350,6 +358,7 @@ export class LoadingDirector {
       addedMs: Math.round(fadeInMs + yieldMs + hold),
       tipId: shown ? ((view.describe()['tipId'] as string | null) ?? null) : null,
       stages,
+      startedAt: Math.round(startedAt),
       readyAt: Math.round(readyAt),
       leftAt: leftAt === null ? null : Math.round(leftAt),
     };

@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import { ROOT } from './lib.mjs';
-import { judgeTicks, resample } from './frameseq.mjs';
+import { judgeTicks, playStalls, resample, withSpans } from './frameseq.mjs';
 
 export const BLACK = { p90: 0.04, mean: 0.03 };
 
@@ -86,7 +86,9 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
       if (opts.everyMs && frames.length) {
         const everyMs = Number(opts.everyMs);
         // P4-096: `opts.stalls` (the page's own stalls, wall ms): a still picture counts as frozen only where the page stalled.
-        const ticks = resample(stats, endT, everyMs, Array.isArray(opts.phases) ? opts.phases : [], { stalls: Array.isArray(opts.stalls) ? opts.stalls : null });
+        // P4-097: `opts.loads` (wall ms spans of the page's loads) are loading whatever the per frame samples said.
+        const phases = withSpans(Array.isArray(opts.phases) ? opts.phases : [], Array.isArray(opts.loads) ? opts.loads : []);
+        const ticks = resample(stats, endT, everyMs, phases, { stalls: Array.isArray(opts.stalls) ? opts.stalls : null });
         const judge = judgeTicks(ticks, { everyMs, ...(opts.blackMaxMs ? { blackMaxMs: opts.blackMaxMs } : {}), ...(opts.frozenMaxMs ? { frozenMaxMs: opts.frozenMaxMs } : {}) });
         const seqDir = path.join(dir, 'seq');
         fs.mkdirSync(seqDir, { recursive: true });
@@ -96,6 +98,9 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
         // Timeline: `B` black, `~<ms>` a picture still that long (arrival age or still run, P4-091), `d<levels>` a small change,
         // `!<ms>` (P4-096) the page drew no new frame that long (the judged freeze age is the shorter of the two).
         sequence = { everyMs, ticks: ticks.length, sheets: sheets.map((f) => path.relative(ROOT, f)), dir: path.relative(ROOT, seqDir), ...judge, timeline: ticks.map((k) => { const st = Math.max(k.staleMs, k.stillMs); return `${k.ms}${k.black ? 'B' : ''}${st > 300 ? `~${st}` : ''}${k.stallMs > 0 ? `!${k.stallMs}` : ''}${k.diff !== null && k.diff < 0.5 ? `d${k.diff.toFixed(2)}` : ''}:${k.phase}`; }), stalls: Array.isArray(opts.stalls) ? opts.stalls.length : null };
+        // P4-097: each page stall with the part of it the game was on screen for (ms from the first frame, longest in play first).
+        const t0ms = stats[0].t * 1000;
+        sequence.pageStalls = Array.isArray(opts.stalls) ? playStalls(opts.stalls, phases).map((s) => ({ atMs: Math.round(s.w0 - t0ms), ms: s.ms, playMs: s.playMs, phase: s.phase })) : null;
       }
       return {
         sequence,

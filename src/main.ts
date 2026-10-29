@@ -1249,7 +1249,10 @@ async function boot(): Promise<void> {
    * covers play), card (a chapter card), results, beat (the mission end beat), cutscene, title, menu (pause, cooking) or play.
    */
   const transitionState = (): { phase: string } => {
-    if (loading.covering) return { phase: 'loading' };
+    // P4-097: a load that runs under a held frame or a screen still waiting for its delay is loading too (its sync swap
+    // stalls the page there, not in play); the screen fading out over the started game is `reveal` (judged as play).
+    if (loading.covering || loading.running) return { phase: 'loading' };
+    if (loading.visible) return { phase: 'reveal' };
     if (chapterCards.visible) return { phase: 'card' };
     if (resultsScreen.shell.visible) return { phase: 'results' };
     if (endBeat.active) return { phase: 'beat' };

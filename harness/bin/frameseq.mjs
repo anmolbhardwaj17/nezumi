@@ -5,7 +5,8 @@
 // knows whether the loading screen, a card, the results or the game was up:
 //   loading   the loading screen covers the game (black or a still is fine there)
 //   card      a chapter card or the results card (a still picture is fine there)
-//   play      the game (the end beat and a cutscene count as play): never black, never frozen
+//   play      the game (the end beat, a cutscene and `reveal`, the loading screen fading out over the started game, count
+//             as play): never black, never frozen
 // Judged outside the loading screen: no run of plain black ticks longer than `blackMaxMs`, and no picture unchanged for longer
 // than `frozenMaxMs` while the game is on screen.
 // P4-091: frame arrival alone cannot see a freeze. Chromium keeps sending frames while the main thread is busy (the compositor
@@ -63,6 +64,40 @@ export function phaseAt(phases, w) {
     if (phases[mid].w <= w) { best = mid; lo = mid + 1; } else hi = mid - 1;
   }
   return phases[best].phase;
+}
+
+/**
+ * P4-097: the page samples its phase once a frame, so a load that runs in one long task (a region swap under a held frame,
+ * the screen still waiting for its delay) never shows up as `loading`: its stall kept the last sample, `play`. `spans`
+ * ([{w0, w1}] wall ms, from the page's load log: run start to the screen starting to leave) are laid over the samples as
+ * `phase`; outside them the samples stand. Returns a new sorted phase list without repeats.
+ */
+export function withSpans(phases, spans, phase = 'loading') {
+  const list = Array.isArray(phases) ? phases : [];
+  const sp = (Array.isArray(spans) ? spans : []).filter((s) => Number.isFinite(s.w0) && Number.isFinite(s.w1) && s.w1 > s.w0).sort((a, b) => a.w0 - b.w0);
+  if (!sp.length) return [...list];
+  const inSpan = (w) => sp.some((s) => w >= s.w0 && w < s.w1);
+  const times = [...new Set([...list.map((p) => p.w), ...sp.flatMap((s) => [s.w0, s.w1])])].sort((a, b) => a - b);
+  const out = [];
+  for (const w of times) {
+    const p = inSpan(w) ? phase : phaseAt(list, w);
+    if (!out.length || out[out.length - 1].phase !== p) out.push({ w, phase: p });
+  }
+  return out;
+}
+
+/**
+ * P4-097: the page stalls ([{w0, w1}] wall ms) with how much of each fell in a play class phase (`playMs`: the game was on
+ * screen and did not draw), longest in play first. A stall under the loading screen or a card has `playMs` 0.
+ */
+export function playStalls(stalls, phases, step = 5) {
+  const out = [];
+  for (const s of Array.isArray(stalls) ? stalls : []) {
+    let play = 0;
+    for (let w = s.w0; w < s.w1; w += step) if (phaseClass(phaseAt(phases, w)) === 'play') play += Math.min(step, s.w1 - w);
+    out.push({ w0: s.w0, w1: s.w1, ms: Math.round(s.w1 - s.w0), playMs: Math.round(play), phase: phaseAt(phases, s.w0) });
+  }
+  return out.sort((a, b) => b.playMs - a.playMs);
 }
 
 /**
