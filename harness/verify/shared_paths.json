@@ -1,0 +1,31 @@
+{
+ "_doc": "Shared-system paths for the phase gate retry (P4-101, Anmol 2026-10-29; harness/bin/gatecheck.mjs). If any file changed since the phase's verify --all commit matches one of these, the gate needs a new verify --all; otherwise a retry (node harness/bin/gateretry.mjs <P>) of the failed items, verify --quick and every playable mission is enough. An entry ending in / (or naming a folder) covers everything under it; other entries are single files. These are the systems every mission runs through: the game entry, core loop and input, the player (movement and camera), physics, AI brains, save, region loading and travel, audio, the HUD core, the mission runtime, the autopilot, the debug API that every scenario drives, the render frame, the build setup and the verify harness itself.",
+ "shared": [
+  "src/main.ts",
+  "src/core/",
+  "src/actors/player/",
+  "src/physics/",
+  "src/actors/ai/",
+  "src/actors/cat/",
+  "src/actors/crow/",
+  "src/meta/save.ts",
+  "src/ui/loading/",
+  "src/ui/transition/",
+  "src/world/regionManager.ts",
+  "src/world/regionRuntime.ts",
+  "src/audio/",
+  "src/ui/hud/",
+  "src/missions/runtime/",
+  "src/debug/autopilot/",
+  "src/debug/api.ts",
+  "src/render/renderSystem.ts",
+  "index.html",
+  "package.json",
+  "package-lock.json",
+  "vite.config.ts",
+  "tsconfig.json",
+  "harness/bin/verify.mjs",
+  "harness/bin/browser.mjs",
+  "harness/bin/lib.mjs"
+ ]
+}

@@ -5,8 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { PATHS, ROOT, readJSON, writeJSON, readJSONL, appendJSONL, appendJournal, nowISO, git, parseArgs, splitList } from './lib.mjs';
+import { PATHS, ROOT, readJSON, writeJSON, readJSONL, appendJSONL, appendJournal, nowISO, git, parseArgs, splitList, treeHash } from './lib.mjs';
 import { loadMissions, solutionIds, phaseRequired, requiredMissions, missionReasons } from './missionset.mjs';
+import { ensureAllCopy, fullRunReasons, decideRetry, failedItems, changedSince, loadSharedPaths, retryFile } from './gatecheck.mjs';
 
 const HELP = `NEZUMI task CLI
 
@@ -39,7 +40,8 @@ const HELP = `NEZUMI task CLI
   inbox-add "text" [--source terminal]   Record a mentor message typed in the terminal
   inbox-ack <id> --reply "..." [--tasks P2-010,P2-011]
   mission <Mxx> <planned|building|playable|polished> [--note "..."]
-  gate <P>                        Check a phase gate (tasks + latest full verify report). Missions counted: core ones
+  gate <P>                        Check a phase gate (tasks + the phase's full verify report, or a retry of what it failed:
+                                    harness/bin/gatecheck.mjs, gateretry.mjs). Missions counted: core ones
                                     from M01 to the phase end, plus side jobs that are side_ready or have a solution file
   gate --final                    Prints ALL GATES PASSED when the whole game is done (30 core + side jobs back in)
   log "text"                      Append a line to the journal
@@ -131,6 +133,35 @@ function checkReport(missionIds, label) {
   return reasons;
 }
 
+// Phase gate paths (P4-101): the saved --all report for the phase passes on its own, or a retry of what it failed passes
+// when the fix touches no shared-system path (harness/bin/gatecheck.mjs). Prints which path it used and why.
+function gatePath(pid, missionIds) {
+  const { rep: all, file, saved } = ensureAllCopy(pid);
+  const mr = (res) => missionReasons(missionIds, res, pid, loadMissions(), solutionIds());
+  const rel = (f) => path.relative(ROOT, f);
+  const info = [];
+  if (!all) return { reasons: ['No full verify report for this phase: run node harness/bin/verify.mjs --all'], info: ['  path: none (no --all report in latest.json or reports/history)'], via: '' };
+  info.push(`  full run: ${rel(file)}${saved ? ' (saved now)' : ''}, commit ${all.commit}, ${all.startedAt}, ${all.ok ? 'OK' : 'FAIL'}`);
+  const full = fullRunReasons(all, { srcCommitMs: srcCommitTime(), missionReasonsFn: mr });
+  if (!full.length) { info.push('  path: full run (it passed and is newer than the last src/ commit)'); return { reasons: [], info, via: 'via the full run' }; }
+  const { items } = failedItems(all);
+  info.push(`  full run failed on: ${items.length ? items.map((i) => i.id).join(', ') : 'nothing named'}`);
+  const retry = readJSON(retryFile(pid), null);
+  const changed = changedSince(all.commit);
+  const dec = decideRetry({ all, retry, changed: changed ?? [], shared: loadSharedPaths(), tree: retry ? treeHash() : null, missionReasonsFn: mr, phase: pid });
+  if (changed === null) { dec.ok = false; dec.reasons.unshift(`(c) cannot diff from the full run's commit ${all.commit}: run verify --all`); }
+  if (dec.ok) {
+    info.push(`  path: retry (${rel(retryFile(pid))}, commit ${retry.commit}): ${changed.length} file(s) changed since ${all.commit}, none shared`);
+    for (const l of dec.retried) info.push(`    retried ${l}`);
+    info.push(`    verify --quick ok; ${Object.keys(retry.missions.results).length} missions ok`);
+    return { reasons: [], info, via: 'via the retry' };
+  }
+  info.push(dec.sharedFiles.length
+    ? `  path: full run needed: the fix touches shared files: ${dec.sharedFiles.join(', ')}`
+    : `  path: retry not proven yet (${changed ? `${changed.length} file(s) changed since ${all.commit}, none shared` : 'no diff'})`);
+  return { reasons: [...full.map((r) => `full run: ${r}`), ...dec.reasons.map((r) => `retry: ${r}`)], info, via: '' };
+}
+
 // The orchestrator's Claude Code log: every turn resends it, so a big one burns usage (a 59 MB one froze the
 // terminal on 2026-10-13). Past 15 MB, suggest a fresh session; all state lives in files.
 function sessionLogHint(limitMB = 15) {
@@ -198,7 +229,7 @@ switch (cmd) {
     const nx = computeNext(b);
     if (nx.sentinel === 'RESUME') print(`RESUME ${nx.task.id}\n(This task was in progress when the last session stopped. Check git status, then continue or restart it.)\n\n${fmtTask(nx.task)}`);
     else if (nx.sentinel === 'PHASE_NEEDS_PLANNING') print(`PHASE_NEEDS_PLANNING ${nx.phase.id}\nPhase: ${nx.phase.name}\nGoal: ${nx.phase.goal}\nExit: ${(nx.phase.exit || []).join(' | ')}\nMissions: ${(nx.phase.missions || []).join('-') || '-'}\n-> Spawn the planner agent for this phase.`);
-    else if (nx.sentinel === 'PHASE_GATE') print(`PHASE_GATE ${nx.phase.id}\nAll tasks of ${nx.phase.id} are done. Run: node harness/bin/verify.mjs --all, then node harness/bin/task.mjs gate ${nx.phase.id}`);
+    else if (nx.sentinel === 'PHASE_GATE') print(`PHASE_GATE ${nx.phase.id}\nAll tasks of ${nx.phase.id} are done. Run: node harness/bin/verify.mjs --all, then node harness/bin/task.mjs gate ${nx.phase.id}\nAfter a failed gate whose fix touches no shared code: node harness/bin/gateretry.mjs ${nx.phase.id} (--dry shows if it applies), then task.mjs gate ${nx.phase.id}`);
     else if (nx.sentinel === 'STUCK') print(`STUCK ${nx.phase.id}\nOnly blocked or waiting tasks remain:\n${nx.open.map((t) => `  ${t.id} [${t.status}] ${t.title} deps: ${(t.deps || []).join(',') || '-'}`).join('\n')}\n-> Re-plan: add tasks that unblock these, or unblock with a new approach. Never wait for Anmol.`);
     else if (nx.sentinel === 'ALL_PHASES_DONE') print('ALL_PHASES_DONE\nRun: node harness/bin/verify.mjs --all, then node harness/bin/task.mjs gate --final');
     else print(fmtTask(nx.task));
@@ -402,9 +433,10 @@ switch (cmd) {
     const reasons = [];
     const open = b.tasks.filter((t) => phaseIndex(b, t.phase) <= phaseIndex(b, pid) && !DONEISH.has(t.status));
     if (open.length) reasons.push(`Open tasks: ${open.map((t) => `${t.id}[${t.status}]`).join(', ')}`);
-    reasons.push(...checkReport(missionIdsInPhase(p), pid));
-    if (reasons.length) { print(`GATE ${pid} NOT PASSED\n` + reasons.map((r) => `  - ${r}`).join('\n')); process.exitCode = 1; }
-    else print(`GATE ${pid} PASSED -> now: task.mjs playtest ${pid} "..."; task.mjs phase-done ${pid}; git tag phase-${pid}`);
+    const g = gatePath(pid, missionIdsInPhase(p));
+    reasons.push(...g.reasons);
+    if (reasons.length) { print(`GATE ${pid} NOT PASSED\n${g.info.join('\n')}\n` + reasons.map((r) => `  - ${r}`).join('\n')); process.exitCode = 1; }
+    else print(`GATE ${pid} PASSED ${g.via}\n${g.info.join('\n')}\n-> now: task.mjs playtest ${pid} "..."; task.mjs phase-done ${pid}; git tag phase-${pid}`);
     break;
   }
 

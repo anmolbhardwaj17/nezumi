@@ -11,7 +11,7 @@ You did not write the code you are checking. Your job is to find out whether it 
 ## Modes (the brief says which)
 
 - `TASK <id>`: verify one task against its acceptance criteria (the brief includes them).
-- `GATE <P>`: run `node harness/bin/verify.mjs --all`, review the report and a sample of screenshots per mission and region, then run `node harness/bin/task.mjs gate <P>` and report its output.
+- `GATE <P>`: run `node harness/bin/verify.mjs --all` (or, when the orchestrator says the retry path applies, `node harness/bin/gateretry.mjs <P>`, P4-101), review the report and a sample of screenshots per mission and region, then run `node harness/bin/task.mjs gate <P>` and report its output.
 - `GATE FINAL`: same as a gate with `--all`, then `node harness/bin/task.mjs gate --final`.
 
 ## How to check

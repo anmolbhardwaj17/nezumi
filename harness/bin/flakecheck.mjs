@@ -8,9 +8,10 @@
 // A mission id in the list (M07, TEST; P2-180) runs `verify --mission <id>` N times, --jobs at a time, beside the scenarios.
 // It never runs typecheck or the unit tests (use npm test), never writes harness/reports/latest.json: the report is
 // harness/reports/flakecheck/last.json (the load run is stopped at the end and keeps no report). Exit 1 if any run failed.
+// --out <file> (P4-101) also writes the whole pass table, scenarios and missions, as JSON (gateretry.mjs reads it).
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { ROOT, readJSON, parseArgs } from './lib.mjs';
+import { ROOT, readJSON, writeJSON, parseArgs, nowISO, git } from './lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 if (args.help || args.h || !args._.length) {
@@ -71,5 +72,6 @@ for (const id of missions) {
 if (loader) { loader.kill('SIGTERM'); }
 let bad = 0;
 for (const r of Object.values(table)) if (r.pass < r.runs) bad++;
+if (args.out && args.out !== true) writeJSON(path.resolve(String(args.out)), { finishedAt: nowISO(), commit: git('rev-parse --short HEAD') || null, runs, jobs, load, ok: !bad && !main.status, table });
 console.log(`\nFLAKECHECK ${bad || main.status ? 'FAIL' : 'OK'}: ${Object.keys(table).length} scenarios x ${runs} runs, --jobs ${jobs}${load ? `, load ${load} page(s) running ${loadSet}` : ''}, ${Math.round((Date.now() - t0) / 1000)} s`);
 process.exit(bad || main.status ? 1 : 0);
