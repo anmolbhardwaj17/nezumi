@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T20:19:07.674Z",
+  "updated": "2026-10-29T20:53:17.898Z",
   "phases": [
     {
       "id": "P0",
@@ -13384,12 +13384,13 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Accept also: flakecheck M02 --runs 8 --jobs 4 --load 2 gives 8/8."
       ],
-      "created": "2026-10-29T19:11:44.789Z"
+      "created": "2026-10-29T19:11:44.789Z",
+      "started": "2026-10-29T20:53:17.898Z"
     },
     {
       "id": "P5-040",
@@ -13450,6 +13451,23 @@
       ],
       "created": "2026-10-29T19:43:02.033Z",
       "started": "2026-10-29T19:55:51.310Z"
+    },
+    {
+      "id": "P5-043",
+      "phase": "P5",
+      "title": "Flake: caught toast reads null under heavy load (wall clock toast expired)",
+      "desc": "P5-040 builder: one heavy run (--load 4) of m02_caught_flow failed with 'the toast reads null' (catch to move 1842 ms): the 'Caught' toast likely expires on wall time before the check reads it. Move the toast to sim time or latch its text for the check. Also consider moving m04, m05, m07, m09 caught checks off 'not judged under load' to the P5-040 CPU rule.",
+      "accept": [
+        "flakecheck m02_caught_flow --runs 8 --jobs 4 --load 4 gives 8/8; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-29T20:53:04.150Z"
     }
   ]
 }

@@ -161,7 +161,7 @@ export async function driveRoute(steps: Step[], o: DriveOptions): Promise<{ r: A
     },
     state: () => {
       const s = player.snapshot();
-      return { scene: 'test', mission: 'X', region: built.id, fps: 60, player: { pos: s.pos, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: DEFAULT_MOVE_PRESET } };
+      return { scene: 'test', mission: 'X', region: built.id, fps: 60, player: { pos: s.pos, yaw: s.yaw, hidden: false, detected: false, grounded: s.grounded, mode: s.mode, movePreset: DEFAULT_MOVE_PRESET } };
     },
     events: () => [],
     region: (cmd, a) => {

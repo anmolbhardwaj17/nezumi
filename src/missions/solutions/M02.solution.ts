@@ -97,6 +97,13 @@ const walk = (...legs: P[]): Step[] => legs.map((to) => goto(to, { tol: 0.12, ho
 
 /** P2-076: the den to kitchen connector (src/world/regions/connectors/denKitchenLayout.ts, anchors there). */
 export const CONNECTOR = 'conn_den_kitchen';
+/**
+ * P5-039: mission seconds to wait for a trip through the connector to change the region (into it, and out of it at either
+ * end). The rat waits at the mouth while the next region is built and its shaders compiled (`RegionRuntime.connectorTrip`),
+ * and the mission clock runs at time scale 4 all the while: a 4 s load on a busy machine is 16 s of it (the old 20 s waits
+ * ran out on 3 of 8 loaded runs at the den's pipe and 1 of 8 at the den end).
+ */
+export const CONNECTOR_WAIT = 60;
 
 /** The newest end of a drip burst in the event log when a wait for the next one began (null: no wait running). */
 let dripSince: number | null = null;
@@ -126,6 +133,41 @@ export const inConnectorOrDen = (w: World): boolean => w.region() === 'den' || (
 const onFooting = (w: World): boolean => (w.pos()?.[1] ?? 0) > 0.5 && w.state().player?.mode === 'ground';
 
 /**
+ * P5-039: up onto the brick footing from the floor beside it, as a player does it: walk into its face (`side` -1: the west
+ * face from the cavity, +1: the east face from the trough, at z `z`), stand there facing it, then a full hop with the stick on
+ * the top (`pullUp`: steered every tick, let go when the mantle starts). Before P5-039 the bot pressed jump 0.2 m short with
+ * the stick set once: a Weighty rat that stopped from a goto still turned, and the hop's carry (a few cm) depended on how far
+ * it walked before the press, so on a loaded page about 1 hop in 4 came down short of the face or not facing it (no grab:
+ * the grab wants the face ahead and the stick toward it) and three tries ran out (M02 flake, P5-039).
+ */
+const FOOTING_FACE = 0.035; // the rat's centre stands this far off the face (its capsule radius plus a little)
+const atFootingFace = (side: -1 | 1) => (w: World): boolean => {
+  const p = w.pos();
+  const pl = w.state().player;
+  if (!p || pl?.mode !== 'ground' || p[1] > 0.1) return false;
+  const face = side < 0 ? FOOTING.x0 : FOOTING.x1;
+  const into = side < 0 ? PI / 2 : -PI / 2; // the yaw facing the footing (yaw 0 faces +z, pi/2 faces +x)
+  return Math.abs(p[0] - (face + side * FOOTING_FACE)) < 0.03 && Math.abs(wrap((pl.yaw ?? 9) - into)) < 0.35;
+};
+export const footingUp = (side: -1 | 1, z: number): Step[] => {
+  const face = side < 0 ? FOOTING.x0 : FOOTING.x1;
+  return [
+    retry(
+      [
+        // Square on to the face from 0.4 m out, then into it (a point past the face: `until` ends the walk at the face).
+        goto([face + side * 0.4, z], { tol: 0.1, timeout: 10 }),
+        goto([face - side * 0.1, z], { tol: 0.03, timeout: 8, until: atFootingFace(side) }),
+        waitUntil('at the footing, facing it', atFootingFace(side), { timeout: 1 }),
+        jump({ toward: [face - side * 0.15, z], hold: 0.3, pullUp: true }),
+        waitUntil('up on the footing', onFooting, { timeout: 3 }),
+      ],
+      onFooting,
+      { tries: 3 },
+    ),
+  ];
+};
+
+/**
  * Up the connector, input only. A first trip (it starts in the pipe): north along the pipe, round the bend, through the
  * squeeze under the fallen slab, out into the cavity, jump and pull up onto the footing, wait at the conduit for the drip's
  * burst to end and cross it, to the foot of the vent stack. A repeat trip starts at the stack (the first part is skipped).
@@ -138,8 +180,7 @@ export const connectorUp: Step[] = [
     goto([0.06, 1.95], { tol: 0.06, timeout: 6 }),
     goto([0.2, 2.3], { tol: 0.06, timeout: 6 }),
     goto('a_slab_east', { tol: 0.06, timeout: 20 }),
-    goto('a_footing', { tol: 0.03, timeout: 10 }),
-    retry([goto('a_footing', { tol: 0.04, timeout: 10 }), jump({ toward: 'a_line_west', hold: 0.3 }), waitUntil('up on the footing', onFooting, { timeout: 3 })], onFooting, { tries: 3 }),
+    ...footingUp(-1, LINE.z),
     retry(
       [
         goto('a_line_west', { tol: 0.03, timeout: 10 }),
@@ -165,8 +206,7 @@ const connectorDownFull: Step[] = [
   goto([GRATE.x, SHELF.z0 - 0.15], { tol: 0.08, timeout: 8 }),
   waitUntil('down in the trough', (w) => (w.pos()?.[1] ?? 1) < 0.1 && w.state().player?.mode === 'ground', { timeout: 4 }),
   // 0.3 m south of the conduit: straight under it a jump lands on the line instead of grabbing the footing's edge.
-  // Walked up to from the east, so the rat faces the footing when it jumps (a jump while still turning grabs nothing).
-  retry([goto([FOOTING.x1 + 0.4, LINE.z - 0.3], { tol: 0.05, timeout: 10 }), goto([FOOTING.x1 + 0.2, LINE.z - 0.3], { tol: 0.04, timeout: 10 }), jump({ toward: [FOOTING.x1 - 0.1, LINE.z - 0.3], hold: 0.3 }), waitUntil('up on the footing', onFooting, { timeout: 3 })], onFooting, { tries: 3 }),
+  ...footingUp(1, LINE.z - 0.3),
   goto('a_footing', { tol: 0.06, timeout: 10 }),
   goto([CAVITY.x0 + 0.15, PIPE_C.z], { tol: 0.05, timeout: 10 }),
   goto('a_slab_west', { tol: 0.06, timeout: 20 }),
@@ -203,11 +243,11 @@ export const M02_SOLUTION: Solution = {
     // Beat 1: from the den up the kitchen pipe (the connector, P2-076), out of the floor drain.
     shot('m02_beat1_pipe'),
     goto('kitchen_pipe', { tol: 0.04 }),
-    waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: 20 }),
+    waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: CONNECTOR_WAIT }),
     waitUntil('standing in the connector', inConnectorOrDen, { timeout: 8 }),
     shot('m02_beat1_connector'),
     ...connectorUp,
-    waitUntil('the kitchen', (w) => w.region() === 'ramen_kitchen', { timeout: 20 }),
+    waitUntil('the kitchen', (w) => w.region() === 'ramen_kitchen', { timeout: CONNECTOR_WAIT }),
     waitUntil('the cook to be there', (w) => w.guard('cook') !== null, { timeout: 10 }),
     // A rat walks (0.9 m/s, a footstep is heard 1.4 m round) when the cook is far, and the bot keeps its distance from him (`wait4`): sneaking is 0.4 m/s.
     sneak(false),
@@ -297,11 +337,11 @@ export const M02_SOLUTION: Solution = {
     // The drain opened with the last scrap and may take the rat while the shot above is being taken: walking on is only a nudge.
     optionally([goto('floor_drain', { tol: 0.05, timeout: 30 })]),
     // Down the drain: the connector again, now a repeat trip (short): from the pipe past the squeeze out to the den.
-    waitUntil('the connector', (w) => w.region() === CONNECTOR || w.region() === 'den', { timeout: 20 }),
+    waitUntil('the connector', (w) => w.region() === CONNECTOR || w.region() === 'den', { timeout: CONNECTOR_WAIT }),
     waitUntil('standing in the connector or the den', inConnectorOrDen, { timeout: 8 }),
     optionally(connectorDownFull),
     optionally([waitUntil('in the connector', (w) => w.region() === CONNECTOR, { timeout: 0.2 }), goto('to_den', { tol: 0.06, timeout: 20 })]),
-    waitUntil('the den', (w) => w.region() === 'den', { timeout: 20 }),
+    waitUntil('the den', (w) => w.region() === 'den', { timeout: CONNECTOR_WAIT }),
     goto('pantry', { tol: 0.2, timeout: 20 }),
     // P4-084: a still per line of Miso's end talk (the talk two-shot frames Haru and Miso).
     ...talkStills('m02', 'M02_end', 3),

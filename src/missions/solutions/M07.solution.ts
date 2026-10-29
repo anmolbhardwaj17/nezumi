@@ -3,7 +3,7 @@ import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
 import { LINK_ENTER } from '../runtime/triggers';
 import { COOK_ID, DRAIN_GAP, DRAIN_POS, M07, STRING, STRING_POS } from '../m07/data';
-import { CONNECTOR, connectorUp, eyesReach, inConnectorOrDen } from './M02.solution';
+import { CONNECTOR, CONNECTOR_WAIT, connectorUp, eyesReach, inConnectorOrDen } from './M02.solution';
 import { pantryDown, pantryUp, pipeToNest } from './m07Routes';
 
 type P = [number, number];
@@ -123,10 +123,10 @@ export const M07_SOLUTION: Solution = {
     // stands 0.27 m east of it): the trip up has then begun already, and the walk to the pipe ends in the connector.
     // A failed walk still fails the run at the wait for the connector (the step list keeps the walk's own reason).
     optionally([goto('a_pipe_foot', { tol: 0.08, timeout: 20 }), goto('kitchen_pipe', { tol: 0.04 })]),
-    waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: 20 }),
+    waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: CONNECTOR_WAIT }),
     waitUntil('standing in the connector', inConnectorOrDen, { timeout: 8 }),
     ...connectorUp,
-    waitUntil('the kitchen', (w) => w.region() === 'ramen_kitchen', { timeout: 20 }),
+    waitUntil('the kitchen', (w) => w.region() === 'ramen_kitchen', { timeout: CONNECTOR_WAIT }),
     waitUntil('the cook and Kobu to be there', (w) => w.guard(COOK_ID) !== null && w.escort() !== null, { timeout: 10 }),
     shot('m07_beat1_drain'),
 
@@ -179,10 +179,10 @@ export const M07_SOLUTION: Solution = {
     optionally([faceEscort({ timeout: 4 })]),
     shot('m07_beat4_follow'),
     face({ yaw: PI / 2 }),
-    retry([goto([-1.3, 0.85], { tol: 0.04, timeout: 8 }), waitUntil('the connector', (w) => w.region() !== 'ramen_kitchen', { timeout: 6 })], (w) => w.region() !== 'ramen_kitchen', { tries: 3 }),
+    retry([goto([-1.3, 0.85], { tol: 0.04, timeout: 8 }), waitUntil('the connector', (w) => w.region() !== 'ramen_kitchen', { timeout: CONNECTOR_WAIT })], (w) => w.region() !== 'ramen_kitchen', { tries: 3 }),
     waitUntil('standing in the connector or the den', inConnectorOrDen, { timeout: 10 }),
     optionally([waitUntil('in the connector', (w) => w.region() === CONNECTOR, { timeout: 0.2 }), goto('to_den', { tol: 0.06, timeout: 20 })]),
-    waitUntil('the den', (w) => w.region() === 'den', { timeout: 20 }),
+    waitUntil('the den', (w) => w.region() === 'den', { timeout: CONNECTOR_WAIT }),
     waitUntil('Kobu in the den', (w) => w.escort() !== null, { timeout: 5 }),
     // Into the middle room, then a look back at Kobu following out of the pipe.
     goto([-0.3, 0.05], { tol: 0.1, timeout: 10 }),

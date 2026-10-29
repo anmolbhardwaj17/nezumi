@@ -2,7 +2,7 @@ import { face, goto, interact, optionally, retry, shot, sneak, waitUntil } from 
 import type { Solution, World } from '../../debug/autopilot/types';
 import { CAPSULE } from '../m04/capsule';
 import { CAPSULE_SPOT, DROP_ID, M04, OFFICER_ID } from '../m04/data';
-import { CONNECTOR, connectorUp, inConnectorOrDen } from './M02.solution';
+import { CONNECTOR, CONNECTOR_WAIT, connectorUp, inConnectorOrDen } from './M02.solution';
 import { TOBACCO_DROP } from '../../world/regions/shotengai/layout';
 import { denToPipe, LINE_START, onAwning, routeADrop, routeALine, routeAUp, TOBACCO_WEST } from './m04Routes';
 import { talkStills } from './talkStills';
@@ -58,10 +58,10 @@ export const M04_SOLUTION: Solution = {
     ...denToPipe([shot('m04_beat1_pipe')]),
     goto('a_pipe_foot', { tol: 0.1, timeout: 20 }),
     goto('kitchen_pipe', { tol: 0.04, timeout: 20 }),
-    waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: 20 }),
+    waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: CONNECTOR_WAIT }),
     waitUntil('standing in the connector', inConnectorOrDen, { timeout: 8 }),
     ...connectorUp,
-    waitUntil('the kitchen', (w) => w.region() === 'ramen_kitchen', { timeout: 20 }),
+    waitUntil('the kitchen', (w) => w.region() === 'ramen_kitchen', { timeout: CONNECTOR_WAIT }),
 
     // The capsule the master left by the drain grate.
     waitUntil('the capsule objective', objective(M04.capsule), { timeout: 10 }),

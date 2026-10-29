@@ -1579,3 +1579,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 01:25 [P5-040] start (attempt 1): Flake: m02_caught_flow control return over 2000 ms under load
 - 2026-10-30 01:25 [P5-042] start (attempt 1): Flake: region_travel hits its 360 s script timeout under load
 - 2026-10-30 01:49 [P5-038] done: Fight pops (Finisher, Guard broken, Perfect dodge) last 0.9 s of sim time via popNow(), so they survive load; noFinisherPop=1 negative control. Verifier on 99f396a9: flakecheck fight_feedback 8/8 under load, negative control fails as expected, fight and combat scenarios ok, M17 M20 M30 ok, quick OK 0 console errors, finisher shot read.
+- 2026-10-30 02:23 [P5-043] added: Flake: caught toast reads null under heavy load (wall clock toast expired)
+- 2026-10-30 02:23 [P5-039] start (attempt 1): Flake: M02 bot den connector climb stuck (footing jump retry runs out)

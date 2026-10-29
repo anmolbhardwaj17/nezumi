@@ -3,7 +3,7 @@ import { cook, cutscene, face, goto, interact, optionally, retry, shot, sneak, w
 import type { Solution, Step, World } from '../../debug/autopilot/types';
 import { COOK_ID, CYCLE, LOOK_CUP, LOOK_RADIO, M10, TAKE } from '../m10/data';
 import { STOVE_COOK } from '../m10/script';
-import { CONNECTOR, connectorUp, inConnectorOrDen } from './M02.solution';
+import { CONNECTOR, CONNECTOR_WAIT, connectorUp, inConnectorOrDen } from './M02.solution';
 import { backShelfCheese, benchDown, benchUp, CUP_SIDE, matToPipe, onBoard, saltDown, saltUp, stoolDown, stoolUp, stoveToMat, STOOL_WAIT } from './m10Routes';
 
 type P = [number, number];
@@ -122,10 +122,10 @@ export const M10_SOLUTION: Solution = {
     optionally([...benchUp(), goto([4.2, -1.72], { tol: 0.06, timeout: 6 }), ...benchDown()]),
     ...matToPipe(),
     goto('kitchen_pipe', { tol: 0.04 }),
-    waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: 20 }),
+    waitUntil('the connector', (w) => w.region() === CONNECTOR, { timeout: CONNECTOR_WAIT }),
     waitUntil('standing in the connector', inConnectorOrDen, { timeout: 8 }),
     ...connectorUp,
-    waitUntil('the kitchen', (w) => w.region() === 'ramen_kitchen', { timeout: 20 }),
+    waitUntil('the kitchen', (w) => w.region() === 'ramen_kitchen', { timeout: CONNECTOR_WAIT }),
     waitUntil('the cook on his stool', (w) => !!w.guard(COOK_ID)?.seated, { timeout: 10 }),
 
     // Beat 1 (kitchen): the candle stub by the back door's clogs, sneaking behind the cook's back.
@@ -173,10 +173,10 @@ export const M10_SOLUTION: Solution = {
     waitUntil('the home objective', objective(M10.home), { timeout: 10 }),
     ...creep(...STOOL_TO_DRAIN),
     sneak(false),
-    retry([goto('floor_drain', { tol: 0.05, timeout: 20 }), waitUntil('the connector', (w) => w.region() !== 'ramen_kitchen', { timeout: 6 })], (w) => w.region() !== 'ramen_kitchen', { tries: 3 }),
+    retry([goto('floor_drain', { tol: 0.05, timeout: 20 }), waitUntil('the connector', (w) => w.region() !== 'ramen_kitchen', { timeout: CONNECTOR_WAIT })], (w) => w.region() !== 'ramen_kitchen', { tries: 3 }),
     waitUntil('standing in the connector or the den', inConnectorOrDen, { timeout: 10 }),
     optionally([waitUntil('in the connector', (w) => w.region() === CONNECTOR, { timeout: 0.2 }), goto('to_den', { tol: 0.06, timeout: 20 })]),
-    waitUntil('the den', (w) => w.region() === 'den', { timeout: 20 }),
+    waitUntil('the den', (w) => w.region() === 'den', { timeout: CONNECTOR_WAIT }),
     waitUntil('the cook objective', objective(M10.cook), { timeout: 10 }),
     goto([STOVE_COOK.pos[0], STOVE_COOK.pos[2]], { tol: 0.08, timeout: 10 }),
     face({ yaw: PI }),
