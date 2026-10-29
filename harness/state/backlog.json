@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T10:51:15.531Z",
+  "updated": "2026-10-29T10:58:28.144Z",
   "phases": [
     {
       "id": "P0",
@@ -12452,13 +12452,16 @@
       "agent": "art-director",
       "priority": 2,
       "kind": "art",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Art-director done: 41 requests (B32-B37). Held in git stash 'P5-004 art requests' until the P4 gate finishes. Then: stash pop, wire materials.json (tex_scrap_metal_patchwork, tex_pulltab_chain_mail, decal_keypad_plate_blank ~0.22 m, decal_wall_water_stain, decal_rain_on_window, decal_dust_footprints_rat) and artBench/plan.ts PORTRAIT_VARIANT portrait_dobu_envoy: null, npm test, commit, mark done."
       ],
       "created": "2026-10-29T09:15:36.398Z",
-      "started": "2026-10-29T09:16:11.772Z"
+      "started": "2026-10-29T09:16:11.772Z",
+      "done": "2026-10-29T10:58:28.128Z",
+      "summary": "41 requests in batches B32-B37 (2 textures, 4 decals, 7 icons incl. icon_boss_bar_frame, 1 portrait, 23 sfx, 5 music); wired materials.json and PORTRAIT_VARIANT. Self-check: typecheck, npm test 3726 pass, verify --quick OK.",
+      "commit": "f26c43bb"
     },
     {
       "id": "P5-005",

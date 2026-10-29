@@ -1548,3 +1548,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 14:45 phase P5 planned
 - 2026-10-29 14:46 [P5-004] start (attempt 1): Chapter 4 core art and sound gap pass
 - 2026-10-29 16:21 PHASE P4 DONE: Chapter 3: The White Cat. Next: P5 Chapter 4: Drowned Quarter
+- 2026-10-29 16:28 [P5-004] done: 41 requests in batches B32-B37 (2 textures, 4 decals, 7 icons incl. icon_boss_bar_frame, 1 portrait, 23 sfx, 5 music); wired materials.json and PORTRAIT_VARIANT. Self-check: typecheck, npm test 3726 pass, verify --quick OK.
