@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T19:12:06.491Z",
+  "updated": "2026-10-29T19:55:40.410Z",
   "phases": [
     {
       "id": "P0",
@@ -11945,7 +11945,8 @@
         "From P4 gate: CH3_end neon turns the whole frame magenta (rat reads pink plastic, Shiro pink: m30_cut_s2/s3/s6), lift grade or reduce magenta on rat key light (rubric 19); s1_trapped Shiro small, frame closer/lower; M30_start and m30_beat1_karasu camera under the dish nest so Karasu not visible; m28_cut_s5_leave van in fog very low contrast.",
         "P5-009 verifier: den scene speakers (Kobu, Denki, Ginko) are small and distant in den shots, need a closer two-shot for den talks; cook step caption STEP 1 OF 3 / HEAT overlaps the pot and flame.",
         "P5-005 verifier: flow streaks faint from the bank angle (brighten near side); raft decks have little detail; untested edge case of a rat half on the bank as a raft sinks.",
-        "P5-006 polish: tower sentry is a tiny speck at 1x and the lamp cone barely shows (only floor pool and wall glow); some camp crate faces near-black in camp_patrol_pair.png; staged-meter subtitle covers camp shots."
+        "P5-006 polish: tower sentry is a tiny speck at 1x and the lamp cone barely shows (only floor pool and wall glow); some camp crate faces near-black in camp_patrol_pair.png; staged-meter subtitle covers camp shots.",
+        "P5-037 polish: chashu scrap hidden behind pot and jars from counter A (small bob or glow); HIDDEN badge and E HIDE prompt show together when only in cover; Ginko M02_170 could say 'closest' or 'if you can'."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -13339,11 +13340,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T16:47:01.242Z",
-      "started": "2026-10-29T18:10:31.885Z"
+      "started": "2026-10-29T18:10:31.885Z",
+      "done": "2026-10-29T19:55:40.102Z",
+      "summary": "M02 scrap markers keep real height (chashu on the 1.27 m shelf was marked on the floor), nearest scrap in 3D with 0.3 m hold, drain while carrying; hide beat ends when the cook gives up while hidden or unseen, objective 'Stay hidden until the cook gives up'. Verifier on 50e6cc32: marker shots read, m02_hide_unseen, m02_hide_fridge, m02_caught, caught_flow_reasons, mission_chain ok, M02 flakecheck 5/5, M01 M02 M04 ok, 3785 tests.",
+      "commit": "99f396a9"
     },
     {
       "id": "P5-038",
@@ -13399,7 +13403,8 @@
       "status": "todo",
       "attempts": 0,
       "notes": [
-        "Accept also: flakecheck m02_caught_flow --runs 8 --jobs 4 --load 2 gives 8/8; a real stall over 2000 ms still fails."
+        "Accept also: flakecheck m02_caught_flow --runs 8 --jobs 4 --load 2 gives 8/8; a real stall over 2000 ms still fails.",
+        "Verifier P5-037: also failed once with 'the loading screen showed on 23 frames of a checkpoint reload' under load; cover this variant too."
       ],
       "created": "2026-10-29T19:11:44.836Z"
     },
@@ -13421,6 +13426,25 @@
         "Accept also: carry chip shot shows the item name; rat under the shelf still sees the chashu marker."
       ],
       "created": "2026-10-29T19:11:44.881Z"
+    },
+    {
+      "id": "P5-042",
+      "phase": "P5",
+      "title": "Flake: region_travel hits its 360 s script timeout under load",
+      "desc": "P5-038 quick run: region_travel timed out at 360 s with 0 console errors while a verifier ran beside it; alone it passed in 85 s with no code change. Find what stalls (a load wait, a travel step on wall time) and make it robust, not a longer timeout.",
+      "accept": [
+        "flakecheck region_travel --runs 8 --jobs 4 --load 2 gives 8/8; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [
+        "Verifier P5-037: region_leak also timed out at 180 s in the same loaded quick run and passed alone (43 s). Cover both region scenarios. Also: m02_markers, m02_hide_unseen, m02_hide_fridge were not picked into quick despite quick.json mapping; check the mapping."
+      ],
+      "created": "2026-10-29T19:43:02.033Z"
     }
   ]
 }
