@@ -1576,3 +1576,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 00:41 [P5-038] start (attempt 1): Flake: fight_feedback finisher check fails under load (pop stays null)
 - 2026-10-30 01:13 [P5-042] added: Flake: region_travel hits its 360 s script timeout under load
 - 2026-10-30 01:25 [P5-037] done: M02 scrap markers keep real height (chashu on the 1.27 m shelf was marked on the floor), nearest scrap in 3D with 0.3 m hold, drain while carrying; hide beat ends when the cook gives up while hidden or unseen, objective 'Stay hidden until the cook gives up'. Verifier on 50e6cc32: marker shots read, m02_hide_unseen, m02_hide_fridge, m02_caught, caught_flow_reasons, mission_chain ok, M02 flakecheck 5/5, M01 M02 M04 ok, 3785 tests.
+- 2026-10-30 01:25 [P5-040] start (attempt 1): Flake: m02_caught_flow control return over 2000 ms under load
+- 2026-10-30 01:25 [P5-042] start (attempt 1): Flake: region_travel hits its 360 s script timeout under load
+- 2026-10-30 01:49 [P5-038] done: Fight pops (Finisher, Guard broken, Perfect dodge) last 0.9 s of sim time via popNow(), so they survive load; noFinisherPop=1 negative control. Verifier on 99f396a9: flakecheck fight_feedback 8/8 under load, negative control fails as expected, fight and combat scenarios ok, M17 M20 M30 ok, quick OK 0 console errors, finisher shot read.
