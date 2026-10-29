@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29T16:57:34.613Z",
+  "updated": "2026-10-29T18:57:45.415Z",
   "phases": [
     {
       "id": "P0",
@@ -11944,7 +11944,8 @@
         "From P4-035 verifier (Chapter 3 polish): CH3_end s1 right quarter is a pure black wedge (sign back face), add fill; s2/s5 Haru body reads as a lumpy pink blob, Shiro paw half hidden by ear; s6 Shiro small and pink-tinted; M30 end objective text 'Watch the white cat fall' no longer matches the let-go ending; add an M30 solution shot at s5 after 4.5 s for the key subtitle; shiro_moves_beam borderline dim.",
         "From P4 gate: CH3_end neon turns the whole frame magenta (rat reads pink plastic, Shiro pink: m30_cut_s2/s3/s6), lift grade or reduce magenta on rat key light (rubric 19); s1_trapped Shiro small, frame closer/lower; M30_start and m30_beat1_karasu camera under the dish nest so Karasu not visible; m28_cut_s5_leave van in fog very low contrast.",
         "P5-009 verifier: den scene speakers (Kobu, Denki, Ginko) are small and distant in den shots, need a closer two-shot for den talks; cook step caption STEP 1 OF 3 / HEAT overlaps the pot and flame.",
-        "P5-005 verifier: flow streaks faint from the bank angle (brighten near side); raft decks have little detail; untested edge case of a rat half on the bank as a raft sinks."
+        "P5-005 verifier: flow streaks faint from the bank angle (brighten near side); raft decks have little detail; untested edge case of a rat half on the bank as a raft sinks.",
+        "P5-006 polish: tower sentry is a tiny speck at 1x and the lamp cone barely shows (only floor pool and wall glow); some camp crate faces near-black in camp_patrol_pair.png; staged-meter subtitle covers camp shots."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -12522,11 +12523,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.398Z",
-      "started": "2026-10-29T16:35:24.662Z"
+      "started": "2026-10-29T16:35:24.662Z",
+      "done": "2026-10-29T18:57:45.203Z",
+      "summary": "Camp stealth: patrol pairs on routes, tower sentries with flickering lighter lamps (stealth light sources), whistle calls rivals within 12 m to hunt and fight, too_big squeeze wait, camp_lab lab. Verifier on d5e6dfd5: 3780 tests, camp_lab and camp_lab_whistle 5/5 under load, 0 detections on stealth route, whistle and too_big events quoted, shots read with lightcheck OK, 19/19 missions, 21 AI and combat scenarios ok.",
+      "commit": "d5e6dfd5"
     },
     {
       "id": "P5-007",
@@ -13335,10 +13339,28 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-29T16:47:01.242Z",
+      "started": "2026-10-29T18:10:31.885Z"
+    },
+    {
+      "id": "P5-038",
+      "phase": "P5",
+      "title": "Flake: fight_feedback finisher check fails under load (pop stays null)",
+      "desc": "Verifier on P5-006: fight_feel.js 'no finisher' {finisher:true, stop:0.14, pop:null}. Passes 6/6 alone, fails 0/8 with flakecheck fight_feedback --runs 8 --jobs 4 --load 2, also on 3ee79fe2, so it predates P5-006. Make the finisher pop check independent of frame timing under load (sim time, event capture), not a looser threshold.",
+      "accept": [
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
       "status": "todo",
       "attempts": 0,
       "notes": [],
-      "created": "2026-10-29T16:47:01.242Z"
+      "created": "2026-10-29T18:57:45.323Z"
     }
   ]
 }

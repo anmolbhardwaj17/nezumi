@@ -1634,3 +1634,6 @@ Boxed HUD labels use even padding, give back the trailing letter-spacing with a 
 - Decision: a `down` rival (stunned or asleep, `knockDown`, staged with `region('camp', {op: 'down'})`) is the body P5-011's takedown will make; it shows the `cower` clip and a sleepy face until P5-011 gives it a slump.
 - Decision: camp_lab has a dim render only cold fill (`noLight`), like the drains' cut fill: crate faces turned from every lantern read as wood; the stealth light never reads it.
 
+## 2026-10-30 M02 hide beat: hidden or unseen, not only under the fridge (P5-037)
+The M02 hide step ("Stay hidden until the cook gives up") ends when the cook gives up his search while the rat is in any hide spot or out of his sight (he does not see it with his meter at suspicious or more). The fridge stays the suggested spot (marker, Ginko's line); only a catch fails. Haru's "dusty down here" line moved to the hid dialogue.
+Why: Anmol 2026-10-29 playtest: an unseen rat was forced under the fridge, which reads as a broken rule in a stealth game.
