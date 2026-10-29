@@ -1561,3 +1561,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 21:13 [P5-036] start (attempt 1): Mouse look does not work in game: player cannot look around
 - 2026-10-29 21:13 mentor message mmvtppuah handled: On it now as P5-036, priority 1. A builder is finding the cause with real mouse input and will update /play/ when fixed.
 - 2026-10-29 21:44 mentor message mmvtqtqce handled: Resumed: P5-005 verifier restarted; P5-009 continues from its saved work as soon as the mouse fix builder finishes.
+- 2026-10-29 21:44 [P5-036] done: Root cause: invisible full-screen P4-057 retry card took every click via #ui-root > * so the lock click never reached the canvas. Fix: :where(#ui-root) > *. New mouse_look_real with trusted Playwright input passes on dist and /play/ in 7 cases (new game, cutscene, pause resume, results, Continue), negative control, flakecheck 5/5, M01 M02, quick OK. Anmol tests on /play/.
