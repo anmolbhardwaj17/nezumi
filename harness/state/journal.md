@@ -1507,3 +1507,7 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 04:54 [P4-092] start (attempt 1): Flake: flashback_travel texture count 76 to 77 over a den round trip
 - 2026-10-29 04:54 [P4-093] start (attempt 1): M10 end order: Mission complete before the chapter cards, and cards skippable
 - 2026-10-29 05:17 [P4-055] skipped: Superseded by its follow-ups P4-075 (peek judges threat and rat against the HUD, plan cut, as-played stills), P4-077 and P4-076 (kitchen stations, era leak), all verified done; camera_* 15/15.
+- 2026-10-29 05:36 [P4-094] added: M20 end order: Chapter 2 cards after the results (cardsAfterResults for CH2_end)
+- 2026-10-29 05:36 [P4-073] start (attempt 1): Dashboard /play/ serves a stable copy of the game
+- 2026-10-29 05:36 [P4-051] start (attempt 1): Vitest wall timeouts under load: raise defaults, rely on the CPU cap
+- 2026-10-29 05:36 [P4-094] start (attempt 1): M20 end order: Chapter 2 cards after the results (cardsAfterResults for CH2_end)

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-28T23:47:36.813Z",
+  "updated": "2026-10-29T00:06:56.614Z",
   "phases": [
     {
       "id": "P0",
@@ -10731,7 +10731,8 @@
       "notes": [
         "P4-002 handoff: CH3_end.json 7 shots + Ch3 complete and Ch4 cards; anchors shrine, neon_sign, catwalk first guesses; Shiro do: stage; M30 has no end trigger, the cutscene plays M30_220 to M30_280; s5 key_line M30_250 exact.",
         "CH3_end.json had music mus_ch3_finale_sting; removed 2026-10-21 because the music test needs a placeholder stem for every cutscene track. Add a placeholder stem for mus_ch3_finale_sting (like P3-046) and put music back.",
-        "M30 verifier: no shot shows the payoff (tilted sign with Shiro trapped under it); CH3_end should open on that wide shot. m30_beat5_end sign top dark and smeared with horizontal bands; m30_early_fall has dark checker blocks bottom right (check for a black-block or shadow artifact)."
+        "M30 verifier: no shot shows the payoff (tilted sign with Shiro trapped under it); CH3_end should open on that wide shot. m30_beat5_end sign top dark and smeared with horizontal bands; m30_early_fall has dark checker blocks bottom right (check for a black-block or shadow artifact).",
+        "From P4-093: give CH3_end cardsAfterResults (chapter cards after the results, skippable), remove card stills from the M30 solution."
       ],
       "created": "2026-10-21T16:09:39.452Z",
       "order": 350
@@ -11160,12 +11161,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "tooling",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "P4-052 follow-up: ramen_kitchen_look.js has the same 'past the first fixed hold' pattern as den_bake_light (latent flake); move its holds to a sim grid too."
       ],
-      "created": "2026-10-23T08:45:18.089Z"
+      "created": "2026-10-23T08:45:18.089Z",
+      "started": "2026-10-29T00:06:56.528Z"
     },
     {
       "id": "P4-052",
@@ -11651,10 +11653,11 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-27T17:40:52.160Z"
+      "created": "2026-10-27T17:40:52.160Z",
+      "started": "2026-10-29T00:06:56.443Z"
     },
     {
       "id": "P4-074",
@@ -12157,6 +12160,24 @@
       "notes": [],
       "created": "2026-10-28T22:12:00.081Z",
       "started": "2026-10-28T23:24:03.428Z"
+    },
+    {
+      "id": "P4-094",
+      "phase": "P4",
+      "title": "M20 end order: Chapter 2 cards after the results (cardsAfterResults for CH2_end)",
+      "desc": "P4-093 made CH1_end play its chapter cards after the results (cardsAfterResults). CH2_end (M20) still plays them inside the cutscene, before the Mission complete beat. Give CH2_end cardsAfterResults, remove the card stills from the M20 solution, update m20_finale_skip.js. CH3_end is covered by P4-035.",
+      "accept": [
+        "M20 end frame sequence shows beat, results, chapter cards, loading in order; Enter skips a card; M20 and m20_finale_skip pass; transitions OK"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feel",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-29T00:06:56.308Z",
+      "started": "2026-10-29T00:06:56.614Z"
     }
   ]
 }
