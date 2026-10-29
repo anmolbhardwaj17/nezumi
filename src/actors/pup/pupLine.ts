@@ -174,7 +174,8 @@ export class PupLine<P = unknown> {
     if (lead) for (const id of this.line) c.spread = Math.max(c.spread, flat((this.pup(id) as Pup<P>).pos, lead));
     c.spread = Number(c.spread.toFixed(3));
     for (const p of this.pups) {
-      if (p.state === 'follow') c.with++;
+      // P4-095: a pup the talk hold sat down is still with Haru (it follows again when the talk ends): the chip says so.
+      if (p.state === 'follow' || (p.state === 'sit' && this.held?.has(p.spot.id))) c.with++;
       else if (p.state === 'sit') c.waiting++;
       else if (p.state === 'lost') c.lost++;
       else if (p.state === 'nest') c.home++;

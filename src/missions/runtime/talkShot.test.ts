@@ -317,10 +317,64 @@ describe('talk two-shot (P4-084)', () => {
     }
     expect(Math.hypot(moved[0], moved[2])).toBeGreaterThan(0);
     h.feet = moved;
-    for (let i = 0; i < TALK_SHOT.guardSteps + Math.ceil(TALK_SHOT.easeS * 60) + 2; i++) t.step(true);
+    // P4-095: the guard looks only once he stands still again.
+    for (let i = 0; i < TALK_SHOT.stillSteps + TALK_SHOT.guardSteps + Math.ceil(TALK_SHOT.easeS * 60) + 2; i++) t.step(true);
     expect(t.info().on).toBe(true);
     expect(t.info().guards).toBe(1);
     expect(t.info().skipped).toMatch(/Haru or the speaker moved out of/);
     expect(boxInBand(pointsBox(t.info().pose!, ASPECT, bodies['haru']!), 0)).toBe(true);
+    expect(t.info().changes.map((c) => [c.kind, c.walking])).toEqual([['cut', false], ['guard', false]]);
+  });
+
+  it('P4-095: a held move stick is not standing still (a Weighty rat turns on the spot before it walks)', () => {
+    const h = stub({ feet: [0, 0, 0], speakers: { ginko: [0.6, 0, 0.2] } });
+    let stick = true;
+    const t = new TalkShot({ ...h, moving: () => stick });
+    for (let i = 0; i < TALK_SHOT.stillSteps * 3; i++) t.step(true);
+    t.onLine(line('ginko'));
+    expect(t.info().on).toBe(false);
+    expect(t.info().skipped).toMatch(/still/);
+    stick = false;
+    settle(t);
+    expect(t.info().on).toBe(true);
+  });
+
+  it('P4-095: a walking Haru keeps the shot as cut (no guard re-pick) until the walk-off release, then one cut once he stands', () => {
+    // M02: the talk starts as Haru arrives from the drain, then he walks on to the pantry, out of the band before walk-off.
+    const npc: Vec3Tuple = [0.8, 0, 0.3];
+    const h = stub({ feet: [0, 0, 0], speakers: { ginko: npc } });
+    const bodies: Record<string, Vec3Tuple[]> = { haru: ratBody([0, 0, 0], Math.PI / 2), ginko: ratBody(npc, -Math.PI / 2) };
+    const t = new TalkShot({ ...h, bodyPoints: (who) => bodies[who ?? 'haru'] ?? null, others: () => [] });
+    settle(t);
+    t.onLine(line('ginko'));
+    const cut = t.info().pose!;
+    // A heading on which 0.2 m (under `walkOff`) already takes him out of the held shot's band.
+    let dir: Vec3Tuple | null = null;
+    let yaw = 0;
+    search: for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      for (let j = 0; j < 8; j++) {
+        yaw = (j / 8) * Math.PI * 2;
+        if (!boxInBand(pointsBox(cut, ASPECT, ratBody([Math.sin(a) * 0.2, 0, Math.cos(a) * 0.2], yaw)), 0)) {
+          dir = [Math.sin(a), 0, Math.cos(a)];
+          break search;
+        }
+      }
+    }
+    expect(dir).not.toBeNull();
+    const cams = h.cams.length;
+    // 1 cm a step: 20 steps out of the band (three guard periods), then on past the walk-off.
+    for (let i = 1; i <= 32; i++) {
+      h.feet = [dir![0] * i * 0.01, 0, dir![2] * i * 0.01];
+      bodies['haru'] = ratBody(h.feet, yaw);
+      t.step(true);
+    }
+    // One change while he walks: the release (walked off), never a guard move.
+    expect(t.info().guards).toBe(0);
+    expect(h.cams.slice(cams)).toEqual([null]);
+    // He stands: one cut, once he has stood `stillSteps` steps.
+    for (let i = 0; i < TALK_SHOT.stillSteps + 2 + TALK_SHOT.guardSteps * 3; i++) t.step(true);
+    expect(t.info().on).toBe(true);
+    expect(t.info().changes.map((c) => `${c.kind}${c.walking ? ' walking' : ''}`)).toEqual(['cut', 'release walking', 'cut']);
   });
 });

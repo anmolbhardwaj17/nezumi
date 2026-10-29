@@ -15,9 +15,29 @@
 // arrival age (`staleMs`) and that run. Measured (P4-091, 160 x 90 luma): a forced 1.2 s busy loop at the start of the end
 // beat gives 0.00 a tick (the same picture re-sent); the stillest live game seen (the rat idle, the camera settled at the
 // end of M05's end beat) 0.07 to 0.09. The verifier's 0.08 sat inside that live range, so the limit is 0.04.
+// P4-096: a still picture is not a freeze while the page kept rendering. Under load the screencast sends few frames (383 to
+// 456 against about 1075) and a static cutscene shot (the end of M07) shows the same picture for over a second, so both the
+// arrival age and the still run grew past the limit while the game ran fine. The page's sampler (one rAF callback a frame)
+// notes `stalls`: wall spans [w0, w1] (Date.now() ms) in which the game drew no new frame (`debug.clock().frame` stood) for
+// over `STALL_MS`. When stalls are given, a tick's frozen age is the shorter of its picture age and how long the page has
+// stalled at that tick (0 outside a stall). A busy main thread (the `txfreeze` negative control) stalls rAF and the game's
+// frames together, so it still fails; a static shot of a game that kept drawing passes.
 
 /** Mean luma difference (levels, 0..255) under which two ticks show the same picture (P4-091). */
 export const STILL_DIFF = 0.04;
+
+/** A gap between two new game frames longer than this (ms) is a page stall (P4-096, the page sampler's threshold). */
+export const STALL_MS = 100;
+
+/** P4-096: the stall [w0, w1] (wall ms) that contains wall ms `w`, or null. `stalls` sorted by w0. */
+export function stallAt(stalls, w) {
+  if (!stalls) return null;
+  for (const s of stalls) {
+    if (s.w0 > w) break;
+    if (w <= s.w1) return s;
+  }
+  return null;
+}
 
 /** Mean absolute difference of two luma images of the same size, in levels; Infinity when either is missing or sizes differ. */
 export function lumaDiff(a, b) {
@@ -50,14 +70,18 @@ export function phaseAt(phases, w) {
  * Each tick: {ms (since the first frame), index (frame on screen), black, staleMs, phase, cls, diff, stillMs}. `diff` is the
  * mean luma difference to the previous tick's picture (0 on the same frame, Infinity on the first tick or with no luma);
  * `stillMs` is how long the game picture has shown no change of `stillDiff` or more, counted over `play` ticks only (a card
- * or the loading screen resets it).
+ * or the loading screen resets it). P4-096: with `stalls` (the page's own stalls, wall ms) each tick also has `stallMs`, how
+ * long the page had drawn no new frame at that tick (counted from the start of the current play run at most), and `frozenMs`,
+ * the age the judge reads: the shorter of the picture's age and `stallMs`. Without `stalls` `frozenMs` is the picture's age.
  */
-export function resample(frames, endT, everyMs = 150, phases = [], { stillDiff = STILL_DIFF } = {}) {
+export function resample(frames, endT, everyMs = 150, phases = [], { stillDiff = STILL_DIFF, stalls = null } = {}) {
   const ticks = [];
   if (!frames.length) return ticks;
   const first = frames[0].t;
   let i = 0;
   let prev = null;
+  let playSince = null;
+  const sorted = Array.isArray(stalls) ? [...stalls].sort((a, b) => a.w0 - b.w0) : null;
   for (let ms = 0; first + ms / 1000 <= endT + 1e-6; ms += everyMs) {
     const at = first + ms / 1000;
     while (i + 1 < frames.length && frames[i + 1].t <= at) i++;
@@ -66,7 +90,16 @@ export function resample(frames, endT, everyMs = 150, phases = [], { stillDiff =
     const diff = !prev ? Infinity : prev.index === i ? 0 : lumaDiff(frames[prev.index].luma, frames[i].luma);
     const still = cls === 'play' && prev && prev.cls === 'play' && diff < stillDiff;
     const stillMs = still ? prev.stillMs + everyMs : 0;
-    const k = { ms, index: i, black: !!frames[i].black, staleMs: Math.round((at - frames[i].t) * 1000), phase, cls, diff: Number.isFinite(diff) ? +diff.toFixed(3) : null, stillMs };
+    const staleMs = Math.round((at - frames[i].t) * 1000);
+    const w = at * 1000;
+    if (cls === 'play' && (!prev || prev.cls !== 'play')) playSince = w;
+    const age = Math.max(staleMs, stillMs);
+    const k = { ms, index: i, black: !!frames[i].black, staleMs, phase, cls, diff: Number.isFinite(diff) ? +diff.toFixed(3) : null, stillMs, frozenMs: cls === 'play' ? age : 0 };
+    if (sorted) {
+      const s = stallAt(sorted, w);
+      k.stallMs = s ? Math.max(0, Math.round(w - Math.max(s.w0, playSince ?? s.w0))) : 0;
+      k.frozenMs = cls === 'play' ? Math.min(age, k.stallMs) : 0;
+    }
     ticks.push(k);
     prev = k;
   }
@@ -76,7 +109,7 @@ export function resample(frames, endT, everyMs = 150, phases = [], { stillDiff =
 /**
  * The judge over resampled ticks: the longest plain black run outside the loading screen (ms, ticks times `everyMs`) and the
  * longest frozen stretch while the game is on screen (a tick whose picture is older than `frozenMaxMs`: the longer of its
- * arrival age and its run of still ticks, P4-091).
+ * arrival age and its run of still ticks, P4-091; P4-096: no longer than the page's own stall there, `frozenMs`).
  */
 export function judgeTicks(ticks, { everyMs = 150, blackMaxMs = 500, frozenMaxMs = 500 } = {}) {
   let run = 0, longestBlack = 0, blackAt = null, runStart = null;
@@ -87,13 +120,14 @@ export function judgeTicks(ticks, { everyMs = 150, blackMaxMs = 500, frozenMaxMs
       run += everyMs;
       if (run > longestBlack) { longestBlack = run; blackAt = runStart; }
     } else run = 0;
-    // P4-091: the picture has not changed for the longer of its arrival age and its run of still ticks.
-    const still = Math.max(k.staleMs, k.stillMs || 0);
-    if (k.cls === 'play' && still > frozen) { frozen = still; frozenAt = k.ms - (k.stillMs || 0); }
+    // P4-091: the picture has not changed for the longer of its arrival age and its run of still ticks; P4-096: and the page
+    // drew no new frame for that long (`frozenMs`, when the page sent its stalls).
+    const still = k.frozenMs ?? Math.max(k.staleMs, k.stillMs || 0);
+    if (k.cls === 'play' && still > frozen) { frozen = still; frozenAt = k.stallMs !== undefined ? k.ms - still : k.ms - (k.stillMs || 0); }
   }
   const problems = [];
   if (longestBlack > blackMaxMs) problems.push(`plain black for ${longestBlack} ms from ${blackAt} ms outside the loading screen (limit ${blackMaxMs})`);
-  if (frozen > frozenMaxMs) problems.push(`the game picture froze for ${frozen} ms at ${frozenAt} ms (limit ${frozenMaxMs})`);
+  if (frozen > frozenMaxMs) problems.push(`the game picture froze for ${frozen} ms at ${frozenAt} ms (limit ${frozenMaxMs}${ticks.some((k) => k.stallMs !== undefined) ? ', the page drew no new frame' : ''})`);
   const phases = [];
   for (const k of ticks) if (!phases.length || phases[phases.length - 1].phase !== k.phase) phases.push({ phase: k.phase, ms: k.ms });
   return { ok: problems.length === 0, problems, longestBlackMs: longestBlack, blackAtMs: blackAt, frozenMs: frozen, frozenAtMs: frozenAt, phases };

@@ -307,13 +307,15 @@ describe('Group escort: carried over a region link (P3-031)', () => {
     // Haru stops; the pups are still catching up when the talk starts.
     line.hold(true);
     expect(line.holding).toBe(true);
-    expect(line.counts()).toMatchObject({ with: 0, waiting: 4, line: 4 });
+    // P4-095: the pups the hold sat down still count as with Haru (the HUD chip during the talk).
+    expect(line.counts()).toMatchObject({ with: 4, waiting: 0, line: 4 });
+    expect(line.all.every((p) => p.state === 'sit')).toBe(true);
     const before = line.order.map((id) => pos(line, id));
     // They stop within a stride (the follower eases its pace down).
     haru.stand(2);
     line.order.forEach((id, i) => expect(flat(pos(line, id), before[i] as Vec3Tuple), id).toBeLessThan(0.1));
     expect(haru.squeak()).toEqual([]);
-    expect(line.counts().waiting).toBe(4);
+    expect(line.counts().with).toBe(4);
     line.hold(false);
     expect(line.counts()).toMatchObject({ with: 4, waiting: 0, line: 4 });
     // They walk on up to Haru.

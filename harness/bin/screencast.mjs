@@ -85,15 +85,17 @@ export async function startRecording(page, { maxWidth = 640, maxHeight = 400 } =
       let sequence = null;
       if (opts.everyMs && frames.length) {
         const everyMs = Number(opts.everyMs);
-        const ticks = resample(stats, endT, everyMs, Array.isArray(opts.phases) ? opts.phases : []);
+        // P4-096: `opts.stalls` (the page's own stalls, wall ms): a still picture counts as frozen only where the page stalled.
+        const ticks = resample(stats, endT, everyMs, Array.isArray(opts.phases) ? opts.phases : [], { stalls: Array.isArray(opts.stalls) ? opts.stalls : null });
         const judge = judgeTicks(ticks, { everyMs, ...(opts.blackMaxMs ? { blackMaxMs: opts.blackMaxMs } : {}), ...(opts.frozenMaxMs ? { frozenMaxMs: opts.frozenMaxMs } : {}) });
         const seqDir = path.join(dir, 'seq');
         fs.mkdirSync(seqDir, { recursive: true });
         ticks.forEach((k) => fs.writeFileSync(path.join(seqDir, `t${String(k.ms).padStart(5, '0')}_${k.phase}${k.black ? '_black' : ''}.jpg`), frames[k.index].data));
         const sheets = [];
         for (let s0 = 0, n = 0; s0 < ticks.length; s0 += 48, n++) sheets.push(await tickSheet(frames, ticks.slice(s0, s0 + 48), path.join(shotsDir, `${safe}_every${everyMs}_${n + 1}.png`)));
-        // Timeline: `B` black, `~<ms>` a picture still that long (arrival age or still run, P4-091), `d<levels>` a small change.
-        sequence = { everyMs, ticks: ticks.length, sheets: sheets.map((f) => path.relative(ROOT, f)), dir: path.relative(ROOT, seqDir), ...judge, timeline: ticks.map((k) => { const st = Math.max(k.staleMs, k.stillMs); return `${k.ms}${k.black ? 'B' : ''}${st > 300 ? `~${st}` : ''}${k.diff !== null && k.diff < 0.5 ? `d${k.diff.toFixed(2)}` : ''}:${k.phase}`; }) };
+        // Timeline: `B` black, `~<ms>` a picture still that long (arrival age or still run, P4-091), `d<levels>` a small change,
+        // `!<ms>` (P4-096) the page drew no new frame that long (the judged freeze age is the shorter of the two).
+        sequence = { everyMs, ticks: ticks.length, sheets: sheets.map((f) => path.relative(ROOT, f)), dir: path.relative(ROOT, seqDir), ...judge, timeline: ticks.map((k) => { const st = Math.max(k.staleMs, k.stillMs); return `${k.ms}${k.black ? 'B' : ''}${st > 300 ? `~${st}` : ''}${k.stallMs > 0 ? `!${k.stallMs}` : ''}${k.diff !== null && k.diff < 0.5 ? `d${k.diff.toFixed(2)}` : ''}:${k.phase}`; }), stalls: Array.isArray(opts.stalls) ? opts.stalls.length : null };
       }
       return {
         sequence,
@@ -118,7 +120,8 @@ async function tickSheet(frames, ticks, file) {
     const t = ticks[k];
     const img = await sharp(frames[t.index].data).resize(cw, ch, { fit: 'contain', background: '#000' }).png().toBuffer();
     const st = Math.max(t.staleMs, t.stillMs || 0);
-    const label = `${t.ms} ${t.phase}${t.black ? ' BLACK' : ''}${st > 300 ? ` still ${st}` : ''}`;
+    // P4-096: `frozen` when the page also drew no new frame (the judged age), else `still` (a static shot of a live game).
+    const label = `${t.ms} ${t.phase}${t.black ? ' BLACK' : ''}${t.stallMs !== undefined && t.frozenMs > 300 ? ` frozen ${t.frozenMs}` : st > 300 ? ` still ${st}` : ''}`;
     const svg = Buffer.from(`<svg width="${cw}" height="${ch}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${cw}" height="16" fill="rgba(0,0,0,0.65)"/><text x="4" y="12" font-family="Helvetica" font-size="11" fill="#ffcc66">${label}</text></svg>`);
     tiles.push({ input: img, left: (k % cols) * cw, top: Math.floor(k / cols) * ch });
     tiles.push({ input: svg, left: (k % cols) * cw, top: Math.floor(k / cols) * ch });

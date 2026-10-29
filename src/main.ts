@@ -440,6 +440,11 @@ async function boot(): Promise<void> {
         busy: () => (cutscenes.playing ? 'cutscene' : regions.cameraHeld()),
         // Attempt 3: the pups and an escort hold still while a talk plays (none walks into the shot).
         hold: (on) => regions.holdFollowers(on),
+        // P4-095: a held move stick is a walking Haru (no cut, no guard re-pick until he stands).
+        moving: () => {
+          const m = input.axis('move');
+          return Math.hypot(m.x, m.y) > 0.1;
+        },
       },
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
       retryCover: (info, reload) => retryFlow.run(info, reload),

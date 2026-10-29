@@ -18,7 +18,8 @@ export const TALK_SHOT = {
   walkOff: 0.25,
   /**
    * A line that starts while Haru still walks (the talk starts as he reaches the spot) is framed once he has stood still
-   * (feet moved under `stillStep` m a step) for `stillSteps` steps, while the talk lasts.
+   * (feet moved under `stillStep` m a step, P4-095: and no move stick held) for `stillSteps` steps, while the talk lasts.
+   * P4-095: the guard also runs only while he stands; a walking Haru keeps the shot until the walk-off release.
    */
   stillStep: 0.004,
   stillSteps: 15,
@@ -126,6 +127,11 @@ export interface TalkShotHost {
    * nothing walks into the shot while a line plays.
    */
   hold?(on: boolean): void;
+  /**
+   * P4-095: the move stick is held (the player means to walk): Haru does not count as standing still then, even while his
+   * feet barely move (a Weighty rat turns on the spot before it walks off; M02 cut on that turn, then walked out of the shot).
+   */
+  moving?(): boolean;
 }
 
 /** One line of a talk as the shot sees it. */
@@ -376,6 +382,12 @@ export interface TalkShotInfo {
   easing: boolean;
   /** Attempt 3: the followers are held for the talk. */
   held: boolean;
+  /**
+   * P4-095: every camera change of this run (the last 24): a cut to a shot, a guard's move (eased or cut) or a release,
+   * whether Haru was walking then (stood still under `TALK_SHOT.stillSteps` steps) and the feet. A walking Haru gets at most
+   * the walk-off release.
+   */
+  changes: Array<{ kind: 'cut' | 'guard' | 'release'; walking: boolean; feet: Vec3Tuple | null }>;
 }
 
 export class TalkShot {
@@ -399,6 +411,8 @@ export class TalkShot {
    */
   private held = false;
   private talking = false;
+  /** P4-095: the camera changes of this run (`info().changes`). */
+  private readonly changes: TalkShotInfo['changes'] = [];
 
   constructor(private readonly host: TalkShotHost) {}
 
@@ -446,6 +460,7 @@ export class TalkShot {
     this.guardIn = TALK_SHOT.guardSteps;
     this.cut = { pose: choice.pose, from: [...feet], speaker: l.speaker, at, index: choice.index, balance: choice.balance };
     this.host.setCamera(choice.pose);
+    this.noteChange('cut');
     if (l.line !== null) this.log.push({ line: l.line ?? null, speaker: l.speaker, framed: l.speaker, inBand: this.inBand(choice.pose, at, l.speaker) });
   }
 
@@ -458,7 +473,7 @@ export class TalkShot {
     this.setHold(talk && this.talking);
     const feet = this.host.playerFeet();
     const moved = feet && this.last ? Math.hypot(feet[0] - this.last[0], feet[1] - this.last[1], feet[2] - this.last[2]) : Infinity;
-    this.still = moved < TALK_SHOT.stillStep ? this.still + 1 : 0;
+    this.still = moved < TALK_SHOT.stillStep && !this.host.moving?.() ? this.still + 1 : 0;
     this.last = feet ? [...feet] : null;
     if (!talk) this.pending = null;
     if (this.pending && this.still >= TALK_SHOT.stillSteps) this.onLine(this.pending);
@@ -482,6 +497,7 @@ export class TalkShot {
     if (!this.cut) return;
     this.cut = null;
     this.host.setCamera(null);
+    this.noteChange('release');
   }
 
   /** A new run: forgets the log, lets the followers go. */
@@ -493,6 +509,14 @@ export class TalkShot {
     this.skipped = null;
     this.pending = null;
     this.guards = 0;
+    this.changes.length = 0;
+  }
+
+  /** P4-095: logs a camera change (`info().changes`), with whether Haru was walking then. */
+  private noteChange(kind: 'cut' | 'guard' | 'release'): void {
+    const feet = this.host.playerFeet();
+    this.changes.push({ kind, walking: this.still < TALK_SHOT.stillSteps, feet: feet ? [Math.round(feet[0] * 1000) / 1000, Math.round(feet[1] * 1000) / 1000, Math.round(feet[2] * 1000) / 1000] : null });
+    if (this.changes.length > 24) this.changes.shift();
   }
 
   /** Attempt 3: the followers held while a talk objective is on (told on a change only). */
@@ -516,6 +540,12 @@ export class TalkShot {
       c.pose = k >= 1 ? this.ease.to : easePose(this.ease.from, this.ease.to, k);
       this.host.setCamera(c.pose);
       if (k >= 1) this.ease = null;
+      return;
+    }
+    // P4-095: only while Haru stands still. A walking Haru keeps the shot as cut until the walk-off release (`step`): a
+    // re-pick each time he left the band cut the camera 3 to 4 times in a second as he walked up to Miso (M02 flake).
+    if (this.still < TALK_SHOT.stillSteps) {
+      this.guardIn = TALK_SHOT.guardSteps;
       return;
     }
     if (--this.guardIn > 0 || talkShotDebug.fixedBox) return;
@@ -542,13 +572,14 @@ export class TalkShot {
     const way = [0.2, 0.4, 0.6, 0.8].every((k) => gap(easePose(c.pose, choice.pose, k)) >= keep - 1e-6) && [0.5, 0.65, 0.8, 0.9].every((k) => good(easePose(c.pose, choice.pose, k)));
     this.skipped = `guard: ${what} the shot of ${c.speaker}, ${way ? 'easing' : 'cut'} to candidate ${choice.index}`;
     this.ease = { from: way ? c.pose : choice.pose, to: choice.pose, t: way ? 0 : TALK_SHOT.easeS };
+    this.noteChange('guard');
     c.index = choice.index;
     c.balance = choice.balance;
   }
 
   info(): TalkShotInfo {
     const c = this.cut;
-    return { on: c !== null, speaker: c?.speaker ?? null, pose: c?.pose ?? null, ...(c ? { index: c.index, balance: c.balance, at: c.at, from: c.from } : {}), lines: [...this.log], skipped: this.skipped, guards: this.guards, easing: this.ease !== null, held: this.held };
+    return { on: c !== null, speaker: c?.speaker ?? null, pose: c?.pose ?? null, ...(c ? { index: c.index, balance: c.balance, at: c.at, from: c.from } : {}), lines: [...this.log], skipped: this.skipped, guards: this.guards, easing: this.ease !== null, held: this.held, changes: [...this.changes] };
   }
 
   /** The pair's drawn bodies now (null without the host hook or with a rat not drawn: the old fixed box is measured). */

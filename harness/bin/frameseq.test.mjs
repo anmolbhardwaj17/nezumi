@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { STILL_DIFF, judgeTicks, lumaDiff, phaseAt, phaseClass, resample } from './frameseq.mjs';
+import { STILL_DIFF, judgeTicks, lumaDiff, phaseAt, phaseClass, resample, stallAt } from './frameseq.mjs';
 
 // P4-071: the transition frame sequences (one frame every 150 ms) and their judge.
 const T0 = 1_700_000_000;
@@ -105,5 +105,46 @@ describe('frameseq', () => {
     const j = judgeTicks(resample(frames, T0 + 3.0, 150, phases));
     expect(j.ok).toBe(true);
     expect(j.frozenMs).toBeLessThanOrEqual(300);
+  });
+  // P4-096: under load the screencast sends a third of the frames; a static cutscene shot of a live game showed the same picture
+  // for over a second (arrival age 1119 and 1295 ms). With the page's stalls given, only a stall of the page itself counts.
+  it('passes a static shot with few frames while the page kept drawing, and fails one where the page stalled', () => {
+    // 1.4 s of the same picture, a frame every 400 ms (a static shot under load), then the game moves again.
+    const frames = [];
+    for (let ms = 0; ms < 1400; ms += 400) frames.push(live(ms, 5));
+    for (let ms = 1400; ms < 2000; ms += 16) frames.push(live(ms, ms));
+    // Without the page's stalls: the old judge fails it (the flake).
+    expect(judgeTicks(resample(frames, T0 + 2.0, 150)).ok).toBe(false);
+    // The page drew all along (no stalls): a still shot, not a freeze.
+    const live1 = judgeTicks(resample(frames, T0 + 2.0, 150, [], { stalls: [] }));
+    expect(live1.ok).toBe(true);
+    expect(live1.frozenMs).toBe(0);
+    // A short hitch (120 ms) inside the still shot: no freeze either.
+    const hitch = judgeTicks(resample(frames, T0 + 2.0, 150, [], { stalls: [{ w0: (T0 + 0.5) * 1000, w1: (T0 + 0.62) * 1000 }] }));
+    expect(hitch.ok).toBe(true);
+    expect(hitch.frozenMs).toBeLessThanOrEqual(120);
+    // The page drew nothing for 1.2 s (a busy main thread): a freeze, about as long as the stall.
+    const stalled = judgeTicks(resample(frames, T0 + 2.0, 150, [], { stalls: [{ w0: (T0 + 0.1) * 1000, w1: (T0 + 1.3) * 1000 }] }));
+    expect(stalled.ok).toBe(false);
+    expect(stalled.frozenMs).toBeGreaterThanOrEqual(1050);
+    expect(stalled.problems[0]).toMatch(/drew no new frame/);
+    expect(stallAt([{ w0: 10, w1: 20 }, { w0: 30, w1: 40 }], 35)).toEqual({ w0: 30, w1: 40 });
+    expect(stallAt([{ w0: 10, w1: 20 }], 25)).toBeNull();
+  });
+
+  it('a page stall fails identical frames that keep arriving (the busy loop negative control) and counts only play time', () => {
+    const frames = [];
+    for (let ms = 0; ms < 600; ms += 16) frames.push(live(ms, ms));
+    for (let ms = 600; ms < 1800; ms += 16) frames.push(live(ms, 600));
+    for (let ms = 1800; ms < 2400; ms += 16) frames.push(live(ms, ms));
+    const stalls = [{ w0: (T0 + 0.6) * 1000, w1: (T0 + 1.8) * 1000 }];
+    const j = judgeTicks(resample(frames, T0 + 2.4, 150, [], { stalls }));
+    expect(j.ok).toBe(false);
+    expect(j.frozenMs).toBeGreaterThanOrEqual(1050);
+    // The same stall, but the loading screen covered its first second: only the play part after it counts.
+    const phases = [{ w: T0 * 1000, phase: 'play' }, { w: (T0 + 0.55) * 1000, phase: 'loading' }, { w: (T0 + 1.55) * 1000, phase: 'play' }];
+    const k = judgeTicks(resample(frames, T0 + 2.4, 150, phases, { stalls }));
+    expect(k.ok).toBe(true);
+    expect(k.frozenMs).toBeLessThanOrEqual(300);
   });
 });

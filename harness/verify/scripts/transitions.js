@@ -29,13 +29,28 @@ const phaseNow = () => {
 // first shows, a forced freeze the judge must fail ("the game picture froze").
 const FREEZE_MS = Number(new URLSearchParams(location.search).get('txfreeze') || 0);
 let froze = false;
+// P4-096: the sampler also notes the page's own stalls: wall spans with no new game frame (`clock().frame` stood) for over
+// STALL_MS (frameseq.mjs). A still picture is judged frozen only inside one (a static cutscene shot of a game that kept
+// drawing is not; under load the screencast sends a third of the frames and its arrival age grew past the limit).
+const STALL_MS = 100;
 const sampler = () => {
   const phases = [];
+  const stalls = [];
   let on = true;
+  let lastF = -1;
+  let lastW = Date.now();
   const tick = () => {
     if (!on) return;
+    const now = Date.now();
+    const f = D.clock().frame;
+    if (typeof f !== 'number') throw new Error('transitions: debug.clock().frame is not a number (the stall sampler needs the render frame count)');
+    if (f !== lastF) {
+      if (lastF >= 0 && now - lastW > STALL_MS) stalls.push({ w0: lastW, w1: now });
+      lastF = f;
+      lastW = now;
+    }
     const p = phaseNow();
-    if (!phases.length || phases[phases.length - 1].phase !== p) phases.push({ w: Date.now(), phase: p });
+    if (!phases.length || phases[phases.length - 1].phase !== p) phases.push({ w: now, phase: p });
     if (FREEZE_MS > 0 && p === 'beat' && !froze) {
       froze = true;
       const w0 = performance.now();
@@ -45,7 +60,13 @@ const sampler = () => {
     requestAnimationFrame(tick);
   };
   tick();
-  return { phases, stop: () => { on = false; return phases; } };
+  const stop = () => {
+    on = false;
+    const now = Date.now();
+    if (now - lastW > STALL_MS) stalls.push({ w0: lastW, w1: now });
+    return { phases, stalls };
+  };
+  return { stop };
 };
 let rec = null;
 const startRec = async () => {
@@ -53,12 +74,12 @@ const startRec = async () => {
   rec = sampler();
 };
 const stopRec = async (name) => {
-  const phases = rec ? rec.stop() : [];
+  const { phases, stalls } = rec ? rec.stop() : { phases: [], stalls: [] };
   rec = null;
-  const r = await window.__recStop(name, { everyMs: EVERY, phases, ...LIMIT });
+  const r = await window.__recStop(name, { everyMs: EVERY, phases, stalls, ...LIMIT });
   const q = r && r.sequence;
   if (!q) throw new Error(`${name}: no frame sequence recorded`);
-  note(`${name}: ${q.ticks} ticks over ${r.ms} ms (${r.frames} screencast frames); phases ${q.phases.map((p) => `${p.phase}@${p.ms}`).join(' ')}; longest black ${q.longestBlackMs} ms${q.blackAtMs !== null ? ` at ${q.blackAtMs}` : ''}, longest still game ${q.frozenMs} ms at ${q.frozenAtMs}; sheets ${q.sheets.join(', ')}`);
+  note(`${name}: ${q.ticks} ticks over ${r.ms} ms (${r.frames} screencast frames); phases ${q.phases.map((p) => `${p.phase}@${p.ms}`).join(' ')}; longest black ${q.longestBlackMs} ms${q.blackAtMs !== null ? ` at ${q.blackAtMs}` : ''}, longest frozen game ${q.frozenMs} ms at ${q.frozenAtMs}; page stalls over ${STALL_MS} ms ${stalls.length}${stalls.length ? ` (longest ${Math.max(...stalls.map((s) => s.w1 - s.w0))} ms)` : ''}; sheets ${q.sheets.join(', ')}`);
   note(`${name} timeline ${q.timeline.join(' ')}`);
   return q;
 };
