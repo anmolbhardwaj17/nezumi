@@ -140,7 +140,7 @@ export interface EastBuilt {
   onPhysics(api: RegionPhysicsApi): void;
   /** Per frame (render only): the neon's flicker scale. */
   update(practicalScale: number): void;
-  /** Cutscene staging: the sign tilted at once (`{sign: 'tilted'}`) or upright (`null`). */
+  /** Cutscene staging: the sign tilted at once (`{sign: 'tilted'}`) or upright (`{sign: 'upright'}`, or `null` after a staged tilt). */
   stage(args: Record<string, unknown> | null): void;
   debug(cmd: string, args: unknown): unknown;
   dispose(): void;
@@ -760,6 +760,8 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
   ];
   /** P4-034: the rat riding the sign's top as it tilts (its place in the sign's frame), or null. */
   let rider: { dz: number; dy: number } | null = null;
+  /** P4-035: the sign was tilted by a cutscene's staging (not in play): the cutscene's end puts it back up. */
+  let stagedTilt = false;
   const cut = (): void => {
     if (signState.cut) return;
     signState.sever(simT);
@@ -987,8 +989,18 @@ export async function buildEast(env: EastEnv): Promise<EastBuilt> {
       applyNeon();
     },
     stage: (args) => {
-      if (args && args['sign'] === 'tilted') stageImpl('tilted');
-      else if (args === null || args['sign'] === 'upright') stageImpl('upright');
+      // P4-035: the end (null) puts the sign back up only when the cutscene itself tilted it (a free roam play); M30's sign
+      // brought down in play stays down through CH3_end, its end beat and results.
+      if (args && args['sign'] === 'tilted') {
+        if (!signState.cut) stagedTilt = true;
+        stageImpl('tilted');
+      } else if (args && args['sign'] === 'upright') {
+        stagedTilt = false;
+        stageImpl('upright');
+      } else if (args === null && stagedTilt) {
+        stagedTilt = false;
+        stageImpl('upright');
+      }
     },
     debug: (cmd, args) => {
       const a = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>;

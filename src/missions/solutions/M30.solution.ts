@@ -1,4 +1,4 @@
-import { face, gnaw, retry, shot, tilt, wait, waitUntil } from '../../debug/autopilot/steps';
+import { cutscene, face, gnaw, retry, shot, tilt, wait, waitUntil } from '../../debug/autopilot/steps';
 import type { Solution, World } from '../../debug/autopilot/types';
 import { M30 } from '../m30/data';
 import { nestToCable } from './m22Routes';
@@ -27,7 +27,7 @@ const inBay = (w: World): boolean => {
  * away from him on each wiggle; a miss (or the gap) ends the phase and Karasu stoops at him. Beat 3: through the gap, under
  * the sheets into the north east cell's corner, still there until he gives Haru up. Beat 4: out of the maze, up the catwalk's
  * west leg, along the grating, up the sign's feed cable onto its top by the stay's clamp; the white cat comes back and runs
- * onto the catwalk into the sign bay; the stay gnawed through: the sign comes down on him. Beat 5: the end talk. No pellet
+ * onto the catwalk into the sign bay; the stay gnawed through: the sign comes down on him. Beat 5: the finale CH3_end. No pellet
  * thrown (the optional). verify takes each objective's and checkpoint's still up to 8 s of mission clock late: the bot stands
  * still about 9 s after the ones whose next move changes the framing (P4-029), except in phase 1 and 2 where the cat is after it.
  */
@@ -77,11 +77,24 @@ export const M30_SOLUTION: Solution = {
     tilt(0.4),
     wait(1.0),
     shot('m30_beat4_lure'),
-    retry([gnaw('neon_stay', { timeout: 8 }), waitUntil('the sign down on him', done(M30.lure), { timeout: 4 })], done(M30.lure), { tries: 3 }),
+    retry([gnaw('neon_stay', { timeout: 8 }), waitUntil('the sign down on him (it settles, then the finale)', done(M30.lure), { timeout: 7 })], done(M30.lure), { tries: 3 }),
 
-    // Beat 5: the end talk (the placeholder for CH3_end).
-    wait(3),
-    shot('m30_beat5_end'),
-    waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 120 }),
+    // Beat 5: the Chapter 3 finale (P4-035, CH3_end), watched to its end with a still per shot while its line is up. It starts
+    // once the sign has settled and Haru stands still. No step between: a cutscene playing when a step starts is watched to its
+    // end. Its chapter cards come after the results (`cardsAfterResults`; m30_finale_skip and the transitions scenario).
+    cutscene({
+      start: 12,
+      timeout: 240,
+      shots: [
+        { name: 'm30_cut_s1_trapped', shot: 'CH3_end_s1', after: 3.2 },
+        { name: 'm30_cut_s2_pin', shot: 'CH3_end_s2', after: 1.8 },
+        { name: 'm30_cut_s3_haru', shot: 'CH3_end_s3', after: 1.4 },
+        { name: 'm30_cut_s4_shiro', shot: 'CH3_end_s4', after: 1.6 },
+        { name: 'm30_cut_s5_message', shot: 'CH3_end_s5', after: 2.0 },
+        { name: 'm30_cut_s6_walk', shot: 'CH3_end_s6', after: 3.5 },
+        { name: 'm30_cut_s7_alone', shot: 'CH3_end_s7', after: 3.0 },
+      ],
+    }),
+    waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 30 }),
   ],
 };

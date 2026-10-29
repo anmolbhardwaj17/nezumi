@@ -108,3 +108,18 @@ export function chapterCompletedBy(missionId: string, save: Pick<SaveData, 'miss
 
 /** The save key that marks a chapter card as seen ('ch1_start', 'ch1_complete'). */
 export const chapterCardKey = (n: number, kind: 'start' | 'complete'): string => `ch${n}_${kind}`;
+
+/**
+ * P4-035: the next chapter whose start card shows on the way to the den after `missionId`'s results, or null. Only when
+ * those results finish a chapter whose complete card is not seen yet, the next chapter exists, its start card is not seen
+ * and its first core mission is not built (`isBuilt`): the results offer no Next then, so no start would ever show it (a
+ * built first job shows its card when it starts). M30 before M31 exists: Chapter 3 complete, then the Chapter 4 card.
+ */
+export function denNextChapterCard(missionId: string, save: Pick<SaveData, 'missions' | 'cardsSeen'>, isBuilt: (id: string) => boolean): Chapter | null {
+  const done = chapterCompletedBy(missionId, save);
+  if (!done || save.cardsSeen.includes(chapterCardKey(done.n, 'complete'))) return null;
+  const next = chapterInfo(done.n + 1);
+  const first = next?.core[0];
+  if (!next || !first || isBuilt(first) || save.cardsSeen.includes(chapterCardKey(next.n, 'start'))) return null;
+  return next;
+}

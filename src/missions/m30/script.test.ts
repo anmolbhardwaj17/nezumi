@@ -3,11 +3,16 @@ import m30Dialogue from '../../data/dialogue/M30.json';
 import { EventBus, type GameEvents, type Vec3Tuple } from '../../core/events';
 import type { ShiroInfo } from '../../actors/cat/shiro';
 import { ROOFTOPS_ALL_ANCHORS } from '../../world/regions/rooftops/eastLayout';
-import { triggersOf } from '../../narrative/dialogueData';
+import { defsFromFile, triggersOf } from '../../narrative/dialogueData';
 import type { MissionScriptHost, MissionShiroOp } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { BAY, EV, KARASU_HELP, KEEP, M30, NO_PELLET, ORDER, SWOOP_BLIND } from './data';
-import { BOSS_TRACK, composeFinale, composeKarasu, createM30Script, FINALE_ID } from './script';
+import fs from 'node:fs';
+import { parseCutscene, validateCutscene, withoutEndCards } from '../../narrative/cutscene';
+import { isOneShotStem } from '../../audio/placeholderMusic';
+import { isKnownWord } from '../../world/signage/words';
+import ch3End from '../../data/cutscenes/CH3_end.json';
+import { BOSS_TRACK, composeKarasu, createM30Script, CUTSCENE_EVENTS, FINALE_CUTSCENE, NO_PELLET_LINE, TRAP_MAX, TRAP_SETTLE, withNoPelletLine } from './script';
 
 /** A fake host for the M30 director: the objective (advanced by `complete`), the feet, the white cat's ops and snapshot. */
 function setup(opts: { current?: string; done?: string[]; kept?: string[]; fresh?: boolean; feet?: Vec3Tuple } = {}) {
@@ -84,15 +89,19 @@ describe('M30 director (P4-034)', () => {
     for (const b of (m30Dialogue as { barks: Array<{ trigger: string }> }).barks) expect(real.has(b.trigger), b.trigger).toBe(true);
   });
 
-  it("composes Karasu's talk (the opening and the warning) and the end (the tilt, the pin, Haru alone; Ginko's no pellets when earned)", () => {
+  it("composes Karasu's talk (the opening and the warning); a run with no pellet ends CH3_end on Ginko's no pellets line", () => {
     const k = composeKarasu(m30Dialogue).lines.map((l) => l.id);
     expect(k[0]).toBe('M30_010');
     expect(k).toContain('M30_070');
-    const f = composeFinale(m30Dialogue, true).lines.map((l) => l.id);
-    expect(f.slice(0, 2)).toEqual(['M30_200', 'M30_210']);
-    expect(f).toContain('M30_250');
-    expect(f.at(-1)).toBe('M30_330');
-    expect(composeFinale(m30Dialogue, false).lines.map((l) => l.id)).not.toContain('M30_330');
+    const def = parseCutscene(ch3End);
+    expect(def).not.toBeNull();
+    if (!def) return;
+    const lines = (d: typeof def): string[] => d.shots.flatMap((sh) => sh.lines ?? []);
+    expect(lines(def)).not.toContain(NO_PELLET_LINE);
+    const edited = withNoPelletLine(def);
+    expect(edited.shots.find((sh) => sh.id === 'CH3_end_s7')?.lines?.at(-1)).toBe(NO_PELLET_LINE);
+    expect(lines(withNoPelletLine(edited)).filter((l) => l === NO_PELLET_LINE)).toHaveLength(1);
+    expect(edited.shots.filter((sh) => sh.card)).toEqual(def.shots.filter((sh) => sh.card));
   });
 
   it('phase 1: the white cat appears held at the tanks with the boss music; his line starts the hunt; a missed pounce ends it with Karasu\'s swoop', () => {
@@ -152,15 +161,43 @@ describe('M30 director (P4-034)', () => {
     const bay = at(BAY);
     t.st.shiro = info({ state: 'ambush', pos: bay, yaw: 0, lured: true, spot: BAY, atSpot: true });
     t.bus.emit('mission:event', { type: 'sign_tilt', data: { id: 'neon_sign' } });
-    expect(t.st.completed).toEqual([M30.lure]);
     expect(t.st.shiroOps.at(-1)).toEqual({ op: 'hold' });
     expect(t.raised(EV.trapped)).toHaveLength(1);
-    // The end: the boss music off, the pin raised; no pellet thrown: the optional.
-    t.step();
     expect(t.music.at(-1)).toBeNull();
-    expect(t.raised(EV.pin)).toHaveLength(1);
+    // P4-035: the lure ends once the sign has settled and Haru stands still (then CH3_end starts), not at the tilt.
+    expect(t.st.completed).toEqual([]);
+    t.step(TRAP_SETTLE - 0.2);
+    expect(t.st.completed).toEqual([]);
+    t.step(0.4);
+    expect(t.st.completed).toEqual([M30.lure]);
+    expect(t.st.current).toBe(M30.end);
+    // The optional is raised before the lure completes (a run left with only the finale is saved and scored at once).
+    const idx = (type: string, id?: string): number => t.events.findIndex((e) => e.type === type && (id === undefined || e.data['id'] === id));
+    expect(idx(NO_PELLET.id)).toBeGreaterThanOrEqual(0);
+    expect(idx(NO_PELLET.id)).toBeLessThan(idx('objective_complete', M30.lure));
+    // The end: no pellet thrown: the optional. The finale's shots raise the pin and Haru alone (never the queue).
+    t.step();
     expect(t.raised(NO_PELLET.id)).toHaveLength(1);
     expect(t.raised(EV.early)).toHaveLength(0);
+    expect(t.raised(EV.pin)).toHaveLength(0);
+    for (const [shot, ev] of Object.entries(CUTSCENE_EVENTS)) {
+      t.bus.emit('cutscene:shot', { id: FINALE_CUTSCENE, shot, index: 0, still: false, fallback: 'none', clear: true });
+      expect(t.raised(ev), shot).toHaveLength(1);
+    }
+  });
+
+  it('a Haru still moving after the trap holds the lure open until he stands, at most TRAP_MAX s', () => {
+    const t = setup({ current: M30.lure, done: DONE_TO(M30.lure), feet: at('neon_sign') });
+    t.step();
+    t.st.shiro = info({ state: 'ambush', pos: at(BAY), yaw: 0, lured: true, spot: BAY, atSpot: true });
+    t.bus.emit('mission:event', { type: 'sign_tilt', data: { id: 'neon_sign' } });
+    for (let i = 0; i < Math.round((TRAP_MAX - 0.1) * 60); i++) {
+      t.st.feet = [t.st.feet[0] + 0.002, t.st.feet[1], t.st.feet[2]];
+      t.step();
+    }
+    expect(t.st.completed).toEqual([]);
+    t.step(0.2);
+    expect(t.st.completed).toEqual([M30.lure]);
   });
 
   it('the stay gnawed before he is under the sign: not trapped, the fail sign_early (the def fails the run)', () => {
@@ -181,6 +218,51 @@ describe('M30 director (P4-034)', () => {
     t.step();
     expect(t.raised(NO_PELLET.id)).toHaveLength(0);
     expect(t.st.kept.has(KEEP.pellet)).toBe(true);
-    expect(FINALE_ID).toBe('M30_end_final');
+    expect(FINALE_CUTSCENE).toBe('CH3_end');
+  });
+});
+
+describe('CH3_end, the Chapter 3 finale (P4-035)', () => {
+  const def = parseCutscene(ch3End);
+  const lineText = new Map<string, string>();
+  for (const d of defsFromFile(m30Dialogue)) for (const l of d.lines) if (l.id) lineText.set(l.id, l.text);
+  const trig = triggersOf(m30Dialogue);
+
+  it('is valid, all on the rooftops, plays the tilt and the end lines in order, and each event shot says its first line', () => {
+    expect(def).not.toBeNull();
+    if (!def) return;
+    expect(validateCutscene(def)).toEqual([]);
+    const shots = def.shots.filter((s) => !s.card);
+    expect(shots).toHaveLength(7);
+    for (const s of shots) expect(s.place?.region, s.id).toBe('rooftops');
+    expect(shots.flatMap((s) => s.lines ?? [])).toEqual(['M30_200', 'M30_210', 'M30_220', 'M30_230', 'M30_240', 'M30_250', 'M30_260', 'M30_270', 'M30_280']);
+    for (const s of shots) for (const id of s.lines ?? []) expect(lineText.has(id), `${s.id} ${id}`).toBe(true);
+    for (const [shot, ev] of Object.entries(CUTSCENE_EVENTS)) {
+      const first = (trig[`event:${ev}`] ?? [])[0];
+      const lines = defsFromFile(m30Dialogue).find((d) => d.id === first)?.lines.map((l) => l.id) ?? [];
+      expect(lines.length, ev).toBeGreaterThan(0);
+      expect(shots.find((x) => x.id === shot)?.lines?.[0], `${shot} ${ev}`).toBe(lines[0]);
+    }
+    // The opening shot is the payoff: the sign tilted and the white cat staged under it; he is staged in every pin shot.
+    const stage = (id: string): Record<string, unknown>[] => (shots.find((s) => s.id === id)?.actors ?? []).filter((a) => a.do === 'stage').map((a) => a.stage ?? {});
+    expect(stage('CH3_end_s1')[0]).toMatchObject({ sign: 'tilted', cat: { at: 'm30_bay', crouch: true } });
+    expect(stage('CH3_end_s2')[0]).toMatchObject({ cat: { at: 'cut_pin_shiro', leg: 'RF' } });
+    expect((stage('CH3_end_s5')[0]?.['cat'] as { pin?: unknown }).pin).toBeNull();
+    expect(stage('CH3_end_s6')[0]).toMatchObject({ cat: { go: 'catwalk_end' } });
+    for (const a of ['cut_sign_top', 'cut_pin_haru', 'cut_pin_shiro', 'cut_alone', 'm30_bay', 'catwalk_end']) expect(ROOFTOPS_ALL_ANCHORS[a], a).toBeDefined();
+  });
+
+  it("says Shiro's line exactly as STORY.md has it, has its sting, and its Chapter 3 complete and Chapter 4 cards come after the results", () => {
+    const key = 'Tell Tetsu I remember the flood.';
+    expect(fs.readFileSync('harness/design/STORY.md', 'utf8')).toContain(`"${key}"`);
+    expect(lineText.get('M30_250')).toBe(key);
+    expect(def?.shots.find((s) => s.id === 'CH3_end_s5')?.lines).toEqual(['M30_240', 'M30_250']);
+    expect(def?.music).toBe('mus_ch3_finale_sting');
+    expect(isOneShotStem('mus_ch3_finale_sting')).toBe(true);
+    expect(def?.cardsAfterResults).toBe(true);
+    const cards = (def?.shots ?? []).filter((s) => s.card).map((s) => s.card);
+    expect(cards).toEqual([{ chapter: 3, kind: 'complete' }, { chapter: 4, kind: 'start' }]);
+    if (def) expect(withoutEndCards(def).cards).toEqual(cards);
+    for (const c of (ch3End as { cards: Array<{ title: { ja: string } }> }).cards) expect(isKnownWord(c.title.ja), c.title.ja).toBe(true);
   });
 });

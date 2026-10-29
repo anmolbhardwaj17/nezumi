@@ -3,7 +3,7 @@ import type { Vec3Tuple } from '../../core/events';
 import type { KinematicBody, PhysicsWorld } from '../../physics/world';
 import { SkinnedOccluder, type ActorOccluder } from '../../render/actorOccluders';
 import type { CatNav, CatPath } from '../../world/nav/catNav';
-import { catBodyPlan, CatGaitClock, copyPlan, emptyPaws, emptyPlan, gaitRig, lerpPlan, solvePlan, type CatBodyInput, type CatGaitRig, type CatPawStates } from './catGait';
+import { catBodyPlan, CatGaitClock, copyPlan, emptyPaws, emptyPlan, gaitRig, lerpPlan, pinPlan, solvePlan, type CatBodyInput, type CatGaitRig, type CatPawStates, type LegId } from './catGait';
 import type { CatLook } from './catLook';
 import { CatModel } from './catModel';
 import { CAT_SPEED, CatMover, type CatGaitWant, type CatHopDrive, type CatMoverState } from './catMover';
@@ -42,6 +42,8 @@ export interface CatWalkerInfo {
   paws: Record<string, { toe: Vec3Tuple; stance: boolean }>;
   frozen: boolean;
   age: number;
+  /** P4-035: the pin's weight (0 none, 1 the paw down). */
+  pin: number;
 }
 
 const COLLIDER = { radius: 0.13, height: 0.3 };
@@ -49,6 +51,8 @@ const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const r3 = (v: Vec3Tuple): Vec3Tuple => [+v[0].toFixed(3), +v[1].toFixed(3), +v[2].toFixed(3)];
 /** Pose blend at a change of mode (s): a stand to a walk, the crouch into the air, the landing back to a walk. */
 const MODE_BLEND = 0.12;
+/** P4-035: the pin's paw comes down (and lifts off) over this (s). */
+const PIN_EASE = 0.35;
 
 export class CatWalker {
   readonly model: CatModel;
@@ -83,6 +87,13 @@ export class CatWalker {
   pupil = 1.1;
   /** P4-009: eye opening over the look's calm lids (0..1 more), e.g. wide in the tell. */
   eyeWide = 0;
+  /**
+   * P4-035: a fore paw held down on a world point (Shiro's pin in CH3_end), null lets go. The paw comes down and lifts off
+   * over `PIN_EASE` while the walker steps (`pinWeight`).
+   */
+  pin: { leg: LegId; at: Vec3Tuple } | null = null;
+  private pinK = 0;
+  private pinLast: { leg: LegId; at: Vec3Tuple } | null = null;
 
   constructor(
     readonly spec: CatWalkerSpawn,
@@ -213,6 +224,10 @@ export class CatWalker {
 
   private afterMove(dt: number): void {
     const s = this.state;
+    // P4-035: the pin eases in and out (its last point is kept for the lift off).
+    if (this.pin) this.pinLast = { leg: this.pin.leg, at: [...this.pin.at] };
+    this.pinK = Math.max(0, Math.min(1, this.pinK + (this.pin ? dt : -dt) / PIN_EASE));
+    if (this.pinK === 0 && !this.pin) this.pinLast = null;
     // P4-009: the tell eases in fast and out at once when it leaves the crouch.
     const tw = s.mode === 'crouch' ? this.tellWant : 0;
     this.tell = tw > this.tell ? Math.min(tw, this.tell + dt / 0.12) : tw;
@@ -254,6 +269,10 @@ export class CatWalker {
       flick: this.flick,
     };
     catBodyPlan(this.G, inp, this.target);
+    if (this.pinK > 0 && this.pinLast) {
+      const k = this.pinK * this.pinK * (3 - 2 * this.pinK);
+      pinPlan(this.target, this.pinLast.leg, this.toCat(this.pinLast.at), k);
+    }
     const group = (m: string): string => (m === 'turn' ? 'move' : m);
     if (snap) {
       copyPlan(this.drawn, this.target);
@@ -302,6 +321,21 @@ export class CatWalker {
     return path;
   }
 
+  /** P4-035: the pin's weight now (0 lifted, 1 down). */
+  get pinWeight(): number {
+    return this.pinK;
+  }
+
+  /** A world point in cat space (x its left, y up from the feet, z forward; the look's scale undone). */
+  private toCat(p: Vec3Tuple): [number, number, number] {
+    const o = this.mover.pos;
+    const y = this.mover.yaw;
+    const s = this.model.look.scale;
+    const dx = p[0] - o[0];
+    const dz = p[2] - o[2];
+    return [(dx * Math.cos(y) - dz * Math.sin(y)) / s, (p[1] - o[1]) / s, (dx * Math.sin(y) + dz * Math.cos(y)) / s];
+  }
+
   sync(alpha: number): void {
     const a = Math.max(0, Math.min(1, alpha));
     const p = this.mover.pos;
@@ -340,6 +374,7 @@ export class CatWalker {
       paws,
       frozen: this.frozen,
       age: +this.age.toFixed(3),
+      pin: +this.pinK.toFixed(3),
     };
   }
 

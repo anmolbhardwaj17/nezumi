@@ -421,6 +421,31 @@ export const CAT_HELD = {
   crouch: { sink: 0.115, pitch: 0.08, flex: 0.05, neck: 0.85, frontAhead: 0.074, frontY: 0.014, frontPaw: -0.22, hindAhead: 0.04, hindY: 0.023, tellSink: -0.04, tellPitch: 0.24, tellTail: 0.25, tellNeck: 0.55, tellEars: 1, tread: 0.008, wiggleHz: 4.5, wiggleYaw: 0.09, lash: 0.7, lashHz: 3.2, tailPitch: -0.45 },
 } as const;
 
+/**
+ * P4-035 Shiro's pin (CH3_end): one fore paw held down on a point (Haru's back), the body lowered `sink` and tipped nose
+ * down `pitch` over it, the pinning paw flat (`paw`). Rig m and rad, cat space.
+ */
+export const CAT_PIN = { sink: 0.03, pitch: 0.14, paw: -0.25 } as const;
+
+/**
+ * P4-035: lays the pin on a plan (after `catBodyPlan`): leg `leg`'s toe goes to `at` (cat space) and stays planted there,
+ * the body sinks and tips over it, all by weight `k` (0..1, eased in and out by the owner). The other legs keep their goals
+ * (the IK solves them from the lowered body, so planted paws stay on the floor). Pure.
+ */
+export function pinPlan(plan: CatBodyPlan, leg: LegId, at: CatV3, k: number): CatBodyPlan {
+  const w = clamp(k, 0, 1);
+  if (w <= 0) return plan;
+  const g = plan.legs[leg];
+  g.tx = lerp(g.tx, at[0], w);
+  g.ty = lerp(g.ty, at[1], w);
+  g.tz = lerp(g.tz, at[2], w);
+  g.paw = lerp(g.paw, CAT_PIN.paw, w);
+  g.stance = true;
+  plan.pose.rootPos[1] -= CAT_PIN.sink * w;
+  plan.pose.rootRot[1] += CAT_PIN.pitch * w;
+  return plan;
+}
+
 /** P4-040: the ears pinned flat in the tell (rad on the left ear; the right mirrors it): flattened out to the sides (airplane ears). */
 export const EAR_PIN = { yaw: 0, pitch: 1.1, roll: 0.9 } as const;
 

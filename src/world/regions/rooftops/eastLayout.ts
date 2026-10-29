@@ -260,6 +260,13 @@ export const EAST_ANCHORS: Record<string, Anchor> = {
   // CH3_end (M30): the catwalk's sign bay and its far end, where Shiro walks off.
   catwalk: A((NEON.x0 + NEON.x1) / 2, CATWALK.top, CATWALK.z0 + 0.25, HALF_PI),
   catwalk_end: A(CATWALK.x0 + 0.4, CATWALK.top, (CATWALK.z0 + CATWALK.z1) / 2, -HALF_PI),
+  /** P4-035 CH3_end: Haru on the tilted sign's top (the sign at rest on its chain), mid depth, facing down over the bay (south). */
+  cut_sign_top: A(35.3, NEON.hingeY + (NEON.h + 0.004) * Math.cos(NEON.tilt), NEON.hingeZ - (NEON.h + 0.004) * Math.sin(NEON.tilt), Math.PI),
+  /** P4-035 CH3_end: the pin on the deck under the tilted sign: Haru across in front of the white cat, who faces east. */
+  cut_pin_haru: A(35.2, CATWALK.top, 1.72, Math.PI),
+  cut_pin_shiro: A(34.93, CATWALK.top, 1.76, HALF_PI),
+  /** P4-035 CH3_end's last shot: Haru alone where he was pinned, turned west after the white cat (gone along the catwalk). */
+  cut_alone: A(35.2, CATWALK.top, 1.78, -HALF_PI),
   // Helpers (not in regions.json).
   /** Route C and D: the crossing board's west end on roof C, facing east over the gap. */
   c_plank_w: A(PLANK.x0 + 0.1, PLANK.top, PLANK.z, HALF_PI, 0.2),

@@ -1,5 +1,7 @@
 import m30Dialogue from '../../data/dialogue/M30.json';
 import type { Vec3Tuple } from '../../core/events';
+import type { CutsceneDef } from '../../narrative/cutscene';
+import { setCutsceneEdit } from '../../narrative/cutsceneData';
 import type { DialogueDef } from '../../narrative/dialogue';
 import { defsFromFile, registerDialogue, triggersOf } from '../../narrative/dialogueData';
 import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instructionDialogues, leadInFits, leadsNow, lineAllowed, type FilterLine } from '../../narrative/queue';
@@ -53,21 +55,33 @@ export const BOSS_TRACK = 'mus_boss_shiro';
 /** Karasu's warning at the nest (the karasu talk objective plays it): the opening and the warning, start and beat 1. */
 export const KARASU_TALK = 'M30_karasu_talk';
 /**
- * The end (the end talk objective plays it, a placeholder until CH3_end is built, P4-035): the tilt's two lines, Shiro's pin
- * lines and Haru alone after them; with no pellet thrown all run, Ginko's "No pellets." last.
+ * P4-035: the Chapter 3 finale cutscene (the end objective): the tilt's two lines, the pin, Shiro's message, Haru alone. Its
+ * shots play the lines (the queue never says them); the script raises the M30.json events as the shots that say them start.
  */
-export const FINALE_ID = 'M30_end_final';
+export const FINALE_CUTSCENE = 'CH3_end';
+export const CUTSCENE_EVENTS: Readonly<Record<string, string>> = {
+  CH3_end_s2: EV.pin,
+  CH3_end_s7: EV.after,
+};
+/** Ginko's "No pellets." (M30_optional_done), added to CH3_end's last shot for a run that threw none (a per run edit). */
+export const NO_PELLET_LINE = 'M30_330';
+/** The last shot's lines end with Ginko's no pellets line (once). */
+export function withNoPelletLine(def: CutsceneDef): CutsceneDef {
+  const last = [...def.shots].reverse().find((sh) => !sh.card && (sh.lines ?? []).length > 0);
+  if (!last || (last.lines ?? []).includes(NO_PELLET_LINE)) return def;
+  return { ...def, shots: def.shots.map((sh) => (sh === last ? { ...sh, lines: [...(sh.lines ?? []), NO_PELLET_LINE] } : sh)) };
+}
+/** P4-035: the lure ends this long after the trap at the earliest (the sign's rebound and its ride are over) ... */
+export const TRAP_SETTLE = 1.4;
+/** ... once Haru has stood still `TRAP_STILL` s (a scripted step handing to a cutscene), or at `TRAP_MAX` s. */
+export const TRAP_STILL = 0.4;
+export const TRAP_MAX = 4;
 
 export function composeKarasu(file: unknown): DialogueDef {
   const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
   return { id: KARASU_TALK, lines: [...(defs.get('M30_open')?.lines ?? []), ...(defs.get('M30_warning')?.lines ?? [])] };
 }
 
-export function composeFinale(file: unknown, noPellet: boolean): DialogueDef {
-  const defs = new Map(defsFromFile(file).map((d) => [d.id, d]));
-  const get = (id: string): DialogueDef['lines'] => defs.get(id)?.lines ?? [];
-  return { id: FINALE_ID, lines: [...get('M30_tilt'), ...get('M30_pinned'), ...get('M30_after'), ...(noPellet ? get('M30_optional_done') : [])] };
-}
 
 const PLAY = [M30.cross, M30.tanks, M30.maze, M30.sign, M30.lure] as const;
 const HUNTED = [M30.tanks, M30.maze, M30.sign, M30.lure] as const;
@@ -96,7 +110,6 @@ export const M30_LINE_OBJECTIVES: Readonly<Record<string, readonly string[]>> = 
   M30_caught: [...HUNTED],
   M30_retry: [...PLAY],
   M30_idle: [...PLAY],
-  [FINALE_ID]: [M30.end],
   M30_tilt: [M30.end],
   M30_pinned: [M30.end],
   M30_after: [M30.end],
@@ -128,17 +141,19 @@ const flat = (a: readonly number[], b: readonly number[]): number => Math.hypot(
  * laundry maze: under the sheets out of his sight until he gives Haru up (his `lose`), then he crouches where he is. Phase 3:
  * up the catwalk's leg and the sign's feed cable onto the neon sign; there, the white cat comes back under the board and
  * runs onto the catwalk to the sign bay (the lure) and waits under Haru; the stay gnawed with him in the bay brings the
- * sign down on him (trapped: the end talk); gnawed too soon, the sign falls on nothing: the fail `sign_early` (back at
- * phase 3's checkpoint, the sign upright). The boss music plays from his appearance to the trap.
+ * sign down on him (trapped); once the sign has settled and Haru stands still the finale cutscene CH3_end plays (P4-035:
+ * the pin, the message, Haru alone); gnawed too soon, the sign falls on nothing: the fail `sign_early` (back at phase 3's
+ * checkpoint, the sign upright). The boss music plays from his appearance to the trap.
  */
 export function createM30Script(host: MissionScriptHost): MissionScript {
   const fileDefs = defsFromFile(m30Dialogue);
   const triggers = triggersOf(m30Dialogue);
   const barkIds = new Set(((m30Dialogue as { barks?: Array<{ id: string }> }).barks ?? []).map((b) => b.id));
-  const known = new Set([...fileDefs.map((d) => d.id), ...barkIds, FINALE_ID, KARASU_TALK]);
+  const known = new Set([...fileDefs.map((d) => d.id), ...barkIds, KARASU_TALK]);
   let pelletUsed = host.kept?.(KEEP.pellet) === true;
   registerDialogue(composeKarasu(m30Dialogue));
-  registerDialogue(composeFinale(m30Dialogue, !pelletUsed));
+  // P4-035: the finale's last shot ends on Ginko's "No pellets." for a run that threw none (read when the cutscene loads).
+  setCutsceneEdit(FINALE_CUTSCENE, (def) => (pelletUsed ? def : withNoPelletLine(def)));
   const leads = leadsNow(instructionDialogues(fileDefs, M30_INSTRUCTIONS), () => host.current());
   const eta = new GoalEta();
   const instrOk = instructionAllowed(M30_INSTRUCTIONS, () => host.current());
@@ -172,6 +187,10 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
   let lastStalk = -Infinity;
   let stalkN = 0;
   let boss: string | null = null;
+  /** P4-035: the sign came down on him at this time (the lure ends once the sign has settled and Haru stands still). */
+  let trappedAt: number | null = null;
+  let stillFrom: Vec3Tuple | null = null;
+  let stillAt = 0;
   /** The rat's movement mode (ground, climb, balance ...) from `player:mode`. */
   let mode = 'ground';
 
@@ -309,14 +328,10 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
         music(BOSS_TRACK);
         break;
       case M30.end:
-        // The end talk (the placeholder for CH3_end) plays the composed end; the boss music ends with the trap.
+        // P4-035: the finale cutscene (CH3_end) plays the end; the boss music ends with the trap.
         queue.clear();
         music(null);
-        host.emit(EV.pin);
-        if (!pelletUsed) {
-          host.bus.emit('mission:event', { type: NO_PELLET.id, data: { source: 'm30' } });
-          host.emit(EV.optionalDone);
-        }
+        noPellet();
         break;
     }
   };
@@ -341,8 +356,11 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
     const trapped = !!box && trappedUnder(box);
     if (trapped && info) {
       hold();
+      music(null);
       host.emit(EV.trapped, { pos: info.pos, yaw: info.yaw });
-      host.complete(M30.lure);
+      // P4-035: the lure ends (and CH3_end starts) once the sign has settled on its chain and Haru stands still (`stepTrap`).
+      trappedAt = host.elapsed();
+      stillFrom = null;
       return;
     }
     host.emit(EV.early, { shiro: info ? info.pos : null, state: info?.state ?? null });
@@ -375,8 +393,12 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
     host.bus.on('dialogue:line', (e) => {
       // His "Little rat. You came back.": he moves once it is said.
       if (e.line === HUNT_CUE_LINE && appearedAt !== null && !hunting) huntAt = host.elapsed() + Math.min(HUNT_AFTER_LINE, e.seconds ?? HUNT_AFTER_LINE);
-      // The end talk: Haru alone after the pin lines (CH3_end's last shot).
-      if (e.line === 'M30_260') host.emit(EV.after);
+    }),
+    // P4-035: CH3_end's shots raise the M30.json events of the lines they say (the pin, Haru alone).
+    host.bus.on('cutscene:shot', (e) => {
+      if (e.id !== FINALE_CUTSCENE) return;
+      const ev = CUTSCENE_EVENTS[e.shot];
+      if (ev) host.emit(ev);
     }),
     host.bus.on('ai:shiro', (e) => {
       if (e.id !== 'shiro') return;
@@ -413,7 +435,6 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
       if (!pelletUsed) {
         pelletUsed = true;
         host.keep?.(KEEP.pellet);
-        registerDialogue(composeFinale(m30Dialogue, false));
       }
     }),
     host.bus.on('player:mode', (e) => {
@@ -456,6 +477,38 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
     else if (cur === M30.lure) host.setHint?.(said.has(EV.inBay) ? SIGN_HINTS.gnaw : SIGN_HINTS.wait);
   };
 
+  /**
+   * The optional (no pellet thrown all run), once. P4-035: raised before the lure completes, since a run whose only node left
+   * is the finale cutscene is saved (and its results built) at once.
+   */
+  let noPelletSent = false;
+  const noPellet = (): void => {
+    if (pelletUsed || noPelletSent) return;
+    noPelletSent = true;
+    host.bus.emit('mission:event', { type: NO_PELLET.id, data: { source: 'm30' } });
+    host.emit(EV.optionalDone);
+  };
+
+  /** P4-035: the trap's settle (see `TRAP_SETTLE`): then the lure is done and the finale starts. */
+  const stepTrap = (feet: Vec3Tuple | null): void => {
+    if (trappedAt === null) return;
+    if (cur !== M30.lure) {
+      trappedAt = null;
+      return;
+    }
+    const now = host.elapsed();
+    if (feet && (!stillFrom || Math.hypot(feet[0] - stillFrom[0], feet[1] - stillFrom[1], feet[2] - stillFrom[2]) > 0.01)) {
+      stillFrom = [...feet];
+      stillAt = now;
+    }
+    const since = now - trappedAt;
+    if ((since >= TRAP_SETTLE && stillFrom !== null && now - stillAt >= TRAP_STILL) || since >= TRAP_MAX) {
+      trappedAt = null;
+      noPellet();
+      host.complete(M30.lure);
+    }
+  };
+
   return {
     step(_dt: number): void {
       const now = host.elapsed();
@@ -472,6 +525,7 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
         }
       }
       if (feet && ready === ROOFTOPS_ID) stepRoofs(feet);
+      stepTrap(feet);
       queue.step();
       if (cur && (PLAY as readonly string[]).includes(cur) && !queue.busy && now - progressAt > IDLE_NUDGE && !idleFired.has('nudge')) {
         idleFired.add('nudge');
@@ -481,6 +535,7 @@ export function createM30Script(host: MissionScriptHost): MissionScript {
     dispose(): void {
       offGiven();
       for (const off of offs) off();
+      setCutsceneEdit(FINALE_CUTSCENE, null);
       queue.clear();
       teardown();
       if (boss !== null) host.bus.emit('music:boss', { track: null });

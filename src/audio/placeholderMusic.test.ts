@@ -333,7 +333,7 @@ describe('the Chapter 2 finale sting (P3-046)', () => {
 
   it('is a one-shot of 8 s (the requested file length) that starts on its hit and ends in silence', () => {
     expect(isOneShotStem(id)).toBe(true);
-    expect(STEM_IDS.filter((i) => isOneShotStem(i))).toEqual([id]);
+    expect(STEM_IDS.filter((i) => isOneShotStem(i))).toEqual([id, 'mus_ch3_finale_sting']);
     expect(x().length / MUSIC_RATE).toBeCloseTo(8, 3);
     // The hit is in the first 100 ms: the loudest 0.1 s of the stem's first half is within 6 dB of its peak.
     expect(peakDb(x().subarray(0, Math.round(0.1 * MUSIC_RATE)))).toBeGreaterThan(peakDb(x()) - 6);
@@ -349,6 +349,34 @@ describe('the Chapter 2 finale sting (P3-046)', () => {
     expect(peakDb(x().subarray(Math.round(4.55 * MUSIC_RATE), Math.round(4.9 * MUSIC_RATE)))).toBeGreaterThan(peakDb(x().subarray(Math.round(1 * MUSIC_RATE), Math.round(4.5 * MUSIC_RATE))));
     expect(bandShare(x(), MUSIC_RATE, 0, 300)).toBeGreaterThan(0.6);
     expect(bandShare(x(), MUSIC_RATE, 2000, MUSIC_RATE / 2)).toBeLessThan(0.05);
+    expect(dominantPitchClass(x(), MUSIC_RATE)).toBe(2);
+  });
+});
+
+describe('the Chapter 3 finale sting (P4-035)', () => {
+  const id = 'mus_ch3_finale_sting' as const;
+  const x = (): Float32Array => stem(id);
+  const rms = (a: number, b: number): number => {
+    const y = x().subarray(Math.round(a * MUSIC_RATE), Math.round(b * MUSIC_RATE));
+    let e = 0;
+    for (const v of y) e += v * v;
+    return Math.sqrt(e / Math.max(1, y.length));
+  };
+  const db = (v: number): number => 20 * Math.log10(Math.max(1e-9, v));
+
+  it('is a one-shot of 12 s (the requested file length) that opens on its soft hit and ends in silence', () => {
+    expect(isOneShotStem(id)).toBe(true);
+    expect(x().length / MUSIC_RATE).toBeCloseTo(12, 3);
+    expect(peakDb(x().subarray(0, Math.round(0.15 * MUSIC_RATE)))).toBeGreaterThan(peakDb(x()) - 8);
+    // No wrap: the last half second is far below the peak and the last sample is silence.
+    expect(db(rms(11.5, 12))).toBeLessThan(peakDb(x()) - 40);
+    expect(Math.abs(x()[x().length - 1] as number)).toBeLessThan(1e-6);
+  });
+
+  it('carries on after the hit (the strings and the flute), sits low and mid, and is in D', () => {
+    // The phrase and the strings keep sounding through the middle (not a hit and silence).
+    expect(db(rms(3, 7))).toBeGreaterThan(peakDb(x()) - 30);
+    expect(bandShare(x(), MUSIC_RATE, 3000, MUSIC_RATE / 2)).toBeLessThan(0.05);
     expect(dominantPitchClass(x(), MUSIC_RATE)).toBe(2);
   });
 });

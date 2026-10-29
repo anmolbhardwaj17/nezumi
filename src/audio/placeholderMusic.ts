@@ -33,6 +33,10 @@
  * - `mus_ch2_finale_sting` (P3-046, the Chapter 2 finale `CH2_end`, Gonzo's reveal): a one-shot, not a loop (`oneShot`):
  *   a double taiko hit, a fast dark shamisen-like run falling down D phrygian, a low brass swell in D minor that is cut
  *   by a second taiko hit, then a low falling tail into silence; 60 bpm, 2 bars (8 s, the requested file's length).
+ * - `mus_ch3_finale_sting` (P4-035, the Chapter 3 finale `CH3_end`, the white cat lets Haru go): a one-shot (12 s): one
+ *   soft taiko hit on D2, low strings (a pad on D minor) under a single breathy shakuhachi-like phrase that falls and rises,
+ *   then a brief resolve onto a D major chord with the minor third left in the flute (hope with a trace of sorrow), and a
+ *   fade into silence before the end; 60 bpm, 3 bars.
  * - `mus_boss_shiro` (P4-034, M30's boss state): cold and stalking, a low taiko heartbeat on D2 (two hits a bar, a third in
  *   the fourth bar of each phrase), a muted bass ostinato in eighths on D and Eb (the flat second), a high glassy bell-like
  *   pluck on the off beats that ticks like his stuffed bell, and sixteenth ticks; 150 bpm, 8 bars.
@@ -62,7 +66,8 @@ export type StemId =
   | 'mus_ambush_chase'
   | 'mus_rat_fight'
   | 'mus_ch2_finale_sting'
-  | 'mus_boss_shiro';
+  | 'mus_boss_shiro'
+  | 'mus_ch3_finale_sting';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -80,6 +85,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_rat_fight',
   'mus_ch2_finale_sting',
   'mus_boss_shiro',
+  'mus_ch3_finale_sting',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -140,6 +146,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_ch2_finale_sting: { id: 'mus_ch2_finale_sting', bpm: 60, beats: 4, bars: 2, peak: dbToGain(-14), oneShot: true },
   // P4-034: the white cat's boss loop (M30), on the 150 bpm grid (a 75 bpm bar is two of its bars).
   mus_boss_shiro: { id: 'mus_boss_shiro', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
+  // P4-035: the Chapter 3 finale sting (CH3_end), a one-shot of 12 s (the requested file's length).
+  mus_ch3_finale_sting: { id: 'mus_ch3_finale_sting', bpm: 60, beats: 4, bars: 3, peak: dbToGain(-15), oneShot: true },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -517,6 +525,27 @@ export function stemNotes(id: StemId, seed: number): Note[] {
       add('taiko', cut, 0, hz(N.D2), 1);
       add('taiko', cut + 0.012, 0, hz(N.A1), 0.7);
       add('glide', cut + 0.05, 1.8, hz(N.D2), 0.32, hz(N.A1));
+      break;
+    }
+    case 'mus_ch3_finale_sting': {
+      // P4-035, a one-shot (12 s). One soft taiko hit on D2 with a low A1 under it.
+      add('taiko', 0, 0, hz(N.D2), 0.7);
+      add('taiko', 0.012, 0, hz(N.A1), 0.4);
+      // A low D drone under it all, fading with the strings (the sting sits in D).
+      add('drone', 0, 9.2, hz(N.D2), 0.24, 2);
+      // Low strings: D minor (D2, A2, F3) for the first two bars, then the resolve to D major (D2, A2, Fs3, A3) to the end.
+      [N.D2, N.A2, N.F3].forEach((m, j) => add('pad', 0.05 + j * 0.04, 2 * bar - 0.3, hz(m), j === 0 ? 0.42 : 0.3));
+      [N.D2, N.A2, N.Fs3, N.A3].forEach((m, j) => add('pad', 2 * bar - 0.2 + j * 0.05, bar - 2.6, hz(m), j === 0 ? 0.4 : 0.26));
+      // The shakuhachi-like phrase (bar, beat, beats held, MIDI): a long A4, a fall to D4 through F, a rise back to A4, and
+      // the last note on F4 (the minor third) over the major chord: hope with a trace of sorrow.
+      const phrase: Array<[number, number, number, number]> = [
+        [0, 0.5, 1.2, N.A4],
+        [0, 2, 0.5, N.G4], [0, 2.5, 1.2, N.F4],
+        [1, 0, 2.2, N.D4],
+        [1, 2, 0.5, N.F4], [1, 2.5, 1.6, N.A4],
+        [2, 0.2, 1.5, N.F4],
+      ];
+      for (const [b, k, d, m] of phrase) add('flute', b * bar + k * beat + human(0.01), d * beat, hz(m), 0.4 * (1 + human(0.05)), 5 + r() * 0.6);
       break;
     }
     case 'mus_boss_shiro': {

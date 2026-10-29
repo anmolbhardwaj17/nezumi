@@ -210,3 +210,32 @@ describe('the mover on the cat nav (P4-008)', () => {
     expect([ra.x, ra.y, ra.z]).toEqual([rb.x, rb.y, rb.z]);
   });
 });
+
+describe('the pin (P4-035, CH3_end)', () => {
+  it('puts a fore paw on a point ahead of the chest, eased in and out, the other paws staying on the floor', () => {
+    const at: [number, number, number] = [SHIRO_LAB.lane.x0, 0, SHIRO_LAB.lane.z];
+    const w = new CatWalker({ id: 'p', look: 'shiro', at, yaw: Math.PI / 2 }, () => nav, null);
+    // Haru's back 27 cm ahead of the cat's feet, 4 cm to its right (+z when facing +x), 11.5 cm up.
+    const pin: [number, number, number] = [at[0] + 0.275, 0.115, at[2] + 0.04];
+    w.pin = { leg: 'RF', at: pin };
+    for (let i = 0; i < 6; i++) w.step(DT);
+    expect(w.pinWeight).toBeGreaterThan(0.1);
+    expect(w.pinWeight).toBeLessThan(1);
+    for (let i = 0; i < 60; i++) w.step(DT);
+    expect(w.pinWeight).toBe(1);
+    expect(w.info().pin).toBe(1);
+    w.sync(1);
+    w.object.updateMatrixWorld(true);
+    const rf = toe(w.model, 'RF');
+    expect(rf.distanceTo(new THREE.Vector3(...pin))).toBeLessThan(0.025);
+    for (const leg of ['LF', 'LH', 'RH'] as const) expect(Math.abs(toe(w.model, leg).y), leg).toBeLessThan(0.02);
+    // Lifted: the paw comes back down to the floor.
+    w.pin = null;
+    for (let i = 0; i < 40; i++) w.step(DT);
+    expect(w.pinWeight).toBe(0);
+    w.sync(1);
+    w.object.updateMatrixWorld(true);
+    expect(Math.abs(toe(w.model, 'RF').y)).toBeLessThan(0.02);
+    w.dispose();
+  });
+});

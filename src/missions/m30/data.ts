@@ -76,7 +76,7 @@ export const EV = {
   trapped: 'shiro_trapped',
   /** The sign came down with nobody under it: the fail. */
   early: 'sign_early',
-  /** The end: Shiro's message (the placeholder for CH3_end, P4-035, raises these as its shots would). */
+  /** The end: CH3_end's pin shot (s2) and Haru alone after it (s7), raised as those shots start (P4-035). */
   pin: 'cutscene_pin',
   after: 'cutscene_after',
 } as const;

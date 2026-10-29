@@ -1,7 +1,7 @@
 // P4-071: frame sequences (one frame every 150 ms, screencast.mjs + frameseq.mjs) of the transitions at the last step:
 // the end of three missions (M01 a talk ending, then Next; M05 a plain ending, then Back to den; M07 a cutscene ending, then
-// Next), two chapter changes (M10's and M20's finales, the end beat, the results, then Next: their two chapter cards, P4-093 and
-// P4-094, then the next chapter's load) and a region travel (back_alley to
+// Next), three chapter changes (M10's and M20's finales, the end beat, the results, then Next: their two chapter cards, P4-093
+// and P4-094, then the next chapter's load; M30's, P4-035: Back to den, both cards, the den's load) and a region travel (back_alley to
 // the rooftops and back). Page-side script, input like a player from the final objective on (the objectives before it are
 // forced done, debug). The page records its phase every frame (`ui('transition')`: play, beat, results, card, loading,
 // cutscene), so the judge knows where the loading screen was up. Fails when, outside the loading screen, plain black lasts
@@ -207,6 +207,22 @@ async function skipCard(c, before) {
   if (leaveMs > 200) throw new Error(`Enter took ${leaveMs} ms to start the chapter card leaving (limit 200)`);
 }
 
+/**
+ * P4-035: M30's last station played as a player does from the sign's top (staged there: the climb is the bot run's job): the
+ * white cat crouched in the bay under the sign, then the stay gnawed (input) brings the sign down on him; the finale follows.
+ */
+async function m30Trap() {
+  if (!D.respawn('neon_sign')) throw new Error('no neon_sign anchor');
+  const sh = () => (D.region('shiro').hunters || []).find((h) => h.id === 'shiro');
+  await S.until('the white cat in the bay', () => { const h = sh(); return !!h && h.spot === 'm30_bay' && h.atSpot === true; }, 45, { wallMs: 120000 });
+  D.input('gnaw', true);
+  try {
+    await S.until('the stay parts', () => D.region('rooftopsNeon').cut === true, 8, { wallMs: 60000 });
+  } finally {
+    D.input('gnaw', false);
+  }
+}
+
 /** A region travel in free roam: back_alley up the roof ladder (cold: the loading screen), back down and up again (warm). */
 async function travel(c) {
   D.mission('abandon');
@@ -237,6 +253,10 @@ const CASES = {
   // P4-094: the Chapter 2 finale the same way: CH2_end's last shot, the end beat, the results, then Chapter 2 complete and the
   // Chapter 3 card (Enter skips it), then the loading screen into M22.
   chapter2: { name: 'tx_chapter_m20', mission: 'M20', via: 'next', checkpoint: 3, last: 'm20_drain', finish: () => D.respawn('drain_entrance'), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 2, kind: 'complete' }, { chapter: 3, kind: 'start' }], skipCard: 2 },
+  // P4-035: the Chapter 3 finale: from cp_sign, Haru put on the sign (the lure), the white cat waited for in the bay and the
+  // stay gnawed (input); CH3_end's last shot, the end beat, the results (no Next: M31 is not built), Back to den, then
+  // Chapter 3 complete and the Chapter 4 card (Enter skips it), then the loading screen into the den.
+  chapter3: { name: 'tx_chapter_m30', mission: 'M30', via: 'den', checkpoint: 3, last: 'm30_sign', finish: () => m30Trap(), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 3, kind: 'complete' }, { chapter: 4, kind: 'start' }], skipCard: 2 },
   travel: { name: 'tx_travel', kind: 'travel' },
 };
 const urlCases = new URLSearchParams(location.search).get('tx');

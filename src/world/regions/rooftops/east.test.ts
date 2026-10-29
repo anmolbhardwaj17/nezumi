@@ -136,9 +136,17 @@ describe('rooftops east block (P4-019): the neon sign and its fall', () => {
     expect(info.poseDeg).toBeGreaterThan(25);
     const trap = built.debugCommand?.('rooftopsTrap', { box: catBox(35.6, CATWALK.top, CATWALK.z0 + 0.2) }) as { trapped: boolean };
     expect(trap.trapped).toBe(true);
-    // Staging puts it back upright (a restart), with the upright collider.
+    // P4-035: a cutscene's end (null) leaves a sign brought down in play down (CH3_end, its end beat, the results).
     built.cutsceneStage?.(null);
+    expect((built.debugCommand?.('rooftopsNeon', {}) as { poseDeg: number }).poseDeg).toBeGreaterThan(25);
+    // Staging `upright` puts it back up, with the upright collider.
+    built.cutsceneStage?.({ sign: 'upright' });
     expect(added).toContain('neon_sign');
+    expect((built.debugCommand?.('rooftopsNeon', {}) as { poseDeg: number }).poseDeg).toBe(0);
+    // A cutscene that tilted it itself (a free roam play) puts it back up at its end.
+    built.cutsceneStage?.({ sign: 'tilted' });
+    expect((built.debugCommand?.('rooftopsNeon', {}) as { poseDeg: number }).poseDeg).toBeGreaterThan(25);
+    built.cutsceneStage?.(null);
     expect((built.debugCommand?.('rooftopsNeon', {}) as { poseDeg: number }).poseDeg).toBe(0);
   });
 

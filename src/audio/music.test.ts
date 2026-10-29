@@ -591,7 +591,7 @@ describe('the boss state (P4-034)', () => {
     run(r, 0.1, { scene: 'results' });
     expect(r.d.track).toBe('mus_den_theme');
     expect(r.d.mood).toBe('calm');
-    expect(MISSION_CUES.M30).toEqual(['mus_boss_shiro']);
+    expect(MISSION_CUES.M30).toEqual(['mus_boss_shiro', 'mus_ch3_finale_sting']);
     expect(trackData('mus_boss_shiro', false).loop).toBe(true);
   });
 });

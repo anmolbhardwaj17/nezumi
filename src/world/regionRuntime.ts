@@ -36,6 +36,7 @@ import { GuardSystem } from '../actors/ai/guards';
 import { findCarrierLights, showCarrierLights } from '../actors/ai/carrierLights';
 import { CatSystem, type CatInfo, type CatPlayerView, type CatSpawn } from '../actors/cat/cat';
 import { CatNav, type CatBarrier } from './nav/catNav';
+import { CutsceneCats } from './cutsceneCat';
 import { shiroDebug, shiroHuntDebug } from '../actors/cat/catDebug';
 import { ShiroMemory, type AmbushSpot, type ShiroState } from '../actors/cat/shiroBrain';
 import type { ShiroCue, ShiroInfo, ShiroRatView } from '../actors/cat/shiro';
@@ -921,10 +922,22 @@ export class RegionRuntime {
     };
   }
 
-  /** Cutscene hook (P3-036): the current region's own staging (`BuiltRegion.cutsceneStage`); null resets it. */
+  /**
+   * Cutscene hook (P3-036): the current region's own staging (`BuiltRegion.cutsceneStage`); null resets it. P4-035: a `cat`
+   * part stages a moving cat of the region's cat system (`CutsceneCats`, Shiro in CH3_end) in any region.
+   */
   cutsceneStage(args: Record<string, unknown> | null, o?: { instant?: boolean }): void {
+    if (args === null) this.cutsceneCats.reset();
+    else if (args['cat'] !== undefined) this.cutsceneCats.stage(args['cat'], o);
     this.built?.cutsceneStage?.(args, o);
   }
+  /** P4-035: the cats a cutscene stages (`cutsceneStage({cat})`). */
+  private readonly cutsceneCats = new CutsceneCats({
+    cats: () => this.cats,
+    anchor: (name) => this.anchorPose(name),
+    playerFeet: () => this.playerFeet(),
+    patch: (w) => installOccluderDither(w.object),
+  });
 
   /**
    * Cutscene hook (P3-032): hides the current region's object named `name` (searched under its root) and returns what shows
@@ -2689,8 +2702,15 @@ export class RegionRuntime {
   /** P2-032 cutscene actor actions on the player rat: a forced pose state (null: back to normal) and a cosmetic. */
   setPlayerPose(state: string | null): boolean {
     if (!this.player) return false;
+    // P4-035: `cower` (hunched, ears flat, trembling) is the idle state with the cower pose on.
+    if (state === 'cower') {
+      this.player.forcedState = 'idle';
+      this.player.forcedCower = 1;
+      return true;
+    }
     if (state !== null && !(RAT_STATES as readonly string[]).includes(state)) return false;
     this.player.forcedState = state as RatState | null;
+    this.player.forcedCower = 0;
     return true;
   }
 
@@ -4739,6 +4759,20 @@ export class RegionRuntime {
       if (typeof a['fight'] === 'boolean') this.setFight(a['fight']);
       if (a['refill'] === true) fillHealth(this.health);
       return this.healthFacts();
+    }
+    if (cmd === 'cameraProbe') {
+      // P4-035 (read only): the cutscene camera probe for a pose, `{pos, target, clearance?}` (what `safePose` asks).
+      const pos = a['pos'] as Vec3Tuple | undefined;
+      const target = a['target'] as Vec3Tuple | undefined;
+      if (!pos || !target) return null;
+      return this.cameraProbe(pos, target, typeof a['clearance'] === 'number' ? a['clearance'] : 0.03);
+    }
+    if (cmd === 'cutsceneStage') {
+      // P4-035 staging (stills of a cutscene's staging): `{args}` as a shot's `do: 'stage'` (null: its end), `instant`;
+      // `{pose}` a cutscene pose on the player (`cower` included). Returns the staged cats.
+      if (a['args'] !== undefined) this.cutsceneStage(a['args'] === null ? null : (a['args'] as Record<string, unknown>), { instant: a['instant'] === true });
+      if (a['pose'] !== undefined) this.setPlayerPose(typeof a['pose'] === 'string' ? a['pose'] : null);
+      return this.cats?.walkerInfo() ?? [];
     }
     if (cmd === 'playerState' && this.player) {
       // Forces a rat state on the player (climb, carry, gnaw ...); `{state: null}` returns to velocity driven gait.

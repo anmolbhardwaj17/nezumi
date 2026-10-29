@@ -11397,6 +11397,37 @@
    "_note": "P3-036, P4-094: M20 from cp_alley, the save holding Chapters 1 and 2 done but M20. The alley beat forced done and Haru put on the alley drain (staging), down the gated link into the storm drains; the finale CH2_end plays on m20_end with the staged thief and no card shots (cardsAfterResults), is skipped by holding confirm like a player: cutscene:end skipped, no card before the results, the mission complete, the save read back pays 50 cheese and M20 done, the results list the fedora, the drains' staging reset. Then Next on the results (keyboard): Chapter 2 complete and the Chapter 3 card, each skipped by Enter within 200 ms, marked seen, phases results > card > loading, M22 playable. Shots m20_finale_skip_s1, m20_finale_skip_results, m20_finale_skip_card."
   },
   {
+   "name": "m30_finale_skip",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M30",
+      {
+       "checkpoint": 3
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M30' && window.__nezumi.debug.state().region === 'rooftops' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 30000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/m30_finale_skip.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P4-035: M30 from cp_sign, the save holding Chapters 1 to 3 done but M30. Staged: Haru put on the sign's top (the lure starts); input only: he waits for the white cat to crouch in the bay and gnaws the stay: the trap, then the finale CH3_end on m30_end (no card shots, cardsAfterResults), its first shot the payoff (the tilted sign, the white cat staged crouched under it), skipped by holding confirm like a player: cutscene:end skipped, no card before the results, the mission complete, the sign still down, the save read back pays 60 cheese or more, M30 done, the rank made_rat, M30's rewards applied, the results list the Mini Haori. No Next (M31 not built): Back to den by keyboard shows Chapter 3 complete and the Chapter 4 card, each skipped by Enter within 200 ms, marked seen, phases results > card > loading, the den playable. Shots m30_finale_skip_s1, m30_finale_skip_results, m30_finale_skip_card, m30_finale_skip_card4."
+  },
+  {
    "name": "m28_flood_skip",
    "lockstep": true,
    "steps": [
@@ -16814,7 +16845,7 @@
     "timeout": 900000
    }
   ],
-  "_note": "P4-071: frame sequences, one frame every 150 ms (screencast.mjs + frameseq.mjs), of the last step: M01 (talk ending, Next), M05 (Back to den), M07 (finale cutscene, Next), M10 and M20 (finale, end beat, results, then both chapter cards after the results, Enter skips the second; Next into Chapter 2 and Chapter 3; P4-093, P4-094) and a region travel (back_alley roof ladder, up, down, up). Each shows the end beat (camera onto Haru, Mission complete title), the results card fading in, the loading screen with the destination and a tip, the arrival. Fails on plain black over 0.5 s outside the loading screen or a game picture that stops changing over 0.5 s. darkOk: the sheets hold loading screens and a finale's dip to black. The verifier reads tx_*_every150_*.png."
+  "_note": "P4-071: frame sequences, one frame every 150 ms (screencast.mjs + frameseq.mjs), of the last step: M01 (talk ending, Next), M05 (Back to den), M07 (finale cutscene, Next), M10 and M20 (finale, end beat, results, then both chapter cards after the results, Enter skips the second; Next into Chapter 2 and Chapter 3; P4-093, P4-094), M30 (P4-035: the trap played from the sign, CH3_end's last shot, end beat, results, Back to den, Chapter 3 complete and the Chapter 4 card, the den) and a region travel (back_alley roof ladder, up, down, up). Each shows the end beat (camera onto Haru, Mission complete title), the results card fading in, the loading screen with the destination and a tip, the arrival. Fails on plain black over 0.5 s outside the loading screen or a game picture that stops changing over 0.5 s. darkOk: the sheets hold loading screens and a finale's dip to black. The verifier reads tx_*_every150_*.png."
  },
  {
   "name": "mission_chain",

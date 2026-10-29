@@ -8,7 +8,7 @@ import m27File from '../data/dialogue/M27.json';
 import m28File from '../data/dialogue/M28.json';
 import m30File from '../data/dialogue/M30.json';
 import ch3File from '../data/dialogue/CH3.json';
-import { chapterCardKey, chapterInfo, chapterOf, chapterProgress, isChapterComplete, isChapterEnd, isChapterStart } from '../data/chapters';
+import { chapterCardKey, chapterInfo, chapterOf, chapterProgress, denNextChapterCard, isChapterComplete, isChapterEnd, isChapterStart } from '../data/chapters';
 import { getMissionDef } from '../missions/defs';
 import { applyRun, isUnlocked, nextMission, nextStoryAfter, pickNextMission, STORY_ORDER, type RunSummary } from '../meta/progress';
 import { defaultSave, emptyMissionRecord, type SaveData } from '../meta/save';
@@ -122,6 +122,19 @@ describe('Chapter 3 progress and card', () => {
     expect(c?.en).toBe('The White Cat');
     // The Japanese title is the word list's (shown on the card), the same as CH3.json's card.
     expect(c?.ja).toBe((ch3File as unknown as { cards: { chapter3_start: { ja: string } } }).cards.chapter3_start.ja);
+  });
+  it('P4-035: on the way to the den after M30, the Chapter 4 card follows Chapter 3 complete while M31 is not built (once)', () => {
+    const s = done(...BEFORE, ...CH3);
+    expect(denNextChapterCard('M30', s, (id) => getMissionDef(id) !== undefined)?.n).toBe(4);
+    expect(chapterInfo(4)?.ja).toBe('水没区');
+    expect(chapterInfo(4)?.en).toBe('Drowned Quarter');
+    // A built first job shows its own card when it starts; a seen card never comes back; an unfinished chapter has none.
+    expect(denNextChapterCard('M30', s, all)).toBeNull();
+    expect(denNextChapterCard('M30', { ...s, cardsSeen: ['ch3_complete'] }, none)).toBeNull();
+    expect(denNextChapterCard('M30', { ...s, cardsSeen: ['ch4_start'] }, none)).toBeNull();
+    expect(denNextChapterCard('M30', done(...BEFORE, ...CH3.slice(0, 6)), none)).toBeNull();
+    // Chapter 2's end (M22 is built): no card on the den path.
+    expect(denNextChapterCard('M20', done(...BEFORE), (id) => getMissionDef(id) !== undefined)).toBeNull();
   });
 });
 

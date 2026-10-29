@@ -296,6 +296,8 @@ export class PlayerSystem {
   private sprinting = false;
   /** Debug: a state that overrides the one picked by the verbs (`debug.region('playerState', {state})`). */
   forcedState: RatState | null = null;
+  /** P4-035: a cutscene's cower (0..1: hunched into a ball, ears flat, trembling; Haru pinned under Shiro's paw in CH3_end). */
+  forcedCower = 0;
   /** P4-072 debug: records the drawn gait while sprinting (`region('gaitProbe')`); null when no probe runs. */
   gaitProbe: GaitRecorder | null = null;
   private gaitProbeSeen = 0;
@@ -3686,6 +3688,7 @@ export class PlayerSystem {
         airborne: !this.controller.grounded && this.mode === 'air',
         turn: this.turnRate,
         forced: this.forcedState ?? this.verbState(),
+        ...(this.forcedCower > 0 ? { cower: this.forcedCower } : {}),
         crawl: Math.max(this.flatten, this.tuck),
         rear: this.rear.up,
         climb: this.climbSurface(),

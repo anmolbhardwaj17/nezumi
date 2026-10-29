@@ -1,5 +1,5 @@
 import { AMBUSH, BAY, CHEESE, KARASU_HELPER, M30, MAZE_GATE, NO_PELLET, ROOFTOPS_ID, SIGN_TOP } from '../m30/data';
-import { createM30Script, FINALE_ID, KARASU_TALK, M30_INSTRUCTIONS, M30_LINE_OBJECTIVES } from '../m30/script';
+import { createM30Script, FINALE_CUTSCENE, KARASU_TALK, M30_INSTRUCTIONS, M30_LINE_OBJECTIVES } from '../m30/script';
 import type { MissionDef } from '../runtime/def';
 import { SIGN_EARLY } from '../runtime/retry';
 
@@ -24,17 +24,20 @@ import { SIGN_EARLY } from '../runtime/retry';
  *    and traps him                                       m30_lure (scripted: on the sign he comes back under the board and runs
  *                                                        onto the catwalk to the sign bay (shiro_on_catwalk, shiro_in_bay);
  *                                                        the stay gnawed with him in the bay brings the sign down on him
- *                                                        (the region's sign_tilt, shiro_trapped); gnawed too soon the sign
+ *                                                        (the region's sign_tilt, shiro_trapped; done once the sign settled
+ *                                                        and Haru stands still); gnawed too soon the sign
  *                                                        falls on nothing: the fail sign_early, back at cp_sign with the
  *                                                        sign upright)
- *  5 Cutscene: Shiro pins Haru, then lets go             m30_end (talk, auto: a placeholder for CH3_end (P4-035): the tilt,
- *                                                        the pin lines and Haru alone composed; cutscene_pin,
- *                                                        cutscene_after)
+ *  5 Cutscene: Shiro pins Haru, then lets go             m30_end (the Chapter 3 finale cutscene CH3_end, P4-035: the
+ *                                                        trapped cat under the tilted sign, the pin on the catwalk, "Tell
+ *                                                        Tetsu I remember the flood.", he walks off, Haru alone; the
+ *                                                        shots raise cutscene_pin and cutscene_after; Chapter 3 complete
+ *                                                        and the Chapter 4 card after the results; a skip completes it)
  * Start: rooftops.karasu_nest. End: rooftops.neon_sign. Time night, weather heavy rain, era present, play as Haru
  * (missions.json). The boss music (`music:boss` mus_boss_shiro) plays from his appearance to the trap.
  *
- * Optional "Use no pellets." (custom: the script's raw `no_pellet` at the end talk when no pellet was thrown all run; kept over
- * restarts). Two pepper pellets are carried (MissionDef.throwable). Reward (missions.json, applied by the runtime): 60
+ * Optional "Use no pellets." (custom: the script's raw `no_pellet` as the finale starts when no pellet was thrown all run;
+ * kept over restarts; Ginko's line for it ends CH3_end). Two pepper pellets are carried (MissionDef.throwable). Reward (missions.json, applied by the runtime): 60
  * cheese; haori_mini; the rank made_rat. Links: none taken (the ladder and the antenna's cable stay shut).
  */
 export const M30_MISSION: MissionDef = {
@@ -53,7 +56,8 @@ export const M30_MISSION: MissionDef = {
     { id: M30.maze, type: 'scripted', text: 'Break his line of sight in the laundry maze until he loses you', hint: 'Slip under the sheets. Keep moving away from him', region: ROOFTOPS_ID, after: [M30.tanks] },
     { id: M30.sign, type: 'reach', text: "Climb the catwalk's leg and the sign's wire onto the neon sign", hint: 'Climb the leg at the catwalk’s west end', anchor: SIGN_TOP, radius: 0.35, region: ROOFTOPS_ID, after: [M30.maze] },
     { id: M30.lure, type: 'scripted', text: 'Wait on the sign until he is under it, then gnaw through its stay', hint: 'Hold {gnaw} at the clamp once he is in the bay', region: ROOFTOPS_ID, after: [M30.sign] },
-    { id: M30.end, type: 'talk', text: 'Watch the white cat fall', dialogue: FINALE_ID, auto: true, region: ROOFTOPS_ID, after: [M30.lure] },
+    // P4-035: the Chapter 3 finale cutscene (the trap, the pin, the message, Haru alone); its chapter cards come after the results.
+    { id: M30.end, type: 'cutscene', text: 'Watch the white cat fall', cutscene: FINALE_CUTSCENE, region: ROOFTOPS_ID, after: [M30.lure] },
   ],
   checkpoints: [
     // `face` (P2-133): a restart looks at the next goal.

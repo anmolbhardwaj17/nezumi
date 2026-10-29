@@ -106,9 +106,9 @@ export class NeonSignState {
     if (this.cutAt === null) this.cutAt = t;
   }
 
-  /** Straight to the tilted rest (staging, a cutscene). */
+  /** Straight to the tilted rest (staging, a cutscene); P4-035: also a fall still under way (it was set to the cut's time). */
   settle(): void {
-    if (this.cutAt === null) this.cutAt = -1e6;
+    if (!this.downDone) this.cutAt = -1e6;
   }
 
   /** Back upright (a mission restart). */

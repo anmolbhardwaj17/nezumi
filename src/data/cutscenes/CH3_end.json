@@ -1,7 +1,8 @@
 {
   "id": "CH3_end",
   "mission": "M30",
-  "note": "In engine cutscene, M30's last objective (the M30 script raises cutscene_pin on s2 and cutscene_after on s7; the lines are played by the shots). Letterbox on, subtitles on. Rooftops, heavy rain, the tilted neon sign after the cable parted. Haru is placed by anchor. Shiro is region staging (`do: stage`, the rooftops' own staging: he drops, pins, leans, walks the catwalk; `who` of a stage action is a note), not a clan cast rat. Anchors neon_sign and catwalk are first guesses for the builder to add or tune; camera numbers too. Keep Haru 0.5 m or more from the lens in the subtitle shots. The exact key line 'Tell Tetsu I remember the flood.' is M30_250 in s5. Shiro never raises his voice. After the cards the mission ends; the den scene ch3_outro follows.",
+  "note": "In engine cutscene, M30's last objective (m30_end, P4-035): the M30 script raises cutscene_pin on s2 and cutscene_after on s7; the lines are played by the shots (the tilt's two in s1). Letterbox on, subtitles on. Rooftops, night, heavy rain, the tilted neon sign. Haru is placed by anchor (cut_sign_top, cut_pin_haru, cut_alone). The white cat is a staged moving cat (`do: stage` with `cat`, src/world/cutsceneCat.ts): the mission's own Shiro taken off his hold (spawned for a play outside M30); the sign part tilts it when it is not down yet (put back up at the end only then). The exact key line 'Tell Tetsu I remember the flood.' is M30_250 in s5. Shiro never raises his voice. With no pellet thrown all run the M30 script adds Ginko's M30_330 to s7 (a per run edit). cardsAfterResults: the Chapter 3 complete and Chapter 4 cards come after the results; the den path shows the Chapter 4 card too while M31 is not built.",
+  "music": "mus_ch3_finale_sting",
   "region": "rooftops",
   "variant": {
     "time": "night",
@@ -9,6 +10,7 @@
   },
   "letterbox": true,
   "freeRegions": true,
+  "cardsAfterResults": true,
   "fadeIn": 0.4,
   "fadeOut": 0.6,
   "shots": [
@@ -22,13 +24,13 @@
           "weather": "heavy_rain"
         }
       },
-      "framing": "Wide and low from the roof edge. The neon sign hangs tilted by one cable, pink and blue light smeared by rain, sparks spitting. Haru clings to the slanted face. Behind him Shiro drops down from the catwalk and lands without a sound.",
-      "duration": 5,
+      "framing": "Low and wide along the catwalk from west of the bay. The payoff: the giant neon sign hangs tilted on its chain over the catwalk, its glowing face slanting down over the bay, pink and blue light smeared by rain. Under it, boxed in, the white cat crouches and looks up at Haru, who clings to the sign's top out of frame.",
+      "duration": 5.5,
       "actors": [
         {
           "who": "haru",
           "do": "place",
-          "anchor": "neon_sign"
+          "anchor": "cut_sign_top"
         },
         {
           "who": "haru",
@@ -39,61 +41,83 @@
           "who": "shiro",
           "do": "stage",
           "stage": {
-            "from": "catwalk",
-            "to": "sign_face",
-            "leap": true
+            "sign": "tilted",
+            "cat": {
+              "at": "m30_bay",
+              "yaw": -1.9,
+              "crouch": true,
+              "head": {
+                "yaw": 0.2,
+                "pitch": -0.6
+              }
+            }
           }
         },
         {
           "who": "shiro",
-          "action": "drops onto the tilted sign, white against the neon"
+          "action": "crouched under the tilted sign, trapped in the bay, white against the neon"
         }
       ],
-      "lines": [],
+      "lines": [
+        "M30_200",
+        "M30_210"
+      ],
       "camera": {
         "from": {
-          "anchor": "neon_sign",
-          "dist": 2.4,
-          "height": 0.5,
-          "angle": 150,
+          "at": [
+            33.7,
+            2.86,
+            1.72
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.3
-          },
-          "fov": 54
-        },
-        "to": {
-          "anchor": "neon_sign",
-          "dist": 2.0,
-          "height": 0.45,
-          "angle": 155,
-          "look": {
-            "anchor": "neon_sign",
-            "height": 0.3
+            "at": [
+              36.0,
+              2.74,
+              1.95
+            ]
           },
           "fov": 50
         },
+        "to": {
+          "at": [
+            34.0,
+            2.84,
+            1.72
+          ],
+          "look": {
+            "at": [
+              36.0,
+              2.74,
+              1.95
+            ]
+          },
+          "fov": 48
+        },
         "ease": "inOut"
-      },
-      "exposure": 1.2
+      }
     },
     {
       "id": "CH3_end_s2",
       "place": {
         "region": "rooftops",
-        "anchor": "neon_sign",
+        "anchor": "catwalk",
         "variant": {
           "time": "night",
           "weather": "heavy_rain"
         }
       },
-      "framing": "Close two shot. Shiro's paw pins Haru flat on the wet glass tube. Shiro's face hangs over his, rain dripping off the whiskers. Pink light on white fur. Kept 0.5 m or more from the lens.",
+      "framing": "Low two shot on the grating under the tilted sign, from the bay's east end. Haru came down to run; the white cat was out from under the sign before he landed. His fore paw comes down on Haru's back and pins him to the wet grating. His face hangs over Haru's. Pink neon on white fur.",
       "duration": 5,
       "actors": [
         {
           "who": "haru",
+          "do": "place",
+          "anchor": "cut_pin_haru"
+        },
+        {
+          "who": "haru",
           "do": "pose",
-          "state": "idle"
+          "state": "cower"
         },
         {
           "who": "haru",
@@ -104,9 +128,24 @@
           "who": "shiro",
           "do": "stage",
           "stage": {
-            "pin": "haru",
-            "face": "calm"
+            "cat": {
+              "at": "cut_pin_shiro",
+              "pin": [
+                35.205,
+                2.715,
+                1.8
+              ],
+              "leg": "RF",
+              "head": {
+                "yaw": 0.15,
+                "pitch": 0.5
+              }
+            }
           }
+        },
+        {
+          "who": "shiro",
+          "action": "pins Haru with one fore paw, his face over Haru's"
         }
       ],
       "lines": [
@@ -114,50 +153,49 @@
       ],
       "camera": {
         "from": {
-          "anchor": "neon_sign",
-          "dist": 0.9,
-          "height": 0.25,
-          "angle": 40,
+          "at": [
+            35.62,
+            2.81,
+            1.67
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.12
+            "at": [
+              35.1,
+              2.73,
+              1.79
+            ]
           },
-          "fov": 42
+          "fov": 46
         },
         "to": {
-          "anchor": "neon_sign",
-          "dist": 0.75,
-          "height": 0.25,
-          "angle": 45,
+          "at": [
+            35.58,
+            2.8,
+            1.67
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.12
+            "at": [
+              35.1,
+              2.73,
+              1.79
+            ]
           },
-          "fov": 40
+          "fov": 44
         },
         "ease": "inOut"
-      },
-      "exposure": 1.3,
-      "key": {
-        "at": [
-          0,
-          0.3,
-          0
-        ],
-        "scale": 1.2
       }
     },
     {
       "id": "CH3_end_s3",
       "place": {
         "region": "rooftops",
-        "anchor": "neon_sign",
+        "anchor": "catwalk",
         "variant": {
           "time": "night",
           "weather": "heavy_rain"
         }
       },
-      "framing": "Close on Haru under the paw, whiskers shaking, eyes wide, rain on his nose. Neon flickers across his face.",
+      "framing": "Close on Haru under the paw, whiskers shaking, eyes wide, rain on his nose. The neon flickers on his face.",
       "duration": 3.5,
       "actors": [
         {
@@ -169,8 +207,11 @@
           "who": "haru",
           "do": "lookAt",
           "target": {
-            "anchor": "neon_sign",
-            "height": 0.4
+            "at": [
+              35.02,
+              2.84,
+              1.76
+            ]
           }
         }
       ],
@@ -179,139 +220,169 @@
       ],
       "camera": {
         "from": {
-          "anchor": "neon_sign",
-          "dist": 0.55,
-          "height": 0.2,
-          "angle": 10,
+          "at": [
+            35.55,
+            2.79,
+            1.67
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.1
+            "at": [
+              35.18,
+              2.69,
+              1.79
+            ]
+          },
+          "fov": 38
+        },
+        "to": {
+          "at": [
+            35.53,
+            2.785,
+            1.67
+          ],
+          "look": {
+            "at": [
+              35.18,
+              2.69,
+              1.79
+            ]
           },
           "fov": 36
         },
-        "to": {
-          "anchor": "neon_sign",
-          "dist": 0.5,
-          "height": 0.2,
-          "angle": 12,
-          "look": {
-            "anchor": "neon_sign",
-            "height": 0.1
-          },
-          "fov": 34
-        },
         "ease": "inOut"
-      },
-      "exposure": 1.3
+      }
     },
     {
       "id": "CH3_end_s4",
       "place": {
         "region": "rooftops",
-        "anchor": "neon_sign",
+        "anchor": "catwalk",
         "variant": {
           "time": "night",
           "weather": "heavy_rain"
         }
       },
-      "framing": "Close on Shiro's face from below. One notched ear. The red collar and the brass bell stuffed silent with paper. A long still look, rain running off his chin. He does not blink.",
-      "duration": 4,
+      "framing": "Close on the white cat's face over Haru, under the sign's glowing face. No words: a long still look. One notched ear. The red collar and the brass bell stuffed silent with paper. Rain running off his chin. He does not blink.",
+      "duration": 3,
       "actors": [
         {
           "who": "shiro",
           "do": "stage",
           "stage": {
-            "face": "calm",
-            "look": "haru"
+            "cat": {
+              "head": {
+                "yaw": 0.05,
+                "pitch": 0.55
+              }
+            }
           }
         }
       ],
-      "lines": [
-        "M30_240"
-      ],
+      "lines": [],
       "camera": {
         "from": {
-          "anchor": "neon_sign",
-          "dist": 0.7,
-          "height": 0.1,
-          "angle": 200,
+          "at": [
+            35.56,
+            2.79,
+            1.72
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.2
+            "at": [
+              35.12,
+              2.79,
+              1.765
+            ]
           },
-          "fov": 36
+          "fov": 30
         },
         "to": {
-          "anchor": "neon_sign",
-          "dist": 0.6,
-          "height": 0.1,
-          "angle": 205,
+          "at": [
+            35.53,
+            2.79,
+            1.72
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.2
+            "at": [
+              35.12,
+              2.79,
+              1.765
+            ]
           },
-          "fov": 34
+          "fov": 28
         },
         "ease": "inOut"
       },
-      "exposure": 1.3
+      "exposure": 0.85
     },
     {
       "id": "CH3_end_s5",
       "place": {
         "region": "rooftops",
-        "anchor": "neon_sign",
+        "anchor": "catwalk",
         "variant": {
           "time": "night",
           "weather": "heavy_rain"
         }
       },
-      "framing": "Low from the sign's edge. Shiro lifts his paw and lets Haru go. He leans close. Quiet words. The neon hums.",
-      "duration": 5,
+      "framing": "Low from the bay's east end. He lifts his paw and lets Haru go. He leans close. Quiet words: go home, and the message. The neon hums.",
+      "duration": 6,
       "actors": [
         {
           "who": "shiro",
           "do": "stage",
           "stage": {
-            "pin": null,
-            "lean": "haru"
+            "cat": {
+              "pin": null,
+              "head": {
+                "yaw": 0.2,
+                "pitch": 1.1
+              }
+            }
           }
         },
         {
           "who": "haru",
           "do": "pose",
-          "state": "idle"
+          "state": "cower"
         }
       ],
       "lines": [
+        "M30_240",
         "M30_250"
       ],
       "camera": {
         "from": {
-          "anchor": "neon_sign",
-          "dist": 1.0,
-          "height": 0.12,
-          "angle": 90,
+          "at": [
+            35.7,
+            2.7,
+            1.66
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.2
+            "at": [
+              35.1,
+              2.72,
+              1.78
+            ]
+          },
+          "fov": 42
+        },
+        "to": {
+          "at": [
+            35.62,
+            2.7,
+            1.66
+          ],
+          "look": {
+            "at": [
+              35.1,
+              2.72,
+              1.78
+            ]
           },
           "fov": 40
         },
-        "to": {
-          "anchor": "neon_sign",
-          "dist": 0.85,
-          "height": 0.12,
-          "angle": 95,
-          "look": {
-            "anchor": "neon_sign",
-            "height": 0.2
-          },
-          "fov": 38
-        },
         "ease": "inOut"
-      },
-      "exposure": 1.3
+      }
     },
     {
       "id": "CH3_end_s6",
@@ -323,65 +394,14 @@
           "weather": "heavy_rain"
         }
       },
-      "framing": "Wide from behind Haru's end of the catwalk. Shiro walks away along it, white against the neon and the dark, bobbed tail low, no look back. The rain closes in behind him.",
+      "framing": "From behind Haru, low, at his end of the catwalk. He has turned to watch. The white cat walks away along it, white against the neon and the dark, bobbed tail low, no look back. The rain closes in behind him.",
       "duration": 6,
       "actors": [
         {
-          "who": "shiro",
-          "do": "stage",
-          "stage": {
-            "walk": {
-              "from": "sign_face",
-              "to": "catwalk_end",
-              "speed": 0.7
-            }
-          }
+          "who": "haru",
+          "do": "place",
+          "anchor": "cut_alone"
         },
-        {
-          "who": "shiro",
-          "action": "walks off along the catwalk without turning"
-        }
-      ],
-      "lines": [],
-      "camera": {
-        "from": {
-          "anchor": "catwalk",
-          "dist": 2.6,
-          "height": 0.4,
-          "angle": 175,
-          "look": {
-            "anchor": "catwalk",
-            "height": 0.3
-          },
-          "fov": 50
-        },
-        "to": {
-          "anchor": "catwalk",
-          "dist": 3.2,
-          "height": 0.5,
-          "angle": 170,
-          "look": {
-            "anchor": "catwalk",
-            "height": 0.3
-          },
-          "fov": 46
-        },
-        "ease": "out"
-      }
-    },
-    {
-      "id": "CH3_end_s7",
-      "place": {
-        "region": "rooftops",
-        "anchor": "neon_sign",
-        "variant": {
-          "time": "night",
-          "weather": "heavy_rain"
-        }
-      },
-      "framing": "Haru alone on the tilted sign under the neon, from behind and slightly above. Rain on his fur, pink and blue light on the puddles. He does not move. Ginko's radio crackles. A quiet beat before the card.",
-      "duration": 9,
-      "actors": [
         {
           "who": "haru",
           "do": "pose",
@@ -396,8 +416,104 @@
           "who": "haru",
           "do": "lookAt",
           "target": {
-            "anchor": "catwalk",
-            "height": 0.3
+            "anchor": "catwalk_end",
+            "height": 0.2
+          }
+        },
+        {
+          "who": "shiro",
+          "do": "stage",
+          "stage": {
+            "cat": {
+              "head": null,
+              "go": "catwalk_end",
+              "gait": "walk"
+            }
+          }
+        },
+        {
+          "who": "shiro",
+          "action": "walks off along the catwalk without turning"
+        }
+      ],
+      "lines": [],
+      "camera": {
+        "from": {
+          "at": [
+            36.25,
+            2.86,
+            1.86
+          ],
+          "look": {
+            "at": [
+              33.8,
+              2.78,
+              1.9
+            ]
+          },
+          "fov": 50
+        },
+        "to": {
+          "at": [
+            36.4,
+            2.9,
+            1.86
+          ],
+          "look": {
+            "at": [
+              33.8,
+              2.78,
+              1.9
+            ]
+          },
+          "fov": 48
+        },
+        "ease": "out"
+      }
+    },
+    {
+      "id": "CH3_end_s7",
+      "place": {
+        "region": "rooftops",
+        "anchor": "catwalk",
+        "variant": {
+          "time": "night",
+          "weather": "heavy_rain"
+        }
+      },
+      "framing": "Haru alone under the neon where he was pinned, from behind; the camera rises and draws back over the empty catwalk. Rain on his fur, pink and blue light on the wet grating. He does not move. Ginko's radio crackles. A quiet beat before the end.",
+      "duration": 9,
+      "actors": [
+        {
+          "who": "shiro",
+          "do": "stage",
+          "stage": {
+            "cat": {
+              "hidden": true
+            }
+          }
+        },
+        {
+          "who": "haru",
+          "do": "place",
+          "anchor": "cut_alone"
+        },
+        {
+          "who": "haru",
+          "do": "pose",
+          "state": null
+        },
+        {
+          "who": "haru",
+          "do": "face",
+          "face": "sad"
+        },
+        {
+          "who": "haru",
+          "do": "lookAt",
+          "target": {
+            "anchor": "catwalk_end",
+            "height": 0.2
           }
         }
       ],
@@ -408,26 +524,34 @@
       ],
       "camera": {
         "from": {
-          "anchor": "neon_sign",
-          "dist": 1.6,
-          "height": 0.35,
-          "angle": 170,
+          "at": [
+            35.75,
+            2.95,
+            1.86
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.15
+            "at": [
+              34.6,
+              2.66,
+              1.8
+            ]
           },
           "fov": 46
         },
         "to": {
-          "anchor": "neon_sign",
-          "dist": 2.3,
-          "height": 0.5,
-          "angle": 160,
+          "at": [
+            36.15,
+            3.3,
+            1.88
+          ],
           "look": {
-            "anchor": "neon_sign",
-            "height": 0.15
+            "at": [
+              34.6,
+              2.66,
+              1.8
+            ]
           },
-          "fov": 43
+          "fov": 46
         },
         "ease": "inOut"
       }

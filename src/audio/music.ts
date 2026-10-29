@@ -61,6 +61,7 @@ export const MUSIC_IDS = [
   'mus_rat_fight',
   'mus_ch2_finale_sting',
   'mus_boss_shiro',
+  'mus_ch3_finale_sting',
 ] as const;
 
 /** P3-022: the fight loop (fight layer) and the rival chase loop (it takes the chase layer during a rival chase). */
@@ -81,8 +82,8 @@ export const REGION_BEDS: Readonly<Record<string, string>> = {
  */
 export const MISSION_CUES: Readonly<Record<string, readonly string[]>> = {
   M20: ['mus_ch2_finale_sting'],
-  // P4-034: the white cat's boss loop is ready before his first phase starts.
-  M30: ['mus_boss_shiro'],
+  // P4-034: the white cat's boss loop is ready before his first phase starts; P4-035 the CH3_end sting with it.
+  M30: ['mus_boss_shiro', 'mus_ch3_finale_sting'],
 };
 /** P3-046: a sting comes in at once (its first hit is the point), not over SCENE_FADE_IN. */
 export const STING_FADE_IN = 0.02;
@@ -130,6 +131,8 @@ export const FILE_TRACKS: Record<string, { bar?: number; loop?: boolean }> = {
   mus_sakazuki: { loop: false },
   // P3-046: the Chapter 2 finale sting is a one-shot (8 s) as a file and as its placeholder stem.
   mus_ch2_finale_sting: { loop: false },
+  // P4-035: the Chapter 3 finale sting (12 s) likewise.
+  mus_ch3_finale_sting: { loop: false },
 };
 
 /** P3-046: a track that plays once and comes in at once (a sting): its placeholder stem is a one-shot (file or not). */

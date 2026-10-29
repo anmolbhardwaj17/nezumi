@@ -65,7 +65,7 @@ import { lightMotionSync } from './render/lightMotion';
 import { createGradeHook } from './render/gradePass';
 import { END_CARD_LIFT } from './render/grade';
 import { buildTestScene, type TestScene } from './world/testScene';
-import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, isChapterStart } from './data/chapters';
+import { chapterCardKey, chapterCompletedBy, chapterInfo, chapterOf, denNextChapterCard, isChapterStart } from './data/chapters';
 import { REGION_DEFS } from './data/regions';
 import { createChapterCards } from './ui/chapterCard';
 import { FLASHBACK_CARD } from './ui/flashbackCard';
@@ -813,24 +813,28 @@ async function boot(): Promise<void> {
     cardBlack = true;
     return blackFade.to(1, 0);
   };
-  const chapterCardFor = async (id: string): Promise<boolean> => {
-    const ch = chapterOf(id);
-    if (!ch || !startCardDue(id)) return false;
-    const key = chapterCardKey(ch.n, 'start');
+  /** A chapter's start card, marked seen; it leaves onto `cover` (put up at once), lifting the black between two cards. */
+  const startCard = async (n: number, cover: () => Promise<void>): Promise<void> => {
+    const key = chapterCardKey(n, 'start');
     save.update((s) => {
-      s.cardsSeen.push(key);
+      if (!s.cardsSeen.includes(key)) s.cardsSeen.push(key);
     });
-    await chapterCards.show(ch.n, {
+    await chapterCards.show(n, {
       kind: 'start',
       onShown: () => void title?.hide(true),
       onLeave: async () => {
-        await loading.cover(missionCover(id), { instant: true, story: true });
+        await cover();
         if (cardBlack) {
           cardBlack = false;
           await blackFade.to(0, 0);
         }
       },
     });
+  };
+  const chapterCardFor = async (id: string): Promise<boolean> => {
+    const ch = chapterOf(id);
+    if (!ch || !startCardDue(id)) return false;
+    await startCard(ch.n, () => loading.cover(missionCover(id), { instant: true, story: true }));
     return true;
   };
   /**
@@ -936,8 +940,13 @@ async function boot(): Promise<void> {
    */
   const enterDen = (before?: () => void): Promise<void> =>
     storyFlow(async () => {
-      const cover = (instant = false): Promise<void> => loading.cover({ region: 'den', title: denTitle, chapter: chapterOf(save.get().lastMission) }, { story: true, ...(instant ? { instant: true } : {}) });
-      await chapterEndCard(() => cover(true));
+      // P4-035: a chapter finished whose next chapter's first job is not built yet (M30): its start card follows the
+      // complete card here (black between them), since no Next would ever show it; the den's loading screen is that chapter's.
+      const r = resultsScreen.shell.visible && resultsScreen.current?.outcome === 'complete' ? resultsScreen.current : null;
+      const next = r ? denNextChapterCard(r.missionId, save.get(), (id) => getMissionDef(id) !== undefined) : null;
+      const cover = (instant = false): Promise<void> => loading.cover({ region: 'den', title: denTitle, chapter: next ?? chapterOf(save.get().lastMission) }, { story: true, ...(instant ? { instant: true } : {}) });
+      await chapterEndCard(() => (next ? cardsToBlack() : cover(true)));
+      if (next) await startCard(next.n, () => cover(true));
       await cover();
       before?.();
       leaveResults();
