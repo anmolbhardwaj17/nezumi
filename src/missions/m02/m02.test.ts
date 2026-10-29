@@ -7,7 +7,7 @@ import type { Interactable } from '../../systems/interact';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
 import { KITCHEN_ANCHORS } from '../../world/regions/ramen_kitchen/layout';
-import { COOK_SPAWN, deliveredCount, DRAIN_DROP, LID, M02, SCRAPS, scrapsLeft, SEARCH_SPOTS } from './data';
+import { COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, LID, M02, MARKER_STICK, markedScrap, SCRAPS, scrapsLeft, SEARCH_SPOTS } from './data';
 import { createLid, LID_FALL, LID_HITS, LID_REST, lidPose } from './lid';
 import { createScrapKit } from './scraps';
 import m02Dialogue from '../../data/dialogue/M02.json';
@@ -90,6 +90,7 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
     tipOk: true,
     markers: [] as Array<Vec3Tuple | null>,
     cook: null as GuardInfo | null,
+    feet: [-1.2, 0, 0.85] as Vec3Tuple,
   };
   const host: MissionScriptHost = {
     ...scriptHostDefaults(),
@@ -102,7 +103,7 @@ function setup(opts: { fresh?: boolean; current?: string; done?: string[]; regio
       },
     },
     fresh: opts.fresh ?? true,
-    feet: () => [-1.2, 0, 0.85],
+    feet: () => st.feet,
     anchor: (n) => KITCHEN_ANCHORS[n]?.pos ?? null,
     placePlayer: () => true,
     checkpointAnchor: () => 'floor_drain',
@@ -212,6 +213,52 @@ describe('M02 director', () => {
     expect(last()?.[0]).not.toBeCloseTo(-1.2, 2); // a scrap again
   });
 
+  it('P5-037: the chashu end on the back shelf is marked up there (its own height), from the counter top', async () => {
+    const a = setup({ current: M02.scraps });
+    // Haru on counter A by the range (the kitchen top): the chashu is the nearest scrap in 3D and the marker keeps its height.
+    a.st.feet = [-0.6, 0.9, -1.6];
+    await a.run(0.3);
+    const chashu = KITCHEN_ANCHORS['scrap_chashu']!.pos;
+    expect(a.st.markers.at(-1)).toEqual([chashu[0], chashu[1], chashu[2]]);
+    expect(chashu[1]).toBeGreaterThan(1.2);
+    // Each floor scrap from beside it, at floor height.
+    for (const id of ['scrap_noodle', 'scrap_rind'] as const) {
+      const p = KITCHEN_ANCHORS[id]!.pos;
+      a.st.feet = [p[0] + 0.4, 0, p[2]];
+      await a.run(0.1);
+      expect(a.st.markers.at(-1)).toEqual([p[0], p[1], p[2]]);
+    }
+    // In the mouth: the drain; put down somewhere else: marked where it lies.
+    a.bus.emit('item:pickup', { id: 'scrap_rind', itemId: 'cheese_rind', bulky: false });
+    await a.run(0.1);
+    expect(a.st.markers.at(-1)).toEqual(DRAIN_POS);
+    a.bus.emit('item:drop', { id: 'scrap_rind', pos: [0.9, 0.04, 1.4] });
+    a.st.feet = [0.85, 0, 1.4];
+    await a.run(0.1);
+    expect(a.st.markers.at(-1)?.[0]).toBeCloseTo(0.9, 3);
+    expect(a.st.markers.at(-1)?.[2]).toBeCloseTo(1.4, 3);
+    expect(a.st.markers.at(-1)?.[1]).toBeLessThan(0.03);
+  });
+
+  it('P5-037: the marked scrap holds until another is clearly nearer', () => {
+    const lying = new Map<string, Vec3Tuple>([
+      ['a', [0, 0, 0]],
+      ['b', [2, 0, 0]],
+    ]);
+    expect(markedScrap([0.9, 0, 0], lying, null)).toBe('a');
+    // Half way plus a little: still the one marked before.
+    expect(markedScrap([1.1, 0, 0], lying, 'a')).toBe('a');
+    expect(markedScrap([1 + MARKER_STICK, 0, 0], lying, 'a')).toBe('b');
+    // Height counts: a scrap 1.3 m overhead is farther than one 1 m away on the same floor.
+    const up = new Map<string, Vec3Tuple>([
+      ['shelf', [0, 1.3, 0]],
+      ['floor', [1, 0, 0]],
+    ]);
+    expect(markedScrap([0, 0, 0], up, null)).toBe('floor');
+    expect(markedScrap([0, 0.9, -0.2], up, null)).toBe('shelf');
+    expect(markedScrap([0, 0, 0], new Map(), null)).toBeNull();
+  });
+
   it('says the pick up line once and the first drop line, and the rind goes out as the ingredient event', async () => {
     const a = setup({ current: M02.scraps });
     await a.run(0.2);
@@ -278,10 +325,27 @@ describe('M02 director', () => {
     expect(a.played).toContain('M02_gave_up');
   });
 
-  it('a search that ends while the rat is in the open (and unseen) does not end the beat: he searches again on his next pass', async () => {
+  it('P5-037: a search that ends with the rat out of his sight ends the beat, hidden or not (the fridge is only suggested)', async () => {
     const a = setup({ current: M02.lid });
     follow(a);
-    a.st.cook = { id: 'cook', legs: 'idle', state: 'patrol', pos: [-1.65, 0, -0.65] } as unknown as GuardInfo;
+    a.st.cook = { id: 'cook', legs: 'idle', state: 'patrol', pos: [-1.65, 0, -0.65], sees: false, meter: 0 } as unknown as GuardInfo;
+    await a.run(2);
+    a.bus.emit('ai:state', { id: 'cook', from: 'patrol', to: 'search', reason: 'tipped', archetype: 'night_cook' });
+    await a.run(0.3);
+    expect(a.st.tips.length).toBe(1);
+    // Behind the bin, never tucked in: he gives up and the beat is done.
+    a.bus.emit('ai:state', { id: 'cook', from: 'search', to: 'return', reason: 'searched', archetype: 'night_cook' });
+    expect([...a.st.completed]).toEqual([M02.lid, M02.hide]);
+    await a.run(0.3);
+    expect(a.played).toContain('M02_gave_up');
+    // No line about the dust under the fridge for a rat that never hid.
+    expect(a.played).not.toContain('M02_hid');
+  });
+
+  it('P5-037: a search that ends with the rat in his sight and his eye filling does not end the beat: he searches again on his next pass', async () => {
+    const a = setup({ current: M02.lid });
+    follow(a);
+    a.st.cook = { id: 'cook', legs: 'idle', state: 'patrol', pos: [-1.65, 0, -0.65], sees: true, meter: 0.45 } as unknown as GuardInfo;
     await a.run(2);
     a.bus.emit('ai:state', { id: 'cook', from: 'patrol', to: 'search', reason: 'tipped', archetype: 'night_cook' });
     await a.run(0.3);
@@ -294,11 +358,30 @@ describe('M02 director', () => {
     expect(a.st.tips.length).toBe(first); // he walks his lane first
     await a.run(6);
     expect(a.st.tips.length).toBe(first + 1);
-    // This time the rat is hidden when it ends.
+    // A glimpse at the edge of the dark (in his cone, the eye still low) is not being seen: this time the beat ends.
+    a.st.cook = { ...a.st.cook, sees: true, meter: 0.1 } as GuardInfo;
+    a.bus.emit('ai:state', { id: 'cook', from: 'patrol', to: 'search', reason: 'tipped', archetype: 'night_cook' });
+    a.bus.emit('ai:state', { id: 'cook', from: 'search', to: 'return', reason: 'searched', archetype: 'night_cook' });
+    expect([...a.st.completed]).toEqual([M02.lid, M02.hide]);
+  });
+
+  it('a search that ends with the rat in his sight still ends the beat when the rat is tucked into a hide spot', async () => {
+    const a = setup({ current: M02.hide });
+    a.st.cook = { id: 'cook', legs: 'idle', state: 'search', pos: [1.2, 0, -0.9], sees: true, meter: 0.5 } as unknown as GuardInfo;
+    await a.run(0.3);
     a.bus.emit('ai:state', { id: 'cook', from: 'patrol', to: 'search', reason: 'tipped', archetype: 'night_cook' });
     a.bus.emit('player:hide', { hidden: true, spot: 'hide_fridge', kind: 'under' });
     a.bus.emit('ai:state', { id: 'cook', from: 'search', to: 'return', reason: 'searched', archetype: 'night_cook' });
-    expect([...a.st.completed]).toEqual([M02.lid, M02.hide]);
+    expect(a.st.completed).toEqual([M02.hide]);
+  });
+
+  it('a search that turns into a chase (he spotted the rat) does not end the beat', async () => {
+    const a = setup({ current: M02.hide });
+    await a.run(0.3);
+    a.bus.emit('ai:state', { id: 'cook', from: 'patrol', to: 'search', reason: 'tipped', archetype: 'night_cook' });
+    a.bus.emit('ai:state', { id: 'cook', from: 'search', to: 'alert', reason: 'spotted', archetype: 'night_cook' });
+    await a.run(0.3);
+    expect(a.st.completed).toEqual([]);
   });
 
   it('the lid waits until the cook stands at the far west end of his lane, and falls anyway after 14 s', async () => {

@@ -120,7 +120,7 @@ export interface RetryInfo {
   holdMs: number;
   /** P4-057: where the run goes back to ("Back to checkpoint 2 of 3", "Back to the start"), shown on the black and under the toast. */
   back?: string;
-  /** P4-057: the step it restarts at ("Step 4: Hide under the fridge until the cook gives up"). */
+  /** P4-057: the step it restarts at ("Step 4: Stay hidden until the cook gives up"). */
   step?: string | null;
 }
 

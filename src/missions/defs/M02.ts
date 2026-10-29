@@ -16,7 +16,8 @@ import type { MissionDef } from '../runtime/def';
  *  4 The cook hears something and searches: hide under   m02_lid (scripted, a few seconds: the second scrap is in, the pot lid is
  *    the fridge                                            knocked off the range when the cook is at the far end of his lane),
  *                                                          m02_hide (scripted, starts with the clang: the cook searches, it ends
- *                                                          when he gives up while the rat is hidden, `under_fridge`)
+ *                                                          when he gives up while the rat is hidden or out of his sight; P5-037:
+ *                                                          the marker and Ginko suggest `under_fridge`, only a catch fails)
  *  5 Drop down to the den pantry with the last scrap     m02_last (deliver the last scrap, the drain then opens), m02_drop (reach the
  *                                                          den pantry), m02_end (Miso, the closing talk)
  * Start: the den next to the kitchen pipe (`a_pipe_foot`, a step before the pipe mouth `kitchen_pipe`: a rat that starts ON a link
@@ -39,7 +40,7 @@ export const M02_MISSION: MissionDef = {
     { id: M02.shadow, type: 'reach', text: 'Sneak past the night cook to the sink counter', anchor: 'shade_a', radius: 0.3, region: 'ramen_kitchen', after: [M02.pipe] },
     { id: M02.scraps, type: 'deliver', text: 'Carry the scraps to the floor drain, one at a time', at: DRAIN_DROP, count: 2, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.shadow] },
     { id: M02.lid, type: 'scripted', text: 'Stay out of the cook\'s sight', region: 'ramen_kitchen', after: [M02.scraps] },
-    { id: M02.hide, type: 'scripted', text: 'Hide under the fridge until the cook gives up', marker: 'under_fridge', region: 'ramen_kitchen', after: [M02.lid] },
+    { id: M02.hide, type: 'scripted', text: 'Stay hidden until the cook gives up', marker: 'under_fridge', region: 'ramen_kitchen', after: [M02.lid] },
     { id: M02.last, type: 'deliver', text: 'Carry the last scrap to the floor drain', at: DRAIN_DROP, marker: 'floor_drain', region: 'ramen_kitchen', after: [M02.hide] },
     { id: M02.drop, type: 'reach', text: 'Drop down the drain to the den pantry', anchor: 'pantry', radius: 0.3, region: 'den', after: [M02.last] },
     { id: M02.end, type: 'talk', text: 'Listen to Miso', dialogue: 'M02_end', auto: true, region: 'den', after: [M02.drop] },
@@ -55,7 +56,7 @@ export const M02_MISSION: MissionDef = {
   // P2-172: the places the script judges itself (the trigger audit, harness/bin/triggers.mjs).
   spots: [
     { objective: M02.lid, region: 'ramen_kitchen', radius: null, note: 'state: the lid falls and the cook comes; no place to stand' },
-    { objective: M02.hide, region: 'ramen_kitchen', radius: null, note: 'state: hidden when the cook gives up (hide_fridge has a Hide prompt, marker under_fridge)' },
+    { objective: M02.hide, region: 'ramen_kitchen', radius: null, note: 'state: hidden or unseen when the cook gives up (any hide spot or out of his sight; the marker suggests under_fridge, hide_fridge has a Hide prompt)' },
   ],
   // P4-074: Ginko's brief beside the kitchen pipe; Obaa Miso by her pantry when Haru drops in with the scraps.
   cast: [

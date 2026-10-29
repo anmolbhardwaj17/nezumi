@@ -16876,6 +16876,99 @@
   "_note": "P4-071: frame sequences, one frame every 150 ms (screencast.mjs + frameseq.mjs), of the last step: M01 (talk ending, Next), M05 (Back to den), M07 (finale cutscene, Next), M10 and M20 (finale, end beat, results, then both chapter cards after the results, Enter skips the second; Next into Chapter 2 and Chapter 3; P4-093, P4-094), M30 (P4-035: the trap played from the sign, CH3_end's last shot, end beat, results, Back to den, Chapter 3 complete and the Chapter 4 card, the den) and a region travel (back_alley roof ladder, up, down, up). Each shows the end beat (camera onto Haru, Mission complete title), the results card fading in, the loading screen with the destination and a tip, the arrival. Fails on plain black over 0.5 s outside the loading screen or a game picture that stops changing over 0.5 s. darkOk: the sheets hold loading screens and a finale's dip to black. The verifier reads tx_*_every150_*.png."
  },
  {
+  "name": "m02_markers",
+  "lockstep": true,
+  "steps": [
+   {
+    "wait": 300
+   },
+   {
+    "call": "startMission",
+    "args": [
+     "M02",
+     {
+      "checkpoint": 1
+     }
+    ],
+    "timeout": 60000
+   },
+   {
+    "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+    "timeout": 15000
+   },
+   {
+    "settle": 1
+   },
+   {
+    "script": "harness/verify/scripts/m02_markers.js",
+    "timeout": 120000
+   }
+  ],
+  "_note": "P5-037 SHOT script (cameraPlace): M02 from cp_shade (the scraps beat). The HUD marker and goal ring sit on each scrap at its own height from where it is the nearest: the chashu end on the range's back shelf seen from counter A (the kitchen top, Anmol's bug: it was marked on the floor inside the range), the cheese rind and the noodle clump on the tile; the noodle clump picked up (interact press) moves the marker to the floor drain. Shots m02_marker_chashu, m02_marker_rind, m02_marker_noodle, m02_marker_drain."
+ },
+ {
+  "name": "m02_hide_unseen",
+  "lockstep": true,
+  "steps": [
+   {
+    "wait": 300
+   },
+   {
+    "call": "startMission",
+    "args": [
+     "M02",
+     {
+      "checkpoint": 2
+     }
+    ],
+    "timeout": 60000
+   },
+   {
+    "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+    "timeout": 15000
+   },
+   {
+    "settle": 1
+   },
+   {
+    "script": "harness/verify/scripts/m02_hide_unseen.js",
+    "timeout": 300000
+   }
+  ],
+  "_note": "P5-037 input only: M02 from cp_scraps (on the drain, the lid beat). The rat sneaks behind the trash bin against the south wall and stands still, never pressing Hide (player.hidden stays false); the lid falls, the cook searches the lid, the drain, the fridge front and the range without seeing the rat and gives up (search>return), and the hide beat ends there: objective m02_last, no alert, no catch. Shots m02_unseen_search, m02_unseen_done."
+ },
+ {
+  "name": "m02_hide_fridge",
+  "lockstep": true,
+  "steps": [
+   {
+    "wait": 300
+   },
+   {
+    "call": "startMission",
+    "args": [
+     "M02",
+     {
+      "checkpoint": 2
+     }
+    ],
+    "timeout": 60000
+   },
+   {
+    "waitFor": "window.__nezumi.debug.state().region === 'ramen_kitchen' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+    "timeout": 15000
+   },
+   {
+    "settle": 1
+   },
+   {
+    "script": "harness/verify/scripts/m02_hide_fridge.js",
+    "timeout": 300000
+   }
+  ],
+  "_note": "P5-037 input only: M02 from cp_scraps (the lid beat). The rat waits behind the island while the cook faces the fridge, crosses to the fridge when he walks back west, squeezes into the pocket and presses Hide (hidden, spot hide_fridge); the lid falls, the cook searches within 1.5 m of the pocket and gives up, and the hide beat ends with the rat still tucked in: objective m02_last, no alert, no catch. The suggested spot still works. Shots m02_fridge_hidden, m02_fridge_done."
+ },
+ {
   "name": "mission_chain",
   "steps": [
    {

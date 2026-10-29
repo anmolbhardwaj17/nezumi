@@ -320,7 +320,8 @@
 
     { "path": "src/missions/", "scenarios": ["m02_caught_flow", "m02_lid", "m01_flood", "results_next", "checkpoint_facing", "caught_flow_reasons"] },
     { "path": "src/missions/m01", "scenarios": ["m01_flood", "m01_subtitles", "results_next_m01", "camera_m01_jump"] },
-    { "path": "src/missions/m02", "scenarios": ["m02_caught_flow", "m02_lid", "caught_flow_reasons", "loading_m01_m02"] },
+    { "path": "src/missions/m02", "scenarios": ["m02_caught_flow", "m02_lid", "caught_flow_reasons", "loading_m01_m02", "m02_markers", "m02_hide_unseen", "m02_hide_fridge", "m02_caught"] },
+    { "path": "src/missions/defs/M02.ts", "scenarios": ["m02_markers", "m02_hide_unseen", "m02_hide_fridge", "m02_caught", "m02_caught_flow"] },
     { "path": "src/missions/m04", "scenarios": ["m04_capsule_seen", "m04_capsule_tight", "caught_flow_reasons"] },
     { "path": "src/missions/m05", "scenarios": ["m05_hose", "m05_cat_wakes", "m05_denki", "m05_floor_gate"] },
     { "path": "src/missions/alleyGate.ts", "scenarios": ["m05_floor_gate", "m18_floor_gate"] },

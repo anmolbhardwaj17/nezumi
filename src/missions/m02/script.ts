@@ -5,7 +5,8 @@ import { beatClear, DialogueQueue, GivenInstructions, instructionAllowed, instru
 import { GoalEta } from '../runtime/eta';
 import type { Interactable } from '../../systems/interact';
 import type { MissionScript, MissionScriptHost } from '../runtime/def';
-import { BEAT_OF, COOK_ID, COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, KITCHEN_ID, KNOCK_AT_X, KNOCK_WAIT, LID, M02, SCRAPS, scrapsLeft, SEARCH_SECONDS, SEARCH_SPOTS } from './data';
+import { THRESHOLDS } from '../../actors/ai/tuning';
+import { BEAT_OF, COOK_ID, COOK_SPAWN, deliveredCount, DRAIN_DROP, DRAIN_POS, KITCHEN_ID, KNOCK_AT_X, KNOCK_WAIT, LID, M02, markedScrap, SCRAPS, scrapsLeft, SEARCH_SECONDS, SEARCH_SPOTS } from './data';
 import { createLid, LID_HITS, LID_REST, type LidMesh } from './lid';
 import { createScrapKit, type ScrapKit } from './scraps';
 
@@ -52,7 +53,7 @@ const HIDDEN_LINE_DELAY = 6.5;
 const LID_DELAY = 0.2;
 /** Seconds the hide objective may wait for a cook that is not there before it gives in (a failsafe, never reached in play). */
 const NO_COOK_GIVE_UP = 6;
-/** Seconds the cook walks his lane before he searches again after a search that found nothing and the rat was out in the open. */
+/** Seconds the cook walks his lane before he searches again after a search that ended with the rat in his sight (P5-037). */
 const RESEARCH_DELAY = 7;
 
 /** A mission event when the last scrap is down (informational; the pantry is filled by the def's `ingredients`, P2-017). */
@@ -63,7 +64,8 @@ export const INGREDIENT_HOOK = 'ingredient';
  * in it) it spawns the night cook on his mopping loop, puts the scraps that are not in the drain yet on the floor, the pot lid on
  * the front burner and the drain's "Drop in" spot. It then plays the file's lines on the beats, keeps the HUD marker on the nearest
  * scrap or the drain, mops (a slosh with every step the cook takes) and runs the search: after the second scrap the lid is
- * knocked off the range, the cook is sent to search the lid and the fridge front, and the hide objective ends when he gives up.
+ * knocked off the range, the cook is sent to search the lid and the fridge front, and the hide objective ends when he gives up
+ * while the rat is hidden or out of his sight (P5-037: under the fridge is the suggested spot, not the only one).
  */
 export function createM02Script(host: MissionScriptHost): MissionScript {
   const triggers = triggersOf(m02Dialogue);
@@ -94,6 +96,8 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
   let lid: LidMesh | null = null;
   let kit: ScrapKit | null = null;
   const lying = new Map<string, Vec3Tuple>();
+  /** P5-037: the scrap the marker is on (it stays there until another is clearly nearer). */
+  let marked: string | null = null;
   // What the player carries and has done.
   let carrying: string | null = null;
   let pickedBefore = false;
@@ -139,6 +143,7 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
     kit?.dispose();
     kit = null;
     lying.clear();
+    marked = null;
     kitchenReady = false;
   };
 
@@ -254,8 +259,10 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
         fire('event:scrap_picked', BEAT_OF[cur ?? ''] ?? 3);
       }
     }),
-    host.bus.on('item:drop', () => {
+    host.bus.on('item:drop', (e) => {
       carrying = null;
+      // P5-037: a scrap put down somewhere else is marked where it now lies (about its floor: the drop point is its centre).
+      if (SCRAPS.some((d) => d.id === e.id)) lying.set(e.id, [e.pos[0], Math.max(0, e.pos[1] - 0.03), e.pos[2]]);
     }),
     host.bus.on('item:deliver', (e) => {
       if (e.at !== DRAIN_DROP) return;
@@ -276,13 +283,14 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
       else if (searching && e.from === 'search' && e.to !== 'alert') {
         searching = false;
         if (cur !== M02.hide) return;
-        if (hiddenNow) {
-          // He gave up while the rat was tucked in: the beat is done. "Back to the drain" (the last scrap's beat) goes first: the
+        if (hiddenNow || !cookNotices()) {
+          // He gave up and the rat is tucked in or out of his sight (P5-037, Anmol 2026-10-29: the fridge is the suggested spot,
+          // not the only one; only a catch fails): the beat is done. "Back to the drain" (the last scrap's beat) goes first: the
           // new objective's own lines are queued in this same call (P2-129 enters the beat on objective_start).
           fireAfterHide('event:cook_gave_up', BEAT_OF[M02.last] ?? 5);
           host.complete(M02.hide);
         } else {
-          // Not hidden and not seen: he goes back to his lane and searches the area again on his next pass.
+          // He gives up with the rat in his sight and his eye filling: he goes back to his lane and searches again on his next pass.
           tipAt = host.elapsed() + RESEARCH_DELAY;
         }
       }
@@ -298,20 +306,22 @@ export function createM02Script(host: MissionScriptHost): MissionScript {
     }),
   ];
 
-  /** The nearest scrap that still lies around, or the drain while the mouth is full. */
+  /**
+   * The scrap to pick up (P5-037: the nearest in 3D, at its own height, so the chashu end on the back shelf is marked up there),
+   * or the drain while the mouth is full.
+   */
   const markerTarget = (feet: Vec3Tuple): Vec3Tuple | null => {
     if (!deliverOpen()) return null;
     if (carrying) return DRAIN_POS;
-    let best: Vec3Tuple | null = null;
-    let bd = Infinity;
-    for (const p of lying.values()) {
-      const d = Math.hypot(p[0] - feet[0], p[2] - feet[2]);
-      if (d < bd) {
-        bd = d;
-        best = p;
-      }
-    }
-    return best ? [best[0], 0, best[2]] : DRAIN_POS;
+    marked = markedScrap(feet, lying, marked);
+    const p = marked ? lying.get(marked) : undefined;
+    return p ? [p[0], p[1], p[2]] : DRAIN_POS;
+  };
+
+  /** P5-037: the cook has the rat in his sight and his eye is filling (not a glimpse at the edge of the dark). */
+  const cookNotices = (): boolean => {
+    const cook = host.guards().find((g) => g.id === COOK_ID);
+    return !!cook && cook.sees && cook.meter >= THRESHOLDS.suspicious;
   };
 
   /** Runs the lid fall and the tip off. */

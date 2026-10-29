@@ -205,15 +205,6 @@
           "voice": "vo_M02_160",
           "note": "low, urgent",
           "offscreen": "handler"
-        },
-        {
-          "id": "M02_180",
-          "speaker": "haru",
-          "text": "It is very dusty down here...",
-          "emotion": "nervous",
-          "trigger": "beat:4",
-          "voice": "vo_M02_180",
-          "note": "whisper, stifling a sneeze"
         }
       ]
     },
@@ -228,6 +219,15 @@
           "voice": "vo_M02_190",
           "note": "whisper",
           "offscreen": "handler"
+        },
+        {
+          "id": "M02_180",
+          "speaker": "haru",
+          "text": "It is very dusty down here...",
+          "emotion": "nervous",
+          "trigger": "event:hid",
+          "voice": "vo_M02_180",
+          "note": "whisper, stifling a sneeze (P5-037: plays once Haru is tucked into a hide spot, not at the clang)"
         }
       ]
     },

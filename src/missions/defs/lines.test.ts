@@ -40,7 +40,7 @@ const ACTIONS: Record<string, RegExp> = {
   sprint: /\bsprint/i,
   sneak: /\bsneak/i,
   climb: /\bclimb/i,
-  hide: /\b(hide|hiding|hid)\b/i,
+  hide: /\b(hide|hiding|hid|hidden)\b/i,
   squeeze: /\bsqueez/i,
   jump: /\bjump/i,
 };

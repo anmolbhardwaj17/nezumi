@@ -62,8 +62,9 @@ export const LID = { from: [0.27, 0.962, -1.45] as Vec3Tuple, land: [0.5, 0, -0.
 /**
  * Where the cook searches after the clang: the lid, the spot where the rat just was (a step from the drain), the middle of the east
  * wall in front of the fridge (0.8 m from the pocket under it), then back toward the range. The rat has about 16 s to get under the
- * fridge; a rat that stays out in the open is found like any other, one in the pocket is not (he stands too far from it, and the
- * fridge is between them). The search ends 3 m from the fridge: the hide camera keeps off the nearest human within 2.5 m, and a cook
+ * fridge (the suggested spot); a rat that stays out in his sight is found like any other, one in the pocket is not (he stands too
+ * far from it, and the fridge is between them). P5-037: a rat he does not see when he gives up (any hide spot, behind the bin, in
+ * a dark corner) ends the beat too. The search ends 3 m from the fridge: the hide camera keeps off the nearest human within 2.5 m, and a cook
  * standing at the fridge front would push it against the back wall.
  */
 export const SEARCH_SPOTS: readonly Vec3Tuple[] = [
@@ -84,3 +85,26 @@ export const SEARCH_SECONDS = 40;
 
 /** The drain, for the deliver spot and the marker. */
 export const DRAIN_POS: Vec3Tuple = [DRAIN.x, 0, DRAIN.z];
+
+/** P5-037: a scrap the marker stays on keeps it until another one is this much nearer (m), so the marker does not flicker between two. */
+export const MARKER_STICK = 0.3;
+
+/**
+ * P5-037 (Anmol 2026-10-29: the marker on the counter top scrap was wrong): the scrap the HUD marker points at. Measured in 3D from
+ * the rat's feet, so a rat up on counter A gets the chashu end on the range's back shelf (1.27 m up) and not a scrap on the tile
+ * below; the point keeps its height (the old marker put every scrap on the floor, which hid the chashu's marker inside the range).
+ * `prev` (the scrap marked last) keeps the marker until another scrap is `MARKER_STICK` nearer. Null when no scrap lies around.
+ */
+export function markedScrap(feet: Vec3Tuple, lying: ReadonlyMap<string, Vec3Tuple>, prev: string | null): string | null {
+  const d = (p: Vec3Tuple): number => Math.hypot(p[0] - feet[0], p[1] - feet[1], p[2] - feet[2]);
+  let best: string | null = null;
+  let bd = Infinity;
+  for (const [id, p] of lying) {
+    const dd = d(p) - (id === prev ? MARKER_STICK : 0);
+    if (dd < bd) {
+      bd = dd;
+      best = id;
+    }
+  }
+  return best;
+}

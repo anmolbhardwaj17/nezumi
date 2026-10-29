@@ -86,6 +86,11 @@ const wait4High = (to: P): ((w: World) => boolean) => caution(to, true);
 
 /** What the hide beat showed (read by the `waitUntil` that follows it). */
 const proof = { searchedNear: false, alert: false };
+/** Notes an alert seen on the way to the fridge (the hide step's own check only runs once the rat is in the pocket). */
+const noteAlert = (w: World): boolean => {
+  if (w.guard('cook')?.state === 'alert') proof.alert = true;
+  return false;
+};
 
 /** Walks the legs in order, waiting at each for the cook to look away. */
 const walk = (...legs: P[]): Step[] => legs.map((to) => goto(to, { tol: 0.12, holdWhile: wait4(to), timeout: 60 }));
@@ -255,7 +260,7 @@ export const M02_SOLUTION: Solution = {
     shot('m02_beat4_slot'),
     retry(
       [
-        goto([1.75, -1.05], { tol: 0.1, holdWhile: wait4([1.75, -1.05]), timeout: 30 }),
+        goto([1.75, -1.05], { tol: 0.1, holdWhile: (w) => noteAlert(w) || wait4([1.75, -1.05])(w), timeout: 30 }),
         face({ yaw: PI / 2 }),
         goto([2.16, -1.05], { tol: 0.05, timeout: 20 }),
         waitUntil('to be in the pocket', (w) => (w.pos()?.[0] ?? 0) > 2.1, { timeout: 5 }),
@@ -277,7 +282,10 @@ export const M02_SOLUTION: Solution = {
       (w) => w.mission().done.includes('m02_hide'),
       { tries: 2 },
     ),
-    waitUntil('proof: the cook searched near the fridge while the rat was hidden, no alert', () => proof.searchedNear && !proof.alert, { timeout: 1 }),
+    // P5-037: the beat ends when he gives up with the rat tucked in OR out of his sight, so a bot that waits in the dark in front of
+    // the fridge (holding while he searches its front) may see it end before it squeezes in. Either way: no alert in the beat
+    // (the fridge hide itself is proved by the scenario m02_hide_fridge, the unseen end by m02_hide_unseen).
+    waitUntil('proof: the hide beat ended with no alert', (w) => !proof.alert && w.mission().done.includes('m02_hide'), { timeout: 1 }),
     // Out of the slot and a step clear of the fridge (still in the gap the rat is in the squeeze mode, and in plain sight).
     goto([1.55, -1.0], { tol: 0.08, holdWhile: wait4([1.55, -1.0]), timeout: 30 }),
 
