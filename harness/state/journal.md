@@ -1540,3 +1540,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-29 13:43 [P4-100] start (attempt 1): Flake: fight_feedback reads stamina cost arc as null under load
 - 2026-10-29 13:53 [P4-101] added: Gate retry: accept last full run plus a targeted rerun of what failed
 - 2026-10-29 13:53 mentor message mmvta17li handled: Done. P4-101 changes the gate so a narrow fix needs only the failed items, quick and every mission once. Shared-code fixes still get the full run. It lands before the P4 retry.
+- 2026-10-29 14:05 [P4-101] start (attempt 1): Gate retry: accept last full run plus a targeted rerun of what failed
