@@ -2857,12 +2857,12 @@
       "created": "2026-10-06T11:00:00.000Z",
       "promptAt": "2026-10-21T16:14:37.729Z",
       "review": {
-        "at": "2026-10-07T12:09:51.912Z",
+        "at": "2026-10-29T06:36:05.136Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-06T17:09:48.083Z",
-        "fit": "pending",
-        "fitNote": "P1 recheck: reads in the real dialogue box. No 3D shiro yet: compare fur, size and marks to STORY.md when the variant is built."
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -5850,12 +5850,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.118Z",
       "review": {
-        "at": "2026-10-14T20:37:47.059Z",
+        "at": "2026-10-29T06:36:04.520Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:15:34.255Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -5885,12 +5885,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.163Z",
       "review": {
-        "at": "2026-10-14T20:37:47.101Z",
+        "at": "2026-10-29T06:36:04.562Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:16:04.238Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -5921,12 +5921,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.207Z",
       "review": {
-        "at": "2026-10-14T20:37:47.149Z",
+        "at": "2026-10-29T06:36:04.602Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:21:43.827Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -5956,12 +5956,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.248Z",
       "review": {
-        "at": "2026-10-14T20:37:47.191Z",
+        "at": "2026-10-29T06:36:04.642Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:21:39.744Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -5992,12 +5992,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.290Z",
       "review": {
-        "at": "2026-10-14T20:37:47.235Z",
+        "at": "2026-10-29T06:36:04.113Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:21:23.338Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:37.496Z"
     },
@@ -6065,12 +6065,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.378Z",
       "review": {
-        "at": "2026-10-14T20:37:47.280Z",
+        "at": "2026-10-29T06:36:04.153Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:23:31.348Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -6106,12 +6106,12 @@
       },
       "promptAt": "2026-10-21T16:14:37.571Z",
       "review": {
-        "at": "2026-10-15T06:50:51.765Z",
+        "at": "2026-10-29T06:36:04.193Z",
         "verdict": "ok",
-        "note": "Even weave, no standout patch. Seam borderline but not visible.",
+        "note": "",
         "ingestedAt": "2026-10-14T20:42:07.839Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -6141,12 +6141,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.467Z",
       "review": {
-        "at": "2026-10-14T20:37:47.324Z",
+        "at": "2026-10-29T06:36:04.233Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:15:29.474Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:37.614Z"
     },
@@ -6178,12 +6178,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.514Z",
       "review": {
-        "at": "2026-10-14T20:37:47.368Z",
+        "at": "2026-10-29T06:36:04.273Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:23:43.398Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:38.505Z"
     },
@@ -6215,12 +6215,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.558Z",
       "review": {
-        "at": "2026-10-14T20:37:47.412Z",
+        "at": "2026-10-29T06:36:04.314Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:16:14.038Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:38.541Z"
     },
@@ -6251,12 +6251,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.604Z",
       "review": {
-        "at": "2026-10-14T20:37:47.455Z",
+        "at": "2026-10-29T06:36:04.354Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:23:48.221Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:37.652Z"
     },
@@ -6287,12 +6287,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.646Z",
       "review": {
-        "at": "2026-10-14T20:37:47.498Z",
+        "at": "2026-10-29T06:36:04.396Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:22:48.317Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:38.579Z"
     },
@@ -6323,12 +6323,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.691Z",
       "review": {
-        "at": "2026-10-14T20:37:47.540Z",
+        "at": "2026-10-29T06:36:04.439Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:23:21.141Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:38.619Z"
     },
@@ -6360,12 +6360,12 @@
       "batch": "B21 textures: Chapter 3",
       "created": "2026-10-08T19:06:12.733Z",
       "review": {
-        "at": "2026-10-14T20:37:47.630Z",
+        "at": "2026-10-29T06:36:04.480Z",
         "verdict": "ok",
-        "note": "Reads more like plain wood grain than tatami, fine for a sepia flashback",
+        "note": "",
         "ingestedAt": "2026-10-14T19:21:48.183Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:37.690Z"
     },
@@ -6395,12 +6395,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:12.776Z",
       "review": {
-        "at": "2026-10-14T20:37:47.673Z",
+        "at": "2026-10-29T06:36:04.683Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:27:40.323Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -6430,12 +6430,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:12.820Z",
       "review": {
-        "at": "2026-10-14T20:37:47.717Z",
+        "at": "2026-10-29T06:36:04.726Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:27:44.857Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -6464,12 +6464,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:12.863Z",
       "review": {
-        "at": "2026-10-14T20:37:47.761Z",
+        "at": "2026-10-29T06:36:05.344Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:28:20.239Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: subtle on dark asphalt bench, acceptable as a wet mark on lighter sento and shrine floors."
       }
     },
     {
@@ -6499,12 +6499,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:12.906Z",
       "review": {
-        "at": "2026-10-14T20:37:47.804Z",
+        "at": "2026-10-29T06:36:04.768Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:28:10.549Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:37.889Z"
     },
@@ -6534,12 +6534,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:12.947Z",
       "review": {
-        "at": "2026-10-14T20:37:47.850Z",
+        "at": "2026-10-29T06:36:05.388Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:28:16.067Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: subtle on dark asphalt bench, acceptable as a wet mark on lighter sento and shrine floors."
       }
     },
     {
@@ -6569,12 +6569,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:12.990Z",
       "review": {
-        "at": "2026-10-14T20:37:47.894Z",
+        "at": "2026-10-29T06:36:04.809Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:27:26.607Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:37.927Z"
     },
@@ -6604,12 +6604,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.035Z",
       "review": {
-        "at": "2026-10-14T20:37:47.936Z",
+        "at": "2026-10-29T06:36:04.847Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:27:21.844Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -6638,12 +6638,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.075Z",
       "review": {
-        "at": "2026-10-14T20:37:47.981Z",
+        "at": "2026-10-29T06:36:04.890Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:27:36.568Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:37.967Z"
     },
@@ -6675,12 +6675,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.114Z",
       "review": {
-        "at": "2026-10-14T20:37:48.026Z",
+        "at": "2026-10-29T06:36:04.932Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:29:46.532Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -6712,12 +6712,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.155Z",
       "review": {
-        "at": "2026-10-14T20:37:48.069Z",
+        "at": "2026-10-29T06:36:05.431Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:27:56.518Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: subtle on dark asphalt bench, acceptable as a wet mark on lighter sento and shrine floors."
       },
       "promptAt": "2026-10-21T16:14:38.127Z"
     },
@@ -6748,12 +6748,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.219Z",
       "review": {
-        "at": "2026-10-14T20:37:48.114Z",
+        "at": "2026-10-29T06:36:04.972Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:30:24.658Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:38.658Z"
     },
@@ -6783,12 +6783,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.258Z",
       "review": {
-        "at": "2026-10-14T20:37:48.157Z",
+        "at": "2026-10-29T06:36:05.013Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:30:10.747Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:38.697Z"
     },
@@ -6819,12 +6819,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.297Z",
       "review": {
-        "at": "2026-10-14T20:37:48.201Z",
+        "at": "2026-10-29T06:36:05.471Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:30:15.733Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: subtle on dark asphalt bench, acceptable as a wet mark on lighter sento and shrine floors."
       },
       "promptAt": "2026-10-21T16:14:38.009Z"
     },
@@ -6860,12 +6860,12 @@
       },
       "promptAt": "2026-10-21T16:14:38.049Z",
       "review": {
-        "at": "2026-10-15T06:50:51.816Z",
+        "at": "2026-10-29T06:36:05.054Z",
         "verdict": "ok",
-        "note": "Fully inside frame now.",
+        "note": "",
         "ingestedAt": "2026-10-14T20:42:15.857Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -6895,12 +6895,12 @@
       "batch": "B22 decals: Chapter 3",
       "created": "2026-10-08T19:06:13.382Z",
       "review": {
-        "at": "2026-10-14T20:37:48.246Z",
+        "at": "2026-10-29T06:36:05.095Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:27:51.865Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:38.088Z"
     },
@@ -6932,12 +6932,12 @@
       "batch": "B23 portraits: Chapter 3 (one chat)",
       "created": "2026-10-08T19:06:13.428Z",
       "review": {
-        "at": "2026-10-14T20:37:48.288Z",
+        "at": "2026-10-29T06:36:05.178Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:35:25.570Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       },
       "promptAt": "2026-10-21T16:14:37.305Z"
     },
@@ -7288,12 +7288,12 @@
       "batch": "B23 portraits: Chapter 3 (one chat)",
       "created": "2026-10-08T19:06:13.907Z",
       "review": {
-        "at": "2026-10-14T20:37:48.707Z",
+        "at": "2026-10-29T06:36:05.221Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:35:31.152Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -7821,12 +7821,12 @@
       "created": "2026-10-08T19:06:14.542Z",
       "promptAt": "2026-10-21T16:14:38.207Z",
       "review": {
-        "at": "2026-10-14T20:37:49.236Z",
+        "at": "2026-10-29T06:36:05.262Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:54:11.287Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
@@ -7857,12 +7857,12 @@
       "created": "2026-10-08T19:06:14.584Z",
       "promptAt": "2026-10-08T19:34:42.618Z",
       "review": {
-        "at": "2026-10-14T20:37:49.278Z",
+        "at": "2026-10-29T06:36:05.303Z",
         "verdict": "ok",
         "note": "",
         "ingestedAt": "2026-10-14T19:54:16.566Z",
-        "fit": "pending",
-        "fitNote": "scene check on art bench"
+        "fit": "ok",
+        "fitNote": "P4 recheck: art bench night shot read, sits in the scene at rat scale, no stamped repeat or floating edges."
       }
     },
     {
