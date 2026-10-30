@@ -12,11 +12,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
-import { H, parseArgs, writeJSON, nowISO, git } from './lib.mjs';
+import { H, cliArgs, writeJSON, nowISO, git } from './lib.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, runStep, debugCall } from './browser.mjs';
 import { measureGpuCost } from './gpucost.mjs';
 
-const args = parseArgs(process.argv.slice(2));
+const USAGE = `bakecheck: the baked light's GPU cost on its pinned perf view at DPR 2, per preset (cap 0.2 ms).
+  node harness/bin/bakecheck.mjs [--region den|<id>] [--time night] [--presets medium,high] [--rounds 2] [--split] [--no-build] [--max-load 4]
+  --region <id>   that region's poses.json perf view (default den)
+  --split         also measure the split geometry with the plain materials
+  --help          print this and exit
+Builds unless --no-build. Writes harness/look_proof/bake/bakecheck_<region>_<time>.json.`;
+// P5-057: --help or an unknown flag prints the usage and exits before anything builds or writes.
+const args = cliArgs(process.argv.slice(2), ['region', 'time', 'presets', 'rounds', 'split', 'no-build', 'max-load'], USAGE);
 const region = String(args.region || 'den');
 const time = String(args.time || 'night');
 const presets = String(args.presets || 'medium,high').split(',');

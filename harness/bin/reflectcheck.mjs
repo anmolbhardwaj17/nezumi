@@ -12,11 +12,19 @@
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { H, parseArgs, readJSON, writeJSON, nowISO, git } from './lib.mjs';
+import { H, cliArgs, readJSON, writeJSON, nowISO, git } from './lib.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, runStep, debugCall } from './browser.mjs';
 import { measureGpuCost } from './gpucost.mjs';
 
-const args = parseArgs(process.argv.slice(2));
+const USAGE = `reflectcheck: the wet reflections' GPU cost (High SSR, Medium cards) on pinned perf views at DPR 2.
+  node harness/bin/reflectcheck.mjs [--views street,shotengai_west,den,ramen_kitchen,back_alley] [--presets medium,high]
+                                    [--rounds 2] [--focus 3] [--max-load <n>] [--wait-load 600] [--no-build]
+  --views <ids>   poses.json perf view ids (plus street). The default set writes harness/look_proof/reflectcheck.json;
+                  any other set writes harness/look_proof/reflectcheck_<id>_<id>.json, so a region run never clobbers it.
+  --help          print this and exit
+Builds unless --no-build.`;
+// P5-057: --help or an unknown flag prints the usage and exits before anything builds or writes.
+const args = cliArgs(process.argv.slice(2), ['views', 'presets', 'rounds', 'focus', 'max-load', 'wait-load', 'no-build'], USAGE);
 const presets = String(args.presets || 'medium,high').split(',');
 const rounds = Math.max(1, Number(args.rounds || 2));
 const focus = Number(args.focus || 0);
@@ -42,7 +50,12 @@ async function waitQuiet() {
   return { load: r3(os.loadavg()[0]), waitedSec: Math.round((Date.now() - t0) / 1000), others: otherHarnessRuns().length };
 }
 const poses = readJSON(H('look_proof', 'poses.json'));
-const want = String(args.views || 'street,shotengai_west,den,ramen_kitchen,back_alley').split(',');
+const DEFAULT_VIEWS = 'street,shotengai_west,den,ramen_kitchen,back_alley';
+const want = String(args.views || DEFAULT_VIEWS).split(',').map((v) => v.trim()).filter(Boolean);
+/** P5-056: the default set owns the committed reflectcheck.json; any other set writes its own file. */
+function reflectOutName(views) {
+  return views.join(',') === DEFAULT_VIEWS ? 'reflectcheck.json' : `reflectcheck_${views.map((v) => v.replace(/[^a-zA-Z0-9_-]/g, '_')).join('_')}.json`;
+}
 const STREET = { id: 'street', region: 'test_street', variant: { time: 'night', weather: 'rain' }, camera: 'puddle' };
 const views = [...(want.includes('street') ? [STREET] : []), ...poses.perf.views.filter((v) => want.includes(v.id) && !v.hub)];
 
@@ -153,7 +166,7 @@ async function main() {
     await server.close();
   }
   out.loadAtEnd = r3(os.loadavg()[0]);
-  const file = H('look_proof', 'reflectcheck.json');
+  const file = H('look_proof', reflectOutName(want));
   writeJSON(file, out);
   console.log(`reflectcheck: wrote ${path.relative(process.cwd(), file)} (load ${out.loadAtStart} to ${out.loadAtEnd})`);
 }

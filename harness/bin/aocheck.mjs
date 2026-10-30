@@ -13,14 +13,22 @@ import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import sharp from 'sharp';
-import { H, R, parseArgs, readJSON, writeJSON, nowISO, git } from './lib.mjs';
+import { H, R, cliArgs, readJSON, writeJSON, nowISO, git } from './lib.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, runStep, debugCall } from './browser.mjs';
 import { measureGpuCost } from './gpucost.mjs';
 import { measure } from './lightcheck.mjs';
 
-const args = parseArgs(process.argv.slice(2));
+const USAGE = `aocheck: the AO cost (pinned perf view) and look (on / off shots) at DPR 2, per preset.
+  node harness/bin/aocheck.mjs [--region <id>] [--presets medium,high] [--poses <id,id>] [--no-build] [--no-perf] [--no-shots] [--max-load 4]
+  --region <id>   that region's poses.json perf view and look proof poses; output in harness/look_proof/ao_<id>/ (default: the den set in harness/look_proof/ao/)
+  --help          print this and exit
+Builds unless --no-build. Raw frames go to harness/reports/aocheck_raw/ (git ignored); only aocheck.json and the 960 px jpgs land in look_proof.`;
+// P5-057: --help or an unknown flag prints the usage and exits before anything builds or writes.
+const args = cliArgs(process.argv.slice(2), ['region', 'presets', 'poses', 'no-build', 'no-perf', 'no-shots', 'max-load'], USAGE);
 const REGION = args.region ? String(args.region) : null;
 const OUT = REGION ? H('look_proof', `ao_${REGION}`) : H('look_proof', 'ao');
+// P5-057: the raw full size frames (about 115 MB) live in the git ignored reports folder, never next to the committed jpgs.
+const RAW = H('reports', REGION ? `aocheck_raw_${REGION}` : 'aocheck_raw');
 const presets = String(args.presets || 'medium,high').split(',');
 const maxLoad = Number(args['max-load'] ?? 4);
 // TECH "Lighting standard (P2B)": the AO's cap on the stable cost at DPR 2.
@@ -96,7 +104,7 @@ async function stagePage(browser, server, preset, query, region, variant) {
     return null;
   }, { region, variant });
   if (err) throw new Error(err);
-  return { page, log, ctx: { page, shotsDir: path.join(OUT, 'raw'), shots: [], perf: null }, call: (name, a, ms = 120000) => debugCall(page, name, a, ms) };
+  return { page, log, ctx: { page, shotsDir: RAW, shots: [], perf: null }, call: (name, a, ms = 120000) => debugCall(page, name, a, ms) };
 }
 
 async function main() {
@@ -214,7 +222,7 @@ async function main() {
     await browser.close().catch(() => {});
     await server.close();
   }
-  fs.rmSync(path.join(OUT, 'raw'), { recursive: true, force: true });
+  fs.rmSync(RAW, { recursive: true, force: true });
   result.loadAtEnd = r2(os.loadavg()[0]);
   writeJSON(path.join(OUT, 'aocheck.json'), result);
   console.log(`aocheck: wrote ${path.relative(R(), path.join(OUT, 'aocheck.json'))} (load ${result.loadAtStart} at start, ${result.loadAtEnd} at end)`);

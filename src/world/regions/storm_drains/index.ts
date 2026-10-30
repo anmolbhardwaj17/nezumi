@@ -57,6 +57,12 @@ import {
 const ID = 'storm_drains';
 /** P5-007: the reach's base bake density (m): coarse, so the bake budget's refinement still goes to the chamber. */
 const REACH_BAKE_TESS = 1.5;
+/**
+ * P5-056: the bake's triangle budget per part (`bakeBudgetOf`). The reach's refinement made its pinned perf view cost
+ * 0.23 ms (Medium) and 0.31 ms (High) against the 0.2 ms cap: its share is capped (worst error first, so the contact shade
+ * at wall feet and under props stays), and the chamber keeps about the share it had (the CH2_end hold shots).
+ */
+const BAKE_BUDGET = { chamber: 12_000, reach: 1_800 } as const;
 const HALF_PI = Math.PI / 2;
 /** Where the culvert's trickle runs (x): down the culvert's west half and over the landing's lip, clear of entrance_grate. */
 const TRICKLE_X = -0.42;
@@ -268,6 +274,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     wall.receiveShadow = true;
     wall.castShadow = false;
     wall.userData['bake'] = 'target';
+    wall.userData['bakeBudget'] = { group: 'chamber', max: BAKE_BUDGET.chamber };
     root.add(wall);
   }
   // Wall colliders: segments round the ring, solid where the wall is (the openings leave their gap; a lintel over them).
@@ -646,7 +653,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     m.castShadow = castsShadow(mat) && mat !== 'haze';
     m.receiveShadow = true;
     m.name = `drains_${mat}`;
-    if (litMaterial(m.material) && !(m.material as THREE.Material).transparent && mat !== 'glue' && mat !== 'glass') m.userData['bake'] = 'target';
+    if (litMaterial(m.material) && !(m.material as THREE.Material).transparent && mat !== 'glue' && mat !== 'glass') {
+      m.userData['bake'] = 'target';
+      m.userData['bakeBudget'] = { group: 'chamber', max: BAKE_BUDGET.chamber };
+    }
     root.add(m);
   }
   // P5-007 the reach's parts, merged on their own: a coarse bake density (its long walls and floors), so the bake's
@@ -661,6 +671,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     if (litMaterial(m.material) && !(m.material as THREE.Material).transparent && mat !== 'glue' && mat !== 'glass') {
       m.userData['bake'] = 'target';
       m.userData['bakeTess'] = REACH_BAKE_TESS;
+      m.userData['bakeBudget'] = { group: 'reach', max: BAKE_BUDGET.reach };
     }
     root.add(m);
   }

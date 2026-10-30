@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeFillOf, bakeTessOf, bakeOccluders, layoutHash, shownForTrace, type BakeHeader, type BakeSplits } from './bakeData';
+import { BAKE_PARAMS, BAKE_VERSION, bakeBudgetOf, bakeCommand, bakeFillOf, bakeTessOf, bakeOccluders, layoutHash, shownForTrace, type BakeHeader, type BakeSplits } from './bakeData';
 import { BAKE_LOOK, type BakeLookTweak } from './bake';
 import { Refiner } from './tessellate';
 import { practicalLevel, type Practical } from './materials';
@@ -532,6 +532,13 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
     await onProgress?.((k + 1) / layout.targets.length / 2);
   }
   added = work.reduce((s0, w) => s0 + w.r.triangleCount - w.tri0, 0);
+  // P5-056: the targets' own group budgets (`bakeBudgetOf`): what each group has added so far.
+  const budgets = work.map((w) => bakeBudgetOf(w.mesh));
+  const groupAdded = new Map<string, number>();
+  for (const [wi, w] of work.entries()) {
+    const b = budgets[wi];
+    if (b) groupAdded.set(b.group, (groupAdded.get(b.group) ?? 0) + w.r.triangleCount - w.tri0);
+  }
   // Rounds: every triangle the bake changes across is a candidate (score: the change times its size); the worst go first
   // until the triangle budget is spent. A bisection adds one triangle, plus about one more for its neighbour.
   for (let round = 0; round < BAKE_PARAMS.maxRounds; round++) {
@@ -576,7 +583,21 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
     const room = Math.floor((BAKE_PARAMS.maxAddedTriangles - added) / 2.2);
     if (!cands.length || room <= 0) break;
     cands.sort((x, y) => y.score - x.score || x.w - y.w || x.t - y.t);
-    const take = cands.slice(0, room);
+    // A group past its budget takes no more (its room is counted like the region's: about 2.2 triangles a bisection).
+    const groupRoom = new Map<string, number>();
+    for (const b of budgets) if (b && !groupRoom.has(b.group)) groupRoom.set(b.group, Math.floor((b.max - (groupAdded.get(b.group) ?? 0)) / 2.2));
+    const take: typeof cands = [];
+    for (const c of cands) {
+      if (take.length >= room) break;
+      const b = budgets[c.w];
+      if (b) {
+        const left = groupRoom.get(b.group) ?? 0;
+        if (left <= 0) continue;
+        groupRoom.set(b.group, left - 1);
+      }
+      take.push(c);
+    }
+    if (!take.length) break;
     rounds = round + 1;
     for (const [wi, w] of work.entries()) {
       const list = take.filter((c) => c.w === wi).map((c) => c.t).sort((x, y) => x - y);
@@ -587,6 +608,8 @@ export async function computeBake(root: THREE.Object3D, lights: TraceLight[], me
       const triBefore = w.r.triangleCount;
       w.r.passMarked(list);
       added += w.r.triangleCount - triBefore;
+      const b = budgets[wi];
+      if (b) groupAdded.set(b.group, (groupAdded.get(b.group) ?? 0) + w.r.triangleCount - triBefore);
       trace(w.r, w.vals, before);
     }
     await onProgress?.(0.5 + (round + 1) / BAKE_PARAMS.maxRounds / 2);

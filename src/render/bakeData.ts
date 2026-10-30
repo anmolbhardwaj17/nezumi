@@ -171,6 +171,22 @@ export function bakeTessOf(m: THREE.Object3D): number {
   return typeof t === 'number' && t > 0 ? t : BAKE_PARAMS.tess;
 }
 
+/**
+ * P5-056: a target's own share of the bake's triangle budget (`userData.bakeBudget = {group, max}`), or null. Every target
+ * of a group adds at most `max` triangles together (base density plus refine rounds, worst error first), inside the
+ * region's `BAKE_PARAMS.maxAddedTriangles`. A long region caps the parts the rat crosses at speed so their bake does not
+ * cost more GPU than its cap, without coarser base density (a coarse base on a floor leaves only AO corner vertices).
+ * Only a set value goes into the layout hash.
+ */
+export interface BakeBudget {
+  group: string;
+  max: number;
+}
+export function bakeBudgetOf(m: THREE.Object3D): BakeBudget | null {
+  const b = m.userData['bakeBudget'] as Partial<BakeBudget> | undefined;
+  return b && typeof b.group === 'string' && typeof b.max === 'number' && b.max >= 0 ? { group: b.group, max: Math.floor(b.max) } : null;
+}
+
 /** The meshes of `root` the bake writes to, in scene graph order (the order of the data in the file). */
 export function bakeTargets(root: THREE.Object3D): THREE.Mesh[] {
   const out: THREE.Mesh[] = [];
@@ -275,6 +291,11 @@ export function layoutHash(root: THREE.Object3D): BakeLayout {
     h.int(pos.count);
     h.int(g.index ? g.index.count : -1);
     if (typeof t.userData['bakeTess'] === 'number') h.int(7_000_000 + Math.round(bakeTessOf(t) * 1000));
+    const budget = bakeBudgetOf(t);
+    if (budget) {
+      h.str(budget.group);
+      h.int(8_000_000 + budget.max);
+    }
     verts += pos.count;
     const P = plain(pos);
     const N = plain(nrm);

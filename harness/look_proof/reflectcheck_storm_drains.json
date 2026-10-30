@@ -1,15 +1,15 @@
 {
-  "measuredAt": "2026-10-30T14:45:09.964Z",
-  "commit": "983f1b3a",
+  "measuredAt": "2026-10-30T16:12:42.046Z",
+  "commit": "48df141f",
   "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
-  "loadAtStart": 41.494,
+  "loadAtStart": 4.277,
   "rows": [
     {
       "view": "storm_drains",
       "preset": "medium",
-      "on": 4.512,
-      "off": 4.494,
-      "delta": 0.018,
+      "on": 4.635,
+      "off": 4.621,
+      "delta": 0.015,
       "focus": null,
       "drawCallsOn": 129,
       "drawCallsOff": 128,
@@ -22,15 +22,15 @@
       "ssrActive": false,
       "ssrMB": 0,
       "textureMB": 242.8,
-      "loadAtStart": 41.494,
+      "loadAtStart": 4.277,
       "rows": [
         {
           "label": "on",
-          "load": 38.411,
-          "gpuCost": 4.531,
-          "spread": 0.011,
+          "load": 4.868,
+          "gpuCost": 4.681,
+          "spread": 0.058,
           "drawCalls": 129,
-          "triangles": 203392,
+          "triangles": 192464,
           "textureMB": 242.8,
           "renderbufferMB": 3,
           "cards": {
@@ -44,11 +44,11 @@
         },
         {
           "label": "off",
-          "load": 35.335,
-          "gpuCost": 4.5,
-          "spread": 0.011,
+          "load": 4.718,
+          "gpuCost": 4.622,
+          "spread": 0.004,
           "drawCalls": 128,
-          "triangles": 203378,
+          "triangles": 192452,
           "textureMB": 242.8,
           "renderbufferMB": 3,
           "cards": {
@@ -62,11 +62,11 @@
         },
         {
           "label": "on",
-          "load": 32.505,
-          "gpuCost": 4.503,
-          "spread": 0.008,
+          "load": 4.718,
+          "gpuCost": 4.6,
+          "spread": 0.01,
           "drawCalls": 129,
-          "triangles": 203390,
+          "triangles": 192460,
           "textureMB": 242.8,
           "renderbufferMB": 3,
           "cards": {
@@ -80,11 +80,11 @@
         },
         {
           "label": "off",
-          "load": 29.982,
-          "gpuCost": 4.488,
-          "spread": 0.013,
+          "load": 4.821,
+          "gpuCost": 4.619,
+          "spread": 0.009,
           "drawCalls": 128,
-          "triangles": 203380,
+          "triangles": 192454,
           "textureMB": 242.8,
           "renderbufferMB": 3,
           "cards": {
@@ -98,11 +98,11 @@
         },
         {
           "label": "on",
-          "load": 27.581,
-          "gpuCost": 4.503,
-          "spread": 0.006,
+          "load": 4.595,
+          "gpuCost": 4.625,
+          "spread": 0.017,
           "drawCalls": 129,
-          "triangles": 203382,
+          "triangles": 192470,
           "textureMB": 242.8,
           "renderbufferMB": 3,
           "cards": {
@@ -120,9 +120,9 @@
     {
       "view": "storm_drains",
       "preset": "high",
-      "on": 7.815,
-      "off": 7.805,
-      "delta": 0.01,
+      "on": 8.057,
+      "off": 8.03,
+      "delta": 0.027,
       "focus": null,
       "drawCallsOn": 129,
       "drawCallsOff": 128,
@@ -135,51 +135,15 @@
       "ssrActive": false,
       "ssrMB": 11.06,
       "textureMB": 326.1,
-      "loadAtStart": 27.581,
+      "loadAtStart": 4.595,
       "rows": [
         {
           "label": "on",
-          "load": 23.414,
-          "gpuCost": 7.828,
-          "spread": 0.004,
-          "drawCalls": 129,
-          "triangles": 204212,
-          "textureMB": 326.1,
-          "renderbufferMB": 3,
-          "cards": {
-            "cards": 6,
-            "visible": 1,
-            "drawCalls": 1
-          },
-          "ssrActive": false,
-          "ssrMB": 11.06,
-          "strength": 0
-        },
-        {
-          "label": "off",
-          "load": 21.539,
-          "gpuCost": 7.8,
+          "load": 4.804,
+          "gpuCost": 8.078,
           "spread": 0.021,
-          "drawCalls": 128,
-          "triangles": 204198,
-          "textureMB": 326.1,
-          "renderbufferMB": 3,
-          "cards": {
-            "cards": 6,
-            "visible": 1,
-            "drawCalls": 0
-          },
-          "ssrActive": false,
-          "ssrMB": 11.06,
-          "strength": 0
-        },
-        {
-          "label": "on",
-          "load": 19.894,
-          "gpuCost": 7.797,
-          "spread": 0.005,
           "drawCalls": 129,
-          "triangles": 204206,
+          "triangles": 193286,
           "textureMB": 326.1,
           "renderbufferMB": 3,
           "cards": {
@@ -193,11 +157,11 @@
         },
         {
           "label": "off",
-          "load": 19.421,
-          "gpuCost": 7.809,
-          "spread": 0.004,
+          "load": 4.419,
+          "gpuCost": 8.022,
+          "spread": 0.009,
           "drawCalls": 128,
-          "triangles": 204198,
+          "triangles": 193272,
           "textureMB": 326.1,
           "renderbufferMB": 3,
           "cards": {
@@ -211,11 +175,47 @@
         },
         {
           "label": "on",
-          "load": 16.896,
-          "gpuCost": 7.819,
-          "spread": 0.003,
+          "load": 4.575,
+          "gpuCost": 8.038,
+          "spread": 0.012,
           "drawCalls": 129,
-          "triangles": 204214,
+          "triangles": 193280,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 1
+          },
+          "ssrActive": false,
+          "ssrMB": 11.06,
+          "strength": 0
+        },
+        {
+          "label": "off",
+          "load": 4.449,
+          "gpuCost": 8.038,
+          "spread": 0.01,
+          "drawCalls": 128,
+          "triangles": 193266,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 0
+          },
+          "ssrActive": false,
+          "ssrMB": 11.06,
+          "strength": 0
+        },
+        {
+          "label": "on",
+          "load": 4.252,
+          "gpuCost": 8.056,
+          "spread": 0.009,
+          "drawCalls": 129,
+          "triangles": 193286,
           "textureMB": 326.1,
           "renderbufferMB": 3,
           "cards": {
@@ -231,5 +231,5 @@
       "consoleErrors": []
     }
   ],
-  "loadAtEnd": 16.896
+  "loadAtEnd": 4.252
 }

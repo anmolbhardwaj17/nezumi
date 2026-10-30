@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { addBakeFill, bakeFillOf, bakeTessOf, layoutHash } from './bakeData';
+import { addBakeFill, bakeBudgetOf, bakeFillOf, bakeTessOf, layoutHash } from './bakeData';
 import { BAKE_LOOK } from './bake';
 import { computeBake, fillValue, regionTraceLights } from './bakeTrace';
 import { collectRegionLights } from '../systems/lightSources';
@@ -78,6 +78,27 @@ describe('per target bake density (P2B-021)', () => {
     const fine = scene();
     const f = await computeBake(fine.root, regionTraceLights(fine.root, [], 1), { region: 'test', time: 'night' });
     expect(coarse.stats.addedTriangles).toBeLessThan(f.stats.addedTriangles);
+  });
+});
+
+describe('per group bake budget (P5-056)', () => {
+  it('a set budget changes the hash; a group adds at most its max (base and rounds), the others refine as before', async () => {
+    const s = scene();
+    const base = layoutHash(s.root).hash;
+    const [floor, wall] = s.root.children as [THREE.Mesh, THREE.Mesh];
+    expect(bakeBudgetOf(floor)).toBeNull();
+    const free = await computeBake(s.root, regionTraceLights(s.root, [], 1), { region: 'test', time: 'night' });
+    floor.name = 'floor';
+    wall.name = 'wall';
+    floor.userData['bakeBudget'] = { group: 'g', max: 40 };
+    expect(bakeBudgetOf(floor)).toEqual({ group: 'g', max: 40 });
+    expect(layoutHash(s.root).hash).not.toBe(base);
+    const capped = await computeBake(s.root, regionTraceLights(s.root, [], 1), { region: 'test', time: 'night' });
+    expect(capped.stats.addedTriangles).toBeLessThan(free.stats.addedTriangles);
+    // The capped floor gets fewer vertices; the wall (no group) splits exactly as before.
+    const verts = (out: typeof free, i: number): number => out.header.meshes[i]?.verts ?? 0;
+    expect(verts(capped, 0)).toBeLessThan(verts(free, 0));
+    expect(verts(capped, 1)).toBe(verts(free, 1));
   });
 });
 

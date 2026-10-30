@@ -124,6 +124,31 @@ export function removeBake(root: THREE.Object3D): boolean {
   return true;
 }
 
+const swapped = new WeakMap<THREE.Mesh, THREE.BufferGeometry>();
+/**
+ * Debug A/B per mesh (P5-056; `{op: 'swap', match, original}`, needs `?bakeab=1`): the targets whose name holds `match`
+ * draw their original geometry (`original: true`; no bake attribute, so no AO there) or their baked one again, the
+ * materials kept. Where a region's bake cost is, mesh by mesh. Returns the names swapped.
+ */
+export function swapBakeGeometry(root: THREE.Object3D, match: string, original: boolean): string[] {
+  const r = statuses.get(root)?.restore;
+  if (!r || statuses.get(root)?.state !== 'applied') return [];
+  const out: string[] = [];
+  for (const { mesh, geo } of r.geos) {
+    if (!mesh.name.includes(match)) continue;
+    const baked = swapped.get(mesh);
+    if (original && !baked) {
+      swapped.set(mesh, mesh.geometry);
+      mesh.geometry = geo;
+    } else if (!original && baked) {
+      mesh.geometry = baked;
+      swapped.delete(mesh);
+    } else continue;
+    out.push(mesh.name);
+  }
+  return out;
+}
+
 /** Debug A/B (`{op: 'shader', on}`, needs `?bakeab=1`): only the material patch off or on, the split geometry kept. */
 export function setBakeShader(root: THREE.Object3D, on: boolean): boolean {
   const r = statuses.get(root)?.restore;
@@ -185,6 +210,33 @@ export function sampleBake(root: THREE.Object3D, at: [number, number, number], r
   });
   out.sort((x, y) => x.d - y.d);
   return out.slice(0, max).map(({ d: _d, ...rest }) => rest);
+}
+
+/**
+ * Debug, read only (P5-056): every bake target with its triangles now and before the split (kept with `?bakeab=1`), and
+ * whether `camera`'s frustum holds its bounds, most added first: where a region's bake triangles go. `region('bake', {op: 'meshes'})`.
+ */
+export function bakeMeshStats(root: THREE.Object3D, camera: THREE.Camera | null): Array<{ mesh: string; tris: number; before: number | null; inView: boolean | null }> {
+  const before = new Map<THREE.Mesh, number>();
+  for (const { mesh, geo } of statuses.get(root)?.restore?.geos ?? []) before.set(mesh, triCount(geo));
+  let frustum: THREE.Frustum | null = null;
+  if (camera) {
+    camera.updateMatrixWorld();
+    frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  }
+  root.updateMatrixWorld(true);
+  const out: Array<{ mesh: string; tris: number; before: number | null; inView: boolean | null }> = [];
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || m.userData['bake'] !== 'target') return;
+    out.push({ mesh: m.name, tris: triCount(m.geometry), before: before.get(m) ?? null, inView: frustum ? frustum.intersectsObject(m) : null });
+  });
+  out.sort((a, b) => b.tris - (b.before ?? b.tris) - (a.tris - (a.before ?? a.tris)));
+  return out;
+}
+
+function triCount(g: THREE.BufferGeometry): number {
+  return Math.floor(Math.min(g.index ? g.index.count : g.getAttribute('position').count, g.drawRange.count) / 3);
 }
 
 /** Fades the applied bake (1 = on, 0 = as if there was none; no recompile). Returns false when nothing is applied. */

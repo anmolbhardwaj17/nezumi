@@ -92,6 +92,27 @@ export function parseArgs(argv) {
   return out;
 }
 
+/**
+ * P5-057: the flag check of a measuring tool, before it builds or writes anything. `known` lists the long flags the tool
+ * reads (without `--`). Returns { exit: null } to go on, { exit: 0, text: usage } for --help / -h, or { exit: 2, text }
+ * for an unknown flag or a stray word (a typo must never start a long run that overwrites committed proof).
+ */
+export function checkCliArgs(args, known, usage) {
+  if (args.help || args.h || args._.includes('-h')) return { exit: 0, text: usage };
+  const unknown = Object.keys(args).filter((k) => k !== '_' && !known.includes(k)).map((k) => `--${k}`);
+  const stray = args._.map(String);
+  if (unknown.length || stray.length) return { exit: 2, text: `unknown ${[...unknown, ...stray].join(' ')}\n\n${usage}` };
+  return { exit: null };
+}
+/** Parses argv with parseArgs and applies checkCliArgs: prints usage and exits on --help or an unknown flag. */
+export function cliArgs(argv, known, usage) {
+  const args = parseArgs(argv);
+  const r = checkCliArgs(args, known, usage);
+  if (r.exit === 0) { console.log(r.text); process.exit(0); }
+  if (r.exit !== null) { console.log(r.text); process.exit(r.exit); }
+  return args;
+}
+
 // ---- asset request status (derived from files, never stored) ----
 export function manifest() { return readJSON(PATHS.manifest, { images: {}, audio: {}, models: {} }); }
 // The delivered file of an id, whichever kind it is: image, audio or rigged model.

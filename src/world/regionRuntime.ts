@@ -107,7 +107,7 @@ import { liftOverSubtitle } from '../narrative/cutsceneFrame';
 import { CONNECTORS, connectorFor, connectorSeenKey, exitZone, type ConnectorRoute } from './connectors/defs';
 import { atExit, tripMode, tripSpawn, type TripMode, type TripRecord, type TripStyle } from './connectors/trip';
 import type { FreezeApi } from '../ui/freezeFrame';
-import { bakeStatus, reapplyBake, removeBake, sampleBake, setBakeAmount, setBakeLook, setBakeShader } from '../render/bake';
+import { bakeMeshStats, bakeStatus, swapBakeGeometry, reapplyBake, removeBake, sampleBake, setBakeAmount, setBakeLook, setBakeShader } from '../render/bake';
 import { ProbeSystem, probeSample, probeStatus, sampleProbeGrid, setProbeShader } from '../render/probes';
 import { bakeSlot, encodeBake } from '../render/bakeData';
 import { cardsOf } from '../render/reflectionCards';
@@ -5401,6 +5401,8 @@ export class RegionRuntime {
       if (a['op'] === 'remove') return removeBake(built.root);
       if (a['op'] === 'shader') return setBakeShader(built.root, a['on'] !== false);
       if (a['op'] === 'reapply') return reapplyBake(built.root).then((st) => st?.state ?? null);
+      if (a['op'] === 'swap') return swapBakeGeometry(built.root, String(a['match'] ?? ''), a['original'] !== false);
+      if (a['op'] === 'meshes') return bakeMeshStats(built.root, this.world?.camera ?? null);
       if (a['op'] === 'sample' && Array.isArray(a['at'])) return sampleBake(built.root, a['at'] as [number, number, number], Number(a['r'] ?? 0.2), Number(a['max'] ?? 24));
       if (typeof a['on'] === 'boolean') setBakeAmount(built.root, a['on'] ? 1 : 0);
       if (a['look'] && typeof a['look'] === 'object') setBakeLook(built.root, a['look'] as Record<string, number>, bakeStatus(built.root)?.bounceMax ?? 0);
