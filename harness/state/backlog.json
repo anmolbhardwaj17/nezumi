@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T16:28:27.869Z",
+  "updated": "2026-10-30T16:28:34.022Z",
   "phases": [
     {
       "id": "P0",
@@ -13969,10 +13969,11 @@
       "agent": "planner",
       "priority": 4,
       "kind": "content",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-30T16:28:27.868Z"
+      "created": "2026-10-30T16:28:27.868Z",
+      "started": "2026-10-30T16:28:34.019Z"
     }
   ]
 }
