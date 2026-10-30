@@ -23,6 +23,7 @@ import {
   COOLDOWN,
   EV,
   FAST_LOSE,
+  FIGHT_OPEN_CAP,
   FIGHT_OPEN_MAX,
   HEAT_BOXES,
   IDLE_NUDGE,
@@ -198,9 +199,12 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
   const given = new GivenInstructions(M17_INSTRUCTIONS);
   let noticeSaid = false;
   let openDone = false;
+  /** When the ambush's opening lines started (P5-051: the lane's end counts from here). */
+  let openAt: number | null = null;
   let crossedAt: number | null = null;
   const offGiven = host.bus.on('dialogue:line', (e) => {
     given.shown(e.line);
+    if (openAt === null && crossedAt !== null && e.line !== undefined && e.line !== null && e.line === fightLines.open.lines[0]?.id) openAt = host.elapsed();
     if (e.line === NOTICE_LINE) noticeSaid = true;
     // P4-067: the lesson: each line lights its row of the control strip and puts its prompt on the step.
     const l = e.line ? LESSON[e.line] : undefined;
@@ -432,7 +436,8 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
       if (data.source === 'mission') return;
       // The fight tutorial: the rival system's events, Ginko's hint once each.
       if (TUTORIAL.has(e.type) && ready === TRACKS_ID && cur === M17.fight) {
-        if (!said.has(e.type)) {
+        // P5-051: once he is beaten the lesson is over: a lunge landing in the same step must not queue behind his line.
+        if (!said.has(e.type) && beatenAt === null) {
           said.add(e.type);
           fire(`event:${e.type}`, beatNow());
         }
@@ -442,10 +447,13 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
         progressAt = host.elapsed();
         // He runs off; his "The boss will hear about this", Haru's brag and Ginko's "Deliver" close the fight beat (the
         // tutorial lines still waiting are stale now), then the delivery beat starts (`stepTracks`).
+        // P5-051: urgent: his line is said as he turns to run (he flees at 2.8 m/s and is gone in 4 s, out of speaker range
+        // in under 3 s), so the line on screen (a lunge reaction, a lesson line) is cut and nothing waits in front of it.
         beatenAt ??= host.elapsed();
         if (!said.has(e.type)) {
           said.add(e.type);
-          queue.dropBefore(Number.MAX_SAFE_INTEGER);
+          queue.clear();
+          host.dialogue.stop?.();
           fire(`event:${e.type}`, beatNow());
         }
       }
@@ -549,7 +557,8 @@ export function createM17Script(host: MissionScriptHost): MissionScript {
       queue.dropBefore(Number.MAX_SAFE_INTEGER);
       queue.say(FIGHT_OPEN_ID, BEAT_OF[M17.fight] ?? 5);
     }
-    if (cur === M17.lane && crossedAt !== null && (openDone || now - crossedAt >= FIGHT_OPEN_MAX)) {
+    const openOver = openDone || (openAt !== null && now - openAt >= FIGHT_OPEN_MAX) || (crossedAt !== null && now - crossedAt >= FIGHT_OPEN_CAP);
+    if (cur === M17.lane && crossedAt !== null && openOver) {
       progressAt = now;
       host.complete(M17.lane);
     }

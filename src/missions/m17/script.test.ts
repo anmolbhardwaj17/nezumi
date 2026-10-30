@@ -6,8 +6,8 @@ import { GADOSHITA_ANCHORS } from '../../world/regions/gadoshita/layout';
 import { SHOTENGAI_ANCHORS } from '../../world/regions/shotengai/layout';
 import type { MissionScriptHost } from '../runtime/def';
 import { scriptHostDefaults } from '../runtime/testHost';
-import { AMBUSH_HOLD, AMBUSH_ID, AMBUSH_RESTART_HOLD, BEATEN_ID, EV, FAST_LOSE, KEEP, LANE_LINE, M17, STALL_SCRAPS, TAIL_IDS } from './data';
-import { createM17Script, FIGHT_OPEN_ID } from './script';
+import { AMBUSH_HOLD, AMBUSH_ID, AMBUSH_RESTART_HOLD, BEATEN_ID, EV, FAST_LOSE, FIGHT_OPEN_CAP, FIGHT_OPEN_MAX, KEEP, LANE_LINE, M17, STALL_SCRAPS, TAIL_IDS } from './data';
+import { createM17Script, FIGHT_HINT_ID, FIGHT_OPEN_ID } from './script';
 
 /** A fake host for the M17 director: the region, the objective, the rat's feet, the rivals, what the script did. */
 function setup(opts: { current?: string; region?: string; done?: string[]; kept?: string[]; fresh?: boolean; elapsed?: number } = {}) {
@@ -28,6 +28,7 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
     completed: [] as string[],
     kept: new Set<string>(opts.kept ?? []),
     played: [] as string[],
+    stops: 0,
     interactables: [] as Interactable[],
     objects: 0,
   };
@@ -41,6 +42,7 @@ function setup(opts: { current?: string; region?: string; done?: string[]; kept?
         st.played.push(id);
         return Promise.resolve(true);
       },
+      stop: () => void st.stops++,
     },
     fresh: opts.fresh ?? true,
     feet: () => st.feet,
@@ -180,6 +182,50 @@ describe('M17 director (P3-033)', () => {
     s.bus.emit('dialogue:end', { id: BEATEN_ID });
     step(s);
     expect(s.st.completed).toEqual([M17.lane, M17.fight]);
+    s.script.dispose();
+  });
+
+  it('P5-051: the lane ends FIGHT_OPEN_MAX s after the opening started (a lane line on screen first), at the latest FIGHT_OPEN_CAP after he stepped out', () => {
+    const s = setup({ current: M17.lane, region: 'gadoshita', done: [M17.notice, M17.lose, M17.exit] });
+    s.st.feet = [LANE_LINE.x + 0.1, 0, 2.3];
+    step(s);
+    // Ginko's long tsukune line is still on screen: the opening starts 7 s later.
+    step(s, 7);
+    s.bus.emit('dialogue:line', { speaker: 'dobu_grunt', text: '', index: 0, total: 2, line: 'M17_310' });
+    step(s, FIGHT_OPEN_MAX - 7 + 1);
+    expect(s.st.completed).toEqual([]);
+    step(s, 6);
+    expect(s.st.completed).toEqual([M17.lane]);
+    s.script.dispose();
+    // The opening never starts: the cap.
+    const t = setup({ current: M17.lane, region: 'gadoshita', done: [M17.notice, M17.lose, M17.exit] });
+    t.st.feet = [LANE_LINE.x + 0.1, 0, 2.3];
+    step(t);
+    step(t, FIGHT_OPEN_CAP - 1);
+    expect(t.st.completed).toEqual([]);
+    step(t, 1.1);
+    expect(t.st.completed).toEqual([M17.lane]);
+    t.script.dispose();
+  });
+
+  it('P5-051: beaten, his line plays at once (the line on screen is cut) and no lesson line queues behind it', async () => {
+    const s = setup({ current: M17.fight, region: 'gadoshita', done: [M17.notice, M17.lose, M17.exit, M17.lane] });
+    step(s);
+    // Ginko's lesson is on screen (its play has not resolved) and a lunge reaction waits behind it.
+    expect(s.st.played.at(-1)).toBe(FIGHT_HINT_ID);
+    s.bus.emit('mission:event', { type: 'lunge_hit', data: { id: AMBUSH_ID } });
+    step(s);
+    // Beaten now: the lesson is cut, the waiting lunge line dropped, and his line starts at once.
+    s.bus.emit('mission:event', { type: 'dobu_beaten', data: { id: AMBUSH_ID } });
+    s.bus.emit('mission:event', { type: 'bite_hit', data: { id: AMBUSH_ID } });
+    step(s);
+    expect(s.st.stops).toBe(1);
+    expect(s.st.played.at(-1)).toBe(BEATEN_ID);
+    await Promise.resolve();
+    await Promise.resolve();
+    for (let i = 0; i < 5; i++) step(s);
+    expect(s.st.played).not.toContain('M17_bite');
+    expect(s.st.played).not.toContain('M17_lunge');
     s.script.dispose();
   });
 

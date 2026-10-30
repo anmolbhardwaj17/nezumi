@@ -57,6 +57,8 @@ export interface ChapterCards {
   tick(): void;
   /** Debug (P2-184): while on, the card's hold does not run (a verify shot of the card takes seconds under load). */
   setDebugHold(on: boolean): void;
+  /** Debug (P5-050 negative control, `cardskipslow=<ms>`): a skip takes effect this many ms after the press. */
+  setDebugSkipDelay(ms: number): void;
   describe(): Record<string, unknown>;
 }
 
@@ -93,8 +95,15 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
   let skippedAt: number | null = null;
   let goneAt: number | null = null;
   let leftAt: number | null = null;
+  /**
+   * P5-050: drawn frames (`tick` calls) since boot, and the frame the card started to leave on. A skip is judged by the
+   * frames from the press to the leaving (the press is polled on the next frame), which a loaded machine does not stretch.
+   */
+  let frame = 0;
+  let leftFrame: number | null = null;
+  let skipDelayMs = 0;
   let promptKey = '';
-  const history: { chapter: number; kind: ChapterCardKind | 'text'; card?: string; skipped: boolean; ms: number }[] = [];
+  const history: { chapter: number; kind: ChapterCardKind | 'text'; card?: string; skipped: boolean; ms: number; leftAt: number; leftFrame: number }[] = [];
   const hold = new FrameHold();
 
   const drawSkip = (): void => {
@@ -106,6 +115,11 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
   const skip = (): void => {
     if (phase === 'hidden' || phase === 'out') return;
     if (performance.now() - shownAt < CARD.ignoreConfirmMs) return; // the press that started the game
+    if (skipDelayMs > 0) {
+      const request = skipRequest;
+      setTimeout(() => request?.(), skipDelayMs);
+      return;
+    }
     skipRequest?.();
   };
   deps.input.onPress('ui_confirm', skip);
@@ -127,11 +141,15 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
     },
     skip,
     tick() {
+      frame++;
       hold.tick(performance.now(), typeof document !== 'undefined' && document.hidden);
       if (phase !== 'hidden' && deps.input.promptKey !== promptKey) drawSkip();
     },
     setDebugHold(on) {
       hold.paused = on;
+    },
+    setDebugSkipDelay(ms) {
+      skipDelayMs = Math.max(0, ms);
     },
     describe() {
       return {
@@ -151,6 +169,8 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
         shownAt: phase === 'hidden' && goneAt === null ? null : Math.round(shownAt),
         skippedAt: skippedAt === null ? null : Math.round(skippedAt),
         leftAt: leftAt === null ? null : Math.round(leftAt),
+        frame,
+        leftFrame,
         goneAt: goneAt === null ? null : Math.round(goneAt),
         holdLeftMs: Math.round(hold.remainingMs),
         holdPaused: hold.paused,
@@ -176,6 +196,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
     skippedAt = null;
     goneAt = null;
     leftAt = null;
+    leftFrame = null;
     await loadGlyphs(`${c.ja ?? ''}${LOGO_GLYPHS}`);
     // Fade in (or cut), hold, fade out; a skip jumps to a quick fade out from wherever it is.
     let skipped = false;
@@ -205,6 +226,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
     skipRequest = null;
     phase = 'out';
     leftAt = performance.now();
+    leftFrame = frame;
     const out = reduced ? 0 : skipped ? CARD.skipFade : CARD.fadeOut;
     // Whatever comes next goes up under the card first (synchronously), then the card fades off it.
     const leaving = opts.onLeave?.();
@@ -216,7 +238,7 @@ export function createChapterCards(parent: HTMLElement, deps: { input: InputMana
     artSlot.replaceChildren();
     phase = 'hidden';
     goneAt = performance.now();
-    history.push({ chapter: c.chapter?.n ?? 0, kind: c.kind, ...(c.card ? { card: c.card.id } : {}), skipped, ms: Math.round(goneAt - shownAt) });
+    history.push({ chapter: c.chapter?.n ?? 0, kind: c.kind, ...(c.card ? { card: c.card.id } : {}), skipped, ms: Math.round(goneAt - shownAt), leftAt: Math.round(leftAt), leftFrame: leftFrame ?? frame });
     deps.input.endStep(); // a confirm press must not become a jump
   }
   return cards;

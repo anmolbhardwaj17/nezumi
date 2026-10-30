@@ -1748,6 +1748,10 @@ async function boot(): Promise<void> {
     if (new URLSearchParams(location.search).get('reloadloud') === '1') loading.debugLoudReloads = true;
     // Reverb swap negative control (P2B-112): `reverbslow=50` burns 50 ms each time the wet bus makes a convolver (the node
     // swap two frames after a region swap), so audio_reverb's 40 ms audio part check must fail.
+    // Chapter card skip negative control (P5-050): `cardskipslow=400` makes Enter end a card 400 ms after the press, so the
+    // finale skip scenarios' "leaving on the next frame or within 200 ms" check must fail.
+    const cardSkipSlow = Number(new URLSearchParams(location.search).get('cardskipslow'));
+    if (cardSkipSlow > 0) chapterCards.setDebugSkipDelay(cardSkipSlow);
     const reverbSlow = Number(new URLSearchParams(location.search).get('reverbslow'));
     if (reverbSlow > 0) audio.reverb.setDebugSlowSwap(reverbSlow);
     api.ready = true;

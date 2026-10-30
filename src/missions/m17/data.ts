@@ -119,10 +119,14 @@ export const AMBUSH_RESTART_HOLD = 36;
 export const LESSON_MAX = 30;
 export const LESSON_ROW_MS = 6000;
 /**
- * The lane beat ends this long (s) after the ambusher steps out at the latest (else when the opening lines end: his own bark,
- * his taunt and Haru's line take about 9 s); Ginko's hint then has about 3 s before he moves.
+ * The lane beat ends when the opening lines end (his own bark, his taunt and Haru's line take about 9 s), at the latest this
+ * long (s) after they started; Ginko's hint then has about 3 s before he moves. P5-051: counted from the opening's first line,
+ * not from his step out: a lane line on screen then (Ginko's 6 s tsukune line) finishes first, and a beat that ended on the
+ * old clock mid opening put Haru's line between the fight's start and its first instruction (a pace fail).
  */
 export const FIGHT_OPEN_MAX = 11;
+/** The lane beat ends this long (s) after he steps out whatever plays (the opening never started); lesson (~26 s) + this <= `AMBUSH_HOLD`. */
+export const FIGHT_OPEN_CAP = 20;
 /** The fight beat ends when the beaten lines (M17.json `M17_beaten`) are over, or this long (s) after he was beaten. */
 export const BEATEN_ID = 'M17_beaten';
 export const BEATEN_MAX = 10;

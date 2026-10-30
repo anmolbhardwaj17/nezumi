@@ -134,15 +134,19 @@ try {
   for (let i = 1; i <= 2; i++) {
     await reach(`chapter card ${i}`, () => cc().visible && (cc().history || []).length - hist0 === i - 1 && cc().phase === 'hold', 30000);
     note(`card ${i}: ${JSON.stringify({ chapter: cc().chapter, kind: cc().kind })}`);
-    await S.shot(i === 1 ? 'm30_finale_skip_card' : 'm30_finale_skip_card4');
-    // Enter skips a card after its short minimum.
-    await wallWait(600);
-    const w0 = performance.now();
-    await S.key('Enter');
-    await reach(`card ${i} to leave on Enter`, () => cc().leftAt !== null || !cc().visible, 3000);
-    const leaveMs = Math.round(performance.now() - w0);
-    note(`Enter on card ${i}: leaving after ${leaveMs} ms`);
-    if (leaveMs > 200) return fail(`Enter took ${leaveMs} ms to start chapter card ${i} leaving (limit 200)`);
+    // P5-050: the card's hold stands still through the shot and the short minimum (a shot under load outlasts the hold).
+    D.ui('chapterCardHold', { on: true });
+    try {
+      await S.shot(i === 1 ? 'm30_finale_skip_card' : 'm30_finale_skip_card4');
+      // Enter skips a card after its short minimum.
+      await wallWait(600);
+    } finally {
+      D.ui('chapterCardHold', { on: false });
+    }
+    // P5-050: judged by the card's own leave stamp and frame (S.cardSkip), not this script's frame waits around the press.
+    const sk = await S.cardSkip(200);
+    note(`Enter on card ${i}: ${sk.how || sk.reason}`);
+    if (!sk.ok) return fail(`chapter card ${i}: ${sk.reason}`);
   }
   await reach('the den hub playable', () => D.ui('den').active && ui().screen === 'play' && !ui().loading.visible, 90000);
   sampling = false;

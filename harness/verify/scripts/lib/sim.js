@@ -232,6 +232,37 @@
   }
 
   /**
+   * P5-050: Enter on the chapter card on screen (in its hold), judged as a player sees it: the card starts to leave on the
+   * first drawn frame after the press (menus poll input once a frame, `maxFrames`) or within `limitMs` wall ms of it (the
+   * card's own `leftAt` stamp, not this helper's frame waits). Frames carry the rule on a loaded machine, where one frame
+   * can take over 200 ms (a 229 ms flake at load 79); a slow skip (negative control `cardskipslow=400`) fails both.
+   * Hold the card (`D.ui('chapterCardHold', {on: true})`) through any shot before it, and release it before this call.
+   * Returns `{ok, ms, frames, how, reason, entry}`; `entry` is the card's history row.
+   */
+  async function cardSkip(limitMs = 200, maxFrames = 1) {
+    const cc = () => D.ui('state').chapterCard || {};
+    const n0 = (cc().history || []).length;
+    const f0 = cc().frame;
+    const t0 = performance.now();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }));
+    try {
+      await until('the chapter card to leave on Enter', () => cc().leftAt !== null || (cc().history || []).length > n0, 1, { paused: true, wallMs: 5000 });
+    } finally {
+      await frames(1);
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', bubbles: true }));
+    }
+    await until('the chapter card to be gone', () => (cc().history || []).length > n0, 1, { paused: true, wallMs: 5000 });
+    const entry = cc().history[n0];
+    const ms = Math.round(entry.leftAt - t0);
+    const fr = typeof f0 === 'number' && typeof entry.leftFrame === 'number' ? entry.leftFrame - f0 : null;
+    const said = `leaving ${ms} ms and ${fr} frames after the press`;
+    if (!entry.skipped || ms < 0) return { ok: false, ms, frames: fr, entry, reason: `the card left on its own, not on Enter (${said})` };
+    if (ms <= limitMs) return { ok: true, ms, frames: fr, entry, how: `${said}: within ${limitMs} ms` };
+    if (fr !== null && fr <= maxFrames) return { ok: true, ms, frames: fr, entry, how: `${said}: on the first frame after the press (slow frames)` };
+    return { ok: false, ms, frames: fr, entry, reason: `Enter took ${ms} ms and ${fr} frames to start the card leaving (limit ${limitMs} ms or ${maxFrames} frame)` };
+  }
+
+  /**
    * P5-042: marks that the script is making progress (a region loaded, a trip done). The harness reads the last mark when the
    * step's `timeout` budget runs out: a script still making progress runs on (up to `slowCap` times the budget), one with no
    * mark in `stallMs` fails as stalled (browser.mjs). Scripts that never mark keep the plain timeout.
@@ -241,5 +272,5 @@
     window.__scriptProgress = { n: (prev && prev.n ? prev.n : 0) + 1, at: Date.now(), label: String(label).slice(0, 120) };
   }
 
-  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, freshStart, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where, retryParts, controlBack, progress };
+  return { D, clock, frames, until, waitSim, hold, holdAt, holdNow, release, freshStart, simPress, press, key, shot, subtitleCovers, uiBusy, uiIdle, where, retryParts, controlBack, cardSkip, progress };
 })()
