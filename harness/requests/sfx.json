@@ -2,9 +2,9 @@
   "_doc": "Sound effect requests for Anmol (ElevenLabs sound effects). Paste the prompt, set the duration, download, upload on the dashboard.",
   "requests": [
     {
-      "id": "sfx_rat_squeak_short",
-      "desc": "single short rat squeak",
-      "prompt": "single short rat squeak, cute but real, close",
+      "id": "sfx_rat_step_tile_a",
+      "desc": "one rat footstep on hard glazed tile (take a)",
+      "prompt": "One single tiny rat footstep on hard glazed ceramic tile: a short dry claw tick with a faint ring of the tile. Close to the microphone, dry, no reverb, no music, no voice, 0.5 seconds, one-shot, silence after it.",
       "duration_s": 0.5,
       "loop": false,
       "mood": null,
@@ -12,20 +12,379 @@
         "player"
       ],
       "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
+      "created": "2026-10-15T23:27:51.853Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.025Z"
+    },
+    {
+      "id": "sfx_rat_step_concrete_a",
+      "desc": "one rat footstep on rough concrete (take a)",
+      "prompt": "One single tiny rat footstep on bare concrete: a soft dry claw scratch and a dull pad of a paw. Close to the microphone, dry, no reverb, no music, no voice, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.129Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.100Z"
+    },
+    {
+      "id": "sfx_rat_step_wood_a",
+      "desc": "one rat footstep on wooden boards (take a)",
+      "prompt": "One single tiny rat footstep on a dry wooden floorboard: a light claw tap with a small hollow knock. Close to the microphone, dry, no reverb, no music, no voice, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.039Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.173Z"
+    },
+    {
+      "id": "sfx_rat_step_metal_a",
+      "desc": "one rat footstep on thin sheet metal (take a)",
+      "prompt": "One single tiny rat footstep on a thin sheet of steel: a sharp claw tick with a short metallic ping. Close to the microphone, dry, no reverb, no music, no voice, 0.5 seconds, one-shot, silence after it.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:51.947Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.249Z"
+    },
+    {
+      "id": "sfx_rat_jump",
+      "desc": "small quick whoosh of a tiny animal leaping",
+      "prompt": "A tiny rat leaping up: a quick soft push-off scuff of paws and a very small whoosh of air. Close to the microphone, dry, no reverb, no music, no voice, 0.4 seconds, one-shot.",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.314Z"
+    },
+    {
+      "id": "sfx_rat_land_solid_a",
+      "desc": "small rat landing on a hard floor (take a)",
+      "prompt": "A tiny rat landing on a wooden or concrete floor after a jump: a soft double pad of paws, a small dull thud and a short claw scratch. Close to the microphone, dry, no reverb, no music, no voice, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.867Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.374Z"
+    },
+    {
+      "id": "sfx_rat_land_metal_a",
+      "desc": "small rat landing on sheet metal (take a)",
+      "prompt": "A tiny rat landing on a metal surface after a jump: a quick paw thump then a bright short metallic clink that dies fast. Close to the microphone, dry, no reverb, no music, no voice, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-15T23:27:52.959Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.444Z"
+    },
+    {
+      "id": "sfx_rat_squeak_short",
+      "desc": "single short rat squeak",
+      "prompt": "One single short squeak of a small rat, cute but real, bright and quick, rising slightly in pitch. Close to the microphone, dry, no reverb, no music, no voice, 0.5 seconds, one-shot.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.512Z"
+    },
+    {
+      "id": "sfx_rat_hurt",
+      "desc": "short pained squeak of a small rat",
+      "prompt": "One short pained squeak of a small rat that has been hit: sharp, higher pitch, cut off quickly. Close to the microphone, dry, no reverb, no music, no voice, 0.5 seconds, one-shot.",
+      "duration_s": 0.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "combat"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.582Z"
+    },
+    {
+      "id": "sfx_combat_bite",
+      "desc": "small animal bite impact",
+      "prompt": "A small animal bite impact: a sharp snap of teeth with a tiny wet crunch. Close to the microphone, dry, no reverb, no music, no voice, 0.3 seconds, one-shot.",
+      "duration_s": 0.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "combat"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.647Z"
+    },
+    {
+      "id": "sfx_takedown_bite",
+      "desc": "A quick silent bite takedown: a muffled crunch of teeth on cloth and a short stifled squeak then a soft limp thud of a small body slumping, close, dry, 1 second, one-shot.",
+      "prompt": "A quick silent bite takedown: a muffled crunch of teeth on cloth, a short stifled squeak, then a soft limp thud of a small body slumping. Close to the microphone, dry, no reverb, no music, no voice, 1 second, one-shot.",
+      "duration_s": 1,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M31",
+        "M35",
+        "M38"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.818Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.720Z"
+    },
+    {
+      "id": "sfx_combat_hit_heavy",
+      "desc": "a heavy rat bite that lands hard: a meaty thump with a short squeal of fur, small, close, punchy",
+      "prompt": "A heavy hit on a small animal: a deep punchy thump of a swung club or a hard paw smash with a low body and a short sharp crack on top. Close to the microphone, dry, no reverb, no music, no voice, 0.4 seconds, one-shot.",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 1,
+      "created": "2026-10-28T05:27:26.297Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.790Z"
+    },
+    {
+      "id": "sfx_combat_finisher",
+      "desc": "the finishing bite that beats a rival rat: a solid thump, a sharp squeak and a little skid on the floor",
+      "prompt": "A finishing blow in a rat fight: a big deep impact boom with a sharp crack, a quick falling swoosh and a short ring-out tail. Close to the microphone, dry, no reverb, no music, no voice, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 1,
+      "created": "2026-10-28T05:27:26.368Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.865Z"
+    },
+    {
+      "id": "sfx_combat_whoosh",
+      "desc": "fast small swipe whoosh",
+      "prompt": "A fast small swipe whoosh of a rat swinging a tiny weapon, airy and quick, no impact. Close to the microphone, dry, no reverb, no music, no voice, 0.3 seconds, one-shot.",
+      "duration_s": 0.3,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "combat"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:51.933Z"
+    },
+    {
+      "id": "sfx_rat_lunge",
+      "desc": "rat lunge bite",
+      "prompt": "A rat lunging forward at speed: a sharp rush of air, a quick scrabble of claws and a short aggressive hiss. Close to the microphone, dry, no reverb, no music, no voice, 0.6 seconds, one-shot.",
+      "duration_s": 0.6,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 1,
+      "created": "2026-10-19T21:52:24.879Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.006Z"
+    },
+    {
+      "id": "sfx_rat_dodge_roll",
+      "desc": "a small rat tucking into a quick sideways roll on a hard floor: a soft fur thump, a scuffle of claws, a tiny huff of breath, close, dry, 0.4 seconds",
+      "prompt": "A tiny rat rolling aside to dodge: a quick soft tumble of fur on a floor, a light scuff and a short airy whoosh. Close to the microphone, dry, no reverb, no music, no voice, 0.4 seconds, one-shot.",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M19",
+        "combat"
+      ],
+      "priority": 1,
+      "created": "2026-10-20T10:40:24.642Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.066Z"
+    },
+    {
+      "id": "sfx_combat_perfect_dodge",
+      "desc": "a perfect dodge in a rat fight: a quick airy whoosh that drops in pitch and stretches, like time slowing for a breath",
+      "prompt": "A perfect dodge: a sharp fast whoosh that slows into a bright glassy shimmer, with a tiny high ping at the end. Magical but subtle. Close to the microphone, dry, no reverb, no music, no voice, 0.7 seconds, one-shot.",
+      "duration_s": 0.7,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17",
+        "M20"
+      ],
+      "priority": 1,
+      "created": "2026-10-28T05:27:26.333Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.136Z"
+    },
+    {
+      "id": "sfx_parry_ring",
+      "desc": "A perfect parry: a bright clear bell-like ring of struck steel with a quick rising shimmer and a deep thud under it, close, a little reverb, 1.5 seconds, one-shot.",
+      "prompt": "A perfect parry: a bright clear bell-like ring of struck steel with a quick rising shimmer and a deep thud under it. Close, a little reverb, no music, no voice, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M38",
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.983Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.205Z"
+    },
+    {
+      "id": "sfx_shield_block_clang",
+      "desc": "A rat blocking a bite with a bottle cap shield: a solid metallic clang with a short ring and a dull scrape, close, dry, 0.8 seconds, one-shot.",
+      "prompt": "A small bottle-cap shield blocking a hit: a short hard metallic clang with a quick dull rattle after it. Close to the microphone, dry, no reverb, no music, no voice, 0.8 seconds, one-shot.",
+      "duration_s": 0.8,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M38",
+        "M40"
+      ],
+      "priority": 1,
+      "created": "2026-10-29T09:17:54.901Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:12:01.648Z"
+    },
+    {
+      "id": "sfx_rat_pickup",
+      "desc": "small item picked up in a rat's mouth",
+      "prompt": "A small item picked up in a rat mouth: a light tap and a quick soft rustle. Close to the microphone, dry, no reverb, no music, no voice, 0.4 seconds, one-shot.",
+      "duration_s": 0.4,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "player"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.348Z"
+    },
+    {
+      "id": "sfx_stinger_detected",
+      "desc": "short tense musical stinger",
+      "prompt": "Short tense musical stinger for being spotted: one plucked shamisen note with a low taiko hit under it, alarming and sharp. Dry with a tiny room tail, no voice, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "stealth"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.413Z"
+    },
+    {
+      "id": "sfx_stinger_complete",
+      "desc": "short satisfying musical stinger",
+      "prompt": "Short satisfying musical stinger for mission complete: a warm shakuhachi flourish rising over a soft taiko hit, ending on a resolved chord. Dry with a small room tail, no voice, 2.5 seconds, one-shot.",
+      "duration_s": 2.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "missions"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.482Z"
+    },
+    {
+      "id": "sfx_stinger_fail",
+      "desc": "short downbeat musical stinger",
+      "prompt": "Short downbeat musical stinger for failing: a low koto pluck that bends down and fades with a soft dull taiko thud. Dry with a small room tail, no voice, 1.5 seconds, one-shot.",
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "missions"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.545Z"
+    },
+    {
+      "id": "sfx_ui_click",
+      "desc": "soft UI click",
+      "prompt": "A soft UI click, wooden and warm, like a small wooden block tapped once. Close, dry, no reverb, no music, 0.2 seconds, one-shot.",
+      "duration_s": 0.2,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "ui"
+      ],
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.610Z"
     },
     {
       "id": "sfx_rat_squeak_alarm",
       "desc": "two sharp alarmed rat squeaks",
-      "prompt": "two sharp alarmed rat squeaks, close",
+      "prompt": "Two sharp alarmed squeaks of a small rat in quick succession, higher and urgent. Close to the microphone, dry, no reverb, no music, no voice, 0.7 seconds, one-shot.",
       "duration_s": 0.7,
       "loop": false,
       "mood": null,
       "used_by": [
         "player"
       ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
+      "priority": 1,
+      "created": "2026-10-06T11:00:00.000Z",
+      "batch": "A0 starter 25: make these first",
+      "promptAt": "2026-10-30T11:11:52.683Z"
     },
     {
       "id": "sfx_rat_gnaw_snap",
@@ -38,19 +397,6 @@
         "gnaw"
       ],
       "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_rat_jump",
-      "desc": "small quick whoosh of a tiny animal leaping",
-      "prompt": "small quick whoosh of a tiny animal leaping",
-      "duration_s": 0.4,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 2,
       "created": "2026-10-06T11:00:00.000Z"
     },
     {
@@ -67,19 +413,6 @@
       "created": "2026-10-06T11:00:00.000Z"
     },
     {
-      "id": "sfx_rat_pickup",
-      "desc": "small item picked up in a rat's mouth",
-      "prompt": "small item picked up in a rat's mouth, light tap and rustle",
-      "duration_s": 0.4,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
       "id": "sfx_rat_eat",
       "desc": "tiny rat nibbling and chewing food quickly",
       "prompt": "tiny rat nibbling and chewing food quickly, cute, close",
@@ -90,19 +423,6 @@
         "den"
       ],
       "priority": 3,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_rat_hurt",
-      "desc": "short pained squeak of a small rat",
-      "prompt": "short pained squeak of a small rat",
-      "duration_s": 0.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "combat"
-      ],
-      "priority": 2,
       "created": "2026-10-06T11:00:00.000Z"
     },
     {
@@ -525,32 +845,6 @@
       "created": "2026-10-06T11:00:00.000Z"
     },
     {
-      "id": "sfx_combat_whoosh",
-      "desc": "fast small swipe whoosh",
-      "prompt": "fast small swipe whoosh",
-      "duration_s": 0.3,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "combat"
-      ],
-      "priority": 3,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_combat_bite",
-      "desc": "small animal bite impact",
-      "prompt": "small animal bite impact, sharp and short",
-      "duration_s": 0.3,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "combat"
-      ],
-      "priority": 3,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
       "id": "sfx_combat_block",
       "desc": "bottle cap shield blocking a hit",
       "prompt": "bottle cap shield blocking a hit, metallic tink",
@@ -730,19 +1024,6 @@
       "created": "2026-10-06T11:00:00.000Z"
     },
     {
-      "id": "sfx_ui_click",
-      "desc": "soft UI click",
-      "prompt": "soft UI click, wooden and warm",
-      "duration_s": 0.2,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "ui"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
       "id": "sfx_ui_hover",
       "desc": "very soft UI tick",
       "prompt": "very soft UI tick",
@@ -764,45 +1045,6 @@
       "mood": null,
       "used_by": [
         "shop"
-      ],
-      "priority": 2,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_stinger_detected",
-      "desc": "short tense musical stinger",
-      "prompt": "short tense musical stinger, plucked shamisen note with a low taiko hit, alarm feeling",
-      "duration_s": 1.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "stealth"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_stinger_complete",
-      "desc": "short satisfying musical stinger",
-      "prompt": "short satisfying musical stinger, shakuhachi flourish with soft taiko, mission complete",
-      "duration_s": 2.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "missions"
-      ],
-      "priority": 1,
-      "created": "2026-10-06T11:00:00.000Z"
-    },
-    {
-      "id": "sfx_stinger_fail",
-      "desc": "short downbeat musical stinger",
-      "prompt": "short downbeat musical stinger, low koto pluck fading",
-      "duration_s": 1.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "missions"
       ],
       "priority": 2,
       "created": "2026-10-06T11:00:00.000Z"
@@ -1978,21 +2220,6 @@
       "promptAt": "2026-10-16T02:31:54.559Z"
     },
     {
-      "id": "sfx_rat_step_tile_a",
-      "desc": "one rat footstep on hard glazed tile (take a)",
-      "prompt": "One single tiny rat footstep on a hard glazed ceramic tile floor: a short dry claw tick with a tiny ring of the tile. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
-      "duration_s": 0.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 1,
-      "created": "2026-10-15T23:27:51.853Z",
-      "batch": "S1-rat-feet",
-      "promptAt": "2026-10-16T02:31:55.659Z"
-    },
-    {
       "id": "sfx_rat_step_tile_b",
       "desc": "one rat footstep on hard glazed tile (take b)",
       "prompt": "One single tiny rat footstep on a hard glazed ceramic tile floor: a short dry claw tick with a tiny ring of the tile. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
@@ -2021,21 +2248,6 @@
       "created": "2026-10-15T23:27:51.915Z",
       "batch": "S1-rat-feet",
       "promptAt": "2026-10-16T02:31:55.725Z"
-    },
-    {
-      "id": "sfx_rat_step_metal_a",
-      "desc": "one rat footstep on thin sheet metal (take a)",
-      "prompt": "One single tiny rat footstep on thin sheet metal: a light claw ping with a short bright metal ring. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
-      "duration_s": 0.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 1,
-      "created": "2026-10-15T23:27:51.947Z",
-      "batch": "S1-rat-feet",
-      "promptAt": "2026-10-16T02:31:55.758Z"
     },
     {
       "id": "sfx_rat_step_metal_b",
@@ -2068,19 +2280,6 @@
       "promptAt": "2026-10-16T02:31:55.821Z"
     },
     {
-      "id": "sfx_rat_step_wood_a",
-      "desc": "one rat footstep on wooden boards (take a)",
-      "prompt": "One single tiny rat footstep on dry wooden boards: a soft dull knock of a small paw with a faint claw tick. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
-      "duration_s": 0.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 2,
-      "created": "2026-10-15T23:27:52.039Z"
-    },
-    {
       "id": "sfx_rat_step_wood_b",
       "desc": "one rat footstep on wooden boards (take b)",
       "prompt": "One single tiny rat footstep on dry wooden boards: a soft dull knock of a small paw with a faint claw tick. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
@@ -2105,19 +2304,6 @@
       ],
       "priority": 2,
       "created": "2026-10-15T23:27:52.099Z"
-    },
-    {
-      "id": "sfx_rat_step_concrete_a",
-      "desc": "one rat footstep on rough concrete (take a)",
-      "prompt": "One single tiny rat footstep on rough dry concrete: a tiny gritty claw scratch. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.5 seconds, one-shot, silence after it.",
-      "duration_s": 0.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 1,
-      "created": "2026-10-15T23:27:52.129Z"
     },
     {
       "id": "sfx_rat_step_concrete_b",
@@ -2425,19 +2611,6 @@
       "created": "2026-10-15T23:27:52.836Z"
     },
     {
-      "id": "sfx_rat_land_solid_a",
-      "desc": "small rat landing on a hard floor (take a)",
-      "prompt": "A small rat landing on a hard tile or concrete floor after a jump: a light body thump with four paws and claws hitting at once. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
-      "duration_s": 0.6,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 2,
-      "created": "2026-10-15T23:27:52.867Z"
-    },
-    {
       "id": "sfx_rat_land_solid_b",
       "desc": "small rat landing on a hard floor (take b)",
       "prompt": "A small rat landing on a hard tile or concrete floor after a jump: a light body thump with four paws and claws hitting at once. Take B of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
@@ -2462,19 +2635,6 @@
       ],
       "priority": 2,
       "created": "2026-10-15T23:27:52.929Z"
-    },
-    {
-      "id": "sfx_rat_land_metal_a",
-      "desc": "small rat landing on sheet metal (take a)",
-      "prompt": "A small rat landing on thin sheet metal after a jump: a light body thump with a short tinny ring. Take A of three: keep it a slightly different hit from the other two takes. Close to the microphone, dry, no reverb, 0.6 seconds, one-shot, silence after it.",
-      "duration_s": 0.6,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "player"
-      ],
-      "priority": 2,
-      "created": "2026-10-15T23:27:52.959Z"
     },
     {
       "id": "sfx_rat_land_metal_b",
@@ -3581,22 +3741,6 @@
       "promptAt": "2026-10-20T05:02:46.015Z"
     },
     {
-      "id": "sfx_rat_lunge",
-      "desc": "rat lunge bite",
-      "prompt": "A tiny rat lunging forward with a quick snapping bite: a short sharp whoosh then a dry teeth click and a small squeak, close, dry, 0.6 seconds, one-shot.",
-      "duration_s": 0.6,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "M17",
-        "M20"
-      ],
-      "priority": 2,
-      "created": "2026-10-19T21:52:24.879Z",
-      "batch": "B32-ch2-sfx",
-      "promptAt": "2026-10-19T21:52:24.917Z"
-    },
-    {
       "id": "sfx_rat_squeal_windup",
       "desc": "rat squeal wind-up telegraph",
       "prompt": "A large angry rat rearing back with a rising shrill squeal and a rasp of breath, close, dry, 0.8 seconds, one-shot.",
@@ -3895,23 +4039,6 @@
       "created": "2026-10-20T08:50:41.147Z",
       "batch": "B-sfx-ch2",
       "promptAt": "2026-10-20T13:20:43.287Z"
-    },
-    {
-      "id": "sfx_rat_dodge_roll",
-      "desc": "a small rat tucking into a quick sideways roll on a hard floor: a soft fur thump, a scuffle of claws, a tiny huff of breath, close, dry, 0.4 seconds",
-      "prompt": "A small rat tucking into a quick sideways roll on a hard concrete floor: a soft fur thump, a scuffle of tiny claws, a tiny huff of breath. Close to the microphone, dry, no reverb, one-shot, 0.4 seconds.",
-      "duration_s": 0.4,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "M17",
-        "M19",
-        "combat"
-      ],
-      "priority": 2,
-      "created": "2026-10-20T10:40:24.642Z",
-      "batch": "B-sfx-ch2",
-      "promptAt": "2026-10-20T13:20:43.352Z"
     },
     {
       "id": "sfx_bait_box_set",
@@ -4818,48 +4945,6 @@
       "created": "2026-10-27T01:02:02.274Z"
     },
     {
-      "id": "sfx_combat_hit_heavy",
-      "desc": "a heavy rat bite that lands hard: a meaty thump with a short squeal of fur, small, close, punchy",
-      "prompt": null,
-      "duration_s": 0.4,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "M17",
-        "M20"
-      ],
-      "priority": 2,
-      "created": "2026-10-28T05:27:26.297Z"
-    },
-    {
-      "id": "sfx_combat_perfect_dodge",
-      "desc": "a perfect dodge in a rat fight: a quick airy whoosh that drops in pitch and stretches, like time slowing for a breath",
-      "prompt": null,
-      "duration_s": 0.7,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "M17",
-        "M20"
-      ],
-      "priority": 2,
-      "created": "2026-10-28T05:27:26.333Z"
-    },
-    {
-      "id": "sfx_combat_finisher",
-      "desc": "the finishing bite that beats a rival rat: a solid thump, a sharp squeak and a little skid on the floor",
-      "prompt": null,
-      "duration_s": 0.6,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "M17",
-        "M20"
-      ],
-      "priority": 2,
-      "created": "2026-10-28T05:27:26.368Z"
-    },
-    {
       "id": "sfx_current_rush_loop",
       "desc": "Fast water current in a brick storm drain: a steady strong rushing hum with a gurgling undertone and small slapping waves against walls, medium distance, wet and reverberant, 12 seconds, seamless loop.",
       "prompt": "Fast water current in a brick storm drain: a steady strong rushing hum with a gurgling undertone and small slapping waves against walls, medium distance, wet and reverberant, 12 seconds, seamless loop.",
@@ -4938,55 +5023,6 @@
       "created": "2026-10-29T09:17:54.739Z",
       "batch": "B36 sounds: Chapter 4",
       "promptAt": "2026-10-29T09:17:54.780Z"
-    },
-    {
-      "id": "sfx_takedown_bite",
-      "desc": "A quick silent bite takedown: a muffled crunch of teeth on cloth and a short stifled squeak then a soft limp thud of a small body slumping, close, dry, 1 second, one-shot.",
-      "prompt": "A quick silent bite takedown: a muffled crunch of teeth on cloth and a short stifled squeak then a soft limp thud of a small body slumping, close, dry, 1 second, one-shot.",
-      "duration_s": 1,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "M31",
-        "M35",
-        "M38"
-      ],
-      "priority": 1,
-      "created": "2026-10-29T09:17:54.818Z",
-      "batch": "B36 sounds: Chapter 4",
-      "promptAt": "2026-10-29T09:17:54.860Z"
-    },
-    {
-      "id": "sfx_shield_block_clang",
-      "desc": "A rat blocking a bite with a bottle cap shield: a solid metallic clang with a short ring and a dull scrape, close, dry, 0.8 seconds, one-shot.",
-      "prompt": "A rat blocking a bite with a bottle cap shield: a solid metallic clang with a short ring and a dull scrape, close, dry, 0.8 seconds, one-shot.",
-      "duration_s": 0.8,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "M38",
-        "M40"
-      ],
-      "priority": 1,
-      "created": "2026-10-29T09:17:54.901Z",
-      "batch": "B36 sounds: Chapter 4",
-      "promptAt": "2026-10-29T09:17:54.944Z"
-    },
-    {
-      "id": "sfx_parry_ring",
-      "desc": "A perfect parry: a bright clear bell-like ring of struck steel with a quick rising shimmer and a deep thud under it, close, a little reverb, 1.5 seconds, one-shot.",
-      "prompt": "A perfect parry: a bright clear bell-like ring of struck steel with a quick rising shimmer and a deep thud under it, close, a little reverb, 1.5 seconds, one-shot.",
-      "duration_s": 1.5,
-      "loop": false,
-      "mood": null,
-      "used_by": [
-        "M38",
-        "M40"
-      ],
-      "priority": 1,
-      "created": "2026-10-29T09:17:54.983Z",
-      "batch": "B36 sounds: Chapter 4",
-      "promptAt": "2026-10-29T09:17:55.023Z"
     },
     {
       "id": "sfx_valve_wheel_creak",
