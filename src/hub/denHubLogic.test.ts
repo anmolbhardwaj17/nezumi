@@ -142,9 +142,12 @@ describe('den hub rules', () => {
     // The one after M28 is M30 (built since P4-034): its first objective.
     const w = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22', 'M23', 'M24', 'M25', 'M26', 'M27', 'M28']), info);
     expect(w).toMatchObject({ id: 'M30', built: true, firstObjective: getMissionDef('M30')?.objectives[0]?.text });
-    // The one after M30 is not built yet: no objective, Start says coming soon.
-    const n = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22', 'M23', 'M24', 'M25', 'M26', 'M27', 'M28', 'M29', 'M30']), info);
-    expect(n.id).not.toBe('M30');
+    // The one after M30 is M31 (built since P5-010): its first objective.
+    const m31 = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22', 'M23', 'M24', 'M25', 'M26', 'M27', 'M28', 'M29', 'M30']), info);
+    expect(m31).toMatchObject({ id: 'M31', built: true, firstObjective: getMissionDef('M31')?.objectives[0]?.text });
+    // The one after M31 is not built yet: no objective, Start says coming soon.
+    const n = briefingFor(saveWith(['M01', 'M02', 'M04', 'M05', 'M07', 'M09', 'M10', 'M11', 'M16', 'M17', 'M18', 'M20', 'M21', 'M22', 'M23', 'M24', 'M25', 'M26', 'M27', 'M28', 'M29', 'M30', 'M31', 'M32']), info);
+    expect(n.id).not.toBe('M31');
     expect(n).toMatchObject({ built: false, firstObjective: null });
     expect(c.summary.length).toBeGreaterThan(20);
   });

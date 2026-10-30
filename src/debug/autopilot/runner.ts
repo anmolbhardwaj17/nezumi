@@ -9,7 +9,7 @@ import { FramePace } from './pace';
 import { budgetRule, budgetVerdict, type BudgetRule, type ProgressMark } from './budget';
 import { dist2d, FINE_RADIUS, FINE_TOL, gotoTick, moveAxis, stopDistance, StuckWatch } from './nav';
 import { feetOffset } from '../../actors/player/swing';
-import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, Step, SwingSnapshot, Target, World } from './types';
+import type { AutopilotDebug, AutopilotOptions, AutopilotResult, CrowSnapshot, GadgetSnapshot, GustSnapshot, KittenSnapshot, PupSnapshot, RivalSnapshot, ShiroSnapshot, Solution, TailSnapshot, CrowdSnapshot, RaftSnapshot, CampSnapshot, Step, SwingSnapshot, Target, World } from './types';
 
 /** Thrown to end the run early with a reason. */
 class PilotFail extends Error {}
@@ -111,6 +111,8 @@ export class Pilot {
         return t && (t.meter || t.target) ? t : null;
       },
       crowd: () => (d.region('crowd') as CrowdSnapshot | null) ?? null,
+      rafts: () => ((d.region('rafts') as { rafts?: RaftSnapshot[] } | null)?.rafts ?? null),
+      camp: () => (d.region('camp') as CampSnapshot | null) ?? null,
       pos: () => d.state().player?.pos ?? null,
       region: () => d.state().region,
     };

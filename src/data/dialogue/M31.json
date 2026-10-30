@@ -1,15 +1,18 @@
 {
   "mission": "M31",
+  "cast": {
+    "dobu_sentry": "a camp sentry on its tower (a rival rat; its barks play only with one within 7 m)"
+  },
   "triggers": {
     "M31_open": "start",
-    "M31_current": "event:current_first",
+    "M31_current": "event:current_enter",
     "M31_current_against": "event:current_against",
-    "M31_platform": "event:floating_platform",
-    "M31_platform_sink": "event:platform_sink",
+    "M31_platform": "event:raft_board",
+    "M31_platform_sink": "event:raft_sink",
     "M31_towers": "beat:2",
-    "M31_flicker": "event:lamp_flicker",
-    "M31_pipe": "event:pipe_balance",
-    "M31_wallkick": "event:wall_kick_hint",
+    "M31_flicker": "event:lamp_gap",
+    "M31_pipe": "event:pipe_walk",
+    "M31_wallkick": "event:shelf_foot",
     "M31_stash": "beat:3",
     "M31_eel": "event:got_eel",
     "M31_exit": "beat:5",
@@ -81,7 +84,7 @@
           "speaker": "ginko",
           "text": "Current pulls. Swim with it to go fast. Against it, you tire.",
           "emotion": "dry",
-          "trigger": "event:current_first",
+          "trigger": "event:current_enter",
           "voice": "vo_M31_060",
           "note": "teacherly",
           "offscreen": "handler"
@@ -108,7 +111,7 @@
           "speaker": "ginko",
           "text": "Bottle, crate, foam tray. Hop on. Double jump when it drifts.",
           "emotion": "dry",
-          "trigger": "event:floating_platform",
+          "trigger": "event:raft_board",
           "voice": "vo_M31_080",
           "note": "teacherly, double jump hint",
           "offscreen": "handler"
@@ -118,7 +121,7 @@
           "speaker": "haru",
           "text": "Stepping stones that float away. Lovely.",
           "emotion": "cheeky",
-          "trigger": "event:floating_platform",
+          "trigger": "event:raft_board",
           "voice": "vo_M31_090",
           "note": "whisper"
         }
@@ -131,7 +134,7 @@
           "speaker": "haru",
           "text": "It is sinking! Hop, hop, hop!",
           "emotion": "alarmed",
-          "trigger": "event:platform_sink",
+          "trigger": "event:raft_sink",
           "voice": "vo_M31_100",
           "note": "breathless"
         }
@@ -167,7 +170,7 @@
           "speaker": "ginko",
           "text": "The flame dips every few seconds. Move when it dips.",
           "emotion": "dry",
-          "trigger": "event:lamp_flicker",
+          "trigger": "event:lamp_gap",
           "voice": "vo_M31_130",
           "note": "teacherly",
           "offscreen": "handler"
@@ -181,7 +184,7 @@
           "speaker": "ginko",
           "text": "Pipe over the water. Walk it slowly. Paws steady, no sprint.",
           "emotion": "dry",
-          "trigger": "event:pipe_balance",
+          "trigger": "event:pipe_walk",
           "voice": "vo_M31_140",
           "note": "balance hint, calm",
           "offscreen": "handler"
@@ -193,11 +196,11 @@
         {
           "id": "M31_150",
           "speaker": "ginko",
-          "text": "Slick wall. Jump at it, jump again, kick off. Then up.",
+          "text": "Brick shelf. Jump at the edge, grab it, pull up.",
           "emotion": "dry",
-          "trigger": "event:wall_kick_hint",
+          "trigger": "event:shelf_foot",
           "voice": "vo_M31_150",
-          "note": "wall kick hint",
+          "note": "ledge climb hint",
           "offscreen": "handler"
         }
       ]
@@ -420,10 +423,10 @@
       "speaker": "dobu_sentry",
       "text": "Flame up! Watch the water!",
       "emotion": "shouting",
-      "trigger": "event:lamp_swing",
+      "trigger": "event:lamp_turn",
       "voice": "vo_M31_b05",
       "note": "rough, sharp, rat speech"
     }
   ],
-  "_events": "Events the builder must emit: current_first, current_against, floating_platform, platform_sink, lamp_flicker, pipe_balance, wall_kick_hint, got_message (the paper from the sentry's stash), got_eel, detected, retry, optional_goal, optional_done, eel_taken, stash_open, lamp_swing, sentry_whistle. Ginko is a handler (offscreen) all mission."
+  "_events": "Events the M31 script emits (src/missions/m31/data.ts EV): current_enter (a swimmer's first current, was current_first), current_against, raft_board (the first raft, was floating_platform), raft_sink (a raft sinks under Haru, was platform_sink), lamp_gap (a sentry's lamp goes out within 5 m, was lamp_flicker), lamp_turn (a sentry turns its lamp on a spot, was lamp_swing), pipe_walk (a balance on a reach pipe, was pipe_balance), shelf_foot (at the west shelf's foot, was wall_kick_hint), got_message (the paper from the sentry's stash), stash_open, got_eel, eel_taken (the eel taken while a sentry looks), detected (a camp rat alert or a whistle), sentry_whistle, lost_him, retry, optional_goal, optional_done. Ginko is a handler (offscreen) all mission; the Dobu-kai barks play only with a sentry within 7 m."
 }

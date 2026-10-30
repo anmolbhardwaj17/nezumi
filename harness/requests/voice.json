@@ -9261,10 +9261,14 @@
     {
       "id": "vo_M31_150",
       "speaker": "ginko",
-      "text": "Slick wall. Jump at it, jump again, kick off. Then up.",
-      "direction": "wall kick hint",
+      "text": "Brick shelf. Jump at the edge, grab it, pull up.",
+      "direction": "ledge climb hint, dry",
       "mission": "M31",
-      "updated": "2026-10-29T11:00:31.504Z"
+      "updated": "2026-10-30T17:51:50.863Z",
+      "redo": {
+        "at": "2026-10-30T17:51:50.863Z",
+        "note": "line text changed"
+      }
     },
     {
       "id": "vo_M31_160",

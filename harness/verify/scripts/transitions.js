@@ -295,9 +295,9 @@ const CASES = {
   // Chapter 3 card (Enter skips it), then the loading screen into M22.
   chapter2: { name: 'tx_chapter_m20', mission: 'M20', via: 'next', checkpoint: 3, last: 'm20_drain', finish: () => D.respawn('drain_entrance'), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 2, kind: 'complete' }, { chapter: 3, kind: 'start' }], skipCard: 2 },
   // P4-035: the Chapter 3 finale: from cp_sign, Haru put on the sign (the lure), the white cat waited for in the bay and the
-  // stay gnawed (input); CH3_end's last shot, the end beat, the results (no Next: M31 is not built), Back to den, then
-  // Chapter 3 complete and the Chapter 4 card (Enter skips it), then the loading screen into the den.
-  chapter3: { name: 'tx_chapter_m30', mission: 'M30', via: 'den', checkpoint: 3, last: 'm30_sign', finish: () => m30Trap(), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 3, kind: 'complete' }, { chapter: 4, kind: 'start' }], skipCard: 2 },
+  // stay gnawed (input); CH3_end's last shot, the end beat, the results, then (P5-010: M31 is built) Next: Chapter 3 complete
+  // and the Chapter 4 card (Enter skips it), then the loading screen into M31.
+  chapter3: { name: 'tx_chapter_m30', mission: 'M30', via: 'next', checkpoint: 3, last: 'm30_sign', finish: () => m30Trap(), cut: 1, cardsSeen: ['ch1_start', 'ch1_complete', 'ch2_start', 'ch2_complete', 'ch3_start'], order: ['beat', 'results', 'card', 'loading'], cards: [{ chapter: 3, kind: 'complete' }, { chapter: 4, kind: 'start' }], skipCard: 2 },
   travel: { name: 'tx_travel', kind: 'travel' },
 };
 const urlCases = new URLSearchParams(location.search).get('tx');

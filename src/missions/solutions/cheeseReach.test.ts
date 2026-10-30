@@ -65,6 +65,10 @@ import { createBoards } from '../m28/boards';
 import { chestFromWater, westToDais } from './m28Routes';
 import { overPlank, toMazeTank } from './m27Routes';
 import { ROOFTOPS_ALL_ANCHORS } from '../../world/regions/rooftops/eastLayout';
+import { stormDrains } from '../../world/regions/storm_drains/index';
+import { STORM_DRAINS_ANCHORS } from '../../world/regions/storm_drains/layout';
+import { REACH_ANCHORS } from '../../world/regions/storm_drains/reachLayout';
+import { M31_MISSION } from '../defs/M31';
 
 
 /**
@@ -114,6 +118,8 @@ beforeAll(async () => {
     const b = await den.build(q, { time: 'night', weather: 'storm', era: 'past' });
     regions['den_past_m28'] = { built: { ...b, colliders: [...b.colliders, ...createBoards().colliders()] }, anchors: DEN_ANCHORS };
   }
+  // P5-010: M31's storm drains on a clear night (the entrance chamber and the first reach).
+  regions['storm_drains'] = { built: await stormDrains.build(q, { time: 'night', weather: 'clear', era: 'present' }), anchors: { ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS } };
   // P4-031: M27's rooftops (the colliders of the day build; dusk changes only the light) with the east block's anchors.
   regions['rooftops_all'] = { built: regions['rooftops'].built, anchors: ROOFTOPS_ALL_ANCHORS };
 });
@@ -338,6 +344,14 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
     // In roof D's laundry maze by the north west tank's stand, under the sheets: over the crossing board and south.
     cheese_maze: { region: 'rooftops', start: 'c_plank_w', steps: () => [...overPlank().slice(0, 2), ...toMazeTank(), onto(at(M27_MISSION, 'cheese_maze'), 8)] },
   },
+  M31: {
+    // In the tunnel's north west corner behind the junk gate: a look back up the tunnel after the squeeze (from junk_gate).
+    cheese_tunnel: { region: 'storm_drains', start: 'junk_gate', steps: () => [goto([0.2, -3.6], { tol: 0.1, timeout: 10 }), onto(at(M31_MISSION, 'cheese_tunnel'), 10)] },
+    // At the far north end of the narrow east ledge over the canal: along the east wall from the south quay (reach_quay).
+    cheese_ledge: { region: 'storm_drains', start: 'reach_quay', steps: () => [goto([0.98, -5.2], { tol: 0.08, timeout: 10 }), goto([0.98, -6.6], { tol: 0.08, timeout: 15 }), onto(at(M31_MISSION, 'cheese_ledge'), 15)] },
+    // In the north quay's east corner by the pier: a few steps east of the ferry's north end (cp_raft, ferry_north).
+    cheese_pier: { region: 'storm_drains', start: 'ferry_north', steps: () => [onto(at(M31_MISSION, 'cheese_pier'), 10)] },
+  },
   M30: {
     // On roof C behind the antenna mast (round its plinth's west side), off the walk to the crossing board.
     cheese_mast: { region: 'rooftops', start: 'antenna', steps: () => [goto([20.9, 11.4], { tol: 0.1, timeout: 10 }), ...toMastCheese()] },
@@ -450,7 +464,7 @@ const ROUTES: Record<string, Record<string, CheeseRoute>> = {
 /** P3-035: on the corridor's carton stack (pachinko route A's step down off the rack under the cable line's end). */
 const onStack = (w: World): boolean => grounded(w) && Math.abs(y(w) - 0.9) < 0.04;
 
-const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION];
+const MISSIONS = [M01_MISSION, M02_MISSION, M04_MISSION, M05_MISSION, M07_MISSION, M09_MISSION, M10_MISSION, M11_MISSION, M16_MISSION, M17_MISSION, M18_MISSION, M20_MISSION, M22_MISSION, M23_MISSION, M24_MISSION, M26_MISSION, M27_MISSION, M28_MISSION, M30_MISSION, M31_MISSION];
 /** P3-031: a mission's own variant of a region, when it is not the one built under the region's id (M16's dusk alley). */
 const BUILD_OF: Record<string, Record<string, string>> = { M27: { back_alley: 'back_alley_dusk', rooftops: 'rooftops_all' }, M30: { rooftops: 'rooftops_all' }, M16: { back_alley: 'back_alley_dusk' }, M24: { ramen_kitchen: 'ramen_kitchen_past', back_alley: 'back_alley_past' }, M28: { den: 'den_past_m28' } };
 

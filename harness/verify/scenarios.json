@@ -11453,7 +11453,7 @@
      "timeout": 300000
     }
    ],
-   "_note": "P4-035: M30 from cp_sign, the save holding Chapters 1 to 3 done but M30. Staged: Haru put on the sign's top (the lure starts); input only: he waits for the white cat to crouch in the bay and gnaws the stay: the trap, then the finale CH3_end on m30_end (no card shots, cardsAfterResults), its first shot the payoff (the tilted sign, the white cat staged crouched under it), skipped by holding confirm like a player: cutscene:end skipped, no card before the results, the mission complete, the sign still down, the save read back pays 60 cheese or more, M30 done, the rank made_rat, M30's rewards applied, the results list the Mini Haori. No Next (M31 not built): Back to den by keyboard shows Chapter 3 complete and the Chapter 4 card, each skipped by Enter within 200 ms, marked seen, phases results > card > loading, the den playable. Shots m30_finale_skip_s1, m30_finale_skip_results, m30_finale_skip_card, m30_finale_skip_card4."
+   "_note": "P4-035: M30 from cp_sign, the save holding Chapters 1 to 3 done but M30. Staged: Haru put on the sign's top (the lure starts); input only: he waits for the white cat to crouch in the bay and gnaws the stay: the trap, then the finale CH3_end on m30_end (no card shots, cardsAfterResults), its first shot the payoff (the tilted sign, the white cat staged crouched under it), skipped by holding confirm like a player: cutscene:end skipped, no card before the results, the mission complete, the sign still down, the save read back pays 60 cheese or more, M30 done, the rank made_rat, M30's rewards applied, the results list the Mini Haori. P5-010: Next is offered (M31 is built); Back to den by keyboard shows Chapter 3 complete only, skipped by Enter within 200 ms, marked seen (the Chapter 4 card is left for M31's first start, not marked), phases results > card > loading, the den playable. Shots m30_finale_skip_s1, m30_finale_skip_results, m30_finale_skip_card."
   },
   {
    "name": "m28_flood_skip",
@@ -17056,6 +17056,65 @@
    "_note": "P4-032: M28 from cp_pups, m28_pup3 forced done (the drain objective, the kitten's cry). Young Tetsu respawned swimming in the drain basin (drain_exit) sprint-swims straight at the drain's mouth (the culvert to the alley, z 2.0) for 6 s, steered every frame (input only): the current (1.25 m/s north, over the 0.8 m/s sprint swim) holds him off. Quoted: start, farthest z, end, region; drain_current, the van (van_arrives) and the last pup's objective follow. FAILS when he gets past z 1.9 or out of the den, or the beat does not go on. Shots m28_current_swim, m28_current_van."
   },
   {
+   "name": "m31_current",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m31_current.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-010: M31 from cp_raft (Chapter 4 card marked seen). Input only: Haru walks to the canal's head, off the north quay into the 0.8 m/s current (reach_head), lets it take him 0.4 m, then swims north against it WITHOUT the sprint for 3 s (carried back: z start and end, net m/s quoted, + is south) and 2 s WITH the sprint swim (about holds). Quoted: the mission events current_enter and current_against. FAILS when he is not in the 0.8 zone, makes ground or drifts back less than 0.3 m without the sprint, or no current_against. Shot m31_current_swim."
+  },
+  {
+   "name": "m31_lamp",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m31_lamp.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P5-010: M31 from cp_raft, the camp spawned by the mission. Staged by a respawn on the west shelf, then input only. Gap: from wait_a, still until sentry_a's lamp sputters out, then across its pool to past_a in the gap: no dobu:whistle, no mission detected, no alert (meter peak quoted). Lit: from wait_b while sentry_b's lamp burns (next gap 3 s+), a WALK into its pool: its meter fills, it whistles (called rats quoted), the camp rats hunt, the mission raises detected and sentry_whistle (quoted). FAILS on a seen gap crossing or an unwhistled lit walk. Shots m31_lamp_gap, m31_lamp_lit."
+  },
+  {
+   "name": "m31_card",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m31_card.js",
+     "timeout": 240000
+    }
+   ],
+   "_note": "P5-010: a debug save with Chapters 1 to 3 done (the Chapter 4 intro heard) enters the den; Ginko's card names the built M31 (Start open); Start shows the Chapter 4 start card (Chapter 4, 水没区, Drowned Quarter; shot m31_chapter_card) before the load and marks ch4_start seen; a click lets it go and M31 runs in the storm drains on m31_gate (shot m31_card_start); a second start shows no card."
+  },
+  {
+   "name": "m31_framing",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/m31_framing.js",
+     "timeout": 420000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P5-010 framing (camera rule, Anmol 2026-10-29): M31 staged at the south quay (respawn reach_quay), then input only: the ferry hop, the whole ride up the canal past both towers, the hop off, the swim down the 0.8 to 0.45 m/s current to the south quay. Every 0.25 s of sim from first to last: Haru's drawn box whole in the frame and clear of the subtitle box; on the ride the ferry's deck in view (95%+) and a sentry lamp (its lens or its lit spot) in view on 50%+ of the samples between the towers; every camp rat (the moving patrol pair too) projected: one that enters the lens is counted, none hides Haru or holds the lens inside it. Negative control: NEZUMI_QUERY=m31frameneg=1 holds the camera on the east wall during the ride (the lamps leave the lens) and must FAIL. Sheet sheet_m31_framing (a still every 1 s)."
+  },
+  {
    "name": "spawn_hitch_m28",
    "lockstep": true,
    "steps": [
@@ -17152,7 +17211,7 @@
     "timeout": 900000
    }
   ],
-  "_note": "P4-071: frame sequences, one frame every 150 ms (screencast.mjs + frameseq.mjs), of the last step: M01 (talk ending, Next), M05 (Back to den), M07 (finale cutscene, Next), M10 and M20 (finale, end beat, results, then both chapter cards after the results, Enter skips the second; Next into Chapter 2 and Chapter 3; P4-093, P4-094), M30 (P4-035: the trap played from the sign, CH3_end's last shot, end beat, results, Back to den, Chapter 3 complete and the Chapter 4 card, the den) and a region travel (back_alley roof ladder, up, down, up). Each shows the end beat (camera onto Haru, Mission complete title), the results card fading in, the loading screen with the destination and a tip, the arrival. Fails on plain black over 0.5 s outside the loading screen or a game picture that stops changing over 0.5 s. darkOk: the sheets hold loading screens and a finale's dip to black. The verifier reads tx_*_every150_*.png."
+  "_note": "P4-071: frame sequences, one frame every 150 ms (screencast.mjs + frameseq.mjs), of the last step: M01 (talk ending, Next), M05 (Back to den), M07 (finale cutscene, Next), M10 and M20 (finale, end beat, results, then both chapter cards after the results, Enter skips the second; Next into Chapter 2 and Chapter 3; P4-093, P4-094), M30 (P4-035: the trap played from the sign, CH3_end's last shot, end beat, results; P5-010: Next, Chapter 3 complete and the Chapter 4 card, into M31) and a region travel (back_alley roof ladder, up, down, up). Each shows the end beat (camera onto Haru, Mission complete title), the results card fading in, the loading screen with the destination and a tip, the arrival. Fails on plain black over 0.5 s outside the loading screen or a game picture that stops changing over 0.5 s. darkOk: the sheets hold loading screens and a finale's dip to black. The verifier reads tx_*_every150_*.png."
  },
  {
   "name": "m02_markers",

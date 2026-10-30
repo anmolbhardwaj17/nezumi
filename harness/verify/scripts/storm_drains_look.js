@@ -40,7 +40,8 @@ const STATIONS = {
   lit: [
     ['junk_wall_ledge', [-1.25, 0.14, -1.92]],
     ['camp_lamp_bank', [-1.4, 0.14, -10.0]],
-    ['stash_mouth', [-1.55, 0.14, -15.1]],
+    // P5-010: behind the rolled rag (it is solid now; the old point -15.1 sat inside it), between the tin and the crate.
+    ['stash_mouth', [-1.6, 0.14, -15.3]],
   ],
   logged: [
     ['entrance_grate', [0.16, 0.14, 1.02]],

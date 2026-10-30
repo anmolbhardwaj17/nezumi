@@ -18,7 +18,7 @@ export interface AutopilotDebug {
    * Read only: `anchorPos {name}`, `cameraYaw`, `aiState {id?}` (every guard: position, gaze yaw, state, meter, cone) and
    * `moveMetrics {start | stop}` (the movement probe: records the player every fixed step and summarises it).
    */
-  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd', args?: unknown): unknown;
+  region(cmd: 'anchorPos' | 'cameraYaw' | 'aiState' | 'moveMetrics' | 'escort' | 'rivals' | 'cctv' | 'pupLine' | 'gadget' | 'swing' | 'crows' | 'slide' | 'gusts' | 'kitten' | 'shiro' | 'tail' | 'crowd' | 'rafts' | 'camp', args?: unknown): unknown;
   /** Read only: `state`. */
   mission(cmd: 'state'): MissionFacts;
   timeScale(n: number): void;
@@ -94,6 +94,16 @@ export interface World {
   tail?(): TailSnapshot | null;
   /** P4-031: read only snapshot of the pedestrians (where each walks), or null. Optional: the headless driver has none. */
   crowd?(): CrowdSnapshot | null;
+  /**
+   * P5-010: read only snapshot of the region's floating rafts (each deck's place, its place along its path, the pause at an
+   * end, the sink), or null with none. A player reads the same from the rafts on the water.
+   */
+  rafts?(): RaftSnapshot[] | null;
+  /**
+   * P5-010: read only snapshot of the Dobu-kai camp (each rat's place, act and meter, a sentry's lamp: on, sputter or gap),
+   * or null. A player reads the same from the rats, their HUD eyes and the lamps' flames.
+   */
+  camp?(): CampSnapshot | null;
 }
 
 /** P4-031: what `World.tail` reads (`region('tail')`): only what the bot needs. */
@@ -105,6 +115,27 @@ export interface TailSnapshot {
 /** P4-031: what `World.crowd` reads (`region('crowd')`). */
 export interface CrowdSnapshot {
   walkers: Array<{ id: string; pos: [number, number, number]; yaw: number; away: boolean }>;
+}
+
+/** P5-010: what `World.rafts` reads (`region('rafts')`, `RaftField.snapshot`): only what the bot needs. */
+export interface RaftSnapshot {
+  id: string;
+  sinks: boolean;
+  pos: [number, number, number];
+  yaw: number;
+  /** Place along the path from its end `a` (m), the path's length, the way it drifts (1 toward `b`), the pause left at an end. */
+  s: number;
+  len: number;
+  dir: number;
+  dwell: number;
+  rider: boolean;
+  phase: string;
+}
+
+/** P5-010: what `World.camp` reads (`region('camp')`, `RivalSystem.campInfo`): only what the bot needs. */
+export interface CampSnapshot {
+  rats: Array<{ id: string; kind: string; pos: [number, number, number]; yaw: number; act?: string; meter?: number; state?: string; lamp?: { phase: string; gapLeft?: number; nextGapIn?: number } | null; route?: { s: number; length: number; pause: number } | null }>;
+  whistles: Array<{ t: number; id: string }>;
 }
 
 /** P4-028: what `World.shiro` reads (`region('shiro')`, `ShiroHunter.info`): only what the bot needs. */

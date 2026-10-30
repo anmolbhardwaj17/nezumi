@@ -355,6 +355,8 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   pb.box('wood', 0x8a7058, [0.32, 0.012, 0.28], { at: [-1.3, FLOOR + 0.176, -15.35], rot: [0, 0.05, 0] });
   // The bedroll: a rolled olive rag and a flat one.
   pb.cyl('cloth', 0x5b5a2e, 0.045, 0.045, 0.34, { at: [-1.62, FLOOR + 0.045, -15.12], rot: [0, 0, HALF_PI] }, 10);
+  // P5-010: the rolled rag is solid (a rat walked through it to the tin): a soft box he hops over or goes round.
+  colliders.push({ shape: 'box', pos: [-1.62, FLOOR + 0.045, -15.12], half: [0.17, 0.045, 0.045], tag: 'reach_bedroll', surface: 'cloth' });
   pb.box('cloth', 0x6a6040, [0.36, 0.008, 0.22], { at: [-1.6, FLOOR + 0.004, -15.42], rot: [0, 0.1, 0] });
   // The lamp: a lighter in a wire cage hung from a nail.
   const flameGeo = new THREE.SphereGeometry(0.008, 8, 6);

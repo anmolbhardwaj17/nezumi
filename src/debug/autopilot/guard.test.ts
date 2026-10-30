@@ -70,7 +70,7 @@ const FORBIDDEN: Array<[RegExp, string]> = [
   // A region command must be a plain literal from the whitelist, never built from pieces ('camera' + 'Place'), a template or a variable.
   // The only UI command the bot may call is the read only cooking state (P2-016): never cookingDemo, den, setting ...
   [/\.ui\s*\(\s*(?!['"`]cooking['"`]\s*\))/, 'ui command other than the read only cooking state'],
-  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|['"`](?:escort|rivals|pupLine|gadget|swing|crows|gusts|kitten|shiro|tail|crowd)['"`]\s*\)|['"`]cctv['"`]\s*,\s*\{\s*id\s*\}\s*\)|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics, escort, rivals or pupLine without arguments, cctv with only { id })'],
+  [/\.region\s*\(\s*(?!['"`](?:anchorPos|cameraYaw|aiState|moveMetrics)['"`]\s*[,)]|['"`](?:escort|rivals|pupLine|gadget|swing|crows|gusts|kitten|shiro|tail|crowd|rafts|camp)['"`]\s*\)|['"`]cctv['"`]\s*,\s*\{\s*id\s*\}\s*\)|\))/, 'region command that is not a whitelisted literal (anchorPos, cameraYaw, aiState, moveMetrics, escort, rivals or pupLine without arguments, cctv with only { id })'],
 ];
 
 /** The one place that forwards a variable command: it checks the whitelist itself (asserted below). */
@@ -120,6 +120,10 @@ describe('autopilot anti-cheat guard', () => {
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('tail'); d.region('crowd')")))).toBe(false);
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('tail', { op: 'reset' })")))).toBe(true);
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('crowd', { op: 'spawn', count: 4 })")))).toBe(true);
+    // P5-010: the rafts and the camp are read only without arguments; staging a raft or the camp is not.
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('rafts'); d.region('camp')")))).toBe(false);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('rafts', { op: 'stage', id: 'ferry', s: 0 })")))).toBe(true);
+    expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('camp', { op: 'flicker', id: 'sentry_a', to: 'gap' })")))).toBe(true);
     // P4-027: the gusts' state is read only without arguments; a clock or a seek moves the region clock.
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('gusts')")))).toBe(false);
     expect(FORBIDDEN.some(([re]) => re.test(strip("d.region('gusts', { seek: 'quiet' })")))).toBe(true);
@@ -155,6 +159,6 @@ describe('autopilot anti-cheat guard', () => {
   }
   it('only reads the region and mission command channels it whitelists', () => {
     const src = strip(readFileSync(join(DIRS[0] as string, 'index.ts'), 'utf8'));
-    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd'])");
+    expect(src).toContain("new Set(['anchorPos', 'cameraYaw', 'aiState', 'moveMetrics', 'escort', 'rivals', 'cctv', 'pupLine', 'gadget', 'swing', 'crows', 'slide', 'gusts', 'kitten', 'shiro', 'tail', 'crowd', 'rafts', 'camp'])");
   });
 });

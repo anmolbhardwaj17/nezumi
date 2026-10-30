@@ -5530,6 +5530,27 @@ export class RegionRuntime {
       return { body: +n.body.toFixed(4), tail: +n.tail.toFixed(4) };
     }
     if (cmd === 'ratBox') return this.ratBodyScreen() ?? null;
+    // Read only (P5-010, framing checks): world points projected with the live camera, in CSS px: `front` when the point is
+    // ahead of the lens, `on` when it is inside the frame too, `dist` its distance from the lens (m).
+    if (cmd === 'screenOf' && Array.isArray(a['points']) && this.world) {
+      const cam = this.world.camera;
+      const W = this.render.renderer.domElement.clientWidth || window.innerWidth;
+      const H = this.render.renderer.domElement.clientHeight || window.innerHeight;
+      cam.updateMatrixWorld();
+      const lens = cam.getWorldPosition(new THREE.Vector3());
+      const v = new THREE.Vector3();
+      const pts = (a['points'] as unknown[]).map((p) => {
+        const q = Array.isArray(p) ? (p as number[]).map(Number) : [0, 0, 0];
+        v.set(q[0] ?? 0, q[1] ?? 0, q[2] ?? 0);
+        const dist = v.distanceTo(lens);
+        v.project(cam);
+        const x = (v.x * 0.5 + 0.5) * W;
+        const y = (-v.y * 0.5 + 0.5) * H;
+        const front = v.z > -1 && v.z < 1;
+        return { x: +x.toFixed(1), y: +y.toFixed(1), front, on: front && x >= 0 && x <= W && y >= 0 && y <= H, dist: +dist.toFixed(3) };
+      });
+      return { w: W, h: H, lens: [+lens.x.toFixed(3), +lens.y.toFixed(3), +lens.z.toFixed(3)], pts };
+    }
     // Read only (P4-084 attempt 2): the still shot check of a pose {pos, target, fov} (true blocked, else the foreground share).
     if (cmd === 'stillShotBlocked' && Array.isArray(a['pos']) && Array.isArray(a['target'])) {
       const pose = { pos: a['pos'] as Vec3Tuple, target: a['target'] as Vec3Tuple, fov: typeof a['fov'] === 'number' ? (a['fov'] as number) : 50 };

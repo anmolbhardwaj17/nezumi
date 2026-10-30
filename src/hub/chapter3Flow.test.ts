@@ -125,7 +125,9 @@ describe('Chapter 3 progress and card', () => {
   });
   it('P4-035: on the way to the den after M30, the Chapter 4 card follows Chapter 3 complete while M31 is not built (once)', () => {
     const s = done(...BEFORE, ...CH3);
-    expect(denNextChapterCard('M30', s, (id) => getMissionDef(id) !== undefined)?.n).toBe(4);
+    expect(denNextChapterCard('M30', s, (id) => id !== 'M31' && getMissionDef(id) !== undefined)?.n).toBe(4);
+    // P5-010: M31 is built, so its first start shows the Chapter 4 card and the den path after M30 has none.
+    expect(denNextChapterCard('M30', s, (id) => getMissionDef(id) !== undefined)).toBeNull();
     expect(chapterInfo(4)?.ja).toBe('水没区');
     expect(chapterInfo(4)?.en).toBe('Drowned Quarter');
     // A built first job shows its own card when it starts; a seen card never comes back; an unfinished chapter has none.

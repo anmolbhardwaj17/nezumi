@@ -1,21 +1,21 @@
 // M30 "White on the Rooftops" ending (P4-035): skipping the Chapter 3 finale still awards, and its chapter cards come after
 // the results. Page-side: the body of an async function. The scenario starts M30 at cp_sign (phase 3, at the catwalk leg's
-// foot). Staging only: the save holds Chapters 1 to 3 done but M30 (so its results finish the chapter, M31 is not built) and
+// foot). Staging only: the save holds Chapters 1 to 3 done but M30 (so its results finish the chapter) and
 // Haru is put on the sign's top by the clamp (debug.respawn('neon_sign'): the climb is the bot run's job), which starts the
 // lure. The rat then acts by input only: it waits on the sign for the white cat to crouch in the bay under it and gnaws the
 // stay (debug.input gnaw held): the sign comes down on him (shiro_trapped), and once it has settled and Haru stands still the
 // finale CH3_end plays on m30_end. Its first shot is the payoff (the tilted sign, the white cat staged crouched under it);
 // it is skipped by holding confirm as a player would (debug.input ui_confirm). CH3_end has `cardsAfterResults`: the skip ends
-// the cutscene (no chapter card inside it), then the end beat and the results; the results offer no Next (M31 is not
-// built), so Back to den (keyboard) shows Chapter 3 complete, then the Chapter 4 card (Enter skips each), then the loading
-// screen into the den.
+// the cutscene (no chapter card inside it), then the end beat and the results; the results offer Next (M31 is built since
+// P5-010), and Back to den (keyboard) shows Chapter 3 complete only (Enter skips it), then the loading screen into the den:
+// the Chapter 4 card is left for M31's first start (`startCardDue`).
 // Checks: the trap, the cutscene on m30_end with no card shots and the white cat staged in its first shot, the skip
 // (cutscene:end skipped), no card before the results, the mission complete, the save read back: 60 cheese or more paid, M30
 // done, the rank made_rat, M30's rewards applied, the Mini Haori listed as unlocked on the results; the sign still down after
 // the cutscene (it came down in play); after Back to den the phases run results > card > loading, both cards in order and
 // skipped by Enter, marked seen, and the den hub playable.
 // Shots m30_finale_skip_s1 (the payoff), m30_finale_skip_results, m30_finale_skip_card (Chapter 3 complete),
-// m30_finale_skip_card4 (the Chapter 4 card).
+// (P5-010: no Chapter 4 card on the den path since M31 is built).
 const D = window.__nezumi.debug;
 const S = window.__sim;
 const log = [];
@@ -119,11 +119,11 @@ try {
   await S.uiIdle('the results to draw in');
   await S.shot('m30_finale_skip_results');
 
-  // No Next (M31 is not built): Back to den, by keyboard like a player.
+  // P5-010: Next is M31 (built); Back to den, by keyboard like a player.
   const r = ui().results;
   const next = (r.items || []).find((it) => it.id === 'next');
   note(`results rows ${JSON.stringify((r.items || []).map((it) => `${it.id}${it.disabled ? ' (off)' : ''}`))}`);
-  if (next && !next.disabled) return fail('the results offer Next after M30, but M31 is not built');
+  if (!next || next.disabled) return fail('the results offer no Next after M30, but M31 is built');
   const at = (id) => r.items.findIndex((it) => it.id === id);
   if (at('den') < 0) return fail(`no Back to den row: ${JSON.stringify(r.items)}`);
   for (let i = 0; i < 6 && ui().results.focus !== 'den'; i++) await S.key(at('den') > at(ui().results.focus) ? 'ArrowDown' : 'ArrowUp');
@@ -131,13 +131,13 @@ try {
   const cc = () => ui().chapterCard || {};
   const hist0 = (cc().history || []).length;
   await S.key('Enter');
-  for (let i = 1; i <= 2; i++) {
+  for (let i = 1; i <= 1; i++) {
     await reach(`chapter card ${i}`, () => cc().visible && (cc().history || []).length - hist0 === i - 1 && cc().phase === 'hold', 30000);
     note(`card ${i}: ${JSON.stringify({ chapter: cc().chapter, kind: cc().kind })}`);
     // P5-050: the card's hold stands still through the shot and the short minimum (a shot under load outlasts the hold).
     D.ui('chapterCardHold', { on: true });
     try {
-      await S.shot(i === 1 ? 'm30_finale_skip_card' : 'm30_finale_skip_card4');
+      await S.shot('m30_finale_skip_card');
       // Enter skips a card after its short minimum.
       await wallWait(600);
     } finally {
@@ -152,7 +152,7 @@ try {
   sampling = false;
   const shown = (cc().history || []).slice(hist0).map((h) => ({ chapter: h.chapter, kind: h.kind, skipped: h.skipped }));
   note(`phases ${phases.join(' > ')}; cards ${JSON.stringify(shown)}`);
-  const wantCards = '3:complete,4:start';
+  const wantCards = '3:complete';
   if (shown.map((h) => `${h.chapter}:${h.kind}`).join(',') !== wantCards) return fail(`chapter cards after the results ${JSON.stringify(shown)}, wanted ${wantCards}`);
   if (!shown.every((h) => h.skipped)) return fail(`Enter did not skip every card: ${JSON.stringify(shown)}`);
   const order = ['results', 'card', 'loading'];
@@ -160,7 +160,8 @@ try {
   for (const p of phases.slice(phases.indexOf('results'))) if (p === order[k]) k++;
   if (k !== order.length) return fail(`phases ${phases.join(' > ')} do not run ${order.join(' > ')}`);
   const cards = save().cardsSeen ?? [];
-  for (const key of ['ch3_complete', 'ch4_start']) if (!cards.includes(key)) return fail(`card ${key} not marked seen: ${JSON.stringify(cards)}`);
+  if (!cards.includes('ch3_complete')) return fail(`card ch3_complete not marked seen: ${JSON.stringify(cards)}`);
+  if (cards.includes('ch4_start')) return fail(`the Chapter 4 card was marked seen on the den path (it belongs to M31's first start): ${JSON.stringify(cards)}`);
   return { ok: true, log, summary: { got: { cheese: got.cheese, m30: got.m30, rank: got.rank, unlocked }, end: end[0].data, phases, cards: shown } };
 } catch (e) {
   return fail(`${String(e && e.message ? e.message : e)}`);

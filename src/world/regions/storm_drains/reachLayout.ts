@@ -76,10 +76,16 @@ export const PATROL: Vec3Tuple[] = [
   [-2.15, FLOOR, -6.2],
 ];
 
-/** Currents: the canal flows south toward the chamber, faster in its upper (north) half. */
+/**
+ * Currents: the canal flows south toward the chamber, faster in its upper (north) half. P5-010 (M31): the head, where the inflow
+ * pours in under the north quay, runs at 0.8 m/s: a swimmer against it without the sprint is carried back (m31_current), so
+ * the way up the canal is the ferry (or the shelf), and the way home is the fast ride down.
+ */
+export const REACH_HEAD_Z = -12.6;
 export const REACH_FLOWS: FlowSpec[] = [
   { id: 'reach_lower', min: [CANAL.x0, -9.6], max: [CANAL.x1, CANAL.z1], floorY: CANAL.bed, surface: CANAL.surface, dir: [0, 1], speed: 0.45 },
-  { id: 'reach_upper', min: [CANAL.x0, CANAL.z0], max: [CANAL.x1, -9.6], floorY: CANAL.bed, surface: CANAL.surface, dir: [0, 1], speed: 0.6 },
+  { id: 'reach_upper', min: [CANAL.x0, REACH_HEAD_Z], max: [CANAL.x1, -9.6], floorY: CANAL.bed, surface: CANAL.surface, dir: [0, 1], speed: 0.6 },
+  { id: 'reach_head', min: [CANAL.x0, CANAL.z0], max: [CANAL.x1, REACH_HEAD_Z], floorY: CANAL.bed, surface: CANAL.surface, dir: [0, 1], speed: 0.8 },
 ];
 /**
  * Rafts (x axis along the canal, yaw PI/2): the ferry (a crate lid, route A) up the east half from the south quay to the north
