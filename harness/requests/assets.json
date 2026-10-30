@@ -11295,7 +11295,15 @@
       ],
       "priority": 1,
       "batch": "B32 textures: Chapter 4 gaps",
-      "created": "2026-10-29T09:17:29.713Z"
+      "created": "2026-10-29T09:17:29.713Z",
+      "review": {
+        "at": "2026-10-30T20:17:56.293Z",
+        "verdict": "ok",
+        "note": "Reads as patched scrap panels, a bit brick-like and brown; fine for the camp wall.",
+        "ingestedAt": "2026-10-30T19:46:30.606Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: tile size and repetition on a wall"
+      }
     },
     {
       "id": "tex_pulltab_chain_mail",
@@ -11323,7 +11331,15 @@
       ],
       "priority": 2,
       "batch": "B32 textures: Chapter 4 gaps",
-      "created": "2026-10-29T09:17:29.761Z"
+      "created": "2026-10-29T09:17:29.761Z",
+      "review": {
+        "at": "2026-10-30T20:17:56.376Z",
+        "verdict": "ok",
+        "note": "Good chain curtain, even detail.",
+        "ingestedAt": "2026-10-30T19:46:37.300Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench"
+      }
     },
     {
       "id": "decal_keypad_plate_blank",
@@ -11350,7 +11366,15 @@
       ],
       "priority": 1,
       "batch": "B33 decals: Chapter 4 gaps",
-      "created": "2026-10-29T09:17:29.804Z"
+      "created": "2026-10-29T09:17:29.804Z",
+      "review": {
+        "at": "2026-10-30T20:17:56.441Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T19:58:11.830Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: plate size on floor, digits drawn by code"
+      }
     },
     {
       "id": "decal_wall_water_stain",
@@ -11380,7 +11404,15 @@
       ],
       "priority": 2,
       "batch": "B33 decals: Chapter 4 gaps",
-      "created": "2026-10-29T09:17:29.848Z"
+      "created": "2026-10-29T09:17:29.848Z",
+      "review": {
+        "at": "2026-10-30T20:17:56.602Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T19:58:18.716Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: edges blend on wall"
+      }
     },
     {
       "id": "decal_rain_on_window",
@@ -11409,7 +11441,15 @@
       ],
       "priority": 3,
       "batch": "B33 decals: Chapter 4 gaps",
-      "created": "2026-10-29T09:17:29.892Z"
+      "created": "2026-10-29T09:17:29.892Z",
+      "review": {
+        "at": "2026-10-30T20:17:56.708Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T19:58:28.711Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: over window glass"
+      }
     },
     {
       "id": "decal_dust_footprints_rat",
@@ -11436,7 +11476,15 @@
       ],
       "priority": 3,
       "batch": "B33 decals: Chapter 4 gaps",
-      "created": "2026-10-29T09:17:29.937Z"
+      "created": "2026-10-29T09:17:29.937Z",
+      "review": {
+        "at": "2026-10-30T20:17:56.831Z",
+        "verdict": "ok",
+        "note": "Faint but readable, good for dust.",
+        "ingestedAt": "2026-10-30T19:58:23.974Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: rat-size prints on floor"
+      }
     },
     {
       "id": "icon_ally_wait",
@@ -11464,7 +11512,15 @@
       ],
       "priority": 1,
       "batch": "B34 icons: Chapter 4 HUD and heist",
-      "created": "2026-10-29T09:17:29.983Z"
+      "created": "2026-10-29T09:17:29.983Z",
+      "review": {
+        "at": "2026-10-30T20:17:56.964Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T20:14:11.010Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: readable at HUD size"
+      }
     },
     {
       "id": "icon_ally_follow",
@@ -11492,7 +11548,15 @@
       ],
       "priority": 1,
       "batch": "B34 icons: Chapter 4 HUD and heist",
-      "created": "2026-10-29T09:17:30.027Z"
+      "created": "2026-10-29T09:17:30.027Z",
+      "review": {
+        "at": "2026-10-30T20:17:57.603Z",
+        "verdict": "ok",
+        "note": "Paw plus arrow gets small at 64 px but still reads.",
+        "ingestedAt": "2026-10-30T20:14:05.049Z",
+        "fit": "pending",
+        "fitNote": "check readability at HUD size when the ally command wheel lands"
+      }
     },
     {
       "id": "icon_ally_distract",
@@ -11519,7 +11583,15 @@
       ],
       "priority": 1,
       "batch": "B34 icons: Chapter 4 HUD and heist",
-      "created": "2026-10-29T09:17:30.070Z"
+      "created": "2026-10-29T09:17:30.070Z",
+      "review": {
+        "at": "2026-10-30T20:17:57.167Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T20:13:56.576Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: readable at HUD size"
+      }
     },
     {
       "id": "icon_keypad",
@@ -11545,7 +11617,15 @@
       ],
       "priority": 1,
       "batch": "B34 icons: Chapter 4 HUD and heist",
-      "created": "2026-10-29T09:17:30.114Z"
+      "created": "2026-10-29T09:17:30.114Z",
+      "review": {
+        "at": "2026-10-30T20:17:57.295Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T20:14:35.482Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: readable at HUD size"
+      }
     },
     {
       "id": "icon_drawer",
@@ -11571,7 +11651,15 @@
       ],
       "priority": 2,
       "batch": "B34 icons: Chapter 4 HUD and heist",
-      "created": "2026-10-29T09:17:30.159Z"
+      "created": "2026-10-29T09:17:30.159Z",
+      "review": {
+        "at": "2026-10-30T20:17:57.366Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T20:14:40.215Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: readable at HUD size"
+      }
     },
     {
       "id": "icon_current_arrow",
@@ -11599,7 +11687,15 @@
       ],
       "priority": 1,
       "batch": "B34 icons: Chapter 4 HUD and heist",
-      "created": "2026-10-29T09:17:30.203Z"
+      "created": "2026-10-29T09:17:30.203Z",
+      "review": {
+        "at": "2026-10-30T20:17:57.454Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T20:14:29.793Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: readable at HUD size"
+      }
     },
     {
       "id": "icon_boss_bar_frame",
@@ -11625,7 +11721,15 @@
       ],
       "priority": 1,
       "batch": "B34 icons: Chapter 4 HUD and heist",
-      "created": "2026-10-29T09:17:30.247Z"
+      "created": "2026-10-29T09:17:30.247Z",
+      "review": {
+        "at": "2026-10-30T20:17:57.531Z",
+        "verdict": "ok",
+        "note": "",
+        "ingestedAt": "2026-10-30T20:14:25.153Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: readable at HUD size"
+      }
     },
     {
       "id": "portrait_dobu_envoy",
@@ -11651,7 +11755,15 @@
       ],
       "priority": 1,
       "batch": "B35 portraits: Chapter 4 gaps (one chat)",
-      "created": "2026-10-29T09:17:30.292Z"
+      "created": "2026-10-29T09:17:30.292Z",
+      "review": {
+        "at": "2026-10-30T20:17:57.727Z",
+        "verdict": "ok",
+        "note": "Strong portrait, olive scarf and pull tab necklace match Dobu-kai.",
+        "ingestedAt": "2026-10-30T20:16:07.890Z",
+        "fit": "pending",
+        "fitNote": "scene check on art bench: subtitle box"
+      }
     }
   ]
 }

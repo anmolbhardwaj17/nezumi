@@ -3476,6 +3476,150 @@
       "bytes": 633334,
       "upscale": "lanczos3",
       "ingestedAt": "2026-10-22T14:53:22.147Z"
+    },
+    "tex_scrap_metal_patchwork": {
+      "path": "assets/textures/tex_scrap_metal_patchwork.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_scrap_metal_patchwork_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T19:46:30.606Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.7,
+        "std": 0.04,
+        "range": [
+          0.5499999999999999,
+          0.7999999999999999
+        ]
+      }
+    },
+    "tex_pulltab_chain_mail": {
+      "path": "assets/textures/tex_pulltab_chain_mail.webp",
+      "w": 1024,
+      "h": 1024,
+      "normal": "assets/textures/tex_pulltab_chain_mail_n.webp",
+      "kind": "texture",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T19:46:37.300Z",
+      "normalAlpha": "roughness",
+      "roughness": {
+        "mean": 0.5,
+        "std": 0.058,
+        "range": [
+          0.35,
+          0.6
+        ]
+      }
+    },
+    "decal_keypad_plate_blank": {
+      "path": "assets/decals/decal_keypad_plate_blank.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T19:58:11.830Z"
+    },
+    "decal_wall_water_stain": {
+      "path": "assets/decals/decal_wall_water_stain.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T19:58:18.716Z"
+    },
+    "decal_dust_footprints_rat": {
+      "path": "assets/decals/decal_dust_footprints_rat.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T19:58:23.974Z"
+    },
+    "decal_rain_on_window": {
+      "path": "assets/decals/decal_rain_on_window.webp",
+      "w": 512,
+      "h": 512,
+      "normal": null,
+      "kind": "decal",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T19:58:28.711Z"
+    },
+    "icon_ally_distract": {
+      "path": "assets/icons/icon_ally_distract.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T20:13:56.576Z"
+    },
+    "icon_ally_follow": {
+      "path": "assets/icons/icon_ally_follow.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T20:14:05.049Z"
+    },
+    "icon_ally_wait": {
+      "path": "assets/icons/icon_ally_wait.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T20:14:11.010Z"
+    },
+    "icon_boss_bar_frame": {
+      "path": "assets/icons/icon_boss_bar_frame.webp",
+      "w": 1536,
+      "h": 1024,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T20:14:25.153Z"
+    },
+    "icon_current_arrow": {
+      "path": "assets/icons/icon_current_arrow.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T20:14:29.793Z"
+    },
+    "icon_keypad": {
+      "path": "assets/icons/icon_keypad.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T20:14:35.482Z"
+    },
+    "icon_drawer": {
+      "path": "assets/icons/icon_drawer.webp",
+      "w": 256,
+      "h": 256,
+      "normal": null,
+      "kind": "icon",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T20:14:40.215Z"
+    },
+    "portrait_dobu_envoy": {
+      "path": "assets/portraits/portrait_dobu_envoy.webp",
+      "w": 512,
+      "h": 768,
+      "normal": null,
+      "kind": "portrait",
+      "quality": 85,
+      "ingestedAt": "2026-10-30T20:16:07.890Z"
     }
   },
   "audio": {},
