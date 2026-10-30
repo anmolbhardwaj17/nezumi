@@ -1677,3 +1677,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 04:44 [P5-064] added: Flake: M31 knocked out at the junk wall east end (step 20 goto 0.77,-2.08)
 - 2026-10-31 04:44 [P5-065] added: lookproof size test ignores untracked generated files
 - 2026-10-31 04:44 [P7-121] added: Polish: M31 step 2 hint says crate lid but the raft reads as a foam tray; rim lift oblique angle scenario
+- 2026-10-31 04:45 [P5-064] start (attempt 1): Flake: M31 knocked out at the junk wall east end (step 20 goto 0.77,-2.08)
+- 2026-10-31 04:45 [P5-065] start (attempt 1): lookproof size test ignores untracked generated files
