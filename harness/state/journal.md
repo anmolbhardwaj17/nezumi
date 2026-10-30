@@ -1669,3 +1669,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 01:48 mentor message mmvvex6q6 handled: All 14 images reviewed and kept, no redos. The ally, keypad, drawer, current and boss bar icons, the envoy portrait, both textures and the 4 decals are in. In-game fit gets checked once the features using them are built.
 - 2026-10-31 03:50 [P5-063] added: Flake: m20/routes.test.ts nav grid build time test
 - 2026-10-31 03:50 [P7-120] added: Polish: swimmer pressed to a quay face seen through dithered lip
+- 2026-10-31 03:50 [P5-063] start (attempt 1): Flake: m20/routes.test.ts nav grid build time test
