@@ -17112,7 +17112,24 @@
      "sheets": true
     }
    ],
-   "_note": "P5-010 framing (camera rule, Anmol 2026-10-29): M31 staged at the south quay (respawn reach_quay), then input only: the ferry hop, the whole ride up the canal past both towers, the hop off, the swim down the 0.8 to 0.45 m/s current to the south quay. Every 0.25 s of sim from first to last: Haru's drawn box whole in the frame and clear of the subtitle box; on the ride the ferry's deck in view (95%+) and a sentry lamp (its lens or its lit spot) in view on 50%+ of the samples between the towers; every camp rat (the moving patrol pair too) projected: one that enters the lens is counted, none hides Haru or holds the lens inside it. Negative control: NEZUMI_QUERY=m31frameneg=1 holds the camera on the east wall during the ride (the lamps leave the lens) and must FAIL. Sheet sheet_m31_framing (a still every 1 s)."
+   "_note": "P5-010 framing (camera rule, Anmol 2026-10-29): M31 staged at the south quay (respawn reach_quay), then input only: the ferry hop, the whole ride up the canal past both towers, the hop off, the swim down the 0.8 to 0.45 m/s current to the south quay. Every 0.25 s of sim from the first input of the hop (the landing on the lid's south edge included, P5-010 attempt 2) to the climb out: Haru's drawn box whole in the frame and clear of the subtitle box; the arm read every frame from the landing on, never under 0.5 m (P5-060); on the ride the ferry's deck in view (95%+) and a sentry lamp (its lens or its lit spot) in view on 50%+ of the samples between the towers; every camp rat (the moving patrol pair too) projected: one that enters the lens is counted, none hides Haru or holds the lens inside it. Negative control: NEZUMI_QUERY=m31frameneg=1 holds the camera on the east wall during the ride (the lamps leave the lens) and must FAIL. Sheet sheet_m31_framing (a still every 1 s)."
+  },
+  {
+   "name": "raft_edge_cam",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/raft_edge_cam.js",
+     "timeout": 300000
+    },
+    {
+     "sheets": true
+    }
+   ],
+   "_note": "P5-060 (camera rule, Anmol 2026-10-29): M31 staged on the south quay (respawn reach_quay), input only. Board: a short hop from the quay's edge onto the waiting ferry's south edge (the 10 cm quay face right behind Haru), then 5 s still while the ferry pulls away. Gap: the ferry gone, Haru walks off the edge into the water beside the face, treads water 2.5 s, swims east along it 3 s. Every 0.25 s from the jump press: Haru's box whole in the frame, the lens never inside the ferry or a camp rat, none hides Haru; the arm (cameraInfo.length) read every frame from the landing on, never under 0.5 m. Negative control: NEZUMI_QUERY=raftcamneg=1 turns the rim lift (CAMERA.rim) off and must FAIL. Sheet sheet_raft_edge_cam (a still every 0.5 s)."
   },
   {
    "name": "spawn_hitch_m28",

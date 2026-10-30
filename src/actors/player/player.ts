@@ -3967,7 +3967,17 @@ export class PlayerSystem {
     // P4-067: in a fight the rival Haru fights shares the frame (the soft lock's rat, else the nearest rival fighting him).
     const foeAt = this.cameraFoe(camFeet);
     const foe = foeAt ? { x: foeAt[0], y: foeAt[1], z: foeAt[2] } : null;
-    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
+    // P5-060: falling (off a jump, or walked off an edge) over deep water (floating depth), its surface: a fall into it beside
+    // a low face keeps the rim lift (CAMERA.rim).
+    let water: number | null = null;
+    if ((this.mode === 'air' || this.mode === 'ground') && !this.controller.grounded && this.ctx?.waterSurface) {
+      const ws = this.ctx.waterSurface(feet.x, feet.z);
+      if (ws !== null) {
+        const down = this.physics.raycastWorld({ x: feet.x, y: ws + 0.01, z: feet.z }, { x: 0, y: -1, z: 0 }, 3);
+        if (floats(bedDepth(ws, down ? ws + 0.01 - down.toi : null))) water = ws;
+      }
+    }
+    return { feet: camFeet, sneak: this.sneaking, sprint: this.sprinting, squeeze: this.flatten, hide: this.tuck, rear: this.rear.up ? 1 : 0, ...(this.mode === 'swim' ? { swim: true } : {}), ...(water !== null ? { water } : {}), ...(sw ? { line: true } : {}), ...(follower ? { follower } : {}), ...(foe ? { foe } : {}), motion, follow: settings.camera.follow, facing: this.facing, tail, guide, ...(tube || this.noseBack <= 0 ? {} : { bodyBack: this.noseBack }), ...(tube ? { tube } : {}), ...(avoid ? { avoid } : {}), ...(frame ? { frame, people } : {}), ...(rest ? { hideRest: rest } : {}) };
   }
 
   /** P4-055: the threat the hide peek frames (`ctx.threats`, within `PEEK.range`; an alerted one at half its distance), or null. */

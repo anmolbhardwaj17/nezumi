@@ -11,7 +11,7 @@ import { MoveRecorder, type MoveSample } from '../debug/moveMetrics';
 import * as THREE from 'three';
 import { PlayerSystem, type PlayerSnapshot } from '../actors/player/player';
 import { LANDING, MOVE } from '../actors/player/moveTuning';
-import { CAMERA, type CameraShot } from '../actors/player/cameraRig';
+import { CAMERA, rimDebug, type CameraShot } from '../actors/player/cameraRig';
 import { PEEK, peekDebug } from '../actors/player/hidePeek';
 import { settings, type CameraSettings } from '../core/settings';
 import { COSMETIC_MAKERS, isFacePreset, RAT_STATES, SOCKET_NAMES, type CosmeticId, type RatState, type SocketName } from '../actors/rat';
@@ -5508,6 +5508,11 @@ export class RegionRuntime {
     if (cmd === 'peekThreatScreen') return this.peekThreatScreen();
     // P4-075 debug: the hide peek's last decisions (solve, adopt, cut) on the hide's clock.
     if (cmd === 'peekLog') return [...(this.player?.rig.peekLog ?? [])];
+    // P5-060 debug (negative control): {on: true} turns the camera's low rim lift (CAMERA.rim) off (raft_edge_cam must then fail).
+    if (cmd === 'rimLiftOff') {
+      rimDebug.off = a['on'] === true;
+      return { on: rimDebug.off };
+    }
     // P4-075 debug (negative control): {on: true} makes the hide peek ignore the HUD (camera_tight must then fail).
     if (cmd === 'peekHudOff') {
       peekDebug.hudOff = a['on'] === true;
@@ -6067,6 +6072,8 @@ export class RegionRuntime {
       ratMaterials: (Array.isArray(p.model.mesh.material) ? p.model.mesh.material : [p.model.mesh.material]).map((m) => ({ opacity: m.opacity, transparent: m.transparent })),
       desired: st.desired,
       lift: st.lift,
+      /** P5-060: the pivot's low rim lift (m, CAMERA.rim: a low face right behind the rat, the quay behind a raft's edge). */
+      rim: Number(p.rig.rimLift.toFixed(4)),
       fov: w.camera.fov,
       near: w.camera.near,
       /** Camera to the rat's body centre (4 cm over the feet). */

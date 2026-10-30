@@ -35,6 +35,9 @@ export interface CameraProbe {
   sphereTouchesWorld?(pos: { x: number; y: number; z: number }, radius: number): boolean;
 }
 
+/** P5-060 negative control (raft_edge_cam with NEZUMI_QUERY=raftcamneg=1): the low rim lift (`CAMERA.rim`) off. */
+export const rimDebug = { off: false };
+
 export const CAMERA = {
   /** Height of the orbit pivot above the feet (about the rat's shoulders). */
   pivotHeight: 0.08,
@@ -72,6 +75,23 @@ export const CAMERA = {
    * Raised at once, lowered with `tau` (s). Not hiding, squeezed, in a tunnel or a cutscene.
    */
   channel: { behind: [0.15, 0.3, 0.45], ahead: [0.1, 0.25, 0.4], min: 0.03, max: 0.25, tau: 0.25 },
+  /**
+   * Low rim behind (P5-060): the rat stands or swims right in front of a low face whose top is `min` to `max` m over its feet
+   * (`dryMax` out of the water, measured in the air from the ground it lands on: the test course's 22 cm crate and
+   * move_feel's 20 cm step keep their tested ledge drop framing; a raft's deck sits at most 10 cm under its quay),
+   * within `behind` m back along the arm (a raft's edge against a quay, the water beside it), and the arm from the plain pivot
+   * at the orbit pitch has less than `block` m of room. Then the pivot rises to `over` m above that top, so the arm goes back
+   * over the quay instead of collapsing onto the face (raised at once, lowered with `tau`). Why: Haru landing on the ferry's
+   * south edge had his pivot 1 cm over the quay's top and 4 cm from its face; every sweep back touched the corner at once
+   * and the arm sat at 3 cm to 0.3 m for over a second. Not hiding, squeezed, reared, in a tube or a cutscene; standing
+   * (ground, balance, slide), swimming, or in the air within `water` m over deep water (off the quay into the gap) or
+   * within `land` m of the ground under it (the step before the touch down on a raft's edge); not in other falls, where a
+   * drop past a ledge keeps the drop framing (camera_walkoff: a rim lift beside the pillar on the way down popped the view).
+   * A drop that lands in front of such a face is no ledge drop, and over `dropOff` m of rim lift the drop framing
+   * (`CAMERA.drop`) lets go quickly: the pivot is already over the face (walking off the quay into the water, the drop
+   * framing left the feet anchoring off under a subtitle).
+   */
+  rim: { behind: [0.03, 0.07, 0.12, 0.18], min: 0.025, max: 0.22, dryMax: 0.12, over: 0.06, block: 0.5, tau: 0.3, dropOff: 0.02, water: 0.3, land: 0.1 },
   /**
    * Tunnel framing (squeeze gaps, a low ceiling over the rat): orbit elevation (a little above level), pivot shifted to
    * the view's right so the rat sits left of centre (behind the shoulder), blended in and out with `tau`. Once on, it holds
@@ -362,6 +382,10 @@ export interface CameraFrameInput {
    * follow, and the `sprint` flag picks the sprint arm.
    */
   motion?: { vx: number; vy: number; vz: number; supported: boolean; free: boolean };
+  /** P5-060: the rat swims (the low rim lift, `CAMERA.rim`, works in the water too). */
+  swim?: boolean;
+  /** P5-060: the surface of deep (floating) water under the rat (m), or undefined: a fall into it may use the rim lift. */
+  water?: number;
   /** Auto follow strength (the Camera follow setting); off when missing. */
   follow?: FollowMode;
   /** P2-076: a yaw the region wants the camera to look along here (`CAMERA.guide`), or null. */
@@ -452,6 +476,12 @@ export class CameraRig {
   private liftKeep = 0;
   /** P2-142: smoothed channel rim height the pivot is raised by (CAMERA.channel). */
   private chanS = 0;
+  /** P5-060: smoothed low rim lift of the pivot (CAMERA.rim). */
+  private rimS = 0;
+  /** P5-060 read only (cameraInfo): the pivot's low rim lift now (m, CAMERA.rim). */
+  get rimLift(): number {
+    return this.rimS;
+  }
   private desiredS: number = CAMERA.distance.walk;
   private fov: number = CAMERA.fov.base;
   private shot: CameraShot | null = null;
@@ -811,6 +841,7 @@ export class CameraRig {
     this.liftKeep = 0;
     this.armHeld = false;
     this.chanS = 0;
+    this.rimS = 0;
     this.viewS = Number.NaN;
     this.calmTrail = false;
     this.dropLeadS = 0;
@@ -1543,6 +1574,25 @@ export class CameraRig {
       this.chanS = want >= this.chanS || this.fresh ? want : approach(this.chanS, want, step, C.tau);
       py += this.chanS;
     }
+    // Low rim behind (CAMERA.rim): the pivot rises over a low face right behind the rat when the arm has no room below it.
+    {
+      const R = CAMERA.rim;
+      let want = 0;
+      const intoWater = !!m && !m.supported && input.water !== undefined && input.feet.y - input.water < R.water;
+      // About to land (falling, ground within `land` m under the feet, a 3 cm probe: the rat lands on the raft's very edge,
+      // past its collider by up to the ride margin): the step before the touch down at a raft's edge.
+      // The face is measured from the ground it lands on (a drop off a 20 cm step keeps its drop framing: move_feel s_drop_020).
+      const landHit = !!m && !m.supported && m.vy < 0 ? this.probe.castSphere({ x: input.feet.x, y: input.feet.y + 0.04, z: input.feet.z }, { x: 0, y: -1, z: 0 }, R.land + 0.04, 0.03) : null;
+      const landing = landHit !== null;
+      const baseFeet = landHit !== null && !intoWater ? Math.min(input.feet.y, input.feet.y + 0.01 - landHit) : input.feet.y;
+      if (!rimDebug.off && m && ((m.free && (m.supported || intoWater || landing)) || input.swim === true) && !this.shot && hide < 0.02 && sq < 0.05 && rear < 0.5 && !tube) {
+        const top = this.rimBehind(input.feet.x, input.feet.z, baseFeet, input.swim === true || intoWater ? R.max : R.dryMax);
+        const need = top === null ? 0 : baseFeet + top + R.over - py;
+        if (need > 1e-3 && this.clearLengthFrom({ x: input.feet.x, y: py, z: input.feet.z }, this.sYaw, this.sPitch, R.block, CAMERA.probeRadius) < R.block - 1e-3) want = need;
+      }
+      this.rimS = want >= this.rimS || this.fresh ? want : approach(this.rimS, want, step, R.tau);
+      py += this.rimS;
+    }
     // Lookahead along the velocity, cut short by a wall in front (the pivot never goes into geometry).
     this.ahead.step(step, m?.vx ?? 0, m?.vz ?? 0, !!m && m.free && hide < 0.02 && sq < 0.05 && !this.shot && rear < 0.5);
     this.lead.x = this.ahead.x;
@@ -1768,7 +1818,11 @@ export class CameraRig {
     // A drop into a channel (CAMERA.channel at the landing spot) is no ledge drop: the raised pivot keeps the camera up.
     const lastFall = path > 0 ? (this.fallPts[path - 1] as THREE.Vector3) : null;
     const intoChannel = !!lastFall && this.channelAt(lastFall.x, lastFall.z, lastFall.y - yOff) > 0;
-    if (path > 0 && !this.dropOn && !blocked0 && !intoChannel) {
+    // P5-060: nor is a drop that lands right in front of a low face (CAMERA.rim, the quay behind a raft's edge): the rim lift
+    // holds the pivot over it there. (The drop framing's last air step put the pivot under the quay's top and the arm
+    // collapsed to 3 cm, then took half a second to ease back out.)
+    const intoRim = !!lastFall && !rimDebug.off && this.rimBehind(lastFall.x, lastFall.z, lastFall.y - yOff, CAMERA.rim.dryMax) !== null;
+    if (path > 0 && !this.dropOn && !blocked0 && !intoChannel && !intoRim) {
       this.keepPivot.copy(this.pivot);
       for (let i = 0; i < path && !pathBlocked; i++) {
         this.pivot.copy(this.fallPts[i] as THREE.Vector3);
@@ -1780,9 +1834,12 @@ export class CameraRig {
     // blocked arm that would lift at once.
     // It is judged once the extra lead along the fall has eased out (the pivot is back on the rat).
     const landedHold = this.dropOn && dropAllowed && !!m && m.supported && (this.dropLeadS > 0.05 || this.clearLength(this.sYaw, this.sPitch, desired0, radius) < desired0 * CAMERA.drop.clearOff);
-    if (!dropAllowed || (!blocked0 && !pathBlocked && !(path > 0 && this.dropOn) && !landedHold)) this.dropOn = false;
-    else if (path > 0) this.dropOn = true;
-    this.dropS = approach(this.dropS, this.dropOn ? 1 : 0, step, this.dropOn ? CAMERA.drop.tauIn : CAMERA.drop.tauOut);
+    // P5-060: a drop past a low face the rim lift holds the pivot over (CAMERA.rim, off the quay into the water or onto a raft's
+    // edge) is no ledge drop either: the pivot stays up there, and the drop framing would only drop the feet anchoring.
+    const rimHolds = this.rimS > CAMERA.rim.dropOff;
+    if (!dropAllowed || rimHolds || (!blocked0 && !pathBlocked && !(path > 0 && this.dropOn) && !landedHold)) this.dropOn = false;
+    else if (path > 0 && !intoRim) this.dropOn = true;
+    this.dropS = approach(this.dropS, this.dropOn ? 1 : 0, step, this.dropOn || rimHolds ? CAMERA.drop.tauIn : CAMERA.drop.tauOut);
     // Ledge overlook (CAMERA.overlook, P2-163): on a ledge with the back to a wall, facing a drop.
     // P2-168: back to a wall without a drop ahead (`backOn` alone): the swing for a still rat and the view cap only. Also
     // under a low ceiling that is no squeeze gap (tunnel framing from `tightHide.ceiling`: the counter A nook under the
@@ -2763,6 +2820,25 @@ export class CameraRig {
     const ahead = rim(C.ahead, -1);
     if (!(ahead >= C.min)) return 0;
     return Math.min(behind, ahead);
+  }
+
+  /**
+   * P5-060 (CAMERA.rim): the height over the feet (x, y, z) of the highest ground `CAMERA.rim.behind` m back along the arm
+   * that is `min` to `max` m over them (a low face's top), or null when there is none.
+   */
+  private rimBehind(x: number, z: number, y: number, max: number): number | null {
+    const R = CAMERA.rim;
+    const bx = -Math.sin(this.sYaw);
+    const bz = -Math.cos(this.sYaw);
+    let best: number | null = null;
+    for (const d of R.behind) {
+      const o = { x: x + bx * d, y: y + R.max + 0.05, z: z + bz * d };
+      const hit = this.probe.castSphere(o, { x: 0, y: -1, z: 0 }, R.max + 0.1, 0.01);
+      if (hit === null || hit < 1e-3) continue;
+      const h = o.y - hit - y;
+      if (h >= R.min && h <= max && (best === null || h > best)) best = h;
+    }
+    return best;
   }
 
   /**

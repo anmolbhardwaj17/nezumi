@@ -5,7 +5,9 @@
 // down the current to the south quay.
 // Sampled every 0.25 s of sim from the hop to the climb out (the region's `screenOf` projects world points with the live
 // camera; `ratScreen` is Haru's drawn box):
-//   - Haru: his box whole in the frame (all samples) and never under the subtitle box (subtitles on).
+//   - Haru: his box whole in the frame (all samples, from the first input of the hop: the landing on the lid's south edge with
+//     the quay face behind him is sampled too, P5-010 attempt 2) and never under the subtitle box (subtitles on).
+//   - The arm (cameraInfo.length) read every frame from the landing on: never under 0.5 m (P5-060, CAMERA.rim).
 //   - The ferry: its deck's middle on screen on 95% or more of the ride samples.
 //   - The lamp cones: a sentry lamp's lens or its lit spot on the shelf on screen on 50% or more of the ride samples while the
 //     ferry is between the towers (z -6.5 to -13).
@@ -60,12 +62,25 @@ const turnTo = async (target) => {
 
 // ---- The samples.
 const rows = [];
-const shots = { ride: [], swim: [] };
+const shots = { board: [], ride: [], swim: [] };
 const seen = new Map();
 const entered = [];
 const problems = [];
 let lastShot = -Infinity;
 let shotN = 0;
+// P5-060: the arm (pivot to lens, cameraInfo.length) every frame from the landing on the ferry: never under ARM.
+const ARM = 0.5;
+let armOn = false;
+let minArm = Infinity;
+let minArmAt = null;
+const armFrame = (leg) => {
+  if (!armOn) return;
+  const ci = D.region('cameraInfo');
+  if (ci.length < minArm) {
+    minArm = ci.length;
+    minArmAt = { leg, t: r3(S.clock().t), rat: pos().map(r3), mode: mode(), cam: ci.pos.map(r3), lift: r3(ci.lift), rim: ci.rim };
+  }
+};
 const sample = async (leg) => {
   const t = S.clock().t;
   const rs = D.region('ratScreen');
@@ -87,7 +102,7 @@ const sample = async (leg) => {
   const sub = document.querySelector('.subtitle-box');
   const q = sub && !sub.hidden ? sub.getBoundingClientRect() : null;
   const subOver = !!(q && hb && hb.x0 < q.right - 2 && hb.x1 > q.left + 2 && hb.y0 < q.bottom - 2 && hb.y1 > q.top + 2);
-  const row = { leg, t: r3(t), z: r3(pos()[2]), mode: mode(), inFrame, subOver, ferryOn, lampOn, ratsOn: [] };
+  const row = { leg, t: r3(t), z: r3(pos()[2]), mode: mode(), arm: r3(D.region('cameraInfo').length), inFrame, subOver, ferryOn, lampOn, ratsOn: [] };
   rats.forEach((r, i) => {
     const p = ratPts[i];
     const was = seen.get(r.id) ?? null;
@@ -113,6 +128,7 @@ const sampled = async (leg, sec, fn) => {
   let next = t0;
   for (;;) {
     const now = S.clock().t;
+    armFrame(leg);
     if (now >= next) {
       await sample(leg);
       next += 0.25;
@@ -123,7 +139,7 @@ const sampled = async (leg, sec, fn) => {
   }
 };
 function sheets() {
-  const all = [...shots.ride.map((n) => ['ride', n]), ...shots.swim.map((n) => ['swim', n])];
+  const all = [...shots.board.map((n) => ['board', n]), ...shots.ride.map((n) => ['ride', n]), ...shots.swim.map((n) => ['swim', n])];
   const out = [];
   for (let i = 0; i < all.length; i += 10) {
     const part = all.slice(i, i + 10);
@@ -151,30 +167,41 @@ try {
     const f = raft('ferry');
     return !!f && f.s < 0.02 && f.dwell > 0.75;
   }, 90);
-  for (let i = 0; i < 4; i++) {
-    move(0, -1);
-    await S.frames(1);
-  }
-  D.input('jump', true);
-  for (let i = 0; i < 5; i++) {
-    move(0, -1);
-    await S.frames(1);
-  }
-  D.input('jump', false);
-  await until('on the ferry', () => {
-    move(0, -1, 0.5);
-    return raft('ferry').rider && mode() === 'ground';
-  }, 3);
-  // On to the deck's middle (a hop that lands on its south edge leaves the lens against the quay's face for a moment).
-  for (let i = 0; i < 60; i++) {
+  // P5-060: sampled from the first input of the hop (the landing on the lid's south edge, the quay face right behind Haru,
+  // is where the arm used to collapse), through the walk to the deck's middle.
+  let fr = 0;
+  let landedAt = null;
+  const onDeck = await sampled('board', 6, () => {
+    fr++;
+    if (fr <= 9) {
+      move(0, -1);
+      D.input('jump', fr > 4);
+      return false;
+    }
+    D.input('jump', false);
+    if (!landedAt) {
+      move(0, -1, 0.5);
+      if (raft('ferry').rider && mode() === 'ground') {
+        landedAt = { t: r3(S.clock().t), rat: pos().map(r3) };
+        armOn = true;
+      }
+      return false;
+    }
+    // On to the deck's middle, then still for 0.5 s.
     const f = raft('ferry');
-    if (pos()[2] < f.pos[2] + 0.02) break;
-    move(f.pos[0] - pos()[0], -1, 0.6);
-    await S.frames(1);
-  }
+    if (pos()[2] >= f.pos[2] + 0.02) {
+      move(f.pos[0] - pos()[0], -1, 0.6);
+      landedAt.mid = null;
+      return false;
+    }
+    D.input('move', [0, 0]);
+    if (landedAt.mid === undefined || landedAt.mid === null) landedAt.mid = S.clock().t;
+    return S.clock().t - landedAt.mid > 0.5;
+  });
   D.input('move', [0, 0]);
-  await S.waitSim(0.5);
-  note(`on the ferry at ${JSON.stringify(pos().map(r3))}${NEG ? ' (negative control: the camera to the east wall)' : ''}`);
+  if (!landedAt || !onDeck) return fail(`the hop did not land on the ferry and reach its middle (${JSON.stringify(pos().map(r3))} ${mode()})`);
+  summary.landed = { t: landedAt.t, rat: landedAt.rat };
+  note(`landed on the ferry at ${JSON.stringify(landedAt.rat)}, on its middle at ${JSON.stringify(pos().map(r3))}${NEG ? ' (negative control: the camera to the east wall)' : ''}`);
 
   // ---- The ride, sampled.
   const EAST = Math.PI / 2;
@@ -238,7 +265,9 @@ try {
   const ride = rows.filter((r) => r.leg === 'ride');
   const between = ride.filter((r) => r.z < -6.5 && r.z > -13);
   const share = (rs, k) => (rs.length ? rs.filter((r) => r[k]).length / rs.length : 0);
-  summary.samples = { all: rows.length, ride: ride.length, swim: rows.length - ride.length, between: between.length };
+  summary.samples = { all: rows.length, board: rows.filter((r) => r.leg === 'board').length, ride: ride.length, swim: rows.filter((r) => r.leg === 'swim').length, between: between.length };
+  summary.minArm = r3(minArm);
+  summary.minArmAt = minArmAt;
   summary.haruInFrame = r3(share(rows, 'inFrame'));
   summary.subtitleOverHaru = rows.filter((r) => r.subOver).length;
   summary.ferryInView = r3(share(ride, 'ferryOn'));
@@ -248,8 +277,9 @@ try {
   summary.problems = problems.slice(0, 12);
   summary.firstLast = [rows[0] && rows[0].t, rows.at(-1) && rows.at(-1).t];
   summary.sheets = sheets();
-  note(`samples ${JSON.stringify(summary.samples)} haru ${summary.haruInFrame} ferry ${summary.ferryInView} lamps ${summary.lampInView} entered ${entered.length} problems ${problems.length}`);
+  note(`samples ${JSON.stringify(summary.samples)} min arm ${summary.minArm} haru ${summary.haruInFrame} ferry ${summary.ferryInView} lamps ${summary.lampInView} entered ${entered.length} problems ${problems.length}`);
   if (problems.length) return fail(`framing: ${problems.slice(0, 3).join('; ')}`);
+  if (minArm < ARM) return fail(`the arm went down to ${r3(minArm)} m (${JSON.stringify(minArmAt)})`);
   if (summary.ferryInView < 0.95) return fail(`the ferry was in view on only ${summary.ferryInView} of the ride samples`);
   if (summary.lampInView < 0.5) return fail(`a sentry lamp was in view on only ${summary.lampInView} of the samples between the towers`);
   return { ok: true, log, summary };
