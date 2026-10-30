@@ -186,7 +186,25 @@
    *      machine: sweep 629d278a read 2235 ms at a load of 40, 1200 ms alone): ok while that sum stays under twice the
    *      budget and the fade's own clock under 600 ms, with a "not judged" note. A slow fade (its own clock), a long hold or
    *      a reload that doubles the budget still fails on any machine, and anything over the budget fails on a quiet one.
+   *   P5-043: on a loaded machine with a CPU reading of the reload (`rec.loadCpuMs`, the P5-040 rule m02_caught_flow uses:
+   *      the page's own main thread CPU time from the fade's start to the control frame, CDP ThreadTime), the reload IS
+   *      judged: hold (wall) + fade (its own clock) + reload CPU within the budget, and the paced sum under twice it. Only
+   *      without a reading (no CDP, or it never came) is it "not judged" as before.
    */
+  /** P5-043: the reload's CPU reading; it arrives a moment after the control frame, so a pending one (null) is read again from the live record for up to 3 s. */
+  async function reloadCpu(rec) {
+    if (typeof rec.loadCpuMs === 'number') return rec.loadCpuMs;
+    if (rec.loadCpuMs !== null || typeof D.ui !== 'function') return null;
+    const until = Date.now() + 3000;
+    while (Date.now() < until) {
+      const live = D.ui('state')?.retry?.last;
+      if (!live || live.startAt !== rec.startAt) return null;
+      if (typeof live.loadCpuMs === 'number') return live.loadCpuMs;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return null;
+  }
+
   async function controlBack(rec, budgetMs = 2000) {
     const parts = retryParts(rec);
     const host = typeof window.__hostLoad === 'function' ? await window.__hostLoad().catch(() => null) : null;
@@ -198,8 +216,17 @@
     if (typeof rec.toControlMs === 'number' && rec.toControlMs <= budgetMs) return { ok: true, how: 'measured', parts, host };
     if (paced !== null && paced <= budgetMs) return { ok: true, how: `fade wall stretched: ${paced} ms with the fade on its own clock`, parts, host };
     const fadeOk = typeof parts.fadeClockMs === 'number' && parts.fadeClockMs <= 600;
-    if (host && host.loaded && fadeOk && paced !== null && paced <= 2 * budgetMs) {
-      return { ok: true, how: `not judged: machine loaded (${hostText}, over 1.0 per core); would fail: ${over}`, parts, host };
+    if (host && host.loaded && fadeOk) {
+      const cpu = await reloadCpu(rec);
+      if (typeof cpu === 'number' && typeof parts.holdWallMs === 'number') {
+        const own = Math.round((parts.holdWallMs + parts.fadeClockMs + cpu) * 10) / 10;
+        const cpuParts = `hold ${parts.holdWallMs} ms + fade ${parts.fadeClockMs} ms on its own clock + reload CPU ${Math.round(cpu * 10) / 10} ms = ${own} ms`;
+        if (own <= budgetMs && paced !== null && paced <= 2 * budgetMs) return { ok: true, how: `CPU rule: machine loaded (${hostText}); ${cpuParts}`, parts: { ...parts, loadCpuMs: cpu }, host };
+        return { ok: false, reason: `${over}; on a loaded machine the flow's own work: ${cpuParts} (paced ${paced} ms)`, parts: { ...parts, loadCpuMs: cpu }, host };
+      }
+      if (paced !== null && paced <= 2 * budgetMs) {
+        return { ok: true, how: `not judged: machine loaded (${hostText}, over 1.0 per core), no CPU reading of the reload; would fail: ${over}`, parts, host };
+      }
     }
     return { ok: false, reason: over, parts, host };
   }

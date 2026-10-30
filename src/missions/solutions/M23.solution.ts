@@ -2,6 +2,7 @@ import { face, interact, retry, shot, wait, waitUntil } from '../../debug/autopi
 import type { Solution, World } from '../../debug/autopilot/types';
 import { CAPSULE_AT, M23 } from '../m23/data';
 import { chaseToPole, eaveToCable, kentoToTops, linesToEave, onPoleCap, onTable, poleUp, sandoToMouth, sillToKento, slabsToSill, stairsUp, tableToCapsule, tableToChase, topsToTable } from './m23Routes';
+import { CONNECTOR_WAIT } from './M02.solution';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
@@ -99,7 +100,7 @@ export const M23_SOLUTION: Solution = {
     wait(0.5),
     shot('m23_beat5_eave'),
     ...eaveToCable(),
-    waitUntil('the rooftops', (w) => w.region() === 'rooftops' && w.state().player?.grounded === true, { timeout: 30 }),
+    waitUntil('the rooftops', (w) => w.region() === 'rooftops' && w.state().player?.grounded === true, { timeout: CONNECTOR_WAIT }),
     wait(2),
     shot('m23_beat5_rooftops'),
     waitUntil('the mission to end', (w) => w.mission().status === 'complete', { timeout: 60 }),

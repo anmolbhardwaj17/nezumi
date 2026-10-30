@@ -3,6 +3,7 @@ import { face, goto, hold, interact, optionally, retry, shot, sneak, wait, waitU
 import type { Solution, World } from '../../debug/autopilot/types';
 import { BAGMAN_ID, CAMERA_BITE, CAMERA_ID, DROP, M11, STAFF_IDS } from '../m11/data';
 import { boxToLee, cabinetToBox, chimneyUp, conduitUp, ductToCabinet, ductToEnd, entranceToGap, onCabinet, topToConduit } from './m11Routes';
+import { CONNECTOR_WAIT } from './M02.solution';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -89,7 +90,7 @@ export const M11_SOLUTION: Solution = {
     sneak(false),
     goto([26.3, -3.85], { tol: 0.1, timeout: 6 }),
     goto('pachinko_entrance', { tol: 0.08, timeout: 8 }),
-    waitUntil('the parlour', (w) => w.region() === 'pachinko', { timeout: 20 }),
+    waitUntil('the parlour', (w) => w.region() === 'pachinko', { timeout: CONNECTOR_WAIT }),
 
     // Beat 2: the machine rows, the west aisle, island B's chimney.
     waitUntil('the rows objective', objective(M11.rows), { timeout: 10 }),

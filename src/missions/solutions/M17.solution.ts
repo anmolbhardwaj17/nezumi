@@ -3,6 +3,7 @@ import type { Solution, World } from '../../debug/autopilot/types';
 import { AMBUSH_ID, M17, STALL_SCRAPS, TAIL_IDS } from '../m17/data';
 import { routeADrop, routeALine, routeAUp } from './m04Routes';
 import { crateStair, wireToCounter } from './m17Routes';
+import { CONNECTOR_WAIT } from './M02.solution';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const isDone = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
@@ -61,7 +62,7 @@ export const M17_SOLUTION: Solution = {
     shot('m17_beat3_arcade'),
     goto([30.0, 0.4], { tol: 0.3, timeout: 30, mode: 'sprint' }),
     goto([39.6, 0.0], { tol: 0.2, timeout: 30 }),
-    waitUntil('under the tracks', (w) => w.region() === 'gadoshita', { timeout: 20 }),
+    waitUntil('under the tracks', (w) => w.region() === 'gadoshita', { timeout: CONNECTOR_WAIT }),
 
     // Beat 4: the lane: the stall's three scraps, the grills, the smoke; on past the stall to the crate seats.
     waitUntil('the lane objective', objective(M17.lane), { timeout: 15 }),

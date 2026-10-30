@@ -3,6 +3,7 @@ import type { Solution, World } from '../../debug/autopilot/types';
 import { GRUNT_IDS, M20, THIEF_ID } from '../m20/data';
 import { M11_CIG_BOX } from '../../world/regions/pachinko/layout';
 import { boxToLee, cabinetToBox, chimneyUp, conduitUp, ductToCabinet, ductToEnd, entranceToGap, topToConduit } from './m11Routes';
+import { CONNECTOR_WAIT } from './M02.solution';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const isDone = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
@@ -86,7 +87,7 @@ export const M20_SOLUTION: Solution = {
     }),
     waitUntil('the thief out the back', isDone(M20.chase), { timeout: 15 }),
     goto('back_exit', { tol: 0.12, timeout: 25, mode: 'sprint' }),
-    waitUntil('the alley', (w) => w.region() === 'back_alley', { timeout: 30 }),
+    waitUntil('the alley', (w) => w.region() === 'back_alley', { timeout: CONNECTOR_WAIT }),
     chase(THIEF_ID, {
       timeout: 60,
       shots: [
@@ -102,7 +103,7 @@ export const M20_SOLUTION: Solution = {
     // (Against the flood: a walk barely makes way in it, a sprint does.)
     goto([12.5, -0.45], { tol: 0.15, timeout: 20, mode: 'sprint' }),
     goto('drain_entrance', { tol: 0.12, timeout: 20, mode: 'sprint' }),
-    waitUntil('the storm drains', (w) => w.region() === 'storm_drains', { timeout: 30 }),
+    waitUntil('the storm drains', (w) => w.region() === 'storm_drains', { timeout: CONNECTOR_WAIT }),
     // P3-036: arriving on the landing reaches the grate; the cutscene starts once the rat stands still. A still per shot while
     // its line is up (the thief in the air off the lip, the rings, the edge, the bubbles, Gonzo risen, his key line, the end
     // lines). No step between: a cutscene playing when a step starts is watched to its end.

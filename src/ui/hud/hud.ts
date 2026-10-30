@@ -24,6 +24,7 @@ import { createSaveMark, SaveMarkQueue } from './saveMark';
 import { glyphEl } from '../glyphs/draw';
 import { equippedGadget } from '../../meta/save';
 import { unlockName } from '../../meta/rewards';
+import { NO_TOAST, toastExpired, toastShows, toastStart, type ToastClock } from './toastClock';
 
 /** What the HUD reads each frame. Everything is injected so the HUD has no idea about regions or missions. */
 export interface HudSource {
@@ -152,7 +153,8 @@ export interface Hud {
   toast(text: string, ms?: number, opts?: ToastOpts): void;
   /**
    * Debug (shots, P7-097): `true` keeps a toast up once shown (the current one, or the next) until `false`, so a still meant
-   * to show it is never late on a loaded page (the toast is wall clock, like the caught flow's `retryHold`). P4-083: it holds
+   * to show it is never late on a loaded page (the caught flow's `retryHold` is wall clock; P5-043: the toast lasts its time on
+   * both the wall and the sim clock). P4-083: it holds
    * the checkpoint save mark the same way.
    */
   debugToastHold(on: boolean): void;
@@ -404,7 +406,8 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   let pulse = { r: 0, age: 9 };
   let focus: { id: string; verb: string; pos: Vec3Tuple; action: 'interact' | 'gnaw' | 'gadget' | 'jump' } | null = null;
   let cheeseUntil = 0;
-  let toastUntil = 0;
+  /** P5-043: the toast's end on the wall and the sim clock (`toastClock.ts`): it ends when both ran out. */
+  let toastClock: ToastClock = NO_TOAST;
   let toastHold = false;
   /** P3-006: what the pips row shows now, and when the last pip was lost (wall ms, for its blink). */
   let healthShown: { pips: number; max: number; at: { x: number; y: number } | null } | null = null;
@@ -590,13 +593,14 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (opts.icon) toastIcon.append(toastIconSvg(opts.icon));
     toast.dataset['icon'] = opts.icon ?? '';
     toastShown = { text, sub: opts.sub ?? null, icon: opts.icon ?? null };
-    toastUntil = performance.now() + ms;
+    toastClock = toastStart(ms, performance.now(), src.simTime ? src.simTime() : null);
     // Restart the drop in animation for a new message.
     toast.hidden = false;
     toast.style.animation = 'none';
     void toast.offsetWidth;
     toast.style.animation = '';
-    // P2B-106: scripts wait for this (the toast is wall clock and can be gone before a fixed time read on a loaded page).
+    // P2B-106: scripts wait for this. P5-043: the toast now lasts its time on both the wall and the sim clock, so a loaded
+    // page or a held sim no longer ends it early; the event still marks when it came.
     src.bus.emit('hud:toast', { text, ms, ...(opts.sub ? { sub: opts.sub } : {}), ...(opts.icon ? { icon: opts.icon } : {}) });
   }
 
@@ -857,7 +861,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
 
   function update(dt: number): void {
     frame++;
-    toast.hidden = performance.now() >= toastUntil && !(toastHold && toastUntil > 0);
+    toast.hidden = !toastShows(toastClock, performance.now(), src.simTime ? src.simTime() : null, toastHold);
     // The floor noise ring lives in the world: it goes with the HUD (menus, results, debug.hud(false) for sequences).
     if (!active || root.closest('#hud-root.hud-hidden')) {
       src.noiseRing?.(null);
@@ -1174,7 +1178,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     },
     debugToastHold(on) {
       // On: a toast already gone stays gone; the next one shown stays up. Off: the toast hides on its own clock again.
-      if (on && performance.now() >= toastUntil) toastUntil = 0;
+      if (on && toastExpired(toastClock, performance.now(), src.simTime ? src.simTime() : null)) toastClock = NO_TOAST;
       toastHold = on;
     },
     setCatSees(v) {

@@ -4,6 +4,7 @@ import type { GuardInfo } from '../../actors/ai/guard';
 import type { RoofPartId } from '../../world/regions/shotengai/layout';
 import { LAMP_STOP, M18, PARTS, WORKER_ID, WORKER_STOPS } from '../m18/data';
 import { courseHook, courseUp, courseZip, LANE_Z, ladderClimb, ladderFoot, landingToArcadeBack, mouthToLadder, roofPart, ventOut } from './m18Routes';
+import { CONNECTOR_WAIT } from './M02.solution';
 
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
 const done = (id: string) => (w: World): boolean => w.mission().done.includes(id) || w.mission().status === 'complete';
@@ -57,7 +58,7 @@ export const M18_SOLUTION: Solution = {
 
     // Beat 2: from the landing in through the arcade's back door, across the arcade to the walkway ladder.
     ...landingToArcadeBack(),
-    waitUntil('in the arcade', (w) => w.region() === 'shotengai', { timeout: 20 }),
+    waitUntil('in the arcade', (w) => w.region() === 'shotengai', { timeout: CONNECTOR_WAIT }),
     ...mouthToLadder(),
     ...ladderFoot(),
     shot('m18_beat2_ladder'),

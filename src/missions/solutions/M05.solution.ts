@@ -3,6 +3,7 @@ import type { Solution, World } from '../../debug/autopilot/types';
 import { M05, SWEEPER_ID } from '../m05/data';
 import { LINE_START, routeADrop, routeALine, routeAUp } from './m04Routes';
 import { cratesPastCat, routeBToAlley, routeOverFlood } from './m05Routes';
+import { CONNECTOR_WAIT } from './M02.solution';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -54,7 +55,7 @@ export const M05_SOLUTION: Solution = {
     ...routeALine([shot('m05_beat1_line')]),
     ...routeADrop(),
     ...routeBToAlley([shot('m05_beat1_rail')]),
-    waitUntil('the back alley', (w) => w.region() === 'back_alley', { timeout: 20 }),
+    waitUntil('the back alley', (w) => w.region() === 'back_alley', { timeout: CONNECTOR_WAIT }),
 
     // Beat 2: the flooded alley, up the AC stack and across the laundry line.
     waitUntil('the flood objective', objective(M05.line), { timeout: 10 }),

@@ -22,10 +22,30 @@ const lt = { load: 0, snap: 0, loads: 0, max: 0, maxId: '', prof: null, sum: {} 
 const snap = async () => {
   // Render long enough for the camera to settle: renderer.info only counts geometry that was drawn, so what is in view at the
   // moment of the snapshot changed the count by a few geometries run to run (baseline flaked too).
+  // P5-045: settle on the event, not on time: a region load waits at most 3 s for its texture files (`whenLoaded`), so on a
+  // loaded machine a file can still be decoding when the frames below run out; its GPU upload then lands in one count and not
+  // another (79 -> 77 -> 81). Wait (by frame) until no texture file is loading, render, and count only if none started since.
   const ts = performance.now();
-  await frames(45);
+  const filesLoading = () => D.region('memory').textureFilesLoading || 0;
+  let m = null;
+  for (let tries = 0; tries < 20 && !m; tries++) {
+    const at = filesLoading();
+    if (at > 0) lt.waitedFiles = (lt.waitedFiles || 0) + 1;
+    for (let f = 0; filesLoading() > 0; f++) {
+      if (f > 0 && f % 120 === 0) window.__sim.progress(`texture files loading ${filesLoading()}`);
+      await frames(1);
+    }
+    await frames(45);
+    if (filesLoading() === 0) m = D.region('memory', { owners: true });
+  }
   lt.snap += performance.now() - ts;
-  const m = D.region('memory', { owners: true });
+  if (!m) m = D.region('memory', { owners: true });
+  // P5-045: the textures on the GPU by name, so a moved `textures` count says which ones moved.
+  try {
+    m.gpuTex = D.region('gpuTextures') || {};
+  } catch (e) {
+    m.gpuTex = {};
+  }
   // Which rat variant is compiled depends on the camera: record how see-through the rat was at the snapshot.
   try {
     const c = D.region('cameraInfo');
@@ -34,7 +54,7 @@ const snap = async () => {
   } catch (e) {}
   return m;
 };
-const fmt = (m) => KEYS.map((k) => `${k}=${m[k]}`).join(' ') + ` regions=${m.regions.join('+')} ratOpacity=${m.ratOpacity} arm=${m.arm}` + ` | wall: ${lt.loads} loads ${Math.round(lt.load)} ms (max ${Math.round(lt.max)} ${lt.maxId}), snaps ${Math.round(lt.snap)} ms`;
+const fmt = (m) => KEYS.map((k) => `${k}=${m[k]}`).join(' ') + ` regions=${m.regions.join('+')} ratOpacity=${m.ratOpacity} arm=${m.arm}` + ` filesLoading=${m.textureFilesLoading} | wall: ${lt.loads} loads ${Math.round(lt.load)} ms (max ${Math.round(lt.max)} ${lt.maxId}), snaps ${Math.round(lt.snap)} ms (waited on texture files ${lt.waitedFiles || 0} times)`;
 
 const home = cfg.ids[0];
 const cycle = async () => {
@@ -99,7 +119,12 @@ for (let c = 1; c <= cfg.cycles; c++) {
       const bo = baseline.programOwners || {};
       const lo = m.programOwners || {};
       const owners = Object.keys({ ...bo, ...lo }).filter((x) => (bo[x] || []).join() !== (lo[x] || []).join()).map((x) => `${x.slice(0, 40)} base[${(bo[x] || []).join()}] now[${(lo[x] || []).join()}]`);
-      return { ok: false, reason: `cycle ${c}: ${k} ${baseline[k]} -> ${m[k]} (leak)${k === 'programs' ? ' ' + JSON.stringify(diff) + ' owners ' + JSON.stringify(owners) : ''}`, log };
+      const texDiff = (() => {
+        const bt = baseline.gpuTex || {};
+        const nt = m.gpuTex || {};
+        return Object.keys({ ...bt, ...nt }).filter((x) => (bt[x] || 0) !== (nt[x] || 0)).map((x) => `${(bt[x] || 0)}->${(nt[x] || 0)} ${x}`);
+      })();
+      return { ok: false, reason: `cycle ${c}: ${k} ${baseline[k]} -> ${m[k]} (leak)${k === 'programs' ? ' ' + JSON.stringify(diff) + ' owners ' + JSON.stringify(owners) : ''}${k === 'textures' ? ' ' + JSON.stringify(texDiff) : ''}`, log };
     }
   }
   if (m.regions.length !== 1) return { ok: false, reason: `cycle ${c}: resident regions ${m.regions.join(',')}`, log };

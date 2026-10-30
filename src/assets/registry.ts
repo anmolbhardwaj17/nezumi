@@ -282,6 +282,11 @@ export class AssetRegistry {
     return this.textures.size;
   }
 
+  /** P5-045: texture files still being fetched and decoded (region_leak settles on 0 before it counts GPU textures). */
+  get filesLoading(): number {
+    return this.loading;
+  }
+
   /** Resident textures backed by an ingested file (not a placeholder); the leak check uses it to prove files are covered. */
   get residentFileCount(): number {
     let n = 0;

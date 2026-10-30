@@ -671,7 +671,11 @@ async function boot(): Promise<void> {
   const retryFlow = new RetryFlow({
     fade: blackFade,
     mute: (on) => input.setGameplayMuted(on || cutscenes.playing),
-    toast: (text, ms, sub) => hud.toast(text, ms, sub ? { sub, icon: 'retry' } : undefined),
+    // P5-043: `noRetryToast=1` is m02_caught_flow's negative control (no reason toast after the reload: the scenario must fail).
+    toast: (text, ms, sub) => {
+      if (new URLSearchParams(location.search).get('noRetryToast') === '1') return;
+      hud.toast(text, ms, sub ? { sub, icon: 'retry' } : undefined);
+    },
     card: (c) => retryCard.show(c),
     now: () => performance.now(),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),

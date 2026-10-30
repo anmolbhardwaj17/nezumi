@@ -4,6 +4,7 @@ import { OUT_AC } from '../../world/regions/rooftops/eastLayout';
 import { M27, MORI_ID } from '../m27/data';
 import { basketToStairTop, ladderToLaundry, lineToNest, nestToCable } from './m22Routes';
 import { alongLines, antennaToPlank, bendToWindowUnit, cableToRoofC, C_PIPES_END, copingToUnit, jumpToSill, ladderUp, ontoLaundryLine, overPlank, sillToUnit, toLadder, toRunUp, unitToVent, upToCoping } from './m27Routes';
+import { CONNECTOR_WAIT } from './M02.solution';
 
 type P = [number, number];
 const objective = (id: string) => (w: World): boolean => w.mission().objective?.id === id;
@@ -68,7 +69,7 @@ export const M27_SOLUTION: Solution = {
     // Beat 2: up the roof ladder.
     ...toLadder(),
     ...ladderUp(),
-    waitUntil('on the rooftops', (w) => w.region() === 'rooftops' && w.state().player?.mode === 'ground', { timeout: 30 }),
+    waitUntil('on the rooftops', (w) => w.region() === 'rooftops' && w.state().player?.mode === 'ground', { timeout: CONNECTOR_WAIT }),
     waitUntil('the ladder objective done', done(M27.ladder), { timeout: 4 }),
     wait(9),
     shot('m27_beat2_roof'),
