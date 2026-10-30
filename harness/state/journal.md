@@ -1662,3 +1662,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 00:05 [P5-061] done: missions-dialogue-and-autopilot.md 14761 to 11992 bytes; save/den/play-as lines moved verbatim to ui-menus-and-input.md (11202); M17 lines merged; no gotcha dropped.
 - 2026-10-31 00:05 [P5-062] added: CONSOLIDATE knowledge ai-and-stealth.md and player-movement-and-camera.md under 12 KB
 - 2026-10-31 00:05 [P5-062] start (attempt 1): CONSOLIDATE knowledge ai-and-stealth.md and player-movement-and-camera.md under 12 KB
+- 2026-10-31 00:08 [P5-062] done: ai-and-stealth.md 12364 to 11646, player-movement-and-camera.md 12047 to 11723 bytes (wc -c); merges and rewording, no identifier dropped.

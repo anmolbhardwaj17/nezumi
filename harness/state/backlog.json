@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T18:35:24.278Z",
+  "updated": "2026-10-30T18:38:16.848Z",
   "phases": [
     {
       "id": "P0",
@@ -14093,11 +14093,14 @@
       "agent": "planner",
       "priority": 4,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T18:35:17.268Z",
-      "started": "2026-10-30T18:35:24.278Z"
+      "started": "2026-10-30T18:35:24.278Z",
+      "done": "2026-10-30T18:38:16.818Z",
+      "summary": "ai-and-stealth.md 12364 to 11646, player-movement-and-camera.md 12047 to 11723 bytes (wc -c); merges and rewording, no identifier dropped.",
+      "commit": "82563ac5"
     }
   ]
 }
