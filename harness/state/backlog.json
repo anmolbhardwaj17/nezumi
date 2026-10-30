@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T10:42:37.096Z",
+  "updated": "2026-10-30T11:27:28.661Z",
   "phases": [
     {
       "id": "P0",
@@ -11949,7 +11949,9 @@
         "P5-037 polish: chashu scrap hidden behind pot and jars from counter A (small bob or glow); HIDDEN badge and E HIDE prompt show together when only in cover; Ginko M02_170 could say 'closest' or 'if you can'.",
         "P5-041 polish: hud.ts still hardcodes 'Capsule' and 'Pup' carry branches; move to carry_items.",
         "P5-047: a respawn facing a high goal could tilt the camera up to pitch.min so the shelf shows (M02 cp_shade).",
-        "P5-007 polish: sentries small at play distance (about 40 px of 1500; bigger lamp or brighter cap); sd_route_b_1/b_4 shelf shots face a flat dark wall with no next-step cue (rim, glimmer); unexplained dark half-disc at the shelf end in sd_route_b_3; optional: tighten shotdiff defaults to mean 1.2 and 1.5%."
+        "P5-007 polish: sentries small at play distance (about 40 px of 1500; bigger lamp or brighter cap); sd_route_b_1/b_4 shelf shots face a flat dark wall with no next-step cue (rim, glimmer); unexplained dark half-disc at the shelf end in sd_route_b_3; optional: tighten shotdiff defaults to mean 1.2 and 1.5%.",
+        "P5-051: Ginko's dodge line M17_350 is cut about 0.9 s in by M17_410 on every bot run (allowed as an instruction, but audible).",
+        "P5-051 polish: delivery carries the whole train lesson (4 lines, about 15 s) after the fight; consider the first train lesson earlier in the lane. M17_350 could be skipped when a kill is imminent."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -13669,14 +13671,17 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "attempt 1 failed: dobu_beaten handler's dialogue.stop() cuts Haru's story line M17_370 'Lunge! Take that!' after 0.15 s when the kill comes within about 2 s of the first lunge: mission cut violation, 1 of 24 runs (flakecheck 7/8, 8/8, 8/8), and audible. Keep queue.clear() but stop only Ginko lesson/instruction lines, or let a story line finish; better: skip the lunge tutorial lines when the lunge hit is the beating blow (order dobu_beaten before lunge_hit). Add a unit test (lunge hit then beaten 0.15 s later, M17_370 not cut) and get flakecheck M17 --runs 8 --jobs 4 --load 2 8/8 twice. M17_410 near (0.198 m) and the lane beat change are fine.",
         "Paused by Anmol mid attempt 2; work in tree is partial, check git diff before resuming."
       ],
       "created": "2026-10-30T03:10:51.679Z",
-      "started": "2026-10-30T04:24:41.562Z"
+      "started": "2026-10-30T04:24:41.562Z",
+      "done": "2026-10-30T11:27:28.591Z",
+      "summary": "M17: beaten line M17_410 plays at once with the grunt near; lunge lesson lines wait out the stun (cap 1.5 s) and are dropped if he is finished in it; no lane side lines in the fight (train lessons move to delivery); story lines are never cut. Verifier on 98ad86e4: unit tests incl. lunge then beaten 0.15 s, flakecheck M17 8/8 twice with M17_410 near 0.20 m, M17 and M20 ok, quick FRESH ok.",
+      "commit": "6129782d"
     },
     {
       "id": "P5-052",
@@ -13690,10 +13695,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
-      "notes": [],
-      "created": "2026-10-30T10:42:28.936Z"
+      "status": "doing",
+      "attempts": 1,
+      "notes": [
+        "After this lands: register sfx_cheese_pickup, sfx_unlock_chime, sfx_combat_guard_break (art-director found none exist; starter 25 used nearest)."
+      ],
+      "created": "2026-10-30T10:42:28.936Z",
+      "started": "2026-10-30T11:10:10.749Z"
     },
     {
       "id": "P5-053",

@@ -1629,3 +1629,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 16:12 [P6-004] added: Feel: results screen that celebrates: tick-in rows, grade stamp, For S line, unlock card on Haru
 - 2026-10-30 16:12 [P6-005] added: Feel: den keepsake shelf, rank steps between M10 and M30, cheese sink for decor later
 - 2026-10-30 16:12 [P6-006] added: Feel: hidden cheese worth finding: short-range glint, chapter reward, pickup value 10
+- 2026-10-30 16:40 [P5-052] start (attempt 1): Feel: synthesized gameplay sound kit mapped to every sfx id (until real files arrive)
+- 2026-10-30 16:57 [P5-051] done: M17: beaten line M17_410 plays at once with the grunt near; lunge lesson lines wait out the stun (cap 1.5 s) and are dropped if he is finished in it; no lane side lines in the fight (train lessons move to delivery); story lines are never cut. Verifier on 98ad86e4: unit tests incl. lunge then beaten 0.15 s, flakecheck M17 8/8 twice with M17_410 near 0.20 m, M17 and M20 ok, quick FRESH ok.
