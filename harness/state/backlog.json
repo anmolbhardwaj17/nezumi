@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T22:38:35.587Z",
+  "updated": "2026-10-30T23:14:58.864Z",
   "phases": [
     {
       "id": "P0",
@@ -12658,14 +12658,17 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 2,
       "notes": [
         "Cast from P5-001: Ginko offscreen handler on every line; sentries are barks. Builder must emit events listed in M31.json _events (got_message, sentry_whistle, lost_him, ...).",
         "attempt 1 failed: Verifier on b82101f6: camera crushed against the south quay face for about 1 s when the ferry hop lands on the raft's south edge (lens 6 cm behind Haru, arm 0.29 m at 1 s, 0.5 m at 1.7 s; HUD covers the rat in probe_board_03); missing the hop into the gap gives a 5 cm fur close-up. m31_framing starts sampling only after Haru walks to mid-deck, so it skips the landing. Fix with P5-060 in the same run; start framing samples at the landing frame, arm over 0.5 m every sample. Everything else met (19/19 missions ok)."
       ],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-30T19:17:54.695Z"
+      "started": "2026-10-30T19:17:54.695Z",
+      "done": "2026-10-30T23:14:58.692Z",
+      "summary": "M31 built (def, script, stash, solution, routes, scenarios m31_current, m31_lamp, m31_card, m31_framing). Attempt 2 camera fix via P5-060. Verifier on a2fd7033: m31_framing from the hop, 137 samples, min arm 0.643 m, Haru 1.0; landing and gap stills read; M31 ok 12 of 13 (one knockout flake filed as P5-064); all criteria met on attempt 1 except camera.",
+      "commit": "b16f8d70"
     },
     {
       "id": "P5-011",
@@ -14038,11 +14041,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T18:33:05.188Z",
-      "started": "2026-10-30T19:17:54.734Z"
+      "started": "2026-10-30T19:17:54.734Z",
+      "done": "2026-10-30T23:14:58.634Z",
+      "summary": "Camera rim lift (CAMERA.rim in cameraRig.ts): pivot rises 6 cm above a low face behind Haru when the arm is blocked. Verifier on a2fd7033: raft_edge_cam 48 samples, Haru in frame 100%, min arm 0.673 board, 0.65 gap; neg control fails (0.03 m); test_course_run, move_feel, camera_settings, camera_walls ok; 19/19 other missions ok.",
+      "commit": "b16f8d70"
     },
     {
       "id": "P5-061",
@@ -14146,6 +14152,62 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-30T22:20:03.578Z"
+    },
+    {
+      "id": "P5-064",
+      "phase": "P5",
+      "title": "Flake: M31 knocked out at the junk wall east end (step 20 goto 0.77,-2.08)",
+      "desc": "Verifier on a2fd7033: in a 20-mission batch M31 failed once at its step 20 (goto 0.77,-2.08): 'Knocked out: back to the checkpoint', detections 0, storm_drains pos 0.65,-0.40,-2.08 (below ground y 0.14), objective m31_gate (junk wall squeeze), mission clock about 16 s, before any raft or camera code. Did not reproduce alone or in flakecheck 10/10. Find what knocks the rat out there (hazard, water, fall through a seam, collider gap) under load; fix the cause; add a probe that drives that spot many times with frame skips.",
+      "accept": [
+        "cause named with evidence (probe log or frame trace)",
+        "fix in place; new probe of the junk wall east end passes 20 runs under load 2+ (quoted)",
+        "flakecheck M31 --runs 10 10/10",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T23:14:58.779Z"
+    },
+    {
+      "id": "P5-065",
+      "phase": "P5",
+      "title": "lookproof size test ignores untracked generated files",
+      "desc": "harness/bin/lookproof.test.mjs (look_proof under 40 MB) fails in verify snapshots that hold untracked generated files (ao_storm_drains, perf json, v023). Measure only git-tracked files, or have snapshot.mjs clean untracked look_proof files.",
+      "accept": [
+        "test measures tracked size only (or snapshot cleans), with a unit test",
+        "npm test passes in .worktrees/verify after an aocheck run"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T23:14:58.823Z"
+    },
+    {
+      "id": "P7-121",
+      "phase": "P7",
+      "title": "Polish: M31 step 2 hint says crate lid but the raft reads as a foam tray; rim lift oblique angle scenario",
+      "desc": "From P5-010 verifier: hint wording vs raft look mismatch; raft_edge_cam only tests a straight north approach, add an oblique approach and camera yaw case.",
+      "accept": [
+        "hint and raft match (Read shot)",
+        "raft_edge_cam oblique leg passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T23:14:58.863Z"
     }
   ]
 }
