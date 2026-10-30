@@ -220,3 +220,5 @@
 {"id":"mmvtrzw4t","ts":"2026-10-29T16:47:05.627Z","reply":"Added P5-037 (priority 1): fix the counter-top pickup marker in M02, and let the hide beat end when the cook gives up while Haru is unseen anywhere, not only under the fridge. It is the next builder task.","tasks":["P5-037"]}
 {"id":"mmvuh7i0w","ts":"2026-10-30T04:32:56.163Z","reply":"Started a read-only game feel audit agent (Opus). It will list the top 10 changes beyond graphics: feel, progression, readability, world life, audio, settings, replay. I will share the list and turn the ones you pick into tasks.","tasks":[]}
 {"id":"mmvuu3dhw","ts":"2026-10-30T10:35:00.202Z","reply":"Resumed: P5-049 verifier restarted, the P5-051 builder continues from the saved M17 work, and the game feel audit restarted.","tasks":[]}
+{"id":"m-2026-10-30T13-47-52","ts":"2026-10-30T14:13:01.077Z","reply":"Continuing in this session with P5-008 (storm drains look and sound).","tasks":["P5-008"]}
+{"id":"mmvv1xvlm","ts":"2026-10-30T14:13:04.064Z","reply":"Continuing in this session with P5-008 (storm drains look and sound).","tasks":["P5-008"]}

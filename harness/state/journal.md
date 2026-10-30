@@ -1638,3 +1638,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 19:02 [P5-053] done: Optional goal on briefing card (Extra line), pause footnote, HUD row under tracker (ring, green tick with chime, grey strike with buzz), mission select best grade, time, cheese and tick; lostKey wired in 10 missions. Verifier on 06e12623: shots read, optional_row and optional_brief ok, npm test 3869, M02 M04 M05 M07 M09 M18 M22 M27 ok, lightcheck ok.
 - 2026-10-30 19:02 [P5-054] done: Catch cam 550 ms frames captor and rat with red tint (NDC worst 0.60), hands back before reload; toast names captor and cause; reduced motion gives toast only; guard records alertCause. Verifier on 06e12623: catch_cam, caught_flow_reasons, m02_caught_flow ok, catch to control 1.30 s contended, 8 missions ok.
 - 2026-10-30 19:02 [P7-116] added: Polish: catch cam and optional row
+- 2026-10-30 19:42 [P5-008] start (attempt 1): Storm drains look and sound pass: night clear
+- 2026-10-30 19:43 mentor message m-2026-10-30T13-47-52 handled: Continuing in this session with P5-008 (storm drains look and sound).
+- 2026-10-30 19:43 mentor message mmvv1xvlm handled: Continuing in this session with P5-008 (storm drains look and sound).
