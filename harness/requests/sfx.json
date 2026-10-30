@@ -5249,6 +5249,45 @@
       "created": "2026-10-29T09:17:56.239Z",
       "batch": "B36 sounds: Chapter 4",
       "promptAt": "2026-10-29T09:17:56.283Z"
+    },
+    {
+      "id": "sfx_cheese_pickup",
+      "desc": "a rat snatching a small piece of hard cheese, quick bright crumbly bite with a tiny happy pop, close and dry, 0.4 s",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M01"
+      ],
+      "priority": 2,
+      "created": "2026-10-30T11:54:56.621Z"
+    },
+    {
+      "id": "sfx_unlock_chime",
+      "desc": "short warm wooden chime for unlocking a new item, two soft notes, close and dry, 0.8 s",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "den"
+      ],
+      "priority": 2,
+      "created": "2026-10-30T11:54:56.659Z"
+    },
+    {
+      "id": "sfx_combat_guard_break",
+      "desc": "a small rat's guard broken: a sharp crack of a bottle cap shield knocked aside with a squeak, close and dry, 0.5 s",
+      "prompt": null,
+      "duration_s": 1.5,
+      "loop": false,
+      "mood": null,
+      "used_by": [
+        "M17"
+      ],
+      "priority": 2,
+      "created": "2026-10-30T11:54:56.692Z"
     }
   ]
 }
