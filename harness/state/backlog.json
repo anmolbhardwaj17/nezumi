@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T19:17:54.734Z",
+  "updated": "2026-10-30T22:20:03.579Z",
   "phases": [
     {
       "id": "P0",
@@ -14103,6 +14103,43 @@
       "done": "2026-10-30T18:38:16.818Z",
       "summary": "ai-and-stealth.md 12364 to 11646, player-movement-and-camera.md 12047 to 11723 bytes (wc -c); merges and rewording, no identifier dropped.",
       "commit": "82563ac5"
+    },
+    {
+      "id": "P5-063",
+      "phase": "P5",
+      "title": "Flake: m20/routes.test.ts nav grid build time test",
+      "desc": "src/missions/m20/routes.test.ts 'nav grid ... built fast enough for a spawn' failed once in a full npm test and passed on reruns with no code change (P5-060 builder, machine load high). Timing test: make it robust (measure work not wall time, or a generous budget under load, or skip timing under load with a logged reason) without losing the guard.",
+      "accept": [
+        "routes.test.ts passes 20 runs in a row under load (npx vitest run 20 times, quoted)",
+        "the test still fails if the grid build is made 10x slower (negative control quoted)",
+        "npm test passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T22:20:03.538Z"
+    },
+    {
+      "id": "P7-120",
+      "phase": "P7",
+      "title": "Polish: swimmer pressed to a quay face seen through dithered lip",
+      "desc": "From P5-060: a swimmer against the quay face is seen through the dithered quay lip. A side swing of the camera along the face would be cleaner.",
+      "accept": [
+        "raft_edge_cam gap leg shot shows Haru without dither over him (Read)",
+        "raft_edge_cam passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T22:20:03.578Z"
     }
   ]
 }
