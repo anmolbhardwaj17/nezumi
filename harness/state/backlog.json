@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T16:42:16.735Z",
+  "updated": "2026-10-30T18:33:05.277Z",
   "phases": [
     {
       "id": "P0",
@@ -14019,6 +14019,62 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-30T16:42:06.916Z"
+    },
+    {
+      "id": "P5-060",
+      "phase": "P5",
+      "title": "Camera: arm pulls in to 5 cm when Haru lands on a raft edge against a quay face",
+      "desc": "From P5-010: landing on a raft's edge next to the quay face pulls the camera arm to 5 cm for about 0.75 s and Haru is lost from view. Shared camera code. Fix the collision pull-in (ignore the moving raft or the near face, or ease out faster). Camera rule: cover every actor, whole duration, moving actors; 5-run flakecheck.",
+      "accept": [
+        "new scenario raft_edge_cam: frames every 0.25 s while landing on a raft edge by the quay; Haru in frame on every sample, arm never under 0.5 m (quoted), negative control fails",
+        "flakecheck 5/5",
+        "camera scenarios in verify --quick pass",
+        "M31 --mission ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T18:33:05.188Z"
+    },
+    {
+      "id": "P5-061",
+      "phase": "P5",
+      "title": "CONSOLIDATE knowledge/missions-dialogue-and-autopilot.md under 12 KB",
+      "desc": "About 14.7 KB after P5-010. Merge duplicates and stale lines, keep every live gotcha.",
+      "accept": [
+        "file under 12 KB (wc -c)",
+        "merged lines listed"
+      ],
+      "deps": [],
+      "agent": "planner",
+      "priority": 4,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T18:33:05.236Z"
+    },
+    {
+      "id": "P7-119",
+      "phase": "P7",
+      "title": "Polish: M31 ferry deck glow, skewer props, stash line timing",
+      "desc": "From P5-010 builder: crate-lid ferry deck reads very bright and flat under the grate shaft; skewer-stick floor props lie under the rat at the crate front in eel shots; M31_160 stash lines play while Haru waits for the patrol at the north quay (within 2.5 m).",
+      "accept": [
+        "M31 shots show the three fixed (Read)",
+        "verify --mission M31 ok"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T18:33:05.277Z"
     }
   ]
 }
