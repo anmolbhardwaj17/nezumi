@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T11:27:28.661Z",
+  "updated": "2026-10-30T11:44:57.029Z",
   "phases": [
     {
       "id": "P0",
@@ -11951,7 +11951,8 @@
         "P5-047: a respawn facing a high goal could tilt the camera up to pitch.min so the shelf shows (M02 cp_shade).",
         "P5-007 polish: sentries small at play distance (about 40 px of 1500; bigger lamp or brighter cap); sd_route_b_1/b_4 shelf shots face a flat dark wall with no next-step cue (rim, glimmer); unexplained dark half-disc at the shelf end in sd_route_b_3; optional: tighten shotdiff defaults to mean 1.2 and 1.5%.",
         "P5-051: Ginko's dodge line M17_350 is cut about 0.9 s in by M17_410 on every bot run (allowed as an instruction, but audible).",
-        "P5-051 polish: delivery carries the whole train lesson (4 lines, about 15 s) after the fight; consider the first train lesson earlier in the lane. M17_350 could be skipped when a kill is imminent."
+        "P5-051 polish: delivery carries the whole train lesson (4 lines, about 15 s) after the fight; consider the first train lesson earlier in the lane. M17_350 could be skipped when a kill is imminent.",
+        "P5-049 polish: sd_cull_squeeze camera sits inside the junk pile with busy dithered panels; shotdiff sets should exclude boot.png and use a new-vs-new noise baseline for rain, steam and flicker scenes."
       ],
       "created": "2026-10-28T10:20:14.968Z"
     },
@@ -13630,13 +13631,16 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [
         "Paused by Anmol during verification of f1f921e8; rerun the verifier on resume."
       ],
       "created": "2026-10-30T03:07:44.680Z",
-      "started": "2026-10-30T03:38:28.366Z"
+      "started": "2026-10-30T03:38:28.366Z",
+      "done": "2026-10-30T11:44:56.910Z",
+      "summary": "Light loops skip lights that do not reach the pixel (SKIP_UNLIT, output identical since visible is false only for zero colour); reach drawables culled from the chamber with a haze card. Verifier on f1f921e8: chamber 103 calls and 4.5-4.8 ms against 159 calls and 19 ms on the parent, reach view 4.7 ms, 60 fps; reach views, routes, ch2_hold, shotdiff, region_leak ok; reach_cull flakecheck 5/5, no pop; spot cones pixel-identical, other lit regions differ only by animation; 23 dpr2 perf scenarios ok; 19/19 missions.",
+      "commit": "d400079f"
     },
     {
       "id": "P5-050",
