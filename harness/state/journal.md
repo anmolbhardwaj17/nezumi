@@ -1663,3 +1663,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 00:05 [P5-062] added: CONSOLIDATE knowledge ai-and-stealth.md and player-movement-and-camera.md under 12 KB
 - 2026-10-31 00:05 [P5-062] start (attempt 1): CONSOLIDATE knowledge ai-and-stealth.md and player-movement-and-camera.md under 12 KB
 - 2026-10-31 00:08 [P5-062] done: ai-and-stealth.md 12364 to 11646, player-movement-and-camera.md 12047 to 11723 bytes (wc -c); merges and rewording, no identifier dropped.
+- 2026-10-31 00:47 [P5-010] failed attempt 1: Verifier on b82101f6: camera crushed against the south quay face for about 1 s when the ferry hop lands on the raft's south edge (lens 6 cm behind Haru, arm 0.29 m at 1 s, 0.5 m at 1.7 s; HUD covers the rat in probe_board_03); missing the hop into the gap gives a 5 cm fur close-up. m31_framing starts sampling only after Haru walks to mid-deck, so it skips the landing. Fix with P5-060 in the same run; start framing samples at the landing frame, arm over 0.5 m every sample. Everything else met (19/19 missions ok).
+- 2026-10-31 00:47 [P5-010] start (attempt 2): M31 Into the Drowned Quarter
+- 2026-10-31 00:47 [P5-060] start (attempt 1): Camera: arm pulls in to 5 cm when Haru lands on a raft edge against a quay face
