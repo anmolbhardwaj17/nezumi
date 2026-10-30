@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T23:15:08.919Z",
+  "updated": "2026-10-30T23:37:51.795Z",
   "phases": [
     {
       "id": "P0",
@@ -14168,11 +14168,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T23:14:58.779Z",
-      "started": "2026-10-30T23:15:08.879Z"
+      "started": "2026-10-30T23:15:08.879Z",
+      "done": "2026-10-30T23:37:51.684Z",
+      "summary": "Cause: bot goto stopped on the junk gate mouth 2.5 cm from the ledge end; under frame skips the rat slid into the chamber water (headless repro 17/40). Fix in m31Routes.ts: stop 11 cm short, steer through, exit at mid ledge. New probe m31Routes.test.ts 25/25 in and out at 5 frame loads, old stop 9/25 in water (fails). flakecheck M31 10/10, npm test 3899, quick ok; orchestrator reran the probe: 3 passed.",
+      "commit": "6a2ab31b"
     },
     {
       "id": "P5-065",
@@ -14187,11 +14190,14 @@
       "agent": "builder",
       "priority": 3,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T23:14:58.823Z",
-      "started": "2026-10-30T23:15:08.918Z"
+      "started": "2026-10-30T23:15:08.918Z",
+      "done": "2026-10-30T23:37:51.740Z",
+      "summary": "lookproof size test counts git-tracked files only (trackedSize via git ls-files); unit test with a 45 MB untracked file; 45 MB simulated drop: new test passes, old fails. Orchestrator reran lookproof.test.mjs: 16 passed.",
+      "commit": "6a2ab31b"
     },
     {
       "id": "P7-121",
@@ -14210,6 +14216,25 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-30T23:14:58.863Z"
+    },
+    {
+      "id": "P7-122",
+      "phase": "P7",
+      "title": "Polish: footing in front of the M31 junk gate mouth",
+      "desc": "From P5-064: the junk gate mouth sits 2.5 cm from the ring ledge's open end and 6 cm from the water, so a real player can step off into the water. Add a small footing (collider and rebake). Also: ring gotos with tol 0.12 can step past their circle in one 0.2 s tick at 4x/250 ms (goto stuck at 1.57,-1.64).",
+      "accept": [
+        "player walk probe at the mouth never falls in 25 runs",
+        "M31 --mission ok",
+        "lookproof storm_drains unchanged elsewhere"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T23:37:51.795Z"
     }
   ]
 }

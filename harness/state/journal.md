@@ -1679,3 +1679,6 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 04:44 [P7-121] added: Polish: M31 step 2 hint says crate lid but the raft reads as a foam tray; rim lift oblique angle scenario
 - 2026-10-31 04:45 [P5-064] start (attempt 1): Flake: M31 knocked out at the junk wall east end (step 20 goto 0.77,-2.08)
 - 2026-10-31 04:45 [P5-065] start (attempt 1): lookproof size test ignores untracked generated files
+- 2026-10-31 05:07 [P5-064] done: Cause: bot goto stopped on the junk gate mouth 2.5 cm from the ledge end; under frame skips the rat slid into the chamber water (headless repro 17/40). Fix in m31Routes.ts: stop 11 cm short, steer through, exit at mid ledge. New probe m31Routes.test.ts 25/25 in and out at 5 frame loads, old stop 9/25 in water (fails). flakecheck M31 10/10, npm test 3899, quick ok; orchestrator reran the probe: 3 passed.
+- 2026-10-31 05:07 [P5-065] done: lookproof size test counts git-tracked files only (trackedSize via git ls-files); unit test with a 45 MB untracked file; 45 MB simulated drop: new test passes, old fails. Orchestrator reran lookproof.test.mjs: 16 passed.
+- 2026-10-31 05:07 [P7-122] added: Polish: footing in front of the M31 junk gate mouth
