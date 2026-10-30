@@ -48,3 +48,4 @@ Adding a gotcha: one short line, appended to the area file (merge into an existi
 
 ## Writing
 - Plain direct English, short lines, no em dashes, in docs, dialogue, journal and dashboard text.
+- Orchestrator rule: after registering assets, run npm test before committing (sfxSynth test fails on any unmapped sfx id).
