@@ -63,13 +63,11 @@ type Anchor = { pos: Vec3Tuple; yaw: number; pitch?: number };
 const A = (x: number, y: number, z: number, yaw: number, pitch?: number): Anchor => ({ pos: [x, y, z], yaw, ...(pitch !== undefined ? { pitch } : {}) });
 
 /**
- * The anchors regions.json lists for storm_drains that P5 builds. In this slice each stands as a stub on the hidden walkway
- * behind the junk wall (in order up the outflow stub), facing north, away from the chamber.
+ * The anchors regions.json lists for storm_drains that later P5 slices build. Each stands as a stub on the hidden walkway
+ * behind the junk wall (in order up the outflow stub), facing north, away from the chamber. P5-007 built current_channel,
+ * junk_gate and sentry_tower (the first reach, `reach.ts`).
  */
 export const STUB_ANCHOR_IDS = [
-  'current_channel',
-  'junk_gate',
-  'sentry_tower',
   'ledger_room',
   'junk_bridge',
   'bridge_anchor_a',

@@ -19,6 +19,8 @@ import { castsShadow } from '../../prefabs/propMats';
 import { tileOf } from '../../prefabs/geom';
 import { ConnectorKit } from '../../prefabs/connectors/kit';
 import { createDrainWater } from './water';
+import { buildReach, slabAround } from './reach';
+import { REACH, REACH_ANCHORS } from './reachLayout';
 import { DrainStaging } from './staging';
 import {
   CHAMBER,
@@ -52,6 +54,8 @@ import {
  * hidden at runtime; the lamp only changes intensity.
  */
 const ID = 'storm_drains';
+/** P5-007: the reach's base bake density (m): coarse, so the bake budget's refinement still goes to the chamber. */
+const REACH_BAKE_TESS = 1.5;
 const HALF_PI = Math.PI / 2;
 /** Where the culvert's trickle runs (x): down the culvert's west half and over the landing's lip, clear of entrance_grate. */
 const TRICKLE_X = -0.42;
@@ -218,25 +222,6 @@ function arcFace(r: number, a0: number, a1: number, y0: number, y1: number, n: n
   return fixWinding(g);
 }
 
-/** Boxes that tile a slab rectangle except for rectangular holes (x0, z0, x1, z1 each). */
-function slabAround(x0: number, z0: number, x1: number, z1: number, holes: ReadonlyArray<readonly [number, number, number, number]>): Array<[number, number, number, number]> {
-  const zs = [...new Set([z0, z1, ...holes.flatMap((h) => [h[1], h[3]])])].filter((z) => z >= z0 && z <= z1).sort((a, b) => a - b);
-  const out: Array<[number, number, number, number]> = [];
-  for (let i = 0; i + 1 < zs.length; i++) {
-    const za = zs[i] as number;
-    const zb = zs[i + 1] as number;
-    const zm = (za + zb) / 2;
-    const cuts = holes.filter((h) => zm > h[1] && zm < h[3]).map((h) => [h[0], h[2]] as const).sort((a, b) => a[0] - b[0]);
-    let x = x0;
-    for (const [ha, hb] of cuts) {
-      if (ha > x) out.push([x, za, ha, zb]);
-      x = Math.max(x, hb);
-    }
-    if (x < x1) out.push([x, za, x1, zb]);
-  }
-  return out;
-}
-
 async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRegion> {
   const root = new THREE.Group();
   root.name = ID;
@@ -362,10 +347,10 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     const hw = OUTFLOW.halfW;
     const zs = -Math.sqrt(R * R - hw * hw) + 0.06;
     const w = 0.3;
-    k.solid([-hw - w, FOOT, OUTFLOW.z1 - w], [-hw, OUTFLOW.top + 0.3, zs], 'wallbrick', 0x8a8478, { tag: 'outflow', surface: 'concrete' });
-    k.solid([hw, FOOT, OUTFLOW.z1 - w], [hw + w, OUTFLOW.top + 0.3, zs], 'wallbrick', 0x8a8478, { tag: 'outflow', surface: 'concrete' });
-    k.solid([-hw, OUTFLOW.top, OUTFLOW.z1 - w], [hw, OUTFLOW.top + 0.3, zs], 'soot', 0x6a6864, { tag: 'outflow' });
-    k.solid([-hw, FOOT, OUTFLOW.z1 - w], [hw, OUTFLOW.top, OUTFLOW.z1], 'wallbrick', 0x6a645c, { tag: 'outflow' });
+    // P5-007: the tunnel runs on into the reach's south wall (no end wall); its floor is the reach's (reach.ts).
+    k.solid([-hw - w, FOOT, OUTFLOW.z1], [-hw, OUTFLOW.top + 0.3, zs], 'wallbrick', 0x8a8478, { tag: 'outflow', surface: 'concrete' });
+    k.solid([hw, FOOT, OUTFLOW.z1], [hw + w, OUTFLOW.top + 0.3, zs], 'wallbrick', 0x8a8478, { tag: 'outflow', surface: 'concrete' });
+    k.solid([-hw, OUTFLOW.top, OUTFLOW.z1], [hw, OUTFLOW.top + 0.3, zs], 'soot', 0x6a6864, { tag: 'outflow' });
     // The hidden walkway carrying the stub anchors (no drawing: nobody sees it past the junk).
     k.solid([STUB_WALK.x0, FOOT, STUB_WALK.z0], [STUB_WALK.x1, STUB_WALK.top, STUB_WALK.z1], 'concrete', 0, { tag: 'stub_walk', draw: false, surface: 'concrete' });
   }
@@ -555,7 +540,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   disposers.push(() => props.dispose());
   // Floating pieces have no collider (nothing walks on the water); the junk's own are inside the wall's box anyway.
   const onWater = (c: ColliderDesc): boolean => 'pos' in c && Math.hypot(c.pos[0], c.pos[2]) < R - LEDGE.w - 0.02 && c.pos[2] < LANDING.z0 - 0.02;
-  k.colliders.push(...props.colliders.filter((c) => !onWater(c)));
+  // P5-007: the tilted stool at the junk's east end is drawn only (its seat hung over the junk gate's mouth on the ledge).
+  const stool = (c: ColliderDesc): boolean => 'pos' in c && Math.hypot(c.pos[0] - 0.84, c.pos[2] + 2.12) < 0.2;
+  k.colliders.push(...props.colliders.filter((c) => !onWater(c) && !stool(c)));
 
   // ---- Decals: water rings and grime on the landing, a rust run under the outlet, butts by the culvert mouth.
   const decals = new DecalBatch(20, [-5, -5]);
@@ -626,6 +613,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   ]);
   disposers.push(() => water.dispose());
 
+  // ---- P5-007: the first reach of the Drowned Quarter past the junk wall (reach.ts), into the same kit.
+  const reach = await buildReach(ctx, root, propKit, skyMat, motion);
+  disposers.push(() => reach.dispose());
+  k.colliders.push(...reach.kit.colliders);
+  k.balanceLines.push(...reach.kit.balanceLines);
+  k.poles.push(...reach.kit.poles);
+  practicals.push(...reach.practicals);
+  volumes.push(...reach.volumes);
+  drips.push(...reach.drips);
+
   await ctx.slice?.();
   // ---- Merge the drawn parts by surface.
   const geos = pb.build();
@@ -635,6 +632,20 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     m.receiveShadow = true;
     m.name = `drains_${mat}`;
     if (litMaterial(m.material) && !(m.material as THREE.Material).transparent && mat !== 'glue' && mat !== 'glass') m.userData['bake'] = 'target';
+    root.add(m);
+  }
+  // P5-007 the reach's parts, merged on their own: a coarse bake density (its long walls and floors), so the bake's
+  // triangle budget still refines the chamber as before (the CH2_end shots there must not change).
+  const reachGeos = reach.kit.pb.build();
+  for (const [mat, geo] of reachGeos) {
+    const m = new THREE.Mesh(geo, propKit.material(mat));
+    m.castShadow = castsShadow(mat) && mat !== 'haze';
+    m.receiveShadow = true;
+    m.name = `drains_reach_${mat}`;
+    if (litMaterial(m.material) && !(m.material as THREE.Material).transparent && mat !== 'glue' && mat !== 'glass') {
+      m.userData['bake'] = 'target';
+      m.userData['bakeTess'] = REACH_BAKE_TESS;
+    }
     root.add(m);
   }
   // Bake fills (bake only: no gem, no probes, no GPU): the cold street light spilling off the landing and the water onto the
@@ -678,7 +689,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   let simT = 0;
 
   const anchors: BuiltRegion['anchors'] = {};
-  for (const [name, a] of Object.entries(STORM_DRAINS_ANCHORS)) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
+  for (const [name, a] of Object.entries({ ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
   const pose = (pos: V3, target: V3): CameraPose => ({ pos, target });
   const cameraPoses: Record<string, CameraPose> = {
     landing: pose([-0.55, 0.42, 2.05], [0.1, 0.15, 0.2]),
@@ -695,6 +706,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     lampScale = look.lighting.practicals;
     setStealthIntensity(lamp, LIGHTS.lamp.cd * practicalLevel(lampP, lampScale) * candleFlicker(t, 0.7));
     water.update(t);
+    reach.update(t, lampScale);
     staging.update(t, dt);
   };
 
@@ -708,6 +720,16 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     links: [{ to: 'back_alley', via: 'entrance_grate' }],
     practicals,
     shadow: { center: new THREE.Vector3(0, 0.5, 0), halfSize: 3.2, follow: true },
+    // P5-007 the first reach: currents, rafts, the junk gate, the routes' shelf pipe, high pipe and downpipe, the camp.
+    flows: reach.flows,
+    // Foam on black water under a 3.4 exposure lift: fainter and greyer than the lab's lamp lit channel, still reading.
+    flowCues: { alpha: 0.55, color: 0.42 },
+    rafts: reach.rafts,
+    squeezeGaps: reach.squeezeGaps,
+    balanceLines: k.balanceLines,
+    poles: k.poles,
+    campSpawns: reach.campSpawns,
+    ratNav: { min: [REACH.x0, REACH.z0], max: [REACH.x1, CHAMBER.r] },
     groundY: WATER.y,
     indoor: true,
     env: 'interior',
@@ -750,7 +772,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           lamp: { intensity: lamp.intensity, stealth: lamp.userData['stealthIntensity'] ?? null },
         };
       }
-      if (cmd === 'drainSmall') return [...smalls, ...floats].map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
+      if (cmd === 'drainSmall') return [...smalls, ...floats, ...reach.smalls].map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd === 'drainStage') {
         // `{gonzo: rise 0..1 | null, face, dive: true}`: Gonzo reared up in the water at gonzo_rise (the water hides him
         // below the rise), and the thief's dive rings at dive_spot from now.
@@ -774,6 +796,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
       staging.dispose();
       for (const fn of disposers) fn();
       for (const g of geos.values()) g.dispose();
+      for (const g of reachGeos.values()) g.dispose();
       for (const g of geosOwn) g.dispose();
       for (const m of matsOwn) m.dispose();
       propKit.dispose();

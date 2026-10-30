@@ -12,6 +12,10 @@ import { collectRegionLights } from '../../../systems/lightSources';
 import { stormDrains } from './index';
 import { gonzoFeetY } from './gonzo';
 import { CHAMBER, GONZO, JUNK, LANDING, LEDGE, ringPoint, STORM_DRAINS_ANCHORS, STUB_ANCHOR_IDS, WATER } from './layout';
+import { CANAL, FLOOR, REACH_ANCHORS, REACH_FLOWS, REACH_RAFTS } from './reachLayout';
+import { RAFT } from '../../../systems/rafts';
+import { canClimbOut } from '../../../actors/player/swim';
+import { findSentryLamps } from '../../../actors/dobu/sentryLamp';
 
 let built: BuiltRegion;
 let physics: PhysicsWorld;
@@ -36,11 +40,13 @@ const anchorPose = (name: string): AnchorPose | null => {
 };
 
 describe('storm drains entrance chamber (P3-028)', () => {
-  it('defines every regions.json anchor; all but entrance_grate are the P5 stubs, and the regions.json note names them', () => {
+  it('defines every regions.json anchor; all but entrance_grate and the reach (P5-007) are the P5 stubs, and the regions.json note names them', () => {
     const def = REGION_DEFS['storm_drains'];
     expect(def).toBeDefined();
     expect(missingAnchors(def ?? { anchors: [] }, built)).toEqual([]);
-    expect([...STUB_ANCHOR_IDS].sort()).toEqual((def?.anchors ?? []).filter((a) => a !== 'entrance_grate').sort());
+    const builtHere = ['entrance_grate', 'current_channel', 'junk_gate', 'sentry_tower'];
+    expect([...STUB_ANCHOR_IDS].sort()).toEqual((def?.anchors ?? []).filter((a) => !builtHere.includes(a)).sort());
+    for (const id of builtHere) expect(STUB_ANCHOR_IDS as readonly string[], id).not.toContain(id);
     const note = (JSON.parse(fs.readFileSync('harness/data/regions.json', 'utf8')) as { regions: Array<{ id: string; notes: string }> }).regions.find((r) => r.id === 'storm_drains')?.notes ?? '';
     for (const id of STUB_ANCHOR_IDS) expect(note, id).toContain(id);
     expect(note).toContain('P5');
@@ -176,5 +182,99 @@ describe('storm drains entrance chamber (P3-028)', () => {
     built.cutsceneStage?.(null);
     expect(level()).toBe(0);
     for (const l of lights) expect(l?.intensity).toBe(0);
+  });
+
+  it('P5-007 every reach anchor stands on a floor the rat reaches; the gate mouths on the ledge and the tunnel floor', () => {
+    for (const [name, a] of Object.entries(REACH_ANCHORS)) {
+      const g = physics.groundHeight(a.pos[0], a.pos[2], a.pos[1] + 0.3);
+      expect(g, name).not.toBeNull();
+      expect(Math.abs((g as number) - a.pos[1]), name).toBeLessThan(0.012);
+      // Clear of every collider at rat height (a capsule's middle 6 cm over the feet).
+      expect(physics.sphereTouchesWorld({ x: a.pos[0], y: a.pos[1] + 0.06, z: a.pos[2] }, 0.035), `${name} inside geometry`).toBe(false);
+    }
+    const gate = built.squeezeGaps?.find((g) => g.id === 'junk_gate');
+    expect(gate).toBeDefined();
+    for (const m of [gate?.a, gate?.b]) {
+      const g = physics.groundHeight(m?.[0] ?? 0, m?.[2] ?? 0, (m?.[1] ?? 0) + 0.3);
+      expect(Math.abs((g ?? -9) - FLOOR)).toBeLessThan(0.012);
+    }
+    // The gate runs under the junk wall (its two mouths either side of the junk's box).
+    expect(gate?.a[2]).toBeGreaterThan(JUNK.z1);
+    expect(gate?.b[2]).toBeLessThan(JUNK.z0);
+  });
+
+  it('P5-007 the canal: currents and rafts inside it, the rafts 2 cm off its banks at full sway, a swimmer climbs out onto every bank', () => {
+    expect(built.flows?.map((f) => f.id).sort()).toEqual(REACH_FLOWS.map((f) => f.id).sort());
+    for (const f of REACH_FLOWS) {
+      expect(f.min[0]).toBeGreaterThanOrEqual(CANAL.x0);
+      expect(f.max[0]).toBeLessThanOrEqual(CANAL.x1);
+      expect(f.speed).toBeGreaterThanOrEqual(0.25);
+      expect(f.speed).toBeLessThanOrEqual(0.9);
+    }
+    expect(REACH_RAFTS.filter((r) => r.sinks).length).toBe(1);
+    const halves: Record<string, [number, number]> = { crate_lid: [0.3, 0.225], foam_block: [0.35, 0.25], bottle_bundle: [0.5, 0.25] };
+    for (const r of REACH_RAFTS) {
+      const [hl, hw] = halves[r.kind] as [number, number];
+      const across = hw * Math.cos(RAFT.sway) + hl * Math.sin(RAFT.sway);
+      for (const end of [r.a, r.b]) {
+        expect(end[0] - across - CANAL.x0, `${r.id} west`).toBeGreaterThanOrEqual(0.02);
+        expect(CANAL.x1 - (end[0] + across), `${r.id} east`).toBeGreaterThanOrEqual(0.02);
+        const along = hl * Math.cos(RAFT.sway) + hw * Math.sin(RAFT.sway);
+        expect(end[1] - along - CANAL.z0, `${r.id} north`).toBeGreaterThanOrEqual(0.02);
+        expect(CANAL.z1 - (end[1] + along), `${r.id} south`).toBeGreaterThanOrEqual(0.02);
+      }
+    }
+    expect(canClimbOut(FLOOR, CANAL.surface)).toBe(true);
+    // The water is swimmable (deeper than the swim's 0.08 m) and over the hidden bed, never a kill volume.
+    expect(CANAL.surface - CANAL.bed).toBeGreaterThan(0.08);
+    for (const kv of built.killVolumes ?? []) expect(kv.max[2] < CANAL.z0 || kv.min[2] > CANAL.z1 || kv.max[1] < CANAL.bed).toBe(true);
+  });
+
+  it('P5-007 routes: the shelf pipe, the high pipe and the downpipe are built; the camp is two sentries on towers and a patrol pair', () => {
+    expect(built.balanceLines?.map((l) => l.id).sort()).toEqual(['high_pipe', 'shelf_pipe']);
+    expect(built.poles?.map((p) => p.id)).toEqual(['reach_downpipe']);
+    const camp = built.campSpawns ?? [];
+    expect(camp.filter((r) => r.kind === 'sentry').length).toBe(2);
+    expect(camp.filter((r) => r.route || r.pair).length).toBe(2);
+    expect(findSentryLamps(built.root).length).toBe(2);
+    // Each sentry stands on its deck.
+    for (const r of camp.filter((x) => x.kind === 'sentry')) {
+      const g = physics.groundHeight(r.at[0], r.at[2], r.at[1] + 0.2);
+      expect(Math.abs((g ?? -9) - r.at[1]), r.id).toBeLessThan(0.012);
+    }
+  });
+
+  it('P5-007 CH2_end stays as it was: no reach light reaches a surface of the chamber (cone and distance), the chamber anchors unmoved', () => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < 64; i++) {
+      const a = (i / 64) * Math.PI * 2;
+      for (const y of [0, 0.5, 1.0, 1.5, 2.0, CHAMBER.top]) {
+        const [x, z] = ringPoint(CHAMBER.r, a);
+        pts.push(new THREE.Vector3(x, y, z));
+      }
+    }
+    for (let x = JUNK.x0; x <= JUNK.x1; x += 0.2) for (const y of [0.2, 0.7, 1.2, JUNK.top]) pts.push(new THREE.Vector3(x, y, JUNK.z1));
+    const reachLights: string[] = [];
+    built.root.updateMatrixWorld(true);
+    built.root.traverse((o) => {
+      const l = o as THREE.PointLight | THREE.SpotLight;
+      if (!(l as THREE.Light).isLight || l.userData['sentryLamp'] === true) return;
+      const p = l.getWorldPosition(new THREE.Vector3());
+      if (p.z > -4.4) return;
+      reachLights.push(l.name);
+      for (const q of pts) {
+        const d = q.distanceTo(p);
+        if (l.distance > 0 && d >= l.distance) continue;
+        if ((l as THREE.SpotLight).isSpotLight) {
+          const s = l as THREE.SpotLight;
+          const axis = s.target.getWorldPosition(new THREE.Vector3()).sub(p).normalize();
+          const ang = Math.acos(Math.min(1, axis.dot(q.clone().sub(p).normalize())));
+          if (ang > s.angle) continue;
+        }
+        throw new Error(`${l.name} reaches the chamber at ${q.toArray().map((v) => v.toFixed(2)).join(',')}`);
+      }
+    });
+    expect(reachLights.length).toBeGreaterThanOrEqual(5);
+    expect(STORM_DRAINS_ANCHORS['entrance_grate']?.pos).toEqual([0.16, LANDING.top, 1.02]);
   });
 });

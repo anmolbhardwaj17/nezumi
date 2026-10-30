@@ -1282,7 +1282,7 @@ export class RegionRuntime {
     this.water = new WaterZones(waterZonesOf(built.water, built.flows));
     this.flowIn = null;
     this.flowView?.dispose();
-    this.flowView = (built.flows?.length ?? 0) > 0 ? new FlowView(built.root, built.flows ?? []) : null;
+    this.flowView = (built.flows?.length ?? 0) > 0 ? new FlowView(built.root, built.flows ?? [], built.flowCues ?? {}) : null;
     this.rafts?.dispose();
     this.rafts = (built.rafts?.length ?? 0) > 0 ? new RaftField(built.rafts ?? [], physics, built.root) : null;
     // P4-032: props that float (M28's pups) ride the live water: its surface over them and its flow there.

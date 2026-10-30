@@ -12109,6 +12109,232 @@
    "_note": "P3-028 leak check: the storm drains chamber (its own wall mesh, the water and its overlay shader, the sky panels, the lamp flame, the prop and decal batches) loaded and disposed with exact geometry, texture, program and collider counts."
   },
   {
+   "name": "storm_drains_ch2_hold",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_ch2_hold.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-007: CH2_end played in the storm drains (night, rain, subtitles off), one still per chamber shot 1.2 s into it (ch2hold_s1 to _s7). The Drowned Quarter past the junk wall must leave them unchanged: compare a build's stills against earlier ones with node harness/bin/shotdiff.mjs."
+  },
+  {
+   "name": "storm_drains_route_a",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sdRoute = 'A'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_routes.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P5-007 route A 'swim and raft' (wet, quiet) with real input only, the camp spawned (two sentries, the patrol pair): entrance_grate, the ring ledge to gate_mouth, the junk gate (squeeze), the tunnel, reach_quay, the ferry boarded at its south end (raft:board) and ridden up the canal to ferry_north, a hop onto the north quay, the stash; back: off the north quay into the canal, the swim down the current to the south quay, out, the gate, the ledge, entrance_grate. FAILS without a raft board, a swim, a squeeze, the stash or entrance_grate, or on a whistle. Quotes the times, the loudest noise out and back, the detections and the meters. Shots sd_route_a_1, _2, _stash, _swim, _home (rat height)."
+  },
+  {
+   "name": "storm_drains_route_b",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sdRoute = 'B'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_routes.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P5-007 route B 'ledges and pipes' (dry, slower) with real input only, the camp spawned: entrance_grate, the gate, the bank to shelf_foot, a ledge climb onto the west shelf (hang or mantle), wait_a, sentry_a's pool crossed in its flicker gap, the shelf pipe (balance), wait_b, sentry_b's pool in its gap, off the shelf's end onto the north quay, the stash; back by the canal and the gate to entrance_grate. FAILS when the gem reaches 0.25 (Lit) anywhere from wait_a to past_b, a sentry goes alert, a whistle blows, or a move does not happen. Quotes each crossing (gap left, time, the sentry's meter, the gem), the times, the loudest noise, the detections. Shots sd_route_b_1 to _4, _stash, _swim, _home."
+  },
+  {
+   "name": "storm_drains_route_c",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__sdRoute = 'C'; return true; })()"
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_routes.js",
+     "timeout": 420000
+    }
+   ],
+   "_note": "P5-007 route C 'tower bypass' (optional, loud) with real input only, the camp spawned: entrance_grate, the gate, downpipe_foot, up the downpipe (climb) onto the junction box, the high pipe (balance) north over both towers above their lamps, off its end onto the tin awning (a metal landing: loud), down, the stash; back by the canal and the gate to entrance_grate. FAILS without the climb, the balance, the metal landing, the swim, the squeeze, the stash or entrance_grate. Quotes the awning landing's noise, the times, the detections and the whistles (a loud route may draw the camp). Shots sd_route_c_1 to _4, _stash, _swim, _home."
+  },
+  {
+   "name": "storm_drains_reach_views",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_reach_views.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-007: the storm drains' first reach at night (M31) with the camp spawned: rat height shots at current_channel, sentry_tower, junk_gate, the ferry's quay, the shelf, the junction box and the stash (sd_reach_<name>), the towers at play distance (sd_reach_tower_play, sd_reach_long, drawStats of every pass and the textures resident quoted), and the camera at six tight spots by walls (sd_reach_pose_<name>: the lens 0.12 m or more over the feet, clear, the rat's drawn box inside the frame). FAILS on a missing anchor, a pose that fails, or a view with no small prop within 2 m."
+  },
+  {
+   "name": "storm_drains_reach_medium_dpr2",
+   "allOnly": true,
+   "perf": true,
+   "quality": "medium",
+   "dpr": 2,
+   "budgetMB": 256,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "clear"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "eval": "(() => { window.__nezumi.debug.region('camp', { op: 'spawn' }); const r = window.__nezumi.debug.region('cameraPlace', { feet: [0.1, 0.14, -5.0], yaw: 3.09, pitch: 0.1 }); if (!r) throw new Error('cameraPlace failed'); return true; })()"
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "eval": "(() => { if (window.devicePixelRatio !== 2) throw new Error('devicePixelRatio is ' + window.devicePixelRatio); return true; })()"
+    },
+    {
+     "shot": "storm_drains_reach_medium_dpr2"
+    }
+   ],
+   "_note": "P5-007 perf: the first reach at night with the camp spawned at Medium, DPR 2, a pinned rat height view from the south quay down the whole reach (the canal, both towers and their lamps, the rafts, three grate shafts). Budgets: 45 fps, under 250 draw calls, under 600k triangles, 256 MB."
+  },
+  {
    "name": "pachinko_route_a",
    "lockstep": true,
    "steps": [

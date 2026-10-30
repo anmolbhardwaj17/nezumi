@@ -39,6 +39,7 @@ void main() {
 
 const FRAG = /* glsl */ `
 uniform float uTime;
+uniform vec2 uLook;
 uniform vec4 uSplash[${FLOW_FX.splashes}];
 varying vec2 vLocal;
 varying vec4 vInfo;
@@ -101,7 +102,7 @@ void main() {
   float a = ((0.17 + 0.13 * k) * streak + (0.07 + 0.06 * k) * ripple + 0.4 * bubble + (0.22 + 0.12 * k) * wall) * ends + 0.6 * sp;
   a *= 1.0 + 1.5 * graze;
   vec3 col = mix(vec3(0.5, 0.58, 0.62), vec3(0.8, 0.84, 0.84), clamp(bubble + wall + sp + 0.4 * streak, 0.0, 1.0));
-  gl_FragColor = vec4(col, clamp(a, 0.0, 0.7));
+  gl_FragColor = vec4(col * uLook.y, clamp(a * uLook.x, 0.0, 0.7));
 }`;
 
 export class FlowView {
@@ -116,6 +117,8 @@ export class FlowView {
   constructor(
     root: THREE.Object3D,
     readonly flows: readonly FlowSpec[],
+    /** P5-007 the region's look of the cues (`BuiltRegion.flowCues`): their opacity and colour factors (default 1, 1). */
+    look: { alpha?: number; color?: number } = {},
   ) {
     const pos: number[] = [];
     const local: number[] = [];
@@ -155,7 +158,7 @@ export class FlowView {
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
-      uniforms: { uTime: { value: 0 }, uSplash: { value: this.splashes } },
+      uniforms: { uTime: { value: 0 }, uLook: { value: new THREE.Vector2(look.alpha ?? 1, look.color ?? 1) }, uSplash: { value: this.splashes } },
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,

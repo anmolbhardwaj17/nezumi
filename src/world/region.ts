@@ -453,6 +453,8 @@ export interface BuiltRegion {
    * bubbles and ripple lines (`world/flowView.ts`) and hum (`sfx_current_rush_loop`, louder for a faster one).
    */
   flows?: FlowSpec[];
+  /** P5-007: the current cues' look in this region (opacity and colour factors, default 1): a black water reach dims them. */
+  flowCues?: { alpha?: number; color?: number };
   /**
    * P5-005 floating platforms (`systems/rafts.ts`, `world/raftField.ts`): trash rafts built from the `raft_<kind>` prefabs that
    * drift between two ends on a current, carry the rat and may sink under him. The runtime owns their moving colliders.
