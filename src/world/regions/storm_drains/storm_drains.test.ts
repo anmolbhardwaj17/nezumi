@@ -11,8 +11,9 @@ import { missingAnchors } from '../../regionManager';
 import { collectRegionLights } from '../../../systems/lightSources';
 import { stormDrains } from './index';
 import { gonzoFeetY } from './gonzo';
-import { CHAMBER, GONZO, JUNK, LANDING, LEDGE, ringPoint, STORM_DRAINS_ANCHORS, STUB_ANCHOR_IDS, WATER } from './layout';
-import { CANAL, FLOOR, REACH_ANCHORS, REACH_FLOWS, REACH_RAFTS } from './reachLayout';
+import { CHAMBER, GONZO, JUNK, LANDING, LEDGE, OUTFLOW, ringPoint, STORM_DRAINS_ANCHORS, STUB_ANCHOR_IDS, WATER } from './layout';
+import { CANAL, FLOOR, REACH, REACH_ANCHORS, REACH_CULL, REACH_FLOWS, REACH_RAFTS, reachDrawnFrom } from './reachLayout';
+import { bakeOccluders, layoutHash, RENDER_CULL } from '../../../render/bakeData';
 import { RAFT } from '../../../systems/rafts';
 import { canClimbOut } from '../../../actors/player/swim';
 import { findSentryLamps } from '../../../actors/dobu/sentryLamp';
@@ -276,5 +277,67 @@ describe('storm drains entrance chamber (P3-028)', () => {
     });
     expect(reachLights.length).toBeGreaterThanOrEqual(5);
     expect(STORM_DRAINS_ANCHORS['entrance_grate']?.pos).toEqual([0.16, LANDING.top, 1.02]);
+  });
+
+  it('P5-049 reach cull: only reach drawables behind the junk wall, hidden from the chamber, drawn from the gate on; the haze card the other way round; lights never hidden', () => {
+    built.root.updateMatrixWorld(true);
+    const culled: THREE.Object3D[] = [];
+    built.root.traverse((o) => {
+      if (o.userData[RENDER_CULL] === true) culled.push(o);
+    });
+    expect(culled.length).toBeGreaterThanOrEqual(20);
+    for (const o of culled) {
+      expect((o as THREE.Light).isLight, o.name).toBeFalsy();
+      const b = new THREE.Box3().setFromObject(o);
+      if (b.isEmpty()) continue;
+      // Everything hidden lies behind the junk wall's chamber face (the cull hides nothing of the chamber).
+      expect(b.max.z, o.name).toBeLessThanOrEqual(JUNK.z1 + 0.01);
+    }
+    // The show line is a metre on the chamber side of the junk wall: the reach is drawn before a camera reaches the gate.
+    expect(REACH_CULL.showZ - JUNK.z1).toBeGreaterThanOrEqual(0.9);
+    expect(reachDrawnFrom(STORM_DRAINS_ANCHORS['entrance_grate']?.pos[2] ?? 0)).toBe(false);
+    expect(reachDrawnFrom(REACH_ANCHORS['gate_mouth']?.pos[2] ?? 0)).toBe(true);
+    // The haze card: just behind the junk, facing the chamber (+z), across the whole tunnel, in front of the gate's exit.
+    const haze = built.root.getObjectByName('drains_tunnel_haze') as THREE.Mesh;
+    expect(haze).toBeDefined();
+    const hb = new THREE.Box3().setFromObject(haze);
+    expect(hb.min.z).toBeLessThan(JUNK.z0);
+    expect(hb.max.z).toBeGreaterThan(REACH.z1);
+    expect(hb.min.x).toBeLessThanOrEqual(-OUTFLOW.halfW);
+    expect(hb.max.x).toBeGreaterThanOrEqual(OUTFLOW.halfW);
+    expect(hb.max.y).toBeGreaterThanOrEqual(OUTFLOW.top);
+    expect(haze.geometry.getAttribute('normal').getZ(0)).toBeCloseTo(1);
+    // Driven by the region's update: the chamber view hides the reach after the warm up frames and shows the card.
+    const lights = (): number => {
+      let n = 0;
+      built.root.traverse((o) => {
+        if ((o as THREE.Light).isLight && o.visible) n++;
+      });
+      return n;
+    };
+    const lightsBefore = lights();
+    const cam = new THREE.PerspectiveCamera();
+    const look = { lighting: { practicals: 1 } } as unknown as Parameters<NonNullable<BuiltRegion['update']>>[2];
+    const step = (z: number, n = 1): void => {
+      cam.position.set(0, 0.4, z);
+      cam.updateMatrixWorld(true);
+      for (let i = 0; i < n; i++) built.update?.(i / 60, 1 / 60, look, cam);
+    };
+    step(1.2, REACH_CULL.afterFrames + 2);
+    expect(culled.every((o) => !o.visible)).toBe(true);
+    expect(haze.visible).toBe(true);
+    expect(lights()).toBe(lightsBefore);
+    step(REACH_CULL.showZ - 0.05);
+    expect(culled.every((o) => o.visible)).toBe(true);
+    expect(haze.visible).toBe(false);
+    expect(lights()).toBe(lightsBefore);
+    // The bake and the probes read the hidden reach as shown: the layout hash and the occluders are the same either way.
+    const shownHash = layoutHash(built.root).hash;
+    const shownOcc = bakeOccluders(built.root).length;
+    step(1.2);
+    expect(culled.every((o) => !o.visible)).toBe(true);
+    expect(layoutHash(built.root).hash).toBe(shownHash);
+    expect(bakeOccluders(built.root).length).toBe(shownOcc);
+    step(REACH_CULL.showZ - 0.05);
   });
 });

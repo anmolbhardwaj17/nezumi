@@ -3,7 +3,7 @@ import type { BuildContext, BuiltRegion, CameraPose, RegionModule, RegionVariant
 import { practicalLevel, type Practical } from '../../../render/materials';
 import type { RegionLook, ResolvedLook } from '../../../render/look';
 import type { BakeLookTweak } from '../../../render/bake';
-import { addBakeFill, litMaterial, type BakeFill } from '../../../render/bakeData';
+import { addBakeFill, litMaterial, RENDER_CULL, type BakeFill } from '../../../render/bakeData';
 import type { LightVolume } from '../../../render/volumes';
 import type { DripEmitter } from '../../../render/drips';
 import { lightMotionFor } from '../../../render/lightMotion';
@@ -20,7 +20,7 @@ import { tileOf } from '../../prefabs/geom';
 import { ConnectorKit } from '../../prefabs/connectors/kit';
 import { createDrainWater } from './water';
 import { buildReach, slabAround } from './reach';
-import { REACH, REACH_ANCHORS } from './reachLayout';
+import { REACH, REACH_ANCHORS, REACH_CULL, reachDrawnFrom, TUNNEL_HAZE } from './reachLayout';
 import { DrainStaging } from './staging';
 import {
   CHAMBER,
@@ -642,6 +642,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     m.castShadow = castsShadow(mat) && mat !== 'haze';
     m.receiveShadow = true;
     m.name = `drains_reach_${mat}`;
+    reach.drawn.push(m);
     if (litMaterial(m.material) && !(m.material as THREE.Material).transparent && mat !== 'glue' && mat !== 'glass') {
       m.userData['bake'] = 'target';
       m.userData['bakeTess'] = REACH_BAKE_TESS;
@@ -667,6 +668,25 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   ];
   for (const [pos, fill] of fills) addBakeFill(root, pos, fill, 'drains_bake_fill');
 
+  // ---- P5-049: the tunnel's dark behind the junk wall, as the chamber sees it through the gaps in the junk. While the camera
+  // is in the chamber the reach is not drawn (`REACH_CULL`), so this card stands in for it: one unlit plane just behind the
+  // junk, facing the chamber (from the tunnel it is a back face, never drawn), shown only while the reach is hidden. Not a
+  // surface of the bake or the probes ('haze' in its name keeps it out of their rays).
+  const tunnelHaze = (() => {
+    const g = new THREE.PlaneGeometry(2 * OUTFLOW.halfW + 0.04, OUTFLOW.top + 0.02 - WATER.bed);
+    g.translate(0, (OUTFLOW.top + 0.02 + WATER.bed) / 2, JUNK.z0 - 0.03);
+    geosOwn.push(g);
+    const mat = new THREE.MeshBasicMaterial({ color: TUNNEL_HAZE.color });
+    matsOwn.push(mat);
+    const m = new THREE.Mesh(g, mat);
+    m.name = 'drains_tunnel_haze';
+    m.castShadow = false;
+    m.receiveShadow = false;
+    m.userData['reflectCard'] = false;
+    root.add(m);
+    return m;
+  })();
+
   // ---- The CH2_end chamber lights (P4-038): in the scene at 0 from the build (no program change when the cutscene starts).
   const cutFill = new THREE.PointLight(CUT_LIGHTS.fill.color, 0, CUT_LIGHTS.fill.dist, 1.5);
   cutFill.position.set(...CUT_LIGHTS.fill.pos);
@@ -687,6 +707,7 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     { light: cutRim, cd: CUT_LIGHTS.rim.cd },
   ]);
   let simT = 0;
+  const camPos = new THREE.Vector3();
 
   const anchors: BuiltRegion['anchors'] = {};
   for (const [name, a] of Object.entries({ ...STORM_DRAINS_ANCHORS, ...REACH_ANCHORS })) anchors[name] = { pos: new THREE.Vector3(...a.pos), yaw: a.yaw, ...(a.pitch !== undefined ? { pitch: a.pitch } : {}) };
@@ -701,7 +722,26 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     overview: pose([1.6, 1.95, 1.7], [-0.3, 0.1, -0.7]),
   };
 
-  const update = (t: number, dt: number, look: ResolvedLook): void => {
+  // P5-049: the reach's drawables are hidden while the camera is in the entrance chamber (`REACH_CULL`). Render only: the
+  // bake and the probes read them as shown (`RENDER_CULL`), and the lights stay (their count must not change in play).
+  for (const o of reach.drawn) o.userData[RENDER_CULL] = true;
+  let frames = 0;
+  let reachShown = true;
+  let reachPin: boolean | null = null;
+  const showReach = (on: boolean): void => {
+    if (reachShown === on) return;
+    reachShown = on;
+    for (const o of reach.drawn) o.visible = on;
+  };
+  const update = (t: number, dt: number, look: ResolvedLook, camera?: THREE.Camera): void => {
+    if (camera) {
+      // The haze card from the first frame (the load's warm up drew it): only from the chamber side of the show line, so a
+      // camera following the rat out of the gate never has it in front of the rat. The reach after the warm up frames.
+      const z = camPos.copy(camera.position).z;
+      const fromReach = reachPin ?? reachDrawnFrom(z);
+      tunnelHaze.visible = !fromReach;
+      if (++frames > REACH_CULL.afterFrames || reachPin !== null) showReach(fromReach);
+    }
     simT = t;
     lampScale = look.lighting.practicals;
     setStealthIntensity(lamp, LIGHTS.lamp.cd * practicalLevel(lampP, lampScale) * candleFlicker(t, 0.7));
@@ -771,6 +811,19 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
           drawn: [...geos.keys()],
           lamp: { intensity: lamp.intensity, stealth: lamp.userData['stealthIntensity'] ?? null },
         };
+      }
+      // P5-049: whether the reach is drawn now (the camera's side of the show line) and how many drawables it hides.
+      // `{pin: true|false}` holds it shown or hidden (an A/B of what the cull hides), `{pin: null}` gives it back to the camera.
+      if (cmd === 'reachCull') {
+        if ('pin' in a) {
+          reachPin = typeof a['pin'] === 'boolean' ? a['pin'] : null;
+          if (reachPin !== null) {
+            showReach(reachPin);
+            tunnelHaze.visible = !reachPin;
+          }
+        }
+        if (typeof a['haze'] === 'number') (tunnelHaze.material as THREE.MeshBasicMaterial).color.setHex(a['haze']);
+        return { shown: reachShown, haze: tunnelHaze.visible, pin: reachPin, showZ: REACH_CULL.showZ, camZ: +camPos.z.toFixed(3), drawn: reach.drawn.length, frames };
       }
       if (cmd === 'drainSmall') return [...smalls, ...floats, ...reach.smalls].map((p) => [p.id, p.pos[0], p.pos[1], p.pos[2]]);
       if (cmd === 'drainStage') {

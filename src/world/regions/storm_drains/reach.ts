@@ -105,6 +105,11 @@ export interface ReachBuilt {
   campSpawns: RivalSpec[];
   /** Small props within reach of the rat (the small detail rule check), [id, x, y, z]. */
   smalls: Placement[];
+  /**
+   * P5-049: every drawable the reach adds under the root (not its lights): the region hides them while the camera is in the
+   * entrance chamber (`REACH_CULL`). They stay where they are in the scene graph (the bake's target order).
+   */
+  drawn: THREE.Object3D[];
   update(t: number, practicalsScale: number): void;
   dispose(): void;
 }
@@ -133,6 +138,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   const pb = k.pb;
   const { x0, x1, z0, z1, top: TOP, wallT: T, slab: SLAB, foot: FOOT } = REACH;
   const practicals: Practical[] = [];
+  const drawn: THREE.Object3D[] = [];
   const geosOwn: THREE.BufferGeometry[] = [];
   const matsOwn: THREE.Material[] = [];
   const disposers: Array<() => void> = [];
@@ -285,6 +291,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     m.name = 'reach_tower_crates';
     m.castShadow = true;
     m.receiveShadow = true;
+    drawn.push(m);
     root.add(m);
   }
   addSentryLamps(root, TOWERS.length);
@@ -359,6 +366,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     flame.scale.set(1, 1.9, 1);
     flame.position.set(L.x, L.y, L.z);
     flame.name = `${L.id}_flame`;
+    drawn.push(flame);
     root.add(flame);
     const light = new THREE.PointLight(REACH_LIGHTS.lamp.color, L.cd, L.dist, 1.7);
     light.name = L.id;
@@ -411,6 +419,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     panel.name = 'drains_sky';
     panel.userData['reflectCard'] = false;
     geosOwn.push(panel.geometry);
+    drawn.push(panel);
     root.add(panel);
     solid([g.x - g.w / 2 - 0.1, y1, g.z - g.d / 2 - 0.1], [g.x + g.w / 2 + 0.1, y1 + 0.3, g.z + g.d / 2 + 0.1], 'soot', 0, { ...noDraw, tag: 'grate_lid' });
     const L = REACH_LIGHTS.grate;
@@ -438,6 +447,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     const water = new THREE.Mesh(g, waterMat);
     water.name = 'drains_reach_water';
     water.receiveShadow = true;
+    drawn.push(water);
     root.add(water);
   }
   // The inflow under the north quay: a dark pipe mouth with a rusty lip at the waterline.
@@ -494,6 +504,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   const batch = new PropBatch(propKit, { origin: [-4, -16], cell: 20 });
   batch.placeAll([...props, ...smalls]);
   const built = batch.build();
+  drawn.push(built.group);
   root.add(built.group);
   disposers.push(() => built.dispose());
   // Colliders: the crates of the towers and the parapet's junk are inside their own boxes (dropped); the rest keep theirs.
@@ -525,6 +536,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     d('decal_grime_smudge', 0.2, -3.6, 2.0, 0.5),
   ]);
   const decalsBuilt = decals.build();
+  drawn.push(decalsBuilt.group);
   root.add(decalsBuilt.group);
   disposers.push(() => decalsBuilt.dispose());
 
@@ -574,6 +586,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     squeezeGaps: [reachGate()],
     campSpawns: reachCampSpawns(),
     smalls,
+    drawn,
     update,
     dispose: () => {
       for (const fn of disposers) fn();

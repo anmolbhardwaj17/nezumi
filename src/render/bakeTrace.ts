@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
-import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeFillOf, bakeTessOf, bakeOccluders, layoutHash, type BakeHeader, type BakeSplits } from './bakeData';
+import { BAKE_PARAMS, BAKE_VERSION, bakeCommand, bakeFillOf, bakeTessOf, bakeOccluders, layoutHash, shownForTrace, type BakeHeader, type BakeSplits } from './bakeData';
 import { BAKE_LOOK, type BakeLookTweak } from './bake';
 import { Refiner } from './tessellate';
 import { practicalLevel, type Practical } from './materials';
@@ -651,7 +651,7 @@ export function probeOccluders(root: THREE.Object3D): THREE.Mesh[] {
     const mat = Array.isArray(m.material) ? m.material[0] : m.material;
     if (!mat || (mat.transparent && mat.opacity < 0.6) || mat.blending === THREE.AdditiveBlending || !mat.depthWrite || !mat.visible) return;
     if (!m.geometry.getAttribute('position')) return;
-    for (let p: THREE.Object3D | null = m; p && p !== root.parent; p = p.parent) if (!p.visible) return;
+    if (!shownForTrace(m, root.parent)) return;
     out.push(m);
   });
   return out;

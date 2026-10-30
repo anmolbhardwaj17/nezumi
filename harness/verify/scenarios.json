@@ -12290,6 +12290,42 @@
    "_note": "P5-007: the storm drains' first reach at night (M31) with the camp spawned: rat height shots at current_channel, sentry_tower, junk_gate, the ferry's quay, the shelf, the junction box and the stash (sd_reach_<name>), the towers at play distance (sd_reach_tower_play, sd_reach_long, drawStats of every pass and the textures resident quoted), and the camera at six tight spots by walls (sd_reach_pose_<name>: the lens 0.12 m or more over the feet, clear, the rat's drawn box inside the frame). FAILS on a missing anchor, a pose that fails, or a view with no small prop within 2 m."
   },
   {
+   "name": "storm_drains_reach_cull",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "call": "loadRegion",
+     "args": [
+      "storm_drains",
+      {
+       "time": "night",
+       "weather": "rain"
+      }
+     ],
+     "timeout": 30000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().region === 'storm_drains'",
+     "timeout": 10000
+    },
+    {
+     "settle": 1.5
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 5000
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_reach_cull.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P5-049 the reach's draw cull at the junk gate with real input: entrance_grate, round the ring ledge to gate_mouth, the squeeze, up the tunnel, then back to the landing, the `reachCull` probe read every frame. FAILS when the cull is not on at the landing (reach hidden, the haze card up), the reach is hidden on a frame whose camera is within 0.5 m of the junk wall's face or past it, the card is up with the rat past it, the reach switches on with the camera already within 0.85 m of the junk face, or the reach is not hidden again on the landing. Shots sd_cull_switch_hidden and sd_cull_switch_shown (the switch frame pinned each way: the same picture), sd_cull_gate, sd_cull_squeeze, sd_cull_quay, sd_cull_back."
+  },
+  {
    "name": "storm_drains_reach_medium_dpr2",
    "allOnly": true,
    "perf": true,

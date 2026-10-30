@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { LIGHTING_PRESETS } from './look';
-import { CARRIED_DECAY, LightingRig, READABILITY_DECAY, patchSpotLightLoop, RIM_WALL_CLEAR, fillWallScale, patchPointLightLoop, rimReach, rimWallScale, tunnelScale } from './lightingRig';
+import { CARRIED_DECAY, LightingRig, READABILITY_DECAY, SKIP_UNLIT, patchSpotLightLoop, RIM_WALL_CLEAR, fillWallScale, patchPointLightLoop, rimReach, rimWallScale, tunnelScale } from './lightingRig';
 
 describe('LightingRig shadow box follow', () => {
   const make = () => {
@@ -100,5 +100,17 @@ describe('readability lights near walls and in tunnels (P2-047)', () => {
     expect(patchSpotLightLoop(chunk)).toBe(chunk);
     expect(patchSpotLightLoop('nothing')).toBe('nothing');
     expect(Math.abs(CARRIED_DECAY - READABILITY_DECAY)).toBeGreaterThan(0.1);
+  });
+
+  it('P5-049 runs the BRDF of a point or spot light only where it reaches the fragment (and nowhere else in the chunk)', () => {
+    const chunk = THREE.ShaderChunk.lights_fragment_begin;
+    expect(chunk.split(SKIP_UNLIT).length - 1).toBe(2);
+    expect(chunk).toContain(`${SKIP_UNLIT}{ vec3 nzSpec`);
+    expect(chunk).toContain(`${SKIP_UNLIT}{ vec3 nzSpotSpec`);
+    // The directional and hemisphere loops (sun, key) are untouched.
+    const dir = chunk.slice(chunk.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'));
+    expect(dir).not.toContain(SKIP_UNLIT);
+    // three sets `visible` from the colour the light gives the fragment: a zero colour adds nothing to the BRDF.
+    expect(THREE.ShaderChunk.lights_pars_begin).toContain('light.visible = ( light.color != vec3( 0.0 ) );');
   });
 });

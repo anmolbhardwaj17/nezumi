@@ -97,6 +97,19 @@ export const REACH_RAFTS: RaftPlacement[] = [
  */
 export const GATE = { xa: 0.77, a: -2.08, xb: 0.6, b: JUNK.z0 - 0.04, height: 0.1, width: 0.12 } as const;
 
+/**
+ * P5-049 the reach's draw cull: the junk wall closes the outflow tunnel (only the squeeze under its east end goes through),
+ * so from the entrance chamber nothing of the reach shows, yet its draws cost a third of the chamber view's calls. The
+ * region hides the reach's drawables (never its lights: a light count change recompiles) while the camera is south of
+ * `showZ`, a metre on the chamber side of the junk wall's face, so the reach is drawn again well before the camera reaches
+ * the gate or looks through it. It starts after `afterFrames` frames (the load's warm up draws everything once).
+ */
+export const REACH_CULL = { showZ: JUNK.z1 + 1.1, afterFrames: 30 } as const;
+/** P5-049 the unlit card behind the junk wall that stands in for the dark tunnel while the reach is hidden (index.ts). */
+export const TUNNEL_HAZE = { color: 0x030b0f } as const;
+/** True when the reach must be drawn for a camera at `z` (north of the show line, the reach side). */
+export const reachDrawnFrom = (z: number): boolean => z < REACH_CULL.showZ;
+
 /** Street grates in the ceiling (cold shafts): over the ferry's south end, mid canal, the north quay by the stash. */
 export const REACH_GRATES = [
   { id: 'reach_grate_s', x: 0.35, z: -6.25, w: 0.5, d: 0.42 },

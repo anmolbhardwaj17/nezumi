@@ -23,6 +23,15 @@ export const READABILITY_SPECULAR = 0;
 
 const RE_DIRECT = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
+/**
+ * P5-049: the point and spot loops run the BRDF (`RE_Direct`) only for a light that reaches the fragment. three sets
+ * `directLight.visible` false exactly when the light's colour there is zero (past its cutoff distance, outside a spot's
+ * cone, intensity 0), and the BRDF of a zero colour adds zero, so the picture is the same. Every light still costs its
+ * distance test per fragment, but a lamp in another room no longer costs a full BRDF on every pixel (the storm drains'
+ * entrance chamber with the reach's 16 lights in the scene: stable GPU cost 18.5 ms down to 4.5 at Medium DPR 2).
+ */
+export const SKIP_UNLIT = 'if ( directLight.visible ) ';
+
 /** Patches the point light loop of `lights_fragment_begin` (pure string edit; returns the input when it does not match). */
 export function patchPointLightLoop(chunk: string): string {
   const a = chunk.indexOf('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )');
@@ -32,8 +41,9 @@ export function patchPointLightLoop(chunk: string): string {
   const at = loop.indexOf(RE_DIRECT);
   if (at < 0 || loop.includes('nzSpec')) return chunk;
   // Braces: the unrolled loop pastes the body once per light into one scope, so the temporary needs its own block.
+  // P5-049: a light that does not reach this fragment (past its cutoff distance, zero colour) is skipped (`SKIP_UNLIT`).
   const patched =
-    `{ vec3 nzSpec = reflectedLight.directSpecular; ${RE_DIRECT} ` +
+    `${SKIP_UNLIT}{ vec3 nzSpec = reflectedLight.directSpecular; ${RE_DIRECT} ` +
     `if ( abs( pointLight.decay - ${READABILITY_DECAY.toFixed(3)} ) < 0.001 ) reflectedLight.directSpecular = mix( nzSpec, reflectedLight.directSpecular, ${READABILITY_SPECULAR.toFixed(2)} ); }`;
   return chunk.slice(0, a) + loop.slice(0, at) + patched + loop.slice(at + RE_DIRECT.length) + chunk.slice(b);
 }
@@ -55,7 +65,7 @@ export function patchSpotLightLoop(chunk: string): string {
   const at = loop.indexOf(RE_DIRECT);
   if (at < 0 || loop.includes('nzSpotSpec')) return chunk;
   const patched =
-    `{ vec3 nzSpotSpec = reflectedLight.directSpecular; ${RE_DIRECT} ` +
+    `${SKIP_UNLIT}{ vec3 nzSpotSpec = reflectedLight.directSpecular; ${RE_DIRECT} ` +
     `if ( abs( spotLight.decay - ${CARRIED_DECAY.toFixed(3)} ) < 0.0005 ) reflectedLight.directSpecular = mix( nzSpotSpec, reflectedLight.directSpecular, ${CARRIED_SPECULAR.toFixed(2)} ); }`;
   return chunk.slice(0, a) + loop.slice(0, at) + patched + loop.slice(at + RE_DIRECT.length) + chunk.slice(b);
 }

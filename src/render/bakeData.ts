@@ -138,12 +138,21 @@ export function bakeCommand(region: string, slot: string): string {
   return `node harness/bin/bakelight.mjs ${region} --time ${v.time}${v.era === 'past' ? ' --era past' : ''}`;
 }
 
-function worldVisible(o: THREE.Object3D, root: THREE.Object3D): boolean {
-  for (let p: THREE.Object3D | null = o; p; p = p.parent) {
-    if (!p.visible) return false;
-    if (p === root) break;
-  }
+/**
+ * P5-049: `userData[RENDER_CULL]` marks a drawable a region hides only to save draws (the storm drains' reach while the
+ * camera is in the entrance chamber). It is part of the layout all the same: the bake, the probes and the layout hash read
+ * it as shown, so a trace or a hash taken while it is hidden is the same as one taken while it is shown.
+ */
+export const RENDER_CULL = 'renderCull';
+
+/** False when `o` or a parent below `stop` is hidden (a render cull's hiding does not count). */
+export function shownForTrace(o: THREE.Object3D, stop: THREE.Object3D | null): boolean {
+  for (let p: THREE.Object3D | null = o; p && p !== stop; p = p.parent) if (!p.visible && p.userData[RENDER_CULL] !== true) return false;
   return true;
+}
+
+function worldVisible(o: THREE.Object3D, root: THREE.Object3D): boolean {
+  return shownForTrace(o, root.parent);
 }
 
 /** True for a material the bake patches (it has the lit `reflectedLight` terms). */
