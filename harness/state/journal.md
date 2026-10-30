@@ -1682,3 +1682,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 05:07 [P5-064] done: Cause: bot goto stopped on the junk gate mouth 2.5 cm from the ledge end; under frame skips the rat slid into the chamber water (headless repro 17/40). Fix in m31Routes.ts: stop 11 cm short, steer through, exit at mid ledge. New probe m31Routes.test.ts 25/25 in and out at 5 frame loads, old stop 9/25 in water (fails). flakecheck M31 10/10, npm test 3899, quick ok; orchestrator reran the probe: 3 passed.
 - 2026-10-31 05:07 [P5-065] done: lookproof size test counts git-tracked files only (trackedSize via git ls-files); unit test with a 45 MB untracked file; 45 MB simulated drop: new test passes, old fails. Orchestrator reran lookproof.test.mjs: 16 passed.
 - 2026-10-31 05:07 [P7-122] added: Polish: footing in front of the M31 junk gate mouth
+- 2026-10-31 05:07 [P5-011] start (attempt 1): Sneak takedown: the bite from behind and the 30 s stun
