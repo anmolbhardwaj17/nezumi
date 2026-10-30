@@ -1647,3 +1647,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 21:16 [P5-057] added: aocheck --help must not run the check
 - 2026-10-30 21:16 [P5-057] start (attempt 1): aocheck --help must not run the check
 - 2026-10-30 21:16 [P5-056] start (attempt 1): Storm drains bake cost under 0.2 ms cap; reflectcheck keeps its committed json
+- 2026-10-30 21:58 [P5-057] done: aocheck, bakecheck, reflectcheck share cliArgs: --help prints usage and exits (0.08 s, git status clean, checked by orchestrator), unknown flags exit 2; raw frames go to harness/reports/aocheck_raw*, look_proof ao raw gitignored. cliargs.test.mjs 4 tests, npm test 3876, verify --quick ok.
+- 2026-10-30 21:58 [P5-058] added: CONSOLIDATE knowledge/verify-scripts-and-harness-tooling.md under 12 KB

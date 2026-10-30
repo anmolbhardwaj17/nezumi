@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T15:46:34.873Z",
+  "updated": "2026-10-30T16:28:27.869Z",
   "phases": [
     {
       "id": "P0",
@@ -13947,11 +13947,32 @@
       "agent": "builder",
       "priority": 2,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T15:46:23.697Z",
-      "started": "2026-10-30T15:46:34.832Z"
+      "started": "2026-10-30T15:46:34.832Z",
+      "done": "2026-10-30T16:28:27.795Z",
+      "summary": "aocheck, bakecheck, reflectcheck share cliArgs: --help prints usage and exits (0.08 s, git status clean, checked by orchestrator), unknown flags exit 2; raw frames go to harness/reports/aocheck_raw*, look_proof ao raw gitignored. cliargs.test.mjs 4 tests, npm test 3876, verify --quick ok.",
+      "commit": "7eac9a8b"
+    },
+    {
+      "id": "P5-058",
+      "phase": "P5",
+      "title": "CONSOLIDATE knowledge/verify-scripts-and-harness-tooling.md under 12 KB",
+      "desc": "The file is 12.7 KB, over the 12 KB limit. Merge duplicates and stale lines, keep every live gotcha.",
+      "accept": [
+        "file under 12 KB (wc -c)",
+        "no live gotcha lost (planner lists merged lines)"
+      ],
+      "deps": [],
+      "agent": "planner",
+      "priority": 4,
+      "kind": "content",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T16:28:27.868Z"
     }
   ]
 }
