@@ -8,7 +8,7 @@
 //     bot's sneaking route at a sprint) wakes it (cat:state awake; Ginko's "It is awake! Run for the vent!", M05_280); the
 //     rat then keeps still on the ledge;
 //   3 the cat crouches and pounces (ai:attack windup, pounce, contact hit from alley_cat): the run fails with reason caught
-//     through the caught flow: no results page, toast "Caught", control back within 2 s, back on AC4's top (cp_line),
+//     through the caught flow: no results page, toast "The cat pounced" (P5-054), control back within 2 s, back on AC4's top (cp_line),
 //     Times caught 1.
 // Shots: m05_cat_awake, m05_cat_caught.
 const D = window.__nezumi.debug;
@@ -124,7 +124,7 @@ try {
   const back = await S.controlBack(rec);
   if (back.how !== 'measured') note(`control back: ${back.ok ? back.how : back.reason}`);
   if (!back.ok) return fail(back.reason);
-  if (toastEv.data.text !== 'Caught') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
+  if (toastEv.data.text !== 'The cat pounced') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
   await S.shot('m05_cat_caught');
   return { ok: true, log, result };
 } catch (e) {

@@ -1,4 +1,4 @@
-import type { Briefing, SelectChapter } from '../../hub/denHubLogic';
+import { selectRecord, type Briefing, type SelectChapter } from '../../hub/denHubLogic';
 import { el } from '../menu/dom';
 import type { MenuItem, MenuPage } from '../menu/model';
 import { createMenuShell, type MenuInput, type MenuShell } from '../menu/shell';
@@ -43,6 +43,12 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
       first.append(el('span', 'brief-label', 'First'), el('span', 'brief-text', b.firstObjective));
       wrap.append(first);
     }
+    // P5-053: the optional goal, so an S grade is something to aim for on a first play.
+    if (b.optional) {
+      const extra = el('p', 'brief-first brief-extra');
+      extra.append(el('span', 'brief-label', 'Extra'), el('span', 'brief-text', b.optional));
+      wrap.append(extra);
+    }
     if (b.ginko) {
       const quote = el('figure', 'brief-quote');
       const url = opts.portraitUrl();
@@ -68,11 +74,15 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
     for (const ch of opts.chapters()) {
       items.push({ kind: 'heading', id: `chapter_${ch.n}`, label: `Chapter ${ch.n} · ${ch.title} · ${ch.done} of ${ch.total}` });
       for (const m of ch.missions) {
+        // P5-053: the record: best grade, best time, hidden cheese found, and a tick once the optional goal was done.
+        const rec = selectRecord(m);
         items.push({
           kind: 'button',
           id: `replay_${m.id}`,
           label: m.title,
-          tag: m.bestGrade ? `Best ${m.bestGrade}` : m.id,
+          tag: rec.tag,
+          help: rec.help,
+          ...(m.optionalDone ? { tagMark: 'tick' as const } : {}),
           ...(m.built ? {} : { disabled: true }),
           run: () => opts.onReplay(m.id),
         });
@@ -132,7 +142,7 @@ export function createBriefingCard(parent: HTMLElement, opts: BriefingCardOption
         title: page.title,
         focus: shell.stack.focused?.id ?? null,
         footnote: page.footnote ?? null,
-        items: page.items.map((it) => ({ id: it.id, label: it.label, kind: it.kind, ...(it.tag ? { tag: it.tag } : {}), ...(it.kind === 'button' && it.disabled ? { disabled: true } : {}) })),
+        items: page.items.map((it) => ({ id: it.id, label: it.label, kind: it.kind, ...(it.tag ? { tag: it.tag } : {}), ...(it.tagMark ? { tagMark: it.tagMark } : {}), ...(it.help ? { help: it.help } : {}), ...(it.kind === 'button' && it.disabled ? { disabled: true } : {}) })),
         text: shell.root.querySelector('.menu-head')?.textContent ?? '',
       };
     },

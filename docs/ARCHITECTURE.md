@@ -1633,6 +1633,31 @@ A mission fail never opens the results screen (GAME.md "Being caught"). Every fa
 | `src/debug/` | Event log entries carry `w` (performance.now() when fired). Autopilot: a fail restart ends the bot run as a failure; `resumeAt` (a step label) goes on with a running mission from a checkpoint. `region('killVolume', {min, max})` stages a kill volume (flow checks only). |
 | Scenarios | `m02_caught_flow` (timed at timeScale 1 from cp_hid: catch to the first moving frame at the checkpoint, fade on the overlay's own clock (P2-139, never rAF opacity samples), no results page on any frame, toast shot `caught_flow_toast`, the bot finishes from the checkpoint, results `M02_end_caught`), `caught_flow_reasons` (capsule seen and knock out toasts), `m02_caught` (fade still `caught_flow_fade`, checkpoint and scraps kept), `stealth_lab_alert`, `ui_hud_mission` (debug fail toast, pause keeps Restart checkpoint and Quit). |
 
+### Who caught you: the catch cam and the named toast (P5-054)
+
+A catch names its captor and shows it. The mission runtime keeps the `by` (and `how`) of the last `caught` or `capsule_seen` mission event (or, for a def that fails `capsule_seen` straight from a detection, the last `detected` `by`); `retryRun` asks the host who that is and the toast says it ("The cook saw you", "Too loud on tile. The cook heard you", "The cat pounced", "Shiro pounced", "The camera saw you", "Mori found you", "The cook saw you with the capsule"). The caught flow's hold becomes the catch cam: the camera cuts to frame the captor's key point and the rat, a red tint, 550 ms (in place of the 350 ms hold, inside the 2 s budget), handed back to the follow rig under the black before the reload. Reduced motion: no cut, no tint, the named toast.
+
+| Path | What |
+|---|---|
+| `src/missions/runtime/retry.ts` | `Captor` (kind human, cat, shiro, camera, trap, other; name; `via` sight, noise with `surface`, or found), `HUMAN_NAMES`/`humanName` (variant to "The cook"), `catchToast(reason, captor)`, `RETRY_TIMING.catchCamMs`, `RetryInfo.captor`. Tests in `retry.test.ts`. |
+| `src/actors/ai/guard.ts` | `alertCause`: what took the meter to alert the last time (sight; a noise with the floor it came off, `heardSurface`). |
+| `src/actors/player/catchCam.ts` | Pure solver `solveCatchCam(rat, captorPoints, aspect, world)`: candidates ring the rat (12 yaws, 3 heights, 5 distances), both points inside `CATCH_CAM.safe` of the frame (look along their bisector), then the world checks (free sphere, swept from the rat, clear lines to both); scored for rat size, a low camera and the rat's side of the captor. `CatchCamStats` says why candidates dropped. Tests in `catchCam.test.ts`. |
+| `src/world/regionRuntime.ts` | `captor(by, how)` (a guard, a sleeping cat, Shiro's hunter, a CCTV camera, M07's cage); `catchCam(by)` solves against Rapier (`sphereTouchesWorld`, `castSphere`, `raycastWorld`), the drawn mesh index and the actor boxes (the captor's own skipped), sets the manual camera and re-aims every frame (`aimCatchCam`, the bisector of the live rat and captor points; `worstNdc` over every aimed frame); `endCatchCam()`; debug `region('catchCam')` (read; staging `{by}`, `{end}`, `{captor}`). |
+| `src/ui/retryFlow.ts`, `src/main.ts` | `RetryFlowDeps.catchCam(info)` returns the ms to hold (0: none), `catchCamEnd()` under the black; `RetryRecord.catchCam`. main.ts adds the `.catch-tint` overlay (z 39, under the black) and the detected sting for a non human captor. Staging `mission('fail', {reason, by, how})`. |
+| Scenarios | `m02_caught_flow` (timed, the catch cam on the cook for the whole hold and fade), `m02_caught` (shot `m02_catch_cam`), `catch_cam` (a cat, a CCTV camera and reduced motion; shots `catch_cam_cat`, `catch_cam_camera`). |
+
+### The optional goal before and during play (P5-053)
+
+The optional goal is shown before and during play, not only on the results: Ginko's card has an "Extra" line, the pause footnote adds it under the objective (with "(done)" or "(missed)"), the HUD has a small row under the tracker, and mission select rows show the record.
+
+| Path | What |
+|---|---|
+| `src/missions/runtime/results.ts` | `OptionalObjective.lostKey` (a `custom` goal is lost once the script keeps that key), `optionalRowState(opt, live)` (open, done, lost). Tests in `optionalRow.test.ts`. |
+| `src/missions/runtime/mission.ts` | `MissionFacts.optional` {id, text, state}; staging `mission('markOptional')`. Defs M05, M07, M09, M18, M22, M23, M24, M26, M27, M30 name their `lostKey`. |
+| `src/ui/hud/hud.ts` | The `.hud-optional` row (ring, green tick, grey dash with struck text), 6 px under the tracker, its own box (the tracker card keeps the size `PEEK.hud` measured), hidden while the rat hides; a change in play plays `sfx_ui_optional_done` (chime) or `sfx_ui_optional_lost` (soft buzz) once and emits `hud:optional`. The tail meter sits under it. `ui('state').hud.optional`. |
+| `src/ui/menu/gameMenus.ts`, `src/ui/den/briefingCard.ts`, `src/hub/denHubLogic.ts`, `src/ui/menu/shell.ts` | `PauseFacts.optional`; `Briefing.optional` (the card's Extra line); `FinishedMission` records and `selectRecord` (tag "Best A · 4:12 · Cheese 2/3", the help line spelled out); `MenuItemBase.tagMark: 'tick'` (a drawn tick). Debug den save `records`. |
+| Scenarios | `optional_row` (open, pause, done, lost, 1920x1080), `optional_brief` (the card, mission select). |
+
 ### Den hub between missions (P2-026)
 
 Results "Back to den" and the title's Continue (between missions) load the den at night, clear, with Haru on `hub_spawn` and the clan at their spots. Ginko by the hatch opens the briefing card, Obaa Miso at her stove and Tetsu on his mat say a line, a small corner shows the rank and the cheese. The hub ends when a mission starts, the title shows or any other region loads.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countsAsCaught, failKind, failToast, holdFor, RETRY_TIMING, retryInfo } from './retry';
+import { catchToast, countsAsCaught, failKind, failToast, holdFor, humanName, RETRY_TIMING, retryInfo, type Captor } from './retry';
 
 describe('caught flow rules (P2-113)', () => {
   it('names each fail reason in the toast', () => {
@@ -39,7 +39,43 @@ describe('caught flow rules (P2-113)', () => {
     expect(RETRY_TIMING.fadeOutMs).toBeLessThanOrEqual(600);
     // Hold and fade leave at least 1 s of the 2 s budget for the checkpoint reload.
     expect(RETRY_TIMING.holdMs + RETRY_TIMING.fadeOutMs).toBeLessThanOrEqual(RETRY_TIMING.budgetMs - 1000);
+    // P5-054: the catch cam replaces the hold (0.5 to 0.8 s) and still leaves 1 s for the reload.
+    expect(RETRY_TIMING.catchCamMs).toBeGreaterThanOrEqual(500);
+    expect(RETRY_TIMING.catchCamMs).toBeLessThanOrEqual(800);
+    expect(RETRY_TIMING.catchCamMs + RETRY_TIMING.fadeOutMs).toBeLessThanOrEqual(RETRY_TIMING.budgetMs - 1000);
     expect(holdFor('knockout')).toBe(0);
     expect(retryInfo('caught')).toEqual({ reason: 'caught', text: 'Caught', holdMs: RETRY_TIMING.holdMs });
+  });
+});
+
+describe('who caught you (P5-054)', () => {
+  const cook = (o: Partial<Captor> = {}): Captor => ({ id: 'cook', kind: 'human', name: humanName('night_cook'), ...o });
+  it('names the captor and the cause per kind', () => {
+    expect(catchToast('caught', cook({ via: 'sight' }))).toBe('The cook saw you');
+    expect(catchToast('caught', cook())).toBe('The cook saw you');
+    expect(catchToast('caught', cook({ via: 'noise', surface: 'tile' }))).toBe('Too loud on tile. The cook heard you');
+    expect(catchToast('caught', cook({ via: 'noise', surface: null }))).toBe('The cook heard you');
+    expect(catchToast('caught', { id: 'mori', kind: 'human', name: humanName('mori'), via: 'found' })).toBe('Mori found you');
+    expect(catchToast('caught', { id: 'shiro', kind: 'shiro', name: 'Shiro' })).toBe('Shiro pounced');
+    expect(catchToast('caught', { id: 'alley_cat', kind: 'cat', name: 'The cat' })).toBe('The cat pounced');
+    expect(catchToast('caught', { id: 'cam', kind: 'camera', name: 'The camera' })).toBe('The camera saw you');
+    expect(catchToast('caught', { id: 'cage', kind: 'trap', name: 'The trap' })).toBe('The trap snapped shut');
+  });
+  it('says what saw the capsule', () => {
+    expect(catchToast('capsule_seen', cook({ via: 'sight' }))).toBe('The cook saw you with the capsule');
+    expect(catchToast('capsule_seen', cook({ via: 'noise', surface: 'metal' }))).toBe('The cook heard you with the capsule');
+    expect(catchToast('capsule_seen', { id: 'm11_cctv', kind: 'camera', name: 'The camera' })).toBe('The camera saw you with the capsule');
+  });
+  it('keeps the plain text without a captor and for fails that are not catches', () => {
+    expect(catchToast('caught', null)).toBe('Caught');
+    expect(catchToast('capsule_seen', undefined)).toBe('Seen with the capsule');
+    expect(catchToast('knockout', cook())).toBe('Knocked out');
+    expect(catchToast('timer x ran out', cook())).toBe('Out of time');
+    expect(humanName('nobody_known')).toBe('Someone');
+    expect(humanName(null)).toBe('Someone');
+  });
+  it('hands the flow the captor only for a catch', () => {
+    expect(retryInfo('caught', undefined, cook({ via: 'sight' }))).toEqual({ reason: 'caught', text: 'The cook saw you', holdMs: RETRY_TIMING.holdMs, captor: { id: 'cook', kind: 'human', name: 'The cook' } });
+    expect(retryInfo('knockout', undefined, cook()).captor).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import { CAT_CALM, M05, SWEPT_EVENT } from '../m05/data';
-import { createM05Script, FINALE_ID, M05_INSTRUCTIONS, M05_LINE_OBJECTIVES } from '../m05/script';
+import { createM05Script, FINALE_ID, M05_INSTRUCTIONS, M05_LINE_OBJECTIVES, STIRRED_KEY } from '../m05/script';
 import type { MissionDef } from '../runtime/def';
 import { SWEPT } from '../runtime/retry';
 
@@ -55,7 +55,7 @@ export const M05_MISSION: MissionDef = {
   ],
   lines: M05_LINE_OBJECTIVES,
   instructions: M05_INSTRUCTIONS,
-  optional: { id: CAT_CALM, text: 'The cat never stirs', kind: 'custom' },
+  optional: { id: CAT_CALM, text: 'The cat never stirs', kind: 'custom', lostKey: STIRRED_KEY },
   reward: 20,
   travelGate: (link) => {
     // The mission goes on in the alley: its arcade_back does not lead back out into the arcade.

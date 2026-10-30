@@ -215,7 +215,7 @@ try {
     if (!att.includes('windup') || !att.includes('pounce') || !att.includes('contact:true')) return fail(`no tell, pounce and catch at the exit (${att})`);
     const f = await caughtFlow(e0);
     note(`caught flow: toast ${f.toast}, reason ${f.reason}, results ${f.results}`);
-    if (f.toast !== 'Caught' || f.results) return fail(`the caught flow did not run (${JSON.stringify(f)})`);
+    if (f.toast !== 'Shiro pounced' || f.results) return fail(`the caught flow did not run (${JSON.stringify(f)})`);
     if (!music) return fail('the music never went to the chase state');
   }
 
@@ -255,7 +255,7 @@ try {
     const f = await caughtFlow(e0);
     const st = A('rat_s');
     note(`B caught flow: toast ${f.toast}, results ${f.results}, rat ${r2(flat(pos(), st))} m from the start, times caught ${M().timesCaught}`);
-    if (f.toast !== 'Caught' || f.results || flat(pos(), st) > 0.15) return fail(`the caught flow did not run (${JSON.stringify(f)})`);
+    if (f.toast !== 'Shiro pounced' || f.results || flat(pos(), st) > 0.15) return fail(`the caught flow did not run (${JSON.stringify(f)})`);
   }
 
   if (C.case === 'lose_wire') {

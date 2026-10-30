@@ -17,8 +17,8 @@ import { DialogueQueue } from './narrative/queue';
 import { getMissionDef, missionDesign } from './missions/defs';
 import { makeCheeseVisual } from './missions/cheeseVisual';
 import { MissionRuntime } from './missions/runtime/mission';
-import type { MissionResults } from './missions/runtime/results';
-import { emptyMissionRecord, save, SAVE_KEY } from './meta/save';
+import { goalLabel, type MissionResults } from './missions/runtime/results';
+import { emptyMissionRecord, save, SAVE_KEY, type Grade } from './meta/save';
 import { WARDROBE_SLOTS, WEARABLE, type WardrobeSlot } from './meta/shop';
 import { buffEffects, newTips } from './meta/kitchen';
 import { dishById } from './systems/cooking';
@@ -51,6 +51,7 @@ import { createFade } from './ui/fade';
 import { createFreezeFrame } from './ui/freezeFrame';
 import { createEndBeat, END_BEAT } from './ui/transition/endBeat';
 import { RetryFlow, type RetryHoldPoint } from './ui/retryFlow';
+import { RETRY_TIMING } from './missions/runtime/retry';
 import { createRetryCard } from './ui/retryCard';
 import { browserFullscreen } from './ui/fullscreen';
 import { RegionRuntime } from './world/regionRuntime';
@@ -448,6 +449,8 @@ async function boot(): Promise<void> {
       },
       // P2-113: every fail goes back to the checkpoint through the caught flow (hold, fade, reload, toast).
       retryCover: (info, reload) => retryFlow.run(info, reload),
+      // P5-054: who a catch's `by` is, for the toast ("The cook saw you") and the catch cam.
+      captor: (by, how) => regions.captor(by, how),
       // P4-010: a flashback (era past) opens on the "Thirty years ago" card over its first frame; the rat waits under it.
       flashbackCard: async () => {
         input.setGameplayMuted(true);
@@ -532,7 +535,7 @@ async function boot(): Promise<void> {
     },
     mission: (id) => {
       const def = getMissionDef(id);
-      return { built: def !== undefined, firstObjective: def?.objectives[0]?.text ?? null };
+      return { built: def !== undefined, firstObjective: def?.objectives[0]?.text ?? null, optional: def?.optional ? goalLabel(def.optional.text) : null, cheese: def ? def.cheese.length : null };
     },
     setCardOpen: (open) => {
       if (open) {
@@ -664,10 +667,16 @@ async function boot(): Promise<void> {
     costArc: new URLSearchParams(location.search).get('noCostArc') !== '1',
     // P5-038: `noFinisherPop=1` is fight_feedback's negative control for the finisher pop.
     finisherPop: new URLSearchParams(location.search).get('noFinisherPop') !== '1',
+    // P5-053: the optional row's done chime and lost buzz.
+    sfx: (id, gain) => audio.sfx(id, gain !== undefined ? { gain } : {}),
   });
   // P2-113 caught flow: hold the catch, fade to black, reload at the checkpoint, control back, fade in, reason toast.
   // P4-057: the card on the black names the checkpoint and the step the run goes back to; the toast after it repeats where.
   const retryCard = createRetryCard(uiRoot);
+  // P5-054: the catch cam's red tint (a vignette over the cut, under the black fade).
+  const catchTint = document.createElement('div');
+  catchTint.className = 'catch-tint';
+  uiRoot.append(catchTint);
   const retryFlow = new RetryFlow({
     fade: blackFade,
     mute: (on) => input.setGameplayMuted(on || cutscenes.playing),
@@ -677,6 +686,18 @@ async function boot(): Promise<void> {
       hud.toast(text, ms, sub ? { sub, icon: 'retry' } : undefined);
     },
     card: (c) => retryCard.show(c),
+    // P5-054: the catch cam (not with reduced motion: the named toast only). A red tint over the cut and the detected sting;
+    // a guard's catch already played his own fail sting at the catch.
+    catchCam: (info) => {
+      if (!info.captor || prefersReducedMotion() || !regions.catchCam(info.captor.id)) return 0;
+      catchTint.classList.add('on');
+      if (info.captor.kind !== 'human') audio.sfx('sfx_stinger_detected');
+      return RETRY_TIMING.catchCamMs;
+    },
+    catchCamEnd: () => {
+      catchTint.classList.remove('on');
+      regions.endCatchCam();
+    },
     now: () => performance.now(),
     wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     reducedMotion: prefersReducedMotion,
@@ -1063,7 +1084,7 @@ async function boot(): Promise<void> {
     facts: () => {
       const f = missions.facts();
       const running = f.status === 'running' || f.status === 'starting';
-      return { mission: running ? f.title : null, objective: running ? (f.objective?.text ?? null) : null, canRestart: running, cutscene: cutscenes.playing, cooking: cooking.visible };
+      return { mission: running ? f.title : null, objective: running ? (f.objective?.text ?? null) : null, optional: running ? (f.optional ?? null) : null, canRestart: running, cutscene: cutscenes.playing, cooking: cooking.visible };
     },
     // P2-017: over the cooking, Leave the stove ends the cook early (no result, nothing used up).
     onLeaveCooking: () => {
@@ -1673,11 +1694,13 @@ async function boot(): Promise<void> {
               if (typeof args['upgrade'] === 'string') hub.upgrade(args['upgrade']);
               const wear = args['wear'] as { slot?: string; item?: string | null } | undefined;
               if (wear && typeof wear.slot === 'string') hub.wear(wear.slot as WardrobeSlot, wear.item ?? null);
-              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[]; parts?: Record<string, number>; gadgets?: { owned?: string[]; equipped?: string | null; pouch?: string | null; upgrades?: Record<string, number> } } | undefined;
+              const sv = args['save'] as { cheese?: number; completed?: string[]; owned?: string[]; equipped?: Record<string, string>; cardsSeen?: string[]; eventsSeen?: string[]; parts?: Record<string, number>; gadgets?: { owned?: string[]; equipped?: string | null; pouch?: string | null; upgrades?: Record<string, number> }; records?: Record<string, { bestGrade?: Grade | null; bestTimeSec?: number | null; cheeseFound?: string[]; optionalDone?: string[] }> } | undefined;
               if (sv && typeof sv === 'object') {
                 save.update((d) => {
                   if (typeof sv.cheese === 'number') d.cheese = sv.cheese;
                   for (const id of sv.completed ?? []) d.missions[id] = { ...(d.missions[id] ?? emptyMissionRecord()), completed: true, plays: Math.max(1, d.missions[id]?.plays ?? 0) };
+                  // P5-053: a mission select row's record (best grade and time, cheese found, the optional done).
+                  for (const [id, r] of Object.entries(sv.records ?? {})) d.missions[id] = { ...(d.missions[id] ?? emptyMissionRecord()), ...r };
                   if (sv.owned) d.cosmetics.owned = [...sv.owned];
                   if (sv.equipped) d.cosmetics.equipped = { ...sv.equipped } as typeof d.cosmetics.equipped;
                   if (sv.cardsSeen) d.cardsSeen = [...sv.cardsSeen];

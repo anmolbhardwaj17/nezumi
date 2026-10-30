@@ -273,6 +273,11 @@ export interface FinishedMission {
   title: string;
   chapter: number | null;
   bestGrade: Grade | null;
+  /** P5-053: the record shown on its mission select row: best time (s), hidden cheese found ever (of `cheeseTotal` when known) and the optional goal done once. */
+  bestTimeSec: number | null;
+  cheeseFound: number;
+  cheeseTotal: number | null;
+  optionalDone: boolean;
   /** Its def exists, so it can be replayed. */
   built: boolean;
 }
@@ -281,11 +286,41 @@ export interface FinishedMission {
  * Core story missions the save has completed, in story order (never TEST or other debug missions, never a held back side
  * job: those get Ginko's board in P7, Core 30).
  */
-export function finishedMissions(save: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean): FinishedMission[] {
+export function finishedMissions(save: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean, cheeseTotal: (id: string) => number | null = () => null): FinishedMission[] {
   return STORY_ORDER.filter((id) => save.missions[id]?.completed === true).map((id) => {
     const raw = rawOf(id);
-    return { id, title: raw?.title ?? id, chapter: raw?.chapter ?? null, bestGrade: save.missions[id]?.bestGrade ?? null, built: isBuilt(id) };
+    const rec = save.missions[id];
+    return {
+      id,
+      title: raw?.title ?? id,
+      chapter: raw?.chapter ?? null,
+      bestGrade: rec?.bestGrade ?? null,
+      bestTimeSec: rec?.bestTimeSec ?? null,
+      cheeseFound: rec?.cheeseFound.length ?? 0,
+      cheeseTotal: cheeseTotal(id),
+      optionalDone: (rec?.optionalDone.length ?? 0) > 0,
+      built: isBuilt(id),
+    };
   });
+}
+
+/**
+ * P5-053: a mission select row's record as a short tag ("A · 4:12 · Cheese 2/3") and a help line spelled out ("Best grade A.
+ * Best time 4:12. Hidden cheese 2 of 3. Extra goal done."). The tick for the optional goal is drawn beside the tag.
+ */
+export function selectRecord(m: FinishedMission): { tag: string; help: string } {
+  const time = m.bestTimeSec !== null ? `${Math.floor(m.bestTimeSec / 60)}:${String(Math.floor(m.bestTimeSec % 60)).padStart(2, '0')}` : null;
+  const cheese = m.cheeseTotal !== null && m.cheeseTotal > 0 ? `${Math.min(m.cheeseFound, m.cheeseTotal)}/${m.cheeseTotal}` : null;
+  const tag = [m.bestGrade ? `Best ${m.bestGrade}` : m.id, time, cheese ? `Cheese ${cheese}` : null].filter(Boolean).join('  ·  ');
+  const help = [
+    m.bestGrade ? `Best grade ${m.bestGrade}.` : null,
+    time ? `Best time ${time}.` : null,
+    cheese ? `Hidden cheese ${cheese.replace('/', ' of ')}.` : null,
+    m.optionalDone ? 'Extra goal done.' : 'Extra goal not done yet.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return { tag, help };
 }
 
 /** One chapter of the mission select (P2-160): its finished core missions and its progress over its core missions. */
@@ -299,8 +334,8 @@ export interface SelectChapter {
 }
 
 /** The mission select grouped by chapter: only chapters with at least one finished core mission, in order. */
-export function missionSelectChapters(save: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean): SelectChapter[] {
-  const finished = finishedMissions(save, isBuilt);
+export function missionSelectChapters(save: Pick<SaveData, 'missions'>, isBuilt: (id: string) => boolean, cheeseTotal?: (id: string) => number | null): SelectChapter[] {
+  const finished = finishedMissions(save, isBuilt, cheeseTotal);
   const out: SelectChapter[] = [];
   for (const c of CHAPTERS) {
     const missions = finished.filter((m) => c.core.includes(m.id));
@@ -338,6 +373,8 @@ export interface Briefing {
   ginko: string | null;
   /** The mission has a def: Start works. False shows "Coming soon". */
   built: boolean;
+  /** P5-053: the optional goal, as the HUD and the results word it (the card's "Extra" line), or null. */
+  optional?: string | null;
 }
 
 /**
@@ -369,14 +406,14 @@ export function firstGinkoLine(file: unknown): string | null {
  * the chapter file (`chapterBriefing`): its text is the summary (the missions.json summary stays the fallback), and its
  * title must agree with missions.json (chapter3Flow.test.ts), so the results, the loading screen and the card say the same.
  */
-export function briefingFor(save: Pick<SaveData, 'missions'>, info: (id: string) => { firstObjective: string | null; built: boolean; ginkoLine: string | null; card?: ChapterBriefing | null }): Briefing {
+export function briefingFor(save: Pick<SaveData, 'missions'>, info: (id: string) => { firstObjective: string | null; built: boolean; ginkoLine: string | null; card?: ChapterBriefing | null; optional?: string | null }): Briefing {
   const id = nextMission(save);
   if (!id) {
     return { id: null, title: 'No new job', chapter: null, summary: 'Ginko has nothing new tonight. Replay a finished job from Mission select.', firstObjective: null, ginko: null, built: false };
   }
   const raw = rawOf(id);
   const i = info(id);
-  return { id, title: raw?.title ?? i.card?.title ?? id, chapter: raw?.chapter ?? null, summary: i.card?.text ?? raw?.summary ?? '', firstObjective: i.firstObjective, ginko: i.ginkoLine, built: i.built };
+  return { id, title: raw?.title ?? i.card?.title ?? id, chapter: raw?.chapter ?? null, summary: i.card?.text ?? raw?.summary ?? '', firstObjective: i.firstObjective, ginko: i.ginkoLine, built: i.built, optional: i.optional ?? null };
 }
 
 /** A camera pose for the talk two-shot (world meters, vertical fov in degrees). */

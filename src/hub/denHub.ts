@@ -53,7 +53,8 @@ export interface DenHubHost {
   playerFeet(): Vec3Tuple | null;
   dialogue: { play(id: string): Promise<boolean>; readonly active: boolean };
   /** A story mission's def exists, and its first objective's text. */
-  mission(id: string): { built: boolean; firstObjective: string | null };
+  /** P5-053: `optional` the optional goal's text, `cheese` the hidden cheese count (the card's Extra line, the select's record). */
+  mission(id: string): { built: boolean; firstObjective: string | null; optional?: string | null; cheese?: number | null };
   /** The card opens (true: pause the game, release the mouse) or closes (false: resume, swallow the confirm press). */
   setCardOpen(open: boolean): void;
   /** Start or replay a mission from the card (the card is closed first). */
@@ -195,7 +196,7 @@ export class DenHub {
       input: host.input,
       portraitUrl: () => host.portraitUrl('ginko'),
       briefing: () => this.briefing(),
-      chapters: () => missionSelectChapters(this.host.save.get(), (id) => this.host.mission(id).built),
+      chapters: () => missionSelectChapters(this.host.save.get(), (id) => this.host.mission(id).built, (id) => this.host.mission(id).cheese ?? null),
       onStart: (id) => this.launch(id),
       onReplay: (id) => this.launch(id),
       onClose: () => this.closeCard(),

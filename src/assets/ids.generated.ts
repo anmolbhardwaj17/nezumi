@@ -698,6 +698,8 @@ export const Sfx_IDS = [
   'sfx_typing_office_loop',
   'sfx_ui_click',
   'sfx_ui_hover',
+  'sfx_ui_optional_done',
+  'sfx_ui_optional_lost',
   'sfx_ui_purchase',
   'sfx_unlock_chime',
   'sfx_valve_wheel_creak',

@@ -150,6 +150,22 @@ export function createMenuShell(parent: HTMLElement, opts: MenuShellOptions): Me
         t.append(img);
       }
       t.append(document.createTextNode(text));
+      if (it.tagMark === 'tick') {
+        // P5-053: a green tick in a ring (the optional goal done), drawn so it never depends on a font's glyph.
+        const NS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('class', 'tag-mark tick');
+        svg.setAttribute('viewBox', '0 0 16 16');
+        svg.setAttribute('aria-label', 'Extra goal done');
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', '8');
+        c.setAttribute('cy', '8');
+        c.setAttribute('r', '7');
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', 'M4.4 8.3l2.4 2.4 4.8-5');
+        svg.append(c, path);
+        t.append(svg);
+      }
       return t;
     };
     switch (it.kind) {

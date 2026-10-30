@@ -177,4 +177,32 @@ describe('RetryFlow (P2-113)', () => {
     plain.frame(5000);
     expect(plain.last!.loadCpuMs).toBeUndefined();
   });
+
+  it('P5-054: the catch cam takes the hold, ends under the black before the reload, and is skipped without a captor', async () => {
+    let t = 1000;
+    const calls: string[] = [];
+    const mk = (camMs: number) =>
+      new RetryFlow({
+        fade: { to: async (o, ms) => void (calls.push(`fade ${o}`), (t += ms)) },
+        mute: () => undefined,
+        toast: (text) => calls.push(`toast ${text}`),
+        now: () => t,
+        wait: async (ms) => void (calls.push(`wait ${ms}`), (t += ms)),
+        catchCam: (info) => (calls.push(`cam ${info.captor?.id}`), camMs),
+        catchCamEnd: () => calls.push('cam end'),
+      });
+    const cook = { id: 'cook', kind: 'human' as const, name: 'The cook' };
+    const reload = async (): Promise<void> => void calls.push('reload');
+    await mk(RETRY_TIMING.catchCamMs).run({ ...retryInfo('caught', 'The cook saw you'), captor: cook }, reload);
+    expect(calls).toEqual(['cam cook', `wait ${RETRY_TIMING.catchCamMs}`, 'fade 1', 'cam end', 'reload', 'toast The cook saw you', 'fade 0']);
+    calls.length = 0;
+    // Reduced motion (the host returns 0): the plain hold, no cut, the named toast.
+    const f = mk(0);
+    await f.run({ ...retryInfo('caught', 'The cook saw you'), captor: cook }, reload);
+    expect(calls).toEqual(['cam cook', `wait ${RETRY_TIMING.holdMs}`, 'fade 1', 'reload', 'toast The cook saw you', 'fade 0']);
+    expect(f.last?.catchCam).toEqual({ captor: 'cook', kind: 'human', ms: 0 });
+    calls.length = 0;
+    await mk(RETRY_TIMING.catchCamMs).run(retryInfo('knockout'), reload);
+    expect(calls.some((c) => c.startsWith('cam'))).toBe(false);
+  });
 });

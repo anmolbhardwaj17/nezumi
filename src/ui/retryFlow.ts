@@ -50,6 +50,11 @@ export interface RetryRecord {
   cpuWaitMs?: number | null;
   /** Debug (P5-040 negative control): ms of busy main thread work the reload was made to do (`reloadstall`). */
   stallMs?: number;
+  /**
+   * P5-054: the catch cam: its captor (id and kind) and the wall ms it held the frame before the fade (0: none, the plain
+   * hold), or null when the fail had no captor.
+   */
+  catchCam?: { captor: string; kind: string; ms: number } | null;
   error?: string;
 }
 
@@ -69,6 +74,13 @@ export interface RetryFlowDeps {
   wait(ms: number): Promise<void>;
   /** Reduced motion: the fades are cut short (the flow keeps its order). */
   reducedMotion?: () => boolean;
+  /**
+   * P5-054: the catch cam for a catch with a captor: cuts the view to frame the captor and the rat (with the red tint and the
+   * sting) and returns the wall ms to hold it before the fade (0: no catch cam, the plain hold; reduced motion: 0). The
+   * flow ends it under the black before the reload (`catchCamEnd`).
+   */
+  catchCam?(info: RetryInfo): number;
+  catchCamEnd?(): void;
   /**
    * P5-040, debug: the page's main thread CPU time in ms (the verify harness's `__pageCpu`), read around the reload for
    * `RetryRecord.loadCpuMs`. Absent in play.
@@ -127,9 +139,15 @@ export class RetryFlow {
     this.log.push(rec);
     if (this.log.length > 10) this.log.shift();
     deps.mute(true);
+    let cam = false;
     try {
       this.phase = 'hold';
-      if (info.holdMs > 0) await deps.wait(info.holdMs);
+      // P5-054: the catch cam takes the hold's place (RETRY_TIMING.catchCamMs, in the 2 s budget).
+      const camMs = info.captor && deps.catchCam ? deps.catchCam(info) : 0;
+      cam = camMs > 0;
+      if (info.captor) rec.catchCam = { captor: info.captor.id, kind: info.captor.kind, ms: camMs };
+      const holdMs = Math.max(info.holdMs, camMs);
+      if (holdMs > 0) await deps.wait(holdMs);
       await this.debugStop('hold', rec);
       this.phase = 'fade';
       rec.fadeStartAt = deps.now();
@@ -157,6 +175,11 @@ export class RetryFlow {
       rec.fadeEndAt = deps.now();
       rec.fadeMs = rec.fadeEndAt - rec.fadeStartAt - rec.heldMs;
       await this.debugStop('fade', rec);
+      // Under the black: the follow camera has the view again before the reload.
+      if (cam) {
+        cam = false;
+        deps.catchCamEnd?.();
+      }
       if (cpuAsk) {
         const t0 = deps.now();
         this.cpuAtLoad = await cpuAsk;
@@ -180,6 +203,7 @@ export class RetryFlow {
       rec.loadEndAt = deps.now();
       rec.loadMs = rec.loadEndAt - rec.loadStartAt;
     } finally {
+      if (cam) deps.catchCamEnd?.();
       deps.mute(false);
       rec.unmutedAt = deps.now();
       this.awaitingFrame = true;

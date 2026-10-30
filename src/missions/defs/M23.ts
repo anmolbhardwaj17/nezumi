@@ -1,4 +1,4 @@
-import { AMBUSH, ANTENNA, APPEAR_X, CAPSULE_RADIUS, CHASE, CHEESE, M23, MOUTH, MOUTH_RADIUS, NO_PELLET, PRIEST, PRIEST_ID, ROOFTOPS_ID, SHRINE_ID } from '../m23/data';
+import { AMBUSH, ANTENNA, APPEAR_X, CAPSULE_RADIUS, CHASE, CHEESE, KEEP, M23, MOUTH, MOUTH_RADIUS, NO_PELLET, PRIEST, PRIEST_ID, ROOFTOPS_ID, SHRINE_ID } from '../m23/data';
 import { createM23Script, FINALE_ID, M23_INSTRUCTIONS, M23_LINE_OBJECTIVES } from '../m23/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -84,7 +84,7 @@ export const M23_MISSION: MissionDef = {
   ],
   lines: M23_LINE_OBJECTIVES,
   instructions: M23_INSTRUCTIONS,
-  optional: { id: NO_PELLET.id, text: 'Escape without using a pellet', kind: 'custom' },
+  optional: { id: NO_PELLET.id, text: 'Escape without using a pellet', kind: 'custom', lostKey: KEEP.pellet },
   reward: 50,
   // P4-007: Denki hands Haru his first pepper pellets (two a job) for the run.
   throwable: 'pepper_pellet',

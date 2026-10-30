@@ -17833,6 +17833,167 @@
     }
    ],
    "_note": "P5-006 leak check with the camp (two pooled sentry lamp lights, the ceiling grates) in camp_lab"
+  },
+  {
+   "name": "catch_cam",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M05",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M05' && window.__nezumi.debug.state().region === 'back_alley' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/catch_cam_cat.js",
+     "timeout": 60000
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M11",
+      {
+       "checkpoint": 3
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M11' && window.__nezumi.debug.state().region === 'pachinko' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 0.5
+    },
+    {
+     "script": "harness/verify/scripts/catch_cam_camera.js",
+     "timeout": 120000
+    },
+    {
+     "emulate": {
+      "reducedMotion": "reduce"
+     }
+    },
+    {
+     "script": "harness/verify/scripts/catch_cam_reduced.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P5-054: the catch cam on a cat (M05 cp_line) and a CCTV camera (M11, the corridor), each a staged catch with its captor (debug.mission fail with by): the cut frames the captor and the rat on every frame of the hold and the fade, a red tint, the follow camera back before the reload, the toast names the captor. Then reduced motion: no cut, no tint, the named toast. Shots catch_cam_cat, catch_cam_camera. The human catch cam is in m02_caught (shot m02_catch_cam) and m02_caught_flow (timed)."
+  },
+  {
+   "name": "optional_row",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 300
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M05",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M05' && window.__nezumi.debug.state().region === 'back_alley' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 1
+    },
+    {
+     "script": "harness/verify/scripts/optional_row.js",
+     "timeout": 60000
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M05",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M05' && window.__nezumi.debug.state().region === 'back_alley' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 1
+    },
+    {
+     "eval": "window.__optPart = 'lost'"
+    },
+    {
+     "script": "harness/verify/scripts/optional_row.js",
+     "timeout": 60000
+    },
+    {
+     "viewport": [
+      1920,
+      1080
+     ],
+     "wait": 600
+    },
+    {
+     "call": "startMission",
+     "args": [
+      "M05",
+      {
+       "checkpoint": 2
+      }
+     ],
+     "timeout": 60000
+    },
+    {
+     "waitFor": "window.__nezumi.debug.state().mission === 'M05' && window.__nezumi.debug.state().region === 'back_alley' && window.__nezumi.debug.state().player && window.__nezumi.debug.state().player.grounded === true",
+     "timeout": 20000
+    },
+    {
+     "settle": 1
+    },
+    {
+     "eval": "window.__optPart = 'big'"
+    },
+    {
+     "script": "harness/verify/scripts/optional_row.js",
+     "timeout": 60000
+    }
+   ],
+   "_note": "P5-053: M05's optional 'The cat never stirs' on the HUD: a small row under the tracker, clear of every other HUD box and the rat at 1280x720 and 1920x1080; open (shot optional_row_open), in the pause footnote under the objective (shot optional_pause), done after debug.mission('markOptional') staging with the chime and hud:optional (shot optional_row_done), lost after the cat is woken (region('catWake') staging, the script keeps its stirred key) with the soft buzz once (shots optional_row_lost, optional_row_lost_1080)."
+  },
+  {
+   "name": "optional_brief",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "script": "harness/verify/scripts/optional_brief.js",
+     "timeout": 180000
+    }
+   ],
+   "_note": "P5-053: Ginko's card for the next job (M05) shows an Extra line with its optional goal (shot brief_extra); mission select rows show best grade, best time, hidden cheese found and a tick for an optional done, the focused row's help spells it out (shot select_records). A debug save with M01, M02 and M04 done and their records."
   }
  ]
 }

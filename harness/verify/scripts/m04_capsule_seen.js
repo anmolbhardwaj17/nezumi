@@ -4,7 +4,7 @@
 // state, events, region('aiState') and the HUD facts. No respawn, no teleports, no AI edits.
 //   A  the rat walks out into the officer's lane with the capsule and stands still in it; his headlight finds it, he brakes,
 //      steps off, comes on foot and goes alert (a raw `detected`): the run fails with reason capsule_seen through the caught
-//      flow (no results page), the toast reads "Seen with the capsule", control is back within 2 s, the rat is back at the
+//      flow (no results page), the toast names who saw it ("The officer saw you with the capsule", P5-054), control is back within 2 s, the rat is back at the
 //      noren (the checkpoint) with the capsule in its mouth again, Times caught 1. Shots m04_seen_officer, m04_capsule_seen.
 //   B  the rule is the capsule's: the rat drops the capsule and the same alert is only an alert (no capsule_seen within 2 s).
 //      Staged with region('aiAlert') (a flow check, never the autopilot) since the officer's lap is a minute away.
@@ -114,7 +114,7 @@ try {
   note(`retry ${JSON.stringify(retry.data)}; detected ${JSON.stringify(detected?.data ?? null)}; capsule_seen ${JSON.stringify(seen?.data ?? null)}; alert seen ${alertSeen}; bike ${evs.filter((e) => e.type === 'ai:bike').map((e) => e.data.phase).join(',')}; ai ${evs.filter((e) => e.type === 'ai:state').map((e) => `${e.data.from}>${e.data.to}`).join(',')}`);
   if (retry.data.reason !== 'capsule_seen') return fail(`the run failed with reason ${retry.data.reason}, not capsule_seen`);
   if (!seen || !detected) return fail('no detected and capsule_seen mission events before the retry');
-  if (retry.data.text !== 'Seen with the capsule') return fail(`retry text ${retry.data.text}`);
+  if (!/^.+ (saw|heard) you with the capsule$/.test(retry.data.text)) return fail(`retry text ${retry.data.text}`);
   await until('the restart', () => D.events().slice(e0).find((e) => e.type === 'restart'), 10);
   let resultsFrames = 0;
   await until('the caught flow to end', () => {
@@ -138,7 +138,7 @@ try {
   if (back.how !== 'measured') note(`control back: ${back.ok ? back.how : back.reason}`);
   if (!back.ok) return fail(back.reason);
   await until('the capsule back in the mouth after the restart', () => player().carrying === CAPSULE, 3);
-  if (toastEv.data.text !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(toastEv.data.text)}`);
+  if (toastEv.data.text !== retry.data.text) return fail(`toast after the reload reads ${JSON.stringify(toastEv.data.text)}`);
   await clearShot('m04_capsule_seen');
 
   // ---- B. Without the capsule an alert is only an alert.

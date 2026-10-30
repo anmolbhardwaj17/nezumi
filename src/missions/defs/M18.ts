@@ -1,4 +1,4 @@
-import { AC5_TOP, CP_ZONE, GATE_EV, M18, NO_FALLS, WORKER_SPAWN } from '../m18/data';
+import { AC5_TOP, CP_ZONE, GATE_EV, KEEP, M18, NO_FALLS, WORKER_SPAWN } from '../m18/data';
 import { createM18Script, FINALE_ID, M18_INSTRUCTIONS, M18_LINE_OBJECTIVES } from '../m18/script';
 import type { MissionDef } from '../runtime/def';
 import { VENT, VENT_SILL } from '../../world/regions/back_alley/layout';
@@ -94,7 +94,7 @@ export const M18_MISSION: MissionDef = {
   ],
   lines: M18_LINE_OBJECTIVES,
   instructions: M18_INSTRUCTIONS,
-  optional: { id: NO_FALLS.id, text: 'No falls', kind: 'custom' },
+  optional: { id: NO_FALLS.id, text: 'No falls', kind: 'custom', lostKey: KEEP.fell },
   reward: 35,
   // P3-034: Denki's Thread-Line in the slot for the whole run (owned and equipped only with the reward).
   gadget: 'thread_line',

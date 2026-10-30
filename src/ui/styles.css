@@ -187,6 +187,11 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-row .pip { flex: none; width: 8px; height: 8px; border: 1px solid rgba(232, 224, 208, 0.4); transform: rotate(45deg); }
 .menu-row .label { flex: 1 1 auto; min-width: 0; }
 .menu-row .tag { margin-left: auto; white-space: nowrap; font-size: 13px; letter-spacing: 0.16em; color: var(--muted); }
+/* P5-053: the mission select's optional goal tick after the record tag. */
+[data-page='mission_select'] .menu-row .tag { letter-spacing: 0.05em; }
+.menu-row .tag-mark { display: inline-block; width: 15px; height: 15px; margin-left: 9px; vertical-align: -3px; }
+.menu-row .tag-mark.tick circle { fill: #7bc86c; }
+.menu-row .tag-mark.tick path { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .menu-row .value { flex: none; min-width: 62px; text-align: right; letter-spacing: 0.06em; color: var(--neon-cyan); }
 .menu-row.focus { color: var(--neon-cyan); border-color: var(--neon-cyan); background: rgba(46, 230, 214, 0.1); transform: translateX(4px); box-shadow: 0 0 14px rgba(46, 230, 214, 0.18); }
 .menu-row.focus .pip { background: var(--neon-cyan); border-color: var(--neon-cyan); }
@@ -208,7 +213,7 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .menu-row .keycap { margin-left: 0; }
 .menu-row.kind-rebind .label { flex: 1 1 auto; }
 
-.menu-note-line { margin: 2px 0 0; font-size: 16px; line-height: 1.35; letter-spacing: 0.03em; color: var(--muted); }
+.menu-note-line { margin: 2px 0 0; font-size: 16px; line-height: 1.35; letter-spacing: 0.03em; color: var(--muted); white-space: pre-line; }
 .menu-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin-top: 2px; font-size: 13px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
 .menu-keys .hint { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .menu-keys .hint .glyph + .glyph { margin-left: -1px; }
@@ -227,6 +232,10 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .brief-first { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; padding: 7px 10px; border-left: 2px solid var(--neon-cyan); background: rgba(46, 230, 214, 0.07); font-size: 18px; line-height: 1.35; }
 .brief-label { flex: none; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--neon-cyan); }
 .brief-text { min-width: 0; color: var(--bone); font-weight: 600; letter-spacing: 0.02em; }
+/* P5-053: the optional goal under the first objective, in sodium so it reads as a bonus, not a step. */
+.brief-extra { border-left-color: var(--sodium); background: rgba(255, 158, 61, 0.07); }
+.brief-first + .brief-extra { margin-top: -6px; }
+.brief-extra .brief-label { color: var(--sodium); }
 .brief-quote { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 10px; border: 1px solid rgba(255, 158, 61, 0.35); background: rgba(31, 37, 51, 0.55); }
 .brief-portrait { flex: none; width: 56px; height: 56px; object-fit: cover; border: 1px solid rgba(255, 158, 61, 0.6); background: var(--ink); }
 .brief-quote-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -416,6 +425,23 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .hud-tracker.done .hud-kicker { color: var(--neon-cyan); }
 .hud-tracker.done .hud-objective { color: var(--muted); }
 @keyframes hud-flash { 0% { box-shadow: 0 0 0 2px var(--neon-cyan), 0 0 30px rgba(46, 230, 214, 0.8); } 100% { box-shadow: var(--glow); } }
+/* P5-053: the optional goal row under the tracker (its own small box, so the card keeps the size the hide peek measured):
+   a ring while open, a green tick once done, a grey dash and struck through text once lost. Never colour alone. */
+.hud-optional { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 96px; box-sizing: border-box; display: flex; align-items: center; gap: 7px; max-width: min(430px, calc(100vw - 32px)); padding: 4px 12px 4px 8px; background: var(--panel); border: 1px solid var(--edge); font-size: 15px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.2; color: var(--bone); transition: opacity 200ms, color 200ms; }
+.hud-optional-mark { flex: none; width: 16px; height: 16px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.hud-optional-mark .ring { stroke: var(--sodium); stroke-width: 1.8; }
+.hud-optional-mark .tick, .hud-optional-mark .dash { display: none; }
+.hud-optional-label { --ls: 0.16em; flex: none; margin-right: calc(var(--ls) * -1); font-size: 11px; letter-spacing: var(--ls); text-transform: uppercase; color: var(--sodium); }
+.hud-optional-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-optional[data-state='done'] { border-color: rgba(123, 200, 108, 0.6); }
+.hud-optional[data-state='done'] .ring { stroke: #7bc86c; fill: #7bc86c; }
+.hud-optional[data-state='done'] .tick { display: inline; stroke: var(--ink); stroke-width: 2.4; }
+.hud-optional[data-state='done'] .hud-optional-label { color: #7bc86c; }
+.hud-optional[data-state='lost'] { color: var(--muted); opacity: 0.8; }
+.hud-optional[data-state='lost'] .ring { stroke: var(--muted); }
+.hud-optional[data-state='lost'] .dash { display: inline; stroke: var(--muted); }
+.hud-optional[data-state='lost'] .hud-optional-label { color: var(--muted); }
+.hud-optional[data-state='lost'] .hud-optional-text { text-decoration: line-through; text-decoration-thickness: 1px; }
 
 /* P4-013 the tail meter, under the objective tracker: an eye whose iris takes the band's colour, three band segments (green,
    amber, red; each its own shape so the band never rests on colour alone: a bar, a striped bar, a notched bar), the word under
@@ -806,6 +832,9 @@ html[data-sub-size='large'] { --sub-size: 27px; }
 .cut-skip-ring .arc { fill: none; stroke: var(--neon-cyan); stroke-width: 3; stroke-linecap: round; }
 .cut-skip-glyph { display: inline-flex; }
 
+/* P5-054 catch cam: a red vignette over the cut to the captor, under the black fade (40). Never takes clicks. */
+.catch-tint { position: fixed; inset: 0; z-index: 39; pointer-events: none; opacity: 0; transition: opacity 120ms ease-out; background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(226, 56, 43, 0.06) 40%, rgba(150, 18, 12, 0.5) 100%); box-shadow: inset 0 0 0 3px rgba(226, 56, 43, 0.55); }
+.catch-tint.on { opacity: 1; }
 /* P4-057: the caught flow's card on the black: the reason, the checkpoint the run goes back to and the step it restarts at. */
 .retry-card { position: fixed; inset: 0; z-index: 41; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 16px; pointer-events: none; opacity: 0; transition: opacity 220ms ease-out; font-family: var(--font-ui); text-align: center; }
 .retry-card.on { opacity: 1; }

@@ -125,7 +125,7 @@ try {
   const back = await S.controlBack(rec);
   if (back.how !== 'measured') note(`control back: ${back.ok ? back.how : back.reason}`);
   if (!back.ok) return fail(back.reason);
-  if (toastEv.data.text !== 'Seen with the capsule') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
+  if (!/^.+ (saw|heard) you with the capsule$/.test(toastEv.data.text)) return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
   if (player().carrying !== null) return fail('the capsule is still in the mouth after the restart (it goes back in the cup)');
   await S.shot('m09_found_caught');
   return { ok: true, log, result };

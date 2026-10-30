@@ -1,5 +1,5 @@
 import { CAPSULE } from '../m04/capsule';
-import { COVER_RADIUS, M09, NEVER_SUSPICIOUS, NOREN_RADIUS, WRAPPER_CUT, EV, MORI_ID, OFFICER_ID } from '../m09/data';
+import { COVER_RADIUS, M09, NEVER_SUSPICIOUS, NOREN_RADIUS, WRAPPER_CUT, EV, MORI_ID, OFFICER_ID, SUSPICIOUS_KEY } from '../m09/data';
 import { createM09Script, FINALE_ID, M09_INSTRUCTIONS, M09_LINE_OBJECTIVES } from '../m09/script';
 import type { MissionDef } from '../runtime/def';
 import { CAPSULE_SEEN } from '../runtime/retry';
@@ -73,7 +73,7 @@ export const M09_MISSION: MissionDef = {
   ],
   lines: M09_LINE_OBJECTIVES,
   instructions: M09_INSTRUCTIONS,
-  optional: { id: NEVER_SUSPICIOUS, text: 'Mori never becomes suspicious', kind: 'custom' },
+  optional: { id: NEVER_SUSPICIOUS, text: 'Mori never becomes suspicious', kind: 'custom', lostKey: SUSPICIOUS_KEY },
   reward: 30,
   // Nothing leads out of the arcade in this mission (the noren, the alley mouth, the drains go to regions it does not list).
   travelGate: () => false,

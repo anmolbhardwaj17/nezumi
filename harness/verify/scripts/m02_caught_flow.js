@@ -27,7 +27,11 @@
 //      The loading screen on the reload: never on a quiet page. On a contended page only as the loading policy allows it for
 //      a quiet reload (the load record `quiet`, cut in after 1500 ms of load or predicted at 1500 ms or more). Negative control
 //      `reloadloud=1` (the reload loses `quiet`) fails on any machine.
-//   C  the toast reads 'Caught', away from the rat and the objective panel (shot caught_flow_toast).
+//   C  the toast names the cook and the cause (P5-054: "The cook saw you", "Too loud on tile. The cook heard you"), away
+//      from the rat and the objective panel (shot caught_flow_toast).
+//   P5-054 catch cam: the flow's hold is the catch cam (550 ms, in the budget above): the camera cut to frame the cook's
+//      face and the rat, both inside the frame (|NDC| <= 0.85) on EVERY aimed frame of the hold and the fade (region('catchCam')
+//      worstNdc), handed back to the follow camera before the reload.
 //   D  the real bot finishes the mission from the checkpoint (`resumeAt`); the results show Times caught 1 and the catch
 //      counts as a detection for the grade (shot M02_end_caught).
 const D = window.__nezumi.debug;
@@ -189,14 +193,21 @@ try {
     controlHow = `not judged on wall: contended page; ${parts}`;
   }
   note(`control back: ${controlHow}`);
+  // P5-054: the catch cam held the frame on the cook and the rat for the whole hold and fade, then let go before the reload.
+  const cc = D.region('catchCam');
+  note(`catch cam: ${JSON.stringify(cc)}; flow record ${JSON.stringify(flowRec.catchCam)}`);
+  if (!cc || cc.ok !== true || cc.by !== 'cook' || cc.active !== false) return fail(`no catch cam on the cook: ${JSON.stringify(cc)}`);
+  if (!flowRec.catchCam || flowRec.catchCam.ms < 500 || flowRec.catchCam.ms > 800) return fail(`the catch cam hold is not 0.5 to 0.8 s: ${JSON.stringify(flowRec.catchCam)}`);
+  if (!(cc.aims >= 3) || cc.lost !== 0) return fail(`the catch cam lost its aim (${cc.aims} aimed frames, ${cc.lost} lost)`);
+  if (!(cc.worstNdc.rat <= 0.85 && cc.worstNdc.captor <= 0.85)) return fail(`the rat or the cook left the frame during the catch cam: ${JSON.stringify(cc.worstNdc)}`);
   const m1 = missionState();
   const p1 = pos();
   note(`after: rat ${JSON.stringify(p1.map(r1))} (${flat(p1, cpSpot).toFixed(3)} m from floor_drain), checkpoint ${m1.checkpoint}, objective ${m1.objective?.id}, done ${JSON.stringify(m1.done)}, timesCaught ${m1.timesCaught}, detections ${m1.detections}, last fail ${JSON.stringify(m1.lastFail)}`);
   if (flat(p1, cpSpot) > 0.12) return fail(`the rat is not at the checkpoint: ${flat(p1, cpSpot).toFixed(2)} m from floor_drain`);
   if (m1.checkpoint !== 'cp_hid' || m1.objective?.id !== objective0 || JSON.stringify(m1.done) !== done0) return fail(`progress not kept: ${m1.checkpoint} ${m1.objective?.id} ${JSON.stringify(m1.done)}`);
-  if (m1.timesCaught !== 1 || m1.lastFail?.text !== 'Caught') return fail(`flow facts: ${JSON.stringify({ timesCaught: m1.timesCaught, lastFail: m1.lastFail })}`);
+  if (m1.timesCaught !== 1 || !/^(The cook (saw|heard) you|Too loud on [a-z ]+\. The cook heard you)$/.test(m1.lastFail?.text ?? '')) return fail(`flow facts: ${JSON.stringify({ timesCaught: m1.timesCaught, lastFail: m1.lastFail })}`);
 
-  // ---- C. The toast: 'Caught', clear of the rat and the objective panel.
+  // ---- C. The toast names the cook (P5-054), clear of the rat and the objective panel.
   const toastSeen = flowFrames.find((f) => f.toast);
   await S.waitSim(0.25);
   const st = ui();
@@ -205,7 +216,7 @@ try {
   const trackerRect = hudItems.items.find((i) => i.name === 'tracker')?.rect;
   const hit = (a, b) => a && b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   note(`toast ${JSON.stringify(st.hud.toast)} rect ${JSON.stringify(toastRect)}, tracker ${JSON.stringify(trackerRect)}, rat ${JSON.stringify(hudItems.rat)}, overlap ${JSON.stringify(hudItems.overlap)}`);
-  if (st.hud.toast !== 'Caught') return fail(`the toast reads ${JSON.stringify(st.hud.toast)}`);
+  if (st.hud.toast !== m1.lastFail.text) return fail(`the toast reads ${JSON.stringify(st.hud.toast)}`);
   if (!toastSeen) return fail('the toast never showed in the probe');
   if (hit(toastRect, trackerRect)) return fail('the toast overlaps the objective panel');
   if (hit(toastRect, hudItems.rat)) return fail('the toast overlaps the rat');

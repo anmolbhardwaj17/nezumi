@@ -1,5 +1,5 @@
 import { TAIL_LOST, TAIL_SEEN } from '../runtime/retry';
-import { ALLEY_ID, CHEESE, EV, M27, NEVER_RED, ROOFTOPS_ID } from '../m27/data';
+import { ALLEY_ID, CHEESE, EV, KEEP, M27, NEVER_RED, ROOFTOPS_ID } from '../m27/data';
 import { createM27Script, FINALE_ID, M27_INSTRUCTIONS, M27_LINE_OBJECTIVES } from '../m27/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -95,7 +95,7 @@ export const M27_MISSION: MissionDef = {
   ],
   lines: M27_LINE_OBJECTIVES,
   instructions: M27_INSTRUCTIONS,
-  optional: { id: NEVER_RED.id, text: 'The tail meter never turns red', kind: 'custom' },
+  optional: { id: NEVER_RED.id, text: 'The tail meter never turns red', kind: 'custom', lostKey: KEEP.red },
   reward: 50,
   // At dusk the rooftops' two crows still fly: they are out of this job (a dive would knock Haru off the canyon's lines).
   removeActors: ['crow_a', 'crow_b'],

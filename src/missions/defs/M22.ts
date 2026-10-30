@@ -1,4 +1,4 @@
-import { CP_BALL, CROW_C, M22, NEST_DROP, NO_CROW_HIT, SHINIES } from '../m22/data';
+import { CP_BALL, CROW_C, KEEP, M22, NEST_DROP, NO_CROW_HIT, SHINIES } from '../m22/data';
 import { createM22Script, FINALE_ID, M22_INSTRUCTIONS, M22_LINE_OBJECTIVES } from '../m22/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -76,7 +76,7 @@ export const M22_MISSION: MissionDef = {
   ],
   lines: M22_LINE_OBJECTIVES,
   instructions: M22_INSTRUCTIONS,
-  optional: { id: NO_CROW_HIT.id, text: 'Never hit by a crow', kind: 'custom' },
+  optional: { id: NO_CROW_HIT.id, text: 'Never hit by a crow', kind: 'custom', lostKey: KEEP.hit },
   reward: 45,
   // The third crow (the region spawns two, over roofs A and B): over roof A's north east, spawned with every run and restart.
   actors: [CROW_C],

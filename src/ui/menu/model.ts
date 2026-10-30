@@ -17,6 +17,8 @@ export interface MenuItemBase {
   icon?: string | null;
   /** P2-027: a small icon before the tag (the cheese purse beside a price). */
   tagIcon?: string | null;
+  /** P5-053: a drawn mark after the tag (`tick`: the mission select's optional goal done). */
+  tagMark?: 'tick';
 }
 
 export interface ButtonItem extends MenuItemBase {

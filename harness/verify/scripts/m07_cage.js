@@ -5,7 +5,7 @@
 // the mission facts and the HUD. No respawn, no teleports, no AI edits.
 //   1 sneaking round the south side of the island (out of the cook's sight and hearing) to the cage's open door;
 //   2 walking in at the door: the door slams (mission event cage_snapped), the run fails with reason caught through the
-//     caught flow: no results page, toast "Caught", control back within 2 s, back at cp_freed with the cage armed again,
+//     caught flow: no results page, toast "The trap snapped shut" (P5-054), control back within 2 s, back at cp_freed with the cage armed again,
 //     Times caught 1, the drain still shut.
 // Shots: m07_cage_door (at the open door), m07_cage_snap (the door shut on her), m07_cage_caught (back at the checkpoint).
 const D = window.__nezumi.debug;
@@ -100,7 +100,7 @@ try {
   const back = await S.controlBack(rec);
   if (back.how !== 'measured') note(`control back: ${back.ok ? back.how : back.reason}`);
   if (!back.ok) return fail(back.reason);
-  if (toastEv.data.text !== 'Caught') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
+  if (toastEv.data.text !== 'The trap snapped shut') return fail(`toast reads ${JSON.stringify(toastEv.data.text)}`);
   const k = D.region('escort');
   if (!k || k.stuck) return fail(`Kobu not back free behind Haru after the restart: ${JSON.stringify(k)}`);
   await S.shot('m07_cage_caught');

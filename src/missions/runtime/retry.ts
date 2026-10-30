@@ -53,6 +53,12 @@ export const RETRY_TIMING = {
   toastMs: 1500,
   /** Budget from the catch to control (the acceptance limit, for logs). */
   budgetMs: 2000,
+  /**
+   * P5-054: the catch cam (the camera cut to frame the captor and the rat, a red tint) stays this long on a catch with a
+   * known captor, in place of `holdMs` (not on top of it): +200 ms of the budget. Catch cam plus fade still leave 1 s of the
+   * 2 s for the reload (measured 0.13 to 0.27 s of reload CPU, 1.05 to 1.29 s catch to control with the 350 ms hold).
+   */
+  catchCamMs: 550,
 } as const;
 
 export function failKind(reason: string): FailKind {
@@ -118,12 +124,89 @@ export interface RetryInfo {
   reason: string;
   text: string;
   holdMs: number;
+  /** P5-054: who caught the rat (a catch with a known captor): the flow's catch cam frames it. */
+  captor?: { id: string; kind: CaptorKind; name: string };
   /** P4-057: where the run goes back to ("Back to checkpoint 2 of 3", "Back to the start"), shown on the black and under the toast. */
   back?: string;
   /** P4-057: the step it restarts at ("Step 4: Stay hidden until the cook gives up"). */
   step?: string | null;
 }
 
-export function retryInfo(reason: string, text?: string): RetryInfo {
-  return { reason, text: text ?? failToast(reason), holdMs: holdFor(reason) };
+export function retryInfo(reason: string, text?: string, captor?: Captor | null): RetryInfo {
+  return { reason, text: text ?? catchToast(reason, captor), holdMs: holdFor(reason), ...(captor && countsAsCaught(reason) ? { captor: { id: captor.id, kind: captor.kind, name: captor.name } } : {}) };
+}
+
+// ---- P5-054: who caught you ------------------------------------------------------------------------------------------
+
+/** What caught the rat: a human, a sleeping cat's pounce, Shiro, a CCTV camera, a trap (M07's cage), or something else. */
+export type CaptorKind = 'human' | 'cat' | 'shiro' | 'camera' | 'trap' | 'other';
+
+/**
+ * The captor of a catch as the region knows it (`RegionRuntime.captor`): its kind, the name the toast uses ("The cook",
+ * "Mori", "Shiro") and, for a human, what filled his meter to alert (`via`: seen, heard (with the floor the noise came off),
+ * or `found` for a scripted catch with no chase, M26's locker).
+ */
+export interface Captor {
+  id: string;
+  kind: CaptorKind;
+  name: string;
+  via?: 'sight' | 'noise' | 'found' | null;
+  surface?: string | null;
+}
+
+/** The toast name of a human by his variant (archetype): "The cook". Names are titled ("Mori"); unknown ones read "Someone". */
+export const HUMAN_NAMES: Readonly<Record<string, string>> = {
+  night_cook: 'The cook',
+  old_cook: 'The old cook',
+  officer: 'The officer',
+  mori: 'Mori',
+  mori_bath: 'Mori',
+  sweeper: 'The sweeper',
+  shopkeeper: 'The shopkeeper',
+  jogger: 'The jogger',
+  staff: 'The parlor staff',
+  bagman: 'The bagman',
+  customer: 'A customer',
+  exterminator: 'The exterminator',
+  maintenance_worker: 'The repairman',
+  priest: 'The priest',
+  dogcatcher: 'The dogcatcher',
+  attendant: 'The attendant',
+  bather: 'A bather',
+};
+
+export const humanName = (archetype: string | null | undefined): string => (archetype ? (HUMAN_NAMES[archetype] ?? 'Someone') : 'Someone');
+
+/** A floor id as a word in "Too loud on tile" (`Surface` ids are plain words; an underscore becomes a space). */
+const surfaceWord = (s: string): string | null => (/^[a-z_]{2,20}$/.test(s) ? s.replace(/_/g, ' ') : null);
+
+/**
+ * P5-054: the caught flow's toast for a catch, naming the captor and the cause: "The cook saw you", "Too loud on tile. The
+ * cook heard you", "Shiro pounced", "The camera saw you", "Mori found you", "The cook saw you with the capsule". Any other
+ * fail, or a catch with no known captor, keeps `failToast`.
+ */
+export function catchToast(reason: string, c: Captor | null | undefined): string {
+  const k = failKind(reason);
+  if (!c || (k !== 'caught' && k !== 'capsule_seen')) return failToast(reason);
+  const who = c.name;
+  if (k === 'capsule_seen') return c.via === 'noise' ? `${who} heard you with the capsule` : `${who} saw you with the capsule`;
+  switch (c.kind) {
+    case 'cat':
+    case 'shiro':
+      return `${who} pounced`;
+    case 'camera':
+      return `${who} saw you`;
+    case 'trap':
+      return `${who} snapped shut`;
+    case 'human': {
+      if (c.via === 'found') return `${who} found you`;
+      if (c.via === 'noise') {
+        const w = c.surface ? surfaceWord(c.surface) : null;
+        return w ? `Too loud on ${w}. ${who} heard you` : `${who} heard you`;
+      }
+      return `${who} saw you`;
+    }
+    default:
+      return failToast(reason);
+  }
 }

@@ -8,6 +8,8 @@ export interface PauseFacts {
   /** Mission title, or null in free roam. */
   mission: string | null;
   objective: string | null;
+  /** P5-053: the optional goal and how it stands (the footnote's "Extra" line), or null. */
+  optional?: { text: string; state: 'open' | 'done' | 'lost' } | null;
   /** A mission is running, so there is a checkpoint to restart from. */
   canRestart: boolean;
   /** A cutscene is playing (P2-032): the menu offers Skip cutscene. */
@@ -53,7 +55,11 @@ export function createPauseMenu(parent: HTMLElement, opts: PauseOptions): MenuSh
         { kind: 'button', id: 'quit', label: 'Quit to title', danger: true, run: opts.onQuit },
       ];
       const page: MenuPage = { id: 'pause', title: f.mission ?? 'Paused', kicker: f.mission ? 'Paused' : undefined, items };
-      if (f.objective) page.footnote = `Objective: ${f.objective}`;
+      const lines: string[] = [];
+      if (f.objective) lines.push(`Objective: ${f.objective}`);
+      // P5-053: the optional goal under it, with how it stands.
+      if (f.optional) lines.push(`Extra: ${f.optional.text}${f.optional.state === 'done' ? ' (done)' : f.optional.state === 'lost' ? ' (missed)' : ''}`);
+      if (lines.length) page.footnote = lines.join('\n');
       return page;
     },
   });

@@ -1,4 +1,4 @@
-import { COOK_SPAWN, DRAIN_GAP, FIND_RADIUS, HOME_HARU, M07, NEVER_SPOTTED, PAPER, STRING } from '../m07/data';
+import { COOK_SPAWN, DRAIN_GAP, FIND_RADIUS, HOME_HARU, M07, NEVER_SPOTTED, PAPER, SPOTTED_KEY, STRING } from '../m07/data';
 import { createM07Script, HOME_CUTSCENE, M07_INSTRUCTIONS, M07_LINE_OBJECTIVES } from '../m07/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -73,7 +73,7 @@ export const M07_MISSION: MissionDef = {
   ],
   lines: M07_LINE_OBJECTIVES,
   instructions: M07_INSTRUCTIONS,
-  optional: { id: NEVER_SPOTTED, text: 'Kobu is never spotted', kind: 'custom' },
+  optional: { id: NEVER_SPOTTED, text: 'Kobu is never spotted', kind: 'custom', lostKey: SPOTTED_KEY },
   reward: 25,
   travelGate: (link, now) => {
     // Up the den's pipe for beat 1 only.

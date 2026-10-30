@@ -1,4 +1,4 @@
-import { CHEESE, DRAIN_RADIUS, LOCKERS_RADIUS, M26, MORI_LOCKER_AT, PAGE_ITEM, PAGE_TAKE_RADIUS, PAGE_WHOLE, SENTO_ID } from '../m26/data';
+import { CHEESE, DRAIN_RADIUS, KEEP, LOCKERS_RADIUS, M26, MORI_LOCKER_AT, PAGE_ITEM, PAGE_TAKE_RADIUS, PAGE_WHOLE, SENTO_ID } from '../m26/data';
 import { createM26Script, FINALE_ID, M26_INSTRUCTIONS, M26_LINE_OBJECTIVES } from '../m26/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -68,7 +68,7 @@ export const M26_MISSION: MissionDef = {
   ],
   lines: M26_LINE_OBJECTIVES,
   instructions: M26_INSTRUCTIONS,
-  optional: { id: PAGE_WHOLE.id, text: 'Take the page without tearing it', kind: 'custom' },
+  optional: { id: PAGE_WHOLE.id, text: 'Take the page without tearing it', kind: 'custom', lostKey: KEEP.torn },
   reward: 45,
   // The page is held all the way to the drain (no Drop).
   holdCarry: [PAGE_ITEM],

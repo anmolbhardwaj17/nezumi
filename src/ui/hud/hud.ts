@@ -93,6 +93,8 @@ export interface HudSource {
   costArc?: boolean;
   /** P5-038 negative control (`noFinisherPop=1`): false never pops "Finisher" (fight_feedback must fail). */
   finisherPop?: boolean;
+  /** P5-053: plays a UI sound (the optional row's done chime and lost buzz). */
+  sfx?(id: string, gain?: number): void;
 }
 
 export interface HudPlayer {
@@ -374,9 +376,20 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
   const toastSub = el('span', 'hud-toast-sub');
   toast.append(toastIcon, toastText, toastSub);
   let toastShown: { text: string; sub: string | null; icon: string | null } | null = null;
+  // P5-053: the optional goal, a small second row under the tracker: a ring while open, a green tick once done, a grey dash
+  // (the text struck through) once lost. Its own box (not in the tracker card, so the card keeps the size PEEK.hud measured).
+  const optRow = el('div', 'hud-optional');
+  optRow.hidden = true;
+  const optMark = svgEl('svg', { class: 'hud-optional-mark', viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+  optMark.append(svgEl('circle', { class: 'ring', cx: '8', cy: '8', r: '6' }), svgEl('path', { class: 'tick', d: 'M4.2 8.4l2.5 2.5L11.9 5.4' }), svgEl('path', { class: 'dash', d: 'M4.5 8h7' }));
+  const optLabel = el('span', 'hud-optional-label', 'Extra');
+  const optText = el('span', 'hud-optional-text');
+  optRow.append(optMark, optLabel, optText);
+  /** The row on screen: which run's goal and its state (a change in play plays its sound once). */
+  let optShown: { key: string; state: string } | null = null;
   // P4-013: the tail meter, under the objective tracker (top left when there is none).
   const tailMeter = createTailMeter();
-  root.append(world, eyesLayer, tracker, tailMeter.el, status, marker, squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
+  root.append(world, eyesLayer, tracker, optRow, tailMeter.el, status, marker, squeak, prompt, gem, hideChip, healthRow, toast, saveMark.el);
   // P4-067: the fight layer (control strip, rival pips, pops).
   const combat = createCombatHud(root, src.glyphs);
   if (staminaIcon) root.append(staminaIcon);
@@ -432,6 +445,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       if (r.width > 0 && r.height > 0) out.push({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom });
     };
     add(tracker);
+    add(optRow);
     add(tailMeter.el);
     for (const c of Array.from(status.children)) add(c);
     add(gem);
@@ -670,6 +684,28 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     }
   }
 
+  /**
+   * P5-053: the optional row. Up with a mission objective in the tracker (not a demo, not a hint alone), hidden while the rat
+   * is tucked in a hide spot (the hide peek keeps the threat off the card's measured box only). A change in play (status
+   * running) from open plays the done chime or the soft lost buzz once and emits `hud:optional`; a run that starts (or comes
+   * back from a catch) with the goal already lost shows it silently.
+   */
+  function renderOptional(f: MissionFacts, p: HudPlayer | null): void {
+    const o = f.optional ?? null;
+    const on = !!o && !demo && !tracker.hidden && !trackerText.hidden && (f.status === 'running' || f.status === 'starting') && p?.hidden !== true;
+    optRow.hidden = !on;
+    if (!o || !on) return;
+    const key = `${f.id ?? ''}:${o.id}`;
+    if (optText.textContent !== o.text) optText.textContent = o.text;
+    optRow.dataset['state'] = o.state;
+    const was = optShown && optShown.key === key ? optShown.state : null;
+    optShown = { key, state: o.state };
+    if (was === null || was === o.state || f.status !== 'running') return;
+    if (was === 'open' && o.state === 'done') src.sfx?.('sfx_ui_optional_done', 0.8);
+    else if (was === 'open' && o.state === 'lost') src.sfx?.('sfx_ui_optional_lost', 0.45);
+    src.bus.emit('hud:optional', { id: o.id, state: o.state, text: o.text });
+  }
+
   function renderStatus(p: HudPlayer | null): void {
     const pc = src.pups?.() ?? null;
     const pk = pc ? `${pc.with}:${pc.waiting}:${pc.lost}:${pc.total}` : '';
@@ -793,6 +829,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     };
     if (!active || root.classList.contains('hud-off') || root.closest('#hud-root.hud-hidden')) return out;
     add('tracker', tracker);
+    add('optional', optRow);
     add('tail', tailMeter.el);
     for (const c of Array.from(status.children)) {
       if (c.classList.contains('fade') && !c.classList.contains('show')) continue;
@@ -885,13 +922,20 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
     if (frame % 6 === 0 || facts === null) {
       facts = src.facts();
       renderTracker(facts);
+      renderOptional(facts, p);
       renderStatus(p);
     } else if (key !== hintKeyDrawn) drawHint(wantedHint);
-    // P4-013: the tail meter sits 10 px under the tracker (in its place when the tracker is hidden).
+    // P5-053: the optional row sits 6 px under the tracker. P4-013: the tail meter sits 10 px under them (in the tracker's
+    // place when the tracker is hidden).
+    if (!optRow.hidden) {
+      const top = tracker.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 6;
+      if (optRow.style.top !== `${top}px`) optRow.style.top = `${top}px`;
+    }
     {
       const t = p ? (src.tail?.() ?? null) : null;
       let top = 16;
-      if (t && !tracker.hidden) top = tracker.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
+      if (t && !optRow.hidden) top = optRow.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
+      else if (t && !tracker.hidden) top = tracker.getBoundingClientRect().bottom - root.getBoundingClientRect().top + 10;
       else if (t) top = tracker.offsetTop || 16;
       tailMeter.update(t, top);
     }
@@ -916,6 +960,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
       squeak.hidden = true;
       prompt.hidden = true;
       tracker.hidden = tracker.hidden || demo === null;
+      optRow.hidden = true;
       eyeState = [];
       for (const wd of eyeWidgets.values()) wd.destroy();
       eyeWidgets.clear();
@@ -1197,6 +1242,7 @@ export function createHud(parent: HTMLElement, src: HudSource): Hud {
         active,
         // P4-057: `step` the number on the badge, `done` while a finished step shows its tick.
         tracker: tracker.hidden ? null : { kicker: trackerKick.textContent, text: trackerText.textContent, sub: trackerSub.textContent, step: stepBadge.hidden ? null : Number(stepNum.textContent), done: tracker.classList.contains('done') },
+        optional: optRow.hidden ? null : { text: optText.textContent, state: optRow.dataset['state'] ?? null },
         goal: goalShown,
         marker: !marker.hidden,
         markerFaded,

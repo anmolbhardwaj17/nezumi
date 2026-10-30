@@ -6,7 +6,7 @@
 //   B  the rat walks into the cook's view: his eye fills, he goes alert (eye shot), runs up, the stomp lands: caught
 //   C  the caught flow (no results screen): the fade (shot caught_flow_fade), back on the drain (the checkpoint) with the two
 //      scraps still delivered (objective done, only the rind left on the floor, the chashu and the noodle clump are not put
-//      back), a 'Caught' toast (shot m02_caught) and a new cook (the hide beat starts over: the lid falls again)
+//      back), a toast naming the cook (P5-054: "The cook saw you", shot m02_caught) and a new cook (the hide beat starts over: the lid falls again)
 // Timing (P2-093): the scenario runs in lockstep (the bot's ticks are whole frames too), the script steers once per render
 // frame and every wait is a game condition with a timeout in sim seconds (window.__sim). Shots hold the sim on one step.
 const D = window.__nezumi.debug;
@@ -90,8 +90,9 @@ try {
   if (guard().state !== 'alert') return fail(`the cook never went alert (state ${guard().state}, meter ${guard().meter})`);
   const eyes = ui().hud.eyes;
   note(`alert: meter ${guard().meter}; eyes ${JSON.stringify(eyes)}`);
-  // Stand still: he runs up, winds up and the foot lands. The flow will stop half way to black for the fade still.
-  D.ui('retryHold', { phase: 'midfade' });
+  // Stand still: he runs up, winds up and the foot lands. The flow stops at the end of its hold (P5-054: the catch cam on
+  // screen, shot m02_catch_cam), then half way to black for the fade still.
+  D.ui('retryHold', { phase: 'hold' });
   D.timeScale(SCALE);
   let windup = false;
   const failEvent = await until('the mission to fail', () => {
@@ -106,7 +107,19 @@ try {
   if (!windupEv) return fail(`no stomp wind-up event before the catch (windup polled ${windup})`);
   // ---- C. The caught flow: never the results screen; the fade still, then back at the checkpoint.
   const retryEv = D.events().find((e) => e.type === 'retry' && e.t > eB);
-  if (!retryEv || retryEv.data.reason !== 'caught' || retryEv.data.text !== 'Caught') return fail(`no caught retry event: ${JSON.stringify(retryEv)}`);
+  if (!retryEv || retryEv.data.reason !== 'caught' || !/^(The cook (saw|heard) you|Too loud on [a-z ]+\. The cook heard you)$/.test(retryEv.data.text)) return fail(`no caught retry event: ${JSON.stringify(retryEv)}`);
+  // P5-054: the catch cam: the view cut to the cook and the rat, the red tint, held at the end of the hold for the still.
+  await until('the catch cam held', () => ui().retry.phase === 'hold' && ui().retry.holdAt === 'hold', 4, { paused: true });
+  const cc = D.region('catchCam');
+  note(`catch cam: ${JSON.stringify(cc)}, tint ${document.querySelector('.catch-tint.on') ? 'on' : 'off'}`);
+  if (!cc || cc.ok !== true || cc.active !== true || cc.by !== 'cook') return fail(`no catch cam on the cook: ${JSON.stringify(cc)}`);
+  if (!document.querySelector('.catch-tint.on')) return fail('no red tint over the catch cam');
+  await S.uiIdle('the catch cam to settle');
+  await S.shot('m02_catch_cam');
+  const cc2 = D.region('catchCam');
+  if (!(cc2.worstNdc.rat <= 0.85 && cc2.worstNdc.captor <= 0.85) || cc2.lost !== 0) return fail(`the cook or the rat left the catch cam's frame: ${JSON.stringify(cc2)}`);
+  D.ui('retryHold', { phase: null });
+  D.ui('retryHold', { phase: 'midfade' });
   // P2-177: the still is taken with the overlay held at exactly 0.5 (the midfade hold), never on the way there or past it.
   // It is half as bright as the scene behind it by design, so scenarios.json exempts this one frame from the light check
   // (`darkOkShots`); the overlay value is what this beat proves, and it is asserted here before and after the shot.
@@ -125,7 +138,7 @@ try {
   // P2B-107: the toast is wall clock (1.5 s) and can be gone before a read at a fixed sim time on a loaded page: wait for
   // the HUD's own `hud:toast` event after the catch (by wall time, so a shifted event log is fine).
   const toastEv = await until('the reason toast (hud:toast after the catch)', () => D.events().find((e) => e.type === 'hud:toast' && e.w >= retryEv.w), 5);
-  if (toastEv.data.text !== 'Caught') return fail(`the toast reads ${JSON.stringify(toastEv.data.text)}`);
+  if (toastEv.data.text !== retryEv.data.text) return fail(`the toast reads ${JSON.stringify(toastEv.data.text)}`);
   await S.shot('m02_caught');
   const m1 = missionState();
   const p1 = pos();

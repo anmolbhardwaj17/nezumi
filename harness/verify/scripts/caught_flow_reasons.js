@@ -67,14 +67,14 @@ try {
   // ---- 1. Seen with the capsule.
   let e0 = D.events().length;
   if (!D.region('aiAlert', { id: 'cook' })) return fail('no cook to stage the sighting');
-  const capsule = await flowFor('capsule seen', e0, 'Seen with the capsule');
+  const capsule = await flowFor('capsule seen', e0, 'The cook saw you with the capsule');
   if (capsule.reason !== 'capsule_seen') return fail(`capsule reason ${capsule.reason}`);
   await S.waitSim(0.2);
   const m1 = M();
   note(`after the capsule fail: rat ${flat(pos(), cp).toFixed(3)} m from squeak_spot, checkpoint ${m1.checkpoint}, objective ${m1.objective?.id}, timesCaught ${m1.timesCaught}, retries ${m1.retries}, toast ${JSON.stringify(ui().hud.toast)}`);
   if (flat(pos(), cp) > 0.1 || m1.checkpoint !== 'cp_crate' || m1.objective?.id !== 'reach_corner') return fail('the capsule fail did not restart at cp_crate with progress kept');
   if (m1.timesCaught !== 1) return fail(`a capsule sighting must count as a catch: timesCaught ${m1.timesCaught}`);
-  if (capsule.toast !== 'Seen with the capsule') return fail(`toast after the reload reads ${JSON.stringify(capsule.toast)}`);
+  if (capsule.toast !== 'The cook saw you with the capsule') return fail(`toast after the reload reads ${JSON.stringify(capsule.toast)}`);
   await clearShot('caught_flow_capsule');
   await S.until('the toast to go', () => !ui().hud.toast, 4);
 

@@ -6,7 +6,7 @@
 //   A  sneak along the lane past the cat (0.6 m) and back: no cat:state event, the wake meter never moves
 //   B  walk the lane past it: it stirs (head up, ears to the noise) and never wakes; it settles back to sleep
 //   C  sprint the lane: it wakes; walk back toward it and stand in the open 0.7 m from it: crouch and wiggle, pounce, caught;
-//      the caught flow (toast "Caught", back at cp_lane, the cat asleep again, no results page)
+//      the caught flow (toast "The cat pounced" (P5-054), back at cp_lane, the cat asleep again, no results page)
 //   D  sneak to the squeeze slot and crawl into it; the cat is woken (staged): no crouch, no pounce, no catch while the rat is
 //      in the slot, and with nothing perceived it goes back to sleep after its 8 s attention span
 //   E  (attempt 2) out of the slot, sneak to 0.5 m in front of the cat (0.25 m off the crate's edge, on the floor), squeak:
@@ -250,7 +250,7 @@ try {
   const m1 = M();
   note(`after the catch: rat ${flat(pos(), cp).toFixed(3)} m from cat_lane_w, checkpoint ${m1.checkpoint}, timesCaught ${m1.timesCaught}, toast ${JSON.stringify(toastEv.data.text)}, cat ${cat().state}`);
   if (resultsSeen) return fail('C: the results page opened on the catch');
-  if (toastEv.data.text !== 'Caught') return fail(`C: the toast reads ${JSON.stringify(toastEv.data.text)}, not Caught`);
+  if (toastEv.data.text !== 'The cat pounced') return fail(`C: the toast reads ${JSON.stringify(toastEv.data.text)}, not The cat pounced`);
   if (flat(pos(), cp) > 0.12 || m1.checkpoint !== 'cp_lane' || m1.timesCaught !== 1) return fail('C: not back at cp_lane after the catch');
   if (cat().state !== 'asleep') return fail(`C: the cat is ${cat().state} after the checkpoint reload, not asleep`);
   await S.shot('stealth_lab_cat_caught');

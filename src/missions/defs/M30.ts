@@ -1,4 +1,4 @@
-import { AMBUSH, BAY, CHEESE, KARASU_HELPER, M30, MAZE_GATE, NO_PELLET, ROOFTOPS_ID, SIGN_TOP } from '../m30/data';
+import { AMBUSH, BAY, CHEESE, KARASU_HELPER, KEEP, M30, MAZE_GATE, NO_PELLET, ROOFTOPS_ID, SIGN_TOP } from '../m30/data';
 import { createM30Script, FINALE_CUTSCENE, KARASU_TALK, M30_INSTRUCTIONS, M30_LINE_OBJECTIVES } from '../m30/script';
 import type { MissionDef } from '../runtime/def';
 import { SIGN_EARLY } from '../runtime/retry';
@@ -78,7 +78,7 @@ export const M30_MISSION: MissionDef = {
   ],
   lines: M30_LINE_OBJECTIVES,
   instructions: M30_INSTRUCTIONS,
-  optional: { id: NO_PELLET.id, text: 'Use no pellets', kind: 'custom' },
+  optional: { id: NO_PELLET.id, text: 'Use no pellets', kind: 'custom', lostKey: KEEP.pellet },
   reward: 60,
   // Two pepper pellets carried for the job (P4-007).
   throwable: 'pepper_pellet',

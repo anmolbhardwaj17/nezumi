@@ -1,4 +1,4 @@
-import { STAIRS_HIDE, STAIRS_RADIUS, BASKET_FEED, BROTH_CUTSCENE, DOOR_RADIUS, FISH_CAKE, KITCHEN_COOK, KITTEN_UNSEEN, M24 } from '../m24/data';
+import { STAIRS_HIDE, STAIRS_RADIUS, BASKET_FEED, BROTH_CUTSCENE, DOOR_RADIUS, FISH_CAKE, KEEP, KITCHEN_COOK, KITTEN_UNSEEN, M24 } from '../m24/data';
 import { createM24Script, FINALE_ID, M24_INSTRUCTIONS, M24_LINE_OBJECTIVES } from '../m24/script';
 import type { MissionDef } from '../runtime/def';
 
@@ -81,7 +81,7 @@ export const M24_MISSION: MissionDef = {
   ],
   lines: M24_LINE_OBJECTIVES,
   instructions: M24_INSTRUCTIONS,
-  optional: { id: KITTEN_UNSEEN.id, text: 'The cook never sees the kitten', kind: 'custom' },
+  optional: { id: KITTEN_UNSEEN.id, text: 'The cook never sees the kitten', kind: 'custom', lostKey: KEEP.seen },
   reward: 40,
   // The old cook in his kitchen (the run's start region); the script brings him out into the alley for beat 4.
   actors: [KITCHEN_COOK],

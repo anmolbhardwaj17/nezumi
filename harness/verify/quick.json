@@ -285,6 +285,7 @@
     { "path": "src/render/puddle", "scenarios": ["shotengai_high_puddle", "shotengai_heavy_rain", "back_alley_rain_views", "reflections_high", "reflections_medium", "look_proof"] },
     { "path": "src/render/", "scenarios": ["test_street_day", "den_night_rain", "den_day", "rat_front_night_den", "back_alley_night_views", "shotengai_west_night_views", "ui_quality_switch", "camera_den", "look_proof"] },
 
+    { "path": "src/ui/hud/hud.ts", "scenarios": ["optional_row", "step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_prompts", "tail_lab"] },
     { "path": "src/ui/hud/", "scenarios": ["step_clarity", "hud_label_centering", "hud_off_rat", "hud_eyes", "ui_hud_den", "ui_prompts", "fight_feedback"] },
     { "path": "src/ui/styles.css", "scenarios": ["mouse_look_real_negative", "hud_label_centering", "step_clarity", "ui_prompts", "ui_hud_den", "ui_mobile", "hud_off_rat", "title_keyart"] },
     { "path": "src/ui/menu/", "scenarios": ["ui_gamepad", "ui_settings_persist", "ui_mobile", "ui_fullscreen", "core_next", "results_next", "den_shop_gamepad"] },
@@ -301,7 +302,10 @@
     { "path": "src/ui/fade", "scenarios": ["loading_fast", "chapter_card", "m02_caught_flow"] },
     { "path": "src/ui/fullscreen", "scenarios": ["ui_fullscreen"] },
     { "path": "src/ui/settingsApply", "scenarios": ["ui_settings_persist", "ui_quality_switch"] },
-    { "path": "src/ui/retryFlow", "scenarios": ["m02_caught_flow", "caught_flow_reasons", "step_clarity"] },
+    { "path": "src/ui/retryFlow", "scenarios": ["m02_caught_flow", "caught_flow_reasons", "step_clarity", "catch_cam"] },
+    { "path": "src/actors/player/catchCam.ts", "scenarios": ["catch_cam", "m02_caught", "m02_caught_flow"] },
+    { "path": "src/missions/runtime/retry.ts", "scenarios": ["caught_flow_reasons", "catch_cam", "m02_caught_flow", "m05_cat_wakes"] },
+    { "path": "src/ui/den/briefingCard.ts", "scenarios": ["optional_brief", "den_hub_ch2"] },
     { "path": "src/ui/retryCard.ts", "scenarios": ["step_clarity", "m02_caught_flow"] },
     { "path": "src/ui/", "scenarios": ["ui_prompts", "ui_mobile", "ui_gamepad", "title_keyart", "ui_hud_den", "den_hub_shots"] },
 

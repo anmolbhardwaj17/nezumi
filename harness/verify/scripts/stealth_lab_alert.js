@@ -6,7 +6,7 @@
 //   A  reach the crate: objective done and the checkpoint is saved
 //   B  walk in lamp A's pool in front of the cook: suspicious (eyes shot), then sprint at him: alert (eyes shots, bark, stinger)
 //   C  stand still: he runs up, stops, winds the stomp up (foot shadow shot), the foot lands: caught (fail reason caught)
-//   D  the caught flow, no results screen: back at the checkpoint with the cook calm, the objective already done, a 'Caught' toast
+//   D  the caught flow, no results screen: back at the checkpoint with the cook calm, the objective already done, a toast naming the cook (P5-054)
 // Timing (P2-093): the scenario runs in lockstep, the script steers once per render frame and every wait is a game
 // condition with a timeout in sim seconds (window.__sim, harness/verify/scripts/lib/sim.js). Shots hold the sim on a step.
 const D = window.__nezumi.debug;
@@ -253,7 +253,7 @@ try {
   // P2B-107: the toast is wall clock (1.5 s) and can be gone before a read at a fixed sim time on a loaded page: wait for
   // the HUD's own `hud:toast` event after the catch (by wall time, so a shifted event log is fine).
   const toastEv = await until('the reason toast (hud:toast after the catch)', () => D.events().find((e) => e.type === 'hud:toast' && e.w >= failEvent.w), 5);
-  if (toastEv.data.text !== 'Caught') return fail(`the toast reads ${JSON.stringify(toastEv.data.text)}`);
+  if (!/^(The cook (saw|heard) you|Too loud on [a-z ]+\. The cook heard you)$/.test(toastEv.data.text)) return fail(`the toast reads ${JSON.stringify(toastEv.data.text)}`);
   await until('player on the ground', () => player() && player().grounded, 16);
   await S.waitSim(1.0);
   const p1 = pos();

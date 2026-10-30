@@ -345,6 +345,13 @@ export class Guard {
   private age = 0;
   private serial = -1;
   private heard = false;
+  /** P5-054: the floor of the last noise he heard (`noise:emit` surface), for the caught toast's "Too loud on tile". */
+  private heardSurface: string | null = null;
+  /**
+   * P5-054: what took his meter to alert the last time it got there: a sight (seen, found by a search, staged) or a noise
+   * (with the floor it came off). Read by the caught flow's toast (`RegionRuntime.captor`). Null until he was alert once.
+   */
+  alertCause: { via: 'sight' | 'noise'; surface: string | null } | null = null;
   private perception: Perception | null = null;
   /** P2-029: what the eyes made of the escort this step (null without one), and which target the meter last filled from. */
   private escortPerception: Perception | null = null;
@@ -569,8 +576,15 @@ export class Guard {
    * adds only that much (0.45 makes a calm guard suspicious).
    */
   forceAlert(at: Vec3Tuple, level = 1): void {
+    const was = this.meter.state;
     this.meter.stimulate(level, [at[0], at[1], at[2]]);
     this.heard = false;
+    this.noteAlert(was, 'sight');
+  }
+
+  /** P5-054: records what filled the meter when it just crossed into alert. */
+  private noteAlert(was: string, via: 'sight' | 'noise'): void {
+    if (was !== 'alert' && this.meter.state === 'alert') this.alertCause = { via, surface: via === 'noise' ? this.heardSurface : null };
   }
 
   /**
@@ -698,6 +712,7 @@ export class Guard {
   /** Another guard shouted: go and look where he saw the rat (a calm guard goes straight to investigate). */
   called(at: Vec3Tuple): void {
     if (this.caught || this.ambient || this.sleeper) return;
+    this.heardSurface = null;
     this.hearGain(DISTRACTION_GAIN, at);
   }
 
@@ -706,8 +721,10 @@ export class Guard {
     const blind = this.blindT > 0;
     if (!senseOpen('hearing', blind)) return;
     const v0 = this.meter.value;
+    const was = this.meter.state;
     this.meter.stimulate(gain, [at[0], at[1], at[2]]);
     this.heard = true;
+    this.noteAlert(was, 'noise');
     if (blind) this.pepperGain.heard += this.meter.value - v0;
   }
 
@@ -1087,6 +1104,7 @@ export class Guard {
     // P4-029: the kitten's bell or mew takes him to investigate at most, never to alert (not a detection of the rat).
     const gain = cappedGain(stim, guardGain(stim, h), this.meter.value);
     if (gain <= 0) return;
+    this.heardSurface = e.surface ?? null;
     this.hearGain(gain, e.pos);
   }
 
@@ -1199,12 +1217,16 @@ export class Guard {
         this.focusEscort = ev.id;
       }
     }
+    const wasState = this.meter.state;
     this.meter.update(dt, sight);
+    if (sight) this.noteAlert(wasState, 'sight');
     // P4-011: the kitten: seen, never in the meter; seen long enough, he goes over to look at it.
     this.stepCurios(dt, env);
     // A guard standing on the spot he searches finds a rat that is right there, hidden or only keeping still in the dark.
     if (pv && cmd.searchAt && this.foundBySearch(cmd.searchAt, pv, env)) {
+      const was = this.meter.state;
       this.meter.stimulate(1, [pv.pos[0], pv.pos[1], pv.pos[2]]);
+      this.noteAlert(was, 'sight');
       this.heard = false;
       this.focus = 'player';
     } else if (ev && cmd.searchAt && this.foundBySearch(cmd.searchAt, ev, env)) {

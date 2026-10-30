@@ -91,6 +91,8 @@ import { assets } from '../assets/registry';
 import { clearOccluder, ditherVariant, installOccluderDither, occluderState, pinDitherVariant } from '../render/occluderDither';
 import { DrawnOccluders } from '../render/drawnOccluders';
 import { actorOnLines, type ActorOccluder } from '../render/actorOccluders';
+import { bisector, solveCatchCam, type CatchCamPose, type CatchCamStats, type V3 } from '../actors/player/catchCam';
+import { humanName, type Captor } from '../missions/runtime/retry';
 import { REGION_DEFS } from '../data/regions';
 import { REGION_LOADERS } from './regions';
 import { RegionManager, disposeRegion } from './regionManager';
@@ -1052,6 +1054,7 @@ export class RegionRuntime {
   async load(id: string, input?: Record<string, string>, opts: LoadOptions = {}): Promise<void> {
     if (!this.manager.has(id)) throw new Error(`unknown region: ${id}`);
     this.endBlend = null; // P4-071: an end beat's ease never runs on into another place
+    this.endCatchCam(); // P5-054: a catch cam never runs on into the reload
     // Any other load (a restart, a debug load) cuts a connector trip short.
     if (this.trip && !this.tripLoading) this.endTrip('aborted');
     const requested = loadVariant(input, this.lastVariant ?? this.render.variant);
@@ -2943,7 +2946,11 @@ export class RegionRuntime {
         // P4-071: the end beat eases from the last drawn frame onto the end framing the rig was pinned to.
         this.blendEndCamera(world.camera);
         lap?.('camera');
-      } else clearOccluder();
+      } else {
+        clearOccluder();
+        // P5-054: the catch cam keeps the captor and the rat framed while they settle.
+        if (this.catchShot) this.aimCatchCam(world.camera);
+      }
       // P4-082: the telegraph ring faces the camera just placed.
       this.drawTelegraphRing([feet.x, feet.y, feet.z], world.manualCamera ? null : world.camera);
       // P4-007: the throw marker, the lobs and the puffs.
@@ -2994,6 +3001,187 @@ export class RegionRuntime {
     this.endBlend = ms > 0 ? { off: from.pos.sub(p.rig.pivotPoint), quat: from.quat, fov: from.fov, t0: performance.now(), ms } : null;
     if (this.endBlend) this.blendEndCamera(w.camera);
     return true;
+  }
+
+  // ---- P5-054: who caught you -------------------------------------------------------------------------------------
+
+  /** The catch cam on screen: the fixed camera spot, the captor's live key point (the aim follows it and the rat). */
+  private catchShot: { captor: string; kind: Captor['kind']; pos: THREE.Vector3; fov: number; point: () => THREE.Vector3 | null; pose: CatchCamPose; aims: number; lost: number; worst: { rat: number; captor: number } } | null = null;
+  /** The last catch cam asked for (debug `region('catchCam')`), kept after it ends. */
+  private catchLast: Record<string, unknown> | null = null;
+
+  private guardById(id: string): Guard | null {
+    return this.guards?.get(id) ?? null;
+  }
+
+  /**
+   * P5-054: who a catch's `by` id is (a guard, a sleeping cat, Shiro, a CCTV camera, M07's cage) and, for a human, what took
+   * his meter to alert. A scripted catch with no `how` from a man who was not alert (M26's locker) is "found".
+   */
+  captor(by: string, how: string | null): Captor | null {
+    const g = this.guardById(by);
+    if (g) {
+      const cause = g.alertCause;
+      const via = how === null && g.meter.state !== 'alert' ? 'found' : (cause?.via ?? 'sight');
+      return { id: by, kind: 'human', name: humanName(g.spec.archetype), via, surface: via === 'noise' ? (cause?.surface ?? null) : null };
+    }
+    if (this.cats?.hunter(by)) return { id: by, kind: 'shiro', name: 'Shiro' };
+    if (this.cats?.get(by) || this.cats?.walker(by)) return { id: by, kind: 'cat', name: 'The cat' };
+    if (this.guards?.cameras.some((c) => c.spec.id === by)) return { id: by, kind: 'camera', name: 'The camera' };
+    if (by === 'cage') return { id: by, kind: 'trap', name: 'The trap' };
+    return null;
+  }
+
+  /** The captor's key points in order of preference (a face, then lower on the body), live (bones move). */
+  private captorPoints(by: string): Array<() => THREE.Vector3 | null> {
+    const at = (o: THREE.Object3D | undefined | null, up = 0): (() => THREE.Vector3 | null) => () => {
+      if (!o) return null;
+      o.updateWorldMatrix(true, false);
+      const v = o.getWorldPosition(new THREE.Vector3());
+      v.y += up;
+      return v;
+    };
+    const g = this.guardById(by);
+    if (g) {
+      const b = g.actor.model.bones;
+      return [at(b.head, 0.04), at(b.chest), at(b.hips)];
+    }
+    const cat = this.cats?.get(by) ?? this.cats?.walker(by);
+    if (cat) return [at(cat.model.bone('head')), at(cat.object, 0.12)];
+    const cam = this.guards?.cameras.find((c) => c.spec.id === by);
+    if (cam) {
+      const p = cam.spec.pos;
+      return [() => new THREE.Vector3(p[0], p[1], p[2])];
+    }
+    return [];
+  }
+
+  /** The rat's body centre now (its drawn root, a little up from the feet). */
+  private ratCentre(): THREE.Vector3 | null {
+    const o = this.player?.object;
+    return o ? new THREE.Vector3(o.position.x, o.position.y + 0.05, o.position.z) : null;
+  }
+
+  /**
+   * P5-054: the catch cam. Cuts the camera to a spot that frames the captor `by` (face, head or lens) and the rat
+   * (`solveCatchCam` against the world colliders, the drawn meshes and the actor boxes) and holds it, aiming at both each
+   * frame, until `endCatchCam`. False (the follow camera stays) without a captor in this region or a spot that fits.
+   */
+  catchCam(by: string): boolean {
+    const w = this.world;
+    const p = this.player;
+    const ph = this.physics;
+    const rat = this.ratCentre();
+    this.catchShot = null;
+    if (!w || !p || !ph || !rat || w.manualCamera) {
+      this.catchLast = { by, ok: false, why: !w || !p ? 'no player' : w.manualCamera ? 'camera owned' : 'no physics' };
+      return false;
+    }
+    const kind = this.captor(by, 'catch')?.kind ?? 'other';
+    const fns = this.captorPoints(by);
+    const pts = fns.map((f) => f()).filter((v): v is THREE.Vector3 => v !== null);
+    if (pts.length === 0) {
+      this.catchLast = { by, kind, ok: false, why: 'no captor point' };
+      return false;
+    }
+    const occ = this.actorOccluderList().slice();
+    const own = (id: string): boolean => id === `guard:${by}` || id === `cat:${by}` || id.endsWith(`:${by}`);
+    const drawn = p.drawnOccluders;
+    const v = (a: V3): { x: number; y: number; z: number } => ({ x: a[0], y: a[1], z: a[2] });
+    const lineClear = (a: V3, b: V3): boolean => {
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const l = Math.hypot(d[0] ?? 0, d[1] ?? 0, d[2] ?? 0);
+      if (l < 1e-4) return true;
+      const dir = { x: (d[0] ?? 0) / l, y: (d[1] ?? 0) / l, z: (d[2] ?? 0) / l };
+      // Stop 6 cm short: the key point sits inside the captor's collider (a cat's body) or against a wall (a lens).
+      const hit = ph.raycastWorld(v(a), dir, Math.max(0, l - 0.06), false);
+      if (hit) return false;
+      if (drawn && drawn.segmentHit(v(a), { x: b[0] - dir.x * 0.06, y: b[1] - dir.y * 0.06, z: b[2] - dir.z * 0.06 }) !== null) return false;
+      return true;
+    };
+    const stats: CatchCamStats[] = [];
+    const pose = solveCatchCam([rat.x, rat.y, rat.z], pts.map((q) => [q.x, q.y, q.z] as V3), w.camera.aspect || 16 / 9, {
+      free: (q, r) => !ph.sphereTouchesWorld(v(q), r) && !(drawn?.sphereTouches(v(q), r) ?? false),
+      sweep: (a, b, r) => {
+        const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const l = Math.hypot(d[0] ?? 0, d[1] ?? 0, d[2] ?? 0);
+        if (l < 1e-4) return true;
+        return ph.castSphere(v(a), { x: (d[0] ?? 0) / l, y: (d[1] ?? 0) / l, z: (d[2] ?? 0) / l }, l, r) === null;
+      },
+      sees: (a, b, what) => {
+        if (!lineClear(a, b)) return false;
+        // The captor's own boxes are skipped for both: its key point is inside them, and a stomp's shoe is over the rat.
+        void what;
+        const list = occ.filter((o) => !own(o.id));
+        return actorOnLines(list, new THREE.Vector3(...a), [new THREE.Vector3(...b)], 0) === null;
+      },
+    }, stats);
+    const r3 = (q: THREE.Vector3): number[] => [q.x, q.y, q.z].map((n) => Number(n.toFixed(3)));
+    if (!pose) {
+      this.catchLast = { by, kind, ok: false, why: 'no spot fits', rat: r3(rat), points: pts.map(r3), stats };
+      return false;
+    }
+    // The point the pose was solved for (the first one that fit), live from now on.
+    const which = pose.point;
+    const point = fns[which] ?? (() => null);
+    this.catchShot = { captor: by, kind, pos: new THREE.Vector3(...pose.pos), fov: pose.fov, point, pose, aims: 0, lost: 0, worst: { rat: 0, captor: 0 } };
+    w.manualCamera = true;
+    this.aimCatchCam(w.camera);
+    this.catchLast = { by, kind, ok: true, point: which, pos: pose.pos.map((n) => Number(n.toFixed(3))), fov: pose.fov, ratNdc: pose.ratNdc.map((n) => Number(n.toFixed(3))), captorNdc: pose.captorNdc.map((n) => Number(n.toFixed(3))), score: Number(pose.score.toFixed(3)), rat: r3(rat), points: pts.map(r3), stats };
+    return true;
+  }
+
+  /** The catch cam's per frame aim: from its fixed spot, along the bisector of the rat and the captor's live point. */
+  private aimCatchCam(cam: THREE.PerspectiveCamera): void {
+    const c = this.catchShot;
+    if (!c) return;
+    const rat = this.ratCentre();
+    const q = c.point();
+    if (!rat || !q) {
+      c.lost++;
+      return;
+    }
+    const f = bisector([c.pos.x, c.pos.y, c.pos.z], [rat.x, rat.y, rat.z], [q.x, q.y, q.z]);
+    if (!f) {
+      c.lost++;
+      return;
+    }
+    c.aims++;
+    cam.position.copy(c.pos);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(c.pos.x + f[0], c.pos.y + f[1], c.pos.z + f[2]);
+    if (Math.abs(cam.fov - c.fov) > 1e-3 || cam.near !== 0.02) {
+      cam.fov = c.fov;
+      cam.near = 0.02;
+      cam.updateProjectionMatrix();
+    }
+    cam.updateMatrixWorld();
+    // The whole hold is checked, not only the cut: the worst |NDC| either point reached over every aimed frame.
+    const n = (v: THREE.Vector3): number => {
+      const q = v.clone().project(cam);
+      return q.z > 1 ? 9 : Math.max(Math.abs(q.x), Math.abs(q.y));
+    };
+    c.worst.rat = Math.max(c.worst.rat, n(rat));
+    c.worst.captor = Math.max(c.worst.captor, n(q));
+  }
+
+  /** P5-054: ends the catch cam (under the black, before the reload): the follow camera has the view again. */
+  endCatchCam(): void {
+    if (!this.catchShot) return;
+    const c = this.catchShot;
+    this.catchShot = null;
+    if (this.catchLast) this.catchLast = { ...this.catchLast, aims: c.aims, lost: c.lost, worstNdc: { rat: Number(c.worst.rat.toFixed(3)), captor: Number(c.worst.captor.toFixed(3)) } };
+    const w = this.world;
+    if (!w) return;
+    w.manualCamera = false;
+    if (this.player) {
+      this.player.rig.applyTo(w.camera);
+    }
+  }
+
+  /** P5-054 debug: the catch cam on screen (or the last one), `region('catchCam')`. */
+  catchCamInfo(): Record<string, unknown> | null {
+    return this.catchShot ? { ...this.catchLast, active: true, aims: this.catchShot.aims, lost: this.catchShot.lost, worstNdc: { rat: Number(this.catchShot.worst.rat.toFixed(3)), captor: Number(this.catchShot.worst.captor.toFixed(3)) } } : this.catchLast ? { ...this.catchLast, active: false } : null;
   }
 
   /** P4-071: how far the end beat's camera ease is (0 to 1), null when none runs (`ui('state').endBeat.camera`). */
@@ -5124,6 +5312,21 @@ export class RegionRuntime {
     // P2B-006 baked light: what the build hook did (`state`, hashes, ms); `{on}` fades it in or out without a recompile (A/B
     // in one page); `{op: 'compute'}` traces a new bake of the current build (the bake tool, `harness/bin/bakelight.mjs`, on a
     // page with `?bake=0`), loaded on demand so normal play never fetches the tracer.
+    if (cmd === 'catchCam') {
+      // P5-054: the catch cam on screen or the last one (read only). Staging for shots only (never the autopilot): `{by}`
+      // frames that captor and the rat now as the caught flow does, `{end: true}` hands the view back; `{captor: id}` reads
+      // the toast's captor facts (kind, name, what filled the meter).
+      if (typeof a['captor'] === 'string') return this.captor(a['captor'], typeof a['how'] === 'string' ? a['how'] : 'catch');
+      if (a['end'] === true) {
+        this.endCatchCam();
+        return this.catchCamInfo();
+      }
+      if (typeof a['by'] === 'string') {
+        const ok = this.catchCam(a['by']);
+        return { ok, ...this.catchCamInfo() };
+      }
+      return this.catchCamInfo();
+    }
     if (cmd === 'endCamera') {
       // P7-097: the pinned frame behind the end card (`{pitch, yawOff}` try another one); returns the camera info.
       const ok = this.pinEndCamera({ ...(typeof a['pitch'] === 'number' ? { pitch: a['pitch'] } : {}), ...(typeof a['yawOff'] === 'number' ? { yawOff: a['yawOff'] } : {}) });

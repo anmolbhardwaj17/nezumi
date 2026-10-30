@@ -7,6 +7,11 @@ export interface OptionalObjective {
   kind: 'never_detected' | 'under_time' | 'custom';
   /** Time limit for `under_time`. */
   seconds?: number;
+  /**
+   * P5-053: a `custom` goal the mission script can no longer win shows as lost on the HUD once the script keeps this key
+   * (`MissionScriptHost.keep`, carried over restarts): M05's cat stirred, M22's crow hit. Results still use `evaluateOptional`.
+   */
+  lostKey?: string;
 }
 
 /** Run facts the results are built from. */
@@ -26,6 +31,39 @@ export function evaluateOptional(opt: OptionalObjective | undefined, stats: RunS
       return opt.seconds !== undefined && stats.timeSec <= opt.seconds;
     case 'custom':
       return stats.customDone.includes(opt.id);
+  }
+}
+
+/** P5-053: the HUD's optional goal row: still open, done (ticked green), or lost (greyed out). */
+export type OptionalRowState = 'open' | 'done' | 'lost';
+
+/** What the HUD row is decided from while a run plays (the run's own facts, not the results). */
+export interface OptionalLive {
+  /** Mission seconds so far. */
+  elapsed: number;
+  /** Detections for the grade so far (catches included). */
+  detections: number;
+  customDone: Iterable<string>;
+  /** Keys the script kept for the run (`MissionScriptHost.keep`). */
+  kept: Iterable<string>;
+}
+
+/**
+ * P5-053: the optional goal's state for the HUD row while the run plays. `never_detected` and `under_time` are lost as soon
+ * as they can no longer be met (a detection, the clock past the limit) and stay open otherwise (they are only won at the
+ * end); a `custom` one is done once the mission marked it (`markOptional`) and lost once the script kept its `lostKey`.
+ */
+export function optionalRowState(opt: OptionalObjective, live: OptionalLive): OptionalRowState {
+  switch (opt.kind) {
+    case 'never_detected':
+      return live.detections > 0 ? 'lost' : 'open';
+    case 'under_time':
+      return opt.seconds !== undefined && live.elapsed > opt.seconds ? 'lost' : 'open';
+    case 'custom': {
+      for (const id of live.customDone) if (id === opt.id) return 'done';
+      if (opt.lostKey) for (const k of live.kept) if (k === opt.lostKey) return 'lost';
+      return 'open';
+    }
   }
 }
 

@@ -30,8 +30,8 @@ import { BeatPace } from './pace';
 import { leftSpot, MissionCastStage, type CastBody } from './cast';
 import { TalkShot, type TalkShotHost } from './talkShot';
 import { judgeSpeaker, settleSpeaker, SPEAKER_RANGE, type SpeakerCheck, type SpeakerHit } from '../../narrative/speakers';
-import { countsAsCaught, FELL, KNOCKOUT, retryInfo, type RetryInfo } from './retry';
-import { buildResults, type MissionResults } from './results';
+import { CAPSULE_SEEN, countsAsCaught, FELL, KNOCKOUT, retryInfo, type Captor, type RetryInfo } from './retry';
+import { buildResults, goalLabel, optionalRowState, type MissionResults, type OptionalRowState } from './results';
 import { CHEESE_PICKUP_RADIUS, cheeseInReach, LINK_ENTER, LinkTrigger, withinAnchor, type LinkSpot } from './triggers';
 
 /** Currency paid for each hidden cheese found for the first time (paid when the mission is completed). */
@@ -168,6 +168,12 @@ export interface MissionHost {
    */
   retryCover?(info: RetryInfo, reload: () => Promise<void>): Promise<void>;
   /**
+   * P5-054: who a catch's `by` id is in the region (a guard, a cat, Shiro, a CCTV camera) with what filled its meter, for
+   * the caught flow's toast and catch cam. `how` is the catch's own word (stomp, grab, pounce), absent for a scripted catch.
+   * Optional: without it (tests) the toast says "Caught".
+   */
+  captor?(by: string, how: string | null): Captor | null;
+  /**
    * P4-010: the "Thirty years ago" card of a flashback (a mission in the `past` era): awaited after a fresh start's load,
    * before the objectives and the script start (never on a checkpoint start or a restart). Optional so tests need none.
    */
@@ -243,6 +249,8 @@ export interface MissionFacts {
   /** The last fail that restarted the mission, with its toast text. */
   lastFail: { reason: string; text: string } | null;
   cheese: { found: string[]; total: number };
+  /** P5-053: the optional goal and its live state (the HUD's second tracker row, the pause footnote), or null without one. */
+  optional?: { id: string; text: string; state: OptionalRowState } | null;
   checkpoint: string | null;
   /** Where the HUD marker points right now (`objectiveTarget`), for checks (P2-133). */
   target?: Vec3Tuple | null;
@@ -297,6 +305,10 @@ interface Run {
    * like Times caught, never stored in a checkpoint (M05: the cat stirred, so a restart cannot win back "The cat never stirs").
    */
   kept: Set<string>;
+  /** P5-054: the last catch's captor (`caught` / `capsule_seen` mission event `by`, `how`), read by the caught flow. */
+  captor?: { by: string; how: string | null } | null;
+  /** P5-054: who raised the last `detected` (a def that fails `capsule_seen` straight from a detection names it). */
+  lastDetectedBy?: string | null;
   /** The next objective start is the opening of a fresh run (not judged by the pace check). */
   paceOpening: boolean;
   /** P4-028: removes the white cat the script put in the current region (`MissionScriptHost.shiro`), or null. */
@@ -545,10 +557,13 @@ export class MissionRuntime {
     if (countsAsCaught(reason)) run.caught++;
     run.retries++;
     // P4-057: the caught flow says where the run goes back to (the checkpoint's number and the step it restarts at).
-    const info: RetryInfo = { ...retryInfo(reason, text), ...restartLine(run.def.objectives, run.def.checkpoints, run.tracker.latest()) };
+    // P5-054: a catch names its captor ("The cook saw you") and the flow's catch cam frames it.
+    const who = run.captor ?? (reason === CAPSULE_SEEN && run.lastDetectedBy ? { by: run.lastDetectedBy, how: 'seen' } : null);
+    const captor = countsAsCaught(reason) && who ? (this.deps.host.captor?.(who.by, who.how) ?? null) : null;
+    const info: RetryInfo = { ...retryInfo(reason, text, captor), ...restartLine(run.def.objectives, run.def.checkpoints, run.tracker.latest()) };
     run.lastFail = { reason, text: info.text };
     this.deps.dialogue.stop();
-    this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: run.tracker.latest()?.def.id ?? null, back: info.back, step: info.step });
+    this.emit('retry', { reason, text: info.text, caught: run.caught, retries: run.retries, checkpoint: run.tracker.latest()?.def.id ?? null, back: info.back, step: info.step, ...(captor ? { captor } : {}) });
     const reload = async (): Promise<void> => {
       if (this.run !== run) return; // abandoned or replaced meanwhile
       await this.restart({ quiet: true });
@@ -596,6 +611,7 @@ export class MissionRuntime {
       retries: run?.retries ?? 0,
       lastFail: run?.lastFail ?? null,
       cheese: { found: [...(run?.cheeseFound ?? [])], total: run?.def.cheese.length ?? 0 },
+      optional: run?.def.optional ? { id: run.def.optional.id, text: goalLabel(run.def.optional.text), state: optionalRowState(run.def.optional, { elapsed: run.elapsed, detections: run.detections + run.caught, customDone: run.customDone, kept: run.kept }) } : null,
       checkpoint: run?.tracker.latest()?.def.id ?? null,
       target: this.objectiveTarget(),
       dialogue: this.deps.dialogue.currentId,
@@ -693,7 +709,14 @@ export class MissionRuntime {
       case 'complete': // force an active objective done
         return run ? run.graph.forceComplete(String(args['id'] ?? run.graph.current()?.id ?? '')) : false;
       case 'fail':
+        // P5-054 staging (flow checks, never the autopilot): `by` names the captor of a staged catch (its toast and catch cam).
+        if (run && typeof args['by'] === 'string') run.captor = { by: args['by'], how: typeof args['how'] === 'string' ? args['how'] : 'catch' };
         this.fail(String(args['reason'] ?? 'debug'));
+        return true;
+      case 'markOptional':
+        // P5-053 staging (UI shots, never the autopilot): marks the run's optional goal done as its mission code would.
+        if (!run?.def.optional) return false;
+        run.customDone.add(run.def.optional.id);
         return true;
       case 'restart':
         return this.restart().then(() => this.facts());
@@ -1246,8 +1269,11 @@ export class MissionRuntime {
   private onMissionEvent(e: { type: string; data?: unknown }): void {
     const run = this.run;
     if (!run || this.status !== 'running') return;
-    const data = (e.data ?? {}) as { id?: string; source?: string };
+    const data = (e.data ?? {}) as { id?: string; source?: string; by?: unknown; how?: unknown };
     if (data.source === 'mission') return;
+    // P5-054: who caught the rat, before the fail below (and a def's own `capsule_seen` fail) starts the caught flow.
+    if ((e.type === 'caught' || e.type === 'capsule_seen') && typeof data.by === 'string') run.captor = { by: data.by, how: typeof data.how === 'string' ? data.how : null };
+    if (e.type === 'detected') run.lastDetectedBy = typeof data.by === 'string' ? data.by : null;
     if (e.type === 'checkpoint' && typeof data.id === 'string') {
       const def = run.tracker.forZone(data.id);
       if (def) this.saveCheckpoint(run, def);
