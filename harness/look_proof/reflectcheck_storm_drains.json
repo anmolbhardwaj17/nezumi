@@ -1,0 +1,235 @@
+{
+  "measuredAt": "2026-10-30T14:45:09.964Z",
+  "commit": "983f1b3a",
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "loadAtStart": 41.494,
+  "rows": [
+    {
+      "view": "storm_drains",
+      "preset": "medium",
+      "on": 4.512,
+      "off": 4.494,
+      "delta": 0.018,
+      "focus": null,
+      "drawCallsOn": 129,
+      "drawCallsOff": 128,
+      "cards": {
+        "cards": 6,
+        "visible": 1,
+        "drawCalls": 1
+      },
+      "strength": 0,
+      "ssrActive": false,
+      "ssrMB": 0,
+      "textureMB": 242.8,
+      "loadAtStart": 41.494,
+      "rows": [
+        {
+          "label": "on",
+          "load": 38.411,
+          "gpuCost": 4.531,
+          "spread": 0.011,
+          "drawCalls": 129,
+          "triangles": 203392,
+          "textureMB": 242.8,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 1
+          },
+          "ssrActive": false,
+          "ssrMB": 0,
+          "strength": 0
+        },
+        {
+          "label": "off",
+          "load": 35.335,
+          "gpuCost": 4.5,
+          "spread": 0.011,
+          "drawCalls": 128,
+          "triangles": 203378,
+          "textureMB": 242.8,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 0
+          },
+          "ssrActive": false,
+          "ssrMB": 0,
+          "strength": 0
+        },
+        {
+          "label": "on",
+          "load": 32.505,
+          "gpuCost": 4.503,
+          "spread": 0.008,
+          "drawCalls": 129,
+          "triangles": 203390,
+          "textureMB": 242.8,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 1
+          },
+          "ssrActive": false,
+          "ssrMB": 0,
+          "strength": 0
+        },
+        {
+          "label": "off",
+          "load": 29.982,
+          "gpuCost": 4.488,
+          "spread": 0.013,
+          "drawCalls": 128,
+          "triangles": 203380,
+          "textureMB": 242.8,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 0
+          },
+          "ssrActive": false,
+          "ssrMB": 0,
+          "strength": 0
+        },
+        {
+          "label": "on",
+          "load": 27.581,
+          "gpuCost": 4.503,
+          "spread": 0.006,
+          "drawCalls": 129,
+          "triangles": 203382,
+          "textureMB": 242.8,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 1
+          },
+          "ssrActive": false,
+          "ssrMB": 0,
+          "strength": 0
+        }
+      ],
+      "consoleErrors": []
+    },
+    {
+      "view": "storm_drains",
+      "preset": "high",
+      "on": 7.815,
+      "off": 7.805,
+      "delta": 0.01,
+      "focus": null,
+      "drawCallsOn": 129,
+      "drawCallsOff": 128,
+      "cards": {
+        "cards": 6,
+        "visible": 1,
+        "drawCalls": 1
+      },
+      "strength": 0,
+      "ssrActive": false,
+      "ssrMB": 11.06,
+      "textureMB": 326.1,
+      "loadAtStart": 27.581,
+      "rows": [
+        {
+          "label": "on",
+          "load": 23.414,
+          "gpuCost": 7.828,
+          "spread": 0.004,
+          "drawCalls": 129,
+          "triangles": 204212,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 1
+          },
+          "ssrActive": false,
+          "ssrMB": 11.06,
+          "strength": 0
+        },
+        {
+          "label": "off",
+          "load": 21.539,
+          "gpuCost": 7.8,
+          "spread": 0.021,
+          "drawCalls": 128,
+          "triangles": 204198,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 0
+          },
+          "ssrActive": false,
+          "ssrMB": 11.06,
+          "strength": 0
+        },
+        {
+          "label": "on",
+          "load": 19.894,
+          "gpuCost": 7.797,
+          "spread": 0.005,
+          "drawCalls": 129,
+          "triangles": 204206,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 1
+          },
+          "ssrActive": false,
+          "ssrMB": 11.06,
+          "strength": 0
+        },
+        {
+          "label": "off",
+          "load": 19.421,
+          "gpuCost": 7.809,
+          "spread": 0.004,
+          "drawCalls": 128,
+          "triangles": 204198,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 0
+          },
+          "ssrActive": false,
+          "ssrMB": 11.06,
+          "strength": 0
+        },
+        {
+          "label": "on",
+          "load": 16.896,
+          "gpuCost": 7.819,
+          "spread": 0.003,
+          "drawCalls": 129,
+          "triangles": 204214,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "cards": {
+            "cards": 6,
+            "visible": 1,
+            "drawCalls": 1
+          },
+          "ssrActive": false,
+          "ssrMB": 11.06,
+          "strength": 0
+        }
+      ],
+      "consoleErrors": []
+    }
+  ],
+  "loadAtEnd": 16.896
+}

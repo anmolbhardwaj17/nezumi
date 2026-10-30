@@ -1422,7 +1422,7 @@ export class RegionRuntime {
       waterSurface: (x: number, z: number) => this.water.surfaceAt(x, z)?.y ?? null,
       ...(gusts ? { gust: (f: Vec3Tuple) => gusts.at(f, this.noiseWindows?.clock ?? 0) } : {}),
       // P2B-015: the claw foley's floor: wet in rain where the region's floor gets wet, plus its puddles and grates.
-      foley: { muted: () => this.cutscenePlaying, wet: () => (built.wetFloor ?? built.indoor !== true) && WEATHER_PRESETS[this.render.variant.weather].rain > 0, groundY: built.groundY, spots: built.foleySpots ?? [] },
+      foley: { muted: () => this.cutscenePlaying, wet: () => (built.wetFloor ?? built.indoor !== true) && WEATHER_PRESETS[this.render.variant.weather].rain > 0, groundY: built.groundY, spots: built.foleySpots ?? [], ...(built.foleyDamp ? { damp: true } : {}) },
     };
     for (const spec of built.props ?? []) props.add(spec);
     // P3-008: the masking zones, scheduled ones on the region clock from 0 at the load (the rumble and the light band read them).

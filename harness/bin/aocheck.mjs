@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // P2B-005 AO check: what the screen space AO costs and does, on one page per preset at DPR 2 (1280 x 720 CSS).
-//   node harness/bin/aocheck.mjs [--presets medium,high] [--no-build] [--no-perf] [--no-shots] [--max-load 4]
+//   node harness/bin/aocheck.mjs [--region <id>] [--presets medium,high] [--no-build] [--no-perf] [--no-shots] [--max-load 4]
 // Perf (the pinned den perf view of den_medium_dpr2 / den_high_dpr2): the stable GPU cost (perf.gpuCost.ms, P2B-102,
 // never the raw timer p95) with the AO pinned on, off, on again (region('ao', {on})), the cost delta against the TECH
 // "Lighting standard (P2B)" cap (Medium 1.2 ms, High 2.0 ms), GPU memory, draw calls and the light gem.
@@ -13,18 +13,22 @@ import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import sharp from 'sharp';
-import { H, R, parseArgs, writeJSON, nowISO, git } from './lib.mjs';
+import { H, R, parseArgs, readJSON, writeJSON, nowISO, git } from './lib.mjs';
 import { npmRun, startServer, launch, openPage, waitReady, runStep, debugCall } from './browser.mjs';
 import { measureGpuCost } from './gpucost.mjs';
 import { measure } from './lightcheck.mjs';
 
 const args = parseArgs(process.argv.slice(2));
-const OUT = H('look_proof', 'ao');
+const REGION = args.region ? String(args.region) : null;
+const OUT = REGION ? H('look_proof', `ao_${REGION}`) : H('look_proof', 'ao');
 const presets = String(args.presets || 'medium,high').split(',');
 const maxLoad = Number(args['max-load'] ?? 4);
 // TECH "Lighting standard (P2B)": the AO's cap on the stable cost at DPR 2.
+// P5-008 `--region <id>`: a region look pass's own check: the perf view is that region's pinned perf view in
+// harness/look_proof/poses.json (perf.views, id or region), the shots are its look proof poses (views of that region), and
+// the results go to harness/look_proof/ao_<region>/ (the den set in harness/look_proof/ao/ stays as it is).
 export const AO_CAP_MS = { medium: 1.2, high: 2.0 };
-const PERF_VIEW = { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45 };
+const DEN_PERF_VIEW = { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45 };
 // Look proof poses (harness/look_proof/poses.json): den spawn_nest and ladder, kitchen under_counter and fridge, shotengai noren.
 const POSES = [
   { id: 'den_spawn_nest', region: 'den', variant: { time: 'night', weather: 'rain' }, pose: { feet: [-2.1, 0, 1.01], yaw: 5.0, pitch: 0.44, camYaw: 2.4, arm: 0.52 } },
@@ -33,6 +37,17 @@ const POSES = [
   { id: 'kitchen_fridge', region: 'ramen_kitchen', variant: { time: 'night', weather: 'rain' }, pose: { feet: [1.5, 0, -0.78], yaw: 2.2, pitch: 0.16 } },
   { id: 'sg_noren', region: 'shotengai', variant: { time: 'night', weather: 'rain' }, pose: { feet: [6.0, 0, -1.25], yaw: Math.PI, pitch: 0.06 } },
 ];
+const DEN_POSES = POSES;
+/** P5-008: the perf view and the look proof poses of `--region` from poses.json, or the den's. */
+function regionSetup() {
+  if (!REGION) return { perfRegion: 'den', perfVariant: { time: 'night', weather: 'clear' }, perfView: DEN_PERF_VIEW, poses: DEN_POSES };
+  const pj = readJSON(H('look_proof', 'poses.json'));
+  const pv = pj.perf.views.find((v) => v.id === REGION) ?? pj.perf.views.find((v) => v.region === REGION && !v.hub);
+  if (!pv) throw new Error(`no perf view for ${REGION} in harness/look_proof/poses.json`);
+  const poses = pj.views.filter((v) => v.region === REGION).flatMap((v) => v.poses.filter((p) => !p.talk).map((p) => ({ id: `${v.id}_${p.id}`, region: REGION, variant: v.variant, pose: { feet: p.feet, yaw: p.yaw, pitch: p.pitch, ...(p.camYaw !== undefined ? { camYaw: p.camYaw } : {}), ...(p.arm !== undefined ? { arm: p.arm } : {}) } })));
+  return { perfRegion: REGION, perfVariant: pv.variant, perfView: { feet: pv.feet, yaw: pv.yaw, pitch: pv.pitch }, poses };
+}
+const SETUP = regionSetup();
 const only = args.poses ? String(args.poses).split(',') : null;
 const r2 = (v) => Math.round(v * 100) / 100;
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -97,7 +112,7 @@ async function main() {
       const out = { perf: null, shots: [] };
       result.presets[preset] = out;
       if (!args['no-perf']) {
-        const s = await stagePage(browser, server, preset, '', 'den', { time: 'night', weather: 'clear' });
+        const s = await stagePage(browser, server, preset, '', SETUP.perfRegion, SETUP.perfVariant);
         const place = async (pose) => { const r = await s.call('region', ['cameraPlace', pose]); if (!r.ok || !r.value) throw new Error(`cameraPlace: ${r.error}`); await runStep(s.ctx, { settle: 1.0 }); };
         const ao = async (on) => { const r = await s.call('region', ['ao', { on }]); if (!r.ok) throw new Error(r.error); return r.value; };
         const sample = async () => {
@@ -109,7 +124,7 @@ async function main() {
           const light = await s.page.evaluate(() => window.__nezumi.debug.state().player.light);
           return { gpuCost: cost.ms ?? null, spread: cost.spread ?? null, drawCalls: p.drawCalls, triangles: p.triangles, textureMB: r2(p.textureMB || 0), renderbufferMB: r2(p.renderbufferMB || 0), gpuMB: r2((p.textureMB || 0) + (p.renderbufferMB || 0)), light };
         };
-        await place(PERF_VIEW);
+        await place(SETUP.perfView);
         const info = await ao(true);
         const on1 = await sample();
         await ao(false);
@@ -120,12 +135,12 @@ async function main() {
         const onCost = (on1.gpuCost + on2.gpuCost) / 2;
         const delta = r2(onCost - off.gpuCost);
         out.perf = { ao: info, on1, off, on2, deltaMs: delta, capMs: AO_CAP_MS[preset] ?? null, withinCap: AO_CAP_MS[preset] ? delta <= AO_CAP_MS[preset] : null, lightDelta: r4(Math.max(Math.abs(on1.light - off.light), Math.abs(on2.light - off.light))), consoleErrors: s.log.errors.slice(0, 5) };
-        console.log(`  ${preset} perf (den pinned view): AO ${info.mode} (${info.targetMB} MB targets) cost on ${on1.gpuCost} / ${on2.gpuCost}, off ${off.gpuCost} ms -> AO +${delta} ms (cap ${AO_CAP_MS[preset]} ms: ${out.perf.withinCap ? 'OK' : 'OVER'}); ${on1.drawCalls} calls, ${on1.triangles} tris, ${on1.gpuMB} MB GPU (tex ${on1.textureMB}, rb ${on1.renderbufferMB}); light gem on ${on1.light} off ${off.light}`);
+        console.log(`  ${preset} perf (${SETUP.perfRegion} pinned view): AO ${info.mode} (${info.targetMB} MB targets) cost on ${on1.gpuCost} / ${on2.gpuCost}, off ${off.gpuCost} ms -> AO +${delta} ms (cap ${AO_CAP_MS[preset]} ms: ${out.perf.withinCap ? 'OK' : 'OVER'}); ${on1.drawCalls} calls, ${on1.triangles} tris, ${on1.gpuMB} MB GPU (tex ${on1.textureMB}, rb ${on1.renderbufferMB}); light gem on ${on1.light} off ${off.light}`);
         await s.page.close();
       }
       if (!args['no-shots']) {
         const byRegion = new Map();
-        for (const p of POSES) if (!only || only.includes(p.id)) (byRegion.get(p.region) || byRegion.set(p.region, []).get(p.region)).push(p);
+        for (const p of SETUP.poses) if (!only || only.includes(p.id)) (byRegion.get(p.region) || byRegion.set(p.region, []).get(p.region)).push(p);
         for (const [region, poses] of byRegion) {
           const A = await stagePage(browser, server, preset, '', region, poses[0].variant);
           const B = await stagePage(browser, server, preset, '&ao=off', region, poses[0].variant);

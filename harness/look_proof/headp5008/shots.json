@@ -1,0 +1,218 @@
+{
+  "set": "headp5008",
+  "commit": "983f1b3a",
+  "dirty": true,
+  "madeAt": "2026-10-30T14:33:20.921Z",
+  "quality": "medium",
+  "dpr": 1,
+  "viewport": [
+    1280,
+    720
+  ],
+  "width": 960,
+  "simStart": {
+    "t": 2.9999999999999942,
+    "steps": 180,
+    "scale": 1,
+    "lockstep": true
+  },
+  "encode": {
+    "blur": 0.7,
+    "dither": 0.5
+  },
+  "totalBytes": 1363859,
+  "shots": {
+    "storm_drains_entrance": {
+      "view": "storm_drains",
+      "pose": "entrance",
+      "region": "storm_drains",
+      "cam": [
+        0.16,
+        0.304,
+        1.715
+      ],
+      "dir": [
+        0,
+        0.175,
+        -0.985
+      ],
+      "rat": [
+        0.16,
+        0.14,
+        1.02
+      ],
+      "clear": true,
+      "simT": 9.633,
+      "grade": "storm_drains/night/*",
+      "mean": 0.124,
+      "dark": 0.4,
+      "verdict": "ok",
+      "rgb": [
+        20.091,
+        33.339,
+        41.267
+      ],
+      "bytes": 188749
+    },
+    "storm_drains_canal": {
+      "view": "storm_drains",
+      "pose": "canal",
+      "region": "storm_drains",
+      "cam": [
+        0.42,
+        0.304,
+        -4.605
+      ],
+      "dir": [
+        0,
+        0.175,
+        -0.985
+      ],
+      "rat": [
+        0.42,
+        0.14,
+        -5.3
+      ],
+      "clear": true,
+      "simT": 10.317,
+      "grade": "storm_drains/night/*",
+      "mean": 0.098,
+      "dark": 0.24,
+      "verdict": "ok",
+      "rgb": [
+        7.897,
+        28.058,
+        39.973
+      ],
+      "bytes": 236752
+    },
+    "storm_drains_bank": {
+      "view": "storm_drains",
+      "pose": "bank",
+      "region": "storm_drains",
+      "cam": [
+        -2.732,
+        0.325,
+        -5.321
+      ],
+      "dir": [
+        0.189,
+        0.141,
+        -0.972
+      ],
+      "rat": [
+        -2.6,
+        0.14,
+        -6
+      ],
+      "clear": true,
+      "simT": 11,
+      "grade": "storm_drains/night/*",
+      "mean": 0.096,
+      "dark": 0.23,
+      "verdict": "ok",
+      "rgb": [
+        6.164,
+        27.664,
+        41.406
+      ],
+      "bytes": 237443
+    },
+    "storm_drains_reach_stash": {
+      "view": "storm_drains_reach",
+      "pose": "stash",
+      "region": "storm_drains",
+      "cam": [
+        -1.55,
+        0.359,
+        -13.614
+      ],
+      "dir": [
+        0,
+        0.082,
+        -0.997
+      ],
+      "rat": [
+        -1.55,
+        0.14,
+        -14.3
+      ],
+      "clear": true,
+      "simT": 9.633,
+      "grade": "storm_drains/night/*",
+      "mean": 0.138,
+      "dark": 0.34,
+      "verdict": "ok",
+      "rgb": [
+        31.957,
+        35.654,
+        35.856
+      ],
+      "bytes": 197385
+    },
+    "storm_drains_reach_shelf": {
+      "view": "storm_drains_reach",
+      "pose": "shelf",
+      "region": "storm_drains",
+      "cam": [
+        -3.78,
+        0.885,
+        -6.458
+      ],
+      "dir": [
+        0,
+        0.14,
+        -0.99
+      ],
+      "rat": [
+        -3.78,
+        0.7,
+        -7.15
+      ],
+      "clear": true,
+      "simT": 10.317,
+      "grade": "storm_drains/night/*",
+      "mean": 0.102,
+      "dark": 0.25,
+      "verdict": "ok",
+      "rgb": [
+        11.936,
+        28.221,
+        38.929
+      ],
+      "bytes": 251637
+    },
+    "storm_drains_reach_tunnel": {
+      "view": "storm_drains_reach",
+      "pose": "tunnel",
+      "region": "storm_drains",
+      "cam": [
+        0,
+        0.304,
+        -3.205
+      ],
+      "dir": [
+        0,
+        0.175,
+        -0.985
+      ],
+      "rat": [
+        0,
+        0.14,
+        -3.9
+      ],
+      "clear": true,
+      "simT": 11,
+      "grade": "storm_drains/night/*",
+      "mean": 0.078,
+      "dark": 0.44,
+      "verdict": "WARN",
+      "rgb": [
+        7.954,
+        21.911,
+        30.145
+      ],
+      "bytes": 251893
+    }
+  }
+}

@@ -14,6 +14,8 @@ export interface FoleyEnv {
   wet: () => boolean;
   groundY: number;
   spots: readonly FoleySpot[];
+  /** P5-008: every floor is damp (`BuiltRegion.foleyDamp`): wet steps at any height and in any weather. */
+  damp?: boolean;
 }
 
 /** The rat's foley picker (round robin and jitter), shared by every PlayerSystem. */
@@ -68,7 +70,7 @@ export class PlayerFoley {
     const env = this.env;
     const spot = spotAt(env?.spots, x, z, under);
     if (spot) return spot.surface;
-    const wet = wetFloor || (!!env && Math.abs(y - env.groundY) <= WET_FLOOR_BAND && env.wet());
+    const wet = wetFloor || env?.damp === true || (!!env && Math.abs(y - env.groundY) <= WET_FLOOR_BAND && env.wet());
     return foleySurface(under, wet);
   }
 

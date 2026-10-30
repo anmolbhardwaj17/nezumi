@@ -79,6 +79,19 @@ describe('claw foley on the bus (P2B-015)', () => {
     expect(pf.stats.sounds).toBe(12);
   });
 
+  it('P5-008: a damp region (the storm drains) steps wet on brick and concrete at any height in any weather; metal and water keep theirs', () => {
+    const pf = new PlayerFoley(() => new EventBus<GameEvents>());
+    pf.env = { wet: () => false, groundY: 0, damp: true, spots: [{ x: 2, z: 0, rx: 0.4, rz: 0.3, surface: 'water' }] };
+    expect(pf.surfaceAt(0, 0.14, 0, 'concrete')).toBe('concrete_wet');
+    expect(pf.surfaceAt(0, 0.7, 0, 'concrete')).toBe('concrete_wet');
+    expect(stepBase(pf.surfaceAt(0, 0.14, 0, 'concrete'))).toBe('sfx_rat_step_concrete_wet');
+    expect(pf.surfaceAt(0, 1.9, 0, 'metal')).toBe('metal');
+    expect(pf.surfaceAt(0, 0.7, 0, 'cardboard')).toBe('cardboard');
+    expect(pf.surfaceAt(2.1, 0.14, 0, 'concrete')).toBe('water');
+    pf.env = { wet: () => false, groundY: 0, spots: [] };
+    expect(pf.surfaceAt(0, 0.14, 0, 'concrete')).toBe('concrete');
+  });
+
   it('costs well under 0.1 ms of CPU per step: pick, jitter, emit and the sound start (a fake context)', () => {
     const f = bufferCtx();
     const events = new EventBus<GameEvents>();

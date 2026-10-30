@@ -3,6 +3,7 @@ import type { BuildContext } from '../../region';
 import { practicalLevel, type Practical } from '../../../render/materials';
 import { addBakeFill, type BakeFill } from '../../../render/bakeData';
 import type { LightVolume } from '../../../render/volumes';
+import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { DripEmitter } from '../../../render/drips';
 import type { LightMotionSet } from '../../../render/lightMotion';
 import { candleFlicker } from '../../../render/flicker';
@@ -90,8 +91,12 @@ const REACH_LIGHTS = {
   grate: { color: 0xa8d2ff, cd: 4.0, dist: 3.9, angle: 0.55 },
   lamp: { color: 0xff9a44 },
 } as const;
-/** The grate shafts' haze (render only), like the chamber's. */
-const SHAFT: Omit<LightVolume, 'id' | 'from'> = { shape: 'box', dir: [0.02, -1, 0.06], length: 2.9, side: [1, 0, 0], color: 0x9fd4ff, strength: 0.5, fade: [0.06, 0.1], noise: { scale: 2.2, scroll: [0.01, -0.05, 0.02], amount: 0.5 }, moteBand: [0.35, 0.95], motes: 0.3, moteGain: 0.45 };
+/**
+ * The grate shafts' haze (render only). P5-008 night clear look: teal (the street's cold light through the damp air), so the
+ * shafts read apart from the blue black vault and the amber lighters.
+ */
+export const REACH_SHAFT_COLOR = 0x7fd8d2;
+const SHAFT: Omit<LightVolume, 'id' | 'from'> = { shape: 'box', dir: [0.02, -1, 0.06], length: 2.9, side: [1, 0, 0], color: REACH_SHAFT_COLOR, strength: 0.55, fade: [0.06, 0.1], noise: { scale: 2.2, scroll: [0.01, -0.05, 0.02], amount: 0.5 }, moteBand: [0.35, 0.95], motes: 0.3, moteGain: 0.45 };
 
 export interface ReachBuilt {
   /** The reach's own kit: its parts merge apart from the chamber's (their own bake density), its colliders and lines. */
@@ -99,6 +104,13 @@ export interface ReachBuilt {
   practicals: Practical[];
   volumes: LightVolume[];
   drips: DripEmitter[];
+  /**
+   * P5-008: reflection cards (Medium, High under its SSR) on the canal's black water: the lighters' amber and the grates' teal
+   * street light mirrored in it (their floor is the water, not the region's ground).
+   */
+  cards: ReflectionCardSpec[];
+  /** P5-008: the canal as an always wet patch for the cards (world x, z and radii). */
+  wetSpots: Array<{ x: number; z: number; rx: number; rz: number }>;
   flows: FlowSpec[];
   rafts: RaftPlacement[];
   squeezeGaps: SqueezeGap[];
@@ -331,7 +343,7 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
 
   // ---- The stash alcove: the sentry's tin (the message capsule goes on it), the crate with the eel scrap on its lid, a
   // rag bedroll, the lighter lamp; the tin awning over the mouth (route C lands on it, loud).
-  solid([AWNING.x0, AWNING.top - 0.012, AWNING.z0], [AWNING.x1, AWNING.top, AWNING.z1], 'metal', 0x5e625c, { tag: 'reach_awning', surface: 'metal' });
+  solid([AWNING.x0, AWNING.top - 0.012, AWNING.z0], [AWNING.x1, AWNING.top, AWNING.z1], 'rust', 0x6a5848, { tag: 'reach_awning', surface: 'metal' });
   for (let i = 0; i < 7; i++) pb.box('rust', 0x6a5a4a, [0.012, 0.008, AWNING.z1 - AWNING.z0], { at: [AWNING.x0 + 0.08 + i * ((AWNING.x1 - AWNING.x0 - 0.16) / 6), AWNING.top + 0.004, (AWNING.z0 + AWNING.z1) / 2] });
   for (const x of [AWNING.x0 + 0.05, AWNING.x1 - 0.05]) {
     pb.cyl('wood', 0x6a5440, 0.012, 0.014, AWNING.top - FLOOR, { at: [x, (AWNING.top + FLOOR) / 2, AWNING.z1 - 0.05] }, 8);
@@ -435,6 +447,21 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
   }
   // A leak from a ceiling crack over the canal.
   drips.push({ id: 'reach_leak', pos: [0.2, TOP - 0.02, -12.2], height: TOP - 0.02 - CANAL.surface, rate: 1 / 2.6, ring: 0.05, sfx: 'sfx_drip_pipe' });
+  // P5-008: condensation off the pipes (the high pipe's joints over the bank, the shelf pipe over its gap) and the awning's lip.
+  drips.push({ id: 'reach_high_pipe_a', pos: [HIGH_PIPE.x, HIGH_PIPE.y - HIGH_PIPE.r, -6.9], height: HIGH_PIPE.y - HIGH_PIPE.r - FLOOR, rate: 1 / 4.2, ring: 0.03, sfx: 'sfx_drip_pipe' });
+  drips.push({ id: 'reach_high_pipe_b', pos: [HIGH_PIPE.x, HIGH_PIPE.y - HIGH_PIPE.r, -13.1], height: HIGH_PIPE.y - HIGH_PIPE.r - FLOOR, rate: 1 / 5.0, ring: 0.03, sfx: 'sfx_drip_pipe' });
+  drips.push({ id: 'reach_shelf_pipe', pos: [SHELF_PIPE.x, SHELF_PIPE.y - SHELF_PIPE.r, (SHELF.gap0 + SHELF.gap1) / 2], height: SHELF_PIPE.y - SHELF_PIPE.r - FLOOR, rate: 1 / 3.6, ring: 0.03, sfx: 'sfx_drip_pipe' });
+  drips.push({ id: 'reach_awning', pos: [AWNING.x1 - 0.06, AWNING.top - 0.014, AWNING.z1 + 0.01], height: AWNING.top - 0.014 - FLOOR, rate: 1 / 4.6, ring: 0.03, sfx: 'sfx_drip_pipe' });
+
+  // ---- P5-008 reflection cards on the canal: each lighter's flame and each grate's street light, on the water's surface.
+  const cards: ReflectionCardSpec[] = [];
+  const waterY = CANAL.surface + 0.001;
+  REACH_LAMPS.forEach((L, i) => {
+    const lp = lamps[i];
+    cards.push({ center: [L.x, L.y, L.z], half: [0.02, 0.035, 0.02], color: REACH_LIGHTS.lamp.color, intensity: 1.6, floorY: waterY, ...(lp ? { practical: lp.p } : {}) });
+  });
+  for (const g of REACH_GRATES) cards.push({ center: [g.x, TOP + 0.4, g.z], half: [g.w / 2, 0.02, g.d / 2], color: REACH_SHAFT_COLOR, intensity: 0.9, floorY: waterY });
+  const wetSpots = [{ x: (CANAL.x0 + CANAL.x1) / 2, z: (CANAL.z0 + CANAL.z1) / 2, rx: (CANAL.x1 - CANAL.x0) / 2, rz: (CANAL.z1 - CANAL.z0) / 2 }];
 
   // ---- The black water: an opaque glossy sheet over the canal (the currents' foam and ripples are the runtime's flow view).
   const waterMat = new THREE.MeshStandardMaterial({ color: 0x0a1416, roughness: 0.1, metalness: 0.25, emissive: 0x041012, emissiveIntensity: 0.4 });
@@ -581,6 +608,8 @@ export async function buildReach(ctx: BuildContext, root: THREE.Group, propKit: 
     practicals,
     volumes,
     drips,
+    cards,
+    wetSpots,
     flows: REACH_FLOWS.map((f) => ({ ...f, min: [...f.min] as [number, number], max: [...f.max] as [number, number], dir: [...f.dir] as [number, number] })),
     rafts: REACH_RAFTS.map((r) => ({ ...r, a: [...r.a] as [number, number], b: [...r.b] as [number, number] })),
     squeezeGaps: [reachGate()],

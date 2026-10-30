@@ -2,7 +2,7 @@
 // 1. Each variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley
 //    heavy rain; the den to kitchen pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks at
 //    night, clear and rain; P4-020 the rooftops by day and at dusk, clear; P4-021 the rooftops at night in fog and in heavy
-//    rain; P4-023 the Inari shrine at night in fog; P4-025 the sento at night) loads with only ambience playing (sfx, music
+//    rain; P4-023 the Inari shrine at night in fog; P4-025 the sento at night; P5-008 the storm drains at night, clear) loads with only ambience playing (sfx, music
 //    and voice at 0). The probe's sources that pass their conditions (`ambience.active`) are the expected set, every one in range plays, the rain loops' rain
 //    level is 0 in clear, 0.6 in rain and 1.0 in heavy rain (+-0.1) and each rain loop's gain is its distance gain times
 //    that level. The master meter reads between -45 and -18 dBFS in every variant (printed as a table), and no region has
@@ -57,6 +57,11 @@ const SHRINE_FOG = ['sfx_amb_shrine_night', 'sfx_amb_fog_tone', 'sfx_amb_cricket
 // partition (the hall's box bed), the spout, the boiler's roar and its firebox, the sump, the drinks cooler, the drain
 // channel's trickle, the street at the front door. Indoors: no rain bed.
 const SENTO = ['sfx_amb_sento_room_tone', 'sfx_amb_bath_echo_chatter', 'sfx_amb_bath_spout_splash', 'sfx_amb_boiler_rumble', 'sfx_amb_boiler_fire_crackle', 'sfx_amb_sump_gurgle', 'sfx_amb_dining_cooler_hum', 'sfx_amb_den_drain_trickle', 'sfx_amb_alley_street_far'];
+// P5-008: the storm drains on a clear night (M31, M33, M39), from the canal's head in the first reach: the drains' water bed;
+// the chamber's drips, the culvert's trickle, the lapping and the chatter behind the junk; the reach's inflow rush, lapping,
+// drips on the west wall, the chatter past the north barricade, the seep through the junk; the two currents' hum (P5-005,
+// from the flows). No rain bed in the clear.
+const DRAINS_CLEAR = ['sfx_amb_drains_water', 'sfx_amb_sewer_drips', 'sfx_water_trickle_loop', 'sfx_amb_water_lap_gurgle', 'sfx_amb_rat_chatter_far', 'sfx_water_rush', 'sfx_amb_water_lap_gurgle', 'sfx_amb_sewer_drips', 'sfx_amb_rat_chatter_far', 'sfx_water_trickle_loop', 'sfx_current_rush_loop', 'sfx_current_rush_loop'];
 const VARIANTS = [
   { name: 'den night rain', region: 'den', time: 'night', weather: 'rain', at: 'a_bridge_east', want: DEN },
   { name: 'kitchen night rain', region: 'ramen_kitchen', time: 'night', weather: 'rain', at: 'cook_island', want: KITCHEN },
@@ -76,6 +81,7 @@ const VARIANTS = [
   { name: 'rooftops night heavy rain', region: 'rooftops', time: 'night', weather: 'heavy_rain', at: 'karasu_nest', want: ROOF_RAIN },
   { name: 'inari shrine night fog', region: 'inari_shrine', time: 'night', weather: 'fog', at: 'steps_bottom', want: SHRINE_FOG },
   { name: 'sento night clear', region: 'sento', time: 'night', weather: 'clear', at: 'bucket_stack', want: SENTO },
+  { name: 'storm drains night clear', region: 'storm_drains', time: 'night', weather: 'clear', at: 'current_channel', want: DRAINS_CLEAR },
 ];
 const RAIN = { clear: 0, rain: 0.6, heavy_rain: 1, fog: 0 };
 const sorted = (xs) => [...xs].sort();

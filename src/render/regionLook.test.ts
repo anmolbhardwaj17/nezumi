@@ -99,4 +99,19 @@ describe('P2B-019 region look (render only)', () => {
     const past = resolveLook({ time: 'night', weather: 'clear', era: 'past' });
     expect(scaleAmbient(past, 0.6)).toBe(past);
   });
+  it('P5-008: a layer may set the wetness of the wet materials (render only): the gem and the lighting stay as they were', () => {
+    const clear = indoorLook(resolveLook({ time: 'night', weather: 'clear', era: 'present' }));
+    expect(clear.wetness).toBeCloseTo(0.35, 9);
+    const r: RegionLook = { weathers: { clear: { wetness: 0.9 } } };
+    const wet = applyRegionLook(clear, r);
+    expect(wet.wetness).toBe(0.9);
+    expect(wet.lighting).toEqual(clear.lighting);
+    expect(ambientFromLook(wet)).toBe(ambientFromLook(clear));
+    // Only the clear layer: a rainy night keeps the weather's own wetness.
+    const rain = indoorLook(resolveLook({ time: 'night', weather: 'rain', era: 'present' }));
+    expect(applyRegionLook(rain, r).wetness).toBe(rain.wetness);
+    // Clamped to 0..1, and no layer leaves the weather's.
+    expect(applyRegionLook(clear, { wetness: 3 }).wetness).toBe(1);
+    expect(applyRegionLook(clear, {}).wetness).toBe(clear.wetness);
+  });
 });

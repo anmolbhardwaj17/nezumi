@@ -282,6 +282,11 @@ export interface BuiltRegion {
    * sound. Steps on the floor itself sound wet in rain when `wetFloor` is on.
    */
   foleySpots?: FoleySpot[];
+  /**
+   * P5-008: the floors are damp in any weather (the storm drains' brick and quays): tile and concrete steps play their wet
+   * takes at any height, rain or not. Foley only: no grip change (that is `ColliderDesc.wet`), no reflections.
+   */
+  foleyDamp?: boolean;
   /** P2B-009: reflection cards for emitters the practicals do not list (a bulb lit only by its light), Medium only. */
   reflectionCards?: ReflectionCardSpec[];
   /**

@@ -231,6 +231,30 @@
     { "id": "hall", "from": "bucket_stack", "feet": [7.0, 0, 5.95], "yaw": -0.25, "pitch": 0.2 },
     { "id": "bath", "from": "bath_edge", "feet": [5.0, 0.5, 9.85], "yaw": -0.2, "pitch": -0.05 }
    ]
+  },
+  {
+   "id": "storm_drains",
+   "_note": "P5-008: the storm drains at night, clear (M31, M33): the entrance chamber from the landing's lip across the black water to the junk wall and its lighter lamp, the canal from the south quay up the reach (the grate shafts on the water, the towers' lamps), the camp's bank by tower_a from the shelf's foot. Last in the list.",
+   "region": "storm_drains",
+   "sheet": "storm_drains",
+   "variant": { "time": "night", "weather": "clear" },
+   "poses": [
+    { "id": "entrance", "from": "entrance_grate", "feet": [0.16, 0.14, 1.02], "yaw": 3.1416, "pitch": 0.12 },
+    { "id": "canal", "from": "reach_quay", "feet": [0.42, 0.14, -5.3], "yaw": 3.1416, "pitch": 0.12 },
+    { "id": "bank", "from": "shelf_foot", "feet": [-2.6, 0.14, -6.0], "yaw": 2.95, "pitch": 0.15 }
+   ]
+  },
+  {
+   "id": "storm_drains_reach",
+   "_note": "P5-008: the storm drains' first reach at night, clear: the stash alcove under its tin awning (the stash lamp), the west shelf at wait_a before tower_a's lamp pool (route B), the tunnel north from the junk gate. Last in the list.",
+   "region": "storm_drains",
+   "sheet": "storm_drains",
+   "variant": { "time": "night", "weather": "clear" },
+   "poses": [
+    { "id": "stash", "from": "stash", "feet": [-1.55, 0.14, -14.3], "yaw": 3.1416, "pitch": 0.2 },
+    { "id": "shelf", "from": "wait_a", "feet": [-3.78, 0.7, -7.15], "yaw": 3.1416, "pitch": 0.15 },
+    { "id": "tunnel", "from": "junk_gate", "feet": [0.0, 0.14, -3.9], "yaw": 3.1416, "pitch": 0.12 }
+   ]
   }
  ],
  "perf": {
@@ -251,7 +275,8 @@
    { "id": "rooftops", "region": "rooftops", "variant": { "time": "day", "weather": "clear" }, "feet": [2.0, 0, 0.75], "yaw": 0.55, "pitch": 0.1 },
    { "id": "rooftops_rain", "region": "rooftops", "variant": { "time": "night", "weather": "heavy_rain" }, "feet": [25.2, 0.018, 12.8], "yaw": 2.25, "pitch": 0.15 },
    { "id": "inari_shrine", "region": "inari_shrine", "variant": { "time": "night", "weather": "fog" }, "feet": [4.3, 0.015, 5.0], "yaw": 1.5708, "pitch": 0.12 },
-   { "id": "sento", "region": "sento", "variant": { "time": "night", "weather": "clear" }, "feet": [7.0, 0, 5.95], "yaw": -0.25, "pitch": 0.12 }
+   { "id": "sento", "region": "sento", "variant": { "time": "night", "weather": "clear" }, "feet": [7.0, 0, 5.95], "yaw": -0.25, "pitch": 0.12 },
+   { "id": "storm_drains", "region": "storm_drains", "variant": { "time": "night", "weather": "clear" }, "feet": [0.42, 0.14, -5.3], "yaw": 3.1416, "pitch": 0.12 }
   ]
  }
 }

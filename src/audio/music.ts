@@ -62,6 +62,7 @@ export const MUSIC_IDS = [
   'mus_ch2_finale_sting',
   'mus_boss_shiro',
   'mus_ch3_finale_sting',
+  'mus_stealth_ch4_camp',
 ] as const;
 
 /** P3-022: the fight loop (fight layer) and the rival chase loop (it takes the chase layer during a rival chase). */
@@ -233,8 +234,18 @@ export function chapterBed(chapter: number | undefined): string {
   return chapter === 2 ? 'mus_stealth_ch2' : 'mus_stealth_ch1';
 }
 
-/** P3-022: the mission bed: the region's own (REGION_BEDS) or the chapter's stealth bed. */
+/**
+ * P5-008: region beds that hold only from a chapter on: the storm drains are the Dobu-kai camp's from Chapter 4 (M31 on);
+ * M20's end there (Chapter 2) keeps the Chapter 2 bed. The fight and chase layers stack on it as on any bed.
+ */
+export const REGION_CHAPTER_BEDS: Readonly<Record<string, { from: number; id: string }>> = {
+  storm_drains: { from: 4, id: 'mus_stealth_ch4_camp' },
+};
+
+/** P3-022: the mission bed: the region's own (REGION_BEDS, REGION_CHAPTER_BEDS) or the chapter's stealth bed. */
 export function missionBed(chapter: number | undefined, region?: string | null): string {
+  const late = region ? REGION_CHAPTER_BEDS[region] : undefined;
+  if (late && (chapter ?? 0) >= late.from) return late.id;
   return (region ? REGION_BEDS[region] : undefined) ?? chapterBed(chapter);
 }
 

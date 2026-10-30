@@ -109,19 +109,28 @@
       ]
     },
     "storm_drains": {
+      "_note": "P3-028 the entrance chamber; P5-008 night clear sound pass for the first reach (M31, M33, M39). A pipe space (the pipe reverb) of layered water: the drains' far rush as a bed through both; in the reach the inflow pouring in under the north quay, the canal lapping, drips echoing down the west wall, more Dobu-kai chattering far past the north culvert's barricade, water seeping through the junk wall onto the tunnel floor, rain through the mid canal grate (rain only). The currents' own hum plays from the flows (sfx_current_rush_loop). One-shots: drips off the vault and the pipes over the reach, now and then the stash's tin awning ticking. The junk wall and the brick occlude the chamber's spots from the reach and back. The lapping, the drips, the chatter, the seep and the grate's rain are left out on Low.",
       "beds": [
-        { "id": "sfx_amb_drains_water", "pos": [0, 0.6, -0.5], "radius": 15, "bed": true, "gain": 0.45, "note": "P3-028: the flooded drains' water rushing far off, past the junk wall" }
+        { "id": "sfx_amb_drains_water", "pos": [-0.5, 0.8, -6.5], "radius": 18, "bed": true, "gain": 0.45, "note": "P3-028: the flooded drains' water rushing far off, past the junk wall (P5-008: centred between the chamber and the reach so it fills both)" }
       ],
       "spots": [
         { "id": "sfx_amb_rain_through_grate", "pos": [0, 2.2, 1.2], "radius": 4, "rain": true, "note": "rain through the entrance grate onto the landing (GRATE)" },
         { "id": "sfx_amb_sewer_drips", "pos": [-1.6, 0.4, 0.2], "radius": 3.5, "note": "echoing drips round the west wall" },
         { "id": "sfx_water_trickle_loop", "pos": [-0.42, 0.14, 2.4], "radius": 3, "gain": 0.6, "note": "the culvert's trickle over the landing's lip" },
         { "id": "sfx_amb_water_lap_gurgle", "pos": [0.6, 0, -0.6], "radius": 3, "gain": 0.7, "note": "the black water lapping at the ledge" },
-        { "id": "sfx_amb_rat_chatter_far", "pos": [0, 0.5, -3.4], "radius": 5, "gain": 0.5, "low": false, "note": "Dobu-kai rats far behind the junk wall" }
+        { "id": "sfx_amb_rat_chatter_far", "pos": [0, 0.5, -3.4], "radius": 5, "gain": 0.5, "low": false, "note": "Dobu-kai rats far behind the junk wall" },
+        { "id": "sfx_water_rush", "pos": [0.0, 0.12, -13.9], "radius": 6.5, "gain": 0.55, "note": "P5-008: the reach's inflow pouring in under the north quay (the canal's head)" },
+        { "id": "sfx_amb_water_lap_gurgle", "pos": [0.0, 0.04, -8.8], "radius": 4.5, "gain": 0.45, "low": false, "note": "P5-008: the canal's black water lapping at the banks and the rafts" },
+        { "id": "sfx_amb_sewer_drips", "pos": [-3.6, 1.0, -10.4], "radius": 4.5, "gain": 0.5, "low": false, "note": "P5-008: drips echoing down the reach's west wall and the shelf" },
+        { "id": "sfx_amb_rat_chatter_far", "pos": [0.0, 0.6, -15.3], "radius": 7, "gain": 0.45, "low": false, "note": "P5-008: more Dobu-kai far past the north culvert's barricade (the deeper drains)" },
+        { "id": "sfx_water_trickle_loop", "pos": [0.45, 0.14, -3.3], "radius": 2.5, "gain": 0.4, "low": false, "note": "P5-008: water seeping through the junk wall onto the tunnel floor" },
+        { "id": "sfx_amb_rain_through_grate", "pos": [0.0, 2.8, -9.9], "radius": 4, "rain": true, "low": false, "note": "P5-008: rain through the reach's mid canal grate (rain and storm)" }
       ],
       "oneShots": [
         { "id": "sfx_amb_drip_echo", "min": 3.5, "max": 8, "box": [[-1.8, 1.0, -1.6], [1.8, 2.2, 1.8]], "gain": [0.3, 0.6], "radius": 6, "dur": 0.7 },
-        { "id": "sfx_amb_pipe_clank_far", "min": 12, "max": 26, "box": [[-0.7, 0.3, -4.4], [0.7, 1.2, -2.8]], "gain": [0.2, 0.45], "radius": 10, "dur": 1.1 }
+        { "id": "sfx_amb_pipe_clank_far", "min": 12, "max": 26, "box": [[-0.7, 0.3, -4.4], [0.7, 1.2, -2.8]], "gain": [0.2, 0.45], "radius": 10, "dur": 1.1 },
+        { "id": "sfx_amb_pipe_drip", "min": 3, "max": 7, "box": [[-3.4, 1.4, -14.6], [0.9, 2.5, -5.6]], "gain": [0.3, 0.55], "radius": 8, "dur": 0.7 },
+        { "id": "sfx_amb_tin_rattle", "min": 18, "max": 40, "box": [[-2.0, 0.92, -14.9], [-1.1, 0.92, -14.5]], "gain": [0.15, 0.3], "radius": 7, "dur": 1.0 }
       ]
     },
     "gadoshita": {

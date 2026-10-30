@@ -1,0 +1,571 @@
+{
+  "measuredAt": "2026-10-30T14:35:09.066Z",
+  "commit": "983f1b3a",
+  "dirty": true,
+  "gl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "dpr": 2,
+  "viewport": [
+    1280,
+    720
+  ],
+  "loadAtStart": 7.23,
+  "cores": 12,
+  "otherRuns": [],
+  "presets": {
+    "medium": {
+      "perf": {
+        "ao": {
+          "mode": "half",
+          "built": true,
+          "enabled": true,
+          "pinned": true,
+          "targetMB": 6.22
+        },
+        "on1": {
+          "gpuCost": 4.728,
+          "spread": 0.007,
+          "drawCalls": 129,
+          "triangles": 205066,
+          "textureMB": 242.8,
+          "renderbufferMB": 3,
+          "gpuMB": 245.8,
+          "light": 0.195
+        },
+        "off": {
+          "gpuCost": 3.969,
+          "spread": 0.013,
+          "drawCalls": 125,
+          "triangles": 205062,
+          "textureMB": 242.8,
+          "renderbufferMB": 3,
+          "gpuMB": 245.8,
+          "light": 0.195
+        },
+        "on2": {
+          "gpuCost": 4.722,
+          "spread": 0.005,
+          "drawCalls": 129,
+          "triangles": 205070,
+          "textureMB": 242.8,
+          "renderbufferMB": 3,
+          "gpuMB": 245.8,
+          "light": 0.195
+        },
+        "deltaMs": 0.76,
+        "capMs": 1.2,
+        "withinCap": true,
+        "lightDelta": 0,
+        "consoleErrors": []
+      },
+      "shots": [
+        {
+          "id": "storm_drains_entrance",
+          "region": "storm_drains",
+          "simT": [
+            5,
+            6
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.131,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.1,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1305,
+            "off": 0.1316,
+            "none": 0.0989
+          },
+          "ratBox": {
+            "on": 0.4832985300724955,
+            "off": 0.500888041098466,
+            "none": 0.4962080428993792
+          },
+          "flicker": 0,
+          "offVsNone": 7.7402,
+          "light": {
+            "on": 0.204,
+            "off": 0.204,
+            "none": 0.205
+          },
+          "lumDrop": 0.0011,
+          "lumDropVsNone": -0.0316,
+          "ratRatio": 0.9649
+        },
+        {
+          "id": "storm_drains_canal",
+          "region": "storm_drains",
+          "simT": [
+            8,
+            12
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.103,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.098,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1026,
+            "off": 0.1037,
+            "none": 0.0975
+          },
+          "ratBox": {
+            "on": 0.44824370192615515,
+            "off": 0.4641982275875592,
+            "none": 0.4611591865440581
+          },
+          "flicker": 0,
+          "offVsNone": 3.1831,
+          "light": {
+            "on": 0.195,
+            "off": 0.195,
+            "none": 0.195
+          },
+          "lumDrop": 0.0011,
+          "lumDropVsNone": -0.0051,
+          "ratRatio": 0.9656
+        },
+        {
+          "id": "storm_drains_bank",
+          "region": "storm_drains",
+          "simT": [
+            11,
+            18
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.103,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.103,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1021,
+            "off": 0.1031,
+            "none": 0.1026
+          },
+          "ratBox": {
+            "on": 0.4135396406194757,
+            "off": 0.4307419446916245,
+            "none": 0.4306660710328243
+          },
+          "flicker": 0,
+          "offVsNone": 0.2138,
+          "light": {
+            "on": 0.195,
+            "off": 0.195,
+            "none": 0.195
+          },
+          "lumDrop": 0.001,
+          "lumDropVsNone": 0.0005,
+          "ratRatio": 0.9601
+        },
+        {
+          "id": "storm_drains_reach_stash",
+          "region": "storm_drains",
+          "simT": [
+            14,
+            24
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.126,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.128,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1246,
+            "off": 0.1268,
+            "none": 0.1267
+          },
+          "ratBox": {
+            "on": 0.6301578098495775,
+            "off": 0.6494927138258069,
+            "none": 0.6494124080262617
+          },
+          "flicker": 0,
+          "offVsNone": 0.1225,
+          "light": {
+            "on": 0.272,
+            "off": 0.272,
+            "none": 0.255
+          },
+          "lumDrop": 0.0022,
+          "lumDropVsNone": 0.0021,
+          "ratRatio": 0.9702
+        },
+        {
+          "id": "storm_drains_reach_shelf",
+          "region": "storm_drains",
+          "simT": [
+            17,
+            30
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.107,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.107,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1061,
+            "off": 0.1071,
+            "none": 0.1062
+          },
+          "ratBox": {
+            "on": 0.4213275506867008,
+            "off": 0.44440579554952,
+            "none": 0.44431807570919424
+          },
+          "flicker": 0,
+          "offVsNone": 0.3442,
+          "light": {
+            "on": 0.195,
+            "off": 0.195,
+            "none": 0.195
+          },
+          "lumDrop": 0.001,
+          "lumDropVsNone": 0.0001,
+          "ratRatio": 0.9481
+        },
+        {
+          "id": "storm_drains_reach_tunnel",
+          "region": "storm_drains",
+          "simT": [
+            20,
+            36
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.077,
+              "verdict": "WARN"
+            },
+            "none": {
+              "mean": 0.074,
+              "verdict": "WARN"
+            }
+          },
+          "lum": {
+            "on": 0.0766,
+            "off": 0.0772,
+            "none": 0.0728
+          },
+          "ratBox": {
+            "on": 0.4626475195791925,
+            "off": 0.47764464027729375,
+            "none": 0.4775203422455641
+          },
+          "flicker": 0,
+          "offVsNone": 1.4408,
+          "light": {
+            "on": 0.195,
+            "off": 0.195,
+            "none": 0.195
+          },
+          "lumDrop": 0.0006,
+          "lumDropVsNone": -0.0038,
+          "ratRatio": 0.9686
+        }
+      ],
+      "consoleErrors": []
+    },
+    "high": {
+      "perf": {
+        "ao": {
+          "mode": "half",
+          "built": true,
+          "enabled": true,
+          "pinned": true,
+          "targetMB": 11.06
+        },
+        "on1": {
+          "gpuCost": 8.144,
+          "spread": 0.013,
+          "drawCalls": 129,
+          "triangles": 205886,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "gpuMB": 329.1,
+          "light": 0.195
+        },
+        "off": {
+          "gpuCost": 6.744,
+          "spread": 0.007,
+          "drawCalls": 125,
+          "triangles": 205882,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "gpuMB": 329.1,
+          "light": 0.195
+        },
+        "on2": {
+          "gpuCost": 8.131,
+          "spread": 0.015,
+          "drawCalls": 129,
+          "triangles": 205888,
+          "textureMB": 326.1,
+          "renderbufferMB": 3,
+          "gpuMB": 329.1,
+          "light": 0.195
+        },
+        "deltaMs": 1.39,
+        "capMs": 2,
+        "withinCap": true,
+        "lightDelta": 0,
+        "consoleErrors": []
+      },
+      "shots": [
+        {
+          "id": "storm_drains_entrance",
+          "region": "storm_drains",
+          "simT": [
+            5,
+            6
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.131,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.099,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1302,
+            "off": 0.1313,
+            "none": 0.0985
+          },
+          "ratBox": {
+            "on": 0.4798461972572198,
+            "off": 0.49782368946003863,
+            "none": 0.49306545296139737
+          },
+          "flicker": 0,
+          "offVsNone": 7.7682,
+          "light": {
+            "on": 0.204,
+            "off": 0.204,
+            "none": 0.205
+          },
+          "lumDrop": 0.0011,
+          "lumDropVsNone": -0.0317,
+          "ratRatio": 0.9639
+        },
+        {
+          "id": "storm_drains_canal",
+          "region": "storm_drains",
+          "simT": [
+            8,
+            12
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.103,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.098,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1018,
+            "off": 0.103,
+            "none": 0.0967
+          },
+          "ratBox": {
+            "on": 0.44475135243479985,
+            "off": 0.461157402577648,
+            "none": 0.4583532750255188
+          },
+          "flicker": 0,
+          "offVsNone": 3.2208,
+          "light": {
+            "on": 0.195,
+            "off": 0.195,
+            "none": 0.195
+          },
+          "lumDrop": 0.0012,
+          "lumDropVsNone": -0.0051,
+          "ratRatio": 0.9644
+        },
+        {
+          "id": "storm_drains_bank",
+          "region": "storm_drains",
+          "simT": [
+            11,
+            18
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.103,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.103,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1017,
+            "off": 0.1027,
+            "none": 0.1022
+          },
+          "ratBox": {
+            "on": 0.4108545712879683,
+            "off": 0.42818337100793613,
+            "none": 0.42809665972271427
+          },
+          "flicker": 0,
+          "offVsNone": 0.2207,
+          "light": {
+            "on": 0.195,
+            "off": 0.195,
+            "none": 0.195
+          },
+          "lumDrop": 0.001,
+          "lumDropVsNone": 0.0005,
+          "ratRatio": 0.9595
+        },
+        {
+          "id": "storm_drains_reach_stash",
+          "region": "storm_drains",
+          "simT": [
+            14,
+            24
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.125,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.127,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1243,
+            "off": 0.1264,
+            "none": 0.1263
+          },
+          "ratBox": {
+            "on": 0.6289530928603899,
+            "off": 0.6482789962221276,
+            "none": 0.6481626814801528
+          },
+          "flicker": 0,
+          "offVsNone": 0.1283,
+          "light": {
+            "on": 0.272,
+            "off": 0.272,
+            "none": 0.255
+          },
+          "lumDrop": 0.0021,
+          "lumDropVsNone": 0.002,
+          "ratRatio": 0.9702
+        },
+        {
+          "id": "storm_drains_reach_shelf",
+          "region": "storm_drains",
+          "simT": [
+            17,
+            30
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.106,
+              "verdict": "ok"
+            },
+            "none": {
+              "mean": 0.107,
+              "verdict": "ok"
+            }
+          },
+          "lum": {
+            "on": 0.1055,
+            "off": 0.1065,
+            "none": 0.1056
+          },
+          "ratBox": {
+            "on": 0.41828447333323493,
+            "off": 0.44139859408612897,
+            "none": 0.4413136530969218
+          },
+          "flicker": 0,
+          "offVsNone": 0.3498,
+          "light": {
+            "on": 0.195,
+            "off": 0.195,
+            "none": 0.195
+          },
+          "lumDrop": 0.001,
+          "lumDropVsNone": 0.0001,
+          "ratRatio": 0.9476
+        },
+        {
+          "id": "storm_drains_reach_tunnel",
+          "region": "storm_drains",
+          "simT": [
+            20,
+            36
+          ],
+          "lightcheck": {
+            "on": {
+              "mean": 0.077,
+              "verdict": "WARN"
+            },
+            "none": {
+              "mean": 0.073,
+              "verdict": "WARN"
+            }
+          },
+          "lum": {
+            "on": 0.0763,
+            "off": 0.0769,
+            "none": 0.0725
+          },
+          "ratBox": {
+            "on": 0.45916907267660784,
+            "off": 0.47467274873496856,
+            "none": 0.474547475655379
+          },
+          "flicker": 0,
+          "offVsNone": 1.4623,
+          "light": {
+            "on": 0.195,
+            "off": 0.195,
+            "none": 0.195
+          },
+          "lumDrop": 0.0006,
+          "lumDropVsNone": -0.0038,
+          "ratRatio": 0.9673
+        }
+      ],
+      "consoleErrors": []
+    }
+  },
+  "loadAtEnd": 3.89
+}

@@ -67,7 +67,8 @@ export type StemId =
   | 'mus_rat_fight'
   | 'mus_ch2_finale_sting'
   | 'mus_boss_shiro'
-  | 'mus_ch3_finale_sting';
+  | 'mus_ch3_finale_sting'
+  | 'mus_stealth_ch4_camp';
 export const STEM_IDS: readonly StemId[] = [
   'mus_title',
   'mus_den_theme',
@@ -86,6 +87,7 @@ export const STEM_IDS: readonly StemId[] = [
   'mus_ch2_finale_sting',
   'mus_boss_shiro',
   'mus_ch3_finale_sting',
+  'mus_stealth_ch4_camp',
 ];
 /** P3-022: the Chapter 2 stems (region beds, the Chapter 2 stealth bed, the rival chase and fight loops). */
 export const CH2_STEM_IDS: readonly StemId[] = ['mus_stealth_ch2', 'mus_pachinko_floor', 'mus_gadoshita', 'mus_ambush_chase', 'mus_rat_fight'];
@@ -148,6 +150,8 @@ export const STEM_SPECS: Record<StemId, StemSpec> = {
   mus_boss_shiro: { id: 'mus_boss_shiro', bpm: 150, beats: 4, bars: 8, peak: dbToGain(-14) },
   // P4-035: the Chapter 3 finale sting (CH3_end), a one-shot of 12 s (the requested file's length).
   mus_ch3_finale_sting: { id: 'mus_ch3_finale_sting', bpm: 60, beats: 4, bars: 3, peak: dbToGain(-15), oneShot: true },
+  // P5-008: the Dobu-kai camp's stealth bed in the storm drains (Chapter 4), on the 75 bpm grid so tension, chase and fight stack.
+  mus_stealth_ch4_camp: { id: 'mus_stealth_ch4_camp', bpm: 75, beats: 4, bars: 8, peak: dbToGain(-17) },
 };
 
 export const isStemId = (id: string): id is StemId => (STEM_IDS as readonly string[]).includes(id);
@@ -435,6 +439,26 @@ export function stemNotes(id: StemId, seed: number): Note[] {
         const root = roots[Math.floor(b / 2)] as number;
         for (let e = 0; e < 8; e++) add('drive', b * bar + e * beat * 0.5 + human(0.003), beat * 0.35, hz(root + (e % 2 === 1 ? 12 : 0)), 0.16 + human(0.02));
       }
+      break;
+    }
+    case 'mus_stealth_ch4_camp': {
+      // The camp in the drains: a low drone pad on D (D and A, the floor of the vault), sparse taiko on bar 1 and late in
+      // bar 2 of each pair, a dripping pizzicato pulse (a low pluck every other beat, a high drop now and then), a lonely
+      // flute note every four bars. Much empty space.
+      const pads = [[N.D2, N.A2], [N.Bb1, N.F2], [N.D2, N.A2], [N.C2, N.G2]];
+      pads.forEach((ch, i) => ch.forEach((m, j) => add('pad', i * 2 * bar, 2 * bar, hz(m), j === 0 ? 0.45 : 0.3)));
+      for (let b = 0; b < s.bars; b += 2) {
+        add('taiko', b * bar + human(0.004), 0, hz(N.D2), 0.7);
+        add('taiko', (b + 1) * bar + 2.5 * beat + human(0.004), 0, hz(N.D2), 0.4);
+      }
+      for (let i = 0; i < s.bars * s.beats; i += 2) add('pluck', i * beat + human(0.01), 0, hz(i % 8 === 6 ? N.F2 : N.D2), 0.3 + human(0.04), 0.5);
+      const drops = [1 * bar + 1.5 * beat, 2 * bar + 3.25 * beat, 4 * bar + 0.75 * beat, 6 * bar + 2.5 * beat, 7 * bar + 3.5 * beat];
+      const skip = Math.floor(r() * drops.length);
+      drops.forEach((at, i) => {
+        if (i !== skip) add('pluck', at, 0, hz([N.A4, N.D5, N.F4, N.A4, N.E5][i] as number), 0.16, 1.4);
+      });
+      add('flute', 3 * bar + 2 * beat, 3 * beat, hz(N.A4), 0.22);
+      add('flute', 7 * bar, 3.5 * beat, hz(N.D4), 0.2);
       break;
     }
     case 'mus_gadoshita': {

@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // P2B-006 bake check: what the baked light costs on the GPU, on one page per preset at DPR 2 (1280 x 720 CSS), the pinned
 // den perf view of den_medium_dpr2 / den_high_dpr2.
-//   node harness/bin/bakecheck.mjs [--region den] [--time night] [--presets medium,high] [--no-build] [--rounds 2] [--max-load 4] [--split]
+//   node harness/bin/bakecheck.mjs [--region den|<id> (its poses.json perf view)] [--time night] [--presets medium,high] [--no-build] [--rounds 2] [--max-load 4] [--split]
 // --split also measures the split geometry with the plain materials (where the cost is: triangles or shader).
 // The page is opened with ?bakeab=1 (the build keeps its original geometry), then the stable GPU cost (perf.gpuCost.ms,
 // P2B-102, never the raw timer p95) is measured with the bake on, removed (region('bake', {op: 'remove'}): the original
 // geometry and the plain programs), on again, and so on for --rounds; the delta is mean(on) - mean(off) on the same page
 // and frame. Also prints draw calls, triangles, programs, texture MB and the light gem in each state, and the TECH
 // "Lighting standard (P2B)" cap (0.2 ms Medium and High). Measure with no other harness run going.
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
@@ -22,7 +23,19 @@ const presets = String(args.presets || 'medium,high').split(',');
 const rounds = Math.max(1, Number(args.rounds || 2));
 const maxLoad = Number(args['max-load'] ?? 4);
 const CAP = { medium: 0.2, high: 0.2 };
-const VIEW = { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45 };
+/**
+ * The pinned view: the den perf view, or (P5-008) for another `--region` its pinned perf view in harness/look_proof/poses.json
+ * (perf.views, by id or region), so a region look pass measures its own bake where the camera sees it.
+ */
+const DEN_VIEW = { feet: [-2.3, 0, 0.95], yaw: Math.PI / 2, pitch: 0.45 };
+function viewFor(r) {
+  if (r === 'den') return DEN_VIEW;
+  const pj = JSON.parse(fs.readFileSync(H('look_proof', 'poses.json'), 'utf8'));
+  const pv = pj.perf.views.find((v) => v.id === r) ?? pj.perf.views.find((v) => v.region === r && !v.hub);
+  if (!pv) throw new Error(`no perf view for ${r} in harness/look_proof/poses.json`);
+  return { feet: pv.feet, yaw: pv.yaw, pitch: pv.pitch };
+}
+const VIEW = viewFor(region);
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
 function otherRuns() {

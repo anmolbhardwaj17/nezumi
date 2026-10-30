@@ -3497,7 +3497,7 @@
      "timeout": 420000
     }
    ],
-   "_note": "P2B-018: region ambience. Each Chapter 1 region variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley heavy rain; the pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks, night clear and rain; P4-020 the rooftops, day clear and dusk clear; P4-021 the rooftops, night fog and night heavy rain; P4-023 the Inari shrine, night fog; P4-025 the sento, night clear) lists its expected sources, every one in range plays, rain loops at the weather's rain level (0, 0.6, 1.0 +-0.1); the meter with only ambience between -45 and -18 dBFS (a table), no bare silence over 4 s. 120 s of sim in shotengai west: 2 or more trains and 3 other one-shots, intervals in range, the rumble swell 8 to 14 s. No frame's audio part over 40 ms; a pipe trip keeps the 100 ms frame rule."
+   "_note": "P2B-018: region ambience. Each Chapter 1 region variant (den night rain; kitchen night rain; shotengai night rain, heavy rain, dawn clear, night clear; alley heavy rain; the pipe; P3-025 the pachinko hall and its staff room at night; P3-027 under the tracks, night clear and rain; P4-020 the rooftops, day clear and dusk clear; P4-021 the rooftops, night fog and night heavy rain; P4-023 the Inari shrine, night fog; P4-025 the sento, night clear; P5-008 the storm drains, night clear) lists its expected sources, every one in range plays, rain loops at the weather's rain level (0, 0.6, 1.0 +-0.1); the meter with only ambience between -45 and -18 dBFS (a table), no bare silence over 4 s. 120 s of sim in shotengai west: 2 or more trains and 3 other one-shots, intervals in range, the rumble swell 8 to 14 s. No frame's audio part over 40 ms; a pipe trip keeps the 100 ms frame rule."
   },
   {
    "name": "audio_music_audible",
@@ -16395,6 +16395,23 @@
     }
    ],
    "_note": "P4-025 sento look and sound pass (Medium, night clear, M26 and M38): the light gem at the stealth stations on one held step (logged `gem night <kind> <station> <value>`, summary.gems): FAILS when a shadow station (the locker tops over locker 12 and at the pipe end, the towel corner at the lockers' west end, inside locker 12, under the bench, the steam pocket by the drain) reads 0.15 or more, or a lit station (the attendant's path in the changing room and the hall, the bath's front aisle and its rims) reads 0.35 or less (the shaded spots and BuiltRegion.ambientScale). Sound (heard gains): the room tone, the bathers' chatter and the spout in the hall, the boiler's roar and firebox in the boiler room (no chatter there), the cooler, the street at the front door, no rain loop, the bucket and pipe knocks in the one-shot schedule. Life: 5 or more light shafts authored and drawn in the hall; drips, steam, roaches, clutter and glare logged. Rat height shots (visual clock held): sento_look_<hall|bath|steam|entrance|changing|lockers|locker_tops|locker12|boiler|sump>."
+  },
+  {
+   "name": "storm_drains_look",
+   "lockstep": true,
+   "steps": [
+    {
+     "wait": 500
+    },
+    {
+     "key": "Shift"
+    },
+    {
+     "script": "harness/verify/scripts/storm_drains_look.js",
+     "timeout": 300000
+    }
+   ],
+   "_note": "P5-008 storm drains look and sound pass (Medium, night clear, M31, M33, M39): the light gem at the stealth stations on one held step (logged `gem clear <kind> <station> <value>`, summary.gems): FAILS when a dark station (route B's shelf at wait_a, wait_b and the gap, the bank's west side mid reach, the tunnel behind the junk) reads 0.25 or more, or a lit one (the chamber's junk ledge, the bank by the camp's lighter, the stash's mouth: the lighters' pools) reads 0.3 or less; the grates' pools are logged. The look in force: the grade storm_drains/night/clear, 6 reflection cards (the lighters and grates on the canal, the chamber's lighter). Sound (heard gains): the drains' water bed everywhere, the inflow's rush and the far chatter at the canal's head, the canal lapping at the east ledge, the drips on the shelf, the seep through the junk in the tunnel, the chatter behind the junk wall occluded (0.3 or more) from the chamber's junk ledge and open in the tunnel, no rain loop, the pipe reverb, the reach's one-shots scheduled. Claw foley: damp concrete steps on the quay's brick, metal on the tin awning, water in the canal. Life: 5 or more light shafts authored and drawn. Rat height shots (visual clock held): sd_look_<canal|entrance|bank|stash|shelf|tunnel>."
   },
   {
    "name": "inari_shrine_route_a",

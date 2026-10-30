@@ -250,6 +250,12 @@ export interface RegionLook {
   keyAzimuthDeg?: number;
   /** P2B-021: a factor on the exposure for one time or weather (render only; `BuiltRegion.exposureBoost` is the region's). */
   exposureScale?: number;
+  /**
+   * P5-008: the wetness the region's wet materials take in this look (render only: the weather's own wetness otherwise). A
+   * place that is wet whatever the weather (the storm drains' brick and quays) sets it in its clear layer. The gem never
+   * reads it; puddles and the High SSR follow it only in a region with `wetFloor`.
+   */
+  wetness?: number;
   /** P2B-021: layers for one time of day, then for one weather, laid over the region's base numbers in that order. */
   times?: Partial<Record<TimeOfDay, RegionLookLayer>>;
   weathers?: Partial<Record<Weather, RegionLookLayer>>;
@@ -299,7 +305,7 @@ export function applyRegionLook(look: ResolvedLook, r: RegionLook | undefined): 
   if (r.keyElevationDeg !== undefined) l.keyElevationDeg = r.keyElevationDeg;
   if (r.keyAzimuthDeg !== undefined) l.keyAzimuthDeg = r.keyAzimuthDeg;
   if (r.exposureScale !== undefined) l.exposure *= r.exposureScale;
-  return { ...look, lighting: l };
+  return r.wetness !== undefined ? { ...look, lighting: l, wetness: Math.min(1, Math.max(0, r.wetness)) } : { ...look, lighting: l };
 }
 
 /**

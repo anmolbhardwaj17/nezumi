@@ -5,6 +5,7 @@ import type { RegionLook, ResolvedLook } from '../../../render/look';
 import type { BakeLookTweak } from '../../../render/bake';
 import { addBakeFill, litMaterial, RENDER_CULL, type BakeFill } from '../../../render/bakeData';
 import type { LightVolume } from '../../../render/volumes';
+import type { ReflectionCardSpec } from '../../../render/reflectionCards';
 import type { DripEmitter } from '../../../render/drips';
 import { lightMotionFor } from '../../../render/lightMotion';
 import { candleFlicker } from '../../../render/flicker';
@@ -68,7 +69,12 @@ const TRICKLE_X = -0.42;
 export const DRAINS_LOOK = {
   exposureBoost: 3.4,
   aoScale: 1.5,
-  look: { envScale: 0.75, fogColor: 0x08151a, vignette: 0.5, fillReach: 2.0 } satisfies RegionLook,
+  /**
+   * P5-008 night clear pass (M31, M33, M39): the brick and the quays stay wet whatever the weather (`wetness`), a blue black
+   * fog down the reach, a touch more exposure for the darker wet brick. Rain and storm keep the base numbers (CH2_end is shot
+   * in rain and held by `storm_drains_ch2_hold`).
+   */
+  look: { envScale: 0.75, fogColor: 0x08151a, vignette: 0.5, fillReach: 2.0, weathers: { clear: { wetness: 0.9, fogColor: 0x050c1a, fogScale: 1.4, exposureScale: 1.32, vignette: 0.55 } } } satisfies RegionLook,
   bake: { bounceGain: 45, bouncePow: 2.4, aoPow: 2.6 } satisfies BakeLookTweak,
   /** Wall brick (cold grey brown), the slime band at the waterline, the ledge and landing tops. */
   brick: 0xa49a8c,
@@ -83,6 +89,9 @@ export const DRAINS_VOLUMES = {
   grate: { shape: 'box', dir: [0.02, -1, -0.12], length: 2.45, side: [1, 0, 0], color: 0x9fd4ff, strength: 0.6, fade: [0.06, 0.08], noise: { scale: 2.4, scroll: [0.01, -0.05, 0.02], amount: 0.5 }, moteBand: [0.35, 0.95], motes: 0.3, moteGain: 0.45 },
   water: { shape: 'box', dir: [0.02, -1, -0.11], length: 2.6, side: [1, 0, 0], color: 0x8fcaff, strength: 0.55, fade: [0.06, 0.06], noise: { scale: 2.0, scroll: [0.0, -0.04, 0.01], amount: 0.55 }, moteBand: [0.3, 0.95], motes: 0.25, moteGain: 0.45 },
 } satisfies Record<string, Omit<LightVolume, 'id' | 'from'>>;
+
+/** P5-008: the chamber's shafts on a clear night are the reach's teal (rain keeps the CH2_end pale blue). */
+const CLEAR_SHAFT = { grate: 0x8fdcd6, water: 0x7fd2d0 } as const;
 
 /** Light colours and strengths (cd). The gem reads these: a look pass changes colours only. */
 const LIGHTS = {
@@ -593,8 +602,8 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   });
 
   const volumes: LightVolume[] = [
-    { id: 'drains_grate', ...DRAINS_VOLUMES.grate, from: [GRATE.x, TOP + 0.3, GRATE.z], half: [GRATE.w / 2 - 0.03, GRATE.d / 2 - 0.03], light: grateLight, lightBase: LIGHTS.grate.cd },
-    { id: 'drains_water_grate', ...DRAINS_VOLUMES.water, from: [WATER_GRATE.x, TOP + 0.3, WATER_GRATE.z], half: [WATER_GRATE.w / 2 - 0.03, WATER_GRATE.d / 2 - 0.03], light: waterLight, lightBase: LIGHTS.water.cd },
+    { id: 'drains_grate', ...DRAINS_VOLUMES.grate, ...(wet ? {} : { color: CLEAR_SHAFT.grate }), from: [GRATE.x, TOP + 0.3, GRATE.z], half: [GRATE.w / 2 - 0.03, GRATE.d / 2 - 0.03], light: grateLight, lightBase: LIGHTS.grate.cd },
+    { id: 'drains_water_grate', ...DRAINS_VOLUMES.water, ...(wet ? {} : { color: CLEAR_SHAFT.water }), from: [WATER_GRATE.x, TOP + 0.3, WATER_GRATE.z], half: [WATER_GRATE.w / 2 - 0.03, WATER_GRATE.d / 2 - 0.03], light: waterLight, lightBase: LIGHTS.water.cd },
   ];
   // Drips: rain through the entrance grate onto the landing (always a little, more in rain), a ceiling leak over the water,
   // the outlet's stream, the culvert's trickle over the landing's lip.
@@ -622,6 +631,12 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
   practicals.push(...reach.practicals);
   volumes.push(...reach.volumes);
   drips.push(...reach.drips);
+  // P5-008: the canal is always wet for the reflection cards (on the chamber's sheet: never hidden by the reach cull).
+  (water.sheet.userData['puddleSpots'] as Array<{ x: number; z: number; rx: number; rz: number }>).push(...reach.wetSpots);
+  // The reach's cards on the canal, and on a clear night the junk wall lighter's amber in the chamber's black water (rain
+  // keeps CH2_end's water as it was).
+  const reflectionCards: ReflectionCardSpec[] = [...reach.cards];
+  if (!wet) reflectionCards.push({ center: [LAMP.x, LAMP.y, LAMP.z], half: [0.02, 0.035, 0.02], color: LIGHTS.lamp.color, intensity: 1.6, floorY: WATER.y, practical: lampP });
 
   await ctx.slice?.();
   // ---- Merge the drawn parts by surface.
@@ -778,6 +793,9 @@ async function build(ctx: BuildContext, variant: RegionVariant): Promise<BuiltRe
     look: DRAINS_LOOK.look,
     bakeLook: DRAINS_LOOK.bake,
     reverb: 'pipe',
+    // P5-008: the brick floors and quays are wet in any weather: the claws sound damp on them (foley only).
+    foleyDamp: true,
+    reflectionCards,
     volumes,
     drips,
     lightMotion: motion,
