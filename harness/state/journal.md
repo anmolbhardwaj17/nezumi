@@ -1670,3 +1670,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 03:50 [P5-063] added: Flake: m20/routes.test.ts nav grid build time test
 - 2026-10-31 03:50 [P7-120] added: Polish: swimmer pressed to a quay face seen through dithered lip
 - 2026-10-31 03:50 [P5-063] start (attempt 1): Flake: m20/routes.test.ts nav grid build time test
+- 2026-10-31 04:00 [P5-063] done: routes.test.ts uses judgeBudget CPU units (pachinko 48 cu, back_alley 18 cu now guarded too) instead of wall 4000 ms. 20 runs pass at load 36 to 119; 10x slower build fails 3/3 (152 to 169 cu); npm test 3895 pass at load 137; orchestrator reran the file at load 80: 6 passed. Wall asserts left on purpose noted in knowledge.
