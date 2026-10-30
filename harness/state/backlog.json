@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T14:12:54.241Z",
+  "updated": "2026-10-30T15:46:23.697Z",
   "phases": [
     {
       "id": "P0",
@@ -12586,11 +12586,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-29T09:15:36.399Z",
-      "started": "2026-10-30T14:12:54.240Z"
+      "started": "2026-10-30T14:12:54.240Z",
+      "done": "2026-10-30T15:46:23.607Z",
+      "summary": "Storm drains clear night: wet brick, blue-black fog, teal shafts, reflection cards, drips, rust awning, rebaked night, grade, reach ambience, foleyDamp claw steps, Chapter 4 camp bed (M20 keeps ch2). Verifier on 70a5fa51: sheet read, lightcheck 173 OK, aocheck +0.73 ms Medium, reflectcheck +0.023 ms, 60 fps Medium, region_leak ok, audio_regions ok, pipe reverb, 3871 tests, M20 ok. Bake 0.225 ms over cap, same as before, follow-up P5-056.",
+      "commit": "70a5fa51"
     },
     {
       "id": "P5-009",
@@ -13888,6 +13891,65 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-30T13:32:35.020Z"
+    },
+    {
+      "id": "P5-056",
+      "phase": "P5",
+      "title": "Storm drains bake cost under 0.2 ms cap; reflectcheck keeps its committed json",
+      "desc": "bakecheck --region storm_drains is over its 0.2 ms cap (Medium 0.219, High 0.289; HEAD before P5-008 was 0.217 and 0.32). About 34k extra triangles in view. A coarser reach bakeTess (3.0) turned the tunnel floor pitch black, so find another way (merge or cull baked meshes, lower tess only where flat, bake into fewer vertex sets). Also reflectcheck.mjs overwrites the committed harness/look_proof/reflectcheck.json: make it write per-view output so runs never clobber the committed file.",
+      "accept": [
+        "bakecheck --region storm_drains Medium and High under 0.2 ms (output quoted)",
+        "lookproof storm_drains shows no new pitch black areas (Read the sheet)",
+        "reflectcheck --views storm_drains leaves harness/look_proof/reflectcheck.json unchanged (git diff empty)",
+        "npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [
+        "P5-008"
+      ],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T15:27:21.791Z"
+    },
+    {
+      "id": "P7-117",
+      "phase": "P7",
+      "title": "Polish: storm drains clear night details",
+      "desc": "From P5-008 verifier: tunnel pose still dim (mean 0.078, 48% dark); pale bottle and crate rafts under the canal shaft; orange lamp reflection card on the canal water is strong and flat.",
+      "accept": [
+        "lookproof storm_drains shows the three items fixed (Read the sheet)",
+        "verify --quick passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 4,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T15:46:23.660Z"
+    },
+    {
+      "id": "P5-057",
+      "phase": "P5",
+      "title": "aocheck --help must not run the check",
+      "desc": "aocheck.mjs ignores --help: it runs npm run build and writes 115 MB into harness/look_proof/ao/raw and overwrites committed AO jpgs. Two agents hit this. Make --help (and unknown flags) print usage and exit; write raw output to a gitignored or scratch folder.",
+      "accept": [
+        "node harness/bin/aocheck.mjs --help prints usage and exits in under 2 s with no files changed (git status clean)",
+        "harness/look_proof/ao/raw is gitignored or no longer written",
+        "npm test passes"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "bug",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T15:46:23.697Z"
     }
   ]
 }
