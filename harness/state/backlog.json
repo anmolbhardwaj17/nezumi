@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T16:42:06.917Z",
+  "updated": "2026-10-30T16:42:16.735Z",
   "phases": [
     {
       "id": "P0",
@@ -12658,12 +12658,13 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [
         "Cast from P5-001: Ginko offscreen handler on every line; sentries are barks. Builder must emit events listed in M31.json _events (got_message, sentry_whistle, lost_him, ...)."
       ],
-      "created": "2026-10-29T09:15:36.399Z"
+      "created": "2026-10-29T09:15:36.399Z",
+      "started": "2026-10-30T16:42:16.734Z"
     },
     {
       "id": "P5-011",

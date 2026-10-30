@@ -1654,3 +1654,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 22:12 [P5-056] done: Per-group bake refine budgets (bakeBudgetOf; drains chamber 12k, reach 1.8k), rebaked drains night; reflectcheck writes per-view json. Verifier on 7eac9a8b: bakecheck drains Medium 0.032 High 0.155 ms (cap 0.2), sheet read with no pitch black (about 5% dimmer), reflectcheck.json unchanged, typecheck ok, quick ok, M20 and M02 ok; den bake same as parent.
 - 2026-10-30 22:12 [P5-059] added: Den bake cost back under 0.2 ms cap
 - 2026-10-30 22:12 [P7-118] added: Polish: lookproof --diff tolerance option
+- 2026-10-30 22:12 [P5-010] start (attempt 1): M31 Into the Drowned Quarter
