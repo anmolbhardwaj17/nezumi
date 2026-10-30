@@ -1658,3 +1658,4 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-31 00:03 [P5-060] added: Camera: arm pulls in to 5 cm when Haru lands on a raft edge against a quay face
 - 2026-10-31 00:03 [P5-061] added: CONSOLIDATE knowledge/missions-dialogue-and-autopilot.md under 12 KB
 - 2026-10-31 00:03 [P7-119] added: Polish: M31 ferry deck glow, skewer props, stash line timing
+- 2026-10-31 00:03 [P5-061] start (attempt 1): CONSOLIDATE knowledge/missions-dialogue-and-autopilot.md under 12 KB
