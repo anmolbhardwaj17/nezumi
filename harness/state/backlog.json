@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T16:28:34.022Z",
+  "updated": "2026-10-30T16:29:31.718Z",
   "phases": [
     {
       "id": "P0",
@@ -13969,11 +13969,14 @@
       "agent": "planner",
       "priority": 4,
       "kind": "content",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T16:28:27.868Z",
-      "started": "2026-10-30T16:28:34.019Z"
+      "started": "2026-10-30T16:28:34.019Z",
+      "done": "2026-10-30T16:29:31.682Z",
+      "summary": "verify-scripts-and-harness-tooling.md 12670 to 11983 bytes (wc -c); merged 4 duplicate bullets, wording tightened, no live gotcha dropped.",
+      "commit": "b74d2fbb"
     }
   ]
 }
