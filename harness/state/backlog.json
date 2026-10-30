@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T11:59:16.717Z",
+  "updated": "2026-10-30T13:32:35.021Z",
   "phases": [
     {
       "id": "P0",
@@ -13722,11 +13722,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:30.211Z",
-      "started": "2026-10-30T11:59:16.676Z"
+      "started": "2026-10-30T11:59:16.676Z",
+      "done": "2026-10-30T13:32:34.885Z",
+      "summary": "Optional goal on briefing card (Extra line), pause footnote, HUD row under tracker (ring, green tick with chime, grey strike with buzz), mission select best grade, time, cheese and tick; lostKey wired in 10 missions. Verifier on 06e12623: shots read, optional_row and optional_brief ok, npm test 3869, M02 M04 M05 M07 M09 M18 M22 M27 ok, lightcheck ok.",
+      "commit": "06e12623"
     },
     {
       "id": "P5-054",
@@ -13740,11 +13743,14 @@
       "agent": "builder",
       "priority": 2,
       "kind": "feature",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T10:42:30.607Z",
-      "started": "2026-10-30T11:59:16.717Z"
+      "started": "2026-10-30T11:59:16.717Z",
+      "done": "2026-10-30T13:32:34.954Z",
+      "summary": "Catch cam 550 ms frames captor and rat with red tint (NDC worst 0.60), hands back before reload; toast names captor and cause; reduced motion gives toast only; guard records alertCause. Verifier on 06e12623: catch_cam, caught_flow_reasons, m02_caught_flow ok, catch to control 1.30 s contended, 8 missions ok.",
+      "commit": "06e12623"
     },
     {
       "id": "P5-055",
@@ -13864,6 +13870,23 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-30T10:42:37.094Z"
+    },
+    {
+      "id": "P7-116",
+      "phase": "P7",
+      "title": "Polish: catch cam and optional row",
+      "desc": "",
+      "accept": [
+        "Recheck catch cam on a real CCTV catch and a real cat pounce (staged shots were low or small); lift contrast of the lost row icon at 1x; show done or missed text in the pause Extra line; alert eye icon overlaps captor in m02_catch_cam"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 3,
+      "kind": "polish",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T13:32:35.020Z"
     }
   ]
 }
