@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T01:28:01.745Z",
+  "updated": "2026-10-30T01:57:03.948Z",
   "phases": [
     {
       "id": "P0",
@@ -13498,14 +13498,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 1,
+      "status": "doing",
+      "attempts": 2,
       "notes": [
         "P5-041 builder: M02 --mission also timed out once ('autopilot timed out after 315000 ms', 648 s wall, load 29) at step 7 of 8 in the den with Obaa Miso's line showing; rerun passed in 78 s. Make M02's autopilot budget load-safe (budget on progress, like P5-042's S.progress) as part of this task.",
         "attempt 1 failed: browser.mjs budgetedCall: an unanswered first progress probe (last mark null) counts as 'no progress marks' and fails at once, exactly when a loaded page is busy; reproduced with a fake page (scratchpad probe/budget.mjs). Fix like the script path: retry once at 15 s as unknown, ideally share one helper. Add unit tests for readMark/budgetedCall (unanswered then fresh passes; null fails; never answered fails; mark then silence stalls; alternating marks fail at cap) and optionally a forced over-budget loaded run proving the extension carries a slow progressing mission to a pass. Everything else met: flakecheck M02 M16 M04 8/8, pilotstall control fails, 19/19 missions, m02 script changes right for players."
       ],
       "created": "2026-10-29T21:41:14.195Z",
-      "started": "2026-10-29T23:19:48.923Z"
+      "started": "2026-10-30T01:57:03.908Z"
     },
     {
       "id": "P5-045",
@@ -13557,6 +13557,41 @@
       "attempts": 0,
       "notes": [],
       "created": "2026-10-30T00:25:43.434Z"
+    },
+    {
+      "id": "P5-047",
+      "phase": "P5",
+      "title": "checkpoint_facing fails at HEAD (M02 cp_shade marker)",
+      "desc": "P5-007 builder: quick scenario checkpoint_facing fails the same way on a clean HEAD worktree, about the M02 cp_shade marker. Likely from P5-041 (3D marker hold) or P5-044 (marker hidden while tucked in m02/script.ts). Find which, fix the game or update the check if the new behaviour is intended (record why).",
+      "accept": [
+        "checkpoint_facing passes, flakecheck checkpoint_facing --runs 5 5/5; npm run typecheck && npm test && verify --quick pass"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 1,
+      "kind": "bug",
+      "status": "doing",
+      "attempts": 1,
+      "notes": [],
+      "created": "2026-10-30T01:56:50.729Z",
+      "started": "2026-10-30T01:57:03.948Z"
+    },
+    {
+      "id": "P5-048",
+      "phase": "P5",
+      "title": "M31: marker or visible cue for the junk gate squeeze",
+      "desc": "P5-007: the junk gate is a squeeze under the junk wall's east end, invisible from the chamber so CH2_end shots stay unchanged. M31 (P5-010) needs a mission marker or a cue (only when M31 is active) so players find it.",
+      "accept": [
+        "M31 shot from the chamber shows the cue; CH2_end shots unchanged"
+      ],
+      "deps": [],
+      "agent": "builder",
+      "priority": 2,
+      "kind": "feature",
+      "status": "todo",
+      "attempts": 0,
+      "notes": [],
+      "created": "2026-10-30T01:56:50.770Z"
     }
   ]
 }

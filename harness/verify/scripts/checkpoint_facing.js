@@ -1,7 +1,7 @@
 // Checkpoint facing (P2-133). Page-side: the body of an async function. For every M01 and M02 checkpoint: start the
 // mission at that checkpoint, fail it (the caught flow, P2-113) so the rat respawns there through the real restart path,
 // then check the respawn framing: the next objective's marker (or the goal itself, projected from the camera) sits in the
-// central 60% of the screen, and cameraInfo is clear (no wall between the camera and the rat). One shot per checkpoint,
+// central 60% of the screen (a goal 0.6 m+ above the rat: ahead, the marker pinned at the top edge, P5-047), and cameraInfo is clear (no wall between the camera and the rat). One shot per checkpoint,
 // `cp_<mission>_<checkpoint>`. No input: the shot is the frame the player gets back.
 const D = window.__nezumi.debug;
 const S = window.__sim;
@@ -21,6 +21,9 @@ const fail = (reason) => ({ ok: false, reason, log, checkpoints: rows });
 const r2 = (n) => (typeof n === 'number' ? Math.round(n * 100) / 100 : n);
 const rows = [];
 const problems = [];
+
+/** P5-047: a goal this far (m) above the rat's feet is out of a floor camera's view: it is faced when it is ahead, above. */
+const HIGH_GOAL = 0.6;
 
 const CHECKPOINTS = [
   ['M01', 1, 'cp_shrine'],
@@ -93,7 +96,14 @@ try {
     const faceAt = !m.target && ci.respawnAim?.face ? D.region('anchorPos', { name: ci.respawnAim.face }) : null;
     const goalAt = m.target ?? faceAt;
     const goal = goalAt ? project(ci, goalAt) : null;
-    const inMiddle = central(marker) || central(goal);
+    // P5-047: a goal well above the rat (P5-037 marks the chashu end at its real height on the back shelf, 1.27 m up) cannot
+    // sit in the central 60% from a floor respawn: the rig looks up at most to CAMERA.pitch.min (-0.05), which still leaves it
+    // above the frame. It counts as faced when the camera turns to it: the marker shows pinned at the top edge and the goal
+    // projects above the frame, both within the central 60% across.
+    const highGoal = !!goalAt && goalAt[1] - st.player.pos[1] >= HIGH_GOAL;
+    const aheadAbove = (p) => !!p && p[0] >= 0.2 * window.innerWidth && p[0] <= 0.8 * window.innerWidth && p[1] < 0.2 * window.innerHeight;
+    const facesUp = highGoal && aheadAbove(marker) && aheadAbove(goal);
+    const inMiddle = central(marker) || central(goal) || facesUp;
     const row = {
       checkpoint: `${mission} ${id}`,
       objective: m.objective?.id ?? null,
@@ -110,6 +120,7 @@ try {
       markerEdge: hud.markerEdge,
       goalOnScreen: goal ? goal.map(Math.round) : null,
       central: inMiddle,
+      highGoal: highGoal ? (central(marker) || central(goal) ? 'in the central 60%' : facesUp ? 'faced, above the frame' : 'not faced') : false,
       clear: ci.clear,
       lineBlocked: ci.lineBlocked,
       inside: ci.inside,

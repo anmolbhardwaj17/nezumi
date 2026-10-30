@@ -8,7 +8,8 @@
 //   --all --dry (or --only a,b --dry) prints the run order (perf scenarios first and alone, the pool, the art bench, missions)
 // Options: --no-build (reuse dist), --headed, --timescale 4, --jobs N (pages that run scenarios side by side, default 4; see VERIFY.md "Speed")
 //   --repeat N (with --only: run each scenario N times and print pass counts; harness/bin/flakecheck.mjs drives it), --no-checks (skip typecheck and tests)
-//   --query "move=balanced" (extra page URL params for the mission pages, e.g. another movement preset; P2-106)
+//   --query "move=balanced" (extra page URL params for the mission pages, e.g. another movement preset; P2-106;
+//     pilotbudget=<ms> and pilotstallms=<ms> force a small autopilot budget and stall gap, P5-044)
 //   --base-url http://localhost:4477/play/ (P5-036: run against a game another server serves, like the dashboard's /play/
 //   copy, instead of dist/; no build, typecheck or tests; use with --only and --report <file> so latest.json stays the local run)
 // Writes harness/reports/latest.json (+ history/) and screenshots in harness/reports/shots/. Exit code 1 if not ok.
@@ -469,7 +470,13 @@ async function runMission(browser, base, id) {
     res.movePreset = pre.ok ? pre.value?.player?.movePreset ?? null : null;
     await page.waitForTimeout(1200);
     await runStep(ctx, { shot: `${id}_start` });
-    const timeoutMs = missionTimeout(id);
+    // P5-044 attempt 2 (proof of the budget): `--query pilotbudget=<ms>` forces a small autopilot budget and
+    // `pilotstallms=<ms>` a short stall gap, on the page's guard and this one. With pilotstall=<step> too, a stuck bot must
+    // still fail; without it, a slow but progressing run must still pass (marked overBudget).
+    const forced = new URLSearchParams(String(typeof args.query === 'string' ? args.query : '').replace(/^[?&]+/, ''));
+    const timeoutMs = Number(forced.get('pilotbudget')) || missionTimeout(id);
+    const stallMs = Number(forced.get('pilotstallms')) || undefined;
+    if (forced.get('pilotbudget') || stallMs) res.forcedBudget = { timeoutMs, stallMs: stallMs ?? null };
     let done = false; let seen = 0; let seenW = -Infinity; let shotW = -Infinity; let shotsTaken = 0;
     const poller = (async () => {
       while (!done) {
@@ -500,8 +507,8 @@ async function runMission(browser, base, id) {
     })();
     // P5-044: the budget is load safe: past `timeoutMs` the bot goes on while it makes progress (a new step, objective, line,
     // shot or region within 150 s), up to 3 x the budget; the page's own guard says where a stuck bot stood.
-    const ap = await budgetedCall(page, 'autopilot', [id, { timeScale, timeoutMs }], { budgetMs: timeoutMs });
-    if (ap.ok && ap.wallMs > timeoutMs) res.overBudget = `the bot ran ${Math.round(ap.wallMs / 1000)} s, past its ${Math.round(timeoutMs / 1000)} s budget while making progress: a loaded machine`;
+    const ap = await budgetedCall(page, 'autopilot', [id, { timeScale, timeoutMs, ...(stallMs ? { stallMs } : {}) }], { budgetMs: timeoutMs, ...(stallMs ? { stallMs } : {}) });
+    if (ap.ok && ap.value?.ok && ap.wallMs > timeoutMs) res.overBudget = `the bot ran ${Math.round(ap.wallMs / 1000)} s, past its ${Math.round(timeoutMs / 1000)} s budget while making progress: a loaded machine`;
     done = true; await poller.catch(() => {});
     if (!ap.ok) throw new Error(`autopilot: ${ap.error}`);
     const v = ap.value || {};
