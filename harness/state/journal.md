@@ -1645,3 +1645,5 @@ GPU cost per preset (stable gpuCost in ms at DPR 2, lower is better; phase P2 th
 - 2026-10-30 21:16 [P5-008] done: Storm drains clear night: wet brick, blue-black fog, teal shafts, reflection cards, drips, rust awning, rebaked night, grade, reach ambience, foleyDamp claw steps, Chapter 4 camp bed (M20 keeps ch2). Verifier on 70a5fa51: sheet read, lightcheck 173 OK, aocheck +0.73 ms Medium, reflectcheck +0.023 ms, 60 fps Medium, region_leak ok, audio_regions ok, pipe reverb, 3871 tests, M20 ok. Bake 0.225 ms over cap, same as before, follow-up P5-056.
 - 2026-10-30 21:16 [P7-117] added: Polish: storm drains clear night details
 - 2026-10-30 21:16 [P5-057] added: aocheck --help must not run the check
+- 2026-10-30 21:16 [P5-057] start (attempt 1): aocheck --help must not run the check
+- 2026-10-30 21:16 [P5-056] start (attempt 1): Storm drains bake cost under 0.2 ms cap; reflectcheck keeps its committed json
