@@ -91,7 +91,7 @@ const RULES: Array<[RegExp, SfxClass]> = [
   // Electric and error sounds first: "cable_gnaw_spark" is a spark, "keypad_wrong" a buzzer, not a digit.
   [/spark|zap|keypad_wrong|alarm_bell|cook_(burn|miss)|servo|whirr/, 'buzz'],
   // Hits that stop the world: the finisher, a lunge that lands, snaps and breaks.
-  [/finisher|hit_heavy|snap|trap_slam|glass_break|firecracker$|impulse_clap/, 'crack'],
+  [/finisher|hit_heavy|guard_break|snap|trap_slam|glass_break|firecracker$|impulse_clap/, 'crack'],
   // Jaws: bites, a bite on a braced rat (P4-082 guard), gnawing, eating.
   [/bite|combat_block|gnaw|_eat(ing)?$|chop/, 'chomp'],
   // Air: dodges, lunges, throws, jumps, swings, wings, sweeps (gust_whistle is wind, not a whistle).
@@ -101,7 +101,7 @@ const RULES: Array<[RegExp, SfxClass]> = [
   [/growl|roar|snore|purr|engine|pull_away|rumble/, 'growl'],
   [/creak|groan|scrape|locker_open|fridge_door/, 'creak'],
   [/ui_(click|hover)|flashlight_click|lighter|beat_tick/, 'click'],
-  [/rat_pickup|keypad_right|purchase|cook_perfect|grade_stinger|door_chime|bell_ring/, 'chime'],
+  [/rat_pickup|cheese_pickup|unlock_chime|keypad_right|purchase|cook_perfect|grade_stinger|door_chime|bell_ring/, 'chime'],
   // Coins pick up as a clink (the cheese is the chime above: "rat_pickup").
   [/coin_pickup|clink|keypad_beep|bell_tick|jingle|parry|clang|spoon_boing|pachinko_balls|cook_plate/, 'clink'],
   [/splash|swim|dive|slosh|pour|raft|water|flood|drain|stir|slip/, 'splash'],
