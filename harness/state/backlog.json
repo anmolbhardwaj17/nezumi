@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-30T03:10:51.757Z",
+  "updated": "2026-10-30T04:03:12.831Z",
   "phases": [
     {
       "id": "P0",
@@ -13628,10 +13628,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "todo",
-      "attempts": 0,
+      "status": "doing",
+      "attempts": 1,
       "notes": [],
-      "created": "2026-10-30T03:07:44.680Z"
+      "created": "2026-10-30T03:07:44.680Z",
+      "started": "2026-10-30T03:38:28.366Z"
     },
     {
       "id": "P5-050",
@@ -13645,11 +13646,14 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "done",
       "attempts": 1,
       "notes": [],
       "created": "2026-10-30T03:07:44.737Z",
-      "started": "2026-10-30T03:10:51.756Z"
+      "started": "2026-10-30T03:10:51.756Z",
+      "done": "2026-10-30T04:03:12.772Z",
+      "summary": "Chapter card skip judged by the card's own leave stamp (within 200 ms or 1 drawn frame of the press); m30 and m20 finale skip scripts; cardskipslow negative control. Verifier on 2f48a908: m30 and m20 finale skip 8/8 under load, cardskipslow=400 fails both, chapter_card ok, M17 M20 M30 ok, quick FRESH ok.",
+      "commit": "2f48a908"
     },
     {
       "id": "P5-051",
@@ -13663,9 +13667,11 @@
       "agent": "builder",
       "priority": 1,
       "kind": "bug",
-      "status": "doing",
+      "status": "todo",
       "attempts": 1,
-      "notes": [],
+      "notes": [
+        "attempt 1 failed: dobu_beaten handler's dialogue.stop() cuts Haru's story line M17_370 'Lunge! Take that!' after 0.15 s when the kill comes within about 2 s of the first lunge: mission cut violation, 1 of 24 runs (flakecheck 7/8, 8/8, 8/8), and audible. Keep queue.clear() but stop only Ginko lesson/instruction lines, or let a story line finish; better: skip the lunge tutorial lines when the lunge hit is the beating blow (order dobu_beaten before lunge_hit). Add a unit test (lunge hit then beaten 0.15 s later, M17_370 not cut) and get flakecheck M17 --runs 8 --jobs 4 --load 2 8/8 twice. M17_410 near (0.198 m) and the lane beat change are fine."
+      ],
       "created": "2026-10-30T03:10:51.679Z",
       "started": "2026-10-30T03:10:51.718Z"
     }
